@@ -208,6 +208,31 @@ namespace
 		static inline decltype(&Hook) original{ nullptr };
 	};
 
+	// The same for cover, fleeing and grenades. This one returns a pointer into the group's record, and the target's real
+	// position if there is none.
+	struct CoverPlace
+	{
+		static constexpr std::uint64_t TARGET{ 1215605 };
+
+		static const RE::NiPoint3* Hook(void* a_state)
+		{
+			// Callers keep the pointer while they run, and can call this again meanwhile.
+			thread_local std::array<RE::NiPoint3, 32> places;
+			thread_local std::size_t                  next{ 0 };
+
+			const auto result = original(a_state);
+			const auto reply = Ask(Field<void*>(a_state, 0x18), std::numeric_limits<float>::max(), true);
+			if (reply.answer != Answer::kPlace) {
+				return result;  // callers need a place, so an enemy that has no idea and no ally to ask gets the group's
+			}
+			auto& place = places[next++ % places.size()];
+			place = ToGame(reply.place);
+			return &place;
+		}
+
+		static inline decltype(&Hook) original{ nullptr };
+	};
+
 	// Where an enemy aims while it can't see its target.
 	template <std::uint64_t ID>
 	struct AimPlace
@@ -276,6 +301,10 @@ namespace
 		Call{ 959954, 0xCB }, Call{ 953932, 0x160 }, Call{ 366791, 0x1ED }, Call{ 630088, 0x2AC }, Call{ 477056, 0x12A }
 	};
 	constexpr std::array PLACE_OR_ATTACK_CALLS{ Call{ 1455979, 0x140 }, Call{ 1176860, 0x1DF }, Call{ 178752, 0x55 }, Call{ 159079, 0x14D } };
+	constexpr std::array COVER_CALLS{
+		Call{ 863618, 0x297 }, Call{ 411647, 0xB4 }, Call{ 577185, 0x11F }, Call{ 645799, 0x299 }, Call{ 912425, 0x162 },
+		Call{ 146626, 0xC4 }, Call{ 1183140, 0x141 }, Call{ 450519, 0xE4 }, Call{ 648194, 0x11E }, Call{ 734190, 0x13E }
+	};
 	constexpr std::array AIM_CALLS{ Call{ 813963, 0x251 } };
 	constexpr std::array AIM_START_CALLS{ Call{ 1034063, 0x2E } };
 	constexpr std::array GOAL_CALLS{ Call{ 1172728, 0x6A } };
@@ -327,7 +356,8 @@ namespace
 	bool InstallAll()
 	{
 		if (!AllReach(UPDATE_TARGET_CALLS, UpdateTarget::TARGET) || !AllReach(UPDATE_STATE_CALLS, UpdateState::TARGET) ||
-			!AllReach(PLACE_CALLS, PLACE) || !AllReach(PLACE_OR_ATTACK_CALLS, PLACE_OR_ATTACK) || !AllReach(AIM_CALLS, AIM) ||
+			!AllReach(PLACE_CALLS, PLACE) || !AllReach(PLACE_OR_ATTACK_CALLS, PLACE_OR_ATTACK) ||
+			!AllReach(COVER_CALLS, CoverPlace::TARGET) || !AllReach(AIM_CALLS, AIM) ||
 			!AllReach(AIM_START_CALLS, AIM_START) || !AllReach(GOAL_CALLS, GoalPlace::TARGET) || !GoalKeepsEnemy()) {
 			return false;
 		}
@@ -335,6 +365,7 @@ namespace
 		Install<UpdateState>(UPDATE_STATE_CALLS);
 		Install<TargetPlace<PLACE>>(PLACE_CALLS);
 		Install<TargetPlace<PLACE_OR_ATTACK>>(PLACE_OR_ATTACK_CALLS);
+		Install<CoverPlace>(COVER_CALLS);
 		Install<AimPlace<AIM>>(AIM_CALLS);
 		Install<AimPlace<AIM_START>>(AIM_START_CALLS);
 		InstallGoal();
@@ -691,7 +722,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 1;
+	a_info->version = 2;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

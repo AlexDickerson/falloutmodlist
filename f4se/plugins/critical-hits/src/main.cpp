@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -26,6 +28,8 @@
 //            skips the roll for damage estimates. A VATS critical is decided elsewhere and only noted here.
 //   0xD60440 carries out queued actor tasks. For a hit it calls Actor::DoHitMe, for a shot TESObjectWEAP::Fire. DoHitMe
 //            takes targetedLimbDamage off the limb, and staggers the target if stagger is above 0.
+//   0xEBC170 tells the player about their own hits. For a critical one it shows the text, then for any hit it asks for the
+//            hit marker (0xAE2A40). The HUD's FlashHitIndicator answers that in slot 2 of its vtable, by playing its clip.
 //   Enemies in cover: the combat AI is a tree of nodes, whose vtables have Update in slot 4. CombatBehaviorWaitBehindCover
 //            stays down for a time it picked at the start. AttackFromCover and BlindFireFromCover end by leaving the node
 //            (0x10C7BE0), after which the AI goes on with its next choice.
@@ -230,6 +234,8 @@ namespace
 	Rule::Deadlines suppressed;
 	// By the target's form ID.
 	Rule::Deadlines staggered;
+	// By the target's form ID. The pellets of a blast arrive together, and one line in the log is enough for them.
+	Rule::Deadlines logged;
 
 	std::uintptr_t ControllerOf(const RE::Actor& a_actor)
 	{
@@ -290,7 +296,7 @@ namespace
 			const auto& data = DataOf(*a_hit, *weapon);
 			const auto  type = TypeOf(*a_hit, *weapon, data);
 			const auto  effect = settings.EffectOf(type);
-			if (settings.logCriticals) {
+			if (settings.logCriticals && logged.Start(a_target->GetFormID(), RE::AITimer::fTimer(), 0.05f)) {
 				REX::INFO("critical hit: {:08X} on {:08X} with {} [{:08X}], type {}", attacker->GetFormID(), a_target->GetFormID(), RE::TESFullName::GetFullName(*weapon), weapon->GetFormID(), type);
 			}
 
@@ -439,6 +445,81 @@ namespace
 		static inline void (*original)(void*, BehaviorThread*){ nullptr };
 	};
 
+	// Set when the player lands a critical hit, until the marker for that hit is shown.
+	std::atomic<bool> criticalMarker{ false };
+
+	// In place of the text for a critical hit. The game asks for the hit marker right after it.
+	struct CriticalText
+	{
+		static void Hook(const char*, const char*, bool, bool) { criticalMarker = true; }
+
+		static inline void (*original)(const char*, const char*, bool, bool){ nullptr };
+	};
+
+	// The HUD's hit marker is asked to show itself.
+	struct HitMarker
+	{
+		static bool Hook(RE::HUDComponentBase* a_marker, const void* a_event)
+		{
+			const bool shown = original(a_marker, a_event);
+			if (shown) {
+				using namespace std::chrono_literals;
+				static std::chrono::steady_clock::time_point until;
+
+				// Normal hits right after a critical one would hide it, in automatic fire or among the pellets of a blast.
+				const auto now = std::chrono::steady_clock::now();
+				const bool critical = criticalMarker.exchange(false);
+				if (critical) {
+					if (now >= until) {
+						RE::UIUtils::PlayMenuSound("UISneakAttack");  // the sound that came with the text
+					}
+					until = now + 400ms;
+				}
+				SetLook(*a_marker, now < until);
+			}
+			return shown;
+		}
+
+		static void SetLook(RE::HUDComponentBase& a_marker, bool a_critical)
+		{
+			// How the marker looked before, to restore it. A new HUD brings a new marker.
+			static const RE::HUDComponentBase* changed{ nullptr };
+			static RE::HUDColorTypes           colorType{};
+			static double                      scaleX{ 1.0 };
+			static double                      scaleY{ 1.0 };
+
+			if (a_critical) {
+				if (changed != &a_marker) {
+					changed = &a_marker;
+					colorType = a_marker.HUDColorType.get();
+					scaleX = Number(a_marker, "scaleX");
+					scaleY = Number(a_marker, "scaleY");
+				}
+				const auto color = settings.markerColor;
+				a_marker.CreateAndSetFiltersToColor(static_cast<std::uint8_t>(color >> 16), static_cast<std::uint8_t>(color >> 8), static_cast<std::uint8_t>(color), 1.0f);
+				Scale(a_marker, scaleX * settings.markerScale, scaleY * settings.markerScale);
+			} else if (changed == &a_marker) {
+				changed = nullptr;
+				a_marker.CreateAndSetFiltersToHUD(colorType);
+				Scale(a_marker, scaleX, scaleY);
+			}
+		}
+
+		static double Number(const RE::HUDComponentBase& a_marker, const char* a_name)
+		{
+			Scaleform::GFx::Value value;
+			return a_marker.GetMember(a_name, &value) && value.IsNumber() ? value.GetNumber() : 1.0;
+		}
+
+		static void Scale(RE::HUDComponentBase& a_marker, double a_x, double a_y)
+		{
+			a_marker.SetMember("scaleX", a_x);
+			a_marker.SetMember("scaleY", a_y);
+		}
+
+		static inline bool (*original)(RE::HUDComponentBase*, const void*){ nullptr };
+	};
+
 	// A call in Fallout4.exe, by Address Library id and offset, and the function it must go to.
 	struct Call
 	{
@@ -485,21 +566,20 @@ namespace
 	constexpr Call          TAKE_HIT_CALL{ ACTOR_TASKS, 0x921, 881215 };
 	constexpr Call          FIRE_CALL{ ACTOR_TASKS, 0x124, 1056037 };
 
-	// The Update function of a node in the combat AI, by the Address Library ids of its vtable and of the function.
-	struct NodeUpdate
+	// A function in a vtable, by the Address Library ids of both.
+	struct VirtualFunction
 	{
-		static constexpr std::size_t SLOT{ 4 };
-
 		std::uint64_t vtable;
 		std::uint64_t function;
+		std::size_t   slot;
 
 		bool AsExpected() const
 		{
-			const auto entry = reinterpret_cast<const std::uintptr_t*>(REL::ID(vtable).address())[SLOT];
+			const auto entry = reinterpret_cast<const std::uintptr_t*>(REL::ID(vtable).address())[slot];
 			if (entry == REL::ID(function).address()) {
 				return true;
 			}
-			REX::ERROR("the combat AI's vtable {} is not as expected; another plugin may have changed it", vtable);
+			REX::ERROR("the vtable {} is not as expected; another plugin may have changed it", vtable);
 			return false;
 		}
 
@@ -508,13 +588,17 @@ namespace
 		{
 			H::original = reinterpret_cast<decltype(H::original)>(REL::ID(function).address());
 			REL::Relocation<std::uintptr_t> table{ REL::ID(vtable) };
-			table.write_vfunc(SLOT, H::Hook);
+			table.write_vfunc(slot, H::Hook);
 		}
 	};
 
-	constexpr NodeUpdate WAIT_BEHIND_COVER{ 802931, 357345 };
-	constexpr NodeUpdate ATTACK_FROM_COVER{ 1307125, 105313 };
-	constexpr NodeUpdate BLIND_FIRE{ 243213, 544242 };
+	// Update functions of nodes in the combat AI.
+	constexpr VirtualFunction WAIT_BEHIND_COVER{ 802931, 357345, 4 };
+	constexpr VirtualFunction ATTACK_FROM_COVER{ 1307125, 105313, 4 };
+	constexpr VirtualFunction BLIND_FIRE{ 243213, 544242, 4 };
+
+	constexpr Call            CRITICAL_TEXT_CALL{ 222139, 0xF3, 1163005 };
+	constexpr VirtualFunction HIT_MARKER{ 640466, 1369028, 2 };
 
 	void InstallSuppression()
 	{
@@ -529,6 +613,16 @@ namespace
 		BLIND_FIRE.Install<AttackFromCover<BLIND_FIRE.vtable>>();
 	}
 
+	void InstallHitMarker()
+	{
+		if (!CRITICAL_TEXT_CALL.AsExpected() || !HIT_MARKER.AsExpected()) {
+			REX::ERROR("critical hits show the game's text instead of a hit marker");
+			return;
+		}
+		HIT_MARKER.Install<HitMarker>();
+		CRITICAL_TEXT_CALL.Install<CriticalText>();
+	}
+
 	void InstallHooks()
 	{
 		const auto expected = [](const Call& a_call) { return a_call.AsExpected(); };
@@ -538,6 +632,9 @@ namespace
 		}
 		if (settings.suppressSeconds > 0.0f) {
 			InstallSuppression();
+		}
+		if (settings.hitMarker) {
+			InstallHitMarker();
 		}
 		// The inner ones first. Without a current roll they do nothing.
 		BASE_CHANCE_CALL.Install<BaseChance>();
@@ -617,6 +714,7 @@ namespace
 		if (a_message->type == F4SE::MessagingInterface::kPreLoadGame) {
 			suppressed.Clear();
 			staggered.Clear();
+			logged.Clear();
 			return;
 		}
 		if (a_message->type != F4SE::MessagingInterface::kGameDataReady || !a_message->data) {

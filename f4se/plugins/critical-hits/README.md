@@ -15,6 +15,8 @@ A critical hit adds no damage and ignores no armor. It has an effect that depend
 
 Every later shot of such a gun that passes within 2 meters of a suppressed enemy renews it, because nobody can be hit once everyone is down. Walls don't count. Suppression does nothing to enemies in the open or to those that don't use cover, such as creatures and melee fighters.
 
+A critical hit shows the hit marker larger and in red, with the sound the game plays for it. This replaces the text "Critical Strike on". Color and size are in the ini, and `bHitMarker = 0` brings the text back. It uses the marker of whichever HUD mod is installed. VATS criticals show it too.
+
 ## What changes the chance
 
 | Source | Where |
