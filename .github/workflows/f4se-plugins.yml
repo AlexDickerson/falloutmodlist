@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # to download earlier builds
 
 # A new push to a pull request or to main cancels the build it replaces: the newer one contains the same changes.
 # Manual builds always finish.
@@ -28,12 +29,8 @@ jobs:
         with:
           submodules: recursive
 
-      - uses: xmake-io/github-action-setup-xmake@v1
-        with:
-          xmake-version: "3.1.3"
-
-      # The library and the precompiled headers take most of a clean build and rarely change, so
-      # they are cached. Plugin code is always compiled. A manual run skips the caches: use one for a release.
+      # Only plugins that changed are compiled, see f4se/ci/reuse.py. CommonLibF4 is cached.
+      # A manual run compiles everything from scratch: use one for a release.
       - name: Prepare cache
         id: prepare
         shell: pwsh
@@ -46,21 +43,9 @@ jobs:
           "library=$lib" >> $env:GITHUB_OUTPUT
           "packages=$env:LOCALAPPDATA/.xmake" >> $env:GITHUB_OUTPUT
           # xmake rebuilds what is older than its sources, and a checkout makes every source new.
-          # The cache key covers the content of these files, so an old date is safe for them.
+          # The cache key covers the content of the library, so an old date is safe for it.
           $old = [datetime]'2020-01-01'
-          $files = @(Get-ChildItem lib -Recurse -File) + @(Get-ChildItem plugins/*/src/pch.h)
-          foreach ($file in $files) { $file.LastWriteTime = $old }
-
-      - name: Restore packages
-        id: packages
-        if: github.event_name != 'workflow_dispatch'
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ${{ steps.prepare.outputs.packages }}/packages
-            ${{ steps.prepare.outputs.packages }}/repositories
-          key: f4se-packages-${{ steps.prepare.outputs.toolchain }}-${{ hashFiles('f4se/xmake.lua', 'f4se/plugins/*/xmake.lua') }}
-          restore-keys: f4se-packages-${{ steps.prepare.outputs.toolchain }}-
+          foreach ($file in Get-ChildItem lib -Recurse -File) { $file.LastWriteTime = $old }
 
       - name: Restore library build
         id: library
@@ -68,7 +53,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: f4se/build
-          key: f4se-library-${{ steps.prepare.outputs.toolchain }}-${{ steps.prepare.outputs.library }}-${{ hashFiles('.github/workflows/f4se-plugins.yml', 'f4se/xmake.lua', 'f4se/plugins/*/src/pch.h') }}
+          key: f4se-library-${{ steps.prepare.outputs.toolchain }}-${{ steps.prepare.outputs.library }}-${{ hashFiles('.github/workflows/f4se-plugins.yml', 'f4se/xmake.lua') }}
 
       # Logged by every plugin at startup. Later steps read it too, because xmake configures again when it builds.
       - name: Name the build
@@ -79,20 +64,50 @@ jobs:
           if ($pull) { $commit += ", pull request $pull" }
           "BUILD_COMMIT=$commit" >> $env:GITHUB_ENV
 
+      # Main has to fill the library cache, because pull requests can only read their own caches and those of main.
+      - name: Choose what to compile
+        id: plan
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOLCHAIN: ${{ steps.prepare.outputs.toolchain }}
+          EVERYTHING: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && steps.library.outputs.cache-hit != 'true') }}
+        run: |
+          if ($env:EVERYTHING -eq 'true') { python ci/reuse.py plan --everything } else { python ci/reuse.py plan }
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+        if: steps.plan.outputs.compile == 'true'
+        with:
+          xmake-version: "3.1.3"
+
+      - name: Restore packages
+        id: packages
+        if: steps.plan.outputs.compile == 'true' && github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            ${{ steps.prepare.outputs.packages }}/packages
+            ${{ steps.prepare.outputs.packages }}/repositories
+          key: f4se-packages-${{ steps.prepare.outputs.toolchain }}-${{ hashFiles('f4se/xmake.lua', 'f4se/plugins/*/xmake.lua') }}
+          restore-keys: f4se-packages-${{ steps.prepare.outputs.toolchain }}-
+
       - name: Configure
+        if: steps.plan.outputs.compile == 'true'
         run: xmake config -y -p windows -a x64 -m releasedbg --toolchain=msvc
 
       - name: Build
+        if: steps.plan.outputs.compile == 'true'
         run: xmake build -y
 
       - name: Test
+        if: steps.plan.outputs.compile == 'true'
         run: xmake test -y -v
 
       # One folder per plugin, laid out as an MO2 mod.
       - name: Collect
         shell: pwsh
         run: |
-          foreach ($dll in Get-ChildItem build/windows/x64/releasedbg/*.dll) {
+          foreach ($dll in Get-ChildItem build -Recurse -Filter *.dll -ErrorAction Ignore | Where-Object FullName -match 'x64[\\/]releasedbg[\\/][^\\/]+$') {
             $target = "dist/$($dll.BaseName)/F4SE/Plugins"
             New-Item -ItemType Directory -Force $target | Out-Null
             Copy-Item $dll, ([IO.Path]::ChangeExtension($dll, 'pdb')) $target
@@ -104,6 +119,8 @@ jobs:
             Copy-Item "$data/*" "dist/$($data.Name)" -Recurse -Force
           }
           Get-ChildItem dist -Recurse -File | Get-FileHash -Algorithm MD5 | Format-Table Hash, Path -Wrap
+          python ci/reuse.py finish
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - uses: actions/upload-artifact@v7
         with:
@@ -113,8 +130,15 @@ jobs:
           # Any commit can be built again, so old downloads only fill the storage allowance.
           retention-days: 7
 
+      # Uploaded last: a later build that finds this also finds the plugins.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: f4se-plugins-inputs
+          path: f4se/inputs.json
+          retention-days: 7
+
       - name: Save packages
-        if: github.event_name != 'workflow_dispatch' && steps.packages.outputs.cache-matched-key == ''
+        if: github.event_name == 'push' && steps.plan.outputs.full == 'true' && steps.packages.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           path: |
@@ -122,19 +146,19 @@ jobs:
             ${{ steps.prepare.outputs.packages }}/repositories
           key: ${{ steps.packages.outputs.cache-primary-key }}
 
-      # Drop everything built from plugin code, so that a later run can't pick up an old plugin.
+      # Drop everything built from plugin code. Each precompiled header is almost 1 GB and quicker to build than to restore.
       - name: Keep only the library build
-        if: github.event_name != 'workflow_dispatch' && steps.library.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && steps.library.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           Get-ChildItem build -Recurse -File -Force |
-            Where-Object { $_.FullName -notmatch 'commonlib(f4|-shared)[\\/.]' -and $_.Name -notmatch '^pch\.|^compile\..*pdb$' } |
+            Where-Object { $_.FullName -notmatch 'commonlib(f4|-shared)[\\/.]' } |
             Remove-Item -Force
           Get-ChildItem build -Recurse -File -Force | Sort-Object Length -Descending | Select-Object -First 40 |
             ForEach-Object { '{0,8:n1} MB  {1}' -f ($_.Length / 1MB), (Resolve-Path -Relative $_.FullName) }
 
       - name: Save library build
-        if: github.event_name != 'workflow_dispatch' && steps.library.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && steps.library.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           path: f4se/build
