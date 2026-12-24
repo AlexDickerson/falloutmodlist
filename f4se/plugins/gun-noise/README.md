@@ -23,6 +23,10 @@ The distances are calculated from the game's formula, not measured. A loud gun o
 
 The Gun Noise page in MCM sets the three numbers. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\GunNoise.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\GunNoise\settings.ini`.
 
+## Showing the noise
+
+[Item Card Info](../item-card-info) shows the number on a gun's card, and so does the inventory panel. Another plugin can ask for it with [GunNoiseAPI.h](include/GunNoiseAPI.h). It goes by the gun's own round, not the one loaded.
+
 ## How it works
 
 Checked in a disassembly of 1.10.163. `TESObjectWEAP::Fire` ends by storing a noise number on the shooter for 2 seconds. The plugin replaces the player's number there. An enemy then notices the shot if
