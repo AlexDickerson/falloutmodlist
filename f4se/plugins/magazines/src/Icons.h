@@ -1,19 +1,16 @@
 #pragma once
 
+#include <Shapes.h>
+
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <functional>
-#include <vector>
 
 // The shapes of the magazine icons on the ammo counter. Knows nothing about the game, so it is tested without it.
 namespace Icons
 {
-	using Point = std::array<double, 2>;
-	using Contour = std::vector<Point>;
-
-	// Contours that are filled together, so that a contour inside another one is a hole.
-	using Shape = std::vector<Contour>;
+	using Shapes::Contour;
+	using Shapes::Shape;
 
 	// The counter's reserve number is a text field of 52 by 46. The icons go where its digits are.
 	inline constexpr double LEFT{ 2.0 };

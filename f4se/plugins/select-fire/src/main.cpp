@@ -1,3 +1,6 @@
+#include "FireModes.h"
+
+#include <AmmoCounter.h>
 #include <Startup.h>
 
 namespace
@@ -12,6 +15,7 @@ namespace
 
 	RE::BGSKeyword* autoSound{ nullptr };
 	std::int32_t    switchKey{ 0 };
+	bool            showModes{ true };
 
 	// True while a save loads. The choices in memory may still belong to the previous game.
 	std::atomic_bool loading{ false };
@@ -165,6 +169,69 @@ namespace
 		return std::nullopt;
 	}
 
+	// Passes the modes of the gun in hand to the HUD, which draws them on its own thread.
+	namespace Hud
+	{
+		std::mutex       mutex;
+		FireModes::Modes modes;
+
+		FireModes::Modes GunModes()
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			const auto gun = player && !loading ? EquippedGun(*player) : std::nullopt;
+			const auto weapon = gun ? gun->item.object->As<RE::TESObjectWEAP>() : nullptr;
+			if (!weapon || weapon->weaponData.type != RE::WEAPON_TYPE::kGun) {
+				return {};
+			}
+			const auto data = GunData(*gun);
+			const bool isAuto = IsAuto(data ? *data : weapon->weaponData);
+			const bool both = data && IsSelectFire(*player, *gun);
+			return { .semi = both || !isAuto, .full = both || isAuto, .fullSelected = isAuto };
+		}
+
+		// On the main thread, where the player's gun can be read.
+		void UpdateModes()
+		{
+			const auto             now = GunModes();
+			const std::scoped_lock lock{ mutex };
+			modes = now;
+		}
+
+		// Runs each time the HUD updates, on the thread that may touch it.
+		struct AdvanceMovie
+		{
+			static void Hook(RE::HUDMenu* a_menu, float a_seconds, std::uint64_t a_time)
+			{
+				original(a_menu, a_seconds, a_time);
+				if (!showModes) {
+					return;
+				}
+
+				// Switching and equipping update the modes at once. This catches every other change.
+				constexpr float CHECK_SECONDS{ 0.5f };
+				static float    age{ 0.0f };
+				if (age += a_seconds; age >= CHECK_SECONDS) {
+					age = 0.0f;
+					F4SE::GetTaskInterface()->AddTask(UpdateModes);
+				}
+
+				static const AmmoCounter::Drawing             drawing{ "ironManFireModes", "ClipCount_tf" };
+				static AmmoCounter::Refresh<FireModes::Modes> refresh;
+
+				FireModes::Modes wanted;
+				{
+					const std::scoped_lock lock{ mutex };
+					wanted = modes;
+				}
+				refresh.Update(*a_menu, a_seconds, wanted, [&](bool a_redraw) {
+					return drawing.Show(*a_menu, FireModes::Draw(wanted), a_redraw);
+				});
+			}
+
+			static inline REL::Relocation<decltype(&Hook)> original;
+		};
+	}
+
 	// Puts the remembered mode back on the gun in hand.
 	void ApplyChoice()
 	{
@@ -178,6 +245,7 @@ namespace
 		if (data && choice && *choice != IsAuto(*data) && IsSelectFire(*player, *gun)) {
 			SetAuto(*data, *choice);
 		}
+		Hud::UpdateModes();
 	}
 
 	// Not while firing: the game would end an automatic burst as if it were a single shot.
@@ -218,6 +286,7 @@ namespace
 		const bool newAuto = !IsAuto(*data);
 		SetAuto(*data, newAuto);
 		choices.Set(gun->item.object->GetFormID(), newAuto);
+		Hud::UpdateModes();
 
 		RE::SendHUDMessage::ShowHUDMessage(newAuto ? "Full auto" : "Semi-auto", nullptr, false, false);
 		REX::INFO("weapon {:08X} is now {}", gun->item.object->GetFormID(), newAuto ? "full auto" : "semi-auto");
@@ -285,6 +354,7 @@ namespace
 			REX::WARN("keyword {:08X} not found, so fire sounds may not match the mode", AUTO_SOUND_ID);
 		}
 		switchKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iSwitchKey", 78, INI_FILE));
+		showModes = REX::W32::GetPrivateProfileIntA("Display", "bShowModes", 1, INI_FILE) != 0;
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && switchKey != 0) {
 			controls->RegisterHandler(&handler);
 		}
@@ -317,7 +387,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 2;
+	a_info->version = 3;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
@@ -332,6 +402,9 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (!HookCall(REL::ID(1200276), 0x1CA, EquipGun::Hook, EquipGun::original)) {
 		REX::ERROR("this Fallout4.exe is not laid out as expected, so guns may go back to their own mode when equipped");
 	}
+
+	REL::Relocation<std::uintptr_t> hud{ RE::HUDMenu::VTABLE[0] };
+	Hud::AdvanceMovie::original = hud.write_vfunc(4, Hud::AdvanceMovie::Hook);
 
 	const auto save = F4SE::GetSerializationInterface();
 	save->SetUniqueID('IMSF');
