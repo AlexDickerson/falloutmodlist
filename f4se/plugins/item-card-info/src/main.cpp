@@ -1,6 +1,7 @@
 #include "Text.h"
 #include "Wording.h"
 
+#include <GunNoiseAPI.h>
 #include <ItemCardRowsAPI.h>
 #include <ModCredits.h>
 #include <Startup.h>
@@ -21,6 +22,9 @@ namespace
 
 	// Null without WeaponStrength.
 	WeaponStrength::Function strengthNeeded{ nullptr };
+
+	// Null without GunNoise.
+	GunNoise::Function shotNoise{ nullptr };
 
 	// Without DamageThreshold armor is still a resistance, and the texts stay as they are.
 	bool thresholds{ false };
@@ -111,6 +115,9 @@ namespace
 			}
 			if (const auto strength = strengthNeeded ? strengthNeeded(a_item, a_instance) : 0.0f; strength > 0.0f) {
 				rows.push_back({ "Strength", std::format("{:g}", strength) });
+			}
+			if (const auto noise = shotNoise ? shotNoise(a_item, a_instance) : -1; noise >= 0) {
+				rows.push_back({ "Noise", std::format("{}", noise) });
 			}
 			if (a_electric > 0.0f) {
 				// Kept in the game's own damage too, because FallUI's lists add that up.
@@ -469,6 +476,10 @@ namespace
 		strengthNeeded = WeaponStrength::Request();
 		if (!strengthNeeded) {
 			REX::WARN("WeaponStrength.dll is missing, so its rows are not shown");
+		}
+		shotNoise = GunNoise::Request();
+		if (!shotNoise) {
+			REX::WARN("GunNoise.dll is missing or older than 0.2.0, so the noise of guns is not shown");
 		}
 		powerArmorWeapons = FindList(L"PowerArmorWeapons.dll", "PowerArmorWeapons.esp");
 		if (const auto tiers = FindList(L"AmmoModifiers.dll", "AmmoModifiers.esp")) {
