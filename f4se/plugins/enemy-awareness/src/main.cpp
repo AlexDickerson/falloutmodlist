@@ -372,61 +372,90 @@ namespace
 		return true;
 	}
 
-	// The group's own record is left for what isn't replaced, such as the search. These limits keep it from following
-	// the player longer than any single enemy does.
-	class GroupLimits
+	// One of the game's number settings. Restore puts back what was there before the first Set.
+	class GameLimit
 	{
 	public:
-		void Set(const Awareness::Settings& a_settings)
+		explicit GameLimit(const char* a_name) :
+			name(a_name)
+		{}
+
+		void Set(float a_value)
 		{
-			time.Set(a_settings.trackSeconds);
-			distance.Set(a_settings.trackDistance);
+			if (const auto setting = Find()) {
+				if (!original) {
+					original = setting->GetFloat();
+				}
+				setting->SetFloat(a_value);
+			} else {
+				REX::ERROR("the game setting {} is missing", name);
+			}
 		}
 
 		void Restore()
 		{
-			time.Restore();
-			distance.Restore();
+			if (const auto setting = original ? Find() : nullptr) {
+				setting->SetFloat(*original);
+			}
 		}
 
 	private:
-		struct Limit
+		RE::Setting* Find() const
 		{
-			const char*          name;
-			std::optional<float> original;
+			const auto collection = RE::GameSettingCollection::GetSingleton();
+			const auto setting = collection ? collection->GetSetting(name) : nullptr;
+			return setting && setting->GetType() == RE::Setting::SETTING_TYPE::kFloat ? setting : nullptr;
+		}
 
-			RE::Setting* Find() const
-			{
-				const auto collection = RE::GameSettingCollection::GetSingleton();
-				const auto setting = collection ? collection->GetSetting(name) : nullptr;
-				return setting && setting->GetType() == RE::Setting::SETTING_TYPE::kFloat ? setting : nullptr;
-			}
-
-			void Set(float a_value)
-			{
-				if (const auto setting = Find()) {
-					if (!original) {
-						original = setting->GetFloat();
-					}
-					setting->SetFloat(a_value);
-				} else {
-					REX::ERROR("the game setting {} is missing", name);
-				}
-			}
-
-			void Restore()
-			{
-				if (const auto setting = original ? Find() : nullptr) {
-					setting->SetFloat(*original);
-				}
-			}
-		};
-
-		Limit time{ "fCombatDetectionKnownTimeLimit", {} };
-		Limit distance{ "fCombatDetectionKnownDistanceLimit", {} };
+		const char*          name;
+		std::optional<float> original;
 	};
 
-	GroupLimits groupLimits;
+	// The group's own record is left for what isn't replaced, such as the search. These limits keep it from following
+	// the player longer than any single enemy does.
+	GameLimit groupTrackTime{ "fCombatDetectionKnownTimeLimit" };
+	GameLimit groupTrackDistance{ "fCombatDetectionKnownDistanceLimit" };
+
+	// How enemies move. Works with separate awareness on or off. Main thread only.
+	class Movement
+	{
+	public:
+		// While two or more enemies fight the player, 0x123B8E0 scales down the offense of those outside the player's
+		// view, by a number from their combat style: 0 for most raiders and Gunners. They then wait longer in cover,
+		// attack for less time and throw no grenades. This is the least that is left of their offense.
+		void SetOffscreenShare(std::optional<float> a_share) { Apply(offscreenShare, a_share); }
+
+		// 0x123CB40 rejects new cover closer to the target than this. The game's 512 units rule out most of a room.
+		void SetIndoorCoverDistance(std::optional<float> a_distance)
+		{
+			indoorCover = a_distance;
+			Apply(coverDistance, indoors ? indoorCover : std::nullopt);
+		}
+
+		void Update(bool a_indoors)
+		{
+			if (std::exchange(indoors, a_indoors) != a_indoors) {
+				Apply(coverDistance, indoors ? indoorCover : std::nullopt);
+			}
+		}
+
+	private:
+		static void Apply(GameLimit& a_limit, std::optional<float> a_value)
+		{
+			if (a_value) {
+				a_limit.Set(*a_value);
+			} else {
+				a_limit.Restore();
+			}
+		}
+
+		GameLimit            offscreenShare{ "fCombatGroupOffensiveMultMin" };
+		GameLimit            coverDistance{ "fCombatCoverMinimumRange" };
+		std::optional<float> indoorCover;
+		bool                 indoors{ false };
+	};
+
+	Movement movement;
 
 	// A figure of light where enemies think the player is. Main thread only.
 	class Marker
@@ -490,8 +519,6 @@ namespace
 		// The model loads a moment after it is placed.
 		void Dress()
 		{
-			constexpr RE::TESFormID HOLOGRAM{ 0x183AFB };
-
 			const auto ref = reference.get();
 			if (!ref) {
 				dressed = true;
@@ -502,10 +529,34 @@ namespace
 				return;
 			}
 			RE::bhkWorld::RemoveObjects(model, true, true);  // nobody bumps into it or shoots it
-			if (const auto shader = RE::TESForm::GetFormByID<RE::TESEffectShader>(HOLOGRAM)) {
+			if (const auto shader = LastingHologram()) {
 				ref->ApplyEffectShader(shader);
 			}
 			dressed = true;
+		}
+
+		// The game's hologram effect fades out within 10 seconds, by raising its alpha test. This is a copy that doesn't.
+		// It keeps the original's form ID and is never freed, because running effects point to it.
+		static RE::TESEffectShader* LastingHologram()
+		{
+			constexpr RE::TESFormID HOLOGRAM{ 0x183AFB };
+
+			alignas(RE::TESEffectShader) static std::array<std::byte, sizeof(RE::TESEffectShader)> memory;
+			static RE::TESEffectShader*                                                            copy{ nullptr };
+			if (!copy) {
+				const auto original = RE::TESForm::GetFormByID<RE::TESEffectShader>(HOLOGRAM);
+				if (!original) {
+					return nullptr;
+				}
+				std::memcpy(memory.data(), static_cast<const void*>(original), memory.size());
+				copy = reinterpret_cast<RE::TESEffectShader*>(memory.data());
+				auto& data = copy->data;
+				data.alphaTestStartValue = 0.0f;
+				data.alphaTestEndValue = 0.0f;
+				data.fillAlphaPersistentPercent = data.fillAlphaFullPercent;  // stay as bright as at the start
+				data.edgeAlphaPersistentPercent = data.edgeAlphaFullPercent;
+			}
+			return copy;
 		}
 
 		RE::ObjectRefHandle  reference;
@@ -618,6 +669,8 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
+			const auto cell = a_player->GetParentCell();
+			movement.Update(cell && cell->IsInterior());
 			Tick(*a_player);
 		}
 
@@ -664,13 +717,23 @@ namespace
 			}
 		}
 		if (on) {
-			groupLimits.Set(read);
+			groupTrackTime.Set(read.trackSeconds);
+			groupTrackDistance.Set(read.trackDistance);
 		} else {
-			groupLimits.Restore();
+			groupTrackTime.Restore();
+			groupTrackDistance.Restore();
 		}
 		enabled = on;
 		REX::INFO("{}: follow {} s and {:.1f} m, shout after {} s and every {} s, heard {:.0f} m, marker {}", on ? "on" : "off", read.trackSeconds,
 			read.trackDistance / UNITS_PER_METER, read.shoutDelay, read.shoutRepeat, read.shoutRange / UNITS_PER_METER, showMarker.load());
+
+		const bool  offscreen = ReadNumber("bOffscreenOffense", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float share = ReadNumber("fOffscreenOffense", 50.0f, 0.0f, 100.0f);
+		const bool  closeCover = ReadNumber("bCloseCover", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float coverMeters = ReadNumber("fCloseCoverMeters", 3.5f, 0.0f, 7.5f);
+		movement.SetOffscreenShare(offscreen ? std::optional{ share / 100.0f } : std::nullopt);
+		movement.SetIndoorCoverDistance(closeCover ? std::optional{ coverMeters * UNITS_PER_METER } : std::nullopt);
+		REX::INFO("off-screen enemies keep at least {}% of their offense: {}, cover indoors from {:.1f} m: {}", share, offscreen, coverMeters, closeCover);
 	}
 
 	// MCM opens from the pause menu and saves each change right away.
@@ -722,7 +785,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 2;
+	a_info->version = 3;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
