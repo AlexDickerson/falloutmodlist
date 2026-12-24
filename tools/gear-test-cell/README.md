@@ -15,6 +15,20 @@ Builds a test room that holds the modlist's guns, armor, ammo, aid and loose att
 - Use a throwaway save.
 - To see what the enemy script does, set `bEnableLogging=1` and `bEnableTrace=1` under `[Papyrus]` and read `Logs\Script\User\GearTest.0.log`.
 
+## Quick start
+
+`IronManQuickStart.esp` is a separate dev-only plugin: a new game goes straight to the range, asks male or female, sets every SPECIAL stat to 5 and hands out SKK Fast Start's gear. Switch it off for the normal start. It does nothing in older saves. While it is on, `coc` from the main menu also ends up in the range; use `coc` again from there.
+
+```
+python quickstart.py --data "<game Data folder>" --skk "<SKKFastStartNewGame.esp>" --out ready
+```
+
+- To start in another room, add `--marker "Killhouse.esp:812"`: a marker in that room, placed as a persistent reference. If that plugin is off, the game starts in the range.
+- It sets Bethesda's debug setting `MQ101Debug` to 2, so the prologue quest starts but does nothing, and it keeps SKK Fast Start's own quest from starting. The script then puts the main quest where the normal start leaves it, outside the vault with `MQ102` at stage 10, because other mods wait for that.
+- The game has no script function to change the player's sex, so it runs `sexchange` through Garden of Eden.
+- With script logging on, it writes each step to `Logs\Script\User\QuickStart.0.log`.
+- It needs SKK Fast Start (a master) and Garden of Eden. Load it after `GearTest.esp`.
+
 ## Rebuild
 
 Do this after any mod is added, removed or updated. The plugins list most gear mods as masters, so **the game will not start with one of them missing**: switch the four GearTest plugins off before changing mods.
