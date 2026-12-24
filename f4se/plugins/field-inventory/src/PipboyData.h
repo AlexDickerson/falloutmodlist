@@ -1,0 +1,112 @@
+#pragma once
+
+// The data the game's Pip-Boy shows. The game keeps it as a tree of named values, once made for the phone app, and
+// sends its own Pip-Boy from the same tree. Here it goes to the page as JSON with the game's names.
+
+#include "Json.h"
+
+#include <cmath>
+
+namespace PipboyData
+{
+	template <class T>
+	const T& Value(const RE::PipboyValue& a_value)
+	{
+		return static_cast<const RE::PipboyPrimitiveValue<T>&>(a_value).m_value;
+	}
+
+	inline void Append(std::string& a_json, RE::PipboyValue* a_value, int a_depth = 0)
+	{
+		using Type = RE::PipboyValue::SERIALIZATION_DATA_TYPE;
+		if (!a_value || a_depth > 8) {
+			a_json += "null";
+			return;
+		}
+		switch (a_value->GetType()) {
+		case Type::kBool:
+			a_json += Value<bool>(*a_value) ? "true" : "false";
+			break;
+		case Type::kInt8:
+			a_json += std::format("{}", static_cast<int>(Value<std::int8_t>(*a_value)));
+			break;
+		case Type::kUint8:
+			a_json += std::format("{}", static_cast<unsigned>(Value<std::uint8_t>(*a_value)));
+			break;
+		case Type::kInt32:
+			a_json += std::format("{}", Value<std::int32_t>(*a_value));
+			break;
+		case Type::kUint32:
+			a_json += std::format("{}", Value<std::uint32_t>(*a_value));
+			break;
+		case Type::kFloat:
+			{
+				const auto number = Value<float>(*a_value);
+				a_json += std::isfinite(number) ? std::format("{}", number) : "0";
+				break;
+			}
+		case Type::kString:
+			{
+				const auto text = Value<RE::BSFixedString>(*a_value).c_str();
+				a_json += JsonText(text ? text : "");
+				break;
+			}
+		case Type::kArray:
+			{
+				a_json += '[';
+				bool first = true;
+				for (const auto element : static_cast<RE::PipboyArray*>(a_value)->elements) {
+					a_json += first ? "" : ",";
+					first = false;
+					Append(a_json, element, a_depth + 1);
+				}
+				a_json += ']';
+				break;
+			}
+		case Type::kObject:
+			{
+				a_json += '{';
+				bool first = true;
+				for (const auto& member : static_cast<RE::PipboyObject*>(a_value)->memberMap) {
+					a_json += first ? "" : ",";
+					first = false;
+					a_json += JsonText(member.first.c_str());
+					a_json += ':';
+					Append(a_json, member.second, a_depth + 1);
+				}
+				a_json += '}';
+				break;
+			}
+		default:
+			a_json += "null";
+			break;
+		}
+	}
+
+	// One part of the data, or "null" while the game has none.
+	inline std::string Group(RE::PipboyDataGroup& a_group)
+	{
+		std::string json;
+		a_group.LockDataGroup();
+		Append(json, a_group.rootValue);
+		a_group.UnlockDataGroup();
+		return json;
+	}
+
+	// The radio station with this frequency.
+	inline RE::PipboyValue* Station(RE::PipboyRadioData& a_radio, float a_frequency)
+	{
+		if (!a_radio.radioStations) {
+			return nullptr;
+		}
+		for (const auto element : a_radio.radioStations->elements) {
+			if (!element || element->GetType() != RE::PipboyValue::kObject) {
+				continue;
+			}
+			const auto frequency = static_cast<RE::PipboyObject*>(element)->GetMember<RE::PipboyValue*>("frequency");
+			if (frequency && frequency->GetType() == RE::PipboyValue::kFloat && std::abs(Value<float>(*frequency) - a_frequency) < 0.01f) {
+				return element;
+			}
+		}
+		return nullptr;
+	}
+}

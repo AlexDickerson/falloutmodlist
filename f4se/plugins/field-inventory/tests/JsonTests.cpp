@@ -60,5 +60,23 @@ int main()
 	rowCount("1 3 17 5", false);
 	rowCount("", false);
 
+	const auto numbers = [&](std::string_view a_in, bool a_ok, std::array<std::uint32_t, 3> a_out = {}) {
+		std::array<std::uint32_t, 3> out{};
+		if (ParseNumbers(a_in, out) != a_ok || (a_ok && out != a_out)) {
+			std::printf("FAILED: numbers \"%s\"\n", std::string(a_in).c_str());
+			++failures;
+		}
+	};
+	numbers("93465 0 2", true, { 93465, 0, 2 });
+	numbers("4294967295 1 0", true, { 4294967295, 1, 0 });
+	numbers("", false);
+	numbers("1 2", false);
+	numbers("1 2 ", false);
+	numbers("1 2 3 ", false);
+	numbers("1 2 3 4", false);
+	numbers("1  2 3", false);
+	numbers("1 -2 3", false);
+	numbers("4294967296 2 3", false);
+
 	return failures + PaletteTests() + PartsTests() + SlotsTests();
 }

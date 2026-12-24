@@ -9,8 +9,11 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 - **F11** opens and closes it too. The game is paused while it is open. Change this key in `F4SE/Plugins/FieldInventory.ini`, which is read when the game starts.
 - The item under the mouse is selected, in the list and in the equipment slots. The arrow keys work too.
 - **E**, Enter or a double click equips or takes off the selected weapon or armor, and uses aid. The card shows what an aid item would do to you now. Notes and holotapes need the Pip-Boy.
+- **Left and right** switch between the pages Inventory, Status, Quests and Radio, and so does a click on their names. E follows a quest or stops following it, and turns a radio station on or off. The map and notes still need the Pip-Boy.
 - **R** drops an item. For a stack it asks how many: left and right change that by 1, up and down by 10, A takes all. Quest items and keys can't be dropped.
-- Damage and armor are the item's own numbers, attachments included, without perks. A gun's damage includes its standard round, not one picked with AmmoSwitch. Energy and other damage types follow after a plus sign. Range is in meters, at 70 game units each.
+- Damage and armor are the item's own numbers, attachments included, without perks. A gun's damage includes its standard round, not one picked with AmmoSwitch. Energy and other damage types have rows of their own, named like the ones on the game's cards. Range is in meters, at 70 game units each.
+- Rows that Item Card Info adds to the game's cards, such as Strength, show here too. The panel asks its DLL for them, so a new row there needs no change here. That takes Item Card Info 0.6.0 or newer.
+- The card names the mod an item comes from and its author, from the table that Item Card Info ships. The switch in Item Card Info's MCM page covers this too. Base game items show nothing.
 - Attachments named "Standard" or "None" are not listed.
 - Armor says "Damage Threshold", like the item cards do.
 
@@ -38,10 +41,15 @@ The DLL lists each stack in the player's inventory as one row and sends the rows
 | 332489 + 1CF | In there, the general "can't equip" message, replaced by ours when a slot is the reason |
 | 181358 + 23F | `PipboyHandler::OnButtonEvent`, where it opens the Pip-Boy after a short press. The panel opens here instead. Terminals, holotapes and scripts don't come through here |
 | 311743 | Drop part of a stack, as the Pip-Boy's drop command (932935) does. It refuses quest items and keys with the game's messages |
+| 1178971 | `PipboyDataManager`, the data behind the Pip-Boy's pages, once made for the phone app too. Status, Quests and Radio read it (`src/PipboyData.h`) |
+| 306798 | Follow a quest or stop, by form ID, instance and type, as the phone app's command does |
+| 1093703 | Vtable of `ToggleRadioStationCommand`, the phone app's command. Its fourth function switches the station whose data ID is at +28 |
 | 1375091 | Load a texture. PrismaUI uses it too |
 | 948534, 1214840 | Get and give back an inventory handle. Used as in 461874 |
 
 All were checked in the 1.10.163 disassembly.
+
+The first time a page is opened in a session, the DLL writes the Pip-Boy data behind it to `FieldInventory-<name>.json` next to the log, and the map's data as well.
 
 The page is plain HTML and JavaScript in `data/FieldInventory/PrismaUI_F4/views/FieldInventory/`. PrismaUI can also draw the item's 3D model from the model files of the weapon and its attachments; if that fails, a drawing stays.
 

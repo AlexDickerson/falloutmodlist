@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <charconv>
 #include <cstdint>
 #include <format>
@@ -73,6 +74,25 @@ inline bool ParseRow(std::string_view a_text, RowRequest& a_out)
 	}
 	a_out = { static_cast<std::uint32_t>(values[0]), static_cast<std::uint32_t>(values[1]) };
 	return true;
+}
+
+// A given amount of whole numbers from the page, split by single spaces, such as "93465 0 2".
+template <std::size_t N>
+bool ParseNumbers(std::string_view a_text, std::array<std::uint32_t, N>& a_out)
+{
+	const char* at = a_text.data();
+	const char* end = at + a_text.size();
+	for (std::size_t i = 0; i < N; ++i) {
+		if (i > 0 && (at == end || *at++ != ' ')) {
+			return false;
+		}
+		const auto result = std::from_chars(at, end, a_out[i]);
+		if (result.ec != std::errc{}) {
+			return false;
+		}
+		at = result.ptr;
+	}
+	return at == end;
 }
 
 // The same with a third number, such as "3 17 5": how many of that row.

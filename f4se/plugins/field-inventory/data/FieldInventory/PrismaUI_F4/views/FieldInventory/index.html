@@ -7,23 +7,36 @@
 <style>
 :root{--g:18,255,21}
 *{box-sizing:border-box;min-width:0}
+/* No gradients: PrismaUI sometimes draws one past the edge of its box, as a green square over the page. */
 /* 1em = 1% of the screen's width, up to 16:9 */
 html{font-size:1vw}
 @media(min-aspect-ratio:16/9){html{font-size:1.7778vh}}
 html,body{margin:0;height:100%;overflow:hidden}
 body{color:rgb(var(--g));font-family:Field,Arial,sans-serif;line-height:1.25;user-select:none;-webkit-user-select:none;background:rgba(0,4,0,.75)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left}
-.cols{display:flex;justify-content:center;gap:1.1rem;padding-top:3.6rem;height:51.5rem}
+.cols{display:flex;justify-content:center;gap:1.1rem;padding-top:.9rem;height:48.8rem}
+#page{display:none}
+.pages{display:flex;justify-content:center;gap:.3rem;padding-top:.7rem;height:2.7rem;font-size:1.25rem;text-transform:uppercase}
+.pages button{padding:0 1.4rem;text-transform:uppercase;border-bottom:.15rem solid rgba(var(--g),.25);background:rgba(2,9,3,.88)}
+.pages .on{border-color:rgb(var(--g));font-weight:700}
+.third{width:27rem}.half{width:41rem}
+.scroll{overflow-y:auto;min-height:0}
+.pick{display:flex;justify-content:space-between;gap:1rem;width:100%;padding:.4rem .6rem;font-size:1.15rem}
+.pick.off{color:rgba(var(--g),.55)}
+.pick.sel{background:rgb(var(--g));color:#041004}
+.goal{padding:.35rem .6rem;font-size:1.1rem}.goal.done{color:rgba(var(--g),.55)}
+.text{padding:.2rem .6rem .8rem;font-size:1.1rem;line-height:1.4}
 .pan{background:rgba(2,9,3,.88);border:.1rem solid rgba(var(--g),.38);display:flex;flex-direction:column}
 .pan>h2{margin:0;font-size:1.25rem;text-transform:uppercase;text-align:center;padding:.5rem;border-bottom:.12rem solid rgb(var(--g));background:rgba(var(--g),.1)}
 #card{width:24rem;align-self:flex-start;max-height:100%}#equip{width:25rem}#inv{width:33rem}
 .in{padding:.8rem;flex:1;display:flex;flex-direction:column;min-height:0}
-.art{height:13rem;flex:none;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(rgba(var(--g),.3),rgba(var(--g),.06));margin-bottom:.7rem}
+.art{height:13rem;flex:none;position:relative;display:flex;align-items:center;justify-content:center;background:rgba(var(--g),.12);margin-bottom:.7rem}
 .art svg{width:80%;height:55%}
 .model svg{visibility:hidden}
 #tick{position:fixed;left:0;bottom:0;width:2px;height:2px;background:#000}
 .kv{display:flex;justify-content:space-between;gap:1rem;font-size:1.05rem;padding:.24rem .4rem;margin-top:.16rem;background:rgba(var(--g),.1)}
 .kv b{text-align:right}
+.from{margin-top:.6rem;font-size:.9rem;color:rgba(var(--g),.7)}
 .sub{margin:.7rem 0 .25rem;color:rgba(var(--g),.85)}
 .parts{overflow-y:auto;min-height:0}
 .part{display:flex;gap:.6rem;padding:.1rem .4rem}.part i{font-style:normal;flex:0 0 7rem;color:rgba(var(--g),.7)}
@@ -45,7 +58,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:
 .foot{display:flex;justify-content:space-between;font-size:1.15rem;padding-top:.6rem;font-weight:700}
 .doll{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:10rem 13rem;gap:.6rem}
 .slot{position:relative;border:.1rem solid rgba(var(--g),.32);background:rgba(var(--g),.045);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.slot:not(.vac){background:radial-gradient(rgba(var(--g),.26),rgba(var(--g),.05))}
+.slot:not(.vac){background:rgba(var(--g),.12)}
 .slot:hover{background:rgba(var(--g),.13)}
 .slot.sel{border-color:rgb(var(--g));box-shadow:inset 0 0 0 .1rem rgb(var(--g))}
 .slot.held{border-color:rgba(var(--g),.8)}
@@ -63,14 +76,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:
 </style>
 </head>
 <body>
-<div class="cols">
+<div class="pages"></div>
+<div class="cols" id="main">
 <div class="pan" id="card"></div>
 <div class="pan" id="equip"></div>
 <div class="pan" id="inv"><h2>Inventory</h2><div class="in"><div class="tabs"></div>
 <div class="hd"><span></span><span>Item</span><span>Qty</span><span>Wt</span><span>Value</span></div>
 <div class="list"></div><div class="foot"></div></div></div>
 </div>
-<div class="hints"><button data-act="equip"><b>E</b><span id="verb">Equip</span></button><button data-act="primary1"><b>1</b>Primary 1</button><button data-act="primary2"><b>2</b>Primary 2</button><button data-act="unslot"><b>X</b>Empty slot</button><button data-act="drop"><b>R</b>Drop</button><button data-act="sort"><b>S</b>Sort</button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
+<div id="page"></div>
+<div class="hints" id="keys"><button data-act="equip"><b>E</b><span id="verb">Equip</span></button><button data-act="primary1"><b>1</b>Primary 1</button><button data-act="primary2"><b>2</b>Primary 2</button><button data-act="unslot"><b>X</b>Empty slot</button><button data-act="drop"><b>R</b>Drop</button><button data-act="sort"><b>S</b>Sort</button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
+<div class="hints" id="keys2" style="display:none"><button data-act="act"><b>E</b><span id="verb2"></span></button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
 <div class="hints" id="drop" style="display:none"><span>Drop how many?</span><button data-act="less"><b>&lt;</b></button><span id="many"></span><button data-act="more"><b>&gt;</b></button><button data-act="all"><b>A</b>All</button><button data-act="drop"><b>Enter</b>Drop</button><button data-act="keep"><b>Esc</b>Cancel</button></div>
 <div id="tick"></div>
 <script src="panel.js"></script>

@@ -2,10 +2,14 @@
 #include "Json.h"
 #include "Palette.h"
 #include "Parts.h"
+#include "PipboyData.h"
 #include "Slots.h"
 
+#include <ItemCardRowsAPI.h>
+#include <ModCredits.h>
 #include <Startup.h>
 
+#include <fstream>
 #include <map>
 #include <set>
 
@@ -39,6 +43,36 @@ namespace
 	std::uint32_t    listNumber{ 0 };
 
 	const RE::TESBoundObject* lastChanged{ nullptr };  // logged once the change has settled
+
+	ModCredits::Table credits;  // who made the mod an item comes from; filled once at the start
+
+	// The rows Item Card Info adds to the game's cards, so that a new one shows up here as well. Null without it.
+	ItemCardRows::Function extraRows{ nullptr };
+
+	// The table and the switch belong to Item Card Info, so one switch covers its cards and this panel.
+	void LoadCredits()
+	{
+		std::ifstream file(ModCredits::FILE_PATH);
+		const auto    data = RE::TESDataHandler::GetSingleton();
+		if (!file || !data) {
+			REX::WARN("{} is missing, so mod authors are not shown", ModCredits::FILE_PATH);
+			return;
+		}
+		const auto plugins = credits.Load(file, [data](const std::string& a_plugin) -> std::optional<std::uint32_t> {
+			const auto mod = data->LookupModByName(a_plugin);
+			if (!mod || !mod->IsActive()) {
+				return std::nullopt;
+			}
+			return data->LookupFormID(0, a_plugin);
+		});
+		REX::INFO("authors known for {} plugins of this load order", plugins);
+	}
+
+	bool ShowCredits()
+	{
+		const auto value = REX::W32::GetPrivateProfileIntA("Credits", "bShow", 1, ".\\Data\\MCM\\Config\\ItemCardInfo\\settings.ini");
+		return REX::W32::GetPrivateProfileIntA("Credits", "bShow", static_cast<std::int32_t>(value), ".\\Data\\MCM\\Settings\\ItemCardInfo.ini") != 0;
+	}
 
 	const char* Kind(const RE::TESForm& a_form)
 	{
@@ -408,25 +442,78 @@ namespace
 		a_json += std::format(",\"parts\":[{}],\"models\":[{}]", names, models);
 	}
 
+	// Damage or armor against one kind of damage, named like the game's cards: poison and radiation don't follow our
+	// armor rule, so they stay a resistance.
+	std::string TypeLabel(const RE::TESForm* a_type, bool a_armor)
+	{
+		const auto type = a_type ? a_type->As<RE::BGSDamageType>() : nullptr;
+		const auto stats = RE::ActorValue::GetSingleton();
+		const auto against = type ? type->data.resistance : nullptr;
+		if (!against || !stats) {
+			return a_armor ? "Other armor" : "Other damage";
+		}
+		const char* name = against == stats->energyResistance      ? "Energy" :
+		                   against == stats->electricalResistance  ? "Electric" :
+		                   against == stats->fireResistance        ? "Fire" :
+		                   against == stats->frostResistance       ? "Cold" :
+		                   against == stats->poisonResistance      ? "Poison" :
+		                   against == stats->radExposureResistance ? "Radiation" :
+		                                                             nullptr;
+		if (!name) {
+			const auto own = RE::TESFullName::GetFullName(*against);
+			return own.empty() ? (a_armor ? "Other armor" : "Other damage") : std::string{ own };
+		}
+		const bool resistance = against == stats->poisonResistance || against == stats->radExposureResistance;
+		return std::format("{} {}", name, !a_armor ? "damage" : resistance ? "Resistance" : "Threshold");
+	}
+
+	void AppendRow(std::string& a_rows, std::string_view a_label, std::string_view a_value)
+	{
+		a_rows += std::format("{}[{},{}]", a_rows.empty() ? "" : ",", JsonText(a_label), JsonText(a_value));
+	}
+
+	// Damage types of a weapon or armor, one row each.
+	template <class T>
+	std::string TypeRows(const T* a_types, bool a_armor)
+	{
+		std::string rows;
+		if (a_types) {
+			for (const auto& entry : *a_types) {
+				if (entry.second.i != 0) {
+					AppendRow(rows, TypeLabel(entry.first, a_armor), std::format("{}", entry.second.i));
+				}
+			}
+		}
+		return rows;
+	}
+
+	std::string ExtraRows(const RE::TESBoundObject& a_object, const RE::TBO_InstanceData* a_instance)
+	{
+		std::string rows;
+		if (extraRows) {
+			extraRows(&a_object, a_instance, [](void* a_rows, const char* a_label, const char* a_value) {
+				// Electric damage and armor already have a row of their own here, see TypeRows.
+				if (!std::string_view{ a_label }.starts_with("Electric ")) {
+					AppendRow(*static_cast<std::string*>(a_rows), a_label, a_value);
+				}
+			}, &rows);
+		}
+		return rows;
+	}
+
 	void AppendStats(std::string& a_json, const RE::TESBoundObject& a_object, const RE::TBO_InstanceData* a_instance)
 	{
 		if (const auto weapon = a_object.As<RE::TESObjectWEAP>()) {
 			const auto& data = a_instance ? *static_cast<const RE::TESObjectWEAP::InstanceData*>(a_instance) : weapon->weaponData;
 			// In this modlist most guns do 0 and the round carries the damage. The game adds the two.
 			const float damage = data.attackDamage + (data.ammo ? data.ammo->data.damage : 0.0f);
-			std::string typed;  // energy, radiation and so on, which come on top
-			if (data.damageTypes) {
-				for (const auto& type : *data.damageTypes) {
-					typed += std::format("{}{}", typed.empty() ? "" : ",", type.second.i);
-				}
-			}
 			a_json += std::format(",\"damage\":{:.1f},\"typed\":[{}],\"range\":{:.0f},\"magazine\":{},\"thrown\":{},\"gun\":{},\"pistol\":{},\"heavy\":{},\"ammo\":{}",
-				damage, typed, data.maxRange, data.ammoCapacity, weapon->IsThrownWeapon(), weapon->IsGunWeapon(),
+				damage, TypeRows(data.damageTypes, false), data.maxRange, data.ammoCapacity, weapon->IsThrownWeapon(), weapon->IsGunWeapon(),
 				HasType(*weapon, data, 0x0004A0A0), HasType(*weapon, data, 0x0004A0A3),
 				JsonText(data.ammo ? RE::TESFullName::GetFullName(*data.ammo) : std::string_view{}));
 		} else if (const auto armor = a_object.As<RE::TESObjectARMO>()) {
 			const auto& data = a_instance ? *static_cast<const RE::TESObjectARMO::InstanceData*>(a_instance) : armor->armorData;
-			a_json += std::format(",\"armor\":{},\"slots\":{}", data.rating, armor->bipedModelData.bipedObjectSlots);
+			a_json += std::format(",\"armor\":{},\"typed\":[{}],\"slots\":{}", data.rating, TypeRows(data.damageTypes, true), armor->bipedModelData.bipedObjectSlots);
 		}
 	}
 
@@ -473,6 +560,7 @@ namespace
 		slotRows.fill(-1);
 		TidySlots(a_player);
 
+		const bool  showCredits = ShowCredits();
 		std::string items;
 		if (const auto inventory = a_player.inventoryList) {
 			const RE::BSAutoReadLock lock{ inventory->rwLock };
@@ -490,7 +578,11 @@ namespace
 					items += std::format("{}{{\"name\":{},\"id\":\"{:08X}\",\"kind\":\"{}\",\"count\":{},\"weight\":{},\"value\":{},\"equipped\":{},\"quest\":{}",
 						items.empty() ? "" : ",", JsonText(name), item.object->GetFormID(), Kind(*item.object), stack->GetCount(),
 						RE::TESWeightForm::GetFormWeight(item.object, instance), item.GetInventoryValue(stackID, true), stack->IsEquipped(), item.IsQuestObject(stackID));
+					if (const auto credit = showCredits ? credits.Find(item.object->GetFormID()) : nullptr) {
+						items += std::format(",\"mod\":{},\"author\":{}", JsonText(credit->mod), JsonText(credit->author));
+					}
 					AppendStats(items, *item.object, instance);
+					items += std::format(",\"extra\":[{}]", ExtraRows(*item.object, instance));
 					AppendParts(items, *item.object, stack->extra.get(), a_player);
 					if (const auto weapon = item.object->As<RE::TESObjectWEAP>()) {
 						items += std::format(",\"fits\":{}", std::to_underlying(SlotKind(*weapon, instance, stack->extra.get())));
@@ -777,6 +869,98 @@ namespace
 		SendList();
 	}
 
+	// Writes a part of the Pip-Boy's data next to the log, once in a session, to see what the game puts in it.
+	void KeepSample(const char* a_name, const std::string& a_json)
+	{
+		static std::set<std::string> kept;
+		if (a_json == "null" || !kept.insert(a_name).second) {
+			return;
+		}
+		if (const auto folder = Startup::LogFolder()) {
+			std::ofstream{ *folder / std::format("FieldInventory-{}.json", a_name) } << a_json;
+		}
+	}
+
+	// The page opened a tab, or wants its data again.
+	void OnTab(const char* a_text, void*)
+	{
+		const auto manager = RE::PipboyDataManager::GetSingleton();
+		if (!open || !manager || !a_text) {
+			return;
+		}
+		const std::string_view tab{ a_text };
+		std::string            data;
+		const auto             add = [&data, manager](const char* a_name, RE::PipboyDataGroup& a_group) {
+			const auto json = PipboyData::Group(a_group);
+			KeepSample(a_name, json);
+			data += std::format(",\"{}\":{}", a_name, json);
+		};
+		if (tab == "status") {
+			add("player", manager->playerInfoData);
+			add("special", manager->specialData);
+			add("stats", manager->statsData);
+		} else if (tab == "quests") {
+			add("quests", manager->questData);
+		} else if (tab == "radio") {
+			add("radio", manager->radioData);
+		} else {
+			return;
+		}
+		// Not shown yet. The sample is for building the map.
+		KeepSample("map", PipboyData::Group(manager->mapData));
+		prisma->InteropCall(view, "showTab", std::format("{{\"tab\":\"{}\"{}}}", tab, data).c_str());
+		REX::INFO("sent tab {}: {} bytes", tab, data.size());
+	}
+
+	// "form instance type", as the quest list has them. What the Pip-Boy does when a quest is clicked: follow it or stop.
+	void OnQuest(const char* a_text, void*)
+	{
+		std::array<std::uint32_t, 3> quest;
+		if (!open || !a_text || !ParseNumbers(a_text, quest)) {
+			return;
+		}
+		using func_t = void (*)(std::uint32_t, std::uint32_t, std::uint32_t);
+		static const REL::Relocation<func_t> func{ REL::ID(306798) };
+		func(quest[0], quest[1], quest[2]);
+		REX::INFO("quest {:08X} followed or not", quest[0]);
+	}
+
+	// The frequency in hundredths. Runs the phone app's command, which switches the station on, or the radio off.
+	void OnRadio(const char* a_text, void*)
+	{
+		std::array<std::uint32_t, 1> frequency;
+		const auto                   manager = RE::PipboyDataManager::GetSingleton();
+		if (!open || !manager || !a_text || !ParseNumbers(a_text, frequency)) {
+			return;
+		}
+		auto& radio = manager->radioData;
+		radio.LockDataGroup();
+		const auto          station = PipboyData::Station(radio, static_cast<float>(frequency[0]) / 100.0f);
+		const std::uint32_t id = station ? station->m_id : 0;
+		radio.UnlockDataGroup();
+		if (!station) {
+			REX::WARN("no radio station at {}", frequency[0]);
+			return;
+		}
+		struct Command
+		{
+			std::uintptr_t vtable;
+			std::uint64_t  commandID{ 0 };
+			std::uint64_t  results[3]{};
+			std::uint32_t  station;
+			std::uint32_t  pad{ 0 };
+		};
+		static_assert(sizeof(Command) == 0x30);
+		static const REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE::ToggleRadioStationCommand[0] };
+		Command                                      command{ .vtable = vtable.address(), .station = id };
+		using Execute = void* (*)(Command*);
+		const auto result = reinterpret_cast<Execute*>(command.vtable)[3](&command);
+		if (result) {
+			RE::MemoryManager::GetSingleton().Deallocate(result, false);
+		}
+		REX::INFO("radio station {} switched", frequency[0]);
+	}
+
 	// Takes off weapons that just lost their slot.
 	void PutAwayUnslotted(RE::PlayerCharacter& a_player)
 	{
@@ -1026,6 +1210,9 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameSlot2", [](const char* a_text, void*) { OnSlot(a_text, 1); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameUnslot", [](const char* a_text, void*) { OnSlot(a_text, std::nullopt); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameModels", OnModels, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameTab", OnTab, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameQuest", OnQuest, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameRadio", OnRadio, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gamePipboy", [](const char*, void*) { SwitchToPipboy(); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRefresh", [](const char*, void*) {
@@ -1362,6 +1549,11 @@ namespace
 			limitOn = false;
 		}
 		LoadSidearms();
+		LoadCredits();
+		extraRows = ItemCardRows::Request();
+		if (!extraRows) {
+			REX::WARN("ItemCardInfo.dll is missing or older than 0.6.0, so its rows are not shown");
+		}
 		REX::INFO("weapon slots {}", limitOn ? "on" : "off");
 		openKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iOpenKey", 122, INI_FILE));
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && openKey != 0) {

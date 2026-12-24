@@ -51,6 +51,8 @@
 
   function kv(label, value) { return '<div class="kv"><span>' + label + "</span><b>" + esc(value) + "</b></div>"; }
 
+  function rows(list) { return (list || []).map(function (r) { return kv(esc(r[0]), r[1]); }).join(""); }
+
   // Gun mods name their parts "[Barrel] Standard". Leave out the ones that say nothing.
   function part(name) {
     var m = /^\[([^\]]*)\]\s*(.*)$/.exec(name), text = (m ? m[2] : name).trim();
@@ -63,18 +65,20 @@
     if (!i) { $("#card").innerHTML = "<h2>Nothing selected</h2>"; return; }
     var h = "";
     if (i.kind === "Weapons") {
-      h += kv("Base damage", [i.damage].concat(i.typed).filter(Boolean).map(num).join(" + ") || 0);
+      h += kv("Base damage", num(i.damage)) + rows(i.typed);
       if (i.gun) h += kv("Range", Math.round(i.range / 70) + " m") + kv("Magazine", i.magazine);
       if (i.ammo) h += kv("Ammo", i.ammo);
     }
-    if (i.kind === "Armor") h += kv("Damage Threshold", i.armor);
+    if (i.kind === "Armor") h += kv("Damage Threshold", i.armor) + rows(i.typed);
     if (i.kind === "Aid") h += ((data.effects || {})[i.id] || []).map(function (e) {
       return kv(e.name, [e.size ? num(e.size) : "", e.seconds ? "for " + time(e.seconds) : ""].filter(Boolean).join(" ") || "Yes");
     }).join("");
+    h += rows(i.extra);
     if (i.quest) h += kv("Quest item", "Can't be dropped");
     h += kv("Weight", num(i.weight)) + kv("Value", i.value);
     var parts = i.parts.map(part).join("");
     if (parts) h += '<div class="sub">Attachments</div><div class="parts">' + parts + "</div>";
+    if (i.mod || i.author) h += '<div class="from">' + esc([i.mod, i.author && "by " + i.author].filter(Boolean).join(" ")) + "</div>";
     $("#card").innerHTML = "<h2>" + esc(i.name) + '</h2><div class="in"><div class="art" data-id="item" data-model="' + i.row + '">' + picture(i) + "</div>" + h + "</div>";
   }
 
@@ -209,6 +213,7 @@
 
   function draw() {
     clearTimeout(pause);
+    if (page !== "inventory") return;
     drawEquip(); drawList(); drawCard(); drawModels(); drawKeys();
   }
 
@@ -233,7 +238,7 @@
     show("primary2", gun && i.fits === 0 && data.limit && !data.combat);
     show("unslot", slotted && data.limit && !data.combat);
     show("drop", i && !i.quest);
-    $(".hints").style.display = dropping ? "none" : "";
+    $("#keys").style.display = dropping ? "none" : "";
     $("#drop").style.display = dropping ? "" : "none";
     if (dropping) $("#many").textContent = dropping + " / " + i.count;
   }
@@ -258,17 +263,141 @@
     // Once the last one is used or dropped, go on to its neighbor, as the Pip-Boy does.
     next = next || open && at >= 0 && rest[Math.min(at, rest.length - 1)] || data.items.filter(function (i) { return i.equipped && i.kind === "Weapons"; })[0] || visible()[0];
     selected = next ? next.row : -1;
+    if (!open) page = "inventory";
     open = true;
     watchModels();
+    drawPages();
     draw();
   };
   window.onClose = function () {
     clearTimeout(later);
     clearTimeout(pause);
+    clearTimeout(again);
     open = false;
     dropping = 0;
     hideModels();
   };
+
+  // The other pages show what the game's Pip-Boy shows. The names of the values are the game's own.
+  var PAGES = ["inventory", "status", "quests", "radio"];
+  var page = "inventory", seen = {}, picked = 0, picks = [], again = 0;
+
+  function goTo(name) {
+    if (name === page || PAGES.indexOf(name) < 0) return;
+    dropping = 0;
+    page = name;
+    picked = 0;
+    picks = [];
+    clearTimeout(again);
+    drawPages();
+    if (page === "inventory") draw();
+    else { hideModels(); drawPage(); call("gameTab", page); }
+  }
+
+  function drawPages() {
+    var main = page === "inventory";
+    $(".pages").innerHTML = PAGES.map(function (p) { return '<button data-page="' + p + '"' + (p === page ? ' class="on"' : "") + ">" + p + "</button>"; }).join("");
+    $("#main").style.display = main ? "" : "none";
+    $("#page").style.display = main ? "none" : "block";
+    $("#keys").style.display = main ? "" : "none";
+    $("#keys2").style.display = main ? "none" : "";
+    $("#drop").style.display = "none";
+  }
+
+  // The DLL's answer to gameTab.
+  window.showTab = function (json) {
+    var got = JSON.parse(json);
+    seen[got.tab] = got;
+    if (open && got.tab === page) drawPage();
+  };
+
+  function panel(title, cls, body) { return '<div class="pan ' + cls + '"><h2>' + esc(title) + '</h2><div class="in">' + body + "</div></div>"; }
+  function scroll(body) { return '<div class="scroll">' + body + "</div>"; }
+  function list(value) { return Array.isArray(value) ? value : []; }
+  function known(label, value, unit) { return value === undefined || value === null ? "" : kv(label, (typeof value === "number" ? num(value) : value) + (unit || "")); }
+
+  function drawPage() {
+    var got = seen[page], old = $("#page .scroll"), top = old ? old.scrollTop : 0;
+    $("#page").innerHTML = '<div class="cols">' + (got ? drawers[page](got) : panel(page, "half", '<div class="text">Loading</div>')) + "</div>";
+    var now = $("#page .scroll");
+    if (now) now.scrollTop = top;
+    var pick = picks[picked], verb = pick && pick.verb;
+    $("#keys2 [data-act=act]").style.display = verb ? "" : "none";
+    $("#verb2").textContent = verb || "";
+  }
+
+  // A line of a list the mouse or the arrow keys can select. verb is what E does, run does it.
+  function pick(left, right, dim, verb, run) {
+    var n = picks.push({ verb: verb, run: run }) - 1;
+    return '<button class="pick' + (n === picked ? " sel" : "") + (dim ? " off" : "") + '" data-pick="' + n + '"><span>' + esc(left) + "</span><span>" + esc(right) + "</span></button>";
+  }
+
+  // The numbers the game gives to kinds of damage.
+  var RESISTS = { 1: "Damage Threshold", 2: "Poison Resistance", 3: "Fire Threshold", 4: "Energy Threshold", 5: "Cold Threshold", 6: "Radiation Resistance" };
+
+  var drawers = {
+    status: function (got) {
+      var p = got.player || {}, s = got.stats || {}, pair = function (a, b) { return a === undefined ? undefined : Math.round(a) + " / " + Math.round(b); };
+      picks = [];
+      var hour = p.TimeHour === undefined ? undefined : Math.floor(p.TimeHour) + ":" + ("0" + Math.floor(p.TimeHour % 1 * 60)).slice(-2);
+      var left = known("Level", p.XPLevel) + known("Next level", p.XPProgressPct === undefined ? undefined : Math.round(p.XPProgressPct * 100), "%") + known("Perk points", p.PerkPoints) +
+        known("Health", pair(p.CurrHP, p.MaxHP)) + known("Action points", pair(p.CurrAP, p.MaxAP)) + known("Weight", pair(p.CurrWeight, p.MaxWeight)) + known("Caps", p.Caps) +
+        known("Stimpaks", s.StimpakCount) + known("RadAway", s.RadawayCount) + known("Time", hour) +
+        list(p.TotalResists).map(function (r) { return known(RESISTS[r.type] || "Resistance " + r.type, r.value); }).join("");
+      var limbs = [["Head", "Head"], ["Torso", "Torso"], ["Left arm", "LArm"], ["Right arm", "RArm"], ["Left leg", "LLeg"], ["Right leg", "RLeg"]].map(function (l) { return known(l[0], s[l[1] + "Condition"], "%"); }).join("");
+      var special = list(got.special).map(function (v) { return kv(esc(v.Name), num(v.Value) + (v.Modifier ? " (" + (v.Modifier > 0 ? "+" : "") + num(v.Modifier) + ")" : "")); }).join("");
+      var effects = list(s.ActiveEffects).map(function (group) {
+        var lines = list(group.Effects).filter(function (e) { return e.IsActive !== false; }).map(function (e) {
+          var size = e.Value ? (e.Value > 0 ? "+" : "") + num(e.Value) + (e.ShowAsPercent ? "%" : "") : "";
+          return e.CustomDesc ? '<div class="text">' + esc(e.CustomDesc) + "</div>" : kv(esc(e.Name), [size, e.Duration ? "for " + time(Math.round(e.Duration)) : ""].filter(Boolean).join(" ") || "Yes");
+        }).join("");
+        return lines && '<div class="sub">' + esc(group.Source || "Other") + "</div>" + lines;
+      }).join("");
+      return panel(p.PlayerName || "Status", "third", scroll(left)) + panel("Special", "third", special + (limbs && '<div class="sub">Condition</div>' + limbs)) +
+        panel("Effects", "third", effects ? scroll(effects) : '<div class="text">No active effects</div>');
+    },
+    quests: function (got) {
+      picks = [];
+      var quests = list(got.quests).filter(function (q) { return q.text; });
+      quests = quests.filter(function (q) { return q.enabled; }).concat(quests.filter(function (q) { return !q.enabled; }));
+      var chosen = quests[picked] || quests[picked = 0];
+      var lines = quests.map(function (q) {
+        return pick(q.text, !q.enabled ? "Done" : q.active ? "Following" : "", !q.enabled, q.enabled && (q.active ? "Stop following" : "Follow"), function () {
+          call("gameQuest", q.formID + " " + q.instance + " " + q.type);
+        });
+      }).join("");
+      var goals = chosen ? list(chosen.objectives).map(function (o) {
+        var done = o.completed || o.failed;
+        return '<div class="goal' + (done ? " done" : "") + '">' + (o.failed ? "Failed: " : o.completed ? "Done: " : "") + esc(o.text) + "</div>";
+      }).join("") : "";
+      return panel("Quests", "half", lines ? scroll(lines) : '<div class="text">No quests</div>') +
+        (chosen ? panel(chosen.text, "half", (chosen.desc ? '<div class="text">' + esc(chosen.desc) + "</div>" : "") + (goals && '<div class="sub">Objectives</div>' + '<div class="scroll">' + goals + "</div>")) : "");
+    },
+    radio: function (got) {
+      picks = [];
+      var stations = list(got.radio).slice().sort(function (a, b) { return (b.inRange ? 1 : 0) - (a.inRange ? 1 : 0) || String(a.text).localeCompare(String(b.text)); });
+      var lines = stations.map(function (r) {
+        return pick(r.text, r.active ? "Playing" : r.inRange ? "" : "Out of range", !r.inRange, r.active ? "Turn off" : r.inRange && "Listen", function () {
+          call("gameRadio", String(Math.round(r.frequency * 100)));
+        });
+      }).join("");
+      return panel("Radio", "half", lines ? scroll(lines) : '<div class="text">No stations</div>');
+    }
+  };
+
+  function act() {
+    var chosen = picks[picked];
+    if (!chosen || !chosen.verb) return;
+    chosen.run();
+    clearTimeout(again);
+    again = setTimeout(function () { if (open && page !== "inventory") call("gameTab", page); }, 300);
+  }
+
+  function choose(n) {
+    if (n === picked || n < 0 || n >= picks.length) return;
+    picked = n;
+    drawPage();
+  }
 
   function refreshSoon() {
     // Some changes finish a moment later.
@@ -306,6 +435,7 @@
     primary2: function () { changeSlot("gameSlot2", data.items[selected]); },
     unslot: function () { if (inSlot(data.items[selected])) changeSlot("gameUnslot", data.items[selected]); },
     sort: function () { sort = (sort + 1) % SORTS.length; draw(); },
+    act: act,
     pipboy: function () { call("gamePipboy"); },
     close: function () { call("gameClose"); }
   };
@@ -338,6 +468,8 @@
     if (!b) return;
     if (dropping && !b.closest("#drop")) dropping = 0;
     if (b.dataset.act) actions[b.dataset.act]();
+    else if (b.dataset.page) goTo(b.dataset.page);
+    else if (b.dataset.pick) { choose(Number(b.dataset.pick)); if (e.detail === 2) act(); }
     else if (b.dataset.tab) { tab = b.dataset.tab; $(".list").scrollTop = 0; draw(); }
     else if (b.dataset.row) {
       var row = Number(b.dataset.row), again = e.detail === 2 && row === selected;
@@ -351,6 +483,8 @@
     var at = e.clientX + " " + e.clientY, el = e.target.closest && e.target.closest("[data-row]");
     if (at === mouse) return;
     mouse = at;
+    var line = e.target.closest && e.target.closest("[data-pick]");
+    if (line) choose(Number(line.dataset.pick));
     if (el && !dropping && Number(el.dataset.row) !== selected) hover(Number(el.dataset.row));
   });
   document.addEventListener("keydown", function (e) {
@@ -362,8 +496,24 @@
       else if (!e.repeat && (e.keyCode === 27 || e.keyCode === 82)) actions.keep();
       return;
     }
-    var act = { 27: "close", 9: "close", 122: "close", 69: "equip", 13: "equip", 82: "drop", 83: "sort", 80: "pipboy", 49: "primary1", 50: "primary2", 88: "unslot" }[e.keyCode];
-    if (act) { e.preventDefault(); if (!e.repeat) actions[act](); }
+    if (e.keyCode === 37 || e.keyCode === 39) {
+      e.preventDefault();
+      if (!e.repeat) goTo(PAGES[PAGES.indexOf(page) + e.keyCode - 38]);
+      return;
+    }
+    if (page !== "inventory") {
+      var name = { 27: "close", 9: "close", 122: "close", 80: "pipboy", 69: "act", 13: "act" }[e.keyCode];
+      if (name) { e.preventDefault(); if (!e.repeat) actions[name](); }
+      else if (e.keyCode === 38 || e.keyCode === 40) {
+        e.preventDefault();
+        choose(picked + e.keyCode - 39);
+        var line = $(".pick.sel");
+        if (line) line.scrollIntoView({ block: "nearest" });
+      }
+      return;
+    }
+    var key = { 27: "close", 9: "close", 122: "close", 69: "equip", 13: "equip", 82: "drop", 83: "sort", 80: "pipboy", 49: "primary1", 50: "primary2", 88: "unslot" }[e.keyCode];
+    if (key) { e.preventDefault(); if (!e.repeat) actions[key](); }
     else if (e.keyCode === 38 || e.keyCode === 40) { e.preventDefault(); step(e.keyCode === 38 ? -1 : 1); }
   });
 })();
