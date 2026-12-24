@@ -17,17 +17,28 @@ Builds a test room that holds the modlist's guns, armor, ammo, aid and loose att
 
 ## Quick start
 
-`IronManQuickStart.esp` is a separate dev-only plugin: a new game goes straight to the range, asks male or female, sets every SPECIAL stat to 5 and hands out SKK Fast Start's gear. Switch it off for the normal start. It does nothing in older saves. While it is on, `coc` from the main menu also ends up in the range; use `coc` again from there.
+`IronManQuickStart.esp` is a separate dev-only plugin: a new game goes straight to the range, asks male or female, sets every SPECIAL stat to 5 and hands out SKK Fast Start's gear. Switch it off for the normal start. It does nothing in older saves.
 
 ```
 python quickstart.py --data "<game Data folder>" --skk "<SKKFastStartNewGame.esp>" --out ready
 ```
 
 - To start in another room, add `--marker "Killhouse.esp:812"`: a marker in that room, placed as a persistent reference. If that plugin is off, the game starts in the range.
-- It sets Bethesda's debug setting `MQ101Debug` to 2, so the prologue quest starts but does nothing, and it keeps SKK Fast Start's own quest from starting. The script then puts the main quest where the normal start leaves it, outside the vault with `MQ102` at stage 10, because other mods wait for that.
+- The prologue starts as usual, because it is what gets the game off the loading screen. As soon as it has set itself up, the script ends it the way SKK Fast Start does, so the bathroom shows for a few seconds. SKK Fast Start's own quest is kept from starting. The script then puts the main quest where the normal start leaves it, outside the vault with `MQ102` at stage 10, because other mods wait for that.
+- Don't use Bethesda's debug setting `MQ101Debug` = 2 to skip the prologue: the new game then never leaves the loading screen.
 - The game has no script function to change the player's sex, so it runs `sexchange` through Garden of Eden.
 - With script logging on, it writes each step to `Logs\Script\User\QuickStart.0.log`.
 - It needs SKK Fast Start (a master) and Garden of Eden. Load it after `GearTest.esp`.
+
+## Mods for the equipped gun
+
+The button ahead and to the left of the arrival point gives one of every loose mod that fits the gun in hand, skipping the ones already carried. It is its own plugin, `GearTestMods.esp`, loaded after every gun mod:
+
+```
+python modbutton.py --copy "<folder with copies of the mod plugins>" --data "<game Data folder>" --out ready
+```
+
+A mod counts when it shares a target keyword with the gun and goes in a slot that the gun, or another mod for it, has. Mods without a loose item can't be given. Like the other plugins, it lists most gear mods as masters, so rebuild it with them.
 
 ## Rebuild
 

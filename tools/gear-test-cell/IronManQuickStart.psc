@@ -1,8 +1,8 @@
 Scriptname IronManQuickStart extends Quest Const
 ; Dev only. Takes a new game straight to a test room. See quickstart.py and README.md.
-; IronManQuickStart.esp sets MQ101Debug to 2, so the prologue quest starts but does nothing,
-; and keeps SKK Fast Start from starting. This script then leaves the main quest where a
-; normal start leaves it: outside the vault, with MQ102 at stage 10.
+; IronManQuickStart.esp keeps SKK Fast Start from starting. This script lets the prologue set
+; itself up, ends it, and leaves the main quest where a normal start leaves it: outside the
+; vault, with MQ102 at stage 10.
 ; quickstart.py writes the compiled script itself; keep both in step.
 
 Event OnQuestInit()
@@ -14,9 +14,61 @@ Event OnQuestInit()
 		Return
 	EndIf
 
-	; Nothing before this move may wait: the loading screen stays up, and script time stands
-	; still, until something puts the player in a cell.
+	; The game's own prologue has to run first. It moves the player out of the loading screen,
+	; and no script gets any time until something does.
 	Actor player = Game.GetPlayer()
+	Int count = 0
+	While !MQ101.IsRunning()
+		If count >= 40
+			Log("the prologue isn't running, nothing done")
+			Return
+		EndIf
+		Utility.Wait(0.25)
+		count += 1
+	EndWhile
+
+	; Without the sink the prologue can't seat the player at the mirror.
+	Log("prologue running")
+	(MQ101.GetAlias(79) as ReferenceAlias).GetReference().Disable()
+	; The prologue switches this sound marker on right after the sink.
+	ObjectReference ready = Game.GetFormFromFile(0x1EB9AA, "Fallout4.esm") as ObjectReference
+	count = 0
+	While ready.IsDisabled() && count < 240
+		Utility.Wait(0.25)
+		count += 1
+	EndWhile
+	If count >= 240
+		Log("the prologue never finished setting up, going on anyway")
+	EndIf
+	Utility.Wait(2.0)		; its last steps take 1 second
+	If player.GetSitState() != 0
+		Log("the player is seated")
+	EndIf
+
+	; What SKK Fast Start does to end the prologue.
+	MQ101QuestScript prologue = MQ101 as MQ101QuestScript
+	InputEnableLayer layer = prologue.MQ101EnableLayer
+	If layer != None
+		layer.EnablePlayerControls()
+		layer.EnableZKey()
+		layer.Delete()
+	EndIf
+	prologue.UnregisterForAllEvents()
+	prologue.CancelTimer(10)
+	prologue.CancelTimer(30)
+	prologue.CancelTimer(50)
+	prologue.CancelTimer(99)
+	MQ101.CompleteQuest()
+	MQ101.Stop()
+	ready.Disable()
+	(Game.GetFormFromFile(0x1A71FC, "Fallout4.esm") as ImageSpaceModifier).Remove()		; CharGenCameraImod
+	(Game.GetFormFromFile(0x1E9902, "Fallout4.esm") as ImageSpaceModifier).Remove()		; CharGenMirrorImod
+	player.SetHasCharGenSkeleton(False)
+	Weather.EnableAmbientParticles(True)
+	Game.SetInCharGen(False, False, False)
+	Game.SetCharGenHUDMode(0)
+	Log("prologue stopped")
+
 	ObjectReference start = Game.GetFormFromFile(0x801, "IronManQuickStart.esp") as ObjectReference	; --marker
 	If start == None
 		start = Game.GetFormFromFile(0x801, "IronManQuickStart.esp") as ObjectReference
@@ -32,19 +84,6 @@ Event OnQuestInit()
 		Utility.Wait(0.1)
 		player.WaitFor3DLoad()
 	EndIf
-
-	Int count = 0
-	While !MQ101.IsRunning() && count < 20
-		Utility.Wait(0.25)
-		count += 1
-	EndWhile
-	If MQ101.IsRunning()
-		MQ101.CompleteQuest()
-		MQ101.Stop()
-		Log("prologue stopped")
-	EndIf
-	Game.SetInCharGen(False, False, False)
-	Game.SetCharGenHUDMode(0)
 	Game.FadeOutGame(False, True, 0.0, 1.0)
 	Log("arrived")
 	Utility.Wait(1.0)

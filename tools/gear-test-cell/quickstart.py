@@ -19,10 +19,11 @@ from pex import CALL, CAST, JMP, JMPF, JMPT, STATIC, Name, resolve, script
 
 NAME = "IronManQuickStart"
 QUEST, MARKER, MESSAGE = 0x800, 0x801, 0x802
-MQ101_DEBUG = 0x0A7D31      # 1 is the normal prologue, 2 is Bethesda's own "DO NOTHING"
+PROLOGUE_READY = 0x1EB9AA    # sound marker the prologue switches on right after seating the player at the sink
+SINK_ALIAS = 79             # MQ101's FaceGenSink
 SKK_QUEST = 0x001ED3
 MARKER_BASE = 0x34          # XMarkerHeading
-ADD, ASSIGN, EQ, LE, GT, RETURN = 0x01, 0x0D, 0x0F, 0x11, 0x12, 0x1A
+ADD, ASSIGN, EQ, LE, GT, RETURN, GET = 0x01, 0x0D, 0x0F, 0x11, 0x12, 0x1A, 0x1C
 
 
 def quick_script(source, marker):
@@ -33,11 +34,15 @@ def quick_script(source, marker):
 
     local = {"::temp0": "Bool", "::temp1": "Form", "::temp2": "ObjectReference", "::temp3": "Int",
              "::temp4": "ActorValue", "::temp5": "ActorBase", "::temp6": "Message", "::temp7": "GlobalVariable",
+             "::temp8": "Alias", "::temp9": "ReferenceAlias", "::temp10": "ImageSpaceModifier",
+             "prologue": "MQ101QuestScript", "layer": "InputEnableLayer", "ready": "ObjectReference",
              "MQ101": "Quest", "other": "Quest", "player": "Actor", "count": "Int", "start": "ObjectReference",
              "here": "Cell", "there": "Cell", "::nonevar": "None"}
-    flag, form, ref, number, stat, base, box, glob = (Name(f"::temp{i}") for i in range(8))
-    mq101, other, player, count, start, cell, target, none, me = (Name(n) for n in (
-        "MQ101", "other", "player", "count", "start", "here", "there", "::nonevar", "self"))
+    flag, form, ref, number, stat, base, box, glob, alias, seat, effect = (
+        Name(f"::temp{i}") for i in range(11))
+    mq101, other, player, count, start, cell, target, prologue, layer, ready, none, me = (Name(n) for n in (
+        "MQ101", "other", "player", "count", "start", "here", "there", "prologue", "layer", "ready",
+        "::nonevar", "self"))
 
     def call(on, name, *args, to=none):         # `to` must match the return type
         return (CALL, [Name(name), on, to], list(args))
@@ -60,9 +65,42 @@ def quick_script(source, marker):
         call(mq101, "IsCompleted", to=flag), (JMPF, [flag, "new"], None),
         "old", log("not a new game, nothing done"), (RETURN, [None], None),
 
-        # Nothing before this move may wait: the loading screen stays up, and script time stands
-        # still, until something puts the player in a cell.
-        "new", static("Game", "GetPlayer", to=player),
+        # The game's own prologue has to run first. It moves the player out of the loading screen,
+        # and no script gets any time until something does.
+        "new", static("Game", "GetPlayer", to=player), (ASSIGN, [count, 0], None),
+        "starting", call(mq101, "IsRunning", to=flag), (JMPT, [flag, "running"], None),
+        (LE, [flag, 40, count], None), (JMPT, [flag, "absent"], None),
+        wait(0.25), (ADD, [count, count, 1], None), (JMP, ["starting"], None),
+        "absent", log("the prologue isn't running, nothing done"), (RETURN, [None], None),
+
+        # Without the sink the prologue can't seat the player at the mirror.
+        "running", log("prologue running"),
+        call(mq101, "GetAlias", SINK_ALIAS, to=alias), (CAST, [seat, alias], None),
+        call(seat, "GetReference", to=ref), call(ref, "Disable", False),
+        *load(game, PROLOGUE_READY, ready), (ASSIGN, [count, 0], None),
+        "setup", call(ready, "IsDisabled", to=flag), (JMPF, [flag, "prepared"], None),
+        (LE, [flag, 240, count], None), (JMPT, [flag, "late"], None),
+        wait(0.25), (ADD, [count, count, 1], None), (JMP, ["setup"], None),
+        "late", log("the prologue never finished setting up, going on anyway"),
+        "prepared", wait(2.0),                          # its last steps take 1 second
+        call(player, "GetSitState", to=number), (EQ, [flag, number, 0], None), (JMPT, [flag, "standing"], None),
+        log("the player is seated"),
+
+        # What SKK Fast Start does to end the prologue.
+        "standing", (CAST, [prologue, mq101], None), (GET, [Name("MQ101EnableLayer"), prologue, layer], None),
+        (EQ, [flag, layer, None], None), (JMPT, [flag, "free"], None),
+        call(layer, "EnablePlayerControls", *[True] * 11), call(layer, "EnableZKey", True), call(layer, "Delete"),
+        "free", call(prologue, "UnregisterForAllEvents"),
+        *(call(prologue, "CancelTimer", t) for t in (10, 30, 50, 99)),
+        call(mq101, "CompleteQuest"), call(mq101, "Stop"),
+        call(ready, "Disable", False),
+        *load(game, 0x1A71FC, effect), call(effect, "Remove"),      # CharGenCameraImod
+        *load(game, 0x1E9902, effect), call(effect, "Remove"),      # CharGenMirrorImod
+        call(player, "SetHasCharGenSkeleton", False),
+        static("Weather", "EnableAmbientParticles", True),
+        static("Game", "SetInCharGen", False, False, False), static("Game", "SetCharGenHUDMode", 0),
+        log("prologue stopped"),
+
         *load(marker[0], marker[1], start), (EQ, [flag, start, None], None), (JMPF, [flag, "go"], None),
         *load(own, MARKER, start),
         "go", call(player, "MoveTo", start, 0.0, 0.0, 0.0, True), log("moved"),
@@ -71,13 +109,7 @@ def quick_script(source, marker):
         (EQ, [flag, cell, target], None), (JMPT, [flag, "there"], None),
         log("in the wrong cell, moving again"),
         call(player, "MoveTo", start, 0.0, 0.0, 0.0, True), wait(0.1), call(player, "WaitFor3DLoad", to=flag),
-        "there", (ASSIGN, [count, 0], None),
-        "waiting", call(mq101, "IsRunning", to=flag), (JMPT, [flag, "running"], None),
-        (LE, [flag, 20, count], None), (JMPT, [flag, "stopped"], None),
-        wait(0.25), (ADD, [count, count, 1], None), (JMP, ["waiting"], None),
-        "running", call(mq101, "CompleteQuest"), call(mq101, "Stop"), log("prologue stopped"),
-        "stopped", static("Game", "SetInCharGen", False, False, False), static("Game", "SetCharGenHUDMode", 0),
-        static("Game", "FadeOutGame", False, True, 0.0, 1.0, False),
+        "there", static("Game", "FadeOutGame", False, True, 0.0, 1.0, False),
         log("arrived"), wait(1.0),
 
         *load(own, MESSAGE, box), call(box, "Show", *[0.0] * 9, to=number),
@@ -150,10 +182,7 @@ def main():
     own, skk_at = 2, 1
 
     _, _, room = one(base, "CELL", lambda form, _: form == ROOM)
-    _, _, setting = one(base, "GLOB", lambda f, _: f == MQ101_DEBUG)
     _, _, quest = one(skk, "QUST", lambda f, _: f & 0xFFFFFF == SKK_QUEST)
-    globs = record(b"GLOB", MQ101_DEBUG, b"".join(
-        field(k.encode(), struct.pack("<f", 2.0) if k == "FLTV" else v) for k, v in setting))
     quiet = b""
     for k, v in quest:
         if k == "DNAM":
@@ -180,8 +209,8 @@ def main():
     block = group(struct.pack("<i", ROOM // 10 % 10), 3, record(b"CELL", ROOM, cell) + children)
     block = group(struct.pack("<i", ROOM % 10), 2, block)
 
-    # 6 records, 4 top groups, and 4 groups around the marker
-    blob = header(masters, 6 + 4 + 4, 0x803) + group(b"GLOB", 0, globs) + group(b"CELL", 0, block)
+    # 5 records, 3 top groups, and 4 groups around the marker
+    blob = header(masters, 5 + 3 + 4, 0x803) + group(b"CELL", 0, block)
     blob += group(b"QUST", 0, quests) + group(b"MESG", 0, messages)
     os.makedirs(os.path.join(a.out, "Scripts"), exist_ok=True)
     with open(os.path.join(a.out, NAME + ".esp"), "wb") as f:
