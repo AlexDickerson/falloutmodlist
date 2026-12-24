@@ -1,6 +1,7 @@
 #include "Icons.h"
 #include "Tracker.h"
 
+#include <AmmoCounter.h>
 #include <Startup.h>
 
 namespace
@@ -258,87 +259,6 @@ namespace
 	// Magazine icons in place of the reserve number. The interface file stays as it is, whoever made it.
 	namespace Hud
 	{
-		using Scaleform::GFx::Value;
-
-		constexpr const char* ICONS_NAME{ "ironManMagazines" };
-
-		// The game's own object for the ammo counter. It leads to the clip wherever the interface has put it.
-		Value* FindCounter(const RE::HUDMenu& a_menu)
-		{
-			static const auto vtable = RE::VTABLE::HUDAmmoCounter[0].address();
-			for (const auto& part : a_menu.hudObjects) {
-				if (part && *reinterpret_cast<const std::uintptr_t*>(part.get()) == vtable) {
-					return part.get();
-				}
-			}
-			return nullptr;
-		}
-
-		// White, because the HUD tints the whole counter in its own color.
-		void Draw(Value& a_graphics, const Icons::Shape& a_shape)
-		{
-			const std::array<Value, 2> fill{ Value(0xFFFFFFu), Value(1.0) };
-			a_graphics.Invoke("beginFill", fill);
-			for (const auto& contour : a_shape) {
-				for (std::size_t i = 0; i < contour.size(); ++i) {
-					const std::array<Value, 2> point{ Value(contour[i][0]), Value(contour[i][1]) };
-					a_graphics.Invoke(i == 0 ? "moveTo" : "lineTo", point);
-				}
-			}
-			a_graphics.Invoke("endFill");
-		}
-
-		// The game copies only the area of the counter to the screen. That area grows with what is in the clip.
-		bool AddIcons(Scaleform::GFx::Movie& a_movie, Value& a_clip, Value& a_icons)
-		{
-			a_movie.CreateObject(&a_icons, "flash.display.Sprite");
-			return a_icons.IsObject() && a_clip.Invoke("addChild", std::array<Value, 1>{ a_icons }) && a_clip.SetMember(ICONS_NAME, a_icons);
-		}
-
-		// False if the icons can't be shown, so that it isn't tried again and the number stays.
-		bool Show(const RE::HUDMenu& a_menu, const Counter& a_counter, bool a_redraw)
-		{
-			auto* const clip = FindCounter(a_menu);
-			Value       number;
-			if (!clip || !clip->IsObject() || !a_menu.uiMovie || !clip->GetMember("ReserveCount_tf", &number) || !number.IsObject()) {
-				REX::ERROR("the HUD has no ammo counter as expected, so the number stays");
-				return false;
-			}
-
-			const bool show = a_counter.slots > 0;
-			Value      icons;
-			if (!clip->GetMember(ICONS_NAME, &icons) || !icons.IsObject()) {
-				if (!show) {
-					return true;
-				}
-				if (!AddIcons(*a_menu.uiMovie, *clip, icons)) {
-					REX::ERROR("could not add the icons to the ammo counter, so the number stays");
-					return false;
-				}
-				REX::INFO("added the icons to the ammo counter");
-			}
-			if (show && a_redraw) {
-				Value graphics;
-				if (!icons.GetMember("graphics", &graphics) || !graphics.IsObject()) {
-					REX::ERROR("could not draw the icons, so the number stays");
-					return false;
-				}
-				graphics.Invoke("clear");
-				for (const auto& shape : Icons::Draw(a_counter.full, a_counter.slots)) {
-					Draw(graphics, shape);
-				}
-			}
-			// A HUD layout can move and scale the number.
-			for (const auto* name : { "x", "y", "scaleX", "scaleY", "rotation" }) {
-				if (Value value; number.GetMember(name, &value)) {
-					icons.SetMember(name, value);
-				}
-			}
-			icons.SetMember("visible", show);
-			number.SetMember("visible", !show);
-			return true;
-		}
-
 		// Runs each time the HUD updates, on the thread that may touch it.
 		struct AdvanceMovie
 		{
@@ -346,34 +266,17 @@ namespace
 			{
 				original(a_menu, a_seconds, a_time);
 
-				constexpr float    REFRESH_SECONDS{ 0.5f };  // the layout can change at any time
-				static Counter     shown;
-				static float       age{ 0.0f };
-				static const void* movie{ nullptr };
-				static bool        failed{ false };
-
-				const bool newMovie = movie != a_menu->uiMovie.get();
-				if (newMovie) {  // a new HUD starts without icons
-					movie = a_menu->uiMovie.get();
-					failed = false;
-				}
-				if (failed) {
-					return;
-				}
+				static const AmmoCounter::Drawing    drawing{ "ironManMagazines", "ReserveCount_tf" };
+				static AmmoCounter::Refresh<Counter> refresh;
 
 				Counter wanted;
 				{
 					const std::scoped_lock lock{ mutex };
 					wanted = counter;
 				}
-				const bool changed = newMovie || wanted != shown;
-				age += a_seconds;
-				if (!changed && age < REFRESH_SECONDS) {
-					return;
-				}
-				age = 0.0f;
-				failed = !Show(*a_menu, wanted, changed);
-				shown = std::move(wanted);
+				refresh.Update(*a_menu, a_seconds, wanted, [&](bool a_redraw) {
+					return drawing.Show(*a_menu, Icons::Draw(wanted.full, wanted.slots), a_redraw, true);
+				});
 			}
 
 			static inline REL::Relocation<decltype(&Hook)> original;
