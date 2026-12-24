@@ -33,3 +33,4 @@ textures/actors/armor/veteranranger/riothelmet_d.dds	textures/armor/veteranrange
 textures/actors/armor/veteranranger/riothelmet_n.dds	textures/armor/veteranranger/riothelmet_n.dds	likely: same file name in the same mod, material names another folder
 textures/actors/armor/veteranranger/riothelmet_s.dds	textures/armor/veteranranger/riothelmet_s.dds	likely: same file name in the same mod, material names another folder
 meshes/armor/veteranranger/elitegeartorso.nif	meshes/armor/veteranranger/elitegeartorso(1).nif	likely: only copy the mod ships, under a duplicate-download name
+materials/props/extras/fissionbattery01.bgsm	materials/munitions/ammo/fissionbattery/fissionbattery01.bgsm	sure: only material of that name, same mod; the model names another folder
