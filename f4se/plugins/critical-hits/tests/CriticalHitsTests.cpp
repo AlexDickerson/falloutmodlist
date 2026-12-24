@@ -71,6 +71,7 @@ int main()
 		std::vector<std::string> problems;
 		const auto               settings = Settings::Parse(
             "\xEF\xBB\xBF; comment\r\n[General]\r\nfActionPoints = 30 ; more\r\nfSuppressSeconds = 0\r\nfStagger = -1\r\nbLuckForNPCs=1\r\nbLogCriticals = 0\r\n"
+            "bHitMarker = 0\r\nsMarkerColor = 40FF08\r\nsMarkerColor = red\r\nfMarkerScale = 2\r\n"
             "[ChancePerLuck]\r\nbolt = 3\r\nsemi=1.5\r\nsmg = -1\r\n"
             "[Effect]\r\nbolt = ap\r\nlmg=suppress\r\npistol = magic\r\n[StaggerImmune]\r\nFallout4.esm|0AE0B7\r\nnobody\r\n"
             "[ExtraChance]\r\nFallout4.esm|04F46A = +5\r\nMy Gun.esp | 000800 = -2.5\r\nnonsense = 5\r\nMy Gun.esp|zz = 5\r\n",
@@ -84,10 +85,13 @@ int main()
 		check("one immune race", settings.staggerImmune.size() == 1 && settings.staggerImmune[0].formID == 0xAE0B7);
 		check("npcs", settings.luckForNPCs);
 		check("log", !settings.logCriticals);
+		check("no hit marker", !settings.hitMarker);
+		check("marker color", settings.markerColor == 0x40FF08);
+		check("marker scale", near(settings.markerScale, 2.0f));
 		check("bolt", near(settings.PerLuck("bolt"), 3.0f));
 		check("semi", near(settings.PerLuck("semi"), 1.5f));
 		check("negative chance is refused", settings.PerLuck("smg") == 0.0f);
-		check("six bad lines", problems.size() == 6);
+		check("seven bad lines", problems.size() == 7);
 		check("two bonuses", settings.bonuses.size() == 2);
 		if (settings.bonuses.size() == 2) {
 			check("bonus", settings.bonuses[0].plugin == "Fallout4.esm" && settings.bonuses[0].formID == 0x4F46A && near(settings.bonuses[0].chance, 5.0f));
