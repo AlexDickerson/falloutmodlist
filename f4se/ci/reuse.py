@@ -37,7 +37,7 @@ def tracked(*paths):
 
 
 def read_plugins():
-    toolchain = os.environ.get("TOOLCHAIN", "")
+    toolchain = os.environ["TOOLCHAIN"]
     common = tracked(*COMMON)
     plugins = {}
     for script in sorted(ROOT.glob("plugins/*/xmake.lua")):
@@ -102,7 +102,7 @@ def plan(everything):
                 reused = {}
     compiled = [name for name in plugins if name not in reused]
     print(f"to compile: {', '.join(compiled) or 'nothing'}")
-    (ROOT / "reused.json").write_text(json.dumps(reused), encoding="utf-8")
+    (ROOT / "plan.json").write_text(json.dumps({"plugins": plugins, "reused": reused}), encoding="utf-8")
     with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as file:
         # Empty means every plugin, see xmake.lua.
         file.write(f"BUILD_PLUGINS={','.join(compiled) if reused else ''}\n")
@@ -111,7 +111,8 @@ def plan(everything):
 
 
 def finish():
-    plugins, reused = read_plugins(), json.loads((ROOT / "reused.json").read_text(encoding="utf-8"))
+    planned = json.loads((ROOT / "plan.json").read_text(encoding="utf-8"))
+    plugins, reused = planned["plugins"], planned["reused"]
     for name, plugin in plugins.items():
         for suffix in (".dll", ".pdb"):
             file = ROOT / "dist" / plugin["dll"] / "F4SE/Plugins" / (plugin["dll"] + suffix)
