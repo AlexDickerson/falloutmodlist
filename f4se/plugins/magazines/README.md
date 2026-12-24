@@ -8,14 +8,14 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 - With no spares left, the gun reloads from loose ammo at normal speed.
 - A gun put away during a fight has the same rounds in it when you draw it again.
 - After 5 seconds without combat and without a shot, everything is topped up. The magazine in the gun is not; reload for that.
-- The ammo counter shows loaded rounds and spare magazines, instead of loaded and loose rounds.
+- The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is a spare you have no rounds for. `bShowIcons=0` shows their number instead.
 - It only applies to the player.
 
 `F4SE/Plugins/Magazines.ini` sets the numbers. It is read each time a save loads.
 
 ## Guns without magazines
 
-`F4SE/Plugins/Magazines_LooseGuns.txt` lists the tube shotguns, revolvers, lever actions, internal magazines and single shots. They reload from loose ammo as before, and so do guns that hold one round or load one at a time. The list goes by name and by what the real gun has, so a mod's animation can disagree with it.
+`F4SE/Plugins/Magazines_LooseGuns.txt` lists the tube shotguns, revolvers, lever actions, internal magazines and single shots. They reload from loose ammo as before, and so do guns that hold one round or load one at a time. The list goes by name and by what the real gun has, so a mod's animation can disagree with it. Guns that load shell by shell through Bullet Counted Reload must be on it, because that mod changes the gun's capacity during a reload.
 
 ## Known limits
 
@@ -33,7 +33,8 @@ The game takes a round from the inventory only when it is fired, so the plugin n
 | `PlayerCharacter::ReloadWeapon` | Fills the gun. The game's own `equippingAmmoCount`, meant for quick keys, caps the rounds |
 | `ReloadCompleteHandler` | Tells a finished reload from drawing a gun, which also fills it |
 | The condition for reloading | Refuses a reload to an emptier magazine. Ammo Switch hooks the same call and both run |
-| The function that feeds the ammo counter | Shows spare magazines as the reserve |
+| The function that feeds the ammo counter | Shows the number of spare magazines as the reserve |
+| `HUDMenu::AdvanceMovie` | Draws the icons into the counter's clip and hides the number. Needs no change to `HUDMenu.swf`; if the clip isn't found, the number stays |
 
 Magazines are stored in the F4SE save file only while a fight is tracked. Removing the plugin loses nothing.
 

@@ -38,6 +38,19 @@ namespace
 		return true;
 	}
 
+	// RRGGBB
+	bool ReadColor(std::string_view a_text, std::uint32_t& a_value)
+	{
+		std::uint32_t color = 0;
+		const auto    end = a_text.data() + a_text.size();
+		const auto    result = std::from_chars(a_text.data(), end, color, 16);
+		if (a_text.size() != 6 || result.ec != std::errc{} || result.ptr != end) {
+			return false;
+		}
+		a_value = color;
+		return true;
+	}
+
 	bool ReadSwitch(std::string_view a_text, bool& a_value)
 	{
 		if (a_text != "0" && a_text != "1") {
@@ -118,7 +131,8 @@ Settings Settings::Parse(std::string_view a_text, std::vector<std::string>& a_pr
 		{ "fLimbDamage", &Settings::limbDamage },
 		{ "fSuppressSeconds", &Settings::suppressSeconds },
 		{ "fSuppressRadius", &Settings::suppressRadius },
-		{ "fSuppressNearMiss", &Settings::suppressNearMiss }
+		{ "fSuppressNearMiss", &Settings::suppressNearMiss },
+		{ "fMarkerScale", &Settings::markerScale }
 	};
 
 	Settings         settings;
@@ -167,6 +181,10 @@ Settings Settings::Parse(std::string_view a_text, std::vector<std::string>& a_pr
 			ok = ReadSwitch(value, settings.luckForNPCs);
 		} else if (name == "bLogCriticals") {
 			ok = ReadSwitch(value, settings.logCriticals);
+		} else if (name == "bHitMarker") {
+			ok = ReadSwitch(value, settings.hitMarker);
+		} else if (name == "sMarkerColor") {
+			ok = ReadColor(value, settings.markerColor);
 		}
 		if (!ok) {
 			a_problems.emplace_back(line);

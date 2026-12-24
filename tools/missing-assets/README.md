@@ -27,6 +27,8 @@ small mod from it, writing only into `--out`, and skips anything a mod update ha
 
     python -B copy_missing.py --mo2 "<MO2 folder>" --data "<game Data folder>" --out <new folder>
 
+`--list <file>` copies from another list in the same folder, for example to look at files without installing them.
+
 The output is other authors' files, so don't commit it.
 
 ## Parts that can't attach

@@ -16,7 +16,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [critical-hits](plugins/critical-hits) | Any hit can be critical, by a chance from Luck, the weapon, perks and items. The effect depends on the type of gun, such as stagger or suppression | Not yet, waits for a game test |
 | [gun-noise](plugins/gun-noise) | How far enemies hear a shot depends on the suppressor and the loaded round | Not yet, waits for a game test |
 | [enemy-awareness](plugins/enemy-awareness) | Each enemy knows only what it saw, heard or was told about where you are, and has to shout to tell the others | Not yet, waits for a game test |
-| [magazines](plugins/magazines) | During a fight, reloads swap magazines that keep their remaining rounds. Loose ammo stays the only item | Not yet, waits for a game test |
+| [magazines](plugins/magazines) | During a fight, reloads swap magazines that keep their remaining rounds. Loose ammo stays the only item | Not yet, the icons on the ammo counter wait for a game test |
 | [weapon-strength](plugins/weapon-strength) | Guns need Strength. Too little adds recoil, spread and sway, and spare Strength takes some away | Not yet, waits for a game test |
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
 
@@ -24,7 +24,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 
 GitHub Actions builds every push to `main` and every pull request that changes code in this folder; edits to `.md` files alone are skipped. A newer push cancels the build it replaces. Download the `f4se-plugins` artifact from the run within 7 days: it holds one MO2-style folder per plugin.
 
-These builds reuse a cached CommonLibF4 and cached precompiled headers; plugin code is always compiled. Changing the library, `f4se/xmake.lua`, the workflow or any `pch.h` makes the next build a full one. For a release, start the workflow by hand: that run builds everything from scratch.
+Only what changed is compiled. A plugin whose source, tests and `xmake.lua` match an earlier build gets its DLL from that build, so the artifact always holds every plugin. The "Collect" step lists which ones were compiled, and a DLL's log names the commit it was compiled from, which can be older than the run. Files in `data/` always come from the current commit. Changing the library, `shared/`, `ci/`, `f4se/xmake.lua` or the workflow compiles everything. For a release, start the workflow by hand: that run compiles everything from scratch.
 
 To build on a PC, install Visual Studio 2022 with C++ and [xmake](https://xmake.io), then run this from `f4se/`:
 
@@ -34,6 +34,8 @@ xmake config -m releasedbg
 xmake build
 xmake test
 ```
+
+Set `BUILD_PLUGINS` to a comma-separated list of folders in `plugins/`, such as `gun-noise,magazines`, to build only those.
 
 Leave `XSE_FO4_MODS_PATH` and `XSE_FO4_GAME_PATH` unset. CommonLibF4 uses them to copy builds straight into a mod or game folder.
 

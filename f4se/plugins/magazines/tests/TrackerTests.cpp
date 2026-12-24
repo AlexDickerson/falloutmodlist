@@ -1,3 +1,4 @@
+#include "Icons.h"
 #include "Tracker.h"
 
 #include <cstdio>
@@ -124,6 +125,27 @@ int main()
 		tracker.Update(gun, false, 0.0f);
 		check(fire(tracker, gun, 2) == Change::kStarted, "guns without magazines start tracking too");
 		check(tracker.CanReload(gun) && !tracker.Reload(gun), "but reload as usual");
+	}
+	{
+		const auto within = [](const std::vector<Icons::Shape>& a_shapes) {
+			for (const auto& shape : a_shapes) {
+				for (const auto& contour : shape) {
+					for (const auto& [x, y] : contour) {
+						if (x < Icons::LEFT || x > Icons::LEFT + Icons::WIDTH || y < Icons::TOP || y > Icons::TOP + Icons::HEIGHT) {
+							return false;
+						}
+					}
+				}
+			}
+			return true;
+		};
+		check(Icons::Draw({}, 0).empty(), "no slots, no icons");
+		check(Icons::Draw({ 0.5, 1.0 }, 4).size() == 6, "four outlines, two of them filled");
+		for (std::size_t slots = 1; slots <= Icons::MOST; ++slots) {
+			check(within(Icons::Draw(std::vector<double>(slots, 1.0), slots)), "the icons fit where the number was");
+		}
+		const auto shapes = Icons::Draw({ 0.25, 1.0 }, 2);
+		check(shapes[1][0][0][1] < shapes[3][0][0][1], "the fullest magazine comes first");
 	}
 	return failures;
 }
