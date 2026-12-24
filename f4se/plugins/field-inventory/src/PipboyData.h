@@ -15,6 +15,25 @@ namespace PipboyData
 		return static_cast<const RE::PipboyPrimitiveValue<T>&>(a_value).m_value;
 	}
 
+	// The game has several kinds of text and gives them all the same type. Reading one as another can crash.
+	inline const char* Text(const RE::PipboyValue& a_value)
+	{
+		static const REL::Relocation<std::uintptr_t> plain{ RE::VTABLE::PipboyPrimitiveValue_BSStringT_char_1_DynamicMemoryManagementPol__[0] };
+		static const REL::Relocation<std::uintptr_t> shared{ RE::VTABLE::PipboyPrimitiveValue_BSFixedString_[0] };
+		static const REL::Relocation<std::uintptr_t> sharedCase{ RE::VTABLE::PipboyPrimitiveValue_BSFixedStringCS_[0] };
+		static const REL::Relocation<std::uintptr_t> translated{ RE::VTABLE::PipboyPrimitiveValue_BGSLocalizedString_[0] };
+
+		const auto  kind = *reinterpret_cast<const std::uintptr_t*>(&a_value);
+		const char* text = nullptr;
+		if (kind == plain.address()) {
+			// A BSStringT, which begins with the pointer to its text.
+			text = *reinterpret_cast<const char* const*>(reinterpret_cast<std::uintptr_t>(&a_value) + sizeof(RE::PipboyValue));
+		} else if (kind == shared.address() || kind == sharedCase.address() || kind == translated.address()) {
+			text = Value<RE::BSFixedString>(a_value).c_str();
+		}
+		return text ? text : "";
+	}
+
 	inline void Append(std::string& a_json, RE::PipboyValue* a_value, int a_depth = 0)
 	{
 		using Type = RE::PipboyValue::SERIALIZATION_DATA_TYPE;
@@ -45,11 +64,8 @@ namespace PipboyData
 				break;
 			}
 		case Type::kString:
-			{
-				const auto text = Value<RE::BSFixedString>(*a_value).c_str();
-				a_json += JsonText(text ? text : "");
-				break;
-			}
+			a_json += JsonText(Text(*a_value));
+			break;
 		case Type::kArray:
 			{
 				a_json += '[';
@@ -82,13 +98,29 @@ namespace PipboyData
 		}
 	}
 
+	// Keeps the game from changing a part of the data, and lets go even if reading it throws.
+	class Lock
+	{
+	public:
+		explicit Lock(RE::PipboyDataGroup& a_group) :
+			group(a_group)
+		{
+			group.LockDataGroup();
+		}
+		~Lock() { group.UnlockDataGroup(); }
+		Lock(const Lock&) = delete;
+		Lock& operator=(const Lock&) = delete;
+
+	private:
+		RE::PipboyDataGroup& group;
+	};
+
 	// One part of the data, or "null" while the game has none.
 	inline std::string Group(RE::PipboyDataGroup& a_group)
 	{
 		std::string json;
-		a_group.LockDataGroup();
+		const Lock  lock{ a_group };
 		Append(json, a_group.rootValue);
-		a_group.UnlockDataGroup();
 		return json;
 	}
 

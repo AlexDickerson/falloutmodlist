@@ -413,6 +413,18 @@ namespace
 			if (!model->GetModel() || !*model->GetModel()) {
 				model = &armor->worldModel[0];
 			}
+		} else if (const auto aid = a_object.As<RE::AlchemyItem>()) {
+			model = aid;
+		} else if (const auto ingredient = a_object.As<RE::IngredientItem>()) {
+			model = ingredient;
+		} else if (const auto note = a_object.As<RE::BGSNote>()) {
+			model = note;
+		} else if (const auto book = a_object.As<RE::TESObjectBOOK>()) {
+			model = book;
+		} else if (const auto key = a_object.As<RE::TESKey>()) {
+			model = key;
+		} else if (const auto misc = a_object.As<RE::TESObjectMISC>()) {
+			model = misc;
 		}
 		const auto path = model ? model->GetModel() : nullptr;
 		return path ? path : "";

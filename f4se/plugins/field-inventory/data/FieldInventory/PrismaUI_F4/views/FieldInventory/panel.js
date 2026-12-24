@@ -130,7 +130,7 @@
     }
     var side = Math.max(size, SHARP), px = Math.round;
     return {
-      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : "AMMO",
+      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : i.kind === "Ammo" ? "AMMO" : "MISC",
       x: px(box.left + (box.width - side) / 2), y: px(box.top + (box.height - side) / 2), w: px(side), h: px(side),
       clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
       // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side.
@@ -264,6 +264,7 @@
     next = next || open && at >= 0 && rest[Math.min(at, rest.length - 1)] || data.items.filter(function (i) { return i.equipped && i.kind === "Weapons"; })[0] || visible()[0];
     selected = next ? next.row : -1;
     if (!open) page = "inventory";
+    if (!logCanvas.done) logCanvas();
     open = true;
     watchModels();
     drawPages();
@@ -343,13 +344,13 @@
       var left = known("Level", p.XPLevel) + known("Next level", p.XPProgressPct === undefined ? undefined : Math.round(p.XPProgressPct * 100), "%") + known("Perk points", p.PerkPoints) +
         known("Health", pair(p.CurrHP, p.MaxHP)) + known("Action points", pair(p.CurrAP, p.MaxAP)) + known("Weight", pair(p.CurrWeight, p.MaxWeight)) + known("Caps", p.Caps) +
         known("Stimpaks", s.StimpakCount) + known("RadAway", s.RadawayCount) + known("Time", hour) +
-        list(p.TotalResists).map(function (r) { return known(RESISTS[r.type] || "Resistance " + r.type, r.value); }).join("");
+        list(p.TotalResists).map(function (r) { return known(RESISTS[r.type] || "Resistance " + r.type, r.Value); }).join("");
       var limbs = [["Head", "Head"], ["Torso", "Torso"], ["Left arm", "LArm"], ["Right arm", "RArm"], ["Left leg", "LLeg"], ["Right leg", "RLeg"]].map(function (l) { return known(l[0], s[l[1] + "Condition"], "%"); }).join("");
       var special = list(got.special).map(function (v) { return kv(esc(v.Name), num(v.Value) + (v.Modifier ? " (" + (v.Modifier > 0 ? "+" : "") + num(v.Modifier) + ")" : "")); }).join("");
       var effects = list(s.ActiveEffects).map(function (group) {
         var lines = list(group.Effects).filter(function (e) { return e.IsActive !== false; }).map(function (e) {
           var size = e.Value ? (e.Value > 0 ? "+" : "") + num(e.Value) + (e.ShowAsPercent ? "%" : "") : "";
-          return e.CustomDesc ? '<div class="text">' + esc(e.CustomDesc) + "</div>" : kv(esc(e.Name), [size, e.Duration ? "for " + time(Math.round(e.Duration)) : ""].filter(Boolean).join(" ") || "Yes");
+          return e.CustomDesc ? '<div class="text">' + esc(e.Name) + "</div>" : kv(esc(e.Name), [size, e.Duration ? "for " + time(Math.round(e.Duration)) : ""].filter(Boolean).join(" ") || "Yes");
         }).join("");
         return lines && '<div class="sub">' + esc(group.Source || "Other") + "</div>" + lines;
       }).join("");
@@ -456,12 +457,15 @@
   // For the log: PrismaUI falls back to Arial without a word.
   if (document.fonts) document.fonts.load("16px Field").then(function (f) { console.log("font: " + (f.length ? "loaded" : "missing")); }, function (e) { console.log("font failed: " + e); });
 
-  // Also for the log: what a map could be drawn with.
-  console.log("canvas: " + ["2d", "webgl", "webgl2"].map(function (kind) {
-    var got = null;
-    try { got = document.createElement("canvas").getContext(kind); } catch (e) { return kind + " failed (" + e + ")"; }
-    return kind + (got ? " yes" : " no");
-  }).join(", "));
+  // For the log: what a map could be drawn with. PrismaUI logs nothing while the page loads, so this waits for the first list.
+  function logCanvas() {
+    logCanvas.done = true;
+    console.log("canvas: " + ["2d", "webgl", "webgl2"].map(function (kind) {
+      var got = null;
+      try { got = document.createElement("canvas").getContext(kind); } catch (e) { return kind + " failed (" + e + ")"; }
+      return kind + (got ? " yes" : " no");
+    }).join(", "));
+  }
 
   document.addEventListener("click", function (e) {
     var b = e.target.closest("button");
