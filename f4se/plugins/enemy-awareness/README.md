@@ -15,6 +15,7 @@ All numbers are first drafts. The Enemy Awareness page in MCM changes them, and 
 - Only for enemies that fight the player. Against companions and each other they use the game's behavior.
 - The search after a group loses you is still shared by the group, and so are the choice to fire suppressively and part of the choice of cover. They read the group's record, which follows you only as long as the settings above allow.
 - Enemies look for you every second or two, so tracking times below 2 seconds make them lose you in plain sight.
+- An enemy fighting someone else can still use the group's record of you, when it aims at you or weighs you as a second threat while it picks cover.
 - Code that uses your real position without asking either record isn't covered. The log is there to find it.
 
 ## How it works
