@@ -14,12 +14,13 @@ ap.add_argument("--mo2", required=True)
 ap.add_argument("--data", required=True)
 ap.add_argument("--profile", default="Simple Ammo Switch")
 ap.add_argument("--out", required=True)
+ap.add_argument("--list", default="copies.tsv", help="list to copy from, in this folder")
 a = ap.parse_args()
 
 here = os.path.dirname(os.path.abspath(__file__))
 plugins, _ = esp.load_order(a.mo2, a.data, a.profile)
 data = files.Files(a.mo2, a.data, a.profile, [p.name for p in plugins])
-for line in open(os.path.join(here, "copies.tsv"), encoding="utf-8"):
+for line in open(os.path.join(here, a.list), encoding="utf-8"):
     if line.startswith("#") or not line.strip():
         continue
     dest, source, _ = line.rstrip("\n").split("\t")
