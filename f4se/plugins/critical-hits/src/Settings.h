@@ -42,6 +42,11 @@ struct Settings
 	float suppressRadius{ 5.0f };    // meters around the target
 	float suppressNearMiss{ 2.0f };  // meters from the path of a shot
 
+	// The hit marker of a critical hit, in place of the game's text.
+	bool          hitMarker{ true };
+	std::uint32_t markerColor{ 0xFF3030 };  // red, green, blue
+	float         markerScale{ 1.6f };
+
 	bool luckForNPCs{ false };
 	bool  logCriticals{ false };
 
