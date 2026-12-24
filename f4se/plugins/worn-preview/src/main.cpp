@@ -7,8 +7,10 @@
 #include <cstring>
 #include <limits>
 #include <numbers>
+#include <span>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -22,6 +24,7 @@ namespace
 		float yaw{ 180.0f };
 		float top{ 0.07f };
 		float bottom{ 0.48f };
+		float autoRotate{ 0.0f };
 	};
 
 	float ReadSetting(const char* a_name, float a_default, float a_min, float a_max)
@@ -48,7 +51,8 @@ namespace
 			.enabled = ReadSetting("bEnabled", defaults.enabled, 0.0f, 1.0f),
 			.yaw = ReadSetting("fYaw", defaults.yaw, -360.0f, 360.0f),
 			.top = ReadSetting("fTop", defaults.top, 0.0f, 1.0f),
-			.bottom = ReadSetting("fBottom", defaults.bottom, 0.0f, 1.0f)
+			.bottom = ReadSetting("fBottom", defaults.bottom, 0.0f, 1.0f),
+			.autoRotate = ReadSetting("bAutoRotate", defaults.autoRotate, 0.0f, 1.0f)
 		};
 		if (settings.bottom - settings.top < 0.05f) {
 			REX::WARN("fBottom must be at least 0.05 more than fTop, so they are {} and {}", defaults.top, defaults.bottom);
@@ -73,7 +77,8 @@ namespace
 		}
 		a_visit(*a_object);
 		if (auto* node = a_object->IsNode()) {
-			for (std::uint16_t i = 0; i < node->children.size(); ++i) {
+			// size() counts the filled places, and the ones before the last may be empty.
+			for (std::uint16_t i = 0; i < node->children.end_index(); ++i) {
 				Walk(node->children[i].get(), a_visit);
 			}
 		}
@@ -140,16 +145,61 @@ namespace
 		if (!from || !to) {
 			return !from && !to;
 		}
-		for (std::uint16_t i = 0; i < from->children.size(); ++i) {
+		for (std::uint16_t i = 0; i < from->children.end_index(); ++i) {
 			auto* const child = from->children[i].get();
 			if (!child) {
 				continue;
 			}
-			if (i >= to->children.size() || !Match(child, to->children[i].get(), a_pairs)) {
+			if (i >= to->children.end_index() || !Match(child, to->children[i].get(), a_pairs)) {
 				return false;
 			}
 		}
 		return true;
+	}
+
+	// Leaves only the skeleton and the face on the copy: no gear, weapons, lights or effects.
+	void KeepFace(RE::NiAVObject* a_copy, std::vector<Pair>& a_pairs)
+	{
+		const auto inFace = [](const RE::NiAVObject* a_object) {
+			for (; a_object; a_object = a_object->parent) {
+				if (IsType(*a_object, "BSFaceGenNiNode")) {
+					return true;
+				}
+			}
+			return false;
+		};
+		const auto hasFace = [](RE::NiAVObject* a_object) {
+			bool found = false;
+			Walk(a_object, [&](RE::NiAVObject& a_part) { found = found || IsType(a_part, "BSFaceGenNiNode"); });
+			return found;
+		};
+
+		std::unordered_set<const RE::NiAVObject*> gear;
+		if (const auto* const biped = RE::PlayerCharacter::GetSingleton()->biped.get()) {
+			for (const auto& object : biped->object) {
+				gear.insert(object.partClone.get());
+			}
+		}
+
+		// Holds on to what comes off, so that nothing in a_pairs is gone while this still looks at it.
+		std::vector<RE::NiPointer<RE::NiAVObject>> removed;
+		std::size_t                                face = 0;
+		for (const auto& [from, to] : a_pairs) {
+			if (to == a_copy || !to->parent) {
+				continue;
+			}
+			if (inFace(to)) {
+				face += to->IsGeometry() != nullptr;
+			} else if (to->IsGeometry() || IsType(*to, "NiPointLight") || IsType(*to, "NiSpotLight") || (gear.contains(from) && !hasFace(to))) {
+				removed.emplace_back(to);
+				to->parent->DetachChild(to);
+			}
+		}
+
+		std::unordered_set<const RE::NiAVObject*> left;
+		Walk(a_copy, [&](RE::NiAVObject& a_object) { left.insert(std::addressof(a_object)); });
+		std::erase_if(a_pairs, [&](const Pair& a_pair) { return !left.contains(a_pair.to); });
+		REX::INFO("{} face meshes stay, {} other things come off", face, removed.size());
 	}
 
 	// Points every skinned mesh of the copy at the copy's skeleton. False if one still depends on the player's.
@@ -215,7 +265,7 @@ namespace
 			}
 		}
 		REX::INFO("{} skinned meshes, {} bone trees; {} without their own skin, {} bones re-pointed, {} bones not found", skins, trees.size(), shared, repaired, lost);
-		return skins > 0 && shared == 0 && lost == 0;
+		return shared == 0 && lost == 0;
 	}
 
 	constexpr std::size_t SLOTS = 32;
@@ -225,6 +275,9 @@ namespace
 	{
 		RE::TESObjectARMO*    armor{ nullptr };
 		RE::TBO_InstanceData* instance{ nullptr };
+
+		// The attachments that have a model of their own.
+		std::vector<RE::BGSMod::Attachment::Mod*> mods{};
 	};
 
 	struct Slot
@@ -305,24 +358,32 @@ namespace
 	using ShowSegments = void(RE::BipedAnim*, RE::BSTriShape*, std::int32_t, bool);
 	using FindSubsegment = std::uint32_t(RE::BSGeometrySegmentData*, std::uint32_t, std::uint32_t);
 
-	// Makes a skinned mesh follow the bones of a_body instead of the ones in its own file.
-	void Bind(RE::BSSkin::Instance& a_skin, RE::NiNode& a_body)
+	// Makes a skinned mesh follow the bones of a_body instead of the ones in its own file. Returns how many of its bones
+	// the body doesn't have. Those are for cloth, and only the game's physics would move them. Here they stay where the
+	// model has them, relative to the closest bone of the torso or head.
+	std::size_t Bind(RE::BSSkin::Instance& a_skin, RE::NiNode& a_body)
 	{
 		static const REL::Relocation<FindBone*> findBone{ REL::ID(1134414) };
 
-		for (std::uint32_t i = 0; i < a_skin.bones.size() && i < a_skin.rawBones.size(); ++i) {
-			const RE::NiPointer<RE::NiAVObject> own(a_skin.bones[i]);
-			if (!own) {
+		const auto count = std::min(a_skin.bones.size(), a_skin.rawBones.size());
+		const auto placeOf = [&](std::uint32_t a_index) -> const RE::NiTransform& { return a_skin.boneData->boneTransforms[a_index].transform; };
+
+		struct Missing
+		{
+			std::uint32_t     index;
+			RE::BSFixedString name;
+		};
+		std::vector<Missing>       missing;
+		std::vector<std::uint32_t> torso;
+		std::vector<std::uint32_t> all;
+		for (std::uint32_t i = 0; i < count; ++i) {
+			const auto             name = a_skin.GetBoneName(i);
+			RE::BSFlattenedBoneRef found;
+			if (name.empty() || !findBone(std::addressof(a_body), std::addressof(name), std::addressof(found)) || !found.root) {
+				missing.push_back({ i, name });
 				continue;
 			}
-			RE::BSFlattenedBoneRef found;
-			if (!findBone(std::addressof(a_body), std::addressof(own->name), std::addressof(found))) {
-				// A bone that only this model has comes along with it.
-				if (own->parent) {
-					own->parent->DetachChild(own.get());
-				}
-				a_body.AttachChild(own.get(), true);
-			} else if (found.boneIndex < 0) {
+			if (found.boneIndex < 0) {
 				a_skin.bones[i] = found.root.get();
 				a_skin.rawBones[i] = std::addressof(found.root->world);
 			} else {
@@ -330,21 +391,47 @@ namespace
 				a_skin.bones[i] = nullptr;
 				a_skin.rawBones[i] = bone.node ? std::addressof(bone.node->world) : std::addressof(bone.world);
 			}
+			all.push_back(i);
+			const std::string_view text(name.c_str());
+			if (!text.starts_with("LLeg") && !text.starts_with("RLeg") && !text.starts_with("LArm") && !text.starts_with("RArm")) {
+				torso.push_back(i);
+			}
 		}
 		a_skin.rootNode = std::addressof(a_body);
+
+		const auto& anchors = torso.empty() ? all : torso;
+		const bool  placed = a_skin.boneData && a_skin.boneData->boneTransforms.size() >= count && !anchors.empty();
+		for (const auto& [index, name] : missing) {
+			auto* const node = new RE::NiNode();
+			node->name = name;
+			node->local = RE::NiTransform::IDENTITY;
+			if (placed) {
+				const auto own = placeOf(index).Invert();
+				const auto anchor = std::ranges::min(anchors, {}, [&](std::uint32_t a_anchor) {
+					const auto way = placeOf(a_anchor).Invert().translate - own.translate;
+					return way.x * way.x + way.y * way.y + way.z * way.z;
+				});
+				node->local = a_body.world.Invert() * (*a_skin.rawBones[anchor] * (placeOf(anchor) * own));
+			}
+			node->world = a_body.world * node->local;
+			a_body.AttachChild(node, true);
+			a_skin.bones[index] = node;
+			a_skin.rawBones[index] = std::addressof(node->world);
+		}
+		return missing.size();
 	}
 
-	// Loads the model of one body part and puts its meshes on the body. Returns how many.
-	std::size_t Attach(RE::NiNode& a_body, RE::BipedAnim& a_biped, const Slot& a_slot, std::int32_t a_index, RE::TESNPC& a_npc)
+	// Loads the model of one body part or attachment and puts its meshes on the body. Returns how many.
+	std::size_t Attach(RE::NiNode& a_body, RE::BipedAnim& a_biped, RE::BGSModelMaterialSwap& a_model, RE::TBO_InstanceData* a_instance, std::int32_t a_index, RE::TESNPC& a_npc)
 	{
 		static const REL::Relocation<SwapMaterials*> swapMaterials{ REL::ID(283363) };
 		static const REL::Relocation<ShowSegments*>  showSegments{ REL::ID(580514) };
 
-		const auto* const                  path = a_slot.model->GetModel();
+		const auto* const                  path = a_model.GetModel();
 		RE::BSModelDB::DBTraits::ArgsType args{};
 		args.lodFadeMult = RE::ENUM_LOD_MULT::kActors;
 		args.loadLevel = 3;
-		args.faceGenModel = (a_slot.model->flags & 1) != 0;
+		args.faceGenModel = (a_model.flags & 1) != 0;
 		args.performProcess = 1;
 		args.loadTextures = 1;
 
@@ -359,7 +446,7 @@ namespace
 			REX::WARN("could not copy {}", path);
 			return 0;
 		}
-		swapMaterials(part.get(), a_slot.model, nullptr, a_slot.worn.instance, nullptr);
+		swapMaterials(part.get(), std::addressof(a_model), nullptr, a_instance, nullptr);
 
 		RE::NiColorA tint;
 		a_npc.CalculateBodyTintColor(tint, nullptr, true);
@@ -378,8 +465,9 @@ namespace
 			}
 		});
 
+		std::size_t cloth = 0;
 		for (const auto& mesh : meshes) {
-			Bind(*mesh->skinInstance, a_body);
+			cloth += Bind(*mesh->skinInstance, a_body);
 			if (mesh->parent) {
 				mesh->parent->DetachChild(mesh.get());
 			}
@@ -392,7 +480,7 @@ namespace
 				showSegments(std::addressof(a_biped), shape, a_index, false);
 			}
 		}
-		REX::INFO("slot {}: {}, {} meshes, {} without a skin left out", a_index + 30, path, meshes.size(), rigid);
+		REX::INFO("slot {}: {}, {} meshes, {} cloth bones held still, {} meshes without a skin left out", a_index + 30, path, meshes.size(), cloth, rigid);
 		return meshes.size();
 	}
 
@@ -441,9 +529,19 @@ namespace
 		});
 	}
 
-	// Takes off what shares a slot with a_item and puts a_item on the copy. The player's own gear is only read.
-	bool Dress(RE::NiAVObject& a_copy, const std::vector<Pair>& a_pairs, const Worn& a_item)
+	// Whether the item is only for the head: hair, face, eyes, beard, mouth, neck and so on.
+	bool OnlyOnHead(const RE::TESObjectARMO& a_armor)
 	{
+		constexpr std::uint32_t HEAD = 0b0101'1111'0000'0000'0000'0111;
+		const auto              slots = static_cast<std::uint32_t>(a_armor.bipedModelData.bipedObjectSlots);
+		return slots && !(slots & ~HEAD);
+	}
+
+	// Puts a_item on the copy, which has only a skeleton and a face. The player's own gear is only read.
+	bool Dress(RE::NiAVObject& a_copy, const Worn& a_item)
+	{
+		constexpr std::size_t BODY = 3;
+
 		auto* const player = RE::PlayerCharacter::GetSingleton();
 		auto* const npc = player->GetNPC();
 		auto* const biped = player->biped.get();
@@ -459,52 +557,28 @@ namespace
 			return false;
 		}
 
-		Slots             before;
-		std::vector<Worn> kept;
-		auto* const       skin = npc->formSkin ? npc->formSkin : race->formSkin;
+		Slots       before;
+		auto* const skin = npc->formSkin ? npc->formSkin : race->formSkin;
 		for (std::size_t i = 0; i < SLOTS; ++i) {
 			const auto& object = biped->object[i];
 			auto* const armor = object.parent.object && object.parent.object->GetFormType() == RE::ENUM_FORM_ID::kARMO ? static_cast<RE::TESObjectARMO*>(object.parent.object) : nullptr;
 			before[i] = { { armor, object.parent.instanceData.get() }, object.armorAddon, nullptr };
-			const bool clashes = armor && (armor->bipedModelData.bipedObjectSlots & a_item.armor->bipedModelData.bipedObjectSlots);
-			if (armor && armor != skin && armor != a_item.armor && !clashes && std::ranges::find(kept, armor, &Worn::armor) == kept.end()) {
-				kept.push_back(before[i].worn);
-			}
 		}
 
-		Slots after;
-		if (skin) {
-			PutOn(after, { skin, nullptr }, race, sex);
-		}
-		for (const auto& worn : kept) {
-			PutOn(after, worn, race, sex);
+		// The head shows alone. Other gear goes on bare skin, or over the player's clothes if it covers only a part.
+		Slots      after;
+		const bool head = OnlyOnHead(*a_item.armor);
+		if (!head) {
+			if (skin) {
+				PutOn(after, { skin }, race, sex);
+			}
+			const auto& clothes = before[BODY].worn;
+			const bool  clashes = clothes.armor && (clothes.armor->bipedModelData.bipedObjectSlots & a_item.armor->bipedModelData.bipedObjectSlots);
+			if (clothes.armor && clothes.armor != skin && clothes.armor != a_item.armor && !clashes) {
+				PutOn(after, clothes, race, sex);
+			}
 		}
 		PutOn(after, a_item, race, sex);
-
-		// Take off what is no longer worn, and the item itself, which may be on in another paint.
-		std::unordered_map<const RE::NiAVObject*, RE::NiAVObject*> copies;
-		for (const auto& [from, to] : a_pairs) {
-			copies.emplace(from, to);
-		}
-		std::vector<const RE::TESObjectARMA*> present;
-		std::size_t                           removed = 0;
-		for (std::size_t i = 0; i < SLOTS; ++i) {
-			const auto& object = biped->object[i];
-			const auto  copy = object.partClone ? copies.find(object.partClone.get()) : copies.end();
-			if (copy == copies.end() || !object.armorAddon) {
-				continue;
-			}
-			const bool stays = std::ranges::any_of(after, [&](const Slot& a_slot) {
-				return a_slot.addon == object.armorAddon && a_slot.worn.armor != a_item.armor;
-			});
-			if (stays) {
-				present.push_back(object.armorAddon);
-			} else {
-				copy->second->SetAppCulled(true);
-				++removed;
-			}
-		}
-		REX::INFO("{} other pieces stay on, {} parts come off", kept.size(), removed);
 
 		// The game's segment code reads a biped. This one only says what is in each slot: it has no actor,
 		// so that code can't reach the player, and it owns nothing, so it is never destroyed.
@@ -517,19 +591,29 @@ namespace
 		}
 
 		std::size_t                           shown = 0;
-		std::vector<const RE::TESObjectARMA*> done = present;
+		std::int32_t                          first = -1;
+		std::vector<const RE::TESObjectARMA*> done;
 		for (std::size_t i = 0; i < SLOTS; ++i) {
 			const auto& slot = after[i];
 			if (!slot.addon || std::ranges::find(done, slot.addon) != done.end()) {
 				continue;
 			}
 			done.push_back(slot.addon);
+			const bool own = slot.worn.armor == a_item.armor;
+			if (own && first < 0) {
+				first = static_cast<std::int32_t>(i);
+			}
 			if (slot.model->model.empty()) {
 				continue;
 			}
-			const auto meshes = Attach(*body, *slots, slot, static_cast<std::int32_t>(i), *npc);
-			if (slot.worn.armor == a_item.armor) {
+			const auto meshes = Attach(*body, *slots, *slot.model, slot.worn.instance, static_cast<std::int32_t>(i), *npc);
+			if (own) {
 				shown += meshes;
+			}
+		}
+		if (first >= 0) {
+			for (auto* const mod : a_item.mods) {
+				shown += Attach(*body, *slots, *mod, a_item.instance, first, *npc);
 			}
 		}
 		if (!shown) {
@@ -538,6 +622,20 @@ namespace
 		}
 		UpdateHair(a_copy, before, after, *race);
 		return true;
+	}
+
+	// The attachments of an item that have a model.
+	std::vector<RE::BGSMod::Attachment::Mod*> ModsOf(const RE::ExtraDataList* a_extra)
+	{
+		std::vector<RE::BGSMod::Attachment::Mod*> mods;
+		const auto* const                         extra = a_extra ? a_extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
+		for (const auto& data : extra ? extra->GetIndexData() : std::span<RE::BGSMod::ObjectIndexData>{}) {
+			auto* const mod = data.disabled ? nullptr : RE::TESForm::GetFormByID<RE::BGSMod::Attachment::Mod>(data.objectID);
+			if (mod && !mod->model.empty()) {
+				mods.push_back(mod);
+			}
+		}
+		return mods;
 	}
 
 	RE::NiPointer<RE::NiAVObject> CopyPlayer(const Worn& a_item)
@@ -568,6 +666,7 @@ namespace
 			REX::ERROR("the copy differs from the body after {} parts", pairs.size());
 			return nullptr;
 		}
+		KeepFace(copy.get(), pairs);
 		if (!CheckSkins(pairs)) {
 			REX::ERROR("the copy still depends on the player's skeleton");
 			return nullptr;
@@ -587,23 +686,59 @@ namespace
 		copy->SetAppCulled(false);
 		copy->fadeAmount = 1.0f;
 		copy->name = COPY_NAME;
+
+		// New meshes are placed by the bones, so these have to be where the copy will have them.
+		copy->local.translate = {};
+		copy->local.rotate.MakeIdentity();
+		RE::NiUpdateData update;
+		copy->Update(update);
 		REX::INFO("{} parts, {} of them hidden", pairs.size(), hidden);
-		if (!Dress(*copy, pairs, a_item)) {
+		if (!Dress(*copy, a_item)) {
 			return nullptr;
 		}
 		return copy;
 	}
 
-	// A little more than a person with a hat, from the ground up.
-	constexpr float BODY_HEIGHT = 128.0f;
-
-	// The offset that puts the body between the two heights on the screen that the settings name.
-	// The game takes the offset's length as the distance, goes that far along the line through its own point on the
-	// screen, and then adds the offset's sideways and upward parts, but not its forward part.
-	RE::NiPoint3 Offset(const RE::Inventory3DManager& a_manager, const Settings& a_settings)
+	// The part of the body that has to fit, from the ground up.
+	struct Span
 	{
+		float bottom;
+		float top;
+	};
+
+	Span SpanOf(RE::NiAVObject& a_copy, const RE::TESObjectARMO& a_armor)
+	{
+		static const REL::Relocation<FindBone*> findBone{ REL::ID(1134414) };
+
+		if (OnlyOnHead(a_armor)) {
+			const RE::BSFixedString name("HEAD");
+			RE::BSFlattenedBoneRef  bone;
+			const bool              found = findBone(std::addressof(a_copy), std::addressof(name), std::addressof(bone)) && bone.root;
+			const auto              height = found ? (a_copy.world.Invert() * bone.GetWorldTransform()).translate.z : 0.0f;
+			const auto              head = height > 20.0f && height < 200.0f ? height : 119.0f;
+			return { head - 12.0f, head + 16.0f };
+		}
+		// A little more than a person with a hat.
+		return { 0.0f, 128.0f };
+	}
+
+	struct Placement
+	{
+		RE::NiPoint3 offset;
+		float        distance;
+	};
+
+	// Where the copy has to go for a_span to lie between the two heights on the screen that the settings name.
+	// The game goes the distance along the line through its own point on the screen, and then adds the offset's
+	// sideways and upward parts, but not its forward part.
+	Placement Place(const RE::Inventory3DManager& a_manager, const Settings& a_settings, const Span& a_span)
+	{
+		const auto size = a_span.top - a_span.bottom;
+		const auto middle = (a_span.top + a_span.bottom) / 2.0f;
+
 		// Right for the usual field of view.
-		const RE::NiPoint3 fallback{ 0.0f, 330.0f, -BODY_HEIGHT / 2.0f };
+		const auto      usual = size / ((a_settings.bottom - a_settings.top) * 0.944f);
+		const Placement fallback{ { 0.0f, usual, -middle }, usual };
 
 		auto* const renderer = RE::Interface3D::Renderer::GetByName(a_manager.str3DRendererName);
 		auto* const camera = renderer ? (renderer->useLongRangeCamera ? renderer->nativeAspectLongRange : renderer->nativeAspect).get() : nullptr;
@@ -627,19 +762,18 @@ namespace
 			return fallback;
 		}
 
-		const auto forward = BODY_HEIGHT / ((a_settings.bottom - a_settings.top) * height);
+		const auto forward = size / ((a_settings.bottom - a_settings.top) * height);
 		const auto distance = forward / model.y;
 		const auto x = forward * body.x / body.y - distance * model.x;
-		const auto z = forward * body.z / body.y - BODY_HEIGHT / 2.0f - distance * model.z;
-		const auto rest = distance * distance - x * x - z * z;
-		REX::INFO("view height {:.3f}, the game's point at {:.2f} {:.2f}, distance {:.1f}, offset {:.1f} {:.1f}",
-			height, a_manager.modelPosition.x, a_manager.modelPosition.y, distance, x, z);
-		return rest > 0.0f ? RE::NiPoint3{ x, std::sqrt(rest), z } : fallback;
+		const auto z = forward * body.z / body.y - middle - distance * model.z;
+		REX::INFO("view height {:.3f}, the game's point at {:.2f} {:.2f}, {:.0f} to {:.0f} up, distance {:.1f}, offset {:.1f} {:.1f}",
+			height, a_manager.modelPosition.x, a_manager.modelPosition.y, a_span.bottom, a_span.top, distance, x, z);
+		return { { x, distance, z }, distance };
 	}
 
-	// The menu remembers the distance of a model it still has. This makes it read the offset again, so that changed
-	// settings count at once.
-	void ForgetDistance(RE::Inventory3DManager& a_manager, const RE::NiAVObject* a_model)
+	// The menu keeps a distance for each model it has. It would be the length of the offset, which is far too much for a
+	// head close to the camera. False if the menu doesn't have the model yet.
+	bool SetDistance(RE::Inventory3DManager& a_manager, const RE::NiAVObject* a_model, float a_distance)
 	{
 		constexpr std::size_t ENTRY_SIZE = 0xA0;
 		constexpr std::size_t MODEL = 0x10;
@@ -648,12 +782,15 @@ namespace
 		auto* const base = reinterpret_cast<std::byte*>(std::addressof(a_manager));
 		auto* const entries = *reinterpret_cast<std::byte**>(base + 0x30);
 		const auto  count = *reinterpret_cast<const std::uint32_t*>(base + 0x40);
+		bool        found = false;
 		for (std::uint32_t i = 0; entries && i < count; ++i) {
 			auto* const entry = entries + i * ENTRY_SIZE;
 			if (*reinterpret_cast<RE::NiAVObject**>(entry + MODEL) == a_model) {
-				*reinterpret_cast<float*>(entry + DISTANCE) = std::numeric_limits<float>::max();
+				*reinterpret_cast<float*>(entry + DISTANCE) = a_distance;
+				found = true;
 			}
 		}
+		return found;
 	}
 
 	// Stands in for the item's own preview transform, which is made for the item's own model.
@@ -695,6 +832,9 @@ namespace
 	using ShowModel = void(RE::Inventory3DManager*, RE::TESForm*, RE::TESBoundObject*, RE::NiPointer<RE::NiAVObject>*, std::uint64_t);
 	ShowModel* showModel{ nullptr };
 
+	// Read from the settings each time a copy is shown.
+	bool turnCopies{ false };
+
 	void Show(RE::Inventory3DManager* a_manager, RE::TESForm* a_form, RE::TESBoundObject* a_item, RE::NiPointer<RE::NiAVObject>* a_model, std::uint64_t a_hash)
 	{
 		if (!a_item || a_item->GetFormType() != RE::ENUM_FORM_ID::kARMO || !*a_model || !InContainerMenu(a_manager) || RE::PowerArmor::PlayerInPowerArmor()) {
@@ -708,8 +848,8 @@ namespace
 			// The menu keeps the selected item, with its paint and color, on a reference of its own.
 			auto* const reference = a_manager->tempRef;
 			const bool  same = reference && reference->GetObjectReference() == a_item && reference->extraList;
-			const Worn  item{ static_cast<RE::TESObjectARMO*>(a_item), same ? reference->extraList->GetInstanceData() : nullptr };
-			REX::INFO("selected {:08X}{}", a_item->GetFormID(), item.instance ? "" : ", without its own paint or color");
+			const Worn  item{ static_cast<RE::TESObjectARMO*>(a_item), same ? reference->extraList->GetInstanceData() : nullptr, ModsOf(same ? reference->extraList.get() : nullptr) };
+			REX::INFO("selected {:08X}{}, {} attachments", a_item->GetFormID(), item.instance ? "" : ", without its own paint or color", item.mods.size());
 			if (auto copy = CopyPlayer(item)) {
 				*a_model = std::move(copy);
 				copied = true;
@@ -719,29 +859,65 @@ namespace
 			return showModel(a_manager, a_form, a_item, a_model, a_hash);
 		}
 
-		ForgetDistance(*a_manager, a_model->get());
-		const OwnTransform transform(*a_item, settings, Offset(*a_manager, settings));
+		turnCopies = settings.autoRotate != 0.0f;
+		auto* const        model = a_model->get();
+		const auto         place = Place(*a_manager, settings, SpanOf(*model, static_cast<const RE::TESObjectARMO&>(*a_item)));
+		const OwnTransform transform(*a_item, settings, place.offset);
+		if (!SetDistance(*a_manager, model, place.distance)) {
+			// The first call only makes the menu's entry for the model. Each call releases one reference.
+			model->IncRefCount();
+			auto* first = model;
+			showModel(a_manager, a_form, a_item, reinterpret_cast<RE::NiPointer<RE::NiAVObject>*>(std::addressof(first)), a_hash);
+			if (!SetDistance(*a_manager, model, place.distance)) {
+				REX::WARN("the menu has no entry for the model, so its distance is off");
+			}
+		}
 		showModel(a_manager, a_form, a_item, a_model, a_hash);
 		REX::INFO("shown");
+	}
+
+	// Turns the model a little in each frame while the menu is open.
+	using TurnModel = void(RE::Inventory3DManager*, const float*);
+	TurnModel* turnModel{ nullptr };
+
+	void Turn(RE::Inventory3DManager* a_manager, const float* a_angles)
+	{
+		// The model on show is the last one.
+		const auto* const base = reinterpret_cast<const std::byte*>(a_manager);
+		const auto* const entries = *reinterpret_cast<const std::byte* const*>(base + 0x30);
+		const auto        count = *reinterpret_cast<const std::uint32_t*>(base + 0x40);
+		const auto* const model = entries && count ? *reinterpret_cast<const RE::NiAVObject* const*>(entries + (count - 1) * 0xA0 + 0x10) : nullptr;
+		if (!turnCopies && model && model->name == std::string_view(COPY_NAME)) {
+			return;
+		}
+		turnModel(a_manager, a_angles);
 	}
 
 	// The two calls to it: for a model that just loaded, and for one the menu still had.
 	bool Install()
 	{
-		const auto           target = REL::ID(1006347).address();
-		const std::array     calls{ REL::ID(309422).address() + 0x230, REL::ID(75489).address() + 0x5A0 };
-		const auto           expected = [&](std::uintptr_t a_call) {
-            std::int32_t distance = 0;
-            std::memcpy(&distance, reinterpret_cast<const void*>(a_call + 1), sizeof(distance));
-            return *reinterpret_cast<const std::uint8_t*>(a_call) == 0xE8 && a_call + 5 + distance == target;
+		const auto       show = REL::ID(1006347).address();
+		const auto       turn = REL::ID(1210026).address();
+		const std::array calls{ REL::ID(309422).address() + 0x230, REL::ID(75489).address() + 0x5A0 };
+		const auto       turnCall = REL::ID(1044322).address() + 0x45;
+		const auto       goesTo = [](std::uintptr_t a_call, std::uintptr_t a_target) {
+			std::int32_t distance = 0;
+			std::memcpy(&distance, reinterpret_cast<const void*>(a_call + 1), sizeof(distance));
+			return *reinterpret_cast<const std::uint8_t*>(a_call) == 0xE8 && a_call + 5 + distance == a_target;
 		};
-		if (!std::ranges::all_of(calls, expected)) {
+		if (!std::ranges::all_of(calls, [&](std::uintptr_t a_call) { return goesTo(a_call, show); })) {
 			REX::ERROR("the preview code is not as expected; another plugin may have changed it");
 			return false;
 		}
-		showModel = reinterpret_cast<ShowModel*>(target);
+		showModel = reinterpret_cast<ShowModel*>(show);
 		for (const auto call : calls) {
 			REL::GetTrampoline().write_call<5>(call, Show);
+		}
+		if (goesTo(turnCall, turn)) {
+			turnModel = reinterpret_cast<TurnModel*>(turn);
+			REL::GetTrampoline().write_call<5>(turnCall, Turn);
+		} else {
+			REX::WARN("the code that turns the previews is not as expected, so they keep turning");
 		}
 		return true;
 	}

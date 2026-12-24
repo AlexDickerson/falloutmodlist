@@ -2,7 +2,7 @@
 
 Development only for now. In the container screen, selecting any armor or clothing shows it on a copy of your character instead of the item's own preview model.
 
-The copy keeps the gear you wear, minus whatever shares a body slot with the selected item, as if you had equipped it. Nothing is equipped and your character isn't touched.
+The copy has your face and skin and wears only the selected item. Pieces that leave the body uncovered, such as a chest plate, go over the clothes you wear. Hats, helmets and masks show on the head alone. Your weapons, Pip-Boy and other gear are left out. Nothing is equipped and your character isn't touched.
 
 Vendors, the Pip-Boy, workbenches, weapons and other items keep their normal previews.
 
@@ -15,7 +15,7 @@ Vendors, the Pip-Boy, workbenches, weapons and other items keep their normal pre
 
 `WornPreview.log` in the F4SE log folder records each step of the copy. If the game crashes, the last line says how far it got.
 
-`Data\F4SE\Plugins\WornPreview.ini` sets the direction the body faces and how much of the screen height it takes. It is read at each preview, so it can be tuned with the game running.
+`Data\F4SE\Plugins\WornPreview.ini` sets the direction the body faces, how much of the screen height it takes, and whether it turns by itself. It is read at each preview, so it can be tuned with the game running.
 
 ## How it works
 
@@ -25,7 +25,9 @@ Vendors, the Pip-Boy, workbenches, weapons and other items keep their normal pre
 
 Physics, animation controllers, extra data such as cloth, and the face animation link are taken off the body while it is copied and put back at once, so the copy has none of them.
 
-The item is then put on the copy. The plugin works out what each body slot would hold, hides the parts that would come off, loads the models that would come on (bare skin included), applies the item's paint and color, and binds the meshes to the copied skeleton by bone name. The game's own code then hides the segments of each mesh that other parts cover.
+Everything but the skeleton and the face then comes off the copy. The plugin works out what each body slot holds, loads the models (bare skin and the item's attachments included), applies the paint and color, and binds the meshes to the copied skeleton by bone name. Cloth has bones of its own that only the game's physics move, so these stay fixed to the closest bone of the torso. The game's own code then hides the segments of each mesh that other parts cover.
+
+The container screen turns its previews slowly. The plugin skips that for the copy, unless `bAutoRotate` is 1.
 
 Not covered: models without a skin (left out and logged), the face-shaped versions of masks, body weight on newly loaded parts, and power armor. While you are in power armor the game's own previews show.
 
