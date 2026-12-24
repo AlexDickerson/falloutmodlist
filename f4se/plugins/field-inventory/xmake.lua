@@ -1,5 +1,5 @@
 target("FieldInventory", function()
-    set_version("0.5.1")
+    set_version("0.6.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "FieldInventory",
@@ -10,6 +10,7 @@ target("FieldInventory", function()
     set_values("commonlib.plugin.install", false)
     add_files("src/*.cpp")
     add_includedirs("../item-card-info/include")
+    add_syslinks("ole32", "windowscodecs")  -- the map picture as a JPEG
     set_pcxxheader("src/pch.h")
 end)
 

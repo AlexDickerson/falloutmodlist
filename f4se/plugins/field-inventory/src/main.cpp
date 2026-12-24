@@ -1,4 +1,5 @@
 #include "Bake.h"
+#include "Jpeg.h"
 #include "Json.h"
 #include "Palette.h"
 #include "Parts.h"
@@ -48,6 +49,15 @@ namespace
 
 	// The rows Item Card Info adds to the game's cards, so that a new one shows up here as well. Null without it.
 	ItemCardRows::Function extraRows{ nullptr };
+
+	std::array<std::uint8_t, 3> HudColor()
+	{
+		const auto part = [](const char* a_name, std::int32_t a_default) {
+			const auto setting = RE::GetINISetting(a_name);
+			return static_cast<std::uint8_t>(std::clamp(setting ? setting->GetInt() : a_default, 0, 255));
+		};
+		return { part("iHUDColorR:Interface", 18), part("iHUDColorG:Interface", 255), part("iHUDColorB:Interface", 21) };
+	}
 
 	// The table and the switch belong to Item Card Info, so one switch covers its cards and this panel.
 	void LoadCredits()
@@ -608,12 +618,9 @@ namespace
 			}
 		}
 
-		const auto color = [](const char* a_name, std::int32_t a_default) {
-			const auto setting = RE::GetINISetting(a_name);
-			return setting ? setting->GetInt() : a_default;
-		};
+		const auto color = HudColor();
 		return std::format("{{\"list\":{},\"color\":[{},{},{}],\"weight\":{},\"capacity\":{},\"caps\":{},\"limit\":{},\"combat\":{},\"slots\":[{},{},{},{},{}],\"effects\":{{{}}},\"items\":[{}]}}",
-			listNumber, color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21),
+			listNumber, color[0], color[1], color[2],
 			a_player.GetWeightInContainer(), a_player.GetMaxCarryWeight(), a_player.GetGoldAmount(),
 			limitOn.load(), a_player.IsInCombat(), slotRows[0], slotRows[1], slotRows[2], slotRows[3], slotRows[4], AidEffects(a_player), items);
 	}
@@ -915,13 +922,35 @@ namespace
 			add("quests", manager->questData);
 		} else if (tab == "radio") {
 			add("radio", manager->radioData);
+		} else if (tab == "map") {
+			add("map", manager->mapData);
 		} else {
 			return;
 		}
-		// Not shown yet. The sample is for building the map.
-		KeepSample("map", PipboyData::Group(manager->mapData));
 		prisma->InteropCall(view, "showTab", std::format("{{\"tab\":\"{}\"{}}}", tab, data).c_str());
 		REX::INFO("sent tab {}: {} bytes", tab, data.size());
+	}
+
+	std::string GamePath(std::string_view a_folder, std::string a_path);
+	void        Close();
+
+	// Runs one of the commands that the game has for the phone app, right here. They differ in their last members.
+	template <class T>
+	void RunCommand(REL::ID a_vtable, const T& a_values)
+	{
+		struct Command
+		{
+			std::uintptr_t vtable;
+			std::uint64_t  commandID{ 0 };
+			std::uint64_t  results[3]{};
+			T              values;
+		};
+		static_assert(offsetof(Command, values) == 0x28);
+		Command command{ .vtable = REL::Relocation<std::uintptr_t>{ a_vtable }.address(), .values = a_values };
+		using Execute = void* (*)(Command*);
+		if (const auto result = reinterpret_cast<Execute*>(command.vtable)[3](&command)) {
+			RE::MemoryManager::GetSingleton().Deallocate(result, false);
+		}
 	}
 
 	// "form instance type", as the quest list has them. What the Pip-Boy does when a quest is clicked: follow it or stop.
@@ -954,23 +983,76 @@ namespace
 			REX::WARN("no radio station at {}", frequency[0]);
 			return;
 		}
-		struct Command
-		{
-			std::uintptr_t vtable;
-			std::uint64_t  commandID{ 0 };
-			std::uint64_t  results[3]{};
-			std::uint32_t  station;
-			std::uint32_t  pad{ 0 };
-		};
-		static_assert(sizeof(Command) == 0x30);
-		static const REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE::ToggleRadioStationCommand[0] };
-		Command                                      command{ .vtable = vtable.address(), .station = id };
-		using Execute = void* (*)(Command*);
-		const auto result = reinterpret_cast<Execute*>(command.vtable)[3](&command);
-		if (result) {
-			RE::MemoryManager::GetSingleton().Deallocate(result, false);
-		}
+		RunCommand(RE::VTABLE::ToggleRadioStationCommand[0], id);
 		REX::INFO("radio station {} switched", frequency[0]);
+	}
+
+	// The map's picture, in the HUD's color. The page asks once for each world.
+	void OnMapPicture(const char* a_text, void*)
+	{
+		if (!open || !a_text) {
+			return;
+		}
+		const std::string name{ a_text };
+		const auto        start = std::chrono::steady_clock::now();
+		const auto        picture = ReadPicture(GamePath("textures\\", name), 2048);
+		const auto        color = HudColor();
+		const auto        file = picture ? WriteJpeg(*picture, color[0], color[1], color[2]) : std::vector<std::uint8_t>{};
+		// Without a picture the page shows the places on an empty map.
+		prisma->InteropCall(view, "showMapPicture", std::format("{{\"name\":{},\"picture\":\"{}\"}}", JsonText(name), Base64(file.data(), file.size())).c_str());
+		REX::INFO("map picture {}: {} bytes, {} ms", name, file.size(), std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count());
+	}
+
+	// Form ID of a place's marker. The same questions the Pip-Boy asks first, then the phone app's command.
+	void OnTravel(const char* a_text, void*)
+	{
+		std::array<std::uint32_t, 1> marker;
+		const auto                   player = RE::PlayerCharacter::GetSingleton();
+		if (!open || !player || !a_text || !ParseNumbers(a_text, marker)) {
+			return;
+		}
+		RE::BSString reason;
+		if (!player->CanFastTravel(static_cast<std::uint32_t>(-1), reason)) {
+			const auto text = reason.c_str();
+			REX::INFO("no travel to {:08X}: {}", marker[0], text ? text : "");
+			prisma->InteropCall(view, "showNote", text && *text ? text : "You can't fast travel now.");
+			return;
+		}
+		if (!RE::nsPipboyMenu::CheckHardcoreFastTravel(marker[0])) {
+			REX::INFO("no travel to {:08X}: survival difficulty", marker[0]);
+			prisma->InteropCall(view, "showNote", "You can't fast travel there on this difficulty.");
+			return;
+		}
+		Close();
+		RunCommand(RE::VTABLE::FastTravelCommand[0], marker[0]);
+		REX::INFO("travel to {:08X}", marker[0]);
+	}
+
+	// "x y" in the map's units puts the player's own marker there, nothing takes it away.
+	void OnMark(const char* a_text, void*)
+	{
+		if (!open || !a_text) {
+			return;
+		}
+		if (!*a_text) {
+			RunCommand(RE::VTABLE::RemoveCustomMapMarkerCommand[0], 0u);
+			REX::INFO("map marker removed");
+			return;
+		}
+		struct Spot
+		{
+			float x{ 0.0f };
+			float y{ 0.0f };
+			bool  local{ false };
+		} spot;
+		const std::string_view text{ a_text };
+		const auto             x = std::from_chars(text.data(), text.data() + text.size(), spot.x);
+		if (x.ec != std::errc{} || x.ptr == text.data() + text.size() || *x.ptr != ' ' ||
+			std::from_chars(x.ptr + 1, text.data() + text.size(), spot.y).ec != std::errc{}) {
+			return;
+		}
+		RunCommand(RE::VTABLE::SetCustomMapMarkerCommand[0], spot);
+		REX::INFO("map marker at {:.0f}, {:.0f}", spot.x, spot.y);
 	}
 
 	// Takes off weapons that just lost their slot.
@@ -1225,6 +1307,9 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameTab", OnTab, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameQuest", OnQuest, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRadio", OnRadio, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameMapPicture", OnMapPicture, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameTravel", OnTravel, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameMark", OnMark, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gamePipboy", [](const char*, void*) { SwitchToPipboy(); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRefresh", [](const char*, void*) {

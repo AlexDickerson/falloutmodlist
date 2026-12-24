@@ -20,6 +20,19 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:
 .pages button{padding:0 1.4rem;text-transform:uppercase;border-bottom:.15rem solid rgba(var(--g),.25);background:rgba(2,9,3,.88)}
 .pages .on{border-color:rgb(var(--g));font-weight:700}
 .third{width:27rem}.half{width:41rem}
+.wide{width:55rem}
+#map{position:relative;flex:1;overflow:hidden;min-height:0}
+#sheet{position:absolute;background:rgba(var(--g),.06)}
+#sheet img{width:100%;height:100%;display:block}
+.dot{position:absolute;width:.8rem;height:.8rem;margin:-.4rem 0 0 -.4rem;background:rgb(var(--g));border:.12rem solid #021004;border-radius:50%}
+.dot.new{background:#021004;border-color:rgb(var(--g))}
+.dot.own{border-radius:0}
+.dot.sel{outline:.15rem solid rgb(var(--g));outline-offset:.15rem;z-index:2}
+.dot.goal2{transform:rotate(45deg);border-radius:0;width:1rem;height:1rem;margin:-.5rem 0 0 -.5rem;background:#021004;border-color:rgb(var(--g));pointer-events:none}
+.dot.flag{border-radius:0;width:.35rem;height:1.6rem;margin:-1.6rem 0 0 -.17rem;pointer-events:none}
+.dot.me{background:none;border:0;width:2rem;height:2rem;margin:-1rem 0 0 -1rem;z-index:1;pointer-events:none}
+.dot.me svg{width:100%;height:100%;fill:rgb(var(--g));stroke:#021004;stroke-width:1.5}
+.dot b{position:absolute;left:1.2rem;top:-.55rem;white-space:nowrap;background:rgba(2,9,3,.88);padding:.1rem .4rem;font-size:1.05rem}
 .scroll{overflow-y:auto;min-height:0}
 .pick{display:flex;justify-content:space-between;gap:1rem;width:100%;padding:.4rem .6rem;font-size:1.15rem}
 .pick.off{color:rgba(var(--g),.55)}
@@ -86,7 +99,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:
 </div>
 <div id="page"></div>
 <div class="hints" id="keys"><button data-act="equip"><b>E</b><span id="verb">Equip</span></button><button data-act="primary1"><b>1</b>Primary 1</button><button data-act="primary2"><b>2</b>Primary 2</button><button data-act="unslot"><b>X</b>Empty slot</button><button data-act="drop"><b>R</b>Drop</button><button data-act="sort"><b>S</b>Sort</button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
-<div class="hints" id="keys2" style="display:none"><button data-act="act"><b>E</b><span id="verb2"></span></button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
+<div class="hints" id="keys2" style="display:none"><button data-act="act"><b>E</b><span id="verb2"></span></button><button data-act="mark"><b>M</b>Marker</button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
 <div class="hints" id="drop" style="display:none"><span>Drop how many?</span><button data-act="less"><b>&lt;</b></button><span id="many"></span><button data-act="more"><b>&gt;</b></button><button data-act="all"><b>A</b>All</button><button data-act="drop"><b>Enter</b>Drop</button><button data-act="keep"><b>Esc</b>Cancel</button></div>
 <div id="tick"></div>
 <script src="panel.js"></script>
