@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cmath>
 #include <cstring>
+#include <limits>
 #include <numbers>
 #include <string_view>
 #include <unordered_map>
@@ -18,7 +20,8 @@ namespace
 	{
 		float enabled{ 1.0f };
 		float yaw{ 180.0f };
-		float distance{ 160.0f };
+		float top{ 0.07f };
+		float bottom{ 0.48f };
 	};
 
 	float ReadSetting(const char* a_name, float a_default, float a_min, float a_max)
@@ -41,11 +44,18 @@ namespace
 	Settings ReadSettings()
 	{
 		const Settings defaults;
-		return {
+		Settings       settings{
 			.enabled = ReadSetting("bEnabled", defaults.enabled, 0.0f, 1.0f),
 			.yaw = ReadSetting("fYaw", defaults.yaw, -360.0f, 360.0f),
-			.distance = ReadSetting("fDistance", defaults.distance, 20.0f, 2000.0f)
+			.top = ReadSetting("fTop", defaults.top, 0.0f, 1.0f),
+			.bottom = ReadSetting("fBottom", defaults.bottom, 0.0f, 1.0f)
 		};
+		if (settings.bottom - settings.top < 0.05f) {
+			REX::WARN("fBottom must be at least 0.05 more than fTop, so they are {} and {}", defaults.top, defaults.bottom);
+			settings.top = defaults.top;
+			settings.bottom = defaults.bottom;
+		}
+		return settings;
 	}
 
 	bool IsType(const RE::NiObject& a_object, std::string_view a_type)
@@ -584,27 +594,77 @@ namespace
 		return copy;
 	}
 
-	// How far the middle of the body is above its feet. The preview places a model by its origin.
-	float MiddleHeight(RE::NiAVObject& a_copy)
+	// A little more than a person with a hat, from the ground up.
+	constexpr float BODY_HEIGHT = 128.0f;
+
+	// The offset that puts the body between the two heights on the screen that the settings name.
+	// The game takes the offset's length as the distance, goes that far along the line through its own point on the
+	// screen, and then adds the offset's sideways and upward parts, but not its forward part.
+	RE::NiPoint3 Offset(const RE::Inventory3DManager& a_manager, const Settings& a_settings)
 	{
-		a_copy.local.translate = {};
-		a_copy.local.rotate.MakeIdentity();
-		RE::NiUpdateData update;
-		a_copy.Update(update);
-		const auto& bound = a_copy.worldBound;
-		REX::INFO("bounds: middle {:.1f} {:.1f} {:.1f}, radius {:.1f}", bound.center.x, bound.center.y, bound.center.z, bound.fRadius);
-		return bound.center.z > 20.0f && bound.center.z < 120.0f ? bound.center.z : 62.0f;
+		// Right for the usual field of view.
+		const RE::NiPoint3 fallback{ 0.0f, 330.0f, -BODY_HEIGHT / 2.0f };
+
+		auto* const renderer = RE::Interface3D::Renderer::GetByName(a_manager.str3DRendererName);
+		auto* const camera = renderer ? (renderer->useLongRangeCamera ? renderer->nativeAspectLongRange : renderer->nativeAspect).get() : nullptr;
+		if (!camera || !a_manager.modelPositionInScreenCoords || a_manager.useBoundForScale || a_manager.modelPosition.z != 1.0f) {
+			REX::WARN("the menu places models in another way, so the body has the usual size");
+			return fallback;
+		}
+
+		const auto& view = camera->viewFrustum;
+		const auto  height = view.top - view.bottom;
+		const auto  rayThrough = [&](float a_x, float a_y) {
+			RE::NiPoint3 origin;
+			RE::NiPoint3 ray;
+			camera->ViewPointToRay(std::lerp(view.left, view.right, a_x), view.top - a_y * height, &origin, &ray);
+			return ray;
+		};
+		const auto body = rayThrough(a_manager.modelPosition.x, (a_settings.top + a_settings.bottom) / 2.0f);
+		const auto model = rayThrough(a_manager.modelPosition.x, a_manager.modelPosition.y);
+		if (!(height > 0.0f && body.y > 0.5f && model.y > 0.5f)) {
+			REX::WARN("the preview camera is not as expected, so the body has the usual size");
+			return fallback;
+		}
+
+		const auto forward = BODY_HEIGHT / ((a_settings.bottom - a_settings.top) * height);
+		const auto distance = forward / model.y;
+		const auto x = forward * body.x / body.y - distance * model.x;
+		const auto z = forward * body.z / body.y - BODY_HEIGHT / 2.0f - distance * model.z;
+		const auto rest = distance * distance - x * x - z * z;
+		REX::INFO("view height {:.3f}, the game's point at {:.2f} {:.2f}, distance {:.1f}, offset {:.1f} {:.1f}",
+			height, a_manager.modelPosition.x, a_manager.modelPosition.y, distance, x, z);
+		return rest > 0.0f ? RE::NiPoint3{ x, std::sqrt(rest), z } : fallback;
+	}
+
+	// The menu remembers the distance of a model it still has. This makes it read the offset again, so that changed
+	// settings count at once.
+	void ForgetDistance(RE::Inventory3DManager& a_manager, const RE::NiAVObject* a_model)
+	{
+		constexpr std::size_t ENTRY_SIZE = 0xA0;
+		constexpr std::size_t MODEL = 0x10;
+		constexpr std::size_t DISTANCE = 0x28;
+
+		auto* const base = reinterpret_cast<std::byte*>(std::addressof(a_manager));
+		auto* const entries = *reinterpret_cast<std::byte**>(base + 0x30);
+		const auto  count = *reinterpret_cast<const std::uint32_t*>(base + 0x40);
+		for (std::uint32_t i = 0; entries && i < count; ++i) {
+			auto* const entry = entries + i * ENTRY_SIZE;
+			if (*reinterpret_cast<RE::NiAVObject**>(entry + MODEL) == a_model) {
+				*reinterpret_cast<float*>(entry + DISTANCE) = std::numeric_limits<float>::max();
+			}
+		}
 	}
 
 	// Stands in for the item's own preview transform, which is made for the item's own model.
 	class OwnTransform
 	{
 	public:
-		OwnTransform(RE::TESBoundObject& a_item, const Settings& a_settings, float a_middle) :
+		OwnTransform(RE::TESBoundObject& a_item, const Settings& a_settings, const RE::NiPoint3& a_offset) :
 			item(a_item)
 		{
 			auto* const form = reinterpret_cast<RE::BGSTransform*>(buffer.data());
-			form->data.position = { 0.0f, a_settings.distance, -a_middle };
+			form->data.position = a_offset;
 			form->data.rotation = { 0.0f, 0.0f, a_settings.yaw * std::numbers::pi_v<float> / 180.0f };
 			form->data.scale = 1.0f;
 			form->data.minZoom = -1.0f;
@@ -637,8 +697,6 @@ namespace
 
 	void Show(RE::Inventory3DManager* a_manager, RE::TESForm* a_form, RE::TESBoundObject* a_item, RE::NiPointer<RE::NiAVObject>* a_model, std::uint64_t a_hash)
 	{
-		static float middle{ 62.0f };
-
 		if (!a_item || a_item->GetFormType() != RE::ENUM_FORM_ID::kARMO || !*a_model || !InContainerMenu(a_manager) || RE::PowerArmor::PlayerInPowerArmor()) {
 			return showModel(a_manager, a_form, a_item, a_model, a_hash);
 		}
@@ -653,7 +711,6 @@ namespace
 			const Worn  item{ static_cast<RE::TESObjectARMO*>(a_item), same ? reference->extraList->GetInstanceData() : nullptr };
 			REX::INFO("selected {:08X}{}", a_item->GetFormID(), item.instance ? "" : ", without its own paint or color");
 			if (auto copy = CopyPlayer(item)) {
-				middle = MiddleHeight(*copy);
 				*a_model = std::move(copy);
 				copied = true;
 			}
@@ -662,7 +719,8 @@ namespace
 			return showModel(a_manager, a_form, a_item, a_model, a_hash);
 		}
 
-		const OwnTransform transform(*a_item, settings, middle);
+		ForgetDistance(*a_manager, a_model->get());
+		const OwnTransform transform(*a_item, settings, Offset(*a_manager, settings));
 		showModel(a_manager, a_form, a_item, a_model, a_hash);
 		REX::INFO("shown");
 	}

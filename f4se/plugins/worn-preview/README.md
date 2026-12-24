@@ -15,7 +15,7 @@ Vendors, the Pip-Boy, workbenches, weapons and other items keep their normal pre
 
 `WornPreview.log` in the F4SE log folder records each step of the copy. If the game crashes, the last line says how far it got.
 
-`Data\F4SE\Plugins\WornPreview.ini` sets the direction and distance. It is read at each preview, so it can be tuned with the game running.
+`Data\F4SE\Plugins\WornPreview.ini` sets the direction the body faces and how much of the screen height it takes. It is read at each preview, so it can be tuned with the game running.
 
 ## How it works
 
