@@ -1,3 +1,4 @@
+#include "Icons.h"
 #include "Tracker.h"
 
 #include <Startup.h>
@@ -16,6 +17,7 @@ namespace
 		std::size_t largeMagazines{ 2 };
 		float       peaceSeconds{ 5.0f };
 		bool        showMagazines{ true };
+		bool        showIcons{ true };
 
 		static float ReadNumber(const char* a_name, float a_default, float a_max)
 		{
@@ -37,6 +39,7 @@ namespace
 			largeMagazines = magazines > 0 ? static_cast<std::size_t>(ReadNumber("iLargeMagazines", 2.0f, 50.0f)) : 0;
 			peaceSeconds = ReadNumber("fPeaceSeconds", 5.0f, 600.0f);
 			showMagazines = ReadNumber("bShowMagazines", 1.0f, 1.0f) != 0.0f;
+			showIcons = ReadNumber("bShowIcons", 1.0f, 1.0f) != 0.0f;
 			REX::INFO("{} spare magazines, {} large ones, topped up after {} seconds", magazines, largeMagazines, peaceSeconds);
 		}
 	};
@@ -45,6 +48,16 @@ namespace
 	std::mutex mutex;
 	Settings   settings;
 	Tracker    tracker;
+
+	// What the ammo counter should show, for the HUD's own thread. Without slots it shows the number.
+	struct Counter
+	{
+		std::vector<double> full;  // a share from 0 to 1 for each spare magazine with rounds in it
+		std::size_t         slots{ 0 };
+
+		bool operator==(const Counter&) const = default;
+	};
+	Counter counter;
 
 	// True while a save loads, when the engine restores the loaded rounds itself.
 	std::atomic_bool loading{ true };
@@ -114,6 +127,20 @@ namespace
 		return text.empty() ? "none" : text;
 	}
 
+	Counter Count(const std::optional<Tracker::Gun>& a_gun)
+	{
+		Counter result;
+		if (a_gun && settings.showMagazines && settings.showIcons && a_gun->spares <= Icons::MOST) {
+			result.slots = a_gun->spares;
+			if (result.slots > 0) {
+				for (const auto rounds : tracker.Spares(*a_gun)) {
+					result.full.push_back(static_cast<double>(rounds) / a_gun->capacity);
+				}
+			}
+		}
+		return result;
+	}
+
 	// Runs on the main thread each frame the game isn't paused.
 	struct PlayerUpdate
 	{
@@ -140,6 +167,7 @@ namespace
 			default:
 				break;
 			}
+			counter = Count(gun);
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -226,6 +254,131 @@ namespace
 
 		static inline std::uint32_t (*original)(RE::TESObjectREFR*, const RE::TESBoundObject*){ nullptr };
 	};
+
+	// Magazine icons in place of the reserve number. The interface file stays as it is, whoever made it.
+	namespace Hud
+	{
+		using Scaleform::GFx::Value;
+
+		constexpr const char* ICONS_NAME{ "ironManMagazines" };
+
+		// The game's own object for the ammo counter. It leads to the clip wherever the interface has put it.
+		Value* FindCounter(const RE::HUDMenu& a_menu)
+		{
+			static const auto vtable = RE::VTABLE::HUDAmmoCounter[0].address();
+			for (const auto& part : a_menu.hudObjects) {
+				if (part && *reinterpret_cast<const std::uintptr_t*>(part.get()) == vtable) {
+					return part.get();
+				}
+			}
+			return nullptr;
+		}
+
+		// White, because the HUD tints the whole counter in its own color.
+		void Draw(Value& a_graphics, const Icons::Shape& a_shape)
+		{
+			const std::array<Value, 2> fill{ Value(0xFFFFFFu), Value(1.0) };
+			a_graphics.Invoke("beginFill", fill);
+			for (const auto& contour : a_shape) {
+				for (std::size_t i = 0; i < contour.size(); ++i) {
+					const std::array<Value, 2> point{ Value(contour[i][0]), Value(contour[i][1]) };
+					a_graphics.Invoke(i == 0 ? "moveTo" : "lineTo", point);
+				}
+			}
+			a_graphics.Invoke("endFill");
+		}
+
+		// The game copies only the area of the counter to the screen. That area grows with what is in the clip.
+		bool AddIcons(Scaleform::GFx::Movie& a_movie, Value& a_clip, Value& a_icons)
+		{
+			a_movie.CreateObject(&a_icons, "flash.display.Sprite");
+			return a_icons.IsObject() && a_clip.Invoke("addChild", std::array<Value, 1>{ a_icons }) && a_clip.SetMember(ICONS_NAME, a_icons);
+		}
+
+		// False if the icons can't be shown, so that it isn't tried again and the number stays.
+		bool Show(const RE::HUDMenu& a_menu, const Counter& a_counter, bool a_redraw)
+		{
+			auto* const clip = FindCounter(a_menu);
+			Value       number;
+			if (!clip || !clip->IsObject() || !a_menu.uiMovie || !clip->GetMember("ReserveCount_tf", &number) || !number.IsObject()) {
+				REX::ERROR("the HUD has no ammo counter as expected, so the number stays");
+				return false;
+			}
+
+			const bool show = a_counter.slots > 0;
+			Value      icons;
+			if (!clip->GetMember(ICONS_NAME, &icons) || !icons.IsObject()) {
+				if (!show) {
+					return true;
+				}
+				if (!AddIcons(*a_menu.uiMovie, *clip, icons)) {
+					REX::ERROR("could not add the icons to the ammo counter, so the number stays");
+					return false;
+				}
+				REX::INFO("added the icons to the ammo counter");
+			}
+			if (show && a_redraw) {
+				Value graphics;
+				if (!icons.GetMember("graphics", &graphics) || !graphics.IsObject()) {
+					REX::ERROR("could not draw the icons, so the number stays");
+					return false;
+				}
+				graphics.Invoke("clear");
+				for (const auto& shape : Icons::Draw(a_counter.full, a_counter.slots)) {
+					Draw(graphics, shape);
+				}
+			}
+			// A HUD layout can move and scale the number.
+			for (const auto* name : { "x", "y", "scaleX", "scaleY", "rotation" }) {
+				if (Value value; number.GetMember(name, &value)) {
+					icons.SetMember(name, value);
+				}
+			}
+			icons.SetMember("visible", show);
+			number.SetMember("visible", !show);
+			return true;
+		}
+
+		// Runs each time the HUD updates, on the thread that may touch it.
+		struct AdvanceMovie
+		{
+			static void Hook(RE::HUDMenu* a_menu, float a_seconds, std::uint64_t a_time)
+			{
+				original(a_menu, a_seconds, a_time);
+
+				constexpr float    REFRESH_SECONDS{ 0.5f };  // the layout can change at any time
+				static Counter     shown;
+				static float       age{ 0.0f };
+				static const void* movie{ nullptr };
+				static bool        failed{ false };
+
+				const bool newMovie = movie != a_menu->uiMovie.get();
+				if (newMovie) {  // a new HUD starts without icons
+					movie = a_menu->uiMovie.get();
+					failed = false;
+				}
+				if (failed) {
+					return;
+				}
+
+				Counter wanted;
+				{
+					const std::scoped_lock lock{ mutex };
+					wanted = counter;
+				}
+				const bool changed = newMovie || wanted != shown;
+				age += a_seconds;
+				if (!changed && age < REFRESH_SECONDS) {
+					return;
+				}
+				age = 0.0f;
+				failed = !Show(*a_menu, wanted, changed);
+				shown = std::move(wanted);
+			}
+
+			static inline REL::Relocation<decltype(&Hook)> original;
+		};
+	}
 
 	template <class F>
 	bool HookCall(REL::ID a_function, std::ptrdiff_t a_offset, F* a_hook, F*& a_original)
@@ -380,6 +533,8 @@ namespace
 		REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
 		PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
 		FillGun::original = player.write_vfunc(0xEF, FillGun::Hook);
+		REL::Relocation<std::uintptr_t> hud{ RE::HUDMenu::VTABLE[0] };
+		Hud::AdvanceMovie::original = hud.write_vfunc(4, Hud::AdvanceMovie::Hook);
 		REL::Relocation<std::uintptr_t> handler{ RE::VTABLE::ReloadCompleteHandler[0] };
 		ReloadComplete::original = handler.write_vfunc(0x1, ReloadComplete::Hook);
 	}
@@ -412,7 +567,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 1;
+	a_info->version = 2;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
