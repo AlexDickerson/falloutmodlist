@@ -8,7 +8,8 @@
 
 struct Handling
 {
-	float recoil{ 1.0f };        // multiplies the kick of each shot
+	float recoil{ 1.0f };        // multiplies the kick of each shot from the hip
+	float recoilAimed{ 1.0f };   // the same while aiming
 	float spread{ 1.0f };        // multiplies the cone of fire
 	float scopeSway{ 1.0f };     // multiplies the game's own sway in scopes
 	float driftDegrees{ 0.0f };  // how far the aim wanders to each side
@@ -20,8 +21,9 @@ struct Penalties
 {
 	// For the first missing point. Each further point adds half of this more than the one before it.
 	float recoil{ 0.35f };
+	float recoilAimed{ 0.60f };
 	float spread{ 0.20f };
-	float driftDegrees{ 0.2f };
+	float driftDegrees{ 0.4f };
 	float maxMissing{ 5.0f };
 
 	// The most that spare Strength can take off recoil and scope sway.
@@ -40,11 +42,13 @@ struct Penalties
 		if (missing > 0.0f) {
 			const float steps = missing * (missing + 3.0f) / 4.0f;  // 1, 2.5, 4.5, 7, 10
 			result.recoil += recoil * steps;
+			result.recoilAimed += recoilAimed * steps;
 			result.spread += spread * steps;
 			result.driftDegrees = driftDegrees * steps;
 		} else {
 			const float bonus = maxBonus * (1.0f - std::pow(BONUS_FALLOFF, a_strength - a_needed));
 			result.recoil -= bonus;
+			result.recoilAimed -= bonus;
 			result.scopeSway -= bonus;
 		}
 		return result;

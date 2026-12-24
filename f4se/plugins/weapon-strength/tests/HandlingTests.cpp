@@ -19,7 +19,7 @@ int main()
 		check(rules.For(1, 0) == Handling{}, "a gun without a requirement changes nothing");
 
 		const auto one = rules.For(3, 4);
-		check(near(one.recoil, 1.35f) && near(one.spread, 1.2f) && near(one.driftDegrees, 0.2f), "one point missing");
+		check(near(one.recoil, 1.35f) && near(one.spread, 1.2f) && near(one.recoilAimed, 1.6f) && near(one.driftDegrees, 0.4f), "one point missing");
 		check(near(rules.For(1, 4).recoil, 2.575f), "three points missing");
 		check(near(rules.For(1, 6).recoil, 4.5f), "five points missing");
 		check(rules.For(1, 8) == rules.For(3, 8), "no worse than five points");
@@ -27,7 +27,7 @@ int main()
 	}
 	{
 		const auto one = rules.For(5, 4);
-		check(near(one.recoil, 0.94f) && near(one.scopeSway, 0.94f), "one spare point");
+		check(near(one.recoil, 0.94f) && near(one.recoilAimed, 0.94f) && near(one.scopeSway, 0.94f), "one spare point");
 		check(one.spread == 1.0f && one.driftDegrees == 0.0f, "spare points leave spread alone");
 		const float first = 1.0f - one.recoil;
 		const float second = one.recoil - rules.For(6, 4).recoil;
