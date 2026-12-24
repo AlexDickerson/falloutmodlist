@@ -1,0 +1,397 @@
+{
+  "modName": "BulletTime",
+  "displayName": "Bullet Time",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "section",
+      "text": "Controls"
+    },
+    {
+      "type": "dropdown",
+      "text": "Key",
+      "help": "Slows time while you aim. Check that no other mod uses the key.",
+      "id": "iKey:Controls",
+      "valueOptions": {
+        "options": [
+          "None",
+          "B",
+          "F",
+          "G",
+          "H",
+          "K",
+          "L",
+          "N",
+          "O",
+          "P",
+          "U",
+          "V",
+          "X",
+          "Y",
+          "Z",
+          "Caps Lock",
+          "Left Alt",
+          "Left Ctrl",
+          "Left Shift"
+        ],
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "dropdown",
+      "text": "Mouse button",
+      "help": "Does the same as the key.",
+      "id": "iMouseButton:Controls",
+      "valueOptions": {
+        "options": [
+          "None",
+          "Lower side button",
+          "Upper side button",
+          "Middle button"
+        ],
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Press to switch on and off",
+      "help": "Off: slow time lasts while you hold the key.",
+      "id": "bToggle:Controls",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "section",
+      "text": "World speed, in percent. 100 is no slowdown"
+    },
+    {
+      "type": "slider",
+      "text": "Pistols",
+      "help": "Handguns. Lower is slower.",
+      "id": "fWorldSpeed:pistol",
+      "valueOptions": {
+        "min": 5,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Shotguns",
+      "help": "All shotguns. Lower is slower.",
+      "id": "fWorldSpeed:shotgun",
+      "valueOptions": {
+        "min": 5,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Bolt and lever actions",
+      "help": "Bolt actions, lever actions and single shots. Lower is slower.",
+      "id": "fWorldSpeed:bolt",
+      "valueOptions": {
+        "min": 5,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Full-power semi-autos",
+      "help": "Full-power rifles that reload themselves. Lower is slower.",
+      "id": "fWorldSpeed:semi",
+      "valueOptions": {
+        "min": 5,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Assault rifles",
+      "help": "5.56 rifles, AKs and other light rifles. Lower is slower.",
+      "id": "fWorldSpeed:assault",
+      "valueOptions": {
+        "min": 5,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "SMGs",
+      "help": "Submachine guns. Lower is slower.",
+      "id": "fWorldSpeed:smg",
+      "valueOptions": {
+        "min": 5,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Machine guns",
+      "help": "Light machine guns. Lower is slower.",
+      "id": "fWorldSpeed:lmg",
+      "valueOptions": {
+        "min": 5,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Everything else",
+      "help": "Energy weapons, launchers, miniguns and guns missing from the family list. Lower is slower.",
+      "id": "fWorldSpeed:other",
+      "valueOptions": {
+        "min": 5,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "text",
+      "text": "Changes apply when you close the pause menu."
+    }
+  ],
+  "pages": [
+    {
+      "pageDisplayName": "Your speed",
+      "content": [
+        {
+          "type": "section",
+          "text": "Your own speed, in percent. 0 is the same as the world"
+        },
+        {
+          "type": "slider",
+          "text": "Pistols",
+          "help": "Handguns. Above the world's speed, you move, fire and reload faster than enemies can react.",
+          "id": "fPlayerSpeed:pistol",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Shotguns",
+          "help": "All shotguns. Above the world's speed, you move, fire and reload faster than enemies can react.",
+          "id": "fPlayerSpeed:shotgun",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Bolt and lever actions",
+          "help": "Bolt actions, lever actions and single shots. Above the world's speed, you move, fire and reload faster than enemies can react.",
+          "id": "fPlayerSpeed:bolt",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Full-power semi-autos",
+          "help": "Full-power rifles that reload themselves. Above the world's speed, you move, fire and reload faster than enemies can react.",
+          "id": "fPlayerSpeed:semi",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Assault rifles",
+          "help": "5.56 rifles, AKs and other light rifles. Above the world's speed, you move, fire and reload faster than enemies can react.",
+          "id": "fPlayerSpeed:assault",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "SMGs",
+          "help": "Submachine guns. Above the world's speed, you move, fire and reload faster than enemies can react.",
+          "id": "fPlayerSpeed:smg",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Machine guns",
+          "help": "Light machine guns. Above the world's speed, you move, fire and reload faster than enemies can react.",
+          "id": "fPlayerSpeed:lmg",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Everything else",
+          "help": "Energy weapons, launchers, miniguns and guns missing from the family list. Above the world's speed, you move, fire and reload faster than enemies can react.",
+          "id": "fPlayerSpeed:other",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "sourceType": "ModSettingFloat"
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Action points",
+      "content": [
+        {
+          "type": "section",
+          "text": "Starting"
+        },
+        {
+          "type": "slider",
+          "text": "Points needed to start",
+          "help": "With fewer action points, slow time doesn't start.",
+          "id": "fMinActionPoints:General",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "section",
+          "text": "Points per second while time is slow"
+        },
+        {
+          "type": "slider",
+          "text": "Pistols",
+          "help": "Handguns. Points still come back meanwhile, so the bar falls slower than this.",
+          "id": "fCostPerSecond:pistol",
+          "valueOptions": {
+            "min": 0,
+            "max": 60,
+            "step": 1,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Shotguns",
+          "help": "All shotguns. Points still come back meanwhile, so the bar falls slower than this.",
+          "id": "fCostPerSecond:shotgun",
+          "valueOptions": {
+            "min": 0,
+            "max": 60,
+            "step": 1,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Bolt and lever actions",
+          "help": "Bolt actions, lever actions and single shots. Points still come back meanwhile, so the bar falls slower than this.",
+          "id": "fCostPerSecond:bolt",
+          "valueOptions": {
+            "min": 0,
+            "max": 60,
+            "step": 1,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Full-power semi-autos",
+          "help": "Full-power rifles that reload themselves. Points still come back meanwhile, so the bar falls slower than this.",
+          "id": "fCostPerSecond:semi",
+          "valueOptions": {
+            "min": 0,
+            "max": 60,
+            "step": 1,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Assault rifles",
+          "help": "5.56 rifles, AKs and other light rifles. Points still come back meanwhile, so the bar falls slower than this.",
+          "id": "fCostPerSecond:assault",
+          "valueOptions": {
+            "min": 0,
+            "max": 60,
+            "step": 1,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "SMGs",
+          "help": "Submachine guns. Points still come back meanwhile, so the bar falls slower than this.",
+          "id": "fCostPerSecond:smg",
+          "valueOptions": {
+            "min": 0,
+            "max": 60,
+            "step": 1,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Machine guns",
+          "help": "Light machine guns. Points still come back meanwhile, so the bar falls slower than this.",
+          "id": "fCostPerSecond:lmg",
+          "valueOptions": {
+            "min": 0,
+            "max": 60,
+            "step": 1,
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "slider",
+          "text": "Everything else",
+          "help": "Energy weapons, launchers, miniguns and guns missing from the family list. Points still come back meanwhile, so the bar falls slower than this.",
+          "id": "fCostPerSecond:other",
+          "valueOptions": {
+            "min": 0,
+            "max": 60,
+            "step": 1,
+            "sourceType": "ModSettingFloat"
+          }
+        }
+      ]
+    }
+  ]
+}

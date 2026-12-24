@@ -1,0 +1,118 @@
+; Guns that go in the sidearm slot, as "plugin:ID  name". Every other gun takes a primary slot.
+; Used only while WeaponBalance.esp has no sidearm keyword (000900). Read when the game starts.
+10mmrevolver.esp:00000C  The Gambler
+10mmrevolver.esp:000F9A  Ruger Super Redhawk
+22pack.esp:00005D  Little Subsonic .22
+22pack.esp:00009A  Ruger MK III
+22pack.esp:0000CD  .22 Autorevolver
+45autopistol.esp:000894  A Light Shining In Darkness
+45autopistol.esp:000F99  M1911
+9mmpistol.esp:00088A  L'Innocence
+9mmpistol.esp:00088B  Mare
+9mmpistol.esp:00088C  Maria
+9mmpistol.esp:00088D  Bloody Mary
+9mmpistol.esp:000F99  Browning Hi-Power
+bc93.esp:00086F  Borchardt C93
+bc93.esp:000F9B  Borchardt C93
+colt.esp:000026  Kimber Custom
+combinedarmsexpack.esp:0055BF  Makarov PM
+combinedarmsnv.esp:000F9C  Desert Eagle
+combinedarmsnv.esp:006C94  TT-33 Tokarev
+combinedarmsnv.esp:00A94A  Beretta M9
+combinedarmsnv.esp:047580  PL-15 Lebedev
+combinedarmsnv.esp:0477F0  M1911
+cw9mmpistol.esp:000611  Death And Taxes
+cw9mmpistol.esp:000612  Skinny's Side Piece
+cw9mmpistol.esp:000FA5  Browning Hi-Power
+cwmk23.esp:000742  HK MK 23
+cwmk23.esp:000E5C  Lambda Protocol
+cwmk23.esp:000E5D  The Phantom
+cwplasmadefender.esp:000ED2  Glock 86
+cwplasmadefender.esp:000F9D  Prototype PDS-987 "Patriot"
+cwpolicepistol.esp:000609  The Deputy
+cwpolicepistol.esp:000FAA  Colt Police Positive
+cwraffica.esp:000743  Auto-9
+cwraffica.esp:000F99  Beretta 93R
+d50ae.esp:000800  Deagle .50 AE
+d50ae.esp:000851  Deagle .50 AE Akimbo
+d50ae.esp:00096B  Prejudice
+d50ae.esp:00096C  El Desquite
+d50ae.esp:00096D  Celeri Finis
+d50ae.esp:00096E  Diagle
+d50ae.esp:00096F  Entitled
+dak127mmpistol.esp:000015  Paladin's Peacemaker
+dak127mmpistol.esp:000016  The Grunt
+dak127mmpistol.esp:000F9D  SIG Sauer 12.7mm
+dakenergypistol.esp:000030  Prototype PV-69 "Vaporizer"
+dakenergypistol.esp:000055  Prototype PP-77 "Pheonix"
+dakenergypistol.esp:000F9C  West-Tek Discharger
+dakjudgerevolver.esp:000E52  The Executive
+dakjudgerevolver.esp:000E54  Highwayman Handcannon
+dakjudgerevolver.esp:000E56  Molerat Remover
+dakjudgerevolver.esp:000FA2  Taurus Judge
+dakmateba.esp:000014  Mateba Model 6
+dakmateba.esp:000036  Serenity
+dakmateba.esp:000037  El Diablo
+daksw59.esp:00000D  Smith & Wesson Model 59
+daksw59.esp:00004C  Hellraisers Heatmaker
+daksw59.esp:00004D  Protector's Pistol
+daksw59.esp:000F9A  Hush Puppy
+dlcnukaworld.esm:007BC6  Acid Soaker
+dlcnukaworld.esm:007BC8  Thirst Zapper
+dlcnukaworld.esm:01A5BE  Animatronic Alien Blaster
+dlcnukaworld.esm:0415B3  Western Revolver
+dlcnukaworld.esm:05221E  .44
+eb_1911.esp:000100  Burning Judgement
+eb_1911.esp:000131  Armistice - DEBUG
+eb_1911.esp:0001A3  1911 - Big
+eb_1911.esp:000808  M1911
+fallout4.esm:004822  10mm
+fallout4.esm:024F55  Pipe
+fallout4.esm:09983B  Laser
+fallout4.esm:0CE97D  .44
+fallout4.esm:0DC8E7  Deliverer
+fallout4.esm:0DDB7C  Gamma Gun
+fallout4.esm:0FF995  Alien Blaster
+fallout4.esm:100AE9  Plasma
+fallout4.esm:14831B  Pipe Revolver
+fallout4.esm:1633CC  Institute
+folon - webley1913.esp:000F99  Webley Model 1913
+folon_dardick.esp:000F9C  Dardick
+glock19x.esp:000F9B  Glock 19
+hkm23.esp:000048  HK MK 23
+hkm23.esp:000800  HK MK 23
+mp443.esp:000F9B  MP-443 Grach
+mw basilisk.esp:000F99  Basilisk
+mwiimike2011.esp:000F9B  Staccato P 2011
+mwm19.esp:000800  SIG Sauer P320
+mwm19.esp:000876  Money Maker
+mwm19.esp:000877  Mint Chip
+mwm19.esp:000878  Meltwater
+mwm19.esp:000879  Silver Maple
+mwm19.esp:00087A  State Of War
+n99cpistol.esp:000F99  Colt N99
+officersrevolver.esp:000F99  Officer's revolver
+revolvers of the wasteland.esp:000117  Colt Single Action Army
+revolvers of the wasteland.esp:00013A  Iver Johnson Revolver
+revolvers of the wasteland.esp:000F99  Handmade Revolver
+rsh-12.esp:000F99  RSh-12
+sidearms of the wasteland.esp:000096  Wattz 1500
+sidearms of the wasteland.esp:0000A5  Glock 85
+sidearms of the wasteland.esp:000167  M1911
+sidearms of the wasteland.esp:00016E  Browning Hi-Power
+sidearms of the wasteland.esp:000172  Beretta M9
+sidearms of the wasteland.esp:000F99  Colt 7520
+sigsauer127.esp:00085E  12.7mm
+sigsauer127.esp:00085F  12.7mm
+sigsauer127.esp:000F99  SIG Sauer 12.7mm
+sigsauerp320.esp:0000D3  SIG Sauer ''Gordon''
+sigsauerp320.esp:000F9B  SIG Sauer P320
+sr1mp.esp:00081C  SR-1MP "Gyrza"
+t6m_357mag.esp:0004D9  .357 Magnum
+t6m_357mag.esp:000725  R115 Archangel
+t6m_357mag.esp:00077B  Tina's Bundle of Joy
+t6m_357mag.esp:000862  Doom Doom
+t6m_357mag.esp:0008BE  Wolf's Law
+t6m_357mag.esp:0008CF  Killing Joke
+that gun of the wasteland.esp:000F99  .223 Pistol
+welrod.esp:00000C  Welrod Mk II

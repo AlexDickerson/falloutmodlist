@@ -1,0 +1,45 @@
+{
+  "modName": "PowerArmorWeapons",
+  "displayName": "Power Armor Weapons",
+  "minMcmVersion": 1,
+  "pluginRequirements": [
+    "PowerArmorWeapons.esp"
+  ],
+  "content": [
+    {
+      "type": "section",
+      "text": "Who needs power armor to use heavy weapons"
+    },
+    {
+      "type": "switcher",
+      "text": "Player",
+      "help": "You can't equip a listed weapon outside power armor.",
+      "id": "bPlayer:Restrict",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Companions",
+      "help": "Followers can't use a listed weapon outside power armor.",
+      "id": "bCompanions:Restrict",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Other NPCs",
+      "help": "Humans, ghouls and synths can't use a listed weapon outside power armor. Super mutants and robots always can.",
+      "id": "bNPCs:Restrict",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "text",
+      "text": "Changes apply when you close the pause menu."
+    }
+  ]
+}

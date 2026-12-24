@@ -1,0 +1,7 @@
+target("SharedTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/*.cpp")
+    add_includedirs(".")
+    add_tests("default")
+end)

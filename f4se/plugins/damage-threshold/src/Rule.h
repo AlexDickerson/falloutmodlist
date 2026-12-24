@@ -1,0 +1,116 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+// The damage rule, without any game types.
+namespace Rule
+{
+	enum class Part
+	{
+		Torso,
+		Head,
+		LeftArm,
+		RightArm,
+		LeftLeg,
+		RightLeg,
+		WholeBody,    // explosions, which hit all of it
+		LeastCovered  // burning, which finds the gaps
+	};
+
+	const char* Name(Part a_part);
+
+	// a_limb is HitData::damageLimb (BGSBodyPartDefs::LIMB_ENUM). Anything unknown counts as torso.
+	Part PartFromLimb(std::uint32_t a_limb);
+
+	// Bit n stands for biped slot 30 + n. Clothing in the body slot covers torso, arms and legs.
+	std::uint32_t SlotsCovering(Part a_part);
+
+	// The kinds of damage that follow the rule.
+	enum class Kind
+	{
+		Physical,
+		Energy,
+		Fire,
+		Cold,
+		Electric
+	};
+	inline constexpr std::size_t KIND_COUNT = 5;
+
+	const char* Name(Kind a_kind);
+
+	// One number per kind of damage.
+	struct Ratings
+	{
+		std::array<float, KIND_COUNT> values{};
+
+		float&       operator[](Kind a_kind) { return values[static_cast<std::size_t>(a_kind)]; }
+		const float& operator[](Kind a_kind) const { return values[static_cast<std::size_t>(a_kind)]; }
+
+		// Fire, cold and electric damage meet the energy rating where there is no rating of their own.
+		float Against(Kind a_kind) const;
+	};
+
+	// One worn piece of armor. The slots it fills are bits, as above.
+	struct Piece
+	{
+		std::uint32_t slots{ 0 };
+		Ratings       ratings;
+	};
+
+	struct Threshold
+	{
+		float armor{ 0.0f };    // on the body part
+		float natural{ 0.0f };  // what the target has without its armor: creatures, robots, and perks such as Toughness
+
+		float Total() const { return armor + natural; }
+	};
+
+	// a_resistances are the target's totals, which include everything it wears. The whole body has the average of
+	// its six parts.
+	Threshold ThresholdOf(std::span<const Piece> a_worn, const Ratings& a_resistances, Part a_part, Kind a_kind);
+
+	// Share of the damage that gets through. a_damage is the whole hit, before the game splits a shot into pellets.
+	float Through(float a_damage, float a_threshold, float a_minimum);
+
+	// Changes to a hit from other plugins, such as armor-piercing ammo. Negative or non-finite values count as neutral.
+	struct Modifiers
+	{
+		float damageMult{ 1.0f };
+		float thresholdMult{ 1.0f };
+		float thresholdReduction{ 0.0f };
+	};
+
+	Modifiers Cleaned(const Modifiers& a_modifiers);
+
+	// What is left of the threshold after the modifiers.
+	float Met(float a_threshold, const Modifiers& a_modifiers);
+
+	// Like Through, with the modifiers applied. The result is a share of the unmodified damage.
+	float Through(float a_damage, float a_threshold, const Modifiers& a_modifiers, float a_minimum);
+
+	// What an effect does over its whole time. Meeting the armor with each second's damage would stop nearly all of it.
+	float TotalDamage(float a_magnitude, std::int32_t a_seconds, bool a_everySecond);
+
+	// Flamers and the like hit many times a second, each time for little. A second of that meets the armor once, or
+	// almost any armor would stop it. The rate was measured in the game: every 100 ms for the Flamer and the Cryolator,
+	// whatever delay between shots their records name.
+	inline constexpr float SPRAY_HITS_PER_SECOND = 10.0f;
+
+	// One damage type of a hit: its damage before armor, and the share the game and the rule let through.
+	struct TypedDamage
+	{
+		float raw;
+		float gameShare;
+		float ruleShare;
+	};
+
+	// Perks, difficulty and other bonuses in a hit's typed damage. a_typed is what the game made of it, after armor.
+	float BonusOf(std::span<const TypedDamage> a_types, float a_typed);
+
+	// The game reduces typed damage before it knows the body part, and keeps only the sum. This is what to
+	// multiply that sum by to get the rule's result.
+	float TypedCorrection(std::span<const TypedDamage> a_types);
+}

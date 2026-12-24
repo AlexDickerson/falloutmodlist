@@ -1,0 +1,656 @@
+#pragma once
+
+// Where the parts of a gun go. PrismaUI joins the parts itself, but not quite as the game does: it keeps the
+// position a part's model file has of its own, which the game drops when it attaches the part, and it leaves out
+// models without a shape, which many guns use as the base that everything plugs into. So this reads the
+// attachment points from the model files, works out where the game puts each part, and writes a small model that
+// offers PrismaUI exactly those places. No game dependency, so it is tested without the game.
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <map>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace Parts
+{
+	using Bytes = std::span<const std::uint8_t>;
+
+	// Turn, then scale, then move.
+	struct Transform
+	{
+		std::array<std::array<float, 3>, 3> turn{ { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } } };
+		std::array<float, 3>                move{};
+		float                               scale{ 1 };
+	};
+
+	// a_inner first, then a_outer.
+	inline Transform Join(const Transform& a_outer, const Transform& a_inner)
+	{
+		Transform out;
+		for (std::size_t i = 0; i < 3; ++i) {
+			out.move[i] = a_outer.move[i];
+			for (std::size_t j = 0; j < 3; ++j) {
+				out.move[i] += a_outer.scale * a_outer.turn[i][j] * a_inner.move[j];
+				out.turn[i][j] = 0;
+				for (std::size_t k = 0; k < 3; ++k) {
+					out.turn[i][j] += a_outer.turn[i][k] * a_inner.turn[k][j];
+				}
+			}
+		}
+		out.scale = a_outer.scale * a_inner.scale;
+		return out;
+	}
+
+	inline Transform Inverse(const Transform& a_in)
+	{
+		Transform out;
+		out.scale = 1 / a_in.scale;
+		for (std::size_t i = 0; i < 3; ++i) {
+			out.move[i] = 0;
+			for (std::size_t j = 0; j < 3; ++j) {
+				out.turn[i][j] = a_in.turn[j][i];
+				out.move[i] -= out.scale * a_in.turn[j][i] * a_in.move[j];
+			}
+		}
+		return out;
+	}
+
+	inline Transform FromQuaternion(float w, float x, float y, float z)
+	{
+		Transform   out;
+		const float length = w * w + x * x + y * y + z * z;
+		const float s = length > 1e-8f ? 2 / length : 0;
+		out.turn = { { { 1 - s * (y * y + z * z), s * (x * y - w * z), s * (x * z + w * y) },
+			{ s * (x * y + w * z), 1 - s * (x * x + z * z), s * (y * z - w * x) },
+			{ s * (x * z - w * y), s * (y * z + w * x), 1 - s * (x * x + y * y) } } };
+		return out;
+	}
+
+	inline std::array<float, 4> ToQuaternion(const Transform& a_in)
+	{
+		const auto& m = a_in.turn;
+		const auto  root = [](float a_value) { return std::sqrt((std::max)(0.0f, a_value)) / 2; };
+		// Start from the largest part, so that nothing is divided by a number close to zero.
+		const std::array<float, 4> size{ root(1 + m[0][0] + m[1][1] + m[2][2]), root(1 + m[0][0] - m[1][1] - m[2][2]),
+			root(1 - m[0][0] + m[1][1] - m[2][2]), root(1 - m[0][0] - m[1][1] + m[2][2]) };
+		const auto  largest = std::max_element(size.begin(), size.end()) - size.begin();
+		const float s = 1 / (4 * size[largest]);
+		const float x = m[2][1] - m[1][2], y = m[0][2] - m[2][0], z = m[1][0] - m[0][1];
+		const float xy = m[0][1] + m[1][0], xz = m[0][2] + m[2][0], yz = m[1][2] + m[2][1];
+		switch (largest) {
+		case 0:
+			return { size[0], x * s, y * s, z * s };
+		case 1:
+			return { x * s, size[1], xy * s, xz * s };
+		case 2:
+			return { y * s, xy * s, size[2], yz * s };
+		default:
+			return { z * s, xz * s, yz * s, size[3] };
+		}
+	}
+
+	// Reads numbers and text in order. After the end of the data everything is zero and ok is false.
+	class Reader
+	{
+	public:
+		explicit Reader(Bytes a_data, std::size_t a_at = 0) :
+			data(a_data), at(a_at)
+		{}
+
+		template <class T>
+		T get()
+		{
+			T value{};
+			if (const auto from = take(sizeof(T))) {
+				std::memcpy(&value, from, sizeof(T));
+			}
+			return value;
+		}
+
+		const std::uint8_t* take(std::size_t a_size)
+		{
+			ok = ok && at <= data.size() && a_size <= data.size() - at;
+			if (!ok) {
+				return nullptr;
+			}
+			at += a_size;
+			return data.data() + at - a_size;
+		}
+
+		std::string text(std::size_t a_size)
+		{
+			const auto  from = take(a_size);
+			std::string out(from ? reinterpret_cast<const char*>(from) : "", from ? a_size : 0);
+			while (!out.empty() && out.back() == '\0') {
+				out.pop_back();
+			}
+			return out;
+		}
+		std::string text() { return text(get<std::uint32_t>()); }
+
+		std::vector<std::string> texts(std::size_t a_count)
+		{
+			std::vector<std::string> out;
+			while (ok && out.size() < a_count) {
+				out.push_back(text());
+			}
+			return out;
+		}
+
+		Transform transform()  // as in the nodes of a model
+		{
+			Transform out;
+			out.move = get<std::array<float, 3>>();
+			out.turn = get<std::array<std::array<float, 3>, 3>>();
+			out.scale = get<float>();
+			return out;
+		}
+
+		std::size_t position() const { return at; }
+		bool        ok{ true };
+
+	private:
+		Bytes       data;
+		std::size_t at;
+	};
+
+	// Attachment points are called P-Mag on the gun and C-Mag on the magazine.
+	inline std::string PointName(std::string_view a_name)
+	{
+		if (a_name.size() > 2 && a_name[1] == '-' && std::string_view{ "PpCc" }.contains(a_name[0])) {
+			a_name.remove_prefix(2);
+		}
+		std::string out{ a_name };
+		for (char& c : out) {
+			c = c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c;
+		}
+		return out;
+	}
+
+	struct Point
+	{
+		std::string name;
+		Transform   place;
+	};
+
+	struct Box
+	{
+		std::array<float, 3> low{ 1e30f, 1e30f, 1e30f };
+		std::array<float, 3> high{ -1e30f, -1e30f, -1e30f };
+
+		void Add(const std::array<float, 3>& a_point)
+		{
+			for (std::size_t i = 0; i < 3; ++i) {
+				low[i] = (std::min)(low[i], a_point[i]);
+				high[i] = (std::max)(high[i], a_point[i]);
+			}
+		}
+		bool  Empty() const { return low[0] > high[0]; }
+		float Size(std::size_t a_axis) const { return high[a_axis] - low[a_axis]; }
+		float Radius() const { return std::hypot(Size(0), Size(1), Size(2)) / 2; }
+	};
+
+	struct Shape
+	{
+		Transform place;  // seen from the model's first node
+		Box       box;
+	};
+
+	struct Model
+	{
+		Transform                own;     // the position of the whole model, which the game drops for attached parts
+		std::vector<Point>       offers;  // where other parts plug in
+		std::vector<std::string> needs;   // what this part plugs into
+		std::vector<std::string> materials;
+		std::vector<Shape>       shapes;  // what can be seen, in PrismaUI's order
+		bool                     shape{ false };
+	};
+
+	// Positions are half precision numbers in most models.
+	inline float FromHalf(std::uint16_t a_half)
+	{
+		const int   exponent = (a_half >> 10) & 31;
+		const float digits = static_cast<float>(a_half & 1023);
+		const float value = exponent ? std::ldexp(1024 + digits, exponent - 25) : std::ldexp(digits, -24);
+		return a_half & 0x8000 ? -value : value;
+	}
+
+	// The rest of a shape, after its position. Empty for a shape without points of its own.
+	inline Box ReadPoints(Reader& a_block)
+	{
+		const auto points = a_block.get<std::uint64_t>();  // what is stored for each point
+		const auto triangles = a_block.get<std::uint32_t>();
+		const auto count = a_block.get<std::uint16_t>();
+		const auto bytes = a_block.get<std::uint32_t>();
+		const auto stride = static_cast<std::size_t>(points & 15) * 4;
+		const bool exact = points >> 54 & 1;
+		Box        out;
+		if (!(points >> 44 & 1) || stride < (exact ? 12u : 6u) || !triangles || bytes != count * stride + std::size_t{ 6 } * triangles) {
+			return out;
+		}
+		for (std::size_t i = 0; i < count; ++i) {
+			Reader point{ { a_block.take(stride), a_block.ok ? stride : 0 } };
+			if (!a_block.ok) {
+				return {};
+			}
+			if (exact) {
+				out.Add(point.get<std::array<float, 3>>());
+			} else {
+				const auto half = point.get<std::array<std::uint16_t, 3>>();
+				out.Add({ FromHalf(half[0]), FromHalf(half[1]), FromHalf(half[2]) });
+			}
+		}
+		return out;
+	}
+
+	inline std::optional<Model> ReadModel(Bytes a_file)
+	{
+		const std::string_view text{ reinterpret_cast<const char*>(a_file.data()), a_file.size() };
+		const auto             line = text.substr(0, 100).find('\n');
+		if (!text.starts_with("Gamebryo File Format") || line == std::string_view::npos) {
+			return std::nullopt;
+		}
+		Reader in{ a_file, line + 1 };
+		in.take(4 + 1 + 4);  // version, byte order, user version
+		const auto count = in.get<std::uint32_t>();
+		const auto stream = in.get<std::uint32_t>();
+		for (int i = 0; i < (stream >= 130 ? 4 : 3); ++i) {
+			in.take(in.get<std::uint8_t>());  // who exported it, and how
+		}
+		const auto types = in.texts(in.get<std::uint16_t>());
+		if (!in.ok || stream != 130 || count > a_file.size() / 6) {
+			return std::nullopt;
+		}
+		std::vector<std::uint16_t> type(count);
+		std::vector<std::uint32_t> size(count);
+		for (auto& value : type) {
+			value = in.get<std::uint16_t>();
+		}
+		for (auto& value : size) {
+			value = in.get<std::uint32_t>();
+		}
+		const auto strings = in.get<std::uint32_t>();
+		in.take(4);
+		const auto names = in.texts(strings);
+		in.take(std::size_t{ 4 } * in.get<std::uint32_t>());
+		if (!in.ok) {
+			return std::nullopt;
+		}
+
+		struct Node
+		{
+			std::string               name;
+			Transform                 place;
+			std::vector<std::int32_t> children;
+			bool                      hidden{ false };
+			Box                       box;  // of a shape
+		};
+		std::map<std::int32_t, Node>                 nodes;
+		std::vector<std::pair<std::string, Point>> offers;  // with the node they are relative to
+		Model                                        out;
+
+		std::size_t start = in.position();
+		for (std::uint32_t i = 0; i < count; start += size[i++]) {
+			const std::string_view kind = type[i] < types.size() ? std::string_view{ types[type[i]] } : std::string_view{};
+			Reader                 block{ a_file, start };
+			if (kind.ends_with("Node")) {
+				const auto name = block.get<std::uint32_t>();
+				block.take(std::size_t{ 4 } * block.get<std::uint32_t>() + 4);  // extra data, controller
+				const bool hidden = block.get<std::uint32_t>() & 1;
+				Node       node{ name < names.size() ? names[name] : "", block.transform(), {}, hidden, {} };
+				block.take(4);
+				for (auto left = block.get<std::uint32_t>(); left && block.ok; --left) {
+					node.children.push_back(block.get<std::int32_t>());
+				}
+				if (block.ok) {
+					nodes.emplace(i, std::move(node));
+				}
+			} else if (kind == "BSTriShape" || kind == "BSSubIndexTriShape" || kind == "BSMeshLODTriShape") {
+				out.shape = true;
+				block.take(4);
+				block.take(std::size_t{ 4 } * block.get<std::uint32_t>() + 4);
+				const bool hidden = block.get<std::uint32_t>() & 1;
+				Node       node{ "", block.transform(), {}, hidden, {} };
+				block.take(4 + 16 + 4);  // collision, size, skin
+				const auto shader = block.get<std::uint32_t>();
+				block.take(4);
+				const bool glow = shader < count && type[shader] < types.size() && types[type[shader]] == "BSEffectShaderProperty";
+				if (!glow) {  // glass and flames don't count for the size
+					node.box = ReadPoints(block);
+				}
+				if (!node.box.Empty()) {
+					nodes.emplace(i, std::move(node));
+				}
+			} else if (kind == "BSConnectPoint::Parents") {
+				block.take(4);
+				for (auto left = block.get<std::uint32_t>(); left && block.ok; --left) {
+					const auto parent = block.text();
+					Point      point{ PointName(block.text()), {} };
+					const auto q = block.get<std::array<float, 4>>();
+					point.place = FromQuaternion(q[0], q[1], q[2], q[3]);
+					point.place.move = block.get<std::array<float, 3>>();
+					const auto scale = block.get<float>();
+					point.place.scale = scale > 0 ? scale : 1;
+					if (block.ok) {
+						offers.emplace_back(parent, std::move(point));
+					}
+				}
+			} else if (kind == "BSConnectPoint::Children") {
+				block.take(4 + 1);
+				for (auto left = block.get<std::uint32_t>(); left && block.ok; --left) {
+					out.needs.push_back(PointName(block.text()));
+				}
+			}
+		}
+
+		// Where the nodes are inside the model, seen from its first node.
+		std::map<std::string, Transform>                places;
+		struct Open
+		{
+			std::int32_t index;
+			Transform    place;
+			bool         hidden;
+		};
+		std::vector<Open> open;
+		if (const auto first = nodes.find(0); first != nodes.end()) {
+			out.own = first->second.place;
+			if (!(out.own.scale > 0)) {
+				return std::nullopt;
+			}
+			open.push_back({ 0, {}, first->second.hidden });
+		}
+		while (!open.empty()) {
+			const auto [index, place, hidden] = open.back();
+			open.pop_back();
+			const auto node = nodes.extract(index);  // each node once, even if the file links it twice
+			if (node.empty()) {
+				continue;
+			}
+			if (!node.mapped().box.Empty()) {
+				if (!hidden) {
+					out.shapes.push_back({ place, node.mapped().box });
+				}
+				continue;
+			}
+			places.emplace(node.mapped().name, place);
+			for (const auto child : node.mapped().children) {
+				if (const auto found = nodes.find(child); found != nodes.end()) {
+					open.push_back({ child, Join(place, found->second.place), hidden || found->second.hidden });
+				}
+			}
+		}
+		for (auto& [parent, point] : offers) {
+			if (const auto found = places.find(parent); found != places.end()) {
+				point.place = Join(found->second, point.place);
+			}
+			out.offers.push_back(std::move(point));
+		}
+
+		for (const auto& name : names) {
+			if (const auto lower = PointName(name); lower.ends_with(".bgsm")) {
+				out.materials.push_back(name);
+			}
+		}
+		return out;
+	}
+
+	// Where the game puts each part, seen from the first one. A part plugs into the part that offers its point;
+	// if several do, into the one furthest down the chain. Parts with nothing to plug into have no place.
+	inline std::vector<std::optional<Transform>> Assemble(const std::vector<Model>& a_parts)
+	{
+		struct Link
+		{
+			std::size_t      parent{ 0 };
+			const Transform* place{ nullptr };
+			int              depth{ -1 };
+		};
+		std::vector<Link> links(a_parts.size());
+		if (!links.empty()) {
+			links[0].depth = 0;
+		}
+		const auto under = [&](std::size_t a_part, std::size_t a_other) {
+			for (std::size_t steps = 0; steps <= links.size(); ++steps) {
+				if (a_part == a_other) {
+					return true;
+				}
+				if (!links[a_part].place) {
+					return false;
+				}
+				a_part = links[a_part].parent;
+			}
+			return true;
+		};
+
+		bool changed = true;
+		for (std::size_t round = 0; changed && round <= a_parts.size(); ++round) {
+			changed = false;
+			for (std::size_t i = 1; i < a_parts.size(); ++i) {
+				Link best;
+				for (const auto& need : a_parts[i].needs) {
+					for (std::size_t j = 0; j < a_parts.size(); ++j) {
+						if (links[j].depth < 0 || links[j].depth + 1 <= best.depth || under(j, i)) {
+							continue;
+						}
+						// A model may list a name twice; the last one counts.
+						const auto& offers = a_parts[j].offers;
+						const auto  found = std::find_if(offers.rbegin(), offers.rend(), [&](const Point& a_point) { return a_point.name == need; });
+						if (found != offers.rend()) {
+							best = { j, &found->place, links[j].depth + 1 };
+						}
+					}
+					if (best.place) {
+						break;
+					}
+				}
+				if (best.place && (best.place != links[i].place || best.depth != links[i].depth)) {
+					links[i] = best;
+					changed = true;
+				}
+			}
+		}
+
+		std::vector<std::optional<Transform>> out(a_parts.size());
+		for (std::size_t i = 0; i < a_parts.size(); ++i) {
+			if (i != 0 && !links[i].place) {
+				continue;
+			}
+			Transform   place;
+			std::size_t steps = 0;
+			for (auto part = i; links[part].place && steps <= links.size(); part = links[part].parent, ++steps) {
+				place = Join(*links[part].place, place);
+			}
+			if (steps <= links.size()) {
+				out[i] = place;
+			}
+		}
+		return out;
+	}
+
+	// The points to offer PrismaUI so that every part ends up in its place. PrismaUI applies a model's own position
+	// on top of the point, so that is taken off here.
+	inline std::vector<Point> Places(const std::vector<Model>& a_parts)
+	{
+		const auto         places = Assemble(a_parts);
+		std::vector<Point> out;
+		for (std::size_t i = 0; i < a_parts.size(); ++i) {
+			if (!a_parts[i].shape || a_parts[i].needs.empty() || !places[i]) {
+				continue;
+			}
+			const auto& name = a_parts[i].needs.front();
+			if (std::none_of(out.begin(), out.end(), [&](const Point& a_point) { return a_point.name == name; })) {
+				out.push_back({ name, Join(*places[i], Inverse(a_parts[i].own)) });
+			}
+		}
+		return out;
+	}
+
+	// How much of PrismaUI's square picture an assembled weapon fills, seen from the side.
+	struct Fill
+	{
+		float along{ 0 };
+		float across{ 0 };
+	};
+
+	// PrismaUI fits a sphere around the model into the picture, with 12% to spare. It grows the sphere shape by
+	// shape, so its size depends on their order and can't be told from the outer box alone.
+	inline Fill Filled(const std::vector<Model>& a_parts)
+	{
+		const auto           places = Assemble(a_parts);
+		Box                  all;
+		std::array<float, 3> center{};
+		float                radius = 0;
+		for (std::size_t i = 0; i < a_parts.size(); ++i) {
+			const auto& part = a_parts[i];
+			const auto& start = part.needs.empty() || !places[i] ? part.own : *places[i];
+			for (const auto& shape : part.shapes) {
+				const auto place = Join(start, shape.place);
+				Box        box;
+				for (int corner = 0; corner < 8; ++corner) {
+					Transform at;
+					for (std::size_t axis = 0; axis < 3; ++axis) {
+						at.move[axis] = corner >> axis & 1 ? shape.box.high[axis] : shape.box.low[axis];
+					}
+					box.Add(Join(place, at).move);
+				}
+				all.Add(box.low);
+				all.Add(box.high);
+
+				std::array<float, 3> middle{}, step{};
+				for (std::size_t axis = 0; axis < 3; ++axis) {
+					middle[axis] = (box.low[axis] + box.high[axis]) / 2;
+					step[axis] = middle[axis] - center[axis];
+				}
+				const float away = std::hypot(step[0], step[1], step[2]), size = box.Radius();
+				if (radius <= 0 || size >= away + radius) {
+					center = middle;
+					radius = size;
+				} else if (radius < away + size) {
+					const float grown = (away + radius + size) / 2;
+					for (std::size_t axis = 0; axis < 3; ++axis) {
+						center[axis] += step[axis] * (grown - radius) / away;
+					}
+					radius = grown;
+				}
+			}
+		}
+		if (all.Empty() || !(radius > 0.001f)) {
+			return {};
+		}
+		std::array<float, 3> sizes{ all.Size(0), all.Size(1), all.Size(2) };
+		std::sort(sizes.begin(), sizes.end());
+		return { sizes[2] / (2.24f * radius), sizes[1] / (2.24f * radius) };
+	}
+
+	// A model file with nothing to see that offers these points.
+	inline std::vector<std::uint8_t> WriteModel(const std::vector<Point>& a_points)
+	{
+		std::vector<std::uint8_t> out;
+		const auto                put = [](std::vector<std::uint8_t>& a_to, const auto& a_value) {
+			const auto from = reinterpret_cast<const std::uint8_t*>(&a_value);
+			a_to.insert(a_to.end(), from, from + sizeof(a_value));
+		};
+		const auto text = [&](std::vector<std::uint8_t>& a_to, std::string_view a_text) {
+			put(a_to, static_cast<std::uint32_t>(a_text.size()));
+			a_to.insert(a_to.end(), a_text.begin(), a_text.end());
+		};
+		const auto object = [&](std::vector<std::uint8_t>& a_to, std::uint32_t a_extra) {  // what nodes and shapes begin with
+			put(a_to, std::uint32_t{ 0 });                                                 // name
+			put(a_to, a_extra);
+			if (a_extra) {
+				put(a_to, std::uint32_t{ 2 });
+			}
+			put(a_to, std::int32_t{ -1 });   // controller
+			put(a_to, std::uint32_t{ 14 });  // flags
+			const Transform none;
+			put(a_to, none.move);
+			put(a_to, none.turn);
+			put(a_to, none.scale);
+			put(a_to, std::int32_t{ -1 });  // collision
+		};
+
+		std::array<std::vector<std::uint8_t>, 3> blocks;
+		object(blocks[0], 1);
+		put(blocks[0], std::uint32_t{ 1 });
+		put(blocks[0], std::uint32_t{ 1 });
+
+		// PrismaUI leaves out models without a shape. It reads this one and then doesn't draw it, because its
+		// format flags (the upper bits) don't say that it has vertices.
+		object(blocks[1], 0);
+		put(blocks[1], std::array<float, 4>{});
+		put(blocks[1], std::array<std::int32_t, 3>{ -1, -1, -1 });
+		put(blocks[1], std::uint64_t{ 2 });
+		put(blocks[1], std::uint32_t{ 1 });
+		put(blocks[1], std::uint16_t{ 3 });
+		put(blocks[1], std::uint32_t{ 3 * 8 + 6 });
+		put(blocks[1], std::array<std::uint8_t, 3 * 8>{});
+		put(blocks[1], std::array<std::uint16_t, 3>{ 0, 1, 2 });
+
+		put(blocks[2], std::uint32_t{ 1 });
+		put(blocks[2], static_cast<std::uint32_t>(a_points.size()));
+		for (const auto& point : a_points) {
+			text(blocks[2], "");
+			text(blocks[2], "P-" + point.name);
+			put(blocks[2], ToQuaternion(point.place));
+			put(blocks[2], point.place.move);
+			put(blocks[2], point.place.scale);
+		}
+
+		constexpr std::string_view first{ "Gamebryo File Format, Version 20.2.0.7\n" };
+		out.assign(first.begin(), first.end());
+		put(out, std::uint32_t{ 0x14020007 });
+		put(out, std::uint8_t{ 1 });
+		put(out, std::uint32_t{ 12 });
+		put(out, static_cast<std::uint32_t>(blocks.size()));
+		put(out, std::uint32_t{ 130 });
+		put(out, std::array<std::uint8_t, 8>{ 1, 0, 1, 0, 1, 0, 1, 0 });  // four empty notes
+		put(out, static_cast<std::uint16_t>(blocks.size()));
+		for (const auto type : { "NiNode", "BSTriShape", "BSConnectPoint::Parents" }) {
+			text(out, type);
+		}
+		for (std::uint16_t i = 0; i < blocks.size(); ++i) {
+			put(out, i);
+		}
+		for (const auto& block : blocks) {
+			put(out, static_cast<std::uint32_t>(block.size()));
+		}
+		put(out, std::uint32_t{ 1 });
+		put(out, std::uint32_t{ 3 });
+		text(out, "CPA");
+		put(out, std::uint32_t{ 0 });
+		for (const auto& block : blocks) {
+			out.insert(out.end(), block.begin(), block.end());
+		}
+		put(out, std::uint32_t{ 1 });
+		put(out, std::uint32_t{ 0 });
+		return out;
+	}
+
+	enum class Material
+	{
+		kPlain,
+		kPalette,    // the game colors it from a palette, which PrismaUI doesn't, so it comes out nearly white
+		kUnreadable  // not in the format that PrismaUI reads
+	};
+
+	inline Material ReadMaterial(Bytes a_file)
+	{
+		Reader in{ a_file };
+		if (in.text(4) != "BGSM") {
+			return Material::kUnreadable;
+		}
+		const auto version = in.get<std::uint32_t>();
+		in.take(std::size_t{ 57 - 8 } + (version < 10 ? 5 : 1));
+		const auto on = in.get<std::uint8_t>();
+		in.take(version >= 6 ? 1 : 0);
+		in.texts(3);  // color, normal, specular
+		const auto palette = in.text();
+		return !in.ok ? Material::kUnreadable : !on || palette.empty() ? Material::kPlain : Material::kPalette;
+	}
+}

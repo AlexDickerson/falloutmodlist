@@ -1,0 +1,712 @@
+#include "Awareness.h"
+
+#include <Startup.h>
+
+// How 1.10.163 shares what enemies know, read from a disassembly of Fallout4.exe:
+//   A combat group has one record per target. 0x1027800 updates it each time a member looks for the target. While any
+//   member detected the target in the last fCombatDetectionKnownTimeLimit seconds, and the target is within
+//   fCombatDetectionKnownDistanceLimit of that place, the record follows the target's real position.
+//   Each enemy also has a small state of its own, which 0x108E730 fills from the group's record. Its "known" flag makes
+//   the enemy use the target's real position. Without it, enemies read the last known position from the group's record,
+//   through the few functions replaced below.
+// This keeps a separate record per enemy, for the player only, clears the flag for an enemy that doesn't follow the
+// player itself, and answers those reads from the enemy's own record.
+namespace
+{
+	// MCM's own layout: shipped defaults, then what the player changed. Works without MCM.
+	constexpr const char* DEFAULTS_FILE{ ".\\Data\\MCM\\Config\\EnemyAwareness\\settings.ini" };
+	constexpr const char* SETTINGS_FILE{ ".\\Data\\MCM\\Settings\\EnemyAwareness.ini" };
+
+	constexpr float UNITS_PER_METER{ 70.0f };
+
+	// Combat runs on several threads. The mutex is never held while calling the game.
+	std::mutex       mutex;
+	Awareness        awareness;
+	std::atomic_bool enabled{ false };
+	std::atomic_bool showMarker{ false };
+
+	template <class T>
+	T& Field(void* a_object, std::ptrdiff_t a_offset)
+	{
+		return *reinterpret_cast<T*>(static_cast<std::byte*>(a_object) + a_offset);
+	}
+
+	Point ToPoint(const RE::NiPoint3& a_point) { return { a_point.x, a_point.y, a_point.z }; }
+
+	RE::NiPoint3 ToGame(const Point& a_point) { return { a_point.x, a_point.y, a_point.z }; }
+
+	Point PlayerPosition() { return ToPoint(RE::PlayerCharacter::GetSingleton()->GetPosition()); }
+
+	Awareness::Key ToKey(const void* a_pointer) { return reinterpret_cast<Awareness::Key>(a_pointer); }
+
+	// The parts of the game's combat classes this needs.
+	struct Controller
+	{
+		static bool TargetsPlayer(void* a_controller)
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			if (!player) {
+				return false;
+			}
+			if (const auto target = Field<RE::TESObjectREFR*>(a_controller, 0x180)) {
+				return target == player;
+			}
+			const auto target = Field<RE::ObjectRefHandle>(a_controller, 0x6C).get();
+			return target.get() == player;
+		}
+	};
+
+	struct DetectionState
+	{
+		std::byte     pad00[0x34];
+		RE::NiPoint3  eventPosition;  // 34
+		std::byte     pad40[0xC];
+		std::int16_t  levels[2];      // 4C - above 0: detected, exactly 0: only a noise or a shot
+	};
+	static_assert(offsetof(DetectionState, levels) == 0x4C);
+
+	struct WorldLocation
+	{
+		RE::NiPoint3 position;  // 00
+		void*        space;     // 10
+	};
+	static_assert(offsetof(WorldLocation, space) == 0x10);
+
+	// A place near the noise, about as vague as the game makes it.
+	Point NearNoise(const RE::NiPoint3& a_place)
+	{
+		thread_local std::minstd_rand         random{ std::random_device{}() };
+		std::uniform_real_distribution<float> distance{ 96.0f, 192.0f };
+		std::uniform_real_distribution<float> angle{ 0.0f, 6.2831853f };
+		const float                           d = distance(random);
+		const float                           a = angle(random);
+		return { a_place.x + d * std::cos(a), a_place.y + d * std::sin(a), a_place.z };
+	}
+
+	void RecordLook(void* a_group, RE::Actor* a_enemy, const DetectionState& a_state)
+	{
+		const auto controller = a_enemy->combatController;
+		if (!controller) {
+			return;
+		}
+		const Awareness::Report report{ ToKey(controller), ToKey(a_group), a_enemy->GetFormID(), ToPoint(a_enemy->GetPosition()) };
+		const auto              level = std::max(a_state.levels[0], a_state.levels[1]);
+		const auto              player = PlayerPosition();
+		const auto              noise = level == 0 ? std::optional{ NearNoise(a_state.eventPosition) } : std::nullopt;
+		const float             now = RE::AITimer::fTimer();
+
+		bool changed = false;
+		bool following = false;
+		{
+			const std::scoped_lock lock{ mutex };
+			changed = awareness.Look(report, level > 0, player, now);
+			following = awareness.IsFollowing(report.enemy, player, now);
+			if (noise) {
+				awareness.Hear(report, *noise, now);
+			}
+		}
+		if (changed) {
+			REX::INFO("{:08X} {}", report.formID, following ? "detects the player" : "lost track of the player");
+		}
+	}
+
+	// A member of a group looked for a target.
+	struct UpdateTarget
+	{
+		static constexpr std::uint64_t TARGET{ 1122432 };
+
+		static int Hook(void* a_group, RE::Actor* a_enemy, RE::Actor* a_target, DetectionState* a_state)
+		{
+			if (enabled && a_group && a_enemy && a_state && a_target && a_target == RE::PlayerCharacter::GetSingleton()) {
+				RecordLook(a_group, a_enemy, *a_state);
+			}
+			return original(a_group, a_enemy, a_target, a_state);
+		}
+
+		static inline decltype(&Hook) original{ nullptr };
+	};
+
+	// The game copies what the group knows to one enemy.
+	struct UpdateState
+	{
+		static constexpr std::uint64_t TARGET{ 1288739 };
+
+		static void Hook(void* a_state, RE::Actor* a_target, DetectionState* a_detection)
+		{
+			original(a_state, a_target, a_detection);
+			if (!enabled || !a_state || !a_target || a_target != RE::PlayerCharacter::GetSingleton()) {
+				return;
+			}
+			const auto             key = ToKey(Field<void*>(a_state, 0x18));
+			const auto             player = PlayerPosition();
+			const std::scoped_lock lock{ mutex };
+			if (awareness.Knows(key) && !awareness.IsFollowing(key, player, RE::AITimer::fTimer())) {
+				Field<bool>(a_state, 0x20) = false;  // the group detects the target now
+				Field<bool>(a_state, 0x22) = false;  // the target's real position is known
+			}
+		}
+
+		static inline decltype(&Hook) original{ nullptr };
+	};
+
+	enum class Answer
+	{
+		kGame,     // the game's own answer is right
+		kPlace,    // this place instead
+		kUnknown,  // this enemy has no idea
+	};
+
+	struct Reply
+	{
+		Answer answer{ Answer::kGame };
+		Point  place;
+	};
+
+	Reply Ask(void* a_controller, float a_maxAge, bool a_followAllies)
+	{
+		if (!enabled || !a_controller || !Controller::TargetsPlayer(a_controller)) {
+			return {};
+		}
+		const auto  key = ToKey(a_controller);
+		const auto  player = PlayerPosition();
+		const float now = RE::AITimer::fTimer();
+
+		const std::scoped_lock lock{ mutex };
+		if (!awareness.Knows(key) || awareness.IsFollowing(key, player, now)) {
+			return {};
+		}
+		if (const auto belief = awareness.BeliefOf(key)) {
+			return now - belief->time < a_maxAge ? Reply{ Answer::kPlace, belief->position } : Reply{ Answer::kUnknown, {} };
+		}
+		if (const auto ally = a_followAllies ? awareness.AllyInTheKnow(key) : std::nullopt) {
+			return { Answer::kPlace, *ally };
+		}
+		return { Answer::kUnknown, {} };
+	}
+
+	bool Apply(const Reply& a_reply, bool a_result, RE::NiPoint3& a_place)
+	{
+		if (a_reply.answer == Answer::kPlace) {
+			a_place = ToGame(a_reply.place);
+			return true;
+		}
+		return a_reply.answer == Answer::kGame && a_result;
+	}
+
+	// Where an enemy thinks its target is, for movement, cover and flanking. ID is one of two functions that do this.
+	template <std::uint64_t ID>
+	struct TargetPlace
+	{
+		static constexpr std::uint64_t TARGET{ ID };
+
+		static bool Hook(void* a_state, RE::NiPoint3* a_place)
+		{
+			const bool result = original(a_state, a_place);
+			return Apply(Ask(Field<void*>(a_state, 0x18), std::numeric_limits<float>::max(), true), result, *a_place);
+		}
+
+		static inline decltype(&Hook) original{ nullptr };
+	};
+
+	// Where an enemy aims while it can't see its target.
+	template <std::uint64_t ID>
+	struct AimPlace
+	{
+		static constexpr std::uint64_t TARGET{ ID };
+
+		static bool Hook(void* a_aim, RE::NiPoint3* a_place)
+		{
+			constexpr float MAX_AGE{ 10.0f };  // fCombatAimLastKnownLocationTimeLimit
+
+			const bool result = original(a_aim, a_place);
+			return Apply(Ask(Field<void*>(a_aim, 0x10), MAX_AGE, false), result, *a_place);
+		}
+
+		static inline decltype(&Hook) original{ nullptr };
+	};
+
+	// Where an enemy walks to reach its target. If this fails, the game walks to the target's real position, so an enemy
+	// without a clue stays where it is.
+	struct GoalPlace
+	{
+		static constexpr std::uint64_t TARGET{ 823056 };
+
+		static bool Hook(void* a_group, RE::Actor* a_target, WorldLocation* a_out, RE::Actor* a_enemy)
+		{
+			const bool result = original(a_group, a_target, a_out, std::numeric_limits<float>::max());
+			if (!result || !a_enemy) {
+				return result;
+			}
+			const auto reply = Ask(a_enemy->combatController, std::numeric_limits<float>::max(), true);
+			if (reply.answer != Answer::kGame) {
+				a_out->position = reply.answer == Answer::kPlace ? ToGame(reply.place) : a_enemy->GetPosition();
+			}
+			return true;
+		}
+
+		static inline bool (*original)(void*, RE::Actor*, WorldLocation*, float){ nullptr };
+	};
+
+	struct Call
+	{
+		std::uint64_t  function;
+		std::ptrdiff_t offset;
+
+		std::uintptr_t Address() const { return REL::ID(function).address() + offset; }
+
+		bool Reaches(std::uint64_t a_target) const
+		{
+			const auto   address = Address();
+			std::int32_t distance = 0;
+			std::memcpy(&distance, reinterpret_cast<const void*>(address + 1), sizeof(distance));
+			if (*reinterpret_cast<const std::uint8_t*>(address) == 0xE8 && address + 5 + distance == REL::ID(a_target).address()) {
+				return true;
+			}
+			REX::ERROR("the call at {:X} is not as expected; another plugin may have changed it", address);
+			return false;
+		}
+	};
+
+	constexpr std::array UPDATE_TARGET_CALLS{ Call{ 222126, 0x92 }, Call{ 1393452, 0x15A } };
+	constexpr std::array UPDATE_STATE_CALLS{ Call{ 1122432, 0x958 }, Call{ 700576, 0x176 } };
+	constexpr std::array PLACE_CALLS{
+		Call{ 717230, 0x146 }, Call{ 32241, 0x140 }, Call{ 995661, 0x200 }, Call{ 749702, 0x726 }, Call{ 724660, 0x4F },
+		Call{ 685822, 0xEB }, Call{ 1517376, 0x163 }, Call{ 211750, 0xE0 }, Call{ 1440212, 0x166 }, Call{ 1440212, 0x295 },
+		Call{ 1278336, 0x136 }, Call{ 1192808, 0x1A5 }, Call{ 59894, 0xC2 }, Call{ 545722, 0x1E3 }, Call{ 6837, 0xDE },
+		Call{ 959954, 0xCB }, Call{ 953932, 0x160 }, Call{ 366791, 0x1ED }, Call{ 630088, 0x2AC }, Call{ 477056, 0x12A }
+	};
+	constexpr std::array PLACE_OR_ATTACK_CALLS{ Call{ 1455979, 0x140 }, Call{ 1176860, 0x1DF }, Call{ 178752, 0x55 }, Call{ 159079, 0x14D } };
+	constexpr std::array AIM_CALLS{ Call{ 813963, 0x251 } };
+	constexpr std::array AIM_START_CALLS{ Call{ 1034063, 0x2E } };
+	constexpr std::array GOAL_CALLS{ Call{ 1172728, 0x6A } };
+
+	constexpr std::uint64_t PLACE{ 1056276 };
+	constexpr std::uint64_t PLACE_OR_ATTACK{ 897384 };
+	constexpr std::uint64_t AIM{ 191948 };
+	constexpr std::uint64_t AIM_START{ 1030702 };
+
+	bool AllReach(std::span<const Call> a_calls, std::uint64_t a_target)
+	{
+		return std::ranges::all_of(a_calls, [&](const Call& a_call) { return a_call.Reaches(a_target); });
+	}
+
+	// The function that asks for the goal keeps the enemy in rsi: mov rcx, [rsi+328h] reads its combat controller.
+	bool GoalKeepsEnemy()
+	{
+		constexpr std::array<std::uint8_t, 7> READS_ENEMY{ 0x48, 0x8B, 0x8E, 0x28, 0x03, 0x00, 0x00 };
+		const auto                            address = REL::ID(GOAL_CALLS[0].function).address() + 0x47;
+		return std::memcmp(reinterpret_cast<const void*>(address), READS_ENEMY.data(), READS_ENEMY.size()) == 0;
+	}
+
+	template <class H>
+	void Install(std::span<const Call> a_calls)
+	{
+		H::original = reinterpret_cast<decltype(H::original)>(REL::ID(H::TARGET).address());
+		for (const auto& call : a_calls) {
+			REL::GetTrampoline().write_call<5>(call.Address(), H::Hook);
+		}
+	}
+
+	void InstallGoal()
+	{
+		GoalPlace::original = reinterpret_cast<decltype(GoalPlace::original)>(REL::ID(GoalPlace::TARGET).address());
+
+		// The call's fourth argument is a float, so r9 is free to carry the enemy:
+		// mov r9, rsi; jmp [rip+0]; and then the address of the hook.
+		std::array<std::uint8_t, 17> code{ 0x4C, 0x8B, 0xCE, 0xFF, 0x25, 0, 0, 0, 0 };
+		const auto                   hook = reinterpret_cast<std::uintptr_t>(&GoalPlace::Hook);
+		std::memcpy(code.data() + 9, &hook, sizeof(hook));
+
+		auto&      trampoline = REL::GetTrampoline();
+		const auto stub = trampoline.allocate(code.size());
+		std::memcpy(stub, code.data(), code.size());
+		trampoline.write_call<5>(GOAL_CALLS[0].Address(), reinterpret_cast<std::uintptr_t>(stub));
+	}
+
+	// All or nothing: with only some of these, enemies would act on two different ideas of where the player is.
+	bool InstallAll()
+	{
+		if (!AllReach(UPDATE_TARGET_CALLS, UpdateTarget::TARGET) || !AllReach(UPDATE_STATE_CALLS, UpdateState::TARGET) ||
+			!AllReach(PLACE_CALLS, PLACE) || !AllReach(PLACE_OR_ATTACK_CALLS, PLACE_OR_ATTACK) || !AllReach(AIM_CALLS, AIM) ||
+			!AllReach(AIM_START_CALLS, AIM_START) || !AllReach(GOAL_CALLS, GoalPlace::TARGET) || !GoalKeepsEnemy()) {
+			return false;
+		}
+		Install<UpdateTarget>(UPDATE_TARGET_CALLS);
+		Install<UpdateState>(UPDATE_STATE_CALLS);
+		Install<TargetPlace<PLACE>>(PLACE_CALLS);
+		Install<TargetPlace<PLACE_OR_ATTACK>>(PLACE_OR_ATTACK_CALLS);
+		Install<AimPlace<AIM>>(AIM_CALLS);
+		Install<AimPlace<AIM_START>>(AIM_START_CALLS);
+		InstallGoal();
+		return true;
+	}
+
+	// The group's own record is left for what isn't replaced, such as the search. These limits keep it from following
+	// the player longer than any single enemy does.
+	class GroupLimits
+	{
+	public:
+		void Set(const Awareness::Settings& a_settings)
+		{
+			time.Set(a_settings.trackSeconds);
+			distance.Set(a_settings.trackDistance);
+		}
+
+		void Restore()
+		{
+			time.Restore();
+			distance.Restore();
+		}
+
+	private:
+		struct Limit
+		{
+			const char*          name;
+			std::optional<float> original;
+
+			RE::Setting* Find() const
+			{
+				const auto collection = RE::GameSettingCollection::GetSingleton();
+				const auto setting = collection ? collection->GetSetting(name) : nullptr;
+				return setting && setting->GetType() == RE::Setting::SETTING_TYPE::kFloat ? setting : nullptr;
+			}
+
+			void Set(float a_value)
+			{
+				if (const auto setting = Find()) {
+					if (!original) {
+						original = setting->GetFloat();
+					}
+					setting->SetFloat(a_value);
+				} else {
+					REX::ERROR("the game setting {} is missing", name);
+				}
+			}
+
+			void Restore()
+			{
+				if (const auto setting = original ? Find() : nullptr) {
+					setting->SetFloat(*original);
+				}
+			}
+		};
+
+		Limit time{ "fCombatDetectionKnownTimeLimit", {} };
+		Limit distance{ "fCombatDetectionKnownDistanceLimit", {} };
+	};
+
+	GroupLimits groupLimits;
+
+	// A figure of light where enemies think the player is. Main thread only.
+	class Marker
+	{
+	public:
+		void Update(RE::PlayerCharacter& a_player, const std::optional<Point>& a_place)
+		{
+			// Not on top of the player.
+			constexpr float MIN_DISTANCE{ 128.0f };
+
+			const auto wanted = a_place && a_place->DistanceTo(ToPoint(a_player.GetPosition())) > MIN_DISTANCE ? a_place : std::nullopt;
+			if (wanted != place) {
+				Remove();
+				if (wanted) {
+					Place(a_player, *wanted);
+				}
+				place = wanted;
+			}
+			if (!dressed) {
+				Dress();
+			}
+		}
+
+		void Remove()
+		{
+			if (const auto ref = reference.get()) {
+				ref->Disable();
+				ref->SetDelete(true);
+			}
+			reference.reset();
+			place.reset();
+			dressed = true;
+		}
+
+	private:
+		void Place(RE::PlayerCharacter& a_player, const Point& a_place)
+		{
+			constexpr std::string_view GAME_FILE{ "Fallout4.esm" };
+			constexpr RE::TESFormID    MALE_FIGURE{ 0x036CD5 };
+			constexpr RE::TESFormID    FEMALE_FIGURE{ 0x03B163 };
+
+			const auto data = RE::TESDataHandler::GetSingleton();
+			const auto cell = a_player.GetParentCell();
+			const auto figure = data ? data->LookupForm<RE::BGSMovableStatic>(a_player.GetSex() == RE::SEX::kFemale ? FEMALE_FIGURE : MALE_FIGURE, GAME_FILE) : nullptr;
+			if (!figure || !cell) {
+				return;
+			}
+			RE::NEW_REFR_DATA request;
+			request.location = ToGame(a_place);
+			request.direction = { 0.0f, 0.0f, a_player.data.angle.z };
+			request.object = figure;
+			request.interior = cell->IsInterior() ? cell : nullptr;
+			request.world = cell->IsInterior() ? nullptr : a_player.GetWorldSpace();
+			reference = data->CreateReferenceAtLocation(request);
+			if (const auto ref = reference.get()) {
+				ref->SetTemporary();  // never written into a save
+				dressed = false;
+			}
+		}
+
+		// The model loads a moment after it is placed.
+		void Dress()
+		{
+			constexpr RE::TESFormID HOLOGRAM{ 0x183AFB };
+
+			const auto ref = reference.get();
+			if (!ref) {
+				dressed = true;
+				return;
+			}
+			const auto model = ref->Get3D();
+			if (!model) {
+				return;
+			}
+			RE::bhkWorld::RemoveObjects(model, true, true);  // nobody bumps into it or shoots it
+			if (const auto shader = RE::TESForm::GetFormByID<RE::TESEffectShader>(HOLOGRAM)) {
+				ref->ApplyEffectShader(shader);
+			}
+			dressed = true;
+		}
+
+		RE::ObjectRefHandle  reference;
+		std::optional<Point> place;
+		bool                 dressed{ true };
+	};
+
+	Marker marker;
+
+	// Says a combat line, the way the combat AI itself does.
+	void SayLine(RE::Actor& a_speaker)
+	{
+		// The line for "alert to combat". Which line a number stands for is inferred from their order.
+		constexpr int SPOTTED{ 0x45 };
+		constexpr int COMBAT{ 5 };
+
+		using Say = void(void*, RE::Actor*, RE::Actor*, int, int, bool, float);
+		static const REL::Relocation<Say*>  say{ REL::ID(966312) };
+		static const REL::Relocation<void**> manager{ REL::ID(691257) };
+		if (*manager) {
+			say(*manager, &a_speaker, RE::PlayerCharacter::GetSingleton(), COMBAT, SPOTTED, true, -1.0f);
+		}
+	}
+
+	void DoShouts(const std::vector<Awareness::Shout>& a_shouts)
+	{
+		for (const auto& shout : a_shouts) {
+			const auto speaker = RE::TESForm::GetFormByID<RE::Actor>(shout.formID);
+			const bool able = speaker && !speaker->IsDead(false) && speaker->combatController && ToKey(speaker->combatController) == shout.enemy;
+			if (able) {
+				SayLine(*speaker);
+			}
+
+			std::vector<std::uint32_t> told;
+			{
+				const std::scoped_lock lock{ mutex };
+				if (able) {
+					told = awareness.Tell(shout.enemy);
+				} else {
+					awareness.Forget(shout.enemy);
+				}
+			}
+			if (able) {
+				REX::INFO("{:08X} shouts, {} learn where the player is", shout.formID, told.size());
+			} else {
+				REX::INFO("{:08X} never got to shout", shout.formID);
+			}
+		}
+	}
+
+	void LogBeliefs(const std::vector<std::pair<std::uint32_t, Awareness::Belief>>& a_beliefs, const Point& a_player, float a_now)
+	{
+		constexpr std::array SOURCES{ "no idea", "seen", "noise", "told" };
+		for (const auto& [formID, belief] : a_beliefs) {
+			const auto source = SOURCES[static_cast<std::size_t>(belief.source)];
+			if (belief.source == Awareness::Source::kNone) {
+				REX::INFO("  {:08X}: {}", formID, source);
+			} else {
+				REX::INFO("  {:08X}: {} {:.1f} s ago, {:.1f} m from the real place", formID, source, a_now - belief.time,
+					belief.position.DistanceTo(a_player) / UNITS_PER_METER);
+			}
+		}
+	}
+
+	void Tick(RE::PlayerCharacter& a_player)
+	{
+		constexpr float LOG_SECONDS{ 5.0f };
+		static float    nextLog{ 0.0f };
+
+		if (!enabled) {
+			marker.Remove();
+			return;
+		}
+		const float now = RE::AITimer::fTimer();
+		const auto  position = ToPoint(a_player.GetPosition());
+		const bool  log = now >= nextLog || nextLog > now + LOG_SECONDS;
+
+		// Places from before a door or a trip mean nothing on the other side.
+		static const void* lastSpace{ nullptr };
+		const auto         cell = a_player.GetParentCell();
+		const void* const  space = cell && cell->IsInterior() ? static_cast<const void*>(cell) : a_player.GetWorldSpace();
+		const bool         moved = std::exchange(lastSpace, space) != space;
+
+		std::vector<Awareness::Shout>                            shouts;
+		std::optional<Point>                                     lastSeen;
+		std::vector<std::pair<std::uint32_t, Awareness::Belief>> beliefs;
+		{
+			const std::scoped_lock lock{ mutex };
+			if (moved) {
+				awareness.Clear();
+			}
+			awareness.ForgetIdle(now);
+			shouts = awareness.TakeShouts(now);
+			lastSeen = awareness.LastSeen(position, now);
+			if (log) {
+				beliefs = awareness.All();
+			}
+		}
+		if (log) {
+			nextLog = now + LOG_SECONDS;
+			LogBeliefs(beliefs, position, now);
+		}
+		DoShouts(shouts);
+		marker.Update(a_player, showMarker ? lastSeen : std::nullopt);
+	}
+
+	// Runs on the main thread each frame the game isn't paused.
+	struct PlayerUpdate
+	{
+		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
+		{
+			original(a_player, a_delta);
+			Tick(*a_player);
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
+	float ReadNumber(const char* a_name, float a_default, float a_min, float a_max)
+	{
+		float value = a_default;
+		for (const auto file : { DEFAULTS_FILE, SETTINGS_FILE }) {
+			std::array<char, 32> text{};
+			REX::W32::GetPrivateProfileStringA("Awareness", a_name, "", text.data(), static_cast<std::uint32_t>(text.size()), file);
+			const auto end = text.data() + std::strlen(text.data());
+			if (end == text.data()) {
+				continue;
+			}
+			float      number = 0.0f;
+			const auto result = std::from_chars(text.data(), end, number);
+			if (result.ec == std::errc{} && result.ptr == end && number >= a_min && number <= a_max) {
+				value = number;
+			} else {
+				REX::WARN("{} must be a number from {} to {}, so {} is used", a_name, a_min, a_max, value);
+			}
+		}
+		return value;
+	}
+
+	void LoadSettings()
+	{
+		Awareness::Settings read;
+		read.trackSeconds = ReadNumber("fTrackSeconds", read.trackSeconds, 0.0f, 60.0f);
+		read.trackDistance = ReadNumber("fTrackMeters", read.trackDistance / UNITS_PER_METER, 0.0f, 100.0f) * UNITS_PER_METER;
+		read.shoutDelay = ReadNumber("fShoutDelay", read.shoutDelay, 0.0f, 60.0f);
+		read.shoutRepeat = ReadNumber("fShoutRepeat", read.shoutRepeat, 1.0f, 60.0f);
+		read.shoutRange = ReadNumber("fShoutMeters", read.shoutRange / UNITS_PER_METER, 0.0f, 1000.0f) * UNITS_PER_METER;
+		const bool on = ReadNumber("bEnabled", 1.0f, 0.0f, 1.0f) != 0.0f;
+		showMarker = ReadNumber("bShowLastSeen", 1.0f, 0.0f, 1.0f) != 0.0f;
+
+		{
+			const std::scoped_lock lock{ mutex };
+			awareness.settings = read;
+			if (!on) {
+				awareness.Clear();
+			}
+		}
+		if (on) {
+			groupLimits.Set(read);
+		} else {
+			groupLimits.Restore();
+		}
+		enabled = on;
+		REX::INFO("{}: follow {} s and {:.1f} m, shout after {} s and every {} s, heard {:.0f} m, marker {}", on ? "on" : "off", read.trackSeconds,
+			read.trackDistance / UNITS_PER_METER, read.shoutDelay, read.shoutRepeat, read.shoutRange / UNITS_PER_METER, showMarker.load());
+	}
+
+	// MCM opens from the pause menu and saves each change right away.
+	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+	{
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+		{
+			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
+				LoadSettings();
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+	};
+
+	void Start()
+	{
+		LoadSettings();
+		static MenuSink menuSink;
+		if (const auto ui = RE::UI::GetSingleton()) {
+			ui->RegisterSink(&menuSink);
+		}
+		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
+		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
+	}
+
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		switch (a_message->type) {
+		case F4SE::MessagingInterface::kGameDataReady:
+			if (static bool started = false; a_message->data && !std::exchange(started, true)) {
+				Start();
+			}
+			break;
+		case F4SE::MessagingInterface::kPreLoadGame:
+			{
+				marker.Remove();
+				const std::scoped_lock lock{ mutex };
+				awareness.Clear();
+			}
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+// F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
+F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
+{
+	a_info->infoVersion = F4SE::PluginInfo::kVersion;
+	a_info->name = "EnemyAwareness";
+	a_info->version = 1;
+	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
+}
+
+F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
+{
+	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
+		return false;
+	}
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 256 });
+	if (!InstallAll()) {
+		REX::ERROR("this Fallout4.exe is not laid out as expected, or another plugin changed it, so nothing was changed");
+		return true;
+	}
+
+	// Returning false would unload the DLL while the game still calls its hooks.
+	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+	return true;
+}

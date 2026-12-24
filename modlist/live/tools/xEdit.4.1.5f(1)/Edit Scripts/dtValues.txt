@@ -1,0 +1,15 @@
+DeathClaws: 40, 25
+Eyebot
+Mutant Hound
+My Handy
+Mirelurk
+Protectron
+Sentry Bot
+Radscorpion
+Super Mutant Behemeoth
+Super Mutant
+Synth Courser
+Synth Gen 1
+Synth Gen 2
+Turrets
+Yao Gaui

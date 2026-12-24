@@ -1,0 +1,24 @@
+{
+  "modName": "ItemCardInfo",
+  "displayName": "Item Card Info",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "section",
+      "text": "Mod authors"
+    },
+    {
+      "type": "switcher",
+      "text": "Credit the mod author on item cards",
+      "help": "Adds a line such as \"By Niero\" to items that come from a mod.",
+      "id": "bShow:Credits",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "text",
+      "text": "The Pip-Boy keeps its cards, so there a change shows after loading a save."
+    }
+  ]
+}

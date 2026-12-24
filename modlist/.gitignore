@@ -1,0 +1,22 @@
+# Safety net: nothing here should ever hold downloads, game assets, saves or MO2's own settings.
+__pycache__/
+*.7z
+*.zip
+*.rar
+*.ba2
+*.bsa
+*.dds
+*.nif
+*.hkx
+*.wav
+*.xwm
+*.swf
+*.dll
+*.exe
+*.pdb
+*.pex
+*.fos
+*.f4se
+*.wabbajack
+*.meta
+ModOrganizer.ini

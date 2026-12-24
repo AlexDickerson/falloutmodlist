@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Enemy drops</title>
+<meta name="claude:search" content="Loot table browser for a modded Fallout 4 load order. Pick an enemy type to see the guns, melee weapons, explosives, ammo, armor, chems and junk it can carry, with a calculated chance for each, or search an item to see who drops it. Opening a row shows the chain of leveled lists and the plugin that wins each one. Oxide red header, white table, chance bars. Also known as a drop table, loot viewer or leveled list explorer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171311);--ink:light-dark(#1c1512,#f1e9e4);--dim:light-dark(#6b5d56,#ab9d95);--line:light-dark(#e5dcd6,#352c28);--band:light-dark(#8a2a1a,#4d170e);--soft:light-dark(#f7efea,#231c19);--bar:light-dark(#c9553d,#d4674f);--hot:light-dark(#8a2a1a,#ff9c84)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.05;margin:0}
+header{background:var(--band);color:#fff;padding:22px max(4vw,16px) 20px}
+h1{font-size:38px}header p{margin:6px 0 16px;max-width:70ch;color:#fbe3db}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end}
+label{display:block;font-size:14px;font-weight:500}
+input[type=search],select{display:block;width:100%;height:44px;margin-top:4px;padding:0 12px;border:0;border-radius:4px;background:var(--bg);color:var(--ink);font:16px Barlow,system-ui,sans-serif}
+.find{flex:1 1 300px}.lv{flex:0 1 330px}
+#lvbox{flex:0 1 220px}#level{width:100%;height:44px;accent-color:#fff}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}header :focus-visible{outline-color:#fff}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1320px;margin:auto}
+nav{border-right:1px solid var(--line);padding:16px 12px 40px max(1vw,16px);position:sticky;top:0;height:100vh;overflow-y:auto}
+nav h3{font-size:19px;margin:18px 0 4px 10px}nav h3:first-child{margin-top:0}
+nav button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:6px 10px;border-radius:4px;cursor:pointer}
+nav button:hover{background:var(--soft)}nav button[aria-current=true]{background:var(--band);color:#fff}
+#pick{display:none}
+main{padding:24px max(2vw,16px) 60px}
+h2{font-size:34px}main h3{font-size:24px}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.dim{color:var(--dim)}.sub{margin:6px 0 18px}
+section{margin:26px 0}section>p{margin:2px 0 8px;color:var(--dim);font-size:15px}
+.row{border-top:1px solid var(--line)}
+.row>summary{display:grid;grid-template-columns:minmax(0,1fr) 34% 92px;gap:14px;align-items:center;padding:7px 4px;min-height:44px;cursor:pointer;list-style:none}
+.row>summary::-webkit-details-marker{display:none}.row>summary:hover,.row[open]>summary{background:var(--soft)}
+.row b{font-weight:600}.row code{display:block;color:var(--dim);font-size:13px}
+.track{height:12px;background:var(--soft);border-radius:2px}.row[open] .track,.row>summary:hover .track{background:var(--line)}.track i{display:block;height:100%;background:var(--bar);border-radius:2px;min-width:2px}
+.num{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.num small{display:block;font-weight:400;font-size:13px;color:var(--dim)}
+.why{padding:6px 4px 18px 14px;background:var(--soft)}
+.path{margin:12px 0 0}.path p{margin:0 0 4px;font-weight:600}
+.path ol{margin:0;padding:0;list-style:none}
+.path li{padding:3px 0 3px 16px;border-left:2px solid var(--line);font-size:15px}.path li.last{border-color:var(--hot)}
+.path li.last code:first-of-type{color:var(--hot);font-weight:700}
+.path li .dim{display:block;font-size:14px}.path code{display:inline;color:inherit;font-size:14px}
+button.act{border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:4px;font:500 14px Barlow,sans-serif;padding:4px 10px;margin-left:8px;cursor:pointer;min-height:30px}
+button.more{margin:10px 0 0;min-height:44px;padding:0 16px;font-size:15px}
+.notes{border-top:1px solid var(--line);margin-top:44px;padding-top:20px;max-width:78ch}.notes li{margin:8px 0}.notes ul{padding-left:20px}
+@media(max-width:820px){.wrap{display:block}nav{display:none}#pick{display:block;margin-bottom:18px}h1{font-size:32px}}
+@media(max-width:820px){#pick select{border:1px solid var(--dim)}}
+@media(max-width:560px){.row>summary{grid-template-columns:minmax(0,1fr) 82px}.track{grid-column:1/-1;grid-row:2;height:6px}h2{font-size:28px}}
+</style></head><body>
+<header><h1>Enemy drops</h1>
+<p id="made">What each enemy type can carry in your live load order. Chances are calculated from the plugin records, not measured in game.</p>
+<div class="bar"><label class="find">Search an item to see who drops it<input type="search" id="q" placeholder="Stimpak, AKM, 10mm Round, CLL_LOREFRIENDLY..." autocomplete="off"></label>
+<label class="lv">Level gates<select id="gates"><option value="0">Off, as Unleveled World sets them</option><option value="1">On, as written in the plugins</option></select></label>
+<label id="lvbox" hidden>Level <output id="lvout">10</output><input type="range" id="level" min="1" max="80" value="10"></label></div></header>
+<div class="wrap"><nav id="nav" aria-label="Enemy types"></nav>
+<main><label id="pick">Enemy type<select id="sel"></select></label><div id="view">Loading the drop tables.</div>
+<div class="notes"><h3>What this leaves out</h3><ul id="notes">
+<li><b>Legendary items.</b> A script hands any legendary enemy one extra item. See "Legendary bonus" in the enemy list. That entry leaves out what the Far Harbor and Nuka-World scripts add.</li>
+<li><b>Perk loot.</b> Fortune Finder and Scrounger lists count as empty, because their chance depends on your perks.</li>
+<li><b>Use before death.</b> Enemies can fire ammo, throw grenades and use stimpaks before you loot them.</li>
+<li><b>Built-in robot and turret weapons,</b> power armor pieces on a frame, attachments on guns, and anything marked not playable, such as super mutant armor.</li>
+<li><b>Named characters and one-off placed enemies,</b> which often have their own inventory.</li>
+<li><b>Other scripts.</b> Only the scripts that add to lists through quests were read. A mod that hands out loot another way would not show.</li></ul>
+<h3>What it assumes</h3><ul>
+<li>Unleveled World removes every level gate, as its mod page says. Its code was not checked. If it doesn't catch entries added while the game starts, those entries keep their gate.</li>
+<li>An enemy carrying a gun also gets one roll of that gun's "NPC add ammo" list.</li>
+<li>A "use all" list with a max count picks that many of its entries at random. I found no documentation for this flag.</li>
+<li>Blank entries never win a roll. One live test supports this.</li></ul></div></main></div>
+<script src="calc.js"></script><script src="data.js"></script>
+<script>{
+const D=window.DROPS,R=D.records,$=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const added=applyRuntime(D),types=D.groups.flatMap(([g,rows])=>rows.map(([l,id])=>({g,l,id})));
+const KINDS=[['gun','Guns'],['melee','Melee weapons'],['boom','Grenades and mines'],['ammo','Ammo'],['wear','Armor and clothing'],['aid','Chems, food and drink'],['misc','Caps, junk and other']];
+const S={at:types[0].id,item:null,q:'',gates:'0',level:10};
+try{Object.assign(S,JSON.parse(localStorage.getItem('drops')||'{}'),{q:'',item:null})}catch{}
+if(!types.some(t=>t.id===S.at))S.at=types[0].id;
+let calc,table=new Map();
+const setup=()=>{calc=Calc(R,{gates:S.gates==='1',level:+S.level});table=new Map()};
+const dropsOf=id=>{if(!table.has(id))table.set(id,new Map([...calc.drops(id)].filter(([k,v])=>v[0]>1e-7&&!R[k].np)));return table.get(id)};
+const name=k=>R[k].n||R[k].e||k,win=k=>R[k].p[R[k].p.length-1],edid=k=>R[k].e||k;
+const pct=p=>p>=.9995?'100%':p>=.0995?Math.round(p*100)+'%':p>=.00095?(p*100).toFixed(1)+'%':'<0.1%';
+const amount=(p,n)=>{const m=n/p;return m>1.05?'about '+(m<10?m.toFixed(1).replace('.0',''):Math.round(m)):''};
+const line=(id,item,v,title,code)=>`<details class="row" data-id="${esc(id)}" data-item="${esc(item)}"><summary><span><b>${esc(title)}</b><code>${esc(code)}</code></span><span class="track"><i style="width:${Math.max(.3,v[0]*100)}%"></i></span><span class="num">${pct(v[0])}<small>${amount(...v)}</small></span></summary><div class="why"></div></details>`;
+
+function enemy(){
+  const t=types.find(t=>t.id===S.at),d=dropsOf(t.id),s=calc.sources(t.id);
+  const inv=[...new Set(s.gear.filter(x=>x[2]).map(x=>x[2]))];
+  let h=`<h2>${esc(t.l)}</h2><p class="sub dim">${esc(t.g)}. Record <code>${esc(edid(t.id))}</code>${inv.length?`, inventory from ${inv.slice(0,3).map(k=>`<code>${esc(edid(k))}</code> in ${esc(win(k))}`).join(', ')}${inv.length>3?` and ${inv.length-3} more variants`:''}`:''}. Open a row to see which lists it comes from.</p>`;
+  for(const [k,label] of KINDS){
+    const rows=[...d].filter(([i])=>R[i].k===k).sort((a,b)=>b[1][0]-a[1][0]||name(a[0]).localeCompare(name(b[0])));
+    if(!rows.length)continue;
+    const n=rows.reduce((a,r)=>a+r[1][1],0);
+    h+=`<section><h3>${label}</h3><p>${rows.length} possible, ${n<.1?n.toFixed(2):n.toFixed(1)} per body on average</p>`+rows.map(([i,v],x)=>x<12?line(t.id,i,v,name(i),edid(i)):'').join('')+(rows.length>12?`<button class="act more" data-kind="${k}">Show all ${rows.length}</button>`:'')+`</section>`;
+  }
+  if(!d.size)h+='<p>Nothing lootable at this level.</p>';
+  $('view').innerHTML=h;
+}
+function item(){
+  const i=S.item,rows=types.map(t=>[t,dropsOf(t.id).get(i)]).filter(r=>r[1]).sort((a,b)=>b[1][0]-a[1][0]);
+  $('view').innerHTML=`<button class="act more" id="back" style="margin:0 0 16px">Back to results</button><h2>${esc(name(i))}</h2><p class="sub dim"><code>${esc(edid(i))}</code> from ${esc(R[i].p[0])}. ${rows.length} of ${types.length} enemy types can drop it.</p>`+rows.map(([t,v])=>line(t.id,i,v,t.l,t.g)).join('');
+}
+function results(){
+  const words=S.q.toLowerCase().split(/\s+/).filter(Boolean),hit=s=>words.every(w=>s.toLowerCase().includes(w));
+  const who=new Map();
+  for(const t of types)for(const [i,v] of dropsOf(t.id)){const w=who.get(i)||[0,0];w[0]++;w[1]=Math.max(w[1],v[0]);who.set(i,w)}
+  const items=[...who].filter(([i])=>hit(name(i)+' '+edid(i))).sort((a,b)=>name(a[0]).localeCompare(name(b[0])));
+  const foes=types.filter(t=>hit(t.l+' '+t.g+' '+edid(t.id)));
+  const lists=Object.keys(R).filter(k=>R[k].t==='LVLI'&&hit(edid(k))).slice(0,40);
+  const btn=(attr,k,a,b)=>`<div class="row" style="padding:4px 0"><button class="act" style="width:100%;margin:0;text-align:left;border:0;min-height:44px" ${attr}="${esc(k)}"><b>${esc(a)}</b> <span class="dim">${esc(b)}</span></button></div>`;
+  $('view').innerHTML=`<h2>${items.length} item${items.length===1?'':'s'} match</h2><p class="sub dim">Only items that at least one listed enemy can drop.</p>`+items.slice(0,80).map(([i,w])=>btn('data-open',i,name(i),`${edid(i)}, ${w[0]} enemy type${w[0]===1?'':'s'}, best ${pct(w[1])}`)).join('')+(items.length>80?'<p>First 80 shown. Add a word to narrow it.</p>':'')
+   +(foes.length?`<section><h3>Enemy types</h3>${foes.map(t=>btn('data-go',t.id,t.l,t.g)).join('')}</section>`:'')
+   +(lists.length?`<section><h3>Leveled lists</h3><p>Choose one to see which enemies draw from it.</p>${lists.map(k=>btn('data-list',k,edid(k),win(k))).join('')}</section>`:'');
+}
+function users(list){
+  const inside=(id,seen=new Set())=>{if(id===list)return true;if(!R[id]||seen.has(id))return false;seen.add(id);
+    return R[id].t==='LVLI'?calc.chanceNone(R[id])<1&&calc.open(R[id]).some(e=>inside(e[1],seen)):R[id].t==='WEAP'&&R[id].ammo?inside(R[id].ammo,seen):false};
+  const rows=types.filter(t=>{const s=calc.sources(t.id);return [...s.gear,...s.death].some(x=>x[1].some(y=>inside(y[1])))});
+  const r=R[list],x=calc.open(r),same=new Map();x.forEach(e=>same.set(e[1],(same.get(e[1])||0)+1));
+  $('view').innerHTML=`<button class="act more" id="back" style="margin:0 0 16px">Back to results</button><h2 style="overflow-wrap:anywhere">${esc(edid(list))}</h2><p class="sub dim">${esc(r.p.join(', then '))}. ${r.f&4?'Uses all entries':'Picks one entry'}, ${Math.round(calc.chanceNone(r)*100)}% chance of nothing.</p>
+  <section><h3>Entries</h3>${[...same].map(([k,n])=>`<div class="row" style="padding:8px 4px"><b>${esc(name(k))}</b> <code style="display:inline">${esc(edid(k))}</code> <span class="dim">${n} of ${x.length}</span></div>`).join('')}</section>
+  <section><h3>Enemy types that draw from it</h3>${rows.map(t=>`<div class="row" style="padding:4px 0"><button class="act" style="width:100%;margin:0;text-align:left;border:0;min-height:44px" data-go="${esc(t.id)}"><b>${esc(t.l)}</b> <span class="dim">${esc(t.g)}</span></button></div>`).join('')||'<p>None of the listed types.</p>'}</section>`;
+}
+function why(box,id,i,all){
+  const paths=calc.trace(id,i).filter(t=>t.p>1e-7),show=all?paths:paths.slice(0,5);
+  box.innerHTML=show.map(t=>{
+    const steps=t.chain.slice(1),last=steps.map(s=>!!s.of).lastIndexOf(true);
+    return `<div class="path"><p>${pct(t.p)} through the ${esc(t.chain[0].from)}</p><ol>${steps.map((s,n)=>s.of?`<li class="${n===last?'last':''}"><code>${esc(edid(s.id))}</code>${n===last?`<button class="act" data-copy="${esc(edid(s.id))}">Copy ID</button>`:''}<span class="dim">${s.all?(s.max&&s.max<s.of?`gives ${s.max} of ${s.of} entries`:'gives every entry'):`${s.hit} of ${s.of} entries`}${s.none?`, ${Math.round(s.none*100)}% chance of nothing`:''}${s.entry[3]?`, entry has ${s.entry[3]}% chance of nothing`:''}${s.count>1?`, rolled for ${s.count}`:''}. Winning plugin: ${esc(win(s.id))}${s.by?`. Entry added at startup by ${esc(s.by)}`:''}</span></li>`:`<li><b>${esc(name(s.id))}</b> <code>${esc(edid(s.id))}</code><span class="dim">the gun brings its own ammo list</span></li>`).join('')}${steps.length?'':'<li>Given directly by the enemy record, with no list in between.</li>'}</ol></div>`}).join('')
+    +(paths.length>5&&!all?`<button class="act more" data-paths>Show all ${paths.length} routes</button>`:'');
+}
+function draw(){
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===S.at&&!S.q&&!S.item)));
+  $('sel').value=S.at;$('lvbox').hidden=S.gates!=='1';$('lvout').textContent=S.level;
+  if(S.item)R[S.item].t==='LVLI'?users(S.item):item();else if(S.q.trim())results();else enemy();
+}
+const save=()=>{try{localStorage.setItem('drops',JSON.stringify({at:S.at,gates:S.gates,level:S.level}))}catch{}};
+$('nav').innerHTML=D.groups.map(([g,rows])=>`<h3>${esc(g)}</h3>`+rows.map(([l,id])=>`<button data-go="${esc(id)}">${esc(l)}</button>`).join('')).join('');
+$('sel').innerHTML=D.groups.map(([g,rows])=>`<optgroup label="${esc(g)}">${rows.map(([l,id])=>`<option value="${esc(id)}">${esc(l)}</option>`).join('')}</optgroup>`).join('');
+$('made').textContent=`What each enemy type can carry, read from ${D.plugins} plugins on ${D.built}. Chances are calculated from the records, not measured in game.`;
+$('notes').insertAdjacentHTML('beforebegin',`<p class="dim">Included on top of the plugins: ${added.length} list entries that RobCo Patcher files and quest scripts add at startup.</p>`);
+const go=id=>{S.at=id;S.item=null;S.q=$('q').value='';save();draw();scrollTo(0,0)};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.go)go(d.go);
+  else if(d.open||d.list){S.item=d.open||d.list;draw();scrollTo(0,0)}
+  else if(b.id==='back'){S.item=null;draw()}
+  else if(d.copy)navigator.clipboard.writeText(d.copy).then(()=>b.textContent='Copied',()=>b.textContent='Copy blocked');
+  else if('paths' in d){const r=b.closest('.row');why(b.closest('.why'),r.dataset.id,r.dataset.item,true)}
+  else if(d.kind){const s=b.closest('section'),rows=[...dropsOf(S.at)].filter(([i])=>R[i].k===d.kind).sort((x,y)=>y[1][0]-x[1][0]||name(x[0]).localeCompare(name(y[0])));
+    b.insertAdjacentHTML('beforebegin',rows.slice(12).map(([i,v])=>line(S.at,i,v,name(i),edid(i))).join(''));b.remove()}
+});
+document.addEventListener('toggle',e=>{const r=e.target;if(r.open&&r.classList.contains('row')){const w=r.querySelector('.why');if(!w.innerHTML)why(w,r.dataset.id,r.dataset.item)}},true);
+$('q').addEventListener('input',e=>{S.q=e.target.value;S.item=null;draw()});
+$('sel').addEventListener('change',e=>go(e.target.value));
+$('gates').addEventListener('change',e=>{S.gates=e.target.value;setup();save();draw()});
+$('level').addEventListener('input',e=>{S.level=+e.target.value;setup();save();draw()});
+const hot=window.claude&&window.claude.hot,start=s=>{if(s)Object.assign(S,s);$('q').value=S.q;$('gates').value=S.gates;$('level').value=S.level;setup();draw()};
+if(hot&&hot.snapshot)hot.snapshot(()=>({...S}));
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
+}</script></body></html>

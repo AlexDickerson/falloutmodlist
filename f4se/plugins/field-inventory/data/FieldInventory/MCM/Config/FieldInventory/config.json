@@ -1,0 +1,50 @@
+{
+  "modName": "FieldInventory",
+  "displayName": "Field Inventory",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "section",
+      "text": "Pip-Boy"
+    },
+    {
+      "type": "switcher",
+      "text": "Tab opens the inventory panel",
+      "help": "Off: Tab opens the Pip-Boy, as in the base game. This follows the Pip-Boy key in the game's controls. Holding it still switches the light.",
+      "id": "bKeyOpensPanel:Pipboy",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "dropdown",
+      "text": "Key for the Pip-Boy",
+      "help": "Opens the Pip-Boy on its last page. Check that no other mod uses the key.",
+      "id": "iKey:Pipboy",
+      "valueOptions": {
+        "options": [
+          "None",
+          "B",
+          "F",
+          "G",
+          "H",
+          "K",
+          "L",
+          "N",
+          "O",
+          "P",
+          "U",
+          "V",
+          "X",
+          "Y",
+          "Z"
+        ],
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "text",
+      "text": "Changes apply when you close the pause menu."
+    }
+  ]
+}

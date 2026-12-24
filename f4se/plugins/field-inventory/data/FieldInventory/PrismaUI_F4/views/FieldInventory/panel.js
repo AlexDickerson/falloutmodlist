@@ -1,0 +1,369 @@
+"use strict";
+(function () {
+  // The game provides gameEquip, gameDrop, gameClose, gameRefresh and more, and calls showList and onClose.
+  var P = function (d, o) { return '<path d="' + d + '" opacity="' + (o || 1) + '"/>'; };
+  var svg = function (v, b) { return '<svg viewBox="0 0 ' + v + '" fill="currentColor">' + b + "</svg>"; };
+  var art={
+    ak:svg('200 70',P('M2 24 46 19V31L14 45H3z',.55)+P('M46 17H108V34H46zM50 13H100V17H50z')+P('M58 34H71L64 55H53z',.55)+P('M80 34H97C99 46 104 54 113 61L99 67C88 58 82 47 80 34z',.8)+P('M109 19H144V31H109z',.55)+P('M109 14H146V17H109zM144 22H198V26H144zM174 11H179V22H174zM190 20H199V28H190z')),
+    mini:svg('200 70',P('M4 20H60V48H4z',.7)+P('M14 6H50V12H20V20H14z')+P('M60 16H190V21H60zM60 24H194V29H60zM60 32H194V37H60zM60 40H190V45H60z')+P('M84 12H92V49H84zM140 12H148V49H140zM182 13H188V48H182z',.75)+P('M18 48H50V66H18z',.5)),
+    pist:svg('100 70',P('M8 14H92V30H8z')+P('M12 30H60V37H40L34 38 30 64H10L16 38z',.65)+P('M40 37H56V41L48 48H38z',.35)),
+    blade:svg('200 70',P('M52 27H176L196 35 176 43H52z')+P('M44 17H53V53H44z',.8)+P('M4 29H44V41H4z',.55)),
+    helm:svg('100 80',P('M14 52C10 20 30 6 50 6S90 20 86 52L74 56C74 44 66 40 50 40S26 44 26 56z')+P('M28 58C30 48 70 48 72 58L66 72H34z',.45)),
+    vest:svg('100 110',P('M26 6H38C42 18 58 18 62 6H74L92 22 84 44 80 40V104H20V40L16 44 8 22z',.55)+P('M28 34H72V58H28z')+P('M28 64H41V86H28zM44 64H57V86H44zM60 64H72V86H60z',.85)+P('M20 92H80V98H20z')),
+    limb:svg('100 80',P('M36 8H66L62 40 58 72H40L34 40z',.6)+P('M36 24H64V36H37z')),
+    gren:svg('100 80',P('M50 24C70 24 76 40 74 54S62 76 50 76 28 68 26 54 30 24 50 24z',.75)+P('M42 10H60V24H42zM60 10 80 20 78 40 73 39 74 24 60 18z')),
+    stim:svg('100 80',P('M30 34H74V50H30z',.7)+P('M74 38H84V46H74zM84 41H98V43H84zM22 28H30V56H22zM8 38H22V46H8zM4 30H8V54H4z')),
+    ammo:svg('100 80',P('M12 34H88V72H12z',.6)+P('M20 14H28V34H20zM34 14H42V34H34zM48 14H56V34H48zM62 14H70V34H62zM76 14H84V34H76zM22 44H78V60H22z')),
+    junk:svg('100 80',P('M50 12 58 24 74 20 74 36 88 44 76 54 78 70 62 66 50 76 40 64 24 68 26 52 12 42 28 36 28 20 42 24z',.8)+'<circle cx="50" cy="44" r="10" fill="#041004"/>')};
+  var KINDS = ["Weapons", "Armor", "Ammo", "Aid", "Misc"];
+  var SORTS = [
+    ["type", function (a, b) { return KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || byName(a, b); }],
+    ["name", byName],
+    ["weight", function (a, b) { return b.weight * b.count - a.weight * a.count; }],
+    ["value", function (a, b) { return b.value - a.value; }]
+  ];
+  // Bits of the game's body slots, counted from slot 30.
+  var HEAD = [0, 1, 16, 17, 19], OUTFIT = [3], PIECES = [["Chest", 11], ["L arm", 12], ["R arm", 13], ["L leg", 14], ["R leg", 15]];
+
+  var data = { list: 0, items: [], slots: [], weight: 0, capacity: 0, caps: 0 };
+  var dropping = 0;  // how many to drop, while asking
+  var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false;
+
+  function $(s) { return document.querySelector(s); }
+  function byName(a, b) { return a.name.localeCompare(b.name); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function time(s) { return s < 60 || s % 60 && s < 600 ? s + " s" : Math.round(s / 60) + " min"; }
+  function num(n) { return String(Math.round(n * 10) / 10); }
+  function call(name, text) { if (window[name]) window[name](text || ""); }
+  function usable(i) { return wearable(i) || i && i.kind === "Aid"; }
+  function wearable(i) { return i && (i.kind === "Weapons" || i.kind === "Armor"); }
+
+  function picture(i) {
+    if (i.kind === "Weapons") return i.thrown ? art.gren : !i.gun ? art.blade : i.heavy ? art.mini : i.pistol ? art.pist : art.ak;
+    if (i.kind === "Armor") return covers(i, HEAD) ? art.helm : covers(i, [3, 11]) ? art.vest : art.limb;
+    return i.kind === "Ammo" ? art.ammo : i.kind === "Aid" ? art.stim : art.junk;
+  }
+  function covers(i, bits) { return bits.some(function (b) { return (i.slots >>> b) & 1; }); }
+
+  function visible() {
+    return data.items.filter(function (i) { return tab === "All" || i.kind === tab; }).sort(SORTS[sort][1]);
+  }
+
+  function kv(label, value) { return '<div class="kv"><span>' + label + "</span><b>" + esc(value) + "</b></div>"; }
+
+  // Gun mods name their parts "[Barrel] Standard". Leave out the ones that say nothing.
+  function part(name) {
+    var m = /^\[([^\]]*)\]\s*(.*)$/.exec(name), text = (m ? m[2] : name).trim();
+    if (!text || /^(none|standard)$/i.test(text)) return "";
+    return '<div class="part">' + (m ? "<i>" + esc(m[1]) + "</i>" : "") + "<span>" + esc(text) + "</span></div>";
+  }
+
+  function drawCard() {
+    var i = data.items[selected];
+    if (!i) { $("#card").innerHTML = "<h2>Nothing selected</h2>"; return; }
+    var h = "";
+    if (i.kind === "Weapons") {
+      h += kv("Base damage", [i.damage].concat(i.typed).filter(Boolean).map(num).join(" + ") || 0);
+      if (i.gun) h += kv("Range", Math.round(i.range / 70) + " m") + kv("Magazine", i.magazine);
+      if (i.ammo) h += kv("Ammo", i.ammo);
+    }
+    if (i.kind === "Armor") h += kv("Damage Threshold", i.armor);
+    if (i.kind === "Aid") h += ((data.effects || {})[i.id] || []).map(function (e) {
+      return kv(e.name, [e.size ? num(e.size) : "", e.seconds ? "for " + time(e.seconds) : ""].filter(Boolean).join(" ") || "Yes");
+    }).join("");
+    if (i.quest) h += kv("Quest item", "Can't be dropped");
+    h += kv("Weight", num(i.weight)) + kv("Value", i.value);
+    var parts = i.parts.map(part).join("");
+    if (parts) h += '<div class="sub">Attachments</div><div class="parts">' + parts + "</div>";
+    $("#card").innerHTML = "<h2>" + esc(i.name) + '</h2><div class="in"><div class="art" data-id="item" data-model="' + i.row + '">' + picture(i) + "</div>" + h + "</div>";
+  }
+
+  // 3D models, drawn by PrismaUI over the page. The drawings stay where a model fails.
+  // Each place that wants one is an element with data-model (the row) and data-id (its name for PrismaUI).
+  var SHARP = 700;       // PrismaUI draws at twice this size (iRTSize), so smaller models are zoomed out, not shrunk
+  var shown = {};        // what PrismaUI was asked for, by place
+  var waiting = {};      // places whose model isn't finished
+  var sources = {};      // the model files to use, by the files the game lists; the DLL sorts them
+  var giveUp = 0, ticking = false;
+
+  function drawModels() {
+    var preview = window.__prismaUI_modelPreview, places = {};
+    if (!preview) return;
+    document.querySelectorAll("[data-model]").forEach(function (el) {
+      var i = data.items[el.dataset.model], key = i && i.models.join("|"), id = el.dataset.id;
+      if (!key) return;
+      if (!sources[key]) {
+        if (!window.gameModels) sources[key] = { files: i.models, dim: false };
+        else { sources[key] = "asked"; call("gameModels", key); }
+      }
+      if (sources[key] === "asked") return;
+      places[id] = true;
+      var want = place(el, i, sources[key]), text = JSON.stringify(want), old = shown[id];
+      if (old && old.text === text) { el.classList.toggle("model", old.ok); return; }
+      if (old && old.key !== key) preview.hide({ id: id });
+      var same = old && old.key === key;
+      shown[id] = { text: text, key: key, ok: same && old.ok };
+      el.classList.toggle("model", !!shown[id].ok);
+      if (!same) waiting[id] = true;  // PrismaUI reports only on a new model
+      preview.show(want);
+    });
+    Object.keys(shown).forEach(function (id) {
+      if (!places[id]) { preview.hide({ id: id }); delete shown[id]; delete waiting[id]; }
+    });
+    keepDrawing();
+  }
+
+  function place(el, i, source) {
+    var box = el.getBoundingClientRect(), gun = i.kind === "Weapons" && !i.thrown, upright = el.classList.contains("gun");
+    // How large the square around the model should be. Guns are long and low, so theirs may be larger than the box.
+    var size = !gun ? Math.min(box.width, box.height) * (el.classList.contains("slot") ? 0.72 : 1)
+      : upright ? (i.pistol ? box.width * 1.15 : box.height * 0.92)
+      : Math.min(box.width, box.height * 1.4);
+    if (gun && source.along && source.across) {
+      // The DLL measured how much of the square the weapon fills, so make it as large as fits, clear of the labels.
+      var slot = el.classList.contains("slot"), along = upright ? box.height * 0.82 : box.width * 0.9, across = upright ? box.width * 0.9 : box.height * (slot ? 0.58 : 0.86);
+      size = Math.min(along / source.along, across / source.across);
+    }
+    var side = Math.max(size, SHARP), px = Math.round;
+    return {
+      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : "AMMO",
+      x: px(box.left + (box.width - side) / 2), y: px(box.top + (box.height - side) / 2), w: px(side), h: px(side),
+      clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
+      // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side.
+      zoom: size / side, pitch: gun ? -35 : 0, roll: upright ? -90 : 0, yaw: 0, spin: 0, brightness: source.dim ? 0.35 : 1
+    };
+  }
+
+  // PrismaUI only works on models in frames where the page has changed. On a still page a model that is ready
+  // would wait for the next mouse move, so change something nobody can see until all are done.
+  function keepDrawing() {
+    giveUp = Date.now() + 10000;
+    if (ticking) return;
+    ticking = true;
+    var spare = 5, on = false;
+    (function tick() {
+      if (Object.keys(waiting).length) spare = 5; else spare--;
+      if (spare < 0 || Date.now() > giveUp) { ticking = false; return; }
+      on = !on;
+      $("#tick").style.opacity = on ? 0.02 : 0.01;
+      setTimeout(tick, 16);
+    })();
+  }
+
+  // The DLL's answer to gameModels.
+  window.showModels = function (json) {
+    var m = JSON.parse(json);
+    sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across };
+    if (open) drawModels();
+  };
+
+  function hideModels() {
+    if (window.__prismaUI_modelPreview) window.__prismaUI_modelPreview.hide({});
+    shown = {}; waiting = {};
+  }
+
+  function watchModels() {
+    var preview = window.__prismaUI_modelPreview;
+    if (!preview || !preview.onStatus || watchModels.done) return;
+    watchModels.done = true;
+    preview.onStatus(function (s) {
+      var place = shown[s.id], el = document.querySelector('[data-id="' + s.id + '"]');
+      if (!place) return;
+      if (s.phase !== "loaded") delete waiting[s.id];
+      place.ok = !!s.ok;
+      if (el) el.classList.toggle("model", place.ok);
+      if (!s.ok) console.log("3D model failed: " + s.error + " (" + place.key + ")");
+    });
+  }
+
+  function slot(label, i, vacant, cls) {
+    return '<button class="slot ' + (cls || "") + (i ? "" : " vac") + (i && i.row === selected ? " sel" : "") + (i && i.equipped && i.kind === "Weapons" ? " held" : "") + '"' + (i ? ' data-row="' + i.row + '" data-model="' + i.row + '" data-id="' + label + '"' : "") + ">" +
+      (i ? picture(i) : vacant) + '<span class="t">' + label + "</span>" + (i ? '<span class="n">' + esc(i.name) + "</span>" : "") + "</button>";
+  }
+
+  function drawEquip() {
+    var worn = data.items.filter(function (i) { return i.equipped; });
+    var find = function (test) { return worn.filter(test)[0]; };
+    var piece = function (bits) { return find(function (i) { return i.kind === "Armor" && covers(i, bits); }); };
+    var weapon = function (n) { return data.items[data.slots[n]]; };
+    $("#equip").innerHTML = '<h2>Equipment</h2><div class="in"><div class="doll">' +
+      slot("Primary 1", weapon(0), art.ak, "tall gun") +
+      slot("Primary 2", weapon(1), art.ak, "tall gun") +
+      slot("Head", piece(HEAD), art.helm) + slot("Outfit", piece(OUTFIT), art.vest) + '</div><div class="trio">' +
+      slot("Sidearm", weapon(2), art.pist) +
+      slot("Melee", weapon(3), art.blade) +
+      slot("Thrown", weapon(4), art.gren) + '</div><div class="sub">Armor pieces</div><div class="five">' +
+      PIECES.map(function (p) { return slot(p[0], piece([p[1]]), art.limb); }).join("") + "</div></div>";
+  }
+
+  function drawList() {
+    var list = $(".list"), top = list.scrollTop;
+    $(".tabs").innerHTML = ["All"].concat(KINDS).map(function (t) { return '<button data-tab="' + t + '"' + (t === tab ? ' class="on"' : "") + ">" + t + "</button>"; }).join("");
+    list.innerHTML = visible().map(function (i) {
+      return '<button class="row' + (i.row === selected ? " sel" : "") + (i.equipped ? " worn" : "") + '" data-row="' + i.row + '">' + picture(i) +
+        '<span class="nm">' + esc(i.name) + "</span><span>" + i.count + "</span><span>" + num(i.weight * i.count) + "</span><span>" + i.value + "</span></button>";
+    }).join("");
+    list.scrollTop = top;
+    $(".foot").innerHTML = "<span>" + data.caps + " caps</span><span>" + Math.round(data.weight) + " / " + Math.round(data.capacity) + "</span>";
+  }
+
+  function draw() {
+    clearTimeout(pause);
+    drawEquip(); drawList(); drawCard(); drawModels(); drawKeys();
+  }
+
+  // The mouse is on another item. The list stays as it is, so a click that is under way still counts, and the
+  // model waits until the mouse rests, or crossing the list would load every one.
+  function hover(row) {
+    selected = row;
+    document.querySelectorAll("[data-row]").forEach(function (el) { el.classList.toggle("sel", Number(el.dataset.row) === row); });
+    if (shown.item) { window.__prismaUI_modelPreview.hide({ id: "item" }); delete shown.item; delete waiting.item; }
+    drawCard(); drawKeys();
+    clearTimeout(pause);
+    pause = setTimeout(function () { if (open) drawModels(); }, 120);
+  }
+
+  function drawKeys() {
+    var i = data.items[selected];
+    var gun = i && i.kind === "Weapons", locked = gun && data.limit && data.combat, slotted = inSlot(i);
+    var show = function (act, on) { $("[data-act=" + act + "]").style.display = on ? "" : "none"; };
+    $("[data-act=equip]").style.visibility = usable(i) ? "" : "hidden";
+    $("#verb").textContent = i && i.kind === "Aid" ? "Use" : !gun ? (i && i.equipped ? "Unequip" : "Equip") : i.equipped ? "Put away" : slotted || !data.limit ? "Draw" : locked ? "Locked in combat" : "Equip";
+    show("primary1", gun && i.fits === 0 && data.limit && !data.combat);
+    show("primary2", gun && i.fits === 0 && data.limit && !data.combat);
+    show("unslot", slotted && data.limit && !data.combat);
+    show("drop", i && !i.quest);
+    $(".hints").style.display = dropping ? "none" : "";
+    $("#drop").style.display = dropping ? "" : "none";
+    if (dropping) $("#many").textContent = dropping + " / " + i.count;
+  }
+
+  function inSlot(i) { return !!i && data.slots.indexOf(i.row) >= 0; }
+
+  // After an equip the game may merge or split stacks, so the row numbers change. Keep the same item selected.
+  function sameItem(old) {
+    var like = function (i) { return i.id === old.id && i.name === old.name && i.parts.join() === old.parts.join(); };
+    var all = data.items.filter(like);
+    return all.filter(function (i) { return i.equipped === old.equipped; })[0] || all[0];
+  }
+
+  window.showList = function (json) {
+    var old = data.items[selected], at = visible().indexOf(old);
+    data = JSON.parse(json);
+    data.items.forEach(function (i, n) { i.row = n; });
+    document.documentElement.style.setProperty("--g", data.color.join(","));
+    var next = old && sameItem(old), rest = visible();
+    if (!next || next.quest) dropping = 0;
+    else dropping = Math.min(dropping, next.count);
+    // Once the last one is used or dropped, go on to its neighbor, as the Pip-Boy does.
+    next = next || open && at >= 0 && rest[Math.min(at, rest.length - 1)] || data.items.filter(function (i) { return i.equipped && i.kind === "Weapons"; })[0] || visible()[0];
+    selected = next ? next.row : -1;
+    open = true;
+    watchModels();
+    draw();
+  };
+  window.onClose = function () {
+    clearTimeout(later);
+    clearTimeout(pause);
+    open = false;
+    dropping = 0;
+    hideModels();
+  };
+
+  function refreshSoon() {
+    // Some changes finish a moment later.
+    clearTimeout(later);
+    later = setTimeout(function () { call("gameRefresh"); }, 400);
+  }
+  function changeSlot(name, i) {
+    if (!i || i.kind !== "Weapons" || !data.limit || data.combat || name !== "gameUnslot" && i.fits !== 0) return;
+    call(name, data.list + " " + i.row);
+    refreshSoon();
+  }
+
+  var actions = {
+    equip: function () {
+      var i = data.items[selected];
+      if (!usable(i) || i.kind === "Weapons" && data.limit && data.combat && !i.equipped && !inSlot(i)) return;
+      call("gameEquip", data.list + " " + i.row);
+      refreshSoon();
+    },
+    // One item goes at once. For a stack, ask how many.
+    drop: function () {
+      var i = data.items[selected];
+      if (!i || i.quest) return;
+      if (i.count > 1 && !dropping) { dropping = 1; draw(); return; }
+      call("gameDrop", data.list + " " + i.row + " " + (dropping || 1));
+      dropping = 0;
+      draw();
+      refreshSoon();
+    },
+    less: function () { many(-1); },
+    more: function () { many(1); },
+    all: function () { many(Infinity); },
+    keep: function () { dropping = 0; draw(); },
+    primary1: function () { changeSlot("gameSlot1", data.items[selected]); },
+    primary2: function () { changeSlot("gameSlot2", data.items[selected]); },
+    unslot: function () { if (inSlot(data.items[selected])) changeSlot("gameUnslot", data.items[selected]); },
+    sort: function () { sort = (sort + 1) % SORTS.length; draw(); },
+    pipboy: function () { call("gamePipboy"); },
+    close: function () { call("gameClose"); }
+  };
+  function many(by) {
+    dropping = Math.max(1, Math.min(data.items[selected].count, dropping + by));
+    draw();
+  }
+  function step(by) {
+    var rows = visible(), at = rows.map(function (i) { return i.row; }).indexOf(selected);
+    var next = rows[at < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, at + by))];
+    if (!next) return;
+    selected = next.row;
+    draw();
+    var el = $(".row.sel");
+    if (el) el.scrollIntoView({ block: "nearest" });
+  }
+
+  // For the log: PrismaUI falls back to Arial without a word.
+  if (document.fonts) document.fonts.load("16px Field").then(function (f) { console.log("font: " + (f.length ? "loaded" : "missing")); }, function (e) { console.log("font failed: " + e); });
+
+  // Also for the log: what a map could be drawn with.
+  console.log("canvas: " + ["2d", "webgl", "webgl2"].map(function (kind) {
+    var got = null;
+    try { got = document.createElement("canvas").getContext(kind); } catch (e) { return kind + " failed (" + e + ")"; }
+    return kind + (got ? " yes" : " no");
+  }).join(", "));
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (dropping && !b.closest("#drop")) dropping = 0;
+    if (b.dataset.act) actions[b.dataset.act]();
+    else if (b.dataset.tab) { tab = b.dataset.tab; $(".list").scrollTop = 0; draw(); }
+    else if (b.dataset.row) {
+      var row = Number(b.dataset.row), again = e.detail === 2 && row === selected;
+      selected = row;
+      if (again) actions.equip(); else draw();
+    }
+  });
+  // Only when the mouse itself moves. The arrow keys scroll the list under a still one.
+  var mouse = "";
+  document.addEventListener("mousemove", function (e) {
+    var at = e.clientX + " " + e.clientY, el = e.target.closest && e.target.closest("[data-row]");
+    if (at === mouse) return;
+    mouse = at;
+    if (el && !dropping && Number(el.dataset.row) !== selected) hover(Number(el.dataset.row));
+  });
+  document.addEventListener("keydown", function (e) {
+    if (dropping && e.keyCode !== 9 && e.keyCode !== 122) {
+      var by = { 37: -1, 39: 1, 38: 10, 40: -10, 65: Infinity }[e.keyCode];
+      e.preventDefault();
+      if (by) many(by);
+      else if (!e.repeat && (e.keyCode === 13 || e.keyCode === 69)) actions.drop();
+      else if (!e.repeat && (e.keyCode === 27 || e.keyCode === 82)) actions.keep();
+      return;
+    }
+    var act = { 27: "close", 9: "close", 122: "close", 69: "equip", 13: "equip", 82: "drop", 83: "sort", 80: "pipboy", 49: "primary1", 50: "primary2", 88: "unslot" }[e.keyCode];
+    if (act) { e.preventDefault(); if (!e.repeat) actions[act](); }
+    else if (e.keyCode === 38 || e.keyCode === 40) { e.preventDefault(); step(e.keyCode === 38 ? -1 : 1); }
+  });
+})();

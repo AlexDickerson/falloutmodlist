@@ -1,0 +1,26 @@
+# Enemy Awareness
+
+Each enemy knows only what it saw, heard or was told about where you are. In the base game a whole group shares one record of you, at once, and gets your real position through walls for 10 seconds.
+
+- **Losing you.** An enemy follows your real position for 2 seconds after it last detected you, and only while you stay within 3.5 m of that place. After that it acts on the last place it knew.
+- **Shouts.** An enemy that detects you shouts 1.5 seconds later, and every 5 seconds while it still does. Members of its group within 30 m learn where you were as far as the shouter knows, not where you are now. Kill it before it shouts and nobody learns anything.
+- **Noise.** A noise or a shot gives the enemy that hears it a place near it, not your position.
+- **No idea.** An enemy that is in the fight but knows nothing heads for the nearest member of its group that does.
+- **Last seen.** Once no enemy follows you any more, a figure of light stands where they last saw you.
+
+All numbers are first drafts. The Enemy Awareness page in MCM changes them, and its first switch brings back the game's own behavior. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\EnemyAwareness.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\EnemyAwareness\settings.ini`.
+
+## Limits
+
+- Only for enemies that fight the player. Against companions and each other they use the game's behavior.
+- The search after a group loses you is still shared by the group, and so are the choice to fire suppressively and part of the choice of cover. They read the group's record, which follows you only as long as the settings above allow.
+- Enemies look for you every second or two, so tracking times below 2 seconds make them lose you in plain sight.
+- Code that uses your real position without asking either record isn't covered. The log is there to find it.
+
+## How it works
+
+`src/main.cpp` describes the group's record and the enemy's own state, read from a disassembly of 1.10.163. `src/Awareness.h` decides who knows what, and is tested without the game. The plugin replaces calls in the game's code, checks all of them first, and changes nothing if one isn't as expected. There are no scripts and no ESP. The figure uses the game's mannequin and hologram effect, and is never written into a save.
+
+`EnemyAwareness.log` in the F4SE log folder lists when an enemy detects or loses you, each shout and how many heard it, and every 5 seconds what each enemy believes and how far that is from where you are.
+
+Needs Address Library for F4SE Plugins.

@@ -1,0 +1,6 @@
+# Keep copied files byte for byte. MO2 and the game write CRLF, and git must not change that.
+live/** -text
+*.csv text eol=lf
+*.esp binary
+*.esl binary
+*.esm binary

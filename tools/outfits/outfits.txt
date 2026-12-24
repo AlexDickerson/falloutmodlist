@@ -1,0 +1,449 @@
+# Full outfits, one per line. build.py turns this into IronManOutfits.esp and GearTestOutfits.esp.
+#
+#   set NAME = pieces        a group of armor records, used as $NAME
+#   kit NAME = attachments   a group of looks, used as $NAME; members that fit no piece are ignored
+#   gear NAME = slot male female   an accessory the mod has as one attachment per sex, used as +NAME
+#                            among the pieces; it takes a body slot nothing else in the outfit uses
+#   [Container]              test room container for the lines below it
+#   head PIECES              headgear added to the container, to go with the outfits
+#   Name | pieces | looks    looks are optional
+#
+# Pieces and looks are editor IDs. Each piece keeps its own default looks, and a look given here
+# replaces the default one on the same attach point. PIECE/LOOK applies a look to that piece only. * in a look becomes Torso, Arm or Leg.
+# Pieces without any clothes make an armor set: it fills only the armor slots of its pieces (41 to 45),
+# so it is worn over any vault suit or other underarmor that takes loose pieces.
+# Skins marked "Requires free skin pack" in the CROSS and Handmaiden mods are low-res placeholders: the build refuses them.
+# Names must not change once the outfits are in use: IDs are tied to them in ids.json.
+
+set raider = Armor_RaiderMod_Torso Armor_RaiderMod_ArmLeft Armor_RaiderMod_ArmRight Armor_RaiderMod_LegLeft Armor_RaiderMod_LegRight
+set leather = Armor_Leather_Torso Armor_Leather_ArmLeft Armor_Leather_ArmRight Armor_Leather_LegLeft Armor_Leather_LegRight
+set metal = Armor_Metal_Torso Armor_Metal_ArmLeft Armor_Metal_ArmRight Armor_Metal_LegLeft Armor_Metal_LegRight
+set combat = Armor_Combat_Torso Armor_Combat_ArmLeft Armor_Combat_ArmRight Armor_Combat_LegLeft Armor_Combat_LegRight
+set synth = Armor_Synth_Torso Armor_Synth_ArmLeft Armor_Synth_ArmRight Armor_Synth_LegLeft Armor_Synth_LegRight
+set robot = DLC01_Armor_Robot_Torso DLC01_Armor_Robot_ArmLeft DLC01_Armor_Robot_ArmRight DLC01_Armor_Robot_LegLeft DLC01_Armor_Robot_LegRight
+set marine = DLC03_Armor_Marine_Torso DLC03_Armor_Marine_ArmLeft DLC03_Armor_Marine_ArmRight DLC03_Armor_Marine_LegLeft DLC03_Armor_Marine_LegRight
+set trapper = DLC03_Armor_Trapper_Size_B_Torso DLC03_Armor_Trapper_Size_B_ArmLeft DLC03_Armor_Trapper_Size_B_ArmRight DLC03_Armor_Trapper_Size_B_LegLeft DLC03_Armor_Trapper_Size_B_LegRight
+set trapperheavy = DLC03_Armor_Trapper_Size_C_Torso DLC03_Armor_Trapper_Size_C_ArmLeft DLC03_Armor_Trapper_Size_C_ArmRight DLC03_Armor_Trapper_Size_C_LegLeft DLC03_Armor_Trapper_Size_C_LegRight
+set b35c = Armor_HeavyBos_torso Armor_HeavyBos_LArm Armor_HeavyBOS_Rarm Armor_HeavyBoS_LLeg Armor_HeavyBoS_Rleg
+set riot = Armor_Riot_Underarmor Armor_Riot_Torso Armor_Riot_ArmLeft Armor_Riot_ArmRight Armor_Riot_LegLeft Armor_Riot_LegRight
+set enforcer = Armor_Enforcer_Torso Armor_Enforcer_ArmLeft Armor_Enforcer_ArmRight Armor_Enforcer_LegLeft Armor_Enforcer_LegRight
+set recon = CROSSArmor_Bos_Outfit CROSSArmor_Bos_LongCoat CROSSArmor_Bos_Gloves
+set db507 = CROSSArmo_coa_Outfit01 CROSSArmo_coa_Armor_Chest CROSSArmo_coa_Armor_Arm_Left CROSSArmo_coa_Armor_Arm_Right CROSSArmo_coa_Armor_Leg_Left CROSSArmo_coa_Armor_Leg_Right CROSSArmo_coa_Gloves01
+set strigidae = CROSSArmor_CE_Outfit01 CROSSArmor_CE_LongCoat01 CROSSArmor_CE_Gloves01
+set handmaiden = CROSSArmor_hm_Outfit01 CROSSArmor_hm_LongCoat01 CROSSArmor_hm_Gloves01 +hm_straps
+set 2077 = CROSSArmo_77_outfit01 CROSSArmo_77_Overcoat01 CROSSArmo_77_gloves01
+set manhunter = CROSSArmo_mo_outfit01 CROSSArmo_mo_vest01 CROSSArmo_mo_Overcoat01 CROSSArmo_mo_gloves01
+set vertibird = CROSSArmo_bsj_Outfit01 CROSSArmo_bsj_Overcoat CROSSArmo_bsj_gloves
+set iex = CROSSArmo_ret_outfit01 CROSSArmo_ret_gloves01 +iex_belt
+set iexbase = CROSSArmo_ret_outfit01 CROSSArmo_ret_gloves01
+set gtlight = AR500uniform ar500vestsoft ar500GTLeftArmlite ar500GTRightArmlite ar500Gloves
+set gtheavy = AR500BDU ar500vestsoftHeavy_GT ar500GTLeftArm ar500GTRightArm ar500GlovesHeavy
+set gtplates = AR500uniformwoollypully ar500vest_GTPlates ar500GTLeftArmWebbing ar500GTRightwebbing ar500Gloveshightech
+
+set riotplates = Armor_Riot_Torso Armor_Riot_ArmLeft Armor_Riot_ArmRight Armor_Riot_LegLeft Armor_Riot_LegRight
+
+gear bos_belt = 55 CROSSomod_Bos_Underarmor_Belt01_m CROSSomod_Bos_Underarmor_Belt01
+gear bos_pouches = 55 CROSSomod_Bos_Underarmor_Belt02_m CROSSomod_Bos_Underarmor_Belt02
+gear bos_radio = 56 CROSSomod_Bos_Underarmor_Radio01_m CROSSomod_Bos_Underarmor_Radio01
+gear bos_coatbelt = 57 CROSSomod_Bos_Longcoat_Belt01_m CROSSomod_Bos_Longcoat_Belt01
+gear bos_armband = 58 CROSSomod_bos_Longcoat_Armband01_m CROSSomod_bos_Longcoat_Armband01
+gear iex_belt = 55 CROSSomod_Belt_default_m CROSSomod_Belt_default
+gear iex_kellogg = 55 CROSSomod_Belt_kelog_m CROSSomod_Belt_kelog
+gear iex_maskbelt = 55 CROSSomod_Belt_mask_m CROSSomod_Belt_Mask
+gear iex_shirt = 56 CROSSomod_Undershirt_Enabled_m CROSSomod_Undershirt_Enabled
+gear hm_straps = 56 CROSSomod_hm_Torso_suspenders_enabled_m CROSSomod_hm_Torso_suspenders_enabled
+gear ce_neck = 56 CROSSomod_CE_TorsoNeck_EnabledTall_m CROSSomod_CE_TorsoNeck_EnabledTall
+
+kit raider_m = mod_armor_RaiderMod_Torso_Size_B mod_armor_RaiderMod_Arm_Size_B mod_armor_RaiderMod_Leg_Size_B
+kit raider_h = mod_armor_RaiderMod_Torso_Size_C mod_armor_RaiderMod_Arm_Size_C mod_armor_RaiderMod_Leg_Size_C
+kit raider_b = mod_armor_RaiderMod_Torso_Material_4 mod_armor_RaiderMod_Arm_Material_4 mod_armor_RaiderMod_Leg_Material_4
+kit gt_tan = mod_armor_Ar500_clothestan mod_armor_Ar500_clothestanshirt mod_armor_Ar500_kneetan mod_armor_Ar500_Softvesttan mod_armor_Ar500_Softvestpocketcolortan mod_armor_Ar500Arm_paint_Tan mod_armor_Ar500armwebcolorTan mod_armor_Ar500armwebcolorTanheavy mod_armor_Ar500_GloveTan mod_armor_Ar500_paint_Tan_GTplates mod_armor_Ar500_paint_Tan_GTpockets mod_armor_Ar500_paint_Tan_GT mod_armor_Ar500_BackpackcolorTan mod_armor_Ar500beltwebcolortan
+kit gt_green = mod_armor_Ar500_clothesgreen mod_armor_Ar500_clothesGreenshirt mod_armor_Ar500_kneegreen mod_armor_Ar500_SoftvestGreen mod_armor_Ar500_SoftvestpocketcolorGreen mod_armor_Ar500Arm_paint_green mod_armor_Ar500armwebcolorgreen mod_armor_Ar500armwebcolorgreenheavy mod_armor_Ar500_GloveGreen mod_armor_Ar500_paint_Green_GTplates mod_armor_Ar500_paint_Green_GTpockets mod_armor_Ar500_paint_Green_GT mod_armor_Ar500_BackpackcolorsGreen mod_armor_Ar500beltwebcolorgreen
+# The mod has no coyote pants texture, so this kit wears tan ones.
+kit gt_coyote = mod_armor_Ar500_clothestan mod_armor_Ar500_clothesCoyoteshirt mod_armor_Ar500_kneecoyote mod_armor_Ar500_SoftvestCoyote mod_armor_Ar500_SoftvestpocketcolorCoyote mod_armor_Ar500Arm_paint_Coyote mod_armor_Ar500armwebcolorTan mod_armor_Ar500armwebcolorCoyoteheavy mod_armor_Ar500_GloveCoyote mod_armor_Ar500_paint_coyote_GTplates mod_armor_Ar500_paint_coyote_GTpockets mod_armor_Ar500_paint_coyote_GT mod_armor_Ar500_BackpackcolorsCoyote mod_armor_Ar500beltwebcolorCoyote
+kit gt_gunner = $gt_green mod_armor_Ar500_SoftvestGreenGunner mod_armor_Ar500Arm_paint_green_Gunners
+kit gt_mm = $gt_tan mod_armor_Ar500_Softvest_MM
+kit gt_enclave = mod_armor_Ar500_Softvestenclave mod_armor_Ar500Arm_paint_enclavegrey mod_armor_Ar500_paint_Enclave_plates
+kit gt_pockets = mod_armor_Ar500_SoftvestKitloadoutFast mod_armor_Ar500_GTFastMags_lite mod_armor_Ar500_GTFastMags
+kit gt_black = $gt_pockets
+
+[Outfits: Raider armor]
+Raider Armor, Light (Harness) | Armor_Raider_Underwear2 $raider
+Raider Armor, Light (Raider Leathers) | Armor_RaiderMod_Underarmor $raider | mod_armor_RaiderMod_Torso_Size_A3
+Raider Armor, Light (Road Leathers) | Armor_Raider_Underarmor $raider | mod_armor_RaiderMod_Torso_Size_A5
+Raider Armor, Medium (Harness) | Armor_Raider_Underwear2 $raider | $raider_m
+Raider Armor, Medium (Raider Leathers) | Armor_RaiderMod_Underarmor $raider | $raider_m
+Raider Armor, Medium (Road Leathers) | Armor_Raider_Underarmor $raider | $raider_m
+Raider Armor, Heavy (Raider Leathers) | Armor_RaiderMod_Underarmor $raider | $raider_h
+Raider Armor, Heavy (Road Leathers) | Armor_Raider_Underarmor $raider | $raider_h
+Raider Armor, Buttressed | Armor_RaiderMod_Underarmor $raider | $raider_h $raider_b
+Gunner Raider Armor | Armor_GunnerRaiderMod_Underarmor $raider | $raider_m
+Trapper Armor | DLC03_Armor_Trapper_Underarmor $trapper
+Trapper Armor, Heavy | DLC03_Armor_Trapper_Underarmor $trapperheavy
+
+[Outfits: Leather, metal and robot]
+Leather Armor, Light | Armor_Raider_Underarmor $leather
+Leather Armor, Medium | Armor_Raider_Underarmor $leather | mod_armor_Leather_*_Size_B
+Leather Armor, Heavy | Armor_Raider_Underarmor $leather | mod_armor_Leather_*_Size_C
+Leather Armor, Studded | Armor_Raider_Underarmor $leather | mod_armor_Leather_*_Size_C mod_armor_Leather_*_Material_4
+Leather Armor, Shadowed | Armor_Raider_Underarmor $leather | mod_armor_Leather_*_Size_B mod_armor_Leather_*_Material_3B
+Leather Armor, Light (Flannel and Jeans) | Armor_GunnerRustic_Underarmor $leather
+Leather Armor, Medium (Army Fatigues) | ClothesFatiguesPostWar $leather | mod_armor_Leather_*_Size_B
+Metal Armor, Light | Armor_Raider_Underarmor $metal
+Metal Armor, Medium | Armor_Raider_Underarmor $metal | mod_armor_Metal_*_Size_B
+Metal Armor, Heavy | Armor_Raider_Underarmor $metal | mod_armor_Metal_*_Size_C
+Metal Armor, Painted | Armor_Raider_Underarmor $metal | mod_armor_Metal_*_Size_B mod_armor_Metal_*_Material_1
+Metal Armor, Shadowed | Armor_Raider_Underarmor $metal | mod_armor_Metal_*_Size_C mod_armor_Metal_*_Material_2B
+Metal Armor, Polished | Armor_Raider_Underarmor $metal | mod_armor_Metal_*_Size_C mod_armor_Metal_*_Material_4
+Robot Armor, Light | Armor_Raider_Underarmor $robot
+Robot Armor, Medium | Armor_Raider_Underarmor $robot | mod_armor_Metal_*_Size_B
+Robot Armor, Heavy | Armor_Raider_Underarmor $robot | mod_armor_Metal_*_Size_C
+
+[Outfits: Combat and marine]
+head Armor_Combat_Helmet DLC03_Armor_Marine_Helmet
+Combat Armor, Light | ClothesFatiguesPreWar $combat
+Combat Armor, Medium | ClothesFatiguesPreWar $combat | mod_armor_Combat_*_Size_B
+Combat Armor, Heavy | ClothesFatiguesPreWar $combat | mod_armor_Combat_*_Size_C
+Combat Armor, Reinforced | ClothesMilitaryFatigues $combat | mod_armor_Combat_*_Size_B mod_armor_Combat_*_Material_1
+Combat Armor, Fiberglass | ClothesMilitaryFatigues $combat | mod_armor_Combat_*_Size_B mod_armor_Combat_*_Material_2
+Combat Armor, Shadowed | ClothesMilitaryFatigues $combat | mod_armor_Combat_*_Size_B mod_armor_Combat_*_Material_1B
+Combat Armor, Heavy Shadowed | ClothesMilitaryFatigues $combat | mod_armor_Combat_*_Size_C mod_armor_Combat_*_Material_1B
+Combat Armor, Heavy Polymer | ClothesMilitaryFatigues $combat | mod_armor_Combat_*_Size_C mod_armor_Combat_*_Material_3
+Gunner Combat Armor, Light | Armor_GunnerGuard_UnderArmor $combat
+Gunner Combat Armor, Medium | Armor_GunnerGuard_UnderArmor $combat | mod_armor_Combat_*_Size_B
+Gunner Combat Armor, Heavy | Armor_GunnerGuard_UnderArmor $combat | mod_armor_Combat_*_Size_C
+Marine Armor, Zealot | DLC03_Armor_Marine_UnderArmor_Body $marine
+Marine Armor, Assault | DLC03_Armor_Marine_UnderArmor_Body $marine | DLC03_mod_armor_Marine_*_Material_1
+
+[Outfits: Brotherhood of Steel]
+head CROSSArmor_Bos_Helmet CROSSArmor_Bos_Helmet_Officer CROSSArmor_Bos_Glasses CROSSArmor_Bos_Gasmask Armor_Bos_new_Helmet Armor_Bos_new_Helmet_scout Armor_HeavyBoS_Helmettest
+BoS Recon Armor | $recon
+BoS Recon Armor, Officer | $recon | CROSSomod_Bos_Material_Officer
+BoS Recon Armor (No Coat) | CROSSArmor_Bos_Outfit CROSSArmor_Bos_Gloves
+BoS Recon Armor, Officer (No Coat) | CROSSArmor_Bos_Outfit CROSSArmor_Bos_Gloves | CROSSomod_Bos_Material_Officer
+BoS Combat Armor, Light | Armor_BoS_Soldier_Underarmor $combat | mod_armor_Combat_*_Material_0B
+BoS Combat Armor, Medium | Armor_BoS_Soldier_Underarmor $combat | mod_armor_Combat_*_Size_B mod_armor_Combat_*_Material_0B
+BoS Combat Armor, Heavy | Armor_BoS_Knight_Underarmor $combat | mod_armor_Combat_*_Size_C mod_armor_Combat_*_Material_0B
+BoS Combat Armor, Officer | Armor_BoS_Officer_Underarmor $combat | mod_armor_Combat_*_Size_B mod_armor_Combat_*_Material_0B
+BoS Field Armor, Light | Armor_New_Bos_Tshirt Armor_New_Bos_Vest Armor_New_Bos_LegLeftLite Armor_New_Bos_LegRightLite Armor_New_Bos_gloves
+BoS Field Armor, Medium | Armor_New_Bos_Longsleeve Armor_New_Bos_Vest Armor_New_Bos_ArmLeft Armor_New_Bos_ArmRight Armor_New_Bos_LegLeftLite Armor_New_Bos_LegRightLite Armor_New_Bos_gloves
+BoS Field Armor, Heavy | Armor_New_Bos_LongsleeveT Armor_New_Bos_Vest Armor_New_Bos_ArmLeft Armor_New_Bos_ArmRight Armor_New_Bos_LegLeftHeavy Armor_New_Bos_RightLeftHeavy Armor_New_Bos_gloves
+BoS Scout Armor, Light | Armor_New_Bos_Tshirt_scout Armor_New_Bos_Vest_scout Armor_New_Bos_LegLeftLite_scout Armor_New_Bos_LegRightLite_scout Armor_New_Bos_gloves | New_Bos_gloves_Camo
+BoS Scout Armor, Medium | Armor_New_Bos_Longsleeve_scout Armor_New_Bos_Vest_scout Armor_New_Bos_ArmLeft_scout Armor_New_Bos_ArmRight_scout Armor_New_Bos_LegLeftLite_scout Armor_New_Bos_LegRightLite_scout Armor_New_Bos_gloves | New_Bos_gloves_Camo
+BoS Scout Armor, Heavy | Armor_New_Bos_LongsleeveT_scout Armor_New_Bos_Vest_scout Armor_New_Bos_ArmLeft_scout Armor_New_Bos_ArmRight_scout Armor_New_Bos_LegLeftHeavy_scout Armor_New_Bos_RightLeftHeavy_scout Armor_New_Bos_gloves | New_Bos_gloves_Camo
+B-35C Heavy Armor | Armor_BoS_Soldier_Underarmor $b35c
+B-35C Heavy Armor, Grey | Armor_BoS_Soldier_Underarmor $b35c | Heavybos_Paintjob_2_grey
+B-35C Heavy Armor, Outcast | Armor_BoS_Soldier_Underarmor $b35c | Heavybos_Paintjob_3_outcast Heavybos_decal_outcast
+B-35C Heavy Armor, Gunner | Armor_GunnerGuard_UnderArmor $b35c | Heavybos_Paintjob_2_grey Heavybos_decal_gunner_white
+
+[Outfits: Nuka-World gangs]
+head DLC04_Armor_Pack_Light_Helmet DLC04_Armor_Pack_Heavy_Helmet
+Disciples Armor, Light (Wrapped) | DLC04_Armor_Disciples_Underarmor_01 DLC04_Armor_Disciples_Light_Torso DLC04_Armor_Disciples_Light_ArmLeft_01 DLC04_Armor_Disciples_Light_ArmRight_01 DLC04_Armor_Disciples_Light_LegLeft_01 DLC04_Armor_Disciples_Light_LegRight_01
+Disciples Armor, Light (Strapped) | DLC04_Armor_Disciples_Underarmor_02 DLC04_Armor_Disciples_Light_Torso DLC04_Armor_Disciples_Light_ArmLeft_02 DLC04_Armor_Disciples_Light_ArmRight_02 DLC04_Armor_Disciples_Light_LegLeft_02 DLC04_Armor_Disciples_Light_LegRight_02
+Disciples Armor, Heavy (Metal) | DLC04_Armor_Disciples_Underarmor_03 DLC04_Armor_Disciples_Heavy_Torso DLC04_Armor_Disciples_Heavy_ArmLeft_A DLC04_Armor_Disciples_Heavy_ArmRight_A DLC04_Armor_Disciples_Heavy_LegLeft_A DLC04_Armor_Disciples_Heavy_LegRight_A
+Disciples Armor, Heavy (Spiked) | DLC04_Armor_Disciples_Underarmor_04 DLC04_Armor_Disciples_Heavy_Torso DLC04_Armor_Disciples_Heavy_ArmLeft_B DLC04_Armor_Disciples_Heavy_ArmRight_B DLC04_Armor_Disciples_Heavy_LegLeft_B DLC04_Armor_Disciples_Heavy_LegRight_B
+Operators Armor, Light (Belted) | DLC04_Armor_Operators_Underarmor_01 DLC04_Armor_Operators_Light_Torso_01 DLC04_Armor_Operators_Light_ArmLeft_01 DLC04_Armor_Operators_Light_ArmRight_01 DLC04_Armor_Operators_Light_LegLeft DLC04_Armor_Operators_Light_LegRight
+Operators Armor, Light (Plaid Suit) | DLC04_Armor_Operators_Underarmor_02 DLC04_Armor_Operators_Light_Torso_02 DLC04_Armor_Operators_Light_ArmLeft_02 DLC04_Armor_Operators_Light_ArmRight_02 DLC04_Armor_Operators_Light_LegLeft DLC04_Armor_Operators_Light_LegRight
+Operators Armor, Heavy (Bracers) | DLC04_Armor_Operators_Underarmor_03 DLC04_Armor_Operators_Heavy_Torso DLC04_Armor_Operators_Heavy_ArmLeft_A DLC04_Armor_Operators_Heavy_ArmRight_A DLC04_Armor_Operators_Heavy_LegLeft_A DLC04_Armor_Operators_Heavy_LegRight_A
+Operators Armor, Heavy (Full Plate) | DLC04_Armor_Operators_Underarmor_04 DLC04_Armor_Operators_Heavy_Torso DLC04_Armor_Operators_Heavy_ArmLeft_B DLC04_Armor_Operators_Heavy_ArmRight_B DLC04_Armor_Operators_Heavy_LegLeft_B DLC04_Armor_Operators_Heavy_LegRight_B
+Pack Armor, Light (Sweater and Furry Pants) | DLC04_Armor_Pack_Underarmor_04 DLC04_Armor_Pack_Light_Torso DLC04_Armor_Pack_Light_ArmLeft DLC04_Armor_Pack_Light_ArmRight DLC04_Armor_Pack_Light_LegLeft DLC04_Armor_Pack_Light_LegRight
+Pack Armor, Light (Ripped Shirt) | DLC04_Armor_Pack_Underarmor_03 DLC04_Armor_Pack_Light_Torso DLC04_Armor_Pack_Light_ArmLeft DLC04_Armor_Pack_Light_ArmRight DLC04_Armor_Pack_Light_LegLeft DLC04_Armor_Pack_Light_LegRight
+Pack Armor, Heavy (Sweater and Shorts) | DLC04_Armor_Pack_Underarmor_05 DLC04_Armor_Pack_Heavy_Torso DLC04_Armor_Pack_Heavy_ArmLeft DLC04_Armor_Pack_Heavy_ArmRight DLC04_Armor_Pack_Heavy_LegLeft DLC04_Armor_Pack_Heavy_LegRight
+Pack Armor, Heavy (Sweater and Furry Pants) | DLC04_Armor_Pack_Underarmor_04 DLC04_Armor_Pack_Heavy_Torso DLC04_Armor_Pack_Heavy_ArmLeft DLC04_Armor_Pack_Heavy_ArmRight DLC04_Armor_Pack_Heavy_LegLeft DLC04_Armor_Pack_Heavy_LegRight
+
+[Outfits: Guards, riot and Minutemen]
+head Armor_Riot_Helmet Armor_Enforcer_Helmet Armor_Enforcer_PHelmet Armor_Turncoat_GHelmet XXX_Armor_SS_Helmet
+Diamond City Guard Armor | Armor_DCGuard_UnderArmor Armor_DCGuard_TorsoArmor Armor_DCGuard_LArm Armor_DCGuard_RArm
+Diamond City Guard Armor, Light | Armor_DCGuard_UnderArmor Armor_DCGuard_TorsoArmor Armor_DCGuard_LArmUpper Armor_DCGuard_RArmLower
+Vault 111 Security Outfit | Armor_Vault111_Underwear Armor_VaultTecSecurity111
+Vault 111 Security Outfit, Clean | Armor_Vault111Clean_Underwear Armor_VaultTecSecurity111_Clean
+Vault 81 Security Outfit | Armor_Vault81_Underwear Armor_VaultTecSecurity81
+Covenant Security Outfit | Armor_Rustic_Underarmor Armor_VaultTecSecurityCovenant
+Riot Armor, Light | $riot
+Riot Armor, Medium | $riot | mod_armor_Riot_*_Size_B
+Riot Armor, Heavy | $riot | mod_armor_Riot_Torso_Size_B mod_armor_Riot_Arm_Size_C mod_armor_Riot_Leg_Size_C
+Riot Armor, Brotherhood | $riot | mod_armor_Riot_*_Size_B mod_armor_Riot_*_Material_0B RiotArmor_Gorget_Brotherhood RiotArmor_Chest_Knight
+Riot Armor, Gunner | $riot | mod_armor_Riot_*_Size_B mod_armor_Riot_*_Material_0C RiotArmor_Gorget_Gunners RiotArmor_Chest_Gunners
+Riot Armor, Minutemen | $riot | mod_armor_Riot_*_Size_B RiotArmor_Gorget_Minutemen RiotArmor_Chest_Minutemen
+Riot Armor, Enclave | $riot | mod_armor_Riot_*_Size_B mod_armor_Riot_*_Material_1B RiotArmor_Gorget_Enclave RiotArmor_Chest_Enclave
+Enforcer Armor, Light | $enforcer
+Enforcer Armor, Medium | $enforcer | mod_armor_Enforcer_Torso_Size_B mod_armor_Metal_Arm_Size_B mod_armor_Metal_Leg_Size_B
+Enforcer Armor, Heavy | $enforcer | mod_armor_Enforcer_Torso_Size_C mod_armor_Metal_Arm_Size_C mod_armor_Metal_Leg_Size_C
+Enforcer Armor, Unpainted | $enforcer | mod_armor_Enforcer_Torso_Size_B mod_armor_Metal_Arm_Size_B mod_armor_Metal_Leg_Size_B Enforcer_Material_NoPaint
+Turncoat's Armor | Armor_Turncoat_Torso Armor_Turncoat_ArmLeft Armor_Turncoat_ArmRight Armor_Turncoat_LegLeft Armor_Turncoat_LegRight
+Secret Service Armor | XXX_SS_Underwear XXX_Armor_SS_Torso XXX_Armor_SS_ArmLeft XXX_Armor_SS_ArmRight XXX_Armor_SS_LegLeft XXX_Armor_SS_LegRight
+NCR Desert Raven Armor | ASL_DesertRavenA ASL_DesertRavenGlovesA
+
+[Outfits: Institute and Railroad]
+head CROSSArmor_CE_Helmet01 CROSSArmor_CE_Helmet02 CROSSArmo_ret_Hood01 CROSSArmo_ret_Mask01 CROSSArmor_hm_Helmet01
+Synth Armor, Light | Armor_Synth_Underarmor $synth
+Synth Armor, Medium | Armor_Synth_Underarmor $synth | mod_armor_Synth_*_Size_B
+Synth Armor, Heavy | Armor_Synth_Underarmor $synth | mod_armor_Synth_*_Size_C
+Strigidae Courser Armor | $strigidae
+Strigidae Courser Armor, White | $strigidae | CROSSomod_CE_Material_White
+Strigidae Courser Armor (No Coat) | CROSSArmor_CE_Outfit01 CROSSArmor_CE_Gloves01
+IEX Suit | $iex
+IEX Suit, Modern Institute | $iex | CROSSomod_skin_ModernInst CROSSomod_outfitpatch_02_modernInst
+IEX Suit, Synth Retention | $iex | CROSSomod_skin_SRB CROSSomod_outfitpatch_srb
+Handmaiden Outfit | $handmaiden
+Handmaiden Outfit, Tan | $handmaiden | CROSSomod_skin_tan
+Handmaiden Outfit, Open Coat | $handmaiden | CROSSArmor_hm_LongCoat01/CROSSomod_hm_Longcoat_AddonIndex_2
+Chinese Stealth Suit, Battlemaster | unoc_Armor_ChineseStealthSuit unoc_Armor_ChineseBattleMaster
+Chinese Stealth Suit, Wastelander | unoc_Armor_ChineseStealthSuit unoc_Armor_ChineseWastelander
+
+[Outfits: Wasteland specialists]
+head CROSSArmo_coa_Helmet01 CROSSArmo_coa_Mask01 CROSSArmo_mo_hat01 CROSSArmo_mo_mask01 CROSSArmo_bsj_head01 CROSSArmo_77_Headset01 XXX_Stalker_Mask XXX_Stalker_Hood XXX_Modern_Assassin_Mask XXX_Modern_Assassin_Hood 000_Nox_helmet
+Chosen of Atom Armor | $db507 | CROSSomod_DEV_ScriptedAddonIndex_000
+Chosen of Atom Armor, Drab | $db507 | CROSSomod_DEV_ScriptedAddonIndex_000 CROSSomod_skin_Drab
+Chosen of Atom Armor, Army Camo | $db507 | CROSSomod_DEV_ScriptedAddonIndex_000 CROSSomod_skin_ArmyCamo CROSSomod_outfitpatch_Army
+Chosen of Atom Armor, Brotherhood | $db507 | CROSSomod_DEV_ScriptedAddonIndex_000 CROSSomod_skin_BoS CROSSomod_outfitpatch_BoS
+Chosen of Atom Armor, Minutemen | $db507 | CROSSomod_DEV_ScriptedAddonIndex_000 CROSSomod_skin_MM CROSSomod_outfitpatch_Minutemen
+Chosen of Atom Armor, Enclave | $db507 | CROSSomod_DEV_ScriptedAddonIndex_000 CROSSomod_skin_Enclave CROSSomod_outfitpatch_Enclave
+Chosen of Atom Armor (Overcoat) | $db507 CROSSArmo_coa_Overcoat01 | CROSSomod_DEV_ScriptedAddonIndex_100
+Chosen of Atom Armor, Drab (Overcoat) | $db507 CROSSArmo_coa_Overcoat01 | CROSSomod_DEV_ScriptedAddonIndex_100 CROSSomod_skin_Drab
+Mojave Manhunter Outfit | $manhunter
+Mojave Manhunter Outfit, Olive | $manhunter | CROSSomod_skin_Olive
+Mojave Manhunter Outfit, Gunner | $manhunter | CROSSomod_skin_Gunner
+Mojave Manhunter Outfit (Short Duster) | $manhunter | CROSSomod_Overcoat_LengthToggle_Short
+Mojave Manhunter Outfit (No Duster) | CROSSArmo_mo_outfit01 CROSSArmo_mo_vest01 CROSSArmo_mo_gloves01
+Vertibird Flight Suit | $vertibird
+Vertibird Flight Suit, Brotherhood | $vertibird | CROSSomod_skin_BoS
+Vertibird Flight Suit, Enclave | $vertibird | CROSSomod_skin_Enclave
+Vertibird Flight Suit, Brown | $vertibird | CROSSomod_skin_Brown
+2077 Outfit | $2077
+2077 Outfit, Trauma Team | $2077 | CROSSomod_skin_Medic CROSSomod_outfitpatch_medic
+2077 Outfit, Winter | $2077 | CROSSomod_skin_Winter
+Stalker Suit | XXX_Stalker_Suit XXX_Stalker_Jacket XXX_Stalker_Gloves
+Stalker Suit (No Spikes) | XXX_Stalker_Suit XXX_Stalker_Jacket_No_Spikes XXX_Stalker_FingerlessGloves
+Modern Assassin Armor | XXX_Modern_Assassin_Armor XXX_Modern_Assassin_Arm_Left XXX_Modern_Assassin_Arm_Right XXX_Modern_Assassin_KneePads XXX_Modern_Assassin_Gloves
+Nox Armor | 000_Nox_base 000_Nox_vest 000_Nox_elbow_pad_left 000_Nox_elbow_pad_right 000_Nox_kneepad_left 000_Nox_kneepad_right 000_Nox_shoulder_pads 000_Nox_pouches_vest 000_Nox_gloves
+Nox Armor, Light | 000_Nox_base 000_Nox_vest 000_Nox_gloves
+Recon Suit | XXX_Recon_Suit XXX_Recon_Gloves
+Cyberpunk Suit | XXX_CyberPunk_Suit XXX_CyberPunk_Gloves
+
+[Outfits: Military]
+head ar500GTHelmet ar500_Fast_helmet ar500_Infantry_helmet Helmet_Tital_PMC_Fast_Code
+Galac-Tac Light Kit, Black | $gtlight | $gt_black
+Galac-Tac Light Kit, Tan | $gtlight | $gt_tan $gt_pockets
+Galac-Tac Light Kit, Green | $gtlight | $gt_green $gt_pockets
+Galac-Tac Light Kit, Coyote | $gtlight | $gt_coyote $gt_pockets
+Galac-Tac Light Kit, Gunner | $gtlight | $gt_gunner $gt_pockets
+Galac-Tac Light Kit, Minutemen | $gtlight | $gt_mm $gt_pockets
+Galac-Tac Heavy Kit, Black | $gtheavy | $gt_black
+Galac-Tac Heavy Kit, Tan | $gtheavy | $gt_tan $gt_pockets
+Galac-Tac Heavy Kit, Green | $gtheavy | $gt_green $gt_pockets
+Galac-Tac Heavy Kit, Coyote | $gtheavy | $gt_coyote $gt_pockets
+Galac-Tac Heavy Kit, Enclave | $gtheavy | $gt_enclave $gt_pockets
+Galac-Tac Plate Kit, Black | $gtplates | $gt_black
+Galac-Tac Plate Kit, Tan | $gtplates | $gt_tan $gt_pockets
+Galac-Tac Plate Kit, Green | $gtplates | $gt_green $gt_pockets
+Galac-Tac Operator | AR500Operator ar500vestsoft ar500Gloves | $gt_black
+AR500 Vest and Fatigues, Tan | ClothesFatiguesPreWar ar50030x3_sTan
+AR500 Vest and Fatigues, Black | ClothesMilitaryFatigues ar50030x3_sBlack
+AR500 Medic Vest and Fatigues | ClothesFatiguesPreWar ar500Medic_sGreen
+PMC Operator Outfit | Outfit_Tital_PMC_Outfit Outfit_Tital_PMC_Gloves
+PMC Operator Outfit, Black | Outfit_Tital_PMC_Outfit Outfit_Tital_PMC_Gloves | omod_PMC_Outfit_Shirt_Material_Swap_Black omod_PMC_Outfit_Pants_Material_Swap_Black
+PMC Operator Outfit, Olive | Outfit_Tital_PMC_Outfit Outfit_Tital_PMC_Gloves | omod_PMC_Outfit_Shirt_Material_Swap_OD omod_PMC_Outfit_Pants_Material_Swap_OD
+PMC Operator Outfit, Sand | Outfit_Tital_PMC_Outfit Outfit_Tital_PMC_Gloves | omod_PMC_Outfit_Shirt_Material_Swap_Sand omod_PMC_Outfit_Pants_Material_Swap_Sand
+
+[Outfits: BSAA and Umbrella]
+head Helmet_BSAA_Helmet_Re5 Helmet_BSAA_Helmet_Re6 Helmet_BSAA_Headgear_Operator Helmet_USS_Hunk Helmet_USS_RE2R Helmet_UC_Operator Helmet_USS_Alpha_Operator
+BSAA Operator Armor, Black | Outfit_BSAA_Re5_Operator Armor_BSAA_Vest_Standard Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves
+BSAA Operator Armor, Tan | Outfit_BSAA_Re5_Operator Armor_BSAA_Vest_Standard Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves | omod_BSAA_Outfit_Material_Swap_Tan omod_BSAA_Vest_Material_Swap_Tan
+BSAA Operator Armor, Multicam | Outfit_BSAA_Re5_Operator Armor_BSAA_Vest_Standard Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves | omod_BSAA_Outfit_Material_Swap_Multicam omod_BSAA_Vest_Material_Swap_Multicam
+BSAA Operator Armor, Gunner | Outfit_BSAA_Re5_Operator Armor_BSAA_Vest_Standard Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves | omod_BSAA_Outfit_Material_Swap_Gunner omod_BSAA_Vest_Material_Swap_Gunner
+BSAA Operator Armor, Minutemen | Outfit_BSAA_Re5_Operator Armor_BSAA_Vest_Light Outfit_BSAA_Re6_Gloves | omod_BSAA_Outfit_Material_Swap_Minutemen omod_BSAA_Vest_Material_Swap_Tan
+BSAA Infantry Armor, Black | Outfit_BSAA_Re6_Infantry Armor_BSAA_Vest_Standard Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves
+BSAA Infantry Armor, Woodland | Outfit_BSAA_Re6_Infantry Armor_BSAA_Vest_Standard Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves | omod_BSAA_Outfit_Material_Swap_MarpatW omod_BSAA_Vest_Material_Swap_Marpat_Woodland
+BSAA Infantry Armor, ACU | Outfit_BSAA_Re6_Infantry Armor_BSAA_Vest_Standard Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves | omod_BSAA_Outfit_Material_Swap_ACU omod_BSAA_Vest_Material_Swap_ACU
+BSAA Advisor Armor | Outfit_BSAA_ReRev2_Advisor Armor_Re2Rev_Vest_Barry Outfit_BSAA_Re6_Gloves
+USS Delta Team Armor | Outfit_USS_Delta_Team Gloves_USS
+USS 1998 Operator Armor | Outfit_USS_RE2R_Hunk Gloves_USS_RE2R_Hunk
+USS Alpha Team Armor | Outfit_USS_Alpha_Team Gloves_USS
+UC Hunk Armor | Outfit_USS_DMC_Hunk Vest_DMC_UC Gloves_USS_RE2R_Hunk
+UC Operator Armor | Outfit_USS_DMC_Operator Vest_DMC_UC Gloves_USS_RE2R_Hunk | omod_UC_Vest_2
+UC Operator Armor, Heavy Vest | Outfit_USS_DMC_Operator Vest_DMC_UC Gloves_USS_RE2R_Hunk | omod_UC_Vest_4
+
+[Outfits: Gunners]
+head Headgear_Tital_GD_TC_Helmet Headgear_Tital_GO_Cap Headgear_Tital_GD_Gasmask GM_Helmet_0 DT_GunnerCombatHelmet
+Gunner Operator Armor | Outfit_Tital_GO_Outfit_Combat Armor_Tital_GO_Vest Outfit_Tital_GO_Gloves
+Gunner Operator Armor, Black | Outfit_Tital_GO_Outfit_Combat Armor_Tital_GO_Vest Outfit_Tital_GO_Gloves | omod_GO_Outfit_Shirt_Material_Swap_Black omod_GO_Outfit_Pants_Material_Swap_Black omod_GO_Vest_02
+Gunner Operator Armor, Coyote | Outfit_Tital_GO_Outfit_Combat Armor_Tital_GO_Vest Outfit_Tital_GO_Gloves | omod_GO_Outfit_Pants_Material_Swap_Coyote omod_GO_Outfit_Equipement_Material_Swap_Coyote omod_GO_Vest_03
+Gunner Operator Armor, Brotherhood | Outfit_Tital_GO_Outfit_Combat Armor_Tital_GO_Vest Outfit_Tital_GO_Gloves | omod_GO_Outfit_Shirt_Material_Swap_BOS omod_GO_Outfit_Pants_Material_Swap_Black
+Gunner Operator Armor, Minutemen | Outfit_Tital_GO_Outfit_Combat Armor_Tital_GO_Vest Outfit_Tital_GO_Gloves | omod_GO_Outfit_Shirt_Material_Swap_Minute omod_GO_Outfit_Pants_Material_Swap_Blue
+Gunner Operator Armor (Chest Rig) | Outfit_Tital_GO_Outfit_Combat Armor_Tital_GO_Chest_Rig Outfit_Tital_GO_Gloves
+Gunner Operator Armor (Harness) | Outfit_Tital_GO_Outfit_Combat Armor_Tital_GO_Harness Outfit_Tital_GO_Gloves
+Gunner Militia Armor | GM_Outfit_1 GM_Armor_Shoulder GM_Gloves_1
+Gunner Militia Armor, Light Ghillie | GM_Outfit_1 GM_Armor_Shoulder_Ghilie GM_Gloves_1 | omod_FR1_Outfit_3
+Gunner Militia Armor, Heavy Ghillie | GM_Outfit_1 GM_Armor_Shoulder_Ghilie_Heavy GM_Gloves_1 | omod_FR1_Outfit_5
+Gunner Kevlar, Flannel | DT_GunnerUnderArmor1 DT_GunnerKevlarVestV1
+Gunner Kevlar, T-Shirt | DT_GunnerUnderArmor2 DT_GunnerKevlarVestV2
+Gunner Kevlar, Fatigues | DT_GunnerCombatFatigues DT_GunnerKevlarVestV3
+Gunner Kevlar, Recruit | DT_GunnerConscriptOutfit1 DT_GunnerKevlarVestRecruit
+
+[Armor sets: Raider, leather and metal]
+head Armor_Vault111Clean_Underwear Armor_Raider_Underarmor ClothesFatiguesPostWar
+Raider Armor Set, Light | $raider
+Raider Armor Set, Medium | $raider | $raider_m
+Raider Armor Set, Heavy | $raider | $raider_h
+Raider Armor Set, Buttressed | $raider | $raider_h $raider_b
+Trapper Armor Set | $trapper
+Trapper Armor Set, Heavy | $trapperheavy
+Leather Armor Set, Light | $leather
+Leather Armor Set, Medium | $leather | mod_armor_Leather_*_Size_B
+Leather Armor Set, Heavy | $leather | mod_armor_Leather_*_Size_C
+Leather Armor Set, Studded | $leather | mod_armor_Leather_*_Size_C mod_armor_Leather_*_Material_4
+Leather Armor Set, Shadowed | $leather | mod_armor_Leather_*_Size_B mod_armor_Leather_*_Material_3B
+Metal Armor Set, Light | $metal
+Metal Armor Set, Medium | $metal | mod_armor_Metal_*_Size_B
+Metal Armor Set, Heavy | $metal | mod_armor_Metal_*_Size_C
+Metal Armor Set, Painted | $metal | mod_armor_Metal_*_Size_B mod_armor_Metal_*_Material_1
+Metal Armor Set, Shadowed | $metal | mod_armor_Metal_*_Size_C mod_armor_Metal_*_Material_2B
+Metal Armor Set, Polished | $metal | mod_armor_Metal_*_Size_C mod_armor_Metal_*_Material_4
+Robot Armor Set, Light | $robot
+Robot Armor Set, Medium | $robot | mod_armor_Metal_*_Size_B
+Robot Armor Set, Heavy | $robot | mod_armor_Metal_*_Size_C
+
+[Armor sets: Combat, marine and synth]
+head Armor_Vault111Clean_Underwear ClothesMilitaryFatigues DLC03_Armor_Marine_UnderArmor_Body Armor_Synth_Underarmor
+Combat Armor Set, Light | $combat
+Combat Armor Set, Medium | $combat | mod_armor_Combat_*_Size_B
+Combat Armor Set, Heavy | $combat | mod_armor_Combat_*_Size_C
+Combat Armor Set, Reinforced | $combat | mod_armor_Combat_*_Size_B mod_armor_Combat_*_Material_1
+Combat Armor Set, Fiberglass | $combat | mod_armor_Combat_*_Size_B mod_armor_Combat_*_Material_2
+Combat Armor Set, Shadowed | $combat | mod_armor_Combat_*_Size_B mod_armor_Combat_*_Material_1B
+Combat Armor Set, Heavy Shadowed | $combat | mod_armor_Combat_*_Size_C mod_armor_Combat_*_Material_1B
+Combat Armor Set, Heavy Polymer | $combat | mod_armor_Combat_*_Size_C mod_armor_Combat_*_Material_3
+Marine Armor Set, Zealot | $marine
+Marine Armor Set, Assault | $marine | DLC03_mod_armor_Marine_*_Material_1
+Synth Armor Set, Light | $synth
+Synth Armor Set, Medium | $synth | mod_armor_Synth_*_Size_B
+Synth Armor Set, Heavy | $synth | mod_armor_Synth_*_Size_C
+BoS Combat Armor Set, Light | $combat | mod_armor_Combat_*_Material_0B
+BoS Combat Armor Set, Medium | $combat | mod_armor_Combat_*_Size_B mod_armor_Combat_*_Material_0B
+BoS Combat Armor Set, Heavy | $combat | mod_armor_Combat_*_Size_C mod_armor_Combat_*_Material_0B
+
+[Armor sets: Nuka-World gangs]
+head Armor_Vault111Clean_Underwear DLC04_Armor_Disciples_Underarmor_01 DLC04_Armor_Operators_Underarmor_03 DLC04_Armor_Pack_Underarmor_04
+Disciples Armor Set, Light (Wrapped) | DLC04_Armor_Disciples_Light_Torso DLC04_Armor_Disciples_Light_ArmLeft_01 DLC04_Armor_Disciples_Light_ArmRight_01 DLC04_Armor_Disciples_Light_LegLeft_01 DLC04_Armor_Disciples_Light_LegRight_01
+Disciples Armor Set, Light (Strapped) | DLC04_Armor_Disciples_Light_Torso DLC04_Armor_Disciples_Light_ArmLeft_02 DLC04_Armor_Disciples_Light_ArmRight_02 DLC04_Armor_Disciples_Light_LegLeft_02 DLC04_Armor_Disciples_Light_LegRight_02
+Disciples Armor Set, Heavy (Metal) | DLC04_Armor_Disciples_Heavy_Torso DLC04_Armor_Disciples_Heavy_ArmLeft_A DLC04_Armor_Disciples_Heavy_ArmRight_A DLC04_Armor_Disciples_Heavy_LegLeft_A DLC04_Armor_Disciples_Heavy_LegRight_A
+Disciples Armor Set, Heavy (Spiked) | DLC04_Armor_Disciples_Heavy_Torso DLC04_Armor_Disciples_Heavy_ArmLeft_B DLC04_Armor_Disciples_Heavy_ArmRight_B DLC04_Armor_Disciples_Heavy_LegLeft_B DLC04_Armor_Disciples_Heavy_LegRight_B
+Operators Armor Set, Light (Belted) | DLC04_Armor_Operators_Light_Torso_01 DLC04_Armor_Operators_Light_ArmLeft_01 DLC04_Armor_Operators_Light_ArmRight_01 DLC04_Armor_Operators_Light_LegLeft DLC04_Armor_Operators_Light_LegRight
+Operators Armor Set, Light (Plaid) | DLC04_Armor_Operators_Light_Torso_02 DLC04_Armor_Operators_Light_ArmLeft_02 DLC04_Armor_Operators_Light_ArmRight_02 DLC04_Armor_Operators_Light_LegLeft DLC04_Armor_Operators_Light_LegRight
+Operators Armor Set, Heavy (Bracers) | DLC04_Armor_Operators_Heavy_Torso DLC04_Armor_Operators_Heavy_ArmLeft_A DLC04_Armor_Operators_Heavy_ArmRight_A DLC04_Armor_Operators_Heavy_LegLeft_A DLC04_Armor_Operators_Heavy_LegRight_A
+Operators Armor Set, Heavy (Full Plate) | DLC04_Armor_Operators_Heavy_Torso DLC04_Armor_Operators_Heavy_ArmLeft_B DLC04_Armor_Operators_Heavy_ArmRight_B DLC04_Armor_Operators_Heavy_LegLeft_B DLC04_Armor_Operators_Heavy_LegRight_B
+Pack Armor Set, Light | DLC04_Armor_Pack_Light_Torso DLC04_Armor_Pack_Light_ArmLeft DLC04_Armor_Pack_Light_ArmRight DLC04_Armor_Pack_Light_LegLeft DLC04_Armor_Pack_Light_LegRight
+Pack Armor Set, Heavy | DLC04_Armor_Pack_Heavy_Torso DLC04_Armor_Pack_Heavy_ArmLeft DLC04_Armor_Pack_Heavy_ArmRight DLC04_Armor_Pack_Heavy_LegLeft DLC04_Armor_Pack_Heavy_LegRight
+
+[Geared outfits: Brotherhood of Steel]
+head CROSSArmor_Bos_Helmet CROSSArmor_Bos_Helmet_Officer CROSSArmor_Bos_Glasses CROSSArmor_Bos_Gasmask Armor_Bos_new_Helmet Armor_Bos_new_Helmet_scout
+BoS Recon Armor (Short Vest) | $recon +bos_pouches +bos_radio | CROSSArmor_Bos_LongCoat/CROSSomod_Bos_Longcoat_AddonIndex_1
+BoS Recon Armor, Officer (Short Vest) | $recon +bos_pouches +bos_radio | CROSSArmor_Bos_LongCoat/CROSSomod_Bos_Longcoat_AddonIndex_1 CROSSomod_Bos_Material_Officer
+BoS Recon Armor (Long Vest) | $recon +bos_coatbelt +bos_radio | CROSSArmor_Bos_LongCoat/CROSSomod_Bos_Longcoat_AddonIndex_2
+BoS Recon Armor, Officer (Long Vest) | $recon +bos_coatbelt +bos_radio | CROSSArmor_Bos_LongCoat/CROSSomod_Bos_Longcoat_AddonIndex_2 CROSSomod_Bos_Material_Officer
+BoS Recon Armor (Short Coat) | $recon +bos_coatbelt +bos_radio +bos_armband | CROSSArmor_Bos_LongCoat/CROSSomod_Bos_Longcoat_AddonIndex_3
+BoS Recon Armor, Officer (Short Coat) | $recon +bos_coatbelt +bos_radio +bos_armband | CROSSArmor_Bos_LongCoat/CROSSomod_Bos_Longcoat_AddonIndex_3 CROSSomod_Bos_Material_Officer
+BoS Recon Armor (Full Gear) | $recon +bos_coatbelt +bos_radio +bos_armband
+BoS Recon Armor, Officer (Full Gear) | $recon +bos_coatbelt +bos_radio +bos_armband | CROSSomod_Bos_Material_Officer
+BoS Recon Armor (No Coat, Belt and Radio) | CROSSArmor_Bos_Outfit CROSSArmor_Bos_Gloves +bos_pouches +bos_radio
+BoS Field Armor, Medium (Backpack) | Armor_New_Bos_Longsleeve Armor_New_Bos_Vest Armor_New_Bos_ArmLeft Armor_New_Bos_ArmRight Armor_New_Bos_LegLeftLite Armor_New_Bos_LegRightLite Armor_New_Bos_gloves Armor_New_Bos_Scrib_bag
+BoS Field Armor, Heavy (Hard Pack) | Armor_New_Bos_LongsleeveT Armor_New_Bos_Vest Armor_New_Bos_ArmLeft Armor_New_Bos_ArmRight Armor_New_Bos_LegLeftHeavy Armor_New_Bos_RightLeftHeavy Armor_New_Bos_gloves Armor_New_Bos_Troopbag | New_Bos_leg_Kit
+BoS Scout Armor, Medium (Backpack) | Armor_New_Bos_Longsleeve_scout Armor_New_Bos_Vest_scout Armor_New_Bos_ArmLeft_scout Armor_New_Bos_ArmRight_scout Armor_New_Bos_LegLeftLite_scout Armor_New_Bos_LegRightLite_scout Armor_New_Bos_gloves Armor_New_Bos_Scrib_bag_Scout | New_Bos_gloves_Camo
+BoS Scout Armor, Heavy (Hard Pack) | Armor_New_Bos_LongsleeveT_scout Armor_New_Bos_Vest_scout Armor_New_Bos_ArmLeft_scout Armor_New_Bos_ArmRight_scout Armor_New_Bos_LegLeftHeavy_scout Armor_New_Bos_RightLeftHeavy_scout Armor_New_Bos_gloves Armor_New_Bos_Troopbag_scout | New_Bos_gloves_Camo
+
+[Geared outfits: Institute and wasteland]
+head CROSSArmor_CE_Helmet01 CROSSArmo_ret_Hood01 CROSSArmo_ret_Mask01 CROSSArmor_hm_Helmet01 CROSSArmo_coa_Helmet01 CROSSArmo_mo_hat01 CROSSArmo_77_Headset01 XXX_Stalker_Mask 000_Nox_helmet
+Strigidae Courser Armor (Short Coat) | $strigidae +ce_neck | CROSSArmor_CE_LongCoat01/CROSSomod_CE_Longcoat_AddonIndex_3
+Strigidae Courser Armor (Sleeveless Coat) | $strigidae +ce_neck | CROSSArmor_CE_LongCoat01/CROSSomod_CE_Longcoat_AddonIndex_2
+Strigidae Courser Armor, White (Sleeveless Short Coat) | $strigidae +ce_neck | CROSSArmor_CE_LongCoat01/CROSSomod_CE_Longcoat_AddonIndex_4 CROSSomod_CE_Material_White
+IEX Suit (Kellogg) | $iexbase +iex_kellogg | CROSSArmo_ret_outfit01/CROSSomod_Outfit_AddonIndex_2
+IEX Suit (Open Jacket) | $iexbase +iex_belt +iex_shirt | CROSSArmo_ret_outfit01/CROSSomod_Outfit_AddonIndex_3
+IEX Suit (No Jacket) | $iexbase +iex_belt +iex_shirt | CROSSArmo_ret_outfit01/CROSSomod_Outfit_AddonIndex_4
+IEX Suit (Loose, Mask on Belt) | $iexbase +iex_maskbelt | CROSSArmo_ret_outfit01/CROSSomod_Outfit_AddonIndex_6
+Handmaiden Outfit (Short Coat) | $handmaiden | CROSSArmor_hm_LongCoat01/CROSSomod_hm_Longcoat_AddonIndex_3
+Handmaiden Outfit (Short Open Coat) | $handmaiden | CROSSArmor_hm_LongCoat01/CROSSomod_hm_Longcoat_AddonIndex_4
+Handmaiden Outfit, Tan (Cutoff Coat) | $handmaiden | CROSSArmor_hm_LongCoat01/CROSSomod_hm_Longcoat_AddonIndex_5 CROSSomod_skin_tan
+Chosen of Atom Armor (Hooded Overcoat) | $db507 CROSSArmo_coa_Overcoat01 | CROSSomod_DEV_ScriptedAddonIndex_100 CROSSomod_Overcoat_HoodIndex_10
+Chosen of Atom Armor, Drab (Hooded Overcoat) | $db507 CROSSArmo_coa_Overcoat01 | CROSSomod_DEV_ScriptedAddonIndex_100 CROSSomod_Overcoat_HoodIndex_10 CROSSomod_skin_Drab
+Chosen of Atom Armor (Sleeveless Hooded Overcoat) | $db507 CROSSArmo_coa_Overcoat01 | CROSSomod_DEV_ScriptedAddonIndex_100 CROSSomod_Overcoat_HoodIndex_10 CROSSomod_Overcoat_SleevesIndex_2
+Mojave Manhunter Outfit (Sleeveless Duster) | $manhunter | CROSSArmo_mo_Overcoat01/CROSSomod_Overcoat_AddonIndex_2 CROSSomod_OutfitBootsToggle_TuckedPants
+2077 Outfit (Military Boots) | $2077 | CROSSArmo_77_outfit01/CROSSomod_Outfit_AddonIndex_2 CROSSArmo_77_Overcoat01/CROSSomod_Overcoat_AddonIndex_2
+Stalker Suit (Kufia) | XXX_Stalker_Suit XXX_Stalker_Jacket_No_Spikes XXX_Stalker_Gloves XXX_Stalker_Kufia
+Nox Armor, Full Gear | 000_Nox_base 000_Nox_vest 000_Nox_elbow_pad_left 000_Nox_elbow_pad_right 000_Nox_kneepad_left 000_Nox_kneepad_right 000_Nox_shoulder_pads 000_Nox_pouches_vest 000_Nox_gloves 000_Nox_gun_holster
+Cyberpunk Suit (Jacket) | XXX_CyberPunk_Suit XXX_CyberPunk_Gloves XXX_CyberPunk_Jacket
+Cyberpunk Suit (Vest) | XXX_CyberPunk_Suit XXX_CyberPunk_Gloves XXX_CyberPunk_Vest
+Black Widow Suit (Belt) | XXX_Black_Widow_Suit XXX_Black_Widow_Gloves XXX_Black_Widow_Tac_Belt
+Black Widow Suit, Tactical (Belt and Backpack) | XXX_Black_Widow_Suit_Tactical XXX_Black_Widow_Gloves XXX_Black_Widow_Tac_Belt_V2 XXX_Black_Widow_BackPack
+Enforcer Armor, Medium (Backpack) | $enforcer Armor_Enforcer_BackPack | mod_armor_Enforcer_Torso_Size_B mod_armor_Metal_Arm_Size_B mod_armor_Metal_Leg_Size_B
+Enforcer Armor, Heavy (Backpack) | $enforcer Armor_Enforcer_BackPack | mod_armor_Enforcer_Torso_Size_C mod_armor_Metal_Arm_Size_C mod_armor_Metal_Leg_Size_C
+
+[Geared outfits: Military]
+head ar500GTHelmet ar500_Fast_helmet Helmet_Tital_PMC_Fast_Code Helmet_BSAA_Helmet_Re5 Helmet_BSAA_Helmet_Re6 Helmet_USS_Alpha_Operator Armor_Tital_EO_Beret Armor_Tital_EO_Balaclava
+Galac-Tac Light Kit, Black (Assault Pack) | $gtlight ar500Belt ar500Shooterspack | $gt_black mod_armor_Ar500_clothesfull mod_armor_Ar500_armLitefull mod_armor_Ar500_SoftvestKitFullfast mod_armor_Ar500beltfullkit mod_armor_Ar500_Shooterbagpocketrs
+Galac-Tac Light Kit, Tan (Assault Pack) | $gtlight ar500Belt ar500Shooterspack | $gt_tan mod_armor_Ar500_clothesfull mod_armor_Ar500_armLitefull mod_armor_Ar500_SoftvestKitFullfast mod_armor_Ar500beltfullkit mod_armor_Ar500_Shooterbagpocketrs
+Galac-Tac Light Kit, Green (Assault Pack) | $gtlight ar500Belt ar500Shooterspack | $gt_green mod_armor_Ar500_clothesfull mod_armor_Ar500_armLitefull mod_armor_Ar500_SoftvestKitFullfast mod_armor_Ar500beltfullkit mod_armor_Ar500_Shooterbagpocketrs
+Galac-Tac Light Kit, Green (Medic) | $gtlight ar500Belt ar500Largebackpack | $gt_green mod_armor_Ar500_clothesKneeonly mod_armor_Ar500_SoftvestKitloadoutMedic mod_armor_Ar500beltfullkitdropholster mod_armor_Ar500_Largebackpackpocketrs
+Galac-Tac Heavy Kit, Black (Large Pack) | $gtheavy ar500Belt ar500Largebackpack | $gt_black mod_armor_Ar500_clothesfull mod_armor_Ar500_armheavyfull mod_armor_Ar500_GTMATA_lite mod_armor_Ar500beltfullkit mod_armor_Ar500_Largebackpackpocketrs
+Galac-Tac Heavy Kit, Tan (Large Pack) | $gtheavy ar500Belt ar500Largebackpack | $gt_tan mod_armor_Ar500_clothesfull mod_armor_Ar500_armheavyfull mod_armor_Ar500_GTMATA_lite mod_armor_Ar500beltfullkit mod_armor_Ar500_Largebackpackpocketrs
+Galac-Tac Heavy Kit, Coyote (Large Pack) | $gtheavy ar500Belt ar500Largebackpack | $gt_coyote mod_armor_Ar500_clothesfull mod_armor_Ar500_armheavyfull mod_armor_Ar500_GTMATA_lite mod_armor_Ar500beltfullkit mod_armor_Ar500_Largebackpackpocketrs
+Galac-Tac Heavy Kit, Black (Breacher) | $gtheavy ar500Belt | $gt_black mod_armor_Ar500_clothesfull mod_armor_Ar500_armheavyfull_shells mod_armor_Ar500_GTduty_lite mod_armor_Ar500beltfullkitLeft
+Galac-Tac Heavy Kit, Enclave (Tactical) | $gtheavy ar500Belt | $gt_enclave mod_armor_Ar500_clothesfull mod_armor_Ar500_armheavyfull mod_armor_Ar500_GTEXT_lite mod_armor_Ar500beltfullENC
+BSAA Operator Armor, Black (Backpack) | Outfit_BSAA_Re5_Operator Armor_BSAA_Vest_Standard Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves Armor_BSAA_Neck_Armor Backpack_BSAA_Medium
+BSAA Operator Armor, Tan (Backpack) | Outfit_BSAA_Re5_Operator Armor_BSAA_Vest_Standard Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves Armor_BSAA_Neck_Armor Backpack_BSAA_Medium | omod_BSAA_Outfit_Material_Swap_Tan omod_BSAA_Vest_Material_Swap_Tan omod_BSAA_Accessories_Material_Swap_Tan
+BSAA Infantry Armor, Woodland (Heavy Pack) | Outfit_BSAA_Re6_Infantry Armor_BSAA_Vest_Standard Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves Armor_BSAA_Neck_Armor Backpack_BSAA_Heavy | omod_BSAA_Outfit_Material_Swap_MarpatW omod_BSAA_Vest_Material_Swap_Marpat_Woodland omod_BSAA_Accessories_Material_Swap_OD
+BSAA Operator Armor (Assault Loadout) | Outfit_BSAA_Re5_Operator Armor_BSAA_Loadout Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves | omod_BSAA_Loadout_Operator_Assault
+BSAA Operator Armor (Medic Loadout) | Outfit_BSAA_Re5_Operator Armor_BSAA_Loadout Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves | omod_BSAA_Loadout_Operator_Medic
+BSAA Operator Armor (Support Loadout) | Outfit_BSAA_Re5_Operator Armor_BSAA_Loadout Armor_BSAA_Pad Outfit_BSAA_Re6_Gloves | omod_BSAA_Loadout_Operator_Support
+BSAA Advisor Armor (Backpack) | Outfit_BSAA_ReRev2_Advisor Armor_Re2Rev_Vest_Barry Outfit_BSAA_Re6_Gloves Backpack_BSAA_Advisor
+USS Alpha Team Armor (Specialist) | Outfit_USS_Alpha_Team Gloves_USS | omod_USS_Outfit_Alpha_Team_Specialist
+USS Alpha Team Armor (Leader) | Outfit_USS_Alpha_Team Gloves_USS | omod_USS_Outfit_Alpha_Team_Leader
+USS Alpha Team Armor (Lone Wolf) | Outfit_USS_Alpha_Team Gloves_USS | omod_USS_Outfit_Alpha_Team_LoneWolf
+PMC Operator Outfit (Second Vest) | Outfit_Tital_PMC_Outfit Outfit_Tital_PMC_Gloves | omod_PMC_Outfit_Vest_With_2
+PMC Operator Outfit (Suit) | Outfit_Tital_PMC_Outfit Outfit_Tital_PMC_Gloves | omod_PMC_Outfit_Vest_With_Suit
+PMC Operator Outfit (Suit, Second Vest) | Outfit_Tital_PMC_Outfit Outfit_Tital_PMC_Gloves | omod_PMC_Outfit_Vest_With_Suit_2
+Enclave Operator Outfit | Outfit_Tital_EO_Outfit Armor_Tital_EO_GPS_Arm
+Enclave Operator Outfit (Harness) | Outfit_Tital_EO_Outfit Armor_Tital_EO_GPS_Arm | omod_EO_Outfit_01
+Enclave Operator Outfit (Chest Rig) | Outfit_Tital_EO_Outfit Armor_Tital_EO_GPS_Arm | omod_EO_Outfit_10
+Enclave Operator Outfit (Chest Rig, Geared) | Outfit_Tital_EO_Outfit Armor_Tital_EO_GPS_Arm | omod_EO_Outfit_11
+
+[Geared outfits: Gunners]
+head Headgear_Tital_GD_TC_Helmet Headgear_Tital_GO_Cap Headgear_Tital_GD_Gasmask GM_Helmet_0 DT_GunnerCombatHelmet
+Gunner Operator Armor (Geared) | Outfit_Tital_GO_Outfit_Combat Armor_Tital_GO_Vest Outfit_Tital_GO_Gloves Outfit_Tital_GO_Watch | omod_GO_Outfit_02 omod_GO_Vest_02
+Gunner Operator Armor, Black (Geared) | Outfit_Tital_GO_Outfit_Combat Armor_Tital_GO_Vest Outfit_Tital_GO_Gloves Outfit_Tital_GO_Watch | omod_GO_Outfit_04 omod_GO_Vest_02 omod_GO_Outfit_Shirt_Material_Swap_Black omod_GO_Outfit_Pants_Material_Swap_Black
+Gunner Operator Armor (Chest Rig, Rolled Sleeves) | Outfit_Tital_GO_Outfit_Combat Armor_Tital_GO_Chest_Rig Outfit_Tital_GO_Gloves Outfit_Tital_GO_Watch | omod_GO_Outfit_05
+Gunner Operator Armor (Harness and Holster) | Outfit_Tital_GO_Outfit_Combat Armor_Tital_GO_Harness Outfit_Tital_GO_Gloves Outfit_Tital_GO_Watch | omod_GO_Outfit_03 omod_GO_Harness_02
+Gunner Militia Armor (Harness) | GM_Outfit_1 GM_Armor_Shoulder GM_Gloves_1 | omod_FR1_Outfit_7
+Gunner Militia Armor (Rolled Sleeves) | GM_Outfit_1 GM_Armor_Shoulder GM_Gloves_1 | omod_FR1_Outfit_6
+Gunner Militia Armor (Riot Control) | GM_Outfit_1 GM_Armor_Shoulder GM_Gloves_1 | omod_FR1_Outfit_5
+Gunner Militia Armor (Heavy Riot Control) | GM_Outfit_1 GM_Armor_Shoulder GM_Gloves_1 | omod_FR1_Outfit_2
+Gunner Militia Armor (Radio Pack) | GM_Outfit_1 GM_Armor_Shoulder GM_Gloves_1 GM_Backpack_1 | omod_FR1_Outfit_1
+Gunner Militia Armor (Heavy, Backpack) | GM_Outfit_1 GM_Armor_Shoulder GM_Gloves_1 GM_Backpack_2 | omod_FR1_Outfit_4
+Gunner Kevlar, Fatigues (Ammo Pack) | DT_GunnerCombatFatigues DT_GunnerKevlarVestV3 DT_GunnerBackpackAmmo
+Gunner Kevlar, Fatigues (Medic Pack) | DT_GunnerCombatFatigues DT_GunnerKevlarVestV3 DT_GunnerBackpackMedical
+Gunner Kevlar, Flannel (Scout Pack) | DT_GunnerUnderArmor1 DT_GunnerKevlarVestV1 DT_GunnerBackpackScout
+Gunner Kevlar, Recruit (Standard Pack) | DT_GunnerConscriptOutfit1 DT_GunnerKevlarVestRecruit DT_GunnerBackpackStandard
+
+[Armor sets: Brotherhood, riot and military]
+head Armor_Vault111Clean_Underwear Armor_BoS_Soldier_Underarmor Armor_Riot_Underarmor AR500uniform
+BoS Field Armor Set, Medium | Armor_New_Bos_Vest Armor_New_Bos_ArmLeft Armor_New_Bos_ArmRight Armor_New_Bos_LegLeftLite Armor_New_Bos_LegRightLite
+BoS Field Armor Set, Heavy | Armor_New_Bos_Vest Armor_New_Bos_ArmLeft Armor_New_Bos_ArmRight Armor_New_Bos_LegLeftHeavy Armor_New_Bos_RightLeftHeavy
+BoS Scout Armor Set, Medium | Armor_New_Bos_Vest_scout Armor_New_Bos_ArmLeft_scout Armor_New_Bos_ArmRight_scout Armor_New_Bos_LegLeftLite_scout Armor_New_Bos_LegRightLite_scout
+BoS Scout Armor Set, Heavy | Armor_New_Bos_Vest_scout Armor_New_Bos_ArmLeft_scout Armor_New_Bos_ArmRight_scout Armor_New_Bos_LegLeftHeavy_scout Armor_New_Bos_RightLeftHeavy_scout
+B-35C Heavy Armor Set | $b35c
+B-35C Heavy Armor Set, Grey | $b35c | Heavybos_Paintjob_2_grey
+B-35C Heavy Armor Set, Outcast | $b35c | Heavybos_Paintjob_3_outcast Heavybos_decal_outcast
+B-35C Heavy Armor Set, Gunner | $b35c | Heavybos_Paintjob_2_grey Heavybos_decal_gunner_white
+Riot Armor Set, Light | $riotplates
+Riot Armor Set, Medium | $riotplates | mod_armor_Riot_*_Size_B
+Riot Armor Set, Heavy | $riotplates | mod_armor_Riot_Torso_Size_B mod_armor_Riot_Arm_Size_C mod_armor_Riot_Leg_Size_C
+Riot Armor Set, Brotherhood | $riotplates | mod_armor_Riot_*_Size_B mod_armor_Riot_*_Material_0B RiotArmor_Gorget_Brotherhood RiotArmor_Chest_Knight
+Riot Armor Set, Gunner | $riotplates | mod_armor_Riot_*_Size_B mod_armor_Riot_*_Material_0C RiotArmor_Gorget_Gunners RiotArmor_Chest_Gunners
+Riot Armor Set, Minutemen | $riotplates | mod_armor_Riot_*_Size_B RiotArmor_Gorget_Minutemen RiotArmor_Chest_Minutemen
+Riot Armor Set, Enclave | $riotplates | mod_armor_Riot_*_Size_B mod_armor_Riot_*_Material_1B RiotArmor_Gorget_Enclave RiotArmor_Chest_Enclave
+Galac-Tac Light Armor Set, Black | ar500vestsoft ar500GTLeftArmlite ar500GTRightArmlite | $gt_black
+Galac-Tac Heavy Armor Set, Black | ar500vestsoftHeavy_GT ar500GTLeftArm ar500GTRightArm | $gt_black
+Galac-Tac Light Armor Set, Tan | ar500vestsoft ar500GTLeftArmlite ar500GTRightArmlite | $gt_tan $gt_pockets
+Galac-Tac Heavy Armor Set, Tan | ar500vestsoftHeavy_GT ar500GTLeftArm ar500GTRightArm | $gt_tan $gt_pockets
+Galac-Tac Light Armor Set, Green | ar500vestsoft ar500GTLeftArmlite ar500GTRightArmlite | $gt_green $gt_pockets
+Galac-Tac Heavy Armor Set, Green | ar500vestsoftHeavy_GT ar500GTLeftArm ar500GTRightArm | $gt_green $gt_pockets

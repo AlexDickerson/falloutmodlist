@@ -1,0 +1,58 @@
+# Field Inventory
+
+A test panel for a new inventory screen, drawn by [PrismaUI F4](https://www.nexusmods.com/fallout4/mods/105454). It also limits the player to a few weapon slots.
+
+Test only: leave it out of the released list. The Pip-Boy and FallUI stay as they are, but Tab opens the panel instead.
+
+- **Tab** opens it, and Escape or Tab closes it. This is whatever key the game's controls have for the Pip-Boy. Holding it still switches the light. On a gamepad the button keeps opening the Pip-Boy, because the panel has no gamepad controls.
+- **P** opens the Pip-Boy, also from the panel. The game's own shortcuts to the map, quests and so on still work. From the panel the DLL presses the Pip-Boy key for the game once the game runs again. If the Pip-Boy sticks while opening, it is called off after four seconds and the controls come back. MCM has a page to change the key or to give Tab back to the Pip-Boy.
+- **F11** opens and closes it too. The game is paused while it is open. Change this key in `F4SE/Plugins/FieldInventory.ini`, which is read when the game starts.
+- The item under the mouse is selected, in the list and in the equipment slots. The arrow keys work too.
+- **E**, Enter or a double click equips or takes off the selected weapon or armor, and uses aid. The card shows what an aid item would do to you now. Notes and holotapes need the Pip-Boy.
+- **R** drops an item. For a stack it asks how many: left and right change that by 1, up and down by 10, A takes all. Quest items and keys can't be dropped.
+- Damage and armor are the item's own numbers, attachments included, without perks. A gun's damage includes its standard round, not one picked with AmmoSwitch. Energy and other damage types follow after a plus sign. Range is in meters, at 70 game units each.
+- Attachments named "Standard" or "None" are not listed.
+- Armor says "Damage Threshold", like the item cards do.
+
+## Weapon slots
+
+You can use two primaries, a sidearm, a small melee weapon and a throwable. Everything else in the backpack is loot, limited only by weight. `bLimit=0` in the ini turns the limit off.
+
+- **In the panel**, E draws a weapon and gives it a slot. If all its slots are taken, the weapon in hand gives way, or else the first slot does. **1** and **2** put a gun in that primary slot without drawing it, and **X** empties a slot.
+- **The Pip-Boy, quick keys and containers** can only equip what has a slot. Outside combat, a weapon takes a free slot by itself; when there is none, the game says so and equips nothing.
+- **In combat** the slots are locked. Weapons in them can be drawn and put away, others can't be used.
+- **Sidearms** are flagged one by one, with the keyword `IronMan_Sidearm` (000900 in `WeaponBalance.esp`). While that record is missing, `F4SE/Plugins/FieldInventory_Sidearms.txt` is used instead. A full-auto receiver or a rifle stock turns a sidearm into a primary.
+- **Every other gun and two-handed melee weapon** is a primary.
+- A slot remembers the gun and its attachments. Changing the gun at a workbench empties its slot, and the changed gun takes it again when you equip it.
+- The slots are saved with the game. Only the player is limited.
+- Scripts that equip a weapon directly are not stopped. The log says when a weapon is equipped without a slot.
+
+## How it works
+
+The DLL lists each stack in the player's inventory as one row and sends the rows to the page as JSON. A row stands for one stack, so two copies with different attachments are two rows. To equip, use or drop, the DLL looks up where that stack is now and calls the functions that the Pip-Boy uses, which make the game's own checks and show its messages. Before armor goes on, it takes off whatever is worn in the same body slots, because the game misses that while the panel has it paused.
+
+| Address ID (1.10.163) | What it is |
+| --- | --- |
+| 332489 | Equip or unequip a stack by inventory handle, or use an aid item. Called from the Pip-Boy's item code (591762) and `FavoritesManager::UseQuickkeyItem` (303130) |
+| 332489 + 17A | In there, the question whether the item may be equipped. The slot rules answer here. Power Armor Weapons hooks the same call, and each passes the question on to the other |
+| 332489 + 1CF | In there, the general "can't equip" message, replaced by ours when a slot is the reason |
+| 181358 + 23F | `PipboyHandler::OnButtonEvent`, where it opens the Pip-Boy after a short press. The panel opens here instead. Terminals, holotapes and scripts don't come through here |
+| 311743 | Drop part of a stack, as the Pip-Boy's drop command (932935) does. It refuses quest items and keys with the game's messages |
+| 1375091 | Load a texture. PrismaUI uses it too |
+| 948534, 1214840 | Get and give back an inventory handle. Used as in 461874 |
+
+All were checked in the 1.10.163 disassembly.
+
+The page is plain HTML and JavaScript in `data/FieldInventory/PrismaUI_F4/views/FieldInventory/`. PrismaUI can also draw the item's 3D model from the model files of the weapon and its attachments; if that fails, a drawing stays.
+
+PrismaUI joins the parts of a gun itself, but keeps each part's own position, which the game drops when it attaches the part, and leaves out base models without a shape. About a hundred guns had a part in the wrong place because of that, the G3 most visibly. So the DLL reads the attachment points, works out where the game puts each part (`src/Parts.h`), and gives PrismaUI one extra model with nothing to see that offers exactly those places. These files are about 1 KB each and go to `Data/Meshes/FieldInventory` (MO2's overwrite folder), one for each arrangement of parts; deleting them is safe.
+
+PrismaUI ignores the palettes that color some of the game's own guns, such as the 10mm pistol, so those would come out nearly white. So the DLL has the graphics card color the texture the way the game does, once (`src/Bake.cpp`), and tells PrismaUI to use a copy of the material with that texture (`src/Palette.h`). The copies go to `Data/Textures/FieldInventory` and `Data/Materials/FieldInventory` (MO2's overwrite folder), up to 6 MB for each texture. Delete them after changing the texture mods of such a gun. If a copy can't be made, the panel shows the gun darker instead. Colors come from the gun's own material: paint from a weapon mod isn't shown.
+
+PrismaUI works on models only in frames where the page changed. The page therefore keeps changing one invisible element until all its models are done; without that, a model can wait until the mouse moves.
+
+PrismaUI draws models without smoothing their edges, at 512 pixels by default. `F4SE/Plugins/PrismaUI_ModelPreview.ini` raises that to 1400, twice the size a gun has on a 4K screen, so that shrinking it smooths the edges. The setting applies to every PrismaUI panel.
+
+Needs PrismaUI F4 and Address Library for F4SE Plugins. Without PrismaUI the panel stays off and the log says so. The log is `FieldInventory.log` in the F4SE log folder; page errors go there too.
+
+`src/PrismaUI_F4_API.h` is PrismaUI's own header, unchanged, which its authors offer for copying into other projects. The font is Roboto Condensed, under the license in `fonts/OFL.txt`. It is built into `fonts.css`, because PrismaUI 2.2.1.4 never loaded it as a separate file in the game.

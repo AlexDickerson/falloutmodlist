@@ -1,0 +1,491 @@
+# Gun families, made by tools/gun-families/build.py. Read by our script extender plugins.
+# plugin|form ID in that plugin|family|name. The name is only for the reader.
+# A gun that isn't listed has no family. Lines for mods that aren't installed are skipped.
+
+# Bolt and lever actions, single shots
+ax50.esp|000F99|bolt|AI AX50
+t6m_whalegun.esp|000617|bolt|C115 Eraser
+escape from boston - m200 intervention.esp|000F99|bolt|Cheytac M200 Intervention
+cwvarmintrifle.esp|00067A|bolt|Circuit Breaker
+dakfr2.esp|000021|bolt|Croque Monsieur
+escape from boston - srsa2.esp|000F9A|bolt|Desert Tech SRS
+l96a1.esp|00006E|bolt|Eliminator
+t6m_whalegun.esp|000D80|bolt|Enola Gay
+dakfr2.esp|000020|bolt|Fait Accompli
+dakfr2.esp|000002|bolt|FR F2
+cwmakeshiftscoutrifle.esp|000007|bolt|Handmade Scout Rifle
+t6m_whalegun.esp|000615|bolt|Harkonnen III
+fallout4.esm|04F46A|bolt|Hunting Rifle
+skb_riflesrebirth.esp|000101|bolt|IFAM-50
+l96a1.esp|000F9A|bolt|L96A1
+leeenfieldno4mki.esp|0000A2|bolt|Lee-Enfield
+leeenfieldno4mki.esp|000F99|bolt|Lee-Enfield
+dlccoast.esm|02C8B0|bolt|Lever Action Rifle
+cwmakeshiftscoutrifle.esp|000028|bolt|Longshot
+t6m_whalegun.esp|0003EE|bolt|M20A1 Anti-Tank Rifle
+cwvarmintrifle.esp|000FA2|bolt|Marlin 22 40
+mcmillancs5.esp|000FA8|bolt|McMillan CS5
+mosin.esp|000F99|bolt|Mosin Nagant
+spadia_amr.esp|000002|bolt|PGM Hecate II
+fallout4.esm|14831A|bolt|Pipe Bolt-Action
+dak20mm.esp|000F99|bolt|PTRD-41
+escape from boston - m200 intervention.esp|0000B7|bolt|Puncture
+dakvintagerepeater.esp|000F10|bolt|Quick Silver
+cwmakeshiftscoutrifle.esp|000027|bolt|Quincy's Last Stand
+remington700.esp|000F99|bolt|Remington 700
+dakrollingblock.esp|000005|bolt|Rolling Block Rifle
+t6m_expressrifle.esp|000804|bolt|Springfield model 1910
+tumba_gunner_collection.esp|0009BA|bolt|Sudden Death
+combinedarmsnv.esp|04760D|bolt|SV-98
+t6m_whalegun.esp|0005DF|bolt|Telefrag Rifle
+spadia_amr.esp|000087|bolt|The Classic
+dakvintagerepeater.esp|000F11|bolt|The Final Breath
+dak20mm.esp|00003A|bolt|The Headhunter
+dakrollingblock.esp|00001B|bolt|The Sharpshooter
+t6m_whalegun.esp|000616|bolt|Whalegun
+dakvintagerepeater.esp|000F0D|bolt|Winchester Model 1866
+[cod]bo6erie.esp|000001|bolt|Winchester Model 1895
+
+# Full-power rifles that reload themselves
+dakfal.esp|00002B|semi|Anchorage Campaign Rifle
+cwm82.esp|000742|semi|Barret M82A1
+combinedarmsnv.esp|0123A3|semi|Barrett M82A1
+rytecamr.esp|000800|semi|Barrett XM109
+m1garand.esp|000860|semi|Blue Betty
+mwiistango25.esp|000A11|semi|Boneshaker
+diadks.esp|000071|semi|Chuck's Memento
+diadks.esp|000070|semi|Circle of Steel
+combatrifleattachment+weaponryexpansion.esp|000F9B|semi|Co-Battle Rifle
+cwm82.esp|0005CD|semi|Cobra Assault Cannon
+cwrangemaster.esp|000741|semi|Colt Rangemaster
+cwwa2000.esp|000886|semi|Contract Killer
+combatrifleattachment+weaponryexpansion.esp|00008B|semi|Counter Assault Rifle
+escape from boston - kac sr-25.esp|0003A9|semi|Death Squad
+classicsniper.esp|000800|semi|DKS-501
+diadks.esp|000043|semi|DKS-501
+combatrifleattachment+weaponryexpansion.esp|00014F|semi|Double Trouble
+alphacccamike14.esp|000800|semi|EBR-14
+em2.esp|000F99|semi|EM-2
+dakfal.esp|000006|semi|FN FAL
+schotel22.esp|0009CD|semi|FN SCAR
+escape from boston - kac sr-25.esp|000081|semi|HK G28
+g3family.esp|000F99|semi|HK G3
+skb_riflesrebirth.esp|000088|semi|IF54
+dakrevolverrifle.esp|00002A|semi|Impaciencia
+t6m_payloadrifle.esp|000623|semi|Intervention
+escape from boston - kac sr-25.esp|00027B|semi|Jager
+m1garand.esp|000F99|semi|M1 Garand
+escape from boston - springfield m14.esp|000800|semi|M14
+m1a.esp|000F9A|semi|M1A Rifle
+cwrangemaster.esp|000621|semi|Manhunter
+efbwatchman.esp|000F99|semi|OMEN Watchman
+dakrevolverrifle.esp|00000B|semi|Pieper M1893
+cwrangemaster.esp|000E4A|semi|Rangemaster
+diadks.esp|000072|semi|Rifle of Independence
+g3family.esp|0000B7|semi|Salvation
+cwm82.esp|000322|semi|Snake Eyes
+escape from boston - kac sr-25.esp|0000D0|semi|SR-25
+mwiistango25.esp|000F99|semi|SR-25
+svd.esp|000003|semi|SVD
+svt40.esp|000F99|semi|SVT-40
+svt40.esp|0008C0|semi|SVT40Blue
+svt40.esp|0008AC|semi|SVT40Red
+schotel22.esp|0009E8|semi|TAQ-17
+schotel22.esp|0009CE|semi|TAQ-M
+dakfal.esp|00001A|semi|The Right Arm
+dakfal.esp|000031|semi|The Scavenger
+m1garand.esp|000852|semi|This Machine
+spadia_amr.esp|000088|semi|Tunnel Snakes Special
+cwwa2000.esp|000074|semi|Walther WA 2000
+schotel22.esp|000840|semi|Warfighter
+
+# 5.56 rifles, AKs and other light rifles
+aac_honeybadger.esp|000FD7|assault|AAC Honey Badger
+mwiiiacharlie.esp|000001|assault|ACR
+tactical acr.esp|00002C|assault|ACR
+[cod]bo6_aeasy.esp|000F99|assault|AEK-973
+ak5c.esp|000F99|assault|Ak 5C
+mw1akilo47.esp|000236|assault|AK-103
+zenit.esp|000254|assault|AK-12
+mw1akilo47.esp|000001|assault|AK-47
+mw1akilo47.esp|000235|assault|AK-74
+zenit.esp|00032B|assault|AK-74M
+krebs.esp|000FA4|assault|AK-Krebs
+mw1akilo47.esp|0002A1|assault|AK103 (Dust Cover removed)
+combinedarmsnv.esp|047465|assault|AKM
+mw1akilo47.esp|000234|assault|AKM
+zenit.esp|00016F|assault|AKM
+f4nvservicerifleredux.esp|0009E4|assault|All American
+am17.esp|000824|assault|AM-17
+cwar180.esp|000FAA|assault|AR-180
+9x39project.esp|00084E|assault|AS Val
+combinedarmsnv.esp|00704A|assault|AS Val
+mwvalpha.esp|000001|assault|AS Val
+fallout4.esm|00463F|assault|Assault Rifle
+f4nvservicerifleredux.esp|000944|assault|Atom's Glory
+bullpupbozar.esp|0008A7|assault|Azrael
+bo24coslo.esp|000953|assault|BETA
+bullpupbozar.esp|0008A0|assault|Blast from the Past
+ak5c.esp|0009F6|assault|Blue Bird
+bullpupbozar.esp|000847|assault|Bozar
+wzxm4.esp|000287|assault|CAR-15
+bo24coslo.esp|000F99|assault|Colt 723
+wzxm4.esp|000001|assault|Colt Commando
+f4nvservicerifleredux.esp|000800|assault|Colt Model 715
+f4nvservicerifleredux.esp|00081E|assault|Colt Model 715-P
+fallout4.esm|0DF42E|assault|Combat Rifle
+skstype56.esp|0009A7|assault|Decapitalist
+factor.esp|00081B|assault|Factor
+[cod]bo6_fresno.esp|000F99|assault|FAMAS
+giat_famas.esp|000FF1|assault|FAMAS
+[cod]bo6_fresno.esp|00018D|assault|FAMAS Arcade
+[cod]bo6_fresno.esp|00017C|assault|FAMAS Lockdown
+f2000.esp|000FF1|assault|FN F2000
+escape from boston - fn scar-l.esp|000FD7|assault|FN MK16
+escape from boston - fn scar-l.esp|000166|assault|FN SCAR-SC
+dakhydecarbine.esp|00003A|assault|Freedom Fighter
+mw1akilo47.esp|0001BA|assault|Golden Dragon
+wzxm4.esp|0002BE|assault|Great Pacific
+mw1akilo47.esp|0001C0|assault|Grizzled
+f4nvservicerifleredux.esp|0009A4|assault|Handmade Gauss Rifle
+dlcnukaworld.esm|033B60|assault|Handmade Rifle
+dakm43.esp|000038|assault|Heatseeker
+g11.esp|000F99|assault|HK G11
+combinedarmsnv.esp|00818C|assault|HK G36
+escape from boston - g36.esp|000F9E|assault|HK G36
+g36complex.esp|000F9E|assault|HK G36
+ghbadger.esp|000F99|assault|Honey Badger
+dakwin1907.esp|00008B|assault|Hurt Me Plenty
+dakrugerrifles.esp|00048F|assault|Insecticide
+g11.esp|000862|assault|Jack In the Box
+dakm43.esp|000004|assault|Keltec M43
+g11.esp|000863|assault|Kraut Space Magic
+f4nvservicerifleredux.esp|000974|assault|Lovemaker
+skb_riflesrebirth.esp|000245|assault|LR-72
+m1 carbine.esp|000801|assault|M1 Carbine
+wzxm4.esp|00023D|assault|M16A1
+wzxm4.esp|0001FE|assault|M16A2
+dakhydecarbine.esp|000FA2|assault|M1944 Hyde
+mw1mike4.esp|000001|assault|M4A1
+mwiim4.esp|000001|assault|M4A1
+mwr_m4a1.esp|000F99|assault|M4A1
+mwvalpha.esp|0001DD|assault|Malphas
+combinedarmsexpack.esp|001F1B|assault|Mk 12
+mk18.esp|000F9D|assault|Mk 18
+wzxm4.esp|0002D9|assault|Mk 18
+escape from boston - msbs grot b.esp|000800|assault|MSBS Grot
+ndr.esp|000929|assault|NDR
+skstype56.esp|000800|assault|Norinco Type 56
+iw_nv4.esp|000F99|assault|NV4
+t6m_xm29-oicw.esp|000002|assault|Objective Rifle
+combatrifleattachment+weaponryexpansion.esp|000064|assault|Paratrooper Rifle
+f4nvservicerifleredux.esp|0009E5|assault|Patriot
+mw1akilo47.esp|0001B4|assault|Pink Perforator
+mk18.esp|000204|assault|Punisher
+dlccoast.esm|025FC4|assault|Radium Rifle
+wzxm4.esp|00020C|assault|Rattler
+[cod]sig-family.esp|0001F7|assault|Reinforcer
+g11.esp|000860|assault|Ricardos Revenge
+g11.esp|000861|assault|Robot Space Magic
+dakrugerrifles.esp|000EDE|assault|Ruger 10/22
+dakrugerrifles.esp|00067C|assault|Ruger Model 44
+dakm43.esp|000037|assault|Sentinel
+combinedarmsnv.esp|0474D7|assault|SIG SG 550
+[cod]sig-family.esp|000F99|assault|SIG SG 552
+skstype56.esp|000A35|assault|SKS Type 56
+wzxm4.esp|0002A5|assault|Souvenir
+wzxm4.esp|00020D|assault|Space Explorer
+ru556.esp|000F99|assault|SR-556
+combinedarmsnv.esp|000FBF|assault|Steyr AUG
+aug-a1.esp|000FAD|assault|Steyr AUG A1
+f4nvservicerifleredux.esp|0009DC|assault|Survivalist's Rifle
+wzxm4.esp|00020E|assault|Talon Envy
+schotel22.esp|000841|assault|TAQ
+schotel22.esp|0009CC|assault|TAQ-56
+schotel22.esp|00083F|assault|TAQ-SC
+tavorx95.esp|000F9C|assault|Tavor X95
+skb_riflesrebirth.esp|0001A2|assault|TD-64
+wzxm4.esp|000213|assault|The Battle Doc
+dakwin1907.esp|000059|assault|The Long Arm
+escape from boston - msbs grot b.esp|00026D|assault|The Shadow Murlock
+ak5c.esp|0009E4|assault|The Special Snowflake
+cwar180.esp|000EEC|assault|The Unforgiven
+dakwin1907.esp|00008C|assault|Trench Cleaner
+aks of the wasteland.esp|000001|assault|Type 56
+mw1akilo47.esp|000233|assault|Type 56
+giat_famas.esp|0000EA|assault|Vae Victis
+dakrugerrifles.esp|000490|assault|Valkyrie
+wzxm4.esp|00028F|assault|Vex Lord
+9x39project.esp|000F9B|assault|VSS Vintorez
+malyuk.esp|00003B|assault|Vulcan-M "Malyuk"
+wzxm4.esp|00020F|assault|Warlock
+wzxm4.esp|000291|assault|Western Wall II
+skb_riflesrebirth.esp|000F99|assault|WH-77
+wzxm4.esp|0002A1|assault|White Rabbit
+dakwin1907.esp|000F9F|assault|Winchester Model 1907
+
+# Submachine guns and pistol-round carbines
+mwmpapa5.esp|000139|smg|Admiral's Pride
+american180nv.esp|0001B6|smg|American 180
+american180nv.esp|000800|smg|American 180
+dakmac.esp|000053|smg|Anarchist's Annihilator
+mwmpapa5.esp|000160|smg|Ashen Skies
+mwmpapa5.esp|00016E|smg|BANISHER
+sr2.esp|000003|smg|BIOHAZARD
+cwskorp.esp|000F1C|smg|Bloodlust
+cwcalico.esp|000001|smg|Calico M100
+dakswedishk.esp|000006|smg|Carl Gustaf m/45
+daklindapistol.esp|000028|smg|Civil Unrest
+daklindapistol.esp|000043|smg|Commonwealth Carbine
+infiltratorsmg.esp|000F9A|smg|CS/LS6
+dakspitfire.esp|00002F|smg|Devastator
+mwmpapa5.esp|00013D|smg|DUCAT
+cw45mp.esp|000FA8|smg|Enfield MP-45
+policeweaponpack.esp|000093|smg|Enforcer Mk2
+cw45mp.esp|0006CE|smg|Fatal Flurry
+sr2.esp|000001|smg|Fluorite
+combinedarmsexpack.esp|007557|smg|FN P90
+dakspitfire.esp|000030|smg|Furious Flakker
+dakhomemadevityaz.esp|000002|smg|Handmade Assault SMG
+dakborz.esp|000004|smg|Handmade SMG
+cwmp5.esp|000F99|smg|HK MP5
+hk_mp5.esp|000F99|smg|HK MP5
+mwmpapa5.esp|000001|smg|HK MP5
+hk_mp5.esp|000883|smg|HK MP5K
+mp7a2.esp|00000B|smg|HK MP7
+mp7a2.esp|000120|smg|HK MP7A2 Nighthunter
+f4cw10mmsmg.esp|000F9A|smg|HK MP9
+hk_ump.esp|000FCE|smg|HK UMP
+dakmac.esp|000800|smg|Ingram MAC-10
+mac10.esp|000F9B|smg|Ingram MAC-10
+dakswedishk.esp|000091|smg|Jormungandr
+wzxm4.esp|000286|smg|M16K
+greasegunsmg.esp|000F99|smg|M3 Grease Gun
+daklindapistol.esp|000035|smg|Marauder Machine Pistol
+mwmpapa5.esp|000147|smg|MOT
+dakmac.esp|000051|smg|No Mercy
+dakborz.esp|00008A|smg|Pipe Dream
+mwpp19.esp|000001|smg|PP-19 Bizon
+kedr.esp|000811|smg|PP-91 Kedr
+pps43.esp|000929|smg|PPS-43
+pps43.esp|00095E|smg|PPS-43
+ppsh-41.esp|000800|smg|PPSh-41
+combatrifleattachment+weaponryexpansion.esp|000150|smg|Prototype PCR
+mwmpapa5.esp|000143|smg|RAZORWIRE
+cw127mmsmg.esp|000608|smg|Sandman
+dakborz.esp|000088|smg|Scavver's SMG
+cw127mmsmg.esp|000FA0|smg|SIG Sauer 12.7mm SMG
+american180nv.esp|0001B7|smg|Silenced .22 SMG
+cwskorp.esp|000F9C|smg|Skorpion vz. 61
+combatrifleattachment+weaponryexpansion.esp|00002E|smg|Soviet Submachine Gun
+dakspitfire.esp|000004|smg|Spitfire Carbine
+sr2.esp|000800|smg|SR-2 Veresk
+sten.esp|000800|smg|Sten Mk II
+fallout4.esm|15B043|smg|Submachine Gun
+suomipp.esp|000800|smg|Suomi KP-31
+22pack.esp|000800|smg|TEC-22
+dakmac.esp|000042|smg|The Daywalker
+dakswedishk.esp|000092|smg|The Fire Breather
+skb_riflesrebirth.esp|000068|smg|TNP-45 Submachine Gun
+dakborz.esp|000094|smg|Tooth and Nail
+mwmpapa5.esp|000177|smg|ULTIMATUM
+sr2.esp|000002|smg|Vapor
+dakhomemadevityaz.esp|000035|smg|Whisper
+daklindapistol.esp|000008|smg|Wilkinson Arms Linda
+
+# Shotguns
+sjogren.esp|00083A|shotgun|(Damaged) Sjogren Inertia
+aalpha12.esp|000800|shotgun|AA-12
+dakprotoaa12.esp|000804|shotgun|AA-12 Prototype
+streetsweeper.esp|000800|shotgun|Armsel Striker
+dakprotoaa12.esp|0003FA|shotgun|Atom's Might
+dakprotoaa12.esp|0003FE|shotgun|Bandit Blaster
+m590vv.esp|000021|shotgun|Bravo Breacher
+cwauto5.esp|000AC9|shotgun|Browning Auto-5
+dakprotoaa12.esp|000400|shotgun|Burning Rubber
+dp_caravanshotgun.esp|000F9A|shotgun|Caravan Shotgun
+lockwood300.esp|000800|shotgun|Citori 725
+dakriotshotgun.esp|000012|shotgun|Colt Supressor
+fallout4.esm|14831C|shotgun|Combat Shotgun
+dakriotshotgun.esp|000086|shotgun|Creeping Death
+cwshotgunrevolver.esp|000DD0|shotgun|Diamond Dog
+huntingshotgun.esp|000855|shotgun|Dinner Bell
+fallout4.esm|092217|shotgun|Double-Barrel Shotgun
+t6m_expressrifle.esp|0008CE|shotgun|Express Shotgun
+cwshotgunrevolver.esp|0006D6|shotgun|Fire Hazard
+forigin12.esp|000F9F|shotgun|Fostech Origin 12
+streetsweeper.esp|0008AD|shotgun|Friendly to the Lore
+dak1887.esp|000099|shotgun|Frontier Justice
+tumba_gunner_collection.esp|000947|shotgun|Heavy Shotgun
+dakjudgerevolver.esp|000E54|shotgun|Highwayman Handcannon
+sjogren.esp|00083E|shotgun|Holy Sjogren Inertia
+cwburstshotgun.esp|000291|shotgun|Hypocratic Oath
+dak1887.esp|00006F|shotgun|Judgement
+streetsweeper.esp|0008AA|shotgun|KRAKEN
+kvbroadside.esp|000800|shotgun|KV Broadside
+cwauto5.esp|00007A|shotgun|Layla
+huntingshotgun.esp|000854|shotgun|Manhunter
+dakjudgerevolver.esp|000E56|shotgun|Molerat Remover
+mossberg500.esp|000F99|shotgun|Mossberg 500
+m590vv.esp|000808|shotgun|Mossberg 590
+combatrifleattachment+weaponryexpansion.esp|00012F|shotgun|Olympus
+varmintshotgun.esp|000004|shotgun|Overcompensating
+t6m_pumpshotgunv2.esp|000060|shotgun|Pump Shotgun
+spadia_amr.esp|000094|shotgun|Rat Runners Experimental
+varmintshotgun.esp|000F9A|shotgun|Remington 1410
+cwhuntingshotgun.esp|000F12|shotgun|Remington 870
+dakpoliceshotgun.esp|000003|shotgun|Remington 870
+huntingshotgun.esp|000F99|shotgun|Remington 870
+policeweaponpack.esp|00000C|shotgun|Rioter Mk1
+streetsweeper.esp|0008A5|shotgun|Rose Lux
+dakriotshotgun.esp|000085|shotgun|Scoundrels Scattergun
+dakpoliceshotgun.esp|000037|shotgun|Search Warrant
+sjogren.esp|000800|shotgun|Sjogren Inertia
+cwburstshotgun.esp|000067|shotgun|Smith & Wesson AS
+combinedarmsnv.esp|01E4B0|shotgun|SPAS-12
+combinedarmsnv.esp|083528|shotgun|SPAS-12
+cwhuntingshotgun.esp|00094F|shotgun|Super Duper Shotgun
+dakjudgerevolver.esp|000FA2|shotgun|Taurus Judge
+dakjudgerevolver.esp|000E52|shotgun|The Executive
+cwhuntingshotgun.esp|000950|shotgun|The Last Word
+varmintshotgun.esp|000085|shotgun|The Rebooter
+streetsweeper.esp|0008A7|shotgun|The Slagger
+cwshotgunrevolver.esp|000FAA|shotgun|Toz 12 Mini Rhino
+dakpoliceshotgun.esp|000036|shotgun|Unfinished Business
+mike26.esp|000800|shotgun|VLK Rogue
+dak1887.esp|000F9E|shotgun|Winchester Model 1887
+
+# Light machine guns
+mwimgolf34.esp|00092F|lmg|BLOWtorch
+dakbar.esp|00006B|lmg|Bootlegger
+folon_bren.esp|000F99|lmg|Bren Mk1
+mwimgolf34.esp|000937|lmg|Buster
+mwimgolf34.esp|000948|lmg|Buzzkill
+mwimgolf34.esp|000952|lmg|Cipher
+combatrifleattachment+weaponryexpansion.esp|0000AA|lmg|Combat Machine Gun
+smmgspadey.esp|00005F|lmg|Faded Glory
+mwimgolf34.esp|00094D|lmg|Gold Star
+dakbar.esp|00006D|lmg|Greased Lightning
+smmgspadey.esp|00003D|lmg|Greed Machine
+dakbar.esp|00006C|lmg|Green Meanie
+smmgspadey.esp|00005E|lmg|Hot Rodder
+huot.esp|000800|lmg|Huot Automatic Rifle
+dakbar.esp|000F9D|lmg|M1918 BAR
+cw-nvlmg.esp|000073|lmg|M244
+combinedarmsnv.esp|0178D6|lmg|M249 SAW
+mwimgolf34.esp|000F99|lmg|MG 34
+smmgspadey.esp|000BB4|lmg|Phalanx
+cw-nvlmg.esp|0001B1|lmg|Red Maker
+mw1akilo47.esp|0002A0|lmg|RPK
+smmg.esp|000F99|lmg|Shoulder Mounted M2
+cw-nvlmg.esp|0001B0|lmg|The Nomad
+smmgspadey.esp|000F9B|lmg|West-Tek B7KOM
+
+# Pistols and revolvers
+22pack.esp|0000CD|pistol|.22 Autorevolver
+that gun of the wasteland.esp|000F99|pistol|.223 Pistol
+t6m_357mag.esp|0004D9|pistol|.357 Magnum
+dlcnukaworld.esm|05221E|pistol|.44
+fallout4.esm|0CE97D|pistol|.44
+fallout4.esm|004822|pistol|10mm
+sigsauer127.esp|00085E|pistol|12.7mm
+sigsauer127.esp|00085F|pistol|12.7mm
+eb_1911.esp|0001A3|pistol|1911 - Big
+45autopistol.esp|000894|pistol|A Light Shining In Darkness
+eb_1911.esp|000131|pistol|Armistice - DEBUG
+cwraffica.esp|000743|pistol|Auto-9
+mw basilisk.esp|000F99|pistol|Basilisk
+cwraffica.esp|000F99|pistol|Beretta 93R
+combinedarmsnv.esp|00A94A|pistol|Beretta M9
+sidearms of the wasteland.esp|000172|pistol|Beretta M9
+9mmpistol.esp|00088D|pistol|Bloody Mary
+bc93.esp|00086F|pistol|Borchardt C93
+bc93.esp|000F9B|pistol|Borchardt C93
+9mmpistol.esp|000F99|pistol|Browning Hi-Power
+cw9mmpistol.esp|000FA5|pistol|Browning Hi-Power
+sidearms of the wasteland.esp|00016E|pistol|Browning Hi-Power
+eb_1911.esp|000100|pistol|Burning Judgement
+d50ae.esp|00096D|pistol|Celeri Finis
+sidearms of the wasteland.esp|000F99|pistol|Colt 7520
+n99cpistol.esp|000F99|pistol|Colt N99
+cwpolicepistol.esp|000FAA|pistol|Colt Police Positive
+dakscamp.esp|000003|pistol|Colt SCAMP
+revolvers of the wasteland.esp|000117|pistol|Colt Single Action Army
+dak4570pistol.esp|000011|pistol|Comanche
+rsh-12.esp|000830|pistol|Comrade's Hammer
+folon_dardick.esp|000F9C|pistol|Dardick
+d50ae.esp|000800|pistol|Deagle .50 AE
+d50ae.esp|000851|pistol|Deagle .50 AE Akimbo
+cw9mmpistol.esp|000611|pistol|Death And Taxes
+fallout4.esm|0DC8E7|pistol|Deliverer
+combinedarmsnv.esp|000F9C|pistol|Desert Eagle
+d50ae.esp|00096E|pistol|Diagle
+t6m_357mag.esp|000862|pistol|Doom Doom
+d50ae.esp|00096C|pistol|El Desquite
+dakmateba.esp|000037|pistol|El Diablo
+d50ae.esp|00096F|pistol|Entitled
+glock19x.esp|000F9B|pistol|Glock 19
+daklolife.esp|000006|pistol|Handmade Pistol
+revolvers of the wasteland.esp|000F99|pistol|Handmade Revolver
+daksw59.esp|00004C|pistol|Hellraisers Heatmaker
+cwmk23.esp|000742|pistol|HK MK 23
+hkm23.esp|000048|pistol|HK MK 23
+hkm23.esp|000800|pistol|HK MK 23
+daksw59.esp|000F9A|pistol|Hush Puppy
+revolvers of the wasteland.esp|00013A|pistol|Iver Johnson Revolver
+t6m_357mag.esp|0008CF|pistol|Killing Joke
+colt.esp|000026|pistol|Kimber Custom
+9mmpistol.esp|00088A|pistol|L'Innocence
+cwmk23.esp|000E5C|pistol|Lambda Protocol
+22pack.esp|00005D|pistol|Little Subsonic .22
+45autopistol.esp|000F99|pistol|M1911
+combinedarmsnv.esp|0477F0|pistol|M1911
+eb_1911.esp|000808|pistol|M1911
+sidearms of the wasteland.esp|000167|pistol|M1911
+combinedarmsexpack.esp|0055BF|pistol|Makarov PM
+dak4570pistol.esp|000012|pistol|Man In Black
+9mmpistol.esp|00088B|pistol|Mare
+9mmpistol.esp|00088C|pistol|Maria
+dakmateba.esp|000014|pistol|Mateba Model 6
+mwm19.esp|000878|pistol|Meltwater
+mwm19.esp|000877|pistol|Mint Chip
+daklolife.esp|000042|pistol|Miscreant's Machine Pistol
+mwm19.esp|000876|pistol|Money Maker
+mp443.esp|000F9B|pistol|MP-443 Grach
+dak127mmpistol.esp|000015|pistol|Paladin's Peacemaker
+fallout4.esm|024F55|pistol|Pipe
+fallout4.esm|14831B|pistol|Pipe Revolver
+combinedarmsnv.esp|047580|pistol|PL-15 Lebedev
+d50ae.esp|00096B|pistol|Prejudice
+daksw59.esp|00004D|pistol|Protector's Pistol
+t6m_357mag.esp|000725|pistol|R115 Archangel
+reaper.esp|000FA6|pistol|Reaper
+rsh-12.esp|000F99|pistol|RSh-12
+22pack.esp|00009A|pistol|Ruger MK III
+10mmrevolver.esp|000F9A|pistol|Ruger Super Redhawk
+dakmateba.esp|000036|pistol|Serenity
+sigsauerp320.esp|0000D3|pistol|SIG Sauer ''Gordon''
+dak127mmpistol.esp|000F9D|pistol|SIG Sauer 12.7mm
+sigsauer127.esp|000F99|pistol|SIG Sauer 12.7mm
+mwm19.esp|000800|pistol|SIG Sauer P320
+sigsauerp320.esp|000F9B|pistol|SIG Sauer P320
+mwm19.esp|000879|pistol|Silver Maple
+cw9mmpistol.esp|000612|pistol|Skinny's Side Piece
+daksw59.esp|00000D|pistol|Smith & Wesson Model 59
+revolvers of the wasteland.esp|000076|pistol|Smith & Wesson Model 655
+dakscamp.esp|000023|pistol|Spitfire
+sr1mp.esp|00081C|pistol|SR-1MP "Gyrza"
+mwiimike2011.esp|000F9B|pistol|Staccato P 2011
+mwm19.esp|00087A|pistol|State Of War
+dak4570pistol.esp|000001|pistol|Super Comanche
+cwpolicepistol.esp|000609|pistol|The Deputy
+10mmrevolver.esp|00000C|pistol|The Gambler
+dak127mmpistol.esp|000016|pistol|The Grunt
+cwmk23.esp|000E5D|pistol|The Phantom
+t6m_357mag.esp|00077B|pistol|Tina's Bundle of Joy
+combinedarmsnv.esp|006C94|pistol|TT-33 Tokarev
+dakscamp.esp|000022|pistol|Vindicator
+folon - webley1913.esp|000F99|pistol|Webley Model 1913
+welrod.esp|00000C|pistol|Welrod Mk II
+dlcnukaworld.esm|0415B3|pistol|Western Revolver
+t6m_357mag.esp|0008BE|pistol|Wolf's Law

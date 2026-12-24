@@ -1,0 +1,99 @@
+# Guns that reload from loose ammo: tube shotguns, revolvers, lever actions, internal magazines and single shots.
+# Every other gun has magazines, except those that hold a single round or load one round at a time.
+# plugin|form ID in that plugin|name. The name is only for the reader. Lines for mods that aren't installed are skipped.
+# Sorted by name and by what the real gun has, not checked against each reload animation.
+
+sjogren.esp|00083A|(Damaged) Sjogren Inertia
+22pack.esp|0000CD|.22 Autorevolver
+that gun of the wasteland.esp|000F99|.223 Pistol
+t6m_357mag.esp|0004D9|.357 Magnum
+dlcnukaworld.esm|05221E|.44
+fallout4.esm|0CE97D|.44
+streetsweeper.esp|000800|Armsel Striker
+mw basilisk.esp|000F99|Basilisk
+m590vv.esp|000021|Bravo Breacher
+cwauto5.esp|000AC9|Browning Auto-5
+dp_caravanshotgun.esp|000F9A|Caravan Shotgun
+lockwood300.esp|000800|Citori 725
+cwpolicepistol.esp|000FAA|Colt Police Positive
+revolvers of the wasteland.esp|000117|Colt Single Action Army
+dakriotshotgun.esp|000012|Colt Supressor
+dak4570pistol.esp|000011|Comanche
+rsh-12.esp|000830|Comrade's Hammer
+dakriotshotgun.esp|000086|Creeping Death
+folon_dardick.esp|000F9C|Dardick
+cwshotgunrevolver.esp|000DD0|Diamond Dog
+huntingshotgun.esp|000855|Dinner Bell
+t6m_357mag.esp|000862|Doom Doom
+fallout4.esm|092217|Double-Barrel Shotgun
+dakmateba.esp|000037|El Diablo
+t6m_expressrifle.esp|0008CE|Express Shotgun
+cwshotgunrevolver.esp|0006D6|Fire Hazard
+streetsweeper.esp|0008AD|Friendly to the Lore
+dak1887.esp|000099|Frontier Justice
+revolvers of the wasteland.esp|000F99|Handmade Revolver
+dakjudgerevolver.esp|000E54|Highwayman Handcannon
+sjogren.esp|00083E|Holy Sjogren Inertia
+dakrevolverrifle.esp|00002A|Impaciencia
+revolvers of the wasteland.esp|00013A|Iver Johnson Revolver
+dak1887.esp|00006F|Judgement
+t6m_357mag.esp|0008CF|Killing Joke
+streetsweeper.esp|0008AA|KRAKEN
+cwauto5.esp|00007A|Layla
+leeenfieldno4mki.esp|0000A2|Lee-Enfield
+leeenfieldno4mki.esp|000F99|Lee-Enfield
+dlccoast.esm|02C8B0|Lever Action Rifle
+dak4570pistol.esp|000012|Man In Black
+huntingshotgun.esp|000854|Manhunter
+dakmateba.esp|000014|Mateba Model 6
+dakjudgerevolver.esp|000E56|Molerat Remover
+mosin.esp|000F99|Mosin Nagant
+mossberg500.esp|000F99|Mossberg 500
+m590vv.esp|000808|Mossberg 590
+varmintshotgun.esp|000004|Overcompensating
+dakrevolverrifle.esp|00000B|Pieper M1893
+fallout4.esm|14831B|Pipe Revolver
+dak20mm.esp|000F99|PTRD-41
+t6m_pumpshotgunv2.esp|000060|Pump Shotgun
+dakvintagerepeater.esp|000F10|Quick Silver
+t6m_357mag.esp|000725|R115 Archangel
+varmintshotgun.esp|000F9A|Remington 1410
+remington700.esp|000F99|Remington 700
+cwhuntingshotgun.esp|000F12|Remington 870
+dakpoliceshotgun.esp|000003|Remington 870
+huntingshotgun.esp|000F99|Remington 870
+policeweaponpack.esp|00000C|Rioter Mk1
+dakrollingblock.esp|000005|Rolling Block Rifle
+streetsweeper.esp|0008A5|Rose Lux
+rsh-12.esp|000F99|RSh-12
+dakrugerrifles.esp|00067C|Ruger Model 44
+10mmrevolver.esp|000F9A|Ruger Super Redhawk
+dakriotshotgun.esp|000085|Scoundrels Scattergun
+dakpoliceshotgun.esp|000037|Search Warrant
+dakmateba.esp|000036|Serenity
+sjogren.esp|000800|Sjogren Inertia
+revolvers of the wasteland.esp|000076|Smith & Wesson Model 655
+combinedarmsnv.esp|01E4B0|SPAS-12
+combinedarmsnv.esp|083528|SPAS-12
+t6m_expressrifle.esp|000804|Springfield model 1910
+dak4570pistol.esp|000001|Super Comanche
+cwhuntingshotgun.esp|00094F|Super Duper Shotgun
+dakjudgerevolver.esp|000FA2|Taurus Judge
+cwpolicepistol.esp|000609|The Deputy
+dakjudgerevolver.esp|000E52|The Executive
+dakvintagerepeater.esp|000F11|The Final Breath
+10mmrevolver.esp|00000C|The Gambler
+dak20mm.esp|00003A|The Headhunter
+cwhuntingshotgun.esp|000950|The Last Word
+varmintshotgun.esp|000085|The Rebooter
+dakrollingblock.esp|00001B|The Sharpshooter
+streetsweeper.esp|0008A7|The Slagger
+t6m_357mag.esp|00077B|Tina's Bundle of Joy
+cwshotgunrevolver.esp|000FAA|Toz 12 Mini Rhino
+dakpoliceshotgun.esp|000036|Unfinished Business
+dakrugerrifles.esp|000490|Valkyrie
+dlcnukaworld.esm|0415B3|Western Revolver
+dakvintagerepeater.esp|000F0D|Winchester Model 1866
+dak1887.esp|000F9E|Winchester Model 1887
+[cod]bo6erie.esp|000001|Winchester Model 1895
+t6m_357mag.esp|0008BE|Wolf's Law

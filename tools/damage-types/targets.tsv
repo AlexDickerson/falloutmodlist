@@ -1,0 +1,74 @@
+action	type	plugin	id	editor id	built from	value	name
+fire	WEAP	Fallout4.esm	0E5881	Flamer	WeaponModFixes-GOTY.esp		Flamer
+fire	WEAP	Fallout4.esm	24A3A6	VRWorkshopShared_Flamer_NonPlayable	Fallout4.esm		Flamer
+fire	WEAP	Fallout4.esm	2491A8	CompCodsworthFlamethrowerRight	Fallout4.esm		Flamethrower
+fire	WEAP	Fallout4.esm	20413E	WorkshopTrapFlamethrowerWeap01	Fallout4.esm		Flamer
+fire	WEAP	Fallout4.esm	20413F	WorkshopTrapFlamethrowerWeap02	Fallout4.esm		Flamer
+fire	WEAP	Fallout4.esm	0EDCE8	HandyFlamethrowerLeft	Fallout4.esm		Flamethrower
+fire	WEAP	Fallout4.esm	092A62	HandyFlamethrowerRight	Fallout4.esm		Flamethrower
+fire	WEAP	DLCRobot.esm	011159	DLC01BotWeapProtectron02ArmFlamerRight	DLCRobot.esm		
+fire	WEAP	DLCRobot.esm	011158	DLC01BotWeapProtectron02ArmFlamerLeft	DLCRobot.esm		
+fire	WEAP	DLCRobot.esm	00F590	DLC01BotWeapSentryBotRightFlamer	DLCRobot.esm		Sentry Bot Right Flamer
+fire	WEAP	DLCRobot.esm	00F58F	DLC01BotWeapSentryBotLeftFlamer	DLCRobot.esm		Sentry Bot Left Flamer
+fire	WEAP	DLCRobot.esm	001975	DLC01BotWeapMrHandy_Flamethrower_Right	DLCRobot.esm		Flamethrower
+fire	WEAP	DLCRobot.esm	001974	DLC01BotWeapMrHandy_Flamethrower_Middle	DLCRobot.esm		Flamethrower
+fire	WEAP	DLCRobot.esm	001973	DLC01BotWeapMrHandy_Flamethrower_Left	DLCRobot.esm		Flamethrower
+fire	WEAP	Tumba_Gunner_Collection.esp	000A52	Weap_Pyrolator_TGC	Tumba_Gunner_Collection.esp		Pyrolator
+fire	WEAP	Tumba_Gunner_Collection.esp	000A53	Weap_Pyrolator_Unique_TGC	Tumba_Gunner_Collection.esp		Perdition
+cryo	WEAP	Fallout4.esm	171B2B	Cryolator	AttPackExpantion.esp		Cryolator
+cryo	WEAP	Fallout4.esm	1D77A6	Protectron02RightArmCryo01	Fallout4.esm		Flamer
+cryo	WEAP	Fallout4.esm	1D77A5	Protectron02LeftArmCryo01	Fallout4.esm		Flamer
+cryo	WEAP	DLCRobot.esm	011157	DLC01BotWeapProtectron02ArmCryo01Right	DLCRobot.esm		
+cryo	WEAP	DLCRobot.esm	011156	DLC01BotWeapProtectron02ArmCryo01Left	DLCRobot.esm		
+electric	WEAP	DLCRobot.esm	008B24	DLC01_TurretMountedLightningGun	EnemyLaserBalance.esp		Turret Lightning Gun
+electric	WEAP	DLCRobot.esm	007940	DLC01Sparks_WeapLightningGun	EnemyLaserBalance.esp		Eyebot Bolt
+electric	WEAP	DLCRobot.esm	00807D	DLC01BotWeapLightningGunLeft	CompanionRobotGuns.esp		Lightning Gun
+electric	WEAP	DLCRobot.esm	00807E	DLC01BotWeapLightningGunRight	CompanionRobotGuns.esp		Lightning Gun
+electric	WEAP	DLCRobot.esm	00807F	DLC01BotWeapLightningGunMrHandyMiddle	CompanionRobotGuns.esp		Lightning Gun
+electric	WEAP	DLCRobot.esm	008080	DLC01BotWeapLightningGunMrHandyLeft	CompanionRobotGuns.esp		Lightning Gun
+electric	WEAP	DLCRobot.esm	008081	DLC01BotWeapLightningGunMrHandyRight	CompanionRobotGuns.esp		Lightning Gun
+electric	OMOD	DLCRobot.esm	000FF0	DLC01_mod_LightningGun_Barrel_ChargeLob	Community Fixes Merged.esp		Charging Lob Barrel
+electric	OMOD	DLCRobot.esm	000FEE	DLC01_mod_LightningGun_Barrel_ChargeHold	Community Fixes Merged.esp		Charging Barrel
+electric	OMOD	DLCRobot.esm	000FEC	DLC01_mod_LightningGun_Barrel_ChargeShotgun	Community Fixes Merged.esp		Charging Shotgun Barrel
+fire	MGEF	Fallout4.esm	240C1F	FireHazardLightEffect	Fallout4.esm		Fire Damage Light
+fire	MGEF	Fallout4.esm	216353	ModEnergyWeaponFireDamage	Community Fixes Merged.esp		ModEnergyWeaponFireDamage
+fire	MGEF	Fallout4.esm	212E6D	DN121FireHazardEffectSmall	Fallout4.esm		Fire Damage
+fire	MGEF	Fallout4.esm	204144	WorkshopTrapFlamethrowerEffect	Fallout4.esm		Fire
+fire	MGEF	Fallout4.esm	1B88D1	IncendiaryBurnEffect02	Fallout4.esm		Incendiary Burn 02
+fire	MGEF	Fallout4.esm	1B3F72	dtFireFlameEffectChanceAlwaysShishkebab	Community Fixes Merged.esp		Damage Type Fire Shishkebab
+fire	MGEF	Fallout4.esm	1A7C6C	DN121FireHazardEffect	Fallout4.esm		Fire Damage
+fire	MGEF	Fallout4.esm	0F248C	TrapOilFireHazardEffect	Fallout4.esm		Fire Damage
+fire	MGEF	Fallout4.esm	023C61	FireHazardEffect	Fallout4.esm		Fire Damage
+fire	MGEF	Fallout4.esm	084A4F	dtFireFlameEffectChanceAlways	Community Fixes Merged.esp		Damage Type Fire
+fire	MGEF	Fallout4.esm	06E51A	dtFireFlameEffectChanceLow	Fallout4.esm		Damage Type Fire
+fire	MGEF	Fallout4.esm	1E84D3	FXFireHitVisuals	Community Fixes Merged.esp		FX Shader Fire
+fire	MGEF	Fallout4.esm	2407FD	FXFireHitVisualsMolotov	Community Fixes Merged.esp		FX Shader Fire Molotov
+fire	MGEF	DLCRobot.esm	010221	FireHazardLightEffectNoFlames	DLCRobot.esm		Fire Damage Light
+fire	MGEF	CWPlasmaDefender.esp	000803	00CWModPlasmaFireDamage	CWPlasmaDefender.esp		ModPlasmaFireDamage
+electric	MGEF	Fallout4.esm	1F2627	dtPowerArmorShockRight	Fallout4.esm		Shock dmg - Right
+electric	MGEF	Fallout4.esm	1F2626	dtPowerArmorShockLeft	Fallout4.esm		Shock dmg - Left
+electric	MGEF	Fallout4.esm	1D6CCC	PA_AddShockDmg	Fallout4.esm		Tesla Bracers
+electric	MGEF	Fallout4.esm	07C718	PA_TeslaBracersDamage	Community Fixes Merged.esp		Tesla Bracers
+electric	MGEF	Fallout4.esm	0856FC	dtElectricalEffectChanceAlways	Community Fixes Merged.esp		Damage Type Electrical
+electric	MGEF	Fallout4.esm	06F129	dtElectricalEffectChanceLow	Fallout4.esm		Damage Type Electrical
+electric	MGEF	DLCRobot.esm	008B22	DLC01LairENT_DeconArchHazardRobotShockEffect	DLCRobot.esm		Decontamination Shock Effect
+cryo	MGEF	Fallout4.esm	084A52	dtCryoColdEffectChanceAlways	Fallout4.esm		Damage Type Cryo
+cryo	MGEF	Fallout4.esm	06F128	dtCryoColdEffectChanceLow	Fallout4.esm		Damage Type Cryo
+cryo	MGEF	Fallout4.esm	18C354	CryoFreezeEffect01	Fallout4.esm		Cryo Freeze 01
+cryo	MGEF	Fallout4.esm	18C356	CryoFreezeEffect02	Fallout4.esm		Cryo Freeze 02
+cryo	MGEF	Fallout4.esm	18C357	CryoFreezeEffect03	Fallout4.esm		Cryo Freeze 03
+cryo	MGEF	Fallout4.esm	247A6C	CritCryoFreezeEffect	Fallout4.esm		Crit Cryo Freeze
+cryo	MGEF	Fallout4.esm	249DB9	LGND_CryoFreezeEffect	Fallout4.esm		Cryo Freeze 01 LGND
+cryo	MGEF	Fallout4.esm	2473DB	CryoFreezeEffectRemover	Fallout4.esm		Cryo Freeze Remover
+pulse	ENCH	Fallout4.esm	246087	EnchPulseGrenadeEnergyDmg	Fallout4.esm	2458BD	Energy Dmg
+pulse	ENCH	DLCRobot.esm	00211F	DLC01_EnchPulseGrenadeEnergyDmgMechanist	DLCRobot.esm	2458BD	Energy Dmg
+pulse	ENCH	CazadorML.esp	000099	CazadorEMPEnchantment	CazadorML.esp	2458BD	Cazador EMP damage
+rating	ARMO	Fallout4.esm	0CEAC4	Armor_HazmatSuit	GameBalance.esp	30	Hazmat Suit
+rating	ARMO	Fallout4.esm	18B214	Armor_HazmatSuitDamaged	GameBalance.esp	30	Damaged Hazmat Suit
+rating	ARMO	DT_GunnerOutfitPack.esp	000014	DT_GunnerHazmatSuit	DT_GunnerOutfitPack.esp	30	Gunner Hazmat Suit
+rating	ARMO	DT_GunnerOutfitPack.esp	000016	DT_GunnerHazmatSuitSkull	DT_GunnerOutfitPack.esp	30	Gunner Hazmat Suit (Skull)
+rating	ARMO	FV20_RSS.esp	00082C	00-hazmatuniform	FV20_RSS.esp	30	[FV20] Hazmat uniform
+rating	ARMO	RE_Pack_BSAA.esp	00090C	Outfit_Others_Hazmat_Outfit	RE_Pack_BSAA.esp	30	Hazmat Suit
+rating	ARMO	Tumba_Gunner_Collection.esp	000A0F	Armor_Heavyflamer_Body_Unique	Tumba_Gunner_Collection.esp	75	Hephaestian Plate
+rating	ARMO	Tumba_Gunner_Collection.esp	000A10	Armor_Heavyflamer_Helmet_Unique	Tumba_Gunner_Collection.esp	10	Hephaestian Helm
+rating	ARMO	Tumba_Gunner_Collection.esp	000A0E	Armor_HflamerH_TGC	Tumba_Gunner_Collection.esp	10	Heavy Flamer Helmet

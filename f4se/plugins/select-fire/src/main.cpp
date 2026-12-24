@@ -1,0 +1,346 @@
+#include <Startup.h>
+
+namespace
+{
+	constexpr std::string_view PLUGIN_FILE{ "SelectFire.esp" };
+	constexpr RE::TESFormID    RECEIVERS_ID{ 0x801 };
+	constexpr RE::TESFormID    AUTO_SOUND_ID{ 0x0A191C };  // in Fallout4.esm, on every automatic receiver
+	constexpr const char*      INI_FILE{ ".\\Data\\F4SE\\Plugins\\SelectFire.ini" };
+
+	// Receivers, and the few barrels, magazines and selectors that set automatic fire on some guns.
+	std::unordered_set<RE::TESFormID> selectFireParts;
+
+	RE::BGSKeyword* autoSound{ nullptr };
+	std::int32_t    switchKey{ 0 };
+
+	// True while a save loads. The choices in memory may still belong to the previous game.
+	std::atomic_bool loading{ false };
+
+	// The last mode picked for each type of gun, by form ID. A gun that was never switched has no entry.
+	class Choices
+	{
+	public:
+		void Set(RE::TESFormID a_weapon, bool a_auto)
+		{
+			const std::scoped_lock lock{ mutex };
+			autoByWeapon[a_weapon] = a_auto;
+		}
+
+		void Clear()
+		{
+			const std::scoped_lock lock{ mutex };
+			autoByWeapon.clear();
+		}
+
+		std::optional<bool> Get(RE::TESFormID a_weapon) const
+		{
+			const std::scoped_lock lock{ mutex };
+			const auto             it = autoByWeapon.find(a_weapon);
+			return it != autoByWeapon.end() ? std::optional{ it->second } : std::nullopt;
+		}
+
+		void Save(const F4SE::SerializationInterface* a_save) const
+		{
+			const std::scoped_lock lock{ mutex };
+			if (!a_save->OpenRecord(RECORD, VERSION) || !a_save->WriteRecordData(static_cast<std::uint32_t>(autoByWeapon.size()))) {
+				REX::ERROR("could not save the fire modes");
+				return;
+			}
+			for (const auto& [weapon, isAuto] : autoByWeapon) {
+				a_save->WriteRecordData(weapon);
+				a_save->WriteRecordData(static_cast<std::uint8_t>(isAuto));
+			}
+		}
+
+		void Load(const F4SE::SerializationInterface* a_save)
+		{
+			const std::scoped_lock lock{ mutex };
+			autoByWeapon.clear();
+
+			std::uint32_t type = 0, version = 0, length = 0;
+			while (a_save->GetNextRecordInfo(type, version, length)) {
+				if (type != RECORD || version != VERSION) {
+					continue;
+				}
+				std::uint32_t count = 0;
+				a_save->ReadRecordData(count);
+				for (std::uint32_t i = 0; i < count; ++i) {
+					RE::TESFormID weapon = 0;
+					std::uint8_t  isAuto = 0;
+					if (a_save->ReadRecordData(weapon) != sizeof(weapon) || a_save->ReadRecordData(isAuto) != sizeof(isAuto)) {
+						break;
+					}
+					// The load order may have changed since the save.
+					if (const auto newWeapon = a_save->ResolveFormID(weapon)) {
+						autoByWeapon[*newWeapon] = isAuto != 0;
+					}
+				}
+			}
+		}
+
+	private:
+		static constexpr std::uint32_t RECORD{ 'MODE' };
+		static constexpr std::uint32_t VERSION{ 1 };
+
+		mutable std::mutex                      mutex;
+		std::unordered_map<RE::TESFormID, bool> autoByWeapon;
+	};
+	Choices choices;
+
+	// Whether this copy of the gun has a select fire part installed. Its parts are listed on its stack in
+	// the inventory, which is the one that shares the equipped gun's instance data or is flagged as equipped.
+	bool IsSelectFire(const RE::Actor& a_player, const RE::EquippedItem& a_gun)
+	{
+		const auto inventory = a_player.inventoryList;
+		const auto data = a_gun.item.instanceData.get();
+		if (!inventory || !data) {
+			return false;
+		}
+		const RE::BSAutoReadLock lock{ inventory->rwLock };
+		for (const auto& item : inventory->data) {
+			if (item.object != a_gun.item.object) {
+				continue;
+			}
+			for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
+				const auto extra = stack->extra.get();
+				if (!extra || (extra->GetInstanceData() != data && !stack->IsEquipped())) {
+					continue;
+				}
+				const auto parts = extra->GetByType<RE::BGSObjectInstanceExtra>();
+				return parts && std::ranges::any_of(parts->GetIndexData(), [](const auto& a_part) {
+					return !a_part.disabled && selectFireParts.contains(a_part.objectID);
+				});
+			}
+		}
+		return false;
+	}
+
+	// The data of this one gun, built from its parts. Null for a gun without any, which has only the
+	// record that all its copies share, so it is left alone.
+	RE::TESObjectWEAP::InstanceData* GunData(const RE::EquippedItem& a_gun)
+	{
+		return static_cast<RE::TESObjectWEAP::InstanceData*>(a_gun.item.instanceData.get());
+	}
+
+	bool IsAuto(const RE::TESObjectWEAP::InstanceData& a_data)
+	{
+		return a_data.flags.all(RE::WEAPON_FLAGS::kAutomatic);
+	}
+
+	// The game reads the flag on each trigger pull to choose between its single and automatic fire
+	// actions. The keyword is the one automatic receivers add for the looping fire sound. The gun's
+	// data owns its keyword list, so no other gun is affected.
+	void SetAuto(RE::TESObjectWEAP::InstanceData& a_data, bool a_auto)
+	{
+		if (a_auto) {
+			a_data.flags.set(RE::WEAPON_FLAGS::kAutomatic);
+		} else {
+			a_data.flags.reset(RE::WEAPON_FLAGS::kAutomatic);
+		}
+
+		if (a_data.keywords && autoSound && a_data.keywords->GetKeywordIndex(autoSound).has_value() != a_auto) {
+			if (a_auto) {
+				a_data.keywords->AddKeyword(autoSound);
+			} else {
+				a_data.keywords->RemoveKeyword(autoSound);
+			}
+		}
+	}
+
+	// The gun in the player's hands. Thrown weapons sit in another equip index.
+	std::optional<RE::EquippedItem> EquippedGun(const RE::Actor& a_player)
+	{
+		static const REL::Relocation<const RE::BGSEquipIndex*> gunIndex{ REL::ID(1148511) };
+
+		const auto process = a_player.currentProcess;
+		if (!process || !process->middleHigh) {
+			return std::nullopt;
+		}
+		const RE::BSAutoLock lock{ process->middleHigh->equippedItemsLock };
+		for (const auto& equipped : process->middleHigh->equippedItems) {
+			if (equipped.equipIndex.index == gunIndex->index && equipped.item.object && equipped.item.object->IsWeapon()) {
+				return equipped;
+			}
+		}
+		return std::nullopt;
+	}
+
+	// Puts the remembered mode back on the gun in hand.
+	void ApplyChoice()
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		const auto gun = player && !loading ? EquippedGun(*player) : std::nullopt;
+		if (!gun) {
+			return;
+		}
+		const auto data = GunData(*gun);
+		const auto choice = choices.Get(gun->item.object->GetFormID());
+		if (data && choice && *choice != IsAuto(*data) && IsSelectFire(*player, *gun)) {
+			SetAuto(*data, *choice);
+		}
+	}
+
+	// Not while firing: the game would end an automatic burst as if it were a single shot.
+	bool CanSwitchNow(const RE::Actor& a_player)
+	{
+		const auto ui = RE::UI::GetSingleton();
+		if (loading || !ui || ui->GameIsPaused() || ui->GetMenuOpen("VATSMenu") || !a_player.GetWeaponMagicDrawn()) {
+			return false;
+		}
+		switch (a_player.gunState) {
+		case RE::GUN_STATE::kReloading:
+		case RE::GUN_STATE::kThrowing:
+		case RE::GUN_STATE::kFire:
+		case RE::GUN_STATE::kFireSighted:
+			return false;
+		default:
+			return true;
+		}
+	}
+
+	void SwitchMode()
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		if (!player || !CanSwitchNow(*player)) {
+			return;
+		}
+		const auto gun = EquippedGun(*player);
+		if (!gun) {
+			return;
+		}
+		const auto data = GunData(*gun);
+		if (!data || !IsSelectFire(*player, *gun)) {
+			RE::SendHUDMessage::ShowHUDMessage("This gun has one fire mode", nullptr, false, false);
+			REX::INFO("weapon {:08X} has no select fire part", gun->item.object->GetFormID());
+			return;
+		}
+
+		const bool newAuto = !IsAuto(*data);
+		SetAuto(*data, newAuto);
+		choices.Set(gun->item.object->GetFormID(), newAuto);
+
+		RE::SendHUDMessage::ShowHUDMessage(newAuto ? "Full auto" : "Semi-auto", nullptr, false, false);
+		REX::INFO("weapon {:08X} is now {}", gun->item.object->GetFormID(), newAuto ? "full auto" : "semi-auto");
+	}
+
+	class KeyHandler : public RE::BSInputEventUser
+	{
+		// Only listens. Answering false leaves the key to everything else that uses it.
+		bool ShouldHandleEvent(const RE::InputEvent* a_event) override
+		{
+			const auto button = a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
+			if (button && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode == switchKey && button->QJustPressed()) {
+				F4SE::GetTaskInterface()->AddTask(SwitchMode);
+			}
+			return false;
+		}
+	};
+
+	// Equipping a gun, or changing its parts at a workbench, can bring freshly built gun data with the
+	// receiver's own mode. This puts the remembered mode back once the game is done, because it may hold
+	// locks here that reading the gun's parts needs. AmmoSwitch hooks the same call, so the original
+	// target must be kept and called.
+	struct EquipGun
+	{
+		static void Hook(RE::AIProcess* a_process, RE::Actor* a_actor, const RE::EquippedItem& a_item)
+		{
+			original(a_process, a_actor, a_item);
+			if (!loading && a_actor && a_actor == RE::PlayerCharacter::GetSingleton() && a_item.item.object && a_item.item.object->IsWeapon()) {
+				F4SE::GetTaskInterface()->AddTask(ApplyChoice);
+			}
+		}
+
+		static inline void (*original)(RE::AIProcess*, RE::Actor*, const RE::EquippedItem&){ nullptr };
+	};
+
+	template <class F>
+	bool HookCall(REL::ID a_function, std::ptrdiff_t a_offset, F* a_hook, F*& a_original)
+	{
+		const auto call = a_function.address() + a_offset;
+		if (*reinterpret_cast<const std::uint8_t*>(call) != 0xE8) {
+			REX::ERROR("no call at {:X}", call);
+			return false;
+		}
+		a_original = reinterpret_cast<F*>(REL::GetTrampoline().write_call<5>(call, a_hook));
+		return true;
+	}
+
+	void Start()
+	{
+		static KeyHandler handler;
+
+		const auto data = RE::TESDataHandler::GetSingleton();
+		const auto parts = data ? data->LookupForm<RE::BGSListForm>(RECEIVERS_ID, PLUGIN_FILE) : nullptr;
+		if (!parts) {
+			REX::ERROR("{} is missing, so no gun can switch fire mode", PLUGIN_FILE);
+			return;
+		}
+		for (const auto part : parts->arrayOfForms) {
+			if (part) {
+				selectFireParts.insert(part->GetFormID());
+			}
+		}
+		autoSound = RE::TESForm::GetFormByID<RE::BGSKeyword>(AUTO_SOUND_ID);
+		if (!autoSound) {
+			REX::WARN("keyword {:08X} not found, so fire sounds may not match the mode", AUTO_SOUND_ID);
+		}
+		switchKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iSwitchKey", 78, INI_FILE));
+		if (const auto controls = RE::MenuControls::GetSingleton(); controls && switchKey != 0) {
+			controls->RegisterHandler(&handler);
+		}
+		REX::INFO("{} select fire parts, key {}", selectFireParts.size(), switchKey);
+	}
+
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		switch (a_message->type) {
+		case F4SE::MessagingInterface::kGameDataReady:
+			if (static bool started = false; a_message->data && !std::exchange(started, true)) {
+				Start();
+			}
+			break;
+		case F4SE::MessagingInterface::kPreLoadGame:
+			loading = true;
+			break;
+		case F4SE::MessagingInterface::kPostLoadGame:
+			loading = false;
+			F4SE::GetTaskInterface()->AddTask(ApplyChoice);
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+// F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
+F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
+{
+	a_info->infoVersion = F4SE::PluginInfo::kVersion;
+	a_info->name = "SelectFire";
+	a_info->version = 2;
+	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
+}
+
+F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
+{
+	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
+		return false;
+	}
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 64 });
+
+	// In AIProcess::SetEquippedItem, checked against the 1.10.163 disassembly.
+	if (!HookCall(REL::ID(1200276), 0x1CA, EquipGun::Hook, EquipGun::original)) {
+		REX::ERROR("this Fallout4.exe is not laid out as expected, so guns may go back to their own mode when equipped");
+	}
+
+	const auto save = F4SE::GetSerializationInterface();
+	save->SetUniqueID('IMSF');
+	save->SetSaveCallback([](const F4SE::SerializationInterface* a_save) { choices.Save(a_save); });
+	save->SetLoadCallback([](const F4SE::SerializationInterface* a_save) { choices.Load(a_save); });
+	save->SetRevertCallback([](const F4SE::SerializationInterface*) { choices.Clear(); });
+
+	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+
+	// Returning false would unload the DLL while the game still calls its hook.
+	return true;
+}

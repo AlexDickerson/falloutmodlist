@@ -1,0 +1,345 @@
+{
+  "vanilla_to_custom_mappings": [
+    {
+      "form_id": "000FD39F",
+      "editor_id": "LLI_Gunner_Auto",
+      "description": "Gunner Automatic Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_SMG_UNCOMMON"
+      ]
+    },
+    {
+      "form_id": "000FD39E",
+      "editor_id": "LLI_Gunner_SemiAuto",
+      "description": "Gunner Semi-Auto Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON"
+      ]
+    },
+    {
+      "form_id": "00247551",
+      "editor_id": "LLI_Gunner_SemiAuto_Boss",
+      "description": "Gunner Boss Semi-Auto Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_RARE",
+        "CLL_LOREFRIENDLY_LIGHTMACHINEGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_LIGHTMACHINEGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_RARE"
+      ]
+    },
+    {
+      "form_id": "00232869",
+      "editor_id": "LLI_Gunner_Sniper",
+      "description": "Gunner Sniper Rifles",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_RARE"
+      ]
+    },
+    {
+      "form_id": "000FD3A7",
+      "editor_id": "LLI_Gunner_Weapon_High",
+      "description": "Gunner High-Level Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_RARE",
+        "CLL_LOREFRIENDLY_SHOTGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_RARE",
+        "CLL_LOREFRIENDLY_LIGHTMACHINEGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_LIGHTMACHINEGUN_UNCOMMON"
+      ]
+    },
+    {
+      "form_id": "0023D8CA",
+      "editor_id": "LLI_Raider_Auto",
+      "description": "Raider Automatic Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_SMG_COMMON",
+        "CLL_LOREFRIENDLY_SMG_COMMON",
+        "CLL_LOREFRIENDLY_SMG_COMMON",
+        "CLL_LOREFRIENDLY_SMG_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON"
+      ]
+    },
+    {
+      "form_id": "0005E8E5",
+      "editor_id": "LLI_Raider_Weapons",
+      "description": "Raider General Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_UNCOMMON",
+        "CLL_LOREFRIENDLY_SMG_COMMON",
+        "CLL_LOREFRIENDLY_SMG_COMMON",
+        "CLL_LOREFRIENDLY_SMG_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_COMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_COMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_LEVERACTION_COMMON",
+        "CLL_LOREFRIENDLY_LEVERACTION_COMMON",
+        "CLL_LOREFRIENDLY_LEVERACTION_COMMON"
+      ]
+    },
+    {
+      "form_id": "0005F42F",
+      "editor_id": "LLI_Raider_Weapons_Boss",
+      "description": "Raider Boss Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_PISTOL_RARE",
+        "CLL_LOREFRIENDLY_SMG_RARE",
+        "CLL_LOREFRIENDLY_RIFLE_RARE",
+        "CLL_LOREFRIENDLY_LIGHTMACHINEGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_LIGHTMACHINEGUN_UNCOMMON"
+      ]
+    },
+    {
+      "form_id": "00183303",
+      "editor_id": "LLI_RRAgent_Weapons",
+      "description": "Railroad Agent Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_UNCOMMON",
+        "CLL_LOREFRIENDLY_SMG_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON"
+      ]
+    },
+    {
+      "form_id": "00176196",
+      "editor_id": "LLI_Synth_Inst_MissileLauncher",
+      "description": "Synth Institute Missile Launchers",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_LAUNCHER_UNCOMMON",
+        "CLL_LOREFRIENDLY_LAUNCHER_UNCOMMON",
+        "CLL_LOREFRIENDLY_LAUNCHER_UNCOMMON",
+        "CLL_LOREFRIENDLY_LAUNCHER_RARE"
+      ]
+    },
+    {
+      "form_id": "0011B474",
+      "editor_id": "LLI_Synth_Weapons",
+      "description": "Synth General Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON"
+      ]
+    },
+    {
+      "form_id": "001655D5",
+      "editor_id": "LLI_Synth_Weapons_Rifle",
+      "description": "Synth Rifles",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON"
+      ]
+    },
+    {
+      "form_id": "001655D3",
+      "editor_id": "LLI_Synth_Weapons_Shotgun",
+      "description": "Synth Shotguns",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_SHOTGUN_COMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_COMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_COMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_UNCOMMON"
+      ]
+    },
+    {
+      "form_id": "0017412E",
+      "editor_id": "LLI_Triggerman_Weapons_Pistol",
+      "description": "Triggerman Pistols",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_UNCOMMON",
+        "CLL_LOREFRIENDLY_PISTOL_UNCOMMON",
+        "CLL_LOREFRIENDLY_PISTOL_UNCOMMON",
+        "CLL_LOREFRIENDLY_PISTOL_RARE"
+      ]
+    },
+    {
+      "form_id": "00188B20",
+      "editor_id": "LLI_Triggerman_Weapons_Rifle_Auto",
+      "description": "Triggerman Automatic Rifles",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_SMG_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON"
+      ]
+    },
+    {
+      "form_id": "001BF0B9",
+      "editor_id": "LL_Minutemen_Weapons_Auto",
+      "description": "Minutemen Automatic Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_SMG_COMMON",
+        "CLL_LOREFRIENDLY_SMG_COMMON",
+        "CLL_LOREFRIENDLY_SMG_COMMON",
+        "CLL_LOREFRIENDLY_SMG_UNCOMMON"
+      ]
+    },
+    {
+      "form_id": "001BF0B8",
+      "editor_id": "LL_Minutemen_Weapons_NonAuto",
+      "description": "Minutemen Non-Automatic Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_PISTOL_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_COMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_COMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_COMMON",
+        "CLL_LOREFRIENDLY_LEVERACTION_COMMON",
+        "CLL_LOREFRIENDLY_LEVERACTION_COMMON",
+        "CLL_LOREFRIENDLY_LEVERACTION_COMMON"
+      ]
+    },
+    {
+      "form_id": "001BF0BA",
+      "editor_id": "LL_Minutemen_Weapons_Random",
+      "description": "Minutemen Random Weapons",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_SMG_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_COMMON",
+        "CLL_LOREFRIENDLY_LEVERACTION_COMMON"
+      ]
+    },
+    {
+      "form_id": "0022FFBC",
+      "editor_id": "LL_Quest_Reward_Weapon",
+      "description": "Quest Reward Weapons (General)",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_PISTOL_UNCOMMON",
+        "CLL_LOREFRIENDLY_PISTOL_UNCOMMON",
+        "CLL_LOREFRIENDLY_PISTOL_UNCOMMON",
+        "CLL_LOREFRIENDLY_PISTOL_RARE",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_RARE"
+      ]
+    },
+    {
+      "form_id": "0022FFBF",
+      "editor_id": "LL_Quest_Reward_Weapon_Any",
+      "description": "Quest Reward Weapons (Any Type)",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_PISTOL_UNCOMMON",
+        "CLL_LOREFRIENDLY_SMG_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_LAUNCHER_UNCOMMON"
+      ]
+    },
+    {
+      "form_id": "0022FFC0",
+      "editor_id": "LL_Quest_Reward_Weapon_HighLevel",
+      "description": "Quest Reward Weapons (High Level)",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_PISTOL_RARE",
+        "CLL_LOREFRIENDLY_SMG_RARE",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_RARE",
+        "CLL_LOREFRIENDLY_RIFLE_RARE",
+        "CLL_LOREFRIENDLY_SHOTGUN_RARE",
+        "CLL_LOREFRIENDLY_LAUNCHER_RARE"
+      ]
+    },
+    {
+      "form_id": "0022FFBD",
+      "editor_id": "LL_Quest_Reward_Weapon_LowLevel",
+      "description": "Quest Reward Weapons (Low Level)",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_PISTOL_COMMON",
+        "CLL_LOREFRIENDLY_SMG_COMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_COMMON",
+        "CLL_LOREFRIENDLY_RIFLE_COMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_COMMON",
+        "CLL_LOREFRIENDLY_LEVERACTION_COMMON"
+      ]
+    },
+    {
+      "form_id": "0022FFBE",
+      "editor_id": "LL_Quest_Reward_Weapon_MidLevel",
+      "description": "Quest Reward Weapons (Mid Level)",
+      "mapped_lists": [
+        "CLL_LOREFRIENDLY_PISTOL_UNCOMMON",
+        "CLL_LOREFRIENDLY_SMG_UNCOMMON",
+        "CLL_LOREFRIENDLY_ASSAULTRIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_RIFLE_UNCOMMON",
+        "CLL_LOREFRIENDLY_SHOTGUN_UNCOMMON",
+        "CLL_LOREFRIENDLY_LIGHTMACHINEGUN_UNCOMMON"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,686 @@
+#include "Damage.h"
+
+#include "HitLog.h"
+#include "Hook.h"
+#include "Rule.h"
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cstring>
+#include <format>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <utility>
+#include <vector>
+
+// How 1.10.163 handles a hit, read from a disassembly of Fallout4.exe:
+//   0xFBEA70 builds the hit. It multiplies the damage by the pellet count, applies damage types and their
+//            resistances, finds the limb, calls ReduceDamage, then divides by the pellet count again.
+//            So armor meets the whole shot, not each pellet.
+//   0xFBE300 does the same for melee, unarmed and creature attacks, without pellets. It also finds the limb first.
+//   0xFBEF10 does it for explosions, which have no limb.
+//   0xFBE1D0, 0xFBED90 and 0xFBF0E0 build collisions and some scripted damage. They leave the physical damage at 0,
+//            so armor never applies to those. They are only logged.
+//   0xE11940 Actor::CheckResistance. Magic effects, such as burning and poison, never become a hit. This returns the
+//            share of an effect that gets through, from ArmorCurve and the effect's own resistance. The base game's
+//            burning effects use energy resistance.
+//   0xE01630 Actor::DoHitMe takes the finished hit. Energy Weapon Calculation Fix replaces the health damage here, with
+//            the game's formula, so it undoes the rule.
+//   0xFC00B0 ReduceDamage(HitData*, bool). Multiplies the physical damage by ArmorCurve's result.
+//   0x65FBE0 ArmorCurve(resistance, damage, rating). Returns the share of the damage that gets through.
+//   0xFC2110 applies one damage type, with ArmorCurve and the target's resistance to it. This is before the limb is
+//            known. It keeps the raw amount in HitData::damageTypes and adds only the result to the health damage.
+//            So for these, ReduceDamageDetour works out the rule's share afterwards and rescales.
+namespace Damage
+{
+	static_assert(static_cast<int>(Rule::Part::Torso) == static_cast<int>(DamageThreshold::Part::Torso));
+	static_assert(static_cast<int>(Rule::Part::Head) == static_cast<int>(DamageThreshold::Part::Head));
+	static_assert(static_cast<int>(Rule::Part::LeftArm) == static_cast<int>(DamageThreshold::Part::LeftArm));
+	static_assert(static_cast<int>(Rule::Part::RightArm) == static_cast<int>(DamageThreshold::Part::RightArm));
+	static_assert(static_cast<int>(Rule::Part::LeftLeg) == static_cast<int>(DamageThreshold::Part::LeftLeg));
+	static_assert(static_cast<int>(Rule::Part::RightLeg) == static_cast<int>(DamageThreshold::Part::RightLeg));
+	static_assert(static_cast<int>(Rule::Part::WholeBody) == static_cast<int>(DamageThreshold::Part::WholeBody));
+	static_assert(static_cast<int>(Rule::Kind::Physical) == static_cast<int>(DamageThreshold::Kind::Physical));
+	static_assert(static_cast<int>(Rule::Kind::Energy) == static_cast<int>(DamageThreshold::Kind::Energy));
+	static_assert(static_cast<int>(Rule::Kind::Fire) == static_cast<int>(DamageThreshold::Kind::Fire));
+	static_assert(static_cast<int>(Rule::Kind::Cold) == static_cast<int>(DamageThreshold::Kind::Cold));
+	static_assert(static_cast<int>(Rule::Kind::Electric) == static_cast<int>(DamageThreshold::Kind::Electric));
+
+	namespace
+	{
+		using HitFlag = RE::HitData::Flag;
+
+		using Effect = RE::EffectSetting::EffectSettingData::Flag;
+
+		constexpr std::uint32_t SLOT_COUNT = 32;
+
+		// What a target has against each kind of damage when it is hit.
+		struct Defense
+		{
+			std::array<Rule::Piece, SLOT_COUNT> pieces;
+			std::uint32_t                       count{ 0 };
+			Rule::Ratings                       resistances;  // the target's totals, as the game sees them
+
+			std::span<const Rule::Piece> Worn() const { return { pieces.data(), count }; }
+		};
+
+		// How one kind of damage meets the target's armor.
+		struct Step
+		{
+			bool            ran{ false };
+			float           raw{ 0.0f };
+			float           resistance{ 0.0f };
+			float           usedResistance{ 0.0f };  // after perks and armor penetration
+			Rule::Threshold threshold;
+			Rule::Modifiers modifiers;
+			float           hitsPerSecond{ 1.0f };  // more than 1 for a spray, whose hits share one threshold for a second
+
+			float gameShare{ 1.0f };
+			float ruleShare{ 1.0f };
+		};
+
+		// The hit ReduceDamage is working on, on this thread.
+		struct Work
+		{
+			RE::HitData*                       hit{ nullptr };
+			RE::Actor*                         target{ nullptr };
+			Rule::Part                         part{ Rule::Part::Torso };
+			bool                               record{ false };
+			Defense                            defense;
+			std::array<Step, Rule::KIND_COUNT> steps;
+		};
+
+		// The magic effect CheckResistance is working on, on this thread.
+		struct EffectWork
+		{
+			const RE::Actor*      target{ nullptr };
+			const RE::MagicItem*  item{ nullptr };
+			const RE::EffectItem* effect{ nullptr };
+		};
+
+		Settings settings;
+
+		// Other plugins add to this while the game starts, and hits on worker threads read it.
+		std::array<DamageThreshold::Modifier, 8> modifiers{};
+		std::atomic<std::size_t>                 modifierCount{ 0 };
+		std::array<DamageThreshold::Observer, 8> observers{};
+		std::atomic<std::size_t>                 observerCount{ 0 };
+
+		thread_local Work*             current{ nullptr };
+		thread_local const EffectWork* currentEffect{ nullptr };
+
+		void (*OriginalReduceDamage)(RE::HitData*, bool){ nullptr };
+		float (*OriginalArmorCurve)(RE::ActorValueInfo*, float, float){ nullptr };
+		void (*OriginalDoHitMe)(RE::Actor*, RE::HitData*){ nullptr };
+		float (*OriginalCheckResistance)(RE::MagicTarget*, RE::MagicItem*, RE::EffectItem*, RE::TESBoundObject*){ nullptr };
+
+		std::atomic<bool> loggedArmorFault{ false };
+
+		// The resistance each kind of damage meets, in the order of Rule::Kind.
+		using Resistances = std::array<RE::ActorValueInfo*, Rule::KIND_COUNT>;
+
+		Resistances GetResistances()
+		{
+			const auto* values = RE::ActorValue::GetSingleton();
+			if (!values) {
+				return {};
+			}
+			return { values->damageResistance, values->energyResistance, values->fireResistance, values->frostResistance, values->electricalResistance };
+		}
+
+		// Nothing for poison, radiation and anything unknown. Those keep the game's formula.
+		std::optional<Rule::Kind> KindOf(const Resistances& a_resistances, const RE::ActorValueInfo* a_resistance)
+		{
+			const auto found = std::ranges::find(a_resistances, a_resistance);
+			if (!a_resistance || found == a_resistances.end()) {
+				return std::nullopt;
+			}
+			return static_cast<Rule::Kind>(found - a_resistances.begin());
+		}
+
+		const RE::ActorValueInfo* ResistanceTo(const RE::TESForm* a_type)
+		{
+			return a_type && a_type->GetFormType() == RE::ENUM_FORM_ID::kDMGT ? static_cast<const RE::BGSDamageType*>(a_type)->data.resistance : nullptr;
+		}
+
+		// Hits run on worker threads while an actor may be changing clothes, so a stale entry must not crash the
+		// game. No C++ objects with destructors here: MSVC doesn't allow them next to __try.
+		bool ReadArmor(const RE::BipedAnim* a_biped, const Resistances& a_resistances, Defense& a_defense)
+		{
+			const RE::TESForm* seen[SLOT_COUNT]{};
+
+			__try {
+				for (std::uint32_t slot = 0; slot < SLOT_COUNT; ++slot) {
+					const auto& entry = a_biped->object[slot].parent;
+					if (!entry.object || entry.object->GetFormType() != RE::ENUM_FORM_ID::kARMO) {
+						continue;
+					}
+
+					// one piece can fill several slots
+					std::uint32_t i = 0;
+					while (i < a_defense.count && seen[i] != entry.object) {
+						++i;
+					}
+					auto& piece = a_defense.pieces[i];
+					if (i == a_defense.count) {
+						const auto* armor = static_cast<const RE::TESObjectARMO*>(entry.object);
+						const auto* instance = static_cast<const RE::TESObjectARMO::InstanceData*>(entry.instanceData.get());
+						const auto* data = instance ? instance : &armor->armorData;
+						seen[i] = entry.object;
+						piece.ratings[Rule::Kind::Physical] = static_cast<float>(data->rating);
+						if (data->damageTypes) {
+							for (const auto& type : *data->damageTypes) {
+								const auto* resistance = ResistanceTo(type.first);
+								for (std::size_t kind = 1; resistance && kind < Rule::KIND_COUNT; ++kind) {
+									if (a_resistances[kind] == resistance) {
+										piece.ratings.values[kind] += static_cast<float>(type.second.i);
+									}
+								}
+							}
+						}
+						++a_defense.count;
+					}
+					piece.slots |= 1u << slot;
+				}
+			} __except (1) {  // EXCEPTION_EXECUTE_HANDLER
+				return false;
+			}
+			return true;
+		}
+
+		Defense DefenseOf(const RE::Actor& a_actor, const Resistances& a_resistances)
+		{
+			Defense defense;
+			for (std::size_t i = 0; i < Rule::KIND_COUNT; ++i) {
+				if (a_resistances[i]) {
+					defense.resistances.values[i] = a_actor.GetActorValue(*a_resistances[i]);
+				}
+			}
+
+			const auto biped = a_actor.biped;  // keeps it alive while we read
+			if (biped && !ReadArmor(biped.get(), a_resistances, defense)) {
+				defense.count = 0;
+				if (!loggedArmorFault.exchange(true)) {
+					REX::WARN("could not read the armor on {:08X}; that hit counted all its resistance as natural", a_actor.GetFormID());
+				}
+			}
+			return defense;
+		}
+
+		Rule::Modifiers ModifiersFor(const DamageThreshold::Shot& a_shot)
+		{
+			DamageThreshold::Modifiers result;
+			const auto                 count = modifierCount.load(std::memory_order_acquire);
+			for (std::size_t i = 0; i < count; ++i) {
+				modifiers[i](a_shot, result);
+			}
+			return Rule::Cleaned({ result.damageMult, result.thresholdMult, result.thresholdReduction });
+		}
+
+		const RE::TESObjectWEAP* WeaponOf(const RE::HitData& a_hit)
+		{
+			const auto* form = a_hit.weapon.object;
+			return form && form->Is(RE::ENUM_FORM_ID::kWEAP) ? static_cast<const RE::TESObjectWEAP*>(form) : nullptr;
+		}
+
+		const RE::TESObjectWEAP::InstanceData& DataOf(const RE::HitData& a_hit, const RE::TESObjectWEAP& a_weapon)
+		{
+			const auto* instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_hit.weapon.instanceData.get());
+			return instance ? *instance : a_weapon.weaponData;
+		}
+
+		// 1 for anything but a stream of fire, cryo or the like.
+		float HitsPerSecond(const RE::HitData& a_hit)
+		{
+			const auto* weapon = WeaponOf(a_hit);
+			if (!weapon || a_hit.flags.any(HitFlag::kExplosion, HitFlag::kMeleeAttack, HitFlag::kBash)) {
+				return 1.0f;
+			}
+			const auto& data = DataOf(a_hit, *weapon);
+			const auto* projectile = data.rangedData ? data.rangedData->overrideProjectile : nullptr;
+			if (!projectile && a_hit.ammo) {
+				projectile = a_hit.ammo->data.projectile;
+			}
+			const auto spray = static_cast<std::uint32_t>(RE::BGSProjectile::BGSProjectileFlags::kMotionFlamethrower);
+			return projectile && (projectile->data.flags & spray) ? Rule::SPRAY_HITS_PER_SECOND : 1.0f;
+		}
+
+		Step Measure(const Work& a_work, Rule::Kind a_kind, float a_raw, float a_usedResistance, float a_gameShare)
+		{
+			Step step;
+			step.ran = true;
+			step.raw = a_raw;
+			step.resistance = a_work.defense.resistances[a_kind];
+			step.usedResistance = a_usedResistance;
+			step.gameShare = a_gameShare;
+			step.threshold = Rule::ThresholdOf(a_work.defense.Worn(), a_work.defense.resistances, a_work.part, a_kind);
+			step.modifiers = ModifiersFor({ a_work.hit, a_work.hit->ammo, a_work.target, static_cast<DamageThreshold::Kind>(a_kind), static_cast<DamageThreshold::Part>(a_work.part), a_raw, step.threshold.Total() });
+			step.hitsPerSecond = HitsPerSecond(*a_work.hit);
+			step.ruleShare = Rule::Through(a_raw * step.hitsPerSecond, step.threshold.Total(), step.modifiers, settings.minimumDamage);
+			return step;
+		}
+
+		const char* SourceOf(const RE::HitData& a_hit)
+		{
+			if (a_hit.flags.any(HitFlag::kExplosion)) {
+				return "explosion";
+			}
+			if (a_hit.flags.any(HitFlag::kBash)) {
+				return "bash";
+			}
+			const auto* weapon = WeaponOf(a_hit);
+			if (!weapon) {
+				return "other";
+			}
+			return a_hit.flags.any(HitFlag::kMeleeAttack) || DataOf(a_hit, *weapon).type != RE::WEAPON_TYPE::kGun ? "melee" : "gun";
+		}
+
+		// the game also builds hits to estimate damage, which would flood the log
+		bool IsReal(const RE::HitData& a_hit)
+		{
+			return !a_hit.flags.any(HitFlag::kPredictDamage, HitFlag::kPredictBaseDamage);
+		}
+
+		std::string Describe(const RE::TESForm* a_form)
+		{
+			if (!a_form) {
+				return "-";
+			}
+			std::string name(RE::TESFullName::GetFullName(*a_form));
+			std::ranges::replace_if(name, [](char c) { return c == '\t' || c == '\n' || c == '\r'; }, ' ');
+			return std::format("{} [{:08X}]", name, a_form->GetFormID());
+		}
+
+		std::string Describe(const RE::Actor* a_actor)
+		{
+			if (!a_actor) {
+				return "-";
+			}
+			return std::format("{} ref {:08X}", Describe(static_cast<const RE::TESForm*>(a_actor->GetObjectReference())), a_actor->GetFormID());
+		}
+
+		std::string Describe(Rule::Kind a_kind, const Step& a_step)
+		{
+			return std::format("{}\t{:.2f}\t{:.1f}\t{:.1f}\t{:.1f}\t{:.1f}\t{:.2f}\t{:.2f}\t{:.1f}\t{:.3f}\t{:.3f}\t{:.1f}",
+				Rule::Name(a_kind),
+				a_step.raw,
+				a_step.resistance,
+				a_step.usedResistance,
+				a_step.threshold.armor,
+				a_step.threshold.natural,
+				a_step.modifiers.damageMult,
+				a_step.modifiers.thresholdMult,
+				a_step.modifiers.thresholdReduction,
+				a_step.gameShare,
+				a_step.ruleShare,
+				a_step.hitsPerSecond);
+		}
+
+		void Record(const Work& a_work, float a_physicalBefore, float a_healthBefore)
+		{
+			const auto& hit = *a_work.hit;
+			const auto  aggressor = hit.aggressor.get();
+			const auto* weapon = WeaponOf(hit);
+			const auto* data = weapon ? &DataOf(hit, *weapon) : nullptr;
+			const auto* ranged = data ? data->rangedData : nullptr;
+			const auto* id = static_cast<const void*>(a_work.hit);
+
+			// written in one go, so that lines from other threads don't end up in between
+			auto lines = std::format(
+				"armor\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.1f}\t{}\t{}\t{}\t{:08X}\t{}\t{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}\t{}",
+				id,
+				SourceOf(hit),
+				Describe(aggressor.get()),
+				Describe(a_work.target),
+				Describe(weapon),
+				data ? data->attackDamage : 0,
+				Describe(hit.ammo),
+				hit.ammo ? hit.ammo->data.damage : 0.0f,
+				ranged ? static_cast<int>(ranged->numProjectiles) : 1,
+				Rule::Name(a_work.part),
+				static_cast<std::int32_t>(hit.damageLimb.underlying()),
+				hit.flags.underlying(),
+				settings.applyRule ? 1 : 0,
+				a_physicalBefore,
+				a_healthBefore - a_physicalBefore,
+				hit.resistedTypedDamage,
+				hit.physicalDamage,
+				hit.healthDamage,
+				std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+			for (std::size_t i = 0; i < Rule::KIND_COUNT; ++i) {
+				if (a_work.steps[i].ran) {
+					lines += std::format("\nstep\t{}\t{}", id, Describe(static_cast<Rule::Kind>(i), a_work.steps[i]));
+				}
+			}
+			HitLog::Write(lines);
+		}
+
+		// Some explosions, such as pulse and plasma grenades, do their damage through an effect.
+		bool IsFromExplosion(const RE::MagicItem* a_item)
+		{
+			static const auto enchantments = [] {
+				std::vector<const RE::MagicItem*> found;
+				if (const auto data = RE::TESDataHandler::GetSingleton()) {
+					for (const auto* explosion : data->GetFormArray<RE::BGSExplosion>()) {
+						if (explosion && explosion->formEnchanting) {
+							found.push_back(explosion->formEnchanting);
+						}
+					}
+				}
+				std::ranges::sort(found);
+				return found;
+			}();
+			return std::ranges::binary_search(enchantments, a_item);
+		}
+
+		// Burning and other effects that last. The rule meets the whole effect once, and every second of it gets the same share.
+		float EffectShare(const EffectWork& a_work, Rule::Kind a_kind, float a_magnitude, float a_rating, float a_gameShare)
+		{
+			const auto& setting = a_work.effect->effectSetting->data;
+			const auto  seconds = a_work.effect->data.duration;
+			const bool  everySecond = !setting.flags.any(Effect::kRecover, Effect::kNoDuration);
+			const auto  defense = DefenseOf(*a_work.target, GetResistances());
+
+			Step step;
+			step.raw = Rule::TotalDamage(a_magnitude, seconds, everySecond);
+			step.resistance = defense.resistances[a_kind];
+			step.usedResistance = a_rating;
+			step.gameShare = a_gameShare;
+			const bool lasts = everySecond && seconds > 1;
+			const auto part = !lasts && IsFromExplosion(a_work.item) ? Rule::Part::WholeBody : Rule::Part::LeastCovered;
+			step.threshold = Rule::ThresholdOf(defense.Worn(), defense.resistances, part, a_kind);
+			step.ruleShare = Rule::Through(step.raw, step.threshold.Total(), settings.minimumDamage);
+
+			if (settings.logHits) {
+				HitLog::Write(std::format("effect\t{}\t{}\t{}\t{:.2f}\t{}\t{}\t{}\t{}",
+					Describe(a_work.target),
+					Describe(static_cast<const RE::TESForm*>(a_work.item)),
+					Describe(static_cast<const RE::TESForm*>(a_work.effect->effectSetting)),
+					a_magnitude,
+					everySecond ? seconds : 0,
+					settings.applyRule ? 1 : 0,
+					Describe(a_kind, step),
+					Rule::Name(part)));
+			}
+			return step.ruleShare;
+		}
+
+		float ArmorCurveDetour(RE::ActorValueInfo* a_resistance, float a_damage, float a_rating)
+		{
+			const auto gameShare = OriginalArmorCurve(a_resistance, a_damage, a_rating);
+			if ((!current && !currentEffect) || a_damage <= 0.0f) {
+				return gameShare;
+			}
+
+			const auto kind = KindOf(GetResistances(), a_resistance);
+			if (!kind) {
+				return gameShare;
+			}
+
+			float ruleShare = gameShare;
+			if (currentEffect) {
+				ruleShare = EffectShare(*currentEffect, *kind, a_damage, a_rating, gameShare);
+			} else if (*kind == Rule::Kind::Physical) {
+				auto& step = current->steps[0];
+				step = Measure(*current, *kind, a_damage, a_rating, gameShare);
+				ruleShare = step.ruleShare;
+			}
+			return settings.applyRule ? ruleShare : gameShare;
+		}
+
+		// The game has already reduced the typed damage, by the armor on the whole body. Poison and radiation keep
+		// the game's result.
+		void CorrectTyped(Work& a_work, const Resistances& a_resistances)
+		{
+			auto& hit = *a_work.hit;
+			if (!hit.damageTypes) {
+				return;
+			}
+
+			struct Type
+			{
+				RE::ActorValueInfo* resistance{ nullptr };
+				float               used{ 0.0f };
+			};
+
+			std::array<Rule::TypedDamage, 8> damages;
+			std::array<Type, 8>              types;
+			std::size_t                      count = 0;
+			for (const auto& entry : *hit.damageTypes) {
+				if (!entry.first || entry.first->GetFormType() != RE::ENUM_FORM_ID::kDMGT) {
+					continue;
+				}
+				if (count == types.size()) {
+					return;  // more types than any weapon has; leave the hit alone
+				}
+
+				auto& type = types[count];
+				type.resistance = static_cast<const RE::BGSDamageType*>(entry.first)->data.resistance;
+				type.used = type.resistance ? a_work.target->GetActorValue(*type.resistance) : 0.0f;
+				const auto raw = entry.second.f;
+				const auto gameShare = type.resistance ? OriginalArmorCurve(type.resistance, raw, type.used) : 1.0f;
+				damages[count++] = { raw, gameShare, gameShare };
+			}
+
+			// The game keeps the damage from before perks and other bonuses, and adds those after the armor.
+			// The rule needs them before it.
+			const std::span hits(damages.data(), count);
+			const auto      typed = hit.healthDamage - hit.physicalDamage;
+			const auto      bonus = Rule::BonusOf(hits, typed);
+			bool            follows = false;
+			for (std::size_t i = 0; i < count; ++i) {
+				auto& damage = damages[i];
+				damage.raw *= bonus;
+				if (const auto kind = KindOf(a_resistances, types[i].resistance)) {
+					const auto step = Measure(a_work, *kind, damage.raw, types[i].used, damage.gameShare);
+					damage.ruleShare = step.ruleShare;
+					follows = true;
+					if (*kind != Rule::Kind::Physical) {  // the hit's main damage has that place in the log
+						a_work.steps[static_cast<std::size_t>(*kind)] = step;
+					}
+				}
+			}
+
+			if (settings.applyRule && follows) {
+				const auto change = typed * (Rule::TypedCorrection(hits) - 1.0f);
+				hit.healthDamage += change;
+				hit.resistedTypedDamage -= change;
+			}
+		}
+
+		// Tells other plugins how the hit turned out. The numbers come from the rule, because the hit's own damage
+		// also holds bonuses and poison.
+		void Notify(const Work& a_work)
+		{
+			const auto count = observerCount.load(std::memory_order_acquire);
+			if (count == 0 || !settings.applyRule || !IsReal(*a_work.hit)) {
+				return;
+			}
+
+			std::array<DamageThreshold::Outcome, Rule::KIND_COUNT> outcomes;
+			std::uint32_t                                          used = 0;
+			for (std::size_t i = 0; i < Rule::KIND_COUNT; ++i) {
+				const auto& step = a_work.steps[i];
+				if (step.ran && step.raw > 0.0f) {
+					const auto threshold = step.threshold.Total();
+					outcomes[used++] = { static_cast<DamageThreshold::Kind>(i), step.raw * step.modifiers.damageMult, threshold / step.hitsPerSecond, Rule::Met(threshold, step.modifiers) / step.hitsPerSecond, step.raw * step.ruleShare };
+				}
+			}
+			if (used == 0) {
+				return;
+			}
+			const DamageThreshold::Result result{ a_work.hit, a_work.target, static_cast<DamageThreshold::Part>(a_work.part), outcomes.data(), used, settings.minimumDamage };
+			for (std::size_t i = 0; i < count; ++i) {
+				observers[i](result);
+			}
+		}
+
+		void ReduceDamageDetour(RE::HitData* a_hit, bool a_onlyPhysical)
+		{
+			const auto outerEffect = std::exchange(currentEffect, nullptr);
+			const auto target = a_hit->target.get();
+			if (!target) {
+				const auto outer = std::exchange(current, nullptr);
+				OriginalReduceDamage(a_hit, a_onlyPhysical);
+				current = outer;
+				currentEffect = outerEffect;
+				return;
+			}
+
+			const auto resistances = GetResistances();
+
+			Work work;
+			work.hit = a_hit;
+			work.target = target.get();
+			work.part = a_hit->flags.any(HitFlag::kExplosion) ? Rule::Part::WholeBody : Rule::PartFromLimb(a_hit->damageLimb.underlying());
+			work.record = settings.logHits && a_hit->healthDamage > 0.0f && IsReal(*a_hit);
+			work.defense = DefenseOf(*work.target, resistances);
+
+			const auto physicalBefore = a_hit->physicalDamage;
+			const auto healthBefore = a_hit->healthDamage;
+
+			CorrectTyped(work, resistances);
+
+			const auto outer = std::exchange(current, &work);
+			OriginalReduceDamage(a_hit, a_onlyPhysical);
+			current = outer;
+			currentEffect = outerEffect;
+
+			if (work.record) {
+				Record(work, physicalBefore, healthBefore);
+			}
+			Notify(work);
+		}
+
+		float CheckResistanceDetour(RE::MagicTarget* a_target, RE::MagicItem* a_item, RE::EffectItem* a_effect, RE::TESBoundObject* a_source)
+		{
+			// only actors have this version of the function
+			const EffectWork work{ a_target ? static_cast<const RE::Actor*>(a_target) : nullptr, a_item, a_effect };
+			const bool       usable = work.target && a_item && a_effect && a_effect->effectSetting;
+
+			const auto outerEffect = std::exchange(currentEffect, usable ? &work : nullptr);
+			const auto outer = std::exchange(current, nullptr);
+			const auto share = OriginalCheckResistance(a_target, a_item, a_effect, a_source);
+			current = outer;
+			currentEffect = outerEffect;
+			return share;
+		}
+
+		// The damage the target really takes. Other plugins may have changed the hit after the armor step.
+		void DoHitMeDetour(RE::Actor* a_target, RE::HitData* a_hit)
+		{
+			if (settings.logHits && a_hit && a_hit->healthDamage > 0.0f && IsReal(*a_hit)) {
+				HitLog::Write(std::format(
+					"dealt\t{}\t{}\t{}\t{}\t{}\t{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}",
+					static_cast<const void*>(a_hit),
+					SourceOf(*a_hit),
+					Describe(a_hit->aggressor.get().get()),
+					Describe(a_target),
+					Describe(a_hit->weapon.object),
+					a_hit->physicalDamage,
+					a_hit->healthDamage,
+					a_hit->totalDamage,
+					a_hit->resistedPhysicalDamage,
+					a_hit->resistedTypedDamage));
+			}
+			OriginalDoHitMe(a_target, a_hit);
+		}
+
+		// Address Library id for 1.10.163, and the function's first bytes there.
+		struct Function
+		{
+			const char*                   name;
+			std::uint64_t                 id;
+			std::array<std::uint8_t, 9>   bytes;
+
+			void* Address() const { return reinterpret_cast<void*>(REL::ID(id).address()); }
+
+			bool AsExpected() const
+			{
+				if (std::memcmp(Address(), bytes.data(), bytes.size()) == 0) {
+					return true;
+				}
+				REX::ERROR("{} does not start as expected; another plugin may have changed it", name);
+				return false;
+			}
+
+			template <class T>
+			bool Hook(T* a_detour, T** a_original) const
+			{
+				const auto error = ::Hook::Install(Address(), reinterpret_cast<void*>(a_detour), reinterpret_cast<void**>(a_original));
+				if (error) {
+					REX::ERROR("could not hook {}: {}", name, error);
+				}
+				return !error;
+			}
+		};
+
+		constexpr Function REDUCE_DAMAGE{ "ReduceDamage", 879813, { 0x48, 0x89, 0x4C, 0x24, 0x08, 0x55, 0x53, 0x56, 0x57 } };
+		constexpr Function ARMOR_CURVE{ "ArmorCurve", 420470, { 0x48, 0x8B, 0xC4, 0x48, 0x81, 0xEC, 0x88, 0x00, 0x00 } };
+		constexpr Function CHECK_RESISTANCE{ "Actor::CheckResistance", 1494030, { 0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24 } };
+		constexpr Function DO_HIT_ME{ "Actor::DoHitMe", 881215, { 0x48, 0x8B, 0xC4, 0x48, 0x89, 0x50, 0x10, 0x55, 0x56 } };
+	}
+
+	namespace
+	{
+		template <class T, std::size_t N>
+		bool Add(T a_function, std::array<T, N>& a_list, std::atomic<std::size_t>& a_count)
+		{
+			static std::mutex lock;
+			std::lock_guard   guard(lock);
+
+			const auto count = a_count.load(std::memory_order_relaxed);
+			if (!a_function || count == a_list.size()) {
+				return false;
+			}
+			a_list[count] = a_function;
+			a_count.store(count + 1, std::memory_order_release);
+			return true;
+		}
+	}
+
+	bool AddModifier(DamageThreshold::Modifier a_modifier)
+	{
+		const bool added = Add(a_modifier, modifiers, modifierCount);
+		REX::INFO("another plugin {} a damage modifier", added ? "added" : "could not add");
+		return added;
+	}
+
+	bool AddObserver(DamageThreshold::Observer a_observer)
+	{
+		const bool added = Add(a_observer, observers, observerCount);
+		REX::INFO("another plugin {} a hit observer", added ? "added" : "could not add");
+		return added;
+	}
+
+	std::string LogHeader()
+	{
+		return "# armor: hit, source, attacker, target, weapon, weapon damage, ammo, ammo damage, pellets, body part, limb, flags, rule on, "
+			   "physical before, typed after the game's armor, typed resisted, physical after, health damage after, time in ms\n"
+			   "# step: hit, then one kind of its damage: kind, raw, resistance, resistance used, armor on part, natural, "
+			   "damage mult, threshold mult, threshold reduction, game share, rule share, hits per second of a spray\n"
+			   "# effect: target, item, effect, magnitude, seconds, rule on, then as in step from kind on, body part; raw is the whole effect\n"
+			   "# dealt: hit, source, attacker, target, weapon, physical, health damage, total, physical resisted, typed resisted";
+	}
+
+	void Install(const Settings& a_settings)
+	{
+		settings = a_settings;
+		if (!REDUCE_DAMAGE.AsExpected() || !ARMOR_CURVE.AsExpected() || !CHECK_RESISTANCE.AsExpected() || !DO_HIT_ME.AsExpected()) {
+			REX::ERROR("nothing was changed; the game's own armor formula applies");
+			return;
+		}
+
+		// These two go last. Until they are hooked, the others do nothing to the game.
+		if ((!settings.logHits || DO_HIT_ME.Hook(DoHitMeDetour, &OriginalDoHitMe)) &&
+			ARMOR_CURVE.Hook(ArmorCurveDetour, &OriginalArmorCurve) &&
+			REDUCE_DAMAGE.Hook(ReduceDamageDetour, &OriginalReduceDamage) &&
+			CHECK_RESISTANCE.Hook(CheckResistanceDetour, &OriginalCheckResistance)) {
+			REX::INFO("installed");
+		}
+	}
+}

@@ -1,0 +1,40 @@
+# Magazines
+
+During a fight, a reload swaps the magazine in the gun for the fullest spare, and the old one keeps the rounds it had left. Loose ammo stays the only item in the inventory. This is the core of the [magazines and rig design](https://claude.ai/artifact/AN7DWcyqW5mMwHcaDLy8jA); the rig and the slow reload come later.
+
+- Each gun gets 4 spare magazines, or 2 if they hold more than 40 rounds. They are full as long as you carry the ammo.
+- Tracking starts with combat or with the first shot, so hidden shots count too.
+- The reload key does nothing if every spare is emptier than the magazine in the gun.
+- With no spares left, the gun reloads from loose ammo at normal speed.
+- A gun put away during a fight has the same rounds in it when you draw it again.
+- After 5 seconds without combat and without a shot, everything is topped up. The magazine in the gun is not; reload for that.
+- The ammo counter shows loaded rounds and spare magazines, instead of loaded and loose rounds.
+- It only applies to the player.
+
+`F4SE/Plugins/Magazines.ini` sets the numbers. It is read each time a save loads.
+
+## Guns without magazines
+
+`F4SE/Plugins/Magazines_LooseGuns.txt` lists the tube shotguns, revolvers, lever actions, internal magazines and single shots. They reload from loose ammo as before, and so do guns that hold one round or load one at a time. The list goes by name and by what the real gun has, so a mod's animation can disagree with it.
+
+## Known limits
+
+- Each ammo type of a gun has its own spares, so carrying two types doubles them. The rig will settle that.
+- Two copies of the same gun share their magazines.
+- A larger magazine attached during a fight keeps the spares at their old size until they are topped up.
+
+## How it works
+
+The game takes a round from the inventory only when it is fired, so the plugin never moves ammo. It keeps a list of how full each spare is, and trims it if ammo is dropped or fired from another gun.
+
+| Hook | Use |
+| --- | --- |
+| `PlayerCharacter::Update` | Sees combat, shots and the gun in hand, and runs the timer |
+| `PlayerCharacter::ReloadWeapon` | Fills the gun. The game's own `equippingAmmoCount`, meant for quick keys, caps the rounds |
+| `ReloadCompleteHandler` | Tells a finished reload from drawing a gun, which also fills it |
+| The condition for reloading | Refuses a reload to an emptier magazine. Ammo Switch hooks the same call and both run |
+| The function that feeds the ammo counter | Shows spare magazines as the reserve |
+
+Magazines are stored in the F4SE save file only while a fight is tracked. Removing the plugin loses nothing.
+
+Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each start and end of tracking and for each reload or draw in between, with the rounds in every spare.

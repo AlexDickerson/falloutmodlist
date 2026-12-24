@@ -1,0 +1,97 @@
+{
+  "modName": "EnemyAwareness",
+  "displayName": "Enemy Awareness",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "switcher",
+      "text": "Separate awareness",
+      "help": "Each enemy knows only what it saw, heard or was told. Off: the game's own behavior.",
+      "id": "bEnabled:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Losing them"
+    },
+    {
+      "type": "slider",
+      "text": "Seconds they still follow you",
+      "help": "After they last detect you. The game uses 10. Enemies look only every second or two, so less than 2 can make them lose you in plain sight.",
+      "id": "fTrackSeconds:Awareness",
+      "valueOptions": {
+        "min": 2,
+        "max": 10,
+        "step": 0.5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Meters you can move in that time",
+      "help": "Move farther from where they last detected you and they lose you at once. The game uses 11.",
+      "id": "fTrackMeters:Awareness",
+      "valueOptions": {
+        "min": 1,
+        "max": 15,
+        "step": 0.5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Show where they last saw you",
+      "help": "A figure of light, once no enemy follows you any more.",
+      "id": "bShowLastSeen:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Shouts"
+    },
+    {
+      "type": "slider",
+      "text": "Seconds before the first shout",
+      "help": "An enemy killed before it shouts tells nobody.",
+      "id": "fShoutDelay:Awareness",
+      "valueOptions": {
+        "min": 0,
+        "max": 10,
+        "step": 0.5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Seconds between shouts",
+      "help": "While it still detects you.",
+      "id": "fShoutRepeat:Awareness",
+      "valueOptions": {
+        "min": 1,
+        "max": 30,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Meters a shout is heard",
+      "help": "Only by enemies in the same group.",
+      "id": "fShoutMeters:Awareness",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "text",
+      "text": "Changes apply when you close the pause menu."
+    }
+  ]
+}

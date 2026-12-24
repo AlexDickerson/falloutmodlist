@@ -1,0 +1,494 @@
+{
+  "lore_friendly": {
+    "Pistol": {
+      "common": [
+        { "form_id": "FE061FAA", "full_name": "Colt Police Positive", "editor_id": "00CWPolicePistol", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE117117", "full_name": "Colt Single Action Army", "editor_id": "WasteRevolverSAA", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0DAF99", "full_name": "Webley Model 1913", "editor_id": "Webley_1913", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0BF167", "full_name": "M1911", "editor_id": "Colt1911", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE08EF99", "full_name": "M1911", "editor_id": "45Auto", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0C6808", "full_name": "M1911", "editor_id": "Weap_Eb_1911", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE112F99", "full_name": "Colt N99", "editor_id": "C1_N99C", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE052FA5", "full_name": "Browning Hi-Power", "editor_id": "00CWBHP", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE091F99", "full_name": "Browning Hi-Power", "editor_id": "9MM_Pistol", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0BF16E", "full_name": "Browning Hi-Power", "editor_id": "ColtBrowning", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "220055BF", "full_name": "Makarov PM", "editor_id": "CombinedArms_MakarovPM", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "21006C94", "full_name": "TT-33 Tokarev", "editor_id": "CombinedArms_WPNMk23Tokarev", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE07A006", "full_name": "Handmade Pistol", "editor_id": "[Fictional]00DakLolife", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE04B0CD", "full_name": ".22 Autorevolver", "editor_id": "[Fictional]22Autorevolver", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE04B09A", "full_name": "Ruger MK III", "editor_id": "[Fictional]22P_Pistol", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE04B800", "full_name": "TEC-22", "editor_id": "[Fictional]22MP_Machine_Pistol", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE11AF99", "full_name": "Handmade Revolver", "editor_id": "[Fictional]WasteRevolver", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE11A13A", "full_name": "Iver Johnson Revolver", "editor_id": "[Fictional]WasteRevolver32rev", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "FE059F99", "full_name": "Beretta 93R", "editor_id": "00CWB93R", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0BF172", "full_name": "Beretta M9", "editor_id": "ColtBeretta", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "2100A94A", "full_name": "Beretta M9", "editor_id": "CombinedArms_WPN_M9A1", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE04CF9A", "full_name": "Ruger Super Redhawk", "editor_id": "[Fictional]0010_10mmRevolver", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE070001", "full_name": "Super Comanche", "editor_id": "[Fictional]00Dak4570", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE131F99", "full_name": ".223 Pistol", "editor_id": "[Fictional]223pistol", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE12A4D9", "full_name": ".357 Magnum", "editor_id": "[Fictional]T6M_357Mag_STD", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE11A076", "full_name": "Smith & Wesson Model 655", "editor_id": "[Fictional]WasteRev_HuntingPistol", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE073FA2", "full_name": "Taurus Judge", "editor_id": "00DakJudge", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "21000F9C", "full_name": "Desert Eagle", "editor_id": "CombinedArms_Deagle", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0BB800", "full_name": "Deagle .50 AE", "editor_id": "WPND50AE", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE06BF9D", "full_name": "SIG Sauer 12.7mm", "editor_id": "00Dak127mm", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE11FF99", "full_name": "SIG Sauer 12.7mm", "editor_id": "[Fictional]127mm", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "SMG": {
+      "common": [
+        { "form_id": "FE100F9B", "full_name": "Ingram MAC-10", "editor_id": "IM10", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE07B800", "full_name": "MAC-10", "editor_id": "00DakMAC", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0AC800", "full_name": "PPSh-41", "editor_id": "PPSh", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0F3800", "full_name": "Sten Mk II", "editor_id": "Sten", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE064F9C", "full_name": "Skorpion vz. 61", "editor_id": "00CWSkorp", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE053FA8", "full_name": "Enfield MP-45", "editor_id": "00CW45MP", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE071004", "full_name": "Handmade SMG", "editor_id": "[Fictional]00DakBORZ", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE08AF9A", "full_name": "CS/LS6", "editor_id": "[Fictional]22SMG", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "FE0B8F99", "full_name": "HK MP5", "editor_id": "WPNCWMP5", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0E6F99", "full_name": "HK MP5", "editor_id": "WPNHuK_MP5", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE09B001", "full_name": "HK MP5", "editor_id": "WPNMWMpapa5", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE114929", "full_name": "PPS-43", "editor_id": "PPS43", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE124800", "full_name": "Suomi KP-31", "editor_id": "SuomiPP", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE083006", "full_name": "Carl Gustaf m/45", "editor_id": "00DakSwedishK", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0E5F99", "full_name": "M3 Grease Gun", "editor_id": "GreaseGun", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE095800", "full_name": "American 180", "editor_id": "American180", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE076008", "full_name": "Wilkinson Arms Linda", "editor_id": "00DakLinda", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE077002", "full_name": "Handmade Assault SMG", "editor_id": "[Fictional]00DakHandMadeAssaultSMG", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE124F9B", "full_name": "West-Tek B7KOM", "editor_id": "[Fictional]00SMMGSpadey", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0C1F9A", "full_name": "HK MP9", "editor_id": "[Fictional]F4CW10mmSMG", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE08B001", "full_name": "Calico M100", "editor_id": "00CWCalico", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0E6883", "full_name": "HK MP5K", "editor_id": "WPNHuK_MP5K", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "22007557", "full_name": "FN P90", "editor_id": "CombinedArms_P90", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Assault Rifle": {
+      "common": [
+        { "form_id": "FE0B1F99", "full_name": "Colt 723", "editor_id": "WPNBO24coslo", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "21047465", "full_name": "AKM", "editor_id": "CombinedArms_WPNAKM", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE13716F", "full_name": "AKM", "editor_id": "WPNAKM", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE106234", "full_name": "AKM", "editor_id": "WPNMW1Akiloakm", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0A7001", "full_name": "Type 56", "editor_id": "A_SHIplatform", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE120800", "full_name": "Norinco Type 56", "editor_id": "Type56", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE106233", "full_name": "Type 56", "editor_id": "WPNMW1Akilo56", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE136287", "full_name": "CAR-15", "editor_id": "WPNWZCAR15", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0C2F99", "full_name": "Colt 7520", "editor_id": "[Fictional]Colt7520", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "FE0D8001", "full_name": "M4A1", "editor_id": "WPNMWIIM4", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE107001", "full_name": "M4A1", "editor_id": "WPNMWIMike4", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE10FF99", "full_name": "M4A1", "editor_id": "WPN_MWR_M4A1", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE136001", "full_name": "Colt Commando", "editor_id": "WPNWZXM4", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE1361FE", "full_name": "M16A2", "editor_id": "WPNWZM16", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE13623D", "full_name": "M16A1", "editor_id": "WPNWZM16A1", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE136286", "full_name": "M16K", "editor_id": "WPNWZM16K", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE106001", "full_name": "AK-47", "editor_id": "WPNMW1Akilo47", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0CFF99", "full_name": "EM-2", "editor_id": "[Fictional]EM2", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0EDF99", "full_name": "MIER", "editor_id": "[Fictional]MIER", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE0DFF99", "full_name": "HK G11", "editor_id": "G11", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE07A004", "full_name": "Keltec M43", "editor_id": "00DakM43", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Rifle": {
+      "common": [
+        { "form_id": "FE0B5F99", "full_name": "Mosin Nagant", "editor_id": "WPNMosin", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE08CF99", "full_name": "Lee-Enfield", "editor_id": "LeeEnfield", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE07F005", "full_name": "Rolling Block Rifle", "editor_id": "00DakRollingBlock", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE080EDE", "full_name": "Ruger 10/22", "editor_id": "00Dak1022Rifle", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE075FA2", "full_name": "M1944 Hyde", "editor_id": "00DakHydeCarbine", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE061007", "full_name": "Handmade Scout Rifle", "editor_id": "[Fictional]00CWMakeScout", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE06BFA2", "full_name": "Marlin 22 40", "editor_id": "[Fictional]00CWVarmintRifle", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE08000B", "full_name": "Pieper M1893", "editor_id": "[Fictional]00DakRevolverRifle", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE12B804", "full_name": "Springfield model 1910", "editor_id": "[Fictional]T6M_ExpressRifle", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "FE116F99", "full_name": "Remington 700", "editor_id": "R700", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE08067C", "full_name": "Ruger Model 44", "editor_id": "00DakRuger44Rifle", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE071006", "full_name": "FN FAL", "editor_id": "00DakFAL", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0DEF99", "full_name": "HK G3", "editor_id": "G3F", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0B0800", "full_name": "M14", "editor_id": "weap_M14", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0FC801", "full_name": "M1 Carbine", "editor_id": "M1Carbine", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0FDF99", "full_name": "M1 Garand", "editor_id": "M1Garand", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE126F99", "full_name": "SVT-40", "editor_id": "SVT40", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE059741", "full_name": "Colt Rangemaster", "editor_id": "[Fictional]00CWRangemaster", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE093800", "full_name": "DKS-501", "editor_id": "[Fictional]ClassicSniper", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE0D89A4", "full_name": "Handmade Gauss Rifle", "editor_id": "[Fictional]01F4NV_ServiceRifleGauss", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE04EF99", "full_name": "PTRD-41", "editor_id": "00Dak20mm", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE04F742", "full_name": "Barret M82A1", "editor_id": "00CWM82", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "210123A3", "full_name": "Barrett M82A1", "editor_id": "CombinedArms_M82A1", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0FE026", "full_name": "Barrett M82A1", "editor_id": "Vallas_M82A1", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE055002", "full_name": "FR F2", "editor_id": "00DakFR2", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0F2F9A", "full_name": "L96A1", "editor_id": "L96A1", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "2104760D", "full_name": "SV-98", "editor_id": "CombinedArms_SV-98", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0C8FA8", "full_name": "McMillan CS5", "editor_id": "CS5", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE122002", "full_name": "PGM Hecate II", "editor_id": "Spadey01_AntiMaterielRifle", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0C5043", "full_name": "DKS-501", "editor_id": "[Fictional]DKSSniperRifle", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE12D88C", "full_name": "XM197 Anti-Materiel Rifle", "editor_id": "[Fictional]T6M_PayloadRifle_Standard", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0C63EE", "full_name": "M20A1 Anti-Tank Rifle", "editor_id": "[Fictional]T6M_Weap_Whalegun_STD", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Lever Action": {
+      "common": [
+        { "form_id": "FE097001", "full_name": "Winchester Model 1895", "editor_id": "WPNBO6_BO6Erie", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE085F9F", "full_name": "Winchester Model 1907", "editor_id": "00Dak1907", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "FE084F0D", "full_name": "Winchester Model 1866", "editor_id": "00DakVintageRepeater", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": []
+    },
+    "Light Machine Gun": {
+      "common": [],
+      "uncommon": [
+        { "form_id": "FE065F9D", "full_name": "M1918 BAR", "editor_id": "00DakBAR", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0DBF99", "full_name": "Bren Mk1", "editor_id": "Bren_MK1", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0CC802", "full_name": "M60E4", "editor_id": "M60", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0CDF99", "full_name": "M240 Inc.", "editor_id": "M249LMG", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE05A073", "full_name": "M244", "editor_id": "[Fictional]00CWNVLMG", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0A1847", "full_name": "Bozar", "editor_id": "[Fictional]F4NV_Bozar", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE08DF99", "full_name": "Shoulder Mounted M2", "editor_id": "[Fictional]SMMG", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": []
+    },
+    "Launcher": {
+      "common": [],
+      "uncommon": [
+        { "form_id": "FE0D7800", "full_name": "RPG-7", "editor_id": "Rpapa7", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0B3F9E", "full_name": "M79", "editor_id": "WPNCWM79", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE075800", "full_name": "West-Tek APW", "editor_id": "[Fictional]00DakAPW", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE106009", "full_name": "RPG-7", "editor_id": "WPNMW1RPG7", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE089F9A", "full_name": "Handmade Rocket Rifle", "editor_id": "[Fictional]RocketRifle", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE078F9A", "full_name": "M202 Flash", "editor_id": "00DakM202", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0BA860", "full_name": "M32 MGL", "editor_id": "Mike32", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE12203A", "full_name": "WestTec AGL-40", "editor_id": "[Fictional]skb_AGL", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE12203B", "full_name": "WH-Mk.19", "editor_id": "[Fictional]skb_Mk19", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE122EE2", "full_name": "WH-Mk.22", "editor_id": "[Fictional]skb_Mk22", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Shotgun": {
+      "common": [
+        { "form_id": "FE04BF12", "full_name": "Remington 870", "editor_id": "00CWHuntingShotGun", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE054003", "full_name": "Remington 870", "editor_id": "00DakPoliceShotgun", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0ECF99", "full_name": "Remington 870", "editor_id": "HuntingShotgun", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE104F99", "full_name": "Mossberg 500", "editor_id": "M500", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0FF808", "full_name": "Mossberg 590", "editor_id": "M590", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE04DAC9", "full_name": "Browning Auto-5", "editor_id": "00CWAuto5", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0F7800", "full_name": "Citori 725", "editor_id": "Charlie725", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE06CF9E", "full_name": "Winchester Model 1887", "editor_id": "00Dak1887", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE066FAA", "full_name": "Toz 12 Mini Rhino", "editor_id": "[Fictional]00CWShotgunRevolver", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0C8F9A", "full_name": "Caravan Shotgun", "editor_id": "[Fictional]01F4NV_CaravanShotgun", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE12E060", "full_name": "Pump Shotgun", "editor_id": "[Fictional]T6M_PumpGun", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "21083528", "full_name": "SPAS-12", "editor_id": "CombinedArms_SPAS-12", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE081012", "full_name": "Colt Supressor", "editor_id": "[Fictional]00DakRiotShotgun", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE12B8CE", "full_name": "Express Shotgun", "editor_id": "[Fictional]T6M_ExpressShotgun", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE07C804", "full_name": "AA-12 Prototype", "editor_id": "00DakProtoAA12", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0BC800", "full_name": "Armsel Striker", "editor_id": "Striker12", "record_type": "WEAP", "place_of_origin": "Other", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE11600C", "full_name": "Rioter Mk1", "editor_id": "[Fictional]Rioter", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Minigun": {
+      "common": [],
+      "uncommon": [
+        { "form_id": "FE0BD85F", "full_name": "MW Minigun", "editor_id": "[Fictional]DBLmg", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE105004", "full_name": "Microgun", "editor_id": "[Fictional]T6M_Microgun", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE121F99", "full_name": "CZ57 Avenger", "editor_id": "[Fictional]Skb_AvengerMinigun", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE121066", "full_name": "CZ53 Personal Minigun", "editor_id": "[Fictional]Skb_PersonalMinigun", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE121067", "full_name": "Rheinmetall AG Vindicator", "editor_id": "[Fictional]Skb_VindicatorMinigun", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Laser Pistol": {
+      "common": [
+        { "form_id": "FE073F9C", "full_name": "West-Tek Discharger", "editor_id": "[Fictional]00DakEnergyPistol", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "FE063ED2", "full_name": "Glock 86", "editor_id": "[Fictional]00CWPlasmaDefender", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0CC915", "full_name": "EG-7P", "editor_id": "[Fictional]EG7P", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE0C20A5", "full_name": "Glock 85", "editor_id": "[Fictional]ColtClassicPlasma", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Laser SMG": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser Assault Rifle": {
+      "common": [
+      ],
+      "uncommon": [
+        { "form_id": "FE08CF99", "full_name": "Institute Pulse Carbine", "editor_id": "[Fictional]PulseCarbine", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": []
+    },
+    "Laser Rifle": {
+      "common": [
+        { "form_id": "FE137F99", "full_name": "Wattz Laser", "editor_id": "[Fictional]WattzLaserGun", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "FE0BCF99", "full_name": "Wattz 3000", "editor_id": "[Fictional]WattzLaserGun", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0CC912", "full_name": "EG-7L", "editor_id": "[Fictional]EG7L", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0CC918", "full_name": "EG-7G", "editor_id": "[Fictional]EG7G", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0C2096", "full_name": "Wattz 1500", "editor_id": "[Fictional]ColtClassicLaser", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE0BC07E", "full_name": "Wattz 3000 mkII Prototype", "editor_id": "[Fictional]WattzLaserPrototype", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE137887", "full_name": "Wattz 3000", "editor_id": "[Fictional]WattzLaserPrototype", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE137886", "full_name": "Wattz Laser", "editor_id": "[Fictional]WattzLaserGunInstitute", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0CC91B", "full_name": "EG-7X", "editor_id": "[Fictional]EG7X", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE12C001", "full_name": "Laser Cannon", "editor_id": "[Fictional]T6M_LC_LaserCannon", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE12C172", "full_name": "Institute Cannon", "editor_id": "[Fictional]T6M_LC_LaserCannon_Inst", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0EAF99", "full_name": "X12 Plasmacaster", "editor_id": "[Fictional]X12", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0D4F99", "full_name": "YK42B", "editor_id": "[Fictional]YK42B", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Laser Lever Action": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser Light Machine Gun": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser Shotgun": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser Minigun": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Other": {
+      "common": [
+        { "form_id": "FE060F9E", "full_name": "Handmade Flamer Rifle", "editor_id": "[Fictional]00CWFlamerRifle", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "FE075FA2", "full_name": "M1944 Hyde", "editor_id": "00DakHydeCarbine", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE122F99", "full_name": "Flack Gun", "editor_id": "[Fictional]Skb_FlackGun", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE1061C3", "full_name": "Electromagnetic Driver", "editor_id": "[Fictional]T6M_Mica_HH-EM-Driver", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE105044", "full_name": "Power Drill", "editor_id": "[Fictional]T6M_PowerDrill", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE0C0001", "full_name": "M72 Gauss Rifle", "editor_id": "M72", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1}
+      ]
+    }
+  },
+  "non_lore_friendly": {
+    "Pistol": {
+      "common": [
+        { "form_id": "FE08200D", "full_name": "Smith & Wesson Model 59", "editor_id": "00DakSW59", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "FE0AD026", "full_name": "Kimber Custom", "editor_id": "WPNColtKimber", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE10D800", "full_name": "SIG Sauer P320", "editor_id": "WPNMWM19", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0AFF9B", "full_name": "SIG Sauer P320", "editor_id": "WPNSigSauerP320", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0BDF9B", "full_name": "MP-443 Grach", "editor_id": "WPNRPPGrach", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE0E4F9B", "full_name": "Glock 19", "editor_id": "WPNGlock19x", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE10AF9B", "full_name": "Staccato P 2011", "editor_id": "WPNMWIImike2011", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "21047580", "full_name": "PL-15 Lebedev", "editor_id": "CombinedArms_WPNPL14", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE118F99", "full_name": "RSh-12", "editor_id": "RSH12", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "SMG": {
+      "common": [],
+      "uncommon": [
+        { "form_id": "FE0F0811", "full_name": "PP-91 Kedr", "editor_id": "Kedr", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE10E001", "full_name": "PP-19 Bizon", "editor_id": "WPNMWPP19", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0E8FCE", "full_name": "HK UMP", "editor_id": "WPNHuK_UMP", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE10500B", "full_name": "HK MP7", "editor_id": "WPNMP7A2", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE12F002", "full_name": "HK MP7", "editor_id": "WPN_HK_MP7", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE119800", "full_name": "SR-2 Veresk", "editor_id": "WPNSR2", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Assault Rifle": {
+      "common": [
+        { "form_id": "FE05AFAA", "full_name": "AR-180", "editor_id": "00CWAR180", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE13732B", "full_name": "AK-74M", "editor_id": "WPNAK74M", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE106235", "full_name": "AK-74", "editor_id": "WPNMW1AkiloAK74", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "FE106236", "full_name": "AK-103", "editor_id": "WPNMW1AkiloAK103", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "2100818C", "full_name": "HK G36", "editor_id": "CombinedArms_WPNG36", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0E0F9E", "full_name": "HK G36", "editor_id": "WPNHuKG36", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0B6F9E", "full_name": "HK G36", "editor_id": "WPN_G36", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "21000FBF", "full_name": "Steyr AUG", "editor_id": "CombinedArms_SteyrAUG", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE098FAD", "full_name": "Steyr AUG A1", "editor_id": "WPNAUGA1", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "210474D7", "full_name": "SIG SG 550", "editor_id": "CombinedArms_SG550", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE09AF99", "full_name": "SIG SG 552", "editor_id": "WPN_MW4_Sierra552", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE08DF99", "full_name": "FAMAS", "editor_id": "WPN_BO6_Fresno", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0E3FF1", "full_name": "FAMAS", "editor_id": "WPN_GIAT_FAMAS", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE11AF99", "full_name": "SR-556", "editor_id": "WPNRU556", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "22001F1B", "full_name": "Mk 12", "editor_id": "CombinedArms_Mk12", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0F8F9D", "full_name": "Mk 18", "editor_id": "WPNMK18", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE1362D9", "full_name": "Mk 18", "editor_id": "WPNWMK18", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE12D02C", "full_name": "ACR", "editor_id": "WPNACR", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE109001", "full_name": "ACR", "editor_id": "WPNMWIIIacharlie", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE1089CD", "full_name": "FN SCAR", "editor_id": "WPNMWIISchotelV", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0CD166", "full_name": "FN SCAR-SC", "editor_id": "WPNSCARSC", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0CA800", "full_name": "SIG MCX VIRTUS", "editor_id": "WPNSigMCXRedux", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE131804", "full_name": "SIG MCX RATTLER", "editor_id": "WPNSigMCXRedux_Rattler_Addon", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE08F035", "full_name": "SIG MCX SHRIKE", "editor_id": "WPNSigMCXShrike", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE133800", "full_name": "SIG MCX VIRTUS", "editor_id": "WPNSigMCXVirtus", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE09DFD7", "full_name": "AAC Honey Badger", "editor_id": "WPNHoneyBadger", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0A3F9C", "full_name": "Tavor X95", "editor_id": "WPNTavorX95", "record_type": "WEAP", "place_of_origin": "Israel", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0D4FF1", "full_name": "FN F2000", "editor_id": "WPN_F2000", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0D2800", "full_name": "MSBS Grot", "editor_id": "MSBS", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0A2824", "full_name": "AM-17", "editor_id": "WPN_AM17", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE093F99", "full_name": "AEK-973", "editor_id": "WPN_BO6_aeasy", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE09284E", "full_name": "AS Val", "editor_id": "WPN9x39VAL", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "2100704A", "full_name": "AS Val", "editor_id": "CombinedArms_ASVAL", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE111001", "full_name": "AS Val", "editor_id": "WPNMWvalpha", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE092F9B", "full_name": "VSS Vintorez", "editor_id": "WPN9x39VSS", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE10BF99", "full_name": "SR-25", "editor_id": "WPNMWIIstango25", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0CF0D0", "full_name": "SR-25", "editor_id": "WPN_SR25", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0CF081", "full_name": "HK G28", "editor_id": "WPN_G28", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE137254", "full_name": "AK-12", "editor_id": "WPNAK12", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0A6F99", "full_name": "Ak 5C", "editor_id": "Ak 5C", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Rifle": {
+      "common": [],
+      "uncommon": [
+        { "form_id": "FE125003", "full_name": "SVD", "editor_id": "WPNSVD", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": [
+        { "form_id": "FE0AEF99", "full_name": "AI AX50", "editor_id": "AX50", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Lever Action": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Light Machine Gun": {
+      "common": [],
+      "uncommon": [
+        { "form_id": "FE1062A0", "full_name": "RPK", "editor_id": "WPNMW1AkiloRPK", "record_type": "WEAP", "place_of_origin": "Russian", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "210178D6", "full_name": "M249 SAW", "editor_id": "CombinedArms_M249SAW", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE10CF99", "full_name": "MG 34", "editor_id": "WPNMWImgolf34", "record_type": "WEAP", "place_of_origin": "European", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": []
+    },
+    "Launcher": {
+      "common": [],
+      "uncommon": [],
+      "rare": [
+        { "form_id": "FE113093", "full_name": "Enforcer Mk2", "editor_id": "Enforcer", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE0B3F9C", "full_name": "Cazador Missile Launcher", "editor_id": "CazadorML", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Shotgun": {
+      "common": [],
+      "uncommon": [],
+      "rare": [
+        { "form_id": "FE09F800", "full_name": "AA-12", "editor_id": "AAlpha12", "record_type": "WEAP", "place_of_origin": "American", "strength_req": 1 , "strength_req": 1}
+      ]
+    },
+    "Minigun": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser Pistol": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser SMG": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser Assault Rifle": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser Rifle": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser Lever Action": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser Light Machine Gun": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser Shotgun": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Laser Minigun": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    },
+    "Other": {
+      "common": [],
+      "uncommon": [],
+      "rare": []
+    }
+  },
+  "hand_made": {
+    "Ballistic": {
+      "common": [
+        { "form_id": "FE071004", "full_name": "Handmade SMG", "editor_id": "[Fictional]00DakBORZ", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [
+        { "form_id": "FE061007", "full_name": "Handmade Scout Rifle", "editor_id": "[Fictional]00CWMakeScout", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1},
+        { "form_id": "FE077002", "full_name": "Handmade Assault SMG", "editor_id": "[Fictional]00DakHandMadeAssaultSMG", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "rare": []
+    },
+    "Energy": {
+      "common": [
+        { "form_id": "FE060F9E", "full_name": "Handmade Flamer Rifle", "editor_id": "[Fictional]00CWFlamerRifle", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [],
+      "rare": []
+    },
+    "Other": {
+      "common": [
+        { "form_id": "FE089F9A", "full_name": "Handmade Rocket Rifle", "editor_id": "[Fictional]RocketRifle", "record_type": "WEAP", "place_of_origin": "Fictional", "strength_req": 1 , "strength_req": 1}
+      ],
+      "uncommon": [],
+      "rare": []
+    }
+  }
+}

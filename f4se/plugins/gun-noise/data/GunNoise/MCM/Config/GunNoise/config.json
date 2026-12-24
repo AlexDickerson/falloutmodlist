@@ -1,0 +1,54 @@
+{
+  "modName": "GunNoise",
+  "displayName": "Gun Noise",
+  "minMcmVersion": 1,
+  "pluginRequirements": [
+    "GunNoise.esp"
+  ],
+  "content": [
+    {
+      "type": "section",
+      "text": "Noise of your shots. The game's own loud gun is 100"
+    },
+    {
+      "type": "slider",
+      "text": "Without a suppressor",
+      "help": "200 is noticed about 29 m away through walls, 40 to 50 m in the open.",
+      "id": "fUnsuppressed:Noise",
+      "valueOptions": {
+        "min": 0,
+        "max": 400,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Suppressed",
+      "help": "75 is noticed about 11 m away through walls, 28 to 35 m in the open.",
+      "id": "fSuppressed:Noise",
+      "valueOptions": {
+        "min": 0,
+        "max": 400,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Suppressed, subsonic round",
+      "help": "20 or less is never noticed. 50 or less isn't noticed through walls.",
+      "id": "fSuppressedSubsonic:Noise",
+      "valueOptions": {
+        "min": 0,
+        "max": 400,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "text",
+      "text": "Changes apply when you close the pause menu."
+    }
+  ]
+}

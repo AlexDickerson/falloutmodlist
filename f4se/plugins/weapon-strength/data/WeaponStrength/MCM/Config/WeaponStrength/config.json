@@ -1,0 +1,215 @@
+{
+  "modName": "WeaponStrength",
+  "displayName": "Weapon Strength",
+  "minMcmVersion": 1,
+  "pluginRequirements": [
+    "WeaponStrength.esp"
+  ],
+  "content": [
+    {
+      "type": "section",
+      "text": "Strength needed. 0 turns it off for that type"
+    },
+    {
+      "type": "slider",
+      "text": "Pistols",
+      "help": "Light rounds such as 9mm, 10mm and .45. Energy pistols count too.",
+      "id": "f_pistol:Needed",
+      "valueOptions": {
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "SMGs",
+      "help": "Submachine guns.",
+      "id": "f_smg:Needed",
+      "valueOptions": {
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Magnum pistols",
+      "help": "Pistols for .357, .44, 12.7mm and rifle rounds.",
+      "id": "f_magnum:Needed",
+      "valueOptions": {
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Assault rifles",
+      "help": "5.56 rifles, AKs and other light rifles. Energy rifles count too.",
+      "id": "f_assault:Needed",
+      "valueOptions": {
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Bolt and lever actions",
+      "help": "Bolt actions, lever actions and single shots.",
+      "id": "f_bolt:Needed",
+      "valueOptions": {
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Shotguns",
+      "help": "All shotguns.",
+      "id": "f_shotgun:Needed",
+      "valueOptions": {
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Full-power semi-autos",
+      "help": "Full-power rifles that reload themselves.",
+      "id": "f_semi:Needed",
+      "valueOptions": {
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Machine guns",
+      "help": "Light machine guns.",
+      "id": "f_lmg:Needed",
+      "valueOptions": {
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Heavy guns",
+      "help": ".50 and larger rifles, miniguns and launchers. Power armor is strong enough for all of them.",
+      "id": "f_heavy:Needed",
+      "valueOptions": {
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Too weak. Each further missing point adds more than the last"
+    },
+    {
+      "type": "slider",
+      "text": "Recoil",
+      "help": "Percent more for the first missing point. 15 means +15, +45, +90, +150 and +225.",
+      "id": "fRecoil:Penalty",
+      "valueOptions": {
+        "min": 0,
+        "max": 50,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Spread",
+      "help": "Percent more for the first missing point.",
+      "id": "fSpread:Penalty",
+      "valueOptions": {
+        "min": 0,
+        "max": 50,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Sway",
+      "help": "How many degrees the aim wanders for the first missing point. Only while aiming.",
+      "id": "fSway:Penalty",
+      "valueOptions": {
+        "min": 0,
+        "max": 0.5,
+        "step": 0.01,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Sway while crouched",
+      "help": "Percent of the sway above.",
+      "id": "fSwayCrouched:Penalty",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Most missing points that count",
+      "help": "",
+      "id": "fMaxMissing:Penalty",
+      "valueOptions": {
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Stronger than needed"
+    },
+    {
+      "type": "slider",
+      "text": "Largest bonus",
+      "help": "Percent less recoil and scope sway. Each spare point is worth less than the last.",
+      "id": "fMaxBonus:Bonus",
+      "valueOptions": {
+        "min": 0,
+        "max": 50,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Say when a gun is too heavy",
+      "help": "Shows a message when you take out a gun you are too weak for.",
+      "id": "bMessage:General",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "text",
+      "text": "Changes apply when you close the pause menu."
+    }
+  ]
+}

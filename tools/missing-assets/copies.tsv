@@ -1,0 +1,35 @@
+# file the game looks for	existing file to copy there	how sure
+meshes/weapons/salientphantom/m14/foregrips/mlok-afg-od.nif	meshes/weapons/salientphantom/m14/foregrips/mlok-afg-odnif.nif	sure: typo in the mod
+materials/weapons/salientphantom/m14/tactical/laser/blue/bottom_laseroff.bgsm.bgem	materials/weapons/salientphantom/m14/tactical/laser/bottom_laseroff.bgsm.bgem	sure: same gun, folder up
+materials/weapons/salientphantom/m14/tactical/laser/blue/left_laseroff.bgsm.bgem	materials/weapons/salientphantom/m14/tactical/laser/left_laseroff.bgsm.bgem	sure
+materials/weapons/salientphantom/m14/tactical/laser/blue/right_laseroff.bgsm.bgem	materials/weapons/salientphantom/m14/tactical/laser/right_laseroff.bgsm.bgem	sure
+materials/weapons/salientphantom/m14/tactical/laser/blue/top_laseroff.bgsm.bgem	materials/weapons/salientphantom/m14/tactical/laser/top_laseroff.bgsm.bgem	sure
+meshes/weapons/cadavver/m590/sights/optic_eotech_xps3_magnifier.nif	meshes/weapons/cadavver/m590/sights/optic_eotech_xps3_magnifier_1.nif	likely: no record uses the _1 file
+meshes/akmnv/barrels/unique_shadow/akm_standard.nif	meshes/akmnv/barrels/unique_shadow/akm_standard2.nif	likely: no record uses the 2 file
+textures/warfightersworkshop/mwm91/laser_noise_d.dds	textures/warfightersworkshop/mwiim4/laser_noise_d.dds	likely: same name, same author
+textures/warfightersworkshop/deagle/laser_noise_d.dds	textures/warfightersworkshop/mwiim4/laser_noise_d.dds	likely: same name, same author
+textures/weapons/mbravo/opticlens/lens_d.dds	textures/weapons/charlie725/opticlens/lens_d.dds	sure: same gun
+textures/cubemaps/dark grey metal cubemap_e.dds	textures/shared/cubemaps/dark grey metal cubemap_e.dds	likely: same name
+textures/setdressing/memorylounger/memorylounger01_n.dds	textures/setdressing/memorylounge/memorylounger01_n.dds	sure: typo in the mod
+textures/weapons/cadavver/m590/sights/glassclear_s.dds	textures/weapons/cadavver/m590/sights/lense/glassclear_s.dds	sure: same gun
+sound/fx/wpn/mwmpapa5/firing/single/exteriorfires1.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/interiorsfire1.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/exteriorfires2.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/interiorsfire2.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/exteriorfires3.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/interiorsfire3.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/exteriorfires4.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/interiorsfire4.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/exteriorfires5.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/interiorsfire5.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/exteriorfires6.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/interiorsfire6.wav	sound/fx/wpn/cwmp5/firing/single/exteriorfires1.wav	stand-in: suppressed shot from the other MP5
+sound/fx/wpn/mwmpapa5/firing/single/interiorfire5.wav	sound/fx/wpn/mwmpapa5/firing/single/interiorfire1.wav	stand-in: same gun
+sound/fx/wpn/mwmpapa5/firing/single/interiorfire6.wav	sound/fx/wpn/mwmpapa5/firing/single/interiorfire2.wav	stand-in: same gun
+textures/weapons/salientphantom/sr25/stocks/sopmod_d.dds	textures/weapons/salientphantom/sr25/stocks/sopmod-blk_d.dds	sure: black version of the same stock, mod names the wrong file
+materials/akmnv/attachments/hanguard/unique/akm_handguard_poly_top.bgsm	materials/akmnv/attachments/hanguard/unique/akm_handguard_poly_top2.bgsm	likely: same part, needed by the AK-74 barrel above
+materials/armor/nvranger/helmetglass.bgem	materials/armor/veteranranger/helmetglass.bgem	likely: same file name in the same mod, model names another folder
+textures/actors/armor/veteranranger/riothelmet_d.dds	textures/armor/veteranranger/riothelmet_d.dds	likely: same file name in the same mod, material names another folder
+textures/actors/armor/veteranranger/riothelmet_n.dds	textures/armor/veteranranger/riothelmet_n.dds	likely: same file name in the same mod, material names another folder
+textures/actors/armor/veteranranger/riothelmet_s.dds	textures/armor/veteranranger/riothelmet_s.dds	likely: same file name in the same mod, material names another folder
+meshes/armor/veteranranger/elitegeartorso.nif	meshes/armor/veteranranger/elitegeartorso(1).nif	likely: only copy the mod ships, under a duplicate-download name

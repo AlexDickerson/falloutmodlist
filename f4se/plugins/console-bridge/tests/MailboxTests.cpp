@@ -1,0 +1,88 @@
+#include "Mailbox.h"
+
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+
+namespace fs = std::filesystem;
+
+namespace
+{
+	int failures = 0;
+
+	void Check(bool a_passed, const char* a_what)
+	{
+		if (!a_passed) {
+			std::printf("FAILED: %s\n", a_what);
+			++failures;
+		}
+	}
+
+	void Write(const fs::path& a_path, std::string_view a_text)
+	{
+		std::ofstream(a_path, std::ios::binary) << a_text;
+	}
+
+	std::string Read(const fs::path& a_path)
+	{
+		std::ifstream file(a_path, std::ios::binary);
+		return { std::istreambuf_iterator<char>(file), {} };
+	}
+
+	bool Contains(const fs::path& a_path, std::string_view a_text)
+	{
+		return Read(a_path).find(a_text) != std::string::npos;
+	}
+}
+
+int main()
+{
+	using Commands = std::vector<std::string>;
+	Check(Mailbox::ParseCommands("\xEF\xBB\xBF  help foo \r\n\r\n# note\n\tplayer.getav health") == Commands{ "help foo", "player.getav health" }, "parse commands");
+	Check(Mailbox::ParseCommands("\n \r\n").empty(), "parse nothing");
+
+	Check(Mailbox::JsonString("a\"b\\c\n\t") == R"("a\"b\\c\n\u0009")", "escape JSON");
+	Check(Mailbox::JsonString("caf\xC3\xA9") == "\"caf\xC3\xA9\"", "keep UTF-8");
+	Check(Mailbox::JsonString("caf\xE9") == R"("caf\u00e9")", "read other text as Latin-1");
+	Check(Mailbox::JsonString("\xED\xA0\x80") == R"("\u00ed\u00a0\u0080")", "reject surrogates");
+
+	const auto root = fs::temp_directory_path() / "console-bridge-tests";
+	fs::remove_all(root);
+	Mailbox::Box box(root);
+	box.Open();
+	Check(!box.Take(), "empty inbox");
+
+	Write(root / "inbox" / "one.txt", "first\nsecond\n");
+	Write(root / "inbox" / "two.tmp", "half written");
+	const auto request = box.Take();
+	Check(request && request->id == "one" && request->commands.size() == 2, "take a request");
+	Check(fs::exists(root / "running" / "one.txt") && !fs::exists(root / "inbox" / "one.txt"), "claim it");
+	Check(!box.Take(), "ignore other files");
+	if (request) {
+		box.Finish(*request, { { "first", "", "line\n" }, { "second", "not run", "" } });
+	}
+	Check(Read(root / "outbox" / "one.json") ==
+			  "{\"id\":\"one\",\"error\":\"\",\"results\":[\n"
+			  "{\"command\":\"first\",\"error\":\"\",\"output\":\"line\\n\"},\n"
+			  "{\"command\":\"second\",\"error\":\"not run\",\"output\":\"\"}]}\n",
+		"write the response");
+	Check(!fs::exists(root / "running" / "one.txt"), "clear the running request");
+
+	Write(root / "inbox" / "empty.txt", "# nothing\n");
+	Write(root / "inbox" / "wide.txt", std::string_view("h\0i\0", 4));
+	Check(!box.Take(), "refuse unusable requests");
+	Check(Contains(root / "outbox" / "empty.json", "no commands"), "explain an empty request");
+	Check(Contains(root / "outbox" / "wide.json", "not plain text"), "explain a UTF-16 request");
+
+	Write(root / "inbox" / "old.txt", "qqq");
+	Write(root / "running" / "crashed.txt", "boom");
+	box.SetReady("1.10.163.0");
+	box.Open();
+	Check(!box.Take() && Contains(root / "outbox" / "old.json", "before the game started"), "drop old requests");
+	Check(Contains(root / "outbox" / "crashed.json", "crashed"), "report a crash");
+	Check(!fs::exists(root / "ready.json"), "clear the ready file");
+
+	fs::remove_all(root);
+	std::printf(failures ? "%d failed\n" : "all passed\n", failures);
+	return failures ? 1 : 0;
+}
