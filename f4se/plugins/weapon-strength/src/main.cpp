@@ -70,8 +70,9 @@ namespace
 		void Load()
 		{
 			penalties.recoil = Read("Penalty", "fRecoil", 35.0f, 1000.0f) / 100.0f;
+			penalties.recoilAimed = Read("Penalty", "fRecoilAimed", 60.0f, 1000.0f) / 100.0f;
 			penalties.spread = Read("Penalty", "fSpread", 20.0f, 1000.0f) / 100.0f;
-			penalties.driftDegrees = Read("Penalty", "fSway", 0.2f, 10.0f);
+			penalties.driftDegrees = Read("Penalty", "fSway", 0.4f, 10.0f);
 			penalties.maxMissing = Read("Penalty", "fMaxMissing", 5.0f, 10.0f);
 			crouched = Read("Penalty", "fSwayCrouched", 50.0f, 100.0f) / 100.0f;
 			penalties.maxBonus = Read("Bonus", "fMaxBonus", 15.0f, 90.0f) / 100.0f;
@@ -92,8 +93,8 @@ namespace
 			for (const auto& [name, value] : defaults) {
 				needed.emplace(name, Read("Needed", std::format("f_{}", name).c_str(), value, 20.0f));
 			}
-			REX::INFO("first missing point: recoil +{:g}, spread +{:g}, sway {:g} degrees; at most {:g} points; bonus up to {:g}",
-				penalties.recoil, penalties.spread, penalties.driftDegrees, penalties.maxMissing, penalties.maxBonus);
+			REX::INFO("first missing point: recoil +{:g} from the hip and +{:g} aimed, spread +{:g}, sway {:g} degrees; at most {:g} points; bonus up to {:g}",
+				penalties.recoil, penalties.recoilAimed, penalties.spread, penalties.driftDegrees, penalties.maxMissing, penalties.maxBonus);
 		}
 	};
 	Settings settings;
@@ -211,8 +212,8 @@ namespace
 		if (before == now || !a_gun) {
 			return;
 		}
-		REX::INFO("{} [{:08X}]: Strength {:g} of {:g}, recoil x{:.2f}, spread x{:.2f}, sway {:.2f} degrees, scope sway x{:.2f}",
-			RE::TESFullName::GetFullName(*a_gun), a_gun->GetFormID(), a_strength, a_needed, a_handling.recoil, a_handling.spread, a_handling.driftDegrees, a_handling.scopeSway);
+		REX::INFO("{} [{:08X}]: Strength {:g} of {:g}, recoil x{:.2f} from the hip and x{:.2f} aimed, spread x{:.2f}, sway {:.2f} degrees, scope sway x{:.2f}",
+			RE::TESFullName::GetFullName(*a_gun), a_gun->GetFormID(), a_strength, a_needed, a_handling.recoil, a_handling.recoilAimed, a_handling.spread, a_handling.driftDegrees, a_handling.scopeSway);
 		if (settings.message && a_strength < a_needed && std::get<0>(before) != a_gun) {
 			const auto text = std::format("Too weak to handle this gun well. Strength {:g} of {:g}.", a_strength, a_needed);
 			RE::SendHUDMessage::ShowHUDMessage(text.c_str(), nullptr, true, false);
@@ -232,11 +233,19 @@ namespace
 			needed = Needed(*gun, DataOf(*gun, item.instanceData.get()), a_player.GetCurrentAmmo(GunIndex()));
 			handling = settings.penalties.For(strength, needed);
 		}
-		current.recoil = handling.recoil;
+		const bool aiming = IsAiming(a_player);
+		current.recoil = aiming ? handling.recoilAimed : handling.recoil;
 		current.spread = handling.spread;
 		current.scopeSway = handling.scopeSway;
-		current.drift = !IsAiming(a_player) ? 0.0f : a_player.IsSneaking() ? handling.driftDegrees * settings.crouched : handling.driftDegrees;
+		const float drift = !aiming ? 0.0f : a_player.IsSneaking() ? handling.driftDegrees * settings.crouched : handling.driftDegrees;
+		current.drift = drift;
 		Report(needed > 0.0f ? gun : nullptr, strength, needed, handling);
+
+		// The game decides when a gun counts as aimed, so the log shows that the sway really started.
+		static float lastDrift{ 0.0f };
+		if (std::exchange(lastDrift, drift) != drift && drift > 0.0f) {
+			REX::INFO("aiming: sway {:.2f} degrees", drift);
+		}
 	}
 
 	bool IsPlayers(const RE::AimModel& a_model)

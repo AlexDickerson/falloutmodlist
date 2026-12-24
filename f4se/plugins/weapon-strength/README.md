@@ -14,16 +14,17 @@ Guns need Strength. Someone too weak can still use any gun, but it kicks, spread
 
 Each missing point adds more than the one before it:
 
-| Missing | Recoil | Spread | Sway to each side |
-| --- | --- | --- | --- |
-| 1 | +35% | +20% | 0.2° |
-| 2 | +88% | +50% | 0.5° |
-| 3 | +158% | +90% | 0.9° |
-| 4 | +245% | +140% | 1.4° |
-| 5 or more | +350% | +200% | 2.0° |
+| Missing | Recoil from the hip | Recoil while aiming | Spread | Sway to each side |
+| --- | --- | --- | --- | --- |
+| 1 | +35% | +60% | +20% | 0.4° |
+| 2 | +88% | +150% | +50% | 1.0° |
+| 3 | +158% | +270% | +90% | 1.8° |
+| 4 | +245% | +420% | +140% | 2.8° |
+| 5 or more | +350% | +600% | +200% | 4.0° |
 
 - At 100 m, 1° is about 1.7 m.
 - Sway is halved while crouched. It only applies while aiming, with iron sights and every kind of scope. Holding breath doesn't stop it.
+- Recoil grows more while aiming, because an aimed gun kicks less to begin with and stays easy to control.
 - Spread also widens a shotgun's pattern.
 - Spare points take 6, 10, 12 and 13% off recoil and the game's own scope sway, and never more than 15%. The game only sways in scopes with a full-screen overlay.
 - Chems and gear that raise Strength count at once. Power armor counts as 11.
@@ -58,6 +59,6 @@ Checked in a disassembly of 1.10.163. There are no scripts.
 - **Spread:** all three callers of the function that gives the cone of fire get a scaled result, so the crosshair shows it.
 - **Sway:** the game's sway only exists in overlay scopes and has a fixed maximum. So the plugin turns the aim itself, in `Actor::ModifyMovementData`, where recoil goes too. It is a real change of aim, and it returns to where it started.
 
-`WeaponStrength.log` in the F4SE log folder has a line whenever the gun, your Strength or the requirement changes.
+`WeaponStrength.log` in the F4SE log folder has a line whenever the gun, your Strength or the requirement changes, and one when sway starts.
 
 Needs Address Library for F4SE Plugins, Far Harbor, Nuka-World, Munitions and its Advanced Calibers add-on.
