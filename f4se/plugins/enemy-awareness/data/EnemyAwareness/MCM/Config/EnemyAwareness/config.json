@@ -90,6 +90,52 @@
       }
     },
     {
+      "type": "section",
+      "text": "Movement (works with separate awareness on or off)"
+    },
+    {
+      "type": "switcher",
+      "text": "Off-screen enemies hold back less",
+      "help": "The game takes away the offense of enemies you aren't looking at, while two or more fight you. Off: the game's own behavior.",
+      "id": "bOffscreenOffense:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Percent of their offense they keep",
+      "help": "At least this much. The game leaves most raiders and Gunners 0.",
+      "id": "fOffscreenOffense:Awareness",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Closer cover indoors",
+      "help": "Lets enemies pick cover in the same room as you. Off: the game's own behavior.",
+      "id": "bCloseCover:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Meters from you, at least",
+      "help": "The game uses 7.3.",
+      "id": "fCloseCoverMeters:Awareness",
+      "valueOptions": {
+        "min": 1,
+        "max": 7.5,
+        "step": 0.5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
       "type": "text",
       "text": "Changes apply when you close the pause menu."
     }

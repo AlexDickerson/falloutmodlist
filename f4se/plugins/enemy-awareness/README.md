@@ -8,7 +8,12 @@ Each enemy knows only what it saw, heard or was told about where you are. In the
 - **No idea.** An enemy that is in the fight but knows nothing heads for the nearest member of its group that does.
 - **Last seen.** Once no enemy follows you any more, a figure of light stands where they last saw you.
 
-All numbers are first drafts. The Enemy Awareness page in MCM changes them, and its first switch brings back the game's own behavior. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\EnemyAwareness.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\EnemyAwareness\settings.ini`.
+Two changes to how enemies move have their own switches, and work with separate awareness on or off:
+
+- **Off-screen enemies hold back less.** While two or more enemies fight you, the game takes away the offense of those you aren't looking at, all of it for most raiders and Gunners. They wait longer in cover, attack for less time and throw no grenades. They now keep at least half.
+- **Closer cover indoors.** The game rejects new cover within 7.3 m of you, which rules out most of a room. Indoors this is now 3.5 m.
+
+All numbers are first drafts. The Enemy Awareness page in MCM changes them, and its first switch brings back the game's own awareness. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\EnemyAwareness.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\EnemyAwareness\settings.ini`.
 
 ## Limits
 
