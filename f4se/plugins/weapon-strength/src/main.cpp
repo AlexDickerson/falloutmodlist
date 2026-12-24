@@ -69,9 +69,9 @@ namespace
 
 		void Load()
 		{
-			penalties.recoil = Read("Penalty", "fRecoil", 15.0f, 1000.0f) / 100.0f;
-			penalties.spread = Read("Penalty", "fSpread", 10.0f, 1000.0f) / 100.0f;
-			penalties.driftDegrees = Read("Penalty", "fSway", 0.1f, 10.0f);
+			penalties.recoil = Read("Penalty", "fRecoil", 35.0f, 1000.0f) / 100.0f;
+			penalties.spread = Read("Penalty", "fSpread", 20.0f, 1000.0f) / 100.0f;
+			penalties.driftDegrees = Read("Penalty", "fSway", 0.2f, 10.0f);
 			penalties.maxMissing = Read("Penalty", "fMaxMissing", 5.0f, 10.0f);
 			crouched = Read("Penalty", "fSwayCrouched", 50.0f, 100.0f) / 100.0f;
 			penalties.maxBonus = Read("Bonus", "fMaxBonus", 15.0f, 90.0f) / 100.0f;

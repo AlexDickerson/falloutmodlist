@@ -18,10 +18,10 @@ struct Handling
 
 struct Penalties
 {
-	// For the first missing point. The second adds twice as much, the third three times and so on.
-	float recoil{ 0.15f };
-	float spread{ 0.10f };
-	float driftDegrees{ 0.1f };
+	// For the first missing point. Each further point adds half of this more than the one before it.
+	float recoil{ 0.35f };
+	float spread{ 0.20f };
+	float driftDegrees{ 0.2f };
 	float maxMissing{ 5.0f };
 
 	// The most that spare Strength can take off recoil and scope sway.
@@ -38,7 +38,7 @@ struct Penalties
 		}
 		const float missing = std::min(a_needed - a_strength, maxMissing);
 		if (missing > 0.0f) {
-			const float steps = missing * (missing + 1.0f) / 2.0f;  // 1, 3, 6, 10, 15
+			const float steps = missing * (missing + 3.0f) / 4.0f;  // 1, 2.5, 4.5, 7, 10
 			result.recoil += recoil * steps;
 			result.spread += spread * steps;
 			result.driftDegrees = driftDegrees * steps;

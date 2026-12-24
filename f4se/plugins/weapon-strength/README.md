@@ -16,11 +16,11 @@ Each missing point adds more than the one before it:
 
 | Missing | Recoil | Spread | Sway to each side |
 | --- | --- | --- | --- |
-| 1 | +15% | +10% | 0.1° |
-| 2 | +45% | +30% | 0.3° |
-| 3 | +90% | +60% | 0.6° |
-| 4 | +150% | +100% | 1.0° |
-| 5 or more | +225% | +150% | 1.5° |
+| 1 | +35% | +20% | 0.2° |
+| 2 | +88% | +50% | 0.5° |
+| 3 | +158% | +90% | 0.9° |
+| 4 | +245% | +140% | 1.4° |
+| 5 or more | +350% | +200% | 2.0° |
 
 - At 100 m, 1° is about 1.7 m.
 - Sway is halved while crouched. It only applies while aiming, with iron sights and every kind of scope. Holding breath doesn't stop it.

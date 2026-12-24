@@ -19,9 +19,9 @@ int main()
 		check(rules.For(1, 0) == Handling{}, "a gun without a requirement changes nothing");
 
 		const auto one = rules.For(3, 4);
-		check(near(one.recoil, 1.15f) && near(one.spread, 1.1f) && near(one.driftDegrees, 0.1f), "one point missing");
-		check(near(rules.For(1, 4).recoil, 1.9f), "three points missing");
-		check(near(rules.For(1, 6).recoil, 3.25f), "five points missing");
+		check(near(one.recoil, 1.35f) && near(one.spread, 1.2f) && near(one.driftDegrees, 0.2f), "one point missing");
+		check(near(rules.For(1, 4).recoil, 2.575f), "three points missing");
+		check(near(rules.For(1, 6).recoil, 4.5f), "five points missing");
 		check(rules.For(1, 8) == rules.For(3, 8), "no worse than five points");
 		check(one.scopeSway == 1.0f, "the game's own sway isn't raised, because it can't go above its maximum");
 	}

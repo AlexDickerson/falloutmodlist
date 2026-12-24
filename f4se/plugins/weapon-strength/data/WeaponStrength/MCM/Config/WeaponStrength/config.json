@@ -125,11 +125,11 @@
     {
       "type": "slider",
       "text": "Recoil",
-      "help": "Percent more for the first missing point. 15 means +15, +45, +90, +150 and +225.",
+      "help": "Percent more for the first missing point. 40 means +40, +100, +180, +280 and +400.",
       "id": "fRecoil:Penalty",
       "valueOptions": {
         "min": 0,
-        "max": 50,
+        "max": 100,
         "step": 1,
         "sourceType": "ModSettingFloat"
       }
@@ -141,7 +141,7 @@
       "id": "fSpread:Penalty",
       "valueOptions": {
         "min": 0,
-        "max": 50,
+        "max": 100,
         "step": 1,
         "sourceType": "ModSettingFloat"
       }
@@ -153,7 +153,7 @@
       "id": "fSway:Penalty",
       "valueOptions": {
         "min": 0,
-        "max": 0.5,
+        "max": 1.0,
         "step": 0.01,
         "sourceType": "ModSettingFloat"
       }
