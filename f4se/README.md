@@ -16,7 +16,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [critical-hits](plugins/critical-hits) | Any hit can be critical, by a chance from Luck, the weapon, perks and items. The effect depends on the type of gun, such as stagger or suppression | Not yet, waits for a game test |
 | [gun-noise](plugins/gun-noise) | How far enemies hear a shot depends on the suppressor and the loaded round | Not yet, waits for a game test |
 | [enemy-awareness](plugins/enemy-awareness) | Each enemy knows only what it saw, heard or was told about where you are, and has to shout to tell the others | Not yet, waits for a game test |
-| [magazines](plugins/magazines) | During a fight, reloads swap magazines that keep their remaining rounds. Loose ammo stays the only item | Not yet, waits for a game test |
+| [magazines](plugins/magazines) | During a fight, reloads swap magazines that keep their remaining rounds. Loose ammo stays the only item | Not yet, the icons on the ammo counter wait for a game test |
 | [weapon-strength](plugins/weapon-strength) | Guns need Strength. Too little adds recoil, spread and sway, and spare Strength takes some away | Not yet, waits for a game test |
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
 
