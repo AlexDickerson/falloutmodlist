@@ -43,6 +43,23 @@ inline std::string JsonText(std::string_view a_text)
 	return out += '"';
 }
 
+// Bytes as text, for a picture inside the page.
+inline std::string Base64(const std::uint8_t* a_data, std::size_t a_size)
+{
+	constexpr std::string_view digits{ "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/" };
+	std::string                out;
+	out.reserve((a_size + 2) / 3 * 4);
+	for (std::size_t i = 0; i < a_size; i += 3) {
+		const auto left = a_size - i;
+		const auto bits = std::uint32_t{ a_data[i] } << 16 | (left > 1 ? std::uint32_t{ a_data[i + 1] } << 8 : 0u) | (left > 2 ? std::uint32_t{ a_data[i + 2] } : 0u);
+		out += digits[bits >> 18];
+		out += digits[bits >> 12 & 63];
+		out += left > 1 ? digits[bits >> 6 & 63] : '=';
+		out += left > 2 ? digits[bits & 63] : '=';
+	}
+	return out;
+}
+
 // Two whole numbers from the page, such as "3 17": which list it was showing, and the row.
 struct RowRequest
 {
