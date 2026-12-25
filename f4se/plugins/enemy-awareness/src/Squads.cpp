@@ -59,6 +59,10 @@ namespace
 		bool         moved{ false };
 		bool         arrived{ false };
 		bool         refused{ false };
+		bool         noPath{ false };  // the game gave up on the way to the latest place
+		Vec          place;            // where the enemy is sent: the order's place, or another one near it
+		float        height{ 0.0f };   // game units, for those who stay back
+		std::vector<Vec> tried;
 	};
 
 	struct Fight
@@ -321,17 +325,38 @@ namespace
 			}
 			auto&      progress = a_fight.progress[a_soldier.id];
 			const auto formID = a_soldier.member.report.formID;
-			const auto left = Distance(a_soldier.at, a_order.place);
+			auto       left = Distance(a_soldier.at, a_order.place);
 			if (progress.order.job != a_order.job || Distance(progress.order.place, a_order.place) > 0.1f) {
 				Finish(progress, formID);
-				progress = { a_order, now, left, left };
+				progress = {};
+				progress.order = a_order;
+				progress.since = now;
+				progress.distance = progress.left = left;
+				progress.place = a_order.place;
 				const auto place = ToPoint(a_fight, a_order.place);
 				REX::INFO("{:08X} ordered to {} doorway {} at ({:.0f}, {:.0f}), {:.1f} m away", formID, Describe(a_order.job), a_order.doorway + 1,
 					place.x, place.y, left);
 			}
 			const auto key = a_soldier.member.report.enemy;
 			const auto radius = Radius(a_order.job);
-			orders[key] = { ToPoint(a_fight, a_order.place), radius, a_order.job == Job::kEnter };
+			auto       place = ToPoint(a_fight, progress.place);
+			if (std::exchange(progress.noPath, false)) {
+				constexpr std::size_t MOST_TRIES{ 3 };
+				progress.tried.push_back(progress.place);
+				const bool stay = progress.tried.size() > MOST_TRIES;
+				progress.place = stay ? a_soldier.at : a_fight.floor->Another(progress.tried);
+				place = ToPoint(a_fight, progress.place);
+				if (stay) {
+					place.z = a_soldier.actor->GetPosition().z;
+					progress.height = place.z;
+				}
+				REX::INFO("{:08X} finds no way there and is sent to ({:.0f}, {:.0f}, {:.0f}){}", formID, place.x, place.y, place.z,
+					stay ? ", where it stands" : "");
+			} else if (progress.height != 0.0f) {
+				place.z = progress.height;
+			}
+			left = Distance(a_soldier.at, progress.place);
+			orders[key] = { place, radius, a_order.job == Job::kEnter };
 
 			const auto passed = now - progress.since;
 			const bool there = left <= radius / Game::UNITS_PER_METER + 0.2f &&
@@ -363,15 +388,24 @@ namespace
 			if (isNew || progress.order.job != Job::kFree) {
 				Finish(progress, formID);
 				progress = {};
+				progress.noPath = true;
+			}
+			// They are told to stay where they are now, at their own height: they may be on another floor than the plan.
+			if (std::exchange(progress.noPath, false)) {
+				const auto at = a_soldier.actor->GetPosition();
+				progress.since = now;
 				progress.order.place = a_soldier.at;
-				REX::INFO("{:08X} ordered to stay back", formID);
+				progress.height = at.z;
+				REX::INFO("{:08X} ordered to stay back at ({:.0f}, {:.0f}, {:.0f})", formID, at.x, at.y, at.z);
 			}
 			float nearest = Floor::RADIUS;
 			for (const auto& doorway : a_fight.siege->Doorways()) {
 				nearest = std::min(nearest, Distance(progress.order.place, doorway.inside));
 			}
 			const float radius = std::clamp((nearest - OFF_DOORWAY) * Game::UNITS_PER_METER, LEAST, ROOM_TO_MOVE);
-			orders[a_soldier.member.report.enemy] = { ToPoint(a_fight, progress.order.place), radius };
+			auto        place = ToPoint(a_fight, progress.order.place);
+			place.z = progress.height;
+			orders[a_soldier.member.report.enemy] = { place, radius };
 		}
 
 		void Finish(const Progress& a_progress, RE::TESFormID a_formID) const
@@ -469,8 +503,14 @@ std::vector<Squads::Suspicion> Squads::Update(RE::PlayerCharacter& a_player, con
 	Orders::Set(orders);
 	for (const auto& [key, soldiers] : groups) {
 		for (const auto& soldier : soldiers) {
-			if (Orders::Press(soldier.actor->combatController)) {
-				REX::INFO("{:08X} had to be told directly: {}", soldier.member.report.formID, Orders::Describe(soldier.actor->combatController));
+			const auto pressed = Orders::Press(soldier.actor->combatController);
+			if (pressed == Orders::Pressed::kNothing) {
+				continue;
+			}
+			REX::INFO("{:08X} had to be told directly: {}", soldier.member.report.formID, Orders::Describe(soldier.actor->combatController));
+			auto& progress = fights[key].progress;
+			if (const auto it = progress.find(soldier.id); it != progress.end() && pressed == Orders::Pressed::kOff) {
+				it->second.noPath = a_now - it->second.since > 0.5f;  // sooner, the order before it was the problem
 			}
 		}
 	}

@@ -56,6 +56,19 @@ public:
 		return cell < 0 ? Room{} : rooms[label[cell]];
 	}
 
+	// The nearest other place in the same room, away from all of the ones that were tried. The last of them if there is none.
+	Vec Another(const std::vector<Vec>& a_tried) const
+	{
+		constexpr float APART{ 0.7f };  // meters
+
+		const auto& last = a_tried.back();
+		const int   room = RoomAt(a_tried.front()).id;
+		const int   cell = NearestIf(a_tried.front(), [&](int a_cell) {
+			return label[a_cell] == room && std::ranges::all_of(a_tried, [&](const Vec& a_at) { return Distance(a_at, Center(a_cell)) >= APART; });
+		});
+		return room < 0 || cell < 0 ? last : Center(cell);
+	}
+
 	// The room the player most likely went into: the nearest closed one on foot from where they were last seen, not
 	// behind the way they were going, and not one a friend is in. a_heading may be zero.
 	std::optional<Room> GuessRoom(const Vec& a_last, const Vec& a_heading, const std::vector<Vec>& a_friends) const

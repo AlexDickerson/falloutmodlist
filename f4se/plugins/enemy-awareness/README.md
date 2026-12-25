@@ -27,7 +27,7 @@ All numbers are first drafts. The Enemy Awareness page in MCM changes them, and 
 - Enemies look for you every second or two, so tracking times below 2 seconds make them lose you in plain sight.
 - An enemy fighting someone else can still use the group's record of you, when it aims at you or weighs you as a second threat while it picks cover.
 - Rooms come from the navmesh, which has no heights of furniture: low cover counts as a wall when they pick a place out of your sight. A gap more than about 1.7 m wide, measured on the navmesh, joins two rooms into one.
-- In the middle of some fights the game switches an enemy's combat area off, and why isn't known yet. The plugin switches it on again while the enemy has an order, and the log says so.
+- The game switches an enemy's combat area off when it finds no path to it, and never on again. The plugin switches it on again while the enemy has an order and sends the enemy to another spot nearby. The log says so.
 - Code that uses your real position without asking either record isn't covered. The log is there to find it.
 
 ## How it works

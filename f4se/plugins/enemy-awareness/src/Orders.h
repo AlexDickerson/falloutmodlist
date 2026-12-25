@@ -24,9 +24,15 @@ namespace Orders
 
 	// Changes an enemy's area without waiting for the game, if the order says so or has been lying for a moment.
 	// In the middle of some fights the game also switches an enemy's area off, and then it ignores all orders. This switches
-	// it on again. True if the order had been lying or the area was off.
+	// it on again. That happens when the enemy finds no path to its place, so it needs another one.
+	enum class Pressed
+	{
+		kNothing,
+		kLate,  // the order had been lying
+		kOff    // the area was off
+	};
 	// Call it on the main thread, with the enemy's combat controller.
-	bool Press(void* a_controller);
+	Pressed Press(void* a_controller);
 
 	// What the game says about an enemy's areas, for the log.
 	std::string Describe(void* a_controller);

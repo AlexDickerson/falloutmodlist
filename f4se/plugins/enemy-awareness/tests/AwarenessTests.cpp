@@ -171,6 +171,12 @@ int main()
 			const int room = house.RoomAt({ 4, 4 }).id;
 			check(house.RoomAt(doorway.inside).id == room, "one step inside");
 			check(house.RoomAt(doorway.goals[0]).id == room && house.RoomAt(doorway.goals[1]).id == room, "and farther in");
+			std::vector<Squad::Vec> tried{ doorway.goals[0] };
+			for (int i = 0; i < 3; ++i) {
+				const auto next = house.Another(tried);
+				check(house.RoomAt(next).id == room && std::ranges::none_of(tried, [&](const auto& a_at) { return std::hypot(a_at.x - next.x, a_at.y - next.y) < 0.7f; }), "another place each time");
+				tried.push_back(next);
+			}
 			for (const auto& place : { doorway.stacks[0], doorway.stacks[1], doorway.posts[0], doorway.posts[1] }) {
 				check(house.RoomAt(place).id != room, "waiting outside");
 			}

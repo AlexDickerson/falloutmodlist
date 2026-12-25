@@ -146,14 +146,14 @@ bool Orders::IsTaken(Awareness::Key a_enemy)
 	return it != orders.end() && it->second.taken && !it->second.ended;
 }
 
-bool Orders::Press(void* a_controller)
+Orders::Pressed Orders::Press(void* a_controller)
 {
 	constexpr float PATIENCE{ 0.75f };  // the game's own updates come every quarter to half a second
 
 	constexpr float PAUSE{ 1.0f };      // between two tries to switch an area on
 
 	if (!a_controller) {
-		return false;
+		return Pressed::kNothing;
 	}
 	const auto  key = Game::ToKey(a_controller);
 	const float now = RE::AITimer::fTimer();
@@ -162,7 +162,7 @@ bool Orders::Press(void* a_controller)
 		const std::scoped_lock lock{ mutex };
 		const auto             it = orders.find(key);
 		if (it == orders.end()) {
-			return false;
+			return Pressed::kNothing;
 		}
 		const auto& order = it->second;
 		late = (order.ended || !order.taken) && now - order.ended.value_or(order.since) >= PATIENCE;
@@ -170,13 +170,13 @@ bool Orders::Press(void* a_controller)
 		mayWake = !order.ended && (now - order.pressed >= PAUSE || now < order.pressed);
 	}
 	if (!due && !mayWake) {
-		return false;
+		return Pressed::kNothing;
 	}
 	// The lock the game holds while it updates the areas. Never waited for: there is a next time.
 	auto&                  spin = Game::Field<RE::BSSpinLock>(a_controller, LOCK);
 	const std::unique_lock lock{ spin, std::try_to_lock };
 	if (!lock) {
-		return false;
+		return Pressed::kNothing;
 	}
 	for (const auto area : AreasOf(a_controller)) {
 		if (!IsStandard(area) || !Game::Field<void*>(area, UpdateArea::SPACE)) {
@@ -200,9 +200,9 @@ bool Orders::Press(void* a_controller)
 			static const REL::Relocation<PickArea*> pickArea{ REL::ID(180609) };
 			pickArea(a_controller);
 		}
-		return late || wake;
+		return wake ? Pressed::kOff : late ? Pressed::kLate : Pressed::kNothing;
 	}
-	return false;
+	return Pressed::kNothing;
 }
 
 std::string Orders::Describe(void* a_controller)
