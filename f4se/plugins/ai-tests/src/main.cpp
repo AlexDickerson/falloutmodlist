@@ -2,14 +2,17 @@
 
 #include <Startup.h>
 
+#include <atomic>
 #include <chrono>
 #include <fstream>
 #include <memory>
+#include <mutex>
 #include <thread>
 
 // Plays the plan in AITests\plan.txt, records it in AITests\trace.tsv and closes the game. Without a fresh plan it does
 // nothing at all, so it is safe to leave on for normal play. Everything below runs on the main thread, about 20 times a
-// second, in tasks that a small thread hands to F4SE. There are no hooks.
+// second. In the menu and while the game is paused that happens in tasks that a small thread hands to F4SE, otherwise in
+// the player's update, because in the first trial no task arrived any more after the trip to the killhouse.
 namespace
 {
 	namespace fs = std::filesystem;
@@ -94,6 +97,13 @@ namespace
 
 		void Tick()
 		{
+			if (stage == Stage::kTravel || stage == Stage::kReset || stage == Stage::kRun) {
+				CloseMessageBox();
+			}
+			if ((stage == Stage::kTravel || stage == Stage::kReset) && SecondsSince(described) > 15.0) {
+				described = Clock::now();
+				trace.Line("suite\twaiting: {}", Situation());
+			}
 			switch (stage) {
 			case Stage::kMenu:
 				WaitForMenu();
@@ -180,6 +190,7 @@ namespace
 		{
 			stage = a_stage;
 			entered = Clock::now();
+			described = entered;
 			settled.reset();
 		}
 
@@ -204,16 +215,55 @@ namespace
 			Enter(Stage::kQuit);
 		}
 
-		// The open menus say what a run got stuck on, such as a message box of some mod.
-		void GiveUp(std::string_view a_why)
+		// What a session that hangs is waiting for.
+		static std::string Situation()
 		{
-			std::string menus;
+			std::string text;
+			const auto  player = RE::PlayerCharacter::GetSingleton();
+			const auto  cell = player ? player->GetParentCell() : nullptr;
+			text += std::format("cell {:08X}, body {}", cell ? cell->GetFormID() : 0, player && player->Get3D() ? "loaded" : "missing");
 			if (const auto ui = RE::UI::GetSingleton()) {
+				text += std::format(", {}, open menus:", ui->GameIsPaused() ? "paused" : "not paused");
 				for (const auto& menu : ui->menuStack) {
-					menus += std::format(" {}", menu ? menu->menuName.c_str() : "?");
+					text += std::format(" {}", menu ? menu->menuName.c_str() : "?");
 				}
 			}
-			Finish(std::format("stopped: {}; open menus:{}", a_why, menus));
+			return text;
+		}
+
+		void GiveUp(std::string_view a_why) { Finish(std::format("stopped: {}; {}", a_why, Situation())); }
+
+		// Mods show message boxes in a new game, and one pauses the game until somebody clicks. Nobody is there to.
+		void CloseMessageBox()
+		{
+			const auto ui = RE::UI::GetSingleton();
+			const auto queue = RE::UIMessageQueue::GetSingleton();
+			if (!ui || !queue || !ui->GetMenuOpen<RE::MessageBoxMenu>()) {
+				boxSince.reset();
+				return;
+			}
+			if (!boxSince) {
+				boxSince = Clock::now();
+			} else if (SecondsSince(*boxSince) > 3.0) {
+				trace.Line("suite\tclosing a message box");
+				queue->AddMessage(RE::MessageBoxMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
+				boxSince = Clock::now();
+			}
+		}
+
+		// Mods that take over a new game would move the player out of the test.
+		void KeepQuiet(const Plan::Quest& a_quest)
+		{
+			constexpr std::uint16_t STARTS_WITH_THE_GAME{ 1 };
+
+			const auto quest = RE::TESDataHandler::GetSingleton()->LookupForm<RE::TESQuest>(a_quest.id, a_quest.plugin);
+			if (!quest) {
+				trace.Line("suite\tnot in this list: {} {:X}", a_quest.plugin, a_quest.id);
+				return;
+			}
+			const bool starts = quest->data.flags & STARTS_WITH_THE_GAME;
+			quest->data.flags &= static_cast<std::uint16_t>(~STARTS_WITH_THE_GAME);
+			trace.Line("suite\tkept quiet: {} {:X}{}", a_quest.plugin, a_quest.id, starts ? "" : ", which was off already");
 		}
 
 		void WaitForMenu()
@@ -222,6 +272,9 @@ namespace
 			if (Settled(ui && ui->GetMenuOpen<RE::MainMenu>(), 5.0)) {
 				trace.Line("suite\tstarted\t{}", WallTime());
 				trace.Line("suite\tautosaves switched off: {}", autosaves.Apply());
+				for (const auto& quest : suite.quiet) {
+					KeepQuiet(quest);
+				}
 				RE::Console::ExecuteCommand(suite.travel.c_str());
 				Enter(Stage::kTravel);
 			} else if (SecondsSince(entered) > 300.0) {
@@ -242,7 +295,7 @@ namespace
 					RE::Console::ExecuteCommand("tgm");
 				}
 				StartReset();
-			} else if (SecondsSince(entered) > 300.0) {
+			} else if (SecondsSince(entered) > 180.0) {
 				GiveUp("the test cell never loaded");
 			}
 		}
@@ -365,6 +418,8 @@ namespace
 		Stage                            stage{ Stage::kMenu };
 		Clock::time_point                entered{ Clock::now() };
 		std::optional<Clock::time_point> settled;
+		std::optional<Clock::time_point> boxSince;
+		Clock::time_point                described{ Clock::now() };
 		std::size_t                      next{ 0 };
 		std::optional<Plan::Player>      steps;
 		float                            runStart{ 0.0f };
@@ -379,18 +434,74 @@ namespace
 	Runner*       runner{ nullptr };
 	std::uint32_t mainThread{ 0 };
 
+	// Counted for the log: which way the game calls this has been the hard part.
+	std::atomic_uint32_t tasksSent{ 0 };
+	std::atomic_uint32_t tasksRun{ 0 };
+	std::atomic_uint32_t tasksElsewhere{ 0 };
+	std::atomic_uint32_t updates{ 0 };
+	std::atomic_uint32_t ticks{ 0 };
+
+	// Tasks and player updates should come one after the other. In case they ever don't, the second one is left out.
+	void TickIfDue()
+	{
+		static std::mutex        mutex;
+		static Clock::time_point last;
+		const std::unique_lock   lock{ mutex, std::try_to_lock };
+		if (!lock) {
+			return;
+		}
+		if (Clock::now() - last >= TICK * 9 / 10) {
+			last = Clock::now();
+			++ticks;
+			runner->Tick();
+		}
+	}
+
+	struct PlayerUpdate
+	{
+		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
+		{
+			original(a_player, a_delta);
+			if (++updates == 1) {
+				REX::INFO("first player update, on thread {}", REX::W32::GetCurrentThreadId());
+			}
+			TickIfDue();
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
 	void Pump()
 	{
-		// One task at a time, so that they don't pile up during a loading screen.
-		static std::atomic_bool waiting{ false };
+		// One task at a time, so that they don't pile up during a loading screen. The game can drop a task, so after a
+		// while the next one goes out anyway.
+		constexpr auto LOST = 2s;
+		constexpr auto REPORT = 10s;
+
+		auto          sent = Clock::now() - LOST;
+		auto          reported = Clock::now();
+		std::uint32_t ticksThen = 0;
 		while (true) {
-			if (!waiting.exchange(true)) {
-				F4SE::GetTaskInterface()->AddTask([]() {
-					if (REX::W32::GetCurrentThreadId() == mainThread) {  // F4SE sometimes uses another one
-						runner->Tick();
+			const auto now = Clock::now();
+			if (tasksRun == tasksSent || now - sent > LOST) {
+				sent = now;
+				const auto number = ++tasksSent;
+				F4SE::GetTaskInterface()->AddTask([number]() {
+					if (REX::W32::GetCurrentThreadId() == mainThread) {
+						TickIfDue();
+					} else {
+						++tasksElsewhere;  // F4SE sometimes uses another thread
 					}
-					waiting = false;
+					tasksRun = number;
 				});
+			}
+			if (now - reported > REPORT) {
+				reported = now;
+				if (ticks == ticksThen) {
+					REX::WARN("nothing has run for {} s; tasks sent {}, last run {}, on other threads {}; player updates {}",
+						REPORT.count(), tasksSent.load(), tasksRun.load(), tasksElsewhere.load(), updates.load());
+				}
+				ticksThen = ticks;
 			}
 			std::this_thread::sleep_for(TICK);
 		}
@@ -436,7 +547,7 @@ namespace
 		}
 		try {
 			auto suite = Plan::Parse(*text);
-			REX::INFO("{} runs", suite.runs.size());
+			REX::INFO("{} runs; loaded on thread {}, data ready on thread {}", suite.runs.size(), mainThread, REX::W32::GetCurrentThreadId());
 			runner = new Runner(std::move(suite), folder / "trace.tsv");
 		} catch (const std::exception& error) {
 			REX::ERROR("the plan can't be used: {}", error.what());
@@ -446,6 +557,8 @@ namespace
 			REX::ERROR("could not write trace.tsv");
 			return;
 		}
+		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
+		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 		std::thread(Pump).detach();
 	}
 
@@ -463,7 +576,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "AITestRunner";
-	a_info->version = 2;
+	a_info->version = 3;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

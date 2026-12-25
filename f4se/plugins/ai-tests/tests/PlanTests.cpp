@@ -46,6 +46,7 @@ namespace
 
 	constexpr auto PLAN = "# a comment\r\n"
 						  "course Test.esp 800 384 1280 0 coc TestCell\r\n"
+						  "quiet StartUp.esp 1ED3\n"
 						  "run first 824 805 80E\n"
 						  "  console {805}.removeallitems\n"
 						  "  place 100 0 0 90\n"
@@ -61,6 +62,7 @@ int main()
 {
 	const auto suite = Plan::Parse(PLAN);
 	Check(suite.plugin == "Test.esp" && suite.cell == 0x800 && suite.arrival.y == 1280.0f && suite.travel == "coc TestCell", "course");
+	Check(suite.quiet.size() == 1 && suite.quiet[0].plugin == "StartUp.esp" && suite.quiet[0].id == 0x1ED3, "quests to keep quiet");
 	Check(suite.runs.size() == 2 && suite.runs[0].steps.size() == 7, "runs and steps");
 	Check(suite.runs[0].button == 0x824 && suite.runs[0].lastEnemy == 0x80E, "IDs are hexadecimal");
 
