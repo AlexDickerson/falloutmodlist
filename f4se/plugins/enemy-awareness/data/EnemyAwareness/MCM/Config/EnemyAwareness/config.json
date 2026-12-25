@@ -171,7 +171,7 @@
     },
     {
       "type": "slider",
-      "text": "Percent of the time",
+      "text": "Percent of fights",
       "help": "Lower it for less organized enemies.",
       "id": "fCoverDoorwaysPercent:Awareness",
       "valueOptions": {

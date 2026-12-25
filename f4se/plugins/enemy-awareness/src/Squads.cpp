@@ -17,6 +17,7 @@ namespace
 	constexpr float STALE_SECONDS{ 45.0f };    // older sightings are left to the search
 	constexpr float FLOOR_DISTANCE{ 10.0f };   // meters. A sighting farther from the last floor needs a new one
 	constexpr float REBUILD_SECONDS{ 5.0f };
+	constexpr float SAME_ROOM{ 1.5f };         // meters between two answers for the middle of a room
 	constexpr std::size_t MOST_DOORWAYS{ 4 };  // more than that is no room to hole up in
 
 	Vec ToMeters(const Point& a_point) { return { a_point.x / Game::UNITS_PER_METER, a_point.y / Game::UNITS_PER_METER }; }
@@ -72,10 +73,13 @@ namespace
 		bool                       roomFollowed{ false };
 		float                      roomSince{ 0.0f };
 		float                      doneWith{ -1.0f };  // the time of the last sighting that needs no plan any more
+		std::optional<bool>        willing;            // rolled once per fight
+		std::vector<Vec>           hopeless;           // rooms that no plan works for, by their middle
 
 		std::unique_ptr<Squad::Siege> siege;
 		Point                         target;
 		std::size_t                   pushes{ 0 };
+		float                         gatherSince{ 0.0f };
 		float                         pushEnd{ 0.0f };
 		std::map<int, Progress>       progress;
 		std::map<int, float>          health;
@@ -217,15 +221,19 @@ namespace
 		bool ShouldStart(const Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Awareness::Belief& a_belief) const
 		{
 			return a_fight.room && a_fight.floor && a_soldiers.size() >= 2 && now - a_fight.roomSince >= SETTLED_SECONDS &&
-			       now - a_belief.time < STALE_SECONDS && a_belief.time > a_fight.doneWith &&
+			       now - a_belief.time < STALE_SECONDS && a_belief.time > a_fight.doneWith && a_fight.willing.value_or(true) &&
+			       std::ranges::none_of(a_fight.hopeless, [&](const Vec& a_room) { return Distance(a_room, a_fight.room->center) < SAME_ROOM; }) &&
 			       std::ranges::none_of(a_soldiers, [&](const Soldier& a_soldier) { return a_fight.floor->RoomAt(a_soldier.at).id == a_fight.room->id; });
 		}
 
 		void Start(Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Awareness::Belief& a_belief)
 		{
 			a_fight.doneWith = a_belief.time;
-			if (std::uniform_real_distribution{ 0.0f, 1.0f }(randomness) >= settings.share) {
-				REX::INFO("the squad could cover the player's room but doesn't");
+			if (!a_fight.willing) {
+				a_fight.willing = std::uniform_real_distribution{ 0.0f, 1.0f }(randomness) < settings.share;
+			}
+			if (!*a_fight.willing) {
+				REX::INFO("the squad could cover the player's room but won't in this fight");
 				return;
 			}
 			const auto& room = *a_fight.room;
@@ -236,12 +244,14 @@ namespace
 			siege->Think(ToSquad(a_fight, a_soldiers), target, now);
 			const auto& doorways = siege->Doorways();
 			if (doorways.empty() || doorways.size() > MOST_DOORWAYS) {
+				a_fight.hopeless.push_back(room.center);
 				REX::INFO("the player's room has {} doorways, so the squad has no plan for it", doorways.size());
 				return;
 			}
 			a_fight.siege = std::move(siege);
 			a_fight.target = ToPoint(a_fight, target);
 			a_fight.pushes = 0;
+			a_fight.gatherSince = now;
 			REX::INFO("the squad covers a room of {:.0f} square meters around ({:.0f}, {:.0f}): {} doorways, {} enemies, the player {}", room.area,
 				a_fight.target.x, a_fight.target.y, doorways.size(), a_soldiers.size(), seen ? "was seen there" : "is probably there");
 			for (std::size_t i = 0; i < doorways.size(); ++i) {
@@ -290,6 +300,13 @@ namespace
 					End(a_fight, a_followed ? "they fight the player at close range" : "the room is empty");
 					return;
 				}
+			}
+			if (a_fight.siege->CurrentPhase() != Squad::Siege::Phase::kGather) {
+				a_fight.gatherSince = now;
+			} else if (now - a_fight.gatherSince > a_fight.siege->settings.gatherLimit + 5.0f) {
+				a_fight.hopeless.push_back(a_fight.floor->RoomAt(ToMeters(a_fight.target)).center);
+				End(a_fight, "nobody gets to a doorway");
+				return;
 			}
 			for (const auto& soldier : a_soldiers) {
 				Carry(a_fight, soldier, wanted.at(soldier.id));

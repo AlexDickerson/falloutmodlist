@@ -12,12 +12,18 @@ namespace
 	struct Taken
 	{
 		Orders::Area area;
-		bool         taken{ false };
+		bool         taken{ false };    // the latest order
+		bool         changed{ false };  // the area, by this or an earlier order
+		// When the order ended. The game corrects an area only in some states, so the tiny one is widened first.
+		std::optional<float> ended;
 	};
 
 	// Combat runs on several threads. Never held while calling the game.
 	std::mutex                                mutex;
 	std::unordered_map<Awareness::Key, Taken> orders;
+
+	constexpr float USUAL_RADIUS{ 4096.0f };  // fCombatAreaStandardMinimumRadius
+	constexpr float KEEP_ENDED{ 10.0f };      // seconds, for enemies whose area is updated late
 
 	struct UpdateArea
 	{
@@ -42,11 +48,17 @@ namespace
 		{
 			const auto                  key = Game::ToKey(Game::Field<void*>(a_area, CONTROLLER));
 			std::optional<Orders::Area> wanted;
+			bool                        ended = false;
 			if (Game::Field<void*>(a_area, SPACE)) {
 				const std::scoped_lock lock{ mutex };
 				if (const auto it = orders.find(key); it != orders.end()) {
-					it->second.taken = true;
+					it->second.taken = it->second.changed = true;
 					wanted = it->second.area;
+					if (it->second.ended) {
+						ended = true;
+						wanted->radius = USUAL_RADIUS;
+						orders.erase(it);
+					}
 				}
 			}
 			if (!wanted) {
@@ -65,6 +77,10 @@ namespace
 				shape.radius = wanted->radius;
 				setShape(a_area, &shape);
 			}
+			if (ended) {
+				original(a_area);
+				return;
+			}
 			Game::Field<float>(a_area, UPDATED) = RE::AITimer::fTimer();
 			Game::Field<float>(a_area, INTERVAL) = 0.25f;
 		}
@@ -81,12 +97,19 @@ void Orders::Install()
 
 void Orders::Set(const std::unordered_map<Awareness::Key, Area>& a_orders)
 {
+	const float            now = RE::AITimer::fTimer();
 	const std::scoped_lock lock{ mutex };
-	std::erase_if(orders, [&](const auto& a_entry) { return !a_orders.contains(a_entry.first); });
+	std::erase_if(orders, [&](auto& a_entry) {
+		auto& [key, order] = a_entry;
+		if (!a_orders.contains(key) && !order.ended) {
+			order.ended = now;
+		}
+		return !a_orders.contains(key) && (!order.changed || now - *order.ended > KEEP_ENDED || now < *order.ended);
+	});
 	for (const auto& [key, area] : a_orders) {
 		auto& entry = orders[key];
-		if (entry.area.place != area.place || entry.area.radius != area.radius) {
-			entry = { area, false };
+		if (entry.ended || entry.area.place != area.place || entry.area.radius != area.radius) {
+			entry = { area, false, entry.changed, std::nullopt };
 		}
 	}
 }
@@ -95,5 +118,5 @@ bool Orders::IsTaken(Awareness::Key a_enemy)
 {
 	const std::scoped_lock lock{ mutex };
 	const auto             it = orders.find(a_enemy);
-	return it != orders.end() && it->second.taken;
+	return it != orders.end() && it->second.taken && !it->second.ended;
 }
