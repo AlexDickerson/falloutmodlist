@@ -1,8 +1,8 @@
-target("AITests", function()
+target("AITestRunner", function()
     set_version("0.1.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
-        name = "AITests",
+        name = "AITestRunner",
         author = "AlexDickerson",
         description = "Development tool: plays scripted enemy AI tests by itself and records them"
     })
@@ -13,7 +13,7 @@ target("AITests", function()
 end)
 
 -- Reading and stepping through a plan has no game dependency, so it is tested without the game.
-target("AITestsTests", function()
+target("AITestRunnerTests", function()
     set_kind("binary")
     set_default(false)
     add_files("tests/*.cpp")
