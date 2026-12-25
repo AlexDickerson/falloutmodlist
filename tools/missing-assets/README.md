@@ -32,10 +32,16 @@ small mod from it, writing only into `--out`, and skips anything a mod update ha
 The output is other authors' files, so don't commit it.
 
 ## Parts that can't attach
-`parts.py` checks whether each part in a gun's built-in build has a point to plug into. Expect false alarms: robot and
-turret guns, and builds that list only some of a gun's parts. Use it to check one gun, not as a list of faults.
+`parts.py` checks whether each part in a gun's built-in builds has a point to plug into. Builds that pick parts at random
+or sit on another build are expanded first. Robot and turret guns still give false alarms. A part that needs a point no
+other part offers doesn't show in game: read those rows one by one, `default` builds first.
 
     python -B parts.py --mo2 "<MO2 folder>" --data "<game Data folder>" --out <folder>
+
+If the model only has the wrong name for the point, `rename_point.py` writes a corrected copy. The pistol grips of the
+Zenit AK-74M and AKM needed this (`C-Pistolgrip` to `C-AKPistolgrip`). The copies go in Missing File Fixes, not in this repo:
+
+    python -B rename_point.py <model.nif> <C-Old> <C-New> <out.nif>
 
 ## Built-in builds without a receiver
 `builds.py` lists guns whose built-in parts have no slot to go in, for example because the receiver is left out. Those
