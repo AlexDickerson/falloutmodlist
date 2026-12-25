@@ -18,11 +18,13 @@ namespace
 		std::optional<float> ended;
 		float                since{ 0.0f };  // when the latest order was given
 		float                pressed{ -1.0f };  // when the area was last switched on
+		std::optional<RE::NiPoint3> walksTo;    // the middle of the area when the enemy last set off for it
 	};
 
 	// Combat runs on several threads. Never held while calling the game.
 	std::mutex                                mutex;
 	std::unordered_map<Awareness::Key, Taken> orders;
+	std::vector<Awareness::Key>               turned;
 
 	constexpr float USUAL_RADIUS{ 4096.0f };  // fCombatAreaStandardMinimumRadius
 	constexpr float KEEP_ENDED{ 10.0f };      // seconds, for enemies whose area is updated late
@@ -90,6 +92,92 @@ namespace
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
+	// "Return to Combat Area" picks its goal when it starts and walks there to the end, also when the area has moved. Then
+	// the enemy ran to its old place first. So the walk is ended when the order changes, the way the node ends itself, and
+	// the AI starts a new one. The node holds the path at +0 and the area at +8.
+	struct Walk
+	{
+		// Jumps at the end of two small functions.
+		static constexpr std::uint64_t  START_FROM{ 1307871 }, START{ 52020 };
+		static constexpr std::ptrdiff_t START_JUMP{ 0x44 };
+		static constexpr std::uint64_t  UPDATE_FROM{ 603737 }, UPDATE{ 1233970 };
+		static constexpr std::ptrdiff_t UPDATE_JUMP{ 0x9 };
+
+		static bool Reaches(std::uint64_t a_from, std::ptrdiff_t a_offset, std::uint64_t a_target)
+		{
+			const auto   address = REL::ID(a_from).address() + a_offset;
+			std::int32_t distance = 0;
+			std::memcpy(&distance, reinterpret_cast<const void*>(address + 1), sizeof(distance));
+			return *reinterpret_cast<const std::uint8_t*>(address) == 0xE9 && address + 5 + distance == REL::ID(a_target).address();
+		}
+
+		static void Install()
+		{
+			if (!Reaches(START_FROM, START_JUMP, START) || !Reaches(UPDATE_FROM, UPDATE_JUMP, UPDATE)) {
+				REX::WARN("the walk to the combat area is not as expected, so new orders don't interrupt an old walk");
+				return;
+			}
+			start = REL::ID(START).address();
+			update = REL::ID(UPDATE).address();
+			auto& trampoline = REL::GetTrampoline();
+			trampoline.write_jmp<5>(REL::ID(START_FROM).address() + START_JUMP, OnStart);
+			trampoline.write_jmp<5>(REL::ID(UPDATE_FROM).address() + UPDATE_JUMP, OnUpdate);
+		}
+
+		static void* AreaOf(void** a_node)
+		{
+			const auto area = a_node[0] ? a_node[1] : nullptr;
+			return area && Game::Field<std::uintptr_t>(area, 0) == REL::ID(UpdateArea::VTABLE).address() ? area : nullptr;
+		}
+
+		static void OnStart(void** a_node)
+		{
+			start(a_node);
+			if (const auto area = AreaOf(a_node)) {
+				const std::scoped_lock lock{ mutex };
+				if (const auto it = orders.find(Game::ToKey(Game::Field<void*>(area, UpdateArea::CONTROLLER))); it != orders.end()) {
+					it->second.walksTo = Game::Field<UpdateArea::Shape>(area, UpdateArea::SHAPE).center;
+				}
+			}
+		}
+
+		static void OnUpdate(void** a_node)
+		{
+			if (!IsOutdated(a_node)) {
+				update(a_node);
+				return;
+			}
+			// What the node itself calls when its path is done, with this thread's behavior controller.
+			using Finish = void(void*);
+			static const REL::Relocation<Finish*>        finish{ REL::ID(1420092) };
+			static const REL::Relocation<std::uint32_t*> index{ REL::ID(842564) };
+			const auto                                   block = reinterpret_cast<std::byte**>(__readgsqword(0x58))[*index];
+			finish(*reinterpret_cast<void**>(block + 0x8F0));
+		}
+
+		static bool IsOutdated(void** a_node)
+		{
+			constexpr float MOVED{ 70.0f };
+
+			const auto area = AreaOf(a_node);
+			if (!area) {
+				return false;
+			}
+			const auto             key = Game::ToKey(Game::Field<void*>(area, UpdateArea::CONTROLLER));
+			const auto             center = Game::Field<UpdateArea::Shape>(area, UpdateArea::SHAPE).center;
+			const std::scoped_lock lock{ mutex };
+			const auto             it = orders.find(key);
+			if (it == orders.end() || it->second.ended || !it->second.taken || !it->second.walksTo || it->second.walksTo->GetDistance(center) < MOVED) {
+				return false;
+			}
+			it->second.walksTo.reset();
+			turned.push_back(key);
+			return true;
+		}
+
+		static inline REL::Relocation<void(void**)> start, update;
+	};
+
 	// Parts of a combat controller.
 	constexpr std::ptrdiff_t LOCK{ 0x30 };
 	constexpr std::ptrdiff_t TARGETS{ 0x48 };
@@ -118,6 +206,7 @@ void Orders::Install()
 {
 	REL::Relocation<std::uintptr_t> vtable{ REL::ID(UpdateArea::VTABLE) };
 	UpdateArea::original = vtable.write_vfunc(UpdateArea::SLOT, UpdateArea::Hook);
+	Walk::Install();
 }
 
 void Orders::Set(const std::unordered_map<Awareness::Key, Area>& a_orders)
@@ -134,9 +223,15 @@ void Orders::Set(const std::unordered_map<Awareness::Key, Area>& a_orders)
 	for (const auto& [key, area] : a_orders) {
 		auto& entry = orders[key];
 		if (entry.ended || entry.area.place != area.place || entry.area.radius != area.radius) {
-			entry = { area, false, entry.changed, std::nullopt, now, entry.pressed };
+			entry = { area, false, entry.changed, std::nullopt, now, entry.pressed, entry.walksTo };
 		}
 	}
+}
+
+std::vector<Awareness::Key> Orders::TakeTurned()
+{
+	const std::scoped_lock lock{ mutex };
+	return std::exchange(turned, {});
 }
 
 bool Orders::IsTaken(Awareness::Key a_enemy)

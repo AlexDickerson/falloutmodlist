@@ -361,6 +361,11 @@ int main()
 		}
 		check(retreat.CurrentState() == Retreat::State::kHome && ran.size() == 2 && now < 30, "both get there in turns");
 
+		Retreat unseen{ line, 0 };
+		check(unseen.Think({ { 1, { 40, 0 } }, { 2, { 36, 0 } } }, 0.25f, false).at(1).job != unseen.Think({ { 1, { 40, 0 } }, { 2, { 36, 0 } } }, 0.5f, false).at(2).job, "one at a time at first");
+		const auto both = unseen.Think({ { 1, { 40, 0 } }, { 2, { 36, 0 } } }, 3, false);
+		check(both.at(1).job == Retreat::Job::kRun && both.at(2).job == Retreat::Job::kRun, "both at once when nobody sees the player");
+
 		Retreat alone{ line, 0 };
 		now = 0;
 		for (Squad::Soldier one{ 1, { 40, 0 } }; now < 90 && alone.CurrentState() == Retreat::State::kGoing; now += 0.25f) {

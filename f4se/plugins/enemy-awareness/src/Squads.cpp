@@ -472,7 +472,8 @@ namespace
 			}
 			std::vector<Soldier> last;
 			std::ranges::copy_if(a_soldiers, std::back_inserter(last), [&](const Soldier& a_soldier) { return a_fight.last.contains(a_soldier.id); });
-			const auto wanted = a_fight.retreat->Think(ToSquad(a_fight, last), now);
+			const bool seen = std::ranges::any_of(last, [](const Soldier& a_soldier) { return a_soldier.member.following; });
+			const auto wanted = a_fight.retreat->Think(ToSquad(a_fight, last), now, seen);
 			const auto state = a_fight.retreat->CurrentState();
 			if (state == Retreat::State::kFailed) {
 				End(a_fight, last.empty() ? "the last ones are dead" : "they don't get to their friends");
@@ -1159,8 +1160,12 @@ std::vector<Squads::Suspicion> Squads::Update(RE::PlayerCharacter& a_player, con
 	});
 	std::erase_if(leftovers, [](const auto& a_isDone) { return a_isDone(); });
 	Orders::Set(orders);
+	const auto turned = Orders::TakeTurned();
 	for (const auto& [key, soldiers] : groups) {
 		for (const auto& soldier : soldiers) {
+			if (std::ranges::contains(turned, soldier.member.report.enemy)) {
+				REX::INFO("{:08X} breaks off the walk to its earlier place", soldier.member.report.formID);
+			}
 			const auto pressed = Orders::Press(soldier.actor->combatController);
 			if (pressed == Orders::Pressed::kNothing) {
 				continue;
