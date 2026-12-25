@@ -1,0 +1,4330 @@
+[
+ {
+  "key": "furniture-mk18",
+  "name": "Mk 18",
+  "plugin": "MK18.esp",
+  "id": "000F9D",
+  "first": [
+   [
+    "MK18.esp",
+    "0001A5"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000800",
+    "name": "[Stock] Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000802",
+    "name": "[Stock] Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000804",
+    "name": "[Stock] FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000806",
+    "name": "[Stock] Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000808",
+    "name": "[Stock] M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00080A",
+    "name": "[Stock] Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00080C",
+    "name": "[Stock] FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00080E",
+    "name": "[Stock] Ordnance Ravage-8",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000810",
+    "name": "[Stock] Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000812",
+    "name": "[Stock] Corio Precio Factory",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000814",
+    "name": "[Stock] Demo Fade Pro Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000816",
+    "name": "[Stock] Wire Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000818",
+    "name": "[Stock] CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000920",
+    "name": "[Pistol Grip] Hogue Overmolded Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000922",
+    "name": "[Pistol Grip] BCM Gunfighter Mod 3 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000924",
+    "name": "[Pistol Grip] Colt A2 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000926",
+    "name": "[Pistol Grip] Daniel Defense Pistol Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000928",
+    "name": "[Pistol Grip] Support CP90 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00092A",
+    "name": "[Pistol Grip] Sakin ZX Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00092C",
+    "name": "[Pistol Grip] Phantom Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00092E",
+    "name": "[Pistol Grip] D15 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000930",
+    "name": "[Pistol Grip] XTEN Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000998",
+    "name": "[Rail Lower] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00099A",
+    "name": "[Rail Lower] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00099C",
+    "name": "[Rail Lower] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00099E",
+    "name": "[Rail Lower] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009A0",
+    "name": "[Rail Lower] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009A2",
+    "name": "[Rail Lower] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009A4",
+    "name": "[Rail Lower] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009A6",
+    "name": "[Rail Lower] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009A8",
+    "name": "[Rail Lower] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009AA",
+    "name": "[Rail Lower] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009AC",
+    "name": "[Rail Lower] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009AE",
+    "name": "[Rail Lower] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009B0",
+    "name": "[Rail Lower] SFOD Speedgrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AAC",
+    "name": "[Rail Lower] Fortis SHIFT Short Angled Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AAE",
+    "name": "[Rail Lower] Angled grip Strike",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AB0",
+    "name": "[Rail Lower] Angled grip BCM",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AB2",
+    "name": "[Rail Lower] FTAC Tiger Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AB4",
+    "name": "[Rail Lower] Edge-47 Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AB6",
+    "name": "[Rail Lower] XTEN Gravedigger",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AB8",
+    "name": "[Rail Lower] FSS Sharkfin 90",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B00",
+    "name": "[Rail Right] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B02",
+    "name": "[Rail Right] Surefire X300U-B",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B04",
+    "name": "[Rail Right] Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B06",
+    "name": "[Rail Right] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B08",
+    "name": "[Rail Right] Surefire M300C Scout Light",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B4A",
+    "name": "[Rail Left] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B4C",
+    "name": "[Rail Left] Surefire X300U-B",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B4E",
+    "name": "[Rail Left] Zenit Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B50",
+    "name": "[Rail Left] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B52",
+    "name": "[Rail Left] Surefire M300C Scout Light",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B70",
+    "name": "[Rail Upper] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B72",
+    "name": "[Rail Upper] Zenit Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B74",
+    "name": "[Rail Upper] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B92",
+    "name": "[Handguard] Noveske Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B94",
+    "name": "[Handguard] SAIGRY Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B96",
+    "name": "[Handguard] SOPMOD Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B98",
+    "name": "[Handguard] SR-556 Long Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B9A",
+    "name": "[Handguard] SR-556 Light Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B9C",
+    "name": "[Handguard] KAC RAS Lite",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B9E",
+    "name": "[Handguard] Skeletonized FORGE TAC Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BA0",
+    "name": "[Handguard] FFS 14.5 Tac Lite",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BEE",
+    "name": "[Handguard] MWII M4 Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BA2",
+    "name": "[Handguard] FTAC Recon Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BA4",
+    "name": "[Handguard] 419MM EXF Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-ru556",
+  "name": "SR-556",
+  "plugin": "RU556.esp",
+  "id": "000F99",
+  "first": [
+   [
+    "RU556.esp",
+    "00080E"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "00081A",
+    "name": "[Stock] Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00081C",
+    "name": "[Stock] VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00081E",
+    "name": "[Stock] Ultralite",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000820",
+    "name": "[Stock] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000822",
+    "name": "[Stock] Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000824",
+    "name": "[Stock] Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000826",
+    "name": "[Stock] Buffer Tube",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000828",
+    "name": "[Stock] M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00082A",
+    "name": "[Stock] Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00082C",
+    "name": "[Stock] FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00082E",
+    "name": "[Stock] Ordnance Ravage-8",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000830",
+    "name": "[Stock] Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000832",
+    "name": "[Stock] Corio Precio Factory",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000834",
+    "name": "[Stock] Demo Fade Pro Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000836",
+    "name": "[Stock] Wire Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000838",
+    "name": "[Stock] CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000932",
+    "name": "[Pistol Grip] F-1",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000934",
+    "name": "[Pistol Grip] FAB",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000936",
+    "name": "[Pistol Grip] Skeletonized",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000938",
+    "name": "[Pistol Grip] Hogue Overmolded Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00093A",
+    "name": "[Pistol Grip] BCM Gunfighter Mod 3 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00093C",
+    "name": "[Pistol Grip] Daniel Defense Pistol Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00093E",
+    "name": "[Pistol Grip] Support CP90 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000940",
+    "name": "[Pistol Grip] Sakin ZX Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000942",
+    "name": "[Pistol Grip] Phantom Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000944",
+    "name": "[Pistol Grip] D15 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000946",
+    "name": "[Pistol Grip] XTEN Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009B2",
+    "name": "[Lower Rail] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009B4",
+    "name": "[Lower Rail] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009B6",
+    "name": "[Lower Rail] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009B8",
+    "name": "[Lower Rail] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009BA",
+    "name": "[Lower Rail] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009BC",
+    "name": "[Lower Rail] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009BE",
+    "name": "[Lower Rail] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009C0",
+    "name": "[Lower Rail] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009C2",
+    "name": "[Lower Rail] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009C4",
+    "name": "[Lower Rail] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009C6",
+    "name": "[Lower Rail] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009C8",
+    "name": "[Lower Rail] SFOD Speedgrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000ABA",
+    "name": "[Lower Rail] Fortis SHIFT Short Angled Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000ABC",
+    "name": "[Lower Rail] Angled grip Strike",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000ABE",
+    "name": "[Lower Rail] Angled grip BCM",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AC0",
+    "name": "[Lower Rail] FTAC Tiger Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AC2",
+    "name": "[Lower Rail] Edge-47 Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AC4",
+    "name": "[Lower Rail] XTEN Gravedigger",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AC6",
+    "name": "[Lower Rail] FSS Sharkfin 90",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B0A",
+    "name": "[Right Rail] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B0C",
+    "name": "[Right Rail] Surefire X300U-B",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B0E",
+    "name": "[Right Rail] Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B10",
+    "name": "[Right Rail] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B12",
+    "name": "[Right Rail] Surefire M300C Scout Light",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B14",
+    "name": "[Right Rail] Flashlight Inforce",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B54",
+    "name": "[Left Rail] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B56",
+    "name": "[Left Rail] Surefire X300U-B",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B58",
+    "name": "[Left Rail] Zenit Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B5A",
+    "name": "[Left Rail] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B5C",
+    "name": "[Left Rail] Surefire M300C Scout Light",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B5E",
+    "name": "[Left Rail] Flashlight Inforce",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B76",
+    "name": "[Upper Rail] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B78",
+    "name": "[Upper Rail] Zenit Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B7A",
+    "name": "[Upper Rail] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BA6",
+    "name": "[Barrel] DDM4 9.5 RIS",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BA8",
+    "name": "[Barrel] DDM4 12.5 RIS",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BAA",
+    "name": "[Barrel] MLOK RAILED 15.0",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BAC",
+    "name": "[Barrel] KAC RAS Lite",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BAE",
+    "name": "[Barrel] Skeletonized FORGE TAC Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BB0",
+    "name": "[Barrel] FFS 14.5 Tac Lite",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BB2",
+    "name": "[Barrel] MWII M4 Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BB4",
+    "name": "[Barrel] FTAC Recon Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BB6",
+    "name": "[Barrel] 419MM EXF Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-mw1mike4",
+  "name": "M4A1",
+  "plugin": "MW1Mike4.esp",
+  "id": "000001",
+  "first": [
+   [
+    "MW1Mike4.esp",
+    "00000A"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "00083A",
+    "name": "[Stock] Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00083C",
+    "name": "[Stock] SOPMOD",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00083E",
+    "name": "[Stock] VIPER",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000840",
+    "name": "[Stock] VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000842",
+    "name": "[Stock] Ultralite",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000844",
+    "name": "[Stock] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000846",
+    "name": "[Stock] Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000848",
+    "name": "[Stock] Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00084A",
+    "name": "[Stock] Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00084C",
+    "name": "[Stock] Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00084E",
+    "name": "[Stock] FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000850",
+    "name": "[Stock] Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000852",
+    "name": "[Stock] Ordnance Ravage-8",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000854",
+    "name": "[Stock] Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000856",
+    "name": "[Stock] Corio Precio Factory",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000858",
+    "name": "[Stock] Demo Fade Pro Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00085A",
+    "name": "[Stock] Wire Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00085C",
+    "name": "[Stock] CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009FE",
+    "name": "[Lower Rail] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A00",
+    "name": "[Lower Rail] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A02",
+    "name": "[Lower Rail] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A04",
+    "name": "[Lower Rail] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A06",
+    "name": "[Lower Rail] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A08",
+    "name": "[Lower Rail] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A0A",
+    "name": "[Lower Rail] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A0C",
+    "name": "[Lower Rail] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A0E",
+    "name": "[Lower Rail] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A10",
+    "name": "[Lower Rail] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A12",
+    "name": "[Lower Rail] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A14",
+    "name": "[Lower Rail] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A16",
+    "name": "[Lower Rail] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A18",
+    "name": "[Lower Rail] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A1A",
+    "name": "[Lower Rail] SFOD Speedgrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AE0",
+    "name": "[Lower Rail] Magpul AFG-2",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AE2",
+    "name": "[Lower Rail] Fortis SHIFT Short Angled Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AE4",
+    "name": "[Lower Rail] Angled grip Strike",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AE6",
+    "name": "[Lower Rail] Angled grip BCM",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AE8",
+    "name": "[Lower Rail] FTAC Tiger Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AEA",
+    "name": "[Lower Rail] Edge-47 Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AEC",
+    "name": "[Lower Rail] XTEN Gravedigger",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AEE",
+    "name": "[Lower Rail] FSS Sharkfin 90",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B84",
+    "name": "[Rail] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B86",
+    "name": "[Rail] L3 AN/PEQ-15",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B88",
+    "name": "[Rail] Zenit Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B8A",
+    "name": "[Rail] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BB8",
+    "name": "[Barrel] DDM4 9.5 RIS",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BBA",
+    "name": "[Barrel] DDM4 12.5 RIS",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BBC",
+    "name": "[Barrel] MLOK RAILED 15.0",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BBE",
+    "name": "[Barrel] Noveske Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BC0",
+    "name": "[Barrel] SAIGRY Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BC2",
+    "name": "[Barrel] SOPMOD Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BC4",
+    "name": "[Barrel] SR-556 Long Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BC6",
+    "name": "[Barrel] SR-556 Light Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BC8",
+    "name": "[Barrel] MWII M4 Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BCA",
+    "name": "[Barrel] FTAC Recon Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BCC",
+    "name": "[Barrel] 419MM EXF Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-mwiim4",
+  "name": "M4A1",
+  "plugin": "MWIIM4.esp",
+  "id": "000001",
+  "first": [
+   [
+    "MWIIM4.esp",
+    "00000A"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "00085E",
+    "name": "[Stock] Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000860",
+    "name": "[Stock] SOPMOD",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000862",
+    "name": "[Stock] VIPER",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000864",
+    "name": "[Stock] VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000866",
+    "name": "[Stock] Ultralite",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000868",
+    "name": "[Stock] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00086A",
+    "name": "[Stock] Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00086C",
+    "name": "[Stock] Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00086E",
+    "name": "[Stock] Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000870",
+    "name": "[Stock] Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000872",
+    "name": "[Stock] FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000874",
+    "name": "[Stock] Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000876",
+    "name": "[Stock] M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000878",
+    "name": "[Stock] Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00087A",
+    "name": "[Stock] FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00087C",
+    "name": "[Stock] Wire Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00087E",
+    "name": "[Stock] CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00095A",
+    "name": "[Pistol Grip] F-1",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00095C",
+    "name": "[Pistol Grip] FAB",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00095E",
+    "name": "[Pistol Grip] Skeletonized",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000960",
+    "name": "[Pistol Grip] Ergo",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000962",
+    "name": "[Pistol Grip] Comfy",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000964",
+    "name": "[Pistol Grip] Hogue Overmolded Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000966",
+    "name": "[Pistol Grip] BCM Gunfighter Mod 3 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000968",
+    "name": "[Pistol Grip] Colt A2 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00096A",
+    "name": "[Pistol Grip] Daniel Defense Pistol Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A1C",
+    "name": "[Lower Rail] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A1E",
+    "name": "[Lower Rail] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A20",
+    "name": "[Lower Rail] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A22",
+    "name": "[Lower Rail] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A24",
+    "name": "[Lower Rail] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A26",
+    "name": "[Lower Rail] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A28",
+    "name": "[Lower Rail] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BE4",
+    "name": "[Lower Rail] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A2A",
+    "name": "[Lower Rail] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A2C",
+    "name": "[Lower Rail] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A2E",
+    "name": "[Lower Rail] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A30",
+    "name": "[Lower Rail] SFOD Speedgrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AF0",
+    "name": "[Lower Rail] Magpul AFG-2",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AF2",
+    "name": "[Lower Rail] Fortis SHIFT Short Angled Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AF4",
+    "name": "[Lower Rail] Angled grip Strike",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AF6",
+    "name": "[Lower Rail] Angled grip BCM",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B24",
+    "name": "[Rail] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B26",
+    "name": "[Rail] Surefire X300U-B",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BE8",
+    "name": "[Rail] L3 AN/PEQ-15",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B28",
+    "name": "[Rail] Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B2A",
+    "name": "[Rail] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B2C",
+    "name": "[Rail] Surefire M300C Scout Light",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B2E",
+    "name": "[Rail] Flashlight Inforce",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BCE",
+    "name": "[Barrel] DDM4 9.5 RIS",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BD0",
+    "name": "[Barrel] DDM4 12.5 RIS",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BD2",
+    "name": "[Barrel] MLOK RAILED 15.0",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BD4",
+    "name": "[Barrel] Noveske Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BD6",
+    "name": "[Barrel] SAIGRY Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BD8",
+    "name": "[Barrel] SOPMOD Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BDA",
+    "name": "[Barrel] SR-556 Long Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BDC",
+    "name": "[Barrel] SR-556 Light Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BDE",
+    "name": "[Barrel] KAC RAS Lite",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BE0",
+    "name": "[Barrel] Skeletonized FORGE TAC Handguard",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BE2",
+    "name": "[Barrel] FFS 14.5 Tac Lite",
+    "kind": "handguard",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-mwiistango25",
+  "name": "SR-25",
+  "plugin": "MWIIstango25.esp",
+  "id": "000F99",
+  "first": [
+   [
+    "MWIIstango25.esp",
+    "00082E"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000880",
+    "name": "[Stock] Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000882",
+    "name": "[Stock] SOPMOD",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000884",
+    "name": "[Stock] VIPER",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000886",
+    "name": "[Stock] VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000888",
+    "name": "[Stock] Ultralite",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00088A",
+    "name": "[Stock] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00088C",
+    "name": "[Stock] Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00088E",
+    "name": "[Stock] Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000890",
+    "name": "[Stock] Buffer Tube",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000892",
+    "name": "[Stock] Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000894",
+    "name": "[Stock] Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000896",
+    "name": "[Stock] FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000898",
+    "name": "[Stock] Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00089A",
+    "name": "[Stock] M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00089C",
+    "name": "[Stock] Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00089E",
+    "name": "[Stock] FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008A0",
+    "name": "[Stock] Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008A2",
+    "name": "[Stock] Wire Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008A4",
+    "name": "[Stock] CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00096C",
+    "name": "[Rear Grip] F-1",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00096E",
+    "name": "[Rear Grip] FAB",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000970",
+    "name": "[Rear Grip] Skeletonized",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000972",
+    "name": "[Rear Grip] Ergo",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000974",
+    "name": "[Rear Grip] Comfy",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000976",
+    "name": "[Rear Grip] Hogue Overmolded Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000978",
+    "name": "[Rear Grip] BCM Gunfighter Mod 3 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00097A",
+    "name": "[Rear Grip] Colt A2 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00097C",
+    "name": "[Rear Grip] Daniel Defense Pistol Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A54",
+    "name": "[Underbarrel] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A56",
+    "name": "[Underbarrel] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A58",
+    "name": "[Underbarrel] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A5A",
+    "name": "[Underbarrel] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A5C",
+    "name": "[Underbarrel] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A5E",
+    "name": "[Underbarrel] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A60",
+    "name": "[Underbarrel] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BE6",
+    "name": "[Underbarrel] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A62",
+    "name": "[Underbarrel] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A64",
+    "name": "[Underbarrel] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A66",
+    "name": "[Underbarrel] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A68",
+    "name": "[Underbarrel] SFOD Speedgrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AF8",
+    "name": "[Underbarrel] Magpul AFG-2",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AFA",
+    "name": "[Underbarrel] Fortis SHIFT Short Angled Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AFC",
+    "name": "[Underbarrel] Angled grip Strike",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AFE",
+    "name": "[Underbarrel] Angled grip BCM",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B30",
+    "name": "[Laser] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B32",
+    "name": "[Laser] Surefire X300U-B",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BEA",
+    "name": "[Laser] L3 AN/PEQ-15",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B34",
+    "name": "[Laser] Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B36",
+    "name": "[Laser] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B38",
+    "name": "[Laser] Surefire M300C Scout Light",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B3A",
+    "name": "[Laser] Flashlight Inforce",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-bo24coslo",
+  "name": "Colt 723",
+  "plugin": "BO24coslo.esp",
+  "id": "000F99",
+  "first": [
+   [
+    "BO24coslo.esp",
+    "000806"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008A6",
+    "name": "[Stock] Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008A8",
+    "name": "[Stock] SOPMOD",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008AA",
+    "name": "[Stock] VIPER",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008AC",
+    "name": "[Stock] VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008AE",
+    "name": "[Stock] Ultralite",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008B0",
+    "name": "[Stock] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008B2",
+    "name": "[Stock] Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008B4",
+    "name": "[Stock] Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008B6",
+    "name": "[Stock] Buffer Tube",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008B8",
+    "name": "[Stock] Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008BA",
+    "name": "[Stock] Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008BC",
+    "name": "[Stock] FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008BE",
+    "name": "[Stock] Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008C0",
+    "name": "[Stock] M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008C2",
+    "name": "[Stock] Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008C4",
+    "name": "[Stock] FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008C6",
+    "name": "[Stock] Ordnance Ravage-8",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008C8",
+    "name": "[Stock] Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008CA",
+    "name": "[Stock] Corio Precio Factory",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008CC",
+    "name": "[Stock] Demo Fade Pro Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008CE",
+    "name": "[Stock] Wire Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00097E",
+    "name": "[Pistol Grip] F-1",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000980",
+    "name": "[Pistol Grip] FAB",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000982",
+    "name": "[Pistol Grip] Skeletonized",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000984",
+    "name": "[Pistol Grip] Comfy",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000986",
+    "name": "[Pistol Grip] Hogue Overmolded Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000988",
+    "name": "[Pistol Grip] BCM Gunfighter Mod 3 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00098A",
+    "name": "[Pistol Grip] Colt A2 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00098C",
+    "name": "[Pistol Grip] Daniel Defense Pistol Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00098E",
+    "name": "[Pistol Grip] Support CP90 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000990",
+    "name": "[Pistol Grip] Sakin ZX Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000992",
+    "name": "[Pistol Grip] Phantom Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000994",
+    "name": "[Pistol Grip] D15 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000996",
+    "name": "[Pistol Grip] XTEN Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A6A",
+    "name": "[Lower Rail] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A6C",
+    "name": "[Lower Rail] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A6E",
+    "name": "[Lower Rail] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A70",
+    "name": "[Lower Rail] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A72",
+    "name": "[Lower Rail] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A74",
+    "name": "[Lower Rail] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A76",
+    "name": "[Lower Rail] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A78",
+    "name": "[Lower Rail] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A7A",
+    "name": "[Lower Rail] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A7C",
+    "name": "[Lower Rail] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A7E",
+    "name": "[Lower Rail] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A80",
+    "name": "[Lower Rail] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A82",
+    "name": "[Lower Rail] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A84",
+    "name": "[Lower Rail] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A86",
+    "name": "[Lower Rail] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A88",
+    "name": "[Lower Rail] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8A",
+    "name": "[Lower Rail] SFOD Speedgrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-WPNWZXM4",
+  "name": "Colt Commando",
+  "plugin": "WZXM4.esp",
+  "id": "000001",
+  "first": [
+   [
+    "WZXM4.esp",
+    "00005B"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008D0",
+    "name": "[STOCK] Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D2",
+    "name": "[STOCK] SOPMOD",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D4",
+    "name": "[STOCK] VIPER",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D6",
+    "name": "[STOCK] VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D8",
+    "name": "[STOCK] Ultralite",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DA",
+    "name": "[STOCK] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DC",
+    "name": "[STOCK] Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DE",
+    "name": "[STOCK] Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E0",
+    "name": "[STOCK] Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E2",
+    "name": "[STOCK] Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E4",
+    "name": "[STOCK] FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E6",
+    "name": "[STOCK] Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E8",
+    "name": "[STOCK] M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EA",
+    "name": "[STOCK] Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EC",
+    "name": "[STOCK] FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EE",
+    "name": "[STOCK] Ordnance Ravage-8",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F0",
+    "name": "[STOCK] Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F2",
+    "name": "[STOCK] Corio Precio Factory",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F4",
+    "name": "[STOCK] Demo Fade Pro Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F6",
+    "name": "[STOCK] CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8C",
+    "name": "[UNDERBARREL] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8E",
+    "name": "[UNDERBARREL] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A90",
+    "name": "[UNDERBARREL] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A92",
+    "name": "[UNDERBARREL] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A94",
+    "name": "[UNDERBARREL] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A96",
+    "name": "[UNDERBARREL] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A98",
+    "name": "[UNDERBARREL] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9A",
+    "name": "[UNDERBARREL] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9C",
+    "name": "[UNDERBARREL] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9E",
+    "name": "[UNDERBARREL] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA0",
+    "name": "[UNDERBARREL] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA2",
+    "name": "[UNDERBARREL] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA4",
+    "name": "[UNDERBARREL] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA6",
+    "name": "[UNDERBARREL] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA8",
+    "name": "[UNDERBARREL] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AAA",
+    "name": "[UNDERBARREL] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-WPNWZM16",
+  "name": "M16A2",
+  "plugin": "WZXM4.esp",
+  "id": "0001FE",
+  "first": [
+   [
+    "WZXM4.esp",
+    "00019F"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008D0",
+    "name": "[STOCK] Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D2",
+    "name": "[STOCK] SOPMOD",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D4",
+    "name": "[STOCK] VIPER",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D6",
+    "name": "[STOCK] VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D8",
+    "name": "[STOCK] Ultralite",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DA",
+    "name": "[STOCK] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DC",
+    "name": "[STOCK] Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DE",
+    "name": "[STOCK] Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E0",
+    "name": "[STOCK] Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E2",
+    "name": "[STOCK] Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E4",
+    "name": "[STOCK] FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E6",
+    "name": "[STOCK] Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E8",
+    "name": "[STOCK] M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EA",
+    "name": "[STOCK] Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EC",
+    "name": "[STOCK] FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EE",
+    "name": "[STOCK] Ordnance Ravage-8",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F0",
+    "name": "[STOCK] Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F2",
+    "name": "[STOCK] Corio Precio Factory",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F4",
+    "name": "[STOCK] Demo Fade Pro Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F6",
+    "name": "[STOCK] CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8C",
+    "name": "[UNDERBARREL] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8E",
+    "name": "[UNDERBARREL] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A90",
+    "name": "[UNDERBARREL] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A92",
+    "name": "[UNDERBARREL] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A94",
+    "name": "[UNDERBARREL] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A96",
+    "name": "[UNDERBARREL] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A98",
+    "name": "[UNDERBARREL] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9A",
+    "name": "[UNDERBARREL] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9C",
+    "name": "[UNDERBARREL] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9E",
+    "name": "[UNDERBARREL] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA0",
+    "name": "[UNDERBARREL] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA2",
+    "name": "[UNDERBARREL] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA4",
+    "name": "[UNDERBARREL] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA6",
+    "name": "[UNDERBARREL] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA8",
+    "name": "[UNDERBARREL] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AAA",
+    "name": "[UNDERBARREL] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-WPNWZM16A1",
+  "name": "M16A1",
+  "plugin": "WZXM4.esp",
+  "id": "00023D",
+  "first": [
+   [
+    "WZXM4.esp",
+    "00022F"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008D0",
+    "name": "[STOCK] Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D2",
+    "name": "[STOCK] SOPMOD",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D4",
+    "name": "[STOCK] VIPER",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D6",
+    "name": "[STOCK] VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D8",
+    "name": "[STOCK] Ultralite",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DA",
+    "name": "[STOCK] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DC",
+    "name": "[STOCK] Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DE",
+    "name": "[STOCK] Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E0",
+    "name": "[STOCK] Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E2",
+    "name": "[STOCK] Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E4",
+    "name": "[STOCK] FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E6",
+    "name": "[STOCK] Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E8",
+    "name": "[STOCK] M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EA",
+    "name": "[STOCK] Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EC",
+    "name": "[STOCK] FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EE",
+    "name": "[STOCK] Ordnance Ravage-8",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F0",
+    "name": "[STOCK] Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F2",
+    "name": "[STOCK] Corio Precio Factory",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F4",
+    "name": "[STOCK] Demo Fade Pro Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F6",
+    "name": "[STOCK] CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8C",
+    "name": "[UNDERBARREL] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8E",
+    "name": "[UNDERBARREL] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A90",
+    "name": "[UNDERBARREL] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A92",
+    "name": "[UNDERBARREL] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A94",
+    "name": "[UNDERBARREL] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A96",
+    "name": "[UNDERBARREL] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A98",
+    "name": "[UNDERBARREL] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9A",
+    "name": "[UNDERBARREL] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9C",
+    "name": "[UNDERBARREL] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9E",
+    "name": "[UNDERBARREL] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA0",
+    "name": "[UNDERBARREL] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA2",
+    "name": "[UNDERBARREL] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA4",
+    "name": "[UNDERBARREL] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA6",
+    "name": "[UNDERBARREL] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA8",
+    "name": "[UNDERBARREL] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AAA",
+    "name": "[UNDERBARREL] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-WPNWZM16K",
+  "name": "M16K",
+  "plugin": "WZXM4.esp",
+  "id": "000286",
+  "first": [
+   [
+    "WZXM4.esp",
+    "00026C"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008D0",
+    "name": "[STOCK] Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D2",
+    "name": "[STOCK] SOPMOD",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D4",
+    "name": "[STOCK] VIPER",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D6",
+    "name": "[STOCK] VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D8",
+    "name": "[STOCK] Ultralite",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DA",
+    "name": "[STOCK] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DC",
+    "name": "[STOCK] Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DE",
+    "name": "[STOCK] Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E0",
+    "name": "[STOCK] Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E2",
+    "name": "[STOCK] Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E4",
+    "name": "[STOCK] FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E6",
+    "name": "[STOCK] Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E8",
+    "name": "[STOCK] M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EA",
+    "name": "[STOCK] Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EC",
+    "name": "[STOCK] FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EE",
+    "name": "[STOCK] Ordnance Ravage-8",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F0",
+    "name": "[STOCK] Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F2",
+    "name": "[STOCK] Corio Precio Factory",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F4",
+    "name": "[STOCK] Demo Fade Pro Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F6",
+    "name": "[STOCK] CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8C",
+    "name": "[UNDERBARREL] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8E",
+    "name": "[UNDERBARREL] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A90",
+    "name": "[UNDERBARREL] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A92",
+    "name": "[UNDERBARREL] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A94",
+    "name": "[UNDERBARREL] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A96",
+    "name": "[UNDERBARREL] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A98",
+    "name": "[UNDERBARREL] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9A",
+    "name": "[UNDERBARREL] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9C",
+    "name": "[UNDERBARREL] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9E",
+    "name": "[UNDERBARREL] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA0",
+    "name": "[UNDERBARREL] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA2",
+    "name": "[UNDERBARREL] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA4",
+    "name": "[UNDERBARREL] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA6",
+    "name": "[UNDERBARREL] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA8",
+    "name": "[UNDERBARREL] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AAA",
+    "name": "[UNDERBARREL] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-WPNWZCAR15",
+  "name": "CAR-15",
+  "plugin": "WZXM4.esp",
+  "id": "000287",
+  "first": [
+   [
+    "WZXM4.esp",
+    "000257"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008D0",
+    "name": "[STOCK] Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D2",
+    "name": "[STOCK] SOPMOD",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D4",
+    "name": "[STOCK] VIPER",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D6",
+    "name": "[STOCK] VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D8",
+    "name": "[STOCK] Ultralite",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DA",
+    "name": "[STOCK] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DC",
+    "name": "[STOCK] Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DE",
+    "name": "[STOCK] Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E0",
+    "name": "[STOCK] Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E2",
+    "name": "[STOCK] Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E4",
+    "name": "[STOCK] FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E6",
+    "name": "[STOCK] Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E8",
+    "name": "[STOCK] M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EA",
+    "name": "[STOCK] Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EC",
+    "name": "[STOCK] FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EE",
+    "name": "[STOCK] Ordnance Ravage-8",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F0",
+    "name": "[STOCK] Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F2",
+    "name": "[STOCK] Corio Precio Factory",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F4",
+    "name": "[STOCK] Demo Fade Pro Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F6",
+    "name": "[STOCK] CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8C",
+    "name": "[UNDERBARREL] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8E",
+    "name": "[UNDERBARREL] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A90",
+    "name": "[UNDERBARREL] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A92",
+    "name": "[UNDERBARREL] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A94",
+    "name": "[UNDERBARREL] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A96",
+    "name": "[UNDERBARREL] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A98",
+    "name": "[UNDERBARREL] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9A",
+    "name": "[UNDERBARREL] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9C",
+    "name": "[UNDERBARREL] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9E",
+    "name": "[UNDERBARREL] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA0",
+    "name": "[UNDERBARREL] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA2",
+    "name": "[UNDERBARREL] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA4",
+    "name": "[UNDERBARREL] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA6",
+    "name": "[UNDERBARREL] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA8",
+    "name": "[UNDERBARREL] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AAA",
+    "name": "[UNDERBARREL] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-WPNWMK18",
+  "name": "Mk 18",
+  "plugin": "WZXM4.esp",
+  "id": "0002D9",
+  "first": [
+   [
+    "WZXM4.esp",
+    "0002C8"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008D0",
+    "name": "[STOCK] Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D2",
+    "name": "[STOCK] SOPMOD",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D4",
+    "name": "[STOCK] VIPER",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D6",
+    "name": "[STOCK] VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008D8",
+    "name": "[STOCK] Ultralite",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DA",
+    "name": "[STOCK] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DC",
+    "name": "[STOCK] Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008DE",
+    "name": "[STOCK] Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E0",
+    "name": "[STOCK] Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E2",
+    "name": "[STOCK] Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E4",
+    "name": "[STOCK] FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E6",
+    "name": "[STOCK] Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008E8",
+    "name": "[STOCK] M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EA",
+    "name": "[STOCK] Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EC",
+    "name": "[STOCK] FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008EE",
+    "name": "[STOCK] Ordnance Ravage-8",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F0",
+    "name": "[STOCK] Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F2",
+    "name": "[STOCK] Corio Precio Factory",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F4",
+    "name": "[STOCK] Demo Fade Pro Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008F6",
+    "name": "[STOCK] CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8C",
+    "name": "[UNDERBARREL] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A8E",
+    "name": "[UNDERBARREL] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A90",
+    "name": "[UNDERBARREL] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A92",
+    "name": "[UNDERBARREL] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A94",
+    "name": "[UNDERBARREL] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A96",
+    "name": "[UNDERBARREL] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A98",
+    "name": "[UNDERBARREL] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9A",
+    "name": "[UNDERBARREL] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9C",
+    "name": "[UNDERBARREL] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A9E",
+    "name": "[UNDERBARREL] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA0",
+    "name": "[UNDERBARREL] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA2",
+    "name": "[UNDERBARREL] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA4",
+    "name": "[UNDERBARREL] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA6",
+    "name": "[UNDERBARREL] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AA8",
+    "name": "[UNDERBARREL] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AAA",
+    "name": "[UNDERBARREL] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-combinedarmsexpack",
+  "name": "Mk 12",
+  "plugin": "CombinedArmsEXPack.esp",
+  "id": "001F1B",
+  "first": [
+   [
+    "CombinedArmsEXPack.esp",
+    "001F15"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008F8",
+    "name": "Stock - Daniel Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008FA",
+    "name": "Stock - SOPMOD",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008FC",
+    "name": "Stock - VIPER",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0008FE",
+    "name": "Stock - VLTOR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000900",
+    "name": "Stock - Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000902",
+    "name": "Stock - Odin Zulu 2",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000904",
+    "name": "Stock - Maxim Defense",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000906",
+    "name": "Stock - Magpul MOE",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000908",
+    "name": "Stock - Minimalist",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00090A",
+    "name": "Stock - FAB",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00090C",
+    "name": "Stock - Mako",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00090E",
+    "name": "Stock - M-16 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000910",
+    "name": "Stock - Singuard Arms Invader",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000912",
+    "name": "Stock - FORGE TAC CQS",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000914",
+    "name": "Stock - Ordnance Ravage-8",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000916",
+    "name": "Stock - Tempus P80 Strike Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000918",
+    "name": "Stock - Corio Precio Factory",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00091A",
+    "name": "Stock - Demo Fade Pro Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00091C",
+    "name": "Stock - Wire Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00091E",
+    "name": "Stock - CAR Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B3C",
+    "name": "Attachment - Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B3E",
+    "name": "Attachment - Surefire X300U-B",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B40",
+    "name": "Attachment - L3 AN/PEQ-15",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B42",
+    "name": "Attachment - Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B44",
+    "name": "Attachment - EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B46",
+    "name": "Attachment - Surefire M300C Scout Light",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B48",
+    "name": "Attachment - Flashlight Inforce",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-tactical-acr",
+  "name": "ACR",
+  "plugin": "Tactical ACR.esp",
+  "id": "00002C",
+  "first": [
+   [
+    "Tactical ACR.esp",
+    "000011"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000948",
+    "name": "[Pistol Grip] F-1",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00094A",
+    "name": "[Pistol Grip] FAB",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00094C",
+    "name": "[Pistol Grip] Ergo",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "00094E",
+    "name": "[Pistol Grip] Comfy",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000950",
+    "name": "[Pistol Grip] Support CP90 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000952",
+    "name": "[Pistol Grip] Sakin ZX Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000954",
+    "name": "[Pistol Grip] Phantom Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000956",
+    "name": "[Pistol Grip] D15 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000958",
+    "name": "[Pistol Grip] XTEN Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009CA",
+    "name": "[Grip] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009CC",
+    "name": "[Grip] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009CE",
+    "name": "[Grip] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009D0",
+    "name": "[Grip] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009D2",
+    "name": "[Grip] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009D4",
+    "name": "[Grip] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009D6",
+    "name": "[Grip] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009D8",
+    "name": "[Grip] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009DA",
+    "name": "[Grip] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009DC",
+    "name": "[Grip] SFOD Speedgrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AC8",
+    "name": "[Grip] Angled grip Strike",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000ACA",
+    "name": "[Grip] Angled grip BCM",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000ACC",
+    "name": "[Grip] FTAC Tiger Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000ACE",
+    "name": "[Grip] Edge-47 Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AD0",
+    "name": "[Grip] XTEN Gravedigger",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AD2",
+    "name": "[Grip] FSS Sharkfin 90",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B22",
+    "name": "[Right Rail] Flashlight Inforce",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B6E",
+    "name": "[Left Rail] Flashlight Inforce",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-aac_honeybadger",
+  "name": "AAC Honey Badger",
+  "plugin": "AAC_HoneyBadger.esp",
+  "id": "000FD7",
+  "first": [
+   [
+    "AAC_HoneyBadger.esp",
+    "0000A5"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0009DE",
+    "name": "[Rail Lower] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009E0",
+    "name": "[Rail Lower] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009E2",
+    "name": "[Rail Lower] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009E4",
+    "name": "[Rail Lower] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009E6",
+    "name": "[Rail Lower] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009E8",
+    "name": "[Rail Lower] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009EA",
+    "name": "[Rail Lower] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009EC",
+    "name": "[Rail Lower] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009EE",
+    "name": "[Rail Lower] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009F0",
+    "name": "[Rail Lower] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009F2",
+    "name": "[Rail Lower] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009F4",
+    "name": "[Rail Lower] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009F6",
+    "name": "[Rail Lower] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009F8",
+    "name": "[Rail Lower] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009FA",
+    "name": "[Rail Lower] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "0009FC",
+    "name": "[Rail Lower] SFOD Speedgrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AD4",
+    "name": "[Rail Lower] Magpul AFG-2",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AD6",
+    "name": "[Rail Lower] Fortis SHIFT Short Angled Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000AD8",
+    "name": "[Rail Lower] FTAC Tiger Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000ADA",
+    "name": "[Rail Lower] Edge-47 Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000ADC",
+    "name": "[Rail Lower] XTEN Gravedigger",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000ADE",
+    "name": "[Rail Lower] FSS Sharkfin 90",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B16",
+    "name": "[Rail Right] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B18",
+    "name": "[Rail Right] Surefire X300U-B",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B1A",
+    "name": "[Rail Right] L3 AN/PEQ-15",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B1C",
+    "name": "[Rail Right] Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B1E",
+    "name": "[Rail Right] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B20",
+    "name": "[Rail Right] Flashlight Inforce",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B60",
+    "name": "[Rail Left] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B62",
+    "name": "[Rail Left] Surefire X300U-B",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B64",
+    "name": "[Rail Left] L3 AN/PEQ-15",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B66",
+    "name": "[Rail Left] Zenit Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B68",
+    "name": "[Rail Left] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B6A",
+    "name": "[Rail Left] Surefire M300C Scout Light",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B6C",
+    "name": "[Rail Left] Flashlight Inforce",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B7C",
+    "name": "[Rail Upper] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B7E",
+    "name": "[Rail Upper] L3 AN/PEQ-15",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B80",
+    "name": "[Rail Upper] Zenit Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B82",
+    "name": "[Rail Upper] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ },
+ {
+  "key": "furniture-mwiiiacharlie",
+  "name": "ACR",
+  "plugin": "MWIIIacharlie.esp",
+  "id": "000001",
+  "first": [
+   [
+    "MWIIIacharlie.esp",
+    "00000A"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000A32",
+    "name": "[Lower Rail] Larue Tactical FUG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A34",
+    "name": "[Lower Rail] Daniel Defense Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A36",
+    "name": "[Lower Rail] Fortis SHIFT Tactical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A38",
+    "name": "[Lower Rail] BCM MOD.3 Warfighter",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A3A",
+    "name": "[Lower Rail] Viking Tactical UVG Ultralight",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A3C",
+    "name": "[Lower Rail] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A3E",
+    "name": "[Lower Rail] Troy Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A40",
+    "name": "[Lower Rail] Tango Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A42",
+    "name": "[Lower Rail] LDAG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A44",
+    "name": "[Lower Rail] Fortis",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A46",
+    "name": "[Lower Rail] Grip MRVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A48",
+    "name": "[Lower Rail] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A4A",
+    "name": "[Lower Rail] Bruen Tilt Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A4C",
+    "name": "[Lower Rail] VX Pineapple Vert Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A4E",
+    "name": "[Lower Rail] Bruen Warrior Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A50",
+    "name": "[Lower Rail] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000A52",
+    "name": "[Lower Rail] SFOD Speedgrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B8C",
+    "name": "[Rail] Holosun LS117",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000BEC",
+    "name": "[Rail] L3 AN/PEQ-15",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B8E",
+    "name": "[Rail] Zenit Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   },
+   {
+    "id": "000B90",
+    "name": "[Rail] EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedFurniture.esp"
+   }
+  ]
+ }
+]

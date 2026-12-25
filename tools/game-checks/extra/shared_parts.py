@@ -1,10 +1,13 @@
-"""Do the shared sights, muzzle devices and magazines of IronManSharedParts.esp go on their guns, and do the shared magazines
-reload? shared_parts.json lists every gun with the new parts of its slots; tools/shared-attachments/checklist.py writes it.
+"""Do the shared sights, muzzle devices and magazines of IronManSharedParts.esp and the stocks, grips, rail attachments and
+handguards of IronManSharedFurniture.esp go on their guns, and do the shared magazines reload? shared_parts.json and
+shared_furniture.json list every gun with the new parts of its slots; tools/shared-attachments/checklist.py and
+furnchecklist.py write them.
 
 python check.py --file extra/shared_parts.py ...
 
-SHARED_GUNS="mk18.esp" looks only at guns of that plugin. Attaching goes through the game's own script function, so what the
-workbench lists isn't covered. Whether a part looks right on the gun is for pictures.py."""
+SHARED_GUNS="MK18.esp" looks only at guns of that plugin, SHARED_LIST="furniture" or "parts" at one of
+the two lists. Attaching goes through the game's own script function, so what the workbench lists isn't covered. Whether a
+part looks right on the gun is for pictures.py."""
 import contextlib
 import json
 import os
@@ -13,9 +16,10 @@ from pathlib import Path
 from checks import CantTell, Wrong, check
 from session import MENUS
 
-ALL = json.loads((Path(__file__).parent / "shared_parts.json").read_text(encoding="utf-8"))
+LISTS = {n: json.loads((Path(__file__).parent / f"shared_{n}.json").read_text(encoding="utf-8")) for n in ("parts", "furniture")}
+ALL = LISTS["parts"]
 only = os.environ.get("SHARED_GUNS")
-GUNS = [g for g in ALL if only in (None, g["plugin"])]
+GUNS = [g for n, guns in LISTS.items() if os.environ.get("SHARED_LIST") in (None, n) for g in guns if only in (None, g["plugin"])]
 OURS = "IronManSharedParts.esp"
 broken = {"on": False}
 
@@ -62,7 +66,7 @@ def another_guns_part(game, kit):
 
 def which(gun, part):
     if not broken["on"]:
-        return OURS, part["id"]
+        return part.get("plugin", OURS), part["id"]
     other = next(g for g in ALL if g["plugin"] != gun["plugin"] and g["plugin"] in ("BO24coslo.esp", "MK18.esp"))
     return OURS, next(p for p in other["parts"] if p["kind"] == "muzzle")["id"]
 
@@ -83,7 +87,7 @@ def every_part(gun):
         for part in parts:
             attach(game, form, which(gun, part))
             held = in_hand(game, form)
-            if game.form(OURS, part["id"]) not in held["parts"]:
+            if game.form(part.get("plugin", OURS), part["id"]) not in held["parts"]:
                 wrong.append(f"{part['name']} didn't go on")
             elif held["ammo"] == "00000000" or held["capacity"] < 1:
                 wrong.append(f"with {part['name']} it has ammo {held['ammo']} and room for {held['capacity']}")
