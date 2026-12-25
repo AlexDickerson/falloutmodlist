@@ -8,11 +8,14 @@
 #include <limits>
 #include <numbers>
 #include <span>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
+
+extern "C" __declspec(dllimport) short __stdcall GetAsyncKeyState(int a_key);
 
 namespace
 {
@@ -25,6 +28,8 @@ namespace
 		float top{ 0.07f };
 		float bottom{ 0.48f };
 		float autoRotate{ 0.0f };
+		float ownPose{ 0.0f };
+		float turnSpeed{ 2.0f };
 	};
 
 	float ReadSetting(const char* a_name, float a_default, float a_min, float a_max)
@@ -52,7 +57,9 @@ namespace
 			.yaw = ReadSetting("fYaw", defaults.yaw, -360.0f, 360.0f),
 			.top = ReadSetting("fTop", defaults.top, 0.0f, 1.0f),
 			.bottom = ReadSetting("fBottom", defaults.bottom, 0.0f, 1.0f),
-			.autoRotate = ReadSetting("bAutoRotate", defaults.autoRotate, 0.0f, 1.0f)
+			.autoRotate = ReadSetting("bAutoRotate", defaults.autoRotate, 0.0f, 1.0f),
+			.ownPose = ReadSetting("bOwnPose", defaults.ownPose, 0.0f, 1.0f),
+			.turnSpeed = ReadSetting("fTurnSpeed", defaults.turnSpeed, -20.0f, 20.0f)
 		};
 		if (settings.bottom - settings.top < 0.05f) {
 			REX::WARN("fBottom must be at least 0.05 more than fTop, so they are {} and {}", defaults.top, defaults.bottom);
@@ -268,6 +275,176 @@ namespace
 		return shared == 0 && lost == 0;
 	}
 
+	using FindBone = bool(RE::NiAVObject*, const RE::BSFixedString*, RE::BSFlattenedBoneRef*);
+
+	// The bones of a body or skeleton: its nodes, and the ones that only exist as an entry in a bone tree.
+	// a_visit gets the name and the place of the transform relative to the parent.
+	template <class F>
+	void WalkBones(RE::NiAVObject* a_root, const F& a_visit)
+	{
+		Walk(a_root, [&](RE::NiAVObject& a_object) {
+			if (!a_object.IsNode() || std::addressof(a_object) == a_root) {
+				return;
+			}
+			a_visit(a_object.name, a_object.local);
+			if (IsType(a_object, "BSFlattenedBoneTree")) {
+				auto& tree = static_cast<RE::BSFlattenedBoneTree&>(a_object);
+				for (std::int32_t i = 0; tree.bone && i < tree.boneCount; ++i) {
+					if (!tree.bone[i].node) {
+						a_visit(tree.bone[i].name, tree.bone[i].local);
+					}
+				}
+			}
+		});
+	}
+
+	void UpdateAll(RE::NiAVObject& a_object)
+	{
+		RE::NiUpdateData update;
+		a_object.Update(update);
+	}
+
+	// The turn that takes one direction to another. Both have length 1 and aren't opposite.
+	RE::NiMatrix3 TurnBetween(const RE::NiPoint3& a_from, const RE::NiPoint3& a_to)
+	{
+		const auto axis = a_from.Cross(a_to);
+		const auto cosine = a_from.Dot(a_to);
+		const auto turned = [&](const RE::NiPoint3& a_point) {
+			const auto side = axis.Cross(a_point);
+			return RE::NiPoint4(a_point + side + axis.Cross(side) / (1.0f + cosine));
+		};
+		return { turned({ 1.0f, 0.0f, 0.0f }), turned({ 0.0f, 1.0f, 0.0f }), turned({ 0.0f, 0.0f, 1.0f }) };
+	}
+
+	// The skeleton stands with its arms held out. This lets one of them hang down, a little away from the body.
+	bool LowerArm(RE::NiAVObject& a_copy, const char* a_upper, const char* a_lower)
+	{
+		static const REL::Relocation<FindBone*> findBone{ REL::ID(1134414) };
+
+		const RE::BSFixedString upperName(a_upper);
+		const RE::BSFixedString lowerName(a_lower);
+		RE::BSFlattenedBoneRef  upper;
+		RE::BSFlattenedBoneRef  lower;
+		if (!findBone(std::addressof(a_copy), std::addressof(upperName), std::addressof(upper)) || !upper.root ||
+			!findBone(std::addressof(a_copy), std::addressof(lowerName), std::addressof(lower)) || !lower.root) {
+			return false;
+		}
+		auto world = upper.GetWorldTransform();
+		auto direction = lower.GetWorldTransform().translate - world.translate;
+		if (direction.Unitize() < 1.0f || direction.z > 0.9f) {
+			return false;
+		}
+		const RE::NiPoint3 down{ direction.x < 0.0f ? -0.375f : 0.375f, 0.0f, -0.927f };
+		world.rotate = TurnBetween(direction, down) * world.rotate;
+
+		RE::NiAVObject* node = upper.root.get();
+		if (upper.boneIndex >= 0) {
+			auto& tree = static_cast<RE::BSFlattenedBoneTree&>(*upper.root);
+			auto& bone = tree.bone[upper.boneIndex];
+			if (!bone.node) {
+				const RE::NiTransform* parent = std::addressof(tree.world);
+				if (bone.parent >= 0) {
+					const auto& above = tree.bone[bone.parent];
+					parent = above.node ? std::addressof(above.node->world) : std::addressof(above.world);
+				}
+				bone.local = parent->Invert() * world;
+				return true;
+			}
+			node = bone.node.get();
+		}
+		if (!node->parent) {
+			return false;
+		}
+		node->local = node->parent->world.Invert() * world;
+		return true;
+	}
+
+	// Gives the copy the pose the skeleton has in its own file, with the arms lowered, whatever the player is doing.
+	void StandStill(RE::NiAVObject& a_copy, RE::TESRace& a_race, std::size_t a_sex)
+	{
+		static const REL::Relocation<FindBone*> findBone{ REL::ID(1134414) };
+
+		const char* path = a_race.skeletonModel[a_sex].GetModel();
+		if (!path || !*path) {
+			path = a_race.skeletonModel[0].GetModel();
+		}
+		RE::BSModelDB::DBTraits::ArgsType args{};
+		args.lodFadeMult = RE::ENUM_LOD_MULT::kActors;
+		args.loadLevel = 3;
+		args.performProcess = 1;
+		RE::NiPointer<RE::NiNode> skeleton;
+		const auto                error = path && *path ? RE::BSModelDB::Demand(path, std::addressof(skeleton), args) : RE::BSResource::ErrorCode::kNotExist;
+		if (error != RE::BSResource::ErrorCode::kNone || !skeleton) {
+			REX::WARN("could not load the skeleton {} (error {}), so the copy keeps the player's pose", path ? path : "", std::to_underlying(error));
+			return;
+		}
+		std::unordered_map<std::string, RE::NiTransform> rest;
+		WalkBones(skeleton.get(), [&](const RE::BSFixedString& a_name, const RE::NiTransform& a_local) {
+			if (!a_name.empty()) {
+				rest.emplace(a_name.c_str(), a_local);
+			}
+		});
+
+		std::vector<std::pair<RE::NiTransform*, RE::NiTransform>> before;
+		std::size_t                                               others = 0;
+		WalkBones(std::addressof(a_copy), [&](const RE::BSFixedString& a_name, RE::NiTransform& a_local) {
+			const auto found = a_name.empty() ? rest.end() : rest.find(a_name.c_str());
+			if (found == rest.end()) {
+				++others;
+				return;
+			}
+			before.emplace_back(std::addressof(a_local), a_local);
+			a_local = found->second;
+		});
+		UpdateAll(a_copy);
+
+		const RE::BSFixedString headName("HEAD");
+		RE::BSFlattenedBoneRef  head;
+		const bool              found = findBone(std::addressof(a_copy), std::addressof(headName), std::addressof(head)) && head.root;
+		const auto              height = found ? head.GetWorldTransform().translate.z : 0.0f;
+		if (height < 80.0f || height > 160.0f) {
+			REX::WARN("{} of {} bones have a pose in {}, which puts the head at {:.0f}, so the copy keeps the player's pose", before.size(), before.size() + others, path, height);
+			for (const auto& [place, value] : before) {
+				*place = value;
+			}
+			UpdateAll(a_copy);
+			return;
+		}
+		const bool left = LowerArm(a_copy, "LArm_UpperArm", "LArm_ForeArm1");
+		const bool right = LowerArm(a_copy, "RArm_UpperArm", "RArm_ForeArm1");
+		UpdateAll(a_copy);
+		REX::INFO("{} of {} bones take the pose of {}, head at {:.0f}, arms lowered: {} {}", before.size(), before.size() + others, path, height, left, right);
+	}
+
+	// The preview only draws skinned meshes whose material has two sides. Others, such as skin, faces and much armor,
+	// stay invisible, so on the copy every mesh gets two sides.
+	void ShowBothSides(RE::NiAVObject& a_copy)
+	{
+		std::size_t changed = 0, own = 0, kept = 0;
+		Walk(std::addressof(a_copy), [&](RE::NiAVObject& a_object) {
+			auto* const mesh = a_object.IsGeometry();
+			auto*       shader = mesh ? static_cast<RE::BSShaderProperty*>(mesh->properties[1].get()) : nullptr;
+			if (!shader || shader->flags.any(RE::BSShaderProperty::EShaderPropertyFlag::kTwoSided)) {
+				return;
+			}
+			// The player or the loaded model may use the same one, and has to stay as it is.
+			if (shader->refCount > 1) {
+				const RE::NiPointer<RE::BSShaderProperty> copy(static_cast<RE::BSShaderProperty*>(shader->Clone()));
+				if (!copy || copy.get() == shader) {
+					++kept;
+					return;
+				}
+				copy->fadeNode = shader->fadeNode;
+				mesh->properties[1] = copy;
+				shader = copy.get();
+				++own;
+			}
+			shader->SetFlag(RE::BSShaderProperty::EShaderPropertyFlag::kTwoSided, true);
+			++changed;
+		});
+		REX::INFO("{} meshes had one side and now have two, {} of them with a material link of their own; {} left", changed, own, kept);
+	}
+
 	constexpr std::size_t SLOTS = 32;
 
 	// One piece the body wears: an armor, with the paint and color of the exact item.
@@ -353,7 +530,6 @@ namespace
 		}
 	}
 
-	using FindBone = bool(RE::NiAVObject*, const RE::BSFixedString*, RE::BSFlattenedBoneRef*);
 	using SwapMaterials = void(RE::NiAVObject*, RE::BGSModelMaterialSwap*, RE::BGSMaterialSwap*, RE::TBO_InstanceData*, void*);
 	using ShowSegments = void(RE::BipedAnim*, RE::BSTriShape*, std::int32_t, bool);
 	using FindSubsegment = std::uint32_t(RE::BSGeometrySegmentData*, std::uint32_t, std::uint32_t);
@@ -638,7 +814,7 @@ namespace
 		return mods;
 	}
 
-	RE::NiPointer<RE::NiAVObject> CopyPlayer(const Worn& a_item)
+	RE::NiPointer<RE::NiAVObject> CopyPlayer(const Worn& a_item, bool a_ownPose)
 	{
 		auto* const player = RE::PlayerCharacter::GetSingleton();
 		auto* const body = player ? player->Get3D(false) : nullptr;
@@ -690,12 +866,15 @@ namespace
 		// New meshes are placed by the bones, so these have to be where the copy will have them.
 		copy->local.translate = {};
 		copy->local.rotate.MakeIdentity();
-		RE::NiUpdateData update;
-		copy->Update(update);
+		UpdateAll(*copy);
 		REX::INFO("{} parts, {} of them hidden", pairs.size(), hidden);
+		if (auto* const npc = player->GetNPC(); !a_ownPose && npc && npc->formRace) {
+			StandStill(*copy, *npc->formRace, npc->GetSex() == RE::SEX::kFemale ? 1 : 0);
+		}
 		if (!Dress(*copy, a_item)) {
 			return nullptr;
 		}
+		ShowBothSides(*copy);
 		return copy;
 	}
 
@@ -833,7 +1012,8 @@ namespace
 	ShowModel* showModel{ nullptr };
 
 	// Read from the settings each time a copy is shown.
-	bool turnCopies{ false };
+	bool  turnCopies{ false };
+	float turnSpeed{ 2.0f };
 
 	void Show(RE::Inventory3DManager* a_manager, RE::TESForm* a_form, RE::TESBoundObject* a_item, RE::NiPointer<RE::NiAVObject>* a_model, std::uint64_t a_hash)
 	{
@@ -850,7 +1030,7 @@ namespace
 			const bool  same = reference && reference->GetObjectReference() == a_item && reference->extraList;
 			const Worn  item{ static_cast<RE::TESObjectARMO*>(a_item), same ? reference->extraList->GetInstanceData() : nullptr, ModsOf(same ? reference->extraList.get() : nullptr) };
 			REX::INFO("selected {:08X}{}, {} attachments", a_item->GetFormID(), item.instance ? "" : ", without its own paint or color", item.mods.size());
-			if (auto copy = CopyPlayer(item)) {
+			if (auto copy = CopyPlayer(item, settings.ownPose != 0.0f)) {
 				*a_model = std::move(copy);
 				copied = true;
 			}
@@ -860,6 +1040,7 @@ namespace
 		}
 
 		turnCopies = settings.autoRotate != 0.0f;
+		turnSpeed = settings.turnSpeed;
 		auto* const        model = a_model->get();
 		const auto         place = Place(*a_manager, settings, SpanOf(*model, static_cast<const RE::TESObjectARMO&>(*a_item)));
 		const OwnTransform transform(*a_item, settings, place.offset);
@@ -876,10 +1057,43 @@ namespace
 		REX::INFO("shown");
 	}
 
-	// Turns the model a little in each frame while the menu is open.
+	// Turns the model by an angle around the upright axis and one around the sideways axis, at most MOST_TURN at once.
 	using TurnModel = void(RE::Inventory3DManager*, const float*);
-	TurnModel* turnModel{ nullptr };
+	TurnModel*      turnModel{ nullptr };
+	constexpr float MOST_TURN = 0.08f;
 
+	// How far the mouse has moved since the last frame, in screen widths, while it drags the model.
+	// A drag starts with the left button over the model, between the two item lists and above the item card.
+	float Dragged()
+	{
+		constexpr int VK_LEFT_BUTTON = 1;
+		static bool   wasDown = false;
+		static bool   dragging = false;
+		static float  last = 0.0f;
+
+		const auto* const cursor = RE::MenuCursor::GetSingleton();
+		const auto        width = cursor ? static_cast<float>(cursor->maxCursorX - cursor->minCursorX) : 0.0f;
+		const auto        height = cursor ? static_cast<float>(cursor->maxCursorY - cursor->minCursorY) : 0.0f;
+		const bool        down = (GetAsyncKeyState(VK_LEFT_BUTTON) & 0x8000) != 0;
+		if (!down || width <= 0.0f || height <= 0.0f) {
+			wasDown = down;
+			dragging = false;
+			return 0.0f;
+		}
+		const auto x = static_cast<float>(cursor->cursorPosX - cursor->minCursorX) / width;
+		const auto y = static_cast<float>(cursor->cursorPosY - cursor->minCursorY) / height;
+		if (!wasDown) {
+			dragging = x > 0.4f && x < 0.6f && y > 0.03f && y < 0.55f;
+			last = x;
+			REX::INFO("mouse button down at {:.2f} {:.2f}{}", x, y, dragging ? ", turning" : "");
+		}
+		wasDown = true;
+		const auto moved = dragging ? x - last : 0.0f;
+		last = x;
+		return moved;
+	}
+
+	// Called in each frame while the menu is open, to turn the model a little.
 	void Turn(RE::Inventory3DManager* a_manager, const float* a_angles)
 	{
 		// The model on show is the last one.
@@ -887,10 +1101,20 @@ namespace
 		const auto* const entries = *reinterpret_cast<const std::byte* const*>(base + 0x30);
 		const auto        count = *reinterpret_cast<const std::uint32_t*>(base + 0x40);
 		const auto* const model = entries && count ? *reinterpret_cast<const RE::NiAVObject* const*>(entries + (count - 1) * 0xA0 + 0x10) : nullptr;
-		if (!turnCopies && model && model->name == std::string_view(COPY_NAME)) {
-			return;
+		if (!model || model->name != std::string_view(COPY_NAME) || !InContainerMenu(a_manager)) {
+			return turnModel(a_manager, a_angles);
 		}
-		turnModel(a_manager, a_angles);
+		// The same direction as in the game's own code for turning with the mouse.
+		const auto angle = Dragged() * turnSpeed * -2.0f * std::numbers::pi_v<float>;
+		if (angle != 0.0f) {
+			const auto steps = std::clamp(static_cast<int>(std::ceil(std::abs(angle) / MOST_TURN)), 1, 40);
+			const std::array<float, 2> step{ angle / static_cast<float>(steps), 0.0f };
+			for (int i = 0; i < steps; ++i) {
+				turnModel(a_manager, step.data());
+			}
+		} else if (turnCopies) {
+			turnModel(a_manager, a_angles);
+		}
 	}
 
 	// The two calls to it: for a model that just loaded, and for one the menu still had.
@@ -928,7 +1152,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "WornPreview";
-	a_info->version = 2;
+	a_info->version = 4;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
