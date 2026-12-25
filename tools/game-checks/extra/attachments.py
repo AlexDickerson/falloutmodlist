@@ -216,7 +216,43 @@ def felin(game, kit):
     return f"Aiming, the FAMAS FELIN sits in the same place with our receivers as with its own untouched one: {places}."
 
 
+# Parts that take most of the magazine away: the gun, the parts, and the rounds it should hold, or None for at least one.
+SMALL = {
+    "musket-sniper-barrel": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC851")], None),
+    "musket-sniper-barrel-bracket": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC852")], None),
+    "plasma-launcher-barrel": (("fallout4.esm", "100AE9"), [("attachpack.esp", "09A46E")], None),
+    "eg7p-blue-shotgun": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000883")], 40),
+    "eg7p-blue-sniper": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000888")], 20),
+}
+
+
+def magazine(id, which, parts, wanted):
+    @contextlib.contextmanager
+    def other_size(game, kit):
+        nonlocal wanted
+        right, wanted = wanted, 9999
+        try:
+            yield
+        finally:
+            wanted = right
+
+    @check(id, fault=other_size)
+    def run(game, kit):
+        form, before = take(game, dict(plugin=which[0], id=which[1]))
+        for part in parts:
+            attach(game, form, part)
+        held = in_hand(game, form)
+        if missing := [p for p in parts if game.form(*p) not in held["parts"]]:
+            raise CantTell(f"these parts didn't go on the gun: {missing}")
+        room = held["capacity"]
+        if not 0 < room < 10000 or wanted not in (None, room):
+            raise Wrong(f"The {held['name']} has room for {room}, but should have {wanted or 'at least 1'}. It came with room for {before['capacity']}.")
+        return f"The {held['name']} has room for {room}. It came with room for {before['capacity']}."
+
+
 if PART == 1:
+    for id, (which, parts, wanted) in SMALL.items():
+        magazine(id, which, parts, wanted)
     shooting("mk12-full-auto", MK12, "auto")
     shooting("mp5-burst", MP5, "burst")
     shooting("mp5-both", MP5, "both")
