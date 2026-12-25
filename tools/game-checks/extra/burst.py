@@ -252,3 +252,42 @@ def semi_quick(game, kit):
     if fired != [8, 8, 8]:
         raise Wrong(f"Eight pulls in semi, 0.12, 0.2 and 0.3 s apart, fired {fired} rounds instead of 8 each time.")
     return "Eight pulls in semi, 0.12, 0.2 and 0.3 s apart, fired 8 rounds each time."
+
+
+MODES["burst of 2"] = "2-round burst"
+UMP, UMP_AMMO = ("HK_UMP.esp", "000FCE"), ("Fallout4.esm", "01F66A")
+UMP_BOTH = "HK_UMP.esp", "000FA3"       # its receiver with semi, a burst of 2 and full auto
+
+
+@check("burst-two", fault=wrong_mode("burst of 2", "Full auto"))
+def two(game, kit):
+    """A receiver can give the burst another length. The UMP's fires 2."""
+    ump = game.form(*UMP)
+    game.hold(ump, game.form(*UMP_AMMO), 400)
+    game.run(f'player.cf "ObjectReference.AttachModToInventoryItem" {ump} {game.form(*UMP_BOTH)}', "!wait 1")
+    if game.form(*UMP_BOTH) not in game.hold(ump)["parts"]:
+        raise CantTell("the receiver didn't go on the UMP")
+    in_mode(game, "burst of 2")
+    enough(game, 16)
+    tap, held = game.shots(0.1), game.shots(1.5)
+    said = game.run("!state", *["!press PrimaryAttack 0.1", "!wait 0.6"] * 5, "!wait 1", "!state")
+    quick = loaded(said[0]) - loaded(said[-1])
+    if (tap, held, quick) != (2, 2, 10):
+        raise Wrong(f"With the UMP in 2-round burst, a tap fired {tap}, holding the trigger {held}, and five quick pulls {quick}. It should be 2, 2 and 10.")
+    if game.state()["gun"]["loaded"] % 2 == 0:
+        in_mode(game, "semi")
+        game.shots()
+        in_mode(game, "burst of 2")
+    for _ in range(game.state()["gun"]["loaded"] // 2):
+        game.shots()
+    before = game.state()["gun"]
+    if before["loaded"] != 1:
+        raise Wrong(f"Bursts of 2 should leave 1 round, but left {before['loaded']}.")
+    game.run("!press PrimaryAttack 0.1", "!wait 2")
+    game.settle()
+    used = before["carried"] - game.state()["gun"]["carried"]
+    game.run("!press ReadyWeapon", "!wait 6")
+    then = game.shots()
+    if (used, then) != (1, 2):
+        raise Wrong(f"With 1 round left, a burst of 2 used {used}. After a reload, the next one fired {then}.")
+    return "With the UMP in 2-round burst, a tap fires 2, so does holding the trigger, and five quick pulls fire 10. With 1 round left it fires 1, and after a reload 2 again."
