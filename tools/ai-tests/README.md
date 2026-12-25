@@ -38,6 +38,18 @@ python report.py results\0.3.1 --before results\0.3.0
 
 The game's AI is partly random, so each scenario runs several times and a check passes when enough of those runs do (`share` in `scenarios.py`). A change of one run between two builds means nothing; repeat that scenario more often to be sure. `NO RESULT` means that more than half the runs didn't go as set up, for example because the spotter shouted before it was killed.
 
+## Plan against game
+
+`plays/plays.json` holds the plays: how good enemies should answer six things a player does, drawn on the killhouse as places over time. `overlay.py` lays recorded runs over a play and says how far they are from it:
+
+```
+python overlay.py --out page.html --runs hole-up=results/<session> --runs shoot-and-hide=results/<session>
+```
+
+The page plays both at once. The report has two kinds of numbers. A mark is something that should have happened by some second, such as someone outside the south doorway by 4 s. The gap is the mean distance between the planned places and the enemies, each place given to the enemy that suits it best, so it doesn't matter who does which job. To compare another play, add a scenario that moves the player as the play does, then `marks` and `start` to the play. Every scenario with a play's name in `plays.json` can be compared.
+
+The loop: change the play or the plugin, record a session, run `overlay.py`, look at the biggest difference. Tests: `python -m pytest test_overlay.py`.
+
 ## What it can't show
 
 - What an enemy aims at. `shoot-and-hide` knows who fires, not at what.
