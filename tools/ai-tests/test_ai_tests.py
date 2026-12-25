@@ -1,0 +1,229 @@
+"""python -m pytest test_ai_tests.py : checks the scenarios and the report without the game."""
+import math
+import os
+import re
+import sys
+
+import pytest
+
+import report
+import scenarios
+from scenarios import IN_HOUSE, M, SCENARIOS, SPOTS
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "killhouse"))
+import build  # noqa: E402
+
+FIRST = 0x805
+HALF_BODY = 20
+
+
+# ---------------------------------------------------------------- scenarios
+def solid():
+    return build.plan()[1]
+
+
+def test_ids_match_the_killhouse():
+    ids = build.Ids().known
+    assert scenarios.GROUPS["raiders"] == (ids["button 0"], ids["raider 0"])
+    assert scenarios.GROUPS["gunners"] == (ids["button 1"], ids["gunner 0"])
+    for group in ("raider", "gunner"):
+        assert [ids[f"{group} {i}"] - ids[f"{group} 0"] for i in range(len(SPOTS))] == list(range(len(SPOTS)))
+
+
+@pytest.mark.parametrize("name", SCENARIOS)
+def test_player_never_goes_through_anything(name):
+    x, y = (v * M for v in scenarios.ARRIVAL[:2])
+    for line in scenarios.plan([name], 1).splitlines():
+        word, *rest = line.split()
+        if word not in ("place", "move"):
+            continue
+        to = float(rest[0]), float(rest[1])
+        path = [to]
+        if word == "move":
+            n = int(math.dist((x, y), to) // 8) + 1
+            path = [(x + (to[0] - x) * i / n, y + (to[1] - y) * i / n) for i in range(n + 1)]
+        for px, py in path:
+            hit = [b for b in solid() if b[0] - HALF_BODY < px < b[2] + HALF_BODY and b[1] - HALF_BODY < py < b[3] + HALF_BODY]
+            assert not hit, (line, px / M, py / M, hit)
+        x, y = to
+
+
+def test_plan_for_gunners():
+    text = scenarios.plan(["silenced"], 2, "gunners")
+    assert text.count("run silenced 824 80F 818") == 2
+    assert "console {80F}.kill" in text and "until 80F 10" in text
+    assert not re.search(r"\{\d\}", text)
+
+
+# ---------------------------------------------------------------- the report, on made-up recordings
+class Recording:
+    """Writes the files a session would leave. Enemies stand still and calm unless told otherwise."""
+
+    def __init__(self, folder):
+        self.folder, self.trace, self.log = folder, ["suite\tstarted\t2026-01-01 12:00:00.000"], ["[12:00:00.000] [ 1] [I] EnemyAwareness v0.3.0"]
+        self.runs = 0
+
+    def run(self, name, seconds, steps=(), at=None, flags=None, log=(), end="done", clock="12:10:00.000"):
+        self.runs += 1
+        self.trace.append(f"run\t{self.runs}\t{name}\t2026-01-01 {clock}")
+        self.trace += [f"step\t{t:.2f}\t{s}" for t, s in steps]
+        for i in range(int(seconds * 10)):
+            t = i / 10
+            self.trace.append(f"player\t{t:.2f}\t0\t0\t0")
+            for e, spot in enumerate(SPOTS):
+                x, y = at(e, t) if at and at(e, t) else spot[1:3]
+                self.trace.append(f"enemy\t{t:.2f}\t{FIRST + e:X}\t{x * M:.0f}\t{y * M:.0f}\t0\t{(flags(e, t) if flags else '') or '-'}")
+        self.trace.append(f"end\t{seconds:.2f}\t{end}")
+        h, m, s = clock.split(":")
+        for t, e, text in log:
+            total = (int(h) * 3600 + int(m) * 60 + float(s) + t) % 86400
+            stamp = f"{int(total // 3600):02}:{int(total // 60 % 60):02}:{total % 60:06.3f}"
+            self.log.append(f"[{stamp}] [ 1234] [I] FE012{FIRST + e:03X} {text}")
+        return self
+
+    def judge(self, finished=True):
+        with open(self.folder / "trace.tsv", "w") as f:
+            f.write("\n".join(self.trace + (["suite\tfinished\t2026-01-01 13:00:00.000"] if finished else [])) + "\n")
+        with open(self.folder / "EnemyAwareness.log", "w") as f:
+            f.write("\n".join(self.log) + "\n")
+        self.session = report.evaluate(str(self.folder))
+        report.show(self.session, self.session)
+        return [c["verdict"] for s in self.session["scenarios"].values() for c in s["checks"]]
+
+
+@pytest.fixture
+def rec(tmp_path):
+    return Recording(tmp_path)
+
+
+def fights(**since):
+    """fights(e0=2, e3=5): these enemies are in combat from then on."""
+    start = {int(k[1:]): v for k, v in since.items()}
+    return lambda e, t: "C" if e in start and t >= start[e] else ""
+
+
+SHOUT = "shouts (taunt), 0 learn where the player is"
+
+
+def test_quiet(rec):
+    assert rec.run("quiet", 20).judge() == ["PASS"]
+    assert rec.run("quiet", 20, flags=fights(e6=3)).judge() == ["FAIL"]
+
+
+def test_gunshot(rec):
+    assert rec.run("gunshot", 20, [(0, "noise 100")], flags=fights(e6=3)).judge() == ["PASS"]
+
+
+def test_gunshot_ignored(rec):
+    assert rec.run("gunshot", 20, [(0, "noise 100")]).judge() == ["FAIL"]
+
+
+def test_shout_joined(rec):
+    assert rec.run("shout", 18, flags=fights(e0=1.5, e2=5), log=[(3, 0, SHOUT)]).judge() == ["PASS", "PASS"]
+
+
+@pytest.mark.parametrize("flags, log, why", [
+    (fights(e0=1.5), [(3, 0, SHOUT)], "nobody else joined"),
+    (fights(e0=1.5, e2=15), [(3, 0, SHOUT)], "nobody else joined"),
+    (fights(e0=1.5, e2=2), [(3, 0, SHOUT)], "before the shout"),
+    (fights(e0=1.5, e2=5), [], "never shouted"),
+    (lambda e, t: "CF" if e == 0 and t == 4 else fights(e0=1.5, e2=5)(e, t), [(3, 0, SHOUT)], "after a shot"),
+])
+def test_shout_failures(rec, flags, log, why):
+    assert rec.run("shout", 18, flags=flags, log=log).judge()[0] == "FAIL"
+    assert why in rec.session["scenarios"]["shout"]["checks"][0]["seen"][0]["what"]
+
+
+def test_outpost(rec):
+    assert rec.run("shout", 18, flags=fights(e0=1.5, e2=5, e8=6), log=[(3, 0, SHOUT)]).judge() == ["PASS", "FAIL"]
+
+
+def dead_at(time, also=None):
+    return lambda e, t: "D" if e == 0 and t >= time else "C" if (e == 0 and t >= 1.5) or (also is not None and e == also and t > 6) else ""
+
+
+def test_silenced(rec):
+    assert rec.run("silenced", 18, flags=dead_at(2)).judge() == ["PASS"]
+
+
+def test_silenced_others_know(rec):
+    assert rec.run("silenced", 18, flags=dead_at(2, also=3)).judge() == ["FAIL"]
+
+
+def test_silenced_too_late_does_not_count(rec):
+    assert rec.run("silenced", 18, flags=dead_at(4), log=[(3, 0, SHOUT)]).judge() == ["NO RESULT"]
+
+
+def walk(*legs):
+    """Through (time, x, y), standing before and after."""
+    def at(t):
+        if t <= legs[0][0]:
+            return legs[0][1:]
+        for (t0, x0, y0), (t1, x1, y1) in zip(legs, legs[1:]):
+            if t <= t1:
+                s = (t - t0) / (t1 - t0)
+                return x0 + (x1 - x0) * s, y0 + (y1 - y0) * s
+        return legs[-1][1:]
+    return at
+
+
+NORTH = walk((5, 29, 10.4), (20, 5, 14.5), (22, 2, 14.5), (24, 2, 11), (60, 3, 8), (80, 3, 12), (110, 3, 8))
+SOUTH = walk((5, 28.4, 15.6), (20, 5, 5.5), (22, 2, 5.5), (24, 2, 9))
+
+
+def search(rec, ways, until):
+    return rec.run("search", 116, [(4, "place"), (16, "vanish")], at=lambda e, t: ways[e](t) if e in ways else None,
+                   flags=lambda e, t: "C" if e in ways and 3 < t < until else "").judge()
+
+
+def test_search(rec):
+    assert search(rec, {6: NORTH, 5: SOUTH}, 200) == ["PASS", "PASS", "PASS"]
+
+
+def test_search_through_one_door(rec):
+    assert search(rec, {6: NORTH}, 200) == ["PASS", "FAIL", "PASS"]
+
+
+def test_search_given_up(rec):
+    assert search(rec, {6: NORTH, 5: SOUTH}, 60) == ["PASS", "PASS", "FAIL"]
+
+
+def test_search_standing_still(rec):
+    assert search(rec, {5: SOUTH}, 200) == ["PASS", "FAIL", "FAIL"]
+
+
+def test_needed_share(rec):
+    for i in range(5):
+        joins = fights(e0=1.5, e2=5) if i else fights(e0=1.5)
+        rec.run("shout", 18, flags=joins, log=[(3, 0, SHOUT)], clock=f"12:1{i}:00.000")
+    assert rec.judge()[0] == "PASS"                 # 4 of 5, and 80% are needed
+
+
+def test_mostly_unusable_runs_are_no_result(rec):
+    rec.run("shout", 18, flags=fights(e0=1.5, e2=5), log=[(3, 0, SHOUT)])
+    for i in range(2):
+        rec.run("shout", 12, end="invalid", clock=f"12:2{i}:00.000")
+    assert rec.judge() == ["NO RESULT", "NO RESULT"]
+
+
+def test_run_over_midnight(rec):
+    assert rec.run("shout", 18, flags=fights(e0=1.5, e2=5), log=[(3, 0, SHOUT)], clock="23:59:59.000").judge()[0] == "PASS"
+
+
+def test_crash(rec):
+    rec.run("quiet", 20)
+    rec.trace += ["run\t2\tshout\t2026-01-01 12:12:00.000", "player\t0.00\t0\t0\t0", "enemy\t0.0"]
+    with open(rec.folder / "trace.tsv", "w") as f:
+        f.write("\n".join(rec.trace))               # the last line was cut off
+    session = report.evaluate(str(rec.folder))
+    assert "crashed" in session["end"]
+    assert session["scenarios"]["quiet"]["checks"][0]["verdict"] == "PASS"
+    assert session["scenarios"]["shout"]["checks"][0]["verdict"] == "NO RESULT"
+
+
+def test_shout_counts(rec):
+    rec.run("shout", 18, flags=fights(e0=1.5, e2=5), log=[
+        (3, 0, SHOUT), (8, 0, "shouts (no voice line), 1 learn where the player is")])
+    rec.log.append("[12:10:03.000] [ 1234] [I]   FE012806, 21.3 m from FE012805, hears it and joins the fight")
+    rec.judge()
+    assert rec.session["shouts"] == {"all": 2, "no voice line": 1, "hears it and joins the fight": 1}
