@@ -21,7 +21,7 @@ python game.py send 3fa91c "player.getav health" "player.additem f 10"
 python game.py stop 3fa91c --out results\health
 ```
 
-It needs AITestRunner 0.4.1 and Console Bridge 0.3.1. The character is a default one with no gear. `--copy 2` talks to the second copy of the claim.
+The exit code says whether a command ran, not whether the game accepted it, so read the text. It needs AITestRunner 0.4.1 and Console Bridge 0.3.1. The character is a default one with no gear. `--copy 2` talks to the second copy of the claim.
 
 ## Rules it keeps
 
@@ -38,5 +38,7 @@ It needs AITestRunner 0.4.1 and Console Bridge 0.3.1. The character is a default
 Mod Organizer runs only once and gives its files only to programs that it started. So the first test starts it with a small host, `game.py host`, and the host starts copies for every thread, one at a time. It closes after a minute without work, and Mod Organizer's selected profile is put back.
 
 Claims are in `state.json`, next to the script or in the folder that `--state` names. `config.json` in that folder needs `manager` (ModOrganizer.exe), `loader` (f4se_loader.exe) and `logs` (the F4SE log folder). If `python` comes from the Microsoft Store it also needs `python`, the path of another Python's pythonw.exe. It can change the values at the top of `game.py`.
+
+Mod Organizer can't start anything from inside a Windows job that keeps its programs in, and some terminals and Pythons are in one. With `"outside_job": true` Windows' management service starts it instead, so any terminal works. Alex allowed that for this tool. Without it, the tool refuses to start where it notices such a job, but misses some (PowerShell with python.org's Python).
 
 `python -m pytest test_game.py` tests it without Windows or the game.
