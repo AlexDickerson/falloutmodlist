@@ -28,7 +28,13 @@ if ($Inside) {
     foreach ($i in 1..$Copies) {
         $env:IRONMAN_COPY = "$i"
         $env:IRONMAN_DRAW_EVERY = "$DrawEvery"
-        Start-Process -FilePath $Loader -WorkingDirectory (Split-Path $Loader)
+        # The argument is what Mod Organizer's own F4SE entry passes. The first try, without it and with Start-Process,
+        # ended in an error box of a plugin that couldn't open Address Library's file. Which of the two did it is not known.
+        $start = New-Object Diagnostics.ProcessStartInfo $Loader, '-forcesteamloader'
+        $start.WorkingDirectory = Split-Path $Loader
+        $start.UseShellExecute = $false
+        $start.CreateNoWindow = $true
+        [void][Diagnostics.Process]::Start($start)
         Start-Sleep -Seconds $Stagger
     }
     while (Get-Process -Name Fallout4, f4se_loader -ErrorAction Ignore) { Start-Sleep -Seconds 2 }
@@ -51,16 +57,19 @@ $plans = foreach ($i in 1..$Copies) {
 # The game only takes a plan dated within the last minute.
 function Update-Plans { foreach ($file in $plans) { try { [IO.File]::SetLastWriteTime($file, (Get-Date)) } catch { } } }
 function Get-Games { @(Get-Process -Name Fallout4 -ErrorAction Ignore | Where-Object { $_.StartTime -ge $started }) }
+# A game that shows another window than its own, such as an error box, won't go on by itself.
+function Get-Box { Get-Games | Where-Object { $_.MainWindowTitle -and $_.MainWindowTitle -ne 'Fallout4' } | Select-Object -First 1 }
 
 $load = Join-Path $Out 'load.csv'
 'time,pid,cpu_seconds,working_set_mb,private_mb,free_ram_mb,gpu_percent,vram_mb,vram_total_mb' | Set-Content $load
-$inner = "-NoProfile -ExecutionPolicy RemoteSigned -File \`"$PSCommandPath\`" -Inside -Loader \`"$Loader\`" -Out \`"$Out\`" -Copies $Copies -DrawEvery $DrawEvery -Stagger $Stagger"
+$inner = "-NoProfile -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File \`"$PSCommandPath\`" -Inside -Loader \`"$Loader\`" -Out \`"$Out\`" -Copies $Copies -DrawEvery $DrawEvery -Stagger $Stagger"
 $problem = $null
 $most = 0
+$boxes = 0
 $started = Get-Date
 try {
     Update-Plans
-    Start-Process -FilePath $Mo2 -ArgumentList "-p `"$ModProfile`" run -a `"$inner`" `"$PSHOME\powershell.exe`""
+    Start-Process -FilePath $Mo2 -ArgumentList "-p `"$ModProfile`" run -c `"$(Split-Path $Loader)`" -a `"$inner`" `"$PSHOME\powershell.exe`""
     while ($true) {
         Start-Sleep -Seconds 3
         Update-Plans
@@ -73,12 +82,20 @@ try {
             "$((Get-Date).ToString('HH:mm:ss')),$($g.Id),$([math]::Round($g.CPU, 1)),$([math]::Round($g.WorkingSet64 / 1MB)),$([math]::Round($g.PrivateMemorySize64 / 1MB)),$free,$gpu" | Add-Content $load
         }
         if ($free -lt 3000 -and $games) { $problem = "Only $free MB of memory was left, so the games were stopped."; break }
+        $box = Get-Box
+        $boxes = if ($box) { $boxes + 1 } else { 0 }
+        if ($boxes -ge 4) { $problem = "A game showed a window named '$($box.MainWindowTitle)', so the games were stopped."; break }
+        $silent = @(1..$Copies | Where-Object { -not (Test-Path (Join-Path $tests "copy-$_\trace.tsv")) })
+        if ($silent -and $games -and $age -gt 4 + $Copies * $Stagger / 60) { $problem = "Copy $($silent -join ', ') recorded nothing in time, so the games were stopped."; break }
         if ($age -gt $MaxMinutes) { $problem = "Not finished after $MaxMinutes minutes, so the games were stopped."; break }
         if (-not $games -and $age -gt 5 -and $most -eq 0) { $problem = "The game didn't start within 5 minutes."; break }
         if (-not $games -and $most -gt 0 -and $age * 60 -gt $Copies * $Stagger + 60) { break }
     }
 } finally {
-    if ($problem) { Get-Games | Stop-Process -Force -ErrorAction Ignore }
+    if ($problem) {
+        Get-Games | Stop-Process -Force -ErrorAction Ignore
+        Get-Process -Name f4se_loader -ErrorAction Ignore | Where-Object { $_.StartTime -ge $started } | Stop-Process -Force -ErrorAction Ignore
+    }
     foreach ($file in $plans) { Remove-Item $file -ErrorAction Ignore }     # never leave a plan behind
 }
 
