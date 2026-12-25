@@ -1,5 +1,6 @@
 """The checks against a made-up game that follows the same rules. python -m pytest"""
 import json
+import os
 import re
 
 import pytest
@@ -17,8 +18,12 @@ class FakeSlots:
     """Plays the part of game-slots and of the game behind it."""
 
     def __init__(self, tmp):
-        self.c, self.tmp, self.time, self.released = {"logs": tmp}, tmp, 0.0, []
-        self.av = dict(health=500.0, actionpoints=0.0, carryweight=0.0, actionpointsrate=0.0, strength=5.0, endurance=5.0, agility=5.0)
+        self.c = {"logs": tmp, "manager": tmp / "MO" / "ModOrganizer.exe", "profile": "AI Tests"}
+        self.tmp, self.time, self.released, self.profile = tmp, 0.0, [], tmp / "MO" / "profiles" / "AI Tests"
+        (self.profile / "saves").mkdir(parents=True)
+        (self.profile / "settings.ini").write_text("[General]\nLocalSaves=true\n")
+        self.place, self.menus, self.saved, self.loads = [-496, -424, 0], ["HUDMenu"], None, True
+        self.av = dict(health=500.0, actionpoints=0.0, carryweight=0.0, strength=5.0, endurance=5.0, agility=5.0)
         self.gs, self.items, self.cell, self.level = dict(SETTINGS), {}, "0009BD2A", 1
         self.ap, self.sprint, self.gun, self.loaded, self.mode = 100.0, 0.0, None, 30, 2
         self.kit_gives, self.burst = KIT, 3
@@ -49,7 +54,7 @@ class FakeSlots:
         running = min(self.sprint, seconds)
         self.sprint -= running
         self.ap -= running * 10 * self.gs["fSprintActionPointsDrainMult"]
-        self.ap = min(self.ap_max(), self.ap + (seconds - running) * (1 + self.av["agility"] + self.av["actionpointsrate"]))
+        self.ap = min(self.ap_max(), self.ap + (seconds - running) * (1 + self.av["agility"]))
 
     def health(self):
         more = self.av["endurance"] * (self.gs["fAVDHealthStartEndMult"] + self.level * self.gs["fHealthEnduranceMult"])
@@ -57,8 +62,8 @@ class FakeSlots:
 
     def state(self):
         gun = self.gun and {"id": self.gun, "loaded": self.loaded, "capacity": 30, "carried": self.items.get("0001F278", 0)}
-        return json.dumps({"time": self.time, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
-                           "carry_weight": 175 + 10 * self.av["strength"] + 5 * self.av["endurance"] + self.av["carryweight"], "drawn": True, "place": [0, 0, 0], "gun": self.gun and gun})
+        return json.dumps({"time": self.time, "paused": len(self.menus) > 1, "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
+                           "carry_weight": 175 + 10 * self.av["strength"] + 5 * self.av["endurance"] + self.av["carryweight"], "drawn": True, "place": self.place, "gun": self.gun and gun})
 
     def fire(self, seconds):
         shots = min(self.loaded, [1, self.burst, max(1, round(seconds * 12))][self.mode])
@@ -107,10 +112,18 @@ class FakeSlots:
             elif rest[0] == "PrimaryAttack" and self.aimed: self.shoot()
             elif rest[0] == "PrimaryAttack": self.fire(float(rest[1]))
             elif rest[0] == "Forward+Sprint": self.sprint = float(rest[1])
+        elif verb == "save":
+            self.saved = list(self.place)
+            file = self.profile / "saves" / f"{rest[0]}.fos"
+            file.write_text("x")
+            os.utime(file, (self.time + 1, self.time + 1))
+        elif verb == "load" and self.loads: self.place = self.saved
         elif verb == "coc": self.cell = "0009BD2A" if rest[0] == "DebugRange" else "00000001"
         elif verb == "getgs": return f"{rest[0]} >> {self.gs[rest[0]]}"
         elif verb == "setgs": self.gs[rest[0]] = float(rest[1])
+        elif verb == "cgf": self.menus = ["HUDMenu"]
         elif verb == "00000801.activate":
+            self.menus = ["HUDMenu", "ExamineMenu"]
             self.av["carryweight"] = 5000
             for e in self.kit_gives: self.items[f"00{e['id']}"] = max(self.items.get(f"00{e['id']}", 0), e.get("count", 1))
         elif verb.startswith("player."):
@@ -118,6 +131,7 @@ class FakeSlots:
         return ""
 
     def player(self, verb, rest):
+        if verb == "setpos": self.place[" xy".index(rest[0]) - 1] = float(rest[1])
         if verb == "getav": return f"GetActorValue: x >> {self.av[rest[0]]}"
         if verb == "setav": self.av[rest[0]] = float(rest[1])
         elif verb == "modav": self.av[rest[0]] += float(rest[1])
@@ -126,6 +140,7 @@ class FakeSlots:
         elif verb == "getitemcount": return f"GetItemCount: a (1) >> {self.items.get(rest[0], 0)}.00"
         elif verb in ("additem", "removeitem"):
             self.items[rest[0]] = self.items.get(rest[0], 0) + int(rest[1]) * (1 if verb == "additem" else -1)
+            if verb == "additem" and rest[0] == "00000001": self.items["0001F278"] = self.items.get("0001F278", 0) + 4      # a gun brings rounds
         elif verb == "unequipitem": self.gun = None
         elif verb == "unequipall": self.gun, self.worn = None, 0.0
         elif verb == "placeatme": self.shooter = ""
@@ -182,6 +197,25 @@ def test_a_game_that_stops_answering(fake):
     fake.send = send
     results = play(fake)
     assert list(results) == ["util-load"] and results["util-load"]["state"] == "failed"
+
+
+def test_an_open_menu_is_not_a_failure_of_the_list(fake):
+    fake.menus.append("PauseMenu")
+    result = play(fake, ["burst-three"])["burst-three"]
+    assert result["state"] == "unknown" and "PauseMenu" in result["note"]
+
+
+def test_nothing_is_saved_in_a_profile_without_its_own_saves(fake):
+    (fake.profile / "settings.ini").write_text("[General]\nLocalSaves=false\n")
+    assert play(fake, ["stats-save"])["stats-save"]["state"] == "unknown"
+    assert fake.saved is None
+
+
+def test_a_load_that_does_nothing_is_noticed(fake):
+    fake.loads = False
+    game = session.Game(fake, "c1", 0)
+    with pytest.raises(session.CantTell):
+        game.reload(sleep=lambda _: None)
 
 
 def test_an_error_of_the_check_is_not_a_failure_of_the_list(fake):

@@ -35,6 +35,8 @@ def read_kit(round):
 def attempt(check, game, kit):
     """(state, note): passed, partly, failed, or unknown if the check itself didn't work."""
     try:
+        if check.controls:
+            game.ready()
         note = check.run(game, kit)
         return ("partly" if check.left else "passed"), note
     except Wrong as error:
@@ -54,9 +56,16 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time):
             say(note)
             results["util-load"] = {"state": "failed", "note": note}
         else:
-            game = Game(slots, claim, began)
-            for check in chosen:
+            game, loaded = Game(slots, claim, began), False
+            for check in sorted(chosen, key=lambda c: not c.fresh):
                 slots.renew(claim, 20)
+                if not check.fresh and not loaded:
+                    # The way the tests start a game doesn't tell plugins about a new game, and some wait for that. Loading does.
+                    loaded = True
+                    try:
+                        game.reload()
+                    except (CantTell, ValueError, KeyError, OSError) as error:
+                        say(f"no save was loaded, so some plugins may not be at work: {error}")
                 state, note = attempt(check, game, kit)
                 result = {"state": state, "note": note} | ({"left": check.left} if state == "partly" else {})
                 if prove and state in ("passed", "partly"):

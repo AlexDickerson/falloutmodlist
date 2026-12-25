@@ -9,7 +9,7 @@ import re
 import statistics
 from dataclasses import dataclass
 
-from session import CantTell, slope
+from session import OPEN, CantTell, slope
 
 ROOM, ROOM_ID = "DebugRange", "09BD2A"
 # Every plugin of ours that the list should have. A missing log means that the plugin didn't load.
@@ -28,14 +28,16 @@ class Check:
     run: object
     fault: object
     left: str = ""      # what a person still has to look at, if the check doesn't cover it all
+    controls: bool = True       # start it at the clear spot, with no menu open
+    fresh: bool = False         # run it before the save is loaded, in the game as it started
 
 
 CHECKS = []
 
 
-def check(id, fault=None, left=""):
+def check(id, fault=None, left="", **how):
     def add(run):
-        CHECKS.append(Check(id, run, fault, left))
+        CHECKS.append(Check(id, run, fault, left, **how))
         return run
     return add
 
@@ -108,7 +110,7 @@ def not_in_kit(game, kit):
 
 
 # ---------------------------------------------------------------- after every install
-@check("util-load", fault=between(["coc QASmoke", "!wait 15"], [f"coc {ROOM}", "!wait 15"]))
+@check("util-load", fault=between(["coc QASmoke", "!wait 15"], [f"coc {ROOM}", "!wait 15"]), controls=False, fresh=True)
 def loads(game, kit):
     state = game.state()
     room = game.form("Fallout4.esm", ROOM_ID)
@@ -119,7 +121,7 @@ def loads(game, kit):
     return "The game started, and a new game loaded into the test room without a crash."
 
 
-@check("plugins", fault=replaced("log", lambda log: lambda name: "[1] [2] [E] a made-up error" if name == "SelectFire" else log(name)))
+@check("plugins", fault=replaced("log", lambda log: lambda name: "[1] [2] [E] a made-up error" if name == "SelectFire" else log(name)), controls=False)
 def plugins(game, kit):
     problems = []
     for name in OURS:
@@ -134,7 +136,7 @@ def plugins(game, kit):
 
 
 # ---------------------------------------------------------------- health and stats
-@check("health-500", fault=stat("health", -50))
+@check("health-500", fault=stat("health", -50), fresh=True)
 def health(game, kit):
     s = game.state()
     near("Health in a new game", s["health"], 500)
@@ -170,7 +172,12 @@ def carry(game, kit):
     return "Carry weight is 250 with 5 in both, 260 with one more Strength and 255 with one more Endurance."
 
 
-@check("stats-refill", fault=stat("actionpointsrate", 6))
+def slower(set):
+    """Leaves Agility at 5 in the game when it should be 10. The game has no name for the refill rate that the console takes."""
+    return lambda **stats: set(**{n: 5 if (n, v) == ("agility", 10) else v for n, v in stats.items()})
+
+
+@check("stats-refill", fault=replaced("set", slower))
 def refill(game, kit):
     found = {}
     with game.stats("agility", "endurance"):
@@ -186,10 +193,40 @@ def refill(game, kit):
 def sprint(game, kit):
     with game.stats("endurance"):
         game.set(endurance=5)
+        game.ready(OPEN)
         game.run("player.resethealth", "!wait 12")
         found = -slope(game.watch(3, first=("!press Forward+Sprint 3",)), "ap", rising=False)
     near("AP used per second of sprinting", found, 10, 1.5)
     return f"Sprinting uses {found:.1f} AP per second, so 100 AP last {100 / found:.0f} seconds."
+
+
+@contextlib.contextmanager
+def changed_by_loading(game, kit):
+    added = []
+
+    def lie(reload):
+        def then_add():
+            reload()
+            game.run("player.modav actionpoints 20", "!wait 0.5")
+            added.append(20)
+        return then_add
+    with replaced("reload", lie)(game, kit):
+        yield
+    for amount in added:
+        game.run(f"player.modav actionpoints {-amount}", "!wait 0.5")
+
+
+@check("stats-save", fault=changed_by_loading)
+def save(game, kit):
+    with game.stats("strength", "endurance"):
+        game.set(strength=8, endurance=7)
+        for when in ("before saving", "after loading"):
+            s = game.state()
+            near(f"Maximum AP at Endurance 7 {when}", s["ap_max"], 120)
+            near(f"Carry weight at Strength 8 and Endurance 7 {when}", s["carry_weight"], 290)
+            if when == "before saving":
+                game.reload()
+    return "Maximum AP is 120 and carry weight 290 at Endurance 7 and Strength 8, before saving and after loading."
 
 
 # ---------------------------------------------------------------- the test kit
@@ -216,12 +253,17 @@ def test_kit(game, kit):
 def test_kit_again(game, kit):
     if not kit:
         raise CantTell("this round has no kit")
+    # Ammo, because a new gun brings rounds of its own. First exactly what the kit holds, without the rounds its guns brought.
+    used = next((e for e in kit if e.get("count", 1) >= 100), None)
+    if not used:
+        raise CantTell("this round's kit has no ammo to use up")
+    item = game.form(used["plugin"], used["id"])
+    game.carry(item, used["count"])
     before = counts(game, kit)
-    used = kit[0]
-    game.run(f"player.removeitem {game.form(used['plugin'], used['id'])} 1", f"{game.form(*BUTTON)}.activate player", "!wait 6")
+    game.run(f"player.removeitem {item} 50", "!wait 0.5", f"{game.form(*BUTTON)}.activate player", "!wait 6")
     after = counts(game, kit)
     if changed := [e["label"] for e in kit if after[e["plugin"], e["id"]] != before[e["plugin"], e["id"]]]:
-        raise Wrong(f"After using up one {used['label']}, a second press left a wrong number of: {', '.join(changed[:5])}.")
+        raise Wrong(f"After using up 50 {used['label']}, a second press left a wrong number of: {', '.join(changed[:5])}.")
     room = game.state()["carry_weight"]
     if room < 5000:
         raise Wrong(f"Carry weight is only {room:g} with the kit.")
@@ -322,17 +364,21 @@ MEDIUM, HEAVY = ("IronManOutfits.esp", "000944"), ("IronManOutfits.esp", "000826
 
 
 def damage_taken(game, gun, ammo, armor=None, wanted=6, seconds=60):
-    """What one shot at the player's body does, by letting an enemy with this gun fire at them. God mode keeps the player
-    alive and doesn't change what is logged. Pellets of one shot count together."""
+    """What one shot at the player's body does, by letting an enemy with this gun fire at them. The player gets a lot of
+    health for it, because in god mode the log says 0. The room's own actors are away for so long: the enemy would soon
+    fight them instead. Pellets of one shot count together."""
     game.run("player.unequipall", *([f"player.additem {game.form(*armor)} 1", f"player.equipitem {game.form(*armor)}"] if armor else []), "!wait 1")
-    before = {a["id"] for a in game.actors()}
-    game.run("tgm", "player.setangle z 0", f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 3")
-    new = [a["id"] for a in game.actors() if a["id"] not in before]
+    before = [a["id"] for a in game.actors()]
+    new = []
     try:
+        game.run(*(f"{a}.disable" for a in before), "player.modav health 20000", f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1")
+        new = [a["id"] for a in game.actors() if a["id"] not in before]
         if not new:
             raise CantTell("no enemy appeared")
         enemy, old, weapon = new[0], len(game.hits()), game.form(*gun)
-        game.run(f"{enemy}.removeallitems", f"{enemy}.additem {weapon} 1", f"{enemy}.additem {game.form(*ammo)} 500", f"{enemy}.equipitem {weapon}",
+        # Without its factions it leaves the range's own Gunners and Raiders alone.
+        game.run(f"{enemy}.removefromallfactions", f"{enemy}.stopcombat", f"{enemy}.setav aggression 0", f"{enemy}.setav confidence 4",
+                 f"{enemy}.removeallitems", f"{enemy}.additem {weapon} 1", f"{enemy}.additem {game.form(*ammo)} 500", f"{enemy}.equipitem {weapon}",
                  f"{enemy}.setav health 5000", f"{enemy}.startcombat player")
         shots = {}
         for _ in range(int(seconds / 3)):
@@ -345,7 +391,7 @@ def damage_taken(game, gun, ammo, armor=None, wanted=6, seconds=60):
                 return max(0.01, statistics.median(sum(s) for s in shots.values()))
         raise CantTell(f"the enemy hit the player's body only {len(shots)} times in {seconds} seconds")
     finally:
-        game.run("tgm", *(f"{e}.disable" for e in new), "player.resethealth")
+        game.run(*(f"{e}.disable" for e in new), "player.modav health -20000", "player.resethealth", *(f"{a}.enable" for a in before), "!wait 2")
 
 
 def survives(id, armor, hits, slack, words):

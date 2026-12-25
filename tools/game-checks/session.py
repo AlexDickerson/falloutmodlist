@@ -3,7 +3,12 @@ import contextlib
 import json
 import re
 import statistics
+import time
 from pathlib import Path
+
+HOME, WALL, OPEN = (-496, -424), 180, 90      # a clear spot in the test room; facing a wall three meters away, or 25 m of open floor
+MENUS = {"HUDMenu", "ButtonBarMenu", "DearModdingUI_Frame"}     # always open
+SAVE = "GameCheck"
 
 
 class CantTell(Exception):
@@ -34,6 +39,49 @@ class Game:
         """The player's state several times over, in one request so that nothing waits in between."""
         steps = ["!state", f"!wait {every}"] * round(seconds / every)
         return [json.loads(o) for c, o in zip([*first, *steps], self.run(*first, *steps)) if c == "!state"]
+
+    def ready(self, angle=WALL):
+        """Brings the player to the clear spot. Next to a workbench or a door, the key that draws a gun uses that instead."""
+        self.run(f"player.setpos x {HOME[0]}", f"player.setpos y {HOME[1]}", f"player.setangle z {angle}", "!wait 0.7")
+        s = self.state()
+        if "ExamineMenu" in s["menus"]:     # the game shows some items on the whole screen when you get them, such as the HK G11
+            self.run('cgf "UI.CloseMenu" "ExamineMenu"', "!wait 2")
+            s = self.state()
+        extra = ", ".join(sorted(set(s["menus"]) - MENUS))
+        if s["paused"] or extra:
+            raise CantTell(f"the game is {'paused' if s['paused'] else 'running'}, with these menus open: {extra or 'none'}")
+        if any(abs(a - b) > 30 for a, b in zip(s["place"], HOME)):
+            raise CantTell(f"the player didn't get to the clear spot, but is at {s['place']}")
+
+    def reload(self, sleep=time.sleep):
+        """Saves and loads once. Only in a profile with its own saves, and it loads nothing but the file it just wrote."""
+        profile = Path(self.slots.c["manager"]).parent / "profiles" / self.slots.c["profile"]
+        if not re.search(r"(?mi)^LocalSaves\s*=\s*true\s*$", (profile / "settings.ini").read_text(encoding="utf-8-sig")):
+            raise CantTell("the test profile doesn't keep its own saves, so nothing was saved")
+        self.ready()
+        file = profile / "saves" / f"{SAVE}.fos"
+        old = file.stat().st_mtime_ns if file.exists() else 0
+        self.run(f"save {SAVE}", "!wait 3")
+        for _ in range(15):
+            if file.exists() and file.stat().st_mtime_ns != old:
+                break
+            sleep(1)
+        else:
+            raise CantTell(f"the save didn't get to {file}, so nothing was loaded")
+        self.run(f"player.setpos x {HOME[0] + 200}", "!wait 0.5")      # back at the old place: the save is loaded
+        if abs(self.state()["place"][0] - HOME[0]) < 100:
+            raise CantTell("the player didn't move, so a load couldn't be told from no load")
+        self.run(f"load {SAVE}")
+        for _ in range(45):
+            sleep(2)
+            try:
+                s = self.state()
+            except (CantTell, ValueError):      # refused while it loads
+                continue
+            if abs(s["place"][0] - HOME[0]) < 30 and not s["paused"] and "LoadingMenu" not in s["menus"]:
+                self.run("!wait 3")
+                return
+        raise CantTell("the save wasn't loaded after 90 seconds")
 
     def form(self, plugin, number):
         key = plugin.lower(), int(str(number), 16)
@@ -66,10 +114,11 @@ class Game:
     # ------------------------------------------------------------ guns
     def hold(self, gun, ammo=None, rounds=0):
         """Takes a gun in hand, with this much of its ammo, loaded and drawn."""
-        commands = [f"player.additem {gun} 1"] if self.number(f"player.getitemcount {gun}") < 1 else []
+        if self.number(f"player.getitemcount {gun}") < 1:
+            self.run(f"player.additem {gun} 1", "!wait 0.5")       # before the ammo, because a gun brings a few rounds
         if ammo:
             self.carry(ammo, rounds)
-        self.run(*commands, f"player.equipitem {gun}", "!wait 1.5")
+        self.run(f"player.equipitem {gun}", "!wait 1.5")
         for _ in range(4):
             s = self.state()
             if not s["gun"] or s["gun"]["id"] != gun:
