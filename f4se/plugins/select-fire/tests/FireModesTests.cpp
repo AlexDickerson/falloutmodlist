@@ -161,9 +161,11 @@ namespace
 
 		trigger.Reset();
 		Check(trigger.Press(1.0f, 3) && trigger.Shot(1.0f), "first shot");
+		Check(trigger.Firing(), "a burst goes on between two shots");
 		Check(!trigger.Press(1.05f, 3), "a pull during the burst does nothing");
 		Check(trigger.Shot(1.1f) && trigger.Hold() && trigger.Shot(1.2f) && !trigger.Hold(), "until the burst is over");
 		Check(trigger.Update(1.2f, false) && !trigger.Update(1.21f, false), "then the trigger goes up, once");
+		Check(!trigger.Firing(), "the burst is over while the trigger is still held");
 		Check(!trigger.Release(), "the game already knows");
 
 		trigger.Reset();
