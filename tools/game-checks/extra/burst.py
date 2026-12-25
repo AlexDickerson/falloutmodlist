@@ -241,17 +241,18 @@ def n_every_pull(game, kit):
 
 @check("semi-quick-pulls", fault=wrong_mode("semi", "3-round burst"))
 def semi_quick(game, kit):
-    """Every pull counts, also one that comes soon after the one before."""
+    """Every pull counts, also one that comes soon after the one before. At 0.12 s apart, 2 of 40 fired nothing in Select Fire 0.7.0,
+    and it hadn't held back anything. So the game itself loses some pulls at that speed, and 0.2 s is the shortest gap here."""
     mp5(game)
     in_mode(game, "semi")
     fired = []
-    for gap in (0.12, 0.2, 0.3):
+    for gap in (0.2, 0.25, 0.3):
         enough(game, 10)
         said = game.run("!state", *["!press PrimaryAttack 0.05", f"!wait {gap}"] * 8, "!wait 1.5", "!state")
         fired.append(loaded(said[0]) - loaded(said[-1]))
     if fired != [8, 8, 8]:
-        raise Wrong(f"Eight pulls in semi, 0.12, 0.2 and 0.3 s apart, fired {fired} rounds instead of 8 each time.")
-    return "Eight pulls in semi, 0.12, 0.2 and 0.3 s apart, fired 8 rounds each time."
+        raise Wrong(f"Eight pulls in semi, 0.2, 0.25 and 0.3 s apart, fired {fired} rounds instead of 8 each time.")
+    return "Eight pulls in semi, 0.2, 0.25 and 0.3 s apart, fired 8 rounds each time."
 
 
 MODES["burst of 2"] = "2-round burst"
