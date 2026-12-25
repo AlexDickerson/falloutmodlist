@@ -121,6 +121,11 @@ class Scenario:
 
 SPOTTED = [disarm(SPOTTER), "wait 1", place(24, 5.8, 0), f"until {SPOTTER} 10"]     # in the spotter's closed room
 
+# Behind the screen at the far east end, on the ground: 57 m up in the air, enemies in the house stopped moving. The
+# outpost would see the player there, so it leaves for this scenario.
+HIDE = ["vanish", place(51, 10, 270)]
+NO_OUTPOST = ["console {%d}.disable" % i for i in range(IN_HOUSE, len(SPOTS))]
+
 SCENARIOS = {
     "quiet": Scenario("The player stands still in the control room, out of everyone's sight.",
                       ["wait 20"], [Check("Nobody notices a hidden player", nobody_reacts)], 2),
@@ -134,7 +139,7 @@ SCENARIOS = {
                          [*SPOTTED, "console {%d}.kill" % SPOTTER, "wait 15"],
                          [Check("A spotter killed before it shouts tells nobody", nobody_learns)], 3, spotter_dies_silent),
     "search": Scenario("Seen in the corridor, the player runs to the control room and is gone.",
-                       [place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 10.5)), "vanish", "wait 100"],
+                       [*NO_OUTPOST, place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 10.5)), *HIDE, "wait 100"],
                        [Check("Enemies come into the control room", enter_control_room, 0.8),
                         Check("They use both doorways", use_both_doorways, 0.6),
                         Check("They search for at least 75 seconds", keep_searching, 0.8)], 3),
