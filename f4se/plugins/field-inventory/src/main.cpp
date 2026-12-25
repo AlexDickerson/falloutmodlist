@@ -1,4 +1,5 @@
 #include "Bake.h"
+#include "FloorPlan.h"
 #include "Jpeg.h"
 #include "Json.h"
 #include "Palette.h"
@@ -944,6 +945,11 @@ namespace
 			add("radio", manager->radioData);
 		} else if (tab == "map") {
 			add("map", manager->mapData);
+			if (const auto player = RE::PlayerCharacter::GetSingleton()) {
+				const auto plan = FloorPlan::Read(*player);
+				KeepSample("plan", plan);
+				data += std::format(",\"plan\":{}", plan);
+			}
 		} else {
 			return;
 		}
