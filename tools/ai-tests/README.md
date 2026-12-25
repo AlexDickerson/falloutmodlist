@@ -46,7 +46,7 @@ The game's AI is partly random, so each scenario runs several times and a check 
 python overlay.py --out page.html --runs hole-up=results/<session> --runs shoot-and-hide=results/<session>
 ```
 
-The page plays both at once. The report has two kinds of numbers. A mark is something that should have happened by some second, such as someone outside the south doorway by 4 s. The gap is the mean distance between the planned places and the enemies, each place given to the enemy that suits it best, so it doesn't matter who does which job. To compare another play, add a scenario that moves the player as the play does, then `marks` and `start` to the play. Every scenario with a play's name in `plays.json` can be compared. `--sim` does the same with runs of the simulator in `tools/ai-sim`, labeled as simulated.
+The page plays both at once. The report has two kinds of numbers. A mark is something that should have happened by some second, such as someone outside the south doorway by 4 s. The gap is the mean distance between the planned places and the enemies, each place given to the enemy that suits it best, so it doesn't matter who does which job. To compare another play, add a scenario that moves the player as the play does, then `marks` and `start` to the play. Every scenario with a play's name in `plays.json` can be compared. `--sim` does the same with runs of the simulator in `tools/ai-sim`, labeled as simulated. `--note hole-up="..."` shows a line with that play's runs, for example how the test differs from the play.
 
 The loop: change the play or the plugin, record a session, run `overlay.py`, look at the biggest difference. Tests: `python -m pytest test_overlay.py`.
 
