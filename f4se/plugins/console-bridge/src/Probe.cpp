@@ -171,6 +171,17 @@ namespace Probe
 			return out;
 		}
 
+		// What the explosion of a shot adds to the round's own damage. Parts can give the gun another projectile than its ammo's.
+		float ExplosionDamage(const RE::TESObjectWEAP::InstanceData& a_gun, const RE::TESAmmo* a_ammo)
+		{
+			auto projectile = a_gun.rangedData ? a_gun.rangedData->overrideProjectile : nullptr;
+			if (!projectile && a_ammo) {
+				projectile = a_ammo->data.projectile;
+			}
+			const auto explodes = projectile && (projectile->data.flags & static_cast<std::uint32_t>(RE::BGSProjectile::BGSProjectileFlags::kExplosion)) != 0;
+			return explodes && projectile->data.explosionType ? projectile->data.explosionType->data.damage : 0.0F;
+		}
+
 		std::string Gun(RE::PlayerCharacter& a_player)
 		{
 			const auto gun = EquippedGun(a_player);
@@ -181,11 +192,11 @@ namespace Probe
 			const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP*>(gun->object)->weaponData;
 			const auto  ammo = a_player.GetCurrentAmmo(GunIndex());
 			return std::format(
-				R"({{"id":"{:08X}","name":{},"ammo":"{:08X}","ammo_name":{},"loaded":{},"capacity":{},"carried":{},"automatic":{},"damage":{},"ammo_damage":{:g},"parts":[{}],"place":{}}})",
+				R"({{"id":"{:08X}","name":{},"ammo":"{:08X}","ammo_name":{},"loaded":{},"capacity":{},"carried":{},"automatic":{},"damage":{},"ammo_damage":{:g},"explosion_damage":{:g},"parts":[{}],"place":{}}})",
 				gun->object->GetFormID(), Mailbox::JsonString(RE::TESFullName::GetFullName(*gun->object)), ammo ? ammo->GetFormID() : 0,
 				Mailbox::JsonString(ammo ? RE::TESFullName::GetFullName(*ammo) : ""), ammo ? a_player.GetCurrentAmmoCount(GunIndex()) : 0, data.ammoCapacity,
 				ammo ? a_player.GetInventoryObjectCount(ammo) : 0, data.flags.all(RE::WEAPON_FLAGS::kAutomatic), data.attackDamage,
-				ammo ? ammo->data.damage : 0.0F, GunParts(a_player, *gun->object), GunPlace(a_player));
+				ammo ? ammo->data.damage : 0.0F, ExplosionDamage(data, ammo), GunParts(a_player, *gun->object), GunPlace(a_player));
 		}
 
 		std::string State()
