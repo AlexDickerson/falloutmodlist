@@ -268,6 +268,11 @@ def test_one_doorway_after_the_other(rec):
     assert play(rec, "hole-up", {1: by_the("south", 20, 45), 2: by_the("north", 20, 30)}) == ["NOT YET", "NOT YET"]
 
 
+def test_a_late_pair_is_not_together(rec):
+    ways = {1: by_the("north", 8, 18), 2: by_the("north", 8, 30), 3: by_the("south", 8, 31)}
+    assert play(rec, "hole-up", ways)[0] == "NOT YET"
+
+
 def test_everyone_through_one_doorway(rec):
     assert play(rec, "hole-up", {1: by_the("north", 20, 31), 2: by_the("north", 20, 31)}) == ["NOT YET", "NOT YET"]
 
@@ -288,6 +293,14 @@ def test_pin_and_flank(rec):
 @pytest.mark.parametrize("ways, who", [({1: FRONT_WAY, 2: FRONT_WAY}, 6), ({1: SOUTH_WAY, 2: SOUTH_WAY}, 1), ({1: SOUTH_WAY}, 6)])
 def test_no_pin_and_flank(rec, ways, who):
     assert play(rec, "shoot-and-hide", ways, 50, GUNSHOTS, firing(who)) == ["NOT YET"]
+
+
+@pytest.mark.parametrize("found, goal", [(7.5, "NOT YET"), (20, "REACHED")])
+def test_going_around_counts_until_the_player_is_found(rec, found, goal):
+    late = walk((8, 12, 5), (12, 12, 1))
+    rec.run("shoot-and-hide", 50, GUNSHOTS, at=lambda e, t: late(t) if e in (1, 2) else None, flags=firing(6),
+            log=[(found, 3, "detects the player")]).judge()
+    assert rec.goals == [goal]
 
 
 def test_chase(rec):
