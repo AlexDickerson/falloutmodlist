@@ -59,6 +59,9 @@ namespace Burst
 			return true;
 		}
 
+		// From the first shot to the last, also between two shots of a slow gun.
+		bool Firing() const { return state == State::kFiring && shots > 0; }
+
 		// The gun is about to fire. Returns false for a round too many, which a fast gun can start before the
 		// release gets through.
 		bool Shot(float a_now)

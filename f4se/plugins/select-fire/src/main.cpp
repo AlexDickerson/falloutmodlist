@@ -302,6 +302,12 @@ namespace
 			burst.Reset();
 		}
 
+		bool IsFiring()
+		{
+			const std::scoped_lock lock{ mutex };
+			return burst.Firing();
+		}
+
 		// The player's last event for the trigger, to be sent again as a release. The game's events don't
 		// outlive the call. Their name does: it is in the control map.
 		class LastEvent
@@ -484,7 +490,7 @@ namespace
 	bool CanSwitchNow(const RE::Actor& a_player)
 	{
 		const auto ui = RE::UI::GetSingleton();
-		if (loading || !ui || ui->GameIsPaused() || ui->GetMenuOpen("VATSMenu") || !a_player.GetWeaponMagicDrawn()) {
+		if (loading || !ui || ui->GameIsPaused() || ui->GetMenuOpen("VATSMenu") || !a_player.GetWeaponMagicDrawn() || Trigger::IsFiring()) {
 			return false;
 		}
 		// The game holds the gun at the ready for about five seconds after some shots. That is state 5, which
@@ -629,7 +635,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 10;
+	a_info->version = 11;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

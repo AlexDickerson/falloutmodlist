@@ -96,7 +96,8 @@ struct Rules
 	float TooHeavy(float a_endurance, float a_needed) const { return std::max(a_needed - a_endurance, 0.0f) * refillPerMissing; }
 
 	// The game can't take points away through the refill. It also divides by the refill to work out how long to wait after
-	// the last point is spent, so the refill must stay above zero. The rest is drained separately.
+	// the last point is spent, so the refill must stay above zero. While points are
+	// drained, nothing comes back at all (measured in the game), so the drain is the whole change.
 	struct Burden
 	{
 		float refill;
@@ -105,12 +106,12 @@ struct Rules
 	static Burden Under(float a_refill, float a_tooHeavy)
 	{
 		constexpr float LEAST = 0.5f;
+		constexpr float HOLD = 0.01f;  // enough to keep the refill away
 		if (a_refill <= 0.0f || a_tooHeavy <= 0.0f) {
 			return { a_refill, 0.0f };
 		}
 		const float left = a_refill - a_tooHeavy;
-		const float refill = std::max(left, std::min(a_refill, LEAST));
-		return { refill, refill - left };
+		return { std::max(left, std::min(a_refill, LEAST)), left > 0.0f ? 0.0f : std::max(-left, HOLD) };
 	}
 
 	// The game refills a share of the pool each second. This turns that into Refill(), and keeps what combat, perks and
