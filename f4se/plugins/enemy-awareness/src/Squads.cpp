@@ -124,6 +124,7 @@ namespace
 		float                         pushEnd{ 0.0f };
 		std::map<int, Progress>       progress;
 		std::map<int, float>          health;
+		std::map<int, float>          freed;  // when someone was last moved out of a tight spot
 		float                         lastSeen{ 0.0f };
 	};
 
@@ -666,12 +667,16 @@ namespace
 				const bool stay = progress.tried.size() > MOST_TRIES;
 				progress.place = stay ? a_soldier.at : a_fight.floor->Another(progress.tried);
 				place = ToPoint(a_fight, progress.place);
-				if (stay) {
+				if (stay && Free(a_fight, a_soldier)) {
+					progress.tried.clear();
+					progress.place = progress.stops[progress.stop];
+					place = ToPoint(a_fight, progress.place);
+				} else if (stay) {
 					place.z = a_soldier.actor->GetPosition().z;
 					progress.height = place.z;
 				}
 				REX::INFO("{:08X} finds no way there and is sent to ({:.0f}, {:.0f}, {:.0f}){}", formID, place.x, place.y, place.z,
-					stay ? ", where it stands" : "");
+					progress.height != 0.0f ? ", where it stands" : "");
 			} else if (progress.height != 0.0f) {
 				place.z = progress.height;
 			}
@@ -709,6 +714,28 @@ namespace
 			}
 			progress.distance = std::max(progress.distance, left);  // some take a step back first
 			progress.left = left;
+		}
+
+		// From a corner between furniture and a wall the game finds no way to anywhere during a fight, so an enemy can be
+		// stuck there for a minute. They are moved a step or two, unless they see the player and so may be seen.
+		bool Free(Fight& a_fight, const Soldier& a_soldier) const
+		{
+			constexpr float PAUSE{ 10.0f };
+
+			const auto [it, isFirst] = a_fight.freed.try_emplace(a_soldier.id, now);
+			if (a_soldier.member.following || (!isFirst && now - it->second < PAUSE)) {
+				return false;
+			}
+			it->second = now;
+			const auto open = a_fight.floor->OutOfTightSpot(a_soldier.at);
+			if (!open) {
+				return false;
+			}
+			const auto place = ToPoint(a_fight, *open);
+			REX::INFO("{:08X} is stuck in a tight spot and is moved {:.1f} m to ({:.0f}, {:.0f})", a_soldier.member.report.formID,
+				Distance(a_soldier.at, *open), place.x, place.y);
+			a_soldier.actor->SetPosition({ place.x, place.y, place.z }, true);
+			return true;
 		}
 
 		// Those without a doorway fight from where they are, so that nobody wanders into the room before the others go in.

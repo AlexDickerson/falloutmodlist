@@ -71,6 +71,20 @@ public:
 		return room < 0 || cell < 0 ? last : Center(cell);
 	}
 
+	// The nearest place in the same room with space to every side, for someone wedged between furniture and a wall. Empty
+	// if they have space already, or if there is none close by.
+	std::optional<Vec> OutOfTightSpot(const Vec& a_at) const
+	{
+		constexpr float SPACE{ 0.5f };  // meters
+
+		const int at = Nearest(a_at, 1.0f);
+		if (at < 0 || clearance[at] >= SPACE) {
+			return std::nullopt;
+		}
+		const int cell = NearestIf(a_at, [&](int a_cell) { return label[a_cell] == label[at] && clearance[a_cell] >= SPACE; });
+		return cell < 0 ? std::nullopt : std::optional{ Center(cell) };
+	}
+
 	// The way to a place without setting foot in room a_closed, as stops. Just the place if the shortest way does that.
 	// Takes a few milliseconds and keeps nothing, so it can run beside the game.
 	std::vector<Vec> WayAround(const Vec& a_from, const Vec& a_to, int a_closed) const

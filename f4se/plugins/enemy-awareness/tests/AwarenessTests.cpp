@@ -257,6 +257,7 @@ int main()
 			alone.Think({ squad[0] }, 1);
 			check(alone.CurrentState() == Flank::State::kFailed, "unless they die");
 		}
+		check(!house.OutOfTightSpot({ 12, 0 }), "nobody is moved out of an open place");
 		const auto through = house.WayAround({ 12, 0 }, { -3, -7.4f }, -1);
 		const auto around = house.WayAround({ 12, 0 }, { -3, -7.4f }, house.RoomAt({ 10, -8 }).id);
 		check(through.size() == 1 && around.size() >= 2 && around.front().y > -5, "a way that keeps out of a room");
