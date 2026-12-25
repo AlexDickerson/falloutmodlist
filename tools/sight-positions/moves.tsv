@@ -42,7 +42,6 @@ dakswedishk.esp:00000D	0	9.26	0	Carl Gustaf m/45	00Dakmod_SwedishK_Scope_SightsI
 dakswedishk.esp:000023	0	7.58	0	Carl Gustaf m/45	00Dakmod_SwedishK_Scope_SightsIronGlow
 dakswedishk.esp:000037	0	13.39	0	Carl Gustaf m/45	00Dakmod_SwedishK_Scope_SightReflex
 dakswedishk.esp:000038	0	12.32	0	Carl Gustaf m/45	00Dakmod_SwedishK_Scope_SightHolo
-n99cpistol.esp:00000B	0	0	-1.85	Colt N99	mod_C1_N99_Scope_Sight_Dot
 dakfr2.esp:000007	0	17.46	0	FR F2	00Dakmod_FR2_Scope_SightsIron
 dakfr2.esp:000041	0	17.46	0	FR F2	00Dakmod_FR2_Scope_SightsGlow
 escape from boston - g36.esp:000010	0	0	1.73	HK G36	mod_G36_Sight_RMR-Short
@@ -66,7 +65,6 @@ sigsauerp320.esp:0000B0	0	0	1.01	SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_1PR
 sigsauerp320.esp:0000B6	0	0	1	SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_Zero
 sigsauerp320.esp:0000B7	0	0	1	SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_Zero_FDE
 combinedarmsnv.esp:0B1BF7	0	13.91	0	SPAS-12	mod_SPAS-12_Scope_1IronSights
-svd.esp:000056	0	-6.2	0	SVD	mod_SVD_Sight_DovetailRail_SAG
 combinedarmsnv.esp:006CA1	0	-8	0	TT-33 Tokarev	mod_Tokarev_Scope_1IronSights
 combinedarmsnv.esp:007BEF	0	-8	0	TT-33 Tokarev	mod_Tokarev_Scope_2MicroT1
 combinedarmsnv.esp:008A85	0	-8	0	TT-33 Tokarev	mod_Tokarev_Scope_3Barska
