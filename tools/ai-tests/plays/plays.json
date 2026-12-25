@@ -6,7 +6,7 @@
  "title": "You open fire, then slip out of sight",
  "idea": "They fight the place where they last saw you. Someone pins it while two others come at it from the side.",
  "who": {
-  "you": [[0,7.8,10.7],[2.2,7.8,10.7],[3.6,7.7,8],[5.8,8.4,3],[7.2,10.5,2.2],[12,10.5,2.2]],
+  "you": [[0,7.8,10.7],[2.2,7.8,10.7],[3.6,7.7,8],[5.8,8.4,3],[7.2,10.5,2.4],[9.2,14.4,2.6],[12,14.4,2.6]],
   "G": [[0,29,10.4],[1,29,10.4],[2.6,25.9,9.6]],
   "E": [[4.2,20.4,14.6],[5.2,18.5,14],[6.5,18,11.8]],
   "D": [[4.8,12.8,15.4],[5.7,11.9,14],[6.9,12,11.8]],
@@ -23,7 +23,7 @@
   ["B",5.4,8.4,"say",null,"flanks"],
   ["F",7,12,"say",null,"guards the back"],
   ["A",7,12,"say",null,"holds the middle"],
-  ["B",9,12,"fire",[10.5,2.2],"“South side!”"],
+  ["B",9,12,"fire",[14.4,2.6],"“South side!”"],
   ["you",9.4,12,"fire",[12,2.8],""]
  ],
  "seen": [
@@ -33,11 +33,11 @@
   {"t":[0,2.6],"clock":"0 to 3 s","name":"One of them knows","state":2,"text":"You fire down the corridor. G is the one you shot at, so G is the only one who knows where you are. G gets behind a barrier before doing anything else.","real":[0,3]},
   {"t":[2.6,4.4],"clock":"3 to 4 s","name":"G shouts it out","state":1,"text":"Kill G before the shout and nobody learns your position. The others react one after another over a second or two, nearest first.","real":[3,4.4]},
   {"t":[4.4,8.4],"clock":"4 to 8 s","name":"Pin and flank","state":0,"text":"G keeps shooting at the spot you already left. B and C take the south door to get beside it. D and E hold the corridor, and A and F keep the rear. Nobody walks up the corridor into your sights.","real":[4.4,8.4]},
-  {"t":[8.4,12],"clock":"8 to 12 s","name":"The flankers run into you","state":1,"text":"You were heading for the same door. B is as surprised as you are, because nobody knew you had moved. The new shout moves the whole fight to the south side.","real":[8.4,12]}
+  {"t":[8.4,12],"clock":"8 to 12 s","name":"The flankers run into you","state":1,"text":"You have just slipped past that door when they come out of it. B is as surprised as you are, because nobody knew you had moved. The new shout moves the whole fight to the south side.","real":[8.4,12]}
  ],
  "measure": [
   ["Gap between the first and last enemy to react to a shout","0.5 to 2.5 s","0.13 s"],
-  ["Runs where one enemy pins your last known place while two reach it by another route","7 of 10","0 of 5"],
+  ["Runs where one enemy pins your last known place while two reach it by another route","7 of 10","0 of 8"],
   ["Shots aimed at where you really are while nobody can see you","None","Not measured"]
  ],
  "marks": [
@@ -84,9 +84,9 @@
   {"t":[11,16],"clock":"18 to 23 s","name":"Both doors at once","state":0,"text":"The first through each door has a partner behind. If you drop the first one, the partner backs off and they set up again. They never file in one by one.","real":[18,23]}
  ],
  "measure": [
-  ["Runs where both doors are entered, no more than 2 s apart","7 of 10","1 of 5, and that was 10 s after the first one came in"],
+  ["Runs where both doors are entered, no more than 2 s apart","7 of 10","0 of 10"],
   ["Enemies lost in the same doorway before the rest change plan","2 at most","Not measured"],
-  ["Time from both doors covered to the push if you do nothing","8 to 20 s","0 of 5"],
+  ["Time from both doors covered to the push if you do nothing","8 to 20 s","1 of 10"],
   ["Extra time you gain by hitting one of them","5 s or more","Not measured"]
  ],
  "marks": [
