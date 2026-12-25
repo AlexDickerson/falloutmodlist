@@ -1,0 +1,97 @@
+<#
+Starts several copies of the game at once, each with its own plan, and records frame rates and load.
+
+  .\copies.ps1 -Mo2 "<folder>\ModOrganizer.exe" -Loader "<game folder>\f4se_loader.exe" -Plan plan.txt -Out results\2-copies -Copies 2
+
+All copies start from one launch of Mod Organizer, by this same script with -Inside, so that they share its virtual
+folders. It refuses to start while the game or Mod Organizer runs, and only stops games it started.
+Exit code 0: every copy played its plan and closed. 1: anything else, with the reason.
+#>
+param(
+    [string] $Mo2,
+    [Parameter(Mandatory)] [string] $Loader,
+    [string] $Plan,
+    [Parameter(Mandatory)] [string] $Out,
+    [int] $Copies = 1,
+    [int] $DrawEvery = 1,                       # draw the world in every nth frame of a test; 0: never
+    [string] $ModProfile = 'AI Tests',            # Mod Organizer's profile, never the one that is played
+    [int] $Stagger = 15,                        # seconds between two starts
+    [double] $MaxMinutes = 20,
+    [switch] $Inside,
+    [string] $Logs = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\Fallout4\F4SE')
+)
+$ErrorActionPreference = 'Stop'
+$tests = Join-Path $Logs 'AITests'
+
+if ($Inside) {
+    # Mod Organizer started this one. Keeps running until the games are gone, and so does Mod Organizer.
+    foreach ($i in 1..$Copies) {
+        $env:IRONMAN_COPY = "$i"
+        $env:IRONMAN_DRAW_EVERY = "$DrawEvery"
+        Start-Process -FilePath $Loader -WorkingDirectory (Split-Path $Loader)
+        Start-Sleep -Seconds $Stagger
+    }
+    while (Get-Process -Name Fallout4, f4se_loader -ErrorAction Ignore) { Start-Sleep -Seconds 2 }
+    exit 0
+}
+
+if (Get-Process -Name Fallout4, ModOrganizer -ErrorAction Ignore) { Write-Output 'Fallout 4 or Mod Organizer is running, so nothing was started.'; exit 1 }
+if (Test-Path $Out) { Write-Output "$Out already exists. Give each session its own folder."; exit 1 }
+New-Item -ItemType Directory $Out | Out-Null
+$Out = (Resolve-Path $Out).Path
+Copy-Item $Plan (Join-Path $Out 'plan.txt')
+
+$plans = foreach ($i in 1..$Copies) {
+    $folder = Join-Path $tests "copy-$i"
+    New-Item -ItemType Directory -Force $folder | Out-Null
+    Remove-Item (Join-Path $folder 'trace.tsv') -ErrorAction Ignore     # ours, and collected after each session
+    Copy-Item $Plan (Join-Path $folder 'plan.txt')
+    Join-Path $folder 'plan.txt'
+}
+# The game only takes a plan dated within the last minute.
+function Update-Plans { foreach ($file in $plans) { try { [IO.File]::SetLastWriteTime($file, (Get-Date)) } catch { } } }
+function Get-Games { @(Get-Process -Name Fallout4 -ErrorAction Ignore | Where-Object { $_.StartTime -ge $started }) }
+
+$load = Join-Path $Out 'load.csv'
+'time,pid,cpu_seconds,working_set_mb,private_mb,free_ram_mb,gpu_percent,vram_mb,vram_total_mb' | Set-Content $load
+$inner = "-NoProfile -ExecutionPolicy RemoteSigned -File \`"$PSCommandPath\`" -Inside -Loader \`"$Loader\`" -Out \`"$Out\`" -Copies $Copies -DrawEvery $DrawEvery -Stagger $Stagger"
+$problem = $null
+$most = 0
+$started = Get-Date
+try {
+    Update-Plans
+    Start-Process -FilePath $Mo2 -ArgumentList "-p `"$ModProfile`" run -a `"$inner`" `"$PSHOME\powershell.exe`""
+    while ($true) {
+        Start-Sleep -Seconds 3
+        Update-Plans
+        $games = Get-Games
+        $most = [math]::Max($most, $games.Count)
+        $age = ((Get-Date) - $started).TotalMinutes
+        $gpu = try { (& nvidia-smi '--query-gpu=utilization.gpu,memory.used,memory.total' '--format=csv,noheader,nounits' | Select-Object -First 1) -replace ' ', '' } catch { ',,' }
+        $free = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1KB)
+        foreach ($g in $games) {
+            "$((Get-Date).ToString('HH:mm:ss')),$($g.Id),$([math]::Round($g.CPU, 1)),$([math]::Round($g.WorkingSet64 / 1MB)),$([math]::Round($g.PrivateMemorySize64 / 1MB)),$free,$gpu" | Add-Content $load
+        }
+        if ($free -lt 3000 -and $games) { $problem = "Only $free MB of memory was left, so the games were stopped."; break }
+        if ($age -gt $MaxMinutes) { $problem = "Not finished after $MaxMinutes minutes, so the games were stopped."; break }
+        if (-not $games -and $age -gt 5 -and $most -eq 0) { $problem = "The game didn't start within 5 minutes."; break }
+        if (-not $games -and $most -gt 0 -and $age * 60 -gt $Copies * $Stagger + 60) { break }
+    }
+} finally {
+    if ($problem) { Get-Games | Stop-Process -Force -ErrorAction Ignore }
+    foreach ($file in $plans) { Remove-Item $file -ErrorAction Ignore }     # never leave a plan behind
+}
+
+$bad = @()
+foreach ($i in 1..$Copies) {
+    $trace = Join-Path $tests "copy-$i\trace.tsv"
+    $to = Join-Path $Out "copy-$i"
+    New-Item -ItemType Directory $to | Out-Null
+    if (Test-Path $trace) { Copy-Item $trace $to }
+    if (-not (Test-Path $trace) -or -not (Select-String -Path $trace -Pattern "^suite\tfinished" -Quiet)) { $bad += $i }
+}
+Write-Output "Took $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes. At most $most of $Copies copies ran at once. Recorded in $Out."
+if ($problem) { Write-Output $problem }
+if ($bad) { Write-Output "Not finished: copy $($bad -join ', ')." }
+if ($problem -or $bad) { exit 1 }
+exit 0
