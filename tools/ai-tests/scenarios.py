@@ -28,6 +28,7 @@ HOUSE_EXITS = {"front": (10, 9, 10, 11), "south-west": (11, 3, 13, 3), "south-ea
                "back": (30, 9, 30, 11)}                 # as layout.WALLS has them
 ROOMS = {"control": (2, 10), "south-west": (12.6, 5.9), "north-west": (13.1, 14.2), "middle": (19.2, 10), "north": (19.4, 14),     # their middles
          "east corridor": (23.6, 10), "spotter's": (24, 6.9), "north-east": (26.5, 14)}
+HOUSE_END = 30                                          # x of the back wall
 SCREEN = 44                                             # x of the wall in front of the outpost
 DOORWAYS = {"south": (7, 1), "north": (13, -1)}         # y, and which way is in; both between x 1 and x 3
 
@@ -252,9 +253,10 @@ def last_two_leave(run):
 
 
 def cover_each_other(run):
-    """While one of them runs, the other fires at least once within a second, at least 70% of the time."""
+    """While one of them runs, the other fires at least once within a second, at least 70% of the time. Only until both
+    are out of the house: from there on they don't see the player, and there is nobody to shoot at."""
     since, share = two_left(run), []
-    until = min((home_at(run, e) or run.length for e in LAST_TWO))
+    until = max(max((t for t, x, _, _ in run.rows[e] if x < HOUSE_END * M), default=0) for e in LAST_TWO)
     for one, other in (LAST_TWO, LAST_TWO[::-1]):
         shots = [t for t, _, _, f in run.rows[other] if "F" in f]
         rows = [r for r in run.rows[one] if since <= r[0] <= until]

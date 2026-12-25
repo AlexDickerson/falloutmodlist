@@ -343,7 +343,7 @@ def test_rush(rec):
 
 def test_last_two(rec):
     kills = [(0, "place"), (0.3, "until reached"), *[(5, f"console {{{e:X}}}.kill") for e in range(0x805, 0x80A)]]
-    to = {5: walk((6, 28, 10), (16, 47, 8)), 6: walk((16, 28, 10), (26, 47, 12))}
+    to = {5: walk((6, 24, 10), (16, 47, 8)), 6: walk((16, 28, 10), (26, 47, 12))}
 
     def flags(e, t):
         return "CF" if (e == 6 and 5 < t <= 16) or (e == 5 and 16 < t < 27) else "C" if e < 7 and t > 1 else ""
