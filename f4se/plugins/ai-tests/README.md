@@ -8,6 +8,8 @@ Plays scripted enemy AI tests by itself, records them and closes the game. It is
 - Quests named in the plan don't start with the new game, such as those of SKK Fast Start and our Quick Start, which would move the player away. A message box that still appears is closed after 3 seconds.
 - It gives up if the menu, the cell or the enemies don't appear, or if the combat clock stands still for 20 seconds, for example because of a message box. The last line of the trace gives the reason, where the player is and the open menus.
 
+- A plan can be a `visit` instead: go to a cell, write `ready` to the trace and stay there for Console Bridge, until the file `stop.txt` appears next to the plan. [tools/game-slots](../../../tools/game-slots) uses this.
+
 ## Several copies
 
 Off unless an environment variable is set. `tools/ai-tests/copies.ps1` sets them.

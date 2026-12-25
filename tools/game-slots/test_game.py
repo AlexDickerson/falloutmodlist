@@ -1,0 +1,398 @@
+import json
+import sys
+import threading
+from pathlib import Path
+
+import pytest
+
+import game
+from game import NotNow, Slots, Trouble
+from pc import Process
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "ai-tests"))
+from scenarios import STARTERS  # noqa: E402
+
+
+class FakePC:
+    """A PC on which Mod Organizer runs the host, and each game plays what `plays` says."""
+
+    def __init__(self, tmp):
+        self.all, self.next, self.ended, self.hangs, self.manager_crashes = {}, 100, [], 0, 0
+        self.memory, self.launches, self.tmp = 20000, 0, tmp
+        self.plays = lambda copy: "suite\tfinished\t12:00\n"
+
+    def add(self, name, parent=1):
+        self.next += 1
+        self.all[self.next] = Process(self.next, parent, name, self.next * 10)
+        return self.next
+
+    def processes(self, names):
+        return [p for p in list(self.all.values()) if p.name in names]
+
+    def cpu(self, pid):
+        return 0.1 if self.all.get(pid) and pid in self.hung else 9
+
+    hung = ()
+
+    def free_memory(self):
+        return self.memory
+
+    def graphics(self):
+        return "50,8000,16000"
+
+    def end(self, process):
+        if self.all.pop(process.pid, None):
+            self.ended.append(process.pid)
+
+    closed_job = False
+
+    def start_apart(self, command, folder, by_service=False):
+        assert "ModOrganizer.exe" in command[0]
+        if self.closed_job and not by_service:
+            raise PermissionError
+        self.launches += 1
+        pid = self.add("modorganizer")
+        if self.manager_crashes:
+            self.manager_crashes -= 1
+            del self.all[pid]
+        return pid
+
+    def start(self, command, folder, env=None):
+        loader = self.add("f4se_loader")
+        pid = self.add("fallout4", loader)
+        if self.hangs:
+            self.hangs -= 1
+            self.hung = (*self.hung, pid)
+        else:
+            self.copies.append((pid, int(env["IRONMAN_COPY"])))
+        return loader
+
+
+@pytest.fixture
+def pc(tmp_path):
+    for profile in ("AI Tests", "Simple Ammo Switch"):
+        folder = tmp_path / "mo2" / "profiles" / profile
+        folder.mkdir(parents=True)
+        for name in game.LISTS:
+            (folder / name).write_text("+Mine\n-Off\n")
+    plugins = tmp_path / "mo2" / "mods" / "Mine" / "F4SE" / "Plugins"
+    plugins.mkdir(parents=True)
+    (plugins / "Mine.dll").write_bytes(b"1")
+    (tmp_path / "mo2" / "ModOrganizer.ini").write_bytes(b"[General]\r\nselected_profile=@ByteArray(Simple Ammo Switch)\r\nx=1\r\n")
+    fake = FakePC(tmp_path)
+    fake.copies = []
+    return fake
+
+
+class World:
+    """Time only passes when somebody sleeps, and then the host and the games go on."""
+
+    def __init__(self, tmp, pc):
+        self.now, self.pc, self.host = 1e9, pc, None
+        config = {"manager": str(tmp / "mo2/ModOrganizer.exe"), "loader": str(tmp / "game/f4se_loader.exe"), "logs": str(tmp / "logs"), "python": "pythonw.exe"}
+        self.slots = Slots(tmp / "state", config, pc, lambda: self.now, self.sleep)
+        self.tmp, self.born = tmp, {}
+
+    def sleep(self, seconds):
+        self.now += seconds
+        self.games()
+
+    def games(self):
+        for pid, copy in list(self.pc.copies):
+            if pid not in self.pc.all:
+                self.pc.copies.remove((pid, copy))
+                continue
+            if self.now - self.born.setdefault(pid, self.now) < 10:
+                continue
+            folder = self.slots.copy(copy)
+            what = self.pc.plays(copy)
+            if (folder / "stop.txt").exists():
+                what = "suite\tfinished\t12:00\n"
+            (folder / "trace.tsv").write_text(what)
+            if "finished" in what or "crash" in what:
+                del self.pc.all[pid]
+
+
+@pytest.fixture
+def world(tmp_path, pc, monkeypatch):
+    w = World(tmp_path, pc)
+
+    # The host is a loop of its own, so here it runs one round each time somebody else sleeps.
+    def round_of_host():
+        with w.slots.state() as (s, _):
+            if not s["manager"]:
+                return
+            if s["host"] and not s["host"][0]:
+                pid = pc.add("pythonw", s["manager"][0])
+                s["host"] = [pid, pid * 10, w.now]
+            elif not s["host"]:
+                pc.all.pop(s["manager"][0], None)       # it closes after the host
+                return
+            due = next(iter(s["requests"].items()), None)
+            if not s["games"] and not any(c["slots"] for c in s["claims"].values()):
+                pc.all.pop(s["host"][0])
+        if due:
+            w.slots.start_copy(*due)
+
+    busy = []
+    plain = w.sleep
+
+    def sleep(seconds):
+        plain(seconds)
+        if not busy:
+            busy.append(1)
+            try:
+                round_of_host()
+            finally:
+                busy.pop()
+
+    w.slots.sleep = sleep
+    return w
+
+
+def test_slots_run_out(world):
+    a, first = world.slots.claim("A", "x", 3)
+    assert first["slots"] == [1, 2, 3]
+    with pytest.raises(NotNow, match="only 1 of 4"):
+        world.slots.claim("B", "x", 2)
+    assert world.slots.claim("B", "x")[1]["slots"] == [4]
+    assert world.slots.release(a)[0]
+    assert world.slots.claim("C", "x", 2)[1]["slots"] == [1, 2]
+
+
+def test_a_slot_lapses(world):
+    world.slots.claim("A", "x", 4, minutes=45)
+    world.now += 46 * 60
+    world.slots.claim("B", "x", 4)
+    with pytest.raises(Trouble):
+        world.slots.claim("B", "x", minutes=46)
+
+
+def test_the_whole_pc_does_not_lapse(world):
+    name, _ = world.slots.claim("Installer", "round", pc=True, minutes=60)
+    world.now += 61 * 60
+    for pc in (True, False):
+        with pytest.raises(NotNow, match="needs a check"):
+            world.slots.claim("B", "x", pc=pc)
+    assert "OVERDUE" in game.describe(world.slots.status())
+    world.slots.release(name)
+    world.slots.claim("B", "x")
+
+
+def test_waiting_for_the_whole_pc_goes_first(world):
+    world.slots.claim("A", "x", minutes=2)
+    seen = []
+
+    def sleep(seconds):
+        world.now += seconds
+        if world.now - 1e9 < 100:
+            with pytest.raises(NotNow, match="waits for"):
+                world.slots.claim("B", "x")
+            seen.append(1)
+
+    world.slots.sleep = sleep
+    assert world.slots.claim("Installer", "round", pc=True, wait=5)[1]["pc"]
+    assert seen
+
+
+def test_two_waiting_for_the_whole_pc(world):
+    with world.slots.state() as (s, _):
+        s["claims"]["later"] = {"who": "L", "what": "x", "slots": [], "pc": True, "waiting": True, "since": world.now + 1, "until": world.now + 30}
+    world.slots.claim("Earlier", "x", pc=True)
+
+
+@pytest.mark.parametrize("name", ["fallout4", "modorganizer", "wabbajack"])
+def test_opened_by_hand(world, pc, name):
+    claim, _ = world.slots.claim("A", "x")
+    pid = pc.add(name)
+    with pytest.raises(NotNow, match="is open"):
+        world.slots.claim("B", "x")
+    with pytest.raises(NotNow, match="is open"):
+        world.slots.play(claim, ["p"])
+    world.slots.stop_all("Alex")
+    assert pid in pc.all
+
+
+def run(world, slots=1, **more):
+    plans = world.tmp / "plans"
+    plans.mkdir(exist_ok=True)
+    for i in range(1, slots + 1):
+        (plans / f"plan-{i}.txt").write_text(f"plan {i}\n")
+    claim, _ = world.slots.claim("A", "x", slots)
+    return claim, world.slots.run(claim, plans, world.tmp / "out", **more)
+
+
+def test_run(world, pc):
+    claim, (problems, version) = run(world, 3)
+    assert problems == [] and len(version) == 8 and pc.launches == 1
+    for i in (1, 2, 3):
+        assert (world.tmp / f"out/copy-{i}/plan.txt").read_text() == f"plan {i}\n"
+        assert not (world.slots.copy(i) / "plan.txt").exists()
+    assert "Mine/F4SE/Plugins/Mine.dll" in json.loads((world.tmp / "out/installed.json").read_text())["files"]
+    ini = world.slots.ini()
+    ini.write_bytes(ini.read_bytes().replace(b"Simple Ammo Switch", b"AI Tests"))       # as Mod Organizer does
+    world.slots.release(claim)
+    assert ini.read_bytes() == b"[General]\r\nselected_profile=@ByteArray(Simple Ammo Switch)\r\nx=1\r\n"
+    assert not pc.processes({"modorganizer", "fallout4"})
+
+
+def test_hanging_start_is_tried_again(world, pc):
+    pc.hangs = 2
+    assert run(world)[1][0] == []
+    assert len(pc.ended) >= 2
+
+
+def test_three_hanging_starts(world, pc):
+    pc.hangs = 3
+    assert "hung at the start" in run(world)[1][0][0]
+
+
+def test_manager_that_crashes(world, pc):
+    pc.manager_crashes = 1
+    assert run(world)[1][0] == [] and pc.launches == 2
+
+
+def test_manager_that_keeps_crashing(world, pc):
+    pc.manager_crashes = 9
+    with pytest.raises(Trouble, match="closed twice"):
+        run(world)
+    assert pc.launches == 2
+
+
+def test_terminal_in_a_closed_job(world, pc):
+    pc.closed_job = True
+    with pytest.raises(Trouble, match="closed job"):
+        run(world)
+    assert pc.launches == 0
+    with world.slots.state() as (s, _):
+        assert not s["requests"] and not s["restore"]
+
+
+def test_manager_that_shows_an_error(world, pc, monkeypatch):
+    log = world.tmp / "mo2/logs/mo_interface.log"
+    log.parent.mkdir()
+    log.write_text("[2026-12-25 06:50:10.036 I] fine\n[2026-12-25 06:50:10.297 E] Error 5 ERROR_ACCESS_DENIED: Access is denied. (0x5)\n")
+    world.slots.sleep = world.sleep         # the host never starts
+    with pytest.raises(Trouble, match="ERROR_ACCESS_DENIED"):
+        run(world)
+    assert pc.launches == 1 and not pc.processes({"modorganizer"})
+
+
+def test_crash_and_stop_are_reported(world, pc):
+    pc.plays = lambda copy: "suite\tstarted\ncrash" if copy == 1 else "suite\tstopped: no menu\ncrash"
+    problems = run(world, 2)[1][0]
+    assert "copy 1: the game closed or crashed" in problems[0] and problems[1] == "copy 2: stopped: no menu"
+
+
+def test_stop_all_ends_a_run(world, pc):
+    pc.plays = lambda copy: "suite\tstarted\n"
+    claim, _ = world.slots.claim("A", "x")
+    normal, rounds = world.slots.sleep, []
+
+    def sleep(seconds):
+        normal(seconds)
+        with world.slots.state() as (s, _):
+            playing = bool(s["games"])
+        if playing and not rounds and (world.slots.copy(1) / "trace.tsv").exists():
+            rounds.append(1)
+            assert world.slots.stop_all("Alex")
+            assert not pc.processes({"fallout4", "modorganizer"})
+
+    world.slots.sleep = sleep
+    with pytest.raises(Trouble, match="stopped all tests"):
+        plan = world.tmp / "plan.txt"
+        plan.write_text("p")
+        world.slots.run(claim, plan, world.tmp / "out")
+    assert (world.tmp / "out/copy-1/trace.tsv").exists()
+    with pytest.raises(NotNow, match="Alex has the whole PC"):
+        world.slots.claim("B", "x")
+    world.now += 11 * 60
+    world.slots.claim("B", "x")
+
+
+def test_stop_all_leaves_an_install_alone(world):
+    name, _ = world.slots.claim("Installer", "round", pc=True)
+    world.slots.stop_all("Alex")
+    world.now += 11 * 60
+    with pytest.raises(NotNow, match="Installer"):
+        world.slots.claim("B", "x")
+
+
+def test_lapsed_claim_ends_its_game_only(world, pc):
+    pc.plays = lambda copy: "suite\tready\n"
+    a, _ = world.slots.claim("A", "x", minutes=5)
+    b, _ = world.slots.claim("B", "x", minutes=40)
+    assert world.slots.start(a, "DebugRange") == [] and world.slots.start(b, "DebugRange") == []
+    assert pc.launches == 1         # the second joined the first
+    world.now += 6 * 60
+    assert world.slots.status()["copies_running"] == [1, 2]
+    assert world.slots.status()["copies_running"] == [2]
+
+
+def test_console(world, pc):
+    pc.plays = lambda copy: "suite\tready\n"
+    claim, _ = world.slots.claim("A", "x")
+    world.slots.start(claim, "DebugRange")
+    with pytest.raises(Trouble, match="no console"):
+        world.slots.send(claim, ["x"])
+    box = world.slots.copy(1) / "ConsoleBridge"
+    for name in ("inbox", "outbox"):
+        (box / name).mkdir(parents=True)
+    (box / "ready.json").touch()
+    normal = world.slots.sleep
+
+    def sleep(seconds):
+        normal(seconds)
+        for request in (box / "inbox").glob("*.txt"):
+            (box / "outbox" / f"{request.stem}.json").write_text(json.dumps({"error": "", "results": [{"output": request.read_text()}]}))
+
+    world.slots.sleep = sleep
+    assert world.slots.send(claim, ["player.getav health"])["results"][0]["output"] == "player.getav health\n"
+    world.slots.stop(claim)
+    assert world.slots.status()["copies_running"] == []
+
+
+def test_install_that_forgot_the_test_profile(world):
+    played = world.tmp / "mo2/profiles/Simple Ammo Switch/plugins.txt"
+    test = world.tmp / "mo2/profiles/AI Tests/plugins.txt"
+
+    def install(*files, **more):
+        name, _ = world.slots.claim("Installer", "round", pc=True)
+        for file in files:
+            file.write_text(file.read_text() + "+New\n")
+        return world.slots.release(name, **more)[1]
+
+    assert not install()
+    assert install(played)
+    claim, _ = world.slots.claim("A", "x")
+    with pytest.raises(NotNow, match="old list"):
+        world.slots.play(claim, ["p"])
+    world.slots.release(claim)
+    assert install() and not install(test)
+    assert not install(played, test) and not install(played, synced=True)
+
+
+def test_version_follows_the_files(world):
+    before = world.slots.installed()["version"]
+    assert world.slots.installed()["version"] == before
+    (world.tmp / "mo2/mods/Mine/F4SE/Plugins/Mine.dll").write_bytes(b"22")
+    assert world.slots.installed()["version"] != before
+
+
+def test_claims_at_the_same_moment(tmp_path, pc, world):
+    got, slots = [], world.slots
+
+    def take():
+        try:
+            got.append(slots.claim("A", "x")[1]["slots"][0])
+        except NotNow:
+            got.append(None)
+
+    threads = [threading.Thread(target=take) for _ in range(12)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert sorted(n for n in got if n) == [1, 2, 3, 4]
+
+
+def test_quests_to_keep_quiet():
+    assert [(p, int(q, 16)) for p, q in game.DEFAULTS["quiet"]] == STARTERS

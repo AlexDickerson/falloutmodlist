@@ -68,6 +68,12 @@ int main()
 
 	Check(Rejected(""), "an empty plan");
 	Check(Rejected("run a 1 2 3\n"), "no course");
+	{
+		const auto visit = Plan::Parse("visit coc DebugRange\nquiet Q.esp 800\n");
+		Check(visit.visit && visit.travel == "coc DebugRange" && visit.quiet.size() == 1, "a visit");
+	}
+	Check(Rejected("visit coc A\ncourse P.esp 800 0 0 0 coc B\n"), "a visit with a course");
+	Check(Rejected("visit\n"), "a visit to nowhere");
 	const std::string course = "course T.esp 800 0 0 0 coc T\n";
 	Check(Rejected((course + "wait 3\n").c_str()), "a step before a run");
 	Check(Rejected((course + "run a 1 2 3\nwait soon\n").c_str()), "a word for a number");
