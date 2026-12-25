@@ -125,7 +125,7 @@ def magazines(gun):
             before = game.state()["gun"]["loaded"]
             if broken["on"]:
                 game.run(f"player.removeitem {held['ammo']} 9999")
-            game.run("!press Reload", "!wait 6")
+            game.run("!press ReadyWeapon", "!wait 6")
             after = game.state()["gun"]["loaded"]
             told.append(f"{part['name']} {before} to {after} of {room}")
             if after < room or before >= room:
