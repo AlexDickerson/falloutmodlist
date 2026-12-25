@@ -301,6 +301,40 @@ public:
 			}
 			found.push_back(std::move(sweep));
 		}
+		return found.empty() ? OpenPlaces(from, walk) : found;
+	}
+
+	// With no rooms around, the places near a_from that can't be seen from there, each like a room of its own.
+	std::vector<SweepRoom> OpenPlaces(int a_from, const std::vector<float>& a_walk) const
+	{
+		constexpr float       MOST_WALK{ 25.0f }, LOOK{ 7.0f };
+		constexpr std::size_t MOST_PLACES{ 6 };
+
+		std::vector<SweepRoom> found;
+		std::vector<int>       hidden;
+		const auto             Forget = [&](const Vec& a_at) {
+			std::erase_if(hidden, [&](int a_cell) { return Distance(a_at, Center(a_cell)) < LOOK && Clear(a_at, Center(a_cell)); });
+		};
+		for (int cell = 0; cell < SIZE * SIZE; ++cell) {
+			if (a_walk[cell] <= MOST_WALK) {
+				hidden.push_back(cell);
+			}
+		}
+		Forget(Center(a_from));
+		while (!hidden.empty() && found.size() < MOST_PLACES) {
+			const int at = *std::ranges::min_element(hidden, {}, [&](int a_cell) { return a_walk[a_cell]; });
+			// A little further on, so that one look covers more.
+			const int  far = *std::ranges::max_element(hidden, {}, [&](int a_cell) {
+				const float away = Distance(Center(a_cell), Center(at));
+				return away < LOOK / 2 && Clear(Center(at), Center(a_cell)) ? away : -1.0f;
+			});
+			SweepRoom place;
+			place.walk = a_walk[far];
+			place.doorways = place.looks = { Center(far) };
+			Forget(Center(far));
+			std::erase(hidden, at);
+			found.push_back(std::move(place));
+		}
 		return found;
 	}
 

@@ -20,6 +20,7 @@ RUN_SPEED = 250                                         # units per second
 GROUPS = {"raiders": (0x822, 0x805), "gunners": (0x824, 0x80F)}     # button, first enemy
 CORRIDOR = 6                                            # looks down the corridor from its east end
 SENTRY = 7                                              # the outpost's south one, 5.4 m from the middle one, who sees it
+OUTPOST_REST = (8, 9)                                   # the others there
 SPOTTER = 0                                             # who stands where: the order of layout.SPOTS
 CONTROL_ROOM = (0, 7, 4, 13)
 STARTERS = [("SKKFastStartNewGame.esp", 0x1ED3), ("IronManQuickStart.esp", 0x800)]     # quests that take over a new game
@@ -146,12 +147,12 @@ def body_noticed(run):
 
 
 def body_alarms(run):
-    """At least three are in combat within 10 s of somebody noticing the body."""
+    """Everybody left at the outpost is in combat within 10 s of somebody noticing the body. The house is too far away."""
     found = body_found(run)
     if found is None:
         return False, "nobody noticed"
-    joined = [t - found for e in run.enemies if e != SENTRY and (t := run.joined(e, found - 1)) is not None and t <= found + 10]
-    return len(joined) >= 3, f"{len(joined)} entered combat within 10 s"
+    joined = [t - found for e in OUTPOST_REST if (t := run.joined(e, found - 1)) is not None and t <= found + 10]
+    return len(joined) == len(OUTPOST_REST), f"{len(joined)} of {len(OUTPOST_REST)} entered combat within 10 s"
 
 
 def nobody_knows(run):
@@ -213,11 +214,11 @@ def wait_then_push(run):
 
 
 def pin_and_flank(run):
-    """After the player slips away two leave the house by another way than the front, while somebody else fires. Only what
-    happens before somebody finds the player again counts: after that, going around is just the way there."""
+    """After the player slips away two leave the house by another way than the front, while somebody else fires. The hiding
+    place is on their way, so the first may run into the player: the other has 10 s from then on."""
     hidden = max(t for t, text in run.steps if text.startswith("noise")) + 5      # half a second, then the way around the corner
     found = min((e.time for e in run.log if e.kind == "detect" and e.time > hidden), default=None)
-    until = min(hidden + 30, found or run.length)
+    until = min(hidden + 30, found + 10 if found else run.length)
     ways = {}
     for name, door in HOUSE_EXITS.items():
         out = 1 if name in ("north", "back") else -1
@@ -226,7 +227,7 @@ def pin_and_flank(run):
     pinning = set(run.shots(hidden, min(hidden + 15, until))) - around
     left = ", ".join(f"{len(who)} {name}" for name, who in ways.items() if who) or "nobody"
     seen = "never found again" if found is None else f"found again after {found - hidden:.0f} s"
-    return len(around) >= 2 and bool(pinning), f"{seen}; until then {len(pinning)} others fired, out of the house: {left}"
+    return len(around) >= 2 and bool(pinning), f"{seen}; {len(pinning)} others fired, out of the house: {left}"
 
 
 LAST_TWO = (5, 6)                                       # north-east room and the corridor's east end
@@ -362,7 +363,7 @@ SCENARIOS = {
     "body": Scenario("One of the outpost drops dead in view of another, while the player is hidden in the control room.",
                      ["wait 3", "console {%d}.kill" % SENTRY, "wait 90"],
                      [Check("Somebody notices the body within 30 s", body_noticed, 0.7, goal=True),
-                      Check("At least three are alarmed within 10 s of that", body_alarms, 0.7, goal=True),
+                      Check("Everybody left at the outpost is alarmed within 10 s of that", body_alarms, 0.7, goal=True),
                       Check("Nobody knows where the player is", nobody_knows, 0.8, goal=True)], 4, lambda run: run.died(SENTRY) is not None, usual=False),
     "hole-up": Scenario("Seen in the corridor, the player runs to the control room and stays there, in view of both doorways.",
                         [place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 11.8), (3.1, 10)), "wait 75"],

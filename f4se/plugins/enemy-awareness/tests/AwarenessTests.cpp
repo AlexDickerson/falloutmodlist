@@ -149,7 +149,9 @@ int main()
 		check(awareness.BeliefOf(1)->source == Source::kDetected, "no guessing about a player in sight");
 		awareness.Look(spotter, false, gone, 20);
 		awareness.Suspect(1, gone);
-		check(awareness.BeliefOf(1)->source == Source::kGuess && !awareness.LastSeen(seenAt, 20), "a guess isn't a sighting");
+		check(awareness.BeliefOf(1)->source == Source::kGuess && awareness.LastSeen(seenAt, 20) == Point{ 100, 0, 0 },
+			"a guess isn't a sighting, and doesn't make them forget the last one");
+		check(awareness.Members()[0].sighting.position == Point{ 100, 0, 0 } && awareness.Members()[0].sighting.time == 11, "the squad plans from it");
 		awareness.Look(nearby, true, seenAt, 21);
 		awareness.Tell(2, 21);
 		check(awareness.BeliefOf(1)->position == seenAt, "news replaces a guess");

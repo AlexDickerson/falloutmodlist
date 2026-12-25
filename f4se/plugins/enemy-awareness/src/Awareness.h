@@ -71,6 +71,7 @@ public:
 	{
 		Report               report;
 		Belief               belief;
+		Belief               sighting;  // the last one that somebody really saw, also when the belief is a guess by now
 		bool                 following{ false };
 		std::optional<Noise> noise;  // the latest
 	};
@@ -102,7 +103,7 @@ public:
 			enemy.detectedAt = a_player;
 		}
 		if (IsFollowing(enemy, a_player, a_now)) {
-			enemy.belief = { a_player, a_now, Source::kDetected, Heading(enemy.belief, a_player, a_now) };
+			enemy.belief = enemy.sighting = { a_player, a_now, Source::kDetected, Heading(enemy.belief, a_player, a_now) };
 			return !std::exchange(enemy.following, true);
 		}
 		return std::exchange(enemy.following, false);
@@ -190,7 +191,7 @@ public:
 			if (key != a_shouter && enemy.report.group == from.report.group && !enemy.following &&
 				(enemy.belief.source == Source::kNone || enemy.belief.time < from.belief.time) &&
 				Distance(enemy, from.report.position) <= settings.shoutRange) {
-				enemy.belief = { from.belief.position, from.belief.time, Source::kTold, from.belief.heading };
+				enemy.belief = enemy.sighting = { from.belief.position, from.belief.time, Source::kTold, from.belief.heading };
 				told.push_back(enemy.report.formID);
 			}
 		}
@@ -205,9 +206,8 @@ public:
 			if (IsFollowing(enemy, a_player, a_now)) {
 				return std::nullopt;
 			}
-			if (IsSighting(enemy.belief) &&
-				(!newest || enemy.belief.time > newest->time)) {
-				newest = enemy.belief;
+			if (IsSighting(enemy.sighting) && (!newest || enemy.sighting.time > newest->time)) {
+				newest = enemy.sighting;
 			}
 		}
 		return newest ? std::optional{ newest->position } : std::nullopt;
@@ -228,7 +228,7 @@ public:
 	{
 		std::vector<Member> members;
 		for (const auto& [key, enemy] : enemies) {
-			members.push_back({ enemy.report, enemy.belief, enemy.following, enemy.noise });
+			members.push_back({ enemy.report, enemy.belief, enemy.sighting, enemy.following, enemy.noise });
 		}
 		return members;
 	}
@@ -262,6 +262,7 @@ private:
 		Point                detectedAt;
 		bool                 following{ false };  // as of the last look
 		Belief               belief;
+		Belief               sighting;
 		std::optional<Noise> noise;
 		std::optional<float> nextShout;
 		bool                 isRepeat{ false };
@@ -285,7 +286,7 @@ private:
 			for (const auto& echo : echoes) {
 				if (echo.from.group == a_report.group && a_now - echo.time <= ECHO_SECONDS &&
 					echo.from.position.DistanceTo(a_report.position) <= settings.shoutRange && echo.belief.time >= enemy.belief.time) {
-					enemy.belief = { echo.belief.position, echo.belief.time, Source::kTold, echo.belief.heading };
+					enemy.belief = enemy.sighting = { echo.belief.position, echo.belief.time, Source::kTold, echo.belief.heading };
 				}
 			}
 		}

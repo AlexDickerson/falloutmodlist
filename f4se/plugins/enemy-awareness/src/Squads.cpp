@@ -111,6 +111,7 @@ namespace
 		std::optional<Flank>                  flank;
 		std::future<std::optional<FlankPlan>> flankPlan;
 		std::optional<Awareness::Noise>       shotDone;           // the last shot that needs no plan any more
+		int                                   flankMoves{ 0 };    // how often the player turned up somewhere else
 		int                                   flankSeen{ -1 };    // whether they had started coming in, for the log
 
 		std::optional<Sweep>                sweep;
@@ -258,14 +259,16 @@ namespace
 			bool                     followed = false;
 			for (const auto& soldier : a_soldiers) {
 				followed |= soldier.member.following;
-				if (Awareness::IsSighting(soldier.member.belief) && (!newest || soldier.member.belief.time > newest->belief.time)) {
+				if (Awareness::IsSighting(soldier.member.sighting) && (!newest || soldier.member.sighting.time > newest->sighting.time)) {
 					newest = &soldier.member;
 				}
 			}
-			if (newest) {
-				Locate(a_fight, newest->belief, followed);
-			} else if (alarm && now >= alarm->time && now - alarm->time < STALE_SECONDS) {
-				// They know about a body and nothing else.
+			const bool isBusy = a_fight.siege || a_fight.flank || a_fight.flankPlan.valid();
+			const bool isAlarmed = alarm && now >= alarm->time && now - alarm->time < STALE_SECONDS;
+			if (newest && !(isAlarmed && !followed && !isBusy && alarm->time > newest->sighting.time)) {
+				Locate(a_fight, newest->sighting, followed);
+			} else if (isAlarmed) {
+				// They know about a body and nothing newer.
 				const Awareness::Belief body{ alarm->place, alarm->time, Awareness::Source::kNoise, {} };
 				Locate(a_fight, body, false);
 				if (a_fight.sweep || a_fight.sweepPlan.valid()) {
@@ -281,12 +284,12 @@ namespace
 				CheckRooms(a_fight, a_soldiers, followed);
 			} else if (a_fight.siege) {
 				Continue(a_fight, a_soldiers, followed);
-			} else if (newest && ShouldGoAround(a_fight, a_soldiers, newest->belief, followed)) {
+			} else if (newest && ShouldGoAround(a_fight, a_soldiers, newest->sighting, followed)) {
 				PlanGoingAround(a_fight, a_soldiers);
-			} else if (newest && (IsRushed(a_fight, a_soldiers, newest->belief, followed) || ShouldStart(a_fight, a_soldiers, newest->belief))) {
-				Start(a_fight, a_soldiers, newest->belief);
-			} else if (newest && ShouldSweep(a_fight, a_soldiers, newest->belief, followed)) {
-				PlanSweep(a_fight, a_soldiers, newest->belief);
+			} else if (newest && (IsRushed(a_fight, a_soldiers, newest->sighting, followed) || ShouldStart(a_fight, a_soldiers, newest->sighting))) {
+				Start(a_fight, a_soldiers, newest->sighting);
+			} else if (newest && ShouldSweep(a_fight, a_soldiers, newest->sighting, followed)) {
+				PlanSweep(a_fight, a_soldiers, newest->sighting);
 			}
 		}
 
@@ -355,6 +358,10 @@ namespace
 
 		bool ShouldStart(const Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Awareness::Belief& a_belief) const
 		{
+			const auto shot = LatestShot(a_soldiers);
+			if (shot && shot->time - a_belief.time > SHOT_SECONDS && Distance(ToMeters(shot->place), ToMeters(a_belief.position)) > SAME_PLACE) {
+				return false;  // they have heard the player somewhere else since
+			}
 			return settings.enabled && a_fight.room && a_fight.floor && a_soldiers.size() >= 2 && now - a_fight.roomSince >= SETTLED_SECONDS &&
 			       now - a_belief.time < STALE_SECONDS && a_belief.time > a_fight.doneWith && a_fight.willing.value_or(true) &&
 			       std::ranges::none_of(a_fight.hopeless, [&](const Vec& a_room) { return Distance(a_room, a_fight.room->center) < SAME_ROOM; }) &&
@@ -577,17 +584,23 @@ namespace
 		{
 			const auto shot = LatestShot(a_soldiers);
 			a_fight.shotDone = shot;
-			a_fight.target = shot->place;
+			a_fight.flankMoves = 0;
 			std::optional<int> witness;
 			float              seenAt = shot->time - SHOT_SECONDS;
 			for (const auto& soldier : a_soldiers) {
-				if (const auto& belief = soldier.member.belief; belief.source == Awareness::Source::kDetected && belief.time > seenAt) {
+				if (const auto& belief = soldier.member.sighting; belief.source == Awareness::Source::kDetected && belief.time > seenAt) {
 					seenAt = belief.time;
 					witness = soldier.id;
 				}
 			}
-			a_fight.flankPlan = std::async(std::launch::async, [floor = a_fight.floor, target = ToMeters(shot->place), squad = ToSquad(a_fight, a_soldiers), witness]() {
-				return floor->PlanFlank(target, squad, witness);
+			PlanGoingAround(a_fight, a_soldiers, shot->place, witness);
+		}
+
+		static void PlanGoingAround(Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Point& a_place, std::optional<int> a_witness)
+		{
+			a_fight.target = a_place;
+			a_fight.flankPlan = std::async(std::launch::async, [floor = a_fight.floor, target = ToMeters(a_place), squad = ToSquad(a_fight, a_soldiers), a_witness]() {
+				return floor->PlanFlank(target, squad, a_witness);
 			});
 		}
 
@@ -616,7 +629,15 @@ namespace
 			for (const auto& soldier : a_soldiers) {
 				const auto& belief = soldier.member.belief;
 				if (soldier.member.following && Distance(ToMeters(belief.position), target) > SAME_PLACE) {
-					End(a_fight, "the player is somewhere else");
+					// Whoever ran into the player keeps them busy, and others go around to the new place.
+					constexpr int MOST_MOVES{ 4 };
+					const auto    room = a_fight.floor->RoomAt(ToMeters(belief.position));
+					const bool    again = a_fight.flankMoves < MOST_MOVES && a_soldiers.size() >= 3 && room.id >= 0 && !Floor::IsClosed(room);
+					End(a_fight, again ? "the player is somewhere else, so they go around to there" : "the player is somewhere else");
+					if (again) {
+						++a_fight.flankMoves;
+						PlanGoingAround(a_fight, a_soldiers, belief.position, soldier.id);
+					}
 					return;
 				}
 			}
@@ -707,7 +728,7 @@ namespace
 				return;
 			}
 			for (const auto& soldier : a_soldiers) {
-				const auto& belief = soldier.member.belief;
+				const auto& belief = soldier.member.sighting;
 				if ((Awareness::IsSighting(belief) && belief.time > a_fight.sweepDone) || (soldier.member.noise && soldier.member.noise->time > a_fight.sweepDone)) {
 					End(a_fight, "somebody saw or heard the player");
 					return;
@@ -792,7 +813,7 @@ namespace
 			const auto RoomOf = [&](const Vec& a_at) { return a_fight.floor->RoomAt(a_at).id; };
 			const int  room = RoomOf(ToMeters(a_fight.target));
 			for (const auto& soldier : a_soldiers) {
-				const auto& belief = soldier.member.belief;
+				const auto& belief = soldier.member.sighting;
 				if (!Awareness::IsSighting(belief) || belief.time <= a_fight.doneWith) {
 					continue;
 				}
