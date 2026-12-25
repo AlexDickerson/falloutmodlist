@@ -35,6 +35,7 @@ DEFAULTS = {
     "profile": "AI Tests",      # Mod Organizer's profile for tests, never the one that is played
     "played_profile": "Simple Ammo Switch",
     "python": "",               # pythonw.exe for the host; empty: the one next to the Python that runs this
+    "outside_job": False,       # only with Alex's yes: start Mod Organizer even from a terminal that keeps its programs in
     "stagger": 15,              # seconds between one copy running and the next start
     "pause": 75,                # seconds after Mod Organizer closed; it crashed once when started again after 11
     "quiet_minutes": 7,         # a game that records nothing for this long is stuck
@@ -307,14 +308,27 @@ class Slots:
         python = Path(self.c["python"] or Path(sys.executable).with_name("pythonw.exe"))
         if "windowsapps" in str(python).lower():
             raise Trouble("Python from the Microsoft Store can't be the host: its processes have other names. Set python in config.json to another pythonw.exe")
+        folder = str(Path(self.c["manager"]).parent)
         before = self.selected_profile()
         s["restore"] = self.c["played_profile"] if before in ("", self.c["profile"]) else before
         inner = subprocess.list2cmdline([str(HERE / "game.py"), "--state", str(self.folder), "host"])
-        pid = self.pc.start([self.c["manager"], "-p", self.c["profile"], "run", "-c", str(Path(self.c["loader"]).parent), "-a", inner, str(python)],
-                            str(Path(self.c["manager"]).parent), detach=True)
+        try:
+            pid = self.pc.start_apart([str(Path(self.c["manager"])), "-p", self.c["profile"], "run", "-c", str(Path(self.c["loader"]).parent),
+                                       "-a", inner, str(python)], folder, self.c["outside_job"])
+        except PermissionError:
+            raise Trouble("this terminal keeps every program it starts in a closed job, and Mod Organizer can't start the game from "
+                          "in there. Nothing was started. Use another kind of terminal, or ask Alex about outside_job in config.json") from None
         started = next((p.started for p in self.pc.processes({MANAGER}) if p.pid == pid), 0)
         s["manager"], s["host"] = [pid, started], [0, 0, self.clock()]
         return True
+
+    def manager_error(self, s):
+        """What Mod Organizer logged if it couldn't start the host. It then shows a window and waits for a click."""
+        log = self.ini().parent / "logs" / "mo_interface.log"
+        if not s["host"] or s["host"][0] or not log.exists() or log.stat().st_mtime < s["host"][2] - 1:
+            return None
+        found = re.findall(r"(?m)^\[[^]]* E\] ((?:Error \d+|Failed to run) .*)", log.read_text(encoding="utf-8", errors="replace"))
+        return found[0].strip() if found else None
 
     def log(self, text):
         with open(self.folder / "host.log", "a", encoding="utf-8") as f:
@@ -423,12 +437,18 @@ class Slots:
                             open_slots.discard(n)
                             if problem:
                                 problems[n] = problem
-                    if any(str(n) in s["requests"] for n in open_slots):
-                        if launches < 3:
+                    failure = self.manager_error(s)
+                    if failure and (manager := running(s["manager"], processes)):
+                        self.pc.end(manager)        # takes its error window off the screen
+                    if not failure and any(str(n) in s["requests"] for n in open_slots):
+                        if launches < 2:            # it has crashed at its start once, so one more try
                             launches += self.ensure_host(s, processes)
                         elif not s["host"] and not s["manager"]:
-                            raise Trouble("Mod Organizer was started three times and never got to the game")
+                            failure = "it closed twice before it got to the game"
                     mine = [g["process"][0] for g in s["games"].values() if g["claim"] == name]
+                if failure:
+                    self.log(f"Mod Organizer failed: {failure}")
+                    raise Trouble(f"Mod Organizer couldn't start the tests, and it wasn't tried again: {failure}")
                 if load and mine:
                     free, graphics = self.pc.free_memory(), self.pc.graphics()
                     for pid in mine:

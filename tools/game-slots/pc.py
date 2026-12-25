@@ -73,20 +73,30 @@ class PC:
     def cpu(self, pid):
         return times(kernel(), pid)[1]
 
-    def start(self, command, folder, env=None, detach=False):
-        """Returns the pid. Detached, it outlives the terminal that this runs in."""
-        flags = subprocess.CREATE_NO_WINDOW
-        tries = [flags]
-        if detach:
-            flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
-            tries = [flags | subprocess.CREATE_BREAKAWAY_FROM_JOB, flags]
-        for i, flags in enumerate(tries):
-            try:
-                return subprocess.Popen(command, cwd=folder, env={**os.environ, **(env or {})}, creationflags=flags, close_fds=True,
-                                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid
-            except PermissionError:
-                if i == len(tries) - 1:
-                    raise
+    def start(self, command, folder, env=None):
+        """Returns the pid."""
+        return subprocess.Popen(command, cwd=folder, env={**os.environ, **(env or {})}, creationflags=subprocess.CREATE_NO_WINDOW, close_fds=True,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid
+
+    def start_apart(self, command, folder, by_service=False):
+        """Starts a program outside the job that this one runs in, so that it outlives the terminal. Returns the pid.
+
+        Mod Organizer starts its own programs with CREATE_BREAKAWAY_FROM_JOB. Inside a job that doesn't allow that, which
+        some terminals use, it can start nothing and shows an error window. So this raises PermissionError there instead,
+        unless Windows' management service may start it (by_service), which gets around that job."""
+        if not by_service:
+            flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS | subprocess.CREATE_BREAKAWAY_FROM_JOB
+            return subprocess.Popen(command, cwd=folder, creationflags=flags, close_fds=True,
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid
+        script = ("$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments "
+                  "@{CommandLine = $env:SLOTS_COMMAND; CurrentDirectory = $env:SLOTS_FOLDER}; \"$($r.ReturnValue) $($r.ProcessId)\"")
+        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True, timeout=60,
+                             env={**os.environ, "SLOTS_COMMAND": subprocess.list2cmdline(command), "SLOTS_FOLDER": folder},
+                             creationflags=subprocess.CREATE_NO_WINDOW)
+        code, _, pid = out.stdout.strip().partition(" ")
+        if code != "0" or not pid.isdigit():
+            raise OSError(f"Windows didn't start {command[0]}: {out.stdout.strip()} {out.stderr.strip()[:300]}")
+        return int(pid)
 
     def end(self, process):
         """Only if it is still the same process."""
