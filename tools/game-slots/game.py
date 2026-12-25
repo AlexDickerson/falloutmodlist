@@ -291,7 +291,9 @@ class Slots:
                 found[key] = known[2]
         self.folder.mkdir(parents=True, exist_ok=True)
         cache_file.write_text(json.dumps(cache), encoding="utf-8")
-        return {"version": hashlib.md5(json.dumps(sorted(found.items())).encode()).hexdigest()[:8], "files": found}
+        # Python 3.12 and 3.14 spell the same folder differently, so the number doesn't depend on upper and lower case.
+        spelled = sorted((name.lower(), md5) for name, md5 in found.items())
+        return {"version": hashlib.md5(json.dumps(spelled).encode()).hexdigest()[:8], "files": found}
 
     # ------------------------------------------------------------ Mod Organizer
     def ini(self):
