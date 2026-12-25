@@ -225,6 +225,10 @@ SMALL = {
     "musket-sniper-barrel": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC851")], None),
     "musket-sniper-barrel-bracket": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC852")], None),
     "plasma-launcher-barrel": (("fallout4.esm", "100AE9"), [("attachpack.esp", "09A46E")], None),
+    "musket-3-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "04455F")], 3),
+    "musket-4-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "044560")], 4),
+    "musket-5-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "0A0667")], 5),
+    "musket-6-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "0A0668")], 6),
     "eg7p-blue-shotgun": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000883")], 40),
     "eg7p-blue-sniper": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000888")], 20),
 }
