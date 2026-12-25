@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import game
-from game import NotNow, Slots, Trouble
+from game import NotNow, Slots, Trouble, patiently
 from pc import Process
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "ai-tests"))
@@ -417,3 +417,18 @@ def test_claims_at_the_same_moment(tmp_path, pc, world):
 
 def test_quests_to_keep_quiet():
     assert [(p, int(q, 16)) for p, q in game.DEFAULTS["quiet"]] == STARTERS
+
+
+def test_a_file_that_windows_holds_for_a_moment():
+    left, waited = [PermissionError(), PermissionError()], []
+
+    def read():
+        if left:
+            raise left.pop()
+        return "text"
+    assert patiently(read, waited.append) == "text" and len(waited) == 2
+
+    def never():
+        raise PermissionError
+    with pytest.raises(PermissionError):
+        patiently(never, lambda _: None)
