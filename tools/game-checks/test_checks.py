@@ -282,8 +282,10 @@ def test_checks_from_a_file_of_their_own(fake, my_file):
 
 
 def test_the_extra_files_load(my_file):
+    before = list(checks.CHECKS)
     for file in (check.Path(check.__file__).parent / "extra").glob("*.py"):
         assert check.load_file(file)
+        checks.CHECKS[:] = before       # some of them import another one
 
 
 def test_the_series_of_pictures(my_file):
