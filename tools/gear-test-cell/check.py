@@ -90,6 +90,12 @@ for name in sorted(files, key=lambda n: n == "GearTest.esp"):
                     spots[target] = struct.unpack("<6f", dict(fields)["DATA"])
             elif rec == "NPC_":
                 f = dict(fields)
+                if f["EDID"].startswith(b"GearTest_Part_"):     # a copy that a target takes parts from
+                    known[key] = rec
+                    furniture = p.key(struct.unpack("<I", f.get("PFRN", bytes(4)))[0])
+                    if known.get(furniture) != "FURN" or p.masters[0] != "fallout4.esm":
+                        problems.append(f"{name}: power armor part without its frame")
+                    continue
                 targets.add(key)
                 links = [f["TPLT"]] + [f["TPTA"][i:i + 4] for i in range(0, 52, 4)] + [f["RNAM"]]
                 for raw in {x for x in links if any(x)}:

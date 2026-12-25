@@ -11,6 +11,7 @@ import argparse
 import json
 import math
 import os
+import re
 import statistics
 
 import report
@@ -186,10 +187,14 @@ def main():
         if not runs:
             raise SystemExit(f"no finished runs of {scenario} in {folder}")
         result = compare(play, runs)
-        for i, r in enumerate(result, 1):
-            r["label"] = f"Simulated {i}" if simulated else f"Run {i}"
         about = "simulator" if simulated else runs[0].about[0] if runs[0].about else "unknown build"
-        entry = recorded.setdefault(name, {"about": about, "scenario": scenario, "count": 0 if simulated else len(runs), "runs": []})
+        # Runs of the same build are counted together, and the page compares the builds.
+        build = "Simulated" if simulated else re.sub(r"^.* v([\d.]+?)(\.0)?$", r"\1", about)
+        entry = recorded.setdefault(name, {"scenario": scenario, "runs": []})
+        before = sum(r["build"] == build for r in entry["runs"])
+        for i, r in enumerate(result, before + 1):
+            r["build"] = build
+            r["label"] = f"Simulated {i}" if simulated else f"{build}, run {i}"
         entry["runs"] += result
         if name in notes:
             entry["note"] = notes[name]
