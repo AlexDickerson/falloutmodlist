@@ -498,6 +498,13 @@ namespace
 				End(a_fight, "they have held with their friends long enough");
 				return;
 			}
+			// Friends who join in hold their place. Otherwise they walk off to the fight just as the last ones arrive.
+			constexpr float WITH_THEM{ 20.0f };  // meters
+			for (const auto& soldier : a_soldiers) {
+				if (!a_fight.last.contains(soldier.id) && (a_fight.progress.contains(soldier.id) || Distance(soldier.at, ToMeters(a_fight.target)) <= WITH_THEM)) {
+					StayBack(a_fight, soldier);
+				}
+			}
 			for (const auto& soldier : last) {
 				const auto& order = wanted.at(soldier.id);
 				if (order.job == Retreat::Job::kRun) {

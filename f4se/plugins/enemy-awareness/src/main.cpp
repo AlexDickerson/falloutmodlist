@@ -747,7 +747,8 @@ namespace
 	}
 
 	// The quiet kill: whoever sees the body of a friend raises the alarm. The others learn that something is wrong and
-	// where the body is, and nothing about the player. Main thread only.
+	// where the body is, and nothing about the player. A friend in the next room hears someone fall and comes to look.
+	// Main thread only.
 	class Bodies
 	{
 	public:
@@ -758,13 +759,16 @@ namespace
 		void Clear()
 		{
 			alive.clear();
+			fallen.clear();
+			caller.reset();
 			raised.reset();
 		}
 
 		// Whether they are still looking around after an alarm.
 		bool IsActive(float a_now, float a_seconds) const { return raised && a_now >= *raised && a_now - *raised <= a_seconds; }
 
-		void Update(RE::PlayerCharacter& a_player, float a_now)
+		// a_beliefs: what everyone in a fight knows about the player.
+		void Update(RE::PlayerCharacter& a_player, const std::vector<std::pair<std::uint32_t, Awareness::Belief>>& a_beliefs, float a_shoutRange, float a_now)
 		{
 			constexpr float LOOK_SECONDS{ 1.0f };
 
@@ -774,11 +778,14 @@ namespace
 				found.swap(discoveries);
 			}
 			if (!alarm) {
+				fallen.clear();
+				caller.reset();
 				return;
 			}
 			for (const auto& [finder, body] : found) {
-				Raise(a_player, finder, body, a_now);
+				Raise(a_player, finder, body, a_now, false);
 			}
+			Call(a_shoutRange, a_now);
 			// Bodies that were there from the start are part of the place.
 			if (a_now >= nextLook || nextLook > a_now + LOOK_SECONDS) {
 				nextLook = a_now + LOOK_SECONDS;
@@ -789,33 +796,136 @@ namespace
 						}
 					}
 				}
+				Falls(a_player, a_now);
+				Searchers(a_player, a_beliefs, a_now);
 			}
 		}
 
 	private:
-		void Raise(RE::PlayerCharacter& a_player, RE::TESFormID a_finder, RE::TESFormID a_body, float a_now)
+		struct Fall
+		{
+			float time{ 0.0f };
+			bool  heard{ false };  // or too late for that
+		};
+
+		struct Caller
+		{
+			RE::TESFormID finder{ 0 };
+			float         time{ 0.0f };
+		};
+
+		// Somebody who died without a fight makes one noise, as they fall. It reaches 11 m through walls.
+		void Falls(RE::PlayerCharacter& a_player, float a_now)
+		{
+			constexpr std::int32_t LOUDNESS{ 75 };   // like a suppressed gun
+			constexpr float        AFTER{ 2.0f };    // the player has one noise at a time, and the shot itself lasts this long
+
+			for (const auto formID : alive) {
+				if (const auto actor = RE::TESForm::GetFormByID<RE::Actor>(formID); actor && actor->IsDead(false)) {
+					fallen.try_emplace(formID, Fall{ a_now });
+				}
+			}
+			for (auto& [formID, fall] : fallen) {
+				if (fall.heard || a_now - fall.time < AFTER) {
+					continue;
+				}
+				fall.heard = true;
+				const auto body = RE::TESForm::GetFormByID<RE::Actor>(formID);
+				const auto process = a_player.currentProcess;
+				if (!body || !process || IsSomeoneElses(a_player, *body)) {
+					continue;
+				}
+				bool hasFriend = false, isFight = false;
+				for (const auto& handle : RE::ProcessLists::GetSingleton()->highActorHandles) {
+					const auto actor = handle.get();
+					if (actor && actor.get() != &a_player && !actor->IsDead(false) && actor->GetHostileToActor(&a_player)) {
+						isFight |= actor->combatController != nullptr;
+						hasFriend |= Game::AreFriends(*actor, *body);
+					}
+				}
+				if (hasFriend && !isFight) {
+					REX::INFO("{:08X} fell, and friends in the next room can hear it", formID);
+					process->SetActorsDetectionEvent(&a_player, body->GetPosition(), LOUDNESS, &a_player);
+				}
+			}
+		}
+
+		// The game's own answer to a body is only for those who aren't in a fight. Someone who came to look for the cause
+		// of a noise is, to the game, but doesn't know about the player yet.
+		void Searchers(RE::PlayerCharacter& a_player, const std::vector<std::pair<std::uint32_t, Awareness::Belief>>& a_beliefs, float a_now)
+		{
+			constexpr float CLOSE{ 5.0f };  // meters. Small, because a wall may be in between
+
+			const auto IsUnaware = [](const auto& a_entry) {
+				return a_entry.second.source == Awareness::Source::kNone || a_entry.second.source == Awareness::Source::kNoise;
+			};
+			if (fallen.empty() || !std::ranges::all_of(a_beliefs, IsUnaware)) {
+				return;
+			}
+			for (const auto& [finder, belief] : a_beliefs) {
+				const auto actor = RE::TESForm::GetFormByID<RE::Actor>(finder);
+				if (!actor || !actor->combatController) {
+					continue;
+				}
+				for (const auto& [formID, fall] : fallen) {
+					const auto body = RE::TESForm::GetFormByID<RE::Actor>(formID);
+					if (body && ToPoint(body->GetPosition()).DistanceTo(ToPoint(actor->GetPosition())) <= CLOSE * UNITS_PER_METER &&
+						Game::AreFriends(*actor, *body) && !IsSomeoneElses(a_player, *body)) {
+						Raise(a_player, finder, formID, a_now, true);
+						return;  // the bodies have changed
+					}
+				}
+			}
+		}
+
+		// The finder calls those in earshot, as soon as the game has them in a fight themselves.
+		void Call(float a_range, float a_now)
+		{
+			constexpr float LIMIT{ 5.0f };  // seconds
+
+			if (!caller) {
+				return;
+			}
+			const auto finder = RE::TESForm::GetFormByID<RE::Actor>(caller->finder);
+			if (!finder || finder->IsDead(false) || a_now - caller->time > LIMIT || a_now < caller->time) {
+				caller.reset();
+			} else if (finder->combatController) {
+				F4SE::GetTaskInterface()->AddTask([formID = caller->finder, a_range]() { CallIn(formID, a_range); });
+				caller.reset();
+			}
+		}
+
+		// If somebody else they fight did it, the player has nothing to do with it.
+		static bool IsSomeoneElses(RE::PlayerCharacter& a_player, RE::Actor& a_body)
+		{
+			const auto killer = a_body.myKiller.get();
+			return killer && killer.get() != &a_player && killer->GetHostileToActor(&a_player);
+		}
+
+		void Raise(RE::PlayerCharacter& a_player, RE::TESFormID a_finder, RE::TESFormID a_body, float a_now, bool a_searching)
 		{
 			constexpr std::int32_t LOUDNESS{ 100 };  // like a gunshot
 
 			const auto finder = RE::TESForm::GetFormByID<RE::Actor>(a_finder);
 			const auto body = RE::TESForm::GetFormByID<RE::Actor>(a_body);
 			const auto process = a_player.currentProcess;
-			if (!finder || !body || !process || finder->IsDead(false) || finder->combatController || !finder->GetHostileToActor(&a_player)) {
+			if (!finder || !body || !process || finder->IsDead(false) || (finder->combatController && !a_searching) || !finder->GetHostileToActor(&a_player)) {
 				return;
 			}
 			if (!Game::AreFriends(*finder, *body)) {
 				REX::INFO("{:08X} finds the body of {:08X}, no friend of theirs", a_finder, a_body);
 				return;
 			}
-			// If somebody else they fight did it, the player has nothing to do with it.
-			if (const auto killer = body->myKiller.get(); killer && killer.get() != &a_player && killer->GetHostileToActor(&a_player)) {
-				REX::INFO("{:08X} finds the body of {:08X}, killed by {:08X}", a_finder, a_body, killer->GetFormID());
+			if (IsSomeoneElses(a_player, *body)) {
+				REX::INFO("{:08X} finds the body of {:08X}, killed by somebody else", a_finder, a_body);
 				return;
 			}
 			if (alive.erase(a_body) == 0) {
 				REX::INFO("{:08X} finds the body of {:08X}, which is old news", a_finder, a_body);
 				return;
 			}
+			fallen.erase(a_body);
+			caller = { a_finder, a_now };
 			const auto line = SayLine(*finder);
 			const auto place = body->GetPosition();
 			raised = a_now;
@@ -827,6 +937,8 @@ namespace
 		}
 
 		std::unordered_set<RE::TESFormID> alive;  // seen alive since the player came here
+		std::unordered_map<RE::TESFormID, Fall> fallen;  // bodies nobody has found yet
+		std::optional<Caller>             caller;
 		std::optional<float>              raised;
 		float                             nextLook{ 0.0f };
 	};
@@ -899,6 +1011,7 @@ namespace
 		std::optional<Point>                                     lastSeen;
 		std::vector<std::pair<std::uint32_t, Awareness::Belief>> beliefs;
 		std::vector<Awareness::Member>                           members;
+		float                                                    shoutRange = 0.0f;
 		{
 			const std::scoped_lock lock{ mutex };
 			if (moved) {
@@ -907,16 +1020,15 @@ namespace
 			awareness.ForgetIdle(now);
 			shouts = awareness.TakeShouts(now);
 			lastSeen = awareness.LastSeen(position, now);
-			if (log) {
-				beliefs = awareness.All();
-			}
+			beliefs = awareness.All();
+			shoutRange = awareness.settings.shoutRange;
 			members = awareness.Members();
 		}
 		if (moved) {
 			Squads::Clear();
 			bodies.Clear();
 		}
-		bodies.Update(a_player, now);
+		bodies.Update(a_player, beliefs, shoutRange, now);
 		if (log) {
 			nextLog = now + LOG_SECONDS;
 			LogBeliefs(beliefs, position, now);
@@ -1091,7 +1203,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 26;
+	a_info->version = 27;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
