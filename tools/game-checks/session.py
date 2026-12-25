@@ -146,13 +146,12 @@ class Game:
         raise CantTell(f"the gun was still busy after {seconds} seconds, in state {self.state()['gun_state']}")
 
     def carry(self, item, count):
-        for _ in range(6):
+        for _ in range(4):      # the game sometimes removes fewer than it was asked to
             have = int(self.number(f"player.getitemcount {item}"))
             if have == count:
                 return
-            # Removing can stop at the end of one stack, such as the few rounds that a gun brought.
             self.run(f"player.additem {item} {count - have}" if have < count else f"player.removeitem {item} {have - count}", "!wait 0.5")
-        raise CantTell(f"the player has {have} of {item} and not {count}, whatever is added or removed")
+        raise CantTell(f"the player should carry {count} of {item}, but had {have} at the last try")
 
     def shots(self, seconds=0.1):
         """Rounds that leave the magazine when the trigger is held for so long."""
