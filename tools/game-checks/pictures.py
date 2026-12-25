@@ -333,28 +333,35 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
         say(text)
         notes.append(text)
         (out / "notes.txt").write_text("\n".join(notes) + "\n", encoding="utf-8")
-    claim, granted = slots.claim(who, f"pictures: {', '.join(e['subject'] for e in series)[:80]}", minutes=30, wait=wait)
-    began = clock()
-    try:
-        note(f"Build {slots.installed()['version']}")
-        if problems := slots.start(claim, ROOM):
-            raise Trouble("; ".join(problems))
-        with slots.state() as (state, _):
-            pid = state["games"][str(granted["slots"][0])]["process"][0]       # the copy that this claim started
-        game = Game(slots, claim, began)
-        game.reload()
-        studio = Studio(game, pid, out, note)
-        for entry in series:
-            slots.renew(claim, 20)
-            try:
-                studio.gun(entry) if "gun" in entry else studio.preview(entry)
-            except CantTell as error:
-                note(f"{entry['item']}, {entry['subject']}: no picture, {error}")
-    finally:
+    left = list(series)
+    what = f"pictures: {', '.join(e['subject'] for e in series)[:80]}"
+    while left:
+        claim, granted = slots.claim(who, what, minutes=30, wait=wait)
+        began = clock()
         try:
-            slots.stop(claim)
+            note(f"Build {slots.installed()['version']}")
+            if problems := slots.start(claim, ROOM):
+                raise Trouble("; ".join(problems))
+            with slots.state() as (state, _):
+                pid = state["games"][str(granted["slots"][0])]["process"][0]       # the copy that this claim started
+            game = Game(slots, claim, began)
+            game.reload()
+            studio = Studio(game, pid, out, note)
+            while left:
+                entry = left.pop(0)
+                slots.renew(claim, 20)
+                try:
+                    studio.gun(entry) if "gun" in entry else studio.preview(entry)
+                except CantTell as error:
+                    note(f"{entry['item']}, {entry['subject']}: no picture, {error}")
+                if left and (by := slots.pc_wanted()):
+                    note(f"{by} waits for the whole PC, so this game is closed. The rest follows after that.")
+                    break
         finally:
-            slots.release(claim)
+            try:
+                slots.stop(claim)
+            finally:
+                slots.release(claim)
     return [n for n in names if not (out / n).exists()]
 
 

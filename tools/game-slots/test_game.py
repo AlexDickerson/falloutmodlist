@@ -195,6 +195,19 @@ def test_waiting_for_the_whole_pc_goes_first(world):
     assert seen
 
 
+def test_a_run_can_see_that_someone_waits_for_the_whole_pc(world):
+    name, _ = world.slots.claim("A", "x")
+    assert world.slots.pc_wanted() is None
+
+    def sleep(seconds):
+        world.now += seconds
+        assert world.slots.pc_wanted() == "Installer"
+        world.slots.release(name)
+    world.slots.sleep = sleep
+    world.slots.claim("Installer", "round", pc=True, wait=5)
+    assert world.slots.pc_wanted() is None
+
+
 def test_slots_go_to_the_oldest_waiting_claim(world):
     held = [world.slots.claim(str(n), "x", minutes=45)[0] for n in range(4)]
     later = {"what": "x", "slots": [], "pc": False, "waiting": True, "since": world.now + 1, "until": world.now + 600}

@@ -43,13 +43,14 @@ python check.py --as "<thread title>" --slots "<game-slots folder>" --round roun
 - The results end up in one `results.json`. Each copy's logs are in `copy-1` and so on. A failure says which copy it was.
 - The longest checks go first, by the times of the last run. They are kept in `seconds.json` in the game-slots folder.
 - If a copy crashes, that counts as a failed `util-load`, its current check says unknown, and the other copies do the rest.
+- If someone waits for the whole PC, each copy finishes its current check, closes its game and queues again for the rest. What ran so far is in `so-far.json`. If the build is another one afterwards, each result still says which build it ran on, and the last lines name the older ones. This also holds for a run in one copy and for `pictures.py`.
 - A few checks take one copy. More would only be starting games, which takes over a minute each.
 
 `@check` takes four more settings for this:
 
 | Setting | For a check that |
 | --- | --- |
-| `group="kit"` | depends on another one. Those of a group run in one copy, in their order |
+| `group="kit"` | depends on another one. Those of a group run in one game, in their order, without a break for an install |
 | `last=True` | changes the game so much that it has to come after the others |
 | `alone=True` | changes something that all copies share, such as a setting in MCM. It waits until no other copy of the same run plays. Copies of other runs aren't held back |
 | `fresh=True` | needs the game as it started, before the save is loaded |

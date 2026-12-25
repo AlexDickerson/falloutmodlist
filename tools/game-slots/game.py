@@ -219,6 +219,11 @@ class Slots:
             self.check_minutes(minutes, claim["pc"])
             claim["until"] = self.clock() + minutes * 60
 
+    def pc_wanted(self):
+        """Who waits for the whole PC, or None. A long run gives its slot back then, and queues again for the rest."""
+        with self.state() as (s, _):
+            return next((c["who"] for c in s["claims"].values() if c["pc"] and c["waiting"]), None)
+
     def release(self, name, synced=False):
         with self.state() as (s, processes):
             known = s["claims"].pop(name, None)
