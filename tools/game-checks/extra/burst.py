@@ -5,7 +5,7 @@ python check.py --file extra/burst.py ..."""
 import contextlib
 import json
 
-from checks import MP5, SMG_AMMO, Wrong, check, in_mode, modes_said, mp5, wrong_mode
+from checks import MODES, MP5, SMG_AMMO, Wrong, check, in_mode, modes_said, mp5, wrong_mode
 from session import CantTell
 
 MP5_MW = "mwmpapa5.esp", "000001"       # another gun with the same name, and animations of its own
@@ -209,3 +209,28 @@ def quick_switch(game, kit):
     if wrong:
         raise Wrong(f"After N soon after a full auto tap, single pulls in semi didn't fire 1 round each in {len(wrong)} of {tried} tries. Rounds per pull: {'; '.join(seen)}.")
     return f"After N soon after a full auto tap, every pull in semi fired 1 round, {tried} of {tried} times."
+
+
+@check("n-soon-after-every-pull", fault=wrong_mode("semi", "Full auto"))
+def n_every_pull(game, kit):
+    """N soon after every pull, going through the modes without putting any of them back. What counts is the mode at the pull."""
+    names = {MODES[mode]: rounds for mode, rounds in (("semi", 1), ("burst", 3))}
+    mp5(game)
+    in_mode(game, "burst")
+    wrong, seen, counted = 0, [], {rounds: 0 for rounds in names.values()}
+    for delay in (0.07, 0.1, 0.13, 0.16, 0.19, 0.22) * 6:
+        enough(game, 6)
+        mode = modes_said(game)[-1]
+        said = game.run("!state", "!press PrimaryAttack 0.05", f"!wait {delay}", "!state", "!press 78", "!state", "!wait 1.5", "!state")
+        start, first, _, end = (json.loads(o) for o in said if o.startswith("{"))
+        fired = start["gun"]["loaded"] - end["gun"]["loaded"]
+        bad = mode in names and fired != names[mode]
+        if mode in names:
+            counted[names[mode]] += 1
+        wrong += bad
+        seen.append(f"{'WRONG ' if bad else ''}{mode}, automatic {int(start['gun']['automatic'])}, N after {delay} s in state {first['gun_state']}: {fired}")
+    if wrong:
+        raise Wrong(f"With N soon after every pull, {wrong} of {sum(counted.values())} pulls in semi or burst fired a wrong number of rounds. In order: {'; '.join(seen)}.")
+    if min(counted.values()) < 5:
+        raise CantTell(f"too few pulls in semi or burst. In order: {'; '.join(seen)}")
+    return f"With N soon after every pull, {counted[1]} pulls in semi fired 1 round each and {counted[3]} in burst fired 3."
