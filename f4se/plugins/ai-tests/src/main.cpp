@@ -2,6 +2,7 @@
 
 #include <Startup.h>
 
+#include <atomic>
 #include <chrono>
 #include <fstream>
 #include <memory>
@@ -9,7 +10,8 @@
 
 // Plays the plan in AITests\plan.txt, records it in AITests\trace.tsv and closes the game. Without a fresh plan it does
 // nothing at all, so it is safe to leave on for normal play. Everything below runs on the main thread, about 20 times a
-// second, in tasks that a small thread hands to F4SE. There are no hooks.
+// second. In the menu and while the game is paused that happens in tasks that a small thread hands to F4SE, otherwise in
+// the player's update, because in the first trial no task arrived any more after the trip to the killhouse.
 namespace
 {
 	namespace fs = std::filesystem;
@@ -97,6 +99,10 @@ namespace
 			if (stage == Stage::kTravel || stage == Stage::kReset || stage == Stage::kRun) {
 				CloseMessageBox();
 			}
+			if ((stage == Stage::kTravel || stage == Stage::kReset) && SecondsSince(described) > 15.0) {
+				described = Clock::now();
+				trace.Line("suite\twaiting: {}", Situation());
+			}
 			switch (stage) {
 			case Stage::kMenu:
 				WaitForMenu();
@@ -183,6 +189,7 @@ namespace
 		{
 			stage = a_stage;
 			entered = Clock::now();
+			described = entered;
 			settled.reset();
 		}
 
@@ -411,6 +418,7 @@ namespace
 		Clock::time_point                entered{ Clock::now() };
 		std::optional<Clock::time_point> settled;
 		std::optional<Clock::time_point> boxSince;
+		Clock::time_point                described{ Clock::now() };
 		std::size_t                      next{ 0 };
 		std::optional<Plan::Player>      steps;
 		float                            runStart{ 0.0f };
@@ -425,18 +433,67 @@ namespace
 	Runner*       runner{ nullptr };
 	std::uint32_t mainThread{ 0 };
 
+	// Counted for the log: which way the game calls this has been the hard part.
+	std::atomic_uint32_t tasksSent{ 0 };
+	std::atomic_uint32_t tasksRun{ 0 };
+	std::atomic_uint32_t tasksElsewhere{ 0 };
+	std::atomic_uint32_t updates{ 0 };
+	std::atomic_uint32_t ticks{ 0 };
+
+	// Main thread only.
+	void TickIfDue()
+	{
+		static Clock::time_point last;
+		if (Clock::now() - last >= TICK * 9 / 10) {
+			last = Clock::now();
+			++ticks;
+			runner->Tick();
+		}
+	}
+
+	struct PlayerUpdate
+	{
+		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
+		{
+			original(a_player, a_delta);
+			++updates;
+			TickIfDue();
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
 	void Pump()
 	{
-		// One task at a time, so that they don't pile up during a loading screen.
-		static std::atomic_bool waiting{ false };
+		// One task at a time, so that they don't pile up during a loading screen. The game can drop a task, so after a
+		// while the next one goes out anyway.
+		constexpr auto LOST = 2s;
+		constexpr auto REPORT = 10s;
+
+		auto          sent = Clock::now() - LOST;
+		auto          reported = Clock::now();
+		std::uint32_t ticksThen = 0;
 		while (true) {
-			if (!waiting.exchange(true)) {
-				F4SE::GetTaskInterface()->AddTask([]() {
-					if (REX::W32::GetCurrentThreadId() == mainThread) {  // F4SE sometimes uses another one
-						runner->Tick();
+			const auto now = Clock::now();
+			if (tasksRun == tasksSent || now - sent > LOST) {
+				sent = now;
+				const auto number = ++tasksSent;
+				F4SE::GetTaskInterface()->AddTask([number]() {
+					if (REX::W32::GetCurrentThreadId() == mainThread) {
+						TickIfDue();
+					} else {
+						++tasksElsewhere;  // F4SE sometimes uses another thread
 					}
-					waiting = false;
+					tasksRun = number;
 				});
+			}
+			if (now - reported > REPORT) {
+				reported = now;
+				if (ticks == ticksThen) {
+					REX::WARN("nothing has run for {} s; tasks sent {}, last run {}, on other threads {}; player updates {}",
+						REPORT.count(), tasksSent.load(), tasksRun.load(), tasksElsewhere.load(), updates.load());
+				}
+				ticksThen = ticks;
 			}
 			std::this_thread::sleep_for(TICK);
 		}
@@ -492,6 +549,8 @@ namespace
 			REX::ERROR("could not write trace.tsv");
 			return;
 		}
+		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
+		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 		std::thread(Pump).detach();
 	}
 

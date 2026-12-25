@@ -2,7 +2,7 @@
 
 Plays scripted enemy AI tests by itself, records them and closes the game. It is a development tool. Keep it out of the Wabbajack list. [tools/ai-tests](../../../tools/ai-tests) has the scenarios, writes the plan, starts the game and judges the result.
 
-- At startup it looks for `Documents\My Games\Fallout4\F4SE\AITests\plan.txt`. Without one, or with one whose date is over a minute old or in the future, it does nothing. `run.ps1` keeps the date current while it waits, so a session that is cut short leaves nothing that a normal start would play. A plan runs once.
+- At startup it looks for `Documents\My Games\Fallout4\F4SE\AITests\plan.txt`. Without one, or with one whose date is over a minute old or in the future, it does nothing, and it hooks nothing. `run.ps1` keeps the date current while it waits, so a session that is cut short leaves nothing that a normal start would play. A plan runs once.
 - From the main menu it goes straight to the killhouse, with a new default character in god mode. It never loads a save. The game's automatic saves are off until it closes.
 - For each run it presses the killhouse's button, waits until all enemies are in place, goes through the steps and writes `trace.tsv`. Then it quits with `qqq`.
 - Quests named in the plan don't start with the new game, such as those of SKK Fast Start and our Quick Start, which would move the player away. A message box that still appears is closed after 3 seconds.
