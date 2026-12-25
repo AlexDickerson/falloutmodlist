@@ -1,0 +1,16 @@
+{
+  "modName": "Magazines",
+  "displayName": "Magazines",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "switcher",
+      "text": "Reload an empty gun by itself",
+      "help": "Off: an empty gun waits until you press the reload key. Changes apply when you close the pause menu.",
+      "id": "bAutoReload:Reload",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    }
+  ]
+}
