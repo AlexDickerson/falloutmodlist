@@ -8,9 +8,11 @@ for t,fid,f,raw,dd in rs:
             if a==b'LNAM':
                 v=struct.unpack('<I',x)[0];SF.add((ms[v>>24],v&0xffffff))
 MODE={}
+ROUNDS={}
 for l in open('gun-modes.tsv',encoding='utf-8').read().split('\n')[1:]:
     c=l.split('\t')
     if len(c)>4: MODE[c[0].lower(),int(c[1],16)&0xffffff]=(set(c[3].replace('+','/').replace(' ','').split('/')),c[4])
+    if len(c)>7 and c[7].strip(): ROUNDS[c[0].lower(),int(c[1],16)&0xffffff]=int(c[7])
 if __name__=='__main__':
     print(len(ms),len(SF),len(SF&set(O)),Counter(cat(k) for k in SF if k in O),Counter(O[k]['apn'] for k in SF if k in O and cat(k)!='receiver').most_common(60))
     print(len(MODE),Counter(tuple(sorted(m)) for m,_ in MODE.values()),'not in GUNS',len([w for w in MODE if w not in GUNS]),[MODE[w][1] for w in MODE if w not in GUNS][:12])

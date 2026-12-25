@@ -1,5 +1,8 @@
 #include "Awareness.h"
+#include "Game.h"
+#include "Orders.h"
 #include "Search.h"
+#include "Squads.h"
 
 #include <Startup.h>
 
@@ -18,7 +21,11 @@ namespace
 	constexpr const char* DEFAULTS_FILE{ ".\\Data\\MCM\\Config\\EnemyAwareness\\settings.ini" };
 	constexpr const char* SETTINGS_FILE{ ".\\Data\\MCM\\Settings\\EnemyAwareness.ini" };
 
-	constexpr float UNITS_PER_METER{ 70.0f };
+	using Game::Field;
+	using Game::ToGame;
+	using Game::ToKey;
+	using Game::ToPoint;
+	using Game::UNITS_PER_METER;
 
 	// Combat runs on several threads. The mutex is never held while calling the game.
 	std::mutex       mutex;
@@ -27,19 +34,7 @@ namespace
 	std::atomic_bool enabled{ false };
 	std::atomic_bool showMarker{ false };
 
-	template <class T>
-	T& Field(void* a_object, std::ptrdiff_t a_offset)
-	{
-		return *reinterpret_cast<T*>(static_cast<std::byte*>(a_object) + a_offset);
-	}
-
-	Point ToPoint(const RE::NiPoint3& a_point) { return { a_point.x, a_point.y, a_point.z }; }
-
-	RE::NiPoint3 ToGame(const Point& a_point) { return { a_point.x, a_point.y, a_point.z }; }
-
 	Point PlayerPosition() { return ToPoint(RE::PlayerCharacter::GetSingleton()->GetPosition()); }
-
-	Awareness::Key ToKey(const void* a_pointer) { return reinterpret_cast<Awareness::Key>(a_pointer); }
 
 	// The parts of the game's combat classes this needs.
 	struct Controller
@@ -104,7 +99,7 @@ namespace
 			changed = awareness.Look(report, level > 0, player, now);
 			following = awareness.IsFollowing(report.enemy, player, now);
 			if (noise) {
-				awareness.Hear(report, *noise, now);
+				awareness.Hear(report, *noise, now, ToPoint(a_state.eventPosition));
 			}
 		}
 		if (changed) {
@@ -307,6 +302,31 @@ namespace
 		static inline bool (*original)(void*, RE::Actor*, WorldLocation*, float){ nullptr };
 	};
 
+	// One enemy noticed a body. The game's own answer, 0xD81CE0, is that they walk over, look at it and go back.
+	struct Discovery
+	{
+		RE::TESFormID finder{ 0 };
+		RE::TESFormID body{ 0 };
+	};
+
+	std::vector<Discovery> discoveries;  // under the mutex
+
+	struct FindBody
+	{
+		static constexpr std::uint64_t TARGET{ 1314504 };
+
+		static void Hook(RE::Actor* a_finder, RE::Actor* a_body)
+		{
+			original(a_finder, a_body);
+			if (enabled && a_finder && a_body) {
+				const std::scoped_lock lock{ mutex };
+				discoveries.push_back({ a_finder->GetFormID(), a_body->GetFormID() });
+			}
+		}
+
+		static inline decltype(&Hook) original{ nullptr };
+	};
+
 	struct Call
 	{
 		std::uint64_t  function;
@@ -342,6 +362,7 @@ namespace
 	};
 	constexpr std::array AIM_CALLS{ Call{ 813963, 0x251 } };
 	constexpr std::array AIM_START_CALLS{ Call{ 1034063, 0x2E } };
+	constexpr std::array FIND_BODY_CALLS{ Call{ 198921, 0x471 } };
 	constexpr std::array GOAL_CALLS{ Call{ 1172728, 0x6A } };
 
 	constexpr std::uint64_t PLACE{ 1056276 };
@@ -392,7 +413,7 @@ namespace
 	{
 		if (!AllReach(UPDATE_TARGET_CALLS, UpdateTarget::TARGET) || !AllReach(UPDATE_STATE_CALLS, UpdateState::TARGET) ||
 			!AllReach(PLACE_CALLS, PLACE) || !AllReach(PLACE_OR_ATTACK_CALLS, PLACE_OR_ATTACK) ||
-			!AllReach(COVER_CALLS, CoverPlace::TARGET) || !AllReach(AIM_CALLS, AIM) ||
+			!AllReach(COVER_CALLS, CoverPlace::TARGET) || !AllReach(FIND_BODY_CALLS, FindBody::TARGET) || !AllReach(AIM_CALLS, AIM) ||
 			!AllReach(AIM_START_CALLS, AIM_START) || !AllReach(GOAL_CALLS, GoalPlace::TARGET) || !GoalKeepsEnemy()) {
 			return false;
 		}
@@ -403,6 +424,7 @@ namespace
 		Install<CoverPlace>(COVER_CALLS);
 		Install<AimPlace<AIM>>(AIM_CALLS);
 		Install<AimPlace<AIM_START>>(AIM_START_CALLS);
+		Install<FindBody>(FIND_BODY_CALLS);
 		InstallGoal();
 		return true;
 	}
@@ -474,14 +496,23 @@ namespace
 			constexpr float FORGET_SECONDS{ 60.0f };  // after that, if the game hasn't ended the search by itself
 
 			searching = a_seconds.has_value();
+			searchSeconds = a_seconds;
 			Apply(searchTime, a_seconds);
 			Apply(forgetTime, searching ? std::optional{ *a_seconds + FORGET_SECONDS } : std::nullopt);
 			Apply(forgetFarTime, searching ? std::optional{ *a_seconds + FORGET_SECONDS } : std::nullopt);
 			ApplyIndoorSearch();
 		}
 
-		void Update(bool a_indoors)
+		// a_sought: an enemy detected the player lately.
+		void SetBodyDistance(std::optional<float> a_distance) { Apply(bodyDistance, a_distance); }
+
+		void Update(bool a_indoors, bool a_sought)
 		{
+			// After a glimpse too short to count, 0x1031060 ends the search as if nobody had ever seen the player, about
+			// 18 seconds later. The limit for that stays as it is until somebody really has.
+			if (const auto wanted = a_sought ? searchSeconds : std::nullopt; std::exchange(glimpseSeconds, wanted) != wanted) {
+				Apply(glimpseTime, wanted);
+			}
 			if (std::exchange(indoors, a_indoors) != a_indoors) {
 				Apply(coverDistance, indoors ? indoorCover : std::nullopt);
 				ApplyIndoorSearch();
@@ -509,12 +540,16 @@ namespace
 		GameLimit            offscreenShare{ "fCombatGroupOffensiveMultMin" };
 		GameLimit            coverDistance{ "fCombatCoverMinimumRange" };
 		GameLimit            searchTime{ "fCombatStealthPointRegenLostDelayTime" };
+		GameLimit            glimpseTime{ "fCombatStealthPointRegenAlertDelayTime" };
 		GameLimit            forgetTime{ "fCombatDetectionLostRemoveTime" };
 		GameLimit            forgetFarTime{ "fCombatDetectionLostRemoveDistanceTime" };
 		GameLimit            searchCheck{ "fCombatSearchLocationCheckDistance" };
 		GameLimit            searchApproach{ "fCombatSearchLocationLOSDistance" };
 		GameLimit            searchSight{ "fCombatSearchSightRadius" };
+		GameLimit            bodyDistance{ "fDeadReactionDistance" };
 		std::optional<float> indoorCover;
+		std::optional<float> searchSeconds;
+		std::optional<float> glimpseSeconds;  // in force now
 		bool                 searching{ false };
 		bool                 indoors{ false };
 	};
@@ -647,14 +682,9 @@ namespace
 			Line{ 3, 0x22, "taunt" }
 		};
 
-		using Say = bool(void*, RE::Actor*, RE::Actor*, int, int, bool, float);
-		static const REL::Relocation<Say*>   say{ REL::ID(966312) };
-		static const REL::Relocation<void**> manager{ REL::ID(691257) };
-		if (*manager) {
-			for (const auto& line : LINES) {
-				if (say(*manager, &a_speaker, RE::PlayerCharacter::GetSingleton(), line.category, line.number, true, -1.0f)) {
-					return line.name;
-				}
+		for (const auto& line : LINES) {
+			if (Game::Say(a_speaker, line.category, line.number)) {
+				return line.name;
 			}
 		}
 		return nullptr;
@@ -700,6 +730,93 @@ namespace
 		}
 	}
 
+	// The quiet kill: whoever sees the body of a friend raises the alarm. The others learn that something is wrong and
+	// where the body is, and nothing about the player. Main thread only.
+	class Bodies
+	{
+	public:
+		static constexpr float SIGHT{ 12.0f };  // meters. The game's own 5.7 m is a body at their feet
+
+		std::atomic_bool alarm{ true };
+
+		void Clear()
+		{
+			alive.clear();
+			raised.reset();
+		}
+
+		// Whether they are still looking around after an alarm.
+		bool IsActive(float a_now, float a_seconds) const { return raised && a_now >= *raised && a_now - *raised <= a_seconds; }
+
+		void Update(RE::PlayerCharacter& a_player, float a_now)
+		{
+			constexpr float LOOK_SECONDS{ 1.0f };
+
+			std::vector<Discovery> found;
+			{
+				const std::scoped_lock lock{ mutex };
+				found.swap(discoveries);
+			}
+			if (!alarm) {
+				return;
+			}
+			for (const auto& [finder, body] : found) {
+				Raise(a_player, finder, body, a_now);
+			}
+			// Bodies that were there from the start are part of the place.
+			if (a_now >= nextLook || nextLook > a_now + LOOK_SECONDS) {
+				nextLook = a_now + LOOK_SECONDS;
+				if (const auto lists = RE::ProcessLists::GetSingleton()) {
+					for (const auto& handle : lists->highActorHandles) {
+						if (const auto actor = handle.get(); actor && !actor->IsDead(false)) {
+							alive.insert(actor->GetFormID());
+						}
+					}
+				}
+			}
+		}
+
+	private:
+		void Raise(RE::PlayerCharacter& a_player, RE::TESFormID a_finder, RE::TESFormID a_body, float a_now)
+		{
+			constexpr std::int32_t LOUDNESS{ 100 };  // like a gunshot
+
+			const auto finder = RE::TESForm::GetFormByID<RE::Actor>(a_finder);
+			const auto body = RE::TESForm::GetFormByID<RE::Actor>(a_body);
+			const auto process = a_player.currentProcess;
+			if (!finder || !body || !process || finder->IsDead(false) || finder->combatController || !finder->GetHostileToActor(&a_player)) {
+				return;
+			}
+			if (!Game::AreFriends(*finder, *body)) {
+				REX::INFO("{:08X} finds the body of {:08X}, no friend of theirs", a_finder, a_body);
+				return;
+			}
+			// If somebody else they fight did it, the player has nothing to do with it.
+			if (const auto killer = body->myKiller.get(); killer && killer.get() != &a_player && killer->GetHostileToActor(&a_player)) {
+				REX::INFO("{:08X} finds the body of {:08X}, killed by {:08X}", a_finder, a_body, killer->GetFormID());
+				return;
+			}
+			if (alive.erase(a_body) == 0) {
+				REX::INFO("{:08X} finds the body of {:08X}, which is old news", a_finder, a_body);
+				return;
+			}
+			const auto line = SayLine(*finder);
+			const auto place = body->GetPosition();
+			raised = a_now;
+			REX::INFO("{:08X} finds the body of {:08X} at ({:.0f}, {:.0f}) and raises the alarm ({})", a_finder, a_body, place.x, place.y,
+				line ? line : "no voice line");
+			// To the game this is a noise the player made at the body, so everyone near turns to that place.
+			process->SetActorsDetectionEvent(&a_player, place, LOUDNESS, &a_player);
+			Squads::Alarm(ToPoint(place), a_now);
+		}
+
+		std::unordered_set<RE::TESFormID> alive;  // seen alive since the player came here
+		std::optional<float>              raised;
+		float                             nextLook{ 0.0f };
+	};
+
+	Bodies bodies;
+
 	void DoShouts(const std::vector<Awareness::Shout>& a_shouts, float a_now)
 	{
 		for (const auto& shout : a_shouts) {
@@ -730,7 +847,7 @@ namespace
 
 	void LogBeliefs(const std::vector<std::pair<std::uint32_t, Awareness::Belief>>& a_beliefs, const Point& a_player, float a_now)
 	{
-		constexpr std::array SOURCES{ "no idea", "seen", "noise", "told" };
+		constexpr std::array SOURCES{ "no idea", "seen", "noise", "told", "guess" };
 		for (const auto& [formID, belief] : a_beliefs) {
 			const auto source = SOURCES[static_cast<std::size_t>(belief.source)];
 			if (belief.source == Awareness::Source::kNone) {
@@ -749,6 +866,7 @@ namespace
 
 		if (!enabled) {
 			marker.Remove();
+			Squads::Clear();
 			return;
 		}
 		const float now = RE::AITimer::fTimer();
@@ -764,6 +882,7 @@ namespace
 		std::vector<Awareness::Shout>                            shouts;
 		std::optional<Point>                                     lastSeen;
 		std::vector<std::pair<std::uint32_t, Awareness::Belief>> beliefs;
+		std::vector<Awareness::Member>                           members;
 		{
 			const std::scoped_lock lock{ mutex };
 			if (moved) {
@@ -775,12 +894,24 @@ namespace
 			if (log) {
 				beliefs = awareness.All();
 			}
+			members = awareness.Members();
 		}
+		if (moved) {
+			Squads::Clear();
+			bodies.Clear();
+		}
+		bodies.Update(a_player, now);
 		if (log) {
 			nextLog = now + LOG_SECONDS;
 			LogBeliefs(beliefs, position, now);
 		}
 		DoShouts(shouts, now);
+		if (const auto suspicions = Squads::Update(a_player, members, now); !suspicions.empty()) {
+			const std::scoped_lock lock{ mutex };
+			for (const auto& [enemy, place] : suspicions) {
+				awareness.Suspect(enemy, place);
+			}
+		}
 		marker.Update(a_player, showMarker ? lastSeen : std::nullopt);
 	}
 
@@ -791,7 +922,12 @@ namespace
 		{
 			original(a_player, a_delta);
 			const auto cell = a_player->GetParentCell();
-			movement.Update(cell && cell->IsInterior());
+			bool       sought = false;
+			{
+				const std::scoped_lock lock{ mutex };
+				sought = search.IsActive(RE::AITimer::fTimer()) || bodies.IsActive(RE::AITimer::fTimer(), search.seconds);
+			}
+			movement.Update(cell && cell->IsInterior(), sought);
 			Tick(*a_player);
 		}
 
@@ -861,6 +997,26 @@ namespace
 			const std::scoped_lock lock{ mutex };
 			search.seconds = longSearch ? searchSeconds : 0.0f;
 		}
+		const bool  squads = ReadNumber("bCoverDoorways", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float squadShare = ReadNumber("fCoverDoorwaysPercent", 100.0f, 0.0f, 100.0f);
+		const bool  flank = ReadNumber("bPinAndFlank", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float flankShare = ReadNumber("fPinAndFlankPercent", 100.0f, 0.0f, 100.0f);
+		const bool  bodyAlarm = ReadNumber("bBodyAlarm", 1.0f, 0.0f, 1.0f) != 0.0f;
+		bodies.alarm = bodyAlarm;
+		movement.SetBodyDistance(on && bodyAlarm ? std::optional{ Bodies::SIGHT * UNITS_PER_METER } : std::nullopt);
+		REX::INFO("raise the alarm over a friend's body: {}, from {} m", bodyAlarm, Bodies::SIGHT);
+		const bool  retreat = ReadNumber("bRetreat", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float retreatShare = ReadNumber("fRetreatPercent", 100.0f, 0.0f, 100.0f);
+		REX::INFO("the last two go back to friends: {}, in {}% of fights", retreat, retreatShare);
+		const bool  fallBack = ReadNumber("bFallBack", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float fallBackShare = ReadNumber("fFallBackPercent", 100.0f, 0.0f, 100.0f);
+		REX::INFO("fall back from a room the player rushes into: {}, in {}% of fights", fallBack, fallBackShare);
+		const bool  sweep = ReadNumber("bSearchInPairs", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float sweepShare = ReadNumber("fSearchInPairsPercent", 100.0f, 0.0f, 100.0f);
+		Squads::Set({ squads, squadShare / 100.0f, flank, flankShare / 100.0f, sweep, sweepShare / 100.0f, fallBack, fallBackShare / 100.0f, retreat, retreatShare / 100.0f });
+		REX::INFO("check the rooms in pairs once the player is gone: {}, {}% of the time", sweep, sweepShare);
+		REX::INFO("pin the place the player shot from and go around to it: {}, {}% of the time", flank, flankShare);
+		REX::INFO("cover the doorways of the player's room and go in together: {}, in {}% of fights", squads, squadShare);
 		REX::INFO("search for {} s and closely indoors: {}", searchSeconds, longSearch);
 		REX::INFO("off-screen enemies keep at least {}% of their offense: {}, cover indoors from {:.1f} m: {}", share, offscreen, coverMeters, closeCover);
 	}
@@ -885,6 +1041,7 @@ namespace
 			ui->RegisterSink(&menuSink);
 		}
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
+		Orders::Install();
 		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 	}
 
@@ -899,9 +1056,12 @@ namespace
 		case F4SE::MessagingInterface::kPreLoadGame:
 			{
 				marker.Remove();
+				Squads::Clear();
+				bodies.Clear();
 				const std::scoped_lock lock{ mutex };
 				awareness.Clear();
 				search.Clear();
+				discoveries.clear();
 			}
 			break;
 		default:
@@ -915,7 +1075,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 5;
+	a_info->version = 23;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
