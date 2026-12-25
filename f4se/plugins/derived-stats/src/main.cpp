@@ -273,12 +273,18 @@ namespace
 		static const auto laser = Keyword(0x092A84);
 		static const auto plasma = Keyword(0x092A85);
 		static const auto ballistic = Keyword(0x092A86);
+		static const auto explosive = Keyword(0x04C922);
+		static const auto physical = RE::TESForm::GetFormByID(0x060A87);
 		if (HasKeyword(a_gun, laser) || HasKeyword(a_gun, plasma)) {
 			return true;
 		}
-		// Flamers, the Cryolator, the Gamma Gun and the like only have a damage type.
+		// Rocket launchers can do fire damage and lack the ballistic keyword.
+		if (HasKeyword(a_gun, ballistic) || HasKeyword(a_gun, explosive)) {
+			return false;
+		}
+		// Flamers, the Cryolator, the Gamma Gun and the like only have a damage type. Physical damage is one too.
 		const auto types = a_gun.weaponData.damageTypes;
-		return !HasKeyword(a_gun, ballistic) && types && std::ranges::any_of(*types, [](const auto& a_type) { return a_type.second.i > 0; });
+		return types && std::ranges::any_of(*types, [](const auto& a_type) { return a_type.first != physical && a_type.second.i > 0; });
 	}
 
 	RE::BGSObjectInstance EquippedGun(const RE::Actor& a_player)
