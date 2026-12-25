@@ -1,3 +1,4 @@
+#include "Copies.h"
 #include "Plan.h"
 
 #include <Startup.h>
@@ -104,6 +105,7 @@ namespace
 				described = Clock::now();
 				trace.Line("suite\twaiting: {}", Situation());
 			}
+			CountFrames();
 			switch (stage) {
 			case Stage::kMenu:
 				WaitForMenu();
@@ -211,6 +213,7 @@ namespace
 		{
 			trace.Line("suite\t{}\t{}", a_result, WallTime());
 			REX::INFO("{}", a_result);
+			Copies::AllowSkipping(false);
 			autosaves.Restore();
 			Enter(Stage::kQuit);
 		}
@@ -266,11 +269,27 @@ namespace
 			trace.Line("suite\tkept quiet: {} {:X}{}", a_quest.plugin, a_quest.id, starts ? "" : ", which was off already");
 		}
 
+		// Real seconds, unlike the other times, because the game's own clock is what a slow copy could bend.
+		void CountFrames()
+		{
+			const auto seconds = SecondsSince(counted);
+			if (seconds < 1.0) {
+				return;
+			}
+			counted = Clock::now();
+			if (const auto frames = Copies::TakeFrames()) {
+				trace.Line("frames\t{:.2f}\t{}\t{}\t{:.1f}", seconds, frames->count, frames->drawn, frames->worst);
+			}
+		}
+
 		void WaitForMenu()
 		{
 			const auto ui = RE::UI::GetSingleton();
 			if (Settled(ui && ui->GetMenuOpen<RE::MainMenu>(), 5.0)) {
 				trace.Line("suite\tstarted\t{}", WallTime());
+				if (const auto copies = Copies::Start()) {
+					trace.Line("suite\t{}", *copies);
+				}
 				trace.Line("suite\tautosaves switched off: {}", autosaves.Apply());
 				for (const auto& quest : suite.quiet) {
 					KeepQuiet(quest);
@@ -294,6 +313,7 @@ namespace
 				if (!player->IsGodMode()) {
 					RE::Console::ExecuteCommand("tgm");
 				}
+				Copies::AllowSkipping(true);
 				StartReset();
 			} else if (SecondsSince(entered) > 180.0) {
 				GiveUp("the test cell never loaded");
@@ -416,6 +436,7 @@ namespace
 		Trace                            trace;
 		NoAutosaves                      autosaves;
 		Stage                            stage{ Stage::kMenu };
+		Clock::time_point                counted{ Clock::now() };
 		Clock::time_point                entered{ Clock::now() };
 		std::optional<Clock::time_point> settled;
 		std::optional<Clock::time_point> boxSince;
@@ -539,7 +560,7 @@ namespace
 			REX::ERROR("could not find the Documents folder");
 			return;
 		}
-		const auto folder = *logs / "AITests";
+		const auto folder = Copies::Folder(*logs / "AITests");
 		const auto text = TakePlan(folder);
 		if (!text) {
 			REX::INFO("no tests to run");
@@ -576,7 +597,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "AITestRunner";
-	a_info->version = 3;
+	a_info->version = 5;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
@@ -585,7 +606,8 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se);
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 32 });
+	Copies::Load();
 	mainThread = REX::W32::GetCurrentThreadId();
 	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 	return true;

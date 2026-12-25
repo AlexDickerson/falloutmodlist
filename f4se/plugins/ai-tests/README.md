@@ -8,6 +8,17 @@ Plays scripted enemy AI tests by itself, records them and closes the game. It is
 - Quests named in the plan don't start with the new game, such as those of SKK Fast Start and our Quick Start, which would move the player away. A message box that still appears is closed after 3 seconds.
 - It gives up if the menu, the cell or the enemies don't appear, or if the combat clock stands still for 20 seconds, for example because of a message box. The last line of the trace gives the reason, where the player is and the open menus.
 
+## Several copies
+
+Off unless an environment variable is set. `tools/ai-tests/copies.ps1` sets them.
+
+- `IRONMAN_COPY=n` lets the game start next to other copies and makes this one use `AITests\copy-n` for the plan and the trace. The game's only check is that it quits if it finds its own window. The window opens behind the others and never takes the focus or the mouse.
+- `IRONMAN_DRAW_EVERY=n` draws the 3D scene only in every nth frame while in the killhouse; 0 is never. That also leaves out working out what is in view. Menus are still drawn. Whether enemies behave the same without it has to be compared, scenario by scenario.
+- With either one, the trace gets a `frames` line about once a second: real seconds since the last one, frames, frames with the scene drawn, and the longest time between two frames in milliseconds.
+- Three or more copies need xSE PluginPreloader switched off: with it, every third copy hung while F4SE loaded (4 of 4 starts, against none of 19 without it). Its `WinHTTP.dll` must also be out of the game folder.
+- Tried on a Ryzen 7 9800X3D and an RTX 5080 (16 GB) at 720p: four copies hold about 60 fps, a fifth drops to about 30 at times. Not drawing halves the GPU load but saves no video memory.
+- The logs of F4SE and all plugins are still shared, so the copies overwrite each other's `EnemyAwareness.log`. Scenarios that read it (`shout`, `silenced`) can't be judged with more than one copy.
+
 `src/Plan.h` describes the plan and is tested without the game.
 
 ## Trace
