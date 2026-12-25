@@ -206,6 +206,44 @@ namespace Probe
 			RE::Console::ExecuteCommand(std::format("player.setangle x {:.3f}", -std::atan2(z, flat) * DEGREES).c_str());
 			return std::format("{} at {:.0f}", node ? bone : "middle", std::hypot(flat, z));
 		}
+
+		// "mwiim4.esp 000001": the number this form has with today's load order.
+		std::string FullId(std::string_view a_form)
+		{
+			const auto    space = a_form.rfind(' ');
+			const auto    number = space == a_form.npos ? std::string_view{} : a_form.substr(space + 1);
+			std::uint32_t id{ 0 };
+			std::from_chars(number.data(), number.data() + number.size(), id, 16);
+			const auto data = RE::TESDataHandler::GetSingleton();
+			const auto full = data && id != 0 ? data->LookupFormID(id, a_form.substr(0, space)) : 0;
+			const auto form = full != 0 ? RE::TESForm::GetFormByID(full) : nullptr;
+			return form ? std::format("{:08X}", full) : "not in this game";
+		}
+
+		// placeatme doesn't say which number the new actor got, so a test compares this list before and after.
+		std::string Actors()
+		{
+			const auto  player = RE::PlayerCharacter::GetSingleton();
+			const auto  processes = RE::ProcessLists::GetSingleton();
+			const auto  values = RE::ActorValue::GetSingleton();
+			std::string list;
+			if (!player || !processes || !values) {
+				return "[]";
+			}
+			for (const auto& handle : processes->highActorHandles) {
+				const auto actor = handle.get();
+				if (!actor || actor.get() == player) {
+					continue;
+				}
+				const RE::ActorValueOwner& owner = *actor;
+				const auto                 base = actor->GetObjectReference();
+				list += std::format(R"({}{{"id":"{:08X}","base":"{:08X}","name":{},"distance":{:.0f},"health":{:g},"dead":{},"combat":{},"loaded":{}}})", list.empty() ? "" : ",",
+					actor->GetFormID(), base ? base->GetFormID() : 0, Mailbox::JsonString(actor->GetDisplayFullName()),
+					actor->GetPosition().GetDistance(player->GetPosition()), owner.GetActorValue(*values->health), actor->IsDead(false), actor->IsInCombat(),
+					actor->Get3D() != nullptr);
+			}
+			return "[" + list + "]";
+		}
 	}
 
 	bool IsProbe(const std::string& a_command) { return a_command.starts_with('!'); }
@@ -234,6 +272,10 @@ namespace Probe
 			result.error = Console::OnMainThread([&]() { result.output = State(); });
 		} else if (verb == "aim") {
 			result.error = Console::OnMainThread([&]() { result.output = Aim(rest); });
+		} else if (verb == "id") {
+			result.error = Console::OnMainThread([&]() { result.output = FullId(rest); });
+		} else if (verb == "actors") {
+			result.error = Console::OnMainThread([&]() { result.output = Actors(); });
 		} else if (verb == "press") {
 			if (const auto order = Presses::Parse(rest)) {
 				result.error = Console::OnMainThread([&]() { result.output = Press(*order); });
@@ -241,7 +283,7 @@ namespace Probe
 				result.error = "!press needs buttons and seconds, such as !press Forward+Sprint 3";
 			}
 		} else {
-			result.error = "there are only !press, !wait, !state and !aim";
+			result.error = "there are only !press, !wait, !state, !aim, !id and !actors";
 		}
 		return result;
 	}

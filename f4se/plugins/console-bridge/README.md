@@ -31,6 +31,8 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 | `!press PrimaryAttack 0.5` | Holds a control for that many seconds, 0.1 if left out. `Forward+Sprint 3` holds two, the second one starting 0.2 s later. `78` is a key by its number, here N, and `13:Accept` one with the name a menu knows it by. It answers at once |
 | `!wait 2` | Waits, for example for a press to end |
 | `!aim FF000A12 Head` | Turns the player toward a reference, by its bone or by its chest |
+| `!id mwiim4.esp 000001` | The number a form has with today's load order |
+| `!actors` | The actors nearby as JSON: number, base, name, distance, health, dead, in combat |
 
 A press goes into the list of events that the game hands to its controls each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
 
