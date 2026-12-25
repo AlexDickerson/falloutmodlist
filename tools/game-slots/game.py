@@ -35,7 +35,7 @@ DEFAULTS = {
     "profile": "AI Tests",      # Mod Organizer's profile for tests, never the one that is played
     "played_profile": "Simple Ammo Switch",
     "stagger": 15,              # seconds between one copy running and the next start
-    "pause": 30,                # seconds after Mod Organizer closed; it has crashed when started again sooner
+    "pause": 75,                # seconds after Mod Organizer closed; it crashed once when started again after 11
     "quiet_minutes": 7,         # a game that records nothing for this long is stuck
     "ready_minutes": 6,         # until a game started with a visit has to be ready
     "free_mb": 3000,            # with less free memory than this, tests stop
