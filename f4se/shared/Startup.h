@@ -6,12 +6,17 @@
 
 #include <BuildCommit.h>  // written by the ironman.plugin rule in f4se/xmake.lua
 
+#include <REX/W32/KERNEL32.h>
 #include <REX/W32/OLE32.h>
 #include <REX/W32/SHELL32.h>
 
+#include <algorithm>
+#include <array>
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string>
+#include <string_view>
 
 namespace Startup
 {
@@ -27,6 +32,19 @@ namespace Startup
 		return std::filesystem::path(documents) / "My Games" / "Fallout4" / "F4SE";
 	}
 
+	// Several copies of the game can run at once for the AI tests (plugins/ai-tests). Each has its number in IRONMAN_COPY,
+	// and logs to its own folder there. Empty in a normal game.
+	inline std::string CopyFolder()
+	{
+		std::array<char, 8> text{};
+		const auto          length = REX::W32::GetEnvironmentVariableA("IRONMAN_COPY", text.data(), static_cast<std::uint32_t>(text.size()));
+		const auto          number = std::string_view(text.data(), length < text.size() ? length : 0);
+		if (number.empty() || !std::ranges::all_of(number, [](char c) { return c >= '0' && c <= '9'; })) {
+			return {};
+		}
+		return std::format("AITests/copy-{}/", number);
+	}
+
 	// Keeps the logs of earlier game starts, and logs which commit the DLL was built from.
 	inline void Init(const F4SE::LoadInterface* a_f4se, F4SE::InitInfo a_info = {})
 	{
@@ -34,7 +52,9 @@ namespace Startup
 		const auto plugin = F4SE::PluginVersionData::GetSingleton();
 		const auto folder = LogFolder();
 		if (plugin && folder) {
-			OldLogs::Keep(*folder / std::format("{}.log", plugin->GetPluginName()));
+			static const auto name = std::format("{}{}", CopyFolder(), plugin->GetPluginName());
+			OldLogs::Keep(*folder / (name + ".log"));
+			a_info.logName = name.c_str();
 		}
 		F4SE::Init(a_f4se, a_info);
 		REX::INFO("Build: {}", BUILD_COMMIT);
