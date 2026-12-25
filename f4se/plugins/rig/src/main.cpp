@@ -413,11 +413,11 @@ namespace
 			return std::clamp(setting ? setting->GetInt() : a_default, 0, 255);
 		};
 		return std::format("{{\"color\":[{},{},{}],\"fight\":{},\"limit\":{},\"slots\":{},\"rig\":{},\"rigs\":[{}],\"guns\":[{}],\"pouches\":[{}],"
-						   "\"stimpaks\":{{\"id\":{},\"most\":{},\"carried\":{},\"pouches\":{}}},\"aid\":[{}],\"left\":{{{}}},\"carried\":[{}],\"spare\":{},\"added\":{}}}",
+						   "\"stimpaks\":{{\"id\":{},\"most\":{},\"carried\":{},\"pouches\":{}}},\"aid\":[{}],\"left\":{{{}}},\"spare\":{},\"added\":{},\"carried\":[{}]}}",
 			color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21),
 			now.On(), limitAid && hooked, slots, rig ? RigJson(*rig) : "null", carriedRigs, gunList, magazines,
-			STIMPAK, reach.at(STIMPAK), stimpak ? a_player.GetInventoryObjectCount(stimpak) : 0, setup.stimpakPouches, aid, left, carriedAid,
-			pouchItem ? a_player.GetInventoryObjectCount(pouchItem) : 0, rig ? Rules::Added(rig->layout, setup) : 0);
+			STIMPAK, reach.at(STIMPAK), stimpak ? a_player.GetInventoryObjectCount(stimpak) : 0, setup.stimpakPouches, aid, left,
+			pouchItem ? a_player.GetInventoryObjectCount(pouchItem) : 0, rig ? Rules::Added(rig->layout, setup) : 0, carriedAid);
 	}
 
 	void Send()
@@ -429,7 +429,7 @@ namespace
 		Apply(*player, LookAt(*player));  // the game is paused, so PlayerUpdate doesn't do it
 		const auto json = BuildJson(*player);
 		prisma->InteropCall(view, "showRig", json.c_str());
-		REX::INFO("sent {} bytes: {}", json.size(), json.substr(0, 700));
+		REX::INFO("sent {} bytes: {}", json.size(), json.substr(0, 1500));
 	}
 
 	void Close()
