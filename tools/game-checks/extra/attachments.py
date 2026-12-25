@@ -254,7 +254,29 @@ def magazine(id, which, parts, wanted):
         return f"The {held['name']} has room for {room}. It came with room for {before['capacity']}."
 
 
+FRESH = [20, 100]       # the smallest and largest magazine that a new EG-7P may come with
+
+
+@contextlib.contextmanager
+def other_sizes(game, kit):
+    right, FRESH[:] = FRESH[:], [9999, 9999]
+    try:
+        yield
+    finally:
+        FRESH[:] = right
+
+
+def fresh(game, kit):
+    """New copies come with random parts. Some had room for 65516 rounds."""
+    low, high = FRESH
+    rooms = [take(game, gun_of("eg7.esp", "000915"))[1]["capacity"] for _ in range(12)]
+    if not all(low <= r <= high for r in rooms):
+        raise Wrong(f"12 new EG-7Ps have room for {rooms}, but it should be {low} to {high}.")
+    return f"12 new EG-7Ps have room for {rooms}."
+
+
 if PART == 1:
+    check("eg7p-fresh", fault=other_sizes)(fresh)
     for id, (which, parts, wanted) in SMALL.items():
         magazine(id, which, parts, wanted)
     shooting("mk12-full-auto", MK12, "auto")
