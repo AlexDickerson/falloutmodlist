@@ -361,34 +361,143 @@ namespace
 	void LoadSlots(const F4SE::SerializationInterface* a_save)
 	{
 		const std::scoped_lock lock{ slotsLock };
-		loadout = {};
 		const auto read = [&](std::uint32_t& a_out) { return a_save->ReadRecordData(a_out) == sizeof(a_out); };
 
-		std::uint32_t type = 0, version = 0, length = 0;
-		while (a_save->GetNextRecordInfo(type, version, length)) {
-			if (type != SLOTS_RECORD || version != SLOTS_VERSION) {
-				continue;
+		for (auto& slot : loadout.slots) {
+			std::uint32_t form = 0, count = 0;
+			if (!read(form) || !read(count) || count > 256) {
+				REX::ERROR("the saved slots can't be read");
+				return;
 			}
-			for (auto& slot : loadout.slots) {
-				std::uint32_t form = 0, count = 0;
-				if (!read(form) || !read(count) || count > 256) {
-					REX::ERROR("the saved slots can't be read");
+			// The load order may have changed since the save. A weapon that lost a part no longer matches anyway.
+			const auto    newForm = a_save->ResolveFormID(form);
+			Slots::Weapon weapon{ newForm.value_or(0), {} };
+			for (std::uint32_t i = 0; i < count; ++i) {
+				std::uint32_t part = 0;
+				if (!read(part)) {
 					return;
 				}
-				// The load order may have changed since the save. A weapon that lost a part no longer matches anyway.
-				const auto    newForm = a_save->ResolveFormID(form);
-				Slots::Weapon weapon{ newForm.value_or(0), {} };
-				for (std::uint32_t i = 0; i < count; ++i) {
-					std::uint32_t part = 0;
-					if (!read(part)) {
-						return;
-					}
-					weapon.parts.push_back(a_save->ResolveFormID(part).value_or(0));
+				weapon.parts.push_back(a_save->ResolveFormID(part).value_or(0));
+			}
+			std::ranges::sort(weapon.parts);
+			if (form && weapon.form) {
+				slot = std::move(weapon);
+			}
+		}
+	}
+
+	// Where the player has walked inside buildings, for the floor plan. Follows the save game.
+	struct Footsteps
+	{
+		static constexpr std::uint32_t RECORD{ 'WALK' };
+		static constexpr std::uint32_t VERSION{ 1 };
+
+		static void Update(RE::PlayerCharacter& a_player, float a_delta)
+		{
+			waited += a_delta;
+			if (!inGame || waited < 0.25F) {
+				return;
+			}
+			waited = 0;
+			const auto cell = a_player.GetParentCell();
+			const auto form = cell && cell->IsInterior() ? cell->GetFormID() : 0;
+			// Going through a door can change the place and the cell at different moments, so let it settle first.
+			if (std::exchange(lastCell, form) == form && form) {
+				const std::scoped_lock lock{ mutex };
+				Explored::Walk(trails[form], FloorPlan::ToPoint(a_player.GetPosition()));
+			}
+		}
+
+		static Explored::Trail Trail(RE::PlayerCharacter& a_player)
+		{
+			const std::scoped_lock lock{ mutex };
+			const auto             cell = a_player.GetParentCell();
+			const auto             found = cell ? trails.find(cell->GetFormID()) : trails.end();
+			return found != trails.end() ? found->second : Explored::Trail{};
+		}
+
+		static void Clear()
+		{
+			const std::scoped_lock lock{ mutex };
+			trails.clear();
+			lastCell = 0;
+		}
+
+		static void Save(const F4SE::SerializationInterface* a_save)
+		{
+			const std::scoped_lock lock{ mutex };
+			if (!a_save->OpenRecord(RECORD, VERSION)) {
+				REX::ERROR("could not save where you have been");
+				return;
+			}
+			a_save->WriteRecordData(static_cast<std::uint32_t>(trails.size()));
+			for (const auto& [cell, trail] : trails) {
+				a_save->WriteRecordData(cell);
+				a_save->WriteRecordData(static_cast<std::uint32_t>(trail.size()));
+				a_save->WriteRecordData(trail.data(), static_cast<std::uint32_t>(trail.size() * sizeof(Explored::Spot)));
+			}
+		}
+
+		static void Load(const F4SE::SerializationInterface* a_save)
+		{
+			const std::scoped_lock lock{ mutex };
+			const auto             read = [&](std::uint32_t& a_out) { return a_save->ReadRecordData(a_out) == sizeof(a_out); };
+
+			std::uint32_t count = 0;
+			if (!read(count)) {
+				return;
+			}
+			for (std::uint32_t i = 0; i < count; ++i) {
+				std::uint32_t cell = 0, spots = 0;
+				if (!read(cell) || !read(spots) || spots > 100000) {
+					REX::ERROR("the saved floor plans can't be read");
+					return;
 				}
-				std::ranges::sort(weapon.parts);
-				if (form && weapon.form) {
-					slot = std::move(weapon);
+				Explored::Trail trail(spots);
+				const auto      size = static_cast<std::uint32_t>(spots * sizeof(Explored::Spot));
+				if (a_save->ReadRecordData(trail.data(), size) != size) {
+					REX::ERROR("the saved floor plans are cut off");
+					return;
 				}
+				// The load order may have changed since the save.
+				if (const auto form = a_save->ResolveFormID(cell)) {
+					trails[*form] = std::move(trail);
+				}
+			}
+			REX::INFO("loaded where you have been in {} buildings", trails.size());
+		}
+
+	private:
+		static inline std::mutex       mutex;
+		static inline Explored::Trails trails;
+		static inline std::uint32_t    lastCell{ 0 };
+		static inline float            waited{ 0 };
+	};
+
+	void SaveAll(const F4SE::SerializationInterface* a_save)
+	{
+		SaveSlots(a_save);
+		Footsteps::Save(a_save);
+	}
+
+	void Revert(const F4SE::SerializationInterface*)
+	{
+		{
+			const std::scoped_lock lock{ slotsLock };
+			loadout = {};
+		}
+		Footsteps::Clear();
+	}
+
+	void LoadAll(const F4SE::SerializationInterface* a_save)
+	{
+		Revert(a_save);
+		std::uint32_t type = 0, version = 0, length = 0;
+		while (a_save->GetNextRecordInfo(type, version, length)) {
+			if (type == SLOTS_RECORD && version == SLOTS_VERSION) {
+				LoadSlots(a_save);
+			} else if (type == Footsteps::RECORD && version == Footsteps::VERSION) {
+				Footsteps::Load(a_save);
 			}
 		}
 	}
@@ -946,7 +1055,7 @@ namespace
 		} else if (tab == "map") {
 			add("map", manager->mapData);
 			if (const auto player = RE::PlayerCharacter::GetSingleton()) {
-				const auto plan = FloorPlan::Read(*player);
+				const auto plan = FloorPlan::Read(*player, Footsteps::Trail(*player));
 				KeepSample("plan", plan);
 				data += std::format(",\"plan\":{}", plan);
 			}
@@ -1729,6 +1838,7 @@ namespace
 		{
 			original(a_player, a_delta);
 			PipboyKey::Update(a_delta);
+			Footsteps::Update(*a_player, a_delta);
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -1855,12 +1965,9 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 
 	const auto save = F4SE::GetSerializationInterface();
 	save->SetUniqueID('IMFI');
-	save->SetSaveCallback(SaveSlots);
-	save->SetLoadCallback(LoadSlots);
-	save->SetRevertCallback([](const F4SE::SerializationInterface*) {
-		const std::scoped_lock lock{ slotsLock };
-		loadout = {};
-	});
+	save->SetSaveCallback(SaveAll);
+	save->SetLoadCallback(LoadAll);
+	save->SetRevertCallback(Revert);
 	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 	return true;
 }

@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
+#include <functional>
 #include <future>
 #include <memory>
 #include <mutex>
@@ -18,8 +19,10 @@ namespace Console
 	{
 		using namespace std::chrono_literals;
 
-		// Loading a save or a cell can hold the main thread for a while.
-		constexpr auto START_TIMEOUT = 120s;
+		// Loading a save or a cell can take a while. Shorter than the 60 s that tools/game-slots waits for an answer.
+		constexpr auto START_TIMEOUT = 50s;
+		// The game can drop a task, so another one goes out after this long.
+		constexpr auto TASK_LOST = 1s;
 		constexpr auto RETRY_DELAY = 50ms;
 
 		// The game queues a command and prints its output a moment after ExecuteCommand returns.
@@ -47,13 +50,20 @@ namespace Console
 
 		struct Job
 		{
-			std::string        command;
-			std::atomic<Phase> phase{ Phase::Waiting };
-			std::promise<bool> finished;  // false if F4SE used a thread other than the main one
+			std::function<void()> work;
+			std::atomic<Phase>    phase{ Phase::Waiting };
+			std::promise<void>    finished;
 		};
 
 		Capture       capture;
 		std::uint32_t mainThread{ 0 };
+
+		// Two ways lead to the game's thread, and whichever comes first takes the job. In the menus only F4SE's tasks run.
+		// After a `coc` from the main menu no task gets through any more, but the player is updated every frame.
+		std::mutex                 waitingLock;
+		std::shared_ptr<Job>       waiting;
+		std::atomic<std::uint32_t> updateThread{ 0 };
+		std::atomic<std::uint32_t> tasksElsewhere{ 0 };
 
 		void (*OriginalPrint)(RE::ConsoleLog*, const char*, std::va_list){ nullptr };
 		void (*OriginalAddString)(RE::ConsoleLog*, const char*){ nullptr };
@@ -105,54 +115,42 @@ namespace Console
 			OriginalAddString(a_log, a_text);
 		}
 
-		void RunOnMainThread(Job& a_job)
+		void RunWaiting()
 		{
-			if (REX::W32::GetCurrentThreadId() != mainThread) {
-				a_job.finished.set_value(false);
-				return;
-			}
-
-			auto expected = Phase::Waiting;
-			if (!a_job.phase.compare_exchange_strong(expected, Phase::Running)) {
-				return;
-			}
-
+			std::shared_ptr<Job> job;
 			{
-				std::lock_guard guard(capture.lock);
-				capture.output.clear();
-				capture.lastPrint = Clock::now();
-				capture.active = true;
+				std::lock_guard guard(waitingLock);
+				job = waiting;
 			}
-			RE::Console::ExecuteCommand(a_job.command.c_str());
-			a_job.finished.set_value(true);
+			auto expected = Phase::Waiting;
+			if (job && job->phase.compare_exchange_strong(expected, Phase::Running)) {
+				job->work();
+				job->finished.set_value();
+			}
 		}
 
-		// Returns an empty string once the command has run, otherwise why it didn't.
-		std::string RunAndWait(const std::string& a_command)
+		// F4SE sometimes runs tasks on a thread that isn't the game's.
+		void OnTask()
 		{
-			const auto deadline = Clock::now() + START_TIMEOUT;
-			while (true) {
-				const auto job = std::make_shared<Job>();
-				job->command = a_command;
-				auto finished = job->finished.get_future();
-				F4SE::GetTaskInterface()->AddTask([job]() { RunOnMainThread(*job); });
-
-				if (finished.wait_until(deadline) == std::future_status::timeout) {
-					auto expected = Phase::Waiting;
-					if (job->phase.compare_exchange_strong(expected, Phase::Cancelled)) {
-						return "not run: the game did not process tasks in time (loading, paused or in the background?)";
-					}
-					// already running, so its result is still coming
-				}
-				if (finished.get()) {
-					return {};
-				}
-				if (Clock::now() > deadline) {
-					return "not run: F4SE never offered the main thread";
-				}
-				std::this_thread::sleep_for(RETRY_DELAY);
+			const auto thread = REX::W32::GetCurrentThreadId();
+			if (thread == mainThread || thread == updateThread) {
+				RunWaiting();
+			} else {
+				++tasksElsewhere;
 			}
 		}
+
+		struct PlayerUpdate
+		{
+			static void Hook(RE::PlayerCharacter* a_player, float a_delta)
+			{
+				original(a_player, a_delta);
+				updateThread = REX::W32::GetCurrentThreadId();
+				RunWaiting();
+			}
+
+			static inline REL::Relocation<decltype(&Hook)> original;
+		};
 
 		std::string CollectOutput()
 		{
@@ -189,9 +187,53 @@ namespace Console
 		       hook("ConsoleLog::AddString", REL::ID(764), AddStringDetour, &OriginalAddString);
 	}
 
+	void HookPlayer()
+	{
+		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
+		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
+	}
+
+	std::string OnMainThread(const std::function<void()>& a_work)
+	{
+		const auto job = std::make_shared<Job>();
+		job->work = a_work;
+		auto finished = job->finished.get_future();
+		{
+			std::lock_guard guard(waitingLock);
+			waiting = job;
+		}
+
+		const auto    deadline = Clock::now() + START_TIMEOUT;
+		std::uint32_t tasks = 0;
+		const auto    elsewhere = tasksElsewhere.load();
+		while (Clock::now() < deadline) {
+			++tasks;
+			F4SE::GetTaskInterface()->AddTask([]() { OnTask(); });
+			if (finished.wait_for(TASK_LOST) == std::future_status::ready) {
+				return {};
+			}
+		}
+		auto expected = Phase::Waiting;
+		if (job->phase.compare_exchange_strong(expected, Phase::Cancelled)) {
+			return std::format("not run: the game was loading, paused or stuck for {} s ({} tasks sent, {} came on other threads, player update {})",
+				START_TIMEOUT.count(), tasks, tasksElsewhere - elsewhere, updateThread != 0 ? "seen before" : "never seen");
+		}
+		finished.wait();  // it started just now
+		return {};
+	}
+
 	Mailbox::Result Run(const std::string& a_command)
 	{
-		Mailbox::Result result{ .command = a_command, .error = RunAndWait(a_command) };
+		Mailbox::Result result{ .command = a_command };
+		result.error = OnMainThread([&]() {
+			{
+				std::lock_guard guard(capture.lock);
+				capture.output.clear();
+				capture.lastPrint = Clock::now();
+				capture.active = true;
+			}
+			RE::Console::ExecuteCommand(a_command.c_str());
+		});
 		if (result.error.empty()) {
 			result.output = CollectOutput();
 		}

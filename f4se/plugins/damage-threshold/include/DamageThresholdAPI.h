@@ -18,7 +18,8 @@ namespace RE
 // To see how a hit turned out, use AddObserver instead.
 //
 // The result is: damage * damageMult - max(0, threshold * thresholdMult - thresholdReduction), and at least the
-// minimum share of damage * damageMult.
+// minimum share of damage * damageMult. Each pellet of a shot goes through this with its part of the damage and the
+// whole threshold, so a reduction counts for every pellet.
 namespace DamageThreshold
 {
 	inline constexpr std::uint32_t API_VERSION = 2;
@@ -52,7 +53,7 @@ namespace DamageThreshold
 		Kind               kind;
 		Part               part;
 		float              damage;     // the whole hit, before armor and before a shot splits into pellets
-		float              threshold;  // armor on the part plus the target's natural resistance. A spray meets it once a second
+		float              threshold;  // armor on the part plus the target's natural resistance. Every pellet meets it, and a spray once a second
 	};
 
 	// Starts neutral. Each modifier sees what the ones before it set. Negative or non-finite values count as neutral.
@@ -72,7 +73,7 @@ namespace DamageThreshold
 	{
 		Kind  kind;
 		float damage;       // before armor, for the whole shot, with the modifiers' damageMult
-		float threshold;    // before the modifiers. For a spray, one hit's part of it
+		float threshold;    // before the modifiers. For all pellets together, or one hit's part of it for a spray
 		float metThreshold; // after the modifiers, such as armor piercing. 0 if they removed all of it
 		float dealt;        // what got through
 	};

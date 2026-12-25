@@ -1,4 +1,5 @@
 #include "Mailbox.h"
+#include "Presses.h"
 
 #include <cstdio>
 #include <fstream>
@@ -32,6 +33,34 @@ namespace
 	bool Contains(const fs::path& a_path, std::string_view a_text)
 	{
 		return Read(a_path).find(a_text) != std::string::npos;
+	}
+
+	void CheckPresses()
+	{
+		using namespace Presses;
+		const auto sprint = Parse("Forward+Sprint 3");
+		Check(sprint && sprint->buttons == std::vector<Button>{ { "Forward" }, { "Sprint" } } && sprint->seconds == 3.0, "read two controls");
+		const auto key = Parse("78");
+		Check(key && key->buttons == std::vector<Button>{ { "", 78 } } && key->seconds == 0.1, "read a key by number");
+		const auto accept = Parse("13:Accept 0.5");
+		Check(accept && accept->buttons == std::vector<Button>{ { "Accept", 13 } }, "read a key with a menu's name for it");
+		Check(!Parse("") && !Parse("Sprint x") && !Parse("Sprint 0") && !Parse("Sprint 61") && !Parse("A++B") && !Parse("a:B"), "refuse bad orders");
+
+		Schedule tap;
+		tap.Add(*Parse("PrimaryAttack 0.01"), 10.0);
+		auto events = tap.Frame(10.05);
+		Check(events.size() == 1 && events[0].value == 1.0f && events[0].held == 0.0f, "a tap shorter than a frame still goes down");
+		events = tap.Frame(10.07);
+		Check(events.size() == 1 && events[0].value == 0.0f && events[0].held > 0.0f && tap.Idle(), "and comes up in the next frame");
+
+		Schedule both;
+		both.Add(*sprint, 0.0);
+		Check(both.Frame(0.0).size() == 1 && both.Frame(0.1).size() == 1, "the second button waits");
+		events = both.Frame(0.25);
+		Check(events.size() == 2 && events[0].held > 0.0f && events[1].held == 0.0f && events[1].button.control == "Sprint", "then goes down");
+		Check(both.Frame(3.1).size() == 2 && !both.Idle(), "the last one is held for the whole time");
+		events = both.Frame(3.3);
+		Check(events.size() == 2 && events[0].value == 0.0f && events[1].value == 0.0f && both.Idle(), "both come up together");
 	}
 }
 
@@ -81,6 +110,8 @@ int main()
 	Check(!box.Take() && Contains(root / "outbox" / "old.json", "before the game started"), "drop old requests");
 	Check(Contains(root / "outbox" / "crashed.json", "crashed"), "report a crash");
 	Check(!fs::exists(root / "ready.json"), "clear the ready file");
+
+	CheckPresses();
 
 	fs::remove_all(root);
 	std::printf(failures ? "%d failed\n" : "all passed\n", failures);

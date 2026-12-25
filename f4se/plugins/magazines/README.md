@@ -8,10 +8,16 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 - With no spares left, the gun reloads from loose ammo at normal speed.
 - A gun put away during a fight has the same rounds in it when you draw it again.
 - After 5 seconds without combat and without a shot, everything is topped up. The magazine in the gun is not; reload for that.
-- The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is a spare you have no rounds for. `bShowIcons=0` shows their number instead.
+- The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is one you used up in this fight. A spare your ammo can't fill isn't shown. With no spares at all, the counter shows 0. `bShowIcons=0` shows their number instead.
 - It only applies to the player.
 
 `F4SE/Plugins/Magazines.ini` sets the numbers. It is read each time a save loads.
+
+## Reloading an empty gun by itself
+
+The switch "Reload an empty gun by itself" is in the mod settings menu (MCM) under Magazines, and applies when the pause menu closes. It is off by default: an empty gun waits for the reload key. MCM keeps the change in `MCM/Settings/Magazines.ini`.
+
+The base game reloads by itself. The mod [Manual Reload](https://www.nexusmods.com/fallout4/mods/76076) in the list stops that and plays the dry fire sound. With the switch on, this plugin starts the game's own reload a quarter of a second after the gun is empty, if there is ammo for it. That covers guns without magazines and a gun that is drawn empty. It leaves out guns that are cranked, such as the laser musket, and VATS. After three reloads that left the gun empty, it waits for the key.
 
 ## Guns without magazines
 
@@ -34,8 +40,9 @@ The game takes a round from the inventory only when it is fired, so the plugin n
 | `ReloadCompleteHandler` | Tells a finished reload from drawing a gun, which also fills it |
 | The condition for reloading | Refuses a reload to an emptier magazine. Ammo Switch hooks the same call and both run |
 | The function that feeds the ammo counter | Shows the number of spare magazines as the reserve |
+| `PlayerControls::DoAction`, called and not hooked | Starts the reload of an empty gun, as Ammo Switch does |
 | `HUDMenu::AdvanceMovie` | Draws the icons into the counter's clip and hides the number. Needs no change to `HUDMenu.swf`; if the clip isn't found, the number stays |
 
 Magazines are stored in the F4SE save file only while a fight is tracked. Removing the plugin loses nothing.
 
-Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each start and end of tracking and for each reload or draw in between, with the rounds in every spare.
+Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each gun taken in hand, for each start and end of tracking, and for each reload or draw in between, with the rounds in every spare.

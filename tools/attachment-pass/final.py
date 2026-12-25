@@ -1,0 +1,247 @@
+import os,sys
+if os.environ.get('PYTHONHASHSEED')!='0': os.environ['PYTHONHASHSEED']='0';os.execv(sys.executable,[sys.executable]+sys.argv)
+from build3 import *
+import csv,hashlib
+OUTR={'OMOD':{},'MISC':{},'COBJ':{},'LVLI':{}}
+LOG=[]
+SLUGS={('weaponbalance.esp',0x901),('weaponbalance.esp',0x902),('weaponbalance.esp',0x903)}
+nonu=lambda k:[w for w in FW[k] if not uniq(w)and 'TestGun' not in W[w]['ed'] and want(w)]
+# The Combined Arms AKM sets its fire mode in two slots, so a semi part in one left the other's switch in place. Only its
+# receiver slot does it now; the parts of the other one stay on the guns that have them, and do nothing.
+IDLE={('combinedarmsnv.esp',0x9665),('combinedarmsnv.esp',0x9666)}
+# The Laser Musket's capacitors set how often it can be cranked. That is its magazine, so they stay as they are (Alex).
+CRANK={('fallout4.esm',i) for i in (0x2C0D3,0x4455F,0x44560,0xA0667,0xA0668)}
+for d in (KEEP,CLONE,MAKE,SOFT):
+    for k in CRANK: d.pop(k,None)
+typ={}
+for k,m in KEEP.items(): typ[k]=m
+for k,(s_,m) in MAKE.items(): typ[k]=m
+def wanted(k,m):
+    ws=nonu(k) or [w for w in FW[k] if want(w)]
+    if m=='semi': return any('semi' in want(w) for w in ws) or not ws
+    if m in('auto','both'): return any('auto' in want(w) for w in ws) or not ws
+    if m=='burst': return any('burst' in want(w) for w in ws) or not ws
+    return True
+OFFER={}   # (gun,slot) -> kept choices
+newrec=[]  # (source,mode,id)
+nid=0x800
+# form IDs stay the same between builds: ids.json is part of the source
+import json
+IDS={tuple(k):v for k,v in json.load(open('ids.json'))} if os.path.exists('ids.json') else {}
+def fid(*key):
+    if key not in IDS: IDS[key]=max(list(IDS.values())+[0x7F0])//16*16+16
+    return IDS[key]
+for s_,m in sorted(NEW): newrec.append((s_,m,fid('receiver',s_[0],s_[1],m)))
+cand={k:m for k,m in typ.items() if m!='one' and wanted(k,m) and k not in IDLE}
+allc=[(FW[k],O[k]['ap'],k,m) for k,m in cand.items()]+[(FW[s_],O[s_]['ap'],('new',i),m) for s_,m,i in newrec]
+for ws,a,k,m in allc:
+    for w in ws: OFFER.setdefault((w,a),{})[k]=m
+choice=set()
+for v in OFFER.values():
+    if len(set(v.values()))>1: choice|=set(v)
+def norm(k,m,base=None):
+    """properties of a receiver that is kept: fire mode and handling only"""
+    pl=props(k);f=O[k]['full'];sem=COMPW.get(k,(set(),0))[0]
+    drop={7,8,10,29,30,79,83,90}
+    if 'semi' in COMPW.get(k,(set(),0))[0] and m!='one': drop|={2,3}
+    if TIER.search(f) and m in('one','semi','autoonly'): drop|=ST
+    if m=='one' and not TIER.search(f): return pl
+    return [q for q in pl if pid(q[1]) not in drop]
+def addkw(pl,m,k):
+    if m in KWS:
+        pl=list(pl)
+        # SelectFire.esp 000810 + n sets a burst of n rounds; without it a burst is 3
+        for i in KWS[m]+((0x810+rounds(k),) if m!='auto' and rounds(k)!=3 else ()):
+            if not hasform([q for q in pl if len(q)==2],('selectfire.esp',i)): pl.append(kwprop(('selectfire.esp',i)))
+    return pl
+def isautop(q): return len(q)==2 and pid(q[1])==25
+def semi_from(k):
+    drop={AUTOKW}|{('fallout4.esm',x) for x in ()}
+    out=[]
+    for q in norm(k,'semi'):
+        if isautop(q): continue
+        if pid(q[1])==31 and key(q[0],struct.unpack_from('<I',q[1],12)[0]) in SEMIDROP: continue
+        out.append(q)
+    if all(baseauto(w) for w in FW[k]):
+        out.append(('',struct.pack('<B3xB3xH2x',2,0,25)+struct.pack('<III',0,0,0)))
+        if any(AUTOKW in W[w]['kw'] for w in FW[k]): out.append(kwprop(AUTOKW,1))
+    return [q if q[0] else q for q in out]
+def auto_from(k):
+    out=[q for q in norm(k,'autoonly') if not isautop(q)]
+    out.append(('',struct.pack('<B3xB3xH2x',2,0,25)+struct.pack('<III',1,0,0)))
+    return out+[kwprop(x) for x in db['KYWD'] if kw(x) in('s_30_Auto','WeaponTypeAutomatic','dn_HasReceiver_Automatic') and x[0]=='fallout4.esm']
+SEMIDROP={k for k in db['KYWD'] if kw(k) in('WeaponTypeAutomatic','VATSWeaponLongBurst','s_30_Auto','dn_HasReceiver_Automatic','dn_HasReceiver_Automatic1','dn_HasReceiver_Automatic2')}|{AUTOKW}
+_pp=packprop
+def packprop2(p,x): return x if p=='' else _pp(p,x)
+import build3;build3.packprop=packprop2
+def build_all():
+    LOG.clear()
+    for t in OUTR: OUTR[t].clear()
+    LN={}
+    nm_=lambda k,m: (O[k]['full'].replace('Reciever','Receiver') if not TIER.search(O[k]['full']) else 'Standard') if m=='one' else mn(k,m)
+    # kept
+    for k,m in KEEP.items():
+        if m=='one' and not TIER.search(O[k]['full']) and k not in CLONE.values(): continue
+        OUTR['OMOD'][k]=omod(k,addkw(norm(k,m),m,k),nm_(k,m),md(k,m))
+        LN[k]=O[k]['lnam']
+    for k,(s_,m) in MAKE.items():
+        pl=semi_from(s_) if m=='semi' else auto_from(s_) if m=='autoonly' else addkw(norm(s_,m),m,s_)
+        OUTR['OMOD'][k]=omod(k,pl,mn(s_,m),md(s_,m));LN[k]=O[k]['lnam']
+    for k,s_ in CLONE.items():
+        m=KEEP[s_];ln=O[s_]['lnam'] if O[s_]['lnam'] and O[k]['lnam'] else None
+        OUTR['OMOD'][k]=omod(k,addkw(norm(s_,m),m,s_),nm_(s_,m),md(s_,m),ln)
+        LOG.append((k,'receiver','became "%s"'%nm_(s_,m)))
+    for k,(m,_) in SOFT.items():
+        a=isauto(k) or (modes_of(k)=='auto' and m!='one')
+        t=(TIER.search(O[k]['full']) or a and k not in used and re.search('automatic',O[k]['full'],re.I)) and k not in CONV
+        if a and m=='semi': m2='semi'
+        else: m2=m
+        pl=props(k)
+        if a and m2=='semi': pl=semi_from(k);a=False;t=True
+        if t: pl=[q for q in pl if pid(q[1]) not in (ST|(set() if a else HANDLE))]
+        if a: pl=addkw(pl,m2,k)
+        if t or (a and m2 in KWS): OUTR['OMOD'][k]=omod(k,pl,((mn(k,m2) if m2 in MN else 'Standard') if t else None),(md(k,m2) if t else None))
+        LOG.append((k,'conversion' if k in CONV else 'receiver','no longer offered'+(', became "%s"'%MN.get(m2,'Standard') if t else ', unchanged on guns that have it')))
+    # new records
+    for s_,m,i in newrec:
+        pl=semi_from(s_) if m=='semi' else addkw(norm(s_,m) if isauto(s_) or all(baseauto(w) for w in FW[s_]) else auto_from(s_),m,s_)
+        tag={'semi':'Semi','auto':'SelectFullAuto','burst':'SelectBurst'}[m]+'_%03X'%i
+        me=(NAME.lower(),i);l=O[s_]['lnam'];ml=(NAME.lower(),i+1) if l else None
+        OUTR['OMOD'][me]=omod(s_,pl,mn(s_,m),md(s_,m),ml,'IronMan_Receiver_'+tag)
+        if l: OUTR['MISC'][ml]=misc(l,mname(s_,l,m),'IronMan_Loose_Receiver_'+tag)
+        src=next((c for x in [s_]+[k for k,v in CLONE.items() if v==s_] for c,_ in C[x]),None)
+        if ('new',i) in choice and src: OUTR['COBJ'][(NAME.lower(),i+2)]=cobj(src,me,'IronMan_co_Receiver_'+tag)
+        elif ('new',i) in choice: print('no recipe source',O[s_]['ed'])
+    # auto parts that are not receivers, and unique receivers
+    for k in (SF|A):
+        if k not in FW or k in OUTR['OMOD'] : continue
+        if k in SF and (not isreg(k) or protected(k) or k in KEEP) :
+            u=set().union(*[want(w) or set() for w in FW[k]]);m='both' if {'auto','burst'}<=u else 'burst' if 'burst' in u else 'auto'
+            if not isauto(k) and not all(baseauto(w) for w in FW[k]): print('SF part without auto',O[k]['ed']);continue
+            OUTR['OMOD'][k]=omod(k,addkw(props(k),m,k))
+    # the Spitfire SCAMP is full auto by itself; its own unique part carries the switch
+    k=[k for k in O if O[k]['ed']=='00Dakmod_Legendary_Weapon_ScampSpitfire'][0]
+    OUTR['OMOD'][k]=omod(k,addkw(props(k),'auto',k))
+    for k in IDLE:
+        OUTR['OMOD'][k]=omod(k,[],'Standard',MD['one'])
+    k=('combinedarmsnv.esp',0xf9e)     # the automatic keyword for perks came from the other slot
+    OUTR['OMOD'][k]=omod(k,addkw(norm(k,'auto'),'auto',k)+[kwprop(('fallout4.esm',303266))],MN['auto'],MD['auto'])
+    # recipes
+    retire={}
+    for k in FW:
+        c=cat(k)
+        if c=='receiver':
+            if k in choice or k in CRANK: continue
+            if k in LEFTP and not C[k]: continue
+            retire[k]='conversion' if rconv(k) else 'receiver'
+        elif c in('paint','charm','reticle','dial','perk') and k not in CONV: retire[k]=c
+        elif k in CONV or k in MIXR:
+            if ammo_of(k) in SLUGS: continue
+            if 'Cazador' in O[k]['apn'] or O[k]['apn'] in KEEPAMMO: continue
+            retire[k]='conversion'
+        elif c=='ammo':
+            if SHELL.search(O[k]['full']): continue
+            retire[k]='ammo'
+    for g,v in groups().items():
+        v=[k for k in v if k not in retire]
+        if len(v)<2: continue
+        b=min(v,key=lambda k:(-len(defuse[k]),-len(used[k]),0 if re.search('black',O[k]['full'],re.I) else 1 if not CX.search(O[k]['full']) else 2,O[k]['full']))
+        for k in v:
+            if k!=b: retire[k]='color'
+    for k,c in retire.items():
+        for r,_ in C[k]: OUTR['COBJ'][r]=cobj(r)
+        if not any(x[0]==k for x in LOG): LOG.append((k,c,'no longer offered' if C[k] else 'had no recipe'))
+    # one recipe for each offered receiver
+    DONOR=set()
+    for k in sorted((k for k in choice if k[0]!='new')):
+        if isinstance(k,tuple) and k[0]=='new': continue
+        if C[k]:
+            for r,_ in C[k][1:]: OUTR['COBJ'][r]=cobj(r)
+        else:
+            src=KEEP.get(k) and [c for x,v in CLONE.items() if v==k for c,_ in C[x]] or []
+            if not src: src=[c for x in FIT[next(iter(FW[k]))] if O[x]['ap']==O[k]['ap'] and x not in choice for c,_ in C[x]]
+            src=[r for r in src if r not in DONOR]  # a recipe can only be handed to one receiver
+            if src: DONOR.add(src[0]);OUTR['COBJ'][src[0]]=cobj(src[0],k)
+            else:
+                NOREC.append(k)
+                sib=[c for w in FW[k] for x in FIT[w] if O[x]['ap']==O[k]['ap'] and x in choice for c,_ in C[x][:1]] or TEMPLATE
+                i=fid('recipe',k[0],k[1],'')
+                OUTR['COBJ'][(NAME.lower(),i)]=cobj(sib[0],k,'IronMan_co_Receiver_%03X'%i)
+        l=O[k]['lnam']
+        if l and l in db['MISC']: OUTR['MISC'][l]=misc(l,mname(k,l,typ[k]))
+    return retire
+def mname(k,l,m):
+    p,raw,dd,f=db['MISC'][l][-1];o=txt(p,first(dd).get('FULL'));f=O[k]['full']
+    ws=sorted(FW[k],key=lambda w:(uniq(w),W[w]['ed']));g=W[ws[0]]['full']
+    if o.lower().endswith(f.lower()) and len(o)>len(f)+2 and '[' not in o: g=o[:-len(f)].strip(' -:')
+    return g+' Receiver - '+mn(k,m)
+SHELL=rx(r'slug|buckshot|standard')
+KEEPAMMO={'ap_EG7_Mag'}
+MIXR={k for k in MIX if not nonu(k) or all(NAT[w]!=ammo_of(k) for w in FW[k] if not uniq(w))}|{k for k in MIX if 'aliber' in O[k]['apn']}|{k for k in MIX if 'Ammo Kit' in O[k]['full']}
+LEFTP=set().union(*[c for a,c,g,_ in LEFT]) if LEFT else set()
+NOREC=[]
+TEMPLATE=[k for k in db['COBJ'] if ed('COBJ',k)=='co_mod_MK16_Receiver_Automatic1']
+def rconv(k):
+    # a receiver that leaves the gun's own round in place on a gun whose standard receivers change it
+    return k in CONV or not ammo_of(k) and all(wammo(w)!=NAT[w] and any(ammo_of(x)==NAT[w] and O[x]['ap']==O[k]['ap'] for x in FIT[w]) for w in FW[k])
+def lists(retire):
+    drop=0;emp=[]
+    byl=defaultdict(set)
+    for k in retire:
+        l=O[k]['lnam']
+        if l:byl[l].add(k)
+    shared={O[k]['lnam'] for k in FW if k not in retire and O[k]['lnam']}
+    for L,v in db['LVLI'].items():
+        p,raw,dd,f=v[-1];s_=subs(dd)
+        if not any(t==b'LVLO' and (lambda l:l in byl and l not in shared)(key(p,struct.unpack_from('<I',x,4)[0])) for t,x in s_): continue
+        out=[];n=0;ch=False;seen=set();skip=False
+        for t,x in s_:
+            if t==b'LVLO':
+                l=key(p,struct.unpack_from('<I',x,4)[0]);skip=False
+                if l in byl and l not in shared:
+                    ch=True;drop+=1;rep=None
+                    for k in byl[l]:
+                        t_=CLONE.get(k)
+                        if t_ and t_ in choice and O[t_]['lnam']: rep=O[t_]['lnam']
+                    if rep and rep not in seen: seen.add(rep);x=x[:4]+P4(rep)+x[8:];out.append((t,x));n+=1
+                    else: skip=True
+                    continue
+                n+=1;x=x[:4]+m4(p,x[4:8])+x[8:]
+            elif t==b'COED':
+                if skip: continue
+                x=m4(p,x[:4])+x[4:] 
+                if x[4:8]!=b'\0\0\0\0': coed.append(L)
+            elif t==b'LLKC': x=pairs(p,x)
+            elif t in(b'LVLG',b'LVSG'): x=m4(p,x)
+            elif t==b'ONAM': x=rawtext(p,x)+b'\0'
+            out.append((t,x))
+        if ch:
+            out=[(t,bytes([n]) if t==b'LLCT' else x) for t,x in out if not(t==b'LLCT' and n==0)]
+            if n==0: emp.append(ed('LVLI',L))
+            OUTR['LVLI'][L]=(raw,f,b''.join(sub(t,x) for t,x in out))
+    return drop,emp
+coed=[]
+def write(path):
+    ordr=[p for p in ORD if p in REFS and p!=NAME.lower()];miss=REFS-set(ordr)-{NAME.lower()};assert not miss,miss
+    R.ix={p:i for i,p in enumerate(ordr)};R.ix[NAME.lower()]=len(ordr)
+    rt=build_all();lists(rt)
+    body=b'';n=0
+    for t in('MISC','OMOD','LVLI','COBJ'):
+        b=b''
+        for k in sorted(OUTR[t],key=lambda k:(R.ix[k[0]],k[1])):
+            raw,f,d=OUTR[t][k];b+=t.encode()+struct.pack('<III',len(d),f&~0x40000,R(k))+raw[16:24]+d;n+=1
+        if b: body+=b'GRUP'+struct.pack('<I4sIII',len(b)+24,t.encode(),0,0,0)+b
+    h=sub('HEDR',struct.pack('<fII',1.0,n+4,max(IDS.values())+16))+sub('CNAM',b'Claude for Alex\0')+sub('SNAM',b'One receiver per fire mode; camos, charms, reticles, dials, perk/ammo parts, color duplicates and caliber conversions leave the workbench and loot.\0')
+    for p in ordr: h+=sub('MAST',DISP[p].encode('cp1252')+b'\0')+sub('DATA',b'\0'*8)
+    open(path,'wb').write(b'TES4'+struct.pack('<IIIIHH',len(h),0x200,0,0,131,0)+h+body)
+    return ordr
+if __name__=='__main__':
+    rt=build_all();NOREC.clear();d=lists(rt)
+    REFS.add('fallout4.esm')
+    for t in OUTR: REFS.update(k[0] for k in OUTR[t])
+    o=write('IronManAttachments.esp')
+    print('masters',len(o),'size',os.path.getsize('IronManAttachments.esp'),{t:len(v) for t,v in OUTR.items()},'list entries',d)
+    print('retired',Counter(rt.values()),'with recipe',Counter(c for k,c in rt.items() if C[k]));print('choices',Counter(cand[k] if k in cand else 'new' for k in choice),'NOREC',[O[k]['ed'] for k in NOREC],'coed',len(coed))
+    json.dump(sorted([list(k),v] for k,v in IDS.items()),open('ids.json','w'))
+    json.dump(sorted([list(k),m] for k,m in {**typ,**ROLES}.items()),open('roles.json','w'))
+    pickle.dump((rt,LOG,choice,typ,newrec,dict(OUTR['COBJ'])and None),open('final.pkl','wb'))

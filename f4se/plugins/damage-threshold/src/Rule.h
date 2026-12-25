@@ -72,7 +72,7 @@ namespace Rule
 	// its six parts.
 	Threshold ThresholdOf(std::span<const Piece> a_worn, const Ratings& a_resistances, Part a_part, Kind a_kind);
 
-	// Share of the damage that gets through. a_damage is the whole hit, before the game splits a shot into pellets.
+	// Share of the damage that gets through. a_damage is what meets the threshold together, see Together.
 	float Through(float a_damage, float a_threshold, float a_minimum);
 
 	// Changes to a hit from other plugins, such as armor-piercing ammo. Negative or non-finite values count as neutral.
@@ -98,6 +98,10 @@ namespace Rule
 	// almost any armor would stop it. The rate was measured in the game: every 100 ms for the Flamer and the Cryolator,
 	// whatever delay between shots their records name.
 	inline constexpr float SPRAY_HITS_PER_SECOND = 10.0f;
+
+	// Each pellet of a blast has to defeat the armor on its own. a_damage is the whole blast, or one hit of a spray. The
+	// result is what meets the threshold together: one pellet, or a second of the spray.
+	float Together(float a_damage, float a_hitsPerSecond, std::uint32_t a_pellets);
 
 	// One damage type of a hit: its damage before armor, and the share the game and the rule let through.
 	struct TypedDamage

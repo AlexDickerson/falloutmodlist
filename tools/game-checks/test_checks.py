@@ -1,0 +1,327 @@
+"""The checks against a made-up game that follows the same rules. python -m pytest"""
+import json
+import os
+import re
+
+import pytest
+
+import check
+import checks
+import session
+
+SETTINGS = {"fSprintActionPointsDrainMult": 1.0, "fAVDHealthStartEndMult": 0.0, "fHealthEnduranceMult": 0.0, "fHealthEnduranceOffset": 0.0}
+WORN = {"00000944": 30.0, "00000826": 50.0}
+KIT = [{"plugin": "mwiim4.esp", "id": "000001", "label": "M4A1"}, {"plugin": "Fallout4.esm", "id": "01F278", "count": 600, "label": "5.56"}]
+
+
+class FakeSlots:
+    """Plays the part of game-slots and of the game behind it."""
+
+    def __init__(self, tmp):
+        self.c = {"logs": tmp, "manager": tmp / "MO" / "ModOrganizer.exe", "profile": "AI Tests"}
+        self.tmp, self.time, self.released, self.profile = tmp, 0.0, [], tmp / "MO" / "profiles" / "AI Tests"
+        (self.profile / "saves").mkdir(parents=True)
+        (self.profile / "settings.ini").write_text("[General]\nLocalSaves=true\n")
+        self.place, self.menus, self.saved, self.loads = [-496, -424, 0], ["HUDMenu"], None, True
+        self.av = dict(health=500.0, actionpoints=0.0, carryweight=0.0, strength=5.0, endurance=5.0, agility=5.0)
+        self.gs, self.items, self.cell, self.level = dict(SETTINGS), {}, "0009BD2A", 1
+        self.ap, self.sprint, self.gun, self.loaded, self.mode = 100.0, 0.0, None, 30, 2
+        self.kit_gives, self.burst, self.first_person = KIT, 3, False
+        self.av["damageresist"], self.worn, self.shooter, self.health_of, self.aimed = 0.0, 0.0, None, {"00000B7E": 180.0, "00000B78": 380.0}, None
+        self.gs["fDamageWeaponMult"] = 1.0
+        for name in checks.OURS:
+            self.write(name, "ready")
+
+    def write(self, plugin, text, level="I"):
+        with open(self.tmp / f"{plugin}.log", "a", encoding="utf-8") as f:
+            f.write(f"[00:00:00.000] [1] [{level}] {text}\n")
+
+    def installed(self): return {"version": "abcd1234", "files": {}}
+    def claim(self, who, what, minutes, wait): return "c1", {}
+    def start(self, claim, visit): return []
+    def renew(self, claim, minutes): pass
+    def stop(self, claim, out): pass
+    def release(self, claim): self.released.append(claim)
+    def slot(self, claim, copy): return copy
+    def copy(self, slot): return self.tmp / "copy-1"
+    def send(self, claim, lines, copy, seconds):
+        return {"error": "", "results": [{"error": "", "output": str(self.answer(line))} for line in lines]}
+
+    def ap_max(self): return 50 + 10 * self.av["endurance"] + self.av["actionpoints"]
+
+    def wait(self, seconds):
+        self.time += seconds
+        running = min(self.sprint, seconds)
+        self.sprint -= running
+        self.ap -= running * 10 * self.gs["fSprintActionPointsDrainMult"]
+        self.ap = min(self.ap_max(), self.ap + (seconds - running) * (1 + self.av["agility"]))
+
+    def health(self):
+        more = self.av["endurance"] * (self.gs["fAVDHealthStartEndMult"] + self.level * self.gs["fHealthEnduranceMult"])
+        return self.av["health"] + more
+
+    def state(self):
+        gun = self.gun and {"id": self.gun, "loaded": self.loaded, "capacity": 30, "carried": self.items.get(self.ammo(), 0)}
+        return json.dumps({"time": self.time, "paused": len(self.menus) > 1, "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
+                           "carry_weight": 175 + 10 * self.av["strength"] + 5 * self.av["endurance"] + self.av["carryweight"], "drawn": True, "gun_state": 0, "place": self.place, "gun": self.gun and gun})
+
+    # In this game, a gun is known by the last six digits of its number, and the M4A1 has no burst.
+    def ammo(self): return "00000FAF" if self.gun == "00000F99" else "0001F278"
+
+    def next_mode(self):
+        self.mode = (self.mode + 1) % 3
+        if self.gun == "00000001" and self.mode == 1: self.mode = 2
+        self.write("SelectFire", f"weapon {self.gun} is now in {['Semi-auto', '3-round burst', 'Full auto'][self.mode]}")
+
+    def fire(self, seconds):
+        shots = min(self.loaded, [1, self.burst, max(1, round(seconds * 12))][self.mode])
+        self.loaded -= shots
+        self.items[self.ammo()] -= shots
+        self.loaded = self.loaded or min(30, self.items[self.ammo()])
+
+    def hit(self, target, weapon, damage, pellets=1):
+        fields = ["1", "gun", "a", target, f"gun [{weapon}]", "1", "ammo", "0", f"{pellets}", "torso", "0", "0", "1", "0", "0", "0", "0", f"{damage}", f"{self.time}"]
+        with open(self.tmp / "DamageThreshold-hits.tsv", "a", encoding="utf-8") as f:
+            f.write(("armor\t" + "\t".join(fields) + "\n") * pellets)
+
+    def distance(self): return abs(700 - round(self.place[1]))
+
+    def actors(self):
+        near = [dict(id=i, health=h, dead=h <= 0, loaded=True, distance=self.distance()) for i, h in self.health_of.items()]
+        return json.dumps(near + ([dict(id="FF000001", dead=False, loaded=True)] if self.shooter is not None else []))
+
+    def shoot(self):
+        damage = max(1, 20 if self.aimed == "00000B78" else 200 * self.gs["fDamageWeaponMult"])
+        self.health_of[self.aimed] -= damage
+        self.hit(f"x ref {self.aimed}", self.gun, damage, 1 if self.aimed == "00000B78" else 8)
+
+    def enemy(self, verb, rest):
+        if verb == "equipitem": self.shooter = rest[0]
+        elif verb == "startcombat":
+            armor = self.worn + self.av["damageresist"]
+            for _ in range(8):
+                self.time += 1
+                pellets, each = (8, 25) if self.shooter == "00000003" else (1, 65)
+                self.hit("Player ref 00000014", self.shooter, pellets * max(each * 0.05, each - armor))
+        elif verb == "disable": self.shooter = None
+        return ""
+
+    def answer(self, line):
+        verb, *rest = line.split()
+        if verb == "!actors": return self.actors()
+        if verb.endswith(".getpos"): return f"GetPos: {rest[0]} >> {0 if rest[0] == 'x' else 700}.00"
+        if verb == "!aim": self.aimed = rest[0]; return f"Chest at {self.distance() + (0 if self.first_person else 250)}"
+        if verb.startswith("FF000001."): return self.enemy(verb[9:], rest)
+        if verb == "!state": return self.state()
+        if verb == "!wait": return self.wait(float(rest[0]))
+        if verb == "!id": return f"00{rest[-1]}"
+        if verb == "!press":
+            if rest[0] == "78": self.next_mode()
+            elif rest[0] == "ReadyWeapon": self.loaded = 30
+            elif rest[0] == "PrimaryAttack" and self.aimed: self.shoot()
+            elif rest[0] == "PrimaryAttack": self.fire(float(rest[1]))
+            elif rest[0] == "Forward+Sprint": self.sprint = float(rest[1])
+        elif verb == "save":
+            self.saved = list(self.place)
+            file = self.profile / "saves" / f"{rest[0]}.fos"
+            file.write_text("x")
+            os.utime(file, (self.time + 1, self.time + 1))
+        elif verb == "load" and self.loads: self.place = self.saved
+        elif verb == "coc": self.cell = "0009BD2A" if rest[0] == "DebugRange" else "00000001"
+        elif verb == "getgs": return f"{rest[0]} >> {self.gs[rest[0]]}"
+        elif verb == "setgs": self.gs[rest[0]] = float(rest[1])
+        elif verb == "cgf" and "Person" in line: self.first_person = "First" in line
+        elif verb == "cgf": self.menus = ["HUDMenu"]
+        elif verb == "00000801.activate":
+            self.menus = ["HUDMenu", "ExamineMenu"]
+            self.av["carryweight"] = 5000
+            for e in self.kit_gives: self.items[f"00{e['id']}"] = max(self.items.get(f"00{e['id']}", 0), e.get("count", 1))
+        elif verb.startswith("player."):
+            return self.player(verb[7:], rest)
+        return ""
+
+    def player(self, verb, rest):
+        if verb == "setpos": self.place[" xy".index(rest[0]) - 1] = float(rest[1])
+        if verb == "getangle": return "GetAngle: Z >> 0.00"
+        if verb == "getav": return f"GetActorValue: x >> {self.av[rest[0]]}"
+        if verb == "setav": self.av[rest[0]] = float(rest[1])
+        elif verb == "modav": self.av[rest[0]] += float(rest[1])
+        elif verb == "damageav": self.ap -= float(rest[1])
+        elif verb == "setlevel": self.level = int(rest[0])
+        elif verb == "getitemcount": return f"GetItemCount: a (1) >> {self.items.get(rest[0], 0)}.00"
+        elif verb in ("additem", "removeitem"):
+            self.items[rest[0]] = self.items.get(rest[0], 0) + int(rest[1]) * (1 if verb == "additem" else -1)
+            if verb == "additem" and rest[0] == "00000001": self.items["0001F278"] = self.items.get("0001F278", 0) + 4      # a gun brings rounds
+        elif verb == "unequipitem": self.gun = None
+        elif verb == "unequipall": self.gun, self.worn = None, 0.0
+        elif verb == "placeatme": self.shooter = ""
+        elif verb == "equipitem" and rest[0] in (*WORN, "0001EED7"): self.worn = WORN.get(rest[0], 0.0)
+        elif verb == "moveto":
+            self.place = [0, 700, 0]
+            self.health_of.update({"00000B7E": 180.0, "00000B78": 380.0})
+        elif verb == "equipitem" and self.gun != rest[0]:
+            self.gun, self.loaded, self.mode = rest[0], 30, 2
+            carried = self.items.get("0001F278", 0)
+            self.write("Magazines", f"in hand: gun 1, ammo 2, {carried} carried, {min(4, -(-(carried - 30) // 30))} magazines shown")
+        return ""
+
+
+@pytest.fixture
+def fake(tmp_path, monkeypatch):
+    monkeypatch.setattr(session.Game.reload, "__defaults__", (lambda _: None,))      # no real waiting
+    return FakeSlots(tmp_path)
+
+
+def play(fake, only=None, prove=False):
+    chosen = [c for c in checks.CHECKS if not only or c.id in only]
+    return check.play(fake, chosen, [dict(e) for e in KIT], fake.tmp / "out", prove, say=lambda _: None, clock=lambda: 0)["results"]
+
+
+def test_all_pass_and_every_check_notices_its_fault(fake):
+    results = play(fake, prove=True)
+    assert {k: r["note"] for k, r in results.items() if r["state"] not in ("passed", "partly")} == {}
+    assert {k: r["with_fault"] for k, r in results.items() if not r["notices_fault"]} == {}
+    assert len(results) == len(checks.CHECKS)
+    assert fake.released == ["c1"]
+
+
+@pytest.mark.parametrize("break_it, id, says", [
+    (lambda f: f.av.update(health=100), "health-500", "is 100, but should be 500"),
+    (lambda f: f.write("DerivedStats", "function not as expected", "E"), "plugins", "DerivedStats: function not as expected"),
+    (lambda f: (f.tmp / "Magazines.log").unlink(), "plugins", "Magazines didn't load"),
+    (lambda f: (f.tmp / "crash-2026.log").write_text("x"), "util-load", "crash log"),
+    (lambda f: setattr(f, "burst", 4), "burst-three", "a tap fired 4"),
+    (lambda f: setattr(f, "kit_gives", KIT[:1]), "test-kit", "1 of 2 items: 5.56"),
+])
+def test_faults_in_the_list(fake, break_it, id, says):
+    break_it(fake)
+    result = play(fake, [id])[id]
+    assert result["state"] == "failed" and says in result["note"]
+
+
+def test_a_game_that_does_not_start(fake):
+    fake.start = lambda claim, visit: ["copy 1: the game closed or crashed before the end"]
+    assert play(fake)["util-load"]["state"] == "failed"
+    assert fake.released == ["c1"]
+
+
+def test_a_game_that_stops_answering(fake):
+    def send(*_):
+        raise check.Trouble("copy 1 of this claim isn't running")
+    fake.send = send
+    results = play(fake)
+    assert list(results) == ["util-load"] and results["util-load"]["state"] == "failed"
+
+
+def test_an_open_menu_is_not_a_failure_of_the_list(fake):
+    fake.menus.append("PauseMenu")
+    result = play(fake, ["burst-three"])["burst-three"]
+    assert result["state"] == "unknown" and "PauseMenu" in result["note"]
+
+
+def test_nothing_is_saved_in_a_profile_without_its_own_saves(fake):
+    (fake.profile / "settings.ini").write_text("[General]\nLocalSaves=false\n")
+    assert play(fake, ["stats-save"])["stats-save"]["state"] == "unknown"
+    assert fake.saved is None
+
+
+def test_a_load_that_does_nothing_is_noticed(fake):
+    fake.loads = False
+    game = session.Game(fake, "c1", 0)
+    with pytest.raises(session.CantTell):
+        game.reload(sleep=lambda _: None)
+
+
+def test_the_right_number_of_rounds_although_the_game_removes_too_few(fake):
+    answer, short = fake.answer, []
+
+    def stingy(line):
+        verb, *rest = line.split()
+        if verb == "player.removeitem" and not short:
+            short.append(line)
+            line = f"{verb} {rest[0]} 6"
+        return answer(line)
+    fake.answer = stingy
+    fake.items["0001F278"] = 600
+    session.Game(fake, "c1", 0).carry("0001F278", 75)
+    assert short and fake.items["0001F278"] == 75
+
+
+def test_an_error_of_the_check_is_not_a_failure_of_the_list(fake):
+    fake.answer = lambda line: "not in this game"
+    assert play(fake, ["burst-three"])["burst-three"]["state"] == "unknown"
+
+
+MY_FILE = """from checks import Wrong, check, stat
+
+
+@check("my-luck", fault=stat("luck", 1))
+def luck(game, kit):
+    if (found := game.number("player.getav luck")) != 1:
+        raise Wrong(f"Luck is {found:g}, but should be 1.")
+    return "Luck is 1."
+"""
+
+
+@pytest.fixture
+def my_file(tmp_path):
+    before = list(checks.CHECKS)
+    (tmp_path / "my_checks.py").write_text(MY_FILE)
+    yield tmp_path / "my_checks.py"
+    checks.CHECKS[:] = before
+
+
+def test_checks_from_a_file_of_their_own(fake, my_file):
+    fake.av["luck"] = 1.0
+    names = check.load_file(my_file)
+    assert names == ["my-luck"]
+    result = play(fake, names, prove=True)["my-luck"]
+    assert result["state"] == "passed" and result["notices_fault"]
+    with pytest.raises(ValueError):
+        check.load_file(my_file)
+
+
+def test_the_extra_files_load(my_file):
+    for file in (check.Path(check.__file__).parent / "extra").glob("*.py"):
+        assert check.load_file(file)
+
+
+def test_the_series_of_pictures(my_file):
+    import pictures
+    gun = {"item": "pos-forward", "subject": "M1 Garand (.30-06)", "gun": ["M1Garand.esp", "000F99"], "poses": ["hip", "aimed"]}
+    helmet = {"item": "preview-face-2", "subject": "Helmet", "preview": ["f3metalarmor.esp", "000F9A"]}
+    assert pictures.read_series([gun, helmet]) == ["pos-forward--m1-garand-.30-06--hip.jpg", "pos-forward--m1-garand-.30-06--aimed.jpg", "preview-face-2--helmet--preview.jpg"]
+    for wrong in ([gun, gun], [{**gun, "poses": ["sideways"]}], [{**gun, "scope": 1}], [{"item": "x", "subject": "nothing"}]):
+        with pytest.raises(ValueError):
+            pictures.read_series(wrong)
+
+
+def test_the_claim_says_who(fake):
+    said = []
+    fake.claim = lambda who, what, minutes, wait: said.append((who, what)) or ("c1", {})
+    check.play(fake, [c for c in checks.CHECKS if c.id == "health-500"], [], fake.tmp / "out", False, say=lambda _: None, clock=lambda: 0, who="My thread")
+    assert said == [("My thread", "game checks: health-500")]
+
+
+@pytest.mark.parametrize("states, code", [
+    ([("passed", True), ("partly", True)], 0),
+    ([("passed", None)], 0),
+    ([("passed", True), ("failed", None), ("unknown", None)], 1),
+    ([("passed", True), ("unknown", None)], 3),
+    ([("passed", False)], 3),
+])
+def test_exit_codes(states, code):
+    assert check.exit_code([{"state": s} | ({} if n is None else {"notices_fault": n}) for s, n in states]) == code
+
+
+def test_slope_leaves_out_the_waiting():
+    states = [{"time": t, "ap": max(0, t - 2) * 6} for t in range(10)]
+    assert session.slope(states, "ap", True) == 6
+    with pytest.raises(session.CantTell):
+        session.slope(states[:4], "ap", True)
+
+
+def test_kit_takes_the_larger_count():
+    a, b = {"plugin": "A.esp", "id": "1", "count": 5}, {"plugin": "a.esp", "id": "000001", "count": 9}
+    kit = check.read_kit({"sections": [{"kit": [a], "items": [{"id": "x", "kit": [b]}]}]})
+    assert [e["count"] for e in kit] == [9]

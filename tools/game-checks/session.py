@@ -1,0 +1,237 @@
+"""One running copy of the game, for checks: sends it commands through tools/game-slots and reads what it answers."""
+import contextlib
+import json
+import math
+import re
+import statistics
+import time
+from pathlib import Path
+
+HOME, WALL, OPEN = (-496, -424), 180, 90      # a clear spot in the test room; facing a wall three meters away, or 25 m of open floor
+MENUS = {"HUDMenu", "ButtonBarMenu", "DearModdingUI_Frame", "PromptMenu"}       # always open, or a hint that takes no keys
+SAVE = "GameCheck"      # and the number of the slot, so that two sessions don't share a save
+
+
+class CantTell(Exception):
+    """The check couldn't measure what it wanted. That says nothing about the mod list."""
+
+
+class Game:
+    def __init__(self, slots, claim, began, copy=1):
+        self.slots, self.claim, self.began, self.copy = slots, claim, began, copy
+        self.ids = {}
+
+    # ------------------------------------------------------------ commands
+    def run(self, *commands):
+        waits = sum(float(c.split()[1]) for c in commands if c.startswith("!wait "))
+        answer = self.slots.send(self.claim, list(commands), self.copy, (waits + 60 + 4 * len(commands)) / len(commands))      # seconds for each
+        errors = [answer["error"], *(r["error"] for r in answer["results"])]
+        if any(errors):
+            raise CantTell(f"the game didn't run a command: {next(filter(None, errors))}")
+        return [r["output"] for r in answer["results"]]
+
+    def state(self):
+        return json.loads(self.run("!state")[0])
+
+    def actors(self):
+        return json.loads(self.run("!actors")[0])
+
+    def watch(self, seconds, every=0.25, first=()):
+        """The player's state several times over, in one request so that nothing waits in between."""
+        steps = ["!state", f"!wait {every}"] * round(seconds / every)
+        return [json.loads(o) for c, o in zip([*first, *steps], self.run(*first, *steps)) if c == "!state"]
+
+    def ready(self, angle=WALL):
+        """Brings the player to the clear spot, in first person. Next to a workbench or a door, the key that draws a gun uses that instead."""
+        self.run(f"player.setpos x {HOME[0]}", f"player.setpos y {HOME[1]}", f"player.setangle z {angle}", "!wait 0.7")
+        s = self.state()
+        if "ExamineMenu" in s["menus"]:     # the game shows some items on the whole screen when you get them, such as the HK G11
+            self.run('cgf "UI.CloseMenu" "ExamineMenu"', "!wait 2")
+            s = self.state()
+        extra = ", ".join(sorted(set(s["menus"]) - MENUS))
+        if s["paused"] or extra:
+            raise CantTell(f"the game is {'paused' if s['paused'] else 'running'}, with these menus open: {extra or 'none'}")
+        self.view("First")      # the game goes to third person by itself now and then
+        if any(abs(a - b) > 30 for a, b in zip(s["place"], HOME)):
+            raise CantTell(f"the player didn't get to the clear spot, but is at {s['place']}")
+
+    def view(self, person):
+        """First or Third."""
+        self.run(f'cgf "Game.Force{person}Person"', "!wait 1")
+
+    def reload(self, sleep=time.sleep):
+        """Saves and loads once. Only in a profile with its own saves, and it loads nothing but the file it just wrote."""
+        profile = Path(self.slots.c["manager"]).parent / "profiles" / self.slots.c["profile"]
+        if not re.search(r"(?mi)^LocalSaves\s*=\s*true\s*$", (profile / "settings.ini").read_text(encoding="utf-8-sig")):
+            raise CantTell("the test profile doesn't keep its own saves, so nothing was saved")
+        self.ready()
+        name = f"{SAVE}{self.slots.slot(self.claim, self.copy)}"
+        file = profile / "saves" / f"{name}.fos"
+        old = file.stat().st_mtime_ns if file.exists() else 0
+        self.run(f"save {name}", "!wait 3")
+        for _ in range(15):
+            if file.exists() and file.stat().st_mtime_ns != old:
+                break
+            sleep(1)
+        else:
+            raise CantTell(f"the save didn't get to {file}, so nothing was loaded")
+        self.run(f"player.setpos x {HOME[0] + 200}", "!wait 0.5")      # back at the old place: the save is loaded
+        if abs(self.state()["place"][0] - HOME[0]) < 100:
+            raise CantTell("the player didn't move, so a load couldn't be told from no load")
+        self.run(f"load {name}")
+        for _ in range(45):
+            sleep(2)
+            try:
+                s = self.state()
+            except (CantTell, ValueError):      # refused while it loads
+                continue
+            if abs(s["place"][0] - HOME[0]) < 30 and not s["paused"] and "LoadingMenu" not in s["menus"]:
+                self.run("!wait 3")
+                return
+        raise CantTell("the save wasn't loaded after 90 seconds")
+
+    def form(self, plugin, number):
+        key = plugin.lower(), int(str(number), 16)
+        if key not in self.ids:
+            found = self.run(f"!id {plugin} {key[1]:06X}")[0].strip()
+            if not re.fullmatch(r"[0-9A-F]{8}", found):
+                raise CantTell(f"{plugin} {key[1]:06X} is not in this game")
+            self.ids[key] = found
+        return self.ids[key]
+
+    def number(self, command):
+        """What a command such as player.getitemcount prints after its last >>."""
+        found = re.findall(r">>\s*(-?[\d.]+)", self.run(command)[0])
+        if not found:
+            raise CantTell(f"no number in the answer to {command}")
+        return float(found[-1])
+
+    def set(self, **stats):
+        self.run(*(f"player.setav {name} {value}" for name, value in stats.items()), "!wait 0.5")
+
+    @contextlib.contextmanager
+    def stats(self, *names):
+        """Puts these stats back afterwards."""
+        old = {n: self.number(f"player.getav {n}") for n in names}
+        try:
+            yield
+        finally:
+            self.set(**{n: f"{v:g}" for n, v in old.items()})
+
+    # ------------------------------------------------------------ guns
+    def hold(self, gun, ammo=None, rounds=0):
+        """Takes a gun in hand, with this much of its ammo, loaded and drawn."""
+        if self.number(f"player.getitemcount {gun}") < 1:
+            self.run(f"player.additem {gun} 1", "!wait 0.5")       # before the ammo, because a gun brings a few rounds
+        if ammo:
+            self.carry(ammo, rounds)
+        self.run(f"player.equipitem {gun}", "!wait 1.5")
+        for _ in range(4):
+            s = self.state()
+            if not s["gun"] or s["gun"]["id"] != gun:
+                self.run(f"player.equipitem {gun}", "!wait 1.5")
+            elif not s["drawn"] or s["gun"]["loaded"] < s["gun"]["capacity"]:
+                self.run("!press ReadyWeapon", "!wait 4")
+            else:
+                return s["gun"]
+        raise CantTell(f"{gun} never was in hand, drawn and loaded: {json.dumps(s['gun'])}, drawn {s['drawn']}")
+
+    BUSY = 4, 5, 7, 8       # gun states: reloading, 5 (seen for about five seconds after some shots), firing, firing while aiming
+
+    def settle(self, seconds=10):
+        """Waits until the gun is neither firing nor reloading, because plugins ignore their keys during that."""
+        for _ in range(round(seconds / 0.5)):
+            if self.state()["gun_state"] not in self.BUSY:
+                return
+            self.run("!wait 0.5")
+        raise CantTell(f"the gun was still busy after {seconds} seconds, in state {self.state()['gun_state']}")
+
+    def carry(self, item, count):
+        for _ in range(4):      # the game sometimes removes fewer than it was asked to
+            have = int(self.number(f"player.getitemcount {item}"))
+            if have == count:
+                return
+            self.run(f"player.additem {item} {count - have}" if have < count else f"player.removeitem {item} {have - count}", "!wait 0.5")
+        raise CantTell(f"the player should carry {count} of {item}, but had {have} at the last try")
+
+    def shots(self, seconds=0.1):
+        """Rounds that leave the magazine when the trigger is held for so long."""
+        before, after = (json.loads(o)["gun"] for o in self.run("!state", f"!press PrimaryAttack {seconds}", f"!wait {seconds + 1}", "!state")[::3])
+        if not before or not after:
+            raise CantTell("the gun was put away")
+        return before["loaded"] - after["loaded"]
+
+    # ------------------------------------------------------------ hits
+    HIT = "hit source attacker target weapon weapon_damage ammo ammo_damage pellets part limb flags rule before typed resisted physical damage time".split()
+
+    def hits(self):
+        """What Damage Threshold logged at the armor step of every hit since the start. A shotgun has one line for each pellet
+        that hit, and its damage is what the whole blast would do there. So a pellet does damage / pellets."""
+        file = self.log_file("DamageThreshold-hits.tsv")
+        lines = file.read_text(encoding="utf-8", errors="replace").splitlines() if file else []
+        return [dict(zip(self.HIT, line.split("\t")[1:])) for line in lines if line.startswith("armor\t") and line.count("\t") == len(self.HIT)]
+
+    def aim(self, target, part="Chest"):
+        """Looks at a target nearby, in first person: from behind the player's back, shots go past it."""
+        away = next((a["distance"] for a in self.actors() if a["id"] == target), None)
+        if away is None:
+            raise CantTell(f"{target} isn't there to aim at")
+        for _ in range(4):
+            self.view("First")
+            said, _, angle = self.run(f"!aim {target} {part}", "!wait 0.5", f"!aim {target} {part}", "!wait 0.3", "player.getangle z")[2:]
+            seen, off = re.search(r" at (\d+)", said), self.off(angle, target)
+            if seen and abs(int(seen[1]) - away) < 60 and abs(off) < 15:
+                return
+        raise CantTell(f"the player couldn't aim at {target}, {away} away: {said}, {off} degrees off")
+
+    def off(self, angle, target):
+        """How many degrees the player looks past a target, from the answer to getangle z."""
+        found = re.findall(r">>\s*(-?[\d.]+)", angle)
+        if not found:
+            raise CantTell(f"no angle in {angle!r}")
+        return round((float(found[-1]) - self.heading_to(target) + 180) % 360 - 180)
+
+    def heading_to(self, target):
+        """Where the player has to look to see it: 0 is +y, 90 is +x."""
+        x, y = (self.number(f"{target}.getpos {axis}") for axis in "xy")
+        place = self.state()["place"]
+        return math.degrees(math.atan2(x - place[0], y - place[1])) % 360
+
+    def shoot(self, target, most, part="Chest"):
+        """Fires single shots at a target until it is dead. Returns the hits, and whether it died. self.aimed says for each shot
+        how many degrees it was off: outside first person, a shot goes somewhere else although the target seemed in sight."""
+        self.aimed = []
+        old = len(self.hits())
+        on_target = lambda: [h for h in self.hits()[old:] if h["target"].endswith(target)]      # not those who stand behind it
+        for _ in range(most):
+            if self.state()["gun"]["loaded"] == 0:
+                self.run("!press ReadyWeapon", "!wait 6")
+            self.aim(target, part)      # each time, because the game leaves first person by itself now and then
+            said = self.run(f"!aim {target} {part}", "!wait 0.3", "player.getangle z", "!press PrimaryAttack 0.1", "!wait 1.2")[2]
+            self.aimed.append(self.off(said, target))
+            if next((a["dead"] for a in self.actors() if a["id"] == target), True):
+                return on_target(), True
+        return on_target(), False
+
+    # ------------------------------------------------------------ logs
+    def log_file(self, name):
+        """A log written since this copy started. Plugins built before PR 39 still write to the shared folder."""
+        folders = self.slots.copy(self.slots.slot(self.claim, self.copy)), Path(self.slots.c["logs"])
+        return next((f / name for f in folders if (f / name).exists() and (f / name).stat().st_mtime >= self.began), None)
+
+    def log(self, plugin):
+        file = self.log_file(f"{plugin}.log")
+        return file.read_text(encoding="utf-8", errors="replace") if file else None
+
+    def crashes(self):
+        return [f.name for f in Path(self.slots.c["logs"]).glob("crash-*.log") if f.stat().st_mtime >= self.began]
+
+
+def slope(states, value, rising):
+    """How fast a value rises or falls per second, from the samples in which it does. Leaves out the wait before a
+    refill starts and the time after it is full."""
+    rates = [(b[value] - a[value]) / (b["time"] - a["time"]) for a, b in zip(states, states[1:]) if b["time"] > a["time"]]
+    rates = [r for r in rates if (r > 0.2 if rising else r < -0.2)]
+    if len(rates) < 4:
+        raise CantTell(f"{value} hardly {'rose' if rising else 'fell'} while it was measured")
+    return statistics.median(rates)

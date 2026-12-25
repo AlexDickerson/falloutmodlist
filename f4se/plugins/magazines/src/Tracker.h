@@ -69,6 +69,7 @@ public:
 			quiet += a_seconds;
 			if (quiet >= peaceSeconds) {
 				state = {};
+				most.clear();
 				change = Change::kEnded;
 			}
 		}
@@ -81,7 +82,10 @@ public:
 				PouchOf(*last).push_back(last->loaded);
 			}
 			if (a_gun->spares > 0) {
-				Fit(PouchOf(*a_gun), Loose(*a_gun));
+				auto& pouch = PouchOf(*a_gun);
+				Fit(pouch, Loose(*a_gun));
+				auto& count = most[{ a_gun->weapon, a_gun->ammo }];
+				count = std::max(count, pouch.size());
 			}
 			// A gun that was just drawn reads as empty until the game has filled it.
 			if (a_gun->loaded > 0 || settled == a_gun->weapon) {
@@ -104,6 +108,18 @@ public:
 			}
 		}
 		return Fill(a_gun);
+	}
+
+	// How many magazines to show: those with rounds in them, and during a fight also the ones it has used up.
+	std::size_t Slots(const Gun& a_gun) const
+	{
+		auto slots = Spares(a_gun).size();
+		if (state.tracking) {
+			if (const auto it = most.find({ a_gun.weapon, a_gun.ammo }); it != most.end()) {
+				slots = std::max(slots, it->second);
+			}
+		}
+		return std::min(slots, a_gun.spares);
 	}
 
 	// Not if every spare is emptier than the magazine in the gun. With no spares left, loose ammo is used.
@@ -152,6 +168,7 @@ public:
 	void SetState(State a_state)
 	{
 		state = std::move(a_state);
+		most.clear();
 		last.reset();
 		settled = 0;
 		quiet = 0.0f;
@@ -196,8 +213,9 @@ private:
 		return it->second;
 	}
 
-	State              state;
-	std::optional<Gun> last;
-	ID                 settled{ 0 };  // the weapon in hand, once its loaded rounds can be trusted
-	float              quiet{ 0.0f };
+	State                                    state;
+	std::map<std::pair<ID, ID>, std::size_t> most;  // the most spares each gun had in this fight, not saved
+	std::optional<Gun>                       last;
+	ID                                       settled{ 0 };  // the weapon in hand, once its loaded rounds can be trusted
+	float                                    quiet{ 0.0f };
 };

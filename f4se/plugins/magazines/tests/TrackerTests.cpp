@@ -1,3 +1,4 @@
+#include "AutoReload.h"
 #include "Icons.h"
 #include "Tracker.h"
 
@@ -125,6 +126,61 @@ int main()
 		tracker.Update(gun, false, 0.0f);
 		check(fire(tracker, gun, 2) == Change::kStarted, "guns without magazines start tracking too");
 		check(tracker.CanReload(gun) && !tracker.Reload(gun), "but reload as usual");
+	}
+	{
+		Tracker tracker;
+		auto    gun = rifle;
+		check(tracker.Slots(gun) == 4, "shows every spare the ammo fills");
+		gun.carried = 75;
+		check(tracker.Slots(gun) == 2, "but none that it can't fill");
+		tracker.Update(gun, false, 0.0f);
+		fire(tracker, gun, 30);
+		reload(tracker, gun);
+		check(tracker.Spares(gun).size() == 1 && tracker.Slots(gun) == 2, "a magazine used in a fight stays as an outline");
+		tracker.Update(gun, false, 6.0f);
+		check(tracker.Slots(gun) == 1, "until the fight is over");
+		gun.carried = 0;
+		gun.loaded = 0;
+		check(tracker.Slots(gun) == 0, "no ammo, no icons");
+		tracker.Update(gun, true, 0.0f);
+		check(tracker.Slots(gun) == 0, "in a fight too");
+		gun.carried = 60;
+		tracker.SetState({});
+		check(tracker.Slots(gun) == 2, "picked up ammo fills magazines");
+	}
+	{
+		constexpr float       FRAME = 0.1f;
+		AutoReload            autoReload;
+		const AutoReload::Gun full{ .weapon = 1, .ammo = 10, .loaded = 1, .carried = 60 };
+		const AutoReload::Gun empty{ .weapon = 1, .ammo = 10, .loaded = 0, .carried = 59 };
+		const AutoReload::Gun out{ .weapon = 1, .ammo = 10, .loaded = 0, .carried = 0 };
+		const auto            asks = [&](const std::optional<AutoReload::Gun>& a_gun, bool a_ready, int a_frames) {
+			int count = 0;
+			for (int i = 0; i < a_frames; ++i) {
+				count += autoReload.Update(a_gun, a_ready, FRAME);
+			}
+			return count;
+		};
+		check(asks(full, true, 50) == 0, "a loaded gun doesn't reload by itself");
+		check(asks(empty, true, 1) == 0, "nor one that was empty for a single frame");
+		check(asks(empty, true, 3) == 1, "but one that stays empty");
+		check(asks(empty, true, 3) == 1, "and it asks again if the game refused");
+		autoReload.Started();
+		check(asks(empty, false, 50) == 0, "not during a reload");
+		check(asks(full, true, 50) == 0, "nor after it");
+		check(asks(out, true, 50) == 0, "no ammo, no reload");
+		check(asks(std::nullopt, true, 50) == 0, "no gun, no reload");
+
+		int starts = 0;
+		for (int i = 0; i < 500; ++i) {
+			if (autoReload.Update(empty, true, FRAME)) {
+				autoReload.Started();
+				++starts;
+			}
+		}
+		check(starts == AutoReload::MOST_STARTS, "a gun that stays empty doesn't reload forever");
+		asks(full, true, 1);
+		check(asks(empty, true, 4) == 1, "but does again the next time it is shot empty");
 	}
 	{
 		const auto within = [](const std::vector<Icons::Shape>& a_shapes) {

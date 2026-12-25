@@ -3,7 +3,7 @@
 Each enemy knows only what it saw, heard or was told about where you are. In the base game a whole group shares one record of you, at once, and gets your real position through walls for 10 seconds.
 
 - **Losing you.** An enemy follows your real position for 2 seconds after it last detected you, and only while you stay within 3.5 m of that place. After that it acts on the last place it knew.
-- **Shouts.** An enemy that detects you shouts 1.5 seconds later, and every 5 seconds while it still does. Members of its group within 30 m learn where you were as far as the shouter knows, not where you are now. Kill it before it shouts and nobody learns anything. The shout is also a loud noise, so enemies nearby that aren't in the fight yet can notice the shouter and join, by the game's own rules. Walls muffle it.
+- **Shouts.** An enemy that detects you shouts 1.5 seconds later, and every 5 seconds while it still does. Members of its group within 30 m learn where you were as far as the shouter knows, not where you are now. Kill it before it shouts and nobody learns anything. Enemies within 30 m that aren't in the fight yet join it, through walls too, if the game's own rules say they would help the shouter. They also learn that place.
 - **Noise.** A noise or a shot gives the enemy that hears it a place near it, not your position.
 - **No idea.** An enemy that is in the fight but knows nothing heads for the nearest member of its group that does.
 - **Last seen.** Once no enemy follows you any more, a figure of light stands where they last saw you.
@@ -28,6 +28,6 @@ All numbers are first drafts. The Enemy Awareness page in MCM changes them, and 
 
 `src/main.cpp` describes the group's record and the enemy's own state, read from a disassembly of 1.10.163. `src/Awareness.h` decides who knows what, and is tested without the game. The plugin replaces calls in the game's code, checks all of them first, and changes nothing if one isn't as expected. There are no scripts and no ESP. The figure uses the game's mannequin and hologram effect, and is never written into a save.
 
-`EnemyAwareness.log` in the F4SE log folder lists when an enemy detects or loses you, each shout, the voice line the game accepted for it and how many learned from it, and every 5 seconds what each enemy believes and how far that is from where you are.
+`EnemyAwareness.log` in the F4SE log folder lists when an enemy detects or loses you, each shout, the voice line the game accepted for it, how many learned from it and who nearby joined the fight or didn't, and every 5 seconds what each enemy believes and how far that is from where you are.
 
 Needs Address Library for F4SE Plugins.

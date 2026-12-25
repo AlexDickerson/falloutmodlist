@@ -146,6 +146,21 @@ namespace
 		Check(near(9 * hits * Rule::Through(9 * hits, 30, 0.05f), 60), "a second of fire, 90, meets 30 armor once");
 	}
 
+	void TestPellets()
+	{
+		const auto blast = [](float a_threshold, const Rule::Modifiers& a_modifiers = {}) {
+			return 200 * Rule::Through(Rule::Together(200, 1, 8), a_threshold, a_modifiers, 0.05f);
+		};
+		const auto near = [](float a_value, float a_expected) { return std::abs(a_value - a_expected) < 0.01f; };
+
+		Check(near(blast(0), 200), "buckshot does everything without armor");
+		Check(near(blast(10), 120), "each of 8 pellets loses 10");
+		Check(near(blast(20), 40), "each of 8 pellets loses 20");
+		Check(near(blast(30), 10), "the minimum is a share of the whole blast");
+		Check(near(blast(30, { 1, 1, 20 }), 120), "piercing counts for every pellet");
+		Check(Rule::Together(110, 1, 1) == 110 && Rule::Together(110, 1, 0) == 110, "a slug meets armor as a whole");
+	}
+
 	void TestLasting()
 	{
 		Check(Rule::TotalDamage(5, 8, true) == 40, "a burn counts as a whole");
@@ -179,6 +194,7 @@ int main()
 	TestThreshold();
 	TestMet();
 	TestSpray();
+	TestPellets();
 	TestLasting();
 	TestSettings();
 	if (failures == 0) {
