@@ -16,7 +16,7 @@ These play only when named with `--only`. They check goals: what good enemies wo
 | --- | --- | --- |
 | `shout`, above | | The others react one after another, over 0.5 to 2.5 s |
 | `hole-up` | The player is seen, runs to the control room and stays | They cover both doorways, wait 8 to 20 s, and come in through both within 2 s |
-| `shoot-and-hide` | The player is seen in the corridor, backs out, fires three times in the front yard and slips around the corner | One fires while two others leave the house another way |
+| `shoot-and-hide` | The player is seen in the corridor, backs out, fires three times in the front yard and hides at the south wall | One fires while two others leave the house another way |
 | `chase` | The player is seen and runs out the back to the empty outpost | Somebody follows that far. Shows whether something holds enemies near their place |
 
 ## Run
