@@ -84,8 +84,8 @@ def build_all():
         OUTR['OMOD'][k]=omod(k,addkw(norm(s_,m),m),nm_(s_,m),MD[m],ln)
         LOG.append((k,'receiver','became "%s"'%nm_(s_,m)))
     for k,(m,_) in SOFT.items():
-        t=TIER.search(O[k]['full']) and k not in CONV
         a=isauto(k) or (modes_of(k)=='auto' and m!='one')
+        t=(TIER.search(O[k]['full']) or a and k not in used and re.search('automatic',O[k]['full'],re.I)) and k not in CONV
         if a and m=='semi': m2='semi'
         else: m2=m
         pl=props(k)
@@ -140,6 +140,7 @@ def build_all():
         for r,_ in C[k]: OUTR['COBJ'][r]=cobj(r)
         if not any(x[0]==k for x in LOG): LOG.append((k,c,'no longer offered' if C[k] else 'had no recipe'))
     # one recipe for each offered receiver
+    DONOR=set()
     for k in sorted((k for k in choice if k[0]!='new')):
         if isinstance(k,tuple) and k[0]=='new': continue
         if C[k]:
@@ -147,7 +148,8 @@ def build_all():
         else:
             src=KEEP.get(k) and [c for x,v in CLONE.items() if v==k for c,_ in C[x]] or []
             if not src: src=[c for x in FIT[next(iter(FW[k]))] if O[x]['ap']==O[k]['ap'] and x not in choice for c,_ in C[x]]
-            if src: OUTR['COBJ'][src[0]]=cobj(src[0],k)
+            src=[r for r in src if r not in DONOR]  # a recipe can only be handed to one receiver
+            if src: DONOR.add(src[0]);OUTR['COBJ'][src[0]]=cobj(src[0],k)
             else:
                 NOREC.append(k)
                 sib=[c for w in FW[k] for x in FIT[w] if O[x]['ap']==O[k]['ap'] and x in choice for c,_ in C[x][:1]] or TEMPLATE
