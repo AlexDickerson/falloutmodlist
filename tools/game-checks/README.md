@@ -66,7 +66,7 @@ A check is a function that measures one thing and returns a sentence with the nu
 - Before each check, the player goes to a clear spot, in first person and facing a wall three meters away. `game.ready(OPEN)` faces 25 m of open floor instead. Next to a workbench, the key that draws a gun uses the workbench.
 - In third person, shots go past a target that is close, and the gun stays in a ready pose (state 5) for about five seconds after a shot. `game.view("Third")` switches to it.
 - All checks with `--prove` take about 25 minutes.
-- After many changes of guns or parts in one session, shots can go anywhere, although the player looks at the target. `game.reload()` puts that right, so call it before a check that shoots.
+- After the barrel checks with the Whalegun and Tina's gun, shots went anywhere, although the player looked at the target. `game.reload()` put that right. The cause isn't known: 32 changes between the M4A1 and the HK G3, or 16 fitted parts, did no harm.
 - A new gun brings a few loose rounds. `game.hold` sets the ammo after that.
 - Getting some items, such as the HK G11, opens a view of it on the whole screen and pauses the game. `game.ready()` closes it.
 - In god mode the hit log says 0 health damage.
