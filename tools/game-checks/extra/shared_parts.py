@@ -125,7 +125,13 @@ def magazines(gun):
                     raise CantTell(f"{part['name']} didn't go on")
                 room = held["capacity"]
                 game.hold(form, held["ammo"], room if broken["on"] else 400)
-                game.shots(0.1)
+                for _ in range(3):        # right after a new magazine the Honey Badger can ignore the trigger
+                    game.settle()
+                    if game.shots(0.1) > 0:
+                        break
+                    game.run("!press ReadyWeapon", "!wait 2")
+                else:
+                    raise CantTell(f"the gun didn't fire with {part['name']}")
                 before = game.state()["gun"]["loaded"]
                 if broken["on"]:
                     game.run(f"player.removeitem {held['ammo']} 9999")
