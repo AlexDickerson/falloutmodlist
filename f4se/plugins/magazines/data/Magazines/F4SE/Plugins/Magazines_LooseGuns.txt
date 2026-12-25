@@ -17,10 +17,8 @@ dp_caravanshotgun.esp|000F9A|Caravan Shotgun
 lockwood300.esp|000800|Citori 725
 cwpolicepistol.esp|000FAA|Colt Police Positive
 revolvers of the wasteland.esp|000117|Colt Single Action Army
-dakriotshotgun.esp|000012|Colt Supressor
 dak4570pistol.esp|000011|Comanche
 rsh-12.esp|000830|Comrade's Hammer
-dakriotshotgun.esp|000086|Creeping Death
 folon_dardick.esp|000F9C|Dardick
 cwshotgunrevolver.esp|000DD0|Diamond Dog
 huntingshotgun.esp|000855|Dinner Bell
@@ -52,6 +50,7 @@ mossberg500.esp|000F99|Mossberg 500
 m590vv.esp|000808|Mossberg 590
 varmintshotgun.esp|000004|Overcompensating
 dakrevolverrifle.esp|00000B|Pieper M1893
+fallout4.esm|14831A|Pipe Bolt-Action
 fallout4.esm|14831B|Pipe Revolver
 dak20mm.esp|000F99|PTRD-41
 t6m_pumpshotgunv2.esp|000060|Pump Shotgun
@@ -68,7 +67,6 @@ streetsweeper.esp|0008A5|Rose Lux
 rsh-12.esp|000F99|RSh-12
 dakrugerrifles.esp|00067C|Ruger Model 44
 10mmrevolver.esp|000F9A|Ruger Super Redhawk
-dakriotshotgun.esp|000085|Scoundrels Scattergun
 dakpoliceshotgun.esp|000037|Search Warrant
 dakmateba.esp|000036|Serenity
 sjogren.esp|000800|Sjogren Inertia
@@ -92,6 +90,7 @@ t6m_357mag.esp|00077B|Tina's Bundle of Joy
 cwshotgunrevolver.esp|000FAA|Toz 12 Mini Rhino
 dakpoliceshotgun.esp|000036|Unfinished Business
 dakrugerrifles.esp|000490|Valkyrie
+dakgrenadeapw.esp|000800|West-Tek APW
 dlcnukaworld.esm|0415B3|Western Revolver
 dakvintagerepeater.esp|000F0D|Winchester Model 1866
 dak1887.esp|000F9E|Winchester Model 1887

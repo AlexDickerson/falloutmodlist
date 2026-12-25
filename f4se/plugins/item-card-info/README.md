@@ -6,6 +6,7 @@ Adds rows to the item card, so the effects of our other plugins are visible in t
 | --- | --- | --- |
 | Restricted weapon | `Requires: Power armor` | The weapon list in `PowerArmorWeapons.esp`. Hidden while its player switch is off |
 | Gun | `Strength: 4` | [Weapon Strength](../weapon-strength), with the player's perks. Goes by the gun's own round, not the one loaded |
+| Gun | `Noise: 75` | [Gun Noise](../gun-noise): 200 without a suppressor, 75 with one, 10 with one and a subsonic round. Goes by the gun's own round, not the one loaded |
 | Ammo | `Damage: 50` | The ammo record. Hidden if it is 0 |
 | Anything from a mod | `By Niero` | `IronMan_ModCredits.txt`, see [Mod authors](#mod-authors). Can be turned off in MCM |
 | Ammo in a tier | `Enemy armor: -25` | The tier in `AmmoModifiers.esp`. The round ignores 25 armor. Hidden if 0 |
@@ -49,6 +50,16 @@ The last row names the author of the mod an item comes from, as given on its Nex
 ## Rows in other menus
 
 A plugin with a menu of its own can ask for the same rows with [ItemCardRowsAPI.h](include/ItemCardRowsAPI.h), so new ones show there without a change. It gives all rows but the mod author, whose full text is in [ModCredits.h](../../shared/ModCredits.h). The game's own numbers, such as damage and thresholds, are not included. Its energy numbers contain the electric part.
+
+## Fire rate and DPS
+
+The game's own fire rate is wrong for many automatic guns, 2700 for an AK-74. The plugin corrects it on cards and in item lists. FallUI works out DPS from it, so that follows.
+
+- For an automatic gun, the game divides 20 shots by the length of the firing animation. It looks the length up for each combination of parts. When it finds none, it keeps the length meant for semi-auto, and the rate comes out 3.3 times too high.
+- The plugin takes the gun's speed times the shots per second of its animation instead. `IronMan_FireRates.txt` has that number for every gun whose animation could be found, made by `tools/fire-rates`. The others count as 9.09, which is what the Creation Kit gives nearly every automatic gun. Hit logs matched that for the Flamer. The ACR and the HK UMP fire 18% slower than it, because of their own animations.
+- Semi-auto, bolt action and single-shot guns keep the game's number, which comes from the gun's record.
+- Only the number shown changes, not how fast a gun fires.
+- The fire rate is corrected where the menus ask for it, as a ratio. The function that answers is left alone, because "Fire Rate Shows RPM" replaces it to show rounds per minute, and its menus work out DPS to match. Both work together, in any load order.
 
 ## How it works
 

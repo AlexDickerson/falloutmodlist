@@ -94,7 +94,7 @@
     var preview = window.__prismaUI_modelPreview, places = {};
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
-      var i = data.items[el.dataset.model], key = i && i.models.join("|"), id = el.dataset.id;
+      var i = data.items[el.dataset.model], key = i && i.models.length ? i.models.join("|") + (i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
       if (!key) return;
       if (!sources[key]) {
         if (!window.gameModels) sources[key] = { files: i.models, dim: false };
@@ -130,7 +130,7 @@
     }
     var side = Math.max(size, SHARP), px = Math.round;
     return {
-      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : "AMMO",
+      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : i.kind === "Ammo" ? "AMMO" : "MISC",
       x: px(box.left + (box.width - side) / 2), y: px(box.top + (box.height - side) / 2), w: px(side), h: px(side),
       clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
       // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side.
@@ -264,6 +264,7 @@
     next = next || open && at >= 0 && rest[Math.min(at, rest.length - 1)] || data.items.filter(function (i) { return i.equipped && i.kind === "Weapons"; })[0] || visible()[0];
     selected = next ? next.row : -1;
     if (!open) page = "inventory";
+    if (!logCanvas.done) logCanvas();
     open = true;
     watchModels();
     drawPages();
@@ -273,13 +274,16 @@
     clearTimeout(later);
     clearTimeout(pause);
     clearTimeout(again);
+    drag = null;
+    armed = -1;
+    note = "";
     open = false;
     dropping = 0;
     hideModels();
   };
 
   // The other pages show what the game's Pip-Boy shows. The names of the values are the game's own.
-  var PAGES = ["inventory", "status", "quests", "radio"];
+  var PAGES = ["inventory", "status", "quests", "map", "radio"];
   var page = "inventory", seen = {}, picked = 0, picks = [], again = 0;
 
   function goTo(name) {
@@ -288,6 +292,8 @@
     page = name;
     picked = 0;
     picks = [];
+    armed = -1;
+    note = "";
     clearTimeout(again);
     drawPages();
     if (page === "inventory") draw();
@@ -324,6 +330,11 @@
     var pick = picks[picked], verb = pick && pick.verb;
     $("#keys2 [data-act=act]").style.display = verb ? "" : "none";
     $("#verb2").textContent = verb || "";
+    var floors = page === "map" && !!plan();
+    $("#keys2 [data-act=mark]").style.display = page === "map" && (!floors || outside) ? "" : "none";
+    $("#keys2 [data-act=floor]").style.display = floors ? "" : "none";
+    $("#other").textContent = outside ? "Floor plan" : "World map";
+    if (page === "map" && got) placeMap();
   }
 
   // A line of a list the mouse or the arrow keys can select. verb is what E does, run does it.
@@ -335,7 +346,170 @@
   // The numbers the game gives to kinds of damage.
   var RESISTS = { 1: "Damage Threshold", 2: "Poison Resistance", 3: "Fire Threshold", 4: "Energy Threshold", 5: "Cold Threshold", 6: "Radiation Resistance" };
 
+  // The map. Its picture covers the square between the world's corners (Extents), so a place's share of the way
+  // across is where it goes. view is the middle of what is shown, in those shares, and how far it is zoomed in.
+  var pictures = {}, view = { x: 0.5, y: 0.5, zoom: 1 }, viewOf = "", armed = -1, note = "", drag = null, pointer = null;
+
+  function share(world, x, y) {
+    var e = world.Extents;
+    return { x: (x - e.NWX) / (e.NEX - e.NWX), y: (y - e.NWY) / (e.SWY - e.NWY) };
+  }
+  // Inside, the map page starts with a floor plan. L switches to the world map and back. The plan is a square world
+  // of its own, around the floor, with the ways out as its places.
+  var outside = false;
+  function plan() { return seen.map && seen.map.plan; }
+  function world() {
+    var p = plan();
+    if (!p || outside) return seen.map && seen.map.map && seen.map.map.World;
+    if (!p.world) {
+      var low = [Infinity, Infinity], high = [-Infinity, -Infinity];
+      for (var i = 0; i < p.points.length; i++) if (i % 3 < 2) { low[i % 3] = Math.min(low[i % 3], p.points[i]); high[i % 3] = Math.max(high[i % 3], p.points[i]); }
+      var half = Math.max(high[0] - low[0], high[1] - low[1], 100) * 0.54, x = (low[0] + high[0]) / 2, y = (low[1] + high[1]) / 2;
+      p.world = {
+        Extents: { NWX: x - half, NEX: x + half, NWY: y + half, SWY: y - half }, Player: { X: p.me[0], Y: p.me[1], Rotation: p.me[3] },
+        Locations: list(p.exits).map(function (e) { return { Name: e.to ? "To " + e.to : e.name, X: e.at[0], Y: e.at[1], Visible: true, Discovered: true, exit: true }; })
+      };
+    }
+    return p.world;
+  }
+
+  // Draws the floor in the size it has now, so its lines stay sharp. What is on the player's level stands out.
+  var LEVEL = 130;  // about the height of a man
+  var drawn = null, soon = 0;  // where the floor on show was drawn
+  function placeFloor(left, top, side) {
+    clearTimeout(soon);
+    if (!drawn || drawn.el !== $("#floor")) { drawFloor(left, top, side); return; }
+    // Drawing a large place takes a while. So move and stretch what is there, and draw it anew once the mouse rests.
+    var by = side / drawn.side;
+    drawn.el.style.transform = "translate(" + (left - drawn.left * by) + "px," + (top - drawn.top * by) + "px) scale(" + by + ")";
+    soon = setTimeout(function () { if (open && page === "map" && $("#floor")) drawFloor(left, top, side); }, 120);
+  }
+  function drawFloor(left, top, side) {
+    var el = $("#floor"), p = plan(), box = $("#map").getBoundingClientRect(), at = p.points, f = p.faces, e = p.world.Extents, scale = side / (e.NEX - e.NWX);
+    if (el.width !== Math.round(box.width) || el.height !== Math.round(box.height)) { el.width = Math.round(box.width); el.height = Math.round(box.height); }
+    var pen = el.getContext("2d"), color = "rgba(" + data.color.join(",") + ",";
+    var x = function (n) { return left + (at[n * 3] - e.NWX) * scale; }, y = function (n) { return top + (e.NWY - at[n * 3 + 1]) * scale; };
+    pen.clearRect(0, 0, el.width, el.height);
+    el.style.transform = "none";
+    drawn = { el: el, left: left, top: top, side: side };
+    [false, true].forEach(function (here) {
+      var faces = [];
+      for (var i = 0; i < f.length; i += 4) {
+        var high = (at[f[i] * 3 + 2] + at[f[i + 1] * 3 + 2] + at[f[i + 2] * 3 + 2]) / 3 - p.me[2];
+        if (Math.abs(high) < LEVEL === here) faces.push(i);
+      }
+      pen.beginPath();
+      faces.forEach(function (i) { pen.moveTo(x(f[i]), y(f[i])); pen.lineTo(x(f[i + 1]), y(f[i + 1])); pen.lineTo(x(f[i + 2]), y(f[i + 2])); pen.closePath(); });
+      pen.fillStyle = color + (here ? 0.26 : 0.08) + ")";
+      pen.fill();
+      pen.beginPath();
+      faces.forEach(function (i) {
+        for (var k = 0; k < 3; k++) if (f[i + 3] >> k & 1) { pen.moveTo(x(f[i + k]), y(f[i + k])); pen.lineTo(x(f[i + (k + 1) % 3]), y(f[i + (k + 1) % 3])); }
+      });
+      pen.lineWidth = here ? 2.5 : 1.2;
+      pen.strokeStyle = color + (here ? 1 : 0.35) + ")";
+      pen.stroke();
+    });
+  }
+  function places() {
+    return list((world() || {}).Locations).filter(function (l) { return l.Visible; })
+      .sort(function (a, b) { return String(a.Name).localeCompare(String(b.Name)); });
+  }
+
+  function mapSize() { var box = $("#map").getBoundingClientRect(); return { box: box, side: Math.min(box.width, box.height) * view.zoom }; }
+
+  // Puts the picture and everything on it where they belong. Moves what is there instead of drawing anew.
+  function placeMap() {
+    var el = $("#map");
+    if (!el) return;
+    var m = mapSize(), limit = function (at, room) { var half = room / m.side / 2; return half >= 0.5 ? 0.5 : Math.max(half, Math.min(1 - half, at)); };
+    view.x = limit(view.x, m.box.width);
+    view.y = limit(view.y, m.box.height);
+    var left = m.box.width / 2 - view.x * m.side, top = m.box.height / 2 - view.y * m.side, sheet = $("#sheet");
+    sheet.style.left = left + "px";
+    sheet.style.top = top + "px";
+    sheet.style.width = sheet.style.height = m.side + "px";
+    if ($("#floor")) placeFloor(left, top, m.side);
+    el.querySelectorAll("[data-x]").forEach(function (d) {
+      d.style.left = left + d.dataset.x * m.side + "px";
+      d.style.top = top + d.dataset.y * m.side + "px";
+    });
+  }
+
+  function zoomMap(by, at) {
+    var m = mapSize(), dx = at.x - m.box.left - m.box.width / 2, dy = at.y - m.box.top - m.box.height / 2, old = m.side;
+    view.zoom = Math.max(1, Math.min(8, view.zoom * by));
+    var side = mapSize().side;
+    view.x += dx / old - dx / side;
+    view.y += dy / old - dy / side;
+    placeMap();
+  }
+
+  // The DLL's answer to gameMapPicture.
+  window.showMapPicture = function (json) {
+    var got = JSON.parse(json);
+    pictures[got.name] = got.picture ? "data:image/jpeg;base64," + got.picture : "none";
+    if (open && page === "map") drawPage();
+  };
+  window.showNote = function (text) {
+    note = text;
+    armed = -1;
+    if (open && page === "map") drawPage();
+  };
+
+  // The player's own marker: puts it under the mouse, or takes it away when the mouse is on it.
+  function mark() {
+    var w = world(), el = $("#map");
+    if (!w || !el || !pointer || $("#floor")) return;
+    var m = mapSize(), box = m.box, e = w.Extents;
+    if (pointer.x < box.left || pointer.x > box.right || pointer.y < box.top || pointer.y > box.bottom) return;
+    var x = view.x + (pointer.x - box.left - box.width / 2) / m.side, y = view.y + (pointer.y - box.top - box.height / 2) / m.side;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    var old = w.Custom || {}, at = old.Visible && share(w, old.X, old.Y);
+    if (at && Math.abs(at.x - x) * m.side < 14 && Math.abs(at.y - y) * m.side < 14) {
+      w.Custom = { Visible: false };
+      call("gameMark", "");
+    } else {
+      w.Custom = { Visible: true, X: Math.round(e.NWX + x * (e.NEX - e.NWX)), Y: Math.round(e.NWY + y * (e.SWY - e.NWY)) };
+      call("gameMark", w.Custom.X + " " + w.Custom.Y);
+    }
+    drawPage();
+  }
+
   var drawers = {
+    map: function (got) {
+      picks = [];
+      var inside = got.plan && !outside, w = world(), e = w && w.Extents;
+      if (!e || e.NEX === e.NWX || e.SWY === e.NWY) return panel("Map", "wide", '<div class="text">No map here</div>');
+      var name = inside ? "" : got.map.WorldMapTexture || "", me = w.Player && share(w, w.Player.X, w.Player.Y);
+      if (viewOf !== (inside ? "plan " + got.plan.name : name)) {
+        viewOf = inside ? "plan " + got.plan.name : name;
+        view = { x: me && !inside ? me.x : 0.5, y: me && !inside ? me.y : 0.5, zoom: inside ? 1 : 2.5 };
+      }
+      if (name && !pictures[name]) { pictures[name] = "asked"; call("gameMapPicture", name); }
+      var dot = function (cls, x, y, more, inner) {
+        var at = share(w, x, y);
+        return at.x < 0 || at.x > 1 || at.y < 0 || at.y > 1 ? "" : '<div class="dot ' + cls + '" data-x="' + at.x.toFixed(5) + '" data-y="' + at.y.toFixed(5) + '" ' + (more || "") + ">" + (inner || "") + "</div>";
+      };
+      var dots = "";
+      var lines = places().map(function (l, n) {
+        var chosen = n === picked, own = l.WorkshopOwned;
+        dots += dot((l.Discovered ? "" : "new ") + (own ? "own " : "") + (chosen ? "sel" : ""), l.X, l.Y, 'data-pick="' + n + '"', chosen ? "<b>" + esc(l.Name) + "</b>" : "");
+        return pick(l.Name, own ? "Settlement" : l.ClearedStatus ? "Cleared" : l.Discovered ? "" : "Not visited", !l.Discovered,
+          !l.exit && l.Discovered && (armed === n ? "Press again to travel" : "Fast travel"), function () {
+            if (armed !== n) { armed = n; note = ""; drawPage(); return; }
+            armed = -1;
+            call("gameTravel", String(l.LocationMarkerFormId));
+          });
+      }).join("");
+      list(w.Quests).forEach(function (q) { dots += dot("goal2", q.X, q.Y); });
+      if (w.Custom && w.Custom.Visible) dots += dot("flag", w.Custom.X, w.Custom.Y, "", '<svg viewBox="0 0 20 26"><path d="M10 1C5 1 1 5 1 10C1 16 10 25 10 25C10 25 19 16 19 10C19 5 15 1 10 1Z"/><circle cx="10" cy="10" r="3.6"/></svg>');
+      if (me) dots += dot("me", w.Player.X, w.Player.Y, "", '<svg viewBox="-10 -10 20 20" style="transform:rotate(' + Math.round(w.Player.Rotation || 0) + 'deg)"><path d="M0-9L7 8L0 4L-7 8Z"/></svg>');
+      var picture = pictures[name];
+      return '<div class="pan wide"><h2>' + esc(inside ? got.plan.name || "Floor plan" : got.map.CurrWorldspace || "Map") + '</h2><div id="map">' + (inside ? '<canvas id="floor"></canvas>' : "") + '<div id="sheet">' +
+        (picture && picture !== "asked" && picture !== "none" ? '<img src="' + picture + '" alt="">' : "") + "</div>" + dots + "</div></div>" +
+        panel(inside ? "Ways out" : "Places", "third", (note ? '<div class="text">' + esc(note) + "</div>" : "") + (lines ? scroll(lines) : '<div class="text">' + (inside ? "None found" : "No places found yet") + '</div>'));
+    },
     status: function (got) {
       var p = got.player || {}, s = got.stats || {}, pair = function (a, b) { return a === undefined ? undefined : Math.round(a) + " / " + Math.round(b); };
       picks = [];
@@ -343,13 +517,13 @@
       var left = known("Level", p.XPLevel) + known("Next level", p.XPProgressPct === undefined ? undefined : Math.round(p.XPProgressPct * 100), "%") + known("Perk points", p.PerkPoints) +
         known("Health", pair(p.CurrHP, p.MaxHP)) + known("Action points", pair(p.CurrAP, p.MaxAP)) + known("Weight", pair(p.CurrWeight, p.MaxWeight)) + known("Caps", p.Caps) +
         known("Stimpaks", s.StimpakCount) + known("RadAway", s.RadawayCount) + known("Time", hour) +
-        list(p.TotalResists).map(function (r) { return known(RESISTS[r.type] || "Resistance " + r.type, r.value); }).join("");
+        list(p.TotalResists).map(function (r) { return known(RESISTS[r.type] || "Resistance " + r.type, r.Value); }).join("");
       var limbs = [["Head", "Head"], ["Torso", "Torso"], ["Left arm", "LArm"], ["Right arm", "RArm"], ["Left leg", "LLeg"], ["Right leg", "RLeg"]].map(function (l) { return known(l[0], s[l[1] + "Condition"], "%"); }).join("");
       var special = list(got.special).map(function (v) { return kv(esc(v.Name), num(v.Value) + (v.Modifier ? " (" + (v.Modifier > 0 ? "+" : "") + num(v.Modifier) + ")" : "")); }).join("");
       var effects = list(s.ActiveEffects).map(function (group) {
         var lines = list(group.Effects).filter(function (e) { return e.IsActive !== false; }).map(function (e) {
           var size = e.Value ? (e.Value > 0 ? "+" : "") + num(e.Value) + (e.ShowAsPercent ? "%" : "") : "";
-          return e.CustomDesc ? '<div class="text">' + esc(e.CustomDesc) + "</div>" : kv(esc(e.Name), [size, e.Duration ? "for " + time(Math.round(e.Duration)) : ""].filter(Boolean).join(" ") || "Yes");
+          return e.CustomDesc ? '<div class="text">' + esc(e.Name) + "</div>" : kv(esc(e.Name), [size, e.Duration ? "for " + time(Math.round(e.Duration)) : ""].filter(Boolean).join(" ") || "Yes");
         }).join("");
         return lines && '<div class="sub">' + esc(group.Source || "Other") + "</div>" + lines;
       }).join("");
@@ -389,6 +563,7 @@
     var chosen = picks[picked];
     if (!chosen || !chosen.verb) return;
     chosen.run();
+    if (page === "map") return;
     clearTimeout(again);
     again = setTimeout(function () { if (open && page !== "inventory") call("gameTab", page); }, 300);
   }
@@ -396,6 +571,7 @@
   function choose(n) {
     if (n === picked || n < 0 || n >= picks.length) return;
     picked = n;
+    armed = -1;
     drawPage();
   }
 
@@ -436,6 +612,8 @@
     unslot: function () { if (inSlot(data.items[selected])) changeSlot("gameUnslot", data.items[selected]); },
     sort: function () { sort = (sort + 1) % SORTS.length; draw(); },
     act: act,
+    mark: mark,
+    floor: function () { if (page !== "map" || !plan()) return; outside = !outside; picked = 0; armed = -1; note = ""; drawPage(); },
     pipboy: function () { call("gamePipboy"); },
     close: function () { call("gameClose"); }
   };
@@ -456,12 +634,15 @@
   // For the log: PrismaUI falls back to Arial without a word.
   if (document.fonts) document.fonts.load("16px Field").then(function (f) { console.log("font: " + (f.length ? "loaded" : "missing")); }, function (e) { console.log("font failed: " + e); });
 
-  // Also for the log: what a map could be drawn with.
-  console.log("canvas: " + ["2d", "webgl", "webgl2"].map(function (kind) {
-    var got = null;
-    try { got = document.createElement("canvas").getContext(kind); } catch (e) { return kind + " failed (" + e + ")"; }
-    return kind + (got ? " yes" : " no");
-  }).join(", "));
+  // For the log: what a map could be drawn with. PrismaUI logs nothing while the page loads, so this waits for the first list.
+  function logCanvas() {
+    logCanvas.done = true;
+    console.log("canvas: " + ["2d", "webgl", "webgl2"].map(function (kind) {
+      var got = null;
+      try { got = document.createElement("canvas").getContext(kind); } catch (e) { return kind + " failed (" + e + ")"; }
+      return kind + (got ? " yes" : " no");
+    }).join(", "));
+  }
 
   document.addEventListener("click", function (e) {
     var b = e.target.closest("button");
@@ -477,11 +658,48 @@
       if (again) actions.equip(); else draw();
     }
   });
+  // The place chosen in the list, in the middle of the map.
+  function showPlace() {
+    var l = places()[picked], w = world();
+    if (!l || !w) return;
+    var at = share(w, l.X, l.Y);
+    view.x = at.x;
+    view.y = at.y;
+    placeMap();
+  }
+
+  document.addEventListener("click", function (e) {
+    var place = e.target.closest(".dot[data-pick]"), line = e.target.closest(".pick");
+    if (place) {
+      choose(Number(place.dataset.pick));
+      if (e.detail === 2) act();
+      line = $(".pick.sel");
+      if (line) line.scrollIntoView({ block: "nearest" });
+    } else if (line && page === "map") showPlace();
+  });
+  document.addEventListener("mousedown", function (e) {
+    if (e.button === 0 && e.target.closest("#map")) { drag = { x: e.clientX, y: e.clientY }; e.preventDefault(); }
+  });
+  document.addEventListener("mouseup", function () { drag = null; });
+  document.addEventListener("mousemove", function (e) {
+    pointer = { x: e.clientX, y: e.clientY };
+    if (!drag || page !== "map" || !$("#map")) return;
+    var side = mapSize().side;
+    view.x -= (e.clientX - drag.x) / side;
+    view.y -= (e.clientY - drag.y) / side;
+    drag = pointer;
+    placeMap();
+  });
+  document.addEventListener("wheel", function (e) {
+    if (!e.target.closest("#map")) return;
+    e.preventDefault();
+    zoomMap(e.deltaY < 0 ? 1.25 : 0.8, { x: e.clientX, y: e.clientY });
+  }, { passive: false });
   // Only when the mouse itself moves. The arrow keys scroll the list under a still one.
   var mouse = "";
   document.addEventListener("mousemove", function (e) {
     var at = e.clientX + " " + e.clientY, el = e.target.closest && e.target.closest("[data-row]");
-    if (at === mouse) return;
+    if (at === mouse || drag) return;
     mouse = at;
     var line = e.target.closest && e.target.closest("[data-pick]");
     if (line) choose(Number(line.dataset.pick));
@@ -502,13 +720,14 @@
       return;
     }
     if (page !== "inventory") {
-      var name = { 27: "close", 9: "close", 122: "close", 80: "pipboy", 69: "act", 13: "act" }[e.keyCode];
+      var name = { 27: "close", 9: "close", 122: "close", 80: "pipboy", 69: "act", 13: "act" }[e.keyCode] || (page === "map" && { 77: "mark", 76: "floor" }[e.keyCode] || "");
       if (name) { e.preventDefault(); if (!e.repeat) actions[name](); }
       else if (e.keyCode === 38 || e.keyCode === 40) {
         e.preventDefault();
         choose(picked + e.keyCode - 39);
         var line = $(".pick.sel");
         if (line) line.scrollIntoView({ block: "nearest" });
+        if (page === "map") showPlace();
       }
       return;
     }

@@ -1,5 +1,6 @@
 #include "Noise.h"
 
+#include <GunNoiseAPI.h>
 #include <Startup.h>
 
 namespace
@@ -64,6 +65,22 @@ namespace
 		       });
 	}
 
+	using GunData = RE::TESObjectWEAP::InstanceData;
+
+	const GunData& DataOf(const RE::TESObjectWEAP& a_gun, const RE::TBO_InstanceData* a_instance)
+	{
+		return a_instance ? *static_cast<const GunData*>(a_instance) : a_gun.weaponData;
+	}
+
+	Shot ShotOf(const RE::TESObjectWEAP& a_gun, const GunData& a_data, const RE::TESAmmo* a_ammo)
+	{
+		Shot shot;
+		shot.suppressed = IsSuppressed(&a_gun) || IsSuppressed(a_data.keywords);
+		shot.subsonic = subsonic.contains(a_ammo);
+		shot.silentGun = a_data.soundLevel.get() == RE::SOUND_LEVEL::kSilent;
+		return shot;
+	}
+
 	RE::TESAmmo* LoadedAmmo(const RE::Actor& a_actor)
 	{
 		// Thrown weapons sit in another equip index.
@@ -78,20 +95,15 @@ namespace
 		if (!weapon) {
 			return a_noise;
 		}
-		const auto                              instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_gun.instanceData.get());
-		const RE::TESObjectWEAP::InstanceData&  data = instance ? *instance : weapon->weaponData;
+		const auto& data = DataOf(*weapon, a_gun.instanceData.get());
 		if (data.type.get() != RE::WEAPON_TYPE::kGun) {
 			return a_noise;
 		}
 
 		const auto loaded = LoadedAmmo(a_actor);
 		const auto ammo = loaded ? loaded : data.ammo;
-
-		Shot shot;
-		shot.suppressed = IsSuppressed(weapon) || IsSuppressed(data.keywords);
-		shot.subsonic = subsonic.contains(ammo);
-		shot.silentGun = data.soundLevel.get() == RE::SOUND_LEVEL::kSilent;
-		const int noise = levels.load().For(shot).value_or(a_noise);
+		const auto shot = ShotOf(*weapon, data, ammo);
+		const int  noise = levels.load().For(shot).value_or(a_noise);
 
 		// Only when something changed, so automatic fire doesn't flood the log.
 		using Logged = std::tuple<RE::TESFormID, RE::TESFormID, int>;
@@ -209,6 +221,22 @@ namespace
 			Start();
 		}
 	}
+}
+
+// See include/GunNoiseAPI.h.
+extern "C" __declspec(dllexport) int GunNoise_Shot(const RE::TESForm* a_gun, const RE::TBO_InstanceData* a_instance)
+{
+	const auto gun = ready && a_gun && a_gun->IsWeapon() ? static_cast<const RE::TESObjectWEAP*>(a_gun) : nullptr;
+	if (!gun) {
+		return -1;
+	}
+	const auto& data = DataOf(*gun, a_instance);
+	if (data.type.get() != RE::WEAPON_TYPE::kGun) {
+		return -1;
+	}
+	// The only guns this plugin leaves alone are silent ones, and the game gives those 10.
+	constexpr float SILENT{ 10.0f };
+	return levels.load().For(ShotOf(*gun, data, data.ammo)).value_or(static_cast<int>(SILENT * data.soundLevelMult));
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.

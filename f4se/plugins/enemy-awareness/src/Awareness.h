@@ -66,7 +66,11 @@ public:
 
 	Settings settings;
 
-	void Clear() { enemies.clear(); }
+	void Clear()
+	{
+		enemies.clear();
+		echoes.clear();
+	}
 
 	// An enemy's regular look for the player. True if it has just started or stopped following the player.
 	bool Look(const Report& a_report, bool a_detected, const Point& a_player, float a_now)
@@ -153,7 +157,8 @@ public:
 	}
 
 	// Tells everyone near the shouter, who learns the place the shouter knows and nothing newer. Returns who learned it.
-	std::vector<std::uint32_t> Tell(Key a_shouter)
+	// Enemies that the shout brings into the fight learn it when they join.
+	std::vector<std::uint32_t> Tell(Key a_shouter, float a_now)
 	{
 		std::vector<std::uint32_t> told;
 		const auto                 shouter = enemies.find(a_shouter);
@@ -161,6 +166,7 @@ public:
 			return told;
 		}
 		const auto& from = shouter->second;
+		echoes.push_back({ from.report, from.belief, a_now });
 		for (auto& [key, enemy] : enemies) {
 			if (key != a_shouter && enemy.report.group == from.report.group && !enemy.following &&
 				(enemy.belief.source == Source::kNone || enemy.belief.time < from.belief.time) &&
@@ -204,6 +210,7 @@ public:
 	void ForgetIdle(float a_now)
 	{
 		constexpr float IDLE_SECONDS{ 15.0f };
+		std::erase_if(echoes, [&](const auto& a_echo) { return a_now - a_echo.time > ECHO_SECONDS; });
 		std::erase_if(enemies, [&](const auto& a_entry) { return a_now - a_entry.second.lastLook > IDLE_SECONDS; });
 	}
 
@@ -220,11 +227,27 @@ private:
 		bool                 isRepeat{ false };
 	};
 
+	// A shout, for those who join the fight because of it.
+	struct Echo
+	{
+		Report from;
+		Belief belief;
+		float  time{ 0.0f };
+	};
+
+	static constexpr float ECHO_SECONDS{ 4.0f };
+
 	Enemy& Refresh(const Report& a_report, float a_now)
 	{
 		auto& enemy = enemies[a_report.enemy];
 		if (enemy.report.formID != a_report.formID || enemy.report.group != a_report.group) {
 			enemy = {};  // a new fight, or the key now belongs to someone else
+			for (const auto& echo : echoes) {
+				if (echo.from.group == a_report.group && a_now - echo.time <= ECHO_SECONDS &&
+					echo.from.position.DistanceTo(a_report.position) <= settings.shoutRange && echo.belief.time >= enemy.belief.time) {
+					enemy.belief = { echo.belief.position, echo.belief.time, Source::kTold };
+				}
+			}
 		}
 		enemy.report = a_report;
 		enemy.lastLook = a_now;
@@ -240,4 +263,5 @@ private:
 	static float Distance(const Enemy& a_enemy, const Point& a_place) { return a_enemy.report.position.DistanceTo(a_place); }
 
 	std::unordered_map<Key, Enemy> enemies;
+	std::vector<Echo>              echoes;
 };

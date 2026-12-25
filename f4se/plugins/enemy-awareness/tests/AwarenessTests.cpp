@@ -1,4 +1,5 @@
 #include "Awareness.h"
+#include "Search.h"
 
 #include <cstdio>
 
@@ -51,12 +52,12 @@ int main()
 		all(awareness, false, gone, 11.4f);
 		const auto shouts = awareness.TakeShouts(11.6f);
 		check(shouts.size() == 1 && shouts[0].formID == 0xA, "shouts after the delay, even if the player got away");
-		const auto told = awareness.Tell(shouts[0].enemy);
+		const auto told = awareness.Tell(shouts[0].enemy, 11.6f);
 		check(told.size() == 1 && told[0] == 0xB, "only the group within earshot hears it");
 		check(awareness.BeliefOf(2)->position == seenAt && awareness.BeliefOf(2)->source == Source::kTold, "learns where the player was, not is");
 		check(!awareness.IsFollowing(2, seenAt, 11.6f), "being told doesn't reveal the player");
 		check(awareness.TakeShouts(30).empty(), "no repeats after losing the player");
-		check(awareness.Tell(1).empty(), "old news isn't news");
+		check(awareness.Tell(1, 30).empty(), "old news isn't news");
 	}
 
 	{
@@ -100,6 +101,36 @@ int main()
 		awareness.Look(spotter, true, seenAt, 40);
 		awareness.Look({ 1, 300, 0xA, {} }, false, gone, 41);
 		check(!awareness.BeliefOf(1), "a new group is a new fight");
+	}
+
+	{
+		Awareness awareness;
+		awareness.Look(spotter, true, seenAt, 10);
+		awareness.Tell(1, 11.5f);
+		awareness.Look(nearby, false, gone, 13);
+		check(awareness.BeliefOf(2) && awareness.BeliefOf(2)->position == seenAt, "a shout tells those it brings into the fight");
+		check(!awareness.IsFollowing(2, seenAt, 13), "but doesn't reveal the player to them");
+		awareness.Look(farAway, false, gone, 13);
+		check(!awareness.BeliefOf(3), "too far away to hear it");
+		awareness.Look(otherGroup, false, gone, 13);
+		check(!awareness.BeliefOf(4), "another group doesn't listen");
+		awareness.Look({ 5, 100, 0xE, {} }, false, gone, 20);
+		check(!awareness.BeliefOf(5), "too late to hear it");
+	}
+
+	{
+		Search search;
+		search.seconds = 60;
+		check(!search.Look(1, false, 5), "nothing to search for before the player was detected");
+		check(!search.Look(1, true, 10) && !search.Look(1, false, 20), "the game starts the search by itself");
+		check(search.Look(1, false, 25.5f) && !search.Look(1, false, 26), "then sends them back once");
+		check(!search.Look(2, false, 26), "only the group that lost the player");
+		check(search.Look(1, false, 41), "and again later");
+		check(!search.Look(1, true, 45) && !search.Look(1, false, 57) && search.Look(1, false, 61), "a new detection starts over");
+		check(!search.Look(1, false, 106) && !search.Look(1, false, 107), "until the time is up");
+		search.seconds = 0;
+		search.Look(3, true, 200);
+		check(!search.Look(3, false, 216), "never when it is off");
 	}
 
 	if (failures == 0) {

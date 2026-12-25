@@ -1,0 +1,70 @@
+#pragma once
+
+#include <Shapes.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+
+// The shapes of the magazine icons on the ammo counter. Knows nothing about the game, so it is tested without it.
+namespace Icons
+{
+	using Shapes::Contour;
+	using Shapes::Shape;
+
+	// The counter's reserve number is a text field of 52 by 46. The icons go where its digits are.
+	inline constexpr double LEFT{ 2.0 };
+	inline constexpr double WIDTH{ 48.0 };
+	inline constexpr double TOP{ 9.0 };
+	inline constexpr double HEIGHT{ 24.0 };
+
+	inline constexpr std::size_t MOST{ 8 };  // more than this would be too narrow to read
+
+	// A curved box magazine, from a_from to a_to of its height, where 0 is its top.
+	inline Contour Body(double a_x, double a_width, double a_curve, double a_from, double a_to)
+	{
+		constexpr int STEPS{ 6 };
+		Contour       points;
+		const auto    add = [&](double a_side, int a_step) {
+			const double t = a_from + (a_to - a_from) * a_step / STEPS;
+			points.push_back({ a_x + a_side + a_curve * t * t, TOP + HEIGHT * t });
+		};
+		for (int i = 0; i <= STEPS; ++i) {
+			add(0.0, i);
+		}
+		for (int i = STEPS; i >= 0; --i) {
+			add(a_width, i);
+		}
+		points.push_back(points.front());
+		return points;
+	}
+
+	// One icon for each of a_slots magazines, the fullest first: an outline, filled from the bottom as far as the
+	// magazine is full. a_full has a share from 0 to 1 for each magazine with rounds in it; the rest are empty.
+	inline std::vector<Shape> Draw(std::vector<double> a_full, std::size_t a_slots)
+	{
+		std::vector<Shape> shapes;
+		if (a_slots == 0) {
+			return shapes;
+		}
+		std::ranges::sort(a_full, std::greater{});
+
+		const double pitch = std::min(12.0, WIDTH / static_cast<double>(a_slots));
+		const double width = pitch * 0.6;
+		const double curve = width * 0.35;
+		const double line = std::min(1.0, width * 0.2);
+		const double first = LEFT + (WIDTH - pitch * static_cast<double>(a_slots) + pitch - width - curve) / 2.0;
+		for (std::size_t i = 0; i < a_slots; ++i) {
+			const double x = first + pitch * static_cast<double>(i);
+			const double top = line / HEIGHT;
+			const double bottom = 1.0 - top;
+			shapes.push_back({ { Body(x, width, curve, 0.0, 1.0), Body(x + line, width - 2.0 * line, curve, top, bottom) } });
+
+			const double full = i < a_full.size() ? std::clamp(a_full[i], 0.0, 1.0) : 0.0;
+			if (full > 0.0) {
+				shapes.push_back({ { Body(x + line, width - 2.0 * line, curve, bottom - (bottom - top) * full, bottom) } });
+			}
+		}
+		return shapes;
+	}
+}

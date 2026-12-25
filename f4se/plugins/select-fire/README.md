@@ -3,12 +3,13 @@
 One key switches the gun in hand between semi-auto and full auto. There is no burst mode.
 
 - **N** switches the mode and shows the new one on screen.
+- For a gun with both modes, the ammo counter shows a fire selector left of the rounds in it. The lever points up at one bullet for semi-auto or down at three for full auto, and the other mark is dimmed. A gun with one mode shows nothing.
 - A gun can switch only while one of the parts on the list is installed, usually an automatic receiver. Any other gun shows "This gun has one fire mode".
 - A gun starts in the mode its receiver gives it. The mode you pick is remembered per type of gun, not per copy, and is stored in the F4SE save file.
 - The key does nothing while the gun is holstered, firing or reloading, or while the game is paused.
 - It only applies to the player. NPCs keep each gun's own mode.
 
-Change the key in `F4SE/Plugins/SelectFire.ini`. It is read when the game starts.
+Change the key, or turn the selector off with `bShowModes=0`, in `F4SE/Plugins/SelectFire.ini`. It is read when the game starts.
 
 ## Choose the receivers
 
@@ -28,10 +29,13 @@ The installed parts are read from the gun's stack in the player's inventory.
 
 Equipping a gun or changing its parts can bring back the receiver's own mode, so the DLL hooks one call in `AIProcess::SetEquippedItem` and puts the remembered mode back right after. `AmmoSwitch.dll` hooks the same call. Each keeps the target it found and calls it, so they work in either order.
 
+The selector is drawn into the HUD's ammo counter while the game runs, with the code in `shared/AmmoCounter.h` that the Magazines plugin uses too. `HUDMenu.swf` isn't changed.
+
 ## Limits
 
 - **Fire rate doesn't change with the mode.** Automatic receivers set the gun's speed, and it stays the same in semi-auto.
 - **Damage and recoil bonuses** on a receiver stay as they are in both modes.
+- **The selector's place** was chosen for FallUI's default HUD layout. It follows the counter if a layout moves it.
 - A gun with no parts at all can't switch.
 
 Needs Address Library for F4SE Plugins. The log is `SelectFire.log` in the F4SE log folder. Its first lines say how many parts were loaded, and each switch adds a line.

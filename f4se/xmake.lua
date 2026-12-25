@@ -32,4 +32,13 @@ end)
 
 includes("lib/commonlibf4")
 includes("shared")
-includes("plugins/*/xmake.lua")
+
+-- BUILD_PLUGINS="gun-noise,magazines" builds only those folders. Without it, every plugin is built.
+local only = os.getenv("BUILD_PLUGINS")
+if only and only ~= "" then
+    for _, name in ipairs(only:split(",")) do
+        includes(path.join("plugins", name, "xmake.lua"))
+    end
+else
+    includes("plugins/*/xmake.lua")
+end

@@ -80,12 +80,79 @@
     {
       "type": "slider",
       "text": "Meters a shout is heard",
-      "help": "Only by enemies in the same group.",
+      "help": "How far allies in the fight learn where you are. Others nearby join by the game's own rules.",
       "id": "fShoutMeters:Awareness",
       "valueOptions": {
         "min": 0,
         "max": 100,
         "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Movement (works with separate awareness on or off)"
+    },
+    {
+      "type": "switcher",
+      "text": "Off-screen enemies hold back less",
+      "help": "The game takes away the offense of enemies you aren't looking at, while two or more fight you. Off: the game's own behavior.",
+      "id": "bOffscreenOffense:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Percent of their offense they keep",
+      "help": "At least this much. The game leaves most raiders and Gunners 0.",
+      "id": "fOffscreenOffense:Awareness",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Closer cover indoors",
+      "help": "Lets enemies pick cover in the same room as you. Off: the game's own behavior.",
+      "id": "bCloseCover:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Meters from you, at least",
+      "help": "The game uses 7.3.",
+      "id": "fCloseCoverMeters:Awareness",
+      "valueOptions": {
+        "min": 1,
+        "max": 7.5,
+        "step": 0.5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Longer, closer search",
+      "help": "They keep coming back to where they lost you, and indoors they walk up to places instead of glancing from a doorway. Off: the game's own behavior.",
+      "id": "bLongSearch:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Seconds they keep searching",
+      "help": "After any of them last detected you. The game gives up after about 20 to 40.",
+      "id": "fSearchSeconds:Awareness",
+      "valueOptions": {
+        "min": 30,
+        "max": 600,
+        "step": 30,
         "sourceType": "ModSettingFloat"
       }
     },

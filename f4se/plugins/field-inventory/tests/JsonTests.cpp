@@ -67,6 +67,19 @@ int main()
 			++failures;
 		}
 	};
+	const auto base64 = [&](std::string_view a_in, std::string_view a_out) {
+		if (Base64(reinterpret_cast<const std::uint8_t*>(a_in.data()), a_in.size()) != a_out) {
+			std::printf("FAILED: base64 of \"%s\"\n", std::string(a_in).c_str());
+			++failures;
+		}
+	};
+	base64("", "");
+	base64("f", "Zg==");
+	base64("fo", "Zm8=");
+	base64("foo", "Zm9v");
+	base64("foobar", "Zm9vYmFy");
+	base64("\xFB\xFF\xFE", "+//+");
+
 	numbers("93465 0 2", true, { 93465, 0, 2 });
 	numbers("4294967295 1 0", true, { 4294967295, 1, 0 });
 	numbers("", false);

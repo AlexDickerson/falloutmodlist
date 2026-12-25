@@ -1,3 +1,6 @@
 f4se/build/
 f4se/.xmake/
 f4se/vsxmake*/
+f4se/dist/
+f4se/inputs.json
+f4se/plan.json

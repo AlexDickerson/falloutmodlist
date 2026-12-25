@@ -9,7 +9,9 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 - **F11** opens and closes it too. The game is paused while it is open. Change this key in `F4SE/Plugins/FieldInventory.ini`, which is read when the game starts.
 - The item under the mouse is selected, in the list and in the equipment slots. The arrow keys work too.
 - **E**, Enter or a double click equips or takes off the selected weapon or armor, and uses aid. The card shows what an aid item would do to you now. Notes and holotapes need the Pip-Boy.
-- **Left and right** switch between the pages Inventory, Status, Quests and Radio, and so does a click on their names. E follows a quest or stops following it, and turns a radio station on or off. The map and notes still need the Pip-Boy.
+- **Left and right** switch between the pages Inventory, Status, Quests, Map and Radio, and so does a click on their names. E follows a quest or stops following it, and turns a radio station on or off. Notes and the local map still need the Pip-Boy.
+- **On the map**, drag to move and use the wheel to zoom. Filled dots are places you have visited, squares your settlements, tilted squares quests. E travels to the chosen place, after asking once more. M puts your marker under the mouse, or takes it away when the mouse is on it. The game's own rules for fast travel apply.
+- **Inside a building**, the map page shows a floor plan with the ways out. L switches to the world map and back. It is drawn from the navmesh (`src/FloorPlan.h`), so it shows where people can walk, all of it at once: parts you haven't been to are not hidden. Floors above and below yours are dimmer.
 - **R** drops an item. For a stack it asks how many: left and right change that by 1, up and down by 10, A takes all. Quest items and keys can't be dropped.
 - Damage and armor are the item's own numbers, attachments included, without perks. A gun's damage includes its standard round, not one picked with AmmoSwitch. Energy and other damage types have rows of their own, named like the ones on the game's cards. Range is in meters, at 70 game units each.
 - Rows that Item Card Info adds to the game's cards, such as Strength, show here too. The panel asks its DLL for them, so a new row there needs no change here. That takes Item Card Info 0.6.0 or newer.
@@ -43,19 +45,23 @@ The DLL lists each stack in the player's inventory as one row and sends the rows
 | 311743 | Drop part of a stack, as the Pip-Boy's drop command (932935) does. It refuses quest items and keys with the game's messages |
 | 1178971 | `PipboyDataManager`, the data behind the Pip-Boy's pages, once made for the phone app too. Status, Quests and Radio read it (`src/PipboyData.h`) |
 | 306798 | Follow a quest or stop, by form ID, instance and type, as the phone app's command does |
-| 1093703 | Vtable of `ToggleRadioStationCommand`, the phone app's command. Its fourth function switches the station whose data ID is at +28 |
+| 1093703, 965207, 1334995, 32378 | Vtables of the phone app's commands `ToggleRadioStationCommand`, `FastTravelCommand`, `SetCustomMapMarkerCommand` and `RemoveCustomMapMarkerCommand`. The fourth function runs the command. Its values are at +28: the station's or the place's number in the Pip-Boy data (`PipboyValue::m_id`; a marker's form ID does nothing), or x, y and whether it is the local map |
 | 1375091 | Load a texture. PrismaUI uses it too |
 | 948534, 1214840 | Get and give back an inventory handle. Used as in 461874 |
 
 All were checked in the 1.10.163 disassembly.
 
-The first time a page is opened in a session, the DLL writes the Pip-Boy data behind it to `FieldInventory-<name>.json` next to the log, and the map's data as well.
+The first time a page is opened in a session, the DLL writes the Pip-Boy data behind it to `FieldInventory-<name>.json` next to the log.
+
+The map's picture is the game's own, named in the Pip-Boy data. PrismaUI can't draw it from there, so the DLL reads it back from the graphics card, colors it like the HUD and sends it to the page as a JPEG, once for each world and session.
 
 The page is plain HTML and JavaScript in `data/FieldInventory/PrismaUI_F4/views/FieldInventory/`. PrismaUI can also draw the item's 3D model from the model files of the weapon and its attachments; if that fails, a drawing stays.
 
 PrismaUI joins the parts of a gun itself, but keeps each part's own position, which the game drops when it attaches the part, and leaves out base models without a shape. About a hundred guns had a part in the wrong place because of that, the G3 most visibly. So the DLL reads the attachment points, works out where the game puts each part (`src/Parts.h`), and gives PrismaUI one extra model with nothing to see that offers exactly those places. These files are about 1 KB each and go to `Data/Meshes/FieldInventory` (MO2's overwrite folder), one for each arrangement of parts; deleting them is safe.
 
-PrismaUI ignores the palettes that color some of the game's own guns, such as the 10mm pistol, so those would come out nearly white. So the DLL has the graphics card color the texture the way the game does, once (`src/Bake.cpp`), and tells PrismaUI to use a copy of the material with that texture (`src/Palette.h`). The copies go to `Data/Textures/FieldInventory` and `Data/Materials/FieldInventory` (MO2's overwrite folder), up to 6 MB for each texture. Delete them after changing the texture mods of such a gun. If a copy can't be made, the panel shows the gun darker instead. Colors come from the gun's own material: paint from a weapon mod isn't shown.
+PrismaUI ignores the palettes that color some of the game's own guns, such as the 10mm pistol, so those would come out nearly white. So the DLL has the graphics card color the texture the way the game does, once (`src/Bake.cpp`), and tells PrismaUI to use a copy of the material with that texture (`src/Palette.h`). The copies go to `Data/Textures/FieldInventory` and `Data/Materials/FieldInventory` (MO2's overwrite folder), up to 6 MB for each texture. Delete them after changing the texture mods of such a gun. If a copy can't be made, the panel shows the gun darker instead.
+
+An item's records can put other materials in place of the ones its models name: paint, or the sights of the fitted barrel. The page sends the form IDs of those records along with the model files, and the DLL gives PrismaUI the final materials. Some guns, such as the M4A1, carry the sights of every barrel and hide the wrong ones with a see-through texture. PrismaUI ignores that setting of a material, so the DLL stores a copy of the model with those shapes marked as hidden, in `Data/Meshes/FieldInventory`.
 
 PrismaUI works on models only in frames where the page changed. The page therefore keeps changing one invisible element until all its models are done; without that, a model can wait until the mouse moves.
 

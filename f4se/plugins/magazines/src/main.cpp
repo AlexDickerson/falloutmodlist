@@ -1,5 +1,7 @@
+#include "Icons.h"
 #include "Tracker.h"
 
+#include <AmmoCounter.h>
 #include <Startup.h>
 
 namespace
@@ -16,6 +18,7 @@ namespace
 		std::size_t largeMagazines{ 2 };
 		float       peaceSeconds{ 5.0f };
 		bool        showMagazines{ true };
+		bool        showIcons{ true };
 
 		static float ReadNumber(const char* a_name, float a_default, float a_max)
 		{
@@ -37,6 +40,7 @@ namespace
 			largeMagazines = magazines > 0 ? static_cast<std::size_t>(ReadNumber("iLargeMagazines", 2.0f, 50.0f)) : 0;
 			peaceSeconds = ReadNumber("fPeaceSeconds", 5.0f, 600.0f);
 			showMagazines = ReadNumber("bShowMagazines", 1.0f, 1.0f) != 0.0f;
+			showIcons = ReadNumber("bShowIcons", 1.0f, 1.0f) != 0.0f;
 			REX::INFO("{} spare magazines, {} large ones, topped up after {} seconds", magazines, largeMagazines, peaceSeconds);
 		}
 	};
@@ -45,6 +49,16 @@ namespace
 	std::mutex mutex;
 	Settings   settings;
 	Tracker    tracker;
+
+	// What the ammo counter should show, for the HUD's own thread. Without slots it shows the number.
+	struct Counter
+	{
+		std::vector<double> full;  // a share from 0 to 1 for each spare magazine with rounds in it
+		std::size_t         slots{ 0 };
+
+		bool operator==(const Counter&) const = default;
+	};
+	Counter counter;
 
 	// True while a save loads, when the engine restores the loaded rounds itself.
 	std::atomic_bool loading{ true };
@@ -114,6 +128,20 @@ namespace
 		return text.empty() ? "none" : text;
 	}
 
+	Counter Count(const std::optional<Tracker::Gun>& a_gun)
+	{
+		Counter result;
+		if (a_gun && settings.showMagazines && settings.showIcons && a_gun->spares <= Icons::MOST) {
+			result.slots = a_gun->spares;
+			if (result.slots > 0) {
+				for (const auto rounds : tracker.Spares(*a_gun)) {
+					result.full.push_back(static_cast<double>(rounds) / a_gun->capacity);
+				}
+			}
+		}
+		return result;
+	}
+
 	// Runs on the main thread each frame the game isn't paused.
 	struct PlayerUpdate
 	{
@@ -140,6 +168,7 @@ namespace
 			default:
 				break;
 			}
+			counter = Count(gun);
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -226,6 +255,33 @@ namespace
 
 		static inline std::uint32_t (*original)(RE::TESObjectREFR*, const RE::TESBoundObject*){ nullptr };
 	};
+
+	// Magazine icons in place of the reserve number. The interface file stays as it is, whoever made it.
+	namespace Hud
+	{
+		// Runs each time the HUD updates, on the thread that may touch it.
+		struct AdvanceMovie
+		{
+			static void Hook(RE::HUDMenu* a_menu, float a_seconds, std::uint64_t a_time)
+			{
+				original(a_menu, a_seconds, a_time);
+
+				static const AmmoCounter::Drawing    drawing{ "ironManMagazines", "ReserveCount_tf" };
+				static AmmoCounter::Refresh<Counter> refresh;
+
+				Counter wanted;
+				{
+					const std::scoped_lock lock{ mutex };
+					wanted = counter;
+				}
+				refresh.Update(*a_menu, a_seconds, wanted, [&](bool a_redraw) {
+					return drawing.Show(*a_menu, Icons::Draw(wanted.full, wanted.slots), a_redraw, true);
+				});
+			}
+
+			static inline REL::Relocation<decltype(&Hook)> original;
+		};
+	}
 
 	template <class F>
 	bool HookCall(REL::ID a_function, std::ptrdiff_t a_offset, F* a_hook, F*& a_original)
@@ -380,6 +436,8 @@ namespace
 		REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
 		PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
 		FillGun::original = player.write_vfunc(0xEF, FillGun::Hook);
+		REL::Relocation<std::uintptr_t> hud{ RE::HUDMenu::VTABLE[0] };
+		Hud::AdvanceMovie::original = hud.write_vfunc(4, Hud::AdvanceMovie::Hook);
 		REL::Relocation<std::uintptr_t> handler{ RE::VTABLE::ReloadCompleteHandler[0] };
 		ReloadComplete::original = handler.write_vfunc(0x1, ReloadComplete::Hook);
 	}
@@ -412,7 +470,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 1;
+	a_info->version = 2;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

@@ -1,4 +1,5 @@
 #include "Awareness.h"
+#include "Search.h"
 
 #include <Startup.h>
 
@@ -22,6 +23,7 @@ namespace
 	// Combat runs on several threads. The mutex is never held while calling the game.
 	std::mutex       mutex;
 	Awareness        awareness;
+	Search           search;
 	std::atomic_bool enabled{ false };
 	std::atomic_bool showMarker{ false };
 
@@ -110,6 +112,34 @@ namespace
 		}
 	}
 
+	// Sends a group that lost the player back to the last place it knew. The game marks such a place as searched and
+	// never returns to it. Runs where the game itself adds these places.
+	void KeepSearching(void* a_group, RE::Actor* a_player, const DetectionState& a_state)
+	{
+		{
+			const bool             detected = std::max(a_state.levels[0], a_state.levels[1]) > 0;
+			const std::scoped_lock lock{ mutex };
+			if (!search.Look(ToKey(a_group), detected, RE::AITimer::fTimer())) {
+				return;
+			}
+		}
+		if (Field<std::uint32_t>(a_group, 0x98) == 0) {
+			return;  // the group isn't searching
+		}
+		constexpr int LOST_TARGET{ 1 };  // how much the place matters: fCombatSearchLocationLostTargetScore
+
+		using LastKnown = bool(void*, RE::Actor*, WorldLocation*, float);
+		using Add = void(void*, RE::Actor*, const WorldLocation*, int, float, float);
+		static const REL::Relocation<LastKnown*> lastKnown{ REL::ID(823056) };
+		static const REL::Relocation<Add*>       add{ REL::ID(1190193) };
+
+		WorldLocation place{};
+		if (lastKnown(a_group, a_player, &place, std::numeric_limits<float>::max())) {
+			add(a_group, a_player, &place, LOST_TARGET, 0.0f, std::numeric_limits<float>::lowest());  // standard radius, as of now
+			REX::INFO("a group goes back to where it lost the player");
+		}
+	}
+
 	// A member of a group looked for a target.
 	struct UpdateTarget
 	{
@@ -117,10 +147,15 @@ namespace
 
 		static int Hook(void* a_group, RE::Actor* a_enemy, RE::Actor* a_target, DetectionState* a_state)
 		{
-			if (enabled && a_group && a_enemy && a_state && a_target && a_target == RE::PlayerCharacter::GetSingleton()) {
+			const bool player = a_group && a_enemy && a_state && a_target && a_target == RE::PlayerCharacter::GetSingleton();
+			if (enabled && player) {
 				RecordLook(a_group, a_enemy, *a_state);
 			}
-			return original(a_group, a_enemy, a_target, a_state);
+			const int result = original(a_group, a_enemy, a_target, a_state);
+			if (player) {
+				KeepSearching(a_group, a_target, *a_state);
+			}
+			return result;
 		}
 
 		static inline decltype(&Hook) original{ nullptr };
@@ -208,6 +243,31 @@ namespace
 		static inline decltype(&Hook) original{ nullptr };
 	};
 
+	// The same for cover, fleeing and grenades. This one returns a pointer into the group's record, and the target's real
+	// position if there is none.
+	struct CoverPlace
+	{
+		static constexpr std::uint64_t TARGET{ 1215605 };
+
+		static const RE::NiPoint3* Hook(void* a_state)
+		{
+			// Callers keep the pointer while they run, and can call this again meanwhile.
+			thread_local std::array<RE::NiPoint3, 32> places;
+			thread_local std::size_t                  next{ 0 };
+
+			const auto result = original(a_state);
+			const auto reply = Ask(Field<void*>(a_state, 0x18), std::numeric_limits<float>::max(), true);
+			if (reply.answer != Answer::kPlace) {
+				return result;  // callers need a place, so an enemy that has no idea and no ally to ask gets the group's
+			}
+			auto& place = places[next++ % places.size()];
+			place = ToGame(reply.place);
+			return &place;
+		}
+
+		static inline decltype(&Hook) original{ nullptr };
+	};
+
 	// Where an enemy aims while it can't see its target.
 	template <std::uint64_t ID>
 	struct AimPlace
@@ -276,6 +336,10 @@ namespace
 		Call{ 959954, 0xCB }, Call{ 953932, 0x160 }, Call{ 366791, 0x1ED }, Call{ 630088, 0x2AC }, Call{ 477056, 0x12A }
 	};
 	constexpr std::array PLACE_OR_ATTACK_CALLS{ Call{ 1455979, 0x140 }, Call{ 1176860, 0x1DF }, Call{ 178752, 0x55 }, Call{ 159079, 0x14D } };
+	constexpr std::array COVER_CALLS{
+		Call{ 863618, 0x297 }, Call{ 411647, 0xB4 }, Call{ 577185, 0x11F }, Call{ 645799, 0x299 }, Call{ 912425, 0x162 },
+		Call{ 146626, 0xC4 }, Call{ 1183140, 0x141 }, Call{ 450519, 0xE4 }, Call{ 648194, 0x11E }, Call{ 734190, 0x13E }
+	};
 	constexpr std::array AIM_CALLS{ Call{ 813963, 0x251 } };
 	constexpr std::array AIM_START_CALLS{ Call{ 1034063, 0x2E } };
 	constexpr std::array GOAL_CALLS{ Call{ 1172728, 0x6A } };
@@ -327,7 +391,8 @@ namespace
 	bool InstallAll()
 	{
 		if (!AllReach(UPDATE_TARGET_CALLS, UpdateTarget::TARGET) || !AllReach(UPDATE_STATE_CALLS, UpdateState::TARGET) ||
-			!AllReach(PLACE_CALLS, PLACE) || !AllReach(PLACE_OR_ATTACK_CALLS, PLACE_OR_ATTACK) || !AllReach(AIM_CALLS, AIM) ||
+			!AllReach(PLACE_CALLS, PLACE) || !AllReach(PLACE_OR_ATTACK_CALLS, PLACE_OR_ATTACK) ||
+			!AllReach(COVER_CALLS, CoverPlace::TARGET) || !AllReach(AIM_CALLS, AIM) ||
 			!AllReach(AIM_START_CALLS, AIM_START) || !AllReach(GOAL_CALLS, GoalPlace::TARGET) || !GoalKeepsEnemy()) {
 			return false;
 		}
@@ -335,67 +400,126 @@ namespace
 		Install<UpdateState>(UPDATE_STATE_CALLS);
 		Install<TargetPlace<PLACE>>(PLACE_CALLS);
 		Install<TargetPlace<PLACE_OR_ATTACK>>(PLACE_OR_ATTACK_CALLS);
+		Install<CoverPlace>(COVER_CALLS);
 		Install<AimPlace<AIM>>(AIM_CALLS);
 		Install<AimPlace<AIM_START>>(AIM_START_CALLS);
 		InstallGoal();
 		return true;
 	}
 
-	// The group's own record is left for what isn't replaced, such as the search. These limits keep it from following
-	// the player longer than any single enemy does.
-	class GroupLimits
+	// One of the game's number settings. Restore puts back what was there before the first Set.
+	class GameLimit
 	{
 	public:
-		void Set(const Awareness::Settings& a_settings)
+		explicit GameLimit(const char* a_name) :
+			name(a_name)
+		{}
+
+		void Set(float a_value)
 		{
-			time.Set(a_settings.trackSeconds);
-			distance.Set(a_settings.trackDistance);
+			if (const auto setting = Find()) {
+				if (!original) {
+					original = setting->GetFloat();
+				}
+				setting->SetFloat(a_value);
+			} else {
+				REX::ERROR("the game setting {} is missing", name);
+			}
 		}
 
 		void Restore()
 		{
-			time.Restore();
-			distance.Restore();
+			if (const auto setting = original ? Find() : nullptr) {
+				setting->SetFloat(*original);
+			}
 		}
 
 	private:
-		struct Limit
+		RE::Setting* Find() const
 		{
-			const char*          name;
-			std::optional<float> original;
+			const auto collection = RE::GameSettingCollection::GetSingleton();
+			const auto setting = collection ? collection->GetSetting(name) : nullptr;
+			return setting && setting->GetType() == RE::Setting::SETTING_TYPE::kFloat ? setting : nullptr;
+		}
 
-			RE::Setting* Find() const
-			{
-				const auto collection = RE::GameSettingCollection::GetSingleton();
-				const auto setting = collection ? collection->GetSetting(name) : nullptr;
-				return setting && setting->GetType() == RE::Setting::SETTING_TYPE::kFloat ? setting : nullptr;
-			}
-
-			void Set(float a_value)
-			{
-				if (const auto setting = Find()) {
-					if (!original) {
-						original = setting->GetFloat();
-					}
-					setting->SetFloat(a_value);
-				} else {
-					REX::ERROR("the game setting {} is missing", name);
-				}
-			}
-
-			void Restore()
-			{
-				if (const auto setting = original ? Find() : nullptr) {
-					setting->SetFloat(*original);
-				}
-			}
-		};
-
-		Limit time{ "fCombatDetectionKnownTimeLimit", {} };
-		Limit distance{ "fCombatDetectionKnownDistanceLimit", {} };
+		const char*          name;
+		std::optional<float> original;
 	};
 
-	GroupLimits groupLimits;
+	// The group's own record is left for what isn't replaced, such as the search. These limits keep it from following
+	// the player longer than any single enemy does.
+	GameLimit groupTrackTime{ "fCombatDetectionKnownTimeLimit" };
+	GameLimit groupTrackDistance{ "fCombatDetectionKnownDistanceLimit" };
+
+	// How enemies move. Works with separate awareness on or off. Main thread only.
+	class Movement
+	{
+	public:
+		// While two or more enemies fight the player, 0x123B8E0 scales down the offense of those outside the player's
+		// view, by a number from their combat style: 0 for most raiders and Gunners. They then wait longer in cover,
+		// attack for less time and throw no grenades. This is the least that is left of their offense.
+		void SetOffscreenShare(std::optional<float> a_share) { Apply(offscreenShare, a_share); }
+
+		// 0x123CB40 rejects new cover closer to the target than this. The game's 512 units rule out most of a room.
+		void SetIndoorCoverDistance(std::optional<float> a_distance)
+		{
+			indoorCover = a_distance;
+			Apply(coverDistance, indoors ? indoorCover : std::nullopt);
+		}
+
+		// How long a group looks for the player after losing them, and how closely. The game counts a place as searched
+		// once an enemy sees it from 512 units, so a room gets a glance from its doorway. Indoors they now walk up to it.
+		void SetSearch(std::optional<float> a_seconds)
+		{
+			constexpr float FORGET_SECONDS{ 60.0f };  // after that, if the game hasn't ended the search by itself
+
+			searching = a_seconds.has_value();
+			Apply(searchTime, a_seconds);
+			Apply(forgetTime, searching ? std::optional{ *a_seconds + FORGET_SECONDS } : std::nullopt);
+			Apply(forgetFarTime, searching ? std::optional{ *a_seconds + FORGET_SECONDS } : std::nullopt);
+			ApplyIndoorSearch();
+		}
+
+		void Update(bool a_indoors)
+		{
+			if (std::exchange(indoors, a_indoors) != a_indoors) {
+				Apply(coverDistance, indoors ? indoorCover : std::nullopt);
+				ApplyIndoorSearch();
+			}
+		}
+
+	private:
+		void ApplyIndoorSearch()
+		{
+			const bool close = indoors && searching;
+			Apply(searchCheck, close ? std::optional{ 192.0f } : std::nullopt);
+			Apply(searchApproach, close ? std::optional{ 128.0f } : std::nullopt);
+			Apply(searchSight, close ? std::optional{ 512.0f } : std::nullopt);
+		}
+
+		static void Apply(GameLimit& a_limit, std::optional<float> a_value)
+		{
+			if (a_value) {
+				a_limit.Set(*a_value);
+			} else {
+				a_limit.Restore();
+			}
+		}
+
+		GameLimit            offscreenShare{ "fCombatGroupOffensiveMultMin" };
+		GameLimit            coverDistance{ "fCombatCoverMinimumRange" };
+		GameLimit            searchTime{ "fCombatStealthPointRegenLostDelayTime" };
+		GameLimit            forgetTime{ "fCombatDetectionLostRemoveTime" };
+		GameLimit            forgetFarTime{ "fCombatDetectionLostRemoveDistanceTime" };
+		GameLimit            searchCheck{ "fCombatSearchLocationCheckDistance" };
+		GameLimit            searchApproach{ "fCombatSearchLocationLOSDistance" };
+		GameLimit            searchSight{ "fCombatSearchSightRadius" };
+		std::optional<float> indoorCover;
+		bool                 searching{ false };
+		bool                 indoors{ false };
+	};
+
+	Movement movement;
 
 	// A figure of light where enemies think the player is. Main thread only.
 	class Marker
@@ -459,8 +583,6 @@ namespace
 		// The model loads a moment after it is placed.
 		void Dress()
 		{
-			constexpr RE::TESFormID HOLOGRAM{ 0x183AFB };
-
 			const auto ref = reference.get();
 			if (!ref) {
 				dressed = true;
@@ -471,10 +593,34 @@ namespace
 				return;
 			}
 			RE::bhkWorld::RemoveObjects(model, true, true);  // nobody bumps into it or shoots it
-			if (const auto shader = RE::TESForm::GetFormByID<RE::TESEffectShader>(HOLOGRAM)) {
+			if (const auto shader = LastingHologram()) {
 				ref->ApplyEffectShader(shader);
 			}
 			dressed = true;
+		}
+
+		// The game's hologram effect fades out within 10 seconds, by raising its alpha test. This is a copy that doesn't.
+		// It keeps the original's form ID and is never freed, because running effects point to it.
+		static RE::TESEffectShader* LastingHologram()
+		{
+			constexpr RE::TESFormID HOLOGRAM{ 0x183AFB };
+
+			alignas(RE::TESEffectShader) static std::array<std::byte, sizeof(RE::TESEffectShader)> memory;
+			static RE::TESEffectShader*                                                            copy{ nullptr };
+			if (!copy) {
+				const auto original = RE::TESForm::GetFormByID<RE::TESEffectShader>(HOLOGRAM);
+				if (!original) {
+					return nullptr;
+				}
+				std::memcpy(memory.data(), static_cast<const void*>(original), memory.size());
+				copy = reinterpret_cast<RE::TESEffectShader*>(memory.data());
+				auto& data = copy->data;
+				data.alphaTestStartValue = 0.0f;
+				data.alphaTestEndValue = 0.0f;
+				data.fillAlphaPersistentPercent = data.fillAlphaFullPercent;  // stay as bright as at the start
+				data.edgeAlphaPersistentPercent = data.edgeAlphaFullPercent;
+			}
+			return copy;
 		}
 
 		RE::ObjectRefHandle  reference;
@@ -484,44 +630,69 @@ namespace
 
 	Marker marker;
 
-	// Says a combat line, the way the combat AI itself does.
-	void SayLine(RE::Actor& a_speaker)
+	// Says a combat line, the way the combat AI itself does. The game refuses a line that a group member said moments
+	// ago, or that this voice doesn't have, so this tries a few. Returns the one it said, or nothing.
+	const char* SayLine(RE::Actor& a_speaker)
 	{
-		// The line for "alert to combat". Which line a number stands for is inferred from their order.
-		constexpr int SPOTTED{ 0x45 };
-		constexpr int COMBAT{ 5 };
+		struct Line
+		{
+			int         category;
+			int         number;
+			const char* name;
+		};
+		constexpr std::array LINES{
+			Line{ 5, 0x42, "normal to combat" },
+			Line{ 5, 0x45, "alert to combat" },
+			Line{ 5, 0x49, "lost to combat" },
+			Line{ 3, 0x22, "taunt" }
+		};
 
-		using Say = void(void*, RE::Actor*, RE::Actor*, int, int, bool, float);
-		static const REL::Relocation<Say*>  say{ REL::ID(966312) };
+		using Say = bool(void*, RE::Actor*, RE::Actor*, int, int, bool, float);
+		static const REL::Relocation<Say*>   say{ REL::ID(966312) };
 		static const REL::Relocation<void**> manager{ REL::ID(691257) };
 		if (*manager) {
-			say(*manager, &a_speaker, RE::PlayerCharacter::GetSingleton(), COMBAT, SPOTTED, true, -1.0f);
+			for (const auto& line : LINES) {
+				if (say(*manager, &a_speaker, RE::PlayerCharacter::GetSingleton(), line.category, line.number, true, -1.0f)) {
+					return line.name;
+				}
+			}
+		}
+		return nullptr;
+	}
+
+	// Lets others nearby hear the shouter. An enemy that notices an ally in a fight joins it, by the game's own rules.
+	// That is how gunfire alerts them.
+	void MakeNoise(RE::Actor& a_speaker)
+	{
+		constexpr std::int32_t VERY_LOUD{ 200 };  // iSoundLevelVeryLoud; a normal gunshot is 100
+
+		if (const auto process = a_speaker.currentProcess) {
+			process->SetActorsDetectionEvent(&a_speaker, a_speaker.GetPosition(), VERY_LOUD, &a_speaker);
 		}
 	}
 
-	void DoShouts(const std::vector<Awareness::Shout>& a_shouts)
+	void DoShouts(const std::vector<Awareness::Shout>& a_shouts, float a_now)
 	{
 		for (const auto& shout : a_shouts) {
 			const auto speaker = RE::TESForm::GetFormByID<RE::Actor>(shout.formID);
-			const bool able = speaker && !speaker->IsDead(false) && speaker->combatController && ToKey(speaker->combatController) == shout.enemy;
-			if (able) {
-				SayLine(*speaker);
-			}
-
-			std::vector<std::uint32_t> told;
-			{
-				const std::scoped_lock lock{ mutex };
-				if (able) {
-					told = awareness.Tell(shout.enemy);
-				} else {
+			const bool alive = speaker && !speaker->IsDead(false);
+			if (!alive || !speaker->combatController || ToKey(speaker->combatController) != shout.enemy) {
+				{
+					const std::scoped_lock lock{ mutex };
 					awareness.Forget(shout.enemy);
 				}
+				REX::INFO("{:08X} never got to shout: {}", shout.formID, alive ? "it left the fight" : "dead");
+				continue;
 			}
-			if (able) {
-				REX::INFO("{:08X} shouts, {} learn where the player is", shout.formID, told.size());
-			} else {
-				REX::INFO("{:08X} never got to shout", shout.formID);
+
+			const auto line = SayLine(*speaker);
+			std::size_t told = 0;
+			{
+				const std::scoped_lock lock{ mutex };
+				told = awareness.Tell(shout.enemy, a_now).size();
 			}
+			MakeNoise(*speaker);
+			REX::INFO("{:08X} shouts ({}), {} learn where the player is", shout.formID, line ? line : "no voice line", told);
 		}
 	}
 
@@ -577,7 +748,7 @@ namespace
 			nextLog = now + LOG_SECONDS;
 			LogBeliefs(beliefs, position, now);
 		}
-		DoShouts(shouts);
+		DoShouts(shouts, now);
 		marker.Update(a_player, showMarker ? lastSeen : std::nullopt);
 	}
 
@@ -587,6 +758,8 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
+			const auto cell = a_player->GetParentCell();
+			movement.Update(cell && cell->IsInterior());
 			Tick(*a_player);
 		}
 
@@ -633,13 +806,31 @@ namespace
 			}
 		}
 		if (on) {
-			groupLimits.Set(read);
+			groupTrackTime.Set(read.trackSeconds);
+			groupTrackDistance.Set(read.trackDistance);
 		} else {
-			groupLimits.Restore();
+			groupTrackTime.Restore();
+			groupTrackDistance.Restore();
 		}
 		enabled = on;
 		REX::INFO("{}: follow {} s and {:.1f} m, shout after {} s and every {} s, heard {:.0f} m, marker {}", on ? "on" : "off", read.trackSeconds,
 			read.trackDistance / UNITS_PER_METER, read.shoutDelay, read.shoutRepeat, read.shoutRange / UNITS_PER_METER, showMarker.load());
+
+		const bool  offscreen = ReadNumber("bOffscreenOffense", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float share = ReadNumber("fOffscreenOffense", 50.0f, 0.0f, 100.0f);
+		const bool  closeCover = ReadNumber("bCloseCover", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float coverMeters = ReadNumber("fCloseCoverMeters", 3.5f, 0.0f, 7.5f);
+		movement.SetOffscreenShare(offscreen ? std::optional{ share / 100.0f } : std::nullopt);
+		movement.SetIndoorCoverDistance(closeCover ? std::optional{ coverMeters * UNITS_PER_METER } : std::nullopt);
+		const bool  longSearch = ReadNumber("bLongSearch", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float searchSeconds = ReadNumber("fSearchSeconds", 90.0f, 30.0f, 600.0f);
+		movement.SetSearch(longSearch ? std::optional{ searchSeconds } : std::nullopt);
+		{
+			const std::scoped_lock lock{ mutex };
+			search.seconds = longSearch ? searchSeconds : 0.0f;
+		}
+		REX::INFO("search for {} s and closely indoors: {}", searchSeconds, longSearch);
+		REX::INFO("off-screen enemies keep at least {}% of their offense: {}, cover indoors from {:.1f} m: {}", share, offscreen, coverMeters, closeCover);
 	}
 
 	// MCM opens from the pause menu and saves each change right away.
@@ -678,6 +869,7 @@ namespace
 				marker.Remove();
 				const std::scoped_lock lock{ mutex };
 				awareness.Clear();
+				search.Clear();
 			}
 			break;
 		default:
@@ -691,7 +883,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 1;
+	a_info->version = 4;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
