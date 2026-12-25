@@ -202,22 +202,28 @@ public:
 		}
 		const auto walk = Distances(from, -1);
 		const int  done = a_done ? RoomAt(*a_done).id : -1;
-		for (const auto& room : rooms) {
-			if (!IsClosed(room) || room.id == done) {
-				continue;
+		std::vector<float>            distance(rooms.size(), FAR);
+		std::vector<std::vector<int>> cells(rooms.size());
+		for (int cell = 0; cell < SIZE * SIZE; ++cell) {
+			if (const int room = label[cell]; room >= 0 && room != done && IsClosed(rooms[room])) {
+				cells[room].push_back(cell);
+				distance[room] = std::min(distance[room], walk[cell]);
 			}
-			SweepRoom        sweep;
-			std::vector<int> hidden;
-			sweep.walk = FAR;
-			for (int cell = 0; cell < SIZE * SIZE; ++cell) {
-				if (label[cell] == room.id) {
-					hidden.push_back(cell);
-					sweep.walk = std::min(sweep.walk, walk[cell]);
-				}
+		}
+		std::vector<int> nearest;
+		for (int room = 0; room < static_cast<int>(rooms.size()); ++room) {
+			if (distance[room] <= MOST_WALK) {
+				nearest.push_back(room);
 			}
-			if (sweep.walk > MOST_WALK) {
-				continue;
-			}
+		}
+		// The rest is slow, so only for the ones they will get to.
+		std::ranges::sort(nearest, {}, [&](int a_room) { return distance[a_room]; });
+		nearest.resize(std::min(nearest.size(), MOST_ROOMS));
+		for (const int id : nearest) {
+			const auto& room = rooms[id];
+			auto&       hidden = cells[id];
+			SweepRoom   sweep;
+			sweep.walk = distance[id];
 			for (const auto& doorway : DoorwaysTo(room.center)) {
 				sweep.doorways.push_back(doorway.stacks[0]);
 				Walk(doorway.stacks[0], doorway.stacks[0], NOWHERE);  // takes a while the first time, so not in the game's thread
@@ -243,8 +249,6 @@ public:
 			}
 			found.push_back(std::move(sweep));
 		}
-		std::ranges::sort(found, {}, &SweepRoom::walk);
-		found.resize(std::min(found.size(), MOST_ROOMS));
 		return found;
 	}
 

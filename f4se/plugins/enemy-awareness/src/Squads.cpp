@@ -4,6 +4,7 @@
 #include "Game.h"
 #include "Orders.h"
 
+#include <functional>
 #include <future>
 #include <memory>
 
@@ -19,7 +20,6 @@ namespace
 	constexpr float REBUILD_SECONDS{ 5.0f };
 	constexpr float SAME_ROOM{ 1.5f };         // meters between two answers for the middle of a room
 	constexpr float SHOT_SECONDS{ 6.0f };      // how fresh a shot has to be for going around to where it came from
-	constexpr float SAME_SHOT{ 1.0f };         // seconds. Each enemy notices a shot at a slightly different time
 	constexpr float SAME_PLACE{ 5.0f };        // meters. Seen farther from there, the player has moved on
 	constexpr float LOST_SECONDS{ 8.0f };      // without a sight or a sound of the player, before they check the rooms
 	constexpr float ALARM_SECONDS{ 3.0f };     // the same after somebody found a body
@@ -106,7 +106,7 @@ namespace
 		std::unique_ptr<Squad::Siege> siege;
 		std::optional<Flank>                  flank;
 		std::future<std::optional<FlankPlan>> flankPlan;
-		float                                 shotDone{ -1.0f };  // the time of the last shot that needs no plan any more
+		std::optional<Awareness::Noise>       shotDone;           // the last shot that needs no plan any more
 		int                                   flankSeen{ -1 };    // whether they had started coming in, for the log
 
 		std::optional<Sweep>                sweep;
@@ -128,7 +128,7 @@ namespace
 	};
 
 	Squads::Settings                settings;
-	std::map<Awareness::Key, Fight> fights;
+	auto&                           fights = *new std::map<Awareness::Key, Fight>;  // never destroyed: when the game quits, a worker may be gone already
 	std::optional<Awareness::Noise> alarm;  // where the last body was found
 	std::minstd_rand                randomness{ std::random_device{}() };
 
@@ -164,6 +164,29 @@ namespace
 			}
 		}
 		return triangles;
+	}
+
+	// Destroying the result of a running worker waits for it. At a load or a door nobody should, so it's kept until done.
+	auto& leftovers = *new std::vector<std::function<bool()>>;
+
+	template <class T>
+	void Abandon(std::future<T>& a_future)
+	{
+		if (a_future.valid()) {
+			leftovers.push_back([future = std::make_shared<std::future<T>>(std::move(a_future))]() {
+				return future->wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+			});
+		}
+	}
+
+	void Abandon(Fight& a_fight)
+	{
+		Abandon(a_fight.building);
+		Abandon(a_fight.flankPlan);
+		Abandon(a_fight.sweepPlan);
+		for (auto& [id, progress] : a_fight.progress) {
+			Abandon(progress.way);
+		}
 	}
 
 	class Planner
@@ -228,6 +251,9 @@ namespace
 			a_fight.siege.reset();
 			a_fight.flank.reset();
 			a_fight.sweep.reset();
+			for (auto& [id, progress] : a_fight.progress) {
+				Abandon(progress.way);
+			}
 			a_fight.progress.clear();
 			a_fight.health.clear();
 			a_fight.room.reset();
@@ -299,6 +325,14 @@ namespace
 			return *a_willing;
 		}
 
+		// Each enemy notices a shot when it next looks, up to two seconds later.
+		static bool IsSame(const Awareness::Noise& a_done, const Awareness::Noise& a_shot)
+		{
+			constexpr float SECONDS{ 3.0f }, METERS{ 1.5f };
+			return a_shot.time <= a_done.time ||
+			       (a_shot.time - a_done.time < SECONDS && Distance(ToMeters(a_done.place), ToMeters(a_shot.place)) < METERS);
+		}
+
 		// The latest shot any of them heard. Those who see the player don't get one.
 		static std::optional<Awareness::Noise> LatestShot(const std::vector<Soldier>& a_soldiers)
 		{
@@ -315,7 +349,7 @@ namespace
 		bool ShouldGoAround(Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Awareness::Belief& a_belief, bool a_followed) const
 		{
 			const auto shot = LatestShot(a_soldiers);
-			if (!settings.flank || a_followed || !a_fight.floor || a_soldiers.size() < 3 || !shot || shot->time <= a_fight.shotDone + SAME_SHOT ||
+			if (!settings.flank || a_followed || !a_fight.floor || a_soldiers.size() < 3 || !shot || (a_fight.shotDone && IsSame(*a_fight.shotDone, *shot)) ||
 				now - shot->time > SHOT_SECONDS || std::abs(shot->time - a_belief.time) > SHOT_SECONDS) {
 				return false;
 			}
@@ -331,7 +365,7 @@ namespace
 		void PlanGoingAround(Fight& a_fight, const std::vector<Soldier>& a_soldiers) const
 		{
 			const auto shot = LatestShot(a_soldiers);
-			a_fight.shotDone = shot->time;
+			a_fight.shotDone = shot;
 			a_fight.target = shot->place;
 			std::optional<int> witness;
 			float              seenAt = shot->time - SHOT_SECONDS;
@@ -758,10 +792,10 @@ void Squads::Set(const Settings& a_settings)
 			Planner::End(fight, "this plan was switched off");
 		}
 		if (!settings.flank) {
-			fight.flankPlan = {};
+			Abandon(fight.flankPlan);
 		}
 		if (!settings.sweep) {
-			fight.sweepPlan = {};
+			Abandon(fight.sweepPlan);
 		}
 	}
 }
@@ -774,6 +808,9 @@ void Squads::Alarm(const Point& a_place, float a_now)
 void Squads::Clear()
 {
 	alarm.reset();
+	for (auto& [key, fight] : fights) {
+		Abandon(fight);
+	}
 	fights.clear();
 	Orders::Set({});
 }
@@ -822,7 +859,14 @@ std::vector<Squads::Suspicion> Squads::Update(RE::PlayerCharacter& a_player, con
 			Planner::End(fight, "the fight is over");
 		}
 	}
-	std::erase_if(fights, [&](const auto& a_entry) { return a_now - a_entry.second.lastSeen > 10.0f || a_entry.second.lastSeen > a_now; });
+	std::erase_if(fights, [&](auto& a_entry) {
+		const bool old = a_now - a_entry.second.lastSeen > 10.0f || a_entry.second.lastSeen > a_now;
+		if (old) {
+			Abandon(a_entry.second);
+		}
+		return old;
+	});
+	std::erase_if(leftovers, [](const auto& a_isDone) { return a_isDone(); });
 	Orders::Set(orders);
 	for (const auto& [key, soldiers] : groups) {
 		for (const auto& soldier : soldiers) {
