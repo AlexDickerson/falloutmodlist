@@ -157,6 +157,31 @@
       }
     },
     {
+      "type": "section",
+      "text": "Teamwork (needs separate awareness)"
+    },
+    {
+      "type": "switcher",
+      "text": "Cover every way into your room",
+      "help": "Indoors, when you hole up in a room, they watch its doorways in pairs, wait, and go in through all of them at once.",
+      "id": "bCoverDoorways:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Percent of the time",
+      "help": "Lower it for less organized enemies.",
+      "id": "fCoverDoorwaysPercent:Awareness",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
       "type": "text",
       "text": "Changes apply when you close the pause menu."
     }

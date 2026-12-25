@@ -40,7 +40,8 @@ public:
 		kNone,
 		kDetected,
 		kNoise,
-		kTold
+		kTold,
+		kGuess  // worked out from where the player was seen last
 	};
 
 	struct Report
@@ -56,6 +57,14 @@ public:
 		Point  position;
 		float  time{ 0.0f };
 		Source source{ Source::kNone };
+		Point  heading;  // how the player moved when last seen, units per second. Zero if unknown
+	};
+
+	struct Member
+	{
+		Report report;
+		Belief belief;
+		bool   following{ false };
 	};
 
 	struct Shout
@@ -85,7 +94,7 @@ public:
 			enemy.detectedAt = a_player;
 		}
 		if (IsFollowing(enemy, a_player, a_now)) {
-			enemy.belief = { a_player, a_now, Source::kDetected };
+			enemy.belief = { a_player, a_now, Source::kDetected, Heading(enemy.belief, a_player, a_now) };
 			return !std::exchange(enemy.following, true);
 		}
 		return std::exchange(enemy.following, false);
@@ -96,7 +105,7 @@ public:
 	{
 		auto& enemy = Refresh(a_report, a_now);
 		if (!enemy.following) {
-			enemy.belief = { a_place, a_now, Source::kNoise };
+			enemy.belief = { a_place, a_now, Source::kNoise, {} };
 		}
 	}
 
@@ -171,7 +180,7 @@ public:
 			if (key != a_shouter && enemy.report.group == from.report.group && !enemy.following &&
 				(enemy.belief.source == Source::kNone || enemy.belief.time < from.belief.time) &&
 				Distance(enemy, from.report.position) <= settings.shoutRange) {
-				enemy.belief = { from.belief.position, from.belief.time, Source::kTold };
+				enemy.belief = { from.belief.position, from.belief.time, Source::kTold, from.belief.heading };
 				told.push_back(enemy.report.formID);
 			}
 		}
@@ -186,12 +195,32 @@ public:
 			if (IsFollowing(enemy, a_player, a_now)) {
 				return std::nullopt;
 			}
-			if (enemy.belief.source != Source::kNone && enemy.belief.source != Source::kNoise &&
+			if (IsSighting(enemy.belief) &&
 				(!newest || enemy.belief.time > newest->time)) {
 				newest = enemy.belief;
 			}
 		}
 		return newest ? std::optional{ newest->position } : std::nullopt;
+	}
+
+	// A better idea than the place where the player was seen last. Older than anything newly seen or told.
+	void Suspect(Key a_enemy, const Point& a_place)
+	{
+		if (const auto it = enemies.find(a_enemy); it != enemies.end() && !it->second.following) {
+			it->second.belief.position = a_place;
+			it->second.belief.source = Source::kGuess;
+		}
+	}
+
+	static bool IsSighting(const Belief& a_belief) { return a_belief.source == Source::kDetected || a_belief.source == Source::kTold; }
+
+	std::vector<Member> Members() const
+	{
+		std::vector<Member> members;
+		for (const auto& [key, enemy] : enemies) {
+			members.push_back({ enemy.report, enemy.belief, enemy.following });
+		}
+		return members;
 	}
 
 	// Everyone's belief, by form ID, for the log.
@@ -245,7 +274,7 @@ private:
 			for (const auto& echo : echoes) {
 				if (echo.from.group == a_report.group && a_now - echo.time <= ECHO_SECONDS &&
 					echo.from.position.DistanceTo(a_report.position) <= settings.shoutRange && echo.belief.time >= enemy.belief.time) {
-					enemy.belief = { echo.belief.position, echo.belief.time, Source::kTold };
+					enemy.belief = { echo.belief.position, echo.belief.time, Source::kTold, echo.belief.heading };
 				}
 			}
 		}
@@ -258,6 +287,16 @@ private:
 	{
 		return a_enemy.lastDetected && a_now - *a_enemy.lastDetected <= settings.trackSeconds &&
 		       a_enemy.detectedAt.DistanceTo(a_player) <= settings.trackDistance;
+	}
+
+	// Enemies look every second or so. Standing still keeps the last way they went for a moment, not for good.
+	static Point Heading(const Belief& a_before, const Point& a_player, float a_now)
+	{
+		const float passed = a_now - a_before.time;
+		if (a_before.source != Source::kDetected || passed <= 0.0f || passed > 3.0f) {
+			return {};
+		}
+		return { (a_player.x - a_before.position.x) / passed, (a_player.y - a_before.position.y) / passed, 0.0f };
 	}
 
 	static float Distance(const Enemy& a_enemy, const Point& a_place) { return a_enemy.report.position.DistanceTo(a_place); }

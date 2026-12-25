@@ -1,5 +1,8 @@
 #include "Awareness.h"
+#include "Game.h"
+#include "Orders.h"
 #include "Search.h"
+#include "Squads.h"
 
 #include <Startup.h>
 
@@ -18,7 +21,11 @@ namespace
 	constexpr const char* DEFAULTS_FILE{ ".\\Data\\MCM\\Config\\EnemyAwareness\\settings.ini" };
 	constexpr const char* SETTINGS_FILE{ ".\\Data\\MCM\\Settings\\EnemyAwareness.ini" };
 
-	constexpr float UNITS_PER_METER{ 70.0f };
+	using Game::Field;
+	using Game::ToGame;
+	using Game::ToKey;
+	using Game::ToPoint;
+	using Game::UNITS_PER_METER;
 
 	// Combat runs on several threads. The mutex is never held while calling the game.
 	std::mutex       mutex;
@@ -27,19 +34,7 @@ namespace
 	std::atomic_bool enabled{ false };
 	std::atomic_bool showMarker{ false };
 
-	template <class T>
-	T& Field(void* a_object, std::ptrdiff_t a_offset)
-	{
-		return *reinterpret_cast<T*>(static_cast<std::byte*>(a_object) + a_offset);
-	}
-
-	Point ToPoint(const RE::NiPoint3& a_point) { return { a_point.x, a_point.y, a_point.z }; }
-
-	RE::NiPoint3 ToGame(const Point& a_point) { return { a_point.x, a_point.y, a_point.z }; }
-
 	Point PlayerPosition() { return ToPoint(RE::PlayerCharacter::GetSingleton()->GetPosition()); }
-
-	Awareness::Key ToKey(const void* a_pointer) { return reinterpret_cast<Awareness::Key>(a_pointer); }
 
 	// The parts of the game's combat classes this needs.
 	struct Controller
@@ -730,7 +725,7 @@ namespace
 
 	void LogBeliefs(const std::vector<std::pair<std::uint32_t, Awareness::Belief>>& a_beliefs, const Point& a_player, float a_now)
 	{
-		constexpr std::array SOURCES{ "no idea", "seen", "noise", "told" };
+		constexpr std::array SOURCES{ "no idea", "seen", "noise", "told", "guess" };
 		for (const auto& [formID, belief] : a_beliefs) {
 			const auto source = SOURCES[static_cast<std::size_t>(belief.source)];
 			if (belief.source == Awareness::Source::kNone) {
@@ -749,6 +744,7 @@ namespace
 
 		if (!enabled) {
 			marker.Remove();
+			Squads::Clear();
 			return;
 		}
 		const float now = RE::AITimer::fTimer();
@@ -764,6 +760,7 @@ namespace
 		std::vector<Awareness::Shout>                            shouts;
 		std::optional<Point>                                     lastSeen;
 		std::vector<std::pair<std::uint32_t, Awareness::Belief>> beliefs;
+		std::vector<Awareness::Member>                           members;
 		{
 			const std::scoped_lock lock{ mutex };
 			if (moved) {
@@ -775,12 +772,22 @@ namespace
 			if (log) {
 				beliefs = awareness.All();
 			}
+			members = awareness.Members();
+		}
+		if (moved) {
+			Squads::Clear();
 		}
 		if (log) {
 			nextLog = now + LOG_SECONDS;
 			LogBeliefs(beliefs, position, now);
 		}
 		DoShouts(shouts, now);
+		if (const auto suspicions = Squads::Update(a_player, members, now); !suspicions.empty()) {
+			const std::scoped_lock lock{ mutex };
+			for (const auto& [enemy, place] : suspicions) {
+				awareness.Suspect(enemy, place);
+			}
+		}
 		marker.Update(a_player, showMarker ? lastSeen : std::nullopt);
 	}
 
@@ -861,6 +868,10 @@ namespace
 			const std::scoped_lock lock{ mutex };
 			search.seconds = longSearch ? searchSeconds : 0.0f;
 		}
+		const bool  squads = ReadNumber("bCoverDoorways", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float squadShare = ReadNumber("fCoverDoorwaysPercent", 100.0f, 0.0f, 100.0f);
+		Squads::Set({ squads, squadShare / 100.0f });
+		REX::INFO("cover the doorways of the player's room and go in together: {}, {}% of the time", squads, squadShare);
 		REX::INFO("search for {} s and closely indoors: {}", searchSeconds, longSearch);
 		REX::INFO("off-screen enemies keep at least {}% of their offense: {}, cover indoors from {:.1f} m: {}", share, offscreen, coverMeters, closeCover);
 	}
@@ -885,6 +896,7 @@ namespace
 			ui->RegisterSink(&menuSink);
 		}
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
+		Orders::Install();
 		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 	}
 
@@ -899,6 +911,7 @@ namespace
 		case F4SE::MessagingInterface::kPreLoadGame:
 			{
 				marker.Remove();
+				Squads::Clear();
 				const std::scoped_lock lock{ mutex };
 				awareness.Clear();
 				search.Clear();
@@ -915,7 +928,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 5;
+	a_info->version = 6;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

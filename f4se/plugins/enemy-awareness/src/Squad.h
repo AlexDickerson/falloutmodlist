@@ -9,7 +9,7 @@
 #include <random>
 #include <vector>
 
-// The squad's decisions, without any game code, so that they can run in the simulator and later in the plugin. Places
+// The squad's decisions, without any game code, so that they run in the simulator (tools/ai-sim) as well as in the plugin. Places
 // are in meters, times in seconds. The world answers questions about the building, and whoever calls Think carries out
 // the orders.
 namespace Squad
@@ -125,8 +125,8 @@ namespace Squad
 		std::vector<float> coveredAt, pushedAt;
 
 	private:
-		static constexpr float AT_POST{ 1.5f };
-		static constexpr float AT_STACK{ 0.8f };
+		static constexpr float AT_POST{ 2.0f };
+		static constexpr float AT_STACK{ 1.2f };
 
 		struct Team
 		{

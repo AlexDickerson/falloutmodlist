@@ -14,20 +14,26 @@ Three changes to how enemies move have their own switches, and work with separat
 - **Closer cover indoors.** The game rejects new cover within 7.3 m of you, which rules out most of a room. Indoors this is now 3.5 m.
 - **Longer, closer search.** The game gives up soon after losing you, and counts a place as searched once an enemy sees it from 7.3 m, so a room gets a glance from its doorway. They now search for 90 seconds, go back to where they lost you every 15 seconds, and walk up to places indoors.
 
+One kind of teamwork, with its own switch, so far indoors only and not tried in the game:
+
+- **Covering every way into your room.** When you go into a room and stay there, the enemies who fight you together watch its doorways, two at each. After 5 to 11 seconds, or longer if you hit one of them, they line up beside the doorways and go in through all of them at once. If they lost you before you got there, they pick the nearest room on the way you were going. They can be wrong. It takes at least two enemies, outside the room, and a room of up to 160 square meters with one to four doorways. A slider sets how often they do this.
+
 All numbers are first drafts. The Enemy Awareness page in MCM changes them, and its first switch brings back the game's own awareness. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\EnemyAwareness.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\EnemyAwareness\settings.ini`.
 
 ## Limits
 
 - Only for enemies that fight the player. Against companions and each other they use the game's behavior.
-- The search after a group loses you is still shared by the group: nobody is assigned a doorway, so enemies come in through whichever is nearest to them. Also shared are the choice to fire suppressively and part of the choice of cover. They read the group's record, which follows you only as long as the settings above allow.
+- Outside of that plan, the search after a group loses you is shared by the group, so enemies come in through whichever is nearest to them. Also shared are the choice to fire suppressively and part of the choice of cover. They read the group's record, which follows you only as long as the settings above allow.
 - Enemies look for you every second or two, so tracking times below 2 seconds make them lose you in plain sight.
 - An enemy fighting someone else can still use the group's record of you, when it aims at you or weighs you as a second threat while it picks cover.
+- Rooms come from the navmesh, which has no heights of furniture: low cover counts as a wall when they pick a place out of your sight. A gap more than about 1.7 m wide, measured on the navmesh, joins two rooms into one.
+- Enemies told to hold a position or to stay near something can't be sent to a doorway. The log names them.
 - Code that uses your real position without asking either record isn't covered. The log is there to find it.
 
 ## How it works
 
-`src/main.cpp` describes the group's record and the enemy's own state, read from a disassembly of 1.10.163. `src/Awareness.h` decides who knows what, and is tested without the game. The plugin replaces calls in the game's code, checks all of them first, and changes nothing if one isn't as expected. There are no scripts and no ESP. The figure uses the game's mannequin and hologram effect, and is never written into a save.
+`src/main.cpp` describes the group's record and the enemy's own state, read from a disassembly of 1.10.163. `src/Awareness.h` decides who knows what, and is tested without the game. `src/Floor.h` finds rooms and doorways, `src/Squad.h` holds the plan and also runs in the simulator (`tools/ai-sim`), `src/Orders.cpp` describes how an enemy is sent somewhere, and `src/Squads.cpp` connects the three. The plugin replaces calls in the game's code, checks all of them first, and changes nothing if one isn't as expected. There are no scripts and no ESP. The figure uses the game's mannequin and hologram effect, and is never written into a save.
 
-`EnemyAwareness.log` in the F4SE log folder lists when an enemy detects or loses you, each shout, the voice line the game accepted for it, how many learned from it and who nearby joined the fight or didn't, and every 5 seconds what each enemy believes and how far that is from where you are.
+`EnemyAwareness.log` in the F4SE log folder lists when an enemy detects or loses you, each shout, the voice line the game accepted for it, how many learned from it and who nearby joined the fight or didn't, and every 5 seconds what each enemy believes and how far that is from where you are. It also lists the room a squad covers, each order, and when the enemy set off and got there.
 
 Needs Address Library for F4SE Plugins.

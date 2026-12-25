@@ -1,4 +1,5 @@
 #include "Awareness.h"
+#include "Floor.h"
 #include "Search.h"
 
 #include <cstdio>
@@ -131,6 +132,53 @@ int main()
 		search.seconds = 0;
 		search.Look(3, true, 200);
 		check(!search.Look(3, false, 216), "never when it is off");
+	}
+
+	{
+		Awareness awareness;
+		awareness.Look(spotter, true, { 0, 0, 0 }, 10);
+		awareness.Look(spotter, true, { 100, 0, 0 }, 11);
+		check(awareness.BeliefOf(1)->heading == Point{ 100, 0, 0 }, "remembers which way the player went");
+		awareness.Suspect(1, gone);
+		check(awareness.BeliefOf(1)->source == Source::kDetected, "no guessing about a player in sight");
+		awareness.Look(spotter, false, gone, 20);
+		awareness.Suspect(1, gone);
+		check(awareness.BeliefOf(1)->source == Source::kGuess && !awareness.LastSeen(seenAt, 20), "a guess isn't a sighting");
+		awareness.Look(nearby, true, seenAt, 21);
+		awareness.Tell(2, 21);
+		check(awareness.BeliefOf(1)->position == seenAt, "news replaces a guess");
+	}
+
+	{
+		// Two rooms, 8 m each way, side by side in a yard. A doorway 1.2 m wide joins them, and one leads out to the yard.
+		std::vector<Floor::Triangle> triangles;
+		const auto                   floor = [&](float a_x0, float a_y0, float a_x1, float a_y1, float a_z = 0) {
+			triangles.push_back({ { { a_x0, a_y0, a_z }, { a_x1, a_y0, a_z }, { a_x1, a_y1, a_z } } });
+			triangles.push_back({ { { a_x0, a_y0, a_z }, { a_x1, a_y1, a_z }, { a_x0, a_y1, a_z } } });
+		};
+		floor(0, 0, 8, 8);
+		floor(9, 0, 17, 8);
+		floor(8, 3.4f, 9, 4.6f);
+		floor(3.4f, -1, 4.6f, 0);
+		floor(-20, -20, 40, -1);
+		floor(0, 0, 17, 8, 5);  // another storey, out of reach
+		const Floor house(triangles, { 4, 4, 0 });
+		check(house.IsValid() && house.RoomAt({ 4, 4 }).id != house.RoomAt({ 13, 4 }).id, "two rooms");
+		check(std::abs(house.RoomAt({ 4, 4 }).area - 64) < 8 && std::abs(house.Height({ 4, 4 })) < 0.01f, "the size and storey of a room");
+		check(house.DoorwaysTo({ 4, 4 }).size() == 2 && house.DoorwaysTo({ 13, 4 }).size() == 1, "every doorway of a room");
+		for (const auto& doorway : house.DoorwaysTo({ 4, 4 })) {
+			const int room = house.RoomAt({ 4, 4 }).id;
+			check(house.RoomAt(doorway.inside).id == room, "one step inside");
+			for (const auto& place : { doorway.stacks[0], doorway.stacks[1], doorway.posts[0], doorway.posts[1] }) {
+				check(house.RoomAt(place).id != room, "waiting outside");
+			}
+		}
+		const auto guess = house.GuessRoom({ 4, -3 }, { 0, 1 }, {});
+		check(guess && guess->id == house.RoomAt({ 4, 4 }).id, "the player ran into the nearer room");
+		check(!house.GuessRoom({ 4, -3 }, { 0, -1 }, {}), "but not when they ran the other way");
+		const auto other = house.GuessRoom({ 4, -3 }, { 0, 1 }, { { 2, 2 } });
+		check(other && other->id == house.RoomAt({ 13, 4 }).id, "nor to where a friend is");
+		check(!Floor({}, { 0, 0, 0 }).IsValid(), "no floor at all");
 	}
 
 	if (failures == 0) {
