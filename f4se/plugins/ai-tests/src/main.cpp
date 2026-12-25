@@ -6,6 +6,7 @@
 #include <chrono>
 #include <fstream>
 #include <memory>
+#include <mutex>
 #include <thread>
 
 // Plays the plan in AITests\plan.txt, records it in AITests\trace.tsv and closes the game. Without a fresh plan it does
@@ -440,10 +441,15 @@ namespace
 	std::atomic_uint32_t updates{ 0 };
 	std::atomic_uint32_t ticks{ 0 };
 
-	// Main thread only.
+	// Tasks and player updates should come one after the other. In case they ever don't, the second one is left out.
 	void TickIfDue()
 	{
+		static std::mutex        mutex;
 		static Clock::time_point last;
+		const std::unique_lock   lock{ mutex, std::try_to_lock };
+		if (!lock) {
+			return;
+		}
 		if (Clock::now() - last >= TICK * 9 / 10) {
 			last = Clock::now();
 			++ticks;
@@ -456,7 +462,9 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
-			++updates;
+			if (++updates == 1) {
+				REX::INFO("first player update, on thread {}", REX::W32::GetCurrentThreadId());
+			}
 			TickIfDue();
 		}
 
@@ -539,7 +547,7 @@ namespace
 		}
 		try {
 			auto suite = Plan::Parse(*text);
-			REX::INFO("{} runs", suite.runs.size());
+			REX::INFO("{} runs; loaded on thread {}, data ready on thread {}", suite.runs.size(), mainThread, REX::W32::GetCurrentThreadId());
 			runner = new Runner(std::move(suite), folder / "trace.tsv");
 		} catch (const std::exception& error) {
 			REX::ERROR("the plan can't be used: {}", error.what());
