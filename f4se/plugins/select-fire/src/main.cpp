@@ -8,6 +8,10 @@ namespace
 	constexpr std::string_view PLUGIN_FILE{ "SelectFire.esp" };
 	constexpr RE::TESFormID    RECEIVERS_ID{ 0x801 };
 	constexpr RE::TESFormID    AUTO_SOUND_ID{ 0x0A191C };  // in Fallout4.esm, on every automatic receiver
+	// The base game's sounds for guns that have none of their own for single shots.
+	constexpr RE::TESFormID    SINGLE_SHOT_ID{ 0x0875BB };             // RifleCombatPlayer
+	constexpr RE::TESFormID    SUPPRESSED_SINGLE_SHOT_ID{ 0x02B945 };  // Pistol10mmSilencedPlayer
+	constexpr RE::TESFormID    SUPPRESSED_ID{ 0x054A67 };              // s_20_Silenced, a keyword on suppressors
 	constexpr const char*      INI_FILE{ ".\\Data\\F4SE\\Plugins\\SelectFire.ini" };
 
 	// Receivers, and the few barrels, magazines and selectors that set automatic fire on some guns.
@@ -151,6 +155,39 @@ namespace
 		}
 	}
 
+	bool IsLoop(const RE::BGSSoundDescriptorForm* a_sound)
+	{
+		// Asks the sound itself, as the game does before each shot. Checked against the 1.10.163 disassembly.
+		using func_t = bool(const RE::BGSSoundDescriptorForm*);
+		static const REL::Relocation<func_t*> func{ REL::ID(13527) };
+		return a_sound && func(a_sound);
+	}
+
+	// The game picks a gun's fire sound by its keywords when it is equipped, and keeps it. Without a new
+	// pick after the mode changes, a single shot starts the automatic loop and nothing ends it.
+	void UpdateSound(RE::Actor& a_player, RE::EquippedItem& a_gun)
+	{
+		const auto equipped = static_cast<RE::EquippedWeaponData*>(a_gun.data.get());
+		const auto data = GunData(a_gun);
+		if (!equipped || !data) {
+			return;
+		}
+		equipped->SetupFireSounds(a_player, static_cast<RE::BGSObjectInstanceT<RE::TESObjectWEAP>&>(a_gun.item));
+
+		// Some guns were made for automatic fire only: no single shot sound, or the loop for every mode.
+		const auto picked = equipped->attackSoundData;
+		if (IsAuto(*data) || (picked && !IsLoop(picked->descriptor))) {
+			return;
+		}
+		const auto suppressor = RE::TESForm::GetFormByID<RE::BGSKeyword>(SUPPRESSED_ID);
+		const bool suppressed = suppressor && data->keywords && data->keywords->GetKeywordIndex(suppressor).has_value();
+		const auto sound = RE::TESForm::GetFormByID<RE::BGSSoundKeywordMapping>(suppressed ? SUPPRESSED_SINGLE_SHOT_ID : SINGLE_SHOT_ID);
+		if (sound) {
+			equipped->attackSoundData = sound;
+			REX::INFO("weapon {:08X} has no single shot sound, so it uses {:08X}", a_gun.item.object->GetFormID(), sound->GetFormID());
+		}
+	}
+
 	// The gun in the player's hands. Thrown weapons sit in another equip index.
 	std::optional<RE::EquippedItem> EquippedGun(const RE::Actor& a_player)
 	{
@@ -233,14 +270,15 @@ namespace
 	void ApplyChoice()
 	{
 		const auto player = RE::PlayerCharacter::GetSingleton();
-		const auto gun = player && !loading ? EquippedGun(*player) : std::nullopt;
+		auto       gun = player && !loading ? EquippedGun(*player) : std::nullopt;
 		if (!gun) {
 			return;
 		}
 		const auto data = GunData(*gun);
 		const auto choice = choices.Get(gun->item.object->GetFormID());
-		if (data && choice && *choice != IsAuto(*data) && IsSelectFire(*player, *gun)) {
+		if (data && choice && IsSelectFire(*player, *gun)) {
 			SetAuto(*data, *choice);
+			UpdateSound(*player, *gun);
 		}
 		Hud::UpdateMode();
 	}
@@ -269,7 +307,7 @@ namespace
 		if (!player || !CanSwitchNow(*player)) {
 			return;
 		}
-		const auto gun = EquippedGun(*player);
+		auto gun = EquippedGun(*player);
 		if (!gun) {
 			return;
 		}
@@ -282,10 +320,14 @@ namespace
 
 		const bool newAuto = !IsAuto(*data);
 		SetAuto(*data, newAuto);
+		UpdateSound(*player, *gun);
 		choices.Set(gun->item.object->GetFormID(), newAuto);
 		Hud::UpdateMode();
 
-		RE::SendHUDMessage::ShowHUDMessage(newAuto ? "Full auto" : "Semi-auto", nullptr, false, false);
+		// The selector on the ammo counter already shows it.
+		if (!showModes) {
+			RE::SendHUDMessage::ShowHUDMessage(newAuto ? "Full auto" : "Semi-auto", nullptr, false, false);
+		}
 		REX::INFO("weapon {:08X} is now {}", gun->item.object->GetFormID(), newAuto ? "full auto" : "semi-auto");
 	}
 
@@ -384,7 +426,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 4;
+	a_info->version = 5;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

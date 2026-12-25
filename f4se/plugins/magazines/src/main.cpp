@@ -132,7 +132,7 @@ namespace
 	{
 		Counter result;
 		if (a_gun && settings.showMagazines && settings.showIcons && a_gun->spares <= Icons::MOST) {
-			result.slots = a_gun->spares;
+			result.slots = tracker.Slots(*a_gun);
 			if (result.slots > 0) {
 				for (const auto rounds : tracker.Spares(*a_gun)) {
 					result.full.push_back(static_cast<double>(rounds) / a_gun->capacity);
@@ -140,6 +140,21 @@ namespace
 			}
 		}
 		return result;
+	}
+
+	// One line for each gun or ammo type taken in hand, to compare with what the counter showed.
+	void LogGun(const std::optional<Tracker::Gun>& a_gun)
+	{
+		static std::pair<Tracker::ID, Tracker::ID> last;
+		const auto                                 now = a_gun ? std::pair{ a_gun->weapon, a_gun->ammo } : std::pair{ Tracker::ID{ 0 }, Tracker::ID{ 0 } };
+		if (std::exchange(last, now) == now) {
+			return;
+		}
+		if (a_gun) {
+			REX::INFO("in hand: gun {:08X}, ammo {:08X}, {} carried, {} magazines shown", a_gun->weapon, a_gun->ammo, a_gun->carried, counter.slots);
+		} else {
+			REX::INFO("in hand: no gun, or no ammo for it");
+		}
 	}
 
 	// Runs on the main thread each frame the game isn't paused.
@@ -169,6 +184,7 @@ namespace
 				break;
 			}
 			counter = Count(gun);
+			LogGun(gun);
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -470,7 +486,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 2;
+	a_info->version = 3;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
