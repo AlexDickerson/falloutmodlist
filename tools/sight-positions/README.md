@@ -12,5 +12,6 @@ Average eye-to-sight distance in the base game: long guns 16.5 cm (open sights) 
 - An offset can be "set" or "added" on a part. A set value replaces the gun's own, so the move is added to that value instead of a second property.
 - The ACR has two sight places. Only the main one carries the move, or it would count twice.
 - The AK parts are shared by several guns, so one value has to suit all of them.
-- The Colt N99's dot sight sets its height and every N99 barrel adds -1.8. Without the barrel the sight measures 1.85 too low, so the game most likely counts both and the sight is fine. It is left alone.
+- The game applies every "set" before every "add", whichever part comes first. Seen on the Colt N99: its dot sight sets a height, its barrel adds -1.8, and the sight is centered in game. So it needs no move.
+- The Beretta 93R's three rail sights (`...Big`) look 1.1 to 1.2 too high in the drawings, but the one photographed is centered in game. Only their distance is changed.
 - A part can carry other sights (the SVD's SAG rail does). Moving it moves them all, so it is left alone.

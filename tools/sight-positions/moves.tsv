@@ -27,11 +27,11 @@ zenit.esp:00015A	0	0	2.42	AK-12, AKM	mod_AK_Scope_Pilad_Handguard_Ultimak
 zenit.esp:00038A	0	9	0	AK-74M	mod_AK_IronSight
 combinedarmsnv.esp:047466	0	12.01	0	AKM	mod_AKM_Scope_1IronSight
 mwvalpha.esp:00010C	0	0	2.01	AS Val	[Sights] Cronen LP945 Mini Reflex
-cwraffica.esp:0000F8	0	-8	1.12	Beretta 93R	00CWmod_B93R_Scope_SightDotBig
+cwraffica.esp:0000F8	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightDotBig
 cwraffica.esp:0005E8	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightsIron
 cwraffica.esp:0005E9	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightsIronGlow
-cwraffica.esp:000BAF	0	-8	1.24	Beretta 93R	00CWmod_B93R_Scope_SightHoloBig
-cwraffica.esp:000BB0	0	-8	1.05	Beretta 93R	00CWmod_B93R_Scope_SightReflexBig
+cwraffica.esp:000BAF	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightHoloBig
+cwraffica.esp:000BB0	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightReflexBig
 cwraffica.esp:000E32	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightReflex
 cwraffica.esp:000E33	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightHolo
 cwraffica.esp:000E34	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightDot
