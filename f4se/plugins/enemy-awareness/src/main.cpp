@@ -778,8 +778,7 @@ namespace
 				found.swap(discoveries);
 			}
 			if (!alarm) {
-				fallen.clear();
-				caller.reset();
+				Clear();  // whoever dies meanwhile is old news afterwards
 				return;
 			}
 			for (const auto& [finder, body] : found) {
@@ -820,6 +819,10 @@ namespace
 			constexpr std::int32_t LOUDNESS{ 75 };   // like a suppressed gun
 			constexpr float        AFTER{ 2.0f };    // the player has one noise at a time, and the shot itself lasts this long
 
+			std::erase_if(fallen, [](const auto& a_entry) {  // some get up again, like ghouls near a glowing one
+				const auto actor = RE::TESForm::GetFormByID<RE::Actor>(a_entry.first);
+				return !actor || !actor->IsDead(false);
+			});
 			for (const auto formID : alive) {
 				if (const auto actor = RE::TESForm::GetFormByID<RE::Actor>(formID); actor && actor->IsDead(false)) {
 					fallen.try_emplace(formID, Fall{ a_now });
@@ -995,6 +998,7 @@ namespace
 		if (!enabled) {
 			marker.Remove();
 			Squads::Clear();
+			bodies.Clear();
 			return;
 		}
 		const float now = RE::AITimer::fTimer();
@@ -1203,7 +1207,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 27;
+	a_info->version = 28;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
