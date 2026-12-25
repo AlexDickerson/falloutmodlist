@@ -421,5 +421,5 @@ def test_a_game_that_closes_in_the_middle(fake, tmp_path):
 
 def test_several_files_at_once(my_file):
     extra = check.Path(check.__file__).parent / "extra"
-    for name in ("parts_and_reloads", "auto_reload", "burst", "switch_after_shot"):
+    for name in ("parts_and_reloads", "auto_reload", "burst", "switch_after_shot", "gear_range"):
         assert check.load_file(extra / f"{name}.py")
