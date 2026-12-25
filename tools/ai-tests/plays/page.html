@@ -40,7 +40,7 @@ footer{margin:44px 0 40px;color:var(--soft);font-size:15px}footer p+p{margin-top
 @media(max-width:600px){#beats,.two{grid-template-columns:minmax(0,1fr)}thead{display:none}tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}td,td:nth-child(n){border:0;padding:2px 0;width:auto}td:nth-child(2)::before{content:"Target: "}td:nth-child(3)::before{content:"Today: ";font-weight:600}#dl td:nth-child(2)::before{content:"Plan: "}#dl td:nth-child(n+3)::before{content:attr(data-l);font-weight:600}}
 </style></head><body>
 <header><h1>How enemies should fight back</h1>
-<p>What we're building toward, for the smartest enemies. Six things you might do in the killhouse, and how they should answer. Five plays are agreed; the last one needs a test in the game first.</p></header>
+<p>What we're building toward, for the smartest enemies. Six things you might do in the killhouse, and how they should answer. All six are in our plugin now, and the recorded test runs lie over the drawings.</p></header>
 <main><nav aria-label="Plays"></nav>
 <h2 id="title"></h2><p id="idea"></p>
 <div class="pick" id="pick"><button id="m0">Plan</button><button id="m1">Plan and game</button><select id="run" aria-label="Recorded run"></select><span id="gap"></span></div>
@@ -50,7 +50,7 @@ footer{margin:44px 0 40px;color:var(--soft);font-size:15px}footer p+p{margin-top
 <ol id="beats"></ol>
 <section id="delta"><h2>Plan against game</h2><p id="about"></p>
 <table id="dl"><thead></thead><tbody></tbody></table></section>
-<section><h2>What the tests would check</h2><p>Targets are my first guesses. “Today” comes from the automatic tests: Enemy Awareness 0.4.5 for holing up, 0.3.1 for the rest.</p>
+<section><h2>What the tests would check</h2><p>Targets are my first guesses. “Today” comes from the automatic tests: mostly Enemy Awareness 0.8.4; the reaction to a shout is from 0.3.1. One run is a first try, not a result.</p>
 <table><thead><tr><th>Measure<th>Target<th>Today</tr></thead><tbody id="ms"></tbody></table></section>
 <section><h2>Rules behind all six</h2><div class="two">
 <div><h3>They only know what they saw, heard or were told</h3><p>Every clever move has to follow from that. If a flank only works because they cheat, it's a failed run.</p></div>
@@ -59,7 +59,7 @@ footer{margin:44px 0 40px;color:var(--soft);font-size:15px}footer p+p{margin-top
 <div><h3>Every play has an answer</h3><p>Kill the shouter, move after shooting, break out before both doors are covered, clear behind you. A play without a counter gets cut.</p></div>
 <div><h3>Built smart, dumbed down later</h3><p>Each behavior gets its own switch and odds, so raiders can lose the matched entries or the covered retreat without new code.</p></div></div></section>
 <section><h2>Where I'm least sure</h2><div class="two">
-<div><h3>The retreat to the outpost</h3><p>The game ties each enemy to a circle of at least 58 m around where they are fighting. The outpost is 37 m away, so the circle allows it. The game can also make an enemy flee to a friend 22 to 58 m away. Running in turns and holding at the outpost would be new, and enemies on guard duty may have a tighter circle. In three test runs all seven chased a player to the outpost, up to 59 m from their posts, so nothing held them back there.</p></div>
+<div><h3>The retreat to the outpost</h3><p>The game ties each enemy to a circle of at least 58 m around where they are fighting. The outpost is 37 m away, so the circle allows it. The game can also make an enemy flee to a friend 22 to 58 m away. Enemies on guard duty may have a tighter circle. In the first run the last two did get to the outpost and stayed, so nothing held them back. They took 57 s, three times as long as drawn.</p></div>
 <div><h3>Holing up is the deadliest play</h3><p>It should be, if you sit still. But if you can't take 7 or 8 hits yet, two pairs and a grenade in a small room will simply kill you.</p></div>
 <div><h3>Most rooms aren't the killhouse</h3><p>Pairs need two ways in. In a dead-end room or a cave, the best they can do is pin, grenade and wait. Finding the second door in any building is unproven.</p></div>
 <div><h3>Missing on purpose</h3><p>Long range fights, melee enemies, creatures, robots and companions. They need plays of their own.</p></div></div></section>
@@ -88,7 +88,9 @@ function overlay(){
   if(!you)plan.push([x,y]);
   low+=`<path d="${trail(k,0,pt)}" stroke="${you?'var(--you)':'var(--ink)'}" stroke-width="1.8" stroke-dasharray="3 4" opacity=".55" fill="none"/>`;
   top+=you?'':`<g transform="translate(${X(x)} ${Y(y)})"><circle r="9.5" fill="var(--floor)" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="3 2.5"/><text y="4" text-anchor="middle" font-size="11" fill="var(--ink)">${w}</text></g>`}
- let hot='';for(const[w,k]of Object.entries(R.who)){const[x,y]=pos(k,t);real.push([x,y]);
+ let hot='';for(const[w,k]of Object.entries(R.who)){const[x,y]=pos(k,t);
+  if(R.died[w]<=t){hot+=`<g transform="translate(${X(x)} ${Y(y)})" stroke="${col}" stroke-width="3"><path d="M-6-6L6 6M6-6L-6 6"/></g><text x="${X(x)+10}" y="${Y(y)+4}" font-size="11" fill="${col}">${w}</text>`;continue}
+  real.push([x,y]);
   low+=`<path d="${trail(k,k[0][0],Math.max(t-12,k[0][0]))}" stroke="${col}" stroke-width="2" opacity=".2" fill="none"/><path d="${trail(k,Math.max(t-12,k[0][0]),t)}" stroke="${col}" stroke-width="3.5" fill="none" stroke-linejoin="round"/>`;
   hot+=`<g transform="translate(${X(x)} ${Y(y)})">${R.fired[w].some(f=>Math.abs(f-t)<.8)?`<circle r="16" fill="none" stroke="${col}" stroke-width="2.5"/>`:''}<circle r="9.5" fill="${col}" stroke="var(--bg)" stroke-width="2"/><text y="4" text-anchor="middle" font-size="11.5" fill="var(--on)">${w}</text></g>`}
  const[cost,who]=match(plan,real);who.forEach((i,j)=>low+=`<path d="M${X(plan[j][0])} ${Y(plan[j][1])}L${X(real[i][0])} ${Y(real[i][1])}" stroke="var(--ink)" stroke-width="1" opacity=".4"/>`);
@@ -134,7 +136,7 @@ function show(){P=PLAYS.find(p=>'#'+p.id==location.hash)||PLAYS[0];halt();const[
  rec=RECORDED[P.id];$('pick').hidden=$('delta').hidden=!rec;$('none').hidden=!!rec||!Object.keys(RECORDED).length;
  if(rec){const builds=[...new Set(rec.runs.map(r=>r.build))],of=b=>rec.runs.filter(r=>r.build==b),mid=v=>{v=v.filter(x=>x!==null).sort((a,b)=>a-b);const h=v.length>>1;return v.length?v.length%2?v[h]:(v[h-1]+v[h])/2:null};
   $('run').innerHTML=rec.runs.map((r,i)=>`<option value="${i}">${r.label}</option>`).join('');
-  $('about').textContent=`Recorded in the game: ${builds.filter(b=>b!='Simulated').map(b=>`${of(b).length} runs of version ${b}`).join(', ')}. Times are the middle one of the runs that got there.${rec.note?' '+rec.note:''}${builds.includes('Simulated')?' The simulated ones are not from the game: they show the new squad logic on the floor plan, with a player who sits still.':''}`;
+  $('about').textContent=`Recorded in the game: ${builds.filter(b=>b!='Simulated').map(b=>`${of(b).length} ${of(b).length==1?'run':'runs'} of version ${b}`).join(', ')}. Times are the middle ones of the runs that got there.${rec.note?' '+rec.note:''}${builds.includes('Simulated')?' The simulated ones are not from the game: they show the new squad logic on the floor plan, with a player who sits still.':''}`;
   $('dl').tHead.innerHTML='<tr><th>What should happen<th>Plan'+builds.map(b=>`<th>${b}`).join('')+'</tr>';
   const late=(v,by)=>{const n=v.filter(x=>x!==null).length,m=mid(v),s=m===null?'never':`${Math.round(m)} s${n<v.length?`, ${n} of ${v.length} runs`:''}`;return m===null||m>by+3?`<span class="late">${s}</span>`:s};
   $('dl').tBodies[0].innerHTML=P.marks.map((m,i)=>`<tr><td>${m.text}<td>by ${Math.round(m.by)} s${builds.map(c=>`<td data-l="${c}: ">`+late(of(c).map(r=>r.marks[i]),m.by)).join('')}</tr>`).join('')+P.beats.map((b,i)=>`<tr><td>Average gap to the plan at ${b.real[1]} s<td>0 m${builds.map(c=>{const g=mid(of(c).map(r=>r.gaps[i]));return`<td data-l="${c}: ">`+(g===null?'':Math.round(g)+' m')}).join('')}</tr>`).join('')}

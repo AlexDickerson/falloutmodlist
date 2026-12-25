@@ -129,10 +129,12 @@ def passed(mark, run, zero):
 def compare(play, runs):
     end = play["beats"][-1]["real"][1]
     plan = {name: track for name, track in play["who"].items() if name != "you" and name not in play.get("dead", {})}
+    everyone = any(LETTERS.index(name) >= IN_HOUSE for name in plan)        # the outpost counts only where it has a part
+    who = range(len(LETTERS) if everyone else IN_HOUSE)
     out = []
     for run in runs:
         zero = start_of(run, play["start"])
-        tracks = {LETTERS[e]: [(round(t - zero, 2), x / M, y / M, f) for t, x, y, f in run.rows[e]] for e in range(IN_HOUSE)}
+        tracks = {LETTERS[e]: [(round(t - zero, 2), x / M, y / M, f) for t, x, y, f in run.rows[e]] for e in who if e in run.rows}
         gaps = []
         for beat in play["beats"]:
             t = beat["real"][1]
@@ -141,6 +143,7 @@ def compare(play, runs):
             gaps.append(None if gap is None else round(gap, 1))
         out.append({"gaps": gaps, "marks": [passed(mark, run, zero) if "door" in mark else reached(mark, tracks) for mark in play["marks"]],
                     "who": {name: thin(rows, end + AFTER) for name, rows in tracks.items()},
+                    "died": {name: died for name, rows in tracks.items() if (died := next((t for t, *_, f in rows if "D" in f), None)) is not None},
                     "fired": {name: sorted({round(t) for t, *_, f in rows if "F" in f and -3 <= t <= end + AFTER}) for name, rows in tracks.items()},
                     "you": thin([(round(t - zero, 2), x / M, y / M) for t, x, y in run.player], end + AFTER, until_gone=True)})
     return out

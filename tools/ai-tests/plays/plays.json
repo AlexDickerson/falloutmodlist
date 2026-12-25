@@ -32,12 +32,12 @@
  "beats": [
   {"t":[0,2.6],"clock":"0 to 3 s","name":"One of them knows","state":2,"text":"You fire down the corridor. G is the one you shot at, so G is the only one who knows where you are. G gets behind a barrier before doing anything else.","real":[0,3]},
   {"t":[2.6,4.4],"clock":"3 to 4 s","name":"G shouts it out","state":1,"text":"Kill G before the shout and nobody learns your position. The others react one after another over a second or two, nearest first.","real":[3,4.4]},
-  {"t":[4.4,8.4],"clock":"4 to 8 s","name":"Pin and flank","state":0,"text":"G keeps shooting at the spot you already left. B and C take the south door to get beside it. D and E hold the corridor, and A and F keep the rear. Nobody walks up the corridor into your sights.","real":[4.4,8.4]},
+  {"t":[4.4,8.4],"clock":"4 to 8 s","name":"Pin and flank","state":1,"text":"G keeps shooting at the spot you already left. B and C take the south door to get beside it. D and E hold the corridor, and A and F keep the rear. Nobody walks up the corridor into your sights.","real":[4.4,8.4]},
   {"t":[8.4,12],"clock":"8 to 12 s","name":"The flankers run into you","state":1,"text":"You are waiting right beside that door when they come out of it. B is as surprised as you are, because nobody knew you had moved. The new shout moves the whole fight to the south side.","real":[8.4,12]}
  ],
  "measure": [
   ["Gap between the first and last enemy to react to a shout","0.5 to 2.5 s","0.13 s"],
-  ["Runs where one enemy pins your last known place while two reach it by another route","7 of 10","0 of 8"],
+  ["Runs where one enemy pins your last known place while two reach it by another route","7 of 10","1 of 1 (1 of 8 on 0.4.6)"],
   ["Shots aimed at where you really are while nobody can see you","None","Not measured"]
  ],
  "marks": [
@@ -80,13 +80,13 @@
  "beats": [
   {"t":[0,5],"clock":"0 to 5 s","name":"Two pairs, two doors","state":2,"text":"B and C go around the south side, D and E around the north. G stays at the front door so you can't slip back into the house. They stop at cover that can see an exit.","real":[0,5]},
   {"t":[5,8],"clock":"5 to 15 s","name":"Nobody goes in","state":2,"text":"They wait and talk. Shoot back, hit someone or break out through one pair, and they have to start over. Sit still and the push comes.","real":[5,15]},
-  {"t":[8,11],"clock":"15 to 18 s","name":"A grenade makes you move","state":1,"text":"C throws it through the south door. That pushes you toward the north door, which D already covers. The throw is called out, so you always get the warning.","real":[15,18]},
+  {"t":[8,11],"clock":"15 to 18 s","name":"A grenade makes you move","state":0,"text":"C throws it through the south door. That pushes you toward the north door, which D already covers. The throw is called out, so you always get the warning.","real":[15,18]},
   {"t":[11,16],"clock":"18 to 23 s","name":"Both doors at once","state":1,"text":"The first through each door has a partner behind. If you drop the first one, the partner backs off and they set up again. They never file in one by one.","real":[18,23]}
  ],
  "measure": [
   ["Runs where both doors are entered, no more than 2 s apart","7 of 10","6 of 12 (0 of 10 at first)"],
   ["Enemies lost in the same doorway before the rest change plan","2 at most","Not measured"],
-  ["Time from both doors covered to the push if you do nothing","8 to 20 s","12 of 12 runs (1 of 10 at first)"],
+  ["Time from both doors covered to the push if you do nothing","8 to 20 s","11 of 12 runs (1 of 10 at first)"],
   ["Extra time you gain by hitting one of them","5 s or more","Not measured"]
  ],
  "marks": [
@@ -133,13 +133,13 @@
  "hidden": [11,20],
  "beats": [
   {"t":[0,4],"clock":"0 to 5 s","name":"They say they lost you","state":1,"text":"You leave through the back room. The figure of light stays where you were, and that is the only place they know. They don't storm it.","real":[0,5]},
-  {"t":[4,9],"clock":"5 to 15 s","name":"Two doors into one room","state":0,"text":"B and C come from the west, G and A from the east. They check behind the low wall and find nobody. E closes the corridor door meanwhile.","real":[5,15]},
-  {"t":[9,16],"clock":"15 to 90 s","name":"Outward, one exit at a time","state":0,"text":"The nearest unchecked exit is the south door, so G and A take it. B and C check the spotter's room. E and D reach the yard from the other side. G passes 5 m from you and doesn't cheat: stay still and you live.","real":[15,90]},
+  {"t":[4,9],"clock":"5 to 15 s","name":"Two doors into one room","state":1,"text":"B and C come from the west, G and A from the east. They check behind the low wall and find nobody. E closes the corridor door meanwhile.","real":[5,15]},
+  {"t":[9,16],"clock":"15 to 90 s","name":"Outward, one exit at a time","state":1,"text":"The nearest unchecked exit is the south door, so G and A take it. B and C check the spotter's room. E and D reach the yard from the other side. G passes 5 m from you and doesn't cheat: stay still and you live.","real":[15,90]},
   {"t":[16,20],"clock":"After 90 s","name":"They stay wary","state":0,"text":"No instant reset. They go back to doors and corridors in pairs, guns up, and react faster. Later they stand down. How long that takes is for play testing.","real":[90,110]}
  ],
  "measure": [
   ["Runs where the room you vanished from is entered from two sides","7 of 10","0 of 3, tested on the control room"],
-  ["Rooms checked within 90 s","6 of 7","Not counted. All seven enemies do keep moving for 100 s"],
+  ["Rooms checked within 90 s","6 of 7","At least 6 of 8 in both first tries, from other rooms than this one"],
   ["Runs where you stay hidden behind cover and are found anyway","2 to 4 of 10","Not measured"],
   ["Time until they stand down","Set by play testing","Not measured"]
  ],
@@ -184,12 +184,12 @@
  "beats": [
   {"t":[0,2.8],"clock":"0 to 5 s","name":"C half hears it","state":1,"text":"The silencer keeps the shot from the rest of the house. C, one room over, notices something and only that.","real":[0,5]},
   {"t":[2.8,7.6],"clock":"5 to 15 s","name":"C goes to look","state":1,"text":"At a walk and alone, which is the mistake you can punish. If you had dragged B out of view, C would shrug and go back.","real":[5,15]},
-  {"t":[7.6,13.4],"clock":"15 to 25 s","name":"The body raises the alarm","state":0,"text":"C calls it out. Everyone takes a door, and nobody walks toward you, because nobody has seen you. In the wrong version of this game they all know your position now.","real":[15,25]},
+  {"t":[7.6,13.4],"clock":"15 to 25 s","name":"The body raises the alarm","state":1,"text":"C calls it out. Everyone takes a door, and nobody walks toward you, because nobody has seen you. In the wrong version of this game they all know your position now.","real":[15,25]},
   {"t":[13.4,18],"clock":"25 to 40 s","name":"They guess, and leave a gap","state":0,"text":"C and G check the nearest way out. That's a good guess, and it's late. You come in through the back room behind A.","real":[25,40]}
  ],
  "measure": [
   ["Runs where an enemy heads for your real position before seeing or hearing you","0 of 10","Not measured"],
-  ["Runs where a body in plain view raises the alarm within 10 s of being seen","9 of 10","Not measured"],
+  ["Runs where a body in plain view raises the alarm within 10 s of being seen","9 of 10","3 of 3, tested at the outpost"],
   ["Doors covered 10 s after the alarm","4 or more","Not measured"]
  ],
  "marks": [
@@ -227,14 +227,14 @@
  "seen": [],
  "beats": [
   {"t":[0,2.6],"clock":"0 to 3 s","name":"You take the front door","state":2,"text":"D is closest and gets the full weight of it. Shotguns should win this moment, and here you do win the room.","real":[0,3]},
-  {"t":[2.6,6.4],"clock":"3 to 6 s","name":"D gives up the room","state":0,"text":"D backs through the side door while E covers the gap. Hit D before that and the kill is yours. Weak nerves, a wound or a charge at close range all make an enemy give ground.","real":[3,6]},
-  {"t":[6.4,10.4],"clock":"6 to 10 s","name":"The door shuts behind you","state":0,"text":"B and C come up from the south rooms and aim at the door you used. They don't follow you in. Clearing the south side first would have prevented this.","real":[6,10]},
+  {"t":[2.6,6.4],"clock":"3 to 6 s","name":"D gives up the room","state":1,"text":"D backs through the side door while E covers the gap. Hit D before that and the kill is yours. Weak nerves, a wound or a charge at close range all make an enemy give ground.","real":[3,6]},
+  {"t":[6.4,10.4],"clock":"6 to 10 s","name":"The door shuts behind you","state":1,"text":"B and C come up from the south rooms and aim at the door you used. They don't follow you in. Clearing the south side first would have prevented this.","real":[6,10]},
   {"t":[10.4,14],"clock":"10 to 14 s","name":"They punish the reload","state":0,"text":"They hear it and press: a grenade, then E steps in. You still have a way out, by killing one of the two pairs. A rush that leaves enemies behind you costs something, and it stays a choice you can make.","real":[10,14]}
  ],
  "measure": [
-  ["Runs where the enemy you charge falls back to the next room instead of standing still","6 of 10","Not measured"],
-  ["Time until the door you came through is covered","Under 8 s","Not measured"],
-  ["Enemies who follow you through that door","1 at most","Not measured"]
+  ["Runs where the enemy you charge falls back to the next room instead of standing still","6 of 10","1 of 1"],
+  ["Time until the door you came through is covered","Under 8 s","6 s, 1 run"],
+  ["Enemies who follow you through that door","1 at most","1 at most, 1 run"]
  ],
  "marks": [
   {"text":"The one you charge leaves by the side door","door":[16,14,16,16],"way":1,"by":6},
@@ -276,15 +276,15 @@
  "seen": [],
  "beats": [
   {"t":[0,3],"clock":"0 to 3 s","name":"They count their dead","state":1,"text":"Five are down. G and F call it and break off, because dying at their posts one at a time helps nobody. Some enemies should lose their nerve sooner.","real":[0,3]},
-  {"t":[3,10],"clock":"3 to 10 s","name":"One shoots, one runs","state":0,"text":"F fires from the doorway while G crosses to the first barrier. Then they swap. You can catch the runner if you keep the shooter's head down.","real":[3,10]},
+  {"t":[3,10],"clock":"3 to 10 s","name":"One shoots, one runs","state":1,"text":"F fires from the doorway while G crosses to the first barrier. Then they swap. You can catch the runner if you keep the shooter's head down.","real":[3,10]},
   {"t":[10,16],"clock":"10 to 16 s","name":"The outpost covers them","state":0,"text":"The outpost heard the shooting and stayed at its post until now. J covers the open yard from the north gap, and H watches the south one.","real":[10,16]},
-  {"t":[16,20],"clock":"16 to 20 s","name":"Now it's five again","state":0,"text":"They hold there instead of drifting back at you in ones and twos. The house is yours to loot, and the next fight starts from a position both sides chose.","real":[16,20]}
+  {"t":[16,20],"clock":"16 to 20 s","name":"Now it's five again","state":1,"text":"They hold there instead of drifting back at you in ones and twos. The house is yours to loot, and the next fight starts from a position both sides chose.","real":[16,20]}
  ],
  "measure": [
-  ["Share of running time during which a partner is shooting","70% or more","Not measured"],
-  ["Runs where the last two break off instead of attacking","7 of 10","Not measured"],
-  ["Runs where both reach the outpost and stay there, if you don't shoot them","7 of 10","Not measured"],
-  ["Runs where the outpost leaves its position before you reach the yard","1 of 10 at most","0 of 12 left for a shout, which doesn't reach it"]
+  ["Share of running time during which a partner is shooting","70% or more","13 of 19 s, 1 run"],
+  ["Runs where the last two break off instead of attacking","7 of 10","1 of 1"],
+  ["Runs where both reach the outpost and stay there, if you don't shoot them","7 of 10","1 of 1, but only after 57 s"],
+  ["Runs where the outpost leaves its position before you reach the yard","1 of 10 at most","1 of 1: two left when the others arrived"]
  ],
  "marks": [
   {"text":"The first one leaves the house","door":[30,9,30,11],"way":1,"by":5},
