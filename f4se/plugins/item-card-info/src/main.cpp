@@ -1,3 +1,4 @@
+#include "FireRate.h"
 #include "Text.h"
 #include "Wording.h"
 
@@ -19,6 +20,8 @@ namespace
 	std::unordered_map<const RE::TESForm*, const RE::TESGlobal*> pierceByAmmo;  // filled once, before any save loads
 
 	ModCredits::Table credits;  // filled once, before any save loads
+
+	FireRate::Table fireRates;  // filled once, before any save loads
 
 	// Null without WeaponStrength.
 	WeaponStrength::Function strengthNeeded{ nullptr };
@@ -298,6 +301,29 @@ namespace
 		static inline decltype(&Hook) original{ nullptr };
 	};
 
+	// The number behind the card's fire rate, in shots per second. The menus work out DPS from it. The rest of the game
+	// asks for the rate elsewhere and is not changed.
+	struct ShotsPerSecond
+	{
+		static float Hook(const RE::TESObjectWEAP* a_gun, const RE::TESObjectWEAP::InstanceData* a_instance)
+		{
+			using Flag = RE::WEAPON_FLAGS;
+			if (a_gun) {
+				const RE::TESObjectWEAP::InstanceData& data = a_instance ? *a_instance : a_gun->weaponData;
+				// The game counts these by their reload or bolt instead.
+				const bool oneByOne = data.ammoCapacity == 1 || data.flags.any(Flag::kChargingReload, Flag::kBoltAction);
+				if (data.type.get() == RE::WEAPON_TYPE::kGun && data.flags.any(Flag::kAutomatic) && !oneByOne && data.speed > 0.0f) {
+					// The game divides 20 shots by the length of the firing animation. It looks that up for each combination
+					// of parts, and when it finds none it keeps the length meant for semi-auto, so the rate is 3.3 times too high.
+					return fireRates.Of(a_gun->GetFormID()) * data.speed;
+				}
+			}
+			return original(a_gun, a_instance);
+		}
+
+		static inline decltype(&Hook) original{ nullptr };
+	};
+
 	// Every description in the game is read through here: weapon and armor mods, legendary effects, perks, chems, messages.
 	struct Description
 	{
@@ -343,6 +369,8 @@ namespace
 		Redirect(REL::ID(1053915), 0xE9, MenuCard::Hook, MenuCard::original);      // cooking stations
 		// TESDescription::GetDescription does its work in one call, so this covers all of its callers.
 		Redirect(REL::ID(523613), 0x48, Description::Hook, Description::original);
+		// CombatFormulas::GetWeaponDisplayRateOfFire is this one call times 10. Only cards and item lists use it.
+		Redirect(REL::ID(1403591), 0x4, ShotsPerSecond::Hook, ShotsPerSecond::original);
 	}
 
 	const RE::BGSListForm* FindList(const wchar_t* a_dll, std::string_view a_plugin)
@@ -447,6 +475,27 @@ namespace
 		REX::INFO("{} effect and stat names reworded", count);
 	}
 
+	// The form ID that record 0 of a plugin has, or nothing if it isn't loaded.
+	std::optional<std::uint32_t> FirstID(RE::TESDataHandler& a_data, const std::string& a_plugin)
+	{
+		const auto mod = a_data.LookupModByName(a_plugin);
+		if (!mod || !mod->IsActive()) {
+			return std::nullopt;
+		}
+		return a_data.LookupFormID(0, a_plugin);
+	}
+
+	void LoadFireRates(RE::TESDataHandler& a_data)
+	{
+		std::ifstream file(FireRate::FILE_PATH);
+		if (!file) {
+			REX::WARN("{} is missing, so every automatic gun counts as a standard one", FireRate::FILE_PATH);
+			return;
+		}
+		fireRates.Load(file, [&a_data](const std::string& a_plugin) { return FirstID(a_data, a_plugin); });
+		REX::INFO("fire rate known for {} automatic guns", fireRates.Size());
+	}
+
 	void LoadCredits(RE::TESDataHandler& a_data)
 	{
 		std::ifstream file(ModCredits::FILE_PATH);
@@ -454,13 +503,7 @@ namespace
 			REX::WARN("{} is missing, so mod authors are not shown", ModCredits::FILE_PATH);
 			return;
 		}
-		const auto plugins = credits.Load(file, [&a_data](const std::string& a_plugin) -> std::optional<std::uint32_t> {
-			const auto mod = a_data.LookupModByName(a_plugin);
-			if (!mod || !mod->IsActive()) {
-				return std::nullopt;
-			}
-			return a_data.LookupFormID(0, a_plugin);
-		});
+		const auto plugins = credits.Load(file, [&a_data](const std::string& a_plugin) { return FirstID(a_data, a_plugin); });
 		REX::INFO("authors known for {} plugins of this load order", plugins);
 	}
 
@@ -487,6 +530,7 @@ namespace
 		}
 		if (const auto data = RE::TESDataHandler::GetSingleton()) {
 			LoadCredits(*data);
+			LoadFireRates(*data);
 		}
 		REX::INFO("{} weapons need power armor, {} ammo types change armor", powerArmorWeapons ? powerArmorWeapons->arrayOfForms.size() : 0, pierceByAmmo.size());
 	}

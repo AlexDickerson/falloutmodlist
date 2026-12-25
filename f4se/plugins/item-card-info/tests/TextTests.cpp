@@ -1,3 +1,4 @@
+#include "FireRate.h"
 #include "Text.h"
 #include "Wording.h"
 
@@ -91,6 +92,25 @@ int main()
 	credit(0xFE013801, "");  // the next light plugin
 	credit(0x0004D00C, "");  // the base game
 	credit(0xFF000ABC, "");  // made while playing
+
+	std::istringstream rates{ "# comment\n"
+							  "Full.esp|80A|7.5\r\n"
+							  "Light.esl|80A|8.88\n"
+							  "Missing.esp|80A|1\n"
+							  "Full.esp|80B|fast\n"
+							  "Full.esp|80C|0\n"
+							  "Full.esp|80D\n" };
+	FireRate::Table    fireRates;
+	fireRates.Load(rates, [](const std::string& a_plugin) -> std::optional<std::uint32_t> {
+		return a_plugin == "Full.esp" ? std::optional{ 0x1A000000u } : a_plugin == "Light.esl" ? std::optional{ 0xFE012000u } : std::nullopt;
+	});
+	const auto rate = [&](std::uint32_t a_formID, float a_speed, const std::string& a_expected) {
+		expect(std::format("rounds per minute of {:08X}", a_formID), std::format("{:.0f}", 60.0f * a_speed * fireRates.Of(a_formID)), a_expected);
+	};
+	expect("guns with a fire rate", std::to_string(fireRates.Size()), "2");
+	rate(0x1A00080A, 1.5f, "675");
+	rate(0xFE01280A, 1.76f, "938");
+	rate(0x1A00080B, 1.5f, "818");  // not in the table, so the standard animation
 
 	return failures;
 }

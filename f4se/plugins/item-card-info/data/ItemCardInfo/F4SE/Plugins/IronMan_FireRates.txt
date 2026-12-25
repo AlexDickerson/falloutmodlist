@@ -1,0 +1,6 @@
+# Shots per second of a gun's own automatic fire animation, before the gun's speed. Guns that are missing count as 9.09.
+# plugin|record|shots per second
+hk_ump.esp|000FCE|7.5
+mp7a2.esp|00000B|8.88
+mp7a2.esp|000120|8.88
+tactical acr.esp|00002C|7.5
