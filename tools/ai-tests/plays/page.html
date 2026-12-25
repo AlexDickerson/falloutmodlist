@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Killhouse enemy plays</title>
+<meta name="claude:search" content="Playbook of target enemy AI behavior, drawn on the killhouse floor plan. Six animated plays show how enemies should answer a typical player action: hide, hole up, vanish, kill quietly, rush, or thin them out. Each step says whether the game does it today, and each play lists numbers the automatic tests can check. Recorded game runs can be laid over a play to see where the game differs from the plan. Like a sports coach's play diagrams.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15130f);--ink:light-dark(#191713,#f3efe6);--soft:light-dark(#5d584e,#b5ae9f);--floor:light-dark(#ece7db,#2a261f);--out:light-dark(#d9d2c1,#1f1c17);--prop:light-dark(#b3a78e,#5a5243);--line:light-dark(#cfc7b5,#443d32);--foe:light-dark(#c92a0c,#ff6a48);--you:light-dark(#0f4fd0,#74a7ff);--on:light-dark(#fff,#15130f);--ghost:light-dark(#0f4fd0,#74a7ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,"Segoe UI",sans-serif;overflow-x:clip}
+main,header{max-width:1240px;margin:auto;padding:0 max(16px,2.5vw)}
+header{padding-top:26px}h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:800;margin:0 0 8px;text-wrap:balance}
+h2{font-size:clamp(23px,3vw,31px);line-height:1.12;font-weight:800;margin:0 0 4px}h3{font-size:17px;margin:0 0 4px;line-height:1.25}
+p{margin:0;max-width:72ch}header p{color:var(--soft)}
+nav{display:flex;gap:6px;overflow-x:auto;margin:18px 0 18px;padding:3px}
+nav a{flex:none;padding:10px 15px;min-height:44px;border-radius:6px;background:var(--floor);color:var(--ink);text-decoration:none;font-weight:600}
+nav a[aria-current]{background:var(--foe);color:var(--on)}
+:focus-visible{outline:3px solid var(--you);outline-offset:2px}
+.map{overflow-x:auto;margin:12px 0 0;background:var(--out);border-radius:6px 6px 0 0}
+svg{display:block;width:100%;min-width:660px;height:auto}
+svg text{font-family:Overpass,"Segoe UI",sans-serif;font-weight:600}
+.bar{display:flex;gap:14px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:0 0 6px 6px}
+button{font:inherit;color:inherit}
+#go{min-width:92px;min-height:44px;border:0;border-radius:5px;background:var(--foe);color:var(--on);font-weight:800;cursor:pointer}
+#at{flex:1;accent-color:var(--foe);height:44px}#clock{min-width:104px;text-align:right;font-variant-numeric:tabular-nums}
+#beats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 0;padding:0;list-style:none}
+#beats button{display:flex;flex-direction:column;justify-content:flex-start;width:100%;height:100%;text-align:left;background:none;border:2px solid var(--line);border-radius:6px;padding:12px;cursor:pointer;vertical-align:top}
+#beats li{display:flex}#beats [aria-pressed=true]{border-color:var(--foe);background:var(--floor)}
+#beats span{display:block}.when{color:var(--soft);font-size:14px}.nm{font-weight:800;font-size:18px;line-height:1.2;margin:1px 0 6px}.tx{font-size:15px;line-height:1.45}
+.st{font-size:14px;font-weight:600;margin-top:auto;padding-top:9px}.st i{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.st.s2 i{background:currentColor}.st.s1 i{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+section{margin-top:44px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--soft);font-weight:600}
+td:nth-child(2){font-weight:800;width:25%}td:nth-child(3){width:28%}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px;margin-top:14px}
+.pick{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:14px}.pick button{min-height:44px;padding:8px 15px;border:2px solid var(--line);border-radius:6px;background:none;font-weight:600;cursor:pointer}.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:6px;min-height:44px;padding:6px 10px}[hidden]{display:none!important}
+#gap{font-weight:800}.late{color:var(--foe);font-weight:800}.note{color:var(--soft);font-size:15px;margin-top:8px}#dl td:nth-child(n+2){width:auto}
+footer{margin:44px 0 40px;color:var(--soft);font-size:15px}footer p+p{margin-top:8px}
+@media(max-width:900px){#beats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#beats,.two{grid-template-columns:minmax(0,1fr)}thead{display:none}tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}td,td:nth-child(n){border:0;padding:2px 0;width:auto}td:nth-child(2)::before{content:"Target: "}td:nth-child(3)::before{content:"Today: ";font-weight:600}#dl td:nth-child(2)::before{content:"Plan: "}#dl td:nth-child(n+3)::before{content:attr(data-l);font-weight:600}}
+</style></head><body>
+<header><h1>How enemies should fight back</h1>
+<p>What we're building toward, for the smartest enemies. Six things you might do in the killhouse, and how they should answer. Five plays are agreed; the last one needs a test in the game first.</p></header>
+<main><nav aria-label="Plays"></nav>
+<h2 id="title"></h2><p id="idea"></p>
+<div class="pick" id="pick"><button id="m0">Plan</button><button id="m1">Plan and game</button><select id="run" aria-label="Recorded run"></select><span id="gap"></span></div>
+<p class="note" id="none">No recorded runs of this play yet.</p>
+<div class="map"><svg id="map" role="img"></svg></div>
+<div class="bar"><button id="go">Play</button><input id="at" type="range" min="0" step="0.05" aria-label="Time in the play"><span id="clock"></span></div>
+<ol id="beats"></ol>
+<section id="delta"><h2>Plan against game</h2><p id="about"></p>
+<table id="dl"><thead></thead><tbody></tbody></table></section>
+<section><h2>What the tests would check</h2><p>Targets are my first guesses. “Today” is Enemy Awareness 0.3.1 in the automatic tests.</p>
+<table><thead><tr><th>Measure<th>Target<th>Today</tr></thead><tbody id="ms"></tbody></table></section>
+<section><h2>Rules behind all six</h2><div class="two">
+<div><h3>They only know what they saw, heard or were told</h3><p>Every clever move has to follow from that. If a flank only works because they cheat, it's a failed run.</p></div>
+<div><h3>You can hear the plan</h3><p>They call out flanks, grenades, retreats and lost contact. Without the voice, good tactics look like luck or cheating.</p></div>
+<div><h3>Everyone has one job</h3><p>Pin, flank, watch a door, guard the rear. No more than two do the same thing, and no more than two at a time shoot to hit. The rest shoot to keep your head down.</p></div>
+<div><h3>Every play has an answer</h3><p>Kill the shouter, move after shooting, break out before both doors are covered, clear behind you. A play without a counter gets cut.</p></div>
+<div><h3>Built smart, dumbed down later</h3><p>Each behavior gets its own switch and odds, so raiders can lose the matched entries or the covered retreat without new code.</p></div></div></section>
+<section><h2>Where I'm least sure</h2><div class="two">
+<div><h3>The retreat to the outpost</h3><p>The game ties each enemy to a circle of at least 58 m around where they are fighting. The outpost is 37 m away, so the circle allows it. The game can also make an enemy flee to a friend 22 to 58 m away. Running in turns and holding at the outpost would be new, and enemies on guard duty may have a tighter circle.</p></div>
+<div><h3>Holing up is the deadliest play</h3><p>It should be, if you sit still. But if you can't take 7 or 8 hits yet, two pairs and a grenade in a small room will simply kill you.</p></div>
+<div><h3>Most rooms aren't the killhouse</h3><p>Pairs need two ways in. In a dead-end room or a cave, the best they can do is pin, grenade and wait. Finding the second door in any building is unproven.</p></div>
+<div><h3>Missing on purpose</h3><p>Long range fights, melee enemies, creatures, robots and companions. They need plays of their own.</p></div></div></section>
+<footer><p>Enemies are the killhouse’s ten posts, A to J. The walls, cover and starting posts come from the killhouse's own floor plan. Nobody walks through a wall, and the sight lines were checked for walls. The planned moves are drawn by hand. In “Plan and game” the dashed circles are the plan, the solid ones are recorded in the game, and a thin line joins each planned place to the enemy nearest to it.</p>
+<p>“Works today” means the behavior in that step exists in the game or our plugin. It doesn't mean this exact sequence has been seen.</p></footer>
+</main>
+<script>
+/*DATA*/
+{
+const $=i=>document.getElementById(i),svg=$('map'),X=x=>x*20,Y=y=>(20-y)*20,STATE=['Not built','Partly works today','Works today'];
+const gaps=o=>o.map(a=>Array.isArray(a)?a:[a,.75]);
+let wall='';for(const[a,b,c,d,o]of WALLS){const v=a==c;let p=v?b:a;for(const[m,w]of[...gaps(o),[null,0]]){const e=m===null?(v?d:c):m-w/2;wall+=v?`M${X(a)} ${Y(p)}V${Y(e)}`:`M${X(p)} ${Y(b)}H${X(e)}`;p=m+w/2}}
+const props=COVER.map(([k,x,y,r])=>{let[w,h]=SIZE[k];if(r%2)[w,h]=[h,w];return`<rect x="${X(x-w/2)}" y="${Y(y+h/2)}" width="${w*20}" height="${h*20}" rx="1.5"/>`}).join('');
+const rooms=[['Control room',2,8.1],['Front yard',5.4,6],['Corridor',12.6,9.35],['Back yard',35,7.2],['Outpost',49.6,15.5],['Spotter’s room',24,8.45]].map(([t,x,y])=>`<text x="${X(x)}" y="${Y(y)}">${t}</text>`).join('');
+const base=`<g fill="var(--floor)"><rect x="${X(10)}" y="${Y(17)}" width="400" height="280"/><rect x="0" y="${Y(13)}" width="80" height="120"/></g><g fill="var(--prop)">${props}</g><path d="${wall}" stroke="var(--ink)" stroke-width="4" stroke-linecap="square" fill="none"/><g fill="var(--soft)" font-size="10" text-anchor="middle">${rooms}</g>`;
+const pos=(k,t)=>{if(t<=k[0][0])return k[0].slice(1);for(let i=1;i<k.length;i++)if(t<=k[i][0]){const a=k[i-1],b=k[i],f=(t-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}return k[k.length-1].slice(1)};
+const trail=(k,a,b)=>{const p=[pos(k,a),...k.filter(q=>q[0]>a&&q[0]<b).map(q=>q.slice(1)),pos(k,b)];return p.map((q,i)=>(i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('')};
+let P=PLAYS[0],t=0,run=0,stop=0,last=0,mode=0,rec=null,R=null;
+const EXTRA=60,endReal=()=>P.beats[3].real[1];
+const played=s=>{for(const b of P.beats){const[a,z]=b.real,[c,d]=b.t;if(s<=z)return c+(d-c)*Math.max(0,s-a)/(z-a)}return P.beats[3].t[1]};
+// Give every planned place to the enemy that suits best, as overlay.py does.
+function match(plan,real){let best=new Map([[0,[0,[]]]]);for(const p of plan){const next=new Map;for(const[u,[c,l]]of best)real.forEach((q,i)=>{if(u>>i&1)return;const k=u|1<<i,v=c+Math.hypot(p[0]-q[0],p[1]-q[1]);if(!next.has(k)||next.get(k)[0]>v)next.set(k,[v,[...l,i]])});if(!next.size)break;best=next}return[...best.values()].reduce((a,b)=>a[0]<b[0]?a:b)}
+function overlay(){
+ const pt=played(Math.max(0,t)),col='var(--foe)';let low='',top='';const plan=[],real=[];
+ for(const[w,k]of Object.entries(P.who)){const[x,y]=pos(k,pt),you=w=='you';if(P.dead&&w in P.dead)continue;
+  if(!you)plan.push([x,y]);
+  low+=`<path d="${trail(k,0,pt)}" stroke="${you?'var(--you)':'var(--ink)'}" stroke-width="1.8" stroke-dasharray="3 4" opacity=".55" fill="none"/>`;
+  top+=you?'':`<g transform="translate(${X(x)} ${Y(y)})"><circle r="9.5" fill="var(--floor)" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="3 2.5"/><text y="4" text-anchor="middle" font-size="11" fill="var(--ink)">${w}</text></g>`}
+ let hot='';for(const[w,k]of Object.entries(R.who)){const[x,y]=pos(k,t);real.push([x,y]);
+  low+=`<path d="${trail(k,k[0][0],Math.max(t-12,k[0][0]))}" stroke="${col}" stroke-width="2" opacity=".2" fill="none"/><path d="${trail(k,Math.max(t-12,k[0][0]),t)}" stroke="${col}" stroke-width="3.5" fill="none" stroke-linejoin="round"/>`;
+  hot+=`<g transform="translate(${X(x)} ${Y(y)})">${R.fired[w].some(f=>Math.abs(f-t)<.8)?`<circle r="16" fill="none" stroke="${col}" stroke-width="2.5"/>`:''}<circle r="9.5" fill="${col}" stroke="var(--bg)" stroke-width="2"/><text y="4" text-anchor="middle" font-size="11.5" fill="var(--on)">${w}</text></g>`}
+ const[cost,who]=match(plan,real);who.forEach((i,j)=>low+=`<path d="M${X(plan[j][0])} ${Y(plan[j][1])}L${X(real[i][0])} ${Y(real[i][1])}" stroke="var(--ink)" stroke-width="1" opacity=".4"/>`);
+ const y=pos(R.you,t);hot+=`<g transform="translate(${X(y[0])} ${Y(y[1])})"><path d="M0-12L12 0L0 12L-12 0Z" fill="var(--you)" stroke="var(--bg)" stroke-width="2"/><text y="3.5" text-anchor="middle" font-size="8.5" fill="var(--on)">You</text></g>`;
+ $('live').innerHTML=low+top+hot;$('at').value=t;$('clock').textContent=(t<0?'before':Math.round(t)+' s')+(t>endReal()?', plan over':'');
+ $('gap').textContent='Average gap '+Math.round(cost/who.length*128/70)+' m';
+ const n=t>endReal()?-1:P.beats.findIndex(b=>t<=b.real[1]);document.querySelectorAll('#beats button').forEach((e,i)=>e.setAttribute('aria-pressed',i==n))}
+const beatAt=x=>{const i=P.beats.findIndex(b=>x<=b.t[1]);return i<0?P.beats.length-1:i};
+function draw(){if(mode)return overlay();
+ const n=beatAt(t),b=P.beats[n];let low='',top='',words='';const boxes=[];
+ for(const[a,c,x,y]of P.seen)if(t>=a&&t<=c)low+=`<g transform="translate(${X(x)} ${Y(y)})"><circle r="13" fill="none" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="4 3"/><circle r="4" fill="var(--ghost)" opacity=".5"/><text y="25" text-anchor="middle" font-size="11" fill="var(--ghost)">last seen here</text></g>`;
+ if(P.seen.some(s=>t>=s[0]&&t<=s[1]))boxes.push(...P.seen.map(s=>[X(s[2])-40,Y(s[3])+14,80,14]));
+ const all=Object.entries(P.who);
+ for(const[w]of all){const[x,y]=pos(P.who[w],t);boxes.push([X(x)-9,Y(y)-9,18,18])}
+ for(const[w,k]of all){const col=w=='you'?'var(--you)':'var(--foe)',dead=P.dead&&t>P.dead[w],[x,y]=pos(k,t);
+  if(b.t[0]>0)low+=`<path d="${trail(k,0,b.t[0])}" stroke="${col}" stroke-width="2" opacity=".28" fill="none"/>`;
+  low+=`<path d="${trail(k,b.t[0],Math.min(t,b.t[1]))}" stroke="${col}" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round" ${w=='you'?'stroke-dasharray="7 6"':''}/>`;
+  const at=`translate(${X(x).toFixed(1)} ${Y(y).toFixed(1)})`;
+  top+=dead?`<g transform="${at}" stroke="var(--foe)" stroke-width="3"><path d="M-6-6L6 6M6-6L-6 6"/></g><text x="${X(x)+10}" y="${Y(y)+4}" font-size="11" fill="var(--foe)">${w}</text>`:
+   w=='you'?`<g transform="${at}"><path d="M0-12L12 0L0 12L-12 0Z" fill="var(--you)" stroke="var(--bg)" stroke-width="2"/><text y="3.5" text-anchor="middle" font-size="8.5" fill="var(--on)">You</text></g>`:
+   `<g transform="${at}"><circle r="9.5" fill="var(--foe)" stroke="var(--bg)" stroke-width="2"/><text y="4" text-anchor="middle" font-size="11.5" fill="var(--on)">${w}</text></g>`}
+ for(const[w,a,c,kind,to,say]of P.acts)if(t>=a&&t<=c&&!(P.dead&&t>P.dead[w])){const[x,y]=pos(P.who[w],t),col=w=='you'?'var(--you)':'var(--foe)';
+  if(kind=='fire')low+=`<path d="M${X(x)} ${Y(y)}L${X(to[0])} ${Y(to[1])}" stroke="${col}" stroke-width="1.8" stroke-dasharray="2 5" stroke-linecap="round"/><path d="M${X(to[0])-5} ${Y(to[1])-5}l10 10m0-10l-10 10" stroke="${col}" stroke-width="1.5"/>`;
+  if(kind=='nade'){const f=Math.min(1,(t-a)/(c-a)),gx=x+(to[0]-x)*f,gy=y+(to[1]-y)*f;low+=`<path d="M${X(x)} ${Y(y)}L${X(to[0])} ${Y(to[1])}" stroke="${col}" stroke-width="1.5" stroke-dasharray="6 4"/><circle cx="${X(to[0])}" cy="${Y(to[1])}" r="26" fill="${col}" opacity=".16"/><circle cx="${X(gx)}" cy="${Y(gy)}" r="4.5" fill="${col}"/>`}
+  if(kind=='shout')low+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${16+((t-a)*14)%26}" fill="none" stroke="${col}" stroke-width="2" opacity=".6"/>`;
+  if(say){const len=say.length*6.1+8,px=X(x),py=Y(y),[va,vb]=P.view.map(X);
+   const tries=[[px-len/2,py-27],[px-len/2,py+12],[px+13,py-8],[px-13-len,py-8],[px-len/2,py-43],[px-len/2,py+28],[px+13,py-26],[px-13-len,py-26],[px+13,py+12],[px-13-len,py+12]];
+   const cost=([bx,by])=>boxes.reduce((s,q)=>s+Math.max(0,Math.min(bx+len,q[0]+q[2])-Math.max(bx,q[0]))*Math.max(0,Math.min(by+15,q[1]+q[3])-Math.max(by,q[1])),0)+(bx<va+3||bx+len>vb-3||by<3||by>382?9999:0);
+   let best=tries[0],bc=1e9;tries.forEach((q,i)=>{const c2=cost(q)+i*4;if(c2<bc){bc=c2;best=q}});boxes.push([best[0],best[1],len,15]);
+   words+=`<rect x="${best[0].toFixed(1)}" y="${best[1].toFixed(1)}" width="${len.toFixed(1)}" height="15" rx="3" fill="var(--bg)" stroke="${col}"/><text x="${(best[0]+len/2).toFixed(1)}" y="${(best[1]+11.3).toFixed(1)}" font-size="11" text-anchor="middle" fill="${col}">${say}</text>`}}
+ $('live').innerHTML=low+top+words;$('at').value=t;$('clock').textContent=b.clock;
+ document.querySelectorAll('#beats button').forEach((e,i)=>e.setAttribute('aria-pressed',i==n))}
+function halt(){run=0;$('go').textContent='Play'}
+function tick(now){if(!run)return;t=Math.min(stop,t+Math.min(.1,(now-last)/1000)*(mode?3:.9));last=now;draw();if(t>=stop)halt();else requestAnimationFrame(tick)}
+function start(a,b){t=a;stop=b;if(matchMedia('(prefers-reduced-motion:reduce)').matches){t=b;return draw()}const was=run;run=1;$('go').textContent='Pause';last=performance.now();if(!was)requestAnimationFrame(tick)}
+function show(){P=PLAYS.find(p=>'#'+p.id==location.hash)||PLAYS[0];halt();const[a,c]=P.view,T=P.beats[3].t[1];
+ document.querySelectorAll('nav a').forEach(e=>e.hash=='#'+P.id?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current'));
+ $('title').textContent=P.title;$('idea').textContent=P.idea;$('at').max=T;
+ svg.setAttribute('viewBox',`${X(a)} 0 ${X(c-a)} 400`);svg.setAttribute('aria-label',P.title+'. '+P.idea);svg.innerHTML=base+'<g id="live"></g>';
+ $('beats').innerHTML=P.beats.map((b,i)=>`<li><button id="beat${i}"><span class="when">${b.clock}</span><span class="nm">${b.name}</span><span class="tx">${b.text}</span><span class="st s${b.state}"><i></i>${STATE[b.state]}</span></button></li>`).join('');
+ $('ms').innerHTML=P.measure.map(m=>`<tr>${m.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
+ P.beats.forEach((b,i)=>$('beat'+i).onclick=()=>start(...(mode?b.real:b.t)));
+ rec=RECORDED[P.id];$('pick').hidden=$('delta').hidden=!rec;$('none').hidden=!!rec||!Object.keys(RECORDED).length;
+ if(rec){$('run').innerHTML=rec.runs.map((_,i)=>`<option value="${i}">Run ${i+1}</option>`).join('');
+  $('about').textContent=`${rec.runs.length} recorded runs, ${rec.about.replace(/ v([\d.]+?)\.0$/,' $1')}.${rec.note?' '+rec.note:''}`;
+  $('dl').tHead.innerHTML='<tr><th>What should happen<th>Plan'+rec.runs.map((_,i)=>`<th>Run ${i+1}`).join('')+'</tr>';
+  const late=(v,by)=>v===null?'<span class="late">never</span>':v>by+3?`<span class="late">${Math.round(v)} s</span>`:Math.round(v)+' s';
+  $('dl').tBodies[0].innerHTML=P.marks.map((m,i)=>`<tr><td>${m.text}<td>by ${Math.round(m.by)} s${rec.runs.map((r,j)=>`<td data-l="Run ${j+1}: ">`+late(r.marks[i],m.by)).join('')}</tr>`).join('')+P.beats.map((b,i)=>`<tr><td>Average gap to the plan at ${b.real[1]} s<td>0 m${rec.runs.map((r,j)=>`<td data-l="Run ${j+1}: ">`+(r.gaps[i]===null?'':Math.round(r.gaps[i])+' m')).join('')}</tr>`).join('')}
+ setMode(rec?1:0)}
+function setMode(m){mode=m;halt();R=rec&&rec.runs[+$('run').value||0];$('m0').setAttribute('aria-pressed',!m);$('m1').setAttribute('aria-pressed',!!m);$('run').hidden=!m;$('gap').textContent='';
+ $('at').min=m?-3:0;$('at').max=m?endReal()+EXTRA:P.beats[3].t[1];t=m?P.beats[3].real[1]:P.beats[2].t[1];draw()}
+$('m0').onclick=()=>setMode(0);$('m1').onclick=()=>setMode(1);$('run').onchange=()=>setMode(1);
+document.querySelector('nav').innerHTML=PLAYS.map(p=>`<a href="#${p.id}">${p.tab}</a>`).join('');
+$('go').onclick=()=>{const T=mode?endReal()+EXTRA:P.beats[3].t[1],still=mode?endReal():P.beats[2].t[1];run?halt():start(t>=T||t==still?(mode?-3:0):t,T)};
+$('at').oninput=e=>{halt();t=+e.target.value;draw()};
+addEventListener('hashchange',show);show();
+}
+</script></body></html>
