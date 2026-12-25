@@ -13,7 +13,7 @@ for w in GUNS:
     if uniq(w) or not want(w):
         continue
     parts = sorted((modeof[live(k)[0]], k[0], f"{k[1]:06X}") for k in set(FIT[w]) | newfit[w] if crec[k] and live(k)[0] in modeof)
-    guns.append(dict(name=W[w]["full"].strip(), plugin=w[0], id=f"{w[1]:06X}", modes=sorted(want(w)),
+    guns.append(dict(name=W[w]["full"].strip(), plugin=w[0], id=f"{w[1]:06X}", modes=sorted(want(w)), rounds=ROUNDS.get(w, 3),
                      receivers=[dict(mode=m, plugin=p, id=i) for m, p, i in parts]))
 guns.sort(key=lambda g: (g["name"].lower(), g["plugin"]))
 with open(sys.argv[1], "w", encoding="utf-8") as f:
