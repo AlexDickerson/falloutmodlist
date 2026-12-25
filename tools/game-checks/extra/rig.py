@@ -1,0 +1,264 @@
+"""The worn rig (plugins/rig): magazines, aid in a fight, and its screen. Needs Magazines 0.4.0 and Field Inventory 0.9.0.
+
+python check.py --file extra/rig.py ...
+
+PrismaUI's pages don't get the keys of !press, so those go to the window of this copy, which stays in the background.
+Set RIG_PICTURES to a folder to keep pictures of the screen."""
+import contextlib
+import ctypes
+import os
+import re
+import time
+from pathlib import Path
+
+import pictures
+from checks import RIFLE_AMMO, SHOOTER, Wrong, check, m4
+from session import CantTell
+
+PLUGIN = "IronManRig.esp"
+SCAVENGER, PATROL, POUCH = (PLUGIN, "000800"), (PLUGIN, "000801"), (PLUGIN, "000803")
+STIMPAK, MED_X = ("Fallout4.esm", "023736"), ("Fallout4.esm", "033779")
+LEFT, UP, RIGHT, DOWN, ESCAPE, E, H = 37, 38, 39, 40, 27, 69, 72
+swap = {"rig": SCAVENGER, "deaf": False}        # what a fault changes
+
+
+@contextlib.contextmanager
+def better_rig(game, kit):
+    swap["rig"] = PATROL
+    try:
+        yield
+    finally:
+        swap["rig"] = SCAVENGER
+
+
+@contextlib.contextmanager
+def deaf_page(game, kit):
+    swap["deaf"] = True
+    try:
+        yield
+    finally:
+        swap["deaf"] = False
+
+
+@contextlib.contextmanager
+def taken_off(game, kit):
+    game.run(f"player.unequipitem {game.form(*SCAVENGER)}", "!wait 1")
+    yield
+
+
+# ---------------------------------------------------------------- the window of this copy
+def pid(game):
+    with game.slots.state() as (state, _):
+        return state["games"][str(game.slots.slot(game.claim, game.copy))]["process"][0]
+
+
+def keys(game, *codes):
+    user, window = ctypes.WinDLL("user32"), pictures.window_of(pid(game))
+    user.PostMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
+    for code in codes:
+        scan = user.MapVirtualKeyW(code, 0) << 16 | (1 << 24 if code in (37, 38, 39, 40) else 0)
+        user.PostMessageW(window, 0x100, code, 1 | scan)
+        time.sleep(0.06)
+        user.PostMessageW(window, 0x101, code, 1 | scan | 0xC0000000)
+        time.sleep(0.25)
+
+
+def picture(game, name):
+    if folder := os.environ.get("RIG_PICTURES"):
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        pictures.save(pictures.steady(pid(game), 2)[0], Path(folder) / f"{name}.jpg")
+
+
+# ---------------------------------------------------------------- what Rig says
+def said(game, pattern, since=0):
+    return re.findall(pattern, (game.log("Rig") or "")[since:])
+
+
+def length(game):
+    return len(game.log("Rig") or "")
+
+
+def screen(game):
+    """What the screen was last sent, from the log: the pouches, the aid in the pouches, spare and added ones."""
+    sent = said(game, r"sent \d+ bytes: (.*)")
+    if not sent:
+        raise CantTell("Rig sent nothing to its screen")
+    pouches, spare, added = (re.search(p, sent[-1]) for p in (r'"pouches":\[([\d,]*)\]', r'"spare":(\d+)', r'"added":(\d+)'))
+    aid = re.search(r'"aid":\[(.*?)\],"left"', sent[-1])
+    return {"pouches": pouches[1], "aid": aid[1], "spare": int(spare[1]), "added": int(added[1])}
+
+
+def outfit(game, *more):
+    """Only the rig, the M4A1 in primary slot 1, its ammo, and what is asked for."""
+    rig = game.form(*swap["rig"])
+    game.run("player.unequipall", "player.removeallitems", "!wait 1", f"player.additem {rig} 1", *(f"player.additem {game.form(*i)} {n}" for i, n in more), "!wait 0.5",
+             f"player.equipitem {rig}", "!wait 1")
+    m4(game)
+    game.reload()       # the inventory panel gives the gun in hand its slot when a save loads
+    game.run("!wait 1")
+    if not game.number(f"player.getequipped {rig}"):
+        raise Wrong("The player doesn't wear the rig.")
+
+
+@contextlib.contextmanager
+def fight(game):
+    """An unarmed enemy who keeps the player in combat. The room's own actors are away for so long."""
+    since, before = length(game), [a["id"] for a in game.actors()]
+    new = []
+    try:
+        game.run(*(f"{a}.disable" for a in before), "player.modav health 20000", f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1")
+        new = [a["id"] for a in game.actors() if a["id"] not in before]
+        if not new:
+            raise CantTell("no enemy appeared")
+        game.run(f"{new[0]}.removefromallfactions", f"{new[0]}.removeallitems", f"{new[0]}.setav confidence 4", f"{new[0]}.setav health 5000", f"{new[0]}.startcombat player")
+        for _ in range(20):
+            game.run("!wait 0.5")
+            if said(game, "fight started", since):
+                break
+        else:
+            raise CantTell("no fight started in 10 seconds")
+        yield
+    finally:
+        game.run(*(f"{e}.disable" for e in new), "player.modav health -20000", "player.resethealth", *(f"{a}.enable" for a in before), "!wait 2")
+
+
+@contextlib.contextmanager
+def panel(game):
+    """The inventory panel, which lists the M4A1, the rig, the ammo and then the aid by name."""
+    game.run("!press Pipboy", "!wait 1.5")
+    if not game.state()["paused"]:
+        raise CantTell("the inventory panel didn't open")
+    try:
+        yield
+    finally:
+        keys(game, ESCAPE)
+        game.run("!wait 1")
+
+
+# ---------------------------------------------------------------- the checks
+@check("rig-magazines", fault=better_rig)
+def magazines(game, kit):
+    outfit(game)
+    gun = game.form("mwiim4.esp", "000001")
+    game.run(f"player.unequipitem {gun}", "!wait 2")      # Magazines logs a gun when it is taken in hand
+    m4(game)
+    game.run("!wait 1")
+    shown = re.findall(r"in hand: .*?(\d+) magazines shown", game.log("Magazines") or "")
+    if not shown:
+        raise CantTell("Magazines logged no count")
+    if shown[-1] != "2":
+        raise Wrong(f"The Scavenger's chest rig has two pouches for primary 1, but the M4A1 shows {shown[-1]} spare magazines.")
+    game.run(f"player.unequipitem {game.form(*swap['rig'])}", f"player.unequipitem {gun}", "!wait 2")
+    m4(game)
+    game.run("!wait 1")
+    bare = re.findall(r"in hand: .*?(\d+) magazines shown", game.log("Magazines"))[-1]
+    if bare != "1":
+        raise Wrong(f"Without a rig, the M4A1 shows {bare} spare magazines instead of 1.")
+    return "The M4A1 has 2 spare magazines with the Scavenger's chest rig and 1 without a rig."
+
+
+@check("rig-aid", fault=better_rig)
+def aid(game, kit):
+    outfit(game, (STIMPAK, 5), (MED_X, 2))
+    since = length(game)
+    with fight(game):
+        game.run("player.damageav health 5000", "!wait 0.5")
+        with panel(game):
+            keys(game, DOWN, DOWN, DOWN, E)             # Med-X, which no pouch holds
+            game.run("!wait 0.5")
+            keys(game, DOWN, E, E, E)                   # Stimpaks
+            game.run("!wait 1")
+            picture(game, "refused")
+        used = said(game, r"use ([0-9A-F]{8}) in a fight: (allowed|refused)", since)
+        game.run("!wait 1")
+        left = [int(game.number(f"player.getitemcount {game.form(*i)}")) for i in (STIMPAK, MED_X)]
+        game.run("!press 72", "!wait 1.5")
+        picture(game, "in-a-fight")
+        keys(game, ESCAPE)
+        game.run("!wait 1")
+    if not used:
+        raise CantTell("no aid was used: the keys didn't reach the panel")
+    answers = [a for _, a in used]
+    if answers != ["refused", "allowed", "allowed", "refused"] or left != [3, 2]:
+        raise Wrong(f"In a fight, Med-X and then three Stimpaks gave {answers}, and {left[0]} of 5 Stimpaks and {left[1]} of 2 Med-X are left.")
+    game.run("!wait 7")
+    if not said(game, "fight over", since):
+        raise Wrong("Seven seconds after the enemy was gone, the rig wasn't refilled.")
+    with panel(game):
+        keys(game, DOWN, DOWN, DOWN, DOWN, E)
+        game.run("!wait 1")
+    after = int(game.number(f"player.getitemcount {game.form(*STIMPAK)}"))
+    if after != 2:
+        raise Wrong(f"After the fight a Stimpak from the backpack can't be used: {after} are left instead of 2.")
+    return "In a fight, two of five Stimpaks could be used, the third and Med-X were refused, and afterwards everything works again."
+
+
+@check("rig-screen", fault=deaf_page)
+def the_screen(game, kit):
+    outfit(game, (STIMPAK, 5), (MED_X, 2), (POUCH, 1), (PATROL, 1))
+    game.run("!press 72", "!wait 1.5")
+    if not game.state()["paused"]:
+        raise Wrong("H doesn't open the rig screen.")
+    press = (lambda *codes: None) if swap["deaf"] else (lambda *codes: keys(game, *codes))
+    try:
+        first = screen(game)
+        picture(game, "screen")
+        press(*[LEFT] * 9, RIGHT, RIGHT, DOWN, E)       # past the rig and the Stimpaks to the consumable pouch: Med-X
+        picture(game, "consumable")
+        press(RIGHT, DOWN, E)                   # the first magazine pouch: primary 2
+        press(RIGHT, RIGHT, RIGHT, RIGHT, E)    # the free place: a magazine pouch
+        game.run("!wait 1")
+        picture(game, "pouch-added")
+        now = screen(game)
+        press(82)                               # and off again
+        game.run("!wait 1")
+        off = screen(game)
+    finally:
+        keys(game, ESCAPE)
+        game.run("!wait 1")
+    if game.state()["paused"]:
+        raise Wrong("Escape doesn't close the rig screen.")
+    if (first["pouches"], first["aid"], first["spare"]) != ("1,1,2,3", "null", 1):
+        raise Wrong(f"The screen starts with {first}.")
+    if now["pouches"] != "2,1,2,3,1" or "Med-X" not in now["aid"] or (now["spare"], now["added"]) != (0, 1):
+        raise Wrong(f"After choosing Med-X, primary 2 for the first pouch and adding a pouch, the screen has {now}.")
+    if off["pouches"] != "2,1,2,3" or (off["spare"], off["added"]) != (1, 0):
+        raise Wrong(f"After taking the added pouch off, the screen has {off}.")
+    game.reload()
+    game.run("!press 72", "!wait 1.5")
+    saved = screen(game)
+    press(*[LEFT] * 9, RIGHT, RIGHT, UP, E, RIGHT, UP, E)       # as it was
+    keys(game, ESCAPE)
+    game.run("!wait 1")
+    if saved["pouches"] != "2,1,2,3" or "Med-X" not in saved["aid"]:
+        raise Wrong(f"After loading a save, the screen has {saved}.")
+    return "H opens the screen. Pouches can be assigned, filled, added and taken off, and a loaded save keeps the setup."
+
+
+@check("rig-panel-key", fault=deaf_page)
+def panel_key(game, kit):
+    """H in the inventory panel."""
+    outfit(game)
+    since = length(game)
+    with panel(game):
+        picture(game, "inventory-panel")
+        if not swap["deaf"]:
+            keys(game, H)
+        game.run("!wait 2")
+        opened = bool(said(game, r"\bopened", since))
+        picture(game, "from-the-panel")
+    if not opened:
+        raise Wrong("H in the inventory panel doesn't open the rig screen.")
+    return "H in the inventory panel opens the rig screen."
+
+
+# First, because it needs a character who never had a rig: outfit() gives one. A rig that was taken off isn't given again.
+@check("rig-given", fault=taken_off, fresh=True)
+def given(game, kit):
+    """A new character with a gun gets the first rig and wears it."""
+    m4(game)
+    game.reload()
+    game.run("!wait 2")
+    if not game.number(f"player.getequipped {game.form(*SCAVENGER)}"):
+        raise Wrong("A character with a gun doesn't get the first rig.")
+    return "A character with a gun gets the Scavenger's chest rig and wears it."
