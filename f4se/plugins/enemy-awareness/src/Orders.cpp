@@ -17,6 +17,7 @@ namespace
 		// When the order ended. The game corrects an area only in some states, so the tiny one is widened first.
 		std::optional<float> ended;
 		float                since{ 0.0f };  // when the latest order was given
+		float                pressed{ -1.0f };  // when the area was last switched on
 	};
 
 	// Combat runs on several threads. Never held while calling the game.
@@ -95,6 +96,7 @@ namespace
 	constexpr std::ptrdiff_t AREAS{ 0xE0 };
 	constexpr std::ptrdiff_t AREA_COUNT{ 0xF0 };
 	constexpr std::ptrdiff_t ACTIVE_AREA{ 0xF8 };
+	constexpr std::ptrdiff_t VALID{ 0x2C };  // in an area: one that is off is neither updated nor used
 	constexpr std::ptrdiff_t FLAGS{ 0x188 };  // the first four decide whether the areas are updated at all
 
 	bool IsStandard(void* a_area)
@@ -132,7 +134,7 @@ void Orders::Set(const std::unordered_map<Awareness::Key, Area>& a_orders)
 	for (const auto& [key, area] : a_orders) {
 		auto& entry = orders[key];
 		if (entry.ended || entry.area.place != area.place || entry.area.radius != area.radius) {
-			entry = { area, false, entry.changed, std::nullopt, now };
+			entry = { area, false, entry.changed, std::nullopt, now, entry.pressed };
 		}
 	}
 }
@@ -148,16 +150,27 @@ bool Orders::Press(void* a_controller)
 {
 	constexpr float PATIENCE{ 0.75f };  // the game's own updates come every quarter to half a second
 
+	constexpr float PAUSE{ 1.0f };      // between two tries to switch an area on
+
 	if (!a_controller) {
 		return false;
 	}
+	const auto  key = Game::ToKey(a_controller);
+	const float now = RE::AITimer::fTimer();
+	bool        due = false, late = false, mayWake = false;
 	{
-		const float            now = RE::AITimer::fTimer();
 		const std::scoped_lock lock{ mutex };
-		const auto             it = orders.find(Game::ToKey(a_controller));
-		if (it == orders.end() || now - it->second.ended.value_or(it->second.since) < PATIENCE || (it->second.taken && !it->second.ended)) {
+		const auto             it = orders.find(key);
+		if (it == orders.end()) {
 			return false;
 		}
+		const auto& order = it->second;
+		late = (order.ended || !order.taken) && now - order.ended.value_or(order.since) >= PATIENCE;
+		due = late || (order.area.now && !order.taken && !order.ended);
+		mayWake = !order.ended && (now - order.pressed >= PAUSE || now < order.pressed);
+	}
+	if (!due && !mayWake) {
+		return false;
 	}
 	// The lock the game holds while it updates the areas. Never waited for: there is a next time.
 	auto&                  spin = Game::Field<RE::BSSpinLock>(a_controller, LOCK);
@@ -166,10 +179,28 @@ bool Orders::Press(void* a_controller)
 		return false;
 	}
 	for (const auto area : AreasOf(a_controller)) {
-		if (IsStandard(area)) {
-			UpdateArea::Hook(area);
-			return true;
+		if (!IsStandard(area) || !Game::Field<void*>(area, UpdateArea::SPACE)) {
+			continue;
 		}
+		auto&      valid = Game::Field<std::uint8_t>(area, VALID);
+		const bool wake = !valid && mayWake;
+		if (wake) {
+			valid = 1;
+			const std::scoped_lock ordersLock{ mutex };
+			if (const auto it = orders.find(key); it != orders.end()) {
+				it->second.pressed = now;
+			}
+		}
+		if (due || wake) {
+			UpdateArea::Hook(area);
+		}
+		if (wake) {
+			// The game's own choice of the area in force, which it makes after each update.
+			using PickArea = void(void*);
+			static const REL::Relocation<PickArea*> pickArea{ REL::ID(180609) };
+			pickArea(a_controller);
+		}
+		return late || wake;
 	}
 	return false;
 }

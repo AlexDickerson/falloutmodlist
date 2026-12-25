@@ -331,7 +331,7 @@ namespace
 			}
 			const auto key = a_soldier.member.report.enemy;
 			const auto radius = Radius(a_order.job);
-			orders[key] = { ToPoint(a_fight, a_order.place), radius };
+			orders[key] = { ToPoint(a_fight, a_order.place), radius, a_order.job == Job::kEnter };
 
 			const auto passed = now - progress.since;
 			const bool there = left <= radius / Game::UNITS_PER_METER + 0.2f &&

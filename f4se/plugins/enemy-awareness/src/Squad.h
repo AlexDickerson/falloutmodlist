@@ -73,7 +73,8 @@ namespace Squad
 		float stackLimit{ 6.0f };
 		float fuse{ 2.5f };          // from the throw to the push
 		float pushTime{ 8.0f };
-		float followAfter{ 0.6f };  // the partner goes in this long after the first, who may not have moved
+		float followAfter{ 0.0f };  // the partner goes in this long after the first. An enemy takes 0.3 to 8 s to set off,
+		                            // so both go at once, and whoever is ready first leads
 		int   lossesPerDoorway{ 2 };  // then nobody else goes in there
 		bool  grenades{ true };
 		bool  support{ true };  // the partner goes in too, instead of covering from the post

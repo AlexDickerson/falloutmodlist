@@ -13,17 +13,18 @@ namespace Orders
 	{
 		Point place;
 		float radius{ 0.0f };  // game units
+		bool  now{ false };    // don't wait for the game's next update
 	};
 
 	// Replaces all earlier orders. Enemies without one get their usual area back.
 	void Set(const std::unordered_map<Awareness::Key, Area>& a_orders);
 
-	// Whether the game has taken over the enemy's latest order. Some enemies never do: those told to hold a position or
-	// to stay near something have another kind of area.
+	// Whether the game has taken over the enemy's latest order. Until then the enemy can't follow it.
 	bool IsTaken(Awareness::Key a_enemy);
 
-	// In the middle of some fights the game stops updating an enemy's area, and the last one stays in force. This changes
-	// the area without waiting for the game, if it has let an order or the end of one lie for a moment. True if it did.
+	// Changes an enemy's area without waiting for the game, if the order says so or has been lying for a moment.
+	// In the middle of some fights the game also switches an enemy's area off, and then it ignores all orders. This switches
+	// it on again. True if the order had been lying or the area was off.
 	// Call it on the main thread, with the enemy's combat controller.
 	bool Press(void* a_controller);
 
