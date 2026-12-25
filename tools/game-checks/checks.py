@@ -191,7 +191,7 @@ def refill(game, kit):
     return f"AP refills {found[1]:.1f} per second at Agility 1 and {found[10]:.1f} at 10 (2 and 11 expected). The maximum stays 100."
 
 
-@check("stats-sprint", fault=settings(fSprintActionPointsDrainMult=0.2))
+@check("stats-sprint", fault=settings(fSprintActionPointsDrainMult=5))
 def sprint(game, kit):
     with game.stats("endurance"):
         game.set(endurance=5)
@@ -495,9 +495,9 @@ def shotgun_bare(game, kit):
 def knight(game, kit):
     game.hold(game.form(*G3), game.form(*BIG_AMMO), 300)
     hits, dead = game.shoot(up_close(game, KNIGHT), 35)
-    body = [float(h["damage"]) for h in hits if h["part"] == "torso"]
+    body = [float(h["damage"]) for h in hits if h["part"] != "head"]       # power armor is the same all over
     if not body:
-        raise CantTell("no shot hit the Knight's body")
+        raise CantTell(f"no shot hit the Knight below the head, {game.aimed} degrees off")
     if not dead or not 14 <= len(hits) <= 27:
         raise Wrong(f"The Knight {'died' if dead else 'was still alive'} after {len(hits)} hits with .308, {statistics.median(body):.1f} damage each to the body. It should take about 20.")
     return f"The Knight died after {len(hits)} hits with .308, {statistics.median(body):.1f} damage each to the body."
