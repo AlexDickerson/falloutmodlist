@@ -1,5 +1,6 @@
 """Damage of attachments, shotgun shells and slugs against armor, and reloads with rounds still in the magazine.
-Needs Console Bridge 0.4.2, which lists the attachments of the gun in hand.
+Needs Console Bridge 0.4.2, which lists the attachments of the gun in hand. The barrel checks need a newer one that also lists
+the damage of the explosion that a round makes.
 Not measured in the real game yet, so their results do not count: whalegun-barrels-2, tina-barrels-2, sg-medium, sg-slug.
 
 python check.py --file extra/parts_and_reloads.py ..."""
@@ -7,8 +8,8 @@ import contextlib
 import math
 import statistics
 
-from checks import G3, HEAVY, JUMPSUIT, KNIGHT, M4, MEDIUM, MP5, RIFLE_AMMO, SHELLS, SHOOTER, SHOTGUN, Wrong, check, replaced, up_close, wrong_item
-from session import OPEN, CantTell
+from checks import G3, HEAVY, JUMPSUIT, M4, MEDIUM, MP5, RIFLE_AMMO, SHELLS, SHOTGUN, Wrong, check, replaced, up_close, wrong_item
+from session import CantTell
 
 WHALEGUN, TINA = ("t6m_whalegun.esp", "000616"), ("t6m_357mag.esp", "00077B")
 # Barrels come in families, and a gun takes only one of them.
@@ -50,23 +51,6 @@ def fit(game, gun, part):
     return held
 
 
-def shot_damage(game, ref):
-    """What one shot does before armor, with the explosion of its round, which !state doesn't know."""
-    for _ in range(3):
-        game.run(f"{ref}.resethealth", "player.resethealth")
-        if game.state()["gun"]["loaded"] < 1:
-            game.run("!press ReadyWeapon", "!wait 5")
-        game.aim(ref)       # for every shot, because the game leaves first person by itself now and then
-        old = len(game.hits())
-        game.run("!press PrimaryAttack 0.1", "!wait 1.5")
-        mine = [h for h in game.hits()[old:] if h["target"].endswith(ref)]
-        parts = [max((float(h["before"]) for h in mine if h["source"] == s), default=0) for s in ("gun", "explosion")]
-        if parts[0]:
-            return parts
-        game.settle()
-    raise CantTell("three shots missed the target")
-
-
 def same_damage(id, gun, families, wanted, swap):
     @check(id, fault=wrong_item(*swap))
     def run(game, kit):
@@ -76,12 +60,12 @@ def same_damage(id, gun, families, wanted, swap):
         family = next((f for f in families if any(game.form(gun[0], b) in fitted for b in f)), None)
         if not family:
             raise CantTell(f"none of the known barrels is on it: {fitted}")
-        ref, found = up_close(game, KNIGHT), {}
-        game.hold(form, in_hand(game, form)["ammo"], 200)
+        found = {}
         for barrel in family:
-            fit(game, form, game.form(gun[0], barrel))
-            game.hold(form)
-            found[barrel] = shot_damage(game, ref)
+            held = fit(game, form, game.form(gun[0], barrel))
+            if "explosion_damage" not in held:
+                raise CantTell("this Console Bridge doesn't list the damage of the round's explosion")
+            found[barrel] = held["damage"] + held["ammo_damage"], held["explosion_damage"]
         wrong = {b: d for b, d in found.items() if abs(sum(d) - wanted) > 1}
         if wrong:
             raise Wrong(f"{len(wrong)} of {len(found)} barrels don't have {wanted} damage: "
@@ -94,32 +78,28 @@ same_damage("whalegun-barrels-2", WHALEGUN, WHALEGUN_BARRELS, 190, ((WHALEGUN[0]
 same_damage("tina-barrels-2", TINA, TINA_BARRELS, 70, ((TINA[0], "00079C"), (TINA[0], "0007CE")))
 
 
+GUNNER = "000B72"        # one of three in the range, GearTest.esp
+
+
 @contextlib.contextmanager
 def target(game, armor):
-    """Someone in this armor who stands still, three meters in front of the player, with enough health for many hits."""
-    game.ready(OPEN)
-    before = [a["id"] for a in game.actors()]
-    new, base = [], game.form(*SHOOTER)
-    game.run("tcai")        # nobody fights: the target would attack at once, and can knock the gun out of the player's hands
+    """A Gunner of the range in this armor, three meters away, with enough health for many hits. No shot ever hit one that
+    was put there with placeatme for this, whatever the reason."""
+    ref, worn = up_close(game, GUNNER), game.form(*armor)
+    game.run(f"{ref}.removeallitems", f"{ref}.additem {worn} 1", f"{ref}.equipitem {worn}", f"{ref}.modav health 5000", "!wait 1.5")
     try:
-        game.run(*(f"{a}.disable" for a in before), f"player.placeatme {base} 1", "!wait 1")
-        new = [a["id"] for a in game.actors() if a["id"] not in before and a["base"] == base]
-        if not new:
-            raise CantTell("no target appeared")
-        ref, worn = new[0], game.form(*armor)
-        game.run(f"{ref}.removefromallfactions", f"{ref}.stopcombat", f"{ref}.setav aggression 0", f"{ref}.removeallitems", f"{ref}.additem {worn} 1",
-                 f"{ref}.equipitem {worn}", f"{ref}.setav health 5000", "!wait 1.5", f"{ref}.setrestrained 1", "!wait 1")     # it appears in front of the player; moved with setpos, no shot hit it
         yield ref
     finally:
-        game.run("tcai", *(f"{r}.disable" for r in new), *(f"{a}.enable" for a in before), "!wait 2")
+        game.run(f"{ref}.modav health -5000", f"{ref}.resethealth", "!wait 0.5")
 
 
 def against_armor(game, gun, ammo, wanted, slack, what):
     """Hits to the body that a Gunner with 100 health takes, in medium and in heavy armor."""
     found = {}
     for name, armor in (("medium", MEDIUM), ("heavy", HEAVY)):
+        game.ready()
+        game.hold(gun, ammo, 50)
         with target(game, armor) as ref:
-            game.hold(gun, ammo, 50)
             hits, dead = game.shoot(ref, 5)
             fired = 50 - game.state()["gun"]["carried"]
         body = [float(h["damage"]) for h in hits if h["part"] == "torso"]
