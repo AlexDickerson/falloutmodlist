@@ -274,8 +274,10 @@ namespace
 	// told that the trigger is up after the last shot instead of when the button is.
 	namespace Trigger
 	{
-		std::mutex     mutex;
-		Burst::Trigger burst;
+		std::mutex         mutex;
+		Burst::Trigger     burst;
+		Burst::SinglePulls single;
+		bool               gamepad{ false };  // the last pull came from one
 
 		void Reset()
 		{
@@ -341,6 +343,8 @@ namespace
 				if (a_event.heldDownSecs != 0.0f) {
 					return burst.Hold();
 				}
+				single.Press(RE::AITimer::fTimer());
+				gamepad = a_event.device == RE::INPUT_DEVICE::kGamepad;
 				if (selector.mode != Mode::kBurst) {
 					burst.Reset();
 					return true;
@@ -380,20 +384,49 @@ namespace
 		{
 			static bool Hook(void* a_handler, RE::Actor* a_actor, const RE::BSFixedString* a_side)
 			{
-				if (a_actor && a_actor == RE::PlayerCharacter::GetSingleton() && !Allowed()) {
+				if (a_actor && a_actor == RE::PlayerCharacter::GetSingleton() && !Allowed(*a_actor)) {
 					return true;
 				}
 				return original(a_handler, a_actor, a_side);
 			}
 
-			static bool Allowed()
+			static bool Allowed(const RE::Actor& a_player)
 			{
 				// VATS fires by itself.
 				if (const auto ui = RE::UI::GetSingleton(); ui && ui->GetMenuOpen("VATSMenu")) {
 					return true;
 				}
+				const bool             oneEach = OneRoundEach(a_player);
+				const auto             now = RE::AITimer::fTimer();
 				const std::scoped_lock lock{ mutex };
-				return burst.Shot(RE::AITimer::fTimer());
+				const bool             pulled = single.Shot();
+				if (oneEach && !gamepad && !pulled) {
+					REX::INFO("held back a second round in semi-auto, {:.3f} s after the pull, attack state {:X}, gun state {}",
+						now - single.LastPull(), AttackState(a_player), std::to_underlying(a_player.gunState));
+					return false;
+				}
+				return burst.Shot(now);
+			}
+
+			// In semi-auto. Not for a gun that goes on firing while the trigger is held even then, and not for a
+			// gamepad, where the game also takes half a release for a new pull.
+			static bool OneRoundEach(const RE::Actor& a_player)
+			{
+				if (Hud::Current().mode != Mode::kSemiAuto) {
+					return false;
+				}
+				const auto gun = EquippedGun(a_player);
+				const auto data = gun ? GunData(*gun) : nullptr;
+				return data && !IsAuto(*data) && !data->flags.all(RE::WEAPON_FLAGS::kRepeatableSingleFire);
+			}
+
+			// F is a shot that was asked for, 10 and 11 one that was fired, automatic or not.
+			static std::uint32_t AttackState(const RE::Actor& a_player)
+			{
+				using func_t = std::uint32_t(const RE::Actor*, std::uint32_t);
+				static const REL::Relocation<func_t*>              func{ REL::ID(794373) };
+				static const REL::Relocation<const std::uint32_t*> gunIndex{ REL::ID(1148511) };
+				return func(&a_player, *gunIndex);
 			}
 
 			static inline bool (*original)(void*, RE::Actor*, const RE::BSFixedString*){ nullptr };
@@ -576,7 +609,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 8;
+	a_info->version = 9;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

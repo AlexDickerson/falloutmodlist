@@ -217,6 +217,7 @@ def n_every_pull(game, kit):
     names = {MODES[mode]: rounds for mode, rounds in (("semi", 1), ("burst", 3))}
     mp5(game)
     in_mode(game, "burst")
+    already = (game.log("SelectFire") or "").count("held back a second round")
     wrong, seen, counted = 0, [], {rounds: 0 for rounds in names.values()}
     for delay in (0.07, 0.1, 0.13, 0.16, 0.19, 0.22) * 6:
         enough(game, 6)
@@ -231,6 +232,23 @@ def n_every_pull(game, kit):
         seen.append(f"{'WRONG ' if bad else ''}{mode}, automatic {int(start['gun']['automatic'])}, N after {delay} s in state {first['gun_state']}: {fired}")
     if wrong:
         raise Wrong(f"With N soon after every pull, {wrong} of {sum(counted.values())} pulls in semi or burst fired a wrong number of rounds. In order: {'; '.join(seen)}.")
+    held_back = (game.log("SelectFire") or "").count("held back a second round") - already
     if min(counted.values()) < 5:
         raise CantTell(f"too few pulls in semi or burst. In order: {'; '.join(seen)}")
-    return f"With N soon after every pull, {counted[1]} pulls in semi fired 1 round each and {counted[3]} in burst fired 3."
+    return (f"With N soon after every pull, {counted[1]} pulls in semi fired 1 round each and {counted[3]} in burst fired 3. "
+            f"Select Fire held back a second round {held_back} times.")
+
+
+@check("semi-quick-pulls", fault=wrong_mode("semi", "3-round burst"))
+def semi_quick(game, kit):
+    """Every pull counts, also one that comes soon after the one before."""
+    mp5(game)
+    in_mode(game, "semi")
+    fired = []
+    for gap in (0.12, 0.2, 0.3):
+        enough(game, 10)
+        said = game.run("!state", *["!press PrimaryAttack 0.05", f"!wait {gap}"] * 8, "!wait 1.5", "!state")
+        fired.append(loaded(said[0]) - loaded(said[-1]))
+    if fired != [8, 8, 8]:
+        raise Wrong(f"Eight pulls in semi, 0.12, 0.2 and 0.3 s apart, fired {fired} rounds instead of 8 each time.")
+    return "Eight pulls in semi, 0.12, 0.2 and 0.3 s apart, fired 8 rounds each time."
