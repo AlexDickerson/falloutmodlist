@@ -23,7 +23,7 @@ A game started as one of several copies (`IRONMAN_COPY=n`) uses `F4SE\AITests\co
 - The game prints other messages too, such as `GetGlobalValue >> 0.00` when it evaluates conditions, and those can appear in any output. Don't take an unfamiliar line as the command's result.
 - The outer `error` means the request was not run, or the game closed during it. The inner one is about a single command. A command the game itself rejects has no `error`; the game's message is in `output`.
 
-Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to two minutes per command during loading or while the game is in the background. Requests left from before the game started are refused.
+Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to 50 seconds per command during loading or while the game is paused. Requests left from before the game started are refused.
 
 `qqq` works, but its response is only written at the next start, as a closed-during-request error.
 

@@ -528,17 +528,18 @@ class Slots:
             return slots[copy - 1]
 
     def send(self, name, commands, copy=1, seconds=60):
+        """Waits so many seconds for each command."""
         slot, request = self.slot(name, copy), f"slots-{secrets.token_hex(4)}"
         box = self.copy(slot) / "ConsoleBridge"
         if not (box / "ready.json").exists():
-            raise Trouble("this copy has no console; Console Bridge is off, or older than 0.3.0")
+            raise Trouble("this copy has no console; Console Bridge is off, or older than 0.3.1")
         temp = box / "inbox" / f"{request}.tmp"
         temp.write_text("\n".join(commands) + "\n", encoding="utf-8")
         os.replace(temp, temp.with_suffix(".txt"))
-        answer, deadline = box / "outbox" / f"{request}.json", self.clock() + seconds
+        answer, deadline = box / "outbox" / f"{request}.json", self.clock() + seconds * len(commands)
         while not answer.exists():
             if self.clock() > deadline:
-                raise Trouble(f"no answer within {seconds:g} s")
+                raise Trouble(f"no answer within {seconds * len(commands):g} s")
             self.slot(name, copy)
             self.sleep(0.5)
         return json.loads(answer.read_text(encoding="utf-8"))
