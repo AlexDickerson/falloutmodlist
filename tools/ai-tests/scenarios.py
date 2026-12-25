@@ -254,7 +254,7 @@ def both_sides(run):
 def stays_hidden(run):
     """Nobody detects the player in the 90 s after they reach the hiding place."""
     gone = left_at(run)
-    found = min((e.time for e in run.log if e.kind == "detect" and gone + 1 < e.time <= gone + 90), default=None)
+    found = min((e.time for e in run.log if e.kind == "detect" and gone < e.time <= gone + 90), default=None)
     return found is None, "never found" if found is None else f"found after {found - gone:.0f} s"
 
 
@@ -452,9 +452,9 @@ SCENARIOS = {
                          [Check("The last two go back to the outpost and stay there", last_two_leave, 0.7, goal=True),
                           Check("One shoots while the other runs", cover_each_other, 0.7, goal=True),
                           Check("The outpost stays where it is", outpost_holds, 0.9, goal=True)], 5, somebody_fights, usual=False),
-    "vanish": Scenario("Seen in the back room, the player leaves by its south door, runs along the wall and hides behind a barrier in the back yard.",
+    "vanish": Scenario("Seen in the back room, the player leaves by its south door, runs along the wall and hides around the corner of the house.",
                        [*NO_OUTPOST, place(17.3, 4.3, 0), "until 2 12", "wait 0.6",
-                        *move((19, 4.2), (25.8, 4), (28, 4), (28, 1.5), (31, 1.4), (34, 2.6), (37.2, 3.7), (38.8, 3.7), (38.8, 5.1)), "wait 95"],
+                        *move((19, 4.2), (25.8, 4), (28, 4), (28, 1.5), (30.7, 1.6), (30.7, 6.4)), "wait 95"],
                        [Check("The room the player left is entered from both sides within 30 s", both_sides, 0.7, goal=True),
                         Check("They check at least 6 of the 8 small rooms within 90 s", check_rooms, 0.7, goal=True),
                         Check("The player stays hidden for 90 s", stays_hidden, 0.6, goal=True)], 5, somebody_fights, usual=False),

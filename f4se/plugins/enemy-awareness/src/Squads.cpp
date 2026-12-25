@@ -68,6 +68,7 @@ namespace
 		bool        now{ false };      // don't wait for the game's next update
 		int         inRoom{ -1 };      // it counts as done only in this room
 		int         notThrough{ -1 };  // the way there may not lead through this room
+		std::vector<Vec> instead;      // where to go if there is no way to the place, before looking for others near it
 	};
 
 	// How an enemy carries out its latest order, for the log. This is how the plan's basic assumption gets measured.
@@ -876,8 +877,15 @@ namespace
 					StayBack(a_fight, soldier);
 				} else {
 					const bool enters = order.job == Job::kEnter, leaves = order.job == Job::kFallBack;
-					Carry(a_fight, soldier,
-						{ std::format("{} doorway {} at", Describe(order.job), order.doorway + 1), order.place, Radius(order.job), enters || leaves, enters ? room : -1, enters || leaves ? -1 : room });
+					Command    command{ std::format("{} doorway {} at", Describe(order.job), order.doorway + 1), order.place, Radius(order.job), enters || leaves, enters ? room : -1, enters || leaves ? -1 : room, {} };
+					if (enters) {
+						// The other one's place and the spot just inside. The game finds no way to some places at times, and places
+						// farther aside often fail too, which cost 2 seconds.
+						const auto& doorway = a_fight.siege->Doorways()[order.doorway];
+						std::ranges::copy_if(std::array{ doorway.goals[0], doorway.goals[1], doorway.inside }, std::back_inserter(command.instead),
+							[&](const Vec& a_at) { return Distance(a_at, order.place) > 0.3f; });
+					}
+					Carry(a_fight, soldier, command);
 				}
 			}
 		}
@@ -928,7 +936,8 @@ namespace
 				constexpr std::size_t MOST_TRIES{ 3 };
 				progress.tried.push_back(progress.place);
 				const bool stay = progress.tried.size() > MOST_TRIES;
-				progress.place = stay ? a_soldier.at : a_fight.floor->Another(progress.tried);
+				const auto nth = progress.tried.size() - 1;
+				progress.place = stay ? a_soldier.at : nth < a_order.instead.size() ? a_order.instead[nth] : a_fight.floor->Another(progress.tried);
 				place = ToPoint(a_fight, progress.place);
 				if (stay && Free(a_fight, a_soldier)) {
 					progress.tried.clear();
