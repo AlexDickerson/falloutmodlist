@@ -23,6 +23,17 @@ A game started as one of several copies (`IRONMAN_COPY=n`) uses `F4SE\AITests\co
 - The game prints other messages too, such as `GetGlobalValue >> 0.00` when it evaluates conditions, and those can appear in any output. Don't take an unfamiliar line as the command's result.
 - The outer `error` means the request was not run, or the game closed during it. The inner one is about a single command. A command the game itself rejects has no `error`; the game's message is in `output`.
 
+Lines that start with `!` are for tests. The bridge answers them itself:
+
+| Line | Does |
+| --- | --- |
+| `!state` | The player's place, health, action points, carry weight, open menus and gun, as JSON. The gun has its loaded rounds, ammo, mode and where it is on screen |
+| `!press PrimaryAttack 0.5` | Holds a control for that many seconds, 0.1 if left out. `Forward+Sprint 3` holds two, the second one starting 0.2 s later. `78` is a key by its number, here N, and `13:Accept` one with the name a menu knows it by. It answers at once |
+| `!wait 2` | Waits, for example for a press to end |
+| `!aim FF000A12 Head` | Turns the player toward a reference, by its bone or by its chest |
+
+A press goes into the list of events that the game hands to its controls each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
+
 Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to two minutes per command during loading or while the game is in the background. Requests left from before the game started are refused.
 
 `qqq` works, but its response is only written at the next start, as a closed-during-request error.

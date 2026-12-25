@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
+#include <functional>
 #include <future>
 #include <memory>
 #include <mutex>
@@ -47,9 +48,9 @@ namespace Console
 
 		struct Job
 		{
-			std::string        command;
-			std::atomic<Phase> phase{ Phase::Waiting };
-			std::promise<bool> finished;  // false if F4SE used a thread other than the main one
+			std::function<void()> work;
+			std::atomic<Phase>    phase{ Phase::Waiting };
+			std::promise<bool>    finished;  // false if F4SE used a thread other than the main one
 		};
 
 		Capture       capture;
@@ -117,41 +118,8 @@ namespace Console
 				return;
 			}
 
-			{
-				std::lock_guard guard(capture.lock);
-				capture.output.clear();
-				capture.lastPrint = Clock::now();
-				capture.active = true;
-			}
-			RE::Console::ExecuteCommand(a_job.command.c_str());
+			a_job.work();
 			a_job.finished.set_value(true);
-		}
-
-		// Returns an empty string once the command has run, otherwise why it didn't.
-		std::string RunAndWait(const std::string& a_command)
-		{
-			const auto deadline = Clock::now() + START_TIMEOUT;
-			while (true) {
-				const auto job = std::make_shared<Job>();
-				job->command = a_command;
-				auto finished = job->finished.get_future();
-				F4SE::GetTaskInterface()->AddTask([job]() { RunOnMainThread(*job); });
-
-				if (finished.wait_until(deadline) == std::future_status::timeout) {
-					auto expected = Phase::Waiting;
-					if (job->phase.compare_exchange_strong(expected, Phase::Cancelled)) {
-						return "not run: the game did not process tasks in time (loading, paused or in the background?)";
-					}
-					// already running, so its result is still coming
-				}
-				if (finished.get()) {
-					return {};
-				}
-				if (Clock::now() > deadline) {
-					return "not run: F4SE never offered the main thread";
-				}
-				std::this_thread::sleep_for(RETRY_DELAY);
-			}
 		}
 
 		std::string CollectOutput()
@@ -189,9 +157,44 @@ namespace Console
 		       hook("ConsoleLog::AddString", REL::ID(764), AddStringDetour, &OriginalAddString);
 	}
 
+	std::string OnMainThread(const std::function<void()>& a_work)
+	{
+		const auto deadline = Clock::now() + START_TIMEOUT;
+		while (true) {
+			const auto job = std::make_shared<Job>();
+			job->work = a_work;
+			auto finished = job->finished.get_future();
+			F4SE::GetTaskInterface()->AddTask([job]() { RunOnMainThread(*job); });
+
+			if (finished.wait_until(deadline) == std::future_status::timeout) {
+				auto expected = Phase::Waiting;
+				if (job->phase.compare_exchange_strong(expected, Phase::Cancelled)) {
+					return "not run: the game did not process tasks in time (loading, paused or in the background?)";
+				}
+				// already running, so its result is still coming
+			}
+			if (finished.get()) {
+				return {};
+			}
+			if (Clock::now() > deadline) {
+				return "not run: F4SE never offered the main thread";
+			}
+			std::this_thread::sleep_for(RETRY_DELAY);
+		}
+	}
+
 	Mailbox::Result Run(const std::string& a_command)
 	{
-		Mailbox::Result result{ .command = a_command, .error = RunAndWait(a_command) };
+		Mailbox::Result result{ .command = a_command };
+		result.error = OnMainThread([&]() {
+			{
+				std::lock_guard guard(capture.lock);
+				capture.output.clear();
+				capture.lastPrint = Clock::now();
+				capture.active = true;
+			}
+			RE::Console::ExecuteCommand(a_command.c_str());
+		});
 		if (result.error.empty()) {
 			result.output = CollectOutput();
 		}

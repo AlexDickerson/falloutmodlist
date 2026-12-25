@@ -1,5 +1,6 @@
 #include "Console.h"
 #include "Mailbox.h"
+#include "Probe.h"
 
 #include <Startup.h>
 
@@ -36,7 +37,7 @@ namespace
 					std::vector<Mailbox::Result> results;
 					for (const auto& command : request->commands) {
 						REX::INFO("{}: {}", request->id, command);
-						results.push_back(Console::Run(command));
+						results.push_back(Probe::IsProbe(command) ? Probe::Run(command) : Console::Run(command));
 					}
 					a_box.Finish(*request, results);
 				}
@@ -78,7 +79,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "ConsoleBridge";
-	a_info->version = 2;
+	a_info->version = 3;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
