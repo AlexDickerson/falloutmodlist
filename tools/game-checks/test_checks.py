@@ -61,15 +61,23 @@ class FakeSlots:
         return self.av["health"] + more
 
     def state(self):
-        gun = self.gun and {"id": self.gun, "loaded": self.loaded, "capacity": 30, "carried": self.items.get("0001F278", 0)}
+        gun = self.gun and {"id": self.gun, "loaded": self.loaded, "capacity": 30, "carried": self.items.get(self.ammo(), 0)}
         return json.dumps({"time": self.time, "paused": len(self.menus) > 1, "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
                            "carry_weight": 175 + 10 * self.av["strength"] + 5 * self.av["endurance"] + self.av["carryweight"], "drawn": True, "gun_state": 0, "place": self.place, "gun": self.gun and gun})
+
+    # In this game, a gun is known by the last six digits of its number, and the M4A1 has no burst.
+    def ammo(self): return "00000FAF" if self.gun == "00000F99" else "0001F278"
+
+    def next_mode(self):
+        self.mode = (self.mode + 1) % 3
+        if self.gun == "00000001" and self.mode == 1: self.mode = 2
+        self.write("SelectFire", f"weapon {self.gun} is now in {['Semi-auto', '3-round burst', 'Full auto'][self.mode]}")
 
     def fire(self, seconds):
         shots = min(self.loaded, [1, self.burst, max(1, round(seconds * 12))][self.mode])
         self.loaded -= shots
-        self.items["0001F278"] -= shots
-        self.loaded = self.loaded or min(30, self.items["0001F278"])
+        self.items[self.ammo()] -= shots
+        self.loaded = self.loaded or min(30, self.items[self.ammo()])
 
     def hit(self, target, weapon, damage, pellets=1):
         fields = ["1", "gun", "a", target, f"gun [{weapon}]", "1", "ammo", "0", f"{pellets}", "torso", "0", "0", "1", "0", "0", "0", "0", f"{damage}", f"{self.time}"]
@@ -105,11 +113,9 @@ class FakeSlots:
         if verb.startswith("FF000001."): return self.enemy(verb[9:], rest)
         if verb == "!state": return self.state()
         if verb == "!wait": return self.wait(float(rest[0]))
-        if verb == "!id": return f"00{rest[1]}"
+        if verb == "!id": return f"00{rest[-1]}"
         if verb == "!press":
-            if rest[0] == "78":
-                self.mode = (self.mode + 1) % 3
-                self.write("SelectFire", f"weapon 1 is now in {['Semi-auto', '3-round burst', 'Full auto'][self.mode]}")
+            if rest[0] == "78": self.next_mode()
             elif rest[0] == "ReadyWeapon": self.loaded = 30
             elif rest[0] == "PrimaryAttack" and self.aimed: self.shoot()
             elif rest[0] == "PrimaryAttack": self.fire(float(rest[1]))
@@ -152,7 +158,7 @@ class FakeSlots:
             self.place = [0, 700, 0]
             self.health_of.update({"00000B7E": 180.0, "00000B78": 380.0})
         elif verb == "equipitem" and self.gun != rest[0]:
-            self.gun, self.loaded = rest[0], 30
+            self.gun, self.loaded, self.mode = rest[0], 30, 2
             carried = self.items.get("0001F278", 0)
             self.write("Magazines", f"in hand: gun 1, ammo 2, {carried} carried, {min(4, -(-(carried - 30) // 30))} magazines shown")
         return ""
