@@ -70,11 +70,11 @@ class Run:
         x0, y0, x1, y1 = (v * M for v in box)
         return any(x0 < x < x1 and y0 < y < y1 for _, x, y, _ in self.rows[enemy])
 
-    def crosses(self, enemy, y, between):
-        """Whether the enemy walks over the line at y, between two x, in modules."""
+    def enters(self, enemy, y, between, inward):
+        """When the enemy first walks in over the line at y, between two x, in modules. inward: 1 if in is north, else -1."""
         rows, line = self.rows[enemy], y * M
-        return any((a[2] - line) * (b[2] - line) < 0 and between[0] * M < (a[1] + b[1]) / 2 < between[1] * M
-                   for a, b in zip(rows, rows[1:]))
+        return next((b[0] for a, b in zip(rows, rows[1:]) if (a[2] - line) * inward < 0 < (b[2] - line) * inward
+                     and between[0] * M < (a[1] + b[1]) / 2 < between[1] * M), None)
 
     def distance(self, enemy, since, until):
         at = [(x, y) for t, x, y, _ in self.rows[enemy] if since <= t <= until]

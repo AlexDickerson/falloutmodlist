@@ -6,11 +6,11 @@ Lets a type of ammo change how much armor counts, without changing its raw damag
 
 Ammo is sorted into tiers. A tier has one value, the armor pierce: how much of the target's armor the round ignores. It is a flat amount, not a share.
 
-`damage = shot - max(0, threshold - pierce)`, but at least 10% of the shot.
+`damage = shot - max(0, threshold - pierce)`, but at least 5% of the shot.
 
 - The threshold includes the target's own resistance, so piercing also works on creatures and robots.
 - The pierce applies to the player and NPCs alike, and to each kind of damage in a shot separately.
-- The pierce of a shotgun shell counts once per shot, not once per pellet.
+- Each pellet of a shotgun meets the armor on its own, so the pierce counts for every pellet.
 - Raw damage stays in the ammo record.
 - A round keeps its own pierce if the gun switches ammo while it is in flight.
 - Ammo that is in no tier behaves as before.

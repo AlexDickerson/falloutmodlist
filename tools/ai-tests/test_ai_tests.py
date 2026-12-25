@@ -184,6 +184,11 @@ def test_search_through_one_door(rec):
     assert search(rec, {6: NORTH}, 200) == ["PASS", "FAIL", "PASS"]
 
 
+def test_leaving_through_the_other_door_is_not_coming_in(rec):
+    out_and_back = walk((5, 29, 10.4), (20, 5, 14.5), (22, 2, 14.5), (24, 2, 11), (40, 2, 5.5), (45, 2, 9), (80, 3, 12), (110, 3, 8))
+    assert search(rec, {6: out_and_back}, 200) == ["PASS", "FAIL", "PASS"]
+
+
 def test_search_given_up(rec):
     assert search(rec, {6: NORTH, 5: SOUTH}, 60) == ["PASS", "PASS", "FAIL"]
 
