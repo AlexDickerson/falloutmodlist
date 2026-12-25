@@ -16,6 +16,7 @@ ROOM, ROOM_ID = "DebugRange", "09BD2A"
 OURS = ("AmmoModifiers", "AmmoSwitch", "BlockedShotIcon", "BulletTime", "ConsoleBridge", "CriticalHits", "DamageThreshold", "DerivedStats",
         "EnemyAwareness", "FieldInventory", "GunNoise", "ItemCardInfo", "Magazines", "PowerArmorWeapons", "SelectFire", "WeaponStrength")
 M4, RIFLE_AMMO = ("mwiim4.esp", "000001"), ("Fallout4.esm", "01F278")
+MP5, SMG_AMMO = ("hk_mp5.esp", "000F99"), ("Munitions - An Ammo Expansion.esl", "000FAF")
 
 
 class Wrong(Exception):
@@ -274,43 +275,77 @@ def test_kit_again(game, kit):
 MODES = {"semi": "Semi-auto", "burst": "3-round burst", "full auto": "Full auto"}     # as Select Fire logs them
 
 
+def modes_said(game):
+    """The modes that Select Fire says the gun in hand went to, the last one at the end."""
+    gun = game.state()["gun"]["id"]
+    return [m.strip() for m in re.findall(rf"weapon {gun} is now in (.+)", game.log("SelectFire") or "")]
+
+
 def in_mode(game, mode):
-    """Presses the real key until Select Fire says that it is in this mode."""
+    """Presses the real key until Select Fire says that the gun in hand is in this mode."""
     for _ in range(4):
-        said = re.findall(r"is now in (.+)", game.log("SelectFire") or "")
-        if said and said[-1].strip() == MODES[mode]:
+        said = modes_said(game)
+        if said and said[-1] == MODES[mode]:
             return
         game.settle()
         game.run("!press 78", "!wait 1")
-    raise Wrong(f"N never switched the M4A1 to {mode}. Select Fire last said: {said[-1] if said else 'nothing'}.")
+    raise Wrong(f"N never switched the gun to {mode}. Select Fire last said: {said[-1] if said else 'nothing'}.")
 
 
 def m4(game, rounds=600):
     return game.hold(game.form(*M4), game.form(*RIFLE_AMMO), rounds)
 
 
+def mp5(game):
+    """It has all three modes. The M4A1 has no burst."""
+    return game.hold(game.form(*MP5), game.form(*SMG_AMMO), 600)
+
+
+def has_modes(game, name, *modes):
+    before = len(modes_said(game))
+    for _ in range(4):
+        game.settle()
+        game.run("!press 78", "!wait 1")
+    seen = set(modes_said(game)[before:])
+    if seen != {MODES[m] for m in modes}:
+        raise Wrong(f"N switches the {name} between {', '.join(sorted(seen)) or 'nothing'}. It should be {', '.join(modes)}.")
+    return f"N switches the {name} between {', '.join(modes)}, and nothing else."
+
+
+@check("recv-mp5", fault=wrong_mode("burst", "A mode it doesn't have"))
+def modes_mp5(game, kit):
+    mp5(game)
+    return has_modes(game, "MP5", "semi", "burst", "full auto")
+
+
+@check("recv-m4", fault=wrong_mode("full auto", "3-round burst"))
+def modes_m4(game, kit):
+    m4(game)
+    return has_modes(game, "M4A1", "semi", "full auto")
+
+
 @check("burst-switch", fault=wrong_mode("burst", "A mode it doesn't have"),
        left="Look at the lever: in burst it points at three bullets with a line under them.")
 def switch(game, kit):
-    m4(game)
+    mp5(game)
     for mode in ("semi", "burst", "full auto"):
         in_mode(game, mode)
-    return "N switches the M4A1 to semi, burst and full auto."
+    return "N switches the MP5 to semi, burst and full auto."
 
 
 @check("burst-three", fault=wrong_mode("burst", "Full auto"))
 def three(game, kit):
-    m4(game)
+    mp5(game)
     in_mode(game, "burst")
     tap, held = game.shots(0.1), game.shots(1.5)
     if (tap, held) != (3, 3):
         raise Wrong(f"In burst, a tap fired {tap} rounds and holding the trigger fired {held}. Both should be 3.")
-    return "In burst, a tap fires 3 rounds, and so does holding the trigger for 1.5 seconds."
+    return "With the MP5 in burst, a tap fires 3 rounds, and so does holding the trigger for 1.5 seconds."
 
 
 @check("burst-low", fault=wrong_mode("burst", "Full auto"))
 def low(game, kit):
-    gun = m4(game)
+    gun = mp5(game)
     in_mode(game, "semi")
     while (loaded := game.state()["gun"]["loaded"]) % 3 != 2:
         if game.shots() != 1:
@@ -324,17 +359,17 @@ def low(game, kit):
     game.run("!press PrimaryAttack 0.1", "!wait 2")
     game.settle()
     used = carried - game.state()["gun"]["carried"]
-    # The empty M4A1 doesn't reload by itself, whatever the fire mode.
+    # An empty gun doesn't reload by itself, whatever the fire mode.
     game.run("!press ReadyWeapon", "!wait 6")
     after = game.state()["gun"]
     if used != 2 or after["carried"] != carried - 2 or after["loaded"] != gun["capacity"]:
         raise Wrong(f"With 2 rounds left, a burst used {used}, and after R the gun held {after['loaded']} of {gun['capacity']}.")
-    return "With 2 rounds left, a burst fires 2, and R then reloads the gun to full."
+    return "With 2 rounds left, a burst of the MP5 fires 2, and R then reloads the gun to full."
 
 
 @check("burst-others", fault=wrong_mode("semi", "Full auto"), left="Semi and full auto in VATS.")
 def others(game, kit):
-    m4(game)
+    mp5(game)
     in_mode(game, "semi")
     single = game.shots(1)
     in_mode(game, "full auto")

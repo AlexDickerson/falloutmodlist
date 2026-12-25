@@ -143,6 +143,34 @@ namespace Probe
 			return root && gun ? Point(root->world.Invert() * gun->world.translate) : "null";
 		}
 
+		// The attachments on the gun in hand, as form numbers.
+		std::string GunParts(const RE::PlayerCharacter& a_player, const RE::TESForm& a_gun)
+		{
+			std::string out;
+			const auto  inventory = a_player.inventoryList;
+			if (!inventory) {
+				return out;
+			}
+			const RE::BSAutoReadLock lock{ inventory->rwLock };
+			for (const auto& item : inventory->data) {
+				if (item.object != &a_gun) {
+					continue;
+				}
+				for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
+					const auto parts = stack->IsEquipped() && stack->extra ? stack->extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
+					if (!parts) {
+						continue;
+					}
+					for (const auto& part : parts->GetIndexData()) {
+						if (!part.disabled) {
+							out += std::format("{}\"{:08X}\"", out.empty() ? "" : ",", part.objectID);
+						}
+					}
+				}
+			}
+			return out;
+		}
+
 		std::string Gun(RE::PlayerCharacter& a_player)
 		{
 			const auto gun = EquippedGun(a_player);
@@ -153,10 +181,11 @@ namespace Probe
 			const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP*>(gun->object)->weaponData;
 			const auto  ammo = a_player.GetCurrentAmmo(GunIndex());
 			return std::format(
-				R"({{"id":"{:08X}","name":{},"ammo":"{:08X}","ammo_name":{},"loaded":{},"capacity":{},"carried":{},"automatic":{},"damage":{},"place":{}}})",
+				R"({{"id":"{:08X}","name":{},"ammo":"{:08X}","ammo_name":{},"loaded":{},"capacity":{},"carried":{},"automatic":{},"damage":{},"ammo_damage":{:g},"parts":[{}],"place":{}}})",
 				gun->object->GetFormID(), Mailbox::JsonString(RE::TESFullName::GetFullName(*gun->object)), ammo ? ammo->GetFormID() : 0,
 				Mailbox::JsonString(ammo ? RE::TESFullName::GetFullName(*ammo) : ""), ammo ? a_player.GetCurrentAmmoCount(GunIndex()) : 0, data.ammoCapacity,
-				ammo ? a_player.GetInventoryObjectCount(ammo) : 0, data.flags.all(RE::WEAPON_FLAGS::kAutomatic), data.attackDamage, GunPlace(a_player));
+				ammo ? a_player.GetInventoryObjectCount(ammo) : 0, data.flags.all(RE::WEAPON_FLAGS::kAutomatic), data.attackDamage,
+				ammo ? ammo->data.damage : 0.0F, GunParts(a_player, *gun->object), GunPlace(a_player));
 		}
 
 		std::string State()

@@ -25,7 +25,7 @@ The exit code says whether a command ran, not whether the game accepted it, so r
 
 ## Rules it keeps
 
-- Exit code 2 means not now: slots are taken, or the game, Mod Organizer or Wabbajack was opened by someone else. `--wait` keeps trying.
+- Exit code 2 means not now: slots are taken, or the game, Mod Organizer or Wabbajack was opened by someone else. `--wait` keeps trying. Slots go to waiting claims in order, so a claim that needs several isn't passed by smaller ones.
 - A slot lasts 20 minutes unless `--minutes` says otherwise, at most 45. `renew` extends it, and `run` does so by itself. When a claim runs out or is released, its games are ended.
 - `claim --pc` is for installs, DLL swaps and compiles. While it waits, no new slots are given out. It doesn't run out by itself, because the mod list may be half changed: `status` shows it as overdue until someone checks and releases it.
 - If an install changed the played profile but not the test profile, no test starts until that is put right. `release --synced` says that nothing was needed.
