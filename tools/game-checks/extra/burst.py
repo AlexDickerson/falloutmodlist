@@ -9,7 +9,7 @@ from checks import MP5, SMG_AMMO, Wrong, check, in_mode, modes_said, mp5, wrong_
 from session import CantTell
 
 MP5_MW = "mwmpapa5.esp", "000001"       # another gun with the same name, and animations of its own
-DELAYS = (0.07, 0.1, 0.13, 0.16, 0.19, 0.22) * 2      # from pulling the trigger to the key: when the shots come isn't known exactly
+DELAYS = (0.05, 0.07, 0.09, 0.11, 0.13, 0.15) * 2      # from pulling the trigger to the key: when the shots come isn't known exactly
 extra = {"commands": []}       # a fault adds commands here
 
 
@@ -29,31 +29,46 @@ def loaded(answer):
 
 
 def enough(game, rounds):
-    """Settles the gun, and reloads it if fewer rounds than this are left."""
-    game.settle()
-    if game.state()["gun"]["loaded"] < rounds:
-        game.run("!press ReadyWeapon", "!wait 5")
+    """Settles the gun, and reloads it if fewer rounds than this are left. The spare magazines run out if the player is in
+    combat, which someone in the room can start: they are filled up only after 5 seconds without combat or a shot. So
+    everyone else leaves for that long."""
+    def reload():
         game.settle()
+        if game.state()["gun"]["loaded"] < rounds:
+            game.run("!press ReadyWeapon", "!wait 5")
+            game.settle()
+        return game.state()["gun"]["loaded"] >= rounds
+
+    if reload():
+        return
+    others = [a["id"] for a in game.actors() if not a["dead"]]
+    game.run(*(f"{a}.disable" for a in others), "!wait 8")
+    try:
+        if not reload():
+            raise CantTell(f"the gun has only {game.state()['gun']['loaded']} rounds after a reload, but the check needs {rounds}")
+    finally:
+        game.run(*(f"{a}.enable" for a in others), "!wait 1")
 
 
 def during_bursts(game, press):
     """Presses something in the middle of bursts, at different moments. Returns, for each time that came between the first
     and the last shot, the rounds that were fired in all, whether the mode changed, and what was seen around the press.
     A press can change the mode, also a late one that is allowed to, so every burst starts with the gun back in burst."""
-    found = []
+    found, all_seen = [], []
     for delay in DELAYS:
         in_mode(game, "burst")
         enough(game, 6)
         modes = len(modes_said(game))
         said = game.run("!state", "!press PrimaryAttack 0.05", f"!wait {delay}", "!state", press, "!state", "!wait 1.5", *extra["commands"], "!state")
         start, first, second, end = loaded(said[0]), loaded(said[3]), loaded(said[5]), loaded(said[-1])
+        before, after = json.loads(said[3]), json.loads(said[5])
+        seen = (f"{before['time'] - json.loads(said[0])['time']:.2f} s: {start - first} fired in state {before['gun_state']}, "
+                f"then {start - second} in state {after['gun_state']}, {start - end} in all")
+        all_seen.append(seen)
         if start - first >= 1 and start - second <= 2:
-            before, after = json.loads(said[3]), json.loads(said[5])
-            seen = (f"{before['time'] - json.loads(said[0])['time']:.2f} s: {start - first} fired in state {before['gun_state']}, "
-                    f"then {start - second} in state {after['gun_state']}, {start - end} in all")
             found.append((start - end, len(modes_said(game)) > modes, seen))
     if len(found) < 3:
-        raise CantTell(f"only {len(found)} of {len(DELAYS)} presses came in the middle of a burst")
+        raise CantTell(f"only {len(found)} of {len(DELAYS)} presses came in the middle of a burst: {'; '.join(all_seen)}")
     return found
 
 
@@ -186,7 +201,7 @@ def quick_switch(game, kit):
         at, *after = (json.loads(o) for o in said if o.startswith("{"))
         left = [s["gun"]["loaded"] for s in after]
         fired = [a - b for a, b in zip(left, left[1:])]
-        seen.append(f"{delay} s, state {at['gun_state']}: {fired}, automatic {int(after[0]['gun']['automatic'])} then {int(after[-1]['gun']['automatic'])}")
+        seen.append(f"{delay} s, state {at['gun_state']}, {left[0]} loaded: {fired}, automatic {int(after[0]['gun']['automatic'])} then {int(after[-1]['gun']['automatic'])}")
         if fired != [1, 1, 1]:
             wrong.append(delay)
     if tried < 5:
