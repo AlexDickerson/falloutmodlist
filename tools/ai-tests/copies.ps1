@@ -10,7 +10,7 @@ Exit code 0: every copy played its plan and closed. 1: anything else, with the r
 param(
     [string] $Mo2,
     [Parameter(Mandatory)] [string] $Loader,
-    [string] $Plan,
+    [string] $Plan,                             # a file for all copies, or a folder with plan-1.txt, plan-2.txt and so on
     [Parameter(Mandatory)] [string] $Out,
     [int] $Copies = 1,
     [int] $DrawEvery = 1,                       # draw the world in every nth frame of a test; 0: never
@@ -62,15 +62,18 @@ if ($Inside) {
 
 if (Get-Process -Name Fallout4, ModOrganizer -ErrorAction Ignore) { Write-Output 'Fallout 4 or Mod Organizer is running, so nothing was started.'; exit 1 }
 if (Test-Path $Out) { Write-Output "$Out already exists. Give each session its own folder."; exit 1 }
+# One file is played by every copy. From a folder, copy n plays plan-n.txt.
+function Get-Plan([int] $Number) { if (Test-Path $Plan -PathType Container) { Join-Path $Plan "plan-$Number.txt" } else { $Plan } }
+$absent = @(1..$Copies | ForEach-Object { Get-Plan $_ } | Where-Object { -not (Test-Path $_) })
+if ($absent) { Write-Output "Nothing was started, because there is no $($absent[0])."; exit 1 }
 New-Item -ItemType Directory $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
-Copy-Item $Plan (Join-Path $Out 'plan.txt')
-
 $plans = foreach ($i in 1..$Copies) {
     $folder = Join-Path $tests "copy-$i"
     New-Item -ItemType Directory -Force $folder | Out-Null
-    Remove-Item (Join-Path $folder 'trace.tsv') -ErrorAction Ignore     # ours, and collected after each session
-    Copy-Item $Plan (Join-Path $folder 'plan.txt')
+    # Ours, and collected after each session. Older logs are kept by the plugins themselves.
+    Remove-Item (Join-Path $folder 'trace.tsv') -ErrorAction Ignore
+    Copy-Item (Get-Plan $i) (Join-Path $folder 'plan.txt')
     Join-Path $folder 'plan.txt'
 }
 # The game only takes a plan dated within the last minute.
@@ -119,20 +122,22 @@ try {
 }
 
 $bad = @()
+$missing = @()
 foreach ($i in 1..$Copies) {
     $trace = Join-Path $tests "copy-$i\trace.tsv"
     $to = Join-Path $Out "copy-$i"
     New-Item -ItemType Directory $to | Out-Null
+    Copy-Item (Get-Plan $i) (Join-Path $to 'plan.txt')
     if (Test-Path $trace) { Copy-Item $trace $to }
+    foreach ($name in 'EnemyAwareness.log', 'AITestRunner.log') {
+        $file = Join-Path $tests "copy-$i\$name"
+        if ((Test-Path $file) -and (Get-Item $file).LastWriteTime -ge $started) { Copy-Item $file $to } else { $missing += "copy-$i\$name" }
+    }
     if (-not (Test-Path $trace) -or -not (Select-String -Path $trace -Pattern "^suite\tfinished" -Quiet)) { $bad += $i }
-}
-# Shared by all copies, so only a single one's logs can be judged by report.py.
-foreach ($name in 'EnemyAwareness.log', 'AITestRunner.log') {
-    $file = Join-Path $Logs $name
-    if ((Test-Path $file) -and (Get-Item $file).LastWriteTime -ge $started) { Copy-Item $file $(if ($Copies -eq 1) { Join-Path $Out 'copy-1' } else { $Out }) }
 }
 Write-Output "Took $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes. At most $most of $Copies copies ran at once. Recorded in $Out."
 if ($problem) { Write-Output $problem }
 if ($bad) { Write-Output "Not finished: copy $($bad -join ', ')." }
+if ($missing) { Write-Output "No log from this session: $($missing -join ', '). report.py can't judge shouts without one." }
 if ($problem -or $bad) { exit 1 }
 exit 0
