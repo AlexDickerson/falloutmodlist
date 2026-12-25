@@ -118,6 +118,13 @@ def keep_searching(run):
     return bool(fighting) and moved >= 5, seen if fighting else f"the last one gave up {max(0, last - gone):.0f} s after losing the player"
 
 
+def soon_calm(run):
+    """After a noise alone, everyone is out of combat again within 30 s."""
+    noise = run.step("noise")
+    last = max((run.last_combat(e) for e in run.enemies), default=0) - noise
+    return last <= 30, f"the last one gave up {last:.0f} s after the noise" + (", or later: the run ended" if noise + last > run.length - 1 else "")
+
+
 # Goals: what good enemies would do, agreed on as six plays in the killhouse. Not what they do today.
 def react_one_by_one(run):
     """The first and the last to join after a shout are 0.5 to 2.5 s apart."""
@@ -231,6 +238,12 @@ SCENARIOS = {
                        [Check("Enemies come into the control room", enter_control_room, 0.8),
                         Check("They come in through both doorways", use_both_doorways, 0.6),
                         Check("They search for at least 75 seconds", keep_searching, 0.8)], 3),
+    "glimpse": Scenario("Seen for a moment in the corridor, the player is gone.",
+                        [*NO_OUTPOST, place(14, 10, 90), f"until {CORRIDOR} 12", *HIDE, "wait 110"],
+                        [Check("They search for at least 75 seconds", keep_searching, 0.8)], 4, somebody_fights, usual=False),
+    "noise": Scenario("A gunshot in the front yard, and the player is gone before anyone looks.",
+                      [*NO_OUTPOST, place(7, 10.6, 90), "noise 100", "wait 0.5", *HIDE, "wait 50"],
+                      [Check("Everyone gives up within 30 seconds", soon_calm, 0.8)], 4, somebody_fights, usual=False),
     "hole-up": Scenario("Seen in the corridor, the player runs to the control room and stays there, in view of both doorways.",
                         [place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 11.8), (3.1, 10)), "wait 75"],
                         [Check("They come in through both doorways, no more than 2 s apart", in_together, 0.7, goal=True),
@@ -238,7 +251,7 @@ SCENARIOS = {
                         5, somebody_fights, usual=False),
     "shoot-and-hide": Scenario("Seen in the corridor, the player backs out, fires three times from the front yard and hides around the corner, close to the south wall.",
                                [place(14, 10, 90), f"until {CORRIDOR} 12", *move((7.8, 10)), "noise 100", "wait 0.5", "noise 100", "wait 0.5", "noise 100", "wait 0.5",
-                                *move((7.7, 8), (8.4, 3), (9.6, 2.6), (10.4, 2.7)), "wait 45"],
+                                *move((7.7, 8), (8.4, 3), (9.6, 2.6), (10.4, 2.7)), "wait 100"],
                                [Check("One keeps firing while two others leave the house another way", pin_and_flank, 0.7, goal=True)],
                                5, somebody_fights, usual=False),
     "chase": Scenario("The player is seen in the corridor and runs out the back, past the screen to the empty outpost.",
