@@ -39,5 +39,8 @@ namespace Squads
 	// An enemy raised the alarm over a body here. Those who come looking check the rooms around it.
 	void Alarm(const Point& a_place, float a_now);
 
+	// Whether any squad is going through the rooms right now.
+	bool IsChecking();
+
 	void Clear();
 }

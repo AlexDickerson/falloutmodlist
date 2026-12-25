@@ -493,24 +493,23 @@ namespace
 		// once an enemy sees it from 512 units, so a room gets a glance from its doorway. Indoors they now walk up to it.
 		void SetSearch(std::optional<float> a_seconds)
 		{
-			constexpr float FORGET_SECONDS{ 60.0f };  // after that, if the game hasn't ended the search by itself
-
 			searching = a_seconds.has_value();
 			searchSeconds = a_seconds;
-			Apply(searchTime, a_seconds);
-			Apply(forgetTime, searching ? std::optional{ *a_seconds + FORGET_SECONDS } : std::nullopt);
-			Apply(forgetFarTime, searching ? std::optional{ *a_seconds + FORGET_SECONDS } : std::nullopt);
+			ApplySearchTime();
 			ApplyIndoorSearch();
 		}
 
-		// a_sought: an enemy detected the player lately.
 		void SetBodyDistance(std::optional<float> a_distance) { Apply(bodyDistance, a_distance); }
 
-		void Update(bool a_indoors, bool a_sought)
+		// a_sought: an enemy detected the player lately. a_checking: a squad is going through the rooms, and gets more time.
+		void Update(bool a_indoors, bool a_sought, bool a_checking)
 		{
+			if (std::exchange(checking, a_checking) != a_checking) {
+				ApplySearchTime();
+			}
 			// After a glimpse too short to count, 0x1031060 ends the search as if nobody had ever seen the player, about
 			// 18 seconds later. The limit for that stays as it is until somebody really has.
-			if (const auto wanted = a_sought ? searchSeconds : std::nullopt; std::exchange(glimpseSeconds, wanted) != wanted) {
+			if (const auto wanted = a_sought || a_checking ? SearchTime() : std::nullopt; std::exchange(glimpseSeconds, wanted) != wanted) {
 				Apply(glimpseTime, wanted);
 			}
 			if (std::exchange(indoors, a_indoors) != a_indoors) {
@@ -520,6 +519,22 @@ namespace
 		}
 
 	private:
+		std::optional<float> SearchTime() const
+		{
+			constexpr float MORE_SECONDS{ 60.0f };
+			return searchSeconds && checking ? std::optional{ *searchSeconds + MORE_SECONDS } : searchSeconds;
+		}
+
+		void ApplySearchTime()
+		{
+			constexpr float FORGET_SECONDS{ 60.0f };  // after that, if the game hasn't ended the search by itself
+
+			const auto seconds = SearchTime();
+			Apply(searchTime, seconds);
+			Apply(forgetTime, seconds ? std::optional{ *seconds + FORGET_SECONDS } : std::nullopt);
+			Apply(forgetFarTime, seconds ? std::optional{ *seconds + FORGET_SECONDS } : std::nullopt);
+		}
+
 		void ApplyIndoorSearch()
 		{
 			const bool close = indoors && searching;
@@ -552,6 +567,7 @@ namespace
 		std::optional<float> glimpseSeconds;  // in force now
 		bool                 searching{ false };
 		bool                 indoors{ false };
+		bool                 checking{ false };
 	};
 
 	Movement movement;
@@ -927,7 +943,7 @@ namespace
 				const std::scoped_lock lock{ mutex };
 				sought = search.IsActive(RE::AITimer::fTimer()) || bodies.IsActive(RE::AITimer::fTimer(), search.seconds);
 			}
-			movement.Update(cell && cell->IsInterior(), sought);
+			movement.Update(cell && cell->IsInterior(), sought, Squads::IsChecking());
 			Tick(*a_player);
 		}
 
@@ -1075,7 +1091,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 25;
+	a_info->version = 26;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

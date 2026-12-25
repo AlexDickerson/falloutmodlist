@@ -23,6 +23,7 @@ namespace
 	constexpr float SHOT_SECONDS{ 6.0f };      // how fresh a shot has to be for going around to where it came from
 	constexpr float SAME_PLACE{ 5.0f };        // meters. Seen farther from there, the player has moved on
 	constexpr float LOST_SECONDS{ 8.0f };      // without a sight or a sound of the player, before they check the rooms
+	constexpr float GLIMPSE_SECONDS{ 4.0f };   // seen for less than this, the player could be in any room
 	constexpr float ALARM_SECONDS{ 3.0f };     // the same after somebody found a body
 	constexpr float RUSHED{ 9.0f };            // meters between the player and somebody in the same room
 	constexpr std::size_t MOST_DOORWAYS{ 4 };  // more than that is no room to hole up in
@@ -143,6 +144,8 @@ namespace
 		std::map<int, float>          health;
 		std::map<int, float>          freed;  // when someone was last moved out of a tight spot
 		float                         lastSeen{ 0.0f };
+		float                         watched{ 0.0f };  // how long someone followed the player, the last time they did
+		float                         watchedAt{ -1000.0f };
 	};
 
 	Squads::Settings                settings;
@@ -243,7 +246,7 @@ namespace
 
 		void Think(Fight& a_fight, const std::vector<Soldier>& a_soldiers)
 		{
-			a_fight.lastSeen = now;
+			const float passed = std::min(now - std::exchange(a_fight.lastSeen, now), 1.0f);
 			for (const auto& soldier : a_soldiers) {
 				a_fight.known.insert(soldier.member.report.formID);
 			}
@@ -262,6 +265,10 @@ namespace
 				if (Awareness::IsSighting(soldier.member.sighting) && (!newest || soldier.member.sighting.time > newest->sighting.time)) {
 					newest = &soldier.member;
 				}
+			}
+			if (followed) {
+				a_fight.watched = (now - a_fight.watchedAt > LOST_SECONDS ? 0.0f : a_fight.watched) + passed;
+				a_fight.watchedAt = now;
 			}
 			const bool isBusy = a_fight.siege || a_fight.flank || a_fight.flankPlan.valid();
 			const bool isAlarmed = alarm && now >= alarm->time && now - alarm->time < STALE_SECONDS;
@@ -361,6 +368,9 @@ namespace
 			const auto shot = LatestShot(a_soldiers);
 			if (shot && shot->time - a_belief.time > SHOT_SECONDS && Distance(ToMeters(shot->place), ToMeters(a_belief.position)) > SAME_PLACE) {
 				return false;  // they have heard the player somewhere else since
+			}
+			if (a_fight.room && a_fight.floor && a_fight.watched < GLIMPSE_SECONDS && a_fight.floor->RoomAt(ToMeters(a_belief.position)).id != a_fight.room->id) {
+				return false;  // the room is only a guess from a glimpse: better go through all of them
 			}
 			return settings.enabled && a_fight.room && a_fight.floor && a_soldiers.size() >= 2 && now - a_fight.roomSince >= SETTLED_SECONDS &&
 			       now - a_belief.time < STALE_SECONDS && a_belief.time > a_fight.doneWith && a_fight.willing.value_or(true) &&
@@ -1102,6 +1112,11 @@ void Squads::Set(const Settings& a_settings)
 void Squads::Alarm(const Point& a_place, float a_now)
 {
 	alarm = { a_place, a_now };
+}
+
+bool Squads::IsChecking()
+{
+	return std::ranges::any_of(fights, [](const auto& a_entry) { return a_entry.second.sweep || a_entry.second.sweepPlan.valid(); });
 }
 
 void Squads::Clear()

@@ -76,8 +76,6 @@ public:
 	// if they have space already, or if there is none close by.
 	std::optional<Vec> OutOfTightSpot(const Vec& a_at) const
 	{
-		constexpr float SPACE{ 0.5f };  // meters
-
 		const int at = Nearest(a_at, 1.0f);
 		if (at < 0 || clearance[at] >= SPACE) {
 			return std::nullopt;
@@ -234,6 +232,8 @@ public:
 		});
 		return cell < 0 || a_left <= 0.0f ? on : Center(cell);
 	}
+
+	static constexpr float SPACE{ 0.5f };  // meters to every side. With less, an enemy can get stuck
 
 	static constexpr Vec NOWHERE{ -1.0e6f, -1.0e6f };
 
@@ -850,9 +850,9 @@ private:
 			const bool  seen = Clear(a_at, a_target) || Clear(a_at, Center(inside));
 			return -walk[a_cell] - std::abs(away - 0.8f) - (along < 1.0f ? 3.0f : 0.0f) - (seen ? 5.0f : 0.0f);
 		});
-		// Farther back with a view of the doorway, near something to hide behind.
+		// Farther back with a view of the doorway, near something to hide behind, but not where the game finds no way out.
 		way.posts = PickTwo(Center(front), walk, 2.5f, 8.0f, 2.0f, [&](const Vec& a_at, int a_cell) {
-			return -0.3f * walk[a_cell] - 2.0f * clearance[a_cell] - (Clear(a_at, Center(door)) ? 0.0f : 8.0f) - (Clear(a_at, a_target) ? 5.0f : 0.0f);
+			return -0.3f * walk[a_cell] - 2.0f * clearance[a_cell] - (clearance[a_cell] < SPACE ? 4.0f : 0.0f) - (Clear(a_at, Center(door)) ? 0.0f : 8.0f) - (Clear(a_at, a_target) ? 5.0f : 0.0f);
 		});
 		return way;
 	}
