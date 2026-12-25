@@ -42,7 +42,7 @@ namespace
 		{
 			float4 color = colorTexture.Sample(linearClamp, a_uv);
 			if (plain > 0) {
-				return float4(colorIsLinear > 0 ? Stored(color.rgb) : color.rgb, 1);
+				return float4(colorIsLinear > 0 ? Stored(color.rgb) : color.rgb, color.a);
 			}
 			float column = colorIsLinear > 0 ? Stored(color.rgb).g : color.g;
 			float3 result = paletteTexture.SampleLevel(linearClamp, float2(column, row), 0).rgb;
