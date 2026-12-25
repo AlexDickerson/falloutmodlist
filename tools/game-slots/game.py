@@ -57,6 +57,16 @@ class Trouble(Exception):
     """Exit code 1."""
 
 
+def patiently(action, sleep=time.sleep):
+    """Windows can refuse a file for a moment while another program, such as a virus scanner, looks at it. Tries for five seconds."""
+    for _ in range(20):
+        try:
+            return action()
+        except PermissionError:
+            sleep(0.25)
+    return action()
+
+
 @contextlib.contextmanager
 def locked(path):
     """One program at a time. Windows lets go by itself when a program dies."""
@@ -99,13 +109,13 @@ class Slots:
         self.folder.mkdir(parents=True, exist_ok=True)
         file = self.folder / "state.json"
         with locked(self.folder / "lock"):
-            s = {**json.loads(json.dumps(EMPTY)), **(json.loads(file.read_text(encoding="utf-8")) if file.exists() else {})}
+            s = {**json.loads(json.dumps(EMPTY)), **(json.loads(patiently(lambda: file.read_text(encoding="utf-8"))) if file.exists() else {})}
             processes = self.pc.processes({*BUSY, LOADER, "python", "pythonw"})
             self.tidy(s, processes)
             yield s, processes
             temp = file.with_suffix(".tmp")
             temp.write_text(json.dumps(s, indent=1), encoding="utf-8")
-            os.replace(temp, file)
+            patiently(lambda: os.replace(temp, file))
 
     def tidy(self, s, processes):
         now = self.clock()
@@ -300,7 +310,7 @@ class Slots:
         if new != text:
             temp = self.ini().with_suffix(".ini.slots-tmp")
             temp.write_bytes(new)
-            os.replace(temp, self.ini())
+            patiently(lambda: os.replace(temp, self.ini()))
 
     def ensure_host(self, s, processes):
         """All copies have to start inside one Mod Organizer, because it runs only once and gives its files only to
@@ -557,14 +567,14 @@ class Slots:
             raise Trouble("this copy has no console; Console Bridge is off, or older than 0.3.1")
         temp = box / "inbox" / f"{request}.tmp"
         temp.write_text("\n".join(commands) + "\n", encoding="utf-8")
-        os.replace(temp, temp.with_suffix(".txt"))
+        patiently(lambda: os.replace(temp, temp.with_suffix(".txt")), self.sleep)
         answer, deadline = box / "outbox" / f"{request}.json", self.clock() + seconds * len(commands)
         while not answer.exists():
             if self.clock() > deadline:
                 raise Trouble(f"no answer within {seconds * len(commands):g} s")
             self.slot(name, copy)
             self.sleep(0.5)
-        return json.loads(answer.read_text(encoding="utf-8"))
+        return json.loads(patiently(lambda: answer.read_text(encoding="utf-8"), self.sleep))
 
     def stop(self, name, out=None):
         """Lets the games close by themselves, so that they put their settings back, and ends those that don't."""

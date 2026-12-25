@@ -37,7 +37,7 @@ class FakeSlots:
             f.write(f"[00:00:00.000] [1] [{level}] {text}\n")
 
     def installed(self): return {"version": "abcd1234", "files": {}}
-    def claim(self, who, what, minutes): return "c1", {}
+    def claim(self, who, what, minutes, wait): return "c1", {}
     def start(self, claim, visit): return []
     def renew(self, claim, minutes): pass
     def stop(self, claim, out): pass
@@ -288,7 +288,7 @@ def test_the_extra_files_load(my_file):
 
 def test_the_claim_says_who(fake):
     said = []
-    fake.claim = lambda who, what, minutes: said.append((who, what)) or ("c1", {})
+    fake.claim = lambda who, what, minutes, wait: said.append((who, what)) or ("c1", {})
     check.play(fake, [c for c in checks.CHECKS if c.id == "health-500"], [], fake.tmp / "out", False, say=lambda _: None, clock=lambda: 0, who="My thread")
     assert said == [("My thread", "game checks: health-500")]
 
