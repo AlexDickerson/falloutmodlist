@@ -81,6 +81,8 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             results["util-load"] = {"state": "failed", "note": note}
         else:
             game, loaded = Game(slots, claim, began), False
+            # With no hand on the controls, the camera soon circles the player, and then no shot goes where it should. Not saved.
+            game.run('setini "fAutoVanityModeDelay:Camera" 100000')
             for check in sorted(chosen, key=lambda c: not c.fresh):
                 slots.renew(claim, 20)
                 if not check.fresh and not loaded:

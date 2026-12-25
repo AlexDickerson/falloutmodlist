@@ -30,7 +30,7 @@ After an install, `util-load` and `plugins` cover starting, crashes and the logs
 
 ## Add a check
 
-A thread that tests its own feature puts its checks in a file of its own and passes it with `--file`. A check for every round goes into `checks.py`.
+A thread that tests its own feature puts its checks in a file of its own and passes it with `--file`. [extra](extra) has such files. A check for every round goes into `checks.py`.
 
 ```python
 from checks import M4, RIFLE_AMMO, Wrong, check, stat
@@ -62,7 +62,9 @@ A check is a function that measures one thing and returns a sentence with the nu
 - To test another DLL, claim the whole PC, swap it, release, then run the checks.
 - `--out` must be a new folder. Without `--round`, the checks of the test kit say unknown.
 - All checks share one game, and what one leaves behind stays: after `health-level` the character is level 30, and what is in the inventory stays there. Put back what you change, for example with `with game.stats("strength"):`.
-- Before each check, the player goes to a clear spot, facing a wall three meters away. `game.ready(OPEN)` faces 25 m of open floor instead. Next to a workbench, the key that draws a gun uses the workbench.
+- Before each check, the player goes to a clear spot, in first person and facing a wall three meters away. `game.ready(OPEN)` faces 25 m of open floor instead. Next to a workbench, the key that draws a gun uses the workbench.
+- In third person, shots go past a target that is close, and the gun stays in a ready pose (state 5) for about five seconds after a shot. `game.view("Third")` switches to it.
+- All checks with `--prove` take about 25 minutes, without it about 10.
 - A new gun brings a few loose rounds. `game.hold` sets the ammo after that.
 - Getting some items, such as the HK G11, opens a view of it on the whole screen and pauses the game. `game.ready()` closes it.
 - In god mode the hit log says 0 health damage.

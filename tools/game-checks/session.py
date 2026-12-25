@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 HOME, WALL, OPEN = (-496, -424), 180, 90      # a clear spot in the test room; facing a wall three meters away, or 25 m of open floor
-MENUS = {"HUDMenu", "ButtonBarMenu", "DearModdingUI_Frame"}     # always open
+MENUS = {"HUDMenu", "ButtonBarMenu", "DearModdingUI_Frame", "PromptMenu"}       # always open, or a hint that takes no keys
 SAVE = "GameCheck"      # and the number of the slot, so that two sessions don't share a save
 
 
@@ -41,7 +41,7 @@ class Game:
         return [json.loads(o) for c, o in zip([*first, *steps], self.run(*first, *steps)) if c == "!state"]
 
     def ready(self, angle=WALL):
-        """Brings the player to the clear spot. Next to a workbench or a door, the key that draws a gun uses that instead."""
+        """Brings the player to the clear spot, in first person. Next to a workbench or a door, the key that draws a gun uses that instead."""
         self.run(f"player.setpos x {HOME[0]}", f"player.setpos y {HOME[1]}", f"player.setangle z {angle}", "!wait 0.7")
         s = self.state()
         if "ExamineMenu" in s["menus"]:     # the game shows some items on the whole screen when you get them, such as the HK G11
@@ -50,8 +50,13 @@ class Game:
         extra = ", ".join(sorted(set(s["menus"]) - MENUS))
         if s["paused"] or extra:
             raise CantTell(f"the game is {'paused' if s['paused'] else 'running'}, with these menus open: {extra or 'none'}")
+        self.view("First")      # the game goes to third person by itself now and then
         if any(abs(a - b) > 30 for a, b in zip(s["place"], HOME)):
             raise CantTell(f"the player didn't get to the clear spot, but is at {s['place']}")
+
+    def view(self, person):
+        """First or Third."""
+        self.run(f'cgf "Game.Force{person}Person"', "!wait 1")
 
     def reload(self, sleep=time.sleep):
         """Saves and loads once. Only in a profile with its own saves, and it loads nothing but the file it just wrote."""
@@ -168,22 +173,22 @@ class Game:
         if away is None:
             raise CantTell(f"{target} isn't there to aim at")
         for _ in range(3):
+            self.view("First")
             said = self.run(f"!aim {target} {part}", "!wait 0.5", f"!aim {target} {part}", "!wait 0.3")[2]
             seen = re.search(r" at (\d+)", said)
-            if seen and abs(int(seen[1]) - away) < 80:
+            if seen and abs(int(seen[1]) - away) < 60:
                 return
-            self.run("!press TogglePOV", "!wait 1.5")
         raise CantTell(f"the player couldn't aim at {target}, {away} away: {said}")
 
-    def shoot(self, target, most):
-        """Fires single shots at a target's chest until it is dead. Returns the hits, and whether it died."""
+    def shoot(self, target, most, part="Chest"):
+        """Fires single shots at a target until it is dead. Returns the hits, and whether it died."""
         old = len(self.hits())
         on_target = lambda: [h for h in self.hits()[old:] if h["target"].endswith(target)]      # not those who stand behind it
-        self.aim(target)
+        self.aim(target, part)
         for _ in range(most):
             if self.state()["gun"]["loaded"] == 0:
                 self.run("!press ReadyWeapon", "!wait 6")
-            self.run(f"!aim {target} Chest", "!wait 0.3", "!press PrimaryAttack 0.1", "!wait 1.2")
+            self.run(f"!aim {target} {part}", "!wait 0.3", "!press PrimaryAttack 0.1", "!wait 1.2")
             if next((a["dead"] for a in self.actors() if a["id"] == target), True):
                 return on_target(), True
         return on_target(), False
