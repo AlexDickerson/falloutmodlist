@@ -43,6 +43,75 @@ namespace
 		       REL::WriteSafeData(address + 3, JMP);
 	}
 
+	// Keeps a copy in the background: its window opens behind the others, never takes the focus and leaves the mouse
+	// alone. The game runs on without the focus with bAlwaysActive=1. Replaces the game's own imports only.
+	namespace Background
+	{
+		using REX::W32::HWND;
+
+		constexpr std::uint32_t WS_EX_APPWINDOW{ 0x00040000 };   // still in the taskbar
+		constexpr std::uint32_t WS_EX_NOACTIVATE{ 0x08000000 };  // not even when clicked
+		constexpr std::uint32_t SWP_NOSIZE{ 0x1 };
+		constexpr std::uint32_t SWP_NOMOVE{ 0x2 };
+		constexpr std::uint32_t SWP_NOACTIVATE{ 0x10 };
+		constexpr int           SW_SHOWNORMAL{ 1 };
+		constexpr int           SW_SHOWNOACTIVATE{ 4 };
+		constexpr int           SW_SHOW{ 5 };
+		constexpr int           SW_SHOWNA{ 8 };
+
+		HWND Bottom() { return reinterpret_cast<HWND>(std::uintptr_t{ 1 }); }
+
+		HWND (*createWindow)(std::uint32_t, const char*, const char*, std::uint32_t, int, int, int, int, HWND, void*, void*, void*){ nullptr };
+		int (*showWindow)(HWND, int){ nullptr };
+		int (*setWindowPos)(HWND, HWND, int, int, int, int, std::uint32_t){ nullptr };
+
+		HWND CreateWindowHook(std::uint32_t a_exStyle, const char* a_class, const char* a_name, std::uint32_t a_style, int a_x, int a_y,
+			int a_width, int a_height, HWND a_parent, void* a_menu, void* a_instance, void* a_param)
+		{
+			return createWindow(a_exStyle | WS_EX_APPWINDOW | WS_EX_NOACTIVATE, a_class, a_name, a_style, a_x, a_y, a_width, a_height, a_parent, a_menu, a_instance, a_param);
+		}
+
+		int ShowWindowHook(HWND a_window, int a_command)
+		{
+			if (a_command == SW_SHOW) {
+				a_command = SW_SHOWNA;
+			} else if (a_command == SW_SHOWNORMAL) {
+				a_command = SW_SHOWNOACTIVATE;
+			}
+			const auto result = showWindow(a_window, a_command);
+			setWindowPos(a_window, Bottom(), 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+			return result;
+		}
+
+		int SetWindowPosHook(HWND a_window, HWND, int a_x, int a_y, int a_width, int a_height, std::uint32_t a_flags)
+		{
+			return setWindowPos(a_window, Bottom(), a_x, a_y, a_width, a_height, a_flags | SWP_NOACTIVATE);
+		}
+
+		int  SetForegroundWindowHook(HWND) { return 1; }
+		HWND SetFocusHook(HWND) { return nullptr; }
+		int  ClipCursorHook(const void*) { return 1; }
+		int  SetCursorPosHook(int, int) { return 1; }
+
+		template <class F>
+		bool Replace(const char* a_name, F* a_hook, F** a_original = nullptr)
+		{
+			const auto before = REX::FModule::GetExecutingModule().SetImportFunctionAddress(a_name, "USER32.dll", reinterpret_cast<std::uintptr_t>(a_hook));
+			if (a_original) {
+				*a_original = reinterpret_cast<F*>(before);
+			}
+			return before != 0;
+		}
+
+		bool Install()
+		{
+			// SetWindowPos first, because the hook of ShowWindow needs it.
+			return Replace("SetWindowPos", SetWindowPosHook, &setWindowPos) && Replace("ShowWindow", ShowWindowHook, &showWindow) &&
+			       Replace("CreateWindowExA", CreateWindowHook, &createWindow) && Replace("SetForegroundWindow", SetForegroundWindowHook) &&
+			       Replace("SetFocus", SetFocusHook) && Replace("ClipCursor", ClipCursorHook) && Replace("SetCursorPos", SetCursorPosHook);
+		}
+	}
+
 	// Main::DrawWorld_And_UI calls DrawWorld::Render_PreUI for the whole 3D scene: what is in view, shadows, light and
 	// effects. The game itself leaves this call out while it shows a frozen frame behind a menu.
 	struct DrawScene
@@ -99,6 +168,9 @@ namespace Copies
 		copy = Variable("IRONMAN_COPY");
 		drawEvery = Variable("IRONMAN_DRAW_EVERY");
 		if (copy) {
+			if (!Background::Install()) {
+				REX::ERROR("copy {}: could not keep the window fully in the background", *copy);
+			}
 			if (AllowOtherCopies()) {
 				REX::INFO("copy {}: other copies of the game may run", *copy);
 			} else {

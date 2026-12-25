@@ -6,7 +6,8 @@
 #include <string>
 
 // For several copies of the game at once, each playing its own plan. Off unless these environment variables are set:
-//   IRONMAN_COPY=n        this is copy n: it may start next to other copies, and uses the folder copy-n
+//   IRONMAN_COPY=n        this is copy n: it may start next to other copies, uses the folder copy-n,
+//                        and stays in the background without taking the focus or the mouse
 //   IRONMAN_DRAW_EVERY=n  during a test, draw the world only in every nth frame; 0: never. Menus are always drawn
 namespace Copies
 {
