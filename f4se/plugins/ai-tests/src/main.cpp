@@ -387,7 +387,7 @@ namespace
 			if (row) {
 				nextRow = a_now + ROW_SECONDS;
 				const auto place = PlayerPosition();
-				trace.Line("player\t{:.2f}\t{:.0f}\t{:.0f}\t{:.0f}", RunSeconds(), place.x, place.y, place.z);
+				trace.Line("player\t{:.2f}\t{:.0f}\t{:.0f}\t{:.0f}\t{:.0f}", RunSeconds(), place.x, place.y, place.z, Facing(RE::PlayerCharacter::GetSingleton()));
 			}
 			for (std::uint32_t i = 0; i < count; ++i) {
 				const auto id = Current().firstEnemy + i;
@@ -407,9 +407,17 @@ namespace
 				flags += !dead && actor->IsInCombat() ? "C" : "";
 				flags += firing[i] ? "F" : "";
 				const auto place = actor->GetPosition();
-				trace.Line("enemy\t{:.2f}\t{:X}\t{:.0f}\t{:.0f}\t{:.0f}\t{}", RunSeconds(), id, place.x, place.y, place.z, flags.empty() ? "-" : flags);
+				trace.Line("enemy\t{:.2f}\t{:X}\t{:.0f}\t{:.0f}\t{:.0f}\t{}\t{:.0f}", RunSeconds(), id, place.x, place.y, place.z,
+					flags.empty() ? "-" : flags, Facing(actor));
 				firing[i] = false;
 			}
+		}
+
+		// In degrees, 0 is north, clockwise.
+		static float Facing(const RE::Actor* a_actor)
+		{
+			const float degrees = std::fmod(a_actor->data.angle.z * 57.29578f, 360.0f);
+			return degrees < 0.0f ? degrees + 360.0f : degrees;
 		}
 
 		void SetCollision(bool a_on)
