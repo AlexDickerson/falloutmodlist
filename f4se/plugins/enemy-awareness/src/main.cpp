@@ -887,7 +887,10 @@ namespace
 		const float squadShare = ReadNumber("fCoverDoorwaysPercent", 100.0f, 0.0f, 100.0f);
 		const bool  flank = ReadNumber("bPinAndFlank", 1.0f, 0.0f, 1.0f) != 0.0f;
 		const float flankShare = ReadNumber("fPinAndFlankPercent", 100.0f, 0.0f, 100.0f);
-		Squads::Set({ squads, squadShare / 100.0f, flank, flankShare / 100.0f });
+		const bool  sweep = ReadNumber("bSearchInPairs", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float sweepShare = ReadNumber("fSearchInPairsPercent", 100.0f, 0.0f, 100.0f);
+		Squads::Set({ squads, squadShare / 100.0f, flank, flankShare / 100.0f, sweep, sweepShare / 100.0f });
+		REX::INFO("check the rooms in pairs once the player is gone: {}, {}% of the time", sweep, sweepShare);
 		REX::INFO("pin the place the player shot from and go around to it: {}, {}% of the time", flank, flankShare);
 		REX::INFO("cover the doorways of the player's room and go in together: {}, in {}% of fights", squads, squadShare);
 		REX::INFO("search for {} s and closely indoors: {}", searchSeconds, longSearch);
@@ -946,7 +949,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 13;
+	a_info->version = 14;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

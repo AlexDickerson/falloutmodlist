@@ -2,6 +2,7 @@
 
 #include "Flank.h"
 #include "Squad.h"
+#include "Sweep.h"
 
 #include <functional>
 #include <queue>
@@ -71,6 +72,7 @@ public:
 	}
 
 	// The way to a place without setting foot in room a_closed, as stops. Just the place if the shortest way does that.
+	// Takes a few milliseconds and keeps nothing, so it can run beside the game.
 	std::vector<Vec> WayAround(const Vec& a_from, const Vec& a_to, int a_closed) const
 	{
 		const int from = Nearest(a_from, 2.0f), to = Nearest(a_to, 2.0f);
@@ -179,6 +181,69 @@ public:
 			it->second = Distances(to, room);
 		}
 		return it->second[from];
+	}
+
+	static constexpr Vec NOWHERE{ -1.0e6f, -1.0e6f };
+
+	// The small rooms around the place where the player was lost, nearest first, and where to look at each of them from.
+	// Without the room around a_done, which they just searched.
+	std::vector<SweepRoom> PlanSweep(const Vec& a_lost, const std::optional<Vec>& a_done = std::nullopt) const
+	{
+		constexpr float MOST_WALK{ 35.0f };
+		constexpr float LOOK{ 7.0f };     // meters that one look covers
+		constexpr float ENOUGH{ 0.85f };  // of the room
+		constexpr std::size_t MOST_LOOKS{ 4 };
+
+		std::vector<SweepRoom> found;
+		const int              from = Nearest(a_lost, 2.0f);
+		if (from < 0) {
+			return found;
+		}
+		const auto walk = Distances(from, -1);
+		const int  done = a_done ? RoomAt(*a_done).id : -1;
+		for (const auto& room : rooms) {
+			if (!IsClosed(room) || room.id == done) {
+				continue;
+			}
+			SweepRoom        sweep;
+			std::vector<int> hidden;
+			sweep.walk = FAR;
+			for (int cell = 0; cell < SIZE * SIZE; ++cell) {
+				if (label[cell] == room.id) {
+					hidden.push_back(cell);
+					sweep.walk = std::min(sweep.walk, walk[cell]);
+				}
+			}
+			if (sweep.walk > MOST_WALK) {
+				continue;
+			}
+			for (const auto& doorway : DoorwaysTo(room.center)) {
+				sweep.doorways.push_back(doorway.stacks[0]);
+				Walk(doorway.stacks[0], doorway.stacks[0], NOWHERE);  // takes a while the first time, so not in the game's thread
+			}
+			if (sweep.doorways.empty()) {
+				continue;
+			}
+			// The middle first, and then the middle of whatever can't be seen from the places so far.
+			const auto all = static_cast<float>(hidden.size());
+			auto       at = room.center;
+			while (true) {
+				sweep.looks.push_back(at);
+				std::erase_if(hidden, [&](int a_cell) { return Distance(at, Center(a_cell)) < LOOK && Clear(at, Center(a_cell)); });
+				if (static_cast<float>(hidden.size()) <= (1.0f - ENOUGH) * all || sweep.looks.size() >= MOST_LOOKS) {
+					break;
+				}
+				Vec middle;
+				for (const int cell : hidden) {
+					middle.x += Center(cell).x / static_cast<float>(hidden.size());
+					middle.y += Center(cell).y / static_cast<float>(hidden.size());
+				}
+				at = Center(*std::ranges::min_element(hidden, {}, [&](int a_cell) { return Distance(Center(a_cell), middle); }));
+			}
+			found.push_back(std::move(sweep));
+		}
+		std::ranges::sort(found, {}, &SweepRoom::walk);
+		return found;
 	}
 
 	// Who keeps the place under fire, and who goes around to it, out of its sight and from another side. Empty if nobody

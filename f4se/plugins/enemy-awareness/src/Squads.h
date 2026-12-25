@@ -4,7 +4,8 @@
 
 // Two behind every doorway: when the player holes up in a room, the enemies who fight them together cover the ways in,
 // wait, and go in through all of them at once. Floor.h finds the rooms, Squad.h makes the plan, Orders.h sends the
-// enemies. Flank.h is the plan against a player who shoots from the open and slips away. This connects them to the
+// enemies. Flank.h is the plan against a player who shoots from the open and slips away,
+// and Sweep.h the one for looking for a player who got away. This connects them to the
 // game. Main thread only.
 namespace Squads
 {
@@ -14,6 +15,8 @@ namespace Squads
 		float share{ 1.0f };  // how many of the chances to do this they take
 		bool  flank{ true };  // the same for going around a player who shot and slipped away
 		float flankShare{ 1.0f };
+		bool  sweep{ true };  // the same for checking the rooms in pairs once the player is gone
+		float sweepShare{ 1.0f };
 	};
 
 	void Set(const Settings& a_settings);

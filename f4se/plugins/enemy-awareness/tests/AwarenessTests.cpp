@@ -259,7 +259,53 @@ int main()
 		}
 		const auto through = house.WayAround({ 12, 0 }, { -3, -7.4f }, -1);
 		const auto around = house.WayAround({ 12, 0 }, { -3, -7.4f }, house.RoomAt({ 10, -8 }).id);
-check(through.size() == 1 && around.size() >= 2 && around.front().y > -5, "a way that keeps out of a room");
+		check(through.size() == 1 && around.size() >= 2 && around.front().y > -5, "a way that keeps out of a room");
+	}
+
+	{
+		// Three rooms in a row, four enemies, orders followed on the spot.
+		std::vector<SweepRoom> rooms(3);
+		for (int i = 0; i < 3; ++i) {
+			const float x = 10.0f * static_cast<float>(i);
+			rooms[i] = { { { x, 0 }, { x, 10 } }, { { x, 5 }, { x + 1, 5 } }, x };
+		}
+		const auto Walk = [](const Squad::Vec& a_from, const Squad::Vec& a_to) { return std::hypot(a_from.x - a_to.x, a_from.y - a_to.y); };
+		const auto Run = [&](Sweep& a_sweep, std::vector<Squad::Soldier> a_squad, float a_limit) {
+			float now = 0;
+			for (; now < a_limit && !a_sweep.IsDone(); now += 0.25f) {
+				const auto orders = a_sweep.Think(a_squad, now, Walk);
+				for (auto& soldier : a_squad) {
+					soldier.at = orders.at(soldier.id).place;
+				}
+			}
+			return now;
+		};
+		const std::vector<Squad::Soldier> squad{ { 1, { 0, -3 } }, { 2, { 1, -3 } }, { 3, { 0, 13 } }, { 4, { 1, 13 } } };
+
+		Sweep      together{ rooms, true };
+		const auto first = together.Think(squad, 0, Walk);
+		check(std::ranges::all_of(first, [](const auto& a_order) { return a_order.second.room == 0; }), "both pairs take the first room");
+		check(first.at(1).place.y == first.at(2).place.y && first.at(3).place.y == first.at(4).place.y && first.at(1).place.y != first.at(3).place.y,
+			"each pair its own doorway");
+		check(Run(together, squad, 60) < 30 && together.Checked() == 3, "and then the others");
+
+		Sweep      apart{ rooms, false };
+		const auto spread = apart.Think(squad, 0, Walk);
+		check(spread.at(1).room != spread.at(3).room, "without that they spread out at once");
+
+		Sweep lonely{ rooms, true };
+		lonely.Think(squad, 0, Walk);
+		const auto left = lonely.Think({ squad[0], squad[2] }, 0.25f, Walk);
+		check(left.at(1).room == left.at(3).room && left.at(1).room >= 0, "two who lost their partners join up");
+		check(Run(lonely, { squad[0], squad[2] }, 90) < 90, "and finish the search");
+
+		auto stuck = squad;
+		Sweep blocked{ rooms, true };
+		float now = 0;
+		for (; now < 300 && !blocked.IsDone(); now += 0.25f) {
+			blocked.Think(stuck, now, Walk);
+		}
+		check(blocked.IsDone(), "nobody searches forever if the way is blocked");
 	}
 
 	if (failures == 0) {

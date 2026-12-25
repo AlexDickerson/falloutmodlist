@@ -203,6 +203,27 @@
       }
     },
     {
+      "type": "switcher",
+      "text": "Search the rooms in pairs",
+      "help": "Indoors, once they lose you, pairs check the rooms around the last place they knew, nearest first.",
+      "id": "bSearchInPairs:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Percent of the time",
+      "help": "Lower it for less organized enemies.",
+      "id": "fSearchInPairsPercent:Awareness",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
       "type": "text",
       "text": "Changes apply when you close the pause menu."
     }

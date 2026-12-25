@@ -167,7 +167,7 @@ Orders::Pressed Orders::Press(void* a_controller)
 		const auto& order = it->second;
 		late = (order.ended || !order.taken) && now - order.ended.value_or(order.since) >= PATIENCE;
 		due = late || (order.area.now && !order.taken && !order.ended);
-		mayWake = !order.ended && (now - order.pressed >= PAUSE || now < order.pressed);
+		mayWake = now - order.pressed >= PAUSE || now < order.pressed;  // also after the order, so that none stays off
 	}
 	if (!due && !mayWake) {
 		return Pressed::kNothing;
