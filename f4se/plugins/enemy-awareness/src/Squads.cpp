@@ -905,11 +905,8 @@ namespace
 					const bool enters = order.job == Job::kEnter, leaves = order.job == Job::kFallBack;
 					Command    command{ std::format("{} doorway {} at", Describe(order.job), order.doorway + 1), order.place, Radius(order.job), enters || leaves, enters ? room : -1, enters || leaves ? -1 : room, {} };
 					if (enters) {
-						// The other one's place and the spot just inside. The game finds no way to some places at times, and places
-						// farther aside often fail too, which cost 2 seconds.
-						const auto& doorway = a_fight.siege->Doorways()[order.doorway];
-						std::ranges::copy_if(std::array{ doorway.goals[0], doorway.goals[1], doorway.inside }, std::back_inserter(command.instead),
-							[&](const Vec& a_at) { return Distance(a_at, order.place) > 0.3f; });
+						// The spot just inside, where the game nearly always finds a way. The partner's place mostly fails too.
+						command.instead = { a_fight.siege->Doorways()[order.doorway].inside };
 					}
 					Carry(a_fight, soldier, command);
 				}

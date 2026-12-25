@@ -850,6 +850,12 @@ private:
 			const bool  seen = Clear(a_at, a_target) || Clear(a_at, Center(inside));
 			return -walk[a_cell] - std::abs(away - 0.8f) - (along < 1.0f ? 3.0f : 0.0f) - (seen ? 5.0f : 0.0f);
 		});
+		// Each goes to the side across from where they wait. In the game, 4 of 67 of those found no way. When both kept to
+		// their own side, 17 of 78 didn't, always the same one of the two. Why is not known.
+		const auto Side = [&](const Vec& a_at) { return (a_at.x - middle.x) * out.y - (a_at.y - middle.y) * out.x; };
+		if (Side(way.stacks[0]) * Side(way.goals[0]) > 0.0f) {
+			std::swap(way.goals[0], way.goals[1]);
+		}
 		// Farther back with a view of the doorway, near something to hide behind, but not where the game finds no way out.
 		way.posts = PickTwo(Center(front), walk, 2.5f, 8.0f, 2.0f, [&](const Vec& a_at, int a_cell) {
 			return -0.3f * walk[a_cell] - 2.0f * clearance[a_cell] - (clearance[a_cell] < SPACE ? 4.0f : 0.0f) - (Clear(a_at, Center(door)) ? 0.0f : 8.0f) - (Clear(a_at, a_target) ? 5.0f : 0.0f);

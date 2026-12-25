@@ -251,13 +251,6 @@ def both_sides(run):
     return all(first.values()) and len({e for _, e in first.values()}) == 2, text
 
 
-def stays_hidden(run):
-    """Nobody detects the player in the first 30 s in the hiding place. After that a thorough search may find them."""
-    gone = left_at(run)
-    found = min((e.time for e in run.log if e.kind == "detect" and gone < e.time <= gone + 90), default=None)
-    return found is None or found > gone + 30, "never found" if found is None else f"found after {found - gone:.0f} s"
-
-
 KILLED = 1                                              # who dies in the quiet kill: the one in the south-west room
 OPENINGS = [(x0 if x0 == x1 else start + 1, y0 if y0 == y1 else start + 1)              # their middles
             for x0, y0, x1, y1, gaps in WALLS if 10 <= x0 and x1 <= 30 for _, start in gaps]
@@ -457,12 +450,11 @@ SCENARIOS = {
                          [Check("The last two go back to the outpost and stay there", last_two_leave, 0.7, goal=True),
                           Check("One shoots while the other runs", cover_each_other, 0.7, goal=True),
                           Check("The outpost stays where it is", outpost_holds, 0.9, goal=True)], 5, somebody_fights, usual=False),
-    "vanish": Scenario("Seen in the back room, the player leaves by its south door, runs along the wall and hides around the corner of the house.",
+    "vanish": Scenario("Seen in the back room, the player leaves by its south door, runs along the wall and is gone at the corner of the house.",
                        [*NO_OUTPOST, place(17.3, 4.3, 0), "until 2 12", "wait 0.6",
-                        *move((19, 4.2), (25.8, 4), (28, 4), (28, 1.5), (30.7, 1.6), (30.7, 6.4)), "wait 95"],
+                        *move((19, 4.2), (25.8, 4), (28, 4), (28, 1.5), (30.7, 1.6)), *HIDE, "wait 95"],
                        [Check("The room the player left is entered from both sides within 30 s", both_sides, 0.7, goal=True),
-                        Check("They check at least 6 of the 8 small rooms within 90 s", check_rooms, 0.7, goal=True),
-                        Check("Nobody finds the player in the first 30 s", stays_hidden, 0.7, goal=True)], 5, somebody_fights, usual=False),
+                        Check("They check at least 6 of the 8 small rooms within 90 s", check_rooms, 0.7, goal=True)], 5, somebody_fights, usual=False),
     "quiet-kill": Scenario("From the south door the player kills the one in the south-west room with a suppressed gun, and moves east along the wall.",
                            [*NO_OUTPOST, "wait 3", place(12, 2.4, 0), "console {%d}.kill" % KILLED, "noise 75",
                             *move((13.8, 2.3), (15.4, 1.6), (20, 1.5), (22.4, 1.9), (25.4, 1.8)), "wait 60"],

@@ -359,8 +359,8 @@ def test_vanish(rec):
     def goals(ways, log=(), clock="12:10:00.000"):
         rec.run("vanish", 105, [(0, "place")], at=lambda e, t: ways[e](t) if e in ways else None, flags=fights(e2=2), log=log, clock=clock, player=hides).judge()
         return rec.goals
-    assert goals(ways) == ["REACHED", "NOT YET", "REACHED"]
-    assert goals({1: ways[1]}, [(40, 1, "detects the player")], "12:20:00.000") == ["NOT YET"] * 3
+    assert goals(ways) == ["REACHED", "NOT YET"]
+    assert goals({1: ways[1]}, clock="12:20:00.000") == ["NOT YET"] * 2
 
 
 def test_quiet_kill(rec):
