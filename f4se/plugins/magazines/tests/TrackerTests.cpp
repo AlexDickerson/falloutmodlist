@@ -127,6 +127,27 @@ int main()
 		check(tracker.CanReload(gun) && !tracker.Reload(gun), "but reload as usual");
 	}
 	{
+		Tracker tracker;
+		auto    gun = rifle;
+		check(tracker.Slots(gun) == 4, "shows every spare the ammo fills");
+		gun.carried = 75;
+		check(tracker.Slots(gun) == 2, "but none that it can't fill");
+		tracker.Update(gun, false, 0.0f);
+		fire(tracker, gun, 30);
+		reload(tracker, gun);
+		check(tracker.Spares(gun).size() == 1 && tracker.Slots(gun) == 2, "a magazine used in a fight stays as an outline");
+		tracker.Update(gun, false, 6.0f);
+		check(tracker.Slots(gun) == 1, "until the fight is over");
+		gun.carried = 0;
+		gun.loaded = 0;
+		check(tracker.Slots(gun) == 0, "no ammo, no icons");
+		tracker.Update(gun, true, 0.0f);
+		check(tracker.Slots(gun) == 0, "in a fight too");
+		gun.carried = 60;
+		tracker.SetState({});
+		check(tracker.Slots(gun) == 2, "picked up ammo fills magazines");
+	}
+	{
 		const auto within = [](const std::vector<Icons::Shape>& a_shapes) {
 			for (const auto& shape : a_shapes) {
 				for (const auto& contour : shape.contours) {
