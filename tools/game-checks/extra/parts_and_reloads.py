@@ -1,5 +1,6 @@
 """Damage of attachments, shotgun shells and slugs against armor, and reloads with rounds still in the magazine.
 Needs Console Bridge 0.4.2, which lists the attachments of the gun in hand.
+Not measured in the real game yet, so its results do not count.
 
 python check.py --file extra/parts_and_reloads.py ..."""
 import contextlib

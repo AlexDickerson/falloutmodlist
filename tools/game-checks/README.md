@@ -2,7 +2,7 @@
 
 Checks a round of the mod list in the real game, so that Alex only gets what a person has to judge. Each check answers one item of the test page and has the same name.
 
-It starts one copy of the game through [game-slots](../game-slots), goes to the test room with a new character, runs console commands and presses real buttons through the [Console Bridge](../../f4se/plugins/console-bridge) (0.4.1 or newer), and closes the game again. It writes one save per slot, `GameCheck1` and so on, into the test profile's own folder, and loads nothing else.
+It starts one copy of the game through [game-slots](../game-slots), goes to the test room with a new character, runs console commands and presses real buttons through the [Console Bridge](../../f4se/plugins/console-bridge) (0.4.2 or newer), and closes the game again. It writes one save per slot, `GameCheck1` and so on, into the test profile's own folder, and loads nothing else.
 
 ```
 python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name
@@ -58,7 +58,7 @@ A check is a function that measures one thing and returns a sentence with the nu
 
 ## Good to know
 
-- **One `check.py` at a time.** Some of our plugins still log to a folder that all copies share, so a second copy mixes up the lines that checks read. That ends once every plugin logs per copy.
+- **Several `check.py` can run at the same time**, each in its own slot. Every plugin that the checks read logs per copy since December 25, 2026. If yours still logs to the shared folder, run it alone.
 - To test another DLL, claim the whole PC, swap it, release, then run the checks.
 - `--out` must be a new folder. Without `--round`, the checks of the test kit say unknown.
 - All checks share one game, and what one leaves behind stays: after `health-level` the character is level 30, and what is in the inventory stays there. Put back what you change, for example with `with game.stats("strength"):`.
