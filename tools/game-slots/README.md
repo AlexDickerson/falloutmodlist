@@ -37,6 +37,6 @@ It needs AITestRunner 0.4.1 and Console Bridge 0.3.0. The character is a default
 
 Mod Organizer runs only once and gives its files only to programs that it started. So the first test starts it with a small host, `game.py host`, and the host starts copies for every thread, one at a time. It closes after a minute without work, and Mod Organizer's selected profile is put back.
 
-Claims are in `state.json`, next to the script or in the folder that `--state` names. `config.json` in that folder needs `manager` (ModOrganizer.exe), `loader` (f4se_loader.exe) and `logs` (the F4SE log folder), and can change the values at the top of `game.py`.
+Claims are in `state.json`, next to the script or in the folder that `--state` names. `config.json` in that folder needs `manager` (ModOrganizer.exe), `loader` (f4se_loader.exe) and `logs` (the F4SE log folder). If `python` comes from the Microsoft Store it also needs `python`, the path of another Python's pythonw.exe. It can change the values at the top of `game.py`.
 
 `python -m pytest test_game.py` tests it without Windows or the game.
