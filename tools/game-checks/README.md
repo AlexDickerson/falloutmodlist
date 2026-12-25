@@ -12,7 +12,8 @@ On Alex's PC, `python` is the one from the Microsoft Store, 3.12.
 
 - `--round` is the round's file, which says what the test kit holds.
 - `--only health-500,burst-three` runs some of them.
-- `--file my_checks.py` adds the checks in a file of your own, see below. Without `--only`, it runs those, `util-load` and `plugins`.
+- `--file my_checks.py` adds the checks in a file of your own, see below. Without `--only`, it runs those, `util-load` and `plugins`. Give it several times to test changes of several threads in one go, and add `--full` for the usual checks as well.
+- `--copies 4` shares the checks between up to four copies of the game, see below.
 - `--wait 120` is how many minutes it queues for a free copy of the game before it gives up with exit code 2. 120 is the default.
 - `--prove` also breaks each thing on purpose, to see whether its check notices. Do this for every new or changed check. Until one has noticed its fault in the real game, its results don't count.
 
@@ -28,6 +29,30 @@ On Alex's PC, `python` is the one from the Microsoft Store, 3.12.
 Exit code 0: all passed. 1: something failed. 2: someone else has the PC. 3: nothing failed, but a check said unknown or didn't notice its fault.
 
 After an install, `util-load` and `plugins` cover starting, crashes and the logs of our own plugins. A plugin that writes a warning or an error to its log fails the round.
+
+## Several copies
+
+The full set for a round:
+
+```
+python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name --file extra/parts_and_reloads.py --full --copies 4
+```
+
+- Each copy has its own claim and starts as soon as its slot is free. Every copy takes the next check that nobody has, so it also works with fewer slots. One that is still waiting when nothing is left gives up.
+- `util-load` and `plugins` run in every copy, and the worst result counts. Everything else runs once.
+- The results end up in one `results.json`. Each copy's logs are in `copy-1` and so on. A failure says which copy it was.
+- The longest checks go first, by the times of the last run. They are kept in `seconds.json` in the game-slots folder.
+- If a copy crashes, that counts as a failed `util-load`, its current check says unknown, and the other copies do the rest.
+- A few checks take one copy. More would only be starting games, which takes over a minute each.
+
+`@check` takes four more settings for this:
+
+| Setting | For a check that |
+| --- | --- |
+| `group="kit"` | depends on another one. Those of a group run in one copy, in their order |
+| `last=True` | changes the game so much that it has to come after the others |
+| `alone=True` | changes something that all copies share, such as a setting in MCM. It waits until no other copy of the same run plays. Copies of other runs aren't held back |
+| `fresh=True` | needs the game as it started, before the save is loaded |
 
 ## Add a check
 
@@ -75,7 +100,7 @@ python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series 
 
 - It takes the window of the copy that this call started, never the screen or another window, and doesn't bring it to the front. It needs Pillow, which the Python from the Microsoft Store has on Alex's PC.
 - All pictures of guns are taken at the same spot, at noon under a clear sky, looking up at it. The files are called `<item>--<subject>--<pose>.jpg`, and `notes.txt` says for each what was in hand, with its attachments.
-- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `preview` shows an item as a container does.
+- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `reload` gives eight pictures from a reload in slow motion, `fire` six from the moment of a shot, `empty` one after the last round, and `side` one of the player in third person. `preview` shows an item as a container does.
 - `parts` are fitted first. Without them, a gun has the random attachments it comes with. `without` names attachments it must not come with, such as a scope that no other part replaces. `wear` goes over the Vault 111 Jumpsuit.
 - Exit code 0: all pictures are there. 2: someone else has the PC. 3: some are missing, and `notes.txt` says why.
 
@@ -84,10 +109,11 @@ python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series 
 - **Several `check.py` can run at the same time**, each in its own slot. Every plugin that the checks read logs per copy since December 25, 2026. If yours still logs to the shared folder, run it alone.
 - To test another DLL, claim the whole PC, swap it, release, then run the checks.
 - `--out` must be a new folder. Without `--round`, the checks of the test kit say unknown.
-- All checks share one game, and what one leaves behind stays: after `health-level` the character is level 30, and what is in the inventory stays there. Put back what you change, for example with `with game.stats("strength"):`.
+- The checks of a copy share one game, and what one leaves behind stays: after `health-level` the character is level 30, and what is in the inventory stays there. Put back what you change, for example with `with game.stats("strength"):`.
+- The character starts with Agility, Intelligence and Endurance at 5, because reload speed and action points depend on them. A check that wants other values sets them itself.
 - Before each check, the player goes to a clear spot, in first person and facing a wall three meters away. `game.ready(OPEN)` faces 25 m of open floor instead. Next to a workbench, the key that draws a gun uses the workbench.
 - In third person, shots go past a target that is close, and the gun stays in a ready pose (state 5) for about five seconds after a shot. `game.view("Third")` switches to it.
-- All checks with `--prove` take about 25 minutes.
+- All checks with `--prove` take about 25 minutes in one copy.
 - After the barrel checks with the Whalegun and Tina's gun, shots went anywhere, although the player looked at the target. `game.reload()` put that right. The cause isn't known: 32 changes between the M4A1 and the HK G3, or 16 fitted parts, did no harm.
 - A new gun brings a few loose rounds. `game.hold` sets the ammo after that.
 - Getting some items, such as the HK G11, opens a view of it on the whole screen and pauses the game. `game.ready()` closes it.

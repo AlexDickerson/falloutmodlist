@@ -15,6 +15,7 @@ import contextlib
 import hashlib
 import json
 import os
+import random
 import re
 import secrets
 import shutil
@@ -74,13 +75,16 @@ def locked(path):
         if os.name == "nt":
             import msvcrt
             f.seek(0)
-            for attempt in range(6):
+            # Windows itself would try only once a second, and with many calls at a time some then never get their turn.
+            deadline = time.monotonic() + 180
+            while True:
                 try:
-                    msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)       # tries for ten seconds
+                    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
                     break
                 except OSError:
-                    if attempt == 5:
+                    if time.monotonic() > deadline:
                         raise Trouble("another call of this tool holds the lock and doesn't finish") from None
+                    time.sleep(random.uniform(0.01, 0.06))
             try:
                 yield
             finally:
@@ -291,7 +295,9 @@ class Slots:
                 found[key] = known[2]
         self.folder.mkdir(parents=True, exist_ok=True)
         cache_file.write_text(json.dumps(cache), encoding="utf-8")
-        return {"version": hashlib.md5(json.dumps(sorted(found.items())).encode()).hexdigest()[:8], "files": found}
+        # Python 3.12 and 3.14 spell the same folder differently, so the number doesn't depend on upper and lower case.
+        spelled = sorted((name.lower(), md5) for name, md5 in found.items())
+        return {"version": hashlib.md5(json.dumps(spelled).encode()).hexdigest()[:8], "files": found}
 
     # ------------------------------------------------------------ Mod Organizer
     def ini(self):

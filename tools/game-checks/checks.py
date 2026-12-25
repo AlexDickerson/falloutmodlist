@@ -32,6 +32,9 @@ class Check:
     left: str = ""      # what a person still has to look at, if the check doesn't cover it all
     controls: bool = True       # start it at the clear spot, with no menu open
     fresh: bool = False         # run it before the save is loaded, in the game as it started
+    group: str = ""     # checks with the same group stay together, in this order, when several copies share the work
+    last: bool = False          # it changes the game so much that it comes after all the others
+    alone: bool = False         # it changes something that all copies share, so no other copy of the same run may play meanwhile
 
 
 CHECKS = []
@@ -239,7 +242,7 @@ def counts(game, kit):
     return {(e["plugin"], e["id"]): int(game.number(f"player.getitemcount {game.form(e['plugin'], e['id'])}")) for e in kit}
 
 
-@check("test-kit", fault=not_in_kit)
+@check("test-kit", fault=not_in_kit, group="kit", last=True)
 def test_kit(game, kit):
     if not kit:
         raise CantTell("this round has no kit")
@@ -251,7 +254,7 @@ def test_kit(game, kit):
     return f"The button gives all {len(kit)} items of this round in the right number."
 
 
-@check("test-kit-again", fault=wrong_item(BUTTON, ("Fallout4.esm", "000014")))
+@check("test-kit-again", fault=wrong_item(BUTTON, ("Fallout4.esm", "000014")), group="kit", last=True)
 def test_kit_again(game, kit):
     if not kit:
         raise CantTell("this round has no kit")
@@ -298,7 +301,7 @@ def m4(game, rounds=600):
 
 
 def mp5(game):
-    """It has all three modes. The M4A1 has no burst."""
+    """It has all three modes."""
     return game.hold(game.form(*MP5), game.form(*SMG_AMMO), 600)
 
 
@@ -322,7 +325,7 @@ def modes_mp5(game, kit):
 @check("recv-m4", fault=wrong_mode("full auto", "3-round burst"))
 def modes_m4(game, kit):
     m4(game)
-    return has_modes(game, "M4A1", "semi", "full auto")
+    return has_modes(game, "M4A1", "semi", "burst", "full auto")
 
 
 @check("burst-switch", fault=wrong_mode("burst", "A mode it doesn't have"),
@@ -383,16 +386,16 @@ def others(game, kit):
 @check("few-magazines", fault=replaced("carry", lambda carry: lambda item, count: carry(item, count + 90)))
 def magazines(game, kit):
     game.run(f"player.unequipitem {game.form(*M4)}", "!wait 2")      # it logs a gun when it is taken in hand
-    gun = m4(game, 75)
+    gun = m4(game, 45)      # one spare magazine, which even a player without a rig may carry
     game.run("!wait 1")
     said = re.findall(r"in hand: .*?(\d+) carried, (\d+) magazines shown", game.log("Magazines") or "")
     if not said:
         raise CantTell("Magazines logged no count")
     carried, shown = map(int, said[-1])
-    wanted = -(-(75 - gun["capacity"]) // gun["capacity"])
-    if (carried, shown) != (75, wanted):
-        raise Wrong(f"With 75 rounds, the counter works with {carried} rounds and shows {shown} magazines instead of {wanted}.")
-    return f"With 75 rounds and {gun['capacity']} in the gun, the counter shows {shown} magazines."
+    wanted = -(-(45 - gun["capacity"]) // gun["capacity"])
+    if (carried, shown) != (45, wanted):
+        raise Wrong(f"With 45 rounds, the counter works with {carried} rounds and shows {shown} spare magazines instead of {wanted}.")
+    return f"With 45 rounds and {gun['capacity']} in the gun, the counter shows {shown} spare magazine(s)."
 
 
 # ---------------------------------------------------------------- damage
