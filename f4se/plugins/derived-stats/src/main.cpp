@@ -9,6 +9,8 @@
 //            humans), times 0.75 in combat, so a bigger maximum would also refill faster.
 //   Results are kept until a value they depend on changes. Every value has a list of those that depend on it, and
 //   Endurance's list has only health on it.
+//   0xDBEA80 takes a weapon in hand and gives the animations ReloadSpeedMult: the weapon's own reload speed times 1 + the
+//            value WeapReloadSpeedMult. 0xDF79C0 does the same when that value changes. Nothing else writes it.
 //   The cost of sprinting and the range of enemies on the compass come from game settings.
 namespace
 {
@@ -20,6 +22,8 @@ namespace
 
 	// The game can ask for a stat on any thread, so changed settings replace the whole set at once.
 	std::atomic<std::shared_ptr<const Rules>> rules;  // null until the plugin is ready
+
+	std::atomic<float> tooHeavy{ 0.0f };  // points per second that the armor takes off the refill
 
 	float Read(const char* a_section, const char* a_name, float a_default, float a_max)
 	{
@@ -54,6 +58,12 @@ namespace
 		result.carryPerStrength = Read("CarryWeight", "fPerStrength", result.carryPerStrength, 1000.0f);
 		result.carryPerEndurance = Read("CarryWeight", "fPerEndurance", result.carryPerEndurance, 1000.0f);
 		result.compassPerPerception = Read("Compass", "fPerPerception", result.compassPerPerception, 100.0f);
+		result.reloadPerAgility = Read("Reload", "fPerAgility", result.reloadPerAgility, 20.0f);
+		result.reloadPerIntelligence = Read("Reload", "fPerIntelligence", result.reloadPerIntelligence, 20.0f);
+		result.needLight = Read("Armor", "fLight", result.needLight, 20.0f);
+		result.needMedium = Read("Armor", "fMedium", result.needMedium, 20.0f);
+		result.needHeavy = Read("Armor", "fHeavy", result.needHeavy, 20.0f);
+		result.refillPerMissing = Read("Armor", "fRefillPerMissing", result.refillPerMissing, 100.0f);
 		return result;
 	}
 
@@ -100,23 +110,28 @@ namespace
 		static constexpr std::uint64_t                ID{ 301180 };
 		static constexpr std::array<std::uint8_t, 6> START{ 0x48, 0x8B, 0xC4, 0x53, 0x55, 0x57 };
 
-		static float Hook(RE::Actor* a_actor, const RE::ActorValueInfo* a_info)
+		// Points per second before the weight of armor. The game's own number for anyone but the player.
+		static float WithoutArmor(RE::Actor* a_actor, const RE::ActorValueInfo* a_info, const Rules* a_rules)
 		{
 			const auto perSecond = original(a_actor, a_info);
-			const auto values = RE::ActorValue::GetSingleton();
-			if (perSecond <= 0.0f || !values || a_info != values->actionPoints || !a_actor || a_actor != RE::PlayerCharacter::GetSingleton()) {
+			if (perSecond <= 0.0f || !a_rules) {
 				return perSecond;
 			}
-			const auto current = rules.load();
-			if (!current) {
-				return perSecond;
-			}
+			const auto                  values = RE::ActorValue::GetSingleton();
 			const RE::ActorValueOwner& owner = *a_actor;
 			// The same two values the game multiplies. The base rate leaves out chems and perks, so those still count.
-			return perSecond * current->RefillFactor(
+			return perSecond * a_rules->RefillFactor(
 								   owner.GetActorValue(*values->agility),
 								   owner.GetPermanentActorValue(*values->actionPoints),
 								   owner.GetBaseActorValue(*values->restoreAPRate));
+		}
+
+		static float Hook(RE::Actor* a_actor, const RE::ActorValueInfo* a_info)
+		{
+			const auto values = RE::ActorValue::GetSingleton();
+			const bool mine = values && a_info == values->actionPoints && a_actor && a_actor == RE::PlayerCharacter::GetSingleton();
+			const auto current = mine ? rules.load() : nullptr;
+			return Rules::Under(WithoutArmor(a_actor, a_info, current.get()), current ? tooHeavy.load() : 0.0f).refill;
 		}
 
 		static inline decltype(&Hook) original{ nullptr };
@@ -236,6 +251,173 @@ namespace
 			current->Refill(agility), current->sprintCost, owner.GetActorValue(*values->carryWeight), current->compassPerPerception * perception);
 	}
 
+	const RE::BGSKeyword* Keyword(RE::TESFormID a_id)
+	{
+		return RE::TESForm::GetFormByID<RE::BGSKeyword>(a_id);
+	}
+
+	bool HasKeyword(const RE::BGSKeywordForm& a_keywords, const RE::BGSKeyword* a_keyword)
+	{
+		for (std::uint32_t i = 0; a_keyword && a_keywords.keywords && i < a_keywords.numKeywords; ++i) {
+			if (a_keywords.keywords[i] == a_keyword) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// Goes by the gun itself and not by its attachments, so incendiary rounds don't make a rifle an energy gun.
+	bool IsEnergyGun(const RE::TESObjectWEAP& a_gun)
+	{
+		static const auto laser = Keyword(0x092A84);
+		static const auto plasma = Keyword(0x092A85);
+		static const auto ballistic = Keyword(0x092A86);
+		if (HasKeyword(a_gun, laser) || HasKeyword(a_gun, plasma)) {
+			return true;
+		}
+		// Flamers, the Cryolator, the Gamma Gun and the like only have a damage type.
+		const auto types = a_gun.weaponData.damageTypes;
+		return !HasKeyword(a_gun, ballistic) && types && std::ranges::any_of(*types, [](const auto& a_type) { return a_type.second.i > 0; });
+	}
+
+	RE::BGSObjectInstance EquippedGun(const RE::Actor& a_player)
+	{
+		// Thrown weapons sit in another equip index.
+		static const REL::Relocation<const RE::BGSEquipIndex*> gunIndex{ REL::ID(1148511) };
+
+		if (const auto process = a_player.currentProcess; process && process->middleHigh) {
+			const RE::BSAutoLock lock{ process->middleHigh->equippedItemsLock };
+			for (const auto& equipped : process->middleHigh->equippedItems) {
+				if (equipped.equipIndex.index == gunIndex->index && equipped.item.object && equipped.item.object->IsWeapon()) {
+					return equipped.item;
+				}
+			}
+		}
+		return RE::BGSObjectInstance{ nullptr, nullptr };
+	}
+
+	void UpdateReload(RE::PlayerCharacter& a_player, const RE::ActorValue& a_values, const Rules& a_rules)
+	{
+		static const RE::BSFixedString VARIABLE{ "ReloadSpeedMult" };
+		static float                   written = 0.0f;
+
+		const auto item = EquippedGun(a_player);
+		const auto gun = static_cast<const RE::TESObjectWEAP*>(item.object);
+		if (!gun) {
+			return;
+		}
+		const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(item.instanceData.get());
+		const auto& data = instance ? *instance : gun->weaponData;
+		if (data.type != RE::WEAPON_TYPE::kGun) {
+			return;
+		}
+		RE::IAnimationGraphManagerHolder& graph = a_player;
+		float                             now = 0.0f;
+		if (!graph.GetGraphVariableFloat(VARIABLE, now)) {
+			return;
+		}
+
+		const RE::ActorValueOwner& owner = a_player;
+		const bool                 energy = IsEnergyGun(*gun);
+		const auto                 stat = owner.GetActorValue(energy ? *a_values.intelligence : *a_values.agility);
+		const auto                 factor = a_rules.ReloadSpeed(stat, energy ? a_rules.reloadPerIntelligence : a_rules.reloadPerAgility);
+		const auto                 plain = data.reloadSpeed * (1.0f + owner.GetActorValue(*a_values.weapReloadSpeedMult));
+		const auto                 wanted = plain * factor;
+
+		// Only replaces what the game or this plugin wrote. If something else changes the speed, such as a slower reload
+		// from another plugin, that stays.
+		const auto same = [](float a_left, float a_right) { return std::abs(a_left - a_right) < 0.0005f; };
+		if (same(now, wanted) || (!same(now, plain) && !same(now, written))) {
+			return;
+		}
+		if (graph.SetGraphVariableFloat(VARIABLE, wanted)) {
+			written = wanted;
+			REX::INFO("{} [{:08X}]: {}, {} {:g}, reload speed {:.2f} x {:.2f}", RE::TESFullName::GetFullName(*gun), gun->GetFormID(),
+				energy ? "energy" : "ballistic", energy ? "Intelligence" : "Agility", stat, plain, factor);
+		}
+	}
+
+	float ArmorOn(const RE::PlayerCharacter& a_player)
+	{
+		constexpr std::uint32_t SLOTS = 32;
+
+		const auto biped = a_player.biped;  // keeps it alive while we read
+		if (!biped || RE::PowerArmor::ActorInPowerArmor(a_player)) {
+			return 0.0f;
+		}
+		std::array<ArmorPiece, SLOTS>         pieces;
+		std::array<const RE::TESForm*, SLOTS> seen{};
+		std::size_t                           count = 0;
+		for (std::uint32_t slot = 0; slot < SLOTS; ++slot) {
+			const auto& worn = biped->object[slot].parent;
+			if (!worn.object || !worn.object->Is(RE::ENUM_FORM_ID::kARMO)) {
+				continue;
+			}
+			// One piece can fill several slots.
+			const auto i = static_cast<std::size_t>(std::ranges::find(seen.begin(), seen.begin() + count, worn.object) - seen.begin());
+			if (i == count) {
+				const auto instance = static_cast<const RE::TESObjectARMO::InstanceData*>(worn.instanceData.get());
+				seen[i] = worn.object;
+				pieces[i].rating = static_cast<float>((instance ? *instance : static_cast<const RE::TESObjectARMO*>(worn.object)->armorData).rating);
+				++count;
+			}
+			pieces[i].slots |= 1u << slot;
+		}
+		return ArmorWorn(std::span{ pieces.data(), count });
+	}
+
+	void UpdateArmor(RE::PlayerCharacter& a_player, const RE::ActorValue& a_values, const Rules& a_rules, float a_seconds)
+	{
+		static float untilCheck = 0.0f;
+		static float lastNeeded = 0.0f;
+		static float lastEndurance = 0.0f;
+
+		RE::ActorValueOwner& owner = a_player;
+		if (untilCheck -= a_seconds; untilCheck <= 0.0f) {
+			untilCheck = 0.25f;
+			const auto armor = ArmorOn(a_player);
+			const auto needed = a_rules.Needed(armor);
+			const auto endurance = owner.GetActorValue(*a_values.endurance);
+			tooHeavy = a_rules.TooHeavy(endurance, needed);
+			if (needed != lastNeeded || endurance != lastEndurance) {
+				REX::INFO("armor {:g} needs Endurance {:g} of {:g}: {:g} AP less per second", armor, needed, endurance, tooHeavy.load());
+				if (tooHeavy > 0.0f && needed > lastNeeded) {
+					const auto text = std::format("This armor is too heavy for you. Endurance {:g} of {:g}.", endurance, needed);
+					RE::SendHUDMessage::ShowHUDMessage(text.c_str(), nullptr, true, false);
+				}
+				lastNeeded = needed;
+				lastEndurance = endurance;
+			}
+		}
+		if (tooHeavy <= 0.0f) {
+			return;
+		}
+		const auto refill = Regeneration::WithoutArmor(&a_player, a_values.actionPoints, &a_rules);
+		const auto left = owner.GetActorValue(*a_values.actionPoints);
+		const auto drain = std::min(Rules::Under(refill, tooHeavy).drain * a_seconds, left);
+		if (drain > 0.0f) {
+			// How the game charges for holding breath with a scope.
+			owner.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, *a_values.actionPoints, -drain);
+		}
+	}
+
+	// Runs on the main thread each frame the game isn't paused.
+	struct PlayerUpdate
+	{
+		static void Hook(RE::PlayerCharacter* a_player, float a_seconds)
+		{
+			original(a_player, a_seconds);
+			const auto current = rules.load();
+			const auto values = RE::ActorValue::GetSingleton();
+			if (current && values && !a_player->IsDead(false)) {
+				UpdateReload(*a_player, *values, *current);
+				UpdateArmor(*a_player, *values, *current, a_seconds);
+			}
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
 	// MCM opens from the pause menu and saves each change right away.
 	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
@@ -264,6 +446,8 @@ namespace
 		if (const auto ui = RE::UI::GetSingleton()) {
 			ui->RegisterSink(&menuSink);
 		}
+		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
+		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 		REX::INFO("ready");
 	}
 

@@ -5,7 +5,7 @@ One key switches the gun in hand to the next ammo type you carry for it and relo
 - **B** goes through the types in list order and skips any you have none of. The new ammo's name and count show on screen.
 - Loaded rounds are not lost. The game takes a round from the inventory only when it is fired.
 - The choice is remembered per type of gun, not per copy, and is stored in the F4SE save file. Equipping that gun again loads the same ammo. If you have run out of it, the gun uses its standard ammo.
-- The key does nothing while the gun is holstered, firing or reloading, or while the game is paused.
+- The key does nothing while the gun is holstered, firing or reloading, or while the game is paused. If the game refuses to reload at that moment, such as during a bash, the gun keeps its ammo and rounds.
 - It only applies to the player. NPCs keep using each gun's standard ammo.
 
 Change the key in `F4SE/Plugins/AmmoSwitch.ini`. It is read when the game starts.
