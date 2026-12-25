@@ -1,0 +1,135 @@
+part	x	y	z	gun	name
+that gun of the wasteland.esp:000070	0	-8	0	.223 Pistol	mod_223pistol_Scope_Glowsights1
+that gun of the wasteland.esp:000074	0	-8	0	.223 Pistol	mod_223pistol_Scope_Glowsights2
+that gun of the wasteland.esp:000F9C	0	-8	0	.223 Pistol	mod_223pistol_Scope_Irons
+aalpha12.esp:0000D5	0	0	-0.29	AA-12	mod_AAlpha12_Reflex08
+aalpha12.esp:0008A8	0	-5.53	0	AA-12	mod_AAlpha12_IronSight
+tactical acr.esp:000043	0	0	-0.97	ACR	mod_ACR_Sight_MBUS_Blk
+tactical acr.esp:000044	0	0	-0.97	ACR	mod_ACR_Sight_MBUS_FDE
+tactical acr.esp:00006A	0	0	-0.97	ACR	mod_ACR_Sight_CompM4S
+tactical acr.esp:000083	0	0	-0.97	ACR	mod_ACR_Sight_T2Short
+tactical acr.esp:000089	0	0	-0.97	ACR	mod_ACR_Sight_T2Tall
+tactical acr.esp:00008D	0	0	-0.97	ACR	mod_ACR_Sight_EXPS3_FDE
+tactical acr.esp:00008F	0	0	-0.97	ACR	mod_ACR_Sight_EXPS3_Blk
+tactical acr.esp:000095	0	0	-0.97	ACR	mod_ACR_Sight_Romeo1
+tactical acr.esp:000099	0	0	-0.97	ACR	mod_ACR_Sight_K624i
+tactical acr.esp:0000D2	0	0	-0.97	ACR	mod_ACR_Sight_HS510C
+tactical acr.esp:0000D4	0	0	-0.97	ACR	mod_ACR_Sight_HAMR
+tactical acr.esp:0000D8	0	0	-0.97	ACR	mod_ACR_Sight_HAMR_DP
+tactical acr.esp:0000F0	0	0	-0.97	ACR	mod_ACR_Sight_LCO
+tactical acr.esp:0000F6	0	0	-0.97	ACR	mod_ACR_Sight_TA02
+tactical acr.esp:00010B	0	0	-0.97	ACR	mod_ACR_Sight_RMR
+tactical acr.esp:00010D	0	0	-0.97	ACR	mod_ACR_Sight_UH1-G33
+tactical acr.esp:00013B	0	0	-0.97	ACR	mod_ACR_Sight_CompM5
+tactical acr.esp:000150	0	0	-0.97	ACR	mod_ACR_Sight_ELCAN_Blk
+tactical acr.esp:000152	0	0	-0.97	ACR	mod_ACR_Sight_ELCAN_FDE
+tactical acr.esp:00017B	0	0	-0.97	ACR	mod_ACR_Sight_KAC
+[cod]bo6_aeasy.esp:000009	0	8.02	0	AEK-973	[Sights] Standard
+[cod]bo6_aeasy.esp:0000EF	0	-5.09	0	AEK-973	[Sights] Pinpoint Hybrid
+mw1akilo47.esp:000295	0	0	2.07	AK-103, AK-47, AK-74, AKM, RPK	[Sights] Microflex LED
+mw1akilo47.esp:00000C	0	8.23	0	AK-103, AK-47, AK-74, AKM, RPK, Type 56	[Sights] Standard
+zenit.esp:000159	0	0	2.82	AK-12, AKM	mod_AK_Scope_Pilad_Handguard
+zenit.esp:00015A	0	0	2.42	AK-12, AKM	mod_AK_Scope_Pilad_Handguard_Ultimak
+zenit.esp:00038A	0	9	0	AK-74M	mod_AK_IronSight
+combinedarmsnv.esp:047466	0	12.01	0	AKM	mod_AKM_Scope_1IronSight
+mwvalpha.esp:00010C	0	0	2.01	AS Val	[Sights] Cronen LP945 Mini Reflex
+cwraffica.esp:0000F8	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightDotBig
+cwraffica.esp:0005E8	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightsIron
+cwraffica.esp:0005E9	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightsIronGlow
+cwraffica.esp:000BAF	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightHoloBig
+cwraffica.esp:000BB0	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightReflexBig
+cwraffica.esp:000E32	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightReflex
+cwraffica.esp:000E33	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightHolo
+cwraffica.esp:000E34	0	-8	0	Beretta 93R	00CWmod_B93R_Scope_SightDot
+combinedarmsnv.esp:00A947	0	-8	0	Beretta M9	mod_M9A1_Scope_0IronSights
+combinedarmsnv.esp:00B0ED	0	-8	0	Beretta M9	mod_M9A1_Scope_2MicroT1
+combinedarmsnv.esp:00B0EE	0	-8	0	Beretta M9	mod_M9A1_Scope_3Barska
+combinedarmsnv.esp:00B0EF	0	-8	0	Beretta M9	mod_M9A1_Scope_4Kobra
+combinedarmsnv.esp:00B0F0	0	-8	0	Beretta M9	mod_M9A1_Scope_5Holosun
+combinedarmsnv.esp:00B0F1	0	-8	0	Beretta M9	mod_M9A1_Scope_6Eotech
+combinedarmsnv.esp:00B0F6	0	-8	0	Beretta M9	mod_M9A1_Scope_1EmissiveSights
+folon_bren_addon.esp:000816	0	-6.83	0	Bren Mk1	mod_Bren_Scope_SightsRearIron
+cwauto5.esp:000ACF	0	-5.31	0	Browning Auto-5	00CWmod_Auto5_Scope_SightsIron
+cwauto5.esp:000AD0	0	-6.99	0	Browning Auto-5	00CWmod_Auto5_Scope_SightsIronGlow
+cw9mmpistol.esp:000747	0	-8	0	Browning Hi-Power	00CWmod_BHP_Scope_SightsIron
+cw9mmpistol.esp:00075C	0	-8	0	Browning Hi-Power	00CWmod_BHP_Scope_SightsGlow
+cw9mmpistol.esp:000EF6	0	-8	0	Browning Hi-Power	00CWmod_BHP_Scope_SightsReflexMicro
+cw9mmpistol.esp:000EF7	0	-8	0	Browning Hi-Power	00CWmod_BHP_Scope_SightsDotMicro
+cw9mmpistol.esp:000EF8	0	-8	0	Browning Hi-Power	00CWmod_BHP_Scope_SightsHoloMicro
+dakswedishk.esp:00000D	0	9.26	0	Carl Gustaf m/45	00Dakmod_SwedishK_Scope_SightsIron
+dakswedishk.esp:000023	0	7.58	0	Carl Gustaf m/45	00Dakmod_SwedishK_Scope_SightsIronGlow
+dakswedishk.esp:000037	0	13.39	0	Carl Gustaf m/45	00Dakmod_SwedishK_Scope_SightReflex
+dakswedishk.esp:000038	0	12.32	0	Carl Gustaf m/45	00Dakmod_SwedishK_Scope_SightHolo
+d50ae.esp:000810	0	-8	0	Deagle .50 AE	mod_D50AE_Scope_SightsIron
+dakfr2.esp:000007	0	17.46	0	FR F2	00Dakmod_FR2_Scope_SightsIron
+dakfr2.esp:000041	0	17.46	0	FR F2	00Dakmod_FR2_Scope_SightsGlow
+sidearms of the wasteland.esp:0000AE	0	-8	0	Glock 85	ColtClassicPlasma_Scope_ironsights
+cwplasmadefender.esp:0009D7	0	-8	0	Glock 86	00CWmod_PlasDef_Scope_SightsIron
+cwplasmadefender.esp:0009D8	0	-8	0	Glock 86	00CWmod_PlasDef_Scope_SightsIronGlow
+escape from boston - g36.esp:000010	0	0	1.73	HK G36	mod_G36_Sight_RMR-Short
+escape from boston - g36.esp:00026B	0	0	1.86	HK G36	mod_G36_Sight_XPS2_FDE
+f4cw10mmsmg.esp:000F9E	0	-5.2	0	HK MP9	mod_CW10mmSMG_Scope_SightsIron
+dakhomemadevityaz.esp:000006	0	-4.55	0	Handmade Assault SMG	00Dakmod_HandmadeSMG_Scope_SightsIron
+dakhomemadevityaz.esp:000047	0	-5.48	0	Handmade Assault SMG	00Dakmod_HandmadeSMG_Scope_HoloScrap
+dakhomemadevityaz.esp:00004F	0	-4.55	0	Handmade Assault SMG	00Dakmod_HandmadeSMG_Scope_SightsIronGlow
+pulsecarbine.esp:00000A	0	11.58	0	Institute Pulse Carbine	mod_pulsecarbine_Scope_SightsIron
+pulsecarbine.esp:000010	0	9.32	0	Institute Pulse Carbine	mod_pulsecarbine_Scope_SightReflex
+l96a1.esp:000022	0	8.01	0	L96A1	mod_L96A1_Scope_Aimpoint
+l96a1.esp:00002A	0	11.29	0	L96A1	mod_L96A1_Scope_Rheinmetall
+l96a1.esp:00002B	0	10.57	0	L96A1	mod_L96A1_Scope_Atlas
+l96a1.esp:00002C	0	10.57	0	L96A1	mod_L96A1_Scope_Atlas_OFF
+l96a1.esp:00009C	0	10.49	0	L96A1	mod_L96A1_Scope_Trijicon
+cw-nvlmg.esp:000218	0	-6.33	0	M244	00CWmod_NVLMG_Scope_SightsIronGlow
+cw-nvlmg.esp:0008E0	0	-4.66	0	M244	00CWmod_NVLMG_Scope_SightsIron
+mwiim4.esp:00000C	0	-4.81	0	M4A1	SightsStandardDUPLICATE001
+mwimgolf34.esp:000808	0	15.91	0	MG 34	[Sights] Standard
+cwvarmintrifle.esp:0005E7	0	-5.61	0	Marlin 22 40	00CWmod_VarmintRifle_Scope_SightsIronGlow
+cwvarmintrifle.esp:000679	0	-5.61	0	Marlin 22 40	00CWmod_VarmintRifle_Scope_SightsIron
+mcmillancs5.esp:00080D	0	-6.39	0	McMillan CS5	mod_CS5_Scope_SightsGlow
+mcmillancs5.esp:00080E	0	-6.39	0	McMillan CS5	mod_CS5_Scope_SightsIron
+m590vv.esp:000812	0	-3	0	Mossberg 590	mod_M590_Scope_SightsIron
+spadia_amr.esp:000066	0	-4.89	0	PGM Hecate II	Spadey01_mod_AMR_Scope_SightsIron
+spadia_amr.esp:000067	0	-6.57	0	PGM Hecate II	Spadey01_mod_AMR_Scope_SightsGlow
+spadia_amr.esp:00009A	0	-6.57	0	PGM Hecate II	Spadey01_mod_AMR_Scope_SightsGlowWhite
+dakrevolverrifle.esp:000007	0	7.72	0	Pieper M1893	00Dakmod_RevolverRifle_Scope_SightsIron
+dakrevolverrifle.esp:000026	0	8.23	0	Pieper M1893	00Dakmod_RevolverRifle_Scope_SightsImprovedIron
+dakrevolverrifle.esp:000038	0	8.15	0	Pieper M1893	00Dakmod_RevolverRifle_Scope_ReflexSight
+dakrevolverrifle.esp:000039	0	7.41	0	Pieper M1893	00Dakmod_RevolverRifle_Scope_HoloSight
+dakrevolverrifle.esp:000047	0	7.72	0	Pieper M1893	00Dakmod_RevolverRifle_Scope_SightsIronGlow
+22pack.esp:000099	0	-8	0	Ruger MK III	mod_22Pistol_Scope_SightsIron
+sigsauerp320.esp:0000AF	0	0	1.01	SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_1PRO
+sigsauerp320.esp:0000B0	0	0	1.01	SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_1PRO_FDE
+sigsauerp320.esp:0000B6	0	0	1	SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_Zero
+sigsauerp320.esp:0000B7	0	0	1	SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_Zero_FDE
+combinedarmsnv.esp:0B1BF7	0	13.91	0	SPAS-12	mod_SPAS-12_Scope_1IronSights
+daksw59.esp:00000E	0	-8	0	Smith & Wesson Model 59	00Dakmod_SW59_Scope_SightsIron
+daksw59.esp:000030	0	-8	0	Smith & Wesson Model 59	00Dakmod_SW59_Scope_SightsIronsGlow
+daksw59.esp:000034	0	-8	0	Smith & Wesson Model 59	00Dakmod_SW59_Scope_DotSight
+suomipp.esp:0008A4	0	8.79	0	Suomi KP-31	mod_Suomi_Scope_SightsIron
+suomipp.esp:0008FD	0	8.79	0	Suomi KP-31	mod_Suomi_Scope_Glow
+suomipp.esp:0008FE	0	7.82	0	Suomi KP-31	mod_Sight_Aimpoint_T1
+suomipp.esp:0008FF	0	7.21	0	Suomi KP-31	mod_Sight_Barska
+suomipp.esp:000900	0	7.29	0	Suomi KP-31	mod_Sight_C-More
+suomipp.esp:000901	0	7.41	0	Suomi KP-31	mod_Sight_DeltaPoint
+suomipp.esp:000902	0	7.08	0	Suomi KP-31	mod_Sight_EXPS3
+suomipp.esp:000903	0	7.65	0	Suomi KP-31	mod_Sight_SSR3
+suomipp.esp:000904	0	7.84	0	Suomi KP-31	mod_Sight_SRS02
+suomipp.esp:000905	0	6.21	0	Suomi KP-31	mod_Sight_UltraShot
+suomipp.esp:00090E	0	7.02	0	Suomi KP-31	mod_Sight_Eotech
+suomipp.esp:000916	0	6.75	0	Suomi KP-31	mod_Sight_Kobra
+suomipp.esp:000917	0	7.08	0	Suomi KP-31	mod_Sight_OKP7
+combinedarmsnv.esp:006CA1	0	-8	0	TT-33 Tokarev	mod_Tokarev_Scope_1IronSights
+combinedarmsnv.esp:007BEF	0	-8	0	TT-33 Tokarev	mod_Tokarev_Scope_2MicroT1
+combinedarmsnv.esp:008A85	0	-8	0	TT-33 Tokarev	mod_Tokarev_Scope_3Barska
+combinedarmsnv.esp:008A86	0	-8	0	TT-33 Tokarev	mod_Tokarev_Scope_4Kobra
+combinedarmsnv.esp:008A87	0	-8	0	TT-33 Tokarev	mod_Tokarev_Scope_6Eotech
+combinedarmsnv.esp:008A88	0	-8	0	TT-33 Tokarev	mod_Tokarev_Scope_5Holosun
+dakvintagerepeater.esp:000637	0	-4.91	0	Winchester Model 1866	00Dakmod_VintageRepeater_Scope_SightsIronImproved
+dakvintagerepeater.esp:000638	0	-4.91	0	Winchester Model 1866	00Dakmod_VintageRepeater_Scope_SightsIronImprovedGlow
+dakvintagerepeater.esp:000639	0	-4.91	0	Winchester Model 1866	00Dakmod_VintageRepeater_Scope_SightsIronGlow
+dakvintagerepeater.esp:00082B	0	9.21	0	Winchester Model 1866	00Dakmod_VintageRepeater_Scope_SightReflex
+dakvintagerepeater.esp:000F17	0	-4.91	0	Winchester Model 1866	00Dakmod_VintageRepeater_Scope_SightsIron
+t6m_payloadrifle.esp:000626	0	-6.44	0	XM197 Anti-Materiel Rifle	mod_PayloadRifle_Scope_SightsGunnerGlow
+t6m_payloadrifle.esp:000710	0	-4.76	0	XM197 Anti-Materiel Rifle	mod_PayloadRifle_Scope_SightsGunnerIron
+t6m_payloadrifle.esp:000711	0	-5.25	0	XM197 Anti-Materiel Rifle	mod_PayloadRifle_Scope_SightsSTDIron
+t6m_payloadrifle.esp:000884	0	-6.92	0	XM197 Anti-Materiel Rifle	mod_PayloadRifle_Scope_SightsSTDGlow

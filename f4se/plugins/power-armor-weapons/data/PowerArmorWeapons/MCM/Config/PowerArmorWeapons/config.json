@@ -38,6 +38,37 @@
       }
     },
     {
+      "type": "section",
+      "text": "Who can't use small guns in power armor"
+    },
+    {
+      "type": "switcher",
+      "text": "Player",
+      "help": "You can't use guns made for human hands, such as pistols and ordinary rifles, in power armor.",
+      "id": "bPlayer:SmallGuns",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Companions",
+      "help": "Followers in power armor use a bigger gun if they carry one.",
+      "id": "bCompanions:SmallGuns",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Other NPCs",
+      "help": "Humans, ghouls and synths in power armor use a bigger gun if they carry one.",
+      "id": "bNPCs:SmallGuns",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
       "type": "text",
       "text": "Changes apply when you close the pause menu."
     }

@@ -50,7 +50,7 @@ footer{margin:44px 0 40px;color:var(--soft);font-size:15px}footer p+p{margin-top
 <ol id="beats"></ol>
 <section id="delta"><h2>Plan against game</h2><p id="about"></p>
 <table id="dl"><thead></thead><tbody></tbody></table></section>
-<section><h2>What the tests would check</h2><p>Targets are my first guesses. “Today” is Enemy Awareness 0.3.1 in the automatic tests.</p>
+<section><h2>What the tests would check</h2><p>Targets are my first guesses. “Today” comes from the automatic tests: Enemy Awareness 0.4.5 for holing up, 0.3.1 for the rest.</p>
 <table><thead><tr><th>Measure<th>Target<th>Today</tr></thead><tbody id="ms"></tbody></table></section>
 <section><h2>Rules behind all six</h2><div class="two">
 <div><h3>They only know what they saw, heard or were told</h3><p>Every clever move has to follow from that. If a flank only works because they cheat, it's a failed run.</p></div>
@@ -132,11 +132,12 @@ function show(){P=PLAYS.find(p=>'#'+p.id==location.hash)||PLAYS[0];halt();const[
  $('ms').innerHTML=P.measure.map(m=>`<tr>${m.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
  P.beats.forEach((b,i)=>$('beat'+i).onclick=()=>start(...(mode?b.real:b.t)));
  rec=RECORDED[P.id];$('pick').hidden=$('delta').hidden=!rec;$('none').hidden=!!rec||!Object.keys(RECORDED).length;
- if(rec){$('run').innerHTML=rec.runs.map((r,i)=>`<option value="${i}">${r.label}</option>`).join('');
-  $('about').textContent=`${rec.count} recorded runs, ${rec.about.replace(/ v([\d.]+?)\.0$/,' $1')}.${rec.note?' '+rec.note:''}${rec.runs.length>rec.count?' The simulated ones are not from the game: they show the new squad logic on the floor plan, with a player who sits still.':''}`;
-  $('dl').tHead.innerHTML='<tr><th>What should happen<th>Plan'+rec.runs.map(r=>`<th>${r.label}`).join('')+'</tr>';
-  const late=(v,by)=>v===null?'<span class="late">never</span>':v>by+3?`<span class="late">${Math.round(v)} s</span>`:Math.round(v)+' s';
-  $('dl').tBodies[0].innerHTML=P.marks.map((m,i)=>`<tr><td>${m.text}<td>by ${Math.round(m.by)} s${rec.runs.map((r,j)=>`<td data-l="${rec.runs[j].label}: ">`+late(r.marks[i],m.by)).join('')}</tr>`).join('')+P.beats.map((b,i)=>`<tr><td>Average gap to the plan at ${b.real[1]} s<td>0 m${rec.runs.map((r,j)=>`<td data-l="${rec.runs[j].label}: ">`+(r.gaps[i]===null?'':Math.round(r.gaps[i])+' m')).join('')}</tr>`).join('')}
+ if(rec){const builds=[...new Set(rec.runs.map(r=>r.build))],of=b=>rec.runs.filter(r=>r.build==b),mid=v=>{v=v.filter(x=>x!==null).sort((a,b)=>a-b);const h=v.length>>1;return v.length?v.length%2?v[h]:(v[h-1]+v[h])/2:null};
+  $('run').innerHTML=rec.runs.map((r,i)=>`<option value="${i}">${r.label}</option>`).join('');
+  $('about').textContent=`Recorded in the game: ${builds.filter(b=>b!='Simulated').map(b=>`${of(b).length} runs of version ${b}`).join(', ')}. Times are the middle one of the runs that got there.${rec.note?' '+rec.note:''}${builds.includes('Simulated')?' The simulated ones are not from the game: they show the new squad logic on the floor plan, with a player who sits still.':''}`;
+  $('dl').tHead.innerHTML='<tr><th>What should happen<th>Plan'+builds.map(b=>`<th>${b}`).join('')+'</tr>';
+  const late=(v,by)=>{const n=v.filter(x=>x!==null).length,m=mid(v),s=m===null?'never':`${Math.round(m)} s${n<v.length?`, ${n} of ${v.length} runs`:''}`;return m===null||m>by+3?`<span class="late">${s}</span>`:s};
+  $('dl').tBodies[0].innerHTML=P.marks.map((m,i)=>`<tr><td>${m.text}<td>by ${Math.round(m.by)} s${builds.map(c=>`<td data-l="${c}: ">`+late(of(c).map(r=>r.marks[i]),m.by)).join('')}</tr>`).join('')+P.beats.map((b,i)=>`<tr><td>Average gap to the plan at ${b.real[1]} s<td>0 m${builds.map(c=>{const g=mid(of(c).map(r=>r.gaps[i]));return`<td data-l="${c}: ">`+(g===null?'':Math.round(g)+' m')}).join('')}</tr>`).join('')}
  setMode(rec?1:0)}
 function setMode(m){mode=m;halt();R=rec&&rec.runs[+$('run').value||0];$('m0').setAttribute('aria-pressed',!m);$('m1').setAttribute('aria-pressed',!!m);$('run').hidden=!m;$('gap').textContent='';
  $('at').min=m?-3:0;$('at').max=m?endReal()+EXTRA:P.beats[3].t[1];t=m?P.beats[3].real[1]:P.beats[2].t[1];draw()}

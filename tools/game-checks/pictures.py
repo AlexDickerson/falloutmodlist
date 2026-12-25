@@ -22,7 +22,8 @@ from session import MENUS, OPEN, CantTell, Game     # noqa: E402
 
 CLEAR = "Fallout4.esm", "02B52A"        # CommonwealthClear
 UP = -50                # degrees: only sky behind the gun
-POSES = "hip", "ease", "aimed"
+POSES = "hip", "ease", "aimed", "reload", "fire", "empty", "side"
+SEVERAL = {"reload": 8, "fire": 6}      # so many pictures in a row, in slow motion
 MOST_BYTES = 300_000
 
 
@@ -121,7 +122,8 @@ def read_series(series):
             raise ValueError(f"{entry['subject']}: it needs either a gun or a preview")
         if unknown := set(entry.get("poses", ())) - set(POSES):
             raise ValueError(f"{entry['subject']}: unknown pose {', '.join(sorted(unknown))}")
-        names += [file_name(entry, p) for p in entry.get("poses", ["hip"] if "gun" in entry else ["preview"])]
+        for pose in entry.get("poses", ["hip"] if "gun" in entry else ["preview"]):
+            names += [file_name(entry, f"{pose}-{n + 1}") for n in range(SEVERAL[pose])] if pose in SEVERAL else [file_name(entry, pose)]
     if double := {n for n in names if names.count(n) > 1}:
         raise ValueError(f"two pictures would be called {', '.join(sorted(double))}")
     return names
@@ -170,6 +172,9 @@ class Studio:
         parts = f"{held['name']}, parts {' '.join(held['parts'])}"
         for pose in entry.get("poses", ["hip"]):
             self.light()
+            if pose not in ("hip", "ease", "aimed"):
+                getattr(self, pose)(entry, form, held["ammo"], parts)
+                continue
             if pose == "ease":          # a few seconds without a key
                 game.run("!wait 6")
             wanted = {"hip": 0, "ease": 2, "aimed": 6}[pose]
@@ -191,6 +196,87 @@ class Studio:
                     (self.out / file_name(entry, pose)).unlink()
                     raise CantTell(f"{file_name(entry, pose)} may be too late: right after it the gun state was {state}")
                 game.run("!wait 7")
+
+    def row(self, entry, pose, frames, about):
+        """Saves so many of these pictures, evenly spread."""
+        count = SEVERAL[pose]
+        if len(frames) < count:
+            raise CantTell(f"{entry['subject']}, {pose}: only {len(frames)} pictures in that time")
+        for n in range(count):
+            save(frames[round(n * (len(frames) - 1) / (count - 1))], self.out / file_name(entry, f"{pose}-{n + 1}"))
+        self.say(f"{file_name(entry, pose)}: {count} of {len(frames)} pictures, {about}")
+
+    @contextlib.contextmanager
+    def slowly(self, speed):
+        self.game.run(f"sgtm {speed}")
+        try:
+            yield
+        finally:
+            self.game.run("sgtm 1", "!wait 1")
+            self.game.settle()
+
+    def reload(self, entry, form, ammo, parts):
+        """With rounds left, from the first moment of the reload to the last."""
+        game, frames = self.game, []
+        game.view("First")
+        if game.shots(0.1) < 1:
+            raise CantTell(f"{entry['subject']} doesn't fire")
+        game.settle()
+        with self.slowly(0.1):
+            game.run("!press ReadyWeapon 0.1")
+            end = time.time() + 90
+            while time.time() < end:
+                reloading = game.state()["gun_state"] == 4
+                if frames and not reloading:
+                    break
+                if reloading:
+                    frames.append(take(self.pid))
+        self.row(entry, "reload", frames, parts)
+
+    def fire(self, entry, form, ammo, parts):
+        """The first fifth of a second after the trigger."""
+        game, frames = self.game, []
+        game.hold(form, ammo, 100)
+        game.view("First")
+        game.settle()
+        before = game.state()["gun"]["loaded"]
+        with self.slowly(0.05):
+            game.run("!press PrimaryAttack 0.1")
+            end = time.time() + 4
+            while time.time() < end:
+                frames.append(take(self.pid))
+                time.sleep(0.1)
+        if game.state()["gun"]["loaded"] >= before:
+            raise CantTell(f"{entry['subject']} didn't fire in slow motion")
+        self.row(entry, "fire", frames, parts)
+
+    def empty(self, entry, form, ammo, parts):
+        """After the last round, which leaves the slide of many pistols back."""
+        game = self.game
+        game.hold(form, ammo, 100)
+        game.view("First")
+        for _ in range(120):
+            if game.state()["gun"]["loaded"] == 0:
+                break
+            game.shots(0.1)
+        else:
+            raise CantTell(f"{entry['subject']} never was empty")
+        game.settle()
+        self.snap(entry, "empty", parts, 2)
+        game.run("!press ReadyWeapon", "!wait 6")
+
+    def side(self, entry, form, ammo, parts):
+        """In third person. The free camera stays where it was while the player turns their side to it."""
+        game = self.game
+        game.hold(form, ammo, 100)
+        game.run("player.setangle x 0")
+        game.view("Third")
+        game.run("!press SecondaryAttack 1.2", "!wait 2.3", "tfc", "player.setangle z 180", "!wait 1.5")
+        try:
+            self.snap(entry, "side", parts, 2)
+        finally:
+            game.run("tfc", "!wait 0.5")
+            game.view("First")
 
     @contextlib.contextmanager
     def shelf(self):

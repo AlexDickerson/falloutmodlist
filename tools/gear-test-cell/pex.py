@@ -19,7 +19,7 @@ class Name(str):
 
 
 def script(name, parent, functions, source, user, machine, when=0, compiled=0):
-    """functions: [(name, params, locals, [(opcode, args, call args or None, line)])]"""
+    """functions: [(name, params, locals, [(opcode, args, call args or None, line)], return type if any)]"""
     table = []
 
     def s(text):
@@ -40,7 +40,7 @@ def script(name, parent, functions, source, user, machine, when=0, compiled=0):
 
     s(name), s("")
     debug = struct.pack("<BQH", 1, compiled, len(functions))
-    for fn, _, _, code in functions:
+    for fn, _, _, code, *_ in functions:
         debug += s(name) + s("") + s(fn) + struct.pack("<BH", 0, len(code))
         debug += b"".join(struct.pack("<H", line) for *_, line in code)
     debug += struct.pack("<HH", 0, 0)
@@ -48,8 +48,8 @@ def script(name, parent, functions, source, user, machine, when=0, compiled=0):
 
     body = s(parent) + s("") + struct.pack("<BI", 1, 0) + s("")     # 1 = const
     body += struct.pack("<HHHH", 0, 0, 0, 1) + s("") + struct.pack("<H", len(functions))
-    for fn, params, local, code in functions:
-        body += s(fn) + s("None") + s("") + struct.pack("<IB", 0, 0)
+    for fn, params, local, code, *returns in functions:
+        body += s(fn) + s(returns[0] if returns else "None") + s("") + struct.pack("<IB", 0, 0)
         for group in (params, local):
             body += struct.pack("<H", len(group)) + b"".join(s(n) + s(t) for n, t in group)
         body += struct.pack("<H", len(code))
