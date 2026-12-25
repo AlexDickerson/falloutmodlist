@@ -1,4 +1,4 @@
-# Shared attachments (IronManSharedParts.esp, IronManSharedFurniture.esp)
+# Shared attachments (IronManSharedParts.esp, IronManSharedFurniture.esp, IronManSharedPistols.esp, IronManSharedAK.esp)
 
 AR-pattern guns from 12 plugins use each other's sights, muzzle devices and some magazines (IronManSharedParts), and stocks, pistol grips, foregrips, lasers, lights and handguards (IronManSharedFurniture). Both plugins only add parts and recipes. They change no gun, receiver or existing part, and use one set of models.
 
@@ -17,6 +17,12 @@ AR-pattern guns from 12 plugins use each other's sights, muzzle devices and some
 - `guards.py` turns and moves a handguard until its top rail and receiver end line up, then places the muzzle, front sight, rail and `P-IM` points again. Shapes stay as they are.
 - Left out: stocks for the Honey Badger and both ACRs (other mount) and the MWR M4A1; pistol grips where the grip is part of the receiver (MW1 M4A1, WZXM4, Honey Badger, Mk 12, MWIII ACR); angled foregrips on guns without a hand position for them (Colt 723, WZXM4, MWIII ACR); handguards on all but the Mk 18, SR-556, MW1 M4A1 and MWII M4A1, because the handguard belongs to the receiver or carries a fixed front sight. The Mk 12's 18" Heavy barrel takes no side device, and the Honey Badger takes a left one only on long barrels, both as in the original mods.
 
+## Pistols and AKs
+Two more plugins with their own models, made the same way. No model is shared with the AR build, so they can go in on their own.
+- `pist.py`: 16 sights, 13 suppressors, 3 brakes, 6 lights and 5 lasers on 18 pistols. Sights hang on the slide and are lined up by their rear edge and the top of the slide, muzzle devices by the bore. 9mm suppressors stay off .45 pistols. The Desert Eagles are left out.
+- `aks.py`: stocks, pistol grips, muzzle devices, sights, foregrips, lasers and magazines between the AKs of MW1Akilo47, Zenit, Aks of the wasteland, CombinedArmsNV and the Bizon. The receivers share one layout, so `REC` (middle, rear face, underside, cover) gives one shift per gun. 7.62 devices stay off the 5.45 and 9mm guns, 5.45 devices and magazines aren't shared, and handguards aren't either. The Bizon has its own top rail and no separate grip.
+- `pistplug.py` and `akplug.py` write the plugins and work out the aim. `pistol-ids.json` and `ak-ids.json` keep the form IDs.
+
 ## Rebuild
 Needed after a change to one of the gun mods or their models, or to a sight, muzzle or magazine part in IronManAttachments or IronManSights.
 
@@ -29,7 +35,9 @@ Needed after a change to one of the gun mods or their models, or to a sight, muz
 7. Furniture: collect `lists/raw4.txt` too. `furn.py` lists the parts, `furnplug.py` writes both plugins and all models. `furnverify.py N 4` (N from 0 to 3) puts every part on every gun; the Mk 12's Heavy barrel is the only expected miss. `gaps.py N` (0 to 3) measures the space under grips and devices. `sheetf.py KIND`, `sheetg.py GUN` and `sheetw.py` draw the fit. `furnchecklist.py` writes the game check's list and the pictures, `furnpack.py` packs everything. Keep `furniture-ids.json` too.
 8. `python3 checklist.py` writes the game check's list and the picture series, `pack.py` packs the mod.
 
+9. Pistols and AKs: collect `lists/raw5.txt`. `pist.py`, then `pistplug.py`; `aks.py`, then `akplug.py`. `pistverify.py HOSTS` and `akverify.py HOSTS` put a part of each kind on every barrel, slide, handguard and receiver, `akeye.py N 3` checks the aim from the finished plugin, `pistsheet.py` and `aksheet.py` draw the fit. `pairchecklist.py pistols` and `ak` write the game check's lists and the pictures, `pairpack.py` packs both.
+
 The models belong to the authors of the gun mods. Never put them in this repo.
 
 ## Test in the game
-`game-checks/extra/shared_parts.py` fits every shared part and reloads every shared magazine. `SHARED_LIST=furniture` or `parts` runs one half. `game-checks/pictures.py --series` with `pictures.json` and `furniture-pictures.json` takes the pictures.
+`game-checks/extra/shared_parts.py` fits every shared part and reloads every shared magazine. `SHARED_LIST=furniture`, `parts`, `pistols` or `ak` runs one list. `game-checks/pictures.py --series` with `pictures.json`, `furniture-pictures.json`, `pistols-pictures.json` or `ak-pictures.json` takes the pictures.

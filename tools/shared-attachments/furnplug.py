@@ -46,7 +46,7 @@ def omodf(own,pl,model,full,edid,slots):
         elif t==b'DESC': x=b'\0'
         elif t==b'MODL': x=model.replace('meshes/','',1).replace('/','\\').encode()+b'\0'
         elif t in(b'MODS',): continue
-        elif t==b'MNAM': x=arr(p,x)
+        elif t in(b'MNAM',b'FNAM'): x=arr(p,x)
         elif t==b'LNAM': x=sp.R(key(p,struct.unpack('<I',x)[0])).to_bytes(4,'little') if x!=b'\0'*4 else x
         elif t==b'DATA':
             n=len(r['slots']); i=24+4*n; j=i+4+8*r['k']; sl=[x[24+4*a:28+4*a] for a in range(n)] if slots else []

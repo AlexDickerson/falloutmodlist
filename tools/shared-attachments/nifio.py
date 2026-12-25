@@ -34,18 +34,21 @@ class Nif:
     def find(s,t): return [i for i,b in enumerate(s.blk) if b[0]==t]
     def add_parents(s,new):
         """new: [(bone, name, quaternion, position, scale)] added to the connect points"""
-        i,=s.find('BSConnectPoint::Parents'); d=s.blk[i][1]; n,=struct.unpack_from('<I',d,4)
+        i=s.find('BSConnectPoint::Parents')[0]; d=s.blk[i][1]; n,=struct.unpack_from('<I',d,4)   # some models have two such blocks
         struct.pack_into('<I',d,4,n+len(new))
         for bone,name,q,t,sc in new:
             for x in(bone,name): x=x.encode('latin1'); d+=struct.pack('<I',len(x))+x
             d+=struct.pack('<8f',*q,*t,sc)
     def parents(s):
-        i,=s.find('BSConnectPoint::Parents'); d=s.blk[i][1]; n,=struct.unpack_from('<I',d,4); p=8; out=[]
-        for _ in range(n):
-            w=[]
-            for _ in range(2): l,=struct.unpack_from('<I',d,p); w.append(d[p+4:p+4+l].decode('latin1')); p+=4+l
-            v=struct.unpack_from('<8f',d,p); p+=32; out.append((*w,v[:4],v[4:7],v[7]))
-        assert p==len(d); return out
+        out=[]
+        for i in s.find('BSConnectPoint::Parents'):
+            d=s.blk[i][1]; n,=struct.unpack_from('<I',d,4); p=8
+            for _ in range(n):
+                w=[]
+                for _ in range(2): l,=struct.unpack_from('<I',d,p); w.append(d[p+4:p+4+l].decode('latin1')); p+=4+l
+                v=struct.unpack_from('<8f',d,p); p+=32; out.append((*w,v[:4],v[4:7],v[7]))
+            assert p==len(d)
+        assert out; return out
     def set_child(s,name):
         i,=s.find('BSConnectPoint::Children'); d=s.blk[i][1]; x=name.encode()
         s.blk[i][1]=d[:5]+struct.pack('<II',1,len(x))+x
