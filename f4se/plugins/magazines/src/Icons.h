@@ -58,11 +58,11 @@ namespace Icons
 			const double x = first + pitch * static_cast<double>(i);
 			const double top = line / HEIGHT;
 			const double bottom = 1.0 - top;
-			shapes.push_back({ Body(x, width, curve, 0.0, 1.0), Body(x + line, width - 2.0 * line, curve, top, bottom) });
+			shapes.push_back({ { Body(x, width, curve, 0.0, 1.0), Body(x + line, width - 2.0 * line, curve, top, bottom) } });
 
 			const double full = i < a_full.size() ? std::clamp(a_full[i], 0.0, 1.0) : 0.0;
 			if (full > 0.0) {
-				shapes.push_back({ Body(x + line, width - 2.0 * line, curve, bottom - (bottom - top) * full, bottom) });
+				shapes.push_back({ { Body(x + line, width - 2.0 * line, curve, bottom - (bottom - top) * full, bottom) } });
 			}
 		}
 		return shapes;

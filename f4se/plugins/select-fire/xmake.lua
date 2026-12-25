@@ -1,5 +1,5 @@
 target("SelectFire", function()
-    set_version("0.3.0")
+    set_version("0.4.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "SelectFire",
@@ -12,7 +12,7 @@ target("SelectFire", function()
     set_pcxxheader("src/pch.h")
 end)
 
--- The mode icons have no game dependency, so they are tested without the game.
+-- The fire selector has no game dependency, so it is tested without the game.
 target("SelectFireTests", function()
     set_kind("binary")
     set_default(false)

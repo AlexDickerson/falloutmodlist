@@ -2,80 +2,84 @@
 
 #include <Shapes.h>
 
-#include <algorithm>
+#include <cmath>
+#include <numbers>
 
-// The fire modes of a gun and their icons on the ammo counter. Knows nothing about the game, so it is
-// tested without it.
+// The fire selector on the ammo counter. Knows nothing about the game, so it is tested without it.
 namespace FireModes
 {
-	struct Modes
+	enum class Mode
 	{
-		bool semi{ false };
-		bool full{ false };
-		bool fullSelected{ false };
-
-		bool operator==(const Modes&) const = default;
+		kFixed,  // no gun, or one with a single mode: there is nothing to select
+		kSemiAuto,
+		kFullAuto,
 	};
 
-	// The rounds in the gun are a text field of 52 by 46. The icons end just left of it, as high as its digits.
+	// The rounds in the gun are a text field of 52 by 46. The selector ends just left of it and stays
+	// between these heights, which keeps it above the line under the number.
 	inline constexpr double RIGHT{ -5.0 };
-	inline constexpr double TOP{ 9.0 };
-	inline constexpr double HEIGHT{ 24.0 };
+	inline constexpr double TOP{ 6.0 };
+	inline constexpr double BOTTOM{ 36.0 };
 
-	inline constexpr double WIDTH{ 6.0 };   // of one cartridge
-	inline constexpr double PITCH{ 8.0 };   // between the cartridges of one mode
-	inline constexpr double GAP{ 7.0 };     // between the modes
-	inline constexpr double LINE{ 1.0 };    // thickness of an outline
-	inline constexpr int    FULL_AUTO{ 3 };  // cartridges in the icon
+	inline constexpr double DIMMED{ 0.4 };  // the mark that isn't selected
 
-	// A cartridge standing on its base: a straight case, a shoulder and a pointed bullet.
-	inline Shapes::Contour Cartridge(double a_x, double a_inset)
+	// The lever as seen from the side of the gun: a round hub with a screw hole, narrowing to a rounded tip.
+	// a_angle is in radians, clockwise from the right as y points down.
+	inline Shapes::Shape Lever(double a_angle)
 	{
-		// Half the width, and the height it is reached at, both as shares.
-		constexpr Shapes::Point SIDE[]{ { 0.12, 0.0 }, { 0.38, 0.12 }, { 0.62, 0.30 }, { 0.62, 0.40 }, { 1.0, 0.50 }, { 1.0, 1.0 } };
+		constexpr double        PI{ std::numbers::pi };
+		constexpr Shapes::Point HUB{ -12.0, 21.0 };
+		constexpr double        HUB_RADIUS{ 5.5 };
+		constexpr double        TIP_RADIUS{ 1.8 };
+		constexpr double        HOLE_RADIUS{ 2.0 };
+		constexpr double        LENGTH{ 13.0 };  // from the middle of the hub to the middle of the tip
+		constexpr int           STEPS{ 16 };
 
-		const double    middle = a_x + WIDTH / 2.0;
-		const double    top = TOP + a_inset * 2.0;  // the tip is narrow, so its outline needs more room
-		const double    bottom = TOP + HEIGHT - a_inset;
-		Shapes::Contour points;
-		const auto      add = [&](const Shapes::Point& a_point, double a_side) {
-			const double half = std::max(0.0, a_point[0] * WIDTH / 2.0 - a_inset);
-			points.push_back({ middle + a_side * half, top + (bottom - top) * a_point[1] });
+		const Shapes::Point tip{ HUB[0] + LENGTH * std::cos(a_angle), HUB[1] + LENGTH * std::sin(a_angle) };
+		const auto          arc = [](Shapes::Contour& a_out, const Shapes::Point& a_middle, double a_radius, double a_from, double a_to) {
+			for (int i = 0; i <= STEPS; ++i) {
+				const double angle = a_from + (a_to - a_from) * i / STEPS;
+				a_out.push_back({ a_middle[0] + a_radius * std::cos(angle), a_middle[1] + a_radius * std::sin(angle) });
+			}
 		};
-		for (const auto& point : SIDE) {
-			add(point, 1.0);
-		}
-		for (auto point = std::rbegin(SIDE); point != std::rend(SIDE); ++point) {
-			add(*point, -1.0);
-		}
-		points.push_back(points.front());
-		return points;
+
+		// The straight sides touch both circles at this angle from the lever's direction.
+		const double    side = std::acos((HUB_RADIUS - TIP_RADIUS) / LENGTH);
+		Shapes::Contour body;
+		arc(body, HUB, HUB_RADIUS, a_angle + side, a_angle + 2.0 * PI - side);
+		arc(body, tip, TIP_RADIUS, a_angle - side, a_angle + side);
+		body.push_back(body.front());
+		Shapes::Contour hole;
+		arc(hole, HUB, HOLE_RADIUS, 0.0, 2.0 * PI);
+		return { { body, hole } };
 	}
 
-	// One cartridge for semi-auto and three for full auto. The selected mode is solid, the other an outline.
-	// A gun with one mode has only that icon.
-	inline std::vector<Shapes::Shape> Draw(const Modes& a_modes)
+	// A bullet with its tip up.
+	inline Shapes::Contour Bullet(double a_left, double a_top)
 	{
-		std::vector<Shapes::Shape> shapes;
-		double                     right = RIGHT;
-		const auto                 add = [&](int a_cartridges, bool a_selected) {
-			const double left = right - WIDTH - PITCH * (a_cartridges - 1);
-			for (int i = 0; i < a_cartridges; ++i) {
-				const double  x = left + PITCH * i;
-				Shapes::Shape shape{ Cartridge(x, 0.0) };
-				if (!a_selected) {
-					shape.push_back(Cartridge(x, LINE));
-				}
-				shapes.push_back(std::move(shape));
-			}
-			right = left - GAP;
+		constexpr double WIDTH{ 4.4 };
+		constexpr double HEIGHT{ 11.0 };
+		const auto       at = [&](double a_x, double a_y) { return Shapes::Point{ a_left + WIDTH * a_x, a_top + HEIGHT * a_y }; };
+		return { at(0.5, 0.0), at(0.8, 0.18), at(1.0, 0.42), at(1.0, 1.0), at(0.0, 1.0), at(0.0, 0.42), at(0.2, 0.18), at(0.5, 0.0) };
+	}
+
+	// The lever points up at one bullet for semi-auto, or down at three for full auto.
+	inline std::vector<Shapes::Shape> Draw(Mode a_mode)
+	{
+		if (a_mode == Mode::kFixed) {
+			return {};
+		}
+		constexpr double LEFT{ -33.4 };  // of the bullets next to the lever
+		constexpr double PITCH{ 6.2 };
+		constexpr double SEMI_TOP{ 7.0 };
+		constexpr double FULL_TOP{ 24.0 };
+		constexpr double SWING{ 38.0 * std::numbers::pi / 180.0 };
+
+		const bool full = a_mode == Mode::kFullAuto;
+		return {
+			Lever(std::numbers::pi + (full ? -SWING : SWING)),
+			{ { Bullet(LEFT, SEMI_TOP) }, full ? DIMMED : 1.0 },
+			{ { Bullet(LEFT, FULL_TOP), Bullet(LEFT - PITCH, FULL_TOP), Bullet(LEFT - 2.0 * PITCH, FULL_TOP) }, full ? 1.0 : DIMMED },
 		};
-		if (a_modes.full) {
-			add(FULL_AUTO, a_modes.fullSelected);
-		}
-		if (a_modes.semi) {
-			add(1, !a_modes.fullSelected);
-		}
-		return shapes;
 	}
 }
