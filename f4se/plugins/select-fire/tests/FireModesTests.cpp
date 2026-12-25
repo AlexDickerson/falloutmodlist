@@ -150,11 +150,30 @@ namespace
 		trigger.Reset();
 		Check(trigger.Hold() && trigger.Release() && trigger.Shot(5.0f) && !trigger.Update(5.0f, true), "no burst, no change");
 	}
+
+	void TestSinglePulls()
+	{
+		Burst::SinglePulls single;
+		Check(!single.Shot(), "no pull, no shot");
+		single.Press(1.0f);
+		Check(single.Shot() && !single.Shot(), "one round for a pull");
+		single.Press(1.2f);
+		single.Press(1.3f);
+		Check(single.Shot() && single.Shot() && !single.Shot(), "a pull can wait for the shot before it");
+		single.Press(2.0f);
+		single.Press(9.0f);
+		Check(single.Shot() && !single.Shot(), "an old pull that never fired is forgotten");
+		single.Press(10.0f);
+		Check(single.Shot(), "the trigger can be held for a while first");
+		single.Press(0.5f);
+		Check(single.Shot() && !single.Shot(), "the clock starts again with another game");
+	}
 }
 
 int main()
 {
 	TestSelector();
 	TestTrigger();
+	TestSinglePulls();
 	return failures;
 }

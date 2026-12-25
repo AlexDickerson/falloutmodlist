@@ -2,7 +2,7 @@
 
 Checks a round of the mod list in the real game, so that Alex only gets what a person has to judge. Each check answers one item of the test page and has the same name.
 
-It starts one copy of the game through [game-slots](../game-slots), goes to the test room with a new character, runs console commands and presses real buttons through the [Console Bridge](../../f4se/plugins/console-bridge) (0.4.2 or newer), and closes the game again. It writes one save per slot, `GameCheck1` and so on, into the test profile's own folder, and loads nothing else.
+It starts one copy of the game through [game-slots](../game-slots), goes to the test room with a new character, runs console commands and presses real buttons through the [Console Bridge](../../f4se/plugins/console-bridge) (0.4.3 or newer), and closes the game again. It writes one save per slot, `GameCheck1` and so on, into the test profile's own folder, and loads nothing else.
 
 ```
 python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name
@@ -13,6 +13,7 @@ On Alex's PC, `python` is the one from the Microsoft Store, 3.12.
 - `--round` is the round's file, which says what the test kit holds.
 - `--only health-500,burst-three` runs some of them.
 - `--file my_checks.py` adds the checks in a file of your own, see below. Without `--only`, it runs those, `util-load` and `plugins`.
+- `--wait 120` is how many minutes it queues for a free copy of the game before it gives up with exit code 2. 120 is the default.
 - `--prove` also breaks each thing on purpose, to see whether its check notices. Do this for every new or changed check. Until one has noticed its fault in the real game, its results don't count.
 
 `results.json` has one entry per check, in the form the test page takes:
