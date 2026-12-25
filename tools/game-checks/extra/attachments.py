@@ -216,7 +216,17 @@ def plain_auto9(game, kit):
         AUTO9["receivers"][0]["id"] = right
 
 
-def shooting(id, which, mode, view="First", fault=wrong_receivers):
+@contextlib.contextmanager
+def semi_instead(game, kit):
+    """The gun gets its Semi receiver, because many guns come with the one for every mode already on them."""
+    right, globals()["receiver"] = receiver, lambda gun, mode: right(gun, "semi")
+    try:
+        yield
+    finally:
+        globals()["receiver"] = right
+
+
+def shooting(id, which, mode, view="First", fault=semi_instead):
     @check(id, fault=fault)
     def run(game, kit):
         gun = which if isinstance(which, dict) else gun_of(*which)
