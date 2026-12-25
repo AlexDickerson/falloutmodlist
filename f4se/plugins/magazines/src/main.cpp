@@ -1,3 +1,4 @@
+#include "AutoReload.h"
 #include "Icons.h"
 #include "Tracker.h"
 
@@ -8,6 +9,9 @@ namespace
 {
 	constexpr const char*      INI_FILE{ ".\\Data\\F4SE\\Plugins\\Magazines.ini" };
 	constexpr const char*      LOOSE_GUNS_FILE{ "Data\\F4SE\\Plugins\\Magazines_LooseGuns.txt" };
+	// MCM's own layout: the shipped default, then what the player changed. Works without MCM.
+	constexpr const char*      MENU_DEFAULTS_FILE{ ".\\Data\\MCM\\Config\\Magazines\\settings.ini" };
+	constexpr const char*      MENU_FILE{ ".\\Data\\MCM\\Settings\\Magazines.ini" };
 	constexpr Tracker::Rounds LARGE_MAGAZINE{ 40 };  // more than this counts as large
 
 	std::unordered_set<RE::TESFormID> looseGuns;  // filled once, before any save loads
@@ -19,6 +23,7 @@ namespace
 		float       peaceSeconds{ 5.0f };
 		bool        showMagazines{ true };
 		bool        showIcons{ true };
+		bool        autoReload{ false };
 
 		static float ReadNumber(const char* a_name, float a_default, float a_max)
 		{
@@ -42,6 +47,18 @@ namespace
 			showMagazines = ReadNumber("bShowMagazines", 1.0f, 1.0f) != 0.0f;
 			showIcons = ReadNumber("bShowIcons", 1.0f, 1.0f) != 0.0f;
 			REX::INFO("{} spare magazines, {} large ones, topped up after {} seconds", magazines, largeMagazines, peaceSeconds);
+			LoadMenu();
+		}
+
+		// The part that is set in MCM.
+		void LoadMenu()
+		{
+			std::array<char, 8> text{};
+			REX::W32::GetPrivateProfileStringA("Reload", "bAutoReload", "0", text.data(), static_cast<std::uint32_t>(text.size()), MENU_DEFAULTS_FILE);
+			const std::string shipped{ text.data() };
+			REX::W32::GetPrivateProfileStringA("Reload", "bAutoReload", shipped.c_str(), text.data(), static_cast<std::uint32_t>(text.size()), MENU_FILE);
+			autoReload = std::string_view{ text.data() } == "1";
+			REX::INFO("an empty gun {}", autoReload ? "reloads by itself" : "waits for the reload key");
 		}
 	};
 
@@ -132,7 +149,7 @@ namespace
 	{
 		Counter result;
 		if (a_gun && settings.showMagazines && settings.showIcons && a_gun->spares <= Icons::MOST) {
-			result.slots = a_gun->spares;
+			result.slots = tracker.Slots(*a_gun);
 			if (result.slots > 0) {
 				for (const auto rounds : tracker.Spares(*a_gun)) {
 					result.full.push_back(static_cast<double>(rounds) / a_gun->capacity);
@@ -140,6 +157,57 @@ namespace
 			}
 		}
 		return result;
+	}
+
+	// One line for each gun or ammo type taken in hand, to compare with what the counter showed.
+	void LogGun(const std::optional<Tracker::Gun>& a_gun)
+	{
+		static std::pair<Tracker::ID, Tracker::ID> last;
+		const auto                                 now = a_gun ? std::pair{ a_gun->weapon, a_gun->ammo } : std::pair{ Tracker::ID{ 0 }, Tracker::ID{ 0 } };
+		if (std::exchange(last, now) == now) {
+			return;
+		}
+		if (a_gun) {
+			REX::INFO("in hand: gun {:08X}, ammo {:08X}, {} carried, {} magazines shown", a_gun->weapon, a_gun->ammo, a_gun->carried, counter.slots);
+		} else {
+			REX::INFO("in hand: no gun, or no ammo for it");
+		}
+	}
+
+	// The game reloads an empty gun by itself, but the mod Manual Reload stops that. This brings it back as a setting:
+	// the same action, so the reload runs through all the hooks below like one from the key.
+	void ReloadIfEmpty(RE::PlayerCharacter& a_player, float a_seconds)
+	{
+		static AutoReload autoReload;
+		{
+			const std::scoped_lock lock{ mutex };
+			if (!settings.autoReload) {
+				return;
+			}
+		}
+
+		std::optional<AutoReload::Gun> gun;
+		const auto                     equipped = EquippedGun(a_player);
+		const auto                     ammo = equipped ? a_player.GetCurrentAmmo(GunIndex()) : nullptr;
+		if (ammo) {
+			const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(equipped->instanceData.get());
+			const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP*>(equipped->object)->weaponData;
+			// A crank gun such as the laser musket is empty until it is cranked. The game leaves those out too.
+			if (!data.flags.any(RE::WEAPON_FLAGS::kChargingReload)) {
+				gun = { equipped->object->GetFormID(), ammo->GetFormID(), a_player.GetCurrentAmmoCount(GunIndex()),
+					static_cast<std::uint32_t>(a_player.GetInventoryObjectCount(ammo)) };
+			}
+		}
+
+		const auto ui = RE::UI::GetSingleton();
+		const bool ready = a_player.weaponState == RE::WEAPON_STATE::kDrawn && a_player.gunState != RE::GUN_STATE::kReloading &&
+		                   ui && !ui->GetMenuOpen("VATSMenu");
+		const auto controls = RE::PlayerControls::GetSingleton();
+		if (autoReload.Update(gun, ready, a_seconds) && controls &&
+			controls->DoAction(RE::DEFAULT_OBJECT::kActionReload, RE::ActionInput::ACTIONPRIORITY::kTry)) {
+			autoReload.Started();
+			REX::INFO("gun {:08X} is empty and reloads by itself, {} rounds carried", gun->weapon, gun->carried);
+		}
 	}
 
 	// Runs on the main thread each frame the game isn't paused.
@@ -151,6 +219,8 @@ namespace
 			if (loading) {
 				return;
 			}
+			ReloadIfEmpty(*a_player, a_delta);  // before the lock, because a reload comes back through the hooks
+
 			const auto gun = DescribeEquipped(*a_player);
 			const bool inCombat = a_player->IsInCombat();
 
@@ -169,6 +239,7 @@ namespace
 				break;
 			}
 			counter = Count(gun);
+			LogGun(gun);
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -328,6 +399,21 @@ namespace
 		tracker.peaceSeconds = settings.peaceSeconds;
 	}
 
+	// MCM opens from the pause menu and saves each change right away.
+	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+	{
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+		{
+			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
+				F4SE::GetTaskInterface()->AddTask([] {
+					const std::scoped_lock lock{ mutex };
+					settings.LoadMenu();
+				});
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+	};
+
 	// A fight can be saved and loaded, so its magazines are too. Without this, loading would top them up.
 	namespace Save
 	{
@@ -449,6 +535,10 @@ namespace
 			if (static bool started = false; a_message->data && !std::exchange(started, true)) {
 				LoadLooseGuns();
 				LoadSettings();
+				static MenuSink menuSink;
+				if (const auto ui = RE::UI::GetSingleton()) {
+					ui->RegisterSink(&menuSink);
+				}
 			}
 			break;
 		case F4SE::MessagingInterface::kPreLoadGame:
@@ -470,7 +560,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 2;
+	a_info->version = 4;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

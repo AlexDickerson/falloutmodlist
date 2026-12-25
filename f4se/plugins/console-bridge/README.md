@@ -8,6 +8,8 @@ Needs Address Library for F4SE Plugins. The log is `ConsoleBridge.log` in the F4
 
 Everything is in `Documents\My Games\Fallout4\F4SE\ConsoleBridge`.
 
+A game started as one of several copies (`IRONMAN_COPY=n`) uses `F4SE\AITests\copy-n\ConsoleBridge` instead. [tools/game-slots](../../../tools/game-slots) starts such copies and sends them commands.
+
 1. Wait for `ready.json`. It appears once the game's data is loaded, at about the main menu. It is left behind when the game closes, so check that the game is running too.
 2. Write `inbox\<id>.tmp` with one command per line, then rename it to `<id>.txt`. Lines that start with `#` are skipped. Use a new id each time.
 3. Read `outbox\<id>.json`.
@@ -21,7 +23,20 @@ Everything is in `Documents\My Games\Fallout4\F4SE\ConsoleBridge`.
 - The game prints other messages too, such as `GetGlobalValue >> 0.00` when it evaluates conditions, and those can appear in any output. Don't take an unfamiliar line as the command's result.
 - The outer `error` means the request was not run, or the game closed during it. The inner one is about a single command. A command the game itself rejects has no `error`; the game's message is in `output`.
 
-Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to two minutes per command during loading or while the game is in the background. Requests left from before the game started are refused.
+Lines that start with `!` are for tests. The bridge answers them itself:
+
+| Line | Does |
+| --- | --- |
+| `!state` | The player's place, health, action points, carry weight, open menus and gun, as JSON. The gun has its loaded rounds, ammo, damage, mode, attachments and where it is on screen |
+| `!press PrimaryAttack 0.5` | Holds a control for that many seconds, 0.1 if left out. `Forward+Sprint 3` holds two, the second one starting 0.2 s later. `78` is a key by its number, here N, and `13:Accept` one with the name a menu knows it by. It answers at once |
+| `!wait 2` | Waits, for example for a press to end |
+| `!aim FF000A12 Head` | Turns the player toward a reference, by its bone or by its chest |
+| `!id mwiim4.esp 000001` | The number a form has with today's load order |
+| `!actors` | The actors nearby as JSON: number, base, name, distance, health, dead, in combat |
+
+A press goes into the list of events that the game hands to its controls each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
+
+Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to 50 seconds per command during loading or while the game is paused. Requests left from before the game started are refused.
 
 `qqq` works, but its response is only written at the next start, as a closed-during-request error.
 

@@ -80,7 +80,7 @@
     {
       "type": "slider",
       "text": "Meters a shout is heard",
-      "help": "How far allies in the fight learn where you are. Others nearby join by the game's own rules.",
+      "help": "How far allies learn where you are and join the fight, through walls too.",
       "id": "fShoutMeters:Awareness",
       "valueOptions": {
         "min": 0,

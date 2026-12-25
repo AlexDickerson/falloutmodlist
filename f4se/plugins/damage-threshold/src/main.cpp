@@ -41,7 +41,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	auto settings = LoadSettings();
 	if (settings.logHits) {
 		const auto folder = Startup::LogFolder();
-		if (!folder || !HitLog::Open(*folder / "DamageThreshold-hits.tsv", Damage::LogHeader())) {
+		if (!folder || !HitLog::Open(*folder / Startup::CopyFolder() / "DamageThreshold-hits.tsv", Damage::LogHeader())) {
 			REX::ERROR("could not open the hit log, so hits are not recorded");
 			settings.logHits = false;
 		}

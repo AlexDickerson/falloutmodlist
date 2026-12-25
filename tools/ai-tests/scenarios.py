@@ -1,0 +1,339 @@
+"""The enemy AI tests. Each scenario says what happens in the killhouse and what the enemies must do.
+
+python scenarios.py --out plan.txt [--only shout,search] [--repeat 5] [--group gunners] [--copies 4]
+
+Places are in the modules of tools/killhouse/layout.py: x runs east, y north, one is 128 units (1.8 m).
+"""
+import argparse
+import math
+import os
+import sys
+from dataclasses import dataclass
+from typing import Callable
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "killhouse"))
+from layout import ARRIVAL, IN_HOUSE, M, SPOTS  # noqa: E402
+
+METER = 70.0
+RUN_SPEED = 250                                         # units per second
+GROUPS = {"raiders": (0x822, 0x805), "gunners": (0x824, 0x80F)}     # button, first enemy
+CORRIDOR = 6                                            # looks down the corridor from its east end
+SPOTTER = 0                                             # who stands where: the order of layout.SPOTS
+CONTROL_ROOM = (0, 7, 4, 13)
+STARTERS = [("SKKFastStartNewGame.esp", 0x1ED3), ("IronManQuickStart.esp", 0x800)]     # quests that take over a new game
+HOUSE_EXITS = {"front": (10, 9, 10, 11), "south-west": (11, 3, 13, 3), "south-east": (27, 3, 29, 3), "north": (19, 17, 21, 17),
+               "back": (30, 9, 30, 11)}                 # as layout.WALLS has them
+SCREEN = 44                                             # x of the wall in front of the outpost
+DOORWAYS = {"south": (7, 1), "north": (13, -1)}         # y, and which way is in; both between x 1 and x 3
+
+
+# ---------------------------------------------------------------- steps
+def place(x, y, heading):
+    return f"place {x * M:.0f} {y * M:.0f} 0 {heading}"
+
+
+def move(*points):
+    return [f"move {x * M:.0f} {y * M:.0f} 0 {RUN_SPEED}" for x, y in points]
+
+
+def disarm(who):
+    return "console {%d}.removeallitems" % who          # filled in by plan()
+
+
+# ---------------------------------------------------------------- checks: (passed, what was seen)
+def nobody_reacts(run):
+    who = [e for e in run.enemies if run.joined(e) is not None]
+    return not who, f"{len(who)} entered combat" + (f": {run.names(who)}" if who else "")
+
+
+def gunshot_draws(run):
+    shot = run.step("noise")
+    who = [e for e in run.enemies if run.joined(e, shot) is not None]
+    return bool(who), f"{len(who)} entered combat within {run.length - shot:.0f} s"
+
+
+def shout_draws(run):
+    """Somebody else in the house joins within 10 s of the first shout, before anyone has fired."""
+    shouts = run.events("shout", SPOTTER)
+    if not shouts:
+        return False, "the spotter never shouted"
+    first = shouts[0].time
+    early = [e for e in run.house if e != SPOTTER and (run.joined(e) or 1e9) < first]
+    if early:
+        return False, f"{run.names(early)} joined before the shout"
+    joined = sorted((run.joined(e), e) for e in run.house if e != SPOTTER and run.joined(e) is not None)
+    if not joined or joined[0][0] > first + 10:
+        return False, "nobody else joined within 10 s of the shout"
+    fired = run.first_shot()
+    if fired is not None and fired < joined[0][0]:
+        return False, f"the first to join did so after a shot, {joined[0][0] - first:.1f} s after the shout"
+    return True, f"{len(joined)} joined, the first after {joined[0][0] - first:.1f} s"
+
+
+def outpost_stays_out(run):
+    who = [e for e in run.outpost if (run.joined(e) or 1e9) < run.length]
+    return not who, f"{len(who)} of the outpost joined"
+
+
+def spotter_dies_silent(run):
+    """Whether the scenario worked: killed before it could shout."""
+    return not run.events("shout", SPOTTER) and run.died(SPOTTER) is not None
+
+
+def somebody_fights(run):
+    """Whether the scenario worked: the player was noticed."""
+    return any(run.joined(e) is not None for e in run.house)
+
+
+def nobody_learns(run):
+    who = [e for e in run.enemies if e != SPOTTER and run.joined(e) is not None]
+    return not who, f"{len(who)} others entered combat" + (f": {run.names(who)}" if who else "")
+
+
+def enter_control_room(run):
+    who = [e for e in run.enemies if run.inside(e, CONTROL_ROOM)]
+    return bool(who), f"{len(who)} went in"
+
+
+def use_both_doorways(run):
+    """Each enemy counts once, where it first came in: one that steps out and back again hasn't come from the other side."""
+    used = dict.fromkeys(DOORWAYS, 0)
+    for e in run.enemies:
+        times = {name: run.enters(e, y, (1, 3), inward) for name, (y, inward) in DOORWAYS.items()}
+        times = {name: t for name, t in times.items() if t is not None}
+        if times:
+            used[min(times, key=times.get)] += 1
+    return all(used.values()), ", ".join(f"{n} came in through the {name} one" for name, n in used.items())
+
+
+def keep_searching(run):
+    """75 s after the player is gone someone is still in combat, and they moved in the last 30 s before that."""
+    gone = run.step("vanish")
+    until = gone + 75
+    fighting = [e for e in run.enemies if run.in_combat_at(e, until)]
+    moved = sum(run.distance(e, until - 30, until) for e in fighting) / METER
+    last = max((run.last_combat(e) for e in run.enemies), default=0)
+    seen = f"{len(fighting)} still searching after 75 s, walked {moved:.0f} m in the last 30 s"
+    return bool(fighting) and moved >= 5, seen if fighting else f"the last one gave up {max(0, last - gone):.0f} s after losing the player"
+
+
+def soon_calm(run):
+    """After a noise alone, everyone is out of combat again within 30 s."""
+    noise = run.step("noise")
+    last = max((run.last_combat(e) for e in run.enemies), default=0) - noise
+    return last <= 30, f"the last one gave up {last:.0f} s after the noise" + (", or later: the run ended" if noise + last > run.length - 1 else "")
+
+
+# Goals: what good enemies would do, agreed on as six plays in the killhouse. Not what they do today.
+def react_one_by_one(run):
+    """The first and the last to join after a shout are 0.5 to 2.5 s apart."""
+    shouts = run.events("shout", SPOTTER)
+    if not shouts:
+        return False, "the spotter never shouted"
+    joined = [t for e in run.house if e != SPOTTER and (t := run.joined(e, shouts[0].time)) is not None and t <= shouts[0].time + 10]
+    if len(joined) < 2:
+        return False, f"{len(joined)} joined"
+    gap = max(joined) - min(joined)
+    return 0.5 <= gap <= 2.5, f"{len(joined)} joined within {gap:.1f} s of each other"
+
+
+def came_in(run):
+    """Every entry into the control room: (time, doorway, enemy)."""
+    return sorted((t, name, e) for name, (y, inward) in DOORWAYS.items() for e in run.enemies
+                  for t, way in run.passes(e, (1, y, 3, y)) if way == inward)
+
+
+def in_together(run):
+    """The first to come in through each doorway do so no more than 2 s apart. Later pairs can be chance."""
+    entries = came_in(run)
+    first = {name: next(((t, e) for t, n, e in entries if n == name), None) for name in DOORWAYS}
+    seen = "entries: " + ", ".join(f"{sum(n == name for _, n, _ in entries)} {name}" for name in DOORWAYS)
+    if not all(first.values()):
+        return False, seen
+    (t0, e0), (t1, e1) = first.values()
+    return e0 != e1 and abs(t0 - t1) <= 2, f"{seen}; the first of each {abs(t0 - t1):.1f} s apart"
+
+
+def wait_then_push(run):
+    """From the moment somebody stands outside each doorway, 8 to 20 s until the first comes in."""
+    near = {"south": (0, 1, 8, 7), "north": (0, 13, 8, 19)}
+    times = {}
+    for name, (x0, y0, x1, y1) in near.items():
+        times[name] = {round(t, 1) for e in run.enemies for t, x, y, f in run.rows[e] if "D" not in f and x0 * M < x < x1 * M and y0 * M < y < y1 * M}
+    both = min(times["south"] & times["north"], default=None)
+    first = min((t for t, _, _ in came_in(run)), default=None)
+    if first is None:
+        return False, "nobody came in" + ("" if both is None else f", though both doorways were covered from {both:.0f} s on")
+    if both is None or first < both:
+        return False, f"the first came in at {first:.0f} s, before both doorways were covered"
+    return 8 <= first - both <= 20, f"the first came in {first - both:.1f} s after both doorways were covered"
+
+
+def pin_and_flank(run):
+    """After the player slips away two leave the house by another way than the front, while somebody else fires. Only what
+    happens before somebody finds the player again counts: after that, going around is just the way there."""
+    hidden = max(t for t, text in run.steps if text.startswith("noise")) + 5      # half a second, then the way around the corner
+    found = min((e.time for e in run.log if e.kind == "detect" and e.time > hidden), default=None)
+    until = min(hidden + 30, found or run.length)
+    ways = {}
+    for name, door in HOUSE_EXITS.items():
+        out = 1 if name in ("north", "back") else -1
+        ways[name] = {e for e in run.house if any(way == out and t <= until for t, way in run.passes(e, door, hidden - 5))}
+    around = set().union(*(who for name, who in ways.items() if name != "front"))
+    pinning = set(run.shots(hidden, min(hidden + 15, until))) - around
+    left = ", ".join(f"{len(who)} {name}" for name, who in ways.items() if who) or "nobody"
+    seen = "never found again" if found is None else f"found again after {found - hidden:.0f} s"
+    return len(around) >= 2 and bool(pinning), f"{seen}; until then {len(pinning)} others fired, out of the house: {left}"
+
+
+def follow_to_outpost(run):
+    """Whether anyone goes as far as the outpost. Otherwise something may hold them back."""
+    who = [e for e in run.house if any(x > SCREEN * M for _, x, _, _ in run.rows[e])]
+    far = max(run.house, key=run.farthest)
+    return bool(who), f"{len(who)} went past the screen; the farthest got {run.farthest(far) / METER:.0f} m from its place"
+
+
+# ---------------------------------------------------------------- scenarios
+@dataclass
+class Check:
+    text: str
+    judge: Callable
+    share: float = 1.0          # of the runs that must pass
+    goal: bool = False          # what the AI should do one day; not reaching it is no failure
+
+
+@dataclass
+class Scenario:
+    about: str
+    steps: list
+    checks: list
+    repeat: int
+    worked: Callable = lambda run: True     # False: the run says nothing about the behavior
+    usual: bool = True                      # part of a session that doesn't name its scenarios
+
+
+SPOTTED = [disarm(SPOTTER), "wait 1", place(24, 5.8, 0), f"until {SPOTTER} 10"]     # in the spotter's closed room
+
+# Behind the screen at the far east end, on the ground: 57 m up in the air, enemies in the house stopped moving. The
+# outpost would see the player there, so it leaves for this scenario.
+HIDE = ["vanish", place(51, 10, 270)]
+NO_OUTPOST = ["console {%d}.disable" % i for i in range(IN_HOUSE, len(SPOTS))]
+
+SCENARIOS = {
+    "quiet": Scenario("The player stands still in the control room, out of everyone's sight.",
+                      ["wait 20"], [Check("Nobody notices a hidden player", nobody_reacts)], 2),
+    "gunshot": Scenario("A gunshot in the front yard. The base game handles this, so if it fails, distrust the rest.",
+                        [place(7, 10.6, 90), "noise 100", "wait 20"], [Check("A gunshot draws enemies", gunshot_draws)], 2),
+    "shout": Scenario("The spotter, without weapons, finds the player in its closed room. Nobody else can see either of them.",
+                      [*SPOTTED, "wait 15"],
+                      [Check("Others in the house join after the shout, before anyone fires", shout_draws, 0.8),
+                       Check("The outpost, over 40 m away, doesn't join", outpost_stays_out, 0.8),
+                       Check("They react one after another, over 0.5 to 2.5 s", react_one_by_one, 0.7, goal=True)], 5),
+    "silenced": Scenario("The spotter is killed as soon as it notices the player, before it can shout.",
+                         [*SPOTTED, "console {%d}.kill" % SPOTTER, "wait 15"],
+                         [Check("A spotter killed before it shouts tells nobody", nobody_learns)], 3, spotter_dies_silent),
+    "search": Scenario("Seen in the corridor, the player runs to the control room and is gone.",
+                       [*NO_OUTPOST, place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 10.5)), *HIDE, "wait 100"],
+                       [Check("Enemies come into the control room", enter_control_room, 0.8),
+                        Check("They come in through both doorways", use_both_doorways, 0.6),
+                        Check("They search for at least 75 seconds", keep_searching, 0.8)], 3),
+    "glimpse": Scenario("Seen for a moment in the corridor, the player is gone.",
+                        [*NO_OUTPOST, place(14, 10, 90), f"until {CORRIDOR} 12", *HIDE, "wait 110"],
+                        [Check("They search for at least 75 seconds", keep_searching, 0.8)], 4, somebody_fights, usual=False),
+    "noise": Scenario("A gunshot in the front yard, and the player is gone before anyone looks.",
+                      [*NO_OUTPOST, place(7, 10.6, 90), "noise 100", "wait 0.5", *HIDE, "wait 50"],
+                      [Check("Everyone gives up within 30 seconds", soon_calm, 0.8)], 4, somebody_fights, usual=False),
+    "hole-up": Scenario("Seen in the corridor, the player runs to the control room and stays there, in view of both doorways.",
+                        [place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 11.8), (3.1, 10)), "wait 75"],
+                        [Check("They come in through both doorways, no more than 2 s apart", in_together, 0.7, goal=True),
+                         Check("They cover both doorways first, then push after 8 to 20 s", wait_then_push, 0.7, goal=True)],
+                        5, somebody_fights, usual=False),
+    "shoot-and-hide": Scenario("Seen in the corridor, the player backs out, fires three times from the front yard and hides around the corner, close to the south wall.",
+                               [place(14, 10, 90), f"until {CORRIDOR} 12", *move((7.8, 10)), "noise 100", "wait 0.5", "noise 100", "wait 0.5", "noise 100", "wait 0.5",
+                                *move((7.7, 8), (8.4, 3), (9.6, 2.6), (10.4, 2.7)), "wait 100"],
+                               [Check("One keeps firing while two others leave the house another way", pin_and_flank, 0.7, goal=True)],
+                               5, somebody_fights, usual=False),
+    "chase": Scenario("The player is seen in the corridor and runs out the back, past the screen to the empty outpost.",
+                      [*NO_OUTPOST, place(18, 10.3, 90), "wait 4",
+                       *move((20, 10), (22, 9.6), (23.6, 10), (25.2, 10.5), (34.5, 10.4), (39, 10.4), (42.5, 14)), "wait 8",
+                       *move((42.5, 17), (45, 17), (45, 14.2), (48, 14.2)), "wait 60"],
+                      [Check("Somebody follows as far as the outpost", follow_to_outpost, 0.6, goal=True)], 3, somebody_fights, usual=False),
+}
+
+
+USUAL = [name for name, s in SCENARIOS.items() if s.usual]
+
+
+def seconds(name):
+    """About how long a run takes, with clearing and filling the killhouse."""
+    total, at = 20.0, None
+    for step in SCENARIOS[name].steps:
+        word, *rest = step.split(" ")
+        if word == "wait":
+            total += float(rest[0])
+        elif word in ("place", "move"):
+            to = float(rest[0]), float(rest[1])
+            total += math.dist(at, to) / RUN_SPEED if word == "move" else 0
+            at = to
+    return total
+
+
+def share_out(copies, names=None, repeat=None):
+    """The runs for each copy of the game, so that all finish at about the same time. Every scenario is spread over as
+    many copies as it can be, so that a slow copy doesn't look like a change in one behavior."""
+    order = list(names or USUAL)
+    runs = [name for name in order for _ in range(repeat or SCENARIOS[name].repeat)]
+    shares = [[] for _ in range(copies)]
+    for name in sorted(runs, key=seconds, reverse=True):
+        min(shares, key=lambda s: (sum(map(seconds, s)), s.count(name))).append(name)
+    return [sorted(s, key=order.index) for s in shares if s]
+
+
+def plan(names=None, repeat=None, group="raiders"):
+    """The text of a plan. A name can come more than once."""
+    button, first = GROUPS[group]
+    lines = [f"course IronManKillhouse.esp 800 {ARRIVAL[0] * M:.0f} {ARRIVAL[1] * M:.0f} 0 coc IronManKillhouse"]
+    lines += [f"quiet {plugin} {quest:X}" for plugin, quest in STARTERS]
+    for name in names or USUAL:
+        for _ in range(repeat or SCENARIOS[name].repeat):
+            lines.append(f"run {name} {button:X} {first:X} {first + len(SPOTS) - 1:X}")
+            for step in SCENARIOS[name].steps:
+                word, *rest = step.split(" ")
+                if word == "until":
+                    rest[0] = f"{first + int(rest[0]):X}"
+                step = " ".join([word, *rest])
+                for i in range(len(SPOTS)):
+                    step = step.replace("{%d}" % i, "{%X}" % (first + i))
+                lines.append("  " + step)
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--only", help="scenarios, separated by commas")
+    ap.add_argument("--repeat", type=int)
+    ap.add_argument("--group", choices=GROUPS, default="raiders")
+    ap.add_argument("--copies", type=int, default=1, help="share the runs out over so many plans: plan-1.txt, plan-2.txt, ...")
+    a = ap.parse_args()
+    names = a.only.split(",") if a.only else None
+    unknown = set(names or []) - SCENARIOS.keys()
+    if unknown:
+        sys.exit(f"unknown: {', '.join(sorted(unknown))}; there are {', '.join(SCENARIOS)}")
+    if a.copies < 1:
+        sys.exit("--copies must be 1 or more")
+    plans = {a.out: plan(names, a.repeat, a.group)}
+    if a.copies > 1:
+        base, ext = os.path.splitext(a.out)
+        shares = share_out(a.copies, names, a.repeat)
+        plans = {f"{base}-{i}{ext}": plan(share, 1, a.group) for i, share in enumerate(shares, 1)}
+        for path, share in zip(plans, shares):
+            print(f"{path}: {len(share)} runs, about {sum(map(seconds, share)) / 60:.0f} minutes")
+    for path, text in plans.items():
+        with open(path, "w", newline="\n") as f:
+            f.write(text)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,352 @@
+plugin	id	editor_id	modes	name	confidence	note	burst_rounds	source
+22pack.esp	0000CD	[Fictional]22Autorevolver	semi/auto	.22 Autorevolver	medium			
+fallout4.esm	004822	10mm	semi/auto	10mm	medium			
+eb_1911.esp	0001A3	Weap_Eb_1911_Giant	semi	1911 - Big	high			
+mw1akilo47.esp	0002A1	WPNMW1AkiloAK103Dust	semi/auto	[Weapon] AK103 (Dust Cover removed)	high			
+schotel22.esp	000841	WPNMWIISchotel	semi/auto	[Weapon] TAQ	high			
+schotel22.esp	0009E8	WPNMWIISchotel17	semi/auto	[Weapon] TAQ-17	high			
+schotel22.esp	0009CC	WPNMWIISchotel56	semi/auto	[Weapon] TAQ-56	high			
+schotel22.esp	0009CE	WPNMWIISchotelM	semi/auto	[Weapon] TAQ-M	high			
+schotel22.esp	00083F	WPNMWIISchotelSC	semi/auto	[Weapon] TAQ-SC	high			
+aalpha12.esp	000800	AAlpha12	semi/auto	AA-12	medium			
+dakprotoaa12.esp	000804	00DakProtoAA12	semi	AA-12 Prototype	medium	no automatic part or flag today, kept semi; check its animations before adding a mode		
+aac_honeybadger.esp	000FD7	WPNHoneyBadger	semi/auto	AAC Honey Badger	high			
+mwiiiacharlie.esp	000001	WPNMWIIIacharlie	semi/auto	ACR	high			
+tactical acr.esp	00002C	WPNACR	semi/auto	ACR	high			
+wattzlasergun.esp	000889	[Unique]WattzLaserBrotherhood	semi/auto	Ad Victoriam	medium			
+mwmpapa5.esp	000139	[Unique]WPNMWMpapa5V3	semi/burst/auto	Admiral's Pride	high		3	https://en.wikipedia.org/wiki/MP5
+[cod]bo6_aeasy.esp	000F99	WPN_BO6_aeasy	semi/burst/auto	AEK-973	high	source is about the AEK-971 it is based on: 3-round burst	3	https://modernfirearms.net/assault/aek-971-e
+aer15.esp	000F99	[Unique]AER15	semi/auto	AER15	medium			
+aer15.esp	000172	[Unique]AER15_Unique_Institute	semi/auto	AER15 Z1	medium			
+wattz3000mkii.esp	000080	[Unique]WattzLaserAFU	semi/auto	AF-U24	medium			
+ak5c.esp	000F99	Ak 5C	semi/auto	Ak 5C	high			
+mw1akilo47.esp	000236	WPNMW1AkiloAK103	semi/auto	AK-103	high	the export AK-103-2 has a burst, but this gun shares its receivers with the AK-47 and AKM, which had none		
+zenit.esp	000254	WPNAK12	semi/burst/auto	AK-12	high	2-round burst on the 2016 and 2018 rifles; 3 on the 2012 prototype, none since 2023	2	https://en.wikipedia.org/wiki/AK-12
+mw1akilo47.esp	000001	WPNMW1Akilo47	semi/auto	AK-47	high			
+mw1akilo47.esp	000235	WPNMW1AkiloAK74	semi/auto	AK-74	high			
+zenit.esp	00032B	WPNAK74M	semi/auto	AK-74M	high			
+krebs.esp	000FA4	WPNKrebs	semi/auto	AK-Krebs	high			
+combinedarmsnv.esp	047465	CombinedArms_WPNAKM	semi/auto	AKM	high			
+mw1akilo47.esp	000234	WPNMW1Akiloakm	semi/auto	AKM	high			
+zenit.esp	00016F	WPNAKM	semi/auto	AKM	high			
+fallout4.esm	0FF995	AlienBlaster	semi	Alien Blaster	medium			
+f4nvservicerifleredux.esp	0009E4	[Unique]01F4NV_ServiceRifleAllAmerican	semi/burst/auto	All American	medium	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+am17.esp	000824	WPN_AM17	semi/auto	AM-17	high			
+american180nv.esp	0001B6	American180_LLinjected	auto	American 180	medium	fires automatic only, no selector		
+american180nv.esp	000800	American180	auto	American 180	medium	fires automatic only, no selector		
+dakmac.esp	000053	[Unique]00DakMACUniqueRaider	semi/auto	Anarchist's Annihilator	high			
+dakfal.esp	00002B	[Unique]00DakFALUnique2	semi/auto	Anchorage Campaign Rifle	high			
+cwar180.esp	000FAA	00CWAR180	semi/auto	AR-180	medium			
+t6m_lasercannon.esp	0000D8	[Unique]T6M_LC_ArcOfTheCovenant	auto	Arc of the Covenant	medium	fires automatic only, no selector		
+eb_1911.esp	000131	Weap_Eb_1911_Thomas	semi	Armistice - DEBUG	high			
+9x39project.esp	00084E	WPN9x39VAL	semi/auto	AS Val	high			
+combinedarmsnv.esp	00704A	CombinedArms_ASVAL	semi/auto	AS Val	high			
+mwvalpha.esp	000001	WPNMWvalpha	semi/auto	AS Val	high			
+mwmpapa5.esp	000160	[Unique]WPNMWMpapa5V18	semi/burst/auto	Ashen Skies	high		3	https://en.wikipedia.org/wiki/MP5
+fallout4.esm	00463F	AssaultRifle	semi/auto	Assault Rifle	medium			
+f4nvservicerifleredux.esp	000944	[Unique]01F4NV_ServiceRifleRadium	semi/burst/auto	Atom's Glory	medium	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+cwraffica.esp	000743	[Unique]00CWB93RUniqueRobocop	semi/burst	Auto-9	high	was semi only; its automatic part is really the burst	3	https://en.wikipedia.org/wiki/Beretta_93R
+bullpupbozar.esp	0008A7	[Unique]F4NV_Bozar_Azrael	semi/auto	Azrael	medium			
+mwmpapa5.esp	00016E	[Unique]WPNMWMpapa5V22	semi/burst/auto	BANISHER	high		3	https://en.wikipedia.org/wiki/MP5
+cwraffica.esp	000F99	00CWB93R	semi/burst	Beretta 93R	medium	semi and 3-round burst, no full auto	3	https://en.wikipedia.org/wiki/Beretta_93R
+sidearms of the wasteland.esp	000172	ColtBeretta	semi	Beretta M9	high			
+bo24coslo.esp	000953	[Unique]WPNBO24coslo_Beta	semi/burst/auto	BETA	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+sr2.esp	000003	[Unique]WPNSR2Bio	semi/auto	BIOHAZARD	high			
+bullpupbozar.esp	0008A0	[Unique]F4NV_Bozar_BlastFromThePast	semi/auto	Blast from the Past	medium			
+cwskorp.esp	000F1C	[Unique]00CWSkorpUnique	semi/auto	Bloodlust	high			
+mwimgolf34.esp	00092F	[Unique]WPNMWImgolf34V2	semi/auto	BLOWtorch	medium			
+ak5c.esp	0009F6	[Unique]Ak5C_BlueTape	semi/auto	Blue Bird	high			
+dakbar.esp	00006B	[Unique]00DakBARUnique1	semi/auto	Bootlegger	medium			
+bc93.esp	00086F	[Unique]BC93_Unique	semi/auto	Borchardt C93	medium			
+bc93.esp	000F9B	[Unique]BC93	semi/auto	Borchardt C93	medium			
+bullpupbozar.esp	000847	[Fictional]F4NV_Bozar	semi/auto	Bozar	medium			
+folon_bren.esp	000F99	Bren_MK1	semi/auto	Bren Mk1	high			
+eb_1911.esp	000100	[Unique]Weap_Eb_Compact1911	semi	Burning Judgement	high			
+mwimgolf34.esp	000937	[Unique]WPNMWImgolf34V3	semi/auto	Buster	medium			
+mwimgolf34.esp	000948	[Unique]WPNMWImgolf34V4	semi/auto	Buzzkill	medium			
+cwcalico.esp	000001	00CWCalico	semi/auto	Calico M100	medium			
+wzxm4.esp	000287	WPNWZCAR15	semi/burst/auto	CAR-15	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+dakswedishk.esp	000006	00DakSwedishK	auto	Carl Gustaf m/45	high	fires automatic only, no selector		
+d50ae.esp	00096D	[Unique]WPND50AE_Gold	semi	Celeri Finis	high			
+diadks.esp	000071	[Unique]DKSSniperRifleGobi	semi	Chuck's Memento	high			
+mwimgolf34.esp	000952	[Unique]WPNMWImgolf34V15	semi/auto	Cipher	medium			
+diadks.esp	000070	[Unique]DKSSniperRifleBoS	semi	Circle of Steel	high			
+daklindapistol.esp	000028	[Unique]00DakLindaUnique	semi/auto	Civil Unrest	medium			
+combatrifleattachment+weaponryexpansion.esp	000F9B	Spadey01Co-BattleRifle	semi/auto	Co-Battle Rifle	medium			
+bo24coslo.esp	000F99	WPNBO24coslo	semi/burst/auto	Colt 723	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+sidearms of the wasteland.esp	000F99	[Fictional]Colt7520	semi	Colt 7520	high			
+wzxm4.esp	000001	WPNWZXM4	semi/burst/auto	Colt Commando	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+f4nvservicerifleredux.esp	000800	01F4NV_ServiceRifle	semi/burst/auto	Colt Model 715	medium	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+f4nvservicerifleredux.esp	00081E	01F4NV_ServiceRifleMarksman	semi/burst/auto	Colt Model 715-P	medium	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+n99cpistol.esp	000F99	C1_N99C	semi/auto	Colt N99	medium			
+dakscamp.esp	000003	[Unique]00DakScamp	semi/burst	Colt SCAMP	high	burst from the real prototype	3	https://en.wikipedia.org/wiki/Colt_SCAMP
+combatrifleattachment+weaponryexpansion.esp	0000AA	Spadey01CombatLMG	semi/auto	Combat Machine Gun	medium			
+fallout4.esm	0DF42E	CombatRifle	semi/auto	Combat Rifle	medium			
+daklindapistol.esp	000043	[Unique]00DakLindaUnique2	semi/auto	Commonwealth Carbine	medium			
+cwflamerrifle.esp	0003C9	[Unique]00CWFlamerRifleUnique	auto	Cookout	medium	fires automatic only, no selector		
+combatrifleattachment+weaponryexpansion.esp	00008B	Spadey01CounterAssaultRifle	semi/auto	Counter Assault Rifle	medium			
+fallout4.esm	171B2B	Cryolator	auto	Cryolator	high	fires automatic only, no selector		
+infiltratorsmg.esp	000F9A	[Fictional]22SMG	semi/auto	CS/LS6	high			
+skb-minigunsrebirth.esp	000066	[Fictional]Skb_PersonalMinigun	auto	CZ53 Personal Minigun	high	fires automatic only, no selector		
+skb-minigunsrebirth.esp	000F99	[Fictional]Skb_AvengerMinigun	auto	CZ57 Avenger	high	fires automatic only, no selector		
+eg7.esp	000978	EG7L_Damaged	semi	Damaged EG-7L	medium			
+d50ae.esp	000800	WPND50AE	semi	Deagle .50 AE	high			
+d50ae.esp	000851	[Unique]WPND50AEAkimbo	semi	Deagle .50 AE Akimbo	high			
+skstype56.esp	0009A7	[Unique]DecapitalistSKS	semi	Decapitalist	high			
+fallout4.esm	0DC8E7	Deliverer	semi/auto	Deliverer	medium			
+dakspitfire.esp	00002F	[Unique]00DakSpitfireUniqueDavid	auto	Devastator	medium	fires automatic only, no selector		
+d50ae.esp	00096E	[Unique]WPND50AE_Hardened	semi	Diagle	high			
+wattzlasergun.esp	0008B0	[Unique]WattzLaserEnclave	semi/auto	Disintegrator	medium			
+classicsniper.esp	000800	[Fictional]ClassicSniper	semi	DKS-501	high			
+diadks.esp	000043	[Fictional]DKSSniperRifle	semi	DKS-501	high			
+t6m_lasercannon.esp	000808	[Unique]T6M_LC_Doombringer	auto	Doombringer	medium	fires automatic only, no selector		
+combatrifleattachment+weaponryexpansion.esp	00014F	Spadey01DoubleTrouble	semi/auto	Double Trouble	medium			
+mwmpapa5.esp	00013D	[Unique]WPNMWMpapa5V13	semi/burst/auto	DUCAT	high		3	https://en.wikipedia.org/wiki/MP5
+alphacccamike14.esp	000800	Mike14	semi/auto	EBR-14	medium			
+eg7.esp	000912	[Fictional]EG7L	semi	EG-7L	medium			
+eg7.esp	000915	[Fictional]EG7P	semi	EG-7P	medium			
+d50ae.esp	00096C	[Unique]WPND50AE_Engraved	semi	El Desquite	high			
+mica-t6m_emd.esp	0001C3	[Fictional]T6M_Mica_HH-EM-Driver	semi	Electromagnetic Driver	medium			
+em2.esp	000F99	[Fictional]EM2	semi/auto	EM-2	high			
+t6m_lasercannon.esp	000815	[Unique]T6M_LC_LaserCannon_AR2	auto	Enclave Cannon	medium	fires automatic only, no selector		
+cw45mp.esp	000FA8	00CW45MP	semi/auto	Enfield MP-45	medium			
+policeweaponpack.esp	000093	Enforcer	semi	Enforcer Mk2	medium			
+d50ae.esp	00096F	[Unique]WPND50AE_Painted	semi	Entitled	high			
+factor.esp	00081B	[Unique]_MR_Factor	semi	Factor	medium			
+smmgspadey.esp	00005F	[Unique]00SMMGSpadey-FadedGlory	auto	Faded Glory	medium	fires automatic only, no selector		
+[cod]bo6_fresno.esp	000F99	WPN_BO6_Fresno	semi/burst/auto	FAMAS	high		3	https://en.wikipedia.org/wiki/FAMAS
+giat_famas.esp	000FF1	WPN_GIAT_FAMAS	semi/burst/auto	FAMAS	high		3	https://en.wikipedia.org/wiki/FAMAS
+[cod]bo6_fresno.esp	00018D	[Unique]WPN_BO6_Fresno_Arcade	semi/burst/auto	FAMAS Arcade	high		3	https://en.wikipedia.org/wiki/FAMAS
+[cod]bo6_fresno.esp	00017C	[Unique]WPN_BO6_Fresno_Guards	semi/burst/auto	FAMAS Lockdown	high		3	https://en.wikipedia.org/wiki/FAMAS
+cw45mp.esp	0006CE	[Unique]00CW45MPUnique	semi/auto	Fatal Flurry	medium			
+skb_machinegunsrebirth.esp	000F99	[Fictional]Skb_FlackGun	auto	Flack Gun	medium	fires automatic only, no selector		
+t6m_payloadrifle.esp	00060E	[Unique]T6M_PayloadRifle_Flak	semi	Flak Cannon	medium			
+fallout4.esm	0E5881	Flamer	auto	Flamer	high	fires automatic only, no selector		
+sr2.esp	000001	[Unique]WPNSR2Bloo	semi/auto	Fluorite	high			
+f2000.esp	000FF1	WPN_F2000	semi/auto	FN F2000	high			
+dakfal.esp	000006	00DakFAL	semi/auto	FN FAL	high			
+escape from boston - fn scar-l.esp	000FD7	WPNMK16	semi/auto	FN MK16	high			
+combinedarmsexpack.esp	007557	CombinedArms_P90	semi/auto	FN P90	high			
+schotel22.esp	0009CD	WPNMWIISchotelV	semi/auto	FN SCAR	high			
+escape from boston - fn scar-l.esp	000166	WPNSCARSC	semi/auto	FN SCAR-SC	high			
+dakhydecarbine.esp	00003A	[Unique]00DakHydeCarbineUnique	semi/auto	Freedom Fighter	medium			
+wattz3000mkii.esp	0000B9	[Unique]WattzLaserFrostbite	semi/auto	Frostbite	medium			
+fallout4.esm	0E27BC	GatlingLaser	auto	Gatling Laser	high	fires automatic only, no selector		
+glock19x.esp	000F9B	WPNGlock19x	semi	Glock 19	high			
+sidearms of the wasteland.esp	0000A5	[Fictional]ColtClassicPlasma	semi	Glock 85	medium			
+mwimgolf34.esp	00094D	[Unique]WPNMWImgolf34V14	semi/auto	Gold Star	medium			
+mw1akilo47.esp	0001BA	[Unique]WPNMW1Akilo47V10	semi/auto	Golden Dragon	high			
+dakbar.esp	00006D	[Unique]00DakBARUnique3	semi/auto	Greased Lightning	medium			
+wzxm4.esp	0002BE	[Unique]WPNWZXM4GreatPacific	semi/burst/auto	Great Pacific	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+smmgspadey.esp	00003D	[Unique]00SMMGSpadey-GreedMachine	auto	Greed Machine	medium	fires automatic only, no selector		
+dakbar.esp	00006C	[Unique]00DakBARUnique2	semi/auto	Green Meanie	medium			
+mw1akilo47.esp	0001C0	[Unique]WPNMW1Akilo47V26	semi/auto	Grizzled	high			
+dakhomemadevityaz.esp	000002	[Fictional]00DakHandMadeAssaultSMG	semi/auto	Handmade Assault SMG	medium			
+cwflamerrifle.esp	000F9E	[Fictional]00CWFlamerRifle	auto	Handmade Flamer Rifle	medium	fires automatic only, no selector		
+f4nvservicerifleredux.esp	0009A4	[Fictional]01F4NV_ServiceRifleGauss	semi	Handmade Gauss Rifle	medium			
+dlcnukaworld.esm	033B60	DLC04_HandMadeGun	semi/auto	Handmade Rifle	medium			
+dakborz.esp	000004	[Fictional]00DakBORZ	auto	Handmade SMG	medium	fires automatic only, no selector		
+dakm43.esp	000038	[Unique]00DakM43UniqueGunner	semi/auto	Heatseeker	medium			
+g11.esp	000F99	G11	semi/burst/auto	HK G11	high		3	https://firearmcentral.fandom.com/wiki/HK_G11
+g3family.esp	000F99	G3F	semi/burst/auto	HK G3	high	optional four-position trigger group with 3-round burst	3	https://en.wikipedia.org/wiki/G3A4
+combinedarmsnv.esp	00818C	CombinedArms_WPNG36	semi/burst/auto	HK G36	high	default trigger unit is semi, 2-round burst, full auto; 3 rounds was an option	2	https://modernfirearms.net/assault/de/hk-g36-e.html
+escape from boston - g36.esp	000F9E	WPN_G36	semi/burst/auto	HK G36	high	default trigger unit is semi, 2-round burst, full auto; 3 rounds was an option	2	https://modernfirearms.net/assault/de/hk-g36-e.html
+g36complex.esp	000F9E	WPNHuKG36	semi/burst/auto	HK G36	high	default trigger unit is semi, 2-round burst, full auto; 3 rounds was an option	2	https://modernfirearms.net/assault/de/hk-g36-e.html
+cwmp5.esp	000F99	WPNCWMP5	semi/burst/auto	HK MP5	high		3	https://en.wikipedia.org/wiki/MP5
+hk_mp5.esp	000F99	WPNHuK_MP5	semi/burst/auto	HK MP5	high		3	https://en.wikipedia.org/wiki/MP5
+mwmpapa5.esp	000001	WPNMWMpapa5	semi/burst/auto	HK MP5	high		3	https://en.wikipedia.org/wiki/MP5
+hk_mp5.esp	000883	WPNHuK_MP5K	semi/burst/auto	HK MP5K	high		3	https://en.wikipedia.org/wiki/MP5
+mp7a2.esp	00000B	WPNMP7A2	semi/auto	HK MP7	high			
+mp7a2.esp	000120	[Unique]WPNMP7A2LW	semi/auto	HK MP7A2 Nighthunter	high			
+f4cw10mmsmg.esp	000F9A	[Fictional]F4CW10mmSMG	semi/auto	HK MP9	high			
+hk_ump.esp	000FCE	WPNHuK_UMP	semi/burst/auto	HK UMP	high	2-round burst	2	https://en.wikipedia.org/wiki/UMP45
+ghbadger.esp	000F99	[Unique]WPNGHbadger	semi/auto	Honey Badger	high			
+smmgspadey.esp	00005E	[Unique]00SMMGSpadey-HotRodder	auto	Hot Rodder	medium	fires automatic only, no selector		
+huot.esp	000800	[Unique]Huot	auto	Huot Automatic Rifle	medium	fires automatic only, no selector		
+skb_riflesrebirth.esp	000088	skb_IF54	semi/auto	IF54	medium			
+dakmac.esp	000800	00DakMAC	semi/auto	Ingram MAC-10	high			
+mac10.esp	000F9B	IM10	semi/auto	Ingram MAC-10	high			
+fallout4.esm	1633CC	InstituteLaserGun	semi/auto	Institute	medium			
+t6m_lasercannon.esp	000172	[Fictional]T6M_LC_LaserCannon_Inst	auto	Institute Cannon	medium	fires automatic only, no selector		
+pulsecarbine.esp	000F99	[Fictional]PulseCarbine	semi/auto	Institute Pulse Carbine	medium			
+t6m_payloadrifle.esp	000623	[Unique]T6M_PayloadRifle_Intervention	semi	Intervention	medium			
+g11.esp	000862	[Unique]G11_Legendary	semi/burst/auto	Jack In the Box	high		3	https://firearmcentral.fandom.com/wiki/HK_G11
+dakswedishk.esp	000091	[Unique]00DakSwedishKUnique1	auto	Jormungandr	high	fires automatic only, no selector		
+dakm43.esp	000004	00DakM43	semi/auto	Keltec M43	medium			
+g11.esp	000863	[Unique]G11_LegendarySpace	semi/burst/auto	Kraut Space Magic	high		3	https://firearmcentral.fandom.com/wiki/HK_G11
+fallout4.esm	09983B	LaserGun	semi/auto	Laser	medium			
+t6m_lasercannon.esp	000001	[Fictional]T6M_LC_LaserCannon	auto	Laser Cannon	medium	fires automatic only, no selector		
+fallout4.esm	01DACF	LaserMusket	semi	Laser Musket	medium			
+cwrcw.esp	00000B	00CWRCW	auto	Laser RCW	medium	fires automatic only, no selector		
+wattzlasergun.esp	00088A	[Unique]WattzLaserAmerica	semi/auto	Liberator	medium			
+wattz3000mkii.esp	0000E6	[Unique]WattzLaserEnclave	semi/auto	Little Devil	medium			
+cwcalico.esp	000E3C	[Unique]00CWCalicoUnique	semi/auto	Lone Star	medium			
+f4nvservicerifleredux.esp	000974	[Unique]01F4NV_ServiceRifleHippie	semi/burst/auto	Lovemaker	medium	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+aquila.esp	000F99	[Unique]_mgp_Aquila	semi	"LR-34 ""Aquila"""	medium			
+skb_riflesrebirth.esp	000245	Skb_LR72	semi/auto	LR-72	medium			
+escape from boston - springfield m14.esp	000800	weap_M14	semi	M14	medium	no automatic part or flag today, kept semi; check its animations before adding a mode		
+wzxm4.esp	00023D	WPNWZM16A1	semi/burst/auto	M16A1	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+wzxm4.esp	0001FE	WPNWZM16	semi/burst/auto	M16A2	medium	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+wzxm4.esp	000286	WPNWZM16K	semi/burst/auto	M16K	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+eb_1911.esp	000808	Weap_Eb_1911	semi	M1911	high			
+dakbar.esp	000F9D	00DakBAR	semi/auto	M1918 BAR	medium			
+dakhydecarbine.esp	000FA2	00DakHydeCarbine	semi/auto	M1944 Hyde	medium			
+cw-nvlmg.esp	000073	[Fictional]00CWNVLMG	auto	M244	medium	fires automatic only, no selector		
+combinedarmsnv.esp	0178D6	CombinedArms_M249SAW	auto	M249 SAW	high	fires automatic only, no selector		
+greasegunsmg.esp	000F99	GreaseGun	auto	M3 Grease Gun	high	fires automatic only, no selector		
+mw1mike4.esp	000001	WPNMWIMike4	semi/burst/auto	M4A1	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+mwiim4.esp	000001	WPNMWIIM4	semi/burst/auto	M4A1	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+mwr_m4a1.esp	000F99	WPN_MWR_M4A1	semi/burst/auto	M4A1	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+combinedarmsexpack.esp	0055BF	CombinedArms_MakarovPM	semi	Makarov PM	high			
+mwvalpha.esp	0001DD	[Unique]WPNMWvalphaMalphas	semi/auto	Malphas	high			
+daklindapistol.esp	000035	[Unique]00DakLindaUnique1	semi/auto	Marauder Machine Pistol	medium			
+mwm19.esp	000878	[Unique]WPNMWM19Meltwater	semi	Meltwater	high			
+mwimgolf34.esp	000F99	WPNMWImgolf34	semi/auto	MG 34	medium			
+t6m_ss-mg.esp	000004	[Fictional]T6M_Microgun	auto	Microgun	medium	fires automatic only, no selector		
+mier.esp	000F99	[Fictional]MIER	semi	MIER	medium			
+fallout4.esm	01F669	Minigun	auto	Minigun	high	fires automatic only, no selector		
+mwm19.esp	000877	[Unique]WPNMWM19MintChip	semi	Mint Chip	high			
+daklolife.esp	000042	[Unique]00DakLolifeUnique	auto	Miscreant's Machine Pistol	medium	fires automatic only, no selector		
+combinedarmsexpack.esp	001F1B	CombinedArms_Mk12	semi/auto	Mk 12	high	no source for a burst version		
+mk18.esp	000F9D	WPNMK18	semi/burst/auto	Mk 18	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+wzxm4.esp	0002D9	WPNWMK18	semi/burst/auto	Mk 18	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+mwm19.esp	000876	[Unique]WPNMWM19MoneyMaker	semi/auto	Money Maker	medium			
+mwmpapa5.esp	000147	[Unique]WPNMWMpapa5V17	semi/burst/auto	MOT	high		3	https://en.wikipedia.org/wiki/MP5
+dlcrobot.esm	0020F8		auto	Mr. Handy Buzz Blade	medium	fires automatic only, no selector		
+escape from boston - msbs grot b.esp	000800	MSBS	semi/auto	MSBS Grot	high			
+munitions - an ammo expansion.esl	0000AA	Munitions_TestGun_Arrow	semi	Munitions_TestGun_Arrow	high			
+munitions - an ammo expansion.esl	0000A9	Munitions_TestGun_FissionBattery	semi	Munitions_TestGun_FissionBattery	high			
+munitions - an ammo expansion.esl	0000AB	Munitions_TestGun_GyrojetRound	semi	Munitions_TestGun_GyrojetRound	high			
+munitions - an ammo expansion.esl	00006E	Munitions_TestGun_PyroCell	semi	Munitions_TestGun_PyroCell	high			
+munitions - an ammo expansion.esl	0000BA	Munitions_TestGun_PyroCell02	semi	Munitions_TestGun_PyroCell02	high			
+minigun.esp	000F99	DBLmg	auto	MW Minigun	high	fires automatic only, no selector		
+mwheavypack.esp	00085F	[Fictional]DBLmg	auto	MW Minigun	high	fires automatic only, no selector		
+ndr.esp	000929	[Unique]NDR	semi	NDR	medium			
+dakmac.esp	000051	[Unique]00DakMACUniqueL4D	semi/auto	No Mercy	high			
+skstype56.esp	000800	Type56	semi	Norinco Type 56	high			
+iw_nv4.esp	000F99	[Unique]WPN_IW_NV4	semi/auto	NV4	medium			
+t6m_xm29-oicw.esp	000002	[Unique]T6M_OICW_KE	semi/burst	Objective Rifle	medium	single shot or 2-round burst	2	https://www.globalsecurity.org/military/systems/ground/oicw-program.htm
+combatrifleattachment+weaponryexpansion.esp	00012F	Spadey01Olympus	semi/auto	Olympus	medium			
+sr2.esp	000004	[Unique]WPNSR2Inst	semi/auto	Ophthalmoscope	high			
+am17.esp	000944	OTs04	semi	OTs-04 Combat Knife	medium			
+wattz3000mkii.esp	0000BA	[Unique]WattzLaserVaultTec	semi/auto	Overseer's Best Friend	medium			
+combatrifleattachment+weaponryexpansion.esp	000172	Spadey01ParaSocialRifle	semi/auto	Para-Social Rifle	medium			
+combatrifleattachment+weaponryexpansion.esp	000064	Spadey01ParatrooperRifle	semi/auto	Paratrooper Rifle	medium			
+f4nvservicerifleredux.esp	0009E5	[Unique]01F4NV_ServiceRiflePatriot	semi/burst/auto	Patriot	medium	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+tumba_gunner_collection.esp	000A53	Weap_Pyrolator_Unique_TGC	auto	Perdition	medium	fires automatic only, no selector		
+smmgspadey.esp	000BB4	[Unique]00SMMGSpadey-Phalanx	auto	Phalanx	medium	fires automatic only, no selector		
+mw1akilo47.esp	0001B4	[Unique]WPNMW1Akilo47V3	semi/auto	Pink Perforator	high			
+fallout4.esm	024F55	PipeGun	semi/auto	Pipe	medium			
+dakborz.esp	00008A	[Unique]00DakBORZUniqueHippie	auto	Pipe Dream	medium	fires automatic only, no selector		
+t6m_ss-mg.esp	000044	[Fictional]T6M_PowerDrill	auto	Power Drill	medium	fires automatic only, no selector		
+mwpp19.esp	000001	WPNMWPP19	semi/auto	PP-19 Bizon	high			
+kedr.esp	000811	Kedr	semi/auto	PP-91 Kedr	high			
+pps43.esp	000929	PPS43	auto	PPS-43	high	fires automatic only, no selector		
+pps43.esp	00095E	[Unique]PPS43_unique	auto	PPS-43	high	fires automatic only, no selector		
+ppsh-41.esp	000800	PPSh	semi/auto	PPSh-41	high			
+d50ae.esp	00096B	[Unique]WPND50AE_Damascus	auto	Prejudice	medium	fires automatic only, no selector		
+cwrcw.esp	000019	[Unique]00CWRCWUniqueGB	auto	"Prototype GB-84 ""Particle Thrower"""	medium	fires automatic only, no selector		
+combatrifleattachment+weaponryexpansion.esp	000150	Spadey01PrototypePCR	semi/auto	Prototype PCR	medium			
+t6m_pumpshotgunv2.esp	000060	[Fictional]T6M_PumpGun	semi	Pump Shotgun	medium	2-round burst	2	https://en.wikipedia.org/wiki/UMP45
+mk18.esp	000204	[Unique]WPNMK18UNIQUE	semi/burst/auto	Punisher	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+tumba_gunner_collection.esp	000A52	Weap_Pyrolator_TGC	auto	Pyrolator	medium	fires automatic only, no selector		
+dlccoast.esm	025FC4	DLC03_RadiumRifle	semi/auto	Radium Rifle	medium			
+spadia_amr.esp	000094	[Unique]Spadey01_AntiMaterielRifle_RatRunner	auto	Rat Runners Experimental	medium	fires automatic only, no selector		
+wzxm4.esp	00020C	[Unique]WPNWZM16Rattler	semi/burst/auto	Rattler	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+mwmpapa5.esp	000143	[Unique]WPNMWMpapa5V21	semi/burst/auto	RAZORWIRE	high		3	https://en.wikipedia.org/wiki/MP5
+smmgspadey.esp	000072	[Unique]00SMMGSpadey-RedFlare	auto	Red Flare	medium	fires automatic only, no selector		
+cw-nvlmg.esp	0001B1	[Unique]00CWNVLMGUniqueSM	auto	Red Maker	medium	fires automatic only, no selector		
+t6m_lasercannon.esp	0000FF	[Unique]T6M_LC_RedQueensGambit	semi/auto	Red Queen's Gambit	medium			
+[cod]sig-family.esp	0001F7	[Unique]WPN_MW4_Sierra552_Reinforcer	semi/burst/auto	Reinforcer	high		3	https://en.wikipedia.org/wiki/SG551
+mw1akilo47.esp	0001CD	[Unique]WPNMW1Akilo47V21	semi/auto	Resonant	high			
+skb-minigunsrebirth.esp	000067	[Fictional]Skb_VindicatorMinigun	auto	Rheinmetall AG Vindicator	high	fires automatic only, no selector		
+g11.esp	000860	[Unique]G11_LegendaryRicardo	semi/burst/auto	Ricardos Revenge	high		3	https://firearmcentral.fandom.com/wiki/HK_G11
+diadks.esp	000072	[Unique]DKSSniperRifleAutomatic	auto	Rifle of Independence	medium	fires automatic only, no selector		
+policeweaponpack.esp	00000C	[Fictional]Rioter	semi	Rioter Mk1	medium			
+cwweedwacker.esp	000EE9	00CWWeedwackerUnique	auto	Rip And Tear	medium	fires automatic only, no selector		
+g11.esp	000861	[Unique]G11_LegendaryInst	semi/burst/auto	Robot Space Magic	high		3	https://firearmcentral.fandom.com/wiki/HK_G11
+mw1akilo47.esp	0002A0	WPNMW1AkiloRPK	semi/auto	RPK	high			
+g3family.esp	0000B7	[Unique]G3F_Salvation	semi/burst/auto	Salvation	high	optional four-position trigger group with 3-round burst	3	https://en.wikipedia.org/wiki/G3A4
+cw127mmsmg.esp	000608	[Unique]00CW127mmSMGUnique	semi/auto	Sandman	medium			
+dakborz.esp	000088	[Unique]00DakBORZUniqueRaider	auto	Scavver's SMG	medium	fires automatic only, no selector		
+wattz3000mkii.esp	0000BD	[Unique]WattzLaserTransparent	semi/auto	ScorchBoy Advance	medium			
+dakriotshotgun.esp	000085	[Unique]00DakRiotShotgunUniqueRaider	auto	Scoundrels Scattergun	medium	fires automatic only, no selector		
+dakm43.esp	000037	[Unique]00DakM43UniqueGobi	semi/auto	Sentinel	medium			
+smmg.esp	000F99	[Fictional]SMMG	semi	Shoulder Mounted M2	medium			
+cw127mmsmg.esp	000FA0	00CW127mmSMG	semi/auto	SIG Sauer 12.7mm SMG	medium			
+mwm19.esp	000800	WPNMWM19	semi	SIG Sauer P320	high			
+combinedarmsnv.esp	0474D7	CombinedArms_SG550	semi/burst/auto	SIG SG 550	high		3	https://en.wikipedia.org/wiki/SG551
+[cod]sig-family.esp	000F99	WPN_MW4_Sierra552	semi/burst/auto	SIG SG 552	high		3	https://en.wikipedia.org/wiki/SG551
+american180nv.esp	0001B7	[Unique]American180_Unique_Sil22	auto	Silenced .22 SMG	medium	fires automatic only, no selector		
+mwm19.esp	000879	[Unique]WPNMWM19SilverMaple	semi	Silver Maple	high			
+cwskorp.esp	000F9C	00CWSkorp	semi/auto	Skorpion vz. 61	high			
+skstype56.esp	000A35	Type56_Standalone	semi	SKS Type 56	high			
+wzxm4.esp	0002A5	[Unique]WPNWZXM4Souvenir	semi/burst/auto	Souvenir	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+combatrifleattachment+weaponryexpansion.esp	00002E	Spadey01SovietSMG	semi/auto	Soviet Submachine Gun	medium			
+wzxm4.esp	00020D	[Unique]WPNWZM16SpaceExplorer	semi/burst/auto	Space Explorer	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+dakscamp.esp	000023	[Unique]00DakScampUniqueSpitfire	semi/burst	Spitfire	high	burst from the real prototype	3	https://en.wikipedia.org/wiki/Colt_SCAMP
+sr2.esp	000800	WPNSR2	semi/auto	SR-2 Veresk	high			
+ru556.esp	000F99	WPNRU556	semi/auto	SR-556	medium	no source for a burst version		
+mwm19.esp	00087A	[Unique]WPNMWM19StateOfWar	semi/auto	State Of War	medium			
+sten.esp	000800	Sten	semi/auto	Sten Mk II	high			
+combinedarmsnv.esp	000FBF	CombinedArms_SteyrAUG	semi/burst/auto	Steyr AUG	high	trigger pack can be set up with a 3-round burst	3	https://en.wikipedia.org/wiki/EF88
+aug-a1.esp	000FAD	WPNAUGA1	semi/burst/auto	Steyr AUG A1	high	trigger pack can be set up with a 3-round burst	3	https://en.wikipedia.org/wiki/EF88
+fallout4.esm	15B043	SubmachineGun	semi/auto	Submachine Gun	high			
+suomipp.esp	000800	SuomiPP	semi/auto	Suomi KP-31	high			
+f4nvservicerifleredux.esp	0009DC	[Unique]01F4NV_ServiceRifleSurvivalist	semi/burst/auto	Survivalist's Rifle	medium	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+svt40.esp	000F99	SVT40	semi	SVT-40	high			
+svt40.esp	0008C0	[Unique]SVT40BlueBetty	semi	SVT40Blue	high			
+svt40.esp	0008AC	[Unique]SVT40RedBetty	semi	SVT40Red	high			
+wzxm4.esp	00020E	[Unique]WPNWZM16TalonEnvy	semi/burst/auto	Talon Envy	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+tavorx95.esp	000F9C	WPNTavorX95	semi/auto	Tavor X95	high			
+skb_riflesrebirth.esp	0001A2	skb_TD64	semi/auto	TD-64	medium			
+22pack.esp	000800	[Fictional]22MP_Machine_Pistol	semi/auto	TEC-22	medium			
+smmgspadey.esp	000BAF	[Unique]00SMMGSpadey-Tenderizer	auto	Tenderizer	medium	fires automatic only, no selector		
+dlcrobot.esm	003E07	DLC01LightningGun	semi	Tesla Rifle	medium			
+wzxm4.esp	000213	[Unique]WPNWZXM4BattleDoc	semi/burst/auto	The Battle Doc	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+dakmac.esp	000042	[Unique]00DakMACUniqueBlade	semi/auto	The Daywalker	high			
+dakswedishk.esp	000092	[Unique]00DakSwedishKUnique2	auto	The Fire Breather	high	fires automatic only, no selector		
+cw-nvlmg.esp	0001B0	[Unique]00CWNVLMGUnique	auto	The Nomad	medium	fires automatic only, no selector		
+dakfal.esp	00001A	[Unique]00DakFALUnique	semi/auto	The Right Arm	high			
+dakfal.esp	000031	[Unique]00DakFALUnique3	semi/auto	The Scavenger	high			
+escape from boston - msbs grot b.esp	00026D	[Unique]iseeyou	semi/auto	The Shadow Murlock	high			
+ak5c.esp	0009E4	[Unique]Ak5C_Christmas	semi/auto	The Special Snowflake	high			
+cwar180.esp	000EEC	[Unique]00CWAR180UniqueCamo	semi/auto	The Unforgiven	medium			
+t6m_payloadrifle.esp	000644	[Unique]T6M_PayloadRifle_TaterTots	semi	Tina's Tater Tots	medium			
+skb_riflesrebirth.esp	000068	skb_TNP45	semi/auto	TNP-45 Submachine Gun	medium			
+dakborz.esp	000094	[Unique]00DakBORZUniqueSpiked	auto	Tooth and Nail	medium	fires automatic only, no selector		
+dakwin1907.esp	00008C	[Unique]00Dak1907Unique3	auto	Trench Cleaner	medium	fires automatic only, no selector		
+cwburstshotgun.esp	000B01		auto	Turret Incendiary Shotgun	medium	fires automatic only, no selector		
+aks of the wasteland.esp	000001	A_SHIplatform	semi/auto	Type 56	high			
+mw1akilo47.esp	000233	WPNMW1Akilo56	semi/auto	Type 56	high			
+mwmpapa5.esp	000177	[Unique]WPNMWMpapa5V26	semi/burst/auto	ULTIMATUM	high		3	https://en.wikipedia.org/wiki/MP5
+wattzlasergun.esp	00089A	[Unique]WattzLaserHaRu	semi/auto	Urban Wattz	medium			
+giat_famas.esp	0000EA	[Unique]WPN_GIAT_FAMASUNIQUE	semi	Vae Victis	medium	no automatic part or flag today, kept semi; check its animations before adding a mode		
+sr2.esp	000002	[Unique]WPNSR2Sky	semi/auto	Vapor	high			
+wzxm4.esp	00028F	[Unique]WPNWZXM4VexLord	semi/burst/auto	Vex Lord	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+dakscamp.esp	000022	[Unique]00DakScampUniqueBOS	semi/burst	Vindicator	high	burst from the real prototype	3	https://en.wikipedia.org/wiki/Colt_SCAMP
+9x39project.esp	000F9B	WPN9x39VSS	semi	VSS Vintorez	medium	no automatic part or flag today, kept semi; check its animations before adding a mode		
+malyuk.esp	00003B	WPNMalyuk	semi/auto	"Vulcan-M ""Malyuk"""	high			
+schotel22.esp	000840	[Unique]WPNMWIISchotelWF	semi/auto	Warfighter	high			
+wzxm4.esp	00020F	[Unique]WPNWZM16Warlock	semi/burst/auto	Warlock	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+sidearms of the wasteland.esp	000096	[Fictional]ColtClassicLaser	semi/auto	Wattz 1500	medium			
+wattz3000mkii.esp	000F99	[Fictional]WattzLaserGun	semi/auto	Wattz 3000	medium			
+wattzlasergun.esp	000887	[Fictional]WattzLaserPrototype	semi/auto	Wattz 3000	medium			
+wattz3000mkii.esp	00007E	[Fictional]WattzLaserPrototype	semi/auto	Wattz 3000 mkII Prototype	medium			
+wattzlasergun.esp	000886	[Fictional]WattzLaserGunInstitute	semi/auto	Wattz Laser	medium			
+wattzlasergun.esp	000F99	[Fictional]WattzLaserGun	semi/auto	Wattz Laser	medium			
+cwweedwacker.esp	000736	00CWWeedwacker	auto	Weed Wacker	medium	fires automatic only, no selector		
+smmgspadey.esp	000F9B	[Fictional]00SMMGSpadey	auto	West-Tek B7KOM 	medium	fires automatic only, no selector		
+wzxm4.esp	000291	[Unique]WPNWZXM4WesternWall	semi/burst/auto	Western Wall II	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+skb_machinegunsrebirth.esp	00003A	[Fictional]skb_AGL	auto	WestTec AGL-40	medium	fires automatic only, no selector		
+skb_riflesrebirth.esp	000F99	skb_WH77	semi/auto	WH-77	medium			
+skb_machinegunsrebirth.esp	00003B	[Fictional]skb_Mk19	auto	WH-Mk.19	medium	fires automatic only, no selector		
+skb_machinegunsrebirth.esp	000EE2	[Fictional]skb_Mk22	auto	WH-Mk.22	medium	fires automatic only, no selector		
+dakhomemadevityaz.esp	000035	[Unique]00DakHandMadeAssaultSMGUnique	semi/auto	Whisper	medium			
+wzxm4.esp	0002A1	[Unique]WPNWZXM4WhiteRabbit	semi/burst/auto	White Rabbit	high	AR-15 family: 3-round burst on the M16A2, M16A4 and M4, both burst and full auto on the M16A2 Enhanced (Colt 708)	3	https://en.wikipedia.org/wiki/M16 https://en.wikipedia.org/wiki/M4A1
+daklindapistol.esp	000008	00DakLinda	semi/auto	Wilkinson Arms Linda	medium			
+wattzlasergun.esp	00088B	[Unique]WattzLaserInstitutePrototype	semi/auto	WTZ-i06	medium			
+x12plasmacaster.esp	000F99	[Fictional]X12	semi	X12 Plasmacaster	medium			
+t6m_payloadrifle.esp	00088C	[Fictional]T6M_PayloadRifle_Standard	semi	XM197 Anti-Materiel Rifle	medium			
+yk42b_reborn.esp	000F99	[Fictional]YK42B	semi/auto	YK42B	medium			
+t6m_lasercannon.esp	000102	[Unique]T6M_LC_Zoltraak47	semi/auto	Zoltraak-47	medium			

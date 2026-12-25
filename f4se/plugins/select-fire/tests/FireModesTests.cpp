@@ -1,45 +1,179 @@
+#include "Burst.h"
 #include "FireModes.h"
 
 #include <algorithm>
 #include <cstdio>
 
-int main()
+namespace
 {
-	using FireModes::Mode;
+	int failures = 0;
 
-	int        failures = 0;
-	const auto check = [&](bool a_ok, const char* a_what) {
+	void Check(bool a_ok, const char* a_what)
+	{
 		if (!a_ok) {
 			std::printf("FAILED: %s\n", a_what);
 			++failures;
 		}
-	};
-	// The end of the lever that is farthest from the number.
-	const auto tip = [](const std::vector<Shapes::Shape>& a_shapes) { return *std::ranges::min_element(a_shapes[0].contours[0]); };
+	}
 
-	check(FireModes::Draw(Mode::kFixed).empty(), "nothing to select, nothing to see");
+	void TestSelector()
+	{
+		using FireModes::Mode;
+		using FireModes::Selector;
 
-	const auto semi = FireModes::Draw(Mode::kSemiAuto);
-	const auto full = FireModes::Draw(Mode::kFullAuto);
-	check(semi.size() == 3 && full.size() == 3, "a lever and two marks");
-	check(semi[1].contours.size() == 1 && semi[2].contours.size() == 3, "one bullet for semi-auto, three for full auto");
-	check(semi[1].alpha == 1.0 && semi[2].alpha < 1.0, "full auto is dimmed in semi-auto");
-	check(full[1].alpha < 1.0 && full[2].alpha == 1.0, "semi-auto is dimmed in full auto");
-	check(tip(semi)[1] < tip(full)[1], "the lever points up for semi-auto and down for full auto");
+		// The end of the lever that is farthest from the number.
+		const auto tip = [](const std::vector<Shapes::Shape>& a_shapes) { return *std::ranges::min_element(a_shapes[0].contours[0]); };
 
-	for (const auto& shapes : { semi, full }) {
-		for (const auto& shape : shapes) {
-			for (const auto& contour : shape.contours) {
-				for (const auto& [x, y] : contour) {
-					check(x <= FireModes::RIGHT && y >= FireModes::TOP && y <= FireModes::BOTTOM, "clear of the number and its line");
+		Check(FireModes::Draw({}).empty(), "nothing to select, nothing to see");
+
+		const auto semi = FireModes::Draw({ Mode::kSemiAuto });
+		const auto full = FireModes::Draw({ Mode::kFullAuto });
+		Check(semi.size() == 3 && full.size() == 3, "a lever and two marks");
+		Check(semi[1].contours.size() == 1 && semi[2].contours.size() == 3, "one bullet for semi-auto, three for full auto");
+		Check(semi[1].alpha == 1.0 && semi[2].alpha < 1.0, "full auto is dimmed in semi-auto");
+		Check(full[1].alpha < 1.0 && full[2].alpha == 1.0, "semi-auto is dimmed in full auto");
+		Check(tip(semi)[1] < tip(full)[1], "the lever points up for semi-auto and down for full auto");
+
+		const auto semi3 = FireModes::Draw({ Mode::kSemiAuto, true });
+		const auto burst3 = FireModes::Draw({ Mode::kBurst, true });
+		const auto full3 = FireModes::Draw({ Mode::kFullAuto, true });
+		Check(burst3.size() == 4, "a third mark for burst");
+		Check(burst3[2].contours.size() == 4, "three bullets and a line under them");
+		Check(burst3[1].alpha < 1.0 && burst3[2].alpha == 1.0 && burst3[3].alpha < 1.0, "only burst is lit");
+		Check(tip(semi3)[1] < tip(burst3)[1] && tip(burst3)[1] < tip(full3)[1], "the lever goes down one mark at a time");
+
+		const auto burstOnly = FireModes::Draw({ Mode::kBurst, true, false });
+		Check(burstOnly.size() == 3 && burstOnly[2].alpha == 1.0, "burst takes the place of full auto");
+
+		for (const auto& shapes : { semi, full, semi3, burst3, full3, burstOnly}) {
+			for (const auto& shape : shapes) {
+				for (const auto& contour : shape.contours) {
+					for (const auto& [x, y] : contour) {
+						Check(x <= FireModes::RIGHT && y >= FireModes::TOP && y <= FireModes::BOTTOM, "clear of the number and its line");
+					}
 				}
 			}
-		}
-		for (std::size_t mark = 1; mark < shapes.size(); ++mark) {
-			for (const auto& contour : shapes[mark].contours) {
-				check(std::ranges::max(contour)[0] < tip(shapes)[0], "the lever doesn't touch the marks");
+			double bottom = 0.0;
+			for (std::size_t mark = 1; mark < shapes.size(); ++mark) {
+				double top = FireModes::BOTTOM;
+				double end = 0.0;
+				for (const auto& contour : shapes[mark].contours) {
+					Check(std::ranges::max(contour)[0] < tip(shapes)[0], "the lever doesn't touch the marks");
+					for (const auto& point : contour) {
+						top = std::min(top, point[1]);
+						end = std::max(end, point[1]);
+					}
+				}
+				Check(top > bottom, "the marks don't touch each other");
+				bottom = end;
 			}
 		}
+
+		Check(FireModes::Next({ Mode::kSemiAuto }) == Mode::kFullAuto && FireModes::Next({ Mode::kFullAuto }) == Mode::kSemiAuto, "two modes");
+		Check(FireModes::Next({ Mode::kSemiAuto, true }) == Mode::kBurst && FireModes::Next({ Mode::kBurst, true }) == Mode::kFullAuto, "burst comes between them");
+		Check(FireModes::Next({ Mode::kBurst, true, false }) == Mode::kSemiAuto, "no full auto to go to");
 	}
+
+	// Plays a gun that fires every a_interval seconds for as long as the game thinks the trigger is down.
+	// The release reaches the gun a_delay frames late. Returns the rounds fired.
+	int Fire(Burst::Trigger& a_trigger, float a_heldSeconds, float a_interval, int a_delay = 1, int a_loaded = 30)
+	{
+		constexpr float FRAME{ 1.0f / 60.0f };
+		static float    now = 100.0f;
+
+		int   fired = 0;
+		int   releases = 0;
+		int   stopIn = -1;
+		bool  down = false;
+		float nextShot = 0.0f;
+		now += 1.0f;
+		const float start = now;
+		const int   heldFrames = static_cast<int>(a_heldSeconds / FRAME);
+		for (int frame = 0; frame < 180; ++frame, now = start + frame * FRAME) {
+			bool up = false;
+			if (frame == 0) {
+				if (a_trigger.Press(now)) {
+					down = true;
+					nextShot = now + 0.03f;
+				}
+			} else if (frame < heldFrames) {
+				Check(!a_trigger.Hold() || down, "the game doesn't hear of a trigger it was told is up");
+			} else if (frame == std::max(heldFrames, 1)) {
+				up = a_trigger.Release();
+			}
+			up = a_trigger.Update(now, false) || up;
+			if (up) {
+				++releases;
+				stopIn = a_delay;
+			}
+			if (stopIn >= 0 && stopIn-- == 0) {
+				down = false;
+			}
+			if (down && now >= nextShot && fired < a_loaded) {
+				nextShot += a_interval;
+				fired += a_trigger.Shot(now);
+			}
+		}
+		Check(releases == 1, "the trigger goes up once");
+		return fired;
+	}
+
+	void TestTrigger()
+	{
+		constexpr float RPM_900{ 60.0f / 900.0f };
+		constexpr float RPM_2100{ 60.0f / 2100.0f };
+
+		Burst::Trigger trigger;
+		Check(Fire(trigger, 0.05f, RPM_900) == 3, "a tap fires the whole burst");
+		Check(Fire(trigger, 2.0f, RPM_900) == 3, "holding the trigger fires one burst");
+		Check(Fire(trigger, 2.0f, RPM_2100, 4) == 3, "no extra round when the release is late");
+		Check(Fire(trigger, 2.0f, 0.2f) == 3, "a slow gun");
+		Check(Fire(trigger, 2.0f, RPM_900, 1, 2) == 2, "the magazine runs dry");
+		Check(Fire(trigger, 0.05f, RPM_900, 1, 0) == 0, "an empty gun");
+		Check(Fire(trigger, 0.05f, RPM_900) == 3, "the next burst is a full one");
+
+		trigger.Reset();
+		Check(trigger.Press(1.0f) && trigger.Shot(1.0f), "first shot");
+		Check(!trigger.Press(1.05f), "a pull during the burst does nothing");
+		Check(trigger.Shot(1.1f) && trigger.Hold() && trigger.Shot(1.2f) && !trigger.Hold(), "until the burst is over");
+		Check(trigger.Update(1.2f, false) && !trigger.Update(1.21f, false), "then the trigger goes up, once");
+		Check(!trigger.Release(), "the game already knows");
+
+		trigger.Reset();
+		trigger.Press(1.0f);
+		Check(!trigger.Update(3.0f, true) && trigger.Hold(), "holding the trigger waits for a reload");
+		trigger.Shot(3.1f);
+		Check(trigger.Update(3.12f, true), "a reload ends the burst");
+		Check(trigger.Shot(3.13f), "only a full burst holds back shots");
+
+		// Everything that isn't a burst goes through untouched.
+		trigger.Reset();
+		Check(trigger.Hold() && trigger.Release() && trigger.Shot(5.0f) && !trigger.Update(5.0f, true), "no burst, no change");
+	}
+
+	void TestSinglePulls()
+	{
+		Burst::SinglePulls single;
+		Check(!single.Shot(), "no pull, no shot");
+		single.Press(1.0f);
+		Check(single.Shot() && !single.Shot(), "one round for a pull");
+		single.Press(1.2f);
+		single.Press(1.3f);
+		Check(single.Shot() && single.Shot() && !single.Shot(), "a pull can wait for the shot before it");
+		single.Press(2.0f);
+		single.Press(9.0f);
+		Check(single.Shot() && !single.Shot(), "an old pull that never fired is forgotten");
+		single.Press(10.0f);
+		Check(single.Shot(), "the trigger can be held for a while first");
+		single.Press(0.5f);
+		Check(single.Shot() && !single.Shot(), "the clock starts again with another game");
+	}
+}
+
+int main()
+{
+	TestSelector();
+	TestTrigger();
+	TestSinglePulls();
 	return failures;
 }

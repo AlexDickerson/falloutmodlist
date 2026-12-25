@@ -184,6 +184,11 @@ namespace Rule
 		return a_everySecond && a_seconds > 1 ? a_magnitude * static_cast<float>(a_seconds) : a_magnitude;
 	}
 
+	float Together(float a_damage, float a_hitsPerSecond, std::uint32_t a_pellets)
+	{
+		return a_damage * a_hitsPerSecond / static_cast<float>(std::max(a_pellets, 1u));
+	}
+
 	float BonusOf(std::span<const TypedDamage> a_types, float a_typed)
 	{
 		float plain = 0.0f;

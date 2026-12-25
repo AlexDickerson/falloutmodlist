@@ -20,7 +20,7 @@
 // How 1.10.163 handles a hit, read from a disassembly of Fallout4.exe:
 //   0xFBEA70 builds the hit. It multiplies the damage by the pellet count, applies damage types and their
 //            resistances, finds the limb, calls ReduceDamage, then divides by the pellet count again.
-//            So armor meets the whole shot, not each pellet.
+//            So the game's armor meets the whole shot, damage types included. The rule splits it into pellets first.
 //   0xFBE300 does the same for melee, unarmed and creature attacks, without pellets. It also finds the limb first.
 //   0xFBEF10 does it for explosions, which have no limb.
 //   0xFBE1D0, 0xFBED90 and 0xFBF0E0 build collisions and some scripted damage. They leave the physical damage at 0,
@@ -78,6 +78,7 @@ namespace Damage
 			Rule::Threshold threshold;
 			Rule::Modifiers modifiers;
 			float           hitsPerSecond{ 1.0f };  // more than 1 for a spray, whose hits share one threshold for a second
+			std::uint32_t   pellets{ 1 };           // each meets the threshold on its own; raw is all of them
 
 			float gameShare{ 1.0f };
 			float ruleShare{ 1.0f };
@@ -233,11 +234,31 @@ namespace Damage
 			return instance ? *instance : a_weapon.weaponData;
 		}
 
+		// Nothing for explosions, melee and bashes.
+		const RE::TESObjectWEAP* FiredFrom(const RE::HitData& a_hit)
+		{
+			return a_hit.flags.any(HitFlag::kExplosion, HitFlag::kMeleeAttack, HitFlag::kBash) ? nullptr : WeaponOf(a_hit);
+		}
+
+		// The count the game multiplied this shot's damage by.
+		std::uint32_t PelletsIn(const RE::HitData& a_hit)
+		{
+			const auto* weapon = FiredFrom(a_hit);
+			if (!weapon) {
+				return 1;
+			}
+			const auto* ranged = DataOf(a_hit, *weapon).rangedData;
+			if (!ranged) {
+				ranged = weapon->weaponData.rangedData;
+			}
+			return ranged ? std::max<std::uint32_t>(static_cast<std::uint8_t>(ranged->numProjectiles), 1) : 1;
+		}
+
 		// 1 for anything but a stream of fire, cryo or the like.
 		float HitsPerSecond(const RE::HitData& a_hit)
 		{
-			const auto* weapon = WeaponOf(a_hit);
-			if (!weapon || a_hit.flags.any(HitFlag::kExplosion, HitFlag::kMeleeAttack, HitFlag::kBash)) {
+			const auto* weapon = FiredFrom(a_hit);
+			if (!weapon) {
 				return 1.0f;
 			}
 			const auto& data = DataOf(a_hit, *weapon);
@@ -260,7 +281,8 @@ namespace Damage
 			step.threshold = Rule::ThresholdOf(a_work.defense.Worn(), a_work.defense.resistances, a_work.part, a_kind);
 			step.modifiers = ModifiersFor({ a_work.hit, a_work.hit->ammo, a_work.target, static_cast<DamageThreshold::Kind>(a_kind), static_cast<DamageThreshold::Part>(a_work.part), a_raw, step.threshold.Total() });
 			step.hitsPerSecond = HitsPerSecond(*a_work.hit);
-			step.ruleShare = Rule::Through(a_raw * step.hitsPerSecond, step.threshold.Total(), step.modifiers, settings.minimumDamage);
+			step.pellets = PelletsIn(*a_work.hit);
+			step.ruleShare = Rule::Through(Rule::Together(a_raw, step.hitsPerSecond, step.pellets), step.threshold.Total(), step.modifiers, settings.minimumDamage);
 			return step;
 		}
 
@@ -305,7 +327,7 @@ namespace Damage
 
 		std::string Describe(Rule::Kind a_kind, const Step& a_step)
 		{
-			return std::format("{}\t{:.2f}\t{:.1f}\t{:.1f}\t{:.1f}\t{:.1f}\t{:.2f}\t{:.2f}\t{:.1f}\t{:.3f}\t{:.3f}\t{:.1f}",
+			return std::format("{}\t{:.2f}\t{:.1f}\t{:.1f}\t{:.1f}\t{:.1f}\t{:.2f}\t{:.2f}\t{:.1f}\t{:.3f}\t{:.3f}\t{:.1f}\t{}",
 				Rule::Name(a_kind),
 				a_step.raw,
 				a_step.resistance,
@@ -317,7 +339,8 @@ namespace Damage
 				a_step.modifiers.thresholdReduction,
 				a_step.gameShare,
 				a_step.ruleShare,
-				a_step.hitsPerSecond);
+				a_step.hitsPerSecond,
+				a_step.pellets);
 		}
 
 		void Record(const Work& a_work, float a_physicalBefore, float a_healthBefore)
@@ -506,8 +529,10 @@ namespace Damage
 			for (std::size_t i = 0; i < Rule::KIND_COUNT; ++i) {
 				const auto& step = a_work.steps[i];
 				if (step.ran && step.raw > 0.0f) {
+					// in all, so that it compares with the damage of the whole shot
+					const auto times = static_cast<float>(step.pellets) / step.hitsPerSecond;
 					const auto threshold = step.threshold.Total();
-					outcomes[used++] = { static_cast<DamageThreshold::Kind>(i), step.raw * step.modifiers.damageMult, threshold / step.hitsPerSecond, Rule::Met(threshold, step.modifiers) / step.hitsPerSecond, step.raw * step.ruleShare };
+					outcomes[used++] = { static_cast<DamageThreshold::Kind>(i), step.raw * step.modifiers.damageMult, threshold * times, Rule::Met(threshold, step.modifiers) * times, step.raw * step.ruleShare };
 				}
 			}
 			if (used == 0) {
@@ -662,7 +687,7 @@ namespace Damage
 		return "# armor: hit, source, attacker, target, weapon, weapon damage, ammo, ammo damage, pellets, body part, limb, flags, rule on, "
 			   "physical before, typed after the game's armor, typed resisted, physical after, health damage after, time in ms\n"
 			   "# step: hit, then one kind of its damage: kind, raw, resistance, resistance used, armor on part, natural, "
-			   "damage mult, threshold mult, threshold reduction, game share, rule share, hits per second of a spray\n"
+			   "damage mult, threshold mult, threshold reduction, game share, rule share, hits per second of a spray, pellets that met the armor one by one\n"
 			   "# effect: target, item, effect, magnitude, seconds, rule on, then as in step from kind on, body part; raw is the whole effect\n"
 			   "# dealt: hit, source, attacker, target, weapon, physical, health damage, total, physical resisted, typed resisted";
 	}

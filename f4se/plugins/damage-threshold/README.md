@@ -10,7 +10,7 @@ Changes how armor works: armor subtracts from the damage of a hit, and only armo
 
 The threshold is the rating of every piece covering the body part, plus the target's own resistance (creatures, robots, perks). It is the same for the player and everyone else.
 
-- A shotgun's threshold applies to the whole shot, not to each pellet. The game already works that way.
+- Each pellet of a shotgun meets the whole threshold with its part of the damage. 8 pellets with 200 damage in all do 120 against 10 armor and 40 against 20. The same goes for every gun that fires several projectiles at once, such as a laser with a splitter.
 - An outfit in the body slot covers torso, arms and legs. Pieces in unnamed slots count as torso.
 - The game's own armor penetration is ignored. Ammunition that pierces armor comes from another plugin, see below.
 - Physical and energy damage each meet their own resistance, so a weapon that does both is reduced twice.
