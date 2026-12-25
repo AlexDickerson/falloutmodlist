@@ -400,17 +400,21 @@ namespace
 		// The nearest one goes to where somebody fell. Left to the game, they stop short of it and give up.
 		bool LookForFallen(Fight& a_fight, const std::vector<Soldier>& a_soldiers)
 		{
-			constexpr float CURIOUS_SECONDS{ 30.0f };
+			constexpr float CURIOUS_SECONDS{ 30.0f }, EARSHOT{ 30.0f };  // meters
 
 			if (!fell || now < fell->time || now - fell->time > CURIOUS_SECONDS || a_fight.HasPlan() ||
 				std::ranges::any_of(a_soldiers, [](const Soldier& a_soldier) { return a_soldier.member.following || Awareness::IsSighting(a_soldier.member.sighting); })) {
 				return false;
 			}
+			// They came because of something else, or have heard the player somewhere else since.
+			const auto  place = ToMeters(fell->place);
+			const auto& nearest = *std::ranges::min_element(a_soldiers, {}, [&](const Soldier& a_soldier) { return Distance(a_soldier.at, place); });
+			if (const auto noise = LatestShot(a_soldiers); Distance(nearest.at, place) > EARSHOT || (noise && noise->time > fell->time && Distance(ToMeters(noise->place), place) > SAME_PLACE)) {
+				return false;
+			}
 			Locate(a_fight, { fell->place, fell->time, Awareness::Source::kNoise, {} }, false);
-			const auto place = ToMeters(fell->place);
 			if (a_fight.floor && Distance(a_fight.floorAt, place) <= FLOOR_DISTANCE) {
-				Carry(a_fight, *std::ranges::min_element(a_soldiers, {}, [&](const Soldier& a_soldier) { return Distance(a_soldier.at, place); }),
-					{ "look where somebody fell at", place, 70.0f, true });
+				Carry(a_fight, nearest, { "look where somebody fell at", place, 70.0f, true });
 			}
 			return true;
 		}
@@ -1160,7 +1164,7 @@ void Squads::Fell(const Point& a_place, float a_now)
 
 bool Squads::IsRetreating()
 {
-	return std::ranges::any_of(fights, [](const auto& a_entry) { return a_entry.second.retreat.has_value(); });
+	return std::ranges::any_of(fights, [](const auto& a_entry) { return a_entry.second.retreat && !a_entry.second.homeSince; });
 }
 
 bool Squads::IsChecking()
