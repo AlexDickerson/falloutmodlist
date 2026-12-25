@@ -17,7 +17,7 @@ Off unless an environment variable is set. `tools/ai-tests/copies.ps1` sets them
 - With either one, the trace gets a `frames` line about once a second: real seconds since the last one, frames, frames with the scene drawn, and the longest time between two frames in milliseconds.
 - Three or more copies need xSE PluginPreloader switched off: with it, every third copy hung while F4SE loaded (4 of 4 starts, against none of 19 without it). Its `WinHTTP.dll` must also be out of the game folder.
 - Tried on a Ryzen 7 9800X3D and an RTX 5080 (16 GB) at 720p: four copies hold about 60 fps, a fifth drops to about 30 at times. Not drawing halves the GPU load but saves no video memory.
-- The logs of F4SE and all plugins are still shared, so the copies overwrite each other's `EnemyAwareness.log`. Scenarios that read it (`shout`, `silenced`) can't be judged with more than one copy.
+- Our plugins write their logs to `AITests\copy-n` too, so `report.py` can judge each copy by its own `EnemyAwareness.log`. That takes builds with this in `shared/Startup.h`; an older one still writes to the shared folder. The logs of F4SE and other authors' plugins are shared.
 
 `src/Plan.h` describes the plan and is tested without the game.
 
