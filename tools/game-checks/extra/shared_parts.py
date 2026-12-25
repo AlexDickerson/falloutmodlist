@@ -114,23 +114,29 @@ def magazines(gun):
     def run(game, kit):
         form = new_one(game, gun)
         told, wrong = [], []
-        for part in parts[:1] if broken["on"] else parts:
-            attach(game, form, (part.get("plugin", OURS), part["id"]))
-            held = in_hand(game, form)
-            if game.form(part.get("plugin", OURS), part["id"]) not in held["parts"]:
-                raise CantTell(f"{part['name']} didn't go on")
-            room = held["capacity"]
-            game.hold(form, held["ammo"], room if broken["on"] else 400)
-            game.shots(0.1)
-            before = game.state()["gun"]["loaded"]
-            if broken["on"]:
-                game.run(f"player.removeitem {held['ammo']} 9999")
-            game.run("!press ReadyWeapon", "!wait 6")
-            after = game.state()["gun"]["loaded"]
-            game.run("!wait 8")       # the Magazines plugin fills the spares up about 5 seconds after the last shot
-            told.append(f"{part['name']} {before} to {after} of {room}")
-            if after < room or before >= room:
-                wrong.append(told[-1])
+        # Someone who hears the shots starts a fight, and in a fight the spare magazines aren't filled up. So everyone else leaves.
+        others = [a["id"] for a in game.actors() if not a["dead"]]
+        game.run(*(f"{a}.disable" for a in others), "!wait 8")
+        try:
+            for part in parts[:1] if broken["on"] else parts:
+                attach(game, form, (part.get("plugin", OURS), part["id"]))
+                held = in_hand(game, form)
+                if game.form(part.get("plugin", OURS), part["id"]) not in held["parts"]:
+                    raise CantTell(f"{part['name']} didn't go on")
+                room = held["capacity"]
+                game.hold(form, held["ammo"], room if broken["on"] else 400)
+                game.shots(0.1)
+                before = game.state()["gun"]["loaded"]
+                if broken["on"]:
+                    game.run(f"player.removeitem {held['ammo']} 9999")
+                game.run("!press ReadyWeapon", "!wait 6")
+                after = game.state()["gun"]["loaded"]
+                game.run("!wait 8")       # the Magazines plugin fills the spares up after 5 seconds without a fight or a shot
+                told.append(f"{part['name']} {before} to {after} of {room}")
+                if after < room or before >= room:
+                    wrong.append(told[-1])
+        finally:
+            game.run(*(f"{a}.enable" for a in others), "!wait 1")
         if wrong:
             raise Wrong(f"{gun['name']}, reloads that didn't fill the magazine: {'; '.join(wrong)}.")
         return f"The {gun['name']} reloads with every shared magazine: {'; '.join(told)}."
