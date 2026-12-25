@@ -56,15 +56,18 @@ inline std::size_t PartsCovered(std::uint32_t a_slots)
 // What each SPECIAL point gives the player. Knows nothing about the game, so it can be tested without it.
 struct Rules
 {
+	// A new character's points for all seven stats together. Each stat takes at least 1.
+	float startingPoints{ 33.0f };
+
 	// Endurance sets how many action points there are, Agility how fast they come back.
 	float poolBase{ 50.0f };
 	float poolPerEndurance{ 10.0f };
 	float refillBase{ 1.0f };  // points per second, outside combat
 	float refillPerAgility{ 1.0f };
 
-	float carryBase{ 175.0f };
-	float carryPerStrength{ 10.0f };
-	float carryPerEndurance{ 5.0f };
+	// Steeper than the game's 200 + 10, so that Strength matters beyond what a gun needs.
+	float carryBase{ 100.0f };
+	float carryPerStrength{ 30.0f };
 
 	float sprintCost{ 10.0f };             // action points per second
 	float compassPerPerception{ 10.0f };  // meters
@@ -81,10 +84,8 @@ struct Rules
 
 	float Pool(float a_endurance) const { return std::max(poolBase + poolPerEndurance * a_endurance, 0.0f); }
 	float Refill(float a_agility) const { return std::max(refillBase + refillPerAgility * a_agility, 0.0f); }
-	float Carry(float a_strength, float a_endurance) const
-	{
-		return std::max(carryBase + carryPerStrength * a_strength + carryPerEndurance * a_endurance, 0.0f);
-	}
+
+	float Carry(float a_strength) const { return std::max(carryBase + carryPerStrength * a_strength, 0.0f); }
 
 	float ReloadSpeed(float a_stat, float a_percent) const { return std::clamp(1.0f + (a_stat - 5.0f) * a_percent / 100.0f, 0.25f, 3.0f); }
 

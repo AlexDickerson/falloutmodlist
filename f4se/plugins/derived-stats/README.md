@@ -1,17 +1,19 @@
 # Derived Stats
 
-Ties more of the player's stats to SPECIAL. The base game gives action points to Agility alone and carry weight to Strength alone.
+Ties more of the player's stats to SPECIAL. The base game gives action points to Agility alone.
 
 | Stat | Gives | 1 | 5 | 10 |
 | --- | --- | --- | --- | --- |
 | Endurance | Maximum action points: 50 + 10 per point | 60 | 100 | 150 |
 | Agility | Action points back per second: 1 + 1 per point (75% of that in combat) | 2 | 6 | 11 |
-| Strength and Endurance | Carry weight: 175 + 10 per point of Strength + 5 per point of Endurance | 190 | 250 | 325 |
+| Strength | Carry weight: 100 + 30 per point | 130 | 250 | 400 |
 | Perception | How far away enemies show on the compass: 10 m per point | 10 m | 50 m | 100 m |
 | Agility | Reload speed of ballistic guns: 5% per point | 80% | 100% | 125% |
 | Intelligence | Reload speed of energy guns: 5% per point | 80% | 100% | 125% |
 
-Sprinting costs 10 action points per second. These are first drafts.
+A new character starts with 33 points for all seven stats together, against 28 in the base game.
+
+Sprinting costs 10 action points per second. Carry weight in the base game is 200 + 10 per point; here a ranged character has a reason to take more Strength than the gun needs. These are first drafts.
 
 ## Armor needs Endurance
 
@@ -27,7 +29,7 @@ Other parts of SPECIAL live in their own plugins: [weapon-strength](../weapon-st
 
 The Derived Stats page in MCM. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\DerivedStats.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\DerivedStats\settings.ini`.
 
-The plugin writes these game settings after all ESPs have loaded, so what an ESP says about them has no effect: `fSprintActionPointsDrainMult`, `fSprintActionPointsEndBase`, `fSprintActionPointsEndMult`, `fPerceptionCompassBase` and `fPerceptionCompassMult`. The cost of sprinting therefore applies to everyone. Everything else is for the player only, also reload speed and armor.
+The plugin writes these game settings after all ESPs have loaded, so what an ESP says about them has no effect: `uSPECIALPoints`, `fSprintActionPointsDrainMult`, `fSprintActionPointsEndBase`, `fSprintActionPointsEndMult`, `fPerceptionCompassBase` and `fPerceptionCompassMult`. The cost of sprinting therefore applies to everyone. Everything else is for the player only, also reload speed and armor.
 
 ## How it works
 
