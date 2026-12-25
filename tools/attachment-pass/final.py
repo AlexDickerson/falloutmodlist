@@ -9,6 +9,10 @@ nonu=lambda k:[w for w in FW[k] if not uniq(w)and 'TestGun' not in W[w]['ed'] an
 # The Combined Arms AKM sets its fire mode in two slots, so a semi part in one left the other's switch in place. Only its
 # receiver slot does it now; the parts of the other one stay on the guns that have them, and do nothing.
 IDLE={('combinedarmsnv.esp',0x9665),('combinedarmsnv.esp',0x9666)}
+# The Laser Musket's capacitors set how often it can be cranked. That is its magazine, so they stay as they are (Alex).
+CRANK={('fallout4.esm',i) for i in (0x2C0D3,0x4455F,0x44560,0xA0667,0xA0668)}
+for d in (KEEP,CLONE,MAKE,SOFT):
+    for k in CRANK: d.pop(k,None)
 typ={}
 for k,m in KEEP.items(): typ[k]=m
 for k,(s_,m) in MAKE.items(): typ[k]=m
@@ -43,10 +47,11 @@ def norm(k,m,base=None):
     if TIER.search(f) and m in('one','semi','autoonly'): drop|=ST
     if m=='one' and not TIER.search(f): return pl
     return [q for q in pl if pid(q[1]) not in drop]
-def addkw(pl,m):
+def addkw(pl,m,k):
     if m in KWS:
         pl=list(pl)
-        for i in KWS[m]:
+        # SelectFire.esp 000810 + n sets a burst of n rounds; without it a burst is 3
+        for i in KWS[m]+((0x810+rounds(k),) if m!='auto' and rounds(k)!=3 else ()):
             if not hasform([q for q in pl if len(q)==2],('selectfire.esp',i)): pl.append(kwprop(('selectfire.esp',i)))
     return pl
 def isautop(q): return len(q)==2 and pid(q[1])==25
@@ -73,18 +78,18 @@ def build_all():
     LOG.clear()
     for t in OUTR: OUTR[t].clear()
     LN={}
-    nm_=lambda k,m: (O[k]['full'].replace('Reciever','Receiver') if not TIER.search(O[k]['full']) else 'Standard') if m=='one' else MN[m]
+    nm_=lambda k,m: (O[k]['full'].replace('Reciever','Receiver') if not TIER.search(O[k]['full']) else 'Standard') if m=='one' else mn(k,m)
     # kept
     for k,m in KEEP.items():
         if m=='one' and not TIER.search(O[k]['full']) and k not in CLONE.values(): continue
-        OUTR['OMOD'][k]=omod(k,addkw(norm(k,m),m),nm_(k,m),MD[m])
+        OUTR['OMOD'][k]=omod(k,addkw(norm(k,m),m,k),nm_(k,m),md(k,m))
         LN[k]=O[k]['lnam']
     for k,(s_,m) in MAKE.items():
-        pl=semi_from(s_) if m=='semi' else auto_from(s_) if m=='autoonly' else addkw(norm(s_,m),m)
-        OUTR['OMOD'][k]=omod(k,pl,MN[m],MD[m]);LN[k]=O[k]['lnam']
+        pl=semi_from(s_) if m=='semi' else auto_from(s_) if m=='autoonly' else addkw(norm(s_,m),m,s_)
+        OUTR['OMOD'][k]=omod(k,pl,mn(s_,m),md(s_,m));LN[k]=O[k]['lnam']
     for k,s_ in CLONE.items():
         m=KEEP[s_];ln=O[s_]['lnam'] if O[s_]['lnam'] and O[k]['lnam'] else None
-        OUTR['OMOD'][k]=omod(k,addkw(norm(s_,m),m),nm_(s_,m),MD[m],ln)
+        OUTR['OMOD'][k]=omod(k,addkw(norm(s_,m),m,s_),nm_(s_,m),md(s_,m),ln)
         LOG.append((k,'receiver','became "%s"'%nm_(s_,m)))
     for k,(m,_) in SOFT.items():
         a=isauto(k) or (modes_of(k)=='auto' and m!='one')
@@ -94,15 +99,15 @@ def build_all():
         pl=props(k)
         if a and m2=='semi': pl=semi_from(k);a=False;t=True
         if t: pl=[q for q in pl if pid(q[1]) not in (ST|(set() if a else HANDLE))]
-        if a: pl=addkw(pl,m2)
-        if t or (a and m2 in KWS): OUTR['OMOD'][k]=omod(k,pl,(MN.get(m2,'Standard') if t else None),(MD[m2] if t else None))
+        if a: pl=addkw(pl,m2,k)
+        if t or (a and m2 in KWS): OUTR['OMOD'][k]=omod(k,pl,((mn(k,m2) if m2 in MN else 'Standard') if t else None),(md(k,m2) if t else None))
         LOG.append((k,'conversion' if k in CONV else 'receiver','no longer offered'+(', became "%s"'%MN.get(m2,'Standard') if t else ', unchanged on guns that have it')))
     # new records
     for s_,m,i in newrec:
-        pl=semi_from(s_) if m=='semi' else addkw(norm(s_,m),m)
+        pl=semi_from(s_) if m=='semi' else addkw(norm(s_,m) if isauto(s_) or all(baseauto(w) for w in FW[s_]) else auto_from(s_),m,s_)
         tag={'semi':'Semi','auto':'SelectFullAuto','burst':'SelectBurst'}[m]+'_%03X'%i
         me=(NAME.lower(),i);l=O[s_]['lnam'];ml=(NAME.lower(),i+1) if l else None
-        OUTR['OMOD'][me]=omod(s_,pl,MN[m],MD[m],ml,'IronMan_Receiver_'+tag)
+        OUTR['OMOD'][me]=omod(s_,pl,mn(s_,m),md(s_,m),ml,'IronMan_Receiver_'+tag)
         if l: OUTR['MISC'][ml]=misc(l,mname(s_,l,m),'IronMan_Loose_Receiver_'+tag)
         src=next((c for x in [s_]+[k for k,v in CLONE.items() if v==s_] for c,_ in C[x]),None)
         if ('new',i) in choice and src: OUTR['COBJ'][(NAME.lower(),i+2)]=cobj(src,me,'IronMan_co_Receiver_'+tag)
@@ -113,20 +118,20 @@ def build_all():
         if k in SF and (not isreg(k) or protected(k) or k in KEEP) :
             u=set().union(*[want(w) or set() for w in FW[k]]);m='both' if {'auto','burst'}<=u else 'burst' if 'burst' in u else 'auto'
             if not isauto(k) and not all(baseauto(w) for w in FW[k]): print('SF part without auto',O[k]['ed']);continue
-            OUTR['OMOD'][k]=omod(k,addkw(props(k),m))
+            OUTR['OMOD'][k]=omod(k,addkw(props(k),m,k))
     # the Spitfire SCAMP is full auto by itself; its own unique part carries the switch
     k=[k for k in O if O[k]['ed']=='00Dakmod_Legendary_Weapon_ScampSpitfire'][0]
-    OUTR['OMOD'][k]=omod(k,addkw(props(k),'auto'))
+    OUTR['OMOD'][k]=omod(k,addkw(props(k),'auto',k))
     for k in IDLE:
         OUTR['OMOD'][k]=omod(k,[],'Standard',MD['one'])
     k=('combinedarmsnv.esp',0xf9e)     # the automatic keyword for perks came from the other slot
-    OUTR['OMOD'][k]=omod(k,addkw(norm(k,'auto'),'auto')+[kwprop(('fallout4.esm',303266))],MN['auto'],MD['auto'])
+    OUTR['OMOD'][k]=omod(k,addkw(norm(k,'auto'),'auto',k)+[kwprop(('fallout4.esm',303266))],MN['auto'],MD['auto'])
     # recipes
     retire={}
     for k in FW:
         c=cat(k)
         if c=='receiver':
-            if k in choice: continue
+            if k in choice or k in CRANK: continue
             if k in LEFTP and not C[k]: continue
             retire[k]='conversion' if rconv(k) else 'receiver'
         elif c in('paint','charm','reticle','dial','perk') and k not in CONV: retire[k]=c
@@ -169,7 +174,7 @@ def mname(k,l,m):
     p,raw,dd,f=db['MISC'][l][-1];o=txt(p,first(dd).get('FULL'));f=O[k]['full']
     ws=sorted(FW[k],key=lambda w:(uniq(w),W[w]['ed']));g=W[ws[0]]['full']
     if o.lower().endswith(f.lower()) and len(o)>len(f)+2 and '[' not in o: g=o[:-len(f)].strip(' -:')
-    return g+' Receiver - '+MN[m]
+    return g+' Receiver - '+mn(k,m)
 SHELL=rx(r'slug|buckshot|standard')
 KEEPAMMO={'ap_EG7_Mag'}
 MIXR={k for k in MIX if not nonu(k) or all(NAT[w]!=ammo_of(k) for w in FW[k] if not uniq(w))}|{k for k in MIX if 'aliber' in O[k]['apn']}|{k for k in MIX if 'Ammo Kit' in O[k]['full']}
@@ -238,4 +243,5 @@ if __name__=='__main__':
     print('masters',len(o),'size',os.path.getsize('IronManAttachments.esp'),{t:len(v) for t,v in OUTR.items()},'list entries',d)
     print('retired',Counter(rt.values()),'with recipe',Counter(c for k,c in rt.items() if C[k]));print('choices',Counter(cand[k] if k in cand else 'new' for k in choice),'NOREC',[O[k]['ed'] for k in NOREC],'coed',len(coed))
     json.dump(sorted([list(k),v] for k,v in IDS.items()),open('ids.json','w'))
+    json.dump(sorted([list(k),m] for k,m in {**typ,**ROLES}.items()),open('roles.json','w'))
     pickle.dump((rt,LOG,choice,typ,newrec,dict(OUTR['COBJ'])and None),open('final.pkl','wb'))

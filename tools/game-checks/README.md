@@ -57,6 +57,28 @@ def shot(game, kit):
 
 A check is a function that measures one thing and returns a sentence with the numbers. Raise `Wrong` if the list is wrong and `CantTell` if the measurement didn't work. Give it a `fault`, and teach the made-up game in `test_checks.py` the same rule.
 
+## Pictures
+
+For what a person has to judge, such as where a gun sits in the view, `pictures.py` takes pictures from a copy of the game:
+
+```
+python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series series.json --out pictures\name
+```
+
+```json
+[
+ {"item": "pos-forward", "subject": "M1 Garand", "gun": ["M1Garand.esp", "000F99"], "parts": [["M1Garand.esp", "000849"]], "poses": ["hip", "aimed"]},
+ {"item": "fp-armor-arms", "subject": "Metal armor", "gun": ["mwiim4.esp", "000001"], "wear": [["IronManOutfits.esp", "0008D8"]]},
+ {"item": "preview-face-2", "subject": "Classic Metal Helmet", "preview": ["f3metalarmor.esp", "000F9A"]}
+]
+```
+
+- It takes the window of the copy that this call started, never the screen or another window, and doesn't bring it to the front. It needs Pillow, which the Python from the Microsoft Store has on Alex's PC.
+- All pictures of guns are taken at the same spot, at noon under a clear sky, looking up at it. The files are called `<item>--<subject>--<pose>.jpg`, and `notes.txt` says for each what was in hand, with its attachments.
+- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `preview` shows an item as a container does.
+- `parts` are fitted first. Without them, a gun has the random attachments it comes with. `without` names attachments it must not come with, such as a scope that no other part replaces. `wear` goes over the Vault 111 Jumpsuit.
+- Exit code 0: all pictures are there. 2: someone else has the PC. 3: some are missing, and `notes.txt` says why.
+
 ## Good to know
 
 - **Several `check.py` can run at the same time**, each in its own slot. Every plugin that the checks read logs per copy since December 25, 2026. If yours still logs to the shared folder, run it alone.

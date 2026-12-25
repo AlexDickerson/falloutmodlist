@@ -59,6 +59,9 @@ TARGETS = [
 # builds its power armor soldiers this way. Leveled records are avoided, because they
 # pick a new rank on every reset.
 PARTS = {"EncBoSSoldier03": {0: "EncBoSTraitsSoldierMale02", 8: "EncBoS_PowerArmor_Semi_Template"}}
+# Parts records that this plugin copies as the base game has them. IronManPowerArmor.esp takes
+# the frame off the Brotherhood one, but the range needs a target in power armor.
+OWN_PARTS = {"EncBoS_PowerArmor_Semi_Template"}
 TARGET_SCRIPT = "IronManRangeTarget"
 STAY = 0x01CC29             # DefaultStayAtEditorLocationNoCombat. Without a package they walk off.
 STAND_IN = "EncGunner05"    # record layout for enemies that a mod adds
@@ -232,7 +235,7 @@ def group(label, kind, body):
 
 
 def header(masters, count, next_id):
-    data = field(b"HEDR", struct.pack("<fII", 1.0, count, next_id)) + field(b"CNAM", zstring("Iron Man"))
+    data = field(b"HEDR", struct.pack("<fII", 1.0, count, next_id)) + field(b"CNAM", zstring("AlexDickerson"))
     data += field(b"SNAM", zstring("Dev only. Rebuild with tools/gear-test-cell after any mod change."))
     for m in masters:
         data += field(b"MAST", zstring(m)) + field(b"DATA", bytes(8))
@@ -306,6 +309,12 @@ def target_record(form, name, enemy, parts, layout):
         if sig == "AIDT":
             data += field(b"PKID", struct.pack("<I", STAY))
     return record(b"NPC_", form, data)
+
+
+def own_part(form, name, fields):
+    """A copy of a base game record, without its name, which sits in the game's string tables."""
+    return record(b"NPC_", form, field(b"EDID", zstring(name))
+                  + b"".join(field(k.encode(), v) for k, v in fields if k not in ("EDID", "FULL", "SHRT")))
 
 
 def split_by_masters(lockers):
@@ -413,7 +422,7 @@ def main():
     for sig, form, flags, off, size in base.records(("NPC_",)):
         fields = list(esp.subs(base.data(flags, off, size)))
         name = fields[0][1].rstrip(b"\0").decode("cp1252")
-        if name in TARGETS or name == STAND_IN:
+        if name in TARGETS or name in OWN_PARTS or name == STAND_IN:
             layouts[name] = fields
     wanted = set(TARGETS) | {p for parts in PARTS.values() for p in parts.values()}
     enemies = {r["edid"]: r["key"] for r in gear["records"] if r["type"] == "NPC_" and r["edid"] in wanted}
@@ -463,10 +472,13 @@ def main():
         placed += record(b"REFR", own << 24 | ids[name],
                          field(b"NAME", struct.pack("<I", form))
                          + field(b"DATA", struct.pack("<6f", x, y, z, 0.0, 0.0, rot)))
-    npcs = b""
+    npcs, copies = b"", {}
+    for name in sorted(OWN_PARTS):
+        copies[name] = own << 24 | ids["part " + name]
+        npcs += own_part(copies[name], f"GearTest_Part_{name}", layouts[name])
     for i, name in enumerate(targets):
         npc, actor = ids["npc " + name], ids["actor " + name]
-        link = lambda n: owners.index(enemies[n][0]) << 24 | enemies[n][1]
+        link = lambda n: copies.get(n) or owners.index(enemies[n][0]) << 24 | enemies[n][1]
         npcs += target_record(own << 24 | npc, f"GearTest_Target_{name}", link(name),
                               {slot: link(n) for slot, n in PARTS.get(name, {}).items()},
                               layouts.get(name) or layouts[STAND_IN])
@@ -477,7 +489,7 @@ def main():
     children = group(label, 6, group(label, 9, placed))
     block = group(struct.pack("<i", ROOM // 10 % 10), 3, record(b"CELL", ROOM, cell) + children)
     block = group(struct.pack("<i", ROOM % 10), 2, block)
-    blob = header([display[m] for m in owners] + helpers, len(refs) + 2 * len(targets) + 7, LAST_ID + 1)
+    blob = header([display[m] for m in owners] + helpers, len(refs) + 2 * len(targets) + len(copies) + 7, LAST_ID + 1)
     ids.save()
     blob += group(b"NPC_", 0, npcs) + group(b"CELL", 0, block)
     with open(os.path.join(a.out, MAIN), "wb") as f:
