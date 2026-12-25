@@ -7,7 +7,6 @@
 namespace
 {
 	constexpr std::string_view PLUGIN_FILE{ "SelectFire.esp" };
-	constexpr RE::TESFormID    RECEIVERS_ID{ 0x801 };
 	constexpr RE::TESFormID    SELECT_FULL_AUTO_ID{ 0x802 };
 	constexpr RE::TESFormID    SELECT_BURST_ID{ 0x803 };
 	constexpr RE::TESFormID    AUTO_SOUND_ID{ 0x0A191C };  // in Fallout4.esm, on every automatic receiver
@@ -17,14 +16,9 @@ namespace
 	constexpr RE::TESFormID    SUPPRESSED_ID{ 0x054A67 };              // s_20_Silenced, a keyword on suppressors
 	constexpr const char*      INI_FILE{ ".\\Data\\F4SE\\Plugins\\SelectFire.ini" };
 
-	// The older mark, for guns whose receiver has neither keyword: it gives them full auto.
-	// Receivers, and the few barrels, magazines and selectors that set automatic fire on some guns.
-	std::unordered_set<RE::TESFormID> selectFireParts;
-
 	// Keywords that a receiver adds to its gun to say which modes come on top of semi-auto.
 	RE::BGSKeyword* selectFullAuto{ nullptr };
 	RE::BGSKeyword* selectBurst{ nullptr };
-	bool            listedHaveBurst{ false };
 
 	RE::BGSKeyword* autoSound{ nullptr };
 	std::int32_t    switchKey{ 0 };
@@ -109,34 +103,6 @@ namespace
 		std::unordered_map<RE::TESFormID, Mode> modeByWeapon;
 	};
 	Choices choices;
-
-	// Whether this copy of the gun has a part from the list installed. Its parts are listed on its stack in
-	// the inventory, which is the one that shares the equipped gun's instance data or is flagged as equipped.
-	bool HasListedPart(const RE::Actor& a_player, const RE::EquippedItem& a_gun)
-	{
-		const auto inventory = a_player.inventoryList;
-		const auto data = a_gun.item.instanceData.get();
-		if (!inventory || !data) {
-			return false;
-		}
-		const RE::BSAutoReadLock lock{ inventory->rwLock };
-		for (const auto& item : inventory->data) {
-			if (item.object != a_gun.item.object) {
-				continue;
-			}
-			for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
-				const auto extra = stack->extra.get();
-				if (!extra || (extra->GetInstanceData() != data && !stack->IsEquipped())) {
-					continue;
-				}
-				const auto parts = extra->GetByType<RE::BGSObjectInstanceExtra>();
-				return parts && std::ranges::any_of(parts->GetIndexData(), [](const auto& a_part) {
-					return !a_part.disabled && selectFireParts.contains(a_part.objectID);
-				});
-			}
-		}
-		return false;
-	}
 
 	// The data of this one gun, built from its parts. Null for a gun without any, which has only the
 	// record that all its copies share, so it is left alone.
@@ -228,7 +194,7 @@ namespace
 
 	// The modes of the gun in hand and the one it is in. Burst is automatic fire to the game, so only the
 	// remembered mode tells the two apart.
-	FireModes::Selector SelectorOf(const RE::Actor& a_player, const RE::EquippedItem& a_gun)
+	FireModes::Selector SelectorOf(const RE::EquippedItem& a_gun)
 	{
 		const auto data = GunData(a_gun);
 		if (!data) {
@@ -238,11 +204,7 @@ namespace
 		selector.fullAuto = HasKeyword(*data, selectFullAuto);
 		selector.burst = HasKeyword(*data, selectBurst);
 		if (!selector.fullAuto && !selector.burst) {
-			if (!HasListedPart(a_player, a_gun)) {
-				return {};
-			}
-			selector.fullAuto = true;
-			selector.burst = listedHaveBurst;
+			return {};
 		}
 
 		if (!IsAuto(*data)) {
@@ -272,7 +234,7 @@ namespace
 		{
 			const auto             player = RE::PlayerCharacter::GetSingleton();
 			const auto             gun = player && !loading ? EquippedGun(*player) : std::nullopt;
-			const auto             now = gun ? SelectorOf(*player, *gun) : FireModes::Selector{};
+			const auto             now = gun ? SelectorOf(*gun) : FireModes::Selector{};
 			const std::scoped_lock lock{ mutex };
 			selector = now;
 		}
@@ -461,7 +423,7 @@ namespace
 		}
 		const auto data = GunData(*gun);
 		const auto choice = choices.Get(gun->item.object->GetFormID());
-		if (data && choice && SelectorOf(*player, *gun).mode != Mode::kFixed) {
+		if (data && choice && SelectorOf(*gun).mode != Mode::kFixed) {
 			SetAuto(*data, *choice != Mode::kSemiAuto);
 			UpdateSound(*player, *gun);
 		}
@@ -497,7 +459,7 @@ namespace
 			return;
 		}
 		const auto weapon = gun->item.object->GetFormID();
-		const auto selector = SelectorOf(*player, *gun);
+		const auto selector = SelectorOf(*gun);
 		if (selector.mode == Mode::kFixed) {
 			RE::SendHUDMessage::ShowHUDMessage("This gun has one fire mode", nullptr, false, false);
 			REX::INFO("weapon {:08X} has no select fire receiver", weapon);
@@ -570,20 +532,9 @@ namespace
 		}
 		selectFullAuto = data->LookupForm<RE::BGSKeyword>(SELECT_FULL_AUTO_ID, PLUGIN_FILE);
 		selectBurst = data->LookupForm<RE::BGSKeyword>(SELECT_BURST_ID, PLUGIN_FILE);
-		const auto parts = data->LookupForm<RE::BGSListForm>(RECEIVERS_ID, PLUGIN_FILE);
 		if (!selectFullAuto || !selectBurst) {
-			REX::WARN("the receiver keywords are not in {}, so only its list of parts counts", PLUGIN_FILE);
-			if (!parts) {
-				REX::ERROR("{} is missing or has nothing to use, so no gun can switch fire mode", PLUGIN_FILE);
-				return;
-			}
-		}
-		if (parts) {
-			for (const auto part : parts->arrayOfForms) {
-				if (part) {
-					selectFireParts.insert(part->GetFormID());
-				}
-			}
+			REX::ERROR("the receiver keywords are missing from {}, so no gun can switch fire mode", PLUGIN_FILE);
+			return;
 		}
 		autoSound = RE::TESForm::GetFormByID<RE::BGSKeyword>(AUTO_SOUND_ID);
 		if (!autoSound) {
@@ -591,11 +542,10 @@ namespace
 		}
 		switchKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iSwitchKey", 78, INI_FILE));
 		showModes = REX::W32::GetPrivateProfileIntA("Display", "bShowModes", 1, INI_FILE) != 0;
-		listedHaveBurst = REX::W32::GetPrivateProfileIntA("Testing", "bBurstForListedParts", 0, INI_FILE) != 0;
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && switchKey != 0) {
 			controls->RegisterHandler(&handler);
 		}
-		REX::INFO("{} select fire parts{}, key {}", selectFireParts.size(), listedHaveBurst ? " with burst" : "", switchKey);
+		REX::INFO("ready, key {}", switchKey);
 	}
 
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)
@@ -625,7 +575,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 6;
+	a_info->version = 7;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
