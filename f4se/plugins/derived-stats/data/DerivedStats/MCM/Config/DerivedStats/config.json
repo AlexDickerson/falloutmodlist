@@ -132,6 +132,86 @@
       }
     },
     {
+      "type": "section",
+      "text": "Reload speed"
+    },
+    {
+      "type": "slider",
+      "text": "Ballistic guns: percent per point of Agility",
+      "help": "Faster above 5 points, slower below.",
+      "id": "fPerAgility:Reload",
+      "valueOptions": {
+        "min": 0,
+        "max": 15,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Energy guns: percent per point of Intelligence",
+      "help": "Faster above 5 points, slower below.",
+      "id": "fPerIntelligence:Reload",
+      "valueOptions": {
+        "min": 0,
+        "max": 15,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Endurance needed for armor"
+    },
+    {
+      "type": "slider",
+      "text": "Light armor",
+      "help": "A full set. Helmets and power armor don't count.",
+      "id": "fLight:Armor",
+      "valueOptions": {
+        "min": 0,
+        "max": 15,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Medium armor",
+      "help": "A full set, or parts that add up to one.",
+      "id": "fMedium:Armor",
+      "valueOptions": {
+        "min": 0,
+        "max": 15,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Heavy armor",
+      "help": "A full set, or parts that add up to one.",
+      "id": "fHeavy:Armor",
+      "valueOptions": {
+        "min": 0,
+        "max": 15,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Action points lost per missing point",
+      "help": "Taken off what comes back each second. If more is lost than comes back, you run out. 0 turns this off.",
+      "id": "fRefillPerMissing:Armor",
+      "valueOptions": {
+        "min": 0,
+        "max": 10,
+        "step": 0.5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
       "type": "text",
       "text": "Changes apply when you close the pause menu."
     }
