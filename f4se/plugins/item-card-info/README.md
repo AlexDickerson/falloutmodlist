@@ -7,6 +7,7 @@ Adds rows to the item card, so the effects of our other plugins are visible in t
 | Restricted weapon | `Requires: Power armor` | The weapon list in `PowerArmorWeapons.esp`. Hidden while its player switch is off |
 | Gun | `Strength: 4` | [Weapon Strength](../weapon-strength), with the player's perks. Goes by the gun's own round, not the one loaded |
 | Gun | `Noise: 75` | [Gun Noise](../gun-noise): 200 without a suppressor, 75 with one, 10 with one and a subsonic round. Goes by the gun's own round, not the one loaded |
+| Armor | `Endurance: 7`, or `Endurance (full set): 7` on a piece that covers only part of the body | [Derived Stats](../derived-stats). Goes by the armor rating. Clothes, helmets and power armor have none |
 | Ammo | `Damage: 50` | The ammo record. Hidden if it is 0 |
 | Anything from a mod | `By Niero` | `IronMan_ModCredits.txt`, see [Mod authors](#mod-authors). Can be turned off in MCM |
 | Ammo in a tier | `Enemy armor: -25` | The tier in `AmmoModifiers.esp`. The round ignores 25 armor. Hidden if 0 |
