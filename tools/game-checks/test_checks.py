@@ -71,19 +71,21 @@ class FakeSlots:
         self.items["0001F278"] -= shots
         self.loaded = self.loaded or min(30, self.items["0001F278"])
 
-    def hit(self, target, weapon, damage):
-        fields = ["1", "gun", "a", target, f"gun [{weapon}]", "1", "ammo", "0", "1", "torso", "0", "0", "1", "0", "0", "0", "0", f"{damage}", f"{self.time}"]
+    def hit(self, target, weapon, damage, pellets=1):
+        fields = ["1", "gun", "a", target, f"gun [{weapon}]", "1", "ammo", "0", f"{pellets}", "torso", "0", "0", "1", "0", "0", "0", "0", f"{damage}", f"{self.time}"]
         with open(self.tmp / "DamageThreshold-hits.tsv", "a", encoding="utf-8") as f:
-            f.write("armor\t" + "\t".join(fields) + "\n")
+            f.write(("armor\t" + "\t".join(fields) + "\n") * pellets)
+
+    def distance(self): return abs(700 - round(self.place[1]))
 
     def actors(self):
-        near = [dict(id=i, dead=h <= 0, loaded=True, distance=210) for i, h in self.health_of.items()]
+        near = [dict(id=i, health=h, dead=h <= 0, loaded=True, distance=self.distance()) for i, h in self.health_of.items()]
         return json.dumps(near + ([dict(id="FF000001", dead=False, loaded=True)] if self.shooter is not None else []))
 
     def shoot(self):
         damage = max(1, 20 if self.aimed == "00000B78" else 200 * self.gs["fDamageWeaponMult"])
         self.health_of[self.aimed] -= damage
-        self.hit(f"x ref {self.aimed}", self.gun, damage)
+        self.hit(f"x ref {self.aimed}", self.gun, damage, 1 if self.aimed == "00000B78" else 8)
 
     def enemy(self, verb, rest):
         if verb == "equipitem": self.shooter = rest[0]
@@ -99,7 +101,7 @@ class FakeSlots:
     def answer(self, line):
         verb, *rest = line.split()
         if verb == "!actors": return self.actors()
-        if verb == "!aim": self.aimed = rest[0]; return f"Chest at {210 if self.first_person else 460}"
+        if verb == "!aim": self.aimed = rest[0]; return f"Chest at {self.distance() + (0 if self.first_person else 250)}"
         if verb.startswith("FF000001."): return self.enemy(verb[9:], rest)
         if verb == "!state": return self.state()
         if verb == "!wait": return self.wait(float(rest[0]))
@@ -109,7 +111,6 @@ class FakeSlots:
                 self.mode = (self.mode + 1) % 3
                 self.write("SelectFire", f"weapon 1 is now in {['Semi-auto', '3-round burst', 'Full auto'][self.mode]}")
             elif rest[0] == "ReadyWeapon": self.loaded = 30
-            elif rest[0] == "TogglePOV": self.first_person = not self.first_person
             elif rest[0] == "PrimaryAttack" and self.aimed: self.shoot()
             elif rest[0] == "PrimaryAttack": self.fire(float(rest[1]))
             elif rest[0] == "Forward+Sprint": self.sprint = float(rest[1])
@@ -122,6 +123,7 @@ class FakeSlots:
         elif verb == "coc": self.cell = "0009BD2A" if rest[0] == "DebugRange" else "00000001"
         elif verb == "getgs": return f"{rest[0]} >> {self.gs[rest[0]]}"
         elif verb == "setgs": self.gs[rest[0]] = float(rest[1])
+        elif verb == "cgf" and "Person" in line: self.first_person = "First" in line
         elif verb == "cgf": self.menus = ["HUDMenu"]
         elif verb == "00000801.activate":
             self.menus = ["HUDMenu", "ExamineMenu"]
@@ -146,7 +148,9 @@ class FakeSlots:
         elif verb == "unequipall": self.gun, self.worn = None, 0.0
         elif verb == "placeatme": self.shooter = ""
         elif verb == "equipitem" and rest[0] in (*WORN, "0001EED7"): self.worn = WORN.get(rest[0], 0.0)
-        elif verb == "moveto": self.health_of.update({"00000B7E": 180.0, "00000B78": 380.0})
+        elif verb == "moveto":
+            self.place = [0, 700, 0]
+            self.health_of.update({"00000B7E": 180.0, "00000B78": 380.0})
         elif verb == "equipitem" and self.gun != rest[0]:
             self.gun, self.loaded = rest[0], 30
             carried = self.items.get("0001F278", 0)
@@ -251,6 +255,11 @@ def test_checks_from_a_file_of_their_own(fake, my_file):
     assert result["state"] == "passed" and result["notices_fault"]
     with pytest.raises(ValueError):
         check.load_file(my_file)
+
+
+def test_the_extra_files_load(my_file):
+    for file in (check.Path(check.__file__).parent / "extra").glob("*.py"):
+        assert check.load_file(file)
 
 
 def test_the_claim_says_who(fake):

@@ -30,7 +30,7 @@ After an install, `util-load` and `plugins` cover starting, crashes and the logs
 
 ## Add a check
 
-A thread that tests its own feature puts its checks in a file of its own and passes it with `--file`. A check for every round goes into `checks.py`.
+A thread that tests its own feature puts its checks in a file of its own and passes it with `--file`. [extra](extra) has such files. A check for every round goes into `checks.py`.
 
 ```python
 from checks import M4, RIFLE_AMMO, Wrong, check, stat

@@ -321,11 +321,15 @@ def low(game, kit):
     if (left := game.state()["gun"]["loaded"]) != 2:
         raise Wrong(f"Bursts from {loaded} rounds should leave 2, but left {left}.")
     carried = game.state()["gun"]["carried"]
-    game.run("!press PrimaryAttack 0.1", "!wait 6")
+    game.run("!press PrimaryAttack 0.1", "!wait 2")
+    game.settle()
+    used = carried - game.state()["gun"]["carried"]
+    # No empty gun of this list reloads by itself, in any fire mode.
+    game.run("!press ReadyWeapon", "!wait 6")
     after = game.state()["gun"]
-    if after["carried"] != carried - 2 or after["loaded"] != gun["capacity"]:
-        raise Wrong(f"With 2 rounds left, a burst used {carried - after['carried']}, and the gun then held {after['loaded']} of {gun['capacity']}.")
-    return "With 2 rounds left, a burst fires 2, and the gun then reloads to full."
+    if used != 2 or after["carried"] != carried - 2 or after["loaded"] != gun["capacity"]:
+        raise Wrong(f"With 2 rounds left, a burst used {used}, and after R the gun held {after['loaded']} of {gun['capacity']}.")
+    return "With 2 rounds left, a burst fires 2, and R then reloads the gun to full."
 
 
 @check("burst-others", fault=wrong_mode("semi", "Full auto"), left="Semi and full auto in VATS.")
@@ -410,27 +414,40 @@ survives("health-medium", MEDIUM, 15, 1, "In medium armor")
 survives("health-heavy", HEAVY, 34, 2, "In heavy armor")
 
 
-def up_close(game, target):
-    """Puts the player three meters in front of a target in the range."""
+def up_close(game, target, away=210):
+    """Puts the player in front of a target in the range, three meters away."""
     ref = game.form("GearTest.esp", target)
-    game.run(f"player.moveto {ref}", "!wait 1")
-    x, y, z = game.state()["place"]
-    game.run(f"player.setpos y {y - 210:.0f}", "!wait 1")
-    if not any(a["id"] == ref and a["loaded"] and not a["dead"] for a in game.actors()):
-        game.run("!wait 22")        # it comes back 20 seconds after it died
-    return ref
+    alive = lambda: next((a for a in game.actors() if a["id"] == ref and a["loaded"] and not a["dead"]), None)
+    if not alive():
+        game.run("!wait 22")        # it comes back 20 seconds after it died, to its own place
+    for _ in range(5):      # it is alive a little before it is back in its place
+        game.run(f"player.moveto {ref}", "!wait 1")
+        x, y, z = game.state()["place"]
+        game.run(f"player.setpos y {y - away:.0f}", "!wait 1.5")
+        there = alive()
+        if there and abs(there["distance"] - away) <= 40:
+            return ref
+        game.run("!wait 3")
+    raise CantTell(f"the target isn't {away} away: {there}")
 
 
 @check("sg-bare", fault=settings(fDamageWeaponMult=0.3))
 def shotgun_bare(game, kit):
     game.hold(game.form(*SHOTGUN), game.form(*SHELLS), 100)
-    hits, dead = game.shoot(up_close(game, GHOUL), 1)
-    if not hits:
-        raise CantTell("the shot missed")
-    total = sum(float(h["damage"]) / int(h["pellets"]) for h in hits)
+    ghoul = up_close(game, GHOUL, 100)      # so close that hardly a pellet goes past
+    health = next(a["health"] for a in game.actors() if a["id"] == ghoul)
+    hits, dead = game.shoot(ghoul, 1, "Pelvis")
+    body = [h for h in hits if h["part"] != "head"]     # five times the damage there, so a few pellets in the head kill too
+    if len(body) < 3:
+        raise CantTell(f"only {len(body)} pellets hit the ghoul's body")
+    full = statistics.median(float(h["damage"]) for h in body)
+    said = f"A full blast from the Remington 870 to the body does {full:.0f}, and a feral ghoul has {health:.0f} health. {len(hits)} pellets hit, {len(hits) - len(body)} of them the head"
+    if full < health:
+        raise Wrong(f"{said}. It should kill in one.")
     if not dead:
-        raise Wrong(f"One blast from the Remington 870 didn't kill a feral ghoul up close. It did {total:.0f} damage.")
-    return f"One blast from the Remington 870 kills a feral ghoul up close, with {total:.0f} damage."
+        enough = len(body) / int(body[0]["pellets"]) * full >= health
+        raise (Wrong if enough else CantTell)(f"{said}, and the ghoul lived.")
+    return f"{said}, and the ghoul died."
 
 
 @check("tiers-knight-2", fault=replaced("shoot", lambda shoot: lambda target, most: shoot(target, 5)), left="Two .50 hits should kill the Knight.")

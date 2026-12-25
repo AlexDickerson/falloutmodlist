@@ -1,5 +1,6 @@
-"""N should switch the fire mode soon after a shot. After some shots the game keeps the gun in state 5 for about five seconds,
-and Select Fire ignores N for so long. It doesn't happen after every shot, so this fires ten.
+"""The keys for the fire mode (N) and the ammo type (B) should work soon after a shot, in both views. In third person the game
+keeps the gun in state 5, a ready pose, for about five seconds after a shot, and Select Fire 0.5.0 and Ammo Switch 0.1.1 ignore
+their keys for so long. In first person it doesn't. Each check fires ten shots, all in one view.
 
 python check.py --file extra/switch_after_shot.py ..."""
 import contextlib
@@ -7,32 +8,52 @@ import json
 
 from checks import Wrong, check, in_mode, m4
 
-SHOTS = 10
-wait = {"seconds": 1.5}      # from letting go of the trigger to N
+AP_AMMO = "AmmoSwitch.esp", "000802"
+SHOTS, SOON = 10, 1.5
+wait = {"seconds": SOON}      # from letting go of the trigger to the key
 
 
 @contextlib.contextmanager
 def too_soon(game, kit):
-    """Presses N while the gun still fires. Select Fire ignores that on purpose."""
+    """Presses the key while the gun still fires. The plugins ignore that on purpose."""
     wait["seconds"] = 0.05
     try:
         yield
     finally:
-        wait["seconds"] = 1.5
+        wait["seconds"] = SOON
 
 
-@check("switch-after-shot", fault=too_soon)
-def after_shot(game, kit):
-    m4(game)
-    ignored, states = 0, []
+def after_shots(game, view, name, key, plugin, words, before_each=lambda: None):
+    """Fires single shots and presses the key after each. The plugin logs a line with these words when it switched."""
+    game.view(view)
+    switched, states = [], []
     for i in range(SHOTS):
-        in_mode(game, "semi")
+        before_each()
         game.settle()
         hold = (0.1, 1.0)[i % 2]
-        before = (game.log("SelectFire") or "").count("is now in")
-        said = game.run(f"!press PrimaryAttack {hold}", f"!wait {hold + wait['seconds']}", "!state", "!press 78", "!wait 0.5")
+        lines = (game.log(plugin) or "").count(words)
+        said = game.run(f"!press PrimaryAttack {hold}", f"!wait {hold + wait['seconds']}", "!state", f"!press {key}", "!wait 0.5")
         states.append(json.loads(said[2])["gun_state"])
-        ignored += (game.log("SelectFire") or "").count("is now in") == before
-    if ignored:
-        raise Wrong(f"N did nothing {wait['seconds']} s after {ignored} of {SHOTS} single shots. Gun states then: {states}.")
-    return f"N switched {wait['seconds']} s after each of {SHOTS} single shots."
+        switched.append((game.log(plugin) or "").count(words) > lines)
+    if not all(switched):
+        raise Wrong(f"In {view.lower()} person, {name} did nothing {wait['seconds']} s after {switched.count(False)} of {SHOTS} single shots. "
+                    f"Gun states then: {states}. Switched: {[int(s) for s in switched]}.")
+    return f"In {view.lower()} person, {name} switched {wait['seconds']} s after each of {SHOTS} single shots. Gun states then: {states}."
+
+
+def both(view):
+    @check(f"fire-mode-after-shot-{view.lower()}", fault=too_soon)
+    def fire_mode(game, kit):
+        m4(game)
+        return after_shots(game, view, "N", 78, "SelectFire", "is now in", lambda: in_mode(game, "semi"))
+
+    @check(f"ammo-after-shot-{view.lower()}", fault=too_soon)
+    def ammo(game, kit):
+        game.carry(game.form(*AP_AMMO), 200)
+        m4(game)
+        in_mode(game, "semi")
+        return after_shots(game, view, "B", 66, "AmmoSwitch", "now uses ammo")
+
+
+both("First")
+both("Third")
