@@ -25,6 +25,7 @@ skb_riflesrebirth.esp|000101|big|IFAM-50
 spadia_amr.esp|000002|big|PGM Hecate II
 spadia_amr.esp|000087|big|The Classic
 spadia_amr.esp|000088|big|Tunnel Snakes Special
+spadia_amr.esp|000094|big|Rat Runners Experimental
 t6m_payloadrifle.esp|000623|big|Intervention
 t6m_whalegun.esp|0003EE|big|M20A1 Anti-Tank Rifle
 t6m_whalegun.esp|0005DF|big|Telefrag Rifle

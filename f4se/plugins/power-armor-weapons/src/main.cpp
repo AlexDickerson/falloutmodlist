@@ -87,7 +87,7 @@ namespace
 		return weapon && (data && data->keywords ? data->keywords->HasKeywordID(RIFLE) : weapon->HasKeywordID(RIFLE));
 	}
 
-	// Whether an NPC carries a gun that is big enough for power armor.
+	// Whether an NPC carries a gun that is big enough for power armor, and ammo for it.
 	bool HasBigGun(const RE::Actor& a_actor)
 	{
 		const auto inventory = a_actor.inventoryList;
@@ -95,9 +95,18 @@ namespace
 			return false;
 		}
 		const RE::BSAutoReadLock lock{ inventory->rwLock };
-		return std::ranges::any_of(inventory->data, [](const auto& a_item) {
+		const auto                carries = [&](const RE::TESForm* a_form) {
+			return std::ranges::any_of(inventory->data, [&](const auto& a_item) { return a_item.object == a_form; });
+		};
+		return std::ranges::any_of(inventory->data, [&](const auto& a_item) {
 			const auto weapon = a_item.object ? a_item.object->template As<RE::TESObjectWEAP>() : nullptr;
-			return weapon && weapon->IsGunWeapon() && GetSize(weapon) == SmallGuns::Size::kBig;
+			if (!weapon || !weapon->IsGunWeapon() || GetSize(weapon) != SmallGuns::Size::kBig) {
+				return false;
+			}
+			// Attachments can change the ammo, so the gun's own data comes first.
+			const auto instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_item.GetInstanceData(0));
+			const auto ammo = instance ? instance->ammo : weapon->weaponData.ammo;
+			return !ammo || carries(ammo);
 		});
 	}
 
@@ -122,7 +131,7 @@ namespace
 		if (&a_actor == RE::PlayerCharacter::GetSingleton()) {
 			return size == SmallGuns::Size::kSmallPistol && HasStock(*a_weapon, a_instance) ? Verdict::kAllowed : Verdict::kTooSmall;
 		}
-		// An NPC with nothing bigger keeps its gun, because it would fight with its fists otherwise. Energy pistols
+		// An NPC with nothing bigger to shoot keeps its gun, because it would fight with its fists otherwise. Energy pistols
 		// are left alone, because combat AI doesn't say which grip the gun has.
 		return size == SmallGuns::Size::kSmall && HasBigGun(a_actor) ? Verdict::kTooSmall : Verdict::kAllowed;
 	}
