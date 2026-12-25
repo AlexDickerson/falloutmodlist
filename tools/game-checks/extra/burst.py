@@ -1,0 +1,163 @@
+"""Burst fire on the MP5, beyond what checks.py looks at: keys pressed in the middle of a burst, pulls in quick succession,
+one round left, aiming, third person, and a second gun.
+
+python check.py --file extra/burst.py ..."""
+import contextlib
+import json
+
+from checks import MP5, SMG_AMMO, Wrong, check, in_mode, modes_said, mp5, wrong_mode
+from session import CantTell
+
+MP5_MW = "mwmpapa5.esp", "000001"       # another gun with the same name, and animations of its own
+DELAYS = (0.07, 0.1, 0.13, 0.16, 0.19, 0.22) * 2      # from pulling the trigger to the key: when the shots come isn't known exactly
+extra = {"commands": []}       # a fault adds commands here
+
+
+def adding(*commands):
+    @contextlib.contextmanager
+    def fault(game, kit):
+        extra["commands"] = commands
+        try:
+            yield
+        finally:
+            extra["commands"] = []
+    return fault
+
+
+def loaded(answer):
+    return json.loads(answer)["gun"]["loaded"]
+
+
+def enough(game, rounds):
+    """Settles the gun, and reloads it if fewer rounds than this are left."""
+    game.settle()
+    if game.state()["gun"]["loaded"] < rounds:
+        game.run("!press ReadyWeapon", "!wait 5")
+        game.settle()
+
+
+def during_bursts(game, press):
+    """Presses something in the middle of bursts, at different moments. Returns, for each time that came between the first
+    and the last shot, the rounds that were fired in all and whether the mode changed."""
+    found = []
+    for delay in DELAYS:
+        enough(game, 6)
+        modes = len(modes_said(game))
+        said = game.run("!state", "!press PrimaryAttack 0.05", f"!wait {delay}", "!state", press, "!state", "!wait 1.5", *extra["commands"], "!state")
+        start, first, second, end = loaded(said[0]), loaded(said[3]), loaded(said[5]), loaded(said[-1])
+        if start - first >= 1 and start - second <= 2:
+            found.append((start - end, len(modes_said(game)) > modes))
+    if len(found) < 3:
+        raise CantTell(f"only {len(found)} of {len(DELAYS)} presses came in the middle of a burst")
+    return found
+
+
+@check("burst-key-during", fault=adding("!press 78", "!wait 0.5"))
+def key(game, kit):
+    mp5(game)
+    in_mode(game, "burst")
+    found = during_bursts(game, "!press 78")
+    if any(rounds != 3 or changed for rounds, changed in found):
+        raise Wrong(f"N in the middle of a burst: rounds fired {[r for r, _ in found]}, mode changed {[int(c) for _, c in found]}. It should be 3 each time, with no change.")
+    return f"N in the middle of a burst did nothing {len(found)} of {len(found)} times, and each burst fired 3."
+
+
+@check("burst-pull-during", fault=adding("!press PrimaryAttack 0.05", "!wait 1.5"))
+def pull(game, kit):
+    mp5(game)
+    in_mode(game, "burst")
+    found = [rounds for rounds, _ in during_bursts(game, "!press PrimaryAttack 0.05")]
+    if set(found) != {3}:
+        raise Wrong(f"With a second pull in the middle of a burst, these numbers of rounds were fired: {found}. It should be 3 each time.")
+    enough(game, 3)
+    if (after := game.shots()) != 3:
+        raise Wrong(f"The burst after that fired {after} instead of 3.")
+    return f"A second pull in the middle of a burst added nothing {len(found)} of {len(found)} times, and the next burst fired 3."
+
+
+@check("burst-quick-pulls", fault=wrong_mode("burst", "Full auto"))
+def quick(game, kit):
+    mp5(game)
+    in_mode(game, "burst")
+    enough(game, 18)
+    said = game.run("!state", *["!press PrimaryAttack 0.1", "!wait 0.6", "!state"] * 5, "!wait 1", "!state")
+    left = [loaded(o) for o in (said[0], *said[3:-2:3], said[-1])]
+    if left[0] - left[-1] != 15:
+        raise Wrong(f"Five pulls, 0.6 s apart, fired {left[0] - left[-1]} rounds instead of 15. Rounds left after each: {left}.")
+    return "Five pulls, 0.6 s apart, fired 15 rounds."
+
+
+@check("burst-one-left", fault=wrong_mode("burst", "Full auto"))
+def one(game, kit):
+    gun = mp5(game)
+    in_mode(game, "semi")
+    while (rounds := game.state()["gun"]["loaded"]) % 3 != 1:
+        if game.shots() != 1:
+            raise CantTell("a single shot didn't take one round")
+    in_mode(game, "burst")
+    for _ in range(rounds // 3):
+        game.shots()
+    before = game.state()["gun"]
+    if before["loaded"] != 1:
+        raise Wrong(f"Bursts from {rounds} rounds should leave 1, but left {before['loaded']}.")
+    game.run("!press PrimaryAttack 0.1", "!wait 2")
+    game.settle()
+    used = before["carried"] - game.state()["gun"]["carried"]
+    game.run("!press ReadyWeapon", "!wait 6")
+    full, then = game.state()["gun"]["loaded"], game.shots()
+    if (used, full, then) != (1, gun["capacity"], 3):
+        raise Wrong(f"With 1 round left, a burst used {used}. After R the gun held {full} of {gun['capacity']}, and the next burst fired {then} instead of 3.")
+    return "With 1 round left, a burst fires 1. After a reload, the next burst fires 3 again."
+
+
+@check("burst-aiming", fault=wrong_mode("burst", "Full auto"))
+def aiming(game, kit):
+    mp5(game)
+    in_mode(game, "burst")
+    fired = []
+    for hold in (0.1, 1.5):
+        enough(game, 6)
+        said = game.run(f"!press SecondaryAttack {hold + 4}", "!wait 1.5", "!state", f"!press PrimaryAttack {hold}", f"!wait {hold + 1}", "!state", "!wait 2.5")
+        before, after = json.loads(said[2]), json.loads(said[5])
+        if before["gun_state"] != 6:
+            raise CantTell(f"the player wasn't aiming, the gun was in state {before['gun_state']}")
+        fired.append(before["gun"]["loaded"] - after["gun"]["loaded"])
+    if fired != [3, 3]:
+        raise Wrong(f"While aiming, a tap fired {fired[0]} rounds and holding the trigger fired {fired[1]}. Both should be 3.")
+    return "While aiming, a tap fires 3 rounds, and so does holding the trigger."
+
+
+def tap_and_hold(game, where):
+    fired = []
+    for hold in (0.1, 1.5):
+        enough(game, 6)
+        fired.append(game.shots(hold))
+    if fired != [3, 3]:
+        raise Wrong(f"{where}, a tap fired {fired[0]} rounds and holding the trigger fired {fired[1]}. Both should be 3.")
+    return f"{where}, a tap fires 3 rounds, and so does holding the trigger."
+
+
+@check("burst-third-person", fault=wrong_mode("burst", "Full auto"))
+def third(game, kit):
+    mp5(game)
+    in_mode(game, "burst")
+    game.view("Third")
+    return tap_and_hold(game, "In third person")
+
+
+@check("burst-other-mp5", fault=wrong_mode("burst", "Full auto"))
+def other(game, kit):
+    game.hold(game.form(*MP5_MW), game.form(*SMG_AMMO), 600)
+    in_mode(game, "burst")
+    return tap_and_hold(game, "With the other MP5")
+
+
+@check("burst-kept", fault=adding("!press 78", "!wait 1"))
+def kept(game, kit):
+    """The mode belongs to the gun, so it should still be there after another gun was in hand."""
+    mp5(game)
+    in_mode(game, "burst")
+    game.run(*extra["commands"], "!wait 0.1")
+    game.hold(game.form(*MP5_MW), game.form(*SMG_AMMO), 600)
+    game.hold(game.form(*MP5), game.form(*SMG_AMMO), 600)
+    return tap_and_hold(game, "With another gun taken in hand in between")
