@@ -6,7 +6,7 @@ import contextlib
 import math
 import statistics
 
-from checks import HEAVY, JUMPSUIT, MEDIUM, SHELLS, SHOTGUN, SHOOTER, Wrong, check, replaced, wrong_item
+from checks import G3, HEAVY, JUMPSUIT, M4, MEDIUM, MP5, RIFLE_AMMO, SHELLS, SHOOTER, SHOTGUN, Wrong, check, replaced, wrong_item
 from session import HOME, OPEN, CantTell
 
 WHALEGUN, TINA = ("t6m_whalegun.esp", "000616"), ("t6m_357mag.esp", "00077B")
@@ -17,7 +17,7 @@ WHALEGUN_BARRELS = [["0004B5", "0004B6", "0004B7", "0004B8", "0004B9", "0004BA",
                     ["000D89", "000D8A", "000D8B", "000D8C", "000D8D", "000D8E", "000D8F", "000D90"]]
 TINA_BARRELS = [[f"{n:06X}" for n in range(0x78D, 0x7AB)]]
 SLUG_PART, SLUGS = ("DakPoliceShotgun.esp", "000046"), ("WeaponBalance.esp", "000901")
-G3, M9, MP5 = ("g3family.esp", "000F99"), ("combinedarmsnv.esp", "00A94A"), ("hk_mp5.esp", "000F99")
+M9 = "combinedarmsnv.esp", "00A94A"
 
 
 def only_one(game, gun):
@@ -161,3 +161,25 @@ def reloads(id, *guns):
 
 reloads("tac-reload-g3-m9", ("HK G3", G3), ("Beretta M9", M9))
 reloads("tac-reload-mp5", ("HK MP5", MP5))
+
+
+SEMI, SELECT = ("mwiim4.esp", "000210"), ("mwiim4.esp", "000037")
+
+
+@check("recv-semi", fault=wrong_item(SEMI, SELECT), left="Read the message once: \"This gun has one fire mode\".")
+def semi_only(game, kit):
+    gun = game.form(*M4)
+    only_one(game, gun)
+    fit(game, gun, game.form(*SEMI))
+    try:
+        held = game.hold(gun, game.form(*RIFLE_AMMO), 200)
+        before = (game.log("SelectFire") or "").count("is now in")
+        game.settle()
+        game.run("!press 78", "!wait 1")
+        switched = (game.log("SelectFire") or "").count("is now in") > before
+        fired = game.shots(1)
+    finally:
+        only_one(game, gun)      # with its own receiver, for the checks after this one
+    if switched or held["automatic"] or fired != 1:
+        raise Wrong(f"With a Semi receiver, the M4A1 {'switched' if switched else 'did not switch'}, and holding the trigger for a second fired {fired}.")
+    return "With a Semi receiver, N doesn't switch the M4A1, and holding the trigger fires 1 round."
