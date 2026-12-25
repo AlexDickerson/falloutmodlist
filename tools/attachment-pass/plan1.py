@@ -25,6 +25,9 @@ def native(w):
         s[a]+=1
     return s.most_common(1)[0][0] if s else wammo(w)
 NAT={w:native(w) for w in GUNS}
+# the ammo fix (Alex: real calibers) settled these on the gun's own round; their stock builds used a conversion receiver
+for w in GUNS:
+    if W[w]['ed'] in('skb_IF54','skb_TNP45'): NAT[w]=wammo(w)
 CONV={k for k in FW if ammo_of(k) and not any(NAT[w]==ammo_of(k) for w in FW[k])}
 MIX={k for k in FW if ammo_of(k) and k not in CONV and any(NAT[w]!=ammo_of(k) for w in FW[k])}
 an=lambda a: ed('AMMO',a)
