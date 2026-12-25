@@ -25,9 +25,14 @@ def speed(length, shots):
     for t in sorted(shots):
         if not times or t - times[-1] > 0.005:
             times.append(t)
-    if len(times) >= 3:  # a magazine rarely lasts longer than one loop, so the pause at its end doesn't count
-        return (len(times) - 1) / (times[-1] - times[0])
-    return len(times) / length if times and length > 0 else None
+    if not times or length <= 0:
+        return None
+    looped = len(times) / length
+    if len(times) < 3:
+        return looped
+    # Some animations pause before they start over. A magazine rarely lasts that long, so go by the time between shots.
+    steady = (len(times) - 1) / (times[-1] - times[0])
+    return looped if abs(looped / steady - 1) < 0.03 else steady
 
 
 folders = defaultdict(dict)

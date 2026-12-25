@@ -56,7 +56,7 @@ A plugin with a menu of its own can ask for the same rows with [ItemCardRowsAPI.
 The game's own fire rate is wrong for many automatic guns, 2700 for an AK-74. The plugin corrects it on cards and in item lists. FallUI works out DPS from it, so that follows.
 
 - For an automatic gun, the game divides 20 shots by the length of the firing animation. It looks the length up for each combination of parts. When it finds none, it keeps the length meant for semi-auto, and the rate comes out 3.3 times too high.
-- The plugin takes the gun's speed times the shots per second of its animation instead. `IronMan_FireRates.txt` has that number for guns that were measured. The others count as 9.09, which is what the Creation Kit gives nearly every automatic gun. Hit logs matched that for the Flamer. The ACR and the HK UMP fire 18% slower than it, so they are in the table.
+- The plugin takes the gun's speed times the shots per second of its animation instead. `IronMan_FireRates.txt` has that number for every gun whose animation could be found, made by `tools/fire-rates`. The others count as 9.09, which is what the Creation Kit gives nearly every automatic gun. Hit logs matched that for the Flamer. The ACR and the HK UMP fire 18% slower than it, because of their own animations.
 - Semi-auto, bolt action and single-shot guns keep the game's number, which comes from the gun's record.
 - Only the number shown changes, not how fast a gun fires.
 
