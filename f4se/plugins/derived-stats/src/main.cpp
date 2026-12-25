@@ -1,5 +1,6 @@
 #include "Rules.h"
 
+#include <DerivedStatsAPI.h>
 #include <Startup.h>
 
 // How 1.10.163 works out these stats, read from a disassembly of Fallout4.exe:
@@ -11,7 +12,8 @@
 //   Endurance's list has only health on it.
 //   0xDBEA80 takes a weapon in hand and gives the animations ReloadSpeedMult: the weapon's own reload speed times 1 + the
 //            value WeapReloadSpeedMult. 0xDF79C0 does the same when that value changes. Nothing else writes it.
-//   The cost of sprinting and the range of enemies on the compass come from game settings.
+//   The cost of sprinting, the range of enemies on the compass and the points of a new character come from game settings.
+//   0xBB8E90, the menu that spends those points, reads their number each time it asks.
 namespace
 {
 	// MCM's own layout: shipped defaults, then what the player changed. Works without MCM.
@@ -49,6 +51,7 @@ namespace
 	Rules ReadRules()
 	{
 		Rules result;
+		result.startingPoints = Read("SPECIAL", "fStartingPoints", result.startingPoints, 70.0f);
 		result.poolBase = Read("ActionPoints", "fPoolBase", result.poolBase, 1000.0f);
 		result.poolPerEndurance = Read("ActionPoints", "fPoolPerEndurance", result.poolPerEndurance, 100.0f);
 		result.refillBase = Read("ActionPoints", "fRefillBase", result.refillBase, 100.0f);
@@ -56,7 +59,6 @@ namespace
 		result.sprintCost = Read("ActionPoints", "fSprintCost", result.sprintCost, 100.0f);
 		result.carryBase = Read("CarryWeight", "fBase", result.carryBase, 10000.0f);
 		result.carryPerStrength = Read("CarryWeight", "fPerStrength", result.carryPerStrength, 1000.0f);
-		result.carryPerEndurance = Read("CarryWeight", "fPerEndurance", result.carryPerEndurance, 1000.0f);
 		result.compassPerPerception = Read("Compass", "fPerPerception", result.compassPerPerception, 100.0f);
 		result.reloadPerAgility = Read("Reload", "fPerAgility", result.reloadPerAgility, 20.0f);
 		result.reloadPerIntelligence = Read("Reload", "fPerIntelligence", result.reloadPerIntelligence, 20.0f);
@@ -95,11 +97,7 @@ namespace
 		static float Hook(const RE::ActorValueOwner* a_owner, const RE::ActorValueInfo& a_info)
 		{
 			const auto current = IsPlayer(a_owner) ? rules.load() : nullptr;
-			if (!current) {
-				return original(a_owner, a_info);
-			}
-			const auto values = RE::ActorValue::GetSingleton();
-			return current->Carry(a_owner->GetActorValue(*values->strength), a_owner->GetActorValue(*values->endurance));
+			return current ? current->Carry(a_owner->GetActorValue(*RE::ActorValue::GetSingleton()->strength)) : original(a_owner, a_info);
 		}
 
 		static inline decltype(&Hook) original{ nullptr };
@@ -198,21 +196,25 @@ namespace
 		Dependents endurance{ *a_values.endurance };
 		// What the game itself put there shows that the lists are where we think they are.
 		if (!endurance.Has(a_values.health) || !Dependents{ *a_values.agility }.Has(a_values.actionPoints) ||
-			!Dependents{ *a_values.strength }.Has(a_values.carryWeight) || endurance.count + 3 > Dependents::MAX) {
+			endurance.count + 2 > Dependents::MAX) {
 			REX::ERROR("the list of stats that depend on Endurance is not as expected, so nothing was changed");
 			return false;
 		}
 		endurance.Add(a_values.actionPoints);
 		endurance.Add(a_values.fatigueAPMax);
-		endurance.Add(a_values.carryWeight);
 		return true;
 	}
 
-	void SetGameSetting(std::string_view a_name, float a_value)
+	template <class T>
+	void SetGameSetting(std::string_view a_name, T a_value)
 	{
 		const auto settings = RE::GameSettingCollection::GetSingleton();
 		if (const auto setting = settings ? settings->GetSetting(a_name) : nullptr) {
-			setting->SetFloat(a_value);
+			if constexpr (std::is_same_v<T, float>) {
+				setting->SetFloat(a_value);
+			} else {
+				setting->SetUInt(a_value);
+			}
 		} else {
 			REX::ERROR("the game setting {} is missing", a_name);
 		}
@@ -223,6 +225,7 @@ namespace
 		const auto current = std::make_shared<const Rules>(ReadRules());
 		rules = current;
 		// After all plugins have loaded, so this wins over what they set.
+		SetGameSetting("uSPECIALPoints", static_cast<std::uint32_t>(std::max(current->startingPoints, 7.0f)));
 		SetGameSetting("fSprintActionPointsDrainMult", current->sprintCost);
 		SetGameSetting("fSprintActionPointsEndBase", 1.0f);
 		SetGameSetting("fSprintActionPointsEndMult", 0.0f);
@@ -242,6 +245,7 @@ namespace
 		}
 		RE::ActorValueOwner& owner = *player;
 		owner.SetBaseActorValue(*values->endurance, owner.GetBaseActorValue(*values->endurance));
+		owner.SetBaseActorValue(*values->strength, owner.GetBaseActorValue(*values->strength));
 
 		const auto agility = owner.GetActorValue(*values->agility);
 		const auto perception = owner.GetActorValue(*values->perception);
@@ -272,12 +276,18 @@ namespace
 		static const auto laser = Keyword(0x092A84);
 		static const auto plasma = Keyword(0x092A85);
 		static const auto ballistic = Keyword(0x092A86);
+		static const auto explosive = Keyword(0x04C922);
+		static const auto physical = RE::TESForm::GetFormByID(0x060A87);
 		if (HasKeyword(a_gun, laser) || HasKeyword(a_gun, plasma)) {
 			return true;
 		}
-		// Flamers, the Cryolator, the Gamma Gun and the like only have a damage type.
+		// Rocket launchers can do fire damage and lack the ballistic keyword.
+		if (HasKeyword(a_gun, ballistic) || HasKeyword(a_gun, explosive)) {
+			return false;
+		}
+		// Flamers, the Cryolator, the Gamma Gun and the like only have a damage type. Physical damage is one too.
 		const auto types = a_gun.weaponData.damageTypes;
-		return !HasKeyword(a_gun, ballistic) && types && std::ranges::any_of(*types, [](const auto& a_type) { return a_type.second.i > 0; });
+		return types && std::ranges::any_of(*types, [](const auto& a_type) { return a_type.first != physical && a_type.second.i > 0; });
 	}
 
 	RE::BGSObjectInstance EquippedGun(const RE::Actor& a_player)
@@ -467,6 +477,26 @@ namespace
 			break;
 		}
 	}
+}
+
+// See include/DerivedStatsAPI.h.
+extern "C" __declspec(dllexport) float DerivedStats_ArmorNeeded(const RE::TESForm* a_armor, const RE::TBO_InstanceData* a_instance, bool* a_fullSet)
+{
+	const auto armor = a_armor && a_armor->Is(RE::ENUM_FORM_ID::kARMO) ? static_cast<const RE::TESObjectARMO*>(a_armor) : nullptr;
+	const auto current = rules.load();
+	static const auto powerArmor = Keyword(0x04D8A1);
+	if (!armor || !current || current->refillPerMissing <= 0.0f || HasKeyword(*armor, powerArmor)) {
+		return 0.0f;
+	}
+	const auto parts = PartsCovered(armor->bipedModelData.bipedObjectSlots);
+	if (parts == 0) {
+		return 0.0f;
+	}
+	if (a_fullSet) {
+		*a_fullSet = parts < ARMOR_PARTS.size();
+	}
+	const auto instance = static_cast<const RE::TESObjectARMO::InstanceData*>(a_instance);
+	return current->Needed(static_cast<float>((instance ? *instance : armor->armorData).rating));
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
