@@ -262,9 +262,9 @@ def test_reacting_all_at_once(rec):
     assert rec.run("shout", 18, flags=fights(e0=1.5, e2=3.1, e3=3.2), log=[(3, 0, SHOUT)]).judge() and rec.goals == ["NOT YET"]
 
 
-def play(rec, name, ways, seconds=95, steps=(), flags=None):
+def play(rec, name, ways, seconds=95, steps=(), flags=None, log=()):
     rec.run(name, seconds, steps, at=lambda e, t: ways[e](t) if e in ways else None,
-            flags=flags or (lambda e, t: "C" if e < 7 and t > 3 else "")).judge()
+            flags=flags or (lambda e, t: "C" if e < 7 and t > 3 else ""), log=log).judge()
     assert report.show(rec.session)
     return rec.goals
 
@@ -348,8 +348,8 @@ def test_last_two(rec):
     def flags(e, t):
         return "CF" if (e == 6 and 5 < t <= 16) or (e == 5 and 16 < t < 27) else "C" if e < 7 and t > 1 else ""
 
-    assert play(rec, "last-two", to, 75, kills, flags) == ["REACHED"] * 3
-    assert play(rec, "last-two", {}, 75, kills, flags)[0] == "NOT YET"
+    sight = [(3, 5, "detects the player"), (3, 6, "detects the player")]
+    assert play(rec, "last-two", to, 75, kills, flags, sight) == ["REACHED"] * 3
 
 
 def test_vanish(rec):
@@ -419,3 +419,9 @@ def test_shout_counts(rec):
     rec.log.append("[12:10:03.000] [ 1234] [I]   FE012806, 21.3 m from FE012805, hears it and joins the fight")
     rec.judge()
     assert rec.session["shouts"] == {"all": 2, "no voice line": 1, "hears it and joins the fight": 1}
+
+
+def test_cover_without_a_view_says_nothing(rec):
+    kills = [(0, "place"), (0.3, "until reached"), *[(5, f"console {{{e:X}}}.kill") for e in range(0x805, 0x80A)]]
+    goals = play(rec, "last-two", {}, 75, kills, lambda e, t: "C" if e < 7 and t > 1 else "")
+    assert goals[:2] == ["NOT YET", "NO RESULT"]

@@ -152,6 +152,7 @@ namespace
 	Squads::Settings                settings;
 	auto&                           fights = *new std::map<Awareness::Key, Fight>;  // never destroyed: when the game quits, a worker may be gone already
 	std::optional<Awareness::Noise> alarm;  // where the last body was found
+	std::optional<Awareness::Noise> fell;   // where somebody died and nobody has found the body yet
 	std::minstd_rand                randomness{ std::random_device{}() };
 
 	// The walkable floor near a place. Copied here, because the game may change it while the worker thread reads.
@@ -256,6 +257,9 @@ namespace
 				return;
 			}
 			if (ShouldRetreat(a_fight, a_soldiers) && PlanRetreat(a_fight, a_soldiers)) {
+				return;
+			}
+			if (LookForFallen(a_fight, a_soldiers)) {
 				return;
 			}
 			WatchRooms(a_fight, a_soldiers, now);
@@ -391,6 +395,24 @@ namespace
 			a_fight.playerRoom = room.center;
 			const bool rushed = std::ranges::any_of(a_soldiers, [&](const Soldier& a_soldier) { return a_fight.floor->RoomAt(a_soldier.at).id == room.id; });
 			a_fight.rushedAt = rushed ? std::optional{ a_now } : std::nullopt;
+		}
+
+		// The nearest one goes to where somebody fell. Left to the game, they stop short of it and give up.
+		bool LookForFallen(Fight& a_fight, const std::vector<Soldier>& a_soldiers)
+		{
+			constexpr float CURIOUS_SECONDS{ 30.0f };
+
+			if (!fell || now < fell->time || now - fell->time > CURIOUS_SECONDS || a_fight.HasPlan() ||
+				std::ranges::any_of(a_soldiers, [](const Soldier& a_soldier) { return a_soldier.member.following || Awareness::IsSighting(a_soldier.member.sighting); })) {
+				return false;
+			}
+			Locate(a_fight, { fell->place, fell->time, Awareness::Source::kNoise, {} }, false);
+			const auto place = ToMeters(fell->place);
+			if (a_fight.floor && Distance(a_fight.floorAt, place) <= FLOOR_DISTANCE) {
+				Carry(a_fight, *std::ranges::min_element(a_soldiers, {}, [&](const Soldier& a_soldier) { return Distance(a_soldier.at, place); }),
+					{ "look where somebody fell at", place, 70.0f, true });
+			}
+			return true;
 		}
 
 		// Four or more started this, and now two or one are left.
@@ -1128,6 +1150,17 @@ void Squads::Set(const Settings& a_settings)
 void Squads::Alarm(const Point& a_place, float a_now)
 {
 	alarm = { a_place, a_now };
+	fell.reset();
+}
+
+void Squads::Fell(const Point& a_place, float a_now)
+{
+	fell = { a_place, a_now };
+}
+
+bool Squads::IsRetreating()
+{
+	return std::ranges::any_of(fights, [](const auto& a_entry) { return a_entry.second.retreat.has_value(); });
 }
 
 bool Squads::IsChecking()
@@ -1138,6 +1171,7 @@ bool Squads::IsChecking()
 void Squads::Clear()
 {
 	alarm.reset();
+	fell.reset();
 	for (auto& [key, fight] : fights) {
 		Abandon(fight);
 	}

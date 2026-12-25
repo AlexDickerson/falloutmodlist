@@ -1,5 +1,5 @@
 target("EnemyAwareness", function()
-    set_version("0.8.10")
+    set_version("0.8.11")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "EnemyAwareness",

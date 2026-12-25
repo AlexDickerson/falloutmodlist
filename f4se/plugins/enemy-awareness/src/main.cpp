@@ -480,7 +480,11 @@ namespace
 		// While two or more enemies fight the player, 0x123B8E0 scales down the offense of those outside the player's
 		// view, by a number from their combat style: 0 for most raiders and Gunners. They then wait longer in cover,
 		// attack for less time and throw no grenades. This is the least that is left of their offense.
-		void SetOffscreenShare(std::optional<float> a_share) { Apply(offscreenShare, a_share); }
+		void SetOffscreenShare(std::optional<float> a_share)
+		{
+			offscreen = a_share;
+			ApplyOffscreenShare();
+		}
 
 		// 0x123CB40 rejects new cover closer to the target than this. The game's 512 units rule out most of a room.
 		void SetIndoorCoverDistance(std::optional<float> a_distance)
@@ -502,8 +506,12 @@ namespace
 		void SetBodyDistance(std::optional<float> a_distance) { Apply(bodyDistance, a_distance); }
 
 		// a_sought: an enemy detected the player lately. a_checking: a squad is going through the rooms, and gets more time.
-		void Update(bool a_indoors, bool a_sought, bool a_checking)
+		// a_retreating: the last two cover each other on the way back, so none of them holds back fire.
+		void Update(bool a_indoors, bool a_sought, bool a_checking, bool a_retreating)
 		{
+			if (std::exchange(retreating, a_retreating) != a_retreating) {
+				ApplyOffscreenShare();
+			}
 			if (std::exchange(checking, a_checking) != a_checking) {
 				ApplySearchTime();
 			}
@@ -535,6 +543,8 @@ namespace
 			Apply(forgetFarTime, seconds ? std::optional{ *seconds + FORGET_SECONDS } : std::nullopt);
 		}
 
+		void ApplyOffscreenShare() { Apply(offscreenShare, offscreen && retreating ? std::optional{ 1.0f } : offscreen); }
+
 		void ApplyIndoorSearch()
 		{
 			const bool close = indoors && searching;
@@ -562,12 +572,14 @@ namespace
 		GameLimit            searchApproach{ "fCombatSearchLocationLOSDistance" };
 		GameLimit            searchSight{ "fCombatSearchSightRadius" };
 		GameLimit            bodyDistance{ "fDeadReactionDistance" };
+		std::optional<float> offscreen;
 		std::optional<float> indoorCover;
 		std::optional<float> searchSeconds;
 		std::optional<float> glimpseSeconds;  // in force now
 		bool                 searching{ false };
 		bool                 indoors{ false };
 		bool                 checking{ false };
+		bool                 retreating{ false };
 	};
 
 	Movement movement;
@@ -849,6 +861,7 @@ namespace
 				if (hasFriend && !isFight) {
 					REX::INFO("{:08X} fell, and friends in the next room can hear it", formID);
 					process->SetActorsDetectionEvent(&a_player, body->GetPosition(), LOUDNESS, &a_player);
+					Squads::Fell(ToPoint(body->GetPosition()), a_now);
 				}
 			}
 		}
@@ -1059,7 +1072,7 @@ namespace
 				const std::scoped_lock lock{ mutex };
 				sought = search.IsActive(RE::AITimer::fTimer()) || bodies.IsActive(RE::AITimer::fTimer(), search.seconds);
 			}
-			movement.Update(cell && cell->IsInterior(), sought, Squads::IsChecking());
+			movement.Update(cell && cell->IsInterior(), sought, Squads::IsChecking(), Squads::IsRetreating());
 			Tick(*a_player);
 		}
 
@@ -1207,7 +1220,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 29;
+	a_info->version = 30;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

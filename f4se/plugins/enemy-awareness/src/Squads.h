@@ -39,6 +39,12 @@ namespace Squads
 	// An enemy raised the alarm over a body here. Those who come looking check the rooms around it.
 	void Alarm(const Point& a_place, float a_now);
 
+	// Somebody died quietly here. Whoever heard it goes to that spot and looks, as long as nobody knows about the player.
+	void Fell(const Point& a_place, float a_now);
+
+	// Whether the last ones of any squad are on their way back to friends.
+	bool IsRetreating();
+
 	// Whether any squad is going through the rooms right now.
 	bool IsChecking();
 

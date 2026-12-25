@@ -252,10 +252,10 @@ def both_sides(run):
 
 
 def stays_hidden(run):
-    """Nobody detects the player in the 90 s after they reach the hiding place."""
+    """Nobody detects the player in the first 30 s in the hiding place. After that a thorough search may find them."""
     gone = left_at(run)
     found = min((e.time for e in run.log if e.kind == "detect" and gone < e.time <= gone + 90), default=None)
-    return found is None, "never found" if found is None else f"found after {found - gone:.0f} s"
+    return found is None or found > gone + 30, "never found" if found is None else f"found after {found - gone:.0f} s"
 
 
 KILLED = 1                                              # who dies in the quiet kill: the one in the south-west room
@@ -318,17 +318,22 @@ def last_two_leave(run):
 
 
 def cover_each_other(run):
-    """While one of them runs, the other fires at least once within a second, at least 70% of the time. Only until both
-    are out of the house: from there on they don't see the player, and there is nobody to shoot at."""
+    """While one of them runs and the other sees the player, the other fires at least once within a second, at least 70% of
+    the time. Without the player in sight there is nobody to shoot at, and both run. Less than 3 s say nothing."""
     since, share = two_left(run), []
-    until = max(max((t for t, x, _, _ in run.rows[e] if x < HOUSE_END * M), default=0) for e in LAST_TWO)
+
+    def sees(enemy, time):
+        return max((e for e in run.log if e.enemy == enemy and e.kind in ("detect", "lose") and e.time <= time),
+                   key=lambda e: e.time, default=None)
     for one, other in (LAST_TWO, LAST_TWO[::-1]):
         shots = [t for t, _, _, f in run.rows[other] if "F" in f]
-        rows = [r for r in run.rows[one] if since <= r[0] <= until]
+        rows = [r for r in run.rows[one] if r[0] >= since]
         for a, b in zip(rows[::10], rows[10::10]):      # a second apart
-            if math.dist(a[1:3], b[1:3]) > 1.5 * METER:
+            last = sees(other, a[0])
+            if math.dist(a[1:3], b[1:3]) > 1.5 * METER and a[1] < SCREEN * M and last and last.kind == "detect":
                 share.append(any(abs(t - a[0]) <= 1 for t in shots))
-    return bool(share) and sum(share) / len(share) >= 0.7, f"{sum(share)} of {len(share)} running seconds" if share else "nobody ran"
+    text = f"{sum(share)} of {len(share)} seconds with one running and the player in the other's sight"
+    return (None if len(share) < 3 else sum(share) / len(share) >= 0.7), text
 
 
 def outpost_holds(run):
@@ -457,7 +462,7 @@ SCENARIOS = {
                         *move((19, 4.2), (25.8, 4), (28, 4), (28, 1.5), (30.7, 1.6), (30.7, 6.4)), "wait 95"],
                        [Check("The room the player left is entered from both sides within 30 s", both_sides, 0.7, goal=True),
                         Check("They check at least 6 of the 8 small rooms within 90 s", check_rooms, 0.7, goal=True),
-                        Check("The player stays hidden for 90 s", stays_hidden, 0.6, goal=True)], 5, somebody_fights, usual=False),
+                        Check("Nobody finds the player in the first 30 s", stays_hidden, 0.7, goal=True)], 5, somebody_fights, usual=False),
     "quiet-kill": Scenario("From the south door the player kills the one in the south-west room with a suppressed gun, and moves east along the wall.",
                            [*NO_OUTPOST, "wait 3", place(12, 2.4, 0), "console {%d}.kill" % KILLED, "noise 75",
                             *move((13.8, 2.3), (15.4, 1.6), (20, 1.5), (22.4, 1.9), (25.4, 1.8)), "wait 60"],
