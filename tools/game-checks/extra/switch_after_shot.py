@@ -7,6 +7,7 @@ import contextlib
 import json
 
 from checks import Wrong, check, in_mode, m4
+from session import CantTell
 
 AP_AMMO = "AmmoSwitch.esp", "000802"
 SHOTS, SOON = 10, 1.5
@@ -25,10 +26,10 @@ def too_soon(game, kit):
 
 def after_shots(game, view, name, key, plugin, words, before_each=lambda: None):
     """Fires single shots and presses the key after each. The plugin logs a line with these words when it switched."""
-    game.view(view)
     switched, states = [], []
     for i in range(SHOTS):
         before_each()
+        game.view(view)     # each time, because the game changes it by itself now and then
         game.settle()
         hold = (0.1, 1.0)[i % 2]
         lines = (game.log(plugin) or "").count(words)
@@ -38,7 +39,10 @@ def after_shots(game, view, name, key, plugin, words, before_each=lambda: None):
     if not all(switched):
         raise Wrong(f"In {view.lower()} person, {name} did nothing {wait['seconds']} s after {switched.count(False)} of {SHOTS} single shots. "
                     f"Gun states then: {states}. Switched: {[int(s) for s in switched]}.")
-    return f"In {view.lower()} person, {name} switched {wait['seconds']} s after each of {SHOTS} single shots. Gun states then: {states}."
+    said = f"In {view.lower()} person, {name} switched {wait['seconds']} s after each of {SHOTS} single shots. Gun states then: {states}."
+    if view == "Third" and 5 not in states:
+        raise CantTell(f"{said} State 5 never came up, so that says nothing about it")
+    return said
 
 
 def both(view):
