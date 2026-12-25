@@ -11,7 +11,6 @@ import re
 import time
 from pathlib import Path
 
-import pictures
 from checks import RIFLE_AMMO, SHOOTER, Wrong, check, m4
 from session import CantTell
 
@@ -53,8 +52,14 @@ def pid(game):
         return state["games"][slot]["process"][0]
 
 
+def window_tools():
+    """pictures.py, only when it is needed: it brings the checks of parts_and_reloads.py along, and check.py would count them as this file's."""
+    import pictures
+    return pictures
+
+
 def keys(game, *codes):
-    user, window = ctypes.WinDLL("user32"), pictures.window_of(pid(game))
+    user, window = ctypes.WinDLL("user32"), window_tools().window_of(pid(game))
     user.PostMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
     for code in codes:
         scan = user.MapVirtualKeyW(code, 0) << 16 | (1 << 24 if code in (37, 38, 39, 40) else 0)
@@ -65,8 +70,10 @@ def keys(game, *codes):
 
 
 def picture(game, name):
-    if folder := os.environ.get("RIG_PICTURES"):
+    broken = swap["rig"] != SCAVENGER or swap["deaf"]       # --prove runs each check again with a fault: keep the first pictures
+    if (folder := os.environ.get("RIG_PICTURES")) and not broken:
         Path(folder).mkdir(parents=True, exist_ok=True)
+        pictures = window_tools()
         pictures.save(pictures.steady(pid(game), 2)[0], Path(folder) / f"{name}.jpg")
 
 
@@ -94,7 +101,14 @@ def outfit(game, *more):
     rig = game.form(*swap["rig"])
     game.run("player.unequipall", "player.removeallitems", "!wait 1", f"player.additem {rig} 1", *(f"player.additem {game.form(*i)} {n}" for i, n in more), "!wait 0.5",
              f"player.equipitem {rig}", "!wait 1")
+    since = len(game.log("FieldInventory") or "")
     m4(game)
+    if not re.search(r"now equipped.*from slot 0", (game.log("FieldInventory") or "")[since:]):
+        # The guns of earlier checks keep their slots until a save loads without them. Then the M4A1 gets the first one.
+        gun = game.form("mwiim4.esp", "000001")
+        game.run(f"player.unequipitem {gun}", f"player.removeitem {gun} 1", "!wait 1")
+        game.reload()
+        m4(game)
     game.reload()       # the inventory panel gives the gun in hand its slot when a save loads
     game.run("!wait 1")
     if not game.number(f"player.getequipped {rig}"):
@@ -125,7 +139,7 @@ def fight(game):
 
 @contextlib.contextmanager
 def panel(game):
-    """The inventory panel, which lists the M4A1, the rig, the ammo and then the aid by name."""
+    """The inventory panel, which lists the M4A1, the rig, the ammo in one or two rows, and then the aid by name."""
     game.run("!press Pipboy", "!wait 1.5")
     if not game.state()["paused"]:
         raise CantTell("the inventory panel didn't open")
@@ -138,7 +152,7 @@ def panel(game):
 
 # ---------------------------------------------------------------- the checks
 # First, because it needs a character who never had a rig: outfit() gives one. A rig that was taken off isn't given again.
-@check("rig-given", fault=taken_off)
+@check("rig-given", fault=taken_off, fresh=True)
 def given(game, kit):
     """A new character with a gun gets the first rig and wears it."""
     m4(game)
@@ -172,18 +186,22 @@ def magazines(game, kit):
 
 @check("rig-aid", fault=better_rig)
 def aid(game, kit):
+    last = [DOWN] * 9                                   # the last rows are Med-X, which no pouch holds, and Stimpaks
     outfit(game, (STIMPAK, 5), (MED_X, 2))
     since = length(game)
     with fight(game):
         game.run("player.damageav health 5000", "!wait 0.5")
         with panel(game):
-            keys(game, DOWN, DOWN, DOWN, E)             # Med-X, which no pouch holds
+            keys(game, *last, UP, E)                    # Med-X
             game.run("!wait 0.5")
-            keys(game, DOWN, E, E, E)                   # Stimpaks
-            game.run("!wait 1")
+            keys(game, DOWN, E, E)                      # two Stimpaks, but the game is paused and takes one at a time
             picture(game, "refused")
-        used = said(game, r"use ([0-9A-F]{8}) in a fight: (allowed|refused)", since)
-        game.run("!wait 1")
+        with panel(game):
+            keys(game, *last, E)                        # the second one on the rig
+        with panel(game):
+            keys(game, *last, E)                        # the rig is empty
+            picture(game, "none-left")
+        used = said(game, r"use ([0-9A-F]{8}) in a fight: (allowed|refused)(?:, (.*))?", since)
         left = [int(game.number(f"player.getitemcount {game.form(*i)}")) for i in (STIMPAK, MED_X)]
         game.run("!press 72", "!wait 1.5")
         picture(game, "in-a-fight")
@@ -191,19 +209,21 @@ def aid(game, kit):
         game.run("!wait 1")
     if not used:
         raise CantTell("no aid was used: the keys didn't reach the panel")
-    answers = [a for _, a in used]
-    if answers != ["refused", "allowed", "allowed", "refused"] or left != [3, 2]:
-        raise Wrong(f"In a fight, Med-X and then three Stimpaks gave {answers}, and {left[0]} of 5 Stimpaks and {left[1]} of 2 Med-X are left.")
+    answers, reasons = [a for _, a, _ in used], [why.strip() for _, _, why in used]
+    if answers != ["refused", "allowed", "refused", "allowed", "refused"] or left != [3, 2]:
+        raise Wrong(f"In a fight, Med-X, two Stimpaks at once and then two more, one by one, gave {answers}, and {left[0]} of 5 Stimpaks and {left[1]} of 2 Med-X are left.")
+    if (reasons[2], reasons[4]) != ("One Stimpak at a time.", "No Stimpak left on your rig."):
+        raise Wrong(f"The refused Stimpaks gave the reasons \"{reasons[2]}\" and \"{reasons[4]}\".")
     game.run("!wait 7")
     if not said(game, "fight over", since):
         raise Wrong("Seven seconds after the enemy was gone, the rig wasn't refilled.")
     with panel(game):
-        keys(game, DOWN, DOWN, DOWN, DOWN, E)
+        keys(game, *last, E)
         game.run("!wait 1")
     after = int(game.number(f"player.getitemcount {game.form(*STIMPAK)}"))
     if after != 2:
         raise Wrong(f"After the fight a Stimpak from the backpack can't be used: {after} are left instead of 2.")
-    return "In a fight, two of five Stimpaks could be used, the third and Med-X were refused, and afterwards everything works again."
+    return "In a fight, two of five Stimpaks could be used, one at a time. Med-X, a second Stimpak at once and a third one were refused, and afterwards everything works again."
 
 
 @check("rig-screen", fault=deaf_page)
