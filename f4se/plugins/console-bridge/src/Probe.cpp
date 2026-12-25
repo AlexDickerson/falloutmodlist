@@ -144,7 +144,7 @@ namespace Probe
 		}
 
 		// The attachments on the gun in hand, as form numbers.
-		std::string GunParts(const RE::PlayerCharacter& a_player, const RE::TESBoundObject& a_gun)
+		std::string GunParts(const RE::PlayerCharacter& a_player, const RE::TESForm& a_gun)
 		{
 			std::string out;
 			const auto  inventory = a_player.inventoryList;
