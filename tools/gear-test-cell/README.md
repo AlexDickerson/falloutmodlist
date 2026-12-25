@@ -69,6 +69,10 @@ python testkit.py --button IronManKillhouse.esp --out ready               write 
 
 `contents.csv` is the item list that `build.py` writes. An item missing from it may still exist, because the list is only as new as the last build.
 
+On a PC without `contents.csv`, leave out `--known`. The script needs Python 3 and, from this folder, `testkit.py`, `build.py`, `pex.py`, `esp.py` and `IronManTestKit.psc`.
+
+Before placing something new in the room, `near.py` lists what already stands near a spot.
+
 ## Rebuild
 
 Do this after any mod is added, removed or updated. The plugins list most gear mods as masters, so **the game will not start with one of them missing**: switch the four GearTest plugins off before changing mods.
