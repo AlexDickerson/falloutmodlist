@@ -1,0 +1,106 @@
+"""Do the shared sights, muzzle devices and magazines of IronManSharedParts.esp go on their guns, and do the shared magazines
+reload? shared_parts.json lists every gun with the new parts of its slots; tools/shared-attachments/checklist.py writes it.
+
+python check.py --file extra/shared_parts.py ...
+
+SHARED_GUNS="mk18.esp" looks only at guns of that plugin. Attaching goes through the game's own script function, so what the
+workbench lists isn't covered. Whether a part looks right on the gun is for pictures.py."""
+import contextlib
+import json
+import os
+from pathlib import Path
+
+from attachments import attach, in_hand, take
+from checks import CantTell, Wrong, check
+
+ALL = json.loads((Path(__file__).parent / "shared_parts.json").read_text(encoding="utf-8"))
+only = os.environ.get("SHARED_GUNS")
+GUNS = [g for g in ALL if only in (None, g["plugin"])]
+OURS = "IronManSharedParts.esp"
+broken = {"on": False}
+
+
+@contextlib.contextmanager
+def another_guns_part(game, kit):
+    """Every part is a muzzle device made for another gun."""
+    broken["on"] = True
+    try:
+        yield
+    finally:
+        broken["on"] = False
+
+
+def which(gun, part):
+    if not broken["on"]:
+        return OURS, part["id"]
+    other = next(g for g in ALL if g["plugin"] != gun["plugin"] and g["plugin"] in ("BO24coslo.esp", "MK18.esp"))
+    return OURS, next(p for p in other["parts"] if p["kind"] == "muzzle")["id"]
+
+
+def new_one(game, gun):
+    """One in hand with the receiver, guard or barrel that offers the slots: new copies come with random parts."""
+    form, _ = take(game, gun)
+    for part in gun["first"]:
+        attach(game, form, part)
+    return form
+
+
+def every_part(gun):
+    @check(f"shared-{gun['key']}", fault=another_guns_part)
+    def run(game, kit):
+        form = new_one(game, gun)
+        wrong, parts = [], gun["parts"][:3] if broken["on"] else gun["parts"]
+        for part in parts:
+            attach(game, form, which(gun, part))
+            held = in_hand(game, form)
+            if game.form(OURS, part["id"]) not in held["parts"]:
+                wrong.append(f"{part['name']} didn't go on")
+            elif held["ammo"] == "00000000" or held["capacity"] < 1:
+                wrong.append(f"with {part['name']} it has ammo {held['ammo']} and room for {held['capacity']}")
+            game.slots.renew(game.claim, 20)
+        game.run(f"player.removeitem {form} 99")
+        if wrong:
+            raise Wrong(f"{gun['name']}: {len(wrong)} of {len(parts)} shared parts are wrong: {'; '.join(wrong[:6])}.")
+        return f"All {len(parts)} shared parts go on the {gun['name']}."
+
+
+def magazines(gun):
+    parts = [p for p in gun["parts"] if p["kind"] == "magazine"]
+
+    @contextlib.contextmanager
+    def no_ammo(game, kit):
+        broken["on"] = "empty"
+        try:
+            yield
+        finally:
+            broken["on"] = False
+
+    @check(f"shared-mags-{gun['key']}", fault=no_ammo)
+    def run(game, kit):
+        form = new_one(game, gun)
+        told, wrong = [], []
+        for part in parts[:1] if broken["on"] else parts:
+            attach(game, form, (OURS, part["id"]))
+            held = in_hand(game, form)
+            if game.form(OURS, part["id"]) not in held["parts"]:
+                raise CantTell(f"{part['name']} didn't go on")
+            room = held["capacity"]
+            game.hold(form, held["ammo"], room if broken["on"] else 400)
+            game.shots(0.1)
+            before = game.state()["gun"]["loaded"]
+            if broken["on"]:
+                game.run(f"player.removeitem {held['ammo']} 9999")
+            game.run("!press Reload", "!wait 6")
+            after = game.state()["gun"]["loaded"]
+            told.append(f"{part['name']} {before} to {after} of {room}")
+            if after < room or before >= room:
+                wrong.append(told[-1])
+        if wrong:
+            raise Wrong(f"{gun['name']}, reloads that didn't fill the magazine: {'; '.join(wrong)}.")
+        return f"The {gun['name']} reloads with every shared magazine: {'; '.join(told)}."
+
+
+for g in GUNS:
+    every_part(g)
+    if any(p["kind"] == "magazine" for p in g["parts"]):
+        magazines(g)
