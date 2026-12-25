@@ -330,7 +330,10 @@
     var pick = picks[picked], verb = pick && pick.verb;
     $("#keys2 [data-act=act]").style.display = verb ? "" : "none";
     $("#verb2").textContent = verb || "";
-    $("#keys2 [data-act=mark]").style.display = page === "map" ? "" : "none";
+    var floors = page === "map" && !!plan();
+    $("#keys2 [data-act=mark]").style.display = page === "map" && (!floors || outside) ? "" : "none";
+    $("#keys2 [data-act=floor]").style.display = floors ? "" : "none";
+    $("#other").textContent = outside ? "Floor plan" : "World map";
     if (page === "map" && got) placeMap();
   }
 
@@ -351,7 +354,63 @@
     var e = world.Extents;
     return { x: (x - e.NWX) / (e.NEX - e.NWX), y: (y - e.NWY) / (e.SWY - e.NWY) };
   }
-  function world() { return seen.map && seen.map.map && seen.map.map.World; }
+  // Inside, the map page starts with a floor plan. L switches to the world map and back. The plan is a square world
+  // of its own, around the floor, with the ways out as its places.
+  var outside = false;
+  function plan() { return seen.map && seen.map.plan; }
+  function world() {
+    var p = plan();
+    if (!p || outside) return seen.map && seen.map.map && seen.map.map.World;
+    if (!p.world) {
+      var low = [Infinity, Infinity], high = [-Infinity, -Infinity];
+      for (var i = 0; i < p.points.length; i++) if (i % 3 < 2) { low[i % 3] = Math.min(low[i % 3], p.points[i]); high[i % 3] = Math.max(high[i % 3], p.points[i]); }
+      var half = Math.max(high[0] - low[0], high[1] - low[1], 100) * 0.54, x = (low[0] + high[0]) / 2, y = (low[1] + high[1]) / 2;
+      p.world = {
+        Extents: { NWX: x - half, NEX: x + half, NWY: y + half, SWY: y - half }, Player: { X: p.me[0], Y: p.me[1], Rotation: p.me[3] },
+        Locations: list(p.exits).map(function (e) { return { Name: e.to ? "To " + e.to : e.name, X: e.at[0], Y: e.at[1], Visible: true, Discovered: true, exit: true }; })
+      };
+    }
+    return p.world;
+  }
+
+  // Draws the floor in the size it has now, so its lines stay sharp. What is on the player's level stands out.
+  var LEVEL = 130;  // about the height of a man
+  var drawn = null, soon = 0;  // where the floor on show was drawn
+  function placeFloor(left, top, side) {
+    clearTimeout(soon);
+    if (!drawn || drawn.el !== $("#floor")) { drawFloor(left, top, side); return; }
+    // Drawing a large place takes a while. So move and stretch what is there, and draw it anew once the mouse rests.
+    var by = side / drawn.side;
+    drawn.el.style.transform = "translate(" + (left - drawn.left * by) + "px," + (top - drawn.top * by) + "px) scale(" + by + ")";
+    soon = setTimeout(function () { if (open && page === "map" && $("#floor")) drawFloor(left, top, side); }, 120);
+  }
+  function drawFloor(left, top, side) {
+    var el = $("#floor"), p = plan(), box = $("#map").getBoundingClientRect(), at = p.points, f = p.faces, e = p.world.Extents, scale = side / (e.NEX - e.NWX);
+    if (el.width !== Math.round(box.width) || el.height !== Math.round(box.height)) { el.width = Math.round(box.width); el.height = Math.round(box.height); }
+    var pen = el.getContext("2d"), color = "rgba(" + data.color.join(",") + ",";
+    var x = function (n) { return left + (at[n * 3] - e.NWX) * scale; }, y = function (n) { return top + (e.NWY - at[n * 3 + 1]) * scale; };
+    pen.clearRect(0, 0, el.width, el.height);
+    el.style.transform = "none";
+    drawn = { el: el, left: left, top: top, side: side };
+    [false, true].forEach(function (here) {
+      var faces = [];
+      for (var i = 0; i < f.length; i += 4) {
+        var high = (at[f[i] * 3 + 2] + at[f[i + 1] * 3 + 2] + at[f[i + 2] * 3 + 2]) / 3 - p.me[2];
+        if (Math.abs(high) < LEVEL === here) faces.push(i);
+      }
+      pen.beginPath();
+      faces.forEach(function (i) { pen.moveTo(x(f[i]), y(f[i])); pen.lineTo(x(f[i + 1]), y(f[i + 1])); pen.lineTo(x(f[i + 2]), y(f[i + 2])); pen.closePath(); });
+      pen.fillStyle = color + (here ? 0.26 : 0.08) + ")";
+      pen.fill();
+      pen.beginPath();
+      faces.forEach(function (i) {
+        for (var k = 0; k < 3; k++) if (f[i + 3] >> k & 1) { pen.moveTo(x(f[i + k]), y(f[i + k])); pen.lineTo(x(f[i + (k + 1) % 3]), y(f[i + (k + 1) % 3])); }
+      });
+      pen.lineWidth = here ? 2.5 : 1.2;
+      pen.strokeStyle = color + (here ? 1 : 0.35) + ")";
+      pen.stroke();
+    });
+  }
   function places() {
     return list((world() || {}).Locations).filter(function (l) { return l.Visible; })
       .sort(function (a, b) { return String(a.Name).localeCompare(String(b.Name)); });
@@ -370,6 +429,7 @@
     sheet.style.left = left + "px";
     sheet.style.top = top + "px";
     sheet.style.width = sheet.style.height = m.side + "px";
+    if ($("#floor")) placeFloor(left, top, m.side);
     el.querySelectorAll("[data-x]").forEach(function (d) {
       d.style.left = left + d.dataset.x * m.side + "px";
       d.style.top = top + d.dataset.y * m.side + "px";
@@ -400,7 +460,7 @@
   // The player's own marker: puts it under the mouse, or takes it away when the mouse is on it.
   function mark() {
     var w = world(), el = $("#map");
-    if (!w || !el || !pointer) return;
+    if (!w || !el || !pointer || $("#floor")) return;
     var m = mapSize(), box = m.box, e = w.Extents;
     if (pointer.x < box.left || pointer.x > box.right || pointer.y < box.top || pointer.y > box.bottom) return;
     var x = view.x + (pointer.x - box.left - box.width / 2) / m.side, y = view.y + (pointer.y - box.top - box.height / 2) / m.side;
@@ -419,12 +479,12 @@
   var drawers = {
     map: function (got) {
       picks = [];
-      var w = got.map && got.map.World, e = w && w.Extents;
+      var inside = got.plan && !outside, w = world(), e = w && w.Extents;
       if (!e || e.NEX === e.NWX || e.SWY === e.NWY) return panel("Map", "wide", '<div class="text">No map here</div>');
-      var name = got.map.WorldMapTexture || "", me = w.Player && share(w, w.Player.X, w.Player.Y);
-      if (viewOf !== name) {
-        viewOf = name;
-        view = { x: me ? me.x : 0.5, y: me ? me.y : 0.5, zoom: 2.5 };
+      var name = inside ? "" : got.map.WorldMapTexture || "", me = w.Player && share(w, w.Player.X, w.Player.Y);
+      if (viewOf !== (inside ? "plan " + got.plan.name : name)) {
+        viewOf = inside ? "plan " + got.plan.name : name;
+        view = { x: me && !inside ? me.x : 0.5, y: me && !inside ? me.y : 0.5, zoom: inside ? 1 : 2.5 };
       }
       if (name && !pictures[name]) { pictures[name] = "asked"; call("gameMapPicture", name); }
       var dot = function (cls, x, y, more, inner) {
@@ -436,7 +496,7 @@
         var chosen = n === picked, own = l.WorkshopOwned;
         dots += dot((l.Discovered ? "" : "new ") + (own ? "own " : "") + (chosen ? "sel" : ""), l.X, l.Y, 'data-pick="' + n + '"', chosen ? "<b>" + esc(l.Name) + "</b>" : "");
         return pick(l.Name, own ? "Settlement" : l.ClearedStatus ? "Cleared" : l.Discovered ? "" : "Not visited", !l.Discovered,
-          l.Discovered && (armed === n ? "Press again to travel" : "Fast travel"), function () {
+          !l.exit && l.Discovered && (armed === n ? "Press again to travel" : "Fast travel"), function () {
             if (armed !== n) { armed = n; note = ""; drawPage(); return; }
             armed = -1;
             call("gameTravel", String(l.LocationMarkerFormId));
@@ -446,9 +506,9 @@
       if (w.Custom && w.Custom.Visible) dots += dot("flag", w.Custom.X, w.Custom.Y, "", '<svg viewBox="0 0 20 26"><path d="M10 1C5 1 1 5 1 10C1 16 10 25 10 25C10 25 19 16 19 10C19 5 15 1 10 1Z"/><circle cx="10" cy="10" r="3.6"/></svg>');
       if (me) dots += dot("me", w.Player.X, w.Player.Y, "", '<svg viewBox="-10 -10 20 20" style="transform:rotate(' + Math.round(w.Player.Rotation || 0) + 'deg)"><path d="M0-9L7 8L0 4L-7 8Z"/></svg>');
       var picture = pictures[name];
-      return '<div class="pan wide"><h2>' + esc(got.map.CurrWorldspace || "Map") + '</h2><div id="map"><div id="sheet">' +
+      return '<div class="pan wide"><h2>' + esc(inside ? got.plan.name || "Floor plan" : got.map.CurrWorldspace || "Map") + '</h2><div id="map">' + (inside ? '<canvas id="floor"></canvas>' : "") + '<div id="sheet">' +
         (picture && picture !== "asked" && picture !== "none" ? '<img src="' + picture + '" alt="">' : "") + "</div>" + dots + "</div></div>" +
-        panel("Places", "third", (note ? '<div class="text">' + esc(note) + "</div>" : "") + (lines ? scroll(lines) : '<div class="text">No places found yet</div>'));
+        panel(inside ? "Ways out" : "Places", "third", (note ? '<div class="text">' + esc(note) + "</div>" : "") + (lines ? scroll(lines) : '<div class="text">' + (inside ? "None found" : "No places found yet") + '</div>'));
     },
     status: function (got) {
       var p = got.player || {}, s = got.stats || {}, pair = function (a, b) { return a === undefined ? undefined : Math.round(a) + " / " + Math.round(b); };
@@ -553,6 +613,7 @@
     sort: function () { sort = (sort + 1) % SORTS.length; draw(); },
     act: act,
     mark: mark,
+    floor: function () { if (page !== "map" || !plan()) return; outside = !outside; picked = 0; armed = -1; note = ""; drawPage(); },
     pipboy: function () { call("gamePipboy"); },
     close: function () { call("gameClose"); }
   };
@@ -659,7 +720,7 @@
       return;
     }
     if (page !== "inventory") {
-      var name = { 27: "close", 9: "close", 122: "close", 80: "pipboy", 69: "act", 13: "act" }[e.keyCode] || (page === "map" && e.keyCode === 77 ? "mark" : "");
+      var name = { 27: "close", 9: "close", 122: "close", 80: "pipboy", 69: "act", 13: "act" }[e.keyCode] || (page === "map" && { 77: "mark", 76: "floor" }[e.keyCode] || "");
       if (name) { e.preventDefault(); if (!e.repeat) actions[name](); }
       else if (e.keyCode === 38 || e.keyCode === 40) {
         e.preventDefault();
