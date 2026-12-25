@@ -121,7 +121,7 @@ private:
 			}
 		}
 		while (true) {
-			int   first = -1, second = -1;
+			int   into = -1, from = -1;
 			float nearest = std::numeric_limits<float>::max();
 			for (std::size_t i = 0; i < teams.size(); ++i) {
 				for (std::size_t j = 0; j < teams.size(); ++j) {
@@ -129,19 +129,19 @@ private:
 					const float away = Distance(a_at.at(teams[i].members.front()), a_at.at(teams[j].members.front()));
 					if (fits && away < nearest) {
 						nearest = away;
-						first = static_cast<int>(i);
-						second = static_cast<int>(j);
+						into = static_cast<int>(i);
+						from = static_cast<int>(j);
 					}
 				}
 			}
-			if (first < 0) {
+			if (into < 0) {
 				return;
 			}
-			if (teams[second].room >= 0) {
-				--visits[teams[second].room];
+			if (teams[from].room >= 0) {
+				--visits[teams[from].room];
 			}
-			teams[first].members.push_back(teams[second].members.front());
-			teams.erase(teams.begin() + second);
+			teams[into].members.push_back(teams[from].members.front());
+			teams.erase(teams.begin() + from);
 		}
 	}
 

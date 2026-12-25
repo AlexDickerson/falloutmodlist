@@ -30,5 +30,8 @@ namespace Squads
 	// Each frame, with everyone who fights the player. Returns who now suspects the player in another place than before.
 	std::vector<Suspicion> Update(RE::PlayerCharacter& a_player, const std::vector<Awareness::Member>& a_members, float a_now);
 
+	// An enemy raised the alarm over a body here. Those who come looking check the rooms around it.
+	void Alarm(const Point& a_place, float a_now);
+
 	void Clear();
 }

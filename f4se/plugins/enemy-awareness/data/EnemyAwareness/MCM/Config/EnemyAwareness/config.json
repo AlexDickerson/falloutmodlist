@@ -224,6 +224,15 @@
       }
     },
     {
+      "type": "switcher",
+      "text": "Bodies raise the alarm",
+      "help": "An enemy who sees the body of a friend within 12 m calls the others. They look around the body and don't know where you are.",
+      "id": "bBodyAlarm:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
       "type": "text",
       "text": "Changes apply when you close the pause menu."
     }

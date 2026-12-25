@@ -22,6 +22,7 @@ namespace
 	constexpr float SAME_SHOT{ 1.0f };         // seconds. Each enemy notices a shot at a slightly different time
 	constexpr float SAME_PLACE{ 5.0f };        // meters. Seen farther from there, the player has moved on
 	constexpr float LOST_SECONDS{ 8.0f };      // without a sight or a sound of the player, before they check the rooms
+	constexpr float ALARM_SECONDS{ 3.0f };     // the same after somebody found a body
 	constexpr std::size_t MOST_DOORWAYS{ 4 };  // more than that is no room to hole up in
 
 	Vec ToMeters(const Point& a_point) { return { a_point.x / Game::UNITS_PER_METER, a_point.y / Game::UNITS_PER_METER }; }
@@ -128,6 +129,7 @@ namespace
 
 	Squads::Settings                settings;
 	std::map<Awareness::Key, Fight> fights;
+	std::optional<Awareness::Noise> alarm;  // where the last body was found
 	std::minstd_rand                randomness{ std::random_device{}() };
 
 	// The walkable floor near a place. Copied here, because the game may change it while the worker thread reads.
@@ -194,6 +196,16 @@ namespace
 			}
 			if (newest) {
 				Locate(a_fight, newest->belief, followed);
+			} else if (alarm && now >= alarm->time && now - alarm->time < STALE_SECONDS) {
+				// They know about a body and nothing else.
+				const Awareness::Belief body{ alarm->place, alarm->time, Awareness::Source::kNoise, {} };
+				Locate(a_fight, body, false);
+				if (a_fight.sweep || a_fight.sweepPlan.valid()) {
+					CheckRooms(a_fight, a_soldiers, false);
+				} else if (ShouldSweep(a_fight, a_soldiers, body, false)) {
+					PlanSweep(a_fight, a_soldiers, body);
+				}
+				return;
 			}
 			if (a_fight.flank || a_fight.flankPlan.valid()) {
 				GoAround(a_fight, a_soldiers, followed);
@@ -396,11 +408,13 @@ namespace
 			return shot ? std::max(shot->time, a_newest.time) : a_newest.time;
 		}
 
+		static bool IsAlarm(const Awareness::Belief& a_belief) { return a_belief.source == Awareness::Source::kNoise; }
+
 		// Nobody knows where the player went, and there is no better plan.
 		bool ShouldSweep(Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Awareness::Belief& a_belief, bool a_followed) const
 		{
 			const float trace = LatestTrace(a_soldiers, a_belief);
-			if (!settings.sweep || a_followed || !a_fight.floor || a_soldiers.size() < 2 || trace <= a_fight.sweepDone || now - trace < LOST_SECONDS) {
+			if (!settings.sweep || a_followed || !a_fight.floor || a_soldiers.size() < 2 || trace <= a_fight.sweepDone || now - trace < (IsAlarm(a_belief) ? ALARM_SECONDS : LOST_SECONDS)) {
 				return false;
 			}
 			return IsWilling(a_fight.sweepWilling, settings.sweepShare, "check the rooms in pairs");
@@ -752,8 +766,14 @@ void Squads::Set(const Settings& a_settings)
 	}
 }
 
+void Squads::Alarm(const Point& a_place, float a_now)
+{
+	alarm = { a_place, a_now };
+}
+
 void Squads::Clear()
 {
+	alarm.reset();
 	fights.clear();
 	Orders::Set({});
 }
