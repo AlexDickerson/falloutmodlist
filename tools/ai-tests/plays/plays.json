@@ -37,7 +37,7 @@
  ],
  "measure": [
   ["Gap between the first and last enemy to react to a shout","0.5 to 2.5 s","0.13 s"],
-  ["Runs where one enemy pins your last known place while two reach it by another route","7 of 10","1 of 1 (1 of 8 on 0.4.6)"],
+  ["Runs where one enemy pins your last known place while two reach it by another route","7 of 10","6 of 8 (1 of 8 on 0.4.6)"],
   ["Shots aimed at where you really are while nobody can see you","None","Not measured"]
  ],
  "marks": [
@@ -139,7 +139,7 @@
  ],
  "measure": [
   ["Runs where the room you vanished from is entered from two sides","7 of 10","0 of 3, tested on the control room"],
-  ["Rooms checked within 90 s","6 of 7","At least 6 of 8 in both first tries, from other rooms than this one"],
+  ["Rooms checked within 90 s","6 of 7","At least 6 of 8 in 11 of 12 runs, from other rooms than this one"],
   ["Runs where you stay hidden behind cover and are found anyway","2 to 4 of 10","Not measured"],
   ["Time until they stand down","Set by play testing","Not measured"]
  ],
