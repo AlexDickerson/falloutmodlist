@@ -4,7 +4,7 @@ A worn chest rig decides what the player can reach in a fight: how many spare ma
 
 - `IronManRig.esp` has three rigs and the rig pouch. A rig goes over any armor (body slot 59) and doesn't show on the body.
 - **Magazine pouches** belong to a weapon slot of the inventory panel: primary 1, primary 2 or sidearm. A pouch holds one magazine for a primary or two for a sidearm, and magazines over 40 rounds take two pouches. A gun without a pouch still gets one spare magazine.
-- **Stimpaks and consumables**: in a fight only the Stimpaks on the rig and the items chosen for the consumable pouches can be used, two for each pouch. Without a rig that is one Stimpak. Items picked up in a fight go to the backpack.
+- **Stimpaks and consumables**: in a fight only the Stimpaks on the rig and the items chosen for the consumable pouches can be used, two for each pouch. Without a rig that is one Stimpak. Items picked up in a fight go to the backpack. While a menu pauses the game, only one of an item can be used, because the game carries out only one.
 - **After a fight**, once 5 seconds pass without combat, everything is refilled from the backpack. Nothing moves in the inventory.
 - **Rig pouches** can be added to a rig's free places, as a pouch of any kind, and taken off again.
 - In a fight the rig can't be changed, put on or taken off. In power armor the rig worn before still counts.

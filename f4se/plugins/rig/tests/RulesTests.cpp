@@ -64,27 +64,29 @@ namespace
 		const auto                  count = [&](ID a_id) { return bag[a_id]; };
 		const auto                  frame = [&](bool a_combat, float a_seconds = 0.1f) { return fight.Update(a_combat, a_seconds, reach, count); };
 
-		Check(!frame(false) && fight.Use(99, 1), "in peace anything goes");
+		using Answer = Fight::Answer;
+		Check(!frame(false) && fight.Use(99, 1) == Answer::kYes, "in peace anything goes");
 		Check(frame(true) && fight.On() && fight.Left(STIMPAK) == 2 && fight.Left(PSYCHO) == 1, "a fight starts with what is on the rig");
-		Check(!fight.Use(99, 5), "the backpack is out of reach");
+		Check(fight.Use(99, 5) == Answer::kNotOnRig, "the backpack is out of reach");
 
-		Check(fight.Use(STIMPAK, 10) && fight.Left(STIMPAK) == 1, "the first");
+		Check(fight.Use(STIMPAK, 10) == Answer::kYes && fight.Left(STIMPAK) == 1, "the first");
+		// Both while the game is paused, so no frame in between, and the inventory hasn't changed.
+		Check(fight.Use(STIMPAK, 10) == Answer::kBusy && fight.Left(STIMPAK) == 1, "the next one waits for it");
 		bag[STIMPAK] = 9;
 		frame(true);
 		Check(fight.Left(STIMPAK) == 1, "it isn't counted twice");
-		// Both while the game is paused, so no frame in between.
-		Check(fight.Use(STIMPAK, 9) && !fight.Use(STIMPAK, 9), "the second, and no third before the inventory changes");
+		Check(fight.Use(STIMPAK, 9) == Answer::kYes && fight.Use(STIMPAK, 9) == Answer::kNoneLeft, "the second, and no third before the inventory changes");
 		bag[STIMPAK] = 8;
-		Check(!fight.Use(STIMPAK, 8), "nor after it");
+		Check(fight.Use(STIMPAK, 8) == Answer::kNoneLeft, "nor after it");
 
 		bag[STIMPAK] = 12;
 		frame(true);
-		Check(!fight.Use(STIMPAK, 12), "picked up ones go to the backpack");
+		Check(fight.Use(STIMPAK, 12) == Answer::kNoneLeft, "picked up ones go to the backpack");
 
-		Check(fight.Use(PSYCHO, 1), "a use that the game calls off");
-		frame(true, 1.0f);
+		Check(fight.Use(PSYCHO, 1) == Answer::kYes, "a use that the game calls off");
+		frame(true, 0.5f);
 		Check(fight.Left(PSYCHO) == 0, "not yet");
-		frame(true, 1.5f);
+		frame(true, 0.8f);
 		Check(fight.Left(PSYCHO) == 1, "is given back");
 		bag[PSYCHO] = 0;
 		frame(true);
@@ -95,7 +97,7 @@ namespace
 		frame(true);
 		frame(false, 4.0f);
 		Check(fight.On(), "combat starts the count again");
-		Check(frame(false, 1.5f) && !fight.On() && fight.Use(STIMPAK, 12), "peace");
+		Check(frame(false, 1.5f) && !fight.On() && fight.Use(STIMPAK, 12) == Answer::kYes, "peace");
 		frame(true);
 		Check(fight.Left(STIMPAK) == 2 && fight.Left(PSYCHO) == 0, "the next fight starts full");
 	}

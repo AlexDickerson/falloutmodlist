@@ -163,7 +163,7 @@ namespace Rules
 		{
 			std::uint32_t left{ 0 };
 			std::uint32_t carried{ 0 };  // when last looked at
-			std::uint32_t started{ 0 };  // uses the game was told to go ahead with, not yet seen in the inventory
+			bool          started{ false };  // the game was told to go ahead with a use, not yet seen in the inventory
 			float         waited{ 0.0f };
 		};
 
@@ -200,8 +200,8 @@ namespace Rules
 			for (auto& [id, item] : items) {
 				Look(item, a_count(id));
 				// The game can still call a use off, and then nothing goes missing.
-				if (item.started > 0 && (item.waited += a_seconds) > 2.0f) {
-					item.started = 0;
+				if (item.started && (item.waited += a_seconds) > 1.0f) {
+					item.started = false;
 				}
 			}
 			return on != before;
@@ -210,26 +210,38 @@ namespace Rules
 		std::uint32_t Left(ID a_id) const
 		{
 			const auto it = items.find(a_id);
-			return it != items.end() && it->second.left > it->second.started ? it->second.left - it->second.started : 0;
+			return it == items.end() || it->second.left == 0 ? 0 : it->second.left - (it->second.started ? 1 : 0);
 		}
 
-		// The player is about to use one. False if none is within reach.
-		bool Use(ID a_id, std::uint32_t a_carried)
+		enum class Answer
+		{
+			kYes,
+			kNotOnRig,
+			kNoneLeft,
+			kBusy  // the last use hasn't happened yet: while a menu pauses the game, it takes only one of several
+		};
+
+		// The player is about to use one.
+		Answer Use(ID a_id, std::uint32_t a_carried)
 		{
 			if (!on) {
-				return true;
+				return Answer::kYes;
 			}
 			const auto it = items.find(a_id);
 			if (it == items.end()) {
-				return false;
+				return Answer::kNotOnRig;
 			}
-			Look(it->second, a_carried);
+			auto& item = it->second;
+			Look(item, a_carried);
 			if (Left(a_id) == 0) {
-				return false;
+				return Answer::kNoneLeft;
 			}
-			++it->second.started;
-			it->second.waited = 0.0f;
-			return true;
+			if (item.started) {
+				return Answer::kBusy;
+			}
+			item.started = true;
+			item.waited = 0.0f;
+			return Answer::kYes;
 		}
 
 	private:
@@ -239,7 +251,7 @@ namespace Rules
 			if (a_carried < a_item.carried) {
 				const auto gone = a_item.carried - a_carried;
 				a_item.left -= std::min(a_item.left, gone);
-				a_item.started -= std::min(a_item.started, gone);
+				a_item.started = false;
 			}
 			a_item.carried = a_carried;
 		}

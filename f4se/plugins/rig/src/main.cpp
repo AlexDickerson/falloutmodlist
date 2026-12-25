@@ -233,19 +233,25 @@ namespace
 		}
 		const auto id = a_aid.GetFormID();
 		const auto carried = a_player.GetInventoryObjectCount(&a_aid);
-		bool       allowed = false, known = false, rig = false;
+		using Answer = Rules::Fight::Answer;
+		auto       answer = Answer::kYes;
+		bool       rig = false;
 		{
 			const std::scoped_lock lock{ mutex };
 			if (!fight.On()) {
 				return true;
 			}
-			known = fight.Items().contains(id);
 			rig = worn != nullptr;
-			allowed = fight.Use(id, carried);
+			answer = fight.Use(id, carried);
 		}
-		if (!allowed) {
-			const auto name = NameOf(a_aid);
-			refusal = std::format("{} {} {}.", known ? "No" : "You can't reach your", name, known ? rig ? "left on your rig" : "left in your pockets" : "in a fight");
+		const auto name = NameOf(a_aid);
+		const bool allowed = answer == Answer::kYes;
+		if (answer == Answer::kNotOnRig) {
+			refusal = std::format("You can't reach your {} in a fight.", name);
+		} else if (answer == Answer::kNoneLeft) {
+			refusal = std::format("No {} left {}.", name, rig ? "on your rig" : "in your pockets");
+		} else if (answer == Answer::kBusy) {
+			refusal = std::format("One {} at a time.", name);
 		}
 		REX::INFO("use {:08X} in a fight: {}", id, allowed ? "allowed" : "refused, " + refusal);
 		return allowed;

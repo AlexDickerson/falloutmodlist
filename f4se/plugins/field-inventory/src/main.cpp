@@ -303,9 +303,16 @@ namespace
 		{
 			const auto text = std::exchange(refusal, nullptr);
 			original(text ? text : a_message, a_sound, a_throttle, a_warning);
+			if (fromPanel) {
+				panelRefusal = text ? text : a_message ? a_message : "";
+			}
 		}
 
 		static inline void (*original)(const char*, const char*, bool, bool){ nullptr };
+
+		// Set while the panel equips something, because the game's message is behind it. Other plugins' reasons come through here too.
+		static inline bool        fromPanel{ false };
+		static inline std::string panelRefusal;
 	};
 
 	// Scripts and some other mods equip weapons without the question above. This only writes them to the log.
@@ -984,7 +991,13 @@ namespace
 				loadout.Replace(Identify(*row.object, row.stack->extra.get()), kind, held);
 			}
 			const ItemHandle handle{ *player, found->first };
-			const bool       done = ToggleEquip(*player, handle, found->second);
+			RefusalText::panelRefusal.clear();
+			RefusalText::fromPanel = true;
+			const bool done = ToggleEquip(*player, handle, found->second);
+			RefusalText::fromPanel = false;
+			if (!RefusalText::panelRefusal.empty()) {
+				prisma->InteropCall(view, "showRefusal", RefusalText::panelRefusal.c_str());
+			}
 			REX::INFO("equip {:08X}, stack {}, parts {}: {}", row.object->GetFormID(), found->second, parts, done ? "accepted" : "refused by the game");
 			lastChanged = row.object;
 		} else {

@@ -26,6 +26,7 @@
   var HEAD = [0, 1, 16, 17, 19], OUTFIT = [3], PIECES = [["Chest", 11], ["L arm", 12], ["R arm", 13], ["L leg", 14], ["R leg", 15]];
 
   var data = { list: 0, items: [], slots: [], weight: 0, capacity: 0, caps: 0 };
+  var refused = 0;
   var dropping = 0;  // how many to drop, while asking
   var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false;
 
@@ -271,7 +272,16 @@
     drawPages();
     draw();
   };
+  // Why the game didn't equip or use something. Its own message is behind the panel.
+  window.showRefusal = function (text) {
+    $("#refusal").textContent = text;
+    $("#refusal").style.display = "";
+    clearTimeout(refused);
+    refused = setTimeout(function () { $("#refusal").style.display = "none"; }, 4000);
+  };
   window.onClose = function () {
+    clearTimeout(refused);
+    $("#refusal").style.display = "none";
     clearTimeout(later);
     clearTimeout(pause);
     clearTimeout(again);
