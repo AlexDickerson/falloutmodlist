@@ -9,6 +9,7 @@ import checks
 import session
 
 SETTINGS = {"fSprintActionPointsDrainMult": 1.0, "fAVDHealthStartEndMult": 0.0, "fHealthEnduranceMult": 0.0, "fHealthEnduranceOffset": 0.0}
+WORN = {"00000944": 30.0, "00000826": 50.0}
 KIT = [{"plugin": "mwiim4.esp", "id": "000001", "label": "M4A1"}, {"plugin": "Fallout4.esm", "id": "01F278", "count": 600, "label": "5.56"}]
 
 
@@ -21,6 +22,8 @@ class FakeSlots:
         self.gs, self.items, self.cell, self.level = dict(SETTINGS), {}, "0009BD2A", 1
         self.ap, self.sprint, self.gun, self.loaded, self.mode = 100.0, 0.0, None, 30, 2
         self.kit_gives, self.burst = KIT, 3
+        self.av["damageresist"], self.worn, self.shooter, self.health_of, self.aimed = 0.0, 0.0, None, {"00000B7E": 180.0, "00000B78": 380.0}, None
+        self.gs["fDamageWeaponMult"] = 1.0
         for name in checks.OURS:
             self.write(name, "ready")
 
@@ -55,7 +58,7 @@ class FakeSlots:
     def state(self):
         gun = self.gun and {"id": self.gun, "loaded": self.loaded, "capacity": 30, "carried": self.items.get("0001F278", 0)}
         return json.dumps({"time": self.time, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
-                           "carry_weight": 175 + 10 * self.av["strength"] + 5 * self.av["endurance"] + self.av["carryweight"], "drawn": True, "gun": self.gun and gun})
+                           "carry_weight": 175 + 10 * self.av["strength"] + 5 * self.av["endurance"] + self.av["carryweight"], "drawn": True, "place": [0, 0, 0], "gun": self.gun and gun})
 
     def fire(self, seconds):
         shots = min(self.loaded, [1, self.burst, max(1, round(seconds * 12))][self.mode])
@@ -63,8 +66,36 @@ class FakeSlots:
         self.items["0001F278"] -= shots
         self.loaded = self.loaded or min(30, self.items["0001F278"])
 
+    def hit(self, target, weapon, damage):
+        fields = ["1", "gun", "a", target, f"gun [{weapon}]", "1", "ammo", "0", "1", "torso", "0", "0", "1", "0", "0", "0", "0", f"{damage}", f"{self.time}"]
+        with open(self.tmp / "DamageThreshold-hits.tsv", "a", encoding="utf-8") as f:
+            f.write("armor\t" + "\t".join(fields) + "\n")
+
+    def actors(self):
+        near = [dict(id=i, dead=h <= 0, loaded=True) for i, h in self.health_of.items()]
+        return json.dumps(near + ([dict(id="FF000001", dead=False, loaded=True)] if self.shooter is not None else []))
+
+    def shoot(self):
+        damage = max(1, 20 if self.aimed == "00000B78" else 200 * self.gs["fDamageWeaponMult"])
+        self.health_of[self.aimed] -= damage
+        self.hit(f"x ref {self.aimed}", self.gun, damage)
+
+    def enemy(self, verb, rest):
+        if verb == "equipitem": self.shooter = rest[0]
+        elif verb == "startcombat":
+            armor = self.worn + self.av["damageresist"]
+            for _ in range(8):
+                self.time += 1
+                pellets, each = (8, 25) if self.shooter == "00000003" else (1, 65)
+                self.hit("Player ref 00000014", self.shooter, pellets * max(each * 0.05, each - armor))
+        elif verb == "disable": self.shooter = None
+        return ""
+
     def answer(self, line):
         verb, *rest = line.split()
+        if verb == "!actors": return self.actors()
+        if verb == "!aim": self.aimed = rest[0]; return ""
+        if verb.startswith("FF000001."): return self.enemy(verb[9:], rest)
         if verb == "!state": return self.state()
         if verb == "!wait": return self.wait(float(rest[0]))
         if verb == "!id": return f"00{rest[1]}"
@@ -73,6 +104,7 @@ class FakeSlots:
                 self.mode = (self.mode + 1) % 3
                 self.write("SelectFire", f"weapon 1 is now in {['Semi-auto', '3-round burst', 'Full auto'][self.mode]}")
             elif rest[0] == "ReadyWeapon": self.loaded = 30
+            elif rest[0] == "PrimaryAttack" and self.aimed: self.shoot()
             elif rest[0] == "PrimaryAttack": self.fire(float(rest[1]))
             elif rest[0] == "Forward+Sprint": self.sprint = float(rest[1])
         elif verb == "coc": self.cell = "0009BD2A" if rest[0] == "DebugRange" else "00000001"
@@ -95,9 +127,13 @@ class FakeSlots:
         elif verb in ("additem", "removeitem"):
             self.items[rest[0]] = self.items.get(rest[0], 0) + int(rest[1]) * (1 if verb == "additem" else -1)
         elif verb == "unequipitem": self.gun = None
+        elif verb == "unequipall": self.gun, self.worn = None, 0.0
+        elif verb == "placeatme": self.shooter = ""
+        elif verb == "equipitem" and rest[0] in (*WORN, "0001EED7"): self.worn = WORN.get(rest[0], 0.0)
+        elif verb == "moveto": self.health_of.update({"00000B7E": 180.0, "00000B78": 380.0})
         elif verb == "equipitem" and self.gun != rest[0]:
             self.gun, self.loaded = rest[0], 30
-            carried = self.items["0001F278"]
+            carried = self.items.get("0001F278", 0)
             self.write("Magazines", f"in hand: gun 1, ammo 2, {carried} carried, {min(4, -(-(carried - 30) // 30))} magazines shown")
         return ""
 

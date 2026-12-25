@@ -4,7 +4,9 @@ A check returns a sentence with what it measured, or raises Wrong with one. `fau
 on purpose, and right again afterwards: a check counts only after it has failed with its fault, see `check.py --prove`.
 """
 import contextlib
+import math
 import re
+import statistics
 from dataclasses import dataclass
 
 from session import CantTell, slope
@@ -78,6 +80,10 @@ def replaced(name, make):
         finally:
             delattr(game, name)
     return fault
+
+
+def wrong_item(item, instead):
+    return replaced("form", lambda form: lambda *id: form(*(instead if id == item else id)))
 
 
 def wrong_mode(mode, instead):
@@ -206,7 +212,7 @@ def test_kit(game, kit):
     return f"The button gives all {len(kit)} items of this round in the right number."
 
 
-@check("test-kit-again", fault=replaced("form", lambda form: lambda *id: "00000014" if id == BUTTON else form(*id)))
+@check("test-kit-again", fault=wrong_item(BUTTON, ("Fallout4.esm", "000014")))
 def test_kit_again(game, kit):
     if not kit:
         raise CantTell("this round has no kit")
@@ -304,3 +310,98 @@ def magazines(game, kit):
     if (carried, shown) != (75, wanted):
         raise Wrong(f"With 75 rounds, the counter works with {carried} rounds and shows {shown} magazines instead of {wanted}.")
     return f"With 75 rounds and {gun['capacity']} in the gun, the counter shows {shown} magazines."
+
+
+# ---------------------------------------------------------------- damage
+GHOUL, KNIGHT = "000B7E", "000B78"       # in the range, GearTest.esp
+SHOOTER = "Fallout4.esm", "0758AF"      # EncRaider02
+SHOTGUN, SHELLS = ("DakPoliceShotgun.esp", "000003"), ("Fallout4.esm", "01F673")
+G3, BIG_AMMO = ("g3family.esp", "000F99"), ("Fallout4.esm", "01F66B")
+JUMPSUIT = "Fallout4.esm", "01EED7"      # clothes, no armor
+MEDIUM, HEAVY = ("IronManOutfits.esp", "000944"), ("IronManOutfits.esp", "000826")
+
+
+def damage_taken(game, gun, ammo, armor=None, wanted=6, seconds=60):
+    """What one shot at the player's body does, by letting an enemy with this gun fire at them. God mode keeps the player
+    alive and doesn't change what is logged. Pellets of one shot count together."""
+    game.run("player.unequipall", *([f"player.additem {game.form(*armor)} 1", f"player.equipitem {game.form(*armor)}"] if armor else []), "!wait 1")
+    before = {a["id"] for a in game.actors()}
+    game.run("tgm", "player.setangle z 0", f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 3")
+    new = [a["id"] for a in game.actors() if a["id"] not in before]
+    try:
+        if not new:
+            raise CantTell("no enemy appeared")
+        enemy, old, weapon = new[0], len(game.hits()), game.form(*gun)
+        game.run(f"{enemy}.removeallitems", f"{enemy}.additem {weapon} 1", f"{enemy}.additem {game.form(*ammo)} 500", f"{enemy}.equipitem {weapon}",
+                 f"{enemy}.setav health 5000", f"{enemy}.startcombat player")
+        shots = {}
+        for _ in range(int(seconds / 3)):
+            game.run("!wait 3")
+            shots = {}
+            for h in game.hits()[old:]:
+                if "ref 00000014" in h["target"] and weapon in h["weapon"] and h["source"] == "gun" and h["part"] == "torso":
+                    shots.setdefault((h["hit"], h["time"]), []).append(float(h["damage"]))
+            if len(shots) >= wanted:
+                return max(0.01, statistics.median(sum(s) for s in shots.values()))
+        raise CantTell(f"the enemy hit the player's body only {len(shots)} times in {seconds} seconds")
+    finally:
+        game.run("tgm", *(f"{e}.disable" for e in new), "player.resethealth")
+
+
+def survives(id, armor, hits, slack, words):
+    @check(id, fault=wrong_item(armor, JUMPSUIT) if armor else stat("damageresist", 60))
+    def run(game, kit):
+        damage = damage_taken(game, M4, RIFLE_AMMO, armor)
+        dead = math.ceil(500 / damage)
+        if abs(dead - hits) > slack:
+            raise Wrong(f"{words}, a 5.56 hit to the body does {damage:.1f}, so you would die on hit {dead} instead of {hits}.")
+        return f"{words}, a 5.56 hit to the body does {damage:.1f}, so you die on hit {dead} with 500 health."
+
+
+survives("health-bare", None, 8, 0, "Without armor")
+survives("health-medium", MEDIUM, 15, 1, "In medium armor")
+survives("health-heavy", HEAVY, 34, 2, "In heavy armor")
+
+
+def up_close(game, target):
+    """Puts the player three meters in front of a target in the range."""
+    ref = game.form("GearTest.esp", target)
+    game.run(f"player.moveto {ref}", "!wait 1")
+    x, y, z = game.state()["place"]
+    game.run(f"player.setpos y {y - 210:.0f}", "!wait 1")
+    if not any(a["id"] == ref and a["loaded"] and not a["dead"] for a in game.actors()):
+        game.run("!wait 22")        # it comes back 20 seconds after it died
+    return ref
+
+
+@check("sg-bare", fault=settings(fDamageWeaponMult=0.3))
+def shotgun_bare(game, kit):
+    game.hold(game.form(*SHOTGUN), game.form(*SHELLS), 100)
+    hits, dead = game.shoot(up_close(game, GHOUL), 1)
+    if not hits:
+        raise CantTell("the shot missed")
+    total = sum(float(h["damage"]) for h in hits)
+    if not dead:
+        raise Wrong(f"One blast from the Remington 870 didn't kill a feral ghoul up close. It did {total:.0f} damage.")
+    return f"One blast from the Remington 870 kills a feral ghoul up close, with {total:.0f} damage."
+
+
+@check("tiers-knight-2", fault=replaced("shoot", lambda shoot: lambda target, most: shoot(target, 5)), left="Two .50 hits should kill the Knight.")
+def knight(game, kit):
+    game.hold(game.form(*G3), game.form(*BIG_AMMO), 300)
+    hits, dead = game.shoot(up_close(game, KNIGHT), 35)
+    body = [float(h["damage"]) for h in hits if h["part"] == "torso"]
+    if not body:
+        raise CantTell("no shot hit the Knight's body")
+    if not dead or not 14 <= len(hits) <= 27:
+        raise Wrong(f"The Knight {'died' if dead else 'was still alive'} after {len(hits)} hits with .308, {statistics.median(body):.1f} damage each to the body. It should take about 20.")
+    return f"The Knight died after {len(hits)} hits with .308, {statistics.median(body):.1f} damage each to the body."
+
+
+@check("sg-you", fault=stat("damageresist", 60))
+def shotgun_you(game, kit):
+    damage = damage_taken(game, SHOTGUN, SHELLS)
+    blasts = math.ceil(500 / damage)
+    if not 2 <= blasts <= 5:
+        raise Wrong(f"One shotgun blast to the body does {damage:.0f} without armor, so it takes {blasts} to kill you. About 3 are expected.")
+    return f"One shotgun blast to the body does {damage:.0f} without armor, so it takes {blasts} to kill you with 500 health."

@@ -91,6 +91,26 @@ class Game:
             raise CantTell("the gun was put away")
         return before["loaded"] - after["loaded"]
 
+    # ------------------------------------------------------------ hits
+    HIT = "hit source attacker target weapon weapon_damage ammo ammo_damage pellets part limb flags rule before typed resisted physical damage time".split()
+
+    def hits(self):
+        """What Damage Threshold logged at the armor step of every hit since the start."""
+        file = self.log_file("DamageThreshold-hits.tsv")
+        lines = file.read_text(encoding="utf-8", errors="replace").splitlines() if file else []
+        return [dict(zip(self.HIT, line.split("\t")[1:])) for line in lines if line.startswith("armor\t") and line.count("\t") == len(self.HIT)]
+
+    def shoot(self, target, most):
+        """Fires single shots at a target's chest until it is dead. Returns the hits, and whether it died."""
+        old = len(self.hits())
+        for _ in range(most):
+            if self.state()["gun"]["loaded"] == 0:
+                self.run("!press ReadyWeapon", "!wait 6")
+            self.run(f"!aim {target} Chest", "!wait 0.3", "!press PrimaryAttack 0.1", "!wait 1.2")
+            if next((a["dead"] for a in self.actors() if a["id"] == target), True):
+                return self.hits()[old:], True
+        return self.hits()[old:], False
+
     # ------------------------------------------------------------ logs
     def log_file(self, name):
         """A log written since this copy started. Plugins built before PR 39 still write to the shared folder."""
