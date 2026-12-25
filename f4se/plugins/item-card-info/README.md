@@ -51,6 +51,15 @@ The last row names the author of the mod an item comes from, as given on its Nex
 
 A plugin with a menu of its own can ask for the same rows with [ItemCardRowsAPI.h](include/ItemCardRowsAPI.h), so new ones show there without a change. It gives all rows but the mod author, whose full text is in [ModCredits.h](../../shared/ModCredits.h). The game's own numbers, such as damage and thresholds, are not included. Its energy numbers contain the electric part.
 
+## Fire rate and DPS
+
+The game's own fire rate is wrong for many automatic guns, 2700 for an AK-74. The plugin corrects it on cards and in item lists. FallUI works out DPS from it, so that follows.
+
+- For an automatic gun, the game divides 20 shots by the length of the firing animation. It looks the length up for each combination of parts. When it finds none, it keeps the length meant for semi-auto, and the rate comes out 3.3 times too high.
+- The plugin takes the gun's speed times the shots per second of its animation instead. `IronMan_FireRates.txt` has that number for guns that were measured. The others count as 9.09, which is what the Creation Kit gives nearly every automatic gun. Hit logs matched that for the Flamer. The ACR and the HK UMP fire 18% slower than it, so they are in the table.
+- Semi-auto, bolt action and single-shot guns keep the game's number, which comes from the gun's record.
+- Only the number shown changes, not how fast a gun fires.
+
 ## How it works
 
 The game fills every item card in two functions: `PipboyInventoryData::PopulateItemCardInfo` for the Pip-Boy and `InventoryUserUIUtils::PopulateItemCardInfo_Helper` for the other menus. The DLL redirects all five calls to them and adds its rows after the game's own, using the game's functions for that. The menu draws any row it is given, in the vanilla interface and in FallUI.
