@@ -95,7 +95,7 @@ Python 3.10 or later, no packages. The scripts only read the plugin and game fol
 
 - `scan.py` reads the active plugins in load order and keeps the winning version of each item.
 - `build.py` writes `GearTestA.esp`, `GearTestB.esp` and so on, which hold the lockers, split so none passes 250 masters. `GearTest.esp` places them in the room. All are light plugins and load last, in that order.
-- The enemies are the `TARGETS` list in `build.py`, by editor id. Each is a new NPC that uses the real one as its template, except for factions, AI, packages and scripts. Avoid leveled records there: they pick a new rank on every reset.
+- The enemies are the `TARGETS` list in `build.py`, by editor id. Each is a new NPC that uses the real one as its template, except for factions, AI, packages and scripts. Avoid leveled records there: they pick a new rank on every reset. The Brotherhood Knight takes its suit from a copy of the base game's record, because `IronManPowerArmor.esp` puts those soldiers on foot.
 - `pex.py` writes `Scripts/IronManRangeTarget.pex`, the script that freezes and revives them, because the Papyrus compiler isn't part of this setup. `IronManRangeTarget.psc` is the readable version. `check.py` proves the writer by rebuilding one of Bethesda's scripts byte for byte.
 - `ids.json` gives every box, enemy and bench a permanent ID. Saves remember them by ID, so commit this file after a build and never renumber it. A box that was opened in a save keeps its old contents there; run `resetinventory` on it or use a new game.
 - `contents.csv` lists every locker's items. `skipped.csv` lists items left out: records flagged non-playable, and ones named for traps, robots, companions, menus or tests.
