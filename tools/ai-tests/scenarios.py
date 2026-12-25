@@ -137,11 +137,14 @@ def came_in(run):
 
 
 def in_together(run):
-    """Somebody comes in through each doorway, no more than 2 s apart."""
+    """The first to come in through each doorway do so no more than 2 s apart. Later pairs can be chance."""
     entries = came_in(run)
-    gaps = [abs(a[0] - b[0]) for a in entries for b in entries if a[1] == "south" and b[1] == "north" and a[2] != b[2]]
-    counts = ", ".join(f"{sum(n == name for _, n, _ in entries)} {name}" for name in DOORWAYS)
-    return min(gaps, default=99) <= 2, f"entries: {counts}" + (f"; closest pair {min(gaps):.1f} s apart" if gaps else "")
+    first = {name: next(((t, e) for t, n, e in entries if n == name), None) for name in DOORWAYS}
+    seen = "entries: " + ", ".join(f"{sum(n == name for _, n, _ in entries)} {name}" for name in DOORWAYS)
+    if not all(first.values()):
+        return False, seen
+    (t0, e0), (t1, e1) = first.values()
+    return e0 != e1 and abs(t0 - t1) <= 2, f"{seen}; the first of each {abs(t0 - t1):.1f} s apart"
 
 
 def wait_then_push(run):
@@ -160,16 +163,20 @@ def wait_then_push(run):
 
 
 def pin_and_flank(run):
-    """After the player slips away two leave the house by another way than the front, while somebody else fires."""
+    """After the player slips away two leave the house by another way than the front, while somebody else fires. Only what
+    happens before somebody finds the player again counts: after that, going around is just the way there."""
     hidden = max(t for t, text in run.steps if text.startswith("noise")) + 5      # half a second, then the way around the corner
+    found = min((e.time for e in run.log if e.kind == "detect" and e.time > hidden), default=None)
+    until = min(hidden + 30, found or run.length)
     ways = {}
     for name, door in HOUSE_EXITS.items():
         out = 1 if name in ("north", "back") else -1
-        ways[name] = {e for e in run.house if any(way == out and t <= hidden + 30 for t, way in run.passes(e, door, hidden - 5))}
+        ways[name] = {e for e in run.house if any(way == out and t <= until for t, way in run.passes(e, door, hidden - 5))}
     around = set().union(*(who for name, who in ways.items() if name != "front"))
-    pinning = set(run.shots(hidden, hidden + 15)) - around
+    pinning = set(run.shots(hidden, min(hidden + 15, until))) - around
     left = ", ".join(f"{len(who)} {name}" for name, who in ways.items() if who) or "nobody"
-    return len(around) >= 2 and bool(pinning), f"{len(pinning)} others fired in the first 15 s; out of the house: {left}"
+    seen = "never found again" if found is None else f"found again after {found - hidden:.0f} s"
+    return len(around) >= 2 and bool(pinning), f"{seen}; until then {len(pinning)} others fired, out of the house: {left}"
 
 
 def follow_to_outpost(run):
@@ -230,7 +237,7 @@ SCENARIOS = {
                         5, somebody_fights, usual=False),
     "shoot-and-hide": Scenario("Three gunshots from the front yard, in view of the corridor. Then the player slips around the corner to the south.",
                                [place(7.8, 10, 90), "wait 1", "noise 100", "wait 0.5", "noise 100", "wait 0.5", "noise 100", "wait 0.5",
-                                *move((7.7, 8), (8.4, 3), (9.6, 2.2)), "wait 45"],
+                                *move((7.7, 8), (8.4, 3), (10.5, 2.2)), "wait 45"],
                                [Check("One keeps firing while two others leave the house another way", pin_and_flank, 0.7, goal=True)],
                                5, somebody_fights, usual=False),
     "chase": Scenario("The player is seen in the corridor and runs out the back, past the screen to the empty outpost.",

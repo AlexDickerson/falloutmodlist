@@ -1,0 +1,16 @@
+name	low	high	unit	source	note
+run	2.9	3.5	m/s	measured	The faster of two gaits in 15 fights with 0.3.1
+walk	1.0	1.7	m/s	measured	The slower gait, usual while searching
+react	0.25	0.6	s	measured	From joining the fight to the first step, 120 times
+notice	0.0	2.0	s	measured	From a clear line to the player to noticing, 64 times, mostly within 5 m
+first_shot	0.6	3.7	s	measured	From noticing to the first shot, 57 times
+leg	0.75	4.0	s	measured	Moving without a stop, under the game's own AI
+stop	0.45	4.1	s	measured	Standing between two moves, under the game's own AI
+kill_enemy	2	2	hits	decided	5.56 against an unarmored enemy
+kill_player	7	8	hits	decided	5.56 against the player
+obey	0.9	0.9	share	guess	Orders that an enemy follows at once. The most important number to measure
+ignore	3	8	s	guess	How long an enemy does its own thing instead
+enemy_hits	0.3	0.7	hits/s	guess	One enemy that sees the player and shoots
+player_aim	0.4	0.9	s	guess	The player's time to get onto a new enemy
+player_hits	2.0	2.8	hits/s	guess	Once on it
+grenade	1	3	hits	guess	What a grenade does to a player who stays in the room
