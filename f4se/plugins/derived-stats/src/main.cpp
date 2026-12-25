@@ -12,7 +12,8 @@
 //   Endurance's list has only health on it.
 //   0xDBEA80 takes a weapon in hand and gives the animations ReloadSpeedMult: the weapon's own reload speed times 1 + the
 //            value WeapReloadSpeedMult. 0xDF79C0 does the same when that value changes. Nothing else writes it.
-//   The cost of sprinting and the range of enemies on the compass come from game settings.
+//   The cost of sprinting, the range of enemies on the compass and the points of a new character come from game settings.
+//   0xBB8E90, the menu that spends those points, reads their number each time it asks.
 namespace
 {
 	// MCM's own layout: shipped defaults, then what the player changed. Works without MCM.
@@ -50,6 +51,7 @@ namespace
 	Rules ReadRules()
 	{
 		Rules result;
+		result.startingPoints = Read("SPECIAL", "fStartingPoints", result.startingPoints, 70.0f);
 		result.poolBase = Read("ActionPoints", "fPoolBase", result.poolBase, 1000.0f);
 		result.poolPerEndurance = Read("ActionPoints", "fPoolPerEndurance", result.poolPerEndurance, 100.0f);
 		result.refillBase = Read("ActionPoints", "fRefillBase", result.refillBase, 100.0f);
@@ -203,11 +205,16 @@ namespace
 		return true;
 	}
 
-	void SetGameSetting(std::string_view a_name, float a_value)
+	template <class T>
+	void SetGameSetting(std::string_view a_name, T a_value)
 	{
 		const auto settings = RE::GameSettingCollection::GetSingleton();
 		if (const auto setting = settings ? settings->GetSetting(a_name) : nullptr) {
-			setting->SetFloat(a_value);
+			if constexpr (std::is_same_v<T, float>) {
+				setting->SetFloat(a_value);
+			} else {
+				setting->SetUInt(a_value);
+			}
 		} else {
 			REX::ERROR("the game setting {} is missing", a_name);
 		}
@@ -218,6 +225,7 @@ namespace
 		const auto current = std::make_shared<const Rules>(ReadRules());
 		rules = current;
 		// After all plugins have loaded, so this wins over what they set.
+		SetGameSetting("uSPECIALPoints", static_cast<std::uint32_t>(std::max(current->startingPoints, 7.0f)));
 		SetGameSetting("fSprintActionPointsDrainMult", current->sprintCost);
 		SetGameSetting("fSprintActionPointsEndBase", 1.0f);
 		SetGameSetting("fSprintActionPointsEndMult", 0.0f);

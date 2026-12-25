@@ -11,6 +11,8 @@ Ties more of the player's stats to SPECIAL. The base game gives action points to
 | Agility | Reload speed of ballistic guns: 5% per point | 80% | 100% | 125% |
 | Intelligence | Reload speed of energy guns: 5% per point | 80% | 100% | 125% |
 
+A new character starts with 33 points for all seven stats together, against 28 in the base game.
+
 Sprinting costs 10 action points per second. Carry weight in the base game is 200 + 10 per point; here a ranged character has a reason to take more Strength than the gun needs. These are first drafts.
 
 ## Armor needs Endurance
@@ -27,7 +29,7 @@ Other parts of SPECIAL live in their own plugins: [weapon-strength](../weapon-st
 
 The Derived Stats page in MCM. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\DerivedStats.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\DerivedStats\settings.ini`.
 
-The plugin writes these game settings after all ESPs have loaded, so what an ESP says about them has no effect: `fSprintActionPointsDrainMult`, `fSprintActionPointsEndBase`, `fSprintActionPointsEndMult`, `fPerceptionCompassBase` and `fPerceptionCompassMult`. The cost of sprinting therefore applies to everyone. Everything else is for the player only, also reload speed and armor.
+The plugin writes these game settings after all ESPs have loaded, so what an ESP says about them has no effect: `uSPECIALPoints`, `fSprintActionPointsDrainMult`, `fSprintActionPointsEndBase`, `fSprintActionPointsEndMult`, `fPerceptionCompassBase` and `fPerceptionCompassMult`. The cost of sprinting therefore applies to everyone. Everything else is for the player only, also reload speed and armor.
 
 ## How it works
 

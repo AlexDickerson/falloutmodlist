@@ -56,6 +56,9 @@ inline std::size_t PartsCovered(std::uint32_t a_slots)
 // What each SPECIAL point gives the player. Knows nothing about the game, so it can be tested without it.
 struct Rules
 {
+	// A new character's points for all seven stats together. Each stat takes at least 1.
+	float startingPoints{ 33.0f };
+
 	// Endurance sets how many action points there are, Agility how fast they come back.
 	float poolBase{ 50.0f };
 	float poolPerEndurance{ 10.0f };

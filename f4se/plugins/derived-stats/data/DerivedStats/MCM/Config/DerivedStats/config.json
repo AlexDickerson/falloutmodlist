@@ -5,6 +5,22 @@
   "content": [
     {
       "type": "section",
+      "text": "New characters"
+    },
+    {
+      "type": "slider",
+      "text": "SPECIAL points",
+      "help": "For all seven stats together, each of which takes at least 1. The base game gives 28. Changes nothing for characters you already have.",
+      "id": "fStartingPoints:SPECIAL",
+      "valueOptions": {
+        "min": 7,
+        "max": 70,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
       "text": "Action points: how many"
     },
     {
