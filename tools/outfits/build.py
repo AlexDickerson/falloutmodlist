@@ -25,7 +25,7 @@ RANGES = {"ARMO": (0x800, 0xA00), "ARMA": (0xA00, 0xE00), "MSWP": (0xE00, 0x1000
 ALL_KEYWORDS = [("fallout4.esm", 0x0F4AE9), ("fallout4.esm", 0x07820B)]   # ObjectTypeArmor, DogmeatNoVisualsOnRetrieve
 KEEP_KEYWORDS = {"ArmorBodyPartChest", "VaultSuitKeyword", "RR302BoSDisguise"}
 ADDON, COLOR, SWAP, RATING, WEIGHT, VALUE, RESIST = 7, 12, 13, 6, 4, 5, 9
-# How much of the body each slot stands for in the provisional armor rating.
+# How much of the body each slot stands for when energy and other resistances are blended.
 SHARE = {41: 0.4, 42: 0.15, 43: 0.15, 44: 0.15, 45: 0.15}
 COAT = {37, 51, 61}
 # First person models that the mods name but don't ship. Without a model nothing shows, with a missing one a red marker does.
@@ -430,8 +430,10 @@ class Writer:
         colors = {round(q.color, 3) for q in pieces if q.color is not None}
         if len(colors) > 1:
             notes.append(f"palette positions differ: {sorted(colors)}")
-        body = next((q for q in pieces if 41 in q.slots), None) \
-            or next((q for q in pieces if q.slots & COAT), None) or pieces[0]
+        # The world model comes from the chest piece, else a coat. Armored suits fill slot 41 too, so they go last.
+        body = next((q for q in pieces if 41 in q.slots and 33 not in q.slots), None) \
+            or next((q for q in pieces if q.slots & COAT), None) \
+            or next((q for q in pieces if 41 in q.slots), None) or pieces[0]
         slots = set().union(*(q.slots for q in pieces))
         for q in gears:
             assert q.slot not in slots, f"{name}: slot {q.slot} of {q.name} is taken"
@@ -476,7 +478,7 @@ class Writer:
             fields += [("INDX", b"\0\0"), ("MODL", a)]
         value, weight = int(sum(q.value for q in pieces)), sum(q.weight for q in pieces)
         fields.append(("DATA", struct.pack("<ifI", value, weight, 0)))
-        rating = blend(lambda q: q.rating)
+        rating = int(max(q.rating for q in pieces) + 0.5)      # tools/armor-tiers put every piece on a tier
         fields.append(("FNAM", struct.pack("<HHB3x", rating, 0, 0)))
         if any(resist.values()):
             fields.append(("DAMA", [x for d, n in resist.items() if n for x in (d, n)]))
