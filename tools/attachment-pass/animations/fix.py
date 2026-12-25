@@ -14,9 +14,9 @@ def put(A,c,cp):
     for i in range(c.n):
         for j,(ax,(lo,hi),_) in enumerate(c.sp):
             v=0 if hi==lo else round((cp[i,j]-lo)/(hi-lo)*m);b[o:o+c.w]=min(m,max(0,v)).to_bytes(c.w,'little');o+=c.w
-def one_shot(A):
+def one_shot(A,keep=1):
     ev=A.notes();assert ev[0][1]=='weaponFire' and {n for _,n,_,_ in ev}<={'weaponFire',''} and len({q for *_,q in ev})==1 and ev[0][0]==0
-    struct.pack_into('<i',A.b,A.d+ev[0][3]+16,1)
+    struct.pack_into('<i',A.b,A.d+ev[0][3]+16,keep)
 def movement(A,sighted):
     n=0;last=A.frames-1
     for c in decode(A):
@@ -45,7 +45,9 @@ if __name__=='__main__':
             A=Anim(p);first='_1stperson' in rel;what=''
             if 'fireauto' in f and first: faster(A);what='faster'
             elif 'firesingle' in f and len(A.notes())>1:
-                one_shot(A);what='one shot'
+                # In third person this file only moves the gun; the body's own animation, the game's one for pistols, also fires.
+                # On the first pull with the gun lowered the two were 0.1 s apart, so two rounds left. Only the body's stays.
+                slave='slave' in f;one_shot(A,0 if slave else 1);what='no shot of its own' if slave else 'one shot'
                 if first: what+=', %d curves'%movement(A,'sighted' in f)
             else: print('left alone',rel,[t for t,*_ in A.notes()]);continue
             q=os.path.join(dst,rel);os.makedirs(os.path.dirname(q),exist_ok=True);open(q,'wb').write(A.b)
