@@ -297,8 +297,16 @@ namespace
 			const auto shot = LatestShot(a_soldiers);
 			a_fight.shotDone = shot->time;
 			a_fight.target = shot->place;
-			a_fight.flankPlan = std::async(std::launch::async, [floor = a_fight.floor, target = ToMeters(shot->place), squad = ToSquad(a_fight, a_soldiers)]() {
-				return floor->PlanFlank(target, squad);
+			std::optional<int> witness;
+			float              seenAt = shot->time - SHOT_SECONDS;
+			for (const auto& soldier : a_soldiers) {
+				if (const auto& belief = soldier.member.belief; belief.source == Awareness::Source::kDetected && belief.time > seenAt) {
+					seenAt = belief.time;
+					witness = soldier.id;
+				}
+			}
+			a_fight.flankPlan = std::async(std::launch::async, [floor = a_fight.floor, target = ToMeters(shot->place), squad = ToSquad(a_fight, a_soldiers), witness]() {
+				return floor->PlanFlank(target, squad, witness);
 			});
 		}
 
@@ -326,7 +334,7 @@ namespace
 					return;
 				}
 			}
-			const auto orders = a_fight.flank->Think(ToSquad(a_fight, a_soldiers), now);
+			const auto wanted = a_fight.flank->Think(ToSquad(a_fight, a_soldiers), now);
 			if (a_fight.flank->CameAt() && std::exchange(a_fight.flankSeen, 1) == 0) {
 				REX::INFO("the ones who went around come in");
 			}
@@ -337,7 +345,7 @@ namespace
 				return;
 			}
 			for (const auto& soldier : a_soldiers) {
-				const auto& order = orders.at(soldier.id);
+				const auto& order = wanted.at(soldier.id);
 				switch (order.job) {
 				case Flank::Job::kPin:
 					Carry(a_fight, soldier, { "pin the place from", order.place, 160.0f });

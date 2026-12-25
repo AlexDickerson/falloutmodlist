@@ -183,7 +183,8 @@ public:
 
 	// Who keeps the place under fire, and who goes around to it, out of its sight and from another side. Empty if nobody
 	// can. Takes some milliseconds.
-	std::optional<FlankPlan> PlanFlank(const Vec& a_target, const std::vector<Squad::Soldier>& a_soldiers) const
+	// a_witness: the one who just saw the player there, and so can keep firing from where it stands.
+	std::optional<FlankPlan> PlanFlank(const Vec& a_target, const std::vector<Squad::Soldier>& a_soldiers, std::optional<int> a_witness = std::nullopt) const
 	{
 		constexpr float SIGHT{ 40.0f }, PIN_LEAST{ 4.0f }, PIN_MOST{ 40.0f };
 		constexpr float OPEN_COST{ 2.5f };       // a step in sight of the place counts as this many
@@ -214,6 +215,12 @@ public:
 		for (const auto& soldier : a_soldiers) {
 			const int   at = Nearest(soldier.at, 2.0f);
 			const float cost = at < 0 ? FAR : toView[at] + 0.1f * Distance(soldier.at, target);
+			const bool  witness = at >= 0 && soldier.id == a_witness && Distance(soldier.at, target) >= PIN_LEAST;
+			if (witness) {
+				plan.pinner = soldier.id;
+				pin = at;
+				break;
+			}
 			if (cost < shortest) {
 				shortest = cost;
 				plan.pinner = soldier.id;
@@ -463,7 +470,8 @@ private:
 	// Enough places along a path that someone who takes the shortest way to each of them in turn stays on it.
 	std::vector<Vec> Stops(const std::vector<int>& a_path) const
 	{
-		constexpr float SAME{ 0.95f };
+		constexpr float SAME{ 0.98f };
+		constexpr float SAFE{ 3.0f };  // meters. Just before another way gets shorter, both are about as long
 
 		std::vector<Vec> stops;
 		std::size_t      at = 0;
@@ -473,7 +481,8 @@ private:
 			std::size_t to = at + 1;
 			for (std::size_t i = at + 1; i < a_path.size(); ++i) {
 				along += Distance(Center(a_path[i - 1]), Center(a_path[i]));
-				if (walk[a_path[i]] < SAME * along - CELL) {
+				if (walk[a_path[i]] < SAME * along - CELL / 2) {
+					to = std::max(at + 1, to - std::min(to, static_cast<std::size_t>(SAFE / CELL)));
 					break;
 				}
 				to = i;

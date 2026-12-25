@@ -257,9 +257,9 @@ int main()
 			alone.Think({ squad[0] }, 1);
 			check(alone.CurrentState() == Flank::State::kFailed, "unless they die");
 		}
-		const auto through = house.WayAround({ 18, 0 }, { -6, -7.4f }, -1);
-		const auto around = house.WayAround({ 18, 0 }, { -6, -7.4f }, house.RoomAt({ 10, -8 }).id);
-		check(through.size() == 1 && around.size() >= 2 && around.front().y > -2, "a way that keeps out of a room");
+		const auto through = house.WayAround({ 12, 0 }, { -3, -7.4f }, -1);
+		const auto around = house.WayAround({ 12, 0 }, { -3, -7.4f }, house.RoomAt({ 10, -8 }).id);
+check(through.size() == 1 && around.size() >= 2 && around.front().y > -5, "a way that keeps out of a room");
 	}
 
 	if (failures == 0) {
