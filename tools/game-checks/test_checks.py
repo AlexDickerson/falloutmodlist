@@ -286,6 +286,16 @@ def test_the_extra_files_load(my_file):
         assert check.load_file(file)
 
 
+def test_the_series_of_pictures(my_file):
+    import pictures
+    gun = {"item": "pos-forward", "subject": "M1 Garand (.30-06)", "gun": ["M1Garand.esp", "000F99"], "poses": ["hip", "aimed"]}
+    helmet = {"item": "preview-face-2", "subject": "Helmet", "preview": ["f3metalarmor.esp", "000F9A"]}
+    assert pictures.read_series([gun, helmet]) == ["pos-forward--m1-garand-.30-06--hip.jpg", "pos-forward--m1-garand-.30-06--aimed.jpg", "preview-face-2--helmet--preview.jpg"]
+    for wrong in ([gun, gun], [{**gun, "poses": ["sideways"]}], [{**gun, "scope": 1}], [{"item": "x", "subject": "nothing"}]):
+        with pytest.raises(ValueError):
+            pictures.read_series(wrong)
+
+
 def test_the_claim_says_who(fake):
     said = []
     fake.claim = lambda who, what, minutes, wait: said.append((who, what)) or ("c1", {})
