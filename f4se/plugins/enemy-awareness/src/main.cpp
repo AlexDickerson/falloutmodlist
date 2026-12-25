@@ -469,14 +469,21 @@ namespace
 			constexpr float FORGET_SECONDS{ 60.0f };  // after that, if the game hasn't ended the search by itself
 
 			searching = a_seconds.has_value();
+			searchSeconds = a_seconds;
 			Apply(searchTime, a_seconds);
 			Apply(forgetTime, searching ? std::optional{ *a_seconds + FORGET_SECONDS } : std::nullopt);
 			Apply(forgetFarTime, searching ? std::optional{ *a_seconds + FORGET_SECONDS } : std::nullopt);
 			ApplyIndoorSearch();
 		}
 
-		void Update(bool a_indoors)
+		// a_sought: an enemy detected the player lately.
+		void Update(bool a_indoors, bool a_sought)
 		{
+			// After a glimpse too short to count, 0x1031060 ends the search as if nobody had ever seen the player, about
+			// 18 seconds later. The limit for that stays as it is until somebody really has.
+			if (const auto wanted = a_sought ? searchSeconds : std::nullopt; std::exchange(glimpseSeconds, wanted) != wanted) {
+				Apply(glimpseTime, wanted);
+			}
 			if (std::exchange(indoors, a_indoors) != a_indoors) {
 				Apply(coverDistance, indoors ? indoorCover : std::nullopt);
 				ApplyIndoorSearch();
@@ -504,12 +511,15 @@ namespace
 		GameLimit            offscreenShare{ "fCombatGroupOffensiveMultMin" };
 		GameLimit            coverDistance{ "fCombatCoverMinimumRange" };
 		GameLimit            searchTime{ "fCombatStealthPointRegenLostDelayTime" };
+		GameLimit            glimpseTime{ "fCombatStealthPointRegenAlertDelayTime" };
 		GameLimit            forgetTime{ "fCombatDetectionLostRemoveTime" };
 		GameLimit            forgetFarTime{ "fCombatDetectionLostRemoveDistanceTime" };
 		GameLimit            searchCheck{ "fCombatSearchLocationCheckDistance" };
 		GameLimit            searchApproach{ "fCombatSearchLocationLOSDistance" };
 		GameLimit            searchSight{ "fCombatSearchSightRadius" };
 		std::optional<float> indoorCover;
+		std::optional<float> searchSeconds;
+		std::optional<float> glimpseSeconds;  // in force now
 		bool                 searching{ false };
 		bool                 indoors{ false };
 	};
@@ -798,7 +808,12 @@ namespace
 		{
 			original(a_player, a_delta);
 			const auto cell = a_player->GetParentCell();
-			movement.Update(cell && cell->IsInterior());
+			bool       sought = false;
+			{
+				const std::scoped_lock lock{ mutex };
+				sought = search.IsActive(RE::AITimer::fTimer());
+			}
+			movement.Update(cell && cell->IsInterior(), sought);
 			Tick(*a_player);
 		}
 
@@ -928,7 +943,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 11;
+	a_info->version = 12;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

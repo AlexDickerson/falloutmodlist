@@ -123,6 +123,10 @@ int main()
 	{
 		Search search;
 		search.seconds = 60;
+		check(!search.IsActive(5.0f), "nobody looks for a player who was never detected");
+		search.Look(9, true, 5.0f);
+		check(search.IsActive(5.0f) && search.IsActive(5.0f + search.seconds) && !search.IsActive(6.0f + search.seconds), "a glimpse counts for the whole search");
+		search.Clear();
 		check(!search.Look(1, false, 5), "nothing to search for before the player was detected");
 		check(!search.Look(1, true, 10) && !search.Look(1, false, 20), "the game starts the search by itself");
 		check(search.Look(1, false, 25.5f) && !search.Look(1, false, 26), "then sends them back once");

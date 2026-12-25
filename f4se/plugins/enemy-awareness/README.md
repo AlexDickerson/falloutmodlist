@@ -12,7 +12,7 @@ Three changes to how enemies move have their own switches, and work with separat
 
 - **Off-screen enemies hold back less.** While two or more enemies fight you, the game takes away the offense of those you aren't looking at, all of it for most raiders and Gunners. They wait longer in cover, attack for less time and throw no grenades. They now keep at least half.
 - **Closer cover indoors.** The game rejects new cover within 7.3 m of you, which rules out most of a room. Indoors this is now 3.5 m.
-- **Longer, closer search.** The game gives up soon after losing you, and counts a place as searched once an enemy sees it from 7.3 m, so a room gets a glance from its doorway. They now search for 90 seconds, go back to where they lost you every 15 seconds, and walk up to places indoors.
+- **Longer, closer search.** The game gives up soon after losing you, and counts a place as searched once an enemy sees it from 7.3 m, so a room gets a glance from its doorway. They now search for 90 seconds, go back to where they lost you every 15 seconds, and walk up to places indoors. A short glimpse of you is enough for that; a noise alone still gets the game's short search.
 
 One kind of teamwork, with its own switch, so far indoors only and not tried in the game:
 
