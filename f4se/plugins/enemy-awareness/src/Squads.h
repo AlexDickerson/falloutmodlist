@@ -17,6 +17,12 @@ namespace Squads
 		float flankShare{ 1.0f };
 		bool  sweep{ true };  // the same for checking the rooms in pairs once the player is gone
 		float sweepShare{ 1.0f };
+		bool  fallBack{ true };  // the same for leaving a room that the player rushes into
+		float fallBackShare{ 1.0f };
+		bool  retreat{ true };  // the same for the last two going back to friends
+		float retreatShare{ 1.0f };
+
+		bool AnyPlan() const { return enabled || flank || sweep || retreat; }
 	};
 
 	void Set(const Settings& a_settings);

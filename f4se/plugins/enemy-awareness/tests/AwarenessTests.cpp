@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <ranges>
+#include <set>
 
 int main()
 {
@@ -307,6 +308,67 @@ int main()
 			blocked.Think(stuck, now, Walk);
 		}
 		check(blocked.IsDone(), "nobody searches forever if the way is blocked");
+	}
+
+	{
+		// Going back along a line, 40 m to the friends at 0.
+		struct Line : Retreat::World
+		{
+			float      Left(const Squad::Vec& a_from) const override { return a_from.x; }
+			Squad::Vec Stop(const Squad::Vec&, float a_left) const override { return { a_left, 0 }; }
+		} line;
+		Retreat                     retreat{ line, 0 };
+		std::vector<Squad::Soldier> two{ { 1, { 40, 0 } }, { 2, { 36, 0 } } };
+		float                       now = 0;
+		std::set<int>               ran;
+		for (; now < 90 && retreat.CurrentState() == Retreat::State::kGoing; now += 0.25f) {
+			const auto orders = retreat.Think(two, now);
+			int        running = 0;
+			for (auto& soldier : two) {
+				if (const auto& order = orders.at(soldier.id); order.job == Retreat::Job::kRun) {
+					++running;
+					ran.insert(soldier.id);
+					soldier.at.x = std::max(order.place.x, soldier.at.x - 1);
+				}
+			}
+			check(running <= 1, "never both at once");
+		}
+		check(retreat.CurrentState() == Retreat::State::kHome && ran.size() == 2 && now < 30, "both get there in turns");
+
+		Retreat alone{ line, 0 };
+		now = 0;
+		for (Squad::Soldier one{ 1, { 40, 0 } }; now < 90 && alone.CurrentState() == Retreat::State::kGoing; now += 0.25f) {
+			if (const auto order = alone.Think({ one }, now).at(1); order.job == Retreat::Job::kRun) {
+				one.at.x = std::max(order.place.x, one.at.x - 1);
+			}
+		}
+		check(alone.CurrentState() == Retreat::State::kHome, "one alone just runs");
+
+		Retreat dead{ line, 0 };
+		dead.Think({}, 1);
+		check(dead.CurrentState() == Retreat::State::kFailed, "nobody is left");
+	}
+	{
+		// The player came into a room of the house above, close to one of them, who can leave by the other doorway.
+		std::vector<Floor::Triangle> triangles;
+		const auto                   floor = [&](float a_x0, float a_y0, float a_x1, float a_y1) {
+			triangles.push_back({ { { a_x0, a_y0, 0 }, { a_x1, a_y0, 0 }, { a_x1, a_y1, 0 } } });
+			triangles.push_back({ { { a_x0, a_y0, 0 }, { a_x1, a_y1, 0 }, { a_x0, a_y1, 0 } } });
+		};
+		floor(0, 0, 8, 8);
+		floor(9, 0, 17, 8);
+		floor(8, 3.4f, 9, 4.6f);
+		floor(3.4f, -1, 4.6f, 0);
+		floor(-20, -20, 40, -1);
+		const Floor  house(triangles, { 4, 2, 0 });
+		Squad::Siege siege(house, 1);
+		std::vector<Squad::Soldier> squad{ { 1, { 6, 5 } }, { 2, { 12, 4 } }, { 3, { 4, -8 } } };
+		const auto                  first = siege.Think(squad, { 4, 2 }, 0).at(1);
+		check(first.job == Squad::Job::kFallBack && house.RoomAt(first.place).id == house.RoomAt({ 13, 4 }).id, "out by the doorway the player isn't at");
+		squad[0].at = first.place;
+		check(siege.Think(squad, { 4, 2 }, 1).at(1).job != Squad::Job::kFallBack && !siege.IsAnyoneLeaving(), "and then like the others");
+		Squad::Siege cornered(house, 1);
+		check(cornered.Think({ { 1, { 1, 7 } }, squad[1], squad[2] }, { 5, 4 }, 0).at(1).job == Squad::Job::kFree, "without such a doorway they stay");
 	}
 
 	if (failures == 0) {

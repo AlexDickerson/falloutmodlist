@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Flank.h"
+#include "Retreat.h"
 #include "Squad.h"
 #include "Sweep.h"
 
@@ -195,6 +196,43 @@ public:
 			it->second = Distances(to, room);
 		}
 		return it->second[from];
+	}
+
+	bool IsTogether(const Vec& a_a, const Vec& a_b) const override
+	{
+		const int room = RoomAt(a_a).id;
+		return room >= 0 && room == RoomAt(a_b).id;
+	}
+
+	// How far every place is from a_to on foot, for the next two. Empty if a_to is off the floor. Takes some milliseconds.
+	std::vector<float> WalksTo(const Vec& a_to) const
+	{
+		const int to = Nearest(a_to, 2.0f);
+		return to < 0 ? std::vector<float>{} : Distances(to, -1);
+	}
+
+	float WalkFrom(const std::vector<float>& a_walks, const Vec& a_from) const
+	{
+		const int from = Nearest(a_from, 2.0f);
+		return from < 0 || a_walks.empty() ? FAR : a_walks[from];
+	}
+
+	// On the way from a_from, a_left meters before its end. Beside furniture or a wall if there is any near, to have cover.
+	Vec StopOnWay(const std::vector<float>& a_walks, const Vec& a_from, float a_left) const
+	{
+		constexpr float ASIDE{ 2.0f }, TIGHT{ 0.35f }, BESIDE{ 0.9f };  // meters
+
+		const int from = Nearest(a_from, 2.0f);
+		if (from < 0 || a_walks.empty() || a_walks[from] >= FAR) {
+			return a_from;
+		}
+		const auto path = Descend(a_walks, from);
+		const auto it = std::ranges::find_if(path, [&](int a_cell) { return a_walks[a_cell] <= a_left; });
+		const auto on = Center(it == path.end() ? path.back() : *it);
+		const int  cell = NearestIf(on, [&](int a_cell) {
+			return clearance[a_cell] >= TIGHT && clearance[a_cell] <= BESIDE && std::abs(a_walks[a_cell] - a_left) < ASIDE;
+		});
+		return cell < 0 || a_left <= 0.0f ? on : Center(cell);
 	}
 
 	static constexpr Vec NOWHERE{ -1.0e6f, -1.0e6f };
@@ -828,4 +866,22 @@ private:
 	std::vector<Room>  rooms;
 
 	mutable std::map<std::pair<int, int>, std::vector<float>> walks;
+};
+
+// The way back to friends, on a floor that holds both ends.
+class WayHome : public Retreat::World
+{
+public:
+	WayHome(const std::vector<Floor::Triangle>& a_triangles, const Floor::Vertex& a_from, const Squad::Vec& a_home) :
+		floor(a_triangles, a_from), walks(floor.IsValid() ? floor.WalksTo(a_home) : std::vector<float>{})
+	{}
+
+	float      Left(const Squad::Vec& a_from) const override { return floor.WalkFrom(walks, a_from); }
+	Squad::Vec Stop(const Squad::Vec& a_from, float a_left) const override { return floor.StopOnWay(walks, a_from, a_left); }
+	bool       IsValid() const { return !walks.empty(); }
+
+	const Floor floor;
+
+private:
+	std::vector<float> walks;
 };

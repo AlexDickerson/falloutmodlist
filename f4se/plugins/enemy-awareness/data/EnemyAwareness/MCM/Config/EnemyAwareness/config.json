@@ -225,6 +225,48 @@
     },
     {
       "type": "switcher",
+      "text": "Give up a room you rush into",
+      "help": "Indoors, when you storm a room with one or two of them in it, they leave by another door, and the others close the doors behind you. Needs the plan for your room above.",
+      "id": "bFallBack:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Percent of fights",
+      "help": "Lower it for enemies who stand and fight.",
+      "id": "fFallBackPercent:Awareness",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "The last two go back to friends",
+      "help": "Indoors, once only two of at least four are left, one runs while the other shoots, back to friends who are not in the fight yet.",
+      "id": "bRetreat:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Percent of fights",
+      "help": "Lower it for enemies who fight to the end.",
+      "id": "fRetreatPercent:Awareness",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "Bodies raise the alarm",
       "help": "An enemy who sees the body of a friend within 12 m calls the others. They look around the body and don't know where you are.",
       "id": "bBodyAlarm:Awareness",

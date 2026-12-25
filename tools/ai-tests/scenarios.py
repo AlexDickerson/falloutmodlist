@@ -215,6 +215,77 @@ def pin_and_flank(run):
     return len(around) >= 2 and bool(pinning), f"{seen}; until then {len(pinning)} others fired, out of the house: {left}"
 
 
+LAST_TWO = (5, 6)                                       # north-east room and the corridor's east end
+
+
+def two_left(run):
+    return next(t for t, text in run.steps if text.startswith("wait 70"))
+
+
+def home_at(run, enemy):
+    """When the enemy is past the screen for good."""
+    away = [t for t, x, _, _ in run.rows[enemy] if x < SCREEN * M]
+    return max(away, default=0) if run.rows[enemy][-1][1] > SCREEN * M else None
+
+
+def last_two_leave(run):
+    """Both are at the outpost within 45 s and still there at the end."""
+    since = two_left(run)
+    times = [home_at(run, e) for e in LAST_TWO]
+    text = ", ".join("not there" if t is None else f"there after {t - since:.0f} s" for t in times)
+    return all(t is not None and t - since <= 45 for t in times), text
+
+
+def cover_each_other(run):
+    """While one of them runs, the other fires at least once within a second, at least 70% of the time."""
+    since, share = two_left(run), []
+    until = min((home_at(run, e) or run.length for e in LAST_TWO))
+    for one, other in (LAST_TWO, LAST_TWO[::-1]):
+        shots = [t for t, _, _, f in run.rows[other] if "F" in f]
+        rows = [r for r in run.rows[one] if since <= r[0] <= until]
+        for a, b in zip(rows[::10], rows[10::10]):      # a second apart
+            if math.dist(a[1:3], b[1:3]) > 1.5 * METER:
+                share.append(any(abs(t - a[0]) <= 1 for t in shots))
+    return bool(share) and sum(share) / len(share) >= 0.7, f"{sum(share)} of {len(share)} running seconds" if share else "nobody ran"
+
+
+def outpost_holds(run):
+    """Nobody from the outpost comes through the screen."""
+    who = [e for e in run.outpost if any(x < SCREEN * M for _, x, _, _ in run.rows[e])]
+    return not who, f"{len(who)} left it"
+
+
+RUSHED = 3                                              # who stands in the north-west room
+NORTH_WEST = (10, 11, 16, 17)
+
+
+def rushed_at(run):
+    """When the player is in the north-west room: the first step after the way in."""
+    return next(t for t, text in run.steps if text.startswith("wait 40"))
+
+
+def gives_ground(run):
+    """The one in the room leaves it within 8 s of the player coming in, by the other door."""
+    came = rushed_at(run)
+    left = next((t - came for t, way in run.passes(RUSHED, (16, 14, 16, 16), came - 3) if way == 1), None)
+    return left is not None and left <= 8, "stayed" if left is None else f"left by the other door after {left:.0f} s"
+
+
+def shut_behind(run):
+    """Somebody stands in the corridor within 6 m of the door the player used, at the latest 8 s after they came in."""
+    came = rushed_at(run)
+    times = [t - came for e in run.enemies for t, x, y, _ in run.rows[e]
+             if t >= came and 9 * M < y < 11 * M and math.dist((x, y), (12 * M, 11 * M)) < 6 * METER]
+    return bool(times) and min(times) <= 8, f"after {min(times):.0f} s" if times else "never"
+
+
+def few_follow(run):
+    """At most one comes in after the player through the same door in the first 10 s."""
+    came = rushed_at(run)
+    who = {e for e in run.enemies for t, way in run.passes(e, (11, 11, 13, 11), came - 1) if way == 1 and t <= came + 10}
+    return len(who) <= 1, f"{len(who)} followed"
+
+
 def follow_to_outpost(run):
     """Whether anyone goes as far as the outpost. Otherwise something may hold them back."""
     who = [e for e in run.house if any(x > SCREEN * M for _, x, _, _ in run.rows[e])]
@@ -288,6 +359,16 @@ SCENARIOS = {
                                 *move((7.7, 8), (8.4, 3), (9.6, 2.6), (10.4, 2.7)), "wait 100"],
                                [Check("One keeps firing while two others leave the house another way", pin_and_flank, 0.7, goal=True)],
                                5, somebody_fights, usual=False),
+    "rush": Scenario("The player storms through the front door into the north-west room, where one enemy stands, and stays there.",
+                     [place(7.6, 10, 90), "wait 2", *move((10.6, 10), (12, 10.3), (12, 12.6)), "wait 40"],
+                     [Check("The one in the room gives it up and leaves by the other door", gives_ground, 0.6, goal=True),
+                      Check("The door the player used is covered within 8 s", shut_behind, 0.7, goal=True),
+                      Check("At most one follows through that door", few_follow, 0.7, goal=True)], 5, somebody_fights, usual=False),
+    "last-two": Scenario("Seen from the corridor, the player fights the house until only two are left, and stays where they are.",
+                         [place(21.2, 10.4, 90), "until %d 12" % LAST_TWO[1], "wait 5", *["console {%d}.kill" % e for e in range(5)], "wait 70"],
+                         [Check("The last two go back to the outpost and stay there", last_two_leave, 0.7, goal=True),
+                          Check("One shoots while the other runs", cover_each_other, 0.7, goal=True),
+                          Check("The outpost stays where it is", outpost_holds, 0.9, goal=True)], 5, somebody_fights, usual=False),
     "chase": Scenario("The player is seen in the corridor and runs out the back, past the screen to the empty outpost.",
                       [*NO_OUTPOST, place(18, 10.3, 90), "wait 4",
                        *move((20, 10), (22, 9.6), (23.6, 10), (25.2, 10.5), (34.5, 10.4), (39, 10.4), (42.5, 14)), "wait 8",

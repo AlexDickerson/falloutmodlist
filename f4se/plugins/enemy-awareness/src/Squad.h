@@ -37,6 +37,8 @@ namespace Squad
 		virtual std::vector<Doorway> DoorwaysTo(const Vec& a_place) const = 0;
 		// How far it is on foot without passing through the room that a_around is in.
 		virtual float Walk(const Vec& a_from, const Vec& a_to, const Vec& a_around) const = 0;
+		// Whether two places are in the same room.
+		virtual bool IsTogether(const Vec&, const Vec&) const { return false; }
 	};
 
 	struct Soldier
@@ -53,7 +55,8 @@ namespace Squad
 		kCover,  // watch a doorway from a post
 		kStack,  // wait beside the doorway
 		kThrow,  // a grenade at the target
-		kEnter
+		kEnter,
+		kFallBack  // out of the room the player came into, and beside a doorway outside
 	};
 
 	struct Order
@@ -105,6 +108,7 @@ namespace Squad
 				target = a_target;
 				doorways = world.DoorwaysTo(target);
 				teams.resize(doorways.size());
+				GiveGround(a_soldiers);
 				Enter(Phase::kGather, a_now);
 			}
 			soldiers.clear();
@@ -116,6 +120,7 @@ namespace Squad
 				}
 			}
 			const bool lost = DropCasualties();
+			std::erase_if(leaving, [&](const auto& a_entry) { return !soldiers.contains(a_entry.first) || !IsInside(soldiers.at(a_entry.first)); });
 			Assign();
 			Advance(hit || lost, lost, a_now);
 			return Orders(a_now);
@@ -123,6 +128,7 @@ namespace Squad
 
 		Phase                       CurrentPhase() const { return phase; }
 		const std::vector<Doorway>& Doorways() const { return doorways; }
+		bool                        IsAnyoneLeaving() const { return !leaving.empty(); }
 		// Every time all ways in were covered, and every push.
 		std::vector<float> coveredAt, pushedAt;
 
@@ -137,6 +143,26 @@ namespace Squad
 		};
 
 		static float Distance(const Vec& a_a, const Vec& a_b) { return std::hypot(a_a.x - a_b.x, a_a.y - a_b.y); }
+
+		bool IsInside(const Vec& a_at) const { return world.IsTogether(a_at, target); }
+
+		// Whoever is in the room when the player comes in leaves by a doorway they reach first. Without one they stay.
+		void GiveGround(const std::vector<Soldier>& a_soldiers)
+		{
+			for (const auto& soldier : a_soldiers) {
+				if (!soldier.able || !IsInside(soldier.at)) {
+					continue;
+				}
+				float best = 0.0f;
+				for (std::size_t i = 0; i < doorways.size(); ++i) {
+					const float ahead = Distance(target, doorways[i].inside) - Distance(soldier.at, doorways[i].inside);
+					if (ahead > best) {
+						best = ahead;
+						leaving[soldier.id] = static_cast<int>(i);
+					}
+				}
+			}
+		}
 
 		void Enter(Phase a_phase, float a_now)
 		{
@@ -171,7 +197,7 @@ namespace Squad
 						std::optional<int> nearest;
 						float              shortest = std::numeric_limits<float>::max();
 						for (const auto& [id, at] : soldiers) {
-							const auto walk = IsFree(id) ? world.Walk(at, doorways[i].posts[0], target) : shortest;
+							const auto walk = IsFree(id) && !IsInside(at) ? world.Walk(at, doorways[i].posts[0], target) : shortest;
 							if (walk < shortest) {
 								shortest = walk;
 								nearest = id;
@@ -273,6 +299,9 @@ namespace Squad
 			std::map<int, Order> orders;
 			for (const auto& [id, at] : soldiers) {
 				orders[id] = { Job::kFree, at, -1, step };
+				if (const auto way = leaving.find(id); way != leaving.end()) {
+					orders[id] = { Job::kFallBack, doorways[way->second].stacks[0], way->second, step };
+				}
 			}
 			bool thrown = false;
 			for (std::size_t i = 0; i < teams.size(); ++i) {
@@ -305,6 +334,7 @@ namespace Squad
 		std::vector<Doorway> doorways;
 		std::vector<Team>    teams;
 		std::map<int, Vec>   soldiers;
+		std::map<int, int>   leaving;  // by which doorway
 		Phase                phase{ Phase::kGather };
 		float                since{ 0.0f };
 		float                wait{ 0.0f };

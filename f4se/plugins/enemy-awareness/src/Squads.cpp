@@ -7,6 +7,7 @@
 #include <functional>
 #include <future>
 #include <memory>
+#include <set>
 
 namespace
 {
@@ -23,6 +24,7 @@ namespace
 	constexpr float SAME_PLACE{ 5.0f };        // meters. Seen farther from there, the player has moved on
 	constexpr float LOST_SECONDS{ 8.0f };      // without a sight or a sound of the player, before they check the rooms
 	constexpr float ALARM_SECONDS{ 3.0f };     // the same after somebody found a body
+	constexpr float RUSHED{ 9.0f };            // meters between the player and somebody in the same room
 	constexpr std::size_t MOST_DOORWAYS{ 4 };  // more than that is no room to hole up in
 
 	Vec ToMeters(const Point& a_point) { return { a_point.x / Game::UNITS_PER_METER, a_point.y / Game::UNITS_PER_METER }; }
@@ -36,6 +38,8 @@ namespace
 			return "watch";
 		case Job::kEnter:
 			return "enter";
+		case Job::kFallBack:
+			return "fall back through";
 		default:
 			return "line up at";
 		}
@@ -100,7 +104,7 @@ namespace
 		float                      roomSince{ 0.0f };
 		float                      doneWith{ -1.0f };  // the time of the last sighting that needs no plan any more
 		// Rolled once per fight.
-		std::optional<bool> willing, flankWilling, sweepWilling;
+		std::optional<bool> willing, flankWilling, sweepWilling, fallBackWilling, retreatWilling;
 		std::vector<Vec>           hopeless;           // rooms that no plan works for, by their middle
 
 		std::unique_ptr<Squad::Siege> siege;
@@ -115,8 +119,16 @@ namespace
 		int                                 roomsChecked{ 0 };
 		std::optional<Vec>                  searched;  // the room they just went into and found empty
 
+		std::set<RE::TESFormID>               known;  // everyone who has been in this fight
+		std::set<int>                         last;   // those who go back to their friends
+		std::shared_ptr<const WayHome>        wayHome;
+		std::optional<Retreat>                retreat;  // refers to wayHome
+		std::future<std::shared_ptr<const WayHome>> retreatPlan;
+		bool                                  retreatDone{ false };
+		std::optional<float>                  homeSince;
+
 		// A plan keeps the floor it was made on.
-		bool HasPlan() const { return siege || flank || flankPlan.valid() || sweep || sweepPlan.valid(); }
+		bool HasPlan() const { return retreat || retreatPlan.valid() || siege || flank || flankPlan.valid() || sweep || sweepPlan.valid(); }
 
 		Point                         target;
 		std::size_t                   pushes{ 0 };
@@ -196,6 +208,7 @@ namespace
 		Abandon(a_fight.building);
 		Abandon(a_fight.flankPlan);
 		Abandon(a_fight.sweepPlan);
+		Abandon(a_fight.retreatPlan);
 		for (auto& [id, progress] : a_fight.progress) {
 			Abandon(progress.way);
 		}
@@ -221,6 +234,16 @@ namespace
 		void Think(Fight& a_fight, const std::vector<Soldier>& a_soldiers)
 		{
 			a_fight.lastSeen = now;
+			for (const auto& soldier : a_soldiers) {
+				a_fight.known.insert(soldier.member.report.formID);
+			}
+			if (a_fight.retreat || a_fight.retreatPlan.valid()) {
+				GoHome(a_fight, a_soldiers);
+				return;
+			}
+			if (ShouldRetreat(a_fight, a_soldiers) && PlanRetreat(a_fight, a_soldiers)) {
+				return;
+			}
 			const Awareness::Member* newest = nullptr;
 			bool                     followed = false;
 			for (const auto& soldier : a_soldiers) {
@@ -250,7 +273,7 @@ namespace
 				Continue(a_fight, a_soldiers, followed);
 			} else if (newest && ShouldGoAround(a_fight, a_soldiers, newest->belief, followed)) {
 				PlanGoingAround(a_fight, a_soldiers);
-			} else if (newest && ShouldStart(a_fight, a_soldiers, newest->belief)) {
+			} else if (newest && (IsRushed(a_fight, a_soldiers, newest->belief, followed) || ShouldStart(a_fight, a_soldiers, newest->belief))) {
 				Start(a_fight, a_soldiers, newest->belief);
 			} else if (newest && ShouldSweep(a_fight, a_soldiers, newest->belief, followed)) {
 				PlanSweep(a_fight, a_soldiers, newest->belief);
@@ -263,6 +286,8 @@ namespace
 			a_fight.siege.reset();
 			a_fight.flank.reset();
 			a_fight.sweep.reset();
+			a_fight.retreat.reset();
+			a_fight.homeSince.reset();
 			for (auto& [id, progress] : a_fight.progress) {
 				Abandon(progress.way);
 			}
@@ -324,6 +349,146 @@ namespace
 			       now - a_belief.time < STALE_SECONDS && a_belief.time > a_fight.doneWith && a_fight.willing.value_or(true) &&
 			       std::ranges::none_of(a_fight.hopeless, [&](const Vec& a_room) { return Distance(a_room, a_fight.room->center) < SAME_ROOM; }) &&
 			       std::ranges::none_of(a_soldiers, [&](const Soldier& a_soldier) { return a_fight.floor->RoomAt(a_soldier.at).id == a_fight.room->id; });
+		}
+
+		// Four or more started this, and now two or one are left.
+		bool ShouldRetreat(Fight& a_fight, const std::vector<Soldier>& a_soldiers) const
+		{
+			if (!settings.retreat || a_fight.retreatDone || a_soldiers.size() > 2 || a_fight.known.size() < 4) {
+				return false;
+			}
+			const auto dead = std::ranges::count_if(a_fight.known, [](RE::TESFormID a_id) {
+				const auto actor = RE::TESForm::GetFormByID<RE::Actor>(a_id);
+				return !actor || actor->IsDead(false);
+			});
+			return dead + a_soldiers.size() >= a_fight.known.size() && IsWilling(a_fight.retreatWilling, settings.retreatShare, "go back to friends");
+		}
+
+		// To the nearest friend who isn't in this fight and is far enough away to make a difference.
+		bool PlanRetreat(Fight& a_fight, const std::vector<Soldier>& a_soldiers)
+		{
+			constexpr float LEAST{ 15.0f }, MOST{ 42.0f };  // meters. A floor reaches 45 m
+
+			a_fight.retreatDone = true;
+			const auto lists = RE::ProcessLists::GetSingleton();
+			const RE::Actor* friendly = nullptr;
+			const Soldier*   first = nullptr;
+			float            nearest = MOST;
+			for (const auto& handle : lists->highActorHandles) {
+				const auto actor = handle.get();
+				if (!actor || actor->IsDead(false) || actor->GetParentCell() != &cell || actor.get() == RE::PlayerCharacter::GetSingleton() ||
+					a_fight.known.contains(actor->GetFormID()) || !Game::AreFriends(*a_soldiers.front().actor, *actor)) {
+					continue;
+				}
+				const auto at = ToMeters(Game::ToPoint(actor->GetPosition()));
+				for (const auto& soldier : a_soldiers) {
+					if (const float away = Distance(soldier.at, at); away < nearest) {
+						nearest = away;
+						friendly = actor.get();
+						first = &soldier;
+					}
+				}
+			}
+			if (!friendly || nearest < LEAST) {
+				REX::INFO("the last {} have no friends to go back to", a_soldiers.size());
+				return false;
+			}
+			if (a_fight.siege || a_fight.flank || a_fight.sweep) {
+				End(a_fight, "too few are left");
+			}
+			Drop(a_fight, a_fight.flankPlan);
+			Drop(a_fight, a_fight.sweepPlan);
+			a_fight.last.clear();
+			for (const auto& soldier : a_soldiers) {
+				a_fight.last.insert(soldier.id);
+			}
+			const auto from = Game::ToPoint(first->actor->GetPosition());
+			a_fight.target = Game::ToPoint(friendly->GetPosition());
+			a_fight.floorAt = ToMeters(from);
+			a_fight.retreatPlan = std::async(std::launch::async, [triangles = CopyFloor(cell, from), place = Floor::Vertex{ a_fight.floorAt.x, a_fight.floorAt.y, from.z / Game::UNITS_PER_METER }, home = ToMeters(a_fight.target)]() {
+				return std::make_shared<const WayHome>(triangles, place, home);
+			});
+			return true;
+		}
+
+		void GoHome(Fight& a_fight, const std::vector<Soldier>& a_soldiers)
+		{
+			constexpr float HOLD{ 60.0f };  // seconds with their friends before they are on their own again
+
+			if (a_fight.retreatPlan.valid()) {
+				if (a_fight.retreatPlan.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+					return;
+				}
+				a_fight.wayHome = a_fight.retreatPlan.get();
+				if (!a_fight.wayHome->IsValid()) {
+					REX::INFO("the last {} find no way to their friends", a_fight.last.size());
+					a_fight.floor.reset();
+					a_fight.builtAt = -REBUILD_SECONDS;
+					return;
+				}
+				a_fight.floor = std::shared_ptr<const Floor>(a_fight.wayHome, &a_fight.wayHome->floor);
+				a_fight.retreat.emplace(*a_fight.wayHome, now);
+				REX::INFO("the last {} go back to their friends at ({:.0f}, {:.0f})", a_fight.last.size(), a_fight.target.x, a_fight.target.y);
+				for (const auto& soldier : a_soldiers) {
+					if (Say(soldier, 0x25)) {
+						break;
+					}
+				}
+			}
+			std::vector<Soldier> last;
+			std::ranges::copy_if(a_soldiers, std::back_inserter(last), [&](const Soldier& a_soldier) { return a_fight.last.contains(a_soldier.id); });
+			const auto wanted = a_fight.retreat->Think(ToSquad(a_fight, last), now);
+			const auto state = a_fight.retreat->CurrentState();
+			if (state == Retreat::State::kFailed) {
+				End(a_fight, last.empty() ? "the last ones are dead" : "they don't get to their friends");
+				return;
+			}
+			if (state == Retreat::State::kHome && !a_fight.homeSince) {
+				a_fight.homeSince = now;
+				REX::INFO("the last {} are with their friends", last.size());
+			}
+			if (a_fight.homeSince && (last.empty() || now - *a_fight.homeSince > HOLD)) {
+				End(a_fight, "they have held with their friends long enough");
+				return;
+			}
+			for (const auto& soldier : last) {
+				const auto& order = wanted.at(soldier.id);
+				if (order.job == Retreat::Job::kRun) {
+					Carry(a_fight, soldier, { "run back to", order.place, 70.0f, true });
+				} else {
+					StayBack(a_fight, soldier);
+				}
+			}
+		}
+
+		// Calls out the plan. 0x25 is falling back, 0x27 going around.
+		static bool Say(const Soldier& a_soldier, int a_line)
+		{
+			constexpr int MOVES{ 3 };
+
+			const bool said = Game::Say(*a_soldier.actor, MOVES, a_line);
+			REX::INFO("{:08X} calls out {}: {}", a_soldier.member.report.formID, a_line == 0x25 ? "\"falling back\"" : "\"going around\"", said ? "yes" : "no voice line");
+			return said;
+		}
+
+		// The player came into a room with one or two of them in it, and there are others to close the doors behind.
+		bool IsRushed(Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Awareness::Belief& a_belief, bool a_followed) const
+		{
+			if (!settings.enabled || !settings.fallBack || !a_followed || !a_fight.floor || !a_fight.room || a_soldiers.size() < 3 || a_belief.time <= a_fight.doneWith ||
+				!a_fight.willing.value_or(true) || std::ranges::any_of(a_fight.hopeless, [&](const Vec& a_room) { return Distance(a_room, a_fight.room->center) < SAME_ROOM; })) {
+				return false;
+			}
+			const auto at = ToMeters(a_belief.position);
+			int        inside = 0;
+			bool       isClose = false;
+			for (const auto& soldier : a_soldiers) {
+				if (a_fight.floor->RoomAt(soldier.at).id == a_fight.room->id) {
+					++inside;
+					isClose |= Distance(soldier.at, at) < RUSHED;
+				}
+			}
+			return inside >= 1 && inside <= 2 && isClose && a_fight.floor->RoomAt(at).id == a_fight.room->id &&
+			       IsWilling(a_fight.fallBackWilling, settings.fallBackShare, "fall back from the player");
 		}
 
 		static bool IsWilling(std::optional<bool>& a_willing, float a_share, const char* a_what)
@@ -407,6 +572,11 @@ namespace
 				a_fight.flankSeen = 0;
 				REX::INFO("the squad goes around to ({:.0f}, {:.0f}), where the player shot from: {} go, {} enemies", a_fight.target.x, a_fight.target.y,
 					plan->runners.size(), a_soldiers.size());
+				for (const auto& soldier : a_soldiers) {
+					if (std::ranges::contains(plan->runners, soldier.id, &FlankPlan::Runner::id) && Say(soldier, 0x27)) {
+						break;
+					}
+				}
 			}
 			const auto target = ToMeters(a_fight.target);
 			for (const auto& soldier : a_soldiers) {
@@ -561,6 +731,14 @@ namespace
 			a_fight.gatherSince = now;
 			REX::INFO("the squad covers a room of {:.0f} square meters around ({:.0f}, {:.0f}): {} doorways, {} enemies, the player {}", room.area,
 				a_fight.target.x, a_fight.target.y, doorways.size(), a_soldiers.size(), seen ? "was seen there" : "is probably there");
+			if (a_fight.siege->IsAnyoneLeaving()) {
+				REX::INFO("the player rushes in, and whoever is in the room gives it up");
+				for (const auto& soldier : a_soldiers) {
+					if (a_fight.floor->RoomAt(soldier.at).id == room.id && Say(soldier, 0x25)) {
+						break;
+					}
+				}
+			}
 			for (std::size_t i = 0; i < doorways.size(); ++i) {
 				const auto inside = ToPoint(a_fight, doorways[i].inside);
 				REX::INFO("  doorway {} at ({:.0f}, {:.0f})", i + 1, inside.x, inside.y);
@@ -623,9 +801,9 @@ namespace
 				if (order.job == Job::kFree) {
 					StayBack(a_fight, soldier);
 				} else {
-					const bool enters = order.job == Job::kEnter;
+					const bool enters = order.job == Job::kEnter, leaves = order.job == Job::kFallBack;
 					Carry(a_fight, soldier,
-						{ std::format("{} doorway {} at", Describe(order.job), order.doorway + 1), order.place, Radius(order.job), enters, enters ? room : -1, enters ? -1 : room });
+						{ std::format("{} doorway {} at", Describe(order.job), order.doorway + 1), order.place, Radius(order.job), enters || leaves, enters ? room : -1, enters || leaves ? -1 : room });
 				}
 			}
 		}
@@ -833,12 +1011,12 @@ namespace
 void Squads::Set(const Settings& a_settings)
 {
 	settings = a_settings;
-	if (!settings.enabled && !settings.flank && !settings.sweep) {
+	if (!settings.AnyPlan()) {
 		Clear();
 		return;
 	}
 	for (auto& [key, fight] : fights) {
-		if ((fight.siege && !settings.enabled) || (fight.flank && !settings.flank) || (fight.sweep && !settings.sweep)) {
+		if ((fight.siege && !settings.enabled) || (fight.flank && !settings.flank) || (fight.sweep && !settings.sweep) || (fight.retreat && !settings.retreat)) {
 			Planner::End(fight, "this plan was switched off");
 		}
 		if (!settings.flank) {
@@ -846,6 +1024,9 @@ void Squads::Set(const Settings& a_settings)
 		}
 		if (!settings.sweep) {
 			Drop(fight, fight.sweepPlan);
+		}
+		if (!settings.retreat) {
+			Abandon(fight.retreatPlan);
 		}
 	}
 }
@@ -870,7 +1051,7 @@ std::vector<Squads::Suspicion> Squads::Update(RE::PlayerCharacter& a_player, con
 	static float nextThink{ 0.0f };
 
 	std::vector<Suspicion> suspicions;
-	if ((!settings.enabled && !settings.flank && !settings.sweep) || (a_now < nextThink && nextThink <= a_now + THINK_SECONDS)) {
+	if (!settings.AnyPlan() || (a_now < nextThink && nextThink <= a_now + THINK_SECONDS)) {
 		return suspicions;
 	}
 	nextThink = a_now + THINK_SECONDS;
@@ -905,7 +1086,7 @@ std::vector<Squads::Suspicion> Squads::Update(RE::PlayerCharacter& a_player, con
 		planner.Think(fights[key], soldiers);
 	}
 	for (auto& [key, fight] : fights) {
-		if ((fight.siege || fight.flank || fight.sweep) && !groups.contains(key)) {
+		if ((fight.siege || fight.flank || fight.sweep || fight.retreat) && !groups.contains(key)) {
 			Planner::End(fight, "the fight is over");
 		}
 	}

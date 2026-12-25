@@ -682,14 +682,9 @@ namespace
 			Line{ 3, 0x22, "taunt" }
 		};
 
-		using Say = bool(void*, RE::Actor*, RE::Actor*, int, int, bool, float);
-		static const REL::Relocation<Say*>   say{ REL::ID(966312) };
-		static const REL::Relocation<void**> manager{ REL::ID(691257) };
-		if (*manager) {
-			for (const auto& line : LINES) {
-				if (say(*manager, &a_speaker, RE::PlayerCharacter::GetSingleton(), line.category, line.number, true, -1.0f)) {
-					return line.name;
-				}
+		for (const auto& line : LINES) {
+			if (Game::Say(a_speaker, line.category, line.number)) {
+				return line.name;
 			}
 		}
 		return nullptr;
@@ -782,15 +777,6 @@ namespace
 		}
 
 	private:
-		// In a faction together, and not at odds.
-		static bool AreFriends(RE::Actor& a_finder, RE::Actor& a_body)
-		{
-			const auto npc = a_body.GetNPC();
-			return npc && !a_finder.GetHostileToActor(&a_body) && std::ranges::any_of(npc->factions, [&](const RE::FACTION_RANK& a_entry) {
-				return a_entry.faction && a_entry.rank >= 0 && a_finder.GetFactionRank(a_entry.faction) >= 0;
-			});
-		}
-
 		void Raise(RE::PlayerCharacter& a_player, RE::TESFormID a_finder, RE::TESFormID a_body, float a_now)
 		{
 			constexpr std::int32_t LOUDNESS{ 100 };  // like a gunshot
@@ -801,7 +787,7 @@ namespace
 			if (!finder || !body || !process || finder->IsDead(false) || finder->combatController || !finder->GetHostileToActor(&a_player)) {
 				return;
 			}
-			if (!AreFriends(*finder, *body)) {
+			if (!Game::AreFriends(*finder, *body)) {
 				REX::INFO("{:08X} finds the body of {:08X}, no friend of theirs", a_finder, a_body);
 				return;
 			}
@@ -1019,9 +1005,15 @@ namespace
 		bodies.alarm = bodyAlarm;
 		movement.SetBodyDistance(on && bodyAlarm ? std::optional{ Bodies::SIGHT * UNITS_PER_METER } : std::nullopt);
 		REX::INFO("raise the alarm over a friend's body: {}, from {} m", bodyAlarm, Bodies::SIGHT);
+		const bool  retreat = ReadNumber("bRetreat", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float retreatShare = ReadNumber("fRetreatPercent", 100.0f, 0.0f, 100.0f);
+		REX::INFO("the last two go back to friends: {}, in {}% of fights", retreat, retreatShare);
+		const bool  fallBack = ReadNumber("bFallBack", 1.0f, 0.0f, 1.0f) != 0.0f;
+		const float fallBackShare = ReadNumber("fFallBackPercent", 100.0f, 0.0f, 100.0f);
+		REX::INFO("fall back from a room the player rushes into: {}, in {}% of fights", fallBack, fallBackShare);
 		const bool  sweep = ReadNumber("bSearchInPairs", 1.0f, 0.0f, 1.0f) != 0.0f;
 		const float sweepShare = ReadNumber("fSearchInPairsPercent", 100.0f, 0.0f, 100.0f);
-		Squads::Set({ squads, squadShare / 100.0f, flank, flankShare / 100.0f, sweep, sweepShare / 100.0f });
+		Squads::Set({ squads, squadShare / 100.0f, flank, flankShare / 100.0f, sweep, sweepShare / 100.0f, fallBack, fallBackShare / 100.0f, retreat, retreatShare / 100.0f });
 		REX::INFO("check the rooms in pairs once the player is gone: {}, {}% of the time", sweep, sweepShare);
 		REX::INFO("pin the place the player shot from and go around to it: {}, {}% of the time", flank, flankShare);
 		REX::INFO("cover the doorways of the player's room and go in together: {}, in {}% of fights", squads, squadShare);
@@ -1083,7 +1075,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 18;
+	a_info->version = 19;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
