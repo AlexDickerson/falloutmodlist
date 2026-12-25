@@ -69,6 +69,7 @@ def mk12():
     """the Mk 12's stock part also holds the grip, so shared stocks are hung on its bare tube"""
     k0=part(XP,'Removed','stock'); host=k0[1]
     for k,new,same,o,m in DON['Stock']:
+        if k[0]==XP or same and any(re.search(same,re.sub(r'^\[[^\]]*\] ','',O[x]['full'])) for w in reps(XP) for x in FIT[w] if x in C and kind(O[x]['apn'])=='stock'): continue
         a=Nif(open(RAW+host,'rb').read()); b=Nif(open(RAW+m,'rb').read()); wb,pb=places(b); wa,_=places(a); sh=[i for i in pb if 'TriShape' in b.blk[i][0]]
         t=(np.eye(3),np.array([0,.0,-.21])-np.array(o),1.); grow(a,0,[bring(a,b,i,join(t,wb[i])) for i in sh]); f='meshes/ironman/shared/furniture/mk12/%s_%s'%(k[0].split('.')[0],m.split('/')[-1]); put(f,a,host); MK12[k]=f
 def allmodels():

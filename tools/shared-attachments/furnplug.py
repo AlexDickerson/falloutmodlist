@@ -11,9 +11,32 @@ def nid(k):
     if k not in IDS: IDS[k]=max(list(IDS.values())+[0x7FF])+1; assert IDS[k]<=0xFFF
     return IDS[k]
 form=lambda q: q[1][0] in(4,6)
+BASH,PLUS100=7,1.      # a stock adds the base game's +100% bash damage, as in AttachmentBalance, whatever its own mod gave it
+def num(q): return struct.unpack_from('<f',q[1],12)[0]
+_RNG={}
+def ranges(h,apn):
+    """what the gun's own parts of this kind do to each value; a part that leaves it alone counts as 0"""
+    if (h,apn) not in _RNG:
+        r=defaultdict(list); na=natives(h,apn)
+        for k in na:
+            for q in props(k):
+                if not form(q): r[q[1][0],pid(q[1]),q[1][4]].append(num(q) if q[1][0]==1 else None)
+        _RNG[h,apn]={k:(min(v+[0]*(len(v)<len(na))),max(v+[0]*(len(v)<len(na)))) if k[0]==1 else None for k,v in r.items()}
+    return _RNG[h,apn]
 def mix(donor,own):
-    """numbers of the shared part, and keywords, sounds and material swaps of the gun's own part, which carry the hand position"""
-    return [q for q in props(donor) if not form(q) and pid(q[1]) not in(49,67,70,71,72)]+[q for q in props(own) if form(q)]
+    """numbers of the shared part, kept within what the gun's own parts of this kind do. Keywords, sounds and
+    material swaps come from the gun's own part, because they carry the hand position"""
+    r=ranges(own[0],O[own]['apn']); out=[]
+    for q in props(donor):
+        k=(q[1][0],pid(q[1]),q[1][4])
+        if k[1]==BASH: out.append((q[0],q[1][:12]+struct.pack('<f',PLUS100)+q[1][16:],*q[2:])); assert k==(1,BASH,1); continue
+        if form(q) or k[1] in(49,67,70,71,72) or k not in r: continue
+        if k[0]==1:
+            assert k[2] in(1,2) and not any(q[1][16:20]),(donor,k); v=min(max(num(q),r[k][0]),r[k][1])
+            if v==0: continue
+            if v!=num(q): q=(q[0],q[1][:12]+struct.pack('<f',v)+q[1][16:],*q[2:])
+        out.append(q)
+    return out+[q for q in props(own) if form(q)]
 def omodf(own,pl,model,full,edid,slots):
     """the gun's own part as a base, so slot, keyword and layout are its own"""
     p,raw,dd,f=db['OMOD'][own][-1]; r=O[own]['r']; assert not r['inc']; out=b''
@@ -38,13 +61,14 @@ TITLE={(CO,'stock',r'\] Standard'):'CAR Stock',(MK,'stock',r'\] Tube$'):'Buffer 
 (RU,'barrel','Long$'):'SR-556 Long Handguard',(RU,'barrel','Light'):'SR-556 Light Handguard',(RU,'barrel','Sopmod$'):'SOPMOD Handguard',(RU,'barrel','SAIGRY$'):'SAIGRY Handguard',(RU,'barrel','Noveske'):'Noveske Handguard',(M1,'barrel','Skeleton'):'Skeletonized FORGE TAC Handguard'}
 CLEAN=lambda n: re.sub(r'\s+',' ',re.sub(r'(?i)\s*-\s*black$','',re.sub(r'^\[[^\]]*\]\s*','',n)).replace('"','').replace('”','')).strip()
 OUT={'OMOD':{},'COBJ':{}}; LIST=[]; SKIPPED=[]
+costs=lambda k: 'FVPA' in first(db['COBJ'][sp.CO[k]][-1][2]) and len(first(db['COBJ'][sp.CO[k]][-1][2])['FVPA'])>0
 def natives(h,apn): return [k for k in {k for w in reps(h) for k in FIT[w]} if k in C and O[k]['apn']==apn]
-def add(h,kind,own,donor,model,pl,title,same,slots=False,recipe=None):
+def add(h,kind,own,donor,model,pl,title,same,slots=False):
     apn=O[own]['apn']; na=natives(h,apn); assert na,(h,apn)
     if donor[0]==h: return
     if same and any(re.search(same,re.sub(r'^\[[^\]]*\] ','',O[k]['full'])) for k in na): SKIPPED.append((h,kind,title)); return
     pre=sp.prefix(sorted(na)); tag='%s_%s_%s'%(re.sub(r'\W','',h.replace('.esp','')).lower(),kind,re.sub(r'\W+','',title)); me=(ME,nid('OMOD '+tag)); assert me not in OUT['OMOD'],tag
-    OUT['OMOD'][me]=omodf(own,pl,model,pre+title,'IronMan_Furniture_'+tag,slots); OUT['COBJ'][(ME,nid('COBJ '+tag))]=cobj(sp.CO[recipe or donor],me,'IronMan_co_Furniture_'+tag); LIST.append((h,kind,me[1],pre+title,model,own,donor))
+    OUT['OMOD'][me]=omodf(own,pl,model,pre+title,'IronMan_Furniture_'+tag,slots); OUT['COBJ'][(ME,nid('COBJ '+tag))]=cobj(sp.CO[next((k for k in [donor,own,*sorted(na)] if costs(k)),own)],me,'IronMan_co_Furniture_'+tag); LIST.append((h,kind,me[1],pre+title,model,own,donor))
 def ownpart(h,kind):
     if kind=='Stock':
         if h==XP: return part(XP,'Removed','stock')[0]
@@ -60,7 +84,7 @@ def build():
     for (h,kind) in HOSTAT:
         own=ownpart(h,kind)
         for (dk,new,same,o,m),(p,rx,_) in zip(DON[kind],L_ST[kind]):
-            t=TITLE.get((p,ty.get(kind,'-'),rx)) or CLEAN(O[dk]['full']); add(h,kind,own,dk,MK12[dk] if (h,kind)==(XP,'Stock') else new,mix(dk,own),t,same)
+            t=TITLE.get((p,ty.get(kind,'-'),rx)) or CLEAN(O[dk]['full']); add(h,kind,own,dk,MK12.get(dk) if (h,kind)==(XP,'Stock') else new,mix(dk,own),t,same)
     for (h,dk),(f,tmpl) in GUARD.items():
         rx,same=next((g[1],g[2]) for g in GUARDS if part(g[0],g[1],'barrel')[0]==dk); add(h,'Guard',tmpl,dk,f,props(tmpl),TITLE.get((dk[0],'barrel',rx)) or CLEAN(O[dk]['full']),same,True)
 def write_esp(path):
