@@ -225,13 +225,14 @@ SMALL = {
     "musket-sniper-barrel": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC851")], None),
     "musket-sniper-barrel-bracket": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC852")], None),
     "plasma-launcher-barrel": (("fallout4.esm", "100AE9"), [("attachpack.esp", "09A46E")], None),
-    "musket-3-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "04455F")], 3),
-    "musket-4-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "044560")], 4),
-    "musket-5-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "0A0667")], 5),
-    "musket-6-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "0A0668")], 6),
     "eg7p-blue-shotgun": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000883")], 40),
     "eg7p-blue-sniper": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000888")], 20),
 }
+CRANKS = {2: "02C0D3", 3: "04455F", 4: "044560", 5: "0A0667", 6: "0A0668"}       # the Laser Musket's capacitors
+for n, capacitor in CRANKS.items():
+    SMALL[f"musket-{n}-cranks"] = ("fallout4.esm", "01DACF"), [("fallout4.esm", capacitor)], n
+    # The sniper barrel takes 70% off.
+    SMALL[f"musket-{n}-cranks-sniper-barrel"] = ("fallout4.esm", "01DACF"), [("fallout4.esm", capacitor), ("attachpack.esp", "0FC851")], None
 
 
 def magazine(id, which, parts, wanted):
