@@ -167,9 +167,10 @@ namespace
 		if (loading || !ui || ui->GameIsPaused() || ui->GetMenuOpen("VATSMenu") || !a_player.GetWeaponMagicDrawn()) {
 			return false;
 		}
+		// The game holds the gun at the ready for about five seconds after some shots. That is state 5, which
+		// CommonLibF4 calls kThrowing by mistake: ReadyStateChangeHandler sets it. So it doesn't count here.
 		switch (a_player.gunState) {
 		case RE::GUN_STATE::kReloading:
-		case RE::GUN_STATE::kThrowing:
 		case RE::GUN_STATE::kFire:
 		case RE::GUN_STATE::kFireSighted:
 			return false;
@@ -370,7 +371,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "AmmoSwitch";
-	a_info->version = 1;
+	a_info->version = 2;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
