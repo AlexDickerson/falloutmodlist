@@ -1,0 +1,259 @@
+"""Do the receivers of IronManAttachments.esp give each gun exactly the fire modes in their name? attachments.json lists every
+common gun with the receivers its workbench offers; tools/attachment-pass/checklist.py writes it.
+
+python check.py --file extra/attachments.py ...
+
+Set ATTACHMENTS_PART=2/3 to go through only the second third of the guns, so that several sessions can share the work. The checks
+of single guns run in part 1 only. Attaching goes through the game's own script function, so what the workbench lists isn't covered."""
+import contextlib
+import json
+import os
+import re
+from pathlib import Path
+
+from checks import CantTell, Wrong, check
+from session import MENUS
+
+GUNS = json.loads((Path(__file__).parent / "attachments.json").read_text(encoding="utf-8"))
+PART, PARTS = map(int, os.environ.get("ATTACHMENTS_PART", "1/1").split("/"))
+SEMI, BURST, AUTO = "Semi-auto", "3-round burst", "Full auto"       # as Select Fire logs them
+GIVES = {"semi": set(), "auto": {SEMI, AUTO}, "burst": {SEMI, BURST}, "both": {SEMI, BURST, AUTO}, "autoonly": set(), "natburst": set()}
+AUTOMATIC = {"semi": False, "autoonly": True}       # receivers that leave no choice
+MK12 = "combinedarmsexpack.esp", "001F1B"
+MP5 = "hk_mp5.esp", "000F99"
+FAMAS = "giat_famas.esp", "000FF1"
+FELIN = {"stock semi": "000001", "semi": "000028", "full auto and burst": "000004"}
+# Barrels and capacitors make these automatic, and some copies come with one.
+BY_OTHER_PARTS = {"mica-t6m_emd.esp": ["0001C3"], "t6m_lasercannon.esp": ["000172"], "fallout4.esm": ["0FF995"], "dlcrobot.esm": ["003E07"]}
+faulty = {"guns": None}
+
+
+def gun_of(plugin, id):
+    return next(g for g in GUNS if (g["plugin"], g["id"]) == (plugin, id))
+
+
+def receiver(gun, mode):
+    return next((r["plugin"], r["id"]) for r in gun["receivers"] if r["mode"] == mode)
+
+
+def attach(game, gun, part):
+    game.run(f"player.cf \"ObjectReference.AttachModToInventoryItem\" {gun} {game.form(*part)}", "!wait 1")
+
+
+def take(game, gun):
+    """A new one of this gun, in hand. The one before goes, so that a part can't end up on another copy."""
+    form = game.form(gun["plugin"], gun["id"])
+    game.run(f"player.removeitem {form} 99", f"player.additem {form} 1", "!wait 0.7")
+    if "ExamineMenu" in game.state()["menus"]:
+        game.run('cgf "UI.CloseMenu" "ExamineMenu"', "!wait 2")
+    return form, in_hand(game, form)
+
+
+def in_hand(game, form):
+    for _ in range(8):       # some guns, such as the Mk 12, take long to draw
+        s = game.state()
+        if s["paused"] or set(s["menus"]) - MENUS:
+            raise CantTell(f"menus are open: {s['menus']}")
+        if not s["gun"] or s["gun"]["id"] != form:
+            game.run(f"player.equipitem {form}", "!wait 1.5")
+        elif not s["drawn"]:
+            game.run("!press ReadyWeapon", "!wait 1.5")
+        elif s["gun_state"] in game.BUSY:
+            game.run("!wait 1")
+        else:
+            return s["gun"]
+    raise CantTell("it never was in hand and drawn")
+
+
+def modes(game, form):
+    """The modes that N goes through, from Select Fire's log. Empty if the gun has only one."""
+    old = len(game.log("SelectFire") or "")
+    game.run(*["!press 78", "!wait 0.6"] * 4)
+    said = (game.log("SelectFire") or "")[old:]
+    found = re.findall(rf"weapon {form} is now in (.+)", said)
+    if not found and f"weapon {form} has no select fire receiver" not in said:
+        raise CantTell("Select Fire didn't answer to N")
+    return {m.strip() for m in found}
+
+
+def words(found):
+    return ", ".join(sorted(found)) or "one mode"
+
+
+@contextlib.contextmanager
+def wrong_receivers(game, kit):
+    """Every part that is attached is the M4A1's instead, which fits no other gun, on the first few guns."""
+    right, globals()["attach"] = attach, lambda game, gun, part: right(game, gun, ("mwiim4.esp", "000210"))
+    faulty["guns"] = 8
+    try:
+        yield
+    finally:
+        globals()["attach"], faulty["guns"] = right, None
+
+
+def look_at(game, gun):
+    """What is wrong with this gun, as it comes and with each receiver."""
+    form, held = take(game, gun)
+    wrong = []
+    if held["ammo"] == "00000000" or held["capacity"] < 1:
+        wrong.append(f"as it comes it has ammo {held['ammo']} and room for {held['capacity']}")
+    found = modes(game, form)
+    offered = [GIVES[r["mode"]] for r in gun["receivers"]]
+    allowed = offered or [{{"semi": SEMI, "burst": BURST, "auto": AUTO}[m] for m in gun["modes"]}]      # no receivers: the modes it should have
+    if found and found not in allowed:
+        wrong.append(f"as it comes N gives {words(found)}")
+    if not offered and len(gun["modes"]) == 1 and gun["id"] not in BY_OTHER_PARTS.get(gun["plugin"], ()) and held["automatic"] != (gun["modes"] == ["auto"]):
+        wrong.append(f"as it comes it is {'automatic' if held['automatic'] else 'semi'}, but should be {gun['modes'][0]}")
+    for r in gun["receivers"]:
+        attach(game, form, (r["plugin"], r["id"]))
+        held = in_hand(game, form)
+        found = modes(game, form)
+        if game.form(r["plugin"], r["id"]) not in held["parts"]:
+            wrong.append(f"receiver {r['mode']} ({r['plugin']} {r['id']}) didn't go on the gun")
+        elif found != GIVES[r["mode"]]:
+            wrong.append(f"receiver {r['mode']} ({r['plugin']} {r['id']}) gives {words(found)}")
+        elif held["automatic"] != AUTOMATIC.get(r["mode"], held["automatic"]):
+            wrong.append(f"receiver {r['mode']} ({r['plugin']} {r['id']}) leaves it {'automatic' if held['automatic'] else 'semi'}")
+        if held["ammo"] == "00000000" or held["capacity"] < 1:
+            wrong.append(f"with receiver {r['mode']} it has ammo {held['ammo']} and room for {held['capacity']}")
+    game.run(f"player.removeitem {form} 99")
+    return wrong
+
+
+@check(f"receivers-{PART}-of-{PARTS}", fault=wrong_receivers)
+def receivers(game, kit):
+    guns = GUNS[PART - 1::PARTS]
+    guns = [g for g in guns if g["receivers"]][:faulty["guns"]] if faulty["guns"] else guns
+    bad, unclear = [], []
+    for gun in guns:
+        name = f"{gun['name']} ({gun['plugin']})"
+        try:
+            wrong = look_at(game, gun)
+        except CantTell as error:
+            unclear.append(name)
+            wrong = [f"couldn't tell: {error}"]
+        else:
+            bad += [f"{name}: {w}" for w in wrong]
+        print(f"{name}: {'; '.join(wrong) or 'right'}", flush=True)
+        game.slots.renew(game.claim, 20)
+    if bad:
+        raise Wrong(f"{len(bad)} faults: {'; '.join(bad)}.")
+    if len(unclear) > len(guns) / 10:
+        raise CantTell(f"{len(unclear)} of {len(guns)} guns couldn't be looked at: {', '.join(unclear)}")
+    count = sum(len(g["receivers"]) for g in guns)
+    return f"{len(guns) - len(unclear)} guns have the right fire modes, as they come and with each of their {count} receivers." + (
+        f" Not looked at: {', '.join(unclear)}." if unclear else "")
+
+
+def fired(game, gun, mode, wanted):
+    """Rounds from a tap and from holding the trigger for a second, in this mode."""
+    for _ in range(4):
+        said = re.findall(r"is now in (.+)", game.log("SelectFire") or "")
+        if said and said[-1].strip() == wanted:
+            break
+        game.settle()
+        game.run("!press 78", "!wait 0.7")
+    else:
+        raise Wrong(f"N never gets the {gun['name']} with receiver {mode} to {wanted}.")
+    game.settle()
+    return game.shots(0.1), game.shots(1)
+
+
+def shooting(id, which, mode):
+    @check(id, fault=wrong_receivers)
+    def run(game, kit):
+        gun = gun_of(*which)
+        form, held = take(game, gun)
+        game.carry(held["ammo"], 400)
+        attach(game, form, receiver(gun, mode))
+        game.hold(form)
+        told = []
+        for wanted in sorted(GIVES[mode], reverse=True):
+            tap, held = fired(game, gun, mode, wanted)
+            right = {SEMI: (tap, held) == (1, 1), BURST: (tap, held) == (3, 3), AUTO: held >= 5}[wanted]
+            told.append(f"{wanted}: {tap} and {held}")
+            if not right:
+                raise Wrong(f"The {gun['name']} with receiver {mode} fired this for a tap and for a second: {'; '.join(told)}.")
+            game.hold(form)
+        return f"The {gun['name']} with receiver {mode} fires this for a tap and for a second: {'; '.join(told)}."
+
+
+def sight_place(game, form):
+    """Where the gun is as seen from the eye, while aiming."""
+    in_hand(game, form)
+    game.view("First")
+    said = game.run("!press SecondaryAttack 2.5", "!wait 1.8", "!state", "!wait 1.5")[2]
+    place = json.loads(said)["gun"]["place"]
+    if not place:
+        raise CantTell("the game didn't say where the gun is")
+    return place
+
+
+@contextlib.contextmanager
+def ordinary_famas(game, kit):
+    """The FELIN's own semi receiver swapped for the ordinary FAMAS's, whose sights sit elsewhere."""
+    right, FELIN["semi"] = FELIN["semi"], receiver(gun_of(*FAMAS), "semi")[1]
+    try:
+        yield
+    finally:
+        FELIN["semi"] = right
+
+
+def felin(game, kit):
+    form, _ = take(game, gun_of(*FAMAS))
+    places = {}
+    for name, id in FELIN.items():
+        attach(game, form, (FAMAS[0], id))
+        places[name] = sight_place(game, form)
+    stock = places["stock semi"]
+    off = {n: max(abs(a - b) for a, b in zip(p, stock)) for n, p in places.items()}
+    attach(game, form, (FAMAS[0], FELIN["stock semi"]))
+    again = sight_place(game, form)
+    if max(abs(a - b) for a, b in zip(again, stock)) > 0.1:
+        raise CantTell(f"the place isn't steady: with the same untouched receiver it was {stock} and then {again}")
+    if max(off.values()) > 0.1:
+        raise Wrong(f"Aiming, the FAMAS FELIN isn't where it is with its own untouched receiver: {places}.")
+    return f"Aiming, the FAMAS FELIN sits in the same place with our receivers as with its own untouched one: {places}."
+
+
+# Parts that take most of the magazine away: the gun, the parts, and the rounds it should hold, or None for at least one.
+SMALL = {
+    "musket-sniper-barrel": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC851")], None),
+    "musket-sniper-barrel-bracket": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC852")], None),
+    "plasma-launcher-barrel": (("fallout4.esm", "100AE9"), [("attachpack.esp", "09A46E")], None),
+    "eg7p-blue-shotgun": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000883")], 40),
+    "eg7p-blue-sniper": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000888")], 20),
+}
+
+
+def magazine(id, which, parts, wanted):
+    @contextlib.contextmanager
+    def other_size(game, kit):
+        nonlocal wanted
+        right, wanted = wanted, 9999
+        try:
+            yield
+        finally:
+            wanted = right
+
+    @check(id, fault=other_size)
+    def run(game, kit):
+        form, before = take(game, dict(plugin=which[0], id=which[1]))
+        for part in parts:
+            attach(game, form, part)
+        held = in_hand(game, form)
+        if missing := [p for p in parts if game.form(*p) not in held["parts"]]:
+            raise CantTell(f"these parts didn't go on the gun: {missing}")
+        room = held["capacity"]
+        if not 0 < room < 10000 or wanted not in (None, room):
+            raise Wrong(f"The {held['name']} has room for {room}, but should have {wanted or 'at least 1'}. It came with room for {before['capacity']}.")
+        return f"The {held['name']} has room for {room}. It came with room for {before['capacity']}."
+
+
+if PART == 1:
+    for id, (which, parts, wanted) in SMALL.items():
+        magazine(id, which, parts, wanted)
+    shooting("mk12-full-auto", MK12, "auto")
+    shooting("mp5-burst", MP5, "burst")
+    shooting("mp5-both", MP5, "both")
+    check("felin-sights", fault=ordinary_famas)(felin)

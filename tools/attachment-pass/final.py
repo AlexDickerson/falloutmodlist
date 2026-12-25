@@ -6,6 +6,9 @@ OUTR={'OMOD':{},'MISC':{},'COBJ':{},'LVLI':{}}
 LOG=[]
 SLUGS={('weaponbalance.esp',0x901),('weaponbalance.esp',0x902),('weaponbalance.esp',0x903)}
 nonu=lambda k:[w for w in FW[k] if not uniq(w)and 'TestGun' not in W[w]['ed'] and want(w)]
+# The Combined Arms AKM sets its fire mode in two slots, so a semi part in one left the other's switch in place. Only its
+# receiver slot does it now; the parts of the other one stay on the guns that have them, and do nothing.
+IDLE={('combinedarmsnv.esp',0x9665),('combinedarmsnv.esp',0x9666)}
 typ={}
 for k,m in KEEP.items(): typ[k]=m
 for k,(s_,m) in MAKE.items(): typ[k]=m
@@ -25,7 +28,7 @@ def fid(*key):
     if key not in IDS: IDS[key]=max(list(IDS.values())+[0x7F0])//16*16+16
     return IDS[key]
 for s_,m in sorted(NEW): newrec.append((s_,m,fid('receiver',s_[0],s_[1],m)))
-cand={k:m for k,m in typ.items() if m!='one' and wanted(k,m)}
+cand={k:m for k,m in typ.items() if m!='one' and wanted(k,m) and k not in IDLE}
 allc=[(FW[k],O[k]['ap'],k,m) for k,m in cand.items()]+[(FW[s_],O[s_]['ap'],('new',i),m) for s_,m,i in newrec]
 for ws,a,k,m in allc:
     for w in ws: OFFER.setdefault((w,a),{})[k]=m
@@ -114,6 +117,10 @@ def build_all():
     # the Spitfire SCAMP is full auto by itself; its own unique part carries the switch
     k=[k for k in O if O[k]['ed']=='00Dakmod_Legendary_Weapon_ScampSpitfire'][0]
     OUTR['OMOD'][k]=omod(k,addkw(props(k),'auto'))
+    for k in IDLE:
+        OUTR['OMOD'][k]=omod(k,[],'Standard',MD['one'])
+    k=('combinedarmsnv.esp',0xf9e)     # the automatic keyword for perks came from the other slot
+    OUTR['OMOD'][k]=omod(k,addkw(norm(k,'auto'),'auto')+[kwprop(('fallout4.esm',303266))],MN['auto'],MD['auto'])
     # recipes
     retire={}
     for k in FW:
