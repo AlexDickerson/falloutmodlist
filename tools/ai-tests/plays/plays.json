@@ -84,9 +84,9 @@
   {"t":[11,16],"clock":"18 to 23 s","name":"Both doors at once","state":1,"text":"The first through each door has a partner behind. If you drop the first one, the partner backs off and they set up again. They never file in one by one.","real":[18,23]}
  ],
  "measure": [
-  ["Runs where both doors are entered, no more than 2 s apart","7 of 10","5 of 12 (0 of 10 before)"],
+  ["Runs where both doors are entered, no more than 2 s apart","7 of 10","6 of 12 (0 of 10 at first)"],
   ["Enemies lost in the same doorway before the rest change plan","2 at most","Not measured"],
-  ["Time from both doors covered to the push if you do nothing","8 to 20 s","12 of 12 runs (1 of 10 before)"],
+  ["Time from both doors covered to the push if you do nothing","8 to 20 s","12 of 12 runs (1 of 10 at first)"],
   ["Extra time you gain by hitting one of them","5 s or more","Not measured"]
  ],
  "marks": [
