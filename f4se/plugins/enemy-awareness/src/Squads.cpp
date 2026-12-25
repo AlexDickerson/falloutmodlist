@@ -138,7 +138,6 @@ namespace
 		Point                         target;
 		std::size_t                   pushes{ 0 };
 		float                         gatherSince{ 0.0f };
-		float                         pushEnd{ 0.0f };
 		std::map<int, Progress>       progress;
 		std::map<int, float>          health;
 		std::map<int, float>          freed;  // when someone was last moved out of a tight spot
@@ -832,9 +831,8 @@ namespace
 			const auto pushes = a_fight.siege->pushedAt.size();
 			if (std::exchange(a_fight.pushes, pushes) != pushes) {
 				REX::INFO("the squad goes in");
-				a_fight.pushEnd = now + a_fight.siege->settings.pushTime;
 			}
-			if (pushes > 0 && (now >= a_fight.pushEnd || a_fight.siege->CurrentPhase() != Squad::Siege::Phase::kPush)) {
+			if (pushes > 0 && (now >= a_fight.siege->PushEndsAt() || a_fight.siege->CurrentPhase() != Squad::Siege::Phase::kPush)) {
 				const auto inside = std::ranges::count_if(a_soldiers, [&](const Soldier& a_soldier) { return RoomOf(a_soldier.at) == room; });
 				if (inside > 0) {
 					REX::INFO("{} of the squad are in the room", inside);

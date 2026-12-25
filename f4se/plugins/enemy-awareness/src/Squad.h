@@ -76,6 +76,11 @@ namespace Squad
 		float stackLimit{ 6.0f };
 		float fuse{ 2.5f };          // from the throw to the push
 		float pushTime{ 8.0f };
+		// Measured in 37 pushes: about a second to set off, and then a meter per second, stops on the way included. The
+		// others wait beside their doorway until the farthest ones are as close, so that all come in together.
+		float setOff{ 1.5f };
+		float pace{ 1.0f };          // meters per second
+		float holdLimit{ 4.0f };
 		float followAfter{ 0.0f };  // the partner goes in this long after the first. An enemy takes 0.3 to 8 s to set off,
 		                            // so both go at once, and whoever is ready first leads
 		int   lossesPerDoorway{ 2 };  // then nobody else goes in there
@@ -131,6 +136,8 @@ namespace Squad
 		bool                        IsAnyoneLeaving() const { return !leaving.empty(); }
 		// Every time all ways in were covered, and every push.
 		std::vector<float> coveredAt, pushedAt;
+		// When the push is over: some time after the last ones were let go.
+		float PushEndsAt() const { return released + settings.pushTime; }
 
 	private:
 		static constexpr float AT_POST{ 2.0f };
@@ -140,6 +147,8 @@ namespace Squad
 		{
 			std::vector<int> members;  // the first goes in first
 			int              losses{ 0 };
+			bool             going{ false };       // through the doorway, in this push
+			std::map<int, float> from;             // how far each was when they were let go
 		};
 
 		static float Distance(const Vec& a_a, const Vec& a_b) { return std::hypot(a_a.x - a_b.x, a_a.y - a_b.y); }
@@ -251,6 +260,47 @@ namespace Squad
 			return true;
 		}
 
+		// Seconds until the first of them is in the room.
+		float Arrival(std::size_t a_team) const
+		{
+			const auto& team = teams[a_team];
+			float       best = std::numeric_limits<float>::max();
+			for (const int id : team.members) {
+				const auto& at = soldiers.at(id);
+				if (IsInside(at)) {
+					return 0.0f;
+				}
+				constexpr float ON_THE_WAY{ 0.6f };  // meters
+				const float     left = Distance(at, doorways[a_team].inside);
+				const auto      from = team.from.find(id);
+				const bool      moves = team.going && from != team.from.end() && left < from->second - ON_THE_WAY;
+				best = std::min(best, left / settings.pace + (moves ? 0.0f : settings.setOff));
+			}
+			return best;
+		}
+
+		// The team that takes longest goes first, and each other one as soon as it would get there at the same time.
+		void Release(float a_now)
+		{
+			float longest = -1.0f;
+			for (std::size_t i = 0; i < teams.size(); ++i) {
+				if (!teams[i].members.empty() && MayPush(teams[i]) && (teams[i].going || since == a_now)) {
+					longest = std::max(longest, Arrival(i));
+				}
+			}
+			for (std::size_t i = 0; i < teams.size(); ++i) {
+				auto& team = teams[i];
+				if (team.going || team.members.empty() || !MayPush(team) || (Arrival(i) < longest && a_now - since < settings.holdLimit)) {
+					continue;
+				}
+				team.going = true;
+				released = a_now;
+				for (const int id : team.members) {
+					team.from[id] = Distance(soldiers.at(id), doorways[i].inside);
+				}
+			}
+		}
+
 		void Advance(bool a_disturbed, bool a_lost, float a_now)
 		{
 			const auto passed = a_now - since;
@@ -273,7 +323,8 @@ namespace Squad
 			case Phase::kStack:
 				if (a_lost) {
 					Enter(Phase::kGather, a_now);
-				} else if (Stacked() || passed > settings.stackLimit) {
+				} else if (Stacked() || passed > settings.stackLimit || std::ranges::any_of(soldiers, [&](const auto& a_entry) { return IsInside(a_entry.second); })) {
+					// Also when one of them couldn't wait: then the others must not leave them alone in there.
 					Enter(settings.grenades ? Phase::kFuse : Phase::kPush, a_now);
 				}
 				break;
@@ -284,13 +335,21 @@ namespace Squad
 				break;
 			case Phase::kPush:
 				// A partner doesn't follow a fallen friend through the doorway: they set up again.
-				if (a_lost || passed > settings.pushTime) {
+				if (a_lost || a_now > PushEndsAt()) {
 					Enter(Phase::kGather, a_now);
 				}
 				break;
 			}
 			if (phase == Phase::kPush && since == a_now) {
 				pushedAt.push_back(a_now);
+				released = a_now;
+				for (auto& team : teams) {
+					team.going = false;
+					team.from.clear();
+				}
+			}
+			if (phase == Phase::kPush) {
+				Release(a_now);
 			}
 		}
 
@@ -315,7 +374,7 @@ namespace Squad
 					}
 					const bool follows = m > 0 && settings.support;
 					if (m == 0 || follows) {
-						const bool goes = phase == Phase::kPush && (m == 0 || a_now - since >= settings.followAfter);
+						const bool goes = phase == Phase::kPush && team.going && (m == 0 || a_now - since >= settings.followAfter);
 						order = { goes ? Job::kEnter : Job::kStack, goes ? door.goals[m] : door.stacks[m], static_cast<int>(i), step };
 					}
 					if (phase == Phase::kFuse && m + 1 == team.members.size() && !thrown) {
@@ -338,6 +397,7 @@ namespace Squad
 		Phase                phase{ Phase::kGather };
 		float                since{ 0.0f };
 		float                wait{ 0.0f };
+		float                released{ 0.0f };  // when the last team was let go
 		int                  step{ 0 };
 	};
 }

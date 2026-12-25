@@ -219,6 +219,30 @@ int main()
 		}
 		check(entered.size() == squad.size() && siege.pushedAt.size() == 1, "all go in, in one push");
 		check(std::ranges::max(entered | std::views::values) - std::ranges::min(entered | std::views::values) < 3, "and together");
+
+		// Two of them stop far from their doorway when they should line up: the others wait for them.
+		Squad::Siege uneven(house, 1);
+		uneven.settings.grenades = false;
+		squad = { { 5, { 12, 4 } }, { 6, { 14, 4 } }, { 7, { 4, -8 } }, { 8, { 6, -8 } } };
+		std::map<bool, float> first;  // whether they are the late ones
+		for (float now = 0; now < 60 && first.size() < 2; now += 0.25f) {
+			const auto orders = uneven.Think(squad, player, now);
+			for (auto& soldier : squad) {
+				const auto& order = orders.at(soldier.id);
+				const bool  late = soldier.id > 6;
+				if (late && order.job == Squad::Job::kStack) {
+					soldier.at = { 4, -6 };
+					continue;
+				}
+				const float left = std::hypot(order.place.x - soldier.at.x, order.place.y - soldier.at.y);
+				const float step = std::min(1.0f, 0.25f / std::max(left, 0.01f));
+				soldier.at = { soldier.at.x + (order.place.x - soldier.at.x) * step, soldier.at.y + (order.place.y - soldier.at.y) * step };
+				if (house.RoomAt(soldier.at).id == inside) {
+					first.try_emplace(late, now);
+				}
+			}
+		}
+		check(first.size() == 2 && std::abs(first.at(false) - first.at(true)) <= 2, "the near ones wait for the far ones");
 	}
 
 	{
