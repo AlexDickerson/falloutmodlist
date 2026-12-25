@@ -14,14 +14,22 @@ param(
     [double] $StartMinutes = 5,                    # until the game's window process exists
     [double] $QuietMinutes = 7,                    # without a new line in the recording: loading, or stuck
     [int] $PollSeconds = 5,
+    [string[]] $Saves = @(),                    # save folders to watch; a session must not touch them
     [string] $Logs = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\Fallout4\F4SE')
 )
 $ErrorActionPreference = 'Stop'
 
+function Get-Saves {
+    foreach ($place in $Saves) {
+        Get-ChildItem $place -Recurse -File | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }
+    }
+}
 function Get-Game { Get-Process -Name Fallout4 -ErrorAction Ignore }
 
 if (Get-Game) { Write-Output 'Fallout 4 is already running, so nothing was started.'; exit 1 }
 if (Test-Path $Out) { Write-Output "$Out already exists. Give each session its own folder."; exit 1 }
+
+$savesBefore = @(Get-Saves)     # fails here, before anything starts, if a folder is wrong
 
 $folder = Join-Path $Logs 'AITests'
 $planFile = Join-Path $folder 'plan.txt'
@@ -69,6 +77,10 @@ if (-not $problem) {
     if (-not (Test-Path $copy)) { $problem = 'The game closed without recording anything.' }
     elseif (-not (Select-String -Path $copy -Pattern "^suite\tfinished" -Quiet)) { $problem = 'The game closed before the plan was finished.' }
 }
+$savesAfter = @(Get-Saves)
+$touched = @(@($savesBefore | Where-Object { $_ -notin $savesAfter }) + @($savesAfter | Where-Object { $_ -notin $savesBefore }) |
+    ForEach-Object { $_.Split('|')[0] } | Sort-Object -Unique)
+if ($touched) { $problem = "$problem Save files were added, changed or removed: $($touched -join ', ')".Trim() }
 Write-Output "Took $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes. Recorded in $Out."
 if ($problem) { Write-Output $problem; exit 1 }
 exit 0
