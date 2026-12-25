@@ -1,7 +1,7 @@
 """Damage of attachments, shotgun shells and slugs against armor, and reloads with rounds still in the magazine.
 Needs Console Bridge 0.4.2, which lists the attachments of the gun in hand. The barrel checks need a newer one that also lists
 the damage of the explosion that a round makes.
-Not measured in the real game yet, so their results do not count: whalegun-barrels-2, tina-barrels-2, sg-medium, sg-slug.
+Not measured in the real game yet, so their results do not count: sg-medium, sg-slug.
 
 python check.py --file extra/parts_and_reloads.py ..."""
 import contextlib
@@ -83,11 +83,16 @@ GUNNER = "000B72"        # one of three in the range, GearTest.esp
 
 @contextlib.contextmanager
 def target(game, armor):
-    """A Gunner of the range in this armor, three meters away, with enough health for many hits. No shot ever hit one that
-    was put there with placeatme for this, whatever the reason."""
+    """A Gunner of the range in this armor, three meters away, with enough health for many hits."""
     ref, worn = up_close(game, GUNNER), game.form(*armor)
-    game.run(f"{ref}.removeallitems", f"{ref}.additem {worn} 1", f"{ref}.equipitem {worn}", f"{ref}.modav health 5000", "!wait 1.5")
+    game.run(f"{ref}.removeallitems", "!wait 1", f"{ref}.additem {worn} 1", f"{ref}.modav health 5000", "!wait 1")
     try:
+        for _ in range(4):
+            game.run(f"{ref}.equipitem {worn}", "!wait 1.5")
+            if game.number(f"{ref}.getequipped {worn}"):
+                break
+        else:
+            raise CantTell(f"the Gunner doesn't put on {worn}")
         yield ref
     finally:
         game.run(f"{ref}.modav health -5000", f"{ref}.resethealth", "!wait 0.5")
