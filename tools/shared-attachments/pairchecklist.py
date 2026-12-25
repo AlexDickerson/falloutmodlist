@@ -38,7 +38,7 @@ for f,l in by.items():
         for x in ps: kinds.setdefault({'muzzle':'m','sight':'s','device':'d'}.get(KIND[x[1]],KIND[x[1]]),[]).append(x)
         for q in range(3 if len(kinds)>1 else 2):
             sel=[v[(q*(len(v)//3 or 1)+i)%len(v)] for i,v in enumerate(kinds.values())]
-            series.append(dict(item=kk,subject=', '.join(re.sub(r'^\[.*?\] |^\w+ - ','',x[3]) for x in sel),gun=[info[w[0]][0],'%06X'%w[1]],parts=first_+[[PL,'%06X'%x[2]] for x in sel],poses=['hip','aimed'] if 's' in kinds else ['hip']))
+            series.append(dict(item=kk,subject=', '.join(re.sub(r'^\[.*?\] |^\w+ - ','',x[3]) for x in sel),gun=[info[w[0]][0],'%06X'%w[1]],parts=first_+[[PL,'%06X'%x[2]] for x in sel],poses=(['hip','aimed'] if 's' in kinds else ['hip'])+['side']*(q==0)+['reload']*(q==0 and 'magazine' in kinds and WHICH=='ak')))
 H_='/root/falloutmodlist/tools/'; json.dump(G,open(H_+'game-checks/extra/shared_%s.json'%WHICH,'w'),indent=1); json.dump(series,open(H_+'shared-attachments/%s-pictures.json'%WHICH,'w'),indent=1)
 print(len(G),'guns',sum(len(g['parts']) for g in G),'parts',len(series),'series'); 
 for g in G: print(g['key'],g['first'],len(g['parts']))

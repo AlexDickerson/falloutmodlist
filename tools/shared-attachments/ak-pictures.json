@@ -42,7 +42,9 @@
   ],
   "poses": [
    "hip",
-   "aimed"
+   "aimed",
+   "side",
+   "reload"
   ]
  },
  {
@@ -172,7 +174,8 @@
   ],
   "poses": [
    "hip",
-   "aimed"
+   "aimed",
+   "side"
   ]
  },
  {
@@ -269,7 +272,8 @@
    ]
   ],
   "poses": [
-   "hip"
+   "hip",
+   "side"
   ]
  },
  {
@@ -332,7 +336,8 @@
   ],
   "poses": [
    "hip",
-   "aimed"
+   "aimed",
+   "side"
   ]
  },
  {
@@ -449,7 +454,9 @@
    ]
   ],
   "poses": [
-   "hip"
+   "hip",
+   "side",
+   "reload"
   ]
  },
  {
@@ -556,7 +563,8 @@
    ]
   ],
   "poses": [
-   "hip"
+   "hip",
+   "side"
   ]
  },
  {
@@ -667,7 +675,8 @@
    ]
   ],
   "poses": [
-   "hip"
+   "hip",
+   "side"
   ]
  },
  {
@@ -754,7 +763,8 @@
    ]
   ],
   "poses": [
-   "hip"
+   "hip",
+   "side"
   ]
  },
  {
@@ -846,7 +856,9 @@
   ],
   "poses": [
    "hip",
-   "aimed"
+   "aimed",
+   "side",
+   "reload"
   ]
  },
  {
@@ -960,7 +972,9 @@
   ],
   "poses": [
    "hip",
-   "aimed"
+   "aimed",
+   "side",
+   "reload"
   ]
  },
  {
@@ -1085,7 +1099,8 @@
    ]
   ],
   "poses": [
-   "hip"
+   "hip",
+   "side"
   ]
  },
  {

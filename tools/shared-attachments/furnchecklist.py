@@ -51,5 +51,5 @@ for h in dict.fromkeys(x[0] for x in LIST):
                 g=[by['Guard'][q*3%len(by['Guard'])]] if 'Guard' in by else []
                 ps=[[PL,'%06X'%x[2]] for x in g] if g else first
                 sel=[by[kk][(q*5+hash_)%len(by[kk])] for hash_,kk in enumerate(use) if kk!='Guard']
-                series.append(dict(item=key_,subject=', '.join(re.sub(r'^\[.*?\] ','',x[3]) for x in g+sel),gun=[info[h][0],'%06X'%w[1]],parts=ps+[[PL,'%06X'%x[2]] for x in sel],poses=['hip','aimed'] if q==0 else ['hip']))
+                series.append(dict(item=key_,subject=', '.join(re.sub(r'^\[.*?\] ','',x[3]) for x in g+sel),gun=[info[h][0],'%06X'%w[1]],parts=ps+[[PL,'%06X'%x[2]] for x in sel],poses=['hip','aimed','side'] if q==0 else ['hip']))
 json.dump(G,open(HERE+'game-checks/extra/shared_furniture.json','w'),indent=1); json.dump(series,open('furniture-pictures.json','w'),indent=1); print(len(G),sum(len(g['parts']) for g in G),len(series),series[0])

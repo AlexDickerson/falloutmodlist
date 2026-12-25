@@ -1,0 +1,547 @@
+[
+ {
+  "item": "mags-aac_honeybadger",
+  "subject": "Lancer Systems L5 30rnd Magazine",
+  "gun": [
+   "AAC_HoneyBadger.esp",
+   "000FD7"
+  ],
+  "parts": [
+   [
+    "AAC_HoneyBadger.esp",
+    "000FA8"
+   ],
+   [
+    "AAC_HoneyBadger.esp",
+    "000F9D"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B5E"
+   ]
+  ],
+  "poses": [
+   "side",
+   "reload"
+  ]
+ },
+ {
+  "item": "mags-aac_honeybadger",
+  "subject": "Troy Battlemag 30 Rnd",
+  "gun": [
+   "AAC_HoneyBadger.esp",
+   "000FD7"
+  ],
+  "parts": [
+   [
+    "AAC_HoneyBadger.esp",
+    "000FA8"
+   ],
+   [
+    "AAC_HoneyBadger.esp",
+    "000F9D"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B66"
+   ]
+  ],
+  "poses": [
+   "side"
+  ]
+ },
+ {
+  "item": "mags-combinedarmsexpack",
+  "subject": "Magazine - Magpul M3 30rnd PMAG",
+  "gun": [
+   "CombinedArmsEXPack.esp",
+   "001F1B"
+  ],
+  "parts": [
+   [
+    "CombinedArmsEXPack.esp",
+    "001F13"
+   ],
+   [
+    "CombinedArmsEXPack.esp",
+    "003611"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B78"
+   ]
+  ],
+  "poses": [
+   "side",
+   "reload"
+  ]
+ },
+ {
+  "item": "mags-combinedarmsexpack",
+  "subject": "Magazine - Magpul PMAG 20 GEN M2",
+  "gun": [
+   "CombinedArmsEXPack.esp",
+   "001F1B"
+  ],
+  "parts": [
+   [
+    "CombinedArmsEXPack.esp",
+    "001F13"
+   ],
+   [
+    "CombinedArmsEXPack.esp",
+    "003611"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B86"
+   ]
+  ],
+  "poses": [
+   "side"
+  ]
+ },
+ {
+  "item": "mags-mk18",
+  "subject": "Lancer Systems L5 30rnd Magazine",
+  "gun": [
+   "MK18.esp",
+   "000F9D"
+  ],
+  "parts": [
+   [
+    "MK18.esp",
+    "000FBE"
+   ],
+   [
+    "MK18.esp",
+    "000FB3"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B2E"
+   ]
+  ],
+  "poses": [
+   "side",
+   "reload"
+  ]
+ },
+ {
+  "item": "mags-mk18",
+  "subject": "Troy Battlemag 30 Rnd",
+  "gun": [
+   "MK18.esp",
+   "000F9D"
+  ],
+  "parts": [
+   [
+    "MK18.esp",
+    "000FBE"
+   ],
+   [
+    "MK18.esp",
+    "000FB3"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B3C"
+   ]
+  ],
+  "poses": [
+   "side"
+  ]
+ },
+ {
+  "item": "mags-mw1mike4",
+  "subject": "Magpul M3 30rnd PMAG",
+  "gun": [
+   "MW1Mike4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "MW1Mike4.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B88"
+   ]
+  ],
+  "poses": [
+   "side",
+   "reload"
+  ]
+ },
+ {
+  "item": "mags-mw1mike4",
+  "subject": "Troy Battlemag 30 Rnd",
+  "gun": [
+   "MW1Mike4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "MW1Mike4.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B94"
+   ]
+  ],
+  "poses": [
+   "side"
+  ]
+ },
+ {
+  "item": "mags-mwiim4",
+  "subject": "Magpul M3 30rnd PMAG",
+  "gun": [
+   "MWIIM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "MWIIM4.esp",
+    "0001EA"
+   ],
+   [
+    "MWIIM4.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BAA"
+   ]
+  ],
+  "poses": [
+   "side",
+   "reload"
+  ]
+ },
+ {
+  "item": "mags-mwiim4",
+  "subject": "Troy Battlemag 30 Rnd",
+  "gun": [
+   "MWIIM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "MWIIM4.esp",
+    "0001EA"
+   ],
+   [
+    "MWIIM4.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BB8"
+   ]
+  ],
+  "poses": [
+   "side"
+  ]
+ },
+ {
+  "item": "mags-mwiiiacharlie",
+  "subject": "Magpul M3 30rnd PMAG",
+  "gun": [
+   "MWIIIacharlie.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "MWIIIacharlie.esp",
+    "0000CD"
+   ],
+   [
+    "MWIIIacharlie.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B96"
+   ]
+  ],
+  "poses": [
+   "side",
+   "reload"
+  ]
+ },
+ {
+  "item": "mags-mwiiiacharlie",
+  "subject": "Magpul PMAG 20 GEN M2",
+  "gun": [
+   "MWIIIacharlie.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "MWIIIacharlie.esp",
+    "0000CD"
+   ],
+   [
+    "MWIIIacharlie.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BA8"
+   ]
+  ],
+  "poses": [
+   "side"
+  ]
+ },
+ {
+  "item": "mags-ru556",
+  "subject": "Magpul M3 30rnd EMAG",
+  "gun": [
+   "RU556.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "RU556.esp",
+    "0008CD"
+   ],
+   [
+    "RU556.esp",
+    "00080E"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BBA"
+   ]
+  ],
+  "poses": [
+   "side",
+   "reload"
+  ]
+ },
+ {
+  "item": "mags-ru556",
+  "subject": "Troy Battlemag 30 Rnd",
+  "gun": [
+   "RU556.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "RU556.esp",
+    "0008CD"
+   ],
+   [
+    "RU556.esp",
+    "00080E"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BC4"
+   ]
+  ],
+  "poses": [
+   "side"
+  ]
+ },
+ {
+  "item": "mags-tactical-acr",
+  "subject": "Magpul PMAG 20 GEN M2",
+  "gun": [
+   "Tactical ACR.esp",
+   "00002C"
+  ],
+  "parts": [
+   [
+    "Tactical ACR.esp",
+    "000011"
+   ],
+   [
+    "Tactical ACR.esp",
+    "000058"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B3E"
+   ]
+  ],
+  "poses": [
+   "side",
+   "reload"
+  ]
+ },
+ {
+  "item": "mags-tactical-acr",
+  "subject": "Troy Battlemag 30 Rnd",
+  "gun": [
+   "Tactical ACR.esp",
+   "00002C"
+  ],
+  "parts": [
+   [
+    "Tactical ACR.esp",
+    "000011"
+   ],
+   [
+    "Tactical ACR.esp",
+    "000058"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B46"
+   ]
+  ],
+  "poses": [
+   "side"
+  ]
+ },
+ {
+  "item": "mags-commando",
+  "subject": "Magpul M3 30rnd PMAG",
+  "gun": [
+   "WZXM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "WZXM4.esp",
+    "00005B"
+   ],
+   [
+    "WZXM4.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BC6"
+   ]
+  ],
+  "poses": [
+   "side",
+   "reload"
+  ]
+ },
+ {
+  "item": "mags-commando",
+  "subject": "Magpul PMAG 20 GEN M2",
+  "gun": [
+   "WZXM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "WZXM4.esp",
+    "00005B"
+   ],
+   [
+    "WZXM4.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BD8"
+   ]
+  ],
+  "poses": [
+   "side"
+  ]
+ },
+ {
+  "item": "mags-m16a2",
+  "subject": "Magpul M3 30rnd PMAG",
+  "gun": [
+   "WZXM4.esp",
+   "0001FE"
+  ],
+  "parts": [
+   [
+    "WZXM4.esp",
+    "00019F"
+   ],
+   [
+    "WZXM4.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BC6"
+   ]
+  ],
+  "poses": [
+   "side",
+   "reload"
+  ]
+ },
+ {
+  "item": "mags-m16a2",
+  "subject": "Magpul PMAG 20 GEN M2",
+  "gun": [
+   "WZXM4.esp",
+   "0001FE"
+  ],
+  "parts": [
+   [
+    "WZXM4.esp",
+    "00019F"
+   ],
+   [
+    "WZXM4.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BD8"
+   ]
+  ],
+  "poses": [
+   "side"
+  ]
+ },
+ {
+  "item": "mags-bo24coslo",
+  "subject": "Magpul M3 30rnd PMAG",
+  "gun": [
+   "BO24coslo.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "BO24coslo.esp",
+    "000806"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B68"
+   ]
+  ],
+  "poses": [
+   "side",
+   "reload"
+  ]
+ },
+ {
+  "item": "mags-bo24coslo",
+  "subject": "Troy Battlemag 30 Rnd",
+  "gun": [
+   "BO24coslo.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "BO24coslo.esp",
+    "000806"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B76"
+   ]
+  ],
+  "poses": [
+   "side"
+  ]
+ }
+]
