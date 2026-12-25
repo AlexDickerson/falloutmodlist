@@ -90,6 +90,11 @@ foreach ($i in 1..$Copies) {
     if (Test-Path $trace) { Copy-Item $trace $to }
     if (-not (Test-Path $trace) -or -not (Select-String -Path $trace -Pattern "^suite\tfinished" -Quiet)) { $bad += $i }
 }
+# Shared by all copies, so only a single one's logs can be judged by report.py.
+foreach ($name in 'EnemyAwareness.log', 'AITestRunner.log') {
+    $file = Join-Path $Logs $name
+    if ((Test-Path $file) -and (Get-Item $file).LastWriteTime -ge $started) { Copy-Item $file $(if ($Copies -eq 1) { Join-Path $Out 'copy-1' } else { $Out }) }
+}
 Write-Output "Took $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes. At most $most of $Copies copies ran at once. Recorded in $Out."
 if ($problem) { Write-Output $problem }
 if ($bad) { Write-Output "Not finished: copy $($bad -join ', ')." }
