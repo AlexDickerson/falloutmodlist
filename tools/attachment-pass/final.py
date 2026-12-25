@@ -122,6 +122,10 @@ def build_all():
     # the Spitfire SCAMP is full auto by itself; its own unique part carries the switch
     k=[k for k in O if O[k]['ed']=='00Dakmod_Legendary_Weapon_ScampSpitfire'][0]
     OUTR['OMOD'][k]=omod(k,addkw(props(k),'auto',k))
+    # The Auto-9 burst through the 93R's single-shot animation. That one fires a single round now (animations/fix.py), so
+    # its receiver gets the burst of Select Fire.
+    k=('cwraffica.esp',0xee2)
+    OUTR['OMOD'][k]=omod(k,addkw(auto_from(k),'burst',k),mn(k,'burst'),md(k,'burst'))
     for k in IDLE:
         OUTR['OMOD'][k]=omod(k,[],'Standard',MD['one'])
     k=('combinedarmsnv.esp',0xf9e)     # the automatic keyword for perks came from the other slot
