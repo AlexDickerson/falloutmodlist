@@ -4,7 +4,7 @@ common gun with the receivers its workbench offers; tools/attachment-pass/checkl
 python check.py --file extra/attachments.py ...
 
 Set ATTACHMENTS_PART=2/3 to go through only the second third of the guns, so that several sessions can share the work. The checks
-of single guns run in part 1 only. Attaching goes through the game's own script function, so what the workbench lists isn't covered."""
+of single guns run in part 1 only. ATTACHMENTS_GUNS=AKM looks only at the guns with that name. Attaching goes through the game's own script function, so what the workbench lists isn't covered."""
 import contextlib
 import json
 import os
@@ -16,6 +16,10 @@ from session import MENUS
 
 GUNS = json.loads((Path(__file__).parent / "attachments.json").read_text(encoding="utf-8"))
 PART, PARTS = map(int, os.environ.get("ATTACHMENTS_PART", "1/1").split("/"))
+if only := os.environ.get("ATTACHMENTS_GUNS"):
+    LOOK_AT = [g for g in GUNS if g["name"].lower() == only.lower()]
+else:
+    LOOK_AT = GUNS[PART - 1::PARTS]
 SEMI, BURST, AUTO = "Semi-auto", "3-round burst", "Full auto"       # as Select Fire logs them
 GIVES = {"semi": set(), "auto": {SEMI, AUTO}, "burst": {SEMI, BURST}, "both": {SEMI, BURST, AUTO}, "autoonly": set(), "natburst": set()}
 AUTOMATIC = {"semi": False, "autoonly": True}       # receivers that leave no choice
@@ -122,7 +126,7 @@ def look_at(game, gun):
 
 @check(f"receivers-{PART}-of-{PARTS}", fault=wrong_receivers)
 def receivers(game, kit):
-    guns = GUNS[PART - 1::PARTS]
+    guns = LOOK_AT
     guns = [g for g in guns if g["receivers"]][:faulty["guns"]] if faulty["guns"] else guns
     bad, unclear = [], []
     for gun in guns:
@@ -221,6 +225,10 @@ SMALL = {
     "musket-sniper-barrel": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC851")], None),
     "musket-sniper-barrel-bracket": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC852")], None),
     "plasma-launcher-barrel": (("fallout4.esm", "100AE9"), [("attachpack.esp", "09A46E")], None),
+    "musket-3-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "04455F")], 3),
+    "musket-4-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "044560")], 4),
+    "musket-5-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "0A0667")], 5),
+    "musket-6-cranks": (("fallout4.esm", "01DACF"), [("fallout4.esm", "0A0668")], 6),
     "eg7p-blue-shotgun": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000883")], 40),
     "eg7p-blue-sniper": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000888")], 20),
 }
@@ -250,7 +258,29 @@ def magazine(id, which, parts, wanted):
         return f"The {held['name']} has room for {room}. It came with room for {before['capacity']}."
 
 
+FRESH = [20, 100]       # the smallest and largest magazine that a new EG-7P may come with
+
+
+@contextlib.contextmanager
+def other_sizes(game, kit):
+    right, FRESH[:] = FRESH[:], [9999, 9999]
+    try:
+        yield
+    finally:
+        FRESH[:] = right
+
+
+def fresh(game, kit):
+    """New copies come with random parts. Some had room for 65516 rounds."""
+    low, high = FRESH
+    rooms = [take(game, gun_of("eg7.esp", "000915"))[1]["capacity"] for _ in range(12)]
+    if not all(low <= r <= high for r in rooms):
+        raise Wrong(f"12 new EG-7Ps have room for {rooms}, but it should be {low} to {high}.")
+    return f"12 new EG-7Ps have room for {rooms}."
+
+
 if PART == 1:
+    check("eg7p-fresh", fault=other_sizes)(fresh)
     for id, (which, parts, wanted) in SMALL.items():
         magazine(id, which, parts, wanted)
     shooting("mk12-full-auto", MK12, "auto")

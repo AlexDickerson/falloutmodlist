@@ -9,6 +9,10 @@ nonu=lambda k:[w for w in FW[k] if not uniq(w)and 'TestGun' not in W[w]['ed'] an
 # The Combined Arms AKM sets its fire mode in two slots, so a semi part in one left the other's switch in place. Only its
 # receiver slot does it now; the parts of the other one stay on the guns that have them, and do nothing.
 IDLE={('combinedarmsnv.esp',0x9665),('combinedarmsnv.esp',0x9666)}
+# The Laser Musket's capacitors set how often it can be cranked. That is its magazine, so they stay as they are (Alex).
+CRANK={('fallout4.esm',i) for i in (0x2C0D3,0x4455F,0x44560,0xA0667,0xA0668)}
+for d in (KEEP,CLONE,MAKE,SOFT):
+    for k in CRANK: d.pop(k,None)
 typ={}
 for k,m in KEEP.items(): typ[k]=m
 for k,(s_,m) in MAKE.items(): typ[k]=m
@@ -126,7 +130,7 @@ def build_all():
     for k in FW:
         c=cat(k)
         if c=='receiver':
-            if k in choice: continue
+            if k in choice or k in CRANK: continue
             if k in LEFTP and not C[k]: continue
             retire[k]='conversion' if rconv(k) else 'receiver'
         elif c in('paint','charm','reticle','dial','perk') and k not in CONV: retire[k]=c
