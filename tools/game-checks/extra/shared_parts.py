@@ -10,14 +10,44 @@ import json
 import os
 from pathlib import Path
 
-from attachments import attach, in_hand, take
 from checks import CantTell, Wrong, check
+from session import MENUS
 
 ALL = json.loads((Path(__file__).parent / "shared_parts.json").read_text(encoding="utf-8"))
 only = os.environ.get("SHARED_GUNS")
 GUNS = [g for g in ALL if only in (None, g["plugin"])]
 OURS = "IronManSharedParts.esp"
 broken = {"on": False}
+
+
+# The same as in attachments.py. Importing that file would add its checks to this run.
+def attach(game, gun, part):
+    game.run(f"player.cf \"ObjectReference.AttachModToInventoryItem\" {gun} {game.form(*part)}", "!wait 1")
+
+
+def take(game, gun):
+    """A new one of this gun, in hand. The one before goes, so that a part can't end up on another copy."""
+    form = game.form(gun["plugin"], gun["id"])
+    game.run(f"player.removeitem {form} 99", f"player.additem {form} 1", "!wait 0.7")
+    if "ExamineMenu" in game.state()["menus"]:
+        game.run('cgf "UI.CloseMenu" "ExamineMenu"', "!wait 2")
+    return form, in_hand(game, form)
+
+
+def in_hand(game, form):
+    for _ in range(8):       # some guns, such as the Mk 12, take long to draw
+        s = game.state()
+        if s["paused"] or set(s["menus"]) - MENUS:
+            raise CantTell(f"menus are open: {s['menus']}")
+        if not s["gun"] or s["gun"]["id"] != form:
+            game.run(f"player.equipitem {form}", "!wait 1.5")
+        elif not s["drawn"]:
+            game.run("!press ReadyWeapon", "!wait 1.5")
+        elif s["gun_state"] in game.BUSY:
+            game.run("!wait 1")
+        else:
+            return s["gun"]
+    raise CantTell("it never was in hand and drawn")
 
 
 @contextlib.contextmanager
