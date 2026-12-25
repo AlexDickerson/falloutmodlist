@@ -189,7 +189,7 @@
  ],
  "measure": [
   ["Runs where an enemy heads for your real position before seeing or hearing you","0 of 10","Not measured"],
-  ["Runs where a body in plain view raises the alarm within 10 s of being seen","9 of 10","3 of 3, tested at the outpost"],
+  ["Runs where a body in plain view raises the alarm within 10 s of being seen","9 of 10","7 of 7, tested at the outpost"],
   ["Doors covered 10 s after the alarm","4 or more","Not measured"]
  ],
  "marks": [
@@ -232,9 +232,9 @@
   {"t":[10.4,14],"clock":"10 to 14 s","name":"They punish the reload","state":0,"text":"They hear it and press: a grenade, then E steps in. You still have a way out, by killing one of the two pairs. A rush that leaves enemies behind you costs something, and it stays a choice you can make.","real":[10,14]}
  ],
  "measure": [
-  ["Runs where the enemy you charge falls back to the next room instead of standing still","6 of 10","1 of 1"],
-  ["Time until the door you came through is covered","Under 8 s","6 s, 1 run"],
-  ["Enemies who follow you through that door","1 at most","1 at most, 1 run"]
+  ["Runs where the enemy you charge falls back to the next room instead of standing still","6 of 10","7 of 8"],
+  ["Time until the door you came through is covered","Under 8 s","Under 8 s in 7 of 8"],
+  ["Enemies who follow you through that door","1 at most","1 at most in 8 of 8"]
  ],
  "marks": [
   {"text":"The one you charge leaves by the side door","door":[16,14,16,16],"way":1,"by":6},
