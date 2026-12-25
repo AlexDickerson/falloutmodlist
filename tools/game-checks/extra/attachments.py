@@ -23,6 +23,8 @@ MK12 = "combinedarmsexpack.esp", "001F1B"
 MP5 = "hk_mp5.esp", "000F99"
 FAMAS = "giat_famas.esp", "000FF1"
 FELIN = {"stock semi": "000001", "semi": "000028", "full auto and burst": "000004"}
+# Barrels and capacitors make these automatic, and some copies come with one.
+BY_OTHER_PARTS = {"mica-t6m_emd.esp": ["0001C3"], "t6m_lasercannon.esp": ["000172"], "fallout4.esm": ["0FF995"], "dlcrobot.esm": ["003E07"]}
 faulty = {"guns": None}
 
 
@@ -35,7 +37,7 @@ def receiver(gun, mode):
 
 
 def attach(game, gun, part):
-    game.run(f"player.cf \"AttachModToInventoryItem\" {gun} {game.form(*part)}", "!wait 1")
+    game.run(f"player.cf \"ObjectReference.AttachModToInventoryItem\" {gun} {game.form(*part)}", "!wait 1")
 
 
 def take(game, gun):
@@ -48,7 +50,7 @@ def take(game, gun):
 
 
 def in_hand(game, form):
-    for _ in range(4):
+    for _ in range(8):       # some guns, such as the Mk 12, take long to draw
         s = game.state()
         if s["paused"] or set(s["menus"]) - MENUS:
             raise CantTell(f"menus are open: {s['menus']}")
@@ -97,15 +99,18 @@ def look_at(game, gun):
         wrong.append(f"as it comes it has ammo {held['ammo']} and room for {held['capacity']}")
     found = modes(game, form)
     offered = [GIVES[r["mode"]] for r in gun["receivers"]]
-    if found and found not in offered:
+    allowed = offered or [{{"semi": SEMI, "burst": BURST, "auto": AUTO}[m] for m in gun["modes"]}]      # no receivers: the modes it should have
+    if found and found not in allowed:
         wrong.append(f"as it comes N gives {words(found)}")
-    if not offered and len(gun["modes"]) == 1 and held["automatic"] != (gun["modes"] == ["auto"]):
+    if not offered and len(gun["modes"]) == 1 and gun["id"] not in BY_OTHER_PARTS.get(gun["plugin"], ()) and held["automatic"] != (gun["modes"] == ["auto"]):
         wrong.append(f"as it comes it is {'automatic' if held['automatic'] else 'semi'}, but should be {gun['modes'][0]}")
     for r in gun["receivers"]:
         attach(game, form, (r["plugin"], r["id"]))
         held = in_hand(game, form)
         found = modes(game, form)
-        if found != GIVES[r["mode"]]:
+        if game.form(r["plugin"], r["id"]) not in held["parts"]:
+            wrong.append(f"receiver {r['mode']} ({r['plugin']} {r['id']}) didn't go on the gun")
+        elif found != GIVES[r["mode"]]:
             wrong.append(f"receiver {r['mode']} ({r['plugin']} {r['id']}) gives {words(found)}")
         elif held["automatic"] != AUTOMATIC.get(r["mode"], held["automatic"]):
             wrong.append(f"receiver {r['mode']} ({r['plugin']} {r['id']}) leaves it {'automatic' if held['automatic'] else 'semi'}")
@@ -202,6 +207,10 @@ def felin(game, kit):
         places[name] = sight_place(game, form)
     stock = places["stock semi"]
     off = {n: max(abs(a - b) for a, b in zip(p, stock)) for n, p in places.items()}
+    attach(game, form, (FAMAS[0], FELIN["stock semi"]))
+    again = sight_place(game, form)
+    if max(abs(a - b) for a, b in zip(again, stock)) > 0.1:
+        raise CantTell(f"the place isn't steady: with the same untouched receiver it was {stock} and then {again}")
     if max(off.values()) > 0.1:
         raise Wrong(f"Aiming, the FAMAS FELIN isn't where it is with its own untouched receiver: {places}.")
     return f"Aiming, the FAMAS FELIN sits in the same place with our receivers as with its own untouched one: {places}."
