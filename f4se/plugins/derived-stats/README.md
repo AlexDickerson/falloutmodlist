@@ -19,6 +19,8 @@ Light armor needs Endurance 2, medium 4 and heavy 7. Each missing point takes 2 
 
 How heavy it is goes by the armor rating, averaged over torso, arms and legs: 5 or more is light, 20 medium, 40 heavy. A heavy chest piece alone counts as light. Helmets and power armor don't count.
 
+The item card shows the need through [Item Card Info](../item-card-info), which asks with [DerivedStatsAPI.h](include/DerivedStatsAPI.h).
+
 Other parts of SPECIAL live in their own plugins: [weapon-strength](../weapon-strength) for handling guns and [critical-hits](../critical-hits) for Luck. Health comes from `IronManPlayerHealth.esp` and doesn't depend on Endurance.
 
 ## Settings
@@ -35,7 +37,7 @@ There are no scripts and no ESP. Checked in a disassembly of 1.10.163:
 - The game refills a share of the maximum each second, 6% for humans. A bigger pool would refill faster, and Agility would have nothing left to do. The plugin turns that into a number of points and keeps what combat, chems and perks change.
 - The game remembers each result until a stat it depends on changes, and even saves some. Endurance only had health on its list, so the plugin adds the new ones. After loading a save it makes the game work them out again.
 - When a gun is taken in hand, the game tells the animations how fast to reload: the gun's own speed, which attachments change, times a bonus. The plugin multiplies that number. It only replaces a number that the game or the plugin itself wrote, so another mod that changes it wins.
-- A gun counts as an energy gun if it has the game's laser or plasma keyword, or if it lacks the ballistic keyword and does another type of damage, like the Flamer and the Cryolator.
+- A gun counts as an energy gun if it has the game's laser or plasma keyword, or if it lacks the ballistic and explosive keywords and does another type of damage than physical, like the Flamer and the Cryolator. Rocket launchers count as ballistic.
 - The game can't take points away through the refill, and divides by it. So the refill never goes below half a point per second, and the plugin takes the rest away itself.
 - On Survival the compass uses other settings, which hide enemies. The plugin leaves those alone.
 

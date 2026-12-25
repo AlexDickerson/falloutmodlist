@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <span>
@@ -13,10 +14,8 @@ struct ArmorPiece
 	float         rating{ 0.0f };
 };
 
-// How much armor someone wears: the average over torso, arms and legs. A full set counts as its own rating, a chest piece
-// alone as a fifth of it. Helmets don't count.
-inline float ArmorWorn(std::span<const ArmorPiece> a_pieces)
-{
+// The slots that cover torso, arms and legs, the same as in damage-threshold's Rule.cpp. 33 is the whole body.
+inline constexpr auto ARMOR_PARTS = [] {
 	constexpr auto slots = [](std::initializer_list<int> a_slots) {
 		std::uint32_t mask = 0;
 		for (const int slot : a_slots) {
@@ -24,23 +23,34 @@ inline float ArmorWorn(std::span<const ArmorPiece> a_pieces)
 		}
 		return mask;
 	};
-	// The same slots as in damage-threshold's Rule.cpp. 33 is the whole body.
-	constexpr std::array parts{
+	return std::array{
 		slots({ 33, 36, 41, 54, 55, 56, 57, 58 }),
 		slots({ 33, 34, 37, 42 }),
 		slots({ 33, 35, 38, 43 }),
 		slots({ 33, 39, 44 }),
 		slots({ 33, 40, 45 }),
 	};
+}();
+
+// How much armor someone wears: the average over torso, arms and legs. A full set counts as its own rating, a chest piece
+// alone as a fifth of it. Helmets don't count.
+inline float ArmorWorn(std::span<const ArmorPiece> a_pieces)
+{
 	float sum = 0.0f;
-	for (const auto part : parts) {
+	for (const auto part : ARMOR_PARTS) {
 		for (const auto& piece : a_pieces) {
 			if (piece.slots & part) {
 				sum += piece.rating;
 			}
 		}
 	}
-	return sum / static_cast<float>(parts.size());
+	return sum / static_cast<float>(ARMOR_PARTS.size());
+}
+
+// How many of torso, arms and legs a piece covers, from 0 to 5.
+inline std::size_t PartsCovered(std::uint32_t a_slots)
+{
+	return static_cast<std::size_t>(std::ranges::count_if(ARMOR_PARTS, [&](std::uint32_t a_part) { return (a_slots & a_part) != 0; }));
 }
 
 // What each SPECIAL point gives the player. Knows nothing about the game, so it can be tested without it.

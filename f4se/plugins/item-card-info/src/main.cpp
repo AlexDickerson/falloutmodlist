@@ -2,6 +2,7 @@
 #include "Text.h"
 #include "Wording.h"
 
+#include <DerivedStatsAPI.h>
 #include <GunNoiseAPI.h>
 #include <ItemCardRowsAPI.h>
 #include <ModCredits.h>
@@ -27,6 +28,9 @@ namespace
 
 	// Null without WeaponStrength.
 	WeaponStrength::Function strengthNeeded{ nullptr };
+
+	// Null without DerivedStats.
+	DerivedStats::Function enduranceNeeded{ nullptr };
 
 	// Null without GunNoise.
 	GunNoise::Function shotNoise{ nullptr };
@@ -129,6 +133,11 @@ namespace
 				rows.push_back({ "Electric part", std::format("{:g}", a_electric) });
 			}
 		} else if (a_item->Is(RE::ENUM_FORM_ID::kARMO)) {
+			bool fullSet = false;
+			if (const auto endurance = enduranceNeeded ? enduranceNeeded(a_item, a_instance, &fullSet) : 0.0f; endurance > 0.0f) {
+				// In the label, because the value's field has room for about five letters.
+				rows.push_back({ fullSet ? "Endurance (full set)" : "Endurance", std::format("{:g}", endurance) });
+			}
 			if (a_electric > 0.0f) {
 				rows.push_back({ "Electric Threshold", std::format("{:g}", a_electric) });
 			}
@@ -555,6 +564,10 @@ namespace
 		strengthNeeded = WeaponStrength::Request();
 		if (!strengthNeeded) {
 			REX::WARN("WeaponStrength.dll is missing, so its rows are not shown");
+		}
+		enduranceNeeded = DerivedStats::Request();
+		if (!enduranceNeeded) {
+			REX::WARN("DerivedStats.dll is missing or older than 0.3.0, so the Endurance that armor needs is not shown");
 		}
 		shotNoise = GunNoise::Request();
 		if (!shotNoise) {
