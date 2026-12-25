@@ -4,7 +4,7 @@ common gun with the receivers its workbench offers; tools/attachment-pass/checkl
 python check.py --file extra/attachments.py ...
 
 Set ATTACHMENTS_PART=2/3 to go through only the second third of the guns, so that several sessions can share the work. The checks
-of single guns run in part 1 only. Attaching goes through the game's own script function, so what the workbench lists isn't covered."""
+of single guns run in part 1 only. ATTACHMENTS_GUNS=AKM looks only at the guns with that name. Attaching goes through the game's own script function, so what the workbench lists isn't covered."""
 import contextlib
 import json
 import os
@@ -16,11 +16,19 @@ from session import MENUS
 
 GUNS = json.loads((Path(__file__).parent / "attachments.json").read_text(encoding="utf-8"))
 PART, PARTS = map(int, os.environ.get("ATTACHMENTS_PART", "1/1").split("/"))
-SEMI, BURST, AUTO = "Semi-auto", "3-round burst", "Full auto"       # as Select Fire logs them
-GIVES = {"semi": set(), "auto": {SEMI, AUTO}, "burst": {SEMI, BURST}, "both": {SEMI, BURST, AUTO}, "autoonly": set(), "natburst": set()}
+if only := os.environ.get("ATTACHMENTS_GUNS"):
+    LOOK_AT = [g for g in GUNS if g["name"].lower() == only.lower()]
+else:
+    LOOK_AT = GUNS[PART - 1::PARTS]
+SEMI, AUTO = "Semi-auto", "Full auto"       # as Select Fire logs them
 AUTOMATIC = {"semi": False, "autoonly": True}       # receivers that leave no choice
 MK12 = "combinedarmsexpack.esp", "001F1B"
 MP5 = "hk_mp5.esp", "000F99"
+UMP = "hk_ump.esp", "000FCE"
+M4A1 = "mwiim4.esp", "000001"
+G3 = "g3family.esp", "000F99"
+AUG = "aug-a1.esp", "000FAD"
+B93R = "cwraffica.esp", "000F99"
 FAMAS = "giat_famas.esp", "000FF1"
 FELIN = {"stock semi": "000001", "semi": "000028", "full auto and burst": "000004"}
 # Barrels and capacitors make these automatic, and some copies come with one.
@@ -30,6 +38,15 @@ faulty = {"guns": None}
 
 def gun_of(plugin, id):
     return next(g for g in GUNS if (g["plugin"], g["id"]) == (plugin, id))
+
+
+def burst(gun):
+    return f"{gun['rounds']}-round burst"
+
+
+def gives(gun, mode):
+    """The modes that N goes through on this gun with this receiver."""
+    return {"auto": {SEMI, AUTO}, "burst": {SEMI, burst(gun)}, "both": {SEMI, burst(gun), AUTO}}.get(mode, set())
 
 
 def receiver(gun, mode):
@@ -98,8 +115,8 @@ def look_at(game, gun):
     if held["ammo"] == "00000000" or held["capacity"] < 1:
         wrong.append(f"as it comes it has ammo {held['ammo']} and room for {held['capacity']}")
     found = modes(game, form)
-    offered = [GIVES[r["mode"]] for r in gun["receivers"]]
-    allowed = offered or [{{"semi": SEMI, "burst": BURST, "auto": AUTO}[m] for m in gun["modes"]}]      # no receivers: the modes it should have
+    offered = [gives(gun, r["mode"]) for r in gun["receivers"]]
+    allowed = offered or [{{"semi": SEMI, "burst": burst(gun), "auto": AUTO}[m] for m in gun["modes"]}]      # no receivers: the modes it should have
     if found and found not in allowed:
         wrong.append(f"as it comes N gives {words(found)}")
     if not offered and len(gun["modes"]) == 1 and gun["id"] not in BY_OTHER_PARTS.get(gun["plugin"], ()) and held["automatic"] != (gun["modes"] == ["auto"]):
@@ -110,7 +127,7 @@ def look_at(game, gun):
         found = modes(game, form)
         if game.form(r["plugin"], r["id"]) not in held["parts"]:
             wrong.append(f"receiver {r['mode']} ({r['plugin']} {r['id']}) didn't go on the gun")
-        elif found != GIVES[r["mode"]]:
+        elif found != gives(gun, r["mode"]):
             wrong.append(f"receiver {r['mode']} ({r['plugin']} {r['id']}) gives {words(found)}")
         elif held["automatic"] != AUTOMATIC.get(r["mode"], held["automatic"]):
             wrong.append(f"receiver {r['mode']} ({r['plugin']} {r['id']}) leaves it {'automatic' if held['automatic'] else 'semi'}")
@@ -122,7 +139,7 @@ def look_at(game, gun):
 
 @check(f"receivers-{PART}-of-{PARTS}", fault=wrong_receivers)
 def receivers(game, kit):
-    guns = GUNS[PART - 1::PARTS]
+    guns = LOOK_AT
     guns = [g for g in guns if g["receivers"]][:faulty["guns"]] if faulty["guns"] else guns
     bad, unclear = [], []
     for gun in guns:
@@ -168,9 +185,9 @@ def shooting(id, which, mode):
         attach(game, form, receiver(gun, mode))
         game.hold(form)
         told = []
-        for wanted in sorted(GIVES[mode], reverse=True):
+        for wanted in sorted(gives(gun, mode), reverse=True):
             tap, held = fired(game, gun, mode, wanted)
-            right = {SEMI: (tap, held) == (1, 1), BURST: (tap, held) == (3, 3), AUTO: held >= 5}[wanted]
+            right = {SEMI: (tap, held) == (1, 1), burst(gun): (tap, held) == (gun["rounds"],) * 2, AUTO: held >= 5}[wanted]
             told.append(f"{wanted}: {tap} and {held}")
             if not right:
                 raise Wrong(f"The {gun['name']} with receiver {mode} fired this for a tap and for a second: {'; '.join(told)}.")
@@ -224,6 +241,11 @@ SMALL = {
     "eg7p-blue-shotgun": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000883")], 40),
     "eg7p-blue-sniper": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000888")], 20),
 }
+CRANKS = {2: "02C0D3", 3: "04455F", 4: "044560", 5: "0A0667", 6: "0A0668"}       # the Laser Musket's capacitors
+for n, capacitor in CRANKS.items():
+    SMALL[f"musket-{n}-cranks"] = ("fallout4.esm", "01DACF"), [("fallout4.esm", capacitor)], n
+    # The sniper barrel takes 70% off.
+    SMALL[f"musket-{n}-cranks-sniper-barrel"] = ("fallout4.esm", "01DACF"), [("fallout4.esm", capacitor), ("attachpack.esp", "0FC851")], None
 
 
 def magazine(id, which, parts, wanted):
@@ -250,10 +272,39 @@ def magazine(id, which, parts, wanted):
         return f"The {held['name']} has room for {room}. It came with room for {before['capacity']}."
 
 
+FRESH = [20, 100]       # the smallest and largest magazine that a new EG-7P may come with
+
+
+@contextlib.contextmanager
+def other_sizes(game, kit):
+    right, FRESH[:] = FRESH[:], [9999, 9999]
+    try:
+        yield
+    finally:
+        FRESH[:] = right
+
+
+def fresh(game, kit):
+    """New copies come with random parts. Some had room for 65516 rounds."""
+    low, high = FRESH
+    rooms = [take(game, gun_of("eg7.esp", "000915"))[1]["capacity"] for _ in range(12)]
+    if not all(low <= r <= high for r in rooms):
+        raise Wrong(f"12 new EG-7Ps have room for {rooms}, but it should be {low} to {high}.")
+    return f"12 new EG-7Ps have room for {rooms}."
+
+
 if PART == 1:
+    check("eg7p-fresh", fault=other_sizes)(fresh)
     for id, (which, parts, wanted) in SMALL.items():
         magazine(id, which, parts, wanted)
     shooting("mk12-full-auto", MK12, "auto")
     shooting("mp5-burst", MP5, "burst")
     shooting("mp5-both", MP5, "both")
+    shooting("ump-burst", UMP, "burst")
+    shooting("ump-both", UMP, "both")
+    shooting("m4a1-both", M4A1, "both")
+    shooting("m4a1-burst", M4A1, "burst")
+    shooting("g3-both", G3, "both")
+    shooting("aug-both", AUG, "both")
+    shooting("93r-burst", B93R, "burst")
     check("felin-sights", fault=ordinary_famas)(felin)
