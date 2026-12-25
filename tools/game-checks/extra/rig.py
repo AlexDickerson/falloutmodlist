@@ -48,8 +48,9 @@ def taken_off(game, kit):
 
 # ---------------------------------------------------------------- the window of this copy
 def pid(game):
+    slot = str(game.slots.slot(game.claim, game.copy))      # before state(), because both take the same lock
     with game.slots.state() as (state, _):
-        return state["games"][str(game.slots.slot(game.claim, game.copy))]["process"][0]
+        return state["games"][slot]["process"][0]
 
 
 def keys(game, *codes):
@@ -136,6 +137,18 @@ def panel(game):
 
 
 # ---------------------------------------------------------------- the checks
+# First, because it needs a character who never had a rig: outfit() gives one. A rig that was taken off isn't given again.
+@check("rig-given", fault=taken_off)
+def given(game, kit):
+    """A new character with a gun gets the first rig and wears it."""
+    m4(game)
+    game.reload()
+    game.run("!wait 2")
+    if not game.number(f"player.getequipped {game.form(*SCAVENGER)}"):
+        raise Wrong("A character with a gun doesn't get the first rig.")
+    return "A character with a gun gets the Scavenger's chest rig and wears it."
+
+
 @check("rig-magazines", fault=better_rig)
 def magazines(game, kit):
     outfit(game)
@@ -250,15 +263,3 @@ def panel_key(game, kit):
     if not opened:
         raise Wrong("H in the inventory panel doesn't open the rig screen.")
     return "H in the inventory panel opens the rig screen."
-
-
-# First, because it needs a character who never had a rig: outfit() gives one. A rig that was taken off isn't given again.
-@check("rig-given", fault=taken_off, fresh=True)
-def given(game, kit):
-    """A new character with a gun gets the first rig and wears it."""
-    m4(game)
-    game.reload()
-    game.run("!wait 2")
-    if not game.number(f"player.getequipped {game.form(*SCAVENGER)}"):
-        raise Wrong("A character with a gun doesn't get the first rig.")
-    return "A character with a gun gets the Scavenger's chest rig and wears it."

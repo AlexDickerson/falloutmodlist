@@ -81,6 +81,7 @@
     $("#guns").innerHTML = '<h2>In a fight</h2><div class="in">' + html + "</div>";
   }
 
+  // Not a button: PrismaUI doesn't stretch or center what is in one.
   function cell(c, n) {
     var what = "", label = "", flap = c.own === false ? "added" : "", extra = "";
     if (c.kind === "magazine") {
@@ -109,10 +110,10 @@
       }
     } else {
       extra = " free";
-      what = "<em>" + (data.spare ? "+" : "Room for<br>a pouch") + "</em>";
-      label = "<b>" + (data.spare ? "Add a pouch" : "") + "</b>";
+      what = "<em>" + (data.spare ? "+" : "Free") + "</em>";
+      label = "<b>" + (data.spare ? "Add a pouch" : "Needs a pouch") + "</b>";
     }
-    return '<button class="cell' + extra + (n === at ? " sel" : "") + '" data-cell="' + n + '"><div class="flap">' + flap + '</div><div class="what">' + what + '</div><div class="l">' + label + "</div></button>";
+    return '<div class="cell' + extra + (n === at ? " sel" : "") + '" data-cell="' + n + '"><div class="flap">' + flap + '</div><div class="what">' + what + '</div><div class="l">' + label + "</div></div>";
   }
 
   function drawRig() {
@@ -155,7 +156,7 @@
     $("#pick").innerHTML = "<h2>" + title + '</h2><div class="in"><div class="list">' + html + '</div><div class="note">' + note + "</div></div>";
     $("#pick .list").scrollTop = scroll;
     $("[data-act=remove]").style.display = c.own === false && !data.fight ? "" : "none";
-    $("[data-act=use]").style.display = options.length && !data.fight ? "" : "none";
+    $("[data-act=use]").style.display = $("#choice").style.display = options.length && !data.fight ? "" : "none";
   }
 
   function draw() { drawGuns(); drawRig(); drawChoices(); $(".fight").style.display = data.fight ? "" : "none"; }
@@ -206,7 +207,7 @@
   };
 
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("button");
+    var b = e.target.closest("button, .cell");
     if (!b || !data) return;
     if (b.dataset.act) actions[b.dataset.act]();
     else if (b.dataset.cell) select(Number(b.dataset.cell));

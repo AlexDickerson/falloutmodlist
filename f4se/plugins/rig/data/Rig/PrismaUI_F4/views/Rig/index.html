@@ -12,7 +12,7 @@
 html{font-size:1vw}
 @media(min-aspect-ratio:16/9){html{font-size:1.7778vh}}
 html,body{margin:0;height:100%;overflow:hidden}
-body{color:rgb(var(--g));font-family:Field,Arial,sans-serif;line-height:1.25;user-select:none;-webkit-user-select:none;background:rgba(0,4,0,.75)}
+body{color:rgb(var(--g));font-family:Field,Arial,sans-serif;line-height:1.25;user-select:none;-webkit-user-select:none;background:rgba(0,4,0,.88)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left}
 .cols{display:flex;justify-content:center;gap:1.1rem;padding-top:2.4rem;height:50.2rem}
 .pan{background:rgba(2,9,3,.88);border:.1rem solid rgba(var(--g),.38);display:flex;flex-direction:column}
@@ -39,11 +39,11 @@ svg{display:block;fill:currentColor}
 .line{position:relative;display:flex;justify-content:center;gap:.7rem}
 .line+.line{margin-top:1rem}
 .cell{position:relative;width:8.1rem;height:10.6rem;border:.12rem solid rgba(var(--g),.5);background:rgb(5,26,8);display:flex;flex-direction:column}
-.cell .flap{height:1.1rem;border-bottom:.12rem solid rgba(var(--g),.5);background:rgba(var(--g),.13);text-align:center;font-size:.85rem;color:rgba(var(--g),.85)}
+.cell .flap{height:1.35rem;border-bottom:.12rem solid rgba(var(--g),.5);background:rgba(var(--g),.13);text-align:center;font-size:1rem;line-height:1.2rem}
 .cell .what{flex:1;display:flex;align-items:center;justify-content:center;gap:.25rem}
 .cell .what svg{height:5rem}
 .cell .what .gone{opacity:.22}
-.cell .what em{font-style:normal;font-size:.95rem;text-align:center;color:rgba(var(--g),.6)}
+.cell .what em{font-style:normal;font-size:1.1rem;text-align:center;color:rgba(var(--g),.85)}.cell.free .what em{font-size:1.4rem}
 .cell .l{padding:.2rem .3rem .35rem;text-align:center;font-size:.98rem;height:3.05rem;overflow:hidden}
 .cell .l b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell:hover{background:rgb(8,46,13)}
@@ -69,7 +69,7 @@ svg{display:block;fill:currentColor}
 .opt.off{color:rgba(var(--g),.45)}.opt.off.sel{background:rgba(var(--g),.2)}.opt.off span+span{color:inherit}
 .note{padding-top:.7rem;font-size:1.05rem;line-height:1.4;color:rgba(var(--g),.8)}
 .fight{position:fixed;left:50%;top:.35rem;transform:translateX(-50%);padding:.2rem 1rem;font-size:1.15rem;font-weight:700;background:rgb(var(--g));color:#041004}
-.hints{display:flex;justify-content:center;gap:2rem;width:fit-content;margin:.8rem auto 0;padding:.5rem 1.4rem;background:rgba(2,9,3,.88);font-size:1.3rem;text-transform:uppercase}
+.hints{display:flex;justify-content:center;gap:2rem;width:fit-content;margin:.8rem auto 0;padding:.5rem 1.4rem;background:rgb(2,9,3);font-size:1.3rem;text-transform:uppercase}
 .hints button{text-transform:uppercase}
 .hints b{border:.1rem solid;padding:0 .4rem;margin-right:.45rem}
 </style>
@@ -80,7 +80,7 @@ svg{display:block;fill:currentColor}
 <div class="pan" id="rig"></div>
 <div class="pan" id="pick"></div>
 </div>
-<div class="hints"><span><b>&larr;</b><b>&rarr;</b>Pouch</span><span><b>&uarr;</b><b>&darr;</b>Choice</span><button data-act="use"><b>E</b>Choose</button><button data-act="remove"><b>R</b>Take pouch off</button><button data-act="close"><b>Esc</b>Close</button></div>
+<div class="hints"><span><b>&larr;</b><b>&rarr;</b>Pouch</span><span id="choice"><b>&uarr;</b><b>&darr;</b>Choice</span><button data-act="use"><b>E</b>Choose</button><button data-act="remove"><b>R</b>Take pouch off</button><button data-act="close"><b>Esc</b>Close</button></div>
 <div class="fight" style="display:none">In a fight: only what is on the rig can be used, and it can't be changed</div>
 <script src="rig.js"></script>
 </body>
