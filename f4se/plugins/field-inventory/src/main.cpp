@@ -7,8 +7,10 @@
 #include "PipboyData.h"
 #include "Slots.h"
 
+#include <GunSlotsAPI.h>
 #include <ItemCardRowsAPI.h>
 #include <ModCredits.h>
+#include <RigAPI.h>
 #include <Startup.h>
 
 #include <fstream>
@@ -50,6 +52,8 @@ namespace
 
 	// The rows Item Card Info adds to the game's cards, so that a new one shows up here as well. Null without it.
 	ItemCardRows::Function extraRows{ nullptr };
+
+	RigAPI::Open openRig{ nullptr };  // the rig screen, null without Rig.dll
 
 	std::array<std::uint8_t, 3> HudColor()
 	{
@@ -749,10 +753,10 @@ namespace
 		}
 
 		const auto color = HudColor();
-		return std::format("{{\"list\":{},\"color\":[{},{},{}],\"weight\":{},\"capacity\":{},\"caps\":{},\"limit\":{},\"combat\":{},\"slots\":[{},{},{},{},{}],\"effects\":{{{}}},\"items\":[{}]}}",
+		return std::format("{{\"list\":{},\"color\":[{},{},{}],\"weight\":{},\"capacity\":{},\"caps\":{},\"limit\":{},\"rig\":{},\"combat\":{},\"slots\":[{},{},{},{},{}],\"effects\":{{{}}},\"items\":[{}]}}",
 			listNumber, color[0], color[1], color[2],
 			a_player.GetWeightInContainer(), a_player.GetMaxCarryWeight(), a_player.GetGoldAmount(),
-			limitOn.load(), a_player.IsInCombat(), slotRows[0], slotRows[1], slotRows[2], slotRows[3], slotRows[4], AidEffects(a_player), items);
+			limitOn.load(), openRig != nullptr, a_player.IsInCombat(), slotRows[0], slotRows[1], slotRows[2], slotRows[3], slotRows[4], AidEffects(a_player), items);
 	}
 
 	// The attachments of one stack, for the log: they tell two copies of a gun apart.
@@ -1551,6 +1555,12 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameMark", OnMark, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gamePipboy", [](const char*, void*) { SwitchToPipboy(); }, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameRig", [](const char*, void*) {
+			if (open && openRig) {
+				Close();
+				openRig();
+			}
+		}, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRefresh", [](const char*, void*) {
 			if (open) {
 				SendList();
@@ -1891,6 +1901,7 @@ namespace
 		if (!extraRows) {
 			REX::WARN("ItemCardInfo.dll is missing or older than 0.6.0, so its rows are not shown");
 		}
+		openRig = RigAPI::RequestOpen();
 		REX::INFO("weapon slots {}", limitOn ? "on" : "off");
 		openKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iOpenKey", 122, INI_FILE));
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && openKey != 0) {
@@ -1937,6 +1948,37 @@ namespace
 			break;
 		}
 	}
+}
+
+// See include/GunSlotsAPI.h.
+extern "C" __declspec(dllexport) bool FieldInventory_GunSlots(GunSlots::Add a_add, void* a_context)
+{
+	const auto player = RE::PlayerCharacter::GetSingleton();
+	if (!limitOn || !inGame || !player || !player->inventoryList || !a_add) {
+		return false;
+	}
+	const std::scoped_lock   lock{ slotsLock };
+	const RE::BSAutoReadLock inventoryLock{ player->inventoryList->rwLock };
+	std::array<bool, 3>      done{};
+	for (const auto& item : player->inventoryList->data) {
+		const auto weapon = item.object ? item.object->As<RE::TESObjectWEAP>() : nullptr;
+		if (!weapon || std::ranges::none_of(loadout.slots, [&](const auto& a_slot) { return a_slot && a_slot->form == weapon->GetFormID(); })) {
+			continue;
+		}
+		std::uint32_t stackID = 0;
+		for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++stackID) {
+			const auto slot = loadout.Find(Identify(*weapon, stack->extra.get()));
+			if (!slot || *slot >= done.size() || std::exchange(done[*slot], true)) {
+				continue;
+			}
+			const auto  instance = item.GetInstanceData(stackID);
+			const auto& data = instance ? *static_cast<const RE::TESObjectWEAP::InstanceData*>(instance) : weapon->weaponData;
+			const auto  name = item.GetDisplayFullName(stackID);
+			const GunSlots::Gun gun{ static_cast<std::uint32_t>(*slot), weapon->GetFormID(), data.ammo ? data.ammo->GetFormID() : 0, data.ammoCapacity, name ? name : "" };
+			a_add(a_context, &gun);
+		}
+	}
+	return true;
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.

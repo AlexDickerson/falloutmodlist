@@ -1,8 +1,8 @@
 # Magazines
 
-During a fight, a reload swaps the magazine in the gun for the fullest spare, and the old one keeps the rounds it had left. Loose ammo stays the only item in the inventory. This is the core of the [magazines and rig design](https://claude.ai/artifact/AN7DWcyqW5mMwHcaDLy8jA); the rig and the slow reload come later.
+During a fight, a reload swaps the magazine in the gun for the fullest spare, and the old one keeps the rounds it had left. Loose ammo stays the only item in the inventory. This is the core of the [magazines and rig design](https://claude.ai/artifact/AN7DWcyqW5mMwHcaDLy8jA); the [rig](../rig) sets the number of magazines, and the slow reload comes later.
 
-- Each gun gets 4 spare magazines, or 2 if they hold more than 40 rounds. They are full as long as you carry the ammo.
+- Each gun gets the spare magazines that the worn rig has pouches for. Without `Rig.dll`, or with the weapon slots off, it gets 4, or 2 if they hold more than 40 rounds. They are full as long as you carry the ammo.
 - Tracking starts with combat or with the first shot, so hidden shots count too.
 - The reload key does nothing if every spare is emptier than the magazine in the gun.
 - With no spares left, the gun reloads from loose ammo at normal speed.
@@ -11,7 +11,7 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 - The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is one you used up in this fight. A spare your ammo can't fill isn't shown. With no spares at all, the counter shows 0. `bShowIcons=0` shows their number instead.
 - It only applies to the player.
 
-`F4SE/Plugins/Magazines.ini` sets the numbers. It is read each time a save loads.
+`F4SE/Plugins/Magazines.ini` sets the numbers; `iMagazines=0` switches magazines off, rig or not. It is read each time a save loads.
 
 ## Reloading an empty gun by itself
 
@@ -25,7 +25,7 @@ The base game reloads by itself. The mod [Manual Reload](https://www.nexusmods.c
 
 ## Known limits
 
-- Each ammo type of a gun has its own spares, so carrying two types doubles them. The rig will settle that.
+- Each ammo type of a gun has its own spares, so carrying two types doubles them.
 - Two copies of the same gun share their magazines.
 - A larger magazine attached during a fight keeps the spares at their old size until they are topped up.
 

@@ -3,6 +3,7 @@
 #include "Tracker.h"
 
 #include <AmmoCounter.h>
+#include <RigAPI.h>
 #include <Startup.h>
 
 namespace
@@ -15,6 +16,7 @@ namespace
 	constexpr Tracker::Rounds LARGE_MAGAZINE{ 40 };  // more than this counts as large
 
 	std::unordered_set<RE::TESFormID> looseGuns;  // filled once, before any save loads
+	RigAPI::Magazines                 rigMagazines{ nullptr };  // the worn rig's count, null without Rig.dll
 
 	struct Settings
 	{
@@ -124,8 +126,11 @@ namespace
 		gun.loaded = a_player.GetCurrentAmmoCount(GunIndex());
 		gun.carried = a_player.GetInventoryObjectCount(ammo);
 		if (gun.capacity > 1 && !data.flags.any(RE::WEAPON_FLAGS::kChargingReload) && !looseGuns.contains(gun.weapon)) {
+			const auto             fromRig = rigMagazines ? rigMagazines(gun.weapon, gun.capacity) : -1;
 			const std::scoped_lock lock{ mutex };
-			gun.spares = gun.capacity > LARGE_MAGAZINE ? settings.largeMagazines : settings.magazines;
+			gun.spares = settings.magazines == 0 ? 0 :  // tracking is off
+			             fromRig >= 0           ? static_cast<std::size_t>(fromRig) :
+			             gun.capacity > LARGE_MAGAZINE ? settings.largeMagazines : settings.magazines;
 		}
 		return gun;
 	}
@@ -534,6 +539,8 @@ namespace
 		case F4SE::MessagingInterface::kGameDataReady:
 			if (static bool started = false; a_message->data && !std::exchange(started, true)) {
 				LoadLooseGuns();
+				rigMagazines = RigAPI::RequestMagazines();
+				REX::INFO("the number of magazines comes from {}", rigMagazines ? "the worn rig" : "the ini");
 				LoadSettings();
 				static MenuSink menuSink;
 				if (const auto ui = RE::UI::GetSingleton()) {
@@ -553,6 +560,12 @@ namespace
 			break;
 		}
 	}
+}
+
+// See include/LooseGunsAPI.h.
+extern "C" __declspec(dllexport) bool Magazines_IsLoose(std::uint32_t a_weapon)
+{
+	return looseGuns.contains(a_weapon);
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.

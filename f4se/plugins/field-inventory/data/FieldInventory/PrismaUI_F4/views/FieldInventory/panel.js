@@ -40,7 +40,7 @@
 
   function picture(i) {
     if (i.kind === "Weapons") return i.thrown ? art.gren : !i.gun ? art.blade : i.heavy ? art.mini : i.pistol ? art.pist : art.ak;
-    if (i.kind === "Armor") return covers(i, HEAD) ? art.helm : covers(i, [3, 11]) ? art.vest : art.limb;
+    if (i.kind === "Armor") return covers(i, HEAD) ? art.helm : covers(i, [3, 11, 29]) ? art.vest : art.limb;
     return i.kind === "Ammo" ? art.ammo : i.kind === "Aid" ? art.stim : art.junk;
   }
   function covers(i, bits) { return bits.some(function (b) { return (i.slots >>> b) & 1; }); }
@@ -257,6 +257,7 @@
     data = JSON.parse(json);
     data.items.forEach(function (i, n) { i.row = n; });
     document.documentElement.style.setProperty("--g", data.color.join(","));
+    $("#keys [data-act=rig]").style.display = data.rig ? "" : "none";
     var next = old && sameItem(old), rest = visible();
     if (!next || next.quest) dropping = 0;
     else dropping = Math.min(dropping, next.count);
@@ -625,6 +626,7 @@
     mark: mark,
     floor: function () { if (page !== "map" || !plan()) return; outside = !outside; picked = 0; armed = -1; note = ""; drawPage(); },
     pipboy: function () { call("gamePipboy"); },
+    rig: function () { if (data.rig) call("gameRig"); },
     close: function () { call("gameClose"); }
   };
   function many(by) {
@@ -741,7 +743,7 @@
       }
       return;
     }
-    var key = { 27: "close", 9: "close", 122: "close", 69: "equip", 13: "equip", 82: "drop", 83: "sort", 80: "pipboy", 49: "primary1", 50: "primary2", 88: "unslot" }[e.keyCode];
+    var key = { 27: "close", 9: "close", 122: "close", 69: "equip", 13: "equip", 82: "drop", 83: "sort", 80: "pipboy", 72: "rig", 49: "primary1", 50: "primary2", 88: "unslot" }[e.keyCode];
     if (key) { e.preventDefault(); if (!e.repeat) actions[key](); }
     else if (e.keyCode === 38 || e.keyCode === 40) { e.preventDefault(); step(e.keyCode === 38 ? -1 : 1); }
   });
