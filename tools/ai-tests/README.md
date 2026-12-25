@@ -10,6 +10,15 @@ Tests the enemy AI in the real game, without anyone playing. The [AI Tests plugi
 | `silenced` | The spotter dies before it can shout | Nobody else learns anything |
 | `search` | The player is seen, runs to the control room and disappears | Enemies come in, through both doorways, and search for at least 75 seconds |
 
+These play only when named with `--only`. They check goals: what good enemies would do, agreed on as plays in the killhouse. A goal says `REACHED` or `NOT YET` and never fails a session.
+
+| Scenario | What happens | The goal |
+| --- | --- | --- |
+| `shout`, above | | The others react one after another, over 0.5 to 2.5 s |
+| `hole-up` | The player is seen, runs to the control room and stays | They cover both doorways, wait 8 to 20 s, and come in through both within 2 s |
+| `shoot-and-hide` | Three gunshots in the front yard, then the player slips around the corner | One fires while two others leave the house another way |
+| `chase` | The player is seen and runs out the back to the empty outpost | Somebody follows that far. Shows whether something holds enemies near their place |
+
 ## Run
 
 ```
@@ -32,6 +41,8 @@ The game's AI is partly random, so each scenario runs several times and a check 
 
 ## What it can't show
 
+- What an enemy aims at. `shoot-and-hide` knows who fires, not at what.
+- Real gunfire by the player: a gunshot is only its noise, so nobody is hit.
 - The player is placed and slid along, without footsteps, sneaking or input. How enemies react to the way someone really moves still needs a person.
 - The player can't die and has no gear.
 - Whether it is fun, or looks and sounds right.
