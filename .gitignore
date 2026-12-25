@@ -4,3 +4,5 @@ f4se/vsxmake*/
 f4se/dist/
 f4se/inputs.json
 f4se/plan.json
+__pycache__/
+.pytest_cache/
