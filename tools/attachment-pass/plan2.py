@@ -1,6 +1,6 @@
 from plan1 import *
 ST={2,3,6,7,8,10,29,30,79,83,90,94,65}
-HANDLE={33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,66,70,71,72}
+HANDLE={33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,66}
 TIER=rx(r'harden|advanced|powerful|calibrat|light ?(frame|piercing|weight)|heavy ?frame|^\W*(receiver\W*)?(light|heavy)\W*(receiver)?$|hair|rapid|pierc|penetrat|tuned|optimi|superior|enhanced|tweaked|better|improved|upgrade|special|elite|maximi|boosted|overcharg|exciter|agitator|gamma|beta wave|worn|weather|machining|durab|trials|parts kit|part kit|expertly|refined|restored|condition|recharge|capacitor')
 isreg=lambda k: cat(k)=='receiver'
 uniq=lambda w: W[w]['ed'].startswith(('[Unique]','[Legendary'))
@@ -38,6 +38,22 @@ for w in GUNS:
     for d,inc,_,_ in builds(w):
         if d:
             for k in expand(inc): defuse[k].add(w)
+VIS={67,70,71,72}
+def looks(k):
+    # what ties a part to its own model and animations; never taken from another part
+    return (O[k]['model'],frozenset(O[k]['slots']),frozenset((pid_(q[0]),q[1]) for q in vis(k)))
+def vis(k):
+    out=[]
+    for x in O[k]['r']['pr']:
+        i=struct.unpack_from('<H',x,8)[0]
+        if i in VIS: out.append(((i,),x[12:20]))
+        elif i==31:
+            n=kw(key(O[k]['p'],struct.unpack_from('<I',x,12)[0]))
+            if n.lower().startswith(('anims','g11_anims')) and 'obsolete' not in n.lower(): out.append(((i,),n))
+    return out
+pid_=lambda t:t[0]
+SPECIALKW=('legendary','featureditem','unscrappable')
+def marked(k): return any(z in kw(key(O[k]['p'],struct.unpack_from('<I',x,12)[0])).lower() for x in O[k]['r']['pr'] if struct.unpack_from('<H',x,8)[0]==31 for z in SPECIALKW)
 def score(k,need):
     f=O[k]['full'].lower();e=O[k]['ed'].lower()
     s=3*len(FW[k]&need)
@@ -45,6 +61,8 @@ def score(k,need):
     if re.fullmatch(r'\W*(receiver\W*)?(standard |automatic|semi|auto)?\W*(receiver)?\W*',f): s+=5
     if TIER.search(f): s-=8
     if FW[k]&need and all((ammo_of(k) or wammo(w))!=NAT[w] for w in FW[k]&need): s-=20
+    if any(not uniq(w) for w in defuse[k]&need): s+=15
+    if marked(k): s-=12
     s+=2*len(defuse[k]&need)+bool(C[k])+bool(O[k]['lnam'])
     return s
 KEEP={}      # part -> mode name
@@ -87,7 +105,7 @@ for a,c,gs in comps:
     free=[k for k in P if k not in canset and k not in used and k not in incby and k not in CONV and not LVL(k)]
     def reuse(src,m):
         # the record must fit exactly the guns the source fits
-        cand=[k for k in free if FW[k]==FW[src] and O[k]['mk'] and not O[k]['mods']]
+        cand=[k for k in free if FW[k]==FW[src] and looks(k)==looks(src) and O[k]['mk'] and not O[k]['mods']]
         if m=='burst':
             b=[k for k in P if k not in canset and k not in CONV and k not in MAKE and 'burst' in O[k]['full'].lower() and FW[k]>=FW[src]]
             if b: cand=b;free.extend(x for x in b if x not in free)
@@ -106,10 +124,14 @@ for a,c,gs in comps:
         m=modes_of(k) if 'one' not in wants else 'one'
         t=can.get(m) or [x for v in can.values() for x in v]
         sup=[x for x in t if FW[x]>=FW[k]]
-        same=[x for x in sup if O[x]['model']==O[k]['model'] and set(O[x]['slots'])==set(O[k]['slots'])]
+        same=[x for x in sup if looks(x)==looks(k)]
         if same: CLONE[k]=max(same,key=lambda x:score(x,FW[k]))
         else: SOFT[k]=(KEEP[t[0]],bool(sup))
     for k in c: COMPW[k]=(wants,full)
+# AEK-973: fires its bursts by animation, so no Semi. Its only full auto sat in the 5.45 conversion magazines.
+AEK={O[k]['ed']:k for k in FW if k[0]=='[cod]bo6_aeasy.esp'}
+KEEP[AEK['[Receiver] Standard Burst Receiver']]='natburst'
+CLONE.pop(AEK['[Receiver] Tweaked Burst Receiver']);MAKE[AEK['[Receiver] Tweaked Burst Receiver']]=(AEK['[Receiver] Standard Burst Receiver'],'autoonly')
 if __name__=='__main__':
     print('comps',len(comps),'KEEP',Counter(KEEP.values()),'CLONE',len(CLONE),'SOFT',Counter(SOFT.values()),'MAKE',Counter(m for _,m in MAKE.values()),'NEW',Counter(m for _,m in NEW),'LEFT',len(LEFT),'MISSING',len(MISSING))
     prot=[k for k in FW if isreg(k) and protected(k)];print('protected',len(prot),[O[k]['full'] for k in prot][:120])

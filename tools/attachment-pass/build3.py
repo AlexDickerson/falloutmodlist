@@ -1,8 +1,8 @@
 import sys
 from plan2 import *
 NAME='IronManAttachments.esp'
-MN={'semi':'Semi','auto':'Select - Full Auto','burst':'Select - 3 Round Burst','both':'Select - Full Auto & 3 Round Burst','autoonly':'Full Auto'}
-MD={'semi':'Fires one round per trigger pull.','auto':'Switches between semi and full auto.','burst':'Switches between semi and 3 round burst.','both':'Switches between semi, 3 round burst and full auto.','autoonly':'Fires full auto only.','one':'Standard.'}
+MN={'semi':'Semi','auto':'Select - Full Auto','burst':'Select - 3 Round Burst','both':'Select - Full Auto & 3 Round Burst','autoonly':'Full Auto','natburst':'3 Round Burst'}
+MD={'semi':'Fires one round per trigger pull.','auto':'Switches between semi and full auto.','burst':'Switches between semi and 3 round burst.','both':'Switches between semi, 3 round burst and full auto.','autoonly':'Fires full auto only.','one':'Standard.','natburst':'Fires a 3 round burst per trigger pull.'}
 KWS={'auto':(0x802,),'burst':(0x803,),'both':(0x802,0x803)}
 ORD=[p for p in res]+['selectfire.esp'] if 'selectfire.esp' not in res else list(res)
 DISP={p:info[p][0] for p in res};DISP.setdefault('selectfire.esp','SelectFire.esp')
