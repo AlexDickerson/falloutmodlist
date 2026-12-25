@@ -65,16 +65,17 @@ def attempt(check, game, kit):
         return ("partly" if check.left else "passed"), note
     except Wrong as error:
         return "failed", str(error)
-    except (CantTell, ValueError, KeyError, IndexError, TypeError) as error:
+    except (CantTell, ValueError, KeyError, IndexError, TypeError, OSError) as error:
         return "unknown", f"{type(error).__name__}: {error}" if not isinstance(error, CantTell) else str(error)
 
 
-def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game checks"):
-    """Runs the checks in one copy of the game and returns {id: result}."""
-    results, began = {}, clock()
-    installed = slots.installed()
-    claim, _ = slots.claim(who, f"game checks: {', '.join(c.id for c in chosen)[:80]}", minutes=30)
+def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game checks", wait=0):
+    """Runs the checks in one copy of the game and returns {id: result}. Queues for that copy for up to `wait` minutes."""
+    results = {}
+    claim, _ = slots.claim(who, f"game checks: {', '.join(c.id for c in chosen)[:80]}", minutes=30, wait=wait)
+    began = clock()     # after the wait, so that the logs of the slot's last game don't count
     try:
+        installed = slots.installed()
         if problems := slots.start(claim, ROOM):
             note = f"The game didn't get to the test room: {'; '.join(problems)}."
             say(note)
@@ -121,6 +122,7 @@ def main(argv=None):
     ap.add_argument("--only", help="names of checks, with commas")
     ap.add_argument("--prove", action="store_true", help="also break each thing on purpose, to see whether its check notices")
     ap.add_argument("--file", help="a .py file with more checks")
+    ap.add_argument("--wait", type=float, default=120, help="minutes to queue for a free copy of the game, 120 if left out")
     a = ap.parse_args(argv)
     try:
         extra = load_file(a.file) if a.file else []
@@ -134,7 +136,7 @@ def main(argv=None):
         ap.error(f"{out} already exists; give each session its own folder")
     kit = read_kit(json.loads(Path(a.round).read_text(encoding="utf-8"))) if a.round else []
     slots = Slots(a.slots, json.loads((Path(a.slots) / "config.json").read_text(encoding="utf-8")))
-    report = play(slots, [c for c in CHECKS if c.id in names], kit, out, a.prove, who=a.who)
+    report = play(slots, [c for c in CHECKS if c.id in names], kit, out, a.prove, who=a.who, wait=a.wait)
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     results = list(report["results"].values())

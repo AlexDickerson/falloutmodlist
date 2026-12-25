@@ -10,7 +10,9 @@ Tests the enemy AI in the real game, without anyone playing. The [AI Tests plugi
 | `silenced` | The spotter dies before it can shout | Nobody else learns anything |
 | `search` | The player is seen, runs to the control room and disappears | Enemies come in, through both doorways, and search for at least 75 seconds |
 
-These play only when named with `--only`. They check goals: what good enemies would do, agreed on as plays in the killhouse. A goal says `REACHED` or `NOT YET` and never fails a session.
+Two more play only when named with `--only`, and take a few minutes: `glimpse` (seen for a moment, then gone: they search for at least 75 seconds) and `noise` (a shot and nobody to be seen: everyone gives up within 30 seconds).
+
+The next ones play only when named, too. They check goals: what good enemies would do, agreed on as plays in the killhouse. A goal says `REACHED` or `NOT YET` and never fails a session.
 
 | Scenario | What happens | The goal |
 | --- | --- | --- |

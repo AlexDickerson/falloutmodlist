@@ -2,7 +2,7 @@
 
 Checks a round of the mod list in the real game, so that Alex only gets what a person has to judge. Each check answers one item of the test page and has the same name.
 
-It starts one copy of the game through [game-slots](../game-slots), goes to the test room with a new character, runs console commands and presses real buttons through the [Console Bridge](../../f4se/plugins/console-bridge) (0.4.2 or newer), and closes the game again. It writes one save per slot, `GameCheck1` and so on, into the test profile's own folder, and loads nothing else.
+It starts one copy of the game through [game-slots](../game-slots), goes to the test room with a new character, runs console commands and presses real buttons through the [Console Bridge](../../f4se/plugins/console-bridge) (0.4.3 or newer), and closes the game again. It writes one save per slot, `GameCheck1` and so on, into the test profile's own folder, and loads nothing else.
 
 ```
 python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name
@@ -13,6 +13,7 @@ On Alex's PC, `python` is the one from the Microsoft Store, 3.12.
 - `--round` is the round's file, which says what the test kit holds.
 - `--only health-500,burst-three` runs some of them.
 - `--file my_checks.py` adds the checks in a file of your own, see below. Without `--only`, it runs those, `util-load` and `plugins`.
+- `--wait 120` is how many minutes it queues for a free copy of the game before it gives up with exit code 2. 120 is the default.
 - `--prove` also breaks each thing on purpose, to see whether its check notices. Do this for every new or changed check. Until one has noticed its fault in the real game, its results don't count.
 
 `results.json` has one entry per check, in the form the test page takes:
@@ -56,6 +57,28 @@ def shot(game, kit):
 
 A check is a function that measures one thing and returns a sentence with the numbers. Raise `Wrong` if the list is wrong and `CantTell` if the measurement didn't work. Give it a `fault`, and teach the made-up game in `test_checks.py` the same rule.
 
+## Pictures
+
+For what a person has to judge, such as where a gun sits in the view, `pictures.py` takes pictures from a copy of the game:
+
+```
+python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series series.json --out pictures\name
+```
+
+```json
+[
+ {"item": "pos-forward", "subject": "M1 Garand", "gun": ["M1Garand.esp", "000F99"], "parts": [["M1Garand.esp", "000849"]], "poses": ["hip", "aimed"]},
+ {"item": "fp-armor-arms", "subject": "Metal armor", "gun": ["mwiim4.esp", "000001"], "wear": [["IronManOutfits.esp", "0008D8"]]},
+ {"item": "preview-face-2", "subject": "Classic Metal Helmet", "preview": ["f3metalarmor.esp", "000F9A"]}
+]
+```
+
+- It takes the window of the copy that this call started, never the screen or another window, and doesn't bring it to the front. It needs Pillow, which the Python from the Microsoft Store has on Alex's PC.
+- All pictures of guns are taken at the same spot, at noon under a clear sky, looking up at it. The files are called `<item>--<subject>--<pose>.jpg`, and `notes.txt` says for each what was in hand, with its attachments.
+- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `preview` shows an item as a container does.
+- `parts` are fitted first. Without them, a gun has the random attachments it comes with. `without` names attachments it must not come with, such as a scope that no other part replaces. `wear` goes over the Vault 111 Jumpsuit.
+- Exit code 0: all pictures are there. 2: someone else has the PC. 3: some are missing, and `notes.txt` says why.
+
 ## Good to know
 
 - **Several `check.py` can run at the same time**, each in its own slot. Every plugin that the checks read logs per copy since December 25, 2026. If yours still logs to the shared folder, run it alone.
@@ -65,6 +88,7 @@ A check is a function that measures one thing and returns a sentence with the nu
 - Before each check, the player goes to a clear spot, in first person and facing a wall three meters away. `game.ready(OPEN)` faces 25 m of open floor instead. Next to a workbench, the key that draws a gun uses the workbench.
 - In third person, shots go past a target that is close, and the gun stays in a ready pose (state 5) for about five seconds after a shot. `game.view("Third")` switches to it.
 - All checks with `--prove` take about 25 minutes.
+- After the barrel checks with the Whalegun and Tina's gun, shots went anywhere, although the player looked at the target. `game.reload()` put that right. The cause isn't known: 32 changes between the M4A1 and the HK G3, or 16 fitted parts, did no harm.
 - A new gun brings a few loose rounds. `game.hold` sets the ammo after that.
 - Getting some items, such as the HK G11, opens a view of it on the whole screen and pauses the game. `game.ready()` closes it.
 - In god mode the hit log says 0 health damage.

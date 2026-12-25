@@ -33,6 +33,8 @@ Each gun with parts has its own copy of the weapon data. The game reads the auto
 
 Burst fire is the player's finger, played by the DLL. The game's `AttackBlockHandler` starts automatic fire when the button goes down and ends it when it comes up. In burst mode the DLL keeps the button from it: after the third shot it gets a release, and until then it doesn't hear of one. Shots are counted at the `weaponFire` animation event, where a fourth is held back if the gun is faster than the release. The rules are in `src/Burst.h` and are tested without the game.
 
+In semi-auto, the DLL lets one round through for each pull of the trigger. Now and then, after a switch from full auto, the MP5 got stuck asking for two at every pull, also after a reload. The cause isn't known. The log says `held back a second round` each time. Guns that go on firing in semi-auto while the trigger is held, and gamepads, are left out.
+
 Equipping a gun or changing its parts can bring back the receiver's own mode, so the DLL hooks one call in `AIProcess::SetEquippedItem` and puts the remembered mode back right after. `AmmoSwitch.dll` hooks the same call. Each keeps the target it found and calls it, so they work in either order.
 
 The selector is drawn into the HUD's ammo counter while the game runs, with the code in `shared/AmmoCounter.h` that the Magazines plugin uses too. `HUDMenu.swf` isn't changed.

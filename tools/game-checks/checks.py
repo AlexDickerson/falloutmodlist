@@ -7,6 +7,7 @@ import contextlib
 import math
 import re
 import statistics
+from collections import Counter
 from dataclasses import dataclass
 
 from session import OPEN, CantTell, slope
@@ -190,7 +191,7 @@ def refill(game, kit):
     return f"AP refills {found[1]:.1f} per second at Agility 1 and {found[10]:.1f} at 10 (2 and 11 expected). The maximum stays 100."
 
 
-@check("stats-sprint", fault=settings(fSprintActionPointsDrainMult=0.2))
+@check("stats-sprint", fault=settings(fSprintActionPointsDrainMult=5))
 def sprint(game, kit):
     with game.stats("endurance"):
         game.set(endurance=5)
@@ -416,10 +417,10 @@ def damage_taken(game, gun, ammo, armor=None, wanted=6, seconds=60):
         if not new:
             raise CantTell("no enemy appeared")
         enemy, old, weapon = new[0], len(game.hits()), game.form(*gun)
+        arm = f"{enemy}.removeallitems", f"{enemy}.additem {weapon} 1", f"{enemy}.additem {game.form(*ammo)} 500", f"{enemy}.equipitem {weapon}"
         # Without its factions it leaves the range's own Gunners and Raiders alone.
         game.run(f"{enemy}.removefromallfactions", f"{enemy}.stopcombat", f"{enemy}.setav aggression 0", f"{enemy}.setav confidence 4",
-                 f"{enemy}.removeallitems", f"{enemy}.additem {weapon} 1", f"{enemy}.additem {game.form(*ammo)} 500", f"{enemy}.equipitem {weapon}",
-                 f"{enemy}.setav health 5000", f"{enemy}.startcombat player")
+                 *arm, f"{enemy}.setav health 5000", f"{enemy}.startcombat player")
         shots = {}
         for _ in range(int(seconds / 3)):
             game.run("!wait 3")
@@ -429,7 +430,12 @@ def damage_taken(game, gun, ammo, armor=None, wanted=6, seconds=60):
                     shots.setdefault((h["hit"], h["time"]), []).append(float(h["damage"]))
             if len(shots) >= wanted:
                 return max(0.01, statistics.median(statistics.mean(s) for s in shots.values())), len(shots)
-        raise CantTell(f"the enemy hit the player's body only {len(shots)} times in {seconds} seconds")
+            latest = [h for h in game.hits()[old:] if enemy in h["attacker"] and h["source"] == "gun"][-1:]
+            if latest and weapon not in latest[0]["weapon"]:
+                game.run(*arm)      # it picks up guns that lie in the range
+        did = Counter(f"{h['weapon']} {h['part']}" for h in game.hits()[old:] if enemy in h["attacker"])
+        where = next((f"{a['distance']} away, {'' if a['combat'] else 'not '}in combat" for a in game.actors() if a["id"] == enemy), "gone")
+        raise CantTell(f"the enemy hit the player's body only {len(shots)} times in {seconds} seconds. It is {where}. Its hits: {dict(did) or 'none'}")
     finally:
         game.run(*(f"{e}.disable" for e in new), "player.modav health -20000", "player.resethealth", *(f"{a}.enable" for a in before), "!wait 2")
 
@@ -489,9 +495,9 @@ def shotgun_bare(game, kit):
 def knight(game, kit):
     game.hold(game.form(*G3), game.form(*BIG_AMMO), 300)
     hits, dead = game.shoot(up_close(game, KNIGHT), 35)
-    body = [float(h["damage"]) for h in hits if h["part"] == "torso"]
+    body = [float(h["damage"]) for h in hits if h["part"] != "head"]       # power armor is the same all over
     if not body:
-        raise CantTell("no shot hit the Knight's body")
+        raise CantTell(f"no shot hit the Knight below the head, {game.aimed} degrees off")
     if not dead or not 14 <= len(hits) <= 27:
         raise Wrong(f"The Knight {'died' if dead else 'was still alive'} after {len(hits)} hits with .308, {statistics.median(body):.1f} damage each to the body. It should take about 20.")
     return f"The Knight died after {len(hits)} hits with .308, {statistics.median(body):.1f} damage each to the body."

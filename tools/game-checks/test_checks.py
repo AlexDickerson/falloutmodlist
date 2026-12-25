@@ -37,7 +37,7 @@ class FakeSlots:
             f.write(f"[00:00:00.000] [1] [{level}] {text}\n")
 
     def installed(self): return {"version": "abcd1234", "files": {}}
-    def claim(self, who, what, minutes): return "c1", {}
+    def claim(self, who, what, minutes, wait): return "c1", {}
     def start(self, claim, visit): return []
     def renew(self, claim, minutes): pass
     def stop(self, claim, out): pass
@@ -109,6 +109,7 @@ class FakeSlots:
     def answer(self, line):
         verb, *rest = line.split()
         if verb == "!actors": return self.actors()
+        if verb.endswith(".getpos"): return f"GetPos: {rest[0]} >> {0 if rest[0] == 'x' else 700}.00"
         if verb == "!aim": self.aimed = rest[0]; return f"Chest at {self.distance() + (0 if self.first_person else 250)}"
         if verb.startswith("FF000001."): return self.enemy(verb[9:], rest)
         if verb == "!state": return self.state()
@@ -141,6 +142,7 @@ class FakeSlots:
 
     def player(self, verb, rest):
         if verb == "setpos": self.place[" xy".index(rest[0]) - 1] = float(rest[1])
+        if verb == "getangle": return "GetAngle: Z >> 0.00"
         if verb == "getav": return f"GetActorValue: x >> {self.av[rest[0]]}"
         if verb == "setav": self.av[rest[0]] = float(rest[1])
         elif verb == "modav": self.av[rest[0]] += float(rest[1])
@@ -230,6 +232,21 @@ def test_a_load_that_does_nothing_is_noticed(fake):
         game.reload(sleep=lambda _: None)
 
 
+def test_the_right_number_of_rounds_although_the_game_removes_too_few(fake):
+    answer, short = fake.answer, []
+
+    def stingy(line):
+        verb, *rest = line.split()
+        if verb == "player.removeitem" and not short:
+            short.append(line)
+            line = f"{verb} {rest[0]} 6"
+        return answer(line)
+    fake.answer = stingy
+    fake.items["0001F278"] = 600
+    session.Game(fake, "c1", 0).carry("0001F278", 75)
+    assert short and fake.items["0001F278"] == 75
+
+
 def test_an_error_of_the_check_is_not_a_failure_of_the_list(fake):
     fake.answer = lambda line: "not in this game"
     assert play(fake, ["burst-three"])["burst-three"]["state"] == "unknown"
@@ -269,9 +286,19 @@ def test_the_extra_files_load(my_file):
         assert check.load_file(file)
 
 
+def test_the_series_of_pictures(my_file):
+    import pictures
+    gun = {"item": "pos-forward", "subject": "M1 Garand (.30-06)", "gun": ["M1Garand.esp", "000F99"], "poses": ["hip", "aimed"]}
+    helmet = {"item": "preview-face-2", "subject": "Helmet", "preview": ["f3metalarmor.esp", "000F9A"]}
+    assert pictures.read_series([gun, helmet]) == ["pos-forward--m1-garand-.30-06--hip.jpg", "pos-forward--m1-garand-.30-06--aimed.jpg", "preview-face-2--helmet--preview.jpg"]
+    for wrong in ([gun, gun], [{**gun, "poses": ["sideways"]}], [{**gun, "scope": 1}], [{"item": "x", "subject": "nothing"}]):
+        with pytest.raises(ValueError):
+            pictures.read_series(wrong)
+
+
 def test_the_claim_says_who(fake):
     said = []
-    fake.claim = lambda who, what, minutes: said.append((who, what)) or ("c1", {})
+    fake.claim = lambda who, what, minutes, wait: said.append((who, what)) or ("c1", {})
     check.play(fake, [c for c in checks.CHECKS if c.id == "health-500"], [], fake.tmp / "out", False, say=lambda _: None, clock=lambda: 0, who="My thread")
     assert said == [("My thread", "game checks: health-500")]
 
