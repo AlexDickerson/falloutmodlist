@@ -1,5 +1,6 @@
 #include "Rules.h"
 
+#include <DerivedStatsAPI.h>
 #include <Startup.h>
 
 // How 1.10.163 works out these stats, read from a disassembly of Fallout4.exe:
@@ -467,6 +468,26 @@ namespace
 			break;
 		}
 	}
+}
+
+// See include/DerivedStatsAPI.h.
+extern "C" __declspec(dllexport) float DerivedStats_ArmorNeeded(const RE::TESForm* a_armor, const RE::TBO_InstanceData* a_instance, bool* a_fullSet)
+{
+	const auto armor = a_armor && a_armor->Is(RE::ENUM_FORM_ID::kARMO) ? static_cast<const RE::TESObjectARMO*>(a_armor) : nullptr;
+	const auto current = rules.load();
+	static const auto powerArmor = Keyword(0x04D8A1);
+	if (!armor || !current || current->refillPerMissing <= 0.0f || HasKeyword(*armor, powerArmor)) {
+		return 0.0f;
+	}
+	const auto parts = PartsCovered(armor->bipedModelData.bipedObjectSlots);
+	if (parts == 0) {
+		return 0.0f;
+	}
+	if (a_fullSet) {
+		*a_fullSet = parts < ARMOR_PARTS.size();
+	}
+	const auto instance = static_cast<const RE::TESObjectARMO::InstanceData*>(a_instance);
+	return current->Needed(static_cast<float>((instance ? *instance : armor->armorData).rating));
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.

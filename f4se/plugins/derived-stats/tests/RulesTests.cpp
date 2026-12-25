@@ -40,6 +40,7 @@ int main()
 		check(near(ArmorWorn(std::array{ suit, set, helmet }), 50), "a full set counts as its rating, a helmet as nothing");
 		check(near(ArmorWorn(std::array{ suit, chest }), 10), "a chest piece alone counts as a fifth");
 		check(near(ArmorWorn(std::array{ ArmorPiece{ bit(33), 30 } }), 30), "the body slot covers everything");
+		check(PartsCovered(set.slots) == 5 && PartsCovered(bit(33)) == 5 && PartsCovered(chest.slots) == 1 && PartsCovered(helmet.slots) == 0, "a full set covers all five parts");
 		check(near(ArmorWorn({}), 0) && near(rules.Needed(0), 0), "no armor needs nothing");
 		check(near(rules.Needed(10), 2) && near(rules.Needed(30), 4) && near(rules.Needed(50), 7), "each tier has its need");
 	}

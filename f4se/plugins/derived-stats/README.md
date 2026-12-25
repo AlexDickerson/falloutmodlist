@@ -19,6 +19,8 @@ Light armor needs Endurance 2, medium 4 and heavy 7. Each missing point takes 2 
 
 How heavy it is goes by the armor rating, averaged over torso, arms and legs: 5 or more is light, 20 medium, 40 heavy. A heavy chest piece alone counts as light. Helmets and power armor don't count.
 
+The item card shows the need through [Item Card Info](../item-card-info), which asks with [DerivedStatsAPI.h](include/DerivedStatsAPI.h).
+
 Other parts of SPECIAL live in their own plugins: [weapon-strength](../weapon-strength) for handling guns and [critical-hits](../critical-hits) for Luck. Health comes from `IronManPlayerHealth.esp` and doesn't depend on Endurance.
 
 ## Settings
