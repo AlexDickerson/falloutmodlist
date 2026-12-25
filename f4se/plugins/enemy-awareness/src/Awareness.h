@@ -40,7 +40,8 @@ public:
 		kNone,
 		kDetected,
 		kNoise,
-		kTold
+		kTold,
+		kGuess  // worked out from where the player was seen last
 	};
 
 	struct Report
@@ -56,6 +57,23 @@ public:
 		Point  position;
 		float  time{ 0.0f };
 		Source source{ Source::kNone };
+		Point  heading;  // how the player moved when last seen, units per second. Zero if unknown
+	};
+
+	// A shot or another noise, where it really was.
+	struct Noise
+	{
+		Point place;
+		float time{ 0.0f };
+	};
+
+	struct Member
+	{
+		Report               report;
+		Belief               belief;
+		Belief               sighting;  // the last one that somebody really saw, also when the belief is a guess by now
+		bool                 following{ false };
+		std::optional<Noise> noise;  // the latest
 	};
 
 	struct Shout
@@ -85,18 +103,20 @@ public:
 			enemy.detectedAt = a_player;
 		}
 		if (IsFollowing(enemy, a_player, a_now)) {
-			enemy.belief = { a_player, a_now, Source::kDetected };
+			enemy.belief = enemy.sighting = { a_player, a_now, Source::kDetected, Heading(enemy.belief, a_player, a_now) };
 			return !std::exchange(enemy.following, true);
 		}
 		return std::exchange(enemy.following, false);
 	}
 
 	// A noise or a shot gives a place, but no sight of the player.
-	void Hear(const Report& a_report, const Point& a_place, float a_now)
+	// a_place is what the enemy makes of it, a_source where it really was.
+	void Hear(const Report& a_report, const Point& a_place, float a_now, const Point& a_source)
 	{
 		auto& enemy = Refresh(a_report, a_now);
+		enemy.noise = { a_source, a_now };
 		if (!enemy.following) {
-			enemy.belief = { a_place, a_now, Source::kNoise };
+			enemy.belief = { a_place, a_now, Source::kNoise, {} };
 		}
 	}
 
@@ -171,7 +191,7 @@ public:
 			if (key != a_shouter && enemy.report.group == from.report.group && !enemy.following &&
 				(enemy.belief.source == Source::kNone || enemy.belief.time < from.belief.time) &&
 				Distance(enemy, from.report.position) <= settings.shoutRange) {
-				enemy.belief = { from.belief.position, from.belief.time, Source::kTold };
+				enemy.belief = enemy.sighting = { from.belief.position, from.belief.time, Source::kTold, from.belief.heading };
 				told.push_back(enemy.report.formID);
 			}
 		}
@@ -186,12 +206,31 @@ public:
 			if (IsFollowing(enemy, a_player, a_now)) {
 				return std::nullopt;
 			}
-			if (enemy.belief.source != Source::kNone && enemy.belief.source != Source::kNoise &&
-				(!newest || enemy.belief.time > newest->time)) {
-				newest = enemy.belief;
+			if (IsSighting(enemy.sighting) && (!newest || enemy.sighting.time > newest->time)) {
+				newest = enemy.sighting;
 			}
 		}
 		return newest ? std::optional{ newest->position } : std::nullopt;
+	}
+
+	// A better idea than the place where the player was seen last. Older than anything newly seen or told.
+	void Suspect(Key a_enemy, const Point& a_place)
+	{
+		if (const auto it = enemies.find(a_enemy); it != enemies.end() && !it->second.following) {
+			it->second.belief.position = a_place;
+			it->second.belief.source = Source::kGuess;
+		}
+	}
+
+	static bool IsSighting(const Belief& a_belief) { return a_belief.source == Source::kDetected || a_belief.source == Source::kTold; }
+
+	std::vector<Member> Members() const
+	{
+		std::vector<Member> members;
+		for (const auto& [key, enemy] : enemies) {
+			members.push_back({ enemy.report, enemy.belief, enemy.sighting, enemy.following, enemy.noise });
+		}
+		return members;
 	}
 
 	// Everyone's belief, by form ID, for the log.
@@ -223,6 +262,8 @@ private:
 		Point                detectedAt;
 		bool                 following{ false };  // as of the last look
 		Belief               belief;
+		Belief               sighting;
+		std::optional<Noise> noise;
 		std::optional<float> nextShout;
 		bool                 isRepeat{ false };
 	};
@@ -245,7 +286,7 @@ private:
 			for (const auto& echo : echoes) {
 				if (echo.from.group == a_report.group && a_now - echo.time <= ECHO_SECONDS &&
 					echo.from.position.DistanceTo(a_report.position) <= settings.shoutRange && echo.belief.time >= enemy.belief.time) {
-					enemy.belief = { echo.belief.position, echo.belief.time, Source::kTold };
+					enemy.belief = enemy.sighting = { echo.belief.position, echo.belief.time, Source::kTold, echo.belief.heading };
 				}
 			}
 		}
@@ -258,6 +299,16 @@ private:
 	{
 		return a_enemy.lastDetected && a_now - *a_enemy.lastDetected <= settings.trackSeconds &&
 		       a_enemy.detectedAt.DistanceTo(a_player) <= settings.trackDistance;
+	}
+
+	// Enemies look every second or so. Standing still keeps the last way they went for a moment, not for good.
+	static Point Heading(const Belief& a_before, const Point& a_player, float a_now)
+	{
+		const float passed = a_now - a_before.time;
+		if (a_before.source != Source::kDetected || passed <= 0.0f || passed > 3.0f) {
+			return {};
+		}
+		return { (a_player.x - a_before.position.x) / passed, (a_player.y - a_before.position.y) / passed, 0.0f };
 	}
 
 	static float Distance(const Enemy& a_enemy, const Point& a_place) { return a_enemy.report.position.DistanceTo(a_place); }

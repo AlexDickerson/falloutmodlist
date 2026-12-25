@@ -40,6 +40,39 @@ python modbutton.py --copy "<folder with copies of the mod plugins>" --data "<ga
 
 A mod counts when it shares a target keyword with the gun and goes in a slot that the gun, or another mod for it, has. Mods without a loose item can't be given. Like the other plugins, it lists most gear mods as masters, so rebuild it with them.
 
+## Test kit for a round
+
+The button to the right of the killhouse button gives everything the current test round needs. It only tops up: a second press adds what is missing up to each count, so it also refills ammo. The first press raises carry weight by 5,000 in that save. Items that aren't in the game are counted on screen and named in `Logs\Script\User\TestKit.0.log` when script logging is on.
+
+Its plugin, `IronManTestKit.esp`, needs only the base game and stays the same. Each round gets its own `Scripts\IronManTestKit.pex`, which the game reads when it starts.
+
+A check, or a whole section, in a round's JSON names what it needs:
+
+```
+"kit": [
+  {"plugin": "mwm19.esp", "id": "000800", "label": "M19"},
+  {"plugin": "Munitions - An Ammo Expansion.esl", "id": "000FAF", "count": 200, "label": "9mm rounds"}
+]
+```
+
+- `id` is the ID inside that plugin. A full ID copied from the game works too.
+- `count` is 1 when left out. When two checks name the same item, the larger count counts.
+- Name single items only: a leveled list would give more on every press. Power armor frames can't be carried, so they can't be in a kit.
+- A gun comes as the game would spawn it. To test an attachment, list its loose mod.
+
+```
+python testkit.py --find "P320" --known contents.csv                      find an item's plugin and ID
+python testkit.py --round next-round.json --known contents.csv --check    check the entries
+python testkit.py --round 2026-12-25-0105.json --known contents.csv --out ready    write the round's script
+python testkit.py --button IronManKillhouse.esp --out ready               write the plugin, only if the button changes
+```
+
+`contents.csv` is the item list that `build.py` writes. An item missing from it may still exist, because the list is only as new as the last build.
+
+On a PC without `contents.csv`, leave out `--known`. The script needs Python 3 and, from this folder, `testkit.py`, `build.py`, `pex.py`, `esp.py` and `IronManTestKit.psc`.
+
+Before placing something new in the room, `near.py` lists what already stands near a spot.
+
 ## Rebuild
 
 Do this after any mod is added, removed or updated. The plugins list most gear mods as masters, so **the game will not start with one of them missing**: switch the four GearTest plugins off before changing mods.
@@ -62,7 +95,7 @@ Python 3.10 or later, no packages. The scripts only read the plugin and game fol
 
 - `scan.py` reads the active plugins in load order and keeps the winning version of each item.
 - `build.py` writes `GearTestA.esp`, `GearTestB.esp` and so on, which hold the lockers, split so none passes 250 masters. `GearTest.esp` places them in the room. All are light plugins and load last, in that order.
-- The enemies are the `TARGETS` list in `build.py`, by editor id. Each is a new NPC that uses the real one as its template, except for factions, AI, packages and scripts. Avoid leveled records there: they pick a new rank on every reset.
+- The enemies are the `TARGETS` list in `build.py`, by editor id. Each is a new NPC that uses the real one as its template, except for factions, AI, packages and scripts. Avoid leveled records there: they pick a new rank on every reset. The Brotherhood Knight takes its suit from a copy of the base game's record, because `IronManPowerArmor.esp` puts those soldiers on foot.
 - `pex.py` writes `Scripts/IronManRangeTarget.pex`, the script that freezes and revives them, because the Papyrus compiler isn't part of this setup. `IronManRangeTarget.psc` is the readable version. `check.py` proves the writer by rebuilding one of Bethesda's scripts byte for byte.
 - `ids.json` gives every box, enemy and bench a permanent ID. Saves remember them by ID, so commit this file after a build and never renumber it. A box that was opened in a save keeps its old contents there; run `resetinventory` on it or use a new game.
 - `contents.csv` lists every locker's items. `skipped.csv` lists items left out: records flagged non-playable, and ones named for traps, robots, companions, menus or tests.

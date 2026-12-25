@@ -1,17 +1,27 @@
 # Power Armor Weapons
 
-Only someone in power armor can use the listed weapons. This covers the player, companions and human NPCs, each with its own switch. Super mutants, robots and creatures are exempt.
+Heavy weapons can only be used in power armor, and guns made for human hands can't be used in it. This covers the player, companions and human NPCs, each with its own switch for each rule. Super mutants, robots and creatures are exempt.
 
 - **Player:** equipping one from the Pip-Boy, a favorite or a container is refused with the game's own message, "You must be in Power Armor to equip this." Leaving power armor with one in hand unequips it and shows "Heavy weapon has been unequipped." It stays in the inventory.
 - **Companions and NPCs:** in combat they pick another weapon they carry. One with nothing else fights unarmed, so give placed enemies a second weapon if they can leave their armor. The trade menu refuses to equip one on a companion.
 - Anything else that puts one in someone's hands, such as a script or an old save, is undone right after, at most once every two seconds per person, so that another mod that keeps equipping it can't start a fast loop.
 
+### Small guns in power armor
+
+- **Player:** equipping one in power armor is refused with the game's own message, "You cannot equip this while in Power Armor." Entering power armor with one in hand unequips it. Fists, melee weapons and grenades are always allowed.
+- **Companions and NPCs:** they pick a bigger gun if they carry one and have ammo for it. Without one they keep the small gun, because otherwise they would fight with their fists. So give a power armor soldier a bigger gun.
+
 ## Settings
 
-All three switches are on by default. Change them in MCM, or without MCM in `Data/MCM/Settings/PowerArmorWeapons.ini`:
+All six switches are on by default. Change them in MCM, or without MCM in `Data/MCM/Settings/PowerArmorWeapons.ini`:
 
 ```ini
 [Restrict]
+bPlayer=1
+bCompanions=1
+bNPCs=1
+
+[SmallGuns]
 bPlayer=1
 bCompanions=1
 bNPCs=1
@@ -28,13 +38,19 @@ Open `PowerArmorWeapons.esp` in xEdit. Don't renumber its two form lists or rena
 
 The list holds the rotary guns and heavy launchers in the modlist. Light launchers can be used on foot: the APW, the Enforcer, the M32 and the Handmade Rocket Rifle. The ESP is light and must load after its 10 masters.
 
+### Small guns
+
+`F4SE/Plugins/PowerArmorWeapons_SmallGuns.txt` says which guns are too small for power armor. It names whole families from `IronMan_GunFamilies.txt` (in the GunFamilies folder, made by `tools/gun-families`): pistols, submachine guns, rifles and shotguns. A gun with a line of its own can be `big`, `small` or `small pistol`, which is small unless a stock makes it a rifle. The game's laser, plasma and Institute guns are such pistols; for NPCs they always count as big. Light machine guns, anti-materiel rifles, energy rifles, flamers and launchers can be used.
+
+After adding gun mods, run `tools/power-armor-guns/scan.py`. It lists the guns without a family and those that fire big rounds, and what everyone who starts in power armor carries.
+
 ## How it works
 
-The game asks `ActorEquipManager::CanEquip` before the player equips anything from a menu. That function has a "must be in power armor" answer, but in 1.10.163 it gives it only for armor, so a keyword on the weapon can't do this. The DLL gives the same answer for listed weapons.
+The game asks `ActorEquipManager::CanEquip` before the player equips anything from a menu. That function has answers for "must be in power armor" and "not in power armor", but in 1.10.163 it gives them only for armor, so a keyword on the weapon can't do this. The DLL gives the same answers for listed weapons.
 
 Combat AI doesn't use that function. It keeps a scored list of the weapons an NPC carries, and one function decides whether each is usable at that moment. The DLL hooks all five calls to it and answers no for a barred weapon. Nothing is removed from the inventory, and the answer changes as soon as the NPC enters or leaves power armor.
 
-Equip events catch the rest. The game sends no usable event when someone leaves power armor: it swaps the visible race without a race change, so `TESSwitchRaceCompleteEvent` never fires. Instead, anyone holding a listed weapon is checked twice a second until they put it away. Nobody is checked otherwise.
+Equip events catch the rest. The game sends no usable event when someone leaves power armor: it swaps the visible race without a race change, so `TESSwitchRaceCompleteEvent` never fires. Instead, anyone holding a listed weapon or a small gun is checked twice a second until they put it away. Nobody is checked otherwise.
 
 Needs Address Library for F4SE Plugins. The log is `PowerArmorWeapons.log` in the F4SE log folder, and its first lines say whether the hooks went in and how many weapons are restricted.
 
