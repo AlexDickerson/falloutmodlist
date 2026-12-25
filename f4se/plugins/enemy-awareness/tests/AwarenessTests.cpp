@@ -82,11 +82,11 @@ int main()
 
 	{
 		Awareness awareness;
-		awareness.Hear(nearby, { 1, 2, 3 }, 5);
+		awareness.Hear(nearby, { 1, 2, 3 }, 5, { 1, 2, 3 });
 		check(awareness.BeliefOf(2)->source == Source::kNoise && !awareness.IsFollowing(2, { 1, 2, 3 }, 5), "a noise gives a place only");
 		check(!awareness.LastSeen(seenAt, 6), "a noise isn't a sighting");
 		awareness.Look(nearby, true, seenAt, 7);
-		awareness.Hear(nearby, { 1, 2, 3 }, 7);
+		awareness.Hear(nearby, { 1, 2, 3 }, 7, { 1, 2, 3 });
 		check(awareness.BeliefOf(2)->position == seenAt, "a noise doesn't distract from the player in sight");
 	}
 
@@ -216,6 +216,50 @@ int main()
 		}
 		check(entered.size() == squad.size() && siege.pushedAt.size() == 1, "all go in, in one push");
 		check(std::ranges::max(entered | std::views::values) - std::ranges::min(entered | std::views::values) < 3, "and together");
+	}
+
+	{
+		// A corridor opens onto a yard, and so does the room beside it. The player shot from the yard, straight down the corridor.
+		std::vector<Floor::Triangle> triangles;
+		const auto                   floor = [&](float a_x0, float a_y0, float a_x1, float a_y1) {
+			triangles.push_back({ { { a_x0, a_y0, 0 }, { a_x1, a_y0, 0 }, { a_x1, a_y1, 0 } } });
+			triangles.push_back({ { { a_x0, a_y0, 0 }, { a_x1, a_y1, 0 }, { a_x0, a_y1, 0 } } });
+		};
+		floor(-20, -20, 0, 20);
+		floor(0, -1.5f, 20, 1.5f);
+		floor(4, -12, 16, -2.5f);
+		floor(9.4f, -2.5f, 10.6f, -1.5f);
+		floor(0, -8, 4, -6.8f);
+		const Floor                 house(triangles, { 0, 0, 0 });
+		const Squad::Vec            shot{ -6, 0 };
+		std::vector<Squad::Soldier> squad{ { 1, { 18, 0 } }, { 2, { 12, -6 } }, { 3, { 14, -8 } }, { 4, { 6, -10 } } };
+		const auto                  plan = house.PlanFlank(shot, squad);
+		check(plan && plan->pinner == 1 && plan->runners.size() == 2, "the one who sees the place pins it, two go around");
+		check(!house.PlanFlank(shot, { squad[0], squad[1] }), "two are too few");
+		if (plan) {
+			for (const auto& runner : plan->runners) {
+				check(runner.stops.back().y < -5, "by the other way out");
+			}
+			// They do as they are told, on straight lines.
+			Flank flank(*plan, 0);
+			float now = 0;
+			for (; now < 40 && flank.CurrentState() == Flank::State::kGoing; now += 0.25f) {
+				const auto orders = flank.Think(squad, now);
+				for (auto& soldier : squad) {
+					const auto& order = orders.at(soldier.id);
+					const float left = std::hypot(order.place.x - soldier.at.x, order.place.y - soldier.at.y);
+					const float step = std::min(1.0f, 0.75f / std::max(left, 0.01f));
+					soldier.at = { soldier.at.x + (order.place.x - soldier.at.x) * step, soldier.at.y + (order.place.y - soldier.at.y) * step };
+				}
+			}
+			check(flank.CurrentState() == Flank::State::kThere && flank.CameAt(), "and they get there");
+			Flank alone(*plan, 0);
+			alone.Think({ squad[0] }, 1);
+			check(alone.CurrentState() == Flank::State::kFailed, "unless they die");
+		}
+		const auto through = house.WayAround({ 18, 0 }, { -6, -7.4f }, -1);
+		const auto around = house.WayAround({ 18, 0 }, { -6, -7.4f }, house.RoomAt({ 10, -8 }).id);
+		check(through.size() == 1 && around.size() >= 2 && around.front().y > -2, "a way that keeps out of a room");
 	}
 
 	if (failures == 0) {

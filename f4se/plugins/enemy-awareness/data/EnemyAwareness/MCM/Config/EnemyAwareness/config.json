@@ -182,6 +182,27 @@
       }
     },
     {
+      "type": "switcher",
+      "text": "Pin you down and go around",
+      "help": "Indoors, when you shoot at them and slip out of sight, one keeps an eye on that place and two come at it from another side.",
+      "id": "bPinAndFlank:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Percent of the time",
+      "help": "Lower it for less organized enemies.",
+      "id": "fPinAndFlankPercent:Awareness",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
       "type": "text",
       "text": "Changes apply when you close the pause menu."
     }

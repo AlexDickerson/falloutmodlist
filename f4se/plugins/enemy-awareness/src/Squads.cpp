@@ -18,6 +18,8 @@ namespace
 	constexpr float FLOOR_DISTANCE{ 10.0f };   // meters. A sighting farther from the last floor needs a new one
 	constexpr float REBUILD_SECONDS{ 5.0f };
 	constexpr float SAME_ROOM{ 1.5f };         // meters between two answers for the middle of a room
+	constexpr float SHOT_SECONDS{ 6.0f };      // how fresh a shot has to be for going around to where it came from
+	constexpr float SAME_PLACE{ 5.0f };        // meters. Seen farther from there, the player has moved on
 	constexpr std::size_t MOST_DOORWAYS{ 4 };  // more than that is no room to hole up in
 
 	Vec ToMeters(const Point& a_point) { return { a_point.x / Game::UNITS_PER_METER, a_point.y / Game::UNITS_PER_METER }; }
@@ -49,10 +51,21 @@ namespace
 		}
 	}
 
+	// An order in the game's terms.
+	struct Command
+	{
+		std::string what;  // "watch doorway 2 at", for the log and to tell a new order from a repeated one
+		Vec         place;
+		float       radius{ 0.0f };    // game units
+		bool        now{ false };      // don't wait for the game's next update
+		int         inRoom{ -1 };      // it counts as done only in this room
+		int         notThrough{ -1 };  // the way there may not lead through this room
+	};
+
 	// How an enemy carries out its latest order, for the log. This is how the plan's basic assumption gets measured.
 	struct Progress
 	{
-		Squad::Order order;
+		Command      command;  // nothing for those who stay back
 		float        since{ 0.0f };
 		float        distance{ 0.0f };  // meters, at the start
 		float        left{ 0.0f };
@@ -63,6 +76,11 @@ namespace
 		Vec          place;            // where the enemy is sent: the order's place, or another one near it
 		float        height{ 0.0f };   // game units, for those who stay back
 		std::vector<Vec> tried;
+		std::vector<Vec> stops;           // on the way to the order's place, itself included
+		std::size_t      stop{ 0 };
+		Vec              stoodAt;
+		float            stoodSince{ 0.0f };
+		bool             stood{ false };  // already logged
 	};
 
 	struct Fight
@@ -81,6 +99,11 @@ namespace
 		std::vector<Vec>           hopeless;           // rooms that no plan works for, by their middle
 
 		std::unique_ptr<Squad::Siege> siege;
+		std::optional<Flank>                  flank;
+		std::future<std::optional<FlankPlan>> flankPlan;
+		float                                 shotDone{ -1.0f };  // the time of the last shot that needs no plan any more
+		int                                   flankSeen{ -1 };    // whether they had started coming in, for the log
+
 		Point                         target;
 		std::size_t                   pushes{ 0 };
 		float                         gatherSince{ 0.0f };
@@ -159,8 +182,12 @@ namespace
 			if (newest) {
 				Locate(a_fight, newest->belief, followed);
 			}
-			if (a_fight.siege) {
+			if (a_fight.flank || a_fight.flankPlan.valid()) {
+				GoAround(a_fight, a_soldiers, followed);
+			} else if (a_fight.siege) {
 				Continue(a_fight, a_soldiers, followed);
+			} else if (newest && ShouldGoAround(a_fight, a_soldiers, newest->belief, followed)) {
+				PlanGoingAround(a_fight, a_soldiers);
 			} else if (newest && ShouldStart(a_fight, a_soldiers, newest->belief)) {
 				Start(a_fight, a_soldiers, newest->belief);
 			}
@@ -170,6 +197,7 @@ namespace
 		{
 			REX::INFO("the squad stands down: {}", a_reason);
 			a_fight.siege.reset();
+			a_fight.flank.reset();
 			a_fight.progress.clear();
 			a_fight.health.clear();
 			a_fight.room.reset();
@@ -186,13 +214,13 @@ namespace
 					return;
 				}
 				auto floor = a_fight.building.get();
-				if (!a_fight.siege) {  // a plan keeps the floor it was made on
+				if (!a_fight.siege && !a_fight.flank && !a_fight.flankPlan.valid()) {  // a plan keeps the floor it was made on
 					a_fight.floor = floor->IsValid() ? std::move(floor) : nullptr;
 					a_fight.room.reset();
 					a_fight.roomFrom.reset();
 				}
 			}
-			if (a_fight.siege) {
+			if (a_fight.siege || a_fight.flank || a_fight.flankPlan.valid()) {
 				return;
 			}
 			if (!a_fight.floor || Distance(a_fight.floorAt, at) > FLOOR_DISTANCE) {
@@ -224,10 +252,109 @@ namespace
 
 		bool ShouldStart(const Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Awareness::Belief& a_belief) const
 		{
-			return a_fight.room && a_fight.floor && a_soldiers.size() >= 2 && now - a_fight.roomSince >= SETTLED_SECONDS &&
+			return settings.enabled && a_fight.room && a_fight.floor && a_soldiers.size() >= 2 && now - a_fight.roomSince >= SETTLED_SECONDS &&
 			       now - a_belief.time < STALE_SECONDS && a_belief.time > a_fight.doneWith && a_fight.willing.value_or(true) &&
 			       std::ranges::none_of(a_fight.hopeless, [&](const Vec& a_room) { return Distance(a_room, a_fight.room->center) < SAME_ROOM; }) &&
 			       std::ranges::none_of(a_soldiers, [&](const Soldier& a_soldier) { return a_fight.floor->RoomAt(a_soldier.at).id == a_fight.room->id; });
+		}
+
+		// The latest shot any of them heard. Those who see the player don't get one.
+		static std::optional<Awareness::Noise> LatestShot(const std::vector<Soldier>& a_soldiers)
+		{
+			std::optional<Awareness::Noise> latest;
+			for (const auto& soldier : a_soldiers) {
+				if (const auto& noise = soldier.member.noise; noise && (!latest || noise->time > latest->time)) {
+					latest = noise;
+				}
+			}
+			return latest;
+		}
+
+		// The player shot at them from outside a small room, somebody saw it, and now nobody sees the player.
+		bool ShouldGoAround(Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Awareness::Belief& a_belief, bool a_followed) const
+		{
+			const auto shot = LatestShot(a_soldiers);
+			if (!settings.flank || a_followed || !a_fight.floor || a_soldiers.size() < 3 || !shot || shot->time <= a_fight.shotDone ||
+				now - shot->time > SHOT_SECONDS || std::abs(shot->time - a_belief.time) > SHOT_SECONDS) {
+				return false;
+			}
+			const auto at = ToMeters(shot->place);
+			const auto room = a_fight.floor->RoomAt(at);
+			if (room.id < 0 || Floor::IsClosed(room) || Distance(at, a_fight.floorAt) > FLOOR_DISTANCE * 2 ||
+				std::ranges::any_of(a_soldiers, [&](const Soldier& a_soldier) { return Distance(a_soldier.at, at) < SAME_PLACE; })) {
+				return false;
+			}
+			if (std::uniform_real_distribution{ 0.0f, 1.0f }(randomness) >= settings.flankShare) {
+				a_fight.shotDone = shot->time;
+				REX::INFO("the squad could go around to where the player shot from but won't this time");
+				return false;
+			}
+			return true;
+		}
+
+		void PlanGoingAround(Fight& a_fight, const std::vector<Soldier>& a_soldiers) const
+		{
+			const auto shot = LatestShot(a_soldiers);
+			a_fight.shotDone = shot->time;
+			a_fight.target = shot->place;
+			a_fight.flankPlan = std::async(std::launch::async, [floor = a_fight.floor, target = ToMeters(shot->place), squad = ToSquad(a_fight, a_soldiers)]() {
+				return floor->PlanFlank(target, squad);
+			});
+		}
+
+		void GoAround(Fight& a_fight, const std::vector<Soldier>& a_soldiers, bool a_followed)
+		{
+			if (a_fight.flankPlan.valid()) {
+				if (a_fight.flankPlan.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+					return;
+				}
+				const auto plan = a_fight.flankPlan.get();
+				if (!plan) {
+					REX::INFO("the squad finds no way around to where the player shot from");
+					return;
+				}
+				a_fight.flank.emplace(*plan, now);
+				a_fight.flankSeen = 0;
+				REX::INFO("the squad goes around to ({:.0f}, {:.0f}), where the player shot from: {} go, {} enemies", a_fight.target.x, a_fight.target.y,
+					plan->runners.size(), a_soldiers.size());
+			}
+			const auto target = ToMeters(a_fight.target);
+			for (const auto& soldier : a_soldiers) {
+				const auto& belief = soldier.member.belief;
+				if (soldier.member.following && Distance(ToMeters(belief.position), target) > SAME_PLACE) {
+					End(a_fight, "the player is somewhere else");
+					return;
+				}
+			}
+			const auto orders = a_fight.flank->Think(ToSquad(a_fight, a_soldiers), now);
+			if (a_fight.flank->CameAt() && std::exchange(a_fight.flankSeen, 1) == 0) {
+				REX::INFO("the ones who went around come in");
+			}
+			if (const auto state = a_fight.flank->CurrentState(); state != Flank::State::kGoing) {
+				End(a_fight, state == Flank::State::kFailed ? "nobody gets around to the place" :
+							 a_followed                      ? "they fight the player at close range" :
+															   "the player is gone from there");
+				return;
+			}
+			for (const auto& soldier : a_soldiers) {
+				const auto& order = orders.at(soldier.id);
+				switch (order.job) {
+				case Flank::Job::kPin:
+					Carry(a_fight, soldier, { "pin the place from", order.place, 160.0f });
+					break;
+				case Flank::Job::kGoAround:
+					Carry(a_fight, soldier, { "go around by", order.place, 56.0f, true });
+					break;
+				case Flank::Job::kWait:
+					Carry(a_fight, soldier, { "wait out of sight at", order.place, 56.0f });
+					break;
+				case Flank::Job::kComeIn:
+					Carry(a_fight, soldier, { "come in at", order.place, 70.0f, true });
+					break;
+				default:
+					StayBack(a_fight, soldier);
+				}
+			}
 		}
 
 		void Start(Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Awareness::Belief& a_belief)
@@ -313,32 +440,45 @@ namespace
 				return;
 			}
 			for (const auto& soldier : a_soldiers) {
-				Carry(a_fight, soldier, wanted.at(soldier.id));
+				const auto& order = wanted.at(soldier.id);
+				if (order.job == Job::kFree) {
+					StayBack(a_fight, soldier);
+				} else {
+					const bool enters = order.job == Job::kEnter;
+					Carry(a_fight, soldier,
+						{ std::format("{} doorway {} at", Describe(order.job), order.doorway + 1), order.place, Radius(order.job), enters, enters ? room : -1, enters ? -1 : room });
+				}
 			}
 		}
 
-		void Carry(Fight& a_fight, const Soldier& a_soldier, const Squad::Order& a_order)
+		void Carry(Fight& a_fight, const Soldier& a_soldier, const Command& a_order)
 		{
-			if (a_order.job == Job::kFree) {
-				StayBack(a_fight, a_soldier);
-				return;
-			}
+			constexpr float PASSED{ 2.0f };  // meters from a stop on the way
+
 			auto&      progress = a_fight.progress[a_soldier.id];
 			const auto formID = a_soldier.member.report.formID;
 			auto       left = Distance(a_soldier.at, a_order.place);
-			if (progress.order.job != a_order.job || Distance(progress.order.place, a_order.place) > 0.1f) {
+			if (progress.command.what != a_order.what || Distance(progress.command.place, a_order.place) > 0.1f) {
 				Finish(progress, formID);
 				progress = {};
-				progress.order = a_order;
+				progress.command = a_order;
 				progress.since = now;
 				progress.distance = progress.left = left;
-				progress.place = a_order.place;
+				progress.stops = a_fight.floor->WayAround(a_soldier.at, a_order.place, a_order.notThrough);
+				progress.place = progress.stops.front();
+				progress.stoodAt = a_soldier.at;
+				progress.stoodSince = now;
 				const auto place = ToPoint(a_fight, a_order.place);
-				REX::INFO("{:08X} ordered to {} doorway {} at ({:.0f}, {:.0f}), {:.1f} m away", formID, Describe(a_order.job), a_order.doorway + 1,
-					place.x, place.y, left);
+				REX::INFO("{:08X} ordered to {} ({:.0f}, {:.0f}), {:.1f} m away{}", formID, a_order.what, place.x, place.y, left,
+					progress.stops.size() > 1 ? ", not through the player's room" : "");
+			}
+			if (progress.stop + 1 < progress.stops.size() && Distance(a_soldier.at, progress.stops[progress.stop]) <= PASSED) {
+				progress.place = progress.stops[++progress.stop];
+				progress.tried.clear();
+				progress.height = 0.0f;
 			}
 			const auto key = a_soldier.member.report.enemy;
-			const auto radius = Radius(a_order.job);
+			const auto radius = a_order.radius;
 			auto       place = ToPoint(a_fight, progress.place);
 			if (std::exchange(progress.noPath, false)) {
 				constexpr std::size_t MOST_TRIES{ 3 };
@@ -355,12 +495,14 @@ namespace
 			} else if (progress.height != 0.0f) {
 				place.z = progress.height;
 			}
-			left = Distance(a_soldier.at, progress.place);
-			orders[key] = { place, radius, a_order.job == Job::kEnter };
+			orders[key] = { place, radius, a_order.now || progress.stop > 0 };
+			if (progress.stop + 1 == progress.stops.size()) {
+				left = Distance(a_soldier.at, progress.place);
+			}
 
 			const auto passed = now - progress.since;
-			const bool there = left <= radius / Game::UNITS_PER_METER + 0.2f &&
-			                   (a_order.job != Job::kEnter || a_fight.floor->RoomAt(a_soldier.at).id == a_fight.floor->RoomAt(a_order.place).id);
+			const bool there = left <= radius / Game::UNITS_PER_METER + 0.2f && progress.stop + 1 == progress.stops.size() &&
+			                   (a_order.inRoom < 0 || a_fight.floor->RoomAt(a_soldier.at).id == a_order.inRoom);
 			if (!progress.arrived && there) {
 				progress.arrived = true;
 				REX::INFO("{:08X} is there after {:.1f} s", formID, passed);
@@ -371,6 +513,19 @@ namespace
 			if (!progress.refused && passed > 2.0f && !Orders::IsTaken(key)) {
 				progress.refused = true;
 				REX::INFO("{:08X} can't take orders: {}", formID, Orders::Describe(a_soldier.actor->combatController));
+			}
+			if (progress.arrived || Distance(a_soldier.at, progress.stoodAt) > 0.4f) {
+				progress.stoodAt = a_soldier.at;
+				progress.stoodSince = now;
+				progress.stood = false;
+			} else if (a_order.now && !progress.stood && now - progress.stoodSince > 1.0f) {
+				progress.stood = true;
+				const auto& actor = *a_soldier.actor;
+				REX::INFO("{:08X} stands still for {:.1f} s on the way: gun {}, weapon {}, knocked {}, staggered {}, interacting {}, stance {}, moving {:04X}, {}", formID,
+					now - progress.stoodSince, static_cast<std::uint32_t>(actor.gunState), static_cast<std::uint32_t>(actor.weaponState),
+					static_cast<std::uint32_t>(actor.knockState), static_cast<std::uint32_t>(actor.staggered),
+					static_cast<std::uint32_t>(actor.interactingState), static_cast<std::uint32_t>(actor.stance), static_cast<std::uint32_t>(actor.moveMode),
+					Orders::Describe(a_soldier.actor->combatController));
 			}
 			progress.distance = std::max(progress.distance, left);  // some take a step back first
 			progress.left = left;
@@ -385,7 +540,7 @@ namespace
 			const auto formID = a_soldier.member.report.formID;
 			auto [it, isNew] = a_fight.progress.try_emplace(a_soldier.id);
 			auto& progress = it->second;
-			if (isNew || progress.order.job != Job::kFree) {
+			if (isNew || !progress.command.what.empty()) {
 				Finish(progress, formID);
 				progress = {};
 				progress.noPath = true;
@@ -394,23 +549,27 @@ namespace
 			if (std::exchange(progress.noPath, false)) {
 				const auto at = a_soldier.actor->GetPosition();
 				progress.since = now;
-				progress.order.place = a_soldier.at;
+				progress.place = a_soldier.at;
 				progress.height = at.z;
 				REX::INFO("{:08X} ordered to stay back at ({:.0f}, {:.0f}, {:.0f})", formID, at.x, at.y, at.z);
 			}
 			float nearest = Floor::RADIUS;
-			for (const auto& doorway : a_fight.siege->Doorways()) {
-				nearest = std::min(nearest, Distance(progress.order.place, doorway.inside));
+			if (a_fight.siege) {
+				for (const auto& doorway : a_fight.siege->Doorways()) {
+					nearest = std::min(nearest, Distance(progress.place, doorway.inside));
+				}
+			} else if (a_fight.flank) {
+				nearest = Distance(progress.place, a_fight.flank->plan.target);
 			}
 			const float radius = std::clamp((nearest - OFF_DOORWAY) * Game::UNITS_PER_METER, LEAST, ROOM_TO_MOVE);
-			auto        place = ToPoint(a_fight, progress.order.place);
+			auto        place = ToPoint(a_fight, progress.place);
 			place.z = progress.height;
 			orders[a_soldier.member.report.enemy] = { place, radius };
 		}
 
 		void Finish(const Progress& a_progress, RE::TESFormID a_formID) const
 		{
-			if (a_progress.order.job != Job::kFree && !a_progress.arrived) {
+			if (!a_progress.command.what.empty() && !a_progress.arrived) {
 				REX::INFO("{:08X} never got there: {:.1f} m left after {:.1f} s", a_formID, a_progress.left, now - a_progress.since);
 			}
 		}
@@ -444,7 +603,7 @@ namespace
 void Squads::Set(const Settings& a_settings)
 {
 	settings = a_settings;
-	if (!settings.enabled) {
+	if (!settings.enabled && !settings.flank) {
 		Clear();
 	}
 }
@@ -460,7 +619,7 @@ std::vector<Squads::Suspicion> Squads::Update(RE::PlayerCharacter& a_player, con
 	static float nextThink{ 0.0f };
 
 	std::vector<Suspicion> suspicions;
-	if (!settings.enabled || (a_now < nextThink && nextThink <= a_now + THINK_SECONDS)) {
+	if ((!settings.enabled && !settings.flank) || (a_now < nextThink && nextThink <= a_now + THINK_SECONDS)) {
 		return suspicions;
 	}
 	nextThink = a_now + THINK_SECONDS;
@@ -495,7 +654,7 @@ std::vector<Squads::Suspicion> Squads::Update(RE::PlayerCharacter& a_player, con
 		planner.Think(fights[key], soldiers);
 	}
 	for (auto& [key, fight] : fights) {
-		if (fight.siege && !groups.contains(key)) {
+		if ((fight.siege || fight.flank) && !groups.contains(key)) {
 			Planner::End(fight, "the fight is over");
 		}
 	}

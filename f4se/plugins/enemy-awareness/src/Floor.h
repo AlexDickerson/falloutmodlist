@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Flank.h"
 #include "Squad.h"
 
 #include <functional>
@@ -59,7 +60,7 @@ public:
 	// The nearest other place in the same room, away from all of the ones that were tried. The last of them if there is none.
 	Vec Another(const std::vector<Vec>& a_tried) const
 	{
-		constexpr float APART{ 0.7f };  // meters
+		constexpr float APART{ 1.5f };  // meters. What blocks one place often blocks the one beside it
 
 		const auto& last = a_tried.back();
 		const int   room = RoomAt(a_tried.front()).id;
@@ -67,6 +68,22 @@ public:
 			return label[a_cell] == room && std::ranges::all_of(a_tried, [&](const Vec& a_at) { return Distance(a_at, Center(a_cell)) >= APART; });
 		});
 		return room < 0 || cell < 0 ? last : Center(cell);
+	}
+
+	// The way to a place without setting foot in room a_closed, as stops. Just the place if the shortest way does that.
+	std::vector<Vec> WayAround(const Vec& a_from, const Vec& a_to, int a_closed) const
+	{
+		const int from = Nearest(a_from, 2.0f), to = Nearest(a_to, 2.0f);
+		if (from < 0 || to < 0 || a_closed < 0 || label[from] == a_closed || label[to] == a_closed) {
+			return { a_to };
+		}
+		const auto around = Distances(to, a_closed);
+		if (around[from] >= FAR || Distances(to, -1)[from] >= around[from] - CELL) {
+			return { a_to };
+		}
+		auto stops = Stops(Descend(around, from));
+		stops.back() = a_to;
+		return stops;
 	}
 
 	// The room the player most likely went into: the nearest closed one on foot from where they were last seen, not
@@ -162,6 +179,97 @@ public:
 			it->second = Distances(to, room);
 		}
 		return it->second[from];
+	}
+
+	// Who keeps the place under fire, and who goes around to it, out of its sight and from another side. Empty if nobody
+	// can. Takes some milliseconds.
+	std::optional<FlankPlan> PlanFlank(const Vec& a_target, const std::vector<Squad::Soldier>& a_soldiers) const
+	{
+		constexpr float SIGHT{ 40.0f }, PIN_LEAST{ 4.0f }, PIN_MOST{ 40.0f };
+		constexpr float OPEN_COST{ 2.5f };       // a step in sight of the place counts as this many
+		constexpr float LANE{ 3.0f }, LANE_COST{ 10.0f };  // and one near the pinner's line of fire
+		constexpr float MOST_WALK{ 45.0f }, MOST_LANE{ 5.0f };
+		constexpr float OTHER_SIDE{ 0.77f };     // cosine of 40 degrees between the pinner and the way in
+		constexpr float LEAST_EDGE{ 4.0f };
+
+		const int to = Nearest(a_target, 2.0f);
+		if (to < 0 || a_soldiers.size() < 3) {
+			return std::nullopt;
+		}
+		const auto       target = Center(to);
+		std::vector<char> open(SIZE * SIZE, 0);
+		std::vector<int>  views;
+		for (int cell = 0; cell < SIZE * SIZE; ++cell) {
+			const auto far = Distance(Center(cell), target);
+			open[cell] = walkable[cell] && far <= SIGHT && Clear(Center(cell), target);
+			if (open[cell] && far >= PIN_LEAST && far <= PIN_MOST) {
+				views.push_back(cell);
+			}
+		}
+
+		FlankPlan  plan;
+		const auto toView = Spread(views, [](int) { return true; });
+		float      shortest = MOST_WALK;
+		int        pin = -1;
+		for (const auto& soldier : a_soldiers) {
+			const int   at = Nearest(soldier.at, 2.0f);
+			const float cost = at < 0 ? FAR : toView[at] + 0.1f * Distance(soldier.at, target);
+			if (cost < shortest) {
+				shortest = cost;
+				plan.pinner = soldier.id;
+				pin = Descend(toView, at).back();
+			}
+		}
+		if (pin < 0) {
+			return std::nullopt;
+		}
+		plan.target = target;
+		plan.pin = Center(pin);
+
+		const Vec   line{ plan.pin.x - target.x, plan.pin.y - target.y };
+		const float length = std::hypot(line.x, line.y);
+		const auto  InLane = [&](const Vec& a_at) {
+			const float along = ((a_at.x - target.x) * line.x + (a_at.y - target.y) * line.y) / length;
+			const float aside = std::abs((a_at.x - target.x) * line.y - (a_at.y - target.y) * line.x) / length;
+			return along > 0.0f && along < length + LANE && aside < LANE && Distance(a_at, target) > LANE;
+		};
+		const auto around = Spread({ to }, [](int) { return true; }, [&](int a_next) {
+			return InLane(Center(a_next)) ? LANE_COST : open[a_next] ? OPEN_COST : 1.0f;
+		});
+		std::vector<std::pair<float, FlankPlan::Runner>> able;
+		for (const auto& soldier : a_soldiers) {
+			const int at = soldier.id == plan.pinner ? -1 : Nearest(soldier.at, 2.0f);
+			if (at < 0 || around[at] >= FAR) {
+				continue;
+			}
+			auto path = Descend(around, at);
+			// The last place out of sight before the end.
+			auto edge = path.size();
+			while (edge > 0 && (open[path[edge - 1]] || Distance(Center(path[edge - 1]), target) < LEAST_EDGE)) {
+				--edge;
+			}
+			if (edge == 0) {
+				continue;
+			}
+			path.resize(edge);
+			float walk = 0.0f, lane = 0.0f;
+			for (std::size_t i = 1; i < path.size(); ++i) {
+				const float step = Distance(Center(path[i - 1]), Center(path[i]));
+				walk += step;
+				lane += InLane(Center(path[i])) ? step : 0.0f;
+			}
+			const auto  in = Center(path.back());
+			const Vec   a{ in.x - target.x, in.y - target.y };
+			const float cosine = (a.x * line.x + a.y * line.y) / (std::hypot(a.x, a.y) * length);
+			if (walk <= MOST_WALK && lane <= MOST_LANE && cosine <= OTHER_SIDE) {
+				able.push_back({ around[at], { soldier.id, Stops(path) } });
+			}
+		}
+		std::ranges::sort(able, {}, [](const auto& a_entry) { return a_entry.first; });
+		for (std::size_t i = 0; i < std::min<std::size_t>(able.size(), 2); ++i) {
+			plan.runners.push_back(std::move(able[i].second));
+		}
+		return plan.runners.empty() ? std::nullopt : std::optional{ plan };
 	}
 
 	// A picture for tests: one letter per cell and room, a dot for what can't be walked on.
@@ -306,6 +414,13 @@ private:
 	template <class F>
 	std::vector<float> Spread(const std::vector<int>& a_from, F a_allowed) const
 	{
+		return Spread(a_from, a_allowed, [](int) { return 1.0f; });
+	}
+
+	// a_cost: how much a step to a cell counts for.
+	template <class F, class G>
+	std::vector<float> Spread(const std::vector<int>& a_from, F a_allowed, G a_cost) const
+	{
 		using Entry = std::pair<float, int>;
 		std::vector<float>                                               walk(SIZE * SIZE, FAR);
 		std::priority_queue<Entry, std::vector<Entry>, std::greater<>> open;
@@ -320,13 +435,56 @@ private:
 				continue;
 			}
 			ForNeighbors(at, [&](int a_next, float a_step) {
-				if (cost + a_step < walk[a_next] && a_allowed(a_next)) {
-					walk[a_next] = cost + a_step;
-					open.push({ cost + a_step, a_next });
+				const float then = cost + a_step * a_cost(a_next);
+				if (then < walk[a_next] && a_allowed(a_next)) {
+					walk[a_next] = then;
+					open.push({ then, a_next });
 				}
 			});
 		}
 		return walk;
+	}
+
+	// The way from a cell to where the distances start.
+	std::vector<int> Descend(const std::vector<float>& a_walk, int a_from) const
+	{
+		std::vector<int> path{ a_from };
+		while (a_walk[path.back()] > 0.0f) {
+			int next = path.back();
+			ForNeighbors(path.back(), [&](int a_next, float) { next = a_walk[a_next] < a_walk[next] ? a_next : next; });
+			if (next == path.back()) {
+				break;
+			}
+			path.push_back(next);
+		}
+		return path;
+	}
+
+	// Enough places along a path that someone who takes the shortest way to each of them in turn stays on it.
+	std::vector<Vec> Stops(const std::vector<int>& a_path) const
+	{
+		constexpr float SAME{ 0.95f };
+
+		std::vector<Vec> stops;
+		std::size_t      at = 0;
+		while (at + 1 < a_path.size()) {
+			const auto  walk = Distances(a_path[at], -1);
+			float       along = 0.0f;
+			std::size_t to = at + 1;
+			for (std::size_t i = at + 1; i < a_path.size(); ++i) {
+				along += Distance(Center(a_path[i - 1]), Center(a_path[i]));
+				if (walk[a_path[i]] < SAME * along - CELL) {
+					break;
+				}
+				to = i;
+			}
+			at = to;
+			stops.push_back(Center(a_path[at]));
+		}
+		if (stops.empty()) {
+			stops.push_back(Center(a_path.back()));
+		}
+		return stops;
 	}
 
 	// How far it is to the nearest place that can't be walked on.

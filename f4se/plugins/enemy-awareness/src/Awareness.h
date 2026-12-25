@@ -60,11 +60,19 @@ public:
 		Point  heading;  // how the player moved when last seen, units per second. Zero if unknown
 	};
 
+	// A shot or another noise, where it really was.
+	struct Noise
+	{
+		Point place;
+		float time{ 0.0f };
+	};
+
 	struct Member
 	{
-		Report report;
-		Belief belief;
-		bool   following{ false };
+		Report               report;
+		Belief               belief;
+		bool                 following{ false };
+		std::optional<Noise> noise;  // the latest
 	};
 
 	struct Shout
@@ -101,9 +109,11 @@ public:
 	}
 
 	// A noise or a shot gives a place, but no sight of the player.
-	void Hear(const Report& a_report, const Point& a_place, float a_now)
+	// a_place is what the enemy makes of it, a_source where it really was.
+	void Hear(const Report& a_report, const Point& a_place, float a_now, const Point& a_source)
 	{
 		auto& enemy = Refresh(a_report, a_now);
+		enemy.noise = { a_source, a_now };
 		if (!enemy.following) {
 			enemy.belief = { a_place, a_now, Source::kNoise, {} };
 		}
@@ -218,7 +228,7 @@ public:
 	{
 		std::vector<Member> members;
 		for (const auto& [key, enemy] : enemies) {
-			members.push_back({ enemy.report, enemy.belief, enemy.following });
+			members.push_back({ enemy.report, enemy.belief, enemy.following, enemy.noise });
 		}
 		return members;
 	}
@@ -252,6 +262,7 @@ private:
 		Point                detectedAt;
 		bool                 following{ false };  // as of the last look
 		Belief               belief;
+		std::optional<Noise> noise;
 		std::optional<float> nextShout;
 		bool                 isRepeat{ false };
 	};

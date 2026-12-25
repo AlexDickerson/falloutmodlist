@@ -14,9 +14,10 @@ Three changes to how enemies move have their own switches, and work with separat
 - **Closer cover indoors.** The game rejects new cover within 7.3 m of you, which rules out most of a room. Indoors this is now 3.5 m.
 - **Longer, closer search.** The game gives up soon after losing you, and counts a place as searched once an enemy sees it from 7.3 m, so a room gets a glance from its doorway. They now search for 90 seconds, go back to where they lost you every 15 seconds, and walk up to places indoors. A short glimpse of you is enough for that; a noise alone still gets the game's short search.
 
-One kind of teamwork, with its own switch, so far indoors only and not tried in the game:
+Two kinds of teamwork, each with its own switch, so far indoors only:
 
 - **Covering every way into your room.** When you go into a room and stay there, the enemies who fight you together watch its doorways, two at each, and the rest stay back. After 5 to 11 seconds, or longer if you hit one of them, they line up beside the doorways and go in through all of them at once. If they lost you before you got there, they pick the nearest room on the way you were going. They can be wrong. It takes at least two enemies, outside the room, and a room of up to 160 square meters with one to four doorways. A slider sets in how many fights they do this.
+- **Pinning you down and going around.** When you shoot at them from the open and slip out of sight, the one with the best view of that place stays on it. Two others go around to it by a way you can't see from there and that keeps out of the first one's line of fire, wait for each other, and come in together. They only know where you shot from, not where you went. It takes at least three enemies, and somebody has to have seen you around the time of the shot. Any other loud noise counts as a shot. A slider sets how often they do this. Not tried in the game yet.
 
 All numbers are first drafts. The Enemy Awareness page in MCM changes them, and its first switch brings back the game's own awareness. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\EnemyAwareness.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\EnemyAwareness\settings.ini`.
 
