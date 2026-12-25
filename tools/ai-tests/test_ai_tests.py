@@ -78,13 +78,13 @@ class Recording:
         self.folder, self.trace, self.log = folder, ["suite\tstarted\t2026-01-01 12:00:00.000"], ["[12:00:00.000] [ 1] [I] EnemyAwareness v0.3.0"]
         self.runs = 0
 
-    def run(self, name, seconds, steps=(), at=None, flags=None, log=(), end="done", clock="12:10:00.000"):
+    def run(self, name, seconds, steps=(), at=None, flags=None, log=(), end="done", clock="12:10:00.000", player=lambda t: (0, 0)):
         self.runs += 1
         self.trace.append(f"run\t{self.runs}\t{name}\t2026-01-01 {clock}")
         self.trace += [f"step\t{t:.2f}\t{s}" for t, s in steps]
         for i in range(int(seconds * 10)):
             t = i / 10
-            self.trace.append(f"player\t{t:.2f}\t0\t0\t0")
+            self.trace.append("player\t%.2f\t%.0f\t%.0f\t0\t90" % (t, *(v * M for v in player(t))))
             for e, spot in enumerate(SPOTS):
                 x, y = at(e, t) if at and at(e, t) else spot[1:3]
                 self.trace.append(f"enemy\t{t:.2f}\t{FIRST + e:X}\t{x * M:.0f}\t{y * M:.0f}\t0\t{(flags(e, t) if flags else '') or '-'}\t90")
@@ -324,6 +324,32 @@ def test_chase(rec):
 
 def test_chase_that_stops(rec):
     assert play(rec, "chase", {6: walk((5, 29, 10.4), (20, 42, 14))}) == ["NOT YET"]
+
+
+RUSH = walk((2, 7.6, 10), (4, 12, 10.3), (5, 12, 12.6))
+
+
+def rush(rec, ways):
+    rec.run("rush", 45, [(0, "place")], at=lambda e, t: ways[e](t) if e in ways else None, flags=fights(e3=3, e1=3), player=RUSH).judge()
+    return rec.goals
+
+
+def test_rush(rec):
+    leaves = walk((6, 13, 15), (9, 18, 15))
+    covers = walk((6, 17, 10), (9, 14, 10))
+    assert rush(rec, {3: leaves, 1: covers}) == ["REACHED"] * 3
+    assert rush(rec, {})[:2] == ["NOT YET"] * 2
+
+
+def test_last_two(rec):
+    kills = [(0, "place"), (0.3, "until reached"), *[(5, f"console {{{e:X}}}.kill") for e in range(0x805, 0x80A)]]
+    to = {5: walk((6, 28, 10), (16, 47, 8)), 6: walk((16, 28, 10), (26, 47, 12))}
+
+    def flags(e, t):
+        return "CF" if (e == 6 and 5 < t <= 16) or (e == 5 and 16 < t < 27) else "C" if e < 7 and t > 1 else ""
+
+    assert play(rec, "last-two", to, 75, kills, flags) == ["REACHED"] * 3
+    assert play(rec, "last-two", {}, 75, kills, flags)[0] == "NOT YET"
 
 
 def test_a_goal_not_reached_is_no_failure(rec, monkeypatch, capsys):

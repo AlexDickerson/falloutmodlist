@@ -234,7 +234,7 @@ LAST_TWO = (5, 6)                                       # north-east room and th
 
 
 def two_left(run):
-    return next(t for t, text in run.steps if text.startswith("wait 70"))
+    return max(t for t, text in run.steps if text.endswith(".kill"))
 
 
 def home_at(run, enemy):
@@ -271,12 +271,12 @@ def outpost_holds(run):
 
 
 RUSHED = 3                                              # who stands in the north-west room
-NORTH_WEST = (10, 11, 16, 17)
+RUSH_END = (12, 12.6)                                   # where the player stops
 
 
 def rushed_at(run):
-    """When the player is in the north-west room: the first step after the way in."""
-    return next(t for t, text in run.steps if text.startswith("wait 40"))
+    """When the player gets to their place in the north-west room. The trace has no line for a move or a wait."""
+    return next(t for t, x, y in run.player if math.dist((x, y), (RUSH_END[0] * M, RUSH_END[1] * M)) < 0.5 * METER)
 
 
 def gives_ground(run):
@@ -376,7 +376,7 @@ SCENARIOS = {
                                [Check("One keeps firing while two others leave the house another way", pin_and_flank, 0.7, goal=True)],
                                5, somebody_fights, usual=False),
     "rush": Scenario("The player storms through the front door into the north-west room, where one enemy stands, and stays there.",
-                     [place(7.6, 10, 90), "wait 2", *move((10.6, 10), (12, 10.3), (12, 12.6)), "wait 40"],
+                     [place(7.6, 10, 90), "wait 2", *move((10.6, 10), (12, 10.3), RUSH_END), "wait 40"],
                      [Check("The one in the room gives it up and leaves by the other door", gives_ground, 0.6, goal=True),
                       Check("The door the player used is covered within 8 s", shut_behind, 0.7, goal=True),
                       Check("At most one follows through that door", few_follow, 0.7, goal=True)], 5, somebody_fights, usual=False),
