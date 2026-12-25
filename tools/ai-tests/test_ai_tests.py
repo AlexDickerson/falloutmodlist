@@ -352,6 +352,30 @@ def test_last_two(rec):
     assert play(rec, "last-two", {}, 75, kills, flags)[0] == "NOT YET"
 
 
+def test_vanish(rec):
+    hides = walk((3, 19, 4.2), (10, 38.8, 5.1))
+    ways = {1: walk((12, 14, 4.5), (15, 16, 4.5)), 6: walk((12, 27, 4), (16, 25, 4))}
+
+    def goals(ways, log=(), clock="12:10:00.000"):
+        rec.run("vanish", 105, [(0, "place")], at=lambda e, t: ways[e](t) if e in ways else None, flags=fights(e2=2), log=log, clock=clock, player=hides).judge()
+        return rec.goals
+    assert goals(ways) == ["REACHED", "NOT YET", "REACHED"]
+    assert goals({1: ways[1]}, [(40, 1, "detects the player")], "12:20:00.000") == ["NOT YET"] * 3
+
+
+def test_quiet_kill(rec):
+    doors = {0: (24, 5.5), 2: (15.5, 4.5), 3: (12, 11.5), 4: (18, 11.5), 5: (27, 11.5), 6: (28, 10)}
+    ways = {e: walk((14, *SPOTS[e][1:3]), (20, *at)) for e, at in doors.items()}
+    steps = [(0, "place"), (0.1, "console {806}.kill"), (0.1, "noise 75")]
+
+    def goals(ways, log, clock="12:10:00.000"):
+        rec.run("quiet-kill", 65, steps, at=lambda e, t: ways[e](t) if e in ways else None,
+                flags=lambda e, t: "D" if e == 1 and t > 0.1 else "C" if e < 7 and t > 14 else "", log=log, clock=clock, player=lambda t: (25.4, 1.8)).judge()
+        return rec.goals
+    assert goals(ways, [(12, 2, "finds the body of FE012806 and raises the alarm")]) == ["REACHED"] * 3
+    assert goals({2: walk((5, 17, 8.2), (12, 25, 2.5))}, [], "12:20:00.000") == ["NOT YET"] * 3
+
+
 def test_a_goal_not_reached_is_no_failure(rec, monkeypatch, capsys):
     rec.run("shout", 18, flags=fights(e0=1.5, e2=3.1, e3=3.2), log=[(3, 0, SHOUT)]).judge()
     monkeypatch.setattr(sys, "argv", ["report.py", str(rec.folder)])

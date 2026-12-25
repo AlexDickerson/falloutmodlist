@@ -142,7 +142,14 @@
   ["Rooms checked within 90 s","6 of 7","Not counted. All seven enemies do keep moving for 100 s"],
   ["Runs where you stay hidden behind cover and are found anyway","2 to 4 of 10","Not measured"],
   ["Time until they stand down","Set by play testing","Not measured"]
- ]
+ ],
+ "marks": [
+  {"text":"Someone in through the west door","door":[15,4,15,6],"way":1,"by":9},
+  {"text":"Someone in through the east opening","door":[26,3,26,5],"way":-1,"by":15},
+  {"text":"Someone out through the south door","door":[27,3,29,3],"way":-1,"by":38},
+  {"text":"Someone in the back yard","area":[30,0,44,20],"n":1,"by":58}
+ ],
+ "start": "moves"
 },
 {
  "id": "quiet-kill",
@@ -184,7 +191,12 @@
   ["Runs where an enemy heads for your real position before seeing or hearing you","0 of 10","Not measured"],
   ["Runs where a body in plain view raises the alarm within 10 s of being seen","9 of 10","Not measured"],
   ["Doors covered 10 s after the alarm","4 or more","Not measured"]
- ]
+ ],
+ "marks": [
+  {"text":"Someone comes to the body","area":[10,3,15,9],"n":1,"by":15},
+  {"text":"Someone at the south door","area":[10.5,3,13.5,5.2],"n":1,"by":30}
+ ],
+ "start": "noise"
 },
 {
  "id": "push",
@@ -223,7 +235,12 @@
   ["Runs where the enemy you charge falls back to the next room instead of standing still","6 of 10","Not measured"],
   ["Time until the door you came through is covered","Under 8 s","Not measured"],
   ["Enemies who follow you through that door","1 at most","Not measured"]
- ]
+ ],
+ "marks": [
+  {"text":"The one you charge leaves by the side door","door":[16,14,16,16],"way":1,"by":6},
+  {"text":"Someone covers the door you used","area":[9,9,15.3,11],"n":1,"by":8}
+ ],
+ "start": "moves"
 },
 {
  "id": "last-two",
@@ -268,6 +285,12 @@
   ["Runs where the last two break off instead of attacking","7 of 10","Not measured"],
   ["Runs where both reach the outpost and stay there, if you don't shoot them","7 of 10","Not measured"],
   ["Runs where the outpost leaves its position before you reach the yard","1 of 10 at most","0 of 12 left for a shout, which doesn't reach it"]
- ]
+ ],
+ "marks": [
+  {"text":"The first one leaves the house","door":[30,9,30,11],"way":1,"by":5},
+  {"text":"The first one is behind the screen","door":[44,0,44,20],"way":1,"by":16},
+  {"text":"Both are","door":[44,0,44,20],"way":1,"nth":2,"by":19}
+ ],
+ "start": "kill"
 }
 ]

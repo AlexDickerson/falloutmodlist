@@ -54,6 +54,11 @@ def start_of(run, kind):
     """The second of the recording at which the play starts."""
     if kind == "noise":
         return run.step("noise")
+    if kind == "kill":
+        return max(t for t, text in run.steps if text.endswith(".kill"))
+    if kind == "moves":                         # when the player leaves the place they were put, which takes a moment itself
+        put = next(i for i, (t, *_) in enumerate(run.player) if t > 0.5)
+        return next(t for t, *at in run.player[put:] if math.dist(at, run.player[put][1:]) > 20)
     gone = next((t for t, text in run.steps if text.startswith("vanish")), run.length)
     before = [(t, x, y) for t, x, y in run.player if t < gone]
     time = before[-1][0]                        # when the player got to where they stay
@@ -115,9 +120,10 @@ def reached(mark, tracks):
 
 
 def passed(mark, run, zero):
-    """The first second at which somebody walks through a doorway the way the mark says."""
-    times = [t - zero for e in run.house for t, way in run.passes(e, mark["door"], zero) if way == mark["way"]]
-    return round(min(times), 1) if times else None
+    """The first second at which somebody walks through a doorway the way the mark says, or the second one with nth 2."""
+    firsts = sorted(t - zero for e in run.house if (t := min((t for t, way in run.passes(e, mark["door"], zero) if way == mark["way"]), default=None)) is not None)
+    nth = mark.get("nth", 1)
+    return round(firsts[nth - 1], 1) if len(firsts) >= nth else None
 
 
 def compare(play, runs):
