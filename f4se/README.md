@@ -5,6 +5,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | Plugin | Purpose | In the released list |
 | --- | --- | --- |
 | [console-bridge](plugins/console-bridge) | Run console commands from files and read the output | No, development only |
+| [ai-tests](plugins/ai-tests) | Plays scripted enemy AI tests by itself and records them | No, development only |
 | [damage-threshold](plugins/damage-threshold) | Armor subtracts from the damage of a hit, on the body part that was hit. The rule is off by default; for now it only logs hits | Not yet, waits for a game test |
 | [power-armor-weapons](plugins/power-armor-weapons) | Listed weapons need power armor, for the player, companions and human NPCs | Yes |
 | [ammo-switch](plugins/ammo-switch) | One key switches the gun in hand to another ammo type | Yes |
