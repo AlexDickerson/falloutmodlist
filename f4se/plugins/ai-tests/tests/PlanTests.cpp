@@ -76,6 +76,11 @@ int main()
 	Check(Plan::FillIds("{805}.moveto {80e}", [](std::uint32_t a_id) { return 0xFE001000 + a_id; }) == "FE001805.moveto FE00180E", "IDs in commands");
 	Check(Plan::FillIds("tgm", [](std::uint32_t a_id) { return a_id; }) == "tgm", "a command without IDs");
 
+	using namespace std::chrono_literals;
+	Check(Plan::IsFresh(0s) && Plan::IsFresh(20s), "a plan that is being renewed");
+	Check(!Plan::IsFresh(61s) && !Plan::IsFresh(24h), "a plan left over");
+	Check(!Plan::IsFresh(-1min), "a plan from the future");
+
 	using State = Plan::Player::State;
 	{
 		FakeWorld    world;
