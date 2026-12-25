@@ -3,6 +3,13 @@ from plan2 import *
 NAME='IronManAttachments.esp'
 MN={'semi':'Semi','auto':'Select - Full Auto','burst':'Select - 3 Round Burst','both':'Select - Full Auto & 3 Round Burst','autoonly':'Full Auto','natburst':'3 Round Burst'}
 MD={'semi':'Fires one round per trigger pull.','auto':'Switches between semi and full auto.','burst':'Switches between semi and 3 round burst.','both':'Switches between semi, 3 round burst and full auto.','autoonly':'Fires full auto only.','one':'Standard.','natburst':'Fires a 3 round burst per trigger pull.'}
+def rounds(k):
+    # burst length of the guns a part fits; a part can only have one
+    v={ROUNDS.get(w,3) for w in FW[k] if want(w) and 'burst' in want(w)}
+    assert len(v)<2,(O[k]['ed'],v)
+    return v.pop() if v else 3
+def mn(k,m): return MN[m].replace('3 Round','%d Round'%rounds(k)) if m in('burst','both') else MN[m]
+def md(k,m): return MD[m].replace('3 round','%d round'%rounds(k)) if m in('burst','both') else MD[m]
 KWS={'auto':(0x802,),'burst':(0x803,),'both':(0x802,0x803)}
 ORD=[p for p in res]+['selectfire.esp'] if 'selectfire.esp' not in res else list(res)
 DISP={p:info[p][0] for p in res};DISP.setdefault('selectfire.esp','SelectFire.esp')
