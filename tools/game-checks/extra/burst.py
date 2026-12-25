@@ -50,13 +50,13 @@ def enough(game, rounds):
         game.run(*(f"{a}.enable" for a in others), "!wait 1")
 
 
-def during_bursts(game, press):
+def during_bursts(game, press, mode="burst", rounds=3, delays=DELAYS):
     """Presses something in the middle of bursts, at different moments. Returns, for each time that came between the first
     and the last shot, the rounds that were fired in all, whether the mode changed, and what was seen around the press.
     A press can change the mode, also a late one that is allowed to, so every burst starts with the gun back in burst."""
     found, all_seen = [], []
-    for delay in DELAYS:
-        in_mode(game, "burst")
+    for delay in delays:
+        in_mode(game, mode)
         enough(game, 6)
         modes = len(modes_said(game))
         said = game.run("!state", "!press PrimaryAttack 0.05", f"!wait {delay}", "!state", press, "!state", "!wait 1.5", *extra["commands"], "!state")
@@ -65,10 +65,10 @@ def during_bursts(game, press):
         seen = (f"{before['time'] - json.loads(said[0])['time']:.2f} s: {start - first} fired in state {before['gun_state']}, "
                 f"then {start - second} in state {after['gun_state']}, {start - end} in all")
         all_seen.append(seen)
-        if start - first >= 1 and start - second <= 2:
+        if start - first >= 1 and start - second < rounds:
             found.append((start - end, len(modes_said(game)) > modes, seen))
     if len(found) < 3:
-        raise CantTell(f"only {len(found)} of {len(DELAYS)} presses came in the middle of a burst: {'; '.join(all_seen)}")
+        raise CantTell(f"only {len(found)} of {len(delays)} presses came in the middle of a burst: {'; '.join(all_seen)}")
     return found
 
 
@@ -241,14 +241,70 @@ def n_every_pull(game, kit):
 
 @check("semi-quick-pulls", fault=wrong_mode("semi", "3-round burst"))
 def semi_quick(game, kit):
-    """Every pull counts, also one that comes soon after the one before."""
+    """Every pull counts, also one that comes soon after the one before. At 0.12 s apart, 2 of 40 fired nothing in Select Fire 0.7.0,
+    and it hadn't held back anything. So the game itself loses some pulls at that speed, and 0.2 s is the shortest gap here."""
     mp5(game)
     in_mode(game, "semi")
     fired = []
-    for gap in (0.12, 0.2, 0.3):
+    for gap in (0.2, 0.25, 0.3):
         enough(game, 10)
         said = game.run("!state", *["!press PrimaryAttack 0.05", f"!wait {gap}"] * 8, "!wait 1.5", "!state")
         fired.append(loaded(said[0]) - loaded(said[-1]))
     if fired != [8, 8, 8]:
-        raise Wrong(f"Eight pulls in semi, 0.12, 0.2 and 0.3 s apart, fired {fired} rounds instead of 8 each time.")
-    return "Eight pulls in semi, 0.12, 0.2 and 0.3 s apart, fired 8 rounds each time."
+        raise Wrong(f"Eight pulls in semi, 0.2, 0.25 and 0.3 s apart, fired {fired} rounds instead of 8 each time.")
+    return "Eight pulls in semi, 0.2, 0.25 and 0.3 s apart, fired 8 rounds each time."
+
+
+MODES["burst of 2"] = "2-round burst"
+UMP, UMP_AMMO = ("HK_UMP.esp", "000FCE"), ("Fallout4.esm", "01F66A")
+UMP_DELAYS = (0.01, 0.02, 0.03, 0.04, 0.05, 0.06) * 2      # the key has to come before its second shot, about 0.1 s after the pull
+UMP_BOTH = "HK_UMP.esp", "000FA3"       # its receiver with semi, a burst of 2 and full auto
+
+
+def ump_with_burst(game):
+    ump = game.form(*UMP)
+    game.hold(ump, game.form(*UMP_AMMO), 400)
+    game.run(f'player.cf "ObjectReference.AttachModToInventoryItem" {ump} {game.form(*UMP_BOTH)}', "!wait 1")
+    if game.form(*UMP_BOTH) not in game.hold(ump)["parts"]:
+        raise CantTell("the receiver didn't go on the UMP")
+
+
+@check("burst-two", fault=wrong_mode("burst of 2", "Full auto"))
+def two(game, kit):
+    """A receiver can give the burst another length. The UMP's fires 2."""
+    ump_with_burst(game)
+    in_mode(game, "burst of 2")
+    enough(game, 16)
+    tap, held = game.shots(0.1), game.shots(1.5)
+    said = game.run("!state", *["!press PrimaryAttack 0.1", "!wait 0.6"] * 5, "!wait 1", "!state")
+    quick = loaded(said[0]) - loaded(said[-1])
+    if (tap, held, quick) != (2, 2, 10):
+        raise Wrong(f"With the UMP in 2-round burst, a tap fired {tap}, holding the trigger {held}, and five quick pulls {quick}. It should be 2, 2 and 10.")
+    if game.state()["gun"]["loaded"] % 2 == 0:
+        in_mode(game, "semi")
+        game.shots()
+        in_mode(game, "burst of 2")
+    for _ in range(game.state()["gun"]["loaded"] // 2):
+        game.shots()
+    before = game.state()["gun"]
+    if before["loaded"] != 1:
+        raise Wrong(f"Bursts of 2 should leave 1 round, but left {before['loaded']}.")
+    game.run("!press PrimaryAttack 0.1", "!wait 2")
+    game.settle()
+    used = before["carried"] - game.state()["gun"]["carried"]
+    game.run("!press ReadyWeapon", "!wait 6")
+    then = game.shots()
+    if (used, then) != (1, 2):
+        raise Wrong(f"With 1 round left, a burst of 2 used {used}. After a reload, the next one fired {then}.")
+    return "With the UMP in 2-round burst, a tap fires 2, so does holding the trigger, and five quick pulls fire 10. With 1 round left it fires 1, and after a reload 2 again."
+
+
+@check("burst-two-key-during", fault=adding("!press 78", "!wait 0.5"))
+def two_key(game, kit):
+    """The UMP fires slower than the MP5, so there is more time between two shots for N to slip in."""
+    ump_with_burst(game)
+    found = during_bursts(game, "!press 78", "burst of 2", 2, UMP_DELAYS)
+    if any(rounds != 2 or changed for rounds, changed, _ in found):
+        raise Wrong(f"N in the middle of the UMP's burst: rounds fired {[r for r, _, _ in found]}, mode changed {[int(c) for _, c, _ in found]}. "
+                    f"It should be 2 each time, with no change. Around each press: {'; '.join(seen for _, _, seen in found)}.")
+    return f"N in the middle of the UMP's burst did nothing {len(found)} of {len(found)} times, and each burst fired 2."

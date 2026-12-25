@@ -7,7 +7,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [console-bridge](plugins/console-bridge) | Run console commands from files and read the output | No, development only |
 | [ai-tests](plugins/ai-tests) | Plays scripted enemy AI tests by itself and records them | No, development only |
 | [damage-threshold](plugins/damage-threshold) | Armor subtracts from the damage of a hit, on the body part that was hit. The rule is off by default; for now it only logs hits | Not yet, waits for a game test |
-| [power-armor-weapons](plugins/power-armor-weapons) | Listed weapons need power armor, for the player, companions and human NPCs | Yes |
+| [power-armor-weapons](plugins/power-armor-weapons) | Heavy weapons need power armor, and guns made for human hands can't be used in it, for the player, companions and human NPCs | Yes |
 | [ammo-switch](plugins/ammo-switch) | One key switches the gun in hand to another ammo type | Yes |
 | [select-fire](plugins/select-fire) | One key switches the gun in hand between semi-auto, 3-round burst and full auto; a selector on the ammo counter shows which | Yes |
 | [ammo-modifiers](plugins/ammo-modifiers) | Ammo types change how much armor counts, such as armor piercing. Works through damage-threshold | Not yet, waits for damage-threshold |
@@ -20,7 +20,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [magazines](plugins/magazines) | During a fight, reloads swap magazines that keep their remaining rounds. Loose ammo stays the only item | Not yet, the icons on the ammo counter wait for a game test |
 | [rig](plugins/rig) | A worn chest rig decides how many magazines, Stimpaks and consumables the player can reach in a fight, with a screen for its pouches | Not yet, waits for a game test |
 | [weapon-strength](plugins/weapon-strength) | Guns need Strength. Too little adds recoil, spread and sway, and spare Strength takes some away | Not yet, waits for a game test |
-| [derived-stats](plugins/derived-stats) | Endurance sets how many action points the player has, Agility how fast they come back. Also ties carry weight and the compass to SPECIAL | Not yet, waits for a game test |
+| [derived-stats](plugins/derived-stats) | Endurance sets how many action points the player has, Agility how fast they come back. Also ties the compass, reload speed and the weight of armor to SPECIAL | Not yet, waits for a game test |
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
 
 ## Build

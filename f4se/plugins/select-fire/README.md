@@ -1,20 +1,20 @@
 # Select Fire
 
-One key switches the gun in hand between semi-auto, 3-round burst and full auto. The installed receiver decides which of them the gun has.
+One key switches the gun in hand between semi-auto, burst and full auto. The installed receiver decides which of them the gun has.
 
 - **N** switches the mode. The selector on the ammo counter shows it, or a message if the selector is off.
-- For a gun with more than one mode, the ammo counter shows a fire selector left of the rounds in it. The lever points up at one bullet for semi-auto or down at three for full auto, and the other marks are dimmed. A burst is three bullets with a line under them. On a gun with all three modes it sits in the middle, and full auto is five bullets. A gun with one mode shows nothing.
-- In burst, one pull of the trigger fires 3 rounds, whether it is tapped or held. Letting go early doesn't cut it short; an empty magazine or a reload does.
+- For a gun with more than one mode, the ammo counter shows a fire selector left of the rounds in it. The lever points up at one bullet for semi-auto or down at three for full auto, and the other marks are dimmed. A burst is two or three bullets with a line under them, or the number of rounds if it is any other. On a gun with all three modes it sits in the middle, and full auto is five bullets. A gun with one mode shows nothing.
+- In burst, one pull of the trigger fires 3 rounds, or as many as the receiver says, whether it is tapped or held. Letting go early doesn't cut it short; an empty magazine or a reload does.
 - A gun can switch only with a select fire receiver installed. Any other gun shows "This gun has one fire mode".
 - A gun starts in full auto if its receiver has it, otherwise in burst, unless the receiver leaves it in semi-auto. The mode you pick is remembered per type of gun, not per copy, and is stored in the F4SE save file.
-- The key does nothing while the gun is holstered, firing or reloading, or while the game is paused.
+- The key does nothing while the gun is holstered, firing (for the whole burst) or reloading, or while the game is paused.
 - It only applies to the player. NPCs keep each gun's own mode.
 
 Change the key, or turn the selector off with `bShowModes=0`, in `F4SE/Plugins/SelectFire.ini`. It is read when the game starts.
 
 ## Choose the receivers
 
-`SelectFire.esp` has two keywords. A receiver (its `OMOD` record) adds them to the gun with a Keywords/ADD property:
+`SelectFire.esp` has a keyword for each mode. A receiver (its `OMOD` record) adds them to the gun with a Keywords/ADD property:
 
 | Receiver | `802` IronMan_SelectFullAuto | `803` IronMan_SelectBurst |
 | --- | --- | --- |
@@ -23,15 +23,17 @@ Change the key, or turn the selector off with `bShowModes=0`, in `F4SE/Plugins/S
 | Select, burst | | yes |
 | Select, both | yes | yes |
 
-Every select receiver also needs the Automatic flag and the sound keyword `Fallout4.esm` `0A191C`, burst ones too, because a burst is the gun's automatic fire cut off after 3 rounds.
+Every select receiver also needs the Automatic flag and the sound keyword `Fallout4.esm` `0A191C`, burst ones too, because a burst is the gun's automatic fire cut off after a few rounds.
 
-A gun with neither keyword has one fire mode. Don't rename the file or renumber the keywords: the DLL and the receivers refer to them.
+A burst has 3 rounds. For another length, the receiver adds one more keyword next to `803`: `810` plus the number of rounds, from `812` IronMan_BurstRounds2 to `81F` IronMan_BurstRounds15. If a gun has several, the lowest counts.
+
+A gun with neither `802` nor `803` has one fire mode. Don't rename the file or renumber the keywords: the DLL and the receivers refer to them.
 
 ## How it works
 
 Each gun with parts has its own copy of the weapon data. The game reads the automatic flag in that copy at every trigger pull to choose between its single and automatic fire actions. The DLL changes that flag, and the keyword that automatic receivers add for the fire sound. The game picks the fire sound when a gun is equipped, so the DLL has it pick again after each switch. Otherwise a single shot would start the automatic loop.
 
-Burst fire is the player's finger, played by the DLL. The game's `AttackBlockHandler` starts automatic fire when the button goes down and ends it when it comes up. In burst mode the DLL keeps the button from it: after the third shot it gets a release, and until then it doesn't hear of one. Shots are counted at the `weaponFire` animation event, where a fourth is held back if the gun is faster than the release. The rules are in `src/Burst.h` and are tested without the game.
+Burst fire is the player's finger, played by the DLL. The game's `AttackBlockHandler` starts automatic fire when the button goes down and ends it when it comes up. In burst mode the DLL keeps the button from it: after the last shot it gets a release, and until then it doesn't hear of one. Shots are counted at the `weaponFire` animation event, where one too many is held back if the gun is faster than the release. The rules are in `src/Burst.h` and are tested without the game.
 
 In semi-auto, the DLL lets one round through for each pull of the trigger. Now and then, after a switch from full auto, the MP5 got stuck asking for two at every pull, also after a reload. The cause isn't known. The log says `held back a second round` each time. Guns that go on firing in semi-auto while the trigger is held, and gamepads, are left out.
 
