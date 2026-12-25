@@ -15,3 +15,4 @@ Average eye-to-sight distance in the base game: long guns 16.5 cm (open sights) 
 - The game applies every "set" before every "add", whichever part comes first. Seen on the Colt N99: its dot sight sets a height, its barrel adds -1.8, and the sight is centered in game. So it needs no move.
 - The Beretta 93R's three rail sights (`...Big`) look 1.1 to 1.2 too high in the drawings, but the one photographed is centered in game. Only their distance is changed.
 - A part can carry other sights (the SVD's SAG rail does). Moving it moves them all, so it is left alone.
+- The Mossberg 590 holds its right thumb just behind the eye, 1 unit below the aiming line. Moved back more than about 3 units, the camera looks at the hand (seen in game at 7.5).

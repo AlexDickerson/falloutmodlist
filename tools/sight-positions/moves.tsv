@@ -59,7 +59,7 @@ cwvarmintrifle.esp:0005E7	0	-5.61	0	Marlin 22 40	00CWmod_VarmintRifle_Scope_Sigh
 cwvarmintrifle.esp:000679	0	-5.61	0	Marlin 22 40	00CWmod_VarmintRifle_Scope_SightsIron
 mcmillancs5.esp:00080D	0	-6.39	0	McMillan CS5	mod_CS5_Scope_SightsGlow
 mcmillancs5.esp:00080E	0	-6.39	0	McMillan CS5	mod_CS5_Scope_SightsIron
-m590vv.esp:000812	0	-7.5	0	Mossberg 590	mod_M590_Scope_SightsIron
+m590vv.esp:000812	0	-3	0	Mossberg 590	mod_M590_Scope_SightsIron
 sigsauerp320.esp:0000AF	0	0	1.01	SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_1PRO
 sigsauerp320.esp:0000B0	0	0	1.01	SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_1PRO_FDE
 sigsauerp320.esp:0000B6	0	0	1	SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_Zero
