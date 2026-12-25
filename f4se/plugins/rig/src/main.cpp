@@ -595,7 +595,8 @@ namespace
 		}
 		const auto ui = RE::UI::GetSingleton();
 		if (!inGame || !prisma || !ui || ui->GameIsPaused() || ui->GetMenuOpen("PipboyMenu") || ui->GetMenuOpen("WorkshopMenu") ||
-			ui->GetMenuOpen("DialogueMenu") || prisma->IsAnyPanelVisible(view)) {
+			ui->GetMenuOpen("DialogueMenu") || ui->GetMenuOpen("ExamineMenu") ||  // a workbench, where a name can have an H in it
+			prisma->IsAnyPanelVisible(view)) {
 			return;
 		}
 		EnsureView();
