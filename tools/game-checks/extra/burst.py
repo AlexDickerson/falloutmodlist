@@ -211,7 +211,7 @@ def quick_switch(game, kit):
     return f"After N soon after a full auto tap, every pull in semi fired 1 round, {tried} of {tried} times."
 
 
-@check("n-soon-after-every-pull", fault=wrong_mode("semi", "Full auto"))
+@check("n-soon-after-every-pull", fault=wrong_mode("burst", "Full auto"))       # a tap in full auto fires 1 round, as in semi
 def n_every_pull(game, kit):
     """N soon after every pull, going through the modes without putting any of them back. What counts is the mode at the pull."""
     names = {MODES[mode]: rounds for mode, rounds in (("semi", 1), ("burst", 3))}
