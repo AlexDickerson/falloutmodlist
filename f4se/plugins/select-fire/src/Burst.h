@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <optional>
 
 // Turns one pull of the trigger into a fixed number of shots. The gun itself fires in automatic mode: this
@@ -90,5 +91,36 @@ namespace Burst
 		int                  shots{ 0 };
 		float                lastEvent{ 0.0f };  // the pull or the last shot
 		std::optional<float> endedAt;            // when the last full burst ended
+	};
+
+	// Semi-auto on a gun that also has automatic fire: one round for each pull. Now and then, after a switch from
+	// full auto, the gun's animation asks for a second one.
+	class SinglePulls
+	{
+	public:
+		void Press(float a_now)
+		{
+			// One more pull can wait for the shot before it. Older ones that never fired are forgotten.
+			const bool recent = a_now >= lastPull && a_now - lastPull < WAITING_SECONDS;
+			waiting = recent ? std::min(waiting + 1, 2) : 1;
+			lastPull = a_now;
+		}
+
+		bool Shot()
+		{
+			if (waiting == 0) {
+				return false;
+			}
+			--waiting;
+			return true;
+		}
+
+		float LastPull() const { return lastPull; }
+
+	private:
+		static constexpr float WAITING_SECONDS{ 0.5f };
+
+		int   waiting{ 0 };
+		float lastPull{ 0.0f };
 	};
 }
