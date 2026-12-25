@@ -2,7 +2,7 @@
 
 Plays the squad's decisions on the killhouse floor plan, thousands of fights in seconds, so a plan that can't work is dropped before it becomes a plugin build. It is not a copy of the game's AI. The game has the last word: every result here has to be checked with `tools/ai-tests`.
 
-- `Squad.h`: the decisions. Knows nothing about the simulator or the game, so the plugin can use the same file. Today it holds one plan: cover every doorway of the room the player holds, wait, throw a grenade, go in through all doorways at once.
+- `Squad.h` in `f4se/plugins/enemy-awareness/src`: the decisions. Knows nothing about the simulator or the game, and the plugin uses the same file. Today it holds one plan: cover every doorway of the room the player holds, wait, throw a grenade, go in through all doorways at once.
 - `Building.h`: walls, paths, lines of sight and doorways from the floor plan.
 - `Sim.cpp`: enemies that follow orders imperfectly, and a player who sits still or shoots back.
 - `axioms.tsv`: the numbers the simulator believes, each marked measured (from recorded game runs), decided or guess.

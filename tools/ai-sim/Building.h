@@ -129,8 +129,8 @@ public:
 		return { a_from.x + (ahead.x - a_from.x) * part, a_from.y + (ahead.y - a_from.y) * part };
 	}
 
-	// The two sides of every doorway of the room, and where to stand outside. In the game this has to come from the
-	// navmesh, which is not solved yet.
+	// The two sides of every doorway of the room, and where to stand outside. The plugin finds these in
+	// the navmesh instead, see Floor.h there.
 	std::vector<Squad::Doorway> DoorwaysTo(const Vec& a_place) const override
 	{
 		std::vector<Squad::Doorway> found;
@@ -143,10 +143,11 @@ public:
 				if (Room(Off(-0.8f, 0)) != room || Room(Off(0.8f, 0)) == room) {
 					continue;
 				}
-				Squad::Doorway way{ Off(-1.2f, 0), { Off(0.8f, 1.5f), Off(0.8f, 2.4f) }, {} };
+				Squad::Doorway way{ Off(-1.2f, 0), { Off(0.8f, 1.5f), Off(0.8f, 2.4f) }, {}, {} };
 				if (!IsFree(way.stacks[0]) || Sees(way.stacks[0], a_place)) {
 					way.stacks = { Off(0.8f, -1.5f), Off(0.8f, -2.4f) };
 				}
+				way.goals = { way.inside, way.inside };
 				way.posts = Posts(door.at, Off(0.8f, 0), a_place, room);
 				found.push_back(way);
 			}
