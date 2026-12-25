@@ -1,3 +1,4 @@
+#include "Burst.h"
 #include "FireModes.h"
 
 #include <AmmoCounter.h>
@@ -7,6 +8,8 @@ namespace
 {
 	constexpr std::string_view PLUGIN_FILE{ "SelectFire.esp" };
 	constexpr RE::TESFormID    RECEIVERS_ID{ 0x801 };
+	constexpr RE::TESFormID    SELECT_FULL_AUTO_ID{ 0x802 };
+	constexpr RE::TESFormID    SELECT_BURST_ID{ 0x803 };
 	constexpr RE::TESFormID    AUTO_SOUND_ID{ 0x0A191C };  // in Fallout4.esm, on every automatic receiver
 	// The base game's sounds for guns that have none of their own for single shots.
 	constexpr RE::TESFormID    SINGLE_SHOT_ID{ 0x0875BB };             // RifleCombatPlayer
@@ -14,8 +17,14 @@ namespace
 	constexpr RE::TESFormID    SUPPRESSED_ID{ 0x054A67 };              // s_20_Silenced, a keyword on suppressors
 	constexpr const char*      INI_FILE{ ".\\Data\\F4SE\\Plugins\\SelectFire.ini" };
 
+	// The older mark, for guns whose receiver has neither keyword: it gives them full auto.
 	// Receivers, and the few barrels, magazines and selectors that set automatic fire on some guns.
 	std::unordered_set<RE::TESFormID> selectFireParts;
+
+	// Keywords that a receiver adds to its gun to say which modes come on top of semi-auto.
+	RE::BGSKeyword* selectFullAuto{ nullptr };
+	RE::BGSKeyword* selectBurst{ nullptr };
+	bool            listedHaveBurst{ false };
 
 	RE::BGSKeyword* autoSound{ nullptr };
 	std::int32_t    switchKey{ 0 };
@@ -24,46 +33,48 @@ namespace
 	// True while a save loads. The choices in memory may still belong to the previous game.
 	std::atomic_bool loading{ false };
 
+	using FireModes::Mode;
+
 	// The last mode picked for each type of gun, by form ID. A gun that was never switched has no entry.
 	class Choices
 	{
 	public:
-		void Set(RE::TESFormID a_weapon, bool a_auto)
+		void Set(RE::TESFormID a_weapon, Mode a_mode)
 		{
 			const std::scoped_lock lock{ mutex };
-			autoByWeapon[a_weapon] = a_auto;
+			modeByWeapon[a_weapon] = a_mode;
 		}
 
 		void Clear()
 		{
 			const std::scoped_lock lock{ mutex };
-			autoByWeapon.clear();
+			modeByWeapon.clear();
 		}
 
-		std::optional<bool> Get(RE::TESFormID a_weapon) const
+		std::optional<Mode> Get(RE::TESFormID a_weapon) const
 		{
 			const std::scoped_lock lock{ mutex };
-			const auto             it = autoByWeapon.find(a_weapon);
-			return it != autoByWeapon.end() ? std::optional{ it->second } : std::nullopt;
+			const auto             it = modeByWeapon.find(a_weapon);
+			return it != modeByWeapon.end() ? std::optional{ it->second } : std::nullopt;
 		}
 
 		void Save(const F4SE::SerializationInterface* a_save) const
 		{
 			const std::scoped_lock lock{ mutex };
-			if (!a_save->OpenRecord(RECORD, VERSION) || !a_save->WriteRecordData(static_cast<std::uint32_t>(autoByWeapon.size()))) {
+			if (!a_save->OpenRecord(RECORD, VERSION) || !a_save->WriteRecordData(static_cast<std::uint32_t>(modeByWeapon.size()))) {
 				REX::ERROR("could not save the fire modes");
 				return;
 			}
-			for (const auto& [weapon, isAuto] : autoByWeapon) {
+			for (const auto& [weapon, mode] : modeByWeapon) {
 				a_save->WriteRecordData(weapon);
-				a_save->WriteRecordData(static_cast<std::uint8_t>(isAuto));
+				a_save->WriteRecordData(ToSaved(mode));
 			}
 		}
 
 		void Load(const F4SE::SerializationInterface* a_save)
 		{
 			const std::scoped_lock lock{ mutex };
-			autoByWeapon.clear();
+			modeByWeapon.clear();
 
 			std::uint32_t type = 0, version = 0, length = 0;
 			while (a_save->GetNextRecordInfo(type, version, length)) {
@@ -74,13 +85,13 @@ namespace
 				a_save->ReadRecordData(count);
 				for (std::uint32_t i = 0; i < count; ++i) {
 					RE::TESFormID weapon = 0;
-					std::uint8_t  isAuto = 0;
-					if (a_save->ReadRecordData(weapon) != sizeof(weapon) || a_save->ReadRecordData(isAuto) != sizeof(isAuto)) {
+					std::uint8_t  mode = 0;
+					if (a_save->ReadRecordData(weapon) != sizeof(weapon) || a_save->ReadRecordData(mode) != sizeof(mode)) {
 						break;
 					}
 					// The load order may have changed since the save.
 					if (const auto newWeapon = a_save->ResolveFormID(weapon)) {
-						autoByWeapon[*newWeapon] = isAuto != 0;
+						modeByWeapon[*newWeapon] = FromSaved(mode);
 					}
 				}
 			}
@@ -90,14 +101,18 @@ namespace
 		static constexpr std::uint32_t RECORD{ 'MODE' };
 		static constexpr std::uint32_t VERSION{ 1 };
 
+		// Saves from before burst fire have 0 and 1. An older DLL reads 2 as full auto.
+		static std::uint8_t ToSaved(Mode a_mode) { return a_mode == Mode::kBurst ? 2 : a_mode == Mode::kFullAuto ? 1 : 0; }
+		static Mode         FromSaved(std::uint8_t a_mode) { return a_mode == 2 ? Mode::kBurst : a_mode != 0 ? Mode::kFullAuto : Mode::kSemiAuto; }
+
 		mutable std::mutex                      mutex;
-		std::unordered_map<RE::TESFormID, bool> autoByWeapon;
+		std::unordered_map<RE::TESFormID, Mode> modeByWeapon;
 	};
 	Choices choices;
 
-	// Whether this copy of the gun has a select fire part installed. Its parts are listed on its stack in
+	// Whether this copy of the gun has a part from the list installed. Its parts are listed on its stack in
 	// the inventory, which is the one that shares the equipped gun's instance data or is flagged as equipped.
-	bool IsSelectFire(const RE::Actor& a_player, const RE::EquippedItem& a_gun)
+	bool HasListedPart(const RE::Actor& a_player, const RE::EquippedItem& a_gun)
 	{
 		const auto inventory = a_player.inventoryList;
 		const auto data = a_gun.item.instanceData.get();
@@ -206,29 +221,60 @@ namespace
 		return std::nullopt;
 	}
 
-	// Passes the fire mode of the gun in hand to the HUD, which draws it on its own thread.
+	bool HasKeyword(const RE::TESObjectWEAP::InstanceData& a_data, RE::BGSKeyword* a_keyword)
+	{
+		return a_data.keywords && a_keyword && a_data.keywords->GetKeywordIndex(a_keyword).has_value();
+	}
+
+	// The modes of the gun in hand and the one it is in. Burst is automatic fire to the game, so only the
+	// remembered mode tells the two apart.
+	FireModes::Selector SelectorOf(const RE::Actor& a_player, const RE::EquippedItem& a_gun)
+	{
+		const auto data = GunData(a_gun);
+		if (!data) {
+			return {};
+		}
+		FireModes::Selector selector;
+		selector.fullAuto = HasKeyword(*data, selectFullAuto);
+		selector.burst = HasKeyword(*data, selectBurst);
+		if (!selector.fullAuto && !selector.burst) {
+			if (!HasListedPart(a_player, a_gun)) {
+				return {};
+			}
+			selector.fullAuto = true;
+			selector.burst = listedHaveBurst;
+		}
+
+		if (!IsAuto(*data)) {
+			selector.mode = Mode::kSemiAuto;
+		} else if (selector.burst && (!selector.fullAuto || choices.Get(a_gun.item.object->GetFormID()) == Mode::kBurst)) {
+			selector.mode = Mode::kBurst;
+		} else {
+			selector.mode = Mode::kFullAuto;
+		}
+		return selector;
+	}
+
+	// Passes the fire mode of the gun in hand to the HUD, which draws it on its own thread, and to the trigger.
 	namespace Hud
 	{
-		std::mutex      mutex;
-		FireModes::Mode mode{ FireModes::Mode::kFixed };
+		std::mutex          mutex;
+		FireModes::Selector selector;
 
-		FireModes::Mode GunMode()
+		FireModes::Selector Current()
 		{
-			const auto player = RE::PlayerCharacter::GetSingleton();
-			const auto gun = player && !loading ? EquippedGun(*player) : std::nullopt;
-			const auto data = gun ? GunData(*gun) : nullptr;
-			if (!data || !IsSelectFire(*player, *gun)) {
-				return FireModes::Mode::kFixed;
-			}
-			return IsAuto(*data) ? FireModes::Mode::kFullAuto : FireModes::Mode::kSemiAuto;
+			const std::scoped_lock lock{ mutex };
+			return selector;
 		}
 
 		// On the main thread, where the player's gun can be read.
 		void UpdateMode()
 		{
-			const auto             now = GunMode();
+			const auto             player = RE::PlayerCharacter::GetSingleton();
+			const auto             gun = player && !loading ? EquippedGun(*player) : std::nullopt;
+			const auto             now = gun ? SelectorOf(*player, *gun) : FireModes::Selector{};
 			const std::scoped_lock lock{ mutex };
-			mode = now;
+			selector = now;
 		}
 
 		// Runs each time the HUD updates, on the thread that may touch it.
@@ -237,9 +283,6 @@ namespace
 			static void Hook(RE::HUDMenu* a_menu, float a_seconds, std::uint64_t a_time)
 			{
 				original(a_menu, a_seconds, a_time);
-				if (!showModes) {
-					return;
-				}
 
 				// Switching and equipping update the mode at once. This catches every other change.
 				constexpr float CHECK_SECONDS{ 0.5f };
@@ -248,15 +291,14 @@ namespace
 					age = 0.0f;
 					F4SE::GetTaskInterface()->AddTask(UpdateMode);
 				}
-
-				static const AmmoCounter::Drawing            drawing{ "ironManFireModes", "ClipCount_tf" };
-				static AmmoCounter::Refresh<FireModes::Mode> refresh;
-
-				FireModes::Mode wanted;
-				{
-					const std::scoped_lock lock{ mutex };
-					wanted = mode;
+				if (!showModes) {
+					return;
 				}
+
+				static const AmmoCounter::Drawing                drawing{ "ironManFireModes", "ClipCount_tf" };
+				static AmmoCounter::Refresh<FireModes::Selector> refresh;
+
+				const auto wanted = Current();
 				refresh.Update(*a_menu, a_seconds, wanted, [&](bool a_redraw) {
 					return drawing.Show(*a_menu, FireModes::Draw(wanted), a_redraw);
 				});
@@ -264,6 +306,149 @@ namespace
 
 			static inline REL::Relocation<decltype(&Hook)> original;
 		};
+	}
+
+	// Plays the player's finger on the trigger in burst mode. The gun fires as in full auto, and the game is
+	// told that the trigger is up after the last shot instead of when the button is.
+	namespace Trigger
+	{
+		std::mutex     mutex;
+		Burst::Trigger burst;
+
+		void Reset()
+		{
+			const std::scoped_lock lock{ mutex };
+			burst.Reset();
+		}
+
+		// The player's last event for the trigger, to be sent again as a release. The game's events don't
+		// outlive the call. Their name does: it is in the control map.
+		class LastEvent
+		{
+		public:
+			void Set(const RE::ButtonEvent& a_event)
+			{
+				std::memcpy(bytes.data(), &a_event, bytes.size());
+				known = true;
+			}
+
+			RE::ButtonEvent* AsRelease()
+			{
+				if (!known) {
+					return nullptr;
+				}
+				const auto event = reinterpret_cast<RE::ButtonEvent*>(bytes.data());
+				event->next = nullptr;
+				event->handled = RE::InputEvent::HANDLED_RESULT::kUnhandled;
+				event->value = 0.0f;
+				event->heldDownSecs = std::max(event->heldDownSecs, 0.01f);
+				return event;
+			}
+
+		private:
+			alignas(RE::ButtonEvent) std::array<std::byte, sizeof(RE::ButtonEvent)> bytes{};
+			bool known{ false };
+		};
+		LastEvent lastEvent;  // only touched where the game handles input
+
+		// AttackBlockHandler::OnButtonEvent. In automatic mode it asks for the next shot as long as the button
+		// is held, and ends the firing animation when it is let go.
+		struct OnButton
+		{
+			static void Hook(RE::AttackBlockHandler* a_handler, RE::ButtonEvent* a_event)
+			{
+				if (a_event->strUserEvent == "ForceRelease") {
+					Reset();
+				} else if (a_event->strUserEvent == "PrimaryAttack") {
+					lastEvent.Set(*a_event);
+					if (!Passes(*a_event)) {
+						a_event->handled = RE::InputEvent::HANDLED_RESULT::kStop;
+						return;
+					}
+				}
+				original(a_handler, a_event);
+			}
+
+			static bool Passes(const RE::ButtonEvent& a_event)
+			{
+				const auto             selector = Hud::Current();
+				const std::scoped_lock lock{ mutex };
+				if (a_event.value == 0.0f) {
+					return burst.Release();
+				}
+				if (a_event.heldDownSecs != 0.0f) {
+					return burst.Hold();
+				}
+				if (selector.mode != Mode::kBurst) {
+					burst.Reset();
+					return true;
+				}
+				return burst.Press(RE::AITimer::fTimer());
+			}
+
+			static inline void (*original)(RE::AttackBlockHandler*, RE::ButtonEvent*){ nullptr };
+		};
+
+		// AttackBlockHandler::PerFrameUpdate, which starts the shots that were asked for.
+		struct EveryFrame
+		{
+			static void Hook(RE::AttackBlockHandler* a_handler)
+			{
+				if (IsOver()) {
+					if (const auto release = lastEvent.AsRelease()) {
+						OnButton::original(a_handler, release);
+					}
+				}
+				original(a_handler);
+			}
+
+			static bool IsOver()
+			{
+				const auto             player = RE::PlayerCharacter::GetSingleton();
+				const bool             reloading = player && player->gunState == RE::GUN_STATE::kReloading;
+				const std::scoped_lock lock{ mutex };
+				return burst.Update(RE::AITimer::fTimer(), reloading);
+			}
+
+			static inline void (*original)(RE::AttackBlockHandler*){ nullptr };
+		};
+
+		// The handler of the "weaponFire" animation event, which fires the gun.
+		struct WeaponFire
+		{
+			static bool Hook(void* a_handler, RE::Actor* a_actor, const RE::BSFixedString* a_side)
+			{
+				if (a_actor && a_actor == RE::PlayerCharacter::GetSingleton() && !Allowed()) {
+					return true;
+				}
+				return original(a_handler, a_actor, a_side);
+			}
+
+			static bool Allowed()
+			{
+				// VATS fires by itself.
+				if (const auto ui = RE::UI::GetSingleton(); ui && ui->GetMenuOpen("VATSMenu")) {
+					return true;
+				}
+				const std::scoped_lock lock{ mutex };
+				return burst.Shot(RE::AITimer::fTimer());
+			}
+
+			static inline bool (*original)(void*, RE::Actor*, const RE::BSFixedString*){ nullptr };
+		};
+
+		// Checked against the 1.10.163 disassembly. Another plugin may have replaced a function already, so
+		// what is in the table is kept and called.
+		void Install()
+		{
+			const auto replace = []<class H>(H, REL::ID a_vtable, std::size_t a_slot) {
+				REL::Relocation<std::uintptr_t> table{ a_vtable };
+				H::original = reinterpret_cast<decltype(H::original)>(table.write_vfunc(a_slot, reinterpret_cast<std::uintptr_t>(&H::Hook)));
+			};
+			replace(WeaponFire{}, REL::ID(1548757), 1);
+			replace(OnButton{}, REL::ID(1001789), 8);
+			replace(EveryFrame{}, REL::ID(1001789), 9);
+		}
 	}
 
 	// Puts the remembered mode back on the gun in hand.
@@ -276,8 +461,8 @@ namespace
 		}
 		const auto data = GunData(*gun);
 		const auto choice = choices.Get(gun->item.object->GetFormID());
-		if (data && choice && IsSelectFire(*player, *gun)) {
-			SetAuto(*data, *choice);
+		if (data && choice && SelectorOf(*player, *gun).mode != Mode::kFixed) {
+			SetAuto(*data, *choice != Mode::kSemiAuto);
 			UpdateSound(*player, *gun);
 		}
 		Hud::UpdateMode();
@@ -311,24 +496,26 @@ namespace
 		if (!gun) {
 			return;
 		}
-		const auto data = GunData(*gun);
-		if (!data || !IsSelectFire(*player, *gun)) {
+		const auto weapon = gun->item.object->GetFormID();
+		const auto selector = SelectorOf(*player, *gun);
+		if (selector.mode == Mode::kFixed) {
 			RE::SendHUDMessage::ShowHUDMessage("This gun has one fire mode", nullptr, false, false);
-			REX::INFO("weapon {:08X} has no select fire part", gun->item.object->GetFormID());
+			REX::INFO("weapon {:08X} has no select fire receiver", weapon);
 			return;
 		}
 
-		const bool newAuto = !IsAuto(*data);
-		SetAuto(*data, newAuto);
+		const auto newMode = FireModes::Next(selector);
+		SetAuto(*GunData(*gun), newMode != Mode::kSemiAuto);
 		UpdateSound(*player, *gun);
-		choices.Set(gun->item.object->GetFormID(), newAuto);
+		choices.Set(weapon, newMode);
 		Hud::UpdateMode();
 
 		// The selector on the ammo counter already shows it.
+		const auto name = newMode == Mode::kSemiAuto ? "Semi-auto" : newMode == Mode::kFullAuto ? "Full auto" : "3-round burst";
 		if (!showModes) {
-			RE::SendHUDMessage::ShowHUDMessage(newAuto ? "Full auto" : "Semi-auto", nullptr, false, false);
+			RE::SendHUDMessage::ShowHUDMessage(name, nullptr, false, false);
 		}
-		REX::INFO("weapon {:08X} is now {}", gun->item.object->GetFormID(), newAuto ? "full auto" : "semi-auto");
+		REX::INFO("weapon {:08X} is now in {}", weapon, name);
 	}
 
 	class KeyHandler : public RE::BSInputEventUser
@@ -378,14 +565,24 @@ namespace
 		static KeyHandler handler;
 
 		const auto data = RE::TESDataHandler::GetSingleton();
-		const auto parts = data ? data->LookupForm<RE::BGSListForm>(RECEIVERS_ID, PLUGIN_FILE) : nullptr;
-		if (!parts) {
-			REX::ERROR("{} is missing, so no gun can switch fire mode", PLUGIN_FILE);
+		if (!data) {
 			return;
 		}
-		for (const auto part : parts->arrayOfForms) {
-			if (part) {
-				selectFireParts.insert(part->GetFormID());
+		selectFullAuto = data->LookupForm<RE::BGSKeyword>(SELECT_FULL_AUTO_ID, PLUGIN_FILE);
+		selectBurst = data->LookupForm<RE::BGSKeyword>(SELECT_BURST_ID, PLUGIN_FILE);
+		const auto parts = data->LookupForm<RE::BGSListForm>(RECEIVERS_ID, PLUGIN_FILE);
+		if (!selectFullAuto || !selectBurst) {
+			REX::WARN("the receiver keywords are not in {}, so only its list of parts counts", PLUGIN_FILE);
+			if (!parts) {
+				REX::ERROR("{} is missing or has nothing to use, so no gun can switch fire mode", PLUGIN_FILE);
+				return;
+			}
+		}
+		if (parts) {
+			for (const auto part : parts->arrayOfForms) {
+				if (part) {
+					selectFireParts.insert(part->GetFormID());
+				}
 			}
 		}
 		autoSound = RE::TESForm::GetFormByID<RE::BGSKeyword>(AUTO_SOUND_ID);
@@ -394,10 +591,11 @@ namespace
 		}
 		switchKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iSwitchKey", 78, INI_FILE));
 		showModes = REX::W32::GetPrivateProfileIntA("Display", "bShowModes", 1, INI_FILE) != 0;
+		listedHaveBurst = REX::W32::GetPrivateProfileIntA("Testing", "bBurstForListedParts", 0, INI_FILE) != 0;
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && switchKey != 0) {
 			controls->RegisterHandler(&handler);
 		}
-		REX::INFO("{} select fire parts, key {}", selectFireParts.size(), switchKey);
+		REX::INFO("{} select fire parts{}, key {}", selectFireParts.size(), listedHaveBurst ? " with burst" : "", switchKey);
 	}
 
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)
@@ -410,6 +608,7 @@ namespace
 			break;
 		case F4SE::MessagingInterface::kPreLoadGame:
 			loading = true;
+			Trigger::Reset();
 			break;
 		case F4SE::MessagingInterface::kPostLoadGame:
 			loading = false;
@@ -426,7 +625,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 5;
+	a_info->version = 6;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
@@ -444,6 +643,8 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 
 	REL::Relocation<std::uintptr_t> hud{ RE::HUDMenu::VTABLE[0] };
 	Hud::AdvanceMovie::original = hud.write_vfunc(4, Hud::AdvanceMovie::Hook);
+
+	Trigger::Install();
 
 	const auto save = F4SE::GetSerializationInterface();
 	save->SetUniqueID('IMSF');
