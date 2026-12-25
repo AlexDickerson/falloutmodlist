@@ -32,6 +32,9 @@ class Check:
     left: str = ""      # what a person still has to look at, if the check doesn't cover it all
     controls: bool = True       # start it at the clear spot, with no menu open
     fresh: bool = False         # run it before the save is loaded, in the game as it started
+    group: str = ""     # checks with the same group stay together, in this order, when several copies share the work
+    last: bool = False          # it changes the game so much that it comes after all the others
+    alone: bool = False         # it changes something that all copies share, so no other copy of the same run may play meanwhile
 
 
 CHECKS = []
@@ -239,7 +242,7 @@ def counts(game, kit):
     return {(e["plugin"], e["id"]): int(game.number(f"player.getitemcount {game.form(e['plugin'], e['id'])}")) for e in kit}
 
 
-@check("test-kit", fault=not_in_kit)
+@check("test-kit", fault=not_in_kit, group="kit", last=True)
 def test_kit(game, kit):
     if not kit:
         raise CantTell("this round has no kit")
@@ -251,7 +254,7 @@ def test_kit(game, kit):
     return f"The button gives all {len(kit)} items of this round in the right number."
 
 
-@check("test-kit-again", fault=wrong_item(BUTTON, ("Fallout4.esm", "000014")))
+@check("test-kit-again", fault=wrong_item(BUTTON, ("Fallout4.esm", "000014")), group="kit", last=True)
 def test_kit_again(game, kit):
     if not kit:
         raise CantTell("this round has no kit")

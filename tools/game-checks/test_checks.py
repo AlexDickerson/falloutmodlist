@@ -40,6 +40,8 @@ class FakeSlots:
     def claim(self, who, what, minutes, wait): return "c1", {}
     def start(self, claim, visit): return []
     def renew(self, claim, minutes): pass
+    def sleep(self, seconds): self.while_waiting()
+    def while_waiting(self): pass
     def stop(self, claim, out): pass
     def release(self, claim): self.released.append(claim)
     def slot(self, claim, copy): return copy
@@ -325,3 +327,100 @@ def test_kit_takes_the_larger_count():
     a, b = {"plugin": "A.esp", "id": "1", "count": 5}, {"plugin": "a.esp", "id": "000001", "count": 9}
     kit = check.read_kit({"sections": [{"kit": [a], "items": [{"id": "x", "kit": [b]}]}]})
     assert [e["count"] for e in kit] == [9]
+
+
+# ---------------------------------------------------------------- several copies
+def a_check(id, note="ok", **how):
+    return checks.Check(id, lambda game, kit: note, None, **how)
+
+
+def on_board(fake, chosen, folder, copy, seconds=None, say=lambda _: None):
+    return check.play(fake, chosen, [dict(e) for e in KIT], fake.tmp / f"copy-{copy}", False, say=say, clock=lambda: 0, board=check.Board(chosen, folder, copy, seconds))
+
+
+def test_two_copies_share_the_checks(tmp_path, monkeypatch):
+    monkeypatch.setattr(session.Game.reload, "__defaults__", (lambda _: None,))
+    (tmp_path / "board").mkdir()
+    fakes = [FakeSlots(tmp_path / str(n)) for n in (1, 2) if not (tmp_path / str(n)).mkdir()]
+    # The second one plays a part whenever the first has finished a check.
+    both, second = {}, []
+
+    def meanwhile(_):
+        if not second:
+            second.append(True)
+            both[2] = on_board(fakes[1], checks.CHECKS, tmp_path / "board", 2)
+    both[1] = on_board(fakes[0], checks.CHECKS, tmp_path / "board", 1, say=meanwhile)
+    done = [set(r["results"]) for r in both.values()]
+    assert done[0] & done[1] == set(check.EVERYWHERE)
+    assert done[0] | done[1] == {c.id for c in checks.CHECKS}
+    report = check.together(both, checks.CHECKS)
+    assert report["copies"] == 2 and check.exit_code(report["results"].values()) == 0
+
+
+def test_the_order_of_the_checks(tmp_path):
+    chosen = [a_check("plugins"), a_check("kit-1", group="kit", last=True), a_check("kit-2", group="kit", last=True), a_check("shared", alone=True),
+              a_check("short"), a_check("long"), a_check("new"), a_check("fresh", fresh=True)]
+    board = check.Board(chosen, tmp_path, 1, {"short": 5, "long": 50})
+    assert [c.id for c in board.next(fresh=True)] == ["fresh"] and board.next(fresh=True) is None
+    assert [[c.id for c in g] for g in board.rest()] == [["new"], ["long"], ["short"], ["shared"], ["kit-1", "kit-2"]]
+    assert check.Board(chosen, tmp_path, 2).next() is None
+
+
+def test_a_check_that_changes_what_all_share_waits_until_no_other_copy_plays(fake, tmp_path):
+    folder = tmp_path / "board"
+    folder.mkdir()
+    other, seen = folder / "playing-2", []
+    other.touch()
+    fake.while_waiting = lambda: other.unlink()
+    alone = checks.Check("alone", lambda game, kit: seen.append(other.exists()) or "ok", None, alone=True)
+    report = on_board(fake, [alone, a_check("after", last=True)], folder, 1)
+    assert seen == [False] and list(report["results"]) == ["alone", "after"]
+    assert not (folder / "playing-1").exists()
+
+
+def test_a_copy_that_waited_until_nothing_was_left_starts_no_game(fake, tmp_path):
+    chosen = [a_check("one")]
+    fake.start = None
+    fake.claim = lambda who, what, minutes, wait: check.Board(chosen, tmp_path).next() and fake.sleep(5)
+    assert on_board(fake, chosen, tmp_path, 1) is None
+    fake.sleep(5)       # as before
+
+
+def report_of(start, end, **states):
+    return {"at": "t", "build": "b", "minutes": 1, "from": start, "to": end, "results": {k.replace("_", "-"): {"state": s, "note": s} for k, s in states.items()}}
+
+
+class Call:
+    def __init__(self, code): self.code = code
+    def poll(self): return self.code
+
+
+def test_the_results_of_the_copies_come_together(tmp_path):
+    parts = {1: report_of(0, 60, util_load="passed", one="passed"), 2: report_of(30, 180, util_load="failed", two="partly")}
+    parts[1]["results"]["util-load"] |= {"notices_fault": True, "with_fault": "x"}
+
+    def launch(n):
+        if n in parts:
+            (tmp_path / "out" / f"copy-{n}").mkdir()
+            (tmp_path / "out" / f"copy-{n}" / "results.json").write_text(json.dumps(parts[n]))
+        return Call(0 if n in parts else 2)
+    report = check.share(launch, 3, [a_check(i) for i in ("util-load", "one", "two", "three")], tmp_path / "out", sleep=lambda _: None)
+    results = report["results"]
+    assert {k: r["state"] for k, r in results.items()} == {"util-load": "failed", "one": "passed", "two": "partly", "three": "unknown"}
+    assert results["util-load"]["copy"] == 2 and results["util-load"]["notices_fault"]
+    assert (report["minutes"], report["copies"]) == (3, 2)
+    with pytest.raises(check.NotNow):
+        check.share(lambda n: Call(2), 2, [a_check("one")], tmp_path / "busy", sleep=lambda _: None)
+
+
+def test_a_game_that_closes_in_the_middle(fake, tmp_path):
+    def closes(game, kit):
+        raise check.Trouble("the game closed")
+    results = on_board(fake, [a_check("first"), checks.Check("second", closes, None)], tmp_path, 1)["results"]
+    assert {k: r["state"] for k, r in results.items()} == {"first": "passed", "second": "unknown", "util-load": "failed"}
+
+
+def test_several_files_at_once(my_file):
+    extra = check.Path(check.__file__).parent / "extra"
+    for name in ("parts_and_reloads", "auto_reload", "burst", "switch_after_shot"):
+        assert check.load_file(extra / f"{name}.py")
