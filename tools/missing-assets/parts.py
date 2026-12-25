@@ -5,6 +5,7 @@ The record can be right and every file present, and the part still be missing. R
 """
 import argparse
 import os
+import struct
 
 import esp
 import files as vf
@@ -35,7 +36,8 @@ for p in plugins:
             elif name == "MODL" and not model:
                 model = raw.rstrip(b"\0").decode("cp1252")
             elif name == "OBTS":
-                builds.append([p.key(v) for k, v in scan.template_links(raw) if k == "part" and v])
+                builds.append((struct.unpack_from("<h", raw, 12)[0], raw[14],
+                               [p.key(v) for k, v in scan.template_links(raw) if k == "part" and v]))
             elif name == "DATA" and sig == "OMOD":
                 links = [(k, p.key(v)) for k, v in scan.omod_links(raw) if v]
         (weapons if sig == "WEAP" else mods)[key] = (edid, model, links, builds)
@@ -58,20 +60,34 @@ def bare(name):
     return name[2:].lower() if name[:2].upper() in ("P-", "C-") else name.lower()
 
 
+def expand(keys, seen):
+    """A build's parts, with the parts that random picks and other grouped parts include."""
+    for k in keys:
+        if k in mods and k not in seen:
+            seen.append(k)
+            expand([v for n, v in mods[k][2] if n == "included part"], seen)
+    return seen
+
+
 rows = set()
 for edid, model, _, builds in weapons.values():
-    for build in builds:
-        parts = [(None, edid, model)] + [(k, mods[k][0], mods[k][1]) for k in build if k in mods]
+    for parent, default, listed in builds:
+        if 0 <= parent < len(builds):
+            listed = listed + builds[parent][2]
+        listed = expand(listed, [])
+        parts = [(None, edid, model)] + [(k, mods[k][0], mods[k][1]) for k in listed]
         offered = {bare(n) for _, _, m in parts for n in (points(m) or ([], []))[0]}
         slots = {v for k, _, _ in parts if k for n, v in mods[k][2] if n == "parent slot"}
         for k, name, m in parts[1:]:
             found = points(m)
             if found and found[1] and not any(bare(n) in offered for n in found[1]):
-                rows.add((edid, name, m, "needs " + ", ".join(found[1]), "offered: " + ", ".join(sorted(offered))))
+                rows.add((edid, name, m, "needs " + ", ".join(found[1]), "offered: " + ", ".join(sorted(offered)),
+                          "default" if default else "other"))
             elif found and not found[1]:
-                rows.add((edid, name, m, "model has no attach point", ""))
+                rows.add((edid, name, m, "model has no attach point", "",
+                          "default" if default else "other"))
 with open(os.path.join(a.out, "parts.tsv"), "w", encoding="utf-8") as f:
-    f.write("gun\tpart\tmodel\tfault\tpoints\n")
+    f.write("gun\tpart\tmodel\tfault\tpoints\tbuild\n")
     f.writelines("\t".join(r) + "\n" for r in sorted(rows))
 print(len(weapons), "guns,", len(rows), "parts that can't attach")
 

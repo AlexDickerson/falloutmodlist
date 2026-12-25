@@ -156,8 +156,8 @@ def norm(raw, root):
     return p if p.startswith(root + "/") else root + "/" + p
 
 
-def nif_blocks(b):
-    """(block types, type index per block, block offsets, strings)."""
+def nif_types(b):
+    """(block types, type index per block, offset of the table of block sizes)."""
     end = b.index(b"\n", 0, 128) + 1
     pos = end + 4 + 1 + 4
     blocks, bsver = struct.unpack_from("<II", b, pos)
@@ -175,7 +175,13 @@ def nif_blocks(b):
         types.append(b[pos + 4:pos + 4 + n].decode("latin1"))
         pos += 4 + n
     idx = struct.unpack_from(f"<{blocks}H", b, pos)
-    pos += 2 * blocks
+    return types, idx, pos + 2 * blocks
+
+
+def nif_blocks(b):
+    """(block types, type index per block, block offsets, strings)."""
+    types, idx, pos = nif_types(b)
+    blocks = len(idx)
     sizes = struct.unpack_from(f"<{blocks}I", b, pos)
     pos += 4 * blocks
     count = struct.unpack_from("<I", b, pos)[0]
