@@ -13,6 +13,7 @@ param(
     [string] $Executable = 'F4SE',              # its name in Mod Organizer's list
     [double] $StartMinutes = 5,                    # until the game's window process exists
     [double] $QuietMinutes = 7,                    # without a new line in the recording: loading, or stuck
+    [double] $ManagerSeconds = 20,                 # for the game to appear after Mod Organizer has closed
     [int] $PollSeconds = 5,
     [string[]] $Saves = @(),                    # save folders to watch; a session must not touch them
     [string] $Logs = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\Fallout4\F4SE')
@@ -48,13 +49,20 @@ Wait-Poll -First
 $problem = $null
 $started = Get-Date
 try {
-    Start-Process -FilePath $Mo2 -ArgumentList "`"moshortcut://:$Executable`""
-    $game = $null
+    $manager = Start-Process -FilePath $Mo2 -ArgumentList "`"moshortcut://:$Executable`"" -PassThru
+    $game = $managerGone = $null
     while (-not $game -and ((Get-Date) - $started).TotalMinutes -lt $StartMinutes) {
         Wait-Poll
         $game = Get-Game | Select-Object -First 1
+        # Mod Organizer stays open as long as the game does. It has crashed right after starting.
+        if (-not $game -and $manager.HasExited) {
+            if (-not $managerGone) { $managerGone = Get-Date }
+            if (((Get-Date) - $managerGone).TotalSeconds -ge $ManagerSeconds) { break }
+        }
     }
-    if (-not $game) {
+    if (-not $game -and $managerGone) {
+        $problem = 'Mod Organizer closed or crashed before the game started.'
+    } elseif (-not $game) {
         $problem = "The game didn't start within $StartMinutes minutes."
     } else {
         while (-not $game.HasExited) {
