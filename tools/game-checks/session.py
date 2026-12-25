@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 HOME, WALL, OPEN = (-496, -424), 180, 90      # a clear spot in the test room; facing a wall three meters away, or 25 m of open floor
-MENUS = {"HUDMenu", "ButtonBarMenu", "DearModdingUI_Frame"}     # always open
+MENUS = {"HUDMenu", "ButtonBarMenu", "DearModdingUI_Frame", "PromptMenu"}       # always open, or a hint that takes no keys
 SAVE = "GameCheck"      # and the number of the slot, so that two sessions don't share a save
 
 
