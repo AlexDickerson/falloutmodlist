@@ -8,6 +8,7 @@ from checks import HEAVY, M4, RIFLE_AMMO, Wrong, check, near, replaced
 from session import CantTell
 
 LASER = "Fallout4.esm", "09983B"
+CELLS = "Fallout4.esm", "0C1897"
 
 
 def fixed(stat):
@@ -20,10 +21,13 @@ def reload_time(game, gun, ammo):
     found = []
     for _ in range(3):
         full = game.hold(gun, ammo, 300)["loaded"]
-        game.shots()
-        game.settle()
-        if not 0 < game.state()["gun"]["loaded"] < full:
-            raise CantTell("the magazine wasn't partly empty before the reload")
+        for _ in range(3):      # once, a pull of the trigger right after a reload fired nothing
+            game.shots()
+            game.settle()
+            if 0 < (left := game.state()["gun"]["loaded"]) < full:
+                break
+        else:
+            raise CantTell(f"the magazine wasn't partly empty before the reload: {left} of {full}")
         states = game.watch(7, every=0.1, first=("!press ReadyWeapon",))
         busy = [s["time"] for s in states if s["gun_state"] == 4]
         if len(busy) < 3:
@@ -35,11 +39,9 @@ def reload_time(game, gun, ammo):
 def follows(id, name, gun, ammo, stat, other):
     @check(id, fault=fixed(stat), left="Watch a reload at 1 and at 10 once: do the hands and the sound still fit?")
     def run(game, kit):
-        form = game.form(*gun)
+        form, rounds = game.form(*gun), game.form(*ammo)
         with game.stats(stat, other):
             game.set(**{stat: 5, other: 5})
-            held = game.hold(form)
-            rounds = game.form(*ammo) if ammo else held["ammo"]
             times = {}
             for value in (1, 5, 10):
                 game.set(**{stat: value})
@@ -55,7 +57,7 @@ def follows(id, name, gun, ammo, stat, other):
 
 
 follows("reload-agility", "M4A1", M4, RIFLE_AMMO, "agility", "intelligence")
-follows("reload-intelligence", "laser gun", LASER, None, "intelligence", "agility")
+follows("reload-intelligence", "laser gun", LASER, CELLS, "intelligence", "agility")
 
 
 def change(states):
@@ -82,10 +84,10 @@ def too_heavy(game, kit):
                 game.run("player.restoreav actionpoints 1000", "player.damageav actionpoints 45", "!wait 6")      # past the wait before a refill
                 game.run("player.restoreav actionpoints 1000", "player.damageav actionpoints 40")
                 found[endurance] = change(game.watch(4, first=("!wait 0.5",)))
-                near(f"AP per second in heavy armor at Endurance {endurance}", found[endurance], wanted, 0.7)
+                near(f"AP per second in heavy armor at Endurance {endurance}", found[endurance], wanted, 0.3)
         finally:
             game.run(f"player.unequipitem {worn}", "!wait 1")
         game.set(endurance=2)
         game.run("player.restoreav actionpoints 1000", "player.damageav actionpoints 40", "!wait 0.5")
-        near("AP per second without the armor at Endurance 2", change(game.watch(4)), 6, 0.7)
+        near("AP per second without the armor at Endurance 2", change(game.watch(4)), 6, 0.3)
     return f"In heavy armor, AP changes by {', '.join(f'{v:+.1f} per second at Endurance {e}' for e, v in found.items())}. Without it, Endurance makes no difference."
