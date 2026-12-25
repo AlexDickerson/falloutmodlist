@@ -30,8 +30,8 @@ Tab-separated, times in seconds of the game's combat clock since the run started
 | `suite` | what happened, local time |
 | `run` | number, name, local time |
 | `step` | time, what the plan did |
-| `player` | time, x, y, z |
-| `enemy` | time, ID, x, y, z, flags: `C` in combat, `F` fired since the last line, `D` dead, `-` none |
+| `player` | time, x, y, z, facing in degrees (0 north, clockwise) |
+| `enemy` | time, ID, x, y, z, flags: `C` in combat, `F` fired since the last line, `D` dead, `-` none; facing |
 | `end` | time, `done` or `invalid` |
 
 There is a `player` line and one `enemy` line per enemy ten times a second.

@@ -87,7 +87,7 @@ class Recording:
             self.trace.append(f"player\t{t:.2f}\t0\t0\t0")
             for e, spot in enumerate(SPOTS):
                 x, y = at(e, t) if at and at(e, t) else spot[1:3]
-                self.trace.append(f"enemy\t{t:.2f}\t{FIRST + e:X}\t{x * M:.0f}\t{y * M:.0f}\t0\t{(flags(e, t) if flags else '') or '-'}")
+                self.trace.append(f"enemy\t{t:.2f}\t{FIRST + e:X}\t{x * M:.0f}\t{y * M:.0f}\t0\t{(flags(e, t) if flags else '') or '-'}\t90")
         self.trace.append(f"end\t{seconds:.2f}\t{end}")
         h, m, s = clock.split(":")
         for t, e, text in log:
