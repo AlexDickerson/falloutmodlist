@@ -290,6 +290,14 @@ def test_no_pin_and_flank(rec, ways, who):
     assert play(rec, "shoot-and-hide", ways, 50, GUNSHOTS, firing(who)) == ["NOT YET"]
 
 
+@pytest.mark.parametrize("found, goal", [(7.5, "NOT YET"), (20, "REACHED")])
+def test_going_around_counts_until_the_player_is_found(rec, found, goal):
+    late = walk((8, 12, 5), (12, 12, 1))
+    rec.run("shoot-and-hide", 50, GUNSHOTS, at=lambda e, t: late(t) if e in (1, 2) else None, flags=firing(6),
+            log=[(found, 3, "detects the player")]).judge()
+    assert rec.goals == [goal]
+
+
 def test_chase(rec):
     assert play(rec, "chase", {6: walk((5, 29, 10.4), (20, 47, 14))}) == ["REACHED"]
 

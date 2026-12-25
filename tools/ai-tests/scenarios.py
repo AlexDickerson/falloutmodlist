@@ -160,16 +160,20 @@ def wait_then_push(run):
 
 
 def pin_and_flank(run):
-    """After the player slips away two leave the house by another way than the front, while somebody else fires."""
+    """After the player slips away two leave the house by another way than the front, while somebody else fires. Only what
+    happens before somebody finds the player again counts: after that, going around is just the way there."""
     hidden = max(t for t, text in run.steps if text.startswith("noise")) + 5      # half a second, then the way around the corner
+    found = min((e.time for e in run.log if e.kind == "detect" and e.time > hidden), default=None)
+    until = min(hidden + 30, found or run.length)
     ways = {}
     for name, door in HOUSE_EXITS.items():
         out = 1 if name in ("north", "back") else -1
-        ways[name] = {e for e in run.house if any(way == out and t <= hidden + 30 for t, way in run.passes(e, door, hidden - 5))}
+        ways[name] = {e for e in run.house if any(way == out and t <= until for t, way in run.passes(e, door, hidden - 5))}
     around = set().union(*(who for name, who in ways.items() if name != "front"))
-    pinning = set(run.shots(hidden, hidden + 15)) - around
+    pinning = set(run.shots(hidden, min(hidden + 15, until))) - around
     left = ", ".join(f"{len(who)} {name}" for name, who in ways.items() if who) or "nobody"
-    return len(around) >= 2 and bool(pinning), f"{len(pinning)} others fired in the first 15 s; out of the house: {left}"
+    seen = "never found again" if found is None else f"found again after {found - hidden:.0f} s"
+    return len(around) >= 2 and bool(pinning), f"{seen}; until then {len(pinning)} others fired, out of the house: {left}"
 
 
 def follow_to_outpost(run):
