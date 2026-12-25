@@ -19,6 +19,7 @@ python report.py results\0.3.1 --before results\0.3.0
 ```
 
 - `--only shout --repeat 3` makes a short plan. `--group gunners` uses Gunners.
+- `--copies 4` shares the runs out over plan-1.txt to plan-4.txt, for several copies of the game at once. `report.py` takes the folder that holds copy-1 to copy-4 and reports them as one session.
 - The mod list needs Killhouse, AITestRunner, F4SE and Enemy Awareness on. `run.ps1` starts the entry named `F4SE` in Mod Organizer; `-Executable` picks another.
 - `run.ps1` doesn't start while the game runs, and stops only a game it started, after 7 minutes without a new recorded line.
 - A session never saves. Pass `-Saves <folder>`, more than one separated by commas, to have the script check that no save file was added, changed or removed.

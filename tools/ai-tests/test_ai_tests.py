@@ -48,6 +48,21 @@ def test_player_never_goes_through_anything(name):
         x, y = to
 
 
+@pytest.mark.parametrize("copies", [2, 3, 4])
+def test_runs_are_shared_out(copies):
+    shares = scenarios.share_out(copies)
+    everything = [run for share in shares for run in share]
+    assert sorted(everything) == sorted(n for n, s in SCENARIOS.items() for _ in range(s.repeat))
+    long = [sum(map(scenarios.seconds, share)) for share in shares]
+    assert max(long) - min(long) <= max(map(scenarios.seconds, SCENARIOS))
+    for name in SCENARIOS:
+        assert max(s.count(name) for s in shares) - min(s.count(name) for s in shares) <= 2
+
+
+def test_more_copies_than_runs():
+    assert scenarios.share_out(5, ["quiet"], 2) == [["quiet"], ["quiet"]]
+
+
 def test_plan_for_gunners():
     text = scenarios.plan(["silenced"], 2, "gunners")
     assert text.count("run silenced 824 80F 818") == 2
@@ -195,6 +210,29 @@ def test_search_given_up(rec):
 
 def test_search_standing_still(rec):
     assert search(rec, {5: SOUTH}, 200) == ["PASS", "FAIL", "FAIL"]
+
+
+def copies(folder, *ends):
+    """A session of several copies: the shout works in the first only. Copies share the clock and the enemy IDs."""
+    for i, end in enumerate(ends, 1):
+        (folder / f"copy-{i}").mkdir()
+        if end is not None:
+            rec = Recording(folder / f"copy-{i}")
+            rec.run("shout", 18, flags=fights(e0=1.5, e2=5) if i == 1 else fights(e0=1.5), log=[(3, 0, SHOUT)]).judge(finished=end)
+    return report.evaluate(str(folder))
+
+
+def test_copies_are_added_up(tmp_path):
+    session = copies(tmp_path, True, True)
+    check = session["scenarios"]["shout"]["checks"][0]
+    assert (check["passed"], check["runs"], check["verdict"]) == (1, 2, "FAIL")
+    assert [s["run"] for s in check["seen"]] == ["1 of copy 1", "1 of copy 2"]
+    assert session["end"] == "finished" and session["shouts"]["all"] == 2 and len(session["awareness"]) == 1
+    assert "2 copies" in report.show(session, session)
+
+
+def test_a_failed_copy_makes_the_session_incomplete(tmp_path):
+    assert copies(tmp_path, True, False, None)["end"] == "copy 2: the game closed or crashed before the end; copy 3: recorded nothing"
 
 
 def test_needed_share(rec):
