@@ -1,0 +1,43 @@
+# race	armor	note
+HumanRace	20	coursers only (every other human has 0): their uniform adds 30, for 50 in total
+SynthGen1Race	0	its body and head records carry 10
+SynthGen2Race	0	worn armor counts instead
+SynthGen2RaceValentine	10	
+DLC03_SynthGen2RaceDiMa	10	
+SuperMutantRace	20	worn armor adds 10 to 20
+SupermutantBehemothRace	60	
+FEVHoundRace	20	
+GhoulRace	0	
+FeralGhoulRace	0	
+FeralGhoulGlowingRace	0	
+DeathclawRace	40	
+DLC04_GatorclawRace	50	
+DLC04DeathclawRaceQuantum	50	
+YaoGuaiRace	20	
+GorillaRace	20	
+DLC04GorillaRace	20	
+RadScorpionRace	50	
+MirelurkRace	40	
+MirelurkHunterRace	40	
+MirelurkKingRace	30	
+MirelurkQueenRace	60	
+DLC03_FogCrawlerRace	60	Shipbreaker included
+DLC03_HermitCrabRace	60	
+DLC03_AnglerRace	30	
+DLC03_GulperRace	20	
+DLC03_GulperSmallRace	10	
+DLC03_MutatedWolfRace	10	
+DLC04_CaveCricketRace	10	
+DLC04_AnimatronicAlienRace	30	
+ProtectronRace	35	
+HandyRace	30	
+AssaultronRace	50	
+SentryBotRace	100	
+EyeBotRace	30	
+DLC01RoboBrainRace	50	
+DLC03RoboBrainRace	50	
+DLC01HandyCreateABotRace	50	
+TurretBubbleRace	30	
+TurretTripodRace	50	
+TurretWorkshopRace	30	
+VertibirdRace	100	

@@ -42,12 +42,14 @@ the armor slots of its pieces (41 to 45), so it goes over anything the loose pie
 suits, road leathers, fatigues. Clothes that fill those slots themselves, such as coats and
 hazmat suits, still can't be combined with it. Loose pieces can't be added on top.
 
-## Numbers are provisional
+## Numbers
 
-Rating = clothes + 40% of the chest piece + 15% of each limb (70% for a coat), from the live records.
-An armor set gets the weighted average of its pieces on the same scale (chest 40, limbs 15 each),
-because Damage Threshold gives its one rating to every body part it covers and adds the clothes' own.
-The mods disagree wildly (BSAA about 90, vanilla combat armor about 20), and that carries over.
+Armor rating = the highest tier among the pieces (0, 10, 30 or 50). The tiers come from
+`IronManArmorTiers.esp` (`tools/armor-tiers`), so build that plugin first and give `build.py` a plugin
+folder and a `plugins.txt` that hold it. Damage Threshold gives the one rating to every body part.
+
+Energy and other resistances = clothes + 40% of the chest piece + 15% of each limb (70% for a coat).
+An armor set gets the weighted average of its pieces on the same scale. These are not balanced yet.
 
 ## Rules
 
