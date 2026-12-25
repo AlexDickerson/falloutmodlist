@@ -50,12 +50,12 @@ def enough(game, rounds):
         game.run(*(f"{a}.enable" for a in others), "!wait 1")
 
 
-def during_bursts(game, press, mode="burst", rounds=3):
+def during_bursts(game, press, mode="burst", rounds=3, delays=DELAYS):
     """Presses something in the middle of bursts, at different moments. Returns, for each time that came between the first
     and the last shot, the rounds that were fired in all, whether the mode changed, and what was seen around the press.
     A press can change the mode, also a late one that is allowed to, so every burst starts with the gun back in burst."""
     found, all_seen = [], []
-    for delay in DELAYS:
+    for delay in delays:
         in_mode(game, mode)
         enough(game, 6)
         modes = len(modes_said(game))
@@ -68,7 +68,7 @@ def during_bursts(game, press, mode="burst", rounds=3):
         if start - first >= 1 and start - second < rounds:
             found.append((start - end, len(modes_said(game)) > modes, seen))
     if len(found) < 3:
-        raise CantTell(f"only {len(found)} of {len(DELAYS)} presses came in the middle of a burst: {'; '.join(all_seen)}")
+        raise CantTell(f"only {len(found)} of {len(delays)} presses came in the middle of a burst: {'; '.join(all_seen)}")
     return found
 
 
@@ -257,6 +257,7 @@ def semi_quick(game, kit):
 
 MODES["burst of 2"] = "2-round burst"
 UMP, UMP_AMMO = ("HK_UMP.esp", "000FCE"), ("Fallout4.esm", "01F66A")
+UMP_DELAYS = (0.01, 0.02, 0.03, 0.04, 0.05, 0.06) * 2      # the key has to come before its second shot, about 0.1 s after the pull
 UMP_BOTH = "HK_UMP.esp", "000FA3"       # its receiver with semi, a burst of 2 and full auto
 
 
@@ -302,7 +303,7 @@ def two(game, kit):
 def two_key(game, kit):
     """The UMP fires slower than the MP5, so there is more time between two shots for N to slip in."""
     ump_with_burst(game)
-    found = during_bursts(game, "!press 78", "burst of 2", 2)
+    found = during_bursts(game, "!press 78", "burst of 2", 2, UMP_DELAYS)
     if any(rounds != 2 or changed for rounds, changed, _ in found):
         raise Wrong(f"N in the middle of the UMP's burst: rounds fired {[r for r, _, _ in found]}, mode changed {[int(c) for _, c, _ in found]}. "
                     f"It should be 2 each time, with no change. Around each press: {'; '.join(seen for _, _, seen in found)}.")
