@@ -15,6 +15,7 @@ import contextlib
 import hashlib
 import json
 import os
+import random
 import re
 import secrets
 import shutil
@@ -74,13 +75,16 @@ def locked(path):
         if os.name == "nt":
             import msvcrt
             f.seek(0)
-            for attempt in range(6):
+            # Windows itself would try only once a second, and with many calls at a time some then never get their turn.
+            deadline = time.monotonic() + 180
+            while True:
                 try:
-                    msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)       # tries for ten seconds
+                    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
                     break
                 except OSError:
-                    if attempt == 5:
+                    if time.monotonic() > deadline:
                         raise Trouble("another call of this tool holds the lock and doesn't finish") from None
+                    time.sleep(random.uniform(0.01, 0.06))
             try:
                 yield
             finally:
