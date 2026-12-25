@@ -7,7 +7,7 @@ import contextlib
 import math
 import statistics
 
-from checks import G3, HEAVY, JUMPSUIT, M4, MEDIUM, MP5, RIFLE_AMMO, SHELLS, SHOOTER, SHOTGUN, Wrong, check, replaced, wrong_item
+from checks import G3, HEAVY, JUMPSUIT, KNIGHT, M4, MEDIUM, MP5, RIFLE_AMMO, SHELLS, SHOOTER, SHOTGUN, Wrong, check, replaced, up_close, wrong_item
 from session import HOME, OPEN, CantTell
 
 WHALEGUN, TINA = ("t6m_whalegun.esp", "000616"), ("t6m_357mag.esp", "00077B")
@@ -50,6 +50,22 @@ def fit(game, gun, part):
     return held
 
 
+def shot_damage(game, ref):
+    """What one shot does before armor, with the explosion of its round, which !state doesn't know."""
+    for _ in range(3):
+        game.run(f"{ref}.resethealth", "player.resethealth")
+        if game.state()["gun"]["loaded"] < 1:
+            game.run("!press ReadyWeapon", "!wait 5")
+        old = len(game.hits())
+        game.run(f"!aim {ref} Chest", "!wait 0.4", f"!aim {ref} Chest", "!wait 0.3", "!press PrimaryAttack 0.1", "!wait 1.5")
+        mine = [h for h in game.hits()[old:] if h["target"].endswith(ref)]
+        parts = [max((float(h["before"]) for h in mine if h["source"] == s), default=0) for s in ("gun", "explosion")]
+        if parts[0]:
+            return parts
+        game.settle()
+    raise CantTell("three shots missed the target")
+
+
 def same_damage(id, gun, families, wanted, swap):
     @check(id, fault=wrong_item(*swap))
     def run(game, kit):
@@ -59,14 +75,19 @@ def same_damage(id, gun, families, wanted, swap):
         family = next((f for f in families if any(game.form(gun[0], b) in fitted for b in f)), None)
         if not family:
             raise CantTell(f"none of the known barrels is on it: {fitted}")
-        found = {}
+        ref, found = up_close(game, KNIGHT), {}
+        game.hold(form, in_hand(game, form)["ammo"], 200)
+        game.aim(ref)
         for barrel in family:
-            held = fit(game, form, game.form(gun[0], barrel))
-            found[barrel] = held["damage"] + held["ammo_damage"]
-        wrong = {b: d for b, d in found.items() if abs(d - wanted) > 0.5}
+            fit(game, form, game.form(gun[0], barrel))
+            game.hold(form)
+            found[barrel] = shot_damage(game, ref)
+        wrong = {b: d for b, d in found.items() if abs(sum(d) - wanted) > 1}
         if wrong:
-            raise Wrong(f"{len(wrong)} of {len(found)} barrels don't have {wanted} damage: {', '.join(f'{b} has {d:g}' for b, d in wrong.items())}.")
-        return f"All {len(found)} barrels have {wanted} damage."
+            raise Wrong(f"{len(wrong)} of {len(found)} barrels don't have {wanted} damage: "
+                        f"{', '.join(f'{b} has {d[0]:g} + {d[1]:g}' for b, d in wrong.items())} (round + explosion).")
+        one = found[family[0]]
+        return f"All {len(found)} barrels do {wanted} damage: {one[0]:g} from the round and {one[1]:g} from its explosion."
 
 
 same_damage("whalegun-barrels-2", WHALEGUN, WHALEGUN_BARRELS, 190, ((WHALEGUN[0], "0004B8"), (WHALEGUN[0], "0004BD")))
@@ -78,10 +99,11 @@ def target(game, armor):
     """Someone in this armor who stands still, three meters in front of the player, with enough health for many hits."""
     game.ready(OPEN)
     before = [a["id"] for a in game.actors()]
-    new = []
+    new, base = [], game.form(*SHOOTER)
+    game.run("tcai")        # nobody fights: the target would attack at once, and can knock the gun out of the player's hands
     try:
-        game.run(*(f"{a}.disable" for a in before), f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1")
-        new = [a["id"] for a in game.actors() if a["id"] not in before]
+        game.run(*(f"{a}.disable" for a in before), f"player.placeatme {base} 1", "!wait 1")
+        new = [a["id"] for a in game.actors() if a["id"] not in before and a["base"] == base]
         if not new:
             raise CantTell("no target appeared")
         ref, worn = new[0], game.form(*armor)
@@ -89,14 +111,15 @@ def target(game, armor):
                  f"{ref}.equipitem {worn}", f"{ref}.setav health 5000", "!wait 1.5", f"{ref}.setrestrained 1", f"{ref}.setpos x {HOME[0] + 200}", f"{ref}.setpos y {HOME[1]}", "!wait 1")
         yield ref
     finally:
-        game.run(*(f"{r}.disable" for r in new), *(f"{a}.enable" for a in before), "!wait 2")
+        game.run("tcai", *(f"{r}.disable" for r in new), *(f"{a}.enable" for a in before), "!wait 2")
 
 
-def against_armor(game, wanted, slack, what):
+def against_armor(game, gun, ammo, wanted, slack, what):
     """Hits to the body that a Gunner with 100 health takes, in medium and in heavy armor."""
     found = {}
     for name, armor in (("medium", MEDIUM), ("heavy", HEAVY)):
         with target(game, armor) as ref:
+            game.hold(gun, ammo, 50)
             hits, dead = game.shoot(ref, 5)
         body = [float(h["damage"]) for h in hits if h["part"] == "torso"]
         if len(body) < 3:
@@ -112,8 +135,7 @@ def against_armor(game, wanted, slack, what):
 def buckshot(game, kit):
     gun = game.form(*SHOTGUN)
     only_one(game, gun)
-    game.hold(gun, game.form(*SHELLS), 100)
-    return against_armor(game, 10, 1, "A full blast from the Remington 870")
+    return against_armor(game, gun, game.form(*SHELLS), 10, 1, "A full blast from the Remington 870")
 
 
 @check("sg-slug", fault=wrong_item(SLUG_PART, ("DakPoliceShotgun.esp", "00004B")))
@@ -124,8 +146,7 @@ def slug(game, kit):
     held = fit(game, gun, game.form(*SLUG_PART))
     if held["ammo"] != slugs:
         raise Wrong(f"With the slug part, the Remington 870 takes {held['ammo_name'] or held['ammo']}, not 12 gauge slugs.")
-    game.hold(gun, slugs, 50)
-    return "The Remington 870 takes 12 gauge slugs with the part. " + against_armor(game, 2, 0, "A slug")
+    return "The Remington 870 takes 12 gauge slugs with the part. " + against_armor(game, gun, slugs, 2, 0, "A slug")
 
 
 # Leaves only what is in the magazine, so the reload can't fill it.
