@@ -19,6 +19,7 @@ RUN_SPEED = 250                                         # units per second
 GROUPS = {"raiders": (0x822, 0x805), "gunners": (0x824, 0x80F)}     # button, first enemy
 SPOTTER = 0                                             # who stands where: the order of layout.SPOTS
 CONTROL_ROOM = (0, 7, 4, 13)
+STARTERS = [("SKKFastStartNewGame.esp", 0x1ED3), ("IronManQuickStart.esp", 0x800)]     # quests that take over a new game
 DOORWAYS = {"south": 7, "north": 13}                    # both between x 1 and x 3
 
 
@@ -143,6 +144,7 @@ SCENARIOS = {
 def plan(names=None, repeat=None, group="raiders"):
     button, first = GROUPS[group]
     lines = [f"course IronManKillhouse.esp 800 {ARRIVAL[0] * M:.0f} {ARRIVAL[1] * M:.0f} 0 coc IronManKillhouse"]
+    lines += [f"quiet {plugin} {quest:X}" for plugin, quest in STARTERS]
     for name in names or SCENARIOS:
         for _ in range(repeat or SCENARIOS[name].repeat):
             lines.append(f"run {name} {button:X} {first:X} {first + len(SPOTS) - 1:X}")

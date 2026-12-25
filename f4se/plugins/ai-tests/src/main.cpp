@@ -94,6 +94,9 @@ namespace
 
 		void Tick()
 		{
+			if (stage == Stage::kTravel || stage == Stage::kReset || stage == Stage::kRun) {
+				CloseMessageBox();
+			}
 			switch (stage) {
 			case Stage::kMenu:
 				WaitForMenu();
@@ -204,16 +207,55 @@ namespace
 			Enter(Stage::kQuit);
 		}
 
-		// The open menus say what a run got stuck on, such as a message box of some mod.
-		void GiveUp(std::string_view a_why)
+		// What a session that hangs is waiting for.
+		static std::string Situation()
 		{
-			std::string menus;
+			std::string text;
+			const auto  player = RE::PlayerCharacter::GetSingleton();
+			const auto  cell = player ? player->GetParentCell() : nullptr;
+			text += std::format("cell {:08X}, body {}", cell ? cell->GetFormID() : 0, player && player->Get3D() ? "loaded" : "missing");
 			if (const auto ui = RE::UI::GetSingleton()) {
+				text += std::format(", {}, open menus:", ui->GameIsPaused() ? "paused" : "not paused");
 				for (const auto& menu : ui->menuStack) {
-					menus += std::format(" {}", menu ? menu->menuName.c_str() : "?");
+					text += std::format(" {}", menu ? menu->menuName.c_str() : "?");
 				}
 			}
-			Finish(std::format("stopped: {}; open menus:{}", a_why, menus));
+			return text;
+		}
+
+		void GiveUp(std::string_view a_why) { Finish(std::format("stopped: {}; {}", a_why, Situation())); }
+
+		// Mods show message boxes in a new game, and one pauses the game until somebody clicks. Nobody is there to.
+		void CloseMessageBox()
+		{
+			const auto ui = RE::UI::GetSingleton();
+			const auto queue = RE::UIMessageQueue::GetSingleton();
+			if (!ui || !queue || !ui->GetMenuOpen<RE::MessageBoxMenu>()) {
+				boxSince.reset();
+				return;
+			}
+			if (!boxSince) {
+				boxSince = Clock::now();
+			} else if (SecondsSince(*boxSince) > 3.0) {
+				trace.Line("suite\tclosing a message box");
+				queue->AddMessage(RE::MessageBoxMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
+				boxSince = Clock::now();
+			}
+		}
+
+		// Mods that take over a new game would move the player out of the test.
+		void KeepQuiet(const Plan::Quest& a_quest)
+		{
+			constexpr std::uint16_t STARTS_WITH_THE_GAME{ 1 };
+
+			const auto quest = RE::TESDataHandler::GetSingleton()->LookupForm<RE::TESQuest>(a_quest.id, a_quest.plugin);
+			if (!quest) {
+				trace.Line("suite\tnot in this list: {} {:X}", a_quest.plugin, a_quest.id);
+				return;
+			}
+			const bool starts = quest->data.flags & STARTS_WITH_THE_GAME;
+			quest->data.flags &= static_cast<std::uint16_t>(~STARTS_WITH_THE_GAME);
+			trace.Line("suite\tkept quiet: {} {:X}{}", a_quest.plugin, a_quest.id, starts ? "" : ", which was off already");
 		}
 
 		void WaitForMenu()
@@ -222,6 +264,9 @@ namespace
 			if (Settled(ui && ui->GetMenuOpen<RE::MainMenu>(), 5.0)) {
 				trace.Line("suite\tstarted\t{}", WallTime());
 				trace.Line("suite\tautosaves switched off: {}", autosaves.Apply());
+				for (const auto& quest : suite.quiet) {
+					KeepQuiet(quest);
+				}
 				RE::Console::ExecuteCommand(suite.travel.c_str());
 				Enter(Stage::kTravel);
 			} else if (SecondsSince(entered) > 300.0) {
@@ -242,7 +287,7 @@ namespace
 					RE::Console::ExecuteCommand("tgm");
 				}
 				StartReset();
-			} else if (SecondsSince(entered) > 300.0) {
+			} else if (SecondsSince(entered) > 180.0) {
 				GiveUp("the test cell never loaded");
 			}
 		}
@@ -365,6 +410,7 @@ namespace
 		Stage                            stage{ Stage::kMenu };
 		Clock::time_point                entered{ Clock::now() };
 		std::optional<Clock::time_point> settled;
+		std::optional<Clock::time_point> boxSince;
 		std::size_t                      next{ 0 };
 		std::optional<Plan::Player>      steps;
 		float                            runStart{ 0.0f };
@@ -463,7 +509,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "AITestRunner";
-	a_info->version = 2;
+	a_info->version = 3;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

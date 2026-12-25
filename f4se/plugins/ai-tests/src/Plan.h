@@ -17,6 +17,7 @@
 // enemies in place and goes through its steps one after the other:
 //
 //   course <plugin> <cell ID> <arrival x> <y> <z> <coc command>
+//   quiet <plugin> <quest ID>           this quest doesn't start with the new game
 //   run <name> <button ID> <first enemy ID> <last enemy ID>
 //     place <x> <y> <z> <heading>       put the player there
 //     move <x> <y> <z> <speed>          slide the player there in a straight line, units per second
@@ -77,13 +78,20 @@ namespace Plan
 		std::vector<Step> steps;
 	};
 
+	struct Quest
+	{
+		std::string   plugin;
+		std::uint32_t id{ 0 };
+	};
+
 	struct Suite
 	{
-		std::string      plugin;
-		std::uint32_t    cell{ 0 };
-		Point            arrival;
-		std::string      travel;
-		std::vector<Run> runs;
+		std::string        plugin;
+		std::uint32_t      cell{ 0 };
+		Point              arrival;
+		std::string        travel;
+		std::vector<Quest> quiet;
+		std::vector<Run>   runs;
 	};
 
 	namespace detail
@@ -210,6 +218,8 @@ namespace Plan
 					suite.cell = words.Id();
 					suite.arrival = words.Place();
 					suite.travel = words.Rest();
+				} else if (kind == "quiet") {
+					suite.quiet.push_back({ words.Word(), words.Id() });
 				} else if (kind == "run") {
 					Run run;
 					run.name = words.Word();
