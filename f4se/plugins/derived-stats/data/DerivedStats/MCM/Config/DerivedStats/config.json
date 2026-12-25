@@ -1,0 +1,139 @@
+{
+  "modName": "DerivedStats",
+  "displayName": "Derived Stats",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "section",
+      "text": "Action points: how many"
+    },
+    {
+      "type": "slider",
+      "text": "Without Endurance",
+      "help": "What you have before Endurance counts.",
+      "id": "fPoolBase:ActionPoints",
+      "valueOptions": {
+        "min": 0,
+        "max": 200,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Per point of Endurance",
+      "help": "More points last longer in bullet time and while sprinting.",
+      "id": "fPoolPerEndurance:ActionPoints",
+      "valueOptions": {
+        "min": 0,
+        "max": 30,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Action points: how fast they come back"
+    },
+    {
+      "type": "slider",
+      "text": "Points per second without Agility",
+      "help": "The game lowers the refill to 75% in combat.",
+      "id": "fRefillBase:ActionPoints",
+      "valueOptions": {
+        "min": 0,
+        "max": 20,
+        "step": 0.5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Per point of Agility",
+      "help": "Added to the points per second.",
+      "id": "fRefillPerAgility:ActionPoints",
+      "valueOptions": {
+        "min": 0,
+        "max": 5,
+        "step": 0.25,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Sprinting"
+    },
+    {
+      "type": "slider",
+      "text": "Action points per second",
+      "help": "0 makes sprinting free. Applies to everyone, not only you.",
+      "id": "fSprintCost:ActionPoints",
+      "valueOptions": {
+        "min": 0,
+        "max": 30,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Carry weight"
+    },
+    {
+      "type": "slider",
+      "text": "Without Strength and Endurance",
+      "help": "What you can carry before the stats count.",
+      "id": "fBase:CarryWeight",
+      "valueOptions": {
+        "min": 0,
+        "max": 500,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Per point of Strength",
+      "help": "The base game gives 10.",
+      "id": "fPerStrength:CarryWeight",
+      "valueOptions": {
+        "min": 0,
+        "max": 50,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Per point of Endurance",
+      "help": "The base game gives nothing.",
+      "id": "fPerEndurance:CarryWeight",
+      "valueOptions": {
+        "min": 0,
+        "max": 50,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Enemies on the compass"
+    },
+    {
+      "type": "slider",
+      "text": "Meters per point of Perception",
+      "help": "How far away enemies show up. Has no effect on Survival, where the game hides them.",
+      "id": "fPerPerception:Compass",
+      "valueOptions": {
+        "min": 0,
+        "max": 30,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "text",
+      "text": "Changes apply when you close the pause menu."
+    }
+  ]
+}
