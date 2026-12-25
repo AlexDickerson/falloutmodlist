@@ -18,6 +18,7 @@ int main()
 	const Rules rules;
 	check(near(rules.Pool(1), 60) && near(rules.Pool(5), 100) && near(rules.Pool(10), 150), "the pool follows Endurance");
 	check(near(rules.Refill(1), 2) && near(rules.Refill(10), 11), "the refill follows Agility");
+	check(near(rules.Carry(1), 130) && near(rules.Carry(5), 250) && near(rules.Carry(10), 400), "carry weight follows Strength, and an average character has what the base game gives");
 	{
 		// The game gives pool x percent. With the factor, the pool must not matter any more.
 		const auto perSecond = [&](float a_agility, float a_pool, float a_percent) {
@@ -58,7 +59,8 @@ int main()
 	{
 		Rules odd;
 		odd.poolBase = 0;
-		check(odd.Pool(-3) == 0.0f, "drained stats never give less than nothing");
+		odd.carryBase = 0;
+		check(odd.Pool(-3) == 0.0f && odd.Carry(-3) == 0.0f, "drained stats never give less than nothing");
 	}
 
 	if (failures == 0) {
