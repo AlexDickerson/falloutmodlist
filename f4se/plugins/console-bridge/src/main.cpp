@@ -1,5 +1,6 @@
 #include "Console.h"
 #include "Mailbox.h"
+#include "Probe.h"
 
 #include <Startup.h>
 
@@ -36,7 +37,7 @@ namespace
 					std::vector<Mailbox::Result> results;
 					for (const auto& command : request->commands) {
 						REX::INFO("{}: {}", request->id, command);
-						results.push_back(Console::Run(command));
+						results.push_back(Probe::IsProbe(command) ? Probe::Run(command) : Console::Run(command));
 					}
 					a_box.Finish(*request, results);
 				}

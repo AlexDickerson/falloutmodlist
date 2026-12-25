@@ -1,0 +1,290 @@
+#include "Probe.h"
+
+#include "Console.h"
+#include "Presses.h"
+
+#include <charconv>
+#include <chrono>
+#include <cmath>
+#include <format>
+#include <mutex>
+#include <numbers>
+#include <optional>
+#include <thread>
+
+namespace Probe
+{
+	namespace
+	{
+		using Clock = std::chrono::steady_clock;
+
+		double Now()
+		{
+			static const auto start = Clock::now();
+			return std::chrono::duration<double>(Clock::now() - start).count();
+		}
+
+		// The game gives each receiver the events of a frame as a linked list. The test's own go in front of that list,
+		// so they take the same way as a real key, including through the hooks of other plugins.
+		template <int Receiver>
+		struct Input
+		{
+			static void Hook(RE::BSInputEventReceiver* a_receiver, const RE::InputEvent* a_queue)
+			{
+				std::vector<Presses::Event> pressed;
+				{
+					const std::scoped_lock lock{ mutex };
+					pressed = schedule.Frame(Now());
+				}
+				if (pressed.empty()) {
+					original(a_receiver, a_queue);
+					return;
+				}
+
+				static const REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE::ButtonEvent[0] };
+				std::vector<RE::ButtonEvent>                 events(pressed.size());
+				for (std::size_t i = 0; i < events.size(); ++i) {
+					auto& event = events[i];
+					*reinterpret_cast<std::uintptr_t*>(&event) = vtable.address();
+					event.eventType = RE::INPUT_EVENT_TYPE::kButton;
+					event.value = pressed[i].value;
+					event.heldDownSecs = pressed[i].held;
+					Name(event, pressed[i].button);
+					event.next = i + 1 < events.size() ? &events[i + 1] : const_cast<RE::InputEvent*>(a_queue);
+				}
+				original(a_receiver, events.data());
+			}
+
+			// The other half of the control, as the game would have filled it in.
+			static void Name(RE::ButtonEvent& a_event, const Presses::Button& a_button)
+			{
+				a_event.device = RE::INPUT_DEVICE::kKeyboard;
+				a_event.deviceID = 0;
+				a_event.idCode = a_button.key;
+				a_event.strUserEvent = a_button.control.c_str();
+				const auto controls = RE::ControlMap::GetSingleton();
+				const auto context = controls ? controls->controlMaps[std::to_underlying(RE::UserEvents::INPUT_CONTEXT_ID::kMainGameplay)] : nullptr;
+				if (!context || (a_button.key != -1 && !a_button.control.empty())) {
+					return;
+				}
+				for (const auto device : { RE::INPUT_DEVICE::kKeyboard, RE::INPUT_DEVICE::kMouse }) {
+					for (const auto& mapping : context->deviceMappings[std::to_underlying(device)]) {
+						if (a_button.key == -1 ? mapping.eventID == a_event.strUserEvent : device == RE::INPUT_DEVICE::kKeyboard && mapping.inputKey == a_button.key) {
+							a_event.device = device;
+							a_event.idCode = mapping.inputKey;
+							a_event.strUserEvent = mapping.eventID;
+							return;
+						}
+					}
+				}
+			}
+
+			static void Install(REL::ID a_vtable)
+			{
+				REL::Relocation<std::uintptr_t> table{ a_vtable };
+				original = reinterpret_cast<decltype(original)>(table.write_vfunc(0, reinterpret_cast<std::uintptr_t>(&Hook)));
+			}
+
+			static inline std::mutex        mutex;
+			static inline Presses::Schedule schedule;
+			static inline void (*original)(RE::BSInputEventReceiver*, const RE::InputEvent*){ nullptr };
+		};
+		using MenuInput = Input<0>;
+		using PlayerInput = Input<1>;
+
+		std::string Press(const Presses::Order& a_order)
+		{
+			// Only once a test asks for it, so a normal game keeps its own input untouched.
+			static std::once_flag once;
+			std::call_once(once, []() {
+				MenuInput::Install(RE::VTABLE::MenuControls[0]);
+				PlayerInput::Install(RE::VTABLE::PlayerControls[0]);
+			});
+			const auto add = [&]<class T>(T) {
+				const std::scoped_lock lock{ T::mutex };
+				T::schedule.Add(a_order, Now());
+			};
+			add(MenuInput{});
+			add(PlayerInput{});
+			return "pressed";
+		}
+
+		// Thrown weapons sit in another equip index.
+		const RE::BGSEquipIndex& GunIndex()
+		{
+			static const REL::Relocation<const RE::BGSEquipIndex*> index{ REL::ID(1148511) };
+			return *index;
+		}
+
+		std::optional<RE::BGSObjectInstance> EquippedGun(const RE::Actor& a_player)
+		{
+			const auto process = a_player.currentProcess;
+			if (!process || !process->middleHigh) {
+				return std::nullopt;
+			}
+			const RE::BSAutoLock lock{ process->middleHigh->equippedItemsLock };
+			for (const auto& equipped : process->middleHigh->equippedItems) {
+				if (equipped.equipIndex.index == GunIndex().index && equipped.item.object && equipped.item.object->IsWeapon()) {
+					return equipped.item;
+				}
+			}
+			return std::nullopt;
+		}
+
+		std::string Point(const RE::NiPoint3& a_point) { return std::format("[{:.3f},{:.3f},{:.3f}]", a_point.x, a_point.y, a_point.z); }
+
+		// Where the gun is as seen from the eye, in the camera's own directions.
+		std::string GunPlace(const RE::PlayerCharacter& a_player)
+		{
+			const auto camera = RE::PlayerCamera::GetSingleton();
+			const auto root = camera ? camera->cameraRoot.get() : nullptr;
+			const auto body = a_player.firstPerson3D.get();
+			const auto gun = body ? body->GetObjectByName("Weapon") : nullptr;
+			return root && gun ? Point(root->world.Invert() * gun->world.translate) : "null";
+		}
+
+		std::string Gun(RE::PlayerCharacter& a_player)
+		{
+			const auto gun = EquippedGun(a_player);
+			if (!gun) {
+				return "null";
+			}
+			const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(gun->instanceData.get());
+			const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP*>(gun->object)->weaponData;
+			const auto  ammo = a_player.GetCurrentAmmo(GunIndex());
+			return std::format(
+				R"({{"id":"{:08X}","name":{},"ammo":"{:08X}","ammo_name":{},"loaded":{},"capacity":{},"carried":{},"automatic":{},"damage":{},"place":{}}})",
+				gun->object->GetFormID(), Mailbox::JsonString(RE::TESFullName::GetFullName(*gun->object)), ammo ? ammo->GetFormID() : 0,
+				Mailbox::JsonString(ammo ? RE::TESFullName::GetFullName(*ammo) : ""), ammo ? a_player.GetCurrentAmmoCount(GunIndex()) : 0, data.ammoCapacity,
+				ammo ? a_player.GetInventoryObjectCount(ammo) : 0, data.flags.all(RE::WEAPON_FLAGS::kAutomatic), data.attackDamage, GunPlace(a_player));
+		}
+
+		std::string State()
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			const auto ui = RE::UI::GetSingleton();
+			const auto values = RE::ActorValue::GetSingleton();
+			if (!player || !ui || !values) {
+				return "{}";
+			}
+			std::string menus;
+			for (const auto& menu : ui->menuStack) {
+				menus += std::format("{}{}", menus.empty() ? "" : ",", Mailbox::JsonString(menu ? menu->menuName.c_str() : "?"));
+			}
+			const auto                 cell = player->GetParentCell();
+			const RE::ActorValueOwner& owner = *player;
+			return std::format(
+				R"({{"time":{:.3f},"paused":{},"menus":[{}],"cell":"{:08X}","place":{},"health":{:g},"health_max":{:g},"ap":{:g},"ap_max":{:g},"carry_weight":{:g},"drawn":{},"gun_state":{},"gun":{}}})",
+				Now(), ui->GameIsPaused(), menus, cell ? cell->GetFormID() : 0, Point(player->GetPosition()), owner.GetActorValue(*values->health),
+				owner.GetPermanentActorValue(*values->health), owner.GetActorValue(*values->actionPoints), owner.GetPermanentActorValue(*values->actionPoints),
+				owner.GetActorValue(*values->carryWeight), player->GetWeaponMagicDrawn(), static_cast<std::uint32_t>(player->gunState), Gun(*player));
+		}
+
+		// Turns the player so that the middle of the screen is on the target's chest, or on the bone that was named.
+		std::string Aim(std::string_view a_target)
+		{
+			const auto    space = a_target.find(' ');
+			const auto    number = a_target.substr(0, space);
+			std::uint32_t id{ 0 };
+			std::from_chars(number.data(), number.data() + number.size(), id, 16);
+			const auto target = RE::TESForm::GetFormByID<RE::TESObjectREFR>(id);
+			const auto body = target ? target->Get3D() : nullptr;
+			const auto camera = RE::PlayerCamera::GetSingleton();
+			if (!body || !camera || !camera->cameraRoot) {
+				return "no such target nearby";
+			}
+			const std::string bone{ space == a_target.npos ? "Chest" : a_target.substr(space + 1) };
+			const auto        node = body->GetObjectByName(bone.c_str());
+			const auto        to = node ? node->world.translate : body->worldBound.center;
+			const auto        from = camera->cameraRoot->world.translate;
+			const auto        x = to.x - from.x, y = to.y - from.y, z = to.z - from.z;
+			constexpr auto    DEGREES = 180.0f / std::numbers::pi_v<float>;
+			const auto        flat = std::hypot(x, y);
+			auto              heading = std::atan2(x, y) * DEGREES;
+			heading += heading < 0.0f ? 360.0f : 0.0f;
+			RE::Console::ExecuteCommand(std::format("player.setangle z {:.3f}", heading).c_str());
+			RE::Console::ExecuteCommand(std::format("player.setangle x {:.3f}", -std::atan2(z, flat) * DEGREES).c_str());
+			return std::format("{} at {:.0f}", node ? bone : "middle", std::hypot(flat, z));
+		}
+
+		// "mwiim4.esp 000001": the number this form has with today's load order.
+		std::string FullId(std::string_view a_form)
+		{
+			const auto    space = a_form.rfind(' ');
+			const auto    number = space == a_form.npos ? std::string_view{} : a_form.substr(space + 1);
+			std::uint32_t id{ 0 };
+			std::from_chars(number.data(), number.data() + number.size(), id, 16);
+			const auto data = RE::TESDataHandler::GetSingleton();
+			const auto full = data && id != 0 ? data->LookupFormID(id, a_form.substr(0, space)) : 0;
+			const auto form = full != 0 ? RE::TESForm::GetFormByID(full) : nullptr;
+			return form ? std::format("{:08X}", full) : "not in this game";
+		}
+
+		// placeatme doesn't say which number the new actor got, so a test compares this list before and after.
+		std::string Actors()
+		{
+			const auto  player = RE::PlayerCharacter::GetSingleton();
+			const auto  processes = RE::ProcessLists::GetSingleton();
+			const auto  values = RE::ActorValue::GetSingleton();
+			std::string list;
+			if (!player || !processes || !values) {
+				return "[]";
+			}
+			for (const auto& handle : processes->highActorHandles) {
+				const auto actor = handle.get();
+				if (!actor || actor.get() == player) {
+					continue;
+				}
+				const RE::ActorValueOwner& owner = *actor;
+				const auto                 base = actor->GetObjectReference();
+				list += std::format(R"({}{{"id":"{:08X}","base":"{:08X}","name":{},"distance":{:.0f},"health":{:g},"dead":{},"combat":{},"loaded":{}}})", list.empty() ? "" : ",",
+					actor->GetFormID(), base ? base->GetFormID() : 0, Mailbox::JsonString(actor->GetDisplayFullName()),
+					actor->GetPosition().GetDistance(player->GetPosition()), owner.GetActorValue(*values->health), actor->IsDead(false), actor->IsInCombat(),
+					actor->Get3D() != nullptr);
+			}
+			return "[" + list + "]";
+		}
+	}
+
+	bool IsProbe(const std::string& a_command) { return a_command.starts_with('!'); }
+
+	Mailbox::Result Run(const std::string& a_command)
+	{
+		Mailbox::Result  result{ .command = a_command };
+		std::string_view text{ a_command };
+		text.remove_prefix(1);
+		const auto space = text.find(' ');
+		const auto verb = text.substr(0, space);
+		const auto rest = space == text.npos ? std::string_view{} : text.substr(space + 1);
+
+		if (verb == "wait") {
+			double     seconds{ 0.0 };
+			const auto end = rest.data() + rest.size();
+			if (std::from_chars(rest.data(), end, seconds).ptr != end || !(seconds > 0.0) || seconds > 60.0) {
+				result.error = "!wait needs a number of seconds up to 60";
+			} else {
+				std::this_thread::sleep_for(std::chrono::duration<double>(seconds));
+				result.output = "waited";
+			}
+			return result;
+		}
+		if (verb == "state") {
+			result.error = Console::OnMainThread([&]() { result.output = State(); });
+		} else if (verb == "aim") {
+			result.error = Console::OnMainThread([&]() { result.output = Aim(rest); });
+		} else if (verb == "id") {
+			result.error = Console::OnMainThread([&]() { result.output = FullId(rest); });
+		} else if (verb == "actors") {
+			result.error = Console::OnMainThread([&]() { result.output = Actors(); });
+		} else if (verb == "press") {
+			if (const auto order = Presses::Parse(rest)) {
+				result.error = Console::OnMainThread([&]() { result.output = Press(*order); });
+			} else {
+				result.error = "!press needs buttons and seconds, such as !press Forward+Sprint 3";
+			}
+		} else {
+			result.error = "there are only !press, !wait, !state, !aim, !id and !actors";
+		}
+		return result;
+	}
+}

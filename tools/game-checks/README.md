@@ -1,0 +1,70 @@
+# Game checks
+
+Checks a round of the mod list in the real game, so that Alex only gets what a person has to judge. Each check answers one item of the test page and has the same name.
+
+It starts one copy of the game through [game-slots](../game-slots), goes to the test room with a new character, runs console commands and presses real buttons through the [Console Bridge](../../f4se/plugins/console-bridge) (0.4.1 or newer), and closes the game again. It writes one save per slot, `GameCheck1` and so on, into the test profile's own folder, and loads nothing else.
+
+```
+python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name
+```
+
+On Alex's PC, `python` is the one from the Microsoft Store, 3.12.
+
+- `--round` is the round's file, which says what the test kit holds.
+- `--only health-500,burst-three` runs some of them.
+- `--file my_checks.py` adds the checks in a file of your own, see below. Without `--only`, it runs those, `util-load` and `plugins`.
+- `--prove` also breaks each thing on purpose, to see whether its check notices. Do this for every new or changed check. Until one has noticed its fault in the real game, its results don't count.
+
+`results.json` has one entry per check, in the form the test page takes:
+
+| State | Means |
+| --- | --- |
+| passed | It does what it should |
+| partly | The same, but `left` says what a person still has to look at |
+| failed | It doesn't. `note` has what was measured and what was expected |
+| unknown | The check itself didn't work. This says nothing about the list, so don't put it on the page |
+
+Exit code 0: all passed. 1: something failed. 2: someone else has the PC. 3: nothing failed, but a check said unknown or didn't notice its fault.
+
+After an install, `util-load` and `plugins` cover starting, crashes and the logs of our own plugins. A plugin that writes a warning or an error to its log fails the round.
+
+## Add a check
+
+A thread that tests its own feature puts its checks in a file of its own and passes it with `--file`. A check for every round goes into `checks.py`.
+
+```python
+from checks import M4, RIFLE_AMMO, Wrong, check, stat
+
+
+@check("my-luck", fault=stat("luck", 1))
+def luck(game, kit):
+    found = game.number("player.getav luck")            # the number after the last >>
+    if found != 1:
+        raise Wrong(f"Luck is {found:g} in a new game, but should be 1.")
+    return "Luck is 1 in a new game."
+
+
+@check("my-shot", fault=stat("actionpoints", 0))        # a fault that changes nothing: --prove will say so
+def shot(game, kit):
+    game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 90)       # in hand, loaded and drawn
+    if (fired := game.shots(0.1)) < 1:                          # holds the trigger for 0.1 s
+        raise Wrong("The M4A1 doesn't fire.")
+    return f"A tap fires {fired} rounds."
+```
+
+`game.run(...)` sends any console command or `!` command and returns what was printed, `game.state()` is the player's state and `game.log("SelectFire")` a plugin's log.
+
+A check is a function that measures one thing and returns a sentence with the numbers. Raise `Wrong` if the list is wrong and `CantTell` if the measurement didn't work. Give it a `fault`, and teach the made-up game in `test_checks.py` the same rule.
+
+## Good to know
+
+- **One `check.py` at a time.** Some of our plugins still log to a folder that all copies share, so a second copy mixes up the lines that checks read. That ends once every plugin logs per copy.
+- To test another DLL, claim the whole PC, swap it, release, then run the checks.
+- `--out` must be a new folder. Without `--round`, the checks of the test kit say unknown.
+- All checks share one game, and what one leaves behind stays: after `health-level` the character is level 30, and what is in the inventory stays there. Put back what you change, for example with `with game.stats("strength"):`.
+- Before each check, the player goes to a clear spot, facing a wall three meters away. `game.ready(OPEN)` faces 25 m of open floor instead. Next to a workbench, the key that draws a gun uses the workbench.
+- A new gun brings a few loose rounds. `game.hold` sets the ammo after that.
+- Getting some items, such as the HK G11, opens a view of it on the whole screen and pauses the game. `game.ready()` closes it.
+- In god mode the hit log says 0 health damage.
+- The console doesn't call it an error if it doesn't know a stat. It prints `Item '...' not found`, and nothing happens. So a fault can do nothing at all, which `--prove` shows.
+- The way the game is started tells plugins nothing about a new game. `check.py` saves and loads once, so that they hear of a loaded one. A check with `fresh=True` runs before that.

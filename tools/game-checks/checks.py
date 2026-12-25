@@ -1,0 +1,454 @@
+"""The checks. Each has the name of the check on Alex's test page that it answers.
+
+A check returns a sentence with what it measured, or raises Wrong with one. `fault` makes the thing it looks at wrong
+on purpose, and right again afterwards: a check counts only after it has failed with its fault, see `check.py --prove`.
+"""
+import contextlib
+import math
+import re
+import statistics
+from dataclasses import dataclass
+
+from session import OPEN, CantTell, slope
+
+ROOM, ROOM_ID = "DebugRange", "09BD2A"
+# Every plugin of ours that the list should have. A missing log means that the plugin didn't load.
+OURS = ("AmmoModifiers", "AmmoSwitch", "BlockedShotIcon", "BulletTime", "ConsoleBridge", "CriticalHits", "DamageThreshold", "DerivedStats",
+        "EnemyAwareness", "FieldInventory", "GunNoise", "ItemCardInfo", "Magazines", "PowerArmorWeapons", "SelectFire", "WeaponStrength")
+M4, RIFLE_AMMO = ("mwiim4.esp", "000001"), ("Fallout4.esm", "01F278")
+
+
+class Wrong(Exception):
+    """The mod list doesn't do what it should."""
+
+
+@dataclass
+class Check:
+    id: str
+    run: object
+    fault: object
+    left: str = ""      # what a person still has to look at, if the check doesn't cover it all
+    controls: bool = True       # start it at the clear spot, with no menu open
+    fresh: bool = False         # run it before the save is loaded, in the game as it started
+
+
+CHECKS = []
+
+
+def check(id, fault=None, left="", **how):
+    def add(run):
+        CHECKS.append(Check(id, run, fault, left, **how))
+        return run
+    return add
+
+
+def near(what, found, wanted, slack=0.5):
+    if abs(found - wanted) > slack:
+        raise Wrong(f"{what} is {found:g}, but should be {wanted:g}.")
+
+
+# ---------------------------------------------------------------- faults
+def between(before, after):
+    @contextlib.contextmanager
+    def fault(game, kit):
+        game.run(*before, "!wait 0.5")
+        try:
+            yield
+        finally:
+            game.run(*after, "!wait 0.5")
+    return fault
+
+
+def stat(name, amount):
+    return between([f"player.modav {name} {amount}"], [f"player.modav {name} {-amount}"])
+
+
+def settings(**values):
+    @contextlib.contextmanager
+    def fault(game, kit):
+        old = {name: game.number(f"getgs {name}") for name in values}
+        with between([f"setgs {n} {v}" for n, v in values.items()], [f"setgs {n} {v:g}" for n, v in old.items()])(game, kit):
+            yield
+    return fault
+
+
+def replaced(name, make):
+    """Swaps a method of the game for one that lies."""
+    @contextlib.contextmanager
+    def fault(game, kit):
+        setattr(game, name, make(getattr(game, name)))
+        try:
+            yield
+        finally:
+            delattr(game, name)
+    return fault
+
+
+def wrong_item(item, instead):
+    return replaced("form", lambda form: lambda *id: form(*(instead if id == item else id)))
+
+
+def wrong_mode(mode, instead):
+    @contextlib.contextmanager
+    def fault(game, kit):
+        right = MODES[mode]
+        MODES[mode] = instead
+        try:
+            yield
+        finally:
+            MODES[mode] = right
+    return fault
+
+
+@contextlib.contextmanager
+def not_in_kit(game, kit):
+    kit.append({"plugin": "Fallout4.esm", "id": "00000F", "count": 90000, "label": "90,000 caps"})
+    try:
+        yield
+    finally:
+        kit.pop()
+
+
+# ---------------------------------------------------------------- after every install
+@check("util-load", fault=between(["coc QASmoke", "!wait 15"], [f"coc {ROOM}", "!wait 15"]), controls=False, fresh=True)
+def loads(game, kit):
+    state = game.state()
+    room = game.form("Fallout4.esm", ROOM_ID)
+    if state["cell"] != room:
+        raise Wrong(f"The game started, but not in the test room: it is in cell {state['cell']}.")
+    if crashes := game.crashes():
+        raise Wrong(f"The game wrote a crash log: {crashes[0]}.")
+    return "The game started, and a new game loaded into the test room without a crash."
+
+
+@check("plugins", fault=replaced("log", lambda log: lambda name: "[1] [2] [E] a made-up error" if name == "SelectFire" else log(name)), controls=False)
+def plugins(game, kit):
+    problems = []
+    for name in OURS:
+        text = game.log(name)
+        if text is None:
+            problems.append(f"{name} didn't load")
+        else:
+            problems += [f"{name}: {line.strip()}" for line in re.findall(r"(?m)^\S+ \S+ \[[WEC]\] (.*)$", text)[:2]]
+    if problems:
+        raise Wrong(f"{'; '.join(problems)}.")
+    return f"All {len(OURS)} of our own plugins loaded without a warning or an error."
+
+
+# ---------------------------------------------------------------- health and stats
+@check("health-500", fault=stat("health", -50), fresh=True)
+def health(game, kit):
+    s = game.state()
+    near("Health in a new game", s["health"], 500)
+    near("Maximum health", s["health_max"], 500)
+    return "Health in a new game is 500 of 500."
+
+
+@check("health-level", fault=settings(fAVDHealthStartEndMult=5, fHealthEnduranceMult=1, fHealthEnduranceOffset=5))
+def health_level(game, kit):
+    with game.stats("endurance"):
+        game.run("player.setlevel 30")
+        game.set(endurance=10)
+        found = game.state()["health_max"]
+    near("Maximum health at level 30 with Endurance 10", found, 500)
+    return "Maximum health is still 500 at level 30 with Endurance 10."
+
+
+@check("stats-pool", fault=stat("actionpoints", 20))
+def pool(game, kit):
+    with game.stats("endurance"):
+        for endurance in (5, 10):
+            game.set(endurance=endurance)
+            near(f"Maximum AP at Endurance {endurance}", game.state()["ap_max"], 50 + 10 * endurance)
+    return "Maximum AP is 100 at Endurance 5 and 150 at Endurance 10."
+
+
+@check("stats-carry", fault=stat("carryweight", 25))
+def carry(game, kit):
+    with game.stats("strength", "endurance"):
+        for strength, endurance in ((5, 5), (6, 5), (5, 6)):
+            game.set(strength=strength, endurance=endurance)
+            near(f"Carry weight at Strength {strength} and Endurance {endurance}", game.state()["carry_weight"], 175 + 10 * strength + 5 * endurance)
+    return "Carry weight is 250 with 5 in both, 260 with one more Strength and 255 with one more Endurance."
+
+
+def slower(set):
+    """Leaves Agility at 5 in the game when it should be 10. The game has no name for the refill rate that the console takes."""
+    return lambda **stats: set(**{n: 5 if (n, v) == ("agility", 10) else v for n, v in stats.items()})
+
+
+@check("stats-refill", fault=replaced("set", slower))
+def refill(game, kit):
+    found = {}
+    with game.stats("agility", "endurance"):
+        for agility in (1, 10):
+            game.set(endurance=5, agility=agility)
+            near(f"Maximum AP at Agility {agility}", game.state()["ap_max"], 100)
+            found[agility] = slope(game.watch(6, first=("player.damageav actionpoints 90",)), "ap", rising=True)
+            near(f"AP refill per second at Agility {agility}", found[agility], 1 + agility, 0.15 * (1 + agility))
+    return f"AP refills {found[1]:.1f} per second at Agility 1 and {found[10]:.1f} at 10 (2 and 11 expected). The maximum stays 100."
+
+
+@check("stats-sprint", fault=settings(fSprintActionPointsDrainMult=0.2))
+def sprint(game, kit):
+    with game.stats("endurance"):
+        game.set(endurance=5)
+        game.ready(OPEN)
+        game.run("player.resethealth", "!wait 12")
+        found = -slope(game.watch(3, first=("!press Forward+Sprint 3",)), "ap", rising=False)
+    near("AP used per second of sprinting", found, 10, 1.5)
+    return f"Sprinting uses {found:.1f} AP per second, so 100 AP last {100 / found:.0f} seconds."
+
+
+@contextlib.contextmanager
+def changed_by_loading(game, kit):
+    added = []
+
+    def lie(reload):
+        def then_add():
+            reload()
+            game.run("player.modav actionpoints 20", "!wait 0.5")
+            added.append(20)
+        return then_add
+    with replaced("reload", lie)(game, kit):
+        yield
+    for amount in added:
+        game.run(f"player.modav actionpoints {-amount}", "!wait 0.5")
+
+
+@check("stats-save", fault=changed_by_loading)
+def save(game, kit):
+    with game.stats("strength", "endurance"):
+        game.set(strength=8, endurance=7)
+        for when in ("before saving", "after loading"):
+            s = game.state()
+            near(f"Maximum AP at Endurance 7 {when}", s["ap_max"], 120)
+            near(f"Carry weight at Strength 8 and Endurance 7 {when}", s["carry_weight"], 290)
+            if when == "before saving":
+                game.reload()
+    return "Maximum AP is 120 and carry weight 290 at Endurance 7 and Strength 8, before saving and after loading."
+
+
+# ---------------------------------------------------------------- the test kit
+BUTTON = "IronManTestKit.esp", "000801"
+
+
+def counts(game, kit):
+    return {(e["plugin"], e["id"]): int(game.number(f"player.getitemcount {game.form(e['plugin'], e['id'])}")) for e in kit}
+
+
+@check("test-kit", fault=not_in_kit)
+def test_kit(game, kit):
+    if not kit:
+        raise CantTell("this round has no kit")
+    game.run(f"{game.form(*BUTTON)}.activate player", "!wait 6")
+    have = counts(game, kit)
+    missing = [e["label"] for e in kit if have[e["plugin"], e["id"]] < e.get("count", 1)]
+    if missing:
+        raise Wrong(f"The button didn't give {len(missing)} of {len(kit)} items: {', '.join(missing[:5])}.")
+    return f"The button gives all {len(kit)} items of this round in the right number."
+
+
+@check("test-kit-again", fault=wrong_item(BUTTON, ("Fallout4.esm", "000014")))
+def test_kit_again(game, kit):
+    if not kit:
+        raise CantTell("this round has no kit")
+    # Ammo, because a new gun brings rounds of its own. First exactly what the kit holds, without the rounds its guns brought.
+    used = next((e for e in kit if e.get("count", 1) >= 100), None)
+    if not used:
+        raise CantTell("this round's kit has no ammo to use up")
+    item = game.form(used["plugin"], used["id"])
+    game.carry(item, used["count"])
+    before = counts(game, kit)
+    game.run(f"player.removeitem {item} 50", "!wait 0.5", f"{game.form(*BUTTON)}.activate player", "!wait 6")
+    after = counts(game, kit)
+    if changed := [e["label"] for e in kit if after[e["plugin"], e["id"]] != before[e["plugin"], e["id"]]]:
+        raise Wrong(f"After using up 50 {used['label']}, a second press left a wrong number of: {', '.join(changed[:5])}.")
+    room = game.state()["carry_weight"]
+    if room < 5000:
+        raise Wrong(f"Carry weight is only {room:g} with the kit.")
+    return f"A second press replaces only what was used up. Carry weight is {room:g} with the kit."
+
+
+# ---------------------------------------------------------------- fire modes and magazines
+MODES = {"semi": "Semi-auto", "burst": "3-round burst", "full auto": "Full auto"}     # as Select Fire logs them
+
+
+def in_mode(game, mode):
+    """Presses the real key until Select Fire says that it is in this mode."""
+    for _ in range(4):
+        said = re.findall(r"is now in (.+)", game.log("SelectFire") or "")
+        if said and said[-1].strip() == MODES[mode]:
+            return
+        game.settle()
+        game.run("!press 78", "!wait 1")
+    raise Wrong(f"N never switched the M4A1 to {mode}. Select Fire last said: {said[-1] if said else 'nothing'}.")
+
+
+def m4(game, rounds=600):
+    return game.hold(game.form(*M4), game.form(*RIFLE_AMMO), rounds)
+
+
+@check("burst-switch", fault=wrong_mode("burst", "A mode it doesn't have"),
+       left="Look at the lever: in burst it points at three bullets with a line under them.")
+def switch(game, kit):
+    m4(game)
+    for mode in ("semi", "burst", "full auto"):
+        in_mode(game, mode)
+    return "N switches the M4A1 to semi, burst and full auto."
+
+
+@check("burst-three", fault=wrong_mode("burst", "Full auto"))
+def three(game, kit):
+    m4(game)
+    in_mode(game, "burst")
+    tap, held = game.shots(0.1), game.shots(1.5)
+    if (tap, held) != (3, 3):
+        raise Wrong(f"In burst, a tap fired {tap} rounds and holding the trigger fired {held}. Both should be 3.")
+    return "In burst, a tap fires 3 rounds, and so does holding the trigger for 1.5 seconds."
+
+
+@check("burst-low", fault=wrong_mode("burst", "Full auto"))
+def low(game, kit):
+    gun = m4(game)
+    in_mode(game, "semi")
+    while (loaded := game.state()["gun"]["loaded"]) % 3 != 2:
+        if game.shots() != 1:
+            raise CantTell("a single shot didn't take one round")
+    in_mode(game, "burst")
+    for _ in range(loaded // 3):
+        game.shots()
+    if (left := game.state()["gun"]["loaded"]) != 2:
+        raise Wrong(f"Bursts from {loaded} rounds should leave 2, but left {left}.")
+    carried = game.state()["gun"]["carried"]
+    game.run("!press PrimaryAttack 0.1", "!wait 6")
+    after = game.state()["gun"]
+    if after["carried"] != carried - 2 or after["loaded"] != gun["capacity"]:
+        raise Wrong(f"With 2 rounds left, a burst used {carried - after['carried']}, and the gun then held {after['loaded']} of {gun['capacity']}.")
+    return "With 2 rounds left, a burst fires 2, and the gun then reloads to full."
+
+
+@check("burst-others", fault=wrong_mode("semi", "Full auto"), left="Semi and full auto in VATS.")
+def others(game, kit):
+    m4(game)
+    in_mode(game, "semi")
+    single = game.shots(1)
+    in_mode(game, "full auto")
+    auto = game.shots(1)
+    if single != 1 or auto < 5:
+        raise Wrong(f"Holding the trigger for a second fired {single} in semi (1 expected) and {auto} in full auto (many expected).")
+    return f"Holding the trigger for a second fires 1 round in semi and {auto} in full auto."
+
+
+@check("few-magazines", fault=replaced("carry", lambda carry: lambda item, count: carry(item, count + 90)))
+def magazines(game, kit):
+    game.run(f"player.unequipitem {game.form(*M4)}", "!wait 2")      # it logs a gun when it is taken in hand
+    gun = m4(game, 75)
+    game.run("!wait 1")
+    said = re.findall(r"in hand: .*?(\d+) carried, (\d+) magazines shown", game.log("Magazines") or "")
+    if not said:
+        raise CantTell("Magazines logged no count")
+    carried, shown = map(int, said[-1])
+    wanted = -(-(75 - gun["capacity"]) // gun["capacity"])
+    if (carried, shown) != (75, wanted):
+        raise Wrong(f"With 75 rounds, the counter works with {carried} rounds and shows {shown} magazines instead of {wanted}.")
+    return f"With 75 rounds and {gun['capacity']} in the gun, the counter shows {shown} magazines."
+
+
+# ---------------------------------------------------------------- damage
+GHOUL, KNIGHT = "000B7E", "000B78"       # in the range, GearTest.esp
+SHOOTER = "Fallout4.esm", "0758AF"      # EncRaider02
+SHOTGUN, SHELLS = ("DakPoliceShotgun.esp", "000003"), ("Fallout4.esm", "01F673")
+G3, BIG_AMMO = ("g3family.esp", "000F99"), ("Fallout4.esm", "01F66B")
+JUMPSUIT = "Fallout4.esm", "01EED7"      # clothes, no armor
+MEDIUM, HEAVY = ("IronManOutfits.esp", "000944"), ("IronManOutfits.esp", "000826")
+
+
+def damage_taken(game, gun, ammo, armor=None, wanted=6, seconds=60):
+    """What one shot at the player's body does, by letting an enemy with this gun fire at them. The player gets a lot of
+    health for it, because in god mode the log says 0. The room's own actors are away for so long: the enemy would soon
+    fight them instead. For a shotgun it is what a blast does if every pellet hits the body."""
+    game.run("player.unequipall", *([f"player.additem {game.form(*armor)} 1", f"player.equipitem {game.form(*armor)}"] if armor else []), "!wait 1")
+    before = [a["id"] for a in game.actors()]
+    new = []
+    try:
+        game.run(*(f"{a}.disable" for a in before), "player.modav health 20000", f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1")
+        new = [a["id"] for a in game.actors() if a["id"] not in before]
+        if not new:
+            raise CantTell("no enemy appeared")
+        enemy, old, weapon = new[0], len(game.hits()), game.form(*gun)
+        # Without its factions it leaves the range's own Gunners and Raiders alone.
+        game.run(f"{enemy}.removefromallfactions", f"{enemy}.stopcombat", f"{enemy}.setav aggression 0", f"{enemy}.setav confidence 4",
+                 f"{enemy}.removeallitems", f"{enemy}.additem {weapon} 1", f"{enemy}.additem {game.form(*ammo)} 500", f"{enemy}.equipitem {weapon}",
+                 f"{enemy}.setav health 5000", f"{enemy}.startcombat player")
+        shots = {}
+        for _ in range(int(seconds / 3)):
+            game.run("!wait 3")
+            shots = {}
+            for h in game.hits()[old:]:
+                if "ref 00000014" in h["target"] and weapon in h["weapon"] and h["source"] == "gun" and h["part"] == "torso":
+                    shots.setdefault((h["hit"], h["time"]), []).append(float(h["damage"]))
+            if len(shots) >= wanted:
+                return max(0.01, statistics.median(statistics.mean(s) for s in shots.values())), len(shots)
+        raise CantTell(f"the enemy hit the player's body only {len(shots)} times in {seconds} seconds")
+    finally:
+        game.run(*(f"{e}.disable" for e in new), "player.modav health -20000", "player.resethealth", *(f"{a}.enable" for a in before), "!wait 2")
+
+
+def survives(id, armor, hits, slack, words):
+    @check(id, fault=wrong_item(armor, JUMPSUIT) if armor else stat("damageresist", 60))
+    def run(game, kit):
+        damage, shots = damage_taken(game, M4, RIFLE_AMMO, armor)
+        dead = math.ceil(500 / damage)
+        if abs(dead - hits) > slack:
+            raise Wrong(f"{words}, a 5.56 hit to the body does {damage:.1f} (median of {shots}), so you would die on hit {dead} instead of {hits}.")
+        return f"{words}, a 5.56 hit to the body does {damage:.1f} (median of {shots}), so you die on hit {dead} with 500 health."
+
+
+survives("health-bare", None, 8, 0, "Without armor")
+survives("health-medium", MEDIUM, 15, 1, "In medium armor")
+survives("health-heavy", HEAVY, 34, 2, "In heavy armor")
+
+
+def up_close(game, target):
+    """Puts the player three meters in front of a target in the range."""
+    ref = game.form("GearTest.esp", target)
+    game.run(f"player.moveto {ref}", "!wait 1")
+    x, y, z = game.state()["place"]
+    game.run(f"player.setpos y {y - 210:.0f}", "!wait 1")
+    if not any(a["id"] == ref and a["loaded"] and not a["dead"] for a in game.actors()):
+        game.run("!wait 22")        # it comes back 20 seconds after it died
+    return ref
+
+
+@check("sg-bare", fault=settings(fDamageWeaponMult=0.3))
+def shotgun_bare(game, kit):
+    game.hold(game.form(*SHOTGUN), game.form(*SHELLS), 100)
+    hits, dead = game.shoot(up_close(game, GHOUL), 1)
+    if not hits:
+        raise CantTell("the shot missed")
+    total = sum(float(h["damage"]) / int(h["pellets"]) for h in hits)
+    if not dead:
+        raise Wrong(f"One blast from the Remington 870 didn't kill a feral ghoul up close. It did {total:.0f} damage.")
+    return f"One blast from the Remington 870 kills a feral ghoul up close, with {total:.0f} damage."
+
+
+@check("tiers-knight-2", fault=replaced("shoot", lambda shoot: lambda target, most: shoot(target, 5)), left="Two .50 hits should kill the Knight.")
+def knight(game, kit):
+    game.hold(game.form(*G3), game.form(*BIG_AMMO), 300)
+    hits, dead = game.shoot(up_close(game, KNIGHT), 35)
+    body = [float(h["damage"]) for h in hits if h["part"] == "torso"]
+    if not body:
+        raise CantTell("no shot hit the Knight's body")
+    if not dead or not 14 <= len(hits) <= 27:
+        raise Wrong(f"The Knight {'died' if dead else 'was still alive'} after {len(hits)} hits with .308, {statistics.median(body):.1f} damage each to the body. It should take about 20.")
+    return f"The Knight died after {len(hits)} hits with .308, {statistics.median(body):.1f} damage each to the body."
+
+
+@check("sg-you", fault=stat("damageresist", 60))
+def shotgun_you(game, kit):
+    damage, shots = damage_taken(game, SHOTGUN, SHELLS)
+    blasts = math.ceil(500 / damage)
+    if not 2 <= blasts <= 5:
+        raise Wrong(f"One shotgun blast to the body does {damage:.0f} without armor (median of {shots}), so it takes {blasts} to kill you. About 3 are expected.")
+    return f"One shotgun blast to the body does {damage:.0f} without armor (median of {shots}), so it takes {blasts} to kill you with 500 health."
