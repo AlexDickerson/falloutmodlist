@@ -40,7 +40,7 @@ namespace Squad
 
 	struct Soldier
 	{
-		int  id{ 0 };
+		int  id{ 0 };  // any number, also below 0
 		Vec  at;
 		bool able{ true };  // alive and in the fight
 		bool hit{ false };  // since the last call
@@ -159,14 +159,15 @@ namespace Squad
 		{
 			for (std::size_t size = 1; size <= 2; ++size) {
 				while (true) {
-					int   bestTeam = -1, bestID = -1;
-					float worst = -1.0f;
+					int                bestTeam = -1;
+					std::optional<int> bestID;
+					float              worst = -1.0f;
 					for (std::size_t i = 0; i < teams.size(); ++i) {
 						if (teams[i].members.size() >= size) {
 							continue;
 						}
-						int   nearest = -1;
-						float shortest = std::numeric_limits<float>::max();
+						std::optional<int> nearest;
+						float              shortest = std::numeric_limits<float>::max();
 						for (const auto& [id, at] : soldiers) {
 							const auto walk = IsFree(id) ? world.Walk(at, doorways[i].posts[0], target) : shortest;
 							if (walk < shortest) {
@@ -174,16 +175,16 @@ namespace Squad
 								nearest = id;
 							}
 						}
-						if (nearest >= 0 && shortest > worst) {
+						if (nearest && shortest > worst) {
 							worst = shortest;
 							bestTeam = static_cast<int>(i);
 							bestID = nearest;
 						}
 					}
-					if (bestTeam < 0) {
+					if (!bestID) {
 						break;
 					}
-					teams[bestTeam].members.push_back(bestID);
+					teams[bestTeam].members.push_back(*bestID);
 				}
 			}
 		}

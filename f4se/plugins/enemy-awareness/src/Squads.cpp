@@ -315,20 +315,19 @@ namespace
 
 		void Carry(Fight& a_fight, const Soldier& a_soldier, const Squad::Order& a_order)
 		{
+			if (a_order.job == Job::kFree) {
+				StayBack(a_fight, a_soldier);
+				return;
+			}
 			auto&      progress = a_fight.progress[a_soldier.id];
 			const auto formID = a_soldier.member.report.formID;
 			const auto left = Distance(a_soldier.at, a_order.place);
-			if (progress.order.job != a_order.job || (a_order.job != Job::kFree && Distance(progress.order.place, a_order.place) > 0.1f)) {
+			if (progress.order.job != a_order.job || Distance(progress.order.place, a_order.place) > 0.1f) {
 				Finish(progress, formID);
 				progress = { a_order, now, left, left };
-				if (a_order.job != Job::kFree) {
-					const auto place = ToPoint(a_fight, a_order.place);
-					REX::INFO("{:08X} ordered to {} doorway {} at ({:.0f}, {:.0f}), {:.1f} m away", formID, Describe(a_order.job), a_order.doorway + 1,
-						place.x, place.y, left);
-				}
-			}
-			if (a_order.job == Job::kFree) {
-				return;
+				const auto place = ToPoint(a_fight, a_order.place);
+				REX::INFO("{:08X} ordered to {} doorway {} at ({:.0f}, {:.0f}), {:.1f} m away", formID, Describe(a_order.job), a_order.doorway + 1,
+					place.x, place.y, left);
 			}
 			const auto key = a_soldier.member.report.enemy;
 			const auto radius = Radius(a_order.job);
@@ -348,6 +347,29 @@ namespace
 			}
 			progress.distance = std::max(progress.distance, left);  // some take a step back first
 			progress.left = left;
+		}
+
+		// Those without a doorway fight from where they are, so that nobody wanders into the room before the others go in.
+		void StayBack(Fight& a_fight, const Soldier& a_soldier)
+		{
+			constexpr float ROOM_TO_MOVE{ 256.0f }, LEAST{ 96.0f };
+			constexpr float OFF_DOORWAY{ 2.0f };  // meters
+
+			const auto formID = a_soldier.member.report.formID;
+			auto [it, isNew] = a_fight.progress.try_emplace(a_soldier.id);
+			auto& progress = it->second;
+			if (isNew || progress.order.job != Job::kFree) {
+				Finish(progress, formID);
+				progress = {};
+				progress.order.place = a_soldier.at;
+				REX::INFO("{:08X} ordered to stay back", formID);
+			}
+			float nearest = Floor::RADIUS;
+			for (const auto& doorway : a_fight.siege->Doorways()) {
+				nearest = std::min(nearest, Distance(progress.order.place, doorway.inside));
+			}
+			const float radius = std::clamp((nearest - OFF_DOORWAY) * Game::UNITS_PER_METER, LEAST, ROOM_TO_MOVE);
+			orders[a_soldier.member.report.enemy] = { ToPoint(a_fight, progress.order.place), radius };
 		}
 
 		void Finish(const Progress& a_progress, RE::TESFormID a_formID) const

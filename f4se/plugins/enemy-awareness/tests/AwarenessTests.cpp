@@ -3,6 +3,7 @@
 #include "Search.h"
 
 #include <cstdio>
+#include <ranges>
 
 int main()
 {
@@ -179,6 +180,31 @@ int main()
 		const auto other = house.GuessRoom({ 4, -3 }, { 0, 1 }, { { 2, 2 } });
 		check(other && other->id == house.RoomAt({ 13, 4 }).id, "nor to where a friend is");
 		check(!Floor({}, { 0, 0, 0 }).IsValid(), "no floor at all");
+
+		// The whole plan, with four who do as they are told. IDs of forms from light plugins are negative as an int.
+		const Squad::Vec            player{ 4, 4 };
+		std::vector<Squad::Soldier> squad{ { static_cast<int>(0xFE1C3805), { 12, 4 } }, { static_cast<int>(0xFE1C3806), { 14, 4 } },
+			{ 7, { 4, -8 } }, { 8, { 6, -8 } } };
+		Squad::Siege siege(house, 1);
+		siege.settings.grenades = false;
+		const int             inside = house.RoomAt(player).id;
+		std::map<int, float> entered;
+		for (float now = 0; now < 60 && entered.size() < squad.size(); now += 0.25f) {
+			const auto orders = siege.Think(squad, player, now);
+			for (auto& soldier : squad) {
+				const auto& order = orders.at(soldier.id);
+				check(order.job != Squad::Job::kFree, "everyone has a job");
+				check(order.job == Squad::Job::kEnter || house.RoomAt(order.place).id != inside, "nobody waits inside");
+				const float left = std::hypot(order.place.x - soldier.at.x, order.place.y - soldier.at.y);
+				const float step = std::min(1.0f, 0.75f / std::max(left, 0.01f));
+				soldier.at = { soldier.at.x + (order.place.x - soldier.at.x) * step, soldier.at.y + (order.place.y - soldier.at.y) * step };
+				if (order.job == Squad::Job::kEnter && house.RoomAt(soldier.at).id == inside) {
+					entered.try_emplace(soldier.id, now);
+				}
+			}
+		}
+		check(entered.size() == squad.size() && siege.pushedAt.size() == 1, "all go in, in one push");
+		check(std::ranges::max(entered | std::views::values) - std::ranges::min(entered | std::views::values) < 3, "and together");
 	}
 
 	if (failures == 0) {

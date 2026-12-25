@@ -16,7 +16,7 @@ Three changes to how enemies move have their own switches, and work with separat
 
 One kind of teamwork, with its own switch, so far indoors only and not tried in the game:
 
-- **Covering every way into your room.** When you go into a room and stay there, the enemies who fight you together watch its doorways, two at each. After 5 to 11 seconds, or longer if you hit one of them, they line up beside the doorways and go in through all of them at once. If they lost you before you got there, they pick the nearest room on the way you were going. They can be wrong. It takes at least two enemies, outside the room, and a room of up to 160 square meters with one to four doorways. A slider sets in how many fights they do this.
+- **Covering every way into your room.** When you go into a room and stay there, the enemies who fight you together watch its doorways, two at each, and the rest stay back. After 5 to 11 seconds, or longer if you hit one of them, they line up beside the doorways and go in through all of them at once. If they lost you before you got there, they pick the nearest room on the way you were going. They can be wrong. It takes at least two enemies, outside the room, and a room of up to 160 square meters with one to four doorways. A slider sets in how many fights they do this.
 
 All numbers are first drafts. The Enemy Awareness page in MCM changes them, and its first switch brings back the game's own awareness. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\EnemyAwareness.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\EnemyAwareness\settings.ini`.
 
