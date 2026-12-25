@@ -409,6 +409,16 @@
       pen.lineWidth = here ? 2.5 : 1.2;
       pen.strokeStyle = color + (here ? 1 : 0.35) + ")";
       pen.stroke();
+      // Dashes where it goes on to a part you haven't been to.
+      pen.beginPath();
+      faces.forEach(function (i) {
+        for (var k = 0; k < 3; k++) if (f[i + 3] >> k & 8) { pen.moveTo(x(f[i + k]), y(f[i + k])); pen.lineTo(x(f[i + (k + 1) % 3]), y(f[i + (k + 1) % 3])); }
+      });
+      pen.lineWidth = 1.2;
+      pen.strokeStyle = color + (here ? 0.7 : 0.25) + ")";
+      pen.setLineDash([4, 5]);
+      pen.stroke();
+      pen.setLineDash([]);
     });
   }
   function places() {
