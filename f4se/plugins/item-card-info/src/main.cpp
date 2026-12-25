@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstring>
 #include <fstream>
 
 namespace
@@ -22,6 +23,7 @@ namespace
 	ModCredits::Table credits;  // filled once, before any save loads
 
 	FireRate::Table fireRates;  // filled once, before any save loads
+	std::uint32_t   fireRateCalls = 0;
 
 	// Null without WeaponStrength.
 	WeaponStrength::Function strengthNeeded{ nullptr };
@@ -301,24 +303,29 @@ namespace
 		static inline decltype(&Hook) original{ nullptr };
 	};
 
-	// The number behind the card's fire rate, in shots per second. The menus work out DPS from it. The rest of the game
-	// asks for the rate elsewhere and is not changed.
-	struct ShotsPerSecond
+	// CombatFormulas::GetWeaponDisplayRateOfFire, the fire rate on cards and in item lists. The menus work out DPS from it.
+	// The game makes it shots per second times 10. "Fire Rate Shows RPM" replaces the function to make it times 60, and its
+	// menus expect that. So this corrects the result by a ratio and leaves the unit to whichever function is there.
+	struct DisplayedFireRate
 	{
 		static float Hook(const RE::TESObjectWEAP* a_gun, const RE::TESObjectWEAP::InstanceData* a_instance)
 		{
 			using Flag = RE::WEAPON_FLAGS;
-			if (a_gun) {
-				const RE::TESObjectWEAP::InstanceData& data = a_instance ? *a_instance : a_gun->weaponData;
-				// The game counts these by their reload or bolt instead.
-				const bool oneByOne = data.ammoCapacity == 1 || data.flags.any(Flag::kChargingReload, Flag::kBoltAction);
-				if (data.type.get() == RE::WEAPON_TYPE::kGun && data.flags.any(Flag::kAutomatic) && !oneByOne && data.speed > 0.0f) {
-					// The game divides 20 shots by the length of the firing animation. It looks that up for each combination
-					// of parts, and when it finds none it keeps the length meant for semi-auto, so the rate is 3.3 times too high.
-					return fireRates.Of(a_gun->GetFormID()) * data.speed;
-				}
+			const float shown = original(a_gun, a_instance);
+			if (!a_gun) {
+				return shown;
 			}
-			return original(a_gun, a_instance);
+			const RE::TESObjectWEAP::InstanceData& data = a_instance ? *a_instance : a_gun->weaponData;
+			// The game counts these by their reload or bolt instead.
+			const bool oneByOne = data.ammoCapacity == 1 || data.flags.any(Flag::kChargingReload, Flag::kBoltAction);
+			if (data.type.get() != RE::WEAPON_TYPE::kGun || !data.flags.any(Flag::kAutomatic) || oneByOne || !(data.speed > 0.0f)) {
+				return shown;
+			}
+			// The game divides 20 shots by the length of the firing animation. It looks that up for each combination
+			// of parts, and when it finds none it keeps the length meant for semi-auto, so the rate is 3.3 times too high.
+			static REL::Relocation<decltype(&Hook)> shotsPerSecond{ REL::ID(752116) };
+			const float                             assumed = shotsPerSecond(a_gun, a_instance);
+			return assumed > 0.0f ? shown * (fireRates.Of(a_gun->GetFormID()) * data.speed / assumed) : shown;
 		}
 
 		static inline decltype(&Hook) original{ nullptr };
@@ -359,6 +366,28 @@ namespace
 		}
 	}
 
+	// All of these go to one function, so a call that goes anywhere else is not the one we expect and stays as it is.
+	void RedirectFireRate(REL::ID a_function, std::ptrdiff_t a_offset)
+	{
+		static const auto target = REL::ID(1403591).address();
+		const auto        source = a_function.address() + a_offset;
+		const auto        opcode = *reinterpret_cast<const std::uint8_t*>(source);
+		std::int32_t      distance = 0;
+		std::memcpy(&distance, reinterpret_cast<const void*>(source + 1), sizeof(distance));
+		if ((opcode != 0xE8 && opcode != 0xE9) || source + 5 + distance != target) {
+			REX::ERROR("the call at {:X} doesn't go to the fire rate, so it is not corrected there", source);
+			return;
+		}
+		DisplayedFireRate::original = reinterpret_cast<decltype(DisplayedFireRate::original)>(target);
+		auto& trampoline = REL::GetTrampoline();
+		if (opcode == 0xE8) {
+			trampoline.write_call<5>(source, DisplayedFireRate::Hook);
+		} else {
+			trampoline.write_jmp<5>(source, DisplayedFireRate::Hook);
+		}
+		++fireRateCalls;
+	}
+
 	void InstallHooks()
 	{
 		// Every caller of the two functions that fill a card, checked against the 1.10.163 disassembly.
@@ -369,8 +398,15 @@ namespace
 		Redirect(REL::ID(1053915), 0xE9, MenuCard::Hook, MenuCard::original);      // cooking stations
 		// TESDescription::GetDescription does its work in one call, so this covers all of its callers.
 		Redirect(REL::ID(523613), 0x48, Description::Hook, Description::original);
-		// CombatFormulas::GetWeaponDisplayRateOfFire is this one call times 10. Only cards and item lists use it.
-		Redirect(REL::ID(1403591), 0x4, ShotsPerSecond::Hook, ShotsPerSecond::original);
+		// Every caller of GetWeaponDisplayRateOfFire. The function itself is left alone, because other mods replace it.
+		RedirectFireRate(REL::ID(475551), 0x83F);   // the card in the other menus
+		RedirectFireRate(REL::ID(475551), 0x857);   // the worn gun it is compared with
+		RedirectFireRate(REL::ID(131710), 0x1B7);   // an item in a list
+		RedirectFireRate(REL::ID(131710), 0x228);   // the worn gun it is compared with
+		RedirectFireRate(REL::ID(313833), 0x38);    // sorting
+		RedirectFireRate(REL::ID(1363751), 0x38);   // sorting
+		RedirectFireRate(REL::ID(854843), 0x3AA);   // a single value of an item
+		RedirectFireRate(REL::ID(54211), 0x4E9);    // the card in the Pip-Boy
 	}
 
 	const RE::BGSListForm* FindList(const wchar_t* a_dll, std::string_view a_plugin)
@@ -493,7 +529,7 @@ namespace
 			return;
 		}
 		fireRates.Load(file, [&a_data](const std::string& a_plugin) { return FirstID(a_data, a_plugin); });
-		REX::INFO("fire rate known for {} automatic guns", fireRates.Size());
+		REX::INFO("fire rate known for {} automatic guns, corrected in {} of 8 places", fireRates.Size(), fireRateCalls);
 	}
 
 	void LoadCredits(RE::TESDataHandler& a_data)
@@ -569,7 +605,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 192 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 384 });
 	if (!F4SE::GetMessagingInterface()->RegisterListener(OnMessage)) {
 		return false;
 	}
