@@ -1,7 +1,6 @@
 """Damage of attachments, shotgun shells and slugs against armor, and reloads with rounds still in the magazine.
 Needs Console Bridge 0.4.2, which lists the attachments of the gun in hand. The barrel checks need a newer one that also lists
 the damage of the explosion that a round makes.
-Not measured in the real game yet, so its result does not count: sg-slug.
 
 python check.py --file extra/parts_and_reloads.py ..."""
 import contextlib
