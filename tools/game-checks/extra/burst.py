@@ -38,15 +38,20 @@ def enough(game, rounds):
 
 def during_bursts(game, press):
     """Presses something in the middle of bursts, at different moments. Returns, for each time that came between the first
-    and the last shot, the rounds that were fired in all and whether the mode changed."""
+    and the last shot, the rounds that were fired in all, whether the mode changed, and what was seen around the press.
+    A press can change the mode, also a late one that is allowed to, so every burst starts with the gun back in burst."""
     found = []
     for delay in DELAYS:
+        in_mode(game, "burst")
         enough(game, 6)
         modes = len(modes_said(game))
         said = game.run("!state", "!press PrimaryAttack 0.05", f"!wait {delay}", "!state", press, "!state", "!wait 1.5", *extra["commands"], "!state")
         start, first, second, end = loaded(said[0]), loaded(said[3]), loaded(said[5]), loaded(said[-1])
         if start - first >= 1 and start - second <= 2:
-            found.append((start - end, len(modes_said(game)) > modes))
+            before, after = json.loads(said[3]), json.loads(said[5])
+            seen = (f"{before['time'] - json.loads(said[0])['time']:.2f} s: {start - first} fired in state {before['gun_state']}, "
+                    f"then {start - second} in state {after['gun_state']}, {start - end} in all")
+            found.append((start - end, len(modes_said(game)) > modes, seen))
     if len(found) < 3:
         raise CantTell(f"only {len(found)} of {len(DELAYS)} presses came in the middle of a burst")
     return found
@@ -57,8 +62,9 @@ def key(game, kit):
     mp5(game)
     in_mode(game, "burst")
     found = during_bursts(game, "!press 78")
-    if any(rounds != 3 or changed for rounds, changed in found):
-        raise Wrong(f"N in the middle of a burst: rounds fired {[r for r, _ in found]}, mode changed {[int(c) for _, c in found]}. It should be 3 each time, with no change.")
+    if any(rounds != 3 or changed for rounds, changed, _ in found):
+        raise Wrong(f"N in the middle of a burst: rounds fired {[r for r, _, _ in found]}, mode changed {[int(c) for _, c, _ in found]}. It should be 3 each time, with no change. "
+                    f"Around each press: {'; '.join(seen for _, _, seen in found)}.")
     return f"N in the middle of a burst did nothing {len(found)} of {len(found)} times, and each burst fired 3."
 
 
@@ -66,7 +72,7 @@ def key(game, kit):
 def pull(game, kit):
     mp5(game)
     in_mode(game, "burst")
-    found = [rounds for rounds, _ in during_bursts(game, "!press PrimaryAttack 0.05")]
+    found = [rounds for rounds, *_ in during_bursts(game, "!press PrimaryAttack 0.05")]
     if set(found) != {3}:
         raise Wrong(f"With a second pull in the middle of a burst, these numbers of rounds were fired: {found}. It should be 3 each time.")
     enough(game, 3)
