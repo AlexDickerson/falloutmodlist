@@ -27,7 +27,7 @@ Physics, animation controllers, extra data such as cloth, and the face animation
 
 Everything but the skeleton and the face then comes off the copy. The plugin works out what each body slot holds, loads the models (bare skin and the item's attachments included), applies the paint and color, and binds the meshes to the copied skeleton by bone name. The pose comes from the race's skeleton file: every bone of the copy gets the place it has there, and then the arms are lowered.
 
-The preview doesn't draw skinned meshes with a one-sided material, such as skin, faces and much armor. The cause inside the game isn't known. The plugin gives every mesh of the copy the two-sided flag, on a shader property of its own.
+The container preview uses the game's forward lighting shader, which sorts meshes into kinds by their material flags and skips a kind it has no compiled shader for. Skin, faces, hair and glowing materials never showed up there. The plugin turns these into plain materials on shader properties of the copy's own, so they keep their textures but lose the skin or hair tint and the glow. If a kind still has no shader, it drops further options (anisotropy, reflections, palette color, vertex colors) until there is one. The log names every mesh with its kind before and after, and says whether the game has a shader for it.
 
 Cloth has bones of its own that only the game's physics move, so these stay fixed to the closest bone of the torso. The game's own code then hides the segments of each mesh that other parts cover.
 

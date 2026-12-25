@@ -416,33 +416,157 @@ namespace
 		REX::INFO("{} of {} bones take the pose of {}, head at {:.0f}, arms lowered: {} {}", before.size(), before.size() + others, path, height, left, right);
 	}
 
-	// The preview only draws skinned meshes whose material has two sides. Others, such as skin, faces and much armor,
-	// stay invisible, so on the copy every mesh gets two sides.
-	void ShowBothSides(RE::NiAVObject& a_copy)
+	// The container preview draws with the game's older, forward lighting. Its shader groups the meshes by a number
+	// made from their flags, and leaves a whole group out when it has no shader of that number.
+	class ForwardShaders
 	{
-		std::size_t changed = 0, own = 0, kept = 0;
+	public:
+		using Flag = RE::BSShaderProperty::EShaderPropertyFlag;
+
+		// The number the game works out (Address Library 2989). Later kinds replace earlier ones.
+		static std::uint32_t TechniqueOf(const RE::BSShaderProperty& a_shader)
+		{
+			constexpr auto bit = [](unsigned a_index) { return static_cast<Flag>(1ull << a_index); };
+			constexpr std::array KINDS{
+				std::pair{ Flag::kEnvMap, 0x01u },
+				std::pair{ Flag::kGlowMap, 0x02u },
+				std::pair{ Flag::kFace, 0x04u },
+				std::pair{ Flag::kFaceGenRGBTint, 0x05u },
+				std::pair{ Flag::kHairTint, 0x06u },
+				std::pair{ Flag::kMultiTextureLandscape, 0x08u },
+				std::pair{ bit(46), 0x13u },
+				std::pair{ bit(33), 0x12u },
+				std::pair{ bit(34), 0x0Du },
+				std::pair{ bit(56), 0x0Bu },
+				std::pair{ bit(61), 0x0Cu },
+				std::pair{ Flag::kProjectedUV, 0x0Eu },
+				std::pair{ Flag::kEyeReflect, 0x10u }
+			};
+			constexpr std::array OPTIONS{
+				std::pair{ Flag::kVertexColors, 0x01u },
+				std::pair{ Flag::kSkinned, 0x02u },
+				std::pair{ Flag::kModelSpaceNormals, 0x04u },
+				std::pair{ Flag::kProjectedUV, 0x08u },
+				std::pair{ Flag::kAnisotropicLighting, 0x10u },
+				std::pair{ Flag::kPipboyScreen, 0x20u },
+				std::pair{ Flag::kMenuScreen, 0x80u }
+			};
+
+			std::uint32_t kind = 0, options = 0;
+			for (const auto& [flag, number] : KINDS) {
+				if (a_shader.flags.any(flag)) {
+					kind = number;
+				}
+			}
+			for (const auto& [flag, number] : OPTIONS) {
+				if (a_shader.flags.any(flag)) {
+					options |= number;
+				}
+			}
+			if (a_shader.flags.any(Flag::kGrayscaleToPaletteColor) && !a_shader.flags.any(Flag::kFace, Flag::kFaceGenRGBTint)) {
+				options |= 0x40;
+			}
+			return (kind << 8) | options;
+		}
+
+		ForwardShaders()
+		{
+			static const REL::Relocation<std::byte**> shader{ REL::ID(482744) };
+			if (const auto* const forward = *shader) {
+				vertex = Read(forward + 0x20);
+				pixel = Read(forward + 0xB0);
+			}
+		}
+
+		// Without any shader in the lists there is nothing to go by.
+		bool Known() const { return !vertex.empty() && !pixel.empty(); }
+
+		bool Draws(std::uint32_t a_technique) const
+		{
+			const auto pixelNumber = (a_technique & 0x4 ? a_technique : a_technique & ~0x2u) | 0x1;
+			return vertex.contains(a_technique & 0x3F0F) && pixel.contains(pixelNumber);
+		}
+
+		std::size_t VertexCount() const { return vertex.size(); }
+		std::size_t PixelCount() const { return pixel.size(); }
+
+	private:
+		using Numbers = std::unordered_set<std::uint32_t>;
+
+		// The game's hash set of shaders: 0x0C slots, 0x28 the slots. A slot is a shader, which starts with its
+		// number, and the next slot of its chain, which is null in an empty slot.
+		static Numbers Read(const std::byte* a_set)
+		{
+			struct Slot
+			{
+				const std::uint32_t* shader;
+				const Slot*          next;
+			};
+
+			Numbers           numbers;
+			const auto        size = *reinterpret_cast<const std::uint32_t*>(a_set + 0x0C);
+			const auto* const slots = *reinterpret_cast<const Slot* const*>(a_set + 0x28);
+			for (std::uint32_t i = 0; slots && i < size; ++i) {
+				if (slots[i].next && slots[i].shader) {
+					numbers.insert(*slots[i].shader);
+				}
+			}
+			return numbers;
+		}
+
+		Numbers vertex;
+		Numbers pixel;
+	};
+
+	// Makes the preview draw every mesh of the copy. Skin, faces, hair and glowing materials are kinds of their own
+	// that never showed up in the preview, so they become plain ones, which keep their textures.
+	void MakeDrawable(RE::NiAVObject& a_copy)
+	{
+		using Flag = RE::BSShaderProperty::EShaderPropertyFlag;
+
+		const ForwardShaders shaders;
+		REX::INFO("the preview has {} vertex and {} pixel shaders", shaders.VertexCount(), shaders.PixelCount());
+
 		Walk(std::addressof(a_copy), [&](RE::NiAVObject& a_object) {
 			auto* const mesh = a_object.IsGeometry();
 			auto*       shader = mesh ? static_cast<RE::BSShaderProperty*>(mesh->properties[1].get()) : nullptr;
-			if (!shader || shader->flags.any(RE::BSShaderProperty::EShaderPropertyFlag::kTwoSided)) {
+			// Effect materials have their own shader, and other rules.
+			if (!shader || !shader->material || shader->material->GetType() != RE::BSShaderMaterial::Type::kLighting) {
 				return;
 			}
 			// The player or the loaded model may use the same one, and has to stay as it is.
 			if (shader->refCount > 1) {
 				const RE::NiPointer<RE::BSShaderProperty> copy(static_cast<RE::BSShaderProperty*>(shader->Clone()));
 				if (!copy || copy.get() == shader) {
-					++kept;
+					REX::WARN("{} has a material link that can't be copied, so it stays as it is", a_object.name.c_str());
 					return;
 				}
 				copy->fadeNode = shader->fadeNode;
 				mesh->properties[1] = copy;
 				shader = copy.get();
-				++own;
 			}
-			shader->SetFlag(RE::BSShaderProperty::EShaderPropertyFlag::kTwoSided, true);
-			++changed;
+
+			const auto before = ForwardShaders::TechniqueOf(*shader);
+			const bool drawn = shaders.Draws(before);
+			shader->SetFlag(Flag::kTwoSided, true);
+			if (shader->flags.any(Flag::kGlowMap, Flag::kFace, Flag::kFaceGenRGBTint, Flag::kHairTint)) {
+				// The reflection flag goes too: the material isn't of that kind, so the shader would misread it.
+				for (const auto flag : { Flag::kGlowMap, Flag::kFace, Flag::kFaceGenRGBTint, Flag::kHairTint, Flag::kEnvMap }) {
+					shader->SetFlag(flag, false);
+				}
+			}
+			if (shaders.Known()) {
+				for (const auto flag : { Flag::kAnisotropicLighting, Flag::kEnvMap, Flag::kGrayscaleToPaletteColor, Flag::kVertexColors }) {
+					if (shaders.Draws(ForwardShaders::TechniqueOf(*shader))) {
+						break;
+					}
+					shader->SetFlag(flag, false);
+				}
+			}
+
+			const auto after = ForwardShaders::TechniqueOf(*shader);
+			REX::INFO("{}: drawing kind {:X} ({}) is now {:X} ({})", a_object.name.c_str(), before, drawn ? "has a shader" : "no shader", after, shaders.Draws(after) ? "has a shader" : "no shader");
 		});
-		REX::INFO("{} meshes had one side and now have two, {} of them with a material link of their own; {} left", changed, own, kept);
 	}
 
 	constexpr std::size_t SLOTS = 32;
@@ -874,7 +998,7 @@ namespace
 		if (!Dress(*copy, a_item)) {
 			return nullptr;
 		}
-		ShowBothSides(*copy);
+		MakeDrawable(*copy);
 		return copy;
 	}
 
