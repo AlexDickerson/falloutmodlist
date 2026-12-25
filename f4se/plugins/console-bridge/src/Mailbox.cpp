@@ -1,12 +1,14 @@
 #include "Mailbox.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
 #include <system_error>
+#include <thread>
 
 namespace fs = std::filesystem;
 
@@ -71,6 +73,25 @@ namespace Mailbox
 			return true;
 		}
 
+		// A virus scanner or a reader can hold a new file for a moment on Windows. Tries for three seconds.
+		template <class F>
+		bool Patiently(F a_try)
+		{
+			for (int left = 30; !a_try(); --left) {
+				if (left == 0) {
+					return false;
+				}
+				std::this_thread::sleep_for(std::chrono::milliseconds(100));
+			}
+			return true;
+		}
+
+		void Remove(const fs::path& a_path)
+		{
+			std::error_code error;
+			Patiently([&]() { fs::remove(a_path, error); return !error; });
+		}
+
 		// Readers never see a half-written file.
 		void WriteWhole(const fs::path& a_path, std::string_view a_text)
 		{
@@ -84,13 +105,16 @@ namespace Mailbox
 					throw std::runtime_error("could not write " + ToUtf8(temp));
 				}
 			}
-			fs::rename(temp, a_path);
+			std::error_code error;
+			if (!Patiently([&]() { fs::rename(temp, a_path, error); return !error; })) {
+				throw std::runtime_error("could not write " + ToUtf8(a_path) + ": " + error.message());
+			}
 		}
 
 		std::string ReadWhole(const fs::path& a_path)
 		{
-			std::ifstream file(a_path, std::ios::binary);
-			if (!file) {
+			std::ifstream file;
+			if (!Patiently([&]() { file.clear(); file.open(a_path, std::ios::binary); return file.is_open(); })) {
 				throw std::runtime_error("could not read " + ToUtf8(a_path));
 			}
 			return { std::istreambuf_iterator<char>(file), {} };
@@ -211,7 +235,7 @@ namespace Mailbox
 				return request;
 			}
 			Respond(request.id, problem, {});
-			fs::remove(claimed);
+			Remove(claimed);
 		}
 		return std::nullopt;
 	}
@@ -219,7 +243,7 @@ namespace Mailbox
 	void Box::Finish(const Request& a_request, const std::vector<Result>& a_results)
 	{
 		Respond(a_request.id, {}, a_results);
-		fs::remove(running / FromUtf8(a_request.id + ".txt"));
+		Remove(running / FromUtf8(a_request.id + ".txt"));
 	}
 
 	void Box::Respond(const std::string& a_id, std::string_view a_error, const std::vector<Result>& a_results)

@@ -1,6 +1,7 @@
 """One running copy of the game, for checks: sends it commands through tools/game-slots and reads what it answers."""
 import contextlib
 import json
+import math
 import re
 import statistics
 import time
@@ -146,9 +147,12 @@ class Game:
         raise CantTell(f"the gun was still busy after {seconds} seconds, in state {self.state()['gun_state']}")
 
     def carry(self, item, count):
-        have = int(self.number(f"player.getitemcount {item}"))
-        if have != count:
+        for _ in range(4):      # the game sometimes removes fewer than it was asked to
+            have = int(self.number(f"player.getitemcount {item}"))
+            if have == count:
+                return
             self.run(f"player.additem {item} {count - have}" if have < count else f"player.removeitem {item} {have - count}", "!wait 0.5")
+        raise CantTell(f"the player should carry {count} of {item}, but had {have} at the last try")
 
     def shots(self, seconds=0.1):
         """Rounds that leave the magazine when the trigger is held for so long."""
@@ -172,23 +176,39 @@ class Game:
         away = next((a["distance"] for a in self.actors() if a["id"] == target), None)
         if away is None:
             raise CantTell(f"{target} isn't there to aim at")
-        for _ in range(3):
+        for _ in range(4):
             self.view("First")
-            said = self.run(f"!aim {target} {part}", "!wait 0.5", f"!aim {target} {part}", "!wait 0.3")[2]
-            seen = re.search(r" at (\d+)", said)
-            if seen and abs(int(seen[1]) - away) < 60:
+            said, _, angle = self.run(f"!aim {target} {part}", "!wait 0.5", f"!aim {target} {part}", "!wait 0.3", "player.getangle z")[2:]
+            seen, off = re.search(r" at (\d+)", said), self.off(angle, target)
+            if seen and abs(int(seen[1]) - away) < 60 and abs(off) < 15:
                 return
-        raise CantTell(f"the player couldn't aim at {target}, {away} away: {said}")
+        raise CantTell(f"the player couldn't aim at {target}, {away} away: {said}, {off} degrees off")
+
+    def off(self, angle, target):
+        """How many degrees the player looks past a target, from the answer to getangle z."""
+        found = re.findall(r">>\s*(-?[\d.]+)", angle)
+        if not found:
+            raise CantTell(f"no angle in {angle!r}")
+        return round((float(found[-1]) - self.heading_to(target) + 180) % 360 - 180)
+
+    def heading_to(self, target):
+        """Where the player has to look to see it: 0 is +y, 90 is +x."""
+        x, y = (self.number(f"{target}.getpos {axis}") for axis in "xy")
+        place = self.state()["place"]
+        return math.degrees(math.atan2(x - place[0], y - place[1])) % 360
 
     def shoot(self, target, most, part="Chest"):
-        """Fires single shots at a target until it is dead. Returns the hits, and whether it died."""
+        """Fires single shots at a target until it is dead. Returns the hits, and whether it died. self.aimed says for each shot
+        how many degrees it was off: outside first person, a shot goes somewhere else although the target seemed in sight."""
+        self.aimed = []
         old = len(self.hits())
         on_target = lambda: [h for h in self.hits()[old:] if h["target"].endswith(target)]      # not those who stand behind it
-        self.aim(target, part)
         for _ in range(most):
             if self.state()["gun"]["loaded"] == 0:
                 self.run("!press ReadyWeapon", "!wait 6")
-            self.run(f"!aim {target} {part}", "!wait 0.3", "!press PrimaryAttack 0.1", "!wait 1.2")
+            self.aim(target, part)      # each time, because the game leaves first person by itself now and then
+            said = self.run(f"!aim {target} {part}", "!wait 0.3", "player.getangle z", "!press PrimaryAttack 0.1", "!wait 1.2")[2]
+            self.aimed.append(self.off(said, target))
             if next((a["dead"] for a in self.actors() if a["id"] == target), True):
                 return on_target(), True
         return on_target(), False

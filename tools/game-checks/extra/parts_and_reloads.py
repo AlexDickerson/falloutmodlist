@@ -1,14 +1,15 @@
 """Damage of attachments, shotgun shells and slugs against armor, and reloads with rounds still in the magazine.
-Needs Console Bridge 0.4.2, which lists the attachments of the gun in hand.
-Not measured in the real game yet, so its results do not count.
+Needs Console Bridge 0.4.2, which lists the attachments of the gun in hand. The barrel checks need a newer one that also lists
+the damage of the explosion that a round makes.
+Not measured in the real game yet, so their results do not count: whalegun-barrels-2, tina-barrels-2, sg-medium, sg-slug.
 
 python check.py --file extra/parts_and_reloads.py ..."""
 import contextlib
 import math
 import statistics
 
-from checks import G3, HEAVY, JUMPSUIT, M4, MEDIUM, MP5, RIFLE_AMMO, SHELLS, SHOOTER, SHOTGUN, Wrong, check, replaced, wrong_item
-from session import HOME, OPEN, CantTell
+from checks import G3, HEAVY, JUMPSUIT, M4, MEDIUM, MP5, RIFLE_AMMO, SHELLS, SHOTGUN, Wrong, check, replaced, up_close, wrong_item
+from session import CantTell
 
 WHALEGUN, TINA = ("t6m_whalegun.esp", "000616"), ("t6m_357mag.esp", "00077B")
 # Barrels come in families, and a gun takes only one of them.
@@ -62,45 +63,49 @@ def same_damage(id, gun, families, wanted, swap):
         found = {}
         for barrel in family:
             held = fit(game, form, game.form(gun[0], barrel))
-            found[barrel] = held["damage"] + held["ammo_damage"]
-        wrong = {b: d for b, d in found.items() if abs(d - wanted) > 0.5}
+            if "explosion_damage" not in held:
+                raise CantTell("this Console Bridge doesn't list the damage of the round's explosion")
+            found[barrel] = held["damage"] + held["ammo_damage"], held["explosion_damage"]
+        wrong = {b: d for b, d in found.items() if abs(sum(d) - wanted) > 1}
         if wrong:
-            raise Wrong(f"{len(wrong)} of {len(found)} barrels don't have {wanted} damage: {', '.join(f'{b} has {d:g}' for b, d in wrong.items())}.")
-        return f"All {len(found)} barrels have {wanted} damage."
+            raise Wrong(f"{len(wrong)} of {len(found)} barrels don't have {wanted} damage: "
+                        f"{', '.join(f'{b} has {d[0]:g} + {d[1]:g}' for b, d in wrong.items())} (round + explosion).")
+        one = found[family[0]]
+        return f"All {len(found)} barrels do {wanted} damage: {one[0]:g} from the round and {one[1]:g} from its explosion."
 
 
 same_damage("whalegun-barrels-2", WHALEGUN, WHALEGUN_BARRELS, 190, ((WHALEGUN[0], "0004B8"), (WHALEGUN[0], "0004BD")))
-same_damage("tina-barrels-2", TINA, TINA_BARRELS, 70, ((TINA[0], "00079C"), (TINA[0], "0007CE")))
+same_damage("tina-barrels-2", TINA, TINA_BARRELS, 70, ((TINA[0], "00079C"), (TINA[0], "0005F3")))      # an ordinary round, which doesn't explode
+
+
+GUNNER = "000B72"        # one of three in the range, GearTest.esp
 
 
 @contextlib.contextmanager
 def target(game, armor):
-    """Someone in this armor who stands still, three meters in front of the player, with enough health for many hits."""
-    game.ready(OPEN)
-    before = [a["id"] for a in game.actors()]
-    new = []
+    """A Gunner of the range in this armor, three meters away, with enough health for many hits. No shot ever hit one that
+    was put there with placeatme for this, whatever the reason."""
+    ref, worn = up_close(game, GUNNER), game.form(*armor)
+    game.run(f"{ref}.removeallitems", f"{ref}.additem {worn} 1", f"{ref}.equipitem {worn}", f"{ref}.modav health 5000", "!wait 1.5")
     try:
-        game.run(*(f"{a}.disable" for a in before), f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1")
-        new = [a["id"] for a in game.actors() if a["id"] not in before]
-        if not new:
-            raise CantTell("no target appeared")
-        ref, worn = new[0], game.form(*armor)
-        game.run(f"{ref}.removefromallfactions", f"{ref}.stopcombat", f"{ref}.setav aggression 0", f"{ref}.removeallitems", f"{ref}.additem {worn} 1",
-                 f"{ref}.equipitem {worn}", f"{ref}.setav health 5000", "!wait 1.5", f"{ref}.setrestrained 1", f"{ref}.setpos x {HOME[0] + 200}", f"{ref}.setpos y {HOME[1]}", "!wait 1")
         yield ref
     finally:
-        game.run(*(f"{r}.disable" for r in new), *(f"{a}.enable" for a in before), "!wait 2")
+        game.run(f"{ref}.modav health -5000", f"{ref}.resethealth", "!wait 0.5")
 
 
-def against_armor(game, wanted, slack, what):
+def against_armor(game, gun, ammo, wanted, slack, what):
     """Hits to the body that a Gunner with 100 health takes, in medium and in heavy armor."""
+    game.reload()       # after many changes of guns, shots went anywhere, although the player looked at the target
     found = {}
     for name, armor in (("medium", MEDIUM), ("heavy", HEAVY)):
+        game.ready()
+        game.hold(gun, ammo, 50)
         with target(game, armor) as ref:
             hits, dead = game.shoot(ref, 5)
+            fired = 50 - game.state()["gun"]["carried"]
         body = [float(h["damage"]) for h in hits if h["part"] == "torso"]
         if len(body) < 3:
-            raise CantTell(f"only {len(body)} shots hit the body in {name} armor")
+            raise CantTell(f"only {len(body)} hits on the body in {name} armor, from {fired} rounds, {game.aimed} degrees off. All hits: {[h['part'] for h in hits]}")
         found[name] = max(0.01, statistics.median(body))
     said = ", ".join(f"{damage:.0f} in {name} armor, so {math.ceil(100 / damage)} hits kill" for name, damage in found.items())
     if any(abs(math.ceil(100 / d) - wanted) > slack for d in found.values()):
@@ -112,8 +117,7 @@ def against_armor(game, wanted, slack, what):
 def buckshot(game, kit):
     gun = game.form(*SHOTGUN)
     only_one(game, gun)
-    game.hold(gun, game.form(*SHELLS), 100)
-    return against_armor(game, 10, 1, "A full blast from the Remington 870")
+    return against_armor(game, gun, game.form(*SHELLS), 10, 1, "A full blast from the Remington 870")
 
 
 @check("sg-slug", fault=wrong_item(SLUG_PART, ("DakPoliceShotgun.esp", "00004B")))
@@ -124,8 +128,7 @@ def slug(game, kit):
     held = fit(game, gun, game.form(*SLUG_PART))
     if held["ammo"] != slugs:
         raise Wrong(f"With the slug part, the Remington 870 takes {held['ammo_name'] or held['ammo']}, not 12 gauge slugs.")
-    game.hold(gun, slugs, 50)
-    return "The Remington 870 takes 12 gauge slugs with the part. " + against_armor(game, 2, 0, "A slug")
+    return "The Remington 870 takes 12 gauge slugs with the part. " + against_armor(game, gun, slugs, 2, 0, "A slug")
 
 
 # Leaves only what is in the magazine, so the reload can't fill it.
