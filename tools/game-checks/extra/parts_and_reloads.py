@@ -95,6 +95,7 @@ def target(game, armor):
 
 def against_armor(game, gun, ammo, wanted, slack, what):
     """Hits to the body that a Gunner with 100 health takes, in medium and in heavy armor."""
+    game.reload()       # after many changes of guns, shots went anywhere, although the player looked at the target
     found = {}
     for name, armor in (("medium", MEDIUM), ("heavy", HEAVY)):
         game.ready()
