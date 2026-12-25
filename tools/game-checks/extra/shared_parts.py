@@ -127,6 +127,7 @@ def magazines(gun):
                 game.run(f"player.removeitem {held['ammo']} 9999")
             game.run("!press ReadyWeapon", "!wait 6")
             after = game.state()["gun"]["loaded"]
+            game.run("!wait 8")       # the Magazines plugin fills the spares up about 5 seconds after the last shot
             told.append(f"{part['name']} {before} to {after} of {room}")
             if after < room or before >= room:
                 wrong.append(told[-1])
