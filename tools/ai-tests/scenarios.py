@@ -20,7 +20,7 @@ GROUPS = {"raiders": (0x822, 0x805), "gunners": (0x824, 0x80F)}     # button, fi
 SPOTTER = 0                                             # who stands where: the order of layout.SPOTS
 CONTROL_ROOM = (0, 7, 4, 13)
 STARTERS = [("SKKFastStartNewGame.esp", 0x1ED3), ("IronManQuickStart.esp", 0x800)]     # quests that take over a new game
-DOORWAYS = {"south": 7, "north": 13}                    # both between x 1 and x 3
+DOORWAYS = {"south": (7, 1), "north": (13, -1)}         # y, and which way is in; both between x 1 and x 3
 
 
 # ---------------------------------------------------------------- steps
@@ -87,8 +87,14 @@ def enter_control_room(run):
 
 
 def use_both_doorways(run):
-    used = {name: sum(run.crosses(e, y, (1, 3)) for e in run.enemies) for name, y in DOORWAYS.items()}
-    return all(used.values()), ", ".join(f"{n} came through the {name} one" for name, n in used.items())
+    """Each enemy counts once, where it first came in: one that steps out and back again hasn't come from the other side."""
+    used = dict.fromkeys(DOORWAYS, 0)
+    for e in run.enemies:
+        times = {name: run.enters(e, y, (1, 3), inward) for name, (y, inward) in DOORWAYS.items()}
+        times = {name: t for name, t in times.items() if t is not None}
+        if times:
+            used[min(times, key=times.get)] += 1
+    return all(used.values()), ", ".join(f"{n} came in through the {name} one" for name, n in used.items())
 
 
 def keep_searching(run):
@@ -141,7 +147,7 @@ SCENARIOS = {
     "search": Scenario("Seen in the corridor, the player runs to the control room and is gone.",
                        [*NO_OUTPOST, place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 10.5)), *HIDE, "wait 100"],
                        [Check("Enemies come into the control room", enter_control_room, 0.8),
-                        Check("They use both doorways", use_both_doorways, 0.6),
+                        Check("They come in through both doorways", use_both_doorways, 0.6),
                         Check("They search for at least 75 seconds", keep_searching, 0.8)], 3),
 }
 
