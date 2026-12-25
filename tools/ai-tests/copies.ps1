@@ -15,7 +15,7 @@ param(
     [int] $Copies = 1,
     [int] $DrawEvery = 1,                       # draw the world in every nth frame of a test; 0: never
     [string] $ModProfile = 'AI Tests',            # Mod Organizer's profile, never the one that is played
-    [int] $Stagger = 15,                        # seconds between two starts
+    [int] $Stagger = 15,                        # seconds between one copy running and the next start
     [double] $MaxMinutes = 20,
     [switch] $Inside,
     [string] $Logs = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\Fallout4\F4SE')
@@ -25,16 +25,35 @@ $tests = Join-Path $Logs 'AITests'
 
 if ($Inside) {
     # Mod Organizer started this one. Keeps running until the games are gone, and so does Mod Organizer.
-    foreach ($i in 1..$Copies) {
-        $env:IRONMAN_COPY = "$i"
+    # Now and then a game hangs while F4SE is loaded into it, with next to no CPU time used. The reason is not known, so
+    # that copy is started again.
+    function Start-Copy([int] $Number) {
+        $env:IRONMAN_COPY = "$Number"
         $env:IRONMAN_DRAW_EVERY = "$DrawEvery"
-        # The argument is what Mod Organizer's own F4SE entry passes. The first try, without it and with Start-Process,
-        # ended in an error box of a plugin that couldn't open Address Library's file. Which of the two did it is not known.
+        # The argument is what Mod Organizer's own F4SE entry passes.
         $start = New-Object Diagnostics.ProcessStartInfo $Loader, '-forcesteamloader'
         $start.WorkingDirectory = Split-Path $Loader
         $start.UseShellExecute = $false
         $start.CreateNoWindow = $true
-        [void][Diagnostics.Process]::Start($start)
+        $before = @(Get-Process -Name Fallout4 -ErrorAction Ignore | ForEach-Object { $_.Id })
+        $process = [Diagnostics.Process]::Start($start)
+        $game = $null
+        foreach ($second in 1..40) {
+            Start-Sleep -Seconds 1
+            $game = Get-Process -Name Fallout4 -ErrorAction Ignore | Where-Object { $_.Id -notin $before } | Select-Object -First 1
+            if ($game -and $game.CPU -gt 5) { return $true }
+        }
+        if ($game) { $game | Stop-Process -Force -ErrorAction Ignore }
+        if (-not $process.HasExited) { $process | Stop-Process -Force -ErrorAction Ignore }
+        return $false
+    }
+    foreach ($i in 1..$Copies) {
+        foreach ($try in 1..3) {
+            $alive = Start-Copy $i
+            "$((Get-Date).ToString('HH:mm:ss')) copy $i, try $($try): $(if ($alive) { 'started' } else { 'hung, stopped' })" | Add-Content (Join-Path $Out 'starts.txt')
+            if ($alive) { break }
+            Start-Sleep -Seconds 5
+        }
         Start-Sleep -Seconds $Stagger
     }
     while (Get-Process -Name Fallout4, f4se_loader -ErrorAction Ignore) { Start-Sleep -Seconds 2 }
@@ -86,10 +105,10 @@ try {
         $boxes = if ($box) { $boxes + 1 } else { 0 }
         if ($boxes -ge 4) { $problem = "A game showed a window named '$($box.MainWindowTitle)', so the games were stopped."; break }
         $silent = @(1..$Copies | Where-Object { -not (Test-Path (Join-Path $tests "copy-$_\trace.tsv")) })
-        if ($silent -and $games -and $age -gt 4 + $Copies * $Stagger / 60) { $problem = "Copy $($silent -join ', ') recorded nothing in time, so the games were stopped."; break }
+        if ($silent -and $games -and $age -gt 4 + $Copies * ($Stagger + 60) / 60) { $problem = "Copy $($silent -join ', ') recorded nothing in time, so the games were stopped."; break }
         if ($age -gt $MaxMinutes) { $problem = "Not finished after $MaxMinutes minutes, so the games were stopped."; break }
         if (-not $games -and $age -gt 5 -and $most -eq 0) { $problem = "The game didn't start within 5 minutes."; break }
-        if (-not $games -and $most -gt 0 -and $age * 60 -gt $Copies * $Stagger + 60) { break }
+        if (-not $games -and $most -gt 0 -and -not (Get-Process -Name ModOrganizer -ErrorAction Ignore)) { break }
     }
 } finally {
     if ($problem) {
