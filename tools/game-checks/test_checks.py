@@ -109,6 +109,7 @@ class FakeSlots:
     def answer(self, line):
         verb, *rest = line.split()
         if verb == "!actors": return self.actors()
+        if verb.endswith(".getpos"): return f"GetPos: {rest[0]} >> {0 if rest[0] == 'x' else 700}.00"
         if verb == "!aim": self.aimed = rest[0]; return f"Chest at {self.distance() + (0 if self.first_person else 250)}"
         if verb.startswith("FF000001."): return self.enemy(verb[9:], rest)
         if verb == "!state": return self.state()
@@ -141,6 +142,7 @@ class FakeSlots:
 
     def player(self, verb, rest):
         if verb == "setpos": self.place[" xy".index(rest[0]) - 1] = float(rest[1])
+        if verb == "getangle": return "GetAngle: Z >> 0.00"
         if verb == "getav": return f"GetActorValue: x >> {self.av[rest[0]]}"
         if verb == "setav": self.av[rest[0]] = float(rest[1])
         elif verb == "modav": self.av[rest[0]] += float(rest[1])

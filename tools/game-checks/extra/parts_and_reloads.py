@@ -75,7 +75,7 @@ def same_damage(id, gun, families, wanted, swap):
 
 
 same_damage("whalegun-barrels-2", WHALEGUN, WHALEGUN_BARRELS, 190, ((WHALEGUN[0], "0004B8"), (WHALEGUN[0], "0004BD")))
-same_damage("tina-barrels-2", TINA, TINA_BARRELS, 70, ((TINA[0], "00079C"), (TINA[0], "0007CE")))
+same_damage("tina-barrels-2", TINA, TINA_BARRELS, 70, ((TINA[0], "00079C"), (TINA[0], "0005F3")))      # an ordinary round, which doesn't explode
 
 
 GUNNER = "000B72"        # one of three in the range, GearTest.esp
@@ -104,7 +104,7 @@ def against_armor(game, gun, ammo, wanted, slack, what):
             fired = 50 - game.state()["gun"]["carried"]
         body = [float(h["damage"]) for h in hits if h["part"] == "torso"]
         if len(body) < 3:
-            raise CantTell(f"only {len(body)} hits on the body in {name} armor, from {fired} rounds. All hits: {[h['part'] for h in hits]}")
+            raise CantTell(f"only {len(body)} hits on the body in {name} armor, from {fired} rounds, {game.aimed} degrees off. All hits: {[h['part'] for h in hits]}")
         found[name] = max(0.01, statistics.median(body))
     said = ", ".join(f"{damage:.0f} in {name} armor, so {math.ceil(100 / damage)} hits kill" for name, damage in found.items())
     if any(abs(math.ceil(100 / d) - wanted) > slack for d in found.values()):
