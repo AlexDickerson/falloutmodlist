@@ -807,8 +807,9 @@ namespace
 				return;
 			}
 			Walk(std::addressof(a_object), [&](RE::NiAVObject& a_part) {
-				auto* const shape = a_part.IsSubIndexTriShape();
-				auto* const segments = shape ? shape->segmentData : nullptr;
+				// Hair and faces are dynamic shapes, so this can't ask for one kind of shape.
+				auto* const mesh = a_part.IsGeometry();
+				auto* const segments = mesh ? mesh->GetSegmentData() : nullptr;
 				if (!segments) {
 					return;
 				}
