@@ -411,9 +411,9 @@ namespace
 		REX::INFO("{} sidearms from the list, {} of its guns are not in the game", sidearmList.size(), missing);
 	}
 
-	const char* BaseModel(RE::TESBoundObject& a_object, RE::PlayerCharacter& a_player)
+	RE::TESModel* BaseModel(RE::TESBoundObject& a_object, RE::PlayerCharacter& a_player)
 	{
-		const RE::TESModel* model = nullptr;
+		RE::TESModel* model = nullptr;
 		if (const auto weapon = a_object.As<RE::TESObjectWEAP>()) {
 			model = weapon;
 		} else if (const auto ammo = a_object.As<RE::TESAmmo>()) {
@@ -436,32 +436,52 @@ namespace
 		} else if (const auto misc = a_object.As<RE::TESObjectMISC>()) {
 			model = misc;
 		}
-		const auto path = model ? model->GetModel() : nullptr;
-		return path ? path : "";
+		return model;
 	}
 
-	void AppendParts(std::string& a_json, RE::TESBoundObject& a_object, const RE::ExtraDataList* a_extra, RE::PlayerCharacter& a_player)
+	// The game shows an item with other materials than its models name if its records say so: paint on a gun, or the
+	// sights of the barrel that's on it. "swaps" has the form IDs of those records, and a later one wins.
+	void AppendParts(std::string& a_json, RE::TESBoundObject& a_object, const RE::TBO_InstanceData* a_instance, const RE::ExtraDataList* a_extra, RE::PlayerCharacter& a_player)
 	{
 		std::string names;
 		std::string models;
+		std::string swaps;
 		const auto  add = [](std::string& a_list, const char* a_text) {
 			if (a_text && *a_text) {
 				a_list += (a_list.empty() ? "" : ",") + JsonText(a_text);
 			}
 		};
 
-		add(models, BaseModel(a_object, a_player));
+		const auto addSwap = [&swaps](const RE::BGSMaterialSwap* a_swap) {
+			if (a_swap) {
+				swaps += std::format("{}{:08X}", swaps.empty() ? "" : ",", a_swap->GetFormID());
+			}
+		};
+		const auto addModel = [&](RE::TESModel* a_model) {
+			if (a_model) {
+				add(models, a_model->GetModel());
+				const auto own = a_model->GetAsModelMaterialSwap();
+				addSwap(own ? own->swapForm : nullptr);
+			}
+		};
+
+		addModel(BaseModel(a_object, a_player));
 		if (const auto parts = a_extra ? a_extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr) {
 			for (const auto& part : parts->GetIndexData()) {
 				const auto form = part.disabled ? nullptr : RE::TESForm::GetFormByID(part.objectID);
 				if (form && form->Is(RE::ENUM_FORM_ID::kOMOD)) {
-					const auto mod = static_cast<const RE::BGSMod::Attachment::Mod*>(form);
+					const auto mod = static_cast<RE::BGSMod::Attachment::Mod*>(form);
 					add(names, mod->GetFullName());
-					add(models, mod->GetModel());
+					addModel(mod);
 				}
 			}
 		}
-		a_json += std::format(",\"parts\":[{}],\"models\":[{}]", names, models);
+		if (const auto all = a_instance ? a_instance->GetMaterialSwapArray() : nullptr) {
+			for (const auto swap : *all) {
+				addSwap(swap);
+			}
+		}
+		a_json += std::format(",\"parts\":[{}],\"models\":[{}],\"swaps\":\"{}\"", names, models, swaps);
 	}
 
 	// Damage or armor against one kind of damage, named like the game's cards: poison and radiation don't follow our
@@ -605,7 +625,7 @@ namespace
 					}
 					AppendStats(items, *item.object, instance);
 					items += std::format(",\"extra\":[{}]", ExtraRows(*item.object, instance));
-					AppendParts(items, *item.object, stack->extra.get(), a_player);
+					AppendParts(items, *item.object, instance, stack->extra.get(), a_player);
 					if (const auto weapon = item.object->As<RE::TESObjectWEAP>()) {
 						items += std::format(",\"fits\":{}", std::to_underlying(SlotKind(*weapon, instance, stack->extra.get())));
 						if (const auto slot = loadout.Find(Identify(*weapon, stack->extra.get())); slot && (slotRows[*slot] < 0 || stack->IsEquipped())) {
@@ -1011,21 +1031,28 @@ namespace
 		if (!open || !player || !a_text || !ParseNumbers(a_text, marker)) {
 			return;
 		}
+		const auto manager = RE::PipboyDataManager::GetSingleton();
+		const auto place = manager ? PipboyData::Place(manager->mapData, marker[0]) : std::nullopt;
+		if (!place) {
+			REX::WARN("no travel to {:08X}: not among the map's places", marker[0]);
+			prisma->InteropCall(view, "showNote", "The game doesn't know this place.");
+			return;
+		}
 		RE::BSString reason;
-		if (!player->CanFastTravel(static_cast<std::uint32_t>(-1), reason)) {
+		if (!player->CanFastTravel(*place, reason)) {
 			const auto text = reason.c_str();
 			REX::INFO("no travel to {:08X}: {}", marker[0], text ? text : "");
 			prisma->InteropCall(view, "showNote", text && *text ? text : "You can't fast travel now.");
 			return;
 		}
-		if (!RE::nsPipboyMenu::CheckHardcoreFastTravel(marker[0])) {
+		if (!RE::nsPipboyMenu::CheckHardcoreFastTravel(*place)) {
 			REX::INFO("no travel to {:08X}: survival difficulty", marker[0]);
 			prisma->InteropCall(view, "showNote", "You can't fast travel there on this difficulty.");
 			return;
 		}
 		Close();
-		RunCommand(RE::VTABLE::FastTravelCommand[0], marker[0]);
-		REX::INFO("travel to {:08X}", marker[0]);
+		RunCommand(RE::VTABLE::FastTravelCommand[0], *place);
+		REX::INFO("travel to {:08X}, place {}", marker[0], *place);
 	}
 
 	// "x y" in the map's units puts the player's own marker there, nothing takes it away.
@@ -1215,9 +1242,65 @@ namespace
 		return name;
 	}
 
-	// The page asks how to show an item, by its model files. The answer has the files for PrismaUI, and the materials
-	// to swap for our copies, because PrismaUI doesn't color from palettes. Where a copy can't be made, metal comes
-	// out nearly white, so then the answer says to darken the picture.
+	struct Swap
+	{
+		std::string material;
+		float       row;  // of the palette, if it is from 0 to 1
+	};
+
+	// What the material swap records with these form IDs put in place of each material.
+	std::map<std::string, Swap> ReadSwaps(std::string_view a_forms)
+	{
+		std::map<std::string, Swap> out;
+		for (const auto piece : std::views::split(a_forms, ',')) {
+			const std::string_view text{ piece.begin(), piece.end() };
+			std::uint32_t          id = 0;
+			std::from_chars(text.data(), text.data() + text.size(), id, 16);
+			const auto form = RE::TESForm::GetFormByID(id);
+			if (!form || !form->Is(RE::ENUM_FORM_ID::kMSWP)) {
+				continue;
+			}
+			for (const auto& [from, to] : static_cast<const RE::BGSMaterialSwap*>(form)->swapMap) {
+				if (!from.empty() && !to.swapMaterial.empty()) {
+					out.insert_or_assign(Palette::SwapKey(from.c_str()), Swap{ to.swapMaterial.c_str(), to.colorRemappingIndex });
+				}
+			}
+		}
+		return out;
+	}
+
+	// True if the game shows nothing of what has this material: its texture is see-through all over. Some guns hide
+	// the parts that don't belong to the fitted barrel this way. PrismaUI would show them.
+	bool Invisible(const std::vector<std::uint8_t>& a_material)
+	{
+		static std::map<std::string, std::uint8_t> strongest;  // by texture
+		const auto                                 limit = Parts::CutOut(a_material);
+		if (!limit) {
+			return false;
+		}
+		Parts::Reader in{ a_material, a_material[4] < 10 ? Palette::NAMES : Palette::NAMES - 4 };
+		in.take(a_material[4] >= 6 ? 1 : 0);
+		const auto texture = in.text();
+		if (!in.ok || texture.empty()) {
+			return false;
+		}
+		const auto [found, added] = strongest.try_emplace(texture, std::uint8_t{ 255 });
+		if (added) {
+			if (const auto picture = ReadPicture(GamePath("textures\\", texture), 256)) {
+				found->second = 0;
+				for (std::size_t i = 3; i < picture->pixels.size(); i += 4) {
+					found->second = std::max(found->second, picture->pixels[i]);
+				}
+			}
+			REX::INFO("cut-out texture {}: strongest spot {}, limit {}", texture, found->second, limit);
+		}
+		return found->second * 4 < limit;  // well below, because the picture is a smaller copy that evens out small spots
+	}
+
+	// The page asks how to show an item, by its model files and, after a ">", its material swap records. The answer has
+	// the files for PrismaUI and the materials to swap. Some of those are our own copies, because PrismaUI doesn't
+	// color from palettes. Where a copy can't be made, metal comes out nearly white, so then the answer says to darken
+	// the picture.
 	void OnModels(const char* a_text, void*)
 	{
 		if (!open || !a_text) {
@@ -1229,26 +1312,67 @@ namespace
 		std::string               swaps;
 		std::size_t               pale = 0;
 		std::size_t               shapes = 0;
-		for (const auto piece : std::views::split(std::string_view{ a_text }, '|')) {
+		std::size_t               hidden = 0;
+		const std::string_view    text{ a_text };
+		const auto                split = text.find('>');
+		const auto                changes = ReadSwaps(split == text.npos ? std::string_view{} : text.substr(split + 1));
+		for (const auto piece : std::views::split(text.substr(0, split), '|')) {
 			files.emplace_back(piece.begin(), piece.end());
-			auto part = Parts::ReadModel(ReadGameFile(GamePath("meshes\\", files.back())));
+			auto model = ReadGameFile(GamePath("meshes\\", files.back()));
+			auto part = Parts::ReadModel(model);
 			if (!part) {
 				REX::WARN("model {} can't be read", files.back());
 				continue;
 			}
-			bool palette = false;
+			bool                  palette = false;
+			std::set<std::string> unseen;
 			for (const auto& material : part->materials) {
-				const auto data = ReadGameFile(GamePath("materials\\", material));
-				const auto kind = Parts::ReadMaterial(data);
-				if (kind == Parts::Material::kPalette) {
-					if (const auto copy = StoreColored(data); !copy.empty()) {
-						swaps += std::format("{}{}|{}", swaps.empty() ? "" : ";", Palette::SwapKey(material), copy);
+				const auto key = Palette::SwapKey(material);
+				auto       data = ReadGameFile(GamePath("materials\\", material));
+				auto       kind = Parts::ReadMaterial(data);
+				std::string instead;
+				if (const auto change = changes.find(key); change != changes.end()) {
+					auto       other = ReadGameFile(GamePath("materials\\", change->second.material));
+					const auto otherKind = Parts::ReadMaterial(other);
+					if (otherKind != Parts::Material::kUnreadable) {
+						data = std::move(other);
+						kind = otherKind;
+						instead = change->second.material;
+						if (kind == Parts::Material::kPalette && change->second.row >= 0 && change->second.row <= 1 && Palette::Read(data)) {
+							Palette::SetRow(data, change->second.row);
+						}
+					} else {
+						REX::WARN("material {}, which replaces {}, is missing or in a format that PrismaUI doesn't read", change->second.material, material);
+					}
+				}
+				if (Invisible(data)) {
+					unseen.insert(key);
+				} else if (kind == Parts::Material::kPalette) {
+					if (auto copy = StoreColored(data); !copy.empty()) {
+						instead = std::move(copy);
 					} else {
 						palette = true;
 					}
 				}
+				if (!instead.empty()) {
+					swaps += std::format("{}{}|{}", swaps.empty() ? "" : ";", key, instead);
+				}
 				if (kind == Parts::Material::kUnreadable) {
 					REX::WARN("material {} is missing or in a format that PrismaUI doesn't read", material);
+				}
+			}
+			const auto gone = std::erase_if(part->shapes, [&](const Parts::Shape& a_shape) {
+				if (!unseen.contains(Palette::SwapKey(a_shape.material))) {
+					return false;
+				}
+				model[a_shape.flags] |= 1;
+				return true;
+			});
+			if (gone) {
+				hidden += gone;
+				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(model));
+				if (Store("meshes\\" + name, model)) {
+					files.back() = name;
 				}
 			}
 			shapes += part->shape;
@@ -1271,7 +1395,7 @@ namespace
 		const auto json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f}}}",
 			JsonText(a_text), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across);
 		prisma->InteropCall(view, "showModels", json.c_str());
-		REX::INFO("models: {} parts, {} pale, {} recolored, fills {:.2f} x {:.2f}, {} ms, {}", shapes, pale, std::ranges::count(swaps, '|'), fill.along, fill.across,
+		REX::INFO("models: {} parts, {} pale, {} hidden, {} materials swapped, fills {:.2f} x {:.2f}, {} ms, {}", shapes, pale, hidden, std::ranges::count(swaps, '|'), fill.along, fill.across,
 			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), list);
 	}
 

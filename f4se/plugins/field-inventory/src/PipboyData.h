@@ -124,6 +124,27 @@ namespace PipboyData
 		return json;
 	}
 
+	// The game's own number for the place with this marker. It isn't the marker's form ID, and only this number makes
+	// the game's fast travel find the place.
+	inline std::optional<std::uint32_t> Place(RE::PipboyMapData& a_map, std::uint32_t a_marker)
+	{
+		const auto member = [](RE::PipboyValue* a_value, const char* a_name) {
+			return a_value && a_value->GetType() == RE::PipboyValue::kObject ? static_cast<RE::PipboyObject*>(a_value)->GetMember<RE::PipboyValue*>(a_name) : nullptr;
+		};
+		const Lock lock{ a_map };
+		const auto places = member(member(a_map.rootValue, "World"), "Locations");
+		if (!places || places->GetType() != RE::PipboyValue::kArray) {
+			return std::nullopt;
+		}
+		for (const auto place : static_cast<RE::PipboyArray*>(places)->elements) {
+			const auto marker = member(place, "LocationMarkerFormId");
+			if (marker && (marker->GetType() == RE::PipboyValue::kUint32 || marker->GetType() == RE::PipboyValue::kInt32) && Value<std::uint32_t>(*marker) == a_marker) {
+				return place->m_id;
+			}
+		}
+		return std::nullopt;
+	}
+
 	// The radio station with this frequency.
 	inline RE::PipboyValue* Station(RE::PipboyRadioData& a_radio, float a_frequency)
 	{

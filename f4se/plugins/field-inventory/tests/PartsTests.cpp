@@ -101,6 +101,12 @@ int PartsTests()
 		}
 		return ReadMaterial(out);
 	};
+	std::vector<std::uint8_t> cutOut{ 'B', 'G', 'S', 'M', 2, 0, 0, 0 };
+	cutOut.resize(57);
+	cutOut[41] = 128;
+	check(CutOut(cutOut) == 0, "nothing left out");
+	cutOut[42] = 1;
+	check(CutOut(cutOut) == 128 && CutOut(Bytes{ cutOut }.first(42)) == 0, "see-through spots left out");
 	check(material(2, "") == Material::kPlain, "plain material");
 	check(material(2, "p.dds") == Material::kPalette, "palette material");
 	check(ReadMaterial({}) == Material::kUnreadable, "empty material");

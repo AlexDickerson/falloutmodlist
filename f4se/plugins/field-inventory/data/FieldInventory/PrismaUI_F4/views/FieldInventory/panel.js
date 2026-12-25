@@ -94,7 +94,7 @@
     var preview = window.__prismaUI_modelPreview, places = {};
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
-      var i = data.items[el.dataset.model], key = i && i.models.join("|"), id = el.dataset.id;
+      var i = data.items[el.dataset.model], key = i && i.models.length ? i.models.join("|") + (i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
       if (!key) return;
       if (!sources[key]) {
         if (!window.gameModels) sources[key] = { files: i.models, dim: false };
@@ -443,7 +443,7 @@
           });
       }).join("");
       list(w.Quests).forEach(function (q) { dots += dot("goal2", q.X, q.Y); });
-      if (w.Custom && w.Custom.Visible) dots += dot("flag", w.Custom.X, w.Custom.Y);
+      if (w.Custom && w.Custom.Visible) dots += dot("flag", w.Custom.X, w.Custom.Y, "", '<svg viewBox="0 0 20 26"><path d="M10 1C5 1 1 5 1 10C1 16 10 25 10 25C10 25 19 16 19 10C19 5 15 1 10 1Z"/><circle cx="10" cy="10" r="3.6"/></svg>');
       if (me) dots += dot("me", w.Player.X, w.Player.Y, "", '<svg viewBox="-10 -10 20 20" style="transform:rotate(' + Math.round(w.Player.Rotation || 0) + 'deg)"><path d="M0-9L7 8L0 4L-7 8Z"/></svg>');
       var picture = pictures[name];
       return '<div class="pan wide"><h2>' + esc(got.map.CurrWorldspace || "Map") + '</h2><div id="map"><div id="sheet">' +

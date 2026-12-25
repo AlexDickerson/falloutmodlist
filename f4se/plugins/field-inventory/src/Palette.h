@@ -70,6 +70,12 @@ namespace Palette
 		return out;
 	}
 
+	// Another row of the palette, for a material that Read accepted.
+	inline void SetRow(std::vector<std::uint8_t>& a_file, float a_row)
+	{
+		std::memcpy(a_file.data() + a_file.size() - 5, &a_row, sizeof(a_row));
+	}
+
 	// The name PrismaUI looks a material up by when it swaps one for another.
 	inline std::string SwapKey(std::string_view a_material)
 	{

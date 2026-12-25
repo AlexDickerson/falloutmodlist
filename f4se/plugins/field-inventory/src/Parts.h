@@ -199,8 +199,10 @@ namespace Parts
 
 	struct Shape
 	{
-		Transform place;  // seen from the model's first node
-		Box       box;
+		Transform   place;  // seen from the model's first node
+		Box         box{};
+		std::string material{};
+		std::size_t flags{ 0 };  // where in the file its flags are; the lowest bit hides it
 	};
 
 	struct Model
@@ -290,8 +292,11 @@ namespace Parts
 			Transform                 place;
 			std::vector<std::int32_t> children;
 			bool                      hidden{ false };
-			Box                       box;  // of a shape
+			Box                       box{};  // of a shape
+			std::uint32_t             shader{ 0 };
+			std::size_t               flags{ 0 };
 		};
+		std::map<std::uint32_t, std::string>         materials;  // by shader
 		std::map<std::int32_t, Node>                 nodes;
 		std::vector<std::pair<std::string, Point>> offers;  // with the node they are relative to
 		Model                                        out;
@@ -304,7 +309,7 @@ namespace Parts
 				const auto name = block.get<std::uint32_t>();
 				block.take(std::size_t{ 4 } * block.get<std::uint32_t>() + 4);  // extra data, controller
 				const bool hidden = block.get<std::uint32_t>() & 1;
-				Node       node{ name < names.size() ? names[name] : "", block.transform(), {}, hidden, {} };
+				Node       node{ name < names.size() ? names[name] : "", block.transform(), {}, hidden };
 				block.take(4);
 				for (auto left = block.get<std::uint32_t>(); left && block.ok; --left) {
 					node.children.push_back(block.get<std::int32_t>());
@@ -316,10 +321,13 @@ namespace Parts
 				out.shape = true;
 				block.take(4);
 				block.take(std::size_t{ 4 } * block.get<std::uint32_t>() + 4);
+				const auto flags = block.position();
 				const bool hidden = block.get<std::uint32_t>() & 1;
-				Node       node{ "", block.transform(), {}, hidden, {} };
+				Node       node{ "", block.transform(), {}, hidden };
 				block.take(4 + 16 + 4);  // collision, size, skin
 				const auto shader = block.get<std::uint32_t>();
+				node.shader = shader;
+				node.flags = flags;
 				block.take(4);
 				const bool glow = shader < count && type[shader] < types.size() && types[type[shader]] == "BSEffectShaderProperty";
 				if (!glow) {  // glass and flames don't count for the size
@@ -327,6 +335,11 @@ namespace Parts
 				}
 				if (!node.box.Empty()) {
 					nodes.emplace(i, std::move(node));
+				}
+			} else if (kind == "BSLightingShaderProperty") {
+				block.take(4);
+				if (const auto name = block.get<std::uint32_t>(); block.ok && name < names.size()) {
+					materials.emplace(i, names[name]);
 				}
 			} else if (kind == "BSConnectPoint::Parents") {
 				block.take(4);
@@ -375,7 +388,8 @@ namespace Parts
 			}
 			if (!node.mapped().box.Empty()) {
 				if (!hidden) {
-					out.shapes.push_back({ place, node.mapped().box });
+					const auto material = materials.find(node.mapped().shader);
+					out.shapes.push_back({ place, node.mapped().box, material != materials.end() ? material->second : "", node.mapped().flags });
 				}
 				continue;
 			}
@@ -630,6 +644,19 @@ namespace Parts
 		put(out, std::uint32_t{ 1 });
 		put(out, std::uint32_t{ 0 });
 		return out;
+	}
+
+	// How see-through the color texture must be for the game to leave a spot out, from 1 to 255. Zero if it never does.
+	inline std::uint8_t CutOut(Bytes a_material)
+	{
+		Reader in{ a_material };
+		if (in.text(4) != "BGSM") {
+			return 0;
+		}
+		in.take(4 + 4 + 16 + 4 + 9);  // version, tiling, place, opacity, blending
+		const auto limit = in.get<std::uint8_t>();
+		const auto on = in.get<std::uint8_t>();
+		return in.ok && on ? limit : std::uint8_t{ 0 };
 	}
 
 	enum class Material
