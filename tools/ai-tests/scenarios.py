@@ -19,6 +19,7 @@ METER = 70.0
 RUN_SPEED = 250                                         # units per second
 GROUPS = {"raiders": (0x822, 0x805), "gunners": (0x824, 0x80F)}     # button, first enemy
 CORRIDOR = 6                                            # looks down the corridor from its east end
+SENTRY = 7                                              # the outpost's south one, 5.4 m from the middle one, who sees it
 SPOTTER = 0                                             # who stands where: the order of layout.SPOTS
 CONTROL_ROOM = (0, 7, 4, 13)
 STARTERS = [("SKKFastStartNewGame.esp", 0x1ED3), ("IronManQuickStart.esp", 0x800)]     # quests that take over a new game
@@ -130,6 +131,19 @@ def check_rooms(run):
         if times:
             seen[name] = min(times) - gone
     return len(seen) >= 6, f"{len(seen)} of {len(ROOMS)}: " + ", ".join(f"{n} {t:.0f} s" for n, t in sorted(seen.items(), key=lambda i: i[1]))
+
+
+def body_alarms(run):
+    """Somebody is in combat within 10 s of an ally dying in front of them."""
+    died = run.died(SENTRY)
+    joined = [t - died for e in run.enemies if e != SENTRY and (t := run.joined(e, died)) is not None]
+    return bool(joined) and min(joined) <= 10, f"{len(joined)} entered combat" + (f", the first after {min(joined):.0f} s" if joined else "")
+
+
+def nobody_knows(run):
+    """Nobody comes west of the house, where the player is: they have no way to know."""
+    who = [e for e in run.enemies if any(x < 9 * M for _, x, _, _ in run.rows[e])]
+    return not who, f"{len(who)} came to the player's side"
 
 
 def soon_calm(run):
@@ -260,6 +274,10 @@ SCENARIOS = {
     "noise": Scenario("A gunshot in the front yard, and the player is gone before anyone looks.",
                       [*NO_OUTPOST, place(7, 10.6, 90), "noise 100", "wait 0.5", *HIDE, "wait 50"],
                       [Check("Everyone gives up within 30 seconds", soon_calm, 0.8)], 4, somebody_fights, usual=False),
+    "body": Scenario("One of the outpost drops dead in view of another, while the player is hidden in the control room.",
+                     ["wait 3", "console {%d}.kill" % SENTRY, "wait 45"],
+                     [Check("Somebody raises the alarm within 10 s", body_alarms, 0.7, goal=True),
+                      Check("Nobody knows where the player is", nobody_knows, 0.8, goal=True)], 4, lambda run: run.died(SENTRY) is not None, usual=False),
     "hole-up": Scenario("Seen in the corridor, the player runs to the control room and stays there, in view of both doorways.",
                         [place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 11.8), (3.1, 10)), "wait 75"],
                         [Check("They come in through both doorways, no more than 2 s apart", in_together, 0.7, goal=True),
