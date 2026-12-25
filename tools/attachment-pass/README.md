@@ -1,0 +1,22 @@
+# Attachment pass (IronManAttachments.esp)
+
+One receiver per fire mode, and no camos, charms, reticles, settings, perk or ammo parts, color duplicates or caliber conversions at the workbench or in loot. The records of removed parts stay, because saves and default builds refer to them.
+
+## Rebuild
+Needed after any change to a gun mod, AttachmentBalance, IronManWeaponNames, IronManRecipes, IronManLoadouts or WeaponBalance.
+
+1. Refresh `../slim` (OMOD, WEAP, KYWD, COBJ, LVLI, MISC, INNR, CONT, NPC_, FLST and AMMO records from the live-plugin snapshot) and `../str` (string tables), and delete `db.pkl`.
+2. `python3 final.py` writes `IronManAttachments.esp`. `ids.json` keeps form IDs the same between builds, so never delete it once the plugin has been installed.
+3. `python3 verify.py` rereads the file and lists any gun whose modes differ from `gun-modes.tsv`. `chk5.py` compares every gun build's round and fire mode before and after.
+4. `python3 rlist.py` writes the removal list.
+
+## Files
+- `ap.py`, `fit.py`: load records, work out which part fits which gun.
+- `cls.py`, `cat.py`: put each part in a group.
+- `m1.py`, `m2.py`, `plan1.py`, `plan2.py`: fire modes, conversions, and which receiver stands for each mode.
+- `build3.py`, `final.py`: write the plugin.
+
+## Traps
+- Auto parts re-used as "Semi" are still on SelectFire's old list (form list 801). That list must go in the same install, or those guns keep switching.
+- A light plugin: own IDs must stay below 0x1000.
+- Recipes are retired with an empty created-object field, as in IronManRecipes.esp.
