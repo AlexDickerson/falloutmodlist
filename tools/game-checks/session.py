@@ -8,7 +8,7 @@ from pathlib import Path
 
 HOME, WALL, OPEN = (-496, -424), 180, 90      # a clear spot in the test room; facing a wall three meters away, or 25 m of open floor
 MENUS = {"HUDMenu", "ButtonBarMenu", "DearModdingUI_Frame"}     # always open
-SAVE = "GameCheck"
+SAVE = "GameCheck"      # and the number of the slot, so that two sessions don't share a save
 
 
 class CantTell(Exception):
@@ -59,9 +59,10 @@ class Game:
         if not re.search(r"(?mi)^LocalSaves\s*=\s*true\s*$", (profile / "settings.ini").read_text(encoding="utf-8-sig")):
             raise CantTell("the test profile doesn't keep its own saves, so nothing was saved")
         self.ready()
-        file = profile / "saves" / f"{SAVE}.fos"
+        name = f"{SAVE}{self.slots.slot(self.claim, self.copy)}"
+        file = profile / "saves" / f"{name}.fos"
         old = file.stat().st_mtime_ns if file.exists() else 0
-        self.run(f"save {SAVE}", "!wait 3")
+        self.run(f"save {name}", "!wait 3")
         for _ in range(15):
             if file.exists() and file.stat().st_mtime_ns != old:
                 break
@@ -71,7 +72,7 @@ class Game:
         self.run(f"player.setpos x {HOME[0] + 200}", "!wait 0.5")      # back at the old place: the save is loaded
         if abs(self.state()["place"][0] - HOME[0]) < 100:
             raise CantTell("the player didn't move, so a load couldn't be told from no load")
-        self.run(f"load {SAVE}")
+        self.run(f"load {name}")
         for _ in range(45):
             sleep(2)
             try:
@@ -129,6 +130,16 @@ class Game:
                 return s["gun"]
         raise CantTell(f"{gun} never was in hand, drawn and loaded: {json.dumps(s['gun'])}, drawn {s['drawn']}")
 
+    BUSY = 4, 5, 7, 8       # gun states: reloading, 5 (seen for about five seconds after some shots), firing, firing while aiming
+
+    def settle(self, seconds=10):
+        """Waits until the gun is neither firing nor reloading, because plugins ignore their keys during that."""
+        for _ in range(round(seconds / 0.5)):
+            if self.state()["gun_state"] not in self.BUSY:
+                return
+            self.run("!wait 0.5")
+        raise CantTell(f"the gun was still busy after {seconds} seconds, in state {self.state()['gun_state']}")
+
     def carry(self, item, count):
         have = int(self.number(f"player.getitemcount {item}"))
         if have != count:
@@ -145,21 +156,37 @@ class Game:
     HIT = "hit source attacker target weapon weapon_damage ammo ammo_damage pellets part limb flags rule before typed resisted physical damage time".split()
 
     def hits(self):
-        """What Damage Threshold logged at the armor step of every hit since the start."""
+        """What Damage Threshold logged at the armor step of every hit since the start. A shotgun has one line for each pellet
+        that hit, and its damage is what the whole blast would do there. So a pellet does damage / pellets."""
         file = self.log_file("DamageThreshold-hits.tsv")
         lines = file.read_text(encoding="utf-8", errors="replace").splitlines() if file else []
         return [dict(zip(self.HIT, line.split("\t")[1:])) for line in lines if line.startswith("armor\t") and line.count("\t") == len(self.HIT)]
 
+    def aim(self, target, part="Chest"):
+        """Looks at a target nearby, in first person: from behind the player's back, shots go past it."""
+        away = next((a["distance"] for a in self.actors() if a["id"] == target), None)
+        if away is None:
+            raise CantTell(f"{target} isn't there to aim at")
+        for _ in range(3):
+            said = self.run(f"!aim {target} {part}", "!wait 0.5", f"!aim {target} {part}", "!wait 0.3")[2]
+            seen = re.search(r" at (\d+)", said)
+            if seen and abs(int(seen[1]) - away) < 80:
+                return
+            self.run("!press TogglePOV", "!wait 1.5")
+        raise CantTell(f"the player couldn't aim at {target}, {away} away: {said}")
+
     def shoot(self, target, most):
         """Fires single shots at a target's chest until it is dead. Returns the hits, and whether it died."""
         old = len(self.hits())
+        on_target = lambda: [h for h in self.hits()[old:] if h["target"].endswith(target)]      # not those who stand behind it
+        self.aim(target)
         for _ in range(most):
             if self.state()["gun"]["loaded"] == 0:
                 self.run("!press ReadyWeapon", "!wait 6")
             self.run(f"!aim {target} Chest", "!wait 0.3", "!press PrimaryAttack 0.1", "!wait 1.2")
             if next((a["dead"] for a in self.actors() if a["id"] == target), True):
-                return self.hits()[old:], True
-        return self.hits()[old:], False
+                return on_target(), True
+        return on_target(), False
 
     # ------------------------------------------------------------ logs
     def log_file(self, name):

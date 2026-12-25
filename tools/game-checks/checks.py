@@ -280,6 +280,7 @@ def in_mode(game, mode):
         said = re.findall(r"is now in (.+)", game.log("SelectFire") or "")
         if said and said[-1].strip() == MODES[mode]:
             return
+        game.settle()
         game.run("!press 78", "!wait 1")
     raise Wrong(f"N never switched the M4A1 to {mode}. Select Fire last said: {said[-1] if said else 'nothing'}.")
 
@@ -366,7 +367,7 @@ MEDIUM, HEAVY = ("IronManOutfits.esp", "000944"), ("IronManOutfits.esp", "000826
 def damage_taken(game, gun, ammo, armor=None, wanted=6, seconds=60):
     """What one shot at the player's body does, by letting an enemy with this gun fire at them. The player gets a lot of
     health for it, because in god mode the log says 0. The room's own actors are away for so long: the enemy would soon
-    fight them instead. Pellets of one shot count together."""
+    fight them instead. For a shotgun it is what a blast does if every pellet hits the body."""
     game.run("player.unequipall", *([f"player.additem {game.form(*armor)} 1", f"player.equipitem {game.form(*armor)}"] if armor else []), "!wait 1")
     before = [a["id"] for a in game.actors()]
     new = []
@@ -388,7 +389,7 @@ def damage_taken(game, gun, ammo, armor=None, wanted=6, seconds=60):
                 if "ref 00000014" in h["target"] and weapon in h["weapon"] and h["source"] == "gun" and h["part"] == "torso":
                     shots.setdefault((h["hit"], h["time"]), []).append(float(h["damage"]))
             if len(shots) >= wanted:
-                return max(0.01, statistics.median(sum(s) for s in shots.values()))
+                return max(0.01, statistics.median(statistics.mean(s) for s in shots.values())), len(shots)
         raise CantTell(f"the enemy hit the player's body only {len(shots)} times in {seconds} seconds")
     finally:
         game.run(*(f"{e}.disable" for e in new), "player.modav health -20000", "player.resethealth", *(f"{a}.enable" for a in before), "!wait 2")
@@ -397,11 +398,11 @@ def damage_taken(game, gun, ammo, armor=None, wanted=6, seconds=60):
 def survives(id, armor, hits, slack, words):
     @check(id, fault=wrong_item(armor, JUMPSUIT) if armor else stat("damageresist", 60))
     def run(game, kit):
-        damage = damage_taken(game, M4, RIFLE_AMMO, armor)
+        damage, shots = damage_taken(game, M4, RIFLE_AMMO, armor)
         dead = math.ceil(500 / damage)
         if abs(dead - hits) > slack:
-            raise Wrong(f"{words}, a 5.56 hit to the body does {damage:.1f}, so you would die on hit {dead} instead of {hits}.")
-        return f"{words}, a 5.56 hit to the body does {damage:.1f}, so you die on hit {dead} with 500 health."
+            raise Wrong(f"{words}, a 5.56 hit to the body does {damage:.1f} (median of {shots}), so you would die on hit {dead} instead of {hits}.")
+        return f"{words}, a 5.56 hit to the body does {damage:.1f} (median of {shots}), so you die on hit {dead} with 500 health."
 
 
 survives("health-bare", None, 8, 0, "Without armor")
@@ -426,7 +427,7 @@ def shotgun_bare(game, kit):
     hits, dead = game.shoot(up_close(game, GHOUL), 1)
     if not hits:
         raise CantTell("the shot missed")
-    total = sum(float(h["damage"]) for h in hits)
+    total = sum(float(h["damage"]) / int(h["pellets"]) for h in hits)
     if not dead:
         raise Wrong(f"One blast from the Remington 870 didn't kill a feral ghoul up close. It did {total:.0f} damage.")
     return f"One blast from the Remington 870 kills a feral ghoul up close, with {total:.0f} damage."
@@ -446,8 +447,8 @@ def knight(game, kit):
 
 @check("sg-you", fault=stat("damageresist", 60))
 def shotgun_you(game, kit):
-    damage = damage_taken(game, SHOTGUN, SHELLS)
+    damage, shots = damage_taken(game, SHOTGUN, SHELLS)
     blasts = math.ceil(500 / damage)
     if not 2 <= blasts <= 5:
-        raise Wrong(f"One shotgun blast to the body does {damage:.0f} without armor, so it takes {blasts} to kill you. About 3 are expected.")
-    return f"One shotgun blast to the body does {damage:.0f} without armor, so it takes {blasts} to kill you with 500 health."
+        raise Wrong(f"One shotgun blast to the body does {damage:.0f} without armor (median of {shots}), so it takes {blasts} to kill you. About 3 are expected.")
+    return f"One shotgun blast to the body does {damage:.0f} without armor (median of {shots}), so it takes {blasts} to kill you with 500 health."

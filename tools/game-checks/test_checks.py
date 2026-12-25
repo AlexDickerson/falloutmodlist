@@ -26,7 +26,7 @@ class FakeSlots:
         self.av = dict(health=500.0, actionpoints=0.0, carryweight=0.0, strength=5.0, endurance=5.0, agility=5.0)
         self.gs, self.items, self.cell, self.level = dict(SETTINGS), {}, "0009BD2A", 1
         self.ap, self.sprint, self.gun, self.loaded, self.mode = 100.0, 0.0, None, 30, 2
-        self.kit_gives, self.burst = KIT, 3
+        self.kit_gives, self.burst, self.first_person = KIT, 3, False
         self.av["damageresist"], self.worn, self.shooter, self.health_of, self.aimed = 0.0, 0.0, None, {"00000B7E": 180.0, "00000B78": 380.0}, None
         self.gs["fDamageWeaponMult"] = 1.0
         for name in checks.OURS:
@@ -63,7 +63,7 @@ class FakeSlots:
     def state(self):
         gun = self.gun and {"id": self.gun, "loaded": self.loaded, "capacity": 30, "carried": self.items.get("0001F278", 0)}
         return json.dumps({"time": self.time, "paused": len(self.menus) > 1, "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
-                           "carry_weight": 175 + 10 * self.av["strength"] + 5 * self.av["endurance"] + self.av["carryweight"], "drawn": True, "place": self.place, "gun": self.gun and gun})
+                           "carry_weight": 175 + 10 * self.av["strength"] + 5 * self.av["endurance"] + self.av["carryweight"], "drawn": True, "gun_state": 0, "place": self.place, "gun": self.gun and gun})
 
     def fire(self, seconds):
         shots = min(self.loaded, [1, self.burst, max(1, round(seconds * 12))][self.mode])
@@ -77,7 +77,7 @@ class FakeSlots:
             f.write("armor\t" + "\t".join(fields) + "\n")
 
     def actors(self):
-        near = [dict(id=i, dead=h <= 0, loaded=True) for i, h in self.health_of.items()]
+        near = [dict(id=i, dead=h <= 0, loaded=True, distance=210) for i, h in self.health_of.items()]
         return json.dumps(near + ([dict(id="FF000001", dead=False, loaded=True)] if self.shooter is not None else []))
 
     def shoot(self):
@@ -99,7 +99,7 @@ class FakeSlots:
     def answer(self, line):
         verb, *rest = line.split()
         if verb == "!actors": return self.actors()
-        if verb == "!aim": self.aimed = rest[0]; return ""
+        if verb == "!aim": self.aimed = rest[0]; return f"Chest at {210 if self.first_person else 460}"
         if verb.startswith("FF000001."): return self.enemy(verb[9:], rest)
         if verb == "!state": return self.state()
         if verb == "!wait": return self.wait(float(rest[0]))
@@ -109,6 +109,7 @@ class FakeSlots:
                 self.mode = (self.mode + 1) % 3
                 self.write("SelectFire", f"weapon 1 is now in {['Semi-auto', '3-round burst', 'Full auto'][self.mode]}")
             elif rest[0] == "ReadyWeapon": self.loaded = 30
+            elif rest[0] == "TogglePOV": self.first_person = not self.first_person
             elif rest[0] == "PrimaryAttack" and self.aimed: self.shoot()
             elif rest[0] == "PrimaryAttack": self.fire(float(rest[1]))
             elif rest[0] == "Forward+Sprint": self.sprint = float(rest[1])
@@ -221,6 +222,53 @@ def test_a_load_that_does_nothing_is_noticed(fake):
 def test_an_error_of_the_check_is_not_a_failure_of_the_list(fake):
     fake.answer = lambda line: "not in this game"
     assert play(fake, ["burst-three"])["burst-three"]["state"] == "unknown"
+
+
+MY_FILE = """from checks import Wrong, check, stat
+
+
+@check("my-luck", fault=stat("luck", 1))
+def luck(game, kit):
+    if (found := game.number("player.getav luck")) != 1:
+        raise Wrong(f"Luck is {found:g}, but should be 1.")
+    return "Luck is 1."
+"""
+
+
+@pytest.fixture
+def my_file(tmp_path):
+    before = list(checks.CHECKS)
+    (tmp_path / "my_checks.py").write_text(MY_FILE)
+    yield tmp_path / "my_checks.py"
+    checks.CHECKS[:] = before
+
+
+def test_checks_from_a_file_of_their_own(fake, my_file):
+    fake.av["luck"] = 1.0
+    names = check.load_file(my_file)
+    assert names == ["my-luck"]
+    result = play(fake, names, prove=True)["my-luck"]
+    assert result["state"] == "passed" and result["notices_fault"]
+    with pytest.raises(ValueError):
+        check.load_file(my_file)
+
+
+def test_the_claim_says_who(fake):
+    said = []
+    fake.claim = lambda who, what, minutes: said.append((who, what)) or ("c1", {})
+    check.play(fake, [c for c in checks.CHECKS if c.id == "health-500"], [], fake.tmp / "out", False, say=lambda _: None, clock=lambda: 0, who="My thread")
+    assert said == [("My thread", "game checks: health-500")]
+
+
+@pytest.mark.parametrize("states, code", [
+    ([("passed", True), ("partly", True)], 0),
+    ([("passed", None)], 0),
+    ([("passed", True), ("failed", None), ("unknown", None)], 1),
+    ([("passed", True), ("unknown", None)], 3),
+    ([("passed", False)], 3),
+])
+def test_exit_codes(states, code):
+    assert check.exit_code([{"state": s} | ({} if n is None else {"notices_fault": n}) for s, n in states]) == code
 
 
 def test_slope_leaves_out_the_waiting():
