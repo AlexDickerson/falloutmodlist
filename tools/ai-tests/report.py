@@ -21,7 +21,8 @@ from scenarios import IN_HOUSE, M, SCENARIOS, SPOTS
 
 LOG_LINE = re.compile(r"^\[(\d\d:\d\d:\d\d\.\d+)\] \[[^\]]*\] \[[^\]]*\] (.*)$")
 EVENTS = [("shout", re.compile(r"^([0-9A-F]{8}) shouts")), ("detect", re.compile(r"^([0-9A-F]{8}) detects the player")),
-          ("lose", re.compile(r"^([0-9A-F]{8}) lost track of the player"))]
+          ("lose", re.compile(r"^([0-9A-F]{8}) lost track of the player")),
+          ("body", re.compile(r"^([0-9A-F]{8}) finds the body of .* raises the alarm"))]
 # What a shout did for each enemy near it. Only counted, for whoever works on the plugin.
 HEARD = re.compile(r"^ +[0-9A-F]{8}, [\d.]+ m from [0-9A-F]{8}, (hears it .*)$")
 
@@ -37,7 +38,7 @@ class Run:
 
     def __init__(self, number, name, wall, first=None):
         self.number, self.name, self.wall = number, name, wall
-        self.rows, self.steps, self.log = {}, [], []
+        self.rows, self.player, self.steps, self.log = {}, [], [], []
         self.length, self.ended, self.first = 0.0, None, first
 
     enemies = property(lambda self: sorted(self.rows))
@@ -118,6 +119,8 @@ def read_trace(path):
                 runs.append(Run(int(rest[0]), rest[1], datetime.fromisoformat(rest[2])))
             elif kind == "step":
                 runs[-1].steps.append((float(rest[0]), rest[1]))
+            elif kind == "player":
+                runs[-1].player.append((float(rest[0]), float(rest[1]), float(rest[2])))
             elif kind == "enemy":
                 run, ref = runs[-1], int(rest[1], 16)
                 run.first = ref if run.first is None else run.first     # rows are in order of ID

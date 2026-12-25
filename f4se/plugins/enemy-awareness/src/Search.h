@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <unordered_map>
 
@@ -15,6 +16,14 @@ public:
 	float seconds{ 0.0f };  // how long after the last detection, 0 for never
 
 	void Clear() { groups.clear(); }
+
+	// Whether any group detected the player lately enough to be still looking for them.
+	bool IsActive(float a_now) const
+	{
+		return std::ranges::any_of(groups, [&](const auto& a_entry) {
+			return a_now >= a_entry.second.lastDetected && a_now - a_entry.second.lastDetected <= seconds;
+		});
+	}
 
 	// One member's regular look for the player. True if the group should go back now.
 	bool Look(Key a_group, bool a_detected, float a_now)

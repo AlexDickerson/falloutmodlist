@@ -65,6 +65,8 @@ def score(k,need):
     if marked(k): s-=12
     s+=2*len(defuse[k]&need)+bool(C[k])+bool(O[k]['lnam'])
     return s
+import json,os
+ROLES={tuple(k):m for k,m in json.load(open('roles.json'))} if os.path.exists('roles.json') else {}
 KEEP={}      # part -> mode name
 CLONE={}     # part -> (source, mode)
 SOFT={}      # part -> mode
@@ -109,8 +111,9 @@ for a,c,gs in comps:
         if m=='burst':
             b=[k for k in P if k not in canset and k not in CONV and k not in MAKE and 'burst' in O[k]['full'].lower() and FW[k]>=FW[src]]
             if b: cand=b;free.extend(x for x in b if x not in free)
+        cand=[k for k in cand if ROLES.get(k,m)==m and (k in ROLES or m=='semi' or modes_of(k)=='auto')]   # a part never changes its mode between builds: saves and spawned guns hold it
         if cand:
-            k=max(cand,key=lambda k:(bool(C[k])and bool(O[k]['lnam']),modes_of(k)=='auto',O[k]['ed']));free.remove(k);MAKE[k]=(src,m);return
+            k=max(cand,key=lambda k:(k in ROLES,bool(C[k])and bool(O[k]['lnam']),modes_of(k)=='auto',O[k]['ed']));free.remove(k);MAKE[k]=(src,m);return
         NEW.append((src,m))
     for k in can.get('auto',[]):
         if full=='both': reuse(k,'auto');reuse(k,'burst')
@@ -132,6 +135,9 @@ for a,c,gs in comps:
 AEK={O[k]['ed']:k for k in FW if k[0]=='[cod]bo6_aeasy.esp'}
 KEEP[AEK['[Receiver] Standard Burst Receiver']]='natburst'
 CLONE.pop(AEK['[Receiver] Tweaked Burst Receiver']);MAKE[AEK['[Receiver] Tweaked Burst Receiver']]=(AEK['[Receiver] Standard Burst Receiver'],'autoonly')
+# Beretta 93R: its parts are all semi. The burst receiver is made from the standard one (Alex: burst where the real gun had it).
+B93=next(k for k in FW if O[k]['ed']=='00CWmod_B93R_Receiver_Standard')
+KEEP[B93]='semi';COMPW[B93]=({'semi','burst'},'burst');NEW.append((B93,'burst'))
 if __name__=='__main__':
     print('comps',len(comps),'KEEP',Counter(KEEP.values()),'CLONE',len(CLONE),'SOFT',Counter(SOFT.values()),'MAKE',Counter(m for _,m in MAKE.values()),'NEW',Counter(m for _,m in NEW),'LEFT',len(LEFT),'MISSING',len(MISSING))
     prot=[k for k in FW if isreg(k) and protected(k)];print('protected',len(prot),[O[k]['full'] for k in prot][:120])

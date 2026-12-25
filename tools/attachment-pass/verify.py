@@ -33,6 +33,7 @@ known=set()
 for t in db: known|=set(db[t])
 known|={k for _,k in recs}
 SFE={('selectfire.esp',0x802),('selectfire.esp',0x803)}
+SFE|={('selectfire.esp',0x810+n) for n in range(2,16)}
 def fchk(v,where):
     if v==0:return
     k=rk(v)
@@ -90,6 +91,7 @@ newfit=defaultdict(set)
 for s_,m,i in newrec:
     for w in FW[s_]: newfit[w].add((NAME.lower(),i))
 modeof={'Semi':'semi','Select - Full Auto':'auto','Select - 3 Round Burst':'burst','Select - Full Auto & 3 Round Burst':'both','Full Auto':'autoonly','3 Round Burst':'natburst'}
+modeof.update({'Select - 2 Round Burst':'burst','Select - Full Auto & 2 Round Burst':'both'})
 for w in GUNS:
     if uniq(w):continue
     off=defaultdict(list)
@@ -107,7 +109,7 @@ for w in GUNS:
 for k in P:
     nm,pr,l=live(k);a=au(pr);kk=kws(k,pr);m=modeof.get(nm)
     if m=='semi' and (a==1 or kk&SFE): ex['semi wrong'].append(k)
-    if m in KWS and {('selectfire.esp',i) for i in KWS[m]}!=kk&SFE: ex['keyword wrong'].append((k,m))
+    if m in KWS and {('selectfire.esp',i) for i in KWS[m]+((0x812,) if '2 Round' in nm else ())}!=kk&SFE: ex['keyword wrong'].append((k,m))
     if m in KWS and a!=1 and not all(baseauto(w) for w in FW.get(k,())): ex['select without auto'].append((k,O.get(k,{}).get('ed')))
 for k in SF:
     if k in FW and au(live(k)[1])==1 and not kws(k,live(k)[1])&SFE: ex['old-list auto part without keyword'].append((O[k]['ed'],live(k)[0]))
