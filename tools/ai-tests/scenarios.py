@@ -1,10 +1,11 @@
 """The enemy AI tests. Each scenario says what happens in the killhouse and what the enemies must do.
 
-python scenarios.py --out plan.txt [--only shout,search] [--repeat 5] [--group gunners]
+python scenarios.py --out plan.txt [--only shout,search] [--repeat 5] [--group gunners] [--copies 4]
 
 Places are in the modules of tools/killhouse/layout.py: x runs east, y north, one is 128 units (1.8 m).
 """
 import argparse
+import math
 import os
 import sys
 from dataclasses import dataclass
@@ -152,7 +153,33 @@ SCENARIOS = {
 }
 
 
+def seconds(name):
+    """About how long a run takes, with clearing and filling the killhouse."""
+    total, at = 20.0, None
+    for step in SCENARIOS[name].steps:
+        word, *rest = step.split(" ")
+        if word == "wait":
+            total += float(rest[0])
+        elif word in ("place", "move"):
+            to = float(rest[0]), float(rest[1])
+            total += math.dist(at, to) / RUN_SPEED if word == "move" else 0
+            at = to
+    return total
+
+
+def share_out(copies, names=None, repeat=None):
+    """The runs for each copy of the game, so that all finish at about the same time. Every scenario is spread over as
+    many copies as it can be, so that a slow copy doesn't look like a change in one behavior."""
+    order = list(names or SCENARIOS)
+    runs = [name for name in order for _ in range(repeat or SCENARIOS[name].repeat)]
+    shares = [[] for _ in range(copies)]
+    for name in sorted(runs, key=seconds, reverse=True):
+        min(shares, key=lambda s: (sum(map(seconds, s)), s.count(name))).append(name)
+    return [sorted(s, key=order.index) for s in shares if s]
+
+
 def plan(names=None, repeat=None, group="raiders"):
+    """The text of a plan. A name can come more than once."""
     button, first = GROUPS[group]
     lines = [f"course IronManKillhouse.esp 800 {ARRIVAL[0] * M:.0f} {ARRIVAL[1] * M:.0f} 0 coc IronManKillhouse"]
     lines += [f"quiet {plugin} {quest:X}" for plugin, quest in STARTERS]
@@ -176,13 +203,24 @@ def main():
     ap.add_argument("--only", help="scenarios, separated by commas")
     ap.add_argument("--repeat", type=int)
     ap.add_argument("--group", choices=GROUPS, default="raiders")
+    ap.add_argument("--copies", type=int, default=1, help="share the runs out over so many plans: plan-1.txt, plan-2.txt, ...")
     a = ap.parse_args()
     names = a.only.split(",") if a.only else None
     unknown = set(names or []) - SCENARIOS.keys()
     if unknown:
         sys.exit(f"unknown: {', '.join(sorted(unknown))}; there are {', '.join(SCENARIOS)}")
-    with open(a.out, "w", newline="\n") as f:
-        f.write(plan(names, a.repeat, a.group))
+    if a.copies < 1:
+        sys.exit("--copies must be 1 or more")
+    plans = {a.out: plan(names, a.repeat, a.group)}
+    if a.copies > 1:
+        base, ext = os.path.splitext(a.out)
+        shares = share_out(a.copies, names, a.repeat)
+        plans = {f"{base}-{i}{ext}": plan(share, 1, a.group) for i, share in enumerate(shares, 1)}
+        for path, share in zip(plans, shares):
+            print(f"{path}: {len(share)} runs, about {sum(map(seconds, share)) / 60:.0f} minutes")
+    for path, text in plans.items():
+        with open(path, "w", newline="\n") as f:
+            f.write(text)
 
 
 if __name__ == "__main__":

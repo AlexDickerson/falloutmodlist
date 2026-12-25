@@ -2,7 +2,9 @@
 
 python report.py <folder with trace.tsv and EnemyAwareness.log> [--before <folder of an earlier session>]
 
-Writes results.json next to the trace. Exit code 0: all passed, 1: something failed, 2: the session is incomplete.
+A folder that holds copy-1, copy-2 and so on, from several copies of the game, is judged as one session.
+
+Writes results.json into the folder. Exit code 0: all passed, 1: something failed, 2: the session is incomplete.
 """
 import argparse
 import json
@@ -160,7 +162,7 @@ def judge(runs):
 
 def show(session, before=None):
     old = {(n, c["check"]): c for n, s in (before or {}).get("scenarios", {}).items() for c in s["checks"]}
-    lines = [*(session["awareness"] or ["no EnemyAwareness.log"]), f"Session: {session['end']}"]
+    lines = [*(session["awareness"] or ["no EnemyAwareness.log"]), f"Session: {session['end']}" + (f", {session['copies']} copies" if "copies" in session else "")]
     if session["shouts"]:
         lines.append("Shouts: " + ", ".join(f"{n} {what}" for what, n in session["shouts"].items()))
     for name, s in session["scenarios"].items():
@@ -177,11 +179,32 @@ def show(session, before=None):
     return "\n".join(lines)
 
 
-def evaluate(folder):
+def read_session(folder):
+    """How it ended, its runs, and what add_log returns."""
     suite, runs = read_trace(os.path.join(folder, "trace.tsv"))
     about, shouts = add_log(os.path.join(folder, "EnemyAwareness.log"), runs)
     end = next((s[0] for s in reversed(suite) if s[0] == "finished" or s[0].startswith("stopped")), "the game closed or crashed before the end")
-    return {"awareness": about, "end": end, "shouts": dict(shouts), "scenarios": judge(runs)}
+    return end, runs, about, shouts
+
+
+def evaluate(folder):
+    copies = sorted((int(m[1]), entry.path) for entry in os.scandir(folder) if (m := re.fullmatch(r"copy-(\d+)", entry.name)))
+    if not copies:
+        end, runs, about, shouts = read_session(folder)
+        return {"awareness": about, "end": end, "shouts": dict(shouts), "scenarios": judge(runs)}
+    ends, runs, about, shouts = {}, [], [], Counter()
+    for number, path in copies:
+        if not os.path.exists(os.path.join(path, "trace.tsv")):
+            ends[number] = "recorded nothing"
+            continue
+        ends[number], mine, lines, heard = read_session(path)
+        for run in mine:
+            run.number = f"{run.number} of copy {number}"
+        runs += mine
+        about += [line for line in lines if line not in about]
+        shouts += heard
+    bad = [f"copy {n}: {end}" for n, end in ends.items() if end != "finished"]
+    return {"awareness": about, "end": "; ".join(bad) or "finished", "copies": len(copies), "shouts": dict(shouts), "scenarios": judge(runs)}
 
 
 def main():
