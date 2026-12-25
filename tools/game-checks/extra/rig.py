@@ -1,4 +1,4 @@
-"""The worn rig (plugins/rig): magazines, aid in a fight, and its screen. Needs Magazines 0.4.0 and Field Inventory 0.9.0.
+"""The worn rig (plugins/rig): magazines, aid in a fight, and its screen. Needs Magazines 0.5.0 and Field Inventory 0.9.0.
 
 python check.py --file extra/rig.py ...
 
@@ -8,17 +8,18 @@ import contextlib
 import ctypes
 import os
 import re
+import threading
 import time
 from pathlib import Path
 
-from checks import RIFLE_AMMO, SHOOTER, Wrong, check, m4
+from checks import RIFLE_AMMO, SHOOTER, Wrong, check, in_mode, m4
 from session import CantTell
 
 PLUGIN = "IronManRig.esp"
 SCAVENGER, PATROL, POUCH = (PLUGIN, "000800"), (PLUGIN, "000801"), (PLUGIN, "000803")
 STIMPAK, MED_X = ("Fallout4.esm", "023736"), ("Fallout4.esm", "033779")
 LEFT, UP, RIGHT, DOWN, ESCAPE, E, H = 37, 38, 39, 40, 27, 69, 72
-swap = {"rig": SCAVENGER, "deaf": False}        # what a fault changes
+swap = {"rig": SCAVENGER, "deaf": False, "rest": False}        # what a fault changes
 
 
 @contextlib.contextmanager
@@ -37,6 +38,16 @@ def deaf_page(game, kit):
         yield
     finally:
         swap["deaf"] = False
+
+
+@contextlib.contextmanager
+def rest_first(game, kit):
+    """A pause before the last reload, in which the magazines are topped up."""
+    swap["rest"] = True
+    try:
+        yield
+    finally:
+        swap["rest"] = False
 
 
 @contextlib.contextmanager
@@ -70,11 +81,34 @@ def keys(game, *codes):
 
 
 def picture(game, name):
-    broken = swap["rig"] != SCAVENGER or swap["deaf"]       # --prove runs each check again with a fault: keep the first pictures
+    broken = swap["rig"] != SCAVENGER or swap["deaf"] or swap["rest"]       # --prove runs each check again with a fault: keep the first pictures
     if (folder := os.environ.get("RIG_PICTURES")) and not broken:
         Path(folder).mkdir(parents=True, exist_ok=True)
         pictures = window_tools()
         pictures.save(pictures.steady(pid(game), 2)[0], Path(folder) / f"{name}.jpg")
+
+
+@contextlib.contextmanager
+def film(game, name):
+    """About eight small pictures a second, named by the time in milliseconds."""
+    folder = os.environ.get("RIG_PICTURES")
+    if not folder or swap["rest"]:
+        yield
+        return
+    out, tools, process, stop, start = Path(folder) / name, window_tools(), pid(game), threading.Event(), time.time()
+    out.mkdir(parents=True, exist_ok=True)
+
+    def shoot():
+        while not stop.wait(0.03):
+            image, at = tools.take(process), time.time() - start
+            image.resize((image.width * 540 // image.height, 540)).save(out / f"{at * 1000:06.0f}.jpg", quality=85)
+    camera = threading.Thread(target=shoot, daemon=True)
+    camera.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        camera.join(5)
 
 
 # ---------------------------------------------------------------- what Rig says
@@ -182,6 +216,48 @@ def magazines(game, kit):
     if bare != "1":
         raise Wrong(f"Without a rig, the M4A1 shows {bare} spare magazines instead of 1.")
     return "The M4A1 has 2 spare magazines with the Scavenger's chest rig and 1 without a rig."
+
+
+def shoot_empty(game):
+    for _ in range(40):
+        if (left := game.state()["gun"]["loaded"]) == 0:
+            return
+        in_mode(game, "full auto" if left > 3 else "semi")
+        game.shots(min(1.5, left / 12) if left > 3 else 0.1)
+    raise CantTell(f"the gun was never empty, it still has {left} rounds")
+
+
+def empty_reload(game, name, seconds):
+    """How long the gun is busy with a reload from empty."""
+    with film(game, name):
+        states = game.watch(seconds, every=0.1, first=("!press ReadyWeapon",))
+    busy = [s["time"] for s in states if s["gun_state"] == 4]
+    if len(busy) < 3 or states[-1]["gun_state"] == 4:
+        raise CantTell("no whole reload was seen, gun states " + " ".join(str(s["gun_state"]) for s in states))
+    if not states[-1]["gun"]["loaded"]:
+        raise Wrong("The gun is still empty after the reload.")
+    return busy[-1] - busy[0]
+
+
+@check("rig-slow-reload", fault=rest_first, left="Look at one slow reload: does it still look and sound right?")
+def slow_reload(game, kit):
+    """Two spare magazines, then none, then a pause that fills them again."""
+    outfit(game)
+    times = []
+    for name in "reload-1", "reload-2":
+        shoot_empty(game)
+        times.append(empty_reload(game, name, 5))
+    shoot_empty(game)
+    if swap["rest"]:
+        game.run("!wait 7")
+    slow = empty_reload(game, "reload-slow", 14)
+    shoot_empty(game)
+    game.run("!wait 7")
+    after = empty_reload(game, "reload-after", 14)
+    said = f"{times[0]:.1f} s and {times[1]:.1f} s with a spare magazine, {slow:.1f} s without one, and {after:.1f} s after a pause"
+    if not 2.6 <= slow / times[0] <= 3.4 or any(abs(t / times[0] - 1) > 0.15 for t in (times[1], after)):
+        raise Wrong(f"Only the reload without a spare magazine should take 3 times as long, but the M4A1 needs {said}.")
+    return f"An empty M4A1 reloads in {said}."
 
 
 @check("rig-aid", fault=better_rig)
