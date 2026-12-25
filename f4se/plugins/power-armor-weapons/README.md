@@ -9,7 +9,7 @@ Heavy weapons can only be used in power armor, and guns made for human hands can
 ### Small guns in power armor
 
 - **Player:** equipping one in power armor is refused with the game's own message, "You cannot equip this while in Power Armor." Entering power armor with one in hand unequips it. Fists, melee weapons and grenades are always allowed.
-- **Companions and NPCs:** they pick a bigger gun if they carry one. Without one they keep the small gun, because otherwise they would fight with their fists. So give a power armor soldier a bigger gun.
+- **Companions and NPCs:** they pick a bigger gun if they carry one and have ammo for it. Without one they keep the small gun, because otherwise they would fight with their fists. So give a power armor soldier a bigger gun.
 
 ## Settings
 
