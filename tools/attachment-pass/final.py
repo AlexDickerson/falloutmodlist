@@ -58,6 +58,10 @@ def semi_from(k):
         out.append(('',struct.pack('<B3xB3xH2x',2,0,25)+struct.pack('<III',0,0,0)))
         if any(AUTOKW in W[w]['kw'] for w in FW[k]): out.append(kwprop(AUTOKW,1))
     return [q if q[0] else q for q in out]
+def auto_from(k):
+    out=[q for q in norm(k,'autoonly') if not isautop(q)]
+    out.append(('',struct.pack('<B3xB3xH2x',2,0,25)+struct.pack('<III',1,0,0)))
+    return out+[kwprop(x) for x in db['KYWD'] if kw(x) in('s_30_Auto','WeaponTypeAutomatic','dn_HasReceiver_Automatic') and x[0]=='fallout4.esm']
 SEMIDROP={k for k in db['KYWD'] if kw(k) in('WeaponTypeAutomatic','VATSWeaponLongBurst','s_30_Auto','dn_HasReceiver_Automatic','dn_HasReceiver_Automatic1','dn_HasReceiver_Automatic2')}|{AUTOKW}
 _pp=packprop
 def packprop2(p,x): return x if p=='' else _pp(p,x)
@@ -66,26 +70,26 @@ def build_all():
     LOG.clear()
     for t in OUTR: OUTR[t].clear()
     LN={}
-    nm_=lambda k,m: (O[k]['full'] if not TIER.search(O[k]['full']) else 'Standard') if m=='one' else MN[m]
+    nm_=lambda k,m: (O[k]['full'].replace('Reciever','Receiver') if not TIER.search(O[k]['full']) else 'Standard') if m=='one' else MN[m]
     # kept
     for k,m in KEEP.items():
         if m=='one' and not TIER.search(O[k]['full']) and k not in CLONE.values(): continue
         OUTR['OMOD'][k]=omod(k,addkw(norm(k,m),m),nm_(k,m),MD[m])
         LN[k]=O[k]['lnam']
     for k,(s_,m) in MAKE.items():
-        pl=semi_from(s_) if m=='semi' else addkw(norm(s_,m),m)
+        pl=semi_from(s_) if m=='semi' else auto_from(s_) if m=='autoonly' else addkw(norm(s_,m),m)
         OUTR['OMOD'][k]=omod(k,pl,MN[m],MD[m]);LN[k]=O[k]['lnam']
     for k,s_ in CLONE.items():
         m=KEEP[s_];ln=O[s_]['lnam'] if O[s_]['lnam'] and O[k]['lnam'] else None
         OUTR['OMOD'][k]=omod(k,addkw(norm(s_,m),m),nm_(s_,m),MD[m],ln)
         LOG.append((k,'receiver','became "%s"'%nm_(s_,m)))
     for k,(m,_) in SOFT.items():
-        t=TIER.search(O[k]['full']) and k not in CONV
         a=isauto(k) or (modes_of(k)=='auto' and m!='one')
+        t=(TIER.search(O[k]['full']) or a and k not in used and re.search('automatic',O[k]['full'],re.I)) and k not in CONV
         if a and m=='semi': m2='semi'
         else: m2=m
         pl=props(k)
-        if a and t and m2=='semi': pl=[q for q in semi_from(k)];a=False
+        if a and m2=='semi': pl=semi_from(k);a=False;t=True
         if t: pl=[q for q in pl if pid(q[1]) not in (ST|(set() if a else HANDLE))]
         if a: pl=addkw(pl,m2)
         if t or (a and m2 in KWS): OUTR['OMOD'][k]=omod(k,pl,(MN.get(m2,'Standard') if t else None),(MD[m2] if t else None))
@@ -107,6 +111,9 @@ def build_all():
             u=set().union(*[want(w) or set() for w in FW[k]]);m='both' if {'auto','burst'}<=u else 'burst' if 'burst' in u else 'auto'
             if not isauto(k) and not all(baseauto(w) for w in FW[k]): print('SF part without auto',O[k]['ed']);continue
             OUTR['OMOD'][k]=omod(k,addkw(props(k),m))
+    # the Spitfire SCAMP is full auto by itself; its own unique part carries the switch
+    k=[k for k in O if O[k]['ed']=='00Dakmod_Legendary_Weapon_ScampSpitfire'][0]
+    OUTR['OMOD'][k]=omod(k,addkw(props(k),'auto'))
     # recipes
     retire={}
     for k in FW:
@@ -133,6 +140,7 @@ def build_all():
         for r,_ in C[k]: OUTR['COBJ'][r]=cobj(r)
         if not any(x[0]==k for x in LOG): LOG.append((k,c,'no longer offered' if C[k] else 'had no recipe'))
     # one recipe for each offered receiver
+    DONOR=set()
     for k in sorted((k for k in choice if k[0]!='new')):
         if isinstance(k,tuple) and k[0]=='new': continue
         if C[k]:
@@ -140,7 +148,8 @@ def build_all():
         else:
             src=KEEP.get(k) and [c for x,v in CLONE.items() if v==k for c,_ in C[x]] or []
             if not src: src=[c for x in FIT[next(iter(FW[k]))] if O[x]['ap']==O[k]['ap'] and x not in choice for c,_ in C[x]]
-            if src: OUTR['COBJ'][src[0]]=cobj(src[0],k)
+            src=[r for r in src if r not in DONOR]  # a recipe can only be handed to one receiver
+            if src: DONOR.add(src[0]);OUTR['COBJ'][src[0]]=cobj(src[0],k)
             else:
                 NOREC.append(k)
                 sib=[c for w in FW[k] for x in FIT[w] if O[x]['ap']==O[k]['ap'] and x in choice for c,_ in C[x][:1]] or TEMPLATE

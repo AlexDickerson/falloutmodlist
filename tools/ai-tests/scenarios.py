@@ -18,6 +18,7 @@ from layout import ARRIVAL, IN_HOUSE, M, SPOTS  # noqa: E402
 METER = 70.0
 RUN_SPEED = 250                                         # units per second
 GROUPS = {"raiders": (0x822, 0x805), "gunners": (0x824, 0x80F)}     # button, first enemy
+CORRIDOR = 6                                            # looks down the corridor from its east end
 SPOTTER = 0                                             # who stands where: the order of layout.SPOTS
 CONTROL_ROOM = (0, 7, 4, 13)
 STARTERS = [("SKKFastStartNewGame.esp", 0x1ED3), ("IronManQuickStart.esp", 0x800)]     # quests that take over a new game
@@ -159,19 +160,19 @@ def wait_then_push(run):
         return False, "nobody came in" + ("" if both is None else f", though both doorways were covered from {both:.0f} s on")
     if both is None or first < both:
         return False, f"the first came in at {first:.0f} s, before both doorways were covered"
-    return 8 <= first - both <= 20, f"the first came in {first - both:.0f} s after both doorways were covered"
+    return 8 <= first - both <= 20, f"the first came in {first - both:.1f} s after both doorways were covered"
 
 
 def pin_and_flank(run):
     """After the player slips away two leave the house by another way than the front, while somebody else fires. Only what
     happens before somebody finds the player again counts: after that, going around is just the way there."""
-    hidden = max(t for t, text in run.steps if text.startswith("noise")) + 5      # half a second, then the way around the corner
+    hidden = max(t for t, text in run.steps if text.startswith("noise")) + 7      # half a second, then the way to the south wall
     found = min((e.time for e in run.log if e.kind == "detect" and e.time > hidden), default=None)
     until = min(hidden + 30, found or run.length)
     ways = {}
     for name, door in HOUSE_EXITS.items():
         out = 1 if name in ("north", "back") else -1
-        ways[name] = {e for e in run.house if any(way == out and t <= until for t, way in run.passes(e, door, hidden - 5))}
+        ways[name] = {e for e in run.house if any(way == out and t <= until for t, way in run.passes(e, door, hidden - 7))}
     around = set().union(*(who for name, who in ways.items() if name != "front"))
     pinning = set(run.shots(hidden, min(hidden + 15, until))) - around
     left = ", ".join(f"{len(who)} {name}" for name, who in ways.items() if who) or "nobody"
@@ -235,9 +236,9 @@ SCENARIOS = {
                         [Check("They come in through both doorways, no more than 2 s apart", in_together, 0.7, goal=True),
                          Check("They cover both doorways first, then push after 8 to 20 s", wait_then_push, 0.7, goal=True)],
                         5, somebody_fights, usual=False),
-    "shoot-and-hide": Scenario("Three gunshots from the front yard, in view of the corridor. Then the player slips around the corner to the south.",
-                               [place(7.8, 10, 90), "wait 1", "noise 100", "wait 0.5", "noise 100", "wait 0.5", "noise 100", "wait 0.5",
-                                *move((7.7, 8), (8.4, 3), (10.5, 2.2)), "wait 45"],
+    "shoot-and-hide": Scenario("Seen in the corridor, the player backs out, fires three times from the front yard and hides at the south wall, past the first door.",
+                               [place(14, 10, 90), f"until {CORRIDOR} 12", *move((7.8, 10)), "noise 100", "wait 0.5", "noise 100", "wait 0.5", "noise 100", "wait 0.5",
+                                *move((7.7, 8), (8.4, 3), (10.5, 2.4), (14.4, 2.6)), "wait 45"],
                                [Check("One keeps firing while two others leave the house another way", pin_and_flank, 0.7, goal=True)],
                                5, somebody_fights, usual=False),
     "chase": Scenario("The player is seen in the corridor and runs out the back, past the screen to the empty outpost.",
