@@ -44,14 +44,20 @@ class FakePC:
         if self.all.pop(process.pid, None):
             self.ended.append(process.pid)
 
-    def start(self, command, folder, env=None, detach=False):
-        if "ModOrganizer.exe" in command[0]:
-            self.launches += 1
-            pid = self.add("modorganizer")
-            if self.manager_crashes:
-                self.manager_crashes -= 1
-                del self.all[pid]
-            return pid
+    closed_job = False
+
+    def start_apart(self, command, folder, by_service=False):
+        assert "ModOrganizer.exe" in command[0]
+        if self.closed_job and not by_service:
+            raise PermissionError
+        self.launches += 1
+        pid = self.add("modorganizer")
+        if self.manager_crashes:
+            self.manager_crashes -= 1
+            del self.all[pid]
+        return pid
+
+    def start(self, command, folder, env=None):
         loader = self.add("f4se_loader")
         pid = self.add("fallout4", loader)
         if self.hangs:
@@ -248,9 +254,28 @@ def test_manager_that_crashes(world, pc):
 
 def test_manager_that_keeps_crashing(world, pc):
     pc.manager_crashes = 9
-    with pytest.raises(Trouble, match="three times"):
+    with pytest.raises(Trouble, match="closed twice"):
         run(world)
-    assert pc.launches == 3
+    assert pc.launches == 2
+
+
+def test_terminal_in_a_closed_job(world, pc):
+    pc.closed_job = True
+    with pytest.raises(Trouble, match="closed job"):
+        run(world)
+    assert pc.launches == 0
+    with world.slots.state() as (s, _):
+        assert not s["requests"] and not s["restore"]
+
+
+def test_manager_that_shows_an_error(world, pc, monkeypatch):
+    log = world.tmp / "mo2/logs/mo_interface.log"
+    log.parent.mkdir()
+    log.write_text("[2026-12-25 06:50:10.036 I] fine\n[2026-12-25 06:50:10.297 E] Error 5 ERROR_ACCESS_DENIED: Access is denied. (0x5)\n")
+    world.slots.sleep = world.sleep         # the host never starts
+    with pytest.raises(Trouble, match="ERROR_ACCESS_DENIED"):
+        run(world)
+    assert pc.launches == 1 and not pc.processes({"modorganizer"})
 
 
 def test_crash_and_stop_are_reported(world, pc):
