@@ -230,6 +230,21 @@ def test_a_load_that_does_nothing_is_noticed(fake):
         game.reload(sleep=lambda _: None)
 
 
+def test_the_right_number_of_rounds_although_the_game_removes_too_few(fake):
+    answer, short = fake.answer, []
+
+    def stingy(line):
+        verb, *rest = line.split()
+        if verb == "player.removeitem" and not short:
+            short.append(line)
+            line = f"{verb} {rest[0]} 6"
+        return answer(line)
+    fake.answer = stingy
+    fake.items["0001F278"] = 600
+    session.Game(fake, "c1", 0).carry("0001F278", 75)
+    assert short and fake.items["0001F278"] == 75
+
+
 def test_an_error_of_the_check_is_not_a_failure_of_the_list(fake):
     fake.answer = lambda line: "not in this game"
     assert play(fake, ["burst-three"])["burst-three"]["state"] == "unknown"
