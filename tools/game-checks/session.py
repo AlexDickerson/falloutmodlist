@@ -187,10 +187,10 @@ class Game:
         """Fires single shots at a target until it is dead. Returns the hits, and whether it died."""
         old = len(self.hits())
         on_target = lambda: [h for h in self.hits()[old:] if h["target"].endswith(target)]      # not those who stand behind it
-        self.aim(target, part)
         for _ in range(most):
             if self.state()["gun"]["loaded"] == 0:
                 self.run("!press ReadyWeapon", "!wait 6")
+            self.aim(target, part)      # each time, because the game leaves first person by itself now and then
             self.run(f"!aim {target} {part}", "!wait 0.3", "!press PrimaryAttack 0.1", "!wait 1.2")
             if next((a["dead"] for a in self.actors() if a["id"] == target), True):
                 return on_target(), True

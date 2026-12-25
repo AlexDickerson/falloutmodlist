@@ -8,7 +8,7 @@ import math
 import statistics
 
 from checks import G3, HEAVY, JUMPSUIT, KNIGHT, M4, MEDIUM, MP5, RIFLE_AMMO, SHELLS, SHOOTER, SHOTGUN, Wrong, check, replaced, up_close, wrong_item
-from session import HOME, OPEN, CantTell
+from session import OPEN, CantTell
 
 WHALEGUN, TINA = ("t6m_whalegun.esp", "000616"), ("t6m_357mag.esp", "00077B")
 # Barrels come in families, and a gun takes only one of them.
@@ -56,8 +56,9 @@ def shot_damage(game, ref):
         game.run(f"{ref}.resethealth", "player.resethealth")
         if game.state()["gun"]["loaded"] < 1:
             game.run("!press ReadyWeapon", "!wait 5")
+        game.aim(ref)       # for every shot, because the game leaves first person by itself now and then
         old = len(game.hits())
-        game.run(f"!aim {ref} Chest", "!wait 0.4", f"!aim {ref} Chest", "!wait 0.3", "!press PrimaryAttack 0.1", "!wait 1.5")
+        game.run("!press PrimaryAttack 0.1", "!wait 1.5")
         mine = [h for h in game.hits()[old:] if h["target"].endswith(ref)]
         parts = [max((float(h["before"]) for h in mine if h["source"] == s), default=0) for s in ("gun", "explosion")]
         if parts[0]:
@@ -77,7 +78,6 @@ def same_damage(id, gun, families, wanted, swap):
             raise CantTell(f"none of the known barrels is on it: {fitted}")
         ref, found = up_close(game, KNIGHT), {}
         game.hold(form, in_hand(game, form)["ammo"], 200)
-        game.aim(ref)
         for barrel in family:
             fit(game, form, game.form(gun[0], barrel))
             game.hold(form)
@@ -108,7 +108,7 @@ def target(game, armor):
             raise CantTell("no target appeared")
         ref, worn = new[0], game.form(*armor)
         game.run(f"{ref}.removefromallfactions", f"{ref}.stopcombat", f"{ref}.setav aggression 0", f"{ref}.removeallitems", f"{ref}.additem {worn} 1",
-                 f"{ref}.equipitem {worn}", f"{ref}.setav health 5000", "!wait 1.5", f"{ref}.setrestrained 1", f"{ref}.setpos x {HOME[0] + 200}", f"{ref}.setpos y {HOME[1]}", "!wait 1")
+                 f"{ref}.equipitem {worn}", f"{ref}.setav health 5000", "!wait 1.5", f"{ref}.setrestrained 1", "!wait 1")     # it appears in front of the player; moved with setpos, no shot hit it
         yield ref
     finally:
         game.run("tcai", *(f"{r}.disable" for r in new), *(f"{a}.enable" for a in before), "!wait 2")
@@ -121,9 +121,10 @@ def against_armor(game, gun, ammo, wanted, slack, what):
         with target(game, armor) as ref:
             game.hold(gun, ammo, 50)
             hits, dead = game.shoot(ref, 5)
+            fired = 50 - game.state()["gun"]["carried"]
         body = [float(h["damage"]) for h in hits if h["part"] == "torso"]
         if len(body) < 3:
-            raise CantTell(f"only {len(body)} shots hit the body in {name} armor")
+            raise CantTell(f"only {len(body)} hits on the body in {name} armor, from {fired} rounds. All hits: {[h['part'] for h in hits]}")
         found[name] = max(0.01, statistics.median(body))
     said = ", ".join(f"{damage:.0f} in {name} armor, so {math.ceil(100 / damage)} hits kill" for name, damage in found.items())
     if any(abs(math.ceil(100 / d) - wanted) > slack for d in found.values()):
