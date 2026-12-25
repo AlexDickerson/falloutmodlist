@@ -21,10 +21,13 @@ def reload_time(game, gun, ammo):
     found = []
     for _ in range(3):
         full = game.hold(gun, ammo, 300)["loaded"]
-        game.shots()
-        game.settle()
-        if not 0 < game.state()["gun"]["loaded"] < full:
-            raise CantTell("the magazine wasn't partly empty before the reload")
+        for _ in range(3):      # once, a pull of the trigger right after a reload fired nothing
+            game.shots()
+            game.settle()
+            if 0 < (left := game.state()["gun"]["loaded"]) < full:
+                break
+        else:
+            raise CantTell(f"the magazine wasn't partly empty before the reload: {left} of {full}")
         states = game.watch(7, every=0.1, first=("!press ReadyWeapon",))
         busy = [s["time"] for s in states if s["gun_state"] == 4]
         if len(busy) < 3:
