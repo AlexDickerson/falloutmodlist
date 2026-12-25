@@ -170,12 +170,13 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--runs", action="append", default=[])
     ap.add_argument("--sim", action="append", default=[])
-    ap.add_argument("--note", default="", help="shown with runs of another scenario: how it differs from the play")
+    ap.add_argument("--note", action="append", default=[], help="<play>=<text>, shown with its runs: how they differ from the play")
     ap.add_argument("--json")
     a = ap.parse_args()
     with open(os.path.join(PLAYS, "plays.json"), encoding="utf-8") as f:
         plays = json.load(f)
     recorded = {}
+    notes = dict(item.split("=", 1) for item in a.note)
     for simulated, item in [(False, item) for item in a.runs] + [(True, item) for item in a.sim]:
         names, _, folder = item.partition("=")
         name, _, scenario = names.partition(":")
@@ -190,8 +191,8 @@ def main():
         about = "simulator" if simulated else runs[0].about[0] if runs[0].about else "unknown build"
         entry = recorded.setdefault(name, {"about": about, "scenario": scenario, "count": 0 if simulated else len(runs), "runs": []})
         entry["runs"] += result
-        if scenario != name:
-            entry["note"] = a.note
+        if name in notes:
+            entry["note"] = notes[name]
         print(f"{name}: {len(runs)} runs of {scenario}, {about}")
         for i, mark in enumerate(play["marks"]):
             times = [r["marks"][i] for r in result]
