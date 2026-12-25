@@ -1,10 +1,11 @@
 """Lay recorded runs over the plays: what enemies should do against what they did.
 
-python overlay.py --out page.html [--runs hole-up=<session folder>] ... [--json delta.json]
+python overlay.py --out page.html [--runs hole-up=<session folder>] ... [--sim hole-up=<folder>] ... [--json delta.json]
 
 A play is in plays/plays.json: where everyone should be and when, in the modules of tools/killhouse/layout.py, and marks,
 which are things that should have happened by some second. The scenario is the one with the play's name; hole-up:search=<folder>
-takes another. Without --runs the page shows only the plays.
+takes another. --sim is the same for runs of the simulator
+in tools/ai-sim, which are labeled as such. Without either the page shows only the plays.
 """
 import argparse
 import json
@@ -168,13 +169,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--runs", action="append", default=[])
+    ap.add_argument("--sim", action="append", default=[])
     ap.add_argument("--note", default="", help="shown with runs of another scenario: how it differs from the play")
     ap.add_argument("--json")
     a = ap.parse_args()
     with open(os.path.join(PLAYS, "plays.json"), encoding="utf-8") as f:
         plays = json.load(f)
     recorded = {}
-    for item in a.runs:
+    for simulated, item in [(False, item) for item in a.runs] + [(True, item) for item in a.sim]:
         names, _, folder = item.partition("=")
         name, _, scenario = names.partition(":")
         scenario = scenario or name
@@ -183,10 +185,14 @@ def main():
         if not runs:
             raise SystemExit(f"no finished runs of {scenario} in {folder}")
         result = compare(play, runs)
-        recorded[name] = {"about": runs[0].about[0] if runs[0].about else "unknown build", "scenario": scenario, "runs": result}
+        for i, r in enumerate(result, 1):
+            r["label"] = f"Simulated {i}" if simulated else f"Run {i}"
+        about = "simulator" if simulated else runs[0].about[0] if runs[0].about else "unknown build"
+        entry = recorded.setdefault(name, {"about": about, "scenario": scenario, "count": 0 if simulated else len(runs), "runs": []})
+        entry["runs"] += result
         if scenario != name:
-            recorded[name]["note"] = a.note
-        print(f"{name}: {len(runs)} runs of {scenario}, {recorded[name]['about']}")
+            entry["note"] = a.note
+        print(f"{name}: {len(runs)} runs of {scenario}, {about}")
         for i, mark in enumerate(play["marks"]):
             times = [r["marks"][i] for r in result]
             print(f"  {mark['text']}: planned by {mark['by']:g} s, reached in {sum(t is not None for t in times)} of {len(times)}: {spread(times)}")
