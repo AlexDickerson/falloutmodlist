@@ -127,6 +127,10 @@ namespace
 		bool                                  retreatDone{ false };
 		std::optional<float>                  homeSince;
 
+		std::optional<Vec>   playerRoom;  // the middle of the room the player is really in, only to tell who came to whom
+		std::optional<float> rushedAt;    // when the player came into a room with some of them in it
+		float                gaveUpAt{ -1000.0f };
+
 		// A plan keeps the floor it was made on.
 		bool HasPlan() const { return retreat || retreatPlan.valid() || siege || flank || flankPlan.valid() || sweep || sweepPlan.valid(); }
 
@@ -249,6 +253,7 @@ namespace
 			if (ShouldRetreat(a_fight, a_soldiers) && PlanRetreat(a_fight, a_soldiers)) {
 				return;
 			}
+			WatchRooms(a_fight, a_soldiers, now);
 			const Awareness::Member* newest = nullptr;
 			bool                     followed = false;
 			for (const auto& soldier : a_soldiers) {
@@ -356,6 +361,20 @@ namespace
 			       std::ranges::none_of(a_soldiers, [&](const Soldier& a_soldier) { return a_fight.floor->RoomAt(a_soldier.at).id == a_fight.room->id; });
 		}
 
+		static void WatchRooms(Fight& a_fight, const std::vector<Soldier>& a_soldiers, float a_now)
+		{
+			if (!a_fight.floor) {
+				return;
+			}
+			const auto room = a_fight.floor->RoomAt(ToMeters(Game::ToPoint(RE::PlayerCharacter::GetSingleton()->GetPosition())));
+			if (room.id < 0 || (a_fight.playerRoom && Distance(*a_fight.playerRoom, room.center) < SAME_ROOM)) {
+				return;
+			}
+			a_fight.playerRoom = room.center;
+			const bool rushed = std::ranges::any_of(a_soldiers, [&](const Soldier& a_soldier) { return a_fight.floor->RoomAt(a_soldier.at).id == room.id; });
+			a_fight.rushedAt = rushed ? std::optional{ a_now } : std::nullopt;
+		}
+
 		// Four or more started this, and now two or one are left.
 		bool ShouldRetreat(Fight& a_fight, const std::vector<Soldier>& a_soldiers) const
 		{
@@ -387,7 +406,9 @@ namespace
 				}
 				const auto at = ToMeters(Game::ToPoint(actor->GetPosition()));
 				for (const auto& soldier : a_soldiers) {
-					if (const float away = Distance(soldier.at, at); away < nearest) {
+					constexpr float STOREY{ 2.0f };  // meters
+					const float     up = std::abs(actor->GetPosition().z - soldier.actor->GetPosition().z) / Game::UNITS_PER_METER;
+					if (const float away = Distance(soldier.at, at); away < nearest && up < STOREY) {
 						nearest = away;
 						friendly = actor.get();
 						first = &soldier;
@@ -403,6 +424,7 @@ namespace
 			}
 			Drop(a_fight, a_fight.flankPlan);
 			Drop(a_fight, a_fight.sweepPlan);
+			Abandon(a_fight.building);  // around another place
 			a_fight.last.clear();
 			for (const auto& soldier : a_soldiers) {
 				a_fight.last.insert(soldier.id);
@@ -425,7 +447,9 @@ namespace
 					return;
 				}
 				a_fight.wayHome = a_fight.retreatPlan.get();
-				if (!a_fight.wayHome->IsValid()) {
+				if (!a_fight.wayHome->IsValid() || std::ranges::any_of(a_soldiers, [&](const Soldier& a_soldier) {
+						return a_fight.last.contains(a_soldier.id) && a_fight.wayHome->Left(a_soldier.at) > Floor::RADIUS * 4;
+					})) {
 					REX::INFO("the last {} find no way to their friends", a_fight.last.size());
 					a_fight.floor.reset();
 					a_fight.builtAt = -REBUILD_SECONDS;
@@ -481,6 +505,11 @@ namespace
 		{
 			if (!settings.enabled || !settings.fallBack || !a_followed || !a_fight.floor || !a_fight.room || a_soldiers.size() < 3 || a_belief.time <= a_fight.doneWith ||
 				!a_fight.willing.value_or(true) || std::ranges::any_of(a_fight.hopeless, [&](const Vec& a_room) { return Distance(a_room, a_fight.room->center) < SAME_ROOM; })) {
+				return false;
+			}
+			// Not if they came to the player, as after their own push, and not over and over.
+			constexpr float FRESH{ 6.0f }, PAUSE{ 45.0f };  // seconds
+			if (!a_fight.rushedAt || now - *a_fight.rushedAt > FRESH || now - a_fight.gaveUpAt < PAUSE) {
 				return false;
 			}
 			const auto at = ToMeters(a_belief.position);
@@ -737,6 +766,7 @@ namespace
 			REX::INFO("the squad covers a room of {:.0f} square meters around ({:.0f}, {:.0f}): {} doorways, {} enemies, the player {}", room.area,
 				a_fight.target.x, a_fight.target.y, doorways.size(), a_soldiers.size(), seen ? "was seen there" : "is probably there");
 			if (a_fight.siege->IsAnyoneLeaving()) {
+				a_fight.gaveUpAt = now;
 				REX::INFO("the player rushes in, and whoever is in the room gives it up");
 				for (const auto& soldier : a_soldiers) {
 					if (a_fight.floor->RoomAt(soldier.at).id == room.id && Say(soldier, 0x25)) {
