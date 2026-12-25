@@ -324,7 +324,7 @@ def low(game, kit):
     game.run("!press PrimaryAttack 0.1", "!wait 2")
     game.settle()
     used = carried - game.state()["gun"]["carried"]
-    # No empty gun of this list reloads by itself, in any fire mode.
+    # The empty M4A1 doesn't reload by itself, whatever the fire mode.
     game.run("!press ReadyWeapon", "!wait 6")
     after = game.state()["gun"]
     if used != 2 or after["carried"] != carried - 2 or after["loaded"] != gun["capacity"]:

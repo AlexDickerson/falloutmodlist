@@ -159,7 +159,8 @@ class FakeSlots:
 
 
 @pytest.fixture
-def fake(tmp_path):
+def fake(tmp_path, monkeypatch):
+    monkeypatch.setattr(session.Game.reload, "__defaults__", (lambda _: None,))      # no real waiting
     return FakeSlots(tmp_path)
 
 
