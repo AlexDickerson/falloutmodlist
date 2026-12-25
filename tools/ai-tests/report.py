@@ -21,7 +21,8 @@ from scenarios import IN_HOUSE, M, SCENARIOS, SPOTS
 
 LOG_LINE = re.compile(r"^\[(\d\d:\d\d:\d\d\.\d+)\] \[[^\]]*\] \[[^\]]*\] (.*)$")
 EVENTS = [("shout", re.compile(r"^([0-9A-F]{8}) shouts")), ("detect", re.compile(r"^([0-9A-F]{8}) detects the player")),
-          ("lose", re.compile(r"^([0-9A-F]{8}) lost track of the player"))]
+          ("lose", re.compile(r"^([0-9A-F]{8}) lost track of the player")),
+          ("body", re.compile(r"^([0-9A-F]{8}) finds the body of .* raises the alarm"))]
 # What a shout did for each enemy near it. Only counted, for whoever works on the plugin.
 HEARD = re.compile(r"^ +[0-9A-F]{8}, [\d.]+ m from [0-9A-F]{8}, (hears it .*)$")
 

@@ -192,12 +192,17 @@ namespace
 		}
 	}
 
-	// For a plan that is still being made. The worker writes to the floor's cache, so the fight gets a new floor.
+	// For a plan that is still being made. The worker writes to the floor's cache, so the fight gets a new floor, and
+	// whatever runs on the old one ends.
 	template <class T>
 	void Drop(Fight& a_fight, std::future<T>& a_plan)
 	{
 		if (a_plan.valid()) {
 			Abandon(a_plan);
+			a_fight.siege.reset();
+			a_fight.flank.reset();
+			a_fight.sweep.reset();
+			a_fight.room.reset();
 			a_fight.floor.reset();
 			a_fight.builtAt = -REBUILD_SECONDS;
 		}
@@ -933,9 +938,15 @@ namespace
 				return false;
 			}
 			const auto place = ToPoint(a_fight, *open);
+			auto&      actor = *a_soldier.actor;
+			// Not to another storey, and not while they lie, stagger or sit.
+			if (std::abs(place.z - actor.GetPosition().z) > Game::UNITS_PER_METER || static_cast<std::uint32_t>(actor.knockState) != 0 ||
+				static_cast<std::uint32_t>(actor.staggered) != 0 || static_cast<std::uint32_t>(actor.interactingState) != 0) {
+				return false;
+			}
 			REX::INFO("{:08X} is stuck in a tight spot and is moved {:.1f} m to ({:.0f}, {:.0f})", a_soldier.member.report.formID,
 				Distance(a_soldier.at, *open), place.x, place.y);
-			a_soldier.actor->SetPosition({ place.x, place.y, place.z }, true);
+			actor.SetPosition({ place.x, place.y, place.z }, true);
 			return true;
 		}
 

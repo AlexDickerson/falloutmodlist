@@ -122,22 +122,36 @@ def keep_searching(run):
 
 
 def check_rooms(run):
-    """Someone stands within 2.4 m of the middle of at least 6 of the 8 small rooms in the 90 s after the player is gone."""
+    """Someone comes within 2.4 m of the middle of at least 6 of the 8 small rooms in the 90 s after the player is gone.
+    Whoever is there already doesn't count."""
     gone = run.step("vanish")
     seen = {}
     for name, (x, y) in ROOMS.items():
-        times = [t for e in run.enemies for t, ex, ey, _ in run.rows[e]
-                 if gone < t <= gone + 90 and (ex - x * M) ** 2 + (ey - y * M) ** 2 < (2.4 * METER) ** 2]
+        near = lambda row: math.dist(row[1:3], (x * M, y * M)) < 2.4 * METER  # noqa: B023, E731
+        times = [b[0] for e in run.enemies for a, b in zip(run.rows[e], run.rows[e][1:]) if gone < b[0] <= gone + 90 and near(b) and not near(a)]
         if times:
             seen[name] = min(times) - gone
     return len(seen) >= 6, f"{len(seen)} of {len(ROOMS)}: " + ", ".join(f"{n} {t:.0f} s" for n, t in sorted(seen.items(), key=lambda i: i[1]))
 
 
+def body_found(run):
+    """When somebody noticed the body, by the plugin's log, or None."""
+    return min((e.time for e in run.log if e.kind == "body"), default=None)
+
+
+def body_noticed(run):
+    found = body_found(run)
+    after = None if found is None else found - run.died(SENTRY)
+    return after is not None and after <= 30, "nobody noticed" if after is None else f"noticed after {after:.0f} s"
+
+
 def body_alarms(run):
-    """Somebody is in combat within 10 s of an ally dying in front of them."""
-    died = run.died(SENTRY)
-    joined = [t - died for e in run.enemies if e != SENTRY and (t := run.joined(e, died)) is not None]
-    return bool(joined) and min(joined) <= 10, f"{len(joined)} entered combat" + (f", the first after {min(joined):.0f} s" if joined else "")
+    """At least three are in combat within 10 s of somebody noticing the body."""
+    found = body_found(run)
+    if found is None:
+        return False, "nobody noticed"
+    joined = [t - found for e in run.enemies if e != SENTRY and (t := run.joined(e, found - 1)) is not None and t <= found + 10]
+    return len(joined) >= 3, f"{len(joined)} entered combat within 10 s"
 
 
 def nobody_knows(run):
@@ -346,8 +360,9 @@ SCENARIOS = {
                       [*NO_OUTPOST, place(7, 10.6, 90), "noise 100", "wait 0.5", *HIDE, "wait 50"],
                       [Check("Everyone gives up within 30 seconds", soon_calm, 0.8)], 4, somebody_fights, usual=False),
     "body": Scenario("One of the outpost drops dead in view of another, while the player is hidden in the control room.",
-                     ["wait 3", "console {%d}.kill" % SENTRY, "wait 45"],
-                     [Check("Somebody raises the alarm within 10 s", body_alarms, 0.7, goal=True),
+                     ["wait 3", "console {%d}.kill" % SENTRY, "wait 90"],
+                     [Check("Somebody notices the body within 30 s", body_noticed, 0.7, goal=True),
+                      Check("At least three are alarmed within 10 s of that", body_alarms, 0.7, goal=True),
                       Check("Nobody knows where the player is", nobody_knows, 0.8, goal=True)], 4, lambda run: run.died(SENTRY) is not None, usual=False),
     "hole-up": Scenario("Seen in the corridor, the player runs to the control room and stays there, in view of both doorways.",
                         [place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 11.8), (3.1, 10)), "wait 75"],
