@@ -195,6 +195,27 @@ def test_waiting_for_the_whole_pc_goes_first(world):
     assert seen
 
 
+def test_slots_go_to_the_oldest_waiting_claim(world):
+    held = [world.slots.claim(str(n), "x", minutes=45)[0] for n in range(4)]
+    later = {"what": "x", "slots": [], "pc": False, "waiting": True, "since": world.now + 1, "until": world.now + 600}
+    with world.slots.state() as (s, _):
+        s["claims"]["later"] = {"who": "Later", **later}
+    refused = []
+
+    def sleep(seconds):
+        world.now += seconds
+        if held:
+            world.slots.release(held.pop())
+            if held:
+                with pytest.raises(NotNow, match="is ahead in the queue"):
+                    world.slots.claim("Small", "x")
+                refused.append(1)
+
+    world.slots.sleep = sleep
+    assert world.slots.claim("Four", "x", slots=4, wait=5)[1]["slots"] == [1, 2, 3, 4]
+    assert len(refused) == 3
+
+
 def test_two_waiting_for_the_whole_pc(world):
     with world.slots.state() as (s, _):
         s["claims"]["later"] = {"who": "L", "what": "x", "slots": [], "pc": True, "waiting": True, "since": world.now + 1, "until": world.now + 30}

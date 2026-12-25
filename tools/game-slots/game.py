@@ -185,8 +185,10 @@ class Slots:
         for c in s["claims"].values():
             if c["pc"] and c["until"] < self.clock():
                 return f"{c['who']} had the whole PC and never gave it back ({c['what']}), so the mod list needs a check first", []
-            if c["pc"] and not (pc and c["waiting"] and c["since"] > since):
+            if c["pc"] and not (pc and c["waiting"] and c["since"] >= since):
                 return f"{c['who']} {'waits for' if c['waiting'] else 'has'} the whole PC: {c['what']}", []
+            if c["waiting"] and not c["pc"] and not pc and c["since"] < since:      # or small claims would keep a large one waiting forever
+                return f"{c['who']} is ahead in the queue: {c['what']}", []
         if others := self.others(s, processes):
             return f"{' and '.join(others)} is open, and not by this tool", []
         taken = {n for c in s["claims"].values() for n in c["slots"] if not c["waiting"]} | {int(n) for n in s["games"]}
