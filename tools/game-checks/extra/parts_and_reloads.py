@@ -1,15 +1,14 @@
 """Damage of attachments, shotgun shells and slugs against armor, and reloads with rounds still in the magazine.
 Needs Console Bridge 0.4.2, which lists the attachments of the gun in hand. The barrel checks need a newer one that also lists
 the damage of the explosion that a round makes.
-Not measured in the real game yet, so their results do not count: whalegun-barrels-2, tina-barrels-2, sg-medium, sg-slug.
 
 python check.py --file extra/parts_and_reloads.py ..."""
 import contextlib
 import math
 import statistics
 
-from checks import G3, HEAVY, JUMPSUIT, M4, MEDIUM, MP5, RIFLE_AMMO, SHELLS, SHOTGUN, Wrong, check, replaced, up_close, wrong_item
-from session import CantTell
+from checks import G3, HEAVY, JUMPSUIT, M4, MEDIUM, MP5, RIFLE_AMMO, SHELLS, SHOOTER, SHOTGUN, Wrong, check, replaced, wrong_item
+from session import OPEN, CantTell
 
 WHALEGUN, TINA = ("t6m_whalegun.esp", "000616"), ("t6m_357mag.esp", "00077B")
 # Barrels come in families, and a gun takes only one of them.
@@ -78,32 +77,45 @@ same_damage("whalegun-barrels-2", WHALEGUN, WHALEGUN_BARRELS, 190, ((WHALEGUN[0]
 same_damage("tina-barrels-2", TINA, TINA_BARRELS, 70, ((TINA[0], "00079C"), (TINA[0], "0005F3")))      # an ordinary round, which doesn't explode
 
 
-GUNNER = "000B72"        # one of three in the range, GearTest.esp
-
-
 @contextlib.contextmanager
 def target(game, armor):
-    """A Gunner of the range in this armor, three meters away, with enough health for many hits. No shot ever hit one that
-    was put there with placeatme for this, whatever the reason."""
-    ref, worn = up_close(game, GUNNER), game.form(*armor)
-    game.run(f"{ref}.removeallitems", f"{ref}.additem {worn} 1", f"{ref}.equipitem {worn}", f"{ref}.modav health 5000", "!wait 1.5")
+    """Someone in this armor who stands still in front of the player, with enough health for many hits. A new raider, because
+    the range's own Gunners don't put anything on."""
+    game.ready(OPEN)
+    before = [a["id"] for a in game.actors()]
+    new, base, worn = [], game.form(*SHOOTER), game.form(*armor)
+    game.run("tcai")        # nobody fights: the raider would attack at once, and can knock the gun out of the player's hands
     try:
+        game.run(*(f"{a}.disable" for a in before), f"player.placeatme {base} 1", "!wait 1")
+        new = [a["id"] for a in game.actors() if a["id"] not in before and a["base"] == base]
+        if not new:
+            raise CantTell("no target appeared")
+        ref = new[0]
+        game.run(f"{ref}.removefromallfactions", f"{ref}.stopcombat", f"{ref}.setav aggression 0", f"{ref}.removeallitems", "!wait 1",
+                 f"{ref}.additem {worn} 1", f"{ref}.modav health 5000", "!wait 1")
+        for _ in range(4):
+            game.run(f"{ref}.equipitem {worn}", "!wait 1.5")
+            if game.number(f"{ref}.getequipped {worn}"):
+                break
+        else:
+            raise CantTell(f"the target doesn't put on {worn}")
+        game.run(f"{ref}.setrestrained 1", "!wait 0.5")
         yield ref
     finally:
-        game.run(f"{ref}.modav health -5000", f"{ref}.resethealth", "!wait 0.5")
+        game.run("tcai", *(f"{r}.disable" for r in new), *(f"{a}.enable" for a in before), "!wait 2")
 
 
 def against_armor(game, gun, ammo, wanted, slack, what):
     """Hits to the body that a Gunner with 100 health takes, in medium and in heavy armor."""
-    game.reload()       # after many changes of guns, shots went anywhere, although the player looked at the target
+    game.reload()       # after the barrel checks, shots went anywhere, although the player looked at the target
     found = {}
     for name, armor in (("medium", MEDIUM), ("heavy", HEAVY)):
-        game.ready()
-        game.hold(gun, ammo, 50)
         with target(game, armor) as ref:
-            hits, dead = game.shoot(ref, 5)
-            fired = 50 - game.state()["gun"]["carried"]
-        body = [float(h["damage"]) for h in hits if h["part"] == "torso"]
+            game.hold(gun, ammo, 50)
+            hits, body = [], []
+            while len(body) < 3 and (fired := 50 - game.state()["gun"]["carried"]) < 20:     # from the hip, a slug often misses the chest
+                hits += game.shoot(ref, 5)[0]
+                body = [float(h["damage"]) for h in hits if h["part"] == "torso"]
         if len(body) < 3:
             raise CantTell(f"only {len(body)} hits on the body in {name} armor, from {fired} rounds, {game.aimed} degrees off. All hits: {[h['part'] for h in hits]}")
         found[name] = max(0.01, statistics.median(body))
