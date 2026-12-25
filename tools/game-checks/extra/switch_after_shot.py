@@ -61,3 +61,33 @@ def both(view):
 
 both("First")
 both("Third")
+
+
+HELD = {"seconds": 0.6}      # into a burst of 1.5 seconds
+
+
+@contextlib.contextmanager
+def after_the_burst(game, kit):
+    """Presses N once the gun is quiet, when it does switch."""
+    HELD["seconds"] = 9
+    try:
+        yield
+    finally:
+        HELD["seconds"] = 0.6
+
+
+@check("fire-mode-while-firing", fault=after_the_burst)
+def while_firing(game, kit):
+    """The game would end an automatic burst as if it were a single shot, so N has to wait for the end."""
+    m4(game)
+    in_mode(game, "full auto")
+    game.settle()
+    lines = (game.log("SelectFire") or "").count("is now in")
+    said = game.run("!press PrimaryAttack 1.5", f"!wait {HELD['seconds']}", "!state", "!press 78", "!wait 0.5", "!state", "!wait 1.5", "!state")
+    at, later, end = (json.loads(said[i]) for i in (2, 5, 7))
+    rounds = [s["gun"]["loaded"] for s in (at, later, end)]
+    if (game.log("SelectFire") or "").count("is now in") != lines or not end["gun"]["automatic"]:
+        raise Wrong(f"N switched the mode {HELD['seconds']} s after the trigger went down, in gun state {at['gun_state']}. Rounds: {rounds}.")
+    if at["gun_state"] != 7 or not rounds[0] > rounds[1]:
+        raise CantTell(f"the gun wasn't firing when N was pressed: state {at['gun_state']}, rounds {rounds}")
+    return f"N did nothing in the middle of a held full auto burst, and the gun went on firing: {rounds[0]}, then {rounds[1]} rounds."
