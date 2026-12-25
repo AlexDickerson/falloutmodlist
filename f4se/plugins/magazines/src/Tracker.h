@@ -132,6 +132,12 @@ public:
 		return spares.empty() || std::ranges::max(spares) > a_gun.loaded;
 	}
 
+	// Whether a reload now would use loose ammo, because every spare magazine is used up.
+	bool OutOfSpares(const Gun& a_gun) const
+	{
+		return state.tracking && a_gun.spares > 0 && Spares(a_gun).empty();
+	}
+
 	// Swaps in the fullest spare and returns its rounds. Nothing if the game should fill the gun itself.
 	std::optional<Rounds> Reload(const Gun& a_gun)
 	{

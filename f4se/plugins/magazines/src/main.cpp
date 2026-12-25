@@ -1,5 +1,6 @@
 #include "AutoReload.h"
 #include "Icons.h"
+#include "SlowReload.h"
 #include "Tracker.h"
 
 #include <AmmoCounter.h>
@@ -26,6 +27,7 @@ namespace
 		bool        showMagazines{ true };
 		bool        showIcons{ true };
 		bool        autoReload{ false };
+		float       slowReload{ 3.0f };  // how many times as long a reload takes without a spare magazine
 
 		static float ReadNumber(const char* a_name, float a_default, float a_max)
 		{
@@ -55,11 +57,19 @@ namespace
 		// The part that is set in MCM.
 		void LoadMenu()
 		{
-			std::array<char, 8> text{};
-			REX::W32::GetPrivateProfileStringA("Reload", "bAutoReload", "0", text.data(), static_cast<std::uint32_t>(text.size()), MENU_DEFAULTS_FILE);
-			const std::string shipped{ text.data() };
-			REX::W32::GetPrivateProfileStringA("Reload", "bAutoReload", shipped.c_str(), text.data(), static_cast<std::uint32_t>(text.size()), MENU_FILE);
-			autoReload = std::string_view{ text.data() } == "1";
+			const auto read = [](const char* a_name, const char* a_default) {
+				std::array<char, 32> text{};
+				REX::W32::GetPrivateProfileStringA("Reload", a_name, a_default, text.data(), static_cast<std::uint32_t>(text.size()), MENU_DEFAULTS_FILE);
+				const std::string shipped{ text.data() };
+				REX::W32::GetPrivateProfileStringA("Reload", a_name, shipped.c_str(), text.data(), static_cast<std::uint32_t>(text.size()), MENU_FILE);
+				return std::string{ text.data() };
+			};
+			autoReload = read("bAutoReload", "0") == "1";
+			const auto times = read("fSlowReload", "3");
+			float      number = 3.0f;
+			std::from_chars(times.data(), times.data() + times.size(), number);
+			slowReload = number >= 1.0f && number <= 10.0f ? number : 3.0f;
+			REX::INFO("without a spare magazine, a reload takes {:g} times as long", slowReload);
 			REX::INFO("an empty gun {}", autoReload ? "reloads by itself" : "waits for the reload key");
 		}
 	};
@@ -215,6 +225,49 @@ namespace
 		}
 	}
 
+	std::atomic_bool speedUnknown{ true };  // after a save has loaded
+
+	// A gun whose spare magazines are used up reloads slowly. The whole animation gets slower.
+	void UpdateReloadSpeed(RE::PlayerCharacter& a_player, const std::optional<Tracker::Gun>& a_gun, float a_seconds)
+	{
+		static const RE::BSFixedString VARIABLE{ "ReloadSpeedMult" };
+		static SlowReload              slowReload;
+
+		if (speedUnknown.exchange(false)) {
+			slowReload.Loaded();
+		}
+		const auto item = EquippedGun(a_player);
+		const auto values = RE::ActorValue::GetSingleton();
+		if (!item || !values) {
+			return;
+		}
+		const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(item->instanceData.get());
+		const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP*>(item->object)->weaponData;
+
+		RE::IAnimationGraphManagerHolder& graph = a_player;
+		float                             now = 0.0f;
+		if (data.type != RE::WEAPON_TYPE::kGun || !graph.GetGraphVariableFloat(VARIABLE, now)) {
+			return;
+		}
+		float times = 1.0f;
+		{
+			const std::scoped_lock lock{ mutex };
+			if (a_gun && tracker.OutOfSpares(*a_gun)) {
+				times = settings.slowReload;
+			}
+		}
+		const RE::ActorValueOwner& owner = a_player;
+		const auto                 plain = data.reloadSpeed * (1.0f + owner.GetActorValue(*values->weapReloadSpeedMult));
+		const auto                 before = slowReload.Times();
+		if (const auto speed = slowReload.Update(now, plain, times, a_player.gunState == RE::GUN_STATE::kReloading, a_seconds)) {
+			graph.SetGraphVariableFloat(VARIABLE, *speed);
+			if (slowReload.Times() != before) {
+				REX::INFO("gun {:08X}: reload speed {:.2f}, {}", item->object->GetFormID(), *speed,
+					slowReload.Times() != 1.0f ? "no spare magazine is left" : "back to normal");
+			}
+		}
+	}
+
 	// Runs on the main thread each frame the game isn't paused.
 	struct PlayerUpdate
 	{
@@ -227,6 +280,7 @@ namespace
 			ReloadIfEmpty(*a_player, a_delta);  // before the lock, because a reload comes back through the hooks
 
 			const auto gun = DescribeEquipped(*a_player);
+			UpdateReloadSpeed(*a_player, gun, a_delta);
 			const bool inCombat = a_player->IsInCombat();
 
 			const std::scoped_lock lock{ mutex };
@@ -554,6 +608,7 @@ namespace
 		case F4SE::MessagingInterface::kPostLoadGame:
 		case F4SE::MessagingInterface::kNewGame:
 			LoadSettings();
+			speedUnknown = true;
 			loading = false;
 			break;
 		default:
@@ -573,7 +628,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 4;
+	a_info->version = 5;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

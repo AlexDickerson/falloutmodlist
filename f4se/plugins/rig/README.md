@@ -3,7 +3,7 @@
 A worn chest rig decides what the player can reach in a fight: how many spare magazines each gun gets, how many Stimpaks, and which consumables. A screen shows the rig and its pouches. It is the second part of the [magazines and rig design](https://claude.ai/artifact/AN7DWcyqW5mMwHcaDLy8jA).
 
 - `IronManRig.esp` has three rigs and the rig pouch. A rig goes over any armor (body slot 59) and doesn't show on the body.
-- **Magazine pouches** belong to a weapon slot of the inventory panel: primary 1, primary 2 or sidearm. A pouch holds one magazine for a primary or two for a sidearm, and magazines over 40 rounds take two pouches. A gun without a pouch still gets one spare magazine.
+- **Magazine pouches** belong to a weapon slot of the inventory panel: primary 1, primary 2 or sidearm. A pouch holds one magazine for a primary or two for a sidearm, and magazines over 40 rounds take two pouches. A gun without a pouch still gets one spare magazine. Once the spares are used up, a reload takes 3 times as long ([Magazines](../magazines)).
 - **Stimpaks and consumables**: in a fight only the Stimpaks on the rig and the items chosen for the consumable pouches can be used, two for each pouch. Without a rig that is one Stimpak. Items picked up in a fight go to the backpack. While a menu pauses the game, only one of an item can be used, because the game carries out only one.
 - **After a fight**, once 5 seconds pass without combat, everything is refilled from the backpack. Nothing moves in the inventory.
 - **Rig pouches** can be added to a rig's free places, as a pouch of any kind, and taken off again.
@@ -24,7 +24,6 @@ H opens it, and so does H in the inventory panel. The key, the limit on aid and 
 
 ## Limits
 
-- With no spare magazines left, a gun reloads from loose ammo at normal speed. Until that reload is slower, more magazine pouches matter little.
 - Grenades are not limited.
 - Every copy of a rig shares one setup, added pouches included.
 - Two copies of the same gun with different attachments share their magazines, as in Magazines.
