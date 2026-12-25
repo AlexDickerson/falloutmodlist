@@ -78,15 +78,15 @@
   [0,12,3.1,10]
  ],
  "beats": [
-  {"t":[0,5],"clock":"0 to 5 s","name":"Two pairs, two doors","state":0,"text":"B and C go around the south side, D and E around the north. G stays at the front door so you can't slip back into the house. They stop at cover that can see an exit.","real":[0,5]},
-  {"t":[5,8],"clock":"5 to 15 s","name":"Nobody goes in","state":0,"text":"They wait and talk. Shoot back, hit someone or break out through one pair, and they have to start over. Sit still and the push comes.","real":[5,15]},
+  {"t":[0,5],"clock":"0 to 5 s","name":"Two pairs, two doors","state":2,"text":"B and C go around the south side, D and E around the north. G stays at the front door so you can't slip back into the house. They stop at cover that can see an exit.","real":[0,5]},
+  {"t":[5,8],"clock":"5 to 15 s","name":"Nobody goes in","state":2,"text":"They wait and talk. Shoot back, hit someone or break out through one pair, and they have to start over. Sit still and the push comes.","real":[5,15]},
   {"t":[8,11],"clock":"15 to 18 s","name":"A grenade makes you move","state":1,"text":"C throws it through the south door. That pushes you toward the north door, which D already covers. The throw is called out, so you always get the warning.","real":[15,18]},
-  {"t":[11,16],"clock":"18 to 23 s","name":"Both doors at once","state":0,"text":"The first through each door has a partner behind. If you drop the first one, the partner backs off and they set up again. They never file in one by one.","real":[18,23]}
+  {"t":[11,16],"clock":"18 to 23 s","name":"Both doors at once","state":1,"text":"The first through each door has a partner behind. If you drop the first one, the partner backs off and they set up again. They never file in one by one.","real":[18,23]}
  ],
  "measure": [
-  ["Runs where both doors are entered, no more than 2 s apart","7 of 10","0 of 10"],
+  ["Runs where both doors are entered, no more than 2 s apart","7 of 10","5 of 12 (0 of 10 before)"],
   ["Enemies lost in the same doorway before the rest change plan","2 at most","Not measured"],
-  ["Time from both doors covered to the push if you do nothing","8 to 20 s","1 of 10"],
+  ["Time from both doors covered to the push if you do nothing","8 to 20 s","12 of 12 runs (1 of 10 before)"],
   ["Extra time you gain by hitting one of them","5 s or more","Not measured"]
  ],
  "marks": [
