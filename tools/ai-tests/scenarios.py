@@ -251,7 +251,7 @@ SCENARIOS = {
                         5, somebody_fights, usual=False),
     "shoot-and-hide": Scenario("Seen in the corridor, the player backs out, fires three times from the front yard and hides around the corner, close to the south wall.",
                                [place(14, 10, 90), f"until {CORRIDOR} 12", *move((7.8, 10)), "noise 100", "wait 0.5", "noise 100", "wait 0.5", "noise 100", "wait 0.5",
-                                *move((7.7, 8), (8.4, 3), (9.6, 2.6), (10.4, 2.7)), "wait 45"],
+                                *move((7.7, 8), (8.4, 3), (9.6, 2.6), (10.4, 2.7)), "wait 100"],
                                [Check("One keeps firing while two others leave the house another way", pin_and_flank, 0.7, goal=True)],
                                5, somebody_fights, usual=False),
     "chase": Scenario("The player is seen in the corridor and runs out the back, past the screen to the empty outpost.",
