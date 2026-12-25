@@ -1,5 +1,5 @@
 target("SelectFire", function()
-    set_version("0.6.2")
+    set_version("0.7.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "SelectFire",
