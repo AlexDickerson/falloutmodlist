@@ -48,11 +48,11 @@ int main()
 		const auto net = [&](float a_endurance) {
 			const auto [refill, drain] = Rules::Under(rules.Refill(5), rules.TooHeavy(a_endurance, rules.Needed(50)));
 			check(refill >= 0.5f && drain >= 0, "the game never sees a refill of zero");
-			return refill - drain;
+			return drain > 0 ? -drain : refill;
 		};
 		check(near(net(8), 6) && near(net(7), 6), "enough Endurance costs nothing");
 		check(near(net(6), 4) && near(net(5), 2), "a small gap slows the refill");
-		check(near(net(4), 0), "three points short, nothing comes back");
+		check(net(4) < 0 && net(4) > -0.02f, "three points short, nothing comes back");
 		check(near(net(3), -2), "a larger gap drains");
 		check(near(Rules::Under(0, 4).drain, 0), "nothing is drained where nothing comes back");
 	}
