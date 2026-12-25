@@ -2,7 +2,7 @@
 
 Checks a round of the mod list in the real game, so that Alex only gets what a person has to judge. Each check answers one item of the test page and has the same name.
 
-It starts one copy of the game through [game-slots](../game-slots), goes to the test room with a new character, runs console commands and presses real buttons through the [Console Bridge](../../f4se/plugins/console-bridge) (0.4.0 or newer), and closes the game again. It never loads or writes a save.
+It starts one copy of the game through [game-slots](../game-slots), goes to the test room with a new character, runs console commands and presses real buttons through the [Console Bridge](../../f4se/plugins/console-bridge) (0.4.1 or newer), and closes the game again. It never loads or writes a save.
 
 ```
 python check.py --slots "<game-slots folder>" --round round.json --out results\name

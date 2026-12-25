@@ -16,8 +16,9 @@ class Game:
         self.ids = {}
 
     # ------------------------------------------------------------ commands
-    def run(self, *commands, seconds=90):
-        answer = self.slots.send(self.claim, list(commands), self.copy, seconds)
+    def run(self, *commands):
+        waits = sum(float(c.split()[1]) for c in commands if c.startswith("!wait "))
+        answer = self.slots.send(self.claim, list(commands), self.copy, (waits + 60 + 4 * len(commands)) / len(commands))      # seconds for each
         errors = [answer["error"], *(r["error"] for r in answer["results"])]
         if any(errors):
             raise CantTell(f"the game didn't run a command: {next(filter(None, errors))}")
@@ -32,7 +33,7 @@ class Game:
     def watch(self, seconds, every=0.25, first=()):
         """The player's state several times over, in one request so that nothing waits in between."""
         steps = ["!state", f"!wait {every}"] * round(seconds / every)
-        return [json.loads(o) for c, o in zip([*first, *steps], self.run(*first, *steps, seconds=seconds * 4 + 60)) if c == "!state"]
+        return [json.loads(o) for c, o in zip([*first, *steps], self.run(*first, *steps)) if c == "!state"]
 
     def form(self, plugin, number):
         key = plugin.lower(), int(str(number), 16)

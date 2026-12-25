@@ -65,6 +65,7 @@ namespace
 			}
 			Mailbox::Box box(*folder);
 			box.Open();
+			Console::HookPlayer();
 			box.SetReady(F4SE::GetRuntimeVersion().string());
 			std::thread(Serve, std::move(box)).detach();
 			REX::INFO("accepting requests");

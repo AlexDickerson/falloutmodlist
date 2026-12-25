@@ -36,7 +36,7 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 
 A press goes into the list of events that the game hands to its controls each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
 
-Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to two minutes per command during loading or while the game is in the background. Requests left from before the game started are refused.
+Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to 50 seconds per command during loading or while the game is paused. Requests left from before the game started are refused.
 
 `qqq` works, but its response is only written at the next start, as a closed-during-request error.
 
