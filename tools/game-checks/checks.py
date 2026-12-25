@@ -386,16 +386,16 @@ def others(game, kit):
 @check("few-magazines", fault=replaced("carry", lambda carry: lambda item, count: carry(item, count + 90)))
 def magazines(game, kit):
     game.run(f"player.unequipitem {game.form(*M4)}", "!wait 2")      # it logs a gun when it is taken in hand
-    gun = m4(game, 75)
+    gun = m4(game, 45)      # one spare magazine, which even a player without a rig may carry
     game.run("!wait 1")
     said = re.findall(r"in hand: .*?(\d+) carried, (\d+) magazines shown", game.log("Magazines") or "")
     if not said:
         raise CantTell("Magazines logged no count")
     carried, shown = map(int, said[-1])
-    wanted = -(-(75 - gun["capacity"]) // gun["capacity"])
-    if (carried, shown) != (75, wanted):
-        raise Wrong(f"With 75 rounds, the counter works with {carried} rounds and shows {shown} magazines instead of {wanted}.")
-    return f"With 75 rounds and {gun['capacity']} in the gun, the counter shows {shown} magazines."
+    wanted = -(-(45 - gun["capacity"]) // gun["capacity"])
+    if (carried, shown) != (45, wanted):
+        raise Wrong(f"With 45 rounds, the counter works with {carried} rounds and shows {shown} spare magazines instead of {wanted}.")
+    return f"With 45 rounds and {gun['capacity']} in the gun, the counter shows {shown} spare magazine(s)."
 
 
 # ---------------------------------------------------------------- damage
