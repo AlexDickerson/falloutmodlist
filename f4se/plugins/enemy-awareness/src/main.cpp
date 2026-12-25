@@ -660,14 +660,43 @@ namespace
 		return nullptr;
 	}
 
-	// Lets others nearby hear the shouter. An enemy that notices an ally in a fight joins it, by the game's own rules.
-	// That is how gunfire alerts them.
-	void MakeNoise(RE::Actor& a_speaker)
+	// Calls those within earshot who aren't in the shouter's fight yet into it, the way the game does when one enemy
+	// notices another in a fight. A noise can't do this: 0xDABB50 ignores noises made by allies and friends.
+	void CallIn(RE::TESFormID a_shouter, float a_range)
 	{
-		constexpr std::int32_t VERY_LOUD{ 200 };  // iSoundLevelVeryLoud; a normal gunshot is 100
+		using ShouldHelp = bool(RE::Actor*, RE::Actor*);                             // the helper and who needs help
+		using StartCombat = bool(RE::AIProcess*, RE::Actor*, RE::Actor*, RE::Actor*);  // a helper needs no target
+		static const REL::Relocation<ShouldHelp*>  shouldHelp{ REL::ID(435500) };
+		static const REL::Relocation<StartCombat*> startCombat{ REL::ID(1514649) };
 
-		if (const auto process = a_speaker.currentProcess) {
-			process->SetActorsDetectionEvent(&a_speaker, a_speaker.GetPosition(), VERY_LOUD, &a_speaker);
+		const auto shouter = RE::TESForm::GetFormByID<RE::Actor>(a_shouter);
+		const auto lists = RE::ProcessLists::GetSingleton();
+		if (!shouter || shouter->IsDead(false) || !shouter->combatController || !lists) {
+			return;
+		}
+
+		const auto                             place = ToPoint(shouter->GetPosition());
+		std::vector<RE::NiPointer<RE::Actor>> nearby;
+		for (const auto& handle : lists->highActorHandles) {
+			auto actor = handle.get();
+			if (actor && actor.get() != shouter && actor.get() != RE::PlayerCharacter::GetSingleton() && actor->currentProcess && !actor->IsDead(false) &&
+				ToPoint(actor->GetPosition()).DistanceTo(place) <= a_range) {
+				nearby.push_back(std::move(actor));
+			}
+		}
+
+		for (const auto& actor : nearby) {
+			if (actor->GetCombatGroup() == shouter->GetCombatGroup()) {
+				continue;  // the game's check would say no as well
+			}
+			const float meters = ToPoint(actor->GetPosition()).DistanceTo(place) / UNITS_PER_METER;
+			if (!shouldHelp(actor.get(), shouter)) {
+				REX::INFO("  {:08X}, {:.0f} m from {:08X}, hears it but has no reason to help", actor->GetFormID(), meters, a_shouter);
+			} else if (startCombat(actor->currentProcess, actor.get(), nullptr, shouter)) {
+				REX::INFO("  {:08X}, {:.0f} m from {:08X}, hears it and joins the fight", actor->GetFormID(), meters, a_shouter);
+			} else {
+				REX::INFO("  {:08X}, {:.0f} m from {:08X}, hears it but the game kept it out of the fight", actor->GetFormID(), meters, a_shouter);
+			}
 		}
 	}
 
@@ -687,12 +716,15 @@ namespace
 
 			const auto line = SayLine(*speaker);
 			std::size_t told = 0;
+			float       range = 0.0f;
 			{
 				const std::scoped_lock lock{ mutex };
 				told = awareness.Tell(shout.enemy, a_now).size();
+				range = awareness.settings.shoutRange;
 			}
-			MakeNoise(*speaker);
 			REX::INFO("{:08X} shouts ({}), {} learn where the player is", shout.formID, line ? line : "no voice line", told);
+			// Later on the main thread, where the game itself starts fights, instead of during the player's update.
+			F4SE::GetTaskInterface()->AddTask([shouter = shout.formID, range]() { CallIn(shouter, range); });
 		}
 	}
 
@@ -883,7 +915,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 4;
+	a_info->version = 5;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
