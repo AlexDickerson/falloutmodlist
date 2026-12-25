@@ -4,7 +4,7 @@ common gun with the receivers its workbench offers; tools/attachment-pass/checkl
 python check.py --file extra/attachments.py ...
 
 Set ATTACHMENTS_PART=2/3 to go through only the second third of the guns, so that several sessions can share the work. The checks
-of single guns run in part 1 only. Attaching goes through the game's own script function, so what the workbench lists isn't covered."""
+of single guns run in part 1 only. ATTACHMENTS_GUNS=AKM looks only at the guns with that name. Attaching goes through the game's own script function, so what the workbench lists isn't covered."""
 import contextlib
 import json
 import os
@@ -16,6 +16,10 @@ from session import MENUS
 
 GUNS = json.loads((Path(__file__).parent / "attachments.json").read_text(encoding="utf-8"))
 PART, PARTS = map(int, os.environ.get("ATTACHMENTS_PART", "1/1").split("/"))
+if only := os.environ.get("ATTACHMENTS_GUNS"):
+    LOOK_AT = [g for g in GUNS if g["name"].lower() == only.lower()]
+else:
+    LOOK_AT = GUNS[PART - 1::PARTS]
 SEMI, BURST, AUTO = "Semi-auto", "3-round burst", "Full auto"       # as Select Fire logs them
 GIVES = {"semi": set(), "auto": {SEMI, AUTO}, "burst": {SEMI, BURST}, "both": {SEMI, BURST, AUTO}, "autoonly": set(), "natburst": set()}
 AUTOMATIC = {"semi": False, "autoonly": True}       # receivers that leave no choice
@@ -122,7 +126,7 @@ def look_at(game, gun):
 
 @check(f"receivers-{PART}-of-{PARTS}", fault=wrong_receivers)
 def receivers(game, kit):
-    guns = GUNS[PART - 1::PARTS]
+    guns = LOOK_AT
     guns = [g for g in guns if g["receivers"]][:faulty["guns"]] if faulty["guns"] else guns
     bad, unclear = [], []
     for gun in guns:
