@@ -527,6 +527,7 @@ namespace
 		const ForwardShaders shaders;
 		REX::INFO("the preview has {} vertex and {} pixel shaders", shaders.VertexCount(), shaders.PixelCount());
 
+		std::vector<RE::NiPointer<RE::BSGeometry>> hair;
 		Walk(std::addressof(a_copy), [&](RE::NiAVObject& a_object) {
 			auto* const mesh = a_object.IsGeometry();
 			auto*       shader = mesh ? static_cast<RE::BSShaderProperty*>(mesh->properties[1].get()) : nullptr;
@@ -548,6 +549,9 @@ namespace
 
 			const auto before = ForwardShaders::TechniqueOf(*shader);
 			const bool drawn = shaders.Draws(before);
+			if (shader->flags.any(Flag::kHairTint)) {
+				hair.emplace_back(mesh);
+			}
 			shader->SetFlag(Flag::kTwoSided, true);
 			if (shader->flags.any(Flag::kGlowMap, Flag::kFace, Flag::kFaceGenRGBTint, Flag::kHairTint)) {
 				// The reflection flag goes too: the material isn't of that kind, so the shader would misread it.
@@ -567,6 +571,17 @@ namespace
 			const auto after = ForwardShaders::TechniqueOf(*shader);
 			REX::INFO("{}: drawing kind {:X} ({}) is now {:X} ({})", a_object.name.c_str(), before, drawn ? "has a shader" : "no shader", after, shaders.Draws(after) ? "has a shader" : "no shader");
 		});
+
+		// The game draws the kinds in the order in which it meets them. A head drawn after the hair covers it, so hair and
+		// beard go to the end. The bones place them, so they need not stay below the face.
+		auto* const body = a_copy.IsNode();
+		for (const auto& mesh : hair) {
+			if (body && mesh->parent) {
+				mesh->parent->DetachChild(mesh.get());
+				body->AttachChild(mesh.get(), false);
+			}
+		}
+		REX::INFO("{} meshes of hair and beard are drawn last", hair.size());
 	}
 
 	constexpr std::size_t SLOTS = 32;
