@@ -1,0 +1,480 @@
+#include "Plan.h"
+
+#include <Startup.h>
+
+#include <chrono>
+#include <fstream>
+#include <memory>
+#include <thread>
+
+// Plays the plan in AITests\plan.txt, records it in AITests\trace.tsv and closes the game. Without a fresh plan it does
+// nothing at all, so it is safe to leave on for normal play. Everything below runs on the main thread, about 20 times a
+// second, in tasks that a small thread hands to F4SE. There are no hooks.
+namespace
+{
+	namespace fs = std::filesystem;
+	using namespace std::chrono_literals;
+	using Clock = std::chrono::steady_clock;
+
+	constexpr auto TICK = 50ms;
+	constexpr auto PLAN_MAX_AGE = 10min;  // an older plan is left over from a start that failed
+
+	double SecondsSince(Clock::time_point a_time) { return std::chrono::duration<double>(Clock::now() - a_time).count(); }
+
+	// Local time, as in the logs of the other plugins, so that their lines can be placed on the same timeline.
+	std::string WallTime()
+	{
+		const auto now = std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now());
+		return std::format("{:%Y-%m-%d %H:%M:%S}", std::chrono::current_zone()->to_local(now));
+	}
+
+	class Trace
+	{
+	public:
+		explicit Trace(const fs::path& a_file) :
+			file(a_file, std::ios::binary | std::ios::trunc)
+		{}
+
+		explicit operator bool() const { return static_cast<bool>(file); }
+
+		// Flushed each time, so a crash loses nothing.
+		template <class... Args>
+		void Line(std::format_string<Args...> a_format, Args&&... a_args)
+		{
+			file << std::format(a_format, std::forward<Args>(a_args)...) << '\n'
+				 << std::flush;
+		}
+
+	private:
+		std::ofstream file;
+	};
+
+	// The game saves by itself on some occasions, and test saves would push out the real ones. Only in memory, and put
+	// back before the game closes, because it can write these settings to its files.
+	class NoAutosaves
+	{
+	public:
+		std::size_t Apply()
+		{
+			const auto collect = [&](RE::INISettingCollection* a_collection) {
+				if (!a_collection) {
+					return;
+				}
+				for (const auto setting : a_collection->settings) {
+					if (setting && setting->GetType() == RE::Setting::SETTING_TYPE::kBinary && setting->GetKey().starts_with("bSaveOn") && setting->GetBinary()) {
+						setting->SetBinary(false);
+						changed.push_back(setting);
+					}
+				}
+			};
+			collect(RE::INIPrefSettingCollection::GetSingleton());
+			collect(RE::INISettingCollection::GetSingleton());
+			return changed.size();
+		}
+
+		void Restore()
+		{
+			for (const auto setting : changed) {
+				setting->SetBinary(true);
+			}
+			changed.clear();
+		}
+
+	private:
+		std::vector<RE::Setting*> changed;
+	};
+
+	class Runner : public Plan::World
+	{
+	public:
+		Runner(Plan::Suite a_suite, const fs::path& a_trace) :
+			suite(std::move(a_suite)), trace(a_trace)
+		{}
+
+		bool CanRecord() const { return static_cast<bool>(trace); }
+
+		void Tick()
+		{
+			switch (stage) {
+			case Stage::kMenu:
+				WaitForMenu();
+				break;
+			case Stage::kTravel:
+				WaitForCourse();
+				break;
+			case Stage::kReset:
+				WaitForEnemies();
+				break;
+			case Stage::kRun:
+				Play();
+				break;
+			case Stage::kQuit:
+				if (SecondsSince(entered) > 1.0) {
+					stage = Stage::kOver;
+					RE::Console::ExecuteCommand("qqq");
+				}
+				break;
+			case Stage::kOver:
+				break;
+			}
+		}
+
+		// Plan::World
+		Plan::Point PlayerPosition() override
+		{
+			const auto place = RE::PlayerCharacter::GetSingleton()->GetPosition();
+			return { place.x, place.y, place.z };
+		}
+
+		void PutPlayer(const Plan::Point& a_place, std::optional<float> a_heading) override
+		{
+			SetCollision(true);
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			player->SetPosition({ a_place.x, a_place.y, a_place.z }, true);
+			if (a_heading) {
+				RE::Console::ExecuteCommand(std::format("player.setangle z {:.1f}", *a_heading).c_str());
+			}
+		}
+
+		// Far above the ceiling. Without collision the player floats there.
+		void HidePlayer() override
+		{
+			constexpr float HEIGHT{ 4000.0f };
+			SetCollision(false);
+			const auto place = PlayerPosition();
+			RE::PlayerCharacter::GetSingleton()->SetPosition({ place.x, place.y, place.z + HEIGHT }, true);
+		}
+
+		void MakeNoise(std::int32_t a_level) override
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			if (const auto process = player->currentProcess) {
+				process->SetActorsDetectionEvent(player, player->GetPosition(), a_level, player);
+			}
+		}
+
+		void RunCommand(const std::string& a_command) override
+		{
+			RE::Console::ExecuteCommand(Plan::FillIds(a_command, [&](std::uint32_t a_id) { return FullId(a_id); }).c_str());
+		}
+
+		bool InCombat(std::uint32_t a_enemy) override
+		{
+			const auto actor = Enemy(a_enemy);
+			return actor && !actor->IsDead(false) && actor->IsInCombat();
+		}
+
+		void Note(const std::string& a_text) override { trace.Line("step\t{:.2f}\t{}", RunSeconds(), a_text); }
+
+	private:
+		enum class Stage
+		{
+			kMenu,
+			kTravel,
+			kReset,
+			kRun,
+			kQuit,
+			kOver
+		};
+
+		void Enter(Stage a_stage)
+		{
+			stage = a_stage;
+			entered = Clock::now();
+			settled.reset();
+		}
+
+		// True once a_condition has held without a break for this long.
+		bool Settled(bool a_condition, double a_seconds)
+		{
+			if (!a_condition) {
+				settled.reset();
+				return false;
+			}
+			if (!settled) {
+				settled = Clock::now();
+			}
+			return SecondsSince(*settled) >= a_seconds;
+		}
+
+		void Finish(std::string_view a_result)
+		{
+			trace.Line("suite\t{}\t{}", a_result, WallTime());
+			REX::INFO("{}", a_result);
+			autosaves.Restore();
+			Enter(Stage::kQuit);
+		}
+
+		// The open menus say what a run got stuck on, such as a message box of some mod.
+		void GiveUp(std::string_view a_why)
+		{
+			std::string menus;
+			if (const auto ui = RE::UI::GetSingleton()) {
+				for (const auto& menu : ui->menuStack) {
+					menus += std::format(" {}", menu ? menu->menuName.c_str() : "?");
+				}
+			}
+			Finish(std::format("stopped: {}; open menus:{}", a_why, menus));
+		}
+
+		void WaitForMenu()
+		{
+			const auto ui = RE::UI::GetSingleton();
+			if (Settled(ui && ui->GetMenuOpen<RE::MainMenu>(), 5.0)) {
+				trace.Line("suite\tstarted\t{}", WallTime());
+				trace.Line("suite\tautosaves switched off: {}", autosaves.Apply());
+				RE::Console::ExecuteCommand(suite.travel.c_str());
+				Enter(Stage::kTravel);
+			} else if (SecondsSince(entered) > 300.0) {
+				GiveUp("the main menu never came up");
+			}
+		}
+
+		void WaitForCourse()
+		{
+			const auto ui = RE::UI::GetSingleton();
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			const auto cell = player ? player->GetParentCell() : nullptr;
+			const bool there = cell && cell->GetFormID() == FullId(suite.cell) && player->Get3D() && !ui->GameIsPaused() &&
+			                   !ui->GetMenuOpen<RE::MainMenu>() && !ui->GetMenuOpen<RE::LoadingMenu>();
+			if (Settled(there, 5.0)) {
+				trace.Line("suite\tplugin\t{:08X}", FullId(0));
+				if (!player->IsGodMode()) {
+					RE::Console::ExecuteCommand("tgm");
+				}
+				StartReset();
+			} else if (SecondsSince(entered) > 300.0) {
+				GiveUp("the test cell never loaded");
+			}
+		}
+
+		// The course's own button takes the last group away and brings a fresh one after 15 seconds.
+		void StartReset()
+		{
+			if (next == suite.runs.size()) {
+				Finish("finished");
+				return;
+			}
+			PutPlayer(suite.arrival, 270.0f);
+			RE::Console::ExecuteCommand(std::format("{:X}.activate player", FullId(Current().button)).c_str());
+			Enter(Stage::kReset);
+		}
+
+		void WaitForEnemies()
+		{
+			constexpr double CLEARED{ 14.0 };  // before this, those standing there are the last group
+
+			bool ready = SecondsSince(entered) > CLEARED && !RE::UI::GetSingleton()->GameIsPaused();
+			for (auto id = Current().firstEnemy; ready && id <= Current().lastEnemy; ++id) {
+				const auto actor = Enemy(id);
+				ready = actor && !actor->IsDisabled() && !actor->IsDead(false) && actor->Get3D();
+			}
+			if (Settled(ready, 2.0)) {
+				runStart = RE::AITimer::fTimer();
+				lastClock = runStart;
+				lastClockChange = Clock::now();
+				nextRow = runStart;
+				firing.clear();
+				trace.Line("run\t{}\t{}\t{}", next + 1, Current().name, WallTime());
+				steps.emplace(Current().steps, runStart);
+				Enter(Stage::kRun);
+			} else if (SecondsSince(entered) > 90.0) {
+				GiveUp("the enemies never got in place");
+			}
+		}
+
+		void Play()
+		{
+			const float now = RE::AITimer::fTimer();
+			if (now != lastClock) {
+				lastClock = now;
+				lastClockChange = Clock::now();
+			} else if (SecondsSince(lastClockChange) > 20.0) {
+				GiveUp("the game's combat clock stands still");
+				return;
+			} else {
+				return;
+			}
+
+			const auto state = steps->Tick(*this, now);
+			Record(now);
+			if (state != Plan::Player::State::kRunning) {
+				trace.Line("end\t{:.2f}\t{}", RunSeconds(), state == Plan::Player::State::kDone ? "done" : "invalid");
+				++next;
+				StartReset();
+			}
+		}
+
+		void Record(float a_now)
+		{
+			constexpr float ROW_SECONDS{ 0.1f };
+
+			const auto count = Current().lastEnemy - Current().firstEnemy + 1;
+			firing.resize(count, false);
+			const bool row = a_now >= nextRow;
+			if (row) {
+				nextRow = a_now + ROW_SECONDS;
+				const auto place = PlayerPosition();
+				trace.Line("player\t{:.2f}\t{:.0f}\t{:.0f}\t{:.0f}", RunSeconds(), place.x, place.y, place.z);
+			}
+			for (std::uint32_t i = 0; i < count; ++i) {
+				const auto id = Current().firstEnemy + i;
+				const auto actor = Enemy(id);
+				if (!actor || actor->IsDisabled()) {
+					continue;
+				}
+				// A shot is shorter than a row, so any since the last row counts.
+				const auto gun = actor->AsActorState()->gunState;
+				firing[i] = firing[i] || gun == RE::GUN_STATE::kFire || gun == RE::GUN_STATE::kFireSighted;
+				if (!row) {
+					continue;
+				}
+				const bool dead = actor->IsDead(false);
+				std::string flags;
+				flags += dead ? "D" : "";
+				flags += !dead && actor->IsInCombat() ? "C" : "";
+				flags += firing[i] ? "F" : "";
+				const auto place = actor->GetPosition();
+				trace.Line("enemy\t{:.2f}\t{:X}\t{:.0f}\t{:.0f}\t{:.0f}\t{}", RunSeconds(), id, place.x, place.y, place.z, flags.empty() ? "-" : flags);
+				firing[i] = false;
+			}
+		}
+
+		void SetCollision(bool a_on)
+		{
+			if (std::exchange(collision, a_on) != a_on) {
+				RE::Console::ExecuteCommand("tcl");
+			}
+		}
+
+		const Plan::Run& Current() const { return suite.runs[next]; }
+
+		float RunSeconds() const { return RE::AITimer::fTimer() - runStart; }
+
+		// 0 while the plugin isn't loaded.
+		std::uint32_t FullId(std::uint32_t a_id) const
+		{
+			const auto data = RE::TESDataHandler::GetSingleton();
+			return data ? data->LookupFormID(a_id, suite.plugin) : 0;
+		}
+
+		RE::Actor* Enemy(std::uint32_t a_id) const { return RE::TESForm::GetFormByID<RE::Actor>(FullId(a_id)); }
+
+		Plan::Suite                      suite;
+		Trace                            trace;
+		NoAutosaves                      autosaves;
+		Stage                            stage{ Stage::kMenu };
+		Clock::time_point                entered{ Clock::now() };
+		std::optional<Clock::time_point> settled;
+		std::size_t                      next{ 0 };
+		std::optional<Plan::Player>      steps;
+		float                            runStart{ 0.0f };
+		float                            lastClock{ 0.0f };
+		Clock::time_point                lastClockChange;
+		float                            nextRow{ 0.0f };
+		std::vector<bool>                firing;
+		bool                             collision{ true };
+	};
+
+	// Never freed: tasks can still be waiting when the game closes.
+	Runner*       runner{ nullptr };
+	std::uint32_t mainThread{ 0 };
+
+	void Pump()
+	{
+		// One task at a time, so that they don't pile up during a loading screen.
+		static std::atomic_bool waiting{ false };
+		while (true) {
+			if (!waiting.exchange(true)) {
+				F4SE::GetTaskInterface()->AddTask([]() {
+					if (REX::W32::GetCurrentThreadId() == mainThread) {  // F4SE sometimes uses another one
+						runner->Tick();
+					}
+					waiting = false;
+				});
+			}
+			std::this_thread::sleep_for(TICK);
+		}
+	}
+
+	// Takes the plan away, so that it runs once even if the game crashes.
+	std::optional<std::string> TakePlan(const fs::path& a_folder)
+	{
+		const auto      file = a_folder / "plan.txt";
+		const auto      taken = a_folder / "plan-taken.txt";
+		std::error_code error;
+		const auto      written = fs::last_write_time(file, error);
+		if (error) {
+			return std::nullopt;
+		}
+		const bool fresh = fs::file_time_type::clock::now() - written < PLAN_MAX_AGE;
+		fs::remove(taken, error);
+		fs::rename(file, taken, error);
+		if (error) {
+			REX::ERROR("could not take the plan, so it is not run: {}", error.message());
+			return std::nullopt;
+		}
+		if (!fresh) {
+			REX::WARN("the plan is left over from an earlier start, so it is not run");
+			return std::nullopt;
+		}
+		std::ifstream input(taken, std::ios::binary);
+		return std::string{ std::istreambuf_iterator<char>(input), {} };
+	}
+
+	void Start()
+	{
+		const auto logs = Startup::LogFolder();
+		if (!logs) {
+			REX::ERROR("could not find the Documents folder");
+			return;
+		}
+		const auto folder = *logs / "AITests";
+		const auto text = TakePlan(folder);
+		if (!text) {
+			REX::INFO("no tests to run");
+			return;
+		}
+		try {
+			auto suite = Plan::Parse(*text);
+			REX::INFO("{} runs", suite.runs.size());
+			runner = new Runner(std::move(suite), folder / "trace.tsv");
+		} catch (const std::exception& error) {
+			REX::ERROR("the plan can't be used: {}", error.what());
+			return;
+		}
+		if (!runner->CanRecord()) {
+			REX::ERROR("could not write trace.tsv");
+			return;
+		}
+		std::thread(Pump).detach();
+	}
+
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		static bool started = false;
+		if (a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data && !std::exchange(started, true)) {
+			Start();
+		}
+	}
+}
+
+// F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
+F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
+{
+	a_info->infoVersion = F4SE::PluginInfo::kVersion;
+	a_info->name = "AITestRunner";
+	a_info->version = 1;
+	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
+}
+
+F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
+{
+	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
+		return false;
+	}
+	Startup::Init(a_f4se);
+	mainThread = REX::W32::GetCurrentThreadId();
+	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+	return true;
+}
