@@ -24,6 +24,8 @@ CONTROL_ROOM = (0, 7, 4, 13)
 STARTERS = [("SKKFastStartNewGame.esp", 0x1ED3), ("IronManQuickStart.esp", 0x800)]     # quests that take over a new game
 HOUSE_EXITS = {"front": (10, 9, 10, 11), "south-west": (11, 3, 13, 3), "south-east": (27, 3, 29, 3), "north": (19, 17, 21, 17),
                "back": (30, 9, 30, 11)}                 # as layout.WALLS has them
+ROOMS = {"control": (2, 10), "south-west": (12.6, 5.9), "north-west": (13.1, 14.2), "middle": (19.2, 10), "north": (19.4, 14),     # their middles
+         "east corridor": (23.6, 10), "spotter's": (24, 6.9), "north-east": (26.5, 14)}
 SCREEN = 44                                             # x of the wall in front of the outpost
 DOORWAYS = {"south": (7, 1), "north": (13, -1)}         # y, and which way is in; both between x 1 and x 3
 
@@ -116,6 +118,18 @@ def keep_searching(run):
     last = max((run.last_combat(e) for e in run.enemies), default=0)
     seen = f"{len(fighting)} still searching after 75 s, walked {moved:.0f} m in the last 30 s"
     return bool(fighting) and moved >= 5, seen if fighting else f"the last one gave up {max(0, last - gone):.0f} s after losing the player"
+
+
+def check_rooms(run):
+    """Someone stands within 2.4 m of the middle of at least 6 of the 8 small rooms in the 90 s after the player is gone."""
+    gone = run.step("vanish")
+    seen = {}
+    for name, (x, y) in ROOMS.items():
+        times = [t for e in run.enemies for t, ex, ey, _ in run.rows[e]
+                 if gone < t <= gone + 90 and (ex - x * M) ** 2 + (ey - y * M) ** 2 < (2.4 * METER) ** 2]
+        if times:
+            seen[name] = min(times) - gone
+    return len(seen) >= 6, f"{len(seen)} of {len(ROOMS)}: " + ", ".join(f"{n} {t:.0f} s" for n, t in sorted(seen.items(), key=lambda i: i[1]))
 
 
 # Goals: what good enemies would do, agreed on as six plays in the killhouse. Not what they do today.
@@ -230,7 +244,8 @@ SCENARIOS = {
                        [*NO_OUTPOST, place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 10.5)), *HIDE, "wait 100"],
                        [Check("Enemies come into the control room", enter_control_room, 0.8),
                         Check("They come in through both doorways", use_both_doorways, 0.6),
-                        Check("They search for at least 75 seconds", keep_searching, 0.8)], 3),
+                        Check("They search for at least 75 seconds", keep_searching, 0.8),
+                        Check("They check at least 6 of the 8 small rooms within 90 s", check_rooms, 0.7, goal=True)], 3),
     "hole-up": Scenario("Seen in the corridor, the player runs to the control room and stays there, in view of both doorways.",
                         [place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 11.8), (3.1, 10)), "wait 75"],
                         [Check("They come in through both doorways, no more than 2 s apart", in_together, 0.7, goal=True),

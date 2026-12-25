@@ -189,7 +189,8 @@ public:
 	// Without the room around a_done, which they just searched.
 	std::vector<SweepRoom> PlanSweep(const Vec& a_lost, const std::optional<Vec>& a_done = std::nullopt) const
 	{
-		constexpr float MOST_WALK{ 35.0f };
+		constexpr float MOST_WALK{ 60.0f };
+		constexpr std::size_t MOST_ROOMS{ 8 };
 		constexpr float LOOK{ 7.0f };     // meters that one look covers
 		constexpr float ENOUGH{ 0.85f };  // of the room
 		constexpr std::size_t MOST_LOOKS{ 4 };
@@ -243,6 +244,7 @@ public:
 			found.push_back(std::move(sweep));
 		}
 		std::ranges::sort(found, {}, &SweepRoom::walk);
+		found.resize(std::min(found.size(), MOST_ROOMS));
 		return found;
 	}
 
