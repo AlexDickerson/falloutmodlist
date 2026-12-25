@@ -110,6 +110,7 @@ python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series 
 - To test another DLL, claim the whole PC, swap it, release, then run the checks.
 - `--out` must be a new folder. Without `--round`, the checks of the test kit say unknown.
 - The checks of a copy share one game, and what one leaves behind stays: after `health-level` the character is level 30, and what is in the inventory stays there. Put back what you change, for example with `with game.stats("strength"):`.
+- The character starts with Agility, Intelligence and Endurance at 5, because reload speed and action points depend on them. A check that wants other values sets them itself.
 - Before each check, the player goes to a clear spot, in first person and facing a wall three meters away. `game.ready(OPEN)` faces 25 m of open floor instead. Next to a workbench, the key that draws a gun uses the workbench.
 - In third person, shots go past a target that is close, and the gun stays in a ready pose (state 5) for about five seconds after a shot. `game.view("Third")` switches to it.
 - All checks with `--prove` take about 25 minutes in one copy.

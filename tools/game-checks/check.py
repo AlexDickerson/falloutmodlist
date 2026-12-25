@@ -13,6 +13,7 @@ Exit code 0: everything passed. 1: something failed. 2: not now, someone else ha
 3: nothing failed, but a check couldn't measure or didn't notice its fault.
 """
 import argparse
+import contextlib
 import importlib.util
 import json
 import subprocess
@@ -192,6 +193,9 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             game = Game(slots, claim, began)
             if "util-load" in everywhere:
                 one(everywhere["util-load"])
+            # Reloads and action points depend on these, so every check starts from the same numbers.
+            with contextlib.suppress(CantTell):     # the checks themselves will say what is wrong with the game
+                game.set(agility=5, intelligence=5, endurance=5)
             while group := board.next(fresh=True):
                 for check in group:
                     one(check)
