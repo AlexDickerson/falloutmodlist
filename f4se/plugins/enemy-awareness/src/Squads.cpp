@@ -180,6 +180,17 @@ namespace
 		}
 	}
 
+	// For a plan that is still being made. The worker writes to the floor's cache, so the fight gets a new floor.
+	template <class T>
+	void Drop(Fight& a_fight, std::future<T>& a_plan)
+	{
+		if (a_plan.valid()) {
+			Abandon(a_plan);
+			a_fight.floor.reset();
+			a_fight.builtAt = -REBUILD_SECONDS;
+		}
+	}
+
 	void Abandon(Fight& a_fight)
 	{
 		Abandon(a_fight.building);
@@ -716,8 +727,20 @@ namespace
 			progress.left = left;
 		}
 
+		// Whether the player might see this place. Walls are ignored, so this says yes too often.
+		static bool IsInView(const Vec& a_at)
+		{
+			constexpr float FAR_AWAY{ 25.0f }, HALF_VIEW{ 0.5f };  // meters, and the cosine of 60 degrees
+
+			const auto  player = RE::PlayerCharacter::GetSingleton();
+			const auto  from = ToMeters(Game::ToPoint(player->GetPosition()));
+			const float away = Distance(from, a_at);
+			const float heading = player->GetAngleZ();  // clockwise from north
+			return away < 1.0f || (away < FAR_AWAY && (std::sin(heading) * (a_at.x - from.x) + std::cos(heading) * (a_at.y - from.y)) > HALF_VIEW * away);
+		}
+
 		// From a corner between furniture and a wall the game finds no way to anywhere during a fight, so an enemy can be
-		// stuck there for a minute. They are moved a step or two, unless they see the player and so may be seen.
+		// stuck there for a minute. They are moved a step or two, unless the player could see it.
 		bool Free(Fight& a_fight, const Soldier& a_soldier) const
 		{
 			constexpr float PAUSE{ 10.0f };
@@ -728,7 +751,7 @@ namespace
 			}
 			it->second = now;
 			const auto open = a_fight.floor->OutOfTightSpot(a_soldier.at);
-			if (!open) {
+			if (!open || IsInView(a_soldier.at) || IsInView(*open)) {
 				return false;
 			}
 			const auto place = ToPoint(a_fight, *open);
@@ -819,10 +842,10 @@ void Squads::Set(const Settings& a_settings)
 			Planner::End(fight, "this plan was switched off");
 		}
 		if (!settings.flank) {
-			Abandon(fight.flankPlan);
+			Drop(fight, fight.flankPlan);
 		}
 		if (!settings.sweep) {
-			Abandon(fight.sweepPlan);
+			Drop(fight, fight.sweepPlan);
 		}
 	}
 }

@@ -413,7 +413,7 @@ namespace
 	{
 		if (!AllReach(UPDATE_TARGET_CALLS, UpdateTarget::TARGET) || !AllReach(UPDATE_STATE_CALLS, UpdateState::TARGET) ||
 			!AllReach(PLACE_CALLS, PLACE) || !AllReach(PLACE_OR_ATTACK_CALLS, PLACE_OR_ATTACK) ||
-			!AllReach(COVER_CALLS, CoverPlace::TARGET) || !AllReach(AIM_CALLS, AIM) ||
+			!AllReach(COVER_CALLS, CoverPlace::TARGET) || !AllReach(FIND_BODY_CALLS, FindBody::TARGET) || !AllReach(AIM_CALLS, AIM) ||
 			!AllReach(AIM_START_CALLS, AIM_START) || !AllReach(GOAL_CALLS, GoalPlace::TARGET) || !GoalKeepsEnemy()) {
 			return false;
 		}
@@ -424,6 +424,7 @@ namespace
 		Install<CoverPlace>(COVER_CALLS);
 		Install<AimPlace<AIM>>(AIM_CALLS);
 		Install<AimPlace<AIM_START>>(AIM_START_CALLS);
+		Install<FindBody>(FIND_BODY_CALLS);
 		InstallGoal();
 		return true;
 	}
@@ -781,6 +782,15 @@ namespace
 		}
 
 	private:
+		// In a faction together, and not at odds.
+		static bool AreFriends(RE::Actor& a_finder, RE::Actor& a_body)
+		{
+			const auto npc = a_body.GetNPC();
+			return npc && !a_finder.GetHostileToActor(&a_body) && std::ranges::any_of(npc->factions, [&](const RE::FACTION_RANK& a_entry) {
+				return a_entry.faction && a_entry.rank >= 0 && a_finder.GetFactionRank(a_entry.faction) >= 0;
+			});
+		}
+
 		void Raise(RE::PlayerCharacter& a_player, RE::TESFormID a_finder, RE::TESFormID a_body, float a_now)
 		{
 			constexpr std::int32_t LOUDNESS{ 100 };  // like a gunshot
@@ -789,6 +799,15 @@ namespace
 			const auto body = RE::TESForm::GetFormByID<RE::Actor>(a_body);
 			const auto process = a_player.currentProcess;
 			if (!finder || !body || !process || finder->IsDead(false) || finder->combatController || !finder->GetHostileToActor(&a_player)) {
+				return;
+			}
+			if (!AreFriends(*finder, *body)) {
+				REX::INFO("{:08X} finds the body of {:08X}, no friend of theirs", a_finder, a_body);
+				return;
+			}
+			// If somebody else they fight did it, the player has nothing to do with it.
+			if (const auto killer = body->myKiller.get(); killer && killer.get() != &a_player && killer->GetHostileToActor(&a_player)) {
+				REX::INFO("{:08X} finds the body of {:08X}, killed by {:08X}", a_finder, a_body, killer->GetFormID());
 				return;
 			}
 			if (alive.erase(a_body) == 0) {
@@ -1064,7 +1083,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 17;
+	a_info->version = 18;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
