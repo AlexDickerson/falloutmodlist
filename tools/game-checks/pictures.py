@@ -25,6 +25,7 @@ UP = -50                # degrees: only sky behind the gun
 POSES = "hip", "ease", "aimed", "reload", "fire", "empty", "side"
 SEVERAL = {"reload": 8, "fire": 6}      # so many pictures in a row, in slow motion
 MOST_BYTES = 300_000
+SIDE_AWAY, SIDE_BACK = 48, 32       # where the one who shows the gun from the side stands: so far from the player, and so far back that the gun is in the middle
 
 
 # ---------------------------------------------------------------- the window
@@ -122,6 +123,8 @@ def read_series(series):
             raise ValueError(f"{entry['subject']}: it needs either a gun or a preview")
         if unknown := set(entry.get("poses", ())) - set(POSES):
             raise ValueError(f"{entry['subject']}: unknown pose {', '.join(sorted(unknown))}")
+        if "side" in entry.get("poses", ())[:-1]:
+            raise ValueError(f"{entry['subject']}: side has to be the last pose, because it gives the gun away")
         for pose in entry.get("poses", ["hip"] if "gun" in entry else ["preview"]):
             names += [file_name(entry, f"{pose}-{n + 1}") for n in range(SEVERAL[pose])] if pose in SEVERAL else [file_name(entry, pose)]
     if double := {n for n in names if names.count(n) > 1}:
@@ -168,7 +171,7 @@ class Studio:
         for part in entry.get("parts", []):
             fit(game, form, game.form(*part))
         held = in_hand(game, form)
-        game.hold(form, held["ammo"], 100)
+        game.hold(form, held["ammo"], max(100, held["capacity"]))      # hold() wants a full magazine
         parts = f"{held['name']}, parts {' '.join(held['parts'])}"
         for pose in entry.get("poses", ["hip"]):
             self.light()
@@ -262,21 +265,31 @@ class Studio:
         else:
             raise CantTell(f"{entry['subject']} never was empty")
         game.settle()
+        game.run(f"fw {self.weather}", "set gamehour to 12", "!wait 1.5")       # after many shots the picture is pale
         self.snap(entry, "empty", parts, 2)
         game.run("!press ReadyWeapon", "!wait 6")
 
     def side(self, entry, form, ammo, parts):
-        """In third person. The free camera stays where it was while the player turns their side to it."""
-        game = self.game
-        game.hold(form, ammo, 100)
-        game.run("player.setangle x 0")
-        game.view("Third")
-        game.run("!press SecondaryAttack 1.2", "!wait 2.3", "tfc", "player.setangle z 180", "!wait 1.5")
+        """Someone else holds this very gun and stands with their side to the player. The free camera is no use here: while it
+        is on, the game takes no more commands."""
+        game, base = self.game, self.game.form(*SHOOTER)
+        game.ready(OPEN)
+        before = [a["id"] for a in game.actors()]
+        game.run("tcai", *(f"{a}.disable" for a in before), f"player.placeatme {base} 1", "!wait 1", "player.modav health 20000")
+        new = [a["id"] for a in game.actors() if a["id"] not in before and a["base"] == base]
         try:
+            if not new:
+                raise CantTell("nobody appeared who could hold the gun")
+            who = new[0]
+            game.run(f"{who}.removeallitems", f"{who}.additem {ammo} 100", f'player.cf "ObjectReference.RemoveItem" {form} 1 1 {who}', "!wait 1", f"{who}.equipitem {form}", "!wait 1")
+            if game.number(f"{who}.getitemcount {form}") < 1:
+                raise CantTell("the gun wasn't handed over")
+            x, y = game.state()["place"][:2]
+            game.run(f"{who}.setpos x {x + SIDE_AWAY}", f"{who}.setpos y {y}", f"{who}.setangle z 270", "tcai", f"{who}.startcombat player", "!wait 2.5", f"{who}.tai", "tcai",
+                     f"{who}.setpos x {x + SIDE_AWAY}", f"{who}.setpos y {y - SIDE_BACK}", f"{who}.setangle z 0", f"player.setpos x {x}", f"player.setpos y {y}", "player.setangle z 90", "player.setangle x 0", "!wait 1.5")
             self.snap(entry, "side", parts, 2)
         finally:
-            game.run("tfc", "!wait 0.5")
-            game.view("First")
+            game.run(*(f"{n}.disable" for n in new), *(f"{a}.enable" for a in before), "tcai", "player.modav health -20000", "player.resethealth", "!wait 2")
 
     @contextlib.contextmanager
     def shelf(self):
