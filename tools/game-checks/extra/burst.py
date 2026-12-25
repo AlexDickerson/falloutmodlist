@@ -167,3 +167,30 @@ def kept(game, kit):
     game.hold(game.form(*MP5_MW), game.form(*SMG_AMMO), 600)
     game.hold(game.form(*MP5), game.form(*SMG_AMMO), 600)
     return tap_and_hold(game, "With another gun taken in hand in between")
+
+
+@check("semi-after-quick-switch", fault=adding("!press 78", "!wait 1"))
+def quick_switch(game, kit):
+    """N soon after a full auto tap, at different moments. If it switches to semi, each pull after that should fire 1 round."""
+    mp5(game)
+    wrong, seen, tried = [], [], 0
+    for delay in (0.06, 0.09, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.7) * 2:
+        in_mode(game, "full auto")
+        enough(game, 12)
+        modes = len(modes_said(game))
+        said = game.run("!press PrimaryAttack 0.05", f"!wait {delay}", "!state", "!press 78", "!wait 1.2", *extra["commands"], "!state",
+                        *["!press PrimaryAttack 0.05", "!wait 1.2", "!state"] * 3)
+        if len(modes_said(game)) == modes:      # it came while the gun fired, so nothing was switched
+            continue
+        tried += 1
+        at, *after = (json.loads(o) for o in said if o.startswith("{"))
+        left = [s["gun"]["loaded"] for s in after]
+        fired = [a - b for a, b in zip(left, left[1:])]
+        seen.append(f"{delay} s, state {at['gun_state']}: {fired}, automatic {int(after[0]['gun']['automatic'])} then {int(after[-1]['gun']['automatic'])}")
+        if fired != [1, 1, 1]:
+            wrong.append(delay)
+    if tried < 5:
+        raise CantTell(f"N switched only {tried} times")
+    if wrong:
+        raise Wrong(f"After N soon after a full auto tap, single pulls in semi didn't fire 1 round each in {len(wrong)} of {tried} tries. Rounds per pull: {'; '.join(seen)}.")
+    return f"After N soon after a full auto tap, every pull in semi fired 1 round, {tried} of {tried} times."
