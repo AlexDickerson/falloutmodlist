@@ -232,7 +232,7 @@ def group(label, kind, body):
 
 
 def header(masters, count, next_id):
-    data = field(b"HEDR", struct.pack("<fII", 1.0, count, next_id)) + field(b"CNAM", zstring("Iron Man"))
+    data = field(b"HEDR", struct.pack("<fII", 1.0, count, next_id)) + field(b"CNAM", zstring("AlexDickerson"))
     data += field(b"SNAM", zstring("Dev only. Rebuild with tools/gear-test-cell after any mod change."))
     for m in masters:
         data += field(b"MAST", zstring(m)) + field(b"DATA", bytes(8))
