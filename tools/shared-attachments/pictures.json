@@ -1,7 +1,7 @@
 [
  {
   "item": "shared-aac_honeybadger",
-  "subject": "Holosun HE510C SilencerCo Hybrid 46",
+  "subject": "Holosun HE510C SilencerCo Hybrid 46 Lancer Systems L5 30rnd Magazine",
   "gun": [
    "AAC_HoneyBadger.esp",
    "000FD7"
@@ -22,6 +22,10 @@
    [
     "IronManSharedParts.esp",
     "000A0C"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B5E"
    ]
   ],
   "poses": [
@@ -31,7 +35,7 @@
  },
  {
   "item": "shared-aac_honeybadger",
-  "subject": "Leupold HAMR 4x32mm Surefire SOCOM-556 RC2",
+  "subject": "Leupold HAMR 4x32mm Surefire SOCOM-556 RC2 Daniel Defense 32 Rnd",
   "gun": [
    "AAC_HoneyBadger.esp",
    "000FD7"
@@ -52,6 +56,10 @@
    [
     "IronManSharedParts.esp",
     "0009FE"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B60"
    ]
   ],
   "poses": [
@@ -60,7 +68,7 @@
  },
  {
   "item": "shared-aac_honeybadger",
-  "subject": "SIG Romeo 8T Thunder Beast Arms Ultra 5",
+  "subject": "SIG Romeo 8T Thunder Beast Arms Ultra 5 HK Gen II 30 Rnd",
   "gun": [
    "AAC_HoneyBadger.esp",
    "000FD7"
@@ -81,6 +89,10 @@
    [
     "IronManSharedParts.esp",
     "000A0E"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B62"
    ]
   ],
   "poses": [
@@ -89,7 +101,7 @@
  },
  {
   "item": "shared-combinedarmsexpack",
-  "subject": "Sight - Holosun HE510C Muzzle - Surefire SOCOM-556 RC2",
+  "subject": "Sight - Holosun HE510C Muzzle - Surefire SOCOM-556 RC2 Magazine - Magpul M3 30rnd PMAG",
   "gun": [
    "CombinedArmsEXPack.esp",
    "001F1B"
@@ -110,6 +122,10 @@
    [
     "IronManSharedParts.esp",
     "000A3A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B78"
    ]
   ],
   "poses": [
@@ -119,7 +135,7 @@
  },
  {
   "item": "shared-combinedarmsexpack",
-  "subject": "Sight - Leupold HAMR 4x32mm Muzzle - Thunder Beast Arms Ultra 5",
+  "subject": "Sight - Leupold HAMR 4x32mm Muzzle - Thunder Beast Arms Ultra 5 Magazine - Magpul M3 30rnd EMAG",
   "gun": [
    "CombinedArmsEXPack.esp",
    "001F1B"
@@ -140,6 +156,10 @@
    [
     "IronManSharedParts.esp",
     "000A4A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B7A"
    ]
   ],
   "poses": [
@@ -148,7 +168,7 @@
  },
  {
   "item": "shared-combinedarmsexpack",
-  "subject": "Sight - C-More Muzzle - Surefire SOCOM-556 RC2",
+  "subject": "Sight - C-More Muzzle - Surefire SOCOM-556 RC2 Magazine - Lancer Systems L5 30rnd Magazine",
   "gun": [
    "CombinedArmsEXPack.esp",
    "001F1B"
@@ -169,6 +189,10 @@
    [
     "IronManSharedParts.esp",
     "000A3A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B7C"
    ]
   ],
   "poses": [
@@ -177,7 +201,7 @@
  },
  {
   "item": "shared-mk18",
-  "subject": "Holosun HE510C Thunder Beast Arms Ultra 5",
+  "subject": "Holosun HE510C Thunder Beast Arms Ultra 5 Lancer Systems L5 30rnd Magazine",
   "gun": [
    "MK18.esp",
    "000F9D"
@@ -211,7 +235,7 @@
  },
  {
   "item": "shared-mk18",
-  "subject": "Leupold HAMR 4x32mm Surefire SOCOM-556 RC2",
+  "subject": "Leupold HAMR 4x32mm Surefire SOCOM-556 RC2 Colt AR-15 STANAG 30rnd Magazine",
   "gun": [
    "MK18.esp",
    "000F9D"
@@ -244,7 +268,7 @@
  },
  {
   "item": "shared-mk18",
-  "subject": "SIG Romeo 8T AAC 762 SDN-6",
+  "subject": "SIG Romeo 8T AAC 762 SDN-6 Magpul PMAG 20 GEN M2",
   "gun": [
    "MK18.esp",
    "000F9D"
@@ -277,7 +301,7 @@
  },
  {
   "item": "shared-mw1mike4",
-  "subject": "Holosun HE510C Surefire SOCOM-556 RC2",
+  "subject": "Holosun HE510C Surefire SOCOM-556 RC2 Magpul M3 30rnd PMAG",
   "gun": [
    "MW1Mike4.esp",
    "000001"
@@ -294,6 +318,10 @@
    [
     "IronManSharedParts.esp",
     "000A72"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B88"
    ]
   ],
   "poses": [
@@ -303,7 +331,7 @@
  },
  {
   "item": "shared-mw1mike4",
-  "subject": "Leupold HAMR 4x32mm AAC 762 SDN-6",
+  "subject": "Leupold HAMR 4x32mm AAC 762 SDN-6 Magpul M3 30rnd EMAG",
   "gun": [
    "MW1Mike4.esp",
    "000001"
@@ -320,6 +348,10 @@
    [
     "IronManSharedParts.esp",
     "000A6E"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B8A"
    ]
   ],
   "poses": [
@@ -328,7 +360,7 @@
  },
  {
   "item": "shared-mw1mike4",
-  "subject": "Axion Kobra EKP-8-18 SilencerCo Saker 556 ASR",
+  "subject": "Axion Kobra EKP-8-18 SilencerCo Saker 556 ASR Lancer Systems L5 30rnd Magazine",
   "gun": [
    "MW1Mike4.esp",
    "000001"
@@ -345,6 +377,10 @@
    [
     "IronManSharedParts.esp",
     "000B50"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B8C"
    ]
   ],
   "poses": [
@@ -353,7 +389,7 @@
  },
  {
   "item": "shared-mwiim4",
-  "subject": "Axion Kobra EKP-8-18 AAC 762 SDN-6",
+  "subject": "Axion Kobra EKP-8-18 AAC 762 SDN-6 Magpul M3 30rnd PMAG",
   "gun": [
    "MWIIM4.esp",
    "000001"
@@ -374,6 +410,10 @@
    [
     "IronManSharedParts.esp",
     "000AAA"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BAA"
    ]
   ],
   "poses": [
@@ -383,7 +423,7 @@
  },
  {
   "item": "shared-mwiim4",
-  "subject": "Leupold HAMR 4x32mm SilencerCo Saker 556 ASR",
+  "subject": "Leupold HAMR 4x32mm SilencerCo Saker 556 ASR Magpul M3 30rnd EMAG",
   "gun": [
    "MWIIM4.esp",
    "000001"
@@ -404,6 +444,10 @@
    [
     "IronManSharedParts.esp",
     "000B54"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BAC"
    ]
   ],
   "poses": [
@@ -412,7 +456,7 @@
  },
  {
   "item": "shared-mwiim4",
-  "subject": "Trijicon ACOG SilencerCo Hybrid 46",
+  "subject": "Trijicon ACOG SilencerCo Hybrid 46 Lancer Systems L5 30rnd Magazine",
   "gun": [
    "MWIIM4.esp",
    "000001"
@@ -433,6 +477,10 @@
    [
     "IronManSharedParts.esp",
     "000ABC"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BAE"
    ]
   ],
   "poses": [
@@ -441,7 +489,7 @@
  },
  {
   "item": "shared-mwiiiacharlie",
-  "subject": "Holosun HE510C SilencerCo Saker 556 ASR",
+  "subject": "Holosun HE510C SilencerCo Saker 556 ASR Magpul M3 30rnd PMAG",
   "gun": [
    "MWIIIacharlie.esp",
    "000001"
@@ -462,6 +510,10 @@
    [
     "IronManSharedParts.esp",
     "000B52"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B96"
    ]
   ],
   "poses": [
@@ -471,7 +523,7 @@
  },
  {
   "item": "shared-mwiiiacharlie",
-  "subject": "Leupold HAMR 4x32mm SilencerCo Hybrid 46",
+  "subject": "Leupold HAMR 4x32mm SilencerCo Hybrid 46 Magpul M3 30rnd EMAG",
   "gun": [
    "MWIIIacharlie.esp",
    "000001"
@@ -492,6 +544,10 @@
    [
     "IronManSharedParts.esp",
     "000A9E"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B98"
    ]
   ],
   "poses": [
@@ -500,7 +556,7 @@
  },
  {
   "item": "shared-mwiiiacharlie",
-  "subject": "Trijicon ACOG Surefire SOCOM-556 RC2",
+  "subject": "Trijicon ACOG Surefire SOCOM-556 RC2 Lancer Systems L5 30rnd Magazine",
   "gun": [
    "MWIIIacharlie.esp",
    "000001"
@@ -521,6 +577,10 @@
    [
     "IronManSharedParts.esp",
     "000A90"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B9A"
    ]
   ],
   "poses": [
@@ -681,7 +741,7 @@
  },
  {
   "item": "shared-ru556",
-  "subject": "Holosun HE510C Thunder Beast Arms Ultra 5",
+  "subject": "Holosun HE510C Thunder Beast Arms Ultra 5 Magpul M3 30rnd EMAG",
   "gun": [
    "RU556.esp",
    "000F99"
@@ -702,6 +762,10 @@
    [
     "IronManSharedParts.esp",
     "000AEC"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BBA"
    ]
   ],
   "poses": [
@@ -711,7 +775,7 @@
  },
  {
   "item": "shared-ru556",
-  "subject": "Leupold HAMR 4x32mm Surefire SOCOM-556 RC2",
+  "subject": "Leupold HAMR 4x32mm Surefire SOCOM-556 RC2 Lancer Systems L5 30rnd Magazine",
   "gun": [
    "RU556.esp",
    "000F99"
@@ -732,6 +796,10 @@
    [
     "IronManSharedParts.esp",
     "000AE6"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BBC"
    ]
   ],
   "poses": [
@@ -740,7 +808,7 @@
  },
  {
   "item": "shared-ru556",
-  "subject": "Kazan-Holo AAC 762 SDN-6",
+  "subject": "Kazan-Holo AAC 762 SDN-6 Daniel Defense 32 Rnd",
   "gun": [
    "RU556.esp",
    "000F99"
@@ -761,6 +829,10 @@
    [
     "IronManSharedParts.esp",
     "000AE2"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BBE"
    ]
   ],
   "poses": [
@@ -769,7 +841,7 @@
  },
  {
   "item": "shared-tactical-acr",
-  "subject": "Axion Kobra EKP-8-18 SilencerCo Hybrid 46",
+  "subject": "Axion Kobra EKP-8-18 SilencerCo Hybrid 46 Magpul PMAG 20 GEN M2",
   "gun": [
    "Tactical ACR.esp",
    "00002C"
@@ -803,7 +875,7 @@
  },
  {
   "item": "shared-tactical-acr",
-  "subject": "C-More Thunder Beast Arms Ultra 5",
+  "subject": "C-More Thunder Beast Arms Ultra 5 Daniel Defense 32 Rnd",
   "gun": [
    "Tactical ACR.esp",
    "00002C"
@@ -836,7 +908,7 @@
  },
  {
   "item": "shared-commando",
-  "subject": "Holosun HE510C AAC 762 SDN-6",
+  "subject": "Holosun HE510C AAC 762 SDN-6 Magpul M3 30rnd PMAG",
   "gun": [
    "WZXM4.esp",
    "000001"
@@ -857,6 +929,10 @@
    [
     "IronManSharedParts.esp",
     "000B00"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BC6"
    ]
   ],
   "poses": [
@@ -866,7 +942,7 @@
  },
  {
   "item": "shared-commando",
-  "subject": "Leupold HAMR 4x32mm SilencerCo Saker 556 ASR",
+  "subject": "Leupold HAMR 4x32mm SilencerCo Saker 556 ASR Magpul M3 30rnd EMAG",
   "gun": [
    "WZXM4.esp",
    "000001"
@@ -887,6 +963,10 @@
    [
     "IronManSharedParts.esp",
     "000B5A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BC8"
    ]
   ],
   "poses": [
@@ -895,7 +975,7 @@
  },
  {
   "item": "shared-commando",
-  "subject": "C-More SilencerCo Hybrid 46",
+  "subject": "C-More SilencerCo Hybrid 46 Lancer Systems L5 30rnd Magazine",
   "gun": [
    "WZXM4.esp",
    "000001"
@@ -916,6 +996,10 @@
    [
     "IronManSharedParts.esp",
     "000B12"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BCA"
    ]
   ],
   "poses": [
@@ -924,7 +1008,7 @@
  },
  {
   "item": "shared-m16a2",
-  "subject": "Holosun HE510C SilencerCo Saker 556 ASR",
+  "subject": "Holosun HE510C SilencerCo Saker 556 ASR Magpul M3 30rnd PMAG",
   "gun": [
    "WZXM4.esp",
    "0001FE"
@@ -945,6 +1029,10 @@
    [
     "IronManSharedParts.esp",
     "000B5A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BC6"
    ]
   ],
   "poses": [
@@ -954,7 +1042,7 @@
  },
  {
   "item": "shared-m16a2",
-  "subject": "Leupold HAMR 4x32mm SilencerCo Hybrid 46",
+  "subject": "Leupold HAMR 4x32mm SilencerCo Hybrid 46 Magpul M3 30rnd EMAG",
   "gun": [
    "WZXM4.esp",
    "0001FE"
@@ -975,6 +1063,10 @@
    [
     "IronManSharedParts.esp",
     "000B12"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BC8"
    ]
   ],
   "poses": [
@@ -983,7 +1075,7 @@
  },
  {
   "item": "shared-m16a2",
-  "subject": "SIG Romeo 8T Surefire SOCOM-556 RC2",
+  "subject": "SIG Romeo 8T Surefire SOCOM-556 RC2 Lancer Systems L5 30rnd Magazine",
   "gun": [
    "WZXM4.esp",
    "0001FE"
@@ -1004,6 +1096,10 @@
    [
     "IronManSharedParts.esp",
     "000B04"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000BCA"
    ]
   ],
   "poses": [
@@ -1012,7 +1108,7 @@
  },
  {
   "item": "shared-bo24coslo",
-  "subject": "SilencerCo Hybrid 46",
+  "subject": "SilencerCo Hybrid 46 Magpul M3 30rnd PMAG",
   "gun": [
    "BO24coslo.esp",
    "000F99"
@@ -1025,6 +1121,10 @@
    [
     "IronManSharedParts.esp",
     "000A2A"
+   ],
+   [
+    "IronManSharedParts.esp",
+    "000B68"
    ]
   ],
   "poses": [

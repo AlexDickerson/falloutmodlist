@@ -159,6 +159,31 @@
     "id": "000A16",
     "name": "[Muzzle] KAC QDC 3-Prong Flash Eliminator",
     "kind": "muzzle"
+   },
+   {
+    "id": "000B5E",
+    "name": "[Mag] Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B60",
+    "name": "[Mag] Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B62",
+    "name": "[Mag] HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B64",
+    "name": "[Mag] HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B66",
+    "name": "[Mag] Troy Battlemag 30 Rnd",
+    "kind": "magazine"
    }
   ]
  },
@@ -347,6 +372,46 @@
     "id": "000A52",
     "name": "Muzzle - KAC QDC 3-Prong Flash Eliminator",
     "kind": "muzzle"
+   },
+   {
+    "id": "000B78",
+    "name": "Magazine - Magpul M3 30rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B7A",
+    "name": "Magazine - Magpul M3 30rnd EMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B7C",
+    "name": "Magazine - Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B7E",
+    "name": "Magazine - Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B80",
+    "name": "Magazine - HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B82",
+    "name": "Magazine - HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B84",
+    "name": "Magazine - Troy Battlemag 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B86",
+    "name": "Magazine - Magpul PMAG 20 GEN M2",
+    "kind": "magazine"
    }
   ]
  },
@@ -754,6 +819,41 @@
     "id": "000A8A",
     "name": "[Muzzle] KAC QDC 3-Prong Flash Eliminator",
     "kind": "muzzle"
+   },
+   {
+    "id": "000B88",
+    "name": "[Mag] Magpul M3 30rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B8A",
+    "name": "[Mag] Magpul M3 30rnd EMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B8C",
+    "name": "[Mag] Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B8E",
+    "name": "[Mag] Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B90",
+    "name": "[Mag] HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B92",
+    "name": "[Mag] HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B94",
+    "name": "[Mag] Troy Battlemag 30 Rnd",
+    "kind": "magazine"
    }
   ]
  },
@@ -957,6 +1057,46 @@
     "id": "000AC4",
     "name": "[Muzzle] KAC QDC 3-Prong Flash Eliminator",
     "kind": "muzzle"
+   },
+   {
+    "id": "000BAA",
+    "name": "[Mag] Magpul M3 30rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BAC",
+    "name": "[Mag] Magpul M3 30rnd EMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BAE",
+    "name": "[Mag] Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BB0",
+    "name": "[Mag] Colt AR-15 STANAG 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BB2",
+    "name": "[Mag] Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BB4",
+    "name": "[Mag] HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BB6",
+    "name": "[Mag] HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BB8",
+    "name": "[Mag] Troy Battlemag 30 Rnd",
+    "kind": "magazine"
    }
   ]
  },
@@ -1180,6 +1320,56 @@
     "id": "000AA8",
     "name": "[Muzzle] KAC QDC 3-Prong Flash Eliminator",
     "kind": "muzzle"
+   },
+   {
+    "id": "000B96",
+    "name": "[Mag] Magpul M3 30rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B98",
+    "name": "[Mag] Magpul M3 30rnd EMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B9A",
+    "name": "[Mag] Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B9C",
+    "name": "[Mag] Colt AR-15 STANAG 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B9E",
+    "name": "[Mag] Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BA0",
+    "name": "[Mag] HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BA2",
+    "name": "[Mag] HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BA4",
+    "name": "[Mag] Troy Battlemag 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BA6",
+    "name": "[Mag] Magpul M3 40rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BA8",
+    "name": "[Mag] Magpul PMAG 20 GEN M2",
+    "kind": "magazine"
    }
   ]
  },
@@ -1645,6 +1835,36 @@
     "id": "000AEC",
     "name": "[Muzzle] Thunder Beast Arms Ultra 5",
     "kind": "muzzle"
+   },
+   {
+    "id": "000BBA",
+    "name": "[Mag] Magpul M3 30rnd EMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BBC",
+    "name": "[Mag] Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BBE",
+    "name": "[Mag] Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BC0",
+    "name": "[Mag] HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BC2",
+    "name": "[Mag] HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BC4",
+    "name": "[Mag] Troy Battlemag 30 Rnd",
+    "kind": "magazine"
    }
   ]
  },
@@ -2041,6 +2261,56 @@
     "id": "000B1C",
     "name": "[MUZZLE] KAC QDC 3-Prong Flash Eliminator",
     "kind": "muzzle"
+   },
+   {
+    "id": "000BC6",
+    "name": "[MAGAZINE] Magpul M3 30rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BC8",
+    "name": "[MAGAZINE] Magpul M3 30rnd EMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BCA",
+    "name": "[MAGAZINE] Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BCC",
+    "name": "[MAGAZINE] Colt AR-15 STANAG 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BCE",
+    "name": "[MAGAZINE] Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BD0",
+    "name": "[MAGAZINE] HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BD2",
+    "name": "[MAGAZINE] HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BD4",
+    "name": "[MAGAZINE] Troy Battlemag 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BD6",
+    "name": "[MAGAZINE] Magpul M3 40rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BD8",
+    "name": "[MAGAZINE] Magpul PMAG 20 GEN M2",
+    "kind": "magazine"
    }
   ]
  },
@@ -2259,6 +2529,56 @@
     "id": "000B1C",
     "name": "[MUZZLE] KAC QDC 3-Prong Flash Eliminator",
     "kind": "muzzle"
+   },
+   {
+    "id": "000BC6",
+    "name": "[MAGAZINE] Magpul M3 30rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BC8",
+    "name": "[MAGAZINE] Magpul M3 30rnd EMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BCA",
+    "name": "[MAGAZINE] Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BCC",
+    "name": "[MAGAZINE] Colt AR-15 STANAG 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BCE",
+    "name": "[MAGAZINE] Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BD0",
+    "name": "[MAGAZINE] HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BD2",
+    "name": "[MAGAZINE] HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BD4",
+    "name": "[MAGAZINE] Troy Battlemag 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BD6",
+    "name": "[MAGAZINE] Magpul M3 40rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BD8",
+    "name": "[MAGAZINE] Magpul PMAG 20 GEN M2",
+    "kind": "magazine"
    }
   ]
  },
@@ -2348,6 +2668,46 @@
     "id": "000A34",
     "name": "[Muzzle] KAC QDC 3-Prong Flash Eliminator",
     "kind": "muzzle"
+   },
+   {
+    "id": "000B68",
+    "name": "[Mag] Magpul M3 30rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B6A",
+    "name": "[Mag] Magpul M3 30rnd EMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B6C",
+    "name": "[Mag] Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B6E",
+    "name": "[Mag] Colt AR-15 STANAG 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B70",
+    "name": "[Mag] Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B72",
+    "name": "[Mag] HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B74",
+    "name": "[Mag] HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B76",
+    "name": "[Mag] Troy Battlemag 30 Rnd",
+    "kind": "magazine"
    }
   ]
  },

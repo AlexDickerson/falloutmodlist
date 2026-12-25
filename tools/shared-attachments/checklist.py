@@ -2,7 +2,7 @@
 import re
 import re,sys,json,pickle
 from shareplug import *
-solve_all(); REFS.add('fallout4.esm'); build()
+solve_all(); REFS.add('fallout4.esm'); magmodels(); build()
 CASE=lambda p: info[p][0]
 KIND={'sight':'sight','muzzle':'muzzle','mag':'magazine'}
 
@@ -48,6 +48,6 @@ for i,g in enumerate(G):
     sup=[p for p in(pick(mu,MUZ[(i+j)%len(MUZ)]) for j in range(len(MUZ))) if p]
     for j,s in enumerate(msbs+big+other or [None]):
         ps=[*g['first'],*([['IronManSharedParts.esp',s['id']]] if s else []),*([['IronManSharedParts.esp',sup[j%len(sup)]['id']]] if sup else []),*([['IronManSharedParts.esp',ma[j%len(ma)]['id']]] if ma else [])]
-        series.append(dict(item='shared-'+g['key'],subject=' '.join(re.sub(r'^\[.*?\] ','',x['name']) for x in([s] if s else [])+([sup[j%len(sup)]] if sup else [])),gun=[g['plugin'],g['id']],parts=ps,poses=['hip','aimed'] if j==0 else ['aimed']))
+        series.append(dict(item='shared-'+g['key'],subject=' '.join(re.sub(r'^\[.*?\] ','',x['name']) for x in([s] if s else [])+([sup[j%len(sup)]] if sup else [])+([ma[j%len(ma)]] if ma else [])),gun=[g['plugin'],g['id']],parts=ps,poses=['hip','aimed'] if j==0 else ['aimed']))
 json.dump([{k:v for k,v in g.items() if k!='firsts'} for g in G],open(HERE+'game-checks/extra/shared_parts.json','w'),indent=1)
 json.dump(series,open('series.json','w'),indent=1); print(len(series)); print(series[0]); print(series[-1])

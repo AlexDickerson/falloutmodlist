@@ -51,7 +51,7 @@ ROW=[]
 def ap_of(g,name): return next(O[k]['ap'] for w in reps(g) for k in FIT[w] if O[k]['apn']==name)
 def ma_of(g,ap): return Counter(O[k]['mk'][0] for w in reps(g) for k in FIT[w] if O[k]['ap']==ap and O[k]['mk']).most_common(1)[0][0]
 def native_names(g,ap): return [O[k]['full'] for w in reps(g) for k in FIT[w] if O[k]['ap']==ap and k in C]
-def add(g,slot,kind,k,m,pl,rx=None,own=False):
+def add(g,slot,kind,k,m,pl,rx=None,own=False,ma=None):
     ap=ap_of(g,slot); na=native_names(g,ap)
     if k[0]==g: return
     if rx and any(re.search(rx,re.sub(r'^\[[^\]]*\] ','',n)) for n in na): ROW.append((g,slot,kind,O[k]['full'],'already has it')); return
@@ -60,7 +60,7 @@ def add(g,slot,kind,k,m,pl,rx=None,own=False):
     if 'uppress' in O[k]['full'] and any(O[x]['full'].startswith('[Suppressor] ') for x in ks): pre='[Suppressor] '
     full=pre+tidy(short(O[k]['full'])); tag='%s_%s_%s'%(re.sub(r'\W','',g.replace('.esp','')).lower(),re.sub('ap_|_','',slot),re.sub(r'\W+','',tidy(short(O[k]['full']))))
     me=(ME,nid('OMOD '+tag)); 
-    OUT['OMOD'][me]=omodx(k,pl,ap,ma_of(g,ap),m.replace('meshes/','').replace('/','\\'),full,None,'IronMan_Shared_'+tag); OUT['COBJ'][(ME,nid('COBJ '+tag))]=cobj(CO[k],me,'IronMan_co_Shared_'+tag); ROW.append((g,slot,kind,O[k]['full'],full))
+    OUT['OMOD'][me]=omodx(k,pl,ap,ma or ma_of(g,ap),m.replace('meshes/','').replace('/','\\'),full,None,'IronMan_Shared_'+tag); OUT['COBJ'][(ME,nid('COBJ '+tag))]=cobj(CO[k],me,'IronMan_co_Shared_'+tag); ROW.append((g,slot,kind,O[k]['full'],full))
 OUT={'OMOD':{},'COBJ':{}}
 SOL={}
 def solve_all():
@@ -91,6 +91,19 @@ def build():
             if g=='mk18.esp' and k[0]=='tactical acr.esp' and re.search('PMAG|EMAG',n): ROW.append((g,slot,'mag',O[k]['full'],'already has it')); continue
             if re.search('Surefire 60',n): ROW.append((g,slot,'mag',O[k]['full'],'already has it')); continue
             add(g,slot,'mag',k,NEW.get((m,'mag'),m),[q for q in props(k) if not isma(q)],rx)
+    magazines()
+def magazines():
+    """another gun's magazine body on this gun's own magazine, with everything else from its own part"""
+    for g,n,k,dk,dm in magswap.todo():
+        m=MAGNEW[g,n,dk]; cap=[q for q in props(dk) if pid(q[1])==12]; assert len(cap)==1
+        add(g,O[k]['apn'],'mag',dk,m,[q for q in props(k) if pid(q[1])!=12]+cap,ma=O[k]['mk'][0])
+    # the plain muzzle of the MWR M4A1 has no recipe, so a shared one couldn't come off again
+    OUT['COBJ'][(ME,nid('COBJ mwr_m4a1 plain muzzle'))]=cobj(('mwiim4.esp',50),('mwr_m4a1.esp',153),'IronMan_co_Shared_mwr_m4a1_PlainMuzzle')
+MAGNEW={}
+def magmodels():
+    for g,n,k,dk,dm in magswap.todo():
+        a,_=magswap.swap(mp(O[k]['model']),dm); new='meshes/ironman/shared/mags/%s/%d_%s'%(g.replace('.esp',''),n,dm.split('/')[-1]); put(new,a,mp(O[k]['model'])); MAGNEW[g,n,dk]=new
+import magswap
 def write_esp(path):
     order=[p for p in res if p in REFS]; assert not REFS-set(order)-{ME},REFS-set(order)
     R.ix={p:i for i,p in enumerate(order)}; R.ix[ME]=len(order); build(); body=b''; n=0
@@ -102,7 +115,7 @@ def write_esp(path):
     for p in order: h+=sub('MAST',info[p][0].encode('cp1252')+b'\0')+sub('DATA',b'\0'*8)
     open(path,'wb').write(b'TES4'+struct.pack('<IIIIHH',len(h),0x200,0,0,131,0)+h+body); return order
 if __name__=='__main__':
-    solve_all(); REFS.add('fallout4.esm'); build(); write(); o=write_esp(OUTDIR+NAME)
+    solve_all(); REFS.add('fallout4.esm'); magmodels(); build(); write(); o=write_esp(OUTDIR+NAME)
     json.dump(IDS,open('shared-ids.json','w'),indent=0); pickle.dump((SOL,ROW),open('/tmp/sol.pkl','wb'))
     print('masters',o); print({t:len(v) for t,v in OUT.items()},os.path.getsize(OUTDIR+NAME)); c=Counter((r[0],r[1],r[2],'new' if r[4] not in('already has it','left out: fixed flash hider') else r[4]) for r in ROW)
     for k,v in sorted(c.items()): print(k,v)

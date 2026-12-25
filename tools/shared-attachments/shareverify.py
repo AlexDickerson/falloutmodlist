@@ -1,5 +1,6 @@
 """Reads the finished plugin and models back on their own and checks them."""
 from offs import *
+import shareplug; shareplug.solve_all(); shareplug.magmodels()
 import struct
 from omod import parse
 b=open('/tmp/mod/IronManSharedParts.esp','rb').read(); n,=struct.unpack_from('<I',b,4); h=list(subs(b[24:24+n])); mast=[x[:-1].decode('cp1252').lower() for t,x in h if t==b'MAST']; ME='ironmansharedparts.esp'
@@ -22,7 +23,7 @@ for k,(t,d) in R.items():
         if b'LNAM' in f: ref(struct.unpack('<I',f[b'LNAM'])[0],'lnam')
         m='meshes/'+f[b'MODL'][:-1].decode().replace('\\','/').lower(); assert m in FILES or os.path.exists(RAW+m),m
         XP[k]=(f[b'FULL'][:-1].decode(),rk(ap),rk(struct.unpack('<I',f[b'MNAM'])[0]),m,q,f[b'EDID'])
-    else: ref(struct.unpack('<I',f[b'CNAM'])[0],'cnam'); assert R[rk(struct.unpack('<I',f[b'CNAM'])[0])][0]=='OMOD'
+    else: ref(struct.unpack('<I',f[b'CNAM'])[0],'cnam'); c=rk(struct.unpack('<I',f[b'CNAM'])[0]); assert c in db['OMOD'] or R[c][0]=='OMOD'
 print('dangling',bad,Counter(t for t,_ in R.values()),'same editor names',[x for x,c in Counter(v[5] for v in XP.values()).items() if c>1])
 # every shared part on every gun it fits, with every receiver: it finds its place and the reticle is on the line
 worst=[];cnt=Counter()

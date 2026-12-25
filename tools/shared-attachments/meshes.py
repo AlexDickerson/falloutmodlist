@@ -57,7 +57,7 @@ for k,m,rx,sp,sup in Mz: share(m,'C-IM_Thread_'+sp,None,k[0])
 BOX=Nif(raw(GD[1][1]))
 MAGS=[(k,m) for k,m in GD]
 for k,m in GD:
-    if 'msbs' in k[0]:
+    if 'msbs' in k[0] and 'Surefire 60' not in O[k]['full']:       # both guns have that one
         n=Nif(raw(m)); wm=[i for i,b in enumerate(n.blk) if b[0]=='NiNode' and n.name(i)=='WeaponMagazine'][0]; c=0
         for i in n.kids(wm):
             if i>=0 and not n.name(i).startswith('WeaponMagazineChild'): n.move(i,(-.02,20.65,-.7)); c+=1
