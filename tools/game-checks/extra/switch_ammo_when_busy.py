@@ -56,7 +56,12 @@ def verdict(what, seen, empty):
 @check("ammo-while-bashing", fault=shot_empty)
 def bash(game, kit):
     game.carry(game.form(*AP_AMMO), 200)
-    return verdict("bash", *pressed(game, 0.1))
+    refused = lambda: (game.log("AmmoSwitch") or "").count("keeps its ammo")
+    before = refused()
+    said = verdict("bash", *pressed(game, 0.1))
+    if refused() == before:
+        raise CantTell(f"the game never refused a reload, so B never came in the middle of a bash. {said}")
+    return said
 
 
 @check("ammo-while-throwing", fault=shot_empty)
