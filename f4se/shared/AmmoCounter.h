@@ -25,9 +25,9 @@ namespace AmmoCounter
 	// White, because the HUD tints the whole counter in its own color.
 	inline void Draw(Value& a_graphics, const Shapes::Shape& a_shape)
 	{
-		const std::array<Value, 2> fill{ Value(0xFFFFFFu), Value(1.0) };
+		const std::array<Value, 2> fill{ Value(0xFFFFFFu), Value(a_shape.alpha) };
 		a_graphics.Invoke("beginFill", fill);
-		for (const auto& contour : a_shape) {
+		for (const auto& contour : a_shape.contours) {
 			for (std::size_t i = 0; i < contour.size(); ++i) {
 				const std::array<Value, 2> point{ Value(contour[i][0]), Value(contour[i][1]) };
 				a_graphics.Invoke(i == 0 ? "moveTo" : "lineTo", point);

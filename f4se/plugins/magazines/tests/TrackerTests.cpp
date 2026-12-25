@@ -129,7 +129,7 @@ int main()
 	{
 		const auto within = [](const std::vector<Icons::Shape>& a_shapes) {
 			for (const auto& shape : a_shapes) {
-				for (const auto& contour : shape) {
+				for (const auto& contour : shape.contours) {
 					for (const auto& [x, y] : contour) {
 						if (x < Icons::LEFT || x > Icons::LEFT + Icons::WIDTH || y < Icons::TOP || y > Icons::TOP + Icons::HEIGHT) {
 							return false;
@@ -145,7 +145,7 @@ int main()
 			check(within(Icons::Draw(std::vector<double>(slots, 1.0), slots)), "the icons fit where the number was");
 		}
 		const auto shapes = Icons::Draw({ 0.25, 1.0 }, 2);
-		check(shapes[1][0][0][1] < shapes[3][0][0][1], "the fullest magazine comes first");
+		check(shapes[1].contours[0][0][1] < shapes[3].contours[0][0][1], "the fullest magazine comes first");
 	}
 	return failures;
 }

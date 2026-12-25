@@ -10,6 +10,9 @@ namespace Shapes
 	using Point = std::array<double, 2>;
 	using Contour = std::vector<Point>;
 
-	// Contours that are filled together, so that a contour inside another one is a hole.
-	using Shape = std::vector<Contour>;
+	struct Shape
+	{
+		std::vector<Contour> contours;  // filled together, so that a contour inside another one is a hole
+		double               alpha{ 1.0 };
+	};
 }

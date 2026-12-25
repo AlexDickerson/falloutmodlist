@@ -169,32 +169,29 @@ namespace
 		return std::nullopt;
 	}
 
-	// Passes the modes of the gun in hand to the HUD, which draws them on its own thread.
+	// Passes the fire mode of the gun in hand to the HUD, which draws it on its own thread.
 	namespace Hud
 	{
-		std::mutex       mutex;
-		FireModes::Modes modes;
+		std::mutex      mutex;
+		FireModes::Mode mode{ FireModes::Mode::kFixed };
 
-		FireModes::Modes GunModes()
+		FireModes::Mode GunMode()
 		{
 			const auto player = RE::PlayerCharacter::GetSingleton();
 			const auto gun = player && !loading ? EquippedGun(*player) : std::nullopt;
-			const auto weapon = gun ? gun->item.object->As<RE::TESObjectWEAP>() : nullptr;
-			if (!weapon || weapon->weaponData.type != RE::WEAPON_TYPE::kGun) {
-				return {};
+			const auto data = gun ? GunData(*gun) : nullptr;
+			if (!data || !IsSelectFire(*player, *gun)) {
+				return FireModes::Mode::kFixed;
 			}
-			const auto data = GunData(*gun);
-			const bool isAuto = IsAuto(data ? *data : weapon->weaponData);
-			const bool both = data && IsSelectFire(*player, *gun);
-			return { .semi = both || !isAuto, .full = both || isAuto, .fullSelected = isAuto };
+			return IsAuto(*data) ? FireModes::Mode::kFullAuto : FireModes::Mode::kSemiAuto;
 		}
 
 		// On the main thread, where the player's gun can be read.
-		void UpdateModes()
+		void UpdateMode()
 		{
-			const auto             now = GunModes();
+			const auto             now = GunMode();
 			const std::scoped_lock lock{ mutex };
-			modes = now;
+			mode = now;
 		}
 
 		// Runs each time the HUD updates, on the thread that may touch it.
@@ -207,21 +204,21 @@ namespace
 					return;
 				}
 
-				// Switching and equipping update the modes at once. This catches every other change.
+				// Switching and equipping update the mode at once. This catches every other change.
 				constexpr float CHECK_SECONDS{ 0.5f };
 				static float    age{ 0.0f };
 				if (age += a_seconds; age >= CHECK_SECONDS) {
 					age = 0.0f;
-					F4SE::GetTaskInterface()->AddTask(UpdateModes);
+					F4SE::GetTaskInterface()->AddTask(UpdateMode);
 				}
 
-				static const AmmoCounter::Drawing             drawing{ "ironManFireModes", "ClipCount_tf" };
-				static AmmoCounter::Refresh<FireModes::Modes> refresh;
+				static const AmmoCounter::Drawing            drawing{ "ironManFireModes", "ClipCount_tf" };
+				static AmmoCounter::Refresh<FireModes::Mode> refresh;
 
-				FireModes::Modes wanted;
+				FireModes::Mode wanted;
 				{
 					const std::scoped_lock lock{ mutex };
-					wanted = modes;
+					wanted = mode;
 				}
 				refresh.Update(*a_menu, a_seconds, wanted, [&](bool a_redraw) {
 					return drawing.Show(*a_menu, FireModes::Draw(wanted), a_redraw);
@@ -245,7 +242,7 @@ namespace
 		if (data && choice && *choice != IsAuto(*data) && IsSelectFire(*player, *gun)) {
 			SetAuto(*data, *choice);
 		}
-		Hud::UpdateModes();
+		Hud::UpdateMode();
 	}
 
 	// Not while firing: the game would end an automatic burst as if it were a single shot.
@@ -286,7 +283,7 @@ namespace
 		const bool newAuto = !IsAuto(*data);
 		SetAuto(*data, newAuto);
 		choices.Set(gun->item.object->GetFormID(), newAuto);
-		Hud::UpdateModes();
+		Hud::UpdateMode();
 
 		RE::SendHUDMessage::ShowHUDMessage(newAuto ? "Full auto" : "Semi-auto", nullptr, false, false);
 		REX::INFO("weapon {:08X} is now {}", gun->item.object->GetFormID(), newAuto ? "full auto" : "semi-auto");
@@ -387,7 +384,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 3;
+	a_info->version = 4;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
