@@ -215,6 +215,21 @@ def test_search_standing_still(rec):
     assert search(rec, {5: SOUTH}, 200) == ["PASS", "FAIL", "FAIL"]
 
 
+@pytest.mark.parametrize("until, verdict", [(200, "PASS"), (30, "FAIL")])
+def test_glimpse(rec, until, verdict):
+    steps = [(0, "place"), (2, "vanish")]
+    assert rec.run("glimpse", 112, steps, at=lambda e, t: NORTH(t) if e == 6 else None, flags=lambda e, t: "C" if e == 6 and 1 < t < until else "").judge() == [verdict]
+
+
+@pytest.mark.parametrize("until, verdict", [(20, "PASS"), (45, "FAIL"), (200, "FAIL")])
+def test_noise_alone(rec, until, verdict):
+    assert rec.run("noise", 52, [(1, "noise")], flags=lambda e, t: "C" if e == 1 and 3 < t < until else "").judge() == [verdict]
+
+
+def test_noise_nobody_heard_is_no_result(rec):
+    assert rec.run("noise", 52, [(1, "noise")]).judge() == ["NO RESULT"]
+
+
 def copies(folder, *ends):
     """A session of several copies: the shout works in the first only. Copies share the clock and the enemy IDs."""
     for i, end in enumerate(ends, 1):
