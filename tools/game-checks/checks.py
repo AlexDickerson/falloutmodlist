@@ -301,7 +301,7 @@ def m4(game, rounds=600):
 
 
 def mp5(game):
-    """It has all three modes. The M4A1 has no burst."""
+    """It has all three modes."""
     return game.hold(game.form(*MP5), game.form(*SMG_AMMO), 600)
 
 
@@ -325,7 +325,7 @@ def modes_mp5(game, kit):
 @check("recv-m4", fault=wrong_mode("full auto", "3-round burst"))
 def modes_m4(game, kit):
     m4(game)
-    return has_modes(game, "M4A1", "semi", "full auto")
+    return has_modes(game, "M4A1", "semi", "burst", "full auto")
 
 
 @check("burst-switch", fault=wrong_mode("burst", "A mode it doesn't have"),

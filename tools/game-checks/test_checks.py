@@ -67,12 +67,11 @@ class FakeSlots:
         return json.dumps({"time": self.time, "paused": len(self.menus) > 1, "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
                            "carry_weight": 175 + 10 * self.av["strength"] + 5 * self.av["endurance"] + self.av["carryweight"], "drawn": True, "gun_state": 0, "place": self.place, "gun": self.gun and gun})
 
-    # In this game, a gun is known by the last six digits of its number, and the M4A1 has no burst.
+    # In this game, a gun is known by the last six digits of its number.
     def ammo(self): return "00000FAF" if self.gun == "00000F99" else "0001F278"
 
     def next_mode(self):
         self.mode = (self.mode + 1) % 3
-        if self.gun == "00000001" and self.mode == 1: self.mode = 2
         self.write("SelectFire", f"weapon {self.gun} is now in {['Semi-auto', '3-round burst', 'Full auto'][self.mode]}")
 
     def fire(self, seconds):
