@@ -4,6 +4,8 @@ python report.py <folder with trace.tsv and EnemyAwareness.log> [--before <folde
 
 A folder that holds copy-1, copy-2 and so on, from several copies of the game, is judged as one session.
 
+A goal, which the AI isn't expected to reach yet, says REACHED or NOT YET and doesn't count as a failure.
+
 Writes results.json into the folder. Exit code 0: all passed, 1: something failed, 2: the session is incomplete.
 """
 import argparse
@@ -75,8 +77,28 @@ class Run:
     def enters(self, enemy, y, between, inward):
         """When the enemy first walks in over the line at y, between two x, in modules. inward: 1 if in is north, else -1."""
         rows, line = self.rows[enemy], y * M
-        return next((b[0] for a, b in zip(rows, rows[1:]) if (a[2] - line) * inward < 0 < (b[2] - line) * inward
+        return next((b[0] for a, b in zip(rows, rows[1:]) if (a[2] < line) != (b[2] < line) and (b[2] > a[2]) == (inward > 0)
                      and between[0] * M < (a[1] + b[1]) / 2 < between[1] * M), None)
+
+    def passes(self, enemy, door, since=0.0):
+        """Every time the enemy goes through a gap in a wall, (x0, y0, x1, y1) in modules: (time, 1 for east or north, else -1)."""
+        x0, y0, x1, y1 = (v * M for v in door)
+        out = []
+        for a, b in zip(self.rows[enemy], self.rows[enemy][1:]):
+            across, along = (1, 2) if x0 == x1 else (2, 1)          # which way the wall runs
+            line, low, high = (x0, y0, y1) if x0 == x1 else (y0, x0, x1)
+            if b[0] >= since and (a[across] < line) != (b[across] < line) and low < (a[along] + b[along]) / 2 < high:
+                out.append((b[0], 1 if b[across] > a[across] else -1))
+        return out
+
+    def shots(self, since, until):
+        """Who fired between these times."""
+        return [e for e in self.enemies if any("F" in f for t, _, _, f in self.rows[e] if since <= t <= until)]
+
+    def farthest(self, enemy):
+        """How far from its place at the start the enemy gets, in units."""
+        rows = self.rows[enemy]
+        return max(((x - rows[0][1]) ** 2 + (y - rows[0][2]) ** 2) ** 0.5 for _, x, y, _ in rows)
 
     def distance(self, enemy, since, until):
         at = [(x, y) for t, x, y, _ in self.rows[enemy] if since <= t <= until]
@@ -154,6 +176,8 @@ def judge(runs):
             # Too few usable runs is no result, not a failure of the AI.
             enough = len(valid) * 2 >= len(mine) and valid
             verdict = "NO RESULT" if not enough else "PASS" if passed >= check.share * len(valid) - 1e-9 else "FAIL"
+            if check.goal and enough:
+                verdict = "REACHED" if verdict == "PASS" else "NOT YET"
             checks.append({"check": check.text, "verdict": verdict, "passed": passed, "runs": len(valid), "needed": check.share,
                            "seen": [{"run": n, "passed": bool(ok), "what": what} for n, ok, what in seen]})
         results[name] = {"runs": len(mine), "usable": len(valid), "checks": checks}
@@ -174,7 +198,7 @@ def show(session, before=None):
             change = f"  (before: {was['verdict']} {was['passed']}/{was['runs']})" if was else ""
             lines.append(f"  {c['verdict']:9} {c['passed']}/{c['runs']}  {c['check']}{change}")
             for r in c["seen"]:
-                if not r["passed"] or c["verdict"] != "PASS":
+                if not r["passed"] or c["verdict"] not in ("PASS", "REACHED"):
                     lines.append(f"              run {r['run']}: {r['what']}")
     return "\n".join(lines)
 
