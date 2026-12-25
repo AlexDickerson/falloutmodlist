@@ -137,11 +137,14 @@ def came_in(run):
 
 
 def in_together(run):
-    """Somebody comes in through each doorway, no more than 2 s apart."""
+    """The first to come in through each doorway do so no more than 2 s apart. Later pairs can be chance."""
     entries = came_in(run)
-    gaps = [abs(a[0] - b[0]) for a in entries for b in entries if a[1] == "south" and b[1] == "north" and a[2] != b[2]]
-    counts = ", ".join(f"{sum(n == name for _, n, _ in entries)} {name}" for name in DOORWAYS)
-    return min(gaps, default=99) <= 2, f"entries: {counts}" + (f"; closest pair {min(gaps):.1f} s apart" if gaps else "")
+    first = {name: next(((t, e) for t, n, e in entries if n == name), None) for name in DOORWAYS}
+    seen = "entries: " + ", ".join(f"{sum(n == name for _, n, _ in entries)} {name}" for name in DOORWAYS)
+    if not all(first.values()):
+        return False, seen
+    (t0, e0), (t1, e1) = first.values()
+    return e0 != e1 and abs(t0 - t1) <= 2, f"{seen}; the first of each {abs(t0 - t1):.1f} s apart"
 
 
 def wait_then_push(run):
@@ -234,7 +237,7 @@ SCENARIOS = {
                         5, somebody_fights, usual=False),
     "shoot-and-hide": Scenario("Three gunshots from the front yard, in view of the corridor. Then the player slips around the corner to the south.",
                                [place(7.8, 10, 90), "wait 1", "noise 100", "wait 0.5", "noise 100", "wait 0.5", "noise 100", "wait 0.5",
-                                *move((7.7, 8), (8.4, 3), (9.6, 2.2)), "wait 45"],
+                                *move((7.7, 8), (8.4, 3), (10.5, 2.2)), "wait 45"],
                                [Check("One keeps firing while two others leave the house another way", pin_and_flank, 0.7, goal=True)],
                                5, somebody_fights, usual=False),
     "chase": Scenario("The player is seen in the corridor and runs out the back, past the screen to the empty outpost.",

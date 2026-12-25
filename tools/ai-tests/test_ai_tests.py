@@ -268,6 +268,11 @@ def test_one_doorway_after_the_other(rec):
     assert play(rec, "hole-up", {1: by_the("south", 20, 45), 2: by_the("north", 20, 30)}) == ["NOT YET", "NOT YET"]
 
 
+def test_a_late_pair_is_not_together(rec):
+    ways = {1: by_the("north", 8, 18), 2: by_the("north", 8, 30), 3: by_the("south", 8, 31)}
+    assert play(rec, "hole-up", ways)[0] == "NOT YET"
+
+
 def test_everyone_through_one_doorway(rec):
     assert play(rec, "hole-up", {1: by_the("north", 20, 31), 2: by_the("north", 20, 31)}) == ["NOT YET", "NOT YET"]
 
