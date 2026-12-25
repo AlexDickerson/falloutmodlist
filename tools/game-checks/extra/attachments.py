@@ -29,6 +29,9 @@ M4A1 = "mwiim4.esp", "000001"
 G3 = "g3family.esp", "000F99"
 AUG = "aug-a1.esp", "000FAD"
 B93R = "cwraffica.esp", "000F99"
+# Uniques are not in attachments.json.
+AUTO9 = dict(name="Auto-9", plugin="cwraffica.esp", id="000743", modes=["burst", "semi"], rounds=3,
+             receivers=[dict(mode="burst", plugin="cwraffica.esp", id="000EE2")])
 FAMAS = "giat_famas.esp", "000FF1"
 FELIN = {"stock semi": "000001", "semi": "000028", "full auto and burst": "000004"}
 # Barrels and capacitors make these automatic, and some copies come with one.
@@ -176,14 +179,62 @@ def fired(game, gun, mode, wanted):
     return game.shots(0.1), game.shots(1)
 
 
-def shooting(id, which, mode):
-    @check(id, fault=wrong_receivers)
+@contextlib.contextmanager
+def wrong_burst(game, kit):
+    """The 93R gets its burst receiver, in burst, where it should have the Semi one."""
+    faulty["guns"] = 1
+    try:
+        yield
+    finally:
+        faulty["guns"] = None
+
+
+def one_pull(game, kit, view="First"):
+    """The Beretta 93R's own single-shot animation fires three times. Its Semi receiver must still fire one round."""
+    gun = gun_of(*B93R)
+    form, held = take(game, gun)
+    game.carry(held["ammo"], 200)
+    attach(game, form, receiver(gun, "burst" if faulty["guns"] else "semi"))
+    game.hold(form)
+    if faulty["guns"]:
+        fired(game, gun, "burst", burst(gun))
+    game.view(view)
+    game.settle()
+    pulls = [game.shots(0.1) for _ in range(5)]
+    if pulls != [1] * 5:
+        raise Wrong(f"Five pulls with the 93R's Semi receiver fired {pulls}.")
+    return "Five pulls with the 93R's Semi receiver fired one round each."
+
+
+@contextlib.contextmanager
+def plain_auto9(game, kit):
+    """The Auto-9 gets its own full auto part, which carries no mode for N."""
+    right, AUTO9["receivers"][0]["id"] = AUTO9["receivers"][0]["id"], "00067D"
+    try:
+        yield
+    finally:
+        AUTO9["receivers"][0]["id"] = right
+
+
+@contextlib.contextmanager
+def semi_instead(game, kit):
+    """The gun gets its Semi receiver, because many guns come with the one for every mode already on them."""
+    right, globals()["receiver"] = receiver, lambda gun, mode: right(gun, "semi")
+    try:
+        yield
+    finally:
+        globals()["receiver"] = right
+
+
+def shooting(id, which, mode, view="First", fault=semi_instead):
+    @check(id, fault=fault)
     def run(game, kit):
-        gun = gun_of(*which)
+        gun = which if isinstance(which, dict) else gun_of(*which)
         form, held = take(game, gun)
         game.carry(held["ammo"], 400)
         attach(game, form, receiver(gun, mode))
         game.hold(form)
+        game.view(view)
         told = []
         for wanted in sorted(gives(gun, mode), reverse=True):
             tap, held = fired(game, gun, mode, wanted)
@@ -244,7 +295,7 @@ SMALL = {
 CRANKS = {2: "02C0D3", 3: "04455F", 4: "044560", 5: "0A0667", 6: "0A0668"}       # the Laser Musket's capacitors
 for n, capacitor in CRANKS.items():
     SMALL[f"musket-{n}-cranks"] = ("fallout4.esm", "01DACF"), [("fallout4.esm", capacitor)], n
-    # The sniper barrel takes 70% off.
+    # The sniper barrel takes one crank off.
     SMALL[f"musket-{n}-cranks-sniper-barrel"] = ("fallout4.esm", "01DACF"), [("fallout4.esm", capacitor), ("attachpack.esp", "0FC851")], None
 
 
@@ -307,4 +358,8 @@ if PART == 1:
     shooting("g3-both", G3, "both")
     shooting("aug-both", AUG, "both")
     shooting("93r-burst", B93R, "burst")
+    check("93r-semi", fault=wrong_burst)(one_pull)
+    check("93r-semi-third-person", fault=wrong_burst)(lambda game, kit: one_pull(game, kit, "Third"))
+    shooting("93r-burst-third-person", B93R, "burst", "Third")
+    shooting("auto9-burst", AUTO9, "burst", fault=plain_auto9)
     check("felin-sights", fault=ordinary_famas)(felin)

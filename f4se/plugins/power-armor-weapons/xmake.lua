@@ -1,13 +1,22 @@
 target("PowerArmorWeapons", function()
-    set_version("0.1.3")
+    set_version("0.2.1")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "PowerArmorWeapons",
         author = "AlexDickerson",
-        description = "Limits the listed weapons to power armor, for the player and human NPCs"
+        description = "Heavy weapons need power armor and small guns can't be used in it, for the player and human NPCs"
     })
     -- never copy into a game or mod folder as a side effect of building
     set_values("commonlib.plugin.install", false)
     add_files("src/*.cpp")
     set_pcxxheader("src/pch.h")
+end)
+
+-- The list of small guns has no game dependency, so it is tested without the game.
+target("PowerArmorWeaponsTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/*.cpp")
+    add_includedirs("src", "../../shared")
+    add_tests("default")
 end)
