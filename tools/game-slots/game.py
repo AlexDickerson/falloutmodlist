@@ -34,6 +34,7 @@ DEFAULTS = {
     "slots": 4,                 # a fifth copy runs, but then all of them drop to about 30 fps at times
     "profile": "AI Tests",      # Mod Organizer's profile for tests, never the one that is played
     "played_profile": "Simple Ammo Switch",
+    "python": "",               # pythonw.exe for the host; empty: the one next to the Python that runs this
     "stagger": 15,              # seconds between one copy running and the next start
     "pause": 75,                # seconds after Mod Organizer closed; it crashed once when started again after 11
     "quiet_minutes": 7,         # a game that records nothing for this long is stuck
@@ -267,7 +268,7 @@ class Slots:
                 continue
             files = [f for f in mod.iterdir() if f.suffix.lower() in (".esp", ".esl", ".esm")]
             for file in [*files, *mod.glob("F4SE/Plugins/*.dll")]:
-                key, stat = str(file.relative_to(base / "mods")), file.stat()
+                key, stat = file.relative_to(base / "mods").as_posix(), file.stat()
                 mark = [stat.st_size, stat.st_mtime_ns]
                 known = old.get(key)
                 if not known or known[:2] != mark:
@@ -303,9 +304,11 @@ class Slots:
         programs it started. So one host waits in there and starts copies for every thread. True if one was started."""
         if s["host"] or s["manager"] or any(p.name == MANAGER for p in processes) or self.clock() - s["closed"] < self.c["pause"]:
             return False
+        python = Path(self.c["python"] or Path(sys.executable).with_name("pythonw.exe"))
+        if "windowsapps" in str(python).lower():
+            raise Trouble("Python from the Microsoft Store can't be the host: its processes have other names. Set python in config.json to another pythonw.exe")
         before = self.selected_profile()
         s["restore"] = self.c["played_profile"] if before in ("", self.c["profile"]) else before
-        python = Path(sys.executable).with_name("pythonw.exe")
         inner = subprocess.list2cmdline([str(HERE / "game.py"), "--state", str(self.folder), "host"])
         pid = self.pc.start([self.c["manager"], "-p", self.c["profile"], "run", "-c", str(Path(self.c["loader"]).parent), "-a", inner, str(python)],
                             str(Path(self.c["manager"]).parent), detach=True)
@@ -494,14 +497,18 @@ class Slots:
         if out.exists():
             raise Trouble(f"{out} already exists; give each session its own folder")
         plans = [f.read_text(encoding="utf-8") for f in files]
+        with self.state() as (s, _):
+            slots = self.claim_of(s, name)["slots"][:len(plans)]
         out.mkdir(parents=True)
         installed = self.installed()
         (out / "installed.json").write_text(json.dumps(installed, indent=1), encoding="utf-8")
         for i, text in enumerate(plans, 1):
             (out / f"copy-{i}").mkdir()
             (out / f"copy-{i}" / "plan.txt").write_text(text, encoding="utf-8", newline="\n")
-        slots, problems = self.play(name, plans, draw_every, "finished", out, max_minutes)
-        self.collect(slots, out, began)
+        try:
+            _, problems = self.play(name, plans, draw_every, "finished", out, max_minutes)
+        finally:
+            self.collect(slots, out, began)     # also what a stopped run got to
         return problems, installed["version"]
 
     def start(self, name, visit):

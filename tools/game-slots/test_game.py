@@ -83,7 +83,7 @@ class World:
 
     def __init__(self, tmp, pc):
         self.now, self.pc, self.host = 1e9, pc, None
-        config = {"manager": str(tmp / "mo2/ModOrganizer.exe"), "loader": str(tmp / "game/f4se_loader.exe"), "logs": str(tmp / "logs")}
+        config = {"manager": str(tmp / "mo2/ModOrganizer.exe"), "loader": str(tmp / "game/f4se_loader.exe"), "logs": str(tmp / "logs"), "python": "pythonw.exe"}
         self.slots = Slots(tmp / "state", config, pc, lambda: self.now, self.sleep)
         self.tmp, self.born = tmp, {}
 
@@ -102,8 +102,6 @@ class World:
             what = self.pc.plays(copy)
             if (folder / "stop.txt").exists():
                 what = "suite\tfinished\t12:00\n"
-            if what is None:
-                continue
             (folder / "trace.tsv").write_text(what)
             if "finished" in what or "crash" in what:
                 del self.pc.all[pid]
@@ -270,14 +268,17 @@ def test_stop_all_ends_a_run(world, pc):
         normal(seconds)
         with world.slots.state() as (s, _):
             playing = bool(s["games"])
-        if playing and not rounds:
+        if playing and not rounds and (world.slots.copy(1) / "trace.tsv").exists():
             rounds.append(1)
             assert world.slots.stop_all("Alex")
             assert not pc.processes({"fallout4", "modorganizer"})
 
     world.slots.sleep = sleep
     with pytest.raises(Trouble, match="stopped all tests"):
-        world.slots.play(claim, ["p"])
+        plan = world.tmp / "plan.txt"
+        plan.write_text("p")
+        world.slots.run(claim, plan, world.tmp / "out")
+    assert (world.tmp / "out/copy-1/trace.tsv").exists()
     with pytest.raises(NotNow, match="Alex has the whole PC"):
         world.slots.claim("B", "x")
     world.now += 11 * 60
