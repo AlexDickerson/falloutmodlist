@@ -170,8 +170,8 @@ def carry(game, kit):
     with game.stats("strength", "endurance"):
         for strength, endurance in ((5, 5), (6, 5), (5, 6)):
             game.set(strength=strength, endurance=endurance)
-            near(f"Carry weight at Strength {strength} and Endurance {endurance}", game.state()["carry_weight"], 175 + 10 * strength + 5 * endurance)
-    return "Carry weight is 250 with 5 in both, 260 with one more Strength and 255 with one more Endurance."
+            near(f"Carry weight at Strength {strength} and Endurance {endurance}", game.state()["carry_weight"], 200 + 10 * strength)
+    return "Carry weight is 250 with 5 in both, 260 with one more Strength. Endurance doesn't change it."
 
 
 def slower(set):
@@ -225,10 +225,10 @@ def save(game, kit):
         for when in ("before saving", "after loading"):
             s = game.state()
             near(f"Maximum AP at Endurance 7 {when}", s["ap_max"], 120)
-            near(f"Carry weight at Strength 8 and Endurance 7 {when}", s["carry_weight"], 290)
+            near(f"Carry weight at Strength 8 {when}", s["carry_weight"], 280)
             if when == "before saving":
                 game.reload()
-    return "Maximum AP is 120 and carry weight 290 at Endurance 7 and Strength 8, before saving and after loading."
+    return "Maximum AP is 120 and carry weight 280 at Endurance 7 and Strength 8, before saving and after loading."
 
 
 # ---------------------------------------------------------------- the test kit

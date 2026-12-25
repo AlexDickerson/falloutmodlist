@@ -77,46 +77,6 @@
     },
     {
       "type": "section",
-      "text": "Carry weight"
-    },
-    {
-      "type": "slider",
-      "text": "Without Strength and Endurance",
-      "help": "What you can carry before the stats count.",
-      "id": "fBase:CarryWeight",
-      "valueOptions": {
-        "min": 0,
-        "max": 500,
-        "step": 5,
-        "sourceType": "ModSettingFloat"
-      }
-    },
-    {
-      "type": "slider",
-      "text": "Per point of Strength",
-      "help": "The base game gives 10.",
-      "id": "fPerStrength:CarryWeight",
-      "valueOptions": {
-        "min": 0,
-        "max": 50,
-        "step": 1,
-        "sourceType": "ModSettingFloat"
-      }
-    },
-    {
-      "type": "slider",
-      "text": "Per point of Endurance",
-      "help": "The base game gives nothing.",
-      "id": "fPerEndurance:CarryWeight",
-      "valueOptions": {
-        "min": 0,
-        "max": 50,
-        "step": 1,
-        "sourceType": "ModSettingFloat"
-      }
-    },
-    {
-      "type": "section",
       "text": "Enemies on the compass"
     },
     {

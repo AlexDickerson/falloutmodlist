@@ -62,10 +62,6 @@ struct Rules
 	float refillBase{ 1.0f };  // points per second, outside combat
 	float refillPerAgility{ 1.0f };
 
-	float carryBase{ 175.0f };
-	float carryPerStrength{ 10.0f };
-	float carryPerEndurance{ 5.0f };
-
 	float sprintCost{ 10.0f };             // action points per second
 	float compassPerPerception{ 10.0f };  // meters
 
@@ -81,10 +77,6 @@ struct Rules
 
 	float Pool(float a_endurance) const { return std::max(poolBase + poolPerEndurance * a_endurance, 0.0f); }
 	float Refill(float a_agility) const { return std::max(refillBase + refillPerAgility * a_agility, 0.0f); }
-	float Carry(float a_strength, float a_endurance) const
-	{
-		return std::max(carryBase + carryPerStrength * a_strength + carryPerEndurance * a_endurance, 0.0f);
-	}
 
 	float ReloadSpeed(float a_stat, float a_percent) const { return std::clamp(1.0f + (a_stat - 5.0f) * a_percent / 100.0f, 0.25f, 3.0f); }
 

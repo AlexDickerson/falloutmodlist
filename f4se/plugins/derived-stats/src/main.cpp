@@ -5,7 +5,6 @@
 
 // How 1.10.163 works out these stats, read from a disassembly of Fallout4.exe:
 //   0x65DA30 gives an actor's maximum action points, 60 + 10 x Agility.
-//   0x65DA90 gives an actor's carry weight, 200 + 10 x Strength.
 //   0xDF66C0 gives how much of a value comes back each second. For action points that is a share of the maximum (6% for
 //            humans), times 0.75 in combat, so a bigger maximum would also refill faster.
 //   Results are kept until a value they depend on changes. Every value has a list of those that depend on it, and
@@ -55,9 +54,6 @@ namespace
 		result.refillBase = Read("ActionPoints", "fRefillBase", result.refillBase, 100.0f);
 		result.refillPerAgility = Read("ActionPoints", "fRefillPerAgility", result.refillPerAgility, 100.0f);
 		result.sprintCost = Read("ActionPoints", "fSprintCost", result.sprintCost, 100.0f);
-		result.carryBase = Read("CarryWeight", "fBase", result.carryBase, 10000.0f);
-		result.carryPerStrength = Read("CarryWeight", "fPerStrength", result.carryPerStrength, 1000.0f);
-		result.carryPerEndurance = Read("CarryWeight", "fPerEndurance", result.carryPerEndurance, 1000.0f);
 		result.compassPerPerception = Read("Compass", "fPerPerception", result.compassPerPerception, 100.0f);
 		result.reloadPerAgility = Read("Reload", "fPerAgility", result.reloadPerAgility, 20.0f);
 		result.reloadPerIntelligence = Read("Reload", "fPerIntelligence", result.reloadPerIntelligence, 20.0f);
@@ -83,24 +79,6 @@ namespace
 		{
 			const auto current = IsPlayer(a_owner) ? rules.load() : nullptr;
 			return current ? current->Pool(a_owner->GetActorValue(*RE::ActorValue::GetSingleton()->endurance)) : original(a_owner, a_info);
-		}
-
-		static inline decltype(&Hook) original{ nullptr };
-	};
-
-	struct CarryWeight
-	{
-		static constexpr std::uint64_t                ID{ 740319 };
-		static constexpr std::array<std::uint8_t, 6> START{ 0x40, 0x53, 0x48, 0x83, 0xEC, 0x40 };
-
-		static float Hook(const RE::ActorValueOwner* a_owner, const RE::ActorValueInfo& a_info)
-		{
-			const auto current = IsPlayer(a_owner) ? rules.load() : nullptr;
-			if (!current) {
-				return original(a_owner, a_info);
-			}
-			const auto values = RE::ActorValue::GetSingleton();
-			return current->Carry(a_owner->GetActorValue(*values->strength), a_owner->GetActorValue(*values->endurance));
 		}
 
 		static inline decltype(&Hook) original{ nullptr };
@@ -199,13 +177,12 @@ namespace
 		Dependents endurance{ *a_values.endurance };
 		// What the game itself put there shows that the lists are where we think they are.
 		if (!endurance.Has(a_values.health) || !Dependents{ *a_values.agility }.Has(a_values.actionPoints) ||
-			!Dependents{ *a_values.strength }.Has(a_values.carryWeight) || endurance.count + 3 > Dependents::MAX) {
+			endurance.count + 2 > Dependents::MAX) {
 			REX::ERROR("the list of stats that depend on Endurance is not as expected, so nothing was changed");
 			return false;
 		}
 		endurance.Add(a_values.actionPoints);
 		endurance.Add(a_values.fatigueAPMax);
-		endurance.Add(a_values.carryWeight);
 		return true;
 	}
 
@@ -243,6 +220,8 @@ namespace
 		}
 		RE::ActorValueOwner& owner = *player;
 		owner.SetBaseActorValue(*values->endurance, owner.GetBaseActorValue(*values->endurance));
+		// Before 0.4.0 the plugin changed carry weight, and a save from then can still hold that number.
+		owner.SetBaseActorValue(*values->strength, owner.GetBaseActorValue(*values->strength));
 
 		const auto agility = owner.GetActorValue(*values->agility);
 		const auto perception = owner.GetActorValue(*values->perception);
@@ -513,9 +492,8 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 256 });
 
 	// Now, while nothing else runs these functions yet. Until Start() they do what they always did.
-	if (AsExpected<MaxActionPoints>() && AsExpected<CarryWeight>() && AsExpected<Regeneration>()) {
+	if (AsExpected<MaxActionPoints>() && AsExpected<Regeneration>()) {
 		Install<MaxActionPoints>();
-		Install<CarryWeight>();
 		Install<Regeneration>();
 		hooked = true;
 	} else {
