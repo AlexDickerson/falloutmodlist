@@ -15,7 +15,7 @@
     {
       "type": "slider",
       "text": "Reload time without a spare magazine",
-      "help": "How many times as long a reload takes when your spare magazines are used up. 1 is normal. Changes apply when you close the pause menu.",
+      "help": "How many times as long a reload takes when your spare magazines are used up. The gun goes down for the extra time. 1 is normal. Changes apply when you close the pause menu.",
       "id": "fSlowReload:Reload",
       "valueOptions": {
         "min": 1,

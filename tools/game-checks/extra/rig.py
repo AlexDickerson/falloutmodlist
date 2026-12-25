@@ -228,36 +228,33 @@ def shoot_empty(game):
 
 
 def empty_reload(game, name, seconds):
-    """How long the gun is busy with a reload from empty."""
+    """Seconds from the key until an empty gun is loaded, and whether it went down in between."""
     with film(game, name):
         states = game.watch(seconds, every=0.1, first=("!press ReadyWeapon",))
-    busy = [s["time"] for s in states if s["gun_state"] == 4]
-    if len(busy) < 3 or states[-1]["gun_state"] == 4:
-        raise CantTell("no whole reload was seen, gun states " + " ".join(str(s["gun_state"]) for s in states))
-    if not states[-1]["gun"]["loaded"]:
-        raise Wrong("The gun is still empty after the reload.")
-    return busy[-1] - busy[0]
+    loaded = [s["time"] for s in states if s["gun"] and s["gun"]["loaded"]]
+    if not loaded:
+        raise Wrong("The gun is still empty after the reload: drawn " + " ".join(str(int(s["drawn"])) for s in states)
+                    + ", gun states " + " ".join(str(s["gun_state"]) for s in states))
+    return loaded[0] - states[0]["time"], not all(s["drawn"] for s in states)
 
 
-@check("rig-slow-reload", fault=rest_first, left="Look at one slow reload: does it still look and sound right?")
+@check("rig-slow-reload", fault=rest_first, left="Watch one: does the pause feel right, and do the hands look right?")
 def slow_reload(game, kit):
     """Two spare magazines, then none, then a pause that fills them again."""
     outfit(game)
-    times = []
-    for name in "reload-1", "reload-2":
+    found = []
+    for name, seconds in ("reload-1", 5), ("reload-2", 5), ("reload-slow", 14), ("reload-after", 14):
         shoot_empty(game)
-        times.append(empty_reload(game, name, 5))
-    shoot_empty(game)
-    if swap["rest"]:
-        game.run("!wait 7")
-    slow = empty_reload(game, "reload-slow", 14)
-    shoot_empty(game)
-    game.run("!wait 7")
-    after = empty_reload(game, "reload-after", 14)
-    said = f"{times[0]:.1f} s and {times[1]:.1f} s with a spare magazine, {slow:.1f} s without one, and {after:.1f} s after a pause"
-    if not 2.6 <= slow / times[0] <= 3.4 or any(abs(t / times[0] - 1) > 0.15 for t in (times[1], after)):
-        raise Wrong(f"Only the reload without a spare magazine should take 3 times as long, but the M4A1 needs {said}.")
-    return f"An empty M4A1 reloads in {said}."
+        if name == "reload-after" or name == "reload-slow" and swap["rest"]:
+            game.run("!wait 7")
+        found.append(empty_reload(game, name, seconds))
+    times, down = zip(*found)
+    said = "{:.1f} s and {:.1f} s with a spare magazine, {:.1f} s without one, and {:.1f} s after a pause".format(*times)
+    if down != (False, False, True, False):
+        raise Wrong(f"Only without a spare magazine should the gun go down first, but it did in {down}. Loaded after {said}.")
+    if not 2.6 <= times[2] / times[0] <= 3.8 or any(abs(times[i] / times[0] - 1) > 0.15 for i in (1, 3)):
+        raise Wrong(f"Only the reload without a spare magazine should take about 3 times as long, but the M4A1 needs {said}.")
+    return f"An empty M4A1 is loaded after {said}. Without one, the gun goes down first."
 
 
 @check("rig-aid", fault=better_rig)

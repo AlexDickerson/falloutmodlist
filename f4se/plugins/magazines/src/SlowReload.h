@@ -1,59 +1,157 @@
 #pragma once
 
-#include <cmath>
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <map>
 #include <optional>
 
-// Decides the reload speed that the animations are given. Knows nothing about the game, so it is tested without it.
-//
-// The game writes that speed when a gun is taken in hand, and Derived Stats then multiplies it. So whatever was written
-// last by someone else is the normal speed, and this only divides it for as long as a reload should be slow.
+// The reload without a spare magazine: the gun goes down while loose rounds are loaded, comes up again and then reloads
+// as always. Knows nothing about the game, so it is tested without it.
 class SlowReload
 {
 public:
-	// The end of the animation comes after the gun is filled, so a new speed waits until the reload is well over.
-	static constexpr float SETTLE_SECONDS{ 0.5f };
+	using ID = std::uint32_t;
 
-	// A save can hold a slow speed from before. a_plain is what the game itself would write.
-	void Loaded() { fresh = true; }
-
-	// Once per frame with a gun in hand. a_times: how many times as long the next reload should take.
-	// Returns the speed to write, if it has to change.
-	std::optional<float> Update(float a_now, float a_plain, float a_times, bool a_reloading, float a_seconds)
+	enum class Hands
 	{
-		if (fresh) {
-			fresh = false;
-			times = 1.0f;
-			wait = SETTLE_SECONDS;
-			normal = written = a_plain;
-			return a_plain;
-		}
-		if (!Same(a_now, written)) {
-			normal = written = a_now;
-			times = 1.0f;
-			wait = SETTLE_SECONDS;  // Derived Stats may still change it
-		}
-		if (a_reloading || a_times == times) {
-			wait = SETTLE_SECONDS;
-			return std::nullopt;
-		}
-		wait -= a_seconds;
-		if (wait > 0.0f) {
-			return std::nullopt;
-		}
-		wait = SETTLE_SECONDS;
-		times = a_times;
-		written = normal / times;
-		return written;
+		kDown,
+		kMoving,
+		kUp
+	};
+
+	enum class Do
+	{
+		kNothing,
+		kLower,
+		kRaise,
+		kReload
+	};
+
+	static constexpr float RAISE_SECONDS{ 0.6f };    // about what it takes to get the gun up again
+	static constexpr float USUAL_SECONDS{ 3.0f };    // for a gun whose reload wasn't seen yet
+	static constexpr float RETRY_SECONDS{ 0.25f };   // the game can refuse a reload right after the gun is up
+	static constexpr float PATIENCE_SECONDS{ 3.0f }; // for a gun that doesn't go down, come up or reload
+
+	bool Active() const { return phase != Phase::kIdle; }
+
+	// The gun is down or about to be, so the reload key has nothing to do.
+	bool Lowered() const { return phase == Phase::kAsked || phase == Phase::kDown; }
+
+	void Stop() { phase = Phase::kIdle; }
+
+	// a_times: how many times as long as usual it should take from here until the gun is loaded.
+	void Start(ID a_weapon, bool a_empty, float a_times)
+	{
+		weapon = a_weapon;
+		phase = Phase::kAsked;
+		pause = std::max((a_times - 1.0f) * Usual(a_weapon, a_empty), RAISE_SECONDS);
+		waited = 0.0f;
+		wasDown = false;
 	}
 
-	float Times() const { return times; }
+	float Pause() const { return pause; }
+
+	// Once per frame that isn't paused.
+	Do Update(std::optional<ID> a_weapon, Hands a_hands, bool a_reloading, float a_seconds)
+	{
+		if (phase == Phase::kIdle) {
+			return Do::kNothing;
+		}
+		if (a_weapon != weapon) {
+			Stop();
+			return Do::kNothing;
+		}
+		waited += a_seconds;
+		switch (phase) {
+		case Phase::kAsked:
+			phase = Phase::kDown;
+			return Do::kLower;
+		case Phase::kDown:
+			if (a_hands == Hands::kDown) {
+				wasDown = true;
+			} else if (wasDown) {
+				Stop();  // the player drew it, to shoot what is left or to do something else
+				return Do::kNothing;
+			}
+			if (waited >= pause - RAISE_SECONDS && (wasDown || waited >= PATIENCE_SECONDS)) {
+				phase = Phase::kUp;
+				waited = 0.0f;
+				retry = 0.0f;
+				return Do::kRaise;
+			}
+			return Do::kNothing;
+		default:
+			if (a_reloading || waited > PATIENCE_SECONDS) {
+				Stop();
+				return Do::kNothing;
+			}
+			retry -= a_seconds;
+			if (a_hands == Hands::kUp && retry <= 0.0f) {
+				retry = RETRY_SECONDS;
+				return Do::kReload;
+			}
+			return Do::kNothing;
+		}
+	}
+
+	// How long reloads usually take, which depends on the gun, its parts and the player's stats.
+	void Watch(std::optional<ID> a_weapon, bool a_empty, bool a_reloading, float a_seconds)
+	{
+		if (a_reloading && a_weapon) {
+			if (!watched || watched->weapon != *a_weapon) {
+				watched = Watched{ *a_weapon, a_empty };
+			}
+			watched->seconds += a_seconds;
+			return;
+		}
+		if (watched && watched->finished && a_weapon == watched->weapon) {
+			usual[watched->weapon][watched->empty] = std::clamp(watched->seconds, 0.5f, 10.0f);
+		}
+		watched.reset();
+	}
+
+	// The gun was filled, so this reload wasn't broken off.
+	void Finished()
+	{
+		if (watched) {
+			watched->finished = true;
+		}
+	}
 
 private:
-	static bool Same(float a_left, float a_right) { return std::abs(a_left - a_right) < 0.0005f; }
+	enum class Phase
+	{
+		kIdle,
+		kAsked,
+		kDown,
+		kUp
+	};
 
-	bool  fresh{ true };
-	float normal{ 1.0f };
-	float written{ 1.0f };
-	float times{ 1.0f };
-	float wait{ SETTLE_SECONDS };
+	struct Watched
+	{
+		ID    weapon{ 0 };
+		bool  empty{ false };
+		bool  finished{ false };
+		float seconds{ 0.0f };
+	};
+
+	float Usual(ID a_weapon, bool a_empty) const
+	{
+		const auto it = usual.find(a_weapon);
+		if (it == usual.end()) {
+			return USUAL_SECONDS;
+		}
+		const auto seconds = it->second[a_empty];
+		return seconds > 0.0f ? seconds : it->second[!a_empty];
+	}
+
+	std::map<ID, std::array<float, 2>> usual;  // with rounds left and from empty, 0 if not seen
+	std::optional<Watched>             watched;
+	Phase                              phase{ Phase::kIdle };
+	ID                                 weapon{ 0 };
+	bool                               wasDown{ false };
+	float                              pause{ 0.0f };
+	float                              waited{ 0.0f };
+	float                              retry{ 0.0f };
 };

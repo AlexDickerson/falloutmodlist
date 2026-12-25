@@ -78,6 +78,7 @@ namespace
 	std::mutex mutex;
 	Settings   settings;
 	Tracker    tracker;
+	SlowReload slowReload;
 
 	// What the ammo counter should show, for the HUD's own thread. Without slots it shows the number.
 	struct Counter
@@ -95,6 +96,10 @@ namespace
 	// Set while the end of a reload animation is handled. The game fills a gun with the same function
 	// when it is drawn, and only this tells the two apart.
 	thread_local bool reloadFinished{ false };
+
+	// Set while the reload key is handled, or while an empty gun is told to reload by itself. Only those reloads can be
+	// slow: Ammo Switch asks for a reload too, and gives up on the new ammo if it is refused.
+	thread_local bool reloadAsked{ false };
 
 	// Thrown weapons sit in another equip index.
 	const RE::BGSEquipIndex& GunIndex()
@@ -196,7 +201,7 @@ namespace
 		static AutoReload autoReload;
 		{
 			const std::scoped_lock lock{ mutex };
-			if (!settings.autoReload) {
+			if (!settings.autoReload || slowReload.Active()) {
 				return;
 			}
 		}
@@ -218,53 +223,53 @@ namespace
 		const bool ready = a_player.weaponState == RE::WEAPON_STATE::kDrawn && a_player.gunState != RE::GUN_STATE::kReloading &&
 		                   ui && !ui->GetMenuOpen("VATSMenu");
 		const auto controls = RE::PlayerControls::GetSingleton();
-		if (autoReload.Update(gun, ready, a_seconds) && controls &&
-			controls->DoAction(RE::DEFAULT_OBJECT::kActionReload, RE::ActionInput::ACTIONPRIORITY::kTry)) {
+		if (!autoReload.Update(gun, ready, a_seconds) || !controls) {
+			return;
+		}
+		reloadAsked = true;
+		const bool started = controls->DoAction(RE::DEFAULT_OBJECT::kActionReload, RE::ActionInput::ACTIONPRIORITY::kTry);
+		reloadAsked = false;
+		if (started) {
 			autoReload.Started();
 			REX::INFO("gun {:08X} is empty and reloads by itself, {} rounds carried", gun->weapon, gun->carried);
 		}
 	}
 
-	std::atomic_bool speedUnknown{ true };  // after a save has loaded
-
-	// A gun whose spare magazines are used up reloads slowly. The whole animation gets slower.
-	void UpdateReloadSpeed(RE::PlayerCharacter& a_player, const std::optional<Tracker::Gun>& a_gun, float a_seconds)
+	// Lowers the gun, raises it and starts the reload, each at its time.
+	void ContinueSlowReload(RE::PlayerCharacter& a_player, float a_seconds)
 	{
-		static const RE::BSFixedString VARIABLE{ "ReloadSpeedMult" };
-		static SlowReload              slowReload;
+		using Do = SlowReload::Do;
+		using Hands = SlowReload::Hands;
 
-		if (speedUnknown.exchange(false)) {
-			slowReload.Loaded();
-		}
-		const auto item = EquippedGun(a_player);
-		const auto values = RE::ActorValue::GetSingleton();
-		if (!item || !values) {
-			return;
-		}
-		const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(item->instanceData.get());
-		const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP*>(item->object)->weaponData;
+		const auto                       equipped = EquippedGun(a_player);
+		const std::optional<Tracker::ID> weapon = equipped ? std::optional{ equipped->object->GetFormID() } : std::nullopt;
+		const bool                       reloading = a_player.gunState == RE::GUN_STATE::kReloading;
+		const auto                       hands = a_player.weaponState == RE::WEAPON_STATE::kSheathed ? Hands::kDown :
+		                                         a_player.weaponState == RE::WEAPON_STATE::kDrawn    ? Hands::kUp :
+		                                                                                               Hands::kMoving;
+		const bool                       empty = a_player.GetCurrentAmmoCount(GunIndex()) == 0;
 
-		RE::IAnimationGraphManagerHolder& graph = a_player;
-		float                             now = 0.0f;
-		if (data.type != RE::WEAPON_TYPE::kGun || !graph.GetGraphVariableFloat(VARIABLE, now)) {
-			return;
-		}
-		float times = 1.0f;
+		Do next = Do::kNothing;
 		{
 			const std::scoped_lock lock{ mutex };
-			if (a_gun && tracker.OutOfSpares(*a_gun)) {
-				times = settings.slowReload;
-			}
+			slowReload.Watch(weapon, empty, reloading, a_seconds);
+			next = slowReload.Update(weapon, hands, reloading, a_seconds);
 		}
-		const RE::ActorValueOwner& owner = a_player;
-		const auto                 plain = data.reloadSpeed * (1.0f + owner.GetActorValue(*values->weapReloadSpeedMult));
-		const auto                 before = slowReload.Times();
-		if (const auto speed = slowReload.Update(now, plain, times, a_player.gunState == RE::GUN_STATE::kReloading, a_seconds)) {
-			graph.SetGraphVariableFloat(VARIABLE, *speed);
-			if (slowReload.Times() != before) {
-				REX::INFO("gun {:08X}: reload speed {:.2f}, {}", item->object->GetFormID(), *speed,
-					slowReload.Times() != 1.0f ? "no spare magazine is left" : "back to normal");
+		switch (next) {
+		case Do::kLower:
+			a_player.DrawWeaponMagicHands(false);
+			break;
+		case Do::kRaise:
+			a_player.DrawWeaponMagicHands(true);
+			break;
+		case Do::kReload:
+			if (const auto controls = RE::PlayerControls::GetSingleton()) {
+				const bool started = controls->DoAction(RE::DEFAULT_OBJECT::kActionReload, RE::ActionInput::ACTIONPRIORITY::kTry);
+				REX::INFO("the gun is up again, reload {}", started ? "starts" : "refused");
 			}
+			break;
+		default:
+			break;
 		}
 	}
 
@@ -277,10 +282,10 @@ namespace
 			if (loading) {
 				return;
 			}
+			ContinueSlowReload(*a_player, a_delta);
 			ReloadIfEmpty(*a_player, a_delta);  // before the lock, because a reload comes back through the hooks
 
 			const auto gun = DescribeEquipped(*a_player);
-			UpdateReloadSpeed(*a_player, gun, a_delta);
 			const bool inCombat = a_player->IsInCombat();
 
 			const std::scoped_lock lock{ mutex };
@@ -327,6 +332,9 @@ namespace
 			if (!loading && a_equipIndex == GunIndex().index) {
 				if (const auto gun = Describe(*a_player, a_weapon)) {
 					const std::scoped_lock lock{ mutex };
+					if (reloadFinished) {
+						slowReload.Finished();
+					}
 					const auto             rounds = reloadFinished ? tracker.Reload(*gun) : tracker.Draw(gun->weapon, gun->ammo);
 					if (rounds) {
 						a_player->equippingAmmoCount = static_cast<std::int32_t>(*rounds);
@@ -357,12 +365,41 @@ namespace
 					if (!tracker.CanReload(*gun)) {
 						return 0;
 					}
+					if (reloadAsked && settings.slowReload > 1.0f && gun->loaded < gun->capacity && gun->carried > gun->loaded &&
+						tracker.OutOfSpares(*gun)) {
+						// Not now: the gun goes down first, and the reload is asked for again when it is up.
+						if (!slowReload.Active()) {
+							slowReload.Start(gun->weapon, gun->loaded == 0, settings.slowReload);
+							REX::INFO("gun {:08X} has no spare magazine, so it goes down for {:.1f} seconds", gun->weapon, slowReload.Pause());
+						}
+						return 0;
+					}
 				}
 			}
 			return original(a_owner, a_ammo);
 		}
 
 		static inline std::uint32_t (*original)(RE::TESObjectREFR*, const RE::TESBoundObject*){ nullptr };
+	};
+
+	// The reload key. Held down, it puts the gun away.
+	struct ReloadKey
+	{
+		static void Hook(RE::ReadyWeaponHandler* a_handler, const RE::ButtonEvent* a_event)
+		{
+			{
+				const std::scoped_lock lock{ mutex };
+				if (slowReload.Lowered()) {
+					a_handler->actionTaken = false;
+					return;  // it would bring the gun up without a reload. The trigger still does
+				}
+			}
+			const bool before = std::exchange(reloadAsked, true);
+			original(a_handler, a_event);
+			reloadAsked = before;
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
 	// The ammo counter shows carried minus loaded rounds as the reserve. This makes that the number of
@@ -565,6 +602,7 @@ namespace
 		{
 			const std::scoped_lock lock{ mutex };
 			tracker.SetState({});
+			slowReload.Stop();
 		}
 	}
 
@@ -581,6 +619,8 @@ namespace
 		REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
 		PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
 		FillGun::original = player.write_vfunc(0xEF, FillGun::Hook);
+		REL::Relocation<std::uintptr_t> key{ RE::ReadyWeaponHandler::VTABLE[0] };
+		ReloadKey::original = key.write_vfunc(0x8, ReloadKey::Hook);
 		REL::Relocation<std::uintptr_t> hud{ RE::HUDMenu::VTABLE[0] };
 		Hud::AdvanceMovie::original = hud.write_vfunc(4, Hud::AdvanceMovie::Hook);
 		REL::Relocation<std::uintptr_t> handler{ RE::VTABLE::ReloadCompleteHandler[0] };
@@ -608,7 +648,6 @@ namespace
 		case F4SE::MessagingInterface::kPostLoadGame:
 		case F4SE::MessagingInterface::kNewGame:
 			LoadSettings();
-			speedUnknown = true;
 			loading = false;
 			break;
 		default:

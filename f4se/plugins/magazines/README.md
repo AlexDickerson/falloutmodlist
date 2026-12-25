@@ -5,7 +5,7 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 - Each gun gets the spare magazines that the worn rig has pouches for. Without `Rig.dll`, or with the weapon slots off, it gets 4, or 2 if they hold more than 40 rounds. They are full as long as you carry the ammo.
 - Tracking starts with combat or with the first shot, so hidden shots count too.
 - The reload key does nothing if every spare is emptier than the magazine in the gun.
-- With no spares left, the gun reloads from loose ammo, and that takes 3 times as long. It is the same animation, slower. The factor is in the mod settings menu (MCM) under Magazines, and 1 turns it off. Guns without magazines always reload at normal speed.
+- With no spares left, the gun reloads from loose ammo, and that takes 3 times as long: it goes down, comes up again after a while and then reloads at normal speed. The trigger brings it up early, without the reload. The factor is in the mod settings menu (MCM) under Magazines, and 1 turns the wait off. Guns without magazines always reload at once.
 - A gun put away during a fight has the same rounds in it when you draw it again.
 - After 5 seconds without combat and without a shot, everything is topped up. The magazine in the gun is not; reload for that.
 - The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is one you used up in this fight. A spare your ammo can't fill isn't shown. With no spares at all, the counter shows 0. `bShowIcons=0` shows their number instead.
@@ -28,6 +28,9 @@ The base game reloads by itself. The mod [Manual Reload](https://www.nexusmods.c
 - Each ammo type of a gun has its own spares, so carrying two types doubles them.
 - Two copies of the same gun share their magazines.
 - A larger magazine attached during a fight keeps the spares at their old size until they are topped up.
+- The game's own reload of an empty gun, which Manual Reload stops, doesn't wait either.
+- Switching ammo with Ammo Switch reloads at once, even without a spare magazine for the new ammo.
+- The wait goes by how long the gun's last reload took. For a gun that wasn't reloaded since the game started, it counts on 3 seconds.
 
 ## How it works
 
@@ -37,7 +40,7 @@ The game takes a round from the inventory only when it is fired, so the plugin n
 | --- | --- |
 | `PlayerCharacter::Update` | Sees combat, shots and the gun in hand, and runs the timer |
 | `PlayerCharacter::ReloadWeapon` | Fills the gun. The game's own `equippingAmmoCount`, meant for quick keys, caps the rounds |
-| `PlayerCharacter::Update` | Also divides the animation variable `ReloadSpeedMult` while no spares are left. What the game or [Derived Stats](../derived-stats) wrote there counts as the normal speed, so Agility and Intelligence still help. A reload that has started keeps its speed |
+| `ReadyWeaponHandler::OnButtonEvent` | The reload key. Without a spare, the reload it asks for is refused and the gun is put away the way the game does it. The key does nothing until the gun is up |
 | `ReloadCompleteHandler` | Tells a finished reload from drawing a gun, which also fills it |
 | The condition for reloading | Refuses a reload to an emptier magazine. Ammo Switch hooks the same call and both run |
 | The function that feeds the ammo counter | Shows the number of spare magazines as the reserve |

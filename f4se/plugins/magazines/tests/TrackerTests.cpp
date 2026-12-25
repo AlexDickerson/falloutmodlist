@@ -220,39 +220,45 @@ int main()
 		check(!tracker.OutOfSpares(loose), "a gun without magazines never runs out of them");
 	}
 	{
+		using Do = SlowReload::Do;
+		using Hands = SlowReload::Hands;
 		constexpr float FRAME = 0.1f;
-		const auto      near = [](float a_left, float a_right) { return std::abs(a_left - a_right) < 0.001f; };
-		// The game's variable, and Derived Stats, which multiplies what the game wrote.
-		SlowReload slow;
-		float      variable = 0.33f, plain = 1.0f, derived = 0.0f;
-		const auto frames = [&](int a_count, float a_times, bool a_reloading) {
+		SlowReload      slow;
+		const auto      frames = [&](int a_count, Hands a_hands, Do a_awaited, bool a_reloading = false) {
+			int seen = 0;
 			for (int i = 0; i < a_count; ++i) {
-				if (const auto speed = slow.Update(variable, plain, a_times, a_reloading, FRAME)) {
-					variable = *speed;
-				}
-				if (near(variable, plain) || near(variable, derived)) {
-					variable = derived = plain * 1.25f;
-				}
+				seen += slow.Update(1, a_hands, a_reloading, FRAME) == a_awaited;
 			}
+			return seen;
 		};
-		frames(3, 1.0f, false);
-		check(near(variable, 1.25f), "a slow speed from a save is replaced");
-		frames(10, 3.0f, true);
-		check(near(variable, 1.25f), "nothing changes during a reload");
-		frames(3, 3.0f, false);
-		check(near(variable, 1.25f), "nor right after it");
-		frames(10, 3.0f, false);
-		check(near(variable, 1.25f / 3.0f), "then the next one is three times as slow");
-		frames(10, 1.0f, true);
-		check(near(variable, 1.25f / 3.0f), "and stays slow until it is over");
-		frames(10, 1.0f, false);
-		check(near(variable, 1.25f), "then it is normal again");
-		frames(10, 3.0f, false);
-		plain = variable = 0.8f;  // another gun
-		frames(1, 3.0f, false);
-		check(near(variable, 1.0f), "another gun starts at its own speed");
-		frames(10, 3.0f, false);
-		check(near(variable, 1.0f / 3.0f), "and is slowed from there");
+		check(frames(5, Hands::kUp, Do::kNothing) == 5, "nothing happens unless it is asked for");
+
+		for (int i = 0; i < 20; ++i) {
+			slow.Watch(1, true, true, FRAME);
+		}
+		slow.Finished();
+		slow.Watch(1, false, false, FRAME);
+		slow.Watch(1, true, true, FRAME);  // broken off, so it doesn't count
+		slow.Watch(1, true, false, FRAME);
+		slow.Start(1, true, 3.0f);
+		check(std::abs(slow.Pause() - 4.0f) < 0.01f, "a reload of 2 seconds gets a pause of 4");
+		check(slow.Update(1, Hands::kUp, false, FRAME) == Do::kLower && slow.Lowered(), "the gun goes down first");
+		check(frames(5, Hands::kMoving, Do::kNothing) == 5, "it takes a moment");
+		check(frames(20, Hands::kDown, Do::kNothing) == 20, "and stays there");
+		check(frames(10, Hands::kDown, Do::kRaise) == 1 && !slow.Lowered(), "then it comes up");
+		check(frames(4, Hands::kMoving, Do::kReload) == 0, "no reload before it is up");
+		check(frames(4, Hands::kUp, Do::kReload) == 2, "the reload is asked for again if the game refuses");
+		check(frames(1, Hands::kUp, Do::kNothing, true) == 1 && !slow.Active(), "and that was it");
+
+		slow.Start(1, false, 3.0f);
+		frames(10, Hands::kDown, Do::kNothing);
+		check(slow.Active() && frames(1, Hands::kMoving, Do::kNothing) == 1 && !slow.Active(), "a gun drawn early doesn't reload");
+		slow.Start(1, false, 3.0f);
+		check(slow.Update(2, Hands::kUp, false, FRAME) == Do::kNothing && !slow.Active(), "nor does another gun");
+		slow.Start(2, false, 2.0f);
+		check(std::abs(slow.Pause() - SlowReload::USUAL_SECONDS) < 0.01f, "a gun that wasn't reloaded yet gets a guess");
+		slow.Start(1, false, 3.0f);
+		check(frames(200, Hands::kUp, Do::kRaise) == 1 && !slow.Active(), "a gun that never goes down doesn't get stuck");
 	}
 	return failures;
 }
