@@ -6,7 +6,7 @@ import contextlib
 from checks import M4, RIFLE_AMMO, Wrong, check
 from session import CantTell
 
-SUIT = "Fallout4.esm", "181520"     # a complete suit that a Brotherhood soldier wears
+SUIT = "Fallout4.esm", "18AE55"     # what the game places where a random suit stands
 PISTOL, LMG, MINIGUN = ("Fallout4.esm", "004822"), ("mwimgolf34.esp", "000F99"), ("Fallout4.esm", "01F669")
 upside_down = {"on": False}
 
