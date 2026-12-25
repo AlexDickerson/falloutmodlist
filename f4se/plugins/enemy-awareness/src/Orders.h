@@ -21,4 +21,12 @@ namespace Orders
 	// Whether the game has taken over the enemy's latest order. Some enemies never do: those told to hold a position or
 	// to stay near something have another kind of area.
 	bool IsTaken(Awareness::Key a_enemy);
+
+	// In the middle of some fights the game stops updating an enemy's area, and the last one stays in force. This changes
+	// the area without waiting for the game, if it has let an order or the end of one lie for a moment. True if it did.
+	// Call it on the main thread, with the enemy's combat controller.
+	bool Press(void* a_controller);
+
+	// What the game says about an enemy's areas, for the log.
+	std::string Describe(void* a_controller);
 }

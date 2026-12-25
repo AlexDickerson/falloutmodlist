@@ -16,6 +16,7 @@ namespace
 		bool         changed{ false };  // the area, by this or an earlier order
 		// When the order ended. The game corrects an area only in some states, so the tiny one is widened first.
 		std::optional<float> ended;
+		float                since{ 0.0f };  // when the latest order was given
 	};
 
 	// Combat runs on several threads. Never held while calling the game.
@@ -87,6 +88,28 @@ namespace
 
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
+
+	// Parts of a combat controller.
+	constexpr std::ptrdiff_t LOCK{ 0x30 };
+	constexpr std::ptrdiff_t TARGETS{ 0x48 };
+	constexpr std::ptrdiff_t AREAS{ 0xE0 };
+	constexpr std::ptrdiff_t AREA_COUNT{ 0xF0 };
+	constexpr std::ptrdiff_t ACTIVE_AREA{ 0xF8 };
+	constexpr std::ptrdiff_t FLAGS{ 0x188 };  // the first four decide whether the areas are updated at all
+
+	bool IsStandard(void* a_area)
+	{
+		static const auto vtable = REL::ID(UpdateArea::VTABLE).address();
+		return a_area && Game::Field<std::uintptr_t>(a_area, 0) == vtable;
+	}
+
+	std::span<void*> AreasOf(void* a_controller)
+	{
+		constexpr std::uint32_t MOST{ 16 };  // more than that isn't an area list
+		const auto              areas = Game::Field<void**>(a_controller, AREAS);
+		const auto              count = Game::Field<std::uint32_t>(a_controller, AREA_COUNT);
+		return areas && count <= MOST ? std::span{ areas, count } : std::span<void*>{};
+	}
 }
 
 void Orders::Install()
@@ -109,7 +132,7 @@ void Orders::Set(const std::unordered_map<Awareness::Key, Area>& a_orders)
 	for (const auto& [key, area] : a_orders) {
 		auto& entry = orders[key];
 		if (entry.ended || entry.area.place != area.place || entry.area.radius != area.radius) {
-			entry = { area, false, entry.changed, std::nullopt };
+			entry = { area, false, entry.changed, std::nullopt, now };
 		}
 	}
 }
@@ -119,4 +142,60 @@ bool Orders::IsTaken(Awareness::Key a_enemy)
 	const std::scoped_lock lock{ mutex };
 	const auto             it = orders.find(a_enemy);
 	return it != orders.end() && it->second.taken && !it->second.ended;
+}
+
+bool Orders::Press(void* a_controller)
+{
+	constexpr float PATIENCE{ 0.75f };  // the game's own updates come every quarter to half a second
+
+	if (!a_controller) {
+		return false;
+	}
+	{
+		const float            now = RE::AITimer::fTimer();
+		const std::scoped_lock lock{ mutex };
+		const auto             it = orders.find(Game::ToKey(a_controller));
+		if (it == orders.end() || now - it->second.ended.value_or(it->second.since) < PATIENCE || (it->second.taken && !it->second.ended)) {
+			return false;
+		}
+	}
+	// The lock the game holds while it updates the areas. Never waited for: there is a next time.
+	auto&                  spin = Game::Field<RE::BSSpinLock>(a_controller, LOCK);
+	const std::unique_lock lock{ spin, std::try_to_lock };
+	if (!lock) {
+		return false;
+	}
+	for (const auto area : AreasOf(a_controller)) {
+		if (IsStandard(area)) {
+			UpdateArea::Hook(area);
+			return true;
+		}
+	}
+	return false;
+}
+
+std::string Orders::Describe(void* a_controller)
+{
+	if (!a_controller) {
+		return "no combat controller";
+	}
+	auto&                  spin = Game::Field<RE::BSSpinLock>(a_controller, LOCK);
+	const std::unique_lock lock{ spin, std::try_to_lock };
+	if (!lock) {
+		return "busy";
+	}
+	const auto active = Game::Field<void*>(a_controller, ACTIVE_AREA);
+	const auto targets = Game::Field<void*>(a_controller, TARGETS);
+	auto       text = std::format("flags {:02X} {:02X} {:02X} {:02X} {:02X}, targets {:02X} {:02X}, active area {}", Game::Field<std::uint8_t>(a_controller, FLAGS),
+		Game::Field<std::uint8_t>(a_controller, FLAGS + 1), Game::Field<std::uint8_t>(a_controller, FLAGS + 2), Game::Field<std::uint8_t>(a_controller, FLAGS + 3),
+		Game::Field<std::uint8_t>(a_controller, FLAGS + 4), targets ? Game::Field<std::uint8_t>(targets, 0x6C) : 0,
+		targets ? Game::Field<std::uint8_t>(targets, 0x6D) : 0, active ? IsStandard(active) ? "standard" : "of another kind" : "none");
+	for (const auto area : AreasOf(a_controller)) {
+		if (area) {
+			text += std::format("; {} valid {} on {} priority {} updated {:.1f} s ago every {:.2f} s", IsStandard(area) ? "standard" : "other",
+				Game::Field<std::uint8_t>(area, 0x2C), Game::Field<std::uint8_t>(area, 0x2D), Game::Field<std::int32_t>(area, 0x28),
+				RE::AITimer::fTimer() - Game::Field<float>(area, UpdateArea::UPDATED), Game::Field<float>(area, UpdateArea::INTERVAL));
+		}
+	}
+	return text;
 }

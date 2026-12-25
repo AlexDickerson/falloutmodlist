@@ -26,6 +26,7 @@ namespace Squad
 		Vec                inside;  // just past it
 		std::array<Vec, 2> stacks;  // outside beside it, out of sight from within
 		std::array<Vec, 2> posts;   // outside, with a view of it
+		std::array<Vec, 2> goals;   // inside, clear of the doorway, for those who go in
 	};
 
 	class World
@@ -212,9 +213,12 @@ namespace Squad
 		bool Stacked() const
 		{
 			for (std::size_t i = 0; i < teams.size(); ++i) {
-				if (!teams[i].members.empty() && MayPush(teams[i]) &&
-					Distance(soldiers.at(teams[i].members[0]), doorways[i].stacks[0]) > AT_STACK) {
-					return false;
+				const auto& members = teams[i].members;
+				const auto  pushing = settings.support ? members.size() : std::min<std::size_t>(members.size(), 1);
+				for (std::size_t m = 0; MayPush(teams[i]) && m < pushing; ++m) {
+					if (Distance(soldiers.at(members[m]), doorways[i].stacks[m]) > AT_STACK) {
+						return false;
+					}
 				}
 			}
 			return true;
@@ -282,7 +286,7 @@ namespace Squad
 					const bool follows = m > 0 && settings.support;
 					if (m == 0 || follows) {
 						const bool goes = phase == Phase::kPush && (m == 0 || a_now - since >= settings.followAfter);
-						order = { goes ? Job::kEnter : Job::kStack, goes ? door.inside : door.stacks[m], static_cast<int>(i), step };
+						order = { goes ? Job::kEnter : Job::kStack, goes ? door.goals[m] : door.stacks[m], static_cast<int>(i), step };
 					}
 					if (phase == Phase::kFuse && m + 1 == team.members.size() && !thrown) {
 						thrown = true;

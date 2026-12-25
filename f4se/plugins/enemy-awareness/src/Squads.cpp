@@ -43,7 +43,7 @@ namespace
 		case Job::kCover:
 			return 96.0f;
 		case Job::kEnter:
-			return 160.0f;
+			return 70.0f;
 		default:
 			return 56.0f;
 		}
@@ -334,7 +334,9 @@ namespace
 			orders[key] = { ToPoint(a_fight, a_order.place), radius };
 
 			const auto passed = now - progress.since;
-			if (!progress.arrived && left <= radius / Game::UNITS_PER_METER + 0.2f) {
+			const bool there = left <= radius / Game::UNITS_PER_METER + 0.2f &&
+			                   (a_order.job != Job::kEnter || a_fight.floor->RoomAt(a_soldier.at).id == a_fight.floor->RoomAt(a_order.place).id);
+			if (!progress.arrived && there) {
 				progress.arrived = true;
 				REX::INFO("{:08X} is there after {:.1f} s", formID, passed);
 			} else if (!progress.moved && !progress.arrived && left < progress.distance - 0.7f) {
@@ -343,7 +345,7 @@ namespace
 			}
 			if (!progress.refused && passed > 2.0f && !Orders::IsTaken(key)) {
 				progress.refused = true;
-				REX::INFO("{:08X} can't take orders: the game keeps it in another kind of area", formID);
+				REX::INFO("{:08X} can't take orders: {}", formID, Orders::Describe(a_soldier.actor->combatController));
 			}
 			progress.distance = std::max(progress.distance, left);  // some take a step back first
 			progress.left = left;
@@ -465,5 +467,12 @@ std::vector<Squads::Suspicion> Squads::Update(RE::PlayerCharacter& a_player, con
 	}
 	std::erase_if(fights, [&](const auto& a_entry) { return a_now - a_entry.second.lastSeen > 10.0f || a_entry.second.lastSeen > a_now; });
 	Orders::Set(orders);
+	for (const auto& [key, soldiers] : groups) {
+		for (const auto& soldier : soldiers) {
+			if (Orders::Press(soldier.actor->combatController)) {
+				REX::INFO("{:08X} had to be told directly: {}", soldier.member.report.formID, Orders::Describe(soldier.actor->combatController));
+			}
+		}
+	}
 	return suspicions;
 }

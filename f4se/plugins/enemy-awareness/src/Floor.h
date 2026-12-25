@@ -498,7 +498,14 @@ private:
 			return std::nullopt;
 		}
 		const auto     walk = Distances(front, a_room);
-		Squad::Doorway way{ Center(inside), {}, {} };
+		Squad::Doorway way{ Center(inside), {}, {}, {} };
+		// Two different places well past the doorway, so that nobody stops in it and the second has room to follow.
+		for (std::size_t i = 0; i < way.goals.size(); ++i) {
+			const float aside = i == 0 ? -0.7f : 0.7f;
+			const Vec   goal{ middle.x - out.x * 3.2f - out.y * aside, middle.y - out.y * 3.2f + out.x * aside };
+			const int   cell = NearestIf(goal, [&](int a_cell) { return label[a_cell] == a_room; });
+			way.goals[i] = cell < 0 ? way.inside : Center(cell);
+		}
 		// Beside the doorway: close, off its axis, and where nobody inside looks straight at them.
 		way.stacks = PickTwo(Center(front), walk, 0.0f, 4.0f, 0.9f, [&](const Vec& a_at, int a_cell) {
 			const Vec   to{ a_at.x - middle.x, a_at.y - middle.y };
