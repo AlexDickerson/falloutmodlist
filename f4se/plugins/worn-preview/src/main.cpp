@@ -794,8 +794,12 @@ namespace
 		});
 	}
 
-	void UpdateHair(RE::NiAVObject& a_body, const Slots& a_before, const Slots& a_after, const RE::TESRace& a_race)
+	// Shows the hair, ears, face and beard of the copy, except what its own headgear hides. The player's hair may still be
+	// partly hidden from headgear they no longer wear, so what the copy starts with says nothing.
+	void UpdateHair(RE::NiAVObject& a_body, const Slots& a_after, const RE::TESRace& a_race)
 	{
+		constexpr std::array FACE_SLOTS{ 0u, 1u, 2u, 16u, 17u, 18u, 19u };
+
 		static const REL::Relocation<FindSubsegment*> findSubsegment{ REL::ID(453731) };
 
 		Walk(std::addressof(a_body), [&](RE::NiAVObject& a_object) {
@@ -808,21 +812,22 @@ namespace
 				if (!segments) {
 					return;
 				}
-				for (std::size_t slot = 0; slot < SLOTS; ++slot) {
+				for (const auto slot : FACE_SLOTS) {
 					const bool hide = HidesHead(a_after, a_race, slot);
-					if (hide == HidesHead(a_before, a_race, slot)) {
-						continue;
-					}
 					for (std::uint32_t i = 0; i < segments->GetSegmentCount(); ++i) {
-						const auto found = findSubsegment(segments, i, static_cast<std::uint32_t>(slot + 30));
+						const auto found = findSubsegment(segments, i, slot + 30);
 						if (found >= 0xFF) {
 							continue;
 						}
-						if (hide) {
-							segments->DisableSegment(i, static_cast<std::uint8_t>(found), false);
-						} else {
-							segments->EnableSegment(i, static_cast<std::uint8_t>(found), false);
+						const auto part = static_cast<std::uint8_t>(found);
+						const bool shown = segments->IsEnabled(i, part);
+						// Hiding counts up and showing resets the count, so each happens only when needed.
+						if (hide && shown) {
+							segments->DisableSegment(i, part, false);
+						} else if (!hide && !shown) {
+							segments->EnableSegment(i, part, false);
 						}
+						REX::INFO("{}: the part for slot {} was {} and is {}", a_part.name.c_str(), slot + 30, shown ? "shown" : "hidden", hide ? "hidden" : "shown");
 					}
 				}
 			});
@@ -920,7 +925,7 @@ namespace
 			REX::WARN("nothing of the item could be put on");
 			return false;
 		}
-		UpdateHair(a_copy, before, after, *race);
+		UpdateHair(a_copy, after, *race);
 		return true;
 	}
 
