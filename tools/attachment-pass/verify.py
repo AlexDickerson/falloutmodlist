@@ -89,7 +89,7 @@ miss=Counter();multi=Counter();ex=defaultdict(list);tiers=Counter()
 newfit=defaultdict(set)
 for s_,m,i in newrec:
     for w in FW[s_]: newfit[w].add((NAME.lower(),i))
-modeof={'Semi':'semi','Select - Full Auto':'auto','Select - 3 Round Burst':'burst','Select - Full Auto & 3 Round Burst':'both','Full Auto':'autoonly'}
+modeof={'Semi':'semi','Select - Full Auto':'auto','Select - 3 Round Burst':'burst','Select - Full Auto & 3 Round Burst':'both','Full Auto':'autoonly','3 Round Burst':'natburst'}
 for w in GUNS:
     if uniq(w):continue
     off=defaultdict(list)

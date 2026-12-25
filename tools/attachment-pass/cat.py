@@ -12,7 +12,7 @@ PN=rx(r'\bcharms?\b|\bstickers?\b|velcro')
 PP=rx(r'\b(paint|camo|camouflage)\b|^\[?(skin|finish|camo)')
 def cat(k):
     o=O[k];a=o['apn'];f=o['full']
-    if LEG.search(a): return 'legendary'
+    if LEG.search(a) or 'Legendary_Weapon' in o['ed']: return 'legendary'
     if CHARM.search(a) or PN.search(f): return 'charm'
     if RET.search(a): return 'reticle'
     if PAINT.search(a) or PP.search(f): return 'paint'
