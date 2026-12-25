@@ -42,7 +42,7 @@ The list holds the rotary guns and heavy launchers in the modlist. Light launche
 
 `F4SE/Plugins/PowerArmorWeapons_SmallGuns.txt` says which guns are too small for power armor. It names whole families from `IronMan_GunFamilies.txt` (in the GunFamilies folder, made by `tools/gun-families`): pistols, submachine guns, rifles and shotguns. A gun with a line of its own can be `big`, `small` or `small pistol`, which is small unless a stock makes it a rifle. The game's laser, plasma and Institute guns are such pistols; for NPCs they always count as big. Light machine guns, anti-materiel rifles, energy rifles, flamers and launchers can be used.
 
-After adding gun mods, run `tools/power-armor-guns/scan.py`. It lists the guns without a family and those that fire big rounds, and what everyone who starts in power armor carries.
+After adding gun mods, run `tools/power-armor-guns/scan.py`. It lists the guns without a family and those that fire big rounds, and what everyone who starts in power armor carries. `give_lmgs.py` in the same folder gives light machine guns to the five named characters who sit in a suit with only small guns; its output is `IronManPowerArmor.esp`.
 
 ## How it works
 
