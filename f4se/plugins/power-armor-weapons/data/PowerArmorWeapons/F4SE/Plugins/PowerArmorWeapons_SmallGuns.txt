@@ -1,0 +1,64 @@
+# Guns made for human hands, which can't be used in power armor. Read when the game starts.
+# Every gun of these families in IronMan_GunFamilies.txt is small, unless it is listed as big below.
+# Guns in neither file, such as energy rifles, launchers, flamers and miniguns, can be used.
+family|pistol
+family|smg
+family|assault
+family|semi
+family|bolt
+family|shotgun
+
+# plugin|form ID in that plugin|size|name. The name is only for the reader.
+
+# Anti-materiel rifles
+ax50.esp|000F99|big|AI AX50
+combinedarmsnv.esp|0123A3|big|Barrett M82A1
+cwm82.esp|000322|big|Snake Eyes
+cwm82.esp|0005CD|big|Cobra Assault Cannon
+cwm82.esp|000742|big|Barret M82A1
+dak20mm.esp|00003A|big|The Headhunter
+dak20mm.esp|000F99|big|PTRD-41
+escape from boston - m200 intervention.esp|0000B7|big|Puncture
+escape from boston - m200 intervention.esp|000F99|big|Cheytac M200 Intervention
+rytecamr.esp|000800|big|Barrett XM109
+skb_riflesrebirth.esp|000101|big|IFAM-50
+spadia_amr.esp|000002|big|PGM Hecate II
+spadia_amr.esp|000087|big|The Classic
+spadia_amr.esp|000088|big|Tunnel Snakes Special
+t6m_payloadrifle.esp|000623|big|Intervention
+t6m_whalegun.esp|0003EE|big|M20A1 Anti-Tank Rifle
+t6m_whalegun.esp|0005DF|big|Telefrag Rifle
+t6m_whalegun.esp|000615|big|Harkonnen III
+t6m_whalegun.esp|000616|big|Whalegun
+t6m_whalegun.esp|000617|big|C115 Eraser
+t6m_whalegun.esp|000D80|big|Enola Gay
+
+# The base game's Assault Rifle, which is as big as a machine gun
+fallout4.esm|00463F|big|Assault Rifle
+
+# Pistols, unless a stock makes them rifles
+fallout4.esm|09983B|small pistol|Laser
+fallout4.esm|1633CC|small pistol|Institute
+fallout4.esm|05A665|small pistol|Institute
+fallout4.esm|100AE9|small pistol|Plasma
+
+# Small guns without a family
+cwauto5.esp|000072|small|Browning Auto-5 Gamma
+cwauto5.esp|000075|small|The Inquisitor
+cwcalico.esp|000E3C|small|Lone Star
+cwplasmadefender.esp|000ED2|small|Glock 86
+cwplasmadefender.esp|000F9D|small|Prototype PDS-987 "Patriot"
+dakenergypistol.esp|000030|small|Prototype PV-69 "Vaporizer"
+dakenergypistol.esp|000055|small|Prototype PP-77 "Pheonix"
+dakenergypistol.esp|000F9C|small|West-Tek Discharger
+dlcnukaworld.esm|007BC6|small|Acid Soaker
+dlcnukaworld.esm|007BC8|small|Thirst Zapper
+fallout4.esm|0DDB7C|small|Gamma Gun
+fallout4.esm|0FF995|small|Alien Blaster
+fallout4.esm|1025AC|small|Flare Gun
+fallout4.esm|14D09E|small|Syringer
+mw1akilo47.esp|0001CD|small|Resonant
+officersrevolver.esp|000F99|small|Officer's revolver
+sidearms of the wasteland.esp|000096|small|Wattz 1500
+sidearms of the wasteland.esp|0000A5|small|Glock 85
+sr2.esp|000004|small|Ophthalmoscope
