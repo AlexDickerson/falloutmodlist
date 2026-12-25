@@ -408,7 +408,7 @@ namespace
 			if (row) {
 				nextRow = a_now + ROW_SECONDS;
 				const auto place = PlayerPosition();
-				trace.Line("player\t{:.2f}\t{:.0f}\t{:.0f}\t{:.0f}", RunSeconds(), place.x, place.y, place.z);
+				trace.Line("player\t{:.2f}\t{:.0f}\t{:.0f}\t{:.0f}\t{:.0f}", RunSeconds(), place.x, place.y, place.z, Facing(RE::PlayerCharacter::GetSingleton()));
 			}
 			for (std::uint32_t i = 0; i < count; ++i) {
 				const auto id = Current().firstEnemy + i;
@@ -428,9 +428,17 @@ namespace
 				flags += !dead && actor->IsInCombat() ? "C" : "";
 				flags += firing[i] ? "F" : "";
 				const auto place = actor->GetPosition();
-				trace.Line("enemy\t{:.2f}\t{:X}\t{:.0f}\t{:.0f}\t{:.0f}\t{}", RunSeconds(), id, place.x, place.y, place.z, flags.empty() ? "-" : flags);
+				trace.Line("enemy\t{:.2f}\t{:X}\t{:.0f}\t{:.0f}\t{:.0f}\t{}\t{:.0f}", RunSeconds(), id, place.x, place.y, place.z,
+					flags.empty() ? "-" : flags, Facing(actor));
 				firing[i] = false;
 			}
+		}
+
+		// In degrees, 0 is north, clockwise.
+		static float Facing(const RE::Actor* a_actor)
+		{
+			const float degrees = std::fmod(a_actor->data.angle.z * 57.29578f, 360.0f);
+			return degrees < 0.0f ? degrees + 360.0f : degrees;
 		}
 
 		void SetCollision(bool a_on)
@@ -619,7 +627,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "AITestRunner";
-	a_info->version = 6;
+	a_info->version = 7;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

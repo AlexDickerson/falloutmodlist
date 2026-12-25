@@ -21,7 +21,7 @@ python game.py send 3fa91c "player.getav health" "player.additem f 10"
 python game.py stop 3fa91c --out results\health
 ```
 
-It needs AITestRunner 0.4.0 and Console Bridge 0.3.0. The character is a default one with no gear. `--copy 2` talks to the second copy of the claim.
+It needs AITestRunner 0.4.1 and Console Bridge 0.3.0. The character is a default one with no gear. `--copy 2` talks to the second copy of the claim.
 
 ## Rules it keeps
 

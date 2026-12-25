@@ -52,7 +52,7 @@ def test_player_never_goes_through_anything(name):
 def test_runs_are_shared_out(copies):
     shares = scenarios.share_out(copies)
     everything = [run for share in shares for run in share]
-    assert sorted(everything) == sorted(n for n, s in SCENARIOS.items() for _ in range(s.repeat))
+    assert sorted(everything) == sorted(n for n in scenarios.USUAL for _ in range(SCENARIOS[n].repeat))
     long = [sum(map(scenarios.seconds, share)) for share in shares]
     assert max(long) - min(long) <= max(map(scenarios.seconds, SCENARIOS))
     for name in SCENARIOS:
@@ -87,7 +87,7 @@ class Recording:
             self.trace.append(f"player\t{t:.2f}\t0\t0\t0")
             for e, spot in enumerate(SPOTS):
                 x, y = at(e, t) if at and at(e, t) else spot[1:3]
-                self.trace.append(f"enemy\t{t:.2f}\t{FIRST + e:X}\t{x * M:.0f}\t{y * M:.0f}\t0\t{(flags(e, t) if flags else '') or '-'}")
+                self.trace.append(f"enemy\t{t:.2f}\t{FIRST + e:X}\t{x * M:.0f}\t{y * M:.0f}\t0\t{(flags(e, t) if flags else '') or '-'}\t90")
         self.trace.append(f"end\t{seconds:.2f}\t{end}")
         h, m, s = clock.split(":")
         for t, e, text in log:
@@ -103,7 +103,10 @@ class Recording:
             f.write("\n".join(self.log) + "\n")
         self.session = report.evaluate(str(self.folder))
         report.show(self.session, self.session)
-        return [c["verdict"] for s in self.session["scenarios"].values() for c in s["checks"]]
+        verdicts = [c["verdict"] for s in self.session["scenarios"].values() for c in s["checks"]]
+        goals = [c.goal for name in self.session["scenarios"] for c in SCENARIOS[name].checks]
+        self.goals = [v for v, goal in zip(verdicts, goals) if goal]
+        return [v for v, goal in zip(verdicts, goals) if not goal]
 
 
 @pytest.fixture
@@ -233,6 +236,74 @@ def test_copies_are_added_up(tmp_path):
 
 def test_a_failed_copy_makes_the_session_incomplete(tmp_path):
     assert copies(tmp_path, True, False, None)["end"] == "copy 2: the game closed or crashed before the end; copy 3: recorded nothing"
+
+
+# ---------------------------------------------------------------- goals
+def test_reacting_one_by_one(rec):
+    assert rec.run("shout", 18, flags=fights(e0=1.5, e2=3.5, e3=5), log=[(3, 0, SHOUT)]).judge() and rec.goals == ["REACHED"]
+
+
+def test_reacting_all_at_once(rec):
+    assert rec.run("shout", 18, flags=fights(e0=1.5, e2=3.1, e3=3.2), log=[(3, 0, SHOUT)]).judge() and rec.goals == ["NOT YET"]
+
+
+def play(rec, name, ways, seconds=95, steps=(), flags=None):
+    rec.run(name, seconds, steps, at=lambda e, t: ways[e](t) if e in ways else None,
+            flags=flags or (lambda e, t: "C" if e < 7 and t > 3 else "")).judge()
+    assert report.show(rec.session)
+    return rec.goals
+
+
+def by_the(side, wait, enter):
+    """Up to a doorway of the control room, and in at that moment."""
+    out, inside = (6, 8) if side == "south" else (14, 12)
+    return walk((5, 8, out), (wait, 5, out), (enter - 1, 2, out), (enter + 1, 2, inside))
+
+
+def test_both_doorways_together(rec):
+    assert play(rec, "hole-up", {1: by_the("south", 8, 18), 2: by_the("north", 8, 19)}) == ["REACHED", "REACHED"]
+
+
+def test_one_doorway_after_the_other(rec):
+    assert play(rec, "hole-up", {1: by_the("south", 20, 45), 2: by_the("north", 20, 30)}) == ["NOT YET", "NOT YET"]
+
+
+def test_everyone_through_one_doorway(rec):
+    assert play(rec, "hole-up", {1: by_the("north", 20, 31), 2: by_the("north", 20, 31)}) == ["NOT YET", "NOT YET"]
+
+
+GUNSHOTS = [(1, "noise 100"), (2, "noise 100")]
+SOUTH_WAY = walk((5, 12, 5), (9, 12, 1))
+FRONT_WAY = walk((5, 12, 10), (9, 8, 10))
+
+
+def firing(who):
+    return lambda e, t: "CF" if e == who and 8 < t < 12 else "C" if e < 7 and t > 1 else ""
+
+
+def test_pin_and_flank(rec):
+    assert play(rec, "shoot-and-hide", {1: SOUTH_WAY, 2: SOUTH_WAY}, 50, GUNSHOTS, firing(6)) == ["REACHED"]
+
+
+@pytest.mark.parametrize("ways, who", [({1: FRONT_WAY, 2: FRONT_WAY}, 6), ({1: SOUTH_WAY, 2: SOUTH_WAY}, 1), ({1: SOUTH_WAY}, 6)])
+def test_no_pin_and_flank(rec, ways, who):
+    assert play(rec, "shoot-and-hide", ways, 50, GUNSHOTS, firing(who)) == ["NOT YET"]
+
+
+def test_chase(rec):
+    assert play(rec, "chase", {6: walk((5, 29, 10.4), (20, 47, 14))}) == ["REACHED"]
+
+
+def test_chase_that_stops(rec):
+    assert play(rec, "chase", {6: walk((5, 29, 10.4), (20, 42, 14))}) == ["NOT YET"]
+
+
+def test_a_goal_not_reached_is_no_failure(rec, monkeypatch, capsys):
+    rec.run("shout", 18, flags=fights(e0=1.5, e2=3.1, e3=3.2), log=[(3, 0, SHOUT)]).judge()
+    monkeypatch.setattr(sys, "argv", ["report.py", str(rec.folder)])
+    with pytest.raises(SystemExit) as end:
+        report.main()
+    assert not end.value.code and "NOT YET" in capsys.readouterr().out
 
 
 def test_needed_share(rec):
