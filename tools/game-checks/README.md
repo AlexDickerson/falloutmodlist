@@ -100,7 +100,7 @@ python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series 
 
 - It takes the window of the copy that this call started, never the screen or another window, and doesn't bring it to the front. It needs Pillow, which the Python from the Microsoft Store has on Alex's PC.
 - All pictures of guns are taken at the same spot, at noon under a clear sky, looking up at it. The files are called `<item>--<subject>--<pose>.jpg`, and `notes.txt` says for each what was in hand, with its attachments.
-- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `preview` shows an item as a container does.
+- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `reload` gives eight pictures from a reload in slow motion, `fire` six from the moment of a shot, `empty` one after the last round, and `side` one of the player in third person. `preview` shows an item as a container does.
 - `parts` are fitted first. Without them, a gun has the random attachments it comes with. `without` names attachments it must not come with, such as a scope that no other part replaces. `wear` goes over the Vault 111 Jumpsuit.
 - Exit code 0: all pictures are there. 2: someone else has the PC. 3: some are missing, and `notes.txt` says why.
 
