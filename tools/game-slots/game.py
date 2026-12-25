@@ -1,0 +1,657 @@
+"""Shares Alex's PC between threads that test in the real game. See README.md.
+
+python game.py status
+python game.py claim --as "Thread title" --for "what" [--slots 2 | --pc] [--minutes 20] [--wait 15]
+python game.py run <claim> --plan plan.txt --out results\\name [--draw-every 0]
+python game.py start <claim> --visit DebugRange        then: send <claim> "player.getav health", stop <claim>
+python game.py renew <claim> [--minutes 20]
+python game.py release <claim>
+python game.py stop-all
+
+Exit code 0: done. 1: it went wrong. 2: not now, because someone else has the PC.
+"""
+import argparse
+import contextlib
+import hashlib
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+from pc import PC, Process
+
+HERE = Path(__file__).resolve().parent
+GAME, MANAGER, LOADER = "fallout4", "modorganizer", "f4se_loader"
+BUSY = {GAME: "Fallout 4", MANAGER: "Mod Organizer", "wabbajack": "Wabbajack", "wabbajack-cli": "Wabbajack"}
+
+DEFAULTS = {
+    "slots": 4,                 # a fifth copy runs, but then all of them drop to about 30 fps at times
+    "profile": "AI Tests",      # Mod Organizer's profile for tests, never the one that is played
+    "played_profile": "Simple Ammo Switch",
+    "stagger": 15,              # seconds between one copy running and the next start
+    "pause": 30,                # seconds after Mod Organizer closed; it has crashed when started again sooner
+    "quiet_minutes": 7,         # a game that records nothing for this long is stuck
+    "ready_minutes": 6,         # until a game started with a visit has to be ready
+    "free_mb": 3000,            # with less free memory than this, tests stop
+    "quiet": [["SKKFastStartNewGame.esp", "1ED3"], ["IronManQuickStart.esp", "800"]],   # quests that take over a new game
+}
+LISTS = ("modlist.txt", "plugins.txt", "loadorder.txt")
+MOST_SLOT_MINUTES, MOST_PC_MINUTES = 45, 120
+EMPTY = {"claims": {}, "games": {}, "requests": {}, "failed": {}, "host": None, "manager": None, "loader": 0, "closed": 0, "restore": None,
+         "unsynced": False}
+
+
+class NotNow(Exception):
+    """Someone else has the PC. Exit code 2."""
+
+
+class Trouble(Exception):
+    """Exit code 1."""
+
+
+@contextlib.contextmanager
+def locked(path):
+    """One program at a time. Windows lets go by itself when a program dies."""
+    with open(path, "a+b") as f:
+        if os.name == "nt":
+            import msvcrt
+            f.seek(0)
+            for attempt in range(6):
+                try:
+                    msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)       # tries for ten seconds
+                    break
+                except OSError:
+                    if attempt == 5:
+                        raise Trouble("another call of this tool holds the lock and doesn't finish") from None
+            try:
+                yield
+            finally:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX)
+            yield
+
+
+def running(record, processes):
+    """The process that was written down as [pid, started], if it still runs."""
+    return next((p for p in processes if record and [p.pid, p.started] == list(record[:2])), None)
+
+
+class Slots:
+    def __init__(self, folder, config, pc=None, clock=time.time, sleep=time.sleep):
+        self.folder, self.c, self.pc, self.clock, self.sleep = Path(folder), {**DEFAULTS, **config}, pc or PC(), clock, sleep
+        self.tests = Path(self.c["logs"]) / "AITests"
+
+    # ------------------------------------------------------------ state
+    @contextlib.contextmanager
+    def state(self):
+        """The shared state and the processes, tidied up. Changes are saved."""
+        self.folder.mkdir(parents=True, exist_ok=True)
+        file = self.folder / "state.json"
+        with locked(self.folder / "lock"):
+            s = {**json.loads(json.dumps(EMPTY)), **(json.loads(file.read_text(encoding="utf-8")) if file.exists() else {})}
+            processes = self.pc.processes({*BUSY, LOADER, "python", "pythonw"})
+            self.tidy(s, processes)
+            yield s, processes
+            temp = file.with_suffix(".tmp")
+            temp.write_text(json.dumps(s, indent=1), encoding="utf-8")
+            os.replace(temp, file)
+
+    def tidy(self, s, processes):
+        now = self.clock()
+        # Whoever has the whole PC may have left the mod list half changed, so that claim never frees it by running out.
+        s["claims"] = {k: c for k, c in s["claims"].items() if c["until"] > now or c["pc"] and not c["waiting"] and not c.get("hold")}
+        s["requests"] = {n: r for n, r in s["requests"].items() if r["claim"] in s["claims"]}
+        s["failed"] = {n: f for n, f in s["failed"].items() if f["claim"] in s["claims"]}
+        for n, g in list(s["games"].items()):
+            game = running(g["process"], processes)
+            if game and g["claim"] not in s["claims"]:      # its claim lapsed or was given back
+                self.pc.end(game)
+            if not game:
+                del s["games"][n]
+        if s["host"] and not running(s["host"], processes):
+            # One that was only just asked for has no process yet, so its pid is 0.
+            if s["host"][0] or now - s["host"][2] > 90 or not running(s["manager"], processes):
+                s["host"] = None
+        if s["manager"] and not running(s["manager"], processes):
+            s["manager"], s["closed"] = None, now
+        if s["restore"] and not any(p.name == MANAGER for p in processes):
+            self.restore_profile(s["restore"])
+            s["restore"] = None
+
+    def others(self, s, processes):
+        """Names of busy programs that this tool didn't start."""
+        mine = {tuple(g["process"][:2]) for g in s["games"].values()}
+        manager = s["manager"] or [0, 0]
+        mine.add(tuple(manager[:2]))
+        return sorted({BUSY[p.name] for p in processes if p.name in BUSY and (p.pid, p.started) not in mine
+                       and not (p.name == MANAGER and p.parent == manager[0] != 0)
+                       and not (p.name == GAME and p.parent == s["loader"] != 0)})
+
+    def claim_of(self, s, name):
+        claim = s["claims"].get(name)
+        if not claim or claim["waiting"]:
+            raise Trouble(f"there is no claim {name}; it was released or it ran out, or someone stopped all tests")
+        return claim
+
+    # ------------------------------------------------------------ claims
+    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0):
+        self.check_minutes(minutes, pc)
+        if not 1 <= slots <= self.c["slots"]:
+            raise Trouble(f"there are {self.c['slots']} slots")
+        name, since, deadline = secrets.token_hex(3), self.clock(), self.clock() + wait * 60
+        while True:
+            with self.state() as (s, processes):
+                s["claims"].pop(name, None)
+                why, taken = self.obstacle(s, processes, slots, pc, since)
+                granted = {"who": who, "what": what, "slots": taken, "pc": pc, "waiting": bool(why),
+                           "since": since, "until": self.clock() + minutes * 60}
+                if not why:
+                    if pc:
+                        granted["lists"] = self.lists()
+                    s["claims"][name] = granted
+                    return name, granted
+                if self.clock() < deadline:
+                    # Written down so that no new slots are given out before it. Lapses if this program dies.
+                    s["claims"][name] = {**granted, "until": self.clock() + 30}
+            if self.clock() >= deadline:
+                raise NotNow(why)
+            self.sleep(5)
+
+    @staticmethod
+    def check_minutes(minutes, pc):
+        most = MOST_PC_MINUTES if pc else MOST_SLOT_MINUTES
+        if not 0 < minutes <= most:
+            raise Trouble(f"{'the whole PC' if pc else 'a slot'} can be claimed for at most {most} minutes at a time; renew it for longer")
+
+    def lists(self):
+        """What the played profile and the test profile hold, to see at the end whether only one of them changed."""
+        profiles = Path(self.c["manager"]).parent / "profiles"
+        return [hashlib.md5(b"".join((profiles / name / file).read_bytes() for file in LISTS)).hexdigest()
+                for name in (self.c["played_profile"], self.c["profile"])]
+
+    def obstacle(self, s, processes, slots, pc, since=float("inf")):
+        """Why a claim can't be granted now, or None and the slots it gets."""
+        for c in s["claims"].values():
+            if c["pc"] and c["until"] < self.clock():
+                return f"{c['who']} had the whole PC and never gave it back ({c['what']}), so the mod list needs a check first", []
+            if c["pc"] and not (pc and c["waiting"] and c["since"] > since):
+                return f"{c['who']} {'waits for' if c['waiting'] else 'has'} the whole PC: {c['what']}", []
+        if others := self.others(s, processes):
+            return f"{' and '.join(others)} is open, and not by this tool", []
+        taken = {n for c in s["claims"].values() for n in c["slots"] if not c["waiting"]} | {int(n) for n in s["games"]}
+        if pc:
+            if taken:
+                return f"{len(taken)} slots are taken", []
+            return ("Mod Organizer is still closing" if s["manager"] else None), []
+        free = [n for n in range(1, self.c["slots"] + 1) if n not in taken]
+        return (None, free[:slots]) if len(free) >= slots else (f"only {len(free)} of {self.c['slots']} slots are free", [])
+
+    def renew(self, name, minutes):
+        with self.state() as (s, _):
+            claim = self.claim_of(s, name)
+            self.check_minutes(minutes, claim["pc"])
+            claim["until"] = self.clock() + minutes * 60
+
+    def release(self, name, synced=False):
+        with self.state() as (s, processes):
+            known = s["claims"].pop(name, None)
+            if known and "lists" in known:
+                (played, test), (played_now, test_now) = known["lists"], self.lists()
+                if synced or test != test_now:
+                    s["unsynced"] = False
+                elif played != played_now:
+                    s["unsynced"] = True
+            self.tidy(s, processes)
+        if known:
+            self.settle()
+        return bool(known), s["unsynced"]
+
+    def settle(self):
+        """Once the last claim is gone, wait for Mod Organizer to close, so that its profile gets put back."""
+        for _ in range(40):
+            with self.state() as (s, _):
+                if s["claims"] or not (s["manager"] or s["restore"]):
+                    return
+            self.sleep(2)
+
+    def stop_all(self, who, minutes=10):
+        """Takes the PC from everyone. Ends the games this tool started, and no others."""
+        with self.state() as (s, processes):
+            s["claims"] = {k: c for k, c in s["claims"].items() if c["pc"] and not c["waiting"]}    # an install goes on
+            s["claims"][secrets.token_hex(3)] = {"who": who, "what": "stopped all tests", "slots": [], "pc": True, "waiting": False,
+                                                 "hold": True, "since": self.clock(), "until": self.clock() + minutes * 60}
+            self.tidy(s, processes)
+        for _ in range(40):
+            with self.state() as (s, _):
+                if not (s["games"] or s["manager"]):
+                    return True
+            self.sleep(2)
+        return False
+
+    def status(self):
+        with self.state() as (s, processes):
+            taken = {n: c for c in s["claims"].values() for n in c["slots"]}
+            return {
+                "free_slots": 0 if self.obstacle(s, processes, 1, False)[0] else self.c["slots"] - len(taken.keys() | {int(n) for n in s["games"]}),
+                "why_not": self.obstacle(s, processes, 1, False)[0],
+                "claims": [{"claim": k, **c, "until": datetime.fromtimestamp(c["until"]).strftime("%H:%M"),
+                            "overdue": c["until"] < self.clock()} for k, c in s["claims"].items()],
+                "test_profile_behind": s["unsynced"],
+                "copies_running": sorted(map(int, s["games"])),
+                "open_by_someone_else": self.others(s, processes),
+                "free_memory_mb": self.pc.free_memory(),
+                "graphics": self.pc.graphics(),
+            }
+
+    def installed(self):
+        """MD5s of the test profile's lists and of every plugin and DLL in it. Two results compare only if these match."""
+        base, cache_file = Path(self.c["manager"]).parent, self.folder / "md5.json"
+        profile = base / "profiles" / self.c["profile"]
+        try:
+            old = json.loads(cache_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            old = {}
+        cache, found = {}, {f: hashlib.md5((profile / f).read_bytes()).hexdigest() for f in LISTS}
+        for line in (profile / "modlist.txt").read_text(encoding="utf-8-sig").splitlines():
+            mod = base / "mods" / line[1:]
+            if not line.startswith("+") or not mod.is_dir():
+                continue
+            files = [f for f in mod.iterdir() if f.suffix.lower() in (".esp", ".esl", ".esm")]
+            for file in [*files, *mod.glob("F4SE/Plugins/*.dll")]:
+                key, stat = str(file.relative_to(base / "mods")), file.stat()
+                mark = [stat.st_size, stat.st_mtime_ns]
+                known = old.get(key)
+                if not known or known[:2] != mark:
+                    with open(file, "rb") as f:
+                        known = [*mark, hashlib.file_digest(f, "md5").hexdigest()]
+                cache[key] = known
+                found[key] = known[2]
+        self.folder.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(json.dumps(cache), encoding="utf-8")
+        return {"version": hashlib.md5(json.dumps(sorted(found.items())).encode()).hexdigest()[:8], "files": found}
+
+    # ------------------------------------------------------------ Mod Organizer
+    def ini(self):
+        return Path(self.c["manager"]).parent / "ModOrganizer.ini"
+
+    PROFILE = re.compile(rb"(?m)^selected_profile=(?:@ByteArray\((.*?)\)|(.*?))(?=\r?$)")
+
+    def selected_profile(self):
+        found = self.PROFILE.search(self.ini().read_bytes())
+        return (found[1] or found[2] or b"").decode("utf-8") if found else ""
+
+    def restore_profile(self, name):
+        """Mod Organizer remembers the last profile it was started with, and Alex would then play the test one."""
+        text = self.ini().read_bytes()
+        new = self.PROFILE.sub(lambda _: b"selected_profile=@ByteArray(" + name.encode("utf-8") + b")", text)
+        if new != text:
+            temp = self.ini().with_suffix(".ini.slots-tmp")
+            temp.write_bytes(new)
+            os.replace(temp, self.ini())
+
+    def ensure_host(self, s, processes):
+        """All copies have to start inside one Mod Organizer, because it runs only once and gives its files only to
+        programs it started. So one host waits in there and starts copies for every thread. True if one was started."""
+        if s["host"] or s["manager"] or any(p.name == MANAGER for p in processes) or self.clock() - s["closed"] < self.c["pause"]:
+            return False
+        before = self.selected_profile()
+        s["restore"] = self.c["played_profile"] if before in ("", self.c["profile"]) else before
+        python = Path(sys.executable).with_name("pythonw.exe")
+        inner = subprocess.list2cmdline([str(HERE / "game.py"), "--state", str(self.folder), "host"])
+        pid = self.pc.start([self.c["manager"], "-p", self.c["profile"], "run", "-c", str(Path(self.c["loader"]).parent), "-a", inner, str(python)],
+                            str(Path(self.c["manager"]).parent), detach=True)
+        started = next((p.started for p in self.pc.processes({MANAGER}) if p.pid == pid), 0)
+        s["manager"], s["host"] = [pid, started], [0, 0, self.clock()]
+        return True
+
+    def log(self, text):
+        with open(self.folder / "host.log", "a", encoding="utf-8") as f:
+            f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {text}\n")
+
+    def host(self):
+        """Runs inside Mod Organizer, until no copy has been needed for a minute."""
+        me = next(p for p in self.pc.processes({"python", "pythonw"}) if p.pid == os.getpid())
+        with self.state() as (s, _):
+            s["host"] = [me.pid, me.started, self.clock()]
+        self.log("host started")
+        next_start, used = 0, self.clock()
+        while True:
+            with self.state() as (s, processes):
+                if self.others(s, processes):
+                    # Someone opened the game by hand. They come first.
+                    self.log(f"{self.others(s, processes)} opened by someone else, so all tests stop")
+                    s["claims"] = {k: c for k, c in s["claims"].items() if c["pc"]}
+                    self.tidy(s, processes)
+                if s["games"] or s["requests"]:
+                    used = self.clock()
+                if self.clock() - used > 60 or not any(c["slots"] for c in s["claims"].values()) and not s["games"]:
+                    s["host"] = None
+                    if s["restore"]:        # and again once Mod Organizer has closed, in case it writes its own
+                        self.restore_profile(s["restore"])
+                    self.log("host ends")
+                    return
+                due = next(iter(s["requests"].items()), None) if self.clock() >= next_start else None
+                if due and self.pc.free_memory() < self.c["free_mb"] + 3000:
+                    s["failed"][due[0]] = {"claim": due[1]["claim"], "why": "the PC has too little free memory for another copy"}
+                    del s["requests"][due[0]]
+                    due = None
+            if due:
+                self.start_copy(*due)
+                next_start = self.clock() + self.c["stagger"]
+            self.sleep(1)
+
+    def start_copy(self, slot, request):
+        # Now and then a game hangs while F4SE is loaded into it, with next to no CPU time used. The reason isn't known.
+        for attempt in range(1, 4):
+            with self.state() as (s, _):
+                if slot not in s["requests"]:
+                    return                  # its claim is gone
+                loader = self.pc.start([self.c["loader"], "-forcesteamloader"], str(Path(self.c["loader"]).parent),
+                                       {"IRONMAN_COPY": slot, "IRONMAN_DRAW_EVERY": str(request["draw_every"])})
+                s["loader"] = loader
+            game, alive = None, False
+            for _ in range(40):
+                self.sleep(1)
+                game = next((p for p in self.pc.processes({GAME}) if p.parent == loader), None)
+                if game and self.pc.cpu(game.pid) > 5:
+                    alive = True
+                    break
+            with self.state() as (s, processes):
+                s["loader"] = 0
+                if alive and slot in s["requests"]:
+                    del s["requests"][slot]
+                    s["games"][slot] = {"process": [game.pid, game.started], "claim": request["claim"], "since": self.clock()}
+                    self.log(f"copy {slot} started, try {attempt}")
+                    return
+                for p in [game, *(p for p in processes if p.name == LOADER and p.pid == loader)]:
+                    if p:
+                        self.pc.end(p)
+                self.log(f"copy {slot} hung or lost its claim, try {attempt}")
+            self.sleep(5)
+        with self.state() as (s, _):
+            if s["requests"].pop(slot, None):
+                s["failed"][slot] = {"claim": request["claim"], "why": "the game hung at the start three times"}
+
+    # ------------------------------------------------------------ tests
+    def copy(self, slot):
+        return self.tests / f"copy-{slot}"
+
+    def play(self, name, plans, draw_every=1, until="finished", out=None, max_minutes=60):
+        """Starts one copy per plan and waits: until each has played its plan, or until each is ready."""
+        with self.state() as (s, processes):
+            slots = self.claim_of(s, name)["slots"]
+            if len(plans) > len(slots):
+                raise Trouble(f"{len(plans)} plans, but the claim has {len(slots)} slots")
+            if others := self.others(s, processes):
+                raise NotNow(f"{' and '.join(others)} is open, and not by this tool")
+            if s["unsynced"]:
+                raise NotNow(f"the last install changed the played profile but not {self.c['profile']}, so tests would run on an old list")
+            slots = slots[:len(plans)]
+            if busy := [n for n in slots if str(n) in s["games"] or str(n) in s["requests"]]:
+                raise Trouble(f"a copy still runs in slot {busy[0]}; stop it first")
+            for n, plan in zip(slots, plans):
+                self.copy(n).mkdir(parents=True, exist_ok=True)
+                for old in ("trace.tsv", "stop.txt"):
+                    (self.copy(n) / old).unlink(missing_ok=True)
+                (self.copy(n) / "plan.txt").write_text(plan, encoding="utf-8", newline="\n")
+                s["failed"].pop(str(n), None)
+                s["requests"][str(n)] = {"claim": name, "draw_every": draw_every}
+        began, launches, open_slots = self.clock(), 0, set(slots)
+        load = open(out / "load.csv", "w", encoding="utf-8") if out else None
+        if load:
+            load.write("time,pid,cpu_seconds,working_set_mb,private_mb,free_ram_mb,gpu_percent,vram_mb,vram_total_mb\n")
+        problems = {}
+        try:
+            while open_slots:
+                with self.state() as (s, processes):
+                    self.claim_of(s, name)["until"] = max(self.claim_of(s, name)["until"], self.clock() + 180)
+                    for n in list(open_slots):
+                        problem = self.look(s, n, until)
+                        if problem is not None:
+                            open_slots.discard(n)
+                            if problem:
+                                problems[n] = problem
+                    if any(str(n) in s["requests"] for n in open_slots):
+                        if launches < 3:
+                            launches += self.ensure_host(s, processes)
+                        elif not s["host"] and not s["manager"]:
+                            raise Trouble("Mod Organizer was started three times and never got to the game")
+                    mine = [g["process"][0] for g in s["games"].values() if g["claim"] == name]
+                if load and mine:
+                    free, graphics = self.pc.free_memory(), self.pc.graphics()
+                    for pid in mine:
+                        load.write(f"{datetime.now():%H:%M:%S},{pid},{self.pc.cpu(pid):.1f},0,0,{free},{graphics}\n")
+                    load.flush()
+                    if free < self.c["free_mb"]:
+                        raise Trouble(f"only {free} MB of memory was left")
+                if self.clock() - began > max_minutes * 60:
+                    raise Trouble(f"not finished after {max_minutes:g} minutes")
+                for n in open_slots:        # the game only takes a plan dated within the last minute
+                    with contextlib.suppress(OSError):
+                        os.utime(self.copy(n) / "plan.txt")
+                if open_slots:
+                    self.sleep(3)
+        except BaseException:
+            self.end_games(name)
+            raise
+        finally:
+            if load:
+                load.close()
+            for n in slots:                 # never leave one behind: a later start would play it
+                (self.copy(n) / "plan.txt").unlink(missing_ok=True)
+        return slots, [f"copy {i}: {problems[n]}" for i, n in enumerate(slots, 1) if n in problems]
+
+    def look(self, s, slot, until):
+        """None while a copy is on its way, "" once it is where it should be, otherwise what went wrong."""
+        key, trace = str(slot), self.copy(slot) / "trace.tsv"
+        if key in s["failed"]:
+            return s["failed"].pop(key)["why"]
+        if key in s["requests"]:
+            return None
+        text = trace.read_text(encoding="utf-8", errors="replace") if trace.exists() else ""
+        state = re.findall(r"(?m)^suite\t(finished|ready|stopped.*)", text)
+        game = s["games"].get(key)
+        if until == "ready" and game and "ready" in state:
+            return ""
+        if not game:
+            return "" if state and state[-1] == until else state[-1] if state else "the game closed or crashed before the end"
+        last = max(trace.stat().st_mtime if trace.exists() else 0, game["since"])
+        minutes = self.c["ready_minutes"] if until == "ready" else self.c["quiet_minutes"]
+        if self.clock() - (game["since"] if until == "ready" else last) > minutes * 60:
+            self.pc.end(Process(game["process"][0], 0, GAME, game["process"][1]))
+            return f"not ready after {minutes} minutes, so it was stopped" if until == "ready" else f"recorded nothing for {minutes} minutes, so it was stopped"
+        return None
+
+    def end_games(self, name):
+        with self.state() as (s, processes):
+            s["requests"] = {n: r for n, r in s["requests"].items() if r["claim"] != name}
+            for g in s["games"].values():
+                if g["claim"] == name and (game := running(g["process"], processes)):
+                    self.pc.end(game)
+
+    def collect(self, slots, out, began):
+        for i, n in enumerate(slots, 1):
+            to = out / f"copy-{i}"
+            to.mkdir(parents=True, exist_ok=True)
+            for file in [self.copy(n) / "trace.tsv", *self.copy(n).glob("*.log")]:
+                if file.exists() and file.stat().st_mtime >= began and not re.search(r"\.\d+\.log$", file.name):
+                    shutil.copy2(file, to)
+
+    def run(self, name, plan, out, draw_every=1, max_minutes=60):
+        plan, out, began = Path(plan), Path(out), self.clock()
+        files = sorted(plan.glob("plan-*.txt"), key=lambda f: int(re.search(r"\d+", f.stem)[0])) if plan.is_dir() else [plan]
+        if not files:
+            raise Trouble(f"no plan-1.txt in {plan}")
+        if out.exists():
+            raise Trouble(f"{out} already exists; give each session its own folder")
+        plans = [f.read_text(encoding="utf-8") for f in files]
+        out.mkdir(parents=True)
+        installed = self.installed()
+        (out / "installed.json").write_text(json.dumps(installed, indent=1), encoding="utf-8")
+        for i, text in enumerate(plans, 1):
+            (out / f"copy-{i}").mkdir()
+            (out / f"copy-{i}" / "plan.txt").write_text(text, encoding="utf-8", newline="\n")
+        slots, problems = self.play(name, plans, draw_every, "finished", out, max_minutes)
+        self.collect(slots, out, began)
+        return problems, installed["version"]
+
+    def start(self, name, visit):
+        with self.state() as (s, _):
+            count = len(self.claim_of(s, name)["slots"])
+        plan = f"visit coc {visit}\n" + "".join(f"quiet {plugin} {quest}\n" for plugin, quest in self.c["quiet"])
+        _, problems = self.play(name, [plan] * count, until="ready")
+        if problems:
+            self.end_games(name)
+        return problems
+
+    def slot(self, name, copy):
+        with self.state() as (s, _):
+            slots = self.claim_of(s, name)["slots"]
+            if not 1 <= copy <= len(slots) or str(slots[copy - 1]) not in s["games"]:
+                raise Trouble(f"copy {copy} of this claim isn't running")
+            return slots[copy - 1]
+
+    def send(self, name, commands, copy=1, seconds=60):
+        slot, request = self.slot(name, copy), f"slots-{secrets.token_hex(4)}"
+        box = self.copy(slot) / "ConsoleBridge"
+        if not (box / "ready.json").exists():
+            raise Trouble("this copy has no console; Console Bridge is off, or older than 0.3.0")
+        temp = box / "inbox" / f"{request}.tmp"
+        temp.write_text("\n".join(commands) + "\n", encoding="utf-8")
+        os.replace(temp, temp.with_suffix(".txt"))
+        answer, deadline = box / "outbox" / f"{request}.json", self.clock() + seconds
+        while not answer.exists():
+            if self.clock() > deadline:
+                raise Trouble(f"no answer within {seconds:g} s")
+            self.slot(name, copy)
+            self.sleep(0.5)
+        return json.loads(answer.read_text(encoding="utf-8"))
+
+    def stop(self, name, out=None):
+        """Lets the games close by themselves, so that they put their settings back, and ends those that don't."""
+        with self.state() as (s, _):
+            slots = self.claim_of(s, name)["slots"]
+            since = min((g["since"] for g in s["games"].values() if g["claim"] == name), default=self.clock())
+            mine = [n for n in slots if str(n) in s["games"]]
+            for n in mine:
+                (self.copy(n) / "stop.txt").touch()
+        for _ in range(15):
+            with self.state() as (s, _):
+                if not any(str(n) in s["games"] for n in mine):
+                    break
+            self.sleep(2)
+        else:
+            self.end_games(name)
+        if out:
+            self.collect(mine, Path(out), since - 120)
+
+
+# ---------------------------------------------------------------- command line
+def describe(status):
+    lines = [f"{status['free_slots']} slots free" + (f": {status['why_not']}" if status["why_not"] else "")]
+    if status["test_profile_behind"]:
+        lines.append("The test profile is behind the played one, so no test starts")
+    for c in status["claims"]:
+        what = "whole PC" if c["pc"] else f"slot {', '.join(map(str, c['slots']))}" if c["slots"] else "slots"
+        lines.append(f"  {c['claim']}  {what}{' (waiting)' if c['waiting'] else ''}, until {c['until']}{', OVERDUE' if c['overdue'] else ''}: {c['who']}, {c['what']}")
+    lines.append(f"Copies running: {', '.join(map(str, status['copies_running'])) or 'none'}")
+    lines.append(f"Opened by someone else: {', '.join(status['open_by_someone_else']) or 'nothing'}")
+    return "\n".join([*lines, f"Free memory: {status['free_memory_mb']} MB. GPU %, video memory used, in all: {status['graphics']}"])
+
+
+def parser():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--state", default=os.environ.get("IRONMAN_SLOTS", HERE), help="folder with config.json and the shared state")
+    sub = ap.add_subparsers(dest="do", required=True)
+    sub.add_parser("status").add_argument("--json", action="store_true")
+    p = sub.add_parser("claim")
+    p.add_argument("--as", dest="who", required=True, help="the thread's title")
+    p.add_argument("--for", dest="what", required=True)
+    p.add_argument("--slots", type=int, default=1)
+    p.add_argument("--pc", action="store_true", help="the whole PC: installs, DLL swaps, compiles")
+    p.add_argument("--minutes", type=float, default=20)
+    p.add_argument("--wait", type=float, default=0, help="minutes to wait if it isn't free")
+    for name in ("renew", "release", "run", "start", "send", "stop"):
+        p = sub.add_parser(name)
+        p.add_argument("claim")
+        if name == "renew":
+            p.add_argument("--minutes", type=float, default=20)
+        elif name == "release":
+            p.add_argument("--synced", action="store_true", help="after an install: the test profile needs no change")
+        elif name == "run":
+            p.add_argument("--plan", required=True, help="a file, or a folder with plan-1.txt, plan-2.txt, ... for several copies")
+            p.add_argument("--out", required=True)
+            p.add_argument("--draw-every", type=int, default=1, help="draw the world in every nth frame; 0: never")
+            p.add_argument("--max-minutes", type=float, default=60)
+        elif name == "start":
+            p.add_argument("--visit", required=True, help="the cell to start in, such as DebugRange")
+        elif name == "send":
+            p.add_argument("commands", nargs="+")
+            p.add_argument("--copy", type=int, default=1)
+        elif name == "stop":
+            p.add_argument("--out", help="folder for the logs")
+    sub.add_parser("stop-all").add_argument("--as", dest="who", default="Alex")
+    sub.add_parser("host", help=argparse.SUPPRESS)
+    return ap
+
+
+def main(argv=None):
+    a = parser().parse_args(argv)
+    slots = Slots(a.state, json.loads((Path(a.state) / "config.json").read_text(encoding="utf-8")))
+    if a.do == "host":
+        try:
+            slots.host()
+        except Exception as error:
+            slots.log(f"host failed: {error!r}")
+            raise
+    elif a.do == "status":
+        status = slots.status()
+        print(json.dumps(status, indent=1) if a.json else describe(status))
+    elif a.do == "claim":
+        name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait)
+        print(f"Claim {name}: {'the whole PC' if a.pc else 'slot ' + ', '.join(map(str, claim['slots']))}, for {a.minutes:g} minutes. Release it when you are done.")
+    elif a.do == "renew":
+        slots.renew(a.claim, a.minutes)
+    elif a.do == "release":
+        known, unsynced = slots.release(a.claim, a.synced)
+        print("Released." if known else "It was gone already.")
+        if unsynced:
+            print("The played profile changed and the test profile didn't, so no test starts until it is brought up to date under a --pc claim, or released with --synced.")
+    elif a.do in ("run", "start"):
+        if a.do == "run":
+            problems, version = slots.run(a.claim, a.plan, a.out, a.draw_every, a.max_minutes)
+            print(f"Recorded in {a.out}. Installed version {version}.")
+        else:
+            problems = slots.start(a.claim, a.visit)
+        if problems:
+            raise Trouble("; ".join(problems))
+        print("Finished." if a.do == "run" else "Ready.")
+    elif a.do == "send":
+        answer = slots.send(a.claim, a.commands, a.copy)
+        for r in answer["results"]:
+            print(r["error"] or r["output"].rstrip())
+        if answer["error"] or any(r["error"] for r in answer["results"]):
+            raise Trouble(answer["error"] or "a command was not run")
+    elif a.do == "stop":
+        slots.stop(a.claim, a.out)
+    elif a.do == "stop-all":
+        if not slots.stop_all(a.who):
+            raise Trouble("Mod Organizer is still open; close it by hand")
+        print("All tests are stopped, and none starts for the next 10 minutes. Starting the game or Mod Organizer keeps them away after that.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (Trouble, NotNow) as error:
+        print(f"{'Not now: ' if isinstance(error, NotNow) else ''}{error}", file=sys.stderr)
+        sys.exit(2 if isinstance(error, NotNow) else 1)

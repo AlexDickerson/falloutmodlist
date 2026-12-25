@@ -90,15 +90,15 @@ namespace
 	class Runner : public Plan::World
 	{
 	public:
-		Runner(Plan::Suite a_suite, const fs::path& a_trace) :
-			suite(std::move(a_suite)), trace(a_trace)
+		Runner(Plan::Suite a_suite, const fs::path& a_folder) :
+			suite(std::move(a_suite)), trace(a_folder / "trace.tsv"), stopFile(a_folder / "stop.txt")
 		{}
 
 		bool CanRecord() const { return static_cast<bool>(trace); }
 
 		void Tick()
 		{
-			if (stage == Stage::kTravel || stage == Stage::kReset || stage == Stage::kRun) {
+			if (stage == Stage::kTravel || stage == Stage::kReset || stage == Stage::kRun || stage == Stage::kVisit) {
 				CloseMessageBox();
 			}
 			if ((stage == Stage::kTravel || stage == Stage::kReset) && SecondsSince(described) > 15.0) {
@@ -118,6 +118,9 @@ namespace
 				break;
 			case Stage::kRun:
 				Play();
+				break;
+			case Stage::kVisit:
+				WaitForStop();
 				break;
 			case Stage::kQuit:
 				if (SecondsSince(entered) > 1.0) {
@@ -184,6 +187,7 @@ namespace
 			kTravel,
 			kReset,
 			kRun,
+			kVisit,
 			kQuit,
 			kOver
 		};
@@ -306,9 +310,14 @@ namespace
 			const auto ui = RE::UI::GetSingleton();
 			const auto player = RE::PlayerCharacter::GetSingleton();
 			const auto cell = player ? player->GetParentCell() : nullptr;
-			const bool there = cell && cell->GetFormID() == FullId(suite.cell) && player->Get3D() && !ui->GameIsPaused() &&
+			const bool there = cell && (suite.visit || cell->GetFormID() == FullId(suite.cell)) && player->Get3D() && !ui->GameIsPaused() &&
 			                   !ui->GetMenuOpen<RE::MainMenu>() && !ui->GetMenuOpen<RE::LoadingMenu>();
 			if (Settled(there, 5.0)) {
+				if (suite.visit) {
+					trace.Line("suite\tready\t{}", Situation());
+					Enter(Stage::kVisit);
+					return;
+				}
 				trace.Line("suite\tplugin\t{:08X}", FullId(0));
 				if (!player->IsGodMode()) {
 					RE::Console::ExecuteCommand("tgm");
@@ -317,6 +326,18 @@ namespace
 				StartReset();
 			} else if (SecondsSince(entered) > 180.0) {
 				GiveUp("the test cell never loaded");
+			}
+		}
+
+		// Someone else is using the console now, through Console Bridge.
+		void WaitForStop()
+		{
+			std::error_code error;
+			if (SecondsSince(entered) > 1.0) {
+				entered = Clock::now();
+				if (fs::exists(stopFile, error)) {
+					Finish("finished");
+				}
 			}
 		}
 
@@ -434,6 +455,7 @@ namespace
 
 		Plan::Suite                      suite;
 		Trace                            trace;
+		fs::path                         stopFile;
 		NoAutosaves                      autosaves;
 		Stage                            stage{ Stage::kMenu };
 		Clock::time_point                counted{ Clock::now() };
@@ -569,7 +591,7 @@ namespace
 		try {
 			auto suite = Plan::Parse(*text);
 			REX::INFO("{} runs; loaded on thread {}, data ready on thread {}", suite.runs.size(), mainThread, REX::W32::GetCurrentThreadId());
-			runner = new Runner(std::move(suite), folder / "trace.tsv");
+			runner = new Runner(std::move(suite), folder);
 		} catch (const std::exception& error) {
 			REX::ERROR("the plan can't be used: {}", error.what());
 			return;
@@ -597,7 +619,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "AITestRunner";
-	a_info->version = 5;
+	a_info->version = 6;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

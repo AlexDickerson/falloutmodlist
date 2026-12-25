@@ -25,7 +25,7 @@ namespace
 		if (result != 0 || !documents) {
 			return std::nullopt;
 		}
-		return std::filesystem::path(documents) / "My Games" / F4SE::GetSaveFolderName() / "F4SE" / "ConsoleBridge";
+		return std::filesystem::path(documents) / "My Games" / F4SE::GetSaveFolderName() / "F4SE" / Startup::CopyFolder() / "ConsoleBridge";
 	}
 
 	void Serve(Mailbox::Box a_box)
@@ -78,7 +78,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "ConsoleBridge";
-	a_info->version = 1;
+	a_info->version = 2;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

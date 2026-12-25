@@ -23,6 +23,7 @@ python report.py results\0.3.1 --before results\0.3.0
 - The mod list needs Killhouse, AITestRunner, F4SE and Enemy Awareness on. `run.ps1` starts the entry named `F4SE` in Mod Organizer; `-Executable` picks another.
 - `run.ps1` doesn't start while the game runs, and stops only a game it started, after 7 minutes without a new recorded line.
 - A session never saves. Pass `-Saves <folder>`, more than one separated by commas, to have the script check that no save file was added, changed or removed.
+- Other threads test on the same PC, so claim a slot first and run the plan with [game-slots](../game-slots), which does what `run.ps1` and `copies.ps1` do.
 - The PC can't be used for playing meanwhile. The game may need its window in front.
 
 ## Reading the result

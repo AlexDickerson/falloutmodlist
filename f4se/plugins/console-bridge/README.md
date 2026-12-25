@@ -8,6 +8,8 @@ Needs Address Library for F4SE Plugins. The log is `ConsoleBridge.log` in the F4
 
 Everything is in `Documents\My Games\Fallout4\F4SE\ConsoleBridge`.
 
+A game started as one of several copies (`IRONMAN_COPY=n`) uses `F4SE\AITests\copy-n\ConsoleBridge` instead. [tools/game-slots](../../../tools/game-slots) starts such copies and sends them commands.
+
 1. Wait for `ready.json`. It appears once the game's data is loaded, at about the main menu. It is left behind when the game closes, so check that the game is running too.
 2. Write `inbox\<id>.tmp` with one command per line, then rename it to `<id>.txt`. Lines that start with `#` are skipped. Use a new id each time.
 3. Read `outbox\<id>.json`.

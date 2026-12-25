@@ -17,6 +17,7 @@
 // enemies in place and goes through its steps one after the other:
 //
 //   course <plugin> <cell ID> <arrival x> <y> <z> <coc command>
+//   visit <coc command>               in place of course and runs: go there and stay until told to stop
 //   quiet <plugin> <quest ID>           this quest doesn't start with the new game
 //   run <name> <button ID> <first enemy ID> <last enemy ID>
 //     place <x> <y> <z> <heading>       put the player there
@@ -92,6 +93,7 @@ namespace Plan
 		std::string        travel;
 		std::vector<Quest> quiet;
 		std::vector<Run>   runs;
+		bool               visit{ false };
 	};
 
 	namespace detail
@@ -218,6 +220,9 @@ namespace Plan
 					suite.cell = words.Id();
 					suite.arrival = words.Place();
 					suite.travel = words.Rest();
+				} else if (kind == "visit") {
+					suite.visit = true;
+					suite.travel = words.Rest();
 				} else if (kind == "quiet") {
 					suite.quiet.push_back({ words.Word(), words.Id() });
 				} else if (kind == "run") {
@@ -239,6 +244,12 @@ namespace Plan
 			} catch (const std::runtime_error& error) {
 				throw std::runtime_error("line " + std::to_string(number) + ": " + error.what());
 			}
+		}
+		if (suite.visit) {
+			if (!suite.plugin.empty() || !suite.runs.empty()) {
+				throw std::runtime_error("a visit has no course and no runs");
+			}
+			return suite;
 		}
 		if (suite.plugin.empty() || suite.runs.empty()) {
 			throw std::runtime_error("the plan needs a course and at least one run");
