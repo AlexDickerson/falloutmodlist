@@ -24,6 +24,11 @@ function Get-Saves {
         Get-ChildItem $place -Recurse -File | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }
     }
 }
+# The game only takes a plan dated within the last minute, so that one left over from a killed session is ignored.
+function Wait-Poll([switch] $First) {
+    if (-not $First) { Start-Sleep -Seconds $PollSeconds }
+    try { [IO.File]::SetLastWriteTime($planFile, (Get-Date)) } catch { }    # the game has taken it
+}
 function Get-Game { Get-Process -Name Fallout4 -ErrorAction Ignore }
 
 if (Get-Game) { Write-Output 'Fallout 4 is already running, so nothing was started.'; exit 1 }
@@ -38,7 +43,7 @@ New-Item -ItemType Directory -Force $folder, $Out | Out-Null
 if (Test-Path $trace) { Remove-Item $trace }    # ours, and collected after each session
 Copy-Item $Plan (Join-Path $Out 'plan.txt')
 Copy-Item $Plan $planFile
-(Get-Item $planFile).LastWriteTime = Get-Date   # copying keeps the old date, and the game ignores an old plan
+Wait-Poll -First
 
 $problem = $null
 $started = Get-Date
@@ -46,14 +51,14 @@ try {
     Start-Process -FilePath $Mo2 -ArgumentList "`"moshortcut://:$Executable`""
     $game = $null
     while (-not $game -and ((Get-Date) - $started).TotalMinutes -lt $StartMinutes) {
-        Start-Sleep -Seconds $PollSeconds
+        Wait-Poll
         $game = Get-Game | Select-Object -First 1
     }
     if (-not $game) {
         $problem = "The game didn't start within $StartMinutes minutes."
     } else {
         while (-not $game.HasExited) {
-            Start-Sleep -Seconds $PollSeconds
+            Wait-Poll
             $last = if (Test-Path $trace) { (Get-Item $trace).LastWriteTime } else { $game.StartTime }
             if ($last -lt $game.StartTime) { $last = $game.StartTime }
             if (-not $game.HasExited -and ((Get-Date) - $last).TotalMinutes -gt $QuietMinutes) {

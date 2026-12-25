@@ -17,7 +17,6 @@ namespace
 	using Clock = std::chrono::steady_clock;
 
 	constexpr auto TICK = 50ms;
-	constexpr auto PLAN_MAX_AGE = 10min;  // an older plan is left over from a start that failed
 
 	double SecondsSince(Clock::time_point a_time) { return std::chrono::duration<double>(Clock::now() - a_time).count(); }
 
@@ -407,7 +406,7 @@ namespace
 		if (error) {
 			return std::nullopt;
 		}
-		const bool fresh = fs::file_time_type::clock::now() - written < PLAN_MAX_AGE;
+		const bool fresh = Plan::IsFresh(std::chrono::duration_cast<std::chrono::seconds>(fs::file_time_type::clock::now() - written));
 		fs::remove(taken, error);
 		fs::rename(file, taken, error);
 		if (error) {
@@ -415,7 +414,7 @@ namespace
 			return std::nullopt;
 		}
 		if (!fresh) {
-			REX::WARN("the plan is left over from an earlier start, so it is not run");
+			REX::WARN("the plan is left over from an earlier session, or dated in the future, so it is not run");
 			return std::nullopt;
 		}
 		std::ifstream input(taken, std::ios::binary);
@@ -464,7 +463,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "AITestRunner";
-	a_info->version = 1;
+	a_info->version = 2;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

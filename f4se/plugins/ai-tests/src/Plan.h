@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -234,6 +235,10 @@ namespace Plan
 		}
 		return suite;
 	}
+
+	// run.ps1 renews the plan's date every few seconds while it waits for the game. A plan that nobody renews is left over
+	// from a session that was cut short, and must not take over a normal start. Nor may one dated in the future.
+	constexpr bool IsFresh(std::chrono::seconds a_age) { return a_age >= std::chrono::seconds(-5) && a_age <= std::chrono::seconds(60); }
 
 	// Replaces {805} with the form ID that a_resolve gives for it.
 	template <class F>
