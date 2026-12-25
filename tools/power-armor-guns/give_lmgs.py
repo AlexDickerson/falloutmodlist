@@ -18,7 +18,7 @@ SWAP = {
     "DN054AtomCatPowerArmor_JohnnyD": (RAIDER_GUN, BAR),
     "DN054AtomCatPowerArmor_Duke": (RAIDER_GUN, BAR),
     "ADV015_LvlTrapperCoastBoss": (("dlccoast.esm", 0x027941), BREN),
-    "DLC04OverbossColter": (("fallout4.esm", 0x188A9C), BREN),
+    "DLC04OverbossColter": (("fallout4.esm", 0x0E0300), BREN),
 }
 ROUNDS = 90     # only for a gun that doesn't bring its own ammo to an NPC
 
