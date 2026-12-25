@@ -7,7 +7,7 @@ One key switches the gun in hand between semi-auto, burst and full auto. The ins
 - In burst, one pull of the trigger fires 3 rounds, or as many as the receiver says, whether it is tapped or held. Letting go early doesn't cut it short; an empty magazine or a reload does.
 - A gun can switch only with a select fire receiver installed. Any other gun shows "This gun has one fire mode".
 - A gun starts in full auto if its receiver has it, otherwise in burst, unless the receiver leaves it in semi-auto. The mode you pick is remembered per type of gun, not per copy, and is stored in the F4SE save file.
-- The key does nothing while the gun is holstered, firing or reloading, or while the game is paused.
+- The key does nothing while the gun is holstered, firing (for the whole burst) or reloading, or while the game is paused.
 - It only applies to the player. NPCs keep each gun's own mode.
 
 Change the key, or turn the selector off with `bShowModes=0`, in `F4SE/Plugins/SelectFire.ini`. It is read when the game starts.
