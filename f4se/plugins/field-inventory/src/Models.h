@@ -6,6 +6,9 @@ namespace Models
 {
 	std::vector<std::uint8_t> ReadGameFile(const std::string& a_path);
 
+	// The answer to a page that wants one of the game's interface files, to show the drawings in it (swf.js). Empty for other files.
+	std::string Art(std::string_view a_file);
+
 	// The path of a file as the game looks it up. Records leave the first folder out, and most model files don't.
 	std::string GamePath(std::string_view a_folder, std::string a_path);
 

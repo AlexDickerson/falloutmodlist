@@ -1,0 +1,154 @@
+#include "Figure.h"
+
+#include "Json.h"
+
+#include <set>
+
+namespace Figure
+{
+	namespace
+	{
+		constexpr std::uint32_t HAIR{ 1u << 0 | 1u << 1 };
+		constexpr std::uint32_t WHOLE_HEAD{ 1u << 2 };
+		constexpr std::uint32_t BODY{ 1u << 3 };
+
+		class Files
+		{
+		public:
+			void Add(const RE::BGSModelMaterialSwap& a_model)
+			{
+				// CommonLib's getter isn't const.
+				const auto path = const_cast<RE::BGSModelMaterialSwap&>(a_model).GetModel();
+				if (!path || !*path || !seen.insert(path).second) {
+					return;
+				}
+				models += (models.empty() ? "" : ",") + JsonText(path);
+				AddSwap(a_model.swapForm);
+			}
+
+			void AddSwap(const RE::BGSMaterialSwap* a_swap)
+			{
+				if (a_swap) {
+					swaps += std::format("{}{:08X}", swaps.empty() ? "" : ",", a_swap->GetFormID());
+				}
+			}
+
+			std::string Json() const { return std::format("\"models\":[{}],\"swaps\":\"{}\"", models, swaps); }
+
+		private:
+			std::set<std::string> seen;
+			std::string           models;
+			std::string           swaps;
+		};
+
+		bool Fits(const RE::TESObjectARMA& a_addon, const RE::TESRace* a_race)
+		{
+			return !a_race || a_addon.GetFormRace() == a_race || std::ranges::find(a_addon.additionalRaces, a_race) != a_addon.additionalRaces.end();
+		}
+
+		// What the game hangs on the body for this armor. No race means any. Parts for places in a_covered stay off.
+		void Wear(Files& a_files, const Piece& a_piece, const RE::TESRace* a_race, std::size_t a_sex, std::uint32_t a_covered)
+		{
+			const auto& data = a_piece.instance ? *static_cast<const RE::TESObjectARMO::InstanceData*>(a_piece.instance) : a_piece.armor->armorData;
+			const auto& addons = a_piece.armor->modelArray;
+			// An armor without looks to choose from has every part at the same number.
+			const bool chooses = std::ranges::any_of(addons, [&](const auto& a_entry) { return a_entry.index == data.index; });
+			for (const auto& [index, addon] : addons) {
+				if (!addon || (chooses && index != data.index) || !Fits(*addon, a_race) || (addon->bipedModelData.bipedObjectSlots & a_covered) != 0) {
+					continue;
+				}
+				const auto& own = addon->bipedModel[a_sex];
+				a_files.Add(const_cast<RE::BGSModelMaterialSwap&>(own).GetModel() && *const_cast<RE::BGSModelMaterialSwap&>(own).GetModel() ? own : addon->bipedModel[0]);
+			}
+			if (data.materialSwaps) {
+				for (const auto swap : *data.materialSwaps) {
+					a_files.AddSwap(swap);
+				}
+			}
+		}
+
+		// The models that mods bring with them. False if there are none.
+		bool AddMods(Files& a_files, const RE::BGSObjectInstanceExtra& a_parts)
+		{
+			bool any = false;
+			for (const auto& part : a_parts.GetIndexData()) {
+				const auto form = part.disabled ? nullptr : RE::TESForm::GetFormByID(part.objectID);
+				if (form && form->Is(RE::ENUM_FORM_ID::kOMOD)) {
+					const auto mod = static_cast<RE::BGSMod::Attachment::Mod*>(form);
+					any = any || (mod->GetModel() && *mod->GetModel());
+					a_files.Add(*mod);
+				}
+			}
+			return any;
+		}
+	}
+
+	std::string Person(RE::PlayerCharacter& a_player, const Piece& a_piece)
+	{
+		Files      files;
+		const auto race = a_player.GetRace();
+		const auto sex = a_player.GetSex() == RE::SEX::kFemale ? std::size_t{ 1 } : std::size_t{ 0 };
+		auto       covered = a_piece.armor->bipedModelData.bipedObjectSlots;
+
+		if ((covered & BODY) == 0 && a_player.inventoryList) {
+			for (const auto& item : a_player.inventoryList->data) {
+				const auto outfit = item.object ? item.object->As<RE::TESObjectARMO>() : nullptr;
+				if (!outfit || outfit == a_piece.armor || (outfit->bipedModelData.bipedObjectSlots & BODY) == 0) {
+					continue;
+				}
+				std::uint32_t id = 0;
+				for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++id) {
+					if (stack->IsEquipped()) {
+						Wear(files, { outfit, item.GetInstanceData(id) }, race, sex, 0);
+						covered |= outfit->bipedModelData.bipedObjectSlots;
+						break;
+					}
+				}
+				if ((covered & BODY) != 0) {
+					break;
+				}
+			}
+		}
+		if (race && race->formSkin) {
+			Wear(files, { race->formSkin, nullptr }, race, sex, covered);
+		}
+		if (const auto base = a_player.GetNPC(); base && (covered & WHOLE_HEAD) == 0) {
+			using Type = RE::BGSHeadPart::HeadPartType;
+			for (const auto part : base->GetHeadParts()) {
+				if (part && !(part->type == Type::kHair && (covered & HAIR) != 0) && part->type != Type::kMeatcaps) {
+					files.Add(*part);
+				}
+			}
+		}
+		Wear(files, a_piece, race, sex, 0);
+		return files.Json();
+	}
+
+	std::string PowerArmor(std::span<const Piece> a_pieces)
+	{
+		Files files;
+		// The frame is the skin of the race that the player turns into inside. The pieces name the human race.
+		if (const auto race = RE::TESForm::GetFormByID<RE::TESRace>(0x0001D31E); race && race->formSkin) {  // PowerArmorRace, Fallout4.esm
+			Wear(files, { race->formSkin, nullptr }, race, 0, 0);
+		}
+		for (const auto& piece : a_pieces) {
+			// What a piece looks like comes from its mods. The armor itself only has an empty model to hang them on.
+			const auto mods = piece.extra ? piece.extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
+			if (!mods || !AddMods(files, *mods)) {
+				Wear(files, piece, nullptr, 0, 0);
+			} else if (const auto swaps = piece.instance ? static_cast<const RE::TESObjectARMO::InstanceData*>(piece.instance)->materialSwaps : nullptr) {
+				for (const auto swap : *swaps) {
+					files.AddSwap(swap);
+				}
+			}
+		}
+		return files.Json();
+	}
+
+	std::string Robot(const RE::BGSObjectInstanceExtra& a_parts)
+	{
+		Files files;
+		AddMods(files, a_parts);
+		return files.Json();
+	}
+}

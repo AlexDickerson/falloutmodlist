@@ -27,7 +27,12 @@ namespace Items
 		// game doesn't show either. Hold the inventory's lock.
 		std::string Describe(RE::BGSInventoryItem& a_item, std::uint32_t a_stackID, const RE::BGSInventoryItem::Stack& a_stack) const;
 
+		// The same for something that isn't in any inventory yet, as a new one would be.
+		std::string Describe(RE::TESBoundObject& a_object) const;
+
 	private:
+		void AppendCredit(std::string& a_json, const RE::TESBoundObject& a_object) const;
+
 		RE::PlayerCharacter& player;
 		bool                 credits;
 	};

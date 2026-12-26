@@ -56,7 +56,7 @@ def bench(game):
         game.run("player.setpos x -752", f"player.setpos y {y}", "player.setangle z 0", "player.setangle x 25", "!wait 1", f"{game.form(*BENCH)}.activate player")
         for _ in range(10):
             game.run("!wait 1")
-            if "bench: opened" in said(game, since) or "own menu stays" in said(game, since):
+            if "bench: opened" in said(game, since) or "bench: the game's own" in said(game, since):
                 break
         if "ExamineMenu" in game.state()["menus"]:
             break
@@ -137,6 +137,8 @@ def opens(game, kit):
         rig().picture(game, "bench-open")
     if not now["now"] or not now["guns"] or len(now["slots"]) < 3 or not now["mods"]:
         raise Wrong(f"The page shows {len(now['guns'])} guns, {len(now['slots'])} slots and {len(now['mods'])} mods.")
+    if len(now["guns"]) != 1:
+        raise Wrong(f"The player has one gun, but the page lists {len(now['guns'])}: {', '.join(g['name'] for g in now['guns'][:5])}.")
     if deaf["stuck"]:
         raise Wrong("Tab doesn't leave the workbench.")
     game.run("!wait 2")

@@ -15,8 +15,8 @@ namespace Attachments
 	// The sorted attachments of a stack, which is how the weapon slots know a gun.
 	std::vector<std::uint32_t> SortedParts(const RE::ExtraDataList* a_extra);
 
-	// What another part would change about a gun, as [label, text] pairs. For a gun in the inventory, whose lock the caller holds.
-	std::string Changes(const RE::TESObjectWEAP& a_gun, const RE::BGSInventoryItem& a_item, std::uint32_t a_stackID, const RE::BGSMod::Attachment::Mod& a_new);
+	// What another part would change about a gun or a piece of armor, as [label, text] pairs. The caller holds the inventory's lock.
+	std::string Changes(const RE::BGSInventoryItem& a_item, std::uint32_t a_stackID, const RE::BGSMod::Attachment::Mod& a_new);
 
 	struct Result
 	{

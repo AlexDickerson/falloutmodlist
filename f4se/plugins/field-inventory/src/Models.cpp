@@ -147,6 +147,17 @@ namespace
 
 namespace Models
 {
+	std::string Art(std::string_view a_file)
+	{
+		if (!a_file.ends_with(".swf")) {
+			return {};
+		}
+		const auto file = ReadGameFile(GamePath("interface\\", std::string{ a_file }));
+		REX::INFO("drawing {}: {} bytes", a_file, file.size());
+		// Without the file the page leaves the drawing out.
+		return std::format("{{\"name\":{},\"file\":\"{}\"}}", JsonText(a_file), Base64(file.data(), file.size()));
+	}
+
 	std::vector<std::uint8_t> ReadGameFile(const std::string& a_path)
 	{
 		const auto drain = [](RE::BSResourceNiBinaryStream& a_stream) {
@@ -189,6 +200,9 @@ namespace Models
 		std::size_t               pale = 0;
 		std::size_t               shapes = 0;
 		std::size_t               hidden = 0;
+		const auto                asked = a_text;
+		const bool                worn = a_text.starts_with('*');
+		a_text.remove_prefix(worn);
 		const auto                split = a_text.find('>');
 		const auto                rest = split == a_text.npos ? std::string_view{} : a_text.substr(split + 1);
 		const auto                changes = ReadSwaps(rest.substr(0, rest.find('>')));
@@ -220,7 +234,8 @@ namespace Models
 					REX::WARN("model {} can't be put in its pose", file);
 				}
 			}
-			auto part = Parts::ReadModel(model);
+			const bool settled = worn && Parts::Settle(model);
+			auto       part = Parts::ReadModel(model);
 			if (!part) {
 				REX::WARN("model {} can't be read", file);
 				continue;
@@ -283,7 +298,7 @@ namespace Models
 				return true;
 			});
 			hidden += gone;
-			if (gone || changed) {
+			if (gone || changed || settled) {
 				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(model));
 				if (Store("meshes\\" + name, model)) {
 					file = name;
@@ -308,7 +323,7 @@ namespace Models
 		}
 		const auto fill = Parts::Filled(parts);
 		auto       json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f}}}",
-			JsonText(a_text), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across);
+			JsonText(asked), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across);
 		REX::INFO("models: {} parts, {} pale, {} hidden, {} materials swapped, fills {:.2f} x {:.2f}, {} ms, {}", shapes, pale, hidden, std::ranges::count(swaps, '|'), fill.along, fill.across,
 			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), list);
 		return json;
