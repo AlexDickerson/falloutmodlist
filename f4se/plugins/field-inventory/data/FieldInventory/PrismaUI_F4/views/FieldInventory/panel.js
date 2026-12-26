@@ -326,13 +326,16 @@
 
   function goTo(name) {
     if (name === page) return;
-    if (name === "rig") { actions.rig(); return; }
+    // Without the rig's data its plugin has its own screen.
+    if (name === "rig" && !data.rigPage) { actions.rig(); return; }
     if (name === "attachments") { actions.attach(); return; }
+    var changed = page === "rig";  // it may have used up a pouch or put a rig on
     dropping = 0;
     leave(name);
     drawPages();
+    if (changed) call("gameRefresh");
     if (page === "inventory") draw();
-    else { hideModels(); drawPage(); call("gameTab", page); }
+    else { hideModels(); drawPage(); if (page === "rig") call("gameRigState"); else call("gameTab", page); }
   }
   function goToTab(by) {
     var at = TABS.indexOf(tabOf(page)) + by;
@@ -341,7 +344,8 @@
   // Puts another page in place of this one. What was chosen on it is forgotten.
   function leave(name) {
     page = name;
-    if (name !== "attachments") last[tabOf(name)[0]] = name;
+    if (name === "rig") seen.rig = null;
+    if (name !== "attachments" && name !== "rig") last[tabOf(name)[0]] = name;
     picked = 0;
     picks = [];
     armed = -1;
@@ -382,6 +386,22 @@
     draw();
   }
 
+  // The DLL's answer to gameRigState and gameRigDo. Empty if Rig.dll has nothing to show yet.
+  window.showRigState = function (json) {
+    if (!open || page !== "rig") return;
+    var got = json ? JSON.parse(json) : null, first = !seen.rig, at = picked;
+    if (!got) { goTo("inventory"); actions.rig(); return; }
+    rig.take(got);
+    seen.rig = got;
+    picked = first ? rig.current() : at;
+    drawPage();
+    if (picked >= picks.length) { picked = Math.max(0, picks.length - 1); drawPage(); }
+  };
+  function toPouch(moved) {
+    if (moved) { picked = rig.current(); drawPage(); }
+    return moved;
+  }
+
   // The DLL's answer to gameTab.
   window.showTab = function (json) {
     var got = JSON.parse(json);
@@ -416,6 +436,7 @@
     $("#keys2 [data-act=act]").style.display = verb ? "" : "none";
     $("#verb2").textContent = verb || "";
     var floors = page === "map" && !!plan();
+    $("#keys2 [data-act=off]").style.display = page === "rig" && got && rig.removable() ? "" : "none";
     $("#keys2 [data-act=mark]").style.display = page === "map" && (!floors || outside) ? "" : "none";
     $("#keys2 [data-act=floor]").style.display = floors ? "" : "none";
     $("#other").textContent = outside ? "Floor plan" : "World map";
@@ -769,11 +790,21 @@
     });
   }
 
+  var rig = window.rigPage({
+    start: function () { picks = []; }, pick: pick, kv: kv, esc: esc,
+    send: function (change) {
+      call("gameRigDo", change);
+      // Putting a rig on finishes a moment later.
+      if (/^gameWear/.test(change)) { clearTimeout(again); again = setTimeout(function () { if (open && page === "rig") call("gameRigState"); }, 400); }
+    }
+  });
+  drawers.rig = rig.draw;
+
   function act() {
     var chosen = picks[picked];
     if (!chosen || !chosen.verb) return;
     chosen.run();
-    if (page === "map" || page === "workshops") return;
+    if (page === "map" || page === "workshops" || page === "rig") return;
     clearTimeout(again);
     if (page === "attachments") {
       again = setTimeout(function () { if (open && page === "attachments") call("gameAttach", data.list + " " + selected); }, 400);
@@ -830,7 +861,8 @@
     mark: mark,
     floor: function () { if (page !== "map" || !plan()) return; outside = !outside; picked = 0; armed = -1; note = ""; drawPage(); },
     pipboy: function () { call("gamePipboy"); },
-    rig: function () { if (data.rig) call("gameRig"); },
+    rig: function () { if (data.rigPage && page !== "rig") goTo("rig"); else if (data.rig && !data.rigPage) call("gameRig"); },
+    off: function () { if (page === "rig" && seen.rig) rig.remove(); },
     attach: function () {
       // From a gun in the list this is about that gun. Otherwise it is about the one in hand, or the first in a slot.
       var guns = slotted(), held = guns.filter(function (row) { return data.items[row].equipped; });
@@ -843,7 +875,7 @@
       if (row !== undefined) showGun(row);
     },
     next: function () { var all = subs(); if (all.length > 1) goTo(all[(all.indexOf(page) + 1) % all.length]); },
-    back: function () { if (page === "attachments") leaveAttachments(); },
+    back: function () { if (page === "attachments") leaveAttachments(); else if (page === "rig") goTo("inventory"); },
     close: function () { call("gameClose"); }
   };
   // On the attachments page: the next gun in a weapon slot. False if there is no other.
@@ -907,7 +939,8 @@
   }
 
   document.addEventListener("click", function (e) {
-    var place = e.target.closest(".dot[data-pick]");
+    var place = e.target.closest(".dot[data-pick]"), pouch = page === "rig" && e.target.closest("[data-cell]");
+    if (pouch) toPouch(rig.go(Number(pouch.dataset.cell)));
     if (!place) return;
     choose(Number(place.dataset.pick));
     if (e.detail === 2) act();
@@ -949,7 +982,7 @@
       else if (!e.repeat && (e.keyCode === 27 || e.keyCode === 82)) actions.keep();
       return;
     }
-    if (page === "attachments" && e.keyCode === 65) {
+    if ((page === "attachments" || page === "rig") && e.keyCode === 65 || page === "rig" && e.keyCode === 72) {
       e.preventDefault();
       if (!e.repeat) actions.back();
       return;
@@ -957,11 +990,12 @@
     if (e.keyCode === 37 || e.keyCode === 39) {
       e.preventDefault();
       // The guns come first on the attachments page. With one gun the keys go to the next tab, as everywhere.
-      if (!e.repeat && !(page === "attachments" && turn(e.keyCode - 38))) goToTab(e.keyCode - 38);
+      if (page === "rig" && seen.rig) toPouch(rig.turn(e.keyCode - 38));
+      else if (!e.repeat && !(page === "attachments" && turn(e.keyCode - 38))) goToTab(e.keyCode - 38);
       return;
     }
     if (page !== "inventory") {
-      var name = { 27: "close", 9: "close", 122: "close", 80: "pipboy", 81: "next", 69: "act", 13: "act" }[e.keyCode] || (page === "map" && { 77: "mark", 76: "floor" }[e.keyCode] || "");
+      var name = { 27: "close", 9: "close", 122: "close", 80: "pipboy", 81: "next", 69: "act", 13: "act" }[e.keyCode] || (page === "map" && { 77: "mark", 76: "floor" }[e.keyCode] || page === "rig" && e.keyCode === 82 && "off" || "");
       if (name) { e.preventDefault(); if (!e.repeat) actions[name](); }
       else if (e.keyCode === 38 || e.keyCode === 40) {
         e.preventDefault();

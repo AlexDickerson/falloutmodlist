@@ -56,6 +56,12 @@ namespace
 
 	RigAPI::Open openRig{ nullptr };  // the rig screen, null without Rig.dll
 
+	// For our own rig page, see State and Command in Rig.dll's RigAPI.h. Null with an older one, and then openRig is used.
+	using RigState = bool (*)(void (*a_receive)(void* a_context, const char* a_json), void* a_context);
+	using RigCommand = bool (*)(const char* a_name, const char* a_text);
+	RigState   rigState{ nullptr };
+	RigCommand rigCommand{ nullptr };
+
 	std::array<std::uint8_t, 3> HudColor()
 	{
 		const auto part = [](const char* a_name, std::int32_t a_default) {
@@ -774,10 +780,10 @@ namespace
 		const auto calendar = RE::Calendar::GetSingleton();
 		const auto hour = calendar && calendar->gameHour ? calendar->gameHour->GetValue() : 0.0F;
 		const auto color = HudColor();
-		return std::format("{{\"list\":{},\"place\":{},\"hour\":{:.3f},\"color\":[{},{},{}],\"weight\":{},\"capacity\":{},\"caps\":{},\"limit\":{},\"rig\":{},\"combat\":{},\"slotKeys\":[{},{}],\"slots\":[{},{},{},{},{}],\"effects\":{{{}}},\"items\":[{}]}}",
+		return std::format("{{\"list\":{},\"place\":{},\"hour\":{:.3f},\"color\":[{},{},{}],\"weight\":{},\"capacity\":{},\"caps\":{},\"limit\":{},\"rig\":{},\"rigPage\":{},\"combat\":{},\"slotKeys\":[{},{}],\"slots\":[{},{},{},{},{}],\"effects\":{{{}}},\"items\":[{}]}}",
 			listNumber, JsonText(PlaceName(a_player)), hour, color[0], color[1], color[2],
 			a_player.GetWeightInContainer(), a_player.GetMaxCarryWeight(), a_player.GetGoldAmount(),
-			limitOn.load(), openRig != nullptr, a_player.IsInCombat(), PrimaryKey(0), PrimaryKey(1), slotRows[0], slotRows[1], slotRows[2], slotRows[3], slotRows[4], AidEffects(a_player), items);
+			limitOn.load(), openRig != nullptr, rigState && rigCommand, a_player.IsInCombat(), PrimaryKey(0), PrimaryKey(1), slotRows[0], slotRows[1], slotRows[2], slotRows[3], slotRows[4], AidEffects(a_player), items);
 	}
 
 	// The attachments of one stack, for the log: they tell two copies of a gun apart.
@@ -1230,6 +1236,33 @@ namespace
 	}
 
 	// The map's picture, in the HUD's color. The page asks once for each world.
+	// The rig page wants its data. An empty text says that there is none.
+	void OnRigState(const char*, void*)
+	{
+		if (!open || !rigState) {
+			return;
+		}
+		std::string json;
+		rigState([](void* a_context, const char* a_json) { *static_cast<std::string*>(a_context) = a_json; }, &json);
+		prisma->InteropCall(view, "showRigState", json.c_str());
+		REX::INFO("sent rig: {} bytes", json.size());
+	}
+
+	// "name text": a change to the rig. Rig.dll has the rules and leaves out what isn't possible.
+	void OnRigDo(const char* a_text, void*)
+	{
+		if (!open || !rigCommand || !a_text) {
+			return;
+		}
+		const std::string change{ a_text };
+		const auto        space = change.find(' ');
+		if (space != change.npos) {
+			const bool known = rigCommand(change.substr(0, space).c_str(), change.substr(space + 1).c_str());
+			REX::INFO("rig change {}: {}", change, known ? "sent" : "unknown");
+		}
+		OnRigState(nullptr, nullptr);
+	}
+
 	// The page wants one of the game's interface files, to show the drawings in it. It reads the file itself (swf.js).
 	void OnArt(const char* a_text, void*)
 	{
@@ -1669,6 +1702,8 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameRadio", OnRadio, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMapPicture", OnMapPicture, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameArt", OnArt, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameRigState", OnRigState, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameRigDo", OnRigDo, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTravel", OnTravel, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMark", OnMark, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
@@ -2188,6 +2223,8 @@ namespace
 			REX::WARN("ItemCardInfo.dll is missing or older than 0.6.0, so its rows are not shown");
 		}
 		openRig = RigAPI::RequestOpen();
+		rigState = RigAPI::Request<RigState>("Rig_State");
+		rigCommand = RigAPI::Request<RigCommand>("Rig_Command");
 		REX::INFO("weapon slots {}", limitOn ? "on" : "off");
 		openKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iOpenKey", 122, INI_FILE));
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && openKey != 0) {

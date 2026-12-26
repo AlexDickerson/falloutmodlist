@@ -184,3 +184,13 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-shadow:inherit;bac
 .hd.shop,.pick.shop{display:grid;grid-template-columns:1fr repeat(var(--n),5rem);gap:.4rem}
 .shop span:nth-child(n+2){text-align:right}.shop .worse{color:var(--bad)}.pick.sel .worse{color:var(--ink)}
 .point{text-align:left}
+/* Rig */
+.pouches{display:grid;gap:.6rem;margin-top:.7rem}
+.pouch{height:8.8rem}.pouch.sel{background:rgba(var(--g),.17)}
+.pouch .t{right:.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pouch u{position:absolute;right:.5rem;bottom:.45rem;font-size:.85rem;color:var(--dim);text-decoration:none}
+.pouch .what{display:flex;gap:.5rem;align-items:center;justify-content:center;height:3.9rem;width:90%}
+.pouch .what svg{width:auto;height:100%;flex:0 1 auto;max-width:2.6rem}.gone{opacity:.16}
+.pouch .n{right:auto;left:.6rem;text-align:left}
+.wear{padding:.2rem .7rem;font-size:1.15rem;color:var(--dim)}.wear.on{color:rgb(var(--g));background:rgba(var(--g),.17)}
+.rigged .from{margin:0 .7rem .5rem}
