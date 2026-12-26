@@ -312,6 +312,20 @@ int main()
 		}
 		check(blocked.IsDone(), "nobody searches forever if the way is blocked");
 
+		// Moves for 2 s, then looks around for 4 s, 25 m from the first room.
+		std::vector<Squad::Soldier> slow{ { 1, { 0, -25 } }, { 2, { 1, -25 } } };
+		Sweep careful{ rooms, true };
+		int   given = -1;
+		for (now = 0; now < 60 && slow[0].at.y < -1.5f; now += 0.25f) {
+			const auto order = careful.Think(slow, now, Walk).at(1);
+			given = order.job == Sweep::Job::kApproach ? order.room : -1;
+			if (std::fmod(now, 6.0f) < 2.0f) {
+				slow[0].at.y += 0.75f;
+				slow[1].at.y += 0.75f;
+			}
+		}
+		check(now > 20 && now < 40 && given == 0, "a slow pair isn't sent on before it gets there");
+
 		Sweep alarmed{ rooms, true };
 		alarmed.settings.hold = 10;
 		std::set<int> held;

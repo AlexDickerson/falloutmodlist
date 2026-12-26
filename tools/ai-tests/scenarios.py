@@ -459,7 +459,7 @@ SCENARIOS = {
                         Check("They check at least 6 of the 8 small rooms within 90 s", check_rooms, 0.7, goal=True)], 5, somebody_fights, usual=False),
     "quiet-kill": Scenario("From the south door the player kills the one in the south-west room with a suppressed gun, and moves east along the wall.",
                            [*NO_OUTPOST, "wait 3", place(12, 2.4, 0), "console {%d}.kill" % KILLED, "noise 75",
-                            *move((13.8, 2.3), (15.4, 1.6), (20, 1.5), (22.4, 1.9), (25.4, 1.8)), "wait 60"],
+                            *move((13.8, 2.3), (15.4, 1.6), (20, 1.5), (22.4, 1.9), (25.4, 1.8)), "wait 100"],
                            [Check("The body raises the alarm", body_calls, 0.7, goal=True),
                             Check("Four doors are held 10 s after that", doors_held, 0.7, goal=True),
                             Check("Nobody heads for the player before anyone sees or hears them", nobody_cheats, 0.9, goal=True)],

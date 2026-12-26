@@ -27,7 +27,9 @@ public:
 	{
 		float reached{ 1.6f };
 		float look{ 1.0f };        // stays this long at each place
-		float stepLimit{ 15.0f };  // gives up on a place it can't get to
+		float stepLimit{ 15.0f };  // gives up on a place it can't get to, but not while it is still moving
+		float stepMost{ 40.0f };
+		float stuck{ 8.0f };       // a squad that never saw the player stops and looks around for up to this long
 		float hold{ 0.0f };        // everyone holds a doorway this long before they check the rooms
 		float holdWalk{ 20.0f };   // nobody goes farther for that
 	};
@@ -117,6 +119,8 @@ private:
 		int              doorway{ 0 };
 		std::size_t      step{ 0 };  // 0 for the doorway, then the places to look from
 		float            since{ 0.0f };
+		Squad::Vec       passed;       // where the first of them was, a meter ago
+		float            moved{ 0.0f };  // and when
 		std::optional<float> there;
 	};
 
@@ -213,9 +217,15 @@ private:
 		if (!a_team.there && Distance(a_lead, place) <= settings.reached) {
 			a_team.there = a_now;
 		}
+		if (Distance(a_lead, a_team.passed) > 1.0f) {
+			a_team.passed = a_lead;
+			a_team.moved = a_now;
+		}
+		const float trying = a_now - a_team.since;
+		const bool  givesUp = trying >= settings.stepMost || (trying >= settings.stepLimit && a_now - a_team.moved >= settings.stuck);
 		// Nobody waits in a doorway, except for the pair at the other one of the first room.
 		const float stay = a_team.step == 0 ? (visits[a_team.room] > 1 && !OthersReady(a_team) ? 4.0f : 0.0f) : settings.look;
-		if ((a_team.there && a_now - *a_team.there >= stay) || a_now - a_team.since >= settings.stepLimit) {
+		if ((a_team.there && a_now - *a_team.there >= stay) || givesUp) {
 			a_team.there.reset();
 			a_team.since = a_now;
 			if (++a_team.step > room.looks.size()) {
