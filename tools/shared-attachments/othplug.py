@@ -77,7 +77,7 @@ def build():
             add(g,'Sight',own,dk,m,t,pl)
     for c,gs in MUZ.items():
         for g in gs:
-            CUR[0]=g; fp._RNG.clear(); nat_=[k for k in fits(g,'','muzz') if O[k]['ap']==O[ownm(g)]['ap']]; supp=[k for k in nat_ if silenced(k)]; loud=[k for k in nat_ if not silenced(k) and props(k)]
+            CUR[0]=g; fp._RNG.clear(); nat_=[k for k in fits(g,'','muzz') if O[k]['ap']==O[ownm(g)]['ap']]; supp=[k for k in nat_ if silenced(k)]; loud=sorted([k for k in nat_ if not silenced(k) and props(k)],key=lambda k:not O[k]['lnam'])
             for dk,m,t,sup in muzzles(c):
                 own=(supp or [None])[0] if sup else (loud or [None])[0]
                 if own is None or (g in SUPONLY and not sup): SKIP.append((g,t,'no own '+('suppressor' if sup else 'brake'))); continue
