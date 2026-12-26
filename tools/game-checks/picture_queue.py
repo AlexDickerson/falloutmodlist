@@ -163,10 +163,13 @@ def write(file, what):
     patiently(lambda: os.replace(temp, file))
 
 
+USUAL = frozenset(MENUS)        # a copy, because some files of checks add the menus that they leave open
+
+
 def fit(game):
     """Why no picture should be taken in this game now, or None. Some menus stay for good, such as the HUD of power armor."""
     s = game.state()
-    left = ", ".join(sorted(set(s["menus"]) - MENUS))
+    left = ", ".join(sorted(set(s["menus"]) - USUAL))
     return f"these menus are open: {left}" if left else "it is paused" if s["paused"] else None
 
 
