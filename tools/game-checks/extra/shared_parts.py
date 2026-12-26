@@ -125,8 +125,9 @@ def magazines(gun):
                     raise CantTell(f"{part['name']} didn't go on")
                 room = held["capacity"]
                 game.hold(form, held["ammo"], room if broken["on"] else 400)
-                for _ in range(3):        # right after a new magazine the Honey Badger can ignore the trigger
+                for _ in range(3):
                     game.settle()
+                    game.view("First")   # the game goes to third person by itself, and there a short press only raises a lowered gun
                     if game.shots(0.1) > 0:
                         break
                     game.run("!press ReadyWeapon", "!wait 2")
