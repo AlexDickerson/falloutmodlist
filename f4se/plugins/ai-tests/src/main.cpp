@@ -18,11 +18,14 @@ namespace
 {
 	namespace fs = std::filesystem;
 	using namespace std::chrono_literals;
-	using Clock = std::chrono::steady_clock;
+	using Clock = Copies::Clock;  // game time while every frame counts as the same time, else real time
+	using RealClock = std::chrono::steady_clock;
 
 	constexpr auto TICK = 50ms;
 
 	double SecondsSince(Clock::time_point a_time) { return std::chrono::duration<double>(Clock::now() - a_time).count(); }
+
+	double RealSecondsSince(RealClock::time_point a_time) { return std::chrono::duration<double>(RealClock::now() - a_time).count(); }
 
 	// Local time, as in the logs of the other plugins, so that their lines can be placed on the same timeline.
 	std::string WallTime()
@@ -196,6 +199,7 @@ namespace
 		{
 			stage = a_stage;
 			entered = Clock::now();
+			enteredReal = RealClock::now();
 			described = entered;
 			settled.reset();
 		}
@@ -276,11 +280,11 @@ namespace
 		// Real seconds, unlike the other times, because the game's own clock is what a slow copy could bend.
 		void CountFrames()
 		{
-			const auto seconds = SecondsSince(counted);
+			const auto seconds = RealSecondsSince(counted);
 			if (seconds < 1.0) {
 				return;
 			}
-			counted = Clock::now();
+			counted = RealClock::now();
 			if (const auto frames = Copies::TakeFrames()) {
 				trace.Line("frames\t{:.2f}\t{}\t{}\t{:.1f}", seconds, frames->count, frames->drawn, frames->worst);
 			}
@@ -323,6 +327,9 @@ namespace
 					RE::Console::ExecuteCommand("tgm");
 				}
 				Copies::AllowSkipping(true);
+				if (const auto step = Copies::StartFixedStep()) {
+					trace.Line("suite\t{}", *step);
+				}
 				StartReset();
 			} else if (SecondsSince(entered) > 180.0) {
 				GiveUp("the test cell never loaded");
@@ -350,6 +357,7 @@ namespace
 			}
 			PutPlayer(suite.arrival, 270.0f);
 			RE::Console::ExecuteCommand(std::format("{:X}.activate player", FullId(Current().button)).c_str());
+			cleared = false;
 			Enter(Stage::kReset);
 		}
 
@@ -357,7 +365,16 @@ namespace
 		{
 			constexpr double CLEARED{ 14.0 };  // before this, those standing there are the last group
 
-			bool ready = SecondsSince(entered) > CLEARED && !RE::UI::GetSingleton()->GameIsPaused();
+			// Scripts may keep real time while the frames run ahead, so then the seconds say nothing. All of them being
+			// gone at once does.
+			if (!cleared) {
+				cleared = true;
+				for (auto id = Current().firstEnemy; cleared && id <= Current().lastEnemy; ++id) {
+					const auto actor = Enemy(id);
+					cleared = actor && actor->IsDisabled();
+				}
+			}
+			bool ready = (Copies::FixedStep() ? cleared : SecondsSince(entered) > CLEARED) && !RE::UI::GetSingleton()->GameIsPaused();
 			for (auto id = Current().firstEnemy; ready && id <= Current().lastEnemy; ++id) {
 				const auto actor = Enemy(id);
 				ready = actor && !actor->IsDisabled() && !actor->IsDead(false) && actor->Get3D();
@@ -371,7 +388,7 @@ namespace
 				trace.Line("run\t{}\t{}\t{}", next + 1, Current().name, WallTime());
 				steps.emplace(Current().steps, runStart);
 				Enter(Stage::kRun);
-			} else if (SecondsSince(entered) > 90.0) {
+			} else if (RealSecondsSince(enteredReal) > 90.0) {
 				GiveUp("the enemies never got in place");
 			}
 		}
@@ -408,6 +425,9 @@ namespace
 			if (row) {
 				nextRow = a_now + ROW_SECONDS;
 				const auto place = PlayerPosition();
+				if (Copies::FixedStep()) {
+					trace.Line("clock\t{:.2f}\t{}", RunSeconds(), WallTime());  // to place the lines of the other logs
+				}
 				trace.Line("player\t{:.2f}\t{:.0f}\t{:.0f}\t{:.0f}\t{:.0f}", RunSeconds(), place.x, place.y, place.z, Facing(RE::PlayerCharacter::GetSingleton()));
 			}
 			for (std::uint32_t i = 0; i < count; ++i) {
@@ -466,8 +486,9 @@ namespace
 		fs::path                         stopFile;
 		NoAutosaves                      autosaves;
 		Stage                            stage{ Stage::kMenu };
-		Clock::time_point                counted{ Clock::now() };
+		RealClock::time_point            counted{ RealClock::now() };
 		Clock::time_point                entered{ Clock::now() };
+		RealClock::time_point            enteredReal{ RealClock::now() };
 		std::optional<Clock::time_point> settled;
 		std::optional<Clock::time_point> boxSince;
 		Clock::time_point                described{ Clock::now() };
@@ -479,6 +500,7 @@ namespace
 		float                            nextRow{ 0.0f };
 		std::vector<bool>                firing;
 		bool                             collision{ true };
+		bool                             cleared{ false };  // the last group has been seen gone since the button was pressed
 	};
 
 	// Never freed: tasks can still be waiting when the game closes.
@@ -529,11 +551,11 @@ namespace
 		constexpr auto LOST = 2s;
 		constexpr auto REPORT = 10s;
 
-		auto          sent = Clock::now() - LOST;
-		auto          reported = Clock::now();
+		auto          sent = RealClock::now() - LOST;
+		auto          reported = RealClock::now();
 		std::uint32_t ticksThen = 0;
 		while (true) {
-			const auto now = Clock::now();
+			const auto now = RealClock::now();
 			if (tasksRun == tasksSent || now - sent > LOST) {
 				sent = now;
 				const auto number = ++tasksSent;

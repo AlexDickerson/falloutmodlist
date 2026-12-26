@@ -395,3 +395,16 @@ def test_shout_counts(rec):
     rec.log.append("[12:10:03.000] [ 1234] [I]   FE012806, 21.3 m from FE012805, hears it and joins the fight")
     rec.judge()
     assert rec.session["shouts"] == {"all": 2, "no voice line": 1, "hears it and joins the fight": 1}
+
+
+def test_a_fast_run_places_the_log_by_its_clock_lines(tmp_path):
+    """Ten game seconds in four real ones, first at double speed and then at triple."""
+    (tmp_path / "trace.tsv").write_text(
+        f"run\t1\tshout\t2026-01-01 12:00:00.000\nenemy\t0.00\t{FIRST:X}\t0\t0\t0\t-\t0\n"
+        "clock\t0.00\t2026-01-01 12:00:00.000\nclock\t4.00\t2026-01-01 12:00:02.000\nclock\t10.00\t2026-01-01 12:00:04.000\n"
+        "end\t10.00\tdone\n")
+    line = f"[12:00:{{}}] [ 1] [I] {FIRST:08X} detects the player\n"
+    (tmp_path / "EnemyAwareness.log").write_text("".join(line.format(t) for t in ("01.000", "03.000", "05.000")))
+    _, runs = report.read_trace(tmp_path / "trace.tsv")
+    report.add_log(tmp_path / "EnemyAwareness.log", runs)
+    assert [e.time for e in runs[0].log] == [2.0, 7.0]      # the last one is from after the run
