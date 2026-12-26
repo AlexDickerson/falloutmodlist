@@ -59,7 +59,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake --build build --config Release --target TtsAeWorldLens --parallel 2
+          cmake --build build --config Release --target research/ae-live-scene/TtsAeWorldLens --parallel 2
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Collect
