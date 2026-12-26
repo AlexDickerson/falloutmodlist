@@ -14,7 +14,7 @@ DOWN, A, E = 40, 65, 69
 PLUGIN = M4[0]
 # The part and the item it is while it's off the gun.
 STANDARD_MUZZLE, SUPPRESSOR = ("000031", "00004B"), ("000081", "000057")
-BIG_MAGAZINE, GRIP = ("00008C", "000062"), ("000086", "00005C")
+STANDARD_MAGAZINE, BIG_MAGAZINE, GRIP = ("00000D", "000007"), ("00008C", "000062"), ("000086", "00005C")
 deaf = {"on": False}
 
 
@@ -92,6 +92,11 @@ def choose(game, part, picture=None):
     return game.state()["gun"]
 
 
+def same_rounds(before, after):
+    if after["ammo"] != before["ammo"] or after["carried"] != before["carried"]:        # the loaded rounds are among the carried ones
+        raise Wrong(f"The player had {before['carried']} rounds and now has {after['carried']}.")
+
+
 @check("swap-muzzle", fault=deaf_page, left="Look at the gun: is the suppressor on it, in first and third person?")
 def muzzle(game, kit):
     """With a second M4A1 in the bag, which has to stay as it is."""
@@ -106,6 +111,7 @@ def muzzle(game, kit):
         raise Wrong(f"The bag has {left} suppressors and {count(game, STANDARD_MUZZLE[1])} standard muzzles. It should have 0 and {returned + 1}.")
     if after["loaded"] != before["loaded"]:
         raise Wrong(f"The swap changed the loaded rounds from {before['loaded']} to {after['loaded']}.")
+    same_rounds(before, after)
     if (guns := int(game.number(f"player.getitemcount {game.form(*M4)}"))) != 2:
         raise Wrong(f"The player had 2 M4A1s and now has {guns}.")
     game.run("!wait 1")
@@ -121,12 +127,20 @@ def magazine(game, kit):
     after = choose(game, BIG_MAGAZINE[0])
     if not after or form(game, BIG_MAGAZINE[0]) not in after["parts"] or after["capacity"] <= before["capacity"]:
         raise Wrong(f"The 60-round magazine isn't on the M4A1, which had room for {before['capacity']} and is now {after}.")
-    if after["loaded"] != after["capacity"]:
-        raise Wrong(f"The new magazine has {after['loaded']} of {after['capacity']} rounds.")
-    fired = game.shots()
-    if not fired:
-        raise Wrong("The M4A1 doesn't fire with the new magazine.")
-    return f"The M4A1 goes from {before['capacity']} to {after['capacity']} rounds, with a full magazine, and fires."
+    same_rounds(before, after)
+    if after["loaded"] != before["loaded"]:
+        raise Wrong(f"The new magazine loaded the gun: {before['loaded']} rounds before, {after['loaded']} after.")
+    full = m4(game)
+    if full["loaded"] != after["capacity"]:
+        raise Wrong(f"After a reload the M4A1 has {full['loaded']} of {after['capacity']} rounds.")
+    back = choose(game, STANDARD_MAGAZINE[0])
+    same_rounds(full, back)
+    if form(game, STANDARD_MAGAZINE[0]) not in back["parts"] or back["loaded"] != back["capacity"] or back["capacity"] != before["capacity"]:
+        raise Wrong(f"With the standard magazine back on, the M4A1 is {back}.")
+    if not game.shots():
+        raise Wrong("The M4A1 doesn't fire after the swaps.")
+    return (f"The M4A1 goes from {before['capacity']} to {after['capacity']} rounds and back. It keeps its {after['loaded']} loaded rounds until a reload, "
+            f"and the {after['carried']} carried rounds stay the same.")
 
 
 @check("swap-take-off", fault=deaf_page)

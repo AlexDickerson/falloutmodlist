@@ -27,7 +27,7 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 
 - Only parts in the bag can go on, and what comes off goes into the bag. If a mount comes off, what sat on it does too.
 - A part that has no item can't come off here, because it would be lost. A part named "None" and the ones the gun is made with cost nothing.
-- Locked in combat. A new magazine is a full one; with any other part the loaded rounds stay as they were.
+- Locked in combat. The gun keeps its loaded rounds, also with a new magazine, so a swap is no free reload. What a smaller one can't hold is loose ammo again. An empty gun gets one round, because the game takes the ammo off a gun that is filled with none.
 - The gun keeps its weapon slot.
 
 There is no list of guns or parts. What a part is comes from its name and that of its attachment point (`src/AttachPoints.h`), and whether it fits is the workbench's own check (509890). `src/Attachments.cpp` then does what the workbench does: put the gun away (1292493), change that one copy (1354005 with `ModifyModDataFunctor`), take it in hand again (988029). The script function `AttachModToInventoryItem` isn't used, because it refuses if there are two of the gun.

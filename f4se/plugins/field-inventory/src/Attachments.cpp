@@ -485,7 +485,6 @@ namespace Attachments
 		const bool equipped = a_stack.IsEquipped();
 		const auto loaded = equipped ? a_player.GetCurrentAmmoCount(GunIndex()) : 0;
 		const auto ammo = equipped ? a_player.GetCurrentAmmo(GunIndex()) : nullptr;
-		const bool magazine = KindOf(newMod ? *newMod : *oldMod) == Kind::kMagazine;
 		const auto newID = newMod ? newMod->GetFormID() : 0;
 		REX::INFO("fit {:08X} on {:08X}, point {} {}, instead of {:08X}, {}, {} loaded", newID, a_gun.GetFormID(), a_point, PointName(static_cast<std::uint16_t>(a_point)),
 			oldMod ? oldMod->GetFormID() : 0, equipped ? "in hand" : "in the bag", loaded);
@@ -537,11 +536,12 @@ namespace Attachments
 			const auto& build = result.parts ? *result.parts : before;
 			const auto  now = FindStack(inventory, a_gun, [&](const Stack& a_other) { return SortedParts(a_other.extra.get()) == build; });
 			if (now) {
-				// Taking a gun in hand fills it. A new magazine is a full one, but another sight mustn't load the gun.
-				// Loading 0 rounds would take the ammo off, so an empty gun is filled as well.
+				// Taking a gun in hand fills it, which would make every swap an instant reload. So it keeps its rounds, and what
+				// a smaller magazine can't hold is loose again: the carried count includes the loaded rounds. Loading 0 rounds
+				// would take the ammo off, so an empty gun gets one.
 				const auto capacity = Capacity(inventory, a_gun, now->stackID);
-				if (!magazine && loaded > 0 && ammo && ammo->data.health == 0) {
-					a_player.equippingAmmoCount = static_cast<std::int32_t>(std::min<std::uint32_t>(loaded, capacity));
+				if (ammo && ammo->data.health == 0) {
+					a_player.equippingAmmoCount = static_cast<std::int32_t>(std::clamp<std::uint32_t>(loaded, 1, std::max<std::uint32_t>(capacity, 1)));
 				}
 				const bool done = manager->EquipObject(&a_player, gun, now->stackID, 1, nullptr, false, false, true, false, false);
 				if (!done) {
