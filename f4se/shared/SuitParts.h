@@ -32,7 +32,8 @@ namespace SuitParts
 	inline constexpr std::uint32_t BODY_ZONES{ 6 };
 	inline constexpr std::uint32_t OPTIONS{ 32 };
 
-	inline constexpr std::array TIERS{ 0.0f, 10.0f, 30.0f, 50.0f };
+	// The position is part of the keyword's ID, so new ones go last.
+	inline constexpr std::array TIERS{ 0.0f, 10.0f, 30.0f, 50.0f, 20.0f, 40.0f };
 
 	using Protection = std::array<float, BODY_ZONES>;
 

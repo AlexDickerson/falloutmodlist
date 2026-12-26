@@ -17,6 +17,7 @@ PLUGIN = "IronManSuits.esp"
 IDS = json.loads((Path(__file__).parents[2] / "suits" / "ids.json").read_text(encoding="utf-8"))
 LEATHER, RECON, METAL, COMBAT, IEX = (f"{IDS['main ARMO'][n]:06X}" for n in ("LeatherArmor", "BoSReconArmor", "MetalArmor", "CombatArmor", "IEXExpeditionSuit"))
 HEAVY_ARM, WHITE_LEGS = ["LeatherArmor_Left Arm_Heavy"], ["LeatherArmor_Left Leg_White", "LeatherArmor_Right Leg_White"]
+MEDIUM_LEG = ["LeatherArmor_Left Leg_Medium"]
 RADIO, NO_RADIO = ["BoSReconArmor_Radio_Radio"], ["BoSReconArmor_Radio_None"]
 MIXED_METAL = ["MetalArmor_Torso_Heavy", "MetalArmor_Torso_Shadowed", "MetalArmor_Right Arm_Polished"]
 MIXED_COMBAT = ["CombatArmor_Left Arm_Heavy", "CombatArmor_Left Arm_Shadowed", "CombatArmor_Torso_Polymer"]
@@ -102,7 +103,7 @@ def parts(game, kit):
 
 @check("suit-limbs", fault=no_parts)
 def limbs(game, kit):
-    form = suit(game, LEATHER, HEAVY_ARM)
+    form = suit(game, LEATHER, HEAVY_ARM + MEDIUM_LEG)
     game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 300)
     found = {}
     with wearer(game, form) as who:
@@ -115,12 +116,12 @@ def limbs(game, kit):
         for c in lines:
             if c[0] == "step" and c[2] == "physical" and c[1] in part_of:
                 found.setdefault(part_of[c[1]], set()).add(float(c[6]))
-    if not {"left arm", "torso"} <= set(found) or not {"right arm", "left leg", "right leg"} & set(found):
+    if not {"left arm", "left leg", "torso"} <= set(found):
         raise CantTell(f"the shots didn't hit enough parts: {found}")
-    wanted = {"head": 0, "left arm": 30}
+    wanted = {"head": 0, "left arm": 30, "left leg": 20}
     if wrong := {part: values for part, values in found.items() if values != {wanted.get(part, 10)}}:
-        raise Wrong(f"With a heavy left arm on light leather, the armor on each part was {found}. The left arm should have 30 and the rest 10.")
-    return f"With a heavy left arm on light leather, shots met {', '.join(f'{next(iter(v)):g} on the {p}' for p, v in sorted(found.items()))}."
+        raise Wrong(f"With a heavy left arm and a medium left leg on light leather, the armor on each part was {found}. The left arm should have 30, the left leg 20 and the rest 10.")
+    return f"With a heavy left arm and a medium left leg on light leather, shots met {', '.join(f'{next(iter(v)):g} on the {p}' for p, v in sorted(found.items()))}."
 
 
 @check("suit-looks", fault=no_parts, left="Whether they look right, on the pictures.")

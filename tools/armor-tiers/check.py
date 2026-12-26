@@ -57,5 +57,5 @@ for o in by['OTFT']:
         for r,x in per:
             if not any(slots(x)&slots(y) for _,y in worn): worn.append((r,x))
         t=round(sum(r for r,_ in worn))
-        if t not in(0,10,30,50,100): odd[t,' + '.join('%s %g'%(full(x),r) for r,x in worn)]+=1
+        if t not in(0,10,20,30,40,50,100): odd[t,' + '.join('%s %g'%(full(x),r) for r,x in worn)]+=1
 for (t,n),c in sorted(odd.items(),reverse=True): print(t,n,f'({c})')

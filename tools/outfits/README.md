@@ -44,7 +44,7 @@ hazmat suits, still can't be combined with it. Loose pieces can't be added on to
 
 ## Numbers
 
-Armor rating = the highest tier among the pieces (0, 10, 30 or 50). The tiers come from
+Armor rating = the highest tier among the pieces (0 to 50 in steps of 10). The tiers come from
 `IronManArmorTiers.esp` (`tools/armor-tiers`), so build that plugin first and give `build.py` a plugin
 folder and a `plugins.txt` that hold it. Damage Threshold gives the one rating to every body part.
 
