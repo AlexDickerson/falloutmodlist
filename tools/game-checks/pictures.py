@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent / "extra"), str(Path(__file__).resolve().parents[1] / "game-slots")]
 from checks import JUMPSUIT, ROOM, SHOOTER          # noqa: E402
-from game import NotNow, Slots, Trouble             # noqa: E402
+from game import NotNow, Slots, Trouble, read_changes             # noqa: E402
 from parts_and_reloads import fit, in_hand, only_one            # noqa: E402
 from session import MENUS, OPEN, CantTell, Game     # noqa: E402
 
@@ -486,6 +486,7 @@ def main(argv=None):
     ap.add_argument("--slots", required=True, help="the game-slots folder with config.json and the shared state")
     ap.add_argument("--series", required=True, help="a JSON list of what to take, see README.md")
     ap.add_argument("--out", required=True, help="a new folder")
+    ap.add_argument("--list", dest="changes", help="a .json file with changes to the mod list, only for this copy; see tools/game-slots/README.md")
     ap.add_argument("--wait", type=float, default=120, help="minutes to queue for a free copy of the game, 120 if left out")
     a = ap.parse_args(argv)
     if Path(a.out).exists():
@@ -495,7 +496,12 @@ def main(argv=None):
         read_series(series)
     except (ValueError, KeyError) as error:
         ap.error(str(error))
-    missing = play(Slots(a.slots, json.loads((Path(a.slots) / "config.json").read_text(encoding="utf-8"))), series, Path(a.out), a.who, a.wait)
+    slots = Slots(a.slots, json.loads((Path(a.slots) / "config.json").read_text(encoding="utf-8")))
+    try:
+        slots.changes = read_changes(a.changes)
+    except Trouble as error:
+        ap.error(str(error))
+    missing = play(slots, series, Path(a.out), a.who, a.wait)
     print(f"Missing: {', '.join(missing)}" if missing else "All pictures are there.")
     return 3 if missing else 0
 

@@ -3,6 +3,7 @@ import json
 import os
 import re
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -331,6 +332,18 @@ def test_the_series_of_pictures(my_file):
     for wrong in ([gun, gun], [{**gun, "poses": ["sideways"]}], [{**gun, "scope": 1}], [{"item": "x", "subject": "nothing"}]):
         with pytest.raises(ValueError):
             pictures.read_series(wrong)
+
+
+def test_pictures_from_a_list_of_your_own(tmp_path, monkeypatch):
+    import pictures
+    seen = []
+    monkeypatch.setattr(pictures, "Slots", lambda folder, config: SimpleNamespace(changes=None))
+    monkeypatch.setattr(pictures, "play", lambda slots, *_: seen.append(slots.changes) or [])
+    for name, text in (("config.json", "{}"), ("list.json", '{"add": ["ready"]}'), ("series.json", '[{"item": "x", "subject": "y", "preview": ["a.esp", "1"]}]')):
+        (tmp_path / name).write_text(text)
+    call = ["--as", "me", "--slots", str(tmp_path), "--series", str(tmp_path / "series.json"), "--out", str(tmp_path / "out")]
+    assert pictures.main(call) == pictures.main([*call, "--list", str(tmp_path / "list.json")]) == 0
+    assert seen == [None, {"add": [str(tmp_path / "ready")]}]
 
 
 def test_the_claim_says_who(fake):
