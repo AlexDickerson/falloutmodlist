@@ -1,5 +1,6 @@
 #include "Cycle.h"
 
+#include <GameThread.h>
 #include <Startup.h>
 
 namespace
@@ -237,7 +238,7 @@ namespace
 		{
 			const auto button = a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
 			if (button && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode == switchKey && button->QJustPressed()) {
-				F4SE::GetTaskInterface()->AddTask(SwitchAmmo);
+				GameThread::AddTask("ammo key", SwitchAmmo);
 			}
 			return false;
 		}
@@ -362,7 +363,7 @@ namespace
 			break;
 		case F4SE::MessagingInterface::kPostLoadGame:
 			loading = false;
-			F4SE::GetTaskInterface()->AddTask([] {
+			GameThread::AddTask("after loading", [] {
 				const auto player = RE::PlayerCharacter::GetSingleton();
 				if (const auto gun = player ? EquippedGun(*player) : std::nullopt) {
 					ApplyChoice(*player, *gun);
