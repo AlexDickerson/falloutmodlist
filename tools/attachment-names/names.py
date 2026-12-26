@@ -138,7 +138,7 @@ for l,ks in own.items():
         elif f and o.endswith(' '+f) and '[' not in old: g=re.sub(r'\s*\(CC\)\s*','',old[:-len(f)]).strip(' -:')
         if g and any(p.fullmatch(g) for _,_,p,_ in norm.BRANDS): g=None
     for b in norm.SHOW.values():    # the gun's name already says it
-        if g and re.search(r'(?<!\w)'+re.escape(b)+r'(?!\w)',g,re.I): n=norm.squeeze(re.sub(r'(?<!\w)'+re.escape(b)+r' (?=\w)','',n,count=1))
+        if g and re.search(r'(?<!\w)'+re.escape(b).replace('S\\&W',r'(?:S\&W|Smith \& Wesson)')+r'(?!\w)',g,re.I): n=norm.squeeze(re.sub(r'(?<!\w)'+re.escape(b)+r' (?=\w)','',n,count=1))
     LOOSE[l]=(g+' '+n) if g and not n.lower().startswith(g.lower()) else n
     why[l]=(k,len(gs))
 # Leftovers: loose items that no part gives any more, but that old saves may hold

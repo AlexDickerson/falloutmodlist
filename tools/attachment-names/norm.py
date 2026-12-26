@@ -11,10 +11,11 @@ def load_brands(path=HERE+'/brands.tsv'):
     return out
 BRANDS=load_brands()
 SHOW={n:rep for n,_,_,rep in BRANDS if rep}   # makers whose name is shown, and how
+MOUNTS={'Unity Tactical','Armacon','UltiMAK','GBRS'}   # they made the mount, so the sight's maker comes first
 FRONT=re.compile(r'^(?:\d+-Round |\d+(?:\.\d+)?(?:"|mm) )')
 def branded(name,brands):
     """Puts the shown maker before the model, after a length or round count: 30-Round Colt STANAG Magazine."""
-    b=next((SHOW[n] for n in brands if n in SHOW),None)
+    b=next((SHOW[n] for n in sorted(brands,key=lambda n:n in MOUNTS) if n in SHOW),None)
     if not b or name=='None' or re.search(r'(?<!\w)'+re.escape(b)+r'(?!\w)',name,re.I): return name
     m=FRONT.match(name);i=m.end() if m else 0
     return name[:i]+b+' '+name[i:]

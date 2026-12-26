@@ -1,11 +1,11 @@
 # Attachment names (IronManAttachmentNames.esp)
 
-One naming scheme for every weapon mod and its loose item, without `[part type]` labels and with only those maker names that exist in a Fallout game. The plugin holds the winning record of each renamed part and item with only its name changed.
+One naming scheme for every weapon mod and its loose item, without `[part type]` labels and with only makers that exist in a Fallout game. The plugin holds the winning record of each renamed part and item with only its name changed.
 
 ## Scheme
 `[length or round count] [model] kind (variant)`, as the base game does it: `30-Round M3 Polymer Magazine`, `EXPS3 Holographic Sight with G33`, `16.3" Rapid Fire Barrel`, `Laser On (Beam)`, `None`.
 
-- Model names such as ACOG or EXPS3 stay, because they tell parts apart. Maker names go, except the ten real makers that a Fallout game names or shows: Colt, Winchester, HK, Glock, SIG, FN, Rheinmetall, Smith & Wesson, Browning and Walther. Those stand before the model, after a length or round count: `30-Round Colt STANAG Magazine`. A loose item leaves the maker out when the gun's name already has it.
+- Model names such as ACOG or EXPS3 stay, because they tell parts apart. Every real or invented brand is replaced by one of 18 makers that exist in a Fallout game: Colt, Winchester, HK, Glock, SIG, FN, Rheinmetall, S&W, Mauser, Rockwell, Pancor, Browning, Walther, Beretta, Calico, Ruger, Steyr and West-Tek. `brands.tsv` holds the mapping. Wattz stays where the mod had it. Those stand before the model, after a length or round count: `30-Round Colt STANAG Magazine`. A loose item leaves the maker out when the gun's name already has it.
 - Colors go, unless nothing else differs. Mounts are `(Rail Mount)`, `(Gas Tube Mount)`, `(Side Mount)`, `(Riser)` and `(See-Through)`.
 - Parts of one gun that only the maker told apart get a real difference from `plain.tsv`, else `(Type 1)`, `(Type 2)`, with the same number for a maker everywhere.
 - Loose items are `<gun> <part>`, receivers `<gun> Receiver - Semi`. An item that several guns share has no gun name.
@@ -32,7 +32,7 @@ It reads the plugins of the live-plugin snapshot, takes those given with `--with
 It needs 240 of at most 253 masters. Split it by record type if it outgrows that.
 
 ## Files
-- `brands.tsv`: every maker, where it comes from, the pattern that finds it, and in the last column the name to show for it in front of the model. Empty means none. That column is also for the in-universe brands to come. After a change, look at `plain.tsv` and the `(Type N)` numbers again.
+- `brands.tsv`: every maker, where it comes from, the pattern that finds it, and in the last column the name to show for it in front of the model. Empty means none. After a change, look at `plain.tsv` and the `(Type N)` numbers again.
 - `overrides.tsv`, `fixes.tsv`, `plain.tsv`: names set by hand, corrections by pattern, and what to call parts that lost their only name.
 - `norm.py`, `t1.py`: turn one old name into a new one. `record.py`: copies records.
 - `muzzle.py`: what each muzzle and barrel part is, for the gun sounds.
