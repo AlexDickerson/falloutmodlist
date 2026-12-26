@@ -25,6 +25,8 @@ namespace
 	constexpr std::string_view GAME_FILE{ "Fallout4.esm" };
 	constexpr RE::TESFormID    HEAVY_GUN_ID{ 0x04A0A3 };
 	constexpr RE::TESFormID    RIFLE_ID{ 0x04A0A1 };
+	constexpr RE::TESFormID    BALLISTIC_ID{ 0x092A86 };
+	constexpr RE::TESFormID    SHOTGUN_ID{ 0x226454 };
 
 	// MCM's own layout: shipped defaults, then what the player changed. Works without MCM.
 	constexpr const char* DEFAULTS_FILE{ ".\\Data\\MCM\\Config\\WeaponStrength\\settings.ini" };
@@ -475,6 +477,36 @@ namespace
 		}
 	}
 
+	// How the game's guns aim, whoever holds them. Changes the aim models in memory once, before any save loads; every gun
+	// that is equipped later gets its own copy of them. Attachments still add to these numbers or multiply them.
+	void AdjustAimModels(RE::TESDataHandler& a_data)
+	{
+		const bool  keepRecoil = Settings::Read("Aim", "bKeepRecoil", 1.0f, 1.0f) != 0.0f;
+		const float aimedSpread = Settings::Read("Aim", "fAimedSpread", 10.0f, 100.0f) / 100.0f;
+		const auto  ballistic = a_data.LookupForm<RE::BGSKeyword>(BALLISTIC_ID, GAME_FILE);
+		const auto  shotgun = a_data.LookupForm<RE::BGSKeyword>(SHOTGUN_ID, GAME_FILE);
+
+		std::unordered_set<const RE::BGSAimModel*> recoil;
+		std::unordered_set<const RE::BGSAimModel*> spread;
+		for (const auto gun : a_data.GetFormArray<RE::TESObjectWEAP>()) {
+			const auto model = gun ? gun->weaponData.aimModel : nullptr;
+			if (!model || gun->weaponData.flags.any(RE::WEAPON_FLAGS::kNotPlayable)) {
+				continue;
+			}
+			if (keepRecoil) {
+				model->aimModelData.aimModelRecoilDiminishSpringForce = 0.0f;
+				recoil.insert(model);
+			}
+			// Shotguns keep their pattern, and heavy guns have no sights.
+			if (Has(gun, ballistic) && !Has(gun, shotgun) && !Has(gun, heavyGun)) {
+				model->aimModelData.aimModelConeIronSightsMultiplier = aimedSpread;
+				spread.insert(model);
+			}
+		}
+		REX::INFO("aim: recoil {} on {} aim models, spread while aiming x{:g} on {}", keepRecoil ? "stays until the player pulls back down" : "is left alone",
+			recoil.size(), aimedSpread, spread.size());
+	}
+
 	// MCM opens from the pause menu and saves each change right away.
 	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
@@ -498,6 +530,7 @@ namespace
 		ReadList<RE::BGSPerk>(a_data, LONG_GUNS_PERKS_ID, [](const auto a_perk) { longGunsPerks.push_back(a_perk); });
 		REX::INFO("{} guns sorted, {} heavy rounds, {} magnum rounds, {} perks", familyByGun.size(), heavyAmmo.size(), magnumAmmo.size(), allGunsPerks.size() + longGunsPerks.size());
 
+		AdjustAimModels(a_data);
 		settings.Load();
 		if (!InstallHooks()) {
 			settings.needed.clear();  // so that item cards don't show a requirement that does nothing
