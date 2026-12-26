@@ -27,6 +27,7 @@ namespace Squad
 		std::array<Vec, 2> stacks;  // outside beside it, out of sight from within
 		std::array<Vec, 2> posts;   // outside, with a view of it
 		std::array<Vec, 2> goals;   // inside, clear of the doorway, for those who go in
+		Vec                middle;  // in the doorway itself
 	};
 
 	class World

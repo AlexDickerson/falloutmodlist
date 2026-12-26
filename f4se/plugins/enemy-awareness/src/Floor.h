@@ -278,6 +278,7 @@ public:
 			sweep.walk = distance[id];
 			for (const auto& doorway : DoorwaysTo(room.center)) {
 				sweep.doorways.push_back(doorway.stacks[0]);
+				sweep.middles.push_back(doorway.middle);
 				Walk(doorway.stacks[0], doorway.stacks[0], NOWHERE);  // takes a while the first time, so not in the game's thread
 			}
 			if (sweep.doorways.empty()) {
@@ -835,7 +836,7 @@ private:
 			return std::nullopt;
 		}
 		const auto     walk = Distances(front, a_room);
-		Squad::Doorway way{ Center(inside), {}, {}, {} };
+		Squad::Doorway way{ Center(inside), {}, {}, {}, middle };
 		// Two different places well past the doorway, so that nobody stops in it and the second has room to follow.
 		for (std::size_t i = 0; i < way.goals.size(); ++i) {
 			const float aside = i == 0 ? -0.7f : 0.7f;

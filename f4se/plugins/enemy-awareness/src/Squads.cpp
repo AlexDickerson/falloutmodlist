@@ -24,7 +24,7 @@ namespace
 	constexpr float SAME_PLACE{ 5.0f };        // meters. Seen farther from there, the player has moved on
 	constexpr float LOST_SECONDS{ 8.0f };      // without a sight or a sound of the player, before they check the rooms
 	constexpr float GLIMPSE_SECONDS{ 4.0f };   // seen for less than this, the player could be in any room
-	constexpr float ALARM_SECONDS{ 3.0f };     // the same after somebody found a body
+	constexpr float ALARM_HOLD{ 20.0f };       // after somebody found a body they hold the doorways, before they check the rooms
 	constexpr float RUSHED{ 9.0f };            // meters between the player and somebody in the same room
 	constexpr std::size_t MOST_DOORWAYS{ 4 };  // more than that is no room to hole up in
 
@@ -597,11 +597,18 @@ namespace
 		}
 
 		// The latest shot any of them heard. Those who see the player don't get one.
+		// The alarm over a body is a noise at that place, which they hear up to 3 s later.
+		static bool IsOwnCall(const Awareness::Noise& a_noise)
+		{
+			constexpr float LATE{ 4.0f };
+			return alarm && a_noise.time >= alarm->time && a_noise.time < alarm->time + LATE && Distance(ToMeters(a_noise.place), ToMeters(alarm->place)) < SAME_PLACE;
+		}
+
 		static std::optional<Awareness::Noise> LatestShot(const std::vector<Soldier>& a_soldiers)
 		{
 			std::optional<Awareness::Noise> latest;
 			for (const auto& soldier : a_soldiers) {
-				if (const auto& noise = soldier.member.noise; noise && (!latest || noise->time > latest->time)) {
+				if (const auto& noise = soldier.member.noise; noise && !IsOwnCall(*noise) && (!latest || noise->time > latest->time)) {
 					latest = noise;
 				}
 			}
@@ -730,7 +737,7 @@ namespace
 		bool ShouldSweep(Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Awareness::Belief& a_belief, bool a_followed) const
 		{
 			const float trace = LatestTrace(a_soldiers, a_belief);
-			if (!settings.sweep || a_followed || !a_fight.floor || a_soldiers.size() < 2 || trace <= a_fight.sweepDone || now - trace < (IsAlarm(a_belief) ? ALARM_SECONDS : LOST_SECONDS)) {
+			if (!settings.sweep || a_followed || !a_fight.floor || a_soldiers.size() < 2 || trace <= a_fight.sweepDone || now - trace < (IsAlarm(a_belief) && trace == a_belief.time ? 0.0f : LOST_SECONDS)) {
 				return false;
 			}
 			return IsWilling(a_fight.sweepWilling, settings.sweepShare, "check the rooms in pairs");
@@ -767,6 +774,10 @@ namespace
 					REX::INFO("  room {} at ({:.0f}, {:.0f}), {} doorways, {:.0f} m away", i + 1, look.x, look.y, rooms[i].doorways.size(), rooms[i].walk);
 				}
 				a_fight.sweep.emplace(std::move(rooms), std::exchange(a_fight.roomsChecked, 0) == 0);
+				if (alarm && alarm->time == a_fight.sweepDone) {
+					a_fight.sweep->settings.hold = ALARM_HOLD - (now - alarm->time);
+					REX::INFO("  first they hold the doorways for {:.0f} s", a_fight.sweep->settings.hold);
+				}
 			}
 			if (a_followed) {
 				End(a_fight, "they found the player");
@@ -774,7 +785,7 @@ namespace
 			}
 			for (const auto& soldier : a_soldiers) {
 				const auto& belief = soldier.member.sighting;
-				if ((Awareness::IsSighting(belief) && belief.time > a_fight.sweepDone) || (soldier.member.noise && soldier.member.noise->time > a_fight.sweepDone)) {
+				if ((Awareness::IsSighting(belief) && belief.time > a_fight.sweepDone) || (soldier.member.noise && soldier.member.noise->time > a_fight.sweepDone && !IsOwnCall(*soldier.member.noise))) {
 					End(a_fight, "somebody saw or heard the player");
 					return;
 				}
@@ -796,7 +807,9 @@ namespace
 			}
 			for (const auto& soldier : a_soldiers) {
 				const auto& order = wanted.at(soldier.id);
-				if (order.job == Sweep::Job::kApproach) {
+				if (order.job == Sweep::Job::kHold) {
+					Carry(a_fight, soldier, { std::format("hold doorway {} at", order.room + 1), order.place, 70.0f });
+				} else if (order.job == Sweep::Job::kApproach) {
 					Carry(a_fight, soldier, { std::format("go to room {} by", order.room + 1), order.place, 70.0f });
 				} else if (order.job == Sweep::Job::kLook) {
 					Carry(a_fight, soldier, { std::format("check room {} at", order.room + 1), order.place, 70.0f });

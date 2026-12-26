@@ -271,7 +271,7 @@ int main()
 		std::vector<SweepRoom> rooms(3);
 		for (int i = 0; i < 3; ++i) {
 			const float x = 10.0f * static_cast<float>(i);
-			rooms[i] = { { { x, 0 }, { x, 10 } }, { { x, 5 }, { x + 1, 5 } }, x };
+			rooms[i] = { { { x, 0 }, { x, 10 } }, { { x, 5 }, { x + 1, 5 } }, x, { { x, 1 }, { x, 9 } } };
 		}
 		const auto Walk = [](const Squad::Vec& a_from, const Squad::Vec& a_to) { return std::hypot(a_from.x - a_to.x, a_from.y - a_to.y); };
 		const auto Run = [&](Sweep& a_sweep, std::vector<Squad::Soldier> a_squad, float a_limit) {
@@ -310,6 +310,18 @@ int main()
 			blocked.Think(stuck, now, Walk);
 		}
 		check(blocked.IsDone(), "nobody searches forever if the way is blocked");
+
+		Sweep alarmed{ rooms, true };
+		alarmed.settings.hold = 10;
+		std::set<int> held;
+		for (const auto& [id, order] : alarmed.Think({ squad[0], squad[1], squad[2] }, 0, Walk)) {
+			check(order.job == Sweep::Job::kHold, "after an alarm everyone takes a doorway");
+			held.insert(order.room);
+		}
+		check(held.size() == 3, "each a different one");
+		const auto joined = alarmed.Think(squad, 5, Walk);
+		check(joined.at(4).job == Sweep::Job::kHold && !held.contains(joined.at(4).room), "whoever joins takes one that is left");
+		check(alarmed.Think(squad, 10, Walk).at(1).job == Sweep::Job::kApproach, "then they check the rooms");
 	}
 
 	{
