@@ -35,7 +35,7 @@ HAND = {'T-Shirt Only H&K': 'H&K T-Shirt', 'Shirt Color : BH Blue': 'Slate Blue 
  'Outfit : F Tank Top Geared / M Combat Shirt Rolled': 'Geared Tank Top (Female), Rolled Combat Shirt (Male)', 'Outfit : F Tank Top Sleeves / M Combat Shirt Rolled': 'Tank Top with Sleeves (Female), Rolled Combat Shirt (Male)', 'Pants Color : Blue Jeans': 'Blue Jeans', 'Patches :': 'No Patch', 'Patches : I need a Nuka Cola!': 'Nuka-Cola Patch', 'Patches : USA (Fo4)': 'Pre-War Flag Patch',
  'Patch : Blank': 'No Patch', 'Decal - Blank': 'No Decal', 'Plate Color: Echo Plates': 'Echo Plate', 'Plate Color: Spectra Plates': 'Spectra Plate', 'Silvershroud Toggle: Disabled': 'Silver Shroud Look, Off', 'Silvershroud Toggle: Enable': 'Silver Shroud Look, On', 'Size: Spectra_alt': 'Spectra Alternate', 'Color: BlackGreen': 'Black-Green',
  'Skin: MM': 'Minutemen', 'Outfit : Without Vest': 'No Vest', 'Outfit : Vest (variant)': 'Vest (Type 2)', 'Outfit : Vest (variant) / Suit': 'Vest (Type 2) and Suit', 'HUD: OFF': 'No HUD', 'Default headlamp.': 'Default Headlamp', 'Mask Glass: Red (Solid)': 'Solid Red Mask Glass', 'Color: Old Good Denim': 'Denim', 'No Goggles / Visor': 'No Goggles or Visor'}
-HAND = {'T-Shirt Only H&K': 'H&K T-Shirt', ' '.join(k.split()): v for k, v in HAND.items()}
+HAND = {' '.join(k.split()): v for k, v in HAND.items()}
 
 def looks():
     p = os.path.join(HERE, 'looks.tsv')
