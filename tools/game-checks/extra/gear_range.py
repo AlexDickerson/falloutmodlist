@@ -80,15 +80,15 @@ def open_menus(game):
     return set(game.state()["menus"]) - MENUS
 
 
-@check("range-benches", fault=replaced("run", lambda run: lambda *commands: run(*(c for c in commands if "Activate" not in c))))
+@check("range-benches", fault=replaced("run", lambda run: lambda *commands: run(*(c for c in commands if "activate" not in c))))
 def benches(game, kit):
     seen, menus = {}, set()
     for name, (bench, x, y, turn) in BENCHES.items():
         game.ready()
-        # A script's activate puts the player at the bench but opens no menu, so this presses the key in front of it.
+        # The console, because the game ignores a simulated short press of the activate key, here and at power armor.
         for away in (110, 80, 140):
             game.run(f"player.setpos x {x - away * math.sin(math.radians(turn)):.0f}", f"player.setpos y {y - away * math.cos(math.radians(turn)):.0f}",
-                     f"player.setangle z {turn}", "player.setangle x 25", "!wait 1", "!press Activate 0.1")
+                     f"player.setangle z {turn}", "player.setangle x 25", "!wait 1", f"{game.form('GearTest.esp', bench)}.activate player")
             for _ in range(8):
                 game.run("!wait 1")
                 if menus := open_menus(game):
