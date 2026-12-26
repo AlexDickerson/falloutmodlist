@@ -2,6 +2,7 @@
 numbers it ships with.
 
 python check.py --file extra/reload_and_armor.py ..."""
+import contextlib
 import statistics
 
 from checks import HEAVY, M4, RIFLE_AMMO, Wrong, check, near, replaced
@@ -14,6 +15,18 @@ CELLS = "Fallout4.esm", "0C1897"
 def fixed(stat):
     """Leaves the stat at 5 in the game, whatever the check asks for."""
     return replaced("set", lambda set: lambda **stats: set(**{n: 5 if n == stat else v for n, v in stats.items()}))
+
+
+@contextlib.contextmanager
+def nobody_near(game):
+    """The people of the test room fight the player at the first shot. In a fight, magazines aren't filled up and AP comes back slower."""
+    people = [a["id"] for a in game.actors() if not a["dead"]]
+    game.run(*(f"{p}.disable" for p in people), "player.stopcombat", "!wait 6")
+    try:
+        yield
+    finally:
+        if people:
+            game.run(*(f"{p}.enable" for p in people), "!wait 1")
 
 
 def reload_time(game, gun, ammo):
@@ -40,7 +53,7 @@ def follows(id, name, gun, ammo, stat, other):
     @check(id, fault=fixed(stat), left="Watch a reload at 1 and at 10 once: do the hands and the sound still fit?")
     def run(game, kit):
         form, rounds = game.form(*gun), game.form(*ammo)
-        with game.stats(stat, other):
+        with nobody_near(game), game.stats(stat, other):
             game.set(**{stat: 5, other: 5})
             times = {}
             for value in (1, 5, 10):
@@ -72,7 +85,7 @@ def too_heavy(game, kit):
     found = {}
     if not game.number(f"player.getitemcount {worn}"):
         game.run(f"player.additem {worn} 1", "!wait 0.5")
-    with game.stats("endurance", "agility"):
+    with nobody_near(game), game.stats("endurance", "agility"):
         try:
             game.set(agility=5, endurance=7)
             game.run(f"player.equipitem {worn}", "!wait 2")
