@@ -15,7 +15,7 @@ JUNK = re.compile(r'\bdev\b|dev_unused|TEST INDEX', re.I)
 # What clearly breaks the setting. (plugin, regex on the name or editor ID, reason)
 Q = [
  ('galac-tactredux.esp', r'Patches ?: ?(3%|ACE|ATF|Admit|BRCC|Blackwater|Boobaa|Bye|CBD|Creasy|Custom|Diabeetus|Dick|End Blood|Fuck|Galac|Gun.s and|KC4M|Low Life|Operator Chan|Peace through|Screamer|Sheepdog|Shit|St Mike|Swingline|Tactical Yukon|USA \(Modern|Uncomfort|Frag Out|Violence)', 'real brand, politics or internet joke'),
- ('galac-tactredux.esp', r'Patches ?: ?(Bounty Hunter|Joker|TK-421|The Child|Toss a|UC of|Would you)|Mando|The Child|Bounty Hunter|\bBH\b|Toss A Cap|Baba Yaga', 'Star Wars, Joker, Witcher and other franchises'),
+ ('galac-tactredux.esp', r'Patches ?: ?(Bounty Hunter|Joker|TK-421|The Child|Toss a|UC of|Would you)|Mando|The Child|Toss A Cap|Baba Yaga', 'Star Wars, Joker, Witcher and other franchises'),
  ('galac-tactredux.esp', r'T-Shirt Only|Hawaiian|Punisher|MK18|John455a7', 'real brand or joke shirt'),
  ('nexus_pmc.esp', r'Patch : (Brazil|Canada|Iran|JTF2|Made|Russia|UK|US Flag|Ukraine|Vietnam|Wales)', 'flag of a present-day country'),
  ('bpdriot.esp', r"You're Fucked", 'joke lettering'),
@@ -24,6 +24,12 @@ Q = [
  ('cross_2077.esp', r'Kaneda', 'Akira jacket'),
  ('cross_2077.esp', r'Arasaka|AMS|Skin:.*(V|TT)$|Hamada', 'Cyberpunk 2077 brand'),
  ('gunner_operator.esp', r'Pink', 'bright pink'),
+ ('cross_2077.esp', r'Decal: *(Default|Pill)$', 'Cyberpunk and Akira logos'),
+ ('more_clothes_textures.esp', r'^mod_skin_TShirtExclusive_(?!05|21)|TShirtGraphic_36$', 'real brand or joke print'),
+ ('more_clothes_textures.esp', r'^mod_skin_SportsJacket_', 'Adidas logo'),
+ ('more_clothes_textures.esp', r'TShirtGraphic_craftonly', 'cartoon pin-up'),
+ ('nexus_pmc.esp', r'Patch : Skull', 'Punisher-style skull'),
+ ('gunner_operator.esp', r'Black/White', 'real brand'),
  ('projecthelljumper.esp', r'Pink|Rainbow|Fuzzy', 'bright novelty color'),
  ('miscoutfitpackv2.esp', r'Leopard', 'leopard print'),
 ]
@@ -54,7 +60,8 @@ def judge(m):
     if WEAVE.search(ed): return 'removed', 'ballistic weave', True
     if JUNK.search(name): return 'removed', 'developer leftover', False
     for p, r, w in Q:
-        if p == m[0] and (r.search(name)): return 'quarantine', w, bool(prot)
+        if p == m[0] and (r.search(name) or r.search(ed)): return 'quarantine', w, bool(prot)
+    if not fits[m] and not default_of[m] and (m in recipe or loose(m)): return 'removed', 'fits no armor in the load order', False
     if CLASS.search(ed) and (e['rating'] or look): return 'keep', 'weight class', False
     if re.search('Legendary|Unique', ed) and not look and m not in recipe: return 'internal', 'legendary effect', False
     if not prot: return 'keep', 'effect' if e['util'] or e['rad'] or e['other'] else 'look' if look else 'empty choice', False

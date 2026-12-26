@@ -2,7 +2,7 @@
 
 Builds `IronManArmorMods.esp` (light, overrides only, loads right after `IronManArmorTiers.esp`):
 
-- **Removed**: parts that only add protection and aren't a weight class (ballistic weave, asbestos and other resistance linings, Welded/Tempered/Improved, Synth materials, power armor models B to F), and developer leftovers.
+- **Removed**: parts that only add protection and aren't a weight class (ballistic weave, asbestos and other resistance linings, Welded/Tempered/Improved, Synth materials, power armor models B to F), developer leftovers, and parts with a recipe or loose item that fit no armor in the load order.
 - **Quarantined**: parts that break the setting (table `Q` in `plan.py`).
 - Both lose their recipe and leave the leveled lists. The part records stay, so saves and default builds keep working. Deleting a line from `plan.py` and rebuilding brings a part back.
 - **Protection numbers** (ballistic, energy, fire, cryo, electric) become 0 on every part that isn't a weight class. Radiation and poison protection stay.
