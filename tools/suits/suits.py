@@ -3,15 +3,27 @@
 base     pieces that every version of the suit has
 limbs    zone: the armor piece it can wear
 sizes    name: look. * becomes Torso, Arm or Leg. The class (light, medium, heavy) comes from IronManArmorTiers.esp.
-paints   name: look, or a list of (material, replacement). None is the armor's own color. "Torso/Name" is only for the torso.
+paints   name: look, a list of (material, replacement), or the (plugin, number) of a material swap. None is the armor's own color. "Torso/Name" is only for the torso.
 palette  the materials that a paint colors when it is only a position on the armor's color palette
 styles   attach point name: (armor piece, {name: (look, attach points that it brings)}). The first one is the default.
-coats    attach point name: {name: look}. Paints for the whole suit; the first one is the default.
+coats    attach point name: {name: look}, or as in paints a material swap or None. For the whole suit; the first one is the default.
 extras   attach point name: {option: gear line of outfits.txt}. "None" is added and is the default.
 """
 WHITE = [("armor\\leather\\Torso.BGSM", "IronManSuits\\LeatherTorsoWhite.BGSM"),
          ("armor\\leather\\TorsoMetalPieces.BGSM", "IronManSuits\\LeatherMetalWhite.BGSM"),
          ("armor\\leather\\TorsoStuds.BGSM", "IronManSuits\\LeatherStudsWhite.BGSM")]
+
+# Camos for the army fatigues under the combat armor.
+CAMOS = {"Olive Drab": ("more_clothes_textures.esp", 0x00087F),
+         "Green Tiger Stripe 1": ("more_clothes_textures.esp", 0x0008C0),
+         "Khaki": ("more_clothes_textures.esp", 0x0008C1),
+         "Woodland Digital": ("more_clothes_textures.esp", 0x0008C2),
+         "Green Camo": ("more_clothes_textures.esp", 0x0008EB),
+         "Woodland Camo": ("more_clothes_textures.esp", 0x0008F7),
+         "Green Tiger Stripe 2": ("more_clothes_textures.esp", 0x0008F8),
+         "Grey Tiger Stripe": ("more_clothes_textures.esp", 0x0008F9),
+         "Arid Camo": ("more_clothes_textures.esp", 0x0012A4),
+         "Tan and Green Camo": ("more_clothes_textures.esp", 0x0012A5)}
 
 METAL, COMBAT = "mod_armor_Metal_*_", "mod_armor_Combat_*_"
 
@@ -39,9 +51,11 @@ SUITS = {
         limbs=limbs("Armor_Combat"),
         sizes={"Light": COMBAT + "Size_A", "Medium": COMBAT + "Size_B", "Heavy": COMBAT + "Size_C"},
         paints={"Standard": COMBAT + "Material_0", "Reinforced": COMBAT + "Material_1", "Shadowed": COMBAT + "Material_1B",
-                "Fiberglass": COMBAT + "Material_2", "Polymer": COMBAT + "Material_3", "Torso/BoS Markings": COMBAT + "Material_0B"},
+                "Fiberglass": COMBAT + "Material_2", "Polymer": COMBAT + "Material_3", "Torso/BoS Markings": COMBAT + "Material_0B",
+                "Minutemen Blue": ("tumba_mm_armor_collection.esp", 0x00004B)},
         palette=["armor\\combat\\CombatArmor_Torso.BGSM", "armor\\combat\\CombatArmor_Arm.BGSM", "armor\\combat\\CombatArmor_Leg.BGSM",
                  "armor\\combat\\ChestDecalStar.BGSM"],
+        coats={"Fatigues": {"Standard": None, **CAMOS}},
         extras={}),
     "BoS Recon Armor": dict(
         base=["CROSSArmor_Bos_Gloves"],

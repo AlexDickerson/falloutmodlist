@@ -41,7 +41,7 @@ def omod(k,pl,full=None,desc=None,lnam=None,edid=None,mnam=None):
         elif t==b'DESC': x=(desc.encode() if desc else rawtext(p,x))+b'\0'
         elif t==b'EDID' and edid: x=edid.encode()+b'\0'
         elif t==b'LNAM': x=P4(lnam) if lnam else m4(p,x)
-        elif t in(b'MNAM',b'MODS'): x=arr(p,x)
+        elif t in(b'MNAM',b'MODS',b'FNAM'): x=arr(p,x)
         elif t==b'DATA':
             r=O[k]['r'];n=len(r['slots']);y=struct.pack('<II',len(r['inc']),len(pl))+x[8:16]+m4(p,x[16:20])+x[20:24]
             y+=b''.join(m4(p,x[24+4*i:28+4*i]) for i in range(n));i=24+4*n;j=i+4+8*r['k'];y+=x[i:j]

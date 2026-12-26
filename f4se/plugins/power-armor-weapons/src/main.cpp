@@ -266,6 +266,9 @@ namespace
 	// or has a companion equip something in the trade menu, and shows the matching message when the
 	// answer is no. It only applies its own power armor rules to armor, so this gives the same answers
 	// for listed weapons.
+	// Site makes a copy for each place that is hooked: each has to remember what was called there before. Another plugin may
+	// have hooked one of the places and not the other, and one shared pointer then drops that plugin's hook.
+	template <int Site>
 	struct CanEquip
 	{
 		using Result = RE::ActorEquipManager::CanEquipResult;
@@ -303,6 +306,7 @@ namespace
 
 	// Combat AI asks this about every weapon it carries each time it picks one, so answering no makes
 	// it choose another, and entering or leaving power armor needs no extra work.
+	template <int Site>
 	struct CanUseInCombat
 	{
 		static bool Hook(void* a_inventory, void* a_item)
@@ -529,13 +533,13 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	// All callers in 1.10.163, checked against its disassembly. CanEquip: the equip toggle and the
 	// container menu's equip button. The other five: every place combat AI compares its weapons.
 	const bool hooked =
-		HookCall(REL::ID(332489), 0x17A, CanEquip::Hook, CanEquip::original) &&
-		HookCall(REL::ID(767612), 0x1A1, CanEquip::Hook, CanEquip::original) &&
-		HookCall(REL::ID(770917), 0x1D, CanUseInCombat::Hook, CanUseInCombat::original) &&
-		HookCall(REL::ID(411308), 0x1D, CanUseInCombat::Hook, CanUseInCombat::original) &&
-		HookCall(REL::ID(104233), 0x91, CanUseInCombat::Hook, CanUseInCombat::original) &&
-		HookCall(REL::ID(43190), 0x3F, CanUseInCombat::Hook, CanUseInCombat::original) &&
-		HookCall(REL::ID(827639), 0x3F, CanUseInCombat::Hook, CanUseInCombat::original);
+		HookCall(REL::ID(332489), 0x17A, CanEquip<0>::Hook, CanEquip<0>::original) &&
+		HookCall(REL::ID(767612), 0x1A1, CanEquip<1>::Hook, CanEquip<1>::original) &&
+		HookCall(REL::ID(770917), 0x1D, CanUseInCombat<0>::Hook, CanUseInCombat<0>::original) &&
+		HookCall(REL::ID(411308), 0x1D, CanUseInCombat<1>::Hook, CanUseInCombat<1>::original) &&
+		HookCall(REL::ID(104233), 0x91, CanUseInCombat<2>::Hook, CanUseInCombat<2>::original) &&
+		HookCall(REL::ID(43190), 0x3F, CanUseInCombat<3>::Hook, CanUseInCombat<3>::original) &&
+		HookCall(REL::ID(827639), 0x3F, CanUseInCombat<4>::Hook, CanUseInCombat<4>::original);
 	if (hooked) {
 		REX::INFO("equip and combat hooks are in");
 	} else {
