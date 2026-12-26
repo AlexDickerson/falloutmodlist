@@ -6,8 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-if __name__ == "__main__":
-    sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 
 from checks import RIFLE_AMMO, Wrong, check, replaced       # noqa: E402
 from parts_and_reloads import fit, in_hand, only_one                 # noqa: E402
