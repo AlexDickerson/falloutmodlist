@@ -8,6 +8,7 @@
 
 #include "Parts.h"
 
+#include <cctype>
 #include <cmath>
 
 namespace Pose
@@ -86,6 +87,18 @@ namespace Pose
 				a_bytes[i] = static_cast<std::uint8_t>(std::lround((std::clamp(way[i] / length, -1.0f, 1.0f) + 1) * 127.5f));
 			}
 		}
+	}
+
+	// The raw flesh that the game shows only where a limb has come off. Some hats are called caps too, so the name counts
+	// only in a file of a creature.
+	inline bool Gore(const std::string& a_file, const std::string& a_name, const std::string& a_material)
+	{
+		const auto has = [](const std::string& a_text, std::string_view a_word) {
+			return std::search(a_text.begin(), a_text.end(), a_word.begin(), a_word.end(), [](char a_left, char a_right) { return std::tolower(static_cast<unsigned char>(a_left)) == a_right; }) != a_text.end();
+		};
+		auto       name = a_name.substr(0, a_name.find(':'));
+		const bool cap = name.size() >= 4 && (has(name.substr(name.size() - 3), "cap") || has(name.substr(name.size() - 4), "caps"));
+		return has(a_material, "gore\\") || has(a_material, "gore/") || has(name, "meatcap") || (cap && has(a_file, "actors"));
 	}
 
 	// False, and nothing is changed, if the file can't be read. a_turn is applied to the finished model.

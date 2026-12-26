@@ -209,6 +209,19 @@ namespace Models
 				REX::WARN("model {} can't be read", files.back());
 				continue;
 			}
+			if (changed) {
+				const auto count = part->shapes.size();
+				for (const auto& piece : part->pieces) {
+					const auto shape = std::ranges::find(part->shapes, piece.flags, &Parts::Shape::flags);
+					if (Pose::Gore(files.back(), piece.name, shape == part->shapes.end() ? std::string{} : shape->material)) {
+						model[piece.flags] |= 1;
+						if (shape != part->shapes.end()) {
+							part->shapes.erase(shape);
+						}
+					}
+				}
+				hidden += count - part->shapes.size();
+			}
 			bool                  palette = false;
 			std::set<std::string> unseen;
 			for (const auto& material : part->materials) {

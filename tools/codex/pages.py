@@ -65,6 +65,7 @@ GUN_GROUPS = [("pistol", "Pistols"), ("smg", "Submachine guns"), ("shotgun", "Sh
 ENERGY_ROUNDS = "Cell|Cartridge|Core|Charge|Gamma|Alien"
 
 # These tabs are in power armor, which the game puts around them from outside their inventory.
+HEADS = {"Feral Ghoul": "fallout4.esm|08EC49"}  # a skin of its own, one of several
 SUITS = ("Power armor", "Big gun")
 SUIT_ARMOR = 100  # the tier of every suit, see tools/armor-tiers
 RAIDER_SUIT = ["Armor_Power_Raider_Torso", "Armor_Power_Raider_Helm", "Armor_Power_Raider_ArmLeft", "Armor_Power_Raider_ArmRight", "Armor_Power_Raider_LegLeft", "Armor_Power_Raider_LegRight"]

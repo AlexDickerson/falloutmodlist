@@ -86,6 +86,11 @@ int PoseTests()
 		}
 	}
 
+	check(Pose::Gore("Actors\\Deathclaw\\Deathclaw.nif", "DeathclawCrippleCaps:0", ""), "creature's cap");
+	check(Pose::Gore("Armor\\Suit.nif", "Neck", "Materials\\Gore\\ExplodedMeatTile.BGSM"), "raw flesh by its material");
+	check(!Pose::Gore("Clothes\\Hat.nif", "BaseballCap:0", "Materials\\Clothes\\Cap.BGSM"), "a hat stays");
+	check(!Pose::Gore("Actors\\Deathclaw\\Deathclaw.nif", "Cape", "") && !Pose::Gore("Actors\\a.nif", "", ""), "no cap");
+
 	constexpr Parts::Transform turned{ { { { -1, 0, 0 }, { 0, -1, 0 }, { 0, 0, 1 } } } };
 	const auto                 file = Model();
 	auto                       posed = file;

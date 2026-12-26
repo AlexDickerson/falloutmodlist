@@ -154,7 +154,7 @@ namespace Codex
 		{
 			const auto face = a_race.faceRelatedData[0];
 			const auto add = [&](auto&& a_self, RE::BGSHeadPart* a_part, int a_depth) -> void {
-				if (!a_part || a_depth > 3) {
+				if (!a_part || a_depth > 3 || a_part->type == RE::BGSHeadPart::HeadPartType::kMeatcaps) {
 					return;
 				}
 				AddModel(a_out, a_part);

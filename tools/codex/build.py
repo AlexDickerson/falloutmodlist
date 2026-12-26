@@ -239,7 +239,9 @@ def main(folder, data, items_file, out_file):
     def dress(root):
         """The likeliest clothes and armor that go together, for the picture."""
         used, out = 0, []
-        worn = [(p, k) for k, p in chances[root] if r.get(k, {}).get("t") == "ARMO" and r[k].get("slots") and p >= 0.15]
+        worn = [(p, k) for k, p in chances[root] if r.get(k, {}).get("t") == "ARMO" and r[k].get("slots")]
+        clothes = max(((p, k) for p, k in worn if r[k]["slots"] & 8), default=None)  # however many kinds they choose from
+        worn = [x for x in worn if x[0] >= 0.15 or x == clothes]
         for p, k in sorted(worn, key=lambda x: (not r[x[1]]["slots"] & 8, -x[0], x[1])):
             if not r[k]["slots"] & used:
                 used |= r[k]["slots"]
@@ -264,7 +266,7 @@ def main(folder, data, items_file, out_file):
             if label in pages.SUITS:
                 tab["wear"] = [by_edid[i] for i in (pages.RAIDER_SUIT if name == "Raider" else pages.SOLDIER_SUIT)]
             else:
-                tab["wear"] = [*dress(root), *([SKIN, HUMAN] if human else [k for k in (e.skin(who), e.race(who)) if k])]  # the race has the head
+                tab["wear"] = [*dress(root), *([SKIN, HUMAN] if human else [k for k in (e.skin(who), pages.HEADS.get(name), e.race(who)) if k])]  # the race has the head
             page["tabs"].append(tab)
         enemies.append(page)
         for _, root, _ in rows:
