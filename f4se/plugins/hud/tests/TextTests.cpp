@@ -43,6 +43,7 @@ int main()
 		}
 	}
 	check("a space is a gap", Text::Outline(" ", 10.0, 0.0, 0.0).empty());
-	check("the second letter is further right", Text::Outline(" 1", 1000.0, 0.0, 0.0).front().points[0] > 455.0);
+	check("the second letter is further right", Text::Outline(" 1", 1000.0, 0.0, 0.0).front().points[0] > Text::Advance(1000.0));
+	check("words stand closer than numbers", Text::Width("48", 15.0) / 15.0 < Text::Width("48", 44.0) / 44.0);
 	return failures;
 }

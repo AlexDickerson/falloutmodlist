@@ -35,15 +35,29 @@ namespace
 		return ammoName;
 	}
 
-	// On the main thread, where the player's gun can be read.
-	void UpdateAmmoName()
+	// Runs on the main thread each frame the game isn't paused. Only there is it safe to read the player's gun:
+	// F4SE ran nearly all of our tasks for this on another thread.
+	struct PlayerUpdate
 	{
-		const auto             player = RE::PlayerCharacter::GetSingleton();
-		const auto             ammo = player ? player->GetCurrentAmmo(GunIndex()) : nullptr;
-		const auto             name = ammo ? Text::AmmoName(RE::TESFullName::GetFullName(*ammo)) : std::string{};
-		const std::scoped_lock lock{ ammoLock };
-		ammoName = name;
-	}
+		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
+		{
+			original(a_player, a_delta);
+			GameThread::Check("ammo name");
+
+			constexpr float CHECK_SECONDS{ 0.25f };
+			static float    age{ 0.0f };
+			if (age += a_delta; age < CHECK_SECONDS) {
+				return;
+			}
+			age = 0.0f;
+			const auto             ammo = a_player->GetCurrentAmmo(GunIndex());
+			const auto             name = ammo ? Text::AmmoName(RE::TESFullName::GetFullName(*ammo)) : std::string{};
+			const std::scoped_lock lock{ ammoLock };
+			ammoName = name;
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
 
 	double Number(const Value& a_object, const char* a_name, double a_default)
 	{
@@ -130,6 +144,11 @@ namespace
 			look.reserveX = Number(reserve, "x", 0.0);
 			look.reserveY = Number(reserve, "y", 0.0);
 
+			// Select Fire's marks end 5 left of the field and get wider with each mode.
+			if (Value selector; Child(*clip, "ironManFireModes", selector) && Visible(selector)) {
+				look.selectorWidth = Number(selector, "width", 0.0);
+			}
+
 			for (auto* field : { &rounds, &reserve }) {
 				field->SetMember("alpha", 0.0);
 			}
@@ -174,6 +193,7 @@ namespace
 			double      roundsY{ 0.0 };
 			double      reserveX{ 0.0 };
 			double      reserveY{ 0.0 };
+			double      selectorWidth{ 0.0 };
 
 			bool operator==(const Look&) const = default;
 		};
@@ -242,8 +262,8 @@ namespace
 			}
 			const double nameLeft = nameRight - Text::Width(a_look.name, NAME_SIZE);
 
-			// over the full width of what is below it or above it
-			const double lineLeft = std::min({ movedTo, a_look.reserveX, a_look.name.empty() ? a_look.reserveX : nameLeft });
+			// over the full width of what is above and below it
+			const double lineLeft = std::min({ movedTo - (a_look.selectorWidth > 0.0 ? 5.0 + a_look.selectorWidth : 0.0), a_look.reserveX, a_look.name.empty() ? a_look.reserveX : nameLeft });
 			DrawWithShadow(graphics, Box(lineLeft, a_look.reserveY - 1.0, a_look.right, a_look.reserveY + 1.0));
 
 			if (Value name; Child(a_clip, NAME, name) && Child(name, "graphics", graphics)) {
@@ -268,16 +288,10 @@ namespace
 		{
 			original(a_menu, a_seconds, a_time);
 
-			constexpr float    CHECK_SECONDS{ 0.25f };
-			static float       age{ 0.0f };
 			static Counter     counter;
 			static const void* movie{ nullptr };
 			static bool        failed{ false };
 
-			if (age += a_seconds; age >= CHECK_SECONDS && settings.ammoName) {
-				age = 0.0f;
-				GameThread::AddTask("ammo name", UpdateAmmoName);
-			}
 			if (movie != a_menu->uiMovie.get()) {
 				movie = a_menu->uiMovie.get();
 				failed = false;
@@ -300,6 +314,10 @@ namespace
 		if (a_message->type == F4SE::MessagingInterface::kPostLoad) {
 			REL::Relocation<std::uintptr_t> vtable{ RE::HUDMenu::VTABLE[0] };
 			AdvanceMovie::original = vtable.write_vfunc(4, AdvanceMovie::Hook);
+			if (settings.ammoName) {
+				REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
+				PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
+			}
 		}
 	}
 }

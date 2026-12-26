@@ -18,10 +18,8 @@ namespace Text
 		std::array<double, 4> points{};
 	};
 
-	// The letters stand closer together than in the font, as on our other screens.
-	inline constexpr double TIGHTER{ 0.045 };
-
-	inline double Advance(double a_size) { return a_size * (Font::ADVANCE / Font::UNITS - TIGHTER); }
+	// Words stand closer together than in the font, as on our other screens. Large numbers would touch that way.
+	inline double Advance(double a_size) { return a_size * (Font::ADVANCE / Font::UNITS - (a_size < 20.0 ? 0.045 : 0.01)); }
 	inline double Width(std::string_view a_text, double a_size) { return Advance(a_size) * static_cast<double>(a_text.size()); }
 
 	// a_x is the left end and a_y the line the letters stand on. The font covers ASCII; anything else becomes a gap.
