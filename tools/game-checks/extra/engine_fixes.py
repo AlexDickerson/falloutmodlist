@@ -29,11 +29,15 @@ def instead(name, value):
     return fault
 
 
-def someone(game, untouched=False):
-    people = [a for a in game.actors() if not a["dead"] and not a["combat"] and not (untouched and a["id"] in moved)]
+def at_peace(game):
+    people = [a for a in game.actors() if not a["dead"] and not a["combat"]]
     if not people:
-        raise CantTell("nobody in the room is alive and at peace" + (", apart from those whom an earlier check has moved" if untouched else ""))
-    return people[0]["id"]
+        raise CantTell("nobody in the room is alive and at peace")
+    return people
+
+
+def someone(game):
+    return at_peace(game)[0]["id"]
 
 
 @check("fixes-on", fault=instead("fixes", FIXES + 1))
@@ -124,18 +128,31 @@ def carry(game, kit):
 
 @check("stray-hit", fault=instead("forgiven", 0))
 def stray(game, kit):
-    """One shot at somebody neutral. Friends forgive hits only in a fight, so this allows them in peace too."""
+    """One shot at somebody neutral. Friends forgive hits only in a fight, so this allows them in peace too. Something can
+    stand in the way, so it tries the three nearest people, apart from those whom an earlier check has moved."""
     m4(game)
-    who = someone(game, untouched=True)
+    near = sorted((a for a in at_peace(game) if a["id"] not in moved), key=lambda a: a["distance"])[:3]
+    missed = []
     try:
-        game.run(f"setgs iFriendHitNonCombatAllowed {asked['forgiven']}", f"{who}.setav health 1000", "!wait 0.5")
-        hits, _ = game.shoot(who, 1)
-        game.run("!wait 2")
-        angry = next((a["combat"] for a in game.actors() if a["id"] == who), None)
+        game.run(f"setgs iFriendHitNonCombatAllowed {asked['forgiven']}")
+        for a in near:
+            who, away = a["id"], round(a["distance"])
+            game.run(f"{who}.setav health 1000", "!wait 0.5")
+            try:
+                hits, _ = game.shoot(who, 1)
+            except CantTell as why:
+                missed.append(str(why))
+                continue
+            if not hits:
+                missed.append(f"{who}, {away} away, wasn't hit")
+                continue
+            game.run("!wait 2")
+            angry = next((b["combat"] for b in game.actors() if b["id"] == who), None)
+            if angry is None:
+                raise CantTell(f"{who} was gone after the hit")
+            if angry:
+                raise Wrong(f"Somebody neutral, {away} away, fights the player after a single hit.")
+            return f"Somebody neutral, {away} away, forgives a hit as a friend would."
     finally:
         game.run("setgs iFriendHitNonCombatAllowed 0")
-    if not hits or angry is None:
-        raise CantTell("the shot didn't hit")
-    if angry:
-        raise Wrong("Somebody neutral fights the player after a single hit.")
-    return "Somebody neutral forgives a hit as a friend would."
+    raise CantTell(f"no shot hit: {'; '.join(missed) or 'nobody was left to aim at'}")
