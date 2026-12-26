@@ -6,6 +6,7 @@ python watch.py --issue owner/repo/12         keeps the text of that GitHub issu
 It only reads. It never takes the slot tool's lock, claims anything or touches a game, so a test can't notice it.
 """
 import argparse
+import functools
 import hashlib
 import json
 import os
@@ -17,6 +18,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from game import DEFAULTS, LISTS
 from pc import PC
 
 HERE = Path(__file__).resolve().parent
@@ -93,8 +95,19 @@ def own_list(changes):
 
 def installed(folder):
     """The build number of the test profile as of the last test, calculated the way Slots.installed does."""
-    known = load(folder / "md5.json")
-    return hashlib.md5(json.dumps(sorted((k.lower(), v[2]) for k, v in known.items())).encode()).hexdigest()[:8] if known else None
+    config = {**DEFAULTS, **load(folder / "config.json", {})}
+    profile = Path(config.get("manager", "")).parent / "profiles" / config["profile"]
+    try:
+        return version(folder / "md5.json", profile, tuple(f.stat().st_mtime_ns for f in (folder / "md5.json", *(profile / name for name in LISTS))))
+    except OSError:
+        return None
+
+
+@functools.lru_cache(maxsize=1)
+def version(cache, profile, marks):
+    """The lists count too, but aren't in md5.json. Reads them only when a file changed (marks), to stay out of Mod Organizer's way."""
+    found = {**{name: hashlib.md5((profile / name).read_bytes()).hexdigest() for name in LISTS}, **{k: v[2] for k, v in load(cache, {}).items()}}
+    return hashlib.md5(json.dumps(sorted((k.lower(), md5) for k, md5 in found.items())).encode()).hexdigest()[:8]
 
 
 class Watch:
@@ -244,7 +257,7 @@ def page(v):
         since = f"{'since' if not h['unsure'] else 'since some time after'} {clock_time(h['began'], now)}"
         out += [f"### {safe(h['who'])}", safe(h["what"]), "", f"Has {where}, {since}." + (f" Booked until {clock_time(h['until'], now)} and overdue." if h["overdue"] else "")
                 + (f" Runs on {safe(h['list'])}." if h["list"] else ""), ""]
-        out += [f"- Copy {n}: {safe(s['text'])}" for n, s in h["steps"].items()] + [""]
+        out += [f"- Copy {n}: {safe(s['text'])}" + (f", ended {clock_time(s['changed'], now)}" if s["over"] and "changed" in s else "") for n, s in h["steps"].items()] + [""]
     if v["free"]:
         out += [f"Free: cop{'ies' if len(v['free']) > 1 else 'y'} {', '.join(map(str, v['free']))}", ""]
     if v["waiting"]:

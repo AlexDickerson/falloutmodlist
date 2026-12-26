@@ -71,6 +71,7 @@ def test_a_plan_shows_its_run_and_then_its_end(world):
     world.record(2, "suite\tstarted\nrun\t1\tshout\tx\nend\t9\tdone\nrun\t2\thole-up\tx\n")
     assert "Copy 2: run 2 of 3: hole-up" in world.page()
     world.record(2, "run\t1\tshout\tx\nend\t9\tdone\nrun\t2\thole-up\tx\nend\t9\nrun\t3\thole-up\tx\nend\t9\nsuite\tfinished\tx\n")
+    assert "Copy 2: played all 3 runs, ended" in world.page()
     world.state["claims"].clear()
     text = world.page()
     assert "played all 3 runs" in text.split("## Finished")[1] and "Nothing is being tested" in text
@@ -175,10 +176,17 @@ def test_own_lists_in_words(world):
     assert watch.own_list({"without": ["PrismaUI F4"], "add": ["E:\\x\\My Mod"], "ini": {"a": 1}}) == "its own list: without PrismaUI F4; plus My Mod; changed ini"
 
 
-def test_the_build_number_is_the_one_of_the_slot_tool(world):
-    import hashlib
-    (world.folder / "md5.json").write_text(json.dumps({"Mine/F4SE/Plugins/B.dll": [1, 2, "bb"], "A/a.esp": [1, 2, "aa"]}))
-    wanted = hashlib.md5(json.dumps([("a/a.esp", "aa"), ("mine/f4se/plugins/b.dll", "bb")]).encode()).hexdigest()[:8]
+def test_the_build_number_is_the_one_of_the_slot_tool(world, tmp_path):
+    from game import LISTS, Slots
+    config = {"manager": str(tmp_path / "mo2" / "ModOrganizer.exe"), "logs": str(tmp_path)}
+    profile, mod = tmp_path / "mo2" / "profiles" / "AI Tests", tmp_path / "mo2" / "mods" / "Mine" / "F4SE" / "Plugins"
+    profile.mkdir(parents=True), mod.mkdir(parents=True)
+    for name in LISTS:
+        (profile / name).write_text("+Mine\n")
+    (mod / "Mine.dll").write_bytes(b"1")
+    (world.folder / "config.json").write_text(json.dumps(config))
+    assert world.look()["build"] is None
+    wanted = Slots(world.folder, config, world).installed()["version"]
     assert world.look()["build"] == wanted
 
 
