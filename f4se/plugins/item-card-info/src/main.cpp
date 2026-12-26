@@ -25,6 +25,7 @@ namespace
 
 	FireRate::Table fireRates;  // filled once, before any save loads
 	std::uint32_t   fireRateCalls = 0;
+	std::uint32_t   attachmentCalls = 0;
 
 	// Null without WeaponStrength.
 	WeaponStrength::Function strengthNeeded{ nullptr };
@@ -154,13 +155,27 @@ namespace
 		return rows;
 	}
 
+	// What the author made. At a workbench the attachments name theirs too, so there "By Niero" could mean either.
+	std::string MakerLabel(const RE::TESForm& a_item, bool a_atWorkbench)
+	{
+		if (a_atWorkbench) {
+			if (const auto weapon = a_item.As<RE::TESObjectWEAP>()) {
+				return weapon->weaponData.type.get() == RE::WEAPON_TYPE::kGun ? "Gun by " : "Weapon by ";
+			}
+			if (a_item.Is(RE::ENUM_FORM_ID::kARMO)) {
+				return "Armor by ";
+			}
+		}
+		return "By ";
+	}
+
 	// All rows for the game's own cards.
-	std::vector<Row> CardRowsFor(const RE::TESForm* a_item, const RE::TBO_InstanceData* a_instance, float a_electric)
+	std::vector<Row> CardRowsFor(const RE::TESForm* a_item, const RE::TBO_InstanceData* a_instance, float a_electric, bool a_atWorkbench = false)
 	{
 		auto rows = RowsFor(a_item, a_instance, a_electric);
 		if (const auto credit = a_item ? credits.Find(a_item->GetFormID()) : nullptr; credit && ShowCredits()) {
 			// The name goes in the label, because the value's field has room for about five letters.
-			rows.push_back({ "By " + credit->shortAuthor, " " });
+			rows.push_back({ MakerLabel(*a_item, a_atWorkbench) + credit->shortAuthor, " " });
 		}
 		return rows;
 	}
@@ -237,11 +252,21 @@ namespace
 
 		static void Hook(Scaleform::GFx::Value& a_target, const RE::BGSInventoryItem& a_item, std::uint32_t a_stackID, const Compared& a_compared, bool a_compareArmorWeightAndValue)
 		{
+			Fill(a_target, a_item, a_stackID, a_compared, a_compareArmorWeightAndValue, false);
+		}
+
+		static void WorkbenchHook(Scaleform::GFx::Value& a_target, const RE::BGSInventoryItem& a_item, std::uint32_t a_stackID, const Compared& a_compared, bool a_compareArmorWeightAndValue)
+		{
+			Fill(a_target, a_item, a_stackID, a_compared, a_compareArmorWeightAndValue, true);
+		}
+
+		static void Fill(Scaleform::GFx::Value& a_target, const RE::BGSInventoryItem& a_item, std::uint32_t a_stackID, const Compared& a_compared, bool a_compareArmorWeightAndValue, bool a_atWorkbench)
+		{
 			original(a_target, a_item, a_stackID, a_compared, a_compareArmorWeightAndValue);
 
 			const auto instance = a_item.GetInstanceData(a_stackID);
 			const auto electric = Electric(a_item.object, instance);
-			const auto rows = CardRowsFor(a_item.object, instance, electric);
+			const auto rows = CardRowsFor(a_item.object, instance, electric, a_atWorkbench);
 			if (rows.empty() && !thresholds) {
 				return;
 			}
@@ -359,6 +384,34 @@ namespace
 		static inline decltype(&Hook) original{ nullptr };
 	};
 
+	// The description of an attachment at a workbench. The menu shows it for the selected one, and FallUI also in the list.
+	struct AttachmentDescription
+	{
+		static void Hook(RE::TESDescription* a_this, RE::BSString& a_text, const RE::TESForm* a_form)
+		{
+			original(a_this, a_text, a_form);
+
+			// Both callers pass the description inside an attachment.
+			const auto mod = static_cast<RE::BGSMod::Attachment::Mod*>(a_this);
+			const auto credit = mod ? credits.Find(mod->GetFormID()) : nullptr;
+			if (!credit || !ShowCredits() || IsEmptySlot(*mod)) {
+				return;
+			}
+			const auto text = a_text.c_str();
+			a_text.Set(WithAuthor(text ? text : "", credit->shortAuthor).c_str(), 0);
+		}
+
+		// The choice that takes an attachment off, such as "No Muzzle". Nobody needs credit for that.
+		static bool IsEmptySlot(RE::BGSMod::Attachment::Mod& a_mod)
+		{
+			const auto defaults = RE::BGSDefaultObjectManager::GetSingleton();
+			const auto keyword = defaults ? defaults->GetDefaultObject<RE::BGSKeyword>(RE::DEFAULT_OBJECT::kKeywordnullptrMOD) : nullptr;
+			return keyword && a_mod.filterKeywords.HasKeyword(keyword);
+		}
+
+		static inline decltype(&Hook) original{ nullptr };
+	};
+
 	// Replaces one call, or a jump that ends a function, and keeps where it went.
 	template <class F>
 	void Redirect(REL::ID a_function, std::ptrdiff_t a_offset, F* a_hook, F*& a_original)
@@ -375,26 +428,38 @@ namespace
 		}
 	}
 
-	// All of these go to one function, so a call that goes anywhere else is not the one we expect and stays as it is.
+	// The same, but only if the call goes to a_target. A call that goes anywhere else is not the one we expect and stays
+	// as it is.
+	template <class F>
+	bool RedirectFrom(REL::ID a_target, REL::ID a_function, std::ptrdiff_t a_offset, F* a_hook, F*& a_original)
+	{
+		const auto   source = a_function.address() + a_offset;
+		const auto   opcode = *reinterpret_cast<const std::uint8_t*>(source);
+		std::int32_t distance = 0;
+		std::memcpy(&distance, reinterpret_cast<const void*>(source + 1), sizeof(distance));
+		if ((opcode != 0xE8 && opcode != 0xE9) || source + 5 + distance != a_target.address()) {
+			return false;
+		}
+		Redirect(a_function, a_offset, a_hook, a_original);
+		return true;
+	}
+
 	void RedirectFireRate(REL::ID a_function, std::ptrdiff_t a_offset)
 	{
-		static const auto target = REL::ID(1403591).address();
-		const auto        source = a_function.address() + a_offset;
-		const auto        opcode = *reinterpret_cast<const std::uint8_t*>(source);
-		std::int32_t      distance = 0;
-		std::memcpy(&distance, reinterpret_cast<const void*>(source + 1), sizeof(distance));
-		if ((opcode != 0xE8 && opcode != 0xE9) || source + 5 + distance != target) {
-			REX::ERROR("the call at {:X} doesn't go to the fire rate, so it is not corrected there", source);
-			return;
-		}
-		DisplayedFireRate::original = reinterpret_cast<decltype(DisplayedFireRate::original)>(target);
-		auto& trampoline = REL::GetTrampoline();
-		if (opcode == 0xE8) {
-			trampoline.write_call<5>(source, DisplayedFireRate::Hook);
+		if (RedirectFrom(REL::ID(1403591), a_function, a_offset, DisplayedFireRate::Hook, DisplayedFireRate::original)) {
+			++fireRateCalls;
 		} else {
-			trampoline.write_jmp<5>(source, DisplayedFireRate::Hook);
+			REX::ERROR("the call at {:X} doesn't go to the fire rate, so it is not corrected there", a_function.address() + a_offset);
 		}
-		++fireRateCalls;
+	}
+
+	void RedirectAttachmentDescription(REL::ID a_function, std::ptrdiff_t a_offset)
+	{
+		if (RedirectFrom(REL::ID(523613), a_function, a_offset, AttachmentDescription::Hook, AttachmentDescription::original)) {
+			++attachmentCalls;
+		} else {
+			REX::ERROR("the call at {:X} doesn't read a description, so attachments show no author there", a_function.address() + a_offset);
+		}
 	}
 
 	void InstallHooks()
@@ -403,10 +468,13 @@ namespace
 		Redirect(REL::ID(482276), 0x5A3, PipboyCard::Hook, PipboyCard::original);  // an item enters the Pip-Boy
 		Redirect(REL::ID(892255), 0x412, PipboyCard::Hook, PipboyCard::original);  // its card is refreshed
 		Redirect(REL::ID(223535), 0xA8, MenuCard::Hook, MenuCard::original);       // containers and vendors
-		Redirect(REL::ID(579386), 0x240, MenuCard::Hook, MenuCard::original);      // workbenches
+		Redirect(REL::ID(579386), 0x240, MenuCard::WorkbenchHook, MenuCard::original);  // workbenches
 		Redirect(REL::ID(1053915), 0xE9, MenuCard::Hook, MenuCard::original);      // cooking stations
 		// TESDescription::GetDescription does its work in one call, so this covers all of its callers.
 		Redirect(REL::ID(523613), 0x48, Description::Hook, Description::original);
+		// Where a workbench lists attachments. Both read the text with the function above, so it is reworded first.
+		RedirectAttachmentDescription(REL::ID(293438), 0x3B1);   // those that can be built
+		RedirectAttachmentDescription(REL::ID(1168141), 0x3D5);  // loose ones in the inventory
 		// Every caller of GetWeaponDisplayRateOfFire. The function itself is left alone, because other mods replace it.
 		RedirectFireRate(REL::ID(475551), 0x83F);   // the card in the other menus
 		RedirectFireRate(REL::ID(475551), 0x857);   // the worn gun it is compared with
@@ -549,7 +617,7 @@ namespace
 			return;
 		}
 		const auto plugins = credits.Load(file, [&a_data](const std::string& a_plugin) { return FirstID(a_data, a_plugin); });
-		REX::INFO("authors known for {} plugins of this load order", plugins);
+		REX::INFO("authors known for {} plugins of this load order, shown with attachments in {} of 2 places", plugins, attachmentCalls);
 	}
 
 	void Start()

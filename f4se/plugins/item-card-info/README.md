@@ -46,6 +46,8 @@ The last row names the author of the mod an item comes from, as given on its Nex
 - The mod that first added an item counts, not the ones that change it. Our own outfits credit the armor mods they are made of.
 - The card shows about 28 letters, so long lists end in "and others". The table keeps the full list.
 - The name is in the row's label, because FallUI's field for the value has room for about five letters.
+- At a workbench each attachment names its author in its description, and the card of the item itself says `Gun by`, `Weapon by` or `Armor by`. Rows that take an attachment off name nobody, and neither do the receivers our own plugin adds.
+- Our shared attachments credit the mod their model comes from. The table has a line for each of them, so rebuild it with those plugins.
 - Other plugins can read the table with [ModCredits.h](../../shared/ModCredits.h).
 
 ## Rows in other menus

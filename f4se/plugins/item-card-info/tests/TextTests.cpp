@@ -31,6 +31,10 @@ int main()
 	armor(7.5f, "-7.5");
 	armor(-10.0f, "");
 
+	expect("description", WithAuthor("Better focus.", "FafnyB"), "Better focus.\nBy FafnyB");
+	expect("line at the end", WithAuthor("Better focus.\r\n", "FafnyB"), "Better focus.\nBy FafnyB");
+	expect("no description", WithAuthor("", "FafnyB"), "By FafnyB");
+
 	// Texts of the base game and of the mods in the list.
 	reword("DMG Resist", "DMG Threshold");
 	reword("Damage Resistance", "Damage Threshold");
