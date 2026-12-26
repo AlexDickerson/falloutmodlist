@@ -12,6 +12,8 @@ Average eye-to-sight distance in the base game: long guns 16.5 cm (open sights) 
 ## Ring sights
 Alex wants the opening around the front sight to look as big as on the Modern Warfare II M4A1: 5.9% of the screen's height, at 1.1x zoom. So a gun with a ring for a rear sight gets the distance that makes its own ring that big, instead of the average above. Anything from 5.0% to 6.9% is left alone. The eye stays 9 cm away at least, and 3.5 cm clear of the stock and receiver (the Handmade Scout Rifle stops short for that); rings still too small there get up to 1.3x zoom. Left out: the Combat Rifle family (its ring sits above the aiming line and the part is shared), the SPAS-12, the Missile Launcher and dakmac's twin in mac10.esp (no part to carry the move).
 
+The tip of the front post should sit in the middle of the ring, as on the M4A1. `z` does that: moving the camera up lowers the ring much more than the post. It also moves the post off the point of aim, by at most 0.4% of the screen's height here. Guns that need more keep their view (Bozar, Lever Action Rifle, SPAS-12, Colt 715-P) or get only part of it (FAMAS, MSBS Grot); they would need another sight model.
+
 ## Traps
 - An offset can be "set" or "added" on a part. A set value replaces the gun's own, so the move is added to that value instead of a second property.
 - The ACR has two sight places. Only the main one carries the move, or it would count twice.
