@@ -13,13 +13,13 @@ import esp
 
 COMMON = {"EDID", "FULL", "KWDA"}
 WANT = {
-    "WEAP": {"DNAM", "WAMD", "WZMD", "EITM", "INRD", "CRDT", "DAMA", "BAMT", "CNAM", "ETYP"},
+    "WEAP": {"DNAM", "FNAM", "OBTS", "WAMD", "WZMD", "EITM", "INRD", "CRDT", "DAMA", "BAMT", "CNAM", "ETYP"},
     "AMDL": {"DNAM"},
     "ZOOM": {"GNAM"},
     "ARMO": {"DATA", "FNAM", "BOD2", "EITM", "RNAM", "DAMA", "TNAM"},
     "ALCH": {"DATA", "ENIT", "EFID", "EFIT", "ETIP"},
     "AMMO": {"DATA", "DNAM", "ONAM"},
-    "EXPL": {"DATA", "EITM"},
+    "EXPL": {"DATA", "DAMA", "EITM"},
     "PROJ": {"DATA", "DNAM"},
     "MISC": {"DATA"},
     "BOOK": {"DATA"},
@@ -29,9 +29,7 @@ WANT = {
     "MGEF": {"DATA"},
     "HAZD": {"DNAM"},
     "LVLI": {"LVLF", "LVLD", "LVLM", "LVLG", "LVLO"},
-    "OMOD": {"DATA"},
-    "CONT": {"CNTO", "DATA"},
-    "FACT": {"VENC", "VENV", "VEND"},
+    "OMOD": {"DATA", "LNAM"},
     "COBJ": {"FVPA", "CNAM", "BNAM", "INTV"},
 }
 
