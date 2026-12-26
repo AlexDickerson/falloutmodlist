@@ -173,8 +173,10 @@ def looks(game, kit):
                       ("first-person-3-metal-suit", lambda: suit(game, METAL, MIXED_METAL)), ("first-person-4-combat-suit", lambda: suit(game, COMBAT, MIXED_COMBAT))):
         game.slots.renew(game.claim, 20)
         form = get()
+        if form == game.form(*HEAVY_LEATHER_OUTFIT):
+            game.run(f"player.additem {form} 1", "!wait 0.5")
         game.ready(OPEN)
-        game.run("player.unequipall", f"player.additem {form} 1", "!wait 0.5", f"player.equipitem {form}", "!wait 1")
+        game.run("player.unequipall", f"player.equipitem {form}", "!wait 1")
         game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 100)
         game.view("First")
         game.run("!wait 1")
