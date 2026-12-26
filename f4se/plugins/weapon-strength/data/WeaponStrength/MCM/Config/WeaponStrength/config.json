@@ -237,6 +237,31 @@
     },
     {
       "type": "section",
+      "text": "Aim of every gun, after a restart"
+    },
+    {
+      "type": "switcher",
+      "text": "Recoil stays until you pull down",
+      "help": "Off: the game brings the gun back to where it pointed before the shot. Applies after a restart of the game.",
+      "id": "bKeepRecoil:Aim",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Spread while aiming",
+      "help": "Percent of the spread from the hip. The unmodified game has 40 for most guns. Not for shotguns, heavy guns and energy weapons. Applies after a restart of the game.",
+      "id": "fAimedSpread:Aim",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
       "text": "Messages"
     },
     {
