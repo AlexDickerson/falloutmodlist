@@ -116,5 +116,20 @@ int main()
 	rate(0xFE01280A, 1.76f, "938");
 	rate(0x1A00080B, 1.5f, "818");  // not in the table, so the standard animation
 
+	std::istringstream list{ "# comment\n"
+							 "Full.esp|80A|A gun\r\n"
+							 "Light.esl|00080A|Another gun\n"
+							 "Missing.esp|80B|Not loaded\n"
+							 "Full.esp|gun|Broken\n"
+							 "Full.esp\n" };
+	FireRate::AutomaticGuns automatic;
+	automatic.Load(list, [](const std::string& a_plugin) -> std::optional<std::uint32_t> {
+		return a_plugin == "Full.esp" ? std::optional{ 0x1A000000u } : a_plugin == "Light.esl" ? std::optional{ 0xFE012000u } : std::nullopt;
+	});
+	expect("automatic guns", std::to_string(automatic.Size()), "2");
+	expect("automatic in a full plugin", automatic.Contains(0x1A00080A) ? "yes" : "no", "yes");
+	expect("automatic in a light plugin", automatic.Contains(0xFE01280A) ? "yes" : "no", "yes");
+	expect("semi-auto only", automatic.Contains(0x1A00080B) ? "yes" : "no", "no");
+
 	return failures;
 }

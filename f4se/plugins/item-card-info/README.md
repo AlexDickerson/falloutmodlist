@@ -60,7 +60,8 @@ The game's own fire rate is wrong for many automatic guns, 2700 for an AK-74. Th
 
 - For an automatic gun, the game divides 20 shots by the length of the firing animation. It looks the length up for each combination of parts. When it finds none, it keeps the length meant for semi-auto, and the rate comes out 3.3 times too high.
 - The plugin takes the gun's speed times the shots per second of its animation instead. `IronMan_FireRates.txt` has that number for every gun whose animation could be found, made by `tools/fire-rates`. The others count as 9.09, which is what the Creation Kit gives nearly every automatic gun. Hit logs matched that for the Flamer. The ACR and the HK UMP fire 18% slower than it, because of their own animations.
-- Semi-auto, bolt action and single-shot guns keep the game's number, which comes from the gun's record.
+- A gun that can have an automatic or burst receiver shows its automatic rate with every receiver and fire mode, because receivers only enable fire modes. DPS in semi-auto therefore reads as in full auto. `IronMan_AutomaticGuns.txt` lists those guns. It comes from the receivers in the attachment plugin, so renew it when they change.
+- Other semi-auto guns, bolt action and single-shot guns keep the game's number, which comes from the gun's record.
 - Only the number shown changes, not how fast a gun fires.
 - The fire rate is corrected where the menus ask for it, as a ratio. The function that answers is left alone, because "Fire Rate Shows RPM" replaces it to show rounds per minute, and its menus work out DPS to match. Both work together, in any load order.
 
