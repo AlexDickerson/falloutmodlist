@@ -39,6 +39,7 @@ DEFAULTS = {
     "played_profile": "Simple Ammo Switch",
     "python": "",               # pythonw.exe for the host; empty: the one next to the Python that runs this
     "usvfs": "",                # usvfs_x64.dll for copies with their own list; empty: Mod Organizer's
+    "ui_mods": ["PrismaUI F4"], # what --no-ui leaves out: our panels stay off without it, and it slows the game down
     "outside_job": False,       # only with Alex's yes: start Mod Organizer even from a terminal that keeps its programs in
     "stagger": 15,              # seconds between one copy running and the next start
     "pause": 75,                # seconds after Mod Organizer closed; it crashed once when started again after 11
@@ -753,8 +754,11 @@ def describe(status):
     return "\n".join([*lines, f"Free memory: {status['free_memory_mb']} MB. GPU %, video memory used, in all: {status['graphics']}"])
 
 
-def read_changes(file):
-    """The changes to the list from a .json file. Folders in it can be relative to that file."""
+def read_changes(file, leave_out=()):
+    """The changes to the list from a .json file, plus mods to leave out. Folders in it can be relative to that file."""
+    if leave_out:
+        changes = read_changes(file) or {}
+        return {**changes, "without": sorted({*changes.get("without", []), *leave_out})}
     if not file:
         return None
     try:
@@ -780,6 +784,7 @@ def parser():
     p.add_argument("--slots", type=int, default=1)
     p.add_argument("--pc", action="store_true", help="the whole PC: installs, DLL swaps, compiles")
     p.add_argument("--list", dest="changes", help="a .json file with changes to the test profile's list, only for these copies; see README.md")
+    p.add_argument("--no-ui", action="store_true", help="without PrismaUI, for every test that isn't about our panels; also gives copies a list of their own")
     p.add_argument("--minutes", type=float, default=20)
     p.add_argument("--wait", type=float, default=0, help="minutes to wait if it isn't free")
     for name in ("renew", "release", "run", "start", "send", "stop"):
@@ -824,7 +829,7 @@ def main(argv=None):
         status = slots.status()
         print(json.dumps(status, indent=1) if a.json else describe(status))
     elif a.do == "claim":
-        slots.changes = read_changes(a.changes)
+        slots.changes = read_changes(a.changes, slots.c["ui_mods"] if a.no_ui else ())
         name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait)
         print(f"Claim {name}: {'the whole PC' if a.pc else 'slot ' + ', '.join(map(str, claim['slots']))}, for {a.minutes:g} minutes. Release it when you are done.")
     elif a.do == "renew":

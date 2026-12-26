@@ -558,3 +558,8 @@ def test_a_game_opened_by_hand_ends_copies_with_their_own_list(world, draft):
     alex = world.pc.add("fallout4")
     world.slots.watch_own()
     assert [p.pid for p in world.pc.processes({"fallout4"})] == [alex]
+
+
+def test_mods_can_be_left_out_on_top_of_a_list(draft, tmp_path):
+    assert game.read_changes(None) is None and game.read_changes(None, ["UI"]) == {"without": ["UI"]}
+    assert game.read_changes(tmp_path / "list.json", ["UI"]) == {**draft, "without": ["UI"]}

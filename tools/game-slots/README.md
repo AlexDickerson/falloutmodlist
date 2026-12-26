@@ -49,6 +49,8 @@ python game.py claim --as "Fix the reload" --for "new build" --list changes.json
 - A new plugin loads last, unless `plugins_after` says after which one. The plugins of a mod that is left out go too, but nothing checks whether others need them as masters.
 - The version in the results covers the installed list and the content of every changed file. Don't change your folders while a copy runs.
 
+`--no-ui` leaves out PrismaUI, with or without `--list`. Our panels then stay off, and the game runs faster. Use it unless the test is about the interface (Alex's rule). The full check of an install round, panel and rig tests and pictures keep it.
+
 Two builds that pass on their own can still clash. Test them together before they are installed or played.
 
 Such a copy has its own overwrite folder, saves, game INIs, and F4SE and MCM settings files, new at each start. They are in `own/slot-1` and so on, next to `state.json`. Everything else is the installed file itself: if the game or a mod changes such a file, it changes for everyone. The only case seen so far is the loading screens in overwrite, which are written again with the same content.

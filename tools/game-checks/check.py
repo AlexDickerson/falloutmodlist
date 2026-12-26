@@ -341,6 +341,7 @@ def main(argv=None):
     ap.add_argument("--file", action="append", default=[], help="a .py file with more checks; can be given several times")
     ap.add_argument("--full", action="store_true", help="with --file: the usual checks too, not only those of the files")
     ap.add_argument("--list", dest="changes", help="a .json file with changes to the mod list, only for these copies; see tools/game-slots/README.md")
+    ap.add_argument("--no-ui", action="store_true", help="without PrismaUI, for checks that aren't about our panels; not for the full check of an install round")
     ap.add_argument("--copies", type=int, default=1, help="share the checks between up to so many copies of the game")
     ap.add_argument("--copy", type=int, help=argparse.SUPPRESS)      # this call is one of them
     ap.add_argument("--wait", type=float, default=120, help="minutes to queue for a free copy of the game, 120 if left out")
@@ -357,7 +358,7 @@ def main(argv=None):
         ap.error(f"{out} already exists; give each session its own folder")
     slots = Slots(a.slots, json.loads((Path(a.slots) / "config.json").read_text(encoding="utf-8")))
     try:
-        slots.changes = read_changes(a.changes)
+        slots.changes = read_changes(a.changes, slots.c["ui_mods"] if a.no_ui else ())
     except Trouble as error:
         ap.error(str(error))
     if not 1 <= a.copies <= slots.c["slots"]:

@@ -13,7 +13,7 @@ On Alex's PC, `python` is the one from the Microsoft Store, 3.12.
 - `--round` is the round's file, which says what the test kit holds.
 - `--only health-500,burst-three` runs some of them.
 - `--file my_checks.py` adds the checks in a file of your own, see below. Without `--only`, it runs those, `util-load` and `plugins`. Give it several times to test changes of several threads in one go, and add `--full` for the usual checks as well.
-- `--list changes.json` runs the checks on [a mod list of your own](../game-slots/README.md#a-list-of-your-own), so a build can be checked before it is installed.
+- `--list changes.json` runs the checks on [a mod list of your own](../game-slots/README.md#a-list-of-your-own), so a build can be checked before it is installed. `--no-ui` leaves out PrismaUI; use it for your own checks unless they are about our panels.
 - `--copies 4` shares the checks between up to four copies of the game, see below.
 - `--wait 120` is how many minutes it queues for a free copy of the game before it gives up with exit code 2. 120 is the default.
 - `--prove` also breaks each thing on purpose, to see whether its check notices. Do this for every new or changed check. Until one has noticed its fault in the real game, its results don't count.
