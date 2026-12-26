@@ -7,12 +7,13 @@ Reads form IDs with its own decoder: a copied field must name the same records a
 import argparse, collections, re, struct, sys
 
 import plugins as P
+from build import CARRIED
 from plugins import WEAPON as W, ARMOR as A, FEATURED, esp, prop, u32
 
 ME = "ironmannolegendaries.esp"
 FLAG = 0x10
 ALLOWED = {"OMOD": {"DATA", "DESC"}, "GLOB": {"FLTV"}, "GMST": {"DATA"}, "LVLN": {"LVLD", "LLCT", "LVLO", "LLKC", "COED", "LVLG"},
-           "NPC_": {"FULL", "KSIZ", "KWDA", "SPCT", "SPLO"}, "WEAP": {"KSIZ", "KWDA"}}
+           "NPC_": {"CNTO", "FULL", "KSIZ", "KWDA", "SPCT", "SPLO"}, "WEAP": {"KSIZ", "KWDA"}}
 
 
 def same(old, new, a, b, kind, field):
@@ -106,6 +107,13 @@ def main():
             elif kind in ("NPC_", "WEAP"):
                 now, before = r.refs("KWDA"), old.refs("KWDA")
                 gone = [k for k in before if k not in now]
+                items = [[(x.ref(d[:4]), d[4:]) for s, d in x.fields if s == "CNTO"] for x in (old, r)]
+                if items[0] != items[1]:   # only a quarantined gun may change hands, for its normal version
+                    swap = {gun: normal for person, gun, normal in CARRIED if person == r.key}
+                    if [(swap.get(k, k), n) for k, n in items[0]] != items[1] or gone or [x.ref(d) for x in (old,) for s, d in x.fields if s == "SPLO"] != [r.ref(d) for s, d in r.fields if s == "SPLO"] or r.get("FULL") and \
+                            load.text(old.plugin, old.get("FULL"), "FULL") != r.get("FULL").rstrip(b"\0").decode("cp1252"):
+                        problem(r, "carried items", items)
+                    continue
                 if [k for k in before if k in now] != now or u32(r.get("KSIZ")) != len(now) or set(gone) != {FEATURED if kind == "WEAP" else ("fallout4.esm", 0x1CF26C)}:
                     problem(r, "keywords", gone)
                 if kind == "NPC_":

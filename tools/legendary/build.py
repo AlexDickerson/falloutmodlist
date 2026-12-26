@@ -6,6 +6,7 @@ Every record is copied from the version that wins now, so this plugin loads afte
 - Parts in a legendary slot keep only what is seen or names the gun; other parts lose only their legendary share.
 - No part marked legendary (the star), none adds FeaturedItem (the forced inspect view).
 - Chances to turn legendary or drop a legendary are 0, and the lists of legendary enemies hold the normal ones.
+- Parts in aligned-parts.txt lose what lifted a named gun above its normal version; quarantined guns are taken from people who carry them.
 - The effects themselves (ENCH, MGEF, PERK) are not touched, so any of them can be given to a gun again.
 Nothing is deleted: parts keep their editor IDs, so quests and scripts that hand one out still work.
 """
@@ -54,6 +55,19 @@ WORDS = {"mod_Custom_LightInDarkness": "And the light shineth in darkness and th
          "mod_WattzLaserGun_Paint_America": "Previously belonged to unnamed patriot, it was deactivated and left in Jamaica Plain for future generations.",
          "mod_M1Garand_ThisMachine_Legendary": "You can hide, but you can't run from capitalism!",
          "mod_D50AE_Material_Gold": "Gold.", "mod_D50AE_Material_Hardened": "Case Hardened.", "mod_D50AE_Material_Painted": "Painted Black."}
+
+# Quarantined guns (out of the game's sources, records stay) that somebody carries: person, gun, the normal gun they get instead.
+CARRIED = [(("tumba_gunner_collection.esp", 0xA59), ("tumba_gunner_collection.esp", 0x948), ("tumba_gunner_collection.esp", 0x947))]   # D-38
+
+
+def aligned():
+    """{part: (editor ID, properties that go, text cut from the description)}"""
+    out = {}
+    for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "aligned-parts.txt"), encoding="utf-8"):
+        if l.strip() and l[0] != "#":
+            part, edid, gone, cut = [x.strip() for x in l.split("|")]
+            out[part.rsplit(":", 1)[0], int(part.rsplit(":", 1)[1], 16)] = edid, gone.split(), [c.strip() for c in cut.split(" ; ") if c.strip()]
+    return out
 
 
 # Sentences about an effect, cut out of the text of parts that keep the rest of their description.
@@ -115,6 +129,36 @@ def rules(r, m, names, name):
     return keep, effect
 
 
+def bonus(r, m, names, plan, extra):
+    """A part from aligned-parts.txt: what rules() leaves, less the named properties. Each must be there."""
+    edid, gone, _ = extra
+    assert r.edid == edid, (r.edid, edid)
+    keep, hit = [], set()
+    for x in (plan[0] if plan else m.props):
+        q = prop(r, x)
+        name = next(n for n, i in W.items() if i == q[0])
+        stat = "%s=%s:%06X" % (name, *q[2]) if q[2] else ""
+        word = "%s=%s:%s" % (name, q[2][0], names.get(q[2], "")) if q[2] else ""
+        found = {name, stat, word} & set(gone)
+        if found and (q[2] or q[0] == W["CriticalDamageMult"]):
+            hit |= found
+        else:
+            keep.append(x)
+    assert hit == set(gone), (edid, set(gone) - hit)
+    return keep, True
+
+
+def shorter(text, cuts):
+    """The description without what was said about a bonus"""
+    if cuts == ["="]:
+        return ""
+    text = re.sub(r"\s+", " ", text)
+    for c in cuts:
+        assert c in text, (c, text)
+        text = text.replace(c, "")
+    return re.sub(r" +", " ", text).strip()
+
+
 def main():
     ap = argparse.ArgumentParser()
     for n in ("snapshot", "data", "out"):
@@ -131,7 +175,7 @@ def main():
     say = lambda *x: log.append("\t".join(str(v) for v in x))
     label = lambda k: "%s:%06X" % k
 
-    textless = set()
+    textless, align = set(), aligned()
     for k, r in won.items():
         if r.sig != "OMOD":
             continue
@@ -141,6 +185,9 @@ def main():
         except LookupError as e:   # fine for parts that stay as they are; copying a part stops at the same error
             title, textless = "", textless | {str(e)}
         plan = rules(r, m, names, title)
+        extra = align.pop(k, None)
+        if extra:
+            plan = bonus(r, m, names, plan, extra)
         if plan is None or plan[0] == m.props and not r.flags & LEGENDARY_FLAG and not plan[1]:
             continue
         keep, effect = plan
@@ -148,7 +195,8 @@ def main():
         change = {"DATA": keep}
         if effect and about is not None:
             about = load.text(r.plugin, about, "DESC")
-            told = words(r.edid, about, m.point not in SLOTS and not r.flags & LEGENDARY_FLAG and r.key not in HIDDEN)
+            told = shorter(about, extra[2]) if extra else \
+                words(r.edid, about, m.point not in SLOTS and not r.flags & LEGENDARY_FLAG and r.key not in HIDDEN)
             change["DESC"] = told.encode("cp1252") + b"\0"
         gone = [x for x in m.props if x not in keep]
         show = lambda x: (lambda q: next(n for n, i in (A if m.form == "ARMO" else W).items() if i == q[0]) + "=*+"[q[1]] +
@@ -157,6 +205,8 @@ def main():
             "star" if r.flags & LEGENDARY_FLAG else "", "gone: " + "; ".join(map(show, gone)), "kept: " + "; ".join(map(show, keep)),
             "text: %s -> %s" % (re.sub(r"\s+", " ", about), told) if "DESC" in change else "")
         out["OMOD"].append((r, r.flags & ~LEGENDARY_FLAG, lambda r=r, c=change: w.copy(r, c)))
+
+    assert not align, ("parts to align that aren't in the list", align)
 
     for k in DROP_CHANCES + [CHANCE]:
         r = won[k]
@@ -215,6 +265,21 @@ def main():
                         continue
                 result.append((s, d))
             return result
+        out["NPC_"].append((r, r.flags, make))
+
+    for person, gun, normal in CARRIED:
+        r = won[person]
+        assert won[gun].sig == won[normal].sig == "WEAP"
+        items = [x for x in r.fields if x[0] == "CNTO" and r.ref(x[1][:4]) == gun]
+        assert len(items) == 1, (r.edid, items)
+        say("CARRIED", label(person), r.edid, r.plugin.display, won[gun].edid, "->", won[normal].edid,
+            "also carries:", [won[k].edid if k in won else label(k) for k in (r.ref(d[:4]) for s, d in r.fields if s == "CNTO") if k != gun])
+
+        def make(r=r, gun=gun, normal=normal):
+            f = w.copy(r)
+            n = [i for i, (s, d) in enumerate(r.fields) if s == "CNTO" and r.ref(d[:4]) == gun]
+            assert [s for s, _ in f] == [s for s, _ in r.fields]
+            return [(s, w.put(normal) + d[4:]) if i in n else (s, d) for i, (s, d) in enumerate(f)]
         out["NPC_"].append((r, r.flags, make))
 
     held = set(a.held.lower().split(",")) if a.held else {"weaponbalance.esp", "ironmangunbuilds.esp", "geartestbuilds.esp"}
