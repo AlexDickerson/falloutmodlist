@@ -74,7 +74,7 @@ namespace
 		std::vector<std::uint8_t>  out(first.begin(), first.end());
 		Put(out, std::uint32_t{ 0x14020007 });
 		Put(out, std::uint8_t{ 1 });
-		Put(out, std::array<std::uint32_t, 3>{ 12, blocks.size(), 130 });
+		Put(out, std::array<std::uint32_t, 3>{ 12, static_cast<std::uint32_t>(blocks.size()), 130 });
 		Put(out, std::array<std::uint8_t, 8>{ 1, 0, 1, 0, 1, 0, 1, 0 });
 		Put(out, std::uint16_t{ 5 });
 		for (const std::string_view type : { "NiNode", "BSTriShape", "BSSkin::Instance", "BSSkin::BoneData", "BSConnectPoint::Children" }) {
