@@ -18,7 +18,8 @@ CLEAR = "Fallout4.esm", "02B52A"
 # x, y, height and heading. The same places as tools/areas/before.json, which shows them without the plugin.
 VIEWS = {"street": (-80768, 88175, 7740, 135), "vault-111": (-89272, 91369, 8925, 135), "hilltop": (-92276, 86260, 9436, 137), "bridge": (-76500, 85200, 7260, 130)}
 ROAD = (-75090, 82362, 7510, 151)       # 700 units inside the edge, facing out
-swap = {"steps": 3}
+DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
+swap = {"steps": 3, "door": True}
 
 
 @contextlib.contextmanager
@@ -28,6 +29,15 @@ def no_steps(game, kit):
         yield
     finally:
         swap["steps"] = 3
+
+
+@contextlib.contextmanager
+def no_door(game, kit):
+    swap["door"] = False
+    try:
+        yield
+    finally:
+        swap["door"] = True
 
 
 def pid(game):
@@ -139,3 +149,34 @@ def travel(game, kit):
         picture(game, f"diamond-city-{heading:03}")
     game.run("tm")
     return f"The edge opens the map and puts the player back at {back[0]:.0f} {back[1]:.0f}. Arrived at {game.state()['place']}, {arrived}, it is now {hour:.1f}."
+
+
+@check("areas-place", group="areas", fault=no_door, last=True)
+def place(game, kit):
+    """To the stand-in for a skyscraper scene, and out through its door."""
+    go(game, "SanctuaryExt")
+    stand(game, ROAD)
+    since = length(game)
+    game.run("!press Forward 3")
+    if not wait_for(game, "travel map opened", since, 12):
+        raise CantTell("Walking over the edge didn't open the travel map.")
+    time.sleep(2)
+    key(game, DOWN)     # Diamond City has one entry, the place comes after it
+    key(game, ENTER)
+    arrived = wait_for(game, r"arrived in Custom House Tower: (.*)", since, 90)
+    if not arrived:
+        raise Wrong("The player didn't arrive in Custom House Tower.")
+    game.run("!wait 4")
+    picture(game, "place")
+    since = length(game)
+    if swap["door"]:
+        game.run(f"{game.form(*DOOR)}.activate player")
+    if not wait_for(game, "travel map opened", since, 12):
+        raise Wrong("The door out didn't open the travel map.")
+    time.sleep(2)
+    picture(game, "travel-map-from-place")
+    key(game, ENTER)    # Sanctuary comes first
+    back = wait_for(game, r"arrived in Sanctuary: (.*)", since, 120)
+    if not back:
+        raise Wrong("The player didn't get from the place back to Sanctuary.")
+    return f"There: {arrived}. Back: {back}."

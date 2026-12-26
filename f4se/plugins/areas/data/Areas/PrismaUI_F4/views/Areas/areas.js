@@ -24,6 +24,10 @@
     for (i = 0; i <= 128; i += 8) svg += '<path class="grid" d="M' + i + ' 0V100"/>';
     for (i = 4; i < 100; i += 8) svg += '<path class="grid" d="M0 ' + i + 'H128.6"/>';
     data.areas.forEach(function (a) {
+      if (!a.outline.length) {
+        a.entries.forEach(function (e) { svg += '<text class="name" x="' + x(e.x) + '" y="' + (y(e.y) - 1.6) + '">' + esc(a.name) + "</text>"; });
+        return;
+      }
       var top = Math.max.apply(null, a.outline.map(function (p) { return p[1]; }));
       var mid = a.outline.reduce(function (s, p) { return s + p[0]; }, 0) / a.outline.length;
       svg += '<polygon class="area' + (to && to.area === a ? " to" : "") + '" points="' + a.outline.map(function (p) { return x(p[0]) + "," + y(p[1]); }).join(" ") + '"/>';
@@ -38,7 +42,8 @@
 
     var list = "<h1>Travel</h1>", group = null;
     stops.forEach(function (s, n) {
-      if (s.area !== group) { group = s.area; list += "<h2>" + esc(group.name) + "</h2>"; }
+      var title = s.area.outline.length ? s.area.name : "Places";
+      if (title !== group) { group = title; list += "<h2>" + esc(title) + "</h2>"; }
       list += '<button class="opt' + (n === at ? " sel" : "") + '" data-stop="' + n + '"><span>' + esc(s.name) + "</span><span>" + length(s.hours) + "</span></button>";
     });
     if (to) list += '<div id="time">Now ' + clock(data.hour) + ", arrival " + clock(data.hour + to.hours) + (data.hour + to.hours >= 24 ? " the next day" : "") + "</div>";

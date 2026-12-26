@@ -34,13 +34,21 @@ int main()
 	if (areas) {
 		const auto& area = areas->front();
 		Check(area.name == "Test Place" && area.hide == 500.0f && area.outline.size() == 6, "name, hide and both outline lines");
-		Check(area.entries.size() == 1 && area.entries[0].marker == 0x1F && area.entries[0].name == "South Road", "the entry");
+		Check(area.entries.size() == 1 && area.entries[0].form == 0x1F && area.entries[0].name == "South Road", "the entry");
 		Check(area.Contains({ 20, 80 }) && area.Contains({ 80, 20 }), "inside both arms");
 		Check(!area.Contains({ 80, 80 }) && !area.Contains({ -1, 20 }) && !area.Contains({ 20, 101 }), "outside");
 		Check(std::abs(area.DistanceToEdge({ 20, 80 }) - 20.0f) < 0.01f, "distance from inside");
 		Check(area.DistanceOutside({ 20, 80 }) == 0.0f && std::abs(area.DistanceOutside({ -30, 50 }) - 30.0f) < 0.01f, "distance from outside");
 		Check(std::abs(area.DistanceOutside({ 103, -4 }) - 5.0f) < 0.01f, "distance to a corner");
 	}
+	const auto place = From("place High Up\ncell A0EF1 10 -20\n");
+	Check(place && place->size() == 1, "one place");
+	if (place) {
+		const auto& up = place->front();
+		Check(up.cell == 0xA0EF1 && up.at.x == 10.0f && up.at.y == -20.0f && up.entries.size() == 1 && up.entries[0].form == up.cell && up.entries[0].name == "High Up", "the place");
+		Check(!up.Contains({ 10, -20 }), "a place has no inside on the map");
+	}
+	Check(!From("place A\n") && !From("place A\ncell 1 2\n") && !From("place A\ncell 1 2 3\ncell 1 2 3\n") && !From("place A\ncell 1 2 3\noutline 0 0 1 1 1 0\n"), "broken places are refused");
 	Check(!From("hide 5\n") && !From("area A\noutline 0 0 1\nentry 1 B\n") && !From("area A\noutline 0 0 1 1\nentry 1 B\n") &&
 			  !From("area A\noutline 0 0 1 1 1 0\n") && !From("area A\nnonsense\n") && !From("area A\noutline 0 0 1 1 1 0\nentry xyz B\n"),
 		"broken files are refused");

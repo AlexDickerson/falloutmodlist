@@ -4,14 +4,16 @@ Prototype: splits the Commonwealth into areas, with a travel map between them, a
 
 - **Edges.** There is no wall. Walking over the outline puts the player back inside, facing in, and opens the travel map. During a fight it only puts them back. Someone who starts or teleports outside every area is left alone.
 - **Travel.** Uses the game's own fast travel to a map marker. The plugin then adds the hours the journey takes on foot, with a land `iMapScale` times as large as the map.
+- **Places.** One interior each, shown on the travel map and reached only from there, for scenes that don't fit into an area. Every door that leads out of it opens the travel map. The plugin moves the player there the way the console's `coc` does. The first is a stand-in, the empty Custom House Tower.
 - **Distance.** Buildings beyond the loaded cells come from ready-made blocks of 4 x 4 cells or more. Blocks outside the area are hidden, so other places don't show how close they are. Land and trees stay. No plugin file (ESP) and no change to the world.
 
-Areas are in `F4SE/Plugins/Areas.txt`, settings in `Areas.ini` next to it. Both the map and the edges work only in the Commonwealth itself; the city inside its wall is a world of its own.
+Areas are in `F4SE/Plugins/Areas.txt`, settings in `Areas.ini` next to it. The edges work only in the Commonwealth itself; the city inside its wall is a world of its own.
 
 `tools/game-checks/extra/areas.py` tests it in the game. `tools/areas/sightlines.py` works out what the land hides from inside an outline.
 
 ## Not there yet
 
+- Companions may not follow into a place.
 - Doors: an interior with a second exit outside the area lets the player out.
 - Enemies and companions ignore the edges, and shots cross them.
 - Encounters on the way, and small places on the map.

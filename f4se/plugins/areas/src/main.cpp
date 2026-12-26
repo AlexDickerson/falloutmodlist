@@ -68,14 +68,30 @@ namespace
 	bool                         pageReady{ false };
 	bool                         open{ false };
 
-	const RE::TESObjectREFR* Marker(const Outline::Entry& a_entry)
+	RE::TESObjectREFR* Marker(const Outline::Entry& a_entry)
 	{
-		return RE::TESForm::GetFormByID<RE::TESObjectREFR>(a_entry.marker);
+		return RE::TESForm::GetFormByID<RE::TESObjectREFR>(a_entry.form);
+	}
+
+	// Where an entry is on the map. Nothing if the game doesn't have it.
+	std::optional<Outline::Point> Where(const Outline::Area& a_area, const Outline::Entry& a_entry)
+	{
+		if (a_area.cell) {
+			return RE::TESForm::GetFormByID<RE::TESObjectCELL>(a_area.cell) ? std::optional{ a_area.at } : std::nullopt;
+		}
+		const auto marker = Marker(a_entry);
+		return marker ? std::optional{ Flat(marker->data.location) } : std::nullopt;
+	}
+
+	// Where the player is on the map. An interior has coordinates of its own.
+	Outline::Point Here(const RE::PlayerCharacter& a_player)
+	{
+		return current && current->cell ? current->at : Flat(a_player.data.location);
 	}
 
 	std::string BuildJson(const RE::PlayerCharacter& a_player)
 	{
-		const auto  here = Flat(a_player.data.location);
+		const auto  here = Here(a_player);
 		std::string list;
 		for (const auto& area : areas) {
 			std::string outline, entries;
@@ -83,12 +99,11 @@ namespace
 				outline += std::format("{}[{:.0f},{:.0f}]", outline.empty() ? "" : ",", point.x, point.y);
 			}
 			for (const auto& entry : area.entries) {
-				if (const auto marker = Marker(entry)) {
-					const auto place = Flat(marker->data.location);
-					entries += std::format("{}{{\"id\":{},\"name\":{},\"x\":{:.0f},\"y\":{:.0f},\"hours\":{:.2f}}}", entries.empty() ? "" : ",", entry.marker,
-						JsonText(entry.name), place.x, place.y, Outline::Hours(here, place, mapScale, kmPerHour));
+				if (const auto place = Where(area, entry)) {
+					entries += std::format("{}{{\"id\":{},\"name\":{},\"x\":{:.0f},\"y\":{:.0f},\"hours\":{:.2f}}}", entries.empty() ? "" : ",", entry.form,
+						JsonText(entry.name), place->x, place->y, Outline::Hours(here, *place, mapScale, kmPerHour));
 				} else {
-					REX::WARN("{}: there is no marker {:08X} for {}", area.name, entry.marker, entry.name);
+					REX::WARN("{}: there is no {:08X} for {}", area.name, entry.form, entry.name);
 				}
 			}
 			list += std::format("{}{{\"name\":{},\"here\":{},\"outline\":[{}],\"entries\":[{}]}}", list.empty() ? "" : ",", JsonText(area.name), &area == current, outline, entries);
@@ -116,7 +131,8 @@ namespace
 		REX::INFO("travel map closed");
 	}
 
-	// Form ID of the marker to go to. The game's own fast travel does the rest: companions, loading, a clear spot to stand on.
+	// Form ID of the entry to go to. To a marker, the game's own fast travel does the rest: companions, loading, a clear spot
+	// to stand on. To a place, the player goes the way the console's coc does.
 	void OnTravel(const char* a_text, void*)
 	{
 		std::array<std::uint32_t, 1> id;
@@ -126,14 +142,18 @@ namespace
 		}
 		for (const auto& area : areas) {
 			for (const auto& entry : area.entries) {
-				const auto marker = entry.marker == id[0] && &area != current ? Marker(entry) : nullptr;
-				if (!marker) {
+				const auto place = entry.form == id[0] && &area != current ? Where(area, entry) : std::nullopt;
+				if (!place) {
 					continue;
 				}
 				Close();
-				journey = Journey{ &area, Outline::Hours(Flat(player->data.location), Flat(marker->data.location), mapScale, kmPerHour), Today() };
+				journey = Journey{ &area, Outline::Hours(Here(*player), *place, mapScale, kmPerHour), Today() };
 				REX::INFO("travel to {}, {}: {:.1f} hours", area.name, entry.name, journey->hours);
-				player->QueueFastTravel(const_cast<RE::TESObjectREFR*>(marker)->GetHandle(), false);
+				if (area.cell) {
+					player->CenterOnCell(nullptr, RE::TESForm::GetFormByID<RE::TESObjectCELL>(area.cell));
+				} else {
+					player->QueueFastTravel(Marker(entry)->GetHandle(), false);
+				}
 				return;
 			}
 		}
@@ -217,6 +237,15 @@ namespace
 		journey.reset();
 	}
 
+	bool MayLeave(RE::PlayerCharacter& a_player)
+	{
+		if (a_player.IsInCombat()) {
+			Say("You can't leave an area during a fight.");
+			return false;
+		}
+		return true;
+	}
+
 	// The player walked over the edge. They go back to where they were, facing in, and choose from there.
 	void Leave(RE::PlayerCharacter& a_player)
 	{
@@ -230,12 +259,29 @@ namespace
 			a_player.SetAngleOnReference(angle);
 			last = safe;
 		}
-		if (a_player.IsInCombat()) {
-			Say("You can't leave an area during a fight.");
-			return;
+		if (MayLeave(a_player)) {
+			GameThread::AddTask("travel map", Open);
 		}
-		GameThread::AddTask("travel map", Open);
 	}
+
+	// In a place, every door that leads to another cell opens the travel map instead.
+	struct DoorActivate
+	{
+		static bool Hook(RE::TESObjectDOOR* a_door, RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_by, RE::TESBoundObject* a_object, std::int32_t a_count)
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			if (stopAtEdge && current && current->cell && player && a_by == player && a_ref && a_ref->extraList && a_ref->extraList->GetByType<RE::ExtraTeleport>()) {
+				REX::INFO("the door {:08X} leads out of {}", a_ref->GetFormID(), current->name);
+				if (MayLeave(*player)) {
+					GameThread::AddTask("travel map", Open);
+				}
+				return true;
+			}
+			return original(a_door, a_ref, a_by, a_object, a_count);
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
 
 	struct PlayerUpdate
 	{
@@ -250,13 +296,23 @@ namespace
 			}
 			const auto world = a_player->GetWorldSpace();
 			if (!world || world->GetFormID() != COMMONWEALTH) {
-				Forget();
+				const auto cell = a_player->GetParentCell();
+				const auto it = std::ranges::find_if(areas, [&](const Outline::Area& a_area) { return cell && a_area.cell == cell->GetFormID(); });
+				const auto inside = it != areas.end() ? &*it : nullptr;
+				if (inside != current) {
+					Forget();
+					current = inside;
+					if (inside) {
+						REX::INFO("the player is in {}", inside->name);
+					}
+				}
+				Arrive(a_delta);
 				return;
 			}
 			const auto place = a_player->data.location;
 			const auto area = AreaAt(place);
 			if (area != current) {
-				if (stopAtEdge && current && !area && !journey && std::hypot(place.x - last.x, place.y - last.y) < STEP) {
+				if (stopAtEdge && current && !current->cell && !area && !journey && std::hypot(place.x - last.x, place.y - last.y) < STEP) {
 					Leave(*a_player);
 					return;
 				}
@@ -348,6 +404,8 @@ namespace
 		}
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
 		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
+		REL::Relocation<std::uintptr_t> doors{ RE::TESObjectDOOR::VTABLE[0] };
+		DoorActivate::original = doors.write_vfunc(0x40, DoorActivate::Hook);
 		REX::INFO("ready");
 	}
 

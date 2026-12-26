@@ -21,19 +21,22 @@ namespace Outline
 		float y{ 0.0f };
 	};
 
-	// Where the player can arrive: a map marker of the game.
+	// Where the player can arrive: a map marker of the game, or the cell of a place.
 	struct Entry
 	{
-		std::uint32_t marker{ 0 };
+		std::uint32_t form{ 0 };
 		std::string   name;
 	};
 
+	// Part of the Commonwealth with an outline, or a place: one interior that only the travel map leads to.
 	struct Area
 	{
 		std::string        name;
 		std::vector<Point> outline;
 		std::vector<Entry> entries;
 		float              hide{ -1.0f };  // distant buildings further than this from the outline are hidden, below 0 none
+		std::uint32_t      cell{ 0 };     // only a place has one
+		Point              at;            // where a place is on the map
 
 		bool Contains(Point a_at) const
 		{
@@ -77,7 +80,8 @@ namespace Outline
 		}
 	};
 
-	// Lines of "area <name>", "hide <distance>", "outline <x> <y> <x> <y> ..." and "entry <form ID> <name>".
+	// Lines of "area <name>", "hide <distance>", "outline <x> <y> <x> <y> ..." and "entry <form ID> <name>",
+	// or "place <name>" and "cell <form ID> <x> <y>".
 	// Nothing if a line can't be read, with the reason in a_problem.
 	inline std::optional<std::vector<Area>> Read(std::istream& a_file, std::string& a_problem)
 	{
@@ -102,14 +106,20 @@ namespace Outline
 				const auto result = std::from_chars(a_text.data(), end, a_value);
 				return !a_text.empty() && result.ec == std::errc{} && result.ptr == end;
 			};
+			const auto form = [](std::string_view a_text, std::uint32_t& a_form) {
+				const auto end = a_text.data() + a_text.size();
+				const auto result = std::from_chars(a_text.data(), end, a_form, 16);
+				return result.ec == std::errc{} && result.ptr == end && a_form != 0;
+			};
 			const auto key = word();
 			if (key.empty() || key.front() == '#') {
 				continue;
 			}
-			bool good = key == "area" || !areas.empty();
+			const bool starts = key == "area" || key == "place";
+			bool       good = starts || !areas.empty();
 			if (!good) {
 				// nothing can come before the first area
-			} else if (key == "area") {
+			} else if (starts) {
 				areas.push_back({ .name = text() });
 				good = !areas.back().name.empty();
 			} else if (key == "hide") {
@@ -121,12 +131,15 @@ namespace Outline
 					areas.back().outline.push_back(point);
 				}
 			} else if (key == "entry") {
-				Entry      entry;
-				const auto form = word();
-				const auto result = std::from_chars(form.data(), form.data() + form.size(), entry.marker, 16);
+				Entry entry;
+				good = form(word(), entry.form);
 				entry.name = text();
-				good = result.ec == std::errc{} && result.ptr == form.data() + form.size() && !entry.name.empty();
+				good = good && !entry.name.empty();
 				areas.back().entries.push_back(entry);
+			} else if (key == "cell") {
+				auto& place = areas.back();
+				good = place.entries.empty() && form(word(), place.cell) && parse(word(), place.at.x) && parse(word(), place.at.y);
+				place.entries.push_back({ place.cell, place.name });
 			} else {
 				good = false;
 			}
@@ -136,8 +149,8 @@ namespace Outline
 			}
 		}
 		for (const auto& area : areas) {
-			if (area.outline.size() < 3 || area.entries.empty()) {
-				a_problem = area.name + " needs an outline of three points or more, and an entry";
+			if (area.cell ? !area.outline.empty() || area.entries.size() != 1 : area.outline.size() < 3 || area.entries.empty()) {
+				a_problem = area.name + " needs an outline of three points or more and an entry, or only a cell";
 				return std::nullopt;
 			}
 		}
