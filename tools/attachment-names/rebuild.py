@@ -18,6 +18,7 @@ from pathlib import Path
 
 ME = "IronManAttachmentNames.esp"
 GUNS = "IronManGunNames.esp"
+TESTGUNS = "IronManGunNamesGearTest.esp"     # test only, goes in and out with Gear Test
 KEEP = {b"OMOD", b"WEAP", b"KYWD", b"COBJ", b"LVLI", b"MISC", b"INNR", b"CONT", b"NPC_", b"FLST", b"AMMO"}
 MASTERS = "Fallout4.esm DLCRobot.esm DLCworkshop01.esm DLCCoast.esm DLCNukaWorld.esm".split()
 OURS = ["AttachmentBalance.esp", "IronManWeaponNames.esp", "IronManAttachments.esp", "IronManSights.esp", "IronManSharedParts.esp",
@@ -60,7 +61,7 @@ def main():
         if p.name.lower() not in plugins:
             added.append(p.name)
         plugins[p.name.lower()] = p
-    for name in (ME, GUNS):             # never copy from our own last builds
+    for name in (ME, GUNS, TESTGUNS):             # never copy from our own last builds
         plugins.pop(name.lower(), None)
     later = [p for p in (plugins.pop(n.lower(), None) for n in LATER) if p]     # sources for gun names only
     with tempfile.TemporaryDirectory(prefix="attachment-names-") as work:
@@ -72,7 +73,7 @@ def main():
         for name in ("plugins.txt", "loadorder.txt"):
             # without our own plugin, which may be installed already
             lines = (live / name).read_text(encoding="utf-8-sig").splitlines()
-            lines = [x for x in lines if x.lstrip("*").strip().lower() not in (ME.lower(), GUNS.lower())]
+            lines = [x for x in lines if x.lstrip("*").strip().lower() not in (ME.lower(), GUNS.lower(), TESTGUNS.lower())]
             last = [x.lstrip("*").strip().lower() for x in lines].index(OURS[-1].lower()) + 1
             star = "*" if name == "plugins.txt" else ""
             lines[last:last] = [star + x for x in added]
@@ -94,7 +95,7 @@ def main():
                 for p in (work / "pass").glob("*.pkl"):
                     p.unlink()
             r = subprocess.run([sys.executable, f"{step}.py"], cwd=work / "names", env=env, capture_output=True, text=True, encoding="utf-8")
-            told = [x for x in r.stdout.splitlines() if x.startswith(("missing", "parts", "bad", "masters", "{", "empty", "words", "guns"))]
+            told = [x for x in r.stdout.splitlines() if x.startswith(("missing", "parts", "bad", "masters", "{", "empty", "words", "guns", "IronMan"))]
             print("\n".join(x[:300] for x in told), flush=True)
             if r.returncode:
                 sys.exit(f"{step}.py failed, nothing written:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
@@ -105,7 +106,9 @@ def main():
         (ready / ME).write_bytes(built.read_bytes())
         guns = work / "names" / GUNS
         (ready / GUNS).write_bytes(guns.read_bytes())
-        lines = [f"{ME}\t{built.stat().st_size}\t{sum_}", f"{GUNS}\t{guns.stat().st_size}\t{md5(guns)}", "", "Built from:"] + [f"{plugins[n.lower()].name}\t{md5(plugins[n.lower()])}" for n in dict.fromkeys(OURS + ["IronManSharedOthers.esp"] + [p.name for p in a.newer]) if n.lower() in plugins] + [f"{p.name}\t{md5(p)}" for p in later]
+        test = work / "names" / TESTGUNS
+        (ready / TESTGUNS).write_bytes(test.read_bytes())
+        lines = [f"{ME}\t{built.stat().st_size}\t{sum_}", f"{GUNS}\t{guns.stat().st_size}\t{md5(guns)}", f"{TESTGUNS}\t{test.stat().st_size}\t{md5(test)}", "", "Built from:"] + [f"{plugins[n.lower()].name}\t{md5(plugins[n.lower()])}" for n in dict.fromkeys(OURS + ["IronManSharedOthers.esp"] + [p.name for p in a.newer]) if n.lower() in plugins] + [f"{p.name}\t{md5(p)}" for p in later]
         (ready / "built-from.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         if md5(ready / ME) != sum_:
             sys.exit(f"The copy in {ready} differs from what was built.")
