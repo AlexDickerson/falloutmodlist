@@ -85,10 +85,17 @@ namespace
 	{
 		std::vector<double> full;  // a share from 0 to 1 for each spare magazine with rounds in it
 		std::size_t         slots{ 0 };
+		Icons::Refusal      refusal;
 
 		bool operator==(const Counter&) const = default;
 	};
 	Counter counter;
+
+	// The cue for a refused reload, while its time is above 0.
+	constexpr float REFUSAL_SECONDS{ 1.2f };
+	constexpr float BLINK_SECONDS{ 0.15f };
+	Icons::Refusal  refusal;
+	float           refusalSeconds{ 0.0f };
 
 	// True while a save loads, when the engine restores the loaded rounds itself.
 	std::atomic_bool loading{ true };
@@ -361,37 +368,56 @@ namespace
 			const auto player = RE::PlayerCharacter::GetSingleton();
 			if (player && a_owner == player && !loading) {
 				if (const auto gun = DescribeEquipped(*player)) {
-					if (reloadAsked && gun->loaded < gun->capacity && gun->carried > gun->loaded && !Allow(*gun, player->IsInCombat())) {
-						RE::SendHUDMessage::ShowHUDMessage("No fuller magazine. Loading loose rounds.", nullptr, true, false);
+					switch (Ask(*gun)) {
+					case Answer::kRefusedText:
+						RE::SendHUDMessage::ShowHUDMessage("No spare magazine is fuller than this one.", nullptr, true, false);
 						return 0;
+					case Answer::kRefused:
+						return 0;
+					case Answer::kSlow:
+						RE::SendHUDMessage::ShowHUDMessage("No magazine left. Loading loose rounds.", nullptr, true, false);
+						return 0;
+					default:
+						break;
 					}
 				}
 			}
 			return original(a_owner, a_ammo);
 		}
 
-		// Outside combat there is time to fill magazines. In a fight without a fuller spare, the gun has to be loaded from loose rounds.
-		// That is slow: not now, because the gun goes down first, and the reload is asked for again when it is up.
-		static bool Allow(const Tracker::Gun& a_gun, bool a_inCombat)
+		enum class Answer
+		{
+			kYes,
+			kRefused,
+			kRefusedText,  // the first time after the game starts, or without icons that could show it
+			kSlow
+		};
+
+		static Answer Ask(const Tracker::Gun& a_gun)
 		{
 			const std::scoped_lock lock{ mutex };
-			if (!a_inCombat) {
-				if (tracker.GetState().tracking) {
-					tracker.TopUp();
-					REX::INFO("reload outside combat, magazines are topped up");
+			const bool             wanted = reloadAsked && a_gun.loaded < a_gun.capacity && a_gun.carried > a_gun.loaded;
+			if (!tracker.CanReload(a_gun)) {
+				if (wanted) {
+					refusal = { static_cast<double>(a_gun.loaded) / a_gun.capacity };
+					refusalSeconds = REFUSAL_SECONDS;
+					REX::INFO("reload refused: {} loaded, spares {}", a_gun.loaded, ToText(tracker.Spares(a_gun)));
+					static bool told = false;
+					if (!std::exchange(told, true) || counter.slots == 0) {
+						return Answer::kRefusedText;
+					}
 				}
-				return true;
+				return Answer::kRefused;
 			}
-			if (!tracker.NothingFuller(a_gun)) {
-				return true;
+			if (wanted && settings.slowReload > 1.0f && tracker.OutOfSpares(a_gun)) {
+				// Not now: the gun goes down first, and the reload is asked for again when it is up.
+				if (!slowReload.Active()) {
+					slowReload.Start(a_gun.weapon, a_gun.loaded == 0, settings.slowReload);
+					REX::INFO("gun {:08X} has no spare magazine, so it goes down for {:.1f} seconds", a_gun.weapon, slowReload.Pause());
+				}
+				return Answer::kSlow;
 			}
-			if (settings.slowReload <= 1.0f) {
-				return true;
-			}
-			slowReload.Start(a_gun.weapon, a_gun.loaded == 0, settings.slowReload);
-			REX::INFO("gun {:08X} with {} loaded has no fuller magazine, so it goes down for {:.1f} seconds, spares {}", a_gun.weapon, a_gun.loaded,
-				slowReload.Pause(), ToText(tracker.Spares(a_gun)));
-			return false;
+			return Answer::kYes;
 		}
 
 		static inline std::uint32_t (*original)(RE::TESObjectREFR*, const RE::TESBoundObject*){ nullptr };
@@ -459,9 +485,13 @@ namespace
 				{
 					const std::scoped_lock lock{ mutex };
 					wanted = counter;
+					if (refusalSeconds > 0.0f) {
+						refusalSeconds -= a_seconds;
+						wanted.refusal = { refusal.level, static_cast<int>(refusalSeconds / BLINK_SECONDS) % 2 == 1 };
+					}
 				}
 				refresh.Update(*a_menu, a_seconds, wanted, [&](bool a_redraw) {
-					return drawing.Show(*a_menu, Icons::Draw(wanted.full, wanted.slots), a_redraw, true);
+					return drawing.Show(*a_menu, Icons::Draw(wanted.full, wanted.slots, wanted.refusal), a_redraw, true);
 				});
 			}
 

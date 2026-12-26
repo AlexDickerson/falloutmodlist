@@ -71,7 +71,8 @@ public:
 		} else if (state.tracking) {
 			quiet += a_seconds;
 			if (quiet >= peaceSeconds) {
-				TopUp();
+				state = {};
+				most.clear();
 				change = Change::kEnded;
 			}
 		}
@@ -124,22 +125,20 @@ public:
 		return std::min(slots, a_gun.spares);
 	}
 
-	// Whether a reload now would have to use loose ammo: no spare magazine is fuller than the one in the gun.
-	bool NothingFuller(const Gun& a_gun) const
+	// Not if every spare is emptier than the magazine in the gun. With no spares left, loose ammo is used.
+	bool CanReload(const Gun& a_gun) const
 	{
 		if (!state.tracking || a_gun.spares == 0) {
-			return false;
+			return true;
 		}
 		const auto spares = Spares(a_gun);
-		return spares.empty() || std::ranges::max(spares) <= a_gun.loaded;
+		return spares.empty() || std::ranges::max(spares) > a_gun.loaded;
 	}
 
-	// Fills every magazine, as after a fight.
-	void TopUp()
+	// Whether a reload now would use loose ammo, because every spare magazine is used up.
+	bool OutOfSpares(const Gun& a_gun) const
 	{
-		state = {};
-		most.clear();
-		quiet = 0.0f;
+		return state.tracking && a_gun.spares > 0 && Spares(a_gun).empty();
 	}
 
 	// Swaps in the fullest spare and returns its rounds. Nothing if the game should fill the gun itself.
