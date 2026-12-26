@@ -1,4 +1,5 @@
 #include "Copies.h"
+#include "Pace.h"
 #include "Plan.h"
 
 #include <Startup.h>
@@ -18,7 +19,7 @@ namespace
 {
 	namespace fs = std::filesystem;
 	using namespace std::chrono_literals;
-	using Clock = Copies::Clock;  // game time while every frame counts as the same time, else real time
+	using Clock = Pace::Clock;  // game time while every frame counts as the same time, else real time
 	using RealClock = std::chrono::steady_clock;
 
 	constexpr auto TICK = 50ms;
@@ -288,6 +289,9 @@ namespace
 			if (const auto frames = Copies::TakeFrames()) {
 				trace.Line("frames\t{:.2f}\t{}\t{}\t{:.1f}", seconds, frames->count, frames->drawn, frames->worst);
 			}
+			if (const auto paths = Pace::TakePaths()) {
+				trace.Line("paths\t{:.2f}\t{}\t{}\t{}\t{:.2f}\t{:.2f}", seconds, paths->frames, paths->mostWaiting, paths->pauses, paths->pause, paths->held);
+			}
 		}
 
 		void WaitForMenu()
@@ -327,7 +331,7 @@ namespace
 					RE::Console::ExecuteCommand("tgm");
 				}
 				Copies::AllowSkipping(true);
-				if (const auto step = Copies::StartFixedStep()) {
+				if (const auto step = Pace::StartFixedStep()) {
 					trace.Line("suite\t{}", *step);
 				}
 				StartReset();
@@ -374,7 +378,7 @@ namespace
 					cleared = actor && actor->IsDisabled();
 				}
 			}
-			bool ready = (Copies::FixedStep() ? cleared : SecondsSince(entered) > CLEARED) && !RE::UI::GetSingleton()->GameIsPaused();
+			bool ready = (Pace::FixedStep() ? cleared : SecondsSince(entered) > CLEARED) && !RE::UI::GetSingleton()->GameIsPaused();
 			for (auto id = Current().firstEnemy; ready && id <= Current().lastEnemy; ++id) {
 				const auto actor = Enemy(id);
 				ready = actor && !actor->IsDisabled() && !actor->IsDead(false) && actor->Get3D();
@@ -425,7 +429,7 @@ namespace
 			if (row) {
 				nextRow = a_now + ROW_SECONDS;
 				const auto place = PlayerPosition();
-				if (Copies::FixedStep()) {
+				if (Pace::FixedStep()) {
 					trace.Line("clock\t{:.2f}\t{}", RunSeconds(), WallTime());  // to place the lines of the other logs
 				}
 				trace.Line("player\t{:.2f}\t{:.0f}\t{:.0f}\t{:.0f}\t{:.0f}", RunSeconds(), place.x, place.y, place.z, Facing(RE::PlayerCharacter::GetSingleton()));
@@ -658,8 +662,9 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 32 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 128 });
 	Copies::Load();
+	Pace::Load();
 	mainThread = REX::W32::GetCurrentThreadId();
 	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 	return true;

@@ -1,5 +1,5 @@
 target("AITestRunner", function()
-    set_version("0.5.0")
+    set_version("0.5.1")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "AITestRunner",

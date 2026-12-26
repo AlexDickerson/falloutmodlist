@@ -9,44 +9,10 @@
 
 namespace
 {
-	using RealClock = std::chrono::steady_clock;
-
-	std::optional<std::uint32_t> Variable(const char* a_name)
-	{
-		std::array<char, 16> text{};
-		const auto           length = REX::W32::GetEnvironmentVariableA(a_name, text.data(), static_cast<std::uint32_t>(text.size()));
-		if (length == 0) {
-			return std::nullopt;
-		}
-		std::uint32_t value = 0;
-		const auto    end = text.data() + length;
-		if (length >= text.size() || std::from_chars(text.data(), end, value).ptr != end) {
-			REX::ERROR("{} is not a number, so it is ignored", a_name);
-			return std::nullopt;
-		}
-		return value;
-	}
+	using Clock = std::chrono::steady_clock;
 
 	std::optional<std::uint32_t> copy;
 	std::optional<std::uint32_t> drawEvery;
-	std::optional<std::uint32_t> fixedStep;
-
-	// The game's main timer. With a clamp set, its update ignores the real clock: the frame's delta is the clamp and
-	// lastTime goes up by the same amount, fractions carried over. The game's own iFPSClamp setting does just this.
-	// lastTime is at another place than in CommonLibF4's struct, which has the layout of a later version.
-	namespace Timer
-	{
-		constexpr float MOST_FRAMES{ 199.0f };  // what the game accepts for iFPSClamp
-
-		std::atomic_bool                       fixed{ false };
-		std::optional<RealClock::time_point>   start;
-		std::uint64_t                          startTime{ 0 };
-
-		std::uint64_t LastTime()
-		{
-			return RE::BSTimer::GetSingleton()->QLastTime(REX::FModule::Runtime::kOG);
-		}
-	}
 
 	// Main::StartUp quits if a window of the game exists: test rax, rax; je <go on>. This makes the jump unconditional.
 	bool AllowOtherCopies()
@@ -142,14 +108,14 @@ namespace
 
 		static inline std::atomic_uint32_t       count{ 0 };
 		static inline std::atomic_uint32_t       drawn{ 0 };
-		static inline std::atomic<RealClock::rep> worst{ 0 };
-		static inline std::atomic<RealClock::rep> last{ 0 };
+		static inline std::atomic<Clock::rep>    worst{ 0 };
+		static inline std::atomic<Clock::rep>    last{ 0 };
 		static inline std::uint32_t              skipped{ 0 };
 		static inline void (*original)(){ nullptr };
 
 		static void Hook()
 		{
-			const auto now = RealClock::now().time_since_epoch().count();
+			const auto now = Clock::now().time_since_epoch().count();
 			const auto before = last.exchange(now);
 			if (before != 0 && now - before > worst) {
 				worst = now - before;
@@ -181,11 +147,26 @@ namespace
 
 namespace Copies
 {
+	std::optional<std::uint32_t> Variable(const char* a_name)
+	{
+		std::array<char, 16> text{};
+		const auto           length = REX::W32::GetEnvironmentVariableA(a_name, text.data(), static_cast<std::uint32_t>(text.size()));
+		if (length == 0) {
+			return std::nullopt;
+		}
+		std::uint32_t value = 0;
+		const auto    end = text.data() + length;
+		if (length >= text.size() || std::from_chars(text.data(), end, value).ptr != end) {
+			REX::ERROR("{} is not a number, so it is ignored", a_name);
+			return std::nullopt;
+		}
+		return value;
+	}
+
 	void Load()
 	{
 		copy = Variable("IRONMAN_COPY");
 		drawEvery = Variable("IRONMAN_DRAW_EVERY");
-		fixedStep = Variable("IRONMAN_FIXED_STEP");
 		if (copy) {
 			if (!Background::Install()) {
 				REX::ERROR("copy {}: could not keep the window fully in the background", *copy);
@@ -222,42 +203,12 @@ namespace Copies
 		DrawScene::skipping = a_allow;
 	}
 
-	std::optional<std::string> StartFixedStep()
-	{
-		if (!fixedStep || *fixedStep == 0 || Timer::fixed) {
-			return std::nullopt;
-		}
-		const auto timer = RE::BSTimer::GetSingleton();
-		if (static_cast<float>(*fixedStep) > Timer::MOST_FRAMES || *fixedStep < 30) {
-			REX::ERROR("a fixed step of 1/{} s is not usable, so tests run in real time", *fixedStep);
-			return "real time: the fixed step has to be 1/30 to 1/199 s";
-		}
-		if (timer->clamp != 0.0f) {
-			REX::ERROR("the game's timer already has a clamp of {} ms, so tests run in real time", timer->clamp);
-			return "real time: something else already holds the game's timer";
-		}
-		Timer::startTime = Timer::LastTime();
-		Timer::start = RealClock::now();
-		timer->clampRemainder = 0.0f;
-		timer->clamp = 1000.0f / static_cast<float>(*fixedStep);
-		Timer::fixed = true;
-		REX::INFO("every frame counts as 1/{} s from now on", *fixedStep);
-		return std::format("every frame counts as 1/{} s", *fixedStep);
-	}
-
-	bool FixedStep() { return Timer::fixed; }
-
-	Clock::time_point Clock::now()
-	{
-		return Timer::fixed ? *Timer::start + std::chrono::milliseconds(Timer::LastTime() - Timer::startTime) : RealClock::now();
-	}
-
 	std::optional<Frames> TakeFrames()
 	{
 		if (!DrawScene::original) {
 			return std::nullopt;
 		}
-		const auto worst = std::chrono::duration<double, std::milli>(RealClock::duration(DrawScene::worst.exchange(0))).count();
+		const auto worst = std::chrono::duration<double, std::milli>(Clock::duration(DrawScene::worst.exchange(0))).count();
 		return Frames{ DrawScene::count.exchange(0), DrawScene::drawn.exchange(0), worst };
 	}
 }

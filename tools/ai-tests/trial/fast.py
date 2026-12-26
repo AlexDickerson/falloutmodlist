@@ -3,7 +3,8 @@
 python fast.py <claim id of a --pc claim> <settings.json> <empty results folder> <mode> [<mode> ...]
 
 A mode is copies, then letters: f fixed step and no frame cap, u world not drawn, p each copy pinned to its own cores,
-l lowest graphics (low_ini in settings.json: {file: {section: {key: value}}}).
+l lowest graphics (low_ini in settings.json: {file: {section: {key: value}}}), s4 at most 4 times real time,
+k1 one path per frame, tied to the frames. For example 4fuls4k1.
 So 1 is what tests do today, 4fu is four fast copies. settings.json: own_lists (a clone's tools/game-slots with own_list.py),
 slots (the live slot tool), python, usvfs, base, game, plan, add_fast and add_normal (folders laid over the
 installed mods in the modes with and without f). No live file is changed: each copy gets its own list.
@@ -33,10 +34,16 @@ def powershell(text):
                           creationflags=subprocess.CREATE_NO_WINDOW).stdout
 
 
+def option(mode, letter):
+    found = re.search(letter + r"(\d+)", mode)
+    return found[1] if found else "0"
+
+
 class OwnPC(PC):
     def start(self, command, folder, env=None):
         n = int(env["IRONMAN_COPY"])
-        env = {**os.environ, **env, "IRONMAN_FIXED_STEP": "60" if "f" in self.mode else "0"}
+        env = {**os.environ, **env, "IRONMAN_FIXED_STEP": "60" if "f" in self.mode else "0",
+               "IRONMAN_SPEED": option(self.mode, "s"), "IRONMAN_PATHS": option(self.mode, "k")}
         to = self.out / f"own-{n}" / f"files-{time.strftime('%H%M%S')}"
         to.parent.mkdir(parents=True, exist_ok=True)
         with open(to.parent / "own_list.txt", "a") as log:
@@ -99,7 +106,7 @@ def report(out, mode):
     ends, starts, count = [], [], 0
     for trace in sorted(out.glob("results/copy-*/trace.tsv")):
         game, real, fps, worst, resets, now, wall, ended = 0.0, 0.0, [], [], [], False, None, None
-        clock = []
+        clock, paths = [], []
         for line in trace.read_text(encoding="utf-8", errors="replace").splitlines():
             kind, *r = line.split("\t")
             if kind == "run":
@@ -113,6 +120,8 @@ def report(out, mode):
                     game += clock[-1][0] - clock[0][0]
                     real += (clock[-1][1] - clock[0][1]).total_seconds()
                     ends.append(clock[-1][1])
+            elif kind == "paths" and now:
+                paths.append([float(x) for x in r])
             elif kind == "frames" and now:
                 fps.append(int(r[1]) / float(r[0]))
                 worst.append(float(r[3]))
@@ -121,6 +130,10 @@ def report(out, mode):
         if fps:
             print(f"   {trace.parent.name}: median {statistics.median(fps):.0f} fps, slowest {min(fps):.0f}, longest frame {max(worst):.0f} ms" +
                   (f", {game:.0f} game s in {real:.0f} real s = {game / real:.2f}x" if real else ""))
+        if paths:
+            print(f"      paths: at most {max(p[2] for p in paths):.0f} waiting (median {statistics.median(p[2] for p in paths):.0f}), "
+                  f"{sum(p[3] for p in paths) / sum(p[1] for p in paths):.2f} pauses a frame of {statistics.median(p[4] for p in paths):.2f} ms, "
+                  f"frames held {statistics.mean(p[5] for p in paths):.2f} ms")
     print(f"   {count} runs done")
     rows = [line.split(",") for line in (out / "threads.csv").read_text().splitlines()[1:]]
     for pid in dict.fromkeys(r[1] for r in rows):

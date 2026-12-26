@@ -16,13 +16,22 @@ Off unless an environment variable is set. `tools/ai-tests/copies.ps1` sets them
 
 - `IRONMAN_COPY=n` lets the game start next to other copies and makes this one use `AITests\copy-n` for the plan and the trace. The game's only check is that it quits if it finds its own window. The window opens behind the others and never takes the focus or the mouse.
 - `IRONMAN_DRAW_EVERY=n` draws the 3D scene only in every nth frame while in the killhouse; 0 is never. That also leaves out working out what is in view. Menus are still drawn. Whether enemies behave the same without it has to be compared, scenario by scenario.
-- `IRONMAN_FIXED_STEP=60` makes every frame count as exactly 1/60 s from the first test on, however long it really took. It sets the clamp of the game's main timer, as the game's own `iFPSClamp` does, so combat, animation and physics take the same steps as at 60 fps. Without a frame cap, a test then runs as fast as the PC can. The runner's own waits follow the game's time too. High FPS Physics Fix has to let the frames through (`InGameFPS` and `OutOfFocusFPS` 0). Work that the game does on other threads or by the real clock, such as pathfinding, sound and some script limits, isn't sped up. Don't rely on results before they have been compared with normal speed.
-- With the first two, the trace gets a `frames` line about once a second: real seconds since the last one, frames, frames with the scene drawn, and the longest time between two frames in milliseconds.
+- With either one, the trace gets a `frames` line about once a second: real seconds since the last one, frames, frames with the scene drawn, and the longest time between two frames in milliseconds.
 - Three or more copies need xSE PluginPreloader switched off: with it, every third copy hung while F4SE loaded (4 of 4 starts, against none of 19 without it). Its `WinHTTP.dll` must also be out of the game folder.
 - Tried on a Ryzen 7 9800X3D and an RTX 5080 (16 GB) at 720p: four copies hold about 60 fps, a fifth drops to about 30 at times. Not drawing halves the GPU load but saves no video memory.
 - Our plugins write their logs to `AITests\copy-n` too, so `report.py` can judge each copy by its own `EnemyAwareness.log`. That takes builds with this in `shared/Startup.h`; an older one still writes to the shared folder. The logs of F4SE and other authors' plugins are shared.
 
 `src/Plan.h` describes the plan and is tested without the game.
+
+## Faster than real time
+
+Being tried out: don't rely on results before they have been compared with normal speed. `src/Pace.h` lists the environment variables.
+
+- `IRONMAN_FIXED_STEP=60` makes every frame count as exactly 1/60 s from the first test on, however long it really took. It sets the clamp of the game's main timer, as the game's own `iFPSClamp` does, so combat, animation and physics take the same steps as at 60 fps. The runner's own waits follow the game's time too.
+- `IRONMAN_SPEED=n` allows at most n times real time. Needs the game's frame cap off: `InGameFPS` and `OutOfFocusFPS` 0 in High FPS Physics Fix, and no PrismaUI, which held a copy at 69 fps.
+- `IRONMAN_PATHS=n` ties the pathfinding thread to the frames. The game builds one path at a time and sleeps in real time before the next. At 8 to 11 times real time enemies therefore waited about 9.5 game seconds for a path instead of 1.4 and mostly stood still.
+- Sound, music and a few clean-up timers still run in real time.
+- The trace gets a `paths` line next to `frames`: real seconds, frames of the main loop, the most requests waiting, pauses of the pathfinding thread, milliseconds per pause, milliseconds a frame waited for paths.
 
 ## Trace
 
