@@ -203,7 +203,7 @@ class Studio:
             s = game.state()
             menus, opens = ', '.join(sorted(set(s['menus']) - MENUS)) or 'none', entry.get("opens")
             if opens is True and not s["paused"] or isinstance(opens, str) and opens not in s["menus"]:
-                raise CantTell(f"{'nothing that pauses the game' if opens is True else opens} opened, menus {menus}")
+                raise CantTell(f"{'no menu or panel' if opens is True else opens} {'opened' if opens is True else 'did not open'}; open menus: {menus}")
             self.snap(entry, "screen", f"{'paused' if s['paused'] else 'running'}, menus {menus}")
         finally:
             for command in after:
