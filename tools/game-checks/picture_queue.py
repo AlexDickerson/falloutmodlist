@@ -337,6 +337,8 @@ def launch(slots_folder, log, *more):
 def hand_over(slots, claim, began, out=None, say=print, launch=launch):
     """Gives a claim with a running game in the test room to the queue, if that has something to do. Collects the logs first.
     False if the caller has to close the game and release the claim itself. Never spoils what the caller did before."""
+    if slots.changes is not None:       # requests are for the installed list, and the process that serves them would note its build
+        return False
     queue, token = queue_of(slots), secrets.token_hex(4)
     try:
         if not queue.names() or not queue.next(slots.installed()["version"])[0] or slots.pc_wanted():
