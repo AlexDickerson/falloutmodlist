@@ -257,8 +257,21 @@ OPENINGS = [(x0 if x0 == x1 else start + 1, y0 if y0 == y1 else start + 1)      
             for x0, y0, x1, y1, gaps in WALLS if 10 <= x0 and x1 <= 30 for _, start in gaps]
 
 
+HEARS_BODY = 11                                         # meters: how far the fall carries, on purpose about as far as a suppressed shot
+
+
+def nearest_friend(run):
+    """How far from the one killed the next one alive is at that moment, in meters."""
+    time = run.died(KILLED)
+    at = {e: min(run.rows[e], key=lambda r: abs(r[0] - time)) for e in run.house}
+    return min(math.dist(at[e][1:3], at[KILLED][1:3]) for e in run.house if e != KILLED and "D" not in at[e][3]) / METER
+
+
 def body_calls(run):
-    """The body is found, and at least three others are in combat within 10 s of that."""
+    """The body is found, and at least three others are in combat within 10 s of that. Without anyone in earshot of the
+    fall, a run says nothing about this."""
+    if (near := nearest_friend(run)) > HEARS_BODY:
+        return None, f"nobody in earshot, the nearest was {near:.1f} m away"
     found = body_found(run)
     if found is None:
         return False, "nobody noticed the body"
@@ -267,7 +280,10 @@ def body_calls(run):
 
 
 def doors_held(run):
-    """Ten seconds after the body is noticed, somebody stands within 3 m of at least four different openings of the house."""
+    """Ten seconds after the body is noticed, somebody stands within 3 m of at least four different openings of the house.
+    Counts the same runs as the alarm."""
+    if (near := nearest_friend(run)) > HEARS_BODY:
+        return None, f"nobody in earshot, the nearest was {near:.1f} m away"
     found = body_found(run)
     if found is None:
         return False, "nobody noticed the body"
