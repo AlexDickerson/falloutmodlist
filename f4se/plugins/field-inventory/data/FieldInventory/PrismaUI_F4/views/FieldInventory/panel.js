@@ -185,10 +185,10 @@
 
   // Empty places show a faint picture of a real model, which the DLL draws from the installed files. More sets of files
   // may follow; the first that is installed is used. Until it arrives, or without any, the drawing stays.
-  var AK = "Weapons\\ZavodArms\\Kalakpack\\", M4 = "WarfightersWorkshop\\MWIIM4\\", M9 = "M9A1NV\\", COMBAT = "Armor\\CombatArmor\\";
+  var AK = "Weapons\\ZavodArms\\Kalakpack\\", M4 = "WarfightersWorkshop\\MWR\\M4A1\\", M9 = "M9A1NV\\", COMBAT = "Armor\\CombatArmor\\";
   var each = function (folder, names) { return names.split(" ").map(function (n) { return folder + n + ".nif"; }).join("|"); };
   var GHOSTS = {
-    ar: ["side", 640, "Weapons\\HandMade\\Recievers\\DummyReciever.nif|" + each(M4, "Body Barrel Stock PGrip Mag Muzzle Sight")],
+    ar: ["side", 640, "Weapons\\HandMade\\Recievers\\DummyReciever.nif|" + each(M4, "Body Barrel Stock PGrip Mag Muzzle")],
     ak: ["side", 640, "Weapons\\HandMade\\Recievers\\DummyReciever.nif|" + each(AK, "AK74M_Receiver Attachments\\AKS74U_PistolGrip_STD Attachments\\AK74M_Stock_STD Attachments\\AK74M_Handguard_STD Attachments\\AK74_Muzzle_STD Attachments\\AK74_Mag_30_STD")],
     m9: ["side", 400, each(M9, "M9_Receiver Barrels\\M9_Barrel_Light Grips\\M9_Grip M9_Magazine")],
     knife: ["top", 400, "Weapons\\Knife\\1stPersonKnife.nif|Weapons\\Knife\\Blade.nif"],
