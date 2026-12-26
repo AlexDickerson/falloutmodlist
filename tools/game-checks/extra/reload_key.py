@@ -75,8 +75,10 @@ def presses(id, name, gun, ammo, mode):
                     missed.append(f"{words} (gun state {state})")
                 elif began > START:
                     late.append(f"{words} ({began:.1f} s)")
+                if len(missed) == 6:
+                    break       # clear enough, and a fault takes long
         game.carry(rounds, 300)
-        if tries < len(plan) / 2:
+        if tries < len(plan) / 2 and len(missed) < 6:
             raise CantTell(f"the {name} fired as it should in only {tries} of {len(plan)} tries")
         if missed or late:
             raise Wrong(f"{name}: one press of R started no reload in {len(missed)} of {tries} tries: {', '.join(missed) or 'none'}." +
