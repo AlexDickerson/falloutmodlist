@@ -25,11 +25,13 @@ Off unless an environment variable is set. `tools/ai-tests/copies.ps1` sets them
 
 ## Faster than real time
 
-Being tried out: don't rely on results before they have been compared with normal speed. `src/Pace.h` lists the environment variables.
+`src/Pace.h` lists the environment variables.
 
 - `IRONMAN_FIXED_STEP=60` makes every frame count as exactly 1/60 s from the first test on, however long it really took. It sets the clamp of the game's main timer, as the game's own `iFPSClamp` does, so combat, animation and physics take the same steps as at 60 fps. The runner's own waits follow the game's time too.
 - `IRONMAN_SPEED=n` allows at most n times real time. Needs the game's frame cap off: `InGameFPS` and `OutOfFocusFPS` 0 in High FPS Physics Fix, and no PrismaUI, which held a copy at 69 fps.
 - `IRONMAN_PATHS=n` ties the pathfinding thread to the frames. The game builds one path at a time and sleeps in real time before the next. At 8 to 11 times real time enemies therefore waited about 9.5 game seconds for a path instead of 1.4 and mostly stood still.
+- Tried with a step of 60 and 1 path per frame: one copy runs at about 6 times real time, four at 6, eight at 4. 168 fast `hole-up` fights matched 12 normal ones, and `shout` matched too. Other scenarios have to be compared before their fast results count.
+- The main loop is held to 60 fps until the first test. Without that, 6 of 19 starts crashed in the graphics driver around the main menu, with it 0 of 14.
 - Sound, music and a few clean-up timers still run in real time.
 - The trace gets a `paths` line next to `frames`: real seconds, frames of the main loop, the most requests waiting, pauses of the pathfinding thread, milliseconds per pause, milliseconds a frame waited for paths.
 

@@ -96,8 +96,9 @@ namespace
 				}
 				pausing = true;
 				const auto now = frame;
-				changed.wait_for(lock, LONGEST_PAUSE, [&]() { return frame != now; });
-				pausing = false;
+				if (!changed.wait_for(lock, LONGEST_PAUSE, [&]() { return frame != now; })) {
+					pausing = false;
+				}
 			} else {
 				REX::W32::Sleep(a_milliseconds);
 			}
@@ -130,6 +131,7 @@ namespace
 				const std::scoped_lock lock{ mutex };
 				++frame;
 				built = 0;
+				pausing = false;  // here, because the thread may wake up only after the next frame has ended
 			}
 			changed.notify_all();
 		}

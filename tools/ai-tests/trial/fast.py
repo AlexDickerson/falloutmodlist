@@ -171,7 +171,7 @@ def main():
         out = Path(sys.argv[3]) / mode
         out.mkdir(parents=True)
         (out / "spec.json").write_text(json.dumps({"base": S["base"], "game": S["game"], "profile": "AI Tests", "usvfs": S["usvfs"],
-                                                  "changes": {"add": S["add_fast" if "f" in mode else "add_normal"], **({"without": S.get("without_fast", [])} if "f" in mode else {}), **({"ini": S["low_ini"]} if "l" in mode else {})}}))
+                                                  "changes": {"add": S["add_fast" if "f" in mode else "add_normal"], "without": S.get("without_fast", []), **({"ini": S["low_ini"]} if "l" in mode else {})}}))
         plans = out / "plans"
         plans.mkdir()
         for n in range(1, copies + 1):
