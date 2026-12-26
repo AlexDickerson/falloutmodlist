@@ -227,7 +227,8 @@ namespace
 				return true;
 			}
 			// Never freed: the game keeps the pointer for as long as the HUD lives, and once the HUD is gone the object
-			// inside can't be let go safely. There is one HUD for each trip to the main menu.
+			// inside can't be let go safely. The game makes a new HUD each time a save loads, so
+			// this leaves a few hundred bytes behind each time.
 			auto* const part = new RE::BSGFxShaderFXTarget(name);
 			if (const auto source = RE::ApplyColorUpdateEvent::GetEventSource()) {
 				source->UnregisterSink(part);  // white, whatever color the HUD has

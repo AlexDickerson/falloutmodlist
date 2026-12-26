@@ -1,6 +1,6 @@
 # Field HUD
 
-Our own look for the HUD, drawn inside the game's HUD menu. It replaces no interface file. So far it covers one part, the ammo counter, as a test of whether two colors and our own font work there. **Not yet run in the game.**
+Our own look for the HUD, drawn inside the game's HUD menu. It replaces no interface file. So far it covers one part, the ammo counter. It ran in test copies of the game with and without FallUI - HUD.
 
 | Part | What it shows |
 | --- | --- |
@@ -15,6 +15,8 @@ Our own look for the HUD, drawn inside the game's HUD menu. It replaces no inter
 - The game still fills in its own text fields. The plugin makes them transparent, reads them on every HUD update and draws again only when something changed.
 - The game multiplies each part of the HUD by one color. The counter is drawn in white and gets the HUD's color; black shadows stay black. The ammo type is white, so it is registered with the menu as a part of its own (`BSGFxShaderFXTarget`).
 - Letters are shapes. `src/Font.h` holds the outlines of M PLUS 1 Code Bold for ASCII, made by `tools/make_font.py`. Other characters become gaps.
+
+With more than 999 spare rounds it shows 999, like the game's own counter.
 
 If the HUD has no ammo counter where the game's own has one, it keeps its look and `FieldHUD.log` says so.
 
