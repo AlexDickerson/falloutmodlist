@@ -39,6 +39,7 @@ class Run:
     def __init__(self, number, name, wall, first=None):
         self.number, self.name, self.wall = number, name, wall
         self.rows, self.player, self.steps, self.log = {}, [], [], []
+        self.clock = []                         # (time, local time), only when the game ran faster than real time
         self.length, self.ended, self.first = 0.0, None, first
 
     enemies = property(lambda self: sorted(self.rows))
@@ -48,6 +49,14 @@ class Run:
     @staticmethod
     def names(who):
         return ", ".join(SPOTS[e][0] for e in who)
+
+    def time_of(self, wall):
+        """When in the run something happened that a log dates by the wall clock."""
+        if len(self.clock) < 2 or wall <= self.clock[0][1]:
+            return (wall - self.wall).total_seconds()
+        a, b = next(((a, b) for a, b in zip(self.clock, self.clock[1:]) if wall <= b[1]), self.clock[-2:])
+        span = (b[1] - a[1]).total_seconds()
+        return a[0] + (b[0] - a[0]) * ((wall - a[1]).total_seconds() / span if span else 0.0)
 
     def step(self, text):
         return next(t for t, s in self.steps if s.startswith(text))
@@ -117,6 +126,8 @@ def read_trace(path):
                 suite.append(rest)
             elif kind == "run":
                 runs.append(Run(int(rest[0]), rest[1], datetime.fromisoformat(rest[2])))
+            elif kind == "clock":
+                runs[-1].clock.append((float(rest[0]), datetime.fromisoformat(rest[1])))
             elif kind == "step":
                 runs[-1].steps.append((float(rest[0]), rest[1]))
             elif kind == "player":
@@ -158,7 +169,7 @@ def add_log(path, runs):
                     at = datetime.combine(run.wall.date(), clock)
                     if at < run.wall - timedelta(hours=12):
                         at += timedelta(days=1)         # a run over midnight
-                    time = (at - run.wall).total_seconds()
+                    time = run.time_of(at)
                     enemy = (int(hit[1], 16) & 0xFFF) - (run.first or 0)
                     if -0.1 <= time <= run.length and 0 <= enemy < len(SPOTS):
                         run.log.append(Event(time, kind, enemy))

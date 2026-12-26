@@ -3,6 +3,7 @@ import json
 import os
 import re
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -313,7 +314,14 @@ def test_the_extra_files_load(my_file):
     before = list(checks.CHECKS)
     for file in (check.Path(check.__file__).parent / "extra").glob("*.py"):
         assert check.load_file(file)
-        checks.CHECKS[:] = before       # some of them import another one
+        checks.CHECKS[:] = before
+
+
+def test_a_file_that_borrows_from_another(my_file):
+    extra = check.Path(check.__file__).parent / "extra"
+    assert check.load_file(extra / "power_armor_reloads.py") == ["tac-reload-pa-big"]
+    assert "small-guns-in-power-armor" in check.load_file(extra / "power_armor_guns.py")
+    assert "tac-reload-mp5" in check.load_file(extra / "parts_and_reloads.py")
 
 
 def test_the_series_of_pictures(my_file):
@@ -324,6 +332,18 @@ def test_the_series_of_pictures(my_file):
     for wrong in ([gun, gun], [{**gun, "poses": ["sideways"]}], [{**gun, "scope": 1}], [{"item": "x", "subject": "nothing"}]):
         with pytest.raises(ValueError):
             pictures.read_series(wrong)
+
+
+def test_pictures_from_a_list_of_your_own(tmp_path, monkeypatch):
+    import pictures
+    seen = []
+    monkeypatch.setattr(pictures, "Slots", lambda folder, config: SimpleNamespace(changes=None))
+    monkeypatch.setattr(pictures, "play", lambda slots, *_: seen.append(slots.changes) or [])
+    for name, text in (("config.json", "{}"), ("list.json", '{"add": ["ready"]}'), ("series.json", '[{"item": "x", "subject": "y", "preview": ["a.esp", "1"]}]')):
+        (tmp_path / name).write_text(text)
+    call = ["--as", "me", "--slots", str(tmp_path), "--series", str(tmp_path / "series.json"), "--out", str(tmp_path / "out")]
+    assert pictures.main(call) == pictures.main([*call, "--list", str(tmp_path / "list.json")]) == 0
+    assert seen == [None, {"add": [str(tmp_path / "ready")]}]
 
 
 def test_the_claim_says_who(fake):
