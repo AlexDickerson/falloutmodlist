@@ -48,9 +48,10 @@ python report.py results\0.8.19-fast
 
 Each copy, three at most, then plays at about 6 times real time, without drawing the world, with the lowest graphics (`fast.json`) and without PrismaUI. Every frame counts as exactly 1/60 s, so the AI takes the same steps as at 60 fps; [the plugin](../../f4se/plugins/ai-tests) says how. Nothing is installed for it: the copies get [a list of their own](../game-slots). It needs AITestRunner 0.5.2; until that is installed, give its folder with `--runner`. `--list changes.json` plays an unfinished build: your own changes to the mod list, in the format of `game.py claim --list`, are added to these.
 
-- Checked against normal speed: `hole-up` (168 fast fights, 12 normal ones) and `shout`. Compare any other scenario with `--normal` before you trust its fast result.
+- Checked against normal speed: `hole-up` (168 fast fights, 12 normal ones), `vanish` (12 and 9) and `shout`. Compare any other scenario with `--normal` before you trust its fast result.
 - Compare two builds at the same speed, not one fast and one normal.
 - Count fire as a share of the rows or as time, not as a number of rows: a fast run writes about 15% more rows per game second.
+- A squad starts its search 0.6 to 1 game second later in a fast run, probably because Enemy Awareness plans on a thread of its own in real time. Don't judge reactions within a second at speed.
 - Sound, voice lines and the interface run in real time, so test those at normal speed.
 - AI tests of all threads together use at most three copies, so that other work has one.
 

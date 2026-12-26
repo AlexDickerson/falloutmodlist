@@ -40,8 +40,10 @@ def test_a_session(tmp_path, monkeypatch, capsys, normal):
         folder.mkdir(parents=True)
     cap.write_bytes(INI.encode())
     (slots / "config.json").write_text(json.dumps({"manager": str(tmp_path / "mo2" / "ModOrganizer.exe")}))
+    (slots / "own_list.py").touch()
     (slots / "game.py").write_text(f"""
 import json, sys
+import own_list
 from pathlib import Path
 class Trouble(Exception): pass
 def read_changes(file): return json.loads(Path(file).read_text())

@@ -76,6 +76,7 @@ def main():
     def game(*args):
         return subprocess.run([sys.executable, str(a.game), "--state", str(a.slots), *map(str, args)], capture_output=True, text=True)
 
+    sys.path.insert(0, str(a.game.resolve().parent))       # for the modules next to it
     spec = importlib.util.spec_from_file_location("game", a.game)
     slot_tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(slot_tool)
