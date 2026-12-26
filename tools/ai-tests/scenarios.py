@@ -274,12 +274,14 @@ BACK_ROOM = {"west": (15, 4, 15, 6, 1), "north": (19, 9, 21, 9, -1), "north-east
 
 
 def both_sides(run):
-    """The room the player left by is entered through two of its doors, by two enemies, within 30 s."""
+    """The room the player left by is entered through two of its doors, by two enemies, within 30 s. Someone who comes in
+    twice, by one door and then the other, doesn't hide the others who used them."""
     gone = left_at(run)
-    first = {name: min(((t, e) for e in run.house for t, way in run.passes(e, door, gone) if way == inward and t <= gone + 30), default=None)
-             for name, (*door, inward) in BACK_ROOM.items()}
-    text = ", ".join(f"{name} " + ("never" if hit is None else f"after {hit[0] - gone:.0f} s") for name, hit in first.items())
-    return len({e for _, e in filter(None, first.values())}) >= 2, text
+    hits = {name: sorted((t, e) for e in run.house for t, way in run.passes(e, door, gone) if way == inward and t <= gone + 30)
+            for name, (*door, inward) in BACK_ROOM.items()}
+    text = ", ".join(f"{name} " + (f"after {found[0][0] - gone:.0f} s" if found else "never") for name, found in hits.items())
+    pairs = ((e, other) for name, found in hits.items() for _, e in found for door, more in hits.items() if door != name for _, other in more)
+    return any(e != other for e, other in pairs), text
 
 
 KILLED = 1                                              # who dies in the quiet kill: the one in the south-west room
