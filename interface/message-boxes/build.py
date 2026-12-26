@@ -21,6 +21,7 @@ def compile(source, out, a):
                     "-default-frame-rate=30", f"-source-path={HERE / 'src'}", "-output", str(file), str(source)], check=True)
     swf.main(file, *FONTS)
     print(file, file.stat().st_size, "bytes")
+    return file
 
 
 if __name__ == "__main__":
@@ -34,3 +35,4 @@ if __name__ == "__main__":
     if a.tests:
         for name in ("BoxHarness", "RestHarness"):
             compile(HERE / "tests" / f"{name}.as", Path(a.tests), a)
+        compile(HERE / "tests" / "BoxLog.as", Path(a.tests) / "log" / "Interface", a).replace(Path(a.tests) / "log" / "Interface" / "MessageBoxMenu.swf")

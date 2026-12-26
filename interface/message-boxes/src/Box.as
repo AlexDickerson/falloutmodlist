@@ -24,6 +24,7 @@ package
 		private var pressed:uint = 0;
 		private var open:Boolean = false;
 		private var pad:Boolean = false;
+		public var failed:String;			// why the plain box is in use
 		private var back:Sprite;
 		private var front:Sprite;
 		private var hud:Sprite = new Sprite();
@@ -87,14 +88,14 @@ package
 					return;
 				}
 			} catch (e:Error) {
-				trace("Message box: " + e);
-				toPlain();
+				toPlain(e);
 			}
 			plain.show(body, answers, selected);
 		}
 
-		private function toPlain():void
+		private function toPlain(a_error:Error):void
 		{
+			failed = a_error.toString() + "\n" + a_error.getStackTrace();
 			try { view.clear(); } catch (e:Error) {}
 			hud.visible = false;
 			plain = new PlainView(this);
@@ -109,8 +110,7 @@ package
 					return;
 				}
 			} catch (e:Error) {
-				trace("Message box: " + e);
-				toPlain();
+				toPlain(e);
 				plain.show(body, answers, selected);
 			}
 			plain.select(selected);
