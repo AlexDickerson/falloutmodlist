@@ -127,7 +127,7 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 - `--build 1a2b3c4d` waits for that build, and `--not-build 1a2b3c4d` for the next one after it. Every result names its build, and `status` warns if a request has pictures from two.
 - An entry gets two tries. Exit code of `status <request>`: 0 all there, 2 not finished, 3 finished, but some are missing and `status` says why.
 - Nobody is told when a request is done, so look again later.
-- In the one gun picture from a handed-over game so far, the gun sat about 20 pixels off. Whether that was chance is being measured. Until then, take pictures that decide where a gun sits with `pictures.py`.
+- In a handed-over game, the gun sat 12 to 14 pixels off in the first hip picture, both times. All others were within one pixel of those from a game of its own. So the queue takes the first gun of such a game twice and throws the first pictures away.
 
 `screen` is for anything that isn't a gun or a preview, such as a menu or a place. It takes one picture after these commands:
 
