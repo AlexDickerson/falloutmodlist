@@ -366,8 +366,11 @@ def grenades(game, kit):
     outfit(game, (FRAG, 6))
     frag = game.form(*FRAG)
     game.run(f"player.equipitem {frag}", "!wait 1.5")
+    m4(game)            # the gun is down after the load in outfit(), and then the throw key throws nothing
 
     def throw():
+        if not game.state()["drawn"]:
+            raise CantTell("the gun was down, and then the throw key throws nothing")
         before = int(game.number(f"player.getitemcount {frag}"))
         game.run("!press Melee 1.2", "!wait 4")
         return before - int(game.number(f"player.getitemcount {frag}"))
@@ -383,9 +386,13 @@ def grenades(game, kit):
         picture(game, "grenades-in-a-fight")
         keys(game, ESCAPE)
         game.run("!wait 1")
-    game.run("!wait 7")
-    if not said(game, "fight over", since):
-        raise CantTell("the fight didn't end after the enemy was gone")
+    for _ in range(20):
+        game.run("!wait 2")
+        if said(game, "fight over", since):
+            break
+    else:
+        raise CantTell("the fight didn't end in 40 seconds after the enemy was gone")
+    m4(game)
     after = throw()
     if not thrown[0]:
         raise CantTell(f"no grenade was thrown at all, and Rig logged {answers or 'no question'}")
