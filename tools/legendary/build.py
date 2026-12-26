@@ -23,7 +23,8 @@ SLOTS = {F(0x1E32C8), ("aquila.esp", 0x857), ("reaper.esp", 0x54), ("factor.esp"
 DROP_CHANCES = [F(0x03F1E4), F(0x05F430), F(0x240103), F(0x240102), F(0x247555)]
 UNSCRAPPABLE = F(0x1CC46A)
 # legendary versions of the armor piercing, limb damage and cheaper VATS stats
-STATS = {F(0x097341), F(0x1EF5D9), F(0x1F1D63), F(0x1F57E5), F(0x1F579E)}
+PIERCE = F(0x097341)
+STATS = {PIERCE, F(0x1EF5D9), F(0x1F1D63), F(0x1F57E5), F(0x1F579E)}
 BULLETS = {F(0x1E73BA), F(0x1B88D4)}       # explosive and incendiary bullets
 LOOK_W = {W[n] for n in "MaterialSwaps ColorRemappingIndex AttackSound AttackSound2D AttackLoop AttackFailSound IdleSound EquipSound "
           "UnEquipSound FastEquipSound IsNonPlayable IsPlayerOnly ZoomDataOverlay".split()}
@@ -71,10 +72,16 @@ def aligned():
     return out
 
 
+# Armor penetration is what these rounds are for (or, on the hollow point, what they give up), so it stays with them.
+PIERCING = {("hkm23.esp", 0x72), ("alphacccamike14.esp", 0x86B), ("combinedarmsexpack.esp", 0x9366)}
+# Wattz paints that also color the beam: the color is a look and stays, the effect and its extra damage go.
+BEAM = {("wattz3000mkii.esp", 0x78), ("wattz3000mkii.esp", 0xE5)}
+
+
 # Sentences about an effect, cut out of the text of parts that keep the rest of their description.
 CUT = re.compile(r"(?i)(plated armor has a )?chance to reflect damage|refills faster reloads, ap on crts|refills ap on crts|"
                  r"refills faster reloads, ?|(?<!refills )fast(er)? reloads,?|ap on crts|slow (down )?time (on low health|when health is low)[,.]?|"
-                 r"damage delt to limbs is increased by 25%|\bRefills,? (?=increase|$)")
+                 r"damage delt to limbs is increased by 25%|70% more damage against robots\.?|\bRefills,? (?=increase|$)")
 
 
 def words(edid, text, rest=False):
@@ -104,7 +111,8 @@ def rules(r, m, names, name):
         generic = re.match(r"(?i)(dlc03_)?mod_Legendary_", r.edid) and r.key[0].endswith(".esm")
         caliber = weapon and any(q[0] == W["Ammo"] for q in rows)
         for x, q in zip(m.props, rows):
-            if q[0] in look or caliber and q[0] in CALIBER:
+            beam = r.key in BEAM and q[0] in (W["ImpactDataSet"], W["OverrideProjectile"])
+            if q[0] in look or caliber and q[0] in CALIBER or beam:
                 keep.append(x)
             elif caliber and q[0] == W["AttackDamage"] and q[1] == 0:
                 keep.append(x)
@@ -119,7 +127,7 @@ def rules(r, m, names, name):
     for x, q in zip(m.props, rows):
         crit = weapon and q[0] in (W["CriticalChargeBonus"], W["CriticalDamageMult"]) and ("_Criticals" in marks or r.key in HIDDEN)
         vats = weapon and q[0] == W["AttackActionPointCost"] and q[3] < 0 and "VATSGun" in marks
-        stat = effect and q[0] == E["ActorValues"] and q[2] in STATS
+        stat = effect and q[0] == E["ActorValues"] and q[2] in STATS and not (r.key in PIERCING and q[2] == PIERCE)
         bullet = weapon and q[0] == W["OverrideProjectile"] and q[2] in BULLETS
         endless = weapon and flagged and q[0] == W["AmmoCapacity"] and q[1] == 0 and q[3] == 0
         pierce = effect and q[0] == E["Enchantments"] and (r.key in HIDDEN or "enchModArmorPenetration" == named(q[2]) and "ArmorPenetrating" in marks)
