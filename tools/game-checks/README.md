@@ -105,6 +105,40 @@ python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series 
 - `parts` are fitted first. Without them, a gun has the random attachments it comes with. `without` names attachments it must not come with, such as a scope that no other part replaces. `wear` goes over the Vault 111 Jumpsuit.
 - Exit code 0: all pictures are there. 2: someone else has the PC. 3: some are missing, and `notes.txt` says why.
 
+## Picture queue
+
+A thread that only wants to see something needs no copy of the game. It leaves a request and carries on:
+
+```
+python picture_queue.py add --as "<thread title>" --series series.json
+python picture_queue.py status <request>
+```
+
+The tool is installed in `Stream Work\_slots\pictures\tools\game-checks`, where it needs no `--slots`. `add`, `status` and `withdraw` only touch files, so they also work through folder access, without a session on the PC:
+
+```
+python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.py" status
+```
+
+- The series is the one of `pictures.py`, see above, plus `screen`, see below. The pictures get to `_slots\pictures\requests\<request>`, with `notes.txt`: the build and the gun's real parts for each. Name every part that matters, because the others are random.
+- **Who takes them:** when a copy of `check.py` or `pictures.py` is done, it hands its running game to the queue instead of closing it. Results and logs are finished before that. If nobody hands one over, `picture_queue.py serve` queues for a copy like everyone else. `add` starts it by itself on the PC. Through folder access it can't, and says so.
+- At most one copy takes pictures at any time. It gives way to an install after the current entry, and after five minutes to anyone who waits for a copy.
+- Each request gets one entry in turn, so a long series doesn't hold up a single picture.
+- `--build 1a2b3c4d` waits for that build, and `--not-build 1a2b3c4d` for the next one after it. Every result names its build, and `status` warns if a request has pictures from two.
+- An entry gets two tries. Exit code of `status <request>`: 0 all there, 2 not finished, 3 finished, but some are missing and `status` says why.
+- Nobody is told when a request is done, so look again later.
+
+`screen` is for anything that isn't a gun or a preview, such as a menu or a place. It takes one picture after these commands:
+
+```json
+[
+ {"item": "panel", "subject": "Inventory", "screen": ["player.additem {mwiim4.esp:000001} 1", "!press 15:Tab", "!wait 2"]},
+ {"item": "place", "subject": "Red Rocket", "visit": "RedRocketExt", "screen": ["tm", "!wait 1"], "after": ["tm"]}
+]
+```
+
+`{plugin.esp:000001}` stands for a form. It starts at the usual spot, at noon, looking straight ahead, and loads the start save afterwards. That doesn't undo switches such as `tm`, so they have to be switched back in `after`. Don't change settings in MCM: all copies and the played profile share them.
+
 ## Good to know
 
 - **Several `check.py` can run at the same time**, each in its own slot. Every plugin that the checks read logs per copy since December 25, 2026. If yours still logs to the shared folder, run it alone.

@@ -26,6 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "game-slots"))
 from checks import CHECKS, ROOM, Wrong          # noqa: E402
 from game import NotNow, Slots, Trouble         # noqa: E402
+from picture_queue import hand_over             # noqa: E402
 from session import CantTell, Game              # noqa: E402
 
 
@@ -75,6 +76,7 @@ def attempt(check, game, kit):
 
 EVERYWHERE = "util-load", "plugins"      # each copy of the game does these
 MARKS = ".board"
+SPOILS = "tina-barrels", "tina-barrels-2"       # the camera leaves the player, so this game is no good for pictures
 
 
 class NothingLeft(Exception):
@@ -175,7 +177,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
     def session(claim, began, folder):
         """One game. Returns who waits for the PC if it stopped for them."""
         nonlocal group
-        group = []
+        group, usable = [], False
 
         def one(check):
             slots.renew(claim, 20)
@@ -236,6 +238,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 several(group)
                 if by := wanted():
                     return by
+            usable = not any(c.last or c.id in SPOILS or results[c.id]["state"] == "unknown" for c in chosen if c.id in results)
         except Trouble as error:        # the game closed or stopped answering, so the rest can't run
             text = traceback.format_exc(limit=2)
             say(f"stopped: {error}\n{text}")
@@ -245,12 +248,13 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                     keep(check.id, {"state": "unknown", "note": "The game stopped during this check or before it."})
         finally:
             try:
-                slots.stop(claim, folder)
+                if not (usable and hand_over(slots, claim, began, folder, say)):
+                    try:
+                        slots.stop(claim, folder)
+                    finally:
+                        slots.release(claim)
             finally:
-                try:
-                    slots.release(claim)
-                finally:
-                    board.playing(False)
+                board.playing(False)
 
     def report():
         return {"at": max((r["at"] for r in results.values()), default=""), "build": builds[-1], "minutes": round((clock() - first) / 60, 1), "from": first, "to": clock(), "results": results}

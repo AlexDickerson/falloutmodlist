@@ -1,0 +1,245 @@
+"""The picture queue with a made-up game and studio. python -m pytest"""
+import contextlib
+import json
+import time
+
+import pytest
+
+import check
+import picture_queue
+from game import Trouble
+from picture_queue import Queue, Replaced, Server, hand_over
+from session import CantTell
+from test_checks import FakeSlots, a_check
+
+BUILD = "abcd1234"
+
+
+def gun(subject, *poses):
+    return {"item": "look", "subject": subject, "gun": ["a.esp", "000001"], "poses": list(poses or ["hip"])}
+
+
+class PictureSlots(FakeSlots):
+    """Also keeps claims, as game.py does."""
+
+    def __init__(self, tmp):
+        super().__init__(tmp)
+        self.claims, self.games, self.started, self.stopped, self.wants_pc, self.now = {}, {}, 0, [], None, None
+
+    clock = staticmethod(time.time)
+
+    def claim(self, who, what, minutes, wait):
+        self.sleep(0)
+        name = f"c{len(self.released) + 1}"
+        self.claims[name] = {"who": who, "what": what, "slots": [1], "waiting": False}
+        return name, self.claims[name]
+
+    def start(self, claim, visit):
+        self.started += 1
+        self.games["1"] = {"process": [77, 1], "claim": claim, "since": 0}
+        return []
+
+    @contextlib.contextmanager
+    def state(self):
+        yield {"claims": self.claims, "games": self.games}, []
+
+    def pc_wanted(self): return self.wants_pc
+    def stop(self, claim, out=None): self.stopped.append(claim)
+
+    def release(self, claim):
+        super().release(claim)
+        self.claims.pop(claim, None)
+
+    def collect(self, slots, out, began): self.collected = out
+
+
+class FakeStudio:
+    fails, order, during = {}, [], staticmethod(lambda entry: None)
+
+    def __init__(self, game, pid, out, say):
+        assert pid == 77
+        self.out, self.say = out, say
+
+    def take(self, entry):
+        self.order.append((entry["subject"], entry.get("poses")))
+        self.during(entry)
+        names = picture_queue.names_of([entry])
+        for name in names:
+            if error := self.fails.get(name):
+                raise error
+            (self.out / name).write_bytes(b"jpg")
+            self.say(name)
+
+
+@pytest.fixture
+def slots(tmp_path):
+    FakeStudio.fails, FakeStudio.order, FakeStudio.during = {}, [], staticmethod(lambda entry: None)
+    return PictureSlots(tmp_path)
+
+
+@pytest.fixture
+def queue(slots):
+    return picture_queue.queue_of(slots)
+
+
+def serve(slots, queue, **how):
+    assert queue.lead("t")
+    Server(slots, queue, "t", say=lambda _: None, studio=FakeStudio).serve(**how)
+
+
+def states(queue, name):
+    return [e["state"] for e in queue.read(name)["entries"]]
+
+
+def test_a_request_gets_its_pictures_and_the_game_is_closed(slots, queue):
+    name = queue.add("Me", [gun("A", "hip", "aimed"), gun("B")])
+    serve(slots, queue)
+    entries = queue.read(name)["entries"]
+    assert [e["state"] for e in entries] == ["taken", "taken"] and entries[0]["builds"] == [BUILD]
+    assert entries[0]["files"] == ["look--a--hip.jpg", "look--a--aimed.jpg"]
+    assert f"Build {BUILD}. look--a--hip.jpg" in (queue.all / name / "notes.txt").read_text()
+    assert slots.started == 1 and slots.stopped == slots.released == ["c1"] and queue.server() is None
+
+
+def test_requests_take_turns(slots, queue):
+    queue.add("Long", [gun("L1"), gun("L2"), gun("L3")])
+    queue.add("Short", [gun("S")])
+    serve(slots, queue)
+    assert [s for s, _ in FakeStudio.order].index("S") <= 1
+
+
+def test_only_the_build_that_was_asked_for(slots, queue):
+    other, later = queue.add("Me", [gun("A")], build="ffff0000"), queue.add("Me", [gun("B")], not_build=BUILD)
+    now = queue.add("Me", [gun("C")], build=BUILD)
+    serve(slots, queue)
+    assert states(queue, now) == ["taken"] and states(queue, other) == states(queue, later) == ["waiting"]
+    serve(slots, queue)
+    assert slots.started == 1 and not slots.claims and queue.server() is None
+
+
+def test_a_pose_that_fails_twice_is_given_up_and_the_others_stay(slots, queue):
+    FakeStudio.fails = {"look--a--aimed.jpg": CantTell("never up")}
+    name = queue.add("Me", [gun("A", "hip", "aimed"), gun("B")])
+    serve(slots, queue)
+    first = queue.read(name)["entries"][0]
+    assert states(queue, name) == ["missing", "taken"] and first["why"] == "never up" and first["files"] == ["look--a--hip.jpg"]
+    assert ("A", ["aimed"]) in FakeStudio.order and slots.started == 1      # the second try leaves out what is there
+
+
+def test_an_entry_that_crashes_the_game_does_not_do_so_forever(slots, queue):
+    FakeStudio.fails = {"look--a--hip.jpg": Trouble("closed")}
+    name = queue.add("Me", [gun("A")])
+    serve(slots, queue)
+    assert states(queue, name) == ["missing"] and slots.started == 2 and not slots.claims
+
+
+def test_games_that_do_not_start_are_not_tried_forever(slots, queue):
+    slots.start = lambda claim, visit: ["hung"]
+    name = queue.add("Me", [gun("A")])
+    serve(slots, queue)
+    assert states(queue, name) == ["waiting"] and len(slots.released) == 2 and queue.server() is None
+
+
+def test_stopping_all_tests_does_not_count_against_an_entry(slots, queue):
+    def stopped(entry):
+        slots.claims.clear()
+        FakeStudio.during = staticmethod(lambda entry: None)
+        raise Trouble("there is no claim")
+    FakeStudio.during = staticmethod(stopped)
+    name = queue.add("Me", [gun("A")])
+    serve(slots, queue)
+    assert states(queue, name) == ["taken"] and queue.read(name)["entries"][0]["tries"] == 1
+
+
+def test_an_install_gets_the_pc_after_the_current_entry(slots, queue):
+    queue.add("Me", [gun("A"), gun("B")])
+    FakeStudio.during = staticmethod(lambda entry: setattr(slots, "wants_pc", "Installer" if entry["subject"] == "A" else None))
+    serve(slots, queue)
+    assert slots.started == 2 and slots.released == ["c1", "c2"]
+
+
+def test_a_request_that_comes_at_the_last_moment_is_not_lost(slots, queue):
+    queue.add("Me", [gun("A")])
+    release = slots.release
+
+    def late(claim):
+        release(claim)
+        if len(slots.released) == 1:
+            slots.late = queue.add("Late", [gun("B")])
+    slots.release = late
+    serve(slots, queue)
+    assert states(queue, slots.late) == ["taken"]
+
+
+def test_withdrawn_and_wrong_requests(slots, queue):
+    name = queue.add("Me", [gun("A")])
+    queue.withdraw(name)
+    assert states(queue, name) == ["withdrawn"] and not queue.waiting()
+    for wrong in ([], {}, [gun("A", "sideways")], [{"item": "x", "subject": "y", "screen": ["qqq"]}], [{"item": "x", "subject": "y", "screen": ["tm"]}],
+                  [{"item": "x", "subject": "y", "screen": ["!wait 90"]}], [{"item": "x", "subject": "y", "screen": "tm"}]):
+        with pytest.raises(ValueError):
+            queue.add("Me", wrong)
+    assert len(queue.names()) == 1
+    queue.add("Me", [{"item": "x", "subject": "y", "visit": "RedRocketExt", "screen": ["tm", "!press 15:Tab"], "after": ["tm"]}])
+
+
+def test_one_process_serves_and_a_running_game_goes_first(slots, queue):
+    queue.folder.mkdir(parents=True)
+    assert queue.lead("waits") and not queue.lead("another")
+    assert queue.lead("has a game", "c9") and not queue.lead("another", "c8")
+    assert not queue.beat("waits") and queue.beat("has a game")
+    queue.clock = lambda: time.time() + picture_queue.GONE + 1       # it died
+    assert queue.lead("another")
+
+
+def test_the_one_that_waits_gives_up_when_a_game_is_handed_over(slots, queue):
+    queue.add("Me", [gun("A")])
+    slots.while_waiting = lambda: queue.lead("has a game", "c9")
+    serve(slots, queue)
+    assert slots.started == 0 and not slots.claims and queue.server()["token"] == "has a game"
+
+
+def test_checks_hand_their_game_over(slots, queue, monkeypatch, tmp_path):
+    launched = []
+    monkeypatch.setattr(picture_queue.hand_over, "__defaults__", (None, print, lambda *a: launched.append(a)))
+    assert check.play(slots, [a_check("mine")], [], tmp_path / "1", False)["results"]["mine"]["state"] == "passed"
+    assert not launched and slots.stopped == ["c1"]         # nothing in the queue
+
+    name = queue.add("Me", [gun("A")])
+    began = time.time()
+    check.play(slots, [a_check("mine")], [], tmp_path / "2", False)
+    assert len(launched) == 1 and slots.stopped == ["c1"] and slots.claims["c2"]["who"] == "Picture queue" and slots.collected == tmp_path / "2"
+    token = launched[0][3:][1]
+    Server(slots, queue, token, say=lambda _: None, studio=FakeStudio).serve("c2", began)
+    assert states(queue, name) == ["taken"] and slots.started == 2 and slots.stopped == ["c1", "c2"] and not slots.claims
+
+
+@pytest.mark.parametrize("ran", [dict(id="after", last=True), dict(id="tina-barrels-2")])
+def test_a_game_that_is_no_good_any_more_is_not_handed_over(slots, queue, monkeypatch, tmp_path, ran):
+    monkeypatch.setattr(picture_queue.hand_over, "__defaults__", (None, print, lambda *a: pytest.fail("handed over")))
+    queue.add("Me", [gun("A")])
+    check.play(slots, [a_check(**ran)], [], tmp_path / "1", False)
+    assert slots.stopped == ["c1"]
+
+
+def test_a_queue_that_fails_does_not_spoil_the_checks(slots, queue, monkeypatch, tmp_path):
+    def broken(*_):
+        raise OSError("no")
+    monkeypatch.setattr(picture_queue.hand_over, "__defaults__", (None, print, broken))
+    queue.add("Me", [gun("A")])
+    assert check.play(slots, [a_check("mine")], [], tmp_path / "1", False)["results"]["mine"]["state"] == "passed"
+    assert slots.stopped == ["c1"] and queue.server() is None
+
+
+def test_the_command_line(slots, queue, tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(picture_queue, "launch", lambda *a: None)
+    slots.folder.mkdir(parents=True)
+    series = tmp_path / "s.json"
+    series.write_text(json.dumps([gun("A")]))
+    base = ["--slots", str(slots.folder)]
+    assert picture_queue.main([*base, "add", "--as", "Me", "--series", str(series)]) == 0
+    name = queue.names()[0]
+    assert name in capsys.readouterr().out and picture_queue.main([*base, "status", name]) == 2
+    serve(slots, queue)
+    assert picture_queue.main([*base, "status", name]) == 0 and "look--a--hip.jpg" in capsys.readouterr().out
+    assert picture_queue.main([*base, "status", "nothing"]) == 1
