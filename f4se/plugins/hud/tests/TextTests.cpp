@@ -1,5 +1,6 @@
 #include "Text.h"
 
+#include <algorithm>
 #include <cstdio>
 
 int main()
@@ -44,6 +45,22 @@ int main()
 	}
 	check("a space is a gap", Text::Outline(" ", 10.0, 0.0, 0.0).empty());
 	check("the second letter is further right", Text::Outline(" 1", 1000.0, 0.0, 0.0).front().points[0] > Text::Advance(1000.0));
-	check("words stand closer than numbers", Text::Width("48", 15.0) / 15.0 < Text::Width("48", 44.0) / 44.0);
+
+	// At the size of the spare rounds, a gap of half a unit is most of a pixel at 1080p.
+	const auto edge = [](std::string_view a_text, bool a_right) {
+		double found = a_right ? -1000.0 : 1000.0;
+		for (const auto& step : Text::Outline(a_text, 24.0, 0.0, 0.0)) {
+			const std::size_t numbers = step.kind == Font::Z ? 0 : step.kind == Font::Q ? 4 : 2;
+			for (std::size_t i = 0; i < numbers; i += 2) {
+				found = a_right ? std::max(found, step.points[i]) : std::min(found, step.points[i]);
+			}
+		}
+		return found;
+	};
+	for (const char first : std::string_view{ "0123456789" }) {
+		for (const char second : std::string_view{ "0123456789m" }) {
+			check("characters keep apart", Text::Advance(24.0) + edge({ &second, 1 }, false) - edge({ &first, 1 }, true) > 0.5);
+		}
+	}
 	return failures;
 }

@@ -263,8 +263,8 @@ namespace
 			}
 			const double nameLeft = nameRight - Text::Width(a_look.name, NAME_SIZE);
 
-			// over the full width of what is above and below it
-			const double lineLeft = std::min({ movedTo - (a_look.selectorWidth > 0.0 ? 5.0 + a_look.selectorWidth : 0.0), a_look.reserveX, a_look.name.empty() ? a_look.reserveX : nameLeft });
+			// over the full width of what is above and below it, and a little past the selector
+			const double lineLeft = std::min({ movedTo - (a_look.selectorWidth > 0.0 ? 7.0 + a_look.selectorWidth : 0.0), a_look.reserveX, a_look.name.empty() ? a_look.reserveX : nameLeft });
 			DrawWithShadow(graphics, Box(lineLeft, a_look.reserveY - 1.0, a_look.right, a_look.reserveY + 1.0));
 
 			if (Value name; Child(a_clip, NAME, name) && Child(name, "graphics", graphics)) {
