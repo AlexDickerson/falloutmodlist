@@ -102,6 +102,20 @@ def stand(game, place, floating=False):
     game.run("tcl", f"player.setpos x {x}", f"player.setpos y {y}", f"player.setpos z {z}", *([] if floating else ["tcl"]), "player.setangle x 0", f"player.setangle z {heading}", "!wait 5")
 
 
+def walk_out(game, since):
+    """Walks ahead from ROAD until the travel map opens, in a few goes, because one can fall short. Says where the player got
+    to if it doesn't open, to tell a player who didn't move from an edge that the plugin didn't notice."""
+    got = []
+    for _ in range(4):
+        if swap["steps"]:
+            game.run(f"!press Forward {swap['steps']}")
+        if wait_for(game, "travel map opened", since, 8):
+            return None
+        place = game.state()["place"]
+        got.append(f"{place[0]:.0f} {place[1]:.0f}")
+    return f"from {ROAD[0]} {ROAD[1]} the player got to " + ", then ".join(got)
+
+
 @check("areas-view", group="areas", left="Whether the view out of Sanctuary looks like open country.")
 def view(game, kit):
     go(game, "SanctuaryExt")
@@ -126,10 +140,8 @@ def travel(game, kit):
         go(game, "SanctuaryExt")
     stand(game, ROAD)
     since = length(game)
-    if swap["steps"]:
-        game.run(f"!press Forward {swap['steps']}")
-    if not wait_for(game, "travel map opened", since, 12):
-        raise Wrong("Walking over the edge didn't open the travel map.")
+    if short := walk_out(game, since):
+        raise Wrong(f"Walking over the edge didn't open the travel map: {short}.")
     time.sleep(2)
     picture(game, "travel-map")
     key(game, ESCAPE)
@@ -138,9 +150,8 @@ def travel(game, kit):
     back = game.state()["place"]
     stand(game, ROAD)
     since = length(game)
-    game.run(f"!press Forward {swap['steps']}")
-    if not wait_for(game, "travel map opened", since, 12):
-        raise Wrong("The travel map opened only once.")
+    if short := walk_out(game, since):
+        raise Wrong(f"The travel map opened only once: {short}.")
     time.sleep(2)
     key(game, ENTER)
     arrived = wait_for(game, r"arrived in Diamond City: (.*)", since, 120)
@@ -162,9 +173,8 @@ def place(game, kit):
     go(game, "SanctuaryExt")
     stand(game, ROAD)
     since = length(game)
-    game.run("!press Forward 3")
-    if not wait_for(game, "travel map opened", since, 12):
-        raise CantTell("Walking over the edge didn't open the travel map.")
+    if short := walk_out(game, since):
+        raise CantTell(f"Walking over the edge didn't open the travel map: {short}.")
     time.sleep(2)
     key(game, DOWN)     # Diamond City has one entry, the place comes after it
     key(game, ENTER)
