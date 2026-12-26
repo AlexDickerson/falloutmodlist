@@ -103,8 +103,9 @@
         var columns = [["Body", 1]];
         if (weak && weak[1] > 1) columns.unshift(weak);
         if (hard && hard[1] < 1) columns.push(hard);
+        var named = function (n) { return armor.filter(function (a) { return a[0] === n; })[0]; };
         var on = function (part) {
-          var row = armor.filter(function (a) { return a[0] === part; })[0] || armor.filter(function (a) { return a[0] === "Body"; })[0];
+          var row = named(part) || named("Body") || named("Suit");  // power armor has one number for all of it
           return base + (row ? row[1] : 0);
         };
         rows = rounds().slice(0, 5).map(function (r) {

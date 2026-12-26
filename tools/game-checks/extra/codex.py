@@ -3,7 +3,8 @@
 python check.py --file extra/codex.py --only codex-progress,codex-pages --list changes.json ...
 
 changes.json adds the Field Inventory build. Its FieldInventory.ini needs bShowAll=1 for codex-pages. CODEX_PICTURES is the folder for
-the pictures, which a person has to look at. The panel is open for them, and it reads the window's keys, not the console's."""
+the pictures, which a person has to look at. CODEX_ENTRIES limits them to some, by the names of the pictures.
+The panel is open for them, and it reads the window's keys, not the console's."""
 import os
 import re
 from pathlib import Path
@@ -17,6 +18,17 @@ ENEMIES = [("Raider", "fallout4.esm", "02898B"), ("Gunner", "fallout4.esm", "0DE
            ("Protectron", "fallout4.esm", "106B07")]
 ITEMS = [("mwiim4.esp", "000001"), ("fallout4.esm", "01F278"), ("ironmanoutfits.esp", "000836")]     # the M4A1, 5.56, BoS combat armor
 LEFT, UP, RIGHT, DOWN, ESCAPE = 37, 38, 39, 40, 27
+# The pages to take pictures of: what to search for and, unless it is the first, which variant. The sections are in the panel's order.
+PAGES = [
+    ("bestiary", [("RAIDER", 0), ("RAIDER", 1), ("RAIDER", 5), ("GUNNER", 0), ("GUNNER", 6), ("BROTHERHOOD", 0), ("BROTHERHOOD", 3),
+                  *((name, 0) for name in ("SUPER MUTANT", "FERAL", "GLOWING ONE", "SYNTH", "DEATHCLAW", "YAO", "RADSCORPION", "MIRELURK", "MOLE",
+                                           "MONGREL", "BLOODBUG")), ("BLOODBUG", 1),
+                  *((name, 0) for name in ("RADROACH", "PROTECTRON", "HANDY", "GUTSY", "ASSAULTRON", "SENTRY", "EYEBOT", "TURRET", "ROBOBRAIN",
+                                           "MECHANIST")), ("MECHANIST", 1)]),
+    ("weapons", [(name, 0) for name in ("M4A1", "AKM", "HUNTING", "SHOTGUN", "10MM")]),
+    ("armor", [(name, 0) for name in ("BOS COMBAT", "RAIDER", "NCR")]),
+    ("ammo", [("5.56", 0), ("12 G", 0), ("12 G", 1), ("FUSION", 0)]),
+]
 
 
 def lines(game, old):
@@ -91,31 +103,26 @@ def pages(game, kit):
         save(steady(pid)[0], out / f"{name}.jpg")
         taken += 1
 
-    def find(text):
-        keys(ord("F"), *(ord(c) for c in text.upper()), 13)
-
+    only = {name for name in os.environ.get("CODEX_ENTRIES", "").split(",") if name}
     game.ready()
-    game.run("!press Pipboy", "!wait 3")
+    game.run(f"player.additem {game.form('fallout4.esm', '01F278')} 50", f"player.additem {game.form('fallout4.esm', '01F673')} 20", "!wait 1",
+             "!press Pipboy", "!wait 3")
     try:
+        picture("inventory")
+        for row in range(1, 6):     # the gun, the armor, the suit and the rounds that this file gave the player
+            keys(DOWN)
+            picture(f"inventory-row-{row}")
         keys(RIGHT, RIGHT, RIGHT)
-        picture("bestiary-raider")
-        keys(ord("D"))
-        picture("bestiary-raider-2")
-        for name in ("SUPER MUTANT", "FERAL", "DEATHCLAW", "RADSCORPION", "MOLE", "PROTECTRON", "SENTRY", "TURRET", "SYNTH"):
-            find(name)
-            picture(f"bestiary-{name.lower().replace(' ', '-')}")
-        keys(ord("Q"))
-        for name in ("M4A1", "AKM", "HUNTING", "SHOTGUN", "10MM"):
-            find(name)
-            picture(f"weapons-{name.lower()}")
-        keys(ord("Q"))
-        for name in ("BOS COMBAT", "RAIDER", "NCR"):
-            find(name)
-            picture(f"armor-{name.lower().replace(' ', '-')}")
-        keys(ord("Q"))
-        for name in ("5.56", "12 G", "FUSION"):
-            keys(ord("F"), *(190 if c == "." else ord(c) for c in name), 13)
-            picture(f"ammo-{name.lower().replace(' ', '-')}")
+        for section, entries in PAGES:
+            at = {}                 # the panel remembers the variant of each entry
+            for text, variant in entries:
+                name = f"{section}-{text.lower().replace(' ', '-')}" + (f"-{variant + 1}" if variant else "")
+                if only and name not in only:
+                    continue
+                keys(ord("F"), *(190 if c == "." else ord(c) for c in text), 13, *[ord("D")] * (variant - at.get(text, 0)))
+                at[text] = variant
+                picture(name)
+            keys(ord("Q"))
     finally:
         keys(ESCAPE)
         game.run("!wait 1")
