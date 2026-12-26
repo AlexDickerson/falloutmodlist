@@ -66,6 +66,9 @@ def muzzles(c):
     assert not [n for k,m,n,sup in out if silenced(k)!=sup],[(n,sup) for k,m,n,sup in out if silenced(k)!=sup]
     return out
 def silenced(k): return any(q[1][0]==4 and pid(q[1])==31 and kw(key(q[0],struct.unpack_from('<I',q[1],12)[0]))=='HasSilencer' for q in props(k))
+# When aiming, the game takes as many degrees off the field of view of the hands as off that of the world. With the list's 110 and 80 degrees nothing
+# is left at about 5.3x, and beyond that the gun and the scope are drawn upside down (seen in the game at 8x and 10x). At 4x a scope still fits the screen.
+ZMAX=4.
 def build():
     OUT['OMOD'].clear();OUT['COBJ'].clear();LIST.clear()
     for g in SIGHT:
@@ -73,7 +76,7 @@ def build():
         for n,dk,m,t in SDON:
             if (g,n) not in AIM: continue
             x,y,z,f,*_=AIM[g,n]; have={pid(a[1]) for a in props(own)}
-            pl=[q for q in props(own) if pid(q[1]) not in(49,89)]+[q for q in fp.mix(dk,own) if not fp.form(q) and pid(q[1]) not in have|{89}]+[fl(49,0,round(f,3))]+[fl(70+j,2,round(v,3)) for j,v in enumerate((x,y,z)) if abs(v)>=.0005]
+            pl=[q for q in props(own) if pid(q[1]) not in(49,89)]+[q for q in fp.mix(dk,own) if not fp.form(q) and pid(q[1]) not in have|{89}]+[fl(49,0,round(min(f,ZMAX),3))]+[fl(70+j,2,round(v,3)) for j,v in enumerate((x,y,z)) if abs(v)>=.0005]
             add(g,'Sight',own,dk,m,t,pl)
     for c,gs in MUZ.items():
         for g in gs:
