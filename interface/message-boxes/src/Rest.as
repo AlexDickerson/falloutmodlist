@@ -75,7 +75,7 @@ package
 		public function get sleeping():Boolean { return sleep; }
 		public function get waiting():Boolean { return busy; }
 		public function set waiting(a_on:Boolean):void { SetWaiting(a_on); }
-		public function SetSleeping(a_on:Boolean):void { sleep = a_on; refresh(); }
+		public function SetSleeping(a_on:Boolean):void { sleep = a_on; pressed = 0; refresh(); }	// called on opening
 		public function SetWaiting(a_on:Boolean):void { busy = a_on; refresh(); }
 		public function ModifyHours(a_by:int):void { left = Math.max(0, Math.min(MOST, left + a_by)); refresh(); }
 		public function SetPlatform(a_platform:uint, a_switch:Boolean):void { pad = a_platform != 0; refresh(); }
