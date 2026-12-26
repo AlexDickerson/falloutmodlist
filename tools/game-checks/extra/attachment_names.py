@@ -30,7 +30,7 @@ def names(game, kit):
     wrong, blind = [], True
     for n in NAMES:
         name, form = n[column["name"]], game.form(n["plugin"], n["id"])
-        lines = [x for x in str(game.run(f'help "{name}" 4 {n["type"]}')).splitlines() if re.search(r"\([0-9A-F]{8}\)", x)]
+        lines = [x for x in '\n'.join(game.run(f'help "{name}" 4 {n["type"]}')).splitlines() if re.search(r"\([0-9A-F]{8}\)", x)]
         blind = blind and not lines
         if not any(form in x and name in x for x in lines):
             wrong.append(f"{n['plugin']} {n['id']} isn't called {name}")

@@ -21,6 +21,7 @@ KEEP = {b"OMOD", b"WEAP", b"KYWD", b"COBJ", b"LVLI", b"MISC", b"INNR", b"CONT", 
 MASTERS = "Fallout4.esm DLCRobot.esm DLCworkshop01.esm DLCCoast.esm DLCNukaWorld.esm".split()
 OURS = ["AttachmentBalance.esp", "IronManWeaponNames.esp", "IronManAttachments.esp", "IronManSights.esp", "IronManSharedParts.esp",
         "IronManSharedFurniture.esp", "IronManSharedPistols.esp", "IronManSharedAK.esp"]
+LATER = ["IronManNoLegendaries.esp"]     # loads after ours and copies names from it, so it is never a source
 HERE = Path(__file__).resolve().parent
 
 
@@ -58,7 +59,8 @@ def main():
         if p.name.lower() not in plugins:
             added.append(p.name)
         plugins[p.name.lower()] = p
-    plugins.pop(ME.lower(), None)       # never copy from our own last build
+    for name in [ME] + LATER:           # never copy from our own last build
+        plugins.pop(name.lower(), None)
     with tempfile.TemporaryDirectory(prefix="attachment-names-") as work:
         work = Path(work)
         for name in ("slim", "str", "pass", "names"):

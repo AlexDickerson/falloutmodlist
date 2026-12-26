@@ -47,6 +47,9 @@ def fix(k,n):
         else: n=p.sub(x,n)
     return norm.squeeze(n)
 NAME={k:fix(k,n) for k,n in NAME.items()}
+# "[Sights] Standard" on a rifle reads as a scope; the part's editor ID says when it is the iron sights
+IRON=re.compile(r'iron_?sight|sights?_?iron',re.I)
+NAME={k:re.sub(r'(?<!\w)Scope$','Iron Sights',n) if not VAN(k) and IRON.search(O[k]['ed'] or '') and not re.search('scope',O[k]['full'],re.I) else n for k,n in NAME.items()}
 # One product, one kind: where the old name doesn't say the kind, take the one that most copies of the product have
 KINDS=[['Suppressor','Compensator','Muzzle Brake','Flash Hider','Muzzle Device'],['Reflex Sight','Holographic Sight','Red Dot Sight','Scope','Sight'],['Laser','Flashlight']]
 KIND_RE=[re.compile(r'^(.*\S) ('+'|'.join(g)+r')((?: with .*)?(?: \(.*\))?)$') for g in KINDS]
