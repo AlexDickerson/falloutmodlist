@@ -28,6 +28,7 @@ node tests/test.js <folder> <package @ruffle-rs/ruffle>
 ## How it works with the game (1.10.163)
 
 - The game looks for `Menu_mc` and tints all of it in the HUD color. So `Screen.as` has three layers: what gets the HUD color is drawn white in `Menu_mc`, and the glass, the white text and the text on the selection bar lie in layers behind and in front of it.
+- The game only shows what lies within the bounds of some clips in `Menu_mc`: `BGRect_mc` and `BGRectBlack_mc` for message boxes, `ButtonHintBar_mc` and `BGRect_mc` for sleep and wait. Anything else is cut off, so they are kept as large as the drawing.
 - Message box: the game sets `bodyText`, fills `buttonArray` with `{ text, buttonIndex }`, without the answers whose conditions fail, and calls `InvalidateMenu`. The answer goes to `BGSCodeObj.onButtonPress(buttonIndex)`. If another box waits, the game shows it before that call returns.
 - Sleep and wait: the game reads and sets `hours`, calls `SetSleeping`, `SetWaiting`, `SetCurrentTime` and `ModifyHours(-1)` for each hour that passes. It answers the keys for OK and cancel itself.
 

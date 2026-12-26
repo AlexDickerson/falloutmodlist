@@ -25,6 +25,7 @@ package
 			});
 			ExternalInterface.addCallback("trigger", function(a_name:String):void { Menu_mc.ProcessUserEvent(a_name, false); });
 			ExternalInterface.addCallback("hours", function():int { return Menu_mc.hours; });
+			ExternalInterface.addCallback("cut", function():Boolean { return !Menu_mc.ButtonHintBar_mc.getBounds(stage).containsRect(back.getChildAt(1).getBounds(stage)); });
 			ExternalInterface.call("ready");
 		}
 	}

@@ -59,6 +59,7 @@ class LoggedBox extends Box
 	{
 		say("InvalidateMenu, answers " + buttonArray.length + ", stage " + (stage != null));
 		try { super.InvalidateMenu(); } catch (e:Error) { say("  threw " + e + "\n" + e.getStackTrace()); }
+		Look.cover(BGRect_mc, 0, 0, Look.WIDE, Look.HIGH);
 		state();
 	}
 	override public function choose(a_index:int):void

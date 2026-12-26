@@ -14,7 +14,7 @@ package
 		private static const KEY_E:uint = 69;
 
 		public var BGSCodeObj:Object = {};
-		// The game's code looks these two up by name to give them its shaded background. Ours draws its own.
+		// The game shows the menu only within the bounds of these two, as far as they are visible.
 		public var BGRect_mc:MovieClip = new MovieClip();
 		public var BGRectBlack_mc:MovieClip = new MovieClip();
 
@@ -36,6 +36,7 @@ package
 			super();
 			addChild(BGRect_mc);
 			addChild(BGRectBlack_mc);
+			BGRectBlack_mc.visible = false;
 			addChild(hud);
 			visible = false;
 			addEventListener(Event.ADDED_TO_STAGE, onStage);
@@ -47,7 +48,7 @@ package
 			back = a_back;
 			front = a_front;
 			back.visible = front.visible = false;
-			view = new BoxView(this, back, hud, front);
+			view = new BoxView(this, back, hud, front, BGRect_mc);
 		}
 
 		public function get bodyText():String { return body; }

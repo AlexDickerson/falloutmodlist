@@ -25,8 +25,9 @@ package
 		private static const TIMES:Array = [["Morning", 6], ["Noon", 12], ["Evening", 18], ["Midnight", 24]];
 
 		public var BGSCodeObj:Object = {};
-		// The game's code looks this up by name to give it its shaded background. Ours draws its own.
+		// The game shows the menu only within the bounds of these two, and shades the first.
 		public var BGRect_mc:MovieClip = new MovieClip();
+		public var ButtonHintBar_mc:MovieClip = new MovieClip();
 
 		private var left:int = 8;
 		private var sleep:Boolean = false;
@@ -45,6 +46,9 @@ package
 		{
 			super();
 			addChild(BGRect_mc);
+			ButtonHintBar_mc.bRedirectToButtonBarMenu = false;
+			ButtonHintBar_mc.bUseShadedBackground = false;
+			addChild(ButtonHintBar_mc);
 			addChild(hud);
 			addEventListener(Event.ADDED_TO_STAGE, onStage);
 		}
@@ -85,7 +89,8 @@ package
 
 		public function FadeInBackgroundRect():void
 		{
-			darkness = 0;
+			darkness = 0.001;
+			refresh();
 			addEventListener(Event.ENTER_FRAME, onDarker);
 		}
 
@@ -193,6 +198,12 @@ package
 			name.text = title;
 			Look.place(name, x + 1.45 * Look.REM, y);
 			Look.glass(back.graphics, x, y - 1.1 * Look.REM, WIDTH, height + 1.1 * Look.REM);
+			Look.cover(BGRect_mc, x, y - 1.1 * Look.REM, WIDTH, height + 1.1 * Look.REM);
+			if (darkness > 0) {
+				Look.cover(ButtonHintBar_mc, 0, 0, Look.WIDE, Look.HIGH);
+			} else {
+				Look.cover(ButtonHintBar_mc, x, y - 1.1 * Look.REM, WIDTH, height + 2.2 * Look.REM + Look.KEYS);
+			}
 			Look.frame(hud.graphics, x, y, WIDTH, height, 0.9 * Look.REM, 2 * Look.REM + name.textWidth);
 
 			x += PAD;

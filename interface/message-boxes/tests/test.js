@@ -30,7 +30,7 @@ async function boxes(browser) {
 	const { p, call, tap, got, shot, errors } = await open(browser, 'BoxHarness');
 	const ask = (...a) => call('queue', a), many = ['Do Nothing', 'Unidentified Sample 11317', '', 'Hydrochloric Acid', 'Unidentified Sample 3111', 'Lithium Hydride', 'Unidentified Sample 413', 'Gallium', 'Unidentified Sample 611', 'Gold', 'Tungsten', 'Unidentified Sample 49', 'Cobalt'];
 	await ask({ body: "The vendor doesn't have enough caps. Accept the trade anyway?", buttons: ['Yes', 'No'] });
-	await shot('two'); await tap('ArrowDown'); await tap('Enter'); assert.deepEqual(await got(), [1], 'second answer by key');
+	await shot('two'); assert.equal(await call('cut'), false, 'inside what the game shows'); await tap('ArrowDown'); await tap('Enter'); assert.deepEqual(await got(), [1], 'second answer by key');
 	await ask({ body: 'Chemical reagent required for fabrication. What would you like to place?', buttons: many });
 	await tap('ArrowDown', 4); await shot('many'); await tap('ArrowDown', 9); await shot('many-last'); await tap('e'); assert.deepEqual(await got(), [12], 'last answer, past an empty one');
 	await ask({ body: '1', buttons: ['a', 'b'] }, { body: '2', buttons: ['c', 'd'] }, { body: '3', buttons: [] });
@@ -39,7 +39,7 @@ async function boxes(browser) {
 	await ask({ body: 'mouse', buttons: ['a', 'b', 'c'] }); await p.mouse.move(600, 369); await p.waitForTimeout(100); await shot('mouse'); await p.mouse.click(600, 369); await p.waitForTimeout(150); assert.deepEqual(await got(), [1], 'a click');
 	const long = Array(5).fill('Cages let you capture a variety of creatures and enemies. They have a chance to catch something while you sleep or when you are away from your settlement.\r\n').join('\r\n');
 	await ask({ body: long, buttons: ['OK'] }); await shot('long'); await tap('Enter'); assert.deepEqual(await got(), [0]);
-	await ask({ body: long + long + long, buttons: ['Yes', 'No', 'Later'] }); await tap('ArrowDown', 6); await shot('longer'); await tap('Enter'); assert.deepEqual(await got(), [2], 'scrolling a text keeps the last answer');
+	await ask({ body: long + long + long, buttons: ['Yes', 'No', 'Later'] }); await tap('ArrowDown', 6); await shot('longer'); assert.equal(await call('cut'), false); await tap('Enter'); assert.deepEqual(await got(), [2], 'scrolling a text keeps the last answer');
 	await ask({ body: 'A <b>bold</b> &amp; é “text”', buttons: ['An answer that is far too long for one line of the box and so has to be set in smaller letters to fit into it at all'] }); await shot('shrink'); await tap('Enter'); await got();
 	await ask({ body: 'Broken', buttons: ['a', 'b'], broken: true }); await shot('plain'); await tap('ArrowDown'); await tap('Enter'); assert.deepEqual(await got(), [1], 'the plain box after an error');
 	assert.deepEqual(errors.filter(e => !/test/.test(e)), []);
@@ -48,11 +48,11 @@ async function boxes(browser) {
 
 async function rest(browser) {
 	const { p, call, tap, got, shot, errors } = await open(browser, 'RestHarness'), hours = () => call('hours');
-	await call('open', true, '10.23.287    9:05PM', 8); await shot('sleep-8'); await tap('ArrowRight'); assert.equal(await hours(), 9); await shot('sleep');
+	await call('open', true, '10.23.287    9:05PM', 8); await shot('sleep-8'); await tap('ArrowRight'); assert.equal(await hours(), 9); await shot('sleep'); assert.equal(await call('cut'), false, 'inside what the game shows');
 	await tap('ArrowDown'); assert.equal(await hours(), 15, 'noon'); await tap('ArrowUp', 5); assert.equal(await hours(), 3, 'midnight'); await tap('ArrowLeft', 5); assert.equal(await hours(), 1);
 	await call('trigger', 'RTrigger'); assert.equal(await hours(), 6); await tap('ArrowRight', 30); assert.equal(await hours(), 24); await shot('sleep-24');
 	await call('open', false, '10.23.287    12:21AM', 4); await shot('wait-midnight'); await tap('ArrowUp', 9); assert.equal(await hours(), 4, 'nothing in the list is earlier');
-	await call('open', false, '10.23.287    2:21PM', 5); await call('wait', '10.23.287    2:21PM'); await shot('waiting'); await tap('ArrowRight'); assert.equal(await hours(), 4, 'keys do nothing while waiting');
+	await call('open', false, '10.23.287    2:21PM', 5); await call('wait', '10.23.287    2:21PM'); await shot('waiting'); assert.equal(await call('cut'), false); await tap('ArrowRight'); assert.equal(await hours(), 4, 'keys do nothing while waiting');
 	await call('open', false, 'no time', 8); await shot('no-time'); await tap('ArrowUp'); assert.equal(await hours(), 9);
 	assert.deepEqual(await got(), [], 'OK is the game\'s');
 	assert.deepEqual(errors, []);

@@ -18,6 +18,7 @@ package
 		public static const INK:uint = 0x041004;
 		public static const HUD:uint = 0xffffff;	// in Menu_mc
 		public static const LINE:Number = 2;
+		public static const KEYS:Number = 2.1 * REM;		// height
 		private static const HOOK:Number = 9.6;
 
 		// One line, or a paragraph if a_width is given.
@@ -101,11 +102,19 @@ package
 			polygon(a_to, HUD, [arrow, middle, arrow + 0.75 * wide, a_y, arrow + wide, a_y, arrow + 0.25 * wide, middle, arrow + wide, bottom, arrow + 0.75 * wide, bottom]);
 		}
 
+		// The game only shows what lies within the bounds of certain clips. This gives a clip those bounds, with a fill that
+		// can't be seen but isn't left out for having no opacity at all.
+		public static function cover(a_clip:Sprite, a_x:Number, a_y:Number, a_width:Number, a_height:Number):void
+		{
+			a_clip.graphics.clear();
+			rect(a_clip.graphics, 0, a_x, a_y, a_width, a_height, 1 / 255);
+		}
+
 		// An area for the mouse that can't be seen.
 		public static function area(a_parent:Sprite, a_x:Number, a_y:Number, a_width:Number, a_height:Number, a_click:Function, a_over:Function = null):void
 		{
 			var area:Sprite = new Sprite();
-			rect(area.graphics, 0, 0, 0, a_width, a_height, 0);
+			rect(area.graphics, 0, 0, 0, a_width, a_height, 1 / 255);
 			area.x = a_x;
 			area.y = a_y;
 			area.addEventListener(MouseEvent.CLICK, function(a_event:MouseEvent):void { a_click(); });
@@ -118,7 +127,7 @@ package
 		// The keys below a box, as [ E CHOOSE ]. a_keys has { key, does, click }.
 		public static function keys(a_back:Sprite, a_hud:Sprite, a_front:Sprite, a_y:Number, a_keys:Array):void
 		{
-			const SIZE:Number = 1.2 * REM, PAD:Number = REM, GAP:Number = 0.55 * REM, HEIGHT:Number = 2.1 * REM, SIDE:Number = 0.5 * REM;
+			const SIZE:Number = 1.2 * REM, PAD:Number = REM, GAP:Number = 0.55 * REM, HEIGHT:Number = KEYS, SIDE:Number = 0.5 * REM;
 			var made:Array = [], all:Number = -0.5 * REM;
 			for each (var k:Object in a_keys) {
 				var key:TextField = text(a_front, SIZE, DIM, true);

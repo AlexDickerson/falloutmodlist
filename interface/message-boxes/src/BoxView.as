@@ -19,6 +19,7 @@ package
 		private var back:Sprite;
 		private var hud:Sprite;
 		private var front:Sprite;
+		private var cover:Sprite;
 		private var marks:Sprite;	// selection and scroll bars
 		private var rows:Array;
 		private var texts:Array;
@@ -28,13 +29,14 @@ package
 		private var wide:Number;
 		private var top:Number;
 
-		public function BoxView(a_box:Object, a_back:Sprite, a_hud:Sprite, a_front:Sprite)
+		public function BoxView(a_box:Object, a_back:Sprite, a_hud:Sprite, a_front:Sprite, a_cover:Sprite)
 		{
 			super();
 			box = a_box;
 			back = a_back;
 			hud = a_hud;
 			front = a_front;
+			cover = a_cover;
 		}
 
 		public function clear():void
@@ -71,6 +73,7 @@ package
 			left = (Look.WIDE - width) / 2;
 			wide = width - 2 * PAD;
 			var y:Number = (Look.HIGH - height - 41) / 2;
+			Look.cover(cover, left, y, width, height + 1.1 * Look.REM + Look.KEYS);
 			Look.glass(back.graphics, left, y, width, height);
 			Look.frame(hud.graphics, left, y, width, height);
 			left += PAD;

@@ -48,6 +48,7 @@ package
 			graphics.endFill();
 			x = 340;
 			y = (720 - height) / 2;
+			Look.cover(box.BGRect_mc, x, y, 600, height);
 			select(a_selected);
 		}
 

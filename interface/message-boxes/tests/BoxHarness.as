@@ -2,6 +2,7 @@ package
 {
 	import flash.external.ExternalInterface;
 	import flash.geom.ColorTransform;
+	import flash.geom.Rectangle;
 
 	// Plays the game's part, for the test in a browser: the same calls in the same order as MessageBoxMenu::ShowMessage.
 	public class BoxHarness extends MessageBoxMenu
@@ -17,6 +18,11 @@ package
 			};
 			Menu_mc.BGSCodeObj.PlayFocusSound = function():void {};
 			ExternalInterface.addCallback("queue", function(a:Array):void { queue = a; next(); });
+			// What the game would cut off: everything outside the visible one of the two clips
+			ExternalInterface.addCallback("cut", function():Boolean {
+				var shown:Rectangle = Menu_mc.BGRect_mc.getBounds(stage);
+				return !shown.containsRect(back.getBounds(stage)) && back.numChildren + back.width > 0;
+			});
 			ExternalInterface.call("ready");
 		}
 		private function next():void
