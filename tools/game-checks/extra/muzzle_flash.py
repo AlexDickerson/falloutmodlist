@@ -26,8 +26,9 @@ def first_shot(game, *parts):
         fit(game, gun, game.form(GUN[0], part))
     game.hold(gun, game.form(*RIFLE_AMMO), 90)
     before = len(SAID.findall(game.log("MuzzleFlash") or ""))
-    if game.shots(0.1) < 1:
-        raise CantTell("the gun doesn't fire")
+    # Once in a while the game ignores the first press after a gun is drawn.
+    if not any(game.shots(0.1) >= 1 for _ in range(3)):
+        raise CantTell(f"the gun doesn't fire with {', '.join(parts)}")
     lines = SAID.findall(game.log("MuzzleFlash") or "")[before:]
     if not lines:
         raise Wrong(f"The plugin said nothing about the first shot with {', '.join(parts)}.")
