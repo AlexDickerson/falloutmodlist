@@ -1,6 +1,6 @@
 # Sight positions (IronManSights.esp)
 
-Moves the camera behind 134 sight parts, so that the sight sits on the aiming line and as far from the eye as in the base game. No model or animation changes. Light plugin, overrides only.
+Moves the camera behind 215 sight parts, so that the sight sits on the aiming line and as far from the eye as in the base game. No model or animation changes. Light plugin, overrides only.
 
 - `moves.tsv`: how far each part moves the camera, in game units (1.43 cm). x = right, y = forward (the gun looks closer), z = up (the sight looks lower).
 - `build.py <plugins folder> <base game folder> <output folder>` copies each part as it wins in the load order and adds the move to its aim offsets (properties 70, 71, 72). Rebuild after changing any plugin that edits these parts, and load it after all of them.
