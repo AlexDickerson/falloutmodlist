@@ -1,0 +1,161 @@
+"use strict";
+// 3D models and faint pictures on the pages. src/Models.h does the DLL's part.
+window.Models = (function () {
+  // The screen that is open. It says what stands behind a place on the page, and in what color to draw.
+  var host = { item: function () {}, open: function () { return false; }, color: function () { return [255, 255, 255]; } };
+
+  // 3D models, drawn by PrismaUI over the page. The drawings stay where a model fails.
+  // Each place that wants one is an element with data-model (the row) and data-id (its name for PrismaUI).
+  var SHARP = 700;       // PrismaUI draws at twice this size (iRTSize), so smaller models are zoomed out, not shrunk
+  var shown = {};        // what PrismaUI was asked for, by place
+  var waiting = {};      // places whose model isn't finished
+  var sources = {};      // the model files to use, by the files the game lists; the DLL sorts them
+  var giveUp = 0, ticking = false;
+
+  function drawModels() {
+    var preview = window.__prismaUI_modelPreview, places = {};
+    if (!preview) return;
+    document.querySelectorAll("[data-model]").forEach(function (el) {
+      if (!el.getClientRects().length) return;  // on a page that isn't shown
+      var i = host.item(el.dataset.model), key = i && i.models.length ? i.models.join("|") + (i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
+      if (!key) return;
+      if (!sources[key]) {
+        if (!window.gameModels) sources[key] = { files: i.models, dim: false };
+        else { sources[key] = "asked"; window.gameModels(key); }
+      }
+      if (sources[key] === "asked") return;
+      places[id] = true;
+      var want = place(el, i, sources[key]), text = JSON.stringify(want), old = shown[id];
+      if (old && old.text === text) { el.classList.toggle("model", old.ok); return; }
+      if (old && old.key !== key) preview.hide({ id: id });
+      var same = old && old.key === key;
+      shown[id] = { text: text, key: key, ok: same && old.ok };
+      el.classList.toggle("model", !!shown[id].ok);
+      if (!same) waiting[id] = true;  // PrismaUI reports only on a new model
+      preview.show(want);
+    });
+    Object.keys(shown).forEach(function (id) {
+      if (!places[id]) { preview.hide({ id: id }); delete shown[id]; delete waiting[id]; }
+    });
+    keepDrawing();
+  }
+
+  function place(el, i, source) {
+    var box = el.getBoundingClientRect(), gun = i.kind === "Weapons" && !i.thrown, upright = el.classList.contains("gun");
+    // How large the square around the model should be. Guns are long and low, so theirs may be larger than the box.
+    var size = !gun ? Math.min(box.width, box.height) * (el.classList.contains("slot") ? 0.72 : 1)
+      : upright ? (i.pistol ? box.width * 1.15 : box.height * 0.92)
+      : Math.min(box.width, box.height * 1.4);
+    if (gun && source.along && source.across) {
+      // The DLL measured how much of the square the weapon fills, so make it as large as fits, clear of the labels.
+      var slot = el.classList.contains("slot"), along = upright ? box.height * 0.82 : box.width * 0.9, across = upright ? box.width * 0.9 : box.height * (slot ? 0.58 : 0.86);
+      size = Math.min(along / source.along, across / source.across);
+    }
+    var side = Math.max(size, SHARP), px = Math.round;
+    return {
+      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : i.kind === "Ammo" ? "AMMO" : "MISC",
+      x: px(box.left + (box.width - side) / 2), y: px(box.top + (box.height - side) / 2), w: px(side), h: px(side),
+      clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
+      // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side.
+      zoom: size / side, pitch: gun ? -35 : 0, roll: upright ? -90 : 0, yaw: 0, spin: 0, brightness: source.dim ? 0.35 : 1
+    };
+  }
+
+  // PrismaUI only works on models in frames where the page has changed. On a still page a model that is ready
+  // would wait for the next mouse move, so change something nobody can see until all are done.
+  function keepDrawing() {
+    giveUp = Date.now() + 10000;
+    if (ticking) return;
+    ticking = true;
+    var spare = 5, on = false;
+    (function tick() {
+      if (Object.keys(waiting).length) spare = 5; else spare--;
+      if (spare < 0 || Date.now() > giveUp) { ticking = false; return; }
+      on = !on;
+      document.querySelector("#tick").style.opacity = on ? 0.02 : 0.01;
+      setTimeout(tick, 16);
+    })();
+  }
+
+  // Takes one picture away at once, before the next draw.
+  function drop(id) {
+    if (!shown[id]) return;
+    window.__prismaUI_modelPreview.hide({ id: id });
+    delete shown[id]; delete waiting[id];
+  }
+
+  // The DLL's answer to gameModels.
+  window.showModels = function (json) {
+    var m = JSON.parse(json);
+    sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across };
+    if (host.open()) drawModels();
+  };
+
+  function hideModels() {
+    if (window.__prismaUI_modelPreview) window.__prismaUI_modelPreview.hide({});
+    shown = {}; waiting = {};
+  }
+
+  function watchModels() {
+    var preview = window.__prismaUI_modelPreview;
+    if (!preview || !preview.onStatus || watchModels.done) return;
+    watchModels.done = true;
+    preview.onStatus(function (s) {
+      var place = shown[s.id], el = document.querySelector('[data-id="' + s.id + '"]');
+      if (!place) return;
+      if (s.phase !== "loaded") delete waiting[s.id];
+      place.ok = !!s.ok;
+      if (el) el.classList.toggle("model", place.ok);
+      if (!s.ok) console.log("3D model failed: " + s.error + " (" + place.key + ")");
+    });
+  }
+
+  // Empty places show a faint picture of a real model, which the DLL draws from the installed files. More sets of files
+  // may follow; the first that is installed is used. Until it arrives, or without any, the drawing stays.
+  var AK = "Weapons\\ZavodArms\\Kalakpack\\", M4 = "WarfightersWorkshop\\MWR\\M4A1\\", M9 = "M9A1NV\\", COMBAT = "Armor\\CombatArmor\\";
+  var each = function (folder, names) { return names.split(" ").map(function (n) { return folder + n + ".nif"; }).join("|"); };
+  var GHOSTS = {
+    ar: ["side", 640, "Weapons\\HandMade\\Recievers\\DummyReciever.nif|" + each(M4, "Body Barrel Stock PGrip Mag Muzzle")],
+    ak: ["side", 640, "Weapons\\HandMade\\Recievers\\DummyReciever.nif|" + each(AK, "AK74M_Receiver Attachments\\AKS74U_PistolGrip_STD Attachments\\AK74M_Stock_STD Attachments\\AK74M_Handguard_STD Attachments\\AK74_Muzzle_STD Attachments\\AK74_Mag_30_STD")],
+    m9: ["side", 400, each(M9, "M9_Receiver Barrels\\M9_Barrel_Light Grips\\M9_Grip M9_Magazine")],
+    knife: ["top", 400, "Weapons\\Knife\\1stPersonKnife.nif|Weapons\\Knife\\Blade.nif"],
+    grenade: ["side", 300, "Weapons\\Grenade\\GrenadeFrag.nif"],
+    helmet: ["front", 400, each(COMBAT, "M_Helmet")], outfit: ["front", 400, "Armor\\ArmyFatigues\\FatiguesM.nif"],
+    chest: ["front", 300, each(COMBAT, "M_Torso_Lite")], arm: ["side", 300, each(COMBAT, "M_Arm_Lite_R")], leg: ["side", 300, each(COMBAT, "M_Leg_Lite_R")]
+  };
+  var ghosts = {}, asking = "";
+
+  function ghost(name, drawing, cls) { return '<span class="ghost ' + (cls || "") + '" data-ghost="' + name + '">' + drawing + "</span>"; }
+
+  function drawGhosts() {
+    var next = "";
+    document.querySelectorAll("[data-ghost]").forEach(function (el) {
+      var name = el.dataset.ghost, g = ghosts[name];
+      if (!g) { next = next || name; return; }
+      if (!g.width || el.querySelector("canvas")) return;
+      var canvas = document.createElement("canvas"), to = canvas.getContext("2d");
+      canvas.width = g.width; canvas.height = g.height;
+      var picture = to.createImageData(g.width, g.height), color = host.color();
+      for (var i = 0; i < g.mask.length; i++) {
+        picture.data[i * 4] = color[0]; picture.data[i * 4 + 1] = color[1]; picture.data[i * 4 + 2] = color[2];
+        picture.data[i * 4 + 3] = g.mask.charCodeAt(i);
+      }
+      to.putImageData(picture, 0, 0);
+      el.replaceChildren(canvas);
+    });
+    // One at a time, so that the game never stops for long.
+    if (next && !asking && window.gameGhost) { asking = next; window.gameGhost([next].concat(GHOSTS[next]).join(">")); }
+  }
+
+  window.showGhost = function (json) {
+    var g = JSON.parse(json);
+    ghosts[g.name] = { width: g.width, height: g.height, mask: atob(g.mask) };
+    asking = "";
+    if (host.open()) drawGhosts();
+  };
+
+  return {
+    use: function (screen) { host = screen; },
+    draw: drawModels, hide: hideModels, watch: watchModels, drop: drop, ghost: ghost, drawGhosts: drawGhosts
+  };
+})();
