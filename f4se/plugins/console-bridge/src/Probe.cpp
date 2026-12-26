@@ -4,6 +4,7 @@
 #include "Items.h"
 #include "Order.h"
 #include "Presses.h"
+#include "Threads.h"
 
 #include <algorithm>
 #include <array>
@@ -312,11 +313,13 @@ namespace Probe
 		const auto verb = text.substr(0, space);
 		const auto rest = space == text.npos ? std::string_view{} : text.substr(space + 1);
 
-		if (verb == "wait") {
+		if (verb == "wait" || verb == "threads") {
 			double     seconds{ 0.0 };
 			const auto end = rest.data() + rest.size();
 			if (std::from_chars(rest.data(), end, seconds).ptr != end || !(seconds > 0.0) || seconds > 60.0) {
-				result.error = "!wait needs a number of seconds up to 60";
+				result.error = std::format("!{} needs a number of seconds up to 60", verb);
+			} else if (verb == "threads") {
+				result.output = Threads::Measure(seconds);
 			} else {
 				std::this_thread::sleep_for(std::chrono::duration<double>(seconds));
 				result.output = "waited";
@@ -344,7 +347,7 @@ namespace Probe
 			}
 			result.error = std::move(error);
 		} else {
-			result.error = "there are only !press, !wait, !state, !aim, !id, !actors, !item, !render and !roll";
+			result.error = "there are only !press, !wait, !state, !aim, !id, !actors, !threads, !item, !render and !roll";
 		}
 		return result;
 	}

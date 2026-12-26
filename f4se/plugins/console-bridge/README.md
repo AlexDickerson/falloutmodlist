@@ -36,6 +36,7 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 | `!item mwiim4.esp 000001 \| mwiim4.esp 000210` | The numbers of an item with these parts on it, as JSON: damage, ammo, capacity, mode, speed, range, weight, keywords and so on. See below |
 | `!render mwiim4.esp 000001 \| views=side,front \| as=m4` | A picture of it, and the same numbers |
 | `!roll Fallout4.esm 0001F7 \| count=1000 \| level=20` | Rolls a leveled list that often, and counts what comes out |
+| `!threads 30` | Sends F4SE tasks for that many seconds and counts how many overlapped with the player's update, as JSON. `update_share` is the part of the time that the update takes: about that share would overlap if nothing kept the two apart. `inside` counts tasks that the update itself ran |
 
 A press goes into the list of events that the game hands to its menus, its controls and the camera each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
 
