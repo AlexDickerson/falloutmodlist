@@ -35,8 +35,9 @@ namespace
 		return ammoName;
 	}
 
-	// Runs on the main thread each frame the game isn't paused. Only there is it safe to read the player's gun:
-	// F4SE ran nearly all of our tasks for this on another thread.
+	// Runs each frame the game isn't paused, as part of the player's own update, so the gun is read at a fixed moment.
+	// This isn't the HUD's thread, so it only leaves the name for the HUD to pick up. The thread check in the log says
+	// "elsewhere" for it, because the game updates the player on a worker thread.
 	struct PlayerUpdate
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
