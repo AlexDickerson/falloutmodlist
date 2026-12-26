@@ -22,6 +22,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [weapon-strength](plugins/weapon-strength) | Guns need Strength. Too little adds recoil, spread and sway, and spare Strength takes some away | Not yet, waits for a game test |
 | [derived-stats](plugins/derived-stats) | Endurance sets how many action points the player has, Agility how fast they come back. Also ties the compass, reload speed and the weight of armor to SPECIAL | Not yet, waits for a game test |
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
+| [worn-preview](plugins/worn-preview) | Test: armor shown on a copy of the player's body in the container preview | No, test only |
 
 ## Build
 
