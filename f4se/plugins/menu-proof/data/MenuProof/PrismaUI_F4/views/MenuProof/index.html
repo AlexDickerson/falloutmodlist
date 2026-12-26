@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Menu proof</title>
+<style>body{margin:0;background:#123;color:#fff;font:24px monospace}pre{margin:40px}</style>
+</head>
+<body>
+<pre id="text">Menu proof</pre>
+<script>
+"use strict";
+window.showText = function (text) { document.querySelector("#text").textContent = text; };
+document.addEventListener("keydown", function (e) { console.log("key " + e.key); });
+document.addEventListener("mousedown", function (e) { console.log("mouse " + e.button); });
+setInterval(function () { if (window.gamePoll) window.gamePoll(""); }, 200);
+</script>
+</body>
+</html>
