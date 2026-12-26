@@ -89,8 +89,9 @@ namespace
 		Shot::Sound silent = Tone(100.0f);
 		Shot::Sound click{ 48000, { std::vector<float>(4800) } };
 		click.channels[0][2400] = 0.25f;
-		const auto hit = Shot::CutHit(click);
-		Check(Near(hit.Peak(), 1.0f, 0.001f) && hit.Length() < 7800, "a hit is cut out and its loudest point is 1");
+		const auto hit = Shot::Cut(click, 40.0f, 80.0f);
+		Check(Near(hit.Peak(), 1.0f, 0.001f) && hit.Length() == 1920, "a hit is cut out and its loudest point is 1");
+		Check(Shot::Cut(click, 200.0f, 300.0f).channels.empty(), "a part past the end of the file is left out");
 
 		Shot::Settings settings;
 		settings.crackOn = false;
@@ -111,14 +112,15 @@ namespace
 	{
 		using GunParts::Device;
 		const GunParts::Gun rifle{ .ammo = "Ammo556", .cm = 40.0f, .usual = 40.0f, .device = Device::kFlashHider };
-		Check(Rounds::KeyOf(rifle) == Rounds::Key{ "Ammo556", 0, Shot::Muzzle::kBare }, "a flash hider sounds like a bare muzzle");
+		Check(Rounds::KeyOf(rifle, false) == Rounds::Key{ "Ammo556", 0, Shot::Muzzle::kBare }, "a flash hider sounds like a bare muzzle");
 		auto shorter = rifle;
 		shorter.cm = 20.0f;
-		Check(Rounds::KeyOf(shorter).barrel == -4 && Near(Rounds::Barrel(Rounds::KeyOf(shorter)), 0.5f, 0.001f), "half the barrel is four steps");
+		Check(Rounds::KeyOf(shorter, false).barrel == -4 && Near(Rounds::GunOf(Rounds::KeyOf(shorter, false))->barrel, 0.5f, 0.001f), "half the barrel is four steps");
 		auto close = rifle;
 		close.cm = 41.0f;
-		Check(Rounds::KeyOf(close) == Rounds::KeyOf(rifle), "two guns that are nearly the same share a sound");
+		Check(Rounds::KeyOf(close, false) == Rounds::KeyOf(rifle, false), "two guns that are nearly the same share a sound");
 		Check(Rounds::Find("Ammo556") && !Rounds::Find("AmmoFusionCell"), "energy weapons keep their own sound");
+		Check(Rounds::GunOf(Rounds::KeyOf(rifle, true))->round.mach < 1.0f, "a subsonic load doesn't crack");
 	}
 
 	void Wav()
@@ -134,8 +136,11 @@ namespace
 		for (auto& sample : loud.channels[0]) {
 			sample *= 4.0f;
 		}
-		Shot::Limit(loud, 0.9f);
-		Check(Near(loud.Peak(), 0.9f, 0.001f), "a loud sound is turned down, not cut off");
+		Shot::Fit(loud, 1.0f);
+		Check(loud.Peak() < 1.0f && loud.Peak() > 0.9f, "a loud sound stays below the top of a file");
+		auto quiet = tone;
+		Shot::Fit(quiet, 0.5f);
+		Check(Near(quiet.Peak(), tone.Peak() * 0.5f, 0.0001f), "a quiet one only gets its volume");
 		Check(Shot::Resample(tone, 2.0, 48000).Length() == tone.Length() / 2, "twice as fast is half as long");
 	}
 }

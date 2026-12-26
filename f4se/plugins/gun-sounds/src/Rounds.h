@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -76,11 +77,12 @@ namespace Rounds
 		std::string  ammo;
 		int          barrel{ 0 };  // steps of 1 dB, each a quarter of a doubling of the length
 		Shot::Muzzle muzzle{ Shot::Muzzle::kBare };
+		bool         subsonic{ false };  // the loaded round, not the gun's usual one
 
 		auto operator<=>(const Key&) const = default;
 	};
 
-	inline Key KeyOf(const GunParts::Gun& a_gun)
+	inline Key KeyOf(const GunParts::Gun& a_gun, bool a_subsonic)
 	{
 		constexpr float STEPS{ 4.0f };
 		constexpr float MOST{ 1.25f };  // the sound stops changing there, see Shot::Make
@@ -89,8 +91,21 @@ namespace Rounds
 			a_gun.device == kCompensator ? Shot::Muzzle::kCompensator :
 			a_gun.device == kBrake       ? Shot::Muzzle::kBrake :
 			a_gun.device == kSuppressor  ? Shot::Muzzle::kSuppressor :
-			                               Shot::Muzzle::kBare };
+			                               Shot::Muzzle::kBare,
+			a_subsonic };
 	}
 
-	inline float Barrel(const Key& a_key) { return std::exp2(static_cast<float>(a_key.barrel) / 4.0f); }
+	// What Shot::Make needs. Nothing for a gun that keeps its own sound.
+	inline std::optional<Shot::Gun> GunOf(const Key& a_key)
+	{
+		const auto round = Find(a_key.ammo);
+		if (!round) {
+			return std::nullopt;
+		}
+		Shot::Gun gun{ *round, std::exp2(static_cast<float>(a_key.barrel) / 4.0f), a_key.muzzle };
+		if (a_key.subsonic) {
+			gun.round.mach = std::min(gun.round.mach, 0.9f);
+		}
+		return gun;
+	}
 }

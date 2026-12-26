@@ -57,7 +57,7 @@ namespace Shot
 	{
 		float suppressor{ 16.0f };    // how many dB(A) quieter
 		float action{ -26.0f };       // dB, against the loudest point of the plain shot
-		float actionClose{ 75.0f };   // ms after the shot
+		float actionClose{ 90.0f };   // ms after the shot
 		float crack{ -20.0f };        // dB, against the loudest point of the plain shot
 		float crackLength{ 300.0f };  // ms
 		bool  actionOn{ true };
@@ -163,42 +163,34 @@ namespace Shot
 		return out;
 	}
 
-	// One mechanical sound without the handling around it: 160 ms from where the loudest hit starts, its loudest point 1.
-	inline Sound CutHit(const Sound& a_in)
+	// One part of a recording: 1 ms fade in, the last third fades out, its loudest point 1.
+	inline Sound Cut(const Sound& a_in, float a_from, float a_to)
 	{
-		const auto  rate = static_cast<float>(a_in.rate);
-		const auto  samples = [&](float a_seconds) { return static_cast<std::size_t>(std::lround(a_seconds * rate)); };
-		const auto  length = a_in.Length();
-		float       peak = 0.0f;
-		std::size_t top = 0;
+		const auto place = [&](float a_milliseconds) {
+			return std::min(a_in.Length(), static_cast<std::size_t>(std::lround(a_milliseconds / 1000.0f * static_cast<float>(a_in.rate))));
+		};
+		const auto start = place(a_from);
+		const auto end = place(a_to);
+		if (end <= start + 2) {
+			return {};
+		}
+		const auto  length = end - start;
+		const float rise = 0.001f * static_cast<float>(a_in.rate);
+		const float fall = static_cast<float>(length / 3);
+		Sound       out{ a_in.rate, {} };
 		for (const auto& channel : a_in.channels) {
+			auto& result = out.channels.emplace_back(length);
 			for (std::size_t i = 0; i < length; ++i) {
-				if (std::abs(channel[i]) > peak) {
-					peak = std::abs(channel[i]);
-					top = i;
-				}
+				result[i] = channel[start + i] * std::min({ 1.0f, static_cast<float>(i) / rise, static_cast<float>(length - i) / fall });
 			}
 		}
+		const float peak = out.Peak();
 		if (peak == 0.0f) {
 			return {};
 		}
-		std::size_t start = top;
-		for (std::size_t i = top - std::min(top, samples(0.03f)); i < top; ++i) {
-			if (std::ranges::any_of(a_in.channels, [&](const auto& a_channel) { return std::abs(a_channel[i]) > peak * 0.12f; })) {
-				start = i;
-				break;
-			}
-		}
-		start -= std::min(start, samples(0.002f));
-
-		const auto count = std::min(length - start, samples(0.16f));
-		const auto fade = std::min(samples(0.06f), count / 2);
-		Sound      out{ a_in.rate, {} };
-		for (const auto& channel : a_in.channels) {
-			auto& result = out.channels.emplace_back(count);
-			for (std::size_t i = 0; i < count; ++i) {
-				const float volume = i + fade > count ? static_cast<float>(count - i) / static_cast<float>(fade) : 1.0f;
-				result[i] = channel[start + i] / peak * volume;
+		for (auto& channel : out.channels) {
+			for (auto& sample : channel) {
+				sample /= peak;
 			}
 		}
 		return out;
@@ -285,7 +277,7 @@ namespace Shot
 		}
 	}
 
-	// The seed and the hits are already at a_seed.rate, and the seed at the pitch of its round. a_seedGrains is the
+	// The seed and the action's two hits are already at a_seed.rate, and the seed at the pitch of its round. a_seedGrains is the
 	// charge the seed was recorded with. The result is on the seed's scale, where the plain shot's loudest point is
 	// a_seed.Peak(), and can go above 1.
 	inline Sound Make(const Sound& a_seed, float a_seedGrains, const Sound& a_open, const Sound& a_close, const Gun& a_gun, const Settings& a_settings)
@@ -352,14 +344,15 @@ namespace Shot
 		return out;
 	}
 
-	// Turns the whole sound down if it would distort.
-	inline void Limit(Sound& a_sound, float a_most)
+	// Turns the sound up or down, and rounds off what would go above the top of a file. A louder gun then sounds denser
+	// instead of distorting.
+	inline void Fit(Sound& a_sound, float a_gain)
 	{
-		if (const float peak = a_sound.Peak(); peak > a_most) {
-			for (auto& channel : a_sound.channels) {
-				for (auto& sample : channel) {
-					sample *= a_most / peak;
-				}
+		constexpr float KNEE{ 0.7f };
+		for (auto& channel : a_sound.channels) {
+			for (auto& sample : channel) {
+				const float value = std::abs(sample * a_gain);
+				sample = std::copysign(value <= KNEE ? value : KNEE + (1.0f - KNEE) * std::tanh((value - KNEE) / (1.0f - KNEE)), sample);
 			}
 		}
 	}
