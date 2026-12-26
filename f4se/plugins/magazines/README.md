@@ -17,7 +17,7 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 
 The switch "Reload an empty gun by itself" is in the mod settings menu (MCM) under Magazines, and applies when the pause menu closes. It is off by default: an empty gun waits for the reload key. MCM keeps the change in `MCM/Settings/Magazines.ini`.
 
-The base game reloads by itself. The mod [Manual Reload](https://www.nexusmods.com/fallout4/mods/76076) in the list stops that and plays the dry fire sound. With the switch on, this plugin starts the game's own reload a quarter of a second after the gun is empty, if there is ammo for it. That covers guns without magazines and a gun that is drawn empty. It leaves out guns that are cranked, such as the laser musket, and VATS. After three reloads that left the gun empty, it waits for the key.
+The base game reloads by itself, when the last round is fired, when the trigger is pulled on an empty gun and when VATS ends. This plugin stops all three, and pulling the trigger plays the gun's dry fire sound. It replaces the mod [Manual Reload](https://www.nexusmods.com/fallout4/mods/76076), which stops the first two. NPCs still reload by themselves. With the switch on, this plugin starts the game's own reload a quarter of a second after the gun is empty, if there is ammo for it. That covers guns without magazines and a gun that is drawn empty. It leaves out guns that are cranked, such as the laser musket, and VATS. After three reloads that left the gun empty, it waits for the key.
 
 ## Guns without magazines
 
@@ -28,7 +28,6 @@ The base game reloads by itself. The mod [Manual Reload](https://www.nexusmods.c
 - Each ammo type of a gun has its own spares, so carrying two types doubles them.
 - Two copies of the same gun share their magazines.
 - A larger magazine attached during a fight keeps the spares at their old size until they are topped up.
-- The game's own reload of an empty gun, which Manual Reload stops, doesn't wait either.
 - Switching ammo with Ammo Switch reloads at once, even without a spare magazine for the new ammo.
 - The wait goes by how long the gun's last reload took. For a gun that wasn't reloaded since the game started, it counts on 3 seconds.
 
@@ -44,7 +43,7 @@ The game takes a round from the inventory only when it is fired, so the plugin n
 | `ReloadCompleteHandler` | Tells a finished reload from drawing a gun, which also fills it |
 | The condition for reloading | Refuses a reload to an emptier magazine. Ammo Switch hooks the same call and both run |
 | The function that feeds the ammo counter | Shows the number of spare magazines as the reserve |
-| `PlayerControls::DoAction`, called and not hooked | Starts the reload of an empty gun, as Ammo Switch does |
+| `PlayerControls::DoAction` | Called to start the reload of an empty gun, as Ammo Switch does. Two of the game's own calls to it and one branch in the code for a fired shot are changed, so that the game doesn't start one |
 | `HUDMenu::AdvanceMovie` | Draws the icons into the counter's clip and hides the number. Needs no change to `HUDMenu.swf`; if the clip isn't found, the number stays |
 
 Magazines are stored in the F4SE save file only while a fight is tracked. Removing the plugin loses nothing.

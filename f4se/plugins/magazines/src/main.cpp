@@ -201,8 +201,8 @@ namespace
 		}
 	}
 
-	// The game reloads an empty gun by itself, but the mod Manual Reload stops that. This brings it back as a setting:
-	// the same action, so the reload runs through all the hooks below like one from the key.
+	// The game's own automatic reload is taken out, see NoAutomaticReload. This brings it back as a setting: the same
+	// action, so the reload runs through all the hooks below like one from the key.
 	void ReloadIfEmpty(RE::PlayerCharacter& a_player, float a_seconds)
 	{
 		static AutoReload autoReload;
@@ -514,6 +514,91 @@ namespace
 		return true;
 	}
 
+	// The game starts a reload by itself in three places, all for the player only: when the trigger is pulled on an empty
+	// gun, after the last round is fired, and when VATS ends. NPCs have code of their own.
+	namespace NoAutomaticReload
+	{
+		constexpr REL::ID DO_ACTION{ 818081 };  // PlayerControls::DoAction
+
+		// Pulling the trigger clicks instead. The game asks again and again while the trigger is held.
+		struct EmptyTrigger
+		{
+			static bool Hook(RE::PlayerControls*, RE::BGSAction*, std::uint32_t)
+			{
+				using Clock = std::chrono::steady_clock;
+				static Clock::time_point last;
+				const auto               now = Clock::now();
+				if (now - std::exchange(last, now) > std::chrono::milliseconds(250)) {
+					Click();
+				}
+				return false;
+			}
+
+			static void Click()
+			{
+				constexpr RE::TESFormID DRY_FIRE_ID{ 0x01EA80 };  // WPNPistol10mmFireDry in Fallout4.esm
+
+				const auto player = RE::PlayerCharacter::GetSingleton();
+				const auto gun = player ? EquippedGun(*player) : std::nullopt;
+				if (!gun) {
+					return;
+				}
+				const auto instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(gun->instanceData.get());
+				auto       sound = (instance ? *instance : static_cast<const RE::TESObjectWEAP*>(gun->object)->weaponData).attackFailSound;
+				if (!sound) {
+					sound = RE::TESForm::GetFormByID<RE::BGSSoundDescriptorForm>(DRY_FIRE_ID);
+				}
+				if (sound) {
+					RE::BGSAudio::PlaySoundDescriptor(sound, 0, nullptr, nullptr);
+				}
+			}
+		};
+
+		struct EndOfVATS
+		{
+			static bool Hook(RE::PlayerControls*, RE::BGSAction*, std::uint32_t) { return false; }
+		};
+
+		template <class H>
+		bool Replace(REL::ID a_function, std::ptrdiff_t a_offset)
+		{
+			const auto   call = a_function.address() + a_offset;
+			std::int32_t distance = 0;
+			std::memcpy(&distance, reinterpret_cast<const void*>(call + 1), sizeof(distance));
+			if (*reinterpret_cast<const std::uint8_t*>(call) != 0xE8 || call + 5 + distance != DO_ACTION.address()) {
+				return false;
+			}
+			REL::GetTrampoline().write_call<5>(call, H::Hook);
+			return true;
+		}
+
+		// Turns a jump past the reload into one that is always taken.
+		bool SkipAfterLastRound()
+		{
+			constexpr std::array<std::uint8_t, 6> EXPECTED{ 0x0F, 0x84, 0xCE, 0x00, 0x00, 0x00 };
+			constexpr std::array<std::uint8_t, 2> JUMP{ 0x90, 0xE9 };
+
+			const auto branch = REL::ID(902833).address() + 0x206;
+			if (std::memcmp(reinterpret_cast<const void*>(branch), EXPECTED.data(), EXPECTED.size()) != 0) {
+				return false;
+			}
+			REL::WriteSafe(branch, JUMP.data(), JUMP.size());
+			return true;
+		}
+
+		void Install()
+		{
+			const bool trigger = Replace<EmptyTrigger>(DO_ACTION, 0x40A);
+			const bool lastRound = SkipAfterLastRound();
+			const bool vats = Replace<EndOfVATS>(REL::ID(833839), 0x165);
+			if (trigger && lastRound && vats) {
+				REX::INFO("the game no longer reloads an empty gun by itself");
+			} else {
+				REX::WARN("another plugin may already stop the game's own reload: empty trigger {}, last round {}, end of VATS {}", trigger, lastRound, vats);
+			}
+		}
+	}
+
 	void LoadLooseGuns()
 	{
 		std::ifstream file{ LOOSE_GUNS_FILE };
@@ -668,6 +753,8 @@ namespace
 			REX::ERROR("this Fallout4.exe is not laid out as expected: reload {}, counter {}", reload, counter);
 		}
 
+		NoAutomaticReload::Install();
+
 		REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
 		PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
 		FillGun::original = player.write_vfunc(0xEF, FillGun::Hook);
@@ -719,7 +806,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 5;
+	a_info->version = 6;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
@@ -728,7 +815,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 64 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 128 });
 
 	// They do nothing until a game has loaded.
 	InstallHooks();
