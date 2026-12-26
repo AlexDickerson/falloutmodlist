@@ -273,7 +273,7 @@ muzzle|colt.esp|000053|bare
 muzzle|colt.esp|00007B|bare
 muzzle|colt.esp|00007C|supp
 muzzle|colt.esp|000090|supp
-muzzle|colt.esp|000095|supp
+muzzle|colt.esp|000095|comp
 muzzle|combatrifleattachment+weaponryexpansion.esp|0000CC|brake
 muzzle|combinedarmsexpack.esp|001F16|bare
 muzzle|combinedarmsexpack.esp|001F36|brake
@@ -817,7 +817,7 @@ muzzle|escape from boston - fn scar-l.esp|000596|flash
 muzzle|escape from boston - fn scar-l.esp|0005AA|bare
 muzzle|escape from boston - fn scar-l.esp|0005AC|supp
 muzzle|escape from boston - fn scar-l.esp|000FA5|flash
-muzzle|escape from boston - fn scar-l.esp|000FA6|comp
+muzzle|escape from boston - fn scar-l.esp|000FA6|flash
 muzzle|escape from boston - fn scar-l.esp|000FA7|supp
 muzzle|escape from boston - fn scar-l.esp|000FD8|flash
 muzzle|escape from boston - g36.esp|000017|flash
@@ -863,9 +863,9 @@ muzzle|escape from boston - kac sr-25.esp|000134|supp
 muzzle|escape from boston - kac sr-25.esp|000135|supp
 muzzle|escape from boston - kac sr-25.esp|00013C|brake
 muzzle|escape from boston - kac sr-25.esp|00013D|supp
-muzzle|escape from boston - kac sr-25.esp|0002A1|comp
+muzzle|escape from boston - kac sr-25.esp|0002A1|flash
 muzzle|escape from boston - kac sr-25.esp|00032C|comp
-muzzle|escape from boston - kac sr-25.esp|00032E|comp
+muzzle|escape from boston - kac sr-25.esp|00032E|supp
 muzzle|escape from boston - kac sr-25.esp|00032F|supp
 muzzle|escape from boston - kac sr-25.esp|000339|comp
 muzzle|escape from boston - kac sr-25.esp|00033A|comp
@@ -876,7 +876,7 @@ muzzle|escape from boston - m200 intervention.esp|00009C|supp
 muzzle|escape from boston - m200 intervention.esp|00009D|supp
 muzzle|escape from boston - msbs grot b.esp|00004E|flash
 muzzle|escape from boston - msbs grot b.esp|000050|bare
-muzzle|escape from boston - msbs grot b.esp|0000C4|comp
+muzzle|escape from boston - msbs grot b.esp|0000C4|flash
 muzzle|escape from boston - msbs grot b.esp|0000C5|supp
 muzzle|escape from boston - msbs grot b.esp|0000CA|supp
 muzzle|escape from boston - msbs grot b.esp|0000CB|bare
@@ -884,7 +884,7 @@ muzzle|escape from boston - msbs grot b.esp|00013C|supp
 muzzle|escape from boston - msbs grot b.esp|00013E|supp
 muzzle|escape from boston - msbs grot b.esp|000186|brake
 muzzle|escape from boston - msbs grot b.esp|000187|flash
-muzzle|escape from boston - msbs grot b.esp|0001C1|brake
+muzzle|escape from boston - msbs grot b.esp|0001C1|supp
 muzzle|escape from boston - msbs grot b.esp|0001C2|supp
 muzzle|escape from boston - msbs grot b.esp|0001CE|supp
 muzzle|escape from boston - msbs grot b.esp|0001D0|supp
@@ -928,7 +928,7 @@ muzzle|f2000.esp|000025|bare
 muzzle|f2000.esp|000028|comp
 muzzle|f2000.esp|000029|flash
 muzzle|f2000.esp|00002A|brake
-muzzle|f2000.esp|00002B|comp
+muzzle|f2000.esp|00002B|brake
 muzzle|f2000.esp|000095|supp
 muzzle|f2000.esp|0000BA|supp
 muzzle|f2000.esp|0000BB|flash
@@ -1140,6 +1140,211 @@ muzzle|ironmansharedak.esp|00090A|brake
 muzzle|ironmansharedak.esp|00090C|comp
 muzzle|ironmansharedak.esp|00090E|brake
 muzzle|ironmansharedak.esp|000910|flash
+muzzle|ironmansharedothers.esp|000B0C|supp
+muzzle|ironmansharedothers.esp|000B0E|supp
+muzzle|ironmansharedothers.esp|000B10|supp
+muzzle|ironmansharedothers.esp|000B12|supp
+muzzle|ironmansharedothers.esp|000B14|supp
+muzzle|ironmansharedothers.esp|000B16|flash
+muzzle|ironmansharedothers.esp|000B18|comp
+muzzle|ironmansharedothers.esp|000B1A|flash
+muzzle|ironmansharedothers.esp|000B1C|flash
+muzzle|ironmansharedothers.esp|000B1E|brake
+muzzle|ironmansharedothers.esp|000B20|supp
+muzzle|ironmansharedothers.esp|000B22|supp
+muzzle|ironmansharedothers.esp|000B24|supp
+muzzle|ironmansharedothers.esp|000B26|supp
+muzzle|ironmansharedothers.esp|000B28|supp
+muzzle|ironmansharedothers.esp|000B2A|flash
+muzzle|ironmansharedothers.esp|000B2C|comp
+muzzle|ironmansharedothers.esp|000B2E|flash
+muzzle|ironmansharedothers.esp|000B30|flash
+muzzle|ironmansharedothers.esp|000B32|brake
+muzzle|ironmansharedothers.esp|000B34|supp
+muzzle|ironmansharedothers.esp|000B36|supp
+muzzle|ironmansharedothers.esp|000B38|supp
+muzzle|ironmansharedothers.esp|000B3A|supp
+muzzle|ironmansharedothers.esp|000B3C|supp
+muzzle|ironmansharedothers.esp|000B3E|flash
+muzzle|ironmansharedothers.esp|000B40|comp
+muzzle|ironmansharedothers.esp|000B42|flash
+muzzle|ironmansharedothers.esp|000B44|flash
+muzzle|ironmansharedothers.esp|000B46|brake
+muzzle|ironmansharedothers.esp|000B48|supp
+muzzle|ironmansharedothers.esp|000B4A|supp
+muzzle|ironmansharedothers.esp|000B4C|supp
+muzzle|ironmansharedothers.esp|000B4E|supp
+muzzle|ironmansharedothers.esp|000B50|supp
+muzzle|ironmansharedothers.esp|000B52|flash
+muzzle|ironmansharedothers.esp|000B54|comp
+muzzle|ironmansharedothers.esp|000B56|flash
+muzzle|ironmansharedothers.esp|000B58|flash
+muzzle|ironmansharedothers.esp|000B5A|brake
+muzzle|ironmansharedothers.esp|000B5C|supp
+muzzle|ironmansharedothers.esp|000B5E|supp
+muzzle|ironmansharedothers.esp|000B60|supp
+muzzle|ironmansharedothers.esp|000B62|supp
+muzzle|ironmansharedothers.esp|000B64|supp
+muzzle|ironmansharedothers.esp|000B66|flash
+muzzle|ironmansharedothers.esp|000B68|comp
+muzzle|ironmansharedothers.esp|000B6A|flash
+muzzle|ironmansharedothers.esp|000B6C|flash
+muzzle|ironmansharedothers.esp|000B6E|brake
+muzzle|ironmansharedothers.esp|000B70|supp
+muzzle|ironmansharedothers.esp|000B72|supp
+muzzle|ironmansharedothers.esp|000B74|supp
+muzzle|ironmansharedothers.esp|000B76|supp
+muzzle|ironmansharedothers.esp|000B78|supp
+muzzle|ironmansharedothers.esp|000B7A|supp
+muzzle|ironmansharedothers.esp|000B7C|supp
+muzzle|ironmansharedothers.esp|000B7E|supp
+muzzle|ironmansharedothers.esp|000B80|supp
+muzzle|ironmansharedothers.esp|000B82|supp
+muzzle|ironmansharedothers.esp|000B84|supp
+muzzle|ironmansharedothers.esp|000B86|supp
+muzzle|ironmansharedothers.esp|000B88|supp
+muzzle|ironmansharedothers.esp|000B8A|supp
+muzzle|ironmansharedothers.esp|000B8C|supp
+muzzle|ironmansharedothers.esp|000B8E|flash
+muzzle|ironmansharedothers.esp|000B90|comp
+muzzle|ironmansharedothers.esp|000B92|flash
+muzzle|ironmansharedothers.esp|000B94|flash
+muzzle|ironmansharedothers.esp|000B96|brake
+muzzle|ironmansharedothers.esp|000B98|supp
+muzzle|ironmansharedothers.esp|000B9A|supp
+muzzle|ironmansharedothers.esp|000B9C|supp
+muzzle|ironmansharedothers.esp|000B9E|supp
+muzzle|ironmansharedothers.esp|000BA0|supp
+muzzle|ironmansharedothers.esp|000BA2|flash
+muzzle|ironmansharedothers.esp|000BA4|comp
+muzzle|ironmansharedothers.esp|000BA6|flash
+muzzle|ironmansharedothers.esp|000BA8|flash
+muzzle|ironmansharedothers.esp|000BAA|brake
+muzzle|ironmansharedothers.esp|000BAC|supp
+muzzle|ironmansharedothers.esp|000BAE|supp
+muzzle|ironmansharedothers.esp|000BB0|supp
+muzzle|ironmansharedothers.esp|000BB2|supp
+muzzle|ironmansharedothers.esp|000BB4|supp
+muzzle|ironmansharedothers.esp|000BB6|supp
+muzzle|ironmansharedothers.esp|000BB8|supp
+muzzle|ironmansharedothers.esp|000BBA|supp
+muzzle|ironmansharedothers.esp|000BBC|supp
+muzzle|ironmansharedothers.esp|000BBE|supp
+muzzle|ironmansharedothers.esp|000BC0|supp
+muzzle|ironmansharedothers.esp|000BC2|supp
+muzzle|ironmansharedothers.esp|000BC4|supp
+muzzle|ironmansharedothers.esp|000BC6|supp
+muzzle|ironmansharedothers.esp|000BC8|supp
+muzzle|ironmansharedothers.esp|000BCA|supp
+muzzle|ironmansharedothers.esp|000BCC|supp
+muzzle|ironmansharedothers.esp|000BCE|supp
+muzzle|ironmansharedothers.esp|000BD0|supp
+muzzle|ironmansharedothers.esp|000BD2|supp
+muzzle|ironmansharedothers.esp|000BD4|supp
+muzzle|ironmansharedothers.esp|000BD6|supp
+muzzle|ironmansharedothers.esp|000BD8|supp
+muzzle|ironmansharedothers.esp|000BDA|supp
+muzzle|ironmansharedothers.esp|000BDC|supp
+muzzle|ironmansharedothers.esp|000BDE|flash
+muzzle|ironmansharedothers.esp|000BE0|comp
+muzzle|ironmansharedothers.esp|000BE2|flash
+muzzle|ironmansharedothers.esp|000BE4|flash
+muzzle|ironmansharedothers.esp|000BE6|brake
+muzzle|ironmansharedothers.esp|000BE8|supp
+muzzle|ironmansharedothers.esp|000BEA|supp
+muzzle|ironmansharedothers.esp|000BEC|flash
+muzzle|ironmansharedothers.esp|000BEE|comp
+muzzle|ironmansharedothers.esp|000BF0|supp
+muzzle|ironmansharedothers.esp|000BF2|flash
+muzzle|ironmansharedothers.esp|000BF4|brake
+muzzle|ironmansharedothers.esp|000BF6|supp
+muzzle|ironmansharedothers.esp|000BF8|supp
+muzzle|ironmansharedothers.esp|000BFA|flash
+muzzle|ironmansharedothers.esp|000BFC|comp
+muzzle|ironmansharedothers.esp|000BFE|supp
+muzzle|ironmansharedothers.esp|000C00|flash
+muzzle|ironmansharedothers.esp|000C02|brake
+muzzle|ironmansharedothers.esp|000C04|supp
+muzzle|ironmansharedothers.esp|000C06|supp
+muzzle|ironmansharedothers.esp|000C08|flash
+muzzle|ironmansharedothers.esp|000C0A|comp
+muzzle|ironmansharedothers.esp|000C0C|supp
+muzzle|ironmansharedothers.esp|000C0E|flash
+muzzle|ironmansharedothers.esp|000C10|brake
+muzzle|ironmansharedothers.esp|000C12|supp
+muzzle|ironmansharedothers.esp|000C14|supp
+muzzle|ironmansharedothers.esp|000C16|flash
+muzzle|ironmansharedothers.esp|000C18|comp
+muzzle|ironmansharedothers.esp|000C1A|supp
+muzzle|ironmansharedothers.esp|000C1C|flash
+muzzle|ironmansharedothers.esp|000C1E|brake
+muzzle|ironmansharedothers.esp|000C20|supp
+muzzle|ironmansharedothers.esp|000C22|supp
+muzzle|ironmansharedothers.esp|000C24|flash
+muzzle|ironmansharedothers.esp|000C26|comp
+muzzle|ironmansharedothers.esp|000C28|supp
+muzzle|ironmansharedothers.esp|000C2A|supp
+muzzle|ironmansharedothers.esp|000C2C|flash
+muzzle|ironmansharedothers.esp|000C2E|comp
+muzzle|ironmansharedothers.esp|000C30|supp
+muzzle|ironmansharedothers.esp|000C32|flash
+muzzle|ironmansharedothers.esp|000C34|brake
+muzzle|ironmansharedothers.esp|000C36|supp
+muzzle|ironmansharedothers.esp|000C38|supp
+muzzle|ironmansharedothers.esp|000C3A|flash
+muzzle|ironmansharedothers.esp|000C3C|comp
+muzzle|ironmansharedothers.esp|000C3E|supp
+muzzle|ironmansharedothers.esp|000C40|flash
+muzzle|ironmansharedothers.esp|000C42|brake
+muzzle|ironmansharedothers.esp|000C44|supp
+muzzle|ironmansharedothers.esp|000C46|supp
+muzzle|ironmansharedothers.esp|000C48|supp
+muzzle|ironmansharedothers.esp|000C4A|bare
+muzzle|ironmansharedothers.esp|000C4C|comp
+muzzle|ironmansharedothers.esp|000C4E|flash
+muzzle|ironmansharedothers.esp|000C50|supp
+muzzle|ironmansharedothers.esp|000C52|supp
+muzzle|ironmansharedothers.esp|000C54|supp
+muzzle|ironmansharedothers.esp|000C56|bare
+muzzle|ironmansharedothers.esp|000C58|comp
+muzzle|ironmansharedothers.esp|000C5A|flash
+muzzle|ironmansharedothers.esp|000C5C|supp
+muzzle|ironmansharedothers.esp|000C5E|supp
+muzzle|ironmansharedothers.esp|000C60|supp
+muzzle|ironmansharedothers.esp|000C62|supp
+muzzle|ironmansharedothers.esp|000C64|supp
+muzzle|ironmansharedothers.esp|000C66|supp
+muzzle|ironmansharedothers.esp|000C68|bare
+muzzle|ironmansharedothers.esp|000C6A|comp
+muzzle|ironmansharedothers.esp|000C6C|flash
+muzzle|ironmansharedothers.esp|000C6E|bare
+muzzle|ironmansharedothers.esp|000C70|supp
+muzzle|ironmansharedothers.esp|000C72|supp
+muzzle|ironmansharedothers.esp|000C74|supp
+muzzle|ironmansharedothers.esp|000C76|bare
+muzzle|ironmansharedothers.esp|000C78|bare
+muzzle|ironmansharedothers.esp|000C7A|comp
+muzzle|ironmansharedothers.esp|000C7C|flash
+muzzle|ironmansharedothers.esp|000C7E|bare
+muzzle|ironmansharedothers.esp|000C80|supp
+muzzle|ironmansharedothers.esp|000C82|supp
+muzzle|ironmansharedothers.esp|000C84|supp
+muzzle|ironmansharedothers.esp|000C86|bare
+muzzle|ironmansharedothers.esp|000C88|comp
+muzzle|ironmansharedothers.esp|000C8A|comp
+muzzle|ironmansharedothers.esp|000C8C|comp
+muzzle|ironmansharedothers.esp|000C8E|supp
+muzzle|ironmansharedothers.esp|000C90|supp
+muzzle|ironmansharedothers.esp|000C92|supp
+muzzle|ironmansharedothers.esp|000C94|supp
+muzzle|ironmansharedothers.esp|000C96|supp
+muzzle|ironmansharedothers.esp|000C98|supp
+muzzle|ironmansharedothers.esp|000C9A|supp
+muzzle|ironmansharedothers.esp|000C9C|comp
+muzzle|ironmansharedothers.esp|000C9E|supp
+muzzle|ironmansharedothers.esp|000CA0|supp
+muzzle|ironmansharedothers.esp|000CA2|supp
+muzzle|ironmansharedothers.esp|000CA4|bare
 muzzle|ironmansharedparts.esp|0009FA|supp
 muzzle|ironmansharedparts.esp|0009FE|supp
 muzzle|ironmansharedparts.esp|000A00|flash
@@ -1337,7 +1542,7 @@ muzzle|ironmansharedpistols.esp|0008FE|supp
 muzzle|ironmansharedpistols.esp|000900|supp
 muzzle|ironmansharedpistols.esp|000902|supp
 muzzle|ironmansharedpistols.esp|000904|supp
-muzzle|ironmansharedpistols.esp|000906|brake
+muzzle|ironmansharedpistols.esp|000906|comp
 muzzle|ironmansharedpistols.esp|000908|comp
 muzzle|ironmansharedpistols.esp|00093A|supp
 muzzle|ironmansharedpistols.esp|00093C|supp
@@ -1349,7 +1554,7 @@ muzzle|ironmansharedpistols.esp|000966|supp
 muzzle|ironmansharedpistols.esp|000968|supp
 muzzle|ironmansharedpistols.esp|00096A|supp
 muzzle|ironmansharedpistols.esp|00096C|supp
-muzzle|ironmansharedpistols.esp|00096E|brake
+muzzle|ironmansharedpistols.esp|00096E|comp
 muzzle|ironmansharedpistols.esp|000970|comp
 muzzle|ironmansharedpistols.esp|000990|supp
 muzzle|ironmansharedpistols.esp|000992|supp
@@ -1360,7 +1565,7 @@ muzzle|ironmansharedpistols.esp|0009BA|supp
 muzzle|ironmansharedpistols.esp|0009BC|supp
 muzzle|ironmansharedpistols.esp|0009BE|supp
 muzzle|ironmansharedpistols.esp|0009C0|supp
-muzzle|ironmansharedpistols.esp|0009C2|brake
+muzzle|ironmansharedpistols.esp|0009C2|comp
 muzzle|ironmansharedpistols.esp|0009C4|comp
 muzzle|ironmansharedpistols.esp|0009E6|supp
 muzzle|ironmansharedpistols.esp|0009E8|supp
@@ -1427,7 +1632,7 @@ muzzle|ironmansharedpistols.esp|000B22|supp
 muzzle|ironmansharedpistols.esp|000B24|supp
 muzzle|ironmansharedpistols.esp|000B26|supp
 muzzle|ironmansharedpistols.esp|000B28|supp
-muzzle|ironmansharedpistols.esp|000B2A|brake
+muzzle|ironmansharedpistols.esp|000B2A|comp
 muzzle|ironmansharedpistols.esp|000B2C|brake
 muzzle|ironmansharedpistols.esp|000B2E|comp
 muzzle|ironmansharedpistols.esp|000B50|supp
@@ -1442,7 +1647,7 @@ muzzle|ironmansharedpistols.esp|000B60|supp
 muzzle|ironmansharedpistols.esp|000B62|supp
 muzzle|ironmansharedpistols.esp|000B64|supp
 muzzle|ironmansharedpistols.esp|000B66|supp
-muzzle|ironmansharedpistols.esp|000B68|brake
+muzzle|ironmansharedpistols.esp|000B68|comp
 muzzle|ironmansharedpistols.esp|000B6A|brake
 muzzle|ironmansharedpistols.esp|000B6C|comp
 muzzle|ironmansharedpistols.esp|000B8E|supp
@@ -1457,7 +1662,7 @@ muzzle|ironmansharedpistols.esp|000B9E|supp
 muzzle|ironmansharedpistols.esp|000BA0|supp
 muzzle|ironmansharedpistols.esp|000BA2|supp
 muzzle|ironmansharedpistols.esp|000BA4|supp
-muzzle|ironmansharedpistols.esp|000BA6|brake
+muzzle|ironmansharedpistols.esp|000BA6|comp
 muzzle|ironmansharedpistols.esp|000BA8|brake
 muzzle|ironmansharedpistols.esp|000BAA|comp
 muzzle|ironmansharedpistols.esp|000BCC|supp
@@ -1592,12 +1797,12 @@ muzzle|mike26.esp|000844|supp
 muzzle|mike26.esp|000845|supp
 muzzle|mike26.esp|000867|bare
 muzzle|mk18.esp|000009|bare
-muzzle|mk18.esp|0000A4|comp
-muzzle|mk18.esp|0000A5|comp
+muzzle|mk18.esp|0000A4|brake
+muzzle|mk18.esp|0000A5|brake
 muzzle|mk18.esp|0000AA|supp
 muzzle|mk18.esp|00014D|supp
 muzzle|mk18.esp|0001CF|supp
-muzzle|mk18.esp|000FBB|comp
+muzzle|mk18.esp|000FBB|brake
 muzzle|mk18.esp|000FBC|brake
 muzzle|mk18.esp|000FBD|supp
 muzzle|mosin.esp|000833|bare

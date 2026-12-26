@@ -10,7 +10,7 @@ if __name__ == "__main__":
     sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
 
 from checks import RIFLE_AMMO, Wrong, check, replaced       # noqa: E402
-from parts_and_reloads import fit, only_one                 # noqa: E402
+from parts_and_reloads import fit, in_hand, only_one                 # noqa: E402
 from session import CantTell                                # noqa: E402
 
 GUN = "MW1Mike4.esp", "000001"      # M4A1 from Modern Warfare, whose muzzles cover every device
@@ -54,6 +54,27 @@ def barrel(game, kit):
     if not (short[1] < usual[1] and short[3] > usual[3] and short[4] > usual[4]):
         raise Wrong(f"The short barrel has no larger flash. {told}")
     return told
+
+
+def swap(game, part):
+    """Fits a part while the gun stays in hand, and tells the plugin's line for the shot after it."""
+    gun = game.form(*GUN)
+    game.run(f'player.cf "ObjectReference.AttachModToInventoryItem" {gun} {part}', "!wait 1.5")
+    if part not in in_hand(game, gun)["parts"]:
+        raise CantTell(f"{part} didn't go on while the gun was in hand")
+    game.settle()
+    if game.shots(0.1) < 1:
+        raise CantTell("the gun doesn't fire after the swap")
+    return SAID.findall(game.log("MuzzleFlash") or "")[-1]
+
+
+@check("flash-swap", fault=replaced("form", lambda form: lambda plugin, number: form(plugin, MUZZLES["Bare"] if number == MUZZLES["Suppressor"] else number)))
+def swapped(game, kit):
+    before = first_shot(game, STANDARD_BARREL, MUZZLES["Bare"])
+    after = swap(game, game.form(GUN[0], MUZZLES["Suppressor"]))[1]
+    if (before[0], after) != ("Bare", "Suppressor"):
+        raise Wrong(f"The flash went from {before[0]} to {after} when a suppressor was fitted with the gun in hand.")
+    return "The flash follows a suppressor fitted with the gun in hand."
 
 
 def pictures():

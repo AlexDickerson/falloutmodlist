@@ -26,7 +26,7 @@ The Muzzle Flash page in MCM has size and light for each device, how much the ba
 
 Checked in a disassembly of 1.10.163:
 
-- The game makes one `MuzzleFlash` per gun in hand at the first shot, with the flash model and a light from the projectile, and keeps it until the gun is put away. At that moment the plugin looks up the gun's parts and sets the color and reach of the light.
+- The game makes one `MuzzleFlash` per gun in hand at the first shot, with the flash model and a light from the projectile, and keeps it until the gun is put away. The plugin looks up the gun's parts at every shot, because a muzzle device can be swapped while the gun is in hand, and sets the color and reach of the light when the look changes.
 - Each frame the game copies the muzzle's place, directions and size to the flash. The plugin hands it a changed copy, so the gun itself isn't touched. Different factors for the three directions make the shapes, without new models.
 - Sparks and smoke that a flash model borrows from the game's shared particles may not follow the size.
 - The projectile stays the same, so this doesn't clash with ammo switching.

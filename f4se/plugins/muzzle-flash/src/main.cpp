@@ -154,9 +154,10 @@ namespace
 		a_flash.light->SetRadius(std::max(1.0f, static_cast<float>(form->data.radius) * std::sqrt(a_amount)));
 	}
 
+	// At every shot, because a muzzle device can be swapped while the gun stays in hand and keeps its flash.
 	void Prepare(MuzzleFlash& a_flash, const RE::Actor& a_shooter)
 	{
-		if (!a_flash.projectile || !a_flash.gun || Mark::Read(a_flash)) {
+		if (!a_flash.projectile || !a_flash.gun) {
 			return;
 		}
 		Flash::Settings now;
@@ -172,6 +173,9 @@ namespace
 		                      std::nullopt;
 		if (gun && Flash::IsPowder(gun->ammo)) {
 			look = Flash::LookOf(*gun, model ? model : "", now);
+		}
+		if (Mark::Read(a_flash) == look) {
+			return;
 		}
 		SetLight(a_flash, look.light);
 		Mark::Write(a_flash, look);
@@ -323,7 +327,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "MuzzleFlash";
-	a_info->version = 1;
+	a_info->version = 2;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
