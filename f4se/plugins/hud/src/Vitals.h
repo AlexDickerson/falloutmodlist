@@ -1,0 +1,175 @@
+#pragma once
+
+#include "Draw.h"
+#include "Meters.h"
+
+namespace Draw
+{
+	// Health, radiation and action points in one block. The game keeps filling in its own bars, which this hides and
+	// draws again. The block sits where the game has the health bar and goes when that goes, such as in power armor.
+	class Vitals
+	{
+	public:
+		// The numbers are the player's current points. False if it can't be shown, so that it isn't tried again on this HUD.
+		bool Update(RE::HUDMenu& a_menu, float a_seconds, int a_health, int a_points)
+		{
+			auto* const health = Find(a_menu, RE::VTABLE::HUDPlayerHealthMeter[0]);
+			auto* const points = Find(a_menu, RE::VTABLE::HUDActionPointMeter[0]);
+			Value       healthBar;
+			Value       healingBar;
+			Value       radiationBar;
+			Value       pointsBar;
+			if (!a_menu.uiMovie || !health || !points || !health->IsObject() || !points->IsObject() || !Child(*health, "MeterBar_mc", healthBar) ||
+				!Child(*health, "Optional_mc", healingBar) || !Child(*health, "RadsBar_mc", radiationBar) || !Child(*points, "MeterBar_mc", pointsBar)) {
+				REX::ERROR("the HUD has no health and action point bars as expected, so they keep their look");
+				return false;
+			}
+			if (Value first; !Child(*health, NAMES[0], first)) {
+				if (!Add(a_menu, *health)) {
+					REX::ERROR("could not draw next to the health bar, so it keeps its look");
+					return false;
+				}
+				healthFade = {};
+				pointsFade = {};
+				drawn = false;
+				REX::INFO("health, radiation and action points have our look");
+			}
+			HideChildren(*health);
+			HideChildren(*points);
+
+			Meters::State state;
+			state.health = Meters::Rounded(Number(healthBar, "Percent", 1.0));
+			state.healing = Meters::Rounded(Number(healingBar, "Percent", 0.0));
+			state.radiation = Meters::Rounded(Number(radiationBar, "Percent", 0.0));
+			state.points = Meters::Rounded(Number(pointsBar, "Percent", 1.0));
+			state.healthNumber = a_health;
+			state.pointsNumber = a_points;
+
+			const std::array<double, 2> opaque{ healthFade.Update(Meters::ShowsHealth(state), a_seconds), pointsFade.Update(Meters::ShowsPoints(state), a_seconds) };
+			const std::array<bool, 2>   shows{ opaque[0] > 0.0, opaque[1] > 0.0 };
+			if (!drawn || state != shown || shows != shownRows) {
+				if (!Draw(*health, state, shows)) {
+					REX::ERROR("could not draw health and action points");
+					return false;
+				}
+				drawn = true;
+				shown = state;
+				shownRows = shows;
+			}
+
+			// The colors that follow the HUD's take it from the ammo counter, which the game keeps up to date.
+			if (const auto* const counter = Find(a_menu, RE::VTABLE::HUDAmmoCounter[0]); counter && green) {
+				green->shaderFX = counter->shaderFX;
+			}
+			// The rows fade together: the one that is still needed keeps both up.
+			const double alpha = std::max(opaque[0], opaque[1]) * Number(*health, "alpha", 1.0);
+			for (const auto* name : NAMES) {
+				Value sprite;
+				if (!Child(*health, name, sprite)) {
+					continue;
+				}
+				for (const auto* member : { "x", "y", "scaleX", "scaleY", "visible" }) {
+					if (Value value; health->GetMember(member, &value)) {
+						sprite.SetMember(member, value);
+					}
+				}
+				sprite.SetMember("alpha", alpha);
+			}
+			return true;
+		}
+
+	private:
+		// One drawing for each color, in the order in which they are copied to the screen.
+		static constexpr std::array<const char*, 3> NAMES{ "ironManVitalsGreen", "ironManVitalsWhite", "ironManVitalsRed" };
+
+		static constexpr double LEFT{ -41.0 };
+		static constexpr double RIGHT{ 173.0 };
+		static constexpr double SIZE{ 15.0 };
+
+		static constexpr Meters::Bar HEALTH{ -16.0, 9.0 };
+		static constexpr Meters::Bar POINTS{ 4.0, 6.0 };
+
+		static void HideChildren(Value& a_clip)
+		{
+			const auto count = static_cast<int>(Number(a_clip, "numChildren", 0.0));
+			for (int i = 0; i < count; ++i) {
+				if (Value child; a_clip.Invoke("getChildAt", &child, std::array<Value, 1>{ Value(i) }) && child.IsObject()) {
+					child.SetMember("alpha", 0.0);
+				}
+			}
+		}
+
+		bool Add(RE::HUDMenu& a_menu, Value& a_health)
+		{
+			Value parent;
+			if (!Child(a_health, "parent", parent)) {
+				return false;
+			}
+			std::array<Value, 3> sprites;
+			for (std::size_t i = 0; i < NAMES.size(); ++i) {
+				if (!AddSprite(*a_menu.uiMovie, parent, a_health, NAMES[i], sprites[i])) {
+					return false;
+				}
+			}
+			green = AddPart(a_menu, sprites[0], 18, 255, 21);
+			AddPart(a_menu, sprites[1], 242, 242, 238);
+			AddPart(a_menu, sprites[2], 255, 90, 77);
+			return true;
+		}
+
+		static void DrawBar(Value& a_graphics, const Meters::Bar& a_bar, double a_share, double a_later)
+		{
+			Fill(a_graphics, Meters::Box(a_bar.LEFT, a_bar.Top(), a_bar.RIGHT, a_bar.Bottom()), 0x000000u, 0.0, 0.62);
+			for (const auto& side : a_bar.Frame()) {
+				Fill(a_graphics, side, 0xFFFFFFu);
+			}
+			if (a_later > a_share) {
+				Fill(a_graphics, Meters::Box(a_bar.At(a_share), a_bar.InnerTop(), a_bar.At(a_later), a_bar.InnerBottom()), 0xFFFFFFu, 0.0, 0.4);
+			}
+			if (a_share > 0.0) {
+				Fill(a_graphics, Meters::Box(a_bar.At(0.0), a_bar.InnerTop(), a_bar.At(a_share), a_bar.InnerBottom()), 0xFFFFFFu);
+			}
+		}
+
+		static void DrawNumber(Value& a_graphics, int a_number, double a_y)
+		{
+			const auto text = std::to_string(std::max(0, a_number));
+			DrawWithShadow(a_graphics, Text::Outline(text, SIZE, RIGHT - Text::Width(text, SIZE), a_y + Middle(SIZE)));
+		}
+
+		static bool Draw(const Value& a_health, const Meters::State& a_state, const std::array<bool, 2>& a_rows)
+		{
+			std::array<Value, 3> graphics;
+			for (std::size_t i = 0; i < NAMES.size(); ++i) {
+				Value sprite;
+				if (!Child(a_health, NAMES[i], sprite) || !Child(sprite, "graphics", graphics[i])) {
+					return false;
+				}
+				graphics[i].Invoke("clear");
+			}
+			if (a_rows[0]) {
+				DrawWithShadow(graphics[0], Text::Outline("HP", SIZE, LEFT, HEALTH.y + Middle(SIZE)));
+				DrawBar(graphics[0], HEALTH, a_state.health, std::min(a_state.healing, 1.0 - a_state.radiation));
+				DrawNumber(graphics[1], a_state.healthNumber, HEALTH.y);
+				if (a_state.radiation > 0.0) {
+					for (const auto& stripe : Meters::Stripes(HEALTH.At(1.0 - a_state.radiation), HEALTH.InnerTop(), HEALTH.At(1.0), HEALTH.InnerBottom())) {
+						Fill(graphics[2], stripe, 0xFFFFFFu);
+					}
+				}
+			}
+			if (a_rows[1]) {
+				DrawWithShadow(graphics[0], Text::Outline("AP", SIZE, LEFT, POINTS.y + Middle(SIZE)));
+				DrawBar(graphics[0], POINTS, a_state.points, 0.0);
+				DrawNumber(graphics[1], a_state.pointsNumber, POINTS.y);
+			}
+			return true;
+		}
+
+		RE::BSGFxShaderFXTarget* green{ nullptr };  // of the current HUD
+		Meters::Fade             healthFade;
+		Meters::Fade             pointsFade;
+		Meters::State            shown;
+		std::array<bool, 2>      shownRows{};
+		bool                     drawn{ false };
+	};
+}

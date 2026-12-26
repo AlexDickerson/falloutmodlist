@@ -1,3 +1,4 @@
+#include "Meters.h"
 #include "Text.h"
 
 #include <algorithm>
@@ -60,6 +61,31 @@ int main()
 	for (const char first : std::string_view{ "0123456789" }) {
 		for (const char second : std::string_view{ "0123456789m" }) {
 			check("characters keep apart", Text::Advance(24.0) + edge({ &second, 1 }, false) - edge({ &first, 1 }, true) > 0.5);
+		}
+	}
+
+	check("nothing shows at full health", !Meters::ShowsHealth({}) && !Meters::ShowsPoints({}));
+	check("a wound shows", Meters::ShowsHealth({ .health = 0.8 }));
+	check("radiation shows at full health", Meters::ShowsHealth({ .radiation = 0.01 }));
+	check("a sprint shows", Meters::ShowsPoints({ .points = 0.5 }));
+
+	Meters::Fade fade;
+	check("hidden at first", fade.Update(false, 0.1) == 0.0);
+	check("shows at once", fade.Update(true, 0.1) == 1.0);
+	check("stays for a moment", fade.Update(false, 1.9) == 1.0);
+	check("fades", fade.Update(false, 0.35) < 0.6);
+	check("goes", fade.Update(false, 1.0) == 0.0);
+	check("comes back", fade.Update(true, 0.01) == 1.0);
+
+	check("a broken share is empty", Meters::Rounded(NAN) == 0.0 && Meters::Rounded(3.0) == 1.0);
+	for (const double share : { 0.0, 0.005, 0.1, 0.5, 1.0 }) {
+		constexpr Meters::Bar bar{ -16.0, 9.0 };
+		const auto            stripes = Meters::Stripes(bar.At(1.0 - share), bar.InnerTop(), bar.At(1.0), bar.InnerBottom());
+		check("stripes only with radiation", stripes.empty() == (share == 0.0));
+		for (const auto& stripe : stripes) {
+			for (std::size_t i = 0; i < 4; ++i) {
+				check("stripes stay in the bar", stripe[i].points[0] >= bar.At(1.0 - share) && stripe[i].points[0] <= bar.At(1.0) && stripe[i].points[1] >= bar.InnerTop() && stripe[i].points[1] <= bar.InnerBottom());
+			}
 		}
 	}
 	return failures;
