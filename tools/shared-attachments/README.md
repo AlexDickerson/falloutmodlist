@@ -23,6 +23,9 @@ Two more plugins with their own models, made the same way. No model is shared wi
 - `aks.py`: stocks, pistol grips, muzzle devices, sights, foregrips, lasers and magazines between the AKs of MW1Akilo47, Zenit, Aks of the wasteland, CombinedArmsNV and the Bizon. The receivers share one layout, so `REC` (middle, rear face, underside, cover) gives one shift per gun. 7.62 devices stay off the 5.45 and 9mm guns, 5.45 devices and magazines aren't shared, and handguards aren't either. The Bizon has its own top rail and no separate grip.
 - `pistplug.py` and `akplug.py` write the plugins and work out the aim. `pistol-ids.json` and `ak-ids.json` keep the form IDs.
 
+## M16 pattern guns of wzxm4.esp
+Their receivers get a flat top with a rail (`flat.py`, needs `lists/raw6.txt`). The carry handle becomes the model of the Ironsights part, one A2 style handle for all four guns, so any optic takes its place. The fixed front sight stays. Their 11 own optics lose the folded front sight and move down with the rail. That takes 12 overrides in IronManSharedParts.esp, which start from the winning records, so it must load after IronManSights.
+
 ## Rebuild
 Needed after a change to one of the gun mods or their models, or to a sight, muzzle or magazine part in IronManAttachments or IronManSights.
 
@@ -36,6 +39,10 @@ Needed after a change to one of the gun mods or their models, or to a sight, muz
 8. `python3 checklist.py` writes the game check's list and the picture series, `pack.py` packs the mod.
 
 9. Pistols and AKs: collect `lists/raw5.txt`. `pist.py`, then `pistplug.py`; `aks.py`, then `akplug.py`. `pistverify.py HOSTS` and `akverify.py HOSTS` put a part of each kind on every barrel, slide, handguard and receiver, `akeye.py N 3` checks the aim from the finished plugin, `pistsheet.py` and `aksheet.py` draw the fit. `pairchecklist.py pistols` and `ak` write the game check's lists and the pictures, `pairpack.py` packs both.
+
+10. After a change to a barrel or muzzle device: `gapar.py N` (0 to 3) and `gaps2.py` measure the space between barrel and device, `gapall.py 1` and `2` do AKs and pistols. The MCW's integral suppressor barrel is a false alarm. `m16pics.py 510` draws the view through the M16's optics, `overcheck.py` compares our overrides with the winners, `dup.py PLUGIN` counts names listed twice on a pistol, `fixpack.py OLD OUT` packs only the models that changed.
+
+Delete `db.pkl` after replacing a plugin in `slim`. It is a cache, and an old one gives an old build without a warning.
 
 The models belong to the authors of the gun mods. Never put them in this repo.
 

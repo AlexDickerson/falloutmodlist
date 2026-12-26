@@ -53,8 +53,14 @@ def build():
                 else: pl=fp.mix(dk,o)
                 assert not any(pid(q[1])==28 for q in pl),(h,t)
                 tag='%s_%s_%s'%(W[WN[h]]['full'].split()[0].lower()+re.sub(r'\W','',WN[h][0].replace('.esp',''))+('%x'%WN[h][1]),kind,re.sub(r'\W+','',t)); me=(ME,nid('OMOD '+tag)); assert me not in OUT['OMOD'],tag
-                full=pre(na,kind,o)+t; OUT['OMOD'][me]=fp.omodf(o,pl,model,full,'IronMan_Pistol_'+tag,slots(h,kind,ap))
+                full=pre(na,kind,o)+t; OUT['OMOD'][me]=only(h,fp.omodf(o,pl,model,full,'IronMan_Pistol_'+tag,slots(h,kind,ap)))
                 OUT['COBJ'][(ME,nid('COBJ '+tag))]=cobj(sp.CO[next((k for k in [dk,o,*na] if k in sp.CO and fp.costs(k)))],me,'IronMan_co_Pistol_'+tag); LIST.append((h,kind,me[1],full,model,o,dk))
+# the Sidearms pistols lend their suppressors to each other through one common keyword, so each gun would list the shared ones of all
+ONE={'s9':'ma_ColtBeretta','sb':'ma_ColtBrowning'}
+def only(h,rec):
+    if h not in ONE: return rec
+    raw,f,d=rec; k=next(k for k in W[WN[h]]['kw'] if kw(k)==ONE[h]); l=list(subs(d)); assert sum(t==b'MNAM' for t,_ in l)==1
+    return raw,f,b''.join(sub(t,struct.pack('<I',R(k)) if t==b'MNAM' else x) for t,x in l)
 def write_esp(path):
     REFS.clear(); R.ix=None; REFS.add('fallout4.esm'); build(); order=[p for p in res if p in REFS]; assert not REFS-set(order)-{ME},REFS-set(order)
     R.ix={p:i for i,p in enumerate(order)}; R.ix[ME]=len(order); build(); body=b''; n=0

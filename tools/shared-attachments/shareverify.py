@@ -8,7 +8,7 @@ print('flags',hex(struct.unpack_from('<I',b,8)[0]),'masters',len(mast),'in load 
 rk=lambda v:((mast+[ME])[v>>24],v&0xffffff); R={}; i=24+n; order=[]
 while i<len(b):
     assert b[i:i+4]==b'GRUP'; e=i+struct.unpack_from('<I',b,i+4)[0]; i+=24
-    while i<e: t=b[i:i+4].decode(); l,f,fid=struct.unpack_from('<III',b,i+4); k=rk(fid); assert k not in R and k[0]==ME and 0x800<=k[1]<=0xfff; R[k]=(t,b[i+24:i+24+l]); i+=24+l
+    while i<e: t=b[i:i+4].decode(); l,f,fid=struct.unpack_from('<III',b,i+4); k=rk(fid); assert k not in R and (k[0]==ME and 0x800<=k[1]<=0xfff or t=='OMOD' and k in O and O[k]['apn']=='ap_M16_WZXM4_Scope'),k; R[k]=(t,b[i+24:i+24+l]); i+=24+l
     assert i==e
 known={k for t in db for k in db[t]}|set(R); bad=[]; ref=lambda v,w: (v==0 or rk(v) in known) or bad.append((w,rk(v)))
 XP={}

@@ -2,12 +2,13 @@
 import sys; HS=sys.argv[1].split(',')
 from pistsheet import *
 import ap,struct
+ONE={'s9':'ma_ColtBeretta','sb':'ma_ColtBrowning'}   # as in pistplug
 fl_,ms,rs=ap.rd('/tmp/modp/IronManSharedPistols.esp'); LIST,SKIP,AIM=pickle.load(open('/tmp/pistlist.pkl','rb'))
 assert fl_==0x200; rec={fid&0xffffff:(t,dd) for t,fid,f,raw,dd in rs}; om=[f&0xffffff for t,f,*_ in rs if t=='OMOD']; made=[struct.unpack('<I',first(dd)['CNAM'])[0]&0xffffff for t,f,_,_,dd in rs if t=='COBJ']; assert sorted(om)==sorted(made) and len(set(om))==len(om)
 K_=lambda x:(ms[x>>24] if x>>24<len(ms) else 'ME',x&0xffffff); names=Counter()
 for h,kind,i,full,model,o,dk in LIST:
     f=first(rec[i][1]); assert f['FULL'].rstrip(b'\0').decode()==full; names[h,O[o]['ap'],full]+=1; assert os.path.exists('/tmp/modp/meshes/'+f['MODL'].rstrip(b'\0').decode().replace('\\','/').lower())
-    assert K_(struct.unpack_from('<I',f['DATA'],16)[0])==O[o]['ap'] and [K_(x) for x in struct.unpack('<%dI'%(len(f['MNAM'])//4),f['MNAM'])]==list(O[o]['mk'])
+    assert K_(struct.unpack_from('<I',f['DATA'],16)[0])==O[o]['ap'] and [K_(x) for x in struct.unpack('<%dI'%(len(f['MNAM'])//4),f['MNAM'])]==([next(k for k in W[WN[h]]['kw'] if kw(k)==ONE[h])] if h in ONE else list(O[o]['mk']))
 assert max(names.values())==1,[n for n in names if names[n]>1]
 free=[full for t,f,_,_,dd in rs if t=='COBJ' and not len(first(dd).get('FVPA',b''))]; print('free recipes',len(free)) if free else 0
 for h in HS:

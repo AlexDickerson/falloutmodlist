@@ -25,6 +25,8 @@ def ridge(b,x,y):
     z=[-30+t[0] for d in np.arange(-1.6,1.7,.2) if (t:=line(b,np.array([x,y+d,-30.]),U))]; return float(min(z)) if z else None
 def outer(b,y,z,side):
     x=[(30-t[0] if side>0 else -30+t[0]) for d in np.arange(-3,3.1,1) for h in(-.4,0,.4) if (t:=line(b,np.array([30.*side,y+d,z+h]),L_ if side>0 else R_))]; return (float(max(x)) if side>0 else float(min(x))) if x else None
+SEAT=.17      # how deep the M4s' own barrels sit in their muzzle devices
+def front(b,p): q=np.concatenate([s.points[np.unique(s.faces)] for s in b[0]]); return float(q[np.hypot(q[:,0]-p[0],q[:,2]-p[2])<.8][:,1].max())
 BASEPT={'Thread':'p-muzzle','FgV':'p-modraillower','FgA':'p-modraillower','DevR':None,'DevL':'p-modrailleft','DevU':'p-modrailupper'}
 GUARD={}; INFO=[]
 def host(p):
@@ -38,6 +40,7 @@ def build_guards():
             k,m,_=part(d,rx,'barrel'); A=join(H,inv(frame(d))); b=mesh(m,A,FIDE); dn=Nif(open(RAW+m,'rb').read()); dp={x[1]:x for x in dn.parents()}
             end=railend(b,TOPR[h]); dy=end-end_h; bore=THREAD[h][2]
             mz=A[1]+A[0]@(np.array(THREAD[d])+np.array(dp['P-Muzzle'][3])); pt={}
+            if h!=RU: mz[1]=min(mz[1],front(b,mz)-SEAT)     # an SR-556 barrel ends under its fixed flash hider, short of the point
             pt['P-Muzzle']=mz-th; pt['P-ProjectileNode']=proj+mz-th
             pt['P-FrontSight']=np.array([0,dy,0.])
             gy=HOSTAT[h,'FgV'][1][1]; r=ridge(b,MID[h],gy); assert r is not None,(h,tag); pt['P-ModRailLower']=np.array([0,0,r-RIDGE[h]])

@@ -91,7 +91,7 @@ def build():
             if g=='mk18.esp' and k[0]=='tactical acr.esp' and re.search('PMAG|EMAG',n): ROW.append((g,slot,'mag',O[k]['full'],'already has it')); continue
             if re.search('Surefire 60',n): ROW.append((g,slot,'mag',O[k]['full'],'already has it')); continue
             add(g,slot,'mag',k,NEW.get((m,'mag'),m),[q for q in props(k) if not isma(q)],rx)
-    magazines()
+    magazines(); m16parts()
 def magazines():
     """another gun's magazine body on this gun's own magazine, with everything else from its own part"""
     for g,n,k,dk,dm in magswap.todo():
@@ -104,6 +104,37 @@ def magmodels():
     for g,n,k,dk,dm in magswap.todo():
         a,_=magswap.swap(mp(O[k]['model']),dm); new='meshes/ironman/shared/mags/%s/%d_%s'%(g.replace('.esp',''),n,dm.split('/')[-1]); put(new,a,mp(O[k]['model'])); MAGNEW[g,n,dk]=new
 import magswap
+M16=('wzxm4.esp',510); LOWER={}
+def m16parts():
+    """the M16's own optics move down with the rail, by the same amount in the eye's space, so their picture stays. The Ironsights get the
+    carry handle. Everything else is the winning record"""
+    import flat
+    ws=[k for k in db['OMOD'] if k[0]=='wzxm4.esp' and O[k]['apn']=='ap_M16_WZXM4_Scope' and O[k]['model']]
+    if not LOWER: s=stand(M16,hostbuild(M16,'ap_M16_WZXM4_Scope'),'sighted'); LOWER['v']=s[0]@np.array([0,0,flat.UP-flat.OLD])
+    for k in ws:
+        iron=O[k]['full'].endswith('Ironsights'); pl=list(props(k)); v=LOWER['v']
+        if not iron:
+            for ax in range(3):
+                if abs(v[ax])<.0005: continue
+                j=[i for i,q in enumerate(pl) if pid(q[1])==70+ax]; assert len(j)<2
+                if j: q=pl[j[0]]; assert q[1][0]==1 and q[1][4]==2,O[k]['full']; pl[j[0]]=(q[0],q[1][:12]+struct.pack('<f',struct.unpack_from('<f',q[1],12)[0]+v[ax])+q[1][16:],*q[2:])
+                else: pl.append(fl(70+ax,2,float(v[ax])))
+        m=flat.HANDLE if iron else M16NEW[mp(O[k]['model'])]
+        p,raw,dd,f=db['OMOD'][k][-1]; r=O[k]['r']; assert not r['inc']; out=b''
+        for t,x in subs(dd):
+            if t==b'MODT': continue
+            if t==b'MODL': x=m.replace('meshes/','').replace('/','\\').encode()+b'\0'
+            elif t in(b'FULL',b'DESC'): x=rawtext(p,x)+b'\0'
+            elif t in(b'MNAM',b'FNAM',b'MODS'): x=arr(p,x)
+            elif t==b'LNAM': x=m4(p,x)
+            elif t==b'DATA':
+                n=len(r['slots']); i=24+4*n; j=i+4+8*r['k']
+                y=struct.pack('<II',0,len(pl))+x[8:16]+m4(p,x[16:20])+struct.pack('<I',n)+arr(p,x[24:24+4*n])+x[i:j]
+                for q in pl: y+=packprop(*q)
+                x=y
+            elif t not in(b'EDID',b'NAM1',b'FLTR',b'MODC',b'MODF'): raise Exception(t)
+            out+=sub(t,x)
+        OUT['OMOD'][k]=(raw,f,out); ROW.append(('wzxm4.esp','ap_M16_WZXM4_Scope','own part',O[k]['full'],m))
 def write_esp(path):
     order=[p for p in res if p in REFS]; assert not REFS-set(order)-{ME},REFS-set(order)
     R.ix={p:i for i,p in enumerate(order)}; R.ix[ME]=len(order); build(); body=b''; n=0

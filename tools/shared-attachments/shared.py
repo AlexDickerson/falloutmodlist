@@ -29,7 +29,7 @@ for k,m in ZD:
 RAIL={('aac_honeybadger.esp','ap_gun_Scope'):(.27,8.5,6.78),('combinedarmsexpack.esp','ap_gun_Scope'):(0,5.0,6.30),('mk18.esp','ap_MK18_Scope'):(.26,8.0,6.70),
 ('mw1mike4.esp','ap_MWIMike4_Scope'):(.38,3.7,6.25),('mwiim4.esp','ap_MWIIM4_Scope'):(.36,8.0,6.27),('mwiiiacharlie.esp','ap_MWIIIacharlie_Scope'):(.37,9.3,7.63),
 ('mwiistango25.esp','ap_MWIIstango25_Scope'):(.37,4.8,6.27),('mwiistango25.esp','ap_MWIIstango25_ScopeI'):(.37,5.6,7.02),
-('ru556.esp','ap_RU556_Scope'):(.28,7.6,6.72),('tactical acr.esp','ap_ACR_Sight'):(.27,8.2,7.40),('wzxm4.esp','ap_WZXM4_Scope'):(.28,6.8,6.70),('wzxm4.esp','ap_M16_WZXM4_Scope'):(.28,6.8,9.80)}
+('ru556.esp','ap_RU556_Scope'):(.28,7.6,6.72),('tactical acr.esp','ap_ACR_Sight'):(.27,8.2,7.40),('wzxm4.esp','ap_WZXM4_Scope'):(.28,6.8,6.70),('wzxm4.esp','ap_M16_WZXM4_Scope'):(.28,6.8,7.2)}
 THREAD={'aac_honeybadger.esp':(.27,21.6,4.39),'bo24coslo.esp':(.65,40.1,5.5),'combinedarmsexpack.esp':(0,0,0),'mk18.esp':(.26,30.76,4.43),'mw1mike4.esp':(.61,32.95,3.89),
 'mwiiiacharlie.esp':(.67,46.69,4.25),'mwiim4.esp':(.6,35.3,3.97),'mwiistango25.esp':(.69,47.12,3.79),'ru556.esp':(.28,28.06,4.47),'tactical acr.esp':(.27,30.53,4.42),'wzxm4.esp':(.52,30.85,4.34)}
 SUPONLY={'ru556.esp'}   # its barrels end in a fixed flash hider that only a suppressor covers
