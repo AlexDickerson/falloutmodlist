@@ -14,8 +14,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--plugin", required=True)
-    ap.add_argument("--models", nargs="+", required=True)
-    ap.add_argument("--list", required=True)
+    ap.add_argument("--models", nargs="+", default=[])
+    ap.add_argument("--list")
+    ap.add_argument("--places", help="scopes.json, instead of --models and --list")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     if os.path.exists(a.out):
@@ -28,7 +29,7 @@ def main():
         subprocess.run([sys.executable, "-B", os.path.join(HERE, script), *args], check=True)
     run("lens_model.py", os.path.join(shape, "IronManLens.nif"))
     run("reticle.py", os.path.join(a.out, "Textures", "TTS", "Reticle"))
-    run("settings.py", "--models", *a.models, "--list", a.list, "--out",
+    run("settings.py", *(["--places", a.places] if a.places else ["--models", *a.models, "--list", a.list]), "--out",
         os.path.join(a.out, "F4SE", "Plugins", "TrueThroughScope", "WeaponConfigs"))
 
 
