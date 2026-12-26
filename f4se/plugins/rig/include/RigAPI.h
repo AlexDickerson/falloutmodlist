@@ -14,6 +14,15 @@ namespace RigAPI
 	// Opens the rig screen once the game runs again. Close your own panel first. Main thread.
 	using Open = void (*)();
 
+	// The rig screen's data as JSON, as showRig in views/Rig/rig.js reads it. The text is only valid during a_receive, which
+	// runs before this returns. False, without a call, if there is nothing to show. Main thread.
+	using State = bool (*)(void (*a_receive)(void* a_context, const char* a_json), void* a_context);
+
+	// One change, by the name and text that rig.js sends to the game: "gamePouch", "gameAid", "gameAdd", "gameRemove" or
+	// "gameWear". False if there is no such command. A change that isn't possible, such as in a fight, is left out silently, so
+	// ask for the state afterwards. After "gameWear" ask once more 0.4 seconds later, when the game has put it on. Main thread.
+	using Command = bool (*)(const char* a_name, const char* a_text);
+
 	template <class F>
 	F Request(const char* a_name)
 	{
@@ -22,5 +31,7 @@ namespace RigAPI
 	}
 
 	inline Magazines RequestMagazines() { return Request<Magazines>("Rig_Magazines"); }
+	inline State     RequestState() { return Request<State>("Rig_State"); }
+	inline Command   RequestCommand() { return Request<Command>("Rig_Command"); }
 	inline Open      RequestOpen() { return Request<Open>("Rig_Open"); }
 }

@@ -6,7 +6,7 @@ import contextlib
 import re
 
 from checks import M4, RIFLE_AMMO, Wrong, check, wrong_item
-from session import MENUS, CantTell
+from session import HOME, MENUS, OPEN, CantTell
 
 MENUS.add("PowerArmorHUDMenu")      # the game keeps it open after someone has been in a suit once, and it takes no keys
 
@@ -74,10 +74,11 @@ def switch(game, wanted, *steps, script):
 
 @contextlib.contextmanager
 def in_suit(game):
-    """Gets into a suit that stands next to the player, and out again. Gives a list with what went differently."""
+    """Gets into a suit two meters in front of the player, and out again. Activating one that stands on top of the player does nothing. Gives a list with what went differently."""
     suit = game.form(*SUIT)
     notes = []
-    game.run(f"{suit}.enable", "!wait 0.5", f"{suit}.moveto player", "!wait 2")
+    game.ready(OPEN)
+    game.run(f"{suit}.enable", "!wait 0.5", f"{suit}.moveto player", f"player.setpos x {HOME[0] - 140}", f"player.setangle z {OPEN}", "!wait 2")
     try:
         notes.append(switch(game, True, f"{suit}.activate player", script=f'player.cf "Actor.SwitchToPowerArmor" {suit}'))
         yield notes

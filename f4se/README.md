@@ -16,6 +16,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [bullet-time](plugins/bullet-time) | Hold a key while aiming to slow time, by an amount that depends on the type of gun | Not yet, waits for a game test |
 | [critical-hits](plugins/critical-hits) | Any hit can be critical, by a chance from Luck, the weapon, perks and items. The effect depends on the type of gun, such as stagger or suppression | Not yet, waits for a game test |
 | [gun-noise](plugins/gun-noise) | How far enemies hear a shot depends on the suppressor and the loaded round | Not yet, waits for a game test |
+| [distant-gunfire](plugins/distant-gunfire) | Rapid gunfire far away keeps its full volume when sound takes time to travel. Goes with the gunfire echo ESP | Not yet, waits for a game test |
 | [enemy-awareness](plugins/enemy-awareness) | Each enemy knows only what it saw, heard or was told about where you are, and has to shout to tell the others | Not yet, waits for a game test |
 | [magazines](plugins/magazines) | During a fight, reloads swap magazines that keep their remaining rounds. Loose ammo stays the only item | Not yet, the icons on the ammo counter wait for a game test |
 | [rig](plugins/rig) | A worn chest rig decides how many magazines, Stimpaks and consumables the player can reach in a fight, with a screen for its pouches | Not yet, waits for a game test |
@@ -51,6 +52,7 @@ Create `plugins/<name>/xmake.lua` and `plugins/<name>/src/`, using console-bridg
 - Put only library headers in `pch.h`. Every edit to it costs a full build.
 - Export `F4SEPlugin_Query` as well as `F4SEPlugin_Load`. F4SE 0.6.23 ignores a DLL without both, and the CommonLibF4 template only has the second.
 - Refuse any runtime other than 1.10.163.
+- F4SE sometimes runs a task on a thread that isn't the game's, and changing the game from there can crash or freeze it. Queue tasks with `GameThread::AddTask` from `shared/GameThread.h`: it logs, in lines starting with `thread check:`, how often each piece of work ran elsewhere. It doesn't move the work yet. The thread that loads the plugins can also be another one, so don't take its number for the game's.
 - In CommonLibF4's `IDs.h`, the first number of each `VariantID` is the 1.10.163 one.
 - Check a new address against the [F4SE 0.6.23 source](https://github.com/ianpatt/f4se/tree/ea143b5) or a disassembly before calling it. A wrong one crashes the game.
 - Check a class member the same way before using it, especially one behind a `std::function`. The game's takes 0x20 bytes, today's compiler makes it 0x40, so CommonLibF4 puts everything after it too far on. `ActorValueInfo` is wrong from `formEditorID` onward.
