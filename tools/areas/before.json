@@ -1,6 +1,6 @@
 [
- {"item": "areas-before", "subject": "street", "visit": "SanctuaryExt", "screen": ["tm", "tcl", "player.setpos x -80768", "player.setpos y 88175", "player.setpos z 7740", "tcl", "player.setangle x 0", "player.setangle z 135", "!wait 5"], "after": ["tm"]},
- {"item": "areas-before", "subject": "vault-111", "visit": "SanctuaryExt", "screen": ["tm", "tcl", "player.setpos x -89272", "player.setpos y 91369", "player.setpos z 8925", "tcl", "player.setangle x 0", "player.setangle z 135", "!wait 5"], "after": ["tm"]},
- {"item": "areas-before", "subject": "hilltop", "visit": "SanctuaryExt", "screen": ["tm", "tcl", "player.setpos x -92276", "player.setpos y 86260", "player.setpos z 9436", "tcl", "player.setangle x 0", "player.setangle z 137", "!wait 5"], "after": ["tm"]},
- {"item": "areas-before", "subject": "bridge", "visit": "SanctuaryExt", "screen": ["tm", "tcl", "player.setpos x -76500", "player.setpos y 85200", "player.setpos z 7260", "tcl", "player.setangle x 0", "player.setangle z 130", "!wait 5"], "after": ["tm"]}
+ {"item": "areas-before", "subject": "road", "visit": "SanctuaryExt", "screen": ["tm", "tcl", "player.setpos x -72180", "player.setpos y 84084", "player.setpos z 7620", "tcl", "player.setangle x 0", "player.setangle z 144", "!wait 5"], "after": ["tm"]},
+ {"item": "areas-before", "subject": "hill", "visit": "SanctuaryExt", "screen": ["tm", "tcl", "player.setpos x -90612", "player.setpos y 89716", "player.setpos z 9110", "tcl", "player.setangle x 0", "player.setangle z 140", "!wait 5"], "after": ["tm"]},
+ {"item": "areas-before", "subject": "above-street", "visit": "SanctuaryExt", "screen": ["tm", "tcl", "player.setpos x -80768", "player.setpos y 88175", "player.setpos z 9150", "player.setangle x 0", "player.setangle z 143", "!wait 5"], "after": ["tm", "tcl"]},
+ {"item": "areas-before", "subject": "above-hill", "visit": "SanctuaryExt", "screen": ["tm", "tcl", "player.setpos x -90612", "player.setpos y 89716", "player.setpos z 10500", "player.setangle x 0", "player.setangle z 140", "!wait 5"], "after": ["tm", "tcl"]}
 ]

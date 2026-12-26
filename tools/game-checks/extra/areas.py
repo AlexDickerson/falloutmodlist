@@ -15,8 +15,10 @@ from session import CantTell
 
 ENTER, ESCAPE, DOWN = 13, 27, 40
 CLEAR = "Fallout4.esm", "02B52A"
-# x, y, height and heading. The same places as tools/areas/before.json, which shows them without the plugin.
-VIEWS = {"street": (-80768, 88175, 7740, 135), "vault-111": (-89272, 91369, 8925, 135), "hilltop": (-92276, 86260, 9436, 137), "bridge": (-76500, 85200, 7260, 130)}
+# x, y, height, heading and whether the player floats there, above the trees. They look toward Corvega and downtown, from where the
+# land hides them least. The same places as tools/areas/before.json, which shows them without the plugin.
+VIEWS = {"road": (-72180, 84084, 7620, 144, False), "hill": (-90612, 89716, 9110, 140, False),
+         "above-street": (-80768, 88175, 9150, 143, True), "above-hill": (-90612, 89716, 10500, 140, True)}
 ROAD = (-75090, 82362, 7510, 151)       # 700 units inside the edge, facing out
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
 swap = {"steps": 3, "door": True}
@@ -94,9 +96,10 @@ def go(game, cell):
     game.run("!wait 4", f"fw {game.form(*CLEAR)}", "set gamehour to 12", "!wait 2")
 
 
-def stand(game, place):
+def stand(game, place, floating=False):
+    """Someone who floats needs a "tcl" afterwards."""
     x, y, z, heading = place
-    game.run("tcl", f"player.setpos x {x}", f"player.setpos y {y}", f"player.setpos z {z}", "tcl", "player.setangle x 0", f"player.setangle z {heading}", "!wait 5")
+    game.run("tcl", f"player.setpos x {x}", f"player.setpos y {y}", f"player.setpos z {z}", *([] if floating else ["tcl"]), "player.setangle x 0", f"player.setangle z {heading}", "!wait 5")
 
 
 @check("areas-view", group="areas", left="Whether the view out of Sanctuary looks like open country.")
@@ -104,9 +107,11 @@ def view(game, kit):
     go(game, "SanctuaryExt")
     game.run("tm")
     try:
-        for name, place in VIEWS.items():
-            stand(game, place)
+        for name, (*place, floating) in VIEWS.items():
+            stand(game, place, floating)
             picture(game, name)
+            if floating:
+                game.run("tcl")
     finally:
         game.run("tm")
     found = said(game, r"(\d+) of (\d+) blocks of distant objects are hidden")
