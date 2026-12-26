@@ -510,14 +510,20 @@ namespace
 			pouchItem ? a_player.GetInventoryObjectCount(pouchItem) : 0, rig ? Rules::Added(rig->layout, setup) : 0, carriedAid);
 	}
 
+	// The game may be paused, and then PlayerUpdate doesn't look at the player.
+	std::string State(RE::PlayerCharacter& a_player)
+	{
+		Apply(a_player, LookAt(a_player));
+		return BuildJson(a_player);
+	}
+
 	void Send()
 	{
 		const auto player = RE::PlayerCharacter::GetSingleton();
 		if (!player || !open || !prisma->IsValid(view)) {
 			return;
 		}
-		Apply(*player, LookAt(*player));  // the game is paused, so PlayerUpdate doesn't do it
-		const auto json = BuildJson(*player);
+		const auto json = State(*player);
 		prisma->InteropCall(view, "showRig", json.c_str());
 		REX::INFO("sent {} bytes: {}", json.size(), json.substr(0, 1500));
 	}
@@ -541,9 +547,6 @@ namespace
 	template <class F>
 	void Change(const char* a_what, F a_change)
 	{
-		if (!open) {
-			return;
-		}
 		bool done = false;
 		{
 			const std::scoped_lock lock{ mutex };
@@ -629,7 +632,7 @@ namespace
 	{
 		std::array<std::uint32_t, 1> form;
 		const auto                   player = RE::PlayerCharacter::GetSingleton();
-		if (!open || !player || !a_text || !ParseNumbers(a_text, form)) {
+		if (!player || !a_text || !ParseNumbers(a_text, form)) {
 			return;
 		}
 		if (const auto rig = FindRig(form[0]); rig && !InFight()) {
@@ -638,16 +641,23 @@ namespace
 		Send();
 	}
 
+	// What our page and the inventory panel can ask for.
+	struct Command
+	{
+		const char* name;
+		void (*run)(const char*, void*);
+	};
+	constexpr std::array COMMANDS{ Command{ "gamePouch", OnPouch }, Command{ "gameAid", OnAid }, Command{ "gameAdd", OnAdd },
+		Command{ "gameRemove", OnRemove }, Command{ "gameWear", OnWear } };
+
 	void OnPageReady(PrismaView a_view)
 	{
 		prisma->RegisterConsoleCallback(a_view, [](PrismaView, PRISMA_UI_API::ConsoleMessageLevel, const char* a_message) {
 			REX::INFO("page: {}", a_message ? a_message : "");
 		});
-		prisma->BindGameThreadUIEvent(a_view, "gamePouch", OnPouch, nullptr);
-		prisma->BindGameThreadUIEvent(a_view, "gameAid", OnAid, nullptr);
-		prisma->BindGameThreadUIEvent(a_view, "gameAdd", OnAdd, nullptr);
-		prisma->BindGameThreadUIEvent(a_view, "gameRemove", OnRemove, nullptr);
-		prisma->BindGameThreadUIEvent(a_view, "gameWear", OnWear, nullptr);
+		for (const auto& command : COMMANDS) {
+			prisma->BindGameThreadUIEvent(a_view, command.name, command.run, nullptr);
+		}
 		prisma->BindGameThreadUIEvent(a_view, "gameRefresh", [](const char*, void*) { Send(); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
 		pageReady = true;
@@ -1041,6 +1051,26 @@ extern "C" __declspec(dllexport) std::int32_t Rig_Magazines(std::uint32_t a_weap
 		return -1;
 	}
 	return static_cast<std::int32_t>(Rules::Magazines(worn ? &SetupOf(*worn) : nullptr, guns, a_weapon, a_capacity));
+}
+
+extern "C" __declspec(dllexport) bool Rig_State(void (*a_receive)(void* a_context, const char* a_json), void* a_context)
+{
+	const auto player = RE::PlayerCharacter::GetSingleton();
+	if (!inGame || !player || !a_receive || rigs.empty()) {
+		return false;
+	}
+	a_receive(a_context, State(*player).c_str());
+	return true;
+}
+
+extern "C" __declspec(dllexport) bool Rig_Command(const char* a_name, const char* a_text)
+{
+	const auto command = a_name ? std::ranges::find(COMMANDS, std::string_view{ a_name }, [](const Command& a_command) { return std::string_view{ a_command.name }; }) : COMMANDS.end();
+	if (!inGame || command == COMMANDS.end()) {
+		return false;
+	}
+	command->run(a_text, nullptr);
+	return true;
 }
 
 extern "C" __declspec(dllexport) void Rig_Open()

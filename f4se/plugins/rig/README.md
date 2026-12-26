@@ -39,6 +39,6 @@ Holding the throw key asks whether the player can throw now (150410, `+0xA8`), a
 
 What is left on the rig is counted by how many of the item leave the inventory. The setups, what is left and whether a fight is on follow the save game.
 
-`include/RigAPI.h` lets Magazines ask for a gun's number of magazines, and the inventory panel open the screen. The rig asks the inventory panel for the guns in the weapon slots (0.9.0 or newer), and Magazines which guns load without magazines (0.4.0 or newer). Without the inventory panel or with its slots off, Magazines goes by its own ini.
+`include/RigAPI.h` lets Magazines ask for a gun's number of magazines, and the inventory panel open the screen or show the rig itself: it hands out the screen's data and takes its changes. The rig asks the inventory panel for the guns in the weapon slots (0.9.0 or newer), and Magazines which guns load without magazines (0.4.0 or newer). Without the inventory panel or with its slots off, Magazines goes by its own ini.
 
 Needs PrismaUI F4 and Address Library. The log is `Rig.log` in the F4SE log folder. `src/PrismaUI_F4_API.h` and the font are as in the [inventory panel](../field-inventory).
