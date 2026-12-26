@@ -1,6 +1,8 @@
 #include "Probe.h"
 
 #include "Console.h"
+#include "Items.h"
+#include "Order.h"
 #include "Presses.h"
 
 #include <charconv>
@@ -11,6 +13,7 @@
 #include <numbers>
 #include <optional>
 #include <thread>
+#include <tuple>
 
 namespace Probe
 {
@@ -91,6 +94,7 @@ namespace Probe
 		};
 		using MenuInput = Input<0>;
 		using PlayerInput = Input<1>;
+		using CameraInput = Input<2>;  // takes the key for the view and the zoom
 
 		std::string Press(const Presses::Order& a_order)
 		{
@@ -99,6 +103,7 @@ namespace Probe
 			std::call_once(once, []() {
 				MenuInput::Install(RE::VTABLE::MenuControls[0]);
 				PlayerInput::Install(RE::VTABLE::PlayerControls[0]);
+				CameraInput::Install(RE::VTABLE::PlayerCamera[1]);
 			});
 			const auto add = [&]<class T>(T) {
 				const std::scoped_lock lock{ T::mutex };
@@ -106,6 +111,7 @@ namespace Probe
 			};
 			add(MenuInput{});
 			add(PlayerInput{});
+			add(CameraInput{});
 			return "pressed";
 		}
 
@@ -288,7 +294,7 @@ namespace Probe
 
 	bool IsProbe(const std::string& a_command) { return a_command.starts_with('!'); }
 
-	Mailbox::Result Run(const std::string& a_command)
+	Mailbox::Result Run(const std::string& a_command, const std::filesystem::path& a_pictures)
 	{
 		Mailbox::Result  result{ .command = a_command };
 		std::string_view text{ a_command };
@@ -322,8 +328,14 @@ namespace Probe
 			} else {
 				result.error = "!press needs buttons and seconds, such as !press Forward+Sprint 3";
 			}
+		} else if (verb == "item" || verb == "render" || verb == "roll") {
+			auto [request, error] = Order::Parse(rest);
+			if (error.empty()) {
+				std::tie(result.output, error) = verb == "item" ? Items::Describe(request) : verb == "render" ? Items::Render(request, a_pictures) : Items::Roll(request);
+			}
+			result.error = std::move(error);
 		} else {
-			result.error = "there are only !press, !wait, !state, !aim, !id and !actors";
+			result.error = "there are only !press, !wait, !state, !aim, !id, !actors, !item, !render and !roll";
 		}
 		return result;
 	}

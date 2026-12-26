@@ -29,7 +29,7 @@ namespace
 		return std::filesystem::path(documents) / "My Games" / F4SE::GetSaveFolderName() / "F4SE" / Startup::CopyFolder() / "ConsoleBridge";
 	}
 
-	void Serve(Mailbox::Box a_box)
+	void Serve(Mailbox::Box a_box, std::filesystem::path a_pictures)
 	{
 		while (true) {
 			try {
@@ -37,7 +37,7 @@ namespace
 					std::vector<Mailbox::Result> results;
 					for (const auto& command : request->commands) {
 						REX::INFO("{}: {}", request->id, command);
-						results.push_back(Probe::IsProbe(command) ? Probe::Run(command) : Console::Run(command));
+						results.push_back(Probe::IsProbe(command) ? Probe::Run(command, a_pictures) : Console::Run(command));
 					}
 					a_box.Finish(*request, results);
 				}
@@ -67,7 +67,7 @@ namespace
 			box.Open();
 			Console::HookPlayer();
 			box.SetReady(F4SE::GetRuntimeVersion().string());
-			std::thread(Serve, std::move(box)).detach();
+			std::thread(Serve, std::move(box), *folder / "pictures").detach();
 			REX::INFO("accepting requests");
 		} catch (const std::exception& error) {
 			REX::ERROR("could not start: {}", error.what());
