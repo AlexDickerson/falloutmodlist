@@ -1,7 +1,0 @@
-record	zoom	guns	name
-9x39project.esp:0008A0	1.1	AS Val, VSS Vintorez	ZM_9x39
-folon_bren.esp:000015	1.1	Bren Mk1	ZM_Bren
-g3family.esp:000FF2	1.1	HK G3	ZM_G3F
-ru556.esp:000F9B	1.1	SR-556	ZM_RU556
-svd.esp:000015	1.1	SVD	ZM_SVD
-zenit.esp:00006D	1.1	AK-12, AK-74M, AKM	ZM_AK74

@@ -3,7 +3,8 @@
 usage: build.py <plugins folder> <base game folder> <output folder>
 
 The plugins folder is a copy of the live list's plugins, with plugins.txt and loadorder.txt. The base game folder holds
-the masters. Every record is a copy of the one that wins in the load order, so put the plugin after all of its sources.
+the masters; its subfolder "strings" the text files of localized ones (dlccoast_en.strings, dlccoast_en.dlstrings).
+Every record is a copy of the one that wins in the load order, so put the plugin after all of its sources.
 """
 import csv
 import hashlib
@@ -33,6 +34,14 @@ def load_order(plugins, base):
         print("not in the copy, so not looked at:", *missing)
     out = [esp.Plugin(os.path.join(base, n), n) for n in BASE if os.path.exists(os.path.join(base, n))]
     out += [esp.Plugin(files[n.lower()], n) for n in names if n.lower() in files and n not in BASE]
+    for plugin in out:
+        if plugin.localized:                    # names and descriptions are in separate files
+            plugin.strings = {}
+            for kind in ("strings", "dlstrings"):
+                path = os.path.join(base, "strings", f"{os.path.splitext(plugin.name)[0].lower()}_en.{kind}")
+                if os.path.exists(path):
+                    with open(path, "rb") as f:
+                        plugin.strings.update(esp.string_table(f.read(), kind != "strings"))
     return sorted(out, key=lambda p: not p.esm)
 
 
@@ -95,7 +104,11 @@ class Writer:
         out = b""
         for sig, data in esp.subs(body):
             if sig in ("FULL", "DESC"):
-                data = plugin.text(data).encode("cp1252") + b"\0" if plugin.localized else data
+                if plugin.localized:
+                    text = plugin.text(data)
+                    if any(data) and not text:
+                        raise SystemExit(f"no text for {key}: put {plugin.name}'s string files in the base folder's strings")
+                    data = text.encode("cp1252") + b"\0"
             elif sig in FORMS:
                 data = self.forms(plugin, data)
             elif sig == "DATA":
@@ -103,22 +116,9 @@ class Writer:
             elif sig not in PLAIN:
                 raise SystemExit(f"unknown field {sig}")
             out += field(sig, data)
-        return self.record(b"OMOD", key, flags, out)
-
-    def zoom(self, key, plugin, flags, body, zoom):
-        out = b""
-        for sig, data in esp.subs(body):
-            if sig == "GNAM":                   # zoom, overlay, image space, camera offset
-                data = struct.pack("<f", zoom) + data[4:8] + self.form(plugin, data[8:12]) + data[12:]
-            elif sig != "EDID":
-                raise SystemExit(f"unknown field {sig}")
-            out += field(sig, data)
-        return self.record(b"ZOOM", key, flags, out)
-
-    def record(self, sig, key, flags, out):
         self.masters.add(key[0])
         form = (self.index[key[0]] << 24 if self.index else 0) | key[1]
-        return sig + struct.pack("<IIIIHH", len(out), flags & ~0x40000, form, 0, 131, 0) + out
+        return b"OMOD" + struct.pack("<IIIIHH", len(out), flags & ~0x40000, form, 0, 131, 0) + out
 
 
 def table(name, column):
@@ -129,10 +129,6 @@ def table(name, column):
     return out
 
 
-def group(sig, records):
-    return b"GRUP" + struct.pack("<I", 24 + len(records)) + sig + bytes(12) + records if records else b""
-
-
 def main():
     plugins, base, out = sys.argv[1:4]
     moves = {}
@@ -140,36 +136,32 @@ def main():
         moves[key] = {OFFSET[a]: float(row[a]) for a in OFFSET if float(row[a])}
         if row["zoom"]:
             moves[key][ZOOM] = float(row["zoom"])
-    zooms = {key: float(row["zoom"]) for key, row in table("zooms.tsv", "record").items()}
-    order, win, view = load_order(plugins, base), {}, {}
+    order, win = load_order(plugins, base), {}
     for plugin in order:
-        for _, form, flags, at, size in plugin.records({"OMOD", "ZOOM"}):
+        for _, form, flags, at, size in plugin.records({"OMOD"}):
             key = plugin.key(form)
             if key in moves:
                 win[key] = plugin, flags, plugin.data(flags, at, size)
-            elif key in zooms:
-                view[key] = plugin, flags, plugin.data(flags, at, size)
-    missing = set(moves) - set(win) | set(zooms) - set(view)
+    missing = set(moves) - set(win)
     if missing:
-        raise SystemExit(f"records not found: {sorted(missing)}")
+        raise SystemExit(f"parts not found: {sorted(missing)}")
     w = Writer()
-    build = lambda: (group(b"ZOOM", b"".join(w.zoom(k, *view[k], zooms[k]) for k in sorted(view)))
-                     + group(b"OMOD", b"".join(w.part(k, *win[k], moves[k]) for k in sorted(win))))
+    build = lambda: b"".join(w.part(k, *win[k], moves[k]) for k in sorted(win))
     build()                                     # finds the masters
     masters = [p for p in order if p.name.lower() in w.masters]
     if len(masters) != len(w.masters):
         raise SystemExit("a master is missing")
     w.index = {p.name.lower(): i for i, p in enumerate(masters)}
-    groups = build()
-    head = field("HEDR", struct.pack("<fII", 1.0, len(win) + len(view) + bool(win) + bool(view), 0x800)) + field("CNAM", b"Iron Man\0")
+    parts = build()
+    head = field("HEDR", struct.pack("<fII", 1.0, len(win) + 1, 0x800)) + field("CNAM", b"Iron Man\0")
     head += b"".join(field("MAST", p.display.encode() + b"\0") + field("DATA", bytes(8)) for p in masters)
     data = b"TES4" + struct.pack("<IIIIHH", len(head), 0x200, 0, 0, 131, 0) + head
-    data += groups
+    data += b"GRUP" + struct.pack("<I", 24 + len(parts)) + b"OMOD" + bytes(12) + parts
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, NAME), "wb") as f:
         f.write(data)
-    print(NAME, len(data), hashlib.md5(data).hexdigest(), f"{len(win)} parts, {len(view)} zoom records, {len(masters)} masters")
-    print("sources:", *sorted({v[0].name for v in [*win.values(), *view.values()]}))
+    print(NAME, len(data), hashlib.md5(data).hexdigest(), f"{len(win)} parts, {len(masters)} masters")
+    print("sources:", *sorted({v[0].name for v in win.values()}))
 
 
 if __name__ == "__main__":

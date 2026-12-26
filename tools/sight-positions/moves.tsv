@@ -1,8 +1,12 @@
 part	x	y	z	zoom	gun	name
 22pack.esp:000099	0	-8	0		Ruger MK III	mod_22Pistol_Scope_SightsIron
+9x39project.esp:000816	0	0	0	1.1	VSS Vintorez	mod_9x39_VSS_IronSight_Glow
+9x39project.esp:000819	0	0	0	1.1	AS Val	mod_9x39_VAL_IronSight_Glow
 9x39project.esp:00083D	0	6.1	0		AS Val	mod_9x39_VAL_Attachments_Barska
 9x39project.esp:000889	0	6.1	0		VSS Vintorez	mod_9x39_VSS_Attachments_Barska
 9x39project.esp:0008A2	0	-5.3	0		VSS Vintorez	mod_9x39_VSS_Attachments_EKP
+9x39project.esp:0008BE	0	0	0	1.1	VSS Vintorez	mod_9x39_VSS_IronSight
+9x39project.esp:0008C1	0	0	0	1.1	AS Val	mod_9x39_VAL_IronSight
 9x39project.esp:0008DA	0	-5.3	0		AS Val	mod_9x39_VAL_Attachments_EKP
 [cod]bo6_aeasy.esp:000009	0	8.02	0		AEK-973	[Sights] Standard
 [cod]bo6_aeasy.esp:0000EF	0	-5.09	0		AEK-973	[Sights] Pinpoint Hybrid
@@ -93,8 +97,8 @@ cwcalico.esp:000752	0	8.9	0		Calico M100	00CWmod_Calico_Scope_SightDot
 cwcalico.esp:000753	0	8.6	0		Calico M100	00CWmod_Calico_Scope_SightHolo
 cwm82.esp:00067D	0	3.83	0		Barret M82A1	00CWmod_M82_Scope_SightsIron
 cwm82.esp:000D74	0	3.83	0		Barret M82A1	00CWmod_M82_Scope_SightsIronGlow
-cwmakeshiftscoutrifle.esp:00080C	0	13.3	0		Handmade Scout Rifle	00CWmod_MakeScout_Scope_SightsIron
-cwmakeshiftscoutrifle.esp:00080D	0	13.3	0		Handmade Scout Rifle	00CWmod_MakeScout_Scope_SightsIronGlow
+cwmakeshiftscoutrifle.esp:00080C	0	4.4	0		Handmade Scout Rifle	00CWmod_MakeScout_Scope_SightsIron
+cwmakeshiftscoutrifle.esp:00080D	0	4.4	0		Handmade Scout Rifle	00CWmod_MakeScout_Scope_SightsIronGlow
 cwplasmadefender.esp:0009D7	0	-8	0		Glock 86	00CWmod_PlasDef_Scope_SightsIron
 cwplasmadefender.esp:0009D8	0	-8	0		Glock 86	00CWmod_PlasDef_Scope_SightsIronGlow
 cwraffica.esp:0000F8	0	-8	0		Beretta 93R	00CWmod_B93R_Scope_SightDotBig
@@ -189,10 +193,9 @@ f2000.esp:000099	0	6.7	0		FN F2000	mod_F2000_Scope_Deltapoint
 f4cw10mmsmg.esp:000F9E	0	-5.2	0		HK MP9	mod_CW10mmSMG_Scope_SightsIron
 f4nvservicerifleredux.esp:00089C	0	1.76	0		Colt Model 715, Handmade Gauss Rifle	01F4NV_mod_ServiceRifle_Scope_SightsIron
 f4nvservicerifleredux.esp:0009AB	0	2.05	0		Colt Model 715-P	01F4NV_mod_ServiceRifle_Scope_MarksmanSightsIron
-folon_bren.esp:000009	0	5.13	0		Bren Mk1	mod_Bren_Scope_SightsGlow
-folon_bren.esp:00001F	0	5.13	0		Bren Mk1	mod_Bren_Scope_SightsIron
-folon_bren_addon.esp:000816	0	-6.83	0		Bren Mk1	mod_Bren_Scope_SightsRearIron
+folon_bren_addon.esp:000816	0	-1.7	0	1.1	Bren Mk1	mod_Bren_Scope_SightsRearIron
 g36complex.esp:000006	0	1.14	0	1.3	HK G36	mod_HuK_G36_Attachments_IronSight_KAC
+g3family.esp:000FC8	0	0	0	1.1	HK G3	mod_g3f_RailNo
 giat_famas.esp:0000D5	0	3.62	0		FAMAS	mod_GIAT_FAMAS_RailScope_None
 greasegunsmg.esp:000805	0	4.74	0		M3 Grease Gun	mod_GreaseGun_Scope_SightsIron
 huntingshotgun.esp:00081F	0	-4.24	0		Remington 870	mod_HuntingShotgun_Scope_SightsRing
@@ -243,7 +246,7 @@ ppsh-41.esp:000904	0	8.8	0		PPSh-41	mod_Sight_SRS02
 ppsh-41.esp:000905	0	7.1	0		PPSh-41	mod_Sight_UltraShot
 pulsecarbine.esp:00000A	0	11.58	0		Institute Pulse Carbine	mod_pulsecarbine_Scope_SightsIron
 pulsecarbine.esp:000010	0	9.32	0		Institute Pulse Carbine	mod_pulsecarbine_Scope_SightReflex
-ru556.esp:000810	0	4.19	0		SR-556	mod_RU556_IronSight
+ru556.esp:000810	0	4.19	0	1.1	SR-556	mod_RU556_IronSight
 sidearms of the wasteland.esp:0000AE	0	-8	0		Glock 85	ColtClassicPlasma_Scope_ironsights
 sigsauerp320.esp:0000AF	0	0	1.01		SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_1PRO
 sigsauerp320.esp:0000B0	0	0	1.01		SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_1PRO_FDE
@@ -280,6 +283,7 @@ suomipp.esp:000905	0	6.21	0		Suomi KP-31	mod_Sight_UltraShot
 suomipp.esp:00090E	0	7.02	0		Suomi KP-31	mod_Sight_Eotech
 suomipp.esp:000916	0	6.75	0		Suomi KP-31	mod_Sight_Kobra
 suomipp.esp:000917	0	7.08	0		Suomi KP-31	mod_Sight_OKP7
+svd.esp:000008	0	0	0	1.1	SVD	mod_SVD_Sight_DovetailRail_None
 t6m_expressrifle.esp:000822	0	0	0	1.1	Express Shotgun, Springfield model 1910	T6M_mod_ExpressRifle_Scope_SightsIron
 t6m_payloadrifle.esp:000626	0	-6.44	0		XM197 Anti-Materiel Rifle	mod_PayloadRifle_Scope_SightsGunnerGlow
 t6m_payloadrifle.esp:000710	0	-4.76	0		XM197 Anti-Materiel Rifle	mod_PayloadRifle_Scope_SightsGunnerIron
@@ -316,5 +320,5 @@ wzxm4.esp:00000C	0	0	0	1.1	Colt Commando, Mk 18	OPTICIronsightsDUPLICATE001
 wzxm4.esp:0001AF	0	0	0	1.1	CAR-15, M16A1, M16A2, M16K	M16OPTICIronsightsDUPLICATE002
 zenit.esp:000159	0	0	2.82		AK-12, AKM	mod_AK_Scope_Pilad_Handguard
 zenit.esp:00015A	0	0	2.42		AK-12, AKM	mod_AK_Scope_Pilad_Handguard_Ultimak
-zenit.esp:000269	0	3.41	0		AK-12	mod_AK12_IronSight
-zenit.esp:00038A	0	9	0		AK-74M	mod_AK_IronSight
+zenit.esp:000269	0	3.41	0	1.1	AK-12	mod_AK12_IronSight
+zenit.esp:00038A	0	9	0	1.1	AK-74M	mod_AK_IronSight
