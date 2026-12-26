@@ -15,9 +15,13 @@ from session import OPEN, CantTell
 
 PLUGIN = "IronManSuits.esp"
 IDS = json.loads((Path(__file__).parents[2] / "suits" / "ids.json").read_text(encoding="utf-8"))
-LEATHER, RECON = (f"{IDS['main ARMO'][n]:06X}" for n in ("LeatherArmor", "BoSReconArmor"))
+LEATHER, RECON, METAL, COMBAT, IEX = (f"{IDS['main ARMO'][n]:06X}" for n in ("LeatherArmor", "BoSReconArmor", "MetalArmor", "CombatArmor", "IEXExpeditionSuit"))
 HEAVY_ARM, WHITE_LEGS = ["LeatherArmor_Left Arm_Heavy"], ["LeatherArmor_Left Leg_White", "LeatherArmor_Right Leg_White"]
 RADIO, NO_RADIO = ["BoSReconArmor_Radio_Radio"], ["BoSReconArmor_Radio_None"]
+MIXED_METAL = ["MetalArmor_Torso_Heavy", "MetalArmor_Torso_Shadowed", "MetalArmor_Right Arm_Polished"]
+MIXED_COMBAT = ["CombatArmor_Left Arm_Heavy", "CombatArmor_Left Arm_Shadowed", "CombatArmor_Torso_Polymer"]
+SHORT_COAT, OFFICER = ["BoSReconArmor_Coat_Short Coat"], ["BoSReconArmor_Color_Officer"]
+OPEN_JACKET = ["IEXExpeditionSuit_Jacket_Open Jacket", "IEXExpeditionSuit_T-Shirt_T-Shirt", "IEXExpeditionSuit_Color_Modern Institute", "IEXExpeditionSuit_Belt_Belt"]
 faulty = {"parts": False}
 
 
@@ -122,7 +126,10 @@ def limbs(game, kit):
 @check("suit-looks", fault=no_parts, left="Whether they look right, on the pictures.")
 def looks(game, kit):
     series = [("leather-1-light", LEATHER, []), ("leather-2-heavy-shoulder", LEATHER, HEAVY_ARM), ("leather-3-heavy-shoulder-white-legs", LEATHER, HEAVY_ARM + WHITE_LEGS),
-              ("recon-1-no-radio", RECON, NO_RADIO), ("recon-2-radio", RECON, RADIO)]
+              ("recon-1-no-radio", RECON, NO_RADIO), ("recon-2-radio", RECON, RADIO), ("recon-3-short-coat-officer", RECON, SHORT_COAT + OFFICER + RADIO),
+              ("metal-1-light", METAL, []), ("metal-2-heavy-shadowed-torso-polished-arm", METAL, MIXED_METAL),
+              ("combat-1-light", COMBAT, []), ("combat-2-heavy-shadowed-arm-polymer-torso", COMBAT, MIXED_COMBAT),
+              ("iex-1-as-found", IEX, []), ("iex-2-open-jacket-modern", IEX, OPEN_JACKET)]
     seen = {}
     for name, armor, chosen in series:
         form = suit(game, armor, chosen)
@@ -135,7 +142,10 @@ def looks(game, kit):
                 picture(game, name)
             finally:
                 game.run("tm")
-    right = {"leather-1-light": (5, 0), "leather-2-heavy-shoulder": (5, 0), "leather-3-heavy-shoulder-white-legs": (5, 2), "recon-1-no-radio": (0, 0), "recon-2-radio": (1, 0)}
+    right = {"leather-1-light": (5, 0), "leather-2-heavy-shoulder": (5, 0), "leather-3-heavy-shoulder-white-legs": (5, 2), 
+             # a coat with sleeves is two models; every paint of the combat armor, the standard one too, is a paint
+             "recon-1-no-radio": (3, 0), "recon-2-radio": (4, 0), "recon-3-short-coat-officer": (4, 0), "metal-1-light": (5, 0), "metal-2-heavy-shadowed-torso-polished-arm": (5, 2),
+             "combat-1-light": (5, 5), "combat-2-heavy-shadowed-arm-polymer-torso": (5, 5), "iex-1-as-found": (1, 0), "iex-2-open-jacket-modern": (3, 0)}
     if seen != right:
         raise Wrong(f"Parts shown and painted were {seen}, but should be {right}.")
     form = suit(game, LEATHER, HEAVY_ARM + WHITE_LEGS)
@@ -143,4 +153,4 @@ def looks(game, kit):
     game.run("player.unequipall", f"player.equipitem {form}", "!wait 1")
     game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 100)
     picture(game, "leather-4-first-person")
-    return "On someone else, both suits show exactly the parts that were chosen."
+    return "On someone else, all five suits show exactly the parts that were chosen."

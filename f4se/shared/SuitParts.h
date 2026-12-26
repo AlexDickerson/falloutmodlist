@@ -1,6 +1,6 @@
 #pragma once
 
-// One suit item whose parts are attachments. The records are in IronManSuits.esp, made by tools/suits/build.py, which holds
+// One suit item whose parts are attachments. The records are in IronManSuits.esp, made by tools/suits/make.py, which holds
 // the same numbers. The game picks an armor's models by one number per item, so every mix of parts would need its own. Here
 // each attachment adds keywords to the item instead:
 //
