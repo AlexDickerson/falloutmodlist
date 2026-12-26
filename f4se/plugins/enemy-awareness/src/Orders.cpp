@@ -33,7 +33,7 @@ namespace
 		float        time{ 0.0f };
 		std::int32_t state{ 0 };
 	};
-	constexpr std::int32_t                                     NEW_WALK{ -1 };
+	constexpr std::int32_t                                     NEW_WALK{ -1 }, NEW_COVERED_WALK{ -2 };
 	std::unordered_map<Awareness::Key, std::vector<PathState>> paths;
 
 	constexpr float USUAL_RADIUS{ 4096.0f };  // fCombatAreaStandardMinimumRadius
@@ -113,12 +113,12 @@ namespace
 		static constexpr std::uint64_t  UPDATE_FROM{ 603737 }, UPDATE{ 1233970 };
 		static constexpr std::ptrdiff_t UPDATE_JUMP{ 0x9 };
 
-		static bool Reaches(std::uint64_t a_from, std::ptrdiff_t a_offset, std::uint64_t a_target)
+		static bool Reaches(std::uint64_t a_from, std::ptrdiff_t a_offset, std::uint64_t a_target, std::uint8_t a_instruction = 0xE9)
 		{
 			const auto   address = REL::ID(a_from).address() + a_offset;
 			std::int32_t distance = 0;
 			std::memcpy(&distance, reinterpret_cast<const void*>(address + 1), sizeof(distance));
-			return *reinterpret_cast<const std::uint8_t*>(address) == 0xE9 && address + 5 + distance == REL::ID(a_target).address();
+			return *reinterpret_cast<const std::uint8_t*>(address) == a_instruction && address + 5 + distance == REL::ID(a_target).address();
 		}
 
 		static void Install()
@@ -149,13 +149,18 @@ namespace
 				paths.clear();
 			}
 			auto& states = paths[a_key];
-			if (!states.empty() && states.back().state == a_state && a_state != NEW_WALK) {
+			if (!states.empty() && states.back().state == a_state && a_state != NEW_WALK && a_state != NEW_COVERED_WALK) {
 				return;
 			}
 			if (states.size() >= MOST_STATES) {
 				states.erase(states.begin(), states.begin() + MOST_STATES / 2);
 			}
 			states.push_back({ RE::AITimer::fTimer(), a_state });
+		}
+
+		static bool IsCovered(void** a_node)
+		{
+			return Game::Field<std::uintptr_t>(a_node[0], 0) == REL::ID(1267211).address();  // the kind of path that goes from cover to cover
 		}
 
 		static std::int32_t StateOf(void** a_node)
@@ -170,7 +175,7 @@ namespace
 			if (const auto area = AreaOf(a_node)) {
 				const auto             key = Game::ToKey(Game::Field<void*>(area, UpdateArea::CONTROLLER));
 				const std::scoped_lock lock{ mutex };
-				Note(key, NEW_WALK);
+				Note(key, IsCovered(a_node) ? NEW_COVERED_WALK : NEW_WALK);
 				Note(key, StateOf(a_node));
 				if (orders.contains(key)) {
 					walks[key] = Game::Field<UpdateArea::Shape>(area, UpdateArea::SHAPE).center;
@@ -220,6 +225,39 @@ namespace
 		}
 
 		static inline REL::Relocation<void(void**)> start, update;
+	};
+
+	// For a walk back to its area, the game sends an enemy with a gun from cover to cover if the target is far off or out
+	// of sight, with a wait of up to 1 or 2 s at each. This is the question whether to do so, asked at 0x11713D0. The
+	// answer is no for an order that says direct.
+	struct ByCover
+	{
+		static constexpr std::uint64_t  FROM{ 700925 }, ASKED{ 1235510 };
+		static constexpr std::ptrdiff_t CALL{ 0x20 };
+
+		static void Install()
+		{
+			if (!Walk::Reaches(FROM, CALL, ASKED, 0xE8)) {
+				REX::WARN("the choice of a path by cover is not as expected, so enemies wait at cover on their way into a room");
+				return;
+			}
+			ask = REL::ID(ASKED).address();
+			REL::GetTrampoline().write_call<5>(REL::ID(FROM).address() + CALL, Ask);
+		}
+
+		static bool Ask(RE::Actor* a_enemy, std::uint64_t a_flags)
+		{
+			{
+				const std::scoped_lock lock{ mutex };
+				const auto             it = orders.find(Game::ToKey(a_enemy->combatController));
+				if (it != orders.end() && it->second.area.direct && !it->second.ended) {
+					return false;
+				}
+			}
+			return ask(a_enemy, a_flags);
+		}
+
+		static inline REL::Relocation<bool(RE::Actor*, std::uint64_t)> ask;
 	};
 
 	// Parts of a combat controller.
@@ -322,6 +360,7 @@ void Orders::Install()
 	REL::Relocation<std::uintptr_t> vtable{ REL::ID(UpdateArea::VTABLE) };
 	UpdateArea::original = vtable.write_vfunc(UpdateArea::SLOT, UpdateArea::Hook);
 	Walk::Install();
+	ByCover::Install();
 }
 
 void Orders::Set(const std::unordered_map<Awareness::Key, Area>& a_orders)
@@ -342,7 +381,7 @@ void Orders::Set(const std::unordered_map<Awareness::Key, Area>& a_orders)
 	});
 	for (const auto& [key, area] : a_orders) {
 		auto& entry = orders[key];
-		if (entry.ended || entry.area.place != area.place || entry.area.radius != area.radius) {
+		if (entry.ended || entry.area.place != area.place || entry.area.radius != area.radius || entry.area.direct != area.direct) {
 			entry = { area, false, entry.changed, std::nullopt, now, entry.pressed };
 		}
 	}
@@ -450,7 +489,7 @@ std::string Orders::WalkSince(Awareness::Key a_enemy, float a_since)
 	if (const auto it = paths.find(a_enemy); it != paths.end()) {
 		for (const auto& [time, state] : it->second) {
 			if (time >= a_since) {
-				text += std::format("{}{:.2f} s {}", text.empty() ? "" : ", ", time - a_since, state == NEW_WALK ? "new walk" : std::to_string(state));
+				text += std::format("{}{:.2f} s {}", text.empty() ? "" : ", ", time - a_since, state == NEW_WALK ? "new walk" : state == NEW_COVERED_WALK ? "new walk by cover" : std::to_string(state));
 			}
 		}
 	}

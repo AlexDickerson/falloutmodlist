@@ -14,6 +14,7 @@ namespace Orders
 		Point place;
 		float radius{ 0.0f };  // game units
 		bool  now{ false };    // don't wait for the game's next update
+		bool  direct{ false };  // walk straight there, not from cover to cover
 	};
 
 	// Replaces all earlier orders. Enemies without one get their usual area back.

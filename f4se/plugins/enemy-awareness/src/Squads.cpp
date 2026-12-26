@@ -1031,7 +1031,7 @@ namespace
 				const auto at = a_soldier.actor->GetPosition();
 				place = { at.x, at.y, at.z };
 			}
-			orders[key] = { place, radius, a_order.now || progress.stop > 0 };
+			orders[key] = { place, radius, a_order.now || progress.stop > 0, a_order.inRoom >= 0 };
 			if (progress.stop + 1 == progress.stops.size()) {
 				left = Distance(a_soldier.at, progress.place);
 			}
