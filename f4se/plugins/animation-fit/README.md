@@ -12,6 +12,7 @@ part WeaponMagazine 0 -0.2 1.5
 hold 1 -2 -11 2 5
 pivot WeaponBolt -1.4 3.5 -0.6
 gun 0 0 0
+turn 0 0 0
 arm 0 0 0
 skip WPNReloadReserve
 ```
@@ -20,6 +21,7 @@ skip WPNReloadReserve
 - `hold`: where the left wrist is while the hand holds the part above, in the part's own space. The hand goes along when it's closer than 2 units to that place, partly up to 5, and not at all beyond. Animations that hold the part differently need a line each.
 - `pivot`: the same for a part that sits in the same place on both guns, but whose bone doesn't. The move is in the part's own space, so it stays right while the part turns, and the hand doesn't follow it. This is the usual case within a family.
 - `gun`: moves the gun in the right hand, for a pistol grip in another place. Left hand and parts need no change for it.
+- `turn`: turns the gun in the right hand, in degrees around right, forward and up. For an aimed pose that points a little to the side, which would put the front sight beside the middle of the rear one.
 - `arm`: the left hand's move the rest of the time, for a thicker or shorter handguard.
 - `skip`: an animation that is the gun's own.
 

@@ -24,6 +24,8 @@
 //                                                    where this gun's bone is, in the part's own space. The hand stays.
 //   gun 0.1 0.5 -0.4                                 the gun's move in the right hand, for a grip in another place. The left
 //                                                    hand stays where it is, so this moves the handguard in it too.
+//   turn -0.2 0.1 -0.4                              the gun's turn in the right hand, in degrees around those three directions,
+//                                                    for an aimed pose that points a little to the side
 //   arm 0 -1 0                                       the left hand's move the rest of the time
 //   skip WPNReloadReserve                            an animation of its own, left alone
 namespace Rules
@@ -43,6 +45,7 @@ namespace Rules
 		std::vector<Part>        parts;
 		std::vector<std::string> skip;
 		Fit::Vec                 grip;
+		Fit::Quat                turn;
 		Fit::Vec                 arm;
 	};
 
@@ -118,10 +121,12 @@ namespace Rules
 				if (ok) {
 					guns.back().parts.back().holds.push_back(hold);
 				}
-			} else if (ok && (word == "arm" || word == "gun")) {
+			} else if (ok && (word == "arm" || word == "gun" || word == "turn")) {
 				Fit::Vec move;
 				ok = static_cast<bool>(words >> move.x >> move.y >> move.z);
-				if (ok) {
+				if (ok && word == "turn") {
+					guns.back().turn = Fit::Quat::Degrees(move);
+				} else if (ok) {
 					(word == "arm" ? guns.back().arm : guns.back().grip) = move;
 				}
 			} else if (ok && word == "skip") {

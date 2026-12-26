@@ -130,7 +130,7 @@ namespace
 				return;
 			}
 			const std::span<const std::int16_t> parents{ skeleton->m_parentIndices.data(), static_cast<std::size_t>(skeleton->m_parentIndices.size()) };
-			const auto off = Fit::Apply(pose, parents, ready.weapon, ready.arm, ready.parts, gun->grip, gun->arm);
+			const auto off = Fit::Apply(pose, parents, ready.weapon, ready.arm, ready.parts, gun->grip, gun->turn, gun->arm);
 			Tell(name, off);
 		}
 

@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <numbers>
 #include <span>
 
 // Fits an animation made for one gun to another one: moves the gun's parts to where the other gun has them, and the left
@@ -59,6 +60,13 @@ namespace Fit
 		{
 			const Vec part = a_axis * std::sin(a_angle * 0.5f);
 			return { part.x, part.y, part.z, std::cos(a_angle * 0.5f) };
+		}
+
+		// The turn around the direction of a_degrees, by its length in degrees.
+		static Quat Degrees(const Vec& a_degrees)
+		{
+			const float size = a_degrees.Length();
+			return size > 1e-6f ? Around(a_degrees * (1.0f / size), size * std::numbers::pi_v<float> / 180.0f) : Quat{};
 		}
 
 		// The shortest turn from one direction to another.
@@ -165,9 +173,9 @@ namespace Fit
 		std::span<const Hold> holds;  // none: the hand never goes with this part
 	};
 
-	// a_grip moves the gun in the right hand, with all its parts; the left arm doesn't hang on the gun and stays.
-	// a_rest is the left hand's move while it's at none of the parts, such as on the handguard. Both are in the gun's space.
-	inline float Apply(std::span<Bone> a_pose, std::span<const std::int16_t> a_parents, int a_gun, const Arm& a_arm, std::span<const Part> a_parts, const Vec& a_grip, const Vec& a_rest)
+	// a_grip moves the gun in the right hand and a_turn turns it there, with all its parts; the left arm doesn't hang on the
+	// gun and stays. a_rest is the left hand's move while it's at none of the parts, such as on the handguard. Moves are in the gun's space.
+	inline float Apply(std::span<Bone> a_pose, std::span<const std::int16_t> a_parents, int a_gun, const Arm& a_arm, std::span<const Part> a_parts, const Vec& a_grip, const Quat& a_turn, const Vec& a_rest)
 	{
 		float most = 0.0f;
 		Vec   sum;
@@ -191,6 +199,7 @@ namespace Fit
 			bone.place = bone.place + part.move + bone.turn * part.pivot;  // parts hang on the gun itself
 		}
 		a_pose[a_gun].place = a_pose[a_gun].place + a_pose[a_gun].turn * a_grip;
+		a_pose[a_gun].turn = (a_pose[a_gun].turn * a_turn).Unit();
 		const Vec move = (total > 0.0f ? sum * (most / total) : Vec{}) + a_rest * (1.0f - most);
 		return move.Length() > 1e-4f ? Reach(a_pose, a_parents, a_arm, Find(a_pose, a_parents, a_gun).turn * move) : 0.0f;
 	}
