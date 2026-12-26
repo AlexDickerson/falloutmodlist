@@ -388,6 +388,14 @@ def test_two_groups_found_again_does_not_count(rec):
     assert rec.judge() == ["NO RESULT"] * 2
 
 
+@pytest.mark.parametrize("others, verdict", [({}, "NOT YET"), ({3: walk((22, 14, 4.5), (25, 16, 4.5))}, "REACHED")])
+def test_vanish_one_comes_in_twice(rec, others, verdict):
+    ways = {1: walk((12, 14, 4.5), (15, 16, 4.5), (18, 20, 10), (21, 20, 7)), **others}
+    rec.run("vanish", 105, [(0, "place")], at=lambda e, t: ways[e](t) if e in ways else None, flags=fights(e2=2),
+            player=walk((3, 19, 4.2), (10, 38.8, 5.1))).judge()
+    assert rec.goals[0] == verdict
+
+
 def test_quiet_kill(rec):
     doors = {0: (24, 5.5), 2: (15.5, 4.5), 3: (12, 11.5), 4: (18, 11.5), 5: (27, 11.5), 6: (28, 10)}
     ways = {e: walk((14, *SPOTS[e][1:3]), (20, *at)) for e, at in doors.items()}
