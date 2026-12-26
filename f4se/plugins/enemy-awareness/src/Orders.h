@@ -37,6 +37,11 @@ namespace Orders
 	// Call it on the main thread, with the enemy's combat controller.
 	Pressed Press(void* a_controller);
 
+	// What the enemy's combat AI is doing, by the names of its running behaviors, for the log. With a_again, the AI drops
+	// all that and chooses anew, the way the game has it do after some interruptions, so that it notices an order at once.
+	// Nothing if the enemy can't be asked now. Main thread only.
+	std::optional<std::string> Doing(RE::Actor& a_enemy, bool a_again);
+
 	// What the game says about an enemy's areas, for the log.
 	std::string Describe(void* a_controller);
 }

@@ -208,6 +208,62 @@ namespace
 		const auto              count = Game::Field<std::uint32_t>(a_controller, AREA_COUNT);
 		return areas && count <= MOST ? std::span{ areas, count } : std::span<void*>{};
 	}
+
+	// The behavior tree of a combat controller. It has one main thread of behaviors, which can start others beside it.
+	// Read from the functions 0x10C7E40 to 0x10C8190. These are not threads of the system.
+	namespace Behavior
+	{
+		constexpr std::ptrdiff_t TREE{ 0x60 };         // in the controller
+		constexpr std::ptrdiff_t MAIN_THREAD{ 0x60 };  // in the tree
+		constexpr std::ptrdiff_t NODE{ 0x138 };        // in a behavior thread
+		constexpr std::ptrdiff_t FLAGS{ 0x150 };
+		constexpr std::ptrdiff_t CHILDREN_KIND{ 0x168 };  // the highest bit: the list is stored in place
+		constexpr std::ptrdiff_t CHILDREN{ 0x170 };
+		constexpr std::ptrdiff_t CHILD_COUNT{ 0x190 };
+		constexpr std::ptrdiff_t PARENT{ 0x10 };  // in a node
+
+		// The class name that the compiler stored, shortened to the behavior in it.
+		std::string NameOf(void* a_node)
+		{
+			if (!a_node) {
+				return "nothing";
+			}
+			const auto locator = Game::Field<std::byte**>(a_node, 0)[-1];
+			const auto base = locator - Game::Field<std::uint32_t>(locator, 0x14);
+			const std::string_view name{ reinterpret_cast<const char*>(base + Game::Field<std::uint32_t>(locator, 0xC) + 0x10) };
+
+			constexpr std::string_view PREFIX{ "VCombatBehavior" };
+			for (auto at = name.find(PREFIX); at != name.npos; at = name.find(PREFIX, at + 1)) {
+				const auto rest = name.substr(at + PREFIX.size());
+				if (!rest.starts_with("Tree")) {
+					return std::string{ rest.substr(0, rest.find('@')) };
+				}
+			}
+			return std::string{ name };
+		}
+
+		void Describe(void* a_thread, int a_depth, std::string& a_text)
+		{
+			constexpr int           DEEPEST{ 4 };
+			constexpr std::uint32_t MOST{ 8 }, IN_PLACE{ 0x80000000 };
+
+			const auto node = Game::Field<void*>(a_thread, NODE);
+			const auto parent = node ? Game::Field<void*>(node, PARENT) : nullptr;
+			a_text += std::format("{}{}{}{}", a_text.empty() ? "" : ", ", NameOf(node), parent ? " in " + NameOf(parent) : "",
+				(Game::Field<std::uint32_t>(a_thread, FLAGS) & 3) != 0 ? " (waiting)" : "");
+			const auto count = Game::Field<std::uint32_t>(a_thread, CHILD_COUNT);
+			if (a_depth >= DEEPEST || count > MOST) {
+				return;
+			}
+			const auto children = (Game::Field<std::uint32_t>(a_thread, CHILDREN_KIND) & IN_PLACE) != 0 ? &Game::Field<void*>(a_thread, CHILDREN) :
+			                                                                                              Game::Field<void**>(a_thread, CHILDREN);
+			for (std::uint32_t i = 0; children && i < count; ++i) {
+				if (children[i]) {
+					Describe(children[i], a_depth + 1, a_text);
+				}
+			}
+		}
+	}
 }
 
 void Orders::Install()
@@ -311,6 +367,35 @@ Orders::Pressed Orders::Press(void* a_controller)
 		return wake ? Pressed::kOff : late ? Pressed::kLate : Pressed::kNothing;
 	}
 	return Pressed::kNothing;
+}
+
+std::optional<std::string> Orders::Doing(RE::Actor& a_enemy, bool a_again)
+{
+	const auto controller = a_enemy.combatController;
+	// Only for an enemy near the player the game holds this lock while the behaviors run. The others have another update.
+	using GetLevel = std::int32_t(const RE::Actor*);
+	static const REL::Relocation<GetLevel*> getLevel{ REL::ID(798055) };
+	if (!controller || getLevel(&a_enemy) != 0) {
+		return std::nullopt;
+	}
+	const std::unique_lock lock{ Game::Field<RE::BSSpinLock>(controller, LOCK), std::try_to_lock };
+	if (!lock) {
+		return std::nullopt;
+	}
+	const auto tree = Game::Field<void*>(controller, Behavior::TREE);
+	const auto thread = tree ? Game::Field<void*>(tree, Behavior::MAIN_THREAD) : nullptr;
+	if (!thread) {
+		return std::nullopt;
+	}
+	std::string text;
+	Behavior::Describe(thread, 0, text);
+	constexpr std::ptrdiff_t STOPPED{ 0x18B };  // the game doesn't want any behavior now
+	if (a_again && Game::Field<std::uint8_t>(controller, STOPPED) == 0) {
+		using StartOver = void(void*);
+		static const REL::Relocation<StartOver*> startOver{ REL::ID(823889) };
+		startOver(controller);
+	}
+	return text;
 }
 
 std::string Orders::Describe(void* a_controller)
