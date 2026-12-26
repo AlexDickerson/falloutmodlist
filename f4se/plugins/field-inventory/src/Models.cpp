@@ -1,0 +1,306 @@
+#include "Models.h"
+
+#include "Bake.h"
+#include "Ghost.h"
+#include "Json.h"
+#include "Palette.h"
+#include "Parts.h"
+
+#include <fstream>
+#include <map>
+#include <set>
+
+namespace
+{
+	using Models::GamePath;
+	using Models::ReadGameFile;
+
+	std::uint64_t Hash(std::span<const std::uint8_t> a_data)
+	{
+		std::uint64_t hash = 14695981039346656037u;
+		for (const auto byte : a_data) {
+			hash = (hash ^ byte) * 1099511628211u;
+		}
+		return hash;
+	}
+
+	// Writes a file for PrismaUI into the Data folder, unless it is there already. False if the game can't read it.
+	bool Store(const std::string& a_path, const std::vector<std::uint8_t>& a_data)
+	{
+		if (ReadGameFile(a_path) == a_data) {
+			return true;
+		}
+		const std::filesystem::path file{ "Data\\" + a_path };
+		std::error_code             error;
+		std::filesystem::create_directories(file.parent_path(), error);
+		std::ofstream{ file, std::ios::binary | std::ios::trunc }.write(reinterpret_cast<const char*>(a_data.data()), static_cast<std::streamsize>(a_data.size()));
+		if (ReadGameFile(a_path) == a_data) {
+			return true;
+		}
+		REX::WARN("the game can't read {}, which was just written", file.string());
+		return false;
+	}
+
+	// Stores the model that tells PrismaUI where the parts go, named after what is in it. Empty if that fails.
+	std::string StorePlaces(const std::vector<Parts::Point>& a_places)
+	{
+		const auto data = Parts::WriteModel(a_places);
+		const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(data));
+		return Store("meshes\\" + name, data) ? name : std::string{};
+	}
+
+	// Stores a copy of a material with the colors that the game would take from a palette, and returns its name.
+	// The first time takes a moment, because the texture has to be made. Empty if that fails.
+	std::string StoreColored(const std::vector<std::uint8_t>& a_material)
+	{
+		static std::map<std::uint64_t, std::string> done;  // failures too, so that each is tried once per session
+		const auto                                  hash = Hash(a_material);
+		if (const auto found = done.find(hash); found != done.end()) {
+			return found->second;
+		}
+		auto&      name = done[hash];
+		const auto material = Palette::Read(a_material);
+		if (!material) {
+			REX::WARN("colors: a material uses a palette in a way that the panel can't read");
+			return name;
+		}
+		const auto texture = std::format("FieldInventory/{:016x}.dds", hash);
+		const auto texturePath = GamePath("textures\\", texture);
+		if (ReadGameFile(texturePath).empty()) {
+			auto picture = BakeColors(GamePath("textures\\", material->color), GamePath("textures\\", material->palette), material->row);
+			if (!picture) {
+				return name;
+			}
+			std::array<std::uint64_t, 4> sum{};
+			for (std::size_t i = 0; i < picture->pixels.size(); ++i) {
+				sum[i % 4] += picture->pixels[i];
+			}
+			const auto count = std::max<std::size_t>(picture->pixels.size() / 4, 1);
+			REX::INFO("colors: made {} from {}, average {} {} {}", texture, material->color, sum[0] / count, sum[1] / count, sum[2] / count);
+			if (!Store(texturePath, Palette::WriteDds(std::move(picture->pixels), picture->width, picture->height))) {
+				return name;
+			}
+		}
+		const auto copy = std::format("FieldInventory/{:016x}.bgsm", hash);
+		if (Store(GamePath("materials\\", copy), Palette::WithColor(a_material, texture))) {
+			name = copy;
+		}
+		return name;
+	}
+
+	struct Swap
+	{
+		std::string material;
+		float       row;  // of the palette, if it is from 0 to 1
+	};
+
+	// What the material swap records with these form IDs put in place of each material.
+	std::map<std::string, Swap> ReadSwaps(std::string_view a_forms)
+	{
+		std::map<std::string, Swap> out;
+		for (const auto piece : std::views::split(a_forms, ',')) {
+			const std::string_view text{ piece.begin(), piece.end() };
+			std::uint32_t          id = 0;
+			std::from_chars(text.data(), text.data() + text.size(), id, 16);
+			const auto form = RE::TESForm::GetFormByID(id);
+			if (!form || !form->Is(RE::ENUM_FORM_ID::kMSWP)) {
+				continue;
+			}
+			for (const auto& [from, to] : static_cast<const RE::BGSMaterialSwap*>(form)->swapMap) {
+				if (!from.empty() && !to.swapMaterial.empty()) {
+					out.insert_or_assign(Palette::SwapKey(from.c_str()), Swap{ to.swapMaterial.c_str(), to.colorRemappingIndex });
+				}
+			}
+		}
+		return out;
+	}
+
+	// True if the game shows nothing of what has this material: its texture is see-through all over. Some guns hide
+	// the parts that don't belong to the fitted barrel this way. PrismaUI would show them.
+	bool Invisible(const std::vector<std::uint8_t>& a_material)
+	{
+		static std::map<std::string, std::uint8_t> strongest;  // by texture
+		const auto                                 limit = Parts::CutOut(a_material);
+		if (!limit) {
+			return false;
+		}
+		Parts::Reader in{ a_material, a_material[4] < 10 ? Palette::NAMES : Palette::NAMES - 4 };
+		in.take(a_material[4] >= 6 ? 1 : 0);
+		const auto texture = in.text();
+		if (!in.ok || texture.empty()) {
+			return false;
+		}
+		const auto [found, added] = strongest.try_emplace(texture, std::uint8_t{ 255 });
+		if (added) {
+			if (const auto picture = ReadPicture(GamePath("textures\\", texture), 256)) {
+				found->second = 0;
+				for (std::size_t i = 3; i < picture->pixels.size(); i += 4) {
+					found->second = std::max(found->second, picture->pixels[i]);
+				}
+			}
+			REX::INFO("cut-out texture {}: strongest spot {}, limit {}", texture, found->second, limit);
+		}
+		return found->second * 4 < limit;  // well below, because the picture is a smaller copy that evens out small spots
+	}
+}
+
+namespace Models
+{
+	std::vector<std::uint8_t> ReadGameFile(const std::string& a_path)
+	{
+		const auto drain = [](RE::BSResourceNiBinaryStream& a_stream) {
+			std::vector<std::uint8_t>     out;
+			std::array<std::uint8_t, 8192> buffer;
+			while (a_stream && out.size() < 64 << 20) {
+				const auto got = a_stream.DoRead(buffer.data(), buffer.size());
+				if (got == 0) {
+					break;
+				}
+				out.insert(out.end(), buffer.begin(), buffer.begin() + got);
+			}
+			return out;
+		};
+		RE::BSResourceNiBinaryStream stream{ a_path.c_str() };
+		auto                         out = drain(stream);
+		if (out.empty()) {
+			// The game may not know yet about a file that was written after it started.
+			const std::unique_ptr<RE::BSResourceNiBinaryStream> again{ RE::BSResourceNiBinaryStream::BinaryStreamWithRescan(a_path.c_str()) };
+			if (again) {
+				out = drain(*again);
+			}
+		}
+		return out;
+	}
+
+	std::string GamePath(std::string_view a_folder, std::string a_path)
+	{
+		std::ranges::replace(a_path, '/', '\\');
+		const auto start = std::ranges::search(a_path, a_folder, [](char a_left, char a_right) { return std::tolower(static_cast<unsigned char>(a_left)) == a_right; });
+		return start.empty() ? std::format("{}{}", a_folder, a_path) : std::string{ start.begin(), a_path.end() };
+	}
+
+	std::string Prepare(std::string_view a_text)
+	{
+		const auto                start = std::chrono::steady_clock::now();
+		std::vector<std::string>  files;
+		std::vector<Parts::Model> parts;
+		std::string               swaps;
+		std::size_t               pale = 0;
+		std::size_t               shapes = 0;
+		std::size_t               hidden = 0;
+		const auto                split = a_text.find('>');
+		const auto                changes = ReadSwaps(split == a_text.npos ? std::string_view{} : a_text.substr(split + 1));
+		for (const auto piece : std::views::split(a_text.substr(0, split), '|')) {
+			files.emplace_back(piece.begin(), piece.end());
+			auto model = ReadGameFile(GamePath("meshes\\", files.back()));
+			auto part = Parts::ReadModel(model);
+			if (!part) {
+				REX::WARN("model {} can't be read", files.back());
+				continue;
+			}
+			bool                  palette = false;
+			std::set<std::string> unseen;
+			for (const auto& material : part->materials) {
+				const auto key = Palette::SwapKey(material);
+				auto       data = ReadGameFile(GamePath("materials\\", material));
+				auto       kind = Parts::ReadMaterial(data);
+				std::string instead;
+				if (const auto change = changes.find(key); change != changes.end()) {
+					auto       other = ReadGameFile(GamePath("materials\\", change->second.material));
+					const auto otherKind = Parts::ReadMaterial(other);
+					if (otherKind != Parts::Material::kUnreadable) {
+						data = std::move(other);
+						kind = otherKind;
+						instead = change->second.material;
+						if (kind == Parts::Material::kPalette && change->second.row >= 0 && change->second.row <= 1 && Palette::Read(data)) {
+							Palette::SetRow(data, change->second.row);
+						}
+					} else {
+						REX::WARN("material {}, which replaces {}, is missing or in a format that PrismaUI doesn't read", change->second.material, material);
+					}
+				}
+				if (Invisible(data)) {
+					unseen.insert(key);
+				} else if (kind == Parts::Material::kPalette) {
+					if (auto copy = StoreColored(data); !copy.empty()) {
+						instead = std::move(copy);
+					} else {
+						palette = true;
+					}
+				}
+				if (!instead.empty()) {
+					swaps += std::format("{}{}|{}", swaps.empty() ? "" : ";", key, instead);
+				}
+				if (kind == Parts::Material::kUnreadable) {
+					REX::WARN("material {} is missing or in a format that PrismaUI doesn't read", material);
+				}
+			}
+			const auto gone = std::erase_if(part->shapes, [&](const Parts::Shape& a_shape) {
+				if (!unseen.contains(Palette::SwapKey(a_shape.material))) {
+					return false;
+				}
+				model[a_shape.flags] |= 1;
+				return true;
+			});
+			if (gone) {
+				hidden += gone;
+				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(model));
+				if (Store("meshes\\" + name, model)) {
+					files.back() = name;
+				}
+			}
+			shapes += part->shape;
+			pale += part->shape && palette;
+			parts.push_back(std::move(*part));
+		}
+
+		std::string list;
+		if (shapes > 1) {
+			if (const auto places = Parts::Places(parts); !places.empty()) {
+				if (const auto file = StorePlaces(places); !file.empty()) {
+					list = JsonText(file);
+				}
+			}
+		}
+		for (const auto& file : files) {
+			list += (list.empty() ? "" : ",") + JsonText(file);
+		}
+		const auto fill = Parts::Filled(parts);
+		auto       json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f}}}",
+			JsonText(a_text), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across);
+		REX::INFO("models: {} parts, {} pale, {} hidden, {} materials swapped, fills {:.2f} x {:.2f}, {} ms, {}", shapes, pale, hidden, std::ranges::count(swaps, '|'), fill.along, fill.across,
+			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), list);
+		return json;
+	}
+
+	std::string Faint(std::string_view a_text)
+	{
+		const auto               start = std::chrono::steady_clock::now();
+		std::vector<std::string> fields;
+		for (const auto field : std::views::split(a_text, '>')) {
+			fields.emplace_back(field.begin(), field.end());
+		}
+		if (fields.size() < 4) {
+			return {};
+		}
+		const auto    size = static_cast<std::uint32_t>(std::clamp(std::atoi(fields[2].c_str()), 16, 1024));
+		Ghost::Mask   mask;
+		std::string   used;
+		for (std::size_t i = 3; i < fields.size() && mask.strength.empty(); ++i) {
+			std::vector<std::vector<std::uint8_t>> files;
+			for (const auto file : std::views::split(fields[i], '|')) {
+				files.push_back(ReadGameFile(GamePath("meshes\\", std::string(file.begin(), file.end()))));
+				if (files.back().empty()) {
+					break;
+				}
+			}
+			mask = Ghost::Draw(files, fields[1] == "side" ? Ghost::View::kSide : fields[1] == "top" ? Ghost::View::kTop : Ghost::View::kFront, size, size);
+			used = fields[i];
+		}
+		// Without a picture the page keeps its own drawing.
+		auto json = std::format("{{\"name\":{},\"width\":{},\"height\":{},\"mask\":\"{}\"}}", JsonText(fields[0]), mask.width, mask.height, Base64(mask.strength.data(), mask.strength.size()));
+		REX::INFO("ghost {}: {} x {}, {} ms, {}", fields[0], mask.width, mask.height,
+			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), mask.strength.empty() ? "no model found" : used);
+		return json;
+	}
+}
