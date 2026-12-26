@@ -34,6 +34,7 @@ class Check:
     fresh: bool = False         # run it before the save is loaded, in the game as it started
     group: str = ""     # checks with the same group stay together, in this order, when several copies share the work
     last: bool = False          # it changes the game so much that it comes after all the others
+    again: bool = False         # it may run in a game that other checks were done with, and leaves nothing behind that loading a save doesn't undo. Prove it first, see README.md
     alone: bool = False         # it changes something that all copies share, so no other copy of the same run may play meanwhile
 
 

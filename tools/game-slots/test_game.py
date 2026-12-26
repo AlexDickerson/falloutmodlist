@@ -590,3 +590,80 @@ def test_a_copy_waits_for_the_host_of_an_older_version(world, draft):
     del world.pc.all[loader]
     world.slots.start_own("1")
     assert len(world.pc.specs) == 1
+
+
+# ---------------------------------------------------------------- games that stay open
+@pytest.fixture
+def parked(world):
+    """A slot whose game was left open for the next check of build v1."""
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    world.slots.changes = {}
+    claim, _ = world.slots.claim("A", "x")
+    assert world.slots.start(claim, "DebugRange") == []
+    assert world.slots.park(claim, "v1", {"looks": 1})
+    return next(p.pid for p in world.pc.all.values() if p.name == "fallout4")
+
+
+def games(world):
+    return [p.pid for p in world.pc.all.values() if p.name == "fallout4"]
+
+
+def test_a_parked_game_goes_to_the_next_claim_of_that_build(world, parked):
+    assert world.slots.status()["free_slots"] == 4 and world.slots.status()["copies_kept_open"] == [1]
+    claim, granted = world.slots.claim("B", "y", reuse=lambda: "v1")
+    assert (granted["slots"], granted["reused"], games(world)) == ([1], {"looks": 1}, [parked])
+    assert world.slots.slot(claim, 1) == 1
+    world.now += 3600       # and it goes with its claim, as usual
+    world.slots.status()
+    assert games(world) == []
+
+
+def test_a_parked_game_of_no_use_is_closed_when_its_slot_is_needed(world, parked):
+    _, other = world.slots.claim("B", "y", reuse=lambda: "v2")
+    assert other["slots"] == [2] and games(world) == [parked]
+    _, rest = world.slots.claim("C", "z", slots=3)
+    assert rest["slots"] == [3, 4, 1] and games(world) == []
+
+
+def test_a_parked_game_closes_after_a_while(world, parked):
+    world.now += world.slots.c["keep_minutes"] * 60 + 1
+    world.slots.status()
+    assert games(world) == []
+
+
+def test_a_parked_game_makes_way_for_the_whole_pc(world, parked):
+    world.slots.changes = None
+    assert world.slots.claim("B", "install", pc=True, wait=5)[1]["pc"]
+    assert games(world) == []
+
+
+def test_a_parked_game_closes_when_someone_opens_the_game(world, parked):
+    by_hand = world.pc.add("fallout4")
+    world.slots.watch_own()
+    assert games(world) == [by_hand]
+
+
+def test_nothing_is_parked_while_someone_waits_for_the_whole_pc(world):
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    world.slots.changes = {}
+    claim, _ = world.slots.claim("A", "x")
+    world.slots.start(claim, "DebugRange")
+    with world.slots.state() as (s, _):
+        s["claims"]["w"] = {"who": "B", "what": "install", "slots": [], "pc": True, "waiting": True, "since": 0, "until": world.now + 30}
+    assert not world.slots.park(claim, "v1", {})
+
+
+def test_a_copy_inside_mod_organizer_is_not_parked(world):
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    claim, _ = world.slots.claim("A", "x")
+    world.slots.start(claim, "DebugRange")
+    assert not world.slots.park(claim, "v1", {})
+
+
+def test_without_mod_organizer_every_copy_starts_by_itself(world):
+    slots = Slots(world.slots.folder, {**world.slots.c, "without_manager": True}, world.pc, lambda: world.now, world.sleep)
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    claim, _ = slots.claim("A", "x")
+    assert slots.start(claim, "DebugRange") == [] and world.pc.launches == 0
+    slots.release(claim)
+    assert slots.claim("B", "install", pc=True, wait=5)[1]["pc"]

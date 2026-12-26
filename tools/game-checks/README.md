@@ -2,7 +2,7 @@
 
 Checks a round of the mod list in the real game, so that Alex only gets what a person has to judge. Each check answers one item of the test page and has the same name.
 
-It starts one copy of the game through [game-slots](../game-slots), goes to the test room with a new character, runs console commands and presses real buttons through the [Console Bridge](../../f4se/plugins/console-bridge) (0.4.3 or newer), and closes the game again. It writes one save per slot, `GameCheck1` and so on, into the test profile's own folder, and loads nothing else.
+It starts one copy of the game through [game-slots](../game-slots), goes to the test room with a new character, runs console commands and presses real buttons through the [Console Bridge](../../f4se/plugins/console-bridge) (0.4.3 or newer), and closes the game again. It writes two saves per slot, `GameBase1`, `GameCheck1` and so on, into the test profile's own folder, and loads nothing else.
 
 ```
 python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name
@@ -18,6 +18,8 @@ On Alex's PC, `python` is the one from the Microsoft Store, 3.12.
 - `--wait 120` is how many minutes it queues for a free copy of the game before it gives up with exit code 2. 120 is the default.
 - `--prove` also breaks each thing on purpose, to see whether its check notices. Do this for every new or changed check. Until one has noticed its fault in the real game, its results don't count.
 
+- `--fresh` always starts a new game and closes it afterwards, see the next section.
+
 `results.json` has one entry per check, in the form the test page takes:
 
 | State | Means |
@@ -30,6 +32,19 @@ On Alex's PC, `python` is the one from the Microsoft Store, 3.12.
 Exit code 0: all passed. 1: something failed. 2: someone else has the PC. 3: nothing failed, but a check said unknown or didn't notice its fault.
 
 After an install, `util-load` and `plugins` cover starting, crashes and the logs of our own plugins. A plugin that writes a warning or an error to its log fails the round.
+
+## One game for several runs
+
+Starting a game takes about 40 seconds and making its first save another 20. So a run that ended well leaves its game open for three minutes, and the next run on the same build and list goes on in it. The slot counts as free meanwhile, so nobody waits for it.
+
+Taking over a game loads its first save (`GameBase1`) and compares health, AP, carry weight, stats, gun, menus and the dead with what they were then. If anything differs, a new game starts. `game.log()` and `game.hits()` leave out what the runs before made the plugins write. `util-load` and `plugins` keep their result from the start of that game, and the note says so. What fails in a used game runs again in a new one, and only that counts; `in_a_used_game` keeps the first result.
+
+Loading a save doesn't undo everything: not `setgs`, not switches such as `tcai`, not MCM settings, and not what a plugin keeps in memory. That could also make a check pass wrongly, which no second run would catch. So a game is shared only if every check of a run is marked `again=True`. Copies inside Mod Organizer, `--round`, `--full`, `--prove` and `--copies` always get new games.
+
+To mark a check, find out first whether it is safe:
+
+1. `--fresh`, then twice with `--reuse-anyway`, together with other checks that use the same plugins, in another order or selection. States and numbers have to be the same.
+2. `--reuse-anyway --prove` right after such a run: it still has to notice its fault in the used game.
 
 ## Several copies
 

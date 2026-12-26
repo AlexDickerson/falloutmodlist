@@ -458,7 +458,7 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
             with slots.state() as (state, _):
                 pid = state["games"][str(granted["slots"][0])]["process"][0]       # the copy that this claim started
             game = Game(slots, claim, began)
-            game.reload()
+            game.reload(base=True)
             studio = Studio(game, pid, out, note)
             while left:
                 entry = left.pop(0)

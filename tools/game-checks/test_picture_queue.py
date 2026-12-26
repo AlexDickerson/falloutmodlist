@@ -28,7 +28,7 @@ class PictureSlots(FakeSlots):
 
     clock = staticmethod(time.time)
 
-    def claim(self, who, what, minutes, wait):
+    def claim(self, who, what, minutes, wait, reuse=None):
         self.sleep(0)
         name = f"c{len(self.released) + 1}"
         self.claims[name] = {"who": who, "what": what, "slots": [1], "waiting": False}
@@ -253,7 +253,7 @@ def test_a_menu_that_did_not_open_gives_no_picture(slots, tmp_path, monkeypatch)
     claim = slots.claim("Me", "", 1, 0)[0]
     slots.sleep = lambda _: None
     game = Game(slots, claim, time.time() - 5)
-    game.reload()
+    game.reload(base=True)
     studio = pictures.Studio(game, 77, tmp_path, lambda _: None)
     panel = {"item": "x", "subject": "y", "screen": ["00000801.activate"]}
     for opens in ("ExamineMenu", True):

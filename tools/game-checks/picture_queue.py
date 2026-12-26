@@ -247,8 +247,10 @@ class Server:
                 if problems := slots.start(claim, ROOM):
                     raise Trouble("; ".join(problems))
                 game = self.play(slots, claim, began)
-                fresh = game.reload
+                fresh = lambda: game.reload(base=True)
             else:
+                with slots.state() as (s, _):       # it may run in Mod Organizer or without it, and that decides where it saves
+                    slots.changes = s["claims"][claim].get("changes")
                 game = self.play(slots, claim, began)
                 fresh = game.back
             try:
@@ -279,6 +281,7 @@ class Server:
                 pass            # the claim is gone, and with it the game
             finally:
                 slots.release(claim)
+                slots.changes = slots.usual
 
     def others_wait(self):
         with self.slots.state() as (s, _):
@@ -337,7 +340,7 @@ def launch(slots_folder, log, *more):
 def hand_over(slots, claim, began, out=None, say=print, launch=launch):
     """Gives a claim with a running game in the test room to the queue, if that has something to do. Collects the logs first.
     False if the caller has to close the game and release the claim itself. Never spoils what the caller did before."""
-    if slots.changes is not None:       # requests are for the installed list, and the process that serves them would note its build
+    if slots.changes:       # requests are for the installed list, and the process that serves them would note its build
         return False
     queue, token = queue_of(slots), secrets.token_hex(4)
     try:
