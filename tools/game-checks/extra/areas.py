@@ -17,7 +17,7 @@ ENTER, ESCAPE, DOWN = 13, 27, 40
 CLEAR = "Fallout4.esm", "02B52A"
 # x, y, height, heading and whether the player floats there, above the trees. They look toward Corvega and downtown, from where the
 # land hides them least. The same places as tools/areas/before.json, which shows them without the plugin.
-VIEWS = {"road": (-72180, 84084, 7620, 144, False), "hill": (-90612, 89716, 9110, 140, False),
+VIEWS = {"road": (-72474, 84489, 7530, 144, False), "hill": (-90612, 89716, 9110, 140, False),
          "above-street": (-80768, 88175, 9150, 143, True), "above-hill": (-90612, 89716, 10500, 140, True)}
 ROAD = (-75090, 82362, 7510, 151)       # 700 units inside the edge, facing out
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
