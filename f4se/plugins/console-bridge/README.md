@@ -48,7 +48,7 @@ Anything that can write to that folder can run console commands in the game. The
 
 ## Questions during someone else's test
 
-`ConsoleBridge\questions` is a second set of the same folders, with a thread of its own. It takes only `!item`, `!render`, `!roll` and `!id`, and runs next to the commands of the test that has the game. From outside, use `ask.py` in [tools/game-slots](../../../tools/game-slots).
+`ConsoleBridge\questions` is a second set of the same folders, with a thread of its own. It takes only `!item`, `!render`, `!roll` and `!id`, and runs next to the commands of the test that has the game. Its pictures are deleted when the next game starts. From outside, use `ask.py` in [tools/game-slots](../../../tools/game-slots).
 
 ## Items that nobody holds
 

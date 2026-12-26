@@ -10,6 +10,7 @@
 #include <chrono>
 #include <exception>
 #include <memory>
+#include <system_error>
 #include <thread>
 
 namespace
@@ -74,6 +75,8 @@ namespace
 			box.SetReady(F4SE::GetRuntimeVersion().string());
 			Mailbox::Box questions(*folder / "questions");
 			questions.Open();
+			std::error_code ignored;  // pictures that nobody collected in an earlier game
+			std::filesystem::remove_all(*folder / "questions" / "pictures", ignored);
 			questions.SetReady(F4SE::GetRuntimeVersion().string());
 			std::thread(Serve, std::move(box), *folder / "pictures", false).detach();
 			std::thread(Serve, std::move(questions), *folder / "questions" / "pictures", true).detach();
