@@ -850,10 +850,20 @@ private:
 		const auto     walk = Distances(front, a_room);
 		Squad::Doorway way{ Center(inside), {}, {}, {}, middle };
 		// Two different places well past the doorway, so that nobody stops in it and the second has room to follow.
+		// Not close to the player: in the game, half of the walks to a place within 2.5 m of them found no way, against 1 in
+		// 40 to places farther off. Why is not known.
+		constexpr float OFF_TARGET{ 3.0f }, PAST_DOORWAY{ 2.0f }, APART{ 0.7f };  // meters
 		for (std::size_t i = 0; i < way.goals.size(); ++i) {
 			const float aside = i == 0 ? -0.7f : 0.7f;
 			const Vec   goal{ middle.x - out.x * 3.2f - out.y * aside, middle.y - out.y * 3.2f + out.x * aside };
-			const int   cell = NearestIf(goal, [&](int a_cell) { return label[a_cell] == a_room; });
+			int         cell = NearestIf(goal, [&](int a_cell) {
+				const auto at = Center(a_cell);
+				return label[a_cell] == a_room && Distance(at, a_target) >= OFF_TARGET && Distance(at, middle) >= PAST_DOORWAY &&
+				       (i == 0 || Distance(at, way.goals[0]) >= APART);
+			});
+			if (cell < 0 || Distance(Center(cell), goal) > 2.0f) {
+				cell = NearestIf(goal, [&](int a_cell) { return label[a_cell] == a_room; });
+			}
 			way.goals[i] = cell < 0 ? way.inside : Center(cell);
 		}
 		// Beside the doorway: close, off its axis, and where nobody inside looks straight at them.
