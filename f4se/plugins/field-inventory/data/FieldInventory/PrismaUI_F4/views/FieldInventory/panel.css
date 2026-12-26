@@ -95,6 +95,11 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-shadow:inherit;bac
 .sub.group{margin-top:.4rem;color:var(--dim);text-transform:none}
 .sub i{font-style:normal;font-weight:400;text-transform:none;color:var(--dim);margin-left:.7rem}
 .gun svg{transform:rotate(-90deg);width:19rem;height:7rem;flex:none}
+.ghost{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.ghost canvas{display:block;max-width:74%;max-height:58%;opacity:.42}.cover .ghost canvas{opacity:.6}
+.ghost.left canvas{transform:scaleX(-1)}.ghost.stand canvas{transform:rotate(-90deg);max-width:56%}
+.ghost{padding-top:.9rem}.five .ghost{padding-top:1.3rem}.five .ghost canvas{max-width:70%;max-height:56%}
+.gun .ghost canvas{transform:rotate(-90deg);width:17rem;max-width:none;max-height:none;flex:none}
 .tabs{display:flex;margin-bottom:.7rem;border-bottom:var(--line) solid rgb(var(--g))}
 .tabs button{flex:1 0 auto;text-align:center;text-transform:uppercase;border:var(--line) solid transparent;border-bottom:0;color:var(--dim);font-size:1.05rem;padding:.3rem .5rem}
 .tabs .on{background:rgba(var(--g),.14);border-color:rgb(var(--g));color:rgb(var(--g));font-weight:700}

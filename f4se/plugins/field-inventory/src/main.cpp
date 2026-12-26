@@ -1,6 +1,7 @@
 #include "Attachments.h"
 #include "Bake.h"
 #include "FloorPlan.h"
+#include "Ghost.h"
 #include "Jpeg.h"
 #include "Json.h"
 #include "Palette.h"
@@ -1275,6 +1276,41 @@ namespace
 		REX::INFO("drawing {}: {} bytes", a_text, file.size());
 	}
 
+	// The page wants a faint picture of a model for an empty place: its name, "side" or "front", how large, and then one
+	// or more sets of model files. The first set that is installed is drawn.
+	void OnGhost(const char* a_text, void*)
+	{
+		if (!open || !a_text) {
+			return;
+		}
+		const auto               start = std::chrono::steady_clock::now();
+		std::vector<std::string> fields;
+		for (const auto field : std::views::split(std::string_view{ a_text }, '>')) {
+			fields.emplace_back(field.begin(), field.end());
+		}
+		if (fields.size() < 4) {
+			return;
+		}
+		const auto    size = static_cast<std::uint32_t>(std::clamp(std::atoi(fields[2].c_str()), 16, 1024));
+		Ghost::Mask   mask;
+		std::string   used;
+		for (std::size_t i = 3; i < fields.size() && mask.strength.empty(); ++i) {
+			std::vector<std::vector<std::uint8_t>> files;
+			for (const auto file : std::views::split(fields[i], '|')) {
+				files.push_back(ReadGameFile(GamePath("meshes\\", std::string(file.begin(), file.end()))));
+				if (files.back().empty()) {
+					break;
+				}
+			}
+			mask = Ghost::Draw(files, fields[1] == "side" ? Ghost::View::kSide : Ghost::View::kFront, size, size);
+			used = fields[i];
+		}
+		// Without a picture the page keeps its own drawing.
+		prisma->InteropCall(view, "showGhost", std::format("{{\"name\":{},\"width\":{},\"height\":{},\"mask\":\"{}\"}}", JsonText(fields[0]), mask.width, mask.height, Base64(mask.strength.data(), mask.strength.size())).c_str());
+		REX::INFO("ghost {}: {} x {}, {} ms, {}", fields[0], mask.width, mask.height,
+			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), mask.strength.empty() ? "no model found" : used);
+	}
+
 	void OnMapPicture(const char* a_text, void*)
 	{
 		if (!open || !a_text) {
@@ -1702,6 +1738,7 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameRadio", OnRadio, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMapPicture", OnMapPicture, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameArt", OnArt, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameGhost", OnGhost, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRigState", OnRigState, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRigDo", OnRigDo, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTravel", OnTravel, nullptr);

@@ -183,6 +183,49 @@
     });
   }
 
+  // Empty places show a faint picture of a real model, which the DLL draws from the installed files. More sets of files
+  // may follow; the first that is installed is used. Until it arrives, or without any, the drawing stays.
+  var AK = "Weapons\\ZavodArms\\Kalakpack\\", M4 = "WarfightersWorkshop\\MWIIM4\\", M9 = "M9A1NV\\", COMBAT = "Armor\\CombatArmor\\";
+  var each = function (folder, names) { return names.split(" ").map(function (n) { return folder + n + ".nif"; }).join("|"); };
+  var GHOSTS = {
+    ar: ["side", 640, "Weapons\\HandMade\\Recievers\\DummyReciever.nif|" + each(M4, "Body Barrel Stock PGrip Mag Muzzle Sight")],
+    ak: ["side", 640, "Weapons\\HandMade\\Recievers\\DummyReciever.nif|" + each(AK, "AK74M_Receiver Attachments\\AKS74U_PistolGrip_STD Attachments\\AK74M_Stock_STD Attachments\\AK74M_Handguard_STD Attachments\\AK74_Muzzle_STD Attachments\\AK74_Mag_30_STD")],
+    m9: ["side", 400, each(M9, "M9_Receiver Barrels\\M9_Barrel_Light Grips\\M9_Grip M9_Magazine")],
+    grenade: ["side", 300, "Weapons\\Grenade\\GrenadeFrag.nif"],
+    helmet: ["front", 400, each(COMBAT, "M_Helmet")], outfit: ["front", 400, "Armor\\ArmyFatigues\\FatiguesM.nif"],
+    chest: ["front", 300, each(COMBAT, "M_Torso_Lite")], arm: ["side", 300, each(COMBAT, "M_Arm_Lite_R")], leg: ["side", 300, each(COMBAT, "M_Leg_Lite_R")]
+  };
+  var ghosts = {}, asking = "";
+
+  function ghost(name, drawing, cls) { return '<span class="ghost ' + (cls || "") + '" data-ghost="' + name + '">' + drawing + "</span>"; }
+
+  function drawGhosts() {
+    var next = "";
+    document.querySelectorAll("[data-ghost]").forEach(function (el) {
+      var name = el.dataset.ghost, g = ghosts[name];
+      if (!g) { next = next || name; return; }
+      if (!g.width || el.querySelector("canvas")) return;
+      var canvas = document.createElement("canvas"), to = canvas.getContext("2d");
+      canvas.width = g.width; canvas.height = g.height;
+      var picture = to.createImageData(g.width, g.height), color = data.color;
+      for (var i = 0; i < g.mask.length; i++) {
+        picture.data[i * 4] = color[0]; picture.data[i * 4 + 1] = color[1]; picture.data[i * 4 + 2] = color[2];
+        picture.data[i * 4 + 3] = g.mask.charCodeAt(i);
+      }
+      to.putImageData(picture, 0, 0);
+      el.replaceChildren(canvas);
+    });
+    // One at a time, so that the game never stops for long.
+    if (next && !asking && window.gameGhost) { asking = next; call("gameGhost", [next].concat(GHOSTS[next]).join(">")); }
+  }
+
+  window.showGhost = function (json) {
+    var g = JSON.parse(json);
+    ghosts[g.name] = { width: g.width, height: g.height, mask: atob(g.mask) };
+    asking = "";
+    if (open) drawGhosts();
+  };
+
   function slot(label, i, vacant, cls) {
     return '<button class="slot ' + (cls || "") + (i ? "" : " vac") + (i && i.row === selected ? " sel" : "") + (i && i.equipped && i.kind === "Weapons" ? " held" : "") + '"' + (i ? ' data-row="' + i.row + '" data-model="' + i.row + '" data-id="' + label + '"' : "") + ">" +
       (i ? picture(i) : vacant) + '<span class="t">' + label + "</span>" + (i ? '<span class="n">' + esc(i.name) + "</span>" : "") + "</button>";
@@ -195,15 +238,15 @@
     var outfit = piece(OUTFIT), covered = outfit && PIECES.every(function (p) { return piece([p[1]]) === outfit; });
     var weapon = function (n) { return data.items[data.slots[n]]; };
     $("#equip").innerHTML = '<h2><span>Equipment</span></h2><div class="in"><div class="doll">' +
-      slot("Primary 1", weapon(0), art.ak, "tall gun") +
-      slot("Primary 2", weapon(1), art.ak, "tall gun") +
-      slot("Head", piece(HEAD), art.helm) + slot("Outfit", outfit, art.vest) + '</div><div class="trio">' +
-      slot("Sidearm", weapon(2), art.pist) +
+      slot("Primary 1", weapon(0), ghost("ar", art.ak), "tall gun") +
+      slot("Primary 2", weapon(1), ghost("ak", art.ak), "tall gun") +
+      slot("Head", piece(HEAD), ghost("helmet", art.helm)) + slot("Outfit", outfit, ghost("outfit", art.vest)) + '</div><div class="trio">' +
+      slot("Sidearm", weapon(2), ghost("m9", art.pist)) +
       slot("Melee", weapon(3), art.blade) +
-      slot("Thrown", weapon(4), art.gren) + '</div><div class="sub">Armor pieces' + (covered ? "<i>all covered by the outfit</i>" : "") + '</div><div class="five">' +
+      slot("Thrown", weapon(4), ghost("grenade", art.gren, "stand")) + '</div><div class="sub">Armor pieces' + (covered ? "<i>all covered by the outfit</i>" : "") + '</div><div class="five">' +
       PIECES.map(function (p) {
-        var i = piece([p[1]]);
-        return i && i === outfit ? '<div class="slot vac cover">' + art.limb + '<span class="t">' + p[0] + "</span></div>" : slot(p[0], i, art.limb);
+        var i = piece([p[1]]), vacant = ghost(p[1] === 11 ? "chest" : p[1] < 14 ? "arm" : "leg", art.limb, p[0][0] === "L" ? "left" : "");
+        return i && i === outfit ? '<div class="slot vac cover">' + vacant + '<span class="t">' + p[0] + "</span></div>" : slot(p[0], i, vacant);
       }).join("") + "</div></div>";
   }
 
@@ -221,7 +264,7 @@
   function draw() {
     clearTimeout(pause);
     if (page !== "inventory") return;
-    drawEquip(); drawList(); drawCard(); drawModels(); drawKeys();
+    drawEquip(); drawGhosts(); drawList(); drawCard(); drawModels(); drawKeys();
   }
 
   // The mouse is on another item. The list stays as it is, so a click that is under way still counts, and the
