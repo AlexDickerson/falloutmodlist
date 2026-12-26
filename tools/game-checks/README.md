@@ -13,6 +13,7 @@ On Alex's PC, `python` is the one from the Microsoft Store, 3.12.
 - `--round` is the round's file, which says what the test kit holds.
 - `--only health-500,burst-three` runs some of them.
 - `--file my_checks.py` adds the checks in a file of your own, see below. Without `--only`, it runs those, `util-load` and `plugins`. Give it several times to test changes of several threads in one go, and add `--full` for the usual checks as well.
+- `--list changes.json` runs the checks on [a mod list of your own](../game-slots/README.md#a-list-of-your-own), so a build can be checked before it is installed. `--no-ui` leaves out PrismaUI; use it for your own checks unless they are about our panels.
 - `--copies 4` shares the checks between up to four copies of the game, see below.
 - `--wait 120` is how many minutes it queues for a free copy of the game before it gives up with exit code 2. 120 is the default.
 - `--prove` also breaks each thing on purpose, to see whether its check notices. Do this for every new or changed check. Until one has noticed its fault in the real game, its results don't count.
@@ -101,7 +102,8 @@ python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series 
 
 - It takes the window of the copy that this call started, never the screen or another window, and doesn't bring it to the front. It needs Pillow, which the Python from the Microsoft Store has on Alex's PC.
 - All pictures of guns are taken at the same spot, at noon under a clear sky, looking up at it. The files are called `<item>--<subject>--<pose>.jpg`, and `notes.txt` says for each what was in hand, with its attachments.
-- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `reloaded` is aimed too, after one shot and a reload, and `emptied` after the reload of an empty gun. `reload` gives eight pictures from a reload in slow motion, `fire` six from the moment of a shot, `empty` one after the last round, and `side` one from the side, in the hands of a raider. `side` has to be the last pose, because the gun is given away for it. `preview` shows an item as a container does.
+- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `reloaded` is aimed too, after one shot and a reload, and `emptied` after the reload of an empty gun. `reload` gives eight pictures from a reload in slow motion, `reload_empty` the same for an empty gun, `fire` six from the moment of a shot, `empty` one after the last round, and `side` one from the side, in the hands of a raider. `side` has to be the last pose, because the gun is given away for it. `preview` shows an item as a container does.
+- `--list changes.json` takes them with [a mod list of your own](../game-slots/README.md#a-list-of-your-own), so a build can be judged before it is installed.
 - `parts` are fitted first. Without them, a gun has the random attachments it comes with. `without` names attachments it must not come with, such as a scope that no other part replaces. `wear` goes over the Vault 111 Jumpsuit.
 - Exit code 0: all pictures are there. 2: someone else has the PC. 3: some are missing, and `notes.txt` says why.
 

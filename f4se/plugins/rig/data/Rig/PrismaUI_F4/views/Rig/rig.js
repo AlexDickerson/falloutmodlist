@@ -2,7 +2,7 @@
 (function () {
   // The game provides gamePouch, gameAid, gameAdd, gameRemove, gameWear, gameRefresh and gameClose, and calls showRig.
   var SLOTS = ["Primary 1", "Primary 2", "Sidearm"];
-  var KIND = { magazine: 0, stimpak: 1, aid: 2 };
+  var KIND = { magazine: 0, stimpak: 1, aid: 2, grenade: 3 };
   var LARGE = 40;  // Rules.h
   var svg = function (v, b) { return '<svg viewBox="0 0 ' + v + '">' + b + "</svg>"; };
   var art = {
@@ -10,6 +10,7 @@
     pistol: svg("20 60", '<path d="M4 6H16V52H4z" opacity=".75"/><path d="M5 1H12L16 6H5zM3 52H18V57H3zM7 16H9V46H7z"/>'),
     drum: svg("50 60", '<circle cx="25" cy="38" r="20" opacity=".75"/><path d="M17 4H33V20H17zM19 0H29L31 4H19z"/><circle cx="25" cy="38" r="6"/>'),
     stim: svg("26 60", '<path d="M8 18H18V44H8z" opacity=".7"/><path d="M6 13H20V18H6zM11 6H15V13H11zM7 3H19V6H7zM10 44H16V49H10zM12.2 49H13.8V60H12.2z"/>'),
+    grenade: svg("30 60", '<path d="M4 30C4 22 9 18 15 18S26 22 26 30V42C26 50 21 55 15 55S4 50 4 42z" opacity=".7"/><path d="M10 10H20V18H10zM8 5H24L28 9V24H25V11L22 9H8zM4 32H26V34H4zM4 41H26V43H4z"/>'),
     pill: svg("40 60", '<path d="M8 20H32V56H8z" opacity=".7"/><path d="M6 8H34V18H6zM12 30H28V34H12zM12 38H28V41H12z"/>')
   };
   var data = null, cells = [], at = 1, choice = 0, options = [], later = 0;
@@ -22,10 +23,13 @@
   function gunIn(slot) { return data.guns.filter(function (g) { return g.slot === slot; })[0]; }
   function left(id) { return data.left[id] || 0; }
 
+  function grenadesLeft() { var g = data.grenades; return data.fight ? Math.min(g.left, g.carried) : Math.min(g.most, g.carried); }
+
   function findCells() {
     cells = [{ kind: "rig" }];
     if (!data.rig) return;
     cells.push({ kind: "stimpak", own: !data.stimpaks.pouches });
+    cells.push({ kind: "grenade", own: !data.grenades.pouches });
     data.aid.forEach(function (a, i) { cells.push({ kind: "aid", i: i, own: i < data.rig.aid }); });
     data.pouches.forEach(function (p, i) { cells.push({ kind: "magazine", i: i, own: i < data.rig.magazines }); });
     for (var i = data.added; i < data.rig.extra; ++i) cells.push({ kind: "free" });
@@ -37,7 +41,7 @@
     if (c.kind === "rig") {
       out = data.rigs.map(function (r) {
         var on = data.rig && data.rig.id === r.id;
-        return { text: r.name, side: on ? "Worn" : r.magazines + " / " + r.stimpaks + " / " + r.aid, now: on, send: ["gameWear", r.id] };
+        return { text: r.name, side: on ? "Worn" : r.magazines + " / " + r.stimpaks + " / " + r.grenades + " / " + r.aid, now: on, send: ["gameWear", r.id] };
       });
     } else if (c.kind === "magazine") {
       out = SLOTS.map(function (s, i) {
@@ -53,7 +57,7 @@
       if (has && !has.count) out.unshift({ text: has.name, side: "\u00d70", now: true, send: ["gameAid", c.i + " " + has.id] });
       out.unshift({ text: "Nothing", side: "", now: !has, send: ["gameAid", c.i + " 0"] });
     } else if (c.kind === "free") {
-      out = [["Magazine pouch", "1 magazine", 0], ["Stimpak pouch", "2 Stimpaks", 1], ["Consumable pouch", "2 of one item", 2]].map(function (k) {
+      out = [["Magazine pouch", "1 magazine", 0], ["Stimpak pouch", "2 Stimpaks", 1], ["Grenade pouch", "1 grenade", 3], ["Consumable pouch", "2 of one item", 2]].map(function (k) {
         return { text: k[0], side: k[1], off: !data.spare, send: ["gameAdd", k[2]] };
       });
     }
@@ -78,6 +82,9 @@
     var s = data.stimpaks;
     html += '<div class="gun' + (c.kind === "stimpak" ? " on" : "") + '"><div class="t">Stimpaks</div><div class="m"><b>' +
       (data.fight ? left(s.id) : Math.min(s.most, s.carried)) + "</b><span>" + (data.fight ? "left within reach" : "within reach in a fight") + '</span></div><div class="dim">' + s.carried + " carried</div></div>";
+    var n = data.grenades;
+    html += '<div class="gun' + (c.kind === "grenade" ? " on" : "") + '"><div class="t">Grenades and mines</div><div class="m"><b>' + grenadesLeft() + "</b><span>" +
+      (data.fight ? "left within reach" : "within reach in a fight") + '</span></div><div class="dim">' + n.carried + " carried, " + (n.name ? esc(n.name) + " equipped" : "none equipped") + "</div></div>";
     $("#guns").innerHTML = '<h2>In a fight</h2><div class="in">' + html + "</div>";
   }
 
@@ -98,6 +105,12 @@
       what = times(Math.min(s.most, 6), function (i) { return i < have ? art.stim : art.stim.replace("<svg", '<svg class="gone"'); });
       label = "<b>Stimpaks</b>" + have + " of " + s.most;
       flap = s.pouches ? s.pouches + " added" : "";
+    } else if (c.kind === "grenade") {
+      var n = data.grenades, ready = grenadesLeft();
+      extra = " grenade";
+      what = times(Math.min(n.most, 6), function (i) { return i < ready ? art.grenade : art.grenade.replace("<svg", '<svg class="gone"'); });
+      label = "<b>Grenades</b>" + ready + " of " + n.most;
+      flap = n.pouches ? n.pouches + " added" : "";
     } else if (c.kind === "aid") {
       var a = data.aid[c.i];
       if (!a) { what = "<em>Empty</em>"; label = "<b>Consumable</b>2 of one item"; }
@@ -119,7 +132,7 @@
   function drawRig() {
     var top = [], pouches = [];
     cells.forEach(function (c, n) {
-      if (c.kind === "stimpak" || c.kind === "aid") top.push(cell(c, n));
+      if (c.kind === "stimpak" || c.kind === "grenade" || c.kind === "aid") top.push(cell(c, n));
       else if (c.kind !== "rig") pouches.push(cell(c, n));
     });
     var lines = [], tight = pouches.length > 8 || top.length > 4, most = tight ? 5 : 4;
@@ -133,20 +146,22 @@
     $("#rig").innerHTML = "<h2>Rig</h2><div class=\"in\">" + wear + (data.rig ?
       '<div class="vest' + (tight ? " tight" : "") + '">' + straps + '<div class="body">' + times(9, function (i) { return '<div class="web" style="top:' + (5 + i * 11) + '%"></div>'; }) +
         lines.join("") + "</div></div>" :
-      '<div class="none">Without a rig, a fight leaves you with<br>one spare magazine for each gun and one Stimpak.</div>') + "</div>";
+      '<div class="none">Without a rig, a fight leaves you with<br>one spare magazine for each gun, one Stimpak and one grenade.</div>') + "</div>";
   }
 
   function drawChoices() {
-    var c = cells[at], title = { rig: "Rigs you carry", magazine: "Magazines for", stimpak: "Stimpak pouch", aid: "Consumable", free: "Add a pouch" }[c.kind];
+    var c = cells[at], title = { rig: "Rigs you carry", magazine: "Magazines for", stimpak: "Stimpak pouch", grenade: "Grenade pouches", aid: "Consumable", free: "Add a pouch" }[c.kind];
     var note = {
-      rig: "Magazine pouches / Stimpaks / consumable pouches. Rigs of one kind share their setup. A rig goes over any armor and doesn't show on your body.",
+      rig: "Magazine pouches / Stimpaks / grenades / consumable pouches. Rigs of one kind share their setup. A rig goes over any armor and doesn't show on your body.",
       magazine: "A pouch holds one magazine for a primary or two for a sidearm. Magazines over 40 rounds take two pouches.",
       stimpak: "Holds " + many(data.stimpaks.most, "Stimpak") + ". It fills itself from your backpack after a fight.",
+      grenade: "Hold " + many(data.grenades.most, "grenade") + " or mines, of whatever kind you have equipped. You can't throw more in one fight. They fill themselves from your backpack afterwards.",
       aid: "Holds two. In a fight you can use nothing else from your backpack. It fills itself after the fight.",
       free: data.spare ? "You carry " + many(data.spare, "rig pouch").replace("pouchs", "pouches") + ". It can come off again." : "You need a rig pouch for this. You carry none."
     }[c.kind];
-    if (c.own === false) note += " R takes " + (c.kind === "stimpak" ? "an added pouch" : "this pouch") + " off.";
+    if (c.own === false) note += " R takes " + (c.kind === "stimpak" || c.kind === "grenade" ? "an added pouch" : "this pouch") + " off.";
     if (!data.limit && (c.kind === "aid" || c.kind === "stimpak")) note = "The limit on aid is off in the mod settings, so this does nothing now.";
+    if (!data.grenades.limit && c.kind === "grenade") note = "The limit on grenades is off in the mod settings, so this does nothing now.";
     options = findOptions();
     var html = options.map(function (o, i) {
       return '<button class="opt' + (o.now ? " cur" : "") + (i === choice ? " sel" : "") + (o.off ? " off" : "") + '" data-opt="' + i + '"><span>' + esc(o.text) + "</span><span>" + esc(o.side) + "</span></button>";

@@ -28,6 +28,15 @@
     },
     {
       "type": "switcher",
+      "text": "Limit grenades in a fight",
+      "help": "On: in a fight you can only throw as many grenades and mines as your rig holds. Off: all that you carry, as in the base game.",
+      "id": "bLimitGrenades:Rig",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "Start with a rig",
       "help": "Gives each character the simplest rig, once they have a gun.",
       "id": "bGiveRig:Rig",

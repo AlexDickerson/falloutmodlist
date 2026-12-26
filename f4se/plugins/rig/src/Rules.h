@@ -21,6 +21,7 @@ namespace Rules
 	inline constexpr std::uint32_t AID_PER_POUCH{ 2 };
 	inline constexpr std::uint32_t POCKET_MAGAZINES{ 1 };    // what a gun without a pouch still gets
 	inline constexpr std::uint32_t POCKET_STIMPAKS{ 1 };     // without a rig
+	inline constexpr std::uint32_t POCKET_GRENADES{ 1 };     // without a rig
 	inline constexpr std::size_t   GUN_SLOTS{ 3 };           // primary 1, primary 2, sidearm: the inventory panel's first three
 	inline constexpr std::size_t   SIDEARM{ 2 };
 
@@ -34,13 +35,15 @@ namespace Rules
 		std::uint32_t stimpaks{ 0 };   // Stimpaks, not pouches
 		std::uint32_t aid{ 0 };        // pouches
 		std::uint32_t extra{ 0 };      // how many pouches can be added
+		std::uint32_t grenades{ 0 };   // grenades or mines of any kind, one in each pouch
 	};
 
 	enum class Pouch : std::uint8_t
 	{
 		kMagazine,
 		kStimpak,
-		kAid
+		kAid,
+		kGrenade
 	};
 
 	struct Setup
@@ -48,6 +51,7 @@ namespace Rules
 		std::vector<Use> magazines;           // the rig's own pouches first, then the added ones
 		std::vector<ID>  aid;                 // the item in each, 0 if none
 		std::uint32_t    stimpakPouches{ 0 };  // added ones
+		std::uint32_t    grenadePouches{ 0 };  // added ones
 
 		bool operator==(const Setup&) const = default;
 	};
@@ -68,7 +72,7 @@ namespace Rules
 	inline std::uint32_t Added(const Layout& a_layout, const Setup& a_setup)
 	{
 		const auto over = [](std::size_t a_has, std::uint32_t a_own) { return a_has > a_own ? static_cast<std::uint32_t>(a_has) - a_own : 0; };
-		return over(a_setup.magazines.size(), a_layout.magazines) + over(a_setup.aid.size(), a_layout.aid) + a_setup.stimpakPouches;
+		return over(a_setup.magazines.size(), a_layout.magazines) + over(a_setup.aid.size(), a_layout.aid) + a_setup.stimpakPouches + a_setup.grenadePouches;
 	}
 
 	// A saved setup may be older than the layout file. The rig never has fewer pouches than its layout says.
@@ -96,6 +100,9 @@ namespace Rules
 		case Pouch::kAid:
 			a_setup.aid.push_back(0);
 			return true;
+		case Pouch::kGrenade:
+			++a_setup.grenadePouches;
+			return true;
 		}
 		return false;
 	}
@@ -117,6 +124,8 @@ namespace Rules
 			return a_setup.stimpakPouches > 0 && (--a_setup.stimpakPouches, true);
 		case Pouch::kAid:
 			return take(a_setup.aid, a_layout.aid);
+		case Pouch::kGrenade:
+			return a_setup.grenadePouches > 0 && (--a_setup.grenadePouches, true);
 		}
 		return false;
 	}
@@ -155,6 +164,12 @@ namespace Rules
 		return out;
 	}
 
+	// How many grenades and mines can be thrown in a fight, of whatever kind is equipped.
+	inline std::uint32_t Grenades(const Layout* a_layout, const Setup* a_setup)
+	{
+		return a_layout && a_setup ? a_layout->grenades + a_setup->grenadePouches : POCKET_GRENADES;
+	}
+
 	// Counts what is left on the rig during a fight. The items themselves never move.
 	class Fight
 	{
@@ -171,23 +186,28 @@ namespace Rules
 
 		bool                      On() const { return on; }
 		const std::map<ID, Item>& Items() const { return items; }
+		std::uint32_t             GrenadesLeft() const { return grenades; }
+		const std::map<ID, std::uint32_t>& Thrown() const { return thrown; }
 
-		void Restore(bool a_on, std::map<ID, Item> a_items)
+		void Restore(bool a_on, std::map<ID, Item> a_items, std::uint32_t a_grenades)
 		{
 			on = a_on;
 			items = std::move(a_items);
+			grenades = a_grenades;
+			thrown.clear();
 			quiet = 0.0f;
 		}
 
-		// True if a fight started or ended. a_reach is asked only at the start, a_count is what the player carries of an item.
+		// True if a fight started or ended. a_reach and a_grenades count only at the start, a_count is what the player carries of an item.
 		template <class Reach, class Count>
-		bool Update(bool a_inCombat, float a_seconds, Reach a_reach, Count a_count)
+		bool Update(bool a_inCombat, float a_seconds, Reach a_reach, std::uint32_t a_grenades, Count a_count)
 		{
 			const bool before = on;
 			if (a_inCombat) {
 				quiet = 0.0f;
 				if (!on) {
 					on = true;
+					grenades = a_grenades;
 					for (const auto& [id, most] : a_reach()) {
 						const std::uint32_t carried = a_count(id);
 						items[id] = { std::min(most, carried), carried };
@@ -196,6 +216,7 @@ namespace Rules
 			} else if (on && (quiet += a_seconds) >= peaceSeconds) {
 				on = false;
 				items.clear();
+				thrown.clear();
 			}
 			for (auto& [id, item] : items) {
 				Look(item, a_count(id));
@@ -203,6 +224,11 @@ namespace Rules
 				if (item.started && (item.waited += a_seconds) > 1.0f) {
 					item.started = false;
 				}
+			}
+			for (auto& [id, carried] : thrown) {
+				const std::uint32_t now = a_count(id);
+				grenades -= std::min(grenades, carried - std::min(carried, now));
+				carried = now;
 			}
 			return on != before;
 		}
@@ -244,6 +270,19 @@ namespace Rules
 			return Answer::kYes;
 		}
 
+		// The player is about to throw one. It is counted once it leaves the inventory, because a throw can be called off.
+		bool Throw(ID a_id, std::uint32_t a_carried)
+		{
+			if (!on) {
+				return true;
+			}
+			if (grenades == 0) {
+				return false;
+			}
+			thrown.try_emplace(a_id, a_carried);
+			return true;
+		}
+
 	private:
 		// What goes missing came off the rig. What is picked up goes to the backpack.
 		static void Look(Item& a_item, std::uint32_t a_carried)
@@ -259,6 +298,8 @@ namespace Rules
 		bool               on{ false };
 		float              quiet{ 0.0f };
 		std::map<ID, Item> items;
+		std::uint32_t      grenades{ 0 };
+		std::map<ID, std::uint32_t> thrown;  // the kinds thrown in this fight, and how many are carried
 	};
 
 	struct LayoutLine
@@ -268,7 +309,7 @@ namespace Rules
 		Layout      layout;
 	};
 
-	// "plugin.esp|000800|4|2|1|1": magazine pouches, Stimpaks, consumable pouches, pouches that can be added.
+	// "plugin.esp|000800|4|2|1|1|2": magazine pouches, Stimpaks, consumable pouches, pouches that can be added, grenades.
 	inline std::optional<LayoutLine> ParseLine(std::string_view a_line)
 	{
 		if (a_line.ends_with('\r')) {
@@ -283,10 +324,10 @@ namespace Rules
 			}
 			start = end + 1;
 		}
-		if (parts.size() != 6 || parts[0].empty()) {
+		if (parts.size() != 7 || parts[0].empty()) {
 			return std::nullopt;
 		}
-		std::array<std::uint32_t, 5> numbers{};
+		std::array<std::uint32_t, 6> numbers{};
 		for (std::size_t i = 0; i < numbers.size(); ++i) {
 			const std::uint32_t base = i == 0 ? 16 : 10;
 			if (parts[i + 1].empty() || parts[i + 1].size() > 6) {
@@ -303,6 +344,6 @@ namespace Rules
 				return std::nullopt;
 			}
 		}
-		return LayoutLine{ std::string{ parts[0] }, numbers[0], { numbers[1], numbers[2], numbers[3], numbers[4] } };
+		return LayoutLine{ std::string{ parts[0] }, numbers[0], { numbers[1], numbers[2], numbers[3], numbers[4], numbers[5] } };
 	}
 }
