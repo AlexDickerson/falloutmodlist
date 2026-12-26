@@ -784,7 +784,7 @@
       else if (!e.repeat && (e.keyCode === 27 || e.keyCode === 82)) actions.keep();
       return;
     }
-    if (page === "attachments" && (e.keyCode === 27 || e.keyCode === 65)) {
+    if (page === "attachments" && e.keyCode === 65) {
       e.preventDefault();
       if (!e.repeat) actions.back();
       return;
