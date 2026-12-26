@@ -1105,6 +1105,7 @@ namespace
 			REX::INFO("fit refused: {}", result.refusal);
 			prisma->InteropCall(view, "showRefusal", result.refusal.c_str());
 		}
+		LogCopies(*player, gun);
 		lastChanged = gun;
 		SendAttachments(*player, gun, nullptr, result.parts ? &*result.parts : &before.parts);
 	}
@@ -1975,8 +1976,34 @@ namespace
 			}
 		}
 
+		// For a listener next to the favorites. Shows that a key arrived, and whether another plugin took our place.
+		static void LogPress(const RE::InputEvent* a_event)
+		{
+			if (const auto slot = SlotOf(a_event)) {
+				const REL::Relocation<std::uintptr_t*> vtable{ RE::VTABLE::FavoritesManager[1] };
+				const bool ours = vtable.get()[0x1] == reinterpret_cast<std::uintptr_t>(&ShouldHandle) && vtable.get()[0x8] == reinterpret_cast<std::uintptr_t>(&OnButton);
+				REX::INFO("weapon key: key {} pressed, for slot {}{}", a_event->As<RE::ButtonEvent>()->idCode, *slot, ours ? "" : ", another plugin sits in front of ours");
+			}
+		}
+
 	private:
 		static constexpr std::array<const char*, Slots::KEYED.size()> NAMES{ "iSidearm", "iPrimary1", "iPrimary2", "iMelee" };
+
+		// Why the game may not allow favorites right now: controls that are off, or an open menu.
+		static void LogRefusal(std::int32_t a_key)
+		{
+			const auto  controls = RE::BSInputEnableManager::GetSingleton();
+			const auto  ui = RE::UI::GetSingleton();
+			std::string menus;
+			if (ui) {
+				for (const auto& menu : ui->menuStack) {
+					menus += std::format(" {}", menu ? menu->menuName.c_str() : "?");
+				}
+			}
+			REX::INFO("weapon key: the game doesn't allow key {} now, controls {:X} {:X}, paused {}, menus{}", a_key,
+				controls ? controls->cachedInputUserEventsFlags.underlying() : 0, controls ? controls->cachedOtherInputEventsFlags.underlying() : 0,
+				ui && ui->GameIsPaused(), menus);
+		}
 
 		// The slot whose key this is, while the slots are in use.
 		static std::optional<std::size_t> SlotOf(const RE::InputEvent* a_event)
@@ -1998,6 +2025,9 @@ namespace
 			const auto name = std::exchange(event->strUserEvent, RE::BSFixedString{ "Quickkey1" });
 			const bool allowed = shouldHandle(a_handler, a_event);
 			event->strUserEvent = name;
+			if (!allowed && event->QJustPressed()) {
+				LogRefusal(event->idCode);
+			}
 			return allowed;
 		}
 
@@ -2134,6 +2164,9 @@ namespace
 			const auto button = a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
 			if (button && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode == openKey && button->QJustPressed()) {
 				F4SE::GetTaskInterface()->AddTask(Toggle);
+			}
+			if (button && button->QJustPressed()) {
+				WeaponKeys::LogPress(a_event);
 			}
 			return false;
 		}

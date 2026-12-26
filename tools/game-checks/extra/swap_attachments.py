@@ -91,7 +91,8 @@ def choose(game, part, picture=None):
             tools.picture(game, picture + "-after")
     game.run("!wait 2")
     said = game.log("FieldInventory")[since:]
-    if "slot 0 emptied" in said:
+    # Opening the panel also empties the slot of a gun that an earlier check took away. Only what comes after the swap counts.
+    if re.search(r"\bfit [0-9A-F]{8} on .*slot 0 emptied", said, re.DOTALL):
         raise Wrong("The gun lost its weapon slot.")
     return game.state()["gun"]
 
