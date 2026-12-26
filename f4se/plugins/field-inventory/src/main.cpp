@@ -1,6 +1,7 @@
 #include "Attachments.h"
 #include "Bake.h"
 #include "Bench.h"
+#include "Codex.h"
 #include "FloorPlan.h"
 #include "GameThread.h"
 #include "Items.h"
@@ -440,6 +441,7 @@ namespace
 	{
 		SaveSlots(a_save);
 		Footsteps::Save(a_save);
+		Codex::Save(a_save);
 	}
 
 	void Revert(const F4SE::SerializationInterface*)
@@ -449,6 +451,7 @@ namespace
 			loadout = {};
 		}
 		Footsteps::Clear();
+		Codex::Clear();
 	}
 
 	void LoadAll(const F4SE::SerializationInterface* a_save)
@@ -460,6 +463,8 @@ namespace
 				LoadSlots(a_save);
 			} else if (type == Footsteps::RECORD && version == Footsteps::VERSION) {
 				Footsteps::Load(a_save);
+			} else if (type == Codex::RECORD && version == Codex::VERSION) {
+				Codex::Load(a_save);
 			}
 		}
 	}
@@ -1044,6 +1049,36 @@ namespace
 		}
 	}
 
+	// The encyclopedia opened: what the player has found.
+	void OnCodex(const char*, void*)
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		if (!open || !player) {
+			return;
+		}
+		// For testing, and for whoever writes the entries.
+		const auto all = REX::W32::GetPrivateProfileIntA("Codex", "bShowAll", 0, INI_FILE) != 0;
+		const auto json = std::format("{{\"all\":{},{}}}", all, Codex::Progress(*player));
+		prisma->InteropCall(view, "showCodex", json.c_str());
+		REX::INFO("sent the codex: {} bytes", json.size());
+	}
+
+	// The page wants the numbers of some guns, armor and rounds, see Codex::Facts.
+	void OnCodexFacts(const char* a_text, void*)
+	{
+		if (open && a_text) {
+			prisma->InteropCall(view, "showCodexFacts", Codex::Facts(a_text).c_str());
+		}
+	}
+
+	// The page wants to show someone in what they wear, see Codex::Look.
+	void OnCodexLook(const char* a_text, void*)
+	{
+		if (open && a_text) {
+			prisma->InteropCall(view, "showCodexLook", Codex::Look(a_text).c_str());
+		}
+	}
+
 	void OnMapPicture(const char* a_text, void*)
 	{
 		if (!open || !a_text) {
@@ -1203,6 +1238,9 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameUnslot", [](const char* a_text, void*) { OnSlot(a_text, std::nullopt); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameModels", OnModels, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTab", OnTab, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameCodex", OnCodex, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameCodexFacts", OnCodexFacts, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameCodexLook", OnCodexLook, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameQuest", OnQuest, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRadio", OnRadio, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMapPicture", OnMapPicture, nullptr);
@@ -1739,6 +1777,7 @@ namespace
 		}
 		static EquipSink equipSink;
 		RE::TESEquipEvent::GetEventSource()->RegisterSink(&equipSink);
+		Codex::Start();
 		static MenuSink menuSink;
 		if (const auto ui = RE::UI::GetSingleton()) {
 			ui->RegisterSink(&menuSink);

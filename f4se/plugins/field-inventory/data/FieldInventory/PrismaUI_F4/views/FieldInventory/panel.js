@@ -10,7 +10,7 @@
   var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false;
 
   var screen = {
-    item: function (row) { return data.items[row]; }, open: function () { return open; }, color: function () { return data.color; }
+    item: function (row) { return row === "codex" ? codex.model() : data.items[row]; }, open: function () { return open; }, color: function () { return data.color; }
   };
 
   function $(s) { return document.querySelector(s); }
@@ -151,6 +151,7 @@
     drag = null;
     armed = -1;
     note = "";
+    codex.reset();
     open = false;
     dropping = 0;
     Models.hide();
@@ -158,8 +159,8 @@
 
   // The other pages show what the game's Pip-Boy shows. The names of the values are the game's own.
   // A tab at the top has one page or several, with tabs of their own.
-  var TABS = [["inventory", ["inventory", "attachments", "rig"]], ["status", ["status"]], ["data", ["quests", "workshops", "statistics"]], ["map", ["map"]], ["radio", ["radio"]]];
-  var NAMES = { inventory: "Gear", attachments: "Attachments", rig: "Rig", quests: "Quests", workshops: "Workshops", statistics: "Stats" };
+  var TABS = [["inventory", ["inventory", "attachments", "rig"]], ["status", ["status"]], ["data", ["quests", "workshops", "statistics"]], ["codex", ["bestiary", "weapons", "armor", "ammo"]], ["map", ["map"]], ["radio", ["radio"]]];
+  var NAMES = { inventory: "Gear", attachments: "Attachments", rig: "Rig", quests: "Quests", workshops: "Workshops", statistics: "Stats", bestiary: "Bestiary", weapons: "Weapons", armor: "Armor", ammo: "Ammo" };
   var last = {};  // the page each top tab was left on
   var page = "inventory", seen = {}, picked = 0, picks = [], again = 0;
 
@@ -177,7 +178,7 @@
     drawPages();
     if (changed) call("gameRefresh");
     if (page === "inventory") draw();
-    else { Models.hide(); drawPage(); if (page === "rig") call("gameRigState"); else call("gameTab", page); }
+    else { Models.hide(); drawPage(); if (page === "rig") call("gameRigState"); else if (codex.has(page)) call("gameCodex"); else call("gameTab", page); }
   }
   function goToTab(by) {
     var at = TABS.indexOf(tabOf(page)) + by;
@@ -192,6 +193,8 @@
     picks = [];
     armed = -1;
     note = "";
+    codex.leave();
+    clearTimeout(pause);
     clearTimeout(again);
     stopMoving();
   }
@@ -272,11 +275,15 @@
     var got = seen[page], old = $("#page .scroll"), top = old ? old.scrollTop : 0, floor = $("#floor");
     var body = got ? drawers[page](got) : panel(page, "half", '<div class="text">Loading</div>');
     $("#page").innerHTML = page === "map" && got || page === "attachments" && got && !got.none ? body : '<div class="cols">' + body + "</div>";
-    var now = $("#page .scroll");
+    var now = $("#page .scroll"), book = codex.has(page);
     if (now) now.scrollTop = top;
+    $("#page").className = book ? "codex" : "";
     var pick = picks[picked], verb = pick && pick.verb;
     $("#keys2 [data-act=act]").style.display = verb ? "" : "none";
     $("#verb2").textContent = verb || "";
+    $("#keys2 [data-act=variant]").style.display = book && got && codex.variants() > 1 ? "" : "none";
+    $("#keys2 [data-act=find]").style.display = book ? "" : "none";
+    $("#keys2 [data-act=pipboy]").style.display = book ? "none" : "";
     var floors = page === "map" && !!plan();
     $("#keys2 [data-act=off]").style.display = page === "rig" && got && rig.removable() ? "" : "none";
     $("#keys2 [data-act=mark]").style.display = page === "map" && (!floors || outside) ? "" : "none";
@@ -291,6 +298,17 @@
     }
     if (page === "status" && got) moveBoy();
     if (page === "radio" && got) showRadio();
+    if (book && got) showFigure();
+  }
+  // The model of the encyclopedia's entry. It waits until the choice rests, or going down the list would load every one.
+  var figure = "";
+  function showFigure() {
+    var line = $(".pick.sel"), i = codex.model(), key = i ? i.models.join("|") + ">" + i.swaps : "";
+    if (codex.reveal() && line) line.scrollIntoView({ block: "nearest" });
+    if (figure !== key) Models.drop("codex");
+    figure = key;
+    clearTimeout(pause);
+    pause = setTimeout(function () { if (open) Models.draw(); }, 120);
   }
 
   // A line of a list the mouse or the arrow keys can select. verb is what E does, run does it.
@@ -642,6 +660,18 @@
   });
   drawers.rig = rig.draw;
 
+  var codex = window.codexPage({
+    start: function () { picks = []; }, picked: function () { return picked; }, choose: function (n) { picked = n; },
+    draw: function () { if (open && codex.has(page)) drawPage(); }, pick: pick, kv: kv, esc: esc, call: call
+  });
+  Object.keys(NAMES).filter(codex.has).forEach(function (name) { drawers[name] = function () { return codex.draw(name); }; });
+  // The DLL's answer to gameCodex.
+  window.showCodex = function (json) {
+    codex.show(JSON.parse(json));
+    Object.keys(NAMES).filter(codex.has).forEach(function (name) { seen[name] = true; });
+    if (open && codex.has(page)) drawPage();
+  };
+
   function act() {
     var chosen = picks[picked];
     if (!chosen || !chosen.verb) return;
@@ -716,6 +746,8 @@
       drawPage();
       if (row !== undefined) showGun(row);
     },
+    variant: function () { codex.turn(1); },
+    find: function () { codex.find(); },
     next: function () { var all = subs(); if (all.length > 1) goTo(all[(all.indexOf(page) + 1) % all.length]); },
     back: function () { if (page === "attachments") leaveAttachments(); else if (page === "rig") goTo("inventory"); },
     close: function () { call("gameClose"); }
@@ -762,6 +794,7 @@
     else if (b.dataset.turn) turn(Number(b.dataset.turn));
     else if (b.dataset.goto) choose(Number(b.dataset.goto));
     else if (b.dataset.page) goTo(b.dataset.page);
+    else if (b.dataset.variant) codex.variant(Number(b.dataset.variant));
     else if (b.dataset.pick) { choose(Number(b.dataset.pick)); if (e.detail === 2) act(); }
     else if (b.dataset.tab) { tab = b.dataset.tab; $(".list").scrollTop = 0; draw(); }
     else if (b.dataset.row) {
@@ -824,6 +857,7 @@
       else if (!e.repeat && (e.keyCode === 27 || e.keyCode === 82)) actions.keep();
       return;
     }
+    if (codex.has(page) && seen[page] && codex.key(e.keyCode, e.repeat)) { e.preventDefault(); return; }
     if ((page === "attachments" || page === "rig") && e.keyCode === 65 || page === "rig" && e.keyCode === 72) {
       e.preventDefault();
       if (!e.repeat) actions.back();

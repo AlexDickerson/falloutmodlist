@@ -32,6 +32,10 @@ namespace Items
 		bool                 credits;
 	};
 
+	// For a record that no copy stands for, such as in the encyclopedia: its kinds of damage or armor, the rows of Item Card
+	// Info and its author, as fields without the braces around them.
+	std::string DescribeRecord(const RE::TESBoundObject& a_object);
+
 	// What a chem, food or drink does to the player, by its form: the effects that would work on them now. Many aid
 	// items list one effect for each perk rank, and conditions pick between those.
 	std::string AidEffects(std::span<const Row> a_rows, RE::PlayerCharacter& a_player);

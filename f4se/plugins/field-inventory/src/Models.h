@@ -9,7 +9,8 @@ namespace Models
 	// The path of a file as the game looks it up. Records leave the first folder out, and most model files don't.
 	std::string GamePath(std::string_view a_folder, std::string a_path);
 
-	// The page asks how to show an item, by its model files and, after a ">", its material swap records. The answer has
+	// The page asks how to show an item, by its model files and, after a ">", its material swap records. A second ">" with
+	// "standing" after it asks for a person or a creature: posed by its bones, and facing the camera. The answer has
 	// the files for PrismaUI and the materials to swap. Some of those are our own copies, because PrismaUI doesn't
 	// color from palettes. Where a copy can't be made, metal comes out nearly white, so then the answer says to darken
 	// the picture.

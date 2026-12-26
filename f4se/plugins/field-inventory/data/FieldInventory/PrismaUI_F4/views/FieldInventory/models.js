@@ -17,7 +17,7 @@ window.Models = (function () {
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
       if (!el.getClientRects().length) return;  // on a page that isn't shown
-      var i = host.item(el.dataset.model), key = i && i.models.length ? i.models.join("|") + (i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
+      var i = host.item(el.dataset.model), key = i && i.models.length ? i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + ">standing" : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
       if (!key) return;
       if (!sources[key]) {
         if (!window.gameModels) sources[key] = { files: i.models, dim: false };
@@ -56,8 +56,8 @@ window.Models = (function () {
       id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : i.kind === "Ammo" ? "AMMO" : "MISC",
       x: px(box.left + (box.width - side) / 2), y: px(box.top + (box.height - side) / 2), w: px(side), h: px(side),
       clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
-      // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side.
-      zoom: size / side, pitch: gun ? -35 : 0, roll: upright ? -90 : 0, yaw: 0, spin: 0, brightness: source.dim ? 0.35 : 1
+      // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side, and a person from the front.
+      zoom: size / side, pitch: gun || i.standing ? -35 : 0, roll: upright ? -90 : 0, yaw: 0, spin: 0, brightness: source.dim ? 0.35 : 1
     };
   }
 

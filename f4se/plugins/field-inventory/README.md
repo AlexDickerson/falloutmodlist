@@ -10,7 +10,7 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 - Empty slots show a faint picture of a model: an AR-15, an AK, an M9, a combat knife, combat armor, fatigues and a frag grenade. The DLL draws them from the installed files (`src/Ghost.h`), and the list is `GHOSTS` in `models.js`. If a model isn't installed, the slot keeps a plain drawing.
 - The item under the mouse is selected, in the list and in the equipment slots. The arrow keys work too.
 - **E**, Enter or a double click equips or takes off the selected weapon or armor, and uses aid. The card shows what an aid item would do to you now. Notes and holotapes need the Pip-Boy.
-- **Left and right** switch between the tabs Inventory, Status, Data, Map and Radio, and so does a click on their names. **Q** goes through the tabs inside one: Gear, Attachments and Rig in the inventory, Quests, Workshops and Stats in Data. E follows a quest or stops following it, shows a workshop on the map, and turns a radio station on or off. Notes and the local map still need the Pip-Boy.
+- **Left and right** switch between the tabs Inventory, Status, Data, Codex, Map and Radio, and so does a click on their names. **Q** goes through the tabs inside one: Gear, Attachments and Rig in the inventory, Quests, Workshops and Stats in Data, and the four sections of the Codex. E follows a quest or stops following it, shows a workshop on the map, and turns a radio station on or off. Notes and the local map still need the Pip-Boy.
 - **On the map**, drag to move and use the wheel to zoom. The arrow keys go from place to place, the nearest first. Filled icons are places you have visited, outlined ones are not visited yet, tilted squares are quests. E travels to the chosen place, after asking once more. M puts your marker under the mouse, or takes it away when the mouse is on it. The game's own rules for fast travel apply.
 - **Inside a building**, the map page shows a floor plan with the ways out. L switches to the world map and back. It is drawn from the navmesh (`src/FloorPlan.h`), so it shows where people can walk. Only the parts you have been to are there (`src/Explored.h`): what is within 11 meters on foot of where you walked, up to closed doors. Dashes mark where it goes on. This follows the save game, and starts with version 0.8.0: buildings you explored before that start empty. Floors above and below yours are dimmer.
 - **R** drops an item. For a stack it asks how many: left and right change that by 1, up and down by 10, A takes all. Quest items and keys can't be dropped.
@@ -37,6 +37,17 @@ Off by default (`bWeapons` under `[Workbench]` in `FieldInventory.ini`) until it
 - The gun keeps its weapon slot.
 
 There is no list of guns or parts. What a part is comes from the editor ID of its attachment point, so parts can be renamed (`src/AttachPoints.h`). Three things still go by the name: "None" and "No ..." stand for an empty place, on points that hold a bit of everything a light, laser, bipod or foregrip has to say so, and one gun's rail parts called "Stock" or "... Barrel" stay at the bench, and whether it fits is the workbench's own check (509890). `src/Attachments.cpp` then does what the workbench does: put the gun away (1292493), change that one copy (1354005 with `ModifyModDataFunctor`), take it in hand again (988029). The script function `AttachModToInventoryItem` isn't used, because it refuses if there are two of the gun.
+
+## Codex
+
+An encyclopedia with four sections: Bestiary, Weapons, Armor and Ammo. An enemy gets its page with the player's first kill of it, a gun, armor or round when it is first picked up or carried. **A** and **D** go through an entry's variants, **F** opens a search, which takes the letter keys until Enter or Escape.
+
+- The numbers of guns, armor and rounds are the ones the game has now (`src/Codex.cpp`), a gun's with its standard parts. Those of enemies, who carries what, and which NPC belongs to which page are in `codexdata.js`. [tools/codex](../../../tools/codex) makes that file; run it again after a change to enemies, their gear or the leveled lists.
+- "Hits to kill" and "gets through" use the rule of the [damage threshold](../damage-threshold) plugin, with the rounds the player has found.
+- **People write the texts, never an AI.** They go into `codextext.js`. An entry without one shows its numbers alone.
+- Kills and finds follow the save game. They count from the first game with this version. Only the player's own kills count, not a companion's.
+- `bShowAll=1` under `[Codex]` in the ini opens every page, for testing and for writing.
+- Mr. Handy, Mr. Gutsy and the Mechanist's robots have no picture, because the game builds them from parts.
 
 ## Weapon slots
 

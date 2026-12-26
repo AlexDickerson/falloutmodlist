@@ -247,6 +247,21 @@ namespace Items
 		return out;
 	}
 
+	std::string DescribeRecord(const RE::TESBoundObject& a_object)
+	{
+		std::string typed;
+		if (const auto weapon = a_object.As<RE::TESObjectWEAP>()) {
+			typed = TypeRows(weapon->weaponData.damageTypes, false);
+		} else if (const auto armor = a_object.As<RE::TESObjectARMO>()) {
+			typed = TypeRows(armor->armorData.damageTypes, true);
+		}
+		auto out = std::format("\"typed\":[{}],\"extra\":[{}]", typed, ExtraRows(a_object, nullptr));
+		if (const auto credit = ShowCredits() ? authors.Find(a_object.GetFormID()) : nullptr) {
+			out += std::format(",\"author\":{}", JsonText(credit->author));
+		}
+		return out;
+	}
+
 	std::string AidEffects(std::span<const Row> a_rows, RE::PlayerCharacter& a_player)
 	{
 		using Flag = RE::EffectSetting::EffectSettingData::Flag;
