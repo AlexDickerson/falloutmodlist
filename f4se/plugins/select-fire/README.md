@@ -3,7 +3,7 @@
 One key switches the gun in hand between semi-auto, burst and full auto. The installed receiver decides which of them the gun has.
 
 - **N** switches the mode. The selector on the ammo counter shows it, or a message if the selector is off.
-- For a gun with more than one mode, the ammo counter shows a fire selector left of the rounds in it. The lever points up at one bullet for semi-auto or down at three for full auto, and the other marks are dimmed. A burst is two or three bullets with a line under them, or the number of rounds if it is any other. On a gun with all three modes it sits in the middle, and full auto is five bullets. A gun with one mode shows nothing.
+- For a gun with more than one mode, the ammo counter shows a fire selector left of the rounds in it. The lever points up at one bullet for semi-auto or down at five for full auto, and the other marks are dimmed. A burst is two or three bullets with a line under them, or the number of rounds if it is any other. On a gun with all three modes it sits in the middle. A gun with one mode shows nothing.
 - In burst, one pull of the trigger fires 3 rounds, or as many as the receiver says, whether it is tapped or held. Letting go early doesn't cut it short; an empty magazine or a reload does.
 - A gun can switch only with a select fire receiver installed. Any other gun shows "This gun has one fire mode".
 - A gun starts in full auto if its receiver has it, otherwise in burst, unless the receiver leaves it in semi-auto. The mode you pick is remembered per type of gun, not per copy, and is stored in the F4SE save file.

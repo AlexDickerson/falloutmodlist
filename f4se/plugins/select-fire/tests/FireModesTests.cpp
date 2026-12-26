@@ -29,7 +29,7 @@ namespace
 		const auto semi = FireModes::Draw({ Mode::kSemiAuto });
 		const auto full = FireModes::Draw({ Mode::kFullAuto });
 		Check(semi.size() == 3 && full.size() == 3, "a lever and two marks");
-		Check(semi[1].contours.size() == 1 && semi[2].contours.size() == 3, "one bullet for semi-auto, three for full auto");
+		Check(semi[1].contours.size() == 1 && semi[2].contours.size() == 5, "one bullet for semi-auto, five for full auto");
 		Check(semi[1].alpha == 1.0 && semi[2].alpha < 1.0, "full auto is dimmed in semi-auto");
 		Check(full[1].alpha < 1.0 && full[2].alpha == 1.0, "semi-auto is dimmed in full auto");
 		Check(tip(semi)[1] < tip(full)[1], "the lever points up for semi-auto and down for full auto");
@@ -40,6 +40,7 @@ namespace
 		Check(burst3.size() == 4, "a third mark for burst");
 		Check(burst3[2].contours.size() == 4, "three bullets and a line under them");
 		Check(burst3[1].alpha < 1.0 && burst3[2].alpha == 1.0 && burst3[3].alpha < 1.0, "only burst is lit");
+		Check(full[1].contours == full3[1].contours && full[2].contours == full3[3].contours, "semi-auto and full auto look the same with and without burst");
 		Check(tip(semi3)[1] < tip(burst3)[1] && tip(burst3)[1] < tip(full3)[1], "the lever goes down one mark at a time");
 
 		const auto burstOnly = FireModes::Draw({ Mode::kBurst, true, false });

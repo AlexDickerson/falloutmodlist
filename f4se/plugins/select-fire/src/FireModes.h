@@ -193,8 +193,8 @@ namespace FireModes
 		return mark;
 	}
 
-	// The lever points up at one bullet for semi-auto, or down at three for full auto. On a gun with burst
-	// fire, the burst has its own mark, in the middle if the gun has full auto as well.
+	// The lever points up at one bullet for semi-auto, or down at five for full auto. Full auto looks the same on
+	// every gun. A burst has its own mark, in the middle if the gun has full auto as well, or else at the bottom.
 	inline std::vector<Shapes::Shape> Draw(const Selector& a_selector)
 	{
 		constexpr double SWING{ 38.0 * std::numbers::pi / 180.0 };
@@ -212,16 +212,15 @@ namespace FireModes
 		}
 
 		std::vector<Shapes::Shape> shapes{ Lever(angle) };
-		if (!a_selector.burst) {
-			shapes.push_back(Mark(1, 7.0, 1.0, false, mode == Mode::kSemiAuto));
-			shapes.push_back(Mark(3, 24.0, 1.0, false, mode == Mode::kFullAuto));
-		} else if (!a_selector.fullAuto) {
+		if (!a_selector.fullAuto) {
 			shapes.push_back(Mark(1, 7.0, 1.0, false, mode == Mode::kSemiAuto));
 			shapes.push_back(BurstMark(a_selector.rounds, 22.0, 1.0, mode == Mode::kBurst));
 		} else {
 			constexpr double SMALL{ 0.68 };
 			shapes.push_back(Mark(1, 6.5, SMALL, false, mode == Mode::kSemiAuto));
-			shapes.push_back(BurstMark(a_selector.rounds, 16.2, SMALL, mode == Mode::kBurst));
+			if (a_selector.burst) {
+				shapes.push_back(BurstMark(a_selector.rounds, 16.2, SMALL, mode == Mode::kBurst));
+			}
 			shapes.push_back(Mark(5, 28.0, SMALL, false, mode == Mode::kFullAuto));
 		}
 		return shapes;
