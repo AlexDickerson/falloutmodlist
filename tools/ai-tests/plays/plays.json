@@ -84,9 +84,9 @@
   {"t":[11,16],"clock":"18 to 23 s","name":"Both doors at once","state":1,"text":"The first through each door has a partner behind. If you drop the first one, the partner backs off and they set up again. They never file in one by one.","real":[18,23]}
  ],
  "measure": [
-  ["Runs where both doors are entered, no more than 2 s apart","7 of 10","8 of 12 on 0.8.13 (0 of 10 at first)"],
+  ["Runs where both doors are entered, no more than 2 s apart","7 of 10","65% of 168 fights on 0.8.17 (0 of 10 at first)"],
   ["Enemies lost in the same doorway before the rest change plan","2 at most","Not measured"],
-  ["Time from both doors covered to the push if you do nothing","8 to 20 s","12 of 12 runs (1 of 10 at first)"],
+  ["Time from both doors covered to the push if you do nothing","8 to 20 s","91% of 168 fights (1 of 10 at first)"],
   ["Extra time you gain by hitting one of them","5 s or more","Not measured"]
  ],
  "marks": [
@@ -138,8 +138,8 @@
   {"t":[16,20],"clock":"After 90 s","name":"They stay wary","state":0,"text":"No instant reset. They go back to doors and corridors in pairs, guns up, and react faster. Later they stand down. How long that takes is for play testing.","real":[90,110]}
  ],
  "measure": [
-  ["Runs where the room you vanished from is entered from two sides","7 of 10","3 of 8 on 0.8.13. They covered a guessed room first; the next build doesn't"],
-  ["Rooms checked within 90 s","6 of 7","At least 6 of 8 in 8 of 8 runs"],
+  ["Runs where the room you vanished from is entered from two sides","7 of 10","7 of 8 on 0.8.17, by two enemies within 30 s"],
+  ["Rooms checked within 90 s","6 of 7","7 of 8 in every one of 8 runs"],
   ["Runs where you stay hidden behind cover and are found anyway","2 to 4 of 10","Not measured"],
   ["Time until they stand down","Set by play testing","Not measured"]
  ],
@@ -281,9 +281,9 @@
   {"t":[16,20],"clock":"16 to 20 s","name":"Now it's five again","state":1,"text":"They hold there instead of drifting back at you in ones and twos. The house is yours to loot, and the next fight starts from a position both sides chose.","real":[16,20]}
  ],
  "measure": [
-  ["Share of running time during which a partner is shooting","40% or more (enemies in any fight: 56%). It was 70%, a guess","Reached in 5 of 7 runs, 44% overall"],
-  ["Runs where the last two break off instead of attacking","7 of 10","8 of 8, though one got stuck at the back door"],
-  ["Runs where both reach the outpost and stay there, if you don't shoot them","7 of 10","7 of 8, in 14 to 41 s"],
+  ["Share of running time during which a partner is shooting","40% or more (enemies in any fight: 56%). It was 70%, a guess","64% on 0.8.15, but only 25 seconds could be counted"],
+  ["Runs where the last two break off instead of attacking","7 of 10","8 of 8"],
+  ["Runs where both reach the outpost and stay there, if you don't shoot them","7 of 10","8 of 8 on 0.8.15, in 17 to 23 s"],
   ["Runs where the outpost leaves its position before you reach the yard","1 of 10 at most","0 of 8"]
  ],
  "marks": [
