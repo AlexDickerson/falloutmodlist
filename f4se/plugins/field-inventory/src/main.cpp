@@ -210,6 +210,7 @@ namespace
 			refusal = nullptr;
 			const auto result = original(a_manager, a_actor, a_handleID, a_stackID);
 			const auto player = RE::PlayerCharacter::GetSingleton();
+			REX::INFO("equip asked: handle {:X}, stack {}, player {}, the game says {}", a_handleID, a_stackID, player && a_actor == player, std::to_underlying(result));
 			if (result != Result::kSuccess || !limitOn || !player || a_actor != player) {
 				return result;
 			}
@@ -218,6 +219,9 @@ namespace
 			const auto weapon = item && item->object ? item->object->As<RE::TESObjectWEAP>() : nullptr;
 			const auto stack = weapon ? item->GetStackByID(a_stackID) : nullptr;
 			if (!stack || stack->IsEquipped()) {
+				if (weapon) {
+					REX::INFO("equip {:08X} not limited: {}", weapon->GetFormID(), stack ? "it is on already" : "its stack is gone");
+				}
 				return result;  // the same question comes before taking something off
 			}
 
