@@ -33,6 +33,7 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 | `!aim FF000A12 Head` | Turns the player toward a reference, by its bone or by its chest |
 | `!id mwiim4.esp 000001` | The number a form has with today's load order |
 | `!actors` | The actors nearby as JSON: number, base, name, distance, health, dead, in combat |
+| `!threads 30` | Sends F4SE tasks for that many seconds and counts how many overlapped with the player's update, as JSON. `update_share` is the part of the time that the update takes: about that share would overlap if nothing kept the two apart. `inside` counts tasks that the update itself ran |
 
 A press goes into the list of events that the game hands to its controls each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
 
