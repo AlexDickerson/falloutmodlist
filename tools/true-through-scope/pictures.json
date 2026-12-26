@@ -1,0 +1,5 @@
+[
+ {"item": "tts-hunting-4x", "subject": "Hunting Rifle, short scope", "gun": ["Fallout4.esm", "04F46A"], "parts": [["Fallout4.esm", "04F47E"]], "poses": ["hip", "aimed"]},
+ {"item": "tts-hunting-10x", "subject": "Hunting Rifle, long scope", "gun": ["Fallout4.esm", "04F46A"], "parts": [["Fallout4.esm", "0AF2AF"]], "poses": ["hip", "aimed"]},
+ {"item": "tts-ak-3x", "subject": "AK-47, Axial Arms 3x", "gun": ["MW1Akilo47.esp", "000001"], "parts": [["MW1Akilo47.esp", "00028F"]], "poses": ["hip", "aimed"]}
+]

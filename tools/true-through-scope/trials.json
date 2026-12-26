@@ -1,0 +1,121 @@
+[
+ {
+  "name": "Hunting Rifle, short scope",
+  "gun": [
+   "04F46A",
+   "Fallout4.esm"
+  ],
+  "part": [
+   "04F47E",
+   "Fallout4.esm"
+  ],
+  "base": "meshes/weapons/handmade/recievers/dummyreciever.nif",
+  "models": [
+   "meshes/weapons/huntingrifle/huntingriflereceiver.nif",
+   "meshes/mica/huntingrifle/huntingrifleshortbarrelstock.nif",
+   "meshes/weapons/huntingrifle/huntingriflestockshort.nif",
+   "meshes/mica/huntingrifle/magsmall.nif",
+   "meshes/weapons/huntingrifle/huntingriflescope.nif"
+  ],
+  "scope": "meshes/weapons/huntingrifle/huntingriflescope.nif",
+  "lens": {
+   "center": [
+    0,
+    -6.46,
+    1.8
+   ],
+   "radius": 1.27
+  },
+  "zoom": [
+   4,
+   4,
+   4
+  ],
+  "reticle": "IronMan\\Mil.dds",
+  "camera": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "name": "Hunting Rifle, long scope",
+  "gun": [
+   "04F46A",
+   "Fallout4.esm"
+  ],
+  "part": [
+   "0AF2AF",
+   "Fallout4.esm"
+  ],
+  "base": "meshes/weapons/handmade/recievers/dummyreciever.nif",
+  "models": [
+   "meshes/weapons/huntingrifle/huntingriflereceiver.nif",
+   "meshes/mica/huntingrifle/huntingrifleshortbarrelstock.nif",
+   "meshes/weapons/huntingrifle/huntingriflestockshort.nif",
+   "meshes/mica/huntingrifle/magsmall.nif",
+   "meshes/weapons/huntingrifle/huntingriflescope.nif"
+  ],
+  "scope": "meshes/weapons/huntingrifle/huntingriflescope.nif",
+  "lens": {
+   "center": [
+    0,
+    -6.46,
+    1.8
+   ],
+   "radius": 1.27
+  },
+  "zoom": [
+   10,
+   10,
+   10
+  ],
+  "reticle": "IronMan\\Mil.dds",
+  "camera": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "name": "AK-47, Axial Arms 3x",
+  "gun": [
+   "000001",
+   "MW1Akilo47.esp"
+  ],
+  "part": [
+   "00028F",
+   "MW1Akilo47.esp"
+  ],
+  "base": "meshes/weapons/handmade/recievers/dummyreciever.nif",
+  "models": [
+   "meshes/warfightersworkshop/mwi/mwiakilo47/barrel.nif",
+   "meshes/warfightersworkshop/mwi/mwiakilo47/stock.nif",
+   "meshes/warfightersworkshop/mwi/mwiakilo47/mag.nif",
+   "meshes/warfightersworkshop/mwi/mwiakilo47/body.nif",
+   "meshes/warfightersworkshop/mwi/mwiakilo47/muzzle.nif",
+   "meshes/warfightersworkshop/mwi/mwiakilo47/pgrip.nif",
+   "meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/axialarms.nif"
+  ],
+  "scope": "meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/axialarms.nif",
+  "lens": {
+   "center": [
+    0.325,
+    -0.52,
+    9.54
+   ],
+   "radius": 0.985
+  },
+  "zoom": [
+   3,
+   3,
+   3
+  ],
+  "reticle": "IronMan\\Mil.dds",
+  "camera": [
+   0,
+   0,
+   0
+  ]
+ }
+]
