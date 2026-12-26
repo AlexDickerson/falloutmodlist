@@ -1,0 +1,130 @@
+{
+  "modName": "GunSounds",
+  "displayName": "Gun Sounds",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "switcher",
+      "text": "Make gunshots from one recording",
+      "help": "Off, every gun keeps the sound of its mod. Changes count when you close the pause menu.",
+      "id": "bOn:General",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Volume of a plain shot, dB",
+      "help": "",
+      "id": "fVolume:General",
+      "valueOptions": {
+        "min": -20,
+        "max": 0,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Pitch of the recording, percent",
+      "help": "",
+      "id": "fPitch:Seed",
+      "valueOptions": {
+        "min": 50,
+        "max": 150,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Suppressor"
+    },
+    {
+      "type": "slider",
+      "text": "Quieter by, dB",
+      "help": "",
+      "id": "fQuieter:Suppressor",
+      "valueOptions": {
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Moving action"
+    },
+    {
+      "type": "switcher",
+      "text": "On",
+      "help": "",
+      "id": "bOn:Action",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Volume, dB",
+      "help": "Against the plain shot.",
+      "id": "fVolume:Action",
+      "valueOptions": {
+        "min": -60,
+        "max": 0,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Closes after, ms",
+      "help": "",
+      "id": "fClosesAfter:Action",
+      "valueOptions": {
+        "min": 40,
+        "max": 200,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Supersonic crack"
+    },
+    {
+      "type": "switcher",
+      "text": "On",
+      "help": "",
+      "id": "bOn:Crack",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Volume, dB",
+      "help": "Against the plain shot.",
+      "id": "fVolume:Crack",
+      "valueOptions": {
+        "min": -60,
+        "max": 0,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Rolls on for, ms",
+      "help": "",
+      "id": "fLength:Crack",
+      "valueOptions": {
+        "min": 50,
+        "max": 800,
+        "step": 25,
+        "sourceType": "ModSettingFloat"
+      }
+    }
+  ]
+}
