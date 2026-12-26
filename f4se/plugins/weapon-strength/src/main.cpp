@@ -1,4 +1,5 @@
 #include "Handling.h"
+#include "Sights.h"
 
 #include <GunFamilies.h>
 #include <Startup.h>
@@ -10,6 +11,8 @@
 //   0x661430 gives the sway in a scope, from 0 to 1. It only counts while the scope overlay is open, so there is none
 //            with iron sights or see-through scopes. That is why this plugin has a sway of its own.
 //   Actor::ModifyMovementData gets how far the actor turns this frame. The game adds recoil to that turn too.
+//   hkbClipGenerator::generate (0x18AB6F0) makes the pose of an animation at m_localTime. update moves that time along
+//            and sends the events, so a pose can be held without the animation graph noticing.
 namespace
 {
 	constexpr std::string_view PLUGIN_FILE{ "WeaponStrength.esp" };
@@ -44,6 +47,8 @@ namespace
 		Penalties                              penalties;
 		float                                  crouched{ 0.5f };
 		bool                                   message{ true };
+		bool                                   steadySights{ true };
+		float                                  idleSway{ 0.0f };  // degrees, for every gun and any Strength
 		std::unordered_map<std::string, float> needed;
 
 		static float Read(const char* a_section, const char* a_name, float a_default, float a_max)
@@ -77,6 +82,8 @@ namespace
 			crouched = Read("Penalty", "fSwayCrouched", 50.0f, 100.0f) / 100.0f;
 			penalties.maxBonus = Read("Bonus", "fMaxBonus", 15.0f, 90.0f) / 100.0f;
 			message = Read("General", "bMessage", 1.0f, 1.0f) != 0.0f;
+			steadySights = Read("Sights", "bSteady", 1.0f, 1.0f) != 0.0f;
+			idleSway = Read("Sights", "fIdleSway", 0.0f, 10.0f);
 
 			constexpr std::array<std::pair<const char*, float>, 9> defaults{ {
 				{ "pistol", 2.0f },
@@ -95,6 +102,7 @@ namespace
 			}
 			REX::INFO("first missing point: recoil +{:g} from the hip and +{:g} aimed, spread +{:g}, sway {:g} degrees; at most {:g} points; bonus up to {:g}",
 				penalties.recoil, penalties.recoilAimed, penalties.spread, penalties.driftDegrees, penalties.maxMissing, penalties.maxBonus);
+			REX::INFO("sights: {}, sway of every gun {:g} degrees", steadySights ? "held still" : "moved by each gun's own animation", idleSway);
 		}
 	};
 	Settings settings;
@@ -106,6 +114,7 @@ namespace
 		std::atomic<float> spread{ 1.0f };
 		std::atomic<float> scopeSway{ 1.0f };
 		std::atomic<float> drift{ 0.0f };  // degrees, 0 while not aiming
+		std::atomic<bool>  steadySights{ false };
 	};
 	Shared current;
 
@@ -237,7 +246,9 @@ namespace
 		current.recoil = aiming ? handling.recoilAimed : handling.recoil;
 		current.spread = handling.spread;
 		current.scopeSway = handling.scopeSway;
-		const float drift = !aiming ? 0.0f : a_player.IsSneaking() ? handling.driftDegrees * settings.crouched : handling.driftDegrees;
+		current.steadySights = settings.steadySights;
+		const float sway = gun && aiming ? settings.idleSway + handling.driftDegrees : 0.0f;
+		const float drift = a_player.IsSneaking() ? sway * settings.crouched : sway;
 		current.drift = drift;
 		Report(needed > 0.0f ? gun : nullptr, strength, needed, handling);
 
@@ -314,6 +325,47 @@ namespace
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
+	// Each gun mod has its own animation for aiming. Some hold one pose, others move the gun by up to 2 degrees. This shows
+	// the first pose of all of them, which is also the one that sights are lined up for. Can run on any thread.
+	struct Pose
+	{
+		static void Hook(RE::hkbClipGenerator* a_clip, RE::hkbCharacter* const* a_context, void* a_children, void* a_output, float a_ahead)
+		{
+			if (!current.steadySights || !IsPlayersAimedIdle(*a_clip, a_context ? *a_context : nullptr)) {
+				original(a_clip, a_context, a_children, a_output, a_ahead);
+				return;
+			}
+			const float time = std::exchange(a_clip->m_localTime, a_clip->m_cropStartAmountLocalTime);
+			original(a_clip, a_context, a_children, a_output, 0.0f);
+			a_clip->m_localTime = time;
+		}
+
+		static bool IsPlayersAimedIdle(const RE::hkbClipGenerator& a_clip, const RE::hkbCharacter* a_character)
+		{
+			if (!Sights::IsAimedIdle(Text(a_clip.m_animationName)) || !a_character || !a_character->m_behaviorGraph) {
+				return false;
+			}
+			const auto graph = Text(a_character->m_behaviorGraph->m_name);
+			const bool players = Sights::IsFirstPerson(graph);
+
+			// Says once that it works, and once which other bodies are left alone.
+			static std::atomic_flag held;
+			static std::atomic_flag left;
+			if (!(players ? held : left).test_and_set()) {
+				REX::INFO("sights: {} the aimed pose of {}", players ? "holding" : "not holding", graph);
+			}
+			return players;
+		}
+
+		static std::string_view Text(const RE::hkStringPtr& a_text)
+		{
+			const auto text = a_text.data();
+			return text ? text : "";
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
 	// Runs on the main thread each frame the game isn't paused.
 	struct PlayerUpdate
 	{
@@ -384,6 +436,9 @@ namespace
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
 		Turn::original = vtable.write_vfunc(0x125, Turn::Hook);
 		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
+
+		REL::Relocation<std::uintptr_t> clips{ RE::hkbClipGenerator::VTABLE[0] };
+		Pose::original = clips.write_vfunc(0x17, Pose::Hook);
 		return true;
 	}
 

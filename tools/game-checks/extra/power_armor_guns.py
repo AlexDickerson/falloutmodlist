@@ -6,9 +6,14 @@ import contextlib
 import re
 
 from checks import M4, RIFLE_AMMO, Wrong, check, wrong_item
-from session import CantTell
+from session import MENUS, CantTell
 
-SUIT = "Fallout4.esm", "17FB09"     # a T-45 with all its pieces and a fusion core
+MENUS.add("PowerArmorHUDMenu")      # the game keeps it open after someone has been in a suit once, and it takes no keys
+
+# One of the game's own suits, a Brotherhood T-60 without a fusion core. It is always loaded, so it has a fixed number and can be
+# brought to the player. A new one gets a number that nothing tells.
+SUIT = "Fallout4.esm", "1E2343"
+POWER_ARMOR = "Fallout4.esm", "04D8A1"      # the keyword ArmorTypePower, on what one wears in a suit
 ZEKE, BAR = ("Fallout4.esm", "048622"), ("DakBAR.esp", "000F9D")      # he wears a T-60
 PISTOL, LMG, MINIGUN = ("Fallout4.esm", "004822"), ("mwimgolf34.esp", "000F99"), ("Fallout4.esm", "01F669")
 
@@ -22,25 +27,53 @@ def said(game):
     return (game.log("PowerArmorWeapons") or "").splitlines()
 
 
-def place(game, base):
-    """Puts one next to the player and returns its reference."""
-    answer = game.run(f"player.placeatme {game.form(*base)} 1", "!wait 3")[0]
-    found = re.search(r"\bFF[0-9A-F]{6}\b", answer, re.I)
+def ask(game, who, question):
+    """The number a console function answers. Other lines can stand around it, because the game prints the conditions of people nearby too."""
+    name = question.split()[0]
+    found = re.findall(rf"(?im)^{name}\b[^\n]*>>\s*(-?[\d.]+)", game.run(f"{who}.{question}")[0])
     if not found:
-        raise CantTell(f"nothing was placed: {answer!r}")
-    return found[0]
+        raise CantTell(f"no answer to {who}.{question}")
+    return float(found[-1])
+
+
+def place(game, base):
+    """Puts someone next to the player and returns their reference. placeatme doesn't print it."""
+    before = {a["id"] for a in game.actors()}
+    game.run(f"player.placeatme {game.form(*base)} 1", "!wait 3")
+    new = [a["id"] for a in game.actors() if a["id"] not in before and a["id"].startswith("FF")]
+    if len(new) != 1:
+        raise CantTell(f"{len(new)} people appeared instead of one")
+    return new[0]
+
+
+def wears_suit(game):
+    return ask(game, "player", f"wornhaskeyword {game.form(*POWER_ARMOR)}") > 0
+
+
+def wait_for_suit(game, wanted, seconds=20):
+    """Until the player is in a suit or out of it, and the animation has ended."""
+    for _ in range(seconds):
+        if wears_suit(game) == wanted:
+            game.run("!wait 3")
+            return
+        game.run("!wait 0.5")
+    raise CantTell(f"the player didn't get {'into' if wanted else 'out of'} the suit")
 
 
 @contextlib.contextmanager
 def in_suit(game):
     """Gets into a suit that stands next to the player, and out again."""
-    game.run(f"{place(game, SUIT)}.activate player", "!wait 10")
-    if game.number("player.getav powerarmorbattery") <= 0:
-        raise CantTell("the player didn't get into the suit")
+    suit = game.form(*SUIT)
+    game.run(f"{suit}.enable", "!wait 0.5", f"{suit}.moveto player", "!wait 2")
     try:
+        game.run(f"{suit}.activate player")
+        wait_for_suit(game, True)
         yield
     finally:
-        game.run("!press Activate 2", "!wait 10")
+        if wears_suit(game):
+            game.run("!press Activate 2")
+            wait_for_suit(game, False)
+        game.run(f"{suit}.disable", "!wait 0.5")
 
 
 def takes(game, gun):
@@ -80,10 +113,10 @@ def npc(game, kit):
     try:
         game.run("!wait 5")
         bar, rifle = game.form(*BAR), game.form(*M4)
-        if game.number(f"{zeke}.getitemcount {bar}") < 1:
+        if ask(game, zeke, f"getitemcount {bar}") < 1:
             raise Wrong("Zeke doesn't carry the BAR.")
         game.run(f"{zeke}.additem {rifle} 1", "!wait 0.5", f"{zeke}.equipitem {rifle}", "!wait 4")
-        if game.number(f"{zeke}.getequipped {rifle}"):
+        if ask(game, zeke, f"getequipped {rifle}"):
             raise Wrong("Zeke kept the M4A1 in hand, although he wears power armor and carries a BAR.")
     finally:
         game.run(f"{zeke}.disable", "!wait 1")
