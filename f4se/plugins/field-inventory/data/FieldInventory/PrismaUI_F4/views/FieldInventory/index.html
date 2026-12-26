@@ -90,6 +90,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:
 .hints{display:flex;justify-content:center;gap:2rem;width:fit-content;min-width:33rem;margin:.8rem auto 0;padding:.5rem;background:rgba(2,9,3,.88);font-size:1.3rem;text-transform:uppercase}
 .hints button{text-transform:uppercase}
 .hints b{border:.1rem solid;padding:0 .4rem;margin-right:.45rem}
+/* The attachments page. Its whole look is here. */
+.att-gun{height:22rem}
+.att-now{padding:.3rem .6rem;font-size:1.15rem;font-weight:700}
+.att-none{padding:.3rem .6rem;font-size:1.05rem;color:rgba(var(--g),.55)}
+.att-lock{padding:.5rem .6rem;text-align:center;font-size:1.25rem;font-weight:700;background:rgb(var(--g));color:#041004}
 </style>
 </head>
 <body>
@@ -102,11 +107,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:
 <div class="list"></div><div class="foot"></div></div></div>
 </div>
 <div id="page"></div>
-<div class="hints" id="keys"><button data-act="equip"><b>E</b><span id="verb">Equip</span></button><button data-act="primary1"><b>1</b>Primary 1</button><button data-act="primary2"><b>2</b>Primary 2</button><button data-act="unslot"><b>X</b>Empty slot</button><button data-act="drop"><b>R</b>Drop</button><button data-act="sort"><b>S</b>Sort</button><button data-act="rig" style="display:none"><b>H</b>Rig</button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
-<div class="hints" id="keys2" style="display:none"><button data-act="act"><b>E</b><span id="verb2"></span></button><button data-act="mark"><b>M</b>Marker</button><button data-act="floor"><b>L</b><span id="other"></span></button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
+<div class="hints" id="keys"><button data-act="equip"><b>E</b><span id="verb">Equip</span></button><button data-act="primary1"><b>1</b>Primary 1</button><button data-act="primary2"><b>2</b>Primary 2</button><button data-act="unslot"><b>X</b>Empty slot</button><button data-act="drop"><b>R</b>Drop</button><button data-act="attach"><b>A</b>Attachments</button><button data-act="sort"><b>S</b>Sort</button><button data-act="rig" style="display:none"><b>H</b>Rig</button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
+<div class="hints" id="keys2" style="display:none"><button data-act="act"><b>E</b><span id="verb2"></span></button><button data-act="back" style="display:none"><b>A</b>Back</button><button data-act="mark"><b>M</b>Marker</button><button data-act="floor"><b>L</b><span id="other"></span></button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
 <div class="hints" id="drop" style="display:none"><span>Drop how many?</span><button data-act="less"><b>&lt;</b></button><span id="many"></span><button data-act="more"><b>&gt;</b></button><button data-act="all"><b>A</b>All</button><button data-act="drop"><b>Enter</b>Drop</button><button data-act="keep"><b>Esc</b>Cancel</button></div>
 <div id="refusal" style="display:none"></div>
 <div id="tick"></div>
+<script src="attachments.js"></script>
 <script src="panel.js"></script>
 </body>
 </html>

@@ -95,6 +95,7 @@
     var preview = window.__prismaUI_modelPreview, places = {};
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
+      if (!el.getClientRects().length) return;  // on a page that isn't shown
       var i = data.items[el.dataset.model], key = i && i.models.length ? i.models.join("|") + (i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
       if (!key) return;
       if (!sources[key]) {
@@ -239,11 +240,13 @@
     show("primary2", gun && i.fits === 0 && data.limit && !data.combat);
     show("unslot", slotted && data.limit && !data.combat);
     show("drop", i && !i.quest);
+    show("attach", swappable(i));
     $("#keys").style.display = dropping ? "none" : "";
     $("#drop").style.display = dropping ? "" : "none";
     if (dropping) $("#many").textContent = dropping + " / " + i.count;
   }
 
+  function swappable(i) { return !!i && i.kind === "Weapons" && !!i.gun && !data.combat; }
   function inSlot(i) { return !!i && data.slots.indexOf(i.row) >= 0; }
 
   // After an equip the game may merge or split stacks, so the row numbers change. Keep the same item selected.
@@ -318,7 +321,27 @@
     $("#page").style.display = main ? "none" : "block";
     $("#keys").style.display = main ? "" : "none";
     $("#keys2").style.display = main ? "none" : "";
+    $("#keys2 [data-act=back]").style.display = page === "attachments" ? "" : "none";
     $("#drop").style.display = "none";
+  }
+
+  // The DLL's answer to gameAttach and gameFit, right after a new list. Without a row the gun is gone.
+  window.showAttachments = function (json) {
+    var got = JSON.parse(json);
+    if (!open || page !== "attachments") return;
+    if (got.row === undefined) { leaveAttachments(); return; }
+    selected = got.row;
+    seen.attachments = got;
+    drawPage();
+    if (picked >= picks.length && picks.length) { picked = picks.length - 1; drawPage(); }
+    drawModels();
+  };
+  function leaveAttachments() {
+    hideModels();
+    page = "inventory";
+    clearTimeout(again);
+    drawPages();
+    draw();
   }
 
   // The DLL's answer to gameTab.
@@ -580,12 +603,24 @@
     }
   };
 
+  if (window.attachmentsPage) {
+    drawers.attachments = window.attachmentsPage({
+      start: function () { picks = []; }, picked: function () { return picked; },
+      picture: function (row) { return data.items[row] ? picture(data.items[row]) : ""; },
+      pick: pick, panel: panel, scroll: scroll, list: list, kv: kv, esc: esc, call: call
+    });
+  }
+
   function act() {
     var chosen = picks[picked];
     if (!chosen || !chosen.verb) return;
     chosen.run();
     if (page === "map") return;
     clearTimeout(again);
+    if (page === "attachments") {
+      again = setTimeout(function () { if (open && page === "attachments") call("gameAttach", data.list + " " + selected); }, 400);
+      return;
+    }
     again = setTimeout(function () { if (open && page !== "inventory") call("gameTab", page); }, 300);
   }
 
@@ -594,6 +629,7 @@
     picked = n;
     armed = -1;
     drawPage();
+    if (page === "attachments") drawModels();
   }
 
   function refreshSoon() {
@@ -637,6 +673,18 @@
     floor: function () { if (page !== "map" || !plan()) return; outside = !outside; picked = 0; armed = -1; note = ""; drawPage(); },
     pipboy: function () { call("gamePipboy"); },
     rig: function () { if (data.rig) call("gameRig"); },
+    attach: function () {
+      if (!swappable(data.items[selected])) return;
+      hideModels();
+      page = "attachments";
+      picked = 0;
+      picks = [];
+      seen.attachments = null;
+      drawPages();
+      drawPage();
+      call("gameAttach", data.list + " " + selected);
+    },
+    back: function () { if (page === "attachments") leaveAttachments(); },
     close: function () { call("gameClose"); }
   };
   function many(by) {
@@ -736,9 +784,14 @@
       else if (!e.repeat && (e.keyCode === 27 || e.keyCode === 82)) actions.keep();
       return;
     }
+    if (page === "attachments" && (e.keyCode === 27 || e.keyCode === 65)) {
+      e.preventDefault();
+      if (!e.repeat) actions.back();
+      return;
+    }
     if (e.keyCode === 37 || e.keyCode === 39) {
       e.preventDefault();
-      if (!e.repeat) goTo(PAGES[PAGES.indexOf(page) + e.keyCode - 38]);
+      if (!e.repeat && page !== "attachments") goTo(PAGES[PAGES.indexOf(page) + e.keyCode - 38]);
       return;
     }
     if (page !== "inventory") {
@@ -753,7 +806,7 @@
       }
       return;
     }
-    var key = { 27: "close", 9: "close", 122: "close", 69: "equip", 13: "equip", 82: "drop", 83: "sort", 80: "pipboy", 72: "rig", 49: "primary1", 50: "primary2", 88: "unslot" }[e.keyCode];
+    var key = { 27: "close", 9: "close", 122: "close", 69: "equip", 13: "equip", 82: "drop", 83: "sort", 80: "pipboy", 72: "rig", 65: "attach", 49: "primary1", 50: "primary2", 88: "unslot" }[e.keyCode];
     if (key) { e.preventDefault(); if (!e.repeat) actions[key](); }
     else if (e.keyCode === 38 || e.keyCode === 40) { e.preventDefault(); step(e.keyCode === 38 ? -1 : 1); }
   });
