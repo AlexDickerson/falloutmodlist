@@ -1,0 +1,203 @@
+// Fixes to what the player sees: camera, menus and fog.
+
+#include "Fixes.h"
+#include "Patch.h"
+
+namespace
+{
+	bool IsReloading()
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		return player && player->AsActorState()->gunState == RE::GUN_STATE::kReloading;
+	}
+
+	// The two camera states take the keys for changing the view. Offsets are from the disassembly.
+	template <std::size_t PRESSED>
+	void Swallow(RE::TESCameraState* a_state, RE::ButtonEvent& a_event)
+	{
+		// The game notes that the key is down and acts when it comes up.
+		if (!a_event.QPressed()) {
+			*(reinterpret_cast<bool*>(a_state) + PRESSED) = false;
+			REX::INFO("the view stays, because the gun is being reloaded");
+		}
+		a_event.handled = RE::InputEvent::HANDLED_RESULT::kStop;
+	}
+
+	struct FirstPerson
+	{
+		static void Hook(RE::TESCameraState* a_state, RE::ButtonEvent* a_event)
+		{
+			if (a_event && IsReloading()) {
+				if (a_event->strUserEvent == "TogglePOV"sv) {
+					return Swallow<0x83>(a_state, *a_event);
+				}
+				if (a_event->strUserEvent == "ZoomOut"sv) {
+					return;
+				}
+			}
+			original(a_state, a_event);
+		}
+
+		static inline void (*original)(RE::TESCameraState*, RE::ButtonEvent*){ nullptr };
+	};
+
+	struct ThirdPerson
+	{
+		static void Hook(RE::ThirdPersonState* a_state, RE::ButtonEvent* a_event)
+		{
+			if (a_event && IsReloading()) {
+				if (a_event->strUserEvent == "TogglePOV"sv) {
+					return Swallow<offsetof(RE::ThirdPersonState, togglePOVPressRegistered)>(a_state, *a_event);
+				}
+				// Zooming in from the nearest point goes to first person.
+				static const REL::Relocation<float*> nearest{ REL::ID(1011622) };  // fMinCurrentZoom
+				if (a_event->strUserEvent == "ZoomIn"sv && a_state->currentZoomOffset <= *nearest) {
+					return;
+				}
+			}
+			original(a_state, a_event);
+		}
+
+		static inline void (*original)(RE::ThirdPersonState*, RE::ButtonEvent*){ nullptr };
+	};
+
+	// FallUI shows a fixed number as the most a companion can carry. This writes the real one over it whenever FallUI has
+	// written its own.
+	struct CarryWeight
+	{
+		using Value = Scaleform::GFx::Value;
+
+		static void Hook(RE::ContainerMenu* a_menu, float a_delta, std::uint64_t a_time)
+		{
+			original(a_menu, a_delta, a_time);
+
+			constexpr std::uint32_t PICKPOCKET{ 2 };
+			constexpr std::uint32_t COMPANION{ 3 };
+			const auto              mode = a_menu->menuMode.underlying();
+			if (mode != PICKPOCKET && mode != COMPANION) {
+				return;
+			}
+			const auto ref = a_menu->containerRef.get();
+			const auto actor = ref ? ref->As<RE::Actor>() : nullptr;
+			if (actor && a_menu->uiMovie) {
+				Write(*a_menu->uiMovie, std::to_string(std::lround(actor->GetMaxCarryWeight())));
+			}
+		}
+
+		static void Write(Scaleform::GFx::Movie& a_movie, const std::string& a_most)
+		{
+			Value list, holder, field, text, html;
+			if (!a_movie.GetVariable(&list, "root1.FilterHolder_mc.Menu_mc.ContainerInventory_mc") || !list.IsObject() ||
+				!list.Invoke("getChildByName", &holder, std::array<Value, 1>{ "FallUI_containerWeightHolder" }) || !holder.IsObject() ||
+				!holder.Invoke("getChildAt", &field, std::array<Value, 1>{ 0 }) || !field.IsObject() ||
+				!field.GetMember("text", &text) || !text.IsString()) {
+				return;
+			}
+
+			const std::string_view shown{ text.GetString() };
+			const auto             slash = shown.rfind('/');
+			if (slash == std::string_view::npos) {
+				return;
+			}
+			auto number = shown.substr(slash + 1);
+			while (!number.empty() && (number.back() == '\r' || number.back() == '\n' || number.back() == ' ')) {
+				number.remove_suffix(1);
+			}
+			while (!number.empty() && number.front() == ' ') {
+				number.remove_prefix(1);
+			}
+			if (number.empty() || number == a_most || !field.GetMember("htmlText", &html) || !html.IsString()) {
+				return;
+			}
+
+			// Its last place in front of a tag, so that the formatting stays.
+			std::string page{ html.GetString() };
+			const auto  place = page.rfind(std::string(number) + "<");
+			if (place == std::string::npos) {
+				return;
+			}
+			page.replace(place, number.size(), a_most);
+			if (field.SetMember("htmlText", page.c_str()) && !std::exchange(logged, true)) {
+				REX::INFO("the most a companion can carry is {} here, not {}", a_most, number);
+			}
+		}
+
+		static inline bool logged{ false };
+		static inline void (*original)(RE::ContainerMenu*, float, std::uint64_t){ nullptr };
+	};
+
+	// How strong the glow in the power armor and robot workbenches is. Below zero, only the outline is left. VATS and the
+	// workshop use the same number and set it themselves.
+	class OutlineSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+	{
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+		{
+			if (a_event.opening && (a_event.menuName == "PowerArmorModMenu"sv || a_event.menuName == "RobotModMenu"sv)) {
+				*reinterpret_cast<float*>(REL::ID(1065810).address()) = -2.0f;
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+	};
+}
+
+bool Fixes::ReloadAndView()
+{
+	// The game starts a reload again if the view changed during it.
+	if (!Patch::Replace(REL::ID(601228).address() + 0x446,
+			{ 0x40, 0x0F, 0x94, 0xC7 },     // sete dil
+			{ 0x40, 0x32, 0xFF, 0x90 })) {  // xor dil, dil
+		return false;
+	}
+	REL::Relocation<std::uintptr_t> first{ RE::VTABLE::FirstPersonState[0] };
+	REL::Relocation<std::uintptr_t> third{ RE::VTABLE::ThirdPersonState[0] };
+	FirstPerson::original = reinterpret_cast<decltype(FirstPerson::original)>(first.write_vfunc(0x8, FirstPerson::Hook));
+	ThirdPerson::original = reinterpret_cast<decltype(ThirdPerson::original)>(third.write_vfunc(0x8, ThirdPerson::Hook));
+	return true;
+}
+
+bool Fixes::CompanionCarryWeight()
+{
+	REL::Relocation<std::uintptr_t> menu{ RE::VTABLE::ContainerMenu[0] };
+	CarryWeight::original = reinterpret_cast<decltype(CarryWeight::original)>(menu.write_vfunc(0x4, CarryWeight::Hook));
+	return true;
+}
+
+bool Fixes::OutlineHighlight()
+{
+	static OutlineSink sink;
+	const auto         ui = RE::UI::GetSingleton();
+	if (ui) {
+		ui->RegisterSink(&sink);
+	}
+	return ui != nullptr;
+}
+
+// Every cell and lighting template that is loaded by now, those of mods included.
+bool Fixes::InteriorFog()
+{
+	const auto data = RE::TESDataHandler::GetSingleton();
+	if (!data) {
+		return false;
+	}
+
+	const auto clear = [](RE::INTERIOR_DATA& a_light) {
+		a_light.fogNear = 0.0f;
+		a_light.fogFar = -1.0f;
+	};
+	std::size_t cells = 0;
+	std::size_t templates = 0;
+	for (const auto cell : data->interiorCells) {
+		if (cell && cell->IsInterior() && cell->cellData.interior) {
+			clear(*cell->cellData.interior);
+			++cells;
+		}
+	}
+	for (const auto light : data->GetFormArray<RE::BGSLightingTemplate>()) {
+		if (light) {
+			clear(light->data);
+			++templates;
+		}
+	}
+	REX::INFO("no fog in {} interiors and {} lighting templates", cells, templates);
+	return cells > 0 && templates > 0;
+}

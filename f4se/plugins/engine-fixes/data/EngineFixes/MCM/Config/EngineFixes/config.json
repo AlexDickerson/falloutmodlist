@@ -1,0 +1,119 @@
+{
+  "modName": "EngineFixes",
+  "displayName": "Engine Fixes",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "text",
+      "text": "Changes apply after a restart of the game."
+    },
+    {
+      "type": "switcher",
+      "text": "Keep the lockpick's angle",
+      "help": "A new lockpick starts at the angle where the last one broke.",
+      "id": "bLockpickAngle:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Keep the view during a reload",
+      "help": "Switching between first and third person waits until the reload is over, and a reload never starts again.",
+      "id": "bReloadAndView:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Neutral people forgive stray hits",
+      "help": "During a fight, neutral people take a few of your hits before they turn on you. Animals and creatures don't.",
+      "id": "bStrayHits:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Walk through companions",
+      "help": "Companions don't block your way.",
+      "id": "bCompanionCollision:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Greetings only face to face",
+      "help": "People greet you only when you look towards them.",
+      "id": "bGreetings:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Silent player",
+      "help": "Your character's lines have no voice.",
+      "id": "bSilentPlayer:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Real carry weight of companions",
+      "help": "FallUI shows how much a companion can really carry.",
+      "id": "bCompanionCarryWeight:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "No glow at workbenches",
+      "help": "Items at workbenches don't glow. Power armor and robots only get an outline.",
+      "id": "bCraftingHighlight:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "No glow in item previews",
+      "help": "Items in containers and at vendors don't glow.",
+      "id": "bPreviewHighlight:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "No fog in interiors",
+      "help": "Clears the fog of every interior.",
+      "id": "bInteriorFog:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Hide the Creation Club",
+      "help": "Removes its entry from the main menu.",
+      "id": "bCreationClub:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Hide the message of the day",
+      "help": "Removes Bethesda's news from the main menu.",
+      "id": "bMessageOfTheDay:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    }
+  ]
+}
