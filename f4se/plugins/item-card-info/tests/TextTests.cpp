@@ -35,6 +35,22 @@ int main()
 	expect("line at the end", WithAuthor("Better focus.\r\n", "FafnyB"), "Better focus.\nBy FafnyB");
 	expect("no description", WithAuthor("", "FafnyB"), "By FafnyB");
 
+	const auto nothing = [&](const std::string& a_name, bool a_expected) {
+		expect(a_name, MeansNothing(a_name) ? "nothing" : "a part", a_expected ? "nothing" : "a part");
+	};
+	nothing("None", true);
+	nothing("[Rail] None", true);
+	nothing("[Lower Rail] None ", true);
+	nothing("No Muzzle", true);
+	nothing("no sights", true);
+	nothing("", false);
+	nothing("[Rail", false);
+	nothing("No. 4 Scope", false);
+	nothing("No 4 Scope", false);
+	nothing("Nonesuch Grip", false);
+	nothing("Noveske Muzzle Brake", false);
+	nothing("Semi", false);
+
 	// Texts of the base game and of the mods in the list.
 	reword("DMG Resist", "DMG Threshold");
 	reword("Damage Resistance", "Damage Threshold");

@@ -1,5 +1,5 @@
 target("ItemCardInfo", function()
-    set_version("0.11.0")
+    set_version("0.11.1")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "ItemCardInfo",

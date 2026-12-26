@@ -2,6 +2,8 @@
 import json
 import os
 import re
+import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -17,8 +19,11 @@ KIT = [{"plugin": "mwiim4.esp", "id": "000001", "label": "M4A1"}, {"plugin": "Fa
 class FakeSlots:
     """Plays the part of game-slots and of the game behind it."""
 
+    changes = None
+
     def __init__(self, tmp):
         self.c = {"logs": tmp, "manager": tmp / "MO" / "ModOrganizer.exe", "profile": "AI Tests"}
+        self.folder = tmp / "slots" / "game"
         self.tmp, self.time, self.released, self.profile = tmp, 0.0, [], tmp / "MO" / "profiles" / "AI Tests"
         (self.profile / "saves").mkdir(parents=True)
         (self.profile / "settings.ini").write_text("[General]\nLocalSaves=true\n")
@@ -40,11 +45,13 @@ class FakeSlots:
     def claim(self, who, what, minutes, wait): return "c1", {}
     def start(self, claim, visit): return []
     def renew(self, claim, minutes): pass
+    def pc_wanted(self): return None
     def sleep(self, seconds): self.while_waiting()
     def while_waiting(self): pass
     def stop(self, claim, out): pass
     def release(self, claim): self.released.append(claim)
     def slot(self, claim, copy): return copy
+    def own_folder(self, slot): return self.folder / "own" / f"slot-{slot}"
     def copy(self, slot): return self.tmp / "copy-1"
     def send(self, claim, lines, copy, seconds):
         return {"error": "", "results": [{"error": "", "output": str(self.answer(line))} for line in lines]}
@@ -62,9 +69,9 @@ class FakeSlots:
         more = self.av["endurance"] * (self.gs["fAVDHealthStartEndMult"] + self.level * self.gs["fHealthEnduranceMult"])
         return self.av["health"] + more
 
-    def state(self):
+    def game_state(self):
         gun = self.gun and {"id": self.gun, "loaded": self.loaded, "capacity": 30, "carried": self.items.get(self.ammo(), 0)}
-        return json.dumps({"time": self.time, "paused": len(self.menus) > 1, "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
+        return json.dumps({"time": self.time, "paused": bool(set(self.menus) - {"HUDMenu", "PowerArmorHUDMenu"}), "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
                            "carry_weight": 100 + 30 * self.av["strength"] + self.av["carryweight"], "drawn": True, "gun_state": 0, "place": self.place, "gun": self.gun and gun})
 
     # In this game, a gun is known by the last six digits of its number.
@@ -113,7 +120,7 @@ class FakeSlots:
         if verb.endswith(".getpos"): return f"GetPos: {rest[0]} >> {0 if rest[0] == 'x' else 700}.00"
         if verb == "!aim": self.aimed = rest[0]; return f"Chest at {self.distance() + (0 if self.first_person else 250)}"
         if verb.startswith("FF000001."): return self.enemy(verb[9:], rest)
-        if verb == "!state": return self.state()
+        if verb == "!state": return self.game_state()
         if verb == "!wait": return self.wait(float(rest[0]))
         if verb == "!id": return f"00{rest[-1]}"
         if verb == "!press":
@@ -126,8 +133,8 @@ class FakeSlots:
             self.saved = list(self.place)
             file = self.profile / "saves" / f"{rest[0]}.fos"
             file.write_text("x")
-            os.utime(file, (self.time + 1, self.time + 1))
-        elif verb == "load" and self.loads: self.place = self.saved
+            os.utime(file, (time.time() + self.time, time.time() + self.time))
+        elif verb == "load" and self.loads: self.place = list(self.saved)
         elif verb == "coc": self.cell = "0009BD2A" if rest[0] == "DebugRange" else "00000001"
         elif verb == "getgs": return f"{rest[0]} >> {self.gs[rest[0]]}"
         elif verb == "setgs": self.gs[rest[0]] = float(rest[1])
@@ -226,6 +233,27 @@ def test_nothing_is_saved_in_a_profile_without_its_own_saves(fake):
     assert fake.saved is None
 
 
+def test_a_copy_with_its_own_list_has_its_own_saves(fake):
+    fake.changes = {}
+    fake.profile = fake.folder / "own" / "slot-1" / "files" / "profile"
+    (fake.profile / "saves").mkdir(parents=True)
+    session.Game(fake, "c1", 0).reload(sleep=lambda _: None)
+    assert fake.saved
+
+
+def test_without_the_ui_only_its_absence_is_forgiven(fake):
+    fake.c["ui_mods"] = ["PrismaUI F4"]
+    fake.write(checks.OURS[0], "PrismaUI is missing or older than this needs, so the rig screen is off", "E")
+    game, plain = session.Game(fake, "c1", 0), next(c for c in checks.CHECKS if c.id == "plugins")
+    with pytest.raises(checks.Wrong):
+        plain.run(game, KIT)
+    fake.changes = {"without": ["PrismaUI F4"]}
+    plain.run(game, KIT)
+    fake.write(checks.OURS[0], "something else", "E")
+    with pytest.raises(checks.Wrong):
+        plain.run(game, KIT)
+
+
 def test_a_load_that_does_nothing_is_noticed(fake):
     fake.loads = False
     game = session.Game(fake, "c1", 0)
@@ -286,7 +314,14 @@ def test_the_extra_files_load(my_file):
     before = list(checks.CHECKS)
     for file in (check.Path(check.__file__).parent / "extra").glob("*.py"):
         assert check.load_file(file)
-        checks.CHECKS[:] = before       # some of them import another one
+        checks.CHECKS[:] = before
+
+
+def test_a_file_that_borrows_from_another(my_file):
+    extra = check.Path(check.__file__).parent / "extra"
+    assert check.load_file(extra / "power_armor_reloads.py") == ["tac-reload-pa-big"]
+    assert "small-guns-in-power-armor" in check.load_file(extra / "power_armor_guns.py")
+    assert "tac-reload-mp5" in check.load_file(extra / "parts_and_reloads.py")
 
 
 def test_the_series_of_pictures(my_file):
@@ -297,6 +332,18 @@ def test_the_series_of_pictures(my_file):
     for wrong in ([gun, gun], [{**gun, "poses": ["sideways"]}], [{**gun, "scope": 1}], [{"item": "x", "subject": "nothing"}]):
         with pytest.raises(ValueError):
             pictures.read_series(wrong)
+
+
+def test_pictures_from_a_list_of_your_own(tmp_path, monkeypatch):
+    import pictures
+    seen = []
+    monkeypatch.setattr(pictures, "Slots", lambda folder, config: SimpleNamespace(changes=None))
+    monkeypatch.setattr(pictures, "play", lambda slots, *_: seen.append(slots.changes) or [])
+    for name, text in (("config.json", "{}"), ("list.json", '{"add": ["ready"]}'), ("series.json", '[{"item": "x", "subject": "y", "preview": ["a.esp", "1"]}]')):
+        (tmp_path / name).write_text(text)
+    call = ["--as", "me", "--slots", str(tmp_path), "--series", str(tmp_path / "series.json"), "--out", str(tmp_path / "out")]
+    assert pictures.main(call) == pictures.main([*call, "--list", str(tmp_path / "list.json")]) == 0
+    assert seen == [None, {"add": [str(tmp_path / "ready")]}]
 
 
 def test_the_claim_says_who(fake):
@@ -421,7 +468,49 @@ def test_a_game_that_closes_in_the_middle(fake, tmp_path):
     assert {k: r["state"] for k, r in results.items()} == {"first": "passed", "second": "unknown", "util-load": "failed"}
 
 
+def test_it_gives_the_pc_back_when_someone_waits_for_it(fake, tmp_path):
+    builds, waiting, said = iter(["old", "new"]), iter(["The installer"]), []
+    fake.installed = lambda: {"version": next(builds)}
+    fake.pc_wanted = lambda: next(waiting, None)
+    chosen = [a_check("util-load"), a_check("one", group="a"), a_check("two", group="a"), a_check("three")]
+    report = check.play(fake, chosen, [], tmp_path / "out", False, say=said.append, clock=lambda: 0)
+    assert {k: (r["state"], r["build"]) for k, r in report["results"].items()} == {k: ("passed", b) for k, b in
+                                                                               {"util-load": "old", "one": "old", "two": "old", "three": "new"}.items()}
+    assert report["build"] == "new" and fake.released == ["c1", "c1"]
+    assert "three" not in json.loads((tmp_path / "out" / "so-far.json").read_text())["results"]
+    assert any("The installer waits" in line for line in said)
+
+
+def test_what_ran_is_kept_if_the_pc_is_never_free_again(fake, tmp_path):
+    claims = iter([("c1", {})])
+
+    def claim(*_, **__):
+        for c in claims:
+            return c
+        raise check.NotNow("the installer has the whole PC")
+    fake.claim, fake.pc_wanted = claim, lambda: "The installer"
+    report = check.play(fake, [a_check("one"), a_check("two")], [], tmp_path / "out", False, say=lambda _: None, clock=lambda: 0)
+    assert list(report["results"]) == ["one"]
+
+
+def test_checks_that_need_to_be_alone_give_way_too(fake, tmp_path):
+    waiting = iter(["The installer"])
+    fake.pc_wanted = lambda: next(waiting, None)
+    report = on_board(fake, [a_check("alone", alone=True), a_check("after", last=True)], tmp_path, 1)
+    assert list(report["results"]) == ["alone", "after"] and len(fake.released) == 2
+
+
 def test_several_files_at_once(my_file):
     extra = check.Path(check.__file__).parent / "extra"
-    for name in ("parts_and_reloads", "auto_reload", "burst", "switch_after_shot", "gear_range"):
+    for name in ("parts_and_reloads", "auto_reload", "burst", "switch_after_shot", "gear_range", "reload_key"):
         assert check.load_file(extra / f"{name}.py")
+
+
+def test_tells_the_view_what_a_claim_is_doing(tmp_path):
+    slots = FakeSlots(tmp_path)
+    file = slots.folder / "steps" / "c1.json"
+    check.tell(slots, "c1", "health-500", {"util-load": {"state": "passed"}}, 5, False, "abcd1234")
+    assert json.loads(file.read_text()) == {"doing": "health-500", "counts": {"passed": 1, "partly": 0, "failed": 0, "unknown": 0}, "of": 5, "shared": False, "build": "abcd1234"}
+    slots.folder = tmp_path / "logs.txt"
+    slots.folder.write_text("not a folder")
+    check.tell(slots, "c1", "", {}, 5, False, "abcd1234")      # a check goes on without it
