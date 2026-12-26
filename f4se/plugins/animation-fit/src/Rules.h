@@ -14,19 +14,21 @@
 // Reads IronMan_AnimationFit.txt. Knows nothing about the game, so it can be tested without it.
 //
 //   [mk18.esp|000F99]                                the gun that borrows animations
-//   part WeaponMagazine 0 -0.2 1.5 hand 5 8          where its part is, compared to the gun the animations are from: right,
-//                                                    forward, up. The left hand goes with it when it is closer than 5
-//                                                    units, and not at all beyond 8. Without "hand" it never does.
+//   part WeaponMagazine 0 -0.2 1.5                   where its part is, compared to the gun the animations are from: right,
+//                                                    forward, up
+//   hold 1 -2 -11 2 5                                the left wrist's place on the part above while the hand holds it, in the
+//                                                    part's own space. The hand goes with the part when it is closer than 2
+//                                                    units to that place, and not at all beyond 5. A part can have several,
+//                                                    and without one the hand never follows it.
 //   arm 0 -1 0                                       the left hand's move the rest of the time
 //   skip WPNReloadReserve                            an animation of its own, left alone
 namespace Rules
 {
 	struct Part
 	{
-		std::string bone;
-		Fit::Vec    move;
-		float       close{ 0.0f };
-		float       beyond{ 0.0f };
+		std::string            bone;
+		Fit::Vec               move;
+		std::vector<Fit::Hold> holds;
 	};
 
 	struct Gun
@@ -99,11 +101,15 @@ namespace Rules
 			if (ok && word == "part") {
 				Part part;
 				ok = static_cast<bool>(words >> part.bone >> part.move.x >> part.move.y >> part.move.z);
-				if (std::string hand; ok && words >> hand) {
-					ok = hand == "hand" && words >> part.close >> part.beyond && part.close >= 0.0f && part.beyond > part.close;
-				}
 				if (ok) {
 					guns.back().parts.push_back(std::move(part));
+				}
+			} else if (ok && word == "hold") {
+				Fit::Hold hold;
+				ok = !guns.back().parts.empty() && words >> hold.place.x >> hold.place.y >> hold.place.z >> hold.close >> hold.beyond &&
+				     hold.close >= 0.0f && hold.beyond > hold.close;
+				if (ok) {
+					guns.back().parts.back().holds.push_back(hold);
 				}
 			} else if (ok && word == "arm") {
 				Fit::Vec move;

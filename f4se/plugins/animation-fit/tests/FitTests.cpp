@@ -57,7 +57,8 @@ int main()
 		const auto hand = Fit::Find(pose, parents, 4);
 		pose[6].place = gun.turn.Inverse() * (hand.place - gun.place) + Fit::Vec{ 1.0f, 0.0f, 0.0f };
 		const auto place = pose[6].place;
-		const std::array parts{ Fit::Part{ 6, { 0.1f, -0.2f, 1.5f }, 4.0f, 8.0f }, Fit::Part{ 7, { 1.0f, 0.0f, 0.0f } } };
+		const std::array holds{ Fit::Hold{ { 5.0f, 0.0f, 0.0f }, 1.0f, 2.0f }, Fit::Hold{ { -1.0f, 0.0f, 0.0f }, 1.0f, 3.0f } };
+		const std::array parts{ Fit::Part{ 6, { 0.1f, -0.2f, 1.5f }, holds }, Fit::Part{ 7, { 1.0f, 0.0f, 0.0f }, {} } };
 		check(Fit::Apply(pose, parents, 5, arm, parts, { 0.0f, -3.0f, 0.0f }) < 0.01f, "holding: the hand gets there");
 		check(near(pose[6].place, place + parts[0].move) && near(pose[7].place, start[7].place + parts[1].move), "the parts moved");
 		check(near(Fit::Find(pose, parents, 4).place, hand.place + gun.turn * parts[0].move), "the hand went with the magazine");
@@ -68,19 +69,20 @@ int main()
 		pose[6].place = { 0.0f, 0.0f, -60.0f };
 		const auto gun = Fit::Find(pose, parents, 5);
 		const auto hand = Fit::Find(pose, parents, 4);
-		const std::array parts{ Fit::Part{ 6, { 0.1f, -0.2f, 1.5f }, 4.0f, 8.0f } };
+		const std::array holds{ Fit::Hold{ { 0.0f, 0.0f, 0.0f }, 4.0f, 8.0f } };
+		const std::array parts{ Fit::Part{ 6, { 0.1f, -0.2f, 1.5f }, holds } };
 		Fit::Apply(pose, parents, 5, arm, parts, { 0.0f, -1.0f, 0.0f });
 		check(near(Fit::Find(pose, parents, 4).place, hand.place + gun.turn * Fit::Vec{ 0.0f, -1.0f, 0.0f }), "the hand uses the arm's own move");
 	}
 	check(Fit::Follow(3.0f, 4.0f, 8.0f) == 1.0f && Fit::Follow(9.0f, 4.0f, 8.0f) == 0.0f && std::abs(Fit::Follow(6.0f, 4.0f, 8.0f) - 0.5f) < 1e-5f, "follow");
 
 	{
-		std::istringstream       file{ "; a comment\npart WeaponBolt 1 2 3\n[mk18.esp|000F99]\r\npart WeaponMagazine 0 -0.2 1.5 hand 5 8 ; seated\npart WeaponBolt 1 2 3\npart WeaponBolt 1 2\npart WeaponBolt 1 2 3 hand 8 5\narm 0 -1 0\nskip WPNReloadReserve\nwhat\n[bad]\nskip X\n[Other Gun.esp|1a]\n" };
+		std::istringstream       file{ "; a comment\npart WeaponBolt 1 2 3\n[mk18.esp|000F99]\r\nhold 1 2 3 4 5\npart WeaponMagazine 0 -0.2 1.5 ; seated\nhold 1 -2 -11 5 8\npart WeaponBolt 1 2 3\npart WeaponBolt 1 2\nhold 1 2 3 8 5\narm 0 -1 0\nskip WPNReloadReserve\nwhat\n[bad]\nskip X\n[Other Gun.esp|1a]\n" };
 		std::vector<std::string> wrong;
 		const auto               guns = Rules::Read(file, wrong);
-		check(guns.size() == 2 && wrong.size() == 6, "two guns, six bad lines");
+		check(guns.size() == 2 && wrong.size() == 7, "two guns, seven bad lines");
 		check(guns.size() == 2 && guns[0].plugin == "mk18.esp" && guns[0].id == 0xF99 && guns[1].plugin == "Other Gun.esp" && guns[1].id == 0x1A, "names and numbers");
-		check(!guns.empty() && guns[0].parts.size() == 2 && guns[0].parts[0].beyond == 8.0f && guns[0].parts[1].beyond == 0.0f && guns[0].arm.y == -1.0f, "parts and arm");
+		check(!guns.empty() && guns[0].parts.size() == 2 && guns[0].parts[0].holds.size() == 1 && guns[0].parts[0].holds[0].beyond == 8.0f && guns[0].parts[1].holds.empty() && guns[0].arm.y == -1.0f, "parts and arm");
 		check(!guns.empty() && Rules::Skips(guns[0], "Animations\\44Pistol\\WPNReloadReserve.hkt") && !Rules::Skips(guns[0], "Animations\\44Pistol\\WPNReload.hkt"), "skip");
 	}
 

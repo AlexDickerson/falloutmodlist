@@ -84,7 +84,7 @@ namespace
 					REX::ERROR("{} isn't a bone that hangs on the gun, so it's left alone", part.bone);
 					continue;
 				}
-				parts.push_back({ bone, part.move, part.close, part.beyond });
+				parts.push_back({ bone, part.move, part.holds });
 				last = std::max(last, bone);
 			}
 			// Find() walks up from any of these bones, so every parent must have a pose too.

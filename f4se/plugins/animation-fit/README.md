@@ -8,13 +8,15 @@ The animations themselves come from a plugin (ESP) that points the gun's race en
 
 ```
 [mk18.esp|000F99]
-part WeaponMagazine 0 -0.2 1.5 hand 5 8
+part WeaponMagazine 0 -0.2 1.5
+hold 1 -2 -11 2 5
 part WeaponBolt -1.4 3.5 -0.6
 arm 0 0 0
 skip WPNReloadReserve
 ```
 
-- `part`: how far this gun's part is from where the animations expect it: right, forward, up, in game units (1.43 cm). With `hand 5 8` the left hand goes along when it's closer than 5 units to the part, partly up to 8, and not at all beyond.
+- `part`: how far this gun's part is from where the animations expect it: right, forward, up, in game units (1.43 cm).
+- `hold`: where the left wrist is while the hand holds the part above, in the part's own space. The hand goes along when it's closer than 2 units to that place, partly up to 5, and not at all beyond. Animations that hold the part differently need a line each.
 - `arm`: the left hand's move the rest of the time, for a thicker or shorter handguard.
 - `skip`: an animation that is the gun's own.
 

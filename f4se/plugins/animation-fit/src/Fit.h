@@ -149,12 +149,19 @@ namespace Fit
 		return (Find(a_pose, a_parents, a_arm.hand).place - goal).Length();
 	}
 
+	// Where the hand is on a part while it holds it, in the part's space.
+	struct Hold
+	{
+		Vec   place;
+		float close{ 0.0f };
+		float beyond{ 0.0f };
+	};
+
 	struct Part
 	{
-		int   bone{ -1 };
-		Vec   move;  // in the gun's space
-		float close{ 0.0f };
-		float beyond{ 0.0f };  // 0: the hand never follows this part
+		int                   bone{ -1 };
+		Vec                   move;   // in the gun's space
+		std::span<const Hold> holds;  // none: the hand never goes with this part
 	};
 
 	// a_rest is the hand's move while it's at none of the parts, such as on the handguard.
@@ -165,12 +172,17 @@ namespace Fit
 		float total = 0.0f;
 		const Vec hand = Find(a_pose, a_parents, a_arm.hand).place;
 		for (const auto& part : a_parts) {
-			if (part.beyond > 0.0f) {
-				const float follow = Follow((Find(a_pose, a_parents, part.bone).place - hand).Length(), part.close, part.beyond);
-				sum = sum + part.move * follow;
-				total += follow;
-				most = std::max(most, follow);
+			if (part.holds.empty()) {
+				continue;
 			}
+			const Spot spot = Find(a_pose, a_parents, part.bone);
+			float      follow = 0.0f;
+			for (const auto& hold : part.holds) {
+				follow = std::max(follow, Follow((spot.place + spot.turn * hold.place - hand).Length(), hold.close, hold.beyond));
+			}
+			sum = sum + part.move * follow;
+			total += follow;
+			most = std::max(most, follow);
 		}
 		for (const auto& part : a_parts) {
 			a_pose[part.bone].place = a_pose[part.bone].place + part.move;  // parts hang on the gun itself
