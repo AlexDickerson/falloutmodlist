@@ -4,6 +4,7 @@
 #include "Search.h"
 #include "Squads.h"
 
+#include <GameThread.h>
 #include <Startup.h>
 
 // How 1.10.163 shares what enemies know, read from a disassembly of Fallout4.exe:
@@ -906,7 +907,7 @@ namespace
 			if (!finder || finder->IsDead(false) || a_now - caller->time > LIMIT || a_now < caller->time) {
 				caller.reset();
 			} else if (finder->combatController) {
-				F4SE::GetTaskInterface()->AddTask([formID = caller->finder, a_range]() { CallIn(formID, a_range); });
+				GameThread::AddTask("call in", [formID = caller->finder, a_range]() { CallIn(formID, a_range); });
 				caller.reset();
 			}
 		}
@@ -985,7 +986,7 @@ namespace
 			}
 			REX::INFO("{:08X} shouts ({}), {} learn where the player is", shout.formID, line ? line : "no voice line", told);
 			// Later on the main thread, where the game itself starts fights, instead of during the player's update.
-			F4SE::GetTaskInterface()->AddTask([shouter = shout.formID, range]() { CallIn(shouter, range); });
+			GameThread::AddTask("call in", [shouter = shout.formID, range]() { CallIn(shouter, range); });
 		}
 	}
 
@@ -1065,6 +1066,7 @@ namespace
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
+			GameThread::Check("player update");  // surely on the game's thread, so it shows that the check is right
 			original(a_player, a_delta);
 			const auto cell = a_player->GetParentCell();
 			bool       sought = false;
@@ -1220,7 +1222,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 36;
+	a_info->version = 37;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
