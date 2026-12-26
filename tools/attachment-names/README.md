@@ -26,7 +26,7 @@ Needed after any plugin that changes a weapon mod or its loose item, because thi
 It needs 239 of at most 253 masters. Split it by record type if it outgrows that.
 
 ## Files
-- `brands.tsv`: every maker, where it comes from and the pattern that finds it. The last column is for the in-universe brand to put in its place; `norm.py` reads it but nothing uses it yet.
+- `brands.tsv`: every maker, where it comes from, the pattern that finds it, and in the last column what to put in its place. Empty means nothing. That column is for the in-universe brands; it is untested with anything in it, and `plain.tsv` and the `(Type N)` numbers then need another look.
 - `overrides.tsv`, `fixes.tsv`, `plain.tsv`: names set by hand, corrections by pattern, and what to call parts that lost their only name.
 - `norm.py`, `t1.py`: turn one old name into a new one. `record.py`: copies records.
 - `muzzle.py`: what each muzzle and barrel part is, for the gun sounds.
