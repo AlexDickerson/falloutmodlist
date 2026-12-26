@@ -70,6 +70,8 @@ def page(game):
 def choose(game, part, picture=None):
     """Opens the page for the gun in hand, goes to a part, or with None to the first Take off, and presses E."""
     tools = rig()
+    if deaf["on"]:
+        picture = None          # the pictures of the real swap have the same names
     since = len(game.log("FieldInventory") or "")
     with tools.panel(game):
         tools.keys(game, A)
