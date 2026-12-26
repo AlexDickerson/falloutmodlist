@@ -1,0 +1,31 @@
+/* Containers and vendors: your list, the item, the other list. On top of panel.css. */
+#transfer{gap:2.2rem}
+#transfer .side{width:32.2rem}
+#transfer .side.off>h2{color:rgba(var(--g),.62)}
+#transfer .mid{width:20.6rem;display:flex;flex-direction:column}
+#transfer #cardT{width:100%;flex:0 1 auto;min-height:0}
+#cardT::before,#cardT::after{display:none}
+#cardT .in{padding:1rem 0 0}
+#transfer .art{height:9.4rem}
+#transfer .kv:first-child>*{background:rgba(112,117,113,.93)}#transfer .deal .kv:not(.total)>*{background:var(--cell)}
+#transfer .kv b{flex:0 0 auto;min-width:6.6rem}
+#transfer .kv i{flex-basis:4.2rem}
+#transfer .kv .worse,#transfer .foot .worse{color:var(--bad)}
+.guns .hd,.guns .row{grid-template-columns:2rem 1fr 3.1rem 3.1rem 3.3rem 3.8rem}
+.hd .by{text-decoration:underline;text-underline-offset:.25rem;text-decoration-thickness:.14rem}
+.find{display:flex;align-items:center;gap:.6rem;padding:.25rem .7rem;margin-bottom:.4rem;background:var(--cell);font-size:1.15rem}
+.find b{color:rgb(var(--g))}
+#transfer .foot span{flex:1}
+.part-of{padding:.45rem .7rem .15rem;font-size:.98rem;font-weight:700;text-transform:uppercase;color:rgb(var(--g))}
+.theft .theirs>h2,.theft .theirs .row .nm{color:var(--bad)}
+.theft .theirs>h2::before,.theft .theirs>h2::after,.theft .theirs.pan::after{border-color:var(--bad)}
+.theft .theirs .row.sel::before,.theft .theirs .row.sel::after{background:var(--bad)}
+.theft .theirs .row.sel .nm{color:var(--ink)}
+.deal{flex:none;margin-top:auto;padding-top:1rem}
+.deal .kv b{flex:0 0 8rem!important}
+.deal .total span,.deal .total b{background:rgb(var(--g));color:var(--ink);text-shadow:none;font-weight:700}
+.moved .nm::before{border:.14rem solid rgb(var(--g))}
+.row.sel.moved .nm::before{border-color:var(--ink)}
+#transfer .hd button{text-align:right;text-transform:uppercase}#transfer .hd button:nth-child(2){text-align:left}
+#transfer .none{padding:.3rem .7rem;font-size:1.1rem;color:var(--dim)}
+#keys3 .ask{color:var(--w)}

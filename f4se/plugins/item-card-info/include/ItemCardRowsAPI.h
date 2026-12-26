@@ -25,4 +25,15 @@ namespace ItemCardRows
 		const auto dll = REX::W32::GetModuleHandleW(L"ItemCardInfo.dll");
 		return dll ? reinterpret_cast<Function>(REX::W32::GetProcAddress(dll, "ItemCardInfo_Rows")) : nullptr;
 	}
+
+	// Rounds per minute of a gun with its attachments, as it really fires. a_instance is its TESObjectWEAP::InstanceData,
+	// or null for the gun as in its record.
+	using FireRate = float (*)(const RE::TESForm* a_gun, const RE::TBO_InstanceData* a_instance);
+
+	// Null if ItemCardInfo.dll is missing or older than 0.12.0.
+	inline FireRate RequestFireRate()
+	{
+		const auto dll = REX::W32::GetModuleHandleW(L"ItemCardInfo.dll");
+		return dll ? reinterpret_cast<FireRate>(REX::W32::GetProcAddress(dll, "ItemCardInfo_FireRate")) : nullptr;
+	}
 }
