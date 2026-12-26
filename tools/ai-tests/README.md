@@ -39,6 +39,22 @@ python report.py results\0.3.1 --before results\0.3.0
 - Other threads test on the same PC, so claim a slot first and run the plan with [game-slots](../game-slots), which does what `run.ps1` and `copies.ps1` do.
 - The PC can't be used for playing meanwhile. The game may need its window in front.
 
+## Faster
+
+```
+python fast.py --slots "<shared slot folder>" --as "<thread title>" --for "0.8.19, 200 hole-ups" --plan plans --out results\0.8.19-fast --copies 2
+python report.py results\0.8.19-fast
+```
+
+Each copy, three at most, then plays at about 6 times real time, without drawing the world, with the lowest graphics (`fast.json`) and without PrismaUI. Every frame counts as exactly 1/60 s, so the AI takes the same steps as at 60 fps; [the plugin](../../f4se/plugins/ai-tests) says how. Nothing is installed for it: the copies get [a list of their own](../game-slots). It needs AITestRunner 0.5.2; until that is installed, give its folder with `--runner`. `--list changes.json` plays an unfinished build: your own changes to the mod list, in the format of `game.py claim --list`, are added to these.
+
+- Checked against normal speed: `hole-up` (168 fast fights, 12 normal ones), `vanish` (12 and 9) and `shout`. Compare any other scenario with `--normal` before you trust its fast result.
+- Compare two builds at the same speed, not one fast and one normal.
+- Count fire as a share of the rows or as time, not as a number of rows: a fast run writes about 15% more rows per game second.
+- A squad starts its search 0.6 to 1 game second later in a fast run, probably because Enemy Awareness plans on a thread of its own in real time. Don't judge reactions within a second at speed.
+- Sound, voice lines and the interface run in real time, so test those at normal speed.
+- AI tests of all threads together use at most three copies, so that other work has one.
+
 ## Reading the result
 
 The game's AI is partly random, so each scenario runs several times and a check passes when enough of those runs do (`share` in `scenarios.py`). A change of one run between two builds means nothing; repeat that scenario more often to be sure. `NO RESULT` means that more than half the runs didn't go as set up, for example because the spotter shouted before it was killed.

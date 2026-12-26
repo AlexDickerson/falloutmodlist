@@ -275,6 +275,28 @@
       }
     },
     {
+      "type": "section",
+      "text": "Your flashlight"
+    },
+    {
+      "type": "switcher",
+      "text": "It makes you easy to see",
+      "help": "With the light on, you count as brightly lit, half of your Sneak skill counts, and moving gives you away sooner.",
+      "id": "bFlashlightBright:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Enemies notice it from behind",
+      "help": "An enemy within 20 m that the light falls on turns around, as if they had heard something. Not during a fight.",
+      "id": "bFlashlightNoticed:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
       "type": "text",
       "text": "Changes apply when you close the pause menu."
     }
