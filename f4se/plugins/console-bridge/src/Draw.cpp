@@ -185,13 +185,15 @@ namespace Draw
 				return good || Fail("the graphics card refused the settings");
 			}
 
-			// Takes what is needed to draw the model from the game's objects. Nothing else may use the model.
-			bool Gather(RE::NiAVObject& a_model)
+			// Takes what is needed to draw the models from the game's objects. Nothing else may use them.
+			bool Gather(std::span<const RE::NiPointer<RE::NiAVObject>> a_models)
 			{
-				if (!Load(a_model)) {
+				if (!Load(a_models)) {
 					return false;
 				}
-				Collect(a_model, false);
+				for (const auto& model : a_models) {
+					Collect(*model, false);
+				}
 				if (meshes.empty()) {
 					return result.error.empty() && Fail("the model has nothing to draw");
 				}
@@ -390,13 +392,18 @@ namespace Draw
 			}
 
 			// The game puts meshes on the graphics card when it first draws them, and textures when it gets to them.
-			bool Load(RE::NiAVObject& a_model)
+			bool Load(std::span<const RE::NiPointer<RE::NiAVObject>> a_models)
 			{
+				const auto forEach = [&](const auto& a_visit) {
+					for (const auto& model : a_models) {
+						ForEachShape(*model, a_visit);
+					}
+				};
 				using Upload = void(RE::BSGraphics::Buffer*, REX::W32::ID3D11DeviceContext*);
 				static const REL::Relocation<Upload*> upload{ REL::ID(1071710) };
 				if (!OnMain([&]() {
 						const RendererLock lock;
-						ForEachShape(a_model, [&](RE::BSTriShape& a_shape) {
+						forEach([&](RE::BSTriShape& a_shape) {
 							auto* const buffers = static_cast<RE::BSGraphics::TriShape*>(a_shape.rendererData);
 							if (buffers && buffers->vertexBuffer && buffers->indexBuffer) {
 								upload(buffers->vertexBuffer, RE::BSGraphics::GetRendererData()->context);
@@ -409,7 +416,7 @@ namespace Draw
 				const auto deadline = std::chrono::steady_clock::now() + 5s;
 				while (std::chrono::steady_clock::now() < deadline) {
 					bool waiting = false;
-					ForEachShape(a_model, [&](RE::BSTriShape& a_shape) {
+					forEach([&](RE::BSTriShape& a_shape) {
 						waiting = waiting || std::ranges::any_of(TexturesOf(a_shape), [](const RE::NiTexture* a_texture) {
 							return a_texture && (!a_texture->rendererTexture || !a_texture->rendererTexture->srView);
 						});
@@ -858,12 +865,12 @@ namespace Draw
 		}
 	}
 
-	Result Model(RE::NiAVObject& a_model, const Order::Request& a_request, const std::filesystem::path& a_file, const OnMainThread& a_main)
+	Result Models(std::span<const RE::NiPointer<RE::NiAVObject>> a_models, const Order::Request& a_request, const std::filesystem::path& a_file, const OnMainThread& a_main)
 	{
 		Result result;
 		Pixels pixels;
 		Studio studio(result, a_main);
-		if (studio.Ready() && studio.Gather(a_model) && studio.Render(a_request, pixels) && !Save(pixels, a_file)) {
+		if (studio.Ready() && studio.Gather(a_models) && studio.Render(a_request, pixels) && !Save(pixels, a_file)) {
 			result.error = "the picture can't be saved";
 		}
 		return result;

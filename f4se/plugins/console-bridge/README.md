@@ -54,6 +54,8 @@ Fields are separated by `|`. The first is the item, as its plugin and form numbe
 | Option | What it does |
 | --- | --- |
 | `bare` | Leaves out the parts that the item comes with. Otherwise it is the default build, with the asked parts in place of its own |
+| `worn` | For armor: on a body, front, side and back. Armor among the parts is worn with it |
+| `female` | The female body and models |
 | `views=side,front` | Up to eight of `side`, `left`, `front`, `back`, `top`, `bottom`, `angle`, from top to bottom in one picture. All have the same scale. `side` if left out |
 | `width=1280` | The width of the picture in pixels |
 | `scale=12.5` | Pixels per game unit instead, so that several pictures can be compared |
@@ -63,5 +65,5 @@ Fields are separated by `|`. The first is the item, as its plugin and form numbe
 - `refused` lists the asked parts that aren't on the item in the end, because it has no place for them.
 - The pictures are PNG files in `ConsoleBridge\pictures`. The answer has the path, the size of the item in game units, and where each view is.
 - `missing_models`, `missing_textures` and `not_drawn` say what isn't in the picture. `main_thread_ms` is what it cost the running game, and `longest_step_ms` the longest single stop.
-- The plugin draws with its own light and shaders. Shape, fit, texture and color can be judged, but it isn't what the game shows: no reflections, glow or glass effects, and faces and hair are left out. Surfaces are drawn from both sides, so a hole that the game shows can look closed.
+- The plugin draws with its own light and shaders. Shape, fit, texture and color can be judged, but it isn't what the game shows: no reflections, glow or glass effects, and faces and hair are left out. A worn outfit has no head and stands in the pose its files were made in, and skin that clothes would hide can show through. Surfaces are drawn from both sides, so a hole that the game shows can look closed.
 - The numbers have no perks, ammo effects or armor in them.

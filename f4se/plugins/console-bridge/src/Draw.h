@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-// Draws a model that isn't in the world into a picture of its own. It uses the game's meshes and textures on the graphics
+// Draws models that aren't in the world into a picture of its own. It uses the game's meshes and textures on the graphics
 // card, but its own camera, light and shaders, so nothing of the running game is touched, and it also works while
 // the game leaves out drawing the world.
 namespace Draw
@@ -44,6 +44,6 @@ namespace Draw
 	// Runs work on the game's main thread and waits. Returns why it didn't run, or nothing.
 	using OnMainThread = std::function<std::string(const std::function<void()>&)>;
 
-	// Call from any thread but the main one, with a model that nothing else uses.
-	Result Model(RE::NiAVObject& a_model, const Order::Request& a_request, const std::filesystem::path& a_file, const OnMainThread& a_main);
+	// Call from any thread but the main one, with models that nothing else uses. They are drawn in one place, each as it lies in its file.
+	Result Models(std::span<const RE::NiPointer<RE::NiAVObject>> a_models, const Order::Request& a_request, const std::filesystem::path& a_file, const OnMainThread& a_main);
 }

@@ -48,6 +48,8 @@ namespace Order
 		std::string       model;  // a model file instead of an item
 		std::vector<Form> parts;
 		bool              bare{ false };  // starts without the parts the item comes with
+		bool              worn{ false };  // on a body, together with the armor among the parts
+		bool              female{ false };
 		std::vector<View> views;
 		std::uint32_t     width{ 1280 };
 		float             scale{ 0.0f };  // pixels per game unit, 0 to fill the width
@@ -119,6 +121,10 @@ namespace Order
 				}
 			} else if (field == "bare") {
 				out.bare = true;
+			} else if (field == "worn") {
+				out.worn = true;
+			} else if (field == "female") {
+				out.female = true;
 			} else if (const auto views = value("views=")) {
 				for (auto rest = *views; error.empty() && !rest.empty();) {
 					const auto comma = rest.find(',');
