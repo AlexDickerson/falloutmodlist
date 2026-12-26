@@ -10,7 +10,7 @@ import sys
 
 records, outfits, out = sys.argv[1:]
 with open(outfits, encoding="utf-8-sig", newline="") as f:
-    pieces = {"ironmanoutfits.esp|000" + r["id"].upper(): r["pieces"].split() for r in csv.DictReader(f)}
+    pieces = {"ironmanoutfits.esp|000" + r["id"].upper(): (r["pieces"] + " " + r["accessories"]).split() for r in csv.DictReader(f)}
 with open(records, encoding="utf-8") as f:
     items = json.load(f)
 for i in items:
