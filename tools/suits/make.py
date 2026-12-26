@@ -79,6 +79,10 @@ class Plugin:
         self.add("COBJ", "co_" + name, [("DESC", z("")), ("CNAM", mod), ("INTV", struct.pack("<HH", 1, 0))])
         return mod
 
+    def recolor(self, key):
+        assert self.g.rec[key][0] == "MSWP", f"{key} is no material swap"
+        return key
+
     def look(self, name, pieces):
         """The material swaps of an attachment that fits one of these pieces."""
         g = self.g
@@ -97,6 +101,7 @@ class Plugin:
         base = list(by_name.values())
         if coats:       # the paint is an attachment of the whole suit, so no model may bring its own
             for q in base:
+                assert not q.swaps or None not in [next(iter(c.values())) for c in coats.values()], f"{name} comes with a paint of its own"
                 q.swaps = []
         target = self.keyword(f"ma_{short}", MOD_ASSOCIATION)
         points, mods, models, words, slots = [], [], [], [], set()
@@ -137,7 +142,9 @@ class Plugin:
                     continue
                 words_here = []
                 if look:
-                    if isinstance(look, str):
+                    if isinstance(look, tuple):
+                        look = [self.recolor(look)]
+                    elif isinstance(look, str):
                         q = Piece(g, g.armo(armor), [(look, False)], used)
                         assert 0 in used and (q.swaps or q.color is not None), f"{look} is no paint for {armor}"
                         used.clear()
@@ -173,7 +180,7 @@ class Plugin:
         for what, choices in coats.items():
             at = point(what)
             for i, (shown, look) in enumerate(choices.items()):
-                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, swaps=self.look(look, base))
+                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, swaps=[self.recolor(look)] if isinstance(look, tuple) else self.look(look, base) if look else ())
                 if i == 0:
                     mods.append(mod)
         n = 0
