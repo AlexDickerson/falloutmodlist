@@ -219,6 +219,98 @@ def test_a_run_can_see_that_someone_waits_for_the_whole_pc(world):
     assert world.slots.pc_wanted() is None
 
 
+@pytest.fixture
+def gap(world):
+    """An install waits for a test that has slot 1 for 20 minutes."""
+    world.first, _ = world.slots.claim("Long", "fights", minutes=20)
+    installer(world)
+    return world
+
+
+def installer(world):
+    with world.slots.state() as (s, _):
+        s["claims"]["install"] = {"who": "Installer", "what": "round", "slots": [], "pc": True, "waiting": True, "since": world.now, "until": world.now + 7200}
+
+
+def names(world):
+    with world.slots.state() as (s, _):
+        return set(s["claims"])
+
+
+def test_a_short_test_fills_the_gap_before_an_install(gap):
+    with pytest.raises(NotNow, match=r"held for Installer \(round\).*slot 1 booked until \d+:\d\d [AP]M"):
+        gap.slots.claim("B", "x", minutes=5)        # its minutes are only a booking
+    with pytest.raises(NotNow, match="held for Installer"):
+        gap.slots.claim("B", "x", within=21)
+    name, claim = gap.slots.claim("B", "x", within=8)
+    assert claim["slots"] == [2] and "in the gap" in game.describe(gap.slots.status())
+    gap.slots.renew(name, 20)
+    gap.now += 7.9 * 60
+    assert name in names(gap)
+    gap.now += 12
+    assert name not in names(gap) and gap.first in names(gap)
+    with pytest.raises(game.Cut):
+        gap.slots.send(name, ["x"])
+
+
+def test_a_run_in_the_gap_is_ended_when_its_time_is_up(gap, tmp_path):
+    gap.pc.plays = lambda copy: "run\t1\tshout\n"      # never finishes
+    name, _ = gap.slots.claim("B", "x", within=5)
+    (tmp_path / "plan.txt").write_text("run shout 1\n")
+    began = gap.now
+    with pytest.raises(game.Cut):
+        gap.slots.run(name, tmp_path / "plan.txt", tmp_path / "out")
+    assert gap.now - began < 5.5 * 60 and (tmp_path / "out" / "copy-1" / "trace.tsv").exists()
+    assert not any(p.name == "fallout4" for p in gap.pc.all.values())
+
+
+def test_the_install_waits_three_minutes_at_most_for_the_gap(gap):
+    short, _ = gap.slots.claim("B", "x", within=15)
+    steps, _ = gap.slots.claim("Checks", "x", steps=True)
+    assert gap.slots.pc_wanted(steps) is None and gap.slots.pc_wanted() == "Installer"
+    gap.slots.sleep = lambda seconds: setattr(gap, "now", gap.now + seconds)
+    gap.slots.release(gap.first)
+    assert gap.slots.pc_wanted(steps) == "Installer"
+    with pytest.raises(NotNow, match="held for Installer.*slots 2, 3 should be free"):
+        gap.slots.claim("C", "x", within=1)
+    gap.slots.renew(steps, 20)
+    gap.now += 2 * 60
+    assert {short, steps} <= names(gap)
+    gap.now += 61
+    assert names(gap) == {"install"}
+
+
+def test_checks_go_on_while_an_install_waits_for_others(world):
+    steps, claim = world.slots.claim("Checks", "x", steps=True)
+    installer(world)
+    assert world.slots.pc_wanted(steps) == "Installer"
+    with pytest.raises(NotNow):         # nobody to wait for but tests that stop by themselves
+        world.slots.claim("B", "x", within=1)
+
+
+def test_an_install_that_is_called_off_leaves_the_gap_tests_alone(gap):
+    name, _ = gap.slots.claim("B", "x", within=8)
+    gap.slots.release("install")
+    gap.slots.renew(name, 30)
+    gap.now += 25 * 60
+    assert name in names(gap)
+
+
+def test_the_queue_keeps_its_order_in_the_gap(gap):
+    def waits(name, since, **more):
+        with gap.slots.state() as (s, _):
+            s["claims"][name] = {"who": name, "what": "x", "slots": [], "pc": False, "waiting": True, "since": gap.now + since, "until": gap.now + 60, **more}
+    waits("old version", 1)                         # these can't start before the install
+    waits("too long", 2, needs=30, wants=1)
+    waits("too many", 3, needs=5, wants=4)
+    name, _ = gap.slots.claim("B", "x", within=5)
+    gap.slots.release(name)
+    waits("first", -1, needs=5, wants=2)
+    gap.now += 1
+    with pytest.raises(NotNow, match="first is ahead"):
+        gap.slots.claim("B", "x", within=5)
+
+
 def test_a_waiting_claim_can_be_withdrawn(world):
     world.slots.claim("A", "x")
 
