@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 from checks import Wrong, check                     # noqa: E402
 from parts_and_reloads import in_hand, only_one     # noqa: E402
 from session import CantTell                        # noqa: E402
