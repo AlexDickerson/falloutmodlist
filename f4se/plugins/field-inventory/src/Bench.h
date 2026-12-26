@@ -1,6 +1,9 @@
 #pragma once
 
-#include "PrismaUI_F4_API.h"
+namespace PRISMA_UI_API
+{
+	class IVPrismaUI11;
+}
 
 // Our own page for the weapon workbench. The game's menu keeps running underneath, hidden, and keeps every rule: which
 // parts fit, what they need, taking the materials and changing the gun. The page only shows its lists and passes the

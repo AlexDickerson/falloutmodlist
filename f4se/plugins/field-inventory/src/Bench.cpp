@@ -9,6 +9,10 @@
 
 #include <charconv>
 
+// The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
+#define NOGDI
+#include "PrismaUI_F4_API.h"
+
 namespace Bench
 {
 	namespace
