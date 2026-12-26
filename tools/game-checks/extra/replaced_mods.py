@@ -1,6 +1,6 @@
 """What our plugins took over from small mods: the reload of an empty gun (Magazines 0.6.0, for Manual Reload), recoil that stays
-and less spread while aiming (Weapon Strength 0.5.0, for two RobCo Patcher files), and sneaking in power armor (Power Armor
-Weapons 0.3.0, for No Sneaking in Power Armor). Run it with those mods switched off, or it can't tell who did it.
+and less spread while aiming (Weapon Strength 0.5.0, for two RobCo Patcher files), sneaking in power armor (Power Armor Weapons
+0.3.0, for No Sneaking in Power Armor), and the flashlight (Enemy Awareness 0.9.0, for Flashlight Stealth Fix). Run it with those mods switched off, or it can't tell who did it.
 
 python check.py --file extra/replaced_mods.py ..."""
 import contextlib
@@ -10,8 +10,9 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 from auto_reload import down_to_one, last_round, setting, swapped, tell     # noqa: E402
-from checks import Wrong, check, in_mode, m4                                # noqa: E402
+from checks import SHOOTER, Wrong, check, in_mode, m4                       # noqa: E402
 from power_armor_guns import in_suit                                        # noqa: E402
+from reload_key import nobody_near                                          # noqa: E402
 from session import OPEN, CantTell                                          # noqa: E402
 
 
@@ -102,3 +103,48 @@ def sneak(game, kit):
     if inside != ["0.5"] or outside != ["0.5", "1"]:
         raise Wrong(f"The Sneak skill should count half in the suit and in full after it, but counted {inside} in it and {outside} by the end.")
     return f"In the suit, half of the Sneak skill counts, and all of it after getting out.{''.join(notes)}"
+
+
+witness = {"there": True}
+
+
+@contextlib.contextmanager
+def no_witness(game, kit):
+    witness["there"] = False
+    try:
+        yield
+    finally:
+        witness["there"] = True
+
+
+@check("flashlight", fault=no_witness, left="How soon enemies notice the light.")
+def flashlight(game, kit):
+    """Turns the light on with the real key, in front of a raider. Detection is off, so that no fight starts."""
+    said = lambda what: re.findall(rf"flashlight: {what}", game.log("EnemyAwareness") or "")
+    if not said("light true, sneak skill true, running true, movement true"):
+        raise Wrong("Enemy Awareness didn't find all four places in the detection code.")
+    with nobody_near(game):
+        game.ready(OPEN)
+        game.run("tdetect")
+        try:
+            if witness["there"]:
+                game.run(f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 3")
+            here = [a for a in game.actors() if a["id"].startswith("FF") and not a["dead"]]
+            for a in here:
+                x, y = (game.number(f"player.getpos {axis}") for axis in "xy")
+                game.run(f"{a['id']}.setpos x {x + 350}", f"{a['id']}.setpos y {y}", "!wait 1")
+            lit, seen, dark = (len(said(w)) for w in ("the player is easy", "it falls on", "the player is as hard"))
+            game.run("!press Pipboy 1.5", "!wait 8")
+            now = len(said("the player is easy")), len(said("it falls on"))
+            game.run("!press Pipboy 1.5", "!wait 2")
+            for a in here:
+                game.run(f"{a['id']}.disable", f"{a['id']}.markfordelete")
+        finally:
+            game.run("tdetect")
+    if now[0] != lit + 1:
+        raise CantTell("holding the Pip-Boy key didn't turn the light on")
+    if len(said("the player is as hard")) != dark + 1:
+        raise Wrong("The player still counted as brightly lit after the light went off.")
+    if now[1] <= seen:
+        raise Wrong("The light fell on nobody, although a raider stood five meters in front of the player.")
+    return f"With the light on, the player counts as brightly lit, and a raider in front of them was given {now[1] - seen} noises in 8 s. It ends when the light goes off."
