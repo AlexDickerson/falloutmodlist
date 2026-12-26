@@ -1017,13 +1017,9 @@ namespace
 	// The page wants one of the game's interface files, to show the drawings in it. It reads the file itself (swf.js).
 	void OnArt(const char* a_text, void*)
 	{
-		if (!open || !a_text || !std::string_view{ a_text }.ends_with(".swf")) {
-			return;
+		if (const auto json = open && a_text ? Models::Art(a_text) : std::string{}; !json.empty()) {
+			prisma->InteropCall(view, "showArt", json.c_str());
 		}
-		const auto file = Models::ReadGameFile(Models::GamePath("interface\\", a_text));
-		// Without the file the page leaves the drawing out.
-		prisma->InteropCall(view, "showArt", std::format("{{\"name\":{},\"file\":\"{}\"}}", JsonText(a_text), Base64(file.data(), file.size())).c_str());
-		REX::INFO("drawing {}: {} bytes", a_text, file.size());
 	}
 
 	// The page asks how to show an item, see Models::Prepare.

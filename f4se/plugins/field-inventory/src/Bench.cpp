@@ -419,7 +419,7 @@ namespace Bench
 						Flag(a_mod, "hasRequired"), Flag(a_mod, "modTaggedForSearch"),
 						mod && chosen.item ? Attachments::Changes(*chosen.item, chosen.stackID, *mod) : "",
 						Each(Member(a_mod, "perkData"), [](const Value& a_perk, std::uint32_t) {
-							return std::format("\"name\":{},\"rank\":{:g},\"locked\":{}", JsonText(Text(a_perk, "perkName")), Number(a_perk, "perkRank"), Flag(a_perk, "perkLocked"));
+							return std::format("\"id\":{:.0f},\"name\":{},\"rank\":{:g},\"locked\":{}", Number(a_perk, "perkID"), JsonText(Text(a_perk, "perkName")), Number(a_perk, "perkRank"), Flag(a_perk, "perkLocked"));
 						}));
 				});
 
@@ -598,6 +598,13 @@ namespace Bench
 			}
 		}
 
+		void OnArt(const char* a_text, void*)
+		{
+			if (const auto json = open && a_text ? Models::Art(a_text) : std::string{}; !json.empty()) {
+				prisma->InteropCall(view, "showArt", json.c_str());
+			}
+		}
+
 		void OnPageReady(PrismaView a_view)
 		{
 			prisma->RegisterConsoleCallback(a_view, [](PrismaView, PRISMA_UI_API::ConsoleMessageLevel, const char* a_message) {
@@ -605,6 +612,7 @@ namespace Bench
 			});
 			prisma->BindGameThreadUIEvent(a_view, "gameBench", OnBench, nullptr);
 			prisma->BindGameThreadUIEvent(a_view, "gameModels", OnModels, nullptr);
+			prisma->BindGameThreadUIEvent(a_view, "gameArt", OnArt, nullptr);
 			pageReady = true;
 			REX::INFO("bench: page ready");
 		}

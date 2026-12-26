@@ -146,6 +146,17 @@ namespace
 
 namespace Models
 {
+	std::string Art(std::string_view a_file)
+	{
+		if (!a_file.ends_with(".swf")) {
+			return {};
+		}
+		const auto file = ReadGameFile(GamePath("interface\\", std::string{ a_file }));
+		REX::INFO("drawing {}: {} bytes", a_file, file.size());
+		// Without the file the page leaves the drawing out.
+		return std::format("{{\"name\":{},\"file\":\"{}\"}}", JsonText(a_file), Base64(file.data(), file.size()));
+	}
+
 	std::vector<std::uint8_t> ReadGameFile(const std::string& a_path)
 	{
 		const auto drain = [](RE::BSResourceNiBinaryStream& a_stream) {

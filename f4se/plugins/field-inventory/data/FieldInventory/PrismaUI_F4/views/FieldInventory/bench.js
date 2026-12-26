@@ -2,7 +2,7 @@
 // The workbenches and crafting stations. The game's own menu runs hidden underneath and keeps the rules (src/Bench.cpp).
 // It calls showBench with
 //   { station, title, color, guns: [{ index, name, slots, health }], gun, now, then, slots: [{ name, now, count }], slot,
-//     mods: [{ name, about, fitted, loose, can, tagged, changes, perks: [{ name, rank, locked }], carried, makes }], mod,
+//     mods: [{ name, about, fitted, loose, can, tagged, changes, perks: [{ id, name, rank, locked }], carried, makes }], mod,
 //     needs: [{ name, have, need }], figure: { models, swaps }, effects, card: [[label, value, change]], repair, core }
 // "guns" are what the station works on: weapons, armor, or the pieces of a power armor or a robot. "now" is the chosen
 // one as it is and "then" with the chosen part on it, both as src/Items.h writes an item.
@@ -122,6 +122,23 @@
     }).join("");
   }
 
+  // The game's own drawing for a perk, from its interface files. Perks of mods may have none.
+  var arts = {};
+  function vaultBoy(id) {
+    var file = "Components\\VaultBoys\\Perks\\PerkClip_" + (id || 0).toString(16) + ".swf", art = arts[file];
+    if (!art && id && window.gameArt) { arts[file] = "asked"; window.gameArt(file); }
+    if (!art || !art.draw) return "";
+    return '<svg viewBox="' + art.box().join(" ") + '">' + art.draw("", 0) + "</svg>";
+  }
+  window.showArt = function (json) {
+    var got = JSON.parse(json);
+    try {
+      if (got.file) arts[got.name] = window.readSwf(Uint8Array.from(atob(got.file), function (c) { return c.charCodeAt(0); }));
+      else console.log("no drawing " + got.name);
+    } catch (e) { console.log("drawing " + got.name + " can't be read: " + e.message); }
+    if (open) draw();
+  };
+
   function materials(list) {
     return list.map(function (n) {
       return '<div class="kv"><span>' + esc(n.name) + "</span><b" + (n.have < n.need ? ' class="short"' : "") + ">" + n.have + " / " + n.need + "</b></div>";
@@ -135,7 +152,7 @@
     // The game's list belongs to the part it has switched to, which may still be the one before.
     var list = mod.loose ? '<div class="free">You carry this mod</div>' : data.mod !== at ? "" : materials(data.needs);
     return list + mod.perks.map(function (k) {
-      return '<div class="perk' + (k.locked ? " locked" : "") + '"><b>' + esc(k.name) + "</b><span>" + (k.rank > 0 ? "Rank " + k.rank + " " : "") + (k.locked ? "needed" : "learned") + "</span></div>";
+      return '<div class="perk' + (k.locked ? " locked" : "") + '">' + vaultBoy(k.id) + "<b>" + esc(k.name) + "</b><span>" + (k.rank > 0 ? "Rank " + k.rank + " " : "") + (k.locked ? "needed" : "learned") + "</span></div>";
     }).join("");
   }
 
