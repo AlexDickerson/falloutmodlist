@@ -17,15 +17,15 @@ cd /d "%~1"
 if not exist Data\IronManCopy.txt echo NO FILE SYSTEM & exit /b 9
 type Data\IronManCopy.txt
 echo plugins=
-find /c "*" "%LOCALAPPDATA%\Fallout4\plugins.txt"
-find "IronManCopy" "%LOCALAPPDATA%\Fallout4\plugins.txt"
-dir /b Data\F4SE\Plugins\*.dll | find /c ".dll"
+%SystemRoot%\System32\find.exe /c "*" "%LOCALAPPDATA%\Fallout4\plugins.txt"
+%SystemRoot%\System32\find.exe "IronManCopy" "%LOCALAPPDATA%\Fallout4\plugins.txt"
+dir /b Data\F4SE\Plugins\*.dll | %SystemRoot%\System32\find.exe /c ".dll"
 if exist f4se_loader.exe echo loader seen
 if exist Data\MCM\Settings\WeaponStrength.ini echo settings seen
 if exist Data\IronManLoadouts.esp echo a mod is seen
 if exist Data\WeaponStrength.esp echo ws
 echo from-%2> Data\IronManWrite.txt
-echo ; changed by %2>> Data\MCM\Settings\WeaponStrength.ini
+>> Data\MCM\Settings\WeaponStrength.ini echo ; changed by %2
 type Data\MCM\Settings\WeaponStrength.ini
 ping -n 12 127.0.0.1 >nul
 type Data\IronManWrite.txt

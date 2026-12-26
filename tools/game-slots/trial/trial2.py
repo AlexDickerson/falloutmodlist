@@ -27,10 +27,12 @@ class OwnPC(PC):
             time.sleep(0.5)
         raise g.Trouble(f"own_list for copy {n} ended: " + (to.parent/"own_list.txt").read_text()[-1500:])
 
+    quietly = PC.start
+
 class Own(g.Slots):
     def ensure_host(self, s, processes):
         if s["host"]: return False
-        pid = self.pc.start_apart([str(PY.with_name("pythonw.exe")), str(HERE/"trial2.py"), "host", str(self.pc.out)], str(HERE), self.c["outside_job"])
+        pid = self.pc.quietly([str(PY.with_name("pythonw.exe")), str(HERE/"trial2.py"), "host", str(self.pc.out)], str(HERE))
         time.sleep(1)
         me = next((p for p in self.pc.processes({"python", "pythonw"}) if p.pid == pid), None)
         if not me: return True
@@ -70,7 +72,7 @@ def main():
     out = WORK/"trial"/("game-"+time.strftime("%H%M%S")); out.mkdir(parents=True)
     # What differs: 1 nothing, 2 without Weapon Strength, 3 another first MCM value and a new plugin, 4 without Item Card Info
     mod3 = out/"mod3"; mod3.mkdir(); (mod3/"IronManCopyTest.esp").write_bytes(esp())
-    changes = {1: {}, 2: {"without": ["Weapon Strength (dev only)"]}, 3: {"add": [str(mod3)]}, 4: {"without": ["Gun Noise"]}}
+    changes = {1: {}, 2: {"without": ["Weapon Strength (dev only)"]}, 3: {"add": [str(mod3)]}, 4: {"without": ["Gun Noise (dev only)"]}}
     s = slots(out)
     base = s.installed()["version"]
     for n, c in changes.items():

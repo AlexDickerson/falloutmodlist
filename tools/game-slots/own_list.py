@@ -16,6 +16,8 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
+from pc import PC
+
 PLUGINS = (".esp", ".esl", ".esm")
 SETTINGS = ("F4SE", "MCM", "CellOffsetCache")   # what the game changes in Mod Organizer's overwrite folder; each copy gets its own
 KEYS = {"replace", "add", "without", "plugins_after"}
@@ -126,7 +128,7 @@ class ProcessInformation(ctypes.Structure):
 
 class FileSystem:
     """One virtual file system. Lasts as long as this process or a program in it."""
-    RECURSIVE, CREATE_TARGET = 8, 4         # trial/flags.py measures them
+    RECURSIVE, CREATE_TARGET = 8, 4     # measured by trial/flags.py
 
     def __init__(self, dll, name):
         self.dll = ctypes.WinDLL(str(dll), use_last_error=True)
@@ -190,6 +192,15 @@ def documents_folder():
     return Path(buffer.value) / "My Games" / "Fallout4"
 
 
+def child_of(parent, name, seconds=10):
+    """The pid of the program with this name that the parent started."""
+    for _ in range(seconds * 10):
+        if found := [p.pid for p in PC().processes({name.lower()}) if p.parent == parent]:
+            return found[0]
+        time.sleep(0.1)
+    raise OSError(f"{name} didn't start")
+
+
 def main(argv):
     split = argv.index("--")
     (spec_file, folder), command = argv[:split], argv[split + 1:]
@@ -202,11 +213,23 @@ def main(argv):
     for link in links:
         system.link(*link)
     linked = time.monotonic() - began
-    pid, _ = system.start(command, game)
+    program = Path(command[0])
+    if program.is_file():
+        pid, handle = system.start(command, game)
+    else:       # only a mod brings it, so only a program inside sees it
+        shell, handle = system.start(["cmd.exe", "/c", program.name, *command[1:]], game)
+        pid = child_of(shell, program.stem)
     temp = folder / "started.tmp"
     temp.write_text(json.dumps({"pid": pid, "links": len(links), "seconds": round(linked, 1)}), encoding="utf-8")
     os.replace(temp, folder / "started.json")
-    while [p for p in system.processes() if p != os.getpid()]:
+    # The file system goes when this process ends. A program is missing from the list until it has loaded usvfs, so first
+    # wait for the program itself, then for what it started. Only a list that stays empty counts.
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    kernel.WaitForSingleObject(handle, 0xFFFFFFFF)
+    empty = 0
+    while empty < 5:
+        empty = 0 if [p for p in system.processes() if p != os.getpid()] else empty + 1
         time.sleep(1)
 
 
