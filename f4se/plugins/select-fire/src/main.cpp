@@ -409,10 +409,35 @@ namespace
 		{
 			static bool Hook(void* a_handler, RE::Actor* a_actor, const RE::BSFixedString* a_side)
 			{
-				if (a_actor && a_actor == RE::PlayerCharacter::GetSingleton() && !Allowed(*a_actor)) {
-					return true;
+				if (a_actor && a_actor == RE::PlayerCharacter::GetSingleton() && a_side) {
+					// Throwing a grenade or a mine is a "shot" as well, but not the gun's.
+					if (const auto index = EquipIndex(*a_actor, *a_side); index != GunIndex()) {
+						REX::INFO("left alone a shot that isn't the gun's, equip index {}", static_cast<std::int32_t>(index));
+					} else if (!Allowed(*a_actor)) {
+						return true;
+					}
 				}
 				return original(a_handler, a_actor, a_side);
+			}
+
+			static std::uint32_t GunIndex()
+			{
+				static const REL::Relocation<const std::uint32_t*> index{ REL::ID(1148511) };
+				return *index;
+			}
+
+			// What the event fires, worked out as the game's handler does it: the number that comes with the event,
+			// or the game's own choice if there is none.
+			static std::uint32_t EquipIndex(const RE::Actor& a_player, const RE::BSFixedString& a_side)
+			{
+				if (!a_side.empty()) {
+					return static_cast<std::uint32_t>(std::atoi(a_side.c_str()));
+				}
+				using func_t = std::uint32_t*(const RE::Actor*, std::uint32_t*, const RE::BGSObjectInstance*);
+				static const REL::Relocation<func_t*> func{ REL::ID(652104) };
+				const RE::BGSObjectInstance           any{ nullptr, nullptr };
+				std::uint32_t                         index{ 0 };
+				return *func(&a_player, &index, &any);
 			}
 
 			static bool Allowed(const RE::Actor& a_player)
@@ -449,9 +474,8 @@ namespace
 			static std::uint32_t AttackState(const RE::Actor& a_player)
 			{
 				using func_t = std::uint32_t(const RE::Actor*, std::uint32_t);
-				static const REL::Relocation<func_t*>              func{ REL::ID(794373) };
-				static const REL::Relocation<const std::uint32_t*> gunIndex{ REL::ID(1148511) };
-				return func(&a_player, *gunIndex);
+				static const REL::Relocation<func_t*> func{ REL::ID(794373) };
+				return func(&a_player, GunIndex());
 			}
 
 			static inline bool (*original)(void*, RE::Actor*, const RE::BSFixedString*){ nullptr };
@@ -637,7 +661,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 12;
+	a_info->version = 13;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
