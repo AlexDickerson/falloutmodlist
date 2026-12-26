@@ -127,7 +127,7 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 - At most one copy takes pictures at any time. It gives way to an install after the current entry, and after five minutes to anyone who waits for a copy.
 - Each request gets one entry in turn, so a long series doesn't hold up a single picture.
 - `--build 1a2b3c4d` waits for that build, and `--not-build 1a2b3c4d` for the next one after it. Every result names its build, and `status` warns if a request has pictures from two.
-- An entry gets two tries. Exit code of `status <request>`: 0 all there, 2 not finished, 3 finished, but some are missing and `status` says why.
+- An entry gets two tries, each in another game. Exit code of `status <request>`: 0 all there, 2 not finished, 3 finished, but some are missing and `status` says why.
 - Nobody is told when a request is done, so look again later.
 - In a handed-over game, the gun sat 12 to 14 pixels off in the first hip picture, both times. All others were within one pixel of those from a game of its own. So the queue takes the first gun of such a game twice and throws the first pictures away.
 

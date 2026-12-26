@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "game-slots"))
 from checks import ROOM                                             # noqa: E402
 from game import NotNow, Slots, Trouble, locked, patiently          # noqa: E402
-from session import CantTell, Game                                  # noqa: E402
+from session import MENUS, CantTell, Game                                  # noqa: E402
 
 # pictures.py is only imported where it is needed: it brings checks along, and check.py imports this file.
 TRIES = 2               # for each entry; one that crashes the game must not do so forever
@@ -84,20 +84,21 @@ class Queue:
         entries[number] |= what
         write(self.all / name / "result.json", entries)
 
-    def waiting(self, build=None):
-        """(entries done or tried so far, request, number of its next entry) of each request that isn't finished."""
+    def waiting(self, build=None, but=()):
+        """(entries done or tried so far, request, number of its next entry) of each request that isn't finished. `but` are
+        pairs of a request and a number to leave out."""
         found = []
         for name in self.names():
             r = self.read(name)
-            left = [n for n, e in enumerate(r["entries"]) if e["state"] == "waiting"]
+            left = [n for n, e in enumerate(r["entries"]) if e["state"] == "waiting" and (name, n) not in but]
             fits = build is None or (not r["build"] or r["build"] == build) and r["not_build"] != build
             if left and fits:
                 found.append((sum(e["tries"] for e in r["entries"]), name, left[0]))
         return found
 
-    def next(self, build):
+    def next(self, build, but=()):
         """Each request gets one entry in turn, so that a long one doesn't hold up the short ones."""
-        return min(self.waiting(build), default=(0, None, None))[1:]
+        return min(self.waiting(build, but), default=(0, None, None))[1:]
 
     # ------------------------------------------------------------ who serves
     def server(self):
@@ -160,6 +161,13 @@ def write(file, what):
     temp = file.with_suffix(f".{secrets.token_hex(3)}.tmp")
     temp.write_text(json.dumps(what, indent=1), encoding="utf-8")
     patiently(lambda: os.replace(temp, file))
+
+
+def fit(game):
+    """Why no picture should be taken in this game now, or None. Some menus stay for good, such as the HUD of power armor."""
+    s = game.state()
+    left = ", ".join(sorted(set(s["menus"]) - MENUS))
+    return f"these menus are open: {left}" if left else "it is paused" if s["paused"] else None
 
 
 def queue_of(slots):
@@ -238,7 +246,7 @@ class Server:
         """One game. True if there may be more to do in another one."""
         slots, queue, mine = self.slots, self.queue, True
         try:
-            build, cold = slots.installed()["version"], began is not None
+            build, cold, tried = slots.installed()["version"], began is not None, set()      # the second try gets another game
             if not queue.next(build)[0]:
                 self.say(f"nothing in the queue is for build {build}")
                 return False
@@ -262,10 +270,13 @@ class Server:
                 pid = s["games"][str(s["claims"][claim]["slots"][0])]["process"][0]
             while True:
                 self.seen = set(queue.names())
-                name, number = queue.next(build)
+                name, number = queue.next(build, tried)
                 if not name:
                     return bool(queue.waiting(build))
                 slots.renew(claim, 20)
+                if why := fit(game):        # before the entry's try is counted, because it's not to blame
+                    raise Trouble(f"this game can't be used any more: {why}")
+                tried.add((name, number))
                 entry = self.queue.read(name)["series"][number]
                 if cold and "gun" in entry:
                     self.warm_up(game, pid, entry)
@@ -354,6 +365,9 @@ def hand_over(slots, claim, began, out=None, say=print, launch=launch):
     try:
         if not queue.names() or not queue.next(slots.installed()["version"])[0] or slots.pc_wanted():
             return False
+        if why := fit(Game(slots, claim, began)):
+            say(f"The picture queue doesn't take this game: {why}.")
+            return False
         with slots.state() as (s, _):
             slot = s["claims"][claim]["slots"][0]
             since = s["games"][str(slot)]["since"]
@@ -367,7 +381,7 @@ def hand_over(slots, claim, began, out=None, say=print, launch=launch):
         launch(slots.folder, queue.folder / "serve.log", "--token", token, "--claim", claim, "--began", str(began))
         say("This game now takes the pictures that other threads asked for, and closes after that.")
         return True
-    except (OSError, ValueError, KeyError, Trouble) as error:
+    except (OSError, ValueError, KeyError, CantTell, Trouble) as error:
         say(f"the picture queue can't use this game: {error}")
         with contextlib.suppress(OSError, ValueError, Trouble):
             queue.resign(token, set(queue.names()))
