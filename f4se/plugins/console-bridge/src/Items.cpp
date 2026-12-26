@@ -8,6 +8,7 @@
 #include <cmath>
 #include <format>
 #include <map>
+#include <mutex>
 #include <set>
 #include <vector>
 
@@ -126,6 +127,9 @@ namespace Items
 					a_out.refused.push_back(Written(*name));
 				}
 			}
+			// The game keeps the numbers and the name it already has, so both go first.
+			(void)a_out.extra->RemoveExtra<RE::ExtraInstanceData>();
+			(void)a_out.extra->RemoveExtra<RE::ExtraTextDisplayData>();
 			a_out.extra->CreateInstanceData(a_out.object, true);
 			return {};
 		}
@@ -231,9 +235,24 @@ namespace Items
 			return args;
 		}
 
+		// Models can hold physics data, and the game's physics engine crashes on a thread that it hasn't given memory.
+		// The game does the same for each thread of its own. It stays, because the thread that serves requests never ends.
+		void PreparePhysics()
+		{
+			static std::once_flag once;
+			std::call_once(once, []() {
+				using Construct = void*(void*, const RE::BSFixedString*, std::int32_t, bool, std::int32_t);
+				static const REL::Relocation<Construct*> construct{ REL::ID(414776) };
+				alignas(16) static std::byte             memory[0x260]{};
+				const RE::BSFixedString                  name("ConsoleBridge");
+				construct(memory, &name, 0x5000, false, 3);
+			});
+		}
+
 		// Reads a file, or waits for the game to finish reading it.
 		RE::BSResource::ErrorCode Load(const std::string& a_path, Model& a_model)
 		{
+			PreparePhysics();
 			RE::NiPointer<RE::NiNode> source;
 			const auto                error = RE::BSModelDB::Demand(a_path.c_str(), std::addressof(source), LoadSettings());
 			if (source) {
