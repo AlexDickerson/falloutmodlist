@@ -251,6 +251,7 @@ def effects():
         print("  %s x%d %s max: %s" % (e, len(l), spread([m for m, _ in l]), max(l)[1]))
 
 
+none = lambda: None
 for what in ASK:
     try:
         globals()[what]()
