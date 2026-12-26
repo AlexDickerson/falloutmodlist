@@ -133,6 +133,8 @@ namespace
 		bool         noPath{ false };  // the game gave up on the way to the latest place
 		Vec          place;            // where the enemy is sent: the order's place, or another one near it
 		float        height{ 0.0f };   // game units, for those who stay back
+		std::optional<Vec> judged;       // the place that direct was worked out for
+		bool         direct{ false };  // walks straight there, not from cover to cover
 		std::vector<Vec> tried;
 		std::size_t skipped{ 0 };  // how many of those, from the front, were known to be blocked
 		std::vector<Vec> stops;  // on the way to the order's place, itself included
@@ -1124,7 +1126,13 @@ namespace
 				const auto at = a_soldier.actor->GetPosition();
 				place = { at.x, at.y, at.z };
 			}
-			orders[key] = { place, radius, a_order.now || progress.stop > 0, a_order.inRoom >= 0 };
+			if (!progress.judged || Distance(*progress.judged, progress.place) > 0.1f) {
+				// Straight walks to a place close to the player found no way far more often than walks from cover to cover.
+				constexpr float CLOSE{ 2.5f };
+				progress.judged = progress.place;
+				progress.direct = a_order.inRoom >= 0 && Distance(progress.place, ToMeters(a_fight.target)) >= CLOSE;
+			}
+			orders[key] = { place, radius, a_order.now || progress.stop > 0, progress.direct };
 			if (progress.stop + 1 == progress.stops.size()) {
 				left = Distance(a_soldier.at, progress.place);
 			}

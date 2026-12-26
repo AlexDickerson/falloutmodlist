@@ -28,6 +28,7 @@ namespace Squad
 		std::array<Vec, 2> posts;   // outside, with a view of it
 		std::array<Vec, 2> goals;   // inside, clear of the doorway, for those who go in
 		Vec                middle;  // in the doorway itself
+		Vec                out;     // from the middle out of the room, 1 m long
 	};
 
 	class World
@@ -40,6 +41,8 @@ namespace Squad
 		virtual float Walk(const Vec& a_from, const Vec& a_to, const Vec& a_around) const = 0;
 		// Whether two places are in the same room.
 		virtual bool IsTogether(const Vec&, const Vec&) const { return false; }
+		// Picks the goals again, for a target that has moved within the room.
+		virtual void PlaceGoals(Doorway&, const Vec&) const {}
 	};
 
 	struct Soldier
@@ -105,6 +108,7 @@ namespace Squad
 
 		std::map<int, Order> Think(const std::vector<Soldier>& a_soldiers, const Vec& a_target, float a_now)
 		{
+			aim = a_target;
 			if (!started) {
 				started = true;
 				target = a_target;
@@ -293,6 +297,11 @@ namespace Squad
 				break;
 			}
 			if (phase == Phase::kPush && since == a_now) {
+				if (world.IsTogether(aim, target)) {
+					for (auto& doorway : doorways) {
+						world.PlaceGoals(doorway, aim);
+					}
+				}
 				pushedAt.push_back(a_now);
 			}
 		}
@@ -333,7 +342,8 @@ namespace Squad
 		const World&         world;
 		std::mt19937         random;
 		bool                 started{ false };
-		Vec                  target;
+		Vec                  target;  // when the siege began
+		Vec                  aim;     // now
 		std::vector<Doorway> doorways;
 		std::vector<Team>    teams;
 		std::map<int, Vec>   soldiers;

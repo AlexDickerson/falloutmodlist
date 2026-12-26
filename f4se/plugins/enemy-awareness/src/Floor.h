@@ -192,6 +192,38 @@ public:
 		return found;
 	}
 
+	void PlaceGoals(Squad::Doorway& a_way, const Vec& a_target) const override
+	{
+		const int room = RoomAt(a_way.inside).id;
+		// Two different places well past the doorway, so that nobody stops in it and the second has room to follow.
+		// Not close to the player: in the game, half of the walks to a place within 2.5 m of them found no way, against 1 in
+		// 40 to places farther off. Why is not known.
+		constexpr float OFF_TARGET{ 3.0f }, PAST_DOORWAY{ 2.0f }, APART{ 0.7f };  // meters
+		for (std::size_t i = 0; i < a_way.goals.size(); ++i) {
+			const float aside = i == 0 ? -0.7f : 0.7f;
+			const Vec   goal{ a_way.middle.x - a_way.out.x * 3.2f - a_way.out.y * aside, a_way.middle.y - a_way.out.y * 3.2f + a_way.out.x * aside };
+			int         cell = -1;
+			// Closer to the player only if the room has nothing else.
+			for (float off = OFF_TARGET; cell < 0 && off >= 1.0f; off -= 0.5f) {
+				cell = NearestIf(goal, [&](int a_cell) {
+					const auto at = Center(a_cell);
+					return label[a_cell] == room && Distance(at, a_target) >= off && Distance(at, a_way.middle) >= PAST_DOORWAY &&
+					       (i == 0 || Distance(at, a_way.goals[0]) >= APART);
+				});
+			}
+			if (cell < 0) {
+				cell = NearestIf(goal, [&](int a_cell) { return label[a_cell] == room; });
+			}
+			a_way.goals[i] = cell < 0 ? a_way.inside : Center(cell);
+		}
+		// Each goes to the side across from where they wait. In the game, 4 of 67 of those found no way. When both kept to
+		// their own side, 17 of 78 didn't, always the same one of the two. Why is not known.
+		const auto Side = [&](const Vec& a_at) { return (a_at.x - a_way.middle.x) * a_way.out.y - (a_at.y - a_way.middle.y) * a_way.out.x; };
+		if (Side(a_way.stacks[0]) * Side(a_way.goals[0]) > 0.0f) {
+			std::swap(a_way.goals[0], a_way.goals[1]);
+		}
+	}
+
 	float Walk(const Vec& a_from, const Vec& a_to, const Vec& a_around) const override
 	{
 		const int from = Nearest(a_from, 2.0f), to = Nearest(a_to, 2.0f);
@@ -848,37 +880,17 @@ private:
 			return std::nullopt;
 		}
 		const auto     walk = Distances(front, a_room);
-		Squad::Doorway way{ Center(inside), {}, {}, {}, middle };
-		// Two different places well past the doorway, so that nobody stops in it and the second has room to follow.
-		// Not close to the player: in the game, half of the walks to a place within 2.5 m of them found no way, against 1 in
-		// 40 to places farther off. Why is not known.
-		constexpr float OFF_TARGET{ 3.0f }, PAST_DOORWAY{ 2.0f }, APART{ 0.7f };  // meters
-		for (std::size_t i = 0; i < way.goals.size(); ++i) {
-			const float aside = i == 0 ? -0.7f : 0.7f;
-			const Vec   goal{ middle.x - out.x * 3.2f - out.y * aside, middle.y - out.y * 3.2f + out.x * aside };
-			int         cell = NearestIf(goal, [&](int a_cell) {
-				const auto at = Center(a_cell);
-				return label[a_cell] == a_room && Distance(at, a_target) >= OFF_TARGET && Distance(at, middle) >= PAST_DOORWAY &&
-				       (i == 0 || Distance(at, way.goals[0]) >= APART);
-			});
-			if (cell < 0 || Distance(Center(cell), goal) > 2.0f) {
-				cell = NearestIf(goal, [&](int a_cell) { return label[a_cell] == a_room; });
-			}
-			way.goals[i] = cell < 0 ? way.inside : Center(cell);
-		}
-		// Beside the doorway: close, off its axis, and where nobody inside looks straight at them.
+		Squad::Doorway way{ Center(inside), {}, {}, {}, middle, out };
+		// Beside the doorway: close, off its axis, and where nobody inside looks straight at them. Not right at the wall: in
+		// the game, 90% of those who waited there took over 2.5 s to get going, against 55% of the others.
+		constexpr float OFF_WALL{ 0.6f };  // meters
 		way.stacks = PickTwo(Center(front), walk, 0.0f, 4.0f, 0.9f, [&](const Vec& a_at, int a_cell) {
 			const Vec   to{ a_at.x - middle.x, a_at.y - middle.y };
 			const float along = std::abs(to.x * out.y - to.y * out.x), away = to.x * out.x + to.y * out.y;
 			const bool  seen = Clear(a_at, a_target) || Clear(a_at, Center(inside));
-			return -walk[a_cell] - std::abs(away - 0.8f) - (along < 1.0f ? 3.0f : 0.0f) - (seen ? 5.0f : 0.0f);
+			return -walk[a_cell] - std::abs(away - 0.8f) - (along < 1.0f ? 3.0f : 0.0f) - (seen ? 5.0f : 0.0f) - (clearance[a_cell] < OFF_WALL ? 3.0f : 0.0f);
 		});
-		// Each goes to the side across from where they wait. In the game, 4 of 67 of those found no way. When both kept to
-		// their own side, 17 of 78 didn't, always the same one of the two. Why is not known.
-		const auto Side = [&](const Vec& a_at) { return (a_at.x - middle.x) * out.y - (a_at.y - middle.y) * out.x; };
-		if (Side(way.stacks[0]) * Side(way.goals[0]) > 0.0f) {
-			std::swap(way.goals[0], way.goals[1]);
-		}
+		PlaceGoals(way, a_target);
 		// Farther back with a view of the doorway, near something to hide behind, but not where the game finds no way out.
 		way.posts = PickTwo(Center(front), walk, 2.5f, 8.0f, 2.0f, [&](const Vec& a_at, int a_cell) {
 			return -0.3f * walk[a_cell] - 2.0f * clearance[a_cell] - (clearance[a_cell] < SPACE ? 4.0f : 0.0f) - (Clear(a_at, Center(door)) ? 0.0f : 8.0f) - (Clear(a_at, a_target) ? 5.0f : 0.0f);

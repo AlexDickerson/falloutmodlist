@@ -184,6 +184,12 @@ int main()
 				check(house.RoomAt(next).id == room && std::ranges::none_of(tried, [&](const auto& a_at) { return std::hypot(a_at.x - next.x, a_at.y - next.y) < 0.7f; }), "another place each time");
 				tried.push_back(next);
 			}
+			auto moved = doorway;
+			const Squad::Vec closer{ doorway.middle.x - doorway.out.x * 3.2f, doorway.middle.y - doorway.out.y * 3.2f };
+			house.PlaceGoals(moved, closer);
+			for (const auto& goal : moved.goals) {
+				check(house.RoomAt(goal).id == room && std::hypot(goal.x - closer.x, goal.y - closer.y) >= 1.0f, "off a player who moved to where they were headed");
+			}
 			for (const auto& place : { doorway.stacks[0], doorway.stacks[1], doorway.posts[0], doorway.posts[1] }) {
 				check(house.RoomAt(place).id != room, "waiting outside");
 			}
