@@ -150,7 +150,7 @@ def world(tmp_path, pc, monkeypatch):
 
     def sleep(seconds):
         plain(seconds)
-        if not busy:
+        if not busy and not getattr(game.held, "here", False):       # nobody gets a turn while the state is locked
             busy.append(1)
             try:
                 round_of_host()
@@ -576,3 +576,17 @@ def test_only_one_copy_starts_at_a_time(world, draft):
     world.now += 31         # whoever wrote the loader down is gone
     world.slots.start_own("1")
     assert len(world.pc.specs) == 1 and world.slots.status()["copies_running"] == [1]
+
+
+def test_a_copy_waits_for_the_host_of_an_older_version(world, draft):
+    """That one writes its loader down, but not when it started."""
+    world.slots.changes = draft
+    claim, _ = world.slots.claim("A", "x")
+    loader = world.pc.add("f4se_loader")
+    with world.slots.state() as (s, _):
+        s["own_requests"]["1"], s["loader"] = {"claim": claim, "draw_every": 1, "changes": draft}, loader
+    world.slots.start_own("1")
+    assert world.pc.specs == []
+    del world.pc.all[loader]
+    world.slots.start_own("1")
+    assert len(world.pc.specs) == 1

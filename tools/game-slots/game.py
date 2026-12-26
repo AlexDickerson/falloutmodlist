@@ -426,7 +426,7 @@ class Slots:
                         self.restore_profile(s["restore"])
                     self.log("host ends")
                     return
-                due = next(iter(s["requests"].items()), None) if self.clock() >= next_start and not self.starting(s) else None
+                due = next(iter(s["requests"].items()), None) if self.clock() >= next_start and not self.starting(s, processes) else None
                 if due and self.pc.free_memory() < self.c["free_mb"] + 3000:
                     s["failed"][due[0]] = {"claim": due[1]["claim"], "why": "the PC has too little free memory for another copy"}
                     del s["requests"][due[0]]
@@ -472,23 +472,26 @@ class Slots:
     def own_folder(self, slot):
         return self.folder / "own" / f"slot-{slot}"
 
-    def starting(self, s):
-        """One copy at a time, of either kind, because only one loader is written down. One that is a minute old was left behind."""
-        return self.clock() < s["started"] + (60 if s["loader"] else self.c["stagger"])
+    def starting(self, s, processes):
+        """One copy at a time, of either kind, because only one loader is written down. One that is a minute old was left behind,
+        unless its loader or its game still runs: the host of an older version of this tool doesn't write down when it started."""
+        return self.clock() < s["started"] + (60 if s["loader"] else self.c["stagger"]) or \
+            s["loader"] != 0 and any(p.name == LOADER and p.pid == s["loader"] or p.name == GAME and p.parent == s["loader"] for p in processes)
 
     def start_own(self, slot):
         """Starts a copy with its own list, unless another copy was started a moment ago. Mod Organizer isn't involved: what
         it starts sees its files, so this must not run in its host."""
         folder, loader = self.own_folder(slot), 0
-        with self.state() as (s, _):
+        with self.state() as (s, processes):
             request = s["own_requests"].get(slot)
-            if not request or self.starting(s):
+            if not request or self.starting(s, processes):
                 return
             if self.pc.free_memory() < self.c["free_mb"] + 3000:
                 s["failed"][slot] = {"claim": request["claim"], "why": "the PC has too little free memory for another copy"}
                 del s["own_requests"][slot]
                 return
-            # The state stays locked until the loader is known. Otherwise another call would take this game for one opened by hand.
+            # The state stays locked until the game is written down. Otherwise another call would take it for one opened by hand, and
+            # the host of an older version would start its own copy meanwhile and write its loader over this one.
             tries = request["tries"] = request.get("tries", 0) + 1
             try:
                 patiently(lambda: shutil.rmtree(folder) if folder.exists() else None, self.sleep)
@@ -504,25 +507,24 @@ class Slots:
                 s["failed"][slot] = {"claim": request["claim"], "why": f"its own list didn't start: {error}"}
                 del s["own_requests"][slot]
                 return
-            s["loader"], s["started"] = loader, self.clock()
-        game = None
-        for _ in range(40):
-            self.sleep(1)
-            game = next((p for p in self.pc.processes({GAME}) if p.parent == loader), None)
-            if game and self.pc.cpu(game.pid) > 5:
-                break
-        with self.state() as (s, processes):
-            s["loader"] = 0
-            if game and self.pc.cpu(game.pid) > 5 and slot in s["own_requests"]:
+            s["started"], game, alive = self.clock(), None, False
+            for _ in range(40):
+                game = next((p for p in self.pc.processes({GAME}) if p.parent == loader), None)
+                if game and self.pc.cpu(game.pid) > 5:
+                    alive = True
+                    break
+                self.sleep(1)
+            if alive:
                 del s["own_requests"][slot]
                 s["games"][slot] = {"process": [game.pid, game.started], "claim": request["claim"], "since": self.clock(), "own": True}
                 self.log(f"copy {slot} started with its own list, try {tries}")
                 return
-            for p in [game, *(p for p in processes if p.name == LOADER and p.pid == loader)]:
+            for p in [game, *(p for p in self.pc.processes({LOADER}) if p.pid == loader)]:
                 if p:
                     self.pc.end(p)
-            self.log(f"copy {slot} with its own list hung or lost its claim, try {tries}")
-            if tries >= 3 and s["own_requests"].pop(slot, None):
+            self.log(f"copy {slot} with its own list hung, try {tries}")
+            if tries >= 3:
+                del s["own_requests"][slot]
                 s["failed"][slot] = {"claim": request["claim"], "why": "the game hung at the start three times"}
 
     def own_loader(self, slot, keeper):
