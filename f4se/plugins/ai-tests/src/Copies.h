@@ -11,6 +11,9 @@
 //   IRONMAN_DRAW_EVERY=n  during a test, draw the world only in every nth frame; 0: never. Menus are always drawn
 namespace Copies
 {
+	// The number in an environment variable, if it is set.
+	std::optional<std::uint32_t> Variable(const char* a_name);
+
 	// Call while F4SE loads the plugins. The game looks for another copy right after that.
 	void Load();
 
