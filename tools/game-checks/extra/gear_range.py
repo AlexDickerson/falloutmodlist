@@ -9,8 +9,11 @@ from checks import GHOUL, KNIGHT, Wrong, check, replaced, up_close
 from session import MENUS, CantTell
 
 BARRETT, BMG = ("combinedarmsnv.esp", "0123A3"), ("Fallout4.esm", "01F279")
-# From the list in tools/gear-test-cell/ids.json. The room's own weapon and armor benches aren't in it.
-BENCHES = {"power armor station": "000B6B", "chemistry station": "000B6C", "cooking stove": "000BB1", "Nuka-Mixer": "000BB2", "robot workbench": "000BB3"}
+# Number in GearTest.esp, then x, y and the way its user looks, from tools/gear-test-cell (ids.json and FURNITURE in build.py).
+# The room's own weapon and armor benches aren't in it, nor the power armor station: it takes one of the range's empty frames
+# and only says "No pieces equipped on Power Armor to modify".
+BENCHES = {"chemistry station": ("000B6C", -1180, -270, 270), "cooking stove": ("000BB1", -1160, -130, 270),
+           "Nuka-Mixer": ("000BB2", -1215, -430, 270), "robot workbench": ("000BB3", -1050, 780, 0)}
 FAR = 40        # units from its mark, about half a step
 
 
@@ -51,7 +54,18 @@ def marks(game, kit):
     return f"All {len(off)} enemies stand on their marks, at most {max(off.values())} units off, also 10 seconds after one came back to life."
 
 
-@check("range-knight-50", fault=replaced("shoot", lambda shoot: lambda target, most: shoot(target, 1)))
+def one_hit(shoot):
+    """Stops after the first hit, not the first shot, because some shots miss."""
+    def until(target, most):
+        for _ in range(most):
+            hits, dead = shoot(target, 1)
+            if hits or dead:
+                break
+        return hits, dead
+    return until
+
+
+@check("range-knight-50", fault=replaced("shoot", one_hit))
 def big_rifle(game, kit):
     game.hold(game.form(*BARRETT), game.form(*BMG), 50)
     hits, dead = game.shoot(up_close(game, KNIGHT), 6)
@@ -67,16 +81,21 @@ def open_menus(game):
     return set(game.state()["menus"]) - MENUS
 
 
-@check("range-benches", fault=replaced("run", lambda run: lambda *commands: run(*(c for c in commands if ".activate" not in c))))
+@check("range-benches", fault=replaced("run", lambda run: lambda *commands: run(*(c for c in commands if "activate" not in c))),
+       left="The power armor station, with a suit that has armor on it.")
 def benches(game, kit):
-    seen = {}
-    for name, bench in BENCHES.items():
+    seen, menus = {}, set()
+    for name, (bench, x, y, turn) in BENCHES.items():
         game.ready()
-        ref = game.form("GearTest.esp", bench)
-        game.run(f"player.moveto {ref}", "!wait 1", f"{ref}.activate player")
-        for _ in range(12):
-            game.run("!wait 1")
-            if menus := open_menus(game):
+        # The console, because the game ignores a simulated short press of the activate key, here and at power armor.
+        for away in (110, 80, 140):
+            game.run(f"player.setpos x {x - away * math.sin(math.radians(turn)):.0f}", f"player.setpos y {y - away * math.cos(math.radians(turn)):.0f}",
+                     f"player.setangle z {turn}", "player.setangle x 25", "!wait 1", f"{game.form('GearTest.esp', bench)}.activate player")
+            for _ in range(8):
+                game.run("!wait 1")
+                if menus := open_menus(game):
+                    break
+            if menus:
                 break
         seen[name] = ", ".join(sorted(menus))
         for _ in range(3):

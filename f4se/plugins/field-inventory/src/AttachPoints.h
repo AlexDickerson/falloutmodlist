@@ -8,8 +8,9 @@
 
 // Which parts of a gun can be swapped without a workbench. No game code in here, so it is tested without the game.
 //
-// Gun mods bring over a thousand attachment points of their own, so there is no list of them. The names say what they
-// are: "[Muzzle] Flash Hider" on the part, "ap_MK18_Muzzle" on the point. What neither name explains stays at the bench.
+// Gun mods bring over a thousand attachment points of their own, so there is no list of them. Their editor IDs say what
+// they are, such as "ap_MK18_Muzzle". What an ID doesn't explain stays at the bench. The names of the parts are for the
+// player and get rewritten, so they only count on the few points that hold a bit of everything.
 namespace AttachPoints
 {
 	enum class Kind
@@ -36,44 +37,18 @@ namespace AttachPoints
 		}
 	}
 
-	// The label many mods put in front of a part's name, "[Muzzle] Flash Hider". False if it says nothing by itself.
-	inline bool FromLabel(std::string_view a_partName, Kind& a_kind)
-	{
-		const auto end = a_partName.find(']');
-		if (!a_partName.starts_with('[') || end == a_partName.npos) {
-			return false;
-		}
-		const auto label = detail::Lower(a_partName.substr(1, end - 1));
-		if (label == "underbarrel") {  // not a barrel
-			a_kind = Kind::kRail;
-		} else if (detail::HasAny(label, { "stock", "barrel", "receiver", "handguard", "forearm", "pistol grip", "rear grip", "reticle", "magnification", "trigger", "ammo", "perk", "paint", "skin", "material", "buffer", "bolt", "frame", "slide" })) {
-			a_kind = Kind::kBench;
-		} else if (detail::HasAny(label, { "muzzle", "suppressor", "brake" })) {
-			a_kind = Kind::kMuzzle;
-		} else if (label == "mag" || label == "magazine") {
-			a_kind = Kind::kMagazine;
-		} else if (detail::HasAny(label, { "sight", "optic", "magnifier" })) {
-			a_kind = Kind::kSight;
-		} else if (detail::HasAny(label, { "rail", "foregrip", "laser", "flashlight", "bipod" }) || label == "lam") {
-			a_kind = Kind::kRail;
-		} else {
-			return false;
-		}
-		return true;
-	}
-
 	inline Kind FromPoint(std::string_view a_editorID)
 	{
 		using detail::HasAny;
 		// Laser sights go on a rail, and a sight that sits on the handguard is still a sight.
 		const auto id = detail::Lower(a_editorID);
-		if (HasAny(id, { "reticle", "overlay", "color", "damage", "dmg", "ammo", "shell", "paint", "skin", "material", "perk", "legend", "texture", "sticker", "charm", "velcro", "camo", "blueprint", "receiver", "melee", "internal", "obsolete", "glow", "zoom", "magnification", "scopepower", "speed", "anim", "firemode", "magmode", "railguide", "magwell", "stock", "pistolgrip" })) {
+		if (HasAny(id, { "reticle", "overlay", "color", "damage", "dmg", "ammo", "shell", "paint", "skin", "material", "perk", "legend", "texture", "sticker", "charm", "velcro", "camo", "blueprint", "receiver", "melee", "internal", "obsolete", "glow", "zoom", "magnification", "scopepower", "speed", "anim", "firemode", "magmode", "railguide", "magwell", "stock", "pistolgrip" }) || id.ends_with("rmrmount")) {
 			return Kind::kBench;
 		}
 		if (HasAny(id, { "lasersight", "tacticalrail" })) {
 			return Kind::kRail;
 		}
-		if (HasAny(id, { "scope", "sight", "optic", "magnifier", "dovetail", "-rmr", "deltapoint" })) {
+		if (HasAny(id, { "scope", "sight", "optic", "magnifier", "dovetail", "rmr", "deltapoint", "micro", "mount_um3" }) || id.ends_with("_iron") || id.ends_with("ta51mount") || id.ends_with("qrp2mount")) {
 			return Kind::kSight;
 		}
 		if (HasAny(id, { "handguard" })) {
@@ -101,30 +76,46 @@ namespace AttachPoints
 		}
 		// These points hold lights and lasers, but also charms and targeting computers.
 		if (id.ends_with("accessory")) {
-			return HasAny(name, { "flashlight", "flash light", "laser", "bipod", "foregrip", "no accessory" }) ? Kind::kRail : Kind::kBench;
+			return name == "none" || HasAny(name, { "flashlight", "flash light", "laser", "bipod", "foregrip", "no accessory" }) ? Kind::kRail : Kind::kBench;
 		}
-		// The label of the part is the better witness: some mods hang other things on a point named after a rail.
-		auto kind = FromPoint(a_editorID);
-		if (!FromLabel(a_partName, kind) && kind == Kind::kBench && HasAny(name, { "flashlight", "laser pointer", "rail attachment", "barrel attachment" })) {
-			kind = Kind::kRail;
+		const auto kind = FromPoint(a_editorID);
+		if (kind == Kind::kBench && HasAny(name, { "flashlight", "laser pointer", "rail attachment", "barrel attachment" })) {
+			return Kind::kRail;
 		}
-		if (kind == Kind::kRail && (name.ends_with(" stock") || name.ends_with(" barrel"))) {
-			kind = Kind::kBench;
+		// One gun's rail points also hold its stocks and barrels.
+		if (kind == Kind::kRail && (name.ends_with("stock") || name.ends_with(" barrel"))) {
+			return Kind::kBench;
 		}
 		return kind;
 	}
 
-	inline const char* Label(Kind a_kind)
+	// What the page calls a point. A gun can have several rails and sights.
+	inline std::string Label(Kind a_kind, std::string_view a_editorID)
 	{
+		using detail::HasAny;
+		const auto id = detail::Lower(a_editorID);
 		switch (a_kind) {
 		case Kind::kSight:
-			return "Sight";
+			return HasAny(id, { "magnifier" })              ? "Magnifier" :
+			       HasAny(id, { "rearsight", "sight_rear" }) ? "Rear sight" :
+			       HasAny(id, { "frontsight", "sight_front", "scope_front", "frontscope" }) ? "Front sight" :
+			       HasAny(id, { "rmr", "deltapoint", "mountsight", "mountedsight", "microsight" }) ? "Second sight" :
+			                                                   "Sight";
 		case Kind::kMuzzle:
 			return "Muzzle";
 		case Kind::kMagazine:
 			return "Magazine";
 		case Kind::kRail:
-			return "Rail";
+			return HasAny(id, { "foregrip" })      ? "Foregrip" :
+			       HasAny(id, { "laser", "_lam" }) ? "Laser" :
+			       HasAny(id, { "flashlight" })    ? "Flashlight" :
+			       HasAny(id, { "bipod" })         ? "Bipod" :
+			       HasAny(id, { "underbarrel" })   ? "Underbarrel" :
+			       HasAny(id, { "left", "raill" }) && !HasAny(id, { "raillower" }) ? "Left rail" :
+			       HasAny(id, { "right", "railr" }) ? "Right rail" :
+			       HasAny(id, { "upper", "top" })   ? "Top rail" :
+			       HasAny(id, { "lower", "bottom", "under" }) ? "Lower rail" :
+			                                          "Rail";
 		default:
 			return "";
 		}

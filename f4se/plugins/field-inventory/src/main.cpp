@@ -1,6 +1,7 @@
 #include "Attachments.h"
 #include "Bake.h"
 #include "FloorPlan.h"
+#include "GameThread.h"
 #include "Ghost.h"
 #include "Jpeg.h"
 #include "Json.h"
@@ -332,7 +333,7 @@ namespace
 		{
 			if (a_event.equipped && a_event.actor && a_event.actor.get() == RE::PlayerCharacter::GetSingleton()) {
 				if (const auto form = RE::TESForm::GetFormByID(a_event.baseObject); form && form->Is(RE::ENUM_FORM_ID::kWEAP)) {
-					F4SE::GetTaskInterface()->AddTask([id = a_event.baseObject]() { Check(id); });
+					GameThread::AddTask("weapon equipped", [id = a_event.baseObject]() { Check(id); });
 				}
 			}
 			return RE::BSEventNotifyControl::kContinue;
@@ -1094,6 +1095,7 @@ namespace
 	// "list row point part" puts a carried part on a gun. Part 0 takes off what is there.
 	void OnFit(const char* a_text, void*)
 	{
+		GameThread::Check("attachment swap");
 		const auto                   player = RE::PlayerCharacter::GetSingleton();
 		std::array<std::uint32_t, 4> asked{};
 		if (!open || !player || !player->inventoryList || !a_text || !ParseNumbers(a_text, asked)) {
@@ -1252,6 +1254,7 @@ namespace
 	// "name text": a change to the rig. Rig.dll has the rules and leaves out what isn't possible.
 	void OnRigDo(const char* a_text, void*)
 	{
+		GameThread::Check("rig change");
 		if (!open || !rigCommand || !a_text) {
 			return;
 		}
@@ -1901,7 +1904,7 @@ namespace
 		static void OpenPipboy(RE::PipboyManager* a_manager, const RE::BSFixedString& a_menu)
 		{
 			if (forPanel && opensPanel && CanOpen()) {
-				F4SE::GetTaskInterface()->AddTask(Toggle);
+				GameThread::AddTask("panel by the Pip-Boy key", Toggle);
 				return;
 			}
 			openPipboy(a_manager, a_menu);
@@ -2110,7 +2113,7 @@ namespace
 				return;
 			}
 			if (a_event->QJustPressed()) {
-				F4SE::GetTaskInterface()->AddTask([slot = *slot]() { Use(slot); });
+				GameThread::AddTask("weapon key", [slot = *slot]() { Use(slot); });
 			}
 			const_cast<RE::ButtonEvent*>(a_event)->handled = RE::InputEvent::HANDLED_RESULT::kStop;  // as the game does
 		}
@@ -2203,6 +2206,7 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
+			GameThread::Check("player update");
 			PipboyKey::Update(a_delta);
 			WeaponKeys::Update(*a_player, a_delta);
 			Footsteps::Update(*a_player, a_delta);
@@ -2217,8 +2221,8 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
 			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
-				F4SE::GetTaskInterface()->AddTask(PipboyKey::LoadSettings);
-				F4SE::GetTaskInterface()->AddTask(WeaponKeys::LoadSettings);
+				GameThread::AddTask("Pip-Boy key settings", PipboyKey::LoadSettings);
+				GameThread::AddTask("weapon key settings", WeaponKeys::LoadSettings);
 			}
 			if (a_event.opening && a_event.menuName == std::string_view{ "PipboyMenu" }) {
 				PipboyKey::Opened();
@@ -2234,7 +2238,7 @@ namespace
 		{
 			const auto button = a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
 			if (button && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode == openKey && button->QJustPressed()) {
-				F4SE::GetTaskInterface()->AddTask(Toggle);
+				GameThread::AddTask("panel by its own key", Toggle);
 			}
 			return false;
 		}

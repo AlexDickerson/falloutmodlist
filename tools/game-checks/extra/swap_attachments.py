@@ -5,7 +5,9 @@ python check.py --file extra/swap_attachments.py ...
 Set RIG_PICTURES to a folder to keep pictures of the page."""
 import contextlib
 import json
+import pathlib
 import re
+import sys
 
 from checks import M4, Wrong, check, m4
 from session import CantTell
@@ -30,6 +32,8 @@ def deaf_page(game, kit):
 
 def rig():
     """rig.py has the tools for pages. Imported late, because check.py would count its checks as this file's."""
+    if (here := str(pathlib.Path(__file__).parent)) not in sys.path:
+        sys.path.append(here)
     import rig as tools
     return tools
 

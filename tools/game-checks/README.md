@@ -43,13 +43,14 @@ python check.py --as "<thread title>" --slots "<game-slots folder>" --round roun
 - The results end up in one `results.json`. Each copy's logs are in `copy-1` and so on. A failure says which copy it was.
 - The longest checks go first, by the times of the last run. They are kept in `seconds.json` in the game-slots folder.
 - If a copy crashes, that counts as a failed `util-load`, its current check says unknown, and the other copies do the rest.
+- If someone waits for the whole PC, each copy finishes its current check, closes its game and queues again for the rest. What ran so far is in `so-far.json`. If the build is another one afterwards, each result still says which build it ran on, and the last lines name the older ones. This also holds for a run in one copy and for `pictures.py`.
 - A few checks take one copy. More would only be starting games, which takes over a minute each.
 
 `@check` takes four more settings for this:
 
 | Setting | For a check that |
 | --- | --- |
-| `group="kit"` | depends on another one. Those of a group run in one copy, in their order |
+| `group="kit"` | depends on another one. Those of a group run in one game, in their order, without a break for an install |
 | `last=True` | changes the game so much that it has to come after the others |
 | `alone=True` | changes something that all copies share, such as a setting in MCM. It waits until no other copy of the same run plays. Copies of other runs aren't held back |
 | `fresh=True` | needs the game as it started, before the save is loaded |
@@ -100,9 +101,44 @@ python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series 
 
 - It takes the window of the copy that this call started, never the screen or another window, and doesn't bring it to the front. It needs Pillow, which the Python from the Microsoft Store has on Alex's PC.
 - All pictures of guns are taken at the same spot, at noon under a clear sky, looking up at it. The files are called `<item>--<subject>--<pose>.jpg`, and `notes.txt` says for each what was in hand, with its attachments.
-- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `reload` gives eight pictures from a reload in slow motion, `fire` six from the moment of a shot, `empty` one after the last round, and `side` one of the player in third person. `preview` shows an item as a container does.
+- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `reloaded` is aimed too, after one shot and a reload, and `emptied` after the reload of an empty gun. `reload` gives eight pictures from a reload in slow motion, `fire` six from the moment of a shot, `empty` one after the last round, and `side` one from the side, in the hands of a raider. `side` has to be the last pose, because the gun is given away for it. `preview` shows an item as a container does.
 - `parts` are fitted first. Without them, a gun has the random attachments it comes with. `without` names attachments it must not come with, such as a scope that no other part replaces. `wear` goes over the Vault 111 Jumpsuit.
 - Exit code 0: all pictures are there. 2: someone else has the PC. 3: some are missing, and `notes.txt` says why.
+
+## Picture queue
+
+A thread that only wants to see something needs no copy of the game. It leaves a request and carries on:
+
+```
+python picture_queue.py add --as "<thread title>" --series series.json
+python picture_queue.py status <request>
+```
+
+The tool is installed in `Stream Work\_slots\pictures\tools\game-checks`, where it needs no `--slots`. `add`, `status` and `withdraw` only touch files, so they also work through folder access, without a session on the PC:
+
+```
+python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.py" status
+```
+
+- The series is the one of `pictures.py`, see above, plus `screen`, see below. The pictures get to `_slots\pictures\requests\<request>`, with `notes.txt`: the build and the gun's real parts for each. Name every part that matters, because the others are random.
+- **Who takes them:** when a copy of `check.py` or `pictures.py` is done, it hands its running game to the queue instead of closing it. Results and logs are finished before that. If nobody hands one over, `picture_queue.py serve` queues for a copy like everyone else. `add` starts it by itself on the PC. Through folder access it can't, and says so. If the PC is idle then, open a session on the PC in `Stream Work` and run `serve` there.
+- At most one copy takes pictures at any time. It gives way to an install after the current entry, and after five minutes to anyone who waits for a copy.
+- Each request gets one entry in turn, so a long series doesn't hold up a single picture.
+- `--build 1a2b3c4d` waits for that build, and `--not-build 1a2b3c4d` for the next one after it. Every result names its build, and `status` warns if a request has pictures from two.
+- An entry gets two tries. Exit code of `status <request>`: 0 all there, 2 not finished, 3 finished, but some are missing and `status` says why.
+- Nobody is told when a request is done, so look again later.
+- In the one gun picture from a handed-over game so far, the gun sat about 20 pixels off. Whether that was chance is being measured. Until then, take pictures that decide where a gun sits with `pictures.py`.
+
+`screen` is for anything that isn't a gun or a preview, such as a menu or a place. It takes one picture after these commands:
+
+```json
+[
+ {"item": "panel", "subject": "Inventory", "screen": ["player.additem {mwiim4.esp:000001} 1", "!press Pipboy", "!wait 3"], "opens": true},
+ {"item": "place", "subject": "Red Rocket", "visit": "RedRocketExt", "screen": ["tm", "!wait 1"], "after": ["tm"]}
+]
+```
+
+`{plugin.esp:000001}` stands for a form. Once one of our own panels is open, `!key 72` presses a key in it, here H, by its Windows number; `!press` only reaches the game. `opens` makes sure that the picture shows a menu: the name of one, such as `ContainerMenu`, or `true` for anything that pauses the game, such as our own panels. Without it, a menu that didn't open gives a picture of the room. It starts at the usual spot, at noon, looking straight ahead, and loads the start save afterwards. That doesn't undo switches such as `tm`, so they have to be switched back in `after`. Don't change settings in MCM: all copies and the played profile share them.
 
 ## Good to know
 

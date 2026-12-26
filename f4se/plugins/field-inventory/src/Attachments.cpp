@@ -428,7 +428,7 @@ namespace Attachments
 			}
 			const auto off = row.now && !stuck && WaysOff(a_gun, extra, *row.now).possible;
 			points += std::format("{}{{\"point\":{},\"label\":{},\"now\":{},\"off\":{},\"stuck\":{},\"parts\":[{}]}}", points.empty() ? "" : ",", row.point,
-				JsonText(AttachPoints::Label(row.kind)), JsonText(row.now ? Name(*row.now) : ""), off, stuck, options);
+				JsonText(AttachPoints::Label(row.kind, PointName(row.point))), JsonText(row.now ? Name(*row.now) : ""), off, stuck, options);
 		}
 		return points;
 	}
