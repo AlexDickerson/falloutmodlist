@@ -182,6 +182,31 @@ def soon_calm(run):
     return last <= 30, f"the last one gave up {last:.0f} s after the noise" + (", or later: the run ended" if noise + last > run.length - 1 else "")
 
 
+HEARERS = (1, 2, 3, 4)                                  # the west and middle rooms, 53 m or more from the outpost: no shout reaches them
+WITNESSES = (7, 8, 9)                                   # the outpost
+
+
+def two_groups_apart(run):
+    """Whether the scenario worked: the outpost saw the player, the house only heard the shot, and nobody saw them after it."""
+    noise = run.step("noise")
+    seen = [e for e in run.log if e.kind == "detect"]
+    return (any(e.enemy in WITNESSES and e.time < noise for e in seen) and not any(e.enemy in HEARERS or e.time > noise + 0.5 for e in seen)
+            and any(run.joined(e, noise) is not None for e in HEARERS))
+
+
+def hearers_calm(run):
+    """Those who only heard the shot are out of combat again within 30 s of it."""
+    noise = run.step("noise")
+    last = max(run.last_combat(e) for e in HEARERS) - noise
+    return last <= 30, f"the last one who only heard it gave up {last:.0f} s after the noise"
+
+
+def witnesses_search(run):
+    """Somebody of the group that saw the player is still in combat 75 s after they were gone."""
+    left = [e for e in WITNESSES if run.in_combat_at(e, run.step("noise") + 75)]
+    return bool(left), f"{len(left)} of the outpost still searching after 75 s"
+
+
 # Goals: what good enemies would do, agreed on as six plays in the killhouse. Not what they do today.
 def react_one_by_one(run):
     """The first and the last to join after a shout are 0.5 to 2.5 s apart."""
@@ -449,6 +474,11 @@ SCENARIOS = {
     "noise": Scenario("A gunshot in the front yard, and the player is gone before anyone looks.",
                       [*NO_OUTPOST, place(7, 10.6, 90), "noise 100", "wait 0.5", *HIDE, "wait 50"],
                       [Check("Everyone gives up within 30 seconds", soon_calm, 0.8)], 4, somebody_fights, usual=False),
+    "two-groups": Scenario("The outpost sees the player, who is then gone. A shot far away is all the house hears.",
+                           [*["console {%d}.disable" % i for i in (0, 5, 6)], "wait 1", place(46.5, 7.5, 90), "until 7 12", "wait 0.6",
+                            place(7, 10.6, 90), "noise 100", "wait 0.5", place(27, 0.6, 270), "wait 80"],
+                           [Check("Those who only heard the shot give up within 30 s", hearers_calm, 0.8),
+                            Check("Those who saw the player search for at least 75 s", witnesses_search, 0.8)], 6, two_groups_apart, usual=False),
     "body": Scenario("One of the outpost drops dead in view of another, while the player is hidden in the control room.",
                      ["wait 3", "console {%d}.kill" % SENTRY, "wait 90"],
                      [Check("Somebody notices the body within 30 s", body_noticed, 0.7, goal=True),
