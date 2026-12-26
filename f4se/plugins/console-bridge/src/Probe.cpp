@@ -208,6 +208,28 @@ namespace Probe
 				ammo ? ammo->data.damage : 0.0F, ExplosionDamage(data, ammo), GunParts(a_player, *gun->object), GunPlace(a_player));
 		}
 
+		// The game switches to its idle camera by itself after a while without a key, and then pictures are wrong.
+		std::string_view Camera()
+		{
+			const auto camera = RE::PlayerCamera::GetSingleton();
+			const auto state = camera ? camera->currentState.get() : nullptr;
+			if (!state) {
+				return "none";
+			}
+			switch (state->id.get()) {
+			case RE::CameraState::kFirstPerson:
+				return "first_person";
+			case RE::CameraState::kIronSights:
+				return "iron_sights";
+			case RE::CameraState::k3rdPerson:
+				return "third_person";
+			case RE::CameraState::kAutoVanity:
+				return "idle";
+			default:
+				return "other";
+			}
+		}
+
 		std::string State()
 		{
 			const auto player = RE::PlayerCharacter::GetSingleton();
@@ -223,10 +245,10 @@ namespace Probe
 			const auto                 cell = player->GetParentCell();
 			const RE::ActorValueOwner& owner = *player;
 			return std::format(
-				R"({{"time":{:.3f},"paused":{},"menus":[{}],"cell":"{:08X}","place":{},"health":{:g},"health_max":{:g},"ap":{:g},"ap_max":{:g},"carry_weight":{:g},"drawn":{},"gun_state":{},"gun":{}}})",
+				R"({{"time":{:.3f},"paused":{},"menus":[{}],"cell":"{:08X}","place":{},"health":{:g},"health_max":{:g},"ap":{:g},"ap_max":{:g},"carry_weight":{:g},"drawn":{},"gun_state":{},"camera":"{}","gun":{}}})",
 				Now(), ui->GameIsPaused(), menus, cell ? cell->GetFormID() : 0, Point(player->GetPosition()), owner.GetActorValue(*values->health),
 				owner.GetPermanentActorValue(*values->health), owner.GetActorValue(*values->actionPoints), owner.GetPermanentActorValue(*values->actionPoints),
-				owner.GetActorValue(*values->carryWeight), player->GetWeaponMagicDrawn(), static_cast<std::uint32_t>(player->gunState), Gun(*player));
+				owner.GetActorValue(*values->carryWeight), player->GetWeaponMagicDrawn(), static_cast<std::uint32_t>(player->gunState), Camera(), Gun(*player));
 		}
 
 		// Turns the player so that the middle of the screen is on the target's chest, or on the bone that was named.
