@@ -6,6 +6,7 @@ PrismaUI's pages don't get the keys of !press, so those go to the window of this
 Set RIG_PICTURES to a folder to keep pictures of the screen."""
 import contextlib
 import ctypes
+import functools
 import os
 import re
 import threading
@@ -149,6 +150,19 @@ def outfit(game, *more):
         raise Wrong("The player doesn't wear the rig.")
 
 
+def alone(run):
+    """The room's people hear shots and fight the player, and the rig is locked in a fight. So they are away meanwhile."""
+    @functools.wraps(run)
+    def check_alone(game, kit):
+        people = [a["id"] for a in game.actors()]
+        game.run(*(f"{p}.disable" for p in people), "!wait 2")
+        try:
+            return run(game, kit)
+        finally:
+            game.run(*(f"{p}.enable" for p in people), "!wait 1")
+    return check_alone
+
+
 @contextlib.contextmanager
 def fight(game):
     """An unarmed enemy who keeps the player in combat. The room's own actors are away for so long."""
@@ -198,6 +212,7 @@ def given(game, kit):
 
 
 @check("rig-magazines", fault=better_rig)
+@alone
 def magazines(game, kit):
     outfit(game)
     gun = game.form("mwiim4.esp", "000001")
@@ -280,6 +295,7 @@ def fresh_magazines(game, kit):
 
 
 @check("rig-reload-refused", fault=fresh_magazines, left="Refuse one reload: does the blinking make clear why nothing happens?")
+@alone
 def refused(game, kit):
     """The key swaps nothing while no spare is fuller, and says so. Two spares: the third reload after single shots."""
     outfit(game)
@@ -344,6 +360,7 @@ def aid(game, kit):
 
 
 @check("rig-screen", fault=deaf_page)
+@alone
 def the_screen(game, kit):
     outfit(game, (STIMPAK, 5), (MED_X, 2), (POUCH, 1), (PATROL, 1))
     game.run("!press 72", "!wait 1.5")
@@ -386,6 +403,7 @@ def the_screen(game, kit):
 
 
 @check("rig-panel-key", fault=deaf_page)
+@alone
 def panel_key(game, kit):
     """H in the inventory panel."""
     outfit(game)
