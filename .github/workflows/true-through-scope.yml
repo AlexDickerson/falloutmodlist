@@ -1,6 +1,6 @@
 name: True Through Scope
 
-# Builds the scope plugin by XiFeiLi (MIT) from its public source, unchanged.
+# Builds the scope plugin by XiFeiLi (MIT) from its public source, with the change under "Get the source".
 # https://github.com/ss7332337/True-Through-Scope
 
 on:
@@ -35,6 +35,14 @@ jobs:
           git -C tts checkout --detach $env:SOURCE_COMMIT
           git clone --depth 1 --branch $env:IMGUI_TAG https://github.com/ocornut/imgui.git imgui
           python tts/scripts/prepare_commonlib_aio.py
+          # Settings files name the plugin that a gun or part comes from. GetFile() without a number gives the last
+          # plugin that changes it, so nothing that another plugin edits was ever recognized.
+          foreach ($file in 'tts/src/DataPersistence.cpp', 'tts/src/UI/Panels/CameraAdjustmentPanel.cpp') {
+            $text = [IO.File]::ReadAllText((Resolve-Path $file))
+            if (-not $text.Contains('GetFile()')) { throw "GetFile() is gone from $file" }
+            [IO.File]::WriteAllText((Resolve-Path $file), $text.Replace('GetFile()', 'GetFile(0)'))
+          }
+          git -C tts diff --stat
 
       - name: Restore packages
         uses: actions/cache@v5
@@ -81,7 +89,7 @@ jobs:
           Copy-Item imgui/LICENSE.txt "$docs/LICENSE-ImGui.txt"
           Get-ChildItem tts/external/commonlibf4-aio -File | Where-Object Name -Match '^(LICENSE|COPYING|EXCEPTIONS)' |
             ForEach-Object { Copy-Item $_.FullName "$docs/CommonLibF4-$($_.Name)" }
-          "Source: https://github.com/ss7332337/True-Through-Scope at $env:SOURCE_COMMIT, unchanged. ImGui $env:IMGUI_TAG." |
+          "Source: https://github.com/ss7332337/True-Through-Scope at $env:SOURCE_COMMIT, with GetFile() changed to GetFile(0) in DataPersistence.cpp and CameraAdjustmentPanel.cpp. ImGui $env:IMGUI_TAG." |
             Set-Content "$docs/SOURCE.txt"
           Get-ChildItem $out -Recurse -File | Get-FileHash -Algorithm MD5 | Format-Table Hash, Path -AutoSize | Out-String -Width 250
 
