@@ -1,3 +1,4 @@
+#include "Distance.h"
 #include "Speed.h"
 
 #include <cstdio>
@@ -21,5 +22,10 @@ int main()
 	check(SpeedFactor({ true, 60000.0f }, { true, 3000.0f }) == 1.0f, "a missile in an underbarrel launcher can't slow the rifle's bullet");
 	check(SpeedFactor({ true, 60000.0f }, { true, 12000.0f }) == 1.0f, "a gyrojet is no bullet");
 	check(SpeedFactor({ true, 60000.0f }, { true, 14000.0f }) < 0.25f, ".455 still counts as a bullet");
+
+	check(DistanceAtImpact(900.0f, 467.0f, { 0, 0, 0 }, { 100, 0, 0 }) == 1000.0f, "only the way to the target counts, not the whole step");
+	check(DistanceAtImpact(0.0f, 467.0f, { 1, 2, 3 }, { 1, 2, 3 }) == 0.0f, "a hit at the muzzle has no distance");
+	check(DistanceAtImpact(900.0f, 467.0f, { 0, 0, 0 }, { 0, 5000, 0 }) == 1367.0f, "never farther than the game's own number");
+	check(DistanceAtImpact(900.0f, -1.0f, { 0, 0, 0 }, { 0, 50, 0 }) == 900.0f, "a broken step length changes nothing");
 	return failures;
 }

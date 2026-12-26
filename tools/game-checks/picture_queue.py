@@ -16,6 +16,7 @@ import re
 import secrets
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from datetime import datetime, timezone
@@ -25,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "game-slots"))
 from checks import ROOM                                             # noqa: E402
 from game import NotNow, Slots, Trouble, locked, patiently          # noqa: E402
-from session import CantTell, Game                                  # noqa: E402
+from session import MENUS, CantTell, Game                                  # noqa: E402
 
 # pictures.py is only imported where it is needed: it brings checks along, and check.py imports this file.
 TRIES = 2               # for each entry; one that crashes the game must not do so forever
@@ -42,7 +43,7 @@ class Queue:
 
     def __init__(self, folder, clock=time.time):
         self.folder, self.clock = Path(folder), clock
-        self.all = self.folder / "requests"
+        self.all = self.folder / "asked"        # not "requests": copies of this file from before December 26 look there, and know less
 
     # ------------------------------------------------------------ requests
     def add(self, who, series, build="", not_build=""):
@@ -83,20 +84,21 @@ class Queue:
         entries[number] |= what
         write(self.all / name / "result.json", entries)
 
-    def waiting(self, build=None):
-        """(entries done or tried so far, request, number of its next entry) of each request that isn't finished."""
+    def waiting(self, build=None, but=()):
+        """(entries done or tried so far, request, number of its next entry) of each request that isn't finished. `but` are
+        pairs of a request and a number to leave out."""
         found = []
         for name in self.names():
             r = self.read(name)
-            left = [n for n, e in enumerate(r["entries"]) if e["state"] == "waiting"]
+            left = [n for n, e in enumerate(r["entries"]) if e["state"] == "waiting" and (name, n) not in but]
             fits = build is None or (not r["build"] or r["build"] == build) and r["not_build"] != build
             if left and fits:
                 found.append((sum(e["tries"] for e in r["entries"]), name, left[0]))
         return found
 
-    def next(self, build):
+    def next(self, build, but=()):
         """Each request gets one entry in turn, so that a long one doesn't hold up the short ones."""
-        return min(self.waiting(build), default=(0, None, None))[1:]
+        return min(self.waiting(build, but), default=(0, None, None))[1:]
 
     # ------------------------------------------------------------ who serves
     def server(self):
@@ -159,6 +161,16 @@ def write(file, what):
     temp = file.with_suffix(f".{secrets.token_hex(3)}.tmp")
     temp.write_text(json.dumps(what, indent=1), encoding="utf-8")
     patiently(lambda: os.replace(temp, file))
+
+
+USUAL = frozenset(MENUS)        # a copy, because some files of checks add the menus that they leave open
+
+
+def fit(game):
+    """Why no picture should be taken in this game now, or None. Some menus stay for good, such as the HUD of power armor."""
+    s = game.state()
+    left = ", ".join(sorted(set(s["menus"]) - USUAL))
+    return f"these menus are open: {left}" if left else "it is paused" if s["paused"] else None
 
 
 def queue_of(slots):
@@ -237,7 +249,7 @@ class Server:
         """One game. True if there may be more to do in another one."""
         slots, queue, mine = self.slots, self.queue, True
         try:
-            build = slots.installed()["version"]
+            build, cold, tried = slots.installed()["version"], began is not None, set()      # the second try gets another game
             if not queue.next(build)[0]:
                 self.say(f"nothing in the queue is for build {build}")
                 return False
@@ -261,10 +273,17 @@ class Server:
                 pid = s["games"][str(s["claims"][claim]["slots"][0])]["process"][0]
             while True:
                 self.seen = set(queue.names())
-                name, number = queue.next(build)
+                name, number = queue.next(build, tried)
                 if not name:
                     return bool(queue.waiting(build))
                 slots.renew(claim, 20)
+                if why := fit(game):        # before the entry's try is counted, because it's not to blame
+                    raise Trouble(f"this game can't be used any more: {why}")
+                tried.add((name, number))
+                entry = self.queue.read(name)["series"][number]
+                if cold and "gun" in entry:
+                    self.warm_up(game, pid, entry)
+                    cold = False
                 self.one(game, pid, claim, build, name, number)
                 if by := slots.pc_wanted():
                     self.say(f"{by} waits for the whole PC, so this game is closed")
@@ -279,6 +298,12 @@ class Server:
                 pass            # the claim is gone, and with it the game
             finally:
                 slots.release(claim)
+
+    def warm_up(self, game, pid, entry):
+        """In a game that was handed over, the gun sat 12 to 14 pixels off in the first hip picture, both times, and nowhere after
+        it had been aimed. The reason isn't known. So the first gun is taken twice, and the first time doesn't count."""
+        with tempfile.TemporaryDirectory() as folder, contextlib.suppress(CantTell, ValueError, KeyError, OSError):
+            self.studio(game, pid, Path(folder), lambda _: None).take({**entry, "poses": ["hip", "aimed"]})
 
     def others_wait(self):
         with self.slots.state() as (s, _):
@@ -328,7 +353,8 @@ class Server:
 def launch(slots_folder, log, *more):
     """A process of its own that outlives this one. Not from another job than this terminal's: if that ends with the terminal,
     the claim runs out, its game is ended, and the requests stay."""
-    command = [sys.executable, str(HERE / "picture_queue.py"), "--slots", str(slots_folder), "serve", *more]
+    installed = log.parent / "tools" / "game-checks" / "picture_queue.py"      # whoever hands over may have an older one
+    command = [sys.executable, str(installed if installed.exists() else HERE / "picture_queue.py"), "--slots", str(slots_folder), "serve", *more]
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     with open(log, "a", encoding="utf-8") as out:
         subprocess.Popen(command, cwd=log.parent, creationflags=flags, close_fds=True, stdin=subprocess.DEVNULL, stdout=out, stderr=out)
@@ -337,9 +363,14 @@ def launch(slots_folder, log, *more):
 def hand_over(slots, claim, began, out=None, say=print, launch=launch):
     """Gives a claim with a running game in the test room to the queue, if that has something to do. Collects the logs first.
     False if the caller has to close the game and release the claim itself. Never spoils what the caller did before."""
+    if slots.changes is not None:       # requests are for the installed list, and the process that serves them would note its build
+        return False
     queue, token = queue_of(slots), secrets.token_hex(4)
     try:
         if not queue.names() or not queue.next(slots.installed()["version"])[0] or slots.pc_wanted():
+            return False
+        if why := fit(Game(slots, claim, began)):
+            say(f"The picture queue doesn't take this game: {why}.")
             return False
         with slots.state() as (s, _):
             slot = s["claims"][claim]["slots"][0]
@@ -354,7 +385,7 @@ def hand_over(slots, claim, began, out=None, say=print, launch=launch):
         launch(slots.folder, queue.folder / "serve.log", "--token", token, "--claim", claim, "--began", str(began))
         say("This game now takes the pictures that other threads asked for, and closes after that.")
         return True
-    except (OSError, ValueError, KeyError, Trouble) as error:
+    except (OSError, ValueError, KeyError, CantTell, Trouble) as error:
         say(f"the picture queue can't use this game: {error}")
         with contextlib.suppress(OSError, ValueError, Trouble):
             queue.resign(token, set(queue.names()))

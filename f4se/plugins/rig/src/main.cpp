@@ -3,6 +3,7 @@
 
 #include <GunSlotsAPI.h>
 #include <LooseGunsAPI.h>
+#include <GameThread.h>
 #include <Startup.h>
 
 #include <fstream>
@@ -788,6 +789,7 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
+			GameThread::Check("player update");
 			if (!inGame || !a_player) {
 				return;
 			}
@@ -973,7 +975,7 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
 			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
-				F4SE::GetTaskInterface()->AddTask(LoadSettings);
+				GameThread::AddTask("settings", LoadSettings);
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
@@ -986,7 +988,7 @@ namespace
 		{
 			const auto button = a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
 			if (key != 0 && button && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode == key && button->QJustPressed()) {
-				F4SE::GetTaskInterface()->AddTask(Toggle);
+				GameThread::AddTask("rig key", Toggle);
 			}
 			return false;
 		}

@@ -4,6 +4,8 @@ A bullet flies at the speed of the loaded round, whatever projectile an attachme
 
 Many attachments, mostly suppressors and barrels, replace the gun's projectile to change its flash or tracer. The same projectile then serves everything from .38 to .50, and all of them would fly at one speed. This plugin corrects that when the bullet is fired. Enemies aim for the corrected speed too.
 
+It also corrects the damage of every flying projectile over range. The game counts a hit as up to one frame of flight farther away than it was: at 60 fps up to 15 m for 5.56, which at 20 m could cost a third of the damage, and nearly all of it for flying buckshot. A round that passes through something and flies on keeps the game's distance for that first hit.
+
 ## Data
 
 It needs `IronManBallistics.esp`, which isn't in this repository because it holds records of other mods:
@@ -21,6 +23,7 @@ Checked in a disassembly of 1.10.163.
 
 - A missile's speed is `record speed * GetWeaponSpeedMult() * speedMult`. `GetWeaponSpeedMult` is virtual (slot `D4`) and returns 1, so the plugin replaces it for missiles. The bullet already carries the loaded round, also after a switch with [ammo-switch](../ammo-switch), and so does each pellet.
 - An NPC's aim controller reads the speed from the record instead (ID 410093 + `244`), so that call is corrected as well.
+- The step function (ID 627398) adds the whole step to the distance flown before it looks for hits. The plugin wraps the call for a normal flight step (ID 374891 + `C8`) and, if the projectile was stopped, counts only the way to the impact. Damage is worked out later in the same frame.
 - Gravity 1.0 in a projectile record is 686.4 units/s², which is real gravity at 70 units per meter.
 
 `BulletSpeed.log` in the F4SE log folder has a line the first time each projectile is fired or aimed with each round.

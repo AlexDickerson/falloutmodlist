@@ -1,3 +1,4 @@
+#include "Distance.h"
 #include "Speed.h"
 
 #include <Startup.h>
@@ -10,6 +11,13 @@ namespace
 	// Projectiles that attachments put on guns of different calibers. Filled once, before any save loads, and only read
 	// after that. Empty means that nothing changes.
 	std::unordered_set<const RE::BGSProjectile*> shared;
+
+	bool CallsTo(std::uintptr_t a_call, std::uint64_t a_target)
+	{
+		std::int32_t distance = 0;
+		std::memcpy(&distance, reinterpret_cast<const void*>(a_call + 1), sizeof(distance));
+		return *reinterpret_cast<const std::uint8_t*>(a_call) == 0xE8 && a_call + 5 + distance == REL::ID(a_target).address();
+	}
 
 	Flight FlightOf(const RE::BGSProjectile& a_projectile)
 	{
@@ -83,18 +91,53 @@ namespace
 
 		static inline float (*original)(RE::Actor*, const RE::BGSProjectile*, const void*){ nullptr };
 
-		static bool Matches()
-		{
-			const auto   call = REL::ID(AIM_CONTROLLER).address() + CALL;
-			std::int32_t distance = 0;
-			std::memcpy(&distance, reinterpret_cast<const void*>(call + 1), sizeof(distance));
-			return *reinterpret_cast<const std::uint8_t*>(call) == 0xE8 && call + 5 + distance == REL::ID(TARGET).address();
-		}
+		static bool Matches() { return CallsTo(REL::ID(AIM_CONTROLLER).address() + CALL, TARGET); }
 
 		static void Install()
 		{
 			original = reinterpret_cast<decltype(original)>(REL::ID(TARGET).address());
 			REL::GetTrampoline().write_call<5>(REL::ID(AIM_CONTROLLER).address() + CALL, Hook);
+		}
+	};
+
+	// Moves a projectile one frame and tests that step for hits. The game adds the whole step to the distance flown, also
+	// when the projectile stops halfway, and the damage lost over range goes by that distance. At 60 frames per second a
+	// 5.56 round counted as up to 15 m farther away than it was.
+	struct HitDistance
+	{
+		static constexpr std::uint64_t  FLIGHT{ 374891 };
+		static constexpr std::ptrdiff_t CALL{ 0xC8 };
+		static constexpr std::uint64_t  TARGET{ 627398 };
+
+		static void Hook(RE::Projectile* a_bullet, const RE::NiPoint3* a_start, const RE::NiPoint3* a_end)
+		{
+			if (!a_bullet || !a_start || !a_bullet->IsMissileProjectile()) {
+				return original(a_bullet, a_start, a_end);
+			}
+			// Copies, because the start can be the projectile's own position.
+			const Point start{ a_start->x, a_start->y, a_start->z };
+			const auto  position = a_bullet->data.location;
+			const float distance = a_bullet->distanceMoved;
+			const auto  impacts = a_bullet->impacts.size();
+			original(a_bullet, a_start, a_end);
+
+			// A round that passed through something flies on, and needs the whole step.
+			const auto& now = a_bullet->data.location;
+			const bool  stopped = now.x == position.x && now.y == position.y && now.z == position.z;
+			if (stopped && a_bullet->impacts.size() > impacts) {
+				const auto& hit = a_bullet->impacts.back().location;
+				a_bullet->distanceMoved = DistanceAtImpact(distance, a_bullet->movementDelta, start, { hit.x, hit.y, hit.z });
+			}
+		}
+
+		static inline void (*original)(RE::Projectile*, const RE::NiPoint3*, const RE::NiPoint3*){ nullptr };
+
+		static bool Matches() { return CallsTo(REL::ID(FLIGHT).address() + CALL, TARGET); }
+
+		static void Install()
+		{
+			original = reinterpret_cast<decltype(original)>(REL::ID(TARGET).address());
+			REL::GetTrampoline().write_call<5>(REL::ID(FLIGHT).address() + CALL, Hook);
 		}
 	};
 
@@ -130,7 +173,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "BulletSpeed";
-	a_info->version = 1;
+	a_info->version = 2;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
@@ -140,9 +183,16 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		return false;
 	}
 	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 64 });
+	constexpr auto UNEXPECTED{ "this Fallout4.exe is not laid out as expected, or another plugin changed it, so {} is not changed" };
+	if (HitDistance::Matches()) {
+		HitDistance::Install();
+		REX::INFO("damage over range goes by the distance to the target");
+	} else {
+		REX::ERROR(UNEXPECTED, "damage over range");
+	}
 	// Both or neither: with only the first, enemies would aim for the old speed.
 	if (!BulletSpeed::Matches() || !AimSpeed::Matches()) {
-		REX::ERROR("this Fallout4.exe is not laid out as expected, or another plugin changed it, so nothing was changed");
+		REX::ERROR(UNEXPECTED, "bullet speed");
 		return true;
 	}
 	BulletSpeed::Install();
