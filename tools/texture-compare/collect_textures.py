@@ -301,23 +301,38 @@ def main():
     os.remove(os.path.join(a.out, "raw.pkl"))
     if a.keep:
         wanted, extra = [m for m in open(a.keep, encoding="utf-8").read().split("\n") if m in models], set()
-        with zipfile.ZipFile(os.path.join(a.out, "assets.zip"), "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
-            for m in wanted:
-                z.writestr(m, v.read(m))
-                for s in models[m][1]:
-                    k = vf.norm(s[1], "materials") if s[1] else ""
-                    if k in material:
-                        try:
-                            extra |= {vf.norm(t, "textures") for slot, t in vf.material_refs(material[k][1]) if slot in ("diffuse", "specular", "normal")}
-                        except Exception:
-                            pass
-                for row in models[m][2].values():
-                    extra |= {vf.norm(t, "textures") for t in row[:2] + row[7:8] if t}
-            for t in sorted(extra):
-                if t in info:
-                    small = reader.get(t, 1024)[5]
-                    if small:
-                        z.writestr(t, small)
+        z = room = None
+        count = 0
+
+        def keep(name, data):
+            """Into the current zip; a new one is started every 700 MB of input, so each stays small enough to hand over."""
+            nonlocal z, room, count
+            if z is None or room < 0:
+                if z:
+                    z.close()
+                count += 1
+                z, room = zipfile.ZipFile(os.path.join(a.out, f"assets-{count}.zip"), "w", zipfile.ZIP_DEFLATED, compresslevel=1), 700e6
+            z.writestr(name, data)
+            room -= len(data)
+
+        for m in wanted:
+            keep(m, v.read(m))
+            for s in models[m][1]:
+                k = vf.norm(s[1], "materials") if s[1] else ""
+                if k in material:
+                    try:
+                        extra |= {vf.norm(t, "textures") for slot, t in vf.material_refs(material[k][1]) if slot in ("diffuse", "specular", "normal")}
+                    except Exception:
+                        pass
+            for row in models[m][2].values():
+                extra |= {vf.norm(t, "textures") for t in row[:2] + row[7:8] if t}
+        for t in sorted(extra):
+            if t in info:
+                small = reader.get(t, 1024)[5]
+                if small:
+                    keep(t, small)
+        if z:
+            z.close()
         say(len(wanted), "models and", len(extra), "textures kept whole")
     say(len(info), "textures read,", len(bad), "missing or unreadable;",
         {f: round(os.path.getsize(os.path.join(a.out, f)) / 1e6, 1) for f in os.listdir(a.out)}, "MB")
