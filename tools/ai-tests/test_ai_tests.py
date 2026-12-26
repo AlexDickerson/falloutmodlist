@@ -262,9 +262,9 @@ def test_reacting_all_at_once(rec):
     assert rec.run("shout", 18, flags=fights(e0=1.5, e2=3.1, e3=3.2), log=[(3, 0, SHOUT)]).judge() and rec.goals == ["NOT YET"]
 
 
-def play(rec, name, ways, seconds=95, steps=(), flags=None):
+def play(rec, name, ways, seconds=95, steps=(), flags=None, log=()):
     rec.run(name, seconds, steps, at=lambda e, t: ways[e](t) if e in ways else None,
-            flags=flags or (lambda e, t: "C" if e < 7 and t > 3 else "")).judge()
+            flags=flags or (lambda e, t: "C" if e < 7 and t > 3 else ""), log=log).judge()
     assert report.show(rec.session)
     return rec.goals
 
@@ -343,13 +343,37 @@ def test_rush(rec):
 
 def test_last_two(rec):
     kills = [(0, "place"), (0.3, "until reached"), *[(5, f"console {{{e:X}}}.kill") for e in range(0x805, 0x80A)]]
-    to = {5: walk((6, 28, 10), (16, 47, 8)), 6: walk((16, 28, 10), (26, 47, 12))}
+    to = {5: walk((6, 24, 10), (16, 47, 8)), 6: walk((16, 28, 10), (26, 47, 12))}
 
     def flags(e, t):
         return "CF" if (e == 6 and 5 < t <= 16) or (e == 5 and 16 < t < 27) else "C" if e < 7 and t > 1 else ""
 
-    assert play(rec, "last-two", to, 75, kills, flags) == ["REACHED"] * 3
-    assert play(rec, "last-two", {}, 75, kills, flags)[0] == "NOT YET"
+    sight = [(3, 5, "detects the player"), (3, 6, "detects the player")]
+    assert play(rec, "last-two", to, 75, kills, flags, sight) == ["REACHED"] * 3
+
+
+def test_vanish(rec):
+    hides = walk((3, 19, 4.2), (10, 38.8, 5.1))
+    ways = {1: walk((12, 14, 4.5), (15, 16, 4.5)), 6: walk((12, 28, 10), (16, 28, 7))}
+
+    def goals(ways, log=(), clock="12:10:00.000"):
+        rec.run("vanish", 105, [(0, "place")], at=lambda e, t: ways[e](t) if e in ways else None, flags=fights(e2=2), log=log, clock=clock, player=hides).judge()
+        return rec.goals
+    assert goals(ways) == ["REACHED", "NOT YET"]
+    assert goals({1: ways[1]}, clock="12:20:00.000") == ["NOT YET"] * 2
+
+
+def test_quiet_kill(rec):
+    doors = {0: (24, 5.5), 2: (15.5, 4.5), 3: (12, 11.5), 4: (18, 11.5), 5: (27, 11.5), 6: (28, 10)}
+    ways = {e: walk((14, *SPOTS[e][1:3]), (20, *at)) for e, at in doors.items()}
+    steps = [(0, "place"), (0.1, "console {806}.kill"), (0.1, "noise 75")]
+
+    def goals(ways, log, clock="12:10:00.000"):
+        rec.run("quiet-kill", 65, steps, at=lambda e, t: ways[e](t) if e in ways else None,
+                flags=lambda e, t: "D" if e == 1 and t > 0.1 else "C" if e < 7 and t > 14 else "", log=log, clock=clock, player=lambda t: (25.4, 1.8)).judge()
+        return rec.goals
+    assert goals(ways, [(12, 2, "finds the body of FE012806 and raises the alarm")]) == ["REACHED"] * 3
+    assert goals({2: walk((5, 17, 8.2), (12, 25, 2.5))}, [], "12:20:00.000") == ["NOT YET"] * 3
 
 
 def test_a_goal_not_reached_is_no_failure(rec, monkeypatch, capsys):
@@ -408,3 +432,9 @@ def test_a_fast_run_places_the_log_by_its_clock_lines(tmp_path):
     _, runs = report.read_trace(tmp_path / "trace.tsv")
     report.add_log(tmp_path / "EnemyAwareness.log", runs)
     assert [e.time for e in runs[0].log] == [2.0, 7.0]      # the last one is from after the run
+
+
+def test_cover_without_a_view_says_nothing(rec):
+    kills = [(0, "place"), (0.3, "until reached"), *[(5, f"console {{{e:X}}}.kill") for e in range(0x805, 0x80A)]]
+    goals = play(rec, "last-two", {}, 75, kills, lambda e, t: "C" if e < 7 and t > 1 else "")
+    assert goals[:2] == ["NOT YET", "NO RESULT"]

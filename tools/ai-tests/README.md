@@ -19,6 +19,8 @@ The next ones play only when named, too. They check goals: what good enemies wou
 | `shout`, above | | The others react one after another, over 0.5 to 2.5 s |
 | `hole-up` | The player is seen, runs to the control room and stays | They cover both doorways, wait 8 to 20 s, and come in through both within 2 s |
 | `shoot-and-hide` | The player is seen in the corridor, backs out, fires three times in the front yard and hides around the corner | One fires while two others leave the house another way |
+| `vanish` | The player is seen in the back room, runs to its south door and is gone | They enter that room through two doors and check at least 6 of the 8 small rooms |
+| `quiet-kill` | The player kills one through the south door with a suppressed gun and slips away | The body raises the alarm, four doors are held 10 s later, and nobody heads for the player |
 | `chase` | The player is seen and runs out the back to the empty outpost | Somebody follows that far. Shows whether something holds enemies near their place |
 
 ## Run
@@ -44,7 +46,7 @@ python fast.py --slots "<shared slot folder>" --as "<thread title>" --for "0.8.1
 python report.py results\0.8.19-fast
 ```
 
-Two or three copies then play at about 6 times real time each, without drawing the world, with the lowest graphics (`fast.json`) and without PrismaUI. Every frame counts as exactly 1/60 s, so the AI takes the same steps as at 60 fps; [the plugin](../../f4se/plugins/ai-tests) says how. Nothing is installed for it: the copies get [a list of their own](../game-slots). It needs AITestRunner 0.5.2; until that is installed, give its folder with `--runner`.
+Each copy, three at most, then plays at about 6 times real time, without drawing the world, with the lowest graphics (`fast.json`) and without PrismaUI. Every frame counts as exactly 1/60 s, so the AI takes the same steps as at 60 fps; [the plugin](../../f4se/plugins/ai-tests) says how. Nothing is installed for it: the copies get [a list of their own](../game-slots). It needs AITestRunner 0.5.2; until that is installed, give its folder with `--runner`. `--list changes.json` plays an unfinished build: your own changes to the mod list, in the format of `game.py claim --list`, are added to these.
 
 - Checked against normal speed: `hole-up` (168 fast fights, 12 normal ones) and `shout`. Compare any other scenario with `--normal` before you trust its fast result.
 - Compare two builds at the same speed, not one fast and one normal.

@@ -186,14 +186,15 @@ def judge(runs):
         checks = []
         for check in scenario.checks:
             seen = [(r.number, *check.judge(r)) for r in valid]
-            passed = sum(ok for _, ok, _ in seen)
+            counted = [ok for _, ok, _ in seen if ok is not None]       # None: the run says nothing about this
+            passed = sum(counted)
             # Too few usable runs is no result, not a failure of the AI.
-            enough = len(valid) * 2 >= len(mine) and valid
-            verdict = "NO RESULT" if not enough else "PASS" if passed >= check.share * len(valid) - 1e-9 else "FAIL"
+            enough = len(valid) * 2 >= len(mine) and counted
+            verdict = "NO RESULT" if not enough else "PASS" if passed >= check.share * len(counted) - 1e-9 else "FAIL"
             if check.goal and enough:
                 verdict = "REACHED" if verdict == "PASS" else "NOT YET"
-            checks.append({"check": check.text, "verdict": verdict, "passed": passed, "runs": len(valid), "needed": check.share,
-                           "seen": [{"run": n, "passed": bool(ok), "what": what} for n, ok, what in seen]})
+            checks.append({"check": check.text, "verdict": verdict, "passed": passed, "runs": len(counted), "needed": check.share,
+                           "seen": [{"run": n, "passed": ok if ok is None else bool(ok), "what": what} for n, ok, what in seen]})
         results[name] = {"runs": len(mine), "usable": len(valid), "checks": checks}
     return results
 

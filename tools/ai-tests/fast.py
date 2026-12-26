@@ -1,11 +1,12 @@
 """Plays a plan from scenarios.py several times faster than real time, on ordinary slots. See "Faster" in README.md.
 
-python fast.py --as "<thread title>" --for "<what>" --plan <file or folder> --out <new folder> [--copies 2] [--wait 30]
+python fast.py --as "<thread title>" --for "<what>" --plan <file or folder> --out <new folder> [--copies 2] [--wait 30] [--list changes.json]
 
 Claims the slots, plays, checks that the copies really ran with the fixed step, and gives the slots back.
 Exit code 0: every copy played its plan. 1: something went wrong. 2: not now, the slots are taken.
 """
 import argparse
+import importlib.util
 import json
 import re
 import subprocess
@@ -28,14 +29,21 @@ def without_cap(text):
     return text
 
 
-def changes(folder, installed, graphics, runner=None):
-    """Writes the list for the copies into a folder. The frame cap file is another author's, so it is made from the installed one."""
+def no_cap_mod(folder, installed):
+    """A mod folder that takes the frame cap off. The file is another author's, so it is made from the installed one."""
     cap = folder / "no frame cap" / CAP_FILE
     cap.parent.mkdir(parents=True)
     cap.write_bytes(without_cap(installed.read_bytes().decode("utf-8")).encode("utf-8"))
-    out = folder / "changes.json"
-    out.write_text(json.dumps({"add": [str(folder / "no frame cap"), *([str(Path(runner).resolve())] if runner else [])], "ini": graphics}, indent=1), encoding="utf-8")
-    return out
+    return folder / "no frame cap"
+
+
+def merged(own, mods, graphics):
+    """The caller's own changes to the list, with these mods on top of them. A setting that the caller changes too stays theirs."""
+    ini = {file: {section: dict(values) for section, values in sections.items()} for file, sections in graphics.items()}
+    for file, sections in own.get("ini", {}).items():
+        for section, values in sections.items():
+            ini.setdefault(file, {}).setdefault(section, {}).update(values)
+    return {**own, "add": [*own.get("add", []), *map(str, mods)], "ini": ini}
 
 
 def not_fast(out, copies):
@@ -54,29 +62,38 @@ def main():
     ap.add_argument("--wait", type=float, default=30, help="minutes to wait for the slots")
     ap.add_argument("--speed", type=int, default=0, help="at most this many times real time; 0: as fast as the PC can")
     ap.add_argument("--normal", action="store_true", help="real time, drawn, normal graphics, also without PrismaUI: to compare with")
-    ap.add_argument("--runner", help="a mod folder with a newer AITestRunner than the installed one")
+    ap.add_argument("--list", dest="changes", help="your own changes to the mod list, such as an unfinished build; the same .json file as for game.py claim")
+    ap.add_argument("--runner", type=Path, help="a mod folder with a newer AITestRunner than the installed one")
     ap.add_argument("--slots", required=True, type=Path, help="the folder with the shared config.json and state.json")
-    ap.add_argument("--game", type=Path, default=HERE.parent / "game-slots" / "game.py")
+    ap.add_argument("--game", type=Path, help="default: game.py in the --slots folder")
     a = ap.parse_args()
     if not 1 <= a.copies <= 3:
         sys.exit("AI tests take one to three copies, so that other work has one (Alex)")
-    a.plan, a.out = a.plan.resolve(), a.out.resolve()
+    a.plan, a.out, a.game = a.plan.resolve(), a.out.resolve(), a.game or a.slots / "game.py"
     if a.out.exists():
         sys.exit(f"{a.out} already exists; give each session its own folder")
 
     def game(*args):
         return subprocess.run([sys.executable, str(a.game), "--state", str(a.slots), *map(str, args)], capture_output=True, text=True)
 
+    spec = importlib.util.spec_from_file_location("game", a.game)
+    slot_tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(slot_tool)
+    try:
+        own = slot_tool.read_changes(a.changes) or {}
+    except slot_tool.Trouble as error:
+        sys.exit(str(error))
+    mods = [a.runner.resolve()] if a.runner else []
+
     with tempfile.TemporaryDirectory(prefix="fast-") as temp:
-        if a.normal:
-            lists = Path(temp) / "changes.json"
-            lists.write_text(json.dumps({"add": [str(Path(a.runner).resolve())]} if a.runner else {}), encoding="utf-8")
-            how = ["--env", "IRONMAN_FIXED_STEP=0"]
-        else:
+        graphics, how = {}, ["--env", "IRONMAN_FIXED_STEP=0"]
+        if not a.normal:
             base = Path(json.loads((a.slots / "config.json").read_text(encoding="utf-8"))["manager"]).parent
+            mods.append(no_cap_mod(Path(temp), base / "mods" / CAP_MOD / CAP_FILE))
             graphics = json.loads((HERE / "fast.json").read_text(encoding="utf-8"))
-            lists = changes(Path(temp), base / "mods" / CAP_MOD / CAP_FILE, graphics, a.runner)
             how = ["--draw-every", 0, "--env", "IRONMAN_FIXED_STEP=60", "--env", "IRONMAN_PATHS=1", "--env", f"IRONMAN_SPEED={a.speed}"]
+        lists = Path(temp) / "changes.json"
+        lists.write_text(json.dumps(merged(own, mods, graphics), indent=1), encoding="utf-8")
         claim = game("claim", "--as", a.who, "--for", a.what, "--slots", a.copies, "--minutes", 20, "--wait", a.wait, "--list", lists, "--no-ui")
         name = re.search(r"Claim (\w+):", claim.stdout)
         if not name:
