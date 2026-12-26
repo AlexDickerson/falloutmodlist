@@ -4,35 +4,48 @@
 //   { list, row, combat, points: [{ point, label, now, off, stuck, parts: [{ id, name, count, changes: [[label, text]] }] }] }
 // "off" says that the part on the gun can come off without another taking its place, "stuck" that only a workbench can.
 window.attachmentsPage = function (p) {
-  function change(c) { return p.kv(p.esc(c[0]), c[1]); }
+  // The gun's numbers, and beside them what the chosen part would do to them.
+  function numbers(rows, changes) {
+    var left = changes.slice();
+    var line = function (label, value, change) {
+      var worse = change && (label === "Weight") === (change[1].charAt(0) === "+");
+      return '<div class="kv"><span>' + p.esc(label) + "</span><b>" + p.esc(value) + "</b>" + (changes.length ? "<i" + (worse ? ' class="worse"' : "") + ">" + (change ? p.esc(change[1]) : "") + "</i>" : "") + "</div>";
+    };
+    return rows.map(function (r) {
+      var change = left.filter(function (c) { return c[0] === r[0]; })[0];
+      if (change) left.splice(left.indexOf(change), 1);
+      return line(r[0], r[1], change);
+    }).join("") + left.map(function (c) { return line(c[0], "", c); }).join("");
+  }
 
   return function (got) {
-    var chosen = null, n = 0;
+    if (got.none) return p.panel("Attachments", "half", '<div class="text">No gun in your weapon slots</div>');
+    // Each point lists what can go on it. The arrow keys walk through all of them, point by point.
+    var n = 0, chosen = null;
     p.start();
-    var add = function (left, right, verb, point, part) {
-      if (n++ === p.picked()) chosen = { point: point, part: part };
-      return p.pick(left, right, got.combat, !got.combat && verb, function () {
-        p.call("gameFit", [got.list, got.row, point.point, part ? part.id : 0].join(" "));
-      });
-    };
-    var lines = got.points.map(function (point) {
-      var parts = p.list(point.parts);
-      return '<div class="sub">' + p.esc(point.label) + '</div><div class="att-now">' + p.esc(point.now || "Empty") + "</div>" +
-        parts.map(function (part) { return add(part.name, part.count > 1 ? "x" + part.count : "", "Fit", point, part); }).join("") +
-        (point.off ? add("Take off", "", "Take off", point, null) : "") +
-        (point.stuck ? '<div class="att-none">Only comes off at a workbench</div>' : parts.length || point.off ? "" : '<div class="att-none">Nothing you carry fits</div>');
-    }).join("");
-    // The guns in the weapon slots, to step through with the arrow keys, and this one if it isn't among them.
-    var guns = p.guns().indexOf(got.row) < 0 ? [got.row].concat(p.guns()) : p.guns();
-    var switcher = '<div class="att-guns">' + guns.map(function (row) {
-      return '<button data-gun="' + row + '"' + (row === got.row ? ' class="on"' : "") + ">" + p.esc(p.item(row).name) + "</button>";
-    }).join("") + "</div>";
-    var changes = chosen && chosen.part ? p.list(chosen.part.changes) : [];
-    var side = switcher + '<div class="art att-gun" data-id="attach" data-model="' + got.row + '">' + p.picture(got.row) + "</div>" +
+    var points = got.points.map(function (point) {
+      var first = n, mine = false, option = function (left, right, verb, part) {
+        if (n++ === p.picked()) { mine = true; chosen = { point: point, part: part, off: verb === "Take off" }; }
+        return p.pick(left, right, got.combat || !verb, !got.combat && verb, function () {
+          p.call("gameFit", [got.list, got.row, point.point, part ? part.id : 0].join(" "));
+        });
+      };
+      var fits = p.list(point.parts).map(function (part) { return option(part.name, part.count > 1 ? "x" + part.count : "", "Fit", part); }).join("") +
+        (point.off ? option("Take off", "", "Take off", null) : "");
+      if (!fits) fits = option(point.stuck ? "Only comes off at a workbench" : "Nothing you carry fits", "", "", null);
+      else if (point.stuck) fits += '<div class="att-none">Without another part it only comes off at a workbench</div>';
+      return { first: first, on: mine, fits: fits, point: point };
+    });
+    var on = points.filter(function (x) { return x.on; })[0] || points[0];
+    var guns = p.guns(), gun = p.item(got.row);
+    var body = !on ? '<div class="text">This gun has no parts that can be swapped here</div>' :
+      '<div class="points scroll">' + points.map(function (x) {
+        return '<button class="point' + (x === on ? " on" : "") + '" data-goto="' + x.first + '"><i>' + p.esc(x.point.label) + "</i><span>" + p.esc(x.point.now || "Empty") + "</span></button>";
+      }).join("") + '</div><div class="fits"><div class="picks scroll">' + on.fits + "</div></div>";
+    return '<div id="att"><div class="att-name">' + (guns.length > 1 ? '<button data-turn="-1">&lt;</button>' : "") + p.esc(gun.name) + (guns.length > 1 ? '<button data-turn="1">&gt;</button>' : "") + "</div>" +
+      '<div class="art" data-id="attach" data-model="' + got.row + '">' + p.picture(got.row) + "</div>" +
       (got.combat ? '<div class="att-lock">Locked in combat</div>' : "") +
-      (chosen ? '<div class="sub">' + p.esc(chosen.part ? chosen.part.name : "Take off " + chosen.point.now) + "</div>" +
-        (changes.map(change).join("") || '<div class="att-none">' + (chosen.part ? "No change to the gun's numbers" : "Goes back to your bag") + "</div>") : "");
-    return p.panel(p.item(got.row).name, "half", side) +
-      p.panel("Attachments", "half", lines ? p.scroll(lines) : '<div class="text">This gun has no parts that can be swapped here</div>');
+      '<div class="stats">' + numbers(p.numbers(gun), chosen && chosen.part ? p.list(chosen.part.changes) : []) + "</div>" +
+      p.panel(on ? on.point.label : "Attachments", "", body) + "</div>";
   };
 };
