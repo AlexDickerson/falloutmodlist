@@ -47,6 +47,10 @@ namespace Meters
 		double since{ STAY + FADE };  // hidden until there is something to show
 	};
 
+	// The game's health bar reads 0 after a start or a load until health first changes. The player's own values
+	// stand in until then.
+	inline double HealthShare(double a_bar, double a_player) { return a_bar > 0.0 ? a_bar : a_player; }
+
 	// Small changes that nobody can see don't need a new drawing.
 	inline double Rounded(double a_share)
 	{

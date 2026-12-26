@@ -11,7 +11,7 @@ namespace Draw
 	{
 	public:
 		// The numbers are the player's current points. False if it can't be shown, so that it isn't tried again on this HUD.
-		bool Update(RE::HUDMenu& a_menu, float a_seconds, int a_health, int a_points)
+		bool Update(RE::HUDMenu& a_menu, float a_seconds, float a_healthShare, int a_health, int a_points)
 		{
 			auto* const health = Find(a_menu, RE::VTABLE::HUDPlayerHealthMeter[0]);
 			auto* const points = Find(a_menu, RE::VTABLE::HUDActionPointMeter[0]);
@@ -40,7 +40,7 @@ namespace Draw
 			}
 
 			Meters::State state;
-			state.health = Meters::Rounded(Number(healthBar, "Percent", 1.0));
+			state.health = Meters::Rounded(Meters::HealthShare(Number(healthBar, "Percent", 0.0), a_healthShare));
 			state.healing = Meters::Rounded(Number(healingBar, "Percent", 0.0));
 			state.radiation = Meters::Rounded(Number(radiationBar, "Percent", 0.0));
 			state.points = Meters::Rounded(Number(pointsBar, "Percent", 1.0));

@@ -77,6 +77,9 @@ int main()
 	check("goes", fade.Update(false, 1.0) == 0.0);
 	check("comes back", fade.Update(true, 0.01) == 1.0);
 
+	check("an unfilled health bar takes the player's share", Meters::HealthShare(0.0, 1.0) == 1.0 && Meters::HealthShare(0.0, 0.4) == 0.4);
+	check("a filled health bar wins", Meters::HealthShare(0.6, 0.9) == 0.6);
+
 	check("a broken share is empty", Meters::Rounded(NAN) == 0.0 && Meters::Rounded(3.0) == 1.0);
 	for (const double share : { 0.0, 0.005, 0.1, 0.5, 1.0 }) {
 		constexpr Meters::Bar bar{ -16.0, 9.0 };
