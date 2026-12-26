@@ -13,6 +13,7 @@ On Alex's PC, `python` is the one from the Microsoft Store, 3.12.
 - `--round` is the round's file, which says what the test kit holds.
 - `--only health-500,burst-three` runs some of them.
 - `--file my_checks.py` adds the checks in a file of your own, see below. Without `--only`, it runs those, `util-load` and `plugins`. Give it several times to test changes of several threads in one go, and add `--full` for the usual checks as well.
+- `--list changes.json` runs the checks on [a mod list of your own](../game-slots/README.md#a-list-of-your-own), so a build can be checked before it is installed. `--no-ui` leaves out PrismaUI; use it for your own checks unless they are about our panels.
 - `--copies 4` shares the checks between up to four copies of the game, see below.
 - `--wait 120` is how many minutes it queues for a free copy of the game before it gives up with exit code 2. 120 is the default.
 - `--prove` also breaks each thing on purpose, to see whether its check notices. Do this for every new or changed check. Until one has noticed its fault in the real game, its results don't count.
@@ -104,6 +105,41 @@ python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series 
 - `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `reloaded` is aimed too, after one shot and a reload, and `emptied` after the reload of an empty gun. `reload` gives eight pictures from a reload in slow motion, `fire` six from the moment of a shot, `empty` one after the last round, and `side` one from the side, in the hands of a raider. `side` has to be the last pose, because the gun is given away for it. `preview` shows an item as a container does.
 - `parts` are fitted first. Without them, a gun has the random attachments it comes with. `without` names attachments it must not come with, such as a scope that no other part replaces. `wear` goes over the Vault 111 Jumpsuit.
 - Exit code 0: all pictures are there. 2: someone else has the PC. 3: some are missing, and `notes.txt` says why.
+
+## Picture queue
+
+A thread that only wants to see something needs no copy of the game. It leaves a request and carries on:
+
+```
+python picture_queue.py add --as "<thread title>" --series series.json
+python picture_queue.py status <request>
+```
+
+The tool is installed in `Stream Work\_slots\pictures\tools\game-checks`, where it needs no `--slots`. `add`, `status` and `withdraw` only touch files, so they also work through folder access, without a session on the PC:
+
+```
+python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.py" status
+```
+
+- The series is the one of `pictures.py`, see above, plus `screen`, see below. The pictures get to `_slots\pictures\requests\<request>`, with `notes.txt`: the build and the gun's real parts for each. Name every part that matters, because the others are random.
+- **Who takes them:** when a copy of `check.py` or `pictures.py` is done, it hands its running game to the queue instead of closing it. Results and logs are finished before that. If nobody hands one over, `picture_queue.py serve` queues for a copy like everyone else. `add` starts it by itself on the PC. Through folder access it can't, and says so. If the PC is idle then, open a session on the PC in `Stream Work` and run `serve` there.
+- At most one copy takes pictures at any time. It gives way to an install after the current entry, and after five minutes to anyone who waits for a copy.
+- Each request gets one entry in turn, so a long series doesn't hold up a single picture.
+- `--build 1a2b3c4d` waits for that build, and `--not-build 1a2b3c4d` for the next one after it. Every result names its build, and `status` warns if a request has pictures from two.
+- An entry gets two tries. Exit code of `status <request>`: 0 all there, 2 not finished, 3 finished, but some are missing and `status` says why.
+- Nobody is told when a request is done, so look again later.
+- In the one gun picture from a handed-over game so far, the gun sat about 20 pixels off. Whether that was chance is being measured. Until then, take pictures that decide where a gun sits with `pictures.py`.
+
+`screen` is for anything that isn't a gun or a preview, such as a menu or a place. It takes one picture after these commands:
+
+```json
+[
+ {"item": "panel", "subject": "Inventory", "screen": ["player.additem {mwiim4.esp:000001} 1", "!press Pipboy", "!wait 3"], "opens": true},
+ {"item": "place", "subject": "Red Rocket", "visit": "RedRocketExt", "screen": ["tm", "!wait 1"], "after": ["tm"]}
+]
+```
+
+`{plugin.esp:000001}` stands for a form. Once one of our own panels is open, `!key 72` presses a key in it, here H, by its Windows number; `!press` only reaches the game. `opens` makes sure that the picture shows a menu: the name of one, such as `ContainerMenu`, or `true` for anything that pauses the game, such as our own panels. Without it, a menu that didn't open gives a picture of the room. It starts at the usual spot, at noon, looking straight ahead, and loads the start save afterwards. That doesn't undo switches such as `tm`, so they have to be switched back in `after`. Don't change settings in MCM: all copies and the played profile share them.
 
 ## Good to know
 

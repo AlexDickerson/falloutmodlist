@@ -16,9 +16,15 @@ public:
 	struct Settings
 	{
 		float reached{ 2.0f };
-		float leap{ 6.0f };        // how far past the other one a run ends
-		float shortest{ 6.0f };    // and how long it is at least
-		float runLimit{ 9.0f };    // then the other one goes, wherever this one is
+		// Getting going takes an enemy about 2 s each time, so few long runs beat many short ones.
+		float leap{ 10.0f };       // how far past the other one a run ends
+		float shortest{ 10.0f };   // and how long it is at least
+		float runLimit{ 11.0f };    // then the other one goes, wherever this one is
+		// Now and then the game pushes an enemy straight at a far place, along a wall, instead of around it. A near place
+		// on the way gets them out.
+		float stuckAfter{ 5.0f };
+		float progress{ 3.0f };    // less than this in that time is stuck
+		float nextStop{ 5.0f };
 		float home{ 5.0f };        // this close to the friends they have made it
 		float totalLimit{ 90.0f };
 	};
@@ -56,13 +62,19 @@ public:
 	Settings settings;
 
 	Retreat(const World& a_world, float a_now) :
-		world(a_world), startedAt(a_now)
+		world(a_world), startedAt(a_now), seenAt(a_now)
 	{}
 
-	std::map<int, Order> Think(const std::vector<Squad::Soldier>& a_soldiers, float a_now)
+	// a_seen: whether any of them sees the player. While nobody does, there is nobody to shoot at, and all run at once.
+	std::map<int, Order> Think(const std::vector<Squad::Soldier>& a_soldiers, float a_now, bool a_seen = true)
 	{
+		constexpr float      OUT_OF_SIGHT{ 1.5f };  // seconds
 		std::map<int, Order> orders;
 		std::map<int, float> left;
+		if (a_seen) {
+			seenAt = a_now;
+		}
+		const bool together = a_now - seenAt > OUT_OF_SIGHT;
 		for (const auto& soldier : a_soldiers) {
 			left[soldier.id] = world.Left(soldier.at);
 		}
@@ -92,8 +104,22 @@ public:
 					ahead = std::min(ahead, distance);
 				}
 				const float to = std::max(0.0f, std::min(ahead - settings.leap, left.at(*who) - settings.shortest));
-				run = Run{ *who, world.Stop(At(*who), to), a_now };
+				run = Run{ *who, world.Stop(At(*who), to), a_now, At(*who), a_now };
 			}
+		}
+		if (run && Distance(At(run->id), run->markAt) >= settings.progress) {
+			run->markAt = At(run->id);
+			run->markSince = a_now;
+		} else if (run && a_now - run->markSince >= settings.stuckAfter) {
+			run->to = world.Stop(At(run->id), std::max(0.0f, left.at(run->id) - settings.nextStop));
+			run->markSince = a_now;
+		}
+		if (together && state == State::kGoing) {
+			run.reset();
+			for (const auto& soldier : a_soldiers) {
+				orders[soldier.id] = IsHome(soldier.id) ? Order{ Job::kHold, soldier.at } : Order{ Job::kRun, world.Stop(soldier.at, 0.0f) };
+			}
+			return orders;
 		}
 		for (const auto& soldier : a_soldiers) {
 			orders[soldier.id] = run && run->id == soldier.id ? Order{ Job::kRun, run->to } :
@@ -111,12 +137,15 @@ private:
 		int        id{ 0 };
 		Squad::Vec to;
 		float      since{ 0.0f };
+		Squad::Vec markAt;  // the last progress
+		float      markSince{ 0.0f };
 	};
 
 	static float Distance(const Squad::Vec& a_a, const Squad::Vec& a_b) { return std::hypot(a_a.x - a_b.x, a_a.y - a_b.y); }
 
 	const World&       world;
 	float              startedAt{ 0.0f };
+	float              seenAt{ 0.0f };
 	std::optional<Run> run;
 	std::optional<int> last;
 	State              state{ State::kGoing };
