@@ -29,7 +29,7 @@ class PictureSlots(FakeSlots):
 
     clock = staticmethod(time.time)
 
-    def claim(self, who, what, minutes, wait):
+    def claim(self, who, what, minutes, wait, **_):
         self.sleep(0)
         name = f"c{len(self.released) + 1}"
         self.claims[name] = {"who": who, "what": what, "slots": [1], "waiting": False}
@@ -44,7 +44,7 @@ class PictureSlots(FakeSlots):
     def state(self):
         yield {"claims": self.claims, "games": self.games}, []
 
-    def pc_wanted(self): return self.wants_pc
+    def pc_wanted(self, claim=None): return self.wants_pc
     def stop(self, claim, out=None): self.stopped.append(claim)
 
     def release(self, claim):

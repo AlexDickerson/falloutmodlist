@@ -60,6 +60,7 @@ def main():
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--copies", type=int, default=2, help="AI tests of all threads together use at most three")
     ap.add_argument("--wait", type=float, default=30, help="minutes to wait for the slots")
+    ap.add_argument("--within", type=float, help="the session is surely over within so many minutes, so it may use copies that are held for an install; it is ended then")
     ap.add_argument("--speed", type=int, default=0, help="at most this many times real time; 0: as fast as the PC can")
     ap.add_argument("--normal", action="store_true", help="real time, drawn, normal graphics, also without PrismaUI: to compare with")
     ap.add_argument("--list", dest="changes", help="your own changes to the mod list, such as an unfinished build; the same .json file as for game.py claim")
@@ -95,7 +96,7 @@ def main():
             how = ["--draw-every", 0, "--env", "IRONMAN_FIXED_STEP=60", "--env", "IRONMAN_PATHS=1", "--env", f"IRONMAN_SPEED={a.speed}"]
         lists = Path(temp) / "changes.json"
         lists.write_text(json.dumps(merged(own, mods, graphics), indent=1), encoding="utf-8")
-        claim = game("claim", "--as", a.who, "--for", a.what, "--slots", a.copies, "--minutes", 20, "--wait", a.wait, "--list", lists, "--no-ui")
+        claim = game("claim", "--as", a.who, "--for", a.what, "--slots", a.copies, "--minutes", 20, "--wait", a.wait, "--list", lists, "--no-ui", *(["--within", a.within] if a.within else []))
         name = re.search(r"Claim (\w+):", claim.stdout)
         if not name:
             print((claim.stdout + claim.stderr).strip())

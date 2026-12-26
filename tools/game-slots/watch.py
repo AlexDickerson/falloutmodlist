@@ -18,7 +18,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from game import DEFAULTS, LISTS
+from game import DEFAULTS, LISTS, held_for
 from pc import PC
 
 HERE = Path(__file__).resolve().parent
@@ -160,7 +160,7 @@ class Watch:
                 missed = first or gap
                 mine = {"waiting": False, "began": now if old and not missed else c["since"], "unsure": missed}
             steps = self.steps(k, c, state, games, mine["began"])
-            mine |= {"who": c["who"], "what": c["what"], "pc": c["pc"], "slots": c["slots"], "steps": {str(n): s for n, s in steps.items()}, "list": own_list(c.get("changes"))}
+            mine |= {"who": c["who"], "what": c["what"], "pc": c["pc"], "slots": c["slots"], "fills": bool(c.get("fills")), "steps": {str(n): s for n, s in steps.items()}, "list": own_list(c.get("changes"))}
             seen[k] = mine
             held.append({**mine, "until": c["until"], "overdue": c["until"] < now})
         finished = memory["finished"]
@@ -172,7 +172,7 @@ class Watch:
 
         mine = [g["process"][:2] for g in state["games"].values()]
         busy = {n for h in held for n in h["slots"]}
-        return {"at": now, "held": sorted(held, key=lambda h: (not h["pc"], h["slots"])), "waiting": self.queue(claims),
+        return {"at": now, "kept": held_for(claims.values()), "held": sorted(held, key=lambda h: (not h["pc"], h["slots"])), "waiting": self.queue(claims),
                 "free": [] if any(h["pc"] for h in held) else [n for n in range(1, 5) if n not in busy],
                 "stray": sum(g not in mine for g in games) if not any(h["pc"] for h in held) else 0,
                 "behind": state.get("unsynced", False), "build": installed(self.folder), "heavy": self.heavy(), "finished": together(finished)[:KEEP]}
@@ -256,10 +256,10 @@ def page(v):
         where = "the whole PC" if h["pc"] else f"cop{'ies' if len(h['slots']) > 1 else 'y'} {', '.join(map(str, h['slots']))}"
         since = f"{'since' if not h['unsure'] else 'since some time after'} {clock_time(h['began'], now)}"
         out += [f"### {safe(h['who'])}", safe(h["what"]), "", f"Has {where}, {since}." + (f" Booked until {clock_time(h['until'], now)} and overdue." if h["overdue"] else "")
-                + (f" Runs on {safe(h['list'])}." if h["list"] else ""), ""]
+                + (f" Runs on {safe(h['list'])}." if h["list"] else "") + (" Fills the gap before the next install." if h["fills"] else ""), ""]
         out += [f"- Copy {n}: {safe(s['text'])}" + (f", ended {clock_time(s['changed'], now)}" if s["over"] and "changed" in s else "") for n, s in h["steps"].items()] + [""]
     if v["free"]:
-        out += [f"Free: cop{'ies' if len(v['free']) > 1 else 'y'} {', '.join(map(str, v['free']))}", ""]
+        out += [f"Free: cop{'ies' if len(v['free']) > 1 else 'y'} {', '.join(map(str, v['free']))}" + (f", {safe(v['kept'])}" if v["kept"] else ""), ""]
     if v["waiting"]:
         out += ["## Waiting, next one first", ""]
         out += [f"{i}. **{safe(w['who'])}**: {safe(w['what'])}<br>Wants {'the whole PC' if w['pc'] else f'{w['copies']} copies' if w['copies'] > 1 else 'one copy or more'}, waiting since {clock_time(w['since'], now)}"

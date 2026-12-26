@@ -202,7 +202,7 @@ class Server:
             sleep(seconds)
         slots.sleep = while_needed
         try:
-            claim = slots.claim("Picture queue", "pictures that threads asked for", minutes=20, wait=wait)[0]
+            claim = slots.claim("Picture queue", "pictures that threads asked for", minutes=20, wait=wait, steps=True)[0]
         finally:
             slots.sleep = sleep
         if self.queue.beat(self.token) and self.queue.lead(self.token, claim):
@@ -285,7 +285,7 @@ class Server:
                     self.warm_up(game, pid, entry)
                     cold = False
                 self.one(game, pid, claim, build, name, number)
-                if by := slots.pc_wanted():
+                if by := slots.pc_wanted(claim):
                     self.say(f"{by} waits for the whole PC, so this game is closed")
                     return True
                 if slots.clock() - start > FAIR_MINUTES * 60 and self.others_wait():
