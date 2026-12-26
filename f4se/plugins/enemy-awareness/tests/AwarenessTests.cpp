@@ -193,6 +193,7 @@ int main()
 		check(!house.GuessRoom({ 4, -3 }, { 0, -1 }, {}), "but not when they ran the other way");
 		const auto other = house.GuessRoom({ 4, -3 }, { 0, 1 }, { { 2, 2 } });
 		check(other && other->id == house.RoomAt({ 13, 4 }).id, "nor to where a friend is");
+		check(!house.GuessRoom({ -18, -18 }, { 0, 0 }, {}), "nor a room far from where they were lost");
 		check(!Floor({}, { 0, 0, 0 }).IsValid(), "no floor at all");
 
 		// The whole plan, with four who do as they are told. IDs of forms from light plugins are negative as an int.

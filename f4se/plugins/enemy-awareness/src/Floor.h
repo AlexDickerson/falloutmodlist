@@ -53,6 +53,9 @@ public:
 	// Small enough to hole up in, and all of it known.
 	static bool IsClosed(const Room& a_room) { return a_room.id >= 0 && a_room.area <= MAX_CLOSED && !a_room.cut; }
 
+	// Too big to hole up in, but still one room.
+	static bool IsHall(const Room& a_room) { return a_room.id >= 0 && a_room.area > MAX_CLOSED && a_room.area <= MAX_HALL && !a_room.cut; }
+
 	Room RoomAt(const Vec& a_place) const
 	{
 		const int cell = Nearest(a_place, 2.0f);
@@ -102,14 +105,19 @@ public:
 	}
 
 	// The room the player most likely went into: the nearest closed one on foot from where they were last seen, not
-	// behind the way they were going, and not one a friend is in. a_heading may be zero.
+	// behind the way they were going, and not one a friend is in. a_heading may be zero. Nothing if they were last seen
+	// in a hall, or if the next room is far off and not where they were heading: then all rooms get checked instead.
 	std::optional<Room> GuessRoom(const Vec& a_last, const Vec& a_heading, const std::vector<Vec>& a_friends) const
 	{
 		constexpr float MAX_WALK{ 25.0f };
+		constexpr float CLOSE_BY{ 12.0f };   // any farther, and it has to lie the way they were going
+		constexpr float AHEAD{ 0.7f };   // cosine: within 45 degrees of their way
 		constexpr float ASIDE{ -0.5f };  // cosine: more than 120 degrees off their way
 
 		if (const auto here = RoomAt(a_last); IsClosed(here)) {
 			return here;
+		} else if (IsHall(here)) {
+			return std::nullopt;
 		}
 		std::vector<bool> taken(rooms.size(), false);
 		for (const auto& at : a_friends) {
@@ -140,7 +148,9 @@ public:
 			const auto  at = Center(entry[room]);
 			const Vec   to{ at.x - a_last.x, at.y - a_last.y };
 			const float length = std::hypot(to.x, to.y);
-			if (speed <= 0.3f || length <= 1.0f || to.x * a_heading.x + to.y * a_heading.y >= ASIDE * speed * length) {
+			const bool  moving = speed > 0.3f && length > 1.0f;
+			const float along = moving ? (to.x * a_heading.x + to.y * a_heading.y) / (speed * length) : 0.0f;
+			if (shortest[room] <= CLOSE_BY ? along >= ASIDE : along >= AHEAD) {
 				best = room;
 			}
 		}
@@ -254,10 +264,11 @@ public:
 		}
 		const auto walk = Distances(from, -1);
 		const int  done = a_done ? RoomAt(*a_done).id : -1;
+		const int  here = IsHall(RoomAt(a_lost)) ? RoomAt(a_lost).id : -1;  // the only hall they check
 		std::vector<float>            distance(rooms.size(), FAR);
 		std::vector<std::vector<int>> cells(rooms.size());
 		for (int cell = 0; cell < SIZE * SIZE; ++cell) {
-			if (const int room = label[cell]; room >= 0 && room != done && IsClosed(rooms[room])) {
+			if (const int room = label[cell]; room >= 0 && room != done && (room == here || IsClosed(rooms[room]))) {
 				cells[room].push_back(cell);
 				distance[room] = std::min(distance[room], walk[cell]);
 			}
@@ -464,6 +475,7 @@ private:
 	static constexpr float DOOR_HALF{ 0.85f };
 	static constexpr float MIN_ROOM{ 6.0f };     // square meters. Smaller pockets belong to the room next to them
 	static constexpr float MAX_CLOSED{ 160.0f };  // bigger ones are halls or the outdoors
+	static constexpr float MAX_HALL{ 400.0f };
 	static constexpr float STEP{ 0.6f };         // height between neighboring cells
 
 	static float Distance(const Vec& a_a, const Vec& a_b) { return std::hypot(a_a.x - a_b.x, a_a.y - a_b.y); }

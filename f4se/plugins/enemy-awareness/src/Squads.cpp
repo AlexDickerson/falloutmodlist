@@ -155,6 +155,30 @@ namespace
 	std::optional<Awareness::Noise> fell;   // where somebody died and nobody has found the body yet
 	std::minstd_rand                randomness{ std::random_device{}() };
 
+	// Places inside doorways that the game found no way to. In the tests such a place stayed that way for every enemy until
+	// the game closed, often after somebody had stood there for a while. Kept as long as the player is in the same cell.
+	struct DeadPlaces
+	{
+		static constexpr float       REACH{ 1.0f };  // meters
+		static constexpr std::size_t MOST{ 64 };
+
+		bool IsNear(const Vec& a_at) const
+		{
+			return std::ranges::any_of(places, [&](const Vec& a_place) { return Distance(a_place, a_at) < REACH; });
+		}
+
+		void Add(const Vec& a_at)
+		{
+			if (places.size() < MOST && !IsNear(a_at)) {
+				places.push_back(a_at);
+			}
+		}
+
+		RE::TESFormID    cell{ 0 };
+		std::vector<Vec> places;
+	};
+	DeadPlaces dead;
+
 	// The walkable floor near a place. Copied here, because the game may change it while the worker thread reads.
 	std::vector<Floor::Triangle> CopyFloor(const RE::TESObjectCELL& a_cell, const Point& a_place)
 	{
@@ -946,6 +970,14 @@ namespace
 					});
 				}
 				progress.place = progress.stops.front();
+				if (a_order.inRoom >= 0 && dead.IsNear(progress.place)) {
+					const auto live = std::ranges::find_if(a_order.instead, [](const Vec& a_at) { return !dead.IsNear(a_at); });
+					progress.tried.push_back(progress.place);
+					progress.tried.insert(progress.tried.end(), a_order.instead.begin(), live);
+					progress.place = live != a_order.instead.end() ? *live : a_fight.floor->Another(progress.tried);
+					const auto place = ToPoint(a_fight, progress.place);
+					REX::INFO("{:08X} goes to ({:.0f}, {:.0f}) instead, because the game found no way there before", formID, place.x, place.y);
+				}
 				progress.stoodAt = a_soldier.at;
 				progress.stoodSince = now;
 				const auto place = ToPoint(a_fight, a_order.place);
@@ -970,6 +1002,9 @@ namespace
 			auto       place = ToPoint(a_fight, progress.place);
 			if (std::exchange(progress.noPath, false)) {
 				constexpr std::size_t MOST_TRIES{ 3 };
+				if (a_order.inRoom >= 0 && progress.height == 0.0f) {
+					dead.Add(progress.place);
+				}
 				progress.tried.push_back(progress.place);
 				const bool stay = progress.tried.size() > MOST_TRIES;
 				const auto nth = progress.tried.size() - 1;
@@ -1224,6 +1259,9 @@ std::vector<Squads::Suspicion> Squads::Update(RE::PlayerCharacter& a_player, con
 	}
 
 	std::unordered_map<Awareness::Key, Orders::Area> orders;
+	if (std::exchange(dead.cell, cell->GetFormID()) != cell->GetFormID()) {
+		dead.places.clear();
+	}
 	Planner                                          planner{ *cell, a_now, suspicions, orders };
 	for (const auto& [key, soldiers] : groups) {
 		planner.friends.clear();

@@ -354,7 +354,7 @@ def test_last_two(rec):
 
 def test_vanish(rec):
     hides = walk((3, 19, 4.2), (10, 38.8, 5.1))
-    ways = {1: walk((12, 14, 4.5), (15, 16, 4.5)), 6: walk((12, 27, 4), (16, 25, 4))}
+    ways = {1: walk((12, 14, 4.5), (15, 16, 4.5)), 6: walk((12, 28, 10), (16, 28, 7))}
 
     def goals(ways, log=(), clock="12:10:00.000"):
         rec.run("vanish", 105, [(0, "place")], at=lambda e, t: ways[e](t) if e in ways else None, flags=fights(e2=2), log=log, clock=clock, player=hides).judge()

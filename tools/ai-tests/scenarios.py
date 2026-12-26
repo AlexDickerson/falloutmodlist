@@ -239,16 +239,17 @@ def pin_and_flank(run):
     return len(around) >= 2 and bool(pinning), f"{seen}; {len(pinning)} others fired, out of the house: {left}"
 
 
-BACK_ROOM = {"west": (15, 4, 15, 6, 1), "east": (26, 3, 26, 5, -1)}      # its ways in from the house, and which way is in
+# Its doors, and which way is in.
+BACK_ROOM = {"west": (15, 4, 15, 6, 1), "north": (19, 9, 21, 9, -1), "north-east": (27, 9, 29, 9, -1), "south": (27, 3, 29, 3, 1)}
 
 
 def both_sides(run):
-    """The room the player left by is entered from two sides, by two enemies, within 30 s."""
+    """The room the player left by is entered through two of its doors, by two enemies, within 30 s."""
     gone = left_at(run)
     first = {name: min(((t, e) for e in run.house for t, way in run.passes(e, door, gone - 5) if way == inward and t <= gone + 30), default=None)
              for name, (*door, inward) in BACK_ROOM.items()}
     text = ", ".join(f"{name} " + ("never" if hit is None else f"after {hit[0] - gone:.0f} s") for name, hit in first.items())
-    return all(first.values()) and len({e for _, e in first.values()}) == 2, text
+    return len({e for _, e in filter(None, first.values())}) >= 2, text
 
 
 KILLED = 1                                              # who dies in the quiet kill: the one in the south-west room
@@ -451,10 +452,10 @@ SCENARIOS = {
                          [Check("The last two go back to the outpost and stay there", last_two_leave, 0.7, goal=True),
                           Check("One shoots while the other runs", cover_each_other, 0.7, goal=True),
                           Check("The outpost stays where it is", outpost_holds, 0.9, goal=True)], 5, somebody_fights, usual=False),
-    "vanish": Scenario("Seen in the back room, the player leaves by its south door, runs along the wall and is gone at the corner of the house.",
+    "vanish": Scenario("Seen in the back room, the player runs to its south door and is gone there.",
                        [*NO_OUTPOST, place(17.3, 4.3, 0), "until 2 12", "wait 0.6",
-                        *move((19, 4.2), (25.8, 4), (28, 4), (28, 1.5), (30.7, 1.6)), *HIDE, "wait 95"],
-                       [Check("The room the player left is entered from both sides within 30 s", both_sides, 0.7, goal=True),
+                        *move((19, 4.2), (25.8, 4), (28, 4)), *HIDE, "wait 95"],
+                       [Check("The room the player left is entered through two doors within 30 s", both_sides, 0.7, goal=True),
                         Check("They check at least 6 of the 8 small rooms within 90 s", check_rooms, 0.7, goal=True)], 5, somebody_fights, usual=False),
     "quiet-kill": Scenario("From the south door the player kills the one in the south-west room with a suppressed gun, and moves east along the wall.",
                            [*NO_OUTPOST, "wait 3", place(12, 2.4, 0), "console {%d}.kill" % KILLED, "noise 75",

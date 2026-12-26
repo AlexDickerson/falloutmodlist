@@ -19,7 +19,7 @@ The next ones play only when named, too. They check goals: what good enemies wou
 | `shout`, above | | The others react one after another, over 0.5 to 2.5 s |
 | `hole-up` | The player is seen, runs to the control room and stays | They cover both doorways, wait 8 to 20 s, and come in through both within 2 s |
 | `shoot-and-hide` | The player is seen in the corridor, backs out, fires three times in the front yard and hides around the corner | One fires while two others leave the house another way |
-| `vanish` | The player is seen in the back room, leaves by its south door and is gone at the corner of the house | They enter that room from both sides and check at least 6 of the 8 small rooms |
+| `vanish` | The player is seen in the back room, runs to its south door and is gone | They enter that room through two doors and check at least 6 of the 8 small rooms |
 | `quiet-kill` | The player kills one through the south door with a suppressed gun and slips away | The body raises the alarm, four doors are held 10 s later, and nobody heads for the player |
 | `chase` | The player is seen and runs out the back to the empty outpost | Somebody follows that far. Shows whether something holds enemies near their place |
 
