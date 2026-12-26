@@ -45,7 +45,7 @@
 .cols #needs{flex:1}
 
 /* Stations that list things to make: kinds, their recipes, then the product over what it needs. */
-#kinds .slotline{grid-template-columns:1fr auto}#kinds .slotline b{font-weight:400;color:var(--dim)}
+#kinds #slots .slotline{grid-template-columns:1fr auto}#kinds .slotline b{font-weight:400;color:var(--dim)}
 .recipes .mod{grid-template-columns:1fr 5rem 5.8rem}.recipes .mod span:nth-child(2){color:var(--w)}.recipes .mod.off span{color:var(--dim)}.recipes .mod.sel span{color:var(--ink)!important}
 .recipes .modhead span:nth-child(2){color:rgb(var(--g))!important}
 #bench .recipes .art{position:relative;left:0;top:0;width:auto;height:15rem;margin:0 0 .4rem}

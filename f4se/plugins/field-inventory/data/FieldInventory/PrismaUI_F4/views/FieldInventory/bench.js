@@ -149,6 +149,7 @@
     var n = p.name.toLowerCase(), side = /left/.test(n) ? "l" : /right/.test(n) ? "r" : "";
     return /head|helm/.test(n) ? "head" : /torso|body|chest/.test(n) ? "body" : /arm|hand/.test(n) && side ? side + "arm" : /leg|foot/.test(n) && side ? side + "leg" : "";
   }
+  function label(place) { return place[0] === "head" && data.station === "power" ? "Helmet" : place[1]; }
   function placeName() {
     if (data.station === "armor") {
       var worn = data.now || { slots: 0 };
@@ -157,7 +158,7 @@
       return (PLACES.filter(function (p) { return p[0] === worn; })[0] || ["", "Armor"])[1];
     }
     var at = placeOf(piece()), place = PLACES.filter(function (p) { return p[0] === at; })[0];
-    return place ? place[1] : piece().name || "Robot";
+    return place ? label(place) : piece().name || "Robot";
   }
   function stage() {
     var state = {}, tags = "";
@@ -166,7 +167,7 @@
       if (!here) return;
       var hurt = here.health < .3, on = here.index === data.gun;
       state[p[0]] = on ? "on" : hurt ? "hurt" : "";
-      tags += '<button class="limbtag' + (hurt ? " hurt" : on ? " on" : "") + '" data-gun="' + here.index + '" style="left:' + p[2] + "rem;top:" + p[3] + 'rem">' + p[1] +
+      tags += '<button class="limbtag' + (hurt ? " hurt" : on ? " on" : "") + '" data-gun="' + here.index + '" style="left:' + p[2] + "rem;top:" + p[3] + 'rem">' + label(p) +
         (data.station === "power" ? '<u><i style="width:' + Math.round(here.health * 100) + '%"></i></u>' : "") + "</button>";
     });
     return '<div class="stage">' + title() + '<div class="art" data-id="bench" data-model="figure">' + (data.station === "armor" ? Items.picture(data.now || {}) : Figures[data.station](state)) + "</div>" + tags + "</div>";
