@@ -10,8 +10,9 @@ from session import MENUS, CantTell
 
 BARRETT, BMG = ("combinedarmsnv.esp", "0123A3"), ("Fallout4.esm", "01F279")
 # Number in GearTest.esp, then x, y and the way its user looks, from tools/gear-test-cell (ids.json and FURNITURE in build.py).
-# The room's own weapon and armor benches aren't in it.
-BENCHES = {"power armor station": ("000B6B", -950, 350, 0), "chemistry station": ("000B6C", -1180, -270, 270), "cooking stove": ("000BB1", -1160, -130, 270),
+# The room's own weapon and armor benches aren't in it, nor the power armor station: it takes one of the range's empty frames
+# and only says "No pieces equipped on Power Armor to modify".
+BENCHES = {"chemistry station": ("000B6C", -1180, -270, 270), "cooking stove": ("000BB1", -1160, -130, 270),
            "Nuka-Mixer": ("000BB2", -1215, -430, 270), "robot workbench": ("000BB3", -1050, 780, 0)}
 FAR = 40        # units from its mark, about half a step
 
@@ -80,7 +81,8 @@ def open_menus(game):
     return set(game.state()["menus"]) - MENUS
 
 
-@check("range-benches", fault=replaced("run", lambda run: lambda *commands: run(*(c for c in commands if "activate" not in c))))
+@check("range-benches", fault=replaced("run", lambda run: lambda *commands: run(*(c for c in commands if "activate" not in c))),
+       left="The power armor station, with a suit that has armor on it.")
 def benches(game, kit):
     seen, menus = {}, set()
     for name, (bench, x, y, turn) in BENCHES.items():
