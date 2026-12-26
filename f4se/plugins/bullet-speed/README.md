@@ -13,7 +13,7 @@ It needs `IronManBallistics.esp`, which isn't in this repository because it hold
 
 A new gun mod works by itself if its attachments use a listed projectile. If it brings its own shared projectile, add that to the list.
 
-Nothing changes if either projectile is a beam, which hits at once, or if the loaded round is slower than any bullet (10,000 units/s), such as a missile in an underbarrel launcher.
+Nothing changes if either projectile is a beam, which hits at once, or if the loaded round is slower than any bullet (13,000 units/s), such as a missile in an underbarrel launcher.
 
 ## How it works
 

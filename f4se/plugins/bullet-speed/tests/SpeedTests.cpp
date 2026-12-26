@@ -19,6 +19,7 @@ int main()
 	check(SpeedFactor({ true, 0.0f }, { true, 60000.0f }) == 1.0f, "no division by zero");
 	check(SpeedFactor({ true, 60000.0f }, { true, 0.0f }) == 1.0f, "a round without a speed can't stop the bullet");
 	check(SpeedFactor({ true, 60000.0f }, { true, 3000.0f }) == 1.0f, "a missile in an underbarrel launcher can't slow the rifle's bullet");
+	check(SpeedFactor({ true, 60000.0f }, { true, 12000.0f }) == 1.0f, "a gyrojet is no bullet");
 	check(SpeedFactor({ true, 60000.0f }, { true, 14000.0f }) < 0.25f, ".455 still counts as a bullet");
 	return failures;
 }

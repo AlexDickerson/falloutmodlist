@@ -7,9 +7,9 @@ struct Flight
 	float speed{ 0.0f };     // units per second
 };
 
-// Units per second, about 140 m/s. Slower rounds are grenades and missiles, which an underbarrel launcher can leave as the
+// Units per second, about 185 m/s. Slower rounds are grenades, missiles and gyrojets, which an underbarrel launcher can leave as the
 // loaded round while the rifle fires. The slowest real bullet in the list, .455, flies at 14,000.
-constexpr float SLOWEST_BULLET{ 10000.0f };
+constexpr float SLOWEST_BULLET{ 13000.0f };
 
 // What to multiply the speed of a shared projectile by, so it flies like the loaded round's own projectile.
 constexpr float SpeedFactor(Flight a_fired, Flight a_round)
