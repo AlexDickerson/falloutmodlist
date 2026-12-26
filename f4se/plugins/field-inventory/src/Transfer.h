@@ -25,4 +25,7 @@ namespace Transfer
 
 	// Once for each new page.
 	void Bind(std::uint64_t a_view);
+
+	// Whether one of these screens is on the page now.
+	bool Showing();
 }

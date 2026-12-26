@@ -1030,7 +1030,7 @@ namespace
 	// The page asks how to show an item, see Models::Prepare.
 	void OnModels(const char* a_text, void*)
 	{
-		if (open && a_text) {
+		if ((open || Transfer::Showing()) && a_text) {
 			prisma->InteropCall(view, "showModels", Models::Prepare(a_text).c_str());
 		}
 	}
@@ -1038,7 +1038,7 @@ namespace
 	// The page wants a faint picture of a model for an empty place, see Models::Faint.
 	void OnGhost(const char* a_text, void*)
 	{
-		if (const auto json = open && a_text ? Models::Faint(a_text) : std::string{}; !json.empty()) {
+		if (const auto json = (open || Transfer::Showing()) && a_text ? Models::Faint(a_text) : std::string{}; !json.empty()) {
 			prisma->InteropCall(view, "showGhost", json.c_str());
 		}
 	}
@@ -1262,7 +1262,7 @@ namespace
 			return;
 		}
 		const auto ui = RE::UI::GetSingleton();
-		if (!inGame || !prisma || !ui || ui->GameIsPaused() || ui->GetMenuOpen("PipboyMenu") || prisma->IsAnyPanelVisible(view)) {
+		if (!inGame || !prisma || !ui || Transfer::Showing() || ui->GameIsPaused() || ui->GetMenuOpen("PipboyMenu") || prisma->IsAnyPanelVisible(view)) {
 			return;
 		}
 		EnsureView();

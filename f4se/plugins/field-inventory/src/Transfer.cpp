@@ -534,6 +534,8 @@ namespace Transfer
 		REX::INFO("own screens: containers {}, vendors {}", containers, vendors);
 	}
 
+	bool Showing() { return !shown.empty(); }
+
 	void Bind(std::uint64_t a_view)
 	{
 		const auto prisma = panel.prisma;
