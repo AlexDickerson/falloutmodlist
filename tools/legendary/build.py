@@ -56,8 +56,9 @@ WORDS = {"mod_Custom_LightInDarkness": "And the light shineth in darkness and th
          "mod_M1Garand_ThisMachine_Legendary": "You can hide, but you can't run from capitalism!",
          "mod_D50AE_Material_Gold": "Gold.", "mod_D50AE_Material_Hardened": "Case Hardened.", "mod_D50AE_Material_Painted": "Painted Black."}
 
-# Quarantined guns (out of the game's sources, records stay) that somebody carries: person, gun, the normal gun they get instead.
-CARRIED = [(("tumba_gunner_collection.esp", 0xA59), ("tumba_gunner_collection.esp", 0x948), ("tumba_gunner_collection.esp", 0x947))]   # D-38
+# Quarantined guns (out of the game's sources, records stay) that somebody carries: person, {what goes: what they get instead}.
+CARRIED = {("tumba_gunner_collection.esp", 0xA59): {   # a Gunner boss with the D-38 Shell Launcher and its rocket shells
+    ("tumba_gunner_collection.esp", 0x948): ("tumba_gunner_collection.esp", 0x947), ("tumba_gunner_collection.esp", 0xA98): F(0x06738A)}}
 
 
 def aligned():
@@ -169,7 +170,7 @@ def main():
     load = P.Load(a.snapshot, a.data, a.extra)
     load.plugins = [p for p in load.plugins if p.name != ME.lower()]
     load.rank = {p.name: i for i, p in enumerate(load.plugins)}
-    won = load.winners({"OMOD", "GLOB", "LVLN", "NPC_", "WEAP", "KYWD", "ENCH", "SPEL", "GMST"})
+    won = load.winners({"OMOD", "GLOB", "LVLN", "LVLI", "NPC_", "WEAP", "KYWD", "ENCH", "SPEL", "GMST"})
     names = {k: r.edid for k, r in won.items() if r.sig in ("KYWD", "ENCH", "SPEL", "OMOD")}
     w, out, log = P.Writer(load), collections.defaultdict(list), []
     say = lambda *x: log.append("\t".join(str(v) for v in x))
@@ -267,19 +268,18 @@ def main():
             return result
         out["NPC_"].append((r, r.flags, make))
 
-    for person, gun, normal in CARRIED:
+    for person, swap in CARRIED.items():
         r = won[person]
-        assert won[gun].sig == won[normal].sig == "WEAP"
-        items = [x for x in r.fields if x[0] == "CNTO" and r.ref(x[1][:4]) == gun]
-        assert len(items) == 1, (r.edid, items)
-        say("CARRIED", label(person), r.edid, r.plugin.display, won[gun].edid, "->", won[normal].edid,
-            "also carries:", [won[k].edid if k in won else label(k) for k in (r.ref(d[:4]) for s, d in r.fields if s == "CNTO") if k != gun])
+        items = [r.ref(d[:4]) for s, d in r.fields if s == "CNTO"]
+        assert all(items.count(old) == 1 and won[old].sig == won[new].sig for old, new in swap.items()), (r.edid, items)
+        say("CARRIED", label(person), r.edid, r.plugin.display, *["%s -> %s" % (won[o].edid, won[n].edid) for o, n in swap.items()],
+            "also carries: " + ", ".join(won[k].edid if k in won else label(k) for k in items if k not in swap))
 
-        def make(r=r, gun=gun, normal=normal):
+        def make(r=r, swap=swap):
             f = w.copy(r)
-            n = [i for i, (s, d) in enumerate(r.fields) if s == "CNTO" and r.ref(d[:4]) == gun]
             assert [s for s, _ in f] == [s for s, _ in r.fields]
-            return [(s, w.put(normal) + d[4:]) if i in n else (s, d) for i, (s, d) in enumerate(f)]
+            return [(s, w.put(swap[r.ref(d[:4])]) + d[4:]) if s == "CNTO" and r.ref(d[:4]) in swap else (s, new)
+                    for (s, new), (_, d) in zip(f, r.fields)]
         out["NPC_"].append((r, r.flags, make))
 
     held = set(a.held.lower().split(",")) if a.held else {"weaponbalance.esp", "ironmangunbuilds.esp", "geartestbuilds.esp"}

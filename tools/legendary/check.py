@@ -108,8 +108,8 @@ def main():
                 now, before = r.refs("KWDA"), old.refs("KWDA")
                 gone = [k for k in before if k not in now]
                 items = [[(x.ref(d[:4]), d[4:]) for s, d in x.fields if s == "CNTO"] for x in (old, r)]
-                if items[0] != items[1]:   # only a quarantined gun may change hands, for its normal version
-                    swap = {gun: normal for person, gun, normal in CARRIED if person == r.key}
+                if items[0] != items[1]:   # only a quarantined gun and its rounds may change hands, for the normal ones
+                    swap = CARRIED.get(r.key, {})
                     if [(swap.get(k, k), n) for k, n in items[0]] != items[1] or gone or [x.ref(d) for x in (old,) for s, d in x.fields if s == "SPLO"] != [r.ref(d) for s, d in r.fields if s == "SPLO"] or r.get("FULL") and \
                             load.text(old.plugin, old.get("FULL"), "FULL") != r.get("FULL").rstrip(b"\0").decode("cp1252"):
                         problem(r, "carried items", items)
