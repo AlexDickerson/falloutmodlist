@@ -1,31 +1,41 @@
-"""The player's shots are made from one recording. The plugin logs each shot it makes, and how long the sound was that the game played.
+"""The player's shots are made from one recording. The plugin logs each shot it makes, and what the game did with it when it was fired.
 
 python check.py --file extra/gun_sounds.py ...
 
-Run it in one copy: copies that share the mod folder overwrite each other's shots. It doesn't judge how the shots sound."""
+Run it in one copy: copies that share the mod folder overwrite each other's shots. sound-played needs a sound output
+that is on in Windows. Nothing here judges how the shots sound."""
 import re
+import sys
+from pathlib import Path
 
-from checks import RIFLE_AMMO, Wrong, check, replaced
-from parts_and_reloads import fit, only_one
+from checks import CHECKS, RIFLE_AMMO, Wrong, check, replaced
 from session import CantTell
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+before = len(CHECKS)
+from parts_and_reloads import fit, only_one     # noqa: E402
+
+del CHECKS[before:]     # that file's own checks aren't wanted here
 
 GUN = "MW1Mike4.esp", "000001"      # M4A1 from Modern Warfare, whose muzzles cover every device
 MUZZLES = {"bare": "000031", "compensator": "0000AD", "brake": "0000AB", "suppressor": "0000AA"}
 STANDARD_BARREL, SHORT_BARREL = "00000A", "000072"
 MADE = re.compile(r"made \S*?(shot\d+)\.wav: (\S+), barrel ([\d.]+) of the usual, (\w+), (\w+), in (\d+) ms")
-PLAYED = re.compile(r"played \S*?(shot\d+)\.wav, length (\d+)")
+FIRED = re.compile(r"fired \S*?(shot\d+)\.wav, (.+)")
 
 
 def shoot(game, *parts):
-    """Fires twice, because the plugin asks for the length of a sound at the shot after it."""
+    """Fires a new gun with these parts. A press now and then does nothing, so it gets three."""
     gun = game.form(*GUN)
     only_one(game, gun)
     for part in parts:
         fit(game, gun, game.form(GUN[0], part))
     game.hold(gun, game.form(*RIFLE_AMMO), 90)
-    for _ in range(2):
-        if game.shots(0.05) < 1:
-            raise CantTell("the gun doesn't fire")
+    for _ in range(3):
+        if game.shots(0.1) >= 1:
+            return
+        game.settle()
+    raise CantTell(f"the gun didn't fire in three presses, state {game.state()['gun_state']}")
 
 
 def made(game):
@@ -40,8 +50,9 @@ def devices(game, kit):
     for part in MUZZLES.values():
         shoot(game, STANDARD_BARREL, part)
     shots = made(game)
-    if missing := set(MUZZLES) - {s[3] for s in shots}:
-        raise Wrong(f"No shot was made for: {', '.join(sorted(missing))}.")
+    fired = {name for name, _ in FIRED.findall(game.log("GunSounds"))}
+    if missing := set(MUZZLES) - {s[3] for s in shots if s[0] in fired}:
+        raise Wrong(f"No own shot was fired with: {', '.join(sorted(missing))}.")
     return f"{len(shots)} shots made, the slowest in {max(int(s[5]) for s in shots)} ms."
 
 
@@ -59,10 +70,11 @@ def barrel(game, kit):
 def played(game, kit):
     """The files are silent for 10 ms until the plugin fills them, after the game started."""
     shoot(game, STANDARD_BARREL, MUZZLES["bare"])
-    found = PLAYED.findall(game.log("GunSounds") or "")
-    if not found:
-        raise CantTell("the plugin logged no length")
-    told = ", ".join(f"{name} {length}" for name, length in found)
-    if short := [name for name, length in found if int(length) < 500]:
-        raise Wrong(f"The game played silence for {', '.join(short)}. Lengths: {told}")
-    return f"The game played the filled files. Lengths: {told}"
+    found = dict(FIRED.findall(game.log("GunSounds") or ""))
+    told = "; ".join(f"{name}: {what}" for name, what in found.items())
+    lengths = {name: int(m[1]) for name, what in found.items() if (m := re.search(r"is playing, length (\d+)", what))}
+    if not lengths:
+        raise CantTell(f"the game played none of the shots, is a sound output on in Windows? {told or 'None was fired.'}")
+    if short := [name for name, length in lengths.items() if length < 500]:
+        raise Wrong(f"The game played silence for {', '.join(short)}. {told}")
+    return f"The game played the filled files. {told}"

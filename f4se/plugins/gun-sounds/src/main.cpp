@@ -276,31 +276,36 @@ namespace
 		return a_sound && func(a_sound);
 	}
 
-	// Logs once for each sound how long it was for the game. Silence is 10 ms, so this tells whether the game noticed that
-	// its file was filled. The game knows it only once the file is loaded, so ask at the next shot.
+	// Logs once for each sound whether the game played it and how long it was. Silence is 10 ms, so this tells whether the
+	// game noticed that its file was filled.
 	class Listener
 	{
 	public:
 		void Started(const RE::BSSoundHandle& a_handle, const RE::BGSSoundDescriptorForm& a_sound)
 		{
-			handle = a_handle;
-			sound = a_sound.GetFormID();
-		}
-
-		void Report()
-		{
-			const auto form = std::exchange(sound, 0);
-			if (form != 0 && !heard.contains(form) && handle.IsValid()) {
-				if (const auto duration = handle.GetDuration()) {
-					heard.insert(form);
-					REX::INFO("played {}, length {}", FileOf(static_cast<int>((form & 0xFFF) - FIRST_SOUND)), duration);
-				}
+			const auto form = a_sound.GetFormID();
+			if (!heard.insert(form).second) {
+				return;
 			}
+			// The game knows the length only once the file is loaded.
+			std::thread([form, handle = a_handle] {
+				std::this_thread::sleep_for(std::chrono::milliseconds(300));
+				F4SE::GetTaskInterface()->AddTask([form, handle] { Report(form, handle); });
+			}).detach();
 		}
 
 	private:
-		RE::BSSoundHandle       handle;
-		RE::TESFormID           sound{ 0 };
+		static void Report(RE::TESFormID a_form, RE::BSSoundHandle a_handle)
+		{
+			const auto file = FileOf(static_cast<int>((a_form & 0xFFF) - FIRST_SOUND));
+			if (a_handle.soundID == static_cast<std::uint32_t>(-1)) {
+				REX::INFO("fired {}, but the game started no sound", file);
+			} else {
+				const bool valid = a_handle.IsValid();
+				REX::INFO("fired {}, sound {:X} {}, length {}", file, a_handle.soundID, valid ? "is playing" : "is gone", valid ? a_handle.GetDuration() : 0);
+			}
+		}
+
 		std::set<RE::TESFormID> heard;
 	};
 
@@ -332,7 +337,6 @@ namespace
 			}
 			const auto usual = std::exchange(record->descriptor, sound);
 			a_equipped->attackSoundData = record;
-			listener.Report();
 			original(a_equipped, a_actor, a_gun);
 			a_equipped->attackSoundData = own;
 			record->descriptor = usual;
