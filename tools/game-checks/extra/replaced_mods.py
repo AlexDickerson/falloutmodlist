@@ -60,7 +60,7 @@ def recoil(game, kit):
     game.settle()
     game.run("player.setangle x 0", "!wait 0.5")
     before = game.number("player.getangle x")
-    game.run("!press PrimaryAttack 0.8", "!wait 0.3")
+    game.run("!press PrimaryAttack 0.8", "!wait 1.1")        # a press answers at once, so this waits for its end too
     up = before - game.number("player.getangle x")
     if pull_down["on"]:
         game.run("player.setangle x 0")
