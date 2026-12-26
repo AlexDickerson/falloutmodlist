@@ -4,3 +4,8 @@ lock
 md5.json
 host.log
 __pycache__/
+watch.json
+watch.tmp
+watch.log
+watch.old.log
+steps/

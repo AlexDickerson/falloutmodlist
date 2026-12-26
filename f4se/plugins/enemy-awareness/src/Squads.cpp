@@ -23,7 +23,8 @@ namespace
 	constexpr float SHOT_SECONDS{ 6.0f };      // how fresh a shot has to be for going around to where it came from
 	constexpr float SAME_PLACE{ 5.0f };        // meters. Seen farther from there, the player has moved on
 	constexpr float LOST_SECONDS{ 8.0f };      // without a sight or a sound of the player, before they check the rooms
-	constexpr float ALARM_SECONDS{ 3.0f };     // the same after somebody found a body
+	constexpr float GLIMPSE_SECONDS{ 4.0f };   // seen for less than this, the player could be in any room
+	constexpr float ALARM_HOLD{ 20.0f };       // after somebody found a body they hold the doorways, before they check the rooms
 	constexpr float RUSHED{ 9.0f };            // meters between the player and somebody in the same room
 	constexpr std::size_t MOST_DOORWAYS{ 4 };  // more than that is no room to hole up in
 
@@ -67,6 +68,7 @@ namespace
 		bool        now{ false };      // don't wait for the game's next update
 		int         inRoom{ -1 };      // it counts as done only in this room
 		int         notThrough{ -1 };  // the way there may not lead through this room
+		std::vector<Vec> instead;      // where to go if there is no way to the place, before looking for others near it
 	};
 
 	// How an enemy carries out its latest order, for the log. This is how the plan's basic assumption gets measured.
@@ -83,6 +85,7 @@ namespace
 		Vec          place;            // where the enemy is sent: the order's place, or another one near it
 		float        height{ 0.0f };   // game units, for those who stay back
 		std::vector<Vec> tried;
+		std::size_t skipped{ 0 };  // how many of those, from the front, were known to be blocked
 		std::vector<Vec> stops;  // on the way to the order's place, itself included
 		std::future<std::vector<Vec>> way;  // the stops, while a worker thread looks for a way around a room
 		std::size_t      stop{ 0 };
@@ -138,16 +141,44 @@ namespace
 		Point                         target;
 		std::size_t                   pushes{ 0 };
 		float                         gatherSince{ 0.0f };
+		float                         pushEnd{ 0.0f };
 		std::map<int, Progress>       progress;
 		std::map<int, float>          health;
 		std::map<int, float>          freed;  // when someone was last moved out of a tight spot
 		float                         lastSeen{ 0.0f };
+		float                         watched{ 0.0f };  // how long someone followed the player, the last time they did
+		float                         watchedAt{ -1000.0f };
 	};
 
 	Squads::Settings                settings;
 	auto&                           fights = *new std::map<Awareness::Key, Fight>;  // never destroyed: when the game quits, a worker may be gone already
 	std::optional<Awareness::Noise> alarm;  // where the last body was found
+	std::optional<Awareness::Noise> fell;   // where somebody died and nobody has found the body yet
 	std::minstd_rand                randomness{ std::random_device{}() };
+
+	// Places inside doorways that the game found no way to. In the tests such a place stayed that way for every enemy until
+	// the game closed, often after somebody had stood there for a while. Forgotten in another cell and after loading a save.
+	struct DeadPlaces
+	{
+		static constexpr float       REACH{ 1.0f };  // meters
+		static constexpr std::size_t MOST{ 64 };
+
+		bool IsNear(const Vec& a_at) const
+		{
+			return std::ranges::any_of(places, [&](const Vec& a_place) { return Distance(a_place, a_at) < REACH; });
+		}
+
+		void Add(const Vec& a_at)
+		{
+			if (places.size() < MOST && !IsNear(a_at)) {
+				places.push_back(a_at);
+			}
+		}
+
+		RE::TESFormID    cell{ 0 };
+		std::vector<Vec> places;
+	};
+	DeadPlaces dead;
 
 	// The walkable floor near a place. Copied here, because the game may change it while the worker thread reads.
 	std::vector<Floor::Triangle> CopyFloor(const RE::TESObjectCELL& a_cell, const Point& a_place)
@@ -242,7 +273,7 @@ namespace
 
 		void Think(Fight& a_fight, const std::vector<Soldier>& a_soldiers)
 		{
-			a_fight.lastSeen = now;
+			const float passed = std::min(now - std::exchange(a_fight.lastSeen, now), 1.0f);
 			for (const auto& soldier : a_soldiers) {
 				a_fight.known.insert(soldier.member.report.formID);
 			}
@@ -253,6 +284,9 @@ namespace
 			if (ShouldRetreat(a_fight, a_soldiers) && PlanRetreat(a_fight, a_soldiers)) {
 				return;
 			}
+			if (LookForFallen(a_fight, a_soldiers)) {
+				return;
+			}
 			WatchRooms(a_fight, a_soldiers, now);
 			const Awareness::Member* newest = nullptr;
 			bool                     followed = false;
@@ -261,6 +295,10 @@ namespace
 				if (Awareness::IsSighting(soldier.member.sighting) && (!newest || soldier.member.sighting.time > newest->sighting.time)) {
 					newest = &soldier.member;
 				}
+			}
+			if (followed) {
+				a_fight.watched = (now - a_fight.watchedAt > LOST_SECONDS ? 0.0f : a_fight.watched) + passed;
+				a_fight.watchedAt = now;
 			}
 			const bool isBusy = a_fight.siege || a_fight.flank || a_fight.flankPlan.valid();
 			const bool isAlarmed = alarm && now >= alarm->time && now - alarm->time < STALE_SECONDS;
@@ -361,6 +399,9 @@ namespace
 			if (shot && shot->time - a_belief.time > SHOT_SECONDS && Distance(ToMeters(shot->place), ToMeters(a_belief.position)) > SAME_PLACE) {
 				return false;  // they have heard the player somewhere else since
 			}
+			if (a_fight.room && a_fight.floor && a_fight.watched < GLIMPSE_SECONDS && a_fight.floor->RoomAt(ToMeters(a_belief.position)).id != a_fight.room->id) {
+				return false;  // the room is only a guess from a glimpse: better go through all of them
+			}
 			return settings.enabled && a_fight.room && a_fight.floor && a_soldiers.size() >= 2 && now - a_fight.roomSince >= SETTLED_SECONDS &&
 			       now - a_belief.time < STALE_SECONDS && a_belief.time > a_fight.doneWith && a_fight.willing.value_or(true) &&
 			       std::ranges::none_of(a_fight.hopeless, [&](const Vec& a_room) { return Distance(a_room, a_fight.room->center) < SAME_ROOM; }) &&
@@ -379,6 +420,28 @@ namespace
 			a_fight.playerRoom = room.center;
 			const bool rushed = std::ranges::any_of(a_soldiers, [&](const Soldier& a_soldier) { return a_fight.floor->RoomAt(a_soldier.at).id == room.id; });
 			a_fight.rushedAt = rushed ? std::optional{ a_now } : std::nullopt;
+		}
+
+		// The nearest one goes to where somebody fell. Left to the game, they stop short of it and give up.
+		bool LookForFallen(Fight& a_fight, const std::vector<Soldier>& a_soldiers)
+		{
+			constexpr float CURIOUS_SECONDS{ 30.0f }, EARSHOT{ 30.0f };  // meters
+
+			if (!fell || now < fell->time || now - fell->time > CURIOUS_SECONDS || a_fight.HasPlan() ||
+				std::ranges::any_of(a_soldiers, [](const Soldier& a_soldier) { return a_soldier.member.following || Awareness::IsSighting(a_soldier.member.sighting); })) {
+				return false;
+			}
+			// They came because of something else, or have heard the player somewhere else since.
+			const auto  place = ToMeters(fell->place);
+			const auto& nearest = *std::ranges::min_element(a_soldiers, {}, [&](const Soldier& a_soldier) { return Distance(a_soldier.at, place); });
+			if (const auto noise = LatestShot(a_soldiers); Distance(nearest.at, place) > EARSHOT || (noise && noise->time > fell->time && Distance(ToMeters(noise->place), place) > SAME_PLACE)) {
+				return false;
+			}
+			Locate(a_fight, { fell->place, fell->time, Awareness::Source::kNoise, {} }, false);
+			if (a_fight.floor && Distance(a_fight.floorAt, place) <= FLOOR_DISTANCE) {
+				Carry(a_fight, nearest, { "look where somebody fell at", place, 70.0f, true });
+			}
+			return true;
 		}
 
 		// Four or more started this, and now two or one are left.
@@ -472,7 +535,8 @@ namespace
 			}
 			std::vector<Soldier> last;
 			std::ranges::copy_if(a_soldiers, std::back_inserter(last), [&](const Soldier& a_soldier) { return a_fight.last.contains(a_soldier.id); });
-			const auto wanted = a_fight.retreat->Think(ToSquad(a_fight, last), now);
+			const bool seen = std::ranges::any_of(last, [](const Soldier& a_soldier) { return a_soldier.member.following; });
+			const auto wanted = a_fight.retreat->Think(ToSquad(a_fight, last), now, seen);
 			const auto state = a_fight.retreat->CurrentState();
 			if (state == Retreat::State::kFailed) {
 				End(a_fight, last.empty() ? "the last ones are dead" : "they don't get to their friends");
@@ -485,6 +549,13 @@ namespace
 			if (a_fight.homeSince && (last.empty() || now - *a_fight.homeSince > HOLD)) {
 				End(a_fight, "they have held with their friends long enough");
 				return;
+			}
+			// Friends who join in hold their place. Otherwise they walk off to the fight just as the last ones arrive.
+			constexpr float WITH_THEM{ 20.0f };  // meters
+			for (const auto& soldier : a_soldiers) {
+				if (!a_fight.last.contains(soldier.id) && (a_fight.progress.contains(soldier.id) || Distance(soldier.at, ToMeters(a_fight.target)) <= WITH_THEM)) {
+					StayBack(a_fight, soldier);
+				}
 			}
 			for (const auto& soldier : last) {
 				const auto& order = wanted.at(soldier.id);
@@ -550,12 +621,19 @@ namespace
 			       (a_shot.time - a_done.time < SECONDS && Distance(ToMeters(a_done.place), ToMeters(a_shot.place)) < METERS);
 		}
 
+		// The alarm over a body is a noise at that place, which they hear up to 3 s later.
+		static bool IsOwnCall(const Awareness::Noise& a_noise)
+		{
+			constexpr float LATE{ 4.0f };
+			return alarm && a_noise.time >= alarm->time && a_noise.time < alarm->time + LATE && Distance(ToMeters(a_noise.place), ToMeters(alarm->place)) < SAME_PLACE;
+		}
+
 		// The latest shot any of them heard. Those who see the player don't get one.
 		static std::optional<Awareness::Noise> LatestShot(const std::vector<Soldier>& a_soldiers)
 		{
 			std::optional<Awareness::Noise> latest;
 			for (const auto& soldier : a_soldiers) {
-				if (const auto& noise = soldier.member.noise; noise && (!latest || noise->time > latest->time)) {
+				if (const auto& noise = soldier.member.noise; noise && !IsOwnCall(*noise) && (!latest || noise->time > latest->time)) {
 					latest = noise;
 				}
 			}
@@ -684,7 +762,7 @@ namespace
 		bool ShouldSweep(Fight& a_fight, const std::vector<Soldier>& a_soldiers, const Awareness::Belief& a_belief, bool a_followed) const
 		{
 			const float trace = LatestTrace(a_soldiers, a_belief);
-			if (!settings.sweep || a_followed || !a_fight.floor || a_soldiers.size() < 2 || trace <= a_fight.sweepDone || now - trace < (IsAlarm(a_belief) ? ALARM_SECONDS : LOST_SECONDS)) {
+			if (!settings.sweep || a_followed || !a_fight.floor || a_soldiers.size() < 2 || trace <= a_fight.sweepDone || now - trace < (IsAlarm(a_belief) && trace == a_belief.time ? 0.0f : LOST_SECONDS)) {
 				return false;
 			}
 			return IsWilling(a_fight.sweepWilling, settings.sweepShare, "check the rooms in pairs");
@@ -721,6 +799,10 @@ namespace
 					REX::INFO("  room {} at ({:.0f}, {:.0f}), {} doorways, {:.0f} m away", i + 1, look.x, look.y, rooms[i].doorways.size(), rooms[i].walk);
 				}
 				a_fight.sweep.emplace(std::move(rooms), std::exchange(a_fight.roomsChecked, 0) == 0);
+				if (alarm && alarm->time == a_fight.sweepDone) {
+					a_fight.sweep->settings.hold = ALARM_HOLD - (now - alarm->time);
+					REX::INFO("  first they hold the doorways for {:.0f} s", a_fight.sweep->settings.hold);
+				}
 			}
 			if (a_followed) {
 				End(a_fight, "they found the player");
@@ -728,7 +810,7 @@ namespace
 			}
 			for (const auto& soldier : a_soldiers) {
 				const auto& belief = soldier.member.sighting;
-				if ((Awareness::IsSighting(belief) && belief.time > a_fight.sweepDone) || (soldier.member.noise && soldier.member.noise->time > a_fight.sweepDone)) {
+				if ((Awareness::IsSighting(belief) && belief.time > a_fight.sweepDone) || (soldier.member.noise && soldier.member.noise->time > a_fight.sweepDone && !IsOwnCall(*soldier.member.noise))) {
 					End(a_fight, "somebody saw or heard the player");
 					return;
 				}
@@ -750,7 +832,9 @@ namespace
 			}
 			for (const auto& soldier : a_soldiers) {
 				const auto& order = wanted.at(soldier.id);
-				if (order.job == Sweep::Job::kApproach) {
+				if (order.job == Sweep::Job::kHold) {
+					Carry(a_fight, soldier, { std::format("hold doorway {} at", order.room + 1), order.place, 70.0f });
+				} else if (order.job == Sweep::Job::kApproach) {
 					Carry(a_fight, soldier, { std::format("go to room {} by", order.room + 1), order.place, 70.0f });
 				} else if (order.job == Sweep::Job::kLook) {
 					Carry(a_fight, soldier, { std::format("check room {} at", order.room + 1), order.place, 70.0f });
@@ -831,8 +915,9 @@ namespace
 			const auto pushes = a_fight.siege->pushedAt.size();
 			if (std::exchange(a_fight.pushes, pushes) != pushes) {
 				REX::INFO("the squad goes in");
+				a_fight.pushEnd = now + a_fight.siege->settings.pushTime;
 			}
-			if (pushes > 0 && (now >= a_fight.siege->PushEndsAt() || a_fight.siege->CurrentPhase() != Squad::Siege::Phase::kPush)) {
+			if (pushes > 0 && (now >= a_fight.pushEnd || a_fight.siege->CurrentPhase() != Squad::Siege::Phase::kPush)) {
 				const auto inside = std::ranges::count_if(a_soldiers, [&](const Soldier& a_soldier) { return RoomOf(a_soldier.at) == room; });
 				if (inside > 0) {
 					REX::INFO("{} of the squad are in the room", inside);
@@ -856,8 +941,12 @@ namespace
 					StayBack(a_fight, soldier);
 				} else {
 					const bool enters = order.job == Job::kEnter, leaves = order.job == Job::kFallBack;
-					Carry(a_fight, soldier,
-						{ std::format("{} doorway {} at", Describe(order.job), order.doorway + 1), order.place, Radius(order.job), enters || leaves, enters ? room : -1, enters || leaves ? -1 : room });
+					Command    command{ std::format("{} doorway {} at", Describe(order.job), order.doorway + 1), order.place, Radius(order.job), enters || leaves, enters ? room : -1, enters || leaves ? -1 : room, {} };
+					if (enters) {
+						// The spot just inside, where the game nearly always finds a way. The partner's place mostly fails too.
+						command.instead = { a_fight.siege->Doorways()[order.doorway].inside };
+					}
+					Carry(a_fight, soldier, command);
 				}
 			}
 		}
@@ -882,6 +971,15 @@ namespace
 					});
 				}
 				progress.place = progress.stops.front();
+				if (a_order.inRoom >= 0 && dead.IsNear(progress.place)) {
+					const auto live = std::ranges::find_if(a_order.instead, [](const Vec& a_at) { return !dead.IsNear(a_at); });
+					progress.tried.push_back(progress.place);
+					progress.tried.insert(progress.tried.end(), a_order.instead.begin(), live);
+					progress.place = live != a_order.instead.end() ? *live : a_fight.floor->Another(progress.tried);
+					const auto place = ToPoint(a_fight, progress.place);
+					REX::INFO("{:08X} goes to ({:.0f}, {:.0f}) instead, because the game found no way there before", formID, place.x, place.y);
+				}
+				progress.skipped = progress.tried.size();
 				progress.stoodAt = a_soldier.at;
 				progress.stoodSince = now;
 				const auto place = ToPoint(a_fight, a_order.place);
@@ -906,9 +1004,13 @@ namespace
 			auto       place = ToPoint(a_fight, progress.place);
 			if (std::exchange(progress.noPath, false)) {
 				constexpr std::size_t MOST_TRIES{ 3 };
+				if (a_order.inRoom >= 0 && progress.height == 0.0f) {
+					dead.Add(progress.place);
+				}
 				progress.tried.push_back(progress.place);
-				const bool stay = progress.tried.size() > MOST_TRIES;
-				progress.place = stay ? a_soldier.at : a_fight.floor->Another(progress.tried);
+				const bool stay = progress.tried.size() > MOST_TRIES + progress.skipped;
+				const auto nth = progress.tried.size() - 1;
+				progress.place = stay ? a_soldier.at : nth < a_order.instead.size() ? a_order.instead[nth] : a_fight.floor->Another(progress.tried);
 				place = ToPoint(a_fight, progress.place);
 				if (stay && Free(a_fight, a_soldier)) {
 					progress.tried.clear();
@@ -922,6 +1024,11 @@ namespace
 					progress.height != 0.0f ? ", where it stands" : "");
 			} else if (progress.height != 0.0f) {
 				place.z = progress.height;
+			}
+			if (progress.way.valid()) {
+				// They wait for the way around, or they would start straight through the player's room.
+				const auto at = a_soldier.actor->GetPosition();
+				place = { at.x, at.y, at.z };
 			}
 			orders[key] = { place, radius, a_order.now || progress.stop > 0 };
 			if (progress.stop + 1 == progress.stops.size()) {
@@ -1094,15 +1201,33 @@ void Squads::Set(const Settings& a_settings)
 void Squads::Alarm(const Point& a_place, float a_now)
 {
 	alarm = { a_place, a_now };
+	fell.reset();
+}
+
+void Squads::Fell(const Point& a_place, float a_now)
+{
+	fell = { a_place, a_now };
+}
+
+bool Squads::IsRetreating()
+{
+	return std::ranges::any_of(fights, [](const auto& a_entry) { return a_entry.second.retreat && !a_entry.second.homeSince; });
+}
+
+bool Squads::IsChecking()
+{
+	return std::ranges::any_of(fights, [](const auto& a_entry) { return a_entry.second.sweep || a_entry.second.sweepPlan.valid(); });
 }
 
 void Squads::Clear()
 {
 	alarm.reset();
+	fell.reset();
 	for (auto& [key, fight] : fights) {
 		Abandon(fight);
 	}
 	fights.clear();
+	dead.places.clear();
 	Orders::Set({});
 }
 
@@ -1137,6 +1262,9 @@ std::vector<Squads::Suspicion> Squads::Update(RE::PlayerCharacter& a_player, con
 	}
 
 	std::unordered_map<Awareness::Key, Orders::Area> orders;
+	if (std::exchange(dead.cell, cell->GetFormID()) != cell->GetFormID()) {
+		dead.places.clear();
+	}
 	Planner                                          planner{ *cell, a_now, suspicions, orders };
 	for (const auto& [key, soldiers] : groups) {
 		planner.friends.clear();
@@ -1159,8 +1287,12 @@ std::vector<Squads::Suspicion> Squads::Update(RE::PlayerCharacter& a_player, con
 	});
 	std::erase_if(leftovers, [](const auto& a_isDone) { return a_isDone(); });
 	Orders::Set(orders);
+	const auto turned = Orders::TakeTurned();
 	for (const auto& [key, soldiers] : groups) {
 		for (const auto& soldier : soldiers) {
+			if (std::ranges::contains(turned, soldier.member.report.enemy)) {
+				REX::INFO("{:08X} breaks off the walk to its earlier place", soldier.member.report.formID);
+			}
 			const auto pressed = Orders::Press(soldier.actor->combatController);
 			if (pressed == Orders::Pressed::kNothing) {
 				continue;
