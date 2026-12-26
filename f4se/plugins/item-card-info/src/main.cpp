@@ -23,9 +23,10 @@ namespace
 
 	ModCredits::Table credits;  // filled once, before any save loads
 
-	FireRate::Table fireRates;  // filled once, before any save loads
-	std::uint32_t   fireRateCalls = 0;
-	std::uint32_t   attachmentCalls = 0;
+	FireRate::Table         fireRates;      // filled once, before any save loads
+	FireRate::AutomaticGuns automaticGuns;  // likewise
+	std::uint32_t           fireRateCalls = 0;
+	std::uint32_t           attachmentCalls = 0;
 
 	// Null without WeaponStrength.
 	WeaponStrength::Function strengthNeeded{ nullptr };
@@ -352,11 +353,15 @@ namespace
 			const RE::TESObjectWEAP::InstanceData& data = a_instance ? *a_instance : a_gun->weaponData;
 			// The game counts these by their reload or bolt instead.
 			const bool oneByOne = data.ammoCapacity == 1 || data.flags.any(Flag::kChargingReload, Flag::kBoltAction);
-			if (data.type.get() != RE::WEAPON_TYPE::kGun || !data.flags.any(Flag::kAutomatic) || oneByOne || !(data.speed > 0.0f)) {
+			// A gun's fire rate is its own, and receivers only enable fire modes. So it stays the same with a semi-auto
+			// receiver, and when SelectFire clears the flag.
+			const bool automatic = data.flags.any(Flag::kAutomatic) || automaticGuns.Contains(a_gun->GetFormID());
+			if (data.type.get() != RE::WEAPON_TYPE::kGun || !automatic || oneByOne || !(data.speed > 0.0f)) {
 				return shown;
 			}
 			// The game divides 20 shots by the length of the firing animation. It looks that up for each combination
 			// of parts, and when it finds none it keeps the length meant for semi-auto, so the rate is 3.3 times too high.
+			// For semi-auto it divides one shot by the attack time in the gun's record. Both come from this one function.
 			static REL::Relocation<decltype(&Hook)> shotsPerSecond{ REL::ID(752116) };
 			const float                             assumed = shotsPerSecond(a_gun, a_instance);
 			return assumed > 0.0f ? shown * (fireRates.Of(a_gun->GetFormID()) * data.speed / assumed) : shown;
@@ -606,6 +611,12 @@ namespace
 			return;
 		}
 		fireRates.Load(file, [&a_data](const std::string& a_plugin) { return FirstID(a_data, a_plugin); });
+		if (std::ifstream guns(FireRate::AUTOMATIC_GUNS_PATH); guns) {
+			automaticGuns.Load(guns, [&a_data](const std::string& a_plugin) { return FirstID(a_data, a_plugin); });
+			REX::INFO("{} guns show their automatic fire rate with any receiver", automaticGuns.Size());
+		} else {
+			REX::WARN("{} is missing, so a semi-auto receiver changes the fire rate shown", FireRate::AUTOMATIC_GUNS_PATH);
+		}
 		REX::INFO("fire rate known for {} automatic guns, corrected in {} of 8 places", fireRates.Size(), fireRateCalls);
 	}
 
