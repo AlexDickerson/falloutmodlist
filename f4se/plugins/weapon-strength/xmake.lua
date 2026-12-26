@@ -1,5 +1,5 @@
 target("WeaponStrength", function()
-    set_version("0.3.0")
+    set_version("0.4.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "WeaponStrength",
