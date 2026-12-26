@@ -175,8 +175,17 @@ namespace
 			return camera;
 		}
 
+		// On the way to the main menu and before every load. A new game keeps this camera.
+		static std::uint64_t Reset(std::uint64_t a_1, std::uint64_t a_2, std::uint64_t a_3, std::uint64_t a_4)
+		{
+			const auto result = reset(a_1, a_2, a_3, a_4);
+			Set(RE::PlayerCamera::GetSingleton());
+			return result;
+		}
+
 		static inline float degrees{ 0.0f };
 		static inline RE::PlayerCamera* (*make)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t){ nullptr };
+		static inline std::uint64_t (*reset)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t){ nullptr };
 	};
 }
 
@@ -244,7 +253,10 @@ bool Fixes::InteriorFog()
 
 bool Fixes::GunView()
 {
-	if (!Patch::Call(REL::ID(129780).address() + 0xC8B, GunCamera::Make, GunCamera::make)) {
+	const auto make = REL::ID(129780).address() + 0xC8B;
+	const auto reset = REL::ID(646339).address() + 0x772;
+	if (!Patch::Matches(make, { 0xE8 }) || !Patch::Matches(reset, { 0xE8 }) ||
+		!Patch::Call(make, GunCamera::Make, GunCamera::make) || !Patch::Call(reset, GunCamera::Reset, GunCamera::reset)) {
 		return false;
 	}
 	GunCamera::degrees = static_cast<float>(std::clamp(Settings::Read("View", "iGun", 80), 40, 120));

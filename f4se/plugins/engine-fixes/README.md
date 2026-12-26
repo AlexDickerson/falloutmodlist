@@ -27,7 +27,7 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 - **Stray hits:** the limits are the game settings `iFriendHitCombatAllowed` (3) and `iFriendHitNonCombatAllowed` (0). So outside a fight, one hit still makes an enemy.
 - **Silent player:** the line gets the path of a voice file that doesn't exist, which the game handles like a mod without voices.
 - **Carry weight:** FallUI keeps its number where the game can't reach it, so the plugin writes over the text each time FallUI has drawn it.
-- **Field of view:** the room uses `fDefault1stPersonFOV` in first person and `fDefaultWorldFOV` in third, both under `[Display]` in `Fallout4.ini`, so both have to be set there (110 in this list). The game starts the gun with the first of them too, and a save brings its own number. The plugin sets the gun's when the camera is made and after every load. The console commands `fov` and `setini` change it until the next load.
+- **Field of view:** the room uses `fDefault1stPersonFOV` in first person and `fDefaultWorldFOV` in third, both under `[Display]` in `Fallout4.ini`, so both have to be set there (110 in this list). The game starts the gun with the first of them too, and a save brings its own number. The plugin sets the gun's when the camera is made, when the game resets it on the way to the main menu, and after every load. The console commands `fov` and `setini` change it until the next load.
 
 ## Credit
 
