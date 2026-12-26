@@ -350,8 +350,15 @@ namespace
 		const auto menu = Menu();
 		const auto numbers = Numbers(a_text);
 		if (menu && !Barter() && numbers.size() == 1 && numbers[0] < rows.size()) {
-			const auto& row = rows[numbers[0]];
+			const auto row = rows[numbers[0]];
 			if (const auto index = Find(*menu, row)) {
+				// Asked here as well, because the first test in the game equipped a gun without the slots being asked.
+				const auto entry = row.container ? nullptr : menu->GetInventoryItemByListIndex(false, *index);
+				const auto item = entry && !entry->stackIndex.empty() ? RE::BGSInventoryInterface::GetSingleton()->RequestInventoryItem(entry->invHandle.id) : nullptr;
+				if (const auto reason = item ? panel.refuses(*item, entry->stackIndex[0]) : nullptr) {
+					panel.prisma->InteropCall(panel.view(), "showRefusal", reason);
+					return;
+				}
 				REX::INFO("transfer: equip {:08X}, row {}", row.object->GetFormID(), *index);
 				menu->ToggleItemEquipped(*index, row.container);
 			}

@@ -18,6 +18,7 @@ namespace Transfer
 		void (*close)();                                  // closes the panel's own pages
 		std::string (*place)(const RE::PlayerCharacter&);  // the name of the place the player is at
 		std::array<std::uint8_t, 3> (*color)();           // the HUD's
+		const char* (*refuses)(const RE::BGSInventoryItem&, std::uint32_t a_stackID);  // why the player can't equip a stack, or null
 	};
 
 	// Once, after the game has loaded its data.

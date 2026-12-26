@@ -187,6 +187,43 @@ namespace
 		}
 	}
 
+	// Whether the player may equip a weapon that isn't equipped yet. Outside combat it takes a free slot. Returns the
+	// reason if there is none, for the screen.
+	const char* AskSlots(RE::PlayerCharacter& a_player, const RE::TESObjectWEAP& a_weapon, const RE::TBO_InstanceData* a_instance, const RE::ExtraDataList* a_extra)
+	{
+		const auto             kind = SlotKind(a_weapon, a_instance, a_extra);
+		const auto             id = Identify(a_weapon, a_extra);
+		const std::scoped_lock lock{ slotsLock };
+		TidySlots(a_player);
+		const bool  combat = a_player.IsInCombat();
+		const char* reason = nullptr;
+		switch (loadout.Use(id, kind, combat)) {
+		case Slots::Answer::kInSlot:
+			REX::INFO("equip {:08X} allowed{}: it has a slot", id.form, combat ? " in combat" : "");
+			return nullptr;
+		case Slots::Answer::kCombat:
+			reason = "In combat you can only use the weapons in your slots.";
+			break;
+		default:
+			reason = kind == Slots::Kind::kPrimary ? "Both primary slots are taken." :
+			         kind == Slots::Kind::kSidearm ? "Your sidearm slot is taken." :
+			         kind == Slots::Kind::kMelee   ? "Your melee slot is taken." :
+			                                         "Your throwable slot is taken.";
+			break;
+		}
+		REX::INFO("equip {:08X} refused: {}", id.form, reason);
+		return reason;
+	}
+
+	// The same for a stack of the player's in the container menu.
+	const char* AskSlotsFor(const RE::BGSInventoryItem& a_item, std::uint32_t a_stackID)
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		const auto weapon = a_item.object ? a_item.object->As<RE::TESObjectWEAP>() : nullptr;
+		const auto stack = weapon ? a_item.GetStackByID(a_stackID) : nullptr;
+		return !limitOn || !player || !stack || stack->IsEquipped() ? nullptr : AskSlots(*player, *weapon, a_item.GetInstanceData(a_stackID), stack->extra.get());
+	}
+
 	template <class F>
 	bool HookCall(REL::ID a_function, std::ptrdiff_t a_offset, F* a_hook, F*& a_original)
 	{
@@ -222,27 +259,8 @@ namespace
 				return result;  // the same question comes before taking something off
 			}
 
-			const auto kind = SlotKind(*weapon, item->GetInstanceData(a_stackID), stack->extra.get());
-			const auto id = Identify(*weapon, stack->extra.get());
-			const std::scoped_lock lock{ slotsLock };
-			TidySlots(*player);
-			const bool combat = player->IsInCombat();
-			switch (loadout.Use(id, kind, combat)) {
-			case Slots::Answer::kInSlot:
-				REX::INFO("equip {:08X} allowed{}: it has a slot", id.form, combat ? " in combat" : "");
-				return result;
-			case Slots::Answer::kCombat:
-				refusal = "In combat you can only use the weapons in your slots.";
-				break;
-			default:
-				refusal = kind == Slots::Kind::kPrimary ? "Both primary slots are taken." :
-				          kind == Slots::Kind::kSidearm ? "Your sidearm slot is taken." :
-				          kind == Slots::Kind::kMelee   ? "Your melee slot is taken." :
-				                                          "Your throwable slot is taken.";
-				break;
-			}
-			REX::INFO("equip {:08X} refused: {}", id.form, refusal);
-			return NO_SLOT;
+			refusal = AskSlots(*player, *weapon, item->GetInstanceData(a_stackID), stack->extra.get());
+			return refusal ? NO_SLOT : result;
 		}
 
 		static inline Result (*original)(RE::ActorEquipManager*, RE::Actor*, const std::uint32_t&, std::uint32_t){ nullptr };
@@ -1757,7 +1775,7 @@ namespace
 		}
 		LoadSidearms();
 		Items::Start();
-		Transfer::Start({ prisma, []() { return prisma && view && pageReady && prisma->IsValid(view) ? view : PrismaView{ 0 }; }, Close, PlaceName, HudColor },
+		Transfer::Start({ prisma, []() { return prisma && view && pageReady && prisma->IsValid(view) ? view : PrismaView{ 0 }; }, Close, PlaceName, HudColor, AskSlotsFor },
 			REX::W32::GetPrivateProfileIntA("Screens", "bContainers", 1, INI_FILE) != 0, REX::W32::GetPrivateProfileIntA("Screens", "bVendors", 1, INI_FILE) != 0);
 		Bench::Start(*prisma);
 		openRig = RigAPI::RequestOpen();
