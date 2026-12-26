@@ -17,11 +17,11 @@ OWN = 0x01000000
 SLOT = 1 << (59 - 30)
 
 # form, editor ID, name, model on the ground, icon transform, value, weight, then
-# magazine pouches, Stimpaks, consumable pouches, pouches that can be added
+# magazine pouches, Stimpaks, consumable pouches, pouches that can be added, grenades
 RIGS = [
-    (0x800, "IronMan_Rig_Scavenger", "Scavenger's chest rig", "Armor\\Raider04\\HarnessGO.nif", 0x186DDF, 60, 2.0, 4, 2, 1, 1),
-    (0x801, "IronMan_Rig_Patrol", "Patrol chest rig", "Clothes\\Cait\\BandolierGO.nif", 0, 250, 3.0, 6, 3, 2, 2),
-    (0x802, "IronMan_Rig_Assault", "Assault chest rig", "Armor\\RaiderModArmor\\LiteTorsoGO.nif", 0x2490BD, 700, 4.5, 8, 4, 3, 3),
+    (0x800, "IronMan_Rig_Scavenger", "Scavenger's chest rig", "Armor\\Raider04\\HarnessGO.nif", 0x186DDF, 60, 2.0, 4, 2, 1, 1, 2),
+    (0x801, "IronMan_Rig_Patrol", "Patrol chest rig", "Clothes\\Cait\\BandolierGO.nif", 0, 250, 3.0, 6, 3, 2, 2, 3),
+    (0x802, "IronMan_Rig_Assault", "Assault chest rig", "Armor\\RaiderModArmor\\LiteTorsoGO.nif", 0x2490BD, 700, 4.5, 8, 4, 3, 3, 4),
 ]
 POUCH = (0x803, "IronMan_RigPouch", "Rig pouch", "Props\\MilitaryAmmoBag.nif", 0x23EA01, 40, 0.3)
 HUMAN_RACE, TYPE_ARMOR = 0x013746, 0x0F4AE9
@@ -74,7 +74,7 @@ def main():
     path = os.path.join(out, "F4SE", "Plugins", "Rig_Layouts.txt")
     with open(path, "w", newline="\r\n") as f:
         f.write("# What each rig holds. Made by tools/rig/build.py; edits here work too, after a restart of the game.\n"
-                "# plugin|form ID|magazine pouches|Stimpaks|consumable pouches|pouches that can be added (20 at most of each)\n"
+                "# plugin|form ID|magazine pouches|Stimpaks|consumable pouches|pouches that can be added|grenades (20 at most of each)\n"
                 "# Any armor can be a rig. The order is from the simplest to the best: the first is what a new character gets.\n")
         for form, _, _, _, _, _, _, *numbers in RIGS:
             f.write("|".join([PLUGIN, f"{form:06X}", *map(str, numbers)]) + "\n")

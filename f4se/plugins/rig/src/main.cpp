@@ -36,7 +36,9 @@ namespace
 
 	std::atomic_bool inGame{ false };
 	std::atomic_bool limitAid{ true };
+	std::atomic_bool limitGrenades{ true };
 	bool             hooked{ false };
+	bool             throwHooked{ false };
 
 	// What Magazines may ask from any thread, and what a save writes. Never held while calling the game.
 	std::mutex                         mutex;
@@ -65,6 +67,12 @@ namespace
 	std::map<ID, std::uint32_t> ReachNow()
 	{
 		return worn ? Rules::Reach(&worn->layout, &SetupOf(*worn), STIMPAK) : Rules::Reach(nullptr, nullptr, STIMPAK);
+	}
+
+	// Needs the mutex.
+	std::uint32_t GrenadesNow()
+	{
+		return worn ? Rules::Grenades(&worn->layout, &SetupOf(*worn)) : Rules::Grenades(nullptr, nullptr);
 	}
 
 	bool InFight()
@@ -320,6 +328,74 @@ namespace
 		static inline void (*original)(void*){ nullptr };
 	};
 
+	// The grenade or mine that the throw key would throw.
+	const RE::TESObjectWEAP* EquippedGrenade(const RE::Actor& a_player)
+	{
+		const auto process = a_player.currentProcess;
+		if (!process || !process->middleHigh) {
+			return nullptr;
+		}
+		const RE::BSAutoLock lock{ process->middleHigh->equippedItemsLock };
+		for (const auto& equipped : process->middleHigh->equippedItems) {
+			const auto weapon = equipped.item.object ? equipped.item.object->As<RE::TESObjectWEAP>() : nullptr;
+			if (weapon && weapon->IsThrownWeapon()) {
+				return weapon;
+			}
+		}
+		return nullptr;
+	}
+
+	bool MayThrow(RE::PlayerCharacter& a_player)
+	{
+		const auto grenade = limitGrenades && inGame ? EquippedGrenade(a_player) : nullptr;
+		if (!grenade) {
+			return true;
+		}
+		const auto carried = a_player.GetInventoryObjectCount(grenade);
+		bool       allowed = true;
+		bool       rig = false;
+		{
+			const std::scoped_lock lock{ mutex };
+			if (!fight.On()) {
+				return true;
+			}
+			rig = worn != nullptr;
+			allowed = fight.Throw(grenade->GetFormID(), carried);
+		}
+		REX::INFO("throw {:08X} in a fight: {}", grenade->GetFormID(), allowed ? "allowed" : "refused");
+		if (!allowed) {
+			RE::SendHUDMessage::ShowHUDMessage(rig ? "No grenade left on your rig." : "No grenade left in your pockets.", nullptr, false, false);
+		}
+		return allowed;
+	}
+
+	// The key that bashes when pressed and throws when held. After 0.3 seconds it asks whether the player can throw now.
+	struct ThrowKey
+	{
+		static void Hook(RE::MeleeThrowHandler* a_this, const RE::ButtonEvent* a_event)
+		{
+			refused = false;
+			original(a_this, a_event);
+			if (refused) {
+				a_this->buttonHoldDebounce = true;  // or it asks again each frame, and bashes when the key is let go
+			}
+		}
+
+		static bool CanThrow(void* a_controls, std::uint32_t a_action)
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			if (!canThrow(a_controls, a_action)) {
+				return false;
+			}
+			refused = player && !MayThrow(*player);
+			return !refused;
+		}
+
+		static inline bool                             refused{ false };
+		static inline bool (*canThrow)(void*, std::uint32_t){ nullptr };
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
 	// ---- The screen ----
 
 	PRISMA_UI_API::IVPrismaUI11*          prisma{ nullptr };
@@ -331,8 +407,8 @@ namespace
 
 	std::string RigJson(const Rig& a_rig)
 	{
-		return std::format("{{\"id\":{},\"name\":{},\"magazines\":{},\"stimpaks\":{},\"aid\":{},\"extra\":{}}}", a_rig.item->GetFormID(),
-			JsonText(NameOf(*a_rig.item)), a_rig.layout.magazines, a_rig.layout.stimpaks, a_rig.layout.aid, a_rig.layout.extra);
+		return std::format("{{\"id\":{},\"name\":{},\"magazines\":{},\"stimpaks\":{},\"aid\":{},\"extra\":{},\"grenades\":{}}}", a_rig.item->GetFormID(),
+			JsonText(NameOf(*a_rig.item)), a_rig.layout.magazines, a_rig.layout.stimpaks, a_rig.layout.aid, a_rig.layout.extra, a_rig.layout.grenades);
 	}
 
 	// "chem", "food" (and drink) or "other", because chems come first in the list.
@@ -349,10 +425,14 @@ namespace
 		};
 
 		std::string   carriedRigs, carriedAid;
+		std::uint32_t carriedGrenades = 0;
 		std::set<ID>  seen;
 		std::vector<const RE::AlchemyItem*> aidItems;
-		ForEachStack(a_player, [&](std::uint32_t, std::uint32_t a_stackID, const RE::BGSInventoryItem& a_item, const RE::BGSInventoryItem::Stack&) {
+		ForEachStack(a_player, [&](std::uint32_t, std::uint32_t a_stackID, const RE::BGSInventoryItem& a_item, const RE::BGSInventoryItem::Stack& a_stack) {
 			const auto id = a_item.object->GetFormID();
+			if (const auto weapon = a_item.object->As<RE::TESObjectWEAP>(); weapon && weapon->IsThrownWeapon()) {
+				carriedGrenades += a_stack.count;
+			}
 			if (const auto rig = FindRig(id); rig && seen.insert(id).second) {
 				join(carriedRigs, RigJson(*rig));
 			} else if (const auto aid = a_item.object->As<RE::AlchemyItem>(); aid && id != STIMPAK && aid->GetPlayable(a_item.GetInstanceData(a_stackID)) && seen.insert(id).second) {
@@ -413,16 +493,20 @@ namespace
 			join(left, std::format("\"{}\":{}", id, now.Left(id)));
 		}
 
+		const auto grenade = EquippedGrenade(a_player);
 		const auto stimpak = RE::TESForm::GetFormByID<RE::AlchemyItem>(STIMPAK);
 		const auto color = [](const char* a_name, std::int32_t a_default) {
 			const auto setting = RE::GetINISetting(a_name);
 			return std::clamp(setting ? setting->GetInt() : a_default, 0, 255);
 		};
 		return std::format("{{\"color\":[{},{},{}],\"fight\":{},\"limit\":{},\"slots\":{},\"rig\":{},\"rigs\":[{}],\"guns\":[{}],\"pouches\":[{}],"
-						   "\"stimpaks\":{{\"id\":{},\"most\":{},\"carried\":{},\"pouches\":{}}},\"aid\":[{}],\"left\":{{{}}},\"spare\":{},\"added\":{},\"carried\":[{}]}}",
+						   "\"stimpaks\":{{\"id\":{},\"most\":{},\"carried\":{},\"pouches\":{}}},"
+						   "\"grenades\":{{\"most\":{},\"carried\":{},\"pouches\":{},\"left\":{},\"limit\":{},\"name\":{}}},\"aid\":[{}],\"left\":{{{}}},\"spare\":{},\"added\":{},\"carried\":[{}]}}",
 			color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21),
 			now.On(), limitAid && hooked, slots, rig ? RigJson(*rig) : "null", carriedRigs, gunList, magazines,
-			STIMPAK, reach.at(STIMPAK), stimpak ? a_player.GetInventoryObjectCount(stimpak) : 0, setup.stimpakPouches, aid, left,
+			STIMPAK, reach.at(STIMPAK), stimpak ? a_player.GetInventoryObjectCount(stimpak) : 0, setup.stimpakPouches,
+			Rules::Grenades(rig ? &rig->layout : nullptr, rig ? &setup : nullptr), carriedGrenades, setup.grenadePouches, now.GrenadesLeft(),
+			limitGrenades && throwHooked, JsonText(grenade ? NameOf(*grenade) : ""), aid, left,
 			pouchItem ? a_player.GetInventoryObjectCount(pouchItem) : 0, rig ? Rules::Added(rig->layout, setup) : 0, carriedAid);
 	}
 
@@ -508,7 +592,7 @@ namespace
 	{
 		std::array<std::uint32_t, 1> kind;
 		const auto                   player = RE::PlayerCharacter::GetSingleton();
-		if (!player || !pouchItem || !a_text || !ParseNumbers(a_text, kind) || kind[0] > 2 || player->GetInventoryObjectCount(pouchItem) == 0) {
+		if (!player || !pouchItem || !a_text || !ParseNumbers(a_text, kind) || kind[0] > 3 || player->GetInventoryObjectCount(pouchItem) == 0) {
 			return;
 		}
 		bool done = false;
@@ -527,7 +611,7 @@ namespace
 	{
 		std::array<std::uint32_t, 2> values;
 		const auto                   player = RE::PlayerCharacter::GetSingleton();
-		if (!player || !pouchItem || !a_text || !ParseNumbers(a_text, values) || values[0] > 2) {
+		if (!player || !pouchItem || !a_text || !ParseNumbers(a_text, values) || values[0] > 3) {
 			return;
 		}
 		bool done = false;
@@ -641,8 +725,9 @@ namespace
 		const auto index = read("iKey", 4);
 		key = index >= 0 && index < static_cast<std::int32_t>(KEYS.size()) ? KEYS[static_cast<std::size_t>(index)] : 0;
 		limitAid = read("bLimitAid", 1) != 0;
+		limitGrenades = read("bLimitGrenades", 1) != 0;
 		giveRig = read("bGiveRig", 1) != 0;
-		REX::INFO("key {} opens the rig, aid in a fight is {}", key.load(), limitAid ? "limited" : "free");
+		REX::INFO("key {} opens the rig, aid in a fight is {}, grenades are {}", key.load(), limitAid ? "limited" : "free", limitGrenades ? "limited" : "free");
 	}
 
 	void LoadLayouts()
@@ -723,19 +808,26 @@ namespace
 				for (const auto& [id, item] : fight.Items()) {
 					counts[id] = 0;
 				}
+				for (const auto& [id, carried] : fight.Thrown()) {
+					counts[id] = 0;
+				}
 				if (!fight.On()) {
 					counts = ReachNow();
 				}
 			}
 			for (auto& [id, count] : counts) {
-				const auto item = RE::TESForm::GetFormByID<RE::AlchemyItem>(id);
+				const auto form = RE::TESForm::GetFormByID(id);
+				const auto item = form && (form->Is(RE::ENUM_FORM_ID::kALCH) || form->Is(RE::ENUM_FORM_ID::kWEAP)) ? static_cast<const RE::TESBoundObject*>(form) : nullptr;
 				count = item ? a_player.GetInventoryObjectCount(item) : 0;
 			}
 			std::string text;
 			{
 				const std::scoped_lock lock{ mutex };
-				if (!fight.Update(combat, a_delta, ReachNow, [&](ID a_id) { const auto it = counts.find(a_id); return it != counts.end() ? it->second : 0u; })) {
+				if (!fight.Update(combat, a_delta, ReachNow, GrenadesNow(), [&](ID a_id) { const auto it = counts.find(a_id); return it != counts.end() ? it->second : 0u; })) {
 					return;
+				}
+				if (combat) {
+					text = std::format(" {} grenades", fight.GrenadesLeft());
 				}
 				for (const auto& [id, item] : fight.Items()) {
 					text += std::format(" {:08X}: {} of {}", id, item.left, item.carried);
@@ -751,7 +843,7 @@ namespace
 	// ---- Saving ----
 
 	constexpr std::uint32_t RECORD{ 'RIGS' };
-	constexpr std::uint32_t VERSION{ 1 };
+	constexpr std::uint32_t VERSION{ 2 };  // 2 added the grenades
 
 	void Save(const F4SE::SerializationInterface* a_save)
 	{
@@ -766,6 +858,7 @@ namespace
 		for (const auto& [form, setup] : setups) {
 			write(form);
 			write(setup.stimpakPouches);
+			write(setup.grenadePouches);
 			write(setup.magazines.size());
 			for (const auto use : setup.magazines) {
 				write(use);
@@ -782,6 +875,7 @@ namespace
 			write(item.left);
 			write(item.carried);
 		}
+		write(fight.GrenadesLeft());
 	}
 
 	void Revert(const F4SE::SerializationInterface*)
@@ -791,10 +885,10 @@ namespace
 		worn = nullptr;
 		guns = {};
 		given = false;
-		fight.Restore(false, {});
+		fight.Restore(false, {}, 0);
 	}
 
-	void LoadRecord(const F4SE::SerializationInterface* a_save)
+	void LoadRecord(const F4SE::SerializationInterface* a_save, std::uint32_t a_version)
 	{
 		bool       failed = false;
 		const auto read = [&]() {
@@ -819,6 +913,7 @@ namespace
 			const auto   id = form();
 			Rules::Setup setup;
 			setup.stimpakPouches = count();
+			setup.grenadePouches = a_version >= 2 ? count() : 0;
 			setup.magazines.resize(count());
 			for (auto& use : setup.magazines) {
 				use = static_cast<Rules::Use>(read());
@@ -840,11 +935,12 @@ namespace
 			items[id] = { have, read() };
 		}
 		items.erase(0);
+		const auto grenades = a_version >= 2 ? count() : GrenadesNow();
 		if (failed) {
 			REX::ERROR("the saved rigs can't be read completely");
 			return;
 		}
-		fight.Restore(on, std::move(items));
+		fight.Restore(on, std::move(items), grenades);
 		REX::INFO("loaded {} rig setups{}", setups.size(), on ? ", in a fight" : "");
 	}
 
@@ -853,8 +949,8 @@ namespace
 		Revert(a_save);
 		std::uint32_t type = 0, version = 0, length = 0;
 		while (a_save->GetNextRecordInfo(type, version, length)) {
-			if (type == RECORD && version == VERSION) {
-				LoadRecord(a_save);
+			if (type == RECORD && version >= 1 && version <= VERSION) {
+				LoadRecord(a_save, version);
 			}
 		}
 	}
@@ -958,7 +1054,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Rig";
-	a_info->version = 1;
+	a_info->version = 2;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
@@ -978,6 +1074,13 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	         HookCall(REL::ID(160867), 0x469, StatusButton<RADAWAY>::Hook, StatusButton<RADAWAY>::original);
 	if (!hooked) {
 		REX::ERROR("this Fallout4.exe is not laid out as expected, so aid is not limited");
+	}
+
+	throwHooked = HookCall(REL::ID(150410), 0xA8, ThrowKey::CanThrow, ThrowKey::canThrow);
+	if (throwHooked) {
+		ThrowKey::original = REL::Relocation<std::uintptr_t>{ RE::MeleeThrowHandler::VTABLE[0] }.write_vfunc(8, ThrowKey::Hook);
+	} else {
+		REX::ERROR("this Fallout4.exe is not laid out as expected, so grenades are not limited");
 	}
 
 	const auto save = F4SE::GetSerializationInterface();

@@ -1,4 +1,4 @@
-"""The worn rig (plugins/rig): magazines, aid in a fight, and its screen. Needs Magazines 0.5.0 and Field Inventory 0.9.0.
+"""The worn rig (plugins/rig 0.2.0): magazines, aid and grenades in a fight, and its screen. Needs Magazines 0.5.0 and Field Inventory 0.9.0.
 
 python check.py --file extra/rig.py ...
 
@@ -19,6 +19,7 @@ from session import CantTell
 PLUGIN = "IronManRig.esp"
 SCAVENGER, PATROL, POUCH = (PLUGIN, "000800"), (PLUGIN, "000801"), (PLUGIN, "000803")
 STIMPAK, MED_X = ("Fallout4.esm", "023736"), ("Fallout4.esm", "033779")
+FRAG = ("Fallout4.esm", "0E56C2")
 LEFT, UP, RIGHT, DOWN, ESCAPE, E, H = 37, 38, 39, 40, 27, 69, 72
 swap = {"rig": SCAVENGER, "deaf": False, "rest": False}        # what a fault changes
 
@@ -359,6 +360,42 @@ def aid(game, kit):
     return "In a fight, two of five Stimpaks could be used, one at a time. Med-X, a second Stimpak at once and a third one were refused, and afterwards everything works again."
 
 
+@check("rig-grenades", fault=better_rig)
+def grenades(game, kit):
+    """The enemy has 5000 health and the player 20000, so both survive the grenades, which go far over the enemy's head."""
+    outfit(game, (FRAG, 6))
+    frag = game.form(*FRAG)
+    game.run(f"player.equipitem {frag}", "!wait 1.5")
+
+    def throw():
+        before = int(game.number(f"player.getitemcount {frag}"))
+        game.run("!press Melee 1.2", "!wait 4")
+        return before - int(game.number(f"player.getitemcount {frag}"))
+
+    since = length(game)
+    with fight(game):
+        game.run("player.setangle x -45", "!wait 0.3")
+        thrown = [throw() for _ in range(3)]
+        answers = said(game, r"throw [0-9A-F]{8} in a fight: (allowed|refused)", since)
+        game.run("!press Melee 1.2", "!wait 1.6")
+        picture(game, "no-grenade-left")
+        game.run("!press 72", "!wait 1.5")
+        picture(game, "grenades-in-a-fight")
+        keys(game, ESCAPE)
+        game.run("!wait 1")
+    game.run("!wait 7")
+    if not said(game, "fight over", since):
+        raise CantTell("the fight didn't end after the enemy was gone")
+    after = throw()
+    if not thrown[0]:
+        raise CantTell(f"no grenade was thrown at all, and Rig logged {answers or 'no question'}")
+    if thrown != [1, 1, 0] or answers != ["allowed", "allowed", "refused"]:
+        raise Wrong(f"The Scavenger's chest rig holds two grenades, but holding the throw key three times in a fight threw {thrown}, and Rig answered {answers}.")
+    if after != 1:
+        raise Wrong(f"After the fight, the throw key threw {after} grenades instead of 1.")
+    return "In a fight, two of six grenades could be thrown and the third was refused once. After the fight the next one could be thrown."
+
+
 @check("rig-screen", fault=deaf_page)
 @alone
 def the_screen(game, kit):
@@ -370,7 +407,7 @@ def the_screen(game, kit):
     try:
         first = screen(game)
         picture(game, "screen")
-        press(*[LEFT] * 9, RIGHT, RIGHT, DOWN, E)       # past the rig and the Stimpaks to the consumable pouch: Med-X
+        press(*[LEFT] * 9, RIGHT, RIGHT, RIGHT, DOWN, E)        # past the rig, the Stimpaks and the grenades to the consumable pouch: Med-X
         picture(game, "consumable")
         press(RIGHT, DOWN, E)                   # the first magazine pouch: primary 2
         press(RIGHT, RIGHT, RIGHT, RIGHT, E)    # the free place: a magazine pouch
@@ -394,7 +431,7 @@ def the_screen(game, kit):
     game.reload()
     game.run("!press 72", "!wait 1.5")
     saved = screen(game)
-    press(*[LEFT] * 9, RIGHT, RIGHT, UP, E, RIGHT, UP, E)       # as it was
+    press(*[LEFT] * 9, RIGHT, RIGHT, RIGHT, UP, E, RIGHT, UP, E)       # as it was
     keys(game, ESCAPE)
     game.run("!wait 1")
     if saved["pouches"] != "2,1,2,3" or "Med-X" not in saved["aid"]:
