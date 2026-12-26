@@ -55,10 +55,18 @@ namespace
 	Rule heavyRule;  // heavy weapons need power armor
 	Rule smallRule;  // small guns can't be used in it
 
+	// How much of the player's Sneak skill counts in power armor.
+	std::atomic<float> sneakInArmor{ 0.5f };
+
 	void LoadSettings()
 	{
 		heavyRule.Load("Restrict");
 		smallRule.Load("SmallGuns");
+
+		const auto shipped = REX::W32::GetPrivateProfileIntA("Sneaking", "iPercent", 50, ".\\Data\\MCM\\Config\\PowerArmorWeapons\\settings.ini");
+		const auto percent = REX::W32::GetPrivateProfileIntA("Sneaking", "iPercent", static_cast<std::int32_t>(shipped), ".\\Data\\MCM\\Settings\\PowerArmorWeapons.ini");
+		sneakInArmor = static_cast<float>(std::clamp<std::int64_t>(percent, 0, 100)) / 100.0f;
+		REX::INFO("sneaking in power armor: {:g} of the skill", sneakInArmor.load());
 	}
 
 	bool IsRestricted(const RE::TESForm* a_form)
@@ -342,6 +350,61 @@ namespace
 		}
 	};
 
+	// Power armor is loud. Each time somebody looks for the player, the game puts together the player's Sneak skill and lets
+	// perks change it. This comes right after the perks.
+	struct SneakSkill
+	{
+		// Can run on several threads at once.
+		static void Hook(RE::BGSEntryPoint::ENTRY_POINT a_entry, RE::Actor* a_sneaker, void* a_observer, float* a_skill)
+		{
+			original(a_entry, a_sneaker, a_observer, a_skill);
+			if (a_sneaker && a_sneaker == RE::PlayerCharacter::GetSingleton()) {
+				*a_skill *= scale;
+			}
+		}
+
+		// Main thread. Works out what the player wears.
+		static void Refresh(const RE::PlayerCharacter& a_player)
+		{
+			const bool  clumsy = RE::PowerArmor::ActorInPowerArmor(a_player) && !HasStealthBoy(a_player);
+			const float now = clumsy ? sneakInArmor.load() : 1.0f;
+			if (scale.exchange(now) != now) {
+				REX::INFO("the player's Sneak skill counts x{:g}", now);
+			}
+		}
+
+		// The upgrade for the torso brings this keyword along.
+		static bool HasStealthBoy(const RE::PlayerCharacter& a_player)
+		{
+			constexpr RE::TESFormID STEALTH_BOY{ 0x238430 };  // dn_HasMisc_StealthBoy in Fallout4.esm
+
+			const auto inventory = a_player.inventoryList;
+			if (!inventory) {
+				return false;
+			}
+			const RE::BSAutoReadLock lock{ inventory->rwLock };
+			return std::ranges::any_of(inventory->data, [](const auto& a_item) {
+				if (!a_item.object || !a_item.object->Is(RE::ENUM_FORM_ID::kARMO)) {
+					return false;
+				}
+				std::uint32_t id = 0;
+				for (auto stack = a_item.stackData.get(); stack; stack = stack->nextStack.get(), ++id) {
+					if (!stack->IsEquipped()) {
+						continue;
+					}
+					const auto instance = static_cast<const RE::TESObjectARMO::InstanceData*>(a_item.GetInstanceData(id));
+					if (instance && instance->keywords && instance->keywords->HasKeywordID(STEALTH_BOY)) {
+						return true;
+					}
+				}
+				return false;
+			});
+		}
+
+		static inline std::atomic<float> scale{ 1.0f };
+		static inline void (*original)(RE::BGSEntryPoint::ENTRY_POINT, RE::Actor*, void*, float*){ nullptr };
+	};
+
 	// Runs every frame while the game isn't paused, and rechecks the watched actors twice a second.
 	struct PlayerUpdate
 	{
@@ -351,9 +414,12 @@ namespace
 
 			using Clock = std::chrono::steady_clock;
 			static Clock::time_point next;
-			if (const auto now = Clock::now(); isWatching && now >= next) {
+			if (const auto now = Clock::now(); now >= next) {
 				next = now + std::chrono::milliseconds(500);
-				F4SE::GetTaskInterface()->AddTask(CheckWatched);
+				SneakSkill::Refresh(*a_player);
+				if (isWatching) {
+					F4SE::GetTaskInterface()->AddTask(CheckWatched);
+				}
 			}
 		}
 
@@ -456,7 +522,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 128 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 192 });
 
 	// All callers in 1.10.163, checked against its disassembly. CanEquip: the equip toggle and the
 	// container menu's equip button. The other five: every place combat AI compares its weapons.
@@ -472,6 +538,10 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		REX::INFO("equip and combat hooks are in");
 	} else {
 		REX::ERROR("this Fallout4.exe is not laid out as expected, so some checks are missing");
+	}
+	// Where detection gathers what it knows about the one it looks for.
+	if (!HookCall(REL::ID(421115), 0x6B2, SneakSkill::Hook, SneakSkill::original)) {
+		REX::ERROR("power armor doesn't make sneaking harder");
 	}
 	PlayerUpdate::Install();
 	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
