@@ -35,7 +35,10 @@
 
   // ---- the gun's numbers, and what the chosen part does to them
   function facts(gun) {
-    return Items.numbers(gun).concat(gun.extra || [], [["Weight", Items.num(gun.weight)], ["Value", gun.value]]);
+    return Items.numbers(gun).concat(gun.extra || [], [["Weight", Items.num(gun.weight)], ["Value", gun.value]]).map(function (r) {
+      var strength = /^Strength (\d+)$/.exec(r[1]);
+      return strength ? ["Strength", strength[1]] : r;
+    });
   }
   function difference(before, after) {
     var a = /^(-?[\d.]+)(.*)$/.exec(before), b = /^(-?[\d.]+)(.*)$/.exec(after);
@@ -50,6 +53,8 @@
   function numbers() {
     var then = inMods && data.then && data.mods[at] && !data.mods[at].fitted ? facts(data.then) : null, now = facts(data.now);
     var line = function (label, value, change) {
+      // Long texts, such as the ammo, take the room of the change if there is none.
+      if (!change && String(value).length > 8) return '<div class="kv long"><span>' + esc(label) + "</span><b>" + esc(value) + "</b></div>";
       return '<div class="kv"><span>' + esc(label) + "</span><b>" + esc(value) + "</b><i" + (worse(label, change) ? ' class="worse"' : "") + ">" + esc(change) + "</i></div>";
     };
     var find = function (list, label) { return list.filter(function (r) { return r[0] === label; })[0]; };

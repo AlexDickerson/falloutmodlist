@@ -6,6 +6,7 @@
 .board{position:absolute;left:0;right:0;bottom:0;height:25.6rem;display:flex;gap:1.5rem}
 .board .stats{position:static;flex:0 0 18.6rem;padding-top:.95rem;overflow:hidden}
 .board .stats b{flex:0 0 5.6rem;white-space:nowrap;overflow:hidden}.board .stats i{flex-basis:4.7rem}
+.board .stats .long b{flex:0 0 10.44rem;text-overflow:ellipsis}
 .board .stats span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #slots{flex:0 0 23rem}#mods{flex:1}#needs{flex:0 0 16.6rem}
 .slotline{position:relative;display:grid;grid-template-columns:7.6rem 1fr;gap:.5rem;width:100%;padding:.3rem .7rem;font-size:1.2rem}
