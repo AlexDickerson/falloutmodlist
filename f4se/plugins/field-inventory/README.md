@@ -36,8 +36,9 @@ There is no list of guns or parts. What a part is comes from its name and that o
 
 You can use two primaries, a sidearm, a small melee weapon and a throwable. Everything else in the backpack is loot, limited only by weight. `bLimit=0` in the ini turns the limit off.
 
-- **In the panel**, E draws a weapon and gives it a slot. If all its slots are taken, the weapon in hand gives way, or else the first slot does. **1** and **2** put a gun in that primary slot without drawing it, and **X** empties a slot.
+- **In the panel**, E draws a weapon and gives it a slot. If all its slots are taken, the weapon in hand gives way, or else the first slot does. **2** and **3** put a gun in primary slot 1 or 2 without drawing it (the slots' own keys, see below), and **X** empties a slot.
 - **The Pip-Boy, quick keys and containers** can only equip what has a slot. Outside combat, a weapon takes a free slot by itself; when there is none, the game says so and equips nothing.
+- **Weapon keys:** in the game, **1** draws the sidearm, **2** and **3** the primaries and **4** the melee weapon. The same key again puts it away, except during a reload. MCM changes them. A favorite on one of these keys gives way; the other favorites work as before. With `bLimit=0` there are no slots, so all keys go to the favorites again.
 - **In combat** the slots are locked. Weapons in them can be drawn and put away, others can't be used.
 - **Sidearms** are flagged one by one, with the keyword `IronMan_Sidearm` (000900 in `WeaponBalance.esp`). While that record is missing, `F4SE/Plugins/FieldInventory_Sidearms.txt` is used instead. A full-auto receiver or a rifle stock turns a sidearm into a primary.
 - **Every other gun and two-handed melee weapon** is a primary.
@@ -55,6 +56,7 @@ The DLL lists each stack in the player's inventory as one row and sends the rows
 | 332489 + 17A | In there, the question whether the item may be equipped. The slot rules answer here. Power Armor Weapons hooks the same call, and each passes the question on to the other |
 | 332489 + 1CF | In there, the general "can't equip" message, replaced by ours when a slot is the reason |
 | 181358 + 23F | `PipboyHandler::OnButtonEvent`, where it opens the Pip-Boy after a short press. The panel opens here instead. Terminals, holotapes and scripts don't come through here |
+| 892289 | `FavoritesManager`'s vtable for key presses. Function 1 decides whether a favorite may be used now (not in menus, scenes or while controls are off), function 8 uses it. The weapon keys go through both |
 | 311743 | Drop part of a stack, as the Pip-Boy's drop command (932935) does. It refuses quest items and keys with the game's messages |
 | 1178971 | `PipboyDataManager`, the data behind the Pip-Boy's pages, once made for the phone app too. Status, Quests and Radio read it (`src/PipboyData.h`) |
 | 306798 | Follow a quest or stop, by form ID, instance and type, as the phone app's command does |
