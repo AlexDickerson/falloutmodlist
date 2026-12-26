@@ -10,12 +10,14 @@
 #include <vector>
 
 // Break contact: the player got away. Pairs check the rooms around the place where they were lost, nearest first, and
-// the first room from two sides at once. No game code. Meters and seconds.
+// the first room from two sides at once. After somebody found a body they first hold the doorways around it, one each.
+// No game code. Meters and seconds.
 struct SweepRoom
 {
 	std::vector<Squad::Vec> doorways;  // where to stand just outside each
 	std::vector<Squad::Vec> looks;     // together they show the whole room
 	float                   walk{ 0.0f };  // from where the player was lost
+	std::vector<Squad::Vec> middles;   // of the same doorways
 };
 
 class Sweep
@@ -25,12 +27,17 @@ public:
 	{
 		float reached{ 1.6f };
 		float look{ 1.0f };        // stays this long at each place
-		float stepLimit{ 15.0f };  // gives up on a place it can't get to
+		float stepLimit{ 15.0f };  // gives up on a place it can't get to, but not while it is still moving
+		float stepMost{ 40.0f };
+		float stuck{ 8.0f };       // a squad that never saw the player stops and looks around for up to this long
+		float hold{ 0.0f };        // everyone holds a doorway this long before they check the rooms
+		float holdWalk{ 20.0f };   // nobody goes farther for that
 	};
 
 	enum class Job
 	{
 		kFree,
+		kHold,  // room is the number of the doorway
 		kApproach,
 		kLook
 	};
@@ -59,6 +66,13 @@ public:
 		for (const auto& soldier : a_soldiers) {
 			at[soldier.id] = soldier.at;
 			orders[soldier.id] = { Job::kFree, soldier.at };
+		}
+		if (!begun) {
+			begun = a_now;
+		}
+		if (a_now - *begun < settings.hold) {
+			HoldDoorways(at, orders, a_walk);
+			return orders;
 		}
 		for (auto& team : teams) {
 			std::erase_if(team.members, [&](int a_id) { return !at.contains(a_id); });
@@ -105,10 +119,52 @@ private:
 		int              doorway{ 0 };
 		std::size_t      step{ 0 };  // 0 for the doorway, then the places to look from
 		float            since{ 0.0f };
+		Squad::Vec       passed;       // where the first of them was, a meter ago
+		float            moved{ 0.0f };  // and when
 		std::optional<float> there;
 	};
 
 	static float Distance(const Squad::Vec& a_a, const Squad::Vec& a_b) { return std::hypot(a_a.x - a_b.x, a_a.y - a_b.y); }
+
+	// One each, the shortest way first. They keep it, and whoever joins later takes one that is left.
+	template <class F>
+	void HoldDoorways(const std::map<int, Squad::Vec>& a_at, std::map<int, Order>& a_orders, F a_walk)
+	{
+		if (doorways.empty()) {
+			constexpr float SAME{ 1.0f };  // a doorway between two rooms belongs to both
+			for (const auto& room : rooms) {
+				for (std::size_t i = 0; i < room.middles.size(); ++i) {
+					if (std::ranges::none_of(doorways, [&](const auto& a_other) { return Distance(a_other.first, room.middles[i]) < SAME; })) {
+						doorways.push_back({ room.middles[i], room.doorways[i] });
+					}
+				}
+			}
+		}
+		std::erase_if(holders, [&](const auto& a_holder) { return !a_at.contains(a_holder.second); });
+		while (true) {
+			float shortest = settings.holdWalk;
+			int   who = 0, which = -1;
+			for (const auto& [id, at] : a_at) {
+				if (std::ranges::any_of(holders, [&](const auto& a_holder) { return a_holder.second == id; })) {
+					continue;
+				}
+				for (int i = 0; i < static_cast<int>(doorways.size()); ++i) {
+					if (const float walk = holders.contains(i) ? shortest : a_walk(at, doorways[i].second); walk < shortest) {
+						shortest = walk;
+						who = id;
+						which = i;
+					}
+				}
+			}
+			if (which < 0) {
+				break;
+			}
+			holders[which] = who;
+		}
+		for (const auto& [which, who] : holders) {
+			a_orders[who] = { Job::kHold, doorways[which].second, which };
+		}
+	}
 
 	// Whoever is alone joins the nearest one who is alone, or else the nearest pair.
 	void PairUp(const std::map<int, Squad::Vec>& a_at)
@@ -161,9 +217,15 @@ private:
 		if (!a_team.there && Distance(a_lead, place) <= settings.reached) {
 			a_team.there = a_now;
 		}
+		if (Distance(a_lead, a_team.passed) > 1.0f) {
+			a_team.passed = a_lead;
+			a_team.moved = a_now;
+		}
+		const float trying = a_now - a_team.since;
+		const bool  givesUp = trying >= settings.stepMost || (trying >= settings.stepLimit && a_now - a_team.moved >= settings.stuck);
 		// Nobody waits in a doorway, except for the pair at the other one of the first room.
 		const float stay = a_team.step == 0 ? (visits[a_team.room] > 1 && !OthersReady(a_team) ? 4.0f : 0.0f) : settings.look;
-		if ((a_team.there && a_now - *a_team.there >= stay) || a_now - a_team.since >= settings.stepLimit) {
+		if ((a_team.there && a_now - *a_team.there >= stay) || givesUp) {
 			a_team.there.reset();
 			a_team.since = a_now;
 			if (++a_team.step > room.looks.size()) {
@@ -231,4 +293,7 @@ private:
 	std::vector<bool> checked;
 	int               first{ 0 };  // so many pairs go to the first room
 	int               started{ 0 };
+	std::optional<float>                           begun;
+	std::vector<std::pair<Squad::Vec, Squad::Vec>> doorways;  // the middle, and where to stand
+	std::map<int, int>                             holders;   // by doorway
 };

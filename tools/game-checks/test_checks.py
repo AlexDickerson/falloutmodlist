@@ -18,6 +18,8 @@ KIT = [{"plugin": "mwiim4.esp", "id": "000001", "label": "M4A1"}, {"plugin": "Fa
 class FakeSlots:
     """Plays the part of game-slots and of the game behind it."""
 
+    changes = None
+
     def __init__(self, tmp):
         self.c = {"logs": tmp, "manager": tmp / "MO" / "ModOrganizer.exe", "profile": "AI Tests"}
         self.folder = tmp / "slots" / "game"
@@ -48,6 +50,7 @@ class FakeSlots:
     def stop(self, claim, out): pass
     def release(self, claim): self.released.append(claim)
     def slot(self, claim, copy): return copy
+    def own_folder(self, slot): return self.folder / "own" / f"slot-{slot}"
     def copy(self, slot): return self.tmp / "copy-1"
     def send(self, claim, lines, copy, seconds):
         return {"error": "", "results": [{"error": "", "output": str(self.answer(line))} for line in lines]}
@@ -229,6 +232,27 @@ def test_nothing_is_saved_in_a_profile_without_its_own_saves(fake):
     assert fake.saved is None
 
 
+def test_a_copy_with_its_own_list_has_its_own_saves(fake):
+    fake.changes = {}
+    fake.profile = fake.folder / "own" / "slot-1" / "files" / "profile"
+    (fake.profile / "saves").mkdir(parents=True)
+    session.Game(fake, "c1", 0).reload(sleep=lambda _: None)
+    assert fake.saved
+
+
+def test_without_the_ui_only_its_absence_is_forgiven(fake):
+    fake.c["ui_mods"] = ["PrismaUI F4"]
+    fake.write(checks.OURS[0], "PrismaUI is missing or older than this needs, so the rig screen is off", "E")
+    game, plain = session.Game(fake, "c1", 0), next(c for c in checks.CHECKS if c.id == "plugins")
+    with pytest.raises(checks.Wrong):
+        plain.run(game, KIT)
+    fake.changes = {"without": ["PrismaUI F4"]}
+    plain.run(game, KIT)
+    fake.write(checks.OURS[0], "something else", "E")
+    with pytest.raises(checks.Wrong):
+        plain.run(game, KIT)
+
+
 def test_a_load_that_does_nothing_is_noticed(fake):
     fake.loads = False
     game = session.Game(fake, "c1", 0)
@@ -289,7 +313,14 @@ def test_the_extra_files_load(my_file):
     before = list(checks.CHECKS)
     for file in (check.Path(check.__file__).parent / "extra").glob("*.py"):
         assert check.load_file(file)
-        checks.CHECKS[:] = before       # some of them import another one
+        checks.CHECKS[:] = before
+
+
+def test_a_file_that_borrows_from_another(my_file):
+    extra = check.Path(check.__file__).parent / "extra"
+    assert check.load_file(extra / "power_armor_reloads.py") == ["tac-reload-pa-big"]
+    assert "small-guns-in-power-armor" in check.load_file(extra / "power_armor_guns.py")
+    assert "tac-reload-mp5" in check.load_file(extra / "parts_and_reloads.py")
 
 
 def test_the_series_of_pictures(my_file):
