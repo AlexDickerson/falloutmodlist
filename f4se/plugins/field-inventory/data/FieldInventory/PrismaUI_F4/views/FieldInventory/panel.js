@@ -244,6 +244,10 @@
     if (dropping) $("#many").textContent = dropping + " / " + i.count;
   }
 
+  // The key that puts a gun in a primary slot is the one that draws from it in the game. Without one it is 2 or 3 here.
+  function slotKey(n) { return data.slotKeys && data.slotKeys[n] || 50 + n; }
+  function keyName(code) { return { 189: "-", 187: "=", 20: "Caps", 192: "`", 164: "Alt" }[code] || String.fromCharCode(code); }
+
   function inSlot(i) { return !!i && data.slots.indexOf(i.row) >= 0; }
 
   // After an equip the game may merge or split stacks, so the row numbers change. Keep the same item selected.
@@ -259,6 +263,8 @@
     data.items.forEach(function (i, n) { i.row = n; });
     document.documentElement.style.setProperty("--g", data.color.join(","));
     $("#keys [data-act=rig]").style.display = data.rig ? "" : "none";
+    $("#keys [data-act=primary1] b").textContent = keyName(slotKey(0));
+    $("#keys [data-act=primary2] b").textContent = keyName(slotKey(1));
     var next = old && sameItem(old), rest = visible();
     if (!next || next.quest) dropping = 0;
     else dropping = Math.min(dropping, next.count);
@@ -753,7 +759,7 @@
       }
       return;
     }
-    var key = { 27: "close", 9: "close", 122: "close", 69: "equip", 13: "equip", 82: "drop", 83: "sort", 80: "pipboy", 72: "rig", 49: "primary1", 50: "primary2", 88: "unslot" }[e.keyCode];
+    var key = { 27: "close", 9: "close", 122: "close", 69: "equip", 13: "equip", 82: "drop", 83: "sort", 80: "pipboy", 72: "rig", 88: "unslot" }[e.keyCode] || ["primary1", "primary2"][[0, 1].map(slotKey).indexOf(e.keyCode)];
     if (key) { e.preventDefault(); if (!e.repeat) actions[key](); }
     else if (e.keyCode === 38 || e.keyCode === 40) { e.preventDefault(); step(e.keyCode === 38 ? -1 : 1); }
   });
