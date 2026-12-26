@@ -7,23 +7,29 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 - **Tab** opens it, and Escape or Tab closes it. This is whatever key the game's controls have for the Pip-Boy. Holding it still switches the light. On a gamepad the button keeps opening the Pip-Boy, because the panel has no gamepad controls.
 - **P** opens the Pip-Boy, also from the panel. The game's own shortcuts to the map, quests and so on still work. From the panel the DLL presses the Pip-Boy key for the game once the game runs again. If the Pip-Boy sticks while opening, it is called off after four seconds and the controls come back. MCM has a page to change the key or to give Tab back to the Pip-Boy.
 - **F11** opens and closes it too. The game is paused while it is open. Change this key in `F4SE/Plugins/FieldInventory.ini`, which is read when the game starts.
+- Empty slots show a faint picture of a model: an AR-15, an AK, an M9, a combat knife, combat armor, fatigues and a frag grenade. The DLL draws them from the installed files (`src/Ghost.h`), and the list is `GHOSTS` in `models.js`. If a model isn't installed, the slot keeps a plain drawing.
 - The item under the mouse is selected, in the list and in the equipment slots. The arrow keys work too.
 - **E**, Enter or a double click equips or takes off the selected weapon or armor, and uses aid. The card shows what an aid item would do to you now. Notes and holotapes need the Pip-Boy.
-- **Left and right** switch between the pages Inventory, Status, Quests, Map and Radio, and so does a click on their names. E follows a quest or stops following it, and turns a radio station on or off. Notes and the local map still need the Pip-Boy.
-- **On the map**, drag to move and use the wheel to zoom. Filled dots are places you have visited, squares your settlements, tilted squares quests. E travels to the chosen place, after asking once more. M puts your marker under the mouse, or takes it away when the mouse is on it. The game's own rules for fast travel apply.
+- **Left and right** switch between the tabs Inventory, Status, Data, Map and Radio, and so does a click on their names. **Q** goes through the tabs inside one: Gear, Attachments and Rig in the inventory, Quests, Workshops and Stats in Data. E follows a quest or stops following it, shows a workshop on the map, and turns a radio station on or off. Notes and the local map still need the Pip-Boy.
+- **On the map**, drag to move and use the wheel to zoom. The arrow keys go from place to place, the nearest first. Filled icons are places you have visited, outlined ones are not visited yet, tilted squares are quests. E travels to the chosen place, after asking once more. M puts your marker under the mouse, or takes it away when the mouse is on it. The game's own rules for fast travel apply.
 - **Inside a building**, the map page shows a floor plan with the ways out. L switches to the world map and back. It is drawn from the navmesh (`src/FloorPlan.h`), so it shows where people can walk. Only the parts you have been to are there (`src/Explored.h`): what is within 11 meters on foot of where you walked, up to closed doors. Dashes mark where it goes on. This follows the save game, and starts with version 0.8.0: buildings you explored before that start empty. Floors above and below yours are dimmer.
 - **R** drops an item. For a stack it asks how many: left and right change that by 1, up and down by 10, A takes all. Quest items and keys can't be dropped.
 - When the game or one of our plugins refuses to equip or use something, the panel shows why at the top.
-- **H** closes the panel and opens the [rig](../rig) screen, if that plugin is installed.
+- **H**, or the tab Rig, shows the [rig](../rig), if that plugin is installed: left and right go from pouch to pouch, up and down through what can go into it, E chooses, R takes an added pouch off. The rig plugin keeps the rules (`Rig_State` and `Rig_Command`). A version without those opens its own screen instead.
+- The panel looks like a handheld device (`panel.css`, `frame.png`). The Vault Boys and the map's icons are not part of this plugin: the DLL sends the game's own interface files, and `swf.js` reads the drawings out of them. So a mod that replaces those files changes them here too, and a file it can't read is left out.
 - Damage and armor are the item's own numbers, attachments included, without perks. A gun's damage includes its standard round, not one picked with AmmoSwitch. Energy and other damage types have rows of their own, named like the ones on the game's cards. Range is in meters, at 70 game units each.
 - Rows that Item Card Info adds to the game's cards, such as Strength, show here too. The panel asks its DLL for them, so a new row there needs no change here. That takes Item Card Info 0.6.0 or newer.
 - The card names the mod an item comes from and its author, from the table that Item Card Info ships. The switch in Item Card Info's MCM page covers this too. Base game items show nothing.
 - Attachments named "Standard" or "None" are not listed.
 - Armor says "Damage Threshold", like the item cards do.
 
+## Weapon workbench
+
+Off by default (`bWeapons` under `[Workbench]` in `FieldInventory.ini`) until it has been tested in the game. With it on, the weapon workbench opens `bench.html` over the game's own menu, which keeps running hidden and keeps every rule: which mods fit, perks, materials, building. `src/Bench.cpp` reads that menu's lists and calls the functions its own page calls. **P** shows the game's menu instead, for scrapping and renaming.
+
 ## Attachments
 
-**A** on a gun opens its attachments: sights, muzzle, magazine and rail parts such as foregrips, lasers and lights. Everything else stays at the workbench. The page lists what the player carries for each place, with what it changes. **E** puts a part on or takes one off, left and right step through the guns in the weapon slots, **A** goes back.
+**A** on a gun, or the tab Attachments, opens its attachments: sights, muzzle, magazine and rail parts such as foregrips, lasers and lights. Everything else stays at the workbench. The page lists what the player carries for each place, with what it changes. **E** puts a part on or takes one off, left and right step through the guns in the weapon slots, **A** goes back.
 
 - Only parts in the bag can go on, and what comes off goes into the bag. If a mount comes off, what sat on it does too.
 - A part that has no item can't come off here, because it would be lost. A part named "None" and the ones the gun is made with cost nothing.

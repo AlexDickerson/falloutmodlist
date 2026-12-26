@@ -1,0 +1,38 @@
+#pragma once
+
+// What the pages show of an item: its name, numbers, attachments and models, as JSON. It takes any inventory, so the
+// player's own list and the screens for containers and vendors show the same rows and cards. Main thread only.
+namespace Items
+{
+	// What a row on the page stands for. The stack may be gone, so look it up before reading it.
+	struct Row
+	{
+		RE::TESBoundObject*                object;
+		const RE::BGSInventoryItem::Stack* stack;
+	};
+
+	// Once, after the game has loaded its data.
+	void Start();
+
+	// The game's own weapon type keywords. Attachments can change them, a stock turning a pistol into a rifle for one.
+	bool HasType(const RE::TESObjectWEAP& a_weapon, const RE::TESObjectWEAP::InstanceData& a_data, RE::TESFormID a_keyword);
+
+	// For one list. It reads the settings once, when it is made.
+	class Writer
+	{
+	public:
+		explicit Writer(RE::PlayerCharacter& a_player);
+
+		// The fields of one stack, without the braces around them, so that a page can add its own. Empty for what the
+		// game doesn't show either. Hold the inventory's lock.
+		std::string Describe(RE::BGSInventoryItem& a_item, std::uint32_t a_stackID, const RE::BGSInventoryItem::Stack& a_stack) const;
+
+	private:
+		RE::PlayerCharacter& player;
+		bool                 credits;
+	};
+
+	// What a chem, food or drink does to the player, by its form: the effects that would work on them now. Many aid
+	// items list one effect for each perk rank, and conditions pick between those.
+	std::string AidEffects(std::span<const Row> a_rows, RE::PlayerCharacter& a_player);
+}

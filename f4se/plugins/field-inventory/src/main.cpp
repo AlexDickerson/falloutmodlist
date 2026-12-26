@@ -1,17 +1,16 @@
 #include "Attachments.h"
 #include "Bake.h"
+#include "Bench.h"
 #include "FloorPlan.h"
 #include "GameThread.h"
+#include "Items.h"
 #include "Jpeg.h"
 #include "Json.h"
-#include "Palette.h"
-#include "Parts.h"
+#include "Models.h"
 #include "PipboyData.h"
 #include "Slots.h"
 
 #include <GunSlotsAPI.h>
-#include <ItemCardRowsAPI.h>
-#include <ModCredits.h>
 #include <RigAPI.h>
 #include <Startup.h>
 
@@ -39,23 +38,19 @@ namespace
 	std::int32_t                          openKey{ 0 };
 	std::atomic_bool                      inGame{ false };
 
-	// What a row on the page stands for. The stack may be gone, so look it up before reading it.
-	struct Row
-	{
-		RE::TESBoundObject*                object;
-		const RE::BGSInventoryItem::Stack* stack;
-	};
+	using Items::Row;
 	std::vector<Row> rows;
 	std::uint32_t    listNumber{ 0 };
 
 	const RE::TESBoundObject* lastChanged{ nullptr };  // logged once the change has settled
 
-	ModCredits::Table credits;  // who made the mod an item comes from; filled once at the start
-
-	// The rows Item Card Info adds to the game's cards, so that a new one shows up here as well. Null without it.
-	ItemCardRows::Function extraRows{ nullptr };
-
 	RigAPI::Open openRig{ nullptr };  // the rig screen, null without Rig.dll
+
+	// For our own rig page, see State and Command in Rig.dll's RigAPI.h. Null with an older one, and then openRig is used.
+	using RigState = bool (*)(void (*a_receive)(void* a_context, const char* a_json), void* a_context);
+	using RigCommand = bool (*)(const char* a_name, const char* a_text);
+	RigState   rigState{ nullptr };
+	RigCommand rigCommand{ nullptr };
 
 	std::array<std::uint8_t, 3> HudColor()
 	{
@@ -64,54 +59,6 @@ namespace
 			return static_cast<std::uint8_t>(std::clamp(setting ? setting->GetInt() : a_default, 0, 255));
 		};
 		return { part("iHUDColorR:Interface", 18), part("iHUDColorG:Interface", 255), part("iHUDColorB:Interface", 21) };
-	}
-
-	// The table and the switch belong to Item Card Info, so one switch covers its cards and this panel.
-	void LoadCredits()
-	{
-		std::ifstream file(ModCredits::FILE_PATH);
-		const auto    data = RE::TESDataHandler::GetSingleton();
-		if (!file || !data) {
-			REX::WARN("{} is missing, so mod authors are not shown", ModCredits::FILE_PATH);
-			return;
-		}
-		const auto plugins = credits.Load(file, [data](const std::string& a_plugin) -> std::optional<std::uint32_t> {
-			const auto mod = data->LookupModByName(a_plugin);
-			if (!mod || !mod->IsActive()) {
-				return std::nullopt;
-			}
-			return data->LookupFormID(0, a_plugin);
-		});
-		REX::INFO("authors known for {} plugins of this load order", plugins);
-	}
-
-	bool ShowCredits()
-	{
-		const auto value = REX::W32::GetPrivateProfileIntA("Credits", "bShow", 1, ".\\Data\\MCM\\Config\\ItemCardInfo\\settings.ini");
-		return REX::W32::GetPrivateProfileIntA("Credits", "bShow", static_cast<std::int32_t>(value), ".\\Data\\MCM\\Settings\\ItemCardInfo.ini") != 0;
-	}
-
-	const char* Kind(const RE::TESForm& a_form)
-	{
-		switch (a_form.GetFormType()) {
-		case RE::ENUM_FORM_ID::kWEAP:
-			return "Weapons";
-		case RE::ENUM_FORM_ID::kARMO:
-			return "Armor";
-		case RE::ENUM_FORM_ID::kAMMO:
-			return "Ammo";
-		case RE::ENUM_FORM_ID::kALCH:
-			return "Aid";
-		default:
-			return "Misc";
-		}
-	}
-
-	// The game's own weapon type keywords. Attachments can change them, a stock turning a pistol into a rifle for one.
-	bool HasType(const RE::TESObjectWEAP& a_weapon, const RE::TESObjectWEAP::InstanceData& a_data, RE::TESFormID a_keyword)
-	{
-		const RE::BGSKeywordForm* keywords = a_data.keywords ? a_data.keywords : &a_weapon;
-		return keywords->HasKeywordID(a_keyword);
 	}
 
 	std::int32_t PrimaryKey(std::size_t a_slot);  // the key of a primary slot, 0 for none
@@ -174,10 +121,10 @@ namespace
 			return Slots::Kind::kThrown;
 		}
 		if (!a_weapon.IsGunWeapon()) {
-			return HasType(a_weapon, data, TWO_HANDED) ? Slots::Kind::kPrimary : Slots::Kind::kMelee;
+			return Items::HasType(a_weapon, data, TWO_HANDED) ? Slots::Kind::kPrimary : Slots::Kind::kMelee;
 		}
 		// A full-auto receiver or a rifle stock turns a sidearm into a primary.
-		const bool small = IsSidearm(a_weapon) && !HasAutoPart(a_extra) && (!HasType(a_weapon, data, RIFLE) || a_weapon.HasKeywordID(RIFLE));
+		const bool small = IsSidearm(a_weapon) && !HasAutoPart(a_extra) && (!Items::HasType(a_weapon, data, RIFLE) || a_weapon.HasKeywordID(RIFLE));
 		return small ? Slots::Kind::kSidearm : Slots::Kind::kPrimary;
 	}
 
@@ -536,184 +483,13 @@ namespace
 		REX::INFO("{} sidearms from the list, {} of its guns are not in the game", sidearmList.size(), missing);
 	}
 
-	RE::TESModel* BaseModel(RE::TESBoundObject& a_object, RE::PlayerCharacter& a_player)
+	// Where the player is, for the top of the page: a building's own name, or else the location's.
+	std::string PlaceName(const RE::PlayerCharacter& a_player)
 	{
-		RE::TESModel* model = nullptr;
-		if (const auto weapon = a_object.As<RE::TESObjectWEAP>()) {
-			model = weapon;
-		} else if (const auto ammo = a_object.As<RE::TESAmmo>()) {
-			model = ammo;
-		} else if (const auto armor = a_object.As<RE::TESObjectARMO>()) {
-			model = &armor->worldModel[a_player.GetSex() == RE::SEX::kFemale ? 1 : 0];
-			if (!model->GetModel() || !*model->GetModel()) {
-				model = &armor->worldModel[0];
-			}
-		} else if (const auto aid = a_object.As<RE::AlchemyItem>()) {
-			model = aid;
-		} else if (const auto ingredient = a_object.As<RE::IngredientItem>()) {
-			model = ingredient;
-		} else if (const auto note = a_object.As<RE::BGSNote>()) {
-			model = note;
-		} else if (const auto book = a_object.As<RE::TESObjectBOOK>()) {
-			model = book;
-		} else if (const auto key = a_object.As<RE::TESKey>()) {
-			model = key;
-		} else if (const auto misc = a_object.As<RE::TESObjectMISC>()) {
-			model = misc;
-		}
-		return model;
-	}
-
-	// The game shows an item with other materials than its models name if its records say so: paint on a gun, or the
-	// sights of the barrel that's on it. "swaps" has the form IDs of those records, and a later one wins.
-	void AppendParts(std::string& a_json, RE::TESBoundObject& a_object, const RE::TBO_InstanceData* a_instance, const RE::ExtraDataList* a_extra, RE::PlayerCharacter& a_player)
-	{
-		std::string names;
-		std::string models;
-		std::string swaps;
-		const auto  add = [](std::string& a_list, const char* a_text) {
-			if (a_text && *a_text) {
-				a_list += (a_list.empty() ? "" : ",") + JsonText(a_text);
-			}
-		};
-
-		const auto addSwap = [&swaps](const RE::BGSMaterialSwap* a_swap) {
-			if (a_swap) {
-				swaps += std::format("{}{:08X}", swaps.empty() ? "" : ",", a_swap->GetFormID());
-			}
-		};
-		const auto addModel = [&](RE::TESModel* a_model) {
-			if (a_model) {
-				add(models, a_model->GetModel());
-				const auto own = a_model->GetAsModelMaterialSwap();
-				addSwap(own ? own->swapForm : nullptr);
-			}
-		};
-
-		addModel(BaseModel(a_object, a_player));
-		if (const auto parts = a_extra ? a_extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr) {
-			for (const auto& part : parts->GetIndexData()) {
-				const auto form = part.disabled ? nullptr : RE::TESForm::GetFormByID(part.objectID);
-				if (form && form->Is(RE::ENUM_FORM_ID::kOMOD)) {
-					const auto mod = static_cast<RE::BGSMod::Attachment::Mod*>(form);
-					add(names, mod->GetFullName());
-					addModel(mod);
-				}
-			}
-		}
-		if (const auto all = a_instance ? a_instance->GetMaterialSwapArray() : nullptr) {
-			for (const auto swap : *all) {
-				addSwap(swap);
-			}
-		}
-		a_json += std::format(",\"parts\":[{}],\"models\":[{}],\"swaps\":\"{}\"", names, models, swaps);
-	}
-
-	// Damage or armor against one kind of damage, named like the game's cards: poison and radiation don't follow our
-	// armor rule, so they stay a resistance.
-	std::string TypeLabel(const RE::TESForm* a_type, bool a_armor)
-	{
-		const auto type = a_type ? a_type->As<RE::BGSDamageType>() : nullptr;
-		const auto stats = RE::ActorValue::GetSingleton();
-		const auto against = type ? type->data.resistance : nullptr;
-		if (!against || !stats) {
-			return a_armor ? "Other armor" : "Other damage";
-		}
-		const char* name = against == stats->energyResistance      ? "Energy" :
-		                   against == stats->electricalResistance  ? "Electric" :
-		                   against == stats->fireResistance        ? "Fire" :
-		                   against == stats->frostResistance       ? "Cold" :
-		                   against == stats->poisonResistance      ? "Poison" :
-		                   against == stats->radExposureResistance ? "Radiation" :
-		                                                             nullptr;
-		if (!name) {
-			const auto own = RE::TESFullName::GetFullName(*against);
-			return own.empty() ? (a_armor ? "Other armor" : "Other damage") : std::string{ own };
-		}
-		const bool resistance = against == stats->poisonResistance || against == stats->radExposureResistance;
-		return std::format("{} {}", name, !a_armor ? "damage" : resistance ? "Resistance" : "Threshold");
-	}
-
-	void AppendRow(std::string& a_rows, std::string_view a_label, std::string_view a_value)
-	{
-		a_rows += std::format("{}[{},{}]", a_rows.empty() ? "" : ",", JsonText(a_label), JsonText(a_value));
-	}
-
-	// Damage types of a weapon or armor, one row each.
-	template <class T>
-	std::string TypeRows(const T* a_types, bool a_armor)
-	{
-		std::string rows;
-		if (a_types) {
-			for (const auto& entry : *a_types) {
-				if (entry.second.i != 0) {
-					AppendRow(rows, TypeLabel(entry.first, a_armor), std::format("{}", entry.second.i));
-				}
-			}
-		}
-		return rows;
-	}
-
-	std::string ExtraRows(const RE::TESBoundObject& a_object, const RE::TBO_InstanceData* a_instance)
-	{
-		std::string rows;
-		if (extraRows) {
-			extraRows(&a_object, a_instance, [](void* a_rows, const char* a_label, const char* a_value) {
-				// Electric damage and armor already have a row of their own here, see TypeRows.
-				if (!std::string_view{ a_label }.starts_with("Electric ")) {
-					AppendRow(*static_cast<std::string*>(a_rows), a_label, a_value);
-				}
-			}, &rows);
-		}
-		return rows;
-	}
-
-	void AppendStats(std::string& a_json, const RE::TESBoundObject& a_object, const RE::TBO_InstanceData* a_instance)
-	{
-		if (const auto weapon = a_object.As<RE::TESObjectWEAP>()) {
-			const auto& data = a_instance ? *static_cast<const RE::TESObjectWEAP::InstanceData*>(a_instance) : weapon->weaponData;
-			// In this modlist most guns do 0 and the round carries the damage. The game adds the two.
-			const float damage = data.attackDamage + (data.ammo ? data.ammo->data.damage : 0.0f);
-			a_json += std::format(",\"damage\":{:.1f},\"typed\":[{}],\"range\":{:.0f},\"magazine\":{},\"thrown\":{},\"gun\":{},\"pistol\":{},\"heavy\":{},\"ammo\":{}",
-				damage, TypeRows(data.damageTypes, false), data.maxRange, data.ammoCapacity, weapon->IsThrownWeapon(), weapon->IsGunWeapon(),
-				HasType(*weapon, data, 0x0004A0A0), HasType(*weapon, data, 0x0004A0A3),
-				JsonText(data.ammo ? RE::TESFullName::GetFullName(*data.ammo) : std::string_view{}));
-		} else if (const auto armor = a_object.As<RE::TESObjectARMO>()) {
-			const auto& data = a_instance ? *static_cast<const RE::TESObjectARMO::InstanceData*>(a_instance) : armor->armorData;
-			a_json += std::format(",\"armor\":{},\"typed\":[{}],\"slots\":{}", data.rating, TypeRows(data.damageTypes, true), armor->bipedModelData.bipedObjectSlots);
-		}
-	}
-
-	// What a chem, food or drink does to the player, by its form: the effects that would work on them now. Many aid
-	// items list one effect for each perk rank, and conditions pick between those.
-	std::string AidEffects(RE::PlayerCharacter& a_player)
-	{
-		using Flag = RE::EffectSetting::EffectSettingData::Flag;
-		std::string                         out;
-		std::set<const RE::TESBoundObject*> seen;
-		for (const auto& row : rows) {
-			const auto aid = row.object->As<RE::AlchemyItem>();
-			if (!aid || !seen.insert(aid).second) {
-				continue;
-			}
-			std::string effects;
-			for (const auto effect : aid->listOfEffects) {
-				const auto setting = effect ? effect->effectSetting : nullptr;
-				if (!setting || setting->data.flags.any(Flag::kHideInUI) ||
-					!effect->conditions.IsTrue(&a_player, &a_player) || !setting->conditions.IsTrue(&a_player, &a_player)) {
-					continue;
-				}
-				const auto name = RE::TESFullName::GetFullName(*setting);
-				if (name.empty()) {
-					continue;
-				}
-				effects += std::format("{}{{\"name\":{},\"size\":{},\"seconds\":{}}}", effects.empty() ? "" : ",", JsonText(name),
-					setting->data.flags.any(Flag::kNoMagnitude) ? 0.0f : effect->data.magnitude,
-					setting->data.flags.any(Flag::kNoDuration) ? 0 : effect->data.duration);
-			}
-			out += std::format("{}\"{:08X}\":[{}]", out.empty() ? "" : ",", aid->GetFormID(), effects);
-		}
-		return out;
+		const auto cell = a_player.GetParentCell();
+		const auto location = a_player.currentLocation;
+		const auto name = location && !(cell && cell->IsInterior()) ? location->GetFullName() : nullptr;
+		return name && *name ? std::string{ name } : cell ? FloorPlan::CellName(*cell) : std::string{};
 	}
 
 	// Writes every playable stack the player carries, and remembers which row is which.
@@ -727,8 +503,8 @@ namespace
 		slotRows.fill(-1);
 		TidySlots(a_player);
 
-		const bool  showCredits = ShowCredits();
-		std::string items;
+		const Items::Writer writer{ a_player };
+		std::string         items;
 		if (const auto inventory = a_player.inventoryList) {
 			const RE::BSAutoReadLock lock{ inventory->rwLock };
 			for (auto& item : inventory->data) {
@@ -737,22 +513,13 @@ namespace
 				}
 				std::uint32_t stackID = 0;
 				for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++stackID) {
-					const auto instance = item.GetInstanceData(stackID);
-					const auto name = item.GetDisplayFullName(stackID);
-					if (!name || !*name || !item.object->GetPlayable(instance)) {
+					const auto text = writer.Describe(item, stackID, *stack);
+					if (text.empty()) {
 						continue;
 					}
-					items += std::format("{}{{\"name\":{},\"id\":\"{:08X}\",\"kind\":\"{}\",\"count\":{},\"weight\":{},\"value\":{},\"equipped\":{},\"quest\":{}",
-						items.empty() ? "" : ",", JsonText(name), item.object->GetFormID(), Kind(*item.object), stack->GetCount(),
-						RE::TESWeightForm::GetFormWeight(item.object, instance), item.GetInventoryValue(stackID, true), stack->IsEquipped(), item.IsQuestObject(stackID));
-					if (const auto credit = showCredits ? credits.Find(item.object->GetFormID()) : nullptr) {
-						items += std::format(",\"mod\":{},\"author\":{}", JsonText(credit->mod), JsonText(credit->author));
-					}
-					AppendStats(items, *item.object, instance);
-					items += std::format(",\"extra\":[{}]", ExtraRows(*item.object, instance));
-					AppendParts(items, *item.object, instance, stack->extra.get(), a_player);
+					items += (items.empty() ? "{" : ",{") + text;
 					if (const auto weapon = item.object->As<RE::TESObjectWEAP>()) {
-						items += std::format(",\"fits\":{}", std::to_underlying(SlotKind(*weapon, instance, stack->extra.get())));
+						items += std::format(",\"fits\":{}", std::to_underlying(SlotKind(*weapon, item.GetInstanceData(stackID), stack->extra.get())));
 						if (const auto slot = loadout.Find(Identify(*weapon, stack->extra.get())); slot && (slotRows[*slot] < 0 || stack->IsEquipped())) {
 							slotRows[*slot] = static_cast<std::int32_t>(rows.size());
 						}
@@ -763,11 +530,13 @@ namespace
 			}
 		}
 
+		const auto calendar = RE::Calendar::GetSingleton();
+		const auto hour = calendar && calendar->gameHour ? calendar->gameHour->GetValue() : 0.0F;
 		const auto color = HudColor();
-		return std::format("{{\"list\":{},\"color\":[{},{},{}],\"weight\":{},\"capacity\":{},\"caps\":{},\"limit\":{},\"rig\":{},\"combat\":{},\"slotKeys\":[{},{}],\"slots\":[{},{},{},{},{}],\"effects\":{{{}}},\"items\":[{}]}}",
-			listNumber, color[0], color[1], color[2],
+		return std::format("{{\"list\":{},\"place\":{},\"hour\":{:.3f},\"color\":[{},{},{}],\"weight\":{},\"capacity\":{},\"caps\":{},\"limit\":{},\"rig\":{},\"rigPage\":{},\"combat\":{},\"slotKeys\":[{},{}],\"slots\":[{},{},{},{},{}],\"effects\":{{{}}},\"items\":[{}]}}",
+			listNumber, JsonText(PlaceName(a_player)), hour, color[0], color[1], color[2],
 			a_player.GetWeightInContainer(), a_player.GetMaxCarryWeight(), a_player.GetGoldAmount(),
-			limitOn.load(), openRig != nullptr, a_player.IsInCombat(), PrimaryKey(0), PrimaryKey(1), slotRows[0], slotRows[1], slotRows[2], slotRows[3], slotRows[4], AidEffects(a_player), items);
+			limitOn.load(), openRig != nullptr, rigState && rigCommand, a_player.IsInCombat(), PrimaryKey(0), PrimaryKey(1), slotRows[0], slotRows[1], slotRows[2], slotRows[3], slotRows[4], Items::AidEffects(rows, a_player), items);
 	}
 
 	// The attachments of one stack, for the log: they tell two copies of a gun apart.
@@ -1143,6 +912,10 @@ namespace
 			add("stats", manager->statsData);
 		} else if (tab == "quests") {
 			add("quests", manager->questData);
+		} else if (tab == "workshops") {
+			add("workshops", manager->workshopData);
+		} else if (tab == "statistics") {
+			add("statistics", manager->logData);
 		} else if (tab == "radio") {
 			add("radio", manager->radioData);
 		} else if (tab == "map") {
@@ -1159,7 +932,6 @@ namespace
 		REX::INFO("sent tab {}: {} bytes", tab, data.size());
 	}
 
-	std::string GamePath(std::string_view a_folder, std::string a_path);
 	void        Close();
 
 	// Runs one of the commands that the game has for the phone app, right here. They differ in their last members.
@@ -1216,6 +988,62 @@ namespace
 	}
 
 	// The map's picture, in the HUD's color. The page asks once for each world.
+	// The rig page wants its data. An empty text says that there is none.
+	void OnRigState(const char*, void*)
+	{
+		if (!open || !rigState) {
+			return;
+		}
+		std::string json;
+		rigState([](void* a_context, const char* a_json) { *static_cast<std::string*>(a_context) = a_json; }, &json);
+		prisma->InteropCall(view, "showRigState", json.c_str());
+		REX::INFO("sent rig: {} bytes", json.size());
+	}
+
+	// "name text": a change to the rig. Rig.dll has the rules and leaves out what isn't possible.
+	void OnRigDo(const char* a_text, void*)
+	{
+		GameThread::Check("rig change");
+		if (!open || !rigCommand || !a_text) {
+			return;
+		}
+		const std::string change{ a_text };
+		const auto        space = change.find(' ');
+		if (space != change.npos) {
+			const bool known = rigCommand(change.substr(0, space).c_str(), change.substr(space + 1).c_str());
+			REX::INFO("rig change {}: {}", change, known ? "sent" : "unknown");
+		}
+		OnRigState(nullptr, nullptr);
+	}
+
+	// The page wants one of the game's interface files, to show the drawings in it. It reads the file itself (swf.js).
+	void OnArt(const char* a_text, void*)
+	{
+		if (!open || !a_text || !std::string_view{ a_text }.ends_with(".swf")) {
+			return;
+		}
+		const auto file = Models::ReadGameFile(Models::GamePath("interface\\", a_text));
+		// Without the file the page leaves the drawing out.
+		prisma->InteropCall(view, "showArt", std::format("{{\"name\":{},\"file\":\"{}\"}}", JsonText(a_text), Base64(file.data(), file.size())).c_str());
+		REX::INFO("drawing {}: {} bytes", a_text, file.size());
+	}
+
+	// The page asks how to show an item, see Models::Prepare.
+	void OnModels(const char* a_text, void*)
+	{
+		if (open && a_text) {
+			prisma->InteropCall(view, "showModels", Models::Prepare(a_text).c_str());
+		}
+	}
+
+	// The page wants a faint picture of a model for an empty place, see Models::Faint.
+	void OnGhost(const char* a_text, void*)
+	{
+		if (const auto json = open && a_text ? Models::Faint(a_text) : std::string{}; !json.empty()) {
+			prisma->InteropCall(view, "showGhost", json.c_str());
+		}
+	}
+
 	void OnMapPicture(const char* a_text, void*)
 	{
 		if (!open || !a_text) {
@@ -1223,7 +1051,7 @@ namespace
 		}
 		const std::string name{ a_text };
 		const auto        start = std::chrono::steady_clock::now();
-		const auto        picture = ReadPicture(GamePath("textures\\", name), 2048);
+		const auto        picture = ReadPicture(Models::GamePath("textures\\", name), 4096);
 		const auto        color = HudColor();
 		const auto        file = picture ? WriteJpeg(*picture, color[0], color[1], color[2]) : std::vector<std::uint8_t>{};
 		// Without a picture the page shows the places on an empty map.
@@ -1343,270 +1171,6 @@ namespace
 		SendList();
 	}
 
-	std::vector<std::uint8_t> ReadGameFile(const std::string& a_path)
-	{
-		const auto drain = [](RE::BSResourceNiBinaryStream& a_stream) {
-			std::vector<std::uint8_t>     out;
-			std::array<std::uint8_t, 8192> buffer;
-			while (a_stream && out.size() < 64 << 20) {
-				const auto got = a_stream.DoRead(buffer.data(), buffer.size());
-				if (got == 0) {
-					break;
-				}
-				out.insert(out.end(), buffer.begin(), buffer.begin() + got);
-			}
-			return out;
-		};
-		RE::BSResourceNiBinaryStream stream{ a_path.c_str() };
-		auto                         out = drain(stream);
-		if (out.empty()) {
-			// The game may not know yet about a file that was written after it started.
-			const std::unique_ptr<RE::BSResourceNiBinaryStream> again{ RE::BSResourceNiBinaryStream::BinaryStreamWithRescan(a_path.c_str()) };
-			if (again) {
-				out = drain(*again);
-			}
-		}
-		return out;
-	}
-
-	// The path of a file as the game looks it up. Records leave the first folder out, and most model files don't.
-	std::string GamePath(std::string_view a_folder, std::string a_path)
-	{
-		std::ranges::replace(a_path, '/', '\\');
-		const auto start = std::ranges::search(a_path, a_folder, [](char a_left, char a_right) { return std::tolower(static_cast<unsigned char>(a_left)) == a_right; });
-		return start.empty() ? std::format("{}{}", a_folder, a_path) : std::string{ start.begin(), a_path.end() };
-	}
-
-	std::uint64_t Hash(std::span<const std::uint8_t> a_data)
-	{
-		std::uint64_t hash = 14695981039346656037u;
-		for (const auto byte : a_data) {
-			hash = (hash ^ byte) * 1099511628211u;
-		}
-		return hash;
-	}
-
-	// Writes a file for PrismaUI into the Data folder, unless it is there already. False if the game can't read it.
-	bool Store(const std::string& a_path, const std::vector<std::uint8_t>& a_data)
-	{
-		if (ReadGameFile(a_path) == a_data) {
-			return true;
-		}
-		const std::filesystem::path file{ "Data\\" + a_path };
-		std::error_code             error;
-		std::filesystem::create_directories(file.parent_path(), error);
-		std::ofstream{ file, std::ios::binary | std::ios::trunc }.write(reinterpret_cast<const char*>(a_data.data()), static_cast<std::streamsize>(a_data.size()));
-		if (ReadGameFile(a_path) == a_data) {
-			return true;
-		}
-		REX::WARN("the game can't read {}, which was just written", file.string());
-		return false;
-	}
-
-	// Stores the model that tells PrismaUI where the parts go, named after what is in it. Empty if that fails.
-	std::string StorePlaces(const std::vector<Parts::Point>& a_places)
-	{
-		const auto data = Parts::WriteModel(a_places);
-		const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(data));
-		return Store("meshes\\" + name, data) ? name : std::string{};
-	}
-
-	// Stores a copy of a material with the colors that the game would take from a palette, and returns its name.
-	// The first time takes a moment, because the texture has to be made. Empty if that fails.
-	std::string StoreColored(const std::vector<std::uint8_t>& a_material)
-	{
-		static std::map<std::uint64_t, std::string> done;  // failures too, so that each is tried once per session
-		const auto                                  hash = Hash(a_material);
-		if (const auto found = done.find(hash); found != done.end()) {
-			return found->second;
-		}
-		auto&      name = done[hash];
-		const auto material = Palette::Read(a_material);
-		if (!material) {
-			REX::WARN("colors: a material uses a palette in a way that the panel can't read");
-			return name;
-		}
-		const auto texture = std::format("FieldInventory/{:016x}.dds", hash);
-		const auto texturePath = GamePath("textures\\", texture);
-		if (ReadGameFile(texturePath).empty()) {
-			auto picture = BakeColors(GamePath("textures\\", material->color), GamePath("textures\\", material->palette), material->row);
-			if (!picture) {
-				return name;
-			}
-			std::array<std::uint64_t, 4> sum{};
-			for (std::size_t i = 0; i < picture->pixels.size(); ++i) {
-				sum[i % 4] += picture->pixels[i];
-			}
-			const auto count = std::max<std::size_t>(picture->pixels.size() / 4, 1);
-			REX::INFO("colors: made {} from {}, average {} {} {}", texture, material->color, sum[0] / count, sum[1] / count, sum[2] / count);
-			if (!Store(texturePath, Palette::WriteDds(std::move(picture->pixels), picture->width, picture->height))) {
-				return name;
-			}
-		}
-		const auto copy = std::format("FieldInventory/{:016x}.bgsm", hash);
-		if (Store(GamePath("materials\\", copy), Palette::WithColor(a_material, texture))) {
-			name = copy;
-		}
-		return name;
-	}
-
-	struct Swap
-	{
-		std::string material;
-		float       row;  // of the palette, if it is from 0 to 1
-	};
-
-	// What the material swap records with these form IDs put in place of each material.
-	std::map<std::string, Swap> ReadSwaps(std::string_view a_forms)
-	{
-		std::map<std::string, Swap> out;
-		for (const auto piece : std::views::split(a_forms, ',')) {
-			const std::string_view text{ piece.begin(), piece.end() };
-			std::uint32_t          id = 0;
-			std::from_chars(text.data(), text.data() + text.size(), id, 16);
-			const auto form = RE::TESForm::GetFormByID(id);
-			if (!form || !form->Is(RE::ENUM_FORM_ID::kMSWP)) {
-				continue;
-			}
-			for (const auto& [from, to] : static_cast<const RE::BGSMaterialSwap*>(form)->swapMap) {
-				if (!from.empty() && !to.swapMaterial.empty()) {
-					out.insert_or_assign(Palette::SwapKey(from.c_str()), Swap{ to.swapMaterial.c_str(), to.colorRemappingIndex });
-				}
-			}
-		}
-		return out;
-	}
-
-	// True if the game shows nothing of what has this material: its texture is see-through all over. Some guns hide
-	// the parts that don't belong to the fitted barrel this way. PrismaUI would show them.
-	bool Invisible(const std::vector<std::uint8_t>& a_material)
-	{
-		static std::map<std::string, std::uint8_t> strongest;  // by texture
-		const auto                                 limit = Parts::CutOut(a_material);
-		if (!limit) {
-			return false;
-		}
-		Parts::Reader in{ a_material, a_material[4] < 10 ? Palette::NAMES : Palette::NAMES - 4 };
-		in.take(a_material[4] >= 6 ? 1 : 0);
-		const auto texture = in.text();
-		if (!in.ok || texture.empty()) {
-			return false;
-		}
-		const auto [found, added] = strongest.try_emplace(texture, std::uint8_t{ 255 });
-		if (added) {
-			if (const auto picture = ReadPicture(GamePath("textures\\", texture), 256)) {
-				found->second = 0;
-				for (std::size_t i = 3; i < picture->pixels.size(); i += 4) {
-					found->second = std::max(found->second, picture->pixels[i]);
-				}
-			}
-			REX::INFO("cut-out texture {}: strongest spot {}, limit {}", texture, found->second, limit);
-		}
-		return found->second * 4 < limit;  // well below, because the picture is a smaller copy that evens out small spots
-	}
-
-	// The page asks how to show an item, by its model files and, after a ">", its material swap records. The answer has
-	// the files for PrismaUI and the materials to swap. Some of those are our own copies, because PrismaUI doesn't
-	// color from palettes. Where a copy can't be made, metal comes out nearly white, so then the answer says to darken
-	// the picture.
-	void OnModels(const char* a_text, void*)
-	{
-		if (!open || !a_text) {
-			return;
-		}
-		const auto                start = std::chrono::steady_clock::now();
-		std::vector<std::string>  files;
-		std::vector<Parts::Model> parts;
-		std::string               swaps;
-		std::size_t               pale = 0;
-		std::size_t               shapes = 0;
-		std::size_t               hidden = 0;
-		const std::string_view    text{ a_text };
-		const auto                split = text.find('>');
-		const auto                changes = ReadSwaps(split == text.npos ? std::string_view{} : text.substr(split + 1));
-		for (const auto piece : std::views::split(text.substr(0, split), '|')) {
-			files.emplace_back(piece.begin(), piece.end());
-			auto model = ReadGameFile(GamePath("meshes\\", files.back()));
-			auto part = Parts::ReadModel(model);
-			if (!part) {
-				REX::WARN("model {} can't be read", files.back());
-				continue;
-			}
-			bool                  palette = false;
-			std::set<std::string> unseen;
-			for (const auto& material : part->materials) {
-				const auto key = Palette::SwapKey(material);
-				auto       data = ReadGameFile(GamePath("materials\\", material));
-				auto       kind = Parts::ReadMaterial(data);
-				std::string instead;
-				if (const auto change = changes.find(key); change != changes.end()) {
-					auto       other = ReadGameFile(GamePath("materials\\", change->second.material));
-					const auto otherKind = Parts::ReadMaterial(other);
-					if (otherKind != Parts::Material::kUnreadable) {
-						data = std::move(other);
-						kind = otherKind;
-						instead = change->second.material;
-						if (kind == Parts::Material::kPalette && change->second.row >= 0 && change->second.row <= 1 && Palette::Read(data)) {
-							Palette::SetRow(data, change->second.row);
-						}
-					} else {
-						REX::WARN("material {}, which replaces {}, is missing or in a format that PrismaUI doesn't read", change->second.material, material);
-					}
-				}
-				if (Invisible(data)) {
-					unseen.insert(key);
-				} else if (kind == Parts::Material::kPalette) {
-					if (auto copy = StoreColored(data); !copy.empty()) {
-						instead = std::move(copy);
-					} else {
-						palette = true;
-					}
-				}
-				if (!instead.empty()) {
-					swaps += std::format("{}{}|{}", swaps.empty() ? "" : ";", key, instead);
-				}
-				if (kind == Parts::Material::kUnreadable) {
-					REX::WARN("material {} is missing or in a format that PrismaUI doesn't read", material);
-				}
-			}
-			const auto gone = std::erase_if(part->shapes, [&](const Parts::Shape& a_shape) {
-				if (!unseen.contains(Palette::SwapKey(a_shape.material))) {
-					return false;
-				}
-				model[a_shape.flags] |= 1;
-				return true;
-			});
-			if (gone) {
-				hidden += gone;
-				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(model));
-				if (Store("meshes\\" + name, model)) {
-					files.back() = name;
-				}
-			}
-			shapes += part->shape;
-			pale += part->shape && palette;
-			parts.push_back(std::move(*part));
-		}
-
-		std::string list;
-		if (shapes > 1) {
-			if (const auto places = Parts::Places(parts); !places.empty()) {
-				if (const auto file = StorePlaces(places); !file.empty()) {
-					list = JsonText(file);
-				}
-			}
-		}
-		for (const auto& file : files) {
-			list += (list.empty() ? "" : ",") + JsonText(file);
-		}
-		const auto fill = Parts::Filled(parts);
-		const auto json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f}}}",
-			JsonText(a_text), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across);
-		prisma->InteropCall(view, "showModels", json.c_str());
-		REX::INFO("models: {} parts, {} pale, {} hidden, {} materials swapped, fills {:.2f} x {:.2f}, {} ms, {}", shapes, pale, hidden, std::ranges::count(swaps, '|'), fill.along, fill.across,
-			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), list);
-	}
-
 	void Close()
 	{
 		if (!open) {
@@ -1642,6 +1206,10 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameQuest", OnQuest, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRadio", OnRadio, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMapPicture", OnMapPicture, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameArt", OnArt, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameGhost", OnGhost, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameRigState", OnRigState, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameRigDo", OnRigDo, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTravel", OnTravel, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMark", OnMark, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
@@ -2122,6 +1690,9 @@ namespace
 				GameThread::AddTask("Pip-Boy key settings", PipboyKey::LoadSettings);
 				GameThread::AddTask("weapon key settings", WeaponKeys::LoadSettings);
 			}
+			if (a_event.menuName == std::string_view{ "ExamineMenu" }) {
+				a_event.opening ? Bench::MenuOpened() : Bench::MenuClosed();
+			}
 			if (a_event.opening && a_event.menuName == std::string_view{ "PipboyMenu" }) {
 				PipboyKey::Opened();
 			}
@@ -2156,12 +1727,11 @@ namespace
 			limitOn = false;
 		}
 		LoadSidearms();
-		LoadCredits();
-		extraRows = ItemCardRows::Request();
-		if (!extraRows) {
-			REX::WARN("ItemCardInfo.dll is missing or older than 0.6.0, so its rows are not shown");
-		}
+		Items::Start();
+		Bench::Start(*prisma);
 		openRig = RigAPI::RequestOpen();
+		rigState = RigAPI::Request<RigState>("Rig_State");
+		rigCommand = RigAPI::Request<RigCommand>("Rig_Command");
 		REX::INFO("weapon slots {}", limitOn ? "on" : "off");
 		openKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iOpenKey", 122, INI_FILE));
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && openKey != 0) {
@@ -2201,6 +1771,7 @@ namespace
 		case F4SE::MessagingInterface::kNewGame:
 			inGame = true;
 			EnsureView();
+			Bench::Load();
 			if (const auto player = RE::PlayerCharacter::GetSingleton()) {
 				const std::scoped_lock lock{ slotsLock };
 				TidySlots(*player);

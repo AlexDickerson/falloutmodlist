@@ -1,0 +1,22 @@
+#pragma once
+
+// Gets the game's model files ready for the pages: what PrismaUI needs to show an item as the game does, and faint
+// pictures for empty places. Main thread only.
+namespace Models
+{
+	std::vector<std::uint8_t> ReadGameFile(const std::string& a_path);
+
+	// The path of a file as the game looks it up. Records leave the first folder out, and most model files don't.
+	std::string GamePath(std::string_view a_folder, std::string a_path);
+
+	// The page asks how to show an item, by its model files and, after a ">", its material swap records. The answer has
+	// the files for PrismaUI and the materials to swap. Some of those are our own copies, because PrismaUI doesn't
+	// color from palettes. Where a copy can't be made, metal comes out nearly white, so then the answer says to darken
+	// the picture.
+	std::string Prepare(std::string_view a_text);
+
+	// The page wants a faint picture of a model for an empty place: its name, "side", "front" or "top", how large, and then one
+	// or more sets of model files. The first set that is installed is drawn.
+	// Empty if the request can't be read.
+	std::string Faint(std::string_view a_text);
+}

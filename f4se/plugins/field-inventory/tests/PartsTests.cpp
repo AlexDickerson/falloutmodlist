@@ -90,6 +90,13 @@ int PartsTests()
 		ReadModel(Bytes{ file }.first(size));  // cut off anywhere: must not read past the end
 	}
 
+	const auto                       pieces = model ? model->pieces : std::vector<Piece>{};
+	auto                             cut = file;
+	std::vector<std::string_view>    wanted{ "no such shape" };
+	check(pieces.size() == 1 && !Cut(cut, wanted, tilted) && cut == file, "unknown piece changes nothing");
+	wanted = { pieces.empty() ? "" : std::string_view{ pieces[0].name } };
+	check(Cut(cut, wanted, tilted) && cut.size() == file.size() && Same(ReadModel(cut)->own, tilted) && !(cut[pieces[0].flags] & 1), "piece moved");
+
 	const auto material = [](std::uint32_t a_version, const char* a_palette) {
 		std::vector<std::uint8_t> out{ 'B', 'G', 'S', 'M', static_cast<std::uint8_t>(a_version), 0, 0, 0 };
 		out.resize(57 + (a_version < 10 ? 5 : 1) + 1 + (a_version >= 6 ? 1 : 0));

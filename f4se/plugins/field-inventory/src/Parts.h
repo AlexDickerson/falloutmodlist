@@ -205,6 +205,13 @@ namespace Parts
 		std::size_t flags{ 0 };  // where in the file its flags are; the lowest bit hides it
 	};
 
+	// Every shape in the file, also those that can't be seen.
+	struct Piece
+	{
+		std::string name;
+		std::size_t flags{ 0 };
+	};
+
 	struct Model
 	{
 		Transform                own;     // the position of the whole model, which the game drops for attached parts
@@ -213,6 +220,8 @@ namespace Parts
 		std::vector<std::string> materials;
 		std::vector<Shape>       shapes;  // what can be seen, in PrismaUI's order
 		bool                     shape{ false };
+		std::vector<Piece>       pieces;
+		std::size_t              ownAt{ 0 };  // where in the file the position of the whole model is
 	};
 
 	// Positions are half precision numbers in most models.
@@ -309,6 +318,9 @@ namespace Parts
 				const auto name = block.get<std::uint32_t>();
 				block.take(std::size_t{ 4 } * block.get<std::uint32_t>() + 4);  // extra data, controller
 				const bool hidden = block.get<std::uint32_t>() & 1;
+				if (i == 0) {
+					out.ownAt = block.position();
+				}
 				Node       node{ name < names.size() ? names[name] : "", block.transform(), {}, hidden };
 				block.take(4);
 				for (auto left = block.get<std::uint32_t>(); left && block.ok; --left) {
@@ -319,12 +331,15 @@ namespace Parts
 				}
 			} else if (kind == "BSTriShape" || kind == "BSSubIndexTriShape" || kind == "BSMeshLODTriShape") {
 				out.shape = true;
-				block.take(4);
+				const auto name = block.get<std::uint32_t>();
 				block.take(std::size_t{ 4 } * block.get<std::uint32_t>() + 4);
 				const auto flags = block.position();
 				const bool hidden = block.get<std::uint32_t>() & 1;
 				Node       node{ "", block.transform(), {}, hidden };
 				block.take(4 + 16 + 4);  // collision, size, skin
+				if (block.ok) {
+					out.pieces.push_back({ name < names.size() ? names[name] : "", flags });
+				}
 				const auto shader = block.get<std::uint32_t>();
 				node.shader = shader;
 				node.flags = flags;
@@ -560,6 +575,33 @@ namespace Parts
 		std::array<float, 3> sizes{ all.Size(0), all.Size(1), all.Size(2) };
 		std::sort(sizes.begin(), sizes.end());
 		return { sizes[2] / (2.24f * radius), sizes[1] / (2.24f * radius) };
+	}
+
+	// Takes single shapes out of a model, such as one pouch out of a vest, and puts them in another place.
+	// PrismaUI draws whole files only, but it leaves out hidden shapes and applies the position of the whole model.
+	// The file keeps its size. It is for PrismaUI only, which ignores the bones of what is worn; the game doesn't.
+	// False, and nothing is changed, if one of the names isn't in the file.
+	inline bool Cut(std::vector<std::uint8_t>& a_file, std::span<const std::string_view> a_names, const Transform& a_place)
+	{
+		const auto model = ReadModel(a_file);
+		if (!model || !model->ownAt || a_names.empty() || !std::ranges::all_of(a_names, [&](auto a_name) { return std::ranges::contains(model->pieces, a_name, &Piece::name); })) {
+			return false;
+		}
+		for (const auto& piece : model->pieces) {
+			if (std::ranges::contains(a_names, std::string_view{ piece.name })) {
+				a_file[piece.flags] &= 0xFE;
+			} else {
+				a_file[piece.flags] |= 1;
+			}
+		}
+		auto put = [&, at = model->ownAt](const auto& a_value) mutable {
+			std::memcpy(a_file.data() + at, &a_value, sizeof(a_value));
+			at += sizeof(a_value);
+		};
+		put(a_place.move);
+		put(a_place.turn);
+		put(a_place.scale);
+		return true;
 	}
 
 	// A model file with nothing to see that offers these points.
