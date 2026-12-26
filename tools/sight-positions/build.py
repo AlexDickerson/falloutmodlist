@@ -1,4 +1,4 @@
-"""Build IronManSights.esp: camera offsets on sight parts, so guns line up and sit as far from the eye as vanilla ones.
+"""Build IronManSights.esp: camera offsets and zoom of sights, so guns line up and look alike when aimed.
 
 usage: build.py <plugins folder> <base game folder> <output folder>
 
@@ -18,6 +18,7 @@ import esp
 NAME = "IronManSights.esp"
 BASE = ["Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm", "DLCworkshop03.esm", "DLCNukaWorld.esm"]
 OFFSET = {"x": 70, "y": 71, "z": 72}    # weapon properties: right, closer, camera up
+ZOOM = 49                               # weapon property: zoom while aiming, 1.0 = none
 SET, ADD, FLOAT, FORM = 0, 2, 1, (4, 6)
 PLAIN = {"EDID", "MODL", "MODT", "MODC", "MODF", "NAM1", "FLTR"}
 FORMS = {"MNAM", "FNAM", "MODS", "LNAM"}
@@ -42,14 +43,18 @@ def field(sig, data):
 
 
 def moved(props, move):
-    """The property list with the camera moved by {70: x, 71: y, 72: z}."""
+    """The property list with the camera moved by {70: x, 71: y, 72: z} and the zoom set to {49: zoom}."""
     out, left = [], dict(move)
+    zoom = left.pop(ZOOM, None)
+    if zoom:
+        props = [raw for raw in props if struct.unpack_from("<H", raw, 8)[0] != ZOOM]
     for raw in props:
         prop = struct.unpack_from("<H", raw, 8)[0]
         if prop in left and raw[0] == FLOAT and raw[4] in (SET, ADD):
             raw = raw[:12] + struct.pack("<f", struct.unpack_from("<f", raw, 12)[0] + left.pop(prop)) + raw[16:]
         out.append(raw)
-    return out + [struct.pack("<B3xB3xH2xffI", FLOAT, ADD, prop, by, 0, 0) for prop, by in left.items()]
+    out += [struct.pack("<B3xB3xH2xffI", FLOAT, ADD, prop, by, 0, 0) for prop, by in left.items()]
+    return out + ([struct.pack("<B3xB3xH2xffI", FLOAT, SET, ZOOM, zoom, 0, 0)] if zoom else [])
 
 
 class Writer:
@@ -98,42 +103,73 @@ class Writer:
             elif sig not in PLAIN:
                 raise SystemExit(f"unknown field {sig}")
             out += field(sig, data)
+        return self.record(b"OMOD", key, flags, out)
+
+    def zoom(self, key, plugin, flags, body, zoom):
+        out = b""
+        for sig, data in esp.subs(body):
+            if sig == "GNAM":                   # zoom, overlay, image space, camera offset
+                data = struct.pack("<f", zoom) + data[4:8] + self.form(plugin, data[8:12]) + data[12:]
+            elif sig != "EDID":
+                raise SystemExit(f"unknown field {sig}")
+            out += field(sig, data)
+        return self.record(b"ZOOM", key, flags, out)
+
+    def record(self, sig, key, flags, out):
         self.masters.add(key[0])
         form = (self.index[key[0]] << 24 if self.index else 0) | key[1]
-        return b"OMOD" + struct.pack("<IIIIHH", len(out), flags & ~0x40000, form, 0, 131, 0) + out
+        return sig + struct.pack("<IIIIHH", len(out), flags & ~0x40000, form, 0, 131, 0) + out
+
+
+def table(name, column):
+    out = {}
+    for row in csv.DictReader(open(os.path.join(HERE, name), encoding="utf-8"), delimiter="\t"):
+        plugin, number = row[column].split(":")
+        out[plugin, int(number, 16)] = row
+    return out
+
+
+def group(sig, records):
+    return b"GRUP" + struct.pack("<I", 24 + len(records)) + sig + bytes(12) + records if records else b""
 
 
 def main():
     plugins, base, out = sys.argv[1:4]
     moves = {}
-    for row in csv.DictReader(open(os.path.join(HERE, "moves.tsv"), encoding="utf-8"), delimiter="\t"):
-        plugin, number = row["part"].split(":")
-        moves[plugin, int(number, 16)] = {OFFSET[a]: float(row[a]) for a in OFFSET if float(row[a])}
-    order, win = load_order(plugins, base), {}
+    for key, row in table("moves.tsv", "part").items():
+        moves[key] = {OFFSET[a]: float(row[a]) for a in OFFSET if float(row[a])}
+        if row["zoom"]:
+            moves[key][ZOOM] = float(row["zoom"])
+    zooms = {key: float(row["zoom"]) for key, row in table("zooms.tsv", "record").items()}
+    order, win, view = load_order(plugins, base), {}, {}
     for plugin in order:
-        for _, form, flags, at, size in plugin.records({"OMOD"}):
+        for _, form, flags, at, size in plugin.records({"OMOD", "ZOOM"}):
             key = plugin.key(form)
             if key in moves:
                 win[key] = plugin, flags, plugin.data(flags, at, size)
-    if set(moves) - set(win):
-        raise SystemExit(f"parts not found: {sorted(set(moves) - set(win))}")
+            elif key in zooms:
+                view[key] = plugin, flags, plugin.data(flags, at, size)
+    missing = set(moves) - set(win) | set(zooms) - set(view)
+    if missing:
+        raise SystemExit(f"records not found: {sorted(missing)}")
     w = Writer()
-    build = lambda: b"".join(w.part(k, *win[k], moves[k]) for k in sorted(win))
+    build = lambda: (group(b"ZOOM", b"".join(w.zoom(k, *view[k], zooms[k]) for k in sorted(view)))
+                     + group(b"OMOD", b"".join(w.part(k, *win[k], moves[k]) for k in sorted(win))))
     build()                                     # finds the masters
     masters = [p for p in order if p.name.lower() in w.masters]
     if len(masters) != len(w.masters):
         raise SystemExit("a master is missing")
     w.index = {p.name.lower(): i for i, p in enumerate(masters)}
-    parts = build()
-    head = field("HEDR", struct.pack("<fII", 1.0, len(win) + 1, 0x800)) + field("CNAM", b"Iron Man\0")
+    groups = build()
+    head = field("HEDR", struct.pack("<fII", 1.0, len(win) + len(view) + bool(win) + bool(view), 0x800)) + field("CNAM", b"Iron Man\0")
     head += b"".join(field("MAST", p.display.encode() + b"\0") + field("DATA", bytes(8)) for p in masters)
     data = b"TES4" + struct.pack("<IIIIHH", len(head), 0x200, 0, 0, 131, 0) + head
-    data += b"GRUP" + struct.pack("<I", 24 + len(parts)) + b"OMOD" + bytes(12) + parts
+    data += groups
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, NAME), "wb") as f:
         f.write(data)
-    print(NAME, len(data), hashlib.md5(data).hexdigest(), f"{len(win)} parts, {len(masters)} masters")
-    print("sources:", *sorted({v[0].name for v in win.values()}))
+    print(NAME, len(data), hashlib.md5(data).hexdigest(), f"{len(win)} parts, {len(view)} zoom records, {len(masters)} masters")
+    print("sources:", *sorted({v[0].name for v in [*win.values(), *view.values()]}))
 
 
 if __name__ == "__main__":

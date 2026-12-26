@@ -1,8 +1,9 @@
 # Sight positions (IronManSights.esp)
 
-Moves the camera behind 215 sight parts, so that the sight sits on the aiming line and as far from the eye as in the base game. No model or animation changes. Light plugin, overrides only.
+Moves the camera behind 215 sight parts, so that the sight sits on the aiming line and as far from the eye as in the base game. It also sets the zoom of 30 long guns' open sights to 1.1, like the Modern Warfare II M4A1. No model or animation changes. Light plugin, overrides only.
 
-- `moves.tsv`: how far each part moves the camera, in game units (1.43 cm). x = right, y = forward (the gun looks closer), z = up (the sight looks lower).
+- `moves.tsv`: how far each part moves the camera, in game units (1.43 cm). x = right, y = forward (the gun looks closer), z = up (the sight looks lower). `zoom` (property 49) replaces the part's own zoom; empty leaves it alone.
+- `zooms.tsv`: the same for guns whose open sights are part of the gun. Their zoom is in the gun's zoom record, which every sight without a zoom of its own also uses.
 - `build.py <plugins folder> <base game folder> <output folder>` copies each part as it wins in the load order and adds the move to its aim offsets (properties 70, 71, 72). Rebuild after changing any plugin that edits these parts, and load it after all of them.
 
 ## Standard
