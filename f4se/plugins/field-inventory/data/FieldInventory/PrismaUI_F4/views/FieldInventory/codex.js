@@ -242,7 +242,7 @@
       if (!wear || !wear.length) return null;
       wear = wear.join(";");
       if (!looks[wear]) { looks[wear] = "asked"; panel.call("gameCodexLook", wear); }
-      return looks[wear] === "asked" || !looks[wear].models.length ? null : { models: looks[wear].models, swaps: looks[wear].swaps, kind: "Armor", standing: true };
+      return looks[wear] === "asked" || !looks[wear].models.length ? null : { models: looks[wear].models, swaps: looks[wear].swaps, kind: "Armor", standing: true, built: looks[wear].built };
     }
 
     function turn(by) {

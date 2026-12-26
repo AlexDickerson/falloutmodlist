@@ -10,6 +10,10 @@
 
 #include <cctype>
 #include <cmath>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace Pose
 {
@@ -44,7 +48,7 @@ namespace Pose
 	{
 		struct Block
 		{
-			std::string_view kind;
+			std::string      kind;
 			std::size_t      start{ 0 };
 			std::size_t      size{ 0 };
 		};
@@ -53,6 +57,7 @@ namespace Pose
 		{
 			Parts::Transform          place;  // in its parent, later in the model
 			std::vector<std::int32_t> children;
+			std::string               name;
 			bool                      node{ false };
 		};
 
@@ -101,127 +106,330 @@ namespace Pose
 		return has(a_material, "gore\\") || has(a_material, "gore/") || has(name, "meatcap") || (cap && has(a_file, "actors"));
 	}
 
-	// False, and nothing is changed, if the file can't be read. a_turn is applied to the finished model.
+	namespace detail
+	{
+		// What is where in a model file.
+		struct File
+		{
+			std::vector<Block>             blocks;
+			std::vector<Node>              nodes;   // by block; later seen from the first one, whose own position doesn't count
+			std::map<std::uint32_t, Shape> shapes;  // by block
+			std::vector<Parts::Point>      offers;  // where other parts plug in
+			std::vector<std::string>       needs;   // what this part plugs into
+			std::vector<std::size_t>       plugs;   // where the names of those start
+			std::size_t                    own{ 0 };  // where the first node's position is, or 0
+		};
+
+		inline std::optional<File> Read(Parts::Bytes a_file)
+		{
+			using Parts::Reader;
+
+			const std::string_view text{ reinterpret_cast<const char*>(a_file.data()), a_file.size() };
+			const auto             line = text.substr(0, 100).find('\n');
+			if (!text.starts_with("Gamebryo File Format") || line == std::string_view::npos) {
+				return std::nullopt;
+			}
+			Reader in{ a_file, line + 1 };
+			in.take(4 + 1 + 4);
+			const auto count = in.get<std::uint32_t>();
+			const auto stream = in.get<std::uint32_t>();
+			for (int i = 0; i < (stream >= 130 ? 4 : 3); ++i) {
+				in.take(in.get<std::uint8_t>());
+			}
+			const auto kinds = in.texts(in.get<std::uint16_t>());
+			if (!in.ok || stream != 130 || count > a_file.size() / 6) {
+				return std::nullopt;
+			}
+			File file;
+			auto& [blocks, nodes, shapes, offers, needs, plugs, first] = file;
+			blocks.resize(count);
+			for (auto& block : blocks) {
+				const auto kind = in.get<std::uint16_t>();
+				block.kind = kind < kinds.size() ? kinds[kind] : std::string{};
+			}
+			for (auto& block : blocks) {
+				block.size = in.get<std::uint32_t>();
+			}
+			const auto strings = in.get<std::uint32_t>();
+			in.take(4);
+			const auto names = in.texts(strings);
+			in.take(std::size_t{ 4 } * in.get<std::uint32_t>());
+			std::size_t start = in.position();
+			for (auto& block : blocks) {
+				block.start = start;
+				start += block.size;
+			}
+			if (!in.ok || start > a_file.size()) {
+				return std::nullopt;
+			}
+
+			nodes.resize(count);
+			std::vector<std::string> holders;  // the nodes that the offers are seen from
+			for (std::uint32_t i = 0; i < count; ++i) {
+				const auto& kind = blocks[i].kind;
+				Reader      block{ a_file, blocks[i].start };
+				if (kind == "BSConnectPoint::Parents") {
+					block.take(4);
+					for (auto left = block.get<std::uint32_t>(); left && block.ok; --left) {
+						auto         holder = block.text();
+						Parts::Point point{ Parts::PointName(block.text()), {} };
+						const auto   q = block.get<std::array<float, 4>>();
+						point.place = Parts::FromQuaternion(q[0], q[1], q[2], q[3]);
+						point.place.move = block.get<std::array<float, 3>>();
+						const auto scale = block.get<float>();
+						point.place.scale = scale > 0 ? scale : 1;
+						if (block.ok) {
+							holders.push_back(std::move(holder));
+							offers.push_back(std::move(point));
+						}
+					}
+					continue;
+				}
+				if (kind == "BSConnectPoint::Children") {
+					block.take(4 + 1);
+					for (auto left = block.get<std::uint32_t>(); left && block.ok; --left) {
+						const auto at = block.position() + 4;
+						const auto name = block.text();
+						if (block.ok && !name.empty()) {
+							needs.push_back(Parts::PointName(name));
+							plugs.push_back(at);
+						}
+					}
+					continue;
+				}
+				const bool dynamic = kind == "BSDynamicTriShape";
+				const bool shape = dynamic || kind == "BSTriShape" || kind == "BSSubIndexTriShape" || kind == "BSMeshLODTriShape";
+				if (!shape && !kind.ends_with("Node")) {
+					continue;
+				}
+				const auto name = block.get<std::uint32_t>();
+				block.take(std::size_t{ 4 } * block.get<std::uint32_t>() + 4 + 4);  // extra data, controller, flags
+				const auto own = block.position();
+				nodes[i].place = block.transform();
+				nodes[i].name = name < names.size() ? names[name] : "";
+				block.take(4);  // collision
+				if (!shape) {
+					nodes[i].node = true;
+					if (i == 0) {
+						first = own;
+					}
+					for (auto left = block.get<std::uint32_t>(); left && block.ok; --left) {
+						nodes[i].children.push_back(block.get<std::int32_t>());
+					}
+					if (!block.ok) {
+						return std::nullopt;
+					}
+					continue;
+				}
+				Shape out{ nodes[i].place };
+				out.own = own;
+				block.take(16);
+				out.skin = block.get<std::int32_t>();
+				block.take(8);
+				out.points = block.get<std::uint64_t>();
+				out.triangles = block.get<std::uint32_t>();
+				out.count = block.get<std::uint16_t>();
+				const auto size = block.get<std::uint32_t>();
+				out.at = block.position();
+				const auto stride = Offset(out.points, 0);
+				if (!block.ok || !size) {
+					continue;  // its points are in another file
+				}
+				if (size != out.count * stride + std::size_t{ 6 } * out.triangles) {
+					return std::nullopt;
+				}
+				block.take(size);
+				if (dynamic) {
+					const auto moving = block.get<std::uint32_t>();
+					out.moving = block.position();
+					block.take(moving);
+					if (moving != std::size_t{ 16 } * out.count) {
+						return std::nullopt;
+					}
+				}
+				if (!block.ok) {
+					return std::nullopt;
+				}
+				shapes.emplace(i, out);
+			}
+
+			if (count && nodes[0].node) {
+				nodes[0].place = {};
+				std::vector<std::uint32_t> open{ 0 };
+				std::vector<bool>          seen(count);
+				while (!open.empty()) {
+					const auto at = open.back();
+					open.pop_back();
+					if (seen[at]) {
+						continue;
+					}
+					seen[at] = true;
+					for (const auto child : nodes[at].children) {
+						if (child > 0 && static_cast<std::uint32_t>(child) < count && !seen[static_cast<std::size_t>(child)]) {
+							nodes[static_cast<std::size_t>(child)].place = Parts::Join(nodes[at].place, nodes[static_cast<std::size_t>(child)].place);
+							open.push_back(static_cast<std::uint32_t>(child));
+						}
+					}
+				}
+			}
+			for (std::size_t i = 0; i < offers.size(); ++i) {
+				const auto holder = std::find_if(nodes.begin(), nodes.end(), [&](const Node& a_node) { return a_node.node && a_node.name == holders[i]; });
+				if (holder != nodes.end()) {
+					offers[i].place = Parts::Join(holder->place, offers[i].place);
+				}
+			}
+			return file;
+		}
+
+		// The nodes that a skinned shape of the file hangs on.
+		inline std::vector<const Node*> Bones(Parts::Bytes a_bytes, const File& a_file)
+		{
+			std::vector<const Node*> out;
+			for (const auto& [index, shape] : a_file.shapes) {
+				if (shape.skin < 0 || static_cast<std::size_t>(shape.skin) >= a_file.blocks.size()) {
+					continue;
+				}
+				Parts::Reader skin{ a_bytes, a_file.blocks[static_cast<std::size_t>(shape.skin)].start };
+				skin.take(8);
+				for (auto left = skin.get<std::uint32_t>(); left && skin.ok; --left) {
+					const auto link = skin.get<std::int32_t>();
+					if (skin.ok && link >= 0 && static_cast<std::size_t>(link) < a_file.nodes.size() && a_file.nodes[static_cast<std::size_t>(link)].node) {
+						out.push_back(&a_file.nodes[static_cast<std::size_t>(link)]);
+					}
+				}
+			}
+			return out;
+		}
+
+		inline std::string WithoutNumber(const std::string& a_name) { return a_name.substr(0, a_name.find('|')); }
+	}
+
+	// Where the parts of a robot go. The first file is the skeleton, which has the places for its body and legs. A part
+	// has a node named after its plug, and that node goes to the place that another part offers. Plates have none, but
+	// share a bone with the part they cover. A place such as the arms of a Mr. Handy comes several times with a number,
+	// and the parts take these in turn; the files themselves always say 0. Of too many parts for one place, the later ones count.
+	// Empty for a part that goes nowhere.
+	inline std::vector<std::optional<Parts::Transform>> Build(const std::vector<std::vector<std::uint8_t>>& a_files)
+	{
+		using namespace detail;
+		struct Socket
+		{
+			std::string      name;  // without its number
+			std::string      number;
+			Parts::Transform place;
+		};
+		std::vector<std::optional<Parts::Transform>> out(a_files.size());
+		std::vector<std::optional<File>>             files;
+		std::map<std::string, std::size_t>           offered;  // how often each place comes
+		for (const auto& bytes : a_files) {
+			files.push_back(Read(bytes));
+			for (std::size_t i = 0; files.back() && i < files.back()->offers.size(); ++i) {
+				++offered[WithoutNumber(files.back()->offers[i].name)];
+			}
+		}
+
+		std::map<std::string, std::vector<std::size_t>> rivals;  // the parts for the same place
+		std::vector<std::size_t>                        turn(files.size());
+		std::vector<bool>                               open(files.size());
+		for (std::size_t i = 1; i < files.size(); ++i) {
+			if (files[i] && !files[i]->needs.empty()) {
+				std::string all;
+				for (const auto& need : files[i]->needs) {
+					all += WithoutNumber(need) + ',';
+				}
+				rivals[all].push_back(i);
+			}
+		}
+		for (auto& [name, parts] : rivals) {
+			std::size_t room = 1;
+			for (const auto& need : files[parts.front()]->needs) {
+				room = (std::max)(room, offered[WithoutNumber(need)]);
+			}
+			for (std::size_t i = parts.size() > room ? parts.size() - room : 0, next = 0; i < parts.size(); ++i) {
+				turn[parts[i]] = next++;
+				open[parts[i]] = true;
+			}
+		}
+
+		std::vector<Socket>                     sockets;
+		std::map<std::string, Parts::Transform> known;  // bones of the parts that have their place
+		const auto                              put = [&](std::size_t a_part, const Parts::Transform& a_place, const std::string& a_number) {
+			const auto named = [&](const std::string& a_name) { return !a_number.empty() && a_name.ends_with("|0") ? WithoutNumber(a_name) + a_number : a_name; };
+			out[a_part] = a_place;
+			open[a_part] = false;
+			for (const auto& offer : files[a_part]->offers) {
+				const auto split = offer.name.find('|');
+				sockets.push_back({ WithoutNumber(offer.name), split == offer.name.npos ? a_number : offer.name.substr(split), Parts::Join(a_place, offer.place) });
+			}
+			if (a_part != 0) {
+				for (const auto& node : files[a_part]->nodes) {
+					if (node.node && !node.name.empty()) {
+						known.emplace(named(node.name), Parts::Join(a_place, node.place));
+					}
+				}
+			}
+		};
+		const auto plug = [&](std::size_t a_part) {
+			for (const auto& need : files[a_part]->needs) {
+				const auto node = std::find_if(files[a_part]->nodes.begin(), files[a_part]->nodes.end(), [&](const Node& a_node) {
+					return a_node.node && (a_node.name.starts_with("C-") || a_node.name.starts_with("c-")) && Parts::PointName(a_node.name) == need;
+				});
+				if (node == files[a_part]->nodes.end() || !(node->place.scale > 0)) {
+					continue;
+				}
+				auto skip = turn[a_part];
+				for (const auto& socket : sockets) {
+					if (socket.name == WithoutNumber(need) && skip-- == 0) {
+						const auto found = socket;  // put() adds sockets
+						put(a_part, Parts::Join(found.place, Parts::Inverse(node->place)), found.number);
+						return true;
+					}
+				}
+			}
+			return false;
+		};
+		const auto cover = [&](std::size_t a_part) {
+			for (const auto bone : Bones(a_files[a_part], *files[a_part])) {
+				if (const auto found = known.find(bone->name); found != known.end() && bone->place.scale > 0) {
+					put(a_part, Parts::Join(found->second, Parts::Inverse(bone->place)), {});
+					return true;
+				}
+			}
+			return false;
+		};
+		if (files.empty() || !files[0]) {
+			return out;
+		}
+		put(0, {}, {});
+		for (bool more = true; more;) {
+			more = false;
+			for (std::size_t i = 1; i < files.size(); ++i) {
+				more |= open[i] && plug(i);
+			}
+			for (std::size_t i = 1; i < files.size() && !more; ++i) {
+				more = open[i] && cover(i);
+			}
+		}
+		out[0].reset();  // nothing to see
+		return out;
+	}
+
+	// False, and nothing is changed, if the file can't be read. a_turn is applied to the finished model. PrismaUI
+	// joins parts by their plugs and adds the first node's position. Both are done here, so the copy has neither.
 	inline bool Apply(std::vector<std::uint8_t>& a_file, const Parts::Transform& a_turn)
 	{
 		using namespace detail;
 		using Parts::Reader;
 
-		const Parts::Bytes     bytes{ a_file };
-		const std::string_view text{ reinterpret_cast<const char*>(a_file.data()), a_file.size() };
-		const auto             line = text.substr(0, 100).find('\n');
-		if (!text.starts_with("Gamebryo File Format") || line == std::string_view::npos) {
+		const Parts::Bytes bytes{ a_file };
+		const auto         file = Read(bytes);
+		if (!file) {
 			return false;
 		}
-		Reader in{ bytes, line + 1 };
-		in.take(4 + 1 + 4);
-		const auto count = in.get<std::uint32_t>();
-		const auto stream = in.get<std::uint32_t>();
-		for (int i = 0; i < (stream >= 130 ? 4 : 3); ++i) {
-			in.take(in.get<std::uint8_t>());
-		}
-		const auto kinds = in.texts(in.get<std::uint16_t>());
-		if (!in.ok || stream != 130 || count > a_file.size() / 6) {
-			return false;
-		}
-		std::vector<Block> blocks(count);
-		for (auto& block : blocks) {
-			const auto kind = in.get<std::uint16_t>();
-			block.kind = kind < kinds.size() ? std::string_view{ kinds[kind] } : std::string_view{};
-		}
-		for (auto& block : blocks) {
-			block.size = in.get<std::uint32_t>();
-		}
-		const auto strings = in.get<std::uint32_t>();
-		in.take(4);
-		in.texts(strings);
-		in.take(std::size_t{ 4 } * in.get<std::uint32_t>());
-		std::size_t start = in.position();
-		for (auto& block : blocks) {
-			block.start = start;
-			start += block.size;
-		}
-		if (!in.ok || start > a_file.size()) {
-			return false;
-		}
-
-		std::vector<Node>              nodes(count);
-		std::map<std::uint32_t, Shape> shapes;
-		for (std::uint32_t i = 0; i < count; ++i) {
-			const auto& kind = blocks[i].kind;
-			const bool  dynamic = kind == "BSDynamicTriShape";
-			const bool  shape = dynamic || kind == "BSTriShape" || kind == "BSSubIndexTriShape" || kind == "BSMeshLODTriShape";
-			if (!shape && !kind.ends_with("Node")) {
-				continue;
-			}
-			Reader block{ bytes, blocks[i].start };
-			block.take(4);
-			block.take(std::size_t{ 4 } * block.get<std::uint32_t>() + 4 + 4);  // extra data, controller, flags
-			const auto own = block.position();
-			nodes[i].place = block.transform();
-			block.take(4);  // collision
-			if (!shape) {
-				nodes[i].node = true;
-				for (auto left = block.get<std::uint32_t>(); left && block.ok; --left) {
-					nodes[i].children.push_back(block.get<std::int32_t>());
-				}
-				if (!block.ok) {
-					return false;
-				}
-				continue;
-			}
-			Shape out{ nodes[i].place };
-			out.own = own;
-			block.take(16);
-			out.skin = block.get<std::int32_t>();
-			block.take(8);
-			out.points = block.get<std::uint64_t>();
-			out.triangles = block.get<std::uint32_t>();
-			out.count = block.get<std::uint16_t>();
-			const auto size = block.get<std::uint32_t>();
-			out.at = block.position();
-			const auto stride = Offset(out.points, 0);
-			if (!block.ok || !size) {
-				continue;  // its points are in another file
-			}
-			if (size != out.count * stride + std::size_t{ 6 } * out.triangles) {
-				return false;
-			}
-			block.take(size);
-			if (dynamic) {
-				const auto moving = block.get<std::uint32_t>();
-				out.moving = block.position();
-				block.take(moving);
-				if (moving != std::size_t{ 16 } * out.count) {
-					return false;
-				}
-			}
-			if (!block.ok) {
-				return false;
-			}
-			shapes.emplace(i, out);
-		}
-
-		// The first node's position is not the model's: the game drops it, and PrismaUI adds it by itself.
-		if (count && nodes[0].node) {
-			nodes[0].place = {};
-			std::vector<std::uint32_t> open{ 0 };
-			std::vector<bool>          seen(count);
-			while (!open.empty()) {
-				const auto at = open.back();
-				open.pop_back();
-				if (seen[at]) {
-					continue;
-				}
-				seen[at] = true;
-				for (const auto child : nodes[at].children) {
-					if (child > 0 && static_cast<std::uint32_t>(child) < count && !seen[static_cast<std::size_t>(child)]) {
-						nodes[static_cast<std::size_t>(child)].place = Parts::Join(nodes[at].place, nodes[static_cast<std::size_t>(child)].place);
-						open.push_back(static_cast<std::uint32_t>(child));
-					}
-				}
-			}
-		}
+		const auto& blocks = file->blocks;
+		const auto& nodes = file->nodes;
+		const auto& shapes = file->shapes;
+		const auto  count = blocks.size();
 
 		auto done = a_file;
 		for (const auto& [index, shape] : shapes) {
@@ -342,6 +550,14 @@ namespace Pose
 			if (low[0] <= high[0]) {
 				Put(done, sphere, std::array{ (low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2, std::hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2 });
 			}
+		}
+		for (const auto at : file->plugs) {
+			Put(done, at, '_');
+		}
+		if (file->own) {
+			Put(done, file->own, std::array<float, 3>{});
+			Put(done, file->own + 12, Parts::Transform{}.turn);
+			Put(done, file->own + 48, 1.0f);
 		}
 		a_file = std::move(done);
 		return true;

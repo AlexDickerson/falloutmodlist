@@ -17,6 +17,7 @@ namespace Codex
 
 		constexpr RE::TESFormID PLAYER{ 0x14 };
 		constexpr RE::TESFormID HUMAN{ 0x13746 };
+		constexpr RE::TESFormID POWER_ARMOR{ 0x4D8A1 };
 		constexpr std::uint32_t HEAD{ 1 << 2 };  // body slot 32
 
 		// Events arrive on any thread.
@@ -98,7 +99,8 @@ namespace Codex
 		struct Model
 		{
 			std::vector<std::string>   files;
-			std::vector<RE::TESFormID> swaps;  // material swap records, a later one wins
+			std::vector<RE::TESFormID> swaps;           // material swap records, a later one wins
+			bool                       built{ false };  // a robot: its skeleton first, then its parts
 		};
 
 		struct GunNumbers
@@ -169,15 +171,14 @@ namespace Codex
 			}
 		}
 
-		const RE::BGSMod::Template::Item* StandardItem(const RE::TESObjectWEAP& a_weapon)
+		const RE::BGSMod::Template::Item* StandardItem(const RE::BSTArray<RE::BGSMod::Template::Item*>& a_all)
 		{
-			const auto& all = a_weapon.objectTemplate.items;
-			for (const auto item : all) {
+			for (const auto item : a_all) {
 				if (item && item->isDefault) {
 					return item;
 				}
 			}
-			return all.empty() ? nullptr : all[0];
+			return a_all.empty() ? nullptr : a_all[0];
 		}
 
 		// Null if the plugin isn't in the load order.
@@ -194,20 +195,72 @@ namespace Codex
 			return error == std::errc{} && end == digits.data() + digits.size() ? data->LookupForm(id, a_key.substr(0, split)) : nullptr;
 		}
 
-		// The parts a gun has when the game makes one without choosing any.
-		std::vector<const Mod*> StandardParts(const RE::TESObjectWEAP& a_weapon)
+		std::vector<const Mod*> Attached(const RE::BGSMod::Container& a_to)
 		{
-			std::vector<const Mod*> out;
-			if (const auto item = StandardItem(a_weapon)) {
-				RE::BGSMod::Container::Data data{};
-				item->GetData(&data);
-				for (std::uint32_t i = 0; data.attachments && i < data.attachmentCount; ++i) {
-					if (const auto mod = data.attachments[i].mod) {
-						out.push_back(mod);
-					}
+			std::vector<const Mod*>      out;
+			RE::BGSMod::Container::Data data{};
+			a_to.GetData(&data);
+			for (std::uint32_t i = 0; data.attachments && i < data.attachmentCount; ++i) {
+				if (const auto mod = data.attachments[i].mod) {
+					out.push_back(mod);
 				}
 			}
 			return out;
+		}
+
+		// The parts a gun has when the game makes one without choosing any.
+		std::vector<const Mod*> StandardParts(const RE::TESObjectWEAP& a_weapon)
+		{
+			const auto item = StandardItem(a_weapon.objectTemplate.items);
+			return item ? Attached(*item) : std::vector<const Mod*>{};
+		}
+
+		// The same for a robot or power armor. A part without a model can be a collection, of which the game takes one for
+		// each place. The first one stands for it here.
+		void AddParts(Model& a_out, const std::vector<const Mod*>& a_parts, int a_depth = 0)
+		{
+			std::set<std::uint16_t> filled;
+			for (const auto part : a_parts) {
+				if (a_depth > 0 && !filled.insert(part->attachPoint.keywordIndex).second) {
+					continue;
+				}
+				const auto before = a_out.files.size();
+				AddModel(a_out, const_cast<Mod*>(part));
+				if (a_out.files.size() == before && a_depth < 4) {
+					AddParts(a_out, Attached(*part), a_depth + 1);
+				}
+			}
+		}
+
+		std::vector<const Mod*> BuiltFrom(RE::TESForm& a_form)
+		{
+			const auto all = a_form.GetObjectTemplate();
+			const auto item = all ? StandardItem(all->items) : nullptr;
+			return item ? Attached(*item) : std::vector<const Mod*>{};
+		}
+
+		// The models of power armor hang on its standard parts. The first one is the plate itself. A lamp after it would
+		// need a place on the helmet, so it is left out.
+		void AddPlate(Model& a_out, RE::TESObjectARMO& a_armor)
+		{
+			Model parts;
+			AddParts(parts, BuiltFrom(a_armor));
+			if (!parts.files.empty()) {
+				a_out.files.push_back(parts.files.front());
+				a_out.swaps.insert(a_out.swaps.end(), parts.swaps.begin(), parts.swaps.end());
+			}
+		}
+
+		void AddRobot(Model& a_out, RE::TESNPC& a_robot)
+		{
+			const auto race = a_robot.GetFormRace();
+			Model      parts;
+			AddModel(parts, race ? &race->skeletonModel[0] : nullptr);
+			if (!parts.files.empty()) {
+				AddParts(parts, BuiltFrom(a_robot));
+				a_out = std::move(parts);
+				a_out.built = true;
+			}
 		}
 
 		std::string ModelText(const Model& a_model)
@@ -219,7 +272,7 @@ namespace Codex
 			for (const auto swap : a_model.swaps) {
 				swaps += std::format("{}{:08X}", swaps.empty() ? "" : ",", swap);
 			}
-			return std::format("\"models\":[{}],\"swaps\":\"{}\"", files, swaps);
+			return std::format("\"models\":[{}],\"swaps\":\"{}\",\"built\":{}", files, swaps, a_model.built);
 		}
 
 		Model GunModel(RE::TESObjectWEAP& a_weapon)
@@ -267,7 +320,13 @@ namespace Codex
 				const std::string_view key{ piece.begin(), piece.end() };
 				const auto             form = Find(key);
 				if (const auto armor = form ? form->As<RE::TESObjectARMO>() : nullptr) {
-					Wear(out, *armor, covered);
+					if (armor->HasKeywordID(POWER_ARMOR)) {
+						AddPlate(out, *armor);
+					} else {
+						Wear(out, *armor, covered);
+					}
+				} else if (const auto robot = form ? form->As<RE::TESNPC>() : nullptr) {
+					AddRobot(out, *robot);
 				} else if (const auto race = form ? form->As<RE::TESRace>() : nullptr; race && !(covered & HEAD)) {
 					AddHead(out, *race);
 				}

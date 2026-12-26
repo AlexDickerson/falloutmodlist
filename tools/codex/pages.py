@@ -69,4 +69,5 @@ HEADS = {"Feral Ghoul": "fallout4.esm|08EC49"}  # a skin of its own, one of seve
 SUITS = ("Power armor", "Big gun")
 SUIT_ARMOR = 100  # the tier of every suit, see tools/armor-tiers
 RAIDER_SUIT = ["Armor_Power_Raider_Torso", "Armor_Power_Raider_Helm", "Armor_Power_Raider_ArmLeft", "Armor_Power_Raider_ArmRight", "Armor_Power_Raider_LegLeft", "Armor_Power_Raider_LegRight"]
+FRAMES = {"Raider": "ArmorPoweredFrameRaider", "Brotherhood of Steel": "ArmorPoweredFrameBOS"}  # what is under the plates
 SOLDIER_SUIT = [i.replace("Raider", "T60") for i in RAIDER_SUIT]

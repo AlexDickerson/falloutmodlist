@@ -69,6 +69,8 @@ def parse(sig, p, flags, body):
                 r["ta"] = [ref(u32(d, i)) for i in range(0, len(d) - 3, 4)]
             elif s == "SNAM":
                 r["fac"].append(ref(u32(d)))
+            elif s == "OBTE":
+                r["built"] = u32(d) > 0
             elif s in ("RNAM", "WNAM"):
                 r[s] = ref(u32(d))
         elif sig == "RACE" and s in ("WNAM", "GNAM") and len(d) == 4:
@@ -146,6 +148,10 @@ class Enemies:
 
     def skin(self, k):
         return self.r[self.usual(k, TRAITS)].get("WNAM") or self.r.get(self.race(k), {}).get("WNAM")
+
+    def built(self, k):
+        """The NPC that says which parts a robot is made of, if it is one."""
+        return next((x for x in (k, self.usual(k, TRAITS), *self.leaves(k, TRAITS)) if self.r[x].get("built")), None)
 
     def stats(self, k):
         own, race = self.r[self.usual(k, STATS)].get("pr", {}), self.r.get(self.race(k), {}).get("pr", {})
@@ -264,7 +270,10 @@ def main(folder, data, items_file, out_file):
                 tab["armor"] = [["Suit", pages.SUIT_ARMOR, pages.SUIT_ARMOR]]
             tab["parts"] = body(r.get(race.get("GNAM"), {}).get("parts", []))
             if label in pages.SUITS:
-                tab["wear"] = [by_edid[i] for i in (pages.RAIDER_SUIT if name == "Raider" else pages.SOLDIER_SUIT)]
+                suit = pages.RAIDER_SUIT if name == "Raider" else pages.SOLDIER_SUIT
+                tab["wear"] = [by_edid[i] for i in (*suit, pages.FRAMES.get(name, "ArmorPoweredFrame"))]
+            elif e.built(who):
+                tab["wear"] = [e.built(who)]
             else:
                 tab["wear"] = [*dress(root), *([SKIN, HUMAN] if human else [k for k in (e.skin(who), pages.HEADS.get(name), e.race(who)) if k])]  # the race has the head
             page["tabs"].append(tab)

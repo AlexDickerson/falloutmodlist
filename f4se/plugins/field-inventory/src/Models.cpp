@@ -192,28 +192,44 @@ namespace Models
 		const auto                split = a_text.find('>');
 		const auto                rest = split == a_text.npos ? std::string_view{} : a_text.substr(split + 1);
 		const auto                changes = ReadSwaps(rest.substr(0, rest.find('>')));
-		const bool                standing = rest.ends_with(">standing");
+		const bool                built = rest.ends_with(">built");
+		const bool                standing = built || rest.ends_with(">standing");
 		for (const auto piece : std::views::split(a_text.substr(0, split), '|')) {
 			files.emplace_back(piece.begin(), piece.end());
-			auto model = ReadGameFile(GamePath("meshes\\", files.back()));
+		}
+		std::vector<std::vector<std::uint8_t>> models;
+		for (const auto& file : files) {
+			models.push_back(ReadGameFile(GamePath("meshes\\", file)));
+		}
+		const auto places = built ? Pose::Build(models) : std::vector<std::optional<Parts::Transform>>(files.size(), Parts::Transform{});
+		for (std::size_t i = 0; i < files.size(); ++i) {
+			auto& file = files[i];
+			auto& model = models[i];
+			if (!places[i]) {
+				if (i != 0) {
+					REX::INFO("model {} isn't shown, because it goes nowhere or something else took its place", file);
+				}
+				file.clear();
+				continue;
+			}
 			bool changed = false;
 			if (standing) {
 				constexpr Parts::Transform turned{ { { { -1, 0, 0 }, { 0, -1, 0 }, { 0, 0, 1 } } } };  // to face the camera
-				changed = Pose::Apply(model, turned);
+				changed = Pose::Apply(model, Parts::Join(turned, *places[i]));
 				if (!changed) {
-					REX::WARN("model {} can't be put in its pose", files.back());
+					REX::WARN("model {} can't be put in its pose", file);
 				}
 			}
 			auto part = Parts::ReadModel(model);
 			if (!part) {
-				REX::WARN("model {} can't be read", files.back());
+				REX::WARN("model {} can't be read", file);
 				continue;
 			}
 			if (changed) {
 				const auto count = part->shapes.size();
 				for (const auto& piece : part->pieces) {
 					const auto shape = std::ranges::find(part->shapes, piece.flags, &Parts::Shape::flags);
-					if (Pose::Gore(files.back(), piece.name, shape == part->shapes.end() ? std::string{} : shape->material)) {
+					if (Pose::Gore(file, piece.name, shape == part->shapes.end() ? std::string{} : shape->material)) {
 						model[piece.flags] |= 1;
 						if (shape != part->shapes.end()) {
 							part->shapes.erase(shape);
@@ -270,7 +286,7 @@ namespace Models
 			if (gone || changed) {
 				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(model));
 				if (Store("meshes\\" + name, model)) {
-					files.back() = name;
+					file = name;
 				}
 			}
 			shapes += part->shape;
@@ -279,13 +295,14 @@ namespace Models
 		}
 
 		std::string list;
-		if (shapes > 1) {
-			if (const auto places = Parts::Places(parts); !places.empty()) {
-				if (const auto file = StorePlaces(places); !file.empty()) {
+		if (shapes > 1 && !standing) {  // what stands is in its place already
+			if (const auto joints = Parts::Places(parts); !joints.empty()) {
+				if (const auto file = StorePlaces(joints); !file.empty()) {
 					list = JsonText(file);
 				}
 			}
 		}
+		std::erase(files, std::string{});
 		for (const auto& file : files) {
 			list += (list.empty() ? "" : ",") + JsonText(file);
 		}
