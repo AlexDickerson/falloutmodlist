@@ -5,6 +5,7 @@
 <title>Field inventory</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="codex.css">
 </head>
 <body>
 <div id="device">
@@ -22,7 +23,7 @@
 <img id="frame" src="frame.png" alt="">
 <div id="scan"></div>
 <div class="hints" id="keys"><button data-act="equip"><b>E</b><span id="verb">Equip</span></button><button data-act="primary1"><b>2</b>Primary 1</button><button data-act="primary2"><b>3</b>Primary 2</button><button data-act="unslot"><b>X</b>Empty slot</button><button data-act="drop"><b>R</b>Drop</button><button data-act="sort"><b>S</b>Sort</button><button data-act="next"><b>Q</b>Next tab</button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
-<div class="hints" id="keys2" style="display:none"><button data-act="act"><b>E</b><span id="verb2"></span></button><button data-act="off"><b>R</b>Take pouch off</button><button data-act="mark"><b>M</b>Marker</button><button data-act="floor"><b>L</b><span id="other"></span></button><button data-act="next"><b>Q</b>Next tab</button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
+<div class="hints" id="keys2" style="display:none"><button data-act="act"><b>E</b><span id="verb2"></span></button><button data-act="variant"><b>A D</b>Variant</button><button data-act="find"><b>F</b>Search</button><button data-act="off"><b>R</b>Take pouch off</button><button data-act="mark"><b>M</b>Marker</button><button data-act="floor"><b>L</b><span id="other"></span></button><button data-act="next"><b>Q</b>Next tab</button><button data-act="pipboy"><b>P</b>Pip-Boy</button><button data-act="close"><b>Esc</b>Close</button></div>
 <div class="hints" id="drop" style="display:none"><span class="ask">Drop how many?</span><button data-act="less"><b>&lt;</b>Less</button><span class="ask" id="many"></span><button data-act="more"><b>&gt;</b>More</button><button data-act="all"><b>A</b>All</button><button data-act="drop"><b>Enter</b>Drop</button><button data-act="keep"><b>Esc</b>Cancel</button></div>
 <div id="refusal" style="display:none"></div>
 </div>
@@ -31,6 +32,9 @@
 <script src="attachments.js"></script>
 <script src="rigpage.js"></script>
 <script src="radio.js"></script>
+<script src="codexdata.js"></script>
+<script src="codextext.js"></script>
+<script src="codex.js"></script>
 <script src="panel.js"></script>
 </body>
 </html>

@@ -1,0 +1,29 @@
+/* The encyclopedia. */
+.codex .cols{gap:1.7rem}
+.index{width:23rem}.index .in{padding-top:1.2rem}
+.index .pick{font-size:1.16rem;padding:.2rem .7rem}.index .pick span:last-child{color:rgb(var(--g));font-weight:700}.index .pick.sel span:last-child{color:var(--ink)}
+.index .pick span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.index .scroll{flex:1}
+.index .sub{margin:.55rem 0 .15rem;padding-left:.7rem}.index .sub:first-child{margin-top:0}
+.unfound{padding:.2rem .7rem;font-size:1.16rem;color:var(--dim)}
+.about{flex:none;margin-top:.6rem;padding:.7rem .7rem 0;border-top:.1rem solid rgba(255,255,255,.16);font-size:1rem;line-height:1.5}
+.find{flex:none;margin-bottom:.6rem;padding:.2rem .7rem;height:2rem;font-size:1.2rem;background:var(--cell)}
+.find i{display:inline-block;width:.6rem;height:1.2rem;margin-left:.15rem;vertical-align:middle;background:rgb(var(--g))}
+.entry{width:35.4rem;display:flex;flex-direction:column}
+.title{flex:none;font-size:2.3rem;line-height:2.6rem;font-weight:700;display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;column-gap:1rem}
+.title i{font-style:normal;font-weight:400;font-size:1.2rem;color:var(--dim);white-space:nowrap}
+.figure{flex:1;min-height:0}
+.chips{flex:none;display:flex;gap:.3rem;justify-content:center;margin:.5rem 0 .7rem;white-space:nowrap}
+.chips button{padding:.12rem .75rem;font-size:1.05rem;color:var(--dim);background:rgba(120,126,121,.16)}
+.chips .on{color:rgb(var(--g));background:rgba(var(--g),.15);box-shadow:inset 0 -.16rem 0 rgb(var(--g))}
+.lore{flex:none;min-height:9.6rem;font-size:1.2rem;line-height:1.5;color:#e4e5e0;border-top:.1rem solid rgba(255,255,255,.16);padding-top:.7rem}
+.lore p{margin:0 0 .7rem}.lore p:last-child{margin:0}
+.side{width:27.5rem;display:flex;flex-direction:column;gap:.9rem}.side .in{padding:1.25rem .7rem .8rem}
+.side .kv b{flex-basis:8.6rem;white-space:nowrap}.side .kv:first-child>*{background:rgba(112,117,113,.93)}
+.line{display:grid;grid-template-columns:1fr 6rem;gap:.4rem;flex:none;padding:.17rem .6rem;font-size:1.14rem}
+.line span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.line span:nth-child(n+2){text-align:right;font-weight:700}
+.line.head{padding:.15rem .6rem;font-size:.93rem;font-weight:700;text-transform:uppercase;color:rgb(var(--g))}
+.line.on{background:rgba(var(--g),.17)}.line.health span:last-child{color:rgb(var(--g))}
+#page .side .note{padding:.45rem .6rem 0;font-size:1rem;color:var(--dim)}.side .maker{margin-top:auto}
+.ab{padding:.18rem .6rem;font-size:1.1rem;line-height:1.35;color:#d2d4cf;white-space:pre-line}
+.left{display:grid;grid-template-columns:9.6rem 1fr 2.6rem;gap:.7rem;align-items:center;padding:.1rem .6rem;font-size:1.05rem}.left b{text-align:right}

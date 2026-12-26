@@ -1,5 +1,6 @@
 #include "Attachments.h"
 #include "Bake.h"
+#include "Codex.h"
 #include "FloorPlan.h"
 #include "GameThread.h"
 #include "Ghost.h"
@@ -500,6 +501,7 @@ namespace
 	{
 		SaveSlots(a_save);
 		Footsteps::Save(a_save);
+		Codex::Save(a_save);
 	}
 
 	void Revert(const F4SE::SerializationInterface*)
@@ -509,6 +511,7 @@ namespace
 			loadout = {};
 		}
 		Footsteps::Clear();
+		Codex::Clear();
 	}
 
 	void LoadAll(const F4SE::SerializationInterface* a_save)
@@ -520,6 +523,8 @@ namespace
 				LoadSlots(a_save);
 			} else if (type == Footsteps::RECORD && version == Footsteps::VERSION) {
 				Footsteps::Load(a_save);
+			} else if (type == Codex::RECORD && version == Codex::VERSION) {
+				Codex::Load(a_save);
 			}
 		}
 	}
@@ -1603,6 +1608,83 @@ namespace
 		return found->second * 4 < limit;  // well below, because the picture is a smaller copy that evens out small spots
 	}
 
+	std::string ModelText(const Codex::Model& a_model)
+	{
+		std::string files;
+		std::string swaps;
+		for (const auto& file : a_model.files) {
+			files += (files.empty() ? "" : ",") + JsonText(file);
+		}
+		for (const auto swap : a_model.swaps) {
+			swaps += std::format("{}{:08X}", swaps.empty() ? "" : ",", swap);
+		}
+		return std::format("\"models\":[{}],\"swaps\":\"{}\"", files, swaps);
+	}
+
+	// The encyclopedia opened: what the player has found.
+	void OnCodex(const char*, void*)
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		if (!open || !player) {
+			return;
+		}
+		// For testing, and for whoever writes the entries.
+		const auto all = REX::W32::GetPrivateProfileIntA("Codex", "bShowAll", 0, INI_FILE) != 0;
+		const auto json = std::format("{{\"all\":{},{}}}", all, Codex::Progress(*player));
+		prisma->InteropCall(view, "showCodex", json.c_str());
+		REX::INFO("sent the codex: {} bytes", json.size());
+	}
+
+	// The page wants the numbers of these guns, armor and rounds, by their keys split by ";". They are the ones the records
+	// have now, so a change to the balance needs no new page data.
+	void OnCodexFacts(const char* a_text, void*)
+	{
+		if (!open || !a_text) {
+			return;
+		}
+		std::string out;
+		std::size_t missing = 0;
+		for (const auto piece : std::views::split(std::string_view{ a_text }, ';')) {
+			const std::string_view key{ piece.begin(), piece.end() };
+			const auto             form = Codex::Find(key);
+			const auto             object = form ? form->As<RE::TESBoundObject>() : nullptr;
+			if (!object) {
+				++missing;
+				out += std::format("{}{}:{{\"missing\":true}}", out.empty() ? "" : ",", JsonText(key));
+				continue;
+			}
+			out += std::format("{}{}:{{\"name\":{},\"extra\":[{}]", out.empty() ? "" : ",", JsonText(key), JsonText(RE::TESFullName::GetFullName(*form)), ExtraRows(*object, nullptr));
+			if (const auto weapon = form->As<RE::TESObjectWEAP>()) {
+				const auto now = Codex::Numbers(*weapon);
+				out += std::format(",\"damage\":{:.1f},\"typed\":[{}],\"speed\":{:.3f},\"weight\":{:.2f},\"magazine\":{},\"pellets\":{},{}",
+					now.damage, TypeRows(weapon->weaponData.damageTypes, false), now.speed, now.weight, now.magazine, now.pellets, ModelText(Codex::GunModel(*weapon)));
+			} else if (const auto armor = form->As<RE::TESObjectARMO>()) {
+				out += std::format(",\"armor\":{},\"typed\":[{}],\"weight\":{:.2f}", armor->armorData.rating, TypeRows(armor->armorData.damageTypes, true), armor->armorData.weight);
+			} else if (const auto ammo = form->As<RE::TESAmmo>()) {
+				out += std::format(",\"damage\":{:.1f},\"pierce\":{:.1f},{}", ammo->data.damage, Codex::Pierce(*ammo), ModelText(Codex::ItemModel(*ammo)));
+			}
+			if (const auto credit = ShowCredits() ? credits.Find(form->GetFormID()) : nullptr) {
+				out += std::format(",\"author\":{}", JsonText(credit->author));
+			}
+			out += '}';
+		}
+		prisma->InteropCall(view, "showCodexFacts", std::format("{{{}}}", out).c_str());
+		if (missing) {
+			REX::INFO("codex: {} records are not in this load order", missing);
+		}
+	}
+
+	// The page wants to show someone in what they wear, see Codex::WornModel.
+	void OnCodexLook(const char* a_text, void*)
+	{
+		if (!open || !a_text) {
+			return;
+		}
+		const auto model = Codex::WornModel(a_text);
+		prisma->InteropCall(view, "showCodexLook", std::format("{{\"wear\":{},{}}}", JsonText(a_text), ModelText(model)).c_str());
+		REX::INFO("codex: {} models for {}", model.files.size(), a_text);
+	}
+
 	// The page asks how to show an item, by its model files and, after a ">", its material swap records. The answer has
 	// the files for PrismaUI and the materials to swap. Some of those are our own copies, because PrismaUI doesn't
 	// color from palettes. Where a copy can't be made, metal comes out nearly white, so then the answer says to darken
@@ -1737,6 +1819,9 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameUnslot", [](const char* a_text, void*) { OnSlot(a_text, std::nullopt); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameModels", OnModels, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTab", OnTab, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameCodex", OnCodex, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameCodexFacts", OnCodexFacts, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameCodexLook", OnCodexLook, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameQuest", OnQuest, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRadio", OnRadio, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMapPicture", OnMapPicture, nullptr);
@@ -2273,6 +2358,7 @@ namespace
 		}
 		static EquipSink equipSink;
 		RE::TESEquipEvent::GetEventSource()->RegisterSink(&equipSink);
+		Codex::Start();
 		static MenuSink menuSink;
 		if (const auto ui = RE::UI::GetSingleton()) {
 			ui->RegisterSink(&menuSink);
