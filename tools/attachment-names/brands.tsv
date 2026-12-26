@@ -94,7 +94,7 @@ Johnson	real	Johnson	S&W
 JP Enterprises	real	JP Enterprises	Rockwell
 K&S	other game	K&S	HK
 Kahles	real	Kahles	Steyr
-Kalashnikov	real	Kalashnikov	Norinco
+Kalashnikov	real	Kalashnikov	Izhmash
 Kastovia	other game	(?:Kastovia|Kastov-Rama|KSTV-RPK)	Mauser
 Kepler	other game	Kepler	Walther
 Kimber	real	Kimber	Colt
@@ -227,6 +227,6 @@ Winchester	real	(?<!\.308 )Winchester(?! ?\d)	Winchester
 XRK	other game	XRK	Glock
 XTEN	other game	XTEN	Glock
 Yankee Hill Machine	real	(?:Yankee Hill(?: Machine)?|YH(?= ))	S&W
-Zenitco	real	Zenit(?:co)?(?![a-z-])	Norinco
+Zenitco	real	Zenit(?:co)?(?![a-z-])	Izhmash
 ZLR	other game	ZLR	SIG
 DR	skip	

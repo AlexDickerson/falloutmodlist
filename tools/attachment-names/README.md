@@ -36,3 +36,6 @@ It needs 240 of at most 253 masters. Split it by record type if it outgrows that
 - `overrides.tsv`, `fixes.tsv`, `plain.tsv`: names set by hand, corrections by pattern, and what to call parts that lost their only name.
 - `norm.py`, `t1.py`: turn one old name into a new one. `record.py`: copies records.
 - `muzzle.py`: what each muzzle and barrel part is, for the gun sounds.
+
+## Gun names
+`guns.tsv` lists every gun with its maker and new name (the Guns tab of the brand sheet, approved by Alex). `gunnames.py` writes `IronManGunNames.esp` (light), the winning record of each renamed gun with only its name changed, and `rebuild.py` puts it beside the parts plugin. Load it after every plugin that changes guns, and rebuild after any of them changes, or it undoes their change. Loose items of parts use the new gun names, so install both plugins together. Robot weapons that only have combination names are left alone.

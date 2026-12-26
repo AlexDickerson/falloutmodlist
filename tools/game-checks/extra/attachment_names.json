@@ -176,177 +176,177 @@
  },
  {
   "type": "MISC",
-  "plugin": "GIAT_FAMAS.esp",
-  "id": "000FCB",
-  "name": "FAMAS Receiver - Semi",
-  "old": "[FAMAS] Receiver Heavy Frame"
+  "plugin": "G3Family.esp",
+  "id": "000FBC",
+  "name": "G3 5mm Receiver",
+  "old": "[G3] 5mm Receiver"
  },
  {
   "type": "MISC",
-  "plugin": "CWBurstShotgun.esp",
-  "id": "000C15",
-  "name": "Smith & Wesson AS Laser Sight",
-  "old": "Marine Shotgun Laser Sight"
+  "plugin": "CWAR180.esp",
+  "id": "000790",
+  "name": "AR-180 Receiver - Semi",
+  "old": "Police Carbine Calibrated Receiver"
  },
  {
   "type": "MISC",
   "plugin": "American180nv.esp",
-  "id": "0001C7",
-  "name": "American 180 RSAS Tactical Handguard",
-  "old": "Handguard - RSAS Tactical Handguard"
+  "id": "00019C",
+  "name": "American 180 Beretta DBAL-I2 9003 Laser Sight (Left)",
+  "old": "Rail [Scope - Left] - Laser - Steiner DBAL-I2 9003 Laser Sight"
  },
  {
   "type": "MISC",
   "plugin": "CombinedArmsNV.esp",
-  "id": "018887",
-  "name": "M249 SAW Factory Issue Stock",
-  "old": "Stock - Factory Issue"
+  "id": "005F8D",
+  "name": "Colt M1911 Standard Grip",
+  "old": "Grip - Standard"
  },
  {
   "type": "MISC",
-  "plugin": "SVD.esp",
-  "id": "000102",
-  "name": "SVD Pilad P1x42 Scope",
-  "old": "[SVD] Handguard Sight - Pilad P1x42"
+  "plugin": "SR2.esp",
+  "id": "00087A",
+  "name": "SR-2 Veresk Folded Foregrip",
+  "old": "[SR2] Foregrip Folded"
  },
  {
   "type": "MISC",
-  "plugin": "SVD.esp",
-  "id": "0000FA",
-  "name": "SVD Winchester Mark 8 CQBSS Scope",
-  "old": "[SVD] Handguard Sight - Leupold Mark 8 CQBSS"
+  "plugin": "SR2.esp",
+  "id": "00085E",
+  "name": "SR-2 Veresk Skeletal Stock",
+  "old": "[SR-2] Stock Skeletal"
  },
  {
   "type": "MISC",
-  "plugin": "Mac10.esp",
-  "id": "000080",
-  "name": "Mac10 Suppressor-Mounted Scope",
-  "old": "[Mac10] Suppressor-Mounted Scope"
+  "plugin": "M590VV.esp",
+  "id": "000818",
+  "name": "M590 Calibrated Powerful Receiver",
+  "old": "[M590] Calibrated Powerful Receiver"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CombinedArmsEXPack.esp",
+  "id": "004718",
+  "name": "FN P90 Walther PM II 20x Scope",
+  "old": "Scope - Schmidt & Bender PMII [12x]"
  },
  {
   "type": "MISC",
   "plugin": "CombinedArmsNV.esp",
-  "id": "002158",
-  "name": "HK G36 Lightweight Suppressor",
-  "old": "Muzzle - Lightweight Suppressor"
- },
- {
-  "type": "MISC",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "004D40",
-  "name": "Standard",
-  "old": "Ammo Type - Standard"
+  "id": "002126",
+  "name": "HK G36 60-Round 5.56x45mm Magazine",
+  "old": "Magazine - 5.56x45mm [60rnd]"
  },
  {
   "type": "MISC",
   "plugin": "22Pack.esp",
-  "id": "000052",
-  "name": "Ruger MK III Silver Finish",
-  "old": ".22 Pistol Silver"
+  "id": "000010",
+  "name": ".22 Autorevolver Receiver - Select - Full Auto",
+  "old": ".22 Autorevolver Powerful Piercing Receiver"
  },
  {
   "type": "MISC",
   "plugin": "22Pack.esp",
-  "id": "000FF2",
-  "name": "Ruger MK III Comfort Composite Grip",
-  "old": ".22 Pistol Comfort Composite Grip"
+  "id": "000FEE",
+  "name": "Ruger MK III Standard Receiver",
+  "old": ".22 Pistol Powerful Receiver"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWWeedWacker.esp",
+  "id": "000EFA",
+  "name": "Weed Wacker Bladed",
+  "old": "Weedwacker Bladed Mod"
  },
  {
   "type": "MISC",
   "plugin": "Dak1887.esp",
-  "id": "00004B",
-  "name": "Winchester Model 1887 Standard Receiver",
-  "old": "Lever Action Shotgun Standard Receiver"
+  "id": "00004A",
+  "name": "Winchester Model 1887 Short Scope",
+  "old": "Lever Action Shotgun Scope"
  },
  {
   "type": "MISC",
-  "plugin": "DakBAR.esp",
-  "id": "00008D",
-  "name": "M1918 BAR Standard Magazine",
-  "old": "Automatic Rifle Standard Mag"
+  "plugin": "CWBurstShotgun.esp",
+  "id": "000C18",
+  "name": "Smith & Wesson AS Medium Scope",
+  "old": "Marine Shotgun Medium Scope"
  },
  {
   "type": "MISC",
-  "plugin": "CWHuntingShotgun.esp",
-  "id": "00008A",
-  "name": "Remington 870 Marksman's Stock",
-  "old": "Hunting Shotgun Marksman Stock"
- },
- {
-  "type": "MISC",
-  "plugin": "CWHuntingShotgun.esp",
-  "id": "000094",
-  "name": "Remington 870 Suppressor",
-  "old": "Hunting Shotgun Suppressor"
+  "plugin": "CWBurstShotgun.esp",
+  "id": "000C22",
+  "name": "Smith & Wesson AS Pulse Slug Shells",
+  "old": "Marine Shotgun Pulse Slug Shells"
  },
  {
   "type": "MISC",
   "plugin": "EFBWatchman.esp",
-  "id": "0003BD",
-  "name": "OMEN Ruger Collapsible Stock",
-  "old": "[OMEN] Stock - Daniel Defense (Black)"
+  "id": "0001FB",
+  "name": "OMEN C.O.M.M. Diving Board",
+  "old": "[OMEN] Mount - Badger Ordnance C.O.M.M. Diving Board"
  },
  {
   "type": "MISC",
-  "plugin": "Escape from Boston - G36.esp",
-  "id": "0000BA",
-  "name": "G36 HK Slim Line Stock",
-  "old": "[G36] HK Slim Line Stock"
+  "plugin": "Escape from Boston - FN SCAR-L.esp",
+  "id": "0004AE",
+  "name": "MK16 Izhmash Perst-4 Laser",
+  "old": "[MK16] Right Rail - Zenit Perst-4"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWShotgunRevolver.esp",
+  "id": "0009C7",
+  "name": "Toz 12 Mini Rhino Standard Receiver",
+  "old": "Shotgun Revolver Standard Receiver"
+ },
+ {
+  "type": "MISC",
+  "plugin": "MWR_M4A1.esp",
+  "id": "0000A9",
+  "name": "Colt M4A1 Standard Grip",
+  "old": "[Pistol Grip] Standard"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Wattz3000mkII.esp",
+  "id": "0000BB",
+  "name": "Wattz 3000 Standard Receiver",
+  "old": "Wattz 3000 Optimised Overcharged Capacitor"
+ },
+ {
+  "type": "MISC",
+  "plugin": "SVD.esp",
+  "id": "0000F8",
+  "name": "Izhmash SVD SIG Bravo 4 Scope",
+  "old": "[SVD] Handguard Sight - SigSauer Bravo4"
  },
  {
   "type": "MISC",
   "plugin": "CWToolPack.esp",
-  "id": "00077B",
-  "name": "Heavy Wrench Serrated Head",
-  "old": "Heavy Wrench Serrated Head Mod"
+  "id": "000778",
+  "name": "Heavy Wrench Heavy Head",
+  "old": "Heavy Wrench Heavy Head Mod"
  },
  {
   "type": "MISC",
-  "plugin": "NDR.esp",
-  "id": "00084A",
-  "name": "Receiver - Semi",
-  "old": "NDR Armor Piercing Automatic Receiver"
+  "plugin": "CWMK23.esp",
+  "id": "000F2B",
+  "name": "HK MK 23 Comfort Grip",
+  "old": "Spec Ops Pistol Comfort Grip"
  },
  {
   "type": "MISC",
-  "plugin": "X12Plasmacaster.esp",
-  "id": "00008B",
-  "name": "X12 Receiver Mk II",
-  "old": "[X12] Receiver Mk II"
+  "plugin": "YK42B_Reborn.esp",
+  "id": "000818",
+  "name": "YK42B Standard Coils Receiver",
+  "old": "YK42B Standard Receiver"
  },
  {
   "type": "MISC",
-  "plugin": "T6M_357Mag.esp",
-  "id": "00065C",
-  "name": "Red Dot Sight (Star)",
-  "old": "357-Magnum Red-Dot Sight (Star) (STD)"
- },
- {
-  "type": "MISC",
-  "plugin": "D50AE.esp",
-  "id": "000843",
-  "name": "D50AE None",
-  "old": "[D50AE] No Muzzle"
- },
- {
-  "type": "MISC",
-  "plugin": "CWPlasmaDefender.esp",
-  "id": "0006C3",
-  "name": "Glock 86 Pistol Barrel",
-  "old": "Plasma Defender Pistol Barrel"
- },
- {
-  "type": "MISC",
-  "plugin": "Zenit.esp",
-  "id": "0002E3",
-  "name": "AK Norinco PO156 Scope (Side Mount)",
-  "old": "[AK] NPZ PO156 (B-13)"
- },
- {
-  "type": "MISC",
-  "plugin": "CWSkorp.esp",
-  "id": "000D1B",
-  "name": "Skorpion vz. 61 Receiver - Select - Full Auto",
-  "old": ".32 Machine Pistol Hardened Piercing Receiver"
+  "plugin": "CWRangemaster.esp",
+  "id": "00057E",
+  "name": "Colt Rangemaster Combat Scope",
+  "old": "Hunting Carbine Combat Sight"
  }
 ]

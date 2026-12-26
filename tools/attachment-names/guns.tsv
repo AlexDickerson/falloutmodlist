@@ -1,0 +1,382 @@
+plugin	form id	editor id	name now	manufacturer	basis	status	proposed name
+sjogren.esp	00083A	SjogrenFake	(Damaged) Sjogren Inertia		homemade, creature or special	No maker	(Damaged) Sjogren Inertia
+22pack.esp	0000CD	[Fictional]22Autorevolver	.22 Autorevolver		real gun of another maker, or a proper name	Keeps its name	.22 Autorevolver
+that gun of the wasteland.esp	000F99	[Fictional]223pistol	.223 Pistol		real gun of another maker, or a proper name	Keeps its name	.223 Pistol
+t6m_357mag.esp	0004D9	[Fictional]T6M_357Mag_STD	.357 Magnum	Ruger	guess: please check	New name	Ruger GP100
+fallout4.esm	2492A8	RESceneKMK_MQ202KelloggWeapon	.44	Smith & Wesson	likely: real gun it resembles	New name	Smith & Wesson Model 29
+fallout4.esm	148B45	MrGutsy_44_Right	.44	Smith & Wesson	likely: real gun it resembles	New name	Smith & Wesson Model 29
+fallout4.esm	0CE97D	44	.44	Smith & Wesson	likely: real gun it resembles	New name	Smith & Wesson Model 29
+dlcnukaworld.esm	05221E	DLC04_44_Disciples	.44	Smith & Wesson	likely: real gun it resembles	New name	Smith & Wesson Model 29
+fallout4.esm	05DF2D	CompPiper10mm	10mm	Colt	canon: named in a Fallout game	New name	Colt 6520
+fallout4.esm	004822	10mm	10mm	Colt	canon: named in a Fallout game	New name	Colt 6520
+sigsauer127.esp	00085E	127mmRaider	12.7mm	SIG Sauer	the same mod names SIG Sauer	Gets a maker	SIG Sauer 12.7mm
+sigsauer127.esp	00085F	127mmGunner	12.7mm	SIG Sauer	the same mod names SIG Sauer	Gets a maker	SIG Sauer 12.7mm
+eb_1911.esp	0001A3	Weap_Eb_1911_Giant	1911 - Big	Colt	its real maker	Gets a maker	Colt 1911 - Big
+fallout4.esm	148B40	MrGutsy_44_Left	44	Smith & Wesson	likely: real gun it resembles	New name	Smith & Wesson Model 29
+mw1akilo47.esp	0002A1	WPNMW1AkiloAK103Dust	[Weapon] AK103 (Dust Cover removed)		homemade, creature or special	No maker	[Weapon] AK103 (Dust Cover removed)
+schotel22.esp	000841	WPNMWIISchotel	[Weapon] TAQ	FN	its real maker	Gets a maker	FN TAQ
+schotel22.esp	0009E8	WPNMWIISchotel17	[Weapon] TAQ-17	FN	guess: please check	New name	FN SCAR-H
+schotel22.esp	0009CC	WPNMWIISchotel56	[Weapon] TAQ-56	FN	guess: please check	New name	FN SCAR-L
+schotel22.esp	0009CE	WPNMWIISchotelM	[Weapon] TAQ-M	FN	its real maker	Gets a maker	FN TAQ-M
+schotel22.esp	00083F	WPNMWIISchotelSC	[Weapon] TAQ-SC	FN	its real maker	Gets a maker	FN TAQ-SC
+aalpha12.esp	000800	AAlpha12	AA-12	Military Police Systems	its real maker, not one of ours	Keeps its name	AA-12
+dakprotoaa12.esp	000804	00DakProtoAA12	AA-12 Prototype	Military Police Systems	its real maker, not one of ours	Keeps its name	AA-12 Prototype
+aac_honeybadger.esp	000FD7	WPNHoneyBadger	AAC Honey Badger	AAC	its real maker, not one of ours	Keeps its maker	AAC Honey Badger
+dlcnukaworld.esm	007BC6	DLC04_AcidSoaker	Acid Soaker		homemade, creature or special	No maker	Acid Soaker
+mwiiiacharlie.esp	000001	WPNMWIIIacharlie	ACR	Bushmaster	its real maker, not one of ours	Keeps its name	ACR
+tactical acr.esp	00002C	WPNACR	ACR	Bushmaster	its real maker, not one of ours	Keeps its name	ACR
+[cod]bo6_aeasy.esp	000F99	WPN_BO6_aeasy	AEK-973	ZiD (Kovrov)	its real maker, not one of ours	Keeps its name	AEK-973
+aer15.esp	000F99	[Unique]AER15	AER15	Wattz	canon laser maker, Fallout 1 and 2	Gets a maker	Wattz AER15
+aer15.esp	000172	[Unique]AER15_Unique_Institute	AER15 Z1	Wattz	canon laser maker, Fallout 1 and 2	Gets a maker	Wattz AER15 Z1
+ax50.esp	000F99	AX50	AI AX50	Accuracy International	its real maker, not one of ours	Keeps its maker	AI AX50
+ak5c.esp	000F99	Ak 5C	Ak 5C	FN	its real maker (FNC under licence)	Gets a maker	FN Ak 5C
+mw1akilo47.esp	000236	WPNMW1AkiloAK103	AK-103	Izhmash	Russian maker of the Kalashnikov rifles	Gets a maker	Izhmash AK-103
+zenit.esp	000254	WPNAK12	AK-12	Izhmash	Russian maker of the Kalashnikov rifles	Gets a maker	Izhmash AK-12
+mw1akilo47.esp	000001	WPNMW1Akilo47	AK-47	Izhmash	Russian maker of the Kalashnikov rifles	Gets a maker	Izhmash AK-47
+mw1akilo47.esp	000235	WPNMW1AkiloAK74	AK-74	Izhmash	Russian maker of the Kalashnikov rifles	Gets a maker	Izhmash AK-74
+zenit.esp	00032B	WPNAK74M	AK-74M	Norinco	nearest match: China's small-caliber AK	New name	Norinco Type 84
+krebs.esp	000FA4	WPNKrebs	AK-Krebs	Krebs Custom	its real maker, not one of ours	Keeps its name	AK-Krebs
+mw1akilo47.esp	000234	WPNMW1Akiloakm	AKM	Norinco	nearest match: China has no separate AKM copy	New name	Norinco Type 56-1
+zenit.esp	00016F	WPNAKM	AKM	Norinco	nearest match: China has no separate AKM copy	New name	Norinco Type 56-1
+combinedarmsnv.esp	047465	CombinedArms_WPNAKM	AKM	Norinco	nearest match: China has no separate AKM copy	New name	Norinco Type 56-1
+fallout4.esm	0FF995	AlienBlaster	Alien Blaster		homemade, creature or special	No maker	Alien Blaster
+am17.esp	000824	WPN_AM17	AM-17		real gun of another maker, or a proper name	Keeps its name	AM-17
+american180nv.esp	0001B6	American180_LLinjected	American 180	American Arms International	its real maker, not one of ours	Keeps its name	American 180
+american180nv.esp	000800	American180	American 180	American Arms International	its real maker, not one of ours	Keeps its name	American 180
+cwar180.esp	000FAA	00CWAR180	AR-180	ArmaLite	its real maker, not one of ours	Keeps its name	AR-180
+eb_1911.esp	000131	Weap_Eb_1911_Thomas	Armistice - DEBUG		homemade, creature or special	No maker	Armistice - DEBUG
+streetsweeper.esp	000800	Striker12	Armsel Striker	Armsel	its real maker, not one of ours	Keeps its name	Armsel Striker
+mwvalpha.esp	000001	WPNMWvalpha	AS Val	TsNIITochMash	its real maker, not one of ours	Keeps its name	AS Val
+9x39project.esp	00084E	WPN9x39VAL	AS Val	TsNIITochMash	its real maker, not one of ours	Keeps its name	AS Val
+combinedarmsnv.esp	00704A	CombinedArms_ASVAL	AS Val	TsNIITochMash	its real maker, not one of ours	Keeps its name	AS Val
+fallout4.esm	00463F	AssaultRifle	Assault Rifle	Browning	likely: real gun it resembles	New name	Browning M1919
+cwm82.esp	000742	00CWM82	Barret M82A1	Barrett	its real maker, not one of ours	Keeps its maker	Barret M82A1
+combinedarmsnv.esp	0123A3	CombinedArms_M82A1	Barrett M82A1	Barrett	its real maker, not one of ours	Keeps its maker	Barrett M82A1
+cwraffica.esp	000F99	00CWB93R	Beretta 93R	Beretta	already in its name	Keeps its maker	Beretta 93R
+sidearms of the wasteland.esp	000172	ColtBeretta	Beretta M9	Beretta	already in its name	Keeps its maker	Beretta M9
+combinedarmsnv.esp	00A94A	CombinedArms_WPN_M9A1	Beretta M9	Beretta	already in its name	Keeps its maker	Beretta M9
+bullpupbozar.esp	000847	[Fictional]F4NV_Bozar	Bozar		real gun of another maker, or a proper name	Keeps its name	Bozar
+folon_bren.esp	000F99	Bren_MK1	Bren Mk1	Enfield	its real maker, not one of ours	Keeps its name	Bren Mk1
+fallout4.esm	0FD11B	Broadsider	Broadsider		homemade, creature or special	No maker	Broadsider
+cwauto5.esp	000AC9	00CWAuto5	Browning Auto-5	Browning	already in its name	Keeps its maker	Browning Auto-5
+cw9mmpistol.esp	000FA5	00CWBHP	Browning Hi-Power	Browning	already in its name	Keeps its maker	Browning Hi-Power
+9mmpistol.esp	000F99	9MM_Pistol	Browning Hi-Power	Browning	already in its name	Keeps its maker	Browning Hi-Power
+sidearms of the wasteland.esp	00016E	ColtBrowning	Browning Hi-Power	Browning	already in its name	Keeps its maker	Browning Hi-Power
+cwcalico.esp	000001	00CWCalico	Calico M100	Calico	already in its name	Keeps its maker	Calico M100
+wzxm4.esp	000287	WPNWZCAR15	CAR-15	Colt	its real maker	Gets a maker	Colt CAR-15
+dp_caravanshotgun.esp	000F9A	[Fictional]01F4NV_CaravanShotgun	Caravan Shotgun	Winchester	guess: please check	New name	Winchester Model 37
+strela-p.esp	000800	KGolf	Carl Gustaf	Bofors	its real maker, not one of ours	Keeps its maker	Carl Gustaf
+dakswedishk.esp	000006	00DakSwedishK	Carl Gustaf m/45	Carl Gustafs Stads	its real maker, not one of ours	Keeps its maker	Carl Gustaf m/45
+cazadorml.esp	000F9C	CazadorML	Cazador Missile Launcher		real gun of another maker, or a proper name	Keeps its name	Cazador Missile Launcher
+dlcnukaworld.esm	020208	DLC04BotThirstZapperCherryLeft	Cherry Thirst Zapper		homemade, creature or special	No maker	Cherry Thirst Zapper
+dlcnukaworld.esm	020207	DLC04BotThirstZapperCherryRight	Cherry Thirst Zapper		homemade, creature or special	No maker	Cherry Thirst Zapper
+lockwood300.esp	000800	Charlie725	Citori 725	Browning	its real maker, not one of ours	Keeps its maker	Citori 725
+combatrifleattachment+weaponryexpansion.esp	000F9B	Spadey01Co-BattleRifle	Co-Battle Rifle	Winchester	guess: please check	New name	Winchester Model 100 Battle Rifle
+bo24coslo.esp	000F99	WPNBO24coslo	Colt 723	Colt	already in its name	Keeps its maker	Colt 723
+sidearms of the wasteland.esp	000F99	[Fictional]Colt7520	Colt 7520	Colt	already in its name	Keeps its maker	Colt 7520
+wzxm4.esp	000001	WPNWZXM4	Colt Commando	Colt	already in its name	Keeps its maker	Colt Commando
+f4nvservicerifleredux.esp	000800	01F4NV_ServiceRifle	Colt Model 715	Colt	already in its name	Keeps its maker	Colt Model 715
+f4nvservicerifleredux.esp	00081E	01F4NV_ServiceRifleMarksman	Colt Model 715-P	Colt	already in its name	Keeps its maker	Colt Model 715-P
+n99cpistol.esp	000F99	C1_N99C	Colt N99	Colt	already in its name	Keeps its maker	Colt N99
+cwpolicepistol.esp	000FAA	00CWPolicePistol	Colt Police Positive	Colt	already in its name	Keeps its maker	Colt Police Positive
+cwrangemaster.esp	000741	[Fictional]00CWRangemaster	Colt Rangemaster	Colt	already in its name	Keeps its maker	Colt Rangemaster
+revolvers of the wasteland.esp	000117	WasteRevolverSAA	Colt Single Action Army	Colt	already in its name	Keeps its maker	Colt Single Action Army
+dakriotshotgun.esp	000012	[Fictional]00DakRiotShotgun	Colt Supressor	Colt	already in its name	Keeps its maker	Colt Supressor
+combatrifleattachment+weaponryexpansion.esp	0000AA	Spadey01CombatLMG	Combat Machine Gun	Winchester	guess: please check	New name	Winchester Model 100 LMG
+fallout4.esm	1E0959	MrGutsy_CombatRifle_Left	Combat Rifle	Winchester	guess: please check	New name	Winchester Model 100
+fallout4.esm	1E0957	MrGutsy_CombatRifle_Middle	Combat Rifle	Winchester	guess: please check	New name	Winchester Model 100
+fallout4.esm	1E0951	MrGutsy_CombatRifle_Right	Combat Rifle	Winchester	guess: please check	New name	Winchester Model 100
+fallout4.esm	148B47	Gutsy02LeftArmCombatRifle	Combat Rifle	Winchester	guess: please check	New name	Winchester Model 100
+fallout4.esm	0DF42E	CombatRifle	Combat Rifle	Winchester	guess: please check	New name	Winchester Model 100
+fallout4.esm	14831C	CombatShotgun	Combat Shotgun	Winchester	canon: named in a Fallout game	New name	Winchester City-Killer
+combatrifleattachment+weaponryexpansion.esp	00008B	Spadey01CounterAssaultRifle	Counter Assault Rifle	Winchester	guess: please check	New name	Winchester Model 100 Carbine
+fallout4.esm	171B2B	Cryolator	Cryolator	West-Tek	nearest match	Gets a maker	West-Tek Cryolator
+infiltratorsmg.esp	000F9A	[Fictional]22SMG	CS/LS6	Jianshe	its real maker, not one of ours	Keeps its name	CS/LS6
+skb-minigunsrebirth.esp	000066	[Fictional]Skb_PersonalMinigun	CZ53 Personal Minigun	Rockwell	canon, Fallout 2	Gets a maker	Rockwell CZ53 Personal Minigun
+skb-minigunsrebirth.esp	000F99	[Fictional]Skb_AvengerMinigun	CZ57 Avenger	Rockwell	canon, Fallout 2	Gets a maker	Rockwell CZ57 Avenger
+tumba_gunner_collection.esp	000948	Weap_Heavyshotgun_Unique_TGC	D-38 Shell Launcher		real gun of another maker, or a proper name	Keeps its name	D-38 Shell Launcher
+eg7.esp	000978	EG7L_Damaged	Damaged EG-7L		homemade, creature or special	No maker	Damaged EG-7L
+d50ae.esp	000800	WPND50AE	Deagle .50 AE	IWI	its real maker, not one of ours	Keeps its name	Deagle .50 AE
+dlccoast.esm	00848E	DLC03VRBeam	Decoder Beam		homemade, creature or special	No maker	Decoder Beam
+fallout4.esm	0DC8E7	Deliverer	Deliverer	Walther	Alex: the gun it is based on	New name	Walther PPK
+combinedarmsnv.esp	000F9C	CombinedArms_Deagle	Desert Eagle	IWI	its real maker, not one of ours	Keeps its name	Desert Eagle
+classicsniper.esp	000800	[Fictional]ClassicSniper	DKS-501	Heckler & Koch	nearest match	Gets a maker	HK DKS-501
+diadks.esp	000043	[Fictional]DKSSniperRifle	DKS-501	Heckler & Koch	nearest match	Gets a maker	HK DKS-501
+combatrifleattachment+weaponryexpansion.esp	00014F	Spadey01DoubleTrouble	Double Trouble	Winchester	built on the combat rifle, which shares its frame with Winchester's combat shotgun	Gets a maker	Winchester Double Trouble
+fallout4.esm	062AA4	CompHancockDoubleBarrelShotgun	Double-Barrel Shotgun	Winchester	canon: named in a Fallout game	New name	Winchester Widowmaker
+fallout4.esm	05DF30	CompCaitDoubleBarrelShotgun	Double-Barrel Shotgun	Winchester	canon: named in a Fallout game	New name	Winchester Widowmaker
+fallout4.esm	092217	DoubleBarrelShotgun	Double-Barrel Shotgun	Winchester	canon: named in a Fallout game	New name	Winchester Widowmaker
+alphacccamike14.esp	000800	Mike14	EBR-14	Winchester	nearest match	Gets a maker	Winchester EBR-14
+eg7.esp	000918	[Fictional]EG7G	EG-7G	Wattz	same gun family as the EG-7L laser	Gets a maker	Wattz EG-7G
+eg7.esp	000912	[Fictional]EG7L	EG-7L	Wattz	canon laser maker, Fallout 1 and 2	Gets a maker	Wattz EG-7L
+eg7.esp	000915	[Fictional]EG7P	EG-7P	Wattz	same gun family as the EG-7L laser	Gets a maker	Wattz EG-7P
+eg7.esp	00091B	[Fictional]EG7X	EG-7X	Wattz	same gun family as the EG-7L laser	Gets a maker	Wattz EG-7X
+mica-t6m_emd.esp	0001C3	[Fictional]T6M_Mica_HH-EM-Driver	Electromagnetic Driver	West-Tek	nearest match	Gets a maker	West-Tek Electromagnetic Driver
+em2.esp	000F99	[Fictional]EM2	EM-2		real gun of another maker, or a proper name	Keeps its name	EM-2
+cw45mp.esp	000FA8	00CW45MP	Enfield MP-45	Enfield	its real maker, not one of ours	Keeps its maker	Enfield MP-45
+policeweaponpack.esp	000093	Enforcer	Enforcer Mk2	Smith & Wesson	nearest match	Gets a maker	Smith & Wesson Enforcer Mk2
+t6m_expressrifle.esp	0008CE	[Fictional]T6M_ExpressShotgun	Express Shotgun	Winchester	guess: please check	New name	Winchester Model 21
+[cod]bo6_fresno.esp	000F99	WPN_BO6_Fresno	FAMAS	GIAT	its real maker, not one of ours	Keeps its name	FAMAS
+giat_famas.esp	000FF1	WPN_GIAT_FAMAS	FAMAS	GIAT	its real maker, not one of ours	Keeps its name	FAMAS
+fallout4.esm	0BD56F	Fatman	Fat Man	West-Tek	nearest match	Gets a maker	West-Tek Fat Man
+skb_machinegunsrebirth.esp	000F99	[Fictional]Skb_FlackGun	Flack Gun	Rockwell	nearest match	Gets a maker	Rockwell Flack Gun
+fallout4.esm	20413F	WorkshopTrapFlamethrowerWeap02	Flamer	West-Tek	nearest match	Gets a maker	West-Tek Flamer
+fallout4.esm	20413E	WorkshopTrapFlamethrowerWeap01	Flamer	West-Tek	nearest match	Gets a maker	West-Tek Flamer
+fallout4.esm	1D77A6	Protectron02RightArmCryo01	Flamer	West-Tek	nearest match	Gets a maker	West-Tek Flamer
+fallout4.esm	1D77A5	Protectron02LeftArmCryo01	Flamer	West-Tek	nearest match	Gets a maker	West-Tek Flamer
+fallout4.esm	15B0DB	Protectron02RightArmFlamer	Flamer	West-Tek	nearest match	Gets a maker	West-Tek Flamer
+fallout4.esm	15B0DA	Protectron02LeftArmFlamer	Flamer	West-Tek	nearest match	Gets a maker	West-Tek Flamer
+fallout4.esm	0E5881	Flamer	Flamer	West-Tek	nearest match	Gets a maker	West-Tek Flamer
+fallout4.esm	232261	MinFlareWeapon	Flare		homemade, creature or special	No maker	Flare
+f2000.esp	000FF1	WPN_F2000	FN F2000	FN	already in its name	Keeps its maker	FN F2000
+dakfal.esp	000006	00DakFAL	FN FAL	FN	already in its name	Keeps its maker	FN FAL
+escape from boston - fn scar-l.esp	000FD7	WPNMK16	FN MK16	FN	already in its name	Keeps its maker	FN MK16
+combinedarmsexpack.esp	007557	CombinedArms_P90	FN P90	FN	already in its name	Keeps its maker	FN P90
+schotel22.esp	0009CD	WPNMWIISchotelV	FN SCAR	FN	already in its name	Keeps its maker	FN SCAR
+escape from boston - fn scar-l.esp	000166	WPNSCARSC	FN SCAR-SC	FN	already in its name	Keeps its maker	FN SCAR-SC
+dakfr2.esp	000002	00DakFR2	FR F2	GIAT	its real maker, not one of ours	Keeps its name	FR F2
+fallout4.esm	249820	TestGammaGun	Gamma Gun		homemade, creature or special	No maker	Gamma Gun
+fallout4.esm	0DDB7C	GammaGun	Gamma Gun		homemade, creature or special	No maker	Gamma Gun
+fallout4.esm	0E27BC	GatlingLaser	Gatling Laser	Heckler & Koch	canon: named in a Fallout game	New name	HK L30
+fallout4.esm	0D1EB0	GaussRifle	Gauss Rifle	Heckler & Koch	nearest match	Gets a maker	HK Gauss Rifle
+glock19x.esp	000F9B	WPNGlock19x	Glock 19	Glock	already in its name	Keeps its maker	Glock 19
+sidearms of the wasteland.esp	0000A5	[Fictional]ColtClassicPlasma	Glock 85	Glock	already in its name	Keeps its maker	Glock 85
+cwplasmadefender.esp	000ED2	[Fictional]00CWPlasmaDefender	Glock 86	Glock	already in its name	Keeps its maker	Glock 86
+dakhomemadevityaz.esp	000002	[Fictional]00DakHandMadeAssaultSMG	Handmade Assault SMG		homemade, creature or special	No maker	Handmade Assault SMG
+cwflamerrifle.esp	000F9E	[Fictional]00CWFlamerRifle	Handmade Flamer Rifle		homemade, creature or special	No maker	Handmade Flamer Rifle
+f4nvservicerifleredux.esp	0009A4	[Fictional]01F4NV_ServiceRifleGauss	Handmade Gauss Rifle		homemade, creature or special	No maker	Handmade Gauss Rifle
+fallout4.esm	14831D	AAA_StandardGun	Handmade Gun		homemade, creature or special	No maker	Handmade Gun
+daklolife.esp	000006	[Fictional]00DakLolife	Handmade Pistol		homemade, creature or special	No maker	Handmade Pistol
+revolvers of the wasteland.esp	000F99	[Fictional]WasteRevolver	Handmade Revolver		homemade, creature or special	No maker	Handmade Revolver
+dlcnukaworld.esm	0496EA	DLC04COMGageHandMadeGun	Handmade Rifle		homemade, creature or special	No maker	Handmade Rifle
+dlcnukaworld.esm	033B60	DLC04_HandMadeGun	Handmade Rifle		homemade, creature or special	No maker	Handmade Rifle
+rocketrifle.esp	000F9A	[Fictional]RocketRifle	Handmade Rocket Rifle		homemade, creature or special	No maker	Handmade Rocket Rifle
+cwmakeshiftscoutrifle.esp	000007	[Fictional]00CWMakeScout	Handmade Scout Rifle		homemade, creature or special	No maker	Handmade Scout Rifle
+dakborz.esp	000004	[Fictional]00DakBORZ	Handmade SMG		homemade, creature or special	No maker	Handmade SMG
+dlccoast.esm	010B81	DLC03_HarpoonGun	Harpoon Gun		homemade, creature or special	No maker	Harpoon Gun
+tumba_gunner_collection.esp	000947	Weap_Heavyshotgun_TGC	Heavy Shotgun	Heckler & Koch	likely: the CAWS is in Fallout 2	New name	HK CAWS
+g11.esp	000F99	G11	HK G11	Heckler & Koch	already in its name	Keeps its maker	HK G11
+escape from boston - kac sr-25.esp	000081	WPN_G28	HK G28	Heckler & Koch	already in its name	Keeps its maker	HK G28
+g3family.esp	000F99	G3F	HK G3	Heckler & Koch	already in its name	Keeps its maker	HK G3
+g36complex.esp	000F9E	WPNHuKG36	HK G36	Heckler & Koch	already in its name	Keeps its maker	HK G36
+escape from boston - g36.esp	000F9E	WPN_G36	HK G36	Heckler & Koch	already in its name	Keeps its maker	HK G36
+combinedarmsnv.esp	00818C	CombinedArms_WPNG36	HK G36	Heckler & Koch	already in its name	Keeps its maker	HK G36
+cwmk23.esp	000742	00UWMK23	HK MK 23	Heckler & Koch	already in its name	Keeps its maker	HK MK 23
+hkm23.esp	000048	[Unique]WPNMK23_Phase1	HK MK 23	Heckler & Koch	already in its name	Keeps its maker	HK MK 23
+hkm23.esp	000800	[Unique]WPNMK23	HK MK 23	Heckler & Koch	already in its name	Keeps its maker	HK MK 23
+cwmp5.esp	000F99	WPNCWMP5	HK MP5	Heckler & Koch	already in its name	Keeps its maker	HK MP5
+mwmpapa5.esp	000001	WPNMWMpapa5	HK MP5	Heckler & Koch	already in its name	Keeps its maker	HK MP5
+hk_mp5.esp	000F99	WPNHuK_MP5	HK MP5	Heckler & Koch	already in its name	Keeps its maker	HK MP5
+hk_mp5.esp	000883	WPNHuK_MP5K	HK MP5K	Heckler & Koch	already in its name	Keeps its maker	HK MP5K
+mp7a2.esp	00000B	WPNMP7A2	HK MP7	Heckler & Koch	already in its name	Keeps its maker	HK MP7
+f4cw10mmsmg.esp	000F9A	[Fictional]F4CW10mmSMG	HK MP9	Heckler & Koch	already in its name	Keeps its maker	HK MP9
+hk_ump.esp	000FCE	WPNHuK_UMP	HK UMP	Heckler & Koch	already in its name	Keeps its maker	HK UMP
+fallout4.esm	215CE3	CompDeaconHuntingRifle	Hunting Rifle	Winchester	likely: real gun it resembles	New name	Winchester Model 70
+fallout4.esm	05BBA4	CompMcCreadyHuntingRifle	Hunting Rifle	Winchester	likely: real gun it resembles	New name	Winchester Model 70
+fallout4.esm	04F46A	HuntingRifle	Hunting Rifle	Winchester	likely: real gun it resembles	New name	Winchester Model 70
+dlccoast.esm	02BBF5	DLC03_TestHuntingRifle	Hunting Rifle	Winchester	likely: real gun it resembles	New name	Winchester Model 70
+skb_riflesrebirth.esp	000088	skb_IF54	IF54	Heckler & Koch	nearest match	Gets a maker	HK IF54
+skb_riflesrebirth.esp	000101	Skb_IFAM50	IFAM-50	Rockwell	nearest match	Gets a maker	Rockwell IFAM-50
+dakmac.esp	000800	00DakMAC	Ingram MAC-10	Military Armament Corporation	its real maker, not one of ours	Keeps its maker	Ingram MAC-10
+mac10.esp	000F9B	IM10	Ingram MAC-10	Military Armament Corporation	its real maker, not one of ours	Keeps its maker	Ingram MAC-10
+fallout4.esm	215CE4	CompX6-88InstituteLaserRifle	Institute		homemade, creature or special	No maker	Institute
+fallout4.esm	05A665	MQ203InstituteLaserGun	Institute		homemade, creature or special	No maker	Institute
+fallout4.esm	1633CC	InstituteLaserGun	Institute		homemade, creature or special	No maker	Institute
+t6m_lasercannon.esp	000172	[Fictional]T6M_LC_LaserCannon_Inst	Institute Cannon		homemade, creature or special	No maker	Institute Cannon
+pulsecarbine.esp	000F99	[Fictional]PulseCarbine	Institute Pulse Carbine		homemade, creature or special	No maker	Institute Pulse Carbine
+revolvers of the wasteland.esp	00013A	[Fictional]WasteRevolver32rev	Iver Johnson Revolver	Iver Johnson	its real maker, not one of ours	Keeps its maker	Iver Johnson Revolver
+fallout4.esm	0E942B	JunkJet	Junk Jet		homemade, creature or special	No maker	Junk Jet
+dakm43.esp	000004	00DakM43	Keltec M43	Kel-Tec	its real maker, not one of ours	Keeps its maker	Keltec M43
+colt.esp	000026	WPNColtKimber	Kimber Custom	Kimber	its real maker, not one of ours	Keeps its maker	Kimber Custom
+kvbroadside.esp	000800	[Unique]VEcho	KV Broadside	Winchester	shotguns; Pancor is kept for the Jackhammer	Gets a maker	Winchester KV Broadside
+l96a1.esp	000F9A	L96A1	L96A1	Accuracy International	its real maker, not one of ours	Keeps its name	L96A1
+fallout4.esm	249D38	CompIngramLaserGun	Laser	Wattz	likely: AER9 is the canon model, maker not stated	New name	Wattz AER9
+fallout4.esm	22CC13	CompCurieLaserGun	Laser	Wattz	likely: AER9 is the canon model, maker not stated	New name	Wattz AER9
+fallout4.esm	05BBA6	CompDanseLaserGun	Laser	Wattz	likely: AER9 is the canon model, maker not stated	New name	Wattz AER9
+fallout4.esm	09983B	LaserGun	Laser	Wattz	likely: AER9 is the canon model, maker not stated	New name	Wattz AER9
+t6m_lasercannon.esp	000001	[Fictional]T6M_LC_LaserCannon	Laser Cannon	Wattz	canon laser maker, Fallout 1 and 2	Gets a maker	Wattz Laser Cannon
+fallout4.esm	1B9AF4	Protectron02RightArmLaserGun	Laser Gun	Wattz	likely: AER9 is the canon model, maker not stated	New name	Wattz AER9
+fallout4.esm	148B48	Gutsy02LeftArmLaserGunAuto	Laser Gun	Wattz	likely: AER9 is the canon model, maker not stated	New name	Wattz AER9
+fallout4.esm	144FAF	Protectron03RightArmLaserGun	Laser Gun	Wattz	likely: AER9 is the canon model, maker not stated	New name	Wattz AER9
+fallout4.esm	144FAE	Protectron03LeftArmLaserGun	Laser Gun	Wattz	likely: AER9 is the canon model, maker not stated	New name	Wattz AER9
+fallout4.esm	144FAB	Protectron02LeftArmLaserGun	Laser Gun	Wattz	likely: AER9 is the canon model, maker not stated	New name	Wattz AER9
+fallout4.esm	01DACF	LaserMusket	Laser Musket		homemade, creature or special	No maker	Laser Musket
+cwrcw.esp	00000B	00CWRCW	Laser RCW	Wattz	canon laser maker, Fallout 1 and 2	Gets a maker	Wattz Laser RCW
+leeenfieldno4mki.esp	0000A2	[Unique]LeeEnfield_Special	Lee-Enfield	Enfield	its real maker, not one of ours	Keeps its maker	Lee-Enfield
+leeenfieldno4mki.esp	000F99	LeeEnfield	Lee-Enfield	Enfield	its real maker, not one of ours	Keeps its maker	Lee-Enfield
+dlccoast.esm	04D39B	DLC03_CompLeverGun	Lever Action Rifle	Winchester	likely: real gun it resembles	New name	Winchester Model 94
+dlccoast.esm	02C8B0	DLC03_LeverGun	Lever Action Rifle	Winchester	likely: real gun it resembles	New name	Winchester Model 94
+fallout4.esm	110414	LibertyPrimeLaser	LibertyPrime Laser		homemade, creature or special	No maker	LibertyPrime Laser
+aquila.esp	000F99	[Unique]_mgp_Aquila	LR-34 "Aquila"	Rockwell	nearest match	Gets a maker	Rockwell LR-34 "Aquila"
+skb_riflesrebirth.esp	000245	Skb_LR72	LR-72	Heckler & Koch	nearest match	Gets a maker	HK LR-72
+m1 carbine.esp	000801	M1Carbine	M1 Carbine	Winchester	its real maker	Gets a maker	Winchester M1 Carbine
+m1garand.esp	000F99	M1Garand	M1 Garand	Winchester	its real maker	Gets a maker	Winchester M1 Garand
+escape from boston - springfield m14.esp	000800	weap_M14	M14	Winchester	its real maker	Gets a maker	Winchester M14
+wzxm4.esp	00023D	WPNWZM16A1	M16A1	Colt	its real maker	Gets a maker	Colt M16A1
+wzxm4.esp	0001FE	WPNWZM16	M16A2	Winchester	AR pattern, spread over the American makers	Gets a maker	Winchester M16A2
+wzxm4.esp	000286	WPNWZM16K	M16K	Calico	AR pattern, spread over the American makers	Gets a maker	Calico M16K
+45autopistol.esp	000F99	45Auto	M1911	Colt	its real maker	Gets a maker	Colt M1911
+sidearms of the wasteland.esp	000167	Colt1911	M1911	Colt	its real maker	Gets a maker	Colt M1911
+combinedarmsnv.esp	0477F0	CombinedArms_WPNM1911	M1911	Colt	its real maker	Gets a maker	Colt M1911
+eb_1911.esp	000808	Weap_Eb_1911	M1911	Colt	its real maker	Gets a maker	Colt M1911
+dakbar.esp	000F9D	00DakBAR	M1918 BAR	Browning	its real maker or designer	Gets a maker	Browning M1918 BAR
+dakhydecarbine.esp	000FA2	00DakHydeCarbine	M1944 Hyde	General Motors (Inland)	its real maker, not one of ours	Keeps its name	M1944 Hyde
+m1a.esp	000F9A	WPNM1A	M1A Rifle	Springfield Armory	its real maker, not one of ours	Keeps its name	M1A Rifle
+dakm202.esp	000F9A	00DakM202	M202 Flash	Northrop	its real maker, not one of ours	Keeps its name	M202 Flash
+t6m_whalegun.esp	0003EE	[Fictional]T6M_Weap_Whalegun_STD	M20A1 Anti-Tank Rifle	Rockwell	nearest match	Gets a maker	Rockwell M20A1 Anti-Tank Rifle
+cw-nvlmg.esp	000073	[Fictional]00CWNVLMG	M244	FN	nearest match	Gets a maker	FN M244
+combinedarmsnv.esp	0178D6	CombinedArms_M249SAW	M249 SAW	FN	its real maker	Gets a maker	FN M249 SAW
+greasegunsmg.esp	000F99	GreaseGun	M3 Grease Gun	General Motors (Guide Lamp)	its real maker, not one of ours	Keeps its name	M3 Grease Gun
+mwheavypack.esp	000860	Mike32	M32 MGL	Milkor	its real maker, not one of ours	Keeps its name	M32 MGL
+mw1mike4.esp	000001	WPNMWIMike4	M4A1	Smith & Wesson	AR pattern, spread over the American makers	Gets a maker	Smith & Wesson M4A1
+mwiim4.esp	000001	WPNMWIIM4	M4A1	Winchester	AR pattern, spread over the American makers	Gets a maker	Winchester M4A1
+mwr_m4a1.esp	000F99	WPN_MWR_M4A1	M4A1	Colt	its real maker, and its share of the ARs	Gets a maker	Colt M4A1
+m72gaussrifle.esp	000001	M72	M72 Gauss Rifle	Heckler & Koch	nearest match	Gets a maker	HK M72 Gauss Rifle
+combinedarmsexpack.esp	0055BF	CombinedArms_MakarovPM	Makarov PM	Izhmekh	its real maker, not one of ours	Keeps its name	Makarov PM
+cwvarmintrifle.esp	000FA2	[Fictional]00CWVarmintRifle	Marlin 22 40	Marlin	its real maker, not one of ours	Keeps its maker	Marlin 22 40
+mcmillancs5.esp	000FA8	CS5	McMillan CS5	McMillan	its real maker, not one of ours	Keeps its maker	McMillan CS5
+mwimgolf34.esp	000F99	WPNMWImgolf34	MG 34	Mauser	its real maker	Gets a maker	Mauser MG 34
+t6m_ss-mg.esp	000004	[Fictional]T6M_Microgun	Microgun	Rockwell	likely: real gun it resembles	New name	Rockwell XM214
+mier.esp	000F99	[Fictional]MIER	MIER	West-Tek	nearest match	Gets a maker	West-Tek MIER
+fallout4.esm	01F669	Minigun	Minigun	Rockwell	canon: named in a Fallout game	New name	Rockwell CZ53
+fallout4.esm	03F6F8	MissileLauncher	Missile Launcher	Rockwell	canon: named in a Fallout game	New name	Rockwell BigBazooka
+combinedarmsexpack.esp	001F1B	CombinedArms_Mk12	Mk 12	Colt	AR pattern, built on M16 parts	Gets a maker	Colt Mk 12
+mk18.esp	000F9D	WPNMK18	Mk 18	Ruger	AR pattern, spread over the American makers	Gets a maker	Ruger Mk 18
+wzxm4.esp	0002D9	WPNWMK18	Mk 18	Browning	AR pattern, spread over the American makers	Gets a maker	Browning Mk 18
+fallout4.esm	063B73	WorkshopArtilleryWeaponFar	Mortar		homemade, creature or special	No maker	Mortar
+fallout4.esm	063B72	WorkshopArtilleryWeaponClose	Mortar		homemade, creature or special	No maker	Mortar
+fallout4.esm	05DE31	WorkshopArtilleryWeapon	Mortar		homemade, creature or special	No maker	Mortar
+mosin.esp	000F99	WPNMosin	Mosin Nagant	Tula Arsenal	its real maker, not one of ours	Keeps its maker	Mosin Nagant
+mossberg500.esp	000F99	M500	Mossberg 500	Mossberg	its real maker, not one of ours	Keeps its maker	Mossberg 500
+m590vv.esp	000808	M590	Mossberg 590	Mossberg	its real maker, not one of ours	Keeps its maker	Mossberg 590
+mp443.esp	000F9B	WPNRPPGrach	MP-443 Grach	Izhmekh	its real maker, not one of ours	Keeps its name	MP-443 Grach
+escape from boston - msbs grot b.esp	000800	MSBS	MSBS Grot	FB Radom	its real maker, not one of ours	Keeps its name	MSBS Grot
+minigun.esp	000F99	DBLmg	MW Minigun	Rockwell	likely: real gun it resembles	New name	Rockwell M134
+mwheavypack.esp	00085F	[Fictional]DBLmg	MW Minigun	Rockwell	likely: real gun it resembles	New name	Rockwell M134
+ndr.esp	000929	[Unique]NDR	NDR	West-Tek	nearest match	Gets a maker	West-Tek NDR
+skstype56.esp	000800	Type56	Norinco Type 56	Norinco	an SKS as well	New name	Norinco Type 56 Carbine
+fallout4.esm	065DF2	MS02NukeMissileFar	Nuke		homemade, creature or special	No maker	Nuke
+t6m_xm29-oicw.esp	000002	[Unique]T6M_OICW_KE	Objective Rifle	Heckler & Koch	its real maker	Gets a maker	HK Objective Rifle
+combatrifleattachment+weaponryexpansion.esp	00012F	Spadey01Olympus	Olympus	Winchester	built on the combat rifle, which shares its frame with Winchester's combat shotgun	Gets a maker	Winchester Olympus
+dlcnukaworld.esm	00A6C0	DLC04_PaddleBall	Paddle Ball		homemade, creature or special	No maker	Paddle Ball
+combatrifleattachment+weaponryexpansion.esp	000172	Spadey01ParaSocialRifle	Para-Social Rifle	Winchester	built on the combat rifle, which shares its frame with Winchester's combat shotgun	Gets a maker	Winchester Para-Social Rifle
+combatrifleattachment+weaponryexpansion.esp	000064	Spadey01ParatrooperRifle	Paratrooper Rifle	Winchester	guess: please check	New name	Winchester Model 100 Paratrooper
+tumba_gunner_collection.esp	000A53	Weap_Pyrolator_Unique_TGC	Perdition		real gun of another maker, or a proper name	Keeps its name	Perdition
+spadia_amr.esp	000002	Spadey01_AntiMaterielRifle	PGM Hecate II	PGM Precision	its real maker, not one of ours	Keeps its maker	PGM Hecate II
+dakrevolverrifle.esp	00000B	[Fictional]00DakRevolverRifle	Pieper M1893	Pieper	its real maker, not one of ours	Keeps its maker	Pieper M1893
+fallout4.esm	024F55	PipeGun	Pipe		homemade, creature or special	No maker	Pipe
+dlccoast.esm	054448	DLC03WorkshopTeammate_PipeGun	Pipe		homemade, creature or special	No maker	Pipe
+fallout4.esm	14831A	PipeBoltAction	Pipe Bolt-Action		homemade, creature or special	No maker	Pipe Bolt-Action
+fallout4.esm	14831B	PipeRevolver	Pipe Revolver		homemade, creature or special	No maker	Pipe Revolver
+combinedarmsnv.esp	047580	CombinedArms_WPNPL14	PL-15 Lebedev	Kalashnikov	its real maker, not one of ours	Keeps its name	PL-15 Lebedev
+fallout4.esm	100AE9	PlasmaGun	Plasma	Winchester	canon: named in a Fallout game	New name	Winchester P94
+t6m_ss-mg.esp	000044	[Fictional]T6M_PowerDrill	Power Drill		real gun of another maker, or a proper name	Keeps its name	Power Drill
+mwpp19.esp	000001	WPNMWPP19	PP-19 Bizon	Kalashnikov	its real maker, not one of ours	Keeps its name	PP-19 Bizon
+kedr.esp	000811	Kedr	PP-91 Kedr	Zlatoust	its real maker, not one of ours	Keeps its name	PP-91 Kedr
+pps43.esp	000929	PPS43	PPS-43	Soviet state arsenals	its real maker, not one of ours	Keeps its name	PPS-43
+pps43.esp	00095E	[Unique]PPS43_unique	PPS-43	Soviet state arsenals	its real maker, not one of ours	Keeps its name	PPS-43
+ppsh-41.esp	000800	PPSh	PPSh-41	Soviet state arsenals	its real maker, not one of ours	Keeps its name	PPSh-41
+fallout4.esm	062AA6	CompPrestonLaserMusket	Preston's Laser Musket		homemade, creature or special	No maker	Preston's Laser Musket
+fallout4.esm	144FAD	Protectron03HeadLaser	Protectron Head Laser		homemade, creature or special	No maker	Protectron Head Laser
+fallout4.esm	144FAA	Protectron02HeadLaser	Protectron Head Laser		homemade, creature or special	No maker	Protectron Head Laser
+combatrifleattachment+weaponryexpansion.esp	000150	Spadey01PrototypePCR	Prototype PCR	Winchester	built on the combat rifle, which shares its frame with Winchester's combat shotgun	Gets a maker	Winchester Prototype PCR
+fallout4.esm	221235	RailwayRifle_Fake	Prototype Railway Rifle		homemade, creature or special	No maker	Prototype Railway Rifle
+dak20mm.esp	000F99	00Dak20mm	PTRD-41	Soviet state arsenals	its real maker, not one of ours	Keeps its name	PTRD-41
+t6m_pumpshotgunv2.esp	000060	[Fictional]T6M_PumpGun	Pump Shotgun	Winchester	likely: real gun it resembles	New name	Winchester Model 1897
+tumba_gunner_collection.esp	000A52	Weap_Pyrolator_TGC	Pyrolator	West-Tek	nearest match	Gets a maker	West-Tek Pyrolator
+dlcnukaworld.esm	044C67	DLC04Bot_Weap_ThirstZapperQuantumLeft	Quantum Thirst Zapper		homemade, creature or special	No maker	Quantum Thirst Zapper
+dlcnukaworld.esm	02020A	DLC04BotThirstZapperQuantumLeft	Quantum Thirst Zapper		homemade, creature or special	No maker	Quantum Thirst Zapper
+dlcnukaworld.esm	020209	DLC04BotThirstZapperQuantumRight	Quantum Thirst Zapper		homemade, creature or special	No maker	Quantum Thirst Zapper
+dlccoast.esm	025FC4	DLC03_RadiumRifle	Radium Rifle		homemade, creature or special	No maker	Radium Rifle
+fallout4.esm	0FE268	RailwayRifle	Railway Rifle		homemade, creature or special	No maker	Railway Rifle
+varmintshotgun.esp	000F9A	410_VarmintShotgun	Remington 1410	Remington	its real maker, not one of ours	Keeps its maker	Remington 1410
+remington700.esp	000F99	R700	Remington 700	Remington	its real maker, not one of ours	Keeps its maker	Remington 700
+cwhuntingshotgun.esp	000F12	00CWHuntingShotGun	Remington 870	Remington	its real maker, not one of ours	Keeps its maker	Remington 870
+dakpoliceshotgun.esp	000003	00DakPoliceShotgun	Remington 870	Remington	its real maker, not one of ours	Keeps its maker	Remington 870
+huntingshotgun.esp	000F99	HuntingShotgun	Remington 870	Remington	its real maker, not one of ours	Keeps its maker	Remington 870
+skb-minigunsrebirth.esp	000067	[Fictional]Skb_VindicatorMinigun	Rheinmetall AG Vindicator	Rheinmetall	already in its name	Keeps its maker	Rheinmetall AG Vindicator
+policeweaponpack.esp	00000C	[Fictional]Rioter	Rioter Mk1	Smith & Wesson	nearest match	Gets a maker	Smith & Wesson Rioter Mk1
+dakrollingblock.esp	000005	00DakRollingBlock	Rolling Block Rifle	Remington	its real maker, not one of ours	Keeps its name	Rolling Block Rifle
+mwrpg7.esp	000800	Rpapa7	RPG-7	Bazalt	its real maker, not one of ours	Keeps its name	RPG-7
+mw1akilo47.esp	0002A0	WPNMW1AkiloRPK	RPK	Molot	Russian maker of the RPK	Gets a maker	Molot RPK
+rsh-12.esp	000F99	RSH12	RSh-12	TsKIB SOO	its real maker, not one of ours	Keeps its name	RSh-12
+dakrugerrifles.esp	000EDE	00Dak1022Rifle	Ruger 10/22	Ruger	already in its name	Keeps its maker	Ruger 10/22
+22pack.esp	00009A	[Fictional]22P_Pistol	Ruger MK III	Ruger	already in its name	Keeps its maker	Ruger MK III
+dakrugerrifles.esp	00067C	00DakRuger44Rifle	Ruger Model 44	Ruger	already in its name	Keeps its maker	Ruger Model 44
+10mmrevolver.esp	000F9A	[Fictional]0010_10mmRevolver	Ruger Super Redhawk	Ruger	already in its name	Keeps its maker	Ruger Super Redhawk
+dlcrobot.esm	0100B7	DLC01AssaultronHeadCharging	Salvaged Assaultron Head		homemade, creature or special	No maker	Salvaged Assaultron Head
+dlcrobot.esm	007B27	DLC01_Unstable_Weap_SentryExplosiveMinigunLeft	Sentry Bot Left Explosive Minigun		homemade, creature or special	No maker	Sentry Bot Left Explosive Minigun
+dlcrobot.esm	007B28	DLC01_Unstable_Weap_SentryExplosiveMinigunRight	Sentry Bot Right Explosive Minigun		homemade, creature or special	No maker	Sentry Bot Right Explosive Minigun
+smmg.esp	000F99	[Fictional]SMMG	Shoulder Mounted M2	Browning	its real maker or designer	Gets a maker	Browning Shoulder Mounted M2
+dak127mmpistol.esp	000F9D	00Dak127mm	SIG Sauer 12.7mm	SIG Sauer	already in its name	Keeps its maker	SIG Sauer 12.7mm
+sigsauer127.esp	000F99	[Fictional]127mm	SIG Sauer 12.7mm	SIG Sauer	already in its name	Keeps its maker	SIG Sauer 12.7mm
+cw127mmsmg.esp	000FA0	00CW127mmSMG	SIG Sauer 12.7mm SMG	SIG Sauer	already in its name	Keeps its maker	SIG Sauer 12.7mm SMG
+mwm19.esp	000800	WPNMWM19	SIG Sauer P320	SIG Sauer	already in its name	Keeps its maker	SIG Sauer P320
+sigsauerp320.esp	000F9B	WPNSigSauerP320	SIG Sauer P320	SIG Sauer	already in its name	Keeps its maker	SIG Sauer P320
+combinedarmsnv.esp	0474D7	CombinedArms_SG550	SIG SG 550	SIG Sauer	already in its name	Keeps its maker	SIG SG 550
+[cod]sig-family.esp	000F99	WPN_MW4_Sierra552	SIG SG 552	SIG Sauer	already in its name	Keeps its maker	SIG SG 552
+cwskorp.esp	000F9C	00CWSkorp	Skorpion vz. 61	CZ	its real maker, not one of ours	Keeps its maker	Skorpion vz. 61
+skstype56.esp	000A35	Type56_Standalone	SKS Type 56	Norinco	China's name for the SKS	New name	Norinco Type 56 Carbine
+cwburstshotgun.esp	000067	00CWBurstShotgun	Smith & Wesson AS	Smith & Wesson	already in its name	Keeps its maker	Smith & Wesson AS
+daksw59.esp	00000D	00DakSW59	Smith & Wesson Model 59	Smith & Wesson	already in its name	Keeps its maker	Smith & Wesson Model 59
+revolvers of the wasteland.esp	000076	[Fictional]WasteRev_HuntingPistol	Smith & Wesson Model 655	Smith & Wesson	already in its name	Keeps its maker	Smith & Wesson Model 655
+combatrifleattachment+weaponryexpansion.esp	00002E	Spadey01SovietSMG	Soviet Submachine Gun		guess: please check	New name	PPD-40
+combinedarmsnv.esp	01E4B0	[Unique]CombinedArms_SPAS-12_Vault81	SPAS-12	Franchi	its real maker, not one of ours	Keeps its name	SPAS-12
+combinedarmsnv.esp	083528	CombinedArms_SPAS-12	SPAS-12	Franchi	its real maker, not one of ours	Keeps its name	SPAS-12
+dakspitfire.esp	000004	00DakSpitfire	Spitfire Carbine		real gun of another maker, or a proper name	Keeps its name	Spitfire Carbine
+t6m_expressrifle.esp	000804	[Fictional]T6M_ExpressRifle	Springfield model 1910	Springfield Armory	its real maker, not one of ours	Keeps its maker	Springfield model 1910
+sr2.esp	000800	WPNSR2	SR-2 Veresk	TsNIITochMash	its real maker, not one of ours	Keeps its name	SR-2 Veresk
+escape from boston - kac sr-25.esp	0000D0	WPN_SR25	SR-25	Browning	AR pattern, spread over the American makers	Gets a maker	Browning SR-25
+mwiistango25.esp	000F99	WPNMWIIstango25	SR-25	Rockwell	AR pattern, spread over the American makers	Gets a maker	Rockwell SR-25
+ru556.esp	000F99	WPNRU556	SR-556	Ruger	its real maker	Gets a maker	Ruger SR-556
+mwiimike2011.esp	000F9B	WPNMWIImike2011	Staccato P 2011	Staccato	its real maker, not one of ours	Keeps its maker	Staccato P 2011
+sten.esp	000800	Sten	Sten Mk II	Enfield	its real maker, not one of ours	Keeps its name	Sten Mk II
+combinedarmsnv.esp	000FBF	CombinedArms_SteyrAUG	Steyr AUG	Steyr	already in its name	Keeps its maker	Steyr AUG
+aug-a1.esp	000FAD	WPNAUGA1	Steyr AUG A1	Steyr	already in its name	Keeps its maker	Steyr AUG A1
+fallout4.esm	15B043	SubmachineGun	Submachine Gun	Colt	likely: real gun it resembles	New name	Colt M1928A1 Thompson
+tumba_gunner_collection.esp	0009BA	Weap_HuntingRifle_GhillieUnique_TGC	Sudden Death		real gun of another maker, or a proper name	Keeps its name	Sudden Death
+suomipp.esp	000800	SuomiPP	Suomi KP-31	Tikkakoski	its real maker, not one of ours	Keeps its maker	Suomi KP-31
+dak4570pistol.esp	000001	[Fictional]00Dak4570	Super Comanche		real gun of another maker, or a proper name	Keeps its name	Super Comanche
+combinedarmsnv.esp	04760D	CombinedArms_SV-98	SV-98	Izhmash	Russian maker of the Kalashnikov rifles	Gets a maker	Izhmash SV-98
+svd.esp	000003	WPNSVD	SVD	Izhmash	Russian maker of the Kalashnikov rifles	Gets a maker	Izhmash SVD
+svt40.esp	000F99	SVT40	SVT-40	Tula Arsenal	its real maker, not one of ours	Keeps its name	SVT-40
+fallout4.esm	14D09E	PipeSyringer	Syringer		homemade, creature or special	No maker	Syringer
+dakjudgerevolver.esp	000FA2	00DakJudge	Taurus Judge	Taurus	its real maker, not one of ours	Keeps its maker	Taurus Judge
+tavorx95.esp	000F9C	WPNTavorX95	Tavor X95	IWI	its real maker, not one of ours	Keeps its name	Tavor X95
+skb_riflesrebirth.esp	0001A2	skb_TD64	TD-64	Heckler & Koch	nearest match	Gets a maker	HK TD-64
+22pack.esp	000800	[Fictional]22MP_Machine_Pistol	TEC-22	Intratec	its real maker, not one of ours	Keeps its name	TEC-22
+dlcrobot.esm	003E07	DLC01LightningGun	Tesla Rifle	West-Tek	nearest match	Gets a maker	West-Tek Tesla Rifle
+dlcnukaworld.esm	007BC8	DLC04_ThirstZapper	Thirst Zapper		homemade, creature or special	No maker	Thirst Zapper
+skb_riflesrebirth.esp	000068	skb_TNP45	TNP-45 Submachine Gun	Calico	nearest match	Gets a maker	Calico TNP-45 Submachine Gun
+cwshotgunrevolver.esp	000FAA	[Fictional]00CWShotgunRevolver	Toz 12 Mini Rhino	TOZ	its real maker, not one of ours	Keeps its maker	Toz 12 Mini Rhino
+combinedarmsnv.esp	006C94	CombinedArms_WPNMk23Tokarev	TT-33 Tokarev	Tula Arsenal	its real maker, not one of ours	Keeps its name	TT-33 Tokarev
+mw1akilo47.esp	000233	WPNMW1Akilo56	Type 56	Norinco	already its type number	New name	Norinco Type 56
+aks of the wasteland.esp	000001	A_SHIplatform	Type 56	Norinco	already its type number	New name	Norinco Type 56
+fallout4.esm	05BBA7	CompValentinePipeRevolver	Valentine's Revolver		real gun of another maker, or a proper name	Keeps its name	Valentine's Revolver
+mike26.esp	000800	[Unique]Mike26	VLK Rogue	Winchester	shotguns; Pancor is kept for the Jackhammer	Gets a maker	Winchester VLK Rogue
+9x39project.esp	000F9B	WPN9x39VSS	VSS Vintorez	TsNIITochMash	its real maker, not one of ours	Keeps its name	VSS Vintorez
+malyuk.esp	00003B	WPNMalyuk	Vulcan-M "Malyuk"	Interproinvest	its real maker, not one of ours	Keeps its name	Vulcan-M "Malyuk"
+sidearms of the wasteland.esp	000096	[Fictional]ColtClassicLaser	Wattz 1500	Wattz	already in its name	Keeps its maker	Wattz 1500
+wattz3000mkii.esp	000F99	[Fictional]WattzLaserGun	Wattz 3000	Wattz	already in its name	Keeps its maker	Wattz 3000
+wattzlasergun.esp	000887	[Fictional]WattzLaserPrototype	Wattz 3000	Wattz	already in its name	Keeps its maker	Wattz 3000
+wattz3000mkii.esp	00007E	[Fictional]WattzLaserPrototype	Wattz 3000 mkII Prototype	Wattz	already in its name	Keeps its maker	Wattz 3000 mkII Prototype
+wattzlasergun.esp	000886	[Fictional]WattzLaserGunInstitute	Wattz Laser	Wattz	already in its name; model number added so it differs from the base game laser	Keeps its maker	Wattz 2000 Laser
+wattzlasergun.esp	000F99	[Fictional]WattzLaserGun	Wattz Laser	Wattz	already in its name; model number added so it differs from the base game laser	Keeps its maker	Wattz 2000 Laser
+folon - webley1913.esp	000F99	Webley_1913	Webley Model 1913	Webley	its real maker, not one of ours	Keeps its maker	Webley Model 1913
+dakgrenadeapw.esp	000800	[Fictional]00DakAPW	West-Tek APW	West-Tek	already in its name	Keeps its maker	West-Tek APW
+smmgspadey.esp	000F9B	[Fictional]00SMMGSpadey	West-Tek B7KOM	West-Tek	already in its name	Keeps its maker	West-Tek B7KOM
+dakenergypistol.esp	000F9C	[Fictional]00DakEnergyPistol	West-Tek Discharger	West-Tek	already in its name	Keeps its maker	West-Tek Discharger
+dlcnukaworld.esm	0415B3	DLC04_Revolver	Western Revolver	Smith & Wesson	likely: real gun it resembles	New name	Smith & Wesson Schofield
+skb_machinegunsrebirth.esp	00003A	[Fictional]skb_AGL	WestTec AGL-40	West-Tek	already in its name	Keeps its maker	WestTec AGL-40
+skb_riflesrebirth.esp	000F99	skb_WH77	WH-77	Mauser	nearest match	Gets a maker	Mauser WH-77
+skb_machinegunsrebirth.esp	00003B	[Fictional]skb_Mk19	WH-Mk.19	Rockwell	nearest match	Gets a maker	Rockwell WH-Mk.19
+skb_machinegunsrebirth.esp	000EE2	[Fictional]skb_Mk22	WH-Mk.22	Rockwell	nearest match	Gets a maker	Rockwell WH-Mk.22
+t6m_whalegun.esp	000616	[Unique]T6M_Weap_Whalegun_Citadel	Whalegun	Rockwell	nearest match	Gets a maker	Rockwell Whalegun
+daklindapistol.esp	000008	00DakLinda	Wilkinson Arms Linda	Wilkinson Arms	its real maker, not one of ours	Keeps its maker	Wilkinson Arms Linda
+dakvintagerepeater.esp	000F0D	00DakVintageRepeater	Winchester Model 1866	Winchester	already in its name	Keeps its maker	Winchester Model 1866
+dak1887.esp	000F9E	00Dak1887	Winchester Model 1887	Winchester	already in its name	Keeps its maker	Winchester Model 1887
+[cod]bo6erie.esp	000001	WPNBO6_BO6Erie	Winchester Model 1895	Winchester	already in its name	Keeps its maker	Winchester Model 1895
+dakwin1907.esp	000F9F	00Dak1907	Winchester Model 1907	Winchester	already in its name	Keeps its maker	Winchester Model 1907
+x12plasmacaster.esp	000F99	[Fictional]X12	X12 Plasmacaster	Winchester	canon: the plasma caster is its Model P94 (Fallout 1, 2, New Vegas)	Gets a maker	Winchester X12 Plasmacaster
+t6m_payloadrifle.esp	00088C	[Fictional]T6M_PayloadRifle_Standard	XM197 Anti-Materiel Rifle	Rockwell	nearest match	Gets a maker	Rockwell XM197 Anti-Materiel Rifle
+yk42b_reborn.esp	000F99	[Fictional]YK42B	YK42B	Yuma Flats	its real maker, not one of ours	Keeps its name	YK42B

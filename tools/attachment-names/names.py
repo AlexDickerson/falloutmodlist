@@ -1,7 +1,8 @@
 """New name for every weapon mod and its loose item. Writes names.tsv, loose.tsv and names.pkl."""
 import sys
 from t1 import *
-import norm,unicodedata
+import norm,unicodedata,os
+WORK_=os.environ.get('ATTACHMENT_WORK','/root/w')
 kind_=lambda s:norm.kind(s,"")
 EX={'perk','legendary','charm','paint','reticle','dial'}
 rl=rx(r'receiver')
@@ -112,6 +113,9 @@ for k in T:
 b=groups();print('after types',len(b),'typed parts',typed)
 for g in b: print('  LEFT',sorted({(O[k]['full'],NAME[k]) for k in g}))
 # loose items
+for _l in open(WORK_+'/names/guns.tsv',encoding='utf-8').read().split('\n')[1:]:    # guns under the names IronManGunNames gives them
+    _r=_l.split('\t')
+    if _l and (_r[0],int(_r[1],16)) in W: W[_r[0],int(_r[1],16)]['full']=_r[-1]
 def mname(l):
     p,raw,dd,f=db['MISC'][l][-1]; return txt(p,first(dd).get('FULL')).strip()
 own=defaultdict(list)
@@ -142,6 +146,10 @@ for l,ks in own.items():
         if g and any(p.fullmatch(g) for _,_,p,_ in norm.BRANDS): g=None
     for b in norm.SHOW.values():    # the gun's name already says it
         if g and re.search(r'(?<!\w)'+re.escape(b).replace('S\\&W',r'(?:S\&W|Smith \& Wesson)')+r'(?!\w)',g,re.I): n=norm.squeeze(re.sub(r'(?<!\w)'+re.escape(b)+r' (?=\w)','',n,count=1))
+    words=g.split() if g else []
+    for i in range(1,len(words)):      # "AK-12 AK-12 Handguard"
+        end=' '.join(words[i:])
+        if re.search(r'\d',end) and n.lower().startswith(end.lower()+' '): n=n[len(end)+1:];break
     LOOSE[l]=(g+' '+n) if g and not n.lower().startswith(g.lower()) else n
     why[l]=(k,len(gs))
 # Leftovers: loose items that no part gives any more, but that old saves may hold
