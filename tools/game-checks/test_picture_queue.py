@@ -7,6 +7,7 @@ import pytest
 
 import check
 import picture_queue
+import session
 from game import Trouble
 from picture_queue import Queue, Replaced, Server, hand_over
 from session import CantTell
@@ -268,10 +269,12 @@ def test_a_menu_that_did_not_open_gives_no_picture(slots, tmp_path, monkeypatch)
     assert not (tmp_path / "x--y--screen.jpg").exists() and slots.menus == ["HUDMenu"]
 
 
-def test_a_game_with_a_menu_that_stays_is_not_used(slots, queue, monkeypatch, tmp_path):
+def test_a_game_with_a_menu_that_stays_is_not_used(slots, queue, monkeypatch, tmp_path, request):
     monkeypatch.setattr(picture_queue.hand_over, "__defaults__", (None, print, lambda *a: pytest.fail("handed over")))
     name = queue.add("Me", [gun("A"), gun("B"), gun("C")])
     suit = a_check("suit")
+    session.MENUS.add("PowerArmorHUDMenu")      # as extra/power_armor_guns.py does for its own checks
+    request.addfinalizer(lambda: session.MENUS.discard("PowerArmorHUDMenu"))
     suit.run = lambda game, kit: slots.menus.append("PowerArmorHUDMenu") or "ok"
     check.play(slots, [suit], [], tmp_path / "1", False)
     assert slots.stopped == ["c1"] and queue.server() is None
@@ -283,3 +286,14 @@ def test_a_game_with_a_menu_that_stays_is_not_used(slots, queue, monkeypatch, tm
     FakeStudio.during = staticmethod(lambda entry: entry["subject"] == "A" and slots.menus.append("PowerArmorHUDMenu"))
     serve(slots, queue)
     assert states(queue, name) == ["taken"] * 3 and [e["tries"] for e in queue.read(name)["entries"]] == [1, 1, 1] and slots.started == 3
+
+
+def test_the_installed_copy_takes_the_pictures(tmp_path, monkeypatch):
+    started = []
+    monkeypatch.setattr(picture_queue.subprocess, "Popen", lambda command, **_: started.append(command[1]))
+    picture_queue.launch("slots", tmp_path / "serve.log")
+    installed = tmp_path / "tools" / "game-checks" / "picture_queue.py"
+    installed.parent.mkdir(parents=True)
+    installed.touch()
+    picture_queue.launch("slots", tmp_path / "serve.log")
+    assert started == [str(picture_queue.HERE / "picture_queue.py"), str(installed)]
