@@ -57,7 +57,7 @@ The DLL lists each stack in the player's inventory as one row and sends the rows
 | 332489 + 17A | In there, the question whether the item may be equipped. The slot rules answer here. Power Armor Weapons hooks the same call, and each passes the question on to the other |
 | 332489 + 1CF | In there, the general "can't equip" message, replaced by ours when a slot is the reason |
 | 181358 + 23F | `PipboyHandler::OnButtonEvent`, where it opens the Pip-Boy after a short press. The panel opens here instead. Terminals, holotapes and scripts don't come through here |
-| 892289 | `FavoritesManager`'s vtable for key presses. Function 1 decides whether a favorite may be used now (not in menus, scenes or while controls are off), function 8 uses it. The weapon keys go through both |
+| `FavoritesManager::ShouldHandleEvent` | Decides whether a favorite may be used now (not in menus, scenes or while controls are off). The weapon keys ask it too. They have a handler of their own at the front of `MenuControls`, because FavoritesMenuEx switches the game's off |
 | 311743 | Drop part of a stack, as the Pip-Boy's drop command (932935) does. It refuses quest items and keys with the game's messages |
 | 1178971 | `PipboyDataManager`, the data behind the Pip-Boy's pages, once made for the phone app too. Status, Quests and Radio read it (`src/PipboyData.h`) |
 | 306798 | Follow a quest or stop, by form ID, instance and type, as the phone app's command does |

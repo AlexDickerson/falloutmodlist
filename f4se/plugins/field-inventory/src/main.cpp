@@ -1933,10 +1933,17 @@ namespace
 	}
 
 	// A key for each weapon slot. The game's own keys 1 to 12 use the favorites, and their handler decides when
-	// that is allowed. Ours go through it under the name of a favorite, so the same rules hold for them, and a
-	// favorite on the same key gives way.
+	// that is allowed. Ours are put to it under the name of a favorite, so the same rules hold for them. They come before
+	// it, so a favorite on the same key gives way. Hooking that handler wouldn't do: FavoritesMenuEx switches it off and
+	// brings its own.
 	struct WeaponKeys
 	{
+		class Handler : public RE::BSInputEventUser
+		{
+			bool ShouldHandleEvent(const RE::InputEvent* a_event) override { return ShouldHandle(a_event); }
+			void OnButtonEvent(const RE::ButtonEvent* a_event) override { OnButton(a_event); }
+		};
+
 		static void LoadSettings()
 		{
 			std::array<std::int32_t, Slots::KEYED.size()> codes{};
@@ -1949,12 +1956,24 @@ namespace
 			REX::INFO("weapon keys: sidearm {}, primary 1 {}, primary 2 {}, melee {}", codes[0], codes[1], codes[2], codes[3]);
 		}
 
-		static void Install()
+		// Other plugins add their handlers later, so this is called again whenever a game starts.
+		static void GoFirst()
 		{
-			// The second vtable is the one of BSInputEventUser.
-			REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE::FavoritesManager[1] };
-			shouldHandle = reinterpret_cast<decltype(shouldHandle)>(vtable.write_vfunc(0x1, ShouldHandle));
-			onButton = reinterpret_cast<decltype(onButton)>(vtable.write_vfunc(0x8, OnButton));
+			static Handler handler;
+			const auto     controls = RE::MenuControls::GetSingleton();
+			if (!controls || !limitOn) {
+				return;
+			}
+			auto& handlers = controls->handlers;
+			if (!handlers.empty() && handlers.front() == &handler) {
+				return;
+			}
+			if (const auto old = std::ranges::find(handlers, &handler); old != handlers.end()) {
+				handlers.erase(old);
+			}
+			RE::BSInputEventUser* const user = &handler;
+			handlers.insert(handlers.begin(), user);
+			REX::INFO("weapon keys: first of {} handlers", handlers.size());
 		}
 
 		// For the page, in the order of the slots. 0 where a slot has no key.
@@ -1973,16 +1992,6 @@ namespace
 			}
 			if (a_player.weaponState == RE::WEAPON_STATE::kSheathed) {
 				a_player.DrawWeaponMagicHands(true);
-			}
-		}
-
-		// For a listener next to the favorites. Shows that a key arrived, and whether another plugin took our place.
-		static void LogPress(const RE::InputEvent* a_event)
-		{
-			if (const auto slot = SlotOf(a_event)) {
-				const REL::Relocation<std::uintptr_t*> vtable{ RE::VTABLE::FavoritesManager[1] };
-				const bool ours = vtable.get()[0x1] == reinterpret_cast<std::uintptr_t>(&ShouldHandle) && vtable.get()[0x8] == reinterpret_cast<std::uintptr_t>(&OnButton);
-				REX::INFO("weapon key: key {} pressed, for slot {}{}", a_event->As<RE::ButtonEvent>()->idCode, *slot, ours ? "" : ", another plugin sits in front of ours");
 			}
 		}
 
@@ -2016,14 +2025,15 @@ namespace
 			return found == keys.end() ? std::nullopt : std::optional{ Slots::KEYED[static_cast<std::size_t>(found - keys.begin())] };
 		}
 
-		static bool ShouldHandle(RE::BSInputEventUser* a_handler, const RE::InputEvent* a_event)
+		static bool ShouldHandle(const RE::InputEvent* a_event)
 		{
-			if (!SlotOf(a_event)) {
-				return shouldHandle(a_handler, a_event);
+			RE::BSInputEventUser* const favorites = RE::FavoritesManager::GetSingleton();
+			if (!favorites || !SlotOf(a_event)) {
+				return false;
 			}
 			const auto event = const_cast<RE::ButtonEvent*>(a_event->As<RE::ButtonEvent>());
 			const auto name = std::exchange(event->strUserEvent, RE::BSFixedString{ "Quickkey1" });
-			const bool allowed = shouldHandle(a_handler, a_event);
+			const bool allowed = favorites->ShouldHandleEvent(event);
 			event->strUserEvent = name;
 			if (!allowed && event->QJustPressed()) {
 				LogRefusal(event->idCode);
@@ -2031,11 +2041,10 @@ namespace
 			return allowed;
 		}
 
-		static void OnButton(RE::BSInputEventUser* a_handler, const RE::ButtonEvent* a_event)
+		static void OnButton(const RE::ButtonEvent* a_event)
 		{
 			const auto slot = SlotOf(a_event);
 			if (!slot) {
-				onButton(a_handler, a_event);
 				return;
 			}
 			if (a_event->QJustPressed()) {
@@ -2117,9 +2126,6 @@ namespace
 
 		static inline std::array<std::int32_t, Slots::KEYED.size()> keys{};
 		static inline float                                         raiseIn{ 0.0F };
-
-		static inline bool (*shouldHandle)(RE::BSInputEventUser*, const RE::InputEvent*){ nullptr };
-		static inline void (*onButton)(RE::BSInputEventUser*, const RE::ButtonEvent*){ nullptr };
 	};
 
 	std::int32_t PrimaryKey(std::size_t a_slot)
@@ -2165,9 +2171,6 @@ namespace
 			if (button && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode == openKey && button->QJustPressed()) {
 				F4SE::GetTaskInterface()->AddTask(Toggle);
 			}
-			if (button && button->QJustPressed()) {
-				WeaponKeys::LogPress(a_event);
-			}
 			return false;
 		}
 	};
@@ -2207,7 +2210,7 @@ namespace
 		PipboyKey::LogControls();
 		PipboyKey::Install();
 		WeaponKeys::LoadSettings();
-		WeaponKeys::Install();
+		WeaponKeys::GoFirst();
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
 		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 		REX::INFO("ready, key {}", openKey);
@@ -2230,6 +2233,7 @@ namespace
 		case F4SE::MessagingInterface::kPostLoadGame:
 		case F4SE::MessagingInterface::kNewGame:
 			inGame = true;
+			WeaponKeys::GoFirst();
 			EnsureView();
 			if (const auto player = RE::PlayerCharacter::GetSingleton()) {
 				const std::scoped_lock lock{ slotsLock };
