@@ -1,0 +1,10 @@
+meshes/warfightersworkshop/mwi/mwimike4/body2.nif
+meshes/warfightersworkshop/mwi/mwimike4/body3.nif
+meshes/warfightersworkshop/mwi/mwimike4/body4.nif
+meshes/warfightersworkshop/mwiistango25/v10/body.nif
+meshes/warfightersworkshop/mwiistango25/v10/comb.nif
+meshes/warfightersworkshop/wzxm4/mastercrabbit/barrel.nif
+meshes/warfightersworkshop/wzxm4/mastercrabbit/body.nif
+meshes/weapons/mk18/mk18_receiver_mega.nif
+meshes/weapons/mk18/mk18_receiver_mega_skull.nif
+meshes/weapons/mk18/mk18_receiver_mega_skull_semi.nif

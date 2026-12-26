@@ -1,0 +1,292 @@
+[
+ {
+  "item": "others-barrett-xm109-rytecamr",
+  "subject": "Nightforce NXS 5.5-22x56",
+  "gun": [
+   "RytecAMR.esp",
+   "000800"
+  ],
+  "parts": [
+   [
+    "IronManSharedOthers.esp",
+    "000AEA"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-barrett-xm109-rytecamr",
+  "subject": "Nightforce ATACR 4-16x42",
+  "gun": [
+   "RytecAMR.esp",
+   "000800"
+  ],
+  "parts": [
+   [
+    "IronManSharedOthers.esp",
+    "000AEC"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-barrett-xm109-rytecamr",
+  "subject": "Leupold Mark 4 LR/T",
+  "gun": [
+   "RytecAMR.esp",
+   "000800"
+  ],
+  "parts": [
+   [
+    "IronManSharedOthers.esp",
+    "000AEE"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-barrett-xm109-rytecamr",
+  "subject": "Vortex Razor HD Gen III",
+  "gun": [
+   "RytecAMR.esp",
+   "000800"
+  ],
+  "parts": [
+   [
+    "IronManSharedOthers.esp",
+    "000AF0"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-barrett-xm109-rytecamr",
+  "subject": "Hensoldt FF 4-16x56",
+  "gun": [
+   "RytecAMR.esp",
+   "000800"
+  ],
+  "parts": [
+   [
+    "IronManSharedOthers.esp",
+    "000AF2"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-eliminator-l96a1",
+  "subject": "Nightforce NXS 5.5-22x56",
+  "gun": [
+   "L96A1.esp",
+   "00006E"
+  ],
+  "parts": [
+   [
+    "IronManSharedOthers.esp",
+    "000AC2"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-eliminator-l96a1",
+  "subject": "Nightforce ATACR 4-16x42",
+  "gun": [
+   "L96A1.esp",
+   "00006E"
+  ],
+  "parts": [
+   [
+    "IronManSharedOthers.esp",
+    "000AC4"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-eliminator-l96a1",
+  "subject": "Leupold Mark 4 LR/T",
+  "gun": [
+   "L96A1.esp",
+   "00006E"
+  ],
+  "parts": [
+   [
+    "IronManSharedOthers.esp",
+    "000AC6"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-eliminator-l96a1",
+  "subject": "Vortex Razor HD Gen III",
+  "gun": [
+   "L96A1.esp",
+   "00006E"
+  ],
+  "parts": [
+   [
+    "IronManSharedOthers.esp",
+    "000AC8"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-eliminator-l96a1",
+  "subject": "Hensoldt FF 4-16x56",
+  "gun": [
+   "L96A1.esp",
+   "00006E"
+  ],
+  "parts": [
+   [
+    "IronManSharedOthers.esp",
+    "000ACA"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-mcmillan-cs5-mcmillancs5",
+  "subject": "Nightforce NXS 5.5-22x56",
+  "gun": [
+   "McMillanCS5.esp",
+   "000FA8"
+  ],
+  "parts": [
+   [
+    "McMillanCS5.esp",
+    "000FA3"
+   ],
+   [
+    "IronManSharedOthers.esp",
+    "000A9C"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-mcmillan-cs5-mcmillancs5",
+  "subject": "Nightforce ATACR 4-16x42",
+  "gun": [
+   "McMillanCS5.esp",
+   "000FA8"
+  ],
+  "parts": [
+   [
+    "McMillanCS5.esp",
+    "000FA3"
+   ],
+   [
+    "IronManSharedOthers.esp",
+    "000A9E"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-mcmillan-cs5-mcmillancs5",
+  "subject": "Leupold Mark 4 LR/T",
+  "gun": [
+   "McMillanCS5.esp",
+   "000FA8"
+  ],
+  "parts": [
+   [
+    "McMillanCS5.esp",
+    "000FA3"
+   ],
+   [
+    "IronManSharedOthers.esp",
+    "000AA0"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-mcmillan-cs5-mcmillancs5",
+  "subject": "Vortex Razor HD Gen III",
+  "gun": [
+   "McMillanCS5.esp",
+   "000FA8"
+  ],
+  "parts": [
+   [
+    "McMillanCS5.esp",
+    "000FA3"
+   ],
+   [
+    "IronManSharedOthers.esp",
+    "000AA2"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "others-mcmillan-cs5-mcmillancs5",
+  "subject": "Hensoldt FF 4-16x56",
+  "gun": [
+   "McMillanCS5.esp",
+   "000FA8"
+  ],
+  "parts": [
+   [
+    "McMillanCS5.esp",
+    "000FA3"
+   ],
+   [
+    "IronManSharedOthers.esp",
+    "000AA4"
+   ]
+  ],
+  "poses": [
+   "aimed",
+   "side"
+  ]
+ }
+]

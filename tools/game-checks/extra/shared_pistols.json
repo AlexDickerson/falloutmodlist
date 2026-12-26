@@ -1,0 +1,3553 @@
+[
+ {
+  "key": "pistols-kimber-custom-colt",
+  "name": "Kimber Custom",
+  "plugin": "Colt.esp",
+  "id": "000026",
+  "first": [
+   [
+    "Colt.esp",
+    "000093"
+   ],
+   [
+    "Colt.esp",
+    "0000A8"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000800",
+    "name": "[Sight Rear] Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000802",
+    "name": "[Sight Rear] Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000804",
+    "name": "[Sight Rear] SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000806",
+    "name": "[Sight Rear] SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000808",
+    "name": "[Sight Rear] SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00080A",
+    "name": "[Sight Rear] SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00080C",
+    "name": "[Sight Rear] SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00080E",
+    "name": "[Sight Rear] Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000810",
+    "name": "[Sight Rear] Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000812",
+    "name": "[Sight Rear] G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000814",
+    "name": "[Sight Rear] Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000816",
+    "name": "[Sight Rear] Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-kimber-custom-colt-2",
+  "name": "Kimber Custom",
+  "plugin": "Colt.esp",
+  "id": "000026",
+  "first": [
+   [
+    "Colt.esp",
+    "0000A8"
+   ],
+   [
+    "Colt.esp",
+    "000027"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000818",
+    "name": "[Muzzle] Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00081A",
+    "name": "[Muzzle] MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00081C",
+    "name": "[Muzzle] Oil Filter Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00081E",
+    "name": "[Muzzle] Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-kimber-custom-colt-3",
+  "name": "Kimber Custom",
+  "plugin": "Colt.esp",
+  "id": "000026",
+  "first": [
+   [
+    "Colt.esp",
+    "000093"
+   ],
+   [
+    "Colt.esp",
+    "0000A7"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000820",
+    "name": "[Lower Rail] Flashlight Foxtrot 2",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000822",
+    "name": "[Lower Rail] Laser DBAL-PL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000824",
+    "name": "[Lower Rail] Laser Viridian C5L",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000826",
+    "name": "[Lower Rail] Laser SureFire X400",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000828",
+    "name": "[Lower Rail] Tac Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00082A",
+    "name": "[Lower Rail] 5mW Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-m1911-eb_1911",
+  "name": "M1911",
+  "plugin": "Eb_1911.esp",
+  "id": "000808",
+  "first": [
+   [
+    "Eb_1911.esp",
+    "00000F"
+   ],
+   [
+    "Eb_1911.esp",
+    "00001B"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "00082C",
+    "name": "[Sights] Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00082E",
+    "name": "[Sights] Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000830",
+    "name": "[Sights] Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000832",
+    "name": "[Sights] EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000834",
+    "name": "[Sights] Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000836",
+    "name": "[Sights] Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000838",
+    "name": "[Sights] SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00083A",
+    "name": "[Sights] SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00083C",
+    "name": "[Sights] SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00083E",
+    "name": "[Sights] SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000840",
+    "name": "[Sights] Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000842",
+    "name": "[Sights] Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000844",
+    "name": "[Sights] Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-m1911-eb_1911-2",
+  "name": "M1911",
+  "plugin": "Eb_1911.esp",
+  "id": "000808",
+  "first": [
+   [
+    "Eb_1911.esp",
+    "00001A"
+   ],
+   [
+    "Eb_1911.esp",
+    "000150"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000846",
+    "name": "[Muzzle] AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000848",
+    "name": "[Muzzle] MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00084A",
+    "name": "[Muzzle] SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00084C",
+    "name": "[Muzzle] Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-m1911-eb_1911-3",
+  "name": "M1911",
+  "plugin": "Eb_1911.esp",
+  "id": "000808",
+  "first": [
+   [
+    "Eb_1911.esp",
+    "00001A"
+   ],
+   [
+    "Eb_1911.esp",
+    "00000F"
+   ],
+   [
+    "Eb_1911.esp",
+    "000837"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "00084E",
+    "name": "[Accessory] Flashlight Inforce APL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000850",
+    "name": "[Accessory] Flashlight Inforce APLc",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000852",
+    "name": "[Accessory] Flashlight Streamlight TLR-1",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000854",
+    "name": "[Accessory] Flashlight Streamlight TLR-7",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000856",
+    "name": "[Accessory] Flashlight SureFire X300",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000858",
+    "name": "[Accessory] Flashlight Foxtrot 2",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00085A",
+    "name": "[Accessory] Laser DBAL-PL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00085C",
+    "name": "[Accessory] Laser Viridian C5L",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00085E",
+    "name": "[Accessory] Laser SureFire X400",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000860",
+    "name": "[Accessory] Tac Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000862",
+    "name": "[Accessory] 5mW Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-glock-19-glock19x",
+  "name": "Glock 19",
+  "plugin": "Glock19x.esp",
+  "id": "000F9B",
+  "first": [
+   [
+    "Glock19x.esp",
+    "000F9D"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000864",
+    "name": "[Sights] Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000866",
+    "name": "[Sights] Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000868",
+    "name": "[Sights] Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00086A",
+    "name": "[Sights] EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00086C",
+    "name": "[Sights] Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00086E",
+    "name": "[Sights] SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000870",
+    "name": "[Sights] SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000872",
+    "name": "[Sights] SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000874",
+    "name": "[Sights] SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000876",
+    "name": "[Sights] SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000878",
+    "name": "[Sights] Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00087A",
+    "name": "[Sights] Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00087C",
+    "name": "[Sights] G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00087E",
+    "name": "[Sights] Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000880",
+    "name": "[Sights] Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000882",
+    "name": "[Muzzle] AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000884",
+    "name": "[Muzzle] Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000886",
+    "name": "[Muzzle] MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000888",
+    "name": "[Muzzle] Oil Filter Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00088A",
+    "name": "[Muzzle] Gemtech Lunar 9",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00088C",
+    "name": "[Muzzle] Gemtech Lunar 9 Short",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00088E",
+    "name": "[Muzzle] Gemtech Aurora II",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000890",
+    "name": "[Muzzle] Gemtech Tundra",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000892",
+    "name": "[Muzzle] Illusion 9 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000894",
+    "name": "[Muzzle] Ryder 9 Ti2 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000896",
+    "name": "[Muzzle] Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000898",
+    "name": "[Muzzle] SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00089A",
+    "name": "[Muzzle] Muzzle Brake (MWII)",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00089C",
+    "name": "[Muzzle] Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00089E",
+    "name": "[Lower Rail] Flashlight Inforce APL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008A0",
+    "name": "[Lower Rail] Flashlight Streamlight TLR-1",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008A2",
+    "name": "[Lower Rail] Flashlight SureFire X300",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008A4",
+    "name": "[Lower Rail] Flashlight Foxtrot 2",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008A6",
+    "name": "[Lower Rail] Laser DBAL-PL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008A8",
+    "name": "[Lower Rail] Laser SureFire X400",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008AA",
+    "name": "[Lower Rail] Tac Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008AC",
+    "name": "[Lower Rail] 5mW Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-sig-sauer-p320-sigsauerp320",
+  "name": "SIG Sauer P320",
+  "plugin": "SigSauerP320.esp",
+  "id": "000F9B",
+  "first": [],
+  "parts": [
+   {
+    "id": "0008AE",
+    "name": "[Sight] Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008B0",
+    "name": "[Sight] Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008B2",
+    "name": "[Sight] Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008B4",
+    "name": "[Sight] G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008B6",
+    "name": "[Sight] Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008B8",
+    "name": "[Sight] Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008CC",
+    "name": "[Lower Rail] Flashlight Inforce APLc",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008CE",
+    "name": "[Lower Rail] Flashlight Streamlight TLR-1",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008D0",
+    "name": "[Lower Rail] Tac Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008D2",
+    "name": "[Lower Rail] 5mW Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-sig-sauer-p320-sigsauerp320-2",
+  "name": "SIG Sauer P320",
+  "plugin": "SigSauerP320.esp",
+  "id": "000F9B",
+  "first": [
+   [
+    "SigSauerP320.esp",
+    "000F9E"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008BA",
+    "name": "[Muzzle] AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008BC",
+    "name": "[Muzzle] Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008BE",
+    "name": "[Muzzle] MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008C0",
+    "name": "[Muzzle] Oil Filter Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008C2",
+    "name": "[Muzzle] Gemtech Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008C4",
+    "name": "[Muzzle] Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008C6",
+    "name": "[Muzzle] SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008C8",
+    "name": "[Muzzle] Muzzle Brake (MWII)",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008CA",
+    "name": "[Muzzle] Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-sig-sauer-p320-mwm19",
+  "name": "SIG Sauer P320",
+  "plugin": "MWM19.esp",
+  "id": "000800",
+  "first": [
+   [
+    "MWM19.esp",
+    "00080F"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008D4",
+    "name": "[Sights] Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008D6",
+    "name": "[Sights] Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008D8",
+    "name": "[Sights] Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008DA",
+    "name": "[Sights] EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008DC",
+    "name": "[Sights] Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008DE",
+    "name": "[Sights] Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008E0",
+    "name": "[Sights] SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008E2",
+    "name": "[Sights] SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008E4",
+    "name": "[Sights] SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008E6",
+    "name": "[Sights] SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008E8",
+    "name": "[Sights] SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008EA",
+    "name": "[Sights] Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008EC",
+    "name": "[Sights] Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008EE",
+    "name": "[Muzzle] AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008F0",
+    "name": "[Muzzle] Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008F2",
+    "name": "[Muzzle] Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008F4",
+    "name": "[Muzzle] MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008F6",
+    "name": "[Muzzle] Oil Filter Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008F8",
+    "name": "[Muzzle] Gemtech Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008FA",
+    "name": "[Muzzle] Gemtech Lunar 9",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008FC",
+    "name": "[Muzzle] Gemtech Lunar 9 Short",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0008FE",
+    "name": "[Muzzle] Gemtech Aurora II",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000900",
+    "name": "[Muzzle] Gemtech Tundra",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000902",
+    "name": "[Muzzle] Illusion 9 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000904",
+    "name": "[Muzzle] Ryder 9 Ti2 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000906",
+    "name": "[Muzzle] SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000908",
+    "name": "[Muzzle] Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00090A",
+    "name": "[Lower Rail] Flashlight Inforce APL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00090C",
+    "name": "[Lower Rail] Flashlight Inforce APLc",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00090E",
+    "name": "[Lower Rail] Flashlight Streamlight TLR-1",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000910",
+    "name": "[Lower Rail] Flashlight Streamlight TLR-7",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000912",
+    "name": "[Lower Rail] Flashlight SureFire X300",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000914",
+    "name": "[Lower Rail] Flashlight Foxtrot 2",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000916",
+    "name": "[Lower Rail] Laser DBAL-PL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000918",
+    "name": "[Lower Rail] Laser Viridian C5L",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00091A",
+    "name": "[Lower Rail] Laser SureFire X400",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-hk-mk-23-hkm23",
+  "name": "HK MK 23",
+  "plugin": "HKM23.esp",
+  "id": "000800",
+  "first": [],
+  "parts": [
+   {
+    "id": "00091C",
+    "name": "[Sights] Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00091E",
+    "name": "[Sights] Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000920",
+    "name": "[Sights] Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000922",
+    "name": "[Sights] EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000924",
+    "name": "[Sights] Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000926",
+    "name": "[Sights] Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000928",
+    "name": "[Sights] SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00092A",
+    "name": "[Sights] SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00092C",
+    "name": "[Sights] SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00092E",
+    "name": "[Sights] SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000930",
+    "name": "[Sights] SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000932",
+    "name": "[Sights] Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000934",
+    "name": "[Sights] Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000936",
+    "name": "[Sights] G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000938",
+    "name": "[Sights] Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00093A",
+    "name": "[Muzzle] AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00093C",
+    "name": "[Muzzle] Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00093E",
+    "name": "[Muzzle] Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000940",
+    "name": "[Muzzle] Oil Filter Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000942",
+    "name": "[Muzzle] SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-m1911-45autopistol",
+  "name": "M1911",
+  "plugin": "45autoPistol.esp",
+  "id": "000F99",
+  "first": [],
+  "parts": [
+   {
+    "id": "000944",
+    "name": "Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000946",
+    "name": "Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000948",
+    "name": "Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00094A",
+    "name": "EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00094C",
+    "name": "Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00094E",
+    "name": "Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000950",
+    "name": "SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000952",
+    "name": "SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000954",
+    "name": "SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000956",
+    "name": "SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000958",
+    "name": "SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00095A",
+    "name": "Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00095C",
+    "name": "Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00095E",
+    "name": "G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000960",
+    "name": "Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000962",
+    "name": "Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000964",
+    "name": "AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000966",
+    "name": "Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000968",
+    "name": "Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00096A",
+    "name": "MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00096C",
+    "name": "Oil Filter Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00096E",
+    "name": "SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000970",
+    "name": "Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-m1911-combinedarmsnv",
+  "name": "M1911",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "0477F0",
+  "first": [],
+  "parts": [
+   {
+    "id": "000972",
+    "name": "Sight - Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000974",
+    "name": "Sight - Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000976",
+    "name": "Sight - Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000978",
+    "name": "Sight - EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00097A",
+    "name": "Sight - Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00097C",
+    "name": "Sight - SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00097E",
+    "name": "Sight - SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000980",
+    "name": "Sight - SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000982",
+    "name": "Sight - SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000984",
+    "name": "Sight - SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000986",
+    "name": "Sight - Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000988",
+    "name": "Sight - Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00098A",
+    "name": "Sight - G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00098C",
+    "name": "Sight - Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00098E",
+    "name": "Sight - Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000990",
+    "name": "Muzzle - AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000992",
+    "name": "Muzzle - Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000994",
+    "name": "Muzzle - Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000996",
+    "name": "Muzzle - MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000998",
+    "name": "Muzzle - SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-m1911-sidearms-of-the-wasteland",
+  "name": "M1911",
+  "plugin": "Sidearms of the Wasteland.esp",
+  "id": "000167",
+  "first": [],
+  "parts": [
+   {
+    "id": "00099A",
+    "name": "Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00099C",
+    "name": "Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "00099E",
+    "name": "Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009A0",
+    "name": "EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009A2",
+    "name": "Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009A4",
+    "name": "Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009A6",
+    "name": "SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009A8",
+    "name": "SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009AA",
+    "name": "SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009AC",
+    "name": "SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009AE",
+    "name": "SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009B0",
+    "name": "Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009B2",
+    "name": "Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009B4",
+    "name": "G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009B6",
+    "name": "Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009B8",
+    "name": "Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009BA",
+    "name": "AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009BC",
+    "name": "Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009BE",
+    "name": "Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009C0",
+    "name": "MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009C2",
+    "name": "SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009C4",
+    "name": "Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-beretta-m9-combinedarmsnv",
+  "name": "Beretta M9",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "00A94A",
+  "first": [],
+  "parts": [
+   {
+    "id": "0009C6",
+    "name": "Sight - Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009C8",
+    "name": "Sight - Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009CA",
+    "name": "Sight - Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009CC",
+    "name": "Sight - EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009CE",
+    "name": "Sight - Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009D0",
+    "name": "Sight - Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009D2",
+    "name": "Sight - SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009D4",
+    "name": "Sight - SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009D6",
+    "name": "Sight - SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009D8",
+    "name": "Sight - SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009DA",
+    "name": "Sight - SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009DC",
+    "name": "Sight - Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009DE",
+    "name": "Sight - Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009E0",
+    "name": "Sight - G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009E2",
+    "name": "Sight - Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009E4",
+    "name": "Sight - Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009E6",
+    "name": "Muzzle - AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009E8",
+    "name": "Muzzle - Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009EA",
+    "name": "Muzzle - Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009EC",
+    "name": "Muzzle - MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009EE",
+    "name": "Muzzle - Oil Filter Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009F0",
+    "name": "Muzzle - Gemtech Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009F2",
+    "name": "Muzzle - Gemtech Lunar 9",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009F4",
+    "name": "Muzzle - Gemtech Lunar 9 Short",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009F6",
+    "name": "Muzzle - Gemtech Aurora II",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009F8",
+    "name": "Muzzle - Gemtech Tundra",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009FA",
+    "name": "Muzzle - Illusion 9 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009FC",
+    "name": "Muzzle - Ryder 9 Ti2 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "0009FE",
+    "name": "Muzzle - Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A00",
+    "name": "Muzzle - SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A02",
+    "name": "Muzzle - Muzzle Brake (MWII)",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A04",
+    "name": "Muzzle - Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A06",
+    "name": "Attachment - Flashlight Inforce APL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A08",
+    "name": "Attachment - Flashlight Inforce APLc",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A0A",
+    "name": "Attachment - Flashlight Streamlight TLR-1",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A0C",
+    "name": "Attachment - Flashlight Streamlight TLR-7",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A0E",
+    "name": "Attachment - Flashlight SureFire X300",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A10",
+    "name": "Attachment - Flashlight Foxtrot 2",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A12",
+    "name": "Attachment - Laser DBAL-PL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A14",
+    "name": "Attachment - Laser Viridian C5L",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A16",
+    "name": "Attachment - Laser SureFire X400",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A18",
+    "name": "Attachment - Tac Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A1A",
+    "name": "Attachment - 5mW Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-beretta-m9-sidearms-of-the-wasteland",
+  "name": "Beretta M9",
+  "plugin": "Sidearms of the Wasteland.esp",
+  "id": "000172",
+  "first": [],
+  "parts": [
+   {
+    "id": "000A1C",
+    "name": "Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A1E",
+    "name": "Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A20",
+    "name": "Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A22",
+    "name": "EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A24",
+    "name": "Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A26",
+    "name": "Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A28",
+    "name": "SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A2A",
+    "name": "SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A2C",
+    "name": "SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A2E",
+    "name": "SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A30",
+    "name": "SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A32",
+    "name": "Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A34",
+    "name": "Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A36",
+    "name": "G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A38",
+    "name": "Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A3A",
+    "name": "Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A3C",
+    "name": "AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A3E",
+    "name": "Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A40",
+    "name": "Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A42",
+    "name": "MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A44",
+    "name": "Gemtech Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A46",
+    "name": "Gemtech Lunar 9",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A48",
+    "name": "Gemtech Lunar 9 Short",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A4A",
+    "name": "Gemtech Aurora II",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A4C",
+    "name": "Gemtech Tundra",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A4E",
+    "name": "Illusion 9 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A50",
+    "name": "Ryder 9 Ti2 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A52",
+    "name": "Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A54",
+    "name": "SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A56",
+    "name": "Muzzle Brake (MWII)",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A58",
+    "name": "Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-beretta-93r-cwraffica",
+  "name": "Beretta 93R",
+  "plugin": "CWRaffica.esp",
+  "id": "000F99",
+  "first": [
+   [
+    "CWRaffica.esp",
+    "0005F4"
+   ],
+   [
+    "CWRaffica.esp",
+    "0005EA"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000A5A",
+    "name": "Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A5C",
+    "name": "Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A5E",
+    "name": "Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A60",
+    "name": "EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A62",
+    "name": "Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A64",
+    "name": "Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A66",
+    "name": "SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A68",
+    "name": "SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A6A",
+    "name": "SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A6C",
+    "name": "SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A6E",
+    "name": "SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A70",
+    "name": "Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A72",
+    "name": "Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A74",
+    "name": "G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A76",
+    "name": "Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A78",
+    "name": "Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A7A",
+    "name": "AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A7C",
+    "name": "Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A7E",
+    "name": "Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A80",
+    "name": "MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A82",
+    "name": "Gemtech Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A84",
+    "name": "Gemtech Lunar 9",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A86",
+    "name": "Gemtech Lunar 9 Short",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A88",
+    "name": "Gemtech Aurora II",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A8A",
+    "name": "Gemtech Tundra",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A8C",
+    "name": "Illusion 9 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A8E",
+    "name": "Ryder 9 Ti2 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A90",
+    "name": "Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A92",
+    "name": "SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A94",
+    "name": "Muzzle Brake (MWII)",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A96",
+    "name": "Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A98",
+    "name": "Flashlight Inforce APL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A9A",
+    "name": "Flashlight Inforce APLc",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A9C",
+    "name": "Flashlight Streamlight TLR-1",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000A9E",
+    "name": "Flashlight Streamlight TLR-7",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AA0",
+    "name": "Flashlight SureFire X300",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AA2",
+    "name": "Flashlight Foxtrot 2",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AA4",
+    "name": "Laser DBAL-PL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AA6",
+    "name": "Laser Viridian C5L",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AA8",
+    "name": "Laser SureFire X400",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AAA",
+    "name": "Tac Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AAC",
+    "name": "5mW Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-hk-mk-23-cwmk23",
+  "name": "HK MK 23",
+  "plugin": "CWMK23.esp",
+  "id": "000742",
+  "first": [],
+  "parts": [
+   {
+    "id": "000AAE",
+    "name": "Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AB0",
+    "name": "Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AB2",
+    "name": "Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AB4",
+    "name": "EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AB6",
+    "name": "Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AB8",
+    "name": "Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000ABA",
+    "name": "SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000ABC",
+    "name": "SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000ABE",
+    "name": "SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AC0",
+    "name": "SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AC2",
+    "name": "SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AC4",
+    "name": "Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AC6",
+    "name": "Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AC8",
+    "name": "G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000ACA",
+    "name": "Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000ACC",
+    "name": "Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000ACE",
+    "name": "AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AD0",
+    "name": "Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AD2",
+    "name": "Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AD4",
+    "name": "MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AD6",
+    "name": "Oil Filter Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AD8",
+    "name": "SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000ADA",
+    "name": "Flashlight Inforce APL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000ADC",
+    "name": "Flashlight Inforce APLc",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000ADE",
+    "name": "Flashlight Streamlight TLR-1",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AE0",
+    "name": "Flashlight Streamlight TLR-7",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AE2",
+    "name": "Flashlight SureFire X300",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AE4",
+    "name": "Flashlight Foxtrot 2",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AE6",
+    "name": "Laser DBAL-PL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AE8",
+    "name": "Laser Viridian C5L",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AEA",
+    "name": "Laser SureFire X400",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AEC",
+    "name": "Tac Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AEE",
+    "name": "5mW Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-browning-hi-power-9mmpistol",
+  "name": "Browning Hi-Power",
+  "plugin": "9mmPistol.esp",
+  "id": "000F99",
+  "first": [],
+  "parts": [
+   {
+    "id": "000AF0",
+    "name": "Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AF2",
+    "name": "Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AF4",
+    "name": "Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AF6",
+    "name": "EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AF8",
+    "name": "Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AFA",
+    "name": "Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AFC",
+    "name": "SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000AFE",
+    "name": "SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B00",
+    "name": "SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B02",
+    "name": "SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B04",
+    "name": "SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B06",
+    "name": "Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B08",
+    "name": "Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B0A",
+    "name": "G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B0C",
+    "name": "Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B0E",
+    "name": "Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B10",
+    "name": "AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B12",
+    "name": "Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B14",
+    "name": "Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B16",
+    "name": "MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B18",
+    "name": "Oil Filter Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B1A",
+    "name": "Gemtech Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B1C",
+    "name": "Gemtech Lunar 9",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B1E",
+    "name": "Gemtech Lunar 9 Short",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B20",
+    "name": "Gemtech Aurora II",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B22",
+    "name": "Gemtech Tundra",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B24",
+    "name": "Illusion 9 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B26",
+    "name": "Ryder 9 Ti2 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B28",
+    "name": "Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B2A",
+    "name": "SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B2C",
+    "name": "Muzzle Brake (MWII)",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B2E",
+    "name": "Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-browning-hi-power-cw9mmpistol",
+  "name": "Browning Hi-Power",
+  "plugin": "CW9mmPistol.esp",
+  "id": "000FA5",
+  "first": [
+   [
+    "CW9mmPistol.esp",
+    "000745"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000B30",
+    "name": "Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B32",
+    "name": "Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B34",
+    "name": "Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B36",
+    "name": "EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B38",
+    "name": "Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B3A",
+    "name": "Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B3C",
+    "name": "SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B3E",
+    "name": "SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B40",
+    "name": "SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B42",
+    "name": "SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B44",
+    "name": "SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B46",
+    "name": "Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B48",
+    "name": "Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B4A",
+    "name": "G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B4C",
+    "name": "Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B4E",
+    "name": "Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B50",
+    "name": "AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B52",
+    "name": "Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B54",
+    "name": "Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B56",
+    "name": "MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B58",
+    "name": "Gemtech Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B5A",
+    "name": "Gemtech Lunar 9",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B5C",
+    "name": "Gemtech Lunar 9 Short",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B5E",
+    "name": "Gemtech Aurora II",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B60",
+    "name": "Gemtech Tundra",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B62",
+    "name": "Illusion 9 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B64",
+    "name": "Ryder 9 Ti2 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B66",
+    "name": "Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B68",
+    "name": "SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B6A",
+    "name": "Muzzle Brake (MWII)",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B6C",
+    "name": "Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-browning-hi-power-sidearms-of-the-wasteland",
+  "name": "Browning Hi-Power",
+  "plugin": "Sidearms of the Wasteland.esp",
+  "id": "00016E",
+  "first": [],
+  "parts": [
+   {
+    "id": "000B6E",
+    "name": "Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B70",
+    "name": "Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B72",
+    "name": "Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B74",
+    "name": "EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B76",
+    "name": "Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B78",
+    "name": "Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B7A",
+    "name": "SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B7C",
+    "name": "SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B7E",
+    "name": "SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B80",
+    "name": "SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B82",
+    "name": "SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B84",
+    "name": "Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B86",
+    "name": "Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B88",
+    "name": "G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B8A",
+    "name": "Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B8C",
+    "name": "Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B8E",
+    "name": "AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B90",
+    "name": "Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B92",
+    "name": "Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B94",
+    "name": "MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B96",
+    "name": "Gemtech Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B98",
+    "name": "Gemtech Lunar 9",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B9A",
+    "name": "Gemtech Lunar 9 Short",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B9C",
+    "name": "Gemtech Aurora II",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000B9E",
+    "name": "Gemtech Tundra",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BA0",
+    "name": "Illusion 9 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BA2",
+    "name": "Ryder 9 Ti2 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BA4",
+    "name": "Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BA6",
+    "name": "SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BA8",
+    "name": "Muzzle Brake (MWII)",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BAA",
+    "name": "Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-smith-wesson-model-59-daksw59",
+  "name": "Smith & Wesson Model 59",
+  "plugin": "DakSW59.esp",
+  "id": "00000D",
+  "first": [
+   [
+    "DakSW59.esp",
+    "000002"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000BAC",
+    "name": "Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BAE",
+    "name": "Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BB0",
+    "name": "Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BB2",
+    "name": "EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BB4",
+    "name": "Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BB6",
+    "name": "Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BB8",
+    "name": "SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BBA",
+    "name": "SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BBC",
+    "name": "SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BBE",
+    "name": "SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BC0",
+    "name": "SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BC2",
+    "name": "Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BC4",
+    "name": "Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BC6",
+    "name": "G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BC8",
+    "name": "Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BCA",
+    "name": "Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BCC",
+    "name": "AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BCE",
+    "name": "Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BD0",
+    "name": "Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BD2",
+    "name": "MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BD4",
+    "name": "Gemtech Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BD6",
+    "name": "Gemtech Lunar 9",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BD8",
+    "name": "Gemtech Lunar 9 Short",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BDA",
+    "name": "Gemtech Aurora II",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BDC",
+    "name": "Gemtech Tundra",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BDE",
+    "name": "Illusion 9 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BE0",
+    "name": "Ryder 9 Ti2 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BE2",
+    "name": "Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BE4",
+    "name": "SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BE6",
+    "name": "Muzzle Brake (MWII)",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BE8",
+    "name": "Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ },
+ {
+  "key": "pistols-tt-33-tokarev-combinedarmsnv",
+  "name": "TT-33 Tokarev",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "006C94",
+  "first": [],
+  "parts": [
+   {
+    "id": "000BEA",
+    "name": "Sight - Trijicon RMR",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BEC",
+    "name": "Sight - Trijicon SRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BEE",
+    "name": "Sight - Burris FastFire 3",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BF0",
+    "name": "Sight - EOTech EFLX",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BF2",
+    "name": "Sight - Leupold DeltaPoint",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BF4",
+    "name": "Sight - Docter Sight C",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BF6",
+    "name": "Sight - SIG Romeo 1 Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BF8",
+    "name": "Sight - SIG Romeo 2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BFA",
+    "name": "Sight - SIG Romeo 2, Shroud",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BFC",
+    "name": "Sight - SIG Romeo Zero",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000BFE",
+    "name": "Sight - SIG Romeo M17",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C00",
+    "name": "Sight - Aimpoint ACRO",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C02",
+    "name": "Sight - Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C04",
+    "name": "Sight - G.I. Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C06",
+    "name": "Sight - Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C08",
+    "name": "Sight - Holosun HS407C X2",
+    "kind": "sight",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C0A",
+    "name": "Muzzle - AAC Ti-Rant 45S",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C0C",
+    "name": "Muzzle - Osprey 45K",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C0E",
+    "name": "Muzzle - Obsidian Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C10",
+    "name": "Muzzle - MK23 SOCOM Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C12",
+    "name": "Muzzle - Gemtech Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C14",
+    "name": "Muzzle - Gemtech Lunar 9",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C16",
+    "name": "Muzzle - Gemtech Lunar 9 Short",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C18",
+    "name": "Muzzle - Gemtech Aurora II",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C1A",
+    "name": "Muzzle - Gemtech Tundra",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C1C",
+    "name": "Muzzle - Illusion 9 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C1E",
+    "name": "Muzzle - Ryder 9 Ti2 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C20",
+    "name": "Muzzle - Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C22",
+    "name": "Muzzle - SLR Synergy",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C24",
+    "name": "Muzzle - Muzzle Brake (MWII)",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C26",
+    "name": "Muzzle - Heavy Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C28",
+    "name": "Attachment - Flashlight Inforce APL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C2A",
+    "name": "Attachment - Flashlight Inforce APLc",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C2C",
+    "name": "Attachment - Flashlight Streamlight TLR-1",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C2E",
+    "name": "Attachment - Flashlight Streamlight TLR-7",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C30",
+    "name": "Attachment - Flashlight SureFire X300",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C32",
+    "name": "Attachment - Flashlight Foxtrot 2",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C34",
+    "name": "Attachment - Laser DBAL-PL",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C36",
+    "name": "Attachment - Laser Viridian C5L",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C38",
+    "name": "Attachment - Laser SureFire X400",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   },
+   {
+    "id": "000C3A",
+    "name": "Attachment - Tac Laser",
+    "kind": "device",
+    "plugin": "IronManSharedPistols.esp"
+   }
+  ]
+ }
+]

@@ -1,0 +1,1186 @@
+meshes/akmnv/ak_receiver.nif
+meshes/akmnv/barrels/akm_ak9.nif
+meshes/akmnv/barrels/akm_aks74u.nif
+meshes/akmnv/barrels/akm_aks74u_foregrip.nif
+meshes/akmnv/barrels/akm_alpha.nif
+meshes/akmnv/barrels/akm_foregrip.nif
+meshes/akmnv/barrels/akm_integralsuppressor.nif
+meshes/akmnv/barrels/akm_krebs.nif
+meshes/akmnv/barrels/akm_psl_sniper.nif
+meshes/akmnv/barrels/akm_romanian.nif
+meshes/akmnv/barrels/akm_rpk.nif
+meshes/akmnv/barrels/akm_shark.nif
+meshes/akmnv/barrels/akm_spetznaz.nif
+meshes/akmnv/barrels/akm_standard.nif
+meshes/akmnv/barrels/akm_stg940.nif
+meshes/akmnv/barrels/akm_tactical.nif
+meshes/akmnv/barrels/akm_tactical_foregrip.nif
+meshes/akmnv/barrels/unique/akm_rpk.nif
+meshes/akmnv/barrels/unique/akm_standard.nif
+meshes/akmnv/barrels/unique_shadow/akm_rpk.nif
+meshes/akmnv/barrels/unique_shadow/akm_standard.nif
+meshes/akmnv/grips/akm_comfort.nif
+meshes/akmnv/grips/akm_ergonomic.nif
+meshes/akmnv/grips/akm_grip.nif
+meshes/akmnv/grips/akm_grip_wood.nif
+meshes/akmnv/grips/akm_rubberized.nif
+meshes/akmnv/magazines/akm_magazine_20round.nif
+meshes/akmnv/magazines/akm_magazine_35_pmag.nif
+meshes/akmnv/magazines/akm_magazine_40rnd.nif
+meshes/akmnv/magazines/akm_magazine_cursed.nif
+meshes/akmnv/magazines/akm_magazine_drum.nif
+meshes/akmnv/magazines/akm_magazine_standard.nif
+meshes/akmnv/muzzles/akm_compensator.nif
+meshes/akmnv/muzzles/akm_flashhider.nif
+meshes/akmnv/muzzles/akm_muzzlebrake.nif
+meshes/akmnv/muzzles/akm_suppressor_covert.nif
+meshes/akmnv/muzzles/akm_suppressor_heavy.nif
+meshes/akmnv/muzzles/akm_suppressor_light.nif
+meshes/akmnv/muzzles/akm_suppressor_oilfilter.nif
+meshes/akmnv/muzzles/akm_suppressor_tactical.nif
+meshes/akmnv/rail/akm_flashlight.nif
+meshes/akmnv/rail/akm_lasersight.nif
+meshes/akmnv/sights/akm_ironsights.nif
+meshes/akmnv/sights/akm_ironsights_74u.nif
+meshes/akmnv/sights/akm_reflex_eotech.nif
+meshes/akmnv/sights/akm_reflex_kobra.nif
+meshes/akmnv/sights/akm_reflex_pkas.nif
+meshes/akmnv/sights/akm_reflex_pkas_experimental.nif
+meshes/akmnv/sights/akm_reflex_small_bravo4.nif
+meshes/akmnv/sights/akm_reflex_small_holosun.nif
+meshes/akmnv/sights/akm_reflex_small_microt1.nif
+meshes/akmnv/sights/akm_reflex_small_srs02.nif
+meshes/akmnv/sights/akm_reflex_small_vortex.nif
+meshes/akmnv/sights/akm_reflex_spitfire.nif
+meshes/akmnv/sights/akm_scope_accupower.nif
+meshes/akmnv/sights/akm_scope_pso1.nif
+meshes/akmnv/sights/akm_scope_thermal.nif
+meshes/akmnv/stocks/akm_stock.nif
+meshes/akmnv/stocks/akm_stock_folding.nif
+meshes/akmnv/stocks/akm_stock_lightweight.nif
+meshes/akmnv/stocks/akm_stock_lmg.nif
+meshes/akmnv/stocks/akm_stock_lmg_rpk.nif
+meshes/akmnv/stocks/akm_stock_magpul.nif
+meshes/akmnv/stocks/akm_stock_marksmans.nif
+meshes/akmnv/stocks/akm_stock_modern.nif
+meshes/akmnv/stocks/akm_stock_none.nif
+meshes/akmnv/stocks/akm_stock_skeleton.nif
+meshes/akmnv/stocks/akm_stock_sniper.nif
+meshes/akmnv/stocks/akm_stock_tactical.nif
+meshes/akmnv/stocks/unique/akm_stock.nif
+meshes/akmnv/stocks/unique/akm_stock_marksmans.nif
+meshes/akmnv/tokarev/barrels/tokarev_barrel_improved.nif
+meshes/akmnv/tokarev/barrels/tokarev_barrel_light.nif
+meshes/akmnv/tokarev/grips/tokarev_grip.nif
+meshes/akmnv/tokarev/grips/tokarev_grip_comfort.nif
+meshes/akmnv/tokarev/grips/tokarev_grip_rubber.nif
+meshes/akmnv/tokarev/grips/tokarev_stock.nif
+meshes/akmnv/tokarev/muzzles/tokarev_compensator.nif
+meshes/akmnv/tokarev/muzzles/tokarev_extbarrel.nif
+meshes/akmnv/tokarev/muzzles/tokarev_extbarrel_suppressed.nif
+meshes/akmnv/tokarev/muzzles/tokarev_suppressor_covert.nif
+meshes/akmnv/tokarev/muzzles/tokarev_suppressor_light.nif
+meshes/akmnv/tokarev/muzzles/tokarev_suppressor_oilfilter.nif
+meshes/akmnv/tokarev/sights/tokarev_rail_accupower.nif
+meshes/akmnv/tokarev/sights/tokarev_rail_barska.nif
+meshes/akmnv/tokarev/sights/tokarev_rail_bravo4.nif
+meshes/akmnv/tokarev/sights/tokarev_rail_eotech.nif
+meshes/akmnv/tokarev/sights/tokarev_rail_holosun.nif
+meshes/akmnv/tokarev/sights/tokarev_rail_kobra.nif
+meshes/akmnv/tokarev/sights/tokarev_rail_microt1.nif
+meshes/akmnv/tokarev/sights/tokarev_rail_spectre.nif
+meshes/akmnv/tokarev/sights/tokarev_rail_thermal.nif
+meshes/akmnv/tokarev/tt_magazine.nif
+meshes/akmnv/tokarev/tt_magazine_drum.nif
+meshes/akmnv/tokarev/tt_magazineext.nif
+meshes/akmnv/tokarev/tt_receiver.nif
+meshes/akmnv/tokarev/underbarrel/bipod.nif
+meshes/akmnv/tokarev/underbarrel/flashlight.nif
+meshes/akmnv/tokarev/underbarrel/foregrip.nif
+meshes/akmnv/tokarev/underbarrel/laserlight.nif
+meshes/akmnv/tokarev/underbarrel/lasersight.nif
+meshes/colt10mm/bullet 10mm ap.nif
+meshes/colt10mm/bullet 10mm fmj.nif
+meshes/colt10mm/bullet 10mm hp.nif
+meshes/colt10mm/bullet 10mm hs p.nif
+meshes/colt10mm/bullet 10mm incendiary.nif
+meshes/colt10mm/bullet 10mm laser.nif
+meshes/colt10mm/bullet 10mm plasma.nif
+meshes/colt10mm/bullet 10mm sabot.nif
+meshes/colt10mm/bullet 10mm snakeshot.nif
+meshes/colt10mm/bullet 10mm teflon.nif
+meshes/colt10mm/frame 10mm 1.nif
+meshes/colt10mm/frame 1911.nif
+meshes/colt10mm/frame beretta.nif
+meshes/colt10mm/frame browning.nif
+meshes/colt10mm/frame laser pistol.nif
+meshes/colt10mm/frame plasma pistol.nif
+meshes/colt10mm/mag 10mm large.nif
+meshes/colt10mm/mag 10mm medium.nif
+meshes/colt10mm/mag 10mm small fast.nif
+meshes/colt10mm/mag 10mm small.nif
+meshes/colt10mm/mag 1911 medium.nif
+meshes/colt10mm/mag 1911 small fast.nif
+meshes/colt10mm/mag 1911 small.nif
+meshes/colt10mm/mag beretta large.nif
+meshes/colt10mm/mag beretta medium.nif
+meshes/colt10mm/mag beretta small fast.nif
+meshes/colt10mm/mag beretta small.nif
+meshes/colt10mm/mag browning large.nif
+meshes/colt10mm/mag browning medium.nif
+meshes/colt10mm/mag browning small fast.nif
+meshes/colt10mm/mag browning small.nif
+meshes/colt10mm/mag laserpistol1.nif
+meshes/colt10mm/mag plasmapistol1.nif
+meshes/colt10mm/modu auto9.nif
+meshes/colt10mm/modu boyar.nif
+meshes/colt10mm/modu classic.nif
+meshes/colt10mm/modu laserpistol1.nif
+meshes/colt10mm/modu n99.nif
+meshes/colt10mm/modu plasmapistol1.nif
+meshes/colt10mm/modu plasmapistol2.nif
+meshes/colt10mm/modu socom.nif
+meshes/colt10mm/modu standard.nif
+meshes/colt10mm/muzz brake heavy.nif
+meshes/colt10mm/muzz brake medium.nif
+meshes/colt10mm/muzz brake socom.nif
+meshes/colt10mm/muzz laserext1.nif
+meshes/colt10mm/muzz lasersuprs1.nif
+meshes/colt10mm/muzz plasma1.nif
+meshes/colt10mm/muzz plasma2.nif
+meshes/colt10mm/muzz plasma3.nif
+meshes/colt10mm/muzz suprs n99.nif
+meshes/colt10mm/muzz suprs socom.nif
+meshes/colt10mm/pist 10mm 1.nif
+meshes/colt10mm/pist 1911.nif
+meshes/colt10mm/pist classic.nif
+meshes/colt10mm/pist comfort.nif
+meshes/colt10mm/pist jill.nif
+meshes/colt10mm/pist laser classic 1.nif
+meshes/colt10mm/pist laser classic 2.nif
+meshes/colt10mm/pist laser classic 3.nif
+meshes/colt10mm/pist laser pistol 1.nif
+meshes/colt10mm/pist laser pistol 2.nif
+meshes/colt10mm/pist laser pistol 3.nif
+meshes/colt10mm/pist marksman.nif
+meshes/colt10mm/pist n99.nif
+meshes/colt10mm/pist pistols 1911 1.nif
+meshes/colt10mm/pist pistols 1911 2 sam.nif
+meshes/colt10mm/pist pistols 1911 3 nv.nif
+meshes/colt10mm/pist pistols 1911 4 blu.nif
+meshes/colt10mm/pist pistols 1911 5 bak.nif
+meshes/colt10mm/pist pistols 1911 6 grah.nif
+meshes/colt10mm/pist pistols 1911 7 comfort.nif
+meshes/colt10mm/pist pistols 1911 8 strip.nif
+meshes/colt10mm/pist pistols beretta 1.nif
+meshes/colt10mm/pist pistols beretta 10 stock.nif
+meshes/colt10mm/pist pistols beretta 11 ivory.nif
+meshes/colt10mm/pist pistols beretta 2 bak.nif
+meshes/colt10mm/pist pistols beretta 3 jill.nif
+meshes/colt10mm/pist pistols beretta 4 bos.nif
+meshes/colt10mm/pist pistols beretta 5 wood.nif
+meshes/colt10mm/pist pistols beretta 6 waste.nif
+meshes/colt10mm/pist pistols beretta 7 comf.nif
+meshes/colt10mm/pist pistols beretta 8 comf 2.nif
+meshes/colt10mm/pist pistols beretta 9 strip.nif
+meshes/colt10mm/pist pistols browning 1.nif
+meshes/colt10mm/pist pistols browning 10 ivory.nif
+meshes/colt10mm/pist pistols browning 11 signal.nif
+meshes/colt10mm/pist pistols browning 2 waste.nif
+meshes/colt10mm/pist pistols browning 3 bak.nif
+meshes/colt10mm/pist pistols browning 4 nv.nif
+meshes/colt10mm/pist pistols browning 5 wood.nif
+meshes/colt10mm/pist pistols browning 6 strip.nif
+meshes/colt10mm/pist pistols browning 7 stock.nif
+meshes/colt10mm/pist pistols browning 8 tactical.nif
+meshes/colt10mm/pist pistols browning 9 mary.nif
+meshes/colt10mm/pist pistols gen 1.nif
+meshes/colt10mm/pist plasma classic 1.nif
+meshes/colt10mm/pist plasma pistol 1.nif
+meshes/colt10mm/pist plasma pistol 2.nif
+meshes/colt10mm/pist stock.nif
+meshes/colt10mm/pist wood.nif
+meshes/colt10mm/pistols modu classic.nif
+meshes/colt10mm/pistols modu flashlight.nif
+meshes/colt10mm/pistols modu n99.nif
+meshes/colt10mm/pistols muzz brake 1911 2.nif
+meshes/colt10mm/pistols muzz brake 1911.nif
+meshes/colt10mm/pistols muzz brake alyx.nif
+meshes/colt10mm/pistols muzz brake beretta ellie.nif
+meshes/colt10mm/pistols muzz brake beretta large.nif
+meshes/colt10mm/pistols muzz brake beretta sport.nif
+meshes/colt10mm/pistols muzz brake rev.nif
+meshes/colt10mm/pistols muzz suprs 1911.nif
+meshes/colt10mm/pistols muzz suprs bio.nif
+meshes/colt10mm/pistols muzz suprs filter 2.nif
+meshes/colt10mm/pistols muzz suprs filter.nif
+meshes/colt10mm/pistols sight 1911 laser sight.nif
+meshes/colt10mm/pistols sight 1911 small.nif
+meshes/colt10mm/pistols sight beretta small 1.nif
+meshes/colt10mm/pistols sight beretta small 2.nif
+meshes/colt10mm/pistols sight browning rail.nif
+meshes/colt10mm/pistols sight browning scope.nif
+meshes/colt10mm/pistols sight browning small.nif
+meshes/colt10mm/pistols sight iron 1911 glow.nif
+meshes/colt10mm/pistols sight iron 1911 heavy.nif
+meshes/colt10mm/pistols sight iron 1911 trench.nif
+meshes/colt10mm/pistols sight iron 1911.nif
+meshes/colt10mm/pistols sight iron beretta glow.nif
+meshes/colt10mm/pistols sight iron beretta.nif
+meshes/colt10mm/pistols sight iron browning glow.nif
+meshes/colt10mm/pistols sight iron browning.nif
+meshes/colt10mm/sight iron 7520.nif
+meshes/colt10mm/sight iron auto9.nif
+meshes/colt10mm/sight iron compact 1.nif
+meshes/colt10mm/sight iron compact 2.nif
+meshes/colt10mm/sight iron glow 1.nif
+meshes/colt10mm/sight iron n99.nif
+meshes/colt10mm/sight iron slide.nif
+meshes/colt10mm/sight iron trench glow.nif
+meshes/colt10mm/sight laser1.nif
+meshes/colt10mm/sight laser2.nif
+meshes/colt10mm/sight laser3.nif
+meshes/colt10mm/sight plama1.nif
+meshes/colt10mm/sight plasma2.nif
+meshes/colt10mm/sight plasma3.nif
+meshes/colt10mm/sight sci.nif
+meshes/colt10mm/sight small.nif
+meshes/colt10mm/sightmed.nif
+meshes/cw93raffica/1_accessoryforegrip.nif
+meshes/cw93raffica/1_accessoryforegripfolded.nif
+meshes/cw93raffica/1_accessorylaser.nif
+meshes/cw93raffica/1_accessoryvats.nif
+meshes/cw93raffica/1_acesssoryflash.nif
+meshes/cw93raffica/1_barrel_auto9.nif
+meshes/cw93raffica/1_barrel_fluted.nif
+meshes/cw93raffica/1_barrel_ported.nif
+meshes/cw93raffica/1_barrel_standard.nif
+meshes/cw93raffica/1_barrel_stended.nif
+meshes/cw93raffica/1_barrel_stendedfluted.nif
+meshes/cw93raffica/1_barrel_stendedported.nif
+meshes/cw93raffica/1_grip_auto9.nif
+meshes/cw93raffica/1_grip_comfort.nif
+meshes/cw93raffica/1_grip_sharpshooter.nif
+meshes/cw93raffica/1_grip_standard.nif
+meshes/cw93raffica/1_grip_stock.nif
+meshes/cw93raffica/1_magazine_bigboy.nif
+meshes/cw93raffica/1_magazine_standard.nif
+meshes/cw93raffica/1_magazine_stended.nif
+meshes/cw93raffica/1_muzzle_bayonet.nif
+meshes/cw93raffica/1_muzzle_brake.nif
+meshes/cw93raffica/1_muzzle_brakemakeshift.nif
+meshes/cw93raffica/1_muzzle_comp.nif
+meshes/cw93raffica/1_muzzle_compmakeshift.nif
+meshes/cw93raffica/1_muzzle_flashhider.nif
+meshes/cw93raffica/1_muzzle_flashhiderspiked.nif
+meshes/cw93raffica/1_muzzle_suppressor.nif
+meshes/cw93raffica/1_muzzle_supressor_makeshift.nif
+meshes/cw93raffica/1_receiver.nif
+meshes/cw93raffica/1_receiverauto9.nif
+meshes/cw93raffica/1_sightdot.nif
+meshes/cw93raffica/1_sightglow.nif
+meshes/cw93raffica/1_sightglowauto9.nif
+meshes/cw93raffica/1_sightholo.nif
+meshes/cw93raffica/1_sightraildot.nif
+meshes/cw93raffica/1_sightrailholo.nif
+meshes/cw93raffica/1_sightrailreflex.nif
+meshes/cw93raffica/1_sightrailscopemedium.nif
+meshes/cw93raffica/1_sightrailscopeshort.nif
+meshes/cw93raffica/1_sightreflex.nif
+meshes/cwbhp/1_barrel_long.nif
+meshes/cwbhp/1_barrel_longsilver.nif
+meshes/cwbhp/1_barrel_marksman.nif
+meshes/cwbhp/1_barrel_marksmansilver.nif
+meshes/cwbhp/1_barrel_snub.nif
+meshes/cwbhp/1_barrel_snubsilver.nif
+meshes/cwbhp/1_barrel_standard.nif
+meshes/cwbhp/1_barrel_standardsilver.nif
+meshes/cwbhp/1_barrel_unique.nif
+meshes/cwbhp/1_grippearl.nif
+meshes/cwbhp/1_gripplastic.nif
+meshes/cwbhp/1_griprubber.nif
+meshes/cwbhp/1_gripstag.nif
+meshes/cwbhp/1_griptape.nif
+meshes/cwbhp/1_gripwood.nif
+meshes/cwbhp/1_magazine_extended.nif
+meshes/cwbhp/1_magazine_long.nif
+meshes/cwbhp/1_magazine_standard.nif
+meshes/cwbhp/1_muzbreak.nif
+meshes/cwbhp/1_muzcomp.nif
+meshes/cwbhp/1_muzsuppressor.nif
+meshes/cwbhp/1_muzzle_supressor_makeshift.nif
+meshes/cwbhp/1_receiver.nif
+meshes/cwbhp/1_receiveruniquegold.nif
+meshes/cwbhp/1_receiveruniquesilver.nif
+meshes/cwbhp/1_sightglow.nif
+meshes/cwbhp/1_sightlaser.nif
+meshes/cwbhp/1_sightmicrodot.nif
+meshes/cwbhp/1_sightmicroholo.nif
+meshes/cwbhp/1_sightmicroreflex.nif
+meshes/cwbhp/1_sightraildot.nif
+meshes/cwbhp/1_sightrailholo.nif
+meshes/cwbhp/1_sightrailreflex.nif
+meshes/cwbhp/1_sightrailscopemedium.nif
+meshes/cwbhp/1_sightrailscopeshort.nif
+meshes/cwmk23/1_accessorylaser.nif
+meshes/cwmk23/1_accessoryvats.nif
+meshes/cwmk23/1_acesssoryflash.nif
+meshes/cwmk23/1_acesssorysocom.nif
+meshes/cwmk23/1_barrel_ergo.nif
+meshes/cwmk23/1_barrel_heavy.nif
+meshes/cwmk23/1_barrel_light.nif
+meshes/cwmk23/1_barrel_ported.nif
+meshes/cwmk23/1_barrel_standard.nif
+meshes/cwmk23/1_gripplastic.nif
+meshes/cwmk23/1_griprubber.nif
+meshes/cwmk23/1_griptape.nif
+meshes/cwmk23/1_gripwood.nif
+meshes/cwmk23/1_magazine_extended.nif
+meshes/cwmk23/1_magazine_standard.nif
+meshes/cwmk23/1_muzbreak.nif
+meshes/cwmk23/1_muzcomp.nif
+meshes/cwmk23/1_muzheavycomp.nif
+meshes/cwmk23/1_muznone.nif
+meshes/cwmk23/1_muzsuppressor.nif
+meshes/cwmk23/1_muzsuppressorheavy.nif
+meshes/cwmk23/1_receiver.nif
+meshes/cwmk23/1_sightirons.nif
+meshes/cwmk23/1_sightironsglow.nif
+meshes/cwmk23/1_sightmicrodot.nif
+meshes/cwmk23/1_sightmicroholo.nif
+meshes/cwmk23/1_sightmicroreflex.nif
+meshes/cwmk23/1_sightraildot.nif
+meshes/cwmk23/1_sightrailholo.nif
+meshes/cwmk23/1_sightrailreflex.nif
+meshes/cwmk23/1_sightrailshortmedium.nif
+meshes/cwmk23/1_sightrailshortscope.nif
+meshes/dakhushpuppy/1barrel.nif
+meshes/dakhushpuppy/1barrellong.nif
+meshes/dakhushpuppy/1barrellonglight.nif
+meshes/dakhushpuppy/1grip.nif
+meshes/dakhushpuppy/1gripcomfort.nif
+meshes/dakhushpuppy/1gripplastic.nif
+meshes/dakhushpuppy/1gripplasticcomfort.nif
+meshes/dakhushpuppy/1gripstealth.nif
+meshes/dakhushpuppy/1gripstealthcomfort.nif
+meshes/dakhushpuppy/1griptape.nif
+meshes/dakhushpuppy/1griptapeplastic.nif
+meshes/dakhushpuppy/1griptapestealth.nif
+meshes/dakhushpuppy/1magazine.nif
+meshes/dakhushpuppy/1magazinelong.nif
+meshes/dakhushpuppy/1magazinelonger.nif
+meshes/dakhushpuppy/1muzzlebrake.nif
+meshes/dakhushpuppy/1muzzlecomp.nif
+meshes/dakhushpuppy/1muzzlesupp.nif
+meshes/dakhushpuppy/1muzzlesuppwrap.nif
+meshes/dakhushpuppy/1muzzlesupressor_makeshift.nif
+meshes/dakhushpuppy/1receiver.nif
+meshes/dakhushpuppy/1receiverhush.nif
+meshes/dakhushpuppy/1sights.nif
+meshes/dakhushpuppy/1sightsdot.nif
+meshes/dakhushpuppy/1sightsdotwlaser.nif
+meshes/dakhushpuppy/1sightsglow.nif
+meshes/dakhushpuppy/1sightsholo.nif
+meshes/dakhushpuppy/1sightsholowlaser.nif
+meshes/dakhushpuppy/1sightshush.nif
+meshes/dakhushpuppy/1sightshushglow.nif
+meshes/dakhushpuppy/1sightslaser.nif
+meshes/dakhushpuppy/1sightsreflex.nif
+meshes/dakhushpuppy/1sightsreflexwlaser.nif
+meshes/deserteagle/attachments/barrel/heavybarrel.nif
+meshes/deserteagle/attachments/barrel/longbarrel.nif
+meshes/deserteagle/attachments/barrel/shortbarrel.nif
+meshes/deserteagle/attachments/grips/grip1.nif
+meshes/deserteagle/attachments/grips/grip1_tacstock.nif
+meshes/deserteagle/attachments/grips/grip2.nif
+meshes/deserteagle/attachments/muzzle/muzzle01.nif
+meshes/deserteagle/attachments/muzzle/suppressor02.nif
+meshes/deserteagle/attachments/muzzle/suppressor03.nif
+meshes/deserteagle/attachments/sights/deagle_accupower.nif
+meshes/deserteagle/attachments/sights/deagle_kobra.nif
+meshes/deserteagle/attachments/sights/deagle_microt1.nif
+meshes/deserteagle/attachments/sights/deagle_spitfire.nif
+meshes/deserteagle/attachments/sights/deagle_xps3.nif
+meshes/deserteagle/attachments/underbarrel/flashlight.nif
+meshes/deserteagle/attachments/underbarrel/laserlight.nif
+meshes/deserteagle/receiver.nif
+meshes/m1911nv/1911_receiver.nif
+meshes/m1911nv/barrels/m1911_barrel_improved.nif
+meshes/m1911nv/barrels/m1911_barrel_light.nif
+meshes/m1911nv/barrels/m1911_barrel_standard.nif
+meshes/m1911nv/grips/1911_grip.nif
+meshes/m1911nv/grips/1911_grip_comfort.nif
+meshes/m1911nv/grips/1911_grip_stock.nif
+meshes/m1911nv/grips/1911_grip_stockfull.nif
+meshes/m1911nv/magazine/1911_magazine.nif
+meshes/m1911nv/magazine/1911_magazineext.nif
+meshes/m1911nv/magazine/1911_magazineextlarge.nif
+meshes/m1911nv/muzzles/m1911_compensator.nif
+meshes/m1911nv/muzzles/m1911_hvycompensator.nif
+meshes/m1911nv/muzzles/m1911_suppressor_covert.nif
+meshes/m1911nv/muzzles/m1911_suppressor_light.nif
+meshes/m1911nv/muzzles/m1911_suppressor_oilfilter.nif
+meshes/m1911nv/sights/m1911_deltapoint.nif
+meshes/m1911nv/sights/m1911_night.nif
+meshes/m1911nv/sights/m1911_rail_kobra.nif
+meshes/m1911nv/sights/m1911_rail_microt1.nif
+meshes/m1911nv/sights/m1911_rail_scope.nif
+meshes/m1911nv/sights/m1911_rail_vortex.nif
+meshes/m9a1nv/barrels/m9_barrel_chrome.nif
+meshes/m9a1nv/barrels/m9_barrel_light.nif
+meshes/m9a1nv/grips/m9_grip.nif
+meshes/m9a1nv/grips/m9_grip_comfort.nif
+meshes/m9a1nv/grips/m9_grip_speed.nif
+meshes/m9a1nv/grips/m9_stock.nif
+meshes/m9a1nv/m9_magazine.nif
+meshes/m9a1nv/m9_magazine_33.nif
+meshes/m9a1nv/m9_receiver.nif
+meshes/m9a1nv/muzzles/m9_compensator.nif
+meshes/m9a1nv/muzzles/m9_muzzlebrake_heavy.nif
+meshes/m9a1nv/muzzles/m9_muzzlebrake_light.nif
+meshes/m9a1nv/muzzles/m9_suppressor_covert.nif
+meshes/m9a1nv/muzzles/m9_suppressor_heavy.nif
+meshes/m9a1nv/muzzles/m9_suppressor_light.nif
+meshes/m9a1nv/sights/m9_glowsight.nif
+meshes/m9a1nv/sights/m9_rail_accupower.nif
+meshes/m9a1nv/sights/m9_rail_barska.nif
+meshes/m9a1nv/sights/m9_rail_bravo4.nif
+meshes/m9a1nv/sights/m9_rail_eotech.nif
+meshes/m9a1nv/sights/m9_rail_holosun.nif
+meshes/m9a1nv/sights/m9_rail_kobra.nif
+meshes/m9a1nv/sights/m9_rail_microt1.nif
+meshes/m9a1nv/sights/m9_rail_spectre.nif
+meshes/m9a1nv/sights/m9_rail_thermal.nif
+meshes/m9a1nv/underbarrel/flashlight.nif
+meshes/m9a1nv/underbarrel/foregrip.nif
+meshes/m9a1nv/underbarrel/laserlight.nif
+meshes/makarovnv/attachment/flashlight.nif
+meshes/makarovnv/attachment/laserlight.nif
+meshes/makarovnv/barrel/makarov_barrel_extralong.nif
+meshes/makarovnv/barrel/makarov_barrel_long.nif
+meshes/makarovnv/barrel/makarov_barrel_pb.nif
+meshes/makarovnv/barrel/makarov_barrel_pb_unsuppressed.nif
+meshes/makarovnv/barrel/makarov_barrel_short.nif
+meshes/makarovnv/barrel/makarov_barrel_short_light.nif
+meshes/makarovnv/barrel/makarov_barrel_standard.nif
+meshes/makarovnv/grips/comfort.nif
+meshes/makarovnv/grips/standard.nif
+meshes/makarovnv/grips/wirestock.nif
+meshes/makarovnv/grips/woodstock.nif
+meshes/makarovnv/makarov_dummyparent.nif
+meshes/makarovnv/makarov_receiver.nif
+meshes/makarovnv/muzzles/makarov_compensator.nif
+meshes/makarovnv/muzzles/makarov_suppressor_covert.nif
+meshes/makarovnv/muzzles/makarov_suppressor_heavy.nif
+meshes/makarovnv/muzzles/makarov_suppressor_light.nif
+meshes/makarovnv/sights/makarov_rail_barska.nif
+meshes/makarovnv/sights/makarov_rail_eotech.nif
+meshes/makarovnv/sights/makarov_rail_holosun.nif
+meshes/makarovnv/sights/makarov_rail_kobra.nif
+meshes/makarovnv/sights/makarov_rail_microt1.nif
+meshes/makarovnv/sights/makarov_rail_okp-7.nif
+meshes/makarovnv/sights/makarov_rail_spectre.nif
+meshes/makarovnv/sights/makarov_rail_vortex.nif
+meshes/makarovnv/sights/makarov_scope_lp_mk4.nif
+meshes/makarovnv/sights/makarov_scope_thermal.nif
+meshes/shiplatform/framech1.nif
+meshes/shiplatform/hand112ak1.nif
+meshes/shiplatform/handak1.nif
+meshes/shiplatform/handak2.nif
+meshes/shiplatform/handakh1.nif
+meshes/shiplatform/handakh2.nif
+meshes/shiplatform/handakmd1.nif
+meshes/shiplatform/handaksm1.nif
+meshes/shiplatform/handaksmh1.nif
+meshes/shiplatform/handaksp1.nif
+meshes/shiplatform/handaksvd1.nif
+meshes/shiplatform/handch1.nif
+meshes/shiplatform/handchh1.nif
+meshes/shiplatform/handchlg1.nif
+meshes/shiplatform/handchlgh1.nif
+meshes/shiplatform/handchsm1.nif
+meshes/shiplatform/handf41.nif
+meshes/shiplatform/handf4h1.nif
+meshes/shiplatform/handf4sm1.nif
+meshes/shiplatform/handf4sp1.nif
+meshes/shiplatform/mag1.nif
+meshes/shiplatform/magak1.nif
+meshes/shiplatform/magak2.nif
+meshes/shiplatform/magak3.nif
+meshes/shiplatform/magch1.nif
+meshes/shiplatform/magchmd1.nif
+meshes/shiplatform/magchsm1.nif
+meshes/shiplatform/magf41.nif
+meshes/shiplatform/magf4sm1.nif
+meshes/shiplatform/maglg1.nif
+meshes/shiplatform/magmetro1.nif
+meshes/shiplatform/magmetro2.nif
+meshes/shiplatform/magsm1.nif
+meshes/shiplatform/magval1.nif
+meshes/shiplatform/magwaf1.nif
+meshes/shiplatform/muzzak1.nif
+meshes/shiplatform/muzzak2.nif
+meshes/shiplatform/muzzbay1.nif
+meshes/shiplatform/muzzch1.nif
+meshes/shiplatform/muzzf41.nif
+meshes/shiplatform/muzzf42.nif
+meshes/shiplatform/muzzf43.nif
+meshes/shiplatform/muzzpbs1.nif
+meshes/shiplatform/muzzpbs4.nif
+meshes/shiplatform/muzzsuprs2.nif
+meshes/shiplatform/pist1.nif
+meshes/shiplatform/pistak1.nif
+meshes/shiplatform/pistak2.nif
+meshes/shiplatform/pistak3.nif
+meshes/shiplatform/pistak4.nif
+meshes/shiplatform/pistak5.nif
+meshes/shiplatform/pistak6.nif
+meshes/shiplatform/pistch1.nif
+meshes/shiplatform/pistch2.nif
+meshes/shiplatform/pistf41.nif
+meshes/shiplatform/pistger1.nif
+meshes/shiplatform/pistsvd1.nif
+meshes/shiplatform/pistvss1.nif
+meshes/shiplatform/shiak 762 rec.nif
+meshes/shiplatform/sight1.nif
+meshes/shiplatform/sight10.nif
+meshes/shiplatform/sight11.nif
+meshes/shiplatform/sight2.nif
+meshes/shiplatform/sight3.nif
+meshes/shiplatform/sight4 2.nif
+meshes/shiplatform/sight4.nif
+meshes/shiplatform/sight5.nif
+meshes/shiplatform/sight6.nif
+meshes/shiplatform/sight7.nif
+meshes/shiplatform/sight8.nif
+meshes/shiplatform/sight9.nif
+meshes/shiplatform/sightmetro1.nif
+meshes/sources/laser_red.nif
+meshes/sources/laser_reddot.nif
+meshes/tital/1911/1911_receiver_dummy.nif
+meshes/tital/1911/attachments/1911_brake.nif
+meshes/tital/1911/attachments/1911_compensator.nif
+meshes/tital/1911/attachments/1911_flashlight_1.nif
+meshes/tital/1911/attachments/1911_flashlight_2.nif
+meshes/tital/1911/attachments/1911_flashlight_3.nif
+meshes/tital/1911/attachments/1911_flashlight_310r.nif
+meshes/tital/1911/attachments/1911_laser_310r.nif
+meshes/tital/1911/attachments/1911_laser_flash_1.nif
+meshes/tital/1911/attachments/1911_laser_hg54.nif
+meshes/tital/1911/attachments/1911_laser_pic.nif
+meshes/tital/1911/attachments/1911_ohdeer.nif
+meshes/tital/1911/attachments/1911_oil_filter.nif
+meshes/tital/1911/attachments/1911_oil_filter_perf.nif
+meshes/tital/1911/attachments/1911_osprey.nif
+meshes/tital/1911/attachments/1911_sight_kimber.nif
+meshes/tital/1911/attachments/1911_sight_kimber_acro.nif
+meshes/tital/1911/attachments/1911_sight_kimber_microreddot.nif
+meshes/tital/1911/attachments/1911_sight_kimber_night.nif
+meshes/tital/1911/attachments/1911_sight_kimber_rzero.nif
+meshes/tital/1911/attachments/1911_suppressor.nif
+meshes/tital/1911/attachments/1911_thread_protection.nif
+meshes/tital/1911/attachments/grip_wood.nif
+meshes/tital/1911/attachments/grip_wood_colt.nif
+meshes/tital/1911/attachments/grip_wood_stars.nif
+meshes/tital/1911/classic/1911_barrel.nif
+meshes/tital/1911/classic/1911_colt_ivory.nif
+meshes/tital/1911/classic/1911_colt_polymer.nif
+meshes/tital/1911/classic/1911_colt_polymer_old.nif
+meshes/tital/1911/classic/1911_grip.nif
+meshes/tital/1911/classic/1911_mag.nif
+meshes/tital/1911/classic/1911_mag_drum.nif
+meshes/tital/1911/classic/1911_mag_extendo.nif
+meshes/tital/1911/classic/1911_slide.nif
+meshes/tital/1911/compact/compact1911_barrel.nif
+meshes/tital/1911/compact/compact1911_barrel_suppressed.nif
+meshes/tital/1911/compact/compact1911_frame.nif
+meshes/tital/1911/compact/compact1911_grip.nif
+meshes/tital/1911/compact/compact1911_mag.nif
+meshes/tital/1911/compact/compact1911_slide.nif
+meshes/tital/1911/compact/compact_sights_night.nif
+meshes/tital/1911/giant/1911_barrel.nif
+meshes/tital/1911/giant/1911_colt_polymer.nif
+meshes/tital/1911/giant/1911_grip.nif
+meshes/tital/1911/giant/1911_mag.nif
+meshes/tital/1911/giant/1911_slide.nif
+meshes/tital/1911/kimber/kimber_barrel.nif
+meshes/tital/1911/kimber/kimber_barrel_chromed.nif
+meshes/tital/1911/kimber/kimber_grip.nif
+meshes/tital/1911/kimber/kimber_grip_rail.nif
+meshes/tital/1911/kimber/kimber_mag.nif
+meshes/tital/1911/kimber/kimber_plastic.nif
+meshes/tital/1911/kimber/kimber_plastic_dw.nif
+meshes/tital/1911/kimber/kimber_slide.nif
+meshes/tital/1911/snake/1911_custom_grip.nif
+meshes/tital/1911/snake/1911_custom_slide.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrel.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrel103.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrel105.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrels/barcust.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrels/barcustresonant.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrels/barhvy.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrels/barhvy2.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrels/barhvylong.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrels/barhvyshort.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrels/custombarrel.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrels/lmgbarrel.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrels/smgbarrel.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/body.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/body103.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/bodyalt.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/bodyunc.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cw/barrelheavy1pro.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cw/barrelheavyshort1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cw/barrellong2.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cw/barrellong2pro.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cw/cheekrest1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cw/cheekrest1pro.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cw/minimalstock1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cw/mixbarrel2.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cw/mixstock1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/1mw.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/5mw.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/cyl1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/cyl2.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/cyl5.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/cyl6.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/cyl7.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/cyl8.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/cyl9.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/flash1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/flash2.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/cylinder/tac.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/mag.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/mag103.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/mags/drum.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/mags/smag.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/mags/smag2.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/mags/xmag.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/mags/xmag2.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/mags/xmaglrg.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzle.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/attach/comp10.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/attach/comp3.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/attach/comp5.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/attach/comp6.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/attach/comp8.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/attach/flash1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/attach/sil1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/attach/sil4.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/attach/sil7.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/bayonet.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/compensator.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/flashguard.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/lightweight.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/monolithic.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/muzzlebrake.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/muzzles/tactical.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/4xeast.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/apx5.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/cronenmini.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/axialarms.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/diamondback.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/hawksmoor.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/kobra.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/microflex.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/millstop.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/quickdot.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/royalkross.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/sillix.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/cw/visiontech.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/g.i.minireflex.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/holo4.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/mercthermal.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/monocle.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/mwii/reflex1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/mwii/reflex2.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/mwii/reflex5.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/mwii/reflex6.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/mwii/reflex8.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/mwiii/minired1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/mwiii/reflex4.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/mwiii/twofive2.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/mwiii/twofive6.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/reflex1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/solozeromini.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/twofive1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/optic/viperreflex.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/pgrip.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/pgrips/gripalt.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/pgrips/gripass.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/pgrips/gripstdy.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/pgrips/griptac.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/pgrips/tape1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/pgrips/tape2.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/pgrips/tape3.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/rpk.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/sight.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stock.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stock103.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stocks/lmgstock.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stocks/nostock.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stocks/smgstock.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stocks/stocklight.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stocks/stockmedium.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stocks/stockrkilo.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stocks/stockskel.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stocks/stocktac.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stocks/stocktac2.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/stocks/stockwire.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/type56/akm.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/type56/barrel.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/type56/body.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/type56/mag.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/type56/pgrip.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/type56/stock.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/vgrips/angled5.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/vgrips/bipod.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/vgrips/gl.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/vgrips/vert1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/vgrips/vert3.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/vgrips/vert4.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/vgrips/vert5.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/vgrips/vert6.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/vgrips/vertgrip1.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/vgrips/vertgrip3.nif
+meshes/warfightersworkshop/mwpp19/barmed.nif
+meshes/warfightersworkshop/mwpp19/barrel.nif
+meshes/warfightersworkshop/mwpp19/barrellong.nif
+meshes/warfightersworkshop/mwpp19/barshort.nif
+meshes/warfightersworkshop/mwpp19/body.nif
+meshes/warfightersworkshop/mwpp19/laser1.nif
+meshes/warfightersworkshop/mwpp19/laser2.nif
+meshes/warfightersworkshop/mwpp19/laser4.nif
+meshes/warfightersworkshop/mwpp19/mag.nif
+meshes/warfightersworkshop/mwpp19/muzzle.nif
+meshes/warfightersworkshop/mwpp19/muzzles/breacher.nif
+meshes/warfightersworkshop/mwpp19/muzzles/compensator.nif
+meshes/warfightersworkshop/mwpp19/muzzles/flashguard.nif
+meshes/warfightersworkshop/mwpp19/muzzles/lightweight.nif
+meshes/warfightersworkshop/mwpp19/muzzles/monolithic.nif
+meshes/warfightersworkshop/mwpp19/muzzles/muzzlebrake.nif
+meshes/warfightersworkshop/mwpp19/muzzles/tactical.nif
+meshes/warfightersworkshop/mwpp19/optic/aimop.nif
+meshes/warfightersworkshop/mwpp19/optic/cronen.nif
+meshes/warfightersworkshop/mwpp19/optic/gi.nif
+meshes/warfightersworkshop/mwpp19/optic/holo.nif
+meshes/warfightersworkshop/mwpp19/optic/operator.nif
+meshes/warfightersworkshop/mwpp19/optic/pbx.nif
+meshes/warfightersworkshop/mwpp19/optic/solozero.nif
+meshes/warfightersworkshop/mwpp19/pgrip1.nif
+meshes/warfightersworkshop/mwpp19/pgrip2.nif
+meshes/warfightersworkshop/mwpp19/pgrip3.nif
+meshes/warfightersworkshop/mwpp19/sight.nif
+meshes/warfightersworkshop/mwpp19/stock.nif
+meshes/warfightersworkshop/mwpp19/stockl.nif
+meshes/warfightersworkshop/mwpp19/stockmedium.nif
+meshes/warfightersworkshop/mwpp19/stockno.nif
+meshes/warfightersworkshop/mwpp19/stockv2.nif
+meshes/warfightersworkshop/mwpp19/xmag.nif
+meshes/weapons/10mmpistol/10mmrecieverdummy.nif
+meshes/weapons/45autopistol/45autocomfortgrip.nif
+meshes/weapons/45autopistol/45autocompensator.nif
+meshes/weapons/45autopistol/45autoextmag.nif
+meshes/weapons/45autopistol/45autogrip.nif
+meshes/weapons/45autopistol/45automag.nif
+meshes/weapons/45autopistol/45automuzzlebreak.nif
+meshes/weapons/45autopistol/45autonightsights.nif
+meshes/weapons/45autopistol/45autopistol.nif
+meshes/weapons/45autopistol/45autoreflexsightcircle.nif
+meshes/weapons/45autopistol/45autorubbergrip.nif
+meshes/weapons/45autopistol/45autosilencer.nif
+meshes/weapons/45autopistol/lidnightsights.nif
+meshes/weapons/45autopistol/lightindarkness.nif
+meshes/weapons/45autopistol/lightindarknesscomfortgrip.nif
+meshes/weapons/45autopistol/lightindarknessgrip.nif
+meshes/weapons/45autopistol/lightindarknessrubbergrip.nif
+meshes/weapons/9mmpistol/9mmcompensator.nif
+meshes/weapons/9mmpistol/9mmextmag.nif
+meshes/weapons/9mmpistol/9mmgrip.nif
+meshes/weapons/9mmpistol/9mmlongbarrel.nif
+meshes/weapons/9mmpistol/9mmmag01.nif
+meshes/weapons/9mmpistol/9mmmuzzlebreak.nif
+meshes/weapons/9mmpistol/9mmnightsights.nif
+meshes/weapons/9mmpistol/9mmpistol.nif
+meshes/weapons/9mmpistol/9mmreflexscope.nif
+meshes/weapons/9mmpistol/9mmreflexsightcircle.nif
+meshes/weapons/9mmpistol/9mmreflexsightdot.nif
+meshes/weapons/9mmpistol/9mmrubbergrip.nif
+meshes/weapons/9mmpistol/9mmstock.nif
+meshes/weapons/9mmpistol/9mmsuppressor.nif
+meshes/weapons/cadavver/deagle50ae/akimbo/d50aeakimbo.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_barrel.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_barrel_14inch.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_barrel_ext.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_dummyreciever.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_flashlight.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_flashlight_laser.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_grip.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_grip_comfort.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_laser.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_mag.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_mag_ext.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_muzzle_break.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_receiver.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_reflex.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_scope.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_scope_1.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_suppressor.nif
+meshes/weapons/cadavver/mwm19/m19_barrel.nif
+meshes/weapons/cadavver/mwm19/m19_barrel_base.nif
+meshes/weapons/cadavver/mwm19/m19_barrel_ext.nif
+meshes/weapons/cadavver/mwm19/m19_barrel_vented.nif
+meshes/weapons/cadavver/mwm19/m19_barrelext.nif
+meshes/weapons/cadavver/mwm19/m19_barrelvent.nif
+meshes/weapons/cadavver/mwm19/m19_dummy.nif
+meshes/weapons/cadavver/mwm19/m19_grip.nif
+meshes/weapons/cadavver/mwm19/m19_grip01.nif
+meshes/weapons/cadavver/mwm19/m19_grip02.nif
+meshes/weapons/cadavver/mwm19/m19_grip03.nif
+meshes/weapons/cadavver/mwm19/m19_laser_01.nif
+meshes/weapons/cadavver/mwm19/m19_laser_02.nif
+meshes/weapons/cadavver/mwm19/m19_laser_03.nif
+meshes/weapons/cadavver/mwm19/m19_mag.nif
+meshes/weapons/cadavver/mwm19/m19_mag_ext.nif
+meshes/weapons/cadavver/mwm19/m19_mag_extxl.nif
+meshes/weapons/cadavver/mwm19/m19_muzzle_break.nif
+meshes/weapons/cadavver/mwm19/m19_muzzle_suppressor.nif
+meshes/weapons/cadavver/mwm19/m19_sight_reddot01.nif
+meshes/weapons/cadavver/mwm19/m19_sight_reddot02.nif
+meshes/weapons/cadavver/mwm19/m19_sight_reddot03.nif
+meshes/weapons/cadavver/mwm19/m19_trigger_01.nif
+meshes/weapons/cadavver/mwm19/m19_trigger_02.nif
+meshes/weapons/cadavver/mwm19/m19_trigger_03.nif
+meshes/weapons/cadavver/mwm19/m19_trigger_04.nif
+meshes/weapons/fafny stash/sig sauer p320/agency/p320_agency_barrel.nif
+meshes/weapons/fafny stash/sig sauer p320/agency/p320_agency_compensator.nif
+meshes/weapons/fafny stash/sig sauer p320/agency/p320_agency_plate.nif
+meshes/weapons/fafny stash/sig sauer p320/agency/p320_agency_receiver.nif
+meshes/weapons/fafny stash/sig sauer p320/agency/p320_agency_slide.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/burris_fastfire3.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/dbal.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/deltapoint.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/docter_mini_c.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/eotech_eflx.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/foxtrot2.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/inforce_apl.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/romeo2.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/romeo2_shroud.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/romeo_1pro.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/romeo_m17.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/romeo_zero.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/sro.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/tlr7.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/viridian_c5l.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/x300.nif
+meshes/weapons/fafny stash/sig sauer p320/attachments/x400.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/aurora2.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/aurora2_worn.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/gemtech9.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/gemtech9_short.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/gemtech_tundra.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/illusion9.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/osprey2.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/p10f_compensator.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/pmm_compensator.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/pro_arms_killer_style.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/ryder9_ti2.nif
+meshes/weapons/fafny stash/sig sauer p320/muzzle/thread_protector.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_barrel.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_barrel_threaded.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_dummy_receiver.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_ironsight.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_ironsight_glow.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_mag.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_mag_ext.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_receiver.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_receiver_band.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_slide.nif
+meshes/weapons/glock19x/attachments/glock19x_flashlight_aplc.nif
+meshes/weapons/glock19x/attachments/glock19x_flashlight_tlr7.nif
+meshes/weapons/glock19x/attachments/glock19x_grip1.nif
+meshes/weapons/glock19x/attachments/glock19x_grip2.nif
+meshes/weapons/glock19x/attachments/glock19x_lasersight_viridianc5l.nif
+meshes/weapons/glock19x/attachments/glock19x_mag_24rnd.nif
+meshes/weapons/glock19x/attachments/glock19x_mag_24rnd_ext.nif
+meshes/weapons/glock19x/attachments/glock19x_mag_33rnd.nif
+meshes/weapons/glock19x/attachments/glock19x_mag_33rnd_ext.nif
+meshes/weapons/glock19x/attachments/glock19x_mag_50rnd.nif
+meshes/weapons/glock19x/attachments/glock19x_muzzle_compensator.nif
+meshes/weapons/glock19x/attachments/glock19x_muzzle_suppressor_gemtechtundra.nif
+meshes/weapons/glock19x/attachments/glock19x_muzzle_suppressor_osprey.nif
+meshes/weapons/glock19x/attachments/glock19x_sights_delta.nif
+meshes/weapons/glock19x/attachments/glock19x_sights_glow.nif
+meshes/weapons/glock19x/attachments/glock19x_sights_rail_minireddot.nif
+meshes/weapons/glock19x/attachments/glock19x_sights_rail_romeoxl.nif
+meshes/weapons/glock19x/glock19x/glock19x.nif
+meshes/weapons/glock19x/glock19x/glock19x_barrel.nif
+meshes/weapons/glock19x/glock19x/glock19x_dummy.nif
+meshes/weapons/glock19x/glock19x/glock19x_grip.nif
+meshes/weapons/glock19x/glock19x/glock19x_mag.nif
+meshes/weapons/glock19x/glock19x/glock19x_mag_ext.nif
+meshes/weapons/glock19x/glock19x/glock19x_sights.nif
+meshes/weapons/handmade/muzzles/handmademuzzleparentobject.nif
+meshes/weapons/handmade/recievers/dummyreciever.nif
+meshes/weapons/hkmk23/heavycompensator.nif
+meshes/weapons/hkmk23/mk23_dummyreciever.nif
+meshes/weapons/hkmk23/mk23_extend_mag_standard.nif
+meshes/weapons/hkmk23/mk23_lightaddon.nif
+meshes/weapons/hkmk23/mk23_mag.nif
+meshes/weapons/hkmk23/mk23_phase1_cap.nif
+meshes/weapons/hkmk23/mk23_phase1_lam.nif
+meshes/weapons/hkmk23/mk23_phase1_mag.nif
+meshes/weapons/hkmk23/mk23_phase1_mag_extended.nif
+meshes/weapons/hkmk23/mk23_phase1_reciever.nif
+meshes/weapons/hkmk23/mk23_standard_cap.nif
+meshes/weapons/hkmk23/mk23_standard_lam.nif
+meshes/weapons/hkmk23/mk23_standard_reciever.nif
+meshes/weapons/hkmk23/sight/holosun.nif
+meshes/weapons/hkmk23/sight/sight.nif
+meshes/weapons/hkmk23/sight/sight_glow.nif
+meshes/weapons/hkmk23/sightphase1/holosun.nif
+meshes/weapons/hkmk23/sightphase1/sight.nif
+meshes/weapons/hkmk23/sightphase1/sight_glow.nif
+meshes/weapons/hkmk23/suppressormk23_phase1.nif
+meshes/weapons/hkmk23/suppressormk23_standard.nif
+meshes/weapons/zavodarms/colt/attachments/colt_barrel.nif
+meshes/weapons/zavodarms/colt/attachments/colt_barrel_threaded.nif
+meshes/weapons/zavodarms/colt/attachments/colt_flashlight_310r.nif
+meshes/weapons/zavodarms/colt/attachments/colt_flashlight_apl.nif
+meshes/weapons/zavodarms/colt/attachments/colt_flashlight_aplc.nif
+meshes/weapons/zavodarms/colt/attachments/colt_flashlight_tlr1.nif
+meshes/weapons/zavodarms/colt/attachments/colt_flashlight_tlr7.nif
+meshes/weapons/zavodarms/colt/attachments/colt_flashlight_x300.nif
+meshes/weapons/zavodarms/colt/attachments/colt_frame_1.nif
+meshes/weapons/zavodarms/colt/attachments/colt_frame_2.nif
+meshes/weapons/zavodarms/colt/attachments/colt_grip_aria_brown.nif
+meshes/weapons/zavodarms/colt/attachments/colt_grip_kimber.nif
+meshes/weapons/zavodarms/colt/attachments/colt_grip_luma.nif
+meshes/weapons/zavodarms/colt/attachments/colt_mag.nif
+meshes/weapons/zavodarms/colt/attachments/colt_mag_wc.nif
+meshes/weapons/zavodarms/colt/attachments/colt_muzzle_ospray_45k.nif
+meshes/weapons/zavodarms/colt/attachments/colt_muzzle_slr_synergy.nif
+meshes/weapons/zavodarms/colt/attachments/colt_muzzle_thread_protect.nif
+meshes/weapons/zavodarms/colt/attachments/colt_muzzle_tirant_45s.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_front_standard.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_front_standard_glow.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_front_tall.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_front_tall_glow.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_rear_burris.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_rear_eflx.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_rear_rmr.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_rear_sro.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_rear_standard.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_rear_standard_glow.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_rear_tall.nif
+meshes/weapons/zavodarms/colt/attachments/colt_sight_rear_tall_glow.nif
+meshes/weapons/zavodarms/colt/attachments/colt_slide.nif
+meshes/weapons/zavodarms/colt/colt_dummy.nif
+meshes/weapons/zavodarms/colt/colt_receiver.nif
+meshes/weapons/zavodarms/kalakpack/ak12_receiver.nif
+meshes/weapons/zavodarms/kalakpack/ak74m_receiver.nif
+meshes/weapons/zavodarms/kalakpack/akm_receiver.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_handguard_rotor43.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_handguard_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_handguard_zenitco_s12.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_handguard_zenitco_s12u.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_muzzle_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_akms.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_armacon.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_ctr.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_ctr_folded.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_fab.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_mrvi.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_mrvi_folded.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_new.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_plastic.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_pt1.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_pt3.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_skeletal.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak12_stock_std_folded.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_flashlight_zenitco.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_flashlight_zenitco_2ds_b9.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_flashlight_zenitco_b9.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_lasersight.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_lasersight_ngal.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_lasersight_ngal_2.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_lasersight_ngal_r.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_lasersight_perst3.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_lasersight_perst3_2.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_lasersight_perst3_r.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_lasersight_perst4.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_lasersight_perst4_2.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_lasersight_perst4_r.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_mag_30_ak12.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_mag_30_back.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_mag_30_pmag.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_mag_30_pufgun.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_mag_30_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_mag_45_plum.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_mag_60_black.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_hexagon.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_hexagon_cover.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_hexagon_short.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_pbs4.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_putnik.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_pws_cqb.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_shadow_m1.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_tgpa.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_vp-09.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_zenitco_dtk-1.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_zenitco_dtk-2.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_muzzle_zenitco_dtk-3.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_pistolgrip_ak12.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_pistolgrip_caa_g47.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_pistolgrip_fab.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_pistolgrip_magpul_moe.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_pistolgrip_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_pistolgrip_zenitco_rk-3.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_1p87.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_1p87_1p90.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_1p87_1p90_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_1p87_1p90_on.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_1p87_1p90_on_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_1p87_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_1pn93-4.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_aimpoint_armacon.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_belomo_pk06_armacon.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_belomo_pk06_handguard.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_belomo_pk06_handguard_ultimak.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_holosun_armacon.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_kobra.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_kobra_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_monstrum.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_monstrum_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_npz_po156.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_npz_po156_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_okp-3.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_okp-3_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_okp-3_handguard.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_okp-3_handguard_ultimak.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_okp-7.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pilad_brevis.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pilad_brevis_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pilad_p1x42.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pilad_p1x42_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pilad_p1x42_handguard.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pilad_p1x42_handguard_ultimak.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pk-as.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pk-as_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pk-as_dovetail.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pn23.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pn23_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_ps320.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_ps320_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_pso.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_rakurs_armacon.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_rakurs_handguard.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_rakurs_handguard_ultimak.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_uh1.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_uh1_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_uh1_handguard.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_uh1_handguard_ultimak.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_xps3.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_xps3_armacon.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_xps3_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_xps3_g33.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_xps3_g33_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_xps3_g33_on.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_xps3_g33_on_b13.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_xps3_handguard.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_sight_xps3_handguard_ultimak.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_verticalgrip_fortis_shift.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_verticalgrip_fortis_shift_short.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_verticalgrip_magpul_afg-2.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_verticalgrip_rvg-blk.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_verticalgrip_zenitco_rk-0.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_verticalgrip_zenitco_rk-1.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_verticalgrip_zenitco_rk-2.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_verticalgrip_zenitco_rk-4.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_verticalgrip_zenitco_rk-6.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74_verticalgrip_zenitco_rl1.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_ak100.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_magpul_moe.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_magpul_moe_grip.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_magpul_zhukov.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_magpul_zhukov_grip.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_slr.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_tactical.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_tactical2.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_tactical3.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_ultimak.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_ultimak_wood.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_wood.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_zenitco.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_zenitco_b30-31c.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_zenitco_b30-31c_b33.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_zenitco_b33.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_zenitco_s-1.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_zenitco_s-1_alt.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_zenitco_s-1_b33.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_handguard_zenitco_s-1_b33_alt.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_ak12.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_ak12_folded.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_ak12_new.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_akms.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_armacon.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_ctr.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_ctr_folded.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_fab.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_mrvi.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_mrvi_folded.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_skeletal.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_zenitco_pt-1.nif
+meshes/weapons/zavodarms/kalakpack/attachments/ak74m_stock_zenitco_pt-3.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_magpul_moe.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_magpul_moe_grip.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_magpul_zhukov.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_magpul_zhukov_grip.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_plastic.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_romanian.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_shark.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_slr.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_tactical.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_tactical2.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_tactical_plastic.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_ultimak.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_ultimak_plastic.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_ultimak_romanian.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_ultimak_shark.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_zenitco.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_zenitco_b30-31c.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_zenitco_b30-31c_b33.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_zenitco_b33.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_zenitco_s-1.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_handguard_zenitco_s-1_b33.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_mag_30_ak103.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_mag_30_back.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_mag_30_pmag.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_mag_30_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_mag_30_uspalm.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_mag_30_uspalm_banana.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_muzzle_ak200.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_muzzle_akml.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_muzzle_deadair.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_muzzle_hexagon.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_muzzle_hexagon_cover.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_muzzle_hexagon_short.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_muzzle_keymo.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_muzzle_pbs1.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_muzzle_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_muzzle_ur-7.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_muzzle_zenitco_dtk-1l.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_pistolgrip_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_stock_ak12.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_stock_ak12_folded.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_stock_ctr.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_stock_ctr_folded.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_stock_std.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_stock_std_backplate.nif
+meshes/weapons/zavodarms/kalakpack/attachments/akm_stock_zenitco_pt-1.nif
+meshes/weapons/zavodarms/kalakpack/attachments/aks74u_pistolgrip_std.nif

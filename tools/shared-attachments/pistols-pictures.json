@@ -1,0 +1,1579 @@
+[
+ {
+  "item": "pistols-kimber-custom-colt",
+  "subject": "Leupold DeltaPoint",
+  "gun": [
+   "Colt.esp",
+   "000026"
+  ],
+  "parts": [
+   [
+    "Colt.esp",
+    "000093"
+   ],
+   [
+    "Colt.esp",
+    "0000A8"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000800"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-kimber-custom-colt",
+  "subject": "SIG Romeo 2, Shroud",
+  "gun": [
+   "Colt.esp",
+   "000026"
+  ],
+  "parts": [
+   [
+    "Colt.esp",
+    "000093"
+   ],
+   [
+    "Colt.esp",
+    "0000A8"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000808"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-kimber-custom-colt-2",
+  "subject": "Obsidian Suppressor",
+  "gun": [
+   "Colt.esp",
+   "000026"
+  ],
+  "parts": [
+   [
+    "Colt.esp",
+    "0000A8"
+   ],
+   [
+    "Colt.esp",
+    "000027"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000818"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-kimber-custom-colt-2",
+  "subject": "MK23 SOCOM Suppressor",
+  "gun": [
+   "Colt.esp",
+   "000026"
+  ],
+  "parts": [
+   [
+    "Colt.esp",
+    "0000A8"
+   ],
+   [
+    "Colt.esp",
+    "000027"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "00081A"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "pistols-kimber-custom-colt-3",
+  "subject": "Flashlight Foxtrot 2",
+  "gun": [
+   "Colt.esp",
+   "000026"
+  ],
+  "parts": [
+   [
+    "Colt.esp",
+    "000093"
+   ],
+   [
+    "Colt.esp",
+    "0000A7"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000820"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-kimber-custom-colt-3",
+  "subject": "Laser Viridian C5L",
+  "gun": [
+   "Colt.esp",
+   "000026"
+  ],
+  "parts": [
+   [
+    "Colt.esp",
+    "000093"
+   ],
+   [
+    "Colt.esp",
+    "0000A7"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000824"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "pistols-m1911-eb_1911",
+  "subject": "Trijicon RMR",
+  "gun": [
+   "Eb_1911.esp",
+   "000808"
+  ],
+  "parts": [
+   [
+    "Eb_1911.esp",
+    "00000F"
+   ],
+   [
+    "Eb_1911.esp",
+    "00001B"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "00082C"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-m1911-eb_1911",
+  "subject": "Leupold DeltaPoint",
+  "gun": [
+   "Eb_1911.esp",
+   "000808"
+  ],
+  "parts": [
+   [
+    "Eb_1911.esp",
+    "00000F"
+   ],
+   [
+    "Eb_1911.esp",
+    "00001B"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000834"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-m1911-eb_1911-2",
+  "subject": "AAC Ti-Rant 45S",
+  "gun": [
+   "Eb_1911.esp",
+   "000808"
+  ],
+  "parts": [
+   [
+    "Eb_1911.esp",
+    "00001A"
+   ],
+   [
+    "Eb_1911.esp",
+    "000150"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000846"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-m1911-eb_1911-2",
+  "subject": "MK23 SOCOM Suppressor",
+  "gun": [
+   "Eb_1911.esp",
+   "000808"
+  ],
+  "parts": [
+   [
+    "Eb_1911.esp",
+    "00001A"
+   ],
+   [
+    "Eb_1911.esp",
+    "000150"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000848"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "pistols-m1911-eb_1911-3",
+  "subject": "Flashlight Inforce APL",
+  "gun": [
+   "Eb_1911.esp",
+   "000808"
+  ],
+  "parts": [
+   [
+    "Eb_1911.esp",
+    "00001A"
+   ],
+   [
+    "Eb_1911.esp",
+    "00000F"
+   ],
+   [
+    "Eb_1911.esp",
+    "000837"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "00084E"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-m1911-eb_1911-3",
+  "subject": "Flashlight Streamlight TLR-7",
+  "gun": [
+   "Eb_1911.esp",
+   "000808"
+  ],
+  "parts": [
+   [
+    "Eb_1911.esp",
+    "00001A"
+   ],
+   [
+    "Eb_1911.esp",
+    "00000F"
+   ],
+   [
+    "Eb_1911.esp",
+    "000837"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000854"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "pistols-glock-19-glock19x",
+  "subject": "Trijicon RMR, Obsidian Suppressor, Flashlight SureFire X300",
+  "gun": [
+   "Glock19x.esp",
+   "000F9B"
+  ],
+  "parts": [
+   [
+    "Glock19x.esp",
+    "000F9D"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000864"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000884"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008A2"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-glock-19-glock19x",
+  "subject": "SIG Romeo 1 Pro, Gemtech Lunar 9 Short, Laser DBAL-PL",
+  "gun": [
+   "Glock19x.esp",
+   "000F9B"
+  ],
+  "parts": [
+   [
+    "Glock19x.esp",
+    "000F9D"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "00086E"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "00088C"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008A6"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-glock-19-glock19x",
+  "subject": "Aimpoint ACRO, Ryder 9 Ti2 Suppressor, Tac Laser",
+  "gun": [
+   "Glock19x.esp",
+   "000F9B"
+  ],
+  "parts": [
+   [
+    "Glock19x.esp",
+    "000F9D"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000878"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000894"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008AA"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-sig-sauer-p320-sigsauerp320",
+  "subject": "Trijicon RMR, Flashlight Streamlight TLR-1",
+  "gun": [
+   "SigSauerP320.esp",
+   "000F9B"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "0008AE"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008CE"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-sig-sauer-p320-sigsauerp320",
+  "subject": "Cronen LP945 Mini Reflex, Tac Laser",
+  "gun": [
+   "SigSauerP320.esp",
+   "000F9B"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "0008B2"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008D0"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-sig-sauer-p320-sigsauerp320",
+  "subject": "Solozero Mini Reflex, 5mW Laser",
+  "gun": [
+   "SigSauerP320.esp",
+   "000F9B"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "0008B6"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008D2"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-sig-sauer-p320-sigsauerp320-2",
+  "subject": "AAC Ti-Rant 45S",
+  "gun": [
+   "SigSauerP320.esp",
+   "000F9B"
+  ],
+  "parts": [
+   [
+    "SigSauerP320.esp",
+    "000F9E"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008BA"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-sig-sauer-p320-sigsauerp320-2",
+  "subject": "Oil Filter Suppressor",
+  "gun": [
+   "SigSauerP320.esp",
+   "000F9B"
+  ],
+  "parts": [
+   [
+    "SigSauerP320.esp",
+    "000F9E"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008C0"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "pistols-sig-sauer-p320-mwm19",
+  "subject": "Trijicon RMR, Osprey 45K, Flashlight Streamlight TLR-1",
+  "gun": [
+   "MWM19.esp",
+   "000800"
+  ],
+  "parts": [
+   [
+    "MWM19.esp",
+    "00080F"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008D4"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008F0"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "00090E"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-sig-sauer-p320-mwm19",
+  "subject": "Leupold DeltaPoint, Gemtech Suppressor, Flashlight Foxtrot 2",
+  "gun": [
+   "MWM19.esp",
+   "000800"
+  ],
+  "parts": [
+   [
+    "MWM19.esp",
+    "00080F"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008DC"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008F8"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000914"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-sig-sauer-p320-mwm19",
+  "subject": "SIG Romeo 2, Shroud, Gemtech Tundra, Laser SureFire X400",
+  "gun": [
+   "MWM19.esp",
+   "000800"
+  ],
+  "parts": [
+   [
+    "MWM19.esp",
+    "00080F"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0008E4"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000900"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "00091A"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-hk-mk-23-hkm23",
+  "subject": "Trijicon RMR, Osprey 45K",
+  "gun": [
+   "HKM23.esp",
+   "000800"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "00091C"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "00093C"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-hk-mk-23-hkm23",
+  "subject": "Docter Sight C, Obsidian Suppressor",
+  "gun": [
+   "HKM23.esp",
+   "000800"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000926"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "00093E"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-hk-mk-23-hkm23",
+  "subject": "SIG Romeo M17, Oil Filter Suppressor",
+  "gun": [
+   "HKM23.esp",
+   "000800"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000930"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000940"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-m1911-45autopistol",
+  "subject": "Trijicon RMR, Osprey 45K",
+  "gun": [
+   "45autoPistol.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000944"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000966"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-m1911-45autopistol",
+  "subject": "Docter Sight C, MK23 SOCOM Suppressor",
+  "gun": [
+   "45autoPistol.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "00094E"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "00096A"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-m1911-45autopistol",
+  "subject": "SIG Romeo M17, SLR Synergy",
+  "gun": [
+   "45autoPistol.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000958"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "00096E"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-m1911-combinedarmsnv",
+  "subject": "Trijicon RMR, Osprey 45K",
+  "gun": [
+   "CombinedArmsNV.esp",
+   "0477F0"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000972"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000992"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-m1911-combinedarmsnv",
+  "subject": "SIG Romeo 1 Pro, Obsidian Suppressor",
+  "gun": [
+   "CombinedArmsNV.esp",
+   "0477F0"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "00097C"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000994"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-m1911-combinedarmsnv",
+  "subject": "Aimpoint ACRO, MK23 SOCOM Suppressor",
+  "gun": [
+   "CombinedArmsNV.esp",
+   "0477F0"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000986"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000996"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-m1911-sidearms-of-the-wasteland",
+  "subject": "Trijicon RMR, Osprey 45K",
+  "gun": [
+   "Sidearms of the Wasteland.esp",
+   "000167"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "00099A"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0009BC"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-m1911-sidearms-of-the-wasteland",
+  "subject": "Docter Sight C, MK23 SOCOM Suppressor",
+  "gun": [
+   "Sidearms of the Wasteland.esp",
+   "000167"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "0009A4"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0009C0"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-m1911-sidearms-of-the-wasteland",
+  "subject": "SIG Romeo M17, Heavy Compensator",
+  "gun": [
+   "Sidearms of the Wasteland.esp",
+   "000167"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "0009AE"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0009C4"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-beretta-m9-combinedarmsnv",
+  "subject": "Trijicon RMR, Osprey 45K, Flashlight Streamlight TLR-1",
+  "gun": [
+   "CombinedArmsNV.esp",
+   "00A94A"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "0009C6"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0009E8"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A0A"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-beretta-m9-combinedarmsnv",
+  "subject": "Docter Sight C, Gemtech Lunar 9, Flashlight Foxtrot 2",
+  "gun": [
+   "CombinedArmsNV.esp",
+   "00A94A"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "0009D0"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0009F2"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A10"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-beretta-m9-combinedarmsnv",
+  "subject": "SIG Romeo M17, Ryder 9 Ti2 Suppressor, Laser SureFire X400",
+  "gun": [
+   "CombinedArmsNV.esp",
+   "00A94A"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "0009DA"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "0009FC"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A16"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-beretta-m9-sidearms-of-the-wasteland",
+  "subject": "Trijicon RMR, Osprey 45K",
+  "gun": [
+   "Sidearms of the Wasteland.esp",
+   "000172"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000A1C"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A3E"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-beretta-m9-sidearms-of-the-wasteland",
+  "subject": "Docter Sight C, Gemtech Lunar 9 Short",
+  "gun": [
+   "Sidearms of the Wasteland.esp",
+   "000172"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000A26"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A48"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-beretta-m9-sidearms-of-the-wasteland",
+  "subject": "SIG Romeo M17, Monolithic Suppressor",
+  "gun": [
+   "Sidearms of the Wasteland.esp",
+   "000172"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000A30"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A52"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-beretta-93r-cwraffica",
+  "subject": "Trijicon RMR, Osprey 45K, Flashlight Streamlight TLR-1",
+  "gun": [
+   "CWRaffica.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "CWRaffica.esp",
+    "0005F4"
+   ],
+   [
+    "CWRaffica.esp",
+    "0005EA"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A5A"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A7C"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A9C"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-beretta-93r-cwraffica",
+  "subject": "Docter Sight C, Gemtech Lunar 9 Short, Flashlight Foxtrot 2",
+  "gun": [
+   "CWRaffica.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "CWRaffica.esp",
+    "0005F4"
+   ],
+   [
+    "CWRaffica.esp",
+    "0005EA"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A64"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A86"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000AA2"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-beretta-93r-cwraffica",
+  "subject": "SIG Romeo M17, Monolithic Suppressor, Laser SureFire X400",
+  "gun": [
+   "CWRaffica.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "CWRaffica.esp",
+    "0005F4"
+   ],
+   [
+    "CWRaffica.esp",
+    "0005EA"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A6E"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000A90"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000AA8"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-hk-mk-23-cwmk23",
+  "subject": "Trijicon RMR, Osprey 45K, Flashlight Streamlight TLR-1",
+  "gun": [
+   "CWMK23.esp",
+   "000742"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000AAE"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000AD0"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000ADE"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-hk-mk-23-cwmk23",
+  "subject": "Docter Sight C, MK23 SOCOM Suppressor, Flashlight Foxtrot 2",
+  "gun": [
+   "CWMK23.esp",
+   "000742"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000AB8"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000AD4"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000AE4"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-hk-mk-23-cwmk23",
+  "subject": "SIG Romeo M17, SLR Synergy, Laser SureFire X400",
+  "gun": [
+   "CWMK23.esp",
+   "000742"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000AC2"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000AD8"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000AEA"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-browning-hi-power-9mmpistol",
+  "subject": "Trijicon RMR, Osprey 45K",
+  "gun": [
+   "9mmPistol.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000AF0"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000B12"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-browning-hi-power-9mmpistol",
+  "subject": "Docter Sight C, Gemtech Lunar 9",
+  "gun": [
+   "9mmPistol.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000AFA"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000B1C"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-browning-hi-power-9mmpistol",
+  "subject": "SIG Romeo M17, Ryder 9 Ti2 Suppressor",
+  "gun": [
+   "9mmPistol.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000B04"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000B26"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-browning-hi-power-cw9mmpistol",
+  "subject": "Trijicon RMR, Osprey 45K",
+  "gun": [
+   "CW9mmPistol.esp",
+   "000FA5"
+  ],
+  "parts": [
+   [
+    "CW9mmPistol.esp",
+    "000745"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000B30"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000B52"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-browning-hi-power-cw9mmpistol",
+  "subject": "Docter Sight C, Gemtech Lunar 9 Short",
+  "gun": [
+   "CW9mmPistol.esp",
+   "000FA5"
+  ],
+  "parts": [
+   [
+    "CW9mmPistol.esp",
+    "000745"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000B3A"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000B5C"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-browning-hi-power-cw9mmpistol",
+  "subject": "SIG Romeo M17, Monolithic Suppressor",
+  "gun": [
+   "CW9mmPistol.esp",
+   "000FA5"
+  ],
+  "parts": [
+   [
+    "CW9mmPistol.esp",
+    "000745"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000B44"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000B66"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-browning-hi-power-sidearms-of-the-wasteland",
+  "subject": "Trijicon RMR, Osprey 45K",
+  "gun": [
+   "Sidearms of the Wasteland.esp",
+   "00016E"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000B6E"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000B90"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-browning-hi-power-sidearms-of-the-wasteland",
+  "subject": "Docter Sight C, Gemtech Lunar 9 Short",
+  "gun": [
+   "Sidearms of the Wasteland.esp",
+   "00016E"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000B78"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000B9A"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-browning-hi-power-sidearms-of-the-wasteland",
+  "subject": "SIG Romeo M17, Monolithic Suppressor",
+  "gun": [
+   "Sidearms of the Wasteland.esp",
+   "00016E"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000B82"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000BA4"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-smith-wesson-model-59-daksw59",
+  "subject": "Trijicon RMR, Osprey 45K",
+  "gun": [
+   "DakSW59.esp",
+   "00000D"
+  ],
+  "parts": [
+   [
+    "DakSW59.esp",
+    "000002"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000BAC"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000BCE"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-smith-wesson-model-59-daksw59",
+  "subject": "Docter Sight C, Gemtech Lunar 9 Short",
+  "gun": [
+   "DakSW59.esp",
+   "00000D"
+  ],
+  "parts": [
+   [
+    "DakSW59.esp",
+    "000002"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000BB6"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000BD8"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-smith-wesson-model-59-daksw59",
+  "subject": "SIG Romeo M17, Monolithic Suppressor",
+  "gun": [
+   "DakSW59.esp",
+   "00000D"
+  ],
+  "parts": [
+   [
+    "DakSW59.esp",
+    "000002"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000BC0"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000BE2"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-tt-33-tokarev-combinedarmsnv",
+  "subject": "Trijicon RMR, Osprey 45K, Flashlight Streamlight TLR-1",
+  "gun": [
+   "CombinedArmsNV.esp",
+   "006C94"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000BEA"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000C0C"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000C2C"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "pistols-tt-33-tokarev-combinedarmsnv",
+  "subject": "Docter Sight C, Gemtech Lunar 9 Short, Flashlight Foxtrot 2",
+  "gun": [
+   "CombinedArmsNV.esp",
+   "006C94"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000BF4"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000C16"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000C32"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ },
+ {
+  "item": "pistols-tt-33-tokarev-combinedarmsnv",
+  "subject": "SIG Romeo M17, Monolithic Suppressor, Laser SureFire X400",
+  "gun": [
+   "CombinedArmsNV.esp",
+   "006C94"
+  ],
+  "parts": [
+   [
+    "IronManSharedPistols.esp",
+    "000BFE"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000C20"
+   ],
+   [
+    "IronManSharedPistols.esp",
+    "000C38"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed"
+  ]
+ }
+]

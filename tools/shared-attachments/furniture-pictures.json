@@ -1,0 +1,1412 @@
+[
+ {
+  "item": "furniture-mk18",
+  "subject": "Noveske Handguard, Magpul MOE, BCM Gunfighter Mod 3 Grip, Fortis SHIFT Tactical Grip, EOTech NGAL, Surefire M300C Scout Light, EOTech NGAL",
+  "gun": [
+   "MK18.esp",
+   "000F9D"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000B92"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000800"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000922"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00099C"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B06"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B52"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B74"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "furniture-mk18",
+  "subject": "SR-556 Long Handguard, Singuard Arms Invader, Phantom Grip, Fortis SHIFT Short Angled Grip, EOTech NGAL, Surefire M300C Scout Light, Zenit Perst-4",
+  "gun": [
+   "MK18.esp",
+   "000F9D"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000B98"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00080A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00092C"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AAC"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B06"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B52"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B72"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mk18",
+  "subject": "Skeletonized FORGE TAC Handguard, Demo Fade Pro Stock, Colt A2 Grip, SFOD Speedgrip, EOTech NGAL, Surefire M300C Scout Light, Holosun LS117",
+  "gun": [
+   "MK18.esp",
+   "000F9D"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000B9E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000814"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000924"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0009B0"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B06"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B52"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B70"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mk18",
+  "subject": "FTAC Recon Handguard, FAB, D15 Grip, FTAC Tiger Grip, EOTech NGAL, Surefire M300C Scout Light, EOTech NGAL",
+  "gun": [
+   "MK18.esp",
+   "000F9D"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BA2"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000804"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00092E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AB2"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B06"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B52"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B74"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-ru556",
+  "subject": "DDM4 9.5 RIS, Daniel Defense, FAB, Fortis SHIFT Tactical Grip, EOTech NGAL, Surefire M300C Scout Light, EOTech NGAL",
+  "gun": [
+   "RU556.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BA6"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00081A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000934"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0009B6"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B10"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B5C"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B7A"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "furniture-ru556",
+  "subject": "KAC RAS Lite, Maxim Defense, Support CP90 Grip, Fortis SHIFT Short Angled Grip, Perst-4, EOTech NGAL, Zenit Perst-4",
+  "gun": [
+   "RU556.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BAC"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000824"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00093E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000ABA"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B0E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B5A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B78"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-ru556",
+  "subject": "MWII M4 Handguard, Ordnance Ravage-8, F-1, Larue Tactical FUG, Surefire X300U-B, Zenit Perst-4, Holosun LS117",
+  "gun": [
+   "RU556.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BB2"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00082E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000932"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0009B2"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B0C"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B58"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B76"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-ru556",
+  "subject": "DDM4 9.5 RIS, CAR Stock, Daniel Defense Pistol Grip, FTAC Tiger Grip, Holosun LS117, Surefire X300U-B, EOTech NGAL",
+  "gun": [
+   "RU556.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BA6"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000838"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00093C"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AC0"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B0A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B56"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B7A"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mw1mike4",
+  "subject": "DDM4 9.5 RIS, Daniel Defense, Daniel Defense Foregrip, Zenit Perst-4",
+  "gun": [
+   "MW1Mike4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BB8"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00083A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A00"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B88"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "furniture-mw1mike4",
+  "subject": "Noveske Handguard, Magpul CTR, XTEN Gravedigger, EOTech NGAL",
+  "gun": [
+   "MW1Mike4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BBE"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000844"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AEC"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B8A"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mw1mike4",
+  "subject": "SR-556 Long Handguard, FAB, Bruen Tilt Grip, Holosun LS117",
+  "gun": [
+   "MW1Mike4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BC4"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00084E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A14"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B84"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mw1mike4",
+  "subject": "FTAC Recon Handguard, Demo Fade Pro Stock, Magpul AFG-2, L3 AN/PEQ-15",
+  "gun": [
+   "MW1Mike4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BCA"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000858"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AE0"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B86"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mwiim4",
+  "subject": "DDM4 9.5 RIS, Daniel Defense, FAB, Fortis SHIFT Tactical Grip, Perst-4",
+  "gun": [
+   "MWIIM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BCE"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00085E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00095C"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A20"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B28"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "furniture-mwiim4",
+  "subject": "Noveske Handguard, Magpul CTR, BCM Gunfighter Mod 3 Grip, Angled grip BCM, Surefire X300U-B",
+  "gun": [
+   "MWIIM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BD4"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000868"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000966"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AF6"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B26"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mwiim4",
+  "subject": "SR-556 Long Handguard, FAB, Skeletonized, Larue Tactical FUG, Flashlight Inforce",
+  "gun": [
+   "MWIIM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BDA"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000872"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00095E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A1C"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B2E"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mwiim4",
+  "subject": "Skeletonized FORGE TAC Handguard, Wire Stock, Colt A2 Grip, Fortis SHIFT Short Angled Grip, EOTech NGAL",
+  "gun": [
+   "MWIIM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "IronManSharedFurniture.esp",
+    "000BE0"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00087C"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000968"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AF2"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B2A"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mwiistango25",
+  "subject": "Daniel Defense, FAB, Fortis SHIFT Tactical Grip, Perst-4",
+  "gun": [
+   "MWIIstango25.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "MWIIstango25.esp",
+    "00082E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000880"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00096E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A58"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B34"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "furniture-mwiistango25",
+  "subject": "Magpul CTR, BCM Gunfighter Mod 3 Grip, Angled grip BCM, Surefire X300U-B",
+  "gun": [
+   "MWIIstango25.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "MWIIstango25.esp",
+    "00082E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00088A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000978"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AFE"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B32"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mwiistango25",
+  "subject": "Minimalist, Skeletonized, Larue Tactical FUG, Flashlight Inforce",
+  "gun": [
+   "MWIIstango25.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "MWIIstango25.esp",
+    "00082E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000894"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000970"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A54"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B3A"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mwiistango25",
+  "subject": "FORGE TAC CQS, Colt A2 Grip, Fortis SHIFT Short Angled Grip, EOTech NGAL",
+  "gun": [
+   "MWIIstango25.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "MWIIstango25.esp",
+    "00082E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00089E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00097A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AFA"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B36"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-bo24coslo",
+  "subject": "Daniel Defense, FAB, Fortis SHIFT Tactical Grip",
+  "gun": [
+   "BO24coslo.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "BO24coslo.esp",
+    "000806"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0008A6"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000980"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A6E"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "furniture-bo24coslo",
+  "subject": "Magpul CTR, Colt A2 Grip, Tango Grip",
+  "gun": [
+   "BO24coslo.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "BO24coslo.esp",
+    "000806"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0008B0"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00098A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A78"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-bo24coslo",
+  "subject": "Minimalist, D15 Grip, Bruen Tilt Grip",
+  "gun": [
+   "BO24coslo.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "BO24coslo.esp",
+    "000806"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0008BA"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000994"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A82"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-bo24coslo",
+  "subject": "FORGE TAC CQS, Comfy, Larue Tactical FUG",
+  "gun": [
+   "BO24coslo.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "BO24coslo.esp",
+    "000806"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0008C4"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000984"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A6A"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-WPNWZXM4",
+  "subject": "Daniel Defense, Daniel Defense Foregrip",
+  "gun": [
+   "WZXM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "WZXM4.esp",
+    "00005B"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0008D0"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A8E"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "furniture-WPNWZXM4",
+  "subject": "Magpul CTR, Troy Grip",
+  "gun": [
+   "WZXM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "WZXM4.esp",
+    "00005B"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0008DA"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A98"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-WPNWZXM4",
+  "subject": "FAB, Operator Foregrip",
+  "gun": [
+   "WZXM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "WZXM4.esp",
+    "00005B"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0008E4"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AA2"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-WPNWZXM4",
+  "subject": "Ordnance Ravage-8, Larue Tactical FUG",
+  "gun": [
+   "WZXM4.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "WZXM4.esp",
+    "00005B"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0008EE"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A8C"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-combinedarmsexpack",
+  "subject": "Stock - Daniel Defense, Attachment - Surefire X300U-B",
+  "gun": [
+   "CombinedArmsEXPack.esp",
+   "001F1B"
+  ],
+  "parts": [
+   [
+    "CombinedArmsEXPack.esp",
+    "001F15"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0008F8"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B3E"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "furniture-combinedarmsexpack",
+  "subject": "Stock - Odin Zulu 2, Attachment - Flashlight Inforce",
+  "gun": [
+   "CombinedArmsEXPack.esp",
+   "001F1B"
+  ],
+  "parts": [
+   [
+    "CombinedArmsEXPack.esp",
+    "001F15"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000902"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B48"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-combinedarmsexpack",
+  "subject": "Stock - Mako, Attachment - EOTech NGAL",
+  "gun": [
+   "CombinedArmsEXPack.esp",
+   "001F1B"
+  ],
+  "parts": [
+   [
+    "CombinedArmsEXPack.esp",
+    "001F15"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00090C"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B44"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-combinedarmsexpack",
+  "subject": "Stock - Tempus P80 Strike Stock, Attachment - L3 AN/PEQ-15",
+  "gun": [
+   "CombinedArmsEXPack.esp",
+   "001F1B"
+  ],
+  "parts": [
+   [
+    "CombinedArmsEXPack.esp",
+    "001F15"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000916"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B40"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-tactical-acr",
+  "subject": "F-1, Tango Grip, Flashlight Inforce, Flashlight Inforce",
+  "gun": [
+   "Tactical ACR.esp",
+   "00002C"
+  ],
+  "parts": [
+   [
+    "Tactical ACR.esp",
+    "000011"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000948"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0009CC"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B22"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B6E"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "furniture-tactical-acr",
+  "subject": "Sakin ZX Grip, Angled grip Strike, Flashlight Inforce, Flashlight Inforce",
+  "gun": [
+   "Tactical ACR.esp",
+   "00002C"
+  ],
+  "parts": [
+   [
+    "Tactical ACR.esp",
+    "000011"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000952"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AC8"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B22"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B6E"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-tactical-acr",
+  "subject": "FAB, Tango Grip, Flashlight Inforce, Flashlight Inforce",
+  "gun": [
+   "Tactical ACR.esp",
+   "00002C"
+  ],
+  "parts": [
+   [
+    "Tactical ACR.esp",
+    "000011"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "00094A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0009CC"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B22"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B6E"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-tactical-acr",
+  "subject": "Phantom Grip, XTEN Gravedigger, Flashlight Inforce, Flashlight Inforce",
+  "gun": [
+   "Tactical ACR.esp",
+   "00002C"
+  ],
+  "parts": [
+   [
+    "Tactical ACR.esp",
+    "000011"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000954"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000AD0"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B22"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B6E"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-aac_honeybadger",
+  "subject": "Larue Tactical FUG, Surefire X300U-B, L3 AN/PEQ-15, EOTech NGAL",
+  "gun": [
+   "AAC_HoneyBadger.esp",
+   "000FD7"
+  ],
+  "parts": [
+   [
+    "AAC_HoneyBadger.esp",
+    "0000A5"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0009DE"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B18"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B64"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B82"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "furniture-aac_honeybadger",
+  "subject": "FSS Sharkfin 90, Holosun LS117, Holosun LS117, Holosun LS117",
+  "gun": [
+   "AAC_HoneyBadger.esp",
+   "000FD7"
+  ],
+  "parts": [
+   [
+    "AAC_HoneyBadger.esp",
+    "0000A5"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000ADE"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B16"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B60"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B7C"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-aac_honeybadger",
+  "subject": "Operator Foregrip, Flashlight Inforce, Surefire M300C Scout Light, L3 AN/PEQ-15",
+  "gun": [
+   "AAC_HoneyBadger.esp",
+   "000FD7"
+  ],
+  "parts": [
+   [
+    "AAC_HoneyBadger.esp",
+    "0000A5"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "0009F2"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B20"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B6A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B7E"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-aac_honeybadger",
+  "subject": "Edge-47 Grip, EOTech NGAL, Zenit Perst-4, Zenit Perst-4",
+  "gun": [
+   "AAC_HoneyBadger.esp",
+   "000FD7"
+  ],
+  "parts": [
+   [
+    "AAC_HoneyBadger.esp",
+    "0000A5"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000ADA"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B1E"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B66"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B80"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mwiiiacharlie",
+  "subject": "Larue Tactical FUG, L3 AN/PEQ-15",
+  "gun": [
+   "MWIIIacharlie.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "MWIIIacharlie.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A32"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000BEC"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "aimed",
+   "side"
+  ]
+ },
+ {
+  "item": "furniture-mwiiiacharlie",
+  "subject": "Magpul RVG, Zenit Perst-4",
+  "gun": [
+   "MWIIIacharlie.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "MWIIIacharlie.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A3C"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B8E"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mwiiiacharlie",
+  "subject": "Grip MRVG, EOTech NGAL",
+  "gun": [
+   "MWIIIacharlie.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "MWIIIacharlie.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A46"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B90"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "furniture-mwiiiacharlie",
+  "subject": "Merc Foregrip, Holosun LS117",
+  "gun": [
+   "MWIIIacharlie.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "MWIIIacharlie.esp",
+    "00000A"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000A50"
+   ],
+   [
+    "IronManSharedFurniture.esp",
+    "000B8C"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ }
+]
