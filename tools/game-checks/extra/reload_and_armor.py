@@ -5,7 +5,7 @@ python check.py --file extra/reload_and_armor.py ..."""
 import contextlib
 import statistics
 
-from checks import HEAVY, M4, RIFLE_AMMO, Wrong, check, near, replaced
+from checks import HEAVY, M4, RIFLE_AMMO, Wrong, check, in_mode, near, replaced
 from session import CantTell
 
 LASER = "Fallout4.esm", "09983B"
@@ -31,21 +31,26 @@ def nobody_near(game):
 
 def reload_time(game, gun, ammo):
     """Seconds that a reload takes with rounds still in the magazine, the middle one of three."""
-    found = []
-    for _ in range(3):
+    found, silent = [], []
+    while len(found) < 3:
         full = game.hold(gun, ammo, 300)["loaded"]
-        for _ in range(3):      # once, a pull of the trigger right after a reload fired nothing
-            game.shots()
-            game.settle()
-            if 0 < (left := game.state()["gun"]["loaded"]) < full:
-                break
-        else:
-            raise CantTell(f"the magazine wasn't partly empty before the reload: {left} of {full}")
+        game.settle()
+        before = game.state()
+        game.shots()
+        game.settle()
+        left = game.state()["gun"]["loaded"]
+        if not 0 < left < full:
+            silent.append(f"{left} of {full} rounds, gun state {before['gun_state']}, menus {before['menus']}, place {before['place']}")
+            if len(silent) == 4:
+                raise CantTell(f"the gun didn't fire before a reload in {len(silent)} tries, after {len(found)} good ones: {'; '.join(silent)}")
+            game.run("!wait 6")
+            continue
         states = game.watch(7, every=0.1, first=("!press ReadyWeapon",))
         busy = [s["time"] for s in states if s["gun_state"] == 4]
         if len(busy) < 3:
             raise CantTell("no reload was seen")
         found.append(busy[-1] - busy[0])
+        game.run("!wait 4")
     return statistics.median(found)
 
 
@@ -55,6 +60,9 @@ def follows(id, name, gun, ammo, stat, other):
         form, rounds = game.form(*gun), game.form(*ammo)
         with nobody_near(game), game.stats(stat, other):
             game.set(**{stat: 5, other: 5})
+            game.hold(form, rounds, 300)
+            if gun == M4:
+                in_mode(game, "semi")
             times = {}
             for value in (1, 5, 10):
                 game.set(**{stat: value})
