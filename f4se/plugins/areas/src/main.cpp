@@ -1,0 +1,398 @@
+#include "Distance.h"
+#include "Json.h"
+#include "Outline.h"
+
+#include <GameThread.h>
+#include <Startup.h>
+
+#include <fstream>
+
+// The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
+#define NOGDI
+#include "PrismaUI_F4_API.h"
+
+namespace
+{
+	constexpr const char*   PAGE{ "Areas/index.html" };
+	constexpr const char*   AREAS_FILE{ "Data\\F4SE\\Plugins\\Areas.txt" };
+	constexpr const char*   SETTINGS_FILE{ ".\\Data\\F4SE\\Plugins\\Areas.ini" };
+	constexpr RE::TESFormID COMMONWEALTH{ 0x3C };
+
+	std::vector<Outline::Area> areas;  // filled once, before any save loads
+	std::atomic_bool           inGame{ false };
+
+	// Settings
+	bool  stopAtEdge{ true };
+	bool  hideDistance{ true };
+	float mapScale{ 20.0f };
+	float kmPerHour{ 4.0f };
+
+	// Only used by the player's update and by F4SE's tasks and page events, which don't overlap with it.
+	const Outline::Area* current{ nullptr };
+	RE::NiPoint3         last{};      // where the player was a frame ago
+	RE::NiPoint3         safe{};      // a spot well inside the current area
+	bool                 hasSafe{ false };
+
+	struct Journey
+	{
+		const Outline::Area* to;
+		float                hours;
+		float                startDay;  // in days since the game began
+		float                waited{ 0.0f };
+	};
+	std::optional<Journey> journey;
+
+	Outline::Point Flat(const RE::NiPoint3& a_point) { return { a_point.x, a_point.y }; }
+
+	const Outline::Area* AreaAt(const RE::NiPoint3& a_point)
+	{
+		const auto it = std::ranges::find_if(areas, [&](const Outline::Area& a_area) { return a_area.Contains(Flat(a_point)); });
+		return it != areas.end() ? &*it : nullptr;
+	}
+
+	void Say(const char* a_text)
+	{
+		RE::SendHUDMessage::ShowHUDMessage(a_text, nullptr, false, false);
+	}
+
+	float Today()
+	{
+		const auto calendar = RE::Calendar::GetSingleton();
+		return calendar && calendar->gameDaysPassed ? calendar->gameDaysPassed->value : 0.0f;
+	}
+
+	// ---- The travel map ----
+
+	PRISMA_UI_API::IVPrismaUI11* prisma{ nullptr };
+	PrismaView                   view{ 0 };
+	bool                         pageReady{ false };
+	bool                         open{ false };
+
+	const RE::TESObjectREFR* Marker(const Outline::Entry& a_entry)
+	{
+		return RE::TESForm::GetFormByID<RE::TESObjectREFR>(a_entry.marker);
+	}
+
+	std::string BuildJson(const RE::PlayerCharacter& a_player)
+	{
+		const auto  here = Flat(a_player.data.location);
+		std::string list;
+		for (const auto& area : areas) {
+			std::string outline, entries;
+			for (const auto& point : area.outline) {
+				outline += std::format("{}[{:.0f},{:.0f}]", outline.empty() ? "" : ",", point.x, point.y);
+			}
+			for (const auto& entry : area.entries) {
+				if (const auto marker = Marker(entry)) {
+					const auto place = Flat(marker->data.location);
+					entries += std::format("{}{{\"id\":{},\"name\":{},\"x\":{:.0f},\"y\":{:.0f},\"hours\":{:.2f}}}", entries.empty() ? "" : ",", entry.marker,
+						JsonText(entry.name), place.x, place.y, Outline::Hours(here, place, mapScale, kmPerHour));
+				} else {
+					REX::WARN("{}: there is no marker {:08X} for {}", area.name, entry.marker, entry.name);
+				}
+			}
+			list += std::format("{}{{\"name\":{},\"here\":{},\"outline\":[{}],\"entries\":[{}]}}", list.empty() ? "" : ",", JsonText(area.name), &area == current, outline, entries);
+		}
+		const auto calendar = RE::Calendar::GetSingleton();
+		const auto color = [](const char* a_name, std::int32_t a_default) {
+			const auto setting = RE::GetINISetting(a_name);
+			return std::clamp(setting ? setting->GetInt() : a_default, 0, 255);
+		};
+		return std::format("{{\"color\":[{},{},{}],\"x\":{:.0f},\"y\":{:.0f},\"hour\":{:.2f},\"areas\":[{}]}}",
+			color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21),
+			here.x, here.y, calendar && calendar->gameHour ? calendar->gameHour->value : 0.0f, list);
+	}
+
+	void Close()
+	{
+		if (!open) {
+			return;
+		}
+		open = false;
+		if (prisma->IsValid(view)) {
+			prisma->Unfocus(view);
+			prisma->Hide(view);
+		}
+		REX::INFO("travel map closed");
+	}
+
+	// Form ID of the marker to go to. The game's own fast travel does the rest: companions, loading, a clear spot to stand on.
+	void OnTravel(const char* a_text, void*)
+	{
+		std::array<std::uint32_t, 1> id;
+		const auto                   player = RE::PlayerCharacter::GetSingleton();
+		if (!open || !player || !a_text || !ParseNumbers(a_text, id)) {
+			return;
+		}
+		for (const auto& area : areas) {
+			for (const auto& entry : area.entries) {
+				const auto marker = entry.marker == id[0] && &area != current ? Marker(entry) : nullptr;
+				if (!marker) {
+					continue;
+				}
+				Close();
+				journey = Journey{ &area, Outline::Hours(Flat(player->data.location), Flat(marker->data.location), mapScale, kmPerHour), Today() };
+				REX::INFO("travel to {}, {}: {:.1f} hours", area.name, entry.name, journey->hours);
+				player->QueueFastTravel(const_cast<RE::TESObjectREFR*>(marker)->GetHandle(), false);
+				return;
+			}
+		}
+		REX::WARN("no travel to {:08X}", id[0]);
+	}
+
+	void OnPageReady(PrismaView a_view)
+	{
+		prisma->RegisterConsoleCallback(a_view, [](PrismaView, PRISMA_UI_API::ConsoleMessageLevel, const char* a_message) {
+			REX::INFO("page: {}", a_message ? a_message : "");
+		});
+		prisma->BindGameThreadUIEvent(a_view, "gameTravel", OnTravel, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
+		pageReady = true;
+		REX::INFO("page ready");
+	}
+
+	void EnsureView()
+	{
+		if (!prisma || (view && prisma->IsValid(view))) {
+			return;
+		}
+		open = false;
+		pageReady = false;
+		view = prisma->CreateView(PAGE, OnPageReady);
+		if (!view) {
+			REX::ERROR("PrismaUI could not load {}", PAGE);
+			return;
+		}
+		prisma->SetViewRole(view, PRISMA_UI_API::ViewRole::kPanel);
+		prisma->SetViewOwnsEscape(view, true);
+		prisma->Hide(view);
+	}
+
+	void Open()
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		if (open || !inGame || !player) {
+			return;
+		}
+		EnsureView();
+		if (!prisma || !view || !pageReady || prisma->IsAnyPanelVisible(view)) {
+			REX::INFO("the travel map isn't available now");
+			Say("The travel map isn't available now.");
+			return;
+		}
+		prisma->Show(view);
+		if (!prisma->Focus(view, true)) {
+			REX::ERROR("PrismaUI did not give the travel map the keyboard and mouse");
+			prisma->Hide(view);
+			return;
+		}
+		open = true;
+		prisma->InteropCall(view, "showAreas", BuildJson(*player).c_str());
+		REX::INFO("travel map opened");
+	}
+
+	// ---- Each frame ----
+
+	// Fast travel passes some time by itself. This adds what the journey takes on top.
+	void Arrive(float a_delta)
+	{
+		if (!journey) {
+			return;
+		}
+		if (current != journey->to) {
+			journey->waited += a_delta;
+			if (journey->waited > 60.0f) {
+				REX::WARN("the player didn't get to {}", journey->to->name);
+				journey.reset();
+			}
+			return;
+		}
+		const auto calendar = RE::Calendar::GetSingleton();
+		const auto passed = (Today() - journey->startDay) * 24.0f;
+		const auto left = std::max(journey->hours - passed, 0.0f);
+		if (calendar && calendar->gameHour) {
+			calendar->gameHour->value += left;
+		}
+		REX::INFO("arrived in {}: {:.1f} hours had passed, {:.1f} added", journey->to->name, passed, left);
+		journey.reset();
+	}
+
+	// The player walked over the edge. They go back to where they were, facing in, and choose from there.
+	void Leave(RE::PlayerCharacter& a_player)
+	{
+		REX::INFO("walked out of {} at {:.0f} {:.0f}", current->name, a_player.data.location.x, a_player.data.location.y);
+		if (hasSafe) {
+			a_player.SetPosition(safe, true);
+			const auto middle = current->Middle();
+			auto       angle = a_player.data.angle;
+			angle.x = 0.0f;
+			angle.z = std::atan2(middle.x - safe.x, middle.y - safe.y);
+			a_player.SetAngleOnReference(angle);
+			last = safe;
+		}
+		if (a_player.IsInCombat()) {
+			Say("You can't leave an area during a fight.");
+			return;
+		}
+		GameThread::AddTask("travel map", Open);
+	}
+
+	struct PlayerUpdate
+	{
+		static constexpr float STEP{ 1000.0f };  // more than this in one frame is no walking
+		static constexpr float INSIDE{ 200.0f };
+
+		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
+		{
+			original(a_player, a_delta);
+			if (!inGame || !a_player || open) {
+				return;
+			}
+			const auto world = a_player->GetWorldSpace();
+			if (!world || world->GetFormID() != COMMONWEALTH) {
+				Forget();
+				return;
+			}
+			const auto place = a_player->data.location;
+			const auto area = AreaAt(place);
+			if (area != current) {
+				if (stopAtEdge && current && !area && !journey && std::hypot(place.x - last.x, place.y - last.y) < STEP) {
+					Leave(*a_player);
+					return;
+				}
+				REX::INFO("the player is in {}", area ? area->name : "no area");
+				Forget();
+				current = area;
+			}
+			last = place;
+			Arrive(a_delta);
+			if (!current) {
+				return;
+			}
+			waited += a_delta;
+			if (waited >= 0.1f) {
+				waited = 0.0f;
+				if (!hasSafe || current->DistanceToEdge(Flat(place)) > INSIDE) {
+					safe = place;
+					hasSafe = true;
+				}
+				if (hideDistance && current->hide >= 0.0f) {
+					Distance::Hide(*current);
+				} else {
+					Distance::ShowAll();
+				}
+			}
+		}
+
+		static void Forget()
+		{
+			if (current) {
+				Distance::ShowAll();
+			}
+			current = nullptr;
+			hasSafe = false;
+		}
+
+		static inline float                            waited{ 0.0f };
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
+	// ---- Start ----
+
+	void LoadSettings()
+	{
+		const auto read = [](const char* a_key, std::int32_t a_default) {
+			return static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Areas", a_key, a_default, SETTINGS_FILE));
+		};
+		stopAtEdge = read("bStopAtEdge", 1) != 0;
+		hideDistance = read("bHideDistance", 1) != 0;
+		mapScale = static_cast<float>(std::clamp(read("iMapScale", 20), 1, 1000));
+		kmPerHour = static_cast<float>(std::clamp(read("iKmPerHour", 4), 1, 100));
+		REX::INFO("edges {}, distant objects {}, the map stands for a land {} times as large, {} km an hour", stopAtEdge ? "on" : "off", hideDistance ? "hidden" : "shown", mapScale, kmPerHour);
+	}
+
+	void LoadAreas()
+	{
+		std::ifstream file{ AREAS_FILE };
+		std::string   problem{ "it is missing" };
+		if (auto read = file ? Outline::Read(file, problem) : std::nullopt) {
+			areas = std::move(*read);
+		} else {
+			REX::ERROR("{}: {}, so there are no areas", AREAS_FILE, problem);
+		}
+		REX::INFO("{} areas", areas.size());
+	}
+
+	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+	{
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+		{
+			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
+				GameThread::AddTask("settings", LoadSettings);
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+	};
+
+	void Start()
+	{
+		LoadSettings();
+		LoadAreas();
+		prisma = PRISMA_UI_API::RequestPluginAPI<PRISMA_UI_API::IVPrismaUI11>();
+		if (!prisma) {
+			REX::INFO("PrismaUI is missing or older than this needs, so there is no travel map");
+		}
+		static MenuSink menuSink;
+		if (const auto ui = RE::UI::GetSingleton()) {
+			ui->RegisterSink(&menuSink);
+		}
+		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
+		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
+		REX::INFO("ready");
+	}
+
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		switch (a_message->type) {
+		case F4SE::MessagingInterface::kGameDataReady:
+			if (static bool started = false; a_message->data && !std::exchange(started, true)) {
+				Start();
+			}
+			break;
+		case F4SE::MessagingInterface::kPreLoadGame:
+			inGame = false;
+			if (prisma) {
+				Close();
+			}
+			break;
+		case F4SE::MessagingInterface::kPostLoadGame:
+		case F4SE::MessagingInterface::kNewGame:
+			journey.reset();
+			PlayerUpdate::Forget();
+			inGame = true;
+			EnsureView();
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+// F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
+F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
+{
+	a_info->infoVersion = F4SE::PluginInfo::kVersion;
+	a_info->name = "Areas";
+	a_info->version = 1;
+	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
+}
+
+F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
+{
+	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
+		return false;
+	}
+	Startup::Init(a_f4se);
+	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+	return true;
+}

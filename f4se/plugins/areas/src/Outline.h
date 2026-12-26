@@ -1,0 +1,153 @@
+#pragma once
+
+// Areas and their outlines, without the game, so they can be tested.
+
+#include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <cstdint>
+#include <istream>
+#include <limits>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace Outline
+{
+	struct Point
+	{
+		float x{ 0.0f };
+		float y{ 0.0f };
+	};
+
+	// Where the player can arrive: a map marker of the game.
+	struct Entry
+	{
+		std::uint32_t marker{ 0 };
+		std::string   name;
+	};
+
+	struct Area
+	{
+		std::string        name;
+		std::vector<Point> outline;
+		std::vector<Entry> entries;
+		float              hide{ -1.0f };  // distant buildings further than this from the outline are hidden, below 0 none
+
+		bool Contains(Point a_at) const
+		{
+			bool inside = false;
+			for (std::size_t i = 0, last = outline.size() - 1; i < outline.size(); last = i++) {
+				const auto& a = outline[i];
+				const auto& b = outline[last];
+				if ((a.y > a_at.y) != (b.y > a_at.y) && a_at.x < (b.x - a.x) * (a_at.y - a.y) / (b.y - a.y) + a.x) {
+					inside = !inside;
+				}
+			}
+			return inside;
+		}
+
+		// To the nearest edge, from either side.
+		float DistanceToEdge(Point a_at) const
+		{
+			float best = std::numeric_limits<float>::max();
+			for (std::size_t i = 0, last = outline.size() - 1; i < outline.size(); last = i++) {
+				const auto& a = outline[i];
+				const float dx = outline[last].x - a.x;
+				const float dy = outline[last].y - a.y;
+				const float length = dx * dx + dy * dy;
+				const float t = length > 0.0f ? std::clamp(((a_at.x - a.x) * dx + (a_at.y - a.y) * dy) / length, 0.0f, 1.0f) : 0.0f;
+				best = std::min(best, std::hypot(a.x + t * dx - a_at.x, a.y + t * dy - a_at.y));
+			}
+			return best;
+		}
+
+		// 0 inside.
+		float DistanceOutside(Point a_at) const { return Contains(a_at) ? 0.0f : DistanceToEdge(a_at); }
+
+		Point Middle() const
+		{
+			Point sum;
+			for (const auto& point : outline) {
+				sum.x += point.x / static_cast<float>(outline.size());
+				sum.y += point.y / static_cast<float>(outline.size());
+			}
+			return sum;
+		}
+	};
+
+	// Lines of "area <name>", "hide <distance>", "outline <x> <y> <x> <y> ..." and "entry <form ID> <name>".
+	// Nothing if a line can't be read, with the reason in a_problem.
+	inline std::optional<std::vector<Area>> Read(std::istream& a_file, std::string& a_problem)
+	{
+		std::vector<Area> areas;
+		std::string       line;
+		for (int number = 1; std::getline(a_file, line); ++number) {
+			std::string_view rest{ line };
+			const auto       word = [&rest]() {
+				const auto start = std::min(rest.find_first_not_of(" \t\r"), rest.size());
+				rest.remove_prefix(start);
+				const auto result = rest.substr(0, rest.find_first_of(" \t\r"));
+				rest.remove_prefix(result.size());
+				return result;
+			};
+			const auto text = [&rest]() {
+				const auto start = rest.find_first_not_of(" \t\r");
+				const auto end = rest.find_last_not_of(" \t\r");
+				return start == rest.npos ? std::string{} : std::string{ rest.substr(start, end - start + 1) };
+			};
+			const auto parse = [](std::string_view a_text, float& a_value) {
+				const auto end = a_text.data() + a_text.size();
+				const auto result = std::from_chars(a_text.data(), end, a_value);
+				return !a_text.empty() && result.ec == std::errc{} && result.ptr == end;
+			};
+			const auto key = word();
+			if (key.empty() || key.front() == '#') {
+				continue;
+			}
+			bool good = key == "area" || !areas.empty();
+			if (!good) {
+				// nothing can come before the first area
+			} else if (key == "area") {
+				areas.push_back({ .name = text() });
+				good = !areas.back().name.empty();
+			} else if (key == "hide") {
+				good = parse(word(), areas.back().hide);
+			} else if (key == "outline") {
+				while (good && !text().empty()) {
+					Point point;
+					good = parse(word(), point.x) && parse(word(), point.y);
+					areas.back().outline.push_back(point);
+				}
+			} else if (key == "entry") {
+				Entry      entry;
+				const auto form = word();
+				const auto result = std::from_chars(form.data(), form.data() + form.size(), entry.marker, 16);
+				entry.name = text();
+				good = result.ec == std::errc{} && result.ptr == form.data() + form.size() && !entry.name.empty();
+				areas.back().entries.push_back(entry);
+			} else {
+				good = false;
+			}
+			if (!good) {
+				a_problem = "line " + std::to_string(number) + " can't be read";
+				return std::nullopt;
+			}
+		}
+		for (const auto& area : areas) {
+			if (area.outline.size() < 3 || area.entries.empty()) {
+				a_problem = area.name + " needs an outline of three points or more, and an entry";
+				return std::nullopt;
+			}
+		}
+		return areas;
+	}
+
+	// Game hours on foot. The map stands for a land that is a_scale times as large.
+	inline float Hours(Point a_from, Point a_to, float a_scale, float a_kmPerHour)
+	{
+		constexpr float UNITS_PER_KM{ 70000.0f };
+		return std::hypot(a_to.x - a_from.x, a_to.y - a_from.y) / UNITS_PER_KM * a_scale / a_kmPerHour;
+	}
+}

@@ -1,0 +1,50 @@
+#include "Outline.h"
+
+#include <cstdio>
+#include <fstream>
+#include <sstream>
+
+using namespace Outline;
+
+namespace
+{
+	int failures = 0;
+
+	void Check(bool a_ok, const char* a_what)
+	{
+		if (!a_ok) {
+			std::printf("FAILED: %s\n", a_what);
+			++failures;
+		}
+	}
+
+	std::optional<std::vector<Area>> From(const char* a_text)
+	{
+		std::istringstream file{ a_text };
+		std::string        problem;
+		return Read(file, problem);
+	}
+}
+
+int main()
+{
+	// An L, so that a point can be between its arms.
+	const auto areas = From("# comment\narea Test Place\r\nhide 500\noutline 0 0 100 0 100 40\noutline 40 40 40 100 0 100\nentry 1F South Road\n");
+	Check(areas && areas->size() == 1, "one area");
+	if (areas) {
+		const auto& area = areas->front();
+		Check(area.name == "Test Place" && area.hide == 500.0f && area.outline.size() == 6, "name, hide and both outline lines");
+		Check(area.entries.size() == 1 && area.entries[0].marker == 0x1F && area.entries[0].name == "South Road", "the entry");
+		Check(area.Contains({ 20, 80 }) && area.Contains({ 80, 20 }), "inside both arms");
+		Check(!area.Contains({ 80, 80 }) && !area.Contains({ -1, 20 }) && !area.Contains({ 20, 101 }), "outside");
+		Check(std::abs(area.DistanceToEdge({ 20, 80 }) - 20.0f) < 0.01f, "distance from inside");
+		Check(area.DistanceOutside({ 20, 80 }) == 0.0f && std::abs(area.DistanceOutside({ -30, 50 }) - 30.0f) < 0.01f, "distance from outside");
+		Check(std::abs(area.DistanceOutside({ 103, -4 }) - 5.0f) < 0.01f, "distance to a corner");
+	}
+	Check(!From("hide 5\n") && !From("area A\noutline 0 0 1\nentry 1 B\n") && !From("area A\noutline 0 0 1 1\nentry 1 B\n") &&
+			  !From("area A\noutline 0 0 1 1 1 0\n") && !From("area A\nnonsense\n") && !From("area A\noutline 0 0 1 1 1 0\nentry xyz B\n"),
+		"broken files are refused");
+	Check(std::abs(Hours({ 0, 0 }, { 70000, 0 }, 20.0f, 4.0f) - 5.0f) < 0.001f, "a kilometer is five hours");
+	std::printf(failures ? "%d failed\n" : "all passed\n", failures);
+	return failures != 0;
+}

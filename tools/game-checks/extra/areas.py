@@ -1,0 +1,141 @@
+"""The areas prototype (plugins/areas): the view out of Sanctuary, and walking out of it onto the travel map.
+
+python check.py --file extra/areas.py ...   (needs PrismaUI, so without --no-ui)
+
+Set AREAS_PICTURES to a folder to keep pictures."""
+import contextlib
+import ctypes
+import os
+import re
+import time
+from pathlib import Path
+
+from checks import Wrong, check
+from session import CantTell
+
+ENTER, ESCAPE, DOWN = 13, 27, 40
+CLEAR = "Fallout4.esm", "02B52A"
+# x, y, height and heading. The same places as tools/areas/before.json, which shows them without the plugin.
+VIEWS = {"street": (-80768, 88175, 7740, 135), "vault-111": (-89272, 91369, 8925, 135), "hilltop": (-92276, 86260, 9436, 137), "bridge": (-76500, 85200, 7260, 130)}
+ROAD = (-75090, 82362, 7510, 151)       # 700 units inside the edge, facing out
+swap = {"steps": 3}
+
+
+@contextlib.contextmanager
+def no_steps(game, kit):
+    swap["steps"] = 0
+    try:
+        yield
+    finally:
+        swap["steps"] = 3
+
+
+def pid(game):
+    slot = str(game.slots.slot(game.claim, game.copy))
+    with game.slots.state() as (state, _):
+        return state["games"][slot]["process"][0]
+
+
+def window():
+    import pictures     # late: it brings checks of its own along
+    return pictures
+
+
+def picture(game, name):
+    if folder := os.environ.get("AREAS_PICTURES"):
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        image = window().take(pid(game))
+        image.convert("RGB").save(Path(folder) / f"{name}.jpg", quality=88)
+
+
+def key(game, code):
+    """A key for our page. !press doesn't reach PrismaUI."""
+    user, handle = ctypes.WinDLL("user32"), window().window_of(pid(game))
+    user.PostMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
+    scan = user.MapVirtualKeyW(code, 0) << 16 | (1 << 24 if code in (37, 38, 39, 40) else 0)
+    user.PostMessageW(handle, 0x100, code, 1 | scan)
+    time.sleep(0.06)
+    user.PostMessageW(handle, 0x101, code, 1 | scan | 0xC0000000)
+    time.sleep(0.3)
+
+
+def said(game, pattern, since=0):
+    return re.findall(pattern, (game.log("Areas") or "")[since:])
+
+
+def length(game):
+    return len(game.log("Areas") or "")
+
+
+def wait_for(game, pattern, since, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if found := said(game, pattern, since):
+            return found[-1]
+        time.sleep(1)
+    return None
+
+
+def go(game, cell):
+    since = length(game)
+    game.run("tgm", f"coc {cell}")
+    if not wait_for(game, r"the player is in Sanctuary", since, 90):
+        raise CantTell(f"the player didn't get to {cell}, or the plugin didn't notice")
+    game.run("!wait 4", f"fw {game.form(*CLEAR)}", "set gamehour to 12", "!wait 2")
+
+
+def stand(game, place):
+    x, y, z, heading = place
+    game.run("tcl", f"player.setpos x {x}", f"player.setpos y {y}", f"player.setpos z {z}", "tcl", "player.setangle x 0", f"player.setangle z {heading}", "!wait 5")
+
+
+@check("areas-view", group="areas", left="Whether the view out of Sanctuary looks like open country.")
+def view(game, kit):
+    go(game, "SanctuaryExt")
+    game.run("tm")
+    try:
+        for name, place in VIEWS.items():
+            stand(game, place)
+            picture(game, name)
+    finally:
+        game.run("tm")
+    found = said(game, r"(\d+) of (\d+) blocks of distant objects are hidden")
+    if not found or int(found[-1][0]) == 0:
+        raise Wrong("Nothing in the distance was hidden.")
+    return f"{found[-1][0]} of {found[-1][1]} blocks of distant objects are hidden."
+
+
+@check("areas-travel", group="areas", fault=no_steps, last=True, left="Whether the travel map looks right.")
+def travel(game, kit):
+    if not said(game, "the player is in Sanctuary"):
+        go(game, "SanctuaryExt")
+    stand(game, ROAD)
+    since = length(game)
+    if swap["steps"]:
+        game.run(f"!press Forward {swap['steps']}")
+    if not wait_for(game, "travel map opened", since, 12):
+        raise Wrong("Walking over the edge didn't open the travel map.")
+    time.sleep(2)
+    picture(game, "travel-map")
+    key(game, ESCAPE)
+    if not wait_for(game, "travel map closed", since, 5):
+        raise Wrong("Escape didn't close the travel map.")
+    back = game.state()["place"]
+    stand(game, ROAD)
+    since = length(game)
+    game.run(f"!press Forward {swap['steps']}")
+    if not wait_for(game, "travel map opened", since, 12):
+        raise Wrong("The travel map opened only once.")
+    time.sleep(2)
+    key(game, ENTER)
+    arrived = wait_for(game, r"arrived in Diamond City: (.*)", since, 120)
+    if not arrived:
+        raise Wrong("The player didn't arrive in the Diamond City area.")
+    game.run("!wait 4")
+    hour = game.number("getglobalvalue gamehour")
+    game.run("tm")
+    for heading in (0, 90, 180, 270):
+        game.run("player.setangle x 0", f"player.setangle z {heading}", "!wait 1")
+        picture(game, f"diamond-city-{heading:03}")
+    game.run("tm")
+    return f"The edge opens the map and puts the player back at {back[0]:.0f} {back[1]:.0f}. Arrived at {game.state()['place']}, {arrived}, it is now {hour:.1f}."
