@@ -77,7 +77,8 @@ namespace Attachments
 		}
 
 		// The parts the gun is made with, if it is built without any choice.
-		bool IsStandard(const RE::TESObjectWEAP& a_gun, const Mod& a_mod)
+		template <class F>
+		bool AnyStandard(const RE::TESObjectWEAP& a_gun, F a_test)
 		{
 			for (const auto item : a_gun.objectTemplate.items) {
 				if (!item || !item->isDefault) {
@@ -86,12 +87,22 @@ namespace Attachments
 				RE::BGSMod::Container::Data data{};
 				item->GetData(&data);
 				for (std::uint32_t i = 0; data.attachments && i < data.attachmentCount; ++i) {
-					if (data.attachments[i].mod == &a_mod) {
+					if (data.attachments[i].mod && a_test(*data.attachments[i].mod)) {
 						return true;
 					}
 				}
 			}
 			return false;
+		}
+
+		bool IsStandard(const RE::TESObjectWEAP& a_gun, const Mod& a_mod)
+		{
+			return AnyStandard(a_gun, [&](const Mod& a_part) { return &a_part == &a_mod; });
+		}
+
+		bool HasStandard(const RE::TESObjectWEAP& a_gun, std::uint16_t a_point)
+		{
+			return AnyStandard(a_gun, [&](const Mod& a_part) { return a_part.attachPoint.keywordIndex == a_point; });
 		}
 
 		enum class Cost
@@ -184,9 +195,11 @@ namespace Attachments
 				return {};
 			}
 			const auto instead = EmptyPart(a_gun, a_extra, a_now.attachPoint.keywordIndex, &a_now);
-			// Without a sight a gun can't be aimed, and without a magazine it holds nothing.
+			// Without a sight a gun can't be aimed, and without a magazine it holds nothing. A gun that is made with a part
+			// there would have a gap, so its part has to go back on instead.
 			const auto kind = KindOf(a_now);
-			return { instead || kind == Kind::kMuzzle || kind == Kind::kRail, instead };
+			const bool gap = (kind != Kind::kMuzzle && kind != Kind::kRail) || HasStandard(a_gun, a_now.attachPoint.keywordIndex);
+			return { instead || !gap, instead };
 		}
 
 		// Parts that would go with the old one and can't be given back.

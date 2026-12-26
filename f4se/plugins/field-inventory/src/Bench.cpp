@@ -5,8 +5,7 @@
 #include "Json.h"
 #include "Models.h"
 
-#include <GameThread.h>
-
+#include <atomic>
 #include <charconv>
 
 // The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
@@ -22,12 +21,13 @@ namespace Bench
 		constexpr const char* INI_FILE{ ".\\Data\\F4SE\\Plugins\\FieldInventory.ini" };
 		constexpr const char* PAGE{ "FieldInventory/bench.html" };
 		constexpr const char* MENU{ "ExamineMenu" };
-		constexpr int         MAX_TRIES{ 120 };
+		constexpr int         MAX_TRIES{ 600 };
 
 		PRISMA_UI_API::IVPrismaUI11* prisma{ nullptr };
 		PrismaView                   view{ 0 };
 		bool                         pageReady{ false };
 		bool                         open{ false };
+		std::atomic<int>             tries{ 0 };  // how often to look again whether the menu is ready
 		bool                         described{ false };  // the menu's fields are in the log
 
 		Scaleform::Ptr<RE::ExamineMenu> Menu()
@@ -263,7 +263,6 @@ namespace Bench
 		// "gun 3", "slot 2", "mod 4", "revert", "tag", "build", "state", "own" or "close"
 		void OnBench(const char* a_text, void*)
 		{
-			GameThread::Check("bench");
 			const auto menu = Menu();
 			if (!open || !menu || !a_text) {
 				return;
@@ -324,21 +323,20 @@ namespace Bench
 			REX::INFO("bench: page ready");
 		}
 
-		// The menu fills its lists a little after it opens.
-		void Open(int a_tries)
+		// The menu fills its lists a little after it opens, so this runs every frame until it has.
+		void Open()
 		{
 			const auto menu = Menu();
-			if (open || !menu) {
+			if (open || !menu || tries <= 0) {
 				return;
 			}
 			if (!menu->initialized || !Member(Member(menu->menuObj, "InventoryListObject"), "entryList").IsArray()) {
-				if (a_tries < MAX_TRIES) {
-					GameThread::AddTask("bench waits", [a_tries]() { Open(a_tries + 1); });
-				} else {
+				if (--tries == 0) {
 					REX::WARN("bench: the game's menu didn't get ready, so it stays");
 				}
 				return;
 			}
+			const auto waited = MAX_TRIES - tries.exchange(0);
 			if (!IsWeaponBench(*menu) || !pageReady || !prisma->IsValid(view) || prisma->IsAnyPanelVisible(view)) {
 				REX::INFO("bench: the game's own menu stays");
 				return;
@@ -351,7 +349,7 @@ namespace Bench
 			}
 			prisma->SuppressVanillaMenu(MENU, true);
 			open = true;
-			REX::INFO("bench: opened after {} tries", a_tries);
+			REX::INFO("bench: opened after {} frames", waited);
 			Send();
 		}
 	}
@@ -381,17 +379,25 @@ namespace Bench
 		prisma->Hide(view);
 	}
 
+	void Update()
+	{
+		if (tries > 0) {
+			F4SE::GetTaskInterface()->AddTask(Open);
+		}
+	}
+
 	void MenuOpened()
 	{
 		if (prisma) {
-			GameThread::AddTask("bench opens", []() { Open(0); });
+			tries = MAX_TRIES;
 		}
 	}
 
 	void MenuClosed()
 	{
 		if (prisma) {
-			GameThread::AddTask("bench closes", Hide);
+			tries = 0;
+			F4SE::GetTaskInterface()->AddTask(Hide);
 		}
 	}
 }

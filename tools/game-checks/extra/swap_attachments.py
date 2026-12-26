@@ -70,6 +70,8 @@ def page(game):
 def choose(game, part, picture=None):
     """Opens the page for the gun in hand, goes to a part, or with None to the first Take off, and presses E."""
     tools = rig()
+    if deaf["on"]:
+        picture = None          # the pictures of the real swap have the same names
     since = len(game.log("FieldInventory") or "")
     with tools.panel(game):
         tools.keys(game, A)
@@ -91,7 +93,8 @@ def choose(game, part, picture=None):
             tools.picture(game, picture + "-after")
     game.run("!wait 2")
     said = game.log("FieldInventory")[since:]
-    if "slot 0 emptied" in said:
+    # Opening the panel also empties the slot of a gun that an earlier check took away. Only what comes after the swap counts.
+    if re.search(r"\bfit [0-9A-F]{8} on .*slot 0 emptied", said, re.DOTALL):
         raise Wrong("The gun lost its weapon slot.")
     return game.state()["gun"]
 
