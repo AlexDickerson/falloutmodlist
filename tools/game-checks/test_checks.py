@@ -71,7 +71,7 @@ class FakeSlots:
 
     def game_state(self):
         gun = self.gun and {"id": self.gun, "loaded": self.loaded, "capacity": 30, "carried": self.items.get(self.ammo(), 0)}
-        return json.dumps({"time": self.time, "paused": len(self.menus) > 1, "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
+        return json.dumps({"time": self.time, "paused": bool(set(self.menus) - {"HUDMenu", "PowerArmorHUDMenu"}), "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
                            "carry_weight": 100 + 30 * self.av["strength"] + self.av["carryweight"], "drawn": True, "gun_state": 0, "place": self.place, "gun": self.gun and gun})
 
     # In this game, a gun is known by the last six digits of its number.

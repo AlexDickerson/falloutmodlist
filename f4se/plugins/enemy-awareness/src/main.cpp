@@ -1,4 +1,5 @@
 #include "Awareness.h"
+#include "Flashlight.h"
 #include "Game.h"
 #include "Orders.h"
 #include "Search.h"
@@ -1076,6 +1077,7 @@ namespace
 			}
 			movement.Update(cell && cell->IsInterior(), sought, Squads::IsChecking(), Squads::IsRetreating());
 			Tick(*a_player);
+			Flashlight::Update(*a_player, RE::AITimer::fTimer());
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -1152,6 +1154,7 @@ namespace
 		bodies.alarm = bodyAlarm;
 		movement.SetBodyDistance(on && bodyAlarm ? std::optional{ Bodies::SIGHT * UNITS_PER_METER } : std::nullopt);
 		REX::INFO("raise the alarm over a friend's body: {}, from {} m", bodyAlarm, Bodies::SIGHT);
+		Flashlight::Set({ ReadNumber("bFlashlightBright", 1.0f, 0.0f, 1.0f) != 0.0f, ReadNumber("bFlashlightNoticed", 1.0f, 0.0f, 1.0f) != 0.0f });
 		const bool  retreat = ReadNumber("bRetreat", 1.0f, 0.0f, 1.0f) != 0.0f;
 		const float retreatShare = ReadNumber("fRetreatPercent", 100.0f, 0.0f, 100.0f);
 		REX::INFO("the last two go back to friends: {}, in {}% of fights", retreat, retreatShare);
@@ -1189,6 +1192,7 @@ namespace
 		}
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
 		Orders::Install();
+		Flashlight::Install();
 		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 	}
 
@@ -1222,7 +1226,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 43;
+	a_info->version = 44;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
@@ -1231,7 +1235,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 320 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 384 });
 	if (!InstallAll()) {
 		REX::ERROR("this Fallout4.exe is not laid out as expected, or another plugin changed it, so nothing was changed");
 		return true;
