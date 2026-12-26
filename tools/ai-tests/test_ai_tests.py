@@ -368,6 +368,26 @@ def test_vanish(rec):
     assert goals({1: ways[1]}, clock="12:20:00.000") == ["NOT YET"] * 2
 
 
+def test_two_groups(rec):
+    steps = [(0, "place"), (2, "until reached"), (2.6, "noise 100")]
+
+    rec.run("two-groups", 84, steps, log=[(1.8, 7, "detects the player")],
+            flags=lambda e, t: "C" if (e in (1, 3) and 3 < t < 20) or (e >= 7 and t > 1.8) else "")
+    assert rec.judge() == ["PASS"] * 2
+
+
+def test_two_groups_the_hearers_search_on(rec):
+    rec.run("two-groups", 84, [(0, "place"), (2.6, "noise 100")], log=[(1.8, 7, "detects the player")],
+            flags=lambda e, t: "C" if (e == 1 and t > 3) or (e >= 7 and 1.8 < t < 40) else "")
+    assert rec.judge() == ["FAIL"] * 2
+
+
+def test_two_groups_found_again_does_not_count(rec):
+    rec.run("two-groups", 84, [(0, "place"), (2.6, "noise 100")], log=[(1.8, 7, "detects the player"), (30, 3, "detects the player")],
+            flags=lambda e, t: "C" if e in (1, 7) and t > 3 else "")
+    assert rec.judge() == ["NO RESULT"] * 2
+
+
 def test_quiet_kill(rec):
     doors = {0: (24, 5.5), 2: (15.5, 4.5), 3: (12, 11.5), 4: (18, 11.5), 5: (27, 11.5), 6: (28, 10)}
     ways = {e: walk((14, *SPOTS[e][1:3]), (20, *at)) for e, at in doors.items()}
