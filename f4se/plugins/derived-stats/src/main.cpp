@@ -1,6 +1,7 @@
 #include "Rules.h"
 
 #include <DerivedStatsAPI.h>
+#include <GameThread.h>
 #include <Startup.h>
 
 // How 1.10.163 works out these stats, read from a disassembly of Fallout4.exe:
@@ -417,6 +418,7 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_seconds)
 		{
 			original(a_player, a_seconds);
+			GameThread::Check("player update");
 			const auto current = rules.load();
 			const auto values = RE::ActorValue::GetSingleton();
 			if (current && values && !a_player->IsDead(false)) {
@@ -434,7 +436,7 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
 			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
-				F4SE::GetTaskInterface()->AddTask([] {
+				GameThread::AddTask("settings", [] {
 					LoadSettings();
 					Recalculate();
 				});

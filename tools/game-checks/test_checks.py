@@ -484,3 +484,13 @@ def test_several_files_at_once(my_file):
     extra = check.Path(check.__file__).parent / "extra"
     for name in ("parts_and_reloads", "auto_reload", "burst", "switch_after_shot", "gear_range", "reload_key"):
         assert check.load_file(extra / f"{name}.py")
+
+
+def test_tells_the_view_what_a_claim_is_doing(tmp_path):
+    slots = FakeSlots(tmp_path)
+    file = slots.folder / "steps" / "c1.json"
+    check.tell(slots, "c1", "health-500", {"util-load": {"state": "passed"}}, 5, False, "abcd1234")
+    assert json.loads(file.read_text()) == {"doing": "health-500", "counts": {"passed": 1, "partly": 0, "failed": 0, "unknown": 0}, "of": 5, "shared": False, "build": "abcd1234"}
+    slots.folder = tmp_path / "logs.txt"
+    slots.folder.write_text("not a folder")
+    check.tell(slots, "c1", "", {}, 5, False, "abcd1234")      # a check goes on without it

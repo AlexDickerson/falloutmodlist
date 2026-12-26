@@ -66,6 +66,15 @@ Such a copy has its own overwrite folder, saves, game INIs, and F4SE and MCM set
 - **For Alex:** `Stop game tests.cmd` ends all tests and keeps new ones away for 10 minutes. Use it before playing if a test is running: Mod Organizer runs only once, so the game would otherwise start with the test profile.
 - Each `run` writes `installed.json`, with the MD5 of every plugin and DLL in the profile, and prints a short version of it. Compare two results only if these are equal.
 
+## The view for Alex
+
+`watch.py` shows what each copy is testing and how far it is, who waits, and what finished. `python watch.py` prints it once. With `--issue owner/repo/number` it keeps the text of that GitHub issue current through the `gh` that is signed in, so it can be read on a phone. The issue must be in a private repo.
+
+- It only reads, and never takes the lock. It writes `watch.json` (what it saw and what finished) and `watch.log` (errors) next to `state.json`.
+- The title and purpose are what a thread gave with `--as` and `--for`, so write them for a person.
+- Plans show their run from the copy's recording. `check.py` writes the check it is at to `steps/<claim>.json`. Games that the holder of the whole PC starts past this tool show only if they record a plan.
+- It doesn't know the order of the next installs, and it can't judge a plan: "played all 4 runs" says nothing about what the runs showed.
+
 ## How it works
 
 Mod Organizer runs only once and gives its files only to programs that it started. So the first test starts it with a small host, `game.py host`, and the host starts copies for every thread, one at a time. It closes after a minute without work, and Mod Organizer's selected profile is put back.
