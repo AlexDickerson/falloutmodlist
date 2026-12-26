@@ -1,6 +1,9 @@
 """Starts a program with its own mod list, without Mod Organizer. See "A list of your own" in README.md.
 
-python own_list.py <spec.json> <empty folder for this copy> -- <program> [arguments]
+python own_list.py <spec.json> <new folder for this copy> -- <program> [arguments]
+
+The spec has base (Mod Organizer's folder), game, profile, usvfs (usvfs_x64.dll) and changes, see compose().
+For tests of the game use `game.py claim --list` instead.
 
 It uses usvfs, the library with which Mod Organizer shows mods to the game, but gives each copy a file system of its own.
 So copies with different lists run side by side, and Mod Organizer can stay closed.
@@ -19,8 +22,9 @@ from pathlib import Path
 from pc import PC
 
 PLUGINS = (".esp", ".esl", ".esm")
-SETTINGS = ("F4SE", "MCM", "CellOffsetCache")   # what the game changes in Mod Organizer's overwrite folder; each copy gets its own
-KEYS = {"replace", "add", "without", "plugins_after"}
+OVERWRITE = ("F4SE", "MCM", "CellOffsetCache")  # what the game changes in Mod Organizer's overwrite folder; each copy gets its own
+SETTINGS = (".ini", ".mem", ".toml", ".json")   # and of these kinds in F4SE and MCM of a mod, because a game that saves its settings writes to the mod
+KEYS = {"replace", "add", "without", "plugins_after", "ini"}
 
 
 class BadSpec(Exception):
@@ -40,12 +44,15 @@ def compose(base, profile, spec):
     """Folders from lowest to highest priority, and the text of plugins.txt.
 
     spec: replace {mod name: folder}, add [folders, the last one wins], without [mod names],
-    plugins_after {new plugin: installed plugin}; other new plugins go to the end of the load order."""
+    plugins_after {new plugin: installed plugin}; other new plugins go to the end of the load order.
+    ini {file such as fallout4prefs.ini: {section: {setting: value}}} is for prepare()."""
     if unknown := spec.keys() - KEYS:
         raise BadSpec(f"unknown in the spec: {', '.join(sorted(unknown))}")
     base, profile = Path(base), Path(profile)
     mods = enabled((profile / "modlist.txt").read_text(encoding="utf-8-sig"))
     replace, without = spec.get("replace", {}), set(spec.get("without", []))
+    if missing := [f for f in spec.get("ini", {}) if not (profile / f).is_file() or Path(f).suffix.lower() != ".ini"]:
+        raise BadSpec(f"no such .ini file in the profile: {', '.join(missing)}")
     if missing := (replace.keys() | without) - set(mods):
         raise BadSpec(f"not switched on in this profile: {', '.join(sorted(missing))}")
     added = [Path(f) for f in spec.get("add", [])]
@@ -81,13 +88,52 @@ def compose(base, profile, spec):
 
 def version(base_version, spec):
     """A number for the installed list plus the changes of the spec, down to the content of every changed file."""
-    parts = [base_version, json.dumps({k: v for k, v in spec.items() if k in ("without", "plugins_after")}, sort_keys=True)]
+    parts = [base_version, json.dumps({k: v for k, v in spec.items() if k in ("without", "plugins_after", "ini")}, sort_keys=True)]
     for name, folder in [*sorted(spec.get("replace", {}).items()), *(("", f) for f in spec.get("add", []))]:
         parts.append(name)
         for file in sorted(f for f in Path(folder).rglob("*") if f.is_file()):
             with open(file, "rb") as f:
                 parts.append(f"{file.relative_to(folder).as_posix().lower()} {hashlib.file_digest(f, 'md5').hexdigest()}")
     return hashlib.md5("\n".join(parts).encode()).hexdigest()[:8]
+
+
+def with_values(text, values):
+    """The text of an .ini file with other values: {section: {setting: value}}."""
+    lines, section, left = [], None, {s.lower(): {k.lower(): (k, v) for k, v in found.items()} for s, found in values.items()}
+
+    def rest():
+        lines.extend(f"{k}={v}" for k, v in left.pop(section, {}).values())
+    for line in text.splitlines():
+        if line.strip().startswith("["):
+            rest()
+            section = line.strip()[1:].split("]")[0].lower()
+        name = line.split("=")[0].strip().lower()
+        if "=" in line and name in left.get(section, {}):
+            k, v = left[section].pop(name)
+            line = f"{k}={v}"
+        lines.append(line)
+    rest()
+    for title in values:
+        if section := title.lower() if title.lower() in left else None:
+            lines.append(f"[{title}]")
+            rest()
+    return "\r\n".join(lines) + "\r\n"
+
+
+def own_settings(layers, own):
+    """Copies the settings files that win. The names in own keep the spelling of the first mod that has them."""
+    spelled, winners = {}, {}
+    for layer in layers:
+        for top in ("F4SE", "MCM"):
+            for folder, _, files in os.walk(layer / top):
+                for file in files:
+                    if file.lower().endswith(SETTINGS):
+                        source = Path(folder) / file
+                        name = source.relative_to(layer).as_posix()
+                        winners[spelled.setdefault(name.lower(), name)] = source
+    for name, source in winners.items():
+        (own / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, own / name)     # without a write protection that the source may have
 
 
 def prepare(base, profile, spec, folder, game, documents, appdata):
@@ -101,10 +147,14 @@ def prepare(base, profile, spec, folder, game, documents, appdata):
         if file.suffix.lower() in (".ini", ".txt"):
             shutil.copy2(file, own_profile)
     (own_profile / "plugins.txt").write_text(plugins, encoding="utf-8", newline="")
+    for name, values in spec.get("ini", {}).items():
+        text = (profile / name).read_text(encoding="cp1252")
+        (own_profile / (profile / name).name).write_text(with_values(text, values), encoding="cp1252", newline="")
     (own_profile / "saves").mkdir()
-    for name in SETTINGS:
+    own_settings(layers, own)
+    for name in OVERWRITE:
         if (base / "overwrite" / name).is_dir():
-            shutil.copytree(base / "overwrite" / name, own / name)
+            shutil.copytree(base / "overwrite" / name, own / name, dirs_exist_ok=True)
     data = game / "Data"
     links = [(f, data, False) for f in [*layers, base / "overwrite"] if f.is_dir()]
     links += [(f / "Root", game, False) for f in layers if (f / "Root").is_dir()]
@@ -201,10 +251,19 @@ def child_of(parent, name, seconds=10):
     raise OSError(f"{name} didn't start")
 
 
-def main(argv):
-    split = argv.index("--")
-    (spec_file, folder), command = argv[:split], argv[split + 1:]
-    whole = json.loads(Path(spec_file).read_text(encoding="utf-8"))
+def end(pids):
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.TerminateProcess.argtypes, kernel.CloseHandle.argtypes = [wintypes.HANDLE, wintypes.UINT], [wintypes.HANDLE]
+    for pid in pids:
+        if handle := kernel.OpenProcess(1, False, pid):     # PROCESS_TERMINATE
+            kernel.TerminateProcess(handle, 1)
+            kernel.CloseHandle(handle)
+
+
+def run(whole, folder, command, each=lambda: None):
+    """Starts the program and stays until everything in the file system has ended, because that ends with this process.
+    Calls `each` every five seconds. Writes started.json with the program's pid once it runs."""
     base, game, folder = Path(whole["base"]), Path(whole["game"]), Path(folder)
     links = prepare(base, base / "profiles" / whole["profile"], whole["changes"], folder, game, documents_folder(),
                     Path(os.environ["LOCALAPPDATA"]) / "Fallout4")
@@ -213,24 +272,41 @@ def main(argv):
     for link in links:
         system.link(*link)
     linked = time.monotonic() - began
-    program = Path(command[0])
-    if program.is_file():
-        pid, handle = system.start(command, game)
-    else:       # only a mod brings it, so only a program inside sees it
-        shell, handle = system.start(["cmd.exe", "/c", program.name, *command[1:]], game)
-        pid = child_of(shell, program.stem)
-    temp = folder / "started.tmp"
-    temp.write_text(json.dumps({"pid": pid, "links": len(links), "seconds": round(linked, 1)}), encoding="utf-8")
-    os.replace(temp, folder / "started.json")
-    # The file system goes when this process ends. A program is missing from the list until it has loaded usvfs, so first
-    # wait for the program itself, then for what it started. Only a list that stays empty counts.
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
-    kernel.WaitForSingleObject(handle, 0xFFFFFFFF)
-    empty = 0
-    while empty < 5:
-        empty = 0 if [p for p in system.processes() if p != os.getpid()] else empty + 1
-        time.sleep(1)
+
+    def inside():
+        return [p for p in system.processes() if p != os.getpid()]
+    try:
+        if Path(command[0]).name.lower() == "f4se_loader.exe":
+            # Often only a mod brings it, and only a program inside sees that. It takes the mod's folder for its own and would look
+            # for the game there. And unless it waits, it ends at once, and then nobody can tell whose game that is.
+            command = ["cmd.exe", "/c", ".\\f4se_loader.exe", *command[1:], "-waitforclose", "-altexe", str(game / "Fallout4.exe")]
+            shell, handle = system.start(command, game)
+            pid = child_of(shell, "f4se_loader")
+        else:
+            pid, handle = system.start(command, game)
+        temp = folder / "started.tmp"
+        temp.write_text(json.dumps({"pid": pid, "links": len(links), "seconds": round(linked, 1)}), encoding="utf-8")
+        os.replace(temp, folder / "started.json")
+        # A program is missing from the list until it has loaded usvfs, so the first one counts by itself, and only a
+        # list that stays empty says that all have ended.
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        empty = seconds = 0
+        while empty < 5:
+            empty = 0 if kernel.WaitForSingleObject(handle, 0) or inside() else empty + 1
+            time.sleep(1)
+            seconds += 1
+            if seconds % 5 == 0:
+                each()
+    except BaseException:
+        end(inside())       # or a game would stay behind that nobody watches
+        raise
+
+
+def main(argv):
+    split = argv.index("--")
+    (spec, folder), command = argv[:split], argv[split + 1:]
+    run(json.loads(Path(spec).read_text(encoding="utf-8")), folder, command)
 
 
 if __name__ == "__main__":

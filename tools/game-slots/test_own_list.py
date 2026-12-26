@@ -1,6 +1,6 @@
 import pytest
 
-from own_list import BadSpec, compose, prepare, version
+from own_list import BadSpec, compose, prepare, version, with_values
 
 
 @pytest.fixture
@@ -55,7 +55,7 @@ def test_a_replaced_mod_keeps_its_place_and_its_plugin(base, new):
     assert lines(base, {"replace": {"Guns": str(new)}}) == (["F4SE", "new", "Rig"], ["*Guns.esp", "*Rig.esp"])
 
 
-@pytest.mark.parametrize("spec", [{"without": ["Off"]}, {"replace": {"Nothing": "x"}}, {"add": ["/no/such/folder"]}, {"adds": []}])
+@pytest.mark.parametrize("spec", [{"without": ["Off"]}, {"replace": {"Nothing": "x"}}, {"add": ["/no/such/folder"]}, {"adds": []}, {"ini": {"other.ini": {}}}])
 def test_a_spec_that_cannot_work_is_refused(base, spec):
     with pytest.raises(BadSpec):
         compose(base, base / "profiles" / "Tests", spec)
@@ -78,3 +78,27 @@ def test_a_copy_gets_its_own_settings_and_saves(base, tmp_path):
     assert to_data == ["F4SE", "Guns", "Rig", "overwrite", "overwrite"]
     assert (base / "mods" / "F4SE" / "Root", tmp_path / "game", False) in links
     assert (folder / "profile" / "fallout4.ini", tmp_path / "documents" / "fallout4.ini", False) in links
+
+
+def test_a_copy_gets_its_own_settings_files_of_the_mods(base, tmp_path):
+    for mod, text in ("Guns", "loses"), ("Rig", "wins"):
+        (base / "mods" / mod / "F4SE" / "Plugins").mkdir(parents=True)
+        (base / "mods" / mod / "F4SE" / "Plugins" / ("a.ini" if mod == "Rig" else "A.ini")).write_text(text)
+        (base / "mods" / mod / "F4SE" / "Plugins" / "a.dll").write_text(text)
+    prepare(base, base / "profiles" / "Tests", {}, tmp_path / "copy", tmp_path / "game", tmp_path, tmp_path)
+    own = tmp_path / "copy" / "overwrite" / "F4SE" / "Plugins"
+    assert [f.name for f in own.iterdir()] == ["A.ini"] and (own / "A.ini").read_text() == "wins"
+
+
+def test_ini_values_change_or_are_added():
+    text = "[Display]\niSize W=1280\nbFull=1\n[Audio]\nx=1\n"
+    new = with_values(text, {"display": {"isize w": 640, "iShadow": 512}, "New": {"a": 1}})
+    assert new.splitlines() == ["[Display]", "isize w=640", "bFull=1", "iShadow=512", "[Audio]", "x=1", "[New]", "a=1"]
+
+
+def test_ini_values_reach_only_the_copy(base, tmp_path):
+    spec = {"ini": {"fallout4.ini": {"General": {"a": 1}}}}
+    prepare(base, base / "profiles" / "Tests", spec, tmp_path / "copy", tmp_path / "game", tmp_path, tmp_path)
+    assert (tmp_path / "copy" / "profile" / "fallout4.ini").read_text().split() == ["[General]", "a=1"]
+    assert (base / "profiles" / "Tests" / "fallout4.ini").read_text() == "[General]\n"
+    assert version("abc", spec) != version("abc", {})
