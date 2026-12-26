@@ -286,7 +286,14 @@ def test_the_extra_files_load(my_file):
     before = list(checks.CHECKS)
     for file in (check.Path(check.__file__).parent / "extra").glob("*.py"):
         assert check.load_file(file)
-        checks.CHECKS[:] = before       # some of them import another one
+        checks.CHECKS[:] = before
+
+
+def test_a_file_that_borrows_from_another(my_file):
+    extra = check.Path(check.__file__).parent / "extra"
+    assert check.load_file(extra / "power_armor_reloads.py") == ["tac-reload-pa-big"]
+    assert "small-guns-in-power-armor" in check.load_file(extra / "power_armor_guns.py")
+    assert "tac-reload-mp5" in check.load_file(extra / "parts_and_reloads.py")
 
 
 def test_the_series_of_pictures(my_file):
