@@ -106,7 +106,9 @@ def closest(plan, real):
 
 
 def reached(mark, tracks):
-    """The first second at which enough living enemies are where the mark wants them, or None."""
+    """The first second at which enough living enemies are where the mark wants them, or None. The trace shows a death a
+    moment late, so whoever is dead after one second never counts."""
+    tracks = {name: rows for name, rows in tracks.items() if not any("D" in f for t, _, _, f in rows if t <= 1)}
     times = sorted({t for rows in tracks.values() for t, *_ in rows if t >= 0})
     at = {name: {t: (x, y, f) for t, x, y, f in rows} for name, rows in tracks.items()}
     areas = mark.get("areas") or [mark["area"]]

@@ -188,9 +188,9 @@
   {"t":[13.4,18],"clock":"25 to 40 s","name":"They guess, and leave a gap","state":0,"text":"C and G check the nearest way out. That's a good guess, and it's late. You come in through the back room behind A.","real":[25,40]}
  ],
  "measure": [
-  ["Runs where an enemy heads for your real position before seeing or hearing you","0 of 10","Not measured"],
-  ["Runs where a body in plain view raises the alarm within 10 s of being seen","9 of 10","11 of 11, tested at the outpost"],
-  ["Doors covered 10 s after the alarm","4 or more","Not measured"]
+  ["Runs where an enemy heads for your real position before seeing or hearing you","0 of 10","0 of 9"],
+  ["Runs where a body in plain view raises the alarm within 10 s of being seen","9 of 10","9 of 9 here, 11 of 11 at the outpost"],
+  ["Doors covered 10 s after the alarm","4 or more","1 to 3 in most runs. They searched at once; the next build holds first"]
  ],
  "marks": [
   {"text":"Someone comes to the body","area":[10,3,15,9],"n":1,"by":15},
@@ -282,7 +282,7 @@
  ],
  "measure": [
   ["Share of running time during which a partner is shooting","40% or more (enemies in any fight: 56%). It was 70%, a guess","Reached in 5 of 7 runs, 44% overall"],
-  ["Runs where the last two break off instead of attacking","7 of 10","2 of 2"],
+  ["Runs where the last two break off instead of attacking","7 of 10","8 of 8, though one got stuck at the back door"],
   ["Runs where both reach the outpost and stay there, if you don't shoot them","7 of 10","7 of 8, in 14 to 41 s"],
   ["Runs where the outpost leaves its position before you reach the yard","1 of 10 at most","0 of 8"]
  ],
