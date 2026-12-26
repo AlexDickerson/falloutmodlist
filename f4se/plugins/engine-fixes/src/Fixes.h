@@ -16,9 +16,13 @@ namespace Fixes
 	bool Greetings();
 	bool ReloadAndView();
 	bool CompanionCarryWeight();
+	bool GunView();
 
 	// When the game has loaded its plugins.
 	bool InteriorFog();
 	bool OutlineHighlight();
 	bool GreetingDistance();
+
+	// After every load: a save brings its own field of view.
+	void SetGunView();
 }

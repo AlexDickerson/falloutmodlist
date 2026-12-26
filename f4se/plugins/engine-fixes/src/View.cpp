@@ -2,6 +2,7 @@
 
 #include "Fixes.h"
 #include "Patch.h"
+#include "Settings.h"
 
 namespace
 {
@@ -155,6 +156,28 @@ namespace
 		bool  _open{ false };
 		float _before{ 0.0f };
 	};
+
+	// The game sets the field of view of the gun, the arms and the Pip-Boy to the same number as the room's when it makes or
+	// resets the camera, and a save brings the number it was made with. Nothing else changes it in play.
+	struct GunCamera
+	{
+		static void Set(RE::PlayerCamera* a_camera)
+		{
+			if (a_camera && degrees > 0.0f) {
+				a_camera->firstPersonFOV = degrees;
+			}
+		}
+
+		static RE::PlayerCamera* Make(std::uint64_t a_1, std::uint64_t a_2, std::uint64_t a_3, std::uint64_t a_4)
+		{
+			const auto camera = make(a_1, a_2, a_3, a_4);
+			Set(camera);
+			return camera;
+		}
+
+		static inline float degrees{ 0.0f };
+		static inline RE::PlayerCamera* (*make)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t){ nullptr };
+	};
 }
 
 bool Fixes::ReloadAndView()
@@ -217,4 +240,22 @@ bool Fixes::InteriorFog()
 	}
 	REX::INFO("no fog in {} interiors and {} lighting templates", cells, templates);
 	return cells > 0 && templates > 0;
+}
+
+bool Fixes::GunView()
+{
+	if (!Patch::Call(REL::ID(129780).address() + 0xC8B, GunCamera::Make, GunCamera::make)) {
+		return false;
+	}
+	GunCamera::degrees = static_cast<float>(std::clamp(Settings::Read("View", "iGun", 80), 40, 120));
+	return true;
+}
+
+void Fixes::SetGunView()
+{
+	const auto camera = RE::PlayerCamera::GetSingleton();
+	if (camera && GunCamera::degrees > 0.0f && camera->firstPersonFOV != GunCamera::degrees) {
+		REX::INFO("field of view of the gun: {} after the load, now {}", camera->firstPersonFOV, GunCamera::degrees);
+		GunCamera::Set(camera);
+	}
 }

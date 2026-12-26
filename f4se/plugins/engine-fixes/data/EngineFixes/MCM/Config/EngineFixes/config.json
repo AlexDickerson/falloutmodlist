@@ -72,6 +72,27 @@
     },
     {
       "type": "switcher",
+      "text": "Own field of view for the gun",
+      "help": "The gun, the arms and the Pip-Boy keep their field of view, whatever the room's is.",
+      "id": "bGunView:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Field of view of the gun",
+      "help": "In degrees. The room's is fDefaultWorldFOV and fDefault1stPersonFOV under [Display] in Fallout4.ini.",
+      "id": "iGun:View",
+      "valueOptions": {
+        "min": 60,
+        "max": 110,
+        "step": 1,
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "No glow at workbenches",
       "help": "Items at workbenches don't glow. Power armor and robots only get an outline.",
       "id": "bCraftingHighlight:Fixes",
