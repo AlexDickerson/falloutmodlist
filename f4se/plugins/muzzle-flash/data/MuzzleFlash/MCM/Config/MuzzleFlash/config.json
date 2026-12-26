@@ -1,0 +1,173 @@
+{
+  "modName": "MuzzleFlash",
+  "displayName": "Muzzle Flash",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "section",
+      "text": "Size of the flash, in percent of the gun's own"
+    },
+    {
+      "type": "slider",
+      "text": "No device",
+      "help": "",
+      "id": "fBare:Size",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Flash hider",
+      "help": "",
+      "id": "fFlashHider:Size",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Compensator",
+      "help": "",
+      "id": "fCompensator:Size",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Muzzle brake",
+      "help": "",
+      "id": "fBrake:Size",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Suppressor",
+      "help": "",
+      "id": "fSuppressor:Size",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Light it throws, in percent of the gun's own"
+    },
+    {
+      "type": "slider",
+      "text": "No device",
+      "help": "",
+      "id": "fBare:Light",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Flash hider",
+      "help": "",
+      "id": "fFlashHider:Light",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Compensator",
+      "help": "",
+      "id": "fCompensator:Light",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Muzzle brake",
+      "help": "",
+      "id": "fBrake:Light",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Suppressor",
+      "help": "",
+      "id": "fSuppressor:Light",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "General"
+    },
+    {
+      "type": "slider",
+      "text": "Barrel length",
+      "help": "How much a short barrel adds and a long one takes away. 0 turns it off.",
+      "id": "fBarrel:General",
+      "valueOptions": {
+        "min": 0,
+        "max": 200,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Jets",
+      "help": "Muzzle brakes send the flash to the sides and compensators send it up.",
+      "id": "bJets:General",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Everyone's guns",
+      "help": "Off: only yours.",
+      "id": "bEveryone:General",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "text",
+      "text": "Changes apply to your next shot after you close the pause menu."
+    }
+  ]
+}
