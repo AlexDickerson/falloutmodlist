@@ -30,10 +30,12 @@ def nobody_near(game):
 
 
 def reload_time(game, gun, ammo):
-    """Seconds that a reload takes with rounds still in the magazine, the middle one of three."""
+    """Seconds that a reload takes with rounds still in the magazine, the middle one of three. In first person each time: the
+    game leaves it by itself now and then, and a reload in third person is another animation with another length."""
     found, silent = [], []
     while len(found) < 3:
         full = game.hold(gun, ammo, 300)["loaded"]
+        game.view("First")
         game.settle()
         before = game.state()
         game.shots()
@@ -45,6 +47,7 @@ def reload_time(game, gun, ammo):
                 raise CantTell(f"the gun didn't fire before a reload in {len(silent)} tries, after {len(found)} good ones: {'; '.join(silent)}")
             game.run("!wait 6")
             continue
+        game.view("First")
         states = game.watch(7, every=0.1, first=("!press ReadyWeapon",))
         busy = [s["time"] for s in states if s["gun_state"] == 4]
         if len(busy) < 3:
@@ -71,7 +74,7 @@ def follows(id, name, gun, ammo, stat, other):
             wrong_stat = reload_time(game, form, rounds)
         said = ", ".join(f"{t:.1f} s at {v}" for v, t in times.items())
         for value, speed in ((1, 0.8), (10, 1.25)):
-            near(f"Reload speed of the {name} at {stat.title()} {value}, compared with 5", times[5] / times[value], speed, 0.1)
+            near(f"The {name} reloads in {said}. Its speed at {stat.title()} {value}, compared with 5,", times[5] / times[value], speed, 0.1)
         if abs(wrong_stat / times[5] - 1) > 0.08:
             raise Wrong(f"The {name} reloads in {wrong_stat:.1f} s with {other.title()} at 10, and in {times[5]:.1f} s with it at 5. It shouldn't matter.")
         return f"With {stat.title()}, the {name} reloads in {said}. {other.title()} makes no difference."
