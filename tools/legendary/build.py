@@ -131,11 +131,15 @@ def main():
     say = lambda *x: log.append("\t".join(str(v) for v in x))
     label = lambda k: "%s:%06X" % k
 
+    textless = set()
     for k, r in won.items():
         if r.sig != "OMOD":
             continue
         m = P.Mod(r)
-        title = load.text(r.plugin, r.get("FULL"), "FULL") if r.get("FULL") else ""
+        try:
+            title = load.text(r.plugin, r.get("FULL"), "FULL") if r.get("FULL") else ""
+        except LookupError as e:   # fine for parts that stay as they are; copying a part stops at the same error
+            title, textless = "", textless | {str(e)}
         plan = rules(r, m, names, title)
         if plan is None or plan[0] == m.props and not r.flags & LEGENDARY_FLAG and not plan[1]:
             continue
@@ -240,7 +244,7 @@ def main():
             p = load.plugins[load.rank[n]]
             f.write("%s  %s\n" % (hashlib.md5(open(p.path, "rb").read()).hexdigest(), p.display))
     print(ME, hashlib.md5(data).hexdigest(), len(data), "bytes,", len(masters), "masters,", {k: len(v) for k, v in out.items()})
-    print("last source in the load order:", sources[-1], "| guns left to the gun build:", len(later), "| missing plugins:", load.missing)
+    print("last source in the load order:", sources[-1], "| guns left to the gun build:", len(later), "| missing plugins:", load.missing, "| names not read:", sorted(textless))
 
 
 if __name__ == "__main__":

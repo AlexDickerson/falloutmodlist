@@ -87,7 +87,7 @@ class Load:
                 if low.endswith(".ba2") and (low == "fallout4 - interface.ba2" or low.startswith(stem) and "texture" not in low):
                     for raw in esp.read_ba2(os.path.join(place, f), lambda n: n == want).values():
                         return esp.string_table(raw, sized)
-        raise SystemExit("no English texts found for " + p.name)
+        raise LookupError("no English texts found for " + p.name)
 
 
 class Record:
