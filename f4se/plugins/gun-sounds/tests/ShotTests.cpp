@@ -1,0 +1,154 @@
+#include "Rounds.h"
+
+#include <cstdio>
+
+namespace
+{
+	int failed = 0;
+
+	void Check(bool a_ok, const char* a_what)
+	{
+		if (!a_ok) {
+			std::printf("FAILED: %s\n", a_what);
+			++failed;
+		}
+	}
+
+	bool Near(float a_left, float a_right, float a_by) { return std::abs(a_left - a_right) <= a_by; }
+
+	Shot::Sound Tone(float a_hz, float a_seconds = 0.5f, int a_rate = 48000)
+	{
+		Shot::Sound out{ a_rate, { std::vector<float>(static_cast<std::size_t>(a_seconds * static_cast<float>(a_rate))) } };
+		for (std::size_t i = 0; i < out.Length(); ++i) {
+			out.channels[0][i] = 0.5f * std::sin(2.0f * std::numbers::pi_v<float> * a_hz * static_cast<float>(i) / static_cast<float>(a_rate));
+		}
+		return out;
+	}
+
+	// How much louder the end of a tone comes out than it went in, in dB. The end, so that the filters have settled.
+	float Change(const Shot::Sound& a_in, const Shot::Sound& a_out)
+	{
+		const auto level = [&](const Shot::Sound& a_sound) {
+			double sum = 0.0;
+			for (std::size_t i = a_in.Length() / 2; i < a_in.Length(); ++i) {
+				sum += static_cast<double>(a_sound.channels[0][i]) * a_sound.channels[0][i];
+			}
+			return 10.0 * std::log10(sum);
+		};
+		return static_cast<float>(level(a_out) - level(a_in));
+	}
+
+	Shot::Settings Quiet()
+	{
+		Shot::Settings settings;
+		settings.actionOn = false;
+		settings.crackOn = false;
+		return settings;
+	}
+
+	float At(float a_hz, const Shot::Gun& a_gun, float a_seedGrains = 5.5f)
+	{
+		const auto tone = Tone(a_hz);
+		return Change(tone, Shot::Make(tone, a_seedGrains, {}, {}, a_gun, Quiet()));
+	}
+
+	void SeedIsUnchanged()
+	{
+		Check(Near(At(100.0f, {}), 0.0f, 0.01f) && Near(At(3000.0f, {}), 0.0f, 0.01f), "the seed's own gun plays the seed as it is");
+	}
+
+	void Load()
+	{
+		const Shot::Gun gun{ .round = { .grains = 11.0f } };
+		Check(Near(At(40.0f, gun), 3.3f, 0.3f), "twice the powder adds 3.3 dB of bass");
+		Check(Near(At(1000.0f, gun), -0.8f, 0.3f), "twice the powder takes 0.8 dB around 1 kHz");
+	}
+
+	void Barrel()
+	{
+		Check(Near(At(3000.0f, { .barrel = 0.5f }), 4.0f, 0.3f), "half the barrel is 4 dB louder");
+		Check(Near(At(3000.0f, { .barrel = 2.0f }), -4.0f, 0.1f), "twice the barrel is 4 dB quieter");
+		Check(At(3000.0f, { .barrel = 0.01f }) < 6.1f, "a tiny barrel stays within the limit");
+	}
+
+	void Devices()
+	{
+		using enum Shot::Muzzle;
+		Check(At(6000.0f, { .muzzle = kBrake }) > At(6000.0f, { .muzzle = kCompensator }), "a brake is sharper than a compensator");
+		Check(At(6000.0f, { .muzzle = kCompensator }) > 1.5f, "a compensator is louder");
+		Check(At(700.0f, { .muzzle = kSuppressor }) < At(80.0f, { .muzzle = kSuppressor }) - 8.0f, "a suppressor takes mostly the middle");
+		auto settings = Quiet();
+		settings.suppressor = 26.0f;
+		const auto tone = Tone(700.0f);
+		const auto more = Change(tone, Shot::Make(tone, 5.5f, {}, {}, { .muzzle = kSuppressor }, settings));
+		Check(Near(At(700.0f, { .muzzle = kSuppressor }) - more, 10.0f, 0.01f), "the suppressor setting counts in dB");
+	}
+
+	void Extras()
+	{
+		Shot::Sound silent = Tone(100.0f);
+		Shot::Sound click{ 48000, { std::vector<float>(4800) } };
+		click.channels[0][2400] = 0.25f;
+		const auto hit = Shot::CutHit(click);
+		Check(Near(hit.Peak(), 1.0f, 0.001f) && hit.Length() < 7800, "a hit is cut out and its loudest point is 1");
+
+		Shot::Settings settings;
+		settings.crackOn = false;
+		const auto with = Shot::Make(silent, 5.5f, hit, hit, {}, settings);
+		const auto without = Shot::Make(silent, 5.5f, hit, hit, {}, Quiet());
+		float      most = 0.0f;
+		for (std::size_t i = 0; i < with.Length(); ++i) {
+			most = std::max(most, std::abs(with.channels[0][i] - without.channels[0][i]));
+		}
+		Check(Near(most, 0.5f * Shot::Gain(-26.0f), 0.0005f), "the action has the set level against the plain shot");
+
+		Check(Shot::Crack({ .mach = 0.8f }, 300.0f, 48000).channels.empty(), "a slow bullet doesn't crack");
+		const auto crack = Shot::Crack({ .grains = 25.0f, .mach = 2.75f, .width = 5.7f, .length = 23.0f }, 300.0f, 48000);
+		Check(crack.channels.size() == 2 && Near(crack.Peak(), 1.0f, 0.001f), "a fast bullet cracks");
+	}
+
+	void Keys()
+	{
+		using GunParts::Device;
+		const GunParts::Gun rifle{ .ammo = "Ammo556", .cm = 40.0f, .usual = 40.0f, .device = Device::kFlashHider };
+		Check(Rounds::KeyOf(rifle) == Rounds::Key{ "Ammo556", 0, Shot::Muzzle::kBare }, "a flash hider sounds like a bare muzzle");
+		auto shorter = rifle;
+		shorter.cm = 20.0f;
+		Check(Rounds::KeyOf(shorter).barrel == -4 && Near(Rounds::Barrel(Rounds::KeyOf(shorter)), 0.5f, 0.001f), "half the barrel is four steps");
+		auto close = rifle;
+		close.cm = 41.0f;
+		Check(Rounds::KeyOf(close) == Rounds::KeyOf(rifle), "two guns that are nearly the same share a sound");
+		Check(Rounds::Find("Ammo556") && !Rounds::Find("AmmoFusionCell"), "energy weapons keep their own sound");
+	}
+
+	void Wav()
+	{
+		const auto tone = Tone(440.0f, 0.1f);
+		const auto back = Shot::ReadWav(Shot::WriteWav(tone));
+		Check(back && back->rate == 48000 && back->Length() == tone.Length(), "a written file reads back");
+		Check(back && Near(back->channels[0][100], tone.channels[0][100], 0.0001f), "with the same samples");
+		const std::array<std::uint8_t, 12> other{ 'R', 'I', 'F', 'F', 4, 0, 0, 0, 'X', 'W', 'M', 'A' };
+		Check(!Shot::ReadWav(other), "a compressed file is refused");
+
+		auto loud = tone;
+		for (auto& sample : loud.channels[0]) {
+			sample *= 4.0f;
+		}
+		Shot::Limit(loud, 0.9f);
+		Check(Near(loud.Peak(), 0.9f, 0.001f), "a loud sound is turned down, not cut off");
+		Check(Shot::Resample(tone, 2.0, 48000).Length() == tone.Length() / 2, "twice as fast is half as long");
+	}
+}
+
+int main()
+{
+	SeedIsUnchanged();
+	Load();
+	Barrel();
+	Devices();
+	Extras();
+	Keys();
+	Wav();
+	std::printf(failed ? "%d failed\n" : "all passed\n", failed);
+	return failed ? 1 : 0;
+}
