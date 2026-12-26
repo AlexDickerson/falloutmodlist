@@ -10,7 +10,7 @@ package
 	import flash.ui.Keyboard;
 
 	// What the game sees as the sleep and wait screen. It reads and counts down hours, and answers the keys for OK and
-	// cancel itself. A click calls BGSCodeObj.Accept or Cancel.
+	// itself. A click calls BGSCodeObj.Accept or Cancel, and so do Tab and Escape, which don't always reach the game.
 	public dynamic class Rest extends MovieClip
 	{
 		private static const MOST:int = 24;
@@ -33,6 +33,7 @@ package
 		private var sleep:Boolean = false;
 		private var busy:Boolean = false;
 		private var pad:Boolean = false;
+		private var pressed:uint = 0;		// Tab or Escape, while held
 		private var hour:int = -1;		// -1 until the game has told the time
 		private var minute:int = 0;
 		private var goals:Array = [];
@@ -108,6 +109,7 @@ package
 			stage.stageFocusRect = false;
 			stage.focus = this;
 			stage.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown);
+			stage.addEventListener(KeyboardEvent.KEY_UP, onKeyUp);
 			stage.addEventListener(MouseEvent.MOUSE_WHEEL, onWheel);
 		}
 
@@ -126,6 +128,19 @@ package
 			case Keyboard.DOWN:
 				jump(1);
 				break;
+			case Keyboard.TAB:
+			case Keyboard.ESCAPE:
+				pressed = a_event.keyCode;
+				break;
+			}
+		}
+
+		// Only a key that went down on this screen closes it.
+		private function onKeyUp(a_event:KeyboardEvent):void
+		{
+			if (pressed != 0 && a_event.keyCode == pressed) {
+				pressed = 0;
+				cancel();
 			}
 		}
 

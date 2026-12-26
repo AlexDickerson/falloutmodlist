@@ -10,6 +10,7 @@ Our own `MessageBoxMenu.swf` and `SleepWaitMenu.swf`, in the look of the invento
 - E, Enter or a click answers. A key that was already held when the box opened doesn't. A pointer that already lies on an answer when the box opens doesn't select it until it moves.
 - If drawing in our look fails, the same box shows as plain text, because a script waits for the answer. This doesn't help if the game can't load the file at all.
 - Sleep and wait: left and right change the hours, up and down go to morning (6), noon, evening (18) or midnight. The game only knows whole hours, so 21:05 plus nine is 06:05. The bar shows day and night, with the middle of the Commonwealth's sunrise and sunset.
+- Tab and Escape cancel, or stop the hours. E and Enter are the game's to handle.
 - Like the game's own screen, it goes up to 24 hours.
 
 ## Build

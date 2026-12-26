@@ -57,6 +57,7 @@ async function rest(browser) {
 	await call('open', false, '10.23.287    2:21PM', 5); await call('wait', '10.23.287    2:21PM'); await shot('waiting'); assert.equal(await call('cut'), false); await tap('ArrowRight'); assert.equal(await hours(), 4, 'keys do nothing while waiting');
 	await call('open', false, 'no time', 8); await shot('no-time'); await tap('ArrowUp'); assert.equal(await hours(), 9);
 	assert.deepEqual(await got(), [], 'OK is the game\'s');
+	await tap('Tab'); await tap('Escape'); assert.deepEqual(await got(), ['cancel', 'cancel'], 'Tab and Escape');
 	assert.deepEqual(errors, []);
 	console.log('sleep and wait: passed');
 }
