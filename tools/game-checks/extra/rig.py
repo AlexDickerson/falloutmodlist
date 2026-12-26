@@ -183,7 +183,7 @@ def fight(game):
             raise CantTell("no fight started in 10 seconds")
         yield
     finally:
-        game.run(*(f"{e}.disable" for e in new), "player.modav health -20000", "player.resethealth", *(f"{a}.enable" for a in before), "!wait 2")
+        game.run(*(f"{e}.disable" for e in new), "player.resethealth", "player.modav health -20000", "player.resethealth", *(f"{a}.enable" for a in before), "!wait 2")
 
 
 @contextlib.contextmanager
