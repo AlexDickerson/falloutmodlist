@@ -53,6 +53,7 @@ Create `plugins/<name>/xmake.lua` and `plugins/<name>/src/`, using console-bridg
 - Put only library headers in `pch.h`. Every edit to it costs a full build.
 - Export `F4SEPlugin_Query` as well as `F4SEPlugin_Load`. F4SE 0.6.23 ignores a DLL without both, and the CommonLibF4 template only has the second.
 - Refuse any runtime other than 1.10.163.
+- F4SE sometimes runs a task on a thread that isn't the game's, and changing the game from there can crash or freeze it. Queue tasks with `GameThread::AddTask` from `shared/GameThread.h`: it logs, in lines starting with `thread check:`, how often each piece of work ran elsewhere. It doesn't move the work yet. The thread that loads the plugins can also be another one, so don't take its number for the game's.
 - In CommonLibF4's `IDs.h`, the first number of each `VariantID` is the 1.10.163 one.
 - Check a new address against the [F4SE 0.6.23 source](https://github.com/ianpatt/f4se/tree/ea143b5) or a disassembly before calling it. A wrong one crashes the game.
 - Check a class member the same way before using it, especially one behind a `std::function`. The game's takes 0x20 bytes, today's compiler makes it 0x40, so CommonLibF4 puts everything after it too far on. `ActorValueInfo` is wrong from `formEditorID` onward.

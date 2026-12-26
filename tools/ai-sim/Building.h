@@ -143,7 +143,7 @@ public:
 				if (Room(Off(-0.8f, 0)) != room || Room(Off(0.8f, 0)) == room) {
 					continue;
 				}
-				Squad::Doorway way{ Off(-1.2f, 0), { Off(0.8f, 1.5f), Off(0.8f, 2.4f) }, {}, {} };
+				Squad::Doorway way{ Off(-1.2f, 0), { Off(0.8f, 1.5f), Off(0.8f, 2.4f) }, {}, {}, door.at };
 				if (!IsFree(way.stacks[0]) || Sees(way.stacks[0], a_place)) {
 					way.stacks = { Off(0.8f, -1.5f), Off(0.8f, -2.4f) };
 				}
