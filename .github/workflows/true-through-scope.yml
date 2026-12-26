@@ -1,0 +1,101 @@
+name: True Through Scope
+
+# Builds the scope plugin by XiFeiLi (MIT) from its public source, with the change under "Get the source".
+# https://github.com/ss7332337/True-Through-Scope
+
+on:
+  pull_request:
+    paths: [".github/workflows/true-through-scope.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: true-through-scope-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  SOURCE_COMMIT: e7de24fcdeb1b098220f7c5e0725c385c90dab11  # 0.4.0
+  IMGUI_TAG: v1.92.4-docking  # the source names no version; 1.92.5 dropped key names that it uses
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Get the source
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+          git clone --no-checkout https://github.com/ss7332337/True-Through-Scope.git tts
+          git -C tts checkout --detach $env:SOURCE_COMMIT
+          git clone --depth 1 --branch $env:IMGUI_TAG https://github.com/ocornut/imgui.git imgui
+          python tts/scripts/prepare_commonlib_aio.py
+          # Settings files name the plugin that a gun or part comes from. GetFile() without a number gives the last
+          # plugin that changes it, so nothing that another plugin edits was ever recognized.
+          foreach ($file in 'tts/src/DataPersistence.cpp', 'tts/src/UI/Panels/CameraAdjustmentPanel.cpp') {
+            $text = [IO.File]::ReadAllText((Resolve-Path $file))
+            if (-not $text.Contains('GetFile()')) { throw "GetFile() is gone from $file" }
+            [IO.File]::WriteAllText((Resolve-Path $file), $text.Replace('GetFile()', 'GetFile(0)'))
+          }
+          git -C tts diff --stat
+
+      - name: Restore packages
+        uses: actions/cache@v5
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: true-through-scope-vcpkg-${{ env.SOURCE_COMMIT }}
+
+      - name: Configure
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
+          $major = (& $vswhere -latest -products * -property installationVersion).Split('.')[0]
+          $generator = @{ '17' = 'Visual Studio 17 2022'; '18' = 'Visual Studio 18 2026' }[$major]
+          if (-not $generator) { throw "No generator known for Visual Studio $major" }
+          "Generator: $generator"
+          cmake -S tts -B build -G $generator -A x64 `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DVCPKG_HOST_TRIPLET=x64-windows-static-md `
+            -DCOPY_BUILD=OFF -DTTS_LOW_MEMORY_BUILD=ON -DTTS_MAX_COMPILER_PROCESSES=4 -DTTS_BUILD_WORLD_LENS=ON
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        env:
+          VCPKG_ROOT: ${{ env.VCPKG_INSTALLATION_ROOT }}
+
+      - name: Build
+        run: |
+          cmake --build build --config Release --target research/ae-live-scene/TtsAeWorldLens --parallel 2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Collect
+        run: |
+          $out = 'package'
+          $plugins = "$out/F4SE/Plugins"
+          $docs = "$out/Docs/TrueThroughScope"
+          New-Item -ItemType Directory -Force "$plugins/TrueThroughScope/Languages", "$out/Shaders/XiFeiLi", $docs | Out-Null
+          foreach ($name in 'TrueThroughScope.dll', 'TrueThroughScope.pdb') {
+            $file = Get-ChildItem build/research/ae-live-scene/world -Recurse -Filter $name | Select-Object -First 1
+            if (-not $file) { throw "$name wasn't built" }
+            Copy-Item $file.FullName $plugins
+          }
+          $shader = Get-ChildItem build -Recurse -Filter IndLensPS.cso | Select-Object -First 1
+          if (-not $shader) { throw "IndLensPS.cso wasn't built" }
+          Copy-Item $shader.FullName "$out/Shaders/XiFeiLi"
+          Copy-Item tts/Languages/*.json "$plugins/TrueThroughScope/Languages"
+          Copy-Item tts/LICENSE.txt "$docs/LICENSE-TrueThroughScope.txt"
+          Copy-Item imgui/LICENSE.txt "$docs/LICENSE-ImGui.txt"
+          Get-ChildItem tts/external/commonlibf4-aio -File | Where-Object Name -Match '^(LICENSE|COPYING|EXCEPTIONS)' |
+            ForEach-Object { Copy-Item $_.FullName "$docs/CommonLibF4-$($_.Name)" }
+          "Source: https://github.com/ss7332337/True-Through-Scope at $env:SOURCE_COMMIT, with GetFile() changed to GetFile(0) in DataPersistence.cpp and CameraAdjustmentPanel.cpp. ImGui $env:IMGUI_TAG." |
+            Set-Content "$docs/SOURCE.txt"
+          Get-ChildItem $out -Recurse -File | Get-FileHash -Algorithm MD5 | Format-Table Hash, Path -AutoSize | Out-String -Width 250
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: true-through-scope
+          path: package
+          if-no-files-found: error
+          retention-days: 30
