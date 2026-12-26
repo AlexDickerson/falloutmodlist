@@ -7,7 +7,7 @@ Tests the enemy AI in the real game, without anyone playing. The [AI Tests plugi
 | `quiet` | The player stands hidden in the control room | Nobody notices |
 | `gunshot` | A shot in the front yard | Enemies come. The base game does this, so a failure means the test setup is wrong |
 | `shout` | An unarmed spotter finds the player in a closed room | Others in the house join after the shout and before any shot; the outpost doesn't |
-| `silenced` | The spotter dies before it can shout | Nobody else learns anything |
+| `silenced` | The spotter dies before it can shout | Nobody else learns anything before they hear the fall or find the body |
 | `search` | The player is seen, runs to the control room and disappears | Enemies come in, through both doorways, and search for at least 75 seconds |
 
 Two more play only when named with `--only`, and take a few minutes: `glimpse` (seen for a moment, then gone: they search for at least 75 seconds) and `noise` (a shot and nobody to be seen: everyone gives up within 30 seconds).
@@ -20,7 +20,7 @@ The next ones play only when named, too. They check goals: what good enemies wou
 | `hole-up` | The player is seen, runs to the control room and stays | They cover both doorways, wait 8 to 20 s, and come in through both within 2 s |
 | `shoot-and-hide` | The player is seen in the corridor, backs out, fires three times in the front yard and hides around the corner | One fires while two others leave the house another way |
 | `vanish` | The player is seen in the back room, runs to its south door and is gone | They enter that room through two doors and check at least 6 of the 8 small rooms |
-| `quiet-kill` | The player kills one through the south door with a suppressed gun and slips away | The body raises the alarm, four doors are held 10 s later, and nobody heads for the player |
+| `quiet-kill` | The player kills one through the south door with a suppressed gun and slips away | The body raises the alarm, four doors are held 10 s later, and nobody heads for the player. Runs with nobody within 11 m of the fall don't count for the first two |
 | `chase` | The player is seen and runs out the back to the empty outpost | Somebody follows that far. Shows whether something holds enemies near their place |
 
 ## Run

@@ -168,6 +168,11 @@ def test_silenced_others_know(rec):
     assert rec.run("silenced", 18, flags=dead_at(2, also=3)).judge() == ["FAIL"]
 
 
+def test_silenced_others_hear_the_fall(rec):
+    assert rec.run("silenced", 18, flags=dead_at(2, also=3), log=[(4.5, 0, "fell, and friends in the next room can hear it")]).judge() == ["PASS"]
+    assert rec.run("silenced", 18, flags=dead_at(2, also=3), log=[(8, 0, "fell, and friends in the next room can hear it")], clock="12:20:00.000").judge() == ["FAIL"]
+
+
 def test_silenced_too_late_does_not_count(rec):
     assert rec.run("silenced", 18, flags=dead_at(4), log=[(3, 0, SHOUT)]).judge() == ["NO RESULT"]
 
@@ -374,6 +379,22 @@ def test_quiet_kill(rec):
         return rec.goals
     assert goals(ways, [(12, 2, "finds the body of FE012806 and raises the alarm")]) == ["REACHED"] * 3
     assert goals({2: walk((5, 17, 8.2), (12, 25, 2.5))}, [], "12:20:00.000") == ["NOT YET"] * 3
+
+
+def test_quiet_kill_out_of_earshot(rec):
+    away = {e: (lambda t: (28, 14)) for e in (0, 2, 3, 4, 5, 6)}
+    rec.run("quiet-kill", 65, [(0, "place"), (0.1, "console {806}.kill"), (0.1, "noise 75")], at=lambda e, t: away[e](t) if e in away else None,
+            flags=lambda e, t: "D" if e == 1 and t > 0.1 else "", player=lambda t: (25.4, 1.8)).judge()
+    assert rec.goals == ["NO RESULT", "NO RESULT", "REACHED"]
+
+
+def test_quiet_kill_measures_when_the_body_falls(rec):
+    leaves = walk((0, 17, 8.2), (0.5, 17, 8.2), (2.5, 28, 14))          # in earshot at the kill, but not when it can be heard
+    away = {2: leaves, **{e: (lambda t: (28, 14)) for e in (0, 3, 4, 5, 6)}}
+    rec.run("quiet-kill", 65, [(0, "place"), (0.1, "console {806}.kill"), (0.1, "noise 75")], at=lambda e, t: away[e](t) if e in away else None,
+            flags=lambda e, t: "D" if e == 1 and t > 0.1 else "", log=[(2.6, 1, "fell, and friends in the next room can hear it")],
+            player=lambda t: (25.4, 1.8)).judge()
+    assert rec.goals == ["NO RESULT", "NO RESULT", "REACHED"]
 
 
 def test_a_goal_not_reached_is_no_failure(rec, monkeypatch, capsys):

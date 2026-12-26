@@ -92,8 +92,13 @@ def somebody_fights(run):
 
 
 def nobody_learns(run):
+    """The others may hear the spotter fall or find the body, a few seconds later. Before that they have no way to know."""
+    known = min((e.time for e in run.log if e.kind in ("fell", "body")), default=run.length)
     who = [e for e in run.enemies if e != SPOTTER and run.joined(e) is not None]
-    return not who, f"{len(who)} others entered combat" + (f": {run.names(who)}" if who else "")
+    early = [e for e in who if run.joined(e) < known]
+    if early:
+        return False, f"{len(early)} entered combat before they could know: {run.names(early)}"
+    return True, "nobody else entered combat" if not who else f"{len(who)} entered combat after they heard the fall or found the body"
 
 
 def enter_control_room(run):
@@ -257,8 +262,22 @@ OPENINGS = [(x0 if x0 == x1 else start + 1, y0 if y0 == y1 else start + 1)      
             for x0, y0, x1, y1, gaps in WALLS if 10 <= x0 and x1 <= 30 for _, start in gaps]
 
 
+HEARS_BODY = 11                                         # meters: how far the fall carries, on purpose about as far as a suppressed shot
+
+
+def nearest_friend(run):
+    """How far from the body the next one alive is when the others can hear it fall, in meters. The plugin makes that noise
+    2 to 3 s after the death, and by then they have moved. It logs none if somebody is in a fight already."""
+    time = min((e.time for e in run.log if e.kind == "fell"), default=run.died(KILLED) + 3)
+    at = {e: min(run.rows[e], key=lambda r: abs(r[0] - time)) for e in run.house}
+    return min(math.dist(at[e][1:3], at[KILLED][1:3]) for e in run.house if e != KILLED and "D" not in at[e][3]) / METER
+
+
 def body_calls(run):
-    """The body is found, and at least three others are in combat within 10 s of that."""
+    """The body is found, and at least three others are in combat within 10 s of that. Without anyone in earshot of the
+    fall, a run says nothing about this."""
+    if (near := nearest_friend(run)) > HEARS_BODY:
+        return None, f"nobody in earshot, the nearest was {near:.1f} m away"
     found = body_found(run)
     if found is None:
         return False, "nobody noticed the body"
@@ -267,7 +286,10 @@ def body_calls(run):
 
 
 def doors_held(run):
-    """Ten seconds after the body is noticed, somebody stands within 3 m of at least four different openings of the house."""
+    """Ten seconds after the body is noticed, somebody stands within 3 m of at least four different openings of the house.
+    Counts the same runs as the alarm."""
+    if (near := nearest_friend(run)) > HEARS_BODY:
+        return None, f"nobody in earshot, the nearest was {near:.1f} m away"
     found = body_found(run)
     if found is None:
         return False, "nobody noticed the body"
@@ -413,7 +435,7 @@ SCENARIOS = {
                        Check("They react one after another, over 0.5 to 2.5 s", react_one_by_one, 0.7, goal=True)], 5),
     "silenced": Scenario("The spotter is killed as soon as it notices the player, before it can shout.",
                          [*SPOTTED, "console {%d}.kill" % SPOTTER, "wait 15"],
-                         [Check("A spotter killed before it shouts tells nobody", nobody_learns)], 3, spotter_dies_silent),
+                         [Check("A spotter killed before it shouts tells nobody, until they hear the fall or find the body", nobody_learns)], 3, spotter_dies_silent),
     "search": Scenario("Seen in the corridor, the player runs to the control room and is gone.",
                        [*NO_OUTPOST, place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 10.5)), *HIDE, "wait 100"],
                        [Check("Enemies come into the control room", enter_control_room, 0.8),
