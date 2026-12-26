@@ -7,8 +7,10 @@
 #include "PipboyData.h"
 #include "Slots.h"
 
+#include <GunSlotsAPI.h>
 #include <ItemCardRowsAPI.h>
 #include <ModCredits.h>
+#include <RigAPI.h>
 #include <Startup.h>
 
 #include <fstream>
@@ -50,6 +52,8 @@ namespace
 
 	// The rows Item Card Info adds to the game's cards, so that a new one shows up here as well. Null without it.
 	ItemCardRows::Function extraRows{ nullptr };
+
+	RigAPI::Open openRig{ nullptr };  // the rig screen, null without Rig.dll
 
 	std::array<std::uint8_t, 3> HudColor()
 	{
@@ -107,6 +111,8 @@ namespace
 		const RE::BGSKeywordForm* keywords = a_data.keywords ? a_data.keywords : &a_weapon;
 		return keywords->HasKeywordID(a_keyword);
 	}
+
+	std::int32_t PrimaryKey(std::size_t a_slot);  // the key of a primary slot, 0 for none
 
 	// The weapon slots. Lock them before the inventory, never after it.
 	std::mutex                                          slotsLock;
@@ -299,9 +305,16 @@ namespace
 		{
 			const auto text = std::exchange(refusal, nullptr);
 			original(text ? text : a_message, a_sound, a_throttle, a_warning);
+			if (fromPanel) {
+				panelRefusal = text ? text : a_message ? a_message : "";
+			}
 		}
 
 		static inline void (*original)(const char*, const char*, bool, bool){ nullptr };
+
+		// Set while the panel equips something, because the game's message is behind it. Other plugins' reasons come through here too.
+		static inline bool        fromPanel{ false };
+		static inline std::string panelRefusal;
 	};
 
 	// Scripts and some other mods equip weapons without the question above. This only writes them to the log.
@@ -749,10 +762,10 @@ namespace
 		}
 
 		const auto color = HudColor();
-		return std::format("{{\"list\":{},\"color\":[{},{},{}],\"weight\":{},\"capacity\":{},\"caps\":{},\"limit\":{},\"combat\":{},\"slots\":[{},{},{},{},{}],\"effects\":{{{}}},\"items\":[{}]}}",
+		return std::format("{{\"list\":{},\"color\":[{},{},{}],\"weight\":{},\"capacity\":{},\"caps\":{},\"limit\":{},\"rig\":{},\"combat\":{},\"slotKeys\":[{},{}],\"slots\":[{},{},{},{},{}],\"effects\":{{{}}},\"items\":[{}]}}",
 			listNumber, color[0], color[1], color[2],
 			a_player.GetWeightInContainer(), a_player.GetMaxCarryWeight(), a_player.GetGoldAmount(),
-			limitOn.load(), a_player.IsInCombat(), slotRows[0], slotRows[1], slotRows[2], slotRows[3], slotRows[4], AidEffects(a_player), items);
+			limitOn.load(), openRig != nullptr, a_player.IsInCombat(), PrimaryKey(0), PrimaryKey(1), slotRows[0], slotRows[1], slotRows[2], slotRows[3], slotRows[4], AidEffects(a_player), items);
 	}
 
 	// The attachments of one stack, for the log: they tell two copies of a gun apart.
@@ -980,7 +993,13 @@ namespace
 				loadout.Replace(Identify(*row.object, row.stack->extra.get()), kind, held);
 			}
 			const ItemHandle handle{ *player, found->first };
-			const bool       done = ToggleEquip(*player, handle, found->second);
+			RefusalText::panelRefusal.clear();
+			RefusalText::fromPanel = true;
+			const bool done = ToggleEquip(*player, handle, found->second);
+			RefusalText::fromPanel = false;
+			if (!RefusalText::panelRefusal.empty()) {
+				prisma->InteropCall(view, "showRefusal", RefusalText::panelRefusal.c_str());
+			}
 			REX::INFO("equip {:08X}, stack {}, parts {}: {}", row.object->GetFormID(), found->second, parts, done ? "accepted" : "refused by the game");
 			lastChanged = row.object;
 		} else {
@@ -1551,6 +1570,12 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameMark", OnMark, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gamePipboy", [](const char*, void*) { SwitchToPipboy(); }, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameRig", [](const char*, void*) {
+			if (open && openRig) {
+				Close();
+				openRig();
+			}
+		}, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRefresh", [](const char*, void*) {
 			if (open) {
 				SendList();
@@ -1832,12 +1857,179 @@ namespace
 		}
 	}
 
+	// A key for each weapon slot. The game's own keys 1 to 12 use the favorites, and their handler decides when
+	// that is allowed. Ours go through it under the name of a favorite, so the same rules hold for them, and a
+	// favorite on the same key gives way.
+	struct WeaponKeys
+	{
+		static void LoadSettings()
+		{
+			std::array<std::int32_t, Slots::KEYED.size()> codes{};
+			for (std::size_t i = 0; i < codes.size(); ++i) {
+				const auto fallback = static_cast<std::int32_t>(i) + 1;
+				const auto shipped = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("WeaponKeys", NAMES[i], fallback, DEFAULTS_FILE));
+				codes[i] = Slots::KeyCode(static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("WeaponKeys", NAMES[i], shipped, SETTINGS_FILE)));
+			}
+			keys = codes;
+			REX::INFO("weapon keys: sidearm {}, primary 1 {}, primary 2 {}, melee {}", codes[0], codes[1], codes[2], codes[3]);
+		}
+
+		static void Install()
+		{
+			// The second vtable is the one of BSInputEventUser.
+			REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE::FavoritesManager[1] };
+			shouldHandle = reinterpret_cast<decltype(shouldHandle)>(vtable.write_vfunc(0x1, ShouldHandle));
+			onButton = reinterpret_cast<decltype(onButton)>(vtable.write_vfunc(0x8, OnButton));
+		}
+
+		// For the page, in the order of the slots. 0 where a slot has no key.
+		static std::int32_t KeyOf(std::size_t a_slot)
+		{
+			const auto found = std::ranges::find(Slots::KEYED, a_slot);
+			return found == Slots::KEYED.end() ? 0 : keys[static_cast<std::size_t>(found - Slots::KEYED.begin())];
+		}
+
+		// Each frame the game isn't paused, on the main thread. A gun equipped while the hands were empty or the old
+		// one was put away stays down, so this raises it once the game has it.
+		static void Update(RE::PlayerCharacter& a_player, float a_delta)
+		{
+			if (raiseIn <= 0.0F || (raiseIn -= a_delta) > 0.0F) {
+				return;
+			}
+			if (a_player.weaponState == RE::WEAPON_STATE::kSheathed) {
+				a_player.DrawWeaponMagicHands(true);
+			}
+		}
+
+	private:
+		static constexpr std::array<const char*, Slots::KEYED.size()> NAMES{ "iSidearm", "iPrimary1", "iPrimary2", "iMelee" };
+
+		// The slot whose key this is, while the slots are in use.
+		static std::optional<std::size_t> SlotOf(const RE::InputEvent* a_event)
+		{
+			const auto button = limitOn && a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
+			if (!button || button->device != RE::INPUT_DEVICE::kKeyboard || button->idCode == 0) {
+				return std::nullopt;
+			}
+			const auto found = std::ranges::find(keys, static_cast<std::int32_t>(button->idCode));
+			return found == keys.end() ? std::nullopt : std::optional{ Slots::KEYED[static_cast<std::size_t>(found - keys.begin())] };
+		}
+
+		static bool ShouldHandle(RE::BSInputEventUser* a_handler, const RE::InputEvent* a_event)
+		{
+			if (!SlotOf(a_event)) {
+				return shouldHandle(a_handler, a_event);
+			}
+			const auto event = const_cast<RE::ButtonEvent*>(a_event->As<RE::ButtonEvent>());
+			const auto name = std::exchange(event->strUserEvent, RE::BSFixedString{ "Quickkey1" });
+			const bool allowed = shouldHandle(a_handler, a_event);
+			event->strUserEvent = name;
+			return allowed;
+		}
+
+		static void OnButton(RE::BSInputEventUser* a_handler, const RE::ButtonEvent* a_event)
+		{
+			const auto slot = SlotOf(a_event);
+			if (!slot) {
+				onButton(a_handler, a_event);
+				return;
+			}
+			if (a_event->QJustPressed()) {
+				F4SE::GetTaskInterface()->AddTask([slot = *slot]() { Use(slot); });
+			}
+			const_cast<RE::ButtonEvent*>(a_event)->handled = RE::InputEvent::HANDLED_RESULT::kStop;  // as the game does
+		}
+
+		struct Found
+		{
+			std::uint32_t index;
+			std::uint32_t stackID;
+			bool          equipped;
+		};
+
+		// The slot's weapon in the inventory. Of two equal copies, the one in hand.
+		static std::optional<Found> Find(RE::BGSInventoryList& a_inventory, const Slots::Weapon& a_weapon)
+		{
+			std::optional<Found>     out;
+			const RE::BSAutoReadLock lock{ a_inventory.rwLock };
+			for (std::uint32_t index = 0; index < a_inventory.data.size(); ++index) {
+				const auto& item = a_inventory.data[index];
+				if (!item.object || item.object->GetFormID() != a_weapon.form) {
+					continue;
+				}
+				std::uint32_t stackID = 0;
+				for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++stackID) {
+					if (Identify(*item.object, stack->extra.get()) == a_weapon && (!out || stack->IsEquipped())) {
+						out = Found{ index, stackID, stack->IsEquipped() };
+					}
+				}
+			}
+			return out;
+		}
+
+		static void Use(std::size_t a_slot)
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			if (!inGame || open || !player || !player->inventoryList) {
+				return;
+			}
+			std::optional<Slots::Weapon> weapon;
+			{
+				const std::scoped_lock lock{ slotsLock };
+				TidySlots(*player);
+				weapon = loadout.slots[a_slot];
+			}
+			const auto found = weapon ? Find(*player->inventoryList, *weapon) : std::nullopt;
+			if (!found) {
+				REX::INFO("weapon key: slot {} is empty", a_slot);
+				RE::SendHUDMessage::ShowHUDMessage(EMPTY[a_slot], nullptr, true, false);
+				return;
+			}
+			if (found->equipped) {
+				// The same key again puts the weapon away. Not in the middle of a reload, which would be lost.
+				const auto state = player->weaponState;
+				const bool drawn = state == RE::WEAPON_STATE::kWantToDraw || state == RE::WEAPON_STATE::kDrawing || state == RE::WEAPON_STATE::kDrawn;
+				if (player->gunState != RE::GUN_STATE::kReloading) {
+					raiseIn = 0.0F;
+					player->DrawWeaponMagicHands(!drawn);
+				}
+				REX::INFO("weapon key: slot {}, {:08X} {}", a_slot, weapon->form, drawn ? "put away" : "raised");
+				return;
+			}
+			const ItemHandle handle{ *player, found->index };
+			const bool       done = ToggleEquip(*player, handle, found->stackID);
+			if (done) {
+				raiseIn = 0.5F;
+				if (player->currentProcess) {
+					player->currentProcess->Update3DModel(player, true);  // as the game does after a quick key
+				}
+			}
+			REX::INFO("weapon key: slot {}, {:08X} {}", a_slot, weapon->form, done ? "equipped" : "refused by the game");
+		}
+
+		static constexpr std::array<const char*, Slots::COUNT> EMPTY{
+			"Your first primary slot is empty.", "Your second primary slot is empty.", "Your sidearm slot is empty.", "Your melee slot is empty.", ""
+		};
+
+		static inline std::array<std::int32_t, Slots::KEYED.size()> keys{};
+		static inline float                                         raiseIn{ 0.0F };
+
+		static inline bool (*shouldHandle)(RE::BSInputEventUser*, const RE::InputEvent*){ nullptr };
+		static inline void (*onButton)(RE::BSInputEventUser*, const RE::ButtonEvent*){ nullptr };
+	};
+
+	std::int32_t PrimaryKey(std::size_t a_slot)
+	{
+		return WeaponKeys::KeyOf(a_slot);
+	}
+
 	struct PlayerUpdate
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
 			PipboyKey::Update(a_delta);
+			WeaponKeys::Update(*a_player, a_delta);
 			Footsteps::Update(*a_player, a_delta);
 		}
 
@@ -1851,6 +2043,7 @@ namespace
 		{
 			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
 				F4SE::GetTaskInterface()->AddTask(PipboyKey::LoadSettings);
+				F4SE::GetTaskInterface()->AddTask(WeaponKeys::LoadSettings);
 			}
 			if (a_event.opening && a_event.menuName == std::string_view{ "PipboyMenu" }) {
 				PipboyKey::Opened();
@@ -1891,6 +2084,7 @@ namespace
 		if (!extraRows) {
 			REX::WARN("ItemCardInfo.dll is missing or older than 0.6.0, so its rows are not shown");
 		}
+		openRig = RigAPI::RequestOpen();
 		REX::INFO("weapon slots {}", limitOn ? "on" : "off");
 		openKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iOpenKey", 122, INI_FILE));
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && openKey != 0) {
@@ -1905,6 +2099,8 @@ namespace
 		PipboyKey::LoadSettings();
 		PipboyKey::LogControls();
 		PipboyKey::Install();
+		WeaponKeys::LoadSettings();
+		WeaponKeys::Install();
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
 		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 		REX::INFO("ready, key {}", openKey);
@@ -1937,6 +2133,37 @@ namespace
 			break;
 		}
 	}
+}
+
+// See include/GunSlotsAPI.h.
+extern "C" __declspec(dllexport) bool FieldInventory_GunSlots(GunSlots::Add a_add, void* a_context)
+{
+	const auto player = RE::PlayerCharacter::GetSingleton();
+	if (!limitOn || !inGame || !player || !player->inventoryList || !a_add) {
+		return false;
+	}
+	const std::scoped_lock   lock{ slotsLock };
+	const RE::BSAutoReadLock inventoryLock{ player->inventoryList->rwLock };
+	std::array<bool, 3>      done{};
+	for (const auto& item : player->inventoryList->data) {
+		const auto weapon = item.object ? item.object->As<RE::TESObjectWEAP>() : nullptr;
+		if (!weapon || std::ranges::none_of(loadout.slots, [&](const auto& a_slot) { return a_slot && a_slot->form == weapon->GetFormID(); })) {
+			continue;
+		}
+		std::uint32_t stackID = 0;
+		for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++stackID) {
+			const auto slot = loadout.Find(Identify(*weapon, stack->extra.get()));
+			if (!slot || *slot >= done.size() || std::exchange(done[*slot], true)) {
+				continue;
+			}
+			const auto  instance = item.GetInstanceData(stackID);
+			const auto& data = instance ? *static_cast<const RE::TESObjectWEAP::InstanceData*>(instance) : weapon->weaponData;
+			const auto  name = item.GetDisplayFullName(stackID);
+			const GunSlots::Gun gun{ static_cast<std::uint32_t>(*slot), weapon->GetFormID(), data.ammo ? data.ammo->GetFormID() : 0, data.ammoCapacity, name ? name : "" };
+			a_add(a_context, &gun);
+		}
+	}
+	return true;
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.

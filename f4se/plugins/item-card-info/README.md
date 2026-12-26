@@ -7,6 +7,7 @@ Adds rows to the item card, so the effects of our other plugins are visible in t
 | Restricted weapon | `Requires: Power armor` | The weapon list in `PowerArmorWeapons.esp`. Hidden while its player switch is off |
 | Gun | `Strength: 4` | [Weapon Strength](../weapon-strength), with the player's perks. Goes by the gun's own round, not the one loaded |
 | Gun | `Noise: 75` | [Gun Noise](../gun-noise): 200 without a suppressor, 75 with one, 10 with one and a subsonic round. Goes by the gun's own round, not the one loaded |
+| Armor | `Endurance: 7`, or `Endurance (full set): 7` on a piece that covers only part of the body | [Derived Stats](../derived-stats). Goes by the armor rating. Clothes, helmets and power armor have none |
 | Ammo | `Damage: 50` | The ammo record. Hidden if it is 0 |
 | Anything from a mod | `By Niero` | `IronMan_ModCredits.txt`, see [Mod authors](#mod-authors). Can be turned off in MCM |
 | Ammo in a tier | `Enemy armor: -25` | The tier in `AmmoModifiers.esp`. The round ignores 25 armor. Hidden if 0 |
@@ -45,6 +46,8 @@ The last row names the author of the mod an item comes from, as given on its Nex
 - The mod that first added an item counts, not the ones that change it. Our own outfits credit the armor mods they are made of.
 - The card shows about 28 letters, so long lists end in "and others". The table keeps the full list.
 - The name is in the row's label, because FallUI's field for the value has room for about five letters.
+- At a workbench each attachment names its author in its description, and the card of the item itself says `Gun by`, `Weapon by` or `Armor by`. Rows that take an attachment off name nobody, and neither do the receivers our own plugin adds.
+- Our shared attachments credit the mod their model comes from. The table has a line for each of them, so rebuild it with those plugins.
 - Other plugins can read the table with [ModCredits.h](../../shared/ModCredits.h).
 
 ## Rows in other menus
@@ -57,7 +60,8 @@ The game's own fire rate is wrong for many automatic guns, 2700 for an AK-74. Th
 
 - For an automatic gun, the game divides 20 shots by the length of the firing animation. It looks the length up for each combination of parts. When it finds none, it keeps the length meant for semi-auto, and the rate comes out 3.3 times too high.
 - The plugin takes the gun's speed times the shots per second of its animation instead. `IronMan_FireRates.txt` has that number for every gun whose animation could be found, made by `tools/fire-rates`. The others count as 9.09, which is what the Creation Kit gives nearly every automatic gun. Hit logs matched that for the Flamer. The ACR and the HK UMP fire 18% slower than it, because of their own animations.
-- Semi-auto, bolt action and single-shot guns keep the game's number, which comes from the gun's record.
+- A gun that can have an automatic or burst receiver shows its automatic rate with every receiver and fire mode, because receivers only enable fire modes. DPS in semi-auto therefore reads as in full auto. `IronMan_AutomaticGuns.txt` lists those guns. It comes from the receivers in the attachment plugin, so renew it when they change.
+- Other semi-auto guns, bolt action and single-shot guns keep the game's number, which comes from the gun's record.
 - Only the number shown changes, not how fast a gun fires.
 - The fire rate is corrected where the menus ask for it, as a ratio. The function that answers is left alone, because "Fire Rate Shows RPM" replaces it to show rounds per minute, and its menus work out DPS to match. Both work together, in any load order.
 

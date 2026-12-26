@@ -76,7 +76,7 @@ def tell(states):
     return "loaded " + " ".join(str(s["gun"]["loaded"]) for s in states) + ", gun states " + " ".join(str(s["gun_state"]) for s in states)
 
 
-@check("auto-reload-on", fault=swapped)
+@check("auto-reload-on", fault=swapped, group="auto-reload", alone=True)
 def on(game, kit):
     gun = m4(game)
     with setting(game, True):
@@ -94,7 +94,7 @@ def on(game, kit):
     return f"With the setting on, the M4A1 starts to reload {when}, takes one spare magazine, and holds {end['loaded']} rounds."
 
 
-@check("auto-reload-off", fault=swapped)
+@check("auto-reload-off", fault=swapped, group="auto-reload", alone=True)
 def off(game, kit):
     gun = m4(game)
     with setting(game, False):
@@ -108,7 +108,7 @@ def off(game, kit):
     return f"With the setting off, the M4A1 stays empty for 8 s, and R then loads {now} rounds."
 
 
-@check("auto-reload-held", fault=swapped)
+@check("auto-reload-held", fault=swapped, group="auto-reload", alone=True)
 def held(game, kit):
     """The trigger stays down past the last round."""
     m4(game)
@@ -124,7 +124,7 @@ def held(game, kit):
     return f"The M4A1 also reloads by itself when the trigger is held past the last round: {tell(after)}."
 
 
-@check("auto-reload-shotgun", fault=swapped)
+@check("auto-reload-shotgun", fault=swapped, group="auto-reload", alone=True)
 def shotgun(game, kit):
     """Another gun, with its own way to reload."""
     gun = game.hold(game.form(*SHOTGUN), game.form(*SHELLS), 100)
@@ -154,7 +154,7 @@ def more_ammo(game, kit):
         extra_rounds["count"] = 0
 
 
-@check("auto-reload-no-ammo", fault=more_ammo)
+@check("auto-reload-no-ammo", fault=more_ammo, group="auto-reload", alone=True)
 def no_ammo(game, kit):
     m4(game)
     with setting(game, True):

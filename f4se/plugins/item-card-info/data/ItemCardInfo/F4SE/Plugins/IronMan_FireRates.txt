@@ -106,8 +106,8 @@ cwplasmadefender.esp|000ED2|9.23
 cwplasmadefender.esp|000F9D|9.23
 cwpolicepistol.esp|000609|7.50
 cwpolicepistol.esp|000FAA|7.50
-cwraffica.esp|000743|7.50
-cwraffica.esp|000F99|7.50
+cwraffica.esp|000743|12.87
+cwraffica.esp|000F99|12.87
 cwrangemaster.esp|000621|9.23
 cwrangemaster.esp|000741|9.23
 cwrangemaster.esp|000E4A|9.23

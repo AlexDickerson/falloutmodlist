@@ -2,6 +2,7 @@
 #include "FireModes.h"
 
 #include <AmmoCounter.h>
+#include <GameThread.h>
 #include <Startup.h>
 
 namespace
@@ -9,6 +10,7 @@ namespace
 	constexpr std::string_view PLUGIN_FILE{ "SelectFire.esp" };
 	constexpr RE::TESFormID    SELECT_FULL_AUTO_ID{ 0x802 };
 	constexpr RE::TESFormID    SELECT_BURST_ID{ 0x803 };
+	constexpr RE::TESFormID    BURST_ROUNDS_ID{ 0x810 };  // and the number of rounds, from 2 to 15
 	constexpr RE::TESFormID    AUTO_SOUND_ID{ 0x0A191C };  // in Fallout4.esm, on every automatic receiver
 	// The base game's sounds for guns that have none of their own for single shots.
 	constexpr RE::TESFormID    SINGLE_SHOT_ID{ 0x0875BB };             // RifleCombatPlayer
@@ -19,6 +21,9 @@ namespace
 	// Keywords that a receiver adds to its gun to say which modes come on top of semi-auto.
 	RE::BGSKeyword* selectFullAuto{ nullptr };
 	RE::BGSKeyword* selectBurst{ nullptr };
+
+	// For a burst of another length than 3. The place in the list is the number of rounds.
+	std::array<RE::BGSKeyword*, 16> burstRounds{};
 
 	RE::BGSKeyword* autoSound{ nullptr };
 	std::int32_t    switchKey{ 0 };
@@ -192,6 +197,16 @@ namespace
 		return a_data.keywords && a_keyword && a_data.keywords->GetKeywordIndex(a_keyword).has_value();
 	}
 
+	int BurstRounds(const RE::TESObjectWEAP::InstanceData& a_data)
+	{
+		for (std::size_t rounds = 0; rounds < burstRounds.size(); ++rounds) {
+			if (HasKeyword(a_data, burstRounds[rounds])) {
+				return static_cast<int>(rounds);
+			}
+		}
+		return Burst::DEFAULT_ROUNDS;
+	}
+
 	// The modes of the gun in hand and the one it is in. Burst is automatic fire to the game, so only the
 	// remembered mode tells the two apart.
 	FireModes::Selector SelectorOf(const RE::EquippedItem& a_gun)
@@ -205,6 +220,9 @@ namespace
 		selector.burst = HasKeyword(*data, selectBurst);
 		if (!selector.fullAuto && !selector.burst) {
 			return {};
+		}
+		if (selector.burst) {
+			selector.rounds = BurstRounds(*data);
 		}
 
 		if (!IsAuto(*data)) {
@@ -245,13 +263,14 @@ namespace
 			static void Hook(RE::HUDMenu* a_menu, float a_seconds, std::uint64_t a_time)
 			{
 				original(a_menu, a_seconds, a_time);
+				GameThread::Check("HUD update");
 
 				// Switching and equipping update the mode at once. This catches every other change.
 				constexpr float CHECK_SECONDS{ 0.5f };
 				static float    age{ 0.0f };
 				if (age += a_seconds; age >= CHECK_SECONDS) {
 					age = 0.0f;
-					F4SE::GetTaskInterface()->AddTask(UpdateMode);
+					GameThread::AddTask("mode update", UpdateMode);
 				}
 				if (!showModes) {
 					return;
@@ -283,6 +302,12 @@ namespace
 		{
 			const std::scoped_lock lock{ mutex };
 			burst.Reset();
+		}
+
+		bool IsFiring()
+		{
+			const std::scoped_lock lock{ mutex };
+			return burst.Firing();
 		}
 
 		// The player's last event for the trigger, to be sent again as a release. The game's events don't
@@ -349,7 +374,7 @@ namespace
 					burst.Reset();
 					return true;
 				}
-				return burst.Press(RE::AITimer::fTimer());
+				return burst.Press(RE::AITimer::fTimer(), selector.rounds);
 			}
 
 			static inline void (*original)(RE::AttackBlockHandler*, RE::ButtonEvent*){ nullptr };
@@ -467,7 +492,7 @@ namespace
 	bool CanSwitchNow(const RE::Actor& a_player)
 	{
 		const auto ui = RE::UI::GetSingleton();
-		if (loading || !ui || ui->GameIsPaused() || ui->GetMenuOpen("VATSMenu") || !a_player.GetWeaponMagicDrawn()) {
+		if (loading || !ui || ui->GameIsPaused() || ui->GetMenuOpen("VATSMenu") || !a_player.GetWeaponMagicDrawn() || Trigger::IsFiring()) {
 			return false;
 		}
 		// The game holds the gun at the ready for about five seconds after some shots. That is state 5, which
@@ -507,9 +532,9 @@ namespace
 		Hud::UpdateMode();
 
 		// The selector on the ammo counter already shows it.
-		const auto name = newMode == Mode::kSemiAuto ? "Semi-auto" : newMode == Mode::kFullAuto ? "Full auto" : "3-round burst";
+		const auto name = newMode == Mode::kSemiAuto ? std::string{ "Semi-auto" } : newMode == Mode::kFullAuto ? std::string{ "Full auto" } : std::format("{}-round burst", selector.rounds);
 		if (!showModes) {
-			RE::SendHUDMessage::ShowHUDMessage(name, nullptr, false, false);
+			RE::SendHUDMessage::ShowHUDMessage(name.c_str(), nullptr, false, false);
 		}
 		REX::INFO("weapon {:08X} is now in {}", weapon, name);
 	}
@@ -521,7 +546,7 @@ namespace
 		{
 			const auto button = a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
 			if (button && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode == switchKey && button->QJustPressed()) {
-				F4SE::GetTaskInterface()->AddTask(SwitchMode);
+				GameThread::AddTask("fire mode key", SwitchMode);
 			}
 			return false;
 		}
@@ -537,7 +562,7 @@ namespace
 		{
 			original(a_process, a_actor, a_item);
 			if (!loading && a_actor && a_actor == RE::PlayerCharacter::GetSingleton() && a_item.item.object && a_item.item.object->IsWeapon()) {
-				F4SE::GetTaskInterface()->AddTask(ApplyChoice);
+				GameThread::AddTask("after equipping", ApplyChoice);
 			}
 		}
 
@@ -570,6 +595,9 @@ namespace
 			REX::ERROR("the receiver keywords are missing from {}, so no gun can switch fire mode", PLUGIN_FILE);
 			return;
 		}
+		for (std::uint32_t rounds = 2; rounds < burstRounds.size(); ++rounds) {
+			burstRounds[rounds] = data->LookupForm<RE::BGSKeyword>(BURST_ROUNDS_ID + rounds, PLUGIN_FILE);
+		}
 		autoSound = RE::TESForm::GetFormByID<RE::BGSKeyword>(AUTO_SOUND_ID);
 		if (!autoSound) {
 			REX::WARN("keyword {:08X} not found, so fire sounds may not match the mode", AUTO_SOUND_ID);
@@ -596,7 +624,7 @@ namespace
 			break;
 		case F4SE::MessagingInterface::kPostLoadGame:
 			loading = false;
-			F4SE::GetTaskInterface()->AddTask(ApplyChoice);
+			GameThread::AddTask("after loading", ApplyChoice);
 			break;
 		default:
 			break;
@@ -609,7 +637,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 9;
+	a_info->version = 12;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

@@ -37,6 +37,10 @@ int SlotsTests()
 	check(!loadout.Put(2, g3, Kind::kPrimary) && loadout.slots[2] == glock, "wrong kind of slot");
 	check(!loadout.Put(COUNT, g3, Kind::kPrimary), "no such slot");
 
+	check(KINDS[KEYED[0]] == Kind::kSidearm && KEYED[1] == 0 && KEYED[2] == 1 && KINDS[KEYED[3]] == Kind::kMelee, "keys: sidearm, primaries, melee");
+	check(KeyCode(1) == '1' && KeyCode(4) == '4' && KeyCode(10) == '0' && KeyCode(28) == 0xA4, "keys in the order of the dropdown");
+	check(KeyCode(0) == 0 && KeyCode(-1) == 0 && KeyCode(29) == 0, "no key");
+
 	const auto line = ParseLine("dak4570pistol.esp:0000aB  Comanche");
 	check(line && line->first == "dak4570pistol.esp" && line->second == 0xAB, "list line");
 	check(!ParseLine("; note: 123456") && !ParseLine("") && !ParseLine("a.esp:12") && !ParseLine("a.esp:00zz00 x"), "not list lines");

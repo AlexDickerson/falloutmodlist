@@ -29,7 +29,7 @@ namespace
 		const auto semi = FireModes::Draw({ Mode::kSemiAuto });
 		const auto full = FireModes::Draw({ Mode::kFullAuto });
 		Check(semi.size() == 3 && full.size() == 3, "a lever and two marks");
-		Check(semi[1].contours.size() == 1 && semi[2].contours.size() == 3, "one bullet for semi-auto, three for full auto");
+		Check(semi[1].contours.size() == 1 && semi[2].contours.size() == 5, "one bullet for semi-auto, five for full auto");
 		Check(semi[1].alpha == 1.0 && semi[2].alpha < 1.0, "full auto is dimmed in semi-auto");
 		Check(full[1].alpha < 1.0 && full[2].alpha == 1.0, "semi-auto is dimmed in full auto");
 		Check(tip(semi)[1] < tip(full)[1], "the lever points up for semi-auto and down for full auto");
@@ -40,12 +40,36 @@ namespace
 		Check(burst3.size() == 4, "a third mark for burst");
 		Check(burst3[2].contours.size() == 4, "three bullets and a line under them");
 		Check(burst3[1].alpha < 1.0 && burst3[2].alpha == 1.0 && burst3[3].alpha < 1.0, "only burst is lit");
+		Check(full[1].contours == full3[1].contours && full[2].contours == full3[3].contours, "semi-auto and full auto look the same with and without burst");
 		Check(tip(semi3)[1] < tip(burst3)[1] && tip(burst3)[1] < tip(full3)[1], "the lever goes down one mark at a time");
 
 		const auto burstOnly = FireModes::Draw({ Mode::kBurst, true, false });
 		Check(burstOnly.size() == 3 && burstOnly[2].alpha == 1.0, "burst takes the place of full auto");
 
-		for (const auto& shapes : { semi, full, semi3, burst3, full3, burstOnly}) {
+		const auto burst2 = FireModes::Draw({ Mode::kBurst, true, true, 2 });
+		Check(burst2[2].contours.size() == 3, "two bullets and a line under them");
+		std::vector all{ semi, full, semi3, burst3, full3, burstOnly };
+		for (int rounds = 2; rounds <= 15; ++rounds) {
+			all.push_back(FireModes::Draw({ Mode::kBurst, true, true, rounds }));
+			all.push_back(FireModes::Draw({ Mode::kBurst, true, false, rounds }));
+			Check(rounds == 2 || Selector{ Mode::kBurst, true, true, rounds } != Selector{ Mode::kBurst, true, true, 2 }, "another length is drawn anew");
+			for (int other = 2; other < rounds; ++other) {
+				Check(all.back()[2].contours != FireModes::Draw({ Mode::kBurst, true, false, other })[2].contours, "every length looks different");
+			}
+		}
+
+		// Overlapping contours would leave holes.
+		for (int digit = 0; digit <= 9; ++digit) {
+			const auto strokes = FireModes::Digit(digit, 0.0, 0.0, 1.0);
+			for (std::size_t i = 0; i < strokes.size(); ++i) {
+				for (std::size_t j = 0; j < i; ++j) {
+					const auto &a = strokes[i], &b = strokes[j];
+					Check(a[0][0] >= b[2][0] || b[0][0] >= a[2][0] || a[0][1] >= b[2][1] || b[0][1] >= a[2][1], "the strokes of a digit don't overlap");
+				}
+			}
+		}
+
+		for (const auto& shapes : all) {
 			for (const auto& shape : shapes) {
 				for (const auto& contour : shape.contours) {
 					for (const auto& [x, y] : contour) {
@@ -76,7 +100,7 @@ namespace
 
 	// Plays a gun that fires every a_interval seconds for as long as the game thinks the trigger is down.
 	// The release reaches the gun a_delay frames late. Returns the rounds fired.
-	int Fire(Burst::Trigger& a_trigger, float a_heldSeconds, float a_interval, int a_delay = 1, int a_loaded = 30)
+	int Fire(Burst::Trigger& a_trigger, float a_heldSeconds, float a_interval, int a_delay = 1, int a_loaded = 30, int a_rounds = 3)
 	{
 		constexpr float FRAME{ 1.0f / 60.0f };
 		static float    now = 100.0f;
@@ -92,7 +116,7 @@ namespace
 		for (int frame = 0; frame < 180; ++frame, now = start + frame * FRAME) {
 			bool up = false;
 			if (frame == 0) {
-				if (a_trigger.Press(now)) {
+				if (a_trigger.Press(now, a_rounds)) {
 					down = true;
 					nextShot = now + 0.03f;
 				}
@@ -131,16 +155,22 @@ namespace
 		Check(Fire(trigger, 2.0f, RPM_900, 1, 2) == 2, "the magazine runs dry");
 		Check(Fire(trigger, 0.05f, RPM_900, 1, 0) == 0, "an empty gun");
 		Check(Fire(trigger, 0.05f, RPM_900) == 3, "the next burst is a full one");
+		for (int rounds = 2; rounds <= 15; ++rounds) {
+			Check(Fire(trigger, 0.05f, RPM_900, 1, 30, rounds) == rounds, "a burst of any length");
+			Check(Fire(trigger, 2.5f, RPM_2100, 4, 30, rounds) == rounds, "and on a fast gun");
+		}
 
 		trigger.Reset();
-		Check(trigger.Press(1.0f) && trigger.Shot(1.0f), "first shot");
-		Check(!trigger.Press(1.05f), "a pull during the burst does nothing");
+		Check(trigger.Press(1.0f, 3) && trigger.Shot(1.0f), "first shot");
+		Check(trigger.Firing(), "a burst goes on between two shots");
+		Check(!trigger.Press(1.05f, 3), "a pull during the burst does nothing");
 		Check(trigger.Shot(1.1f) && trigger.Hold() && trigger.Shot(1.2f) && !trigger.Hold(), "until the burst is over");
 		Check(trigger.Update(1.2f, false) && !trigger.Update(1.21f, false), "then the trigger goes up, once");
+		Check(!trigger.Firing(), "the burst is over while the trigger is still held");
 		Check(!trigger.Release(), "the game already knows");
 
 		trigger.Reset();
-		trigger.Press(1.0f);
+		trigger.Press(1.0f, 3);
 		Check(!trigger.Update(3.0f, true) && trigger.Hold(), "holding the trigger waits for a reload");
 		trigger.Shot(3.1f);
 		Check(trigger.Update(3.12f, true), "a reload ends the burst");

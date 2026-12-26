@@ -1,0 +1,37 @@
+#pragma once
+
+#include <REX/W32/KERNEL32.h>
+
+#include <cstdint>
+
+// Lets our other plugins ask Rig.dll. Request the functions once the game's data is loaded; they are null without the DLL.
+namespace RigAPI
+{
+	// How many spare magazines this gun gets, at least one. -1 if the rig has no say, so use your own number.
+	// Any thread. It never calls the game.
+	using Magazines = std::int32_t (*)(std::uint32_t a_weapon, std::uint32_t a_capacity);
+
+	// Opens the rig screen once the game runs again. Close your own panel first. Main thread.
+	using Open = void (*)();
+
+	// The rig screen's data as JSON, as showRig in views/Rig/rig.js reads it. The text is only valid during a_receive, which
+	// runs before this returns. False, without a call, if there is nothing to show. Main thread.
+	using State = bool (*)(void (*a_receive)(void* a_context, const char* a_json), void* a_context);
+
+	// One change, by the name and text that rig.js sends to the game: "gamePouch", "gameAid", "gameAdd", "gameRemove" or
+	// "gameWear". False if there is no such command. A change that isn't possible, such as in a fight, is left out silently, so
+	// ask for the state afterwards. After "gameWear" ask once more 0.4 seconds later, when the game has put it on. Main thread.
+	using Command = bool (*)(const char* a_name, const char* a_text);
+
+	template <class F>
+	F Request(const char* a_name)
+	{
+		const auto dll = REX::W32::GetModuleHandleW(L"Rig.dll");
+		return dll ? reinterpret_cast<F>(REX::W32::GetProcAddress(dll, a_name)) : nullptr;
+	}
+
+	inline Magazines RequestMagazines() { return Request<Magazines>("Rig_Magazines"); }
+	inline State     RequestState() { return Request<State>("Rig_State"); }
+	inline Command   RequestCommand() { return Request<Command>("Rig_Command"); }
+	inline Open      RequestOpen() { return Request<Open>("Rig_Open"); }
+}

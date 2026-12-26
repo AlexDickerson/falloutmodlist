@@ -1,4 +1,5 @@
 #include "Handling.h"
+#include "Sights.h"
 
 #include <cstdio>
 
@@ -69,6 +70,14 @@ int main()
 			}
 		}
 		check(std::abs(slowYaw - fastYaw) < 0.0002f, "doesn't depend on the frame rate");
+	}
+	{
+		check(Sights::IsAimedIdle("Animations\\44Pistol\\WPNIdleSighted.hkt"), "the clip in the game's files");
+		check(Sights::IsAimedIdle("animations/m16/wpnidlesighted.hkx") && Sights::IsAimedIdle("WPNIdleSighted"), "other spellings");
+		check(!Sights::IsAimedIdle("Animations\\1HM\\WPNIdleSightedWobble.hkt"), "not the sway of scopes");
+		check(!Sights::IsAimedIdle("Animations\\44Pistol\\WPNIdleReady.hkt") && !Sights::IsAimedIdle(""), "not from the hip");
+		check(Sights::IsFirstPerson("RootBehavior.hkb") && Sights::IsFirstPerson("PowerArmorFirstRoot.hkb"), "the player's own view");
+		check(!Sights::IsFirstPerson("RaiderRootBehavior.hkb") && !Sights::IsFirstPerson(""), "not third person");
 	}
 	return failures;
 }
