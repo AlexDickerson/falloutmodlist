@@ -18,13 +18,14 @@ namespace
 		std::optional<float> ended;
 		float                since{ 0.0f };  // when the latest order was given
 		float                pressed{ -1.0f };  // when the area was last switched on
-		std::optional<RE::NiPoint3> walksTo;    // the middle of the area when the enemy last set off for it
 	};
 
 	// Combat runs on several threads. Never held while calling the game.
 	std::mutex                                mutex;
 	std::unordered_map<Awareness::Key, Taken> orders;
 	std::vector<Awareness::Key>               turned;
+	// Where each enemy last set off for on an order. Kept when the order ends, because the walk goes on.
+	std::unordered_map<Awareness::Key, RE::NiPoint3> walks;
 
 	constexpr float USUAL_RADIUS{ 4096.0f };  // fCombatAreaStandardMinimumRadius
 	constexpr float KEEP_ENDED{ 10.0f };      // seconds, for enemies whose area is updated late
@@ -134,9 +135,12 @@ namespace
 		{
 			start(a_node);
 			if (const auto area = AreaOf(a_node)) {
+				const auto             key = Game::ToKey(Game::Field<void*>(area, UpdateArea::CONTROLLER));
 				const std::scoped_lock lock{ mutex };
-				if (const auto it = orders.find(Game::ToKey(Game::Field<void*>(area, UpdateArea::CONTROLLER))); it != orders.end()) {
-					it->second.walksTo = Game::Field<UpdateArea::Shape>(area, UpdateArea::SHAPE).center;
+				if (orders.contains(key)) {
+					walks[key] = Game::Field<UpdateArea::Shape>(area, UpdateArea::SHAPE).center;
+				} else {
+					walks.erase(key);
 				}
 			}
 		}
@@ -166,11 +170,15 @@ namespace
 			const auto             key = Game::ToKey(Game::Field<void*>(area, UpdateArea::CONTROLLER));
 			const auto             center = Game::Field<UpdateArea::Shape>(area, UpdateArea::SHAPE).center;
 			const std::scoped_lock lock{ mutex };
-			const auto             it = orders.find(key);
-			if (it == orders.end() || it->second.ended || !it->second.taken || !it->second.walksTo || it->second.walksTo->GetDistance(center) < MOVED) {
+			const auto             walk = walks.find(key);
+			if (walk == walks.end()) {
 				return false;
 			}
-			it->second.walksTo.reset();
+			// Without an order the enemy is on its own again, and has no reason to go on to the old place.
+			if (const auto it = orders.find(key); it != orders.end() && (it->second.ended || !it->second.taken || walk->second.GetDistance(center) < MOVED)) {
+				return false;
+			}
+			walks.erase(walk);
 			turned.push_back(key);
 			return true;
 		}
@@ -211,8 +219,13 @@ void Orders::Install()
 
 void Orders::Set(const std::unordered_map<Awareness::Key, Area>& a_orders)
 {
+	constexpr std::size_t MOST_WALKS{ 256 };  // most of them are over by then
+
 	const float            now = RE::AITimer::fTimer();
 	const std::scoped_lock lock{ mutex };
+	if (walks.size() > MOST_WALKS) {
+		walks.clear();
+	}
 	std::erase_if(orders, [&](auto& a_entry) {
 		auto& [key, order] = a_entry;
 		if (!a_orders.contains(key) && !order.ended) {
@@ -223,7 +236,7 @@ void Orders::Set(const std::unordered_map<Awareness::Key, Area>& a_orders)
 	for (const auto& [key, area] : a_orders) {
 		auto& entry = orders[key];
 		if (entry.ended || entry.area.place != area.place || entry.area.radius != area.radius) {
-			entry = { area, false, entry.changed, std::nullopt, now, entry.pressed, entry.walksTo };
+			entry = { area, false, entry.changed, std::nullopt, now, entry.pressed };
 		}
 	}
 }

@@ -20,6 +20,11 @@ public:
 		float leap{ 10.0f };       // how far past the other one a run ends
 		float shortest{ 10.0f };   // and how long it is at least
 		float runLimit{ 11.0f };    // then the other one goes, wherever this one is
+		// Now and then the game pushes an enemy straight at a far place, along a wall, instead of around it. A near place
+		// on the way gets them out.
+		float stuckAfter{ 5.0f };
+		float progress{ 3.0f };    // less than this in that time is stuck
+		float nextStop{ 5.0f };
 		float home{ 5.0f };        // this close to the friends they have made it
 		float totalLimit{ 90.0f };
 	};
@@ -99,8 +104,15 @@ public:
 					ahead = std::min(ahead, distance);
 				}
 				const float to = std::max(0.0f, std::min(ahead - settings.leap, left.at(*who) - settings.shortest));
-				run = Run{ *who, world.Stop(At(*who), to), a_now };
+				run = Run{ *who, world.Stop(At(*who), to), a_now, At(*who), a_now };
 			}
+		}
+		if (run && Distance(At(run->id), run->markAt) >= settings.progress) {
+			run->markAt = At(run->id);
+			run->markSince = a_now;
+		} else if (run && a_now - run->markSince >= settings.stuckAfter) {
+			run->to = world.Stop(At(run->id), std::max(0.0f, left.at(run->id) - settings.nextStop));
+			run->markSince = a_now;
 		}
 		if (together && state == State::kGoing) {
 			run.reset();
@@ -125,6 +137,8 @@ private:
 		int        id{ 0 };
 		Squad::Vec to;
 		float      since{ 0.0f };
+		Squad::Vec markAt;  // the last progress
+		float      markSince{ 0.0f };
 	};
 
 	static float Distance(const Squad::Vec& a_a, const Squad::Vec& a_b) { return std::hypot(a_a.x - a_b.x, a_a.y - a_b.y); }

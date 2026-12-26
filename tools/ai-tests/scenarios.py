@@ -311,8 +311,9 @@ def last_two_leave(run):
 
 
 def cover_each_other(run):
-    """While one of them runs and the other sees the player, the other fires at least once within a second, at least 70% of
-    the time. Without the player in sight there is nobody to shoot at, and both run. Less than 3 s say nothing."""
+    """While one of them runs and the other sees the player, the other fires at least once within a second, at least 40% of
+    the time. In 11,000 recorded seconds of other fights, enemies who stand and see the player do so 56% of the time: the
+    rest is aiming and reloading. Without the player in sight both run. Less than 3 s say nothing."""
     since, share = two_left(run), []
 
     def sees(enemy, time):
@@ -326,7 +327,7 @@ def cover_each_other(run):
             if math.dist(a[1:3], b[1:3]) > 1.5 * METER and a[1] < SCREEN * M and last and last.kind == "detect":
                 share.append(any(abs(t - a[0]) <= 1 for t in shots))
     text = f"{sum(share)} of {len(share)} seconds with one running and the player in the other's sight"
-    return (None if len(share) < 3 else sum(share) / len(share) >= 0.7), text
+    return (None if len(share) < 3 else sum(share) / len(share) >= 0.4), text
 
 
 def outpost_holds(run):

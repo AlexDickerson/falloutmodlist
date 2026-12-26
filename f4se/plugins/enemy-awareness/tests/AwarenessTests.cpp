@@ -363,6 +363,10 @@ int main()
 		}
 		check(alone.CurrentState() == Retreat::State::kHome, "one alone just runs");
 
+		Retreat    stuck{ line, 0 };
+		const auto far = stuck.Think({ { 1, { 40, 0 } } }, 0).at(1).place.x;
+		check(stuck.Think({ { 1, { 39, 0 } } }, 4).at(1).place.x == far && stuck.Think({ { 1, { 39, 0 } } }, 5).at(1).place.x == 34, "one who gets nowhere gets a nearer stop");
+
 		Retreat dead{ line, 0 };
 		dead.Think({}, 1);
 		check(dead.CurrentState() == Retreat::State::kFailed, "nobody is left");

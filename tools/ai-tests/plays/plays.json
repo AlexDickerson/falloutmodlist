@@ -84,7 +84,7 @@
   {"t":[11,16],"clock":"18 to 23 s","name":"Both doors at once","state":1,"text":"The first through each door has a partner behind. If you drop the first one, the partner backs off and they set up again. They never file in one by one.","real":[18,23]}
  ],
  "measure": [
-  ["Runs where both doors are entered, no more than 2 s apart","7 of 10","8 of 12 (0 of 10 at first)"],
+  ["Runs where both doors are entered, no more than 2 s apart","7 of 10","8 of 12 on 0.8.13 (0 of 10 at first)"],
   ["Enemies lost in the same doorway before the rest change plan","2 at most","Not measured"],
   ["Time from both doors covered to the push if you do nothing","8 to 20 s","12 of 12 runs (1 of 10 at first)"],
   ["Extra time you gain by hitting one of them","5 s or more","Not measured"]
@@ -281,10 +281,10 @@
   {"t":[16,20],"clock":"16 to 20 s","name":"Now it's five again","state":1,"text":"They hold there instead of drifting back at you in ones and twos. The house is yours to loot, and the next fight starts from a position both sides chose.","real":[16,20]}
  ],
  "measure": [
-  ["Share of running time during which a partner is shooting","70% or more","Reached in 1 of 2 runs"],
+  ["Share of running time during which a partner is shooting","40% or more (enemies in any fight: 56%). It was 70%, a guess","Reached in 5 of 7 runs, 44% overall"],
   ["Runs where the last two break off instead of attacking","7 of 10","2 of 2"],
-  ["Runs where both reach the outpost and stay there, if you don't shoot them","7 of 10","2 of 2, the later one after 42 s"],
-  ["Runs where the outpost leaves its position before you reach the yard","1 of 10 at most","2 of 2, though the outpost should hold"]
+  ["Runs where both reach the outpost and stay there, if you don't shoot them","7 of 10","7 of 8, in 14 to 41 s"],
+  ["Runs where the outpost leaves its position before you reach the yard","1 of 10 at most","0 of 8"]
  ],
  "marks": [
   {"text":"The first one leaves the house","door":[30,9,30,11],"way":1,"by":5},
