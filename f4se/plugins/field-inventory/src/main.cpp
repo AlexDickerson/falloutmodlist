@@ -1,3 +1,4 @@
+#include "Attachments.h"
 #include "Bake.h"
 #include "FloorPlan.h"
 #include "Jpeg.h"
@@ -1035,6 +1036,77 @@ namespace
 		SendList();
 	}
 
+	// The list, and right after it the attachments of one gun in that list. The page goes back to the list if the gun is gone.
+	void SendAttachments(RE::PlayerCharacter& a_player, const RE::TESBoundObject* a_gun, const RE::BGSInventoryItem::Stack* a_stack, const std::vector<std::uint32_t>* a_parts)
+	{
+		SendList();
+		auto row = std::ranges::find_if(rows, [&](const Row& a_row) { return a_row.object == a_gun && a_row.stack == a_stack; });
+		if (a_parts) {
+			// Changed guns are known by their parts. If there are equal ones, the one in hand is meant.
+			const auto same = [&](const Row& a_row) { return a_row.object == a_gun && Attachments::SortedParts(a_row.stack->extra.get()) == *a_parts; };
+			row = std::ranges::find_if(rows, [&](const Row& a_row) { return same(a_row) && a_row.stack->IsEquipped(); });
+			if (row == rows.end()) {
+				row = std::ranges::find_if(rows, same);
+			}
+		}
+		std::string json{ "{}" };
+		if (const auto gun = row != rows.end() ? row->object->As<RE::TESObjectWEAP>() : nullptr; gun && gun->IsGunWeapon()) {
+			json = std::format("{{\"list\":{},\"row\":{},\"combat\":{},\"points\":[{}]}}", listNumber, row - rows.begin(), a_player.IsInCombat(),
+				Attachments::Describe(a_player, *gun, *row->stack));
+		}
+		REX::INFO("attachments: {}", json);
+		prisma->InteropCall(view, "showAttachments", json.c_str());
+	}
+
+	void OnAttach(const char* a_text, void*)
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		RowRequest request;
+		if (!open || !player || !player->inventoryList || !a_text || !ParseRow(a_text, request)) {
+			return;
+		}
+		if (const auto wanted = RequestedRow(request)) {
+			const auto row = *wanted;
+			SendAttachments(*player, row.object, row.stack, nullptr);
+		}
+	}
+
+	// "list row point part" puts a carried part on a gun. Part 0 takes off what is there.
+	void OnFit(const char* a_text, void*)
+	{
+		const auto                   player = RE::PlayerCharacter::GetSingleton();
+		std::array<std::uint32_t, 4> asked{};
+		if (!open || !player || !player->inventoryList || !a_text || !ParseNumbers(a_text, asked)) {
+			return;
+		}
+		const auto wanted = RequestedRow({ asked[0], asked[1] });
+		const auto gun = wanted ? wanted->object->As<RE::TESObjectWEAP>() : nullptr;
+		if (!gun || !gun->IsGunWeapon()) {
+			return;
+		}
+		const auto row = *wanted;
+		if (!FindStack(*player->inventoryList, row)) {
+			REX::WARN("fit on {:08X}: that stack is no longer in the inventory", gun->GetFormID());
+			SendAttachments(*player, nullptr, nullptr, nullptr);
+			return;
+		}
+		const auto before = Identify(*gun, row.stack->extra.get());
+		const auto result = Attachments::Fit(*player, *gun, *row.stack, asked[2], asked[3]);
+		if (result.parts) {
+			// The slot goes with the gun: to the slots a gun with other parts would be another one.
+			const std::scoped_lock lock{ slotsLock };
+			if (const auto slot = loadout.Find(before)) {
+				loadout.slots[*slot] = Slots::Weapon{ gun->GetFormID(), *result.parts };
+			}
+		}
+		if (!result.refusal.empty()) {
+			REX::INFO("fit refused: {}", result.refusal);
+			prisma->InteropCall(view, "showRefusal", result.refusal.c_str());
+		}
+		lastChanged = gun;
+		SendAttachments(*player, gun, nullptr, result.parts ? &*result.parts : &before.parts);
+	}
+
 	// Writes a part of the Pip-Boy's data next to the log, once in a session, to see what the game puts in it.
 	void KeepSample(const char* a_name, const std::string& a_json)
 	{
@@ -1556,6 +1628,8 @@ namespace
 		});
 		prisma->BindGameThreadUIEvent(a_view, "gameEquip", OnEquip, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameDrop", OnDrop, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameAttach", OnAttach, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameFit", OnFit, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameSlot1", [](const char* a_text, void*) { OnSlot(a_text, 0); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameSlot2", [](const char* a_text, void*) { OnSlot(a_text, 1); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameUnslot", [](const char* a_text, void*) { OnSlot(a_text, std::nullopt); }, nullptr);

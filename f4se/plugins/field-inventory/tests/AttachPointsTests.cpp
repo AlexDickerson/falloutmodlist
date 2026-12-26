@@ -1,4 +1,5 @@
 #include "AttachPoints.h"
+#include "AttachRules.h"
 
 #include <cstdio>
 
@@ -44,5 +45,35 @@ int AttachPointsTests()
 	is(Kind::kBench, "ap_G36_MagwellAdapter", "[Magwell] HK G36 to AR-15 Mag Adapter");
 	is(Kind::kBench, "ap_American180_Reticle", "Red Dot Sight");
 	is(Kind::kBench, "", "");
+
+	using namespace AttachRules;
+	const auto check = [&](bool a_ok, const char* a_what) {
+		if (!a_ok) {
+			std::printf("FAILED: %s\n", a_what);
+			++failures;
+		}
+	};
+	for (const auto name : { "[Muzzle] None", "No Bipod", "Stock - Removed", "Attachment [Left] - None", " No left rail attachments", "[No front modules]", "[LAM] Non" }) {
+		check(IsNothing(name), name);
+	}
+	for (const auto name : { "", "Noveske KX3", "[Mag] Standard", "Nonet Sight", "Flashlight" }) {
+		check(!IsNothing(name), name);
+	}
+
+	// Gun: points 1 (muzzle) and 2 (sight). The mount 20 sits on 2 and brings 3, where the small sight 30 sits.
+	const std::vector<std::uint16_t> gun{ 1, 2 };
+	const std::vector<Part>          parts{ { 10, 1, {} }, { 20, 2, { 3 } }, { 30, 3, { 4 } }, { 40, 4, {} } };
+	const Part                       plain{ 21, 2, {} }, mount{ 22, 2, { 3 } }, muzzle{ 11, 1, {} };
+	check(Orphans(gun, parts, 10, &muzzle).empty(), "a muzzle for a muzzle");
+	check(Orphans(gun, parts, 20, &plain) == std::vector<std::uint32_t>{ 30, 40 }, "what the mount held comes off, and what that held");
+	check(Orphans(gun, parts, 20, &mount).empty(), "another mount holds it as well");
+	check(Orphans(gun, parts, 20, nullptr).size() == 2, "nothing in its place");
+
+	using Op = Change::Op;
+	check(Apply(30, { { Op::kSet, 45, 0 } }, true) == 45, "set");
+	check(Apply(30, { { Op::kMultiply, 0.5, 0 }, { Op::kMultiply, 0.5, 0 } }, true) == 60, "shares add up");
+	check(Apply(30, { { Op::kMultiply, 0.5, 0 }, { Op::kSet, 10, 0 } }, true) == 25, "set comes first, shares are of the gun's own number");
+	check(Apply(30, { { Op::kAdd, 5, 1 }, { Op::kSet, 10, 0 } }, true) == 15, "priority");
+	check(Apply(7, { { Op::kMultiply, 0.5, 0 } }, true) == 10, "whole numbers are cut");
 	return failures;
 }

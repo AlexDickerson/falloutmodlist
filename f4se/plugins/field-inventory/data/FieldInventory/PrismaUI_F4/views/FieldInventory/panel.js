@@ -246,7 +246,14 @@
     if (dropping) $("#many").textContent = dropping + " / " + i.count;
   }
 
-  function swappable(i) { return !!i && i.kind === "Weapons" && !!i.gun && !data.combat; }
+  function swappable(i) { return !!i && i.kind === "Weapons" && !!i.gun; }
+  // The guns in the weapon slots, for the attachments page.
+  function slotted() { return data.slots.filter(function (row, n) { return data.slots.indexOf(row) === n && swappable(data.items[row]); }); }
+  function showGun(row) {
+    selected = row;
+    picked = 0;
+    call("gameAttach", data.list + " " + row);
+  }
   function inSlot(i) { return !!i && data.slots.indexOf(i.row) >= 0; }
 
   // After an equip the game may merge or split stacks, so the row numbers change. Keep the same item selected.
@@ -606,6 +613,7 @@
   if (window.attachmentsPage) {
     drawers.attachments = window.attachmentsPage({
       start: function () { picks = []; }, picked: function () { return picked; },
+      item: function (row) { return data.items[row] || {}; }, guns: slotted,
       picture: function (row) { return data.items[row] ? picture(data.items[row]) : ""; },
       pick: pick, panel: panel, scroll: scroll, list: list, kv: kv, esc: esc, call: call
     });
@@ -674,7 +682,10 @@
     pipboy: function () { call("gamePipboy"); },
     rig: function () { if (data.rig) call("gameRig"); },
     attach: function () {
-      if (!swappable(data.items[selected])) return;
+      // From a gun in the list this is about that gun. Otherwise it is about the one in hand, or the first in a slot.
+      var guns = slotted(), held = guns.filter(function (row) { return data.items[row].equipped; });
+      var row = page === "inventory" && swappable(data.items[selected]) ? selected : held.concat(guns)[0];
+      if (row === undefined) return;
       hideModels();
       page = "attachments";
       picked = 0;
@@ -682,7 +693,7 @@
       seen.attachments = null;
       drawPages();
       drawPage();
-      call("gameAttach", data.list + " " + selected);
+      showGun(row);
     },
     back: function () { if (page === "attachments") leaveAttachments(); },
     close: function () { call("gameClose"); }
@@ -719,6 +730,7 @@
     if (!b) return;
     if (dropping && !b.closest("#drop")) dropping = 0;
     if (b.dataset.act) actions[b.dataset.act]();
+    else if (b.dataset.gun) showGun(Number(b.dataset.gun));
     else if (b.dataset.page) goTo(b.dataset.page);
     else if (b.dataset.pick) { choose(Number(b.dataset.pick)); if (e.detail === 2) act(); }
     else if (b.dataset.tab) { tab = b.dataset.tab; $(".list").scrollTop = 0; draw(); }
@@ -791,7 +803,10 @@
     }
     if (e.keyCode === 37 || e.keyCode === 39) {
       e.preventDefault();
-      if (!e.repeat && page !== "attachments") goTo(PAGES[PAGES.indexOf(page) + e.keyCode - 38]);
+      if (!e.repeat && page === "attachments") {
+        var guns = slotted(), at = guns.indexOf(selected) + e.keyCode - 38;
+        if (guns.length && guns[at < 0 ? guns.length - 1 : at % guns.length] !== selected) showGun(guns[at < 0 ? guns.length - 1 : at % guns.length]);
+      } else if (!e.repeat) goTo(PAGES[PAGES.indexOf(page) + e.keyCode - 38]);
       return;
     }
     if (page !== "inventory") {
