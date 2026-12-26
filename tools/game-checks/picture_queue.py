@@ -43,7 +43,7 @@ class Queue:
 
     def __init__(self, folder, clock=time.time):
         self.folder, self.clock = Path(folder), clock
-        self.all = self.folder / "requests"
+        self.all = self.folder / "asked"        # not "requests": copies of this file from before December 26 look there, and know less
 
     # ------------------------------------------------------------ requests
     def add(self, who, series, build="", not_build=""):
@@ -163,10 +163,13 @@ def write(file, what):
     patiently(lambda: os.replace(temp, file))
 
 
+USUAL = frozenset(MENUS)        # a copy, because some files of checks add the menus that they leave open
+
+
 def fit(game):
     """Why no picture should be taken in this game now, or None. Some menus stay for good, such as the HUD of power armor."""
     s = game.state()
-    left = ", ".join(sorted(set(s["menus"]) - MENUS))
+    left = ", ".join(sorted(set(s["menus"]) - USUAL))
     return f"these menus are open: {left}" if left else "it is paused" if s["paused"] else None
 
 
@@ -350,7 +353,8 @@ class Server:
 def launch(slots_folder, log, *more):
     """A process of its own that outlives this one. Not from another job than this terminal's: if that ends with the terminal,
     the claim runs out, its game is ended, and the requests stay."""
-    command = [sys.executable, str(HERE / "picture_queue.py"), "--slots", str(slots_folder), "serve", *more]
+    installed = log.parent / "tools" / "game-checks" / "picture_queue.py"      # whoever hands over may have an older one
+    command = [sys.executable, str(installed if installed.exists() else HERE / "picture_queue.py"), "--slots", str(slots_folder), "serve", *more]
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     with open(log, "a", encoding="utf-8") as out:
         subprocess.Popen(command, cwd=log.parent, creationflags=flags, close_fds=True, stdin=subprocess.DEVNULL, stdout=out, stderr=out)
