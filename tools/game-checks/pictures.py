@@ -22,8 +22,8 @@ from session import MENUS, OPEN, CantTell, Game     # noqa: E402
 
 CLEAR = "Fallout4.esm", "02B52A"        # CommonwealthClear
 UP = -50                # degrees: only sky behind the gun
-POSES = "hip", "ease", "aimed", "reloaded", "emptied", "reload", "fire", "empty", "side"
-SEVERAL = {"reload": 8, "fire": 6}      # so many pictures in a row, in slow motion
+POSES = "hip", "ease", "aimed", "reloaded", "emptied", "reload", "reload_empty", "fire", "empty", "side"
+SEVERAL = {"reload": 8, "reload_empty": 8, "fire": 6}      # so many pictures in a row, in slow motion
 MOST_BYTES = 300_000
 NOT_FOR_SCREENS = {"qqq", "quitgame", "save", "load", "bat", "setini", "saveini", "refreshini", "setgs", "tfc"}    # these end or outlast the game, or stop the console
 SWITCHES = "tcl", "tgm", "tm", "tai", "tcai", "tfow"        # loading a save doesn't put these back
@@ -312,12 +312,23 @@ class Studio:
             self.game.settle()
 
     def reload(self, entry, form, ammo, parts):
-        """With rounds left, from the first moment of the reload to the last."""
-        game, frames = self.game, []
-        game.view("First")
-        if game.shots(0.1) < 1:
+        """With rounds left."""
+        self.game.view("First")
+        if self.game.shots(0.1) < 1:
             raise CantTell(f"{entry['subject']} doesn't fire")
-        game.settle()
+        self.game.settle()
+        self.film_reload(entry, "reload", parts)
+
+    def reload_empty(self, entry, form, ammo, parts):
+        """After the last round. Many guns have another animation for it."""
+        self.game.hold(form, ammo, 100)
+        self.shoot_empty(entry)
+        self.light()
+        self.film_reload(entry, "reload_empty", parts)
+
+    def film_reload(self, entry, pose, parts):
+        """From the first moment of the reload to the last."""
+        game, frames = self.game, []
         with self.slowly(0.1):
             game.run("!press ReadyWeapon 0.1")
             end = time.time() + 90
@@ -327,7 +338,7 @@ class Studio:
                     break
                 if reloading:
                     frames.append(take(self.pid))
-        self.row(entry, "reload", frames, parts)
+        self.row(entry, pose, frames, parts)
 
     def fire(self, entry, form, ammo, parts):
         """The first fifth of a second after the trigger."""
