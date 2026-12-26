@@ -90,7 +90,7 @@ def part(game, kit):
     game.run(f"player.removeitem {form} 99", "!wait 0.5")
     if opens(game, form):
         raise Wrong("Getting a 10mm pistol opens the full-screen view.")
-    plain = game.hold(form)
+    plain = game.hold(form, game.form("Fallout4.esm", "01F276"), 90)     # enough 10mm rounds for any magazine it rolls
     game.run(f'player.cf "ObjectReference.AttachModToInventoryItem" {form} {game.form(*TWO_SHOT)}', "!wait 2")
     s = game.state()
     if FULL_SCREEN in s["menus"]:
