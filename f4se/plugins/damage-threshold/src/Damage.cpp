@@ -4,6 +4,8 @@
 #include "Hook.h"
 #include "Rule.h"
 
+#include <SuitParts.h>
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -121,6 +123,9 @@ namespace Damage
 
 		std::atomic<bool> loggedArmorFault{ false };
 
+		// Form ID of the first protection keyword of our suits, 0 if there are none. See SuitParts.h.
+		std::atomic<std::uint32_t> suitKeywords{ 0 };
+
 		// The resistance each kind of damage meets, in the order of Rule::Kind.
 		using Resistances = std::array<RE::ActorValueInfo*, Rule::KIND_COUNT>;
 
@@ -152,7 +157,8 @@ namespace Damage
 		// game. No C++ objects with destructors here: MSVC doesn't allow them next to __try.
 		bool ReadArmor(const RE::BipedAnim* a_biped, const Resistances& a_resistances, Defense& a_defense)
 		{
-			const RE::TESForm* seen[SLOT_COUNT]{};
+			const RE::TESForm*  seen[SLOT_COUNT]{};
+			const std::uint32_t firstKeyword = suitKeywords.load(std::memory_order_relaxed);
 
 			__try {
 				for (std::uint32_t slot = 0; slot < SLOT_COUNT; ++slot) {
@@ -183,6 +189,7 @@ namespace Damage
 								}
 							}
 						}
+						piece.byPart = SuitParts::ReadProtection(SuitParts::KeywordsOf(*armor, instance), firstKeyword, piece.physical);
 						++a_defense.count;
 					}
 					piece.slots |= 1u << slot;
@@ -680,6 +687,15 @@ namespace Damage
 		const bool added = Add(a_observer, observers, observerCount);
 		REX::INFO("another plugin {} a hit observer", added ? "added" : "could not add");
 		return added;
+	}
+
+	void FindSuits()
+	{
+		auto* const data = RE::TESDataHandler::GetSingleton();
+		suitKeywords = data ? data->LookupFormID(SuitParts::FIRST_PROTECTION, SuitParts::PLUGIN) : 0;
+		if (suitKeywords != 0) {
+			REX::INFO("suits from {} have a rating for each part of the body", SuitParts::PLUGIN);
+		}
 	}
 
 	std::string LogHeader()

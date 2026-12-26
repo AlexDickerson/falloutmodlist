@@ -268,8 +268,30 @@
     {
       "type": "switcher",
       "text": "Bodies raise the alarm",
-      "help": "An enemy who sees the body of a friend within 12 m calls the others. They look around the body and don't know where you are.",
+      "help": "An enemy who sees the body of a friend within 12 m calls the others. A friend in the next room hears someone fall and comes to look. They look around the body and don't know where you are.",
       "id": "bBodyAlarm:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Your flashlight"
+    },
+    {
+      "type": "switcher",
+      "text": "It makes you easy to see",
+      "help": "With the light on, you count as brightly lit, half of your Sneak skill counts, and moving gives you away sooner.",
+      "id": "bFlashlightBright:Awareness",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Enemies notice it from behind",
+      "help": "An enemy within 20 m that the light falls on turns around, as if they had heard something. Not during a fight.",
+      "id": "bFlashlightNoticed:Awareness",
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }

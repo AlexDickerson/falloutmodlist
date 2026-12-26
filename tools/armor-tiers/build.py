@@ -12,6 +12,8 @@ NAME='IronManArmorTiers.esp'
 ADDS=[(re.compile(p,re.I),v) for p,v in [
     (r'mod_armor_(combat|leather|raidermod|metal|synth|riot|enforcer)_(torso|arm|leg|helmet)_size_c$',20),
     (r'omod_g_survivalist_size_c$',20),
+    (r'mod_armor_(combat|leather|raidermod|metal|synth|riot|enforcer)_(torso|arm|leg|helmet)_size_b$',10),
+    (r'omod_g_survivalist_size_b$',10),
     (r'mod_armor_(kevlar|tactical)_size2_tgc$',20),(r'mod_armor_(kevlarh|tacticalh)_size3_tgc$',20),
     (r'mod_armor_kevlar_size3_tgc$',40),(r'mod_armor_tactical_size1_tgc$',-20),
     (r'mod_armor_stealthsuit_variant_(armoured|stealthsuit)$',30),
@@ -21,6 +23,7 @@ ADDS=[(re.compile(p,re.I),v) for p,v in [
     (r'mod_armordog_combath?_light_tgc$',10),(r'mod_armordog_combath?_medium_tgc$',30),
     (r'mod_armordog_combath?_heavy_tgc$',50),
     (r'unoc_militaryarmorlight$',10),(r'unoc_militaryarmor(medium|heavy|deflect|deeppocketed)$',20)]]
+MEDIUM=re.compile(r'_size_b$',re.I)
 # Creature gear sits on top of the creature's own armor (creatures.tsv).
 CREATURE=[(re.compile(p,re.I),v) for p,v in [
     (r'skinsynthgen1|synthgen1head',10),(r'eriksonoutfit|armorsupermutant_gunner',20),
@@ -84,6 +87,7 @@ for k in by['ARMO']:
         if m in seen or m not in rec or rec[m][0]!='OMOD': return 0
         a=attach(m); inc=a[1][:1] if rec[m][2]&0x80 else a[1]
         return sum(added(m) for p in a[2] if p[0]==RATING)+sum(total(i,seen+(m,)) for i in inc)
+    if any(MEDIUM.search(edid(m)) for m in mods): t+=10      # its class counts for the light size, and it comes as medium
     plus=sum(total(m) for m in mods); base=t-plus
     if base<0: problems.append((k,edid(k),t,plus)); base=0
     direct=any(has_rating(p) for _,_,p in c)

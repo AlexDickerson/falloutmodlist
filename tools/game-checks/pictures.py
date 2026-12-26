@@ -16,14 +16,14 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent / "extra"), str(Path(__file__).resolve().parents[1] / "game-slots")]
 from checks import JUMPSUIT, ROOM, SHOOTER          # noqa: E402
-from game import NotNow, Slots, Trouble             # noqa: E402
+from game import NotNow, Slots, Trouble, read_changes             # noqa: E402
 from parts_and_reloads import fit, in_hand, only_one            # noqa: E402
 from session import MENUS, OPEN, CantTell, Game     # noqa: E402
 
 CLEAR = "Fallout4.esm", "02B52A"        # CommonwealthClear
 UP = -50                # degrees: only sky behind the gun
-POSES = "hip", "ease", "aimed", "reloaded", "emptied", "reload", "fire", "empty", "side"
-SEVERAL = {"reload": 8, "fire": 6}      # so many pictures in a row, in slow motion
+POSES = "hip", "ease", "aimed", "reloaded", "emptied", "reload", "reload_empty", "fire", "empty", "side"
+SEVERAL = {"reload": 8, "reload_empty": 8, "fire": 6}      # so many pictures in a row, in slow motion
 MOST_BYTES = 300_000
 NOT_FOR_SCREENS = {"qqq", "quitgame", "save", "load", "bat", "setini", "saveini", "refreshini", "setgs", "tfc"}    # these end or outlast the game, or stop the console
 SWITCHES = "tcl", "tgm", "tm", "tai", "tcai", "tfow"        # loading a save doesn't put these back
@@ -312,12 +312,23 @@ class Studio:
             self.game.settle()
 
     def reload(self, entry, form, ammo, parts):
-        """With rounds left, from the first moment of the reload to the last."""
-        game, frames = self.game, []
-        game.view("First")
-        if game.shots(0.1) < 1:
+        """With rounds left."""
+        self.game.view("First")
+        if self.game.shots(0.1) < 1:
             raise CantTell(f"{entry['subject']} doesn't fire")
-        game.settle()
+        self.game.settle()
+        self.film_reload(entry, "reload", parts)
+
+    def reload_empty(self, entry, form, ammo, parts):
+        """After the last round. Many guns have another animation for it."""
+        self.game.hold(form, ammo, 100)
+        self.shoot_empty(entry)
+        self.light()
+        self.film_reload(entry, "reload_empty", parts)
+
+    def film_reload(self, entry, pose, parts):
+        """From the first moment of the reload to the last."""
+        game, frames = self.game, []
         with self.slowly(0.1):
             game.run("!press ReadyWeapon 0.1")
             end = time.time() + 90
@@ -327,7 +338,7 @@ class Studio:
                     break
                 if reloading:
                     frames.append(take(self.pid))
-        self.row(entry, "reload", frames, parts)
+        self.row(entry, pose, frames, parts)
 
     def fire(self, entry, form, ammo, parts):
         """The first fifth of a second after the trigger."""
@@ -449,7 +460,7 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
     what = f"pictures: {', '.join(e['subject'] for e in series)[:80]}"
     while left:
         done = False
-        claim, granted = slots.claim(who, what, minutes=30, wait=wait)
+        claim, granted = slots.claim(who, what, minutes=30, wait=wait, steps=True)
         began = clock()
         try:
             note(f"Build {slots.installed()['version']}")
@@ -467,7 +478,7 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
                     studio.take(entry)
                 except CantTell as error:
                     note(f"{entry['item']}, {entry['subject']}: no picture, {error}")
-                if left and (by := slots.pc_wanted()):
+                if left and (by := slots.pc_wanted(claim)):
                     note(f"{by} waits for the whole PC, so this game is closed. The rest follows after that.")
                     break
             done = not left
@@ -486,6 +497,7 @@ def main(argv=None):
     ap.add_argument("--slots", required=True, help="the game-slots folder with config.json and the shared state")
     ap.add_argument("--series", required=True, help="a JSON list of what to take, see README.md")
     ap.add_argument("--out", required=True, help="a new folder")
+    ap.add_argument("--list", dest="changes", help="a .json file with changes to the mod list, only for this copy; see tools/game-slots/README.md")
     ap.add_argument("--wait", type=float, default=120, help="minutes to queue for a free copy of the game, 120 if left out")
     a = ap.parse_args(argv)
     if Path(a.out).exists():
@@ -495,7 +507,12 @@ def main(argv=None):
         read_series(series)
     except (ValueError, KeyError) as error:
         ap.error(str(error))
-    missing = play(Slots(a.slots, json.loads((Path(a.slots) / "config.json").read_text(encoding="utf-8"))), series, Path(a.out), a.who, a.wait)
+    slots = Slots(a.slots, json.loads((Path(a.slots) / "config.json").read_text(encoding="utf-8")))
+    try:
+        slots.changes = read_changes(a.changes)
+    except Trouble as error:
+        ap.error(str(error))
+    missing = play(slots, series, Path(a.out), a.who, a.wait)
     print(f"Missing: {', '.join(missing)}" if missing else "All pictures are there.")
     return 3 if missing else 0
 
