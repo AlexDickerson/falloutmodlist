@@ -22,3 +22,4 @@ loads after all of them, so an old build would undo newer values. `built-from.tx
 - Effects (ENCH, MGEF, PERK) are untouched, and parts keep their editor IDs, so scripts and quests that hand out a legendary give a plain item.
 - `WHOLE`, `HIDDEN`, `WORKING` and `ROUNDS` in `build.py` hold the exceptions, with reasons.
 - Guns held by WeaponBalance.esp and the two gun build plugins lose the inspect keyword there, not here.
+- In the game: `tools/game-checks/extra/legendaries.py`.
