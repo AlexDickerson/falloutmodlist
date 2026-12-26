@@ -28,14 +28,15 @@ async function open(browser, name) {
 
 async function boxes(browser) {
 	const { p, call, tap, got, shot, errors } = await open(browser, 'BoxHarness');
-	const ask = (...a) => call('queue', a), many = ['Do Nothing', 'Unidentified Sample 11317', '', 'Hydrochloric Acid', 'Unidentified Sample 3111', 'Lithium Hydride', 'Unidentified Sample 413', 'Gallium', 'Unidentified Sample 611', 'Gold', 'Tungsten', 'Unidentified Sample 49', 'Cobalt'];
+	const later = () => p.waitForTimeout(700);		// a key pressed right after opening doesn't count
+	const ask = async (...a) => { await call('queue', a); await later(); }, many = ['Do Nothing', 'Unidentified Sample 11317', '', 'Hydrochloric Acid', 'Unidentified Sample 3111', 'Lithium Hydride', 'Unidentified Sample 413', 'Gallium', 'Unidentified Sample 611', 'Gold', 'Tungsten', 'Unidentified Sample 49', 'Cobalt'];
 	await ask({ body: "The vendor doesn't have enough caps. Accept the trade anyway?", buttons: ['Yes', 'No'] });
 	await shot('two'); assert.equal(await call('cut'), false, 'inside what the game shows'); await tap('ArrowDown'); await tap('Enter'); assert.deepEqual(await got(), [1], 'second answer by key');
 	await ask({ body: 'Chemical reagent required for fabrication. What would you like to place?', buttons: many });
 	await tap('ArrowDown', 4); await shot('many'); await tap('ArrowDown', 9); await shot('many-last'); await tap('e'); assert.deepEqual(await got(), [12], 'last answer, past an empty one');
 	await ask({ body: '1', buttons: ['a', 'b'] }, { body: '2', buttons: ['c', 'd'] }, { body: '3', buttons: [] });
-	await tap('ArrowDown'); await tap('Enter'); await tap('Enter'); await shot('ok'); await tap('Enter'); assert.deepEqual(await got(), [1, 0, 0], 'three queued boxes');
-	await p.keyboard.down('e'); await ask({ body: 'held', buttons: ['a', 'b'] }); await p.keyboard.up('e'); await p.waitForTimeout(100); assert.deepEqual(await got(), [], 'a held key'); await tap('e'); assert.deepEqual(await got(), [0]);
+	await tap('ArrowDown'); await tap('Enter'); await later(); await tap('Enter'); await later(); await shot('ok'); await tap('Enter'); assert.deepEqual(await got(), [1, 0, 0], 'three queued boxes');
+	await p.keyboard.down('e'); await call('queue', [{ body: 'held', buttons: ['a', 'b'] }]); await p.keyboard.down('e'); await later(); await p.keyboard.down('e'); await p.keyboard.up('e'); await p.waitForTimeout(100); assert.deepEqual(await got(), [], 'a held key'); await tap('e'); assert.deepEqual(await got(), [0]);
 	await ask({ body: 'mouse', buttons: ['a', 'b', 'c'] }); await p.waitForTimeout(300); await p.mouse.move(600, 360); await p.mouse.move(600, 369); await p.waitForTimeout(100); await shot('mouse'); await p.mouse.click(600, 369); await p.waitForTimeout(150); assert.deepEqual(await got(), [1], 'a click');
 	await ask({ body: 'the pointer lies on an answer', buttons: ['a', 'b', 'c'] }); await p.waitForTimeout(300); await tap('Enter'); assert.deepEqual(await got(), [0], 'a pointer at rest selects nothing');
 	await ask({ body: 'moved', buttons: ['a', 'b', 'c'] }); await p.waitForTimeout(300); await p.mouse.move(600, 366); await p.mouse.move(601, 367); await p.waitForTimeout(100); await tap('Enter'); assert.deepEqual(await got(), [1], 'a moved one does');
@@ -50,15 +51,16 @@ async function boxes(browser) {
 
 async function rest(browser) {
 	const { p, call, tap, got, shot, errors } = await open(browser, 'RestHarness'), hours = () => call('hours');
+	const later = () => p.waitForTimeout(700);
 	await call('open', true, '10.23.287    9:05PM', 8); await shot('sleep-8'); await tap('ArrowRight'); assert.equal(await hours(), 9); await shot('sleep'); assert.equal(await call('cut'), false, 'inside what the game shows');
 	await tap('ArrowDown'); assert.equal(await hours(), 15, 'noon'); await tap('ArrowUp', 5); assert.equal(await hours(), 3, 'midnight'); await tap('ArrowLeft', 5); assert.equal(await hours(), 1);
 	await call('trigger', 'RTrigger'); assert.equal(await hours(), 6); await tap('ArrowRight', 30); assert.equal(await hours(), 24); await shot('sleep-24');
 	await call('open', false, '10.23.287    12:21AM', 4); await shot('wait-midnight'); await tap('ArrowUp', 9); assert.equal(await hours(), 4, 'nothing in the list is earlier');
 	await call('open', false, '10.23.287    2:21PM', 5); await call('wait', '10.23.287    2:21PM'); await shot('waiting'); assert.equal(await call('cut'), false); await tap('ArrowRight'); assert.equal(await hours(), 4, 'keys do nothing while waiting');
-	await call('open', false, 'no time', 8); await shot('no-time'); await tap('ArrowUp'); assert.equal(await hours(), 9);
+	await call('open', false, 'no time', 8); await shot('no-time'); await tap('ArrowUp'); assert.equal(await hours(), 9); await later();
 	await tap('e'); await tap('Enter'); assert.deepEqual(await got(), ['accept 9', 'accept 9'], 'E and Enter');
-	await p.keyboard.down('e'); await call('open', true, '10.23.287    9:05PM', 8); await p.keyboard.up('e'); await p.waitForTimeout(100); assert.deepEqual(await got(), [], 'a held key');
-	await call('open', false, 'no time', 8);
+	await p.keyboard.down('e'); await call('open', true, '10.23.287    9:05PM', 8); await p.keyboard.down('e'); await later(); await p.keyboard.down('e'); await p.keyboard.up('e'); await p.waitForTimeout(100); assert.deepEqual(await got(), [], 'a held key');
+	await call('open', false, 'no time', 8); await later();
 	await tap('Tab'); await tap('Escape'); assert.deepEqual(await got(), ['cancel', 'cancel'], 'Tab and Escape');
 	assert.deepEqual(errors, []);
 	console.log('sleep and wait: passed');

@@ -35,7 +35,7 @@ package
 		private var sleep:Boolean = false;
 		private var busy:Boolean = false;
 		private var pad:Boolean = false;
-		private var pressed:uint = 0;		// E, Enter, Tab or Escape, while held
+		private var keys:Fresh = new Fresh();		// for E, Enter, Tab and Escape
 		private var hour:int = -1;		// -1 until the game has told the time
 		private var minute:int = 0;
 		private var goals:Array = [];
@@ -75,7 +75,7 @@ package
 		public function get sleeping():Boolean { return sleep; }
 		public function get waiting():Boolean { return busy; }
 		public function set waiting(a_on:Boolean):void { SetWaiting(a_on); }
-		public function SetSleeping(a_on:Boolean):void { sleep = a_on; pressed = 0; refresh(); }	// called on opening
+		public function SetSleeping(a_on:Boolean):void { sleep = a_on; keys.open(); refresh(); }	// called on opening
 		public function SetWaiting(a_on:Boolean):void { busy = a_on; refresh(); }
 		public function ModifyHours(a_by:int):void { left = Math.max(0, Math.min(MOST, left + a_by)); refresh(); }
 		public function SetPlatform(a_platform:uint, a_switch:Boolean):void { pad = a_platform != 0; refresh(); }
@@ -134,16 +134,15 @@ package
 			case KEY_E:
 			case Keyboard.TAB:
 			case Keyboard.ESCAPE:
-				pressed = a_event.keyCode;
+				keys.down(a_event.keyCode);
 				break;
 			}
 		}
 
-		// Only a key that went down on this screen counts, so the E on a bed doesn't start the hours.
+		// Only a key pressed on this screen counts, so the E on a bed doesn't start the hours.
 		private function onKeyUp(a_event:KeyboardEvent):void
 		{
-			if (pressed != 0 && a_event.keyCode == pressed) {
-				pressed = 0;
+			if (keys.up(a_event.keyCode)) {
 				if (a_event.keyCode == Keyboard.ENTER || a_event.keyCode == KEY_E) {
 					accept();
 				} else {

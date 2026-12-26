@@ -7,7 +7,7 @@ Our own `MessageBoxMenu.swf` and `SleepWaitMenu.swf`, in the look of the invento
 ## What the player gets
 
 - A box shows up to ten answers at once and scrolls through more. A long text gets a wider box, and scrolls too if it has to: past the first or last answer, up and down move the text.
-- E, Enter or a click answers. A key that was already held when the box opened doesn't. A pointer that already lies on an answer when the box opens doesn't select it until it moves.
+- E, Enter or a click answers. A key held since before the box opened doesn't: the game keeps sending "key down" for it, so a key that is down in the first 0.6 s waits until it is let go. A pointer that already lies on an answer doesn't select it until it moves.
 - If drawing in our look fails, the same box shows as plain text, because a script waits for the answer. This doesn't help if the game can't load the file at all.
 - Sleep and wait: left and right change the hours, up and down go to morning (6), noon, evening (18) or midnight. The game only knows whole hours, so 21:05 plus nine is 06:05. The bar shows day and night, with the middle of the Commonwealth's sunrise and sunset.
 - E and Enter start the hours. Tab and Escape cancel, or stop them. The game ignores a second start, so it doesn't matter if it handles the key too.

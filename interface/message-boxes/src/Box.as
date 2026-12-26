@@ -21,7 +21,7 @@ package
 		private var body:String = "";
 		private var answers:Array = [];
 		private var selected:int = 0;
-		private var pressed:uint = 0;
+		private var keys:Fresh = new Fresh();
 		private var open:Boolean = false;
 		private var pad:Boolean = false;
 		public var failed:String;			// why the plain box is in use
@@ -70,7 +70,7 @@ package
 		public function InvalidateMenu():void
 		{
 			selected = 0;
-			pressed = 0;
+			keys.open();
 			open = true;
 			if (stage) {
 				stage.stageFocusRect = false;
@@ -171,16 +171,15 @@ package
 				break;
 			case Keyboard.ENTER:
 			case KEY_E:
-				pressed = a_event.keyCode;
+				keys.down(a_event.keyCode);
 				break;
 			}
 		}
 
-		// Only a key that went down in this box answers it, so the E that opened a menu or answered the last box doesn't.
+		// Only a key pressed in this box answers it, so the E that opened a menu or answered the last box doesn't.
 		private function onKeyUp(a_event:KeyboardEvent):void
 		{
-			if (pressed != 0 && a_event.keyCode == pressed) {
-				pressed = 0;
+			if (keys.up(a_event.keyCode)) {
 				answer(selected);
 			}
 		}
