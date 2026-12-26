@@ -54,6 +54,11 @@ def start_of(run, kind):
     """The second of the recording at which the play starts."""
     if kind == "noise":
         return run.step("noise")
+    if kind == "kill":
+        return max(t for t, text in run.steps if text.endswith(".kill"))
+    if kind == "moves":                         # when the player leaves the place they were put, which takes a moment itself
+        put = next(i for i, (t, *_) in enumerate(run.player) if t > 0.5)
+        return next(t for t, *at in run.player[put:] if math.dist(at, run.player[put][1:]) > 20)
     gone = next((t for t, text in run.steps if text.startswith("vanish")), run.length)
     before = [(t, x, y) for t, x, y in run.player if t < gone]
     time = before[-1][0]                        # when the player got to where they stay
@@ -101,7 +106,9 @@ def closest(plan, real):
 
 
 def reached(mark, tracks):
-    """The first second at which enough living enemies are where the mark wants them, or None."""
+    """The first second at which enough living enemies are where the mark wants them, or None. The trace shows a death a
+    moment late, so whoever is dead after one second never counts."""
+    tracks = {name: rows for name, rows in tracks.items() if not any("D" in f for t, _, _, f in rows if t <= 1)}
     times = sorted({t for rows in tracks.values() for t, *_ in rows if t >= 0})
     at = {name: {t: (x, y, f) for t, x, y, f in rows} for name, rows in tracks.items()}
     areas = mark.get("areas") or [mark["area"]]
@@ -115,18 +122,21 @@ def reached(mark, tracks):
 
 
 def passed(mark, run, zero):
-    """The first second at which somebody walks through a doorway the way the mark says."""
-    times = [t - zero for e in run.house for t, way in run.passes(e, mark["door"], zero) if way == mark["way"]]
-    return round(min(times), 1) if times else None
+    """The first second at which somebody walks through a doorway the way the mark says, or the second one with nth 2."""
+    firsts = sorted(t - zero for e in run.house if (t := min((t for t, way in run.passes(e, mark["door"], zero) if way == mark["way"]), default=None)) is not None)
+    nth = mark.get("nth", 1)
+    return round(firsts[nth - 1], 1) if len(firsts) >= nth else None
 
 
 def compare(play, runs):
     end = play["beats"][-1]["real"][1]
     plan = {name: track for name, track in play["who"].items() if name != "you" and name not in play.get("dead", {})}
+    everyone = any(LETTERS.index(name) >= IN_HOUSE for name in plan)        # the outpost counts only where it has a part
+    who = range(len(LETTERS) if everyone else IN_HOUSE)
     out = []
     for run in runs:
         zero = start_of(run, play["start"])
-        tracks = {LETTERS[e]: [(round(t - zero, 2), x / M, y / M, f) for t, x, y, f in run.rows[e]] for e in range(IN_HOUSE)}
+        tracks = {LETTERS[e]: [(round(t - zero, 2), x / M, y / M, f) for t, x, y, f in run.rows[e]] for e in who if e in run.rows}
         gaps = []
         for beat in play["beats"]:
             t = beat["real"][1]
@@ -135,6 +145,7 @@ def compare(play, runs):
             gaps.append(None if gap is None else round(gap, 1))
         out.append({"gaps": gaps, "marks": [passed(mark, run, zero) if "door" in mark else reached(mark, tracks) for mark in play["marks"]],
                     "who": {name: thin(rows, end + AFTER) for name, rows in tracks.items()},
+                    "died": {name: died for name, rows in tracks.items() if (died := next((t for t, *_, f in rows if "D" in f), None)) is not None},
                     "fired": {name: sorted({round(t) for t, *_, f in rows if "F" in f and -3 <= t <= end + AFTER}) for name, rows in tracks.items()},
                     "you": thin([(round(t - zero, 2), x / M, y / M) for t, x, y in run.player], end + AFTER, until_gone=True)})
     return out

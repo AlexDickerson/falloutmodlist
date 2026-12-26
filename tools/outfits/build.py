@@ -167,7 +167,7 @@ def read_table(path):
                             [gears[p[1:]] for p in pieces if p[0] == "+"]))
     names = [o[1] for o in out]
     assert len(set(names)) == len(names), "two outfits share a name"
-    return out, heads
+    return out, heads, gears
 
 
 # ---------------------------------------------------------------- looks
@@ -547,7 +547,7 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     g = Game(a.plugins, a.order)
-    table, heads = read_table(os.path.join(HERE, "outfits.txt"))
+    table, heads, _ = read_table(os.path.join(HERE, "outfits.txt"))
     ids = Ids(os.path.join(HERE, "ids.json"))
     w = Writer(g, ids)
     boxes = defaultdict(list)

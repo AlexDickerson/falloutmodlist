@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "game-slots"))
 from checks import CHECKS, ROOM, Wrong          # noqa: E402
-from game import NotNow, Slots, Trouble, read_changes         # noqa: E402
+from game import Cut, NotNow, Slots, Trouble, read_changes         # noqa: E402
 from picture_queue import hand_over             # noqa: E402
 from session import CantTell, Game              # noqa: E402
 
@@ -43,10 +43,12 @@ def read_kit(round):
 
 
 def load_file(path):
-    """Runs a thread's own file of checks. Its @check adds them to CHECKS like those in checks.py. Returns their names."""
+    """Runs a thread's own file of checks. Its @check adds them to CHECKS like those in checks.py. Returns their names.
+    A file that borrows functions from another file gets that file's checks registered too. Those are left out."""
     known = [c.id for c in CHECKS]
     spec = importlib.util.spec_from_file_location("extra_checks", path)
     spec.loader.exec_module(importlib.util.module_from_spec(spec))
+    CHECKS[len(known):] = [c for c in CHECKS[len(known):] if c.run.__module__ == "extra_checks"]
     names = [c.id for c in CHECKS[len(known):]]
     if double := {n for n in names if (known + names).count(n) > 1}:
         raise ValueError(f"there is a check called {', '.join(sorted(double))} already")
@@ -165,7 +167,7 @@ def claim_for(slots, board, who, what, wait):
         sleep(seconds)
     slots.sleep = until_nothing_is_left
     try:
-        return slots.claim(who, what, minutes=30, wait=wait)[0]
+        return slots.claim(who, what, minutes=30, wait=wait, steps=True)[0]
     finally:
         slots.sleep = sleep
 
@@ -209,7 +211,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             start = clock()
             state, note = attempt(check, game, kit)
             result = {"state": state, "note": note} | ({"left": check.left} if state == "partly" else {})
-            if prove and state in ("passed", "partly") and (check.id not in EVERYWHERE or board.mark(f"prove-{check.id}")):
+            if prove and check.fault and state in ("passed", "partly") and (check.id not in EVERYWHERE or board.mark(f"prove-{check.id}")):
                 with check.fault(game, kit):
                     found, why = attempt(check, game, kit)
                 result |= {"notices_fault": found == "failed", "with_fault": why}
@@ -241,7 +243,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
 
         def wanted():
             """Only asked after a group of checks, so that every game gets something done."""
-            return (board.left() or mine) and slots.pc_wanted()
+            return (board.left() or mine) and slots.pc_wanted(claim)
 
         try:
             board.playing(True)
@@ -308,6 +310,10 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 reuse = False
                 return "a new game"
             usable = not any(c.last or c.id in SPOILS or results[c.id]["state"] == "unknown" for c in chosen if c.id in results)
+        except Cut:                     # it took too long for the gap before an install, so what it was at has to run again
+            if rest := [c for c in group or [] if c.id not in results]:
+                mine.insert(0, rest)
+            return "The next install"
         except Trouble as error:        # the game closed or stopped answering, so the rest can't run
             text = traceback.format_exc(limit=2)
             say(f"stopped: {error}\n{text}")
@@ -321,7 +327,8 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             try:
                 if not (usable and (hand_over(slots, claim, game.began, folder, say) or leave_open())):
                     try:
-                        slots.stop(claim, folder)
+                        with contextlib.suppress(Cut):
+                            slots.stop(claim, folder)
                     finally:
                         slots.release(claim)
             finally:
@@ -335,7 +342,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             claim = claim_for(slots, board, who, what, wait) if shared and not mine else None
             info = None
             if not claim:
-                claim, granted = slots.claim(who, what, minutes=30, wait=wait, reuse=(lambda: slots.installed()["version"]) if reuse else None)
+                claim, granted = slots.claim(who, what, minutes=30, wait=wait, steps=True, reuse=(lambda: slots.installed()["version"]) if reuse else None)
                 info = granted.get("reused")
         except NothingLeft:
             break

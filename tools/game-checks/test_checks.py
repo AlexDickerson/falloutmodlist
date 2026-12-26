@@ -5,6 +5,7 @@ import json
 import os
 import re
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -44,10 +45,10 @@ class FakeSlots:
             f.write(f"[00:00:00.000] [1] [{level}] {text}\n")
 
     def installed(self): return {"version": "abcd1234", "files": {}}
-    def claim(self, who, what, minutes, wait, reuse=None): return "c1", {}
+    def claim(self, who, what, minutes, wait, **_): return "c1", {}
     def start(self, claim, visit): return []
     def renew(self, claim, minutes): pass
-    def pc_wanted(self): return None
+    def pc_wanted(self, claim=None): return None
     def sleep(self, seconds): self.while_waiting()
     def while_waiting(self): pass
     def stop(self, claim, out): pass
@@ -74,7 +75,7 @@ class FakeSlots:
 
     def game_state(self):
         gun = self.gun and {"id": self.gun, "loaded": self.loaded, "capacity": 30, "carried": self.items.get(self.ammo(), 0)}
-        return json.dumps({"time": self.time, "paused": len(self.menus) > 1, "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
+        return json.dumps({"time": self.time, "paused": bool(set(self.menus) - {"HUDMenu", "PowerArmorHUDMenu"}), "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
                            "carry_weight": 100 + 30 * self.av["strength"] + self.av["carryweight"], "drawn": True, "gun_state": 0, "place": self.place, "gun": self.gun and gun})
 
     # In this game, a gun is known by the last six digits of its number.
@@ -321,7 +322,14 @@ def test_the_extra_files_load(my_file):
     before = list(checks.CHECKS)
     for file in (check.Path(check.__file__).parent / "extra").glob("*.py"):
         assert check.load_file(file)
-        checks.CHECKS[:] = before       # some of them import another one
+        checks.CHECKS[:] = before
+
+
+def test_a_file_that_borrows_from_another(my_file):
+    extra = check.Path(check.__file__).parent / "extra"
+    assert check.load_file(extra / "power_armor_reloads.py") == ["tac-reload-pa-big"]
+    assert "small-guns-in-power-armor" in check.load_file(extra / "power_armor_guns.py")
+    assert "tac-reload-mp5" in check.load_file(extra / "parts_and_reloads.py")
 
 
 def test_the_series_of_pictures(my_file):
@@ -332,6 +340,18 @@ def test_the_series_of_pictures(my_file):
     for wrong in ([gun, gun], [{**gun, "poses": ["sideways"]}], [{**gun, "scope": 1}], [{"item": "x", "subject": "nothing"}]):
         with pytest.raises(ValueError):
             pictures.read_series(wrong)
+
+
+def test_pictures_from_a_list_of_your_own(tmp_path, monkeypatch):
+    import pictures
+    seen = []
+    monkeypatch.setattr(pictures, "Slots", lambda folder, config: SimpleNamespace(changes=None))
+    monkeypatch.setattr(pictures, "play", lambda slots, *_: seen.append(slots.changes) or [])
+    for name, text in (("config.json", "{}"), ("list.json", '{"add": ["ready"]}'), ("series.json", '[{"item": "x", "subject": "y", "preview": ["a.esp", "1"]}]')):
+        (tmp_path / name).write_text(text)
+    call = ["--as", "me", "--slots", str(tmp_path), "--series", str(tmp_path / "series.json"), "--out", str(tmp_path / "out")]
+    assert pictures.main(call) == pictures.main([*call, "--list", str(tmp_path / "list.json")]) == 0
+    assert seen == [None, {"add": [str(tmp_path / "ready")]}]
 
 
 def test_the_claim_says_who(fake):
@@ -459,7 +479,7 @@ def test_a_game_that_closes_in_the_middle(fake, tmp_path):
 def test_it_gives_the_pc_back_when_someone_waits_for_it(fake, tmp_path):
     builds, waiting, said = iter(["old", "new"]), iter(["The installer"]), []
     fake.installed = lambda: {"version": next(builds)}
-    fake.pc_wanted = lambda: next(waiting, None)
+    fake.pc_wanted = lambda claim=None: next(waiting, None)
     chosen = [a_check("util-load"), a_check("one", group="a"), a_check("two", group="a"), a_check("three")]
     report = check.play(fake, chosen, [], tmp_path / "out", False, say=said.append, clock=lambda: 0)
     assert {k: (r["state"], r["build"]) for k, r in report["results"].items()} == {k: ("passed", b) for k, b in
@@ -469,6 +489,20 @@ def test_it_gives_the_pc_back_when_someone_waits_for_it(fake, tmp_path):
     assert any("The installer waits" in line for line in said)
 
 
+def test_a_check_that_was_cut_for_an_install_runs_again(fake, tmp_path):
+    tries = []
+
+    def cut_once(game, kit):
+        tries.append(1)
+        if len(tries) == 1:
+            raise check.Cut("time was up")
+        return "fine"
+    chosen = [a_check("first"), checks.Check("long", cut_once, None), a_check("last")]
+    report = check.play(fake, chosen, [], tmp_path / "out", False, say=lambda _: None, clock=lambda: 0)
+    assert {k: r["state"] for k, r in report["results"].items()} == {"first": "passed", "long": "passed", "last": "passed"}
+    assert len(tries) == 2 and len(fake.released) == 2
+
+
 def test_what_ran_is_kept_if_the_pc_is_never_free_again(fake, tmp_path):
     claims = iter([("c1", {})])
 
@@ -476,14 +510,14 @@ def test_what_ran_is_kept_if_the_pc_is_never_free_again(fake, tmp_path):
         for c in claims:
             return c
         raise check.NotNow("the installer has the whole PC")
-    fake.claim, fake.pc_wanted = claim, lambda: "The installer"
+    fake.claim, fake.pc_wanted = claim, lambda claim=None: "The installer"
     report = check.play(fake, [a_check("one"), a_check("two")], [], tmp_path / "out", False, say=lambda _: None, clock=lambda: 0)
     assert list(report["results"]) == ["one"]
 
 
 def test_checks_that_need_to_be_alone_give_way_too(fake, tmp_path):
     waiting = iter(["The installer"])
-    fake.pc_wanted = lambda: next(waiting, None)
+    fake.pc_wanted = lambda claim=None: next(waiting, None)
     report = on_board(fake, [a_check("alone", alone=True), a_check("after", last=True)], tmp_path, 1)
     assert list(report["results"]) == ["alone", "after"] and len(fake.released) == 2
 
@@ -514,7 +548,7 @@ class KeepsOpen(FakeSlots):
 
     def installed(self): return {"version": self.build, "files": {}}
 
-    def claim(self, who, what, minutes, wait, reuse=None):
+    def claim(self, who, what, minutes, wait, reuse=None, **_):
         found, self.parked = self.parked if reuse and self.parked and self.parked["version"] == reuse() else None, None
         return "c1", {"reused": found} if found else {}
 
