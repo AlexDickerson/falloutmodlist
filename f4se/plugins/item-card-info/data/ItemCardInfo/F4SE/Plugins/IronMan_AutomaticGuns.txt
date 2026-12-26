@@ -1,5 +1,5 @@
-# Guns that can have an automatic or burst receiver, so the card always shows their automatic fire rate.
-# Taken from the receivers in IronManAttachments.esp. plugin|record|name
+# Guns that can fire automatically with a receiver or another part, so the card always shows their automatic fire rate.
+# Made by tools/attachment-pass/automatic_guns.py. plugin|record|name
 22Pack.esp|0000CD|.22 Autorevolver
 22Pack.esp|000800|TEC-22
 9x39Project.esp|00084E|AS Val
@@ -19,9 +19,11 @@ Ak5C.esp|000F99|Ak 5C
 Aks of the wasteland.esp|000001|Type 56
 AlphacccaMike14.esp|000800|EBR-14
 AM17.esp|000824|AM-17
+AM17.esp|000944|OTs-04 Combat Knife
 American180nv.esp|0001B6|American 180
 American180nv.esp|0001B7|Silenced .22 SMG
 American180nv.esp|000800|American 180
+AQUILA.esp|000F99|LR-34 "Aquila"
 AUG-A1.esp|000FAD|Steyr AUG A1
 BC93.esp|00086F|Borchardt C93
 BC93.esp|000F9B|Borchardt C93
@@ -106,8 +108,11 @@ DakSwedishK.esp|000091|Jormungandr
 DakSwedishK.esp|000092|The Fire Breather
 DakWin1907.esp|00008C|Trench Cleaner
 DiaDKS.esp|000072|Rifle of Independence
+DLCCoast.esm|00848E|Decoder Beam
 DLCCoast.esm|025FC4|Radium Rifle
 DLCNukaWorld.esm|033B60|Handmade Rifle
+DLCNukaWorld.esm|0496EA|Handmade Rifle
+DLCRobot.esm|003E07|Tesla Rifle
 EM2.esp|000F99|EM-2
 Escape from Boston - FN SCAR-L.esp|000166|FN SCAR-SC
 Escape from Boston - FN SCAR-L.esp|000FD7|FN MK16
@@ -120,21 +125,32 @@ F4NVServiceRifleRedux.esp|000800|Colt Model 715
 F4NVServiceRifleRedux.esp|00081E|Colt Model 715-P
 F4NVServiceRifleRedux.esp|000944|Atom's Glory
 F4NVServiceRifleRedux.esp|000974|Lovemaker
+F4NVServiceRifleRedux.esp|0009A4|Handmade Gauss Rifle
 F4NVServiceRifleRedux.esp|0009DC|Survivalist's Rifle
 F4NVServiceRifleRedux.esp|0009E4|All American
 F4NVServiceRifleRedux.esp|0009E5|Patriot
+Factor.esp|00081B|Factor
 Fallout4.esm|00463F|Assault Rifle
 Fallout4.esm|004822|10mm
 Fallout4.esm|01F669|Minigun
 Fallout4.esm|024F55|Pipe
+Fallout4.esm|05A665|Institute
+Fallout4.esm|05BBA6|Laser
+Fallout4.esm|05DF2D|10mm
 Fallout4.esm|09983B|Laser
 Fallout4.esm|0DC8E7|Deliverer
+Fallout4.esm|0DDB7C|Gamma Gun
 Fallout4.esm|0DF42E|Combat Rifle
 Fallout4.esm|0E27BC|Gatling Laser
 Fallout4.esm|0E5881|Flamer
+Fallout4.esm|0FF995|Alien Blaster
+Fallout4.esm|100AE9|Plasma
 Fallout4.esm|15B043|Submachine Gun
 Fallout4.esm|1633CC|Institute
 Fallout4.esm|171B2B|Cryolator
+Fallout4.esm|215CE4|Institute
+Fallout4.esm|22CC13|Laser
+Fallout4.esm|249D38|Laser
 FOLON_Bren.esp|000F99|Bren Mk1
 G11.esp|000860|Ricardos Revenge
 G11.esp|000861|Robot Space Magic
@@ -157,6 +173,7 @@ Kedr.esp|000811|PP-91 Kedr
 Krebs.esp|000FA4|AK-Krebs
 Mac10.esp|000F9B|Ingram MAC-10
 Malyuk.esp|00003B|Vulcan-M "Malyuk"
+Mica-T6M_EMD.esp|0001C3|Electromagnetic Driver
 Minigun.esp|000F99|MW Minigun
 MK18.esp|000204|Punisher
 MK18.esp|000F9D|Mk 18
@@ -211,6 +228,7 @@ Schotel22.esp|0009CD|FN SCAR
 Schotel22.esp|0009CE|[Weapon] TAQ-M
 Schotel22.esp|0009E8|[Weapon] TAQ-17
 Sidearms of the Wasteland.esp|000096|Wattz 1500
+Sidearms of the Wasteland.esp|0000A5|Glock 85
 Skb-MinigunsRebirth.esp|000066|CZ53 Personal Minigun
 Skb-MinigunsRebirth.esp|000067|Rheinmetall AG Vindicator
 Skb-MinigunsRebirth.esp|000F99|CZ57 Avenger
