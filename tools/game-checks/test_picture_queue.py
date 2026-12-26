@@ -212,6 +212,8 @@ def test_checks_hand_their_game_over(slots, queue, monkeypatch, tmp_path):
     token = launched[0][3:][1]
     Server(slots, queue, token, say=lambda _: None, studio=FakeStudio).serve("c2", began)
     assert states(queue, name) == ["taken"] and slots.started == 2 and slots.stopped == ["c1", "c2"] and not slots.claims
+    assert FakeStudio.order == [("A", ["hip", "aimed"]), ("A", ["hip"])]        # the first time doesn't count
+    assert queue.read(name)["entries"][0]["files"] == ["look--a--hip.jpg"] and not (queue.all / name / "look--a--aimed.jpg").exists()
 
 
 @pytest.mark.parametrize("ran", [dict(id="after", last=True), dict(id="tina-barrels-2")])
