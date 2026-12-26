@@ -4,8 +4,11 @@
 
 #include <Shapes.h>
 
+#include <array>
 #include <cmath>
 #include <numbers>
+#include <utility>
+#include <vector>
 
 // The fire selector on the ammo counter. Knows nothing about the game, so it is tested without it.
 namespace FireModes
@@ -24,6 +27,7 @@ namespace FireModes
 		Mode mode{ Mode::kFixed };
 		bool burst{ false };
 		bool fullAuto{ true };
+		int  rounds{ Burst::DEFAULT_ROUNDS };  // in a burst
 
 		bool operator==(const Selector&) const = default;
 	};
@@ -91,28 +95,106 @@ namespace FireModes
 		return { at(0.5, 0.0), at(0.8, 0.18), at(1.0, 0.42), at(1.0, 1.0), at(0.0, 1.0), at(0.0, 0.42), at(0.2, 0.18), at(0.5, 0.0) };
 	}
 
+	inline constexpr double RIGHT_EDGE{ -29.0 };  // of the marks next to the lever
+	inline constexpr double DIGIT_WIDTH{ 6.0 };
+	inline constexpr double DIGIT_GAP{ 1.8 };
+
+	// From here to the right edge, under a mark that starts at a_top.
+	inline Shapes::Contour Underline(double a_left, double a_top, double a_scale)
+	{
+		const double top = a_top + 11.0 * a_scale + 0.9;
+		const double bottom = top + 1.2;
+		return { { a_left, top }, { RIGHT_EDGE, top }, { RIGHT_EDGE, bottom }, { a_left, bottom }, { a_left, top } };
+	}
+
 	// Bullets side by side next to the lever. A burst has a line under it, because its number is fixed.
 	inline Shapes::Shape Mark(int a_bullets, double a_top, double a_scale, bool a_underlined, bool a_selected)
 	{
-		constexpr double RIGHT_EDGE{ -29.0 };
-		const double     width = 4.4 * a_scale;
-		const double     pitch = 6.2 * a_scale;
+		const double width = 4.4 * a_scale;
+		const double pitch = 6.2 * a_scale;
 
 		Shapes::Shape mark{ {}, a_selected ? 1.0 : DIMMED };
 		for (int i = 0; i < a_bullets; ++i) {
 			mark.contours.push_back(Bullet(RIGHT_EDGE - width - pitch * i, a_top, a_scale));
 		}
 		if (a_underlined) {
-			const double left = RIGHT_EDGE - width - pitch * (a_bullets - 1);
-			const double top = a_top + 11.0 * a_scale + 0.9;
-			const double bottom = top + 1.2;
-			mark.contours.push_back({ { left, top }, { RIGHT_EDGE, top }, { RIGHT_EDGE, bottom }, { left, bottom }, { left, top } });
+			mark.contours.push_back(Underline(RIGHT_EDGE - width - pitch * (a_bullets - 1), a_top, a_scale));
 		}
 		return mark;
 	}
 
-	// The lever points up at one bullet for semi-auto, or down at three for full auto. On a gun with burst
-	// fire, the burst has its own mark, in the middle if the gun has full auto as well.
+	// A digit made of straight strokes. They touch but never overlap, because an overlap would be a hole.
+	inline std::vector<Shapes::Contour> Digit(int a_digit, double a_left, double a_top, double a_scale)
+	{
+		// The strokes of each digit: top, upper left, upper right, middle, lower left, lower right, bottom.
+		constexpr std::array<std::array<bool, 7>, 10> STROKES{ {
+			{ 1, 1, 1, 0, 1, 1, 1 },
+			{ 0, 0, 1, 0, 0, 1, 0 },
+			{ 1, 0, 1, 1, 1, 0, 1 },
+			{ 1, 0, 1, 1, 0, 1, 1 },
+			{ 0, 1, 1, 1, 0, 1, 0 },
+			{ 1, 1, 0, 1, 0, 1, 1 },
+			{ 1, 1, 0, 1, 1, 1, 1 },
+			{ 1, 0, 1, 0, 0, 1, 0 },
+			{ 1, 1, 1, 1, 1, 1, 1 },
+			{ 1, 1, 1, 1, 0, 1, 1 },
+		} };
+		const auto& [top, upperLeft, upperRight, middle, lowerLeft, lowerRight, bottom] = STROKES[a_digit];
+
+		constexpr double THICK{ 1.8 };
+		constexpr double WIDTH{ DIGIT_WIDTH };
+		constexpr double HEIGHT{ 11.0 };
+		constexpr double MIDDLE{ (HEIGHT - THICK) / 2.0 };
+
+		std::vector<Shapes::Contour> strokes;
+		const auto                   box = [&](double a_x0, double a_y0, double a_x1, double a_y1) {
+			const auto at = [&](double a_x, double a_y) { return Shapes::Point{ a_left + a_x * a_scale, a_top + a_y * a_scale }; };
+			strokes.push_back({ at(a_x0, a_y0), at(a_x1, a_y0), at(a_x1, a_y1), at(a_x0, a_y1), at(a_x0, a_y0) });
+		};
+		if (top) {
+			box(0.0, 0.0, WIDTH, THICK);
+		}
+		if (middle) {
+			box(0.0, MIDDLE, WIDTH, MIDDLE + THICK);
+		}
+		if (bottom) {
+			box(0.0, HEIGHT - THICK, WIDTH, HEIGHT);
+		}
+		// The upright strokes fill the corners that no level stroke does.
+		const auto upright = [&](double a_x, bool a_upper, bool a_lower) {
+			if (a_upper) {
+				box(a_x, top ? THICK : 0.0, a_x + THICK, middle ? MIDDLE : MIDDLE + THICK);
+			}
+			if (a_lower) {
+				box(a_x, MIDDLE + THICK, a_x + THICK, bottom ? HEIGHT - THICK : HEIGHT);
+			}
+		};
+		upright(0.0, upperLeft, lowerLeft);
+		upright(WIDTH - THICK, upperRight, lowerRight);
+		return strokes;
+	}
+
+	// The burst has its number of bullets if it is 2 or 3. More would not be told apart at a glance, so any other
+	// number is written out. The line under it is the same.
+	inline Shapes::Shape BurstMark(int a_rounds, double a_top, double a_scale, bool a_selected)
+	{
+		if (a_rounds == 2 || a_rounds == 3) {
+			return Mark(a_rounds, a_top, a_scale, true, a_selected);
+		}
+		Shapes::Shape mark{ {}, a_selected ? 1.0 : DIMMED };
+		double        left = RIGHT_EDGE + DIGIT_GAP * a_scale;
+		for (int rest = a_rounds; rest > 0; rest /= 10) {
+			left -= (DIGIT_WIDTH + DIGIT_GAP) * a_scale;
+			for (auto& stroke : Digit(rest % 10, left, a_top, a_scale)) {
+				mark.contours.push_back(std::move(stroke));
+			}
+		}
+		mark.contours.push_back(Underline(left, a_top, a_scale));
+		return mark;
+	}
+
+	// The lever points up at one bullet for semi-auto, or down at five for full auto. Full auto looks the same on
+	// every gun. A burst has its own mark, in the middle if the gun has full auto as well, or else at the bottom.
 	inline std::vector<Shapes::Shape> Draw(const Selector& a_selector)
 	{
 		constexpr double SWING{ 38.0 * std::numbers::pi / 180.0 };
@@ -130,16 +212,15 @@ namespace FireModes
 		}
 
 		std::vector<Shapes::Shape> shapes{ Lever(angle) };
-		if (!a_selector.burst) {
+		if (!a_selector.fullAuto) {
 			shapes.push_back(Mark(1, 7.0, 1.0, false, mode == Mode::kSemiAuto));
-			shapes.push_back(Mark(3, 24.0, 1.0, false, mode == Mode::kFullAuto));
-		} else if (!a_selector.fullAuto) {
-			shapes.push_back(Mark(1, 7.0, 1.0, false, mode == Mode::kSemiAuto));
-			shapes.push_back(Mark(Burst::ROUNDS, 22.0, 1.0, true, mode == Mode::kBurst));
+			shapes.push_back(BurstMark(a_selector.rounds, 22.0, 1.0, mode == Mode::kBurst));
 		} else {
 			constexpr double SMALL{ 0.68 };
 			shapes.push_back(Mark(1, 6.5, SMALL, false, mode == Mode::kSemiAuto));
-			shapes.push_back(Mark(Burst::ROUNDS, 16.2, SMALL, true, mode == Mode::kBurst));
+			if (a_selector.burst) {
+				shapes.push_back(BurstMark(a_selector.rounds, 16.2, SMALL, mode == Mode::kBurst));
+			}
 			shapes.push_back(Mark(5, 28.0, SMALL, false, mode == Mode::kFullAuto));
 		}
 		return shapes;

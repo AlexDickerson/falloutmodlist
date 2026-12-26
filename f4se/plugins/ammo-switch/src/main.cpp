@@ -1,5 +1,6 @@
 #include "Cycle.h"
 
+#include <GameThread.h>
 #include <Startup.h>
 
 namespace
@@ -193,19 +194,15 @@ namespace
 		const auto standard = StandardAmmo(gun->item);
 		const auto group = FindGroup(standard);
 		const auto inStock = [&](RE::TESAmmo* a_ammo) { return player->GetInventoryObjectCount(a_ammo) > 0; };
-		const auto next = group ? NextAmmo(*group, player->GetCurrentAmmo(gun->equipIndex), inStock) : nullptr;
+		const auto before = player->GetCurrentAmmo(gun->equipIndex);
+		const auto next = group ? NextAmmo(*group, before, inStock) : nullptr;
 		if (!next) {
 			RE::SendHUDMessage::ShowHUDMessage("No other ammo type for this gun", nullptr, true, false);
 			return;
 		}
 
 		const auto weapon = gun->item.object->GetFormID();
-		if (next == standard) {
-			choices.Remove(weapon);
-		} else {
-			choices.Set(weapon, next->GetFormID());
-		}
-
+		const auto loaded = player->GetCurrentAmmoCount(gun->equipIndex);
 		const auto gunState = static_cast<std::uint32_t>(player->gunState);
 
 		// Loaded rounds stay in the inventory until they are fired, so emptying the magazine loses nothing.
@@ -215,10 +212,23 @@ namespace
 		// The call the game makes when it reloads an empty gun by itself.
 		const auto controls = RE::PlayerControls::GetSingleton();
 		const bool reloading = controls && controls->DoAction(RE::DEFAULT_OBJECT::kActionReload, RE::ActionInput::ACTIONPRIORITY::kTry);
+		if (!reloading) {
+			// For example while bashing or throwing. Without a reload, the gun would stay empty until the player reloads it.
+			player->SetCurrentAmmo(gun->equipIndex, before);
+			player->SetCurrentAmmoCount(gun->equipIndex, loaded);
+			REX::INFO("weapon {:08X} keeps its ammo, because the game refused to reload, gun state {}", weapon, gunState);
+			return;
+		}
+
+		if (next == standard) {
+			choices.Remove(weapon);
+		} else {
+			choices.Set(weapon, next->GetFormID());
+		}
 
 		const auto message = std::format("{} ({})", RE::TESFullName::GetFullName(*next), player->GetInventoryObjectCount(next));
 		RE::SendHUDMessage::ShowHUDMessage(message.c_str(), nullptr, false, false);
-		REX::INFO("weapon {:08X} now uses ammo {:08X}, reload started: {}, gun state was {}", weapon, next->GetFormID(), reloading, gunState);
+		REX::INFO("weapon {:08X} now uses ammo {:08X}, gun state was {}", weapon, next->GetFormID(), gunState);
 	}
 
 	class KeyHandler : public RE::BSInputEventUser
@@ -228,7 +238,7 @@ namespace
 		{
 			const auto button = a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
 			if (button && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode == switchKey && button->QJustPressed()) {
-				F4SE::GetTaskInterface()->AddTask(SwitchAmmo);
+				GameThread::AddTask("ammo key", SwitchAmmo);
 			}
 			return false;
 		}
@@ -353,7 +363,7 @@ namespace
 			break;
 		case F4SE::MessagingInterface::kPostLoadGame:
 			loading = false;
-			F4SE::GetTaskInterface()->AddTask([] {
+			GameThread::AddTask("after loading", [] {
 				const auto player = RE::PlayerCharacter::GetSingleton();
 				if (const auto gun = player ? EquippedGun(*player) : std::nullopt) {
 					ApplyChoice(*player, *gun);
@@ -371,7 +381,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "AmmoSwitch";
-	a_info->version = 2;
+	a_info->version = 3;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

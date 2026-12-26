@@ -32,6 +32,17 @@ Each missing point adds more than the one before it:
 
 A message says when you take out a gun you are too weak for. The item card shows the Strength needed through [item-card-info](../item-card-info).
 
+## Sights
+
+Every gun holds its sights still while you stand and aim, so any sway comes from being too weak. Without this, it depends on the gun's aiming animation: the M4A1s hold one pose, the M16A2 moves by 0.3° and the Staccato P 2011 by 1.9°. Of 264 guns, 87 are still, 121 move and 56 couldn't be measured.
+
+Checked in the game with the setting on and off: the M4A1, M16A2 and Staccato, a BAR and an MG 34 in power armor, and first shots and bursts. [still_sights.py](../../../tools/game-checks/extra/still_sights.py) repeats the check.
+
+- `bSteady` under `[Sights]` turns it off.
+- `fIdleSway` gives every gun the same sway instead, in degrees to each side. 0.15 is about what the M16A2 had.
+- Moving, turning and firing look as before. So do the hip pose, third person and other people.
+- The game's own sway in overlay scopes stays.
+
 ## Settings
 
 The Weapon Strength page in MCM sets every number above. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\WeaponStrength.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\WeaponStrength\settings.ini`.
@@ -58,6 +69,8 @@ Checked in a disassembly of 1.10.163. There are no scripts.
 - **Recoil:** `TESObjectWEAP::Fire` calls one function that adds the kick of a shot. The plugin scales what it adds, and the game's 5° limit with it, so long bursts are affected too.
 - **Spread:** all three callers of the function that gives the cone of fire get a scaled result, so the crosshair shows it.
 - **Sway:** the game's sway only exists in overlay scopes and has a fixed maximum. So the plugin turns the aim itself, in `Actor::ModifyMovementData`, where recoil goes too. It is a real change of aim, and it returns to where it started.
+
+- **Sights:** the plugin draws the first pose of the animation `WPNIdleSighted`, for the player's first person body only. The animation itself keeps running, so nothing that waits for it changes, and no animation file is edited.
 
 `WeaponStrength.log` in the F4SE log folder has a line whenever the gun, your Strength or the requirement changes, and one when sway starts.
 

@@ -57,7 +57,18 @@ class FakePC:
             del self.all[pid]
         return pid
 
+    own_error = None
+
     def start(self, command, folder, env=None):
+        self.env = env
+        if "own" in command:        # the process that keeps a copy's own files
+            own = Path(command[command.index("--state") + 1]) / "own" / f"slot-{command[-1]}"
+            if self.own_error:
+                (own / "error.txt").write_text(self.own_error)
+                return self.add("pythonw")
+            self.specs.append(json.loads((own / "spec.json").read_text()))
+            (own / "started.json").write_text(json.dumps({"pid": self.start(["loader"], folder, env)}))
+            return self.add("pythonw")
         loader = self.add("f4se_loader")
         pid = self.add("fallout4", loader)
         if self.hangs:
@@ -80,7 +91,7 @@ def pc(tmp_path):
     (plugins / "Mine.dll").write_bytes(b"1")
     (tmp_path / "mo2" / "ModOrganizer.ini").write_bytes(b"[General]\r\nselected_profile=@ByteArray(Simple Ammo Switch)\r\nx=1\r\n")
     fake = FakePC(tmp_path)
-    fake.copies = []
+    fake.copies, fake.specs = [], []
     return fake
 
 
@@ -139,7 +150,7 @@ def world(tmp_path, pc, monkeypatch):
 
     def sleep(seconds):
         plain(seconds)
-        if not busy:
+        if not busy and not getattr(game.held, "here", False):       # nobody gets a turn while the state is locked
             busy.append(1)
             try:
                 round_of_host()
@@ -193,6 +204,34 @@ def test_waiting_for_the_whole_pc_goes_first(world):
     world.slots.sleep = sleep
     assert world.slots.claim("Installer", "round", pc=True, wait=5)[1]["pc"]
     assert seen
+
+
+def test_a_run_can_see_that_someone_waits_for_the_whole_pc(world):
+    name, _ = world.slots.claim("A", "x")
+    assert world.slots.pc_wanted() is None
+
+    def sleep(seconds):
+        world.now += seconds
+        assert world.slots.pc_wanted() == "Installer"
+        world.slots.release(name)
+    world.slots.sleep = sleep
+    world.slots.claim("Installer", "round", pc=True, wait=5)
+    assert world.slots.pc_wanted() is None
+
+
+def test_a_waiting_claim_can_be_withdrawn(world):
+    world.slots.claim("A", "x")
+
+    def sleep(seconds):
+        world.now += seconds
+        with world.slots.state() as (s, _):
+            waiting = next(n for n, c in s["claims"].items() if c["waiting"])
+        world.slots.release(waiting)
+    world.slots.sleep = sleep
+    with pytest.raises(NotNow, match="withdrawn"):
+        world.slots.claim("Installer", "round", pc=True, wait=5)
+    with world.slots.state() as (s, _):
+        assert len(s["claims"]) == 1
 
 
 def test_slots_go_to_the_oldest_waiting_claim(world):
@@ -432,3 +471,122 @@ def test_a_file_that_windows_holds_for_a_moment():
         raise PermissionError
     with pytest.raises(PermissionError):
         patiently(never, lambda _: None)
+
+
+def test_waiting_for_oneself_is_refused_at_once(world):
+    name, _ = world.slots.claim("A", "x")
+    with pytest.raises(Trouble, match="wait for itself"):
+        with world.slots.state():
+            world.slots.renew(name, 5)
+    world.slots.renew(name, 5)
+
+
+# ---------------------------------------------------------------- copies with their own list
+@pytest.fixture
+def draft(tmp_path):
+    folder = tmp_path / "draft"
+    folder.mkdir()
+    (folder / "New.esp").write_text("1")
+    (tmp_path / "list.json").write_text(json.dumps({"add": ["draft"]}))
+    return game.read_changes(tmp_path / "list.json")
+
+
+def test_copies_with_their_own_list_need_no_mod_organizer(world, draft):
+    world.slots.changes = draft
+    claim, _ = world.slots.claim("A", "x", 2)
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    assert world.slots.start(claim, "DebugRange") == []
+    assert world.pc.launches == 0
+    assert [s["changes"]["add"] for s in world.pc.specs[:2]] == [draft["add"]] * 2
+
+
+def test_a_run_with_its_own_list_says_what_it_ran_on(world, draft, tmp_path):
+    (tmp_path / "plan.txt").write_text("x")
+    plain = world.slots.installed()["version"]
+    world.slots.changes = draft
+    claim, _ = world.slots.claim("A", "x")
+    problems, version = world.slots.run(claim, tmp_path / "plan.txt", tmp_path / "out", env={"IRONMAN_FIXED_STEP": "60"})
+    assert problems == [] and version != plain
+    assert json.loads((tmp_path / "out" / "installed.json").read_text())["installed"] == plain
+    assert world.pc.env["IRONMAN_FIXED_STEP"] == "60" and world.pc.env["IRONMAN_COPY"] == "1"
+    (tmp_path / "draft" / "New.esp").write_text("2")
+    assert world.slots.installed()["version"] not in (plain, version)
+
+
+def test_both_kinds_run_side_by_side(world, draft):
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    a, _ = world.slots.claim("A", "x")
+    assert world.slots.start(a, "DebugRange") == []
+    world.slots.changes = draft
+    b, _ = world.slots.claim("B", "x")
+    assert world.slots.start(b, "DebugRange") == []
+    status = world.slots.status()
+    assert status["copies_running"] == [1, 2] and status["open_by_someone_else"] == [] and world.pc.launches == 1
+    assert "its own list" in game.describe(status)
+    world.slots.release(b)
+    assert world.slots.status()["copies_running"] == [1]
+
+
+def test_a_copy_with_its_own_list_that_hangs_is_started_again(world, draft, tmp_path):
+    (tmp_path / "plan.txt").write_text("x")
+    world.pc.hangs, world.slots.changes = 1, draft
+    claim, _ = world.slots.claim("A", "x")
+    assert world.slots.run(claim, tmp_path / "plan.txt", tmp_path / "out")[0] == []
+    assert len(world.pc.ended) == 2         # the game and its loader
+
+
+def test_a_list_that_fails_is_reported(world, draft):
+    world.pc.own_error, world.slots.changes = "OSError: no", draft
+    claim, _ = world.slots.claim("A", "x")
+    assert "OSError: no" in world.slots.start(claim, "DebugRange")[0]
+
+
+def test_a_list_that_cannot_work_is_refused_at_the_claim(world):
+    world.slots.changes = {"without": ["Off"]}
+    with pytest.raises(Trouble, match="Off"):
+        world.slots.claim("A", "x")
+    world.slots.changes = {}
+    with pytest.raises(Trouble, match="whole PC"):
+        world.slots.claim("A", "x", pc=True)
+
+
+def test_a_game_opened_by_hand_ends_copies_with_their_own_list(world, draft):
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    world.slots.changes = draft
+    claim, _ = world.slots.claim("A", "x")
+    assert world.slots.start(claim, "DebugRange") == []
+    alex = world.pc.add("fallout4")
+    world.slots.watch_own()
+    assert [p.pid for p in world.pc.processes({"fallout4"})] == [alex]
+
+
+def test_mods_can_be_left_out_on_top_of_a_list(draft, tmp_path):
+    assert game.read_changes(None) is None and game.read_changes(None, ["UI"]) == {"without": ["UI"]}
+    assert game.read_changes(tmp_path / "list.json", ["UI"]) == {**draft, "without": ["UI"]}
+
+
+def test_only_one_copy_starts_at_a_time(world, draft):
+    world.slots.changes = draft
+    claim, _ = world.slots.claim("A", "x")
+    with world.slots.state() as (s, _):
+        s["own_requests"]["1"] = {"claim": claim, "draw_every": 1, "changes": draft}
+        s["loader"], s["started"] = 77, world.now - 30
+    world.slots.start_own("1")
+    assert world.pc.specs == []
+    world.now += 31         # whoever wrote the loader down is gone
+    world.slots.start_own("1")
+    assert len(world.pc.specs) == 1 and world.slots.status()["copies_running"] == [1]
+
+
+def test_a_copy_waits_for_the_host_of_an_older_version(world, draft):
+    """That one writes its loader down, but not when it started."""
+    world.slots.changes = draft
+    claim, _ = world.slots.claim("A", "x")
+    loader = world.pc.add("f4se_loader")
+    with world.slots.state() as (s, _):
+        s["own_requests"]["1"], s["loader"] = {"claim": claim, "draw_every": 1, "changes": draft}, loader
+    world.slots.start_own("1")
+    assert world.pc.specs == []
+    del world.pc.all[loader]
+    world.slots.start_own("1")
+    assert len(world.pc.specs) == 1

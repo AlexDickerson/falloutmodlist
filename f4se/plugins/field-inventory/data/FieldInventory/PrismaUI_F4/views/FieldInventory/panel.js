@@ -26,6 +26,7 @@
   var HEAD = [0, 1, 16, 17, 19], OUTFIT = [3], PIECES = [["Chest", 11], ["L arm", 12], ["R arm", 13], ["L leg", 14], ["R leg", 15]];
 
   var data = { list: 0, items: [], slots: [], weight: 0, capacity: 0, caps: 0 };
+  var refused = 0;
   var dropping = 0;  // how many to drop, while asking
   var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false;
 
@@ -40,7 +41,7 @@
 
   function picture(i) {
     if (i.kind === "Weapons") return i.thrown ? art.gren : !i.gun ? art.blade : i.heavy ? art.mini : i.pistol ? art.pist : art.ak;
-    if (i.kind === "Armor") return covers(i, HEAD) ? art.helm : covers(i, [3, 11]) ? art.vest : art.limb;
+    if (i.kind === "Armor") return covers(i, HEAD) ? art.helm : covers(i, [3, 11, 29]) ? art.vest : art.limb;
     return i.kind === "Ammo" ? art.ammo : i.kind === "Aid" ? art.stim : art.junk;
   }
   function covers(i, bits) { return bits.some(function (b) { return (i.slots >>> b) & 1; }); }
@@ -243,6 +244,10 @@
     if (dropping) $("#many").textContent = dropping + " / " + i.count;
   }
 
+  // The key that puts a gun in a primary slot is the one that draws from it in the game. Without one it is 2 or 3 here.
+  function slotKey(n) { return data.slotKeys && data.slotKeys[n] || 50 + n; }
+  function keyName(code) { return { 189: "-", 187: "=", 20: "Caps", 192: "`", 164: "Alt" }[code] || String.fromCharCode(code); }
+
   function inSlot(i) { return !!i && data.slots.indexOf(i.row) >= 0; }
 
   // After an equip the game may merge or split stacks, so the row numbers change. Keep the same item selected.
@@ -257,6 +262,9 @@
     data = JSON.parse(json);
     data.items.forEach(function (i, n) { i.row = n; });
     document.documentElement.style.setProperty("--g", data.color.join(","));
+    $("#keys [data-act=rig]").style.display = data.rig ? "" : "none";
+    $("#keys [data-act=primary1] b").textContent = keyName(slotKey(0));
+    $("#keys [data-act=primary2] b").textContent = keyName(slotKey(1));
     var next = old && sameItem(old), rest = visible();
     if (!next || next.quest) dropping = 0;
     else dropping = Math.min(dropping, next.count);
@@ -270,7 +278,16 @@
     drawPages();
     draw();
   };
+  // Why the game didn't equip or use something. Its own message is behind the panel.
+  window.showRefusal = function (text) {
+    $("#refusal").textContent = text;
+    $("#refusal").style.display = "";
+    clearTimeout(refused);
+    refused = setTimeout(function () { $("#refusal").style.display = "none"; }, 4000);
+  };
   window.onClose = function () {
+    clearTimeout(refused);
+    $("#refusal").style.display = "none";
     clearTimeout(later);
     clearTimeout(pause);
     clearTimeout(again);
@@ -625,6 +642,7 @@
     mark: mark,
     floor: function () { if (page !== "map" || !plan()) return; outside = !outside; picked = 0; armed = -1; note = ""; drawPage(); },
     pipboy: function () { call("gamePipboy"); },
+    rig: function () { if (data.rig) call("gameRig"); },
     close: function () { call("gameClose"); }
   };
   function many(by) {
@@ -741,7 +759,7 @@
       }
       return;
     }
-    var key = { 27: "close", 9: "close", 122: "close", 69: "equip", 13: "equip", 82: "drop", 83: "sort", 80: "pipboy", 49: "primary1", 50: "primary2", 88: "unslot" }[e.keyCode];
+    var key = { 27: "close", 9: "close", 122: "close", 69: "equip", 13: "equip", 82: "drop", 83: "sort", 80: "pipboy", 72: "rig", 88: "unslot" }[e.keyCode] || ["primary1", "primary2"][[0, 1].map(slotKey).indexOf(e.keyCode)];
     if (key) { e.preventDefault(); if (!e.repeat) actions[key](); }
     else if (e.keyCode === 38 || e.keyCode === 40) { e.preventDefault(); step(e.keyCode === 38 ? -1 : 1); }
   });

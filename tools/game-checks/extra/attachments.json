@@ -34,7 +34,7 @@
 {"name": "AS Val", "plugin": "combinedarmsnv.esp", "id": "00704A", "modes": ["auto", "semi"], "rounds": 3, "receivers": []},
 {"name": "AS Val", "plugin": "mwvalpha.esp", "id": "000001", "modes": ["auto", "semi"], "rounds": 3, "receivers": []},
 {"name": "Assault Rifle", "plugin": "fallout4.esm", "id": "00463F", "modes": ["auto", "semi"], "rounds": 3, "receivers": [{"mode": "auto", "plugin": "fallout4.esm", "id": "18890E"}, {"mode": "semi", "plugin": "fallout4.esm", "id": "1C6F4C"}]},
-{"name": "Beretta 93R", "plugin": "cwraffica.esp", "id": "000F99", "modes": ["burst", "semi"], "rounds": 3, "receivers": [{"mode": "burst", "plugin": "ironmanattachments.esp", "id": "000CB0"}, {"mode": "semi", "plugin": "cwraffica.esp", "id": "0005F4"}]},
+{"name": "Beretta 93R", "plugin": "cwraffica.esp", "id": "000F99", "modes": ["burst", "semi"], "rounds": 3, "receivers": [{"mode": "burst", "plugin": "cwraffica.esp", "id": "0005F4"}, {"mode": "semi", "plugin": "ironmanattachments.esp", "id": "000CB0"}]},
 {"name": "Beretta M9", "plugin": "sidearms of the wasteland.esp", "id": "000172", "modes": ["semi"], "rounds": 3, "receivers": []},
 {"name": "Bozar", "plugin": "bullpupbozar.esp", "id": "000847", "modes": ["auto", "semi"], "rounds": 3, "receivers": [{"mode": "auto", "plugin": "bullpupbozar.esp", "id": "00080C"}, {"mode": "semi", "plugin": "bullpupbozar.esp", "id": "00081A"}]},
 {"name": "Bren Mk1", "plugin": "folon_bren.esp", "id": "000F99", "modes": ["auto", "semi"], "rounds": 3, "receivers": [{"mode": "auto", "plugin": "folon_bren.esp", "id": "000F9B"}, {"mode": "semi", "plugin": "folon_bren.esp", "id": "000025"}]},

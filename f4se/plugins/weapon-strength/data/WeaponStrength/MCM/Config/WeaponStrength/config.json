@@ -211,6 +211,35 @@
       }
     },
     {
+      "type": "section",
+      "text": "Sights of every gun"
+    },
+    {
+      "type": "switcher",
+      "text": "Hold the sights still",
+      "help": "Off: each gun moves as its own aiming animation does, some not at all and some a lot.",
+      "id": "bSteady:Sights",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Sway of every gun",
+      "help": "How many degrees the aim wanders with any gun, however strong you are. Being too weak adds to it.",
+      "id": "fIdleSway:Sights",
+      "valueOptions": {
+        "min": 0,
+        "max": 1.0,
+        "step": 0.01,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Messages"
+    },
+    {
       "type": "switcher",
       "text": "Say when a gun is too heavy",
       "help": "Shows a message when you take out a gun you are too weak for.",
