@@ -103,7 +103,8 @@ python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series 
 
 - It takes the window of the copy that this call started, never the screen or another window, and doesn't bring it to the front. It needs Pillow, which the Python from the Microsoft Store has on Alex's PC.
 - All pictures of guns are taken at the same spot, at noon under a clear sky, looking up at it. The files are called `<item>--<subject>--<pose>.jpg`, and `notes.txt` says for each what was in hand, with its attachments.
-- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `reloaded` is aimed too, after one shot and a reload, and `emptied` after the reload of an empty gun. `reload` gives eight pictures from a reload in slow motion, `fire` six from the moment of a shot, `empty` one after the last round, and `side` one from the side, in the hands of a raider. `side` has to be the last pose, because the gun is given away for it. `preview` shows an item as a container does.
+- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `reloaded` is aimed too, after one shot and a reload, and `emptied` after the reload of an empty gun. `reload` gives eight pictures from a reload in slow motion, `reload_empty` the same for an empty gun, `fire` six from the moment of a shot, `empty` one after the last round, and `side` one from the side, in the hands of a raider. `side` has to be the last pose, because the gun is given away for it. `preview` shows an item as a container does.
+- `--list changes.json` takes them with [a mod list of your own](../game-slots/README.md#a-list-of-your-own), so a build can be judged before it is installed.
 - `parts` are fitted first. Without them, a gun has the random attachments it comes with. `without` names attachments it must not come with, such as a scope that no other part replaces. `wear` goes over the Vault 111 Jumpsuit.
 - Exit code 0: all pictures are there. 2: someone else has the PC. 3: some are missing, and `notes.txt` says why.
 
@@ -127,9 +128,9 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 - At most one copy takes pictures at any time. It gives way to an install after the current entry, and after five minutes to anyone who waits for a copy.
 - Each request gets one entry in turn, so a long series doesn't hold up a single picture.
 - `--build 1a2b3c4d` waits for that build, and `--not-build 1a2b3c4d` for the next one after it. Every result names its build, and `status` warns if a request has pictures from two.
-- An entry gets two tries. Exit code of `status <request>`: 0 all there, 2 not finished, 3 finished, but some are missing and `status` says why.
+- An entry gets two tries, each in another game. Exit code of `status <request>`: 0 all there, 2 not finished, 3 finished, but some are missing and `status` says why.
 - Nobody is told when a request is done, so look again later.
-- In the one gun picture from a handed-over game so far, the gun sat about 20 pixels off. Whether that was chance is being measured. Until then, take pictures that decide where a gun sits with `pictures.py`.
+- In a handed-over game, the gun sat 12 to 14 pixels off in the first hip picture, both times. All others were within one pixel of those from a game of its own. So the queue takes the first gun of such a game twice and throws the first pictures away.
 
 `screen` is for anything that isn't a gun or a preview, such as a menu or a place. It takes one picture after these commands:
 
