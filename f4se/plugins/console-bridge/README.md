@@ -35,7 +35,7 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 | `!actors` | The actors nearby as JSON: number, base, name, distance, health, dead, in combat |
 | `!threads 30` | Sends F4SE tasks for that many seconds and counts how many overlapped with the player's update, as JSON. `update_share` is the part of the time that the update takes: about that share would overlap if nothing kept the two apart. `inside` counts tasks that the update itself ran |
 
-A press goes into the list of events that the game hands to its controls each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
+A press goes into the list of events that the game hands to its menus, its controls and the camera each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
 
 Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to 50 seconds per command during loading or while the game is paused. Requests left from before the game started are refused.
 

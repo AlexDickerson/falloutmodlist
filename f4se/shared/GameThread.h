@@ -3,7 +3,8 @@
 // Logs on which thread our work really runs. This only measures and changes nothing.
 //
 // "Elsewhere" means on another thread than the game's main loop. That is normal: on 1.10.163 the player's update and
-// F4SE's tasks both run on worker threads. It says nothing about whether two pieces of work can overlap.
+// F4SE's tasks both run on worker threads. Tasks don't overlap with the player's update
+// (measured with Console Bridge's !threads), so work on it doesn't have to move.
 //
 // Lines in the log, all starting with "thread check:", come at 1, 10, 100, ... runs and the first time a piece of work
 // runs elsewhere. They are no warnings, because tools/game-checks fails a round for those.

@@ -11,22 +11,6 @@ namespace
 {
 	using Clock = std::chrono::steady_clock;
 
-	std::optional<std::uint32_t> Variable(const char* a_name)
-	{
-		std::array<char, 16> text{};
-		const auto           length = REX::W32::GetEnvironmentVariableA(a_name, text.data(), static_cast<std::uint32_t>(text.size()));
-		if (length == 0) {
-			return std::nullopt;
-		}
-		std::uint32_t value = 0;
-		const auto    end = text.data() + length;
-		if (length >= text.size() || std::from_chars(text.data(), end, value).ptr != end) {
-			REX::ERROR("{} is not a number, so it is ignored", a_name);
-			return std::nullopt;
-		}
-		return value;
-	}
-
 	std::optional<std::uint32_t> copy;
 	std::optional<std::uint32_t> drawEvery;
 
@@ -163,6 +147,22 @@ namespace
 
 namespace Copies
 {
+	std::optional<std::uint32_t> Variable(const char* a_name)
+	{
+		std::array<char, 16> text{};
+		const auto           length = REX::W32::GetEnvironmentVariableA(a_name, text.data(), static_cast<std::uint32_t>(text.size()));
+		if (length == 0) {
+			return std::nullopt;
+		}
+		std::uint32_t value = 0;
+		const auto    end = text.data() + length;
+		if (length >= text.size() || std::from_chars(text.data(), end, value).ptr != end) {
+			REX::ERROR("{} is not a number, so it is ignored", a_name);
+			return std::nullopt;
+		}
+		return value;
+	}
+
 	void Load()
 	{
 		copy = Variable("IRONMAN_COPY");
