@@ -91,6 +91,7 @@ namespace Probe
 		};
 		using MenuInput = Input<0>;
 		using PlayerInput = Input<1>;
+		using CameraInput = Input<2>;  // takes the key for the view and the zoom
 
 		std::string Press(const Presses::Order& a_order)
 		{
@@ -99,6 +100,7 @@ namespace Probe
 			std::call_once(once, []() {
 				MenuInput::Install(RE::VTABLE::MenuControls[0]);
 				PlayerInput::Install(RE::VTABLE::PlayerControls[0]);
+				CameraInput::Install(RE::VTABLE::PlayerCamera[1]);
 			});
 			const auto add = [&]<class T>(T) {
 				const std::scoped_lock lock{ T::mutex };
@@ -106,6 +108,7 @@ namespace Probe
 			};
 			add(MenuInput{});
 			add(PlayerInput{});
+			add(CameraInput{});
 			return "pressed";
 		}
 

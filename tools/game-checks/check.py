@@ -201,7 +201,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             start = clock()
             state, note = attempt(check, game, kit)
             result = {"state": state, "note": note} | ({"left": check.left} if state == "partly" else {})
-            if prove and state in ("passed", "partly") and (check.id not in EVERYWHERE or board.mark(f"prove-{check.id}")):
+            if prove and check.fault and state in ("passed", "partly") and (check.id not in EVERYWHERE or board.mark(f"prove-{check.id}")):
                 with check.fault(game, kit):
                     found, why = attempt(check, game, kit)
                 result |= {"notices_fault": found == "failed", "with_fault": why}
