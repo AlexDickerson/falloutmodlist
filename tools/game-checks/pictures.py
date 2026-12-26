@@ -88,6 +88,19 @@ def take(pid):
         user.ReleaseDC(window, screen)
 
 
+def press(pid, code):
+    """A key for our own panels, which read the window's messages and not what the console's !press gives to the game."""
+    from ctypes import wintypes as w
+    user = ctypes.WinDLL("user32")
+    user.PostMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
+    window = window_of(pid)
+    scan = user.MapVirtualKeyW(code, 0) << 16 | (1 << 24 if code in (37, 38, 39, 40) else 0)
+    user.PostMessageW(window, 0x100, code, 1 | scan)
+    time.sleep(0.1)
+    user.PostMessageW(window, 0x101, code, 1 | scan | 0xC0000000)
+    time.sleep(0.3)
+
+
 def steady(pid, seconds=4):
     """Waits until two pictures in a row are nearly the same. Returns the last one and how much it still moved."""
     from PIL import ImageChops, ImageStat
@@ -126,6 +139,8 @@ def check_screen(entry):
         raise ValueError(f"{entry['subject']}: {', '.join(sorted(refused))} isn't allowed in a screen")
     if sum(float(c.split()[1]) for c in commands if c.startswith("!wait ")) > 60:
         raise ValueError(f"{entry['subject']}: it waits for more than a minute")
+    if wrong := [c for c in commands if c.startswith("!key") and not re.fullmatch(r"!key \d{1,3}", c)]:
+        raise ValueError(f"{entry['subject']}: {wrong[0]} should be !key and the number of a key")
     if left_on := [w for w in SWITCHES if commands.count(w) % 2]:
         raise ValueError(f"{entry['subject']}: {', '.join(left_on)} has to be switched back in after")
     if not re.fullmatch(r"\w+", entry.get("visit", "x")):
@@ -178,8 +193,11 @@ class Studio:
         try:
             if "visit" in entry:
                 self.visit(entry["visit"])
-            if first:
-                for command, answer in zip(first, game.run(*first)):
+            for command in first:
+                if command.startswith("!key"):
+                    press(self.pid, int(command.split()[1]))
+                    continue
+                for answer in game.run(command):
                     if answer and not command.startswith("!"):
                         self.say(f"{file_name(entry, 'screen')}: {command} answered {answer.strip()[:200]}")
             s = game.state()
@@ -188,11 +206,14 @@ class Studio:
                 raise CantTell(f"{'nothing that pauses the game' if opens is True else opens} opened, menus {menus}")
             self.snap(entry, "screen", f"{'paused' if s['paused'] else 'running'}, menus {menus}")
         finally:
-            game.run(*after, "sgtm 1")
+            for command in after:
+                press(self.pid, int(command.split()[1])) if command.startswith("!key") else game.run(command)
+            game.run("sgtm 1")
             for menu in set(game.state()["menus"]) - MENUS:
                 game.run(f'cgf "UI.CloseMenu" "{menu}"', "!wait 1")
             if game.state()["paused"]:      # our own panels aren't menus of the game
-                game.run("!press 27:Cancel", "!wait 1")
+                press(self.pid, 27)
+                game.run("!wait 1")
             game.back()
 
     def visit(self, cell):

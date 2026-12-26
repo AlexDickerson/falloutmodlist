@@ -175,12 +175,12 @@ def test_withdrawn_and_wrong_requests(slots, queue):
     name = queue.add("Me", [gun("A")])
     queue.withdraw(name)
     assert states(queue, name) == ["withdrawn"] and not queue.waiting()
-    for wrong in ([], {}, [gun("A", "sideways")], [{"item": "x", "subject": "y", "screen": ["qqq"]}], [{"item": "x", "subject": "y", "screen": ["tm"]}],
+    for wrong in ([], {}, [gun("A", "sideways")], [{"item": "x", "subject": "y", "screen": ["qqq"]}], [{"item": "x", "subject": "y", "screen": ["tm"]}], [{"item": "x", "subject": "y", "screen": ["!key H"]}],
                   [{"item": "x", "subject": "y", "screen": ["!wait 90"]}], [{"item": "x", "subject": "y", "screen": "tm"}]):
         with pytest.raises(ValueError):
             queue.add("Me", wrong)
     assert len(queue.names()) == 1
-    queue.add("Me", [{"item": "x", "subject": "y", "visit": "RedRocketExt", "screen": ["tm", "!press Pipboy"], "after": ["tm"], "opens": True}])
+    queue.add("Me", [{"item": "x", "subject": "y", "visit": "RedRocketExt", "screen": ["tm", "!press Pipboy", "!key 72"], "after": ["tm"], "opens": True}])
 
 
 def test_one_process_serves_and_a_running_game_goes_first(slots, queue):

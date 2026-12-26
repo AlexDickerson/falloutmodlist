@@ -137,7 +137,7 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 ]
 ```
 
-`{plugin.esp:000001}` stands for a form. `opens` makes sure that the picture shows a menu: the name of one, such as `ContainerMenu`, or `true` for anything that pauses the game, such as our own panels. Without it, a menu that didn't open gives a picture of the room. It starts at the usual spot, at noon, looking straight ahead, and loads the start save afterwards. That doesn't undo switches such as `tm`, so they have to be switched back in `after`. Don't change settings in MCM: all copies and the played profile share them.
+`{plugin.esp:000001}` stands for a form. Once one of our own panels is open, `!key 72` presses a key in it, here H, by its Windows number; `!press` only reaches the game. `opens` makes sure that the picture shows a menu: the name of one, such as `ContainerMenu`, or `true` for anything that pauses the game, such as our own panels. Without it, a menu that didn't open gives a picture of the room. It starts at the usual spot, at noon, looking straight ahead, and loads the start save afterwards. That doesn't undo switches such as `tm`, so they have to be switched back in `after`. Don't change settings in MCM: all copies and the played profile share them.
 
 ## Good to know
 
