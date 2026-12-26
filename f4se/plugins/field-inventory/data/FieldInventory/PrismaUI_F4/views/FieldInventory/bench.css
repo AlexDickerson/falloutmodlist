@@ -1,0 +1,26 @@
+/* The workbench: the gun above, its numbers, slots, the parts for one slot and what they need below. */
+#bench{position:absolute;left:5.35rem;right:5.35rem;top:3.4rem;height:47.6rem;z-index:0}
+.gunname{position:absolute;left:0;right:0;top:1.4rem;text-align:center;font-size:1.9rem;font-weight:700}
+.gunname button{color:var(--dim);font-weight:400;font-size:1.25rem;padding:0 1.2rem}
+#bench .art{position:absolute;left:50%;top:4.2rem;width:46rem;height:16.6rem;margin:0 0 0 -23rem}
+.board{position:absolute;left:0;right:0;bottom:0;height:25.6rem;display:flex;gap:1.5rem}
+.board .stats{position:static;flex:0 0 18.6rem;padding-top:.95rem;overflow:hidden}
+.board .stats b{flex:0 0 5.6rem;white-space:nowrap;overflow:hidden}.board .stats i{flex-basis:4.7rem}
+.board .stats span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#slots{flex:0 0 23rem}#mods{flex:1}#needs{flex:0 0 16.6rem}
+.slotline{position:relative;display:grid;grid-template-columns:7.6rem 1fr;gap:.5rem;width:100%;padding:.3rem .7rem;font-size:1.2rem}
+.slotline i{font-style:normal;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slotline.on{background:rgba(var(--g),.17);box-shadow:inset .16rem 0 0 rgb(var(--g))}
+.mod{display:grid!important;grid-template-columns:1fr repeat(var(--n),5.6rem);gap:.4rem}
+.mod span:nth-child(n+2){text-align:right;color:rgb(var(--g));white-space:nowrap}
+.mod span.worse{color:var(--bad)}.pick.sel.mod span{color:var(--ink)}
+.mod .none{color:var(--dim)!important}
+.mod.off .nm{color:var(--dim)}
+.mod.fitted .nm::before{background:rgb(var(--g))}.mod.fitted.sel .nm::before{background:var(--ink)}
+.modhead{padding-left:1.75rem!important;font-size:.98rem;font-weight:700;text-transform:uppercase;color:rgb(var(--g))}
+.about{flex:none;margin-top:auto;padding:.7rem .7rem 0;border-top:1px solid rgba(255,255,255,.14);font-size:1.1rem;line-height:1.4;color:#d2d4cf;max-height:5.6rem;overflow:hidden}
+#mods .picks{flex:1;margin-bottom:.6rem}
+#needs .kv b{flex-basis:6rem}#needs .short{color:var(--bad)}
+#needs .perk{margin-top:.7rem;font-size:1.15rem;padding:0 .3rem}#needs .perk b{display:block}#needs .perk span{color:rgb(var(--g))}#needs .perk.locked span{color:var(--bad)}
+#needs .free{padding:.2rem .3rem;color:var(--dim);font-size:1.1rem}
+.hints span.ask{min-width:16rem}

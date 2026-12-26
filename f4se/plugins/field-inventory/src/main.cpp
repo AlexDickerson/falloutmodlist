@@ -1,5 +1,6 @@
 #include "Attachments.h"
 #include "Bake.h"
+#include "Bench.h"
 #include "FloorPlan.h"
 #include "GameThread.h"
 #include "Items.h"
@@ -1689,6 +1690,9 @@ namespace
 				GameThread::AddTask("Pip-Boy key settings", PipboyKey::LoadSettings);
 				GameThread::AddTask("weapon key settings", WeaponKeys::LoadSettings);
 			}
+			if (a_event.menuName == std::string_view{ "ExamineMenu" }) {
+				a_event.opening ? Bench::MenuOpened() : Bench::MenuClosed();
+			}
 			if (a_event.opening && a_event.menuName == std::string_view{ "PipboyMenu" }) {
 				PipboyKey::Opened();
 			}
@@ -1724,6 +1728,7 @@ namespace
 		}
 		LoadSidearms();
 		Items::Start();
+		Bench::Start(*prisma);
 		openRig = RigAPI::RequestOpen();
 		rigState = RigAPI::Request<RigState>("Rig_State");
 		rigCommand = RigAPI::Request<RigCommand>("Rig_Command");
@@ -1766,6 +1771,7 @@ namespace
 		case F4SE::MessagingInterface::kNewGame:
 			inGame = true;
 			EnsureView();
+			Bench::Load();
 			if (const auto player = RE::PlayerCharacter::GetSingleton()) {
 				const std::scoped_lock lock{ slotsLock };
 				TidySlots(*player);
