@@ -35,7 +35,7 @@ def own_numbers(game):
 
 
 def partly_fired(game, gun):
-    """The gun in hand in power armor, up to three rounds gone, fired one at a time. Returns full, left."""
+    """The gun in hand in power armor, a few rounds gone. Returns full, left."""
     only_one(game, gun)
     ammo = in_hand(game, gun)["ammo"]
     if ammo == "00000000":
@@ -48,10 +48,11 @@ def partly_fired(game, gun):
     full = game.hold(gun, ammo, 300)["loaded"]
     if full < 2:
         raise CantTell(f"it holds only {full} round, so there is no partial reload")
-    for _ in range(3):
-        if game.state()["gun"]["loaded"] < 2:
+    for seconds in 0.1, 0.1, 0.1, 0.3, 0.6:     # a short pull doesn't always fire the Bren, so a longer one if no round is gone
+        loaded = game.state()["gun"]["loaded"]
+        if loaded < 2 or seconds > 0.1 and loaded < full:
             break
-        game.shots()
+        game.shots(seconds)
         game.run("!wait 1")     # a bolt action works its bolt
         game.settle()
     left = game.state()["gun"]["loaded"]
