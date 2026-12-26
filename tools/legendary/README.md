@@ -7,6 +7,8 @@ Alex, 2026-12-26: remove the legendary mechanic entirely (star, effects, forced 
 | `survey.py`, `people.py` | read-only dumps: legendary parts and what uses them; legendary enemies |
 | `build.py` | makes `IronManNoLegendaries.esp`, a light plugin of overrides, from a snapshot of the active plugins |
 | `check.py` | rereads it, compares every field with the record it copies, lists what is left in the whole list |
+| `places.py` | lists every record that names given guns: lists, containers, people, quests, placed copies |
+| `uniques.txt` | named and one-off guns outside the ordinary list, input for `places.py` |
 | `plugins.py` | shared: load order, texts from string tables, copying records into another plugin's numbering |
 
     python -B build.py --snapshot "<Stream Work>\_live-plugins" --data "<game>\Data" --out ready
