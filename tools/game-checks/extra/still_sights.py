@@ -1,10 +1,12 @@
-"""Sights that hold still with every gun (Weapon Strength 0.4.0 or newer). It compares pictures of the game's window while
-aiming, so it needs Windows and Pillow. The fault turns the setting off, and then the M16A2 has to move.
+"""Sights that hold still with every gun (Weapon Strength 0.4.0 or newer). It follows the gun's place while aiming. Pictures
+don't work for this: clouds, rain and walls change them more than the M16A2's sway. The fault turns the setting off, and then
+the M16A2 and the Staccato have to move.
 
 python check.py --file extra/still_sights.py ..."""
 import contextlib
+import json
+import math
 import sys
-import time
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
@@ -13,7 +15,7 @@ from parts_and_reloads import in_hand, only_one     # noqa: E402
 from session import CantTell                        # noqa: E402
 
 GUNS = {"M4A1": ("mwiim4.esp", "000001"), "M16A2": ("wzxm4.esp", "0001FE"), "Staccato": ("mwiimike2011.esp", "000F9B")}
-STILL = 0.6     # how much two pictures differ on average, of 255; pictures.py calls less than this still
+STILL = 0.015   # game units (1.43 cm). Measured: held guns up to 0.0034; moving ones 0.10 (M16A2), 0.42 (Staccato), 0.036 (BAR in power armor)
 SECONDS = 3.5   # the M16A2's animation takes 3.1
 
 
@@ -36,12 +38,20 @@ def moving(game, kit):
         apply(game, True)
 
 
+def sway(places):
+    """The largest distance of the gun from a steady slide. The whole view slides slowly and evenly with every gun, about 0.2 units in 3.5 seconds."""
+    middle = (len(places) - 1) / 2
+    times = [n - middle for n in range(len(places))]
+    off = [0.0] * len(places)
+    for axis in zip(*places):
+        mean = sum(axis) / len(axis)
+        slope = sum(t * v for t, v in zip(times, axis)) / sum(t * t for t in times)
+        off = [o + (v - mean - slope * t) ** 2 for o, t, v in zip(off, times, axis)]
+    return math.sqrt(max(off))
+
+
 def movement(game, name):
-    """The largest difference to the first picture while aiming, in the middle of the view."""
-    from PIL import ImageChops, ImageStat
-    from pictures import take
-    with game.slots.state() as (state, _):
-        pid = state["games"][str(game.slots.slot(game.claim, game.copy))]["process"][0]
+    """How far the gun sways while aiming, in game units."""
     form = game.form(*GUNS[name])
     for _ in range(8):      # each new one has other attachments
         only_one(game, form)
@@ -55,21 +65,14 @@ def movement(game, name):
         game.run("!wait 8")     # a scope that fills the screen has a sway of the game's own
     else:
         raise CantTell(f"the {name} never aimed without a scope that fills the screen")
-
-    def middle():
-        image = take(pid).convert("L")
-        wide, high = image.size
-        return image.crop((wide // 4, high // 4, wide * 3 // 4, high * 3 // 4))
-    first, most, count, end = middle(), 0.0, 0, time.time() + SECONDS
-    while time.time() < end:
-        time.sleep(0.15)
-        most, count = max(most, ImageStat.Stat(ImageChops.difference(first, middle())).mean[0]), count + 1
-    if count < 8:
-        raise CantTell(f"only {count} pictures in {SECONDS} seconds")
-    if game.state()["gun_state"] != 6:
-        raise CantTell(f"the {name} was lowered before the last picture")
+    states = [json.loads(o) for o in game.run(*["!state", "!wait 0.1"] * round(SECONDS / 0.1)) if o.lstrip().startswith("{")]
+    if any(s["gun_state"] != 6 for s in states):
+        raise CantTell(f"the {name} was lowered while it was watched")
+    places = [s["gun"]["place"] for s in states if s["gun"]["place"]]
+    if len(places) < 20:
+        raise CantTell(f"only {len(places)} places of the {name} in {SECONDS} seconds")
     game.run("!wait 5")
-    return most
+    return sway(places)
 
 
 @check("still-sights", fault=moving, alone=True)
@@ -77,9 +80,9 @@ def still(game, kit):
     with game.stats("strength"):
         game.set(strength=10)
         found = {name: movement(game, name) for name in GUNS}
-    text = ", ".join(f"{name} {moved:.2f}" for name, moved in found.items())
-    if found["M4A1"] >= STILL:      # it holds one pose by itself, so something else moves in the picture
+    text = ", ".join(f"{name} {moved:.4f}" for name, moved in found.items())
+    if found["M4A1"] >= STILL:      # it holds one pose by itself, so something else moves the gun
         raise CantTell(f"even the M4A1 moves: {text}")
     if wrong := [name for name, moved in found.items() if moved >= STILL]:
-        raise Wrong(f"The sights of {' and '.join(wrong)} move while aiming. Difference between pictures: {text}, still is below {STILL}.")
-    return f"The sights hold still while aiming. Difference between pictures: {text}, still is below {STILL}."
+        raise Wrong(f"The sights of {' and '.join(wrong)} move while aiming. Sway of the gun: {text} units, still is below {STILL}.")
+    return f"The sights hold still while aiming. Sway of the gun: {text} units, still is below {STILL}."
