@@ -241,6 +241,41 @@ namespace
 	};
 	DeadPlaces dead;
 
+	// What the enemy's animations and the part of the game that moves it are doing, for the log.
+	std::string DescribeBody(const RE::Actor& a_actor)
+	{
+		static const std::array SWITCHES{ RE::BSFixedString("bAnimationDriven"), RE::BSFixedString("bGraphDriven"), RE::BSFixedString("bAllowRotation"),
+			RE::BSFixedString("bFreezeRotationUpdate"), RE::BSFixedString("bIsSynced"), RE::BSFixedString("bDisableAttackReady"),
+			RE::BSFixedString("bPathingInterruptibleIdle"), RE::BSFixedString("bForceIdleStop") };
+		static const std::array NUMBERS{ RE::BSFixedString("iSyncIdleLocomotion"), RE::BSFixedString("iSyncTurnState"), RE::BSFixedString("iSyncGunDown"),
+			RE::BSFixedString("iSyncSightedState"), RE::BSFixedString("iSyncReadyAlertRelaxed") };
+
+		std::string text;
+		for (const auto& name : SWITCHES) {
+			bool value = false;
+			if (!a_actor.GetGraphVariableImplBool(name, value)) {
+				text += std::format("{} ?, ", name.c_str());
+			} else if (value) {
+				text += std::format("{}, ", name.c_str());
+			}
+		}
+		for (const auto& name : NUMBERS) {
+			std::int32_t value = 0;
+			text += a_actor.GetGraphVariableImplInt(name, value) ? std::format("{} {}, ", name.c_str(), value) : std::format("{} ?, ", name.c_str());
+		}
+		if (const auto process = a_actor.currentProcess ? a_actor.currentProcess->middleHigh : nullptr) {
+			const auto IdOf = [](const RE::TESForm* a_form) { return a_form ? a_form->GetFormID() : 0; };
+			text += std::format("idle {:08X}, last idle {:08X}, speed wanted {:.0f}, animated {:.0f}, ", IdOf(process->currentIdle), IdOf(process->lastIdlePlayed),
+				process->desiredSpeed, process->animationSpeed);
+		}
+		if (const auto mover = a_actor.movementController.get()) {
+			text += std::format("mover type {} next {}, direct {}, planner {}, motion {}, messages {}, ", mover->movementType, mover->pendingMotionType,
+				mover->directControl, mover->plannerDirectControl, mover->motionDriven, mover->messages.size());
+		}
+		return text + std::format("gun {}, moving {:04X}, heading {:.0f}", static_cast<std::uint32_t>(a_actor.gunState),
+			static_cast<std::uint32_t>(a_actor.moveMode), a_actor.GetAngleZ() * 57.2958f);
+	}
+
 	// The walkable floor near a place. Copied here, because the game may change it while the worker thread reads.
 	std::vector<Floor::Triangle> CopyFloor(const RE::TESObjectCELL& a_cell, const Point& a_place)
 	{
@@ -1107,6 +1142,9 @@ namespace
 			if (!progress.refused && passed > 2.0f && !Orders::IsTaken(key)) {
 				progress.refused = true;
 				REX::INFO("{:08X} can't take orders: {}", formID, Orders::Describe(a_soldier.actor->combatController));
+			}
+			if (a_order.inRoom >= 0 && !progress.moved && !progress.arrived) {
+				REX::INFO("{:08X} body at {:.2f} s, {:.2f} m left: {}", formID, passed, left, DescribeBody(*a_soldier.actor));
 			}
 			if (progress.arrived || Distance(a_soldier.at, progress.stoodAt) > 0.4f) {
 				progress.stoodAt = a_soldier.at;
