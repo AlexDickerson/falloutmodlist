@@ -58,6 +58,13 @@ namespace Rule
 	{
 		std::uint32_t slots{ 0 };
 		Ratings       ratings;
+
+		// A suit has a physical rating of its own for each part of the body, in the order of Part, whatever slots it fills.
+		// ratings then holds what the game added to the wearer's resistance for the whole suit.
+		bool                 byPart{ false };
+		std::array<float, 6> physical{};
+
+		float On(Part a_part, Kind a_kind) const;
 	};
 
 	struct Threshold
