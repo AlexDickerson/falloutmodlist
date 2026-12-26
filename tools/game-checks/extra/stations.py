@@ -20,8 +20,8 @@ STATIONS = {"armor": ("Fallout4.esm", "1A0B77", -888, -240, 270, "ExamineMenu"),
             "chemistry": ("GearTest.esp", "000B6C", -1180, -270, 270, "CookingMenu"),
             "cooking": ("GearTest.esp", "000BB1", -1160, -130, 270, "CookingMenu")}
 ARMOR = "Fallout4.esm", "11D3C3"        # Combat Armor Chest Piece
-# Stimpak: antiseptic, blood pack, steel. Then meat, dirty water and wood for the stove.
-STOCK = "1BF72D 0211DE 0731A4 0330A2 0366C4 0366C0 0731A3 01D0A6".split()
+# Stimpak: blood pack (antiseptic and steel are in SCRAP). Stove: radroach meat, dirty and purified water, tato, carrot, squirrel bits.
+STOCK = "052409 033106 0366BF 0366C0 09DCC4 0F742E 0366BC".split()
 
 
 @contextlib.contextmanager
@@ -119,6 +119,7 @@ def armor(game, kit):
     stock(game, f"player.additem {game.form(*ARMOR)} 1")
     with station(game, "armor"):
         now = wb.page(game)
+        game.run("!wait 4")
         wb.rig().picture(game, "armor-open")
         if len(now["guns"]) != 1 or not now["now"]:
             raise Wrong(f"The player has one piece of armor, but the page lists {len(now['guns'])}: {', '.join(g['name'] for g in now['guns'][:5])}.")

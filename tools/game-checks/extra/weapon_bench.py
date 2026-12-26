@@ -12,11 +12,12 @@ import sys
 from checks import M4, Wrong, check, m4
 from session import CantTell
 
-DOWN, UP, E, TAB = 40, 38, 69, 9
+LEFT, RIGHT, DOWN, UP, E, TAB, P = 37, 39, 40, 38, 69, 9, 80
 BENCH = "Fallout4.esm", "1AB704"        # the room's own, at -752, -144. Its user stands south of it and looks north.
 PLUGIN, SUPPRESSOR = M4[0], ("000081", "000057")        # the part, and the item it is while it's off the gun
-# Scrap: steel, adhesive, screws, aluminum, oil, plastic, rubber, springs, gears, copper, wood, leather, glass, ceramic, lead, nuclear material
-SCRAP = "0731A4 1BF72E 069081 06907A 1BF732 06907F 06907E 069082 0AEC64 06907C 0731A3 0AEC5F 0AEC61 0AEC5D 0AEC63 069086".split()
+# Every kind of scrap, by the editor IDs in Fallout4.esm: steel, adhesive, screws, aluminum, oil, plastic, rubber, springs, gears, copper, wood, leather,
+# glass, ceramic, lead, nuclear, cloth, fiberglass, bone, circuitry, fiber optics, crystal, acid, antiseptic, fertilizer, cork, ballistic fiber, asbestos, gold, silver, concrete
+SCRAP = "0731A4 1BF72E 069081 06907A 1BF732 06907F 106D98 069082 06907E 06907C 0731A3 0AEC64 069085 0AEC5E 0AEC63 069086 0AEC5F 0AEC61 0AEC5D 06907B 069087 06907D 1BF72D 1BF72F 1BF730 0AEC60 0AEC5B 0AEC5C 0AEC62 0AEC66 106D99".split()
 deaf = {"on": False}
 
 
@@ -134,6 +135,7 @@ def opens(game, kit):
         game.run("player.unequipall", "player.removeallitems", "!wait 1")
     with bench(game):
         now = page(game)
+        game.run("!wait 3")
         rig().picture(game, "bench-open")
     if not now["now"] or not now["guns"] or len(now["slots"]) < 3 or not now["mods"]:
         raise Wrong(f"The page shows {len(now['guns'])} guns, {len(now['slots'])} slots and {len(now['mods'])} mods.")
@@ -187,3 +189,18 @@ def materials(game, kit):
     if fitted != [mod["name"]]:
         raise Wrong(f"After opening the bench again, the page shows {fitted} on the gun instead of {mod['name']}.")
     return f"{mod['name']} was built for {', '.join(f'''{n['need']} {n['name']}''' for n in needs)} and is on the gun."
+
+
+@check("bench-own-menu", fault=no_gun, left="Look at the picture: which slots does the game's menu show?")
+def own(game, kit):
+    """P gives way to the game's own menu."""
+    ready(game)
+    with bench(game):
+        first = page(game)
+        rig().keys(game, P)
+        game.run("!wait 2")
+        rig().picture(game, "bench-own-menu")
+        after = game.state()["menus"]
+    if "ExamineMenu" not in after:
+        raise Wrong(f"P closed the game's menu as well: {after}")
+    return f"The game's menu is open after P. Our page had {len(first['slots'])} slots."

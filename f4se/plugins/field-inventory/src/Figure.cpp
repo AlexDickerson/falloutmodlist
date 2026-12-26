@@ -3,6 +3,7 @@
 #include "Json.h"
 
 #include <set>
+#include <vector>
 
 namespace Figure
 {
@@ -23,7 +24,7 @@ namespace Figure
 				if (!path || !*path || !seen.insert(path).second) {
 					return;
 				}
-				models += (models.empty() ? "" : ",") + JsonText(path);
+				paths.emplace_back(path);
 				AddSwap(a_model.swapForm);
 			}
 
@@ -48,12 +49,29 @@ namespace Figure
 				}
 			}
 
-			std::string Json() const { return std::format("\"models\":[{}],\"swaps\":\"{}\"", models, swaps); }
+			// One piece of power armor, whose swaps are for its own models only. See Models.cpp.
+			void AddPiece(const Files& a_one)
+			{
+				for (const auto& path : a_one.paths) {
+					if (seen.insert(path).second) {
+						paths.push_back(path + "^" + a_one.swaps);
+					}
+				}
+			}
+
+			std::string Json() const
+			{
+				std::string models;
+				for (const auto& path : paths) {
+					models += (models.empty() ? "" : ",") + JsonText(path);
+				}
+				return std::format("\"models\":[{}],\"swaps\":\"{}\"", models, swaps);
+			}
 
 		private:
-			std::set<std::string> seen;
-			std::string           models;
-			std::string           swaps;
+			std::set<std::string>    seen;
+			std::vector<std::string> paths;
+			std::string              swaps;
 		};
 
 		bool Fits(const RE::TESObjectARMA& a_addon, const RE::TESRace* a_race)
@@ -165,13 +183,15 @@ namespace Figure
 		for (const auto& piece : a_pieces) {
 			// What a piece looks like comes from its mods. The armor itself only has an empty model to hang them on.
 			const auto mods = piece.extra ? piece.extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
-			if (!mods || !AddMods(files, *mods)) {
-				Wear(files, piece, nullptr, 0, 0);
+			Files      one;
+			if (!mods || !AddMods(one, *mods)) {
+				Wear(one, piece, nullptr, 0, 0);
 			} else if (const auto swaps = piece.instance ? static_cast<const RE::TESObjectARMO::InstanceData*>(piece.instance)->materialSwaps : nullptr) {
 				for (const auto swap : *swaps) {
-					files.AddSwap(swap);
+					one.AddSwap(swap);
 				}
 			}
+			files.AddPiece(one);
 		}
 		return files.Json();
 	}

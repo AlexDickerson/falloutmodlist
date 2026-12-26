@@ -231,6 +231,9 @@ namespace Parts
 		std::size_t              ownAt{ 0 };  // where in the file the position of the whole model is
 		std::vector<Held>        held{};
 		std::vector<std::size_t> needsAt{};  // where in the file the names in "needs" begin
+		std::string              hangs{};    // the skeleton's bone that the whole model is worn on, if it isn't skinned
+		std::map<std::string, Transform> nodes{};  // where the nodes are, seen from the first one
+		std::size_t              namesAt{ 0 };  // where in the file the list of its names begins, with their number
 	};
 
 	// Positions are half precision numbers in most models.
@@ -296,6 +299,7 @@ namespace Parts
 		for (auto& value : size) {
 			value = in.get<std::uint32_t>();
 		}
+		const auto namesAt = in.position();
 		const auto strings = in.get<std::uint32_t>();
 		in.take(4);
 		const auto names = in.texts(strings);
@@ -327,6 +331,7 @@ namespace Parts
 		std::map<std::int32_t, Node>                 nodes;
 		std::vector<std::pair<std::string, Point>> offers;  // with the node they are relative to
 		Model                                        out;
+		out.namesAt = namesAt;
 
 		std::size_t start = in.position();
 		for (std::uint32_t i = 0; i < count; start += size[i++]) {
@@ -371,6 +376,12 @@ namespace Parts
 				}
 				if (!node.box.Empty()) {
 					nodes.emplace(i, std::move(node));
+				}
+			} else if (kind == "NiStringExtraData") {
+				const auto name = block.get<std::uint32_t>();
+				const auto value = block.get<std::uint32_t>();
+				if (block.ok && name < names.size() && value < names.size() && names[name] == "Prn") {
+					out.hangs = names[value];
 				}
 			} else if (kind == "BSSkin::Instance") {
 				block.take(4);
@@ -484,6 +495,8 @@ namespace Parts
 			}
 			out.offers.push_back(std::move(point));
 		}
+
+		out.nodes = std::move(places);
 
 		for (const auto& name : names) {
 			if (const auto lower = PointName(name); lower.ends_with(".bgsm")) {
@@ -692,6 +705,57 @@ namespace Parts
 			}
 		}
 		return a_file != before;
+	}
+
+	// Puts a Pip-Boy on the wrist. It isn't skinned: its file only names the bone that carries it, so this reads where
+	// that bone is from the skeleton. For PrismaUI only. False, and nothing is changed, for anything else.
+	inline bool Hang(std::vector<std::uint8_t>& a_file, Bytes a_skeleton)
+	{
+		const auto model = ReadModel(a_file);
+		if (!model || !model->ownAt || model->hangs != "PipboyBone") {
+			return false;
+		}
+		const auto skeleton = ReadModel(a_skeleton);
+		if (!skeleton) {
+			return false;
+		}
+		const auto bone = skeleton->nodes.find(model->hangs);
+		if (bone == skeleton->nodes.end()) {
+			return false;
+		}
+		Put(a_file, model->ownAt, Join(bone->second, model->own));
+		return true;
+	}
+
+	// Writes another name where one of the file's names was, such as the path of another material. This moves what
+	// comes after it, so it goes last. False, and nothing is changed, if the file doesn't have the name.
+	inline bool Rename(std::vector<std::uint8_t>& a_file, std::string_view a_from, std::string_view a_to)
+	{
+		const auto model = ReadModel(a_file);
+		if (!model || !model->namesAt) {
+			return false;
+		}
+		Reader     in{ a_file, model->namesAt };
+		const auto count = in.get<std::uint32_t>();
+		const auto longestAt = in.position();
+		const auto longest = in.get<std::uint32_t>();
+		for (std::uint32_t i = 0; i < count && in.ok; ++i) {
+			const auto at = in.position();
+			if (in.text() != a_from || !in.ok) {
+				continue;
+			}
+			const auto                length = static_cast<std::uint32_t>(a_to.size());
+			std::vector<std::uint8_t> out(a_file.begin(), a_file.begin() + static_cast<std::ptrdiff_t>(at));
+			out.resize(at + sizeof(length));
+			std::memcpy(out.data() + at, &length, sizeof(length));
+			out.insert(out.end(), a_to.begin(), a_to.end());
+			out.insert(out.end(), a_file.begin() + static_cast<std::ptrdiff_t>(in.position()), a_file.end());
+			const auto most = (std::max)(longest, length);
+			std::memcpy(out.data() + longestAt, &most, sizeof(most));
+			a_file = std::move(out);
+			return true;
+		}
+		return false;
 	}
 
 	// A model file with nothing to see that offers these points.

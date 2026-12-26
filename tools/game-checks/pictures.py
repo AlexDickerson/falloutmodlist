@@ -460,7 +460,7 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
     what = f"pictures: {', '.join(e['subject'] for e in series)[:80]}"
     while left:
         done = False
-        claim, granted = slots.claim(who, what, minutes=30, wait=wait)
+        claim, granted = slots.claim(who, what, minutes=30, wait=wait, steps=True)
         began = clock()
         try:
             note(f"Build {slots.installed()['version']}")
@@ -478,7 +478,7 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
                     studio.take(entry)
                 except CantTell as error:
                     note(f"{entry['item']}, {entry['subject']}: no picture, {error}")
-                if left and (by := slots.pc_wanted()):
+                if left and (by := slots.pc_wanted(claim)):
                     note(f"{by} waits for the whole PC, so this game is closed. The rest follows after that.")
                     break
             done = not left

@@ -163,13 +163,13 @@
   function damaged() { return data.station === "power" && piece().health < 1; }
   function placeOf(p) {
     if (p.slots) return (p.slots >>> 11) & 1 ? "body" : (p.slots >>> 12) & 1 ? "larm" : (p.slots >>> 13) & 1 ? "rarm" : (p.slots >>> 14) & 1 ? "lleg" : (p.slots >>> 15) & 1 ? "rleg" : Items.covers(p, Items.HEAD) ? "head" : "";
-    var n = p.name.toLowerCase(), side = /left/.test(n) ? "l" : /right/.test(n) ? "r" : "";
+    var n = (p.name || "").toLowerCase(), side = /left/.test(n) ? "l" : /right/.test(n) ? "r" : "";
     return /head|helm/.test(n) ? "head" : /torso|body|chest/.test(n) ? "body" : /arm|hand/.test(n) && side ? side + "arm" : /leg|foot/.test(n) && side ? side + "leg" : "";
   }
   function label(place) { return place[0] === "head" && data.station === "power" ? "Helmet" : place[1]; }
   function placeName() {
     if (data.station === "armor") {
-      var worn = data.now || { slots: 0 };
+      var worn = data.now || piece();
       if (Items.covers(worn, Items.OUTFIT)) return "Outfit";
       worn = placeOf(worn);
       return (PLACES.filter(function (p) { return p[0] === worn; })[0] || ["", "Armor"])[1];
@@ -223,7 +223,8 @@
         '<div class="pan" id="mods" style="width:39rem"><h2><span>' + esc(slot ? slot.now || slot.name : "") + '</span></h2><div class="in">' + recipes() + "</div></div>" +
         '<div class="col" style="width:27.5rem"><div><div class="art" data-id="bench" data-model="product">' + (item ? Items.picture(item) : "") + '</div><div class="numbers">' + (item ? productFacts(item) : "") + "</div></div>" + panel("needs", "Requires", needs()) + "</div></div>";
     } else if (!data.slots.length && !data.now) {
-      $("#bench").innerHTML = '<div class="gunname">' + (data.guns.length ? "" : "You carry nothing that can be modified here") + "</div>";
+      // Something without a single slot still shows its name and the way to the next one.
+      $("#bench").innerHTML = data.guns.length ? title() : '<div class="gunname">You carry nothing that can be modified here</div>';
     } else if (data.station !== "weapon") {
       $("#bench").innerHTML = '<div class="cols">' + stage() + '<div class="col" style="width:35rem">' + panel("slots", placeName(), slotLines(slotText)) + '<div class="pan" id="mods" style="flex:1"><h2><span>' + esc(modsTitle) + '</span></h2><div class="in">' + parts() + "</div></div></div>" +
         '<div class="col" style="width:22rem"><div class="numbers">' + numbers() + "</div>" + panel("needs", !inMods && damaged() ? "Repair" : "Requires", needs()) + "</div></div>";
