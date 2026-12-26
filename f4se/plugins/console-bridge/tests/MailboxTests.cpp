@@ -80,7 +80,7 @@ namespace
 		Check(gun.views.size() == 2 && gun.views[1].name == "front" && gun.scale == 12.5f && gun.name == "x-1" && gun.bare, "read the options");
 		Check(Order::Parse("model=Weapons\\a.nif | width=640").first.model == "Weapons\\a.nif", "read a model file");
 		const auto outfit = Order::Parse("a.esp 1 | b.esp 2 | worn | female").first;
-		Check(outfit.worn && outfit.female && outfit.parts.size() == 1, "read an outfit");
+		Check(outfit.worn && outfit.female && outfit.parts.size() == 1 && outfit.views.empty(), "read an outfit");
 		Check(refused("") && refused("a.esp") && refused("a.esp 0") && refused("a.esp 1 |") && refused("a.esp 1 | model=b.nif"), "refuse bad items");
 		Check(refused("a.esp 1 | views=inside") && refused("a.esp 1 | as=../x") && refused("a.esp 1 | width=9999") && refused("a.esp 1 | scale=nan"), "refuse bad options");
 	}

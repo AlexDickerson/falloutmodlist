@@ -176,9 +176,6 @@ namespace Order
 			}
 			a_text.remove_prefix(bar + 1);
 		}
-		if (out.views.empty()) {
-			out.views.push_back(VIEWS[0]);
-		}
 		return { std::move(out), std::move(error) };
 	}
 }

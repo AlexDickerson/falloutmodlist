@@ -538,7 +538,8 @@ namespace Draw
 					if (shader->flags.any(Flag::kGrayscaleToPaletteColor)) {
 						mesh.textures[3] = View(lighting.lookupTexture.get(), &paletteStored);
 					}
-					const auto strength = lighting.specularColorScale;
+					// Many materials switch gloss off and still name a full strength for it.
+					const auto strength = shader->flags.any(Flag::kSpecular) ? lighting.specularColorScale : 0.0f;
 					settings.tint[3] *= lighting.materialAlpha;
 					settings.specular = { lighting.specularColor.r * strength, lighting.specularColor.g * strength, lighting.specularColor.b * strength, lighting.smoothness };
 					settings.options[1] = lighting.lookupScale;
