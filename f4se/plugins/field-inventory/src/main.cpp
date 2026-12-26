@@ -8,6 +8,7 @@
 #include "Models.h"
 #include "PipboyData.h"
 #include "Slots.h"
+#include "Transfer.h"
 
 #include <GunSlotsAPI.h>
 #include <RigAPI.h>
@@ -1227,6 +1228,7 @@ namespace
 				}
 			}
 		}, nullptr);
+		Transfer::Bind(a_view);
 		pageReady = true;
 		REX::INFO("page ready");
 	}
@@ -1724,6 +1726,8 @@ namespace
 		}
 		LoadSidearms();
 		Items::Start();
+		Transfer::Start({ prisma, []() { return prisma && view && pageReady && prisma->IsValid(view) ? view : PrismaView{ 0 }; }, Close, PlaceName, HudColor },
+			REX::W32::GetPrivateProfileIntA("Screens", "bContainers", 1, INI_FILE) != 0, REX::W32::GetPrivateProfileIntA("Screens", "bVendors", 1, INI_FILE) != 0);
 		openRig = RigAPI::RequestOpen();
 		rigState = RigAPI::Request<RigState>("Rig_State");
 		rigCommand = RigAPI::Request<RigCommand>("Rig_Command");

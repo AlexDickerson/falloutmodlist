@@ -115,7 +115,10 @@
         add("Magazine", i.magazine, o.magazine);
         add("Range, m", Math.round(i.range / 70), old ? Math.round(o.range / 70) : undefined);
       }
-      if (i.ammo) out += kv("Ammo", i.ammo + (i.rounds === undefined ? "" : " (" + i.rounds + ")"));
+      if (i.ammo) {
+        var rounds = data.items.filter(function (r) { return r.side === "you" && r.kind === "Ammo" && r.name === i.ammo && !r.moved; })[0];
+        out += kv("Ammo", i.ammo + " (" + (rounds ? rounds.count : 0) + ")");
+      }
     } else if (i.kind === "Armor") {
       add("Damage Threshold", i.armor, o.armor);
       typed();

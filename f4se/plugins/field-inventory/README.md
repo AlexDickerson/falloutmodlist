@@ -23,6 +23,17 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 - Attachments named "Standard" or "None" are not listed.
 - Armor says "Damage Threshold", like the item cards do.
 
+## Containers and vendors
+
+Opening a container, a companion's things, a pocket or a vendor shows this page in place of the game's screen (`src/Transfer.cpp`, `transfer.js`). Yours is on the left, theirs on the right, the chosen item in the middle, compared with what you have equipped.
+
+- **E** moves the item, and asks how many of a stack. Shift takes one, Ctrl all. **T** equips, **R** takes everything of the tab that is open, **G** stores everything of which the container already has some, **F** searches, **S** or a click on a column sorts, **Tab** goes to the other side.
+- **With a vendor**, E puts the item into the trade or takes it back, **R** closes the trade and **X** clears it. The page doesn't let you spend caps you don't have. It asks before you accept less than your things are worth because the vendor is short, or leave with an open trade.
+- The game's menu stays open behind the page, unseen, and moves the items with its own functions. So theft, weight limits, quest items and prices are the game's.
+- PrismaUI closes the vendor menu when a page gets the keyboard. For half a second the menu ignores that message.
+- On a gamepad the game's own screens are used. `bContainers=0` and `bVendors=0` in the ini do the same for the keyboard.
+- If a message box opens, the page steps aside until it is answered.
+
 ## Attachments
 
 **A** on a gun, or the tab Attachments, opens its attachments: sights, muzzle, magazine and rail parts such as foregrips, lasers and lights. Everything else stays at the workbench. The page lists what the player carries for each place, with what it changes. **E** puts a part on or takes one off, left and right step through the guns in the weapon slots, **A** goes back.
