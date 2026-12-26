@@ -20,7 +20,7 @@ SLOT = {'color': '', 'skin': '', 'type': '', 'variant': '', 'outfit': '', 'loado
 EMPTY = {'skin': 'Default', 'module': 'No Module', 'addon': 'No Add-On', 'gadget': 'No Gadget', 'face': 'No Face Cover', 'attachment 1': 'No Headset', 'attachment 2': 'No Visor or NVG', 'headgear': 'No Headgear', 'padding': 'No Pads', 'weave': 'No Weave', 'lining': 'No Lining'}
 
 # names the rules get wrong: original (spaces collapsed) -> clean
-HAND = {'Shirt Color : BH Blue': 'Slate Blue Shirt', 'Pants Color : BH Blue': 'Slate Blue Pants', 'Gloves Color : BH Gray': 'Blue-Grey Gloves', 'Arm Color: Bounty Hunter': 'Mustard Arm',
+HAND = {'T-Shirt Only H&K': 'H&K T-Shirt', 'Shirt Color : BH Blue': 'Slate Blue Shirt', 'Pants Color : BH Blue': 'Slate Blue Pants', 'Gloves Color : BH Gray': 'Blue-Grey Gloves', 'Arm Color: Bounty Hunter': 'Mustard Arm',
  'Helmet Color: Bounty Hunter': 'Dark Green Helmet', 'Knee Pad Color : Bounty Hunter': 'Dark Brown Knee Pad', 'Undershirt: Disabled (Female Physics)': 'No Undershirt (Female Physics)', 'Undershirt: Standard T-shirt': 'T-Shirt', 'Undershirt: Standard T-shirt (Female Physics)': 'T-Shirt (Female Physics)', 'Boots: Loose pants': 'Loose Pants', 'Boots: Pants tucked in': 'Tucked-In Pants', 'Armguards: Arms Only': 'Armguards without Gloves', 'Armguards: Gloves Only': 'Gloves', 'Arms - None': 'No Arm Mod', 'Legs - None': 'No Leg Mod',
  'Eyepiece - Down': 'Eyepiece, Down', 'Eyepiece - Up': 'Eyepiece, Up', 'Filter: Both': 'Both Filters', 'Filter: Left Only': 'Left Filter', 'Filter: Right Only': 'Right Filter', 'Cannister: Single (left)': 'Left Canister', 'Cannister: Single (right)': 'Right Canister',
  'Gasmask : GP5 Bag': 'GP5 Gas Mask with Bag', 'Gasmask : GP5 Hose': 'GP5 Gas Mask with Hose', 'Gasmask : Helmet': 'Gas Mask and Helmet', 'Gasmask : Helmet / Goggles': 'Gas Mask, Helmet and Goggles', 'Headgear : Cap / Headset / Balaclava': 'Cap, Headset and Balaclava',
@@ -35,7 +35,7 @@ HAND = {'Shirt Color : BH Blue': 'Slate Blue Shirt', 'Pants Color : BH Blue': 'S
  'Outfit : F Tank Top Geared / M Combat Shirt Rolled': 'Geared Tank Top (Female), Rolled Combat Shirt (Male)', 'Outfit : F Tank Top Sleeves / M Combat Shirt Rolled': 'Tank Top with Sleeves (Female), Rolled Combat Shirt (Male)', 'Pants Color : Blue Jeans': 'Blue Jeans', 'Patches :': 'No Patch', 'Patches : I need a Nuka Cola!': 'Nuka-Cola Patch', 'Patches : USA (Fo4)': 'Pre-War Flag Patch',
  'Patch : Blank': 'No Patch', 'Decal - Blank': 'No Decal', 'Plate Color: Echo Plates': 'Echo Plate', 'Plate Color: Spectra Plates': 'Spectra Plate', 'Silvershroud Toggle: Disabled': 'Silver Shroud Look, Off', 'Silvershroud Toggle: Enable': 'Silver Shroud Look, On', 'Size: Spectra_alt': 'Spectra Alternate', 'Color: BlackGreen': 'Black-Green',
  'Skin: MM': 'Minutemen', 'Outfit : Without Vest': 'No Vest', 'Outfit : Vest (variant)': 'Vest (Type 2)', 'Outfit : Vest (variant) / Suit': 'Vest (Type 2) and Suit', 'HUD: OFF': 'No HUD', 'Default headlamp.': 'Default Headlamp', 'Mask Glass: Red (Solid)': 'Solid Red Mask Glass', 'Color: Old Good Denim': 'Denim', 'No Goggles / Visor': 'No Goggles or Visor'}
-HAND = {' '.join(k.split()): v for k, v in HAND.items()}
+HAND = {'T-Shirt Only H&K': 'H&K T-Shirt', ' '.join(k.split()): v for k, v in HAND.items()}
 
 def looks():
     p = os.path.join(HERE, 'looks.tsv')

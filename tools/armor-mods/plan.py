@@ -16,7 +16,7 @@ JUNK = re.compile(r'\bdev\b|dev_unused|TEST INDEX', re.I)
 Q = [
  ('galac-tactredux.esp', r'Patches ?: ?(3%|ACE|ATF|Admit|BRCC|Blackwater|Boobaa|Bye|CBD|Creasy|Custom|Diabeetus|Dick|End Blood|Fuck|Galac|Gun.s and|KC4M|Low Life|Operator Chan|Peace through|Screamer|Sheepdog|Shit|St Mike|Swingline|Tactical Yukon|USA \(Modern|Uncomfort|Frag Out|Violence)', 'real brand, politics or internet joke'),
  ('galac-tactredux.esp', r'Patches ?: ?(Bounty Hunter|Joker|TK-421|The Child|Toss a|UC of|Would you)|Mando|The Child|Toss A Cap|Baba Yaga', 'Star Wars, Joker, Witcher and other franchises'),
- ('galac-tactredux.esp', r'T-Shirt Only|Hawaiian|Punisher|MK18|John455a7', 'real brand or joke shirt'),
+ ('galac-tactredux.esp', r'T-Shirt Only (?!H&K)|Hawaiian|Punisher|MK18|John455a7', 'real brand or joke shirt'),
  ('nexus_pmc.esp', r'Patch : (Brazil|Canada|Iran|JTF2|Made|Russia|UK|US Flag|Ukraine|Vietnam|Wales)', 'flag of a present-day country'),
  ('bpdriot.esp', r"You're Fucked", 'joke lettering'),
  ('modern assassin.esp', r'Skin:(Clown|Guy Fawkes|Venom)', 'Guy Fawkes, Venom and clown masks'),
