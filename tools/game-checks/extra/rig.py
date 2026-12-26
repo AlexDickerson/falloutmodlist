@@ -240,21 +240,55 @@ def empty_reload(game, name, seconds):
 
 @check("rig-slow-reload", fault=rest_first, left="Watch one: does the pause feel right, and do the hands look right?")
 def slow_reload(game, kit):
-    """Two spare magazines, then none, then a pause that fills them again."""
+    """In a fight with two spare magazines, then none. The fault ends the fight before the last reload."""
     outfit(game)
     found = []
-    for name, seconds in ("reload-1", 5), ("reload-2", 5), ("reload-slow", 14), ("reload-after", 14):
+    with fight(game):
+        for name in "reload-1", "reload-2":
+            shoot_empty(game)
+            found.append(empty_reload(game, name, 5))
         shoot_empty(game)
-        if name == "reload-after" or name == "reload-slow" and swap["rest"]:
-            game.run("!wait 7")
-        found.append(empty_reload(game, name, seconds))
+        if not swap["rest"]:
+            found.append(empty_reload(game, "reload-slow", 14))
+    if swap["rest"]:
+        game.run("!wait 7")
+        found.append(empty_reload(game, "reload-slow", 14))
     times, down = zip(*found)
-    said = "{:.1f} s and {:.1f} s with a spare magazine, {:.1f} s without one, and {:.1f} s after a pause".format(*times)
-    if down != (False, False, True, False):
+    said = "{:.1f} s and {:.1f} s with a spare magazine, and {:.1f} s without one".format(*times)
+    if down != (False, False, True):
         raise Wrong(f"Only without a spare magazine should the gun go down first, but it did in {down}. Loaded after {said}.")
-    if not 2.6 <= times[2] / times[0] <= 3.8 or any(abs(times[i] / times[0] - 1) > 0.15 for i in (1, 3)):
+    if not 2.6 <= times[2] / times[0] <= 3.8 or abs(times[1] / times[0] - 1) > 0.15:
         raise Wrong(f"Only the reload without a spare magazine should take about 3 times as long, but the M4A1 needs {said}.")
-    return f"An empty M4A1 is loaded after {said}. Without one, the gun goes down first."
+    return f"In a fight, an empty M4A1 is loaded after {said}. Without one, the gun goes down first."
+
+
+@contextlib.contextmanager
+def key_ignored(game, kit):
+    swap["deaf"] = True
+    try:
+        yield
+    finally:
+        swap["deaf"] = False
+
+
+@check("rig-reload-key", fault=key_ignored)
+def reload_key(game, kit):
+    """Six part-full reloads right after each other outside combat. Up to Magazines 0.4.0 the key did nothing in some of them."""
+    outfit(game)
+    left = []
+    for _ in range(6):
+        in_mode(game, "semi")
+        game.shots()
+        before = game.state()["gun"]["loaded"]
+        if not swap["deaf"]:
+            game.run("!press ReadyWeapon")
+        game.run("!wait 4")
+        left.append((before, game.state()["gun"]["loaded"]))
+    if any(before >= 30 for before, _ in left):
+        raise CantTell(f"a shot didn't fire: rounds before and after each reload {left}")
+    if any(after < 30 for _, after in left):
+        raise Wrong(f"One press of the reload key didn't fill the M4A1 each time. Rounds before and after: {left}.")
+    return "Outside combat, one press of the reload key filled the M4A1 six times out of six."
 
 
 @check("rig-aid", fault=better_rig)

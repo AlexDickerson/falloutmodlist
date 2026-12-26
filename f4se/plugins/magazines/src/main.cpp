@@ -361,22 +361,37 @@ namespace
 			const auto player = RE::PlayerCharacter::GetSingleton();
 			if (player && a_owner == player && !loading) {
 				if (const auto gun = DescribeEquipped(*player)) {
-					const std::scoped_lock lock{ mutex };
-					if (!tracker.CanReload(*gun)) {
-						return 0;
-					}
-					if (reloadAsked && settings.slowReload > 1.0f && gun->loaded < gun->capacity && gun->carried > gun->loaded &&
-						tracker.OutOfSpares(*gun)) {
-						// Not now: the gun goes down first, and the reload is asked for again when it is up.
-						if (!slowReload.Active()) {
-							slowReload.Start(gun->weapon, gun->loaded == 0, settings.slowReload);
-							REX::INFO("gun {:08X} has no spare magazine, so it goes down for {:.1f} seconds", gun->weapon, slowReload.Pause());
-						}
+					if (reloadAsked && gun->loaded < gun->capacity && gun->carried > gun->loaded && !Allow(*gun, player->IsInCombat())) {
+						RE::SendHUDMessage::ShowHUDMessage("No fuller magazine. Loading loose rounds.", nullptr, true, false);
 						return 0;
 					}
 				}
 			}
 			return original(a_owner, a_ammo);
+		}
+
+		// Outside combat there is time to fill magazines. In a fight without a fuller spare, the gun has to be loaded from loose rounds.
+		// That is slow: not now, because the gun goes down first, and the reload is asked for again when it is up.
+		static bool Allow(const Tracker::Gun& a_gun, bool a_inCombat)
+		{
+			const std::scoped_lock lock{ mutex };
+			if (!a_inCombat) {
+				if (tracker.GetState().tracking) {
+					tracker.TopUp();
+					REX::INFO("reload outside combat, magazines are topped up");
+				}
+				return true;
+			}
+			if (!tracker.NothingFuller(a_gun)) {
+				return true;
+			}
+			if (settings.slowReload <= 1.0f) {
+				return true;
+			}
+			slowReload.Start(a_gun.weapon, a_gun.loaded == 0, settings.slowReload);
+			REX::INFO("gun {:08X} with {} loaded has no fuller magazine, so it goes down for {:.1f} seconds, spares {}", a_gun.weapon, a_gun.loaded,
+				slowReload.Pause(), ToText(tracker.Spares(a_gun)));
+			return false;
 		}
 
 		static inline std::uint32_t (*original)(RE::TESObjectREFR*, const RE::TESBoundObject*){ nullptr };
@@ -397,6 +412,10 @@ namespace
 			const bool before = std::exchange(reloadAsked, true);
 			original(a_handler, a_event);
 			reloadAsked = before;
+			if (const auto player = RE::PlayerCharacter::GetSingleton(); player && a_event && a_event->value == 0.0f) {
+				REX::INFO("reload key let go after {:.2f} s: {} loaded, gun state {}, weapon state {}", a_event->heldDownSecs,
+					player->GetCurrentAmmoCount(GunIndex()), static_cast<std::uint32_t>(player->gunState), static_cast<std::uint32_t>(player->weaponState));
+			}
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;

@@ -47,7 +47,7 @@ int main()
 		check(tracker.Update(gun, false, 1.0f) == Change::kNone, "nothing happens in peace");
 		check(!tracker.Reload(gun), "reloads in peace are the game's own");
 		check(fire(tracker, gun, 12) == Change::kStarted, "a shot starts tracking");
-		check(tracker.CanReload(gun), "can swap for a full magazine");
+		check(!tracker.NothingFuller(gun), "can swap for a full magazine");
 		reload(tracker, gun);
 		check(gun.loaded == 30, "gets a full magazine");
 		check(sorted(tracker.Spares(gun)) == Pouch{ 30, 30, 30, 18 }, "the old magazine keeps its rounds");
@@ -58,12 +58,12 @@ int main()
 		}
 		check(gun.loaded == 30 && tracker.Spares(gun) == Pouch{ 18 }, "empty magazines are used up");
 		fire(tracker, gun, 5);
-		check(!tracker.CanReload(gun), "no reload for an emptier magazine");
+		check(tracker.NothingFuller(gun), "no reload for an emptier magazine");
 		fire(tracker, gun, 25);
 		reload(tracker, gun);
 		check(gun.loaded == 18, "loads the partial magazine");
 		fire(tracker, gun, 18);
-		check(tracker.CanReload(gun) && !tracker.Reload(gun), "with no spares left, loose ammo is used");
+		check(tracker.NothingFuller(gun) && !tracker.Reload(gun), "with no spares left, loose ammo is used");
 
 		check(tracker.Update(gun, false, 3.0f) == Change::kNone, "peace has to last");
 		check(tracker.Update(gun, true, 3.0f) == Change::kNone, "combat restarts the timer");
@@ -126,7 +126,7 @@ int main()
 		gun.spares = 0;
 		tracker.Update(gun, false, 0.0f);
 		check(fire(tracker, gun, 2) == Change::kStarted, "guns without magazines start tracking too");
-		check(tracker.CanReload(gun) && !tracker.Reload(gun), "but reload as usual");
+		check(!tracker.NothingFuller(gun) && !tracker.Reload(gun), "but reload as usual");
 	}
 	{
 		Tracker tracker;
@@ -208,16 +208,27 @@ int main()
 		Tracker tracker;
 		auto    gun = rifle;
 		gun.spares = 1;
-		check(!tracker.OutOfSpares(gun), "outside a fight there are always spares");
+		check(!tracker.NothingFuller(gun), "outside a fight there are always spares");
 		tracker.Update(gun, true, 0.01f);
 		fire(tracker, gun, 30);
-		check(!tracker.OutOfSpares(gun), "one is left");
+		check(!tracker.NothingFuller(gun), "one is left");
 		reload(tracker, gun);
 		tracker.Update(gun, true, 0.01f);
-		check(tracker.OutOfSpares(gun), "and now none");
+		check(tracker.NothingFuller(gun), "and now none");
+		tracker.TopUp();
+		check(!tracker.NothingFuller(gun) && !tracker.GetState().tracking, "topping up ends it");
+		tracker.Update(gun, true, 0.01f);
+		gun.loaded = 20;
+		gun.carried = 200;
+		check(tracker.Reload(gun) == 30u, "a swap");
+		gun.loaded = 30;
+		tracker.Update(gun, true, 0.17f);
+		check(tracker.Reload(gun) == 30u && tracker.Spares(gun) == Pouch{ 20 }, "an animation that ends twice swaps once");
+		tracker.Update(gun, true, 2.0f);
+		check(tracker.NothingFuller(gun), "the spare is emptier");
 		auto loose = gun;
 		loose.spares = 0;
-		check(!tracker.OutOfSpares(loose), "a gun without magazines never runs out of them");
+		check(!tracker.NothingFuller(loose), "a gun without magazines never runs out of them");
 	}
 	{
 		using Do = SlowReload::Do;

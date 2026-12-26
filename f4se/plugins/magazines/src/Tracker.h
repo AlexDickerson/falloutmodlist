@@ -50,11 +50,14 @@ public:
 		kEnded
 	};
 
+	static constexpr float REPEAT_SECONDS{ 0.75f };
+
 	float peaceSeconds{ 5.0f };
 
 	// Once per frame.
 	Change Update(const std::optional<Gun>& a_gun, bool a_inCombat, float a_seconds)
 	{
+		sinceReload += a_seconds;
 		const bool sameWeapon = a_gun && last && a_gun->weapon == last->weapon;
 		const bool sameAmmo = sameWeapon && a_gun->ammo == last->ammo;
 		const bool fired = sameAmmo && a_gun->loaded < last->loaded;
@@ -68,8 +71,7 @@ public:
 		} else if (state.tracking) {
 			quiet += a_seconds;
 			if (quiet >= peaceSeconds) {
-				state = {};
-				most.clear();
+				TopUp();
 				change = Change::kEnded;
 			}
 		}
@@ -122,20 +124,22 @@ public:
 		return std::min(slots, a_gun.spares);
 	}
 
-	// Not if every spare is emptier than the magazine in the gun. With no spares left, loose ammo is used.
-	bool CanReload(const Gun& a_gun) const
+	// Whether a reload now would have to use loose ammo: no spare magazine is fuller than the one in the gun.
+	bool NothingFuller(const Gun& a_gun) const
 	{
 		if (!state.tracking || a_gun.spares == 0) {
-			return true;
+			return false;
 		}
 		const auto spares = Spares(a_gun);
-		return spares.empty() || std::ranges::max(spares) > a_gun.loaded;
+		return spares.empty() || std::ranges::max(spares) <= a_gun.loaded;
 	}
 
-	// Whether a reload now would use loose ammo, because every spare magazine is used up.
-	bool OutOfSpares(const Gun& a_gun) const
+	// Fills every magazine, as after a fight.
+	void TopUp()
 	{
-		return state.tracking && a_gun.spares > 0 && Spares(a_gun).empty();
+		state = {};
+		most.clear();
+		quiet = 0.0f;
 	}
 
 	// Swaps in the fullest spare and returns its rounds. Nothing if the game should fill the gun itself.
@@ -143,6 +147,10 @@ public:
 	{
 		if (!state.tracking || a_gun.spares == 0) {
 			return std::nullopt;
+		}
+		// Some reload animations end twice, a fraction of a second apart. The second time nothing is swapped.
+		if (sinceReload < REPEAT_SECONDS && reloaded.weapon == a_gun.weapon && reloaded.loaded == a_gun.loaded) {
+			return a_gun.loaded;
 		}
 		auto& pouch = PouchOf(a_gun);
 		Fit(pouch, Loose(a_gun));
@@ -156,6 +164,9 @@ public:
 		} else {
 			pouch.erase(fullest);
 		}
+		reloaded = a_gun;
+		reloaded.loaded = rounds;
+		sinceReload = 0.0f;
 		return rounds;
 	}
 
@@ -176,6 +187,7 @@ public:
 		state = std::move(a_state);
 		most.clear();
 		last.reset();
+		reloaded = {};
 		settled = 0;
 		quiet = 0.0f;
 	}
@@ -224,4 +236,6 @@ private:
 	std::optional<Gun>                       last;
 	ID                                       settled{ 0 };  // the weapon in hand, once its loaded rounds can be trusted
 	float                                    quiet{ 0.0f };
+	Gun                                      reloaded;  // as it was after the last swap
+	float                                    sinceReload{ REPEAT_SECONDS };
 };

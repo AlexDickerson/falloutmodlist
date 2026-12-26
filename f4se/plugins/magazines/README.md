@@ -3,9 +3,9 @@
 During a fight, a reload swaps the magazine in the gun for the fullest spare, and the old one keeps the rounds it had left. Loose ammo stays the only item in the inventory. This is the core of the [magazines and rig design](https://claude.ai/artifact/AN7DWcyqW5mMwHcaDLy8jA); the [rig](../rig) sets the number of magazines.
 
 - Each gun gets the spare magazines that the worn rig has pouches for. Without `Rig.dll`, or with the weapon slots off, it gets 4, or 2 if they hold more than 40 rounds. They are full as long as you carry the ammo.
-- Tracking starts with combat or with the first shot, so hidden shots count too.
-- The reload key does nothing if every spare is emptier than the magazine in the gun.
-- With no spares left, the gun reloads from loose ammo, and that takes 3 times as long: it goes down, comes up again after a while and then reloads at normal speed. The trigger brings it up early, without the reload. The factor is in the mod settings menu (MCM) under Magazines, and 1 turns the wait off. Guns without magazines always reload at once.
+- Tracking starts with combat or with the first shot, so hidden shots count too, until you reload outside combat.
+- Outside combat the reload key always fills the gun at normal speed and tops up every magazine.
+- In combat, if no spare is fuller than the magazine in the gun, it is loaded from loose ammo, and that takes 3 times as long: it goes down, comes up again after a while and then reloads at normal speed. The trigger brings it up early, without the reload. The factor is in the mod settings menu (MCM) under Magazines, and 1 turns the wait off. Guns without magazines always reload at once.
 - A gun put away during a fight has the same rounds in it when you draw it again.
 - After 5 seconds without combat and without a shot, everything is topped up. The magazine in the gun is not; reload for that.
 - The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is one you used up in this fight. A spare your ammo can't fill isn't shown. With no spares at all, the counter shows 0. `bShowIcons=0` shows their number instead.
@@ -40,13 +40,13 @@ The game takes a round from the inventory only when it is fired, so the plugin n
 | --- | --- |
 | `PlayerCharacter::Update` | Sees combat, shots and the gun in hand, and runs the timer |
 | `PlayerCharacter::ReloadWeapon` | Fills the gun. The game's own `equippingAmmoCount`, meant for quick keys, caps the rounds |
-| `ReadyWeaponHandler::OnButtonEvent` | The reload key. Without a spare, the reload it asks for is refused and the gun is put away the way the game does it. The key does nothing until the gun is up |
+| `ReadyWeaponHandler::OnButtonEvent` | The reload key. For a slow reload, the reload it asks for is refused and the gun is put away the way the game does it. The key does nothing until the gun is up |
 | `ReloadCompleteHandler` | Tells a finished reload from drawing a gun, which also fills it |
-| The condition for reloading | Refuses a reload to an emptier magazine. Ammo Switch hooks the same call and both run |
+| The condition for reloading | Starts the slow reload in a fight, and tops up outside combat. Ammo Switch hooks the same call and both run |
 | The function that feeds the ammo counter | Shows the number of spare magazines as the reserve |
 | `PlayerControls::DoAction`, called and not hooked | Starts the reload of an empty gun, as Ammo Switch does |
 | `HUDMenu::AdvanceMovie` | Draws the icons into the counter's clip and hides the number. Needs no change to `HUDMenu.swf`; if the clip isn't found, the number stays |
 
 Magazines are stored in the F4SE save file only while a fight is tracked. Removing the plugin loses nothing.
 
-Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each gun taken in hand, for each start and end of tracking, and for each reload or draw in between, with the rounds in every spare.
+Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each press of the reload key, for each gun taken in hand, for each start and end of tracking, and for each reload or draw in between, with the rounds in every spare.
