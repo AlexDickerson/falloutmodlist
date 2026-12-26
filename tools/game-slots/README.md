@@ -2,7 +2,7 @@
 
 Lets several threads test in the real game on one PC without getting in each other's way. Dev only.
 
-There are four slots, each for one copy of the game. All copies use the same installed mod list and the same Mod Organizer profile (`AI Tests`). To test other files, claim the whole PC and swap them.
+There are four slots, each for one copy of the game. Copies use the installed mod list and the Mod Organizer profile `AI Tests`, or [a list of their own](#a-list-of-your-own).
 
 ```
 python game.py status
@@ -21,7 +21,37 @@ python game.py send 3fa91c "player.getav health" "player.additem f 10"
 python game.py stop 3fa91c --out results\health
 ```
 
-The exit code says whether a command ran, not whether the game accepted it, so read the text. It needs AITestRunner 0.4.1 and Console Bridge 0.3.1. The character is a default one with no gear. `--copy 2` talks to the second copy of the claim.
+The exit code says whether a command ran, not whether the game accepted it, so read the text. It needs AITestRunner 0.4.1 and Console Bridge 0.3.1. The character is a default one with no gear. `run` and `start` take `--env NAME=VALUE` for the game. `--copy 2` talks to the second copy of the claim.
+
+## A list of your own
+
+To test files that aren't installed, claim with a list. Other threads' copies keep theirs, and nothing is installed:
+
+```
+python game.py claim --as "Fix the reload" --for "new build" --list changes.json
+```
+
+`check.py` in [game-checks](../game-checks) takes `--list` too. The file says what differs from the profile `AI Tests`. Every part can be left out, and `{}` is the installed list:
+
+```json
+{
+  "add": ["ready\\My New Mod"],
+  "replace": {"Weapon Strength (dev only)": "ready\\Weapon Strength 0.5.0"},
+  "without": ["Gun Noise (dev only)"],
+  "plugins_after": {"MyNewMod.esp": "GunNoise.esp"},
+  "ini": {"fallout4prefs.ini": {"Display": {"iSize W": 640, "iSize H": 360}}}
+}
+```
+
+- Folders look like a mod in Mod Organizer, with the plugins at the top. They can be relative to the file.
+- `add` puts mods on top of all others, the last one highest. For one changed DLL or plugin, a folder with only that file is enough: it wins over the installed one, which keeps its place in the load order.
+- `replace` puts a folder in the place of a whole mod, so files that it lacks are gone.
+- A new plugin loads last, unless `plugins_after` says after which one. The plugins of a mod that is left out go too, but nothing checks whether others need them as masters.
+- The version in the results covers the installed list and the content of every changed file. Don't change your folders while a copy runs.
+
+Two builds that pass on their own can still clash. Test them together before they are installed or played.
+
+Such a copy has its own overwrite folder, saves, game INIs, and F4SE and MCM settings files, new at each start. They are in `own/slot-1` and so on, next to `state.json`. Everything else is the installed file itself: if the game or a mod changes such a file, it changes for everyone. The only case seen so far is the loading screens in overwrite, which are written again with the same content.
 
 ## Rules it keeps
 
@@ -38,8 +68,10 @@ The exit code says whether a command ran, not whether the game accepted it, so r
 
 Mod Organizer runs only once and gives its files only to programs that it started. So the first test starts it with a small host, `game.py host`, and the host starts copies for every thread, one at a time. It closes after a minute without work, and Mod Organizer's selected profile is put back.
 
+A copy with its own list doesn't need Mod Organizer. `own_list.py` loads usvfs, the library with which Mod Organizer shows mods to the game, and makes a file system for this copy alone. It ends with the process that made it, so `game.py own` stays until the game has closed. `usvfs` in `config.json` can name another `usvfs_x64.dll` than Mod Organizer's.
+
 Claims are in `state.json`, next to the script or in the folder that `--state` names. `config.json` in that folder needs `manager` (ModOrganizer.exe), `loader` (f4se_loader.exe) and `logs` (the F4SE log folder). If `python` comes from the Microsoft Store it also needs `python`, the path of another Python's pythonw.exe. It can change the values at the top of `game.py`.
 
 Mod Organizer can't start anything from inside a Windows job that keeps its programs in, and some terminals and Pythons are in one. With `"outside_job": true` Windows' management service starts it instead, so any terminal works. Alex allowed that for this tool. Without it, the tool refuses to start where it notices such a job, but misses some (PowerShell with python.org's Python).
 
-`python -m pytest test_game.py` tests it without Windows or the game.
+`python -m pytest` tests it without Windows or the game.

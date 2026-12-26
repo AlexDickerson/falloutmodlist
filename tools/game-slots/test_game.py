@@ -57,7 +57,18 @@ class FakePC:
             del self.all[pid]
         return pid
 
+    own_error = None
+
     def start(self, command, folder, env=None):
+        self.env = env
+        if "own" in command:        # the process that keeps a copy's own files
+            own = Path(command[command.index("--state") + 1]) / "own" / f"slot-{command[-1]}"
+            if self.own_error:
+                (own / "error.txt").write_text(self.own_error)
+                return self.add("pythonw")
+            self.specs.append(json.loads((own / "spec.json").read_text()))
+            (own / "started.json").write_text(json.dumps({"pid": self.start(["loader"], folder, env)}))
+            return self.add("pythonw")
         loader = self.add("f4se_loader")
         pid = self.add("fallout4", loader)
         if self.hangs:
@@ -80,7 +91,7 @@ def pc(tmp_path):
     (plugins / "Mine.dll").write_bytes(b"1")
     (tmp_path / "mo2" / "ModOrganizer.ini").write_bytes(b"[General]\r\nselected_profile=@ByteArray(Simple Ammo Switch)\r\nx=1\r\n")
     fake = FakePC(tmp_path)
-    fake.copies = []
+    fake.copies, fake.specs = [], []
     return fake
 
 
@@ -468,3 +479,82 @@ def test_waiting_for_oneself_is_refused_at_once(world):
         with world.slots.state():
             world.slots.renew(name, 5)
     world.slots.renew(name, 5)
+
+
+# ---------------------------------------------------------------- copies with their own list
+@pytest.fixture
+def draft(tmp_path):
+    folder = tmp_path / "draft"
+    folder.mkdir()
+    (folder / "New.esp").write_text("1")
+    (tmp_path / "list.json").write_text(json.dumps({"add": ["draft"]}))
+    return game.read_changes(tmp_path / "list.json")
+
+
+def test_copies_with_their_own_list_need_no_mod_organizer(world, draft):
+    world.slots.changes = draft
+    claim, _ = world.slots.claim("A", "x", 2)
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    assert world.slots.start(claim, "DebugRange") == []
+    assert world.pc.launches == 0
+    assert [s["changes"]["add"] for s in world.pc.specs[:2]] == [draft["add"]] * 2
+
+
+def test_a_run_with_its_own_list_says_what_it_ran_on(world, draft, tmp_path):
+    (tmp_path / "plan.txt").write_text("x")
+    plain = world.slots.installed()["version"]
+    world.slots.changes = draft
+    claim, _ = world.slots.claim("A", "x")
+    problems, version = world.slots.run(claim, tmp_path / "plan.txt", tmp_path / "out", env={"IRONMAN_FIXED_STEP": "60"})
+    assert problems == [] and version != plain
+    assert json.loads((tmp_path / "out" / "installed.json").read_text())["installed"] == plain
+    assert world.pc.env["IRONMAN_FIXED_STEP"] == "60" and world.pc.env["IRONMAN_COPY"] == "1"
+    (tmp_path / "draft" / "New.esp").write_text("2")
+    assert world.slots.installed()["version"] not in (plain, version)
+
+
+def test_both_kinds_run_side_by_side(world, draft):
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    a, _ = world.slots.claim("A", "x")
+    assert world.slots.start(a, "DebugRange") == []
+    world.slots.changes = draft
+    b, _ = world.slots.claim("B", "x")
+    assert world.slots.start(b, "DebugRange") == []
+    status = world.slots.status()
+    assert status["copies_running"] == [1, 2] and status["open_by_someone_else"] == [] and world.pc.launches == 1
+    assert "its own list" in game.describe(status)
+    world.slots.release(b)
+    assert world.slots.status()["copies_running"] == [1]
+
+
+def test_a_copy_with_its_own_list_that_hangs_is_started_again(world, draft, tmp_path):
+    (tmp_path / "plan.txt").write_text("x")
+    world.pc.hangs, world.slots.changes = 1, draft
+    claim, _ = world.slots.claim("A", "x")
+    assert world.slots.run(claim, tmp_path / "plan.txt", tmp_path / "out")[0] == []
+    assert len(world.pc.ended) == 2         # the game and its loader
+
+
+def test_a_list_that_fails_is_reported(world, draft):
+    world.pc.own_error, world.slots.changes = "OSError: no", draft
+    claim, _ = world.slots.claim("A", "x")
+    assert "OSError: no" in world.slots.start(claim, "DebugRange")[0]
+
+
+def test_a_list_that_cannot_work_is_refused_at_the_claim(world):
+    world.slots.changes = {"without": ["Off"]}
+    with pytest.raises(Trouble, match="Off"):
+        world.slots.claim("A", "x")
+    world.slots.changes = {}
+    with pytest.raises(Trouble, match="whole PC"):
+        world.slots.claim("A", "x", pc=True)
+
+
+def test_a_game_opened_by_hand_ends_copies_with_their_own_list(world, draft):
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    world.slots.changes = draft
+    claim, _ = world.slots.claim("A", "x")
+    assert world.slots.start(claim, "DebugRange") == []
+    alex = world.pc.add("fallout4")
+    world.slots.watch_own()
+    assert [p.pid for p in world.pc.processes({"fallout4"})] == [alex]

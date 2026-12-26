@@ -178,7 +178,7 @@ class ProcessInformation(ctypes.Structure):
 
 class FileSystem:
     """One virtual file system. Lasts as long as this process or a program in it."""
-    RECURSIVE, CREATE_TARGET = 8, 4     # measured by trial/flags.py
+    RECURSIVE, CREATE_TARGET = 8, 4     # measured, not from its header
 
     def __init__(self, dll, name):
         self.dll = ctypes.WinDLL(str(dll), use_last_error=True)
