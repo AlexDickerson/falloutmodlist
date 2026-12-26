@@ -15,6 +15,9 @@ namespace Bench
 	// Loads the page, so that it is ready at the first bench.
 	void Load();
 
+	// Every frame, from the player's update.
+	void Update();
+
 	// The game's menu of a workbench opened or closed.
 	void MenuOpened();
 	void MenuClosed();

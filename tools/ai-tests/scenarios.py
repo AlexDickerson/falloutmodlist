@@ -13,7 +13,7 @@ from typing import Callable
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "killhouse"))
-from layout import ARRIVAL, IN_HOUSE, M, SPOTS  # noqa: E402
+from layout import ARRIVAL, IN_HOUSE, M, SPOTS, WALLS  # noqa: E402
 
 METER = 70.0
 RUN_SPEED = 250                                         # units per second
@@ -28,6 +28,7 @@ HOUSE_EXITS = {"front": (10, 9, 10, 11), "south-west": (11, 3, 13, 3), "south-ea
                "back": (30, 9, 30, 11)}                 # as layout.WALLS has them
 ROOMS = {"control": (2, 10), "south-west": (12.6, 5.9), "north-west": (13.1, 14.2), "middle": (19.2, 10), "north": (19.4, 14),     # their middles
          "east corridor": (23.6, 10), "spotter's": (24, 6.9), "north-east": (26.5, 14)}
+HOUSE_END = 30                                          # x of the back wall
 SCREEN = 44                                             # x of the wall in front of the outpost
 DOORWAYS = {"south": (7, 1), "north": (13, -1)}         # y, and which way is in; both between x 1 and x 3
 
@@ -122,10 +123,18 @@ def keep_searching(run):
     return bool(fighting) and moved >= 5, seen if fighting else f"the last one gave up {max(0, last - gone):.0f} s after losing the player"
 
 
+def left_at(run):
+    """When the player is gone: taken away, or in the hiding place at the end of their way."""
+    if any(text == "vanish" for _, text in run.steps):
+        return run.step("vanish")
+    end = run.player[-1][1:]
+    return next(t for i, (t, *_) in enumerate(run.player) if all(math.dist(at, end) < 0.5 * METER for _, *at in run.player[i:]))
+
+
 def check_rooms(run):
     """Someone comes within 2.4 m of the middle of at least 6 of the 8 small rooms in the 90 s after the player is gone.
     Whoever is there already doesn't count."""
-    gone = run.step("vanish")
+    gone = left_at(run)
     seen = {}
     for name, (x, y) in ROOMS.items():
         near = lambda row: math.dist(row[1:3], (x * M, y * M)) < 2.4 * METER  # noqa: B023, E731
@@ -230,6 +239,57 @@ def pin_and_flank(run):
     return len(around) >= 2 and bool(pinning), f"{seen}; {len(pinning)} others fired, out of the house: {left}"
 
 
+# Its doors, and which way is in.
+BACK_ROOM = {"west": (15, 4, 15, 6, 1), "north": (19, 9, 21, 9, -1), "north-east": (27, 9, 29, 9, -1), "south": (27, 3, 29, 3, 1)}
+
+
+def both_sides(run):
+    """The room the player left by is entered through two of its doors, by two enemies, within 30 s."""
+    gone = left_at(run)
+    first = {name: min(((t, e) for e in run.house for t, way in run.passes(e, door, gone) if way == inward and t <= gone + 30), default=None)
+             for name, (*door, inward) in BACK_ROOM.items()}
+    text = ", ".join(f"{name} " + ("never" if hit is None else f"after {hit[0] - gone:.0f} s") for name, hit in first.items())
+    return len({e for _, e in filter(None, first.values())}) >= 2, text
+
+
+KILLED = 1                                              # who dies in the quiet kill: the one in the south-west room
+OPENINGS = [(x0 if x0 == x1 else start + 1, y0 if y0 == y1 else start + 1)              # their middles
+            for x0, y0, x1, y1, gaps in WALLS if 10 <= x0 and x1 <= 30 for _, start in gaps]
+
+
+def body_calls(run):
+    """The body is found, and at least three others are in combat within 10 s of that."""
+    found = body_found(run)
+    if found is None:
+        return False, "nobody noticed the body"
+    joined = [e for e in run.house if e != KILLED and run.in_combat_at(e, found + 10)]
+    return len(joined) >= 4, f"noticed after {found - run.died(KILLED):.0f} s, {len(joined)} in combat 10 s later"
+
+
+def doors_held(run):
+    """Ten seconds after the body is noticed, somebody stands within 3 m of at least four different openings of the house."""
+    found = body_found(run)
+    if found is None:
+        return False, "nobody noticed the body"
+    at = [min(run.rows[e], key=lambda r: abs(r[0] - found - 10)) for e in run.house if e != KILLED]
+    held = set()
+    for _, x, y, f in at:
+        door = min(OPENINGS, key=lambda o: math.dist((x, y), (o[0] * M, o[1] * M)))
+        if "D" not in f and math.dist((x, y), (door[0] * M, door[1] * M)) <= 3 * METER:
+            held.add(door)
+    return len(held) >= 4, f"{len(held)} held"
+
+
+def nobody_cheats(run):
+    """Nobody comes within 5 m of the player before anyone has seen or heard them there."""
+    shot = run.step("noise")
+    until = min((e.time for e in run.log if e.kind == "detect" and e.time > shot + 2), default=run.length)
+    where = {round(t, 1): (x, y) for t, x, y in run.player}
+    near = [t for e in run.enemies for t, x, y, f in run.rows[e] if shot + 2 < t < until and "D" not in f
+            and (at := where.get(round(t, 1))) and math.dist((x, y), at) < 5 * METER]
+    return not near, "nobody came close" if not near else f"somebody came close after {min(near) - shot:.0f} s"
+
+
 LAST_TWO = (5, 6)                                       # north-east room and the corridor's east end
 
 
@@ -252,16 +312,23 @@ def last_two_leave(run):
 
 
 def cover_each_other(run):
-    """While one of them runs, the other fires at least once within a second, at least 70% of the time."""
+    """While one of them runs and the other sees the player, the other fires at least once within a second, at least 40% of
+    the time. In 11,000 recorded seconds of other fights, enemies who stand and see the player do so 56% of the time: the
+    rest is aiming and reloading. Without the player in sight both run. Less than 3 s say nothing."""
     since, share = two_left(run), []
-    until = min((home_at(run, e) or run.length for e in LAST_TWO))
+
+    def sees(enemy, time):
+        return max((e for e in run.log if e.enemy == enemy and e.kind in ("detect", "lose") and e.time <= time),
+                   key=lambda e: e.time, default=None)
     for one, other in (LAST_TWO, LAST_TWO[::-1]):
         shots = [t for t, _, _, f in run.rows[other] if "F" in f]
-        rows = [r for r in run.rows[one] if since <= r[0] <= until]
+        rows = [r for r in run.rows[one] if r[0] >= since]
         for a, b in zip(rows[::10], rows[10::10]):      # a second apart
-            if math.dist(a[1:3], b[1:3]) > 1.5 * METER:
+            last = sees(other, a[0])
+            if math.dist(a[1:3], b[1:3]) > 1.5 * METER and a[1] < SCREEN * M and last and last.kind == "detect":
                 share.append(any(abs(t - a[0]) <= 1 for t in shots))
-    return bool(share) and sum(share) / len(share) >= 0.7, f"{sum(share)} of {len(share)} running seconds" if share else "nobody ran"
+    text = f"{sum(share)} of {len(share)} seconds with one running and the player in the other's sight"
+    return (None if len(share) < 3 else sum(share) / len(share) >= 0.4), text
 
 
 def outpost_holds(run):
@@ -385,6 +452,18 @@ SCENARIOS = {
                          [Check("The last two go back to the outpost and stay there", last_two_leave, 0.7, goal=True),
                           Check("One shoots while the other runs", cover_each_other, 0.7, goal=True),
                           Check("The outpost stays where it is", outpost_holds, 0.9, goal=True)], 5, somebody_fights, usual=False),
+    "vanish": Scenario("Seen in the back room, the player runs to its south door and is gone there.",
+                       [*NO_OUTPOST, place(17.3, 4.3, 0), "until 2 12", "wait 0.6",
+                        *move((19, 4.2), (25.8, 4), (28, 4)), *HIDE, "wait 95"],
+                       [Check("The room the player left is entered through two doors within 30 s", both_sides, 0.7, goal=True),
+                        Check("They check at least 6 of the 8 small rooms within 90 s", check_rooms, 0.7, goal=True)], 5, somebody_fights, usual=False),
+    "quiet-kill": Scenario("From the south door the player kills the one in the south-west room with a suppressed gun, and moves east along the wall.",
+                           [*NO_OUTPOST, "wait 3", place(12, 2.4, 0), "console {%d}.kill" % KILLED, "noise 75",
+                            *move((13.8, 2.3), (15.4, 1.6), (20, 1.5), (22.4, 1.9), (25.4, 1.8)), "wait 100"],
+                           [Check("The body raises the alarm", body_calls, 0.7, goal=True),
+                            Check("Four doors are held 10 s after that", doors_held, 0.7, goal=True),
+                            Check("Nobody heads for the player before anyone sees or hears them", nobody_cheats, 0.9, goal=True)],
+                           5, lambda run: run.died(KILLED) is not None, usual=False),
     "chase": Scenario("The player is seen in the corridor and runs out the back, past the screen to the empty outpost.",
                       [*NO_OUTPOST, place(18, 10.3, 90), "wait 4",
                        *move((20, 10), (22, 9.6), (23.6, 10), (25.2, 10.5), (34.5, 10.4), (39, 10.4), (42.5, 14)), "wait 8",

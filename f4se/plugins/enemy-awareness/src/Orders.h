@@ -19,6 +19,9 @@ namespace Orders
 	// Replaces all earlier orders. Enemies without one get their usual area back.
 	void Set(const std::unordered_map<Awareness::Key, Area>& a_orders);
 
+	// Those who broke off a walk to an earlier place since the last call.
+	std::vector<Awareness::Key> TakeTurned();
+
 	// Whether the game has taken over the enemy's latest order. Until then the enemy can't follow it.
 	bool IsTaken(Awareness::Key a_enemy);
 
