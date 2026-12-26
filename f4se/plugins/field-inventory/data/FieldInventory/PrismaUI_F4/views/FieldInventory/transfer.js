@@ -233,7 +233,7 @@
     clear: function () { if (vendor() && trading()) call("gameTrade", "clear"); },
     invest: function () { if (vendor() && data.invest) question("Invest " + big(data.invest) + " caps?", "Invest", function () { call("gameTrade", "invest"); }); },
     find: function () { typing = true; draw(); },
-    sort: function () { var all = ["type"].concat(columns()); sort = all[(all.indexOf(sort) + 1) % all.length]; turned = false; draw(); },
+    sort: function () { var all = ["type"].concat(columns()); sort = all[(all.indexOf(sort) + 1) % all.length]; turned = false; draw(); show(); },
     other: function () { go(side === "you" ? "them" : "you"); },
     close: function () {
       if (vendor() && trading()) question("Leave without trading?", "Leave", function () { call("gameTransferClose"); }, "Back");
@@ -340,7 +340,7 @@
     if (ask && !d.act) { ask = null; drawKeys(); }
     if (d.act) actions[d.act](e);
     else if (d.tab) setTab(d.tab);
-    else if (d.sort) { turned = sort === d.sort && !turned; sort = d.sort; draw(); }
+    else if (d.sort) { turned = sort === d.sort && !turned; sort = d.sort; draw(); show(); }
     else if (d.row) {
       var row = Number(d.row), again = e.detail === 2 && row === chosen;
       chosen = row;

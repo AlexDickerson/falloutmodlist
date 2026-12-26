@@ -102,9 +102,12 @@ namespace
 	// How many of an entry are in the trade. The game leaves the stacks as they are until the trade is closed.
 	std::uint32_t InTrade(const RE::BarterMenu& a_menu, const Entry& a_entry)
 	{
+		// The library calls the key a pointer to the item's handle. In the game it is the handle's number itself.
+		using Trades = RE::BSTHashMap<std::uint32_t, RE::BarterMenu::ItemBarterData*>;
+		static_assert(sizeof(Trades) == sizeof(a_menu.barteredItems));
 		std::uint32_t count = 0;
-		for (const auto& [handle, trade] : a_menu.barteredItems) {
-			if (!handle || !trade || handle->id != a_entry.invHandle.id) {
+		for (const auto& [handle, trade] : reinterpret_cast<const Trades&>(a_menu.barteredItems)) {
+			if (!trade || handle != a_entry.invHandle.id) {
 				continue;
 			}
 			for (const auto& [stack, amount] : trade->stackQuantityMap) {
