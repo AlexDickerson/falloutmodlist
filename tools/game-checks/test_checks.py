@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import time
 
 import pytest
 
@@ -19,6 +20,7 @@ class FakeSlots:
 
     def __init__(self, tmp):
         self.c = {"logs": tmp, "manager": tmp / "MO" / "ModOrganizer.exe", "profile": "AI Tests"}
+        self.folder = tmp / "slots" / "game"
         self.tmp, self.time, self.released, self.profile = tmp, 0.0, [], tmp / "MO" / "profiles" / "AI Tests"
         (self.profile / "saves").mkdir(parents=True)
         (self.profile / "settings.ini").write_text("[General]\nLocalSaves=true\n")
@@ -63,7 +65,7 @@ class FakeSlots:
         more = self.av["endurance"] * (self.gs["fAVDHealthStartEndMult"] + self.level * self.gs["fHealthEnduranceMult"])
         return self.av["health"] + more
 
-    def state(self):
+    def game_state(self):
         gun = self.gun and {"id": self.gun, "loaded": self.loaded, "capacity": 30, "carried": self.items.get(self.ammo(), 0)}
         return json.dumps({"time": self.time, "paused": len(self.menus) > 1, "menus": self.menus, "cell": self.cell, "health": self.health(), "health_max": self.health(), "ap": self.ap, "ap_max": self.ap_max(),
                            "carry_weight": 100 + 30 * self.av["strength"] + self.av["carryweight"], "drawn": True, "gun_state": 0, "place": self.place, "gun": self.gun and gun})
@@ -114,7 +116,7 @@ class FakeSlots:
         if verb.endswith(".getpos"): return f"GetPos: {rest[0]} >> {0 if rest[0] == 'x' else 700}.00"
         if verb == "!aim": self.aimed = rest[0]; return f"Chest at {self.distance() + (0 if self.first_person else 250)}"
         if verb.startswith("FF000001."): return self.enemy(verb[9:], rest)
-        if verb == "!state": return self.state()
+        if verb == "!state": return self.game_state()
         if verb == "!wait": return self.wait(float(rest[0]))
         if verb == "!id": return f"00{rest[-1]}"
         if verb == "!press":
@@ -127,8 +129,8 @@ class FakeSlots:
             self.saved = list(self.place)
             file = self.profile / "saves" / f"{rest[0]}.fos"
             file.write_text("x")
-            os.utime(file, (self.time + 1, self.time + 1))
-        elif verb == "load" and self.loads: self.place = self.saved
+            os.utime(file, (time.time() + self.time, time.time() + self.time))
+        elif verb == "load" and self.loads: self.place = list(self.saved)
         elif verb == "coc": self.cell = "0009BD2A" if rest[0] == "DebugRange" else "00000001"
         elif verb == "getgs": return f"{rest[0]} >> {self.gs[rest[0]]}"
         elif verb == "setgs": self.gs[rest[0]] = float(rest[1])

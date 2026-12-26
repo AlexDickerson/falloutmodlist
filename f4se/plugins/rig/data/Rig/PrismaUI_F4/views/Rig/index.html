@@ -49,11 +49,11 @@ svg{display:block;fill:currentColor}
 .cell:hover{background:rgb(8,46,13)}
 .cell.sel{border-color:rgb(var(--g));box-shadow:0 0 0 .14rem rgb(var(--g))}
 .cell.free{border-style:dashed;background:none}
-.cell.stim{width:12rem}
+.cell.stim{width:9.6rem}.cell.grenade{width:9.6rem}.cell.stim .what svg,.cell.grenade .what svg{height:4.2rem}
 /* Big rigs: five in a row, and four rows fit. */
 .tight .line{gap:.5rem}.tight .line+.line{margin-top:.8rem}
-.tight .cell{width:6.3rem;height:8.7rem}.tight .top .cell{width:5.7rem}.tight .top .stim{width:9rem}
-.tight .what svg{height:3.7rem}.tight .stim .what svg{height:3rem}
+.tight .cell{width:6.3rem;height:8.7rem}.tight .top .cell{width:5.7rem}.tight .top .stim{width:8.2rem}.tight .top .grenade{width:7rem}
+.tight .what svg{height:3.7rem}.tight .stim .what svg{height:2.9rem}.tight .grenade .what svg{height:2.5rem}.tight .grenade .what{gap:.15rem}
 .tight .l{font-size:.9rem;height:2.8rem;padding-left:.1rem;padding-right:.1rem}
 .wear{display:flex;align-items:center;gap:1rem;width:100%;padding:.55rem .8rem;margin-bottom:.6rem;border:.12rem solid rgba(var(--g),.4);background:rgba(4,20,6,.95);font-size:1.2rem;position:relative;z-index:1}
 .wear.sel{border-color:rgb(var(--g));box-shadow:inset 0 0 0 .1rem rgb(var(--g))}
