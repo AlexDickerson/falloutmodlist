@@ -240,14 +240,25 @@ def empty_reload(game, name, seconds):
 
 @check("rig-slow-reload", fault=rest_first, left="Watch one: does the pause feel right, and do the hands look right?")
 def slow_reload(game, kit):
-    """Two spare magazines, then none, then a pause that fills them again."""
+    """Two spare magazines, then none, then a pause that fills them again. In a fight, because 5 quiet seconds fill them too."""
     outfit(game)
-    found = []
-    for name, seconds in ("reload-1", 5), ("reload-2", 5), ("reload-slow", 14), ("reload-after", 14):
+    found, since = [], len(game.log("Magazines") or "")
+    with fight(game):
+        for name in "reload-1", "reload-2":
+            shoot_empty(game)
+            found.append(empty_reload(game, name, 4))
         shoot_empty(game)
-        if name == "reload-after" or name == "reload-slow" and swap["rest"]:
-            game.run("!wait 7")
-        found.append(empty_reload(game, name, seconds))
+        topped_up = "topped up" in game.log("Magazines")[since:]
+        if not swap["rest"]:
+            found.append(empty_reload(game, "reload-slow", 14))
+    if topped_up:
+        raise CantTell("the fight was interrupted, so the magazines were topped up before the last reload")
+    if swap["rest"]:
+        game.run("!wait 7")
+        found.append(empty_reload(game, "reload-slow", 14))
+    shoot_empty(game)
+    game.run("!wait 7")
+    found.append(empty_reload(game, "reload-after", 5))
     times, down = zip(*found)
     said = "{:.1f} s and {:.1f} s with a spare magazine, {:.1f} s without one, and {:.1f} s after a pause".format(*times)
     if down != (False, False, True, False):
