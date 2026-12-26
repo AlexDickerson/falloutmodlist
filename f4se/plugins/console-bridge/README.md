@@ -45,6 +45,10 @@ Commands run in order on the main thread. The game must be processing tasks, so 
 
 Anything that can write to that folder can run console commands in the game. There is no network access.
 
+## Questions during someone else's test
+
+`ConsoleBridge\questions` is a second set of the same folders, with a thread of its own. It takes only `!item`, `!render`, `!roll` and `!id`, and runs next to the commands of the test that has the game. From outside, use `ask.py` in [tools/game-slots](../../../tools/game-slots).
+
 ## Items that nobody holds
 
 `!item`, `!render` and `!roll` put the item together in memory with the game's own functions. Nothing is spawned, equipped or fired, so another test can go on in the same game meanwhile. They still run on the game's main thread for a moment, and a broken model can crash the game.

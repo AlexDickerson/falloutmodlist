@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
+#include <deque>
 #include <functional>
 #include <future>
 #include <memory>
@@ -60,10 +61,11 @@ namespace Console
 
 		// Two ways lead to the game's thread, and whichever comes first takes the job. In the menus only F4SE's tasks run.
 		// After a `coc` from the main menu no task gets through any more, but the player is updated every frame.
-		std::mutex                 waitingLock;
-		std::shared_ptr<Job>       waiting;
-		std::atomic<std::uint32_t> updateThread{ 0 };
-		std::atomic<std::uint32_t> tasksElsewhere{ 0 };
+		std::mutex                       waitingLock;
+		std::deque<std::shared_ptr<Job>> waiting;
+		std::atomic_flag                 working;  // tasks and the player's update could meet on two threads
+		std::atomic<std::uint32_t>       updateThread{ 0 };
+		std::atomic<std::uint32_t>       tasksElsewhere{ 0 };
 
 		void (*OriginalPrint)(RE::ConsoleLog*, const char*, std::va_list){ nullptr };
 		void (*OriginalAddString)(RE::ConsoleLog*, const char*){ nullptr };
@@ -117,16 +119,23 @@ namespace Console
 
 		void RunWaiting()
 		{
+			if (working.test_and_set()) {
+				return;
+			}
 			std::shared_ptr<Job> job;
 			{
 				std::lock_guard guard(waitingLock);
-				job = waiting;
+				if (!waiting.empty()) {
+					job = std::move(waiting.front());
+					waiting.pop_front();
+				}
 			}
 			auto expected = Phase::Waiting;
 			if (job && job->phase.compare_exchange_strong(expected, Phase::Running)) {
 				job->work();
 				job->finished.set_value();
 			}
+			working.clear();
 		}
 
 		// F4SE sometimes runs tasks on a thread that isn't the game's.
@@ -200,7 +209,7 @@ namespace Console
 		auto finished = job->finished.get_future();
 		{
 			std::lock_guard guard(waitingLock);
-			waiting = job;
+			waiting.push_back(job);
 		}
 
 		const auto    deadline = Clock::now() + START_TIMEOUT;
@@ -215,6 +224,10 @@ namespace Console
 		}
 		auto expected = Phase::Waiting;
 		if (job->phase.compare_exchange_strong(expected, Phase::Cancelled)) {
+			{
+				std::lock_guard guard(waitingLock);
+				std::erase(waiting, job);
+			}
 			return std::format("not run: the game was loading, paused or stuck for {} s ({} tasks sent, {} came on other threads, player update {})",
 				START_TIMEOUT.count(), tasks, tasksElsewhere - elsewhere, updateThread != 0 ? "seen before" : "never seen");
 		}

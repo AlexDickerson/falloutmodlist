@@ -5,6 +5,8 @@
 #include "Order.h"
 #include "Presses.h"
 
+#include <algorithm>
+#include <array>
 #include <charconv>
 #include <chrono>
 #include <cmath>
@@ -293,6 +295,13 @@ namespace Probe
 	}
 
 	bool IsProbe(const std::string& a_command) { return a_command.starts_with('!'); }
+
+	bool IsQuestion(const std::string& a_command)
+	{
+		using namespace std::string_view_literals;
+		constexpr std::array QUESTIONS{ "!item"sv, "!render"sv, "!roll"sv, "!id"sv };
+		return std::ranges::find(QUESTIONS, std::string_view(a_command).substr(0, a_command.find(' '))) != QUESTIONS.end();
+	}
 
 	Mailbox::Result Run(const std::string& a_command, const std::filesystem::path& a_pictures)
 	{

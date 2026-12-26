@@ -7,6 +7,7 @@ import pytest
 
 import check
 import picture_queue
+import session
 from game import Trouble
 from picture_queue import Queue, Replaced, Server, hand_over
 from session import CantTell
@@ -123,7 +124,8 @@ def test_a_pose_that_fails_twice_is_given_up_and_the_others_stay(slots, queue):
     serve(slots, queue)
     first = queue.read(name)["entries"][0]
     assert states(queue, name) == ["missing", "taken"] and first["why"] == "never up" and first["files"] == ["look--a--hip.jpg"]
-    assert ("A", ["aimed"]) in FakeStudio.order and slots.started == 1      # the second try leaves out what is there
+    assert ("A", ["aimed"]) in FakeStudio.order         # the second try leaves out what is there
+    assert slots.started == 2 and FakeStudio.order[-1][0] == "A"        # and has another game, after everything else
 
 
 def test_an_entry_that_crashes_the_game_does_not_do_so_forever(slots, queue):
@@ -212,6 +214,8 @@ def test_checks_hand_their_game_over(slots, queue, monkeypatch, tmp_path):
     token = launched[0][3:][1]
     Server(slots, queue, token, say=lambda _: None, studio=FakeStudio).serve("c2", began)
     assert states(queue, name) == ["taken"] and slots.started == 2 and slots.stopped == ["c1", "c2"] and not slots.claims
+    assert FakeStudio.order == [("A", ["hip", "aimed"]), ("A", ["hip"])]        # the first time doesn't count
+    assert queue.read(name)["entries"][0]["files"] == ["look--a--hip.jpg"] and not (queue.all / name / "look--a--aimed.jpg").exists()
 
 
 @pytest.mark.parametrize("ran", [dict(id="after", last=True), dict(id="tina-barrels-2")])
@@ -263,3 +267,33 @@ def test_a_menu_that_did_not_open_gives_no_picture(slots, tmp_path, monkeypatch)
         with pytest.raises(CantTell):
             studio.take({**panel, "screen": screen, "opens": opens})
     assert not (tmp_path / "x--y--screen.jpg").exists() and slots.menus == ["HUDMenu"]
+
+
+def test_a_game_with_a_menu_that_stays_is_not_used(slots, queue, monkeypatch, tmp_path, request):
+    monkeypatch.setattr(picture_queue.hand_over, "__defaults__", (None, print, lambda *a: pytest.fail("handed over")))
+    name = queue.add("Me", [gun("A"), gun("B"), gun("C")])
+    suit = a_check("suit")
+    session.MENUS.add("PowerArmorHUDMenu")      # as extra/power_armor_guns.py does for its own checks
+    request.addfinalizer(lambda: session.MENUS.discard("PowerArmorHUDMenu"))
+    suit.run = lambda game, kit: slots.menus.append("PowerArmorHUDMenu") or "ok"
+    check.play(slots, [suit], [], tmp_path / "1", False)
+    assert slots.stopped == ["c1"] and queue.server() is None
+
+    def new_game(claim, visit, start=slots.start):
+        slots.menus = ["HUDMenu"]
+        return start(claim, visit)
+    slots.start = new_game
+    FakeStudio.during = staticmethod(lambda entry: entry["subject"] == "A" and slots.menus.append("PowerArmorHUDMenu"))
+    serve(slots, queue)
+    assert states(queue, name) == ["taken"] * 3 and [e["tries"] for e in queue.read(name)["entries"]] == [1, 1, 1] and slots.started == 3
+
+
+def test_the_installed_copy_takes_the_pictures(tmp_path, monkeypatch):
+    started = []
+    monkeypatch.setattr(picture_queue.subprocess, "Popen", lambda command, **_: started.append(command[1]))
+    picture_queue.launch("slots", tmp_path / "serve.log")
+    installed = tmp_path / "tools" / "game-checks" / "picture_queue.py"
+    installed.parent.mkdir(parents=True)
+    installed.touch()
+    picture_queue.launch("slots", tmp_path / "serve.log")
+    assert started == [str(picture_queue.HERE / "picture_queue.py"), str(installed)]

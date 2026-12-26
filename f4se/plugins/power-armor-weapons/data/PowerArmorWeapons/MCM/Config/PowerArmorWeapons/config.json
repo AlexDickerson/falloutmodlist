@@ -69,6 +69,22 @@
       }
     },
     {
+      "type": "section",
+      "text": "Sneaking in power armor"
+    },
+    {
+      "type": "slider",
+      "text": "Sneak skill that counts",
+      "help": "Percent of your Sneak skill while you wear power armor. A torso with the Stealth Boy upgrade keeps all of it.",
+      "id": "iPercent:Sneaking",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
       "type": "text",
       "text": "Changes apply when you close the pause menu."
     }

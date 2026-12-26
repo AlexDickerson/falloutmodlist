@@ -1,0 +1,78 @@
+#include "Fixes.h"
+#include "Settings.h"
+
+#include <Startup.h>
+
+namespace
+{
+	struct Fix
+	{
+		const char* key;  // in the INI
+		const char* name;
+		bool (*apply)();
+	};
+
+	constexpr std::array AT_LOAD{
+		Fix{ "bLockpickAngle", "a new lockpick keeps the angle", Fixes::LockpickAngle },
+		Fix{ "bCraftingHighlight", "no glow at workbenches", Fixes::CraftingHighlight },
+		Fix{ "bPreviewHighlight", "no glow in item previews", Fixes::PreviewHighlight },
+		Fix{ "bCreationClub", "no Creation Club in the main menu", Fixes::CreationClub },
+		Fix{ "bMessageOfTheDay", "no message of the day", Fixes::MessageOfTheDay },
+		Fix{ "bSilentPlayer", "the player has no voice", Fixes::SilentPlayer },
+		Fix{ "bStrayHits", "neutral people forgive stray hits", Fixes::StrayHits },
+		Fix{ "bCompanionCollision", "the player walks through companions", Fixes::CompanionCollision },
+		Fix{ "bGreetings", "people greet only those who face them", Fixes::Greetings },
+		Fix{ "bReloadAndView", "the view stays during a reload", Fixes::ReloadAndView },
+		Fix{ "bCompanionCarryWeight", "real carry weight of companions", Fixes::CompanionCarryWeight },
+	};
+
+	constexpr std::array AT_DATA{
+		Fix{ "bInteriorFog", "no fog in interiors", Fixes::InteriorFog },
+		Fix{ "bCraftingHighlight", "only outlines at armor and robot workbenches", Fixes::OutlineHighlight },
+		Fix{ "bGreetings", "greeting distance", Fixes::GreetingDistance },
+	};
+
+	void Apply(std::span<const Fix> a_fixes)
+	{
+		for (const auto& fix : a_fixes) {
+			if (Settings::Read("Fixes", fix.key, 1) == 0) {
+				REX::INFO("off: {}", fix.name);
+			} else if (fix.apply()) {
+				REX::INFO("on: {}", fix.name);
+			} else {
+				REX::ERROR("not possible: {}. The game's code isn't as expected, or another mod changed it first", fix.name);
+			}
+		}
+	}
+
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		static bool done = false;
+		if (a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data && !std::exchange(done, true)) {
+			Apply(AT_DATA);
+		}
+	}
+}
+
+// F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
+F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
+{
+	a_info->infoVersion = F4SE::PluginInfo::kVersion;
+	a_info->name = "EngineFixes";
+	a_info->version = 1;
+	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
+}
+
+F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
+{
+	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
+		return false;
+	}
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 512 });
+
+	Apply(AT_LOAD);
+	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+
+	// Returning false would unload the DLL while the game still calls its hooks.
+	return true;
+}

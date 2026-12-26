@@ -590,3 +590,8 @@ def test_a_copy_waits_for_the_host_of_an_older_version(world, draft):
     del world.pc.all[loader]
     world.slots.start_own("1")
     assert len(world.pc.specs) == 1
+
+
+def test_a_folder_with_dots_is_cleaned_up(tmp_path):
+    """A copy with its own mod list closes at once when it gets such a path."""
+    assert Slots(tmp_path / "a" / ".." / "b", {"logs": str(tmp_path)}).folder == tmp_path / "b"

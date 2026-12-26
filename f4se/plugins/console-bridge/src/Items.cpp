@@ -10,7 +10,6 @@
 #include <cmath>
 #include <format>
 #include <map>
-#include <mutex>
 #include <set>
 #include <vector>
 
@@ -272,17 +271,19 @@ namespace Items
 		}
 
 		// Models can hold physics data, and the game's physics engine crashes on a thread that it hasn't given memory.
-		// The game does the same for each thread of its own. It stays, because the thread that serves requests never ends.
+		// The game does the same for each thread of its own. It stays, because the threads that serve requests never end.
 		void PreparePhysics()
 		{
-			static std::once_flag once;
-			std::call_once(once, []() {
-				using Construct = void*(void*, const RE::BSFixedString*, std::int32_t, bool, std::int32_t);
-				static const REL::Relocation<Construct*> construct{ REL::ID(414776) };
-				alignas(16) static std::byte             memory[0x260]{};
-				const RE::BSFixedString                  name("ConsoleBridge");
+			using Construct = void*(void*, const RE::BSFixedString*, std::int32_t, bool, std::int32_t);
+			static const REL::Relocation<Construct*> construct{ REL::ID(414776) };
+			static thread_local bool                 done{ false };
+			alignas(16) static thread_local std::byte memory[0x260];
+			if (!done) {
+				done = true;
+				std::ranges::fill(memory, std::byte{ 0 });
+				const RE::BSFixedString name("ConsoleBridge");
 				construct(memory, &name, 0x5000, false, 3);
-			});
+			}
 		}
 
 		// Reads a file, or waits for the game to finish reading it.
