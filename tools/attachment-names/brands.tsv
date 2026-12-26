@@ -9,21 +9,21 @@ AMTAC	real	AMTAC	Winchester
 APFr	skip	
 Archangel	skip	
 Arisaka	real	Arisaka(?: Defense)?	S&W
-Armacon	real	Armacon	Mauser
+Armacon	real	Armacon	Norinco
 Armasight	real	Armasight	West-Tek
 Armytek	real	Armytek	Calico
 Atlas	real	Atlas(?= (?:bipod|BT))	Winchester
 Atlas (scopes)	mod's own	Atlas(?! (?:bipod|BT))	West-Tek
 Axial Arms	other game	Axial Arms	Browning
-Axion	real	Axion	Mauser
+Axion	real	Axion	Norinco
 AWC	real	AWC(?: Silencers)?	Winchester
 B&T	real	B&T	SIG
 B.E. Meyers	real	(?:B\.? ?E\.? )?Meyers?	West-Tek
-B5 Systems	real	B5(?: Systems)?	Colt
+B5 Systems	real	B5(?: Systems)?	Winchester
 Barrett	real	Barrett	Rockwell
 Barska	real	Barska	Calico
-BCM	real	BCM	Colt
-BelOMO	real	BelOMO	Mauser
+BCM	real	BCM	S&W
+BelOMO	real	BelOMO	Norinco
 Blackhawk	real	Blackhawk	S&W
 Blandwell	other game	Blandwell	Calico
 B-OPS	mod's own	B-OPS	Pancor
@@ -38,14 +38,14 @@ CAA	real	CAA	FN
 Cavalry	other game	Cavalry(?= (?:Lancer|Dragoon))	Browning
 Chrios	other game	Chrios	Calico
 Chryslus	Fallout	Chryslus	
-CMMG	real	CMMG	Colt
+CMMG	real	CMMG	S&W
 Colt	real	Colt	Colt
 Corio	other game	Corio	Beretta
 Corvega	Fallout	Corvega	
 Corvus	other game	Corvus	Steyr
 Cronen	other game	Crone[nr]	West-Tek
 DAE Tech	real	DAE Tech	West-Tek
-Daniel Defense	real	(?:Daniel Defen[sc]e|Daniel(?= Magpul)|DD(?= ))	Colt
+Daniel Defense	real	(?:Daniel Defen[sc]e|Daniel(?= Magpul)|DD(?= ))	Ruger
 Damage Industries	real	Damage Industries	Ruger
 Dead Air	real	Dead ?Air	Browning
 Demo	other game	Demo	Ruger
@@ -68,13 +68,13 @@ FJX	other game	FJX	Rockwell
 FN	real	FN	FN
 Forge Tac	other game	(?:FORGE[- ]TAC|FT(?= Tac-Elite| Competition)|FORGE(?= D))	Ruger
 Fortis	real	Fortis	Pancor
-FSS	other game	FSS	Colt
-FTAC	other game	FTAC	Colt
+FSS	other game	FSS	Calico
+FTAC	other game	FTAC	Pancor
 GBRS	real	GBRS	Colt
-Geissele	real	Geissele	Colt
+Geissele	real	Geissele	Winchester
 Gemtech	real	Gemtech	S&W
 Glock	real	Glock	Glock
-Griffin Armament	real	Griffin(?: Armament)?	Colt
+Griffin Armament	real	Griffin(?: Armament)?	Rockwell
 GW	other game	GW(?= Max)	Pancor
 Haga Defense	real	Haga Defen[sc]e	HK
 Hensoldt	real	Hensoldt	HK
@@ -94,25 +94,25 @@ Johnson	real	Johnson	S&W
 JP Enterprises	real	JP Enterprises	Rockwell
 K&S	other game	K&S	HK
 Kahles	real	Kahles	Steyr
-Kalashnikov	real	Kalashnikov	Mauser
+Kalashnikov	real	Kalashnikov	Norinco
 Kastovia	other game	(?:Kastovia|Kastov-Rama|KSTV-RPK)	Mauser
 Kepler	other game	Kepler	Walther
 Kimber	real	Kimber	Colt
 Kimura	other game	Kimura	Pancor
 Kinetic Development	real	Kinetic Development(?: Group)?	FN
-Knight's Armament	real	KAC	Colt
+Knight's Armament	real	KAC	Browning
 KR	other game	KR(?= (?:Midnight|V4))	HK
-Krebs	real	'?Krebs'?	Mauser
+Krebs	real	'?Krebs'?	Norinco
 KRISS	real	KRISS	SIG
 L3Harris	real	(?:L-?3 ?Harris|L-?3)(?= )	West-Tek
 Lachmann	other game	Lachmann	HK
-Lancer Systems	real	Lancer(?: Systems)?(?! ?$)	Colt
+Lancer Systems	real	Lancer(?: Systems)?(?! ?$)	Winchester
 Lantac	real	Lantac	Pancor
-LaRue	real	La ?Rue(?: Tactical)?	Colt
+LaRue	real	La ?Rue(?: Tactical)?	Rockwell
 Laylax	real	Laylax	Walther
 Leupold	real	Leupold	Winchester
 Lightforce	real	Lightforce	S&W
-LMT	real	LMT	Colt
+LMT	real	LMT	Rockwell
 Lockwood	other game	Lockwood	Winchester
 Luca Bandera	other game	Luca(?: Bandera)?	Beretta
 M&A	Fallout	M&A	Browning
@@ -120,48 +120,48 @@ Mack8	other game	Mack8	Rockwell
 Maelstrom	other game	Maelstrom	Pancor
 Magpul	real		Colt
 Matuzek	other game	Matuzek	Mauser
-Maxim Defense	real	Maxim Defense	Colt
+Maxim Defense	real	Maxim Defense	Calico
 MCW	other game	MCW	Colt
 Merc	other game	Merc	SIG
 Meprolight	real	Meprolight	FN
 Merlin	other game	Merlin	Walther
 MFT	real	(?:MFT|Mission First Tactical)	Ruger
-Midwest Industries	real	MI(?= Rail)	Colt
+Midwest Industries	real	MI(?= Rail)	Ruger
 Millstop	other game	Millstop	Ruger
 Modlite	real	Modlite	S&W
 Monstrum	real	Monstrum	Calico
 NcSTAR	real	NcSTAR	Calico
 Nightforce	real	Nightforce	Winchester
 Nikola	other game	Nikola	SIG
-Noveske	real	Noveske	Colt
-NPZ	real	NPZ	Mauser
+Noveske	real	Noveske	Pancor
+NPZ	real	NPZ	Norinco
 Nydar	real	Nydar	Browning
 Odin	mod's own	Odin(?= Zulu)	Steyr
 Olight	real	Olight	Calico
-Olympic Arms	real	Olympic	Colt
+Olympic Arms	real	Olympic	Rockwell
 Ordnance Ravage	other game	Ordnance(?= Ravage)	Ruger
 OSS	real	OSS	Browning
 Otero	other game	Otero	Browning
 PGM	real	PGMP?	FN
 Pinty	real	Pinty	Calico
 PMM	real	PMM	Colt
-ProMag	real	ProMag	Colt
+ProMag	real	ProMag	Calico
 PWS	real	PWS	Pancor
 R&K	other game	R&K	HK
 RAILSCALES	real	Railscales	Ruger
 RB	other game	RB(?= )	Pancor
 Remington	real	Remington	Winchester
 Remuda	other game	Remuda	Ruger
-Reptilia	real	Reptilia	Colt
+Reptilia	real	Reptilia	Pancor
 Rheinmetall	real	Rheinmetall(?:-S)?	Rheinmetall
 RobCo	Fallout	RobCo	West-Tek
 Royal & Kross	other game	Royal ?& ?Kross	HK
 Rytec	other game	Rytec	Rockwell
 Rugged	real	Rugged(?= ZN)	Ruger
 SA	other game	SA(?= (?:Leveler|Longfire|MX-|Schweigen))	Pancor
-SAG	real	SAG	Mauser
+SAG	real	SAG	Norinco
 Sage International	real	Sage International	Winchester
-Sakin	other game	Sakin	Colt
+Sakin	other game	Sakin	Rockwell
 SB Tactical	real	SB Tactical	S&W
 Schlager	other game	Schlager	Walther
 Schmidt & Bender	real	(?:Schmidt ?(?:&|and) ?Bender|S&B)	Walther
@@ -174,7 +174,7 @@ Sillix	other game	Sillix	SIG
 Singuard Arms	other game	Singuard(?: Arms)?	Steyr
 SJM	mod's own	SJM	Pancor
 SL	other game	SL(?= (?:Skeletal|Crater|Razorhawk|Truesight|Warforged))	Calico
-SLR	real	SLR(?: Rifleworks)?	Colt
+SLR	real	SLR(?: Rifleworks)?	Pancor
 Smith & Wesson	real	S&W	S&W
 SO	other game	SO(?= (?:R|-))	Steyr
 Solozero	other game	Solozero	West-Tek
@@ -188,33 +188,33 @@ SupTac	mod's own	SupTac	Beretta
 SureFire	real	S(?:ure|ire)Fire	S&W
 Swampfox	real	Swamp ?fox	Ruger
 SZ	other game	SZ	West-Tek
-Tactical Dynamics	real	Tactical Dynamics	Colt
-TangoDown	real	Tango ?Down	Colt
+Tactical Dynamics	real	Tactical Dynamics	S&W
+TangoDown	real	Tango ?Down	Calico
 Taurus	real	Taurus	S&W
-Tempus	other game	Tempus	Colt
-Thermold	real	Thermold	Colt
+Tempus	other game	Tempus	Browning
+Thermold	real	Thermold	Calico
 Thor	real	Thor(?= PSR)	Winchester
 Thunder Beast Arms	real	(?:Thunder ?)?Beast(?: Arms)?	Winchester
 Tommy Built	real	Tommy Built	HK
 Torrent	other game	Torrent(?= (?:MOC|Tac))	Colt
-Trijicon	real	Trijicon	Colt
-Troy	real	Troy(?: Industries)?	Colt
+Trijicon	real	Trijicon	Rockwell
+Troy	real	Troy(?: Industries)?	Calico
 TV	other game	TV(?= )	Calico
 Tyrant Designs	real	Tyrant Designs	Glock
 UltiMAK	real	Ultimak	Winchester
 UltraFire	real	UltraFire	Calico
 Unity Tactical	real	Unity(?: Tactical)?	West-Tek
-US Palm	real	US ?Palm	Mauser
-Valday	real	Valday	Mauser
+US Palm	real	US ?Palm	Norinco
+Valday	real	Valday	Norinco
 Vendetta Precision	other game	Vendetta Precision	Browning
 VG6	real	VG6	Pancor
-Viking Tactics	real	(?:Viking Tacti(?:cs|cal)|VTAC)	Colt
+Viking Tactics	real	(?:Viking Tacti(?:cs|cal)|VTAC)	Browning
 Viridian	real	Viridian	S&W
 Visiontech	other game	Visiontech	West-Tek
 VLK	other game	VLK	Pancor
-VLTOR	real	Vltor	Colt
+VLTOR	real	Vltor	Winchester
 Volzhskiy	other game	Volzhskiy	Mauser
-VOMZ	real	VOMZ	Mauser
+VOMZ	real	VOMZ	Norinco
 Vortex	real	Vortex	Ruger
 Walther	real	Walther	Walther
 Wattz	Fallout	Wattz	Wattz
@@ -226,7 +226,7 @@ Wilson Combat	real	Wilson(?: Combat)?	Colt
 Winchester	real	(?<!\.308 )Winchester(?! ?\d)	Winchester
 XRK	other game	XRK	Glock
 XTEN	other game	XTEN	Glock
-Yankee Hill Machine	real	(?:Yankee Hill(?: Machine)?|YH(?= ))	Colt
-Zenitco	real	Zenit(?:co)?(?![a-z-])	Mauser
+Yankee Hill Machine	real	(?:Yankee Hill(?: Machine)?|YH(?= ))	S&W
+Zenitco	real	Zenit(?:co)?(?![a-z-])	Norinco
 ZLR	other game	ZLR	SIG
 DR	skip	

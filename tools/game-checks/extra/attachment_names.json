@@ -157,7 +157,7 @@
   "type": "OMOD",
   "plugin": "IronManSharedParts.esp",
   "id": "000B76",
-  "name": "30-Round Colt Battlemag Magazine",
+  "name": "30-Round Calico Battlemag Magazine",
   "old": "[Mag] Troy Battlemag 30 Rnd"
  },
  {
@@ -283,7 +283,7 @@
   "type": "MISC",
   "plugin": "EFBWatchman.esp",
   "id": "0003BD",
-  "name": "OMEN Colt Collapsible Stock",
+  "name": "OMEN Ruger Collapsible Stock",
   "old": "[OMEN] Stock - Daniel Defense (Black)"
  },
  {
@@ -339,7 +339,7 @@
   "type": "MISC",
   "plugin": "Zenit.esp",
   "id": "0002E3",
-  "name": "AK Mauser PO156 Scope (Side Mount)",
+  "name": "AK Norinco PO156 Scope (Side Mount)",
   "old": "[AK] NPZ PO156 (B-13)"
  },
  {
