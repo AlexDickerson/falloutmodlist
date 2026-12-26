@@ -157,7 +157,7 @@ public:
 		return best < 0 ? std::nullopt : std::optional{ rooms[best] };
 	}
 
-	std::vector<Squad::Doorway> DoorwaysTo(const Vec& a_place) const override
+	std::vector<Squad::Doorway> DoorwaysTo(const Vec& a_place, float a_offWall = Squad::OFF_WALL) const override
 	{
 		std::vector<Squad::Doorway> found;
 		const int                   room = RoomAt(a_place).id;
@@ -185,26 +185,24 @@ public:
 					}
 				});
 			}
-			if (const auto doorway = MakeDoorway(group, room, a_place)) {
+			if (const auto doorway = MakeDoorway(group, room, a_place, a_offWall)) {
 				found.push_back(*doorway);
 			}
 		}
 		return found;
 	}
 
-	void PlaceGoals(Squad::Doorway& a_way, const Vec& a_target) const override
+	void PlaceGoals(Squad::Doorway& a_way, const Vec& a_target, float a_off = Squad::KEEP_OFF) const override
 	{
 		const int room = RoomAt(a_way.inside).id;
 		// Two different places well past the doorway, so that nobody stops in it and the second has room to follow.
-		// Not close to the player: in the game, half of the walks to a place within 2.5 m of them found no way, against 1 in
-		// 40 to places farther off. Why is not known.
-		constexpr float OFF_TARGET{ 3.0f }, PAST_DOORWAY{ 2.0f }, APART{ 0.7f };  // meters
+		constexpr float PAST_DOORWAY{ 2.0f }, APART{ 0.7f };  // meters
 		for (std::size_t i = 0; i < a_way.goals.size(); ++i) {
 			const float aside = i == 0 ? -0.7f : 0.7f;
 			const Vec   goal{ a_way.middle.x - a_way.out.x * 3.2f - a_way.out.y * aside, a_way.middle.y - a_way.out.y * 3.2f + a_way.out.x * aside };
 			int         cell = -1;
 			// Closer to the player only if the room has nothing else.
-			for (float off = OFF_TARGET; cell < 0 && off >= 1.0f; off -= 0.5f) {
+			for (float off = a_off; cell < 0 && off >= 0.0f; off -= 0.5f) {
 				cell = NearestIf(goal, [&](int a_cell) {
 					const auto at = Center(a_cell);
 					return label[a_cell] == room && Distance(at, a_target) >= off && Distance(at, a_way.middle) >= PAST_DOORWAY &&
@@ -855,7 +853,7 @@ private:
 		return true;
 	}
 
-	std::optional<Squad::Doorway> MakeDoorway(const std::vector<int>& a_group, int a_room, const Vec& a_target) const
+	std::optional<Squad::Doorway> MakeDoorway(const std::vector<int>& a_group, int a_room, const Vec& a_target, float a_offWall) const
 	{
 		Vec middle, beyond;
 		int count = 0;
@@ -881,14 +879,12 @@ private:
 		}
 		const auto     walk = Distances(front, a_room);
 		Squad::Doorway way{ Center(inside), {}, {}, {}, middle, out };
-		// Beside the doorway: close, off its axis, and where nobody inside looks straight at them. Not right at the wall: in
-		// the game, 90% of those who waited there took over 2.5 s to get going, against 55% of the others.
-		constexpr float OFF_WALL{ 0.6f };  // meters
+		// Beside the doorway: close, off its axis, and where nobody inside looks straight at them.
 		way.stacks = PickTwo(Center(front), walk, 0.0f, 4.0f, 0.9f, [&](const Vec& a_at, int a_cell) {
 			const Vec   to{ a_at.x - middle.x, a_at.y - middle.y };
 			const float along = std::abs(to.x * out.y - to.y * out.x), away = to.x * out.x + to.y * out.y;
 			const bool  seen = Clear(a_at, a_target) || Clear(a_at, Center(inside));
-			return -walk[a_cell] - std::abs(away - 0.8f) - (along < 1.0f ? 3.0f : 0.0f) - (seen ? 5.0f : 0.0f) - (clearance[a_cell] < OFF_WALL ? 3.0f : 0.0f);
+			return -walk[a_cell] - std::abs(away - 0.8f) - (along < 1.0f ? 3.0f : 0.0f) - (seen ? 5.0f : 0.0f) - (clearance[a_cell] < a_offWall ? 3.0f : 0.0f);
 		});
 		PlaceGoals(way, a_target);
 		// Farther back with a view of the doorway, near something to hide behind, but not where the game finds no way out.

@@ -146,8 +146,15 @@ namespace
 		bool             asked{ false };  // already logged why it doesn't set off
 	};
 
+	struct Trial
+	{
+		bool keepsOff, offWall, straight;
+	};
+
 	struct Fight
 	{
+		std::optional<Trial>                      trial;           // only in fast tests
+		bool                                      straight{ true };  // into a room, not from cover to cover
 		std::shared_ptr<const Floor>              floor;
 		Plan<std::shared_ptr<const Floor>> building;
 		Vec                                       floorAt;
@@ -952,6 +959,18 @@ namespace
 			const auto  target = seen ? ToMeters(a_belief.position) : room.center;
 			auto        siege = std::make_unique<Squad::Siege>(*a_fight.floor, static_cast<unsigned>(randomness()));
 			siege->settings.grenades = false;  // there is no way to order a throw yet
+			if (IsFastTest()) {
+				// Each change in half of the fights, so that a single long test tells which of them help.
+				if (!a_fight.trial) {
+					std::bernoulli_distribution coin;
+					a_fight.trial = Trial{ coin(randomness), coin(randomness), coin(randomness) };
+				}
+				const auto& trial = *a_fight.trial;
+				siege->settings.keepOff = trial.keepsOff ? Squad::KEEP_OFF : 0.0f;
+				siege->settings.offWall = trial.offWall ? Squad::OFF_WALL : 0.0f;
+				a_fight.straight = trial.straight;
+				REX::INFO("trial: keeps off the player {:d}, waits off the wall {:d}, walks straight in {:d}", trial.keepsOff, trial.offWall, trial.straight);
+			}
 			siege->Think(ToSquad(a_fight, a_soldiers), target, now);
 			const auto& doorways = siege->Doorways();
 			if (doorways.empty() || doorways.size() > MOST_DOORWAYS) {
@@ -1001,6 +1020,8 @@ namespace
 					return;
 				}
 				a_fight.doneWith = belief.time;
+				// Until somebody has seen them in there, the target is only the middle of the room.
+				a_fight.target = ToPoint(a_fight, ToMeters(belief.position));
 			}
 			if (a_soldiers.size() < 2) {
 				End(a_fight, "only one is left");
@@ -1130,7 +1151,7 @@ namespace
 				// Straight walks to a place close to the player found no way far more often than walks from cover to cover.
 				constexpr float CLOSE{ 2.5f };
 				progress.judged = progress.place;
-				progress.direct = a_order.inRoom >= 0 && Distance(progress.place, ToMeters(a_fight.target)) >= CLOSE;
+				progress.direct = a_fight.straight && a_order.inRoom >= 0 && Distance(progress.place, ToMeters(a_fight.target)) >= CLOSE;
 			}
 			orders[key] = { place, radius, a_order.now || progress.stop > 0, progress.direct };
 			if (progress.stop + 1 == progress.stops.size()) {
