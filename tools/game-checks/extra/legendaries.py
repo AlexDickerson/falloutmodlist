@@ -14,6 +14,8 @@ GUNS = {"Junk Jet": ("Fallout4.esm", "0E942B"), "Shishkebab": ("Fallout4.esm", "
         "Broadsider": ("Fallout4.esm", "0FD11B"), "Decapitalist": ("skstype56.esp", "0009A7")}
 BEACON = "Fallout4.esm", "065DEC"       # the homing beacon of a quest, which keeps the mark
 PISTOL, TWO_SHOT = ("Fallout4.esm", "004822"), ("Fallout4.esm", "1CC2AD")
+TUMBA = "Tumba_Gunner_Collection.esp"
+BOSS, SHOTGUN, LAUNCHER, SHELLS = (TUMBA, "000A59"), (TUMBA, "000947"), (TUMBA, "000948"), ("Fallout4.esm", "01F673")
 ENEMIES = {"raiders": "184756", "feral ghouls": "165569"}      # lists that only held legendary ones
 
 
@@ -99,3 +101,23 @@ def part(game, kit):
     if s["gun"]["damage"] != plain["damage"]:
         raise Wrong(f"The Two-Shot part still changes the damage: {plain['damage']} before, {s['gun']['damage']} after.")
     return f"A gun with the Two-Shot part stays a plain one, with the same damage of {plain['damage']}."
+
+
+def launcher_instead(game, kit):
+    return replaced("form", lambda form: lambda *id: form(*(LAUNCHER if id == SHOTGUN else id)))(game, kit)
+
+
+@check("unique-boss", fault=launcher_instead, last=True)
+def boss(game, kit):
+    """The Gunner boss who had the D-38 Shell Launcher, a quarantined gun, carries the normal shotgun with shells for it."""
+    before = {a["id"] for a in game.actors()}
+    game.run(f"player.placeatme {game.form(*BOSS)} 1", "!wait 2")
+    new = [a for a in game.actors() if a["id"] not in before]
+    if not new:
+        raise CantTell("the boss didn't appear")
+    count = lambda id: game.number(f"{new[0]['id']}.getitemcount {game.form(*id)}")
+    gun, shells, launcher = count(SHOTGUN), count(SHELLS), count(LAUNCHER)
+    game.run(f"{new[0]['id']}.disable", "!wait 0.5")
+    if launcher or not gun or not shells:
+        raise Wrong(f"The boss has {launcher:g} D-38, {gun:g} Heavy Shotguns and {shells:g} shotgun shells.")
+    return f"The boss has a Heavy Shotgun and {shells:g} shotgun shells, and no D-38."
