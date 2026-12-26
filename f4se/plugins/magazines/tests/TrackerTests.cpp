@@ -1,5 +1,6 @@
 #include "AutoReload.h"
 #include "Icons.h"
+#include "SlowReload.h"
 #include "Tracker.h"
 
 #include <cstdio>
@@ -200,8 +201,80 @@ int main()
 		for (std::size_t slots = 1; slots <= Icons::MOST; ++slots) {
 			check(within(Icons::Draw(std::vector<double>(slots, 1.0), slots)), "the icons fit where the number was");
 		}
+		check(within(Icons::Draw({ 0.5, 0.5 }, 2, { 0.9 })) && within(Icons::Draw({ 0.5 }, 1, { 1.0 })), "the line of a refused reload fits too");
+		check(Icons::Draw({ 0.5 }, 1, { 0.9, true })[0].alpha < 1.0, "and the magazines can blink");
 		const auto shapes = Icons::Draw({ 0.25, 1.0 }, 2);
 		check(shapes[1].contours[0][0][1] < shapes[3].contours[0][0][1], "the fullest magazine comes first");
+	}
+	{
+		Tracker tracker;
+		auto    gun = rifle;
+		gun.spares = 1;
+		check(!tracker.OutOfSpares(gun), "outside a fight there are always spares");
+		tracker.Update(gun, true, 0.01f);
+		fire(tracker, gun, 30);
+		check(!tracker.OutOfSpares(gun), "one is left");
+		reload(tracker, gun);
+		tracker.Update(gun, true, 0.01f);
+		check(tracker.OutOfSpares(gun), "and now none");
+		gun.loaded = 20;
+		gun.carried = 200;
+		tracker.SetState({});
+		tracker.Update(gun, true, 0.01f);
+		check(tracker.Reload(gun) == 30u, "a swap");
+		gun.loaded = 30;
+		tracker.Update(gun, true, 0.17f);
+		check(tracker.Reload(gun) == 30u && tracker.Spares(gun) == Pouch{ 20 }, "an animation that ends twice swaps once");
+		tracker.Update(gun, true, 2.0f);
+		check(!tracker.CanReload(gun) && !tracker.OutOfSpares(gun), "the spare is emptier, but there is one");
+		auto loose = gun;
+		loose.spares = 0;
+		check(!tracker.OutOfSpares(loose), "a gun without magazines never runs out of them");
+	}
+	{
+		using Do = SlowReload::Do;
+		using Hands = SlowReload::Hands;
+		constexpr float FRAME = 0.1f;
+		SlowReload      slow;
+		const auto      frames = [&](int a_count, Hands a_hands, Do a_awaited, bool a_reloading = false) {
+			int seen = 0;
+			for (int i = 0; i < a_count; ++i) {
+				seen += slow.Update(1, a_hands, a_reloading, FRAME) == a_awaited;
+			}
+			return seen;
+		};
+		check(frames(5, Hands::kUp, Do::kNothing) == 5, "nothing happens unless it is asked for");
+
+		for (int i = 0; i < 20; ++i) {
+			slow.Watch(1, true, true, FRAME);
+		}
+		slow.Finished();
+		slow.Watch(1, false, false, FRAME);
+		slow.Watch(1, true, true, FRAME);  // broken off, so it doesn't count
+		slow.Watch(1, true, false, FRAME);
+		slow.Start(1, true, 3.0f);
+		check(std::abs(slow.Pause() - 4.0f) < 0.01f, "a reload of 2 seconds gets a pause of 4");
+		check(slow.Update(1, Hands::kUp, false, FRAME) == Do::kLower && slow.Lowered(), "the gun goes down first");
+		check(frames(5, Hands::kMoving, Do::kNothing) == 5, "it takes a moment");
+		check(frames(14, Hands::kDown, Do::kNothing) == 14, "and stays there");
+		check(frames(4, Hands::kDown, Do::kRaise) == 1 && !slow.Lowered(), "then it comes up");
+		check(frames(4, Hands::kMoving, Do::kReload) == 0, "no reload before it is up");
+		check(frames(4, Hands::kUp, Do::kReload) == 2, "the reload is asked for again if the game refuses");
+		check(frames(1, Hands::kUp, Do::kNothing, true) == 1 && !slow.Active(), "and that was it");
+
+		slow.Start(1, true, 3.0f);  // it took about a second to come up, so it stays down longer this time
+		check(frames(28, Hands::kDown, Do::kRaise) == 0 && frames(6, Hands::kDown, Do::kRaise) == 1, "the time to raise the gun is part of the pause");
+		slow.Stop();
+
+		slow.Start(1, false, 3.0f);
+		frames(10, Hands::kDown, Do::kNothing);
+		check(slow.Active() && frames(1, Hands::kMoving, Do::kNothing) == 1 && !slow.Active(), "a gun drawn early doesn't reload");
+		slow.Start(1, false, 3.0f);
+		check(slow.Update(2, Hands::kUp, false, FRAME) == Do::kNothing && !slow.Active(), "nor does another gun");
+		slow.Start(2, false, 2.0f);
+		check(std::abs(slow.Pause() - SlowReload::USUAL_SECONDS) < 0.01f, "a gun that wasn't reloaded yet gets a guess");
+		slow.Start(1, false, 3.0f);
+		check(frames(200, Hands::kUp, Do::kRaise) == 1 && !slow.Active(), "a gun that never goes down doesn't get stuck");
 	}
 	return failures;
 }

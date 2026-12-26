@@ -39,9 +39,18 @@ namespace Icons
 		return points;
 	}
 
+	// Says why a reload was refused: the magazines blink, and a line across them shows how full the gun's own is.
+	struct Refusal
+	{
+		double level{ 0.0 };  // a share from 0 to 1, and 0 for no line
+		bool   dim{ false };
+
+		bool operator==(const Refusal&) const = default;
+	};
+
 	// One icon for each of a_slots magazines, the fullest first: an outline, filled from the bottom as far as the
 	// magazine is full. a_full has a share from 0 to 1 for each magazine with rounds in it; the rest are empty.
-	inline std::vector<Shape> Draw(std::vector<double> a_full, std::size_t a_slots)
+	inline std::vector<Shape> Draw(std::vector<double> a_full, std::size_t a_slots, const Refusal& a_refusal = {})
 	{
 		std::vector<Shape> shapes;
 		if (a_slots == 0) {
@@ -64,6 +73,18 @@ namespace Icons
 			if (full > 0.0) {
 				shapes.push_back({ { Body(x + line, width - 2.0 * line, curve, bottom - (bottom - top) * full, bottom) } });
 			}
+		}
+		if (a_refusal.dim) {
+			for (auto& shape : shapes) {
+				shape.alpha = 0.3;
+			}
+		}
+		if (a_refusal.level > 0.0) {
+			constexpr double THICK{ 1.5 };
+			const double     left = std::max(LEFT, first - 3.0);
+			const double     right = std::min(LEFT + WIDTH, first + pitch * static_cast<double>(a_slots - 1) + width + curve + 3.0);
+			const double     y = std::min(TOP + HEIGHT * (1.0 - std::clamp(a_refusal.level, 0.0, 1.0)), TOP + HEIGHT - THICK);
+			shapes.push_back({ { { { left, y }, { right, y }, { right, y + THICK }, { left, y + THICK }, { left, y } } } });
 		}
 		return shapes;
 	}
