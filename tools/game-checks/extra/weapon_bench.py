@@ -56,7 +56,7 @@ def bench(game):
         game.run("player.setpos x -752", f"player.setpos y {y}", "player.setangle z 0", "player.setangle x 25", "!wait 1", f"{game.form(*BENCH)}.activate player")
         for _ in range(10):
             game.run("!wait 1")
-            if "bench: opened" in said(game, since) or "own menu stays" in said(game, since):
+            if "bench: opened" in said(game, since) or "bench: the game's own" in said(game, since):
                 break
         if "ExamineMenu" in game.state()["menus"]:
             break
