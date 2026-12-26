@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "game-slots"))
 from checks import CHECKS, ROOM, Wrong          # noqa: E402
-from game import NotNow, Slots, Trouble         # noqa: E402
+from game import NotNow, Slots, Trouble, read_changes         # noqa: E402
 from picture_queue import hand_over             # noqa: E402
 from session import CantTell, Game              # noqa: E402
 
@@ -140,6 +140,20 @@ class Board:
         return [f for f in self.folder.glob("playing-*") if f.name != f"playing-{self.copy}"] if self.folder else []
 
 
+def tell(slots, claim, doing, results, of, shared, build):
+    """Writes down what a claim is doing, for the view in tools/game-slots/watch.py. A check never fails because of it."""
+    with contextlib.suppress(OSError):
+        folder = slots.folder / "steps"
+        folder.mkdir(parents=True, exist_ok=True)
+        for old in folder.glob("*.json"):
+            if time.time() - old.stat().st_mtime > 86400:
+                old.unlink(missing_ok=True)
+        counts = {s: sum(r["state"] == s for r in results.values()) for s in ("passed", "partly", "failed", "unknown")}
+        temp = folder / f"{claim}.tmp"
+        temp.write_text(json.dumps({"doing": doing, "counts": counts, "of": of, "shared": shared, "build": build}), encoding="utf-8")
+        temp.replace(folder / f"{claim}.json")
+
+
 def claim_for(slots, board, who, what, wait):
     """Queues for a copy, but no longer than there is something to do."""
     sleep = slots.sleep
@@ -181,6 +195,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
 
         def one(check):
             slots.renew(claim, 20)
+            tell(slots, claim, check.id, results, len(chosen), shared, builds[-1])
             start = clock()
             state, note = attempt(check, game, kit)
             result = {"state": state, "note": note} | ({"left": check.left} if state == "partly" else {})
@@ -247,6 +262,8 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 if check.id not in results:
                     keep(check.id, {"state": "unknown", "note": "The game stopped during this check or before it."})
         finally:
+            if builds:
+                tell(slots, claim, "", results, len(chosen), shared, builds[-1])
             try:
                 if not (usable and hand_over(slots, claim, began, folder, say)):
                     try:
@@ -340,6 +357,8 @@ def main(argv=None):
     ap.add_argument("--prove", action="store_true", help="also break each thing on purpose, to see whether its check notices")
     ap.add_argument("--file", action="append", default=[], help="a .py file with more checks; can be given several times")
     ap.add_argument("--full", action="store_true", help="with --file: the usual checks too, not only those of the files")
+    ap.add_argument("--list", dest="changes", help="a .json file with changes to the mod list, only for these copies; see tools/game-slots/README.md")
+    ap.add_argument("--no-ui", action="store_true", help="without PrismaUI, for checks that aren't about our panels; not for the full check of an install round")
     ap.add_argument("--copies", type=int, default=1, help="share the checks between up to so many copies of the game")
     ap.add_argument("--copy", type=int, help=argparse.SUPPRESS)      # this call is one of them
     ap.add_argument("--wait", type=float, default=120, help="minutes to queue for a free copy of the game, 120 if left out")
@@ -355,6 +374,10 @@ def main(argv=None):
     if out.exists() and not a.copy:
         ap.error(f"{out} already exists; give each session its own folder")
     slots = Slots(a.slots, json.loads((Path(a.slots) / "config.json").read_text(encoding="utf-8")))
+    try:
+        slots.changes = read_changes(a.changes, slots.c["ui_mods"] if a.no_ui else ())
+    except Trouble as error:
+        ap.error(str(error))
     if not 1 <= a.copies <= slots.c["slots"]:
         ap.error(f"--copies can be 1 to {slots.c['slots']}")
     times = slots.folder / "seconds.json"       # how long each check took the last time

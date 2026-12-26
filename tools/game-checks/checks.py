@@ -128,13 +128,14 @@ def loads(game, kit):
 
 @check("plugins", fault=replaced("log", lambda log: lambda name: "[1] [2] [E] a made-up error" if name == "SelectFire" else log(name)), controls=False)
 def plugins(game, kit):
-    problems = []
+    problems, no_ui = [], set(game.slots.c.get("ui_mods", ())) & set((game.slots.changes or {}).get("without", ()))
     for name in OURS:
         text = game.log(name)
         if text is None:
             problems.append(f"{name} didn't load")
         else:
-            problems += [f"{name}: {line.strip()}" for line in re.findall(r"(?m)^\S+ \S+ \[[WEC]\] (.*)$", text)[:2]]
+            problems += [f"{name}: {line.strip()}" for line in re.findall(r"(?m)^\S+ \S+ \[[WEC]\] (.*)$", text)[:2]
+                         if not (no_ui and line.startswith("PrismaUI is missing"))]
     if problems:
         raise Wrong(f"{'; '.join(problems)}.")
     return f"All {len(OURS)} of our own plugins loaded without a warning or an error."

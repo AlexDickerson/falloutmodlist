@@ -1,5 +1,6 @@
 #include "SmallGuns.h"
 
+#include <GameThread.h>
 #include <Startup.h>
 
 namespace
@@ -229,13 +230,13 @@ namespace
 
 	void QueueEnforce(RE::Actor* a_actor)
 	{
-		F4SE::GetTaskInterface()->AddTask([handle = RE::ActorHandle(a_actor)] { EnforceAndWatch(handle); });
+		GameThread::AddTask("after equipping", [handle = RE::ActorHandle(a_actor)] { EnforceAndWatch(handle); });
 	}
 
 	// Reads the settings and applies them to everyone nearby.
 	void QueueRefresh()
 	{
-		F4SE::GetTaskInterface()->AddTask([] {
+		GameThread::AddTask("refresh", [] {
 			LoadSettings();
 			if (const auto player = RE::PlayerCharacter::GetSingleton()) {
 				EnforceAndWatch(RE::ActorHandle(player));
@@ -411,6 +412,7 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
+			GameThread::Check("player update");
 
 			using Clock = std::chrono::steady_clock;
 			static Clock::time_point next;
@@ -418,7 +420,7 @@ namespace
 				next = now + std::chrono::milliseconds(500);
 				SneakSkill::Refresh(*a_player);
 				if (isWatching) {
-					F4SE::GetTaskInterface()->AddTask(CheckWatched);
+					GameThread::AddTask("watched actors", CheckWatched);
 				}
 			}
 		}
