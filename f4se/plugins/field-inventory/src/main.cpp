@@ -199,6 +199,41 @@ namespace
 		return true;
 	}
 
+	// For the log: which DLL answers at an address, following the jumps that hooks leave.
+	std::string WhoAnswers(std::uintptr_t a_address)
+	{
+		for (int hops = 0; hops < 4; ++hops) {
+			const auto code = reinterpret_cast<const std::uint8_t*>(a_address);
+			if (code[0] == 0xE9) {
+				a_address += 5 + *reinterpret_cast<const std::int32_t*>(code + 1);
+			} else if (code[0] == 0xFF && code[1] == 0x25) {
+				a_address = *reinterpret_cast<const std::uintptr_t*>(code + 6 + *reinterpret_cast<const std::int32_t*>(code + 2));
+			} else {
+				break;
+			}
+		}
+		HMODULE module = nullptr;
+		char    name[MAX_PATH]{};
+		if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(a_address), &module)) {
+			GetModuleFileNameA(module, name, MAX_PATH - 1);
+		}
+		const std::string_view file{ name };
+		return std::format("{} at {:X}", file.empty() ? "no DLL" : file.substr(file.find_last_of('\\') + 1), a_address - reinterpret_cast<std::uintptr_t>(module));
+	}
+
+	// The container menu got past the weapon slots in a test, although it can only equip through the function that
+	// CanEquip sits in. So this writes down what is behind each step on the way there. All offsets are 1.10.163's.
+	void LogEquipPath()
+	{
+		const auto call = [](REL::ID a_function, std::ptrdiff_t a_offset) {
+			const auto at = a_function.address() + a_offset;
+			return *reinterpret_cast<const std::uint8_t*>(at) == 0xE8 ? WhoAnswers(at + 5 + *reinterpret_cast<const std::int32_t*>(at + 1)) : std::string{ "not a call any more" };
+		};
+		const auto menu = reinterpret_cast<const std::uintptr_t*>(REL::ID(1098621).address());
+		REX::INFO("equip path: ContainerMenu's button {}, its call {}, Pip-Boy {}, quick key {}, the function {}, its question {}",
+			WhoAnswers(menu[0x19]), call(REL::ID(1085355), 0x151), call(REL::ID(591762), 0x74), call(REL::ID(303130), 0x1B3), WhoAnswers(REL::ID(332489).address()), call(REL::ID(332489), 0x17A));
+	}
+
 	// The game asks this before the Pip-Boy, a quick key, the container menu or this panel equips something.
 	// An answer it doesn't know makes it show its general message, which RefusalText replaces.
 	struct CanEquip
@@ -211,6 +246,7 @@ namespace
 			refusal = nullptr;
 			const auto result = original(a_manager, a_actor, a_handleID, a_stackID);
 			const auto player = RE::PlayerCharacter::GetSingleton();
+			REX::INFO("equip asked: handle {:X}, stack {}, player {}, the game says {}", a_handleID, a_stackID, player && a_actor == player, std::to_underlying(result));
 			if (result != Result::kSuccess || !limitOn || !player || a_actor != player) {
 				return result;
 			}
@@ -219,6 +255,9 @@ namespace
 			const auto weapon = item && item->object ? item->object->As<RE::TESObjectWEAP>() : nullptr;
 			const auto stack = weapon ? item->GetStackByID(a_stackID) : nullptr;
 			if (!stack || stack->IsEquipped()) {
+				if (weapon) {
+					REX::INFO("equip {:08X} not limited: {}", weapon->GetFormID(), stack ? "it is on already" : "its stack is gone");
+				}
 				return result;  // the same question comes before taking something off
 			}
 
@@ -1837,6 +1876,7 @@ namespace
 		case F4SE::MessagingInterface::kNewGame:
 			inGame = true;
 			WeaponKeys::GoFirst();
+			LogEquipPath();
 			EnsureView();
 			Bench::Load();
 			if (const auto player = RE::PlayerCharacter::GetSingleton()) {

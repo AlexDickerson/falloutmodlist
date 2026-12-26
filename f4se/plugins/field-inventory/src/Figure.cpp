@@ -11,6 +11,7 @@ namespace Figure
 		constexpr std::uint32_t HAIR{ 1u << 0 | 1u << 1 };
 		constexpr std::uint32_t WHOLE_HEAD{ 1u << 2 };
 		constexpr std::uint32_t BODY{ 1u << 3 };
+		constexpr std::uint32_t PIPBOY{ 1u << 30 };
 
 		class Files
 		{
@@ -30,6 +31,20 @@ namespace Figure
 			{
 				if (a_swap) {
 					swaps += std::format("{}{:08X}", swaps.empty() ? "" : ",", a_swap->GetFormID());
+				}
+			}
+
+			// The hair's row in its palette, and the color of the skin. Models.cpp reads them.
+			void AddLooks(const RE::TESNPC& a_person)
+			{
+				const auto add = [this](const std::string& a_text) { swaps += (swaps.empty() ? "" : ",") + a_text; };
+				const auto hair = a_person.headRelatedData ? a_person.headRelatedData->hairColor : nullptr;
+				if (hair && (hair->flags & std::to_underlying(RE::BGSColorForm::Flags::kRemappingIndex)) != 0) {
+					add(std::format("h{:.4f}", hair->remappingIndex));
+				}
+				const auto part = [](std::int8_t a_value) { return static_cast<std::uint8_t>(a_value); };
+				if (const std::array skin{ part(a_person.bodyTintColorR), part(a_person.bodyTintColorG), part(a_person.bodyTintColorB) }; skin != std::array<std::uint8_t, 3>{}) {
+					add(std::format("s{:02X}{:02X}{:02X}", skin[0], skin[1], skin[2]));
 				}
 			}
 
@@ -109,12 +124,28 @@ namespace Figure
 				}
 			}
 		}
+		if (a_player.inventoryList) {
+			for (const auto& item : a_player.inventoryList->data) {
+				const auto wrist = item.object ? item.object->As<RE::TESObjectARMO>() : nullptr;
+				if (wrist && wrist != a_piece.armor && (wrist->bipedModelData.bipedObjectSlots & PIPBOY) != 0 && item.stackData && item.stackData->IsEquipped()) {
+					Wear(files, { wrist, item.GetInstanceData(0) }, race, sex, 0);
+				}
+			}
+		}
 		if (race && race->formSkin) {
 			Wear(files, { race->formSkin, nullptr }, race, sex, covered);
+		}
+		if (const auto base = a_player.GetNPC()) {
+			files.AddLooks(*base);
 		}
 		if (const auto base = a_player.GetNPC(); base && (covered & WHOLE_HEAD) == 0) {
 			using Type = RE::BGSHeadPart::HeadPartType;
 			for (const auto part : base->GetHeadParts()) {
+				// The shadow inside the mouth needs the game's own shader. Without it, it is a white shape at the feet.
+				const auto model = part ? part->GetModel() : nullptr;
+				if (model && std::string_view{ model }.contains("MouthShadow")) {
+					continue;
+				}
 				if (part && !(part->type == Type::kHair && (covered & HAIR) != 0) && part->type != Type::kMeatcaps) {
 					files.Add(*part);
 				}

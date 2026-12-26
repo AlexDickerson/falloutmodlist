@@ -89,6 +89,79 @@ namespace
 		return name;
 	}
 
+	// What someone's own hair and skin look like. Figure.cpp writes it next to the material swaps.
+	struct Looks
+	{
+		std::optional<float>                       hair;  // the row of the hair's palette
+		std::optional<std::array<std::uint8_t, 3>> skin;
+	};
+
+	// "h0.530" and "sE0B090"
+	Looks ReadLooks(std::string_view a_swaps)
+	{
+		Looks out;
+		for (const auto piece : std::views::split(a_swaps, ',')) {
+			const std::string_view text{ piece.begin(), piece.end() };
+			const auto             end = text.data() + text.size();
+			if (text.starts_with('h')) {
+				float row = -1;
+				std::from_chars(text.data() + 1, end, row);
+				if (row >= 0 && row <= 1) {
+					out.hair = row;
+				}
+			} else if (text.starts_with('s')) {
+				std::uint32_t color = 0;
+				if (std::from_chars(text.data() + 1, end, color, 16).ptr == end) {
+					out.skin = { static_cast<std::uint8_t>(color >> 16), static_cast<std::uint8_t>(color >> 8), static_cast<std::uint8_t>(color) };
+				}
+			}
+		}
+		return out;
+	}
+
+	// Stores a copy of a skin material in someone's skin color, and returns its name. Empty if that fails.
+	// The game lays the color over the bare texture while drawing. This is the soft light formula of Skyrim's
+	// shader for faces; that Fallout 4 does the same is a guess, so compare with the game.
+	std::string StoreTinted(const std::vector<std::uint8_t>& a_material, const std::array<std::uint8_t, 3>& a_color)
+	{
+		static std::map<std::uint64_t, std::string> done;
+		auto                                        both = a_material;
+		both.insert(both.end(), a_color.begin(), a_color.end());
+		const auto hash = Hash(both);
+		if (const auto found = done.find(hash); found != done.end()) {
+			return found->second;
+		}
+		auto&         name = done[hash];
+		Parts::Reader in{ a_material, Palette::NAMES };
+		const auto    skin = in.text();
+		if (!in.ok || skin.empty() || a_material.size() < 8 || a_material[4] > 2) {
+			return name;
+		}
+		const auto texture = std::format("FieldInventory/{:016x}.dds", hash);
+		if (ReadGameFile(GamePath("textures\\", texture)).empty()) {
+			auto picture = ReadPicture(GamePath("textures\\", skin), 1024);
+			if (!picture) {
+				return name;
+			}
+			for (std::size_t i = 0; i < picture->pixels.size(); ++i) {
+				if (i % 4 != 3) {
+					const float bare = picture->pixels[i] / 255.0f;
+					const float over = a_color[i % 4] / 255.0f;
+					picture->pixels[i] = static_cast<std::uint8_t>(std::clamp(bare * bare + 2 * over * bare * (1 - bare), 0.0f, 1.0f) * 255.0f + 0.5f);
+				}
+			}
+			REX::INFO("skin: made {} from {} with color {} {} {}", texture, skin, a_color[0], a_color[1], a_color[2]);
+			if (!Store(GamePath("textures\\", texture), Palette::WriteDds(std::move(picture->pixels), picture->width, picture->height))) {
+				return name;
+			}
+		}
+		const auto copy = std::format("FieldInventory/{:016x}.bgsm", hash);
+		if (Store(GamePath("materials\\", copy), Palette::WithColor(a_material, texture))) {
+			name = copy;
+		}
+		return name;
+	}
+
 	struct Swap
 	{
 		std::string material;
@@ -208,6 +281,7 @@ namespace Models
 		const auto                changes = ReadSwaps(rest.substr(0, rest.find('>')));
 		const bool                built = rest.ends_with(">built");
 		const bool                standing = built || rest.ends_with(">standing");
+		const auto                looks = worn ? ReadLooks(rest) : Looks{};
 		for (const auto piece : std::views::split(a_text.substr(0, split), '|')) {
 			files.emplace_back(piece.begin(), piece.end());
 		}
@@ -274,8 +348,16 @@ namespace Models
 						REX::WARN("material {}, which replaces {}, is missing or in a format that PrismaUI doesn't read", change->second.material, material);
 					}
 				}
+				const bool person = key.starts_with("actors/character/");
+				if (looks.hair && person && key.contains("hair") && kind == Parts::Material::kPalette && Palette::Read(data)) {
+					Palette::SetRow(data, *looks.hair);
+				}
 				if (Invisible(data)) {
 					unseen.insert(key);
+				} else if (looks.skin && person && key.contains("skin") && kind == Parts::Material::kPlain) {
+					if (auto copy = StoreTinted(data, *looks.skin); !copy.empty()) {
+						instead = std::move(copy);
+					}
 				} else if (kind == Parts::Material::kPalette) {
 					if (auto copy = StoreColored(data); !copy.empty()) {
 						instead = std::move(copy);
