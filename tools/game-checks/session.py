@@ -59,12 +59,13 @@ class Game:
         """First or Third."""
         self.run(f'cgf "Game.Force{person}Person"', "!wait 1")
 
-    def reload(self, sleep=time.sleep):
+    def reload(self, sleep=None):
         """Saves and loads once. Only in a profile with its own saves, and it loads nothing but the file it just wrote."""
         profile = Path(self.slots.c["manager"]).parent / "profiles" / self.slots.c["profile"]
         if not re.search(r"(?mi)^LocalSaves\s*=\s*true\s*$", (profile / "settings.ini").read_text(encoding="utf-8-sig")):
             raise CantTell("the test profile doesn't keep its own saves, so nothing was saved")
         self.ready()
+        sleep = sleep or self.slots.sleep
         name = f"{SAVE}{self.slots.slot(self.claim, self.copy)}"
         file = profile / "saves" / f"{name}.fos"
         old = file.stat().st_mtime_ns if file.exists() else 0
