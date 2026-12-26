@@ -242,8 +242,9 @@ def empty_reload(game, name, seconds):
 def slow_reload(game, kit):
     """Two spare magazines, then none, then a pause that fills them again. In a fight, because 5 quiet seconds fill them too."""
     outfit(game)
-    found, since = [], len(game.log("Magazines") or "")
+    found = []
     with fight(game):
+        since = len(game.log("Magazines") or "")
         for name in "reload-1", "reload-2":
             shoot_empty(game)
             found.append(empty_reload(game, name, 4))
