@@ -63,7 +63,7 @@ classicsniper.esp:000859	0	2.06	0		DKS-501	mod_ClassicSniper_Scope_SightsIron
 combinedarmsexpack.esp:003DBA	0	4.83	0		Mk 12	mod_MK12_Scope_1_IronSights
 combinedarmsexpack.esp:00749D	0	-8	0		Makarov PM	mod_Makarov_Scope_5_Vortex
 combinedarmsexpack.esp:0084A2	0	9.92	0		FN P90	mod_P90_Scope_1_IronSights
-combinedarmsnv.esp:000FCF	0	5.07	0.077		Steyr AUG	mod_AUG_Scope_Iron
+combinedarmsnv.esp:000FCF	0	5.07	0.017		Steyr AUG	mod_AUG_Scope_Iron
 combinedarmsnv.esp:002A04	0	-3.22	-0.073		HK G36	mod_G36_Scope_2IronSightsAperture
 combinedarmsnv.esp:002A05	0	-1.33	0		HK G36	mod_G36_Scope_3KAC
 combinedarmsnv.esp:006CA1	0	-8	0		TT-33 Tokarev	mod_Tokarev_Scope_1IronSights
@@ -123,12 +123,12 @@ dak1887.esp:00001A	0	3.94	0		Winchester Model 1887	00Dakmod_1887_Scope_SightsImp
 dak20mm.esp:000012	0	0	0	1.1	PTRD-41	00Dakmod_20mm_Scope_SightsIron
 dakbar.esp:00000A	0	3.47	0		M1918 BAR	00Dakmod_BAR_Scope_SightsIron
 dakbar.esp:000035	0	3.47	0		M1918 BAR	00Dakmod_BAR_Scope_SightsIronGlow
-dakfal.esp:000013	0	1.17	-0.036	1.07	FN FAL	00Dakmod_FAL_Scope_SightsIron
+dakfal.esp:000013	0	1.17	-0.093	1.07	FN FAL	00Dakmod_FAL_Scope_SightsIron
 dakfr2.esp:000007	0	17.46	0		FR F2	00Dakmod_FR2_Scope_SightsIron
 dakfr2.esp:000041	0	17.46	0		FR F2	00Dakmod_FR2_Scope_SightsGlow
-dakhomemadevityaz.esp:000006	0	0.52	0		Handmade Assault SMG	00Dakmod_HandmadeSMG_Scope_SightsIron
+dakhomemadevityaz.esp:000006	0.105	0.52	0		Handmade Assault SMG	00Dakmod_HandmadeSMG_Scope_SightsIron
 dakhomemadevityaz.esp:000047	0	-5.48	0		Handmade Assault SMG	00Dakmod_HandmadeSMG_Scope_HoloScrap
-dakhomemadevityaz.esp:00004F	0	0.52	0		Handmade Assault SMG	00Dakmod_HandmadeSMG_Scope_SightsIronGlow
+dakhomemadevityaz.esp:00004F	0.105	0.52	0		Handmade Assault SMG	00Dakmod_HandmadeSMG_Scope_SightsIronGlow
 dakhydecarbine.esp:00001A	0	9.2	0		M1944 Hyde	00Dakmod_HydeCarbine_Scope_SightReflex
 daklindapistol.esp:000003	0	8.1	0		Wilkinson Arms Linda	00Dakmod_Linda_Scope_SightsIron
 daklindapistol.esp:00002C	0	8.1	0		Wilkinson Arms Linda	00Dakmod_Linda_Scope_SightsGlow
@@ -147,10 +147,10 @@ dakrevolverrifle.esp:000047	0	7.72	0		Pieper M1893	00Dakmod_RevolverRifle_Scope_
 dakriotshotgun.esp:000049	0	8.5	0		Colt Supressor	00Dakmod_RiotShotgun_Scope_SightReflex
 dakrollingblock.esp:000008	0	0	0	1.1	Rolling Block Rifle	00Dakmod_RollingBlock_Scope_SightsIron
 dakrollingblock.esp:000019	0	0	0	1.1	Rolling Block Rifle	00Dakmod_RollingBlock_Scope_SightsIronGlow
-dakspitfire.esp:000009	0	3.3	-0.071	1.22	Spitfire Carbine	00Dakmod_Spitfire_Scope_SightsIron
-dakspitfire.esp:000013	0	3.27	-0.063	1.13	Spitfire Carbine	00Dakmod_Spitfire_Scope_SightsIronUnfolded
-dakspitfire.esp:000089	0	3.3	-0.071	1.22	Spitfire Carbine	00Dakmod_Spitfire_Scope_SightsIronGlow
-dakspitfire.esp:00008A	0	3.27	-0.063	1.13	Spitfire Carbine	00Dakmod_Spitfire_Scope_SightsIronUnfoldedGlow
+dakspitfire.esp:000009	0.04	3.3	-0.111	1.22	Spitfire Carbine	00Dakmod_Spitfire_Scope_SightsIron
+dakspitfire.esp:000013	0.04	3.27	-0.103	1.13	Spitfire Carbine	00Dakmod_Spitfire_Scope_SightsIronUnfolded
+dakspitfire.esp:000089	0.04	3.3	-0.111	1.22	Spitfire Carbine	00Dakmod_Spitfire_Scope_SightsIronGlow
+dakspitfire.esp:00008A	0.04	3.27	-0.103	1.13	Spitfire Carbine	00Dakmod_Spitfire_Scope_SightsIronUnfoldedGlow
 daksw59.esp:00000E	0	-8	0		Smith & Wesson Model 59	00Dakmod_SW59_Scope_SightsIron
 daksw59.esp:000030	0	-8	0		Smith & Wesson Model 59	00Dakmod_SW59_Scope_SightsIronsGlow
 daksw59.esp:000034	0	-8	0		Smith & Wesson Model 59	00Dakmod_SW59_Scope_DotSight
@@ -181,7 +181,7 @@ escape from boston - fn scar-l.esp:000FAE	0	3.87	0	1.3	FN MK16, FN SCAR-SC	mod_M
 escape from boston - g36.esp:000010	0	0	1.73		HK G36	mod_G36_Sight_RMR-Short
 escape from boston - g36.esp:00026B	0	0	1.86		HK G36	mod_G36_Sight_XPS2_FDE
 escape from boston - kac sr-25.esp:000076	0	4.14	0	1.3	HK G28, SR-25	mod_SR25_Sights_KACMicroSights
-escape from boston - kac sr-25.esp:000094	0	5.66	0.047		HK G28	mod_G28_Sights_G28RearSight
+escape from boston - kac sr-25.esp:000094	0	5.66	-0.012		HK G28	mod_G28_Sights_G28RearSight
 escape from boston - kac sr-25.esp:000185	0	3.92	0		HK G28, SR-25	mod_SR25_Sights_KAC300
 escape from boston - kac sr-25.esp:00028A	0	3.26	0	1.3	HK G28, SR-25	mod_SR25_Sights_MBUS-BLK
 escape from boston - kac sr-25.esp:00028B	0	3.26	0	1.3	HK G28, SR-25	mod_SR25_Sights_MBUS-FDE
@@ -196,17 +196,19 @@ f2000.esp:00008B	0	6.8	0		FN F2000	mod_F2000_Scope_Romeo4T
 f2000.esp:00008C	0	8.1	0		FN F2000	mod_F2000_Scope_RMR
 f2000.esp:000099	0	6.7	0		FN F2000	mod_F2000_Scope_Deltapoint
 f4cw10mmsmg.esp:000F9E	0	-5.2	0		HK MP9	mod_CW10mmSMG_Scope_SightsIron
-f4nvservicerifleredux.esp:00089C	0.24	2.47	0.76		Colt Model 715, Handmade Gauss Rifle	01F4NV_mod_ServiceRifle_Scope_SightsIron
-f4nvservicerifleredux.esp:0009AB	0.26	2.99	0.78		Colt Model 715-P	01F4NV_mod_ServiceRifle_Scope_MarksmanSightsIron
-f4nvservicerifleredux.esp:0009AC	0.26	0.98	0.78		Colt Model 715-P	01F4NV_mod_ServiceRifle_Scope_MarksmanSightsCut
+f4nvservicerifleredux.esp:00089C	0.32	2.47	0.76		Colt Model 715, Handmade Gauss Rifle	01F4NV_mod_ServiceRifle_Scope_SightsIron
+f4nvservicerifleredux.esp:000978	0	0	0.26		Colt Model 715-P	01F4NV_mod_ServiceRifle_Scope_MarksmanSightReflex
+f4nvservicerifleredux.esp:0009AB	0.26	2.99	0.72		Colt Model 715-P	01F4NV_mod_ServiceRifle_Scope_MarksmanSightsIron
+f4nvservicerifleredux.esp:0009AC	0.33	0.98	0.78		Colt Model 715-P	01F4NV_mod_ServiceRifle_Scope_MarksmanSightsCut
+f4nvservicerifleredux.esp:0009AD	0.26	0.95	0.78		Colt Model 715-P	01F4NV_mod_ServiceRifle_Scope_MarksmanSightsHandle
 fallout4.esm:1CA8D2	0	0	-0.073		Submachine Gun	mod_SubmachineGun_Scope_SightsIron
 fallout4.esm:1CA8D3	0	0	-0.073		Submachine Gun	mod_SubmachineGun_Scope_SightsIronGlow
 folon_bren_addon.esp:000816	0	-1.7	0	1.1	Bren Mk1	mod_Bren_Scope_SightsRearIron
 g36complex.esp:000005	0	0	-0.04		HK G36	mod_HuK_G36_Attachments_IronSight_AFT
 g36complex.esp:000006	0	1.14	0	1.3	HK G36	mod_HuK_G36_Attachments_IronSight_KAC
 g3family.esp:000FC8	0	0	0	1.1	HK G3	mod_g3f_RailNo
-giat_famas.esp:0000D5	0	3.62	-0.127		FAMAS	mod_GIAT_FAMAS_RailScope_None
-greasegunsmg.esp:000805	0	4.74	-0.063		M3 Grease Gun	mod_GreaseGun_Scope_SightsIron
+giat_famas.esp:0000D5	0	3.62	-0.237		FAMAS	mod_GIAT_FAMAS_RailScope_None
+greasegunsmg.esp:000805	0	4.74	-0.151		M3 Grease Gun	mod_GreaseGun_Scope_SightsIron
 hk_mp5.esp:00088D	0	0	0.027		HK MP5K	mod_HuK_MP5K_IronSights_Adjustable
 hk_mp5.esp:00090E	0	0	0.017		HK MP5	mod_HuK_MP5_IronSights_Adjustable
 hk_ump.esp:000891	0	0	-0.096		HK UMP	mod_HuK_UMP_Attachments_Sights_Glow
@@ -228,7 +230,7 @@ leeenfieldno4mki.esp:000F9B	0	2.42	0		Lee-Enfield	mod_LeeEnfield_Scope_SightsIro
 m1 carbine.esp:000917	0	9.91	0		M1 Carbine	M1_Attachments_Sights_None
 m1a.esp:000017	0	10.22	0	1.3	M1A Rifle	mod_M1A_IronSight
 m1a.esp:0000F7	0	10.22	0	1.3	M1A Rifle	mod_M1A_IronSight_Glow
-m1garand.esp:000849	0	3.11	0	1.17	M1 Garand	mod_M1Garand_Sights_Iron
+m1garand.esp:000849	-0.036	3.11	0	1.17	M1 Garand	mod_M1Garand_Sights_Iron
 m1garand.esp:000871	0	3.11	0	1.17	M1 Garand	mod_M1Garand_Sights_IronGlow
 m590vv.esp:000812	0	-3	0		Mossberg 590	mod_M590_Scope_SightsIron
 m72gaussrifle.esp:000008	0	0	0	1.1	M72 Gauss Rifle	mod_M72_Scope_IS
@@ -267,9 +269,9 @@ sigsauerp320.esp:0000AF	0	0	1.01		SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_1P
 sigsauerp320.esp:0000B0	0	0	1.01		SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_1PRO_FDE
 sigsauerp320.esp:0000B6	0	0	1		SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_Zero
 sigsauerp320.esp:0000B7	0	0	1		SIG Sauer P320	mod_SigSauerP320_Scope_Romeo_Zero_FDE
-skb_riflesrebirth.esp:0000B3	0	2.7	-0.068	1.1	IF54	skb_mod_IF54_Sights_Iron
+skb_riflesrebirth.esp:0000B3	0	2.7	-0.104	1.1	IF54	skb_mod_IF54_Sights_Iron
 skb_riflesrebirth.esp:000111	0	-4.31	-0.103		IFAM-50	skb_mod_IFAM50_Scope_SightsIron
-skb_riflesrebirth.esp:000261	0	0	0.156		LR-72	skb_mod_LR72_Scope_SightsIron
+skb_riflesrebirth.esp:000261	0.133	0	0.103		LR-72	skb_mod_LR72_Scope_SightsIron
 spadia_amr.esp:000066	0	-4.89	0		PGM Hecate II	Spadey01_mod_AMR_Scope_SightsIron
 spadia_amr.esp:000067	0	-6.57	0		PGM Hecate II	Spadey01_mod_AMR_Scope_SightsGlow
 spadia_amr.esp:00009A	0	-6.57	0		PGM Hecate II	Spadey01_mod_AMR_Scope_SightsGlowWhite
@@ -306,7 +308,7 @@ t6m_payloadrifle.esp:000710	0	-4.76	0		XM197 Anti-Materiel Rifle	mod_PayloadRifl
 t6m_payloadrifle.esp:000711	0	-5.25	0		XM197 Anti-Materiel Rifle	mod_PayloadRifle_Scope_SightsSTDIron
 t6m_payloadrifle.esp:000884	0	-6.92	0		XM197 Anti-Materiel Rifle	mod_PayloadRifle_Scope_SightsSTDGlow
 t6m_whalegun.esp:0004E6	0	7.2	0		M20A1 Anti-Tank Rifle	mod_Whalegun_Scope_SightsGlow
-t6m_whalegun.esp:0004E7	0	7.2	0		M20A1 Anti-Tank Rifle	mod_Whalegun_Scope_SightsIron
+t6m_whalegun.esp:0004E7	-0.087	7.2	0		M20A1 Anti-Tank Rifle	mod_Whalegun_Scope_SightsIron
 tactical acr.esp:000043	0	3.51	-0.97		ACR	mod_ACR_Sight_MBUS_Blk
 tactical acr.esp:000044	0	3.51	-0.97		ACR	mod_ACR_Sight_MBUS_FDE
 tactical acr.esp:00006A	0	0	-0.97		ACR	mod_ACR_Sight_CompM4S
@@ -336,5 +338,5 @@ wzxm4.esp:00000C	0	0	0	1.1	Colt Commando, Mk 18	OPTICIronsightsDUPLICATE001
 wzxm4.esp:0001AF	0	0	0	1.1	CAR-15, M16A1, M16A2, M16K	M16OPTICIronsightsDUPLICATE002
 zenit.esp:000159	0	0	2.82		AK-12, AKM	mod_AK_Scope_Pilad_Handguard
 zenit.esp:00015A	0	0	2.42		AK-12, AKM	mod_AK_Scope_Pilad_Handguard_Ultimak
-zenit.esp:000269	0	3.41	0	1.1	AK-12	mod_AK12_IronSight
+zenit.esp:000269	0	3.41	-0.043	1.1	AK-12	mod_AK12_IronSight
 zenit.esp:00038A	0	9	0	1.1	AK-74M	mod_AK_IronSight
