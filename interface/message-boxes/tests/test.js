@@ -36,7 +36,9 @@ async function boxes(browser) {
 	await ask({ body: '1', buttons: ['a', 'b'] }, { body: '2', buttons: ['c', 'd'] }, { body: '3', buttons: [] });
 	await tap('ArrowDown'); await tap('Enter'); await tap('Enter'); await shot('ok'); await tap('Enter'); assert.deepEqual(await got(), [1, 0, 0], 'three queued boxes');
 	await p.keyboard.down('e'); await ask({ body: 'held', buttons: ['a', 'b'] }); await p.keyboard.up('e'); await p.waitForTimeout(100); assert.deepEqual(await got(), [], 'a held key'); await tap('e'); assert.deepEqual(await got(), [0]);
-	await ask({ body: 'mouse', buttons: ['a', 'b', 'c'] }); await p.mouse.move(600, 369); await p.waitForTimeout(100); await shot('mouse'); await p.mouse.click(600, 369); await p.waitForTimeout(150); assert.deepEqual(await got(), [1], 'a click');
+	await ask({ body: 'mouse', buttons: ['a', 'b', 'c'] }); await p.waitForTimeout(300); await p.mouse.move(600, 360); await p.mouse.move(600, 369); await p.waitForTimeout(100); await shot('mouse'); await p.mouse.click(600, 369); await p.waitForTimeout(150); assert.deepEqual(await got(), [1], 'a click');
+	await ask({ body: 'the pointer lies on an answer', buttons: ['a', 'b', 'c'] }); await p.waitForTimeout(300); await tap('Enter'); assert.deepEqual(await got(), [0], 'a pointer at rest selects nothing');
+	await ask({ body: 'moved', buttons: ['a', 'b', 'c'] }); await p.waitForTimeout(300); await p.mouse.move(600, 366); await p.mouse.move(601, 367); await p.waitForTimeout(100); await tap('Enter'); assert.deepEqual(await got(), [1], 'a moved one does');
 	const long = Array(5).fill('Cages let you capture a variety of creatures and enemies. They have a chance to catch something while you sleep or when you are away from your settlement.\r\n').join('\r\n');
 	await ask({ body: long, buttons: ['OK'] }); await shot('long'); await tap('Enter'); assert.deepEqual(await got(), [0]);
 	await ask({ body: long + long + long, buttons: ['Yes', 'No', 'Later'] }); await tap('ArrowDown', 6); await shot('longer'); assert.equal(await call('cut'), false); await tap('Enter'); assert.deepEqual(await got(), [2], 'scrolling a text keeps the last answer');

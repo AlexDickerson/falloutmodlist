@@ -1,8 +1,10 @@
 package
 {
 	import flash.display.Sprite;
+	import flash.events.MouseEvent;
 	import flash.text.TextField;
 	import flash.text.TextFormat;
+	import flash.utils.getTimer;
 
 	// The message box in our look. Keeps its height: long texts and lists scroll.
 	public class BoxView
@@ -14,6 +16,7 @@ package
 		private static const GAP:Number = 1.3 * Look.REM;
 		private static const MOST:Number = 590;		// height, keys not included
 		private static const MOST_ROWS:int = 10;
+		private static const SETTLE:int = 250;		// ms
 
 		private var box:Object;
 		private var back:Sprite;
@@ -28,6 +31,9 @@ package
 		private var left:Number;
 		private var wide:Number;
 		private var top:Number;
+		private var opened:int;
+		private var mouseX:Number;
+		private var mouseY:Number;
 
 		public function BoxView(a_box:Object, a_back:Sprite, a_hud:Sprite, a_front:Sprite, a_cover:Sprite)
 		{
@@ -49,6 +55,8 @@ package
 		public function show(a_body:String, a_answers:Array, a_selected:int, a_pad:Boolean):void
 		{
 			clear();
+			opened = getTimer();
+			mouseX = mouseY = NaN;
 			rows = [];
 			texts = [];
 			first = 0;
@@ -137,7 +145,19 @@ package
 
 		private function addArea(a_row:int):void
 		{
-			Look.area(hud, left, top + a_row * ROW, wide, ROW, function():void { box.answer(first + a_row); }, function():void { box.choose(first + a_row); });
+			Look.area(hud, left, top + a_row * ROW, wide, ROW, function():void { box.answer(first + a_row); }, function(a_event:MouseEvent):void {
+				if (moved(a_event)) { box.choose(first + a_row); }
+			});
+		}
+
+		// A pointer that only happens to lie on an answer when the box opens, or when the keys are used, doesn't select it.
+		private function moved(a_event:MouseEvent):Boolean
+		{
+			var before:Boolean = !isNaN(mouseX) && getTimer() - opened > SETTLE;
+			var other:Boolean = a_event.stageX != mouseX || a_event.stageY != mouseY;
+			mouseX = a_event.stageX;
+			mouseY = a_event.stageY;
+			return before && other;
 		}
 
 		private function scrollBar(a_y:Number, a_height:Number, a_first:int, a_shown:int, a_all:int):void

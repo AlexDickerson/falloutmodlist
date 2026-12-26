@@ -119,7 +119,8 @@ package
 			area.y = a_y;
 			area.addEventListener(MouseEvent.CLICK, function(a_event:MouseEvent):void { a_click(); });
 			if (a_over != null) {
-				area.addEventListener(MouseEvent.MOUSE_OVER, function(a_event:MouseEvent):void { a_over(); });
+				area.addEventListener(MouseEvent.MOUSE_OVER, function(a_event:MouseEvent):void { a_over(a_event); });
+				area.addEventListener(MouseEvent.MOUSE_MOVE, function(a_event:MouseEvent):void { a_over(a_event); });
 			}
 			a_parent.addChild(area);
 		}
