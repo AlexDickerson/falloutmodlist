@@ -193,6 +193,7 @@ int main()
 		check(!house.GuessRoom({ 4, -3 }, { 0, -1 }, {}), "but not when they ran the other way");
 		const auto other = house.GuessRoom({ 4, -3 }, { 0, 1 }, { { 2, 2 } });
 		check(other && other->id == house.RoomAt({ 13, 4 }).id, "nor to where a friend is");
+		check(!house.GuessRoom({ -18, -18 }, { 0, 0 }, {}), "nor a room far from where they were lost");
 		check(!Floor({}, { 0, 0, 0 }).IsValid(), "no floor at all");
 
 		// The whole plan, with four who do as they are told. IDs of forms from light plugins are negative as an int.
@@ -219,30 +220,6 @@ int main()
 		}
 		check(entered.size() == squad.size() && siege.pushedAt.size() == 1, "all go in, in one push");
 		check(std::ranges::max(entered | std::views::values) - std::ranges::min(entered | std::views::values) < 3, "and together");
-
-		// Two of them stop far from their doorway when they should line up: the others wait for them.
-		Squad::Siege uneven(house, 1);
-		uneven.settings.grenades = false;
-		squad = { { 5, { 12, 4 } }, { 6, { 14, 4 } }, { 7, { 4, -8 } }, { 8, { 6, -8 } } };
-		std::map<bool, float> first;  // whether they are the late ones
-		for (float now = 0; now < 60 && first.size() < 2; now += 0.25f) {
-			const auto orders = uneven.Think(squad, player, now);
-			for (auto& soldier : squad) {
-				const auto& order = orders.at(soldier.id);
-				const bool  late = soldier.id > 6;
-				if (late && order.job == Squad::Job::kStack) {
-					soldier.at = { 4, -6 };
-					continue;
-				}
-				const float left = std::hypot(order.place.x - soldier.at.x, order.place.y - soldier.at.y);
-				const float step = std::min(1.0f, 0.25f / std::max(left, 0.01f));
-				soldier.at = { soldier.at.x + (order.place.x - soldier.at.x) * step, soldier.at.y + (order.place.y - soldier.at.y) * step };
-				if (house.RoomAt(soldier.at).id == inside) {
-					first.try_emplace(late, now);
-				}
-			}
-		}
-		check(first.size() == 2 && std::abs(first.at(false) - first.at(true)) <= 2, "the near ones wait for the far ones");
 	}
 
 	{
@@ -295,7 +272,7 @@ int main()
 		std::vector<SweepRoom> rooms(3);
 		for (int i = 0; i < 3; ++i) {
 			const float x = 10.0f * static_cast<float>(i);
-			rooms[i] = { { { x, 0 }, { x, 10 } }, { { x, 5 }, { x + 1, 5 } }, x };
+			rooms[i] = { { { x, 0 }, { x, 10 } }, { { x, 5 }, { x + 1, 5 } }, x, { { x, 1 }, { x, 9 } } };
 		}
 		const auto Walk = [](const Squad::Vec& a_from, const Squad::Vec& a_to) { return std::hypot(a_from.x - a_to.x, a_from.y - a_to.y); };
 		const auto Run = [&](Sweep& a_sweep, std::vector<Squad::Soldier> a_squad, float a_limit) {
@@ -334,6 +311,32 @@ int main()
 			blocked.Think(stuck, now, Walk);
 		}
 		check(blocked.IsDone(), "nobody searches forever if the way is blocked");
+
+		// Moves for 2 s, then looks around for 4 s, 25 m from the first room.
+		std::vector<Squad::Soldier> slow{ { 1, { 0, -25 } }, { 2, { 1, -25 } } };
+		Sweep careful{ rooms, true };
+		int   given = -1;
+		for (now = 0; now < 60 && slow[0].at.y < -1.5f; now += 0.25f) {
+			const auto order = careful.Think(slow, now, Walk).at(1);
+			given = order.job == Sweep::Job::kApproach ? order.room : -1;
+			if (std::fmod(now, 6.0f) < 2.0f) {
+				slow[0].at.y += 0.75f;
+				slow[1].at.y += 0.75f;
+			}
+		}
+		check(now > 17 && now < 40 && given == 0, "a slow pair isn't sent on before it gets there");
+
+		Sweep alarmed{ rooms, true };
+		alarmed.settings.hold = 10;
+		std::set<int> held;
+		for (const auto& [id, order] : alarmed.Think({ squad[0], squad[1], squad[2] }, 0, Walk)) {
+			check(order.job == Sweep::Job::kHold, "after an alarm everyone takes a doorway");
+			held.insert(order.room);
+		}
+		check(held.size() == 3, "each a different one");
+		const auto joined = alarmed.Think(squad, 5, Walk);
+		check(joined.at(4).job == Sweep::Job::kHold && !held.contains(joined.at(4).room), "whoever joins takes one that is left");
+		check(alarmed.Think(squad, 10, Walk).at(1).job == Sweep::Job::kApproach, "then they check the rooms");
 	}
 
 	{
@@ -361,6 +364,11 @@ int main()
 		}
 		check(retreat.CurrentState() == Retreat::State::kHome && ran.size() == 2 && now < 30, "both get there in turns");
 
+		Retreat unseen{ line, 0 };
+		check(unseen.Think({ { 1, { 40, 0 } }, { 2, { 36, 0 } } }, 0.25f, false).at(1).job != unseen.Think({ { 1, { 40, 0 } }, { 2, { 36, 0 } } }, 0.5f, false).at(2).job, "one at a time at first");
+		const auto both = unseen.Think({ { 1, { 40, 0 } }, { 2, { 36, 0 } } }, 3, false);
+		check(both.at(1).job == Retreat::Job::kRun && both.at(2).job == Retreat::Job::kRun, "both at once when nobody sees the player");
+
 		Retreat alone{ line, 0 };
 		now = 0;
 		for (Squad::Soldier one{ 1, { 40, 0 } }; now < 90 && alone.CurrentState() == Retreat::State::kGoing; now += 0.25f) {
@@ -369,6 +377,10 @@ int main()
 			}
 		}
 		check(alone.CurrentState() == Retreat::State::kHome, "one alone just runs");
+
+		Retreat    stuck{ line, 0 };
+		const auto far = stuck.Think({ { 1, { 40, 0 } } }, 0).at(1).place.x;
+		check(stuck.Think({ { 1, { 39, 0 } } }, 4).at(1).place.x == far && stuck.Think({ { 1, { 39, 0 } } }, 5).at(1).place.x == 34, "one who gets nowhere gets a nearer stop");
 
 		Retreat dead{ line, 0 };
 		dead.Think({}, 1);

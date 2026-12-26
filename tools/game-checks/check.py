@@ -43,10 +43,12 @@ def read_kit(round):
 
 
 def load_file(path):
-    """Runs a thread's own file of checks. Its @check adds them to CHECKS like those in checks.py. Returns their names."""
+    """Runs a thread's own file of checks. Its @check adds them to CHECKS like those in checks.py. Returns their names.
+    A file that borrows functions from another file gets that file's checks registered too. Those are left out."""
     known = [c.id for c in CHECKS]
     spec = importlib.util.spec_from_file_location("extra_checks", path)
     spec.loader.exec_module(importlib.util.module_from_spec(spec))
+    CHECKS[len(known):] = [c for c in CHECKS[len(known):] if c.run.__module__ == "extra_checks"]
     names = [c.id for c in CHECKS[len(known):]]
     if double := {n for n in names if (known + names).count(n) > 1}:
         raise ValueError(f"there is a check called {', '.join(sorted(double))} already")
