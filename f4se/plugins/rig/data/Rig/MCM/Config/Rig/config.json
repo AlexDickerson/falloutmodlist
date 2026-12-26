@@ -1,0 +1,43 @@
+{
+  "modName": "Rig",
+  "displayName": "Rig",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "section",
+      "text": "Rig"
+    },
+    {
+      "type": "dropdown",
+      "text": "Key for the rig screen",
+      "help": "Check that no other mod uses the key. In the inventory panel it is always H.",
+      "id": "iKey:Rig",
+      "valueOptions": {
+        "options": ["None", "B", "F", "G", "H", "K", "L", "N", "O", "P", "U", "V", "X", "Y", "Z"],
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Limit aid in a fight",
+      "help": "On: in a fight you can only use the Stimpaks and consumables on your rig. Off: everything in the backpack, as in the base game.",
+      "id": "bLimitAid:Rig",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Start with a rig",
+      "help": "Gives each character the simplest rig, once they have a gun.",
+      "id": "bGiveRig:Rig",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "text",
+      "text": "Changes apply when you close the pause menu."
+    }
+  ]
+}

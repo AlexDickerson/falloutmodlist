@@ -165,16 +165,20 @@ def receivers(game, kit):
         f" Not looked at: {', '.join(unclear)}." if unclear else "")
 
 
-def fired(game, gun, mode, wanted):
-    """Rounds from a tap and from holding the trigger for a second, in this mode."""
+def switch_to(game, gun, wanted):
+    """Presses N until Select Fire says that the gun is in this mode."""
     for _ in range(4):
         said = re.findall(r"is now in (.+)", game.log("SelectFire") or "")
         if said and said[-1].strip() == wanted:
-            break
+            return
         game.settle()
         game.run("!press 78", "!wait 0.7")
-    else:
-        raise Wrong(f"N never gets the {gun['name']} with receiver {mode} to {wanted}.")
+    raise Wrong(f"N never gets the {gun['name']} to {wanted}.")
+
+
+def fired(game, gun, mode, wanted):
+    """Rounds from a tap and from holding the trigger for a second, in this mode."""
+    switch_to(game, gun, wanted)
     game.settle()
     return game.shots(0.1), game.shots(1)
 
@@ -204,6 +208,29 @@ def one_pull(game, kit, view="First"):
     if pulls != [1] * 5:
         raise Wrong(f"Five pulls with the 93R's Semi receiver fired {pulls}.")
     return "Five pulls with the 93R's Semi receiver fired one round each."
+
+
+def quick_pulls(game, kit, which, mode):
+    """Eight pulls that come soon after another all fire. The 93R's own wait between shots, 0.55 s, was meant for a burst per pull.
+    mode is the receiver; one that can burst is switched to semi."""
+    gun = which if isinstance(which, dict) else gun_of(*which)
+    form, held = take(game, gun)
+    game.carry(held["ammo"], 200)
+    attach(game, form, receiver(gun, "burst" if faulty["guns"] else mode))
+    counts = []
+    for gap in (0.25, 0.3, 0.4):
+        game.hold(form)
+        if mode == "burst" or faulty["guns"]:
+            switch_to(game, gun, burst(gun) if faulty["guns"] else SEMI)
+        game.settle()
+        before = game.state()["gun"]["loaded"]
+        if before < 8:
+            raise CantTell(f"only {before} rounds are loaded")
+        game.run(*["!press PrimaryAttack 0.05", f"!wait {gap}"] * 8, "!wait 1.5")
+        counts.append(before - game.state()["gun"]["loaded"])
+    if counts != [8] * 3:
+        raise Wrong(f"Eight pulls of the {gun['name']} in semi, 0.25, 0.3 and 0.4 s apart, fired {counts} rounds instead of 8 each time.")
+    return f"Eight pulls of the {gun['name']} in semi, 0.25, 0.3 and 0.4 s apart, fired 8 rounds each time."
 
 
 @contextlib.contextmanager
@@ -360,6 +387,9 @@ if PART == 1:
     shooting("93r-burst", B93R, "burst")
     check("93r-semi", fault=wrong_burst)(one_pull)
     check("93r-semi-third-person", fault=wrong_burst)(lambda game, kit: one_pull(game, kit, "Third"))
+    check("93r-semi-quick-pulls", fault=wrong_burst)(lambda game, kit: quick_pulls(game, kit, B93R, "semi"))
+    check("93r-burst-quick-semi", fault=wrong_burst)(lambda game, kit: quick_pulls(game, kit, B93R, "burst"))
+    check("auto9-quick-semi", fault=wrong_burst)(lambda game, kit: quick_pulls(game, kit, AUTO9, "burst"))
     shooting("93r-burst-third-person", B93R, "burst", "Third")
     shooting("auto9-burst", AUTO9, "burst", fault=plain_auto9)
     check("felin-sights", fault=ordinary_famas)(felin)

@@ -1,0 +1,6 @@
+# What each rig holds. Made by tools/rig/build.py; edits here work too, after a restart of the game.
+# plugin|form ID|magazine pouches|Stimpaks|consumable pouches|pouches that can be added (20 at most of each)
+# Any armor can be a rig. The order is from the simplest to the best: the first is what a new character gets.
+IronManRig.esp|000800|4|2|1|1
+IronManRig.esp|000801|6|3|2|2
+IronManRig.esp|000802|8|4|3|3

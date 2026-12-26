@@ -135,9 +135,10 @@ for a,c,gs in comps:
 AEK={O[k]['ed']:k for k in FW if k[0]=='[cod]bo6_aeasy.esp'}
 KEEP[AEK['[Receiver] Standard Burst Receiver']]='natburst'
 CLONE.pop(AEK['[Receiver] Tweaked Burst Receiver']);MAKE[AEK['[Receiver] Tweaked Burst Receiver']]=(AEK['[Receiver] Standard Burst Receiver'],'autoonly')
-# Beretta 93R: its parts are all semi. The burst receiver is made from the standard one (Alex: burst where the real gun had it).
+# Beretta 93R: its parts are all semi. The standard receiver, which every 93R in the world comes with, becomes the burst one
+# (a 93R without its burst is just a pistol), and Semi is a new part.
 B93=next(k for k in FW if O[k]['ed']=='00CWmod_B93R_Receiver_Standard')
-KEEP[B93]='semi';COMPW[B93]=({'semi','burst'},'burst');NEW.append((B93,'burst'))
+KEEP[B93]='burst';COMPW[B93]=({'semi','burst'},'burst');NEW.append((B93,'semi'))
 if __name__=='__main__':
     print('comps',len(comps),'KEEP',Counter(KEEP.values()),'CLONE',len(CLONE),'SOFT',Counter(SOFT.values()),'MAKE',Counter(m for _,m in MAKE.values()),'NEW',Counter(m for _,m in NEW),'LEFT',len(LEFT),'MISSING',len(MISSING))
     prot=[k for k in FW if isreg(k) and protected(k)];print('protected',len(prot),[O[k]['full'] for k in prot][:120])

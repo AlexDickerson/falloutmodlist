@@ -1,0 +1,308 @@
+#pragma once
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// What a rig holds, and what is left of it during a fight. No game code in here, so it is tested without the game.
+namespace Rules
+{
+	using ID = std::uint32_t;
+
+	inline constexpr std::uint32_t LARGE_MAGAZINE{ 40 };     // more rounds than this take two pouches, as in Magazines
+	inline constexpr std::uint32_t SIDEARM_PER_POUCH{ 2 };
+	inline constexpr std::uint32_t STIMPAKS_PER_POUCH{ 2 };
+	inline constexpr std::uint32_t AID_PER_POUCH{ 2 };
+	inline constexpr std::uint32_t POCKET_MAGAZINES{ 1 };    // what a gun without a pouch still gets
+	inline constexpr std::uint32_t POCKET_STIMPAKS{ 1 };     // without a rig
+	inline constexpr std::size_t   GUN_SLOTS{ 3 };           // primary 1, primary 2, sidearm: the inventory panel's first three
+	inline constexpr std::size_t   SIDEARM{ 2 };
+
+	// Which gun a magazine pouch is for: 0 is nobody, the others are the gun slot plus one.
+	using Use = std::uint8_t;
+
+	// What kind of rig it is. Every copy of a rig shares one setup.
+	struct Layout
+	{
+		std::uint32_t magazines{ 0 };  // pouches
+		std::uint32_t stimpaks{ 0 };   // Stimpaks, not pouches
+		std::uint32_t aid{ 0 };        // pouches
+		std::uint32_t extra{ 0 };      // how many pouches can be added
+	};
+
+	enum class Pouch : std::uint8_t
+	{
+		kMagazine,
+		kStimpak,
+		kAid
+	};
+
+	struct Setup
+	{
+		std::vector<Use> magazines;           // the rig's own pouches first, then the added ones
+		std::vector<ID>  aid;                 // the item in each, 0 if none
+		std::uint32_t    stimpakPouches{ 0 };  // added ones
+
+		bool operator==(const Setup&) const = default;
+	};
+
+	// Half for the first primary, so that the rig works before anyone opens the screen.
+	inline Setup DefaultSetup(const Layout& a_layout)
+	{
+		Setup setup;
+		setup.aid.resize(a_layout.aid);
+		const auto first = (a_layout.magazines + 1) / 2;
+		const auto sidearm = (a_layout.magazines - first + 1) / 2;
+		for (std::uint32_t i = 0; i < a_layout.magazines; ++i) {
+			setup.magazines.push_back(i < first ? Use{ 1 } : i < a_layout.magazines - sidearm ? Use{ 2 } : Use{ 3 });
+		}
+		return setup;
+	}
+
+	inline std::uint32_t Added(const Layout& a_layout, const Setup& a_setup)
+	{
+		const auto over = [](std::size_t a_has, std::uint32_t a_own) { return a_has > a_own ? static_cast<std::uint32_t>(a_has) - a_own : 0; };
+		return over(a_setup.magazines.size(), a_layout.magazines) + over(a_setup.aid.size(), a_layout.aid) + a_setup.stimpakPouches;
+	}
+
+	// A saved setup may be older than the layout file. The rig never has fewer pouches than its layout says.
+	inline void Fit(const Layout& a_layout, Setup& a_setup)
+	{
+		a_setup.magazines.resize(std::max<std::size_t>(a_setup.magazines.size(), a_layout.magazines));
+		a_setup.aid.resize(std::max<std::size_t>(a_setup.aid.size(), a_layout.aid));
+		for (auto& use : a_setup.magazines) {
+			use = use <= GUN_SLOTS ? use : Use{ 0 };
+		}
+	}
+
+	inline bool Add(const Layout& a_layout, Setup& a_setup, Pouch a_kind)
+	{
+		if (Added(a_layout, a_setup) >= a_layout.extra) {
+			return false;
+		}
+		switch (a_kind) {
+		case Pouch::kMagazine:
+			a_setup.magazines.push_back(1);
+			return true;
+		case Pouch::kStimpak:
+			++a_setup.stimpakPouches;
+			return true;
+		case Pouch::kAid:
+			a_setup.aid.push_back(0);
+			return true;
+		}
+		return false;
+	}
+
+	// Only added pouches come off.
+	inline bool Remove(const Layout& a_layout, Setup& a_setup, Pouch a_kind, std::size_t a_index)
+	{
+		const auto take = [a_index](auto& a_list, std::uint32_t a_own) {
+			if (a_index < a_own || a_index >= a_list.size()) {
+				return false;
+			}
+			a_list.erase(a_list.begin() + static_cast<std::ptrdiff_t>(a_index));
+			return true;
+		};
+		switch (a_kind) {
+		case Pouch::kMagazine:
+			return take(a_setup.magazines, a_layout.magazines);
+		case Pouch::kStimpak:
+			return a_setup.stimpakPouches > 0 && (--a_setup.stimpakPouches, true);
+		case Pouch::kAid:
+			return take(a_setup.aid, a_layout.aid);
+		}
+		return false;
+	}
+
+	// How many spare magazines this gun gets. Two slots with the same gun add up, because it shares its magazines.
+	// Never none: Magazines lets a gun without any load from loose ammo freely, which would beat having a few.
+	inline std::uint32_t Magazines(const Setup* a_setup, const std::array<ID, GUN_SLOTS>& a_guns, ID a_gun, std::uint32_t a_capacity)
+	{
+		std::uint32_t pouches = 0;
+		std::uint32_t magazines = 0;
+		for (std::size_t slot = 0; a_setup && slot < GUN_SLOTS; ++slot) {
+			if (a_gun == 0 || a_guns[slot] != a_gun) {
+				continue;
+			}
+			const auto own = static_cast<std::uint32_t>(std::ranges::count(a_setup->magazines, static_cast<Use>(slot + 1)));
+			pouches += own;
+			magazines += slot == SIDEARM ? own * SIDEARM_PER_POUCH : own;
+		}
+		return std::max(a_capacity > LARGE_MAGAZINE ? pouches / 2 : magazines, POCKET_MAGAZINES);
+	}
+
+	// How many of each aid item are within reach. Everything else stays in the backpack.
+	inline std::map<ID, std::uint32_t> Reach(const Layout* a_layout, const Setup* a_setup, ID a_stimpak)
+	{
+		std::map<ID, std::uint32_t> out;
+		if (!a_layout || !a_setup) {
+			out[a_stimpak] = POCKET_STIMPAKS;
+			return out;
+		}
+		out[a_stimpak] = a_layout->stimpaks + a_setup->stimpakPouches * STIMPAKS_PER_POUCH;
+		for (const auto item : a_setup->aid) {
+			if (item != 0 && item != a_stimpak) {
+				out[item] += AID_PER_POUCH;
+			}
+		}
+		return out;
+	}
+
+	// Counts what is left on the rig during a fight. The items themselves never move.
+	class Fight
+	{
+	public:
+		struct Item
+		{
+			std::uint32_t left{ 0 };
+			std::uint32_t carried{ 0 };  // when last looked at
+			bool          started{ false };  // the game was told to go ahead with a use, not yet seen in the inventory
+			float         waited{ 0.0f };
+		};
+
+		float peaceSeconds{ 5.0f };
+
+		bool                      On() const { return on; }
+		const std::map<ID, Item>& Items() const { return items; }
+
+		void Restore(bool a_on, std::map<ID, Item> a_items)
+		{
+			on = a_on;
+			items = std::move(a_items);
+			quiet = 0.0f;
+		}
+
+		// True if a fight started or ended. a_reach is asked only at the start, a_count is what the player carries of an item.
+		template <class Reach, class Count>
+		bool Update(bool a_inCombat, float a_seconds, Reach a_reach, Count a_count)
+		{
+			const bool before = on;
+			if (a_inCombat) {
+				quiet = 0.0f;
+				if (!on) {
+					on = true;
+					for (const auto& [id, most] : a_reach()) {
+						const std::uint32_t carried = a_count(id);
+						items[id] = { std::min(most, carried), carried };
+					}
+				}
+			} else if (on && (quiet += a_seconds) >= peaceSeconds) {
+				on = false;
+				items.clear();
+			}
+			for (auto& [id, item] : items) {
+				Look(item, a_count(id));
+				// The game can still call a use off, and then nothing goes missing.
+				if (item.started && (item.waited += a_seconds) > 1.0f) {
+					item.started = false;
+				}
+			}
+			return on != before;
+		}
+
+		std::uint32_t Left(ID a_id) const
+		{
+			const auto it = items.find(a_id);
+			return it == items.end() || it->second.left == 0 ? 0 : it->second.left - (it->second.started ? 1 : 0);
+		}
+
+		enum class Answer
+		{
+			kYes,
+			kNotOnRig,
+			kNoneLeft,
+			kBusy  // the last use hasn't happened yet: while a menu pauses the game, it takes only one of several
+		};
+
+		// The player is about to use one.
+		Answer Use(ID a_id, std::uint32_t a_carried)
+		{
+			if (!on) {
+				return Answer::kYes;
+			}
+			const auto it = items.find(a_id);
+			if (it == items.end()) {
+				return Answer::kNotOnRig;
+			}
+			auto& item = it->second;
+			Look(item, a_carried);
+			if (Left(a_id) == 0) {
+				return Answer::kNoneLeft;
+			}
+			if (item.started) {
+				return Answer::kBusy;
+			}
+			item.started = true;
+			item.waited = 0.0f;
+			return Answer::kYes;
+		}
+
+	private:
+		// What goes missing came off the rig. What is picked up goes to the backpack.
+		static void Look(Item& a_item, std::uint32_t a_carried)
+		{
+			if (a_carried < a_item.carried) {
+				const auto gone = a_item.carried - a_carried;
+				a_item.left -= std::min(a_item.left, gone);
+				a_item.started = false;
+			}
+			a_item.carried = a_carried;
+		}
+
+		bool               on{ false };
+		float              quiet{ 0.0f };
+		std::map<ID, Item> items;
+	};
+
+	struct LayoutLine
+	{
+		std::string plugin;
+		ID          form{ 0 };
+		Layout      layout;
+	};
+
+	// "plugin.esp|000800|4|2|1|1": magazine pouches, Stimpaks, consumable pouches, pouches that can be added.
+	inline std::optional<LayoutLine> ParseLine(std::string_view a_line)
+	{
+		if (a_line.ends_with('\r')) {
+			a_line.remove_suffix(1);
+		}
+		std::vector<std::string_view> parts;
+		for (std::size_t start = 0; !a_line.starts_with('#');) {
+			const auto end = a_line.find('|', start);
+			parts.push_back(a_line.substr(start, end == std::string_view::npos ? end : end - start));
+			if (end == std::string_view::npos) {
+				break;
+			}
+			start = end + 1;
+		}
+		if (parts.size() != 6 || parts[0].empty()) {
+			return std::nullopt;
+		}
+		std::array<std::uint32_t, 5> numbers{};
+		for (std::size_t i = 0; i < numbers.size(); ++i) {
+			const std::uint32_t base = i == 0 ? 16 : 10;
+			if (parts[i + 1].empty() || parts[i + 1].size() > 6) {
+				return std::nullopt;
+			}
+			for (const char c : parts[i + 1]) {
+				const std::uint32_t digit = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : 99;
+				if (digit >= base) {
+					return std::nullopt;
+				}
+				numbers[i] = numbers[i] * base + digit;
+			}
+			if (i > 0 && numbers[i] > 20) {  // more doesn't fit on the screen
+				return std::nullopt;
+			}
+		}
+		return LayoutLine{ std::string{ parts[0] }, numbers[0], { numbers[1], numbers[2], numbers[3], numbers[4] } };
+	}
+}
