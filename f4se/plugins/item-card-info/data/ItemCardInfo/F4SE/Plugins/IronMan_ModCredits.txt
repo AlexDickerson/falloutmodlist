@@ -2423,3 +2423,638 @@ IronManSharedAK.esp|9BA|AKs of the Wasteland (Chinese Assault Rifle - Galil - AK
 IronManSharedAK.esp|9BC|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
 IronManSharedAK.esp|9BE|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
 IronManSharedAK.esp|9C0|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|800|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|802|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|804|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|806|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|808|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|80A|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|80C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|80E|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|810|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|812|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|814|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|816|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|818|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|81A|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|81C|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|81E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|820|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|822|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|824|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|826|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|828|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|82A|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|82C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|82E|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|830|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|832|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|834|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|836|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|838|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|83A|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|83C|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|83E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|840|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|842|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|844|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|846|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|848|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|84A|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|84C|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|84E|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|850|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|852|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|854|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|856|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|858|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|85A|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|85C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|85E|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|860|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|862|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|864|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|866|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|868|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|86A|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|86C|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|86E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|870|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|872|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|874|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|876|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|878|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|87A|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|87C|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|87E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|880|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|882|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|884|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|886|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|888|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|88A|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|88C|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|88E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|890|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|892|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|894|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|896|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|898|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|89A|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|89C|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|89E|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|8A0|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|8A2|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|8A4|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|8A6|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|8A8|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|8AA|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|8AC|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8AE|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8B0|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8B2|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8B4|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8B6|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8B8|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8BA|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8BC|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|8BE|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|8C0|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|8C2|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|8C4|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|8C6|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|8C8|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|8CA|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8CC|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8CE|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8D0|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8D2|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8D4|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8D6|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8D8|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8DA|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8DC|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8DE|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|8E0|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|8E2|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|8E4|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|8E6|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8E8|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8EA|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8EC|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8EE|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8F0|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|8F2|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8F4|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8F6|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8F8|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8FA|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|8FC|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|8FE|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|900|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|902|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|904|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|906|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|908|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|90A|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|90C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|90E|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|910|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|912|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|914|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|916|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|918|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|91A|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|91C|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|91E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|920|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|922|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|924|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|926|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|928|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|92A|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|92C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|92E|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|930|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|932|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|934|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|936|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|938|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|93A|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|93C|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|93E|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|940|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|942|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|944|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|946|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|948|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|94A|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|94C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|94E|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|950|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|952|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|954|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|956|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|958|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|95A|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|95C|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|95E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|960|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|962|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|964|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|966|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|968|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|96A|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|96C|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|96E|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|970|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|972|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|974|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|976|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|978|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|97A|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|97C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|97E|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|980|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|982|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|984|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|986|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|988|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|98A|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|98C|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|98E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|990|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|992|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|994|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|996|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|998|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|99A|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|99C|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|99E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9A0|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9A2|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9A4|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9A6|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9A8|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9AA|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9AC|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9AE|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9B0|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|9B2|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|9B4|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|9B6|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|9B8|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9BA|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9BC|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9BE|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9C0|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9C2|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9C4|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9C6|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9C8|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9CA|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9CC|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|9CE|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|9D0|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|9D2|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|9D4|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9D6|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9D8|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9DA|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9DC|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9DE|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9E0|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9E2|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9E4|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9E6|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|9E8|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|9EA|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|9EC|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|9EE|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|9F0|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9F2|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|9F4|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|9F6|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|9F8|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|9FA|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|9FC|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|9FE|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A00|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A02|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A04|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A06|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A08|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A0A|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A0C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A0E|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A10|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A12|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|A14|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|A16|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A18|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A1A|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A1C|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A1E|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A20|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A22|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A24|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A26|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|A28|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|A2A|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A2C|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A2E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A30|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A32|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A34|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A36|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A38|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A3A|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A3C|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|A3E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A40|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A42|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A44|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A46|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A48|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A4A|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A4C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A4E|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A50|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A52|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A54|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A56|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|A58|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|A5A|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A5C|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A5E|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A60|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A62|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A64|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A66|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A68|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A6A|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A6C|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A6E|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A70|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|A72|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|A74|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A76|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|A78|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|A7A|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|A7C|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|A7E|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|A80|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A82|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A84|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A86|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A88|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A8A|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A8C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A8E|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A90|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|A92|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A94|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|A96|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|A98|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|A9A|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|A9C|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|A9E|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AA0|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AA2|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AA4|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AA6|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|AA8|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|AAA|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|AAC|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|AAE|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|AB0|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|AB2|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|AB4|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|AB6|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|AB8|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|ABA|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|ABC|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|ABE|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|AC0|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|AC2|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AC4|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AC6|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AC8|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|ACA|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|ACC|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|ACE|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|AD0|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|AD2|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|AD4|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|AD6|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|AD8|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|ADA|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|ADC|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|ADE|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|AE0|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|AE2|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
+IronManSharedOthers.esp|AE4|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|AE6|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|AE8|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
+IronManSharedOthers.esp|AEA|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AEC|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AEE|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AF0|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AF2|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AF4|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AF6|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AF8|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AFA|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AFC|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|AFE|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|B00|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|B02|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|B04|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|B06|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|B08|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|B0A|Escape from Boston - CheyTac M200 Intervention|SalientPhantom, Zestoflemon|SalientPhantom, Zestoflemon
+IronManSharedOthers.esp|B0C|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B0E|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B10|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B12|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B14|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|B16|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B18|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B1A|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B1C|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B1E|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B20|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B22|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B24|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B26|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B28|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|B2A|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B2C|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B2E|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B30|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B32|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B34|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B36|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B38|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B3A|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B3C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|B3E|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B40|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B42|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B44|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B46|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B48|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B4A|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B4C|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B4E|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B50|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|B52|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B54|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B56|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B58|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B5A|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B5C|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B5E|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B60|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B62|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B64|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|B66|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B68|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B6A|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B6C|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B6E|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B70|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B72|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B74|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B76|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B78|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|B7A|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B7C|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B7E|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B80|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B82|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|B84|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B86|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B88|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B8A|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B8C|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|B8E|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B90|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B92|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B94|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B96|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B98|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B9A|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|B9C|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|B9E|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BA0|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|BA2|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BA4|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BA6|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BA8|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BAA|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BAC|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BAE|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BB0|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BB2|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BB4|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|BB6|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BB8|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BBA|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BBC|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BBE|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|BC0|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BC2|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BC4|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BC6|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BC8|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|BCA|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BCC|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BCE|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BD0|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BD2|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|BD4|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BD6|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BD8|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BDA|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BDC|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
+IronManSharedOthers.esp|BDE|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BE0|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BE2|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BE4|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BE6|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BE8|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BEA|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BEC|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BEE|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BF0|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|BF2|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|BF4|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|BF6|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BF8|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|BFA|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BFC|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|BFE|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C00|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C02|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C04|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C06|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|C08|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C0A|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C0C|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C0E|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C10|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C12|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C14|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|C16|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C18|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C1A|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C1C|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C1E|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C20|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C22|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|C24|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C26|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C28|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C2A|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|C2C|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C2E|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C30|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C32|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C34|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C36|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C38|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
+IronManSharedOthers.esp|C3A|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C3C|Remington ACR|SalientPhantom|SalientPhantom
+IronManSharedOthers.esp|C3E|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C40|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C42|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
+IronManSharedOthers.esp|C44|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C46|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C48|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C4A|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C4C|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C4E|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C50|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C52|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C54|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C56|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C58|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C5A|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C5C|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C5E|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C60|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C62|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C64|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C66|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C68|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C6A|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C6C|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C6E|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C70|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C72|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C74|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C76|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C78|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C7A|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C7C|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C7E|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C80|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C82|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C84|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C86|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C88|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C8A|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C8C|MW II KV Broadside|Alphaccca|Alphaccca
+IronManSharedOthers.esp|C8E|MW - MP5 Submod|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|C90|Cold War - MP5|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|C92|MW - MP5 Submod|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|C94|Cold War - MP5|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|C96|Heckler und Koch - MP5 Complex|FX0x01, F34R, Navaro, luchadordev and others|FX0x01, F34R and others
+IronManSharedOthers.esp|C98|Heckler und Koch - MP5 Complex|FX0x01, F34R, Navaro, luchadordev and others|FX0x01, F34R and others
+IronManSharedOthers.esp|C9A|Cold War - MP5|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|C9C|Cold War - MP5|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|C9E|Heckler und Koch - MP5 Complex|FX0x01, F34R, Navaro, luchadordev and others|FX0x01, F34R and others
+IronManSharedOthers.esp|CA0|Heckler und Koch - MP5 Complex|FX0x01, F34R, Navaro, luchadordev and others|FX0x01, F34R and others
+IronManSharedOthers.esp|CA2|MW - MP5 Submod|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CA4|MW - MP5 Submod|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CA6|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CA8|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CAA|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CAC|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CAE|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CB0|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CB2|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CB4|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CB6|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CB8|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CBA|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CBC|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CBE|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CC0|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CC2|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CC4|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CC6|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CC8|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CCA|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CCC|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CCE|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CD0|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CD2|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CD4|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CD6|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CD8|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CDA|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CDC|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CDE|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CE0|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CE2|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CE4|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+IronManSharedOthers.esp|CE6|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CE8|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CEA|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CEC|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CEE|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CF0|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CF2|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
+IronManSharedOthers.esp|CF4|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding

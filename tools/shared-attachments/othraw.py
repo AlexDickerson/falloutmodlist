@@ -4,7 +4,7 @@ from othgrip import OWNG
 from othanch import OWNK
 RAWD='/tmp/raw/'
 SIGHT=['SG552','AA12','BOZAR','M249','SG550','P90','M82','SV98','FACTOR','NV4','ORIGIN','G3','GHB','KREBS','KV','MALYUK','TAQ','XM29','EBR','ROGUE','FAMAS','AER15','M43','AX50','CS5','L96','XM109','R700','SRS','M1A']
-MUZ={'556':['SG552','BOZAR','M249','SG550','G36CA','AUGCA','MALYUK','X95','XM29','FAMAS','AUGA1','G36C','KREBS','M43'],'308':['G3','CS5','M1A','R700','SCARH','FAL','EBR'],'12':['AA12','ROGUE','ORIGIN','SPAS','M590','R870'],'9':['HKMP5','HKMP5K','MWMP5','CWMP5','UMP']}
+MUZ={'556':['SG552','BOZAR','M249','SG550','G36CA','AUGCA','MALYUK','X95','XM29','FAMAS','AUGA1','G36C','KREBS','M43'],'308':['G3','CS5','M1A','R700','SCARH','FAL','EBR'],'12':['AA12','ROGUE','ORIGIN','SPAS','M590','R870'],'9':['HKMP5','HKMP5K','MWMP5','CWMP5']}
 GRP=['SG552','UMP','HKMP5','X95']
 OWNM_={g:rx for d in OWNM.values() for g,rx in d.items()}; OWNM_['CS5']='Compensator'; OWNM_['ROGUE']='Choke|Breacher'; OWNM_['AA12']='Breacher|Choke'; OWNM_['SPAS']='Full Choke'
 def ownm(g): return [k for k in fits(g,OWNM_[g],'muzz') if where(g,k)][0]

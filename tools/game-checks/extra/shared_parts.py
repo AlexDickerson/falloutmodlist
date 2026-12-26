@@ -6,8 +6,8 @@ tools/shared-attachments write them.
 
 python check.py --file extra/shared_parts.py ...
 
-SHARED_GUNS="MK18.esp" looks only at guns of that plugin, SHARED_LIST="parts", "furniture", "pistols" or
-"ak" at one of the lists. Attaching goes through the game's own script function, so what the workbench lists isn't covered. Whether a
+SHARED_GUNS="MK18.esp" looks only at guns of that plugin, SHARED_LIST="parts", "furniture", "pistols", "ak" or
+"others" at one of the lists. Attaching goes through the game's own script function, so what the workbench lists isn't covered. Whether a
 part looks right on the gun is for pictures.py."""
 import contextlib
 import json
@@ -17,7 +17,7 @@ from pathlib import Path
 from checks import CantTell, Wrong, check
 from session import MENUS
 
-LISTS = {n: json.loads((Path(__file__).parent / f"shared_{n}.json").read_text(encoding="utf-8")) for n in ("parts", "furniture", "pistols", "ak")}
+LISTS = {n: json.loads((Path(__file__).parent / f"shared_{n}.json").read_text(encoding="utf-8")) for n in ("parts", "furniture", "pistols", "ak", "others")}
 ALL = LISTS["parts"]
 only = os.environ.get("SHARED_GUNS")
 GUNS = [g for n, guns in LISTS.items() if os.environ.get("SHARED_LIST") in (None, n) for g in guns if only in (None, g["plugin"])]

@@ -59,7 +59,7 @@ def cobj(k,made=None,edid=None):
             fn=struct.unpack_from('<H',x,8)[0];FNS[fn]+=1
             assert fn in(448,74,47),(fn,p,edid)
             x=x[:12]+m4(p,x[12:16])+x[16:]
-            assert not x[0]&4 and struct.unpack_from('<I',x,24)[0]==0,'cond'
+            assert not x[0]&4 and struct.unpack_from('<I',x,24)[0] in(0,0x14),'cond'   # 0x14: the player, which keeps its number because Fallout4.esm stays first
         elif t not in(b'EDID',b'INTV'): raise Exception((t,edid))
         out+=sub(t,x)
     return raw,f,out

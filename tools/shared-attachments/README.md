@@ -42,9 +42,11 @@ Needed after a change to one of the gun mods or their models, or to a sight, muz
 
 10. After a change to a barrel or muzzle device: `gapar.py N` (0 to 3) and `gaps2.py` measure the space between barrel and device, `gapall.py 1` and `2` do AKs and pistols. The MCW's integral suppressor barrel is a false alarm. `m16pics.py 510` draws the view through the M16's optics, `overcheck.py` compares our overrides with the winners, `dup.py PLUGIN` counts names listed twice on a pistol, `fixpack.py OLD OUT` packs only the models that changed.
 
+11. The other guns (rifles, shotguns, SMGs outside the AR, pistol and AK sets): run after steps 1 to 9, because they reuse those sets' parts. Collect `lists/raw8.txt`. `othhosts.py` names the guns, `othrail.py` and `othanch.py` hold where each rail is, `othmuz.py` where each barrel ends, `othgrip.py` the lower rails. `oth.py` writes the models, then `othplug.py` the plugin. `othverify.py N 4` (0 to 3) puts a part of each kind on every barrel and receiver; the CWMP5's Task Force barrel is 0.9 short, as with its own devices. `othpic.py N 3` and `othsheet.py` draw the views and the fit. `othchecklist.py` and `othpack.py` finish it. Keep `others-ids.json`.
+
 Delete `db.pkl` after replacing a plugin in `slim`. It is a cache, and an old one gives an old build without a warning.
 
 The models belong to the authors of the gun mods. Never put them in this repo.
 
 ## Test in the game
-`game-checks/extra/shared_parts.py` fits every shared part and reloads every shared magazine. `SHARED_LIST=furniture`, `parts`, `pistols` or `ak` runs one list. `game-checks/pictures.py --series` with `pictures.json`, `furniture-pictures.json`, `pistols-pictures.json` or `ak-pictures.json` takes the pictures. `fixes-pictures.json` holds the M16 flat tops and the handguards whose barrels stopped short.
+`game-checks/extra/shared_parts.py` fits every shared part and reloads every shared magazine. `SHARED_LIST=furniture`, `parts`, `pistols`, `ak` or `others` runs one list. `game-checks/pictures.py --series` with `pictures.json`, `furniture-pictures.json`, `pistols-pictures.json`, `ak-pictures.json` or `others-pictures.json` takes the pictures. `fixes-pictures.json` holds the M16 flat tops and the handguards whose barrels stopped short.
