@@ -1,0 +1,154 @@
+#include "Speed.h"
+
+#include <Startup.h>
+
+namespace
+{
+	constexpr std::string_view PLUGIN_FILE{ "IronManBallistics.esp" };
+	constexpr RE::TESFormID    SHARED_ID{ 0xF00 };
+
+	// Projectiles that attachments put on guns of different calibers. Filled once, before any save loads, and only read
+	// after that. Empty means that nothing changes.
+	std::unordered_set<const RE::BGSProjectile*> shared;
+
+	Flight FlightOf(const RE::BGSProjectile& a_projectile)
+	{
+		constexpr auto MISSILE = static_cast<std::uint32_t>(RE::BGSProjectile::BGSProjectileFlags::kMotionMissile);
+		return { (a_projectile.data.flags & MISSILE) != 0, a_projectile.data.speed };
+	}
+
+	float FactorFor(const RE::BGSProjectile* a_fired, const RE::TESAmmo* a_round, const char* a_use)
+	{
+		if (!a_fired || !a_round || !a_round->data.projectile || !shared.contains(a_fired)) {
+			return 1.0f;
+		}
+		const auto  fired = FlightOf(*a_fired);
+		const float factor = SpeedFactor(fired, FlightOf(*a_round->data.projectile));
+
+		// Each pair once, so automatic fire doesn't flood the log.
+		using Logged = std::tuple<std::string_view, RE::TESFormID, RE::TESFormID>;
+		static std::mutex       mutex;
+		static std::set<Logged> logged;
+		const std::scoped_lock  lock{ mutex };
+		if (logged.emplace(a_use, a_fired->GetFormID(), a_round->GetFormID()).second) {
+			REX::INFO("{}: projectile {:08X} with round {:08X} flies at {:.0f} instead of {:.0f}",
+				a_use, a_fired->GetFormID(), a_round->GetFormID(), fired.speed * factor, fired.speed);
+		}
+		return factor;
+	}
+
+	// Projectile::GetWeaponSpeedMult, which is 1 for everything but arrows. The game multiplies the speed by it.
+	struct BulletSpeed
+	{
+		static constexpr std::size_t   SLOT{ 0xD4 };
+		static constexpr std::uint64_t EXPECTED{ 333451 };
+
+		static float Hook(const RE::Projectile* a_bullet)
+		{
+			const auto base = a_bullet->GetObjectReference();
+			return FactorFor(base ? base->As<RE::BGSProjectile>() : nullptr, a_bullet->ammoSource, "bullet");
+		}
+
+		static bool Matches()
+		{
+			const auto slots = reinterpret_cast<const std::uintptr_t*>(RE::MissileProjectile::VTABLE[0].address());
+			return slots[SLOT] == REL::ID(EXPECTED).address();
+		}
+
+		static void Install()
+		{
+			REL::Relocation<std::uintptr_t> vtable{ RE::MissileProjectile::VTABLE[0] };
+			vtable.write_vfunc(SLOT, Hook);
+		}
+	};
+
+	// Where an NPC's aim asks for the speed of its bullet, to lead a moving target and allow for drop. It reads the
+	// record, not the slot above.
+	struct AimSpeed
+	{
+		static constexpr std::uint64_t  AIM_CONTROLLER{ 410093 };
+		static constexpr std::ptrdiff_t CALL{ 0x244 };
+		static constexpr std::uint64_t  TARGET{ 527830 };
+
+		static float Hook(RE::Actor* a_actor, const RE::BGSProjectile* a_projectile, const void* a_weapon)
+		{
+			const float speed = original(a_actor, a_projectile, a_weapon);
+			if (!a_actor) {
+				return speed;
+			}
+			// Thrown weapons sit in another equip index.
+			static const REL::Relocation<const RE::BGSEquipIndex*> gunIndex{ REL::ID(1148511) };
+			return speed * FactorFor(a_projectile, a_actor->GetCurrentAmmo(*gunIndex), "enemy aim");
+		}
+
+		static inline float (*original)(RE::Actor*, const RE::BGSProjectile*, const void*){ nullptr };
+
+		static bool Matches()
+		{
+			const auto   call = REL::ID(AIM_CONTROLLER).address() + CALL;
+			std::int32_t distance = 0;
+			std::memcpy(&distance, reinterpret_cast<const void*>(call + 1), sizeof(distance));
+			return *reinterpret_cast<const std::uint8_t*>(call) == 0xE8 && call + 5 + distance == REL::ID(TARGET).address();
+		}
+
+		static void Install()
+		{
+			original = reinterpret_cast<decltype(original)>(REL::ID(TARGET).address());
+			REL::GetTrampoline().write_call<5>(REL::ID(AIM_CONTROLLER).address() + CALL, Hook);
+		}
+	};
+
+	void Start()
+	{
+		const auto data = RE::TESDataHandler::GetSingleton();
+		const auto list = data ? data->LookupForm<RE::BGSListForm>(SHARED_ID, PLUGIN_FILE) : nullptr;
+		if (!list) {
+			REX::ERROR("{} or its list of shared projectiles is missing, so nothing is changed", PLUGIN_FILE);
+			return;
+		}
+		for (const auto form : list->arrayOfForms) {
+			if (const auto projectile = form ? form->As<RE::BGSProjectile>() : nullptr) {
+				shared.insert(projectile);
+			} else {
+				REX::WARN("an entry of the list of shared projectiles is not a projectile");
+			}
+		}
+		REX::INFO("{} shared projectiles", shared.size());
+	}
+
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		if (static bool started = false;
+			a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data && !std::exchange(started, true)) {
+			Start();
+		}
+	}
+}
+
+// F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
+F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
+{
+	a_info->infoVersion = F4SE::PluginInfo::kVersion;
+	a_info->name = "BulletSpeed";
+	a_info->version = 1;
+	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
+}
+
+F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
+{
+	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
+		return false;
+	}
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 64 });
+	// Both or neither: with only the first, enemies would aim for the old speed.
+	if (!BulletSpeed::Matches() || !AimSpeed::Matches()) {
+		REX::ERROR("this Fallout4.exe is not laid out as expected, or another plugin changed it, so nothing was changed");
+		return true;
+	}
+	BulletSpeed::Install();
+	AimSpeed::Install();
+
+	// Returning false would unload the DLL while the game still calls its hooks.
+	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+	return true;
+}
