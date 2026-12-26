@@ -34,8 +34,10 @@ namespace Draw
 				drawn = false;
 				REX::INFO("health, radiation and action points have our look");
 			}
-			HideChildren(*health);
-			HideChildren(*points);
+			if (!HideChildren(*health) || !HideChildren(*points)) {
+				REX::ERROR("could not hide the game's health and action point bars");
+				return false;
+			}
 
 			Meters::State state;
 			state.health = Meters::Rounded(Number(healthBar, "Percent", 1.0));
@@ -62,7 +64,8 @@ namespace Draw
 				green->shaderFX = counter->shaderFX;
 			}
 			// The rows fade together: the one that is still needed keeps both up.
-			const double alpha = std::max(opaque[0], opaque[1]) * Number(*health, "alpha", 1.0);
+			// The health bar's own alpha doesn't count: the game makes it 0 at full health, when action points can still show.
+			const double alpha = std::max(opaque[0], opaque[1]);
 			for (const auto* name : NAMES) {
 				Value sprite;
 				if (!Child(*health, name, sprite)) {
@@ -89,14 +92,17 @@ namespace Draw
 		static constexpr Meters::Bar HEALTH{ -16.0, 9.0 };
 		static constexpr Meters::Bar POINTS{ 4.0, 6.0 };
 
-		static void HideChildren(Value& a_clip)
+		static bool HideChildren(Value& a_clip)
 		{
 			const auto count = static_cast<int>(Number(a_clip, "numChildren", 0.0));
 			for (int i = 0; i < count; ++i) {
-				if (Value child; a_clip.Invoke("getChildAt", &child, std::array<Value, 1>{ Value(i) }) && child.IsObject()) {
-					child.SetMember("alpha", 0.0);
+				Value child;
+				if (!a_clip.Invoke("getChildAt", &child, std::array<Value, 1>{ Value(i) }) || !child.IsObject()) {
+					return false;
 				}
+				child.SetMember("alpha", 0.0);
 			}
+			return count > 0;
 		}
 
 		bool Add(RE::HUDMenu& a_menu, Value& a_health)

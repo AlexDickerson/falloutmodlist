@@ -14,7 +14,11 @@ namespace Draw
 	inline double Number(const Value& a_object, const char* a_name, double a_default)
 	{
 		Value value;
-		return a_object.GetMember(a_name, &value) && value.IsNumber() ? value.GetNumber() : a_default;
+		if (!a_object.GetMember(a_name, &value)) {
+			return a_default;
+		}
+		// whole numbers, such as numChildren, have types of their own
+		return value.IsNumber() ? value.GetNumber() : value.IsInt() ? value.GetInt() : value.IsUInt() ? value.GetUInt() : a_default;
 	}
 
 	inline bool Visible(const Value& a_object)
