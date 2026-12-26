@@ -1,10 +1,13 @@
 """Writes IronMan_ModCredits.txt: which mod and author each plugin comes from.
 
-python build.py <IronManOutfits.esp> [output file]
+python build.py <IronManOutfits.esp> --parts <IronManShared*.esp> ... --sources <sources.tsv> ... [--out <file>]
 
 Reads modlist/mods.csv, modlist/plugins.csv and extra.csv, and asks the Nexus for each mod's name and author.
+Our shared attachments credit the mod their model was made from: sources.tsv says which model that is, and
+model-folders.csv which plugin's mod ships it.
 Needs no key. The author is what the mod page says, not the author field inside the plugin.
 """
+import argparse
 import csv
 import json
 import re
@@ -103,9 +106,34 @@ def outfit_sources(path):
         yield form & 0xFFFFFF, names[form & 0xFFFFFF], list(dict.fromkeys(sources))
 
 
+def part_sources(paths, tables):
+    """Plugin name, attachment record ID, plugin whose mod its model comes from."""
+    made_from = {}
+    for table in tables:
+        for row in csv.DictReader(open(table, encoding="utf-8"), delimiter="\t"):
+            made_from[row["file"].lower()] = row["made from"].lower()
+    folders = {r["folder"]: r["plugin"].lower() for r in csv.DictReader(open(HERE / "model-folders.csv", encoding="utf-8"))}
+    for path in paths:
+        plugin = esp.Plugin(str(path), path.name)
+        for _, form, flags, offset, size in plugin.records({"OMOD"}):
+            if plugin.key(form)[0] != plugin.name:
+                continue  # a change to another mod's attachment, which keeps that mod's credit
+            subs = dict(esp.subs(plugin.data(flags, offset, size)))
+            model = "meshes/" + subs["MODL"].rstrip(b"\0").decode("cp1252").lower().replace("\\", "/")
+            model = made_from.get(model, model)  # a few parts use a mod's own file
+            fits = [f for f in folders if model.startswith(f)]
+            if not fits:
+                sys.exit(f"{path.name} {form & 0xFFFFFF:X}: add the folder of {model} to model-folders.csv")
+            yield path.name, form & 0xFFFFFF, folders[max(fits, key=len)]
+
+
 def main():
-    outfits = Path(sys.argv[1])
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else OUT
+    parser = argparse.ArgumentParser()
+    parser.add_argument("outfits", type=Path)
+    parser.add_argument("--parts", type=Path, nargs="+", required=True)
+    parser.add_argument("--sources", type=Path, nargs="+", required=True)
+    parser.add_argument("--out", type=Path, default=OUT)
+    args = parser.parse_args()
 
     mods = {r["mod"]: r["nexus_mod_id"] for r in csv.DictReader(open(ROOT / "modlist/mods.csv", encoding="utf-8"))}
     plugins = {}  # lower case name -> (name, mod, Nexus ID)
@@ -131,15 +159,20 @@ def main():
         lines.append(f"{name}|*|{mod}|{author}|{shorten(author)}")
     own = 0
     base = {n.lower() for n in esp.BASE}
-    for form, outfit, sources in outfit_sources(outfits):
+    for form, outfit, sources in outfit_sources(args.outfits):
         makers = [credits[s] for s in sources if s not in base]  # an error here means a mod has no author yet
         if makers:
             mod = ", ".join(dict.fromkeys(m[1] for m in makers))
             author = ", ".join(dict.fromkeys(m[2] for m in makers))
             lines.append(f"IronManOutfits.esp|{form:X}|{mod}|{author}|{shorten(author)}")
             own += 1
-    out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    print(f"{len(credits)} plugins, {own} outfits")
+    parts = 0
+    for name, form, source in part_sources(args.parts, args.sources):
+        _, mod, author = credits[source]
+        lines.append(f"{name}|{form:X}|{mod}|{author}|{shorten(author)}")
+        parts += 1
+    args.out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print(f"{len(credits)} plugins, {own} outfits, {parts} attachments")
     print("No Nexus mod, so no credit:", "; ".join(without))
 
 
