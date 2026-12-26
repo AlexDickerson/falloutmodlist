@@ -20,6 +20,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import threading
 import sys
 import time
 from datetime import datetime
@@ -68,9 +69,24 @@ def patiently(action, sleep=time.sleep):
     return action()
 
 
+held = threading.local()
+
+
 @contextlib.contextmanager
 def locked(path):
     """One program at a time. Windows lets go by itself when a program dies."""
+    if getattr(held, "here", False):
+        raise Trouble("this program holds the lock already and would wait for itself: don't call the slot tool inside `with slots.state()`")
+    held.here = True
+    try:
+        with only_one(path):
+            yield
+    finally:
+        held.here = False
+
+
+@contextlib.contextmanager
+def only_one(path):
     with open(path, "a+b") as f:
         if os.name == "nt":
             import msvcrt
@@ -268,7 +284,7 @@ class Slots:
     def status(self):
         with self.state() as (s, processes):
             taken = {n: c for c in s["claims"].values() for n in c["slots"]}
-            return {
+            found = {
                 "free_slots": 0 if self.obstacle(s, processes, 1, False)[0] else self.c["slots"] - len(taken.keys() | {int(n) for n in s["games"]}),
                 "why_not": self.obstacle(s, processes, 1, False)[0],
                 "claims": [{"claim": k, **c, "until": datetime.fromtimestamp(c["until"]).strftime("%H:%M"),
@@ -276,9 +292,9 @@ class Slots:
                 "test_profile_behind": s["unsynced"],
                 "copies_running": sorted(map(int, s["games"])),
                 "open_by_someone_else": self.others(s, processes),
-                "free_memory_mb": self.pc.free_memory(),
-                "graphics": self.pc.graphics(),
             }
+        # Not under the lock, because the driver can take its time to answer.
+        return {**found, "free_memory_mb": self.pc.free_memory(), "graphics": self.pc.graphics()}
 
     def installed(self):
         """MD5s of the test profile's lists and of every plugin and DLL in it. Two results compare only if these match."""

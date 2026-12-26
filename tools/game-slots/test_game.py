@@ -460,3 +460,11 @@ def test_a_file_that_windows_holds_for_a_moment():
         raise PermissionError
     with pytest.raises(PermissionError):
         patiently(never, lambda _: None)
+
+
+def test_waiting_for_oneself_is_refused_at_once(world):
+    name, _ = world.slots.claim("A", "x")
+    with pytest.raises(Trouble, match="wait for itself"):
+        with world.slots.state():
+            world.slots.renew(name, 5)
+    world.slots.renew(name, 5)
