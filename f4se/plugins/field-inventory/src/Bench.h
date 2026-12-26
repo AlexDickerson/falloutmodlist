@@ -1,12 +1,14 @@
 #pragma once
 
+#include <string_view>
+
 namespace PRISMA_UI_API
 {
 	class IVPrismaUI11;
 }
 
-// Our own page for the weapon workbench. The game's menu keeps running underneath, hidden, and keeps every rule: which
-// parts fit, what they need, taking the materials and changing the gun. The page only shows its lists and passes the
+// Our own page for the workbenches and crafting stations. The game's menu keeps running underneath, hidden, and keeps every rule: which
+// parts fit, what they need, taking the materials and changing the item. The page only shows its lists and passes the
 // choices on. Main thread only.
 namespace Bench
 {
@@ -18,7 +20,6 @@ namespace Bench
 	// Every frame, from the player's update.
 	void Update();
 
-	// The game's menu of a workbench opened or closed.
-	void MenuOpened();
-	void MenuClosed();
+	// A menu of the game opened or closed. Others than those of the stations are ignored.
+	void MenuChanged(std::string_view a_menu, bool a_opening);
 }

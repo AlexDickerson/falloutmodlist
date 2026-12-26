@@ -242,7 +242,8 @@ namespace Attachments
 			Number{ "Weight", Property::kWeight, false, 1.0, "", [](const RE::TESObjectWEAP::InstanceData& a_data) { return static_cast<double>(a_data.weight); } },
 		};
 
-		double Compute(const RE::TESObjectWEAP& a_gun, const Number& a_number, const std::vector<const Mod*>& a_parts)
+		// What the parts make of a number the item starts with. Numbers for one kind of damage name that kind in a_form.
+		double Apply(double a_base, std::uint32_t a_property, bool a_whole, const std::vector<const Mod*>& a_parts, const RE::TESForm* a_form = nullptr)
 		{
 			using Change = AttachRules::Change;
 			std::vector<Change> changes;
@@ -251,20 +252,27 @@ namespace Attachments
 				mod->Container::GetData(&data);
 				for (std::uint32_t i = 0; data.propertyMods && i < data.propertyModCount; ++i) {
 					const auto& change = data.propertyMods[i];
-					if (change.target != static_cast<std::uint32_t>(a_number.property)) {
+					if (change.target != a_property || (a_form && change.data.fv.formID != a_form->GetFormID())) {
 						continue;
 					}
 					const bool isFloat = change.type == RE::BGSMod::Property::TYPE::kFloat;
 					const auto op = change.op == RE::BGSMod::Property::OP::kSet ? Change::Op::kSet :
 					                change.op == RE::BGSMod::Property::OP::kMul ? Change::Op::kMultiply :
 					                                                              Change::Op::kAdd;
-					changes.push_back({ op, isFloat ? static_cast<double>(change.data.mm.min.f) : static_cast<double>(change.data.mm.min.i), mod->priority });
+					const auto value = a_form ? static_cast<double>(change.data.fv.value) : isFloat ? static_cast<double>(change.data.mm.min.f) : static_cast<double>(change.data.mm.min.i);
+					changes.push_back({ op, value, mod->priority });
 				}
 			}
-			return AttachRules::Apply(a_number.read(a_gun.weaponData), std::move(changes), a_number.whole);
+			return AttachRules::Apply(a_base, std::move(changes), a_whole);
 		}
 
-		std::string Changes(const RE::TESObjectWEAP& a_gun, const RE::TESObjectWEAP::InstanceData* a_instance, const std::vector<Installed>& a_parts, const Mod* a_old, const Mod& a_new)
+		double Compute(const RE::TESObjectWEAP& a_gun, const Number& a_number, const std::vector<const Mod*>& a_parts)
+		{
+			return Apply(a_number.read(a_gun.weaponData), static_cast<std::uint32_t>(a_number.property), a_number.whole, a_parts);
+		}
+
+		// The parts before and after a_new has taken the place of a_old.
+		std::pair<std::vector<const Mod*>, std::vector<const Mod*>> Swap(const std::vector<Installed>& a_parts, const Mod* a_old, const Mod& a_new)
 		{
 			std::vector<const Mod*> before, after{ &a_new };
 			for (const auto& part : a_parts) {
@@ -273,16 +281,83 @@ namespace Attachments
 					after.push_back(part.mod);
 				}
 			}
+			return { before, after };
+		}
+
+		void AppendChange(std::string& a_out, const char* a_label, double a_change, const char* a_unit)
+		{
+			const double change = std::round(a_change * 10.0) / 10.0;
+			if (change != 0.0) {
+				a_out += std::format("{}[{},\"{}{:g}{}\"]", a_out.empty() ? "" : ",", JsonText(a_label), change > 0 ? "+" : "", change, a_unit);
+			}
+		}
+
+		// Another plugin or the item's own template may change a number as well. Then say nothing rather than something wrong.
+		bool Explains(double a_computed, double a_real) { return std::abs(a_computed - a_real) <= std::max(0.6, std::abs(a_computed) * 0.01); }
+
+		const RE::TESForm* EnergyDamage()
+		{
+			static const RE::TESForm* found = [] {
+				const RE::TESForm* out = nullptr;
+				const auto         stats = RE::ActorValue::GetSingleton();
+				const auto         data = RE::TESDataHandler::GetSingleton();
+				if (stats && data) {
+					for (const auto type : data->GetFormArray<RE::BGSDamageType>()) {
+						if (type && type->data.resistance == stats->energyResistance) {
+							out = type;
+							break;
+						}
+					}
+				}
+				return out;
+			}();
+			return found;
+		}
+
+		double Against(const RE::TESObjectARMO::InstanceData& a_data, const RE::TESForm* a_type)
+		{
+			if (a_data.damageTypes) {
+				for (const auto& entry : *a_data.damageTypes) {
+					if (entry.first == a_type) {
+						return entry.second.i;
+					}
+				}
+			}
+			return 0.0;
+		}
+
+		std::string Changes(const RE::TESObjectARMO& a_armor, const RE::TESObjectARMO::InstanceData* a_instance, const std::vector<Installed>& a_parts, const Mod* a_old, const Mod& a_new)
+		{
+			using Target = RE::BGSMod::Property::ARMOR;
+			std::string out;
+			if (!a_instance) {
+				return out;
+			}
+			const auto [before, after] = Swap(a_parts, a_old, a_new);
+			const auto add = [&](const char* a_label, Target a_target, bool a_whole, double a_base, double a_real, const RE::TESForm* a_form = nullptr) {
+				const auto   target = static_cast<std::uint32_t>(a_target);
+				const double now = Apply(a_base, target, a_whole, before, a_form);
+				if (Explains(now, a_real)) {
+					AppendChange(out, a_label, Apply(a_base, target, a_whole, after, a_form) - now, "");
+				}
+			};
+			const auto& base = a_armor.armorData;
+			add("Damage Threshold", Target::kRating, true, base.rating, a_instance->rating);
+			if (const auto energy = EnergyDamage()) {
+				add("Energy Threshold", Target::kDamageTypes, true, Against(base, energy), Against(*a_instance, energy), energy);
+			}
+			add("Weight", Target::kWeight, false, base.weight, a_instance->weight);
+			return out;
+		}
+
+		std::string Changes(const RE::TESObjectWEAP& a_gun, const RE::TESObjectWEAP::InstanceData* a_instance, const std::vector<Installed>& a_parts, const Mod* a_old, const Mod& a_new)
+		{
+			const auto [before, after] = Swap(a_parts, a_old, a_new);
 			std::string out;
 			for (const auto& number : NUMBERS) {
 				const double now = Compute(a_gun, number, before);
-				// Another plugin or the gun's own template may change it as well. Then say nothing rather than something wrong.
-				if (!a_instance || std::abs(now - number.read(*a_instance)) > std::max(0.6, std::abs(now) * 0.01)) {
-					continue;
-				}
-				const double change = std::round((Compute(a_gun, number, after) - now) * number.scale * 10.0) / 10.0;
-				if (change != 0.0) {
-					out += std::format("{}[{},\"{}{:g}{}\"]", out.empty() ? "" : ",", JsonText(number.label), change > 0 ? "+" : "", change, number.unit);
+				if (a_instance && Explains(now, number.read(*a_instance))) {
+					AppendChange(out, number.label, (Compute(a_gun, number, after) - now) * number.scale, number.unit);
 				}
 			}
 			return out;
@@ -446,7 +521,7 @@ namespace Attachments
 		return points;
 	}
 
-	std::string Changes(const RE::TESObjectWEAP& a_gun, const RE::BGSInventoryItem& a_item, std::uint32_t a_stackID, const Mod& a_new)
+	std::string Changes(const RE::BGSInventoryItem& a_item, std::uint32_t a_stackID, const Mod& a_new)
 	{
 		auto stack = a_item.stackData.get();
 		for (std::uint32_t i = 0; stack && i < a_stackID; ++i) {
@@ -457,7 +532,15 @@ namespace Attachments
 		}
 		const auto parts = InstalledParts(stack->extra.get());
 		const auto old = std::ranges::find_if(parts, [&](const Installed& a_part) { return a_part.mod->attachPoint.keywordIndex == a_new.attachPoint.keywordIndex; });
-		return Changes(a_gun, static_cast<const RE::TESObjectWEAP::InstanceData*>(a_item.GetInstanceData(a_stackID)), parts, old != parts.end() ? old->mod : nullptr, a_new);
+		const auto oldMod = old != parts.end() ? old->mod : nullptr;
+		const auto instance = a_item.GetInstanceData(a_stackID);
+		if (const auto gun = a_item.object ? a_item.object->As<RE::TESObjectWEAP>() : nullptr) {
+			return Changes(*gun, static_cast<const RE::TESObjectWEAP::InstanceData*>(instance), parts, oldMod, a_new);
+		}
+		if (const auto armor = a_item.object ? a_item.object->As<RE::TESObjectARMO>() : nullptr) {
+			return Changes(*armor, static_cast<const RE::TESObjectARMO::InstanceData*>(instance), parts, oldMod, a_new);
+		}
+		return {};
 	}
 
 	Result Fit(RE::PlayerCharacter& a_player, RE::TESObjectWEAP& a_gun, const Stack& a_stack, std::uint32_t a_point, std::uint32_t a_part)

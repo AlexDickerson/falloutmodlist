@@ -1723,9 +1723,7 @@ namespace
 				F4SE::GetTaskInterface()->AddTask(PipboyKey::LoadSettings);
 				F4SE::GetTaskInterface()->AddTask(WeaponKeys::LoadSettings);
 			}
-			if (a_event.menuName == std::string_view{ "ExamineMenu" }) {
-				a_event.opening ? Bench::MenuOpened() : Bench::MenuClosed();
-			}
+			Bench::MenuChanged(a_event.menuName.c_str(), a_event.opening);
 			if (a_event.opening && a_event.menuName == std::string_view{ "PipboyMenu" }) {
 				PipboyKey::Opened();
 			}

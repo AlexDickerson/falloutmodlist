@@ -238,13 +238,30 @@ namespace Items
 		auto out = std::format("\"name\":{},\"id\":\"{:08X}\",\"kind\":\"{}\",\"count\":{},\"weight\":{},\"value\":{},\"equipped\":{},\"quest\":{}",
 			JsonText(name), a_item.object->GetFormID(), Kind(*a_item.object), a_stack.GetCount(),
 			RE::TESWeightForm::GetFormWeight(a_item.object, instance), a_item.GetInventoryValue(a_stackID, true), a_stack.IsEquipped(), a_item.IsQuestObject(a_stackID));
-		if (const auto credit = credits ? authors.Find(a_item.object->GetFormID()) : nullptr) {
-			out += std::format(",\"mod\":{},\"author\":{}", JsonText(credit->mod), JsonText(credit->author));
-		}
+		AppendCredit(out, *a_item.object);
 		AppendStats(out, *a_item.object, instance);
 		out += std::format(",\"extra\":[{}]", ExtraRows(*a_item.object, instance));
 		AppendParts(out, *a_item.object, instance, a_stack.extra.get(), player);
 		return out;
+	}
+
+	std::string Writer::Describe(RE::TESBoundObject& a_object) const
+	{
+		auto out = std::format("\"name\":{},\"id\":\"{:08X}\",\"kind\":\"{}\",\"count\":0,\"weight\":{},\"value\":{},\"equipped\":false,\"quest\":false",
+			JsonText(RE::TESFullName::GetFullName(a_object)), a_object.GetFormID(), Kind(a_object),
+			RE::TESWeightForm::GetFormWeight(&a_object, nullptr), RE::TESValueForm::GetFormValue(&a_object, nullptr));
+		AppendCredit(out, a_object);
+		AppendStats(out, a_object, nullptr);
+		out += std::format(",\"extra\":[{}]", ExtraRows(a_object, nullptr));
+		AppendParts(out, a_object, nullptr, nullptr, player);
+		return out;
+	}
+
+	void Writer::AppendCredit(std::string& a_json, const RE::TESBoundObject& a_object) const
+	{
+		if (const auto credit = credits ? authors.Find(a_object.GetFormID()) : nullptr) {
+			a_json += std::format(",\"mod\":{},\"author\":{}", JsonText(credit->mod), JsonText(credit->author));
+		}
 	}
 
 	std::string AidEffects(std::span<const Row> a_rows, RE::PlayerCharacter& a_player)
