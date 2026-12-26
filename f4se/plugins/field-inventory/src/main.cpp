@@ -1173,6 +1173,7 @@ namespace
 	}
 
 	std::string GamePath(std::string_view a_folder, std::string a_path);
+	std::vector<std::uint8_t> ReadGameFile(const std::string& a_path);
 	void        Close();
 
 	// Runs one of the commands that the game has for the phone app, right here. They differ in their last members.
