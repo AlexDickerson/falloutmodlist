@@ -29,6 +29,9 @@ WANT = {
     "MGEF": {"DATA"},
     "HAZD": {"DNAM"},
     "LVLI": {"LVLF", "LVLD", "LVLM", "LVLG", "LVLO"},
+    "OMOD": {"DATA"},
+    "CONT": {"CNTO", "DATA"},
+    "FACT": {"VENC", "VENV", "VEND"},
     "COBJ": {"FVPA", "CNAM", "BNAM", "INTV"},
 }
 
