@@ -1,0 +1,352 @@
+[
+ {
+  "type": "OMOD",
+  "plugin": "WZXM4.esp",
+  "id": "00029B",
+  "name": "White Rabbit Barrel",
+  "old": "[MASTERCRAFT] White Rabbit Barrel "
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - Springfield M14.esp",
+  "id": "000153",
+  "name": "AN/PEQ-2 Laser",
+  "old": "[Top Rail] L3 AN/PEQ-2"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "IronManSharedParts.esp",
+  "id": "000966",
+  "name": "OKP-7 Reflex Sight",
+  "old": "[Sights] OKP-7"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "MWR_M4A1.esp",
+  "id": "0000A8",
+  "name": "Standard Grip",
+  "old": "[Pistol Grip] Standard"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "[COD]SIG-Family.esp",
+  "id": "0000DD",
+  "name": "Compensator",
+  "old": "[Muzzle] Compensator"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "MP443.esp",
+  "id": "000015",
+  "name": "Laser Off",
+  "old": "[Lower Rail] Laser Sight: OFF"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - Springfield M14.esp",
+  "id": "000001",
+  "name": "20-Round M1A Magazine",
+  "old": "[Mag] M1A 20 Round Magazine"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "AlphacccaMike14.esp",
+  "id": "0008CE",
+  "name": "Lonewolf Reflex Sight",
+  "old": "SZ Lonewolf Optic"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "EFBWatchman.esp",
+  "id": "00017E",
+  "name": "None",
+  "old": "[Mount] None"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "006B7E",
+  "name": "Tritium Sights (Red)",
+  "old": "Sight - Tritium Sights [Red]"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "IronManSharedParts.esp",
+  "id": "000B2E",
+  "name": "30-Round L5 Magazine",
+  "old": "[Mag] Lancer Systems L5 30rnd Magazine"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "MP7A2.esp",
+  "id": "00005E",
+  "name": "Laser On",
+  "old": "[Rail Right] Laser Sight: ON"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - MSBS Grot B.esp",
+  "id": "000232",
+  "name": "Reticle: Circle Cross",
+  "old": "[Reticle] Circle Cross"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "IronManSharedPistols.esp",
+  "id": "00087C",
+  "name": "GI Mini Reflex Sight",
+  "old": "[Sights] G.I. Mini Reflex"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Remington700.esp",
+  "id": "0000DA",
+  "name": "None",
+  "old": "[Rail Mount] None"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "001EE7",
+  "name": "Skeletal Stock",
+  "old": "Stock - Skeletal Stock"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Skb_RiflesRebirth.esp",
+  "id": "0002F7",
+  "name": "6x Scope",
+  "old": "x6 Scope"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - Springfield M14.esp",
+  "id": "00001C",
+  "name": "None",
+  "old": "[Foregrip] None"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "[COD]BO6_aeasy.esp",
+  "id": "0000F9",
+  "name": "3x Scope",
+  "old": "[Sights] Willis 3X"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - KAC SR-25.esp",
+  "id": "00009B",
+  "name": "Prolonged Flash Hider",
+  "old": "[Muzzle] HK Prolonged Flash Hider"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "IW_NV4.esp",
+  "id": "000096",
+  "name": "FMJ Rounds",
+  "old": "[Attachment] FMJ"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "G36Complex.esp",
+  "id": "0000EC",
+  "name": "T-1 M3 Reflex Sight with Rail",
+  "old": "[Sight] Aimpoint T-1 M3 /w KAC"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - FN SCAR-L.esp",
+  "id": "000253",
+  "name": "G10 MiniDot 1.5 Slot Rail Cover",
+  "old": "[Right Rail Cover] G10 MiniDot 1.5 Slot - FDE"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "IronManSharedPistols.esp",
+  "id": "0009A2",
+  "name": "DeltaPoint Reflex Sight",
+  "old": "Leupold DeltaPoint"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "EFBWatchman.esp",
+  "id": "000208",
+  "name": "BGV-MK46K Foregrip",
+  "old": "[Foregrip] TangoDown BGV-MK46K - Black"
+ },
+ {
+  "type": "MISC",
+  "plugin": "AQUILA.esp",
+  "id": "000825",
+  "name": "Scope (6x Night Vision)",
+  "old": "AQUILA: optical sight (6X NV)"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CW127MMSMG.esp",
+  "id": "000DAE",
+  "name": "SIG Sauer 12.7mm SMG Recoil Compensating Stock",
+  "old": "12.7mm SMG Recoil Stock"
+ },
+ {
+  "type": "MISC",
+  "plugin": "T6M_XM29-OICW.esp",
+  "id": "00007D",
+  "name": "Quick Eject Small Magazine",
+  "old": "Objective Rifle Small Quick Eject Magazine (5.56mm)"
+ },
+ {
+  "type": "MISC",
+  "plugin": "T6M_Whalegun.esp",
+  "id": "000D86",
+  "name": "Short Barrel",
+  "old": "Anti-Tank Rifle Short Barrel (Gay)"
+ },
+ {
+  "type": "MISC",
+  "plugin": "MP443.esp",
+  "id": "00006D",
+  "name": "MP-443 Grach UM3 Mount",
+  "old": "[MP-443 Grach] Mount UM3"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "005F6D",
+  "name": "M1911 Comfort Grip",
+  "old": "Grip - Comfort"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "018877",
+  "name": "M249 SAW 30-Round 5.56x45mm Magazine",
+  "old": "Magazine - 5.56x45mm Magazine [30rnd]"
+ },
+ {
+  "type": "MISC",
+  "plugin": "22Pack.esp",
+  "id": "000052",
+  "name": "Ruger MK III Silver Finish",
+  "old": ".22 Pistol Silver"
+ },
+ {
+  "type": "MISC",
+  "plugin": "22Pack.esp",
+  "id": "000FF2",
+  "name": "Ruger MK III Comfort Composite Grip",
+  "old": ".22 Pistol Comfort Composite Grip"
+ },
+ {
+  "type": "MISC",
+  "plugin": "DakBAR.esp",
+  "id": "0000A1",
+  "name": "M1918 BAR Heat Shield",
+  "old": "Automatic Rifle Heat Shield"
+ },
+ {
+  "type": "MISC",
+  "plugin": "DakFAL.esp",
+  "id": "00008B",
+  "name": "FN FAL Marksman's Stock",
+  "old": "Infantry Battle Rifle Marksman Stock"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWM82.esp",
+  "id": "000A05",
+  "name": "Barret M82A1 Medium Night Vision Scope",
+  "old": "Marine Anti-Materiel Rifle Medium Night Vision Scope"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWMakeshiftScoutRifle.esp",
+  "id": "000F5B",
+  "name": "Handmade Scout Rifle Marksman Barrel (Ghillie)",
+  "old": "Makeshift Scout Rifle Marksman Barrel (Ghillie)"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Escape from Boston - FN SCAR-L.esp",
+  "id": "000205",
+  "name": "FN MK16 30-Round Polymer Magazine",
+  "old": "[MK16] Magazine - Magpul PMAG 30 Rnd (FDE)"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Escape from Boston - KAC SR-25.esp",
+  "id": "0000BC",
+  "name": "SR-25 Defiance DS150 Stock",
+  "old": "[SR-25] Stock - KRISS Defiance DS150 (FDE)"
+ },
+ {
+  "type": "MISC",
+  "plugin": "D50AE.esp",
+  "id": "0008FC",
+  "name": "Deagle .50 AE Ammo: Armor Piercing Ammo",
+  "old": "[D50AE] Armor Piercing Ammo"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Sidearms of the Wasteland.esp",
+  "id": "000048",
+  "name": "Colt 7520 6520 Grip",
+  "old": "Colt 6520 Grip"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Tactical ACR.esp",
+  "id": "000124",
+  "name": "ACR AN/PEQ-15 Laser",
+  "old": "[ACR] L3 Insight AN/PEQ-15 FDE - Right"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Dak20mm.esp",
+  "id": "00007E",
+  "name": "PTRD-41 Short Barrel",
+  "old": "Anti Power Armor Rifle Short Barrel"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWRaffica.esp",
+  "id": "0004D1",
+  "name": "Beretta 93R Standard Barrel",
+  "old": "Burst Pistol Standard Barrel"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWWA2000.esp",
+  "id": "000056",
+  "name": "Bullbup Sniper Rifle Holographic Sight",
+  "old": "Bullbup Sniper Rifle Holo Sight"
+ },
+ {
+  "type": "MISC",
+  "plugin": "HK_UMP.esp",
+  "id": "000FB3",
+  "name": "HK UMP Osprey Suppressor",
+  "old": "[UMP] Suppressor Osprey"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Escape from Boston - FN SCAR-L.esp",
+  "id": "00052D",
+  "name": "MK16 Suregrip",
+  "old": "[MK16] Pistol Grip - ERGO Suregrip (Black)"
+ },
+ {
+  "type": "MISC",
+  "plugin": "[COD]BO6_aeasy.esp",
+  "id": "0000E0",
+  "name": "AEK-973 ACCU-Spot Reflex Sight",
+  "old": "[Sights] T10_Reflex05"
+ },
+ {
+  "type": "MISC",
+  "plugin": "G11.esp",
+  "id": "000837",
+  "name": "HK G11 2x",
+  "old": "G11 K2 Default Zoom 2x"
+ }
+]

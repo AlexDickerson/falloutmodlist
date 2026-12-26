@@ -1,0 +1,32 @@
+# Attachment names (IronManAttachmentNames.esp)
+
+One naming scheme for every weapon mod and its loose item, without `[part type]` labels and without maker names. The plugin holds the winning record of each renamed part and item with only its name changed.
+
+## Scheme
+`[length or round count] [model] kind (variant)`, as the base game does it: `30-Round M3 Polymer Magazine`, `EXPS3 Holographic Sight with G33`, `16.3" Rapid Fire Barrel`, `Laser On (Beam)`, `None`.
+
+- Model names such as ACOG or EXPS3 stay, because they tell parts apart. Maker names go.
+- Colors go, unless nothing else differs. Mounts are `(Rail Mount)`, `(Gas Tube Mount)`, `(Side Mount)`, `(Riser)` and `(See-Through)`.
+- Parts of one gun that only the maker told apart get a real difference from `plain.tsv`, else `(Type 1)`, `(Type 2)`, with the same number for a maker everywhere.
+- Loose items are `<gun> <part>`, receivers `<gun> Receiver - Semi`. An item that several guns share has no gun name.
+- Base game names stay, apart from `Mag` and `Rd`.
+
+## Rules other plugins count on
+- No name starts with a bracket: FallUI reads that as an icon tag.
+- An empty place is `None` or starts with `No ` or `Without `. On points whose ID ends in `accessory`, lights, lasers, bipods and foregrips keep that word. Field Inventory reads both, and needs 0.10.0 or newer, which doesn't use the labels.
+
+## Rebuild
+Needed after any plugin that changes a weapon mod or its loose item, because this one carries copies of those records: AttachmentBalance, IronManWeaponNames, IronManAttachments, IronManSights, the IronManShared plugins or a gun mod. It loads after all of them.
+
+1. Set up `/root/w` as in [attachment-pass](../attachment-pass) (`slim`, `str`, `pass`), delete `pass/db.pkl`, and put this folder at `/root/w/names`.
+2. `python3 names.py` works out the names, `python3 build.py` writes the plugin, and `python3 check.py` compares it with the records it copies. The check must say `problems 0`.
+3. `python3 brands.py` and `python3 sheet.py` write the tables: brands, products, and every part's old and new name.
+4. `python3 sample.py` writes the list for the game check `extra/attachment_names.py`.
+
+It needs 239 of at most 253 masters. Split it by record type if it outgrows that.
+
+## Files
+- `brands.tsv`: every maker, where it comes from and the pattern that finds it. The last column is for the in-universe brand to put in its place; `norm.py` reads it but nothing uses it yet.
+- `overrides.tsv`, `fixes.tsv`, `plain.tsv`: names set by hand, corrections by pattern, and what to call parts that lost their only name.
+- `norm.py`, `t1.py`: turn one old name into a new one. `record.py`: copies records.
+- `muzzle.py`: what each muzzle and barrel part is, for the gun sounds.

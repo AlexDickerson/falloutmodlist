@@ -1,0 +1,30 @@
+# kind	original name	new name
+*	[Sights] Solozero NVG Enhanced	Enhanced Night Vision Sight
+*	Flashlight - Left Rail	Flashlight (Left)
+*	Flashlight - Right Rail	Flashlight (Right)
+*	[Left Rail LS] No Beam + Dot	Laser On (Dot, No Beam)
+*	[Right Rail LS] No Beam + Dot	Laser On (Dot, No Beam)
+*	[Top Rail LS] No Beam + Dot	Laser On (Dot, No Beam)
+*	[Left Rail LS] OFF	Laser Off
+*	[Right Rail LS] OFF	Laser Off
+*	[Top Rail LS] OFF	Laser Off
+*	[Left Rail LS] Only Beam	Laser On (Beam)
+*	[Right Rail LS] Only Beam	Laser On (Beam)
+*	[Top Rail LS] Only Beam	Laser On (Beam)
+*	[Left Rail LS] Only Dot	Laser On (Dot)
+*	[Right Rail LS] Only Dot	Laser On (Dot)
+*	[Top Rail LS] Only Dot	Laser On (Dot)
+*	[Rail Upper] Non	None
+*	Empty lower rail	None
+*	[Front Rails] On	Front Rails
+*	[Sight] EOTech EXPS-3 ( (Magnifier ON)	EXPS3 Holographic Sight (Magnifier On)
+*	[Sight] EOTech EXPS-3 (Magnifier OFF)	EXPS3 Holographic Sight (Magnifier Off)
+*	[Attachment] Reflex	Reflex Sight
+*	[Rail] VLK LZR 7MM	LZR 7mW Laser
+*	Folded MBUS Irons Sights Removed	Folded Backup Sights Removed
+*	[Bipod] Magpul Active	Bipod (Active)
+*	[Bipod] Magpul Inactive	Bipod (Inactive)
+*	Double-Action	Double-Action Frame
+*	Single-Action	Single-Action Frame
+*	Tactical Attachment - Attachment	Tactical Attachment
+*	[Stock] Kastov-Rama	Rama Stock

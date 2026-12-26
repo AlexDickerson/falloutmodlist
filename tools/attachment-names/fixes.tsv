@@ -1,0 +1,84 @@
+# regex on the new name	replacement	regex on the old name (optional)
+^(?:Off|On) \w[\w ]*$	Flashlight \g<0>	^\[(?:Flashlight|LAM)\].*\b(?:on|off)$
+^Flashlight (Off|On) .*$	Flashlight \1	
+^(Off|On) (?:Sight|Laser)$	Laser \1	
+^(Off|On) (Bipod|Iron Sights)$	\2 \1	
+^On Side Flashlight$	Side Flashlight	
+^Only (Beam|Dot) Laser$	Laser On (\1)	
+^Only Laser$	Laser Only	
+^Spot Off Laser$	Spot Off	
+^Non (?:Foregrip|Laser|Mount|Sight)$	None	
+^Remove Grip$	No Grip	
+^Target Detection (Off|on) Sight$	Target Detection \1	
+^Target Detection on$	Target Detection On	
+^(Front |Rear )?Position (-?\d) Sight$	\1Sight Position \2	
+^Setting (.*) Scope$	Scope Setting: \1	
+Night Vision\+Recon	Night Vision and Recon	
+\((.*)\bON\)	(\1On)	
+\((.*)\bon\)	(\1On)	
+(EXPS3|G33|T-1)"	\1	
+\bEXPS 3\b	EXPS3	
+-Round " 	-Round 	
+\bCompM4s\b	CompM4S	
+\bM(300|600)([cv])\b	M\1C	M?300c
+\bX400U\.	X400U	
+\bAccupower\b	AccuPower	
+\bPRO\b	Pro	Romeo|Aimpoint
+\bDownRange\b	Downrange	
+\bBlackOut\b	Blackout	
+\bWARCOMP\b|\bWarcomp\b	WarComp	
+\bSopmod\b	SOPMOD	
+\bLEVELER\b	Leveler	
+\bRAILED\b	Railed	
+\bREAP-IR\b|\bReap-IR\b	REAP-IR	
+\bIR Hunter\b	IR-Hunter	
+\bPrismatech\b	PrismaTech	
+(?<!Romeo )(?<![A-Z\d-])(\d+(?:\.\d+)?)X\b	\1x	
+^\*	 	
+^ON Laser	Laser On	
+(\d)X(?=\d)	\1x	
+\bGLR16S\b	GLR-16-S	
+\bAR15/M4\b	AR-15/M4	
+\b762-SDN-6\b	762 SDN-6	
+\bSOCOM-556[ -]RC2\b	SOCOM556-RC2	
+\bAccelerator Break Muzzle Brake\b	Accelerator Muzzle Brake	
+^(Electrified )?Accelerator Compensator$	\1Accelerator	
+^(.*(?:Oscillator|Transformer|Supercharger|MFC2?|MFC2 Extended)) Magazine$	\1	
+^(FMJ|Hollow Point) Foregrip$	\1 Rounds	
+^Explosive Ammo Barrel$	Explosive Ammo	
+^(Heat Sink|Extended Tube|Lantern) Laser$	\1	
+^(.*Slide) Barrel$	\1	
+^(Advanced |Improved )?Splitter Barrel$	\1Splitter	
+^Splitter Improved Barrel$	Improved Splitter	
+^(Accelerator|Targeting|Carbine) Improved Barrel$	Improved \1 Barrel	
+^(Plasma Condenser|Magneto Modification) Barrel$	\1	
+^Bag (Large|Medium|Small) Stock$	\1 Stock Bag	
+^(Improvised Cheek Pad|.*Wrap|.*Tape|Straps) (?:Stock|Grip)$	\1	
+^Rail Full Sight$	Full Rail	
+^Rail Mover Sight$	Rail Mover	
+^RDS Reflex Sight with Magnifier with Rail$	RDS Reflex Sight with Magnifier and Rail	
+^(\w[\d.]*x\d+(?:mm)?) (\d+-Round)	\2 \1	
+^30-Round Gen 2 PM Magazine$	30-Round Gen II Polymer Magazine	
+^30-Round Gen M3 with Polymer Magazine$	30-Round M3 Windowed Polymer Magazine	
+^Polymer Magazine with 30-Round$	30-Round Windowed Polymer Magazine	
+^PMag40 Magazine$	40-Round Polymer Magazine	
+^(\d+) Shell\b	\1-Shell	
+^(Full|Half) Bullet Magazine$	\1 Bullet Load	
+\bAim O[pP]-V4( Reflex)? Sight$	OP-V4 Reflex Sight	
+^Predator Pro v3 (.*) Reflex Sight(.*)$	Predator Pro v3 \1 Flashlight\2	
+^SE-5 Reflex Sight(.*)$	SE-5 Foregrip\1	
+^LDAG Laser(.*)$	LDAG Foregrip\1	
+^Hydra for Mount$	Hydra Riser	
+^M-LOK Foregrip$	M-LOK Rail Guide	Bottom Rail Guide
+^Improved Laser$	Improved Rail	Picatinny
+^Standard$	Standard Rail	Picatinny
+^II Foregrip$	Shark II Foregrip	
+^T-1\.5x Reflex Sight	T-1 1.5x Reflex Sight	
+\bEliminator Flash Hider$	Flash Hider	
+^C Sight$	Reflex Sight C	
+^Warme Zielfernrohr Scope	Thermal Scope	
+^SAIGRY Barrel	SAIGRY Handguard	
+^(\d{3}) Barrel$	\1mm Barrel	
+\b(\d+)\.0" 	\1" 	
+\bShroud Reflex Sight$	Reflex Sight (Shrouded)	
+^GP25 40mm Foregrip|^M203( 40mm)? Foregrip|^Hellscream 40mm Foregrip|^SPW 40mm Foregrip	@GL	

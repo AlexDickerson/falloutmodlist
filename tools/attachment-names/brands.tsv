@@ -1,0 +1,232 @@
+# brand	kind	pattern (regex, case-insensitive; blank = the brand itself)	replace with
+AAC	real	(?:AAC|Advanced Armament(?: Corp\.?)?)	
+Accu-Shot	other game	Accu-Shot	
+ACE	real	(?:DoubleStar )?ACE(?= Ultra| ?Ultralite)	
+Aim-Op	other game	(?:Aim[- ]Op|Prismatech|PrismaTech)(?! ?\d)	
+Aimpoint	real	Aimpoint	
+Allen	real	
+AMTAC	real	AMTAC	
+APFr	skip	
+Archangel	skip	
+Arisaka	real	Arisaka(?: Defense)?	
+Armacon	real	Armacon	
+Armasight	real	Armasight	
+Armytek	real	Armytek	
+Atlas	real	Atlas(?= (?:bipod|BT))	
+Atlas (scopes)	mod's own	Atlas(?! (?:bipod|BT))	
+Axial Arms	other game	Axial Arms	
+Axion	real	Axion	
+AWC	real	AWC(?: Silencers)?	
+B&T	real	B&T	
+B.E. Meyers	real	(?:B\.? ?E\.? )?Meyers?	
+B5 Systems	real	B5(?: Systems)?	
+Barrett	real	Barrett	
+Barska	real	Barska	
+BCM	real	BCM	
+BelOMO	real	BelOMO	
+Blackhawk	real	Blackhawk	
+Blandwell	other game	Blandwell	
+B-OPS	mod's own	B-OPS	
+Browning	real	Browning	
+Bruen	other game	Bruen	
+Bryson	other game	Bryson	
+Bulletec	other game	Bulletech?	
+Burris	real	Burris	
+Bushnell	real	Bushnell?	
+C-More	real	C-More	
+CAA	real	CAA	
+Cavalry	other game	Cavalry(?= (?:Lancer|Dragoon))	
+Chrios	other game	Chrios	
+Chryslus	Fallout	Chryslus	
+CMMG	real	CMMG	
+Colt	real	Colt	
+Corio	other game	Corio	
+Corvega	Fallout	Corvega	
+Corvus	other game	Corvus	
+Cronen	other game	Crone[nr]	
+DAE Tech	real	DAE Tech	
+Daniel Defense	real	(?:Daniel Defen[sc]e|Daniel(?= Magpul)|DD(?= ))	
+Damage Industries	real	Damage Industries	
+Dead Air	real	Dead ?Air	
+Demo	other game	Demo	
+Desert Tech	real	Desert Tech	
+Diamondback	real	Diamondback	
+Dobrych	other game	Dobrych	
+Docter	real	Docter	
+DS	other game	DS(?= (?:Farsight|Warme))	
+Echoline	other game	Echoline	
+Elbit	real	Elbit	
+ELCAN	real	ELCAN	
+EOTech	real	(?:L-?3 ?)?EOTech	
+Era-Tac	real	Era-Tac	
+ERGO	real	ERGO(?!nomic)	
+EXF	other game	EXF	
+FAB Defense	real	FAB(?: Defen[sc]e)?	
+FELIN	skip	
+FFS	other game	FFS	
+FJX	other game	FJX	
+FN	real	FN	
+Forge Tac	other game	(?:FORGE[- ]TAC|FT(?= Tac-Elite| Competition)|FORGE(?= D))	
+Fortis	real	Fortis	
+FSS	other game	FSS	
+FTAC	other game	FTAC	
+GBRS	real	GBRS	
+Geissele	real	Geissele	
+Gemtech	real	Gemtech	
+Glock	real	Glock	
+Griffin Armament	real	Griffin(?: Armament)?	
+GW	other game	GW(?= Max)	
+Haga Defense	real	Haga Defen[sc]e	
+Hensoldt	real	Hensoldt	
+Hera Arms	real	HERA(?: ARMS)?	
+Heckler & Koch	real	HK(?=[ -]|$)	
+Hogue	real	Hogue	
+Holger	other game	Holger	
+Holosun	real	Holosun	
+Inforce	real	Inforce	
+Insight	real	(?:L-?3 IT|Insight)	
+Intlas	other game	Intlas	
+ITL	real	ITL	
+Ivanov	other game	Ivanov	
+JAK	other game	JAK	
+Jason Armory	other game	Jason Armory	
+Johnson	real	Johnson	
+JP Enterprises	real	JP Enterprises	
+K&S	other game	K&S	
+Kahles	real	Kahles	
+Kalashnikov	real	Kalashnikov	
+Kastovia	other game	(?:Kastovia|Kastov-Rama|KSTV-RPK)	
+Kepler	other game	Kepler	
+Kimber	real	Kimber	
+Kimura	other game	Kimura	
+Kinetic Development	real	Kinetic Development(?: Group)?	
+Knight's Armament	real	KAC	
+KR	other game	KR(?= (?:Midnight|V4))	
+Krebs	real	'?Krebs'?	
+KRISS	real	KRISS	
+L3Harris	real	(?:L-?3 ?Harris|L-?3)(?= )	
+Lachmann	other game	Lachmann	
+Lancer Systems	real	Lancer(?: Systems)?(?! ?$)	
+Lantac	real	Lantac	
+LaRue	real	La ?Rue(?: Tactical)?	
+Laylax	real	Laylax	
+Leupold	real	Leupold	
+Lightforce	real	Lightforce	
+LMT	real	LMT	
+Lockwood	other game	Lockwood	
+Luca Bandera	other game	Luca(?: Bandera)?	
+M&A	mod's own	M&A	
+Mack8	other game	Mack8	
+Maelstrom	other game	Maelstrom	
+Magpul	real		
+Matuzek	other game	Matuzek	
+Maxim Defense	real	Maxim Defense	
+MCW	other game	MCW	
+Merc	other game	Merc	
+Meprolight	real	Meprolight	
+Merlin	other game	Merlin	
+MFT	real	(?:MFT|Mission First Tactical)	
+Midwest Industries	real	MI(?= Rail)	
+Millstop	other game	Millstop	
+Modlite	real	Modlite	
+Monstrum	real	Monstrum	
+NcSTAR	real	NcSTAR	
+Nightforce	real	Nightforce	
+Nikola	other game	Nikola	
+Noveske	real	Noveske	
+NPZ	real	NPZ	
+Nydar	real	Nydar	
+Odin	mod's own	Odin(?= Zulu)	
+Olight	real	Olight	
+Olympic Arms	real	Olympic	
+Ordnance Ravage	other game	Ordnance(?= Ravage)	
+OSS	real	OSS	
+Otero	other game	Otero	
+PGM	real	PGMP?	
+Pinty	real	Pinty	
+PMM	real	PMM	
+ProMag	real	ProMag	
+PWS	real	PWS	
+R&K	other game	R&K	
+RAILSCALES	real	Railscales	
+RB	other game	RB(?= )	
+Remington	real	Remington	
+Remuda	other game	Remuda	
+Reptilia	real	Reptilia	
+Rheinmetall	real	Rheinmetall(?:-S)?	
+RobCo	Fallout	RobCo	
+Royal & Kross	other game	Royal ?& ?Kross	
+Rytec	other game	Rytec	
+Rugged	real	Rugged(?= ZN)	
+SA	other game	SA(?= (?:Leveler|Longfire|MX-|Schweigen))	
+SAG	real	SAG	
+Sage International	real	Sage International	
+Sakin	other game	Sakin	
+SB Tactical	real	SB Tactical	
+Schlager	other game	Schlager	
+Schmidt & Bender	real	(?:Schmidt ?(?:&|and) ?Bender|S&B)	
+Shark	other game	'?Shark'?(?! II)	
+Sightmark	real	Sightmark	
+SI (Strike Industries)	real	(?:Strike Industries|SI(?= Angled)|(?<=grip )Strike$)	
+SIG Sauer	real	SIG ?(?:Sauer)?(?= ?[A-Z\d])	
+SilencerCo	real	Silencerc?r?c?o	
+Sillix	other game	Sillix	
+Singuard Arms	other game	Singuard(?: Arms)?	
+SJM	mod's own	SJM	
+SL	other game	SL(?= (?:Skeletal|Crater|Razorhawk|Truesight|Warforged))	
+SLR	real	SLR(?: Rifleworks)?	
+Smith & Wesson	real	S&W	
+SO	other game	SO(?= (?:R|-))	
+Solozero	other game	Solozero	
+Springfield	real	Springfield(?: Armory)?	
+Stark Express	other game	Stark Express	
+Steiner	real	Steiner	
+Stovl	other game	Stovl	
+Streamlight	real	Streamlight	
+STRYCS	mod's own	STRYCS	
+SupTac	mod's own	SupTac	
+SureFire	real	S(?:ure|ire)Fire	
+Swampfox	real	Swamp ?fox	
+SZ	other game	SZ	
+Tactical Dynamics	real	Tactical Dynamics	
+TangoDown	real	Tango ?Down	
+Taurus	real	Taurus	
+Tempus	other game	Tempus	
+Thermold	real	Thermold	
+Thor	real	Thor(?= PSR)	
+Thunder Beast Arms	real	(?:Thunder ?)?Beast(?: Arms)?	
+Tommy Built	real	Tommy Built	
+Torrent	other game	Torrent(?= (?:MOC|Tac))	
+Trijicon	real	Trijicon	
+Troy	real	Troy(?: Industries)?	
+TV	other game	TV(?= )	
+Tyrant Designs	real	Tyrant Designs	
+UltiMAK	real	Ultimak	
+UltraFire	real	UltraFire	
+Unity Tactical	real	Unity(?: Tactical)?	
+US Palm	real	US ?Palm	
+Valday	real	Valday	
+Vendetta Precision	other game	Vendetta Precision	
+VG6	real	VG6	
+Viking Tactics	real	(?:Viking Tacti(?:cs|cal)|VTAC)	
+Viridian	real	Viridian	
+Visiontech	other game	Visiontech	
+VLK	other game	VLK	
+VLTOR	real	Vltor	
+Volzhskiy	other game	Volzhskiy	
+VOMZ	real	VOMZ	
+Vortex	real	Vortex	
+Walther	real	Walther	
+Wattz	Fallout	Wattz	
+Weaver	real	Weaver	
+West-Tek	Fallout	West-?Tek	
+Wilcox	real	Wilcox	
+Willis	other game	Willis	
+Wilson Combat	real	Wilson(?: Combat)?	
+Winchester	real	Winchester(?! ?\d)	
+XRK	other game	XRK	
+XTEN	other game	XTEN	
+Yankee Hill Machine	real	(?:Yankee Hill(?: Machine)?|YH(?= ))	
+Zenitco	real	Zenit(?:co)?(?![a-z-])	
+ZLR	other game	ZLR	
+DR	skip	
