@@ -292,7 +292,8 @@
       show: function (got) {
         all = got.all; killed = {}; carried = got.carried; found = {};
         got.found.forEach(function (k) { found[k] = true; });
-        Object.keys(got.kills).forEach(function (k) { if (pageOf[k]) killed[pageOf[k]] = (killed[pageOf[k]] || 0) + got.kills[k]; });
+        // Who was placed says it best. A list that can be several creatures isn't in the data, and then the body tells.
+        got.kills.forEach(function (k) { var id = pageOf[k[0]] || pageOf[k[1]]; if (id) killed[id] = (killed[id] || 0) + k[2]; });
       },
       // True once after the chosen line may have moved out of sight.
       reveal: function () { var now = reveal; reveal = false; return now; },

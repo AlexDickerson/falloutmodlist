@@ -282,12 +282,15 @@ def main(folder, data, items_file, out_file):
         return {x: c.most_common(1)[0][0] for x, c in votes.items() if c.most_common(1)[0][1] >= 0.9 * sum(c.values())}
     races = clear(lambda k: [e.race(k)] if e.race(k) != HUMAN and e.leaves(k, TRAITS) else [])
     factions = clear(lambda k: r[e.usual(k, FACTIONS)]["fac"] if e.leaves(k, FACTIONS) else [])
-    kills = dict(owner)
+    kills, mixed = dict(owner), 0
     for k, x in r.items():
         if k in owner or x["t"] not in ("NPC_", "LVLN") or not e.leaves(k, TRAITS):
             continue
-        made = [owner[i] for i in e.everyone(k, set()) if i in owner]
-        guess = made or [races[e.race(k)]] if made or e.race(k) in races else []
+        made = collections.Counter(owner[i] for i in e.everyone(k, set()) if i in owner).most_common()
+        if len(made) > 1 and made[0][1] < 0.9 * sum(n for _, n in made):
+            mixed += 1  # it can be several creatures; the game tells whose body it has, see src/Codex.cpp
+            continue
+        guess = [made[0][0]] if made else [races[e.race(k)]] if e.race(k) in races else []
         if not guess and e.race(k) == HUMAN and e.leaves(k, FACTIONS):
             guess = [n for n, _ in collections.Counter(factions[f] for f in r[e.usual(k, FACTIONS)]["fac"] if f in factions).most_common(1)]
         if guess:
@@ -376,7 +379,7 @@ def main(folder, data, items_file, out_file):
     lines.append('"kills": ' + json.dumps({p: {n: " ".join(f) for n, f in x.items()} for p, x in who.items()}, separators=(",", ":")).replace('},"', '},\n"') + "\n};")
     with open(out_file, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
-    print({k: len(v) for k, v in (("enemies", enemies), ("guns", guns), ("armor", armors), ("ammo", rounds), ("NPCs", kills))}, os.path.getsize(out_file), "bytes")
+    print({k: len(v) for k, v in (("enemies", enemies), ("guns", guns), ("armor", armors), ("ammo", rounds), ("NPCs", kills))}, mixed, "mixed lists,", os.path.getsize(out_file), "bytes")
 
 
 def body(parts):

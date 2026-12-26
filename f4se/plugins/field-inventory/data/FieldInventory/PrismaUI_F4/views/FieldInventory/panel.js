@@ -1,235 +1,33 @@
 "use strict";
 (function () {
   // The game provides gameEquip, gameDrop, gameClose, gameRefresh and more, and calls showList and onClose.
-  var P = function (d, o) { return '<path d="' + d + '" opacity="' + (o || 1) + '"/>'; };
-  var svg = function (v, b) { return '<svg viewBox="0 0 ' + v + '" fill="currentColor">' + b + "</svg>"; };
-  var art={
-    ak:svg('200 70',P('M2 24 46 19V31L14 45H3z',.55)+P('M46 17H108V34H46zM50 13H100V17H50z')+P('M58 34H71L64 55H53z',.55)+P('M80 34H97C99 46 104 54 113 61L99 67C88 58 82 47 80 34z',.8)+P('M109 19H144V31H109z',.55)+P('M109 14H146V17H109zM144 22H198V26H144zM174 11H179V22H174zM190 20H199V28H190z')),
-    mini:svg('200 70',P('M4 20H60V48H4z',.7)+P('M14 6H50V12H20V20H14z')+P('M60 16H190V21H60zM60 24H194V29H60zM60 32H194V37H60zM60 40H190V45H60z')+P('M84 12H92V49H84zM140 12H148V49H140zM182 13H188V48H182z',.75)+P('M18 48H50V66H18z',.5)),
-    pist:svg('100 70',P('M8 14H92V30H8z')+P('M12 30H60V37H40L34 38 30 64H10L16 38z',.65)+P('M40 37H56V41L48 48H38z',.35)),
-    blade:svg('200 70',P('M52 27H176L196 35 176 43H52z')+P('M44 17H53V53H44z',.8)+P('M4 29H44V41H4z',.55)),
-    helm:svg('100 80',P('M14 52C10 20 30 6 50 6S90 20 86 52L74 56C74 44 66 40 50 40S26 44 26 56z')+P('M28 58C30 48 70 48 72 58L66 72H34z',.45)),
-    vest:svg('100 110',P('M26 6H38C42 18 58 18 62 6H74L92 22 84 44 80 40V104H20V40L16 44 8 22z',.55)+P('M28 34H72V58H28z')+P('M28 64H41V86H28zM44 64H57V86H44zM60 64H72V86H60z',.85)+P('M20 92H80V98H20z')),
-    limb:svg('100 80',P('M36 8H66L62 40 58 72H40L34 40z',.6)+P('M36 24H64V36H37z')),
-    gren:svg('100 80',P('M50 24C70 24 76 40 74 54S62 76 50 76 28 68 26 54 30 24 50 24z',.75)+P('M42 10H60V24H42zM60 10 80 20 78 40 73 39 74 24 60 18z')),
-    stim:svg('100 80',P('M30 34H74V50H30z',.7)+P('M74 38H84V46H74zM84 41H98V43H84zM22 28H30V56H22zM8 38H22V46H8zM4 30H8V54H4z')),
-    ammo:svg('100 80',P('M12 34H88V72H12z',.6)+P('M20 14H28V34H20zM34 14H42V34H34zM48 14H56V34H48zM62 14H70V34H62zM76 14H84V34H76zM22 44H78V60H22z')),
-    junk:svg('100 80',P('M50 12 58 24 74 20 74 36 88 44 76 54 78 70 62 66 50 76 40 64 24 68 26 52 12 42 28 36 28 20 42 24z',.8)+'<circle cx="50" cy="44" r="10" fill="#041004"/>')};
-  var KINDS = ["Weapons", "Armor", "Ammo", "Aid", "Misc"];
-  var SORTS = [
-    ["type", function (a, b) { return KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || byName(a, b); }],
-    ["name", byName],
-    ["weight", function (a, b) { return b.weight * b.count - a.weight * a.count; }],
-    ["value", function (a, b) { return b.value - a.value; }]
-  ];
-  // Bits of the game's body slots, counted from slot 30.
-  var HEAD = [0, 1, 16, 17, 19], OUTFIT = [3], PIECES = [["Chest", 11], ["L arm", 12], ["R arm", 13], ["L leg", 14], ["R leg", 15]];
-
+  var P = Items.P, svg = Items.svg, art = Items.art, picture = Items.picture, row = Items.row, kv = Items.kv, numbers = Items.numbers;
+  var KINDS = Items.KINDS, SORTS = Items.SORTS, HEAD = Items.HEAD, OUTFIT = Items.OUTFIT, PIECES = Items.PIECES;
+  var esc = Items.esc, time = Items.time, num = Items.num, wearable = Items.wearable, covers = Items.covers;
   var data = { list: 0, items: [], slots: [], weight: 0, capacity: 0, caps: 0 };
   var refused = 0;
   var dropping = 0;  // how many to drop, while asking
   var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false;
 
+  var screen = {
+    item: function (row) { return row === "codex" ? codex.model() : data.items[row]; }, open: function () { return open; }, color: function () { return data.color; }
+  };
+
   function $(s) { return document.querySelector(s); }
-  function byName(a, b) { return a.name.localeCompare(b.name); }
-  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
-  function time(s) { return s < 60 || s % 60 && s < 600 ? s + " s" : Math.round(s / 60) + " min"; }
-  function num(n) { return String(Math.round(n * 10) / 10); }
   function call(name, text) { if (window[name]) window[name](text || ""); }
   function usable(i) { return wearable(i) || i && i.kind === "Aid"; }
-  function wearable(i) { return i && (i.kind === "Weapons" || i.kind === "Armor"); }
-
-  function picture(i) {
-    if (i.kind === "Weapons") return i.thrown ? art.gren : !i.gun ? art.blade : i.heavy ? art.mini : i.pistol ? art.pist : art.ak;
-    if (i.kind === "Armor") return covers(i, HEAD) ? art.helm : covers(i, [3, 11, 29]) ? art.vest : art.limb;
-    return i.kind === "Ammo" ? art.ammo : i.kind === "Aid" ? art.stim : art.junk;
-  }
-  function covers(i, bits) { return bits.some(function (b) { return (i.slots >>> b) & 1; }); }
-
   function visible() {
     return data.items.filter(function (i) { return tab === "All" || i.kind === tab; }).sort(SORTS[sort][1]);
   }
 
-  function kv(label, value) { return '<div class="kv"><span>' + label + "</span><b>" + esc(value) + "</b></div>"; }
-
-  function rows(list) { return (list || []).map(function (r) { return kv(esc(r[0]), r[1]); }).join(""); }
-
-  // Gun mods name their parts "[Barrel] Standard". Leave out the ones that say nothing.
-  function part(name) {
-    var m = /^\[([^\]]*)\]\s*(.*)$/.exec(name), text = (m ? m[2] : name).trim();
-    if (!text || /^(none|standard)$/i.test(text)) return "";
-    return '<div class="part">' + (m ? "<i>" + esc(m[1]) + "</i>" : "") + "<span>" + esc(text) + "</span></div>";
-  }
-
-  // The numbers of a weapon that its attachments can change, and its ammo.
-  function numbers(i) {
-    return [["Base damage", num(i.damage)]].concat(i.typed || [], i.gun ? [["Range", Math.round(i.range / 70) + " m"], ["Magazine", i.magazine]] : [], i.ammo ? [["Ammo", i.ammo]] : []);
+  function slot(label, i, vacant, cls) {
+    return '<button class="slot ' + (cls || "") + (i ? "" : " vac") + (i && i.row === selected ? " sel" : "") + (i && i.equipped && i.kind === "Weapons" ? " held" : "") + '"' + (i ? ' data-row="' + i.row + '" data-model="' + i.row + '" data-id="' + label + '"' : "") + ">" +
+      (i ? picture(i) : vacant) + '<span class="t">' + label + "</span>" + (i ? '<span class="n">' + esc(i.name) + "</span>" : "") + "</button>";
   }
 
   function drawCard() {
     var i = data.items[selected];
-    if (!i) { $("#card").innerHTML = "<h2><span>Nothing selected</span></h2>"; return; }
-    var h = "";
-    if (i.kind === "Weapons") h += rows(numbers(i));
-    if (i.kind === "Armor") h += kv("Damage Threshold", i.armor) + rows(i.typed);
-    if (i.kind === "Aid") h += ((data.effects || {})[i.id] || []).map(function (e) {
-      return kv(e.name, [e.size ? num(e.size) : "", e.seconds ? "for " + time(e.seconds) : ""].filter(Boolean).join(" ") || "Yes");
-    }).join("");
-    h += rows(i.extra);
-    if (i.quest) h += kv("Quest item", "Can't be dropped");
-    h += kv("Weight", num(i.weight)) + kv("Value", i.value);
-    var parts = i.parts.map(part).join("");
-    if (parts) h += '<div class="sub">Attachments</div><div class="parts">' + parts + "</div>";
-    if (i.mod || i.author) h += '<div class="from">' + esc([i.mod, i.author && "by " + i.author].filter(Boolean).join(" ")) + "</div>";
-    $("#card").innerHTML = "<h2><span>" + esc(i.name) + '</span></h2><div class="in"><div class="art" data-id="item" data-model="' + i.row + '">' + picture(i) + "</div>" + h + "</div>";
-  }
-
-  // 3D models, drawn by PrismaUI over the page. The drawings stay where a model fails.
-  // Each place that wants one is an element with data-model (the row) and data-id (its name for PrismaUI).
-  var SHARP = 700;       // PrismaUI draws at twice this size (iRTSize), so smaller models are zoomed out, not shrunk
-  var shown = {};        // what PrismaUI was asked for, by place
-  var waiting = {};      // places whose model isn't finished
-  var sources = {};      // the model files to use, by the files the game lists; the DLL sorts them
-  var giveUp = 0, ticking = false;
-
-  function drawModels() {
-    var preview = window.__prismaUI_modelPreview, places = {};
-    if (!preview) return;
-    document.querySelectorAll("[data-model]").forEach(function (el) {
-      if (!el.getClientRects().length) return;  // on a page that isn't shown
-      var i = el.dataset.model === "codex" ? codex.model() : data.items[el.dataset.model], key = i && i.models.length ? i.models.join("|") + (i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
-      if (!key) return;
-      if (!sources[key]) {
-        if (!window.gameModels) sources[key] = { files: i.models, dim: false };
-        else { sources[key] = "asked"; call("gameModels", key); }
-      }
-      if (sources[key] === "asked") return;
-      places[id] = true;
-      var want = place(el, i, sources[key]), text = JSON.stringify(want), old = shown[id];
-      if (old && old.text === text) { el.classList.toggle("model", old.ok); return; }
-      if (old && old.key !== key) preview.hide({ id: id });
-      var same = old && old.key === key;
-      shown[id] = { text: text, key: key, ok: same && old.ok };
-      el.classList.toggle("model", !!shown[id].ok);
-      if (!same) waiting[id] = true;  // PrismaUI reports only on a new model
-      preview.show(want);
-    });
-    Object.keys(shown).forEach(function (id) {
-      if (!places[id]) { preview.hide({ id: id }); delete shown[id]; delete waiting[id]; }
-    });
-    keepDrawing();
-  }
-
-  function place(el, i, source) {
-    var box = el.getBoundingClientRect(), gun = i.kind === "Weapons" && !i.thrown, upright = el.classList.contains("gun");
-    // How large the square around the model should be. Guns are long and low, so theirs may be larger than the box.
-    var size = !gun ? Math.min(box.width, box.height) * (el.classList.contains("slot") ? 0.72 : 1)
-      : upright ? (i.pistol ? box.width * 1.15 : box.height * 0.92)
-      : Math.min(box.width, box.height * 1.4);
-    if (gun && source.along && source.across) {
-      // The DLL measured how much of the square the weapon fills, so make it as large as fits, clear of the labels.
-      var slot = el.classList.contains("slot"), along = upright ? box.height * 0.82 : box.width * 0.9, across = upright ? box.width * 0.9 : box.height * (slot ? 0.58 : 0.86);
-      size = Math.min(along / source.along, across / source.across);
-    }
-    var side = Math.max(size, SHARP), px = Math.round;
-    return {
-      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : i.kind === "Ammo" ? "AMMO" : "MISC",
-      x: px(box.left + (box.width - side) / 2), y: px(box.top + (box.height - side) / 2), w: px(side), h: px(side),
-      clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
-      // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side, and a person from the front.
-      zoom: size / side, pitch: gun || i.standing ? -35 : 0, roll: upright ? -90 : 0, yaw: 0, spin: 0, brightness: source.dim ? 0.35 : 1
-    };
-  }
-
-  // PrismaUI only works on models in frames where the page has changed. On a still page a model that is ready
-  // would wait for the next mouse move, so change something nobody can see until all are done.
-  function keepDrawing() {
-    giveUp = Date.now() + 10000;
-    if (ticking) return;
-    ticking = true;
-    var spare = 5, on = false;
-    (function tick() {
-      if (Object.keys(waiting).length) spare = 5; else spare--;
-      if (spare < 0 || Date.now() > giveUp) { ticking = false; return; }
-      on = !on;
-      $("#tick").style.opacity = on ? 0.02 : 0.01;
-      setTimeout(tick, 16);
-    })();
-  }
-
-  // The DLL's answer to gameModels.
-  window.showModels = function (json) {
-    var m = JSON.parse(json);
-    sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across };
-    if (open) drawModels();
-  };
-
-  function hideModels() {
-    if (window.__prismaUI_modelPreview) window.__prismaUI_modelPreview.hide({});
-    shown = {}; waiting = {};
-  }
-
-  function watchModels() {
-    var preview = window.__prismaUI_modelPreview;
-    if (!preview || !preview.onStatus || watchModels.done) return;
-    watchModels.done = true;
-    preview.onStatus(function (s) {
-      var place = shown[s.id], el = document.querySelector('[data-id="' + s.id + '"]');
-      if (!place) return;
-      if (s.phase !== "loaded") delete waiting[s.id];
-      place.ok = !!s.ok;
-      if (el) el.classList.toggle("model", place.ok);
-      if (!s.ok) console.log("3D model failed: " + s.error + " (" + place.key + ")");
-    });
-  }
-
-  // Empty places show a faint picture of a real model, which the DLL draws from the installed files. More sets of files
-  // may follow; the first that is installed is used. Until it arrives, or without any, the drawing stays.
-  var AK = "Weapons\\ZavodArms\\Kalakpack\\", M4 = "WarfightersWorkshop\\MWR\\M4A1\\", M9 = "M9A1NV\\", COMBAT = "Armor\\CombatArmor\\";
-  var each = function (folder, names) { return names.split(" ").map(function (n) { return folder + n + ".nif"; }).join("|"); };
-  var GHOSTS = {
-    ar: ["side", 640, "Weapons\\HandMade\\Recievers\\DummyReciever.nif|" + each(M4, "Body Barrel Stock PGrip Mag Muzzle")],
-    ak: ["side", 640, "Weapons\\HandMade\\Recievers\\DummyReciever.nif|" + each(AK, "AK74M_Receiver Attachments\\AKS74U_PistolGrip_STD Attachments\\AK74M_Stock_STD Attachments\\AK74M_Handguard_STD Attachments\\AK74_Muzzle_STD Attachments\\AK74_Mag_30_STD")],
-    m9: ["side", 400, each(M9, "M9_Receiver Barrels\\M9_Barrel_Light Grips\\M9_Grip M9_Magazine")],
-    knife: ["top", 400, "Weapons\\Knife\\1stPersonKnife.nif|Weapons\\Knife\\Blade.nif"],
-    grenade: ["side", 300, "Weapons\\Grenade\\GrenadeFrag.nif"],
-    helmet: ["front", 400, each(COMBAT, "M_Helmet")], outfit: ["front", 400, "Armor\\ArmyFatigues\\FatiguesM.nif"],
-    chest: ["front", 300, each(COMBAT, "M_Torso_Lite")], arm: ["side", 300, each(COMBAT, "M_Arm_Lite_R")], leg: ["side", 300, each(COMBAT, "M_Leg_Lite_R")]
-  };
-  var ghosts = {}, asking = "";
-
-  function ghost(name, drawing, cls) { return '<span class="ghost ' + (cls || "") + '" data-ghost="' + name + '">' + drawing + "</span>"; }
-
-  function drawGhosts() {
-    var next = "";
-    document.querySelectorAll("[data-ghost]").forEach(function (el) {
-      var name = el.dataset.ghost, g = ghosts[name];
-      if (!g) { next = next || name; return; }
-      if (!g.width || el.querySelector("canvas")) return;
-      var canvas = document.createElement("canvas"), to = canvas.getContext("2d");
-      canvas.width = g.width; canvas.height = g.height;
-      var picture = to.createImageData(g.width, g.height), color = data.color;
-      for (var i = 0; i < g.mask.length; i++) {
-        picture.data[i * 4] = color[0]; picture.data[i * 4 + 1] = color[1]; picture.data[i * 4 + 2] = color[2];
-        picture.data[i * 4 + 3] = g.mask.charCodeAt(i);
-      }
-      to.putImageData(picture, 0, 0);
-      el.replaceChildren(canvas);
-    });
-    // One at a time, so that the game never stops for long.
-    if (next && !asking && window.gameGhost) { asking = next; call("gameGhost", [next].concat(GHOSTS[next]).join(">")); }
-  }
-
-  window.showGhost = function (json) {
-    var g = JSON.parse(json);
-    ghosts[g.name] = { width: g.width, height: g.height, mask: atob(g.mask) };
-    asking = "";
-    if (open) drawGhosts();
-  };
-
-  function slot(label, i, vacant, cls) {
-    return '<button class="slot ' + (cls || "") + (i ? "" : " vac") + (i && i.row === selected ? " sel" : "") + (i && i.equipped && i.kind === "Weapons" ? " held" : "") + '"' + (i ? ' data-row="' + i.row + '" data-model="' + i.row + '" data-id="' + label + '"' : "") + ">" +
-      (i ? picture(i) : vacant) + '<span class="t">' + label + "</span>" + (i ? '<span class="n">' + esc(i.name) + "</span>" : "") + "</button>";
+    $("#card").innerHTML = i ? Items.card(i, data.effects) : "<h2><span>Nothing selected</span></h2>";
   }
 
   function drawEquip() {
@@ -239,14 +37,14 @@
     var outfit = piece(OUTFIT), covered = outfit && PIECES.every(function (p) { return piece([p[1]]) === outfit; });
     var weapon = function (n) { return data.items[data.slots[n]]; };
     $("#equip").innerHTML = '<h2><span>Equipment</span></h2><div class="in"><div class="doll">' +
-      slot("Primary 1", weapon(0), ghost("ar", art.ak), "tall gun") +
-      slot("Primary 2", weapon(1), ghost("ak", art.ak), "tall gun") +
-      slot("Head", piece(HEAD), ghost("helmet", art.helm)) + slot("Outfit", outfit, ghost("outfit", art.vest)) + '</div><div class="trio">' +
-      slot("Sidearm", weapon(2), ghost("m9", art.pist)) +
-      slot("Melee", weapon(3), ghost("knife", art.blade)) +
-      slot("Thrown", weapon(4), ghost("grenade", art.gren, "stand")) + '</div><div class="sub">Armor pieces' + (covered ? "<i>all covered by the outfit</i>" : "") + '</div><div class="five">' +
+      slot("Primary 1", weapon(0), Models.ghost("ar", art.ak), "tall gun") +
+      slot("Primary 2", weapon(1), Models.ghost("ak", art.ak), "tall gun") +
+      slot("Head", piece(HEAD), Models.ghost("helmet", art.helm)) + slot("Outfit", outfit, Models.ghost("outfit", art.vest)) + '</div><div class="trio">' +
+      slot("Sidearm", weapon(2), Models.ghost("m9", art.pist)) +
+      slot("Melee", weapon(3), Models.ghost("knife", art.blade)) +
+      slot("Thrown", weapon(4), Models.ghost("grenade", art.gren, "stand")) + '</div><div class="sub">Armor pieces' + (covered ? "<i>all covered by the outfit</i>" : "") + '</div><div class="five">' +
       PIECES.map(function (p) {
-        var i = piece([p[1]]), vacant = ghost(p[1] === 11 ? "chest" : p[1] < 14 ? "arm" : "leg", art.limb, p[0][0] === "L" ? "left" : "");
+        var i = piece([p[1]]), vacant = Models.ghost(p[1] === 11 ? "chest" : p[1] < 14 ? "arm" : "leg", art.limb, p[0][0] === "L" ? "left" : "");
         return i && i === outfit ? '<div class="slot vac cover">' + vacant + '<span class="t">' + p[0] + "</span></div>" : slot(p[0], i, vacant);
       }).join("") + "</div></div>";
   }
@@ -255,8 +53,7 @@
     var list = $(".list"), top = list.scrollTop;
     $(".tabs").innerHTML = ["All"].concat(KINDS).map(function (t) { return '<button data-tab="' + t + '"' + (t === tab ? ' class="on"' : "") + ">" + t + "</button>"; }).join("");
     list.innerHTML = visible().map(function (i) {
-      return '<button class="row' + (i.row === selected ? " sel" : "") + (i.equipped ? " worn" : "") + '" data-row="' + i.row + '">' + picture(i) +
-        '<span class="nm">' + esc(i.name) + "</span><span>" + i.count + "</span><span>" + num(i.weight * i.count) + "</span><span>" + i.value + "</span></button>";
+      return row(i, i.row === selected);
     }).join("");
     list.scrollTop = top;
     $(".foot").innerHTML = "<span>" + svg("20 20", P("M7 6A3.4 3.4 0 1 1 13 6H15L18 18H2L5 6zM8.6 6H11.4A1.6 1.6 0 1 0 8.6 6z")) + Math.round(data.weight) + " / " + Math.round(data.capacity) + "</span><span>" + data.caps + " caps</span>";
@@ -265,7 +62,7 @@
   function draw() {
     clearTimeout(pause);
     if (page !== "inventory") return;
-    drawEquip(); drawGhosts(); drawList(); drawCard(); drawModels(); drawKeys();
+    drawEquip(); Models.drawGhosts(); drawList(); drawCard(); Models.draw(); drawKeys();
   }
 
   // The mouse is on another item. The list stays as it is, so a click that is under way still counts, and the
@@ -273,10 +70,10 @@
   function hover(row) {
     selected = row;
     document.querySelectorAll("[data-row]").forEach(function (el) { el.classList.toggle("sel", Number(el.dataset.row) === row); });
-    if (shown.item) { window.__prismaUI_modelPreview.hide({ id: "item" }); delete shown.item; delete waiting.item; }
+    Models.drop("item");
     drawCard(); drawKeys();
     clearTimeout(pause);
-    pause = setTimeout(function () { if (open) drawModels(); }, 120);
+    pause = setTimeout(function () { if (open) Models.draw(); }, 120);
   }
 
   function drawKeys() {
@@ -332,7 +129,8 @@
     if (!open) { page = "inventory"; last = {}; }
     if (!logCanvas.done) logCanvas();
     open = true;
-    watchModels();
+    Models.use(screen);
+    Models.watch();
     drawPages();
     draw();
   };
@@ -356,7 +154,7 @@
     codex.reset();
     open = false;
     dropping = 0;
-    hideModels();
+    Models.hide();
   };
 
   // The other pages show what the game's Pip-Boy shows. The names of the values are the game's own.
@@ -380,7 +178,7 @@
     drawPages();
     if (changed) call("gameRefresh");
     if (page === "inventory") draw();
-    else { hideModels(); drawPage(); if (page === "rig") call("gameRigState"); else if (codex.has(page)) call("gameCodex"); else call("gameTab", page); }
+    else { Models.hide(); drawPage(); if (page === "rig") call("gameRigState"); else if (codex.has(page)) call("gameCodex"); else call("gameTab", page); }
   }
   function goToTab(by) {
     var at = TABS.indexOf(tabOf(page)) + by;
@@ -424,10 +222,10 @@
     seen.attachments = got;
     drawPage();
     if (picked >= picks.length && picks.length) { picked = picks.length - 1; drawPage(); }
-    drawModels();
+    Models.draw();
   };
   function leaveAttachments() {
-    hideModels();
+    Models.hide();
     leave("inventory");
     drawPages();
     draw();
@@ -503,12 +301,14 @@
     if (book && got) showFigure();
   }
   // The model of the encyclopedia's entry. It waits until the choice rests, or going down the list would load every one.
+  var figure = "";
   function showFigure() {
-    var line = $(".pick.sel"), i = codex.model(), key = i && i.models.join("|") + (i.swaps ? ">" + i.swaps : "");
+    var line = $(".pick.sel"), i = codex.model(), key = i ? i.models.join("|") + ">" + i.swaps : "";
     if (codex.reveal() && line) line.scrollIntoView({ block: "nearest" });
-    if (shown.codex && shown.codex.key !== key) { window.__prismaUI_modelPreview.hide({ id: "codex" }); delete shown.codex; delete waiting.codex; }
+    if (figure !== key) Models.drop("codex");
+    figure = key;
     clearTimeout(pause);
-    pause = setTimeout(function () { if (open) drawModels(); }, 120);
+    pause = setTimeout(function () { if (open) Models.draw(); }, 120);
   }
 
   // A line of a list the mouse or the arrow keys can select. verb is what E does, run does it.
@@ -890,7 +690,7 @@
     picked = n;
     armed = -1;
     drawPage();
-    if (page === "attachments") drawModels();
+    if (page === "attachments") Models.draw();
   }
 
   function refreshSoon() {
@@ -939,7 +739,7 @@
       // From a gun in the list this is about that gun. Otherwise it is about the one in hand, or the first in a slot.
       var guns = slotted(), held = guns.filter(function (row) { return data.items[row].equipped; });
       var row = page === "inventory" && swappable(data.items[selected]) ? selected : held.concat(guns)[0];
-      hideModels();
+      Models.hide();
       leave("attachments");
       seen.attachments = row === undefined ? { none: true } : null;
       drawPages();

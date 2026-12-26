@@ -1,5 +1,6 @@
 #include "Codex.h"
 
+#include "Items.h"
 #include "Json.h"
 
 #include <algorithm>
@@ -19,7 +20,10 @@ namespace Codex
 
 		// Events arrive on any thread.
 		std::mutex                             lock;
-		std::map<RE::TESFormID, std::uint32_t> kills;  // by the NPC or leveled list that was placed
+		// Who was killed: the NPC or leveled list that was placed, and the NPC their body comes from, or 0. A list can hold
+		// several creatures, and then only the second one tells which it was.
+		using Who = std::pair<RE::TESFormID, RE::TESFormID>;
+		std::map<Who, std::uint32_t>           kills;
 		std::set<RE::TESFormID>                found;
 
 		bool HasPage(const RE::TESForm& a_form)
@@ -33,24 +37,16 @@ namespace Codex
 		}
 
 		// The game makes a new NPC record for each one that comes from a list, and that one means nothing later. So this
-		// is the record it was made from.
-		const RE::TESForm* Origin(const RE::TESObjectREFR& a_actor)
+		// is what it was made from.
+		Who Origin(const RE::TESObjectREFR& a_actor)
 		{
 			const RE::TESForm* base = a_actor.GetObjectReference();
-			if (!Temporary(base)) {
-				return base;
+			const auto         made = a_actor.extraList ? a_actor.extraList->GetByType<RE::ExtraLeveledCreature>() : nullptr;
+			if (Temporary(base)) {
+				base = made ? made->originalBase : nullptr;
 			}
-			if (const auto made = a_actor.extraList ? a_actor.extraList->GetByType<RE::ExtraLeveledCreature>() : nullptr) {
-				if (!Temporary(made->originalBase)) {
-					return made->originalBase;
-				}
-				for (const auto from : made->templates) {
-					if (!Temporary(from)) {
-						return from;
-					}
-				}
-			}
-			return nullptr;
+			const RE::TESForm* body = made ? made->templates[0] : nullptr;
+			return { Temporary(base) ? 0 : base->GetFormID(), Temporary(body) ? 0 : body->GetFormID() };
 		}
 
 		class DeathSink : public RE::BSTEventSink<RE::TESDeathEvent>
@@ -59,12 +55,11 @@ namespace Codex
 			{
 				// It comes twice, when they start to die and when they are dead.
 				if (a_event.dead && a_event.actorDying && a_event.actorKiller && a_event.actorKiller->GetFormID() == PLAYER) {
-					if (const auto origin = Origin(*a_event.actorDying)) {
+					const auto who = Origin(*a_event.actorDying);
+					REX::INFO("codex: killed {:08X}, body from {:08X}", who.first, who.second);
+					if (who != Who{}) {
 						const std::scoped_lock hold{ lock };
-						++kills[origin->GetFormID()];
-						REX::INFO("codex: killed {:08X}", origin->GetFormID());
-					} else {
-						REX::INFO("codex: killed someone the game keeps no origin of");
+						++kills[who];
 					}
 				}
 				return RE::BSEventNotifyControl::kContinue;
@@ -98,6 +93,21 @@ namespace Codex
 			std::ranges::transform(name, name.begin(), [](unsigned char a_char) { return static_cast<char>(a_char >= 'A' && a_char <= 'Z' ? a_char + 32 : a_char); });
 			return std::format("{}|{:06X}", name, form->GetLocalFormID());
 		}
+
+		struct Model
+		{
+			std::vector<std::string>   files;
+			std::vector<RE::TESFormID> swaps;  // material swap records, a later one wins
+		};
+
+		struct GunNumbers
+		{
+			float        damage;  // without what the round adds
+			float        speed;
+			float        weight;
+			std::int32_t magazine;
+			std::int32_t pellets;
+		};
 
 		void AddModel(Model& a_out, RE::TESModel* a_model)
 		{
@@ -145,6 +155,147 @@ namespace Codex
 			}
 			return all.empty() ? nullptr : all[0];
 		}
+
+		// Null if the plugin isn't in the load order.
+		RE::TESForm* Find(std::string_view a_key)
+		{
+			const auto split = a_key.find('|');
+			const auto data = RE::TESDataHandler::GetSingleton();
+			if (split == a_key.npos || !data) {
+				return nullptr;
+			}
+			const auto    digits = a_key.substr(split + 1);
+			std::uint32_t id = 0;
+			const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), id, 16);
+			return error == std::errc{} && end == digits.data() + digits.size() ? data->LookupForm(id, a_key.substr(0, split)) : nullptr;
+		}
+
+		// The parts a gun has when the game makes one without choosing any.
+		std::vector<const Mod*> StandardParts(const RE::TESObjectWEAP& a_weapon)
+		{
+			std::vector<const Mod*> out;
+			if (const auto item = StandardItem(a_weapon)) {
+				RE::BGSMod::Container::Data data{};
+				item->GetData(&data);
+				for (std::uint32_t i = 0; data.attachments && i < data.attachmentCount; ++i) {
+					if (const auto mod = data.attachments[i].mod) {
+						out.push_back(mod);
+					}
+				}
+			}
+			return out;
+		}
+
+		std::string ModelText(const Model& a_model)
+		{
+			std::string files, swaps;
+			for (const auto& file : a_model.files) {
+				files += (files.empty() ? "" : ",") + JsonText(file);
+			}
+			for (const auto swap : a_model.swaps) {
+				swaps += std::format("{}{:08X}", swaps.empty() ? "" : ",", swap);
+			}
+			return std::format("\"models\":[{}],\"swaps\":\"{}\"", files, swaps);
+		}
+
+		Model GunModel(RE::TESObjectWEAP& a_weapon)
+		{
+			Model out;
+			AddModel(out, &a_weapon);
+			for (const auto part : StandardParts(a_weapon)) {
+				AddModel(out, const_cast<Mod*>(part));
+			}
+			return out;
+		}
+
+		Model ItemModel(RE::TESAmmo& a_ammo)
+		{
+			Model out;
+			AddModel(out, &a_ammo);
+			return out;
+		}
+
+		// How much of the target's armor this round ignores. AmmoModifiers.esp has it.
+		float Pierce(const RE::TESAmmo& a_ammo)
+		{
+			// A list of tiers. Each is a list too, with the number first and then its rounds.
+			static const auto tiers = [] {
+				const auto data = RE::TESDataHandler::GetSingleton();
+				return data ? data->LookupForm<RE::BGSListForm>(0x800, "AmmoModifiers.esp") : nullptr;
+			}();
+			if (tiers) {
+				for (const auto form : tiers->arrayOfForms) {
+					const auto tier = form ? form->As<RE::BGSListForm>() : nullptr;
+					const auto pierce = tier && !tier->arrayOfForms.empty() && tier->arrayOfForms[0] ? tier->arrayOfForms[0]->As<RE::TESGlobal>() : nullptr;
+					if (pierce && tier->ContainsItem(&a_ammo)) {
+						return pierce->value;
+					}
+				}
+			}
+			return 0.0f;
+		}
+
+		Model WornModel(std::string_view a_keys)
+		{
+			Model         out;
+			std::uint32_t covered = 0;
+			for (const auto piece : std::views::split(a_keys, ';')) {
+				const std::string_view key{ piece.begin(), piece.end() };
+				if (key.ends_with(".nif")) {
+					out.files.emplace_back(key);
+					continue;
+				}
+				const auto form = Find(key);
+				if (const auto armor = form ? form->As<RE::TESObjectARMO>() : nullptr) {
+					Wear(out, *armor, covered);
+				}
+			}
+			return out;
+		}
+
+		GunNumbers Numbers(const RE::TESObjectWEAP& a_weapon)
+		{
+			using Property = RE::BGSMod::Property::WEAPON;
+			using Op = RE::BGSMod::Property::OP;
+
+			const auto& own = a_weapon.weaponData;
+			GunNumbers  out{ static_cast<float>(own.attackDamage), own.speed, own.weight, own.ammoCapacity, own.rangedData ? own.rangedData->numProjectiles : 1 };
+
+			// A part sets a value, multiplies the gun's own by 1 plus its number, or adds to it.
+			const auto change = [](auto& a_value, float a_own, Op a_op, float a_number) {
+				const auto now = a_op == Op::kSet ? a_number : static_cast<float>(a_value) + (a_op == Op::kMul ? a_own * a_number : a_number);
+				a_value = static_cast<std::remove_reference_t<decltype(a_value)>>(now);
+			};
+			for (const auto part : StandardParts(a_weapon)) {
+				RE::BGSMod::Container::Data data{};
+				part->RE::BGSMod::Container::GetData(&data);
+				for (std::uint32_t i = 0; data.propertyMods && i < data.propertyModCount; ++i) {
+					const auto& mod = data.propertyMods[i];
+					const auto  number = mod.type == RE::BGSMod::Property::TYPE::kFloat ? mod.data.mm.min.f : static_cast<float>(mod.data.mm.min.i);
+					switch (static_cast<Property>(mod.target)) {
+					case Property::kAttackDamage:
+						change(out.damage, own.attackDamage, mod.op, number);
+						break;
+					case Property::kSpeed:
+						change(out.speed, own.speed, mod.op, number);
+						break;
+					case Property::kWeight:
+						change(out.weight, own.weight, mod.op, number);
+						break;
+					case Property::kAmmoCapacity:
+						change(out.magazine, own.ammoCapacity, mod.op, number);
+						break;
+					case Property::kNumProjectiles:
+						change(out.pellets, static_cast<float>(out.pellets), mod.op, number);
+						break;
+					default:
+						break;
+					}
+				}
+			}
+			out.pellets = std::max(out.pellets, 1);
+			return out;
+		}
 	}
 
 	void Start()
@@ -170,8 +321,9 @@ namespace Codex
 			return;
 		}
 		a_save->WriteRecordData(static_cast<std::uint32_t>(kills.size()));
-		for (const auto& [form, count] : kills) {
-			a_save->WriteRecordData(form);
+		for (const auto& [who, count] : kills) {
+			a_save->WriteRecordData(who.first);
+			a_save->WriteRecordData(who.second);
 			a_save->WriteRecordData(count);
 		}
 		a_save->WriteRecordData(static_cast<std::uint32_t>(found.size()));
@@ -191,13 +343,14 @@ namespace Codex
 		}
 		// The load order may have changed since the save. What is gone from it is forgotten.
 		for (std::uint32_t i = 0; i < count; ++i) {
-			std::uint32_t form = 0, times = 0;
-			if (!read(form) || !read(times)) {
+			std::uint32_t base = 0, body = 0, times = 0;
+			if (!read(base) || !read(body) || !read(times)) {
 				REX::ERROR("the saved codex is cut off");
 				return;
 			}
-			if (const auto now = a_save->ResolveFormID(form)) {
-				kills[*now] += times;
+			const Who who{ a_save->ResolveFormID(base).value_or(0), a_save->ResolveFormID(body).value_or(0) };
+			if (who != Who{}) {
+				kills[who] += times;
 			}
 		}
 		if (!read(count)) {
@@ -234,148 +387,60 @@ namespace Codex
 				found.insert(form);
 			}
 		}
-		const auto list = [](const auto& a_forms, auto a_write) {
-			std::string out;
-			for (const auto& entry : a_forms) {
-				a_write(out, entry);
-			}
-			return out;
-		};
-		const auto counted = [](std::string& a_out, const std::pair<const RE::TESFormID, std::uint32_t>& a_entry) {
-			if (const auto key = Key(a_entry.first); !key.empty() && a_entry.second) {
-				a_out += std::format("{}{}:{}", a_out.empty() ? "" : ",", JsonText(key), a_entry.second);
-			}
-		};
-		return std::format("\"kills\":{{{}}},\"carried\":{{{}}},\"found\":[{}]", list(kills, counted), list(carried, counted), list(found, [](std::string& a_out, RE::TESFormID a_form) {
-			if (const auto key = Key(a_form); !key.empty()) {
-				a_out += (a_out.empty() ? "" : ",") + JsonText(key);
-			}
-		}));
-	}
-
-	RE::TESForm* Find(std::string_view a_key)
-	{
-		const auto split = a_key.find('|');
-		const auto data = RE::TESDataHandler::GetSingleton();
-		if (split == a_key.npos || !data) {
-			return nullptr;
+		std::string killed, inBag, seen;
+		const auto  add = [](std::string& a_out, const std::string& a_text) { a_out += (a_out.empty() ? "" : ",") + a_text; };
+		for (const auto& [who, count] : kills) {
+			add(killed, std::format("[{},{},{}]", JsonText(Key(who.first)), JsonText(Key(who.second)), count));
 		}
-		const auto    digits = a_key.substr(split + 1);
-		std::uint32_t id = 0;
-		const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), id, 16);
-		return error == std::errc{} && end == digits.data() + digits.size() ? data->LookupForm(id, a_key.substr(0, split)) : nullptr;
-	}
-
-	std::vector<const Mod*> StandardParts(const RE::TESObjectWEAP& a_weapon)
-	{
-		std::vector<const Mod*> out;
-		if (const auto item = StandardItem(a_weapon)) {
-			RE::BGSMod::Container::Data data{};
-			item->GetData(&data);
-			for (std::uint32_t i = 0; data.attachments && i < data.attachmentCount; ++i) {
-				if (const auto mod = data.attachments[i].mod) {
-					out.push_back(mod);
-				}
+		for (const auto& [form, count] : carried) {
+			if (const auto key = Key(form); !key.empty() && count) {
+				add(inBag, std::format("{}:{}", JsonText(key), count));
 			}
 		}
-		return out;
-	}
-
-	Model GunModel(RE::TESObjectWEAP& a_weapon)
-	{
-		Model out;
-		AddModel(out, &a_weapon);
-		for (const auto part : StandardParts(a_weapon)) {
-			AddModel(out, const_cast<Mod*>(part));
-		}
-		return out;
-	}
-
-	Model ItemModel(RE::TESAmmo& a_ammo)
-	{
-		Model out;
-		AddModel(out, &a_ammo);
-		return out;
-	}
-
-	float Pierce(const RE::TESAmmo& a_ammo)
-	{
-		// A list of tiers. Each is a list too, with the number first and then its rounds.
-		static const auto tiers = [] {
-			const auto data = RE::TESDataHandler::GetSingleton();
-			return data ? data->LookupForm<RE::BGSListForm>(0x800, "AmmoModifiers.esp") : nullptr;
-		}();
-		if (tiers) {
-			for (const auto form : tiers->arrayOfForms) {
-				const auto tier = form ? form->As<RE::BGSListForm>() : nullptr;
-				const auto pierce = tier && !tier->arrayOfForms.empty() && tier->arrayOfForms[0] ? tier->arrayOfForms[0]->As<RE::TESGlobal>() : nullptr;
-				if (pierce && tier->ContainsItem(&a_ammo)) {
-					return pierce->value;
-				}
+		for (const auto form : found) {
+			if (const auto key = Key(form); !key.empty()) {
+				add(seen, JsonText(key));
 			}
 		}
-		return 0.0f;
+		return std::format("\"kills\":[{}],\"carried\":{{{}}},\"found\":[{}]", killed, inBag, seen);
 	}
 
-	Model WornModel(std::string_view a_keys)
+	std::string Facts(std::string_view a_keys)
 	{
-		Model         out;
-		std::uint32_t covered = 0;
+		std::string out;
+		std::size_t missing = 0;
 		for (const auto piece : std::views::split(a_keys, ';')) {
 			const std::string_view key{ piece.begin(), piece.end() };
-			if (key.ends_with(".nif")) {
-				out.files.emplace_back(key);
+			const auto             form = Find(key);
+			const auto             object = form ? form->As<RE::TESBoundObject>() : nullptr;
+			out += std::format("{}{}:{{", out.empty() ? "" : ",", JsonText(key));
+			if (!object) {
+				++missing;
+				out += "\"missing\":true}";
 				continue;
 			}
-			const auto form = Find(key);
-			if (const auto armor = form ? form->As<RE::TESObjectARMO>() : nullptr) {
-				Wear(out, *armor, covered);
+			out += Items::DescribeRecord(*object);
+			if (const auto weapon = form->As<RE::TESObjectWEAP>()) {
+				const auto now = Numbers(*weapon);
+				out += std::format(",\"damage\":{:.1f},\"speed\":{:.3f},\"weight\":{:.2f},\"magazine\":{},\"pellets\":{},{}",
+					now.damage, now.speed, now.weight, now.magazine, now.pellets, ModelText(GunModel(*weapon)));
+			} else if (const auto armor = form->As<RE::TESObjectARMO>()) {
+				out += std::format(",\"armor\":{},\"weight\":{:.2f}", armor->armorData.rating, armor->armorData.weight);
+			} else if (const auto ammo = form->As<RE::TESAmmo>()) {
+				out += std::format(",\"damage\":{:.1f},\"pierce\":{:.1f},{}", ammo->data.damage, Pierce(*ammo), ModelText(ItemModel(*ammo)));
 			}
+			out += '}';
 		}
-		return out;
+		if (missing) {
+			REX::INFO("codex: {} records are not in this load order", missing);
+		}
+		return std::format("{{{}}}", out);
 	}
 
-	GunNumbers Numbers(const RE::TESObjectWEAP& a_weapon)
+	std::string Look(std::string_view a_keys)
 	{
-		using Property = RE::BGSMod::Property::WEAPON;
-		using Op = RE::BGSMod::Property::OP;
-
-		const auto& own = a_weapon.weaponData;
-		GunNumbers  out{ static_cast<float>(own.attackDamage), own.speed, own.weight, own.ammoCapacity, own.rangedData ? own.rangedData->numProjectiles : 1 };
-
-		// A part sets a value, multiplies the gun's own by 1 plus its number, or adds to it.
-		const auto change = [](auto& a_value, float a_own, Op a_op, float a_number) {
-			const auto now = a_op == Op::kSet ? a_number : static_cast<float>(a_value) + (a_op == Op::kMul ? a_own * a_number : a_number);
-			a_value = static_cast<std::remove_reference_t<decltype(a_value)>>(now);
-		};
-		for (const auto part : StandardParts(a_weapon)) {
-			RE::BGSMod::Container::Data data{};
-			part->RE::BGSMod::Container::GetData(&data);
-			for (std::uint32_t i = 0; data.propertyMods && i < data.propertyModCount; ++i) {
-				const auto& mod = data.propertyMods[i];
-				const auto  number = mod.type == RE::BGSMod::Property::TYPE::kFloat ? mod.data.mm.min.f : static_cast<float>(mod.data.mm.min.i);
-				switch (static_cast<Property>(mod.target)) {
-				case Property::kAttackDamage:
-					change(out.damage, own.attackDamage, mod.op, number);
-					break;
-				case Property::kSpeed:
-					change(out.speed, own.speed, mod.op, number);
-					break;
-				case Property::kWeight:
-					change(out.weight, own.weight, mod.op, number);
-					break;
-				case Property::kAmmoCapacity:
-					change(out.magazine, own.ammoCapacity, mod.op, number);
-					break;
-				case Property::kNumProjectiles:
-					change(out.pellets, static_cast<float>(out.pellets), mod.op, number);
-					break;
-				default:
-					break;
-				}
-			}
-		}
-		out.pellets = std::max(out.pellets, 1);
-		return out;
+		const auto model = WornModel(a_keys);
+		REX::INFO("codex: {} models for {}", model.files.size(), a_keys);
+		return std::format("{{\"wear\":{},{}}}", JsonText(a_keys), ModelText(model));
 	}
 }
