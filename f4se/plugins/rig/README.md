@@ -1,30 +1,32 @@
 # Rig
 
-A worn chest rig decides what the player can reach in a fight: how many spare magazines each gun gets, how many Stimpaks, and which consumables. A screen shows the rig and its pouches. It is the second part of the [magazines and rig design](https://claude.ai/artifact/AN7DWcyqW5mMwHcaDLy8jA).
+A worn chest rig decides what the player can reach in a fight: how many spare magazines each gun gets, how many Stimpaks and grenades, and which consumables. A screen shows the rig and its pouches. It is the second part of the [magazines and rig design](https://claude.ai/artifact/AN7DWcyqW5mMwHcaDLy8jA).
 
 - `IronManRig.esp` has three rigs and the rig pouch. A rig goes over any armor (body slot 59) and doesn't show on the body.
 - **Magazine pouches** belong to a weapon slot of the inventory panel: primary 1, primary 2 or sidearm. A pouch holds one magazine for a primary or two for a sidearm, and magazines over 40 rounds take two pouches. A gun without a pouch still gets one spare magazine. Once the spares are used up, a reload takes 3 times as long ([Magazines](../magazines)).
 - **Stimpaks and consumables**: in a fight only the Stimpaks on the rig and the items chosen for the consumable pouches can be used, two for each pouch. Without a rig that is one Stimpak. Items picked up in a fight go to the backpack. While a menu pauses the game, only one of an item can be used, because the game carries out only one.
+- **Grenades and mines**: in a fight as many can be thrown as the rig has grenade pouches, of whatever kind is equipped. Without a rig that is one. The throw key then says that none is left, and a short press still bashes.
 - **After a fight**, once 5 seconds pass without combat, everything is refilled from the backpack. Nothing moves in the inventory.
 - **Rig pouches** can be added to a rig's free places, as a pouch of any kind, and taken off again.
 - In a fight the rig can't be changed, put on or taken off. In power armor the rig worn before still counts.
 - Each character gets the simplest rig once they have a gun. No other source yet: `help "chest rig" 4` in the console lists the others.
 
-| Rig | Magazine pouches | Stimpaks | Consumable pouches | Pouches that can be added |
-| --- | --- | --- | --- | --- |
-| Scavenger's chest rig | 4 | 2 | 1 | 1 |
-| Patrol chest rig | 6 | 3 | 2 | 2 |
-| Assault chest rig | 8 | 4 | 3 | 3 |
+| Rig | Magazine pouches | Stimpaks | Grenades | Consumable pouches | Pouches that can be added |
+| --- | --- | --- | --- | --- | --- |
+| Scavenger's chest rig | 4 | 2 | 2 | 1 | 1 |
+| Patrol chest rig | 6 | 3 | 3 | 2 | 2 |
+| Assault chest rig | 8 | 4 | 4 | 3 | 3 |
 
 These are first numbers, not tuned. `F4SE/Plugins/Rig_Layouts.txt` sets them, and can make any armor a rig. `tools/rig/build.py` writes that file and the plugin.
 
 ## The screen
 
-H opens it, and so does H in the inventory panel. The key, the limit on aid and the first rig are in the mod settings menu (MCM) under Rig, and changes apply when the pause menu closes. Left and right go through the pouches, up and down through what can go in one, E chooses, R takes an added pouch off. The mouse works too.
+H opens it, and so does H in the inventory panel. The key, the limits on aid and grenades, and the first rig are in the mod settings menu (MCM) under Rig, and changes apply when the pause menu closes. Left and right go through the pouches, up and down through what can go in one, E chooses, R takes an added pouch off. The mouse works too.
 
 ## Limits
 
-- Grenades are not limited.
+- The number of grenades on the HUD is still all that are carried.
+- A grenade that is dropped after one of its kind was thrown in the same fight counts as thrown.
 - Every copy of a rig shares one setup, added pouches included.
 - Two copies of the same gun with different attachments share their magazines, as in Magazines.
 - Aid that a script uses for the player is not stopped, but it counts.
@@ -33,8 +35,10 @@ H opens it, and so does H in the inventory panel. The key, the limit on aid and 
 
 It hooks the game's question whether an item may be equipped or used (function 332489, `+0x17A`), which the Pip-Boy, quick keys, container menu and inventory panel all ask, and the message for a refusal (`+0x1CF`). The Stimpak and RadAway buttons on the Pip-Boy's status page skip that question, so their two calls are hooked too (160867, `+0x458` and `+0x469`).
 
+Holding the throw key asks whether the player can throw now (150410, `+0xA8`), and the rig answers no once its grenades are used up.
+
 What is left on the rig is counted by how many of the item leave the inventory. The setups, what is left and whether a fight is on follow the save game.
 
-`include/RigAPI.h` lets Magazines ask for a gun's number of magazines, and the inventory panel open the screen. The rig asks the inventory panel for the guns in the weapon slots (0.9.0 or newer), and Magazines which guns load without magazines (0.4.0 or newer). Without the inventory panel or with its slots off, Magazines goes by its own ini.
+`include/RigAPI.h` lets Magazines ask for a gun's number of magazines, and the inventory panel open the screen or show the rig itself: it hands out the screen's data and takes its changes. The rig asks the inventory panel for the guns in the weapon slots (0.9.0 or newer), and Magazines which guns load without magazines (0.4.0 or newer). Without the inventory panel or with its slots off, Magazines goes by its own ini.
 
 Needs PrismaUI F4 and Address Library. The log is `Rig.log` in the F4SE log folder. `src/PrismaUI_F4_API.h` and the font are as in the [inventory panel](../field-inventory).
