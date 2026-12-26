@@ -10,10 +10,12 @@ package
 	import flash.ui.Keyboard;
 
 	// What the game sees as the sleep and wait screen. It reads and counts down hours, and answers the keys for OK and
-	// itself. A click calls BGSCodeObj.Accept or Cancel, and so do Tab and Escape, which don't always reach the game.
+	// itself. A click calls BGSCodeObj.Accept or Cancel, and so do E, Enter, Tab and Escape, in case they don't reach the
+	// game's handlers. The game ignores a second Accept.
 	public dynamic class Rest extends MovieClip
 	{
 		private static const MOST:int = 24;
+		private static const KEY_E:uint = 69;
 		private static const WIDTH:Number = 42 * Look.REM;
 		private static const PAD:Number = 2.4 * Look.REM;
 		private static const ROW:Number = 26.6;
@@ -33,7 +35,7 @@ package
 		private var sleep:Boolean = false;
 		private var busy:Boolean = false;
 		private var pad:Boolean = false;
-		private var pressed:uint = 0;		// Tab or Escape, while held
+		private var pressed:uint = 0;		// E, Enter, Tab or Escape, while held
 		private var hour:int = -1;		// -1 until the game has told the time
 		private var minute:int = 0;
 		private var goals:Array = [];
@@ -128,6 +130,8 @@ package
 			case Keyboard.DOWN:
 				jump(1);
 				break;
+			case Keyboard.ENTER:
+			case KEY_E:
 			case Keyboard.TAB:
 			case Keyboard.ESCAPE:
 				pressed = a_event.keyCode;
@@ -135,12 +139,16 @@ package
 			}
 		}
 
-		// Only a key that went down on this screen closes it.
+		// Only a key that went down on this screen counts, so the E on a bed doesn't start the hours.
 		private function onKeyUp(a_event:KeyboardEvent):void
 		{
 			if (pressed != 0 && a_event.keyCode == pressed) {
 				pressed = 0;
-				cancel();
+				if (a_event.keyCode == Keyboard.ENTER || a_event.keyCode == KEY_E) {
+					accept();
+				} else {
+					cancel();
+				}
 			}
 		}
 
