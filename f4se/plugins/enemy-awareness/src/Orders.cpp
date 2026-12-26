@@ -27,6 +27,15 @@ namespace
 	// Where each enemy last set off for on an order. Kept when the order ends, because the walk goes on.
 	std::unordered_map<Awareness::Key, RE::NiPoint3> walks;
 
+	// For the log: when the path of each enemy's walk changed its state. 1 to 4 are under way, 6 is a failure.
+	struct PathState
+	{
+		float        time{ 0.0f };
+		std::int32_t state{ 0 };
+	};
+	constexpr std::int32_t                                     NEW_WALK{ -1 };
+	std::unordered_map<Awareness::Key, std::vector<PathState>> paths;
+
 	constexpr float USUAL_RADIUS{ 4096.0f };  // fCombatAreaStandardMinimumRadius
 	constexpr float KEEP_ENDED{ 10.0f };      // seconds, for enemies whose area is updated late
 
@@ -131,12 +140,38 @@ namespace
 			return area && Game::Field<std::uintptr_t>(area, 0) == REL::ID(UpdateArea::VTABLE).address() ? area : nullptr;
 		}
 
+		// Call it with the lock.
+		static void Note(Awareness::Key a_key, std::int32_t a_state)
+		{
+			constexpr std::size_t MOST_ENEMIES{ 256 }, MOST_STATES{ 64 };
+
+			if (paths.size() > MOST_ENEMIES) {
+				paths.clear();
+			}
+			auto& states = paths[a_key];
+			if (!states.empty() && states.back().state == a_state && a_state != NEW_WALK) {
+				return;
+			}
+			if (states.size() >= MOST_STATES) {
+				states.erase(states.begin(), states.begin() + MOST_STATES / 2);
+			}
+			states.push_back({ RE::AITimer::fTimer(), a_state });
+		}
+
+		static std::int32_t StateOf(void** a_node)
+		{
+			constexpr std::ptrdiff_t STATE{ 0x14 };
+			return Game::Field<std::int32_t>(a_node[0], STATE);
+		}
+
 		static void OnStart(void** a_node)
 		{
 			start(a_node);
 			if (const auto area = AreaOf(a_node)) {
 				const auto             key = Game::ToKey(Game::Field<void*>(area, UpdateArea::CONTROLLER));
 				const std::scoped_lock lock{ mutex };
+				Note(key, NEW_WALK);
+				Note(key, StateOf(a_node));
 				if (orders.contains(key)) {
 					walks[key] = Game::Field<UpdateArea::Shape>(area, UpdateArea::SHAPE).center;
 				} else {
@@ -170,7 +205,8 @@ namespace
 			const auto             key = Game::ToKey(Game::Field<void*>(area, UpdateArea::CONTROLLER));
 			const auto             center = Game::Field<UpdateArea::Shape>(area, UpdateArea::SHAPE).center;
 			const std::scoped_lock lock{ mutex };
-			const auto             walk = walks.find(key);
+			Note(key, StateOf(a_node));
+			const auto walk = walks.find(key);
 			if (walk == walks.end()) {
 				return false;
 			}
@@ -222,7 +258,30 @@ namespace
 		constexpr std::ptrdiff_t CHILD_COUNT{ 0x190 };
 		constexpr std::ptrdiff_t PARENT{ 0x10 };  // in a node
 
-		// The class name that the compiler stored, shortened to the behavior in it.
+		// The names inside a class name as the compiler stores it, without the wrapping that all nodes share.
+		std::string Shorten(std::string_view a_name)
+		{
+			std::string text;
+			while (!a_name.empty()) {
+				const auto       end = a_name.find_first_of("@$");
+				std::string_view word = a_name.substr(0, end);
+				a_name.remove_prefix(end == a_name.npos ? a_name.size() : end + 1);
+				word.remove_prefix(std::min(word.find_last_of("?.") + 1, word.size()));
+				// "V", "AV" or "CBV" says that a class follows.
+				if (const auto mark = word.find('V'); mark < 3 && mark + 1 < word.size() && word[mark + 1] >= 'A' && word[mark + 1] <= 'Z') {
+					word.remove_prefix(mark + 1);
+				}
+				if (word.size() < 4 || word.contains("W4") || word.starts_with("CombatBehaviorTreeNode") || word.starts_with("CombatBehaviorTreeValue")) {
+					continue;
+				}
+				if (word.starts_with("CombatBehavior")) {
+					word.remove_prefix(14);
+				}
+				text += (text.empty() ? "" : ":") + std::string{ word };
+			}
+			return text;
+		}
+
 		std::string NameOf(void* a_node)
 		{
 			if (!a_node) {
@@ -230,16 +289,7 @@ namespace
 			}
 			const auto locator = Game::Field<std::byte**>(a_node, 0)[-1];
 			const auto base = locator - Game::Field<std::uint32_t>(locator, 0x14);
-			const std::string_view name{ reinterpret_cast<const char*>(base + Game::Field<std::uint32_t>(locator, 0xC) + 0x10) };
-
-			constexpr std::string_view PREFIX{ "VCombatBehavior" };
-			for (auto at = name.find(PREFIX); at != name.npos; at = name.find(PREFIX, at + 1)) {
-				const auto rest = name.substr(at + PREFIX.size());
-				if (!rest.starts_with("Tree")) {
-					return std::string{ rest.substr(0, rest.find('@')) };
-				}
-			}
-			return std::string{ name };
+			return Shorten(reinterpret_cast<const char*>(base + Game::Field<std::uint32_t>(locator, 0xC) + 0x10));
 		}
 
 		void Describe(void* a_thread, int a_depth, std::string& a_text)
@@ -249,8 +299,9 @@ namespace
 
 			const auto node = Game::Field<void*>(a_thread, NODE);
 			const auto parent = node ? Game::Field<void*>(node, PARENT) : nullptr;
-			a_text += std::format("{}{}{}{}", a_text.empty() ? "" : ", ", NameOf(node), parent ? " in " + NameOf(parent) : "",
-				(Game::Field<std::uint32_t>(a_thread, FLAGS) & 3) != 0 ? " (waiting)" : "");
+			if ((Game::Field<std::uint32_t>(a_thread, FLAGS) & 3) == 0) {
+				a_text += std::format("{}{}{}", a_text.empty() ? "" : ", ", NameOf(node), parent ? " in " + NameOf(parent) : "");
+			}
 			const auto count = Game::Field<std::uint32_t>(a_thread, CHILD_COUNT);
 			if (a_depth >= DEEPEST || count > MOST) {
 				return;
@@ -369,7 +420,7 @@ Orders::Pressed Orders::Press(void* a_controller)
 	return Pressed::kNothing;
 }
 
-std::optional<std::string> Orders::Doing(RE::Actor& a_enemy, bool a_again)
+std::optional<std::string> Orders::Doing(RE::Actor& a_enemy)
 {
 	const auto controller = a_enemy.combatController;
 	// Only for an enemy near the player the game holds this lock while the behaviors run. The others have another update.
@@ -389,13 +440,21 @@ std::optional<std::string> Orders::Doing(RE::Actor& a_enemy, bool a_again)
 	}
 	std::string text;
 	Behavior::Describe(thread, 0, text);
-	constexpr std::ptrdiff_t STOPPED{ 0x18B };  // the game doesn't want any behavior now
-	if (a_again && Game::Field<std::uint8_t>(controller, STOPPED) == 0) {
-		using StartOver = void(void*);
-		static const REL::Relocation<StartOver*> startOver{ REL::ID(823889) };
-		startOver(controller);
-	}
 	return text;
+}
+
+std::string Orders::WalkSince(Awareness::Key a_enemy, float a_since)
+{
+	const std::scoped_lock lock{ mutex };
+	std::string            text;
+	if (const auto it = paths.find(a_enemy); it != paths.end()) {
+		for (const auto& [time, state] : it->second) {
+			if (time >= a_since) {
+				text += std::format("{}{:.2f} s {}", text.empty() ? "" : ", ", time - a_since, state == NEW_WALK ? "new walk" : std::to_string(state));
+			}
+		}
+	}
+	return text.empty() ? "no walk" : text;
 }
 
 std::string Orders::Describe(void* a_controller)

@@ -92,7 +92,7 @@ namespace
 		Vec              stoodAt;
 		float            stoodSince{ 0.0f };
 		bool             stood{ false };  // already logged
-		bool             prompted{ false };  // looked at why it doesn't set off
+		bool             asked{ false };  // already logged why it doesn't set off
 	};
 
 	struct Fight
@@ -141,7 +141,6 @@ namespace
 
 		Point                         target;
 		std::size_t                   pushes{ 0 };
-		bool                          prompt{ false };  // in this push, those who don't set off start their AI over
 		float                         gatherSince{ 0.0f };
 		float                         pushEnd{ 0.0f };
 		std::map<int, Progress>       progress;
@@ -917,9 +916,6 @@ namespace
 			const auto pushes = a_fight.siege->pushedAt.size();
 			if (std::exchange(a_fight.pushes, pushes) != pushes) {
 				REX::INFO("the squad goes in");
-				// A trial: every other push, chosen by chance, so that one set of test runs compares both ways.
-				a_fight.prompt = std::uniform_int_distribution{ 0, 1 }(randomness) == 1;
-				REX::INFO("trial: those who stand still {}", a_fight.prompt ? "start over" : "are left alone");
 				a_fight.pushEnd = now + a_fight.siege->settings.pushTime;
 			}
 			if (pushes > 0 && (now >= a_fight.pushEnd || a_fight.siege->CurrentPhase() != Squad::Siege::Phase::kPush)) {
@@ -1048,7 +1044,7 @@ namespace
 				REX::INFO("{:08X} is there after {:.1f} s", formID, passed);
 			} else if (!progress.moved && !progress.arrived && left < progress.distance - 0.7f) {
 				progress.moved = true;
-				REX::INFO("{:08X} sets off after {:.1f} s", formID, passed);
+				REX::INFO("{:08X} sets off after {:.1f} s, walk: {}", formID, passed, Orders::WalkSince(key, progress.since));
 			}
 			if (!progress.refused && passed > 2.0f && !Orders::IsTaken(key)) {
 				progress.refused = true;
@@ -1058,14 +1054,10 @@ namespace
 				progress.stoodAt = a_soldier.at;
 				progress.stoodSince = now;
 				progress.stood = false;
-			} else if (a_order.inRoom >= 0 && !progress.prompted && Orders::IsTaken(key) && now - progress.stoodSince > 0.35f) {
-				// The AI finishes what it is doing before it looks at the order, which took up to 3.6 s.
-				using enum RE::GUN_STATE;
-				auto&      actor = *a_soldier.actor;
-				const bool busy = actor.gunState == kReloading || actor.gunState == kThrowing || actor.gunState == kFire || actor.gunState == kFireSighted;
-				if (const auto doing = busy ? std::nullopt : Orders::Doing(actor, a_fight.prompt)) {
-					progress.prompted = true;
-					REX::INFO("{:08X} doesn't set off after {:.1f} s{}, busy with: {}", formID, passed, a_fight.prompt ? " and starts over" : "", *doing);
+			} else if (a_order.inRoom >= 0 && !progress.asked && Orders::IsTaken(key) && now - progress.stoodSince > 0.35f) {
+				if (const auto doing = Orders::Doing(*a_soldier.actor)) {
+					progress.asked = true;
+					REX::INFO("{:08X} doesn't set off after {:.1f} s, walk: {}, busy with: {}", formID, passed, Orders::WalkSince(key, progress.since), *doing);
 				}
 			} else if (a_order.now && !progress.stood && now - progress.stoodSince > 1.0f) {
 				progress.stood = true;
