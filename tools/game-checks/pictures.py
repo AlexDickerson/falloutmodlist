@@ -22,7 +22,7 @@ from session import MENUS, OPEN, CantTell, Game     # noqa: E402
 
 CLEAR = "Fallout4.esm", "02B52A"        # CommonwealthClear
 UP = -50                # degrees: only sky behind the gun
-POSES = "hip", "ease", "aimed", "reload", "fire", "empty", "side"
+POSES = "hip", "ease", "aimed", "reloaded", "emptied", "reload", "fire", "empty", "side"
 SEVERAL = {"reload": 8, "fire": 6}      # so many pictures in a row, in slow motion
 MOST_BYTES = 300_000
 SIDE_AWAY, SIDE_BACK = 48, 32       # where the one who shows the gun from the side stands: so far from the player, and so far back that the gun is in the middle
@@ -175,17 +175,20 @@ class Studio:
         parts = f"{held['name']}, parts {' '.join(held['parts'])}"
         for pose in entry.get("poses", ["hip"]):
             self.light()
-            if pose not in ("hip", "ease", "aimed"):
+            if pose in ("reloaded", "emptied"):     # aimed as well, but after a reload with rounds left, or of an empty gun
+                self.use_up(entry, all=pose == "emptied")
+                self.light()
+            elif pose not in ("hip", "ease", "aimed"):
                 getattr(self, pose)(entry, form, held["ammo"], parts)
                 continue
             if pose == "ease":          # a few seconds without a key
                 game.run("!wait 6")
-            wanted = {"hip": 0, "ease": 2, "aimed": 6}[pose]
+            wanted = {"hip": 0, "ease": 2}.get(pose, 6)
             for _ in range(4):
                 game.view("First")      # the game leaves it by itself now and then
                 if pose == "hip":       # a second after aiming, the gun is where it is when you walk and fire
                     game.run("!press SecondaryAttack 1.2", "!wait 2.3")
-                elif pose == "aimed":
+                elif pose != "ease":
                     game.run("!press SecondaryAttack 9", "!wait 2.5")
                 state = game.state()["gun_state"]
                 if state == wanted:
@@ -194,7 +197,7 @@ class Studio:
             else:
                 raise CantTell(f"{file_name(entry, pose)}: the gun state was {state} and not {wanted}")
             self.snap(entry, pose, f"gun state {state}, {parts}", 1.2 if pose == "hip" else 2)
-            if pose == "aimed":
+            if wanted == 6:
                 if (state := game.state()["gun_state"]) != 6:
                     (self.out / file_name(entry, pose)).unlink()
                     raise CantTell(f"{file_name(entry, pose)} may be too late: right after it the gun state was {state}")
@@ -257,6 +260,13 @@ class Studio:
         """After the last round, which leaves the slide of many pistols back."""
         game = self.game
         game.hold(form, ammo, 100)
+        self.shoot_empty(entry)
+        game.run(f"fw {self.weather}", "set gamehour to 12", "!wait 1.5")       # after many shots the picture is pale
+        self.snap(entry, "empty", parts, 2)
+        game.run("!press ReadyWeapon", "!wait 6")
+
+    def shoot_empty(self, entry):
+        game = self.game
         game.view("First")
         for _ in range(120):
             if game.state()["gun"]["loaded"] == 0:
@@ -265,9 +275,20 @@ class Studio:
         else:
             raise CantTell(f"{entry['subject']} never was empty")
         game.settle()
-        game.run(f"fw {self.weather}", "set gamehour to 12", "!wait 1.5")       # after many shots the picture is pale
-        self.snap(entry, "empty", parts, 2)
+
+    def use_up(self, entry, all):
+        """Fires one round, or all of them, and reloads."""
+        game = self.game
+        if all:
+            self.shoot_empty(entry)
+        elif game.shots(0.1) < 1:
+            raise CantTell(f"{entry['subject']} doesn't fire")
+        game.run("!wait 6")         # until five seconds after the shot, the reload is another one
+        left = game.state()["gun"]["loaded"]
         game.run("!press ReadyWeapon", "!wait 6")
+        if (now := game.state()["gun"]["loaded"]) <= left:
+            raise CantTell(f"{entry['subject']} didn't reload, and holds {now} rounds")
+        game.settle()
 
     def side(self, entry, form, ammo, parts):
         """Someone else holds this very gun and stands with their side to the player. The free camera is no use here: while it
