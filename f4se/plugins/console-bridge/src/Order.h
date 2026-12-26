@@ -55,6 +55,7 @@ namespace Order
 		float             scale{ 0.0f };  // pixels per game unit, 0 to fill the width
 		std::uint32_t     count{ 100 };
 		std::uint32_t     level{ 1 };
+		std::uint32_t     pause{ 0 };  // milliseconds after each step of !render, to look for its faults from outside
 		std::string       name;
 	};
 
@@ -155,6 +156,10 @@ namespace Order
 			} else if (const auto level = value("level=")) {
 				if (!Number(*level, out.level, 1u, 1000u)) {
 					bad("the level must be from 1 to 1000");
+				}
+			} else if (const auto pause = value("pause=")) {
+				if (!Number(*pause, out.pause, 1u, 60000u)) {
+					bad("the pause must be from 1 to 60000 milliseconds");
 				}
 			} else if (const auto name = value("as=")) {
 				out.name = *name;

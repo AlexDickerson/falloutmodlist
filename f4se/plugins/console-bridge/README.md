@@ -65,6 +65,7 @@ Fields are separated by `|`. The first is the item, as its plugin and form numbe
 | `width=1280` | The width of the picture in pixels |
 | `scale=12.5` | Pixels per game unit instead, so that several pictures can be compared |
 | `as=m4` | The name of the picture, `render` if left out. A picture of the same name is replaced |
+| `pause=4000` | For `!render`: waits that many milliseconds after each step and writes the step to the log, to look for a fault with a tool from outside |
 | `count=100`, `level=1` | For `!roll` |
 
 - An item that comes in versions, such as light and heavy armor, is the default one. Name the size as a part for another.

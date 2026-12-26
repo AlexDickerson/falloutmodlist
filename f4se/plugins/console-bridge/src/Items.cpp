@@ -9,8 +9,11 @@
 #include <chrono>
 #include <cmath>
 #include <format>
+#include <functional>
 #include <map>
 #include <set>
+#include <span>
+#include <thread>
 #include <vector>
 
 namespace Items
@@ -292,7 +295,7 @@ namespace Items
 			PreparePhysics();
 			RE::NiPointer<RE::NiNode> source;
 			const auto                error = RE::BSModelDB::Demand(a_path.c_str(), std::addressof(source), LoadSettings());
-			if (source) {
+			if (source && error == RE::BSResource::ErrorCode::kNone) {
 				a_model.sources.push_back(source);
 			}
 			return error == RE::BSResource::ErrorCode::kNone && !source ? RE::BSResource::ErrorCode::kInvalidType : error;
@@ -460,23 +463,64 @@ namespace Items
 			return a_out.empty() ? "nothing of it has a model" : "";
 		}
 
-		// Main thread. Each file of worn gear has the bones it hangs on, in the pose it was made for. That is the same pose for all of
-		// them, so the pieces fit together without a body to put them on.
-		std::string AssembleWorn(Model& a_model, const std::vector<Piece>& a_pieces)
+		// So that the game's memory can be searched for damage between the steps.
+		void Pause(std::uint32_t a_milliseconds, std::string_view a_after)
 		{
+			if (a_milliseconds) {
+				REX::INFO("pause {} ms after: {}", a_milliseconds, a_after);
+				std::this_thread::sleep_for(std::chrono::milliseconds(a_milliseconds));
+			}
+		}
+
+		// Each file of worn gear has the bones it hangs on, in the pose it was made for. That is the same pose for all of
+		// them, so the pieces fit together without a body to put them on.
+		// The main thread does it at once, or in single steps with a pause after each.
+		std::string AssembleWorn(Model& a_model, const std::vector<Piece>& a_pieces, std::uint32_t a_pause, double& a_took)
+		{
+			if (a_pieces.empty()) {
+				return "none of its models can be loaded";
+			}
 			using SwapMaterials = void(RE::NiAVObject*, RE::BGSModelMaterialSwap*, RE::BGSMaterialSwap*, RE::TBO_InstanceData*, void*);
 			static const REL::Relocation<SwapMaterials*> swapMaterials{ REL::ID(283363) };
+			std::string                                                why;
+			std::vector<std::pair<std::string, std::function<void()>>> steps;
 			for (std::size_t i = 0; i < a_pieces.size(); ++i) {
-				const RE::NiPointer<RE::NiAVObject> part(static_cast<RE::NiAVObject*>(a_model.sources[i]->Clone()));
-				if (!part) {
-					return a_pieces[i].path + " can't be copied";
-				}
-				swapMaterials(part.get(), a_pieces[i].swap, nullptr, a_pieces[i].instance, nullptr);
-				RE::NiUpdateData update;
-				part->Update(update);
-				a_model.assembled.push_back(part);
+				steps.emplace_back("copied " + a_pieces[i].path, [&, i]() {
+					a_model.assembled.emplace_back(static_cast<RE::NiAVObject*>(a_model.sources[i]->Clone()));
+					if (!a_model.assembled.back()) {
+						why = a_pieces[i].path + " can't be copied";
+					}
+				});
+				steps.emplace_back("swapped materials of " + a_pieces[i].path, [&, i]() {
+					swapMaterials(a_model.assembled[i].get(), a_pieces[i].swap, nullptr, a_pieces[i].instance, nullptr);
+				});
+				steps.emplace_back("updated " + a_pieces[i].path, [&, i]() {
+					RE::NiUpdateData update;
+					a_model.assembled[i]->Update(update);
+				});
 			}
-			return a_pieces.empty() ? "none of its models can be loaded" : "";
+			const auto run = [&](std::span<const std::pair<std::string, std::function<void()>>> a_steps) {
+				auto error = Console::OnMainThread([&]() {
+					const auto start = Clock::now();
+					for (const auto& [name, step] : a_steps) {
+						if (why.empty()) {
+							step();
+						}
+					}
+					a_took += std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+				});
+				if (why.empty()) {
+					why = std::move(error);
+				}
+			};
+			if (!a_pause) {
+				run(steps);
+			}
+			for (std::size_t i = 0; a_pause && why.empty() && i < steps.size(); ++i) {
+				run({ &steps[i], 1 });
+				Pause(a_pause, steps[i].first);
+			}
+			return why;
 		}
 
 		std::string PictureJson(const Draw::Result& a_picture, const std::filesystem::path& a_file, std::uint32_t a_attached)
@@ -559,18 +603,22 @@ namespace Items
 			return { "", "it has no model" };
 		}
 
+		Pause(a_request.pause, "item made");
+
 		// Files are read here, so that the game goes on meanwhile.
 		std::vector<std::string> missing;
 		if (pieces.empty()) {
 			if (const auto error = Load(path, model); error != RE::BSResource::ErrorCode::kNone) {
 				return { "", std::format("{} can't be loaded (error {})", path, std::to_underlying(error)) };
 			}
+			Pause(a_request.pause, "read " + path);
 		}
 		std::erase_if(pieces, [&](const Piece& a_piece) {
 			const auto bad = Load(a_piece.path, model) != RE::BSResource::ErrorCode::kNone;
 			if (bad) {
 				missing.push_back(a_piece.path);
 			}
+			Pause(a_request.pause, "read " + a_piece.path);
 			return bad;
 		});
 		for (const auto& part : partModels) {
@@ -585,11 +633,17 @@ namespace Items
 
 		std::uint32_t attached{ 0 };
 		double        took{ 0.0 };
-		auto          error = Console::OnMainThread([&]() {
-            const auto start = Clock::now();
-            why = pieces.empty() && !a_request.worn ? Assemble(model, item, swap, attached) : AssembleWorn(model, pieces);
-            took = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
-        });
+		std::string   error;
+		if (a_request.worn) {
+			why = AssembleWorn(model, pieces, a_request.pause, took);
+		} else {
+			error = Console::OnMainThread([&]() {
+				const auto start = Clock::now();
+				why = Assemble(model, item, swap, attached);
+				took = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+			});
+			Pause(a_request.pause, "assembled");
+		}
 
 		std::string out;
 		if (error.empty() && why.empty()) {
@@ -605,6 +659,7 @@ namespace Items
 			const auto file = a_folder / ((request.name.empty() ? "render" : request.name) + ".png");
 			std::filesystem::remove(file, ignored);
 			auto picture = Draw::Models(model.assembled, request, file, Console::OnMainThread);
+			Pause(a_request.pause, "drawn");
 			picture.mainThread += took;
 			picture.longest = std::max(picture.longest, took);
 			error = picture.error;
@@ -615,14 +670,12 @@ namespace Items
 		}
 
 		// The game may be using what the model shares with others.
-		const auto kept = std::make_shared<Model>(std::move(model));
-		const auto freed = Console::OnMainThread([kept]() {
-			kept->assembled.clear();
-			kept->sources.clear();
-		});
+		const auto kept = std::make_shared<std::pair<Model, Item>>(std::move(model), std::move(item));
+		const auto freed = Console::OnMainThread([kept]() { *kept = {}; });
 		if (!freed.empty()) {
-			new std::shared_ptr<Model>(kept);  // better never than on the wrong thread
+			new std::shared_ptr<std::pair<Model, Item>>(kept);  // better never than on the wrong thread
 		}
+		Pause(a_request.pause, "let go");
 		return { out, error.empty() ? why : error };
 	}
 
