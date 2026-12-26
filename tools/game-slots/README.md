@@ -27,6 +27,7 @@ The exit code says whether a command ran, not whether the game accepted it, so r
 
 - Exit code 2 means not now: slots are taken, or the game, Mod Organizer or Wabbajack was opened by someone else. `--wait` keeps trying. Slots go to waiting claims in order, so a claim that needs several isn't passed by smaller ones.
 - A slot lasts 20 minutes unless `--minutes` says otherwise, at most 45. `renew` extends it, and `run` does so by itself. When a claim runs out or is released, its games are ended.
+- To withdraw a call that still waits, `release` its claim, which `status` lists. Don't end the program: if it holds the tool's lock at that moment, Windows can take minutes to free it, and every other call has to wait.
 - `claim --pc` is for installs, DLL swaps and compiles. While it waits, no new slots are given out, and `check.py` and `pictures.py` give theirs back after the current step. A long run of your own should ask `Slots.pc_wanted()` between its steps and do the same. It doesn't run out by itself, because the mod list may be half changed: `status` shows it as overdue until someone checks and releases it.
 - If an install changed the played profile but not the test profile, no test starts until that is put right. `release --synced` says that nothing was needed.
 - It never ends a game it didn't start. If one is opened by hand next to the tests, the tests end.

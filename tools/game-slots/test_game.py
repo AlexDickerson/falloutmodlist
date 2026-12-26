@@ -208,6 +208,21 @@ def test_a_run_can_see_that_someone_waits_for_the_whole_pc(world):
     assert world.slots.pc_wanted() is None
 
 
+def test_a_waiting_claim_can_be_withdrawn(world):
+    world.slots.claim("A", "x")
+
+    def sleep(seconds):
+        world.now += seconds
+        with world.slots.state() as (s, _):
+            waiting = next(n for n, c in s["claims"].items() if c["waiting"])
+        world.slots.release(waiting)
+    world.slots.sleep = sleep
+    with pytest.raises(NotNow, match="withdrawn"):
+        world.slots.claim("Installer", "round", pc=True, wait=5)
+    with world.slots.state() as (s, _):
+        assert len(s["claims"]) == 1
+
+
 def test_slots_go_to_the_oldest_waiting_claim(world):
     held = [world.slots.claim(str(n), "x", minutes=45)[0] for n in range(4)]
     later = {"what": "x", "slots": [], "pc": False, "waiting": True, "since": world.now + 1, "until": world.now + 600}
