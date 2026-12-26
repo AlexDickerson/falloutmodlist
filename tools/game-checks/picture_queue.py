@@ -368,6 +368,7 @@ def hand_over(slots, claim, began, out=None, say=print, launch=launch):
             slot = s["claims"][claim]["slots"][0]
             since = s["games"][str(slot)]["since"]
         if not queue.lead(token, claim):
+            say("The picture queue doesn't take this game: another one is taking the pictures.")
             return False
         if out:
             slots.collect([slot], Path(out), since - 120)

@@ -323,3 +323,6 @@ def test_a_game_is_not_handed_over_while_an_install_waits_and_it_says_so(slots, 
     slots.start(claim, "")
     assert not hand_over(slots, claim, 0, say=said.append, launch=lambda *a: pytest.fail("handed over"))
     assert said == ["The picture queue doesn't take this game: Installer waits for the whole PC."] and queue.server() is None
+    slots.wants_pc, said[:] = None, []
+    assert queue.lead("other", "c9") and not hand_over(slots, claim, 0, say=said.append, launch=lambda *a: pytest.fail("handed over"))
+    assert said == ["The picture queue doesn't take this game: another one is taking the pictures."]
