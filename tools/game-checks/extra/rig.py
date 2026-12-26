@@ -19,7 +19,7 @@ from session import CantTell
 PLUGIN = "IronManRig.esp"
 SCAVENGER, PATROL, POUCH = (PLUGIN, "000800"), (PLUGIN, "000801"), (PLUGIN, "000803")
 STIMPAK, MED_X = ("Fallout4.esm", "023736"), ("Fallout4.esm", "033779")
-FRAG = ("Fallout4.esm", "0E56C2")
+FRAG, MINE = ("Fallout4.esm", "0EEBED"), ("Fallout4.esm", "0E56C2")
 LEFT, UP, RIGHT, DOWN, ESCAPE, E, H = 37, 38, 39, 40, 27, 69, 72
 swap = {"rig": SCAVENGER, "deaf": False, "rest": False}        # what a fault changes
 
@@ -362,23 +362,25 @@ def aid(game, kit):
 
 @check("rig-grenades", fault=better_rig)
 def grenades(game, kit):
-    """The enemy has 5000 health and the player 20000, so both survive the grenades, which go far over the enemy's head."""
-    outfit(game, (FRAG, 6))
-    frag = game.form(*FRAG)
-    game.run(f"player.equipitem {frag}", "!wait 1.5")
+    """A grenade, a mine and another grenade: the rig counts them together. The enemy and the player have health enough for all."""
+    outfit(game, (FRAG, 3), (MINE, 3))
+    kinds = [game.form(*FRAG), game.form(*MINE)]
     m4(game)            # the gun is down after the load in outfit(), and then the throw key throws nothing
 
-    def throw():
+    def carried():
+        return sum(int(game.number(f"player.getitemcount {k}")) for k in kinds)
+
+    def throw(kind):
+        game.run(f"player.equipitem {kind}", "!wait 1.5")
         if not game.state()["drawn"]:
             raise CantTell("the gun was down, and then the throw key throws nothing")
-        before = int(game.number(f"player.getitemcount {frag}"))
+        before = carried()
         game.run("!press Melee 1.2", "!wait 4")
-        return before - int(game.number(f"player.getitemcount {frag}"))
+        return before - carried()
 
     since = length(game)
     with fight(game):
-        game.run("player.setangle x -45", "!wait 0.3")
-        thrown = [throw() for _ in range(3)]
+        thrown = [throw(kinds[0]), throw(kinds[1]), throw(kinds[0])]
         answers = said(game, r"throw [0-9A-F]{8} in a fight: (allowed|refused)", since)
         game.run("!press Melee 1.2", "!wait 1.6")
         picture(game, "no-grenade-left")
@@ -393,14 +395,14 @@ def grenades(game, kit):
     else:
         raise CantTell("the fight didn't end in 40 seconds after the enemy was gone")
     m4(game)
-    after = throw()
+    after = throw(kinds[0])
     if not thrown[0]:
         raise CantTell(f"no grenade was thrown at all, and Rig logged {answers or 'no question'}")
     if thrown != [1, 1, 0] or answers != ["allowed", "allowed", "refused"]:
-        raise Wrong(f"The Scavenger's chest rig holds two grenades, but holding the throw key three times in a fight threw {thrown}, and Rig answered {answers}.")
+        raise Wrong(f"The Scavenger's chest rig holds two grenades, but a grenade, a mine and a grenade in one fight threw {thrown}, and Rig answered {answers}.")
     if after != 1:
         raise Wrong(f"After the fight, the throw key threw {after} grenades instead of 1.")
-    return "In a fight, two of six grenades could be thrown and the third was refused once. After the fight the next one could be thrown."
+    return "In a fight, a grenade and a mine could be thrown and the next grenade was refused. After the fight it could be thrown."
 
 
 @check("rig-screen", fault=deaf_page)
