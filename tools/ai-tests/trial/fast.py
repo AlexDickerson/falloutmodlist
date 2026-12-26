@@ -71,7 +71,7 @@ def slots(out, mode):
     state = pc.out / "state"
     state.mkdir(parents=True, exist_ok=True)
     config = json.loads((Path(S["slots"]) / "config.json").read_text())
-    return Own(state, {**config, "pause": 0}, pc)
+    return Own(state, {**config, "pause": 0, "slots": 8}, pc)
 
 
 def watch(tool, out, mode, over):
@@ -84,7 +84,7 @@ def watch(tool, out, mode, over):
                 games = {int(n): v["process"][0] for n, v in s["games"].items()}
             for n, pid in games.items():
                 if "p" in mode and pid not in pinned:
-                    share = 2 * CORES // int(re.match(r"\d+", mode)[0])
+                    share = 2 * max(1, CORES // int(re.match(r"\d+", mode)[0]))     # whole cores: core n is processors 2n and 2n + 1
                     powershell(f"(Get-Process -Id {pid}).ProcessorAffinity = {((1 << share) - 1) << share * (n - 1)}")
                     pinned.add(pid)
                 now = time.time()
