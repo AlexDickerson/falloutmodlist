@@ -11,16 +11,11 @@ namespace
 		return player && player->AsActorState()->gunState == RE::GUN_STATE::kReloading;
 	}
 
-	// The two camera states take the keys for changing the view. Offsets are from the disassembly.
-	template <std::size_t PRESSED>
-	void Swallow(RE::TESCameraState* a_state, RE::ButtonEvent& a_event)
+	// The two camera states take the keys for changing the view. They note that the key is down and act when it comes up.
+	// Offsets are from the disassembly.
+	void LogStay()
 	{
-		// The game notes that the key is down and acts when it comes up.
-		if (!a_event.QPressed()) {
-			*(reinterpret_cast<bool*>(a_state) + PRESSED) = false;
-			REX::INFO("the view stays, because the gun is being reloaded");
-		}
-		a_event.handled = RE::InputEvent::HANDLED_RESULT::kStop;
+		REX::INFO("the view stays, because the gun is being reloaded");
 	}
 
 	struct FirstPerson
@@ -29,7 +24,12 @@ namespace
 		{
 			if (a_event && IsReloading()) {
 				if (a_event->strUserEvent == "TogglePOV"sv) {
-					return Swallow<0x83>(a_state, *a_event);
+					if (!a_event->QPressed()) {
+						*(reinterpret_cast<bool*>(a_state) + 0x83) = false;
+						LogStay();
+					}
+					a_event->handled = RE::InputEvent::HANDLED_RESULT::kStop;
+					return;
 				}
 				if (a_event->strUserEvent == "ZoomOut"sv) {
 					return;
@@ -47,7 +47,14 @@ namespace
 		{
 			if (a_event && IsReloading()) {
 				if (a_event->strUserEvent == "TogglePOV"sv) {
-					return Swallow<offsetof(RE::ThirdPersonState, togglePOVPressRegistered)>(a_state, *a_event);
+					if (!a_event->QPressed()) {
+						// Holding the key turns the camera around the player. The game turns it back like this.
+						if (std::exchange(a_state->togglePOVPressRegistered, false) && !a_state->freeRotationEnabled) {
+							a_state->freeRotation = {};
+						}
+						LogStay();
+					}
+					return;
 				}
 				// Zooming in from the nearest point goes to first person.
 				static const REL::Relocation<float*> nearest{ REL::ID(1011622) };  // fMinCurrentZoom
@@ -126,17 +133,27 @@ namespace
 		static inline void (*original)(RE::ContainerMenu*, float, std::uint64_t){ nullptr };
 	};
 
-	// How strong the glow in the power armor and robot workbenches is. Below zero, only the outline is left. VATS and the
-	// workshop use the same number and set it themselves.
+	// How strong the glow in the power armor and robot workbenches is. Below zero, only the outline is left. VATS and others use
+	// the same number, and not all of them set it, so it goes back when the menu closes.
 	class OutlineSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
-			if (a_event.opening && (a_event.menuName == "PowerArmorModMenu"sv || a_event.menuName == "RobotModMenu"sv)) {
-				*reinterpret_cast<float*>(REL::ID(1065810).address()) = -2.0f;
+			if (a_event.menuName == "PowerArmorModMenu"sv || a_event.menuName == "RobotModMenu"sv) {
+				const auto strength = reinterpret_cast<float*>(REL::ID(1065810).address());
+				if (!a_event.opening) {
+					if (std::exchange(_open, false)) {
+						*strength = _before;
+					}
+				} else if (!std::exchange(_open, true)) {
+					_before = std::exchange(*strength, -2.0f);
+				}
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
+
+		bool  _open{ false };
+		float _before{ 0.0f };
 	};
 }
 
