@@ -10,6 +10,14 @@ def load_brands(path=HERE+'/brands.tsv'):
         out.append((a[0],a[1],re.compile(r'(?<![\w&-])(?:'+(a[2].strip() or re.escape(a[0]))+r')(?![\w-])',re.I),a[3].strip()))
     return out
 BRANDS=load_brands()
+SHOW={n:rep for n,_,_,rep in BRANDS if rep}   # makers whose name is shown, and how
+FRONT=re.compile(r'^(?:\d+-Round |\d+(?:\.\d+)?(?:"|mm) )')
+def branded(name,brands):
+    """Puts the shown maker before the model, after a length or round count: 30-Round Colt STANAG Magazine."""
+    b=next((SHOW[n] for n in brands if n in SHOW),None)
+    if not b or name=='None' or re.search(r'(?<!\w)'+re.escape(b)+r'(?!\w)',name,re.I): return name
+    m=FRONT.match(name);i=m.end() if m else 0
+    return name[:i]+b+' '+name[i:]
 I=re.I
 # --- what kind of part it is ------------------------------------------------------------------------------------------
 KINDS=[ # kind, words in the label or in the attachment point's editor ID
@@ -187,7 +195,7 @@ def clean(full,point='',hints=(),keep=(),vanilla=False,desc='',over={}):
     if 'p-mag' in s.lower() or re.search(r'\b[pe]mag',s,I): res['brands'].append('Magpul')
     for n,t,rx,rep in BRANDS:
         if n in keep: continue
-        x=rx.sub(rep or ' ',s)
+        x=rx.sub(' ',s)
         if x!=s:
             if n not in res['brands']: res['brands'].append(n)
             s=x

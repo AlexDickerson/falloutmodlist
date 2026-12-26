@@ -2,9 +2,9 @@
  {
   "type": "OMOD",
   "plugin": "SVD.esp",
-  "id": "000060",
-  "name": "Rotor43 Suppressor Cover",
-  "old": "[Muzzle] Rotor43 Suppressor Cover"
+  "id": "000148",
+  "name": "Kobra 8-18 Scope",
+  "old": "[Sights] Axion Kobra 8-18"
  },
  {
   "type": "OMOD",
@@ -16,23 +16,23 @@
  {
   "type": "OMOD",
   "plugin": "IronManSharedOthers.esp",
-  "id": "0009C0",
-  "name": "HAMR 4x32mm Scope",
-  "old": "Leupold HAMR 4x32mm"
+  "id": "0009CC",
+  "name": "MRO Reflex Sight",
+  "old": "Trijicon MRO"
  },
  {
   "type": "OMOD",
   "plugin": "WZXM4.esp",
-  "id": "00000A",
-  "name": "Standard Barrel",
-  "old": "[BARREL] Standard"
+  "id": "000182",
+  "name": "Infiltrator Grip",
+  "old": "[UNDERBARREL] Infiltrator Grip"
  },
  {
   "type": "OMOD",
   "plugin": "MWIIM4.esp",
-  "id": "00000D",
-  "name": "Standard Magazine",
-  "old": "[Mag] Standard"
+  "id": "000109",
+  "name": "Ammunition: Armor Piercing",
+  "old": "[Ammunition] Armor Piercing"
  },
  {
   "type": "OMOD",
@@ -43,10 +43,10 @@
  },
  {
   "type": "OMOD",
-  "plugin": "M1 Carbine.esp",
-  "id": "0008A6",
-  "name": "Phantom Suppressor",
-  "old": "[Muzzle] Suppressor Phantom"
+  "plugin": "M1A.esp",
+  "id": "00000C",
+  "name": "Muzzle Brake",
+  "old": "[Muzzle] Muzzle Brake"
  },
  {
   "type": "OMOD",
@@ -57,10 +57,10 @@
  },
  {
   "type": "OMOD",
-  "plugin": "TavorX95.esp",
-  "id": "000FAA",
-  "name": "Compensator",
-  "old": "[Muzzle] Compensator"
+  "plugin": "WZXM4.esp",
+  "id": "000055",
+  "name": "Standard Muzzle Device",
+  "old": "[MUZZLE] Standard"
  },
  {
   "type": "OMOD",
@@ -86,16 +86,16 @@
  {
   "type": "OMOD",
   "plugin": "IronManSharedOthers.esp",
-  "id": "000B7E",
-  "name": "QDSS NT-4 Suppressor",
-  "old": "[Muzzle] KAC QDSS NT-4"
+  "id": "000B94",
+  "name": "KX3 Flaming Pig Flash Hider",
+  "old": "[Muzzle] Noveske KX3 Flaming Pig"
  },
  {
   "type": "OMOD",
-  "plugin": "M1A.esp",
-  "id": "000060",
-  "name": "Laser On",
-  "old": "[Rail Left] Laser Sight: ON"
+  "plugin": "M590VV.esp",
+  "id": "000001",
+  "name": "Glow Sights",
+  "old": "[Sights] Glow Sights"
  },
  {
   "type": "OMOD",
@@ -107,16 +107,16 @@
  {
   "type": "OMOD",
   "plugin": "IronManSharedOthers.esp",
-  "id": "000CB2",
-  "name": "Shift Grip",
-  "old": "[Rail Lower] Fortis SHIFT Grip"
+  "id": "000CC8",
+  "name": "RVG Foregrip",
+  "old": "[Rail Lower] Magpul RVG"
  },
  {
   "type": "OMOD",
   "plugin": "MWIIstango25.esp",
-  "id": "000901",
-  "name": "CT90 Monocle",
-  "old": "[Optic] Monocle CT90"
+  "id": "000980",
+  "name": "1mW PEQ Laser",
+  "old": "[Laser] SZ 1MW PEQ"
  },
  {
   "type": "OMOD",
@@ -127,10 +127,10 @@
  },
  {
   "type": "OMOD",
-  "plugin": "PPSh-41.esp",
-  "id": "000909",
-  "name": "Suppressor",
-  "old": "SupTac Suppressor"
+  "plugin": "Remington700.esp",
+  "id": "00007D",
+  "name": "Material - Stock: Camo: Arctic",
+  "old": "[Material - Stock] Camo: Arctic"
  },
  {
   "type": "OMOD",
@@ -156,9 +156,9 @@
  {
   "type": "OMOD",
   "plugin": "IronManSharedParts.esp",
-  "id": "000B56",
-  "name": "Saker 556 ASR Suppressor",
-  "old": "[Muzzle] SilencerCo Saker 556 ASR"
+  "id": "000B6C",
+  "name": "30-Round L5 Magazine",
+  "old": "[Mag] Lancer Systems L5 30rnd Magazine"
  },
  {
   "type": "OMOD",
@@ -205,16 +205,16 @@
  {
   "type": "MISC",
   "plugin": "SVD.esp",
-  "id": "0000FC",
-  "name": "SVD EXPS3 Holographic Sight",
-  "old": "[SVD] Handguard Sight - EOTech EXPS-3"
+  "id": "0000FE",
+  "name": "SVD Micro T-2 Reflex Sight (Tall)",
+  "old": "[SVD] Handguard Sight - Aimpoint Micro T2 (Tall)"
  },
  {
   "type": "MISC",
   "plugin": "SVD.esp",
-  "id": "0000F4",
-  "name": "SVD PSO-1 Mount (See-Through)",
-  "old": "[SVD] Dovetail Sight - PSO-1 (STS)"
+  "id": "0000F6",
+  "name": "SVD ATACR Scope",
+  "old": "[SVD] Handguard Sight - Nightforce ATACR"
  },
  {
   "type": "MISC",
@@ -310,16 +310,16 @@
  {
   "type": "MISC",
   "plugin": "X12Plasmacaster.esp",
-  "id": "000085",
-  "name": "None",
-  "old": "[X12] Empty Upper Rail"
+  "id": "000087",
+  "name": "X12 Plasmacaster 1-6x32 Scope",
+  "old": "[X12] Lightforce Scope"
  },
  {
   "type": "MISC",
   "plugin": "T6M_357Mag.esp",
-  "id": "000656",
-  "name": ".357 Magnum Red Dot Sight (Chevron 1)",
-  "old": "357-Magnum Red-Dot Sight (Chevron 1) (STD)"
+  "id": "000658",
+  "name": "Sight (Chevron 2)",
+  "old": "357-Magnum Bushnel Sight (Chevron 2) (STD)"
  },
  {
   "type": "MISC",
@@ -338,9 +338,9 @@
  {
   "type": "MISC",
   "plugin": "Zenit.esp",
-  "id": "0002DD",
-  "name": "AK 1P87 Jupiter Holographic Sight with 1P90 (Side Mount, On)",
-  "old": "[AK] Valday 1P87 Jupiter with 1P90 (ON) (B-13)"
+  "id": "0002DF",
+  "name": "AK EXPS3 Holographic Sight with G33 (Side Mount)",
+  "old": "[AK] EoTech EXPS-3 With G-33 (B-13)"
  },
  {
   "type": "MISC",

@@ -27,7 +27,7 @@ BelOMO	real	BelOMO
 Blackhawk	real	Blackhawk	
 Blandwell	other game	Blandwell	
 B-OPS	mod's own	B-OPS	
-Browning	real	Browning	
+Browning	real	Browning	Browning
 Bruen	other game	Bruen	
 Bryson	other game	Bryson	
 Bulletec	other game	Bulletech?	
@@ -39,7 +39,7 @@ Cavalry	other game	Cavalry(?= (?:Lancer|Dragoon))
 Chrios	other game	Chrios	
 Chryslus	Fallout	Chryslus	
 CMMG	real	CMMG	
-Colt	real	Colt	
+Colt	real	Colt	Colt
 Corio	other game	Corio	
 Corvega	Fallout	Corvega	
 Corvus	other game	Corvus	
@@ -65,7 +65,7 @@ FAB Defense	real	FAB(?: Defen[sc]e)?
 FELIN	skip	
 FFS	other game	FFS	
 FJX	other game	FJX	
-FN	real	FN	
+FN	real	FN	FN
 Forge Tac	other game	(?:FORGE[- ]TAC|FT(?= Tac-Elite| Competition)|FORGE(?= D))	
 Fortis	real	Fortis	
 FSS	other game	FSS	
@@ -73,13 +73,13 @@ FTAC	other game	FTAC
 GBRS	real	GBRS	
 Geissele	real	Geissele	
 Gemtech	real	Gemtech	
-Glock	real	Glock	
+Glock	real	Glock	Glock
 Griffin Armament	real	Griffin(?: Armament)?	
 GW	other game	GW(?= Max)	
 Haga Defense	real	Haga Defen[sc]e	
 Hensoldt	real	Hensoldt	
 Hera Arms	real	HERA(?: ARMS)?	
-Heckler & Koch	real	HK(?=[ -]|$)	
+Heckler & Koch	real	HK(?=[ -]|$)	HK
 Hogue	real	Hogue	
 Holger	other game	Holger	
 Holosun	real	Holosun	
@@ -153,7 +153,7 @@ RB	other game	RB(?= )
 Remington	real	Remington	
 Remuda	other game	Remuda	
 Reptilia	real	Reptilia	
-Rheinmetall	real	Rheinmetall(?:-S)?	
+Rheinmetall	real	Rheinmetall(?:-S)?	Rheinmetall
 RobCo	Fallout	RobCo	
 Royal & Kross	other game	Royal ?& ?Kross	
 Rytec	other game	Rytec	
@@ -168,14 +168,14 @@ Schmidt & Bender	real	(?:Schmidt ?(?:&|and) ?Bender|S&B)
 Shark	other game	'?Shark'?(?! II)	
 Sightmark	real	Sightmark	
 SI (Strike Industries)	real	(?:Strike Industries|SI(?= Angled)|(?<=grip )Strike$)	
-SIG Sauer	real	SIG ?(?:Sauer)?(?= ?[A-Z\d])	
+SIG Sauer	real	SIG ?(?:Sauer)?(?= ?[A-Z\d])	SIG
 SilencerCo	real	Silencerc?r?c?o	
 Sillix	other game	Sillix	
 Singuard Arms	other game	Singuard(?: Arms)?	
 SJM	mod's own	SJM	
 SL	other game	SL(?= (?:Skeletal|Crater|Razorhawk|Truesight|Warforged))	
 SLR	real	SLR(?: Rifleworks)?	
-Smith & Wesson	real	S&W	
+Smith & Wesson	real	S&W	Smith & Wesson
 SO	other game	SO(?= (?:R|-))	
 Solozero	other game	Solozero	
 Springfield	real	Springfield(?: Armory)?	
@@ -216,14 +216,14 @@ VLTOR	real	Vltor
 Volzhskiy	other game	Volzhskiy	
 VOMZ	real	VOMZ	
 Vortex	real	Vortex	
-Walther	real	Walther	
+Walther	real	Walther	Walther
 Wattz	Fallout	Wattz	
 Weaver	real	Weaver	
 West-Tek	Fallout	West-?Tek	
 Wilcox	real	Wilcox	
 Willis	other game	Willis	
 Wilson Combat	real	Wilson(?: Combat)?	
-Winchester	real	Winchester(?! ?\d)	
+Winchester	real	(?<!\.308 )Winchester(?! ?\d)	Winchester
 XRK	other game	XRK	
 XTEN	other game	XTEN	
 Yankee Hill Machine	real	(?:Yankee Hill(?: Machine)?|YH(?= ))	

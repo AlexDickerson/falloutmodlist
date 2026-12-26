@@ -72,6 +72,7 @@ KINDLOG=Counter();same_kind()
 # Field Inventory tells by these names what an empty place is for
 EMPTY=re.compile(r'(?i)no accessory$|(?:no|without)\b.*\b(?:rail|barrel) attachment')
 NAME.update({k:O[k]['full'] for k in T if EMPTY.match(O[k]['full'].strip())})
+NAME={k:n if VAN(k) or T[k]=='receiver' and MODE.match(n) or T[k] in('paint','dial','perk','reticle','charm','legendary') or EMPTY.match(n) else norm.branded(n,res[k]['brands']) for k,n in NAME.items()}
 wset=lambda k:FW.get(k) or O[k]['ws']
 def groups():
     G=defaultdict(set)
@@ -136,6 +137,8 @@ for l,ks in own.items():
         elif m and kind_(m[1])=='other' and m[1].strip().upper()!='CC': g=m[1].strip()
         elif f and o.endswith(' '+f) and '[' not in old: g=re.sub(r'\s*\(CC\)\s*','',old[:-len(f)]).strip(' -:')
         if g and any(p.fullmatch(g) for _,_,p,_ in norm.BRANDS): g=None
+    for b in norm.SHOW.values():    # the gun's name already says it
+        if g and re.search(r'(?<!\w)'+re.escape(b)+r'(?!\w)',g,re.I): n=norm.squeeze(re.sub(r'(?<!\w)'+re.escape(b)+r' (?=\w)','',n,count=1))
     LOOSE[l]=(g+' '+n) if g and not n.lower().startswith(g.lower()) else n
     why[l]=(k,len(gs))
 # Leftovers: loose items that no part gives any more, but that old saves may hold
@@ -146,7 +149,7 @@ for l in db['MISC']:
     x,rest=m[1].strip(),old[m.end():].strip();label=kind_(x)!='other' or x.upper()=='CC' or x in('Proficiency','Rate of Fire','Kit','Perks')
     if not rest: LOOSE[l]=x;continue
     if x in('Proficiency','Rate of Fire'): LOOSE[l]=x+': '+rest;continue
-    n=fix_text(clean(old if label else rest,'',[],desc='',over=OVER)['new'])
+    r=clean(old if label else rest,'',[],desc='',over=OVER);n=norm.branded(fix_text(r['new']),r['brands'])
     if re.search('receiver',old,re.I) and not re.search('receiver',n,re.I): n+=' Receiver'
     if any(p.fullmatch(x) for _,_,p,_ in norm.BRANDS): label=True
     LOOSE[l]=n if label or n.lower().startswith(x.lower()) else x+' '+n
