@@ -20,6 +20,10 @@
 //                                                    part's own space. The hand goes with the part when it is closer than 2
 //                                                    units to that place, and not at all beyond 5. A part can have several,
 //                                                    and without one the hand never follows it.
+//   pivot WeaponBolt -1.4 3.5 -0.6                   for a part that is in the same place on both guns, but whose bone isn't:
+//                                                    where this gun's bone is, in the part's own space. The hand stays.
+//   gun 0.1 0.5 -0.4                                 the gun's move in the right hand, for a grip in another place. The left
+//                                                    hand stays where it is, so this moves the handguard in it too.
 //   arm 0 -1 0                                       the left hand's move the rest of the time
 //   skip WPNReloadReserve                            an animation of its own, left alone
 namespace Rules
@@ -28,6 +32,7 @@ namespace Rules
 	{
 		std::string            bone;
 		Fit::Vec               move;
+		Fit::Vec               pivot;
 		std::vector<Fit::Hold> holds;
 	};
 
@@ -37,6 +42,7 @@ namespace Rules
 		std::uint32_t            id{ 0 };
 		std::vector<Part>        parts;
 		std::vector<std::string> skip;
+		Fit::Vec                 grip;
 		Fit::Vec                 arm;
 	};
 
@@ -98,9 +104,10 @@ namespace Rules
 				continue;
 			}
 			bool ok = known;
-			if (ok && word == "part") {
-				Part part;
-				ok = static_cast<bool>(words >> part.bone >> part.move.x >> part.move.y >> part.move.z);
+			if (ok && (word == "part" || word == "pivot")) {
+				Part  part;
+				auto& place = word == "part" ? part.move : part.pivot;
+				ok = static_cast<bool>(words >> part.bone >> place.x >> place.y >> place.z);
 				if (ok) {
 					guns.back().parts.push_back(std::move(part));
 				}
@@ -111,11 +118,11 @@ namespace Rules
 				if (ok) {
 					guns.back().parts.back().holds.push_back(hold);
 				}
-			} else if (ok && word == "arm") {
+			} else if (ok && (word == "arm" || word == "gun")) {
 				Fit::Vec move;
 				ok = static_cast<bool>(words >> move.x >> move.y >> move.z);
 				if (ok) {
-					guns.back().arm = move;
+					(word == "arm" ? guns.back().arm : guns.back().grip) = move;
 				}
 			} else if (ok && word == "skip") {
 				ok = static_cast<bool>(words >> word);

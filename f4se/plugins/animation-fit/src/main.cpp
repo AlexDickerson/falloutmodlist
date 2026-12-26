@@ -34,7 +34,6 @@ namespace
 
 	constexpr int POSE_TRACK{ 2 };
 
-
 	// Filled once, before any save loads, and only read after that.
 	std::vector<Rules::Gun>                              guns;
 	std::unordered_map<RE::TESFormID, const Rules::Gun*> ruleByGun;
@@ -84,7 +83,7 @@ namespace
 					REX::ERROR("{} isn't a bone that hangs on the gun, so it's left alone", part.bone);
 					continue;
 				}
-				parts.push_back({ bone, part.move, part.holds });
+				parts.push_back({ bone, part.move, part.pivot, part.holds });
 				last = std::max(last, bone);
 			}
 			// Find() walks up from any of these bones, so every parent must have a pose too.
@@ -131,7 +130,7 @@ namespace
 				return;
 			}
 			const std::span<const std::int16_t> parents{ skeleton->m_parentIndices.data(), static_cast<std::size_t>(skeleton->m_parentIndices.size()) };
-			const auto off = Fit::Apply(pose, parents, ready.weapon, ready.arm, ready.parts, gun->arm);
+			const auto off = Fit::Apply(pose, parents, ready.weapon, ready.arm, ready.parts, gun->grip, gun->arm);
 			Tell(name, off);
 		}
 

@@ -161,11 +161,13 @@ namespace Fit
 	{
 		int                   bone{ -1 };
 		Vec                   move;   // in the gun's space
+		Vec                   pivot;  // in the part's own space, so it turns with the part; the hand never goes with it
 		std::span<const Hold> holds;  // none: the hand never goes with this part
 	};
 
-	// a_rest is the hand's move while it's at none of the parts, such as on the handguard.
-	inline float Apply(std::span<Bone> a_pose, std::span<const std::int16_t> a_parents, int a_gun, const Arm& a_arm, std::span<const Part> a_parts, const Vec& a_rest)
+	// a_grip moves the gun in the right hand, with all its parts; the left arm doesn't hang on the gun and stays.
+	// a_rest is the left hand's move while it's at none of the parts, such as on the handguard. Both are in the gun's space.
+	inline float Apply(std::span<Bone> a_pose, std::span<const std::int16_t> a_parents, int a_gun, const Arm& a_arm, std::span<const Part> a_parts, const Vec& a_grip, const Vec& a_rest)
 	{
 		float most = 0.0f;
 		Vec   sum;
@@ -185,8 +187,10 @@ namespace Fit
 			most = std::max(most, follow);
 		}
 		for (const auto& part : a_parts) {
-			a_pose[part.bone].place = a_pose[part.bone].place + part.move;  // parts hang on the gun itself
+			auto& bone = a_pose[part.bone];
+			bone.place = bone.place + part.move + bone.turn * part.pivot;  // parts hang on the gun itself
 		}
+		a_pose[a_gun].place = a_pose[a_gun].place + a_pose[a_gun].turn * a_grip;
 		const Vec move = (total > 0.0f ? sum * (most / total) : Vec{}) + a_rest * (1.0f - most);
 		return move.Length() > 1e-4f ? Reach(a_pose, a_parents, a_arm, Find(a_pose, a_parents, a_gun).turn * move) : 0.0f;
 	}
