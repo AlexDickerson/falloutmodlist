@@ -114,6 +114,15 @@
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }
+    },
+    {
+      "type": "switcher",
+      "text": "No music on the Pip-Boy",
+      "help": "Music stations play only on radios in the world.",
+      "id": "bPipboyMusic:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
     }
   ]
 }

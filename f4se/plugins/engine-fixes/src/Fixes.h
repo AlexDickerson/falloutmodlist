@@ -16,9 +16,14 @@ namespace Fixes
 	bool Greetings();
 	bool ReloadAndView();
 	bool CompanionCarryWeight();
+	bool PipboyMusic();
 
 	// When the game has loaded its plugins.
 	bool InteriorFog();
 	bool OutlineHighlight();
 	bool GreetingDistance();
+	bool PipboyMusicStations();
+
+	// After a saved game has loaded.
+	void LeavePipboyMusic();
 }
