@@ -37,7 +37,7 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 | `!render mwiim4.esp 000001 \| views=side,front \| as=m4` | A picture of it, and the same numbers |
 | `!roll Fallout4.esm 0001F7 \| count=1000 \| level=20` | Rolls a leveled list that often, and counts what comes out |
 
-A press goes into the list of events that the game hands to its controls each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
+A press goes into the list of events that the game hands to its menus, its controls and the camera each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
 
 Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to 50 seconds per command during loading or while the game is paused. Requests left from before the game started are refused.
 
