@@ -132,12 +132,12 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 
 ```json
 [
- {"item": "panel", "subject": "Inventory", "screen": ["player.additem {mwiim4.esp:000001} 1", "!press 15:Tab", "!wait 2"]},
+ {"item": "panel", "subject": "Inventory", "screen": ["player.additem {mwiim4.esp:000001} 1", "!press Pipboy", "!wait 3"], "opens": true},
  {"item": "place", "subject": "Red Rocket", "visit": "RedRocketExt", "screen": ["tm", "!wait 1"], "after": ["tm"]}
 ]
 ```
 
-`{plugin.esp:000001}` stands for a form. It starts at the usual spot, at noon, looking straight ahead, and loads the start save afterwards. That doesn't undo switches such as `tm`, so they have to be switched back in `after`. Don't change settings in MCM: all copies and the played profile share them.
+`{plugin.esp:000001}` stands for a form. `opens` makes sure that the picture shows a menu: the name of one, such as `ContainerMenu`, or `true` for anything that pauses the game, such as our own panels. Without it, a menu that didn't open gives a picture of the room. It starts at the usual spot, at noon, looking straight ahead, and loads the start save afterwards. That doesn't undo switches such as `tm`, so they have to be switched back in `after`. Don't change settings in MCM: all copies and the played profile share them.
 
 ## Good to know
 

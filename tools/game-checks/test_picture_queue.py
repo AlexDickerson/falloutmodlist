@@ -180,7 +180,7 @@ def test_withdrawn_and_wrong_requests(slots, queue):
         with pytest.raises(ValueError):
             queue.add("Me", wrong)
     assert len(queue.names()) == 1
-    queue.add("Me", [{"item": "x", "subject": "y", "visit": "RedRocketExt", "screen": ["tm", "!press 15:Tab"], "after": ["tm"]}])
+    queue.add("Me", [{"item": "x", "subject": "y", "visit": "RedRocketExt", "screen": ["tm", "!press Pipboy"], "after": ["tm"], "opens": True}])
 
 
 def test_one_process_serves_and_a_running_game_goes_first(slots, queue):
@@ -243,3 +243,23 @@ def test_the_command_line(slots, queue, tmp_path, capsys, monkeypatch):
     serve(slots, queue)
     assert picture_queue.main([*base, "status", name]) == 0 and "look--a--hip.jpg" in capsys.readouterr().out
     assert picture_queue.main([*base, "status", "nothing"]) == 1
+
+
+def test_a_menu_that_did_not_open_gives_no_picture(slots, tmp_path, monkeypatch):
+    import pictures
+    from session import Game
+    monkeypatch.setattr(pictures, "steady", lambda pid, seconds: (None, 0))
+    monkeypatch.setattr(pictures, "save", lambda image, path: path.write_bytes(b"jpg"))
+    claim = slots.claim("Me", "", 1, 0)[0]
+    slots.sleep = lambda _: None
+    game = Game(slots, claim, time.time() - 5)
+    game.reload()
+    studio = pictures.Studio(game, 77, tmp_path, lambda _: None)
+    panel = {"item": "x", "subject": "y", "screen": ["00000801.activate"]}
+    for opens in ("ExamineMenu", True):
+        studio.take({**panel, "opens": opens})
+    (tmp_path / "x--y--screen.jpg").unlink()
+    for screen, opens in ((panel["screen"], "ContainerMenu"), ([], True)):
+        with pytest.raises(CantTell):
+            studio.take({**panel, "screen": screen, "opens": opens})
+    assert not (tmp_path / "x--y--screen.jpg").exists() and slots.menus == ["HUDMenu"]

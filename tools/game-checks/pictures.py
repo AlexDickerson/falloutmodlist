@@ -130,13 +130,15 @@ def check_screen(entry):
         raise ValueError(f"{entry['subject']}: {', '.join(left_on)} has to be switched back in after")
     if not re.fullmatch(r"\w+", entry.get("visit", "x")):
         raise ValueError(f"{entry['subject']}: visit is the name of a cell")
+    if entry.get("opens", "x") is not True and not re.fullmatch(r"\w+", str(entry.get("opens", "x"))):
+        raise ValueError(f"{entry['subject']}: opens is the name of a menu, or true for anything that pauses the game")
 
 
 def read_series(series):
     """Refuses what it doesn't know, before a game is started for it."""
     names = []
     for entry in series:
-        if unknown := set(entry) - {"item", "subject", "gun", "parts", "without", "wear", "poses", "preview", "screen", "after", "visit"}:
+        if unknown := set(entry) - {"item", "subject", "gun", "parts", "without", "wear", "poses", "preview", "screen", "after", "visit", "opens"}:
             raise ValueError(f"{entry.get('subject')}: unknown {', '.join(sorted(unknown))}")
         if sum(kind in entry for kind in ("gun", "preview", "screen")) != 1:
             raise ValueError(f"{entry['subject']}: it needs either a gun, a preview or a screen")
@@ -181,11 +183,16 @@ class Studio:
                     if answer and not command.startswith("!"):
                         self.say(f"{file_name(entry, 'screen')}: {command} answered {answer.strip()[:200]}")
             s = game.state()
-            self.snap(entry, "screen", f"menus {', '.join(sorted(set(s['menus']) - MENUS)) or 'none'}")
+            menus, opens = ', '.join(sorted(set(s['menus']) - MENUS)) or 'none', entry.get("opens")
+            if opens is True and not s["paused"] or isinstance(opens, str) and opens not in s["menus"]:
+                raise CantTell(f"{'nothing that pauses the game' if opens is True else opens} opened, menus {menus}")
+            self.snap(entry, "screen", f"{'paused' if s['paused'] else 'running'}, menus {menus}")
         finally:
             game.run(*after, "sgtm 1")
             for menu in set(game.state()["menus"]) - MENUS:
                 game.run(f'cgf "UI.CloseMenu" "{menu}"', "!wait 1")
+            if game.state()["paused"]:      # our own panels aren't menus of the game
+                game.run("!press 27:Cancel", "!wait 1")
             game.back()
 
     def visit(self, cell):
