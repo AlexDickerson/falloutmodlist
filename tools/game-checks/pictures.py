@@ -22,9 +22,10 @@ from session import MENUS, OPEN, CantTell, Game     # noqa: E402
 
 CLEAR = "Fallout4.esm", "02B52A"        # CommonwealthClear
 UP = -50                # degrees: only sky behind the gun
-POSES = "hip", "ease", "aimed", "reload", "fire", "empty", "side"
+POSES = "hip", "ease", "aimed", "reloaded", "emptied", "reload", "fire", "empty", "side"
 SEVERAL = {"reload": 8, "fire": 6}      # so many pictures in a row, in slow motion
 MOST_BYTES = 300_000
+SIDE_AWAY, SIDE_BACK = 48, 32       # where the one who shows the gun from the side stands: so far from the player, and so far back that the gun is in the middle
 
 
 # ---------------------------------------------------------------- the window
@@ -122,6 +123,8 @@ def read_series(series):
             raise ValueError(f"{entry['subject']}: it needs either a gun or a preview")
         if unknown := set(entry.get("poses", ())) - set(POSES):
             raise ValueError(f"{entry['subject']}: unknown pose {', '.join(sorted(unknown))}")
+        if "side" in entry.get("poses", ())[:-1]:
+            raise ValueError(f"{entry['subject']}: side has to be the last pose, because it gives the gun away")
         for pose in entry.get("poses", ["hip"] if "gun" in entry else ["preview"]):
             names += [file_name(entry, f"{pose}-{n + 1}") for n in range(SEVERAL[pose])] if pose in SEVERAL else [file_name(entry, pose)]
     if double := {n for n in names if names.count(n) > 1}:
@@ -168,21 +171,24 @@ class Studio:
         for part in entry.get("parts", []):
             fit(game, form, game.form(*part))
         held = in_hand(game, form)
-        game.hold(form, held["ammo"], 100)
+        game.hold(form, held["ammo"], max(100, held["capacity"]))      # hold() wants a full magazine
         parts = f"{held['name']}, parts {' '.join(held['parts'])}"
         for pose in entry.get("poses", ["hip"]):
             self.light()
-            if pose not in ("hip", "ease", "aimed"):
+            if pose in ("reloaded", "emptied"):     # aimed as well, but after a reload with rounds left, or of an empty gun
+                self.use_up(entry, all=pose == "emptied")
+                self.light()
+            elif pose not in ("hip", "ease", "aimed"):
                 getattr(self, pose)(entry, form, held["ammo"], parts)
                 continue
             if pose == "ease":          # a few seconds without a key
                 game.run("!wait 6")
-            wanted = {"hip": 0, "ease": 2, "aimed": 6}[pose]
+            wanted = {"hip": 0, "ease": 2}.get(pose, 6)
             for _ in range(4):
                 game.view("First")      # the game leaves it by itself now and then
                 if pose == "hip":       # a second after aiming, the gun is where it is when you walk and fire
                     game.run("!press SecondaryAttack 1.2", "!wait 2.3")
-                elif pose == "aimed":
+                elif pose != "ease":
                     game.run("!press SecondaryAttack 9", "!wait 2.5")
                 state = game.state()["gun_state"]
                 if state == wanted:
@@ -191,7 +197,7 @@ class Studio:
             else:
                 raise CantTell(f"{file_name(entry, pose)}: the gun state was {state} and not {wanted}")
             self.snap(entry, pose, f"gun state {state}, {parts}", 1.2 if pose == "hip" else 2)
-            if pose == "aimed":
+            if wanted == 6:
                 if (state := game.state()["gun_state"]) != 6:
                     (self.out / file_name(entry, pose)).unlink()
                     raise CantTell(f"{file_name(entry, pose)} may be too late: right after it the gun state was {state}")
@@ -254,6 +260,13 @@ class Studio:
         """After the last round, which leaves the slide of many pistols back."""
         game = self.game
         game.hold(form, ammo, 100)
+        self.shoot_empty(entry)
+        game.run(f"fw {self.weather}", "set gamehour to 12", "!wait 1.5")       # after many shots the picture is pale
+        self.snap(entry, "empty", parts, 2)
+        game.run("!press ReadyWeapon", "!wait 6")
+
+    def shoot_empty(self, entry):
+        game = self.game
         game.view("First")
         for _ in range(120):
             if game.state()["gun"]["loaded"] == 0:
@@ -262,21 +275,42 @@ class Studio:
         else:
             raise CantTell(f"{entry['subject']} never was empty")
         game.settle()
-        self.snap(entry, "empty", parts, 2)
+
+    def use_up(self, entry, all):
+        """Fires one round, or all of them, and reloads."""
+        game = self.game
+        if all:
+            self.shoot_empty(entry)
+        elif game.shots(0.1) < 1:
+            raise CantTell(f"{entry['subject']} doesn't fire")
+        game.run("!wait 6")         # until five seconds after the shot, the reload is another one
+        left = game.state()["gun"]["loaded"]
         game.run("!press ReadyWeapon", "!wait 6")
+        if (now := game.state()["gun"]["loaded"]) <= left:
+            raise CantTell(f"{entry['subject']} didn't reload, and holds {now} rounds")
+        game.settle()
 
     def side(self, entry, form, ammo, parts):
-        """In third person. The free camera stays where it was while the player turns their side to it."""
-        game = self.game
-        game.hold(form, ammo, 100)
-        game.run("player.setangle x 0")
-        game.view("Third")
-        game.run("!press SecondaryAttack 1.2", "!wait 2.3", "tfc", "player.setangle z 180", "!wait 1.5")
+        """Someone else holds this very gun and stands with their side to the player. The free camera is no use here: while it
+        is on, the game takes no more commands."""
+        game, base = self.game, self.game.form(*SHOOTER)
+        game.ready(OPEN)
+        before = [a["id"] for a in game.actors()]
+        game.run("tcai", *(f"{a}.disable" for a in before), f"player.placeatme {base} 1", "!wait 1", "player.modav health 20000")
+        new = [a["id"] for a in game.actors() if a["id"] not in before and a["base"] == base]
         try:
+            if not new:
+                raise CantTell("nobody appeared who could hold the gun")
+            who = new[0]
+            game.run(f"{who}.removeallitems", f"{who}.additem {ammo} 100", f'player.cf "ObjectReference.RemoveItem" {form} 1 1 {who}', "!wait 1", f"{who}.equipitem {form}", "!wait 1")
+            if game.number(f"{who}.getitemcount {form}") < 1:
+                raise CantTell("the gun wasn't handed over")
+            x, y = game.state()["place"][:2]
+            game.run(f"{who}.setpos x {x + SIDE_AWAY}", f"{who}.setpos y {y}", f"{who}.setangle z 270", "tcai", f"{who}.startcombat player", "!wait 2.5", f"{who}.tai", "tcai",
+                     f"{who}.setpos x {x + SIDE_AWAY}", f"{who}.setpos y {y - SIDE_BACK}", f"{who}.setangle z 0", f"player.setpos x {x}", f"player.setpos y {y}", "player.setangle z 90", "player.setangle x 0", "!wait 1.5")
             self.snap(entry, "side", parts, 2)
         finally:
-            game.run("tfc", "!wait 0.5")
-            game.view("First")
+            game.run(*(f"{n}.disable" for n in new), *(f"{a}.enable" for a in before), "tcai", "player.modav health -20000", "player.resethealth", "!wait 2")
 
     @contextlib.contextmanager
     def shelf(self):
@@ -320,28 +354,35 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
         say(text)
         notes.append(text)
         (out / "notes.txt").write_text("\n".join(notes) + "\n", encoding="utf-8")
-    claim, granted = slots.claim(who, f"pictures: {', '.join(e['subject'] for e in series)[:80]}", minutes=30, wait=wait)
-    began = clock()
-    try:
-        note(f"Build {slots.installed()['version']}")
-        if problems := slots.start(claim, ROOM):
-            raise Trouble("; ".join(problems))
-        with slots.state() as (state, _):
-            pid = state["games"][str(granted["slots"][0])]["process"][0]       # the copy that this claim started
-        game = Game(slots, claim, began)
-        game.reload()
-        studio = Studio(game, pid, out, note)
-        for entry in series:
-            slots.renew(claim, 20)
-            try:
-                studio.gun(entry) if "gun" in entry else studio.preview(entry)
-            except CantTell as error:
-                note(f"{entry['item']}, {entry['subject']}: no picture, {error}")
-    finally:
+    left = list(series)
+    what = f"pictures: {', '.join(e['subject'] for e in series)[:80]}"
+    while left:
+        claim, granted = slots.claim(who, what, minutes=30, wait=wait)
+        began = clock()
         try:
-            slots.stop(claim)
+            note(f"Build {slots.installed()['version']}")
+            if problems := slots.start(claim, ROOM):
+                raise Trouble("; ".join(problems))
+            with slots.state() as (state, _):
+                pid = state["games"][str(granted["slots"][0])]["process"][0]       # the copy that this claim started
+            game = Game(slots, claim, began)
+            game.reload()
+            studio = Studio(game, pid, out, note)
+            while left:
+                entry = left.pop(0)
+                slots.renew(claim, 20)
+                try:
+                    studio.gun(entry) if "gun" in entry else studio.preview(entry)
+                except CantTell as error:
+                    note(f"{entry['item']}, {entry['subject']}: no picture, {error}")
+                if left and (by := slots.pc_wanted()):
+                    note(f"{by} waits for the whole PC, so this game is closed. The rest follows after that.")
+                    break
         finally:
-            slots.release(claim)
+            try:
+                slots.stop(claim)
+            finally:
+                slots.release(claim)
     return [n for n in names if not (out / n).exists()]
 
 

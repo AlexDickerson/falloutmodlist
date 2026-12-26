@@ -43,13 +43,14 @@ python check.py --as "<thread title>" --slots "<game-slots folder>" --round roun
 - The results end up in one `results.json`. Each copy's logs are in `copy-1` and so on. A failure says which copy it was.
 - The longest checks go first, by the times of the last run. They are kept in `seconds.json` in the game-slots folder.
 - If a copy crashes, that counts as a failed `util-load`, its current check says unknown, and the other copies do the rest.
+- If someone waits for the whole PC, each copy finishes its current check, closes its game and queues again for the rest. What ran so far is in `so-far.json`. If the build is another one afterwards, each result still says which build it ran on, and the last lines name the older ones. This also holds for a run in one copy and for `pictures.py`.
 - A few checks take one copy. More would only be starting games, which takes over a minute each.
 
 `@check` takes four more settings for this:
 
 | Setting | For a check that |
 | --- | --- |
-| `group="kit"` | depends on another one. Those of a group run in one copy, in their order |
+| `group="kit"` | depends on another one. Those of a group run in one game, in their order, without a break for an install |
 | `last=True` | changes the game so much that it has to come after the others |
 | `alone=True` | changes something that all copies share, such as a setting in MCM. It waits until no other copy of the same run plays. Copies of other runs aren't held back |
 | `fresh=True` | needs the game as it started, before the save is loaded |
@@ -100,7 +101,7 @@ python pictures.py --as "<thread title>" --slots "<game-slots folder>" --series 
 
 - It takes the window of the copy that this call started, never the screen or another window, and doesn't bring it to the front. It needs Pillow, which the Python from the Microsoft Store has on Alex's PC.
 - All pictures of guns are taken at the same spot, at noon under a clear sky, looking up at it. The files are called `<item>--<subject>--<pose>.jpg`, and `notes.txt` says for each what was in hand, with its attachments.
-- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `reload` gives eight pictures from a reload in slow motion, `fire` six from the moment of a shot, `empty` one after the last round, and `side` one of the player in third person. `preview` shows an item as a container does.
+- `hip` is a second after aiming, `ease` a few seconds without a key, when many guns are lowered or raised, and `aimed` is with the sights up. `reloaded` is aimed too, after one shot and a reload, and `emptied` after the reload of an empty gun. `reload` gives eight pictures from a reload in slow motion, `fire` six from the moment of a shot, `empty` one after the last round, and `side` one from the side, in the hands of a raider. `side` has to be the last pose, because the gun is given away for it. `preview` shows an item as a container does.
 - `parts` are fitted first. Without them, a gun has the random attachments it comes with. `without` names attachments it must not come with, such as a scope that no other part replaces. `wear` goes over the Vault 111 Jumpsuit.
 - Exit code 0: all pictures are there. 2: someone else has the PC. 3: some are missing, and `notes.txt` says why.
 

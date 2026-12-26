@@ -40,6 +40,7 @@ class FakeSlots:
     def claim(self, who, what, minutes, wait): return "c1", {}
     def start(self, claim, visit): return []
     def renew(self, claim, minutes): pass
+    def pc_wanted(self): return None
     def sleep(self, seconds): self.while_waiting()
     def while_waiting(self): pass
     def stop(self, claim, out): pass
@@ -421,7 +422,39 @@ def test_a_game_that_closes_in_the_middle(fake, tmp_path):
     assert {k: r["state"] for k, r in results.items()} == {"first": "passed", "second": "unknown", "util-load": "failed"}
 
 
+def test_it_gives_the_pc_back_when_someone_waits_for_it(fake, tmp_path):
+    builds, waiting, said = iter(["old", "new"]), iter(["The installer"]), []
+    fake.installed = lambda: {"version": next(builds)}
+    fake.pc_wanted = lambda: next(waiting, None)
+    chosen = [a_check("util-load"), a_check("one", group="a"), a_check("two", group="a"), a_check("three")]
+    report = check.play(fake, chosen, [], tmp_path / "out", False, say=said.append, clock=lambda: 0)
+    assert {k: (r["state"], r["build"]) for k, r in report["results"].items()} == {k: ("passed", b) for k, b in
+                                                                               {"util-load": "old", "one": "old", "two": "old", "three": "new"}.items()}
+    assert report["build"] == "new" and fake.released == ["c1", "c1"]
+    assert "three" not in json.loads((tmp_path / "out" / "so-far.json").read_text())["results"]
+    assert any("The installer waits" in line for line in said)
+
+
+def test_what_ran_is_kept_if_the_pc_is_never_free_again(fake, tmp_path):
+    claims = iter([("c1", {})])
+
+    def claim(*_, **__):
+        for c in claims:
+            return c
+        raise check.NotNow("the installer has the whole PC")
+    fake.claim, fake.pc_wanted = claim, lambda: "The installer"
+    report = check.play(fake, [a_check("one"), a_check("two")], [], tmp_path / "out", False, say=lambda _: None, clock=lambda: 0)
+    assert list(report["results"]) == ["one"]
+
+
+def test_checks_that_need_to_be_alone_give_way_too(fake, tmp_path):
+    waiting = iter(["The installer"])
+    fake.pc_wanted = lambda: next(waiting, None)
+    report = on_board(fake, [a_check("alone", alone=True), a_check("after", last=True)], tmp_path, 1)
+    assert list(report["results"]) == ["alone", "after"] and len(fake.released) == 2
+
+
 def test_several_files_at_once(my_file):
     extra = check.Path(check.__file__).parent / "extra"
-    for name in ("parts_and_reloads", "auto_reload", "burst", "switch_after_shot", "gear_range"):
+    for name in ("parts_and_reloads", "auto_reload", "burst", "switch_after_shot", "gear_range", "reload_key"):
         assert check.load_file(extra / f"{name}.py")
