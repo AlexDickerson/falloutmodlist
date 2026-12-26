@@ -54,7 +54,7 @@ window.Models = (function () {
     if (stands) size = box.height;
     var side = Math.max(size, SHARP), px = Math.round;
     return {
-      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" || stands ? "ARMO" : i.kind === "Ammo" ? "AMMO" : "MISC",
+      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: stands ? "WORLD" : i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : i.kind === "Ammo" ? "AMMO" : "MISC",
       x: px(box.left + (box.width - side) / 2), y: px(box.top + (box.height - side) / 2), w: px(side), h: px(side),
       clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
       // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side.
