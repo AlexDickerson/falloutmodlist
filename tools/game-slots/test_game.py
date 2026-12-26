@@ -563,3 +563,16 @@ def test_a_game_opened_by_hand_ends_copies_with_their_own_list(world, draft):
 def test_mods_can_be_left_out_on_top_of_a_list(draft, tmp_path):
     assert game.read_changes(None) is None and game.read_changes(None, ["UI"]) == {"without": ["UI"]}
     assert game.read_changes(tmp_path / "list.json", ["UI"]) == {**draft, "without": ["UI"]}
+
+
+def test_only_one_copy_starts_at_a_time(world, draft):
+    world.slots.changes = draft
+    claim, _ = world.slots.claim("A", "x")
+    with world.slots.state() as (s, _):
+        s["own_requests"]["1"] = {"claim": claim, "draw_every": 1, "changes": draft}
+        s["loader"], s["started"] = 77, world.now - 30
+    world.slots.start_own("1")
+    assert world.pc.specs == []
+    world.now += 31         # whoever wrote the loader down is gone
+    world.slots.start_own("1")
+    assert len(world.pc.specs) == 1 and world.slots.status()["copies_running"] == [1]

@@ -261,9 +261,9 @@ def end(pids):
             kernel.CloseHandle(handle)
 
 
-def run(whole, folder, command, each=lambda: None):
+def run(whole, folder, command, each=lambda: None, report=None):
     """Starts the program and stays until everything in the file system has ended, because that ends with this process.
-    Calls `each` every five seconds. Writes started.json with the program's pid once it runs."""
+    Calls `each` every five seconds. Writes started.json with the program's pid once it runs, into `report` or else the folder."""
     base, game, folder = Path(whole["base"]), Path(whole["game"]), Path(folder)
     links = prepare(base, base / "profiles" / whole["profile"], whole["changes"], folder, game, documents_folder(),
                     Path(os.environ["LOCALAPPDATA"]) / "Fallout4")
@@ -284,9 +284,10 @@ def run(whole, folder, command, each=lambda: None):
             pid = child_of(shell, "f4se_loader")
         else:
             pid, handle = system.start(command, game)
-        temp = folder / "started.tmp"
+        report = Path(report or folder)
+        temp = report / "started.tmp"
         temp.write_text(json.dumps({"pid": pid, "links": len(links), "seconds": round(linked, 1)}), encoding="utf-8")
-        os.replace(temp, folder / "started.json")
+        os.replace(temp, report / "started.json")
         # A program is missing from the list until it has loaded usvfs, so the first one counts by itself, and only a
         # list that stays empty says that all have ended.
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)

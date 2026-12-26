@@ -50,7 +50,7 @@ DEFAULTS = {
 }
 LISTS = ("modlist.txt", "plugins.txt", "loadorder.txt")
 MOST_SLOT_MINUTES, MOST_PC_MINUTES = 45, 120
-EMPTY = {"claims": {}, "games": {}, "requests": {}, "failed": {}, "withdrawn": {}, "host": None, "manager": None, "loader": 0, "own_loaders": {}, "started": 0, "closed": 0, "restore": None,
+EMPTY = {"claims": {}, "games": {}, "requests": {}, "failed": {}, "withdrawn": {}, "host": None, "manager": None, "loader": 0, "own_requests": {}, "started": 0, "closed": 0, "restore": None,
          "unsynced": False}
 
 
@@ -145,7 +145,10 @@ class Slots:
         now = self.clock()
         # Whoever has the whole PC may have left the mod list half changed, so that claim never frees it by running out.
         s["claims"] = {k: c for k, c in s["claims"].items() if c["until"] > now or c["pc"] and not c["waiting"] and not c.get("hold")}
-        s["requests"] = {n: r for n, r in s["requests"].items() if r["claim"] in s["claims"]}
+        # Those for copies with their own list have a key of their own: an older version of this tool, from another thread's
+        # clone, would start them inside Mod Organizer, with the wrong list.
+        for key in ("requests", "own_requests"):
+            s[key] = {n: r for n, r in s[key].items() if r["claim"] in s["claims"]}
         s["withdrawn"] = {n: until for n, until in s["withdrawn"].items() if until > now}
         s["failed"] = {n: f for n, f in s["failed"].items() if f["claim"] in s["claims"]}
         for n, g in list(s["games"].items()):
@@ -171,7 +174,7 @@ class Slots:
         mine.add(tuple(manager[:2]))
         return sorted({BUSY[p.name] for p in processes if p.name in BUSY and (p.pid, p.started) not in mine
                        and not (p.name == MANAGER and p.parent == manager[0] != 0)
-                       and not (p.name == GAME and p.parent and p.parent in (s["loader"], *s["own_loaders"].values()))})
+                       and not (p.name == GAME and p.parent == s["loader"] != 0)})
 
     def claim_of(self, s, name):
         claim = s["claims"].get(name)
@@ -415,8 +418,7 @@ class Slots:
                     self.log(f"{self.others(s, processes)} opened by someone else, so all tests stop")
                     s["claims"] = {k: c for k, c in s["claims"].items() if c["pc"]}
                     self.tidy(s, processes)
-                requests = {n: r for n, r in s["requests"].items() if "changes" not in r}
-                if requests or any(not g.get("own") for g in s["games"].values()):
+                if s["requests"] or any(not g.get("own") for g in s["games"].values()):
                     used = self.clock()
                 if self.clock() - used > 60 or not any(c["slots"] for c in s["claims"].values()) and not s["games"]:
                     s["host"] = None
@@ -424,7 +426,7 @@ class Slots:
                         self.restore_profile(s["restore"])
                     self.log("host ends")
                     return
-                due = next(iter(requests.items()), None) if self.clock() >= max(next_start, s["started"] + self.c["stagger"]) else None
+                due = next(iter(s["requests"].items()), None) if self.clock() >= next_start and not self.starting(s) else None
                 if due and self.pc.free_memory() < self.c["free_mb"] + 3000:
                     s["failed"][due[0]] = {"claim": due[1]["claim"], "why": "the PC has too little free memory for another copy"}
                     del s["requests"][due[0]]
@@ -470,17 +472,21 @@ class Slots:
     def own_folder(self, slot):
         return self.folder / "own" / f"slot-{slot}"
 
+    def starting(self, s):
+        """One copy at a time, of either kind, because only one loader is written down. One that is a minute old was left behind."""
+        return self.clock() < s["started"] + (60 if s["loader"] else self.c["stagger"])
+
     def start_own(self, slot):
         """Starts a copy with its own list, unless another copy was started a moment ago. Mod Organizer isn't involved: what
         it starts sees its files, so this must not run in its host."""
         folder, loader = self.own_folder(slot), 0
         with self.state() as (s, _):
-            request = s["requests"].get(slot)
-            if not request or self.clock() < s["started"] + self.c["stagger"]:
+            request = s["own_requests"].get(slot)
+            if not request or self.starting(s):
                 return
             if self.pc.free_memory() < self.c["free_mb"] + 3000:
                 s["failed"][slot] = {"claim": request["claim"], "why": "the PC has too little free memory for another copy"}
-                del s["requests"][slot]
+                del s["own_requests"][slot]
                 return
             # The state stays locked until the loader is known. Otherwise another call would take this game for one opened by hand.
             tries = request["tries"] = request.get("tries", 0) + 1
@@ -496,9 +502,9 @@ class Slots:
                 loader = self.own_loader(slot, keeper)
             except (OSError, Trouble) as error:
                 s["failed"][slot] = {"claim": request["claim"], "why": f"its own list didn't start: {error}"}
-                del s["requests"][slot]
+                del s["own_requests"][slot]
                 return
-            s["own_loaders"][slot], s["started"] = loader, self.clock()
+            s["loader"], s["started"] = loader, self.clock()
         game = None
         for _ in range(40):
             self.sleep(1)
@@ -506,9 +512,9 @@ class Slots:
             if game and self.pc.cpu(game.pid) > 5:
                 break
         with self.state() as (s, processes):
-            s["own_loaders"].pop(slot, None)
-            if game and self.pc.cpu(game.pid) > 5 and slot in s["requests"]:
-                del s["requests"][slot]
+            s["loader"] = 0
+            if game and self.pc.cpu(game.pid) > 5 and slot in s["own_requests"]:
+                del s["own_requests"][slot]
                 s["games"][slot] = {"process": [game.pid, game.started], "claim": request["claim"], "since": self.clock(), "own": True}
                 self.log(f"copy {slot} started with its own list, try {tries}")
                 return
@@ -516,7 +522,7 @@ class Slots:
                 if p:
                     self.pc.end(p)
             self.log(f"copy {slot} with its own list hung or lost its claim, try {tries}")
-            if tries >= 3 and s["requests"].pop(slot, None):
+            if tries >= 3 and s["own_requests"].pop(slot, None):
                 s["failed"][slot] = {"claim": request["claim"], "why": "the game hung at the start three times"}
 
     def own_loader(self, slot, keeper):
@@ -566,7 +572,7 @@ class Slots:
             if s["unsynced"]:
                 raise NotNow(f"the last install changed the played profile but not {self.c['profile']}, so tests would run on an old list")
             slots = slots[:len(plans)]
-            if busy := [n for n in slots if str(n) in s["games"] or str(n) in s["requests"]]:
+            if busy := [n for n in slots if str(n) in s["games"] or str(n) in s["requests"] or str(n) in s["own_requests"]]:
                 raise Trouble(f"a copy still runs in slot {busy[0]}; stop it first")
             for n, plan in zip(slots, plans):
                 self.copy(n).mkdir(parents=True, exist_ok=True)
@@ -574,7 +580,7 @@ class Slots:
                     (self.copy(n) / old).unlink(missing_ok=True)
                 (self.copy(n) / "plan.txt").write_text(plan, encoding="utf-8", newline="\n")
                 s["failed"].pop(str(n), None)
-                s["requests"][str(n)] = {"claim": name, "draw_every": draw_every, "env": env or {}} | ({} if changes is None else {"changes": changes})
+                s["requests" if changes is None else "own_requests"][str(n)] = {"claim": name, "draw_every": draw_every, "env": env or {}} | ({} if changes is None else {"changes": changes})
         began, launches, open_slots = self.clock(), 0, set(slots)
         load = open(out / "load.csv", "w", encoding="utf-8") if out else None
         if load:
@@ -593,7 +599,7 @@ class Slots:
                     failure = self.manager_error(s) if changes is None else None
                     if failure and (manager := running(s["manager"], processes)):
                         self.pc.end(manager)        # takes its error window off the screen
-                    waiting = [str(n) for n in slots if n in open_slots and str(n) in s["requests"]]
+                    waiting = [str(n) for n in slots if n in open_slots and (str(n) in s["requests"] or str(n) in s["own_requests"])]
                     if not failure and waiting and changes is None:
                         if launches < 2:            # it has crashed at its start once, so one more try
                             launches += self.ensure_host(s, processes)
@@ -634,7 +640,7 @@ class Slots:
         key, trace = str(slot), self.copy(slot) / "trace.tsv"
         if key in s["failed"]:
             return s["failed"].pop(key)["why"]
-        if key in s["requests"]:
+        if key in s["requests"] or key in s["own_requests"]:
             return None
         text = trace.read_text(encoding="utf-8", errors="replace") if trace.exists() else ""
         state = re.findall(r"(?m)^suite\t(finished|ready|stopped.*)", text)
@@ -652,7 +658,8 @@ class Slots:
 
     def end_games(self, name):
         with self.state() as (s, processes):
-            s["requests"] = {n: r for n, r in s["requests"].items() if r["claim"] != name}
+            for key in ("requests", "own_requests"):
+                s[key] = {n: r for n, r in s[key].items() if r["claim"] != name}
             for g in s["games"].values():
                 if g["claim"] == name and (game := running(g["process"], processes)):
                     self.pc.end(game)

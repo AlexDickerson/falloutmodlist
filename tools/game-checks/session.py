@@ -59,6 +59,12 @@ class Game:
         """First or Third."""
         self.run(f'cgf "Game.Force{person}Person"', "!wait 1")
 
+    def saves(self):
+        """Where this copy saves. One with its own mod list has its own folder."""
+        if self.slots.changes is not None:
+            return self.slots.own_folder(self.slots.slot(self.claim, self.copy)) / "files" / "profile" / "saves"
+        return Path(self.slots.c["manager"]).parent / "profiles" / self.slots.c["profile"] / "saves"
+
     def reload(self, sleep=None):
         """Saves and loads once. Only in a profile with its own saves, and it loads nothing but the file it just wrote."""
         profile = Path(self.slots.c["manager"]).parent / "profiles" / self.slots.c["profile"]
@@ -67,7 +73,7 @@ class Game:
         self.ready()
         sleep = sleep or self.slots.sleep
         name = f"{SAVE}{self.slots.slot(self.claim, self.copy)}"
-        file = profile / "saves" / f"{name}.fos"
+        file = self.saves() / f"{name}.fos"
         old = file.stat().st_mtime_ns if file.exists() else 0
         self.run(f"save {name}", "!wait 3")
         for _ in range(15):
@@ -81,7 +87,7 @@ class Game:
     def back(self, sleep=None):
         """Loads the save that reload() wrote in this session again, which undoes what happened since."""
         sleep, name = sleep or self.slots.sleep, f"{SAVE}{self.slots.slot(self.claim, self.copy)}"
-        file = Path(self.slots.c["manager"]).parent / "profiles" / self.slots.c["profile"] / "saves" / f"{name}.fos"
+        file = self.saves() / f"{name}.fos"
         if not file.exists() or file.stat().st_mtime < self.began:
             raise CantTell("this session has no save of its own to go back to")
         self.run(f"player.setpos x {HOME[0] + 200}", "!wait 0.5")      # back at the old place: the save is loaded

@@ -49,7 +49,7 @@ python game.py claim --as "Fix the reload" --for "new build" --list changes.json
 - A new plugin loads last, unless `plugins_after` says after which one. The plugins of a mod that is left out go too, but nothing checks whether others need them as masters.
 - The version in the results covers the installed list and the content of every changed file. Don't change your folders while a copy runs.
 
-`--no-ui` leaves out PrismaUI, with or without `--list`. Our panels then stay off, and the game runs faster. Use it unless the test is about the interface (Alex's rule). The full check of an install round, panel and rig tests and pictures keep it.
+`--no-ui` leaves out PrismaUI, with or without `--list`. Our panels and the limit on weapon slots, which is part of the inventory panel, are then off, and the game runs faster. Use it unless the test is about the interface (Alex's rule). The full check of an install round, panel and rig tests and pictures keep it.
 
 Two builds that pass on their own can still clash. Test them together before they are installed or played.
 
