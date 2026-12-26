@@ -21,6 +21,18 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 - Attachments named "Standard" or "None" are not listed.
 - Armor says "Damage Threshold", like the item cards do.
 
+## Attachments
+
+**A** on a gun opens its attachments: sights, muzzle, magazine and rail parts such as foregrips, lasers and lights. Everything else stays at the workbench. The page lists what the player carries for each place, with what it changes. **E** puts a part on or takes one off, left and right step through the guns in the weapon slots, **A** goes back.
+
+- Only parts in the bag can go on, and what comes off goes into the bag. If a mount comes off, what sat on it does too.
+- A part comes off without another in its place only if the gun has a "None" for that place, or is made without a part there.
+- A part that has no item can't come off here, because it would be lost. A part named "None" and the ones the gun is made with cost nothing.
+- Locked in combat. The gun keeps its loaded rounds, also with a new magazine, so a swap is no free reload. What a smaller one can't hold is loose ammo again. An empty gun gets one round, because the game takes the ammo off a gun that is filled with none.
+- The gun keeps its weapon slot.
+
+There is no list of guns or parts. What a part is comes from the editor ID of its attachment point, so parts can be renamed (`src/AttachPoints.h`). Three things still go by the name: "None" and "No ..." stand for an empty place, on points that hold a bit of everything a light, laser, bipod or foregrip has to say so, and one gun's rail parts called "Stock" or "... Barrel" stay at the bench. Whether it fits is the workbench's own check (509890). `src/Attachments.cpp` then does what the workbench does: put the gun away (1292493), change that one copy (1354005 with `ModifyModDataFunctor`), take it in hand again (988029). The script function `AttachModToInventoryItem` isn't used, because it refuses if there are two of the gun.
+
 ## Weapon slots
 
 You can use two primaries, a sidearm, a small melee weapon and a throwable. Everything else in the backpack is loot, limited only by weight. `bLimit=0` in the ini turns the limit off.
@@ -45,7 +57,7 @@ The DLL lists each stack in the player's inventory as one row and sends the rows
 | 332489 + 17A | In there, the question whether the item may be equipped. The slot rules answer here. Power Armor Weapons hooks the same call, and each passes the question on to the other |
 | 332489 + 1CF | In there, the general "can't equip" message, replaced by ours when a slot is the reason |
 | 181358 + 23F | `PipboyHandler::OnButtonEvent`, where it opens the Pip-Boy after a short press. The panel opens here instead. Terminals, holotapes and scripts don't come through here |
-| 892289 | `FavoritesManager`'s vtable for key presses. Function 1 decides whether a favorite may be used now (not in menus, scenes or while controls are off), function 8 uses it. The weapon keys go through both |
+| `FavoritesManager::ShouldHandleEvent` | Decides whether a favorite may be used now (not in menus, scenes or while controls are off). The weapon keys ask it too. They have a handler of their own at the front of `MenuControls`, because FavoritesMenuEx switches the game's off |
 | 311743 | Drop part of a stack, as the Pip-Boy's drop command (932935) does. It refuses quest items and keys with the game's messages |
 | 1178971 | `PipboyDataManager`, the data behind the Pip-Boy's pages, once made for the phone app too. Status, Quests and Radio read it (`src/PipboyData.h`) |
 | 306798 | Follow a quest or stop, by form ID, instance and type, as the phone app's command does |
