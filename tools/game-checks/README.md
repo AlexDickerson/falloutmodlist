@@ -123,8 +123,8 @@ The tool is installed in `Stream Work\_slots\pictures\tools\game-checks`, where 
 python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.py" status
 ```
 
-- The series is the one of `pictures.py`, see above, plus `screen`, see below. The pictures get to `_slots\pictures\requests\<request>`, with `notes.txt`: the build and the gun's real parts for each. Name every part that matters, because the others are random.
-- **Who takes them:** when a copy of `check.py` or `pictures.py` is done, it hands its running game to the queue instead of closing it. Results and logs are finished before that. If nobody hands one over, `picture_queue.py serve` queues for a copy like everyone else. `add` starts it by itself on the PC. Through folder access it can't, and says so. If the PC is idle then, open a session on the PC in `Stream Work` and run `serve` there.
+- The series is the one of `pictures.py`, see above, plus `screen`, see below. The pictures get to `_slots\pictures\asked\<request>`, with `notes.txt`: the build and the gun's real parts for each. Name every part that matters, because the others are random.
+- **Who takes them:** when a copy of `check.py` or `pictures.py` is done, it hands its running game to the queue instead of closing it. Results and logs are finished before that. The pictures are taken by the installed copy of the queue, not by the one in your clone. If nobody hands one over, `picture_queue.py serve` queues for a copy like everyone else. `add` starts it by itself on the PC. Through folder access it can't, and says so. If the PC is idle then, open a session on the PC in `Stream Work` and run `serve` there.
 - At most one copy takes pictures at any time. It gives way to an install after the current entry, and after five minutes to anyone who waits for a copy.
 - Each request gets one entry in turn, so a long series doesn't hold up a single picture.
 - `--build 1a2b3c4d` waits for that build, and `--not-build 1a2b3c4d` for the next one after it. Every result names its build, and `status` warns if a request has pictures from two.
