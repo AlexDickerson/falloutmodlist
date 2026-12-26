@@ -36,13 +36,14 @@ After an install, `util-load` and `plugins` cover starting, crashes and the logs
 The full set for a round:
 
 ```
-python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name --file extra/parts_and_reloads.py --full --copies 4
+python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name --file extra/parts_and_reloads.py --file extra/auto_reload.py --file extra/ak_magazines.py --full --copies 4
 ```
 
 - Each copy has its own claim and starts as soon as its slot is free. Every copy takes the next check that nobody has, so it also works with fewer slots. One that is still waiting when nothing is left gives up.
 - `util-load` and `plugins` run in every copy, and the worst result counts. Everything else runs once.
 - The results end up in one `results.json`. Each copy's logs are in `copy-1` and so on. A failure says which copy it was.
 - The longest checks go first, by the times of the last run. They are kept in `seconds.json` in the game-slots folder.
+- Too long for every round, so only when a round changes what they test: `extra/reload_key.py` (Magazines, Derived Stats; up to 60 minutes with `--prove`), `extra/power_armor_reloads.py` (reload animations, Power Armor Weapons), `extra/power_armor_guns.py`, `extra/rig.py`, `extra/gear_range.py`.
 - If a copy crashes, that counts as a failed `util-load`, its current check says unknown, and the other copies do the rest.
 - If someone waits for the whole PC, each copy finishes its current check, closes its game and queues again for the rest. What ran so far is in `so-far.json`. If the build is another one afterwards, each result still says which build it ran on, and the last lines name the older ones. This also holds for a run in one copy and for `pictures.py`.
 - A few checks take one copy. More would only be starting games, which takes over a minute each.

@@ -122,7 +122,7 @@ def running(record, processes):
 
 class Slots:
     def __init__(self, folder, config, pc=None, clock=time.time, sleep=time.sleep):
-        self.folder, self.c, self.pc, self.clock, self.sleep = Path(folder), {**DEFAULTS, **config}, pc or PC(), clock, sleep
+        self.folder, self.c, self.pc, self.clock, self.sleep = Path(os.path.abspath(folder)), {**DEFAULTS, **config}, pc or PC(), clock, sleep
         self.tests = Path(self.c["logs"]) / "AITests"
         self.changes = None         # what makes the list of this program's claims its own, see own_list.compose; {}: nothing, but without Mod Organizer
 
