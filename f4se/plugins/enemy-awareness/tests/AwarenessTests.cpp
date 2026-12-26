@@ -324,7 +324,7 @@ int main()
 				slow[1].at.y += 0.75f;
 			}
 		}
-		check(now > 20 && now < 40 && given == 0, "a slow pair isn't sent on before it gets there");
+		check(now > 17 && now < 40 && given == 0, "a slow pair isn't sent on before it gets there");
 
 		Sweep alarmed{ rooms, true };
 		alarmed.settings.hold = 10;

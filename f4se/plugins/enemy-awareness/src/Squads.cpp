@@ -85,6 +85,7 @@ namespace
 		Vec          place;            // where the enemy is sent: the order's place, or another one near it
 		float        height{ 0.0f };   // game units, for those who stay back
 		std::vector<Vec> tried;
+		std::size_t skipped{ 0 };  // how many of those, from the front, were known to be blocked
 		std::vector<Vec> stops;  // on the way to the order's place, itself included
 		std::future<std::vector<Vec>> way;  // the stops, while a worker thread looks for a way around a room
 		std::size_t      stop{ 0 };
@@ -156,7 +157,7 @@ namespace
 	std::minstd_rand                randomness{ std::random_device{}() };
 
 	// Places inside doorways that the game found no way to. In the tests such a place stayed that way for every enemy until
-	// the game closed, often after somebody had stood there for a while. Kept as long as the player is in the same cell.
+	// the game closed, often after somebody had stood there for a while. Forgotten in another cell and after loading a save.
 	struct DeadPlaces
 	{
 		static constexpr float       REACH{ 1.0f };  // meters
@@ -978,6 +979,7 @@ namespace
 					const auto place = ToPoint(a_fight, progress.place);
 					REX::INFO("{:08X} goes to ({:.0f}, {:.0f}) instead, because the game found no way there before", formID, place.x, place.y);
 				}
+				progress.skipped = progress.tried.size();
 				progress.stoodAt = a_soldier.at;
 				progress.stoodSince = now;
 				const auto place = ToPoint(a_fight, a_order.place);
@@ -1006,7 +1008,7 @@ namespace
 					dead.Add(progress.place);
 				}
 				progress.tried.push_back(progress.place);
-				const bool stay = progress.tried.size() > MOST_TRIES;
+				const bool stay = progress.tried.size() > MOST_TRIES + progress.skipped;
 				const auto nth = progress.tried.size() - 1;
 				progress.place = stay ? a_soldier.at : nth < a_order.instead.size() ? a_order.instead[nth] : a_fight.floor->Another(progress.tried);
 				place = ToPoint(a_fight, progress.place);
@@ -1225,6 +1227,7 @@ void Squads::Clear()
 		Abandon(fight);
 	}
 	fights.clear();
+	dead.places.clear();
 	Orders::Set({});
 }
 
