@@ -1,6 +1,7 @@
 #include "Awareness.h"
 #include "Flashlight.h"
 #include "Game.h"
+#include "GroupSearch.h"
 #include "Orders.h"
 #include "Search.h"
 #include "Squads.h"
@@ -507,9 +508,10 @@ namespace
 
 		void SetBodyDistance(std::optional<float> a_distance) { Apply(bodyDistance, a_distance); }
 
-		// a_sought: an enemy detected the player lately. a_checking: a squad is going through the rooms, and gets more time.
+		// a_seekers: the groups that know about the player. a_everyone: so do all others, or can't be told apart.
+		// a_checking: a squad is going through the rooms, and gets more time.
 		// a_retreating: the last two cover each other on the way back, so none of them holds back fire.
-		void Update(bool a_indoors, bool a_sought, bool a_checking, bool a_retreating)
+		void Update(bool a_indoors, std::span<const Awareness::Key> a_seekers, bool a_everyone, bool a_checking, bool a_retreating)
 		{
 			if (std::exchange(retreating, a_retreating) != a_retreating) {
 				ApplyOffscreenShare();
@@ -518,8 +520,10 @@ namespace
 				ApplySearchTime();
 			}
 			// After a glimpse too short to count, 0x1031060 ends the search as if nobody had ever seen the player, about
-			// 18 seconds later. The limit for that stays as it is until somebody really has.
-			if (const auto wanted = a_sought || a_checking ? SearchTime() : std::nullopt; std::exchange(glimpseSeconds, wanted) != wanted) {
+			// 18 seconds later. The limit for that stays as it is for a group until somebody in it really has.
+			const auto time = SearchTime();
+			GroupSearch::Set(time ? a_seekers : std::span<const Awareness::Key>{}, time.value_or(0.0f));
+			if (const auto wanted = a_everyone ? time : std::nullopt; std::exchange(glimpseSeconds, wanted) != wanted) {
 				Apply(glimpseTime, wanted);
 			}
 			if (std::exchange(indoors, a_indoors) != a_indoors) {
@@ -1073,12 +1077,20 @@ namespace
 			GameThread::Check("player update");  // surely on the game's thread, so it shows that the check is right
 			original(a_player, a_delta);
 			const auto cell = a_player->GetParentCell();
-			bool       sought = false;
+			const auto now = RE::AITimer::fTimer();
+			auto       seekers = Squads::Checking();
+			const bool isChecking = !seekers.empty();
+			bool       everyone = false;  // a body raises the alarm for all who are near
 			{
 				const std::scoped_lock lock{ mutex };
-				sought = search.IsActive(RE::AITimer::fTimer()) || bodies.IsActive(RE::AITimer::fTimer(), search.seconds);
+				everyone = bodies.IsActive(now, search.seconds);
+				if (enabled && GroupSearch::isInstalled) {
+					seekers.append_range(awareness.GroupsInTheKnow(now, search.seconds));
+				} else {
+					everyone |= isChecking || search.IsActive(now);
+				}
 			}
-			movement.Update(cell && cell->IsInterior(), sought, Squads::IsChecking(), Squads::IsRetreating());
+			movement.Update(cell && cell->IsInterior(), seekers, everyone, isChecking, Squads::IsRetreating());
 			Tick(*a_player);
 			Flashlight::Update(*a_player, RE::AITimer::fTimer());
 		}
@@ -1195,6 +1207,7 @@ namespace
 		}
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
 		Orders::Install();
+		GroupSearch::Install();
 		Flashlight::Install();
 		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 	}
@@ -1229,7 +1242,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 47;
+	a_info->version = 48;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
@@ -1238,7 +1251,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 384 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 512 });
 	if (!InstallAll()) {
 		REX::ERROR("this Fallout4.exe is not laid out as expected, or another plugin changed it, so nothing was changed");
 		return true;

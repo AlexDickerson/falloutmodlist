@@ -1345,9 +1345,15 @@ bool Squads::IsRetreating()
 	return std::ranges::any_of(fights, [](const auto& a_entry) { return a_entry.second.retreat && !a_entry.second.homeSince; });
 }
 
-bool Squads::IsChecking()
+std::vector<Awareness::Key> Squads::Checking()
 {
-	return std::ranges::any_of(fights, [](const auto& a_entry) { return a_entry.second.sweep || a_entry.second.sweepPlan.valid(); });
+	std::vector<Awareness::Key> groups;
+	for (const auto& [group, fight] : fights) {
+		if (fight.sweep || fight.sweepPlan.valid()) {
+			groups.push_back(group);
+		}
+	}
+	return groups;
 }
 
 void Squads::Clear()

@@ -46,7 +46,7 @@ namespace Squads
 	bool IsRetreating();
 
 	// Whether any squad is going through the rooms right now.
-	bool IsChecking();
+	std::vector<Awareness::Key> Checking();
 
 	void Clear();
 }

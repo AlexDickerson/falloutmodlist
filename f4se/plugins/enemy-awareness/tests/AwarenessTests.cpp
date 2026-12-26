@@ -122,6 +122,24 @@ int main()
 	}
 
 	{
+		// A group in one street saw the player, the one two streets away only hears a shot.
+		Awareness awareness;
+		awareness.Look({ 1, 100, 0xA, {} }, true, { 0, 0, 0 }, 10);
+		awareness.Look({ 2, 200, 0xB, {} }, false, { 0, 0, 0 }, 10);
+		awareness.Hear({ 2, 200, 0xB, {} }, { 50, 0, 0 }, 12, { 0, 0, 0 });
+		check(awareness.GroupsInTheKnow(20, 90) == std::vector<Awareness::Key>{ 100 }, "a noise isn't a sighting, and other groups don't count");
+		check(awareness.GroupsInTheKnow(101, 90).empty(), "until the time is up");
+		awareness.Look({ 3, 100, 0xC, {} }, false, { 9000, 0, 0 }, 11);
+		awareness.Look({ 1, 100, 0xA, {} }, true, { 0, 0, 0 }, 12);
+		awareness.Tell(1, 12);
+		awareness.Look({ 3, 100, 0xC, {} }, false, { 9000, 0, 0 }, 24);
+		awareness.ForgetIdle(30);
+		check(!awareness.Knows(1) && awareness.GroupsInTheKnow(30, 90) == std::vector<Awareness::Key>{ 100 }, "friends who heard the shout still know after the witness is gone");
+		awareness.ForgetIdle(50);
+		check(awareness.GroupsInTheKnow(50, 90).empty(), "and nobody does when all who knew are gone");
+	}
+
+	{
 		Search search;
 		search.seconds = 60;
 		check(!search.IsActive(5.0f), "nobody looks for a player who was never detected");
