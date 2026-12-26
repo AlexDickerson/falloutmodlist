@@ -1,0 +1,352 @@
+[
+ {
+  "type": "OMOD",
+  "plugin": "SVD.esp",
+  "id": "000154",
+  "name": "Ruger Razor HD Gen2-E Scope",
+  "old": "[Sights] Vortex Razor HD Gen2-E"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - Springfield M14.esp",
+  "id": "0001E2",
+  "name": "Winchester ATACR 1-8x24 F1 Scope (Full Screen)",
+  "old": "[Sight] Nightforce ATACR 1-8x24 F1 (Non-STS)"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "IronManSharedOthers.esp",
+  "id": "0009DA",
+  "name": "Ruger Razor Gen II UH-1 Holographic Sight",
+  "old": "Vortex Razor Gen II UH-1"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "WZXM4.esp",
+  "id": "000220",
+  "name": "Swamp-Style Magazine",
+  "old": "[MAGAZINE] Swamp-Style Mag"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "MWIIM4.esp",
+  "id": "00016F",
+  "name": "Slimline Pro Reflex Sight",
+  "old": "[Sights] Slimline Pro"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "[COD]SIG-Family.esp",
+  "id": "0000DE",
+  "name": "Lightweight Suppressor",
+  "old": "[Muzzle] Lightweight Suppressor"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "M1A.esp",
+  "id": "00001B",
+  "name": "Phantom Suppressor with Cover",
+  "old": "[Muzzle] Suppressor Phantom w/ Cover"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - Springfield M14.esp",
+  "id": "0000A3",
+  "name": "Laser Off",
+  "old": "[Rail Left] Laser Sight: OFF"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "WZXM4.esp",
+  "id": "00014A",
+  "name": "Ruger 1.4x Reflex Sight",
+  "old": "[OPTIC] Millstop Reflex"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "AlphacccaMike14.esp",
+  "id": "0008D0",
+  "name": "West-Tek Battle Sight",
+  "old": "SZ Battle Optic"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "EFBWatchman.esp",
+  "id": "000201",
+  "name": "Material: Black",
+  "old": "[Material] Black"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "006CA1",
+  "name": "Iron Sights",
+  "old": "Sight - Iron Sights"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "IronManSharedOthers.esp",
+  "id": "000B9E",
+  "name": "Winchester Ultra 5 Suppressor",
+  "old": "Thunder Beast Arms Ultra 5"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "M590VV.esp",
+  "id": "00080D",
+  "name": "Standard Receiver",
+  "old": "[Receiver] Standard Receiver"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - Springfield M14.esp",
+  "id": "00001B",
+  "name": "Colt RVG Foregrip",
+  "old": "[Foregrip] Magpul RVG - FDE"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "IronManSharedOthers.esp",
+  "id": "000CD2",
+  "name": "Ranger Foregrip",
+  "old": "[Rail Lower] Ranger Foregrip"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "MWIIstango25.esp",
+  "id": "000994",
+  "name": "SP-X 80 6.6x Scope",
+  "old": "[Optic] SP-X 80 6.6X"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "001EED",
+  "name": "Marksman's Stock",
+  "old": "Stock - Marksmans Stock"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Remington700.esp",
+  "id": "00008F",
+  "name": "Scope Mode: Ironsights",
+  "old": "[Scope Mode] Ironsights"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - Springfield M14.esp",
+  "id": "0000A8",
+  "name": "Laser On",
+  "old": "[Rail Right] Laser Sight: ON"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "[COD]BO6_aeasy.esp",
+  "id": "0000FA",
+  "name": "Ruger 2x Scope",
+  "old": "[Sights] Jason Armory 2x"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - KAC SR-25.esp",
+  "id": "00012D",
+  "name": "FN Pro Reflex Sight",
+  "old": "[Sights] Aimpoint PRO"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "IronManSharedParts.esp",
+  "id": "000B76",
+  "name": "30-Round Calico Battlemag Magazine",
+  "old": "[Mag] Troy Battlemag 30 Rnd"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "G3Family.esp",
+  "id": "00007C",
+  "name": "Flashlight",
+  "old": "[Rail - Left] Flashlight"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "Escape from Boston - FN SCAR-L.esp",
+  "id": "00031B",
+  "name": "West-Tek G33 FTS Mount",
+  "old": "[Magnifier Mount] EOTech G33 FTS"
+ },
+ {
+  "type": "MISC",
+  "plugin": "GIAT_FAMAS.esp",
+  "id": "000FCB",
+  "name": "FAMAS Receiver - Semi",
+  "old": "[FAMAS] Receiver Heavy Frame"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWBurstShotgun.esp",
+  "id": "000C15",
+  "name": "Smith & Wesson AS Laser Sight",
+  "old": "Marine Shotgun Laser Sight"
+ },
+ {
+  "type": "MISC",
+  "plugin": "American180nv.esp",
+  "id": "0001C7",
+  "name": "American 180 RSAS Tactical Handguard",
+  "old": "Handguard - RSAS Tactical Handguard"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "018887",
+  "name": "M249 SAW Factory Issue Stock",
+  "old": "Stock - Factory Issue"
+ },
+ {
+  "type": "MISC",
+  "plugin": "SVD.esp",
+  "id": "000102",
+  "name": "SVD Pilad P1x42 Scope",
+  "old": "[SVD] Handguard Sight - Pilad P1x42"
+ },
+ {
+  "type": "MISC",
+  "plugin": "SVD.esp",
+  "id": "0000FA",
+  "name": "SVD Winchester Mark 8 CQBSS Scope",
+  "old": "[SVD] Handguard Sight - Leupold Mark 8 CQBSS"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Mac10.esp",
+  "id": "000080",
+  "name": "Mac10 Suppressor-Mounted Scope",
+  "old": "[Mac10] Suppressor-Mounted Scope"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "002158",
+  "name": "HK G36 Lightweight Suppressor",
+  "old": "Muzzle - Lightweight Suppressor"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "004D40",
+  "name": "Standard",
+  "old": "Ammo Type - Standard"
+ },
+ {
+  "type": "MISC",
+  "plugin": "22Pack.esp",
+  "id": "000052",
+  "name": "Ruger MK III Silver Finish",
+  "old": ".22 Pistol Silver"
+ },
+ {
+  "type": "MISC",
+  "plugin": "22Pack.esp",
+  "id": "000FF2",
+  "name": "Ruger MK III Comfort Composite Grip",
+  "old": ".22 Pistol Comfort Composite Grip"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Dak1887.esp",
+  "id": "00004B",
+  "name": "Winchester Model 1887 Standard Receiver",
+  "old": "Lever Action Shotgun Standard Receiver"
+ },
+ {
+  "type": "MISC",
+  "plugin": "DakBAR.esp",
+  "id": "00008D",
+  "name": "M1918 BAR Standard Magazine",
+  "old": "Automatic Rifle Standard Mag"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWHuntingShotgun.esp",
+  "id": "00008A",
+  "name": "Remington 870 Marksman's Stock",
+  "old": "Hunting Shotgun Marksman Stock"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWHuntingShotgun.esp",
+  "id": "000094",
+  "name": "Remington 870 Suppressor",
+  "old": "Hunting Shotgun Suppressor"
+ },
+ {
+  "type": "MISC",
+  "plugin": "EFBWatchman.esp",
+  "id": "0003BD",
+  "name": "OMEN Ruger Collapsible Stock",
+  "old": "[OMEN] Stock - Daniel Defense (Black)"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Escape from Boston - G36.esp",
+  "id": "0000BA",
+  "name": "G36 HK Slim Line Stock",
+  "old": "[G36] HK Slim Line Stock"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWToolPack.esp",
+  "id": "00077B",
+  "name": "Heavy Wrench Serrated Head",
+  "old": "Heavy Wrench Serrated Head Mod"
+ },
+ {
+  "type": "MISC",
+  "plugin": "NDR.esp",
+  "id": "00084A",
+  "name": "Receiver - Semi",
+  "old": "NDR Armor Piercing Automatic Receiver"
+ },
+ {
+  "type": "MISC",
+  "plugin": "X12Plasmacaster.esp",
+  "id": "00008B",
+  "name": "X12 Receiver Mk II",
+  "old": "[X12] Receiver Mk II"
+ },
+ {
+  "type": "MISC",
+  "plugin": "T6M_357Mag.esp",
+  "id": "00065C",
+  "name": "Red Dot Sight (Star)",
+  "old": "357-Magnum Red-Dot Sight (Star) (STD)"
+ },
+ {
+  "type": "MISC",
+  "plugin": "D50AE.esp",
+  "id": "000843",
+  "name": "D50AE None",
+  "old": "[D50AE] No Muzzle"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWPlasmaDefender.esp",
+  "id": "0006C3",
+  "name": "Glock 86 Pistol Barrel",
+  "old": "Plasma Defender Pistol Barrel"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Zenit.esp",
+  "id": "0002E3",
+  "name": "AK Norinco PO156 Scope (Side Mount)",
+  "old": "[AK] NPZ PO156 (B-13)"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWSkorp.esp",
+  "id": "000D1B",
+  "name": "Skorpion vz. 61 Receiver - Select - Full Auto",
+  "old": ".32 Machine Pistol Hardened Piercing Receiver"
+ }
+]
