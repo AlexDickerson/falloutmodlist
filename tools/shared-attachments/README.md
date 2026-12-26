@@ -44,6 +44,8 @@ Needed after a change to one of the gun mods or their models, or to a sight, muz
 
 11. The other guns (rifles, shotguns, SMGs outside the AR, pistol and AK sets): run after steps 1 to 9, because they reuse those sets' parts. Collect `lists/raw8.txt`. `othhosts.py` names the guns, `othrail.py` and `othanch.py` hold where each rail is, `othmuz.py` where each barrel ends, `othgrip.py` the lower rails. `oth.py` writes the models, then `othplug.py` the plugin. `othverify.py N 4` (0 to 3) puts a part of each kind on every barrel and receiver; the CWMP5's Task Force barrel is 0.9 short, as with its own devices. `othpic.py N 3` and `othsheet.py` draw the views and the fit. `othchecklist.py` and `othpack.py` finish it. Keep `others-ids.json`.
 
+12. `python3 nifcheck.py FOLDER` on every finished build, before packing. It finds shaders that point at a wrong block, which crash the game (three US Palm magazines did).
+
 Delete `db.pkl` after replacing a plugin in `slim`. It is a cache, and an old one gives an old build without a warning.
 
 The models belong to the authors of the gun mods. Never put them in this repo.

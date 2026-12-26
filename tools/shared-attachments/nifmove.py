@@ -37,7 +37,7 @@ def bring(a,b,i,place):
     t,x=b.blk[sh]; x=bytearray(x)
     if t=='BSLightingShaderProperty':
         ty,nm,ex,ct=struct.unpack_from('<4i',x); assert ex==0; tx,=struct.unpack_from('<i',x,40); rm,=struct.unpack_from('<i',x,60)
-        struct.pack_into('<4i',x,0,ty,s(nm),0,-1); struct.pack_into('<i',x,40,add(*b.blk[tx])); struct.pack_into('<i',x,60,s(rm))
+        struct.pack_into('<4i',x,0,ty,s(nm),0,-1); struct.pack_into('<i',x,40,add(*b.blk[tx]) if tx>=0 else -1); struct.pack_into('<i',x,60,s(rm))
     else:
         assert t=='BSEffectShaderProperty'; nm,ex,ct=struct.unpack_from('<3i',x); assert ex==0; struct.pack_into('<3i',x,0,s(nm),0,-1)
     sh=add(t,x)
