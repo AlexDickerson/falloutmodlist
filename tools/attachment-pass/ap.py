@@ -1,9 +1,10 @@
 import struct,zlib,os,pickle,sys
 from collections import Counter,defaultdict
-sys.path.insert(0,'/root/w')
+WORK=os.environ.get('ATTACHMENT_WORK','/root/w')   # holds slim, str, pass and names
+sys.path.insert(0,WORK)
 from lib import subs
 from omod import parse,prop
-H='/root/w/'
+H=WORK+'/'
 def st(name):
     r={}
     for e in('strings','dlstrings','ilstrings'):

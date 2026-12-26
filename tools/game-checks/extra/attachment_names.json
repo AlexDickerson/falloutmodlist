@@ -1,31 +1,38 @@
 [
  {
   "type": "OMOD",
-  "plugin": "WZXM4.esp",
-  "id": "00029B",
-  "name": "White Rabbit Barrel",
-  "old": "[MASTERCRAFT] White Rabbit Barrel "
+  "plugin": "SVD.esp",
+  "id": "000060",
+  "name": "Rotor43 Suppressor Cover",
+  "old": "[Muzzle] Rotor43 Suppressor Cover"
  },
  {
   "type": "OMOD",
   "plugin": "Escape from Boston - Springfield M14.esp",
-  "id": "000153",
-  "name": "AN/PEQ-2 Laser",
-  "old": "[Top Rail] L3 AN/PEQ-2"
+  "id": "0001D4",
+  "name": "Tier 1 Receiver",
+  "old": "[Receiver] Tier 1"
  },
  {
   "type": "OMOD",
-  "plugin": "IronManSharedParts.esp",
-  "id": "000966",
-  "name": "OKP-7 Reflex Sight",
-  "old": "[Sights] OKP-7"
+  "plugin": "IronManSharedOthers.esp",
+  "id": "0009C0",
+  "name": "HAMR 4x32mm Scope",
+  "old": "Leupold HAMR 4x32mm"
  },
  {
   "type": "OMOD",
-  "plugin": "MWR_M4A1.esp",
-  "id": "0000A8",
-  "name": "Standard Grip",
-  "old": "[Pistol Grip] Standard"
+  "plugin": "WZXM4.esp",
+  "id": "00000A",
+  "name": "Standard Barrel",
+  "old": "[BARREL] Standard"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "MWIIM4.esp",
+  "id": "00000D",
+  "name": "Standard Magazine",
+  "old": "[Mag] Standard"
  },
  {
   "type": "OMOD",
@@ -36,17 +43,24 @@
  },
  {
   "type": "OMOD",
-  "plugin": "MP443.esp",
-  "id": "000015",
-  "name": "Laser Off",
-  "old": "[Lower Rail] Laser Sight: OFF"
+  "plugin": "M1 Carbine.esp",
+  "id": "0008A6",
+  "name": "Phantom Suppressor",
+  "old": "[Muzzle] Suppressor Phantom"
  },
  {
   "type": "OMOD",
   "plugin": "Escape from Boston - Springfield M14.esp",
-  "id": "000001",
-  "name": "20-Round M1A Magazine",
-  "old": "[Mag] M1A 20 Round Magazine"
+  "id": "000090",
+  "name": "GLR-16-S Stock",
+  "old": "[Stock] FAB GLR16S"
+ },
+ {
+  "type": "OMOD",
+  "plugin": "TavorX95.esp",
+  "id": "000FAA",
+  "name": "Compensator",
+  "old": "[Muzzle] Compensator"
  },
  {
   "type": "OMOD",
@@ -58,9 +72,9 @@
  {
   "type": "OMOD",
   "plugin": "EFBWatchman.esp",
-  "id": "00017E",
-  "name": "None",
-  "old": "[Mount] None"
+  "id": "0001F4",
+  "name": "G33 Magnifier",
+  "old": "[Magnifier] EOTech G33 - FDE"
  },
  {
   "type": "OMOD",
@@ -71,38 +85,38 @@
  },
  {
   "type": "OMOD",
-  "plugin": "IronManSharedParts.esp",
-  "id": "000B2E",
-  "name": "30-Round L5 Magazine",
-  "old": "[Mag] Lancer Systems L5 30rnd Magazine"
+  "plugin": "IronManSharedOthers.esp",
+  "id": "000B7E",
+  "name": "QDSS NT-4 Suppressor",
+  "old": "[Muzzle] KAC QDSS NT-4"
  },
  {
   "type": "OMOD",
-  "plugin": "MP7A2.esp",
-  "id": "00005E",
+  "plugin": "M1A.esp",
+  "id": "000060",
   "name": "Laser On",
-  "old": "[Rail Right] Laser Sight: ON"
+  "old": "[Rail Left] Laser Sight: ON"
  },
  {
   "type": "OMOD",
   "plugin": "Escape from Boston - MSBS Grot B.esp",
-  "id": "000232",
-  "name": "Reticle: Circle Cross",
-  "old": "[Reticle] Circle Cross"
+  "id": "000806",
+  "name": "XPS2 Holographic Sight",
+  "old": "[Sight] EOTech XPS2 - Black"
  },
  {
   "type": "OMOD",
-  "plugin": "IronManSharedPistols.esp",
-  "id": "00087C",
-  "name": "GI Mini Reflex Sight",
-  "old": "[Sights] G.I. Mini Reflex"
+  "plugin": "IronManSharedOthers.esp",
+  "id": "000CB2",
+  "name": "Shift Grip",
+  "old": "[Rail Lower] Fortis SHIFT Grip"
  },
  {
   "type": "OMOD",
-  "plugin": "Remington700.esp",
-  "id": "0000DA",
-  "name": "None",
-  "old": "[Rail Mount] None"
+  "plugin": "MWIIstango25.esp",
+  "id": "000901",
+  "name": "CT90 Monocle",
+  "old": "[Optic] Monocle CT90"
  },
  {
   "type": "OMOD",
@@ -113,17 +127,17 @@
  },
  {
   "type": "OMOD",
-  "plugin": "Skb_RiflesRebirth.esp",
-  "id": "0002F7",
-  "name": "6x Scope",
-  "old": "x6 Scope"
+  "plugin": "PPSh-41.esp",
+  "id": "000909",
+  "name": "Suppressor",
+  "old": "SupTac Suppressor"
  },
  {
   "type": "OMOD",
   "plugin": "Escape from Boston - Springfield M14.esp",
-  "id": "00001C",
-  "name": "None",
-  "old": "[Foregrip] None"
+  "id": "0000A3",
+  "name": "Laser Off",
+  "old": "[Rail Left] Laser Sight: OFF"
  },
  {
   "type": "OMOD",
@@ -135,93 +149,93 @@
  {
   "type": "OMOD",
   "plugin": "Escape from Boston - KAC SR-25.esp",
-  "id": "00009B",
-  "name": "Prolonged Flash Hider",
-  "old": "[Muzzle] HK Prolonged Flash Hider"
+  "id": "000121",
+  "name": "ONE Direct Thread Mount",
+  "old": "[Muzzle] Gemtech ONE Direct Thread Mount"
  },
  {
   "type": "OMOD",
-  "plugin": "IW_NV4.esp",
-  "id": "000096",
-  "name": "FMJ Rounds",
-  "old": "[Attachment] FMJ"
+  "plugin": "IronManSharedParts.esp",
+  "id": "000B56",
+  "name": "Saker 556 ASR Suppressor",
+  "old": "[Muzzle] SilencerCo Saker 556 ASR"
  },
  {
   "type": "OMOD",
-  "plugin": "G36Complex.esp",
-  "id": "0000EC",
-  "name": "T-1 M3 Reflex Sight with Rail",
-  "old": "[Sight] Aimpoint T-1 M3 /w KAC"
+  "plugin": "G3Family.esp",
+  "id": "000060",
+  "name": "Light Bipod (Folded)",
+  "old": "[Bipod] Light (folded)"
  },
  {
   "type": "OMOD",
   "plugin": "Escape from Boston - FN SCAR-L.esp",
-  "id": "000253",
-  "name": "G10 MiniDot 1.5 Slot Rail Cover",
-  "old": "[Right Rail Cover] G10 MiniDot 1.5 Slot - FDE"
- },
- {
-  "type": "OMOD",
-  "plugin": "IronManSharedPistols.esp",
-  "id": "0009A2",
-  "name": "DeltaPoint Reflex Sight",
-  "old": "Leupold DeltaPoint"
- },
- {
-  "type": "OMOD",
-  "plugin": "EFBWatchman.esp",
-  "id": "000208",
-  "name": "BGV-MK46K Foregrip",
-  "old": "[Foregrip] TangoDown BGV-MK46K - Black"
+  "id": "000303",
+  "name": "None",
+  "old": "[Magnifier Mount] None"
  },
  {
   "type": "MISC",
-  "plugin": "AQUILA.esp",
-  "id": "000825",
-  "name": "Scope (6x Night Vision)",
-  "old": "AQUILA: optical sight (6X NV)"
+  "plugin": "GIAT_FAMAS.esp",
+  "id": "000FC6",
+  "name": "FAMAS Receiver Hardened Automatic",
+  "old": "[FAMAS] Receiver Hardened Automatic"
  },
  {
   "type": "MISC",
-  "plugin": "CW127MMSMG.esp",
-  "id": "000DAE",
-  "name": "SIG Sauer 12.7mm SMG Recoil Compensating Stock",
-  "old": "12.7mm SMG Recoil Stock"
+  "plugin": "CWBurstShotgun.esp",
+  "id": "000C13",
+  "name": "Smith & Wesson AS Holographic Sight",
+  "old": "Marine Shotgun Holo Sight"
  },
  {
   "type": "MISC",
-  "plugin": "T6M_XM29-OICW.esp",
-  "id": "00007D",
-  "name": "Quick Eject Small Magazine",
-  "old": "Objective Rifle Small Quick Eject Magazine (5.56mm)"
- },
- {
-  "type": "MISC",
-  "plugin": "T6M_Whalegun.esp",
-  "id": "000D86",
-  "name": "Short Barrel",
-  "old": "Anti-Tank Rifle Short Barrel (Gay)"
- },
- {
-  "type": "MISC",
-  "plugin": "MP443.esp",
-  "id": "00006D",
-  "name": "MP-443 Grach UM3 Mount",
-  "old": "[MP-443 Grach] Mount UM3"
+  "plugin": "American180nv.esp",
+  "id": "0001C7",
+  "name": "American 180 RSAS Tactical Handguard",
+  "old": "Handguard - RSAS Tactical Handguard"
  },
  {
   "type": "MISC",
   "plugin": "CombinedArmsNV.esp",
-  "id": "005F6D",
-  "name": "M1911 Comfort Grip",
-  "old": "Grip - Comfort"
+  "id": "018882",
+  "name": "M249 SAW Covert Suppressor",
+  "old": "Muzzle - Covert Suppressor"
+ },
+ {
+  "type": "MISC",
+  "plugin": "SVD.esp",
+  "id": "0000FC",
+  "name": "SVD EXPS3 Holographic Sight",
+  "old": "[SVD] Handguard Sight - EOTech EXPS-3"
+ },
+ {
+  "type": "MISC",
+  "plugin": "SVD.esp",
+  "id": "0000F4",
+  "name": "SVD PSO-1 Mount (See-Through)",
+  "old": "[SVD] Dovetail Sight - PSO-1 (STS)"
+ },
+ {
+  "type": "MISC",
+  "plugin": "Mac10.esp",
+  "id": "00005E",
+  "name": "Ingram MAC-10 Damage Modifier: +220%",
+  "old": "[Mac10] Damage Modifier 220"
  },
  {
   "type": "MISC",
   "plugin": "CombinedArmsNV.esp",
-  "id": "018877",
-  "name": "M249 SAW 30-Round 5.56x45mm Magazine",
-  "old": "Magazine - 5.56x45mm Magazine [30rnd]"
+  "id": "002147",
+  "name": "HK G36 Paint - Sarskilda Operationsgruppen",
+  "old": "Paint - S\u00e4rskilda Operationsgruppen"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "004934",
+  "name": "SPAS-12 Holographic Sight",
+  "old": "Sight - Holosun Holographic Sight"
  },
  {
   "type": "MISC",
@@ -239,114 +253,100 @@
  },
  {
   "type": "MISC",
+  "plugin": "Dak1887.esp",
+  "id": "000049",
+  "name": "Winchester Model 1887 Holographic Sight",
+  "old": "Lever Action Shotgun Holo Sight"
+ },
+ {
+  "type": "MISC",
   "plugin": "DakBAR.esp",
-  "id": "0000A1",
-  "name": "M1918 BAR Heat Shield",
-  "old": "Automatic Rifle Heat Shield"
- },
- {
-  "type": "MISC",
-  "plugin": "DakFAL.esp",
   "id": "00008B",
-  "name": "FN FAL Marksman's Stock",
-  "old": "Infantry Battle Rifle Marksman Stock"
+  "name": "M1918 BAR Green Stock",
+  "old": "Automatic Rifle Green Stock"
  },
  {
   "type": "MISC",
-  "plugin": "CWM82.esp",
-  "id": "000A05",
-  "name": "Barret M82A1 Medium Night Vision Scope",
-  "old": "Marine Anti-Materiel Rifle Medium Night Vision Scope"
+  "plugin": "CWHuntingShotgun.esp",
+  "id": "000088",
+  "name": "Remington 870 Full Stock",
+  "old": "Hunting Shotgun Full Stock"
  },
  {
   "type": "MISC",
-  "plugin": "CWMakeshiftScoutRifle.esp",
-  "id": "000F5B",
-  "name": "Handmade Scout Rifle Marksman Barrel (Ghillie)",
-  "old": "Makeshift Scout Rifle Marksman Barrel (Ghillie)"
+  "plugin": "CWHuntingShotgun.esp",
+  "id": "000092",
+  "name": "Remington 870 Duck Bill Choke",
+  "old": "Hunting Shotgun Duck Bill Choke"
  },
  {
   "type": "MISC",
-  "plugin": "Escape from Boston - FN SCAR-L.esp",
-  "id": "000205",
-  "name": "FN MK16 30-Round Polymer Magazine",
-  "old": "[MK16] Magazine - Magpul PMAG 30 Rnd (FDE)"
+  "plugin": "EFBWatchman.esp",
+  "id": "0003B2",
+  "name": "OMEN M600V Flashlight",
+  "old": "[OMEN] Right Rail - Surefire M600V (FDE)"
  },
  {
   "type": "MISC",
-  "plugin": "Escape from Boston - KAC SR-25.esp",
-  "id": "0000BC",
-  "name": "SR-25 Defiance DS150 Stock",
-  "old": "[SR-25] Stock - KRISS Defiance DS150 (FDE)"
+  "plugin": "Escape from Boston - G36.esp",
+  "id": "0000B1",
+  "name": "HK G36 Specter DR 1x/4x Scope",
+  "old": "[G36] ELCAN SpecterDR 1x/4x - Black"
+ },
+ {
+  "type": "MISC",
+  "plugin": "CWToolPack.esp",
+  "id": "000779",
+  "name": "Heavy Wrench Puncturing Head",
+  "old": "Heavy Wrench Puncturing Head Mod"
+ },
+ {
+  "type": "MISC",
+  "plugin": "NDR.esp",
+  "id": "000842",
+  "name": "20-Round Magazine",
+  "old": "NDR 20rnd Mag"
+ },
+ {
+  "type": "MISC",
+  "plugin": "X12Plasmacaster.esp",
+  "id": "000085",
+  "name": "None",
+  "old": "[X12] Empty Upper Rail"
+ },
+ {
+  "type": "MISC",
+  "plugin": "T6M_357Mag.esp",
+  "id": "000656",
+  "name": ".357 Magnum Red Dot Sight (Chevron 1)",
+  "old": "357-Magnum Red-Dot Sight (Chevron 1) (STD)"
  },
  {
   "type": "MISC",
   "plugin": "D50AE.esp",
-  "id": "0008FC",
-  "name": "Deagle .50 AE Ammo: Armor Piercing Ammo",
-  "old": "[D50AE] Armor Piercing Ammo"
+  "id": "00083E",
+  "name": "Deagle .50 AE Flashlight and Laser",
+  "old": "[D50AE] Flashlight and Laser"
  },
  {
   "type": "MISC",
-  "plugin": "Sidearms of the Wasteland.esp",
-  "id": "000048",
-  "name": "Colt 7520 6520 Grip",
-  "old": "Colt 6520 Grip"
+  "plugin": "CWPlasmaDefender.esp",
+  "id": "0006B7",
+  "name": "Glock 86 VATS Targeting Module",
+  "old": "Plasma Defender VATS Module"
  },
  {
   "type": "MISC",
-  "plugin": "Tactical ACR.esp",
-  "id": "000124",
-  "name": "ACR AN/PEQ-15 Laser",
-  "old": "[ACR] L3 Insight AN/PEQ-15 FDE - Right"
+  "plugin": "Zenit.esp",
+  "id": "0002DD",
+  "name": "AK 1P87 Jupiter Holographic Sight with 1P90 (Side Mount, On)",
+  "old": "[AK] Valday 1P87 Jupiter with 1P90 (ON) (B-13)"
  },
  {
   "type": "MISC",
-  "plugin": "Dak20mm.esp",
-  "id": "00007E",
-  "name": "PTRD-41 Short Barrel",
-  "old": "Anti Power Armor Rifle Short Barrel"
- },
- {
-  "type": "MISC",
-  "plugin": "CWRaffica.esp",
-  "id": "0004D1",
-  "name": "Beretta 93R Standard Barrel",
-  "old": "Burst Pistol Standard Barrel"
- },
- {
-  "type": "MISC",
-  "plugin": "CWWA2000.esp",
-  "id": "000056",
-  "name": "Bullbup Sniper Rifle Holographic Sight",
-  "old": "Bullbup Sniper Rifle Holo Sight"
- },
- {
-  "type": "MISC",
-  "plugin": "HK_UMP.esp",
-  "id": "000FB3",
-  "name": "HK UMP Osprey Suppressor",
-  "old": "[UMP] Suppressor Osprey"
- },
- {
-  "type": "MISC",
-  "plugin": "Escape from Boston - FN SCAR-L.esp",
-  "id": "00052D",
-  "name": "MK16 Suregrip",
-  "old": "[MK16] Pistol Grip - ERGO Suregrip (Black)"
- },
- {
-  "type": "MISC",
-  "plugin": "[COD]BO6_aeasy.esp",
-  "id": "0000E0",
-  "name": "AEK-973 ACCU-Spot Reflex Sight",
-  "old": "[Sights] T10_Reflex05"
- },
- {
-  "type": "MISC",
-  "plugin": "G11.esp",
-  "id": "000837",
-  "name": "HK G11 2x",
-  "old": "G11 K2 Default Zoom 2x"
+  "plugin": "CWSkorp.esp",
+  "id": "000D19",
+  "name": "Skorpion vz. 61 Receiver - Select - Full Auto",
+  "old": ".32 Machine Pistol Hardened Receiver"
  }
 ]

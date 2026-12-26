@@ -1,6 +1,6 @@
 """muzzle-and-barrel-parts.tsv: what each muzzle and barrel part is, for the gun sound work."""
 from t1 import *
-T,res,N,L,w=pickle.load(open('/root/w/names/names.pkl','rb'))
+T,res,N,L,w=pickle.load(open(WORK+'/names/names.pkl','rb'))
 out=[]
 for k,ct in T.items():
     f=O[k]['full'];n=N[k];e=(ed('KYWD',O[k]['ap']) or '').lower();s=f.lower();ty=None;g=''

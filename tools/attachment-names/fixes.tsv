@@ -1,6 +1,7 @@
 # regex on the new name	replacement	regex on the old name (optional)
-^(?:Off|On) \w[\w ]*$	Flashlight \g<0>	^\[(?:Flashlight|LAM)\].*\b(?:on|off)$
+^(?:Off|On|ON) \w[\w ]*$	Flashlight \g<0>	^\[(?:Flashlight|LAM)\].*\b(?:on|off)$
 ^Flashlight (Off|On) .*$	Flashlight \1	
+^Flashlight ON .*$	Flashlight On	
 ^(Off|On) (?:Sight|Laser)$	Laser \1	
 ^(Off|On) (Bipod|Iron Sights)$	\2 \1	
 ^On Side Flashlight$	Side Flashlight	
@@ -82,3 +83,9 @@ Night Vision\+Recon	Night Vision and Recon
 \b(\d+)\.0" 	\1" 	
 \bShroud Reflex Sight$	Reflex Sight (Shrouded)	
 ^GP25 40mm Foregrip|^M203( 40mm)? Foregrip|^Hellscream 40mm Foregrip|^SPW 40mm Foregrip	@GL	
+^Side Barrel$	Flashlight (Barrel)	^Flashlight
+^Barbed Wire Laser$	Barbed Wire	
+^(.*?) ?Laser$	\1 Flashlight	^\[Accessory\] FlashLight
+^PEQ Box IV$	PEQ Box IV Laser	
+^Laser Pointer (Left|Right) Rail$	Laser Pointer (\1)	
+^Titan-QD 338LM .*$	Titan-QD 338LM Suppressor	

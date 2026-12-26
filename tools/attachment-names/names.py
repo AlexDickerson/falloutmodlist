@@ -9,7 +9,7 @@ T={}
 for k,o in O.items():
     f=o['full'].strip()
     if not f: continue
-    if k in FW or C[k] or o['ws']: T[k]=cat(k)
+    if k in FW or C[k] or o['ws'] or f[0]=='[': T[k]=cat(k)
 RCV={'semi','full auto','standard'}
 light=lambda f:norm.squeeze(re.sub(r'[“”"]','',norm.LABEL.sub('',f)) if norm.LABEL.sub('',f).strip() else f.strip(' []'))
 MODE=re.compile(r'(?:Semi|Full Auto|Select - .*|\d Round Burst)$')
@@ -29,12 +29,16 @@ for k,ct in T.items():
     else: r=clean(f,point(k) if k in FW else '',hints(k),desc=O[k]['desc'],over=OVER)
     res[k]=r
 PL={}
-for l in open('/root/w/names/plain.tsv'):
+for l in open(WORK+'/names/plain.tsv'):
     if l[0]!='#' and l.strip(): a=l.rstrip('\n').split('\t');PL[a[0].lower(),(a[1],)]=a[2]
 NAME={k:PL.get((r['new'].lower(),tuple(r['brands'])),r['new']) for k,r in res.items()}
 FIX=[]
-for l in open('/root/w/names/fixes.tsv'):
+for l in open(WORK+'/names/fixes.tsv'):
     if l[0]!='#' and l.strip(): q=(l.rstrip('\n').split('\t')+[''])[:3];FIX.append((re.compile(q[0]),q[1],re.compile(q[2],re.I) if q[2] else None))
+def fix_text(n):
+    for p,x,o in FIX:
+        if not o and x!='@GL': n=p.sub(x,n)
+    return norm.squeeze(n)
 def fix(k,n):
     if VAN(k) or T[k] in('receiver','paint','dial','perk','reticle','charm','legendary'): return n
     for p,x,o in FIX:
@@ -43,6 +47,31 @@ def fix(k,n):
         else: n=p.sub(x,n)
     return norm.squeeze(n)
 NAME={k:fix(k,n) for k,n in NAME.items()}
+# One product, one kind: where the old name doesn't say the kind, take the one that most copies of the product have
+KINDS=[['Suppressor','Compensator','Muzzle Brake','Flash Hider','Muzzle Device'],['Reflex Sight','Holographic Sight','Red Dot Sight','Scope','Sight'],['Laser','Flashlight']]
+KIND_RE=[re.compile(r'^(.*\S) ('+'|'.join(g)+r')((?: with .*)?(?: \(.*\))?)$') for g in KINDS]
+said=lambda k,w:re.search(w.split()[-1][:5],norm.LABEL.sub('',O[k]['full']),re.I)
+guns=lambda k:set(FW.get(k) or O[k]['ws'])
+def same_kind():
+    at=defaultdict(set)
+    for k,n in NAME.items(): at[n].add(k)
+    for g,p in zip(KINDS,KIND_RE):
+        seen=defaultdict(Counter);hold={}
+        for k,n in NAME.items():
+            m=p.match(n)
+            if not m or not res[k]['brands'] or VAN(k): continue
+            q=(tuple(res[k]['brands']),m[1].lower());hold[k]=(q,m)
+            seen[q][m[2]]+=(1000 if said(k,m[2]) else 1)*(m[2] not in('Muzzle Device','Sight')) + .001
+        for k,(q,m) in hold.items():
+            best=seen[q].most_common(1)[0][0]
+            n=m[1]+' '+best+m[3]
+            if best==m[2] or said(k,m[2]): continue
+            if any(O[j]['ap']==O[k]['ap'] and guns(j)&guns(k) for j in at.get(n,())): continue      # that gun has another part of this name
+            KINDLOG[NAME[k],n]+=1;NAME[k]=n;at[n].add(k)
+KINDLOG=Counter();same_kind()
+# Field Inventory tells by these names what an empty place is for
+EMPTY=re.compile(r'(?i)no accessory$|(?:no|without)\b.*\b(?:rail|barrel) attachment')
+NAME.update({k:O[k]['full'] for k in T if EMPTY.match(O[k]['full'].strip())})
 wset=lambda k:FW.get(k) or O[k]['ws']
 def groups():
     G=defaultdict(set)
@@ -109,6 +138,18 @@ for l,ks in own.items():
         if g and any(p.fullmatch(g) for _,_,p,_ in norm.BRANDS): g=None
     LOOSE[l]=(g+' '+n) if g and not n.lower().startswith(g.lower()) else n
     why[l]=(k,len(gs))
+# Leftovers: loose items that no part gives any more, but that old saves may hold
+CODE=re.compile(r'^\s*[\[(]([^\])]*)[\])][\s-]*')
+for l in db['MISC']:
+    old=mname(l);m=CODE.match(old)
+    if l in LOOSE or not m: continue
+    x,rest=m[1].strip(),old[m.end():].strip();label=kind_(x)!='other' or x.upper()=='CC' or x in('Proficiency','Rate of Fire','Kit','Perks')
+    if not rest: LOOSE[l]=x;continue
+    if x in('Proficiency','Rate of Fire'): LOOSE[l]=x+': '+rest;continue
+    n=fix_text(clean(old if label else rest,'',[],desc='',over=OVER)['new'])
+    if re.search('receiver',old,re.I) and not re.search('receiver',n,re.I): n+=' Receiver'
+    if any(p.fullmatch(x) for _,_,p,_ in norm.BRANDS): label=True
+    LOOSE[l]=n if label or n.lower().startswith(x.lower()) else x+' '+n
 def tidy(n):   # a name must never start with a bracket (FallUI reads it as an icon tag), and none keeps a square one
     n=re.sub(r'^\[Weapon\]\s*','',n);n=re.sub(r'^[(\[]([^)\]]*)[)\]]\s*',r'\1 ',n)
     n=re.sub(r': \[(\w+)\] (.+)$',r': \2 (\1)',n);n=re.sub(r'\[([^\]]*)\]',r'(\1)',n)

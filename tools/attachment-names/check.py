@@ -5,8 +5,8 @@ from ap import rd
 from record import rawtext
 from omod import parse
 ME='ironmanattachmentnames.esp'
-fl,ms,rs=rd('/root/w/names/IronManAttachmentNames.esp');info[ME]=(ME,fl,ms)
-T,res,N,L,w=pickle.load(open('/root/w/names/names.pkl','rb'))
+fl,ms,rs=rd(WORK+'/names/IronManAttachmentNames.esp');info[ME]=(ME,fl,ms)
+T,res,N,L,w=pickle.load(open(WORK+'/names/names.pkl','rb'))
 bad=[];n=Counter();rank={p:i for i,p in enumerate(info)}
 assert fl==0x200 and ms==sorted(ms,key=rank.get),'header'
 ids=lambda p,r:([key(p,struct.unpack('<I',x)[0]) if isinstance(x,bytes) else x for x in r]) 
@@ -39,6 +39,10 @@ print(dict(n),'masters',len(ms),'problems',len(bad),bad[:8])
 # rules agreed with the attachment swapping panel
 def ape(k): return ed('KYWD',O[k]['ap']) or ''
 none=[(O[k]['full'],N[k]) for k in T if re.match(r'(?i)^(\[.*?\]\s*)?(none|no |without )',O[k]['full']) and not re.match('None$|No |Without ',N[k])]
+bad+=[(k,'accessory place') for k in T if re.match(r'(?i)no accessory$|(?:no|without)\b.*\b(?:rail|barrel) attachment',O[k]['full'].strip()) and N[k]!=O[k]['full'].strip()]
+label=re.compile(r'\s*\[')
+left=[(k,n) for t,d in(('OMOD',N),('MISC',L)) for k in db[t] if (t=='MISC' or k in O) and label.match(n:=d.get(k) or rawtext(db[t][k][-1][0],first(db[t][k][-1][2]).get('FULL',b'')).decode('cp1252','replace'))]
+print('labels left',len(left),left[:5]);bad+=left
 print('empty places renamed otherwise',len(none),none[:8])
 acc=[]
 for k in T:
@@ -47,3 +51,7 @@ for k in T:
     for word in('laser','flashlight','bipod','foregrip'):
         if e.endswith('accessory') and re.search(word,O[k]['full'],re.I) and not re.search(word,N[k],re.I): acc.append((e,O[k]['full'],N[k]))
 print('accessory words lost',len(acc),acc[:8])
+lost=[(k,O[k]['full'],N[k]) for k in T for word in('laser','flashlight') if re.search(word,O[k]['full'],re.I) and not re.search(word+'|^None$|^No |Rail|Combo|Splitter',N[k],re.I)]
+print('words lost elsewhere',len(lost),[(a[0],)+(b,c) for a,b,c in lost[:12]])
+bad+=[x for x in none if 'Beam' not in x[0]]+acc
+if bad: sys.exit('problems: %s'%bad[:8])

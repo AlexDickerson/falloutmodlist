@@ -13,17 +13,23 @@ One naming scheme for every weapon mod and its loose item, without `[part type]`
 
 ## Rules other plugins count on
 - No name starts with a bracket: FallUI reads that as an icon tag.
-- An empty place is `None` or starts with `No ` or `Without `. On points whose ID ends in `accessory`, lights, lasers, bipods and foregrips keep that word. Field Inventory reads both, and needs 0.10.0 or newer, which doesn't use the labels.
+- An empty place is `None` or starts with `No ` or `Without `. On points whose ID ends in `accessory`, lights, lasers, bipods and foregrips keep that word. Field Inventory reads both, and needs 0.10.0 or newer, which doesn't use the labels. `No Accessory` stays as it is for the same reason.
 
 ## Rebuild
 Needed after any plugin that changes a weapon mod or its loose item, because this one carries copies of those records: AttachmentBalance, IronManWeaponNames, IronManAttachments, IronManSights, the IronManShared plugins or a gun mod. It loads after all of them.
 
-1. Set up `/root/w` as in [attachment-pass](../attachment-pass) (`slim`, `str`, `pass`), delete `pass/db.pkl`, and put this folder at `/root/w/names`.
-2. `python3 names.py` works out the names, `python3 build.py` writes the plugin, and `python3 check.py` compares it with the records it copies. The check must say `problems 0`.
-3. `python3 brands.py` and `python3 sheet.py` write the tables: brands, products, and every part's old and new name.
-4. `python3 sample.py` writes the list for the game check `extra/attachment_names.py`.
+```
+python3 rebuild.py --root "<Stream Work>" --with "<a newer IronManSights.esp>"
+```
 
-It needs 239 of at most 253 masters. Split it by record type if it outgrows that.
+It reads the plugins of the live-plugin snapshot, takes those given with `--with` in place of the snapshot's (a new plugin loads after IronManSharedAK.esp), builds, compares every record with the one it copies, and writes `Attachment Names/ready <MD5>` with the plugin and `built-from.txt`. If a check fails, it writes nothing. It takes half a minute, and doesn't touch the live list.
+
+`names.py`, `build.py` and `check.py` are its steps. They also run by themselves in a folder set up as in [attachment-pass](../attachment-pass) (`ATTACHMENT_WORK`, by default `/root/w`), and only there do these work:
+
+- `brands.py` and `sheet.py` write the tables: brands, products, and every part's old and new name.
+- `sample.py` writes the list for the game check `extra/attachment_names.py`.
+
+It needs 240 of at most 253 masters. Split it by record type if it outgrows that.
 
 ## Files
 - `brands.tsv`: every maker, where it comes from, the pattern that finds it, and in the last column what to put in its place. Empty means nothing. That column is for the in-universe brands; it is untested with anything in it, and `plain.tsv` and the `(Type N)` numbers then need another look.

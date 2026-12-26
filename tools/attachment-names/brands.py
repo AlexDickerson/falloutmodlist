@@ -1,7 +1,7 @@
 """Brand counts and tables: brands-report.tsv, products.tsv, parts.tsv (old name, brand, new name), loose-items.tsv"""
 from t1 import *
 import norm
-T,res,N,L,w=pickle.load(open('/root/w/names/names.pkl','rb'))
+T,res,N,L,w=pickle.load(open(WORK+'/names/names.pkl','rb'))
 KIND={n:t for n,t,p,_ in norm.BRANDS};D='/mnt/project-files/attachment-names/'
 B=defaultdict(list)
 for k in T:
