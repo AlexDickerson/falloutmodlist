@@ -43,8 +43,8 @@
   "poses": [
    "hip",
    "aimed",
-   "side",
-   "reload"
+   "reload",
+   "side"
   ]
  },
  {
@@ -455,8 +455,8 @@
   ],
   "poses": [
    "hip",
-   "side",
-   "reload"
+   "reload",
+   "side"
   ]
  },
  {
@@ -857,8 +857,8 @@
   "poses": [
    "hip",
    "aimed",
-   "side",
-   "reload"
+   "reload",
+   "side"
   ]
  },
  {
@@ -973,8 +973,8 @@
   "poses": [
    "hip",
    "aimed",
-   "side",
-   "reload"
+   "reload",
+   "side"
   ]
  },
  {
