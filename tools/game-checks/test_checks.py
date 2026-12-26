@@ -456,5 +456,5 @@ def test_checks_that_need_to_be_alone_give_way_too(fake, tmp_path):
 
 def test_several_files_at_once(my_file):
     extra = check.Path(check.__file__).parent / "extra"
-    for name in ("parts_and_reloads", "auto_reload", "burst", "switch_after_shot", "gear_range"):
+    for name in ("parts_and_reloads", "auto_reload", "burst", "switch_after_shot", "gear_range", "reload_key"):
         assert check.load_file(extra / f"{name}.py")
