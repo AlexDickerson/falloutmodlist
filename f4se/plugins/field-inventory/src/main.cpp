@@ -1276,7 +1276,7 @@ namespace
 		REX::INFO("drawing {}: {} bytes", a_text, file.size());
 	}
 
-	// The page wants a faint picture of a model for an empty place: its name, "side" or "front", how large, and then one
+	// The page wants a faint picture of a model for an empty place: its name, "side", "front" or "top", how large, and then one
 	// or more sets of model files. The first set that is installed is drawn.
 	void OnGhost(const char* a_text, void*)
 	{
@@ -1302,7 +1302,7 @@ namespace
 					break;
 				}
 			}
-			mask = Ghost::Draw(files, fields[1] == "side" ? Ghost::View::kSide : Ghost::View::kFront, size, size);
+			mask = Ghost::Draw(files, fields[1] == "side" ? Ghost::View::kSide : fields[1] == "top" ? Ghost::View::kTop : Ghost::View::kFront, size, size);
 			used = fields[i];
 		}
 		// Without a picture the page keeps its own drawing.

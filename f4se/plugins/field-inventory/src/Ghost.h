@@ -10,8 +10,9 @@ namespace Ghost
 {
 	enum class View
 	{
-		kSide,  // of a gun, with the muzzle on the right
-		kFront  // of what is worn
+		kSide,   // of a gun, with the muzzle on the right
+		kFront,  // of what is worn
+		kTop     // of a blade, which lies flat, with the point on the right
 	};
 
 	struct Mask
@@ -79,13 +80,19 @@ namespace Ghost
 				}
 				way = Turned(a_place, way);
 			}
-			auto& corner = corners[i];
-			const bool side = a_view == View::kSide;
-			corner.across = side ? spot[1] : -spot[0];
-			corner.up = spot[2];
-			corner.near = side ? spot[0] : spot[1];
-			const float right = side ? way[1] : -way[0], toUs = side ? way[0] : way[1];
-			corner.light = std::clamp(0.45f * toUs + 0.65f * way[2] - 0.35f * right, 0.0f, 1.0f);
+			// To the right, up and towards us.
+			const auto seen = [a_view](const std::array<float, 3>& a_in) -> std::array<float, 3> {
+				switch (a_view) {
+				case View::kSide:
+					return { a_in[1], a_in[2], a_in[0] };
+				case View::kTop:
+					return { a_in[1], -a_in[0], a_in[2] };
+				default:
+					return { -a_in[0], a_in[2], a_in[1] };
+				}
+			};
+			const auto to = seen(spot), facing = seen(way);
+			corners[i] = { to[0], to[1], to[2], std::clamp(0.45f * facing[2] + 0.65f * facing[1] - 0.35f * facing[0], 0.0f, 1.0f) };
 		}
 		for (std::uint32_t i = 0; i < triangles; ++i) {
 			const auto index = in.get<std::array<std::uint16_t, 3>>();

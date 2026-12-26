@@ -191,6 +191,7 @@
     ar: ["side", 640, "Weapons\\HandMade\\Recievers\\DummyReciever.nif|" + each(M4, "Body Barrel Stock PGrip Mag Muzzle Sight")],
     ak: ["side", 640, "Weapons\\HandMade\\Recievers\\DummyReciever.nif|" + each(AK, "AK74M_Receiver Attachments\\AKS74U_PistolGrip_STD Attachments\\AK74M_Stock_STD Attachments\\AK74M_Handguard_STD Attachments\\AK74_Muzzle_STD Attachments\\AK74_Mag_30_STD")],
     m9: ["side", 400, each(M9, "M9_Receiver Barrels\\M9_Barrel_Light Grips\\M9_Grip M9_Magazine")],
+    knife: ["top", 400, "Weapons\\Knife\\1stPersonKnife.nif|Weapons\\Knife\\Blade.nif"],
     grenade: ["side", 300, "Weapons\\Grenade\\GrenadeFrag.nif"],
     helmet: ["front", 400, each(COMBAT, "M_Helmet")], outfit: ["front", 400, "Armor\\ArmyFatigues\\FatiguesM.nif"],
     chest: ["front", 300, each(COMBAT, "M_Torso_Lite")], arm: ["side", 300, each(COMBAT, "M_Arm_Lite_R")], leg: ["side", 300, each(COMBAT, "M_Leg_Lite_R")]
@@ -242,7 +243,7 @@
       slot("Primary 2", weapon(1), ghost("ak", art.ak), "tall gun") +
       slot("Head", piece(HEAD), ghost("helmet", art.helm)) + slot("Outfit", outfit, ghost("outfit", art.vest)) + '</div><div class="trio">' +
       slot("Sidearm", weapon(2), ghost("m9", art.pist)) +
-      slot("Melee", weapon(3), art.blade) +
+      slot("Melee", weapon(3), ghost("knife", art.blade)) +
       slot("Thrown", weapon(4), ghost("grenade", art.gren, "stand")) + '</div><div class="sub">Armor pieces' + (covered ? "<i>all covered by the outfit</i>" : "") + '</div><div class="five">' +
       PIECES.map(function (p) {
         var i = piece([p[1]]), vacant = ghost(p[1] === 11 ? "chest" : p[1] < 14 ? "arm" : "leg", art.limb, p[0][0] === "L" ? "left" : "");
