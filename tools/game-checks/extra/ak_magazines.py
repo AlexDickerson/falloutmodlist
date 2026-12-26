@@ -47,8 +47,9 @@ def palm(game, kit):
                 game.run("player.unequipitem " + form, "!wait 1")
                 held = game.hold(form, ammo, 300 if spares["some"] else room)
                 game.settle()
-                if game.shots(0.1) < 1:
-                    raise CantTell(f"the {name} didn't fire")
+                # In third person the gun is lowered between shots, and a shorter press ends before it is up.
+                if game.shots(0.3 if person == "Third" else 0.1) < 1:
+                    raise CantTell(f"the {name} didn't fire in {person.lower()} person")
                 before = game.state()["gun"]["loaded"]
                 if not spares["some"]:
                     game.run(f"player.removeitem {ammo} 9999")
