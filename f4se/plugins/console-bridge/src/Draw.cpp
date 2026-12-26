@@ -211,30 +211,35 @@ namespace Draw
 					return false;
 				}
 
-				float widest = 0.0f;
+				// Long things such as guns go below each other, and tall ones such as people beside each other.
+				float widest = 0.0f, across = 0.0f, tall = 0.0f;
 				for (const auto& camera : cameras) {
 					widest = std::max(widest, camera.across);
+					across += camera.across;
+					tall += camera.tall;
 				}
-				const auto scale = a_request.scale > 0.0f ? a_request.scale : static_cast<float>(a_request.width - 2 * MARGIN) / widest;
+				const bool beside = tall > across;
+				const auto margins = static_cast<float>(2 * MARGIN * (beside ? cameras.size() : 1));
+				const auto scale = a_request.scale > 0.0f ? a_request.scale : std::max(static_cast<float>(a_request.width) - margins, 32.0f) / (beside ? across : widest);
+				if (!(across * scale < LARGEST * cameras.size()) || !(tall * scale < LARGEST * cameras.size())) {
+					return Fail("the picture would be too large; use a smaller scale or width");
+				}
 				std::uint32_t     width = 0, height = 0;
 				std::vector<Rect> places;
 				for (auto& camera : cameras) {
-					const auto across = std::ceil(camera.across * scale), tall = std::ceil(camera.tall * scale);
-					if (!(across < LARGEST) || !(tall < LARGEST)) {
-						return Fail("the picture would be too large; use a smaller scale or width");
-					}
-					Rect place{ 0, height, static_cast<std::uint32_t>(across) + 2 * MARGIN, static_cast<std::uint32_t>(tall) + 2 * MARGIN };
+					Rect place{ 0, 0, static_cast<std::uint32_t>(std::ceil(camera.across * scale)) + 2 * MARGIN, static_cast<std::uint32_t>(std::ceil(camera.tall * scale)) + 2 * MARGIN };
 					camera.across = static_cast<float>(place.width) / scale;
 					camera.tall = static_cast<float>(place.height) / scale;
-					width = std::max(width, place.width);
-					height += place.height;
+					(beside ? place.x : place.y) = beside ? width : height;
+					width = beside ? width + place.width : std::max(width, place.width);
+					height = beside ? std::max(height, place.height) : height + place.height;
 					places.push_back(place);
 				}
 				if (width > LARGEST || height > LARGEST) {
 					return Fail("the picture would be too large; use a smaller scale or width, or fewer views");
 				}
 				for (auto& place : places) {
-					place.x = (width - place.width) / 2;
+					(beside ? place.y : place.x) = beside ? (height - place.height) / 2 : (width - place.width) / 2;
 				}
 				if (!Shoot(cameras, places, width, height, SAMPLES, a_out)) {
 					return false;

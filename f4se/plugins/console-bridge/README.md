@@ -56,7 +56,7 @@ Fields are separated by `|`. The first is the item, as its plugin and form numbe
 | `bare` | Leaves out the parts that the item comes with. Otherwise it is the default build, with the asked parts in place of its own |
 | `worn` | For armor: on a body, front, side and back. Armor among the parts is worn with it |
 | `female` | The female body and models |
-| `views=side,front` | Up to eight of `side`, `left`, `front`, `back`, `top`, `bottom`, `angle`, from top to bottom in one picture. All have the same scale. `side` if left out |
+| `views=side,front` | Up to eight of `side`, `left`, `front`, `back`, `top`, `bottom`, `angle`, in one picture: below each other, or beside each other for tall things such as people. All have the same scale. `side` if left out |
 | `width=1280` | The width of the picture in pixels |
 | `scale=12.5` | Pixels per game unit instead, so that several pictures can be compared |
 | `as=m4` | The name of the picture, `render` if left out. A picture of the same name is replaced |
