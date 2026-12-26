@@ -20,7 +20,7 @@ ITEMS = [("mwiim4.esp", "000001"), ("fallout4.esm", "01F278"), ("ironmanoutfits.
 LEFT, UP, RIGHT, DOWN, ESCAPE = 37, 38, 39, 40, 27
 # The pages to take pictures of: what to search for and, unless it is the first, which variant. The sections are in the panel's order.
 PAGES = [
-    ("bestiary", [("RAIDER", 0), ("RAIDER", 1), ("RAIDER", 5), ("GUNNER", 0), ("GUNNER", 6), ("BROTHERHOOD", 0), ("BROTHERHOOD", 3),
+    ("bestiary", [("RAIDER", 0), ("RAIDER", 1), ("RAIDER", 5), ("GUNNER", 0), ("GUNNER", 6), ("BROTHERHOOD", 0), ("BROTHERHOOD", 3), ("BROTHERHOOD", 4),
                   *((name, 0) for name in ("SUPER MUTANT", "FERAL", "GLOWING ONE", "SYNTH", "DEATHCLAW", "YAO", "RADSCORPION", "MIRELURK", "MOLE",
                                            "MONGREL", "BLOODBUG")), ("BLOODBUG", 1),
                   *((name, 0) for name in ("RADROACH", "PROTECTRON", "HANDY", "GUTSY", "ASSAULTRON", "SENTRY", "EYEBOT", "TURRET", "ROBOBRAIN",
