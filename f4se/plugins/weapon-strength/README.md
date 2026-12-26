@@ -43,9 +43,18 @@ Checked in the game with the setting on and off: the M4A1, M16A2 and Staccato, a
 - Moving, turning and firing look as before. So do the hip pose, third person and other people.
 - The game's own sway in overlay scopes stays.
 
+## Aim
+
+Two changes to the aim models of all playable guns, for everyone who holds them. They replace the RobCo Patcher files of Sighted Weapon Accuracy Fix and No Automatic Recoil Adjustment.
+
+- **Recoil stays.** The game no longer brings the gun back to where it pointed before the shot. `bKeepRecoil` under `[Aim]` turns it off.
+- **Less spread while aiming.** 10% of the spread from the hip, where the game has 40% for most guns (`fAimedSpread`). Shotguns, heavy guns and energy weapons keep their own.
+
+They are set once when the game starts, so changes need a restart. Attachments still change these numbers.
+
 ## Settings
 
-The Weapon Strength page in MCM sets every number above. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\WeaponStrength.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\WeaponStrength\settings.ini`.
+The Weapon Strength page in MCM sets every number above. Changes apply when the pause menu closes, except those under Aim. MCM keeps them in `Data\MCM\Settings\WeaponStrength.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\WeaponStrength\settings.ini`.
 
 ## Perks and rounds
 

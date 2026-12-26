@@ -11,6 +11,10 @@ Heavy weapons can only be used in power armor, and guns made for human hands can
 - **Player:** equipping one in power armor is refused with the game's own message, "You cannot equip this while in Power Armor." Entering power armor with one in hand unequips it. Fists, melee weapons and grenades are always allowed.
 - **Companions and NPCs:** they pick a bigger gun if they carry one and have ammo for it. Without one they keep the small gun, because otherwise they would fight with their fists. So give a power armor soldier a bigger gun.
 
+### Sneaking
+
+In power armor only half of the player's Sneak skill counts when somebody looks for them. A torso with the Stealth Boy upgrade keeps all of it. This does the same as the mod [No Sneaking in Power Armor](https://www.nexusmods.com/fallout4/mods/75430) by bp42s, whose idea it is, without a perk or a script. The code is our own.
+
 ## Settings
 
 All six switches are on by default. Change them in MCM, or without MCM in `Data/MCM/Settings/PowerArmorWeapons.ini`:
@@ -25,6 +29,9 @@ bNPCs=1
 bPlayer=1
 bCompanions=1
 bNPCs=1
+
+[Sneaking]
+iPercent=50
 ```
 
 They are read when a save loads and when the pause menu closes. The shipped defaults are in `MCM/Config/PowerArmorWeapons/settings.ini`.
@@ -51,6 +58,8 @@ The game asks `ActorEquipManager::CanEquip` before the player equips anything fr
 Combat AI doesn't use that function. It keeps a scored list of the weapons an NPC carries, and one function decides whether each is usable at that moment. The DLL hooks all five calls to it and answers no for a barred weapon. Nothing is removed from the inventory, and the answer changes as soon as the NPC enters or leaves power armor.
 
 Equip events catch the rest. The game sends no usable event when someone leaves power armor: it swaps the visible race without a race change, so `TESSwitchRaceCompleteEvent` never fires. Instead, anyone holding a listed weapon or a small gun is checked twice a second until they put it away. Nobody is checked otherwise.
+
+For sneaking, the DLL changes the player's Sneak skill right after perks have, each time detection asks for it. What the player wears is checked twice a second.
 
 Needs Address Library for F4SE Plugins. The log is `PowerArmorWeapons.log` in the F4SE log folder, and its first lines say whether the hooks went in and how many weapons are restricted.
 
