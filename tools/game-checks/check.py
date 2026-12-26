@@ -140,6 +140,20 @@ class Board:
         return [f for f in self.folder.glob("playing-*") if f.name != f"playing-{self.copy}"] if self.folder else []
 
 
+def tell(slots, claim, doing, results, of, shared, build):
+    """Writes down what a claim is doing, for the view in tools/game-slots/watch.py. A check never fails because of it."""
+    with contextlib.suppress(OSError):
+        folder = slots.folder / "steps"
+        folder.mkdir(parents=True, exist_ok=True)
+        for old in folder.glob("*.json"):
+            if time.time() - old.stat().st_mtime > 86400:
+                old.unlink(missing_ok=True)
+        counts = {s: sum(r["state"] == s for r in results.values()) for s in ("passed", "partly", "failed", "unknown")}
+        temp = folder / f"{claim}.tmp"
+        temp.write_text(json.dumps({"doing": doing, "counts": counts, "of": of, "shared": shared, "build": build}), encoding="utf-8")
+        temp.replace(folder / f"{claim}.json")
+
+
 def claim_for(slots, board, who, what, wait):
     """Queues for a copy, but no longer than there is something to do."""
     sleep = slots.sleep
@@ -181,6 +195,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
 
         def one(check):
             slots.renew(claim, 20)
+            tell(slots, claim, check.id, results, len(chosen), shared, builds[-1])
             start = clock()
             state, note = attempt(check, game, kit)
             result = {"state": state, "note": note} | ({"left": check.left} if state == "partly" else {})
@@ -247,6 +262,8 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 if check.id not in results:
                     keep(check.id, {"state": "unknown", "note": "The game stopped during this check or before it."})
         finally:
+            if builds:
+                tell(slots, claim, "", results, len(chosen), shared, builds[-1])
             try:
                 if not (usable and hand_over(slots, claim, began, folder, say)):
                     try:
