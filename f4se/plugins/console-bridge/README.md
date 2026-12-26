@@ -68,7 +68,7 @@ Fields are separated by `|`. The first is the item, as its plugin and form numbe
 
 - `refused` lists the asked parts that aren't on the item in the end, because it has no place for them.
 - The pictures are PNG files in `ConsoleBridge\pictures`. The answer has the path, the size of the item in game units, and where each view is.
-- `missing_models`, `missing_textures` and `not_drawn` say what isn't in the picture. `main_thread_ms` is what it cost the running game, and `longest_step_ms` the longest single stop.
+- `missing_models`, `missing_textures` and `not_drawn` say what isn't in the picture. `soft_textures` came in smaller than they are in their file. `main_thread_ms` is what it cost the running game, and `longest_step_ms` the longest single stop.
 - The plugin draws with its own light and shaders. Shape, fit, texture and color can be judged, but it isn't what the game shows: no reflections, glow or glass effects, and faces and hair are left out. A worn outfit has no head and stands in the pose its files were made in, and skin that clothes would hide can show through. Surfaces are drawn from both sides, so a hole that the game shows can look closed.
 - Parts that a mod hides with a fully transparent texture are listed as shapes, though nothing of them shows.
 - The numbers have no perks, ammo effects or armor in them.

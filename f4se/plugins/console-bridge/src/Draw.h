@@ -8,6 +8,7 @@
 #include <functional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 // Draws models that aren't in the world into a picture of its own. It uses the game's meshes and textures on the graphics
@@ -34,6 +35,7 @@ namespace Draw
 		std::string              error;
 		std::vector<Shape>       shapes;
 		std::vector<std::string> missing;  // textures that aren't there
+		std::vector<std::pair<std::string, int>> soft;  // textures less sharp than in their file, and how often they are halved
 		std::vector<Tile>        tiles;
 		std::uint32_t            width{ 0 }, height{ 0 };
 		float                    scale{ 0 };       // pixels per game unit

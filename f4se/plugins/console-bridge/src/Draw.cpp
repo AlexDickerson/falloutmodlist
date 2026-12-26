@@ -42,6 +42,7 @@ namespace Draw
 		constexpr std::uint32_t MARGIN{ 16 };
 		constexpr std::uint32_t MOST_BONES{ 256 };
 		constexpr UINT          SAMPLES{ 4 };
+		constexpr std::uint32_t TEXTURE_MOVES{ 0x410 };  // NiTexture::flags: it is loading, or its size is changing
 
 		struct Scene
 		{
@@ -193,6 +194,9 @@ namespace Draw
 				}
 				for (const auto& model : a_models) {
 					Collect(*model, false);
+				}
+				if (!Sharpen(a_models, false)) {  // the picture keeps what it took
+					return false;
 				}
 				if (meshes.empty()) {
 					return result.error.empty() && Fail("the model has nothing to draw");
@@ -418,20 +422,59 @@ namespace Draw
 					})) {
 					return false;
 				}
-				const auto deadline = std::chrono::steady_clock::now() + 5s;
-				while (std::chrono::steady_clock::now() < deadline) {
-					bool waiting = false;
+				if (!Sharpen(a_models, true)) {
+					return false;
+				}
+				// Some textures may have no larger level to get, so this ends when nothing has moved for a while.
+				const auto start = std::chrono::steady_clock::now();
+				auto       moved = start;
+				for (auto now = start; now < start + 5s && now < moved + 1s; now = std::chrono::steady_clock::now()) {
+					bool sharp = true;
 					forEach([&](RE::BSTriShape& a_shape) {
-						waiting = waiting || std::ranges::any_of(TexturesOf(a_shape), [](const RE::NiTexture* a_texture) {
-							return a_texture && (!a_texture->rendererTexture || !a_texture->rendererTexture->srView);
-						});
+						for (const auto* const texture : TexturesOf(a_shape)) {
+							if (texture && LevelOf(*texture) != 0) {
+								sharp = false;
+								if (LevelOf(*texture) < 0 || texture->flags & TEXTURE_MOVES) {
+									moved = now;
+								}
+							}
+						}
 					});
-					if (!waiting) {
+					if (sharp) {
 						break;
 					}
 					std::this_thread::sleep_for(50ms);
 				}
+				std::map<std::string, int> soft;
+				forEach([&](RE::BSTriShape& a_shape) {
+					for (const auto* const texture : TexturesOf(a_shape)) {
+						if (texture && LevelOf(*texture) > 0) {
+							soft[texture->name.c_str()] = LevelOf(*texture);
+						}
+					}
+				});
+				result.soft.assign(soft.begin(), soft.end());
 				return true;
+			}
+
+			// The game leaves the largest levels of most textures out until it needs them. The preview in the inventory asks for
+			// them with this function, and lets them go again when it closes.
+			bool Sharpen(std::span<const RE::NiPointer<RE::NiAVObject>> a_models, bool a_sharp)
+			{
+				using Levels = void(RE::NiAVObject*, bool a_restore, bool a_wait);
+				static const REL::Relocation<Levels*> levels{ REL::ID(1417022) };
+				return OnMain([&]() {
+					for (const auto& model : a_models) {
+						levels(model.get(), !a_sharp, false);
+					}
+				});
+			}
+
+			// How many of the largest levels aren't loaded. -1: nothing is loaded yet.
+			static int LevelOf(const RE::NiTexture& a_texture)
+			{
+				const auto* const loaded = a_texture.rendererTexture;
+				return loaded && loaded->srView ? reinterpret_cast<const std::uint8_t*>(loaded)[0x3D] : -1;
 			}
 
 			void Collect(RE::NiAVObject& a_object, bool a_hidden)

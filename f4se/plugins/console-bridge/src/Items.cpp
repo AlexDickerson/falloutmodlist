@@ -492,7 +492,7 @@ namespace Items
 			};
 			const auto file = a_file.u8string();
 			return std::format(
-				R"("picture":{},"width":{},"height":{},"scale":{},"parts_with_model":{},"views":{},"shapes":{},"not_drawn":{},"missing_textures":{},"main_thread_ms":{:.1f},"longest_step_ms":{:.1f})",
+				R"("picture":{},"width":{},"height":{},"scale":{},"parts_with_model":{},"views":{},"shapes":{},"not_drawn":{},"missing_textures":{},"soft_textures":{},"main_thread_ms":{:.1f},"longest_step_ms":{:.1f})",
 				Mailbox::JsonString(std::string(file.begin(), file.end())), a_picture.width, a_picture.height, Number(a_picture.scale), a_attached,
 				List(a_picture.tiles, [](const Draw::Tile& a_tile) {
 					return std::format(R"({{"view":"{}","x":{},"y":{},"width":{},"height":{},"units_across":{},"units_tall":{}}})", a_tile.view, a_tile.x, a_tile.y, a_tile.width,
@@ -500,7 +500,8 @@ namespace Items
 				}),
 				List(shapes(true), [](const Draw::Shape* a_shape) { return std::format(R"({{"name":{},"triangles":{}}})", Mailbox::JsonString(a_shape->name), a_shape->triangles); }),
 				List(shapes(false), [](const Draw::Shape* a_shape) { return std::format(R"({{"name":{},"why":{}}})", Mailbox::JsonString(a_shape->name), Mailbox::JsonString(a_shape->left)); }),
-				List(a_picture.missing, [](const std::string& a_texture) { return Mailbox::JsonString(a_texture); }), a_picture.mainThread, a_picture.longest);
+				List(a_picture.missing, [](const std::string& a_texture) { return Mailbox::JsonString(a_texture); }),
+				List(a_picture.soft, [](const auto& a_texture) { return std::format(R"({{"name":{},"halved":{}}})", Mailbox::JsonString(a_texture.first), a_texture.second); }), a_picture.mainThread, a_picture.longest);
 		}
 	}
 
