@@ -23,6 +23,7 @@ MIXED_METAL = ["MetalArmor_Torso_Heavy", "MetalArmor_Torso_Shadowed", "MetalArmo
 MIXED_COMBAT = ["CombatArmor_Left Arm_Heavy", "CombatArmor_Left Arm_Shadowed", "CombatArmor_Torso_Polymer"]
 SHORT_COAT, OFFICER = ["BoSReconArmor_Coat_Short Coat"], ["BoSReconArmor_Color_Officer"]
 OPEN_JACKET = ["IEXExpeditionSuit_Jacket_Open Jacket", "IEXExpeditionSuit_T-Shirt_T-Shirt", "IEXExpeditionSuit_Color_Modern Institute", "IEXExpeditionSuit_Belt_Belt"]
+HEAVY_LEATHER_OUTFIT = "IronManOutfits.esp", "00080E"
 faulty = {"parts": False}
 
 
@@ -85,6 +86,15 @@ def picture(game, name):
         pictures.save(pictures.steady(process, 2)[0], Path(folder) / f"{name}.jpg")
 
 
+def empty_hands(game):
+    """So that neither a gun nor the player's arms are in front of a picture."""
+    game.run("player.unequipall", "!wait 1")
+    for _ in range(3):
+        if not game.state()["drawn"]:
+            return
+        game.run("!press ReadyWeapon 1.5", "!wait 2")
+
+
 @check("suit-parts", fault=no_parts, left="Whether the parts look right, on the pictures.")
 def parts(game, kit):
     form = suit(game, LEATHER, HEAVY_ARM + WHITE_LEGS)
@@ -106,17 +116,22 @@ def limbs(game, kit):
     form = suit(game, LEATHER, HEAVY_ARM + MEDIUM_LEG)
     game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 300)
     found = {}
+    log = game.log_file("DamageThreshold-hits.tsv")
+    old = len(log.read_text(encoding="utf-8", errors="replace").splitlines()) if log else 0
     with wearer(game, form) as who:
         for bone in ("LArm_ForeArm1", "RArm_ForeArm1", "LLeg_Calf", "Chest"):
             for _ in range(6):
                 game.aim(who, bone)
                 game.run(f"!aim {who} {bone}", "!wait 0.3", "!press PrimaryAttack 0.1", "!wait 1.2")
-        lines = [line.split("\t") for line in game.log_file("DamageThreshold-hits.tsv").read_text(encoding="utf-8", errors="replace").splitlines()]
-        part_of = {c[1]: c[game.HIT.index("part") + 1] for c in lines if c[0] == "armor" and c[game.HIT.index("target") + 1].endswith(who)}
-        for c in lines:
-            if c[0] == "step" and c[2] == "physical" and c[1] in part_of:
-                found.setdefault(part_of[c[1]], set()).add(float(c[6]))
-    if not {"left arm", "left leg", "torso"} <= set(found):
+        # A hit's steps come right after its armor line. The game reuses the hit's address, so that doesn't tell hits apart.
+        part = None
+        for line in game.log_file("DamageThreshold-hits.tsv").read_text(encoding="utf-8", errors="replace").splitlines()[old:]:
+            c = line.split("\t")
+            if c[0] == "armor":
+                part = c[game.HIT.index("part") + 1] if c[game.HIT.index("target") + 1].endswith(who) else None
+            elif c[0] == "step" and c[2] == "physical" and part:
+                found.setdefault(part, set()).add(float(c[6]))
+    if not {"left arm", "right arm", "left leg", "torso"} <= set(found):
         raise CantTell(f"the shots didn't hit enough parts: {found}")
     wanted = {"head": 0, "left arm": 30, "left leg": 20}
     if wrong := {part: values for part, values in found.items() if values != {wanted.get(part, 10)}}:
@@ -131,8 +146,12 @@ def looks(game, kit):
               ("metal-1-light", METAL, []), ("metal-2-heavy-shadowed-torso-polished-arm", METAL, MIXED_METAL),
               ("combat-1-light", COMBAT, []), ("combat-2-heavy-shadowed-arm-polymer-torso", COMBAT, MIXED_COMBAT),
               ("iex-1-as-found", IEX, []), ("iex-2-open-jacket-modern", IEX, OPEN_JACKET)]
+    if faulty["parts"]:
+        series = series[1:3]    # enough to notice it, and each suit takes a minute
     seen = {}
     for name, armor, chosen in series:
+        game.slots.renew(game.claim, 20)
+        empty_hands(game)
         form = suit(game, armor, chosen)
         old = len(game.log("SuitParts") or "")
         with wearer(game, form):
@@ -143,15 +162,24 @@ def looks(game, kit):
                 picture(game, name)
             finally:
                 game.run("tm")
-    right = {"leather-1-light": (5, 0), "leather-2-heavy-shoulder": (5, 0), "leather-3-heavy-shoulder-white-legs": (5, 2), 
+    right = {"leather-1-light": (5, 0), "leather-2-heavy-shoulder": (5, 0), "leather-3-heavy-shoulder-white-legs": (5, 2),
              # a coat with sleeves is two models; every paint of the combat armor, the standard one too, is a paint
              "recon-1-no-radio": (3, 0), "recon-2-radio": (4, 0), "recon-3-short-coat-officer": (4, 0), "metal-1-light": (5, 0), "metal-2-heavy-shadowed-torso-polished-arm": (5, 2),
              "combat-1-light": (5, 5), "combat-2-heavy-shadowed-arm-polymer-torso": (5, 5), "iex-1-as-found": (1, 0), "iex-2-open-jacket-modern": (3, 0)}
-    if seen != right:
-        raise Wrong(f"Parts shown and painted were {seen}, but should be {right}.")
-    form = suit(game, LEATHER, HEAVY_ARM + WHITE_LEGS)
-    game.ready(OPEN)
-    game.run("player.unequipall", f"player.equipitem {form}", "!wait 1")
-    game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 100)
-    picture(game, "leather-4-first-person")
+    if wrong := {name: counts for name, counts in seen.items() if counts != right[name]}:
+        raise Wrong(f"Parts shown and painted were {wrong}, but should be {({name: right[name] for name in wrong})}.")
+    # The finished outfit shows how the same pieces look in first person without this plugin.
+    for name, get in (("first-person-1-leather-suit", lambda: suit(game, LEATHER, HEAVY_ARM)), ("first-person-2-finished-leather-outfit", lambda: game.form(*HEAVY_LEATHER_OUTFIT)),
+                      ("first-person-3-metal-suit", lambda: suit(game, METAL, MIXED_METAL)), ("first-person-4-combat-suit", lambda: suit(game, COMBAT, MIXED_COMBAT))):
+        game.slots.renew(game.claim, 20)
+        form = get()
+        game.ready(OPEN)
+        game.run("player.unequipall", f"player.additem {form} 1", "!wait 0.5", f"player.equipitem {form}", "!wait 1")
+        game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 100)
+        game.view("First")
+        game.run("!wait 1")
+        picture(game, name)
+        game.run("!press SecondaryAttack 6", "!wait 1.5")
+        picture(game, f"{name}-aimed")
+        game.run("!wait 5")
     return "On someone else, all five suits show exactly the parts that were chosen."
