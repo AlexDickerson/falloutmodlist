@@ -281,11 +281,19 @@ namespace Models
 		for (const auto piece : std::views::split(a_text.substr(0, split), '|')) {
 			files.emplace_back(piece.begin(), piece.end());
 			auto model = ReadGameFile(GamePath("meshes\\", files.back()));
-			const bool settled = worn && Parts::Settle(model);
+			bool       settled = worn && Parts::Settle(model);
 			auto       part = Parts::ReadModel(model);
 			if (!part) {
 				REX::WARN("model {} can't be read", files.back());
 				continue;
+			}
+			if (worn && part->hangs == "PipboyBone") {
+				const auto skeleton = ReadGameFile("meshes\\actors\\character\\characterassets\\skeleton.nif");
+				if (Parts::Hang(model, skeleton)) {
+					settled = true;
+				} else {
+					REX::WARN("{} has no place on the wrist: the skeleton can't be read", files.back());
+				}
 			}
 			bool                  palette = false;
 			std::set<std::string> unseen;

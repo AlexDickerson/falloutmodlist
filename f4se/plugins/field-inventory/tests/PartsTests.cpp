@@ -94,6 +94,51 @@ namespace
 	}
 }
 
+namespace
+{
+	// A first node with a bone under it, saying that it is worn on that bone.
+	std::vector<std::uint8_t> Worn(const Parts::Transform& a_bone)
+	{
+		const auto object = [](std::vector<std::uint8_t>& a_to, std::int32_t a_name, const Parts::Transform& a_place) {
+			Put(a_to, std::array<std::int32_t, 4>{ a_name, 0, -1, 14 });
+			Put(a_to, a_place.move);
+			Put(a_to, a_place.turn);
+			Put(a_to, a_place.scale);
+			Put(a_to, std::int32_t{ -1 });
+		};
+		std::array<std::vector<std::uint8_t>, 3> blocks;
+		object(blocks[0], 0, {});
+		Put(blocks[0], std::array<std::uint32_t, 2>{ 1, 1 });
+		object(blocks[1], 1, a_bone);
+		Put(blocks[1], std::uint32_t{ 0 });
+		Put(blocks[2], std::array<std::uint32_t, 2>{ 2, 1 });
+
+		constexpr std::string_view first{ "Gamebryo File Format, Version 20.2.0.7\n" };
+		std::vector<std::uint8_t>  out(first.begin(), first.end());
+		Put(out, std::uint32_t{ 0x14020007 });
+		Put(out, std::uint8_t{ 1 });
+		Put(out, std::array<std::uint32_t, 3>{ 12, static_cast<std::uint32_t>(blocks.size()), 130 });
+		Put(out, std::array<std::uint8_t, 8>{ 1, 0, 1, 0, 1, 0, 1, 0 });
+		Put(out, std::uint16_t{ 2 });
+		for (const std::string_view type : { "NiNode", "NiStringExtraData" }) {
+			Put(out, type);
+		}
+		Put(out, std::array<std::uint16_t, 3>{ 0, 0, 1 });
+		for (const auto& block : blocks) {
+			Put(out, static_cast<std::uint32_t>(block.size()));
+		}
+		Put(out, std::array<std::uint32_t, 2>{ 3, 10 });
+		for (const std::string_view name : { "Root", "PipboyBone", "Prn" }) {
+			Put(out, name);
+		}
+		Put(out, std::uint32_t{ 0 });
+		for (const auto& block : blocks) {
+			out.insert(out.end(), block.begin(), block.end());
+		}
+		return out;
+	}
+}
+
 int PartsTests()
 {
 	using namespace Parts;
@@ -178,6 +223,16 @@ int PartsTests()
 	for (std::size_t size = 0; size < loose.size(); ++size) {
 		auto part = std::vector<std::uint8_t>(loose.begin(), loose.begin() + static_cast<std::ptrdiff_t>(size));
 		Settle(part);
+	}
+
+	const auto skeleton = Worn(tilted);
+	auto       pipboy = skeleton;
+	check(ReadModel(pipboy) && ReadModel(pipboy)->hangs == "PipboyBone", "worn on a bone");
+	check(Hang(pipboy, skeleton) && Same(ReadModel(pipboy)->own, tilted), "hung on the bone");
+	check(!Hang(file, skeleton), "only what names the bone hangs");
+	for (std::size_t size = 0; size < skeleton.size(); ++size) {
+		auto part = skeleton;
+		Hang(part, Bytes{ skeleton }.first(size));
 	}
 
 	const auto material = [](std::uint32_t a_version, const char* a_palette) {

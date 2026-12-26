@@ -231,6 +231,8 @@ namespace Parts
 		std::size_t              ownAt{ 0 };  // where in the file the position of the whole model is
 		std::vector<Held>        held{};
 		std::vector<std::size_t> needsAt{};  // where in the file the names in "needs" begin
+		std::string              hangs{};    // the skeleton's bone that the whole model is worn on, if it isn't skinned
+		std::map<std::string, Transform> nodes{};  // where the nodes are, seen from the first one
 	};
 
 	// Positions are half precision numbers in most models.
@@ -372,6 +374,12 @@ namespace Parts
 				if (!node.box.Empty()) {
 					nodes.emplace(i, std::move(node));
 				}
+			} else if (kind == "NiStringExtraData") {
+				const auto name = block.get<std::uint32_t>();
+				const auto value = block.get<std::uint32_t>();
+				if (block.ok && name < names.size() && value < names.size() && names[name] == "Prn") {
+					out.hangs = names[value];
+				}
 			} else if (kind == "BSSkin::Instance") {
 				block.take(4);
 				Skin skin{ block.get<std::int32_t>() };
@@ -484,6 +492,8 @@ namespace Parts
 			}
 			out.offers.push_back(std::move(point));
 		}
+
+		out.nodes = std::move(places);
 
 		for (const auto& name : names) {
 			if (const auto lower = PointName(name); lower.ends_with(".bgsm")) {
@@ -692,6 +702,26 @@ namespace Parts
 			}
 		}
 		return a_file != before;
+	}
+
+	// Puts a Pip-Boy on the wrist. It isn't skinned: its file only names the bone that carries it, so this reads where
+	// that bone is from the skeleton. For PrismaUI only. False, and nothing is changed, for anything else.
+	inline bool Hang(std::vector<std::uint8_t>& a_file, Bytes a_skeleton)
+	{
+		const auto model = ReadModel(a_file);
+		if (!model || !model->ownAt || model->hangs != "PipboyBone") {
+			return false;
+		}
+		const auto skeleton = ReadModel(a_skeleton);
+		if (!skeleton) {
+			return false;
+		}
+		const auto bone = skeleton->nodes.find(model->hangs);
+		if (bone == skeleton->nodes.end()) {
+			return false;
+		}
+		Put(a_file, model->ownAt, Join(bone->second, model->own));
+		return true;
 	}
 
 	// A model file with nothing to see that offers these points.
