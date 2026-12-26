@@ -16,4 +16,6 @@ python3 check.py <out>/IronManArmorMods.esp   # compares every field with the re
 python3 options.py <out>   # options.tsv, input for the suit editor
 ```
 
+In the game: `tools/game-checks/extra/armor_parts.py`.
+
 Rebuild after any armor mod, `IronManArmorTiers.esp` or `IronManRecipes.esp` changes: the plugin holds copies of their records.
