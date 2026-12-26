@@ -7,7 +7,7 @@ Tests the enemy AI in the real game, without anyone playing. The [AI Tests plugi
 | `quiet` | The player stands hidden in the control room | Nobody notices |
 | `gunshot` | A shot in the front yard | Enemies come. The base game does this, so a failure means the test setup is wrong |
 | `shout` | An unarmed spotter finds the player in a closed room | Others in the house join after the shout and before any shot; the outpost doesn't |
-| `silenced` | The spotter dies before it can shout | Nobody else learns anything |
+| `silenced` | The spotter dies before it can shout | Nobody else learns anything before they hear the fall or find the body |
 | `search` | The player is seen, runs to the control room and disappears | Enemies come in, through both doorways, and search for at least 75 seconds |
 
 Two more play only when named with `--only`, and take a few minutes: `glimpse` (seen for a moment, then gone: they search for at least 75 seconds) and `noise` (a shot and nobody to be seen: everyone gives up within 30 seconds).
