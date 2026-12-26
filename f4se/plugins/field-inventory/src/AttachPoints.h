@@ -42,7 +42,7 @@ namespace AttachPoints
 		using detail::HasAny;
 		// Laser sights go on a rail, and a sight that sits on the handguard is still a sight.
 		const auto id = detail::Lower(a_editorID);
-		if (HasAny(id, { "reticle", "overlay", "color", "damage", "dmg", "ammo", "shell", "paint", "skin", "material", "perk", "legend", "texture", "sticker", "charm", "velcro", "camo", "blueprint", "receiver", "melee", "internal", "obsolete", "glow", "zoom", "magnification", "scopepower", "speed", "anim", "firemode", "magmode", "railguide", "magwell", "stock", "pistolgrip" })) {
+		if (HasAny(id, { "reticle", "overlay", "color", "damage", "dmg", "ammo", "shell", "paint", "skin", "material", "perk", "legend", "texture", "sticker", "charm", "velcro", "camo", "blueprint", "receiver", "melee", "internal", "obsolete", "glow", "zoom", "magnification", "scopepower", "speed", "anim", "firemode", "magmode", "railguide", "magwell", "stock", "pistolgrip" }) || id.ends_with("rmrmount")) {
 			return Kind::kBench;
 		}
 		if (HasAny(id, { "lasersight", "tacticalrail" })) {

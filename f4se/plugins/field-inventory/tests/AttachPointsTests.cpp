@@ -48,6 +48,7 @@ int AttachPointsTests()
 	// The same without the labels in front.
 	is(Kind::kSight, "ap_SR25_TA31RMR", "Mini Reflex");
 	is(Kind::kSight, "ap_SR25_Micro", "Micro Red Dot");
+	is(Kind::kBench, "ap_SR25_TA31RMRMount", "Mini Reflex Mount");
 	is(Kind::kBench, "ap_SR25_QRP2MountSpacer", "Standard");
 	is(Kind::kRail, "ap_OMEN_ModRailLeft", "Laser, Black");
 	is(Kind::kBench, "ap_MK16_BottomRailGuide", "M-LOK");
