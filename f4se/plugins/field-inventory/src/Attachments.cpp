@@ -77,7 +77,8 @@ namespace Attachments
 		}
 
 		// The parts the gun is made with, if it is built without any choice.
-		bool IsStandard(const RE::TESObjectWEAP& a_gun, const Mod& a_mod)
+		template <class F>
+		bool AnyStandard(const RE::TESObjectWEAP& a_gun, F a_test)
 		{
 			for (const auto item : a_gun.objectTemplate.items) {
 				if (!item || !item->isDefault) {
@@ -86,12 +87,22 @@ namespace Attachments
 				RE::BGSMod::Container::Data data{};
 				item->GetData(&data);
 				for (std::uint32_t i = 0; data.attachments && i < data.attachmentCount; ++i) {
-					if (data.attachments[i].mod == &a_mod) {
+					if (data.attachments[i].mod && a_test(*data.attachments[i].mod)) {
 						return true;
 					}
 				}
 			}
 			return false;
+		}
+
+		bool IsStandard(const RE::TESObjectWEAP& a_gun, const Mod& a_mod)
+		{
+			return AnyStandard(a_gun, [&](const Mod& a_part) { return &a_part == &a_mod; });
+		}
+
+		bool HasStandard(const RE::TESObjectWEAP& a_gun, std::uint16_t a_point)
+		{
+			return AnyStandard(a_gun, [&](const Mod& a_part) { return a_part.attachPoint.keywordIndex == a_point; });
 		}
 
 		enum class Cost
@@ -184,9 +195,11 @@ namespace Attachments
 				return {};
 			}
 			const auto instead = EmptyPart(a_gun, a_extra, a_now.attachPoint.keywordIndex, &a_now);
-			// Without a sight a gun can't be aimed, and without a magazine it holds nothing.
+			// Without a sight a gun can't be aimed, and without a magazine it holds nothing. A gun that is made with a part
+			// there would have a gap, so its part has to go back on instead.
 			const auto kind = KindOf(a_now);
-			return { instead || kind == Kind::kMuzzle || kind == Kind::kRail, instead };
+			const bool gap = (kind != Kind::kMuzzle && kind != Kind::kRail) || HasStandard(a_gun, a_now.attachPoint.keywordIndex);
+			return { instead || !gap, instead };
 		}
 
 		// Parts that would go with the old one and can't be given back.
@@ -431,6 +444,20 @@ namespace Attachments
 				JsonText(AttachPoints::Label(row.kind, PointName(row.point))), JsonText(row.now ? Name(*row.now) : ""), off, stuck, options);
 		}
 		return points;
+	}
+
+	std::string Changes(const RE::TESObjectWEAP& a_gun, const RE::BGSInventoryItem& a_item, std::uint32_t a_stackID, const Mod& a_new)
+	{
+		auto stack = a_item.stackData.get();
+		for (std::uint32_t i = 0; stack && i < a_stackID; ++i) {
+			stack = stack->nextStack.get();
+		}
+		if (!stack) {
+			return {};
+		}
+		const auto parts = InstalledParts(stack->extra.get());
+		const auto old = std::ranges::find_if(parts, [&](const Installed& a_part) { return a_part.mod->attachPoint.keywordIndex == a_new.attachPoint.keywordIndex; });
+		return Changes(a_gun, static_cast<const RE::TESObjectWEAP::InstanceData*>(a_item.GetInstanceData(a_stackID)), parts, old != parts.end() ? old->mod : nullptr, a_new);
 	}
 
 	Result Fit(RE::PlayerCharacter& a_player, RE::TESObjectWEAP& a_gun, const Stack& a_stack, std::uint32_t a_point, std::uint32_t a_part)

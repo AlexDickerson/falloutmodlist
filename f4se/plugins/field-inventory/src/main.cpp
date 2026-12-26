@@ -1,7 +1,7 @@
 #include "Attachments.h"
 #include "Bake.h"
+#include "Bench.h"
 #include "FloorPlan.h"
-#include "GameThread.h"
 #include "Items.h"
 #include "Jpeg.h"
 #include "Json.h"
@@ -273,7 +273,7 @@ namespace
 		{
 			if (a_event.equipped && a_event.actor && a_event.actor.get() == RE::PlayerCharacter::GetSingleton()) {
 				if (const auto form = RE::TESForm::GetFormByID(a_event.baseObject); form && form->Is(RE::ENUM_FORM_ID::kWEAP)) {
-					GameThread::AddTask("weapon equipped", [id = a_event.baseObject]() { Check(id); });
+					F4SE::GetTaskInterface()->AddTask([id = a_event.baseObject]() { Check(id); });
 				}
 			}
 			return RE::BSEventNotifyControl::kContinue;
@@ -846,7 +846,6 @@ namespace
 	// "list row point part" puts a carried part on a gun. Part 0 takes off what is there.
 	void OnFit(const char* a_text, void*)
 	{
-		GameThread::Check("attachment swap");
 		const auto                   player = RE::PlayerCharacter::GetSingleton();
 		std::array<std::uint32_t, 4> asked{};
 		if (!open || !player || !player->inventoryList || !a_text || !ParseNumbers(a_text, asked)) {
@@ -876,6 +875,7 @@ namespace
 			REX::INFO("fit refused: {}", result.refusal);
 			prisma->InteropCall(view, "showRefusal", result.refusal.c_str());
 		}
+		LogCopies(*player, gun);
 		lastChanged = gun;
 		SendAttachments(*player, gun, nullptr, result.parts ? &*result.parts : &before.parts);
 	}
@@ -1003,7 +1003,6 @@ namespace
 	// "name text": a change to the rig. Rig.dll has the rules and leaves out what isn't possible.
 	void OnRigDo(const char* a_text, void*)
 	{
-		GameThread::Check("rig change");
 		if (!open || !rigCommand || !a_text) {
 			return;
 		}
@@ -1371,7 +1370,7 @@ namespace
 		static void OpenPipboy(RE::PipboyManager* a_manager, const RE::BSFixedString& a_menu)
 		{
 			if (forPanel && opensPanel && CanOpen()) {
-				GameThread::AddTask("panel by the Pip-Boy key", Toggle);
+				F4SE::GetTaskInterface()->AddTask(Toggle);
 				return;
 			}
 			openPipboy(a_manager, a_menu);
@@ -1503,10 +1502,17 @@ namespace
 	}
 
 	// A key for each weapon slot. The game's own keys 1 to 12 use the favorites, and their handler decides when
-	// that is allowed. Ours go through it under the name of a favorite, so the same rules hold for them, and a
-	// favorite on the same key gives way.
+	// that is allowed. Ours are put to it under the name of a favorite, so the same rules hold for them. They come before
+	// it, so a favorite on the same key gives way. Hooking that handler wouldn't do: FavoritesMenuEx switches it off and
+	// brings its own.
 	struct WeaponKeys
 	{
+		class Handler : public RE::BSInputEventUser
+		{
+			bool ShouldHandleEvent(const RE::InputEvent* a_event) override { return ShouldHandle(a_event); }
+			void OnButtonEvent(const RE::ButtonEvent* a_event) override { OnButton(a_event); }
+		};
+
 		static void LoadSettings()
 		{
 			std::array<std::int32_t, Slots::KEYED.size()> codes{};
@@ -1519,12 +1525,24 @@ namespace
 			REX::INFO("weapon keys: sidearm {}, primary 1 {}, primary 2 {}, melee {}", codes[0], codes[1], codes[2], codes[3]);
 		}
 
-		static void Install()
+		// Other plugins add their handlers later, so this is called again whenever a game starts.
+		static void GoFirst()
 		{
-			// The second vtable is the one of BSInputEventUser.
-			REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE::FavoritesManager[1] };
-			shouldHandle = reinterpret_cast<decltype(shouldHandle)>(vtable.write_vfunc(0x1, ShouldHandle));
-			onButton = reinterpret_cast<decltype(onButton)>(vtable.write_vfunc(0x8, OnButton));
+			static Handler handler;
+			const auto     controls = RE::MenuControls::GetSingleton();
+			if (!controls || !limitOn) {
+				return;
+			}
+			auto& handlers = controls->handlers;
+			if (!handlers.empty() && handlers.front() == &handler) {
+				return;
+			}
+			if (const auto old = std::ranges::find(handlers, &handler); old != handlers.end()) {
+				handlers.erase(old);
+			}
+			RE::BSInputEventUser* const user = &handler;
+			handlers.insert(handlers.begin(), user);
+			REX::INFO("weapon keys: first of {} handlers", handlers.size());
 		}
 
 		// For the page, in the order of the slots. 0 where a slot has no key.
@@ -1549,6 +1567,22 @@ namespace
 	private:
 		static constexpr std::array<const char*, Slots::KEYED.size()> NAMES{ "iSidearm", "iPrimary1", "iPrimary2", "iMelee" };
 
+		// Why the game may not allow favorites right now: controls that are off, or an open menu.
+		static void LogRefusal(std::int32_t a_key)
+		{
+			const auto  controls = RE::BSInputEnableManager::GetSingleton();
+			const auto  ui = RE::UI::GetSingleton();
+			std::string menus;
+			if (ui) {
+				for (const auto& menu : ui->menuStack) {
+					menus += std::format(" {}", menu ? menu->menuName.c_str() : "?");
+				}
+			}
+			REX::INFO("weapon key: the game doesn't allow key {} now, controls {:X} {:X}, paused {}, menus{}", a_key,
+				controls ? controls->cachedInputUserEventsFlags.underlying() : 0, controls ? controls->cachedOtherInputEventsFlags.underlying() : 0,
+				ui && ui->GameIsPaused(), menus);
+		}
+
 		// The slot whose key this is, while the slots are in use.
 		static std::optional<std::size_t> SlotOf(const RE::InputEvent* a_event)
 		{
@@ -1560,27 +1594,30 @@ namespace
 			return found == keys.end() ? std::nullopt : std::optional{ Slots::KEYED[static_cast<std::size_t>(found - keys.begin())] };
 		}
 
-		static bool ShouldHandle(RE::BSInputEventUser* a_handler, const RE::InputEvent* a_event)
+		static bool ShouldHandle(const RE::InputEvent* a_event)
 		{
-			if (!SlotOf(a_event)) {
-				return shouldHandle(a_handler, a_event);
+			RE::BSInputEventUser* const favorites = RE::FavoritesManager::GetSingleton();
+			if (!favorites || !SlotOf(a_event)) {
+				return false;
 			}
 			const auto event = const_cast<RE::ButtonEvent*>(a_event->As<RE::ButtonEvent>());
 			const auto name = std::exchange(event->strUserEvent, RE::BSFixedString{ "Quickkey1" });
-			const bool allowed = shouldHandle(a_handler, a_event);
+			const bool allowed = favorites->ShouldHandleEvent(event);
 			event->strUserEvent = name;
+			if (!allowed && event->QJustPressed()) {
+				LogRefusal(event->idCode);
+			}
 			return allowed;
 		}
 
-		static void OnButton(RE::BSInputEventUser* a_handler, const RE::ButtonEvent* a_event)
+		static void OnButton(const RE::ButtonEvent* a_event)
 		{
 			const auto slot = SlotOf(a_event);
 			if (!slot) {
-				onButton(a_handler, a_event);
 				return;
 			}
 			if (a_event->QJustPressed()) {
-				GameThread::AddTask("weapon key", [slot = *slot]() { Use(slot); });
+				F4SE::GetTaskInterface()->AddTask([slot = *slot]() { Use(slot); });
 			}
 			const_cast<RE::ButtonEvent*>(a_event)->handled = RE::InputEvent::HANDLED_RESULT::kStop;  // as the game does
 		}
@@ -1658,9 +1695,6 @@ namespace
 
 		static inline std::array<std::int32_t, Slots::KEYED.size()> keys{};
 		static inline float                                         raiseIn{ 0.0F };
-
-		static inline bool (*shouldHandle)(RE::BSInputEventUser*, const RE::InputEvent*){ nullptr };
-		static inline void (*onButton)(RE::BSInputEventUser*, const RE::ButtonEvent*){ nullptr };
 	};
 
 	std::int32_t PrimaryKey(std::size_t a_slot)
@@ -1673,7 +1707,7 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
-			GameThread::Check("player update");
+			Bench::Update();
 			PipboyKey::Update(a_delta);
 			WeaponKeys::Update(*a_player, a_delta);
 			Footsteps::Update(*a_player, a_delta);
@@ -1688,8 +1722,11 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
 			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
-				GameThread::AddTask("Pip-Boy key settings", PipboyKey::LoadSettings);
-				GameThread::AddTask("weapon key settings", WeaponKeys::LoadSettings);
+				F4SE::GetTaskInterface()->AddTask(PipboyKey::LoadSettings);
+				F4SE::GetTaskInterface()->AddTask(WeaponKeys::LoadSettings);
+			}
+			if (a_event.menuName == std::string_view{ "ExamineMenu" }) {
+				a_event.opening ? Bench::MenuOpened() : Bench::MenuClosed();
 			}
 			if (a_event.opening && a_event.menuName == std::string_view{ "PipboyMenu" }) {
 				PipboyKey::Opened();
@@ -1705,7 +1742,7 @@ namespace
 		{
 			const auto button = a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
 			if (button && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode == openKey && button->QJustPressed()) {
-				GameThread::AddTask("panel by its own key", Toggle);
+				F4SE::GetTaskInterface()->AddTask(Toggle);
 			}
 			return false;
 		}
@@ -1728,6 +1765,7 @@ namespace
 		Items::Start();
 		Transfer::Start({ prisma, []() { return prisma && view && pageReady && prisma->IsValid(view) ? view : PrismaView{ 0 }; }, Close, PlaceName, HudColor },
 			REX::W32::GetPrivateProfileIntA("Screens", "bContainers", 1, INI_FILE) != 0, REX::W32::GetPrivateProfileIntA("Screens", "bVendors", 1, INI_FILE) != 0);
+		Bench::Start(*prisma);
 		openRig = RigAPI::RequestOpen();
 		rigState = RigAPI::Request<RigState>("Rig_State");
 		rigCommand = RigAPI::Request<RigCommand>("Rig_Command");
@@ -1746,7 +1784,7 @@ namespace
 		PipboyKey::LogControls();
 		PipboyKey::Install();
 		WeaponKeys::LoadSettings();
-		WeaponKeys::Install();
+		WeaponKeys::GoFirst();
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
 		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 		REX::INFO("ready, key {}", openKey);
@@ -1769,7 +1807,9 @@ namespace
 		case F4SE::MessagingInterface::kPostLoadGame:
 		case F4SE::MessagingInterface::kNewGame:
 			inGame = true;
+			WeaponKeys::GoFirst();
 			EnsureView();
+			Bench::Load();
 			if (const auto player = RE::PlayerCharacter::GetSingleton()) {
 				const std::scoped_lock lock{ slotsLock };
 				TidySlots(*player);

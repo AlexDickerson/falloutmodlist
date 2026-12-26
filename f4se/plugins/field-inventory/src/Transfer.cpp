@@ -1,6 +1,5 @@
 #include "Transfer.h"
 
-#include "GameThread.h"
 #include "Items.h"
 #include "Json.h"
 
@@ -321,7 +320,6 @@ namespace
 
 	void OnMove(const char* a_text, void*)
 	{
-		GameThread::Check("transfer");
 		const auto menu = Menu();
 		const auto numbers = Numbers(a_text);
 		if (menu && numbers.size() == 2 && numbers[0] < rows.size()) {
@@ -423,7 +421,6 @@ namespace
 
 	void Open(void*)
 	{
-		GameThread::Check("transfer screen");
 		const auto view = panel.view();
 		if (!Menu()) {
 			return;
