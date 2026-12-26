@@ -25,7 +25,6 @@ import pages    # noqa: E402
 
 HUMAN = "fallout4.esm|013746"
 SKIN = "fallout4.esm|000D64"  # the naked human
-HEAD = "Actors\\Character\\CharacterAssets\\BaseMaleHead.nif"
 SKIP_AREAS = ("Far Harbor", "Nuka-World")  # not in the bestiary yet
 KEPT = {"NPC_", "LVLN", "RACE", "ARMO", "ARMA", "WEAP", "AMMO", "ALCH", "MISC", "AVIF", "BPTD", "FACT"}
 TRAITS, STATS, FACTIONS, MODEL, INVENTORY = 0, 1, 2, 6, 8  # what an NPC can take from a template
@@ -265,7 +264,7 @@ def main(folder, data, items_file, out_file):
             if label in pages.SUITS:
                 tab["wear"] = [by_edid[i] for i in (pages.RAIDER_SUIT if name == "Raider" else pages.SOLDIER_SUIT)]
             else:
-                tab["wear"] = [*dress(root), *([SKIN, HEAD] if human else [e.skin(who)] if e.skin(who) else [])]
+                tab["wear"] = [*dress(root), *([SKIN, HUMAN] if human else [k for k in (e.skin(who), e.race(who)) if k])]  # the race has the head
             page["tabs"].append(tab)
         enemies.append(page)
         for _, root, _ in rows:

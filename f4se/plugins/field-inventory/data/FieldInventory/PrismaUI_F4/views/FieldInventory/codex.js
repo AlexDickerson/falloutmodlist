@@ -10,7 +10,7 @@
     armor: "Versions of the same armor share a page.", ammo: "The number is how many you carry."
   };
   // The body and head that armor is shown on.
-  var BODY = ["fallout4.esm|000D64", "Actors\\Character\\CharacterAssets\\BaseMaleHead.nif"];
+  var BODY = ["fallout4.esm|000D64", "fallout4.esm|013746"];
   // Each pellet meets the armor on its own. How many there are is in the guns' records.
   var PELLETS = { "12 Gauge": 8, "20 Gauge": 6, ".410 Gauge": 4 };
   var LEVELS = [["No armor", 0], ["Light, 10", 10], ["Medium, 30", 30], ["Heavy, 50", 50], ["Power armor, 100", 100]];
@@ -52,7 +52,7 @@
 
     function short(name) { return name.replace(/ (Round|Shell)$/, ""); }
     function roundName(e, t) { return short(e.name) + (t.name === "Standard" ? "" : " " + t.name.replace(/^.*, /, "")); }
-    function pellets(e) { return PELLETS[short(e.name)] || 1; }
+    function pellets(e, t) { return t.name === "Slug" ? 1 : PELLETS[short(e.name)] || 1; }
     // The rounds the player has found, those they carry first. With an entry, only its own.
     function rounds(only) {
       var out = [];
@@ -61,7 +61,7 @@
         e.tabs.forEach(function (t) {
           var seen = t.forms.filter(function (f) { return found[f] || all; }), f = best(seen);
           if (!f || !(fact(f).damage > 0)) return;
-          out.push({ name: roundName(e, t), damage: fact(f).damage, pierce: fact(f).pierce, pellets: pellets(e), carried: t.forms.reduce(function (sum, k) { return sum + (carried[k] || 0); }, 0) });
+          out.push({ name: roundName(e, t), damage: fact(f).damage, pierce: fact(f).pierce, pellets: pellets(e, t), carried: t.forms.reduce(function (sum, k) { return sum + (carried[k] || 0); }, 0) });
         });
       });
       return out.sort(function (a, b) { return b.carried - a.carried; });
@@ -160,7 +160,7 @@
         want(formsOf(e).concat(guns.reduce(function (sum, g) { return sum.concat(g.forms); }, [])));
         var f = fact(best(t.forms)), bars = "";
         if (f && f.damage > 0) {
-          bars = '<div class="line health"><span>' + (pellets(e) > 1 ? "Damage, each of " + pellets(e) + " pellets" : "Damage") + "</span><span>" + round(f.damage) + "</span></div>" +
+          bars = '<div class="line health"><span>' + (pellets(e, t) > 1 ? "Damage, each of " + pellets(e, t) + " pellets" : "Damage") + "</span><span>" + round(f.damage) + "</span></div>" +
             '<div class="line"><span>Armor it ignores</span><span>' + round(f.pierce) + "</span></div>" +
             LEVELS.map(function (l) {
               var left = through(f.damage, f.pierce, l[1]);

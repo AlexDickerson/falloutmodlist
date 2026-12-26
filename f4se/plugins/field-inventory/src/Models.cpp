@@ -5,6 +5,7 @@
 #include "Json.h"
 #include "Palette.h"
 #include "Parts.h"
+#include "Pose.h"
 
 #include <fstream>
 #include <map>
@@ -189,10 +190,20 @@ namespace Models
 		std::size_t               shapes = 0;
 		std::size_t               hidden = 0;
 		const auto                split = a_text.find('>');
-		const auto                changes = ReadSwaps(split == a_text.npos ? std::string_view{} : a_text.substr(split + 1));
+		const auto                rest = split == a_text.npos ? std::string_view{} : a_text.substr(split + 1);
+		const auto                changes = ReadSwaps(rest.substr(0, rest.find('>')));
+		const bool                standing = rest.ends_with(">standing");
 		for (const auto piece : std::views::split(a_text.substr(0, split), '|')) {
 			files.emplace_back(piece.begin(), piece.end());
 			auto model = ReadGameFile(GamePath("meshes\\", files.back()));
+			bool changed = false;
+			if (standing) {
+				constexpr Parts::Transform turned{ { { { -1, 0, 0 }, { 0, -1, 0 }, { 0, 0, 1 } } } };  // to face the camera
+				changed = Pose::Apply(model, turned);
+				if (!changed) {
+					REX::WARN("model {} can't be put in its pose", files.back());
+				}
+			}
 			auto part = Parts::ReadModel(model);
 			if (!part) {
 				REX::WARN("model {} can't be read", files.back());
@@ -242,8 +253,8 @@ namespace Models
 				model[a_shape.flags] |= 1;
 				return true;
 			});
-			if (gone) {
-				hidden += gone;
+			hidden += gone;
+			if (gone || changed) {
 				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(model));
 				if (Store("meshes\\" + name, model)) {
 					files.back() = name;

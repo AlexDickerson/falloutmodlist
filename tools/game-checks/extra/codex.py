@@ -36,6 +36,12 @@ def kill_one(game, form):
         raise CantTell(f"{form} made nobody")
     try:
         game.run(*(f'{n}.cf "Actor.Kill" 14' for n in new), "!wait 3")
+        # The script function does nothing at times, with "No script named Actor is attached" in the log.
+        alive = lambda: [a["id"] for a in game.actors() if a["id"] in new and not a.get("dead")]
+        if left := alive():
+            game.run(*(f"{n}.kill player" for n in left), "!wait 3")
+        if left := alive():
+            raise CantTell(f"{form}: {len(left)} of {len(new)} didn't die")
     finally:
         game.run(*(f"{n}.disable" for n in new), "tcai", "!wait 0.5")
     return len(new), [m.groups() for line in lines(game, old) if (m := re.search(r"killed ([0-9A-F]{8}), body from ([0-9A-F]{8})", line))]
@@ -70,8 +76,9 @@ def pages(game, kit):
     """Pictures of the four sections. Nothing here can say whether a model stands the right way round."""
     out = Path(os.environ.get("CODEX_PICTURES", "codex-pictures"))
     out.mkdir(parents=True, exist_ok=True)
+    slot = str(game.slots.slot(game.claim, game.copy))  # before state(), which holds the same lock
     with game.slots.state() as (state, _):
-        pid = state["games"][str(game.slots.slot(game.claim, game.copy))]["process"][0]
+        pid = state["games"][slot]["process"][0]
     old, taken = length(game), 0
 
     def keys(*codes):

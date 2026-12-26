@@ -17,6 +17,7 @@ namespace Codex
 
 		constexpr RE::TESFormID PLAYER{ 0x14 };
 		constexpr RE::TESFormID HUMAN{ 0x13746 };
+		constexpr std::uint32_t HEAD{ 1 << 2 };  // body slot 32
 
 		// Events arrive on any thread.
 		std::mutex                             lock;
@@ -130,19 +131,42 @@ namespace Codex
 
 		void Wear(Model& a_out, RE::TESObjectARMO& a_armor, std::uint32_t& a_covered)
 		{
-			const auto same = [&](const auto& a_entry) { return a_entry.index == a_armor.armorData.index; };
-			const bool indexed = std::ranges::any_of(a_armor.modelArray, same);
+			// Light, medium and heavy versions of a piece have numbers. The item has one of them, or else the lowest counts.
+			auto size = a_armor.armorData.index;
+			if (!a_armor.modelArray.empty() && std::ranges::none_of(a_armor.modelArray, [&](const auto& a_entry) { return a_entry.index == size; })) {
+				size = std::ranges::min(a_armor.modelArray, {}, [](const auto& a_entry) { return a_entry.index; }).index;
+			}
 			const bool human = std::ranges::any_of(a_armor.modelArray, [](const auto& a_entry) { return a_entry.armorAddon && FitsHumans(*a_entry.armorAddon); });
 			auto       covered = a_covered | a_armor.bipedModelData.bipedObjectSlots;
 			for (const auto& entry : a_armor.modelArray) {
 				const auto addon = entry.armorAddon;
-				if (!addon || (indexed && !same(entry)) || (human && !FitsHumans(*addon)) || (addon->bipedModelData.bipedObjectSlots & a_covered)) {
+				if (!addon || entry.index != size || (human && !FitsHumans(*addon)) || (addon->bipedModelData.bipedObjectSlots & a_covered)) {
 					continue;
 				}
 				covered |= addon->bipedModelData.bipedObjectSlots;
 				AddModel(a_out, &addon->bipedModel[0]);
 			}
 			a_covered = covered;
+		}
+
+		// The face that the race starts with, its eyes and mouth, and the back of the head. Skin records leave them out.
+		void AddHead(Model& a_out, const RE::TESRace& a_race)
+		{
+			const auto face = a_race.faceRelatedData[0];
+			const auto add = [&](auto&& a_self, RE::BGSHeadPart* a_part, int a_depth) -> void {
+				if (!a_part || a_depth > 3) {
+					return;
+				}
+				AddModel(a_out, a_part);
+				for (const auto extra : a_part->extraParts) {
+					a_self(a_self, extra, a_depth + 1);
+				}
+			};
+			if (face && face->headParts) {
+				for (const auto part : *face->headParts) {
+					add(add, part, 0);
+				}
+			}
 		}
 
 		const RE::BGSMod::Template::Item* StandardItem(const RE::TESObjectWEAP& a_weapon)
@@ -241,13 +265,11 @@ namespace Codex
 			std::uint32_t covered = 0;
 			for (const auto piece : std::views::split(a_keys, ';')) {
 				const std::string_view key{ piece.begin(), piece.end() };
-				if (key.ends_with(".nif")) {
-					out.files.emplace_back(key);
-					continue;
-				}
-				const auto form = Find(key);
+				const auto             form = Find(key);
 				if (const auto armor = form ? form->As<RE::TESObjectARMO>() : nullptr) {
 					Wear(out, *armor, covered);
+				} else if (const auto race = form ? form->As<RE::TESRace>() : nullptr; race && !(covered & HEAD)) {
+					AddHead(out, *race);
 				}
 			}
 			return out;

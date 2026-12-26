@@ -17,7 +17,7 @@ window.Models = (function () {
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
       if (!el.getClientRects().length) return;  // on a page that isn't shown
-      var i = host.item(el.dataset.model), key = i && i.models.length ? i.models.join("|") + (i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
+      var i = host.item(el.dataset.model), key = i && i.models.length ? i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + ">standing" : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
       if (!key) return;
       if (!sources[key]) {
         if (!window.gameModels) sources[key] = { files: i.models, dim: false };

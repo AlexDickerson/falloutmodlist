@@ -28,7 +28,7 @@ namespace Codex
 	// have now, a gun's with its standard parts, so a change to the balance needs no new page data.
 	std::string Facts(std::string_view a_keys);
 
-	// The models of what someone wears, as JSON. a_keys has armor and paths of models, split by ";". The first one that covers
-	// a part of the body wins there, so the skin comes last.
+	// The models of what someone wears, as JSON. a_keys has armor and races, split by ";". The first one that covers
+	// a part of the body wins there, so the skin comes last, and then the race, for the head.
 	std::string Look(std::string_view a_keys);
 }
