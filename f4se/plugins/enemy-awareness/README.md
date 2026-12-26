@@ -23,6 +23,13 @@ Two kinds of teamwork, each with its own switch, so far indoors only:
 - **Checking the rooms in pairs.** Indoors, once nobody has seen or heard you for 8 seconds, pairs check the small rooms around the last place they knew, nearest first. Two pairs take the first one, each through its own doorway. They look from the middle of a room and into the corners that can't be seen from there. They don't know where you are, so they can miss you. A sight or a sound of you ends it. They have `bSearchInPairs` and `fSearchInPairsPercent` in MCM.
 - **Bodies raise the alarm.** In the unmodified game, an enemy who notices a dead friend from up to 5.7 m walks over, looks, and goes back. Now they notice one from 12 m and call the others. To them it is like a noise at the body: everyone near learns that something is wrong there, and nobody learns where you are. Indoors they then check the rooms around it in pairs. Bodies that were there before you came don't count, and neither do strangers, animals, or a friend killed by somebody else they fight. A friend within 11 m, or 28 m without a wall in between, also hears someone fall if there is no fight yet, and comes to look at the spot where it happened. One who comes within 5 m of the body that way raises the alarm too, and friends within shouting distance join in. It has `bBodyAlarm` in MCM.
 
+Your flashlight gives you away. The two switches work with separate awareness on or off:
+
+- **Easy to see.** With the light on, you count as brightly lit, half of your Sneak skill counts, and moving gives you away sooner. The game only does this for a Pip-Boy light, because a flashlight doesn't shine on you.
+- **Noticed from behind.** Every 3 seconds, if the light falls on an enemy within 20 m, that is a noise at your place. Not in a fight, where the plans would take it for a shot.
+
+This replaces the mods [Flashlight Stealth Fix](https://www.nexusmods.com/fallout4/mods/76586) and Baka Framework, without a perk or a script. The code is our own.
+
 All numbers are first drafts. The Enemy Awareness page in MCM changes them, and its first switch brings back the game's own awareness. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\EnemyAwareness.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\EnemyAwareness\settings.ini`.
 
 ## Limits
