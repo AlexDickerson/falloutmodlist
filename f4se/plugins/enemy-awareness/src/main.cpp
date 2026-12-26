@@ -852,16 +852,19 @@ namespace
 				if (!body || !process || IsSomeoneElses(a_player, *body)) {
 					continue;
 				}
-				bool hasFriend = false, isFight = false;
+				float nearest = std::numeric_limits<float>::max();  // friend, in game units
+				bool  isFight = false;
 				for (const auto& handle : RE::ProcessLists::GetSingleton()->highActorHandles) {
 					const auto actor = handle.get();
 					if (actor && actor.get() != &a_player && !actor->IsDead(false) && actor->GetHostileToActor(&a_player)) {
 						isFight |= actor->combatController != nullptr;
-						hasFriend |= Game::AreFriends(*actor, *body);
+						if (Game::AreFriends(*actor, *body)) {
+							nearest = std::min(nearest, ToPoint(body->GetPosition()).DistanceTo(ToPoint(actor->GetPosition())));
+						}
 					}
 				}
-				if (hasFriend && !isFight) {
-					REX::INFO("{:08X} fell, and friends in the next room can hear it", formID);
+				if (nearest < std::numeric_limits<float>::max() && !isFight) {
+					REX::INFO("{:08X} fell, heard up to about 11 m away, the nearest friend is {:.1f} m away", formID, nearest / UNITS_PER_METER);
 					process->SetActorsDetectionEvent(&a_player, body->GetPosition(), LOUDNESS, &a_player);
 					Squads::Fell(ToPoint(body->GetPosition()), a_now);
 				}
@@ -1226,7 +1229,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 46;
+	a_info->version = 47;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
