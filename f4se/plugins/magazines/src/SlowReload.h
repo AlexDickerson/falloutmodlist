@@ -28,7 +28,7 @@ public:
 		kReload
 	};
 
-	static constexpr float RAISE_SECONDS{ 0.6f };    // about what it takes to get the gun up again
+	static constexpr float RAISE_SECONDS{ 1.9f };    // from raising the gun until the game accepts a reload, measured with an M4A1
 	static constexpr float USUAL_SECONDS{ 3.0f };    // for a gun whose reload wasn't seen yet
 	static constexpr float RETRY_SECONDS{ 0.25f };   // the game can refuse a reload right after the gun is up
 	static constexpr float PATIENCE_SECONDS{ 3.0f }; // for a gun that doesn't go down, come up or reload
@@ -45,7 +45,7 @@ public:
 	{
 		weapon = a_weapon;
 		phase = Phase::kAsked;
-		pause = std::max((a_times - 1.0f) * Usual(a_weapon, a_empty), RAISE_SECONDS);
+		pause = std::max((a_times - 1.0f) * Usual(a_weapon, a_empty), raise);
 		waited = 0.0f;
 		wasDown = false;
 	}
@@ -74,7 +74,7 @@ public:
 				Stop();  // the player drew it, to shoot what is left or to do something else
 				return Do::kNothing;
 			}
-			if (waited >= pause - RAISE_SECONDS && (wasDown || waited >= PATIENCE_SECONDS)) {
+			if (waited >= pause - raise && (wasDown || waited >= PATIENCE_SECONDS)) {
 				phase = Phase::kUp;
 				waited = 0.0f;
 				retry = 0.0f;
@@ -83,6 +83,9 @@ public:
 			return Do::kNothing;
 		default:
 			if (a_reloading || waited > PATIENCE_SECONDS) {
+				if (a_reloading) {
+					raise = std::clamp(waited, 0.3f, PATIENCE_SECONDS);  // better known for the next time
+				}
 				Stop();
 				return Do::kNothing;
 			}
@@ -152,6 +155,7 @@ private:
 	ID                                 weapon{ 0 };
 	bool                               wasDown{ false };
 	float                              pause{ 0.0f };
+	float                              raise{ RAISE_SECONDS };
 	float                              waited{ 0.0f };
 	float                              retry{ 0.0f };
 };
