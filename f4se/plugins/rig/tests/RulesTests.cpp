@@ -17,7 +17,7 @@ namespace
 	}
 
 	constexpr ID STIMPAK{ 0x23736 }, PSYCHO{ 7 }, RIFLE{ 1 }, OTHER{ 2 }, PISTOL{ 3 };
-	constexpr Layout HARNESS{ 4, 2, 1, 1 };
+	constexpr Layout HARNESS{ 4, 2, 1, 1, 2 };
 
 	void Setups()
 	{
@@ -32,6 +32,9 @@ namespace
 		Check(!Add(HARNESS, setup, Pouch::kMagazine), "no room for a second");
 		Check(!Remove(HARNESS, setup, Pouch::kAid, 2) && Remove(HARNESS, setup, Pouch::kAid, 1) && Added(HARNESS, setup) == 0, "and off again");
 		Check(Add(HARNESS, setup, Pouch::kStimpak) && Reach(&HARNESS, &setup, STIMPAK)[STIMPAK] == 4, "a Stimpak pouch holds two");
+		Check(Remove(HARNESS, setup, Pouch::kStimpak, 0) && !Remove(HARNESS, setup, Pouch::kGrenade, 0) && Grenades(&HARNESS, &setup) == 2, "two grenades");
+		Check(Add(HARNESS, setup, Pouch::kGrenade) && Grenades(&HARNESS, &setup) == 3 && Added(HARNESS, setup) == 1, "an added pouch holds one more");
+		Check(Grenades(nullptr, nullptr) == 1, "no rig, one grenade");
 
 		Setup old{ { 1, 9 }, {}, 0 };
 		Fit(HARNESS, old);
@@ -62,7 +65,7 @@ namespace
 		Fight                       fight;
 		const auto                  reach = [] { return std::map<ID, std::uint32_t>{ { STIMPAK, 2 }, { PSYCHO, 2 } }; };
 		const auto                  count = [&](ID a_id) { return bag[a_id]; };
-		const auto                  frame = [&](bool a_combat, float a_seconds = 0.1f) { return fight.Update(a_combat, a_seconds, reach, count); };
+		const auto                  frame = [&](bool a_combat, float a_seconds = 0.1f) { return fight.Update(a_combat, a_seconds, reach, 2, count); };
 
 		using Answer = Fight::Answer;
 		Check(!frame(false) && fight.Use(99, 1) == Answer::kYes, "in peace anything goes");
@@ -102,11 +105,43 @@ namespace
 		Check(fight.Left(STIMPAK) == 2 && fight.Left(PSYCHO) == 0, "the next fight starts full");
 	}
 
+	void Throws()
+	{
+		constexpr ID                FRAG{ 20 }, MINE{ 21 };
+		std::map<ID, std::uint32_t> bag{ { FRAG, 5 }, { MINE, 5 } };
+		Fight                       fight;
+		const auto                  frame = [&](bool a_combat, float a_seconds = 0.1f) {
+			return fight.Update(a_combat, a_seconds, [] { return std::map<ID, std::uint32_t>{}; }, 2, [&](ID a_id) { return bag[a_id]; });
+		};
+		Check(fight.Throw(FRAG, 5), "in peace any number");
+		frame(true);
+		Check(fight.GrenadesLeft() == 2 && fight.Throw(FRAG, 5) && fight.GrenadesLeft() == 2, "aiming doesn't use it up");
+		frame(true);
+		Check(fight.Throw(FRAG, 5), "a throw that was called off");
+		bag[FRAG] = 4;
+		frame(true);
+		Check(fight.GrenadesLeft() == 1, "thrown");
+		bag[FRAG] = 6;
+		frame(true);
+		Check(fight.GrenadesLeft() == 1 && fight.Throw(MINE, 5), "picked up ones go to the backpack, and the kinds share the pouches");
+		bag[MINE] = 4;
+		frame(true);
+		Check(fight.GrenadesLeft() == 0 && !fight.Throw(MINE, 4) && !fight.Throw(FRAG, 6), "none left");
+		fight.Restore(true, {}, 1);
+		Check(fight.Throw(FRAG, 6), "a loaded save knows what is left");
+		bag[FRAG] = 5;
+		frame(true);
+		Check(!fight.Throw(FRAG, 5), "and counts on");
+		Check(frame(false, 6.0f) && fight.Throw(FRAG, 5) && fight.Thrown().empty(), "peace");
+		frame(true);
+		Check(fight.GrenadesLeft() == 2, "the next fight starts full");
+	}
+
 	void Lines()
 	{
-		const auto line = ParseLine("IronManRig.esp|00080A|4|2|1|1\r");
-		Check(line && line->plugin == "IronManRig.esp" && line->form == 0x80A && line->layout.magazines == 4 && line->layout.extra == 1, "a line");
-		Check(!ParseLine("# IronManRig.esp|00080A|4|2|1|1") && !ParseLine("") && !ParseLine("a.esp|800|4|2|1") && !ParseLine("a.esp|800|4|x|1|1") && !ParseLine("a.esp|800|40|2|1|1"), "not a line");
+		const auto line = ParseLine("IronManRig.esp|00080A|4|2|1|1|3\r");
+		Check(line && line->plugin == "IronManRig.esp" && line->form == 0x80A && line->layout.magazines == 4 && line->layout.extra == 1 && line->layout.grenades == 3, "a line");
+		Check(!ParseLine("# IronManRig.esp|00080A|4|2|1|1|2") && !ParseLine("") && !ParseLine("a.esp|800|4|2|1|1") && !ParseLine("a.esp|800|4|x|1|1|1") && !ParseLine("a.esp|800|40|2|1|1|1"), "not a line");
 	}
 }
 
@@ -115,6 +150,7 @@ int main()
 	Setups();
 	Counts();
 	Fights();
+	Throws();
 	Lines();
 	std::printf(failures ? "%d failed\n" : "all passed\n", failures);
 	return failures ? 1 : 0;

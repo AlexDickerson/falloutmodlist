@@ -20,6 +20,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import threading
 import sys
 import time
 from datetime import datetime
@@ -46,7 +47,7 @@ DEFAULTS = {
 }
 LISTS = ("modlist.txt", "plugins.txt", "loadorder.txt")
 MOST_SLOT_MINUTES, MOST_PC_MINUTES = 45, 120
-EMPTY = {"claims": {}, "games": {}, "requests": {}, "failed": {}, "host": None, "manager": None, "loader": 0, "closed": 0, "restore": None,
+EMPTY = {"claims": {}, "games": {}, "requests": {}, "failed": {}, "withdrawn": {}, "host": None, "manager": None, "loader": 0, "closed": 0, "restore": None,
          "unsynced": False}
 
 
@@ -68,15 +69,30 @@ def patiently(action, sleep=time.sleep):
     return action()
 
 
+held = threading.local()
+
+
 @contextlib.contextmanager
 def locked(path):
     """One program at a time. Windows lets go by itself when a program dies."""
+    if getattr(held, "here", False):
+        raise Trouble("this program holds the lock already and would wait for itself: don't call the slot tool inside `with slots.state()`")
+    held.here = True
+    try:
+        with only_one(path):
+            yield
+    finally:
+        held.here = False
+
+
+@contextlib.contextmanager
+def only_one(path):
     with open(path, "a+b") as f:
         if os.name == "nt":
             import msvcrt
             f.seek(0)
             # Windows itself would try only once a second, and with many calls at a time some then never get their turn.
-            deadline = time.monotonic() + 180
+            deadline = time.monotonic() + 600       # the lock of a program that was ended has taken three minutes to come free
             while True:
                 try:
                     msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
@@ -126,6 +142,7 @@ class Slots:
         # Whoever has the whole PC may have left the mod list half changed, so that claim never frees it by running out.
         s["claims"] = {k: c for k, c in s["claims"].items() if c["until"] > now or c["pc"] and not c["waiting"] and not c.get("hold")}
         s["requests"] = {n: r for n, r in s["requests"].items() if r["claim"] in s["claims"]}
+        s["withdrawn"] = {n: until for n, until in s["withdrawn"].items() if until > now}
         s["failed"] = {n: f for n, f in s["failed"].items() if f["claim"] in s["claims"]}
         for n, g in list(s["games"].items()):
             game = running(g["process"], processes)
@@ -167,6 +184,8 @@ class Slots:
         while True:
             with self.state() as (s, processes):
                 s["claims"].pop(name, None)
+                if s["withdrawn"].pop(name, None):
+                    raise NotNow("it was withdrawn")
                 why, taken = self.obstacle(s, processes, slots, pc, since)
                 granted = {"who": who, "what": what, "slots": taken, "pc": pc, "waiting": bool(why),
                            "since": since, "until": self.clock() + minutes * 60}
@@ -219,9 +238,16 @@ class Slots:
             self.check_minutes(minutes, claim["pc"])
             claim["until"] = self.clock() + minutes * 60
 
+    def pc_wanted(self):
+        """Who waits for the whole PC, or None. A long run gives its slot back then, and queues again for the rest."""
+        with self.state() as (s, _):
+            return next((c["who"] for c in s["claims"].values() if c["pc"] and c["waiting"]), None)
+
     def release(self, name, synced=False):
         with self.state() as (s, processes):
             known = s["claims"].pop(name, None)
+            if known and known["waiting"]:      # the call that waits sees this at its next look, and ends
+                s["withdrawn"][name] = self.clock() + 60
             if known and "lists" in known:
                 (played, test), (played_now, test_now) = known["lists"], self.lists()
                 if synced or test != test_now:
@@ -258,7 +284,7 @@ class Slots:
     def status(self):
         with self.state() as (s, processes):
             taken = {n: c for c in s["claims"].values() for n in c["slots"]}
-            return {
+            found = {
                 "free_slots": 0 if self.obstacle(s, processes, 1, False)[0] else self.c["slots"] - len(taken.keys() | {int(n) for n in s["games"]}),
                 "why_not": self.obstacle(s, processes, 1, False)[0],
                 "claims": [{"claim": k, **c, "until": datetime.fromtimestamp(c["until"]).strftime("%H:%M"),
@@ -266,9 +292,9 @@ class Slots:
                 "test_profile_behind": s["unsynced"],
                 "copies_running": sorted(map(int, s["games"])),
                 "open_by_someone_else": self.others(s, processes),
-                "free_memory_mb": self.pc.free_memory(),
-                "graphics": self.pc.graphics(),
             }
+        # Not under the lock, because the driver can take its time to answer.
+        return {**found, "free_memory_mb": self.pc.free_memory(), "graphics": self.pc.graphics()}
 
     def installed(self):
         """MD5s of the test profile's lists and of every plugin and DLL in it. Two results compare only if these match."""

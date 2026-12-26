@@ -26,6 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "game-slots"))
 from checks import CHECKS, ROOM, Wrong          # noqa: E402
 from game import NotNow, Slots, Trouble         # noqa: E402
+from picture_queue import hand_over             # noqa: E402
 from session import CantTell, Game              # noqa: E402
 
 
@@ -77,6 +78,7 @@ def attempt(check, game, kit):
 
 EVERYWHERE = "util-load", "plugins"      # each copy of the game does these
 MARKS = ".board"
+SPOILS = "tina-barrels", "tina-barrels-2"       # the camera leaves the player, so this game is no good for pictures
 
 
 class NothingLeft(Exception):
@@ -155,43 +157,62 @@ def claim_for(slots, board, who, what, wait):
         slots.sleep = sleep
 
 
+def merged(old, new):
+    """The worse of two results of the same check, with what is known about its fault."""
+    if not old:
+        return new
+    order = "failed", "unknown", "partly", "passed"
+    proof = next((r for r in (old, new) if "notices_fault" in r), {})
+    return {**{k: proof[k] for k in ("notices_fault", "with_fault") if k in proof}, **min(old, new, key=lambda r: order.index(r["state"]))}
+
+
 def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game checks", wait=0, board=None):
     """Runs the checks in one copy of the game and returns {id: result}. Queues for that copy for up to `wait` minutes.
-    With a shared board, it does its part of them, and returns None if nothing was left for it."""
+    With a shared board, it does its part of them, and returns None if nothing was left for it.
+    When someone waits for the whole PC, it closes the game after the current check and queues again for the rest."""
     results, shared = {}, board is not None
     board = board or Board(chosen)
     what = f"game checks: {', '.join(c.id for c in chosen)[:80]}"
-    try:
-        claim = claim_for(slots, board, who, what, wait) if shared else slots.claim(who, what, minutes=30, wait=wait)[0]
-    except NothingLeft:
-        return None
-    began = clock()     # after the wait, so that the logs of the slot's last game don't count
-    if shared and not board.left():
-        slots.release(claim)
-        return None
     everywhere = {c.id: c for c in chosen if c.id in EVERYWHERE}
-    group = []
+    mine, first, builds, group = [], None, [], []      # mine: checks that this copy has taken from the board for later
 
-    def one(check):
-        slots.renew(claim, 20)
-        start = clock()
-        state, note = attempt(check, game, kit)
-        result = {"state": state, "note": note} | ({"left": check.left} if state == "partly" else {})
-        if prove and state in ("passed", "partly") and (check.id not in EVERYWHERE or board.mark(f"prove-{check.id}")):
-            with check.fault(game, kit):
-                found, why = attempt(check, game, kit)
-            result |= {"notices_fault": found == "failed", "with_fault": why}
-        say(f"{state:8} {check.id}: {note}" + (f"\n         with a fault: {found}, {why}" if "with_fault" in result else ""))
-        results[check.id] = result | {"seconds": round(clock() - start, 1)}
+    def session(claim, began, folder):
+        """One game. Returns who waits for the PC if it stopped for them."""
+        nonlocal group
+        group, usable = [], False
 
-    try:
-        board.playing(True)
-        installed = slots.installed()
-        if problems := slots.start(claim, ROOM):
-            note = f"The game didn't get to the test room: {'; '.join(problems)}."
-            say(note)
-            results["util-load"] = {"state": "failed", "note": note}
-        else:
+        def one(check):
+            slots.renew(claim, 20)
+            start = clock()
+            state, note = attempt(check, game, kit)
+            result = {"state": state, "note": note} | ({"left": check.left} if state == "partly" else {})
+            if prove and state in ("passed", "partly") and (check.id not in EVERYWHERE or board.mark(f"prove-{check.id}")):
+                with check.fault(game, kit):
+                    found, why = attempt(check, game, kit)
+                result |= {"notices_fault": found == "failed", "with_fault": why}
+            say(f"{state:8} {check.id}: {note}" + (f"\n         with a fault: {found}, {why}" if "with_fault" in result else ""))
+            keep(check.id, result | {"seconds": round(clock() - start, 1)})
+
+        def keep(id, result):
+            at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            results[id] = merged(results.get(id), {**result, "at": at, "build": builds[-1]})
+
+        def several(checks):
+            for check in checks:
+                one(check)
+
+        def wanted():
+            """Only asked after a group of checks, so that every game gets something done."""
+            return (board.left() or mine) and slots.pc_wanted()
+
+        try:
+            board.playing(True)
+            builds.append(slots.installed()["version"])
+            if problems := slots.start(claim, ROOM):
+                note = f"The game didn't get to the test room: {'; '.join(problems)}."
+                say(note)
+                keep("util-load", {"state": "failed", "note": note})
+                return None
             game = Game(slots, claim, began)
             if "util-load" in everywhere:
                 one(everywhere["util-load"])
@@ -199,9 +220,10 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             with contextlib.suppress(CantTell):     # the checks themselves will say what is wrong with the game
                 game.set(agility=5, intelligence=5, endurance=5)
             while group := board.next(fresh=True):
-                for check in group:
-                    one(check)
-            if board.left() or "plugins" in everywhere:
+                several(group)
+                if by := wanted():
+                    return by
+            if board.left() or mine or "plugins" in everywhere:
                 # The way the tests start a game doesn't tell plugins about a new game, and some wait for that. Loading does.
                 try:
                     game.reload()
@@ -209,52 +231,77 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                     say(f"no save was loaded, so some plugins may not be at work: {error}")
             if "plugins" in everywhere:
                 one(everywhere["plugins"])
-            while group := board.next():
+            while group := mine.pop(0) if mine else board.next():
                 if any(c.alone for c in group):
-                    group = [c for g in [group, *board.rest()] for c in g]      # so that no other copy starts now
+                    mine.extend(board.rest())      # so that no other copy starts now
                     while board.others():
                         slots.renew(claim, 20)
                         slots.sleep(3)
-                for check in group:
-                    one(check)
-    except Trouble as error:        # the game closed or stopped answering, so the rest can't run
-        text = traceback.format_exc(limit=2)
-        say(f"stopped: {error}\n{text}")
-        results["util-load"] = {"state": "failed", "note": f"The game stopped during the checks: {error}."}
-        for check in group or []:
-            results.setdefault(check.id, {"state": "unknown", "note": "The game stopped during this check or before it."})
-    finally:
-        try:
-            slots.stop(claim, out)
+                several(group)
+                if by := wanted():
+                    return by
+            usable = not any(c.last or c.id in SPOILS or results[c.id]["state"] == "unknown" for c in chosen if c.id in results)
+        except Trouble as error:        # the game closed or stopped answering, so the rest can't run
+            text = traceback.format_exc(limit=2)
+            say(f"stopped: {error}\n{text}")
+            keep("util-load", {"state": "failed", "note": f"The game stopped during the checks: {error}."})
+            for check in group or []:
+                if check.id not in results:
+                    keep(check.id, {"state": "unknown", "note": "The game stopped during this check or before it."})
         finally:
             try:
-                slots.release(claim)
+                if not (usable and hand_over(slots, claim, began, folder, say)):
+                    try:
+                        slots.stop(claim, folder)
+                    finally:
+                        slots.release(claim)
             finally:
                 board.playing(False)
-    at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    return {"at": at, "build": installed["version"], "minutes": round((clock() - began) / 60, 1), "from": began, "to": clock(),
-            "results": {k: {**r, "at": at, "build": installed["version"]} for k, r in results.items()}}
+
+    def report():
+        return {"at": max((r["at"] for r in results.values()), default=""), "build": builds[-1], "minutes": round((clock() - first) / 60, 1), "from": first, "to": clock(), "results": results}
+
+    while True:
+        try:
+            claim = claim_for(slots, board, who, what, wait) if shared and not mine else slots.claim(who, what, minutes=30, wait=wait)[0]
+        except NothingLeft:
+            break
+        except NotNow as error:
+            if not builds:
+                raise
+            say(f"the rest didn't run: {error}")
+            break
+        began = clock()     # after the wait, so that the logs of the slot's last game don't count
+        if shared and not mine and not board.left():
+            slots.release(claim)
+            break
+        first = began if first is None else first
+        by = session(claim, began, out / f"part-{len(builds) + 1}" if builds else out)
+        if not by:
+            break
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "so-far.json").write_text(json.dumps(report(), indent=1), encoding="utf-8")
+        say(f"{by} waits for the whole PC, so this game is closed. The rest follows after that.")
+    return report() if builds else None
 
 
 # ------------------------------------------------------------ several copies
 def together(reports, chosen):
     """One report from those of all copies. A check that several did counts as its worst result."""
-    results, order = {}, ("failed", "unknown", "partly", "passed")
+    results = {}
     for copy, report in sorted(reports.items()):
         for id, r in report["results"].items():
             if r["state"] in ("failed", "unknown") and len(reports) > 1:
                 r = {**r, "copy": copy}
-            old = results.get(id)
-            worst = r if not old or order.index(r["state"]) < order.index(old["state"]) else old
-            proof = next((x for x in (old, r) if x and "notices_fault" in x), {})
-            results[id] = {**{k: proof[k] for k in ("notices_fault", "with_fault") if k in proof}, **worst}
+            results[id] = merged(results.get(id), r)
     first = min(reports.values(), key=lambda r: r["from"])
-    return complete({**first, "minutes": round((max(r["to"] for r in reports.values()) - first["from"]) / 60, 1), "copies": len(reports), "results": results}, chosen)
+    last = max(reports.values(), key=lambda r: r["to"])
+    return complete({**first, "build": last["build"], "minutes": round((max(r["to"] for r in reports.values()) - first["from"]) / 60, 1), "copies": len(reports), "results": results}, chosen)
 
 
 def complete(report, chosen):
     for c in chosen:
-        report["results"].setdefault(c.id, {"state": "unknown", "note": "It didn't run, because a game stopped before it.", "at": report["at"], "build": report["build"]})
+        report["results"].setdefault(c.id, {"state": "unknown", "note": "It didn't run, because a game stopped before it or the PC wasn't free again.", "at": report["at"], "build": report["build"]})
     return report
 
 
@@ -335,6 +382,8 @@ def main(argv=None):
     results = list(report["results"].values())
     count = {s: sum(r["state"] == s for r in results) for s in ("passed", "partly", "failed", "unknown")}
     print(f"Build {report['build']}, {report['minutes']} minutes" + (f" in {report['copies']} copies" if "copies" in report else "") + ": " + ", ".join(f"{n} {s}" for s, n in count.items()))
+    if older := sorted(k for k, r in report["results"].items() if r["build"] != report["build"]):
+        print(f"Someone installed something in between. These ran on an earlier build: {', '.join(older)}")
     return exit_code(results)
 
 
