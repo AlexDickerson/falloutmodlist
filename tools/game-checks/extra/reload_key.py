@@ -77,3 +77,31 @@ def presses(id, name, gun, ammo, mode):
 presses("reload-key-m4", "M4A1", M4, RIFLE_AMMO, "full auto")
 presses("reload-key-mp5", "HK MP5", MP5, SMG_AMMO, "full auto")
 presses("reload-key-laser", "Laser gun", LASER, CELLS, None)
+
+
+@check("reload-key-again", fault=nothing_to_load)
+def again(game, kit):
+    """Fire a few, reload, fire one, reload again soon after: then the only spare magazine holds fewer rounds than the gun."""
+    gun, ammo = game.form(*MP5), game.form(*SMG_AMMO)
+    held = game.hold(gun, ammo, 300)
+    in_mode(game, "semi")
+    log = len(game.log("Magazines") or "")
+    missed = []
+    for delay in 0.5, 2, 4, 7:
+        game.hold(gun, ammo, 300)
+        game.carry(ammo, held["loaded"] + (held["capacity"] if spares["count"] else 0))
+        for shots, wait in (3, 0.5), (1, delay):
+            fire = ("!press PrimaryAttack 0.1", "!wait 0.4") * shots
+            states = game.watch(2.5, every=0.1, first=(*fire, f"!wait {wait}", "!state", "!press ReadyWeapon 0.1"))
+            before, after = states[0], states[1:]
+            if before["gun"]["loaded"] >= held["loaded"]:
+                raise CantTell(f"no round was fired: {before['gun']}")
+            if not any(s["gun_state"] == 4 or s["gun"]["loaded"] > before["gun"]["loaded"] for s in after):
+                missed.append(f"{'the first' if shots == 3 else 'the second'} press, {wait} s after the shot, with {before['gun']['loaded']} of {held['capacity']} in the gun and {before['gun']['carried']} rounds in all")
+                break
+            game.run("!wait 3")
+    game.carry(ammo, 300)
+    if missed:
+        lines = (game.log("Magazines") or "")[log:].strip().splitlines()[-6:]
+        raise Wrong(f"HK MP5 with one spare magazine, fire 3, R, fire 1, R: nothing happened at {'; '.join(missed)}. Magazines last said: {' | '.join(lines)}")
+    return "HK MP5 with one spare magazine: fire 3, R, fire 1, R reloads both times, 0.5 to 7 s after the last shot."
