@@ -1,8 +1,9 @@
 #pragma once
 
-// Logs on which thread our work really runs. F4SE's task queue is meant for the game's own thread, but F4SE sometimes
-// runs a task on another one, and changing the game from there can crash or freeze it. This only measures: a task on the
-// wrong thread still runs, as it did before.
+// Logs on which thread our work really runs. This only measures and changes nothing.
+//
+// "Elsewhere" means on another thread than the game's main loop. That is normal: on 1.10.163 the player's update and
+// F4SE's tasks both run on worker threads. It says nothing about whether two pieces of work can overlap.
 //
 // Lines in the log, all starting with "thread check:", come at 1, 10, 100, ... runs and the first time a piece of work
 // runs elsewhere. They are no warnings, because tools/game-checks fails a round for those.
@@ -15,16 +16,14 @@
 
 namespace GameThread
 {
-	// The thread that the game itself noted as its own, or 0 before there is one. Not the thread that loads the plugins:
-	// that can be another one.
+	// The thread of the game's main loop, or 0 before there is one.
 	inline std::uint32_t Id()
 	{
 		const auto main = RE::Main::GetSingleton();
 		return main ? main->threadID : 0;
 	}
 
-	// Call it where the work runs. In a hook that surely runs on the game's thread, such as the player's update, it shows
-	// that Id() is right.
+	// Call it where the work runs.
 	inline void Check(std::string_view a_work)
 	{
 		static auto& tally = *new ThreadTally;  // never freed: tasks can still run while the game closes
