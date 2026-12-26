@@ -34,8 +34,8 @@
   "reticle": "IronMan\\Mil.dds",
   "camera": [
    0,
-   0,
-   0
+   -1.713,
+   1.206
   ]
  },
  {
@@ -73,8 +73,8 @@
   "reticle": "IronMan\\Mil.dds",
   "camera": [
    0,
-   0,
-   0
+   -1.713,
+   1.206
   ]
  },
  {
@@ -114,8 +114,8 @@
   "reticle": "IronMan\\Mil.dds",
   "camera": [
    0,
-   0,
-   0
+   4.116,
+   2.153
   ]
  }
 ]
