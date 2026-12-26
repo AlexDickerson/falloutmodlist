@@ -76,11 +76,11 @@ def slots(out, mode):
 
 
 def watch(tool, out, mode, over):
-    """Pins the copies if asked, and notes the processor time of every thread of every copy each 15 seconds."""
+    """Pins the copies if asked, and notes the processor time of every thread of every copy each 5 seconds."""
     pinned = set()
     with open(out / "threads.csv", "w") as f:
         f.write("time,pid,copy,thread,started,cpu_seconds\n")
-        while not over.wait(15):
+        while not over.wait(5):
             with tool.state() as (s, _):
                 games = {int(n): v["process"][0] for n, v in s["games"].items()}
             for n, pid in games.items():
@@ -124,11 +124,11 @@ def report(out, mode):
     print(f"   {count} runs done")
     rows = [line.split(",") for line in (out / "threads.csv").read_text().splitlines()[1:]]
     for pid in dict.fromkeys(r[1] for r in rows):
-        own = [r for r in rows if r[1] == pid and len(r) == 6]
+        own = [r for r in rows if r[1] == pid and len(r) == 6 and r[5]]
         times = sorted({float(r[0]) for r in own})
         times = [t for t in times if t > times[0] + 60] or times      # after loading
         first, last = ({r[3]: float(r[5]) for r in own if float(r[0]) == t} for t in (times[0], times[-1]))
-        oldest = min(own, key=lambda r: int(r[4]))[3]
+        oldest = min((r for r in own if r[4]), key=lambda r: int(r[4]))[3]
         span = times[-1] - times[0]
         if span:
             use = sorted(((last[t] - first.get(t, 0)) / span, t) for t in last)[::-1]
@@ -158,7 +158,7 @@ def main():
         out = Path(sys.argv[3]) / mode
         out.mkdir(parents=True)
         (out / "spec.json").write_text(json.dumps({"base": S["base"], "game": S["game"], "profile": "AI Tests", "usvfs": S["usvfs"],
-                                                  "changes": {"add": S["add_fast" if "f" in mode else "add_normal"], **({"ini": S["low_ini"]} if "l" in mode else {})}}))
+                                                  "changes": {"add": S["add_fast" if "f" in mode else "add_normal"], **({"without": S.get("without_fast", [])} if "f" in mode else {}), **({"ini": S["low_ini"]} if "l" in mode else {})}}))
         plans = out / "plans"
         plans.mkdir()
         for n in range(1, copies + 1):
