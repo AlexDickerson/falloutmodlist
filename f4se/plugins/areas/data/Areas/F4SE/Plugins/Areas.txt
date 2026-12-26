@@ -12,10 +12,7 @@ outline -72500 83000 -71000 88000 -72000 94000 -77000 98500 -86500 98500
 entry 072A48 Sanctuary
 entry 09F272 Vault 111
 
+# Only the blocks in front of the gate. The city inside the wall is a world of its own.
 area Diamond City
-outline -28000 -38000 -32500 -31000 -32500 -22500 -26000 -15000 -14000 -14500
-outline -2000 -18000 0 -24000 0 -31000 -4000 -36500 -13000 -37500
-entry 16CA1D North: Hangman's Alley
-entry 02BB12 East: Boston Public Library
-entry 0CFF0D South: Evans Way
-entry 02BB5B West: Chestnut Hillock Reservoir
+outline -18000 -33800 -18500 -27000 -14500 -24800 -9500 -26000 -8500 -30000 -10300 -34000
+entry 14536F South Fens Tower
