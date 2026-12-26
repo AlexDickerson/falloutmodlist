@@ -1,0 +1,239 @@
+plugin	form	name	editor id
+more_clothes_textures.esp	00082B	Default	mod_skin_HighSchoolJacket_00
+more_clothes_textures.esp	00082C	Yellow-Green Letterman Outfit	mod_skin_HighSchoolJacket_01
+more_clothes_textures.esp	00082D	Yellow Letterman Outfit	mod_skin_HighSchoolJacket_02
+more_clothes_textures.esp	00082E	Brown Letterman Outfit	mod_skin_HighSchoolJacket_03
+more_clothes_textures.esp	00082F	Orange Letterman Outfit	mod_skin_HighSchoolJacket_04
+more_clothes_textures.esp	000830	Blue Letterman Outfit	mod_skin_HighSchoolJacket_05
+more_clothes_textures.esp	000831	Olive Letterman Outfit	mod_skin_HighSchoolJacket_06
+more_clothes_textures.esp	00083F	Default	mod_skin_WastelandCommon_0
+more_clothes_textures.esp	000840	Black Shirt	mod_skin_WastelandCommon_1
+more_clothes_textures.esp	00084D	Default	mod_skin_GreaserJacket_00
+more_clothes_textures.esp	00084E	Black Greaser Jacket	mod_skin_GreaserJacket_01
+more_clothes_textures.esp	00084F	Dark Brown Greaser Jacket	mod_skin_GreaserJacket_02
+more_clothes_textures.esp	000850	Brown Greaser Jacket	mod_skin_GreaserJacket_03
+more_clothes_textures.esp	000851	Faded Brown Greaser Jacket	mod_skin_GreaserJacket_04
+more_clothes_textures.esp	000852	Skull Print Greaser Jacket	mod_skin_GreaserJacket_05
+more_clothes_textures.esp	000864	Default	mod_skin_resident4_0
+more_clothes_textures.esp	000865	Dark Grey Suit 1	mod_skin_resident4_1
+more_clothes_textures.esp	000866	Brown Suit 1	mod_skin_resident4_2
+more_clothes_textures.esp	000874	Default	mod_skin_resident7_0
+more_clothes_textures.esp	000875	Brown Padded Jacket	mod_skin_resident7_1
+more_clothes_textures.esp	000876	Olive Padded Jacket	mod_skin_resident7_2
+more_clothes_textures.esp	000877	Tan Padded Jacket	mod_skin_resident7_3
+more_clothes_textures.esp	000878	Green Camo Padded Jacket	mod_skin_resident7_4
+more_clothes_textures.esp	000879	Green Patchwork Padded Jacket	mod_skin_resident7_5
+more_clothes_textures.esp	000881	Olive Drab Fatigues	mod_skin_Fatigues_01
+more_clothes_textures.esp	00089A	Default	mod_skin_FlannelShirt_00
+more_clothes_textures.esp	00089B	Grey Flannel 1	mod_skin_FlannelShirt_01
+more_clothes_textures.esp	00089C	Default	mod_skin_WinterJacket_0
+more_clothes_textures.esp	00089D	Grey Parka	mod_skin_WinterJacket_1
+more_clothes_textures.esp	00089E	Black Parka	mod_skin_WinterJacket_2
+more_clothes_textures.esp	0008A3	Painted Back 1 Greaser Jacket	mod_skin_GreaserJacket_06
+more_clothes_textures.esp	0008A4	Painted Back 2 Greaser Jacket	mod_skin_GreaserJacket_07
+more_clothes_textures.esp	0008C5	Green Tiger Stripe 1 Fatigues	mod_skin_Fatigues_02
+more_clothes_textures.esp	0008C6	Khaki Fatigues	mod_skin_Fatigues_03
+more_clothes_textures.esp	0008C7	Woodland Digital Fatigues	mod_skin_Fatigues_04
+more_clothes_textures.esp	0008D0	Default	mod_skin_Raider_00
+more_clothes_textures.esp	0008DC	Patched Denim Road Leathers 1	mod_skin_Raider_01
+more_clothes_textures.esp	0008DD	Patched Denim Road Leathers 2	mod_skin_Raider_02
+more_clothes_textures.esp	0008DE	Patched Denim Road Leathers 3	mod_skin_Raider_03
+more_clothes_textures.esp	0008DF	Patched Denim Road Leathers 4	mod_skin_Raider_04
+more_clothes_textures.esp	0008E0	Patched Denim Road Leathers 5	mod_skin_Raider_05
+more_clothes_textures.esp	0008E1	Patched Denim Road Leathers 6	mod_skin_Raider_06
+more_clothes_textures.esp	0008E2	Dark Road Leathers 1	mod_skin_Raider_07
+more_clothes_textures.esp	0008EF	Green Camo Fatigues	mod_skin_Fatigues_05
+more_clothes_textures.esp	0008F0	Dark Brown Parka	mod_skin_WinterJacket_3
+more_clothes_textures.esp	0008F1	Tan Parka	mod_skin_WinterJacket_4
+more_clothes_textures.esp	0008FC	Woodland Camo Fatigues	mod_skin_Fatigues_06
+more_clothes_textures.esp	0008FD	Green Tiger Stripe 2 Fatigues	mod_skin_Fatigues_07
+more_clothes_textures.esp	0008FE	Grey Tiger Stripe Fatigues	mod_skin_Fatigues_08
+more_clothes_textures.esp	0008FF	Default	mod_skin_Fatigues_00
+more_clothes_textures.esp	000907	Red Flannel	mod_skin_FlannelShirt_02
+more_clothes_textures.esp	000910	Grey Flannel 2	mod_skin_FlannelShirt_03
+more_clothes_textures.esp	000911	Olive Flannel 1	mod_skin_FlannelShirt_04
+more_clothes_textures.esp	000912	Olive Flannel 2	mod_skin_FlannelShirt_05
+more_clothes_textures.esp	000913	Olive Flannel 3	mod_skin_FlannelShirt_06
+more_clothes_textures.esp	000914	Tan Flannel 2	mod_skin_FlannelShirt_07
+more_clothes_textures.esp	000915	Grey Flannel 3	mod_skin_FlannelShirt_08
+more_clothes_textures.esp	00091F	Default	mod_skin_Athletic_0
+more_clothes_textures.esp	000920	Khaki Fatigues	mod_skin_Athletic_1
+more_clothes_textures.esp	000927	Navy Letterman Outfit	mod_skin_HighSchoolJacket_07
+more_clothes_textures.esp	000937	Default	mod_skin_ArmyCap_0
+more_clothes_textures.esp	000938	Olive Cap	mod_skin_ArmyCap_1
+more_clothes_textures.esp	000939	Camo 1 Cap	mod_skin_ArmyCap_2
+more_clothes_textures.esp	00093A	Camo 2 Cap	mod_skin_ArmyCap_3
+more_clothes_textures.esp	00093B	Camo 3 Cap	mod_skin_ArmyCap_4
+more_clothes_textures.esp	00093C	Camo 4 Cap	mod_skin_ArmyCap_5
+more_clothes_textures.esp	000944	Olive Flannel 4	mod_skin_FlannelShirt_09
+more_clothes_textures.esp	000949	Default	mod_skin_SlickerHat_0
+more_clothes_textures.esp	00094A	Camo Slicker Hat	mod_skin_SlickerHat_1
+more_clothes_textures.esp	000952	Brown Suit 2	mod_skin_resident4_3
+more_clothes_textures.esp	000953	Brown Suit 3	mod_skin_resident4_4
+more_clothes_textures.esp	000954	Brown Suit 4	mod_skin_resident4_5
+more_clothes_textures.esp	000955	Dark Grey Suit 2	mod_skin_resident4_6
+more_clothes_textures.esp	000956	Brown Suit 5	mod_skin_resident4_7
+more_clothes_textures.esp	000957	Brown Suit 6	mod_skin_resident4_8
+more_clothes_textures.esp	000961	Default	mod_skin_resident5_0
+more_clothes_textures.esp	000962	Brown and Olive Outfit	mod_skin_resident5_1
+more_clothes_textures.esp	000967	Brown Patchwork Padded Jacket	mod_skin_resident7_6
+more_clothes_textures.esp	00096A	Blue Shirt	mod_skin_WastelandCommon_2
+more_clothes_textures.esp	0009BB	Dark Camo Fatigues	mod_skin_Athletic_2
+more_clothes_textures.esp	0009BE	Grey Flannel 4	mod_skin_FlannelShirt_10
+more_clothes_textures.esp	0009EA	Default	mod_skin_TShirtGraphic_00
+more_clothes_textures.esp	0009EC	Unstoppables Poster T-Shirt	mod_skin_TShirtGraphic_01
+more_clothes_textures.esp	0009ED	Grognak Cover T-Shirt	mod_skin_TShirtGraphic_02
+more_clothes_textures.esp	0009EE	Unstoppables T-Shirt	mod_skin_TShirtGraphic_03
+more_clothes_textures.esp	0009EF	Anarchy T-Shirt	mod_skin_TShirtGraphic_04
+more_clothes_textures.esp	0009F0	Army T-Shirt	mod_skin_TShirtGraphic_05
+more_clothes_textures.esp	0009F1	Atom T-Shirt	mod_skin_TShirtGraphic_06
+more_clothes_textures.esp	0009F2	Blue Logo T-Shirt	mod_skin_TShirtGraphic_07
+more_clothes_textures.esp	0009F3	Nuka-Cola Cap T-Shirt	mod_skin_TShirtGraphic_08
+more_clothes_textures.esp	0009F5	Skeleton T-Shirt	mod_skin_TShirtGraphic_09
+more_clothes_textures.esp	0009F6	Mass Fusion T-Shirt	mod_skin_TShirtGraphic_10
+more_clothes_textures.esp	0009F7	Mass Fusion Triangle T-Shirt	mod_skin_TShirtGraphic_11
+more_clothes_textures.esp	0009F8	Sunset Sarsaparilla T-Shirt	mod_skin_TShirtGraphic_12
+more_clothes_textures.esp	0009F9	Hubris Comics T-Shirt	mod_skin_TShirtGraphic_13
+more_clothes_textures.esp	0009FA	Awesome Tales T-Shirt	mod_skin_TShirtGraphic_14
+more_clothes_textures.esp	0009FB	Captain Cosmos T-Shirt	mod_skin_TShirtGraphic_15
+more_clothes_textures.esp	0009FC	Small Print T-Shirt	mod_skin_TShirtGraphic_16
+more_clothes_textures.esp	0009FD	The Silver Trio T-Shirt	mod_skin_TShirtGraphic_17
+more_clothes_textures.esp	0009FE	Vault Boy T-Shirt	mod_skin_TShirtGraphic_18
+more_clothes_textures.esp	0009FF	Robots T-Shirt	mod_skin_TShirtGraphic_19
+more_clothes_textures.esp	000A00	Fallout Shelter T-Shirt	mod_skin_TShirtGraphic_20
+more_clothes_textures.esp	000A01	Mona Lisa T-Shirt	mod_skin_TShirtGraphic_21
+more_clothes_textures.esp	000A02	Red Sox T-Shirt	mod_skin_TShirtGraphic_22
+more_clothes_textures.esp	000A03	RobCo T-Shirt	mod_skin_TShirtGraphic_23
+more_clothes_textures.esp	000A04	Nuka-World T-Shirt	mod_skin_TShirtGraphic_24
+more_clothes_textures.esp	000A05	General Atomics T-Shirt	mod_skin_TShirtGraphic_25
+more_clothes_textures.esp	000A06	Mushroom Cloud T-Shirt	mod_skin_TShirtGraphic_26
+more_clothes_textures.esp	000A07	Beantown Brewery T-Shirt	mod_skin_TShirtGraphic_27
+more_clothes_textures.esp	000A08	Vim! T-Shirt	mod_skin_TShirtGraphic_28
+more_clothes_textures.esp	000A09	Super Duper Mart T-Shirt	mod_skin_TShirtGraphic_29
+more_clothes_textures.esp	000A0A	Pin-Up T-Shirt	mod_skin_TShirtGraphic_30
+more_clothes_textures.esp	000A0B	Purple Script T-Shirt	mod_skin_TShirtGraphic_31
+more_clothes_textures.esp	000A0C	Mermaid T-Shirt	mod_skin_TShirtGraphic_32
+more_clothes_textures.esp	000A0D	Sunburst T-Shirt	mod_skin_TShirtGraphic_33
+more_clothes_textures.esp	000A0E	Red Emblem T-Shirt	mod_skin_TShirtGraphic_34
+more_clothes_textures.esp	000A0F	Round Badge T-Shirt	mod_skin_TShirtGraphic_35
+more_clothes_textures.esp	000A10	Levi's T-Shirt	mod_skin_TShirtGraphic_36
+more_clothes_textures.esp	000A11	Galaxy News Radio T-Shirt	mod_skin_TShirtGraphic_37
+more_clothes_textures.esp	000A12	Cowboy T-Shirt	mod_skin_TShirtGraphic_38
+more_clothes_textures.esp	000A13	Diamond City Radio T-Shirt	mod_skin_TShirtGraphic_39
+more_clothes_textures.esp	000A14	Grognak T-Shirt	mod_skin_TShirtGraphic_40
+more_clothes_textures.esp	000A45	Faded Print T-Shirt	mod_skin_TShirtGraphic_41
+more_clothes_textures.esp	000A46	BosCom T-Shirt	mod_skin_TShirtGraphic_42
+more_clothes_textures.esp	000A47	Winged Logo T-Shirt	mod_skin_TShirtGraphic_43
+more_clothes_textures.esp	000A48	Purple Monster T-Shirt	mod_skin_TShirtGraphic_44
+more_clothes_textures.esp	000A58	Guadalupe T-Shirt	mod_skin_TShirtExclusive_05
+more_clothes_textures.esp	000A5E	Dark Road Leathers 2	mod_skin_Raider_08
+more_clothes_textures.esp	000AA3	Brown Shirt	mod_skin_MercenaryFlannel_1
+more_clothes_textures.esp	000AA5	Khaki Shirt	mod_skin_MercenaryFlannel_2
+more_clothes_textures.esp	000AA6	Olive Shirt	mod_skin_MercenaryFlannel_3
+more_clothes_textures.esp	000AA7	Black Shirt	mod_skin_MercenaryFlannel_4
+more_clothes_textures.esp	000AC0	Brown Flannel 3	mod_skin_FlannelShirt_11
+more_clothes_textures.esp	001288	Bandolier T-Shirt	mod_skin_TShirtExclusive_21
+more_clothes_textures.esp	0012A7	Arid Camo Fatigues	mod_skin_Fatigues_09
+more_clothes_textures.esp	0012A8	Tan and Green Camo Fatigues	mod_skin_Fatigues_10
+more_clothes_textures.esp	0012AF	Olive Flannel 5	mod_skin_FlannelShirt_12
+more_clothes_textures.esp	0012B0	Brown Flannel 4	mod_skin_FlannelShirt_13
+more_clothes_textures.esp	0012B4	Green Parka	mod_skin_WinterJacket_5
+more_clothes_textures.esp	0012B9	Snake Print Greaser Jacket	mod_skin_GreaserJacket_08
+more_clothes_textures.esp	0012BA	Ace Print Greaser Jacket	mod_skin_GreaserJacket_09
+more_clothes_textures.esp	0012BB	Gold Print Greaser Jacket	mod_skin_GreaserJacket_10
+more_clothes_textures.esp	0012EF	Default	mod_skin_TankTop_0
+more_clothes_textures.esp	0012F0	Black Tank Top	mod_skin_TankTop_1
+more_clothes_textures.esp	001319	Green Flannel 2	mod_skin_FlannelShirt_14
+more_clothes_textures.esp	00131A	Dark Grey Flannel 2	mod_skin_FlannelShirt_15
+more_clothes_textures.esp	00131B	Blue Flannel 3	mod_skin_FlannelShirt_16
+more_clothes_textures.esp	00131C	Grey Flannel 5	mod_skin_FlannelShirt_17
+more_clothes_textures.esp	00131D	Brown Flannel 5	mod_skin_FlannelShirt_18
+more_clothes_textures.esp	001328	Blue Flannel 1	mod_skin_FlannelBasic_03
+more_clothes_textures.esp	001329	Teal Flannel	mod_skin_FlannelBasic_04
+more_clothes_textures.esp	001334	Olive Flannel 6	mod_skin_FlannelShirt_19
+more_clothes_textures.esp	001335	Olive Flannel 7	mod_skin_FlannelShirt_20
+more_clothes_textures.esp	001336	Dark Grey Flannel 3	mod_skin_FlannelShirt_21
+more_clothes_textures.esp	001337	Green Flannel 1	mod_skin_FlannelBasic_01
+more_clothes_textures.esp	001338	Tan Flannel 1	mod_skin_FlannelBasic_02
+more_clothes_textures.esp	00133F	White Parka	mod_skin_WinterJacket_6
+more_clothes_textures.esp	00134A	Tan T-Shirt	mod_skin_MercenaryTShirt_1
+more_clothes_textures.esp	00134B	Green T-Shirt	mod_skin_MercenaryTShirt_2
+more_clothes_textures.esp	001351	Grey Camo Shirt	mod_skin_MercenaryFlannel_5
+more_clothes_textures.esp	001352	Green Camo Shirt	mod_skin_MercenaryFlannel_6
+more_clothes_textures.esp	001355	Worn Green Camo Shirt	mod_skin_MercenaryFlannel_7
+more_clothes_textures.esp	00136D	Blue Denim Jacket	mod_skin_DenimJacket_1
+more_clothes_textures.esp	00136E	Black Denim Jacket	mod_skin_DenimJacket_2
+more_clothes_textures.esp	001378	Dark Road Leathers 3	mod_skin_Raider_09
+more_clothes_textures.esp	001379	Dark Road Leathers 4	mod_skin_Raider_10
+more_clothes_textures.esp	00137A	Dark Road Leathers 5	mod_skin_Raider_11
+more_clothes_textures.esp	00137B	Dark Road Leathers 6	mod_skin_Raider_12
+more_clothes_textures.esp	00137C	Dark Road Leathers 7	mod_skin_Raider_13
+more_clothes_textures.esp	001397	Burger T-Shirt	mod_skin_TShirtGraphic_45
+more_clothes_textures.esp	001398	Wilson Atomatoys T-Shirt	mod_skin_TShirtGraphic_46
+more_clothes_textures.esp	001399	Red Seal T-Shirt	mod_skin_TShirtGraphic_47
+more_clothes_textures.esp	00139A	Mama Dolce's T-Shirt	mod_skin_TShirtGraphic_48
+more_clothes_textures.esp	00139B	Boston Baseball T-Shirt	mod_skin_TShirtGraphic_49
+more_clothes_textures.esp	00139C	Tattoo Print T-Shirt	mod_skin_TShirtGraphic_50
+more_clothes_textures.esp	0013AC	Blue and White Varsity Jacket	mod_skin_HighSchoolJacketCustom_01
+more_clothes_textures.esp	0013AD	Brown and White Varsity Jacket	mod_skin_HighSchoolJacketCustom_02
+more_clothes_textures.esp	0013AE	Green and White Varsity Jacket	mod_skin_HighSchoolJacketCustom_03
+more_clothes_textures.esp	0013AF	Red and White Varsity Jacket	mod_skin_HighSchoolJacketCustom_04
+more_clothes_textures.esp	0013B0	Purple and White Varsity Jacket	mod_skin_HighSchoolJacketCustom_05
+more_clothes_textures.esp	0013B1	Blue and Black Varsity Jacket	mod_skin_HighSchoolJacketCustom_06
+more_clothes_textures.esp	0013B2	Brown and Black Varsity Jacket	mod_skin_HighSchoolJacketCustom_07
+more_clothes_textures.esp	0013B3	Green and Black Varsity Jacket	mod_skin_HighSchoolJacketCustom_08
+more_clothes_textures.esp	0013B4	Red and Black Varsity Jacket	mod_skin_HighSchoolJacketCustom_09
+more_clothes_textures.esp	0013B5	Purple and Black Varsity Jacket	mod_skin_HighSchoolJacketCustom_10
+more_clothes_textures.esp	0013B6	Pink Varsity Jacket	mod_skin_HighSchoolJacketCustom_11
+more_clothes_textures.esp	0013B7	Light Blue Varsity Jacket	mod_skin_HighSchoolJacketCustom_12
+more_clothes_textures.esp	0013B8	Tan Varsity Jacket	mod_skin_HighSchoolJacketCustom_13
+more_clothes_textures.esp	0013D4	Blue Jeans	mod_skin_TShirtJeans_01
+more_clothes_textures.esp	0013D5	Black Jeans	mod_skin_TShirtJeans_02
+more_clothes_textures.esp	0013DC	Camo Letterman Outfit	mod_skin_HighSchoolJacket_08
+more_clothes_textures.esp	0013DF	Default	mod_skin_TShirtBasic_0
+more_clothes_textures.esp	0013E0	Black T-Shirt	mod_skin_TShirtBasic_a
+more_clothes_textures.esp	0013E1	Grey T-Shirt	mod_skin_TShirtBasic_b
+more_clothes_textures.esp	0013E2	Red T-Shirt	mod_skin_TShirtBasic_c
+more_clothes_textures.esp	0013E3	Brown T-Shirt	mod_skin_TShirtBasic_d
+more_clothes_textures.esp	0013E4	Blue T-Shirt	mod_skin_TShirtBasic_e
+more_clothes_textures.esp	0013E5	Green T-Shirt	mod_skin_TShirtBasic_f
+more_clothes_textures.esp	0013E6	Yellow T-Shirt	mod_skin_TShirtBasic_g
+more_clothes_textures.esp	0013E7	Dark Grey T-Shirt	mod_skin_TShirtBasic_h
+more_clothes_textures.esp	0013FD	Unstoppables Alien T-Shirt	mod_skin_TShirtGraphic_51
+more_clothes_textures.esp	0013FE	Zetan T-Shirt	mod_skin_TShirtGraphic_52
+more_clothes_textures.esp	001410	Black Track Jacket 1	mod_skin_SportsJacket_01
+more_clothes_textures.esp	001411	Black Track Jacket 2	mod_skin_SportsJacket_02
+more_clothes_textures.esp	001412	Black Track Jacket 3	mod_skin_SportsJacket_03
+more_clothes_textures.esp	001413	Black Track Jacket 4	mod_skin_SportsJacket_04
+more_clothes_textures.esp	001414	Black Track Jacket 5	mod_skin_SportsJacket_05
+more_clothes_textures.esp	001415	Black Track Jacket 6	mod_skin_SportsJacket_06
+more_clothes_textures.esp	001416	Blue Track Jacket	mod_skin_SportsJacket_07
+more_clothes_textures.esp	001417	Purple Track Jacket	mod_skin_SportsJacket_08
+more_clothes_textures.esp	001418	Green Track Jacket	mod_skin_SportsJacket_09
+more_clothes_textures.esp	001419	Red Track Jacket	mod_skin_SportsJacket_10
+more_clothes_textures.esp	00141A	Grey Track Jacket	mod_skin_SportsJacket_11
+more_clothes_textures.esp	00141B	Tan Track Jacket	mod_skin_SportsJacket_12
+more_clothes_textures.esp	00142A	Cop Shirt	mod_skin_FlannelBasic_CopShirt
+more_clothes_textures.esp	00142B	Sheriff Shirt	mod_skin_FlannelBasic_SheriffShirt
+more_clothes_textures.esp	001468	Blue Pants	mod_skin_WandererJacket_1
+more_clothes_textures.esp	001469	Grey Pants	mod_skin_WandererJacket_2
+more_clothes_textures.esp	00146A	Red Plaid Pants	mod_skin_WandererJacket_3
+more_clothes_textures.esp	001476	Default	mod_skin_LightJacket_0
+more_clothes_textures.esp	001477	Grey Light Jacket	mod_skin_LightJacket_1
+more_clothes_textures.esp	001478	Green Light Jacket	mod_skin_LightJacket_2
+more_clothes_textures.esp	001479	Brown Light Jacket	mod_skin_LightJacket_3
+more_clothes_textures.esp	00147A	Red Light Jacket	mod_skin_LightJacket_4
+more_clothes_textures.esp	00148D	Robot Arm T-Shirt	mod_skin_TShirtGraphic_53
+more_clothes_textures.esp	00148E	Ace of Spades Pin-Up T-Shirt	mod_skin_TShirtGraphic_54
+more_clothes_textures.esp	00149D	Default	mod_skin_FlannelBasic_00
+more_clothes_textures.esp	00149E	Dark Grey Flannel 1	mod_skin_FlannelBasic_05
+more_clothes_textures.esp	00149F	Blue Flannel 2	mod_skin_FlannelBasic_06
+more_clothes_textures.esp	0014AC	Camo T-Shirt	mod_skin_MercenaryTShirt_3
+more_clothes_textures.esp	0014AD	Black T-Shirt	mod_skin_MercenaryTShirt_4
+more_clothes_textures.esp	0014AE	Black and Camo T-Shirt	mod_skin_MercenaryTShirt_5
+more_clothes_textures.esp	0014AF	Olive and Camo T-Shirt	mod_skin_MercenaryTShirt_6
+more_clothes_textures.esp	0014B7	Brown Shirt	mod_skin_WastelandCommon_3
+more_clothes_textures.esp	0014B8	Tan Shirt	mod_skin_WastelandCommon_4
+more_clothes_textures.esp	0014B9	Blue and Camo Shirt	mod_skin_WastelandCommon_5
+more_clothes_textures.esp	0014C1	Blue Jeans	mod_skin_LightJacketJeans_01
+more_clothes_textures.esp	0014C2	Black Jeans	mod_skin_LightJacketJeans_02

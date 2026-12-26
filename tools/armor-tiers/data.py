@@ -3,7 +3,7 @@ import sys,os,struct,re,collections
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'outfits'))
 import esp
 from esp import subs
-OWN={'ironmanarmortiers.esp'}
+OWN=set(os.environ.get('SKIP','ironmanarmortiers.esp').lower().split(','))
 P=os.environ['PLUGINS']      # folder with every active plugin, plugins.txt and strings/*_en.strings
 ps,miss=esp.load_order(None,P,None,skip=OWN,copy=P)
 print('plugins',len(ps),'missing',miss,file=sys.stderr)
