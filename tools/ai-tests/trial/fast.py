@@ -2,7 +2,8 @@
 
 python fast.py <claim id of a --pc claim> <settings.json> <empty results folder> <mode> [<mode> ...]
 
-A mode is copies, then letters: f fixed step and no frame cap, u world not drawn, p each copy pinned to its own cores.
+A mode is copies, then letters: f fixed step and no frame cap, u world not drawn, p each copy pinned to its own cores,
+l lowest graphics (low_ini in settings.json: {file: {section: {key: value}}}).
 So 1 is what tests do today, 4fu is four fast copies. settings.json: own_lists (a clone's tools/game-slots with own_list.py),
 slots (the live slot tool), python, usvfs, base, game, plan, add_fast and add_normal (folders laid over the
 installed mods in the modes with and without f). No live file is changed: each copy gets its own list.
@@ -157,7 +158,7 @@ def main():
         out = Path(sys.argv[3]) / mode
         out.mkdir(parents=True)
         (out / "spec.json").write_text(json.dumps({"base": S["base"], "game": S["game"], "profile": "AI Tests", "usvfs": S["usvfs"],
-                                                  "changes": {"add": S["add_fast" if "f" in mode else "add_normal"]}}))
+                                                  "changes": {"add": S["add_fast" if "f" in mode else "add_normal"], **({"ini": S["low_ini"]} if "l" in mode else {})}}))
         plans = out / "plans"
         plans.mkdir()
         for n in range(1, copies + 1):
