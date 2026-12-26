@@ -181,8 +181,8 @@ namespace Bench
 				const auto weapon = current.item ? current.item->object->As<RE::TESObjectWEAP>() : nullptr;
 				modList = Each(Member(mods, "entryList"), [&](const Value& a_mod, std::uint32_t a_index) {
 					const auto mod = a_index < menu->modChoiceArray.size() ? menu->modChoiceArray[a_index].mod : nullptr;
-					return std::format("\"name\":{},\"about\":{},\"fitted\":{},\"loose\":{},\"can\":{},\"tagged\":{},\"changes\":[{}],\"perks\":[{}]",
-						JsonText(Text(a_mod, "text")), JsonText(Text(a_mod, "description")), Flag(a_mod, "equipState"), Flag(a_mod, "hasLooseMod"),
+					return std::format("\"id\":{},\"name\":{},\"about\":{},\"fitted\":{},\"loose\":{},\"can\":{},\"tagged\":{},\"changes\":[{}],\"perks\":[{}]",
+						mod ? mod->GetFormID() : 0, JsonText(Text(a_mod, "text")), JsonText(Text(a_mod, "description")), Flag(a_mod, "equipState"), Flag(a_mod, "hasLooseMod"),
 						Flag(a_mod, "hasRequired"), Flag(a_mod, "modTaggedForSearch"),
 						weapon && mod ? Attachments::Changes(*weapon, *current.item, current.stackID, *mod) : "",
 						Each(Member(a_mod, "perkData"), [](const Value& a_perk, std::uint32_t) {
@@ -210,6 +210,10 @@ namespace Bench
 				"{{\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}]}}",
 				color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21), gunList, Selected(guns),
 				gun.empty() ? "null" : "{" + gun + "}", changed.empty() ? "null" : "{" + changed + "}", slotList, Selected(slots), modList, Selected(mods), needs);
+			if (static std::string last; last != json) {
+				REX::INFO("bench: sent {}", json);
+				last = json;
+			}
 			prisma->InteropCall(view, "showBench", json.c_str());
 		}
 
