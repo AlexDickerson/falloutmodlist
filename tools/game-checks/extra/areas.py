@@ -19,7 +19,8 @@ CLEAR = "Fallout4.esm", "02B52A"
 # land hides them least. The same places as tools/areas/before.json, which shows them without the plugin.
 VIEWS = {"road": (-72474, 84489, 7530, 144, False), "hill": (-90612, 89716, 9110, 140, False),
          "above-street": (-80768, 88175, 9150, 143, True), "above-hill": (-90612, 89716, 10500, 140, True)}
-ROAD = (-75090, 82362, 7510, 151)       # 700 units inside the edge, facing out
+# Open ground 300 units inside the edge, facing out. A bush or a rock can still be in the way, so there are three.
+WAYS_OUT = (-91441, 97205, 7830, 349), (-80457, 81296, 7235, 188), (-96200, 92250, 7850, 270)
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
 swap = {"steps": 3, "door": True}
 
@@ -89,6 +90,9 @@ def wait_for(game, pattern, since, seconds):
 
 
 def go(game, cell):
+    """Works from anywhere, so these checks don't need the clear spot in the test room."""
+    if len(said(game, "travel map opened")) > len(said(game, "travel map closed")):
+        key(game, ESCAPE)       # an earlier check stopped halfway
     since = length(game)
     game.run("tgm", f"coc {cell}")
     if not wait_for(game, r"the player is in Sanctuary", since, 90):
@@ -102,21 +106,23 @@ def stand(game, place, floating=False):
     game.run("tcl", f"player.setpos x {x}", f"player.setpos y {y}", f"player.setpos z {z}", *([] if floating else ["tcl"]), "player.setangle x 0", f"player.setangle z {heading}", "!wait 5")
 
 
-def walk_out(game, since):
-    """Walks ahead from ROAD until the travel map opens, in a few goes, because one can fall short. Says where the player got
-    to if it doesn't open, to tell a player who didn't move from an edge that the plugin didn't notice."""
+def walk_out(game):
+    """Walks over the edge until the travel map opens. Says where the player got to if it never does, to tell a player who was
+    stopped from an edge that the plugin didn't notice."""
     got = []
-    for _ in range(4):
+    for spot in WAYS_OUT:
+        stand(game, spot)
+        since = length(game)
         if swap["steps"]:
             game.run(f"!press Forward {swap['steps']}")
         if wait_for(game, "travel map opened", since, 8):
             return None
         place = game.state()["place"]
-        got.append(f"{place[0]:.0f} {place[1]:.0f}")
-    return f"from {ROAD[0]} {ROAD[1]} the player got to " + ", then ".join(got)
+        got.append(f"{spot[0]} {spot[1]} to {place[0]:.0f} {place[1]:.0f}")
+    return "the player got from " + ", then from ".join(got)
 
 
-@check("areas-view", group="areas", left="Whether the view out of Sanctuary looks like open country.")
+@check("areas-view", group="areas", controls=False, left="Whether the view out of Sanctuary looks like open country.")
 def view(game, kit):
     go(game, "SanctuaryExt")
     game.run("tm")
@@ -128,19 +134,17 @@ def view(game, kit):
                 game.run("tcl")
     finally:
         game.run("tm")
-    found = said(game, r"(\d+) of (\d+) blocks of distant objects are hidden")
+    found = said(game, r"(\d+) of (\d+) distant shapes are hidden")
     if not found or int(found[-1][0]) == 0:
         raise Wrong("Nothing in the distance was hidden.")
-    return f"{found[-1][0]} of {found[-1][1]} blocks of distant objects are hidden."
+    return f"{found[-1][0]} of {found[-1][1]} distant shapes are hidden."
 
 
-@check("areas-travel", group="areas", fault=no_steps, last=True, left="Whether the travel map looks right.")
+@check("areas-travel", group="areas", controls=False, fault=no_steps, last=True, left="Whether the travel map looks right.")
 def travel(game, kit):
-    if not said(game, "the player is in Sanctuary"):
-        go(game, "SanctuaryExt")
-    stand(game, ROAD)
+    go(game, "SanctuaryExt")
     since = length(game)
-    if short := walk_out(game, since):
+    if short := walk_out(game):
         raise Wrong(f"Walking over the edge didn't open the travel map: {short}.")
     time.sleep(2)
     picture(game, "travel-map")
@@ -148,9 +152,8 @@ def travel(game, kit):
     if not wait_for(game, "travel map closed", since, 5):
         raise Wrong("Escape didn't close the travel map.")
     back = game.state()["place"]
-    stand(game, ROAD)
     since = length(game)
-    if short := walk_out(game, since):
+    if short := walk_out(game):
         raise Wrong(f"The travel map opened only once: {short}.")
     time.sleep(2)
     key(game, ENTER)
@@ -167,13 +170,12 @@ def travel(game, kit):
     return f"The edge opens the map and puts the player back at {back[0]:.0f} {back[1]:.0f}. Arrived at {game.state()['place']}, {arrived}, it is now {hour:.1f}."
 
 
-@check("areas-place", group="areas", fault=no_door, last=True)
+@check("areas-place", group="areas", controls=False, fault=no_door, last=True)
 def place(game, kit):
     """To the stand-in for a skyscraper scene, and out through its door."""
     go(game, "SanctuaryExt")
-    stand(game, ROAD)
     since = length(game)
-    if short := walk_out(game, since):
+    if short := walk_out(game):
         raise CantTell(f"Walking over the edge didn't open the travel map: {short}.")
     time.sleep(2)
     key(game, DOWN)     # Diamond City has one entry, the place comes after it

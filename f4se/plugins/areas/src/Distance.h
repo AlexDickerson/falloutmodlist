@@ -9,7 +9,7 @@
 namespace Distance
 {
 	// Call it again and again while the player is in the area: the game loads and swaps blocks as the player moves.
-	void Hide(const Outline::Area& a_area);
+	void Hide(const Outline::Area& a_area, bool a_keepTrees);
 
 	// Shows again what Hide has hidden.
 	void ShowAll();

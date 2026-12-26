@@ -6,7 +6,7 @@ namespace Distance
 {
 	namespace
 	{
-		// Only compared, never followed: the game may have deleted a block since.
+		// Only compared, never followed: the game may have deleted a shape since.
 		std::unordered_set<const RE::NiAVObject*> hidden;
 		std::size_t                               logged{ 0 };
 		bool                                      described{ false };
@@ -37,23 +37,37 @@ namespace Distance
 			});
 		}
 
-		// Trees may be in shapes of their own. If so, buildings could be hidden without them.
-		void DescribeShapes(RE::NiAVObject& a_object)
+		template <class F>
+		void ForEachShape(RE::NiAVObject& a_object, F a_visit)
 		{
 			if (const auto shape = a_object.IsGeometry()) {
-				const auto  shader = shape->properties[1].get();
-				const char* kind = shader && shader->GetRTTI() ? shader->GetRTTI()->GetName() : "none";
-				const char* texture = "";
-				if (std::string_view{ kind } == "BSLightingShaderProperty") {
-					const auto material = static_cast<RE::BSLightingShaderMaterialBase*>(static_cast<RE::BSShaderProperty*>(shader)->material);
-					const auto diffuse = material ? material->diffuseTexture.get() : nullptr;
-					texture = diffuse && diffuse->name.c_str() ? diffuse->name.c_str() : "";
-				}
-				const auto triangles = shape->IsTriShape() ? shape->IsTriShape()->numTriangles : 0;
-				REX::INFO("  shape \"{}\": {} triangles, {} alpha, {} {}", shape->name.c_str() ? shape->name.c_str() : "", triangles, shape->GetAlphaProperty() ? "with" : "no", kind, texture);
+				a_visit(*shape);
 			} else if (const auto node = a_object.IsNode()) {
-				ForEachChild(*node, DescribeShapes);
+				ForEachChild(*node, [&](RE::NiAVObject& a_child) { ForEachShape(a_child, a_visit); });
 			}
+		}
+
+		std::string_view Texture(const RE::BSGeometry& a_shape)
+		{
+			const auto shader = a_shape.properties[1].get();
+			const auto rtti = shader ? shader->GetRTTI() : nullptr;
+			if (!rtti || std::string_view{ rtti->GetName() } != "BSLightingShaderProperty") {
+				return {};
+			}
+			const auto material = static_cast<const RE::BSLightingShaderMaterialBase*>(static_cast<const RE::BSShaderProperty*>(shader)->material);
+			const auto diffuse = material ? material->diffuseTexture.get() : nullptr;
+			return diffuse && diffuse->name.c_str() ? std::string_view{ diffuse->name.c_str() } : std::string_view{};
+		}
+
+		// Trees and buildings share one texture, but leaves need transparency and walls don't. Fences and masts are taken for trees.
+		// Trunks can have a texture of their own.
+		bool IsTree(const RE::BSGeometry& a_shape)
+		{
+			if (a_shape.GetAlphaProperty()) {
+				return true;
+			}
+			constexpr std::string_view TREES{ "trees" };
+			return !std::ranges::search(Texture(a_shape), TREES, {}, [](char a_c) { return a_c >= 'A' && a_c <= 'Z' ? static_cast<char>(a_c + 32) : a_c; }).empty();
 		}
 
 		// Once a game, because how the game arranges its blocks is only known from outside.
@@ -73,36 +87,36 @@ namespace Distance
 					const auto& place = a_block.world.translate;
 					REX::INFO("block {} \"{}\": at {:.0f} {:.0f}, bound {:.0f} {:.0f} {:.0f} radius {:.0f}, {} children, culled {}", count, a_block.name.c_str() ? a_block.name.c_str() : "",
 						place.x, place.y, bound.center.x, bound.center.y, bound.center.z, bound.fRadius, node ? node->children.size() : 0, a_block.GetAppCulled());
-					if (count <= 6) {
-						DescribeShapes(a_block);
-					}
 				}
 			});
 			REX::INFO("{} blocks of distant objects", count);
 		}
 	}
 
-	void Hide(const Outline::Area& a_area)
+	void Hide(const Outline::Area& a_area, bool a_keepTrees)
 	{
 		Describe();
 		std::unordered_set<const RE::NiAVObject*> now;
 		std::size_t                               all = 0;
 		ForEachBlock([&](RE::NiAVObject& a_block) {
-			++all;
 			const auto& bound = a_block.worldBound;
 			const bool  far = bound.fRadius > 0.0f && a_area.DistanceOutside({ bound.center.x, bound.center.y }) > a_area.hide;
-			const bool  mine = hidden.contains(&a_block);
-			if (far && (mine || !a_block.GetAppCulled())) {
-				a_block.SetAppCulled(true);
-				now.insert(&a_block);
-			} else if (!far && mine) {
-				a_block.SetAppCulled(false);
-			}
+			ForEachShape(a_block, [&](RE::BSGeometry& a_shape) {
+				++all;
+				const bool hide = far && !(a_keepTrees && IsTree(a_shape));
+				const bool mine = hidden.contains(&a_shape);
+				if (hide && (mine || !a_shape.GetAppCulled())) {
+					a_shape.SetAppCulled(true);
+					now.insert(&a_shape);
+				} else if (!hide && mine) {
+					a_shape.SetAppCulled(false);
+				}
+			});
 		});
 		hidden = std::move(now);
 		if (hidden.size() != logged) {
 			logged = hidden.size();
-			REX::INFO("{} of {} blocks of distant objects are hidden", logged, all);
+			REX::INFO("{} of {} distant shapes are hidden", logged, all);
 		}
 	}
 
@@ -112,9 +126,11 @@ namespace Distance
 			return;
 		}
 		ForEachBlock([](RE::NiAVObject& a_block) {
-			if (hidden.contains(&a_block)) {
-				a_block.SetAppCulled(false);
-			}
+			ForEachShape(a_block, [](RE::BSGeometry& a_shape) {
+				if (hidden.contains(&a_shape)) {
+					a_shape.SetAppCulled(false);
+				}
+			});
 		});
 		hidden.clear();
 		logged = 0;

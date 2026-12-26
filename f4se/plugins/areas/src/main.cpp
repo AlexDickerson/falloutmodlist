@@ -24,6 +24,7 @@ namespace
 	// Settings
 	bool  stopAtEdge{ true };
 	bool  hideDistance{ true };
+	bool  keepTrees{ true };
 	float mapScale{ 20.0f };
 	float kmPerHour{ 4.0f };
 
@@ -333,7 +334,7 @@ namespace
 					hasSafe = true;
 				}
 				if (hideDistance && current->hide >= 0.0f) {
-					Distance::Hide(*current);
+					Distance::Hide(*current, keepTrees);
 				} else {
 					Distance::ShowAll();
 				}
@@ -362,9 +363,10 @@ namespace
 		};
 		stopAtEdge = read("bStopAtEdge", 1) != 0;
 		hideDistance = read("bHideDistance", 1) != 0;
+		keepTrees = read("bKeepTrees", 1) != 0;
 		mapScale = static_cast<float>(std::clamp(read("iMapScale", 20), 1, 1000));
 		kmPerHour = static_cast<float>(std::clamp(read("iKmPerHour", 4), 1, 100));
-		REX::INFO("edges {}, distant objects {}, the map stands for a land {} times as large, {} km an hour", stopAtEdge ? "on" : "off", hideDistance ? "hidden" : "shown", mapScale, kmPerHour);
+		REX::INFO("edges {}, distant objects {}, distant trees {}, the map stands for a land {} times as large, {} km an hour", stopAtEdge ? "on" : "off", hideDistance ? "hidden" : "shown", keepTrees ? "kept" : "hidden too", mapScale, kmPerHour);
 	}
 
 	void LoadAreas()
