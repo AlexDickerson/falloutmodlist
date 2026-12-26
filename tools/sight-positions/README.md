@@ -1,6 +1,6 @@
 # Sight positions (IronManSights.esp)
 
-Moves the camera behind 215 sight parts, so that the sight sits on the aiming line and as far from the eye as in the base game. It also sets the zoom of 30 long guns' open sights to 1.1, like the Modern Warfare II M4A1. No model or animation changes. Light plugin, overrides only.
+Moves the camera behind about 300 sight parts, so that the sight sits on the aiming line and as far from the eye as in the base game. It also sets the zoom of 30 long guns' open sights to 1.1, like the Modern Warfare II M4A1. No model or animation changes. Light plugin, overrides only.
 
 - `moves.tsv`: how far each part moves the camera, in game units (1.43 cm). x = right, y = forward (the gun looks closer), z = up (the sight looks lower). `zoom` (property 49) replaces the part's own zoom; empty leaves it alone.
 - `zooms.tsv`: the same for guns whose open sights are part of the gun. Their zoom is in the gun's zoom record, which every sight without a zoom of its own also uses.
@@ -8,6 +8,9 @@ Moves the camera behind 215 sight parts, so that the sight sits on the aiming li
 
 ## Standard
 Average eye-to-sight distance in the base game: long guns 16.5 cm (open sights) and 18.9 cm (reflex), handguns 37.6 cm and 45 cm. Only sights outside the base game's own range are moved. Handguns move back 8 units at most, because the arms move with the gun.
+
+## Ring sights
+Alex wants the opening around the front sight to look as big as on the Modern Warfare II M4A1: 5.9% of the screen's height, at 1.1x zoom. So a gun with a ring for a rear sight gets the distance that makes its own ring that big, instead of the average above. Anything from 5.0% to 6.9% is left alone. The eye stays 9 cm away at least; rings still too small there get up to 1.3x zoom. Left out: the Combat Rifle family (its ring sits above the aiming line and the part is shared), the SPAS-12, the Missile Launcher and dakmac's twin in mac10.esp (no part to carry the move).
 
 ## Traps
 - An offset can be "set" or "added" on a part. A set value replaces the gun's own, so the move is added to that value instead of a second property.
