@@ -1,0 +1,79 @@
+"""The suits. Pieces and looks are editor IDs, as in tools/outfits/outfits.txt.
+
+base     pieces that every version of the suit has
+limbs    zone: the armor piece it can wear
+sizes    name: look. * becomes Torso, Arm or Leg. The class (light, medium, heavy) comes from IronManArmorTiers.esp.
+paints   name: look, or a list of (material, replacement). None is the armor's own color. "Torso/Name" is only for the torso.
+palette  the materials that a paint colors when it is only a position on the armor's color palette
+styles   attach point name: (armor piece, {name: (look, attach points that it brings)}). The first one is the default.
+coats    attach point name: {name: look}. Paints for the whole suit; the first one is the default.
+extras   attach point name: {option: gear line of outfits.txt}. "None" is added and is the default.
+"""
+WHITE = [("armor\\leather\\Torso.BGSM", "IronManSuits\\LeatherTorsoWhite.BGSM"),
+         ("armor\\leather\\TorsoMetalPieces.BGSM", "IronManSuits\\LeatherMetalWhite.BGSM"),
+         ("armor\\leather\\TorsoStuds.BGSM", "IronManSuits\\LeatherStudsWhite.BGSM")]
+
+METAL, COMBAT = "mod_armor_Metal_*_", "mod_armor_Combat_*_"
+
+
+def limbs(family):
+    return {"Torso": f"{family}_Torso", "Left Arm": f"{family}_ArmLeft", "Right Arm": f"{family}_ArmRight", "Left Leg": f"{family}_LegLeft", "Right Leg": f"{family}_LegRight"}
+
+
+SUITS = {
+    "Leather Armor": dict(
+        base=["Armor_Raider_Underarmor"],
+        limbs=limbs("Armor_Leather"),
+        sizes={"Light": "mod_armor_Leather_*_Size_A", "Medium": "mod_armor_Leather_*_Size_B", "Heavy": "mod_armor_Leather_*_Size_C"},
+        paints={"Brown": None, "Shadowed": "mod_armor_Leather_*_Material_3B", "White": WHITE},
+        extras={}),
+    "Metal Armor": dict(
+        base=["Armor_Raider_Underarmor"],
+        limbs=limbs("Armor_Metal"),
+        sizes={"Light": METAL + "Size_A", "Medium": METAL + "Size_B", "Heavy": METAL + "Size_C"},
+        paints={"Standard": None, "Painted": METAL + "Material_1", "Enameled": METAL + "Material_2", "Shadowed": METAL + "Material_2B",
+                "Alloyed": METAL + "Material_3", "Polished": METAL + "Material_4"},
+        extras={}),
+    "Combat Armor": dict(
+        base=["ClothesFatiguesPreWar"],
+        limbs=limbs("Armor_Combat"),
+        sizes={"Light": COMBAT + "Size_A", "Medium": COMBAT + "Size_B", "Heavy": COMBAT + "Size_C"},
+        paints={"Standard": COMBAT + "Material_0", "Reinforced": COMBAT + "Material_1", "Shadowed": COMBAT + "Material_1B",
+                "Fiberglass": COMBAT + "Material_2", "Polymer": COMBAT + "Material_3", "Torso/BoS Markings": COMBAT + "Material_0B"},
+        palette=["armor\\combat\\CombatArmor_Torso.BGSM", "armor\\combat\\CombatArmor_Arm.BGSM", "armor\\combat\\CombatArmor_Leg.BGSM",
+                 "armor\\combat\\ChestDecalStar.BGSM"],
+        extras={}),
+    "BoS Recon Armor": dict(
+        base=["CROSSArmor_Bos_Gloves"],
+        limbs={}, sizes={}, paints={},
+        styles={"Coat": ("CROSSArmor_Bos_LongCoat", {
+                    "Full Overcoat": ("CROSSomod_Bos_Longcoat_AddonIndex_4", ["Coat Belt", "Armband"]),
+                    "Short Coat": ("CROSSomod_Bos_Longcoat_AddonIndex_3", ["Coat Belt", "Armband"]),
+                    "Long Vest": ("CROSSomod_Bos_Longcoat_AddonIndex_2", ["Coat Belt"]),
+                    "Short Vest": ("CROSSomod_Bos_Longcoat_AddonIndex_1", ["Coat Belt"]),
+                    "No Coat": (None, [])}),
+                "Undershirt": ("CROSSArmor_Bos_Outfit", {
+                    "T-Shirt": ("CROSSomod_Bos_Outfit_AddonIndex_1", []),
+                    "No T-Shirt": ("CROSSomod_Bos_Outfit_AddonIndex_2", [])})},
+        coats={"Color": {"Standard": "CROSSomod_Bos_Material_Standard", "Officer": "CROSSomod_Bos_Material_Officer"}},
+        extras={"Belt": {"Belt": "bos_belt", "Belt with Pouches": "bos_pouches"}, "Radio": {"Radio": "bos_radio"},
+                "Coat Belt": {"Coat Belt": "bos_coatbelt"}, "Armband": {"Armband": "bos_armband"}}),
+    "IEX Expedition Suit": dict(
+        base=["CROSSArmo_ret_gloves01"],
+        limbs={}, sizes={}, paints={},
+        styles={"Jacket": ("CROSSArmo_ret_outfit01", {
+                    "Closed Jacket": ("CROSSomod_Outfit_AddonIndex_1", []),
+                    "Kellogg": ("CROSSomod_Outfit_AddonIndex_2", []),
+                    "Open Jacket": ("CROSSomod_Outfit_AddonIndex_3", ["T-Shirt"]),
+                    "No Jacket": ("CROSSomod_Outfit_AddonIndex_4", ["T-Shirt"]),
+                    "Loose Open Jacket": ("CROSSomod_Outfit_AddonIndex_5", ["T-Shirt"]),
+                    "Loose": ("CROSSomod_Outfit_AddonIndex_6", []),
+                    "Loose, No Jacket": ("CROSSomod_Outfit_AddonIndex_7", ["T-Shirt"])})},
+        coats={"Color": {"Classic Institute": "CROSSomod_skin_0Default", "Modern Institute": "CROSSomod_skin_ModernInst", "Synth Retention": "CROSSomod_skin_SRB"},
+               "Arm Patch": {"Classic Institute": "CROSSomod_outfitpatch_01_classicInst", "Modern Institute": "CROSSomod_outfitpatch_02_modernInst",
+                             "Synth Retention": "CROSSomod_outfitpatch_srb", "Army": "CROSSomod_outfitpatch_Army", "Pre-War Flag": "CROSSomod_outfitpatch_PreWarFlag",
+                             "Medic, Red": "CROSSomod_outfitpatch_medicred", "Medic, Blue": "CROSSomod_outfitpatch_medicblue", "BoS": "CROSSomod_outfitpatch_03_BoS",
+                             "Minutemen": "CROSSomod_outfitpatch_04_Minutemen", "Gunners": "CROSSomod_outfitpatch_05_Gunner", "Enclave": "CROSSomod_outfitpatch_06_Enclave",
+                             "Railroad": "CROSSomod_outfitpatch_07_Railroad", "Outcasts": "CROSSomod_outfitpatch_outcast"}},
+        extras={"Belt": {"Belt": "iex_belt", "Kellogg's Belt": "iex_kellogg", "Belt with Mask": "iex_maskbelt"}, "T-Shirt": {"T-Shirt": "iex_shirt"}}),
+}

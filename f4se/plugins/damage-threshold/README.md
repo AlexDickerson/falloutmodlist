@@ -12,6 +12,7 @@ The threshold is the rating of every piece covering the body part, plus the targ
 
 - Each pellet of a shotgun meets the whole threshold with its part of the damage. 8 pellets with 200 damage in all do 120 against 10 armor and 40 against 20. The same goes for every gun that fires several projectiles at once, such as a laser with a splitter.
 - An outfit in the body slot covers torso, arms and legs. Pieces in unnamed slots count as torso.
+- A suit from `IronManSuits.esp` has its own rating for each part of the body, which its attachments set through keywords. Energy and the other kinds still use one rating for the whole suit. See [suit-parts](../suit-parts).
 - The game's own armor penetration is ignored. Ammunition that pierces armor comes from another plugin, see below.
 - Physical and energy damage each meet their own resistance, so a weapon that does both is reduced twice.
 - Fire, cold and electric damage meet the energy rating, or a rating of their own on armor that has one. The rating belongs in the armor's damage resistances, with the damage type `dtFire`, `dtCryo` or `dtElectrical`.

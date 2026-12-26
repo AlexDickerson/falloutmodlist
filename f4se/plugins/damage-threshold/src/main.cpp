@@ -20,6 +20,13 @@ namespace
 		}
 		return settings;
 	}
+
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		if (a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data) {
+			Damage::FindSuits();
+		}
+	}
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
@@ -48,6 +55,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	}
 	REX::INFO("rule {}, hit log {}, minimum damage {}", settings.applyRule ? "on" : "off", settings.logHits ? "on" : "off", settings.minimumDamage);
 	Damage::Install(settings);
+	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 	return true;
 }
 

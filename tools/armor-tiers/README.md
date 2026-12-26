@@ -15,7 +15,7 @@ Puts every armor rating in the list on one scale, because Damage Threshold subtr
 - One layer carries the armor. Clothes worn under plates, masks, gloves, backpacks and power armor frames are 0.
 - Armor in one piece fills the plate slots (41 to 45), so loose plates can't go on top. Not where an NPC outfit
   pairs it with loose pieces.
-- "Heavy" size attachments add 20. Materials, linings and legendary effects no longer add armor. Ballistic weave adds 10.
+- "Medium" size attachments add 10 and "Heavy" ones 20, so leather goes 10, 20, 30 and metal or combat armor 30, 40, 50. Materials, linings and legendary effects no longer add armor. Ballistic weave adds 10.
 - Every power armor piece is 100, whatever the model.
 - Energy, fire, cryo, electric and radiation ratings, health and gun damage are untouched.
 

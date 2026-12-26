@@ -130,6 +130,15 @@ namespace
 
 		const Rule::Piece bareHead[]{ { slot(33), { { 10, 5 } } }, { slot(41), { { 35, 20 } } } };
 		Check(Rule::ThresholdOf(bareHead, { { 45, 25 } }, LeastCovered, Physical).Total() == 0, "one bare part lets burning through");
+
+		// a light suit with a heavy left arm over clothes with a rating of 5; the game counts the suit as 14 for the whole body
+		const Rule::Piece suit[]{ { slot(33), { { 5, 0 } } }, { slot(36) | slot(41) | slot(42), { { 14, 6 } }, true, { 10, 0, 30, 10, 10, 10 } } };
+		const auto        suitArmor = [&](Rule::Part a_part, Rule::Kind a_kind) { return Rule::ThresholdOf(suit, { { 19, 6 } }, a_part, a_kind); };
+		Check(suitArmor(LeftArm, Physical).Total() == 35, "a suit's heavy arm protects that arm");
+		Check(suitArmor(RightArm, Physical).Total() == 15, "and no other part");
+		Check(suitArmor(Head, Physical).Total() == 0, "a suit leaves the head bare");
+		Check(std::abs(suitArmor(WholeBody, Physical).Total() - 95.0f / 6) < 0.001f, "an explosion meets the average of a suit's parts");
+		Check(suitArmor(LeftArm, Energy).Total() == 6, "energy keeps the suit's one rating");
 	}
 
 	void TestMet()

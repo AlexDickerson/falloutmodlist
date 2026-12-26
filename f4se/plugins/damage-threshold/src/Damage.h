@@ -10,6 +10,9 @@ namespace Damage
 	// Tab-separated column names for the hit log.
 	std::string LogHeader();
 
+	// After the game has loaded its data: looks for the suits with a rating for each part of the body.
+	void FindSuits();
+
 	// For DamageThresholdAPI.h.
 	bool AddModifier(DamageThreshold::Modifier a_modifier);
 	bool AddObserver(DamageThreshold::Observer a_observer);
