@@ -1,0 +1,20 @@
+[
+ {"item": "fix-m16a2", "gun": ["WZXM4.esp", "0001FE"], "subject": "Ironsights", "parts": [["WZXM4.esp", "0001AF"]], "poses": ["hip", "aimed", "side"]},
+ {"item": "fix-m16a2", "gun": ["WZXM4.esp", "0001FE"], "subject": "Kobra Red Dot", "parts": [["WZXM4.esp", "0001B2"]], "poses": ["aimed", "side"]},
+ {"item": "fix-m16a2", "gun": ["WZXM4.esp", "0001FE"], "subject": "Holosun HE510C", "parts": [["IronManSharedParts.esp", "0009F8"]], "poses": ["aimed", "side"]},
+ {"item": "fix-m16a2", "gun": ["WZXM4.esp", "0001FE"], "subject": "Quickdot LED", "parts": [["WZXM4.esp", "0001B3"]], "poses": ["aimed"]},
+ {"item": "fix-m16a1", "gun": ["WZXM4.esp", "00023D"], "subject": "Ironsights", "parts": [["WZXM4.esp", "0001AF"]], "poses": ["hip", "aimed", "side"]},
+ {"item": "fix-m16a1", "gun": ["WZXM4.esp", "00023D"], "subject": "Kobra Red Dot", "parts": [["WZXM4.esp", "0001B2"]], "poses": ["aimed", "side"]},
+ {"item": "fix-m16a1", "gun": ["WZXM4.esp", "00023D"], "subject": "Holosun HE510C", "parts": [["IronManSharedParts.esp", "0009F8"]], "poses": ["aimed", "side"]},
+ {"item": "fix-m16a1", "gun": ["WZXM4.esp", "00023D"], "subject": "Quickdot LED", "parts": [["WZXM4.esp", "0001B3"]], "poses": ["aimed"]},
+ {"item": "fix-m16k", "gun": ["WZXM4.esp", "000286"], "subject": "Ironsights", "parts": [["WZXM4.esp", "0001AF"]], "poses": ["hip", "aimed", "side"]},
+ {"item": "fix-m16k", "gun": ["WZXM4.esp", "000286"], "subject": "Kobra Red Dot", "parts": [["WZXM4.esp", "0001B2"]], "poses": ["aimed", "side"]},
+ {"item": "fix-car15", "gun": ["WZXM4.esp", "000287"], "subject": "Ironsights", "parts": [["WZXM4.esp", "0001AF"]], "poses": ["hip", "aimed", "side"]},
+ {"item": "fix-car15", "gun": ["WZXM4.esp", "000287"], "subject": "Kobra Red Dot", "parts": [["WZXM4.esp", "0001B2"]], "poses": ["aimed", "side"]},
+ {"item": "fix-m4a1", "subject": "SR-556 Light, VLK Koloss Flash Hider", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BDC"], ["MWIIM4.esp", "00018A"]], "poses": ["hip", "side"]},
+ {"item": "fix-m4a1", "subject": "SR-556 Light, Standard muzzle", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BDC"], ["MWIIM4.esp", "000031"]], "poses": ["hip", "side"]},
+ {"item": "fix-m4a1", "subject": "Noveske, VLK Koloss Flash Hider", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BD4"], ["MWIIM4.esp", "00018A"]], "poses": ["hip", "side"]},
+ {"item": "fix-m4a1", "subject": "Noveske, Standard muzzle", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BD4"], ["MWIIM4.esp", "000031"]], "poses": ["hip", "side"]},
+ {"item": "fix-m4a1", "subject": "SAIGRY, VLK Koloss Flash Hider", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BD6"], ["MWIIM4.esp", "00018A"]], "poses": ["hip", "side"]},
+ {"item": "fix-m4a1", "subject": "SAIGRY, Standard muzzle", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BD6"], ["MWIIM4.esp", "000031"]], "poses": ["hip", "side"]}
+]
