@@ -67,14 +67,19 @@ namespace Figure
 			}
 		}
 
-		const RE::TESRace* RaceOf(const RE::TESObjectARMO& a_armor)
+		// The models that mods bring with them. False if there are none.
+		bool AddMods(Files& a_files, const RE::BGSObjectInstanceExtra& a_parts)
 		{
-			for (const auto& entry : a_armor.modelArray) {
-				if (entry.armorAddon && entry.armorAddon->GetFormRace()) {
-					return entry.armorAddon->GetFormRace();
+			bool any = false;
+			for (const auto& part : a_parts.GetIndexData()) {
+				const auto form = part.disabled ? nullptr : RE::TESForm::GetFormByID(part.objectID);
+				if (form && form->Is(RE::ENUM_FORM_ID::kOMOD)) {
+					const auto mod = static_cast<RE::BGSMod::Attachment::Mod*>(form);
+					any = any || (mod->GetModel() && *mod->GetModel());
+					a_files.Add(*mod);
 				}
 			}
-			return nullptr;
+			return any;
 		}
 	}
 
@@ -122,14 +127,20 @@ namespace Figure
 	std::string PowerArmor(std::span<const Piece> a_pieces)
 	{
 		Files files;
-		for (const auto& piece : a_pieces) {
-			if (const auto race = RaceOf(*piece.armor); race && race->formSkin) {
-				Wear(files, { race->formSkin, nullptr }, race, 0, 0);
-				break;
-			}
+		// The frame is the skin of the race that the player turns into inside. The pieces name the human race.
+		if (const auto race = RE::TESForm::GetFormByID<RE::TESRace>(0x0001D31E); race && race->formSkin) {  // PowerArmorRace, Fallout4.esm
+			Wear(files, { race->formSkin, nullptr }, race, 0, 0);
 		}
 		for (const auto& piece : a_pieces) {
-			Wear(files, piece, nullptr, 0, 0);
+			// What a piece looks like comes from its mods. The armor itself only has an empty model to hang them on.
+			const auto mods = piece.extra ? piece.extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
+			if (!mods || !AddMods(files, *mods)) {
+				Wear(files, piece, nullptr, 0, 0);
+			} else if (const auto swaps = piece.instance ? static_cast<const RE::TESObjectARMO::InstanceData*>(piece.instance)->materialSwaps : nullptr) {
+				for (const auto swap : *swaps) {
+					files.AddSwap(swap);
+				}
+			}
 		}
 		return files.Json();
 	}
@@ -137,12 +148,7 @@ namespace Figure
 	std::string Robot(const RE::BGSObjectInstanceExtra& a_parts)
 	{
 		Files files;
-		for (const auto& part : a_parts.GetIndexData()) {
-			const auto form = part.disabled ? nullptr : RE::TESForm::GetFormByID(part.objectID);
-			if (form && form->Is(RE::ENUM_FORM_ID::kOMOD)) {
-				files.Add(*static_cast<RE::BGSMod::Attachment::Mod*>(form));
-			}
-		}
+		AddMods(files, a_parts);
 		return files.Json();
 	}
 }

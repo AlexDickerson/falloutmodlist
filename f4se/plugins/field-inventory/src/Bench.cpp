@@ -62,6 +62,7 @@ namespace Bench
 		std::set<Station>            enabled;
 		std::set<Station>            described;  // the menu's fields are in the log
 		std::vector<std::uint32_t>   counts;     // how many recipes each kind has
+		std::atomic<bool>            listing{ false };  // waiting for the slots of a newly chosen piece
 
 		Scaleform::Ptr<RE::ExamineMenu> Menu()
 		{
@@ -380,7 +381,8 @@ namespace Bench
 					for (const auto index : shown) {
 						const auto entry = EntryAt(*menu, static_cast<std::uint32_t>(index));
 						if (const auto armor = entry.item && entry.item->object ? entry.item->object->As<RE::TESObjectARMO>() : nullptr) {
-							pieces.push_back({ armor, copied && entry.item == chosen.item && entry.stackID == chosen.stackID ? copy.GetInstanceData(0) : entry.item->GetInstanceData(entry.stackID) });
+							const bool changing = copied && entry.item == chosen.item && entry.stackID == chosen.stackID;
+							pieces.push_back({ armor, changing ? copy.GetInstanceData(0) : entry.item->GetInstanceData(entry.stackID), changing ? copy.stackData->extra.get() : entry.stack->extra.get() });
 						}
 					}
 					figure = Figure::PowerArmor(pieces);
@@ -456,6 +458,7 @@ namespace Bench
 
 		void Hide()
 		{
+			listing = false;
 			if (!std::exchange(open, false)) {
 				return;
 			}
@@ -515,7 +518,24 @@ namespace Bench
 				Call(a_menu, "SwitchBaseItem");
 				Select(a_menu, "ModSlotListObject", 0);
 				FillMods(a_menu);
+				listing = true;
 			}
+		}
+
+		// The game lists the slots of what was chosen only once its model has loaded, so until then the page has none
+		// or those of the piece before. This looks every frame.
+		void ListSlots()
+		{
+			const auto menu = Menu();
+			if (!open || !menu || !listing || menu->queueItemHighlight) {
+				return;
+			}
+			listing = false;
+			const auto slot = Selected(Member(menu->menuObj, "ModSlotListObject"));
+			if (Select(*menu, "ModSlotListObject", std::max(slot, 0)) || Select(*menu, "ModSlotListObject", 0)) {
+				FillMods(*menu);
+			}
+			Send();
 		}
 
 		// Goes through the kinds once to count their recipes, and stops at the first.
@@ -697,6 +717,9 @@ namespace Bench
 	{
 		if (tries > 0) {
 			F4SE::GetTaskInterface()->AddTask(Open);
+		}
+		if (listing) {
+			F4SE::GetTaskInterface()->AddTask(ListSlots);
 		}
 	}
 

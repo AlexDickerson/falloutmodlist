@@ -12,6 +12,7 @@ namespace Figure
 	{
 		const RE::TESObjectARMO*    armor;
 		const RE::TBO_InstanceData* instance;
+		const RE::ExtraDataList*    extra{ nullptr };  // holds its mods. Only power armor needs it
 	};
 
 	// Armor on the player's body and head, with their own outfit under single pieces. Hold the inventory's lock.

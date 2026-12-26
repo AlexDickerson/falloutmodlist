@@ -212,6 +212,13 @@ namespace Parts
 		std::size_t flags{ 0 };
 	};
 
+	// What is worn hangs on bones, and its file says where they hold it. This is that place for one shape.
+	struct Held
+	{
+		std::size_t at{ 0 };  // where in the file the shape's own position is
+		Transform   place;    // what that position would have to be
+	};
+
 	struct Model
 	{
 		Transform                own;     // the position of the whole model, which the game drops for attached parts
@@ -222,6 +229,8 @@ namespace Parts
 		bool                     shape{ false };
 		std::vector<Piece>       pieces;
 		std::size_t              ownAt{ 0 };  // where in the file the position of the whole model is
+		std::vector<Held>        held{};
+		std::vector<std::size_t> needsAt{};  // where in the file the names in "needs" begin
 	};
 
 	// Positions are half precision numbers in most models.
@@ -304,7 +313,16 @@ namespace Parts
 			Box                       box{};  // of a shape
 			std::uint32_t             shader{ 0 };
 			std::size_t               flags{ 0 };
+			std::int32_t              skin{ -1 };  // of a shape
+			std::size_t               at{ 0 };     // where in the file its position is
 		};
+		struct Skin
+		{
+			std::int32_t data{ -1 };
+			std::int32_t bone{ -1 };  // the first one. All of them hold the shape in the same place while it isn't animated
+		};
+		std::map<std::int32_t, Skin>                 skins;
+		std::map<std::int32_t, Transform>            holds;      // where the first bone has the shape, by skin data
 		std::map<std::uint32_t, std::string>         materials;  // by shader
 		std::map<std::int32_t, Node>                 nodes;
 		std::vector<std::pair<std::string, Point>> offers;  // with the node they are relative to
@@ -335,8 +353,11 @@ namespace Parts
 				block.take(std::size_t{ 4 } * block.get<std::uint32_t>() + 4);
 				const auto flags = block.position();
 				const bool hidden = block.get<std::uint32_t>() & 1;
+				const auto at = block.position();
 				Node       node{ "", block.transform(), {}, hidden };
-				block.take(4 + 16 + 4);  // collision, size, skin
+				node.at = at;
+				block.take(4 + 16);  // collision, size
+				node.skin = block.get<std::int32_t>();
 				if (block.ok) {
 					out.pieces.push_back({ name < names.size() ? names[name] : "", flags });
 				}
@@ -350,6 +371,26 @@ namespace Parts
 				}
 				if (!node.box.Empty()) {
 					nodes.emplace(i, std::move(node));
+				}
+			} else if (kind == "BSSkin::Instance") {
+				block.take(4);
+				Skin skin{ block.get<std::int32_t>() };
+				if (block.get<std::uint32_t>()) {
+					skin.bone = block.get<std::int32_t>();
+				}
+				if (block.ok) {
+					skins.emplace(i, skin);
+				}
+			} else if (kind == "BSSkin::BoneData") {
+				if (block.get<std::uint32_t>()) {
+					block.take(16);  // size
+					Transform hold;
+					hold.turn = block.get<decltype(hold.turn)>();
+					hold.move = block.get<decltype(hold.move)>();
+					hold.scale = block.get<float>();
+					if (block.ok) {
+						holds.emplace(i, hold);
+					}
 				}
 			} else if (kind == "BSLightingShaderProperty") {
 				block.take(4);
@@ -373,6 +414,7 @@ namespace Parts
 			} else if (kind == "BSConnectPoint::Children") {
 				block.take(4 + 1);
 				for (auto left = block.get<std::uint32_t>(); left && block.ok; --left) {
+					out.needsAt.push_back(block.position() + 4);
 					out.needs.push_back(PointName(block.text()));
 				}
 			}
@@ -380,11 +422,20 @@ namespace Parts
 
 		// Where the nodes are inside the model, seen from its first node.
 		std::map<std::string, Transform>                places;
+		std::map<std::int32_t, Transform>               bones;  // the same by number
+		struct Hung
+		{
+			std::int32_t skin;
+			std::size_t  at;
+			Transform    parent;
+		};
+		std::vector<Hung> hung;
 		struct Open
 		{
 			std::int32_t index;
 			Transform    place;
 			bool         hidden;
+			Transform    parent{};
 		};
 		std::vector<Open> open;
 		if (const auto first = nodes.find(0); first != nodes.end()) {
@@ -395,13 +446,16 @@ namespace Parts
 			open.push_back({ 0, {}, first->second.hidden });
 		}
 		while (!open.empty()) {
-			const auto [index, place, hidden] = open.back();
+			const auto [index, place, hidden, parent] = open.back();
 			open.pop_back();
 			const auto node = nodes.extract(index);  // each node once, even if the file links it twice
 			if (node.empty()) {
 				continue;
 			}
 			if (!node.mapped().box.Empty()) {
+				if (node.mapped().skin >= 0) {
+					hung.push_back({ node.mapped().skin, node.mapped().at, parent });
+				}
 				if (!hidden) {
 					const auto material = materials.find(node.mapped().shader);
 					out.shapes.push_back({ place, node.mapped().box, material != materials.end() ? material->second : "", node.mapped().flags });
@@ -409,10 +463,19 @@ namespace Parts
 				continue;
 			}
 			places.emplace(node.mapped().name, place);
+			bones.emplace(index, place);
 			for (const auto child : node.mapped().children) {
 				if (const auto found = nodes.find(child); found != nodes.end()) {
-					open.push_back({ child, Join(place, found->second.place), hidden || found->second.hidden });
+					open.push_back({ child, Join(place, found->second.place), hidden || found->second.hidden, place });
 				}
+			}
+		}
+		for (const auto& [index, at, parent] : hung) {
+			const auto skin = skins.find(index);
+			const auto bone = skin == skins.end() ? bones.end() : bones.find(skin->second.bone);
+			const auto hold = skin == skins.end() ? holds.end() : holds.find(skin->second.data);
+			if (bone != bones.end() && hold != holds.end() && parent.scale > 0) {
+				out.held.push_back({ at, Join(Inverse(parent), Join(bone->second, hold->second)) });
 			}
 		}
 		for (auto& [parent, point] : offers) {
@@ -577,6 +640,18 @@ namespace Parts
 		return { sizes[2] / (2.24f * radius), sizes[1] / (2.24f * radius) };
 	}
 
+	// Writes a position into a file, where one of a node or shape was.
+	inline void Put(std::vector<std::uint8_t>& a_file, std::size_t a_at, const Transform& a_place)
+	{
+		const auto put = [&](const auto& a_value) {
+			std::memcpy(a_file.data() + a_at, &a_value, sizeof(a_value));
+			a_at += sizeof(a_value);
+		};
+		put(a_place.move);
+		put(a_place.turn);
+		put(a_place.scale);
+	}
+
 	// Takes single shapes out of a model, such as one pouch out of a vest, and puts them in another place.
 	// PrismaUI draws whole files only, but it leaves out hidden shapes and applies the position of the whole model.
 	// The file keeps its size. It is for PrismaUI only, which ignores the bones of what is worn; the game doesn't.
@@ -594,14 +669,29 @@ namespace Parts
 				a_file[piece.flags] |= 1;
 			}
 		}
-		auto put = [&, at = model->ownAt](const auto& a_value) mutable {
-			std::memcpy(a_file.data() + at, &a_value, sizeof(a_value));
-			at += sizeof(a_value);
-		};
-		put(a_place.move);
-		put(a_place.turn);
-		put(a_place.scale);
+		Put(a_file, model->ownAt, a_place);
 		return true;
+	}
+
+	// Puts what is worn where its bones hold it. PrismaUI ignores bones, and the pieces of a power armor are stored
+	// around the middle of the world. They plug into nothing then, because their place is known. For PrismaUI only.
+	// False if nothing had to change.
+	inline bool Settle(std::vector<std::uint8_t>& a_file)
+	{
+		const auto model = ReadModel(a_file);
+		if (!model || model->held.empty()) {
+			return false;
+		}
+		const auto before = a_file;
+		for (const auto& [at, place] : model->held) {
+			Put(a_file, at, place);
+		}
+		for (const auto at : model->needsAt) {
+			if (at < a_file.size()) {
+				a_file[at] = 'x';  // no longer C-
+			}
+		}
+		return a_file != before;
 	}
 
 	// A model file with nothing to see that offers these points.
