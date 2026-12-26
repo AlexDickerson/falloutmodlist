@@ -16,7 +16,6 @@ import re
 import secrets
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from datetime import datetime, timezone
@@ -249,7 +248,7 @@ class Server:
         """One game. True if there may be more to do in another one."""
         slots, queue, mine = self.slots, self.queue, True
         try:
-            build, cold, tried = slots.installed()["version"], began is not None, set()      # the second try gets another game
+            build, tried = slots.installed()["version"], set()      # the second try gets another game
             if not queue.next(build)[0]:
                 self.say(f"nothing in the queue is for build {build}")
                 return False
@@ -280,10 +279,6 @@ class Server:
                 if why := fit(game):        # before the entry's try is counted, because it's not to blame
                     raise Trouble(f"this game can't be used any more: {why}")
                 tried.add((name, number))
-                entry = self.queue.read(name)["series"][number]
-                if cold and "gun" in entry:
-                    self.warm_up(game, pid, entry)
-                    cold = False
                 self.one(game, pid, claim, build, name, number)
                 if by := slots.pc_wanted(claim):
                     self.say(f"{by} waits for the whole PC, so this game is closed")
@@ -298,12 +293,6 @@ class Server:
                 pass            # the claim is gone, and with it the game
             finally:
                 slots.release(claim)
-
-    def warm_up(self, game, pid, entry):
-        """In a game that was handed over, the gun sat 12 to 14 pixels off in the first hip picture, both times, and nowhere after
-        it had been aimed. The reason isn't known. So the first gun is taken twice, and the first time doesn't count."""
-        with tempfile.TemporaryDirectory() as folder, contextlib.suppress(CantTell, ValueError, KeyError, OSError):
-            self.studio(game, pid, Path(folder), lambda _: None).take({**entry, "poses": ["hip", "aimed"]})
 
     def others_wait(self):
         with self.slots.state() as (s, _):

@@ -214,8 +214,6 @@ def test_checks_hand_their_game_over(slots, queue, monkeypatch, tmp_path):
     token = launched[0][3:][1]
     Server(slots, queue, token, say=lambda _: None, studio=FakeStudio).serve("c2", began)
     assert states(queue, name) == ["taken"] and slots.started == 2 and slots.stopped == ["c1", "c2"] and not slots.claims
-    assert FakeStudio.order == [("A", ["hip", "aimed"]), ("A", ["hip"])]        # the first time doesn't count
-    assert queue.read(name)["entries"][0]["files"] == ["look--a--hip.jpg"] and not (queue.all / name / "look--a--aimed.jpg").exists()
 
 
 @pytest.mark.parametrize("ran", [dict(id="after", last=True), dict(id="tina-barrels-2")])
@@ -297,3 +295,22 @@ def test_the_installed_copy_takes_the_pictures(tmp_path, monkeypatch):
     installed.touch()
     picture_queue.launch("slots", tmp_path / "serve.log")
     assert started == [str(picture_queue.HERE / "picture_queue.py"), str(installed)]
+
+
+@pytest.mark.parametrize("states, saved", [([0], True), ([2, 0], True), ([2, 2, 2, 2], False)])
+def test_a_hip_picture_counts_only_if_the_gun_is_still_up_after_it(tmp_path, monkeypatch, states, saved):
+    import pictures
+    ran, shots = [], []
+    monkeypatch.setattr(pictures, "take", lambda pid: shots.append(len(ran)) or "image")
+    monkeypatch.setattr(pictures, "save", lambda image, path: path.write_bytes(b"jpg"))
+
+    class Gun:
+        def view(self, person): pass
+        def run(self, *commands): ran.append(commands)
+        def state(self): return {"gun_state": states[len(shots) - 1]}
+    studio = pictures.Studio.__new__(pictures.Studio)
+    studio.game, studio.pid, studio.out, studio.say = Gun(), 1, tmp_path, lambda _: None
+    with pytest.raises(CantTell) if not saved else contextlib.nullcontext():
+        studio.hip({"item": "look", "subject": "A"}, "parts")
+    assert (tmp_path / "look--a--hip.jpg").exists() == saved and len(shots) == len(states)
+    assert ran[0] == ("!press SecondaryAttack 1.2", "!wait 1.7")
