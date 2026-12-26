@@ -24,6 +24,7 @@ namespace
 		Fix{ "bGreetings", "people greet only those who face them", Fixes::Greetings },
 		Fix{ "bReloadAndView", "the view stays during a reload", Fixes::ReloadAndView },
 		Fix{ "bCompanionCarryWeight", "real carry weight of companions", Fixes::CompanionCarryWeight },
+		Fix{ "bScopeZoom", "the gun stays upright in high zoom", Fixes::ScopeZoom },
 	};
 
 	constexpr std::array AT_DATA{

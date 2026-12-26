@@ -11,13 +11,14 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bGreetings` | People greet the player only if the player looks towards them | To Your Face |
 | `bSilentPlayer` | The player's lines have no voice and take no time | Silent Protagonist |
 | `bCompanionCarryWeight` | FallUI shows how much a companion can really carry, not a fixed 150 | FallUI Companion Carryweight Fix |
+| `bScopeZoom` | A gun aimed through a high zoom without an overlay stays upright. Off until tested | |
 | `bCraftingHighlight` | No glow on items at workbenches, only an outline on power armor and robots | Crafting Highlight Fix |
 | `bPreviewHighlight` | No glow on items in containers and at vendors | Crafting Highlight Fix |
 | `bInteriorFog` | No fog in interiors, those of mods included | No Interior Fog |
 | `bCreationClub` | No Creation Club entry in the main menu | CCCleaner |
 | `bMessageOfTheDay` | No message of the day in the main menu | CCCleaner |
 
-All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game. `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet.
+All but `bScopeZoom` are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game. `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet.
 
 ## How it works
 
@@ -25,6 +26,7 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 
 - **Stray hits:** the limits are the game settings `iFriendHitCombatAllowed` (3) and `iFriendHitNonCombatAllowed` (0). So outside a fight, one hit still makes an enemy.
 - **Silent player:** the line gets the path of a voice file that doesn't exist, which the game handles like a mod without voices.
+- **Scope zoom:** the game takes as many degrees off the gun's field of view as off the room's. The plugin replaces the function that gives the gun's, so it narrows by the same factor instead. `iZoomedGun` under `[View]` is how much of the zoom the gun takes, in percent.
 - **Carry weight:** FallUI keeps its number where the game can't reach it, so the plugin writes over the text each time FallUI has drawn it.
 
 ## Credit

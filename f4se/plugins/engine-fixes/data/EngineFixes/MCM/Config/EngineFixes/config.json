@@ -72,6 +72,15 @@
     },
     {
       "type": "switcher",
+      "text": "Gun stays upright in high zoom",
+      "help": "Without the overlay, a zoom above about 5x draws the gun upside down. Off until tested.",
+      "id": "bScopeZoom:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "No glow at workbenches",
       "help": "Items at workbenches don't glow. Power armor and robots only get an outline.",
       "id": "bCraftingHighlight:Fixes",
