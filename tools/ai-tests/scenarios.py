@@ -246,7 +246,7 @@ BACK_ROOM = {"west": (15, 4, 15, 6, 1), "north": (19, 9, 21, 9, -1), "north-east
 def both_sides(run):
     """The room the player left by is entered through two of its doors, by two enemies, within 30 s."""
     gone = left_at(run)
-    first = {name: min(((t, e) for e in run.house for t, way in run.passes(e, door, gone - 5) if way == inward and t <= gone + 30), default=None)
+    first = {name: min(((t, e) for e in run.house for t, way in run.passes(e, door, gone) if way == inward and t <= gone + 30), default=None)
              for name, (*door, inward) in BACK_ROOM.items()}
     text = ", ".join(f"{name} " + ("never" if hit is None else f"after {hit[0] - gone:.0f} s") for name, hit in first.items())
     return len({e for _, e in filter(None, first.values())}) >= 2, text
