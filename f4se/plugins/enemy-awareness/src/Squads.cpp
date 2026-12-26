@@ -596,7 +596,6 @@ namespace
 			       (a_shot.time - a_done.time < SECONDS && Distance(ToMeters(a_done.place), ToMeters(a_shot.place)) < METERS);
 		}
 
-		// The latest shot any of them heard. Those who see the player don't get one.
 		// The alarm over a body is a noise at that place, which they hear up to 3 s later.
 		static bool IsOwnCall(const Awareness::Noise& a_noise)
 		{
@@ -604,6 +603,7 @@ namespace
 			return alarm && a_noise.time >= alarm->time && a_noise.time < alarm->time + LATE && Distance(ToMeters(a_noise.place), ToMeters(alarm->place)) < SAME_PLACE;
 		}
 
+		// The latest shot any of them heard. Those who see the player don't get one.
 		static std::optional<Awareness::Noise> LatestShot(const std::vector<Soldier>& a_soldiers)
 		{
 			std::optional<Awareness::Noise> latest;
