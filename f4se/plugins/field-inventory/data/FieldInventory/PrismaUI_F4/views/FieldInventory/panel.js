@@ -244,9 +244,17 @@
     return moved;
   }
 
+  // The game keeps one copy of a text whatever its case, so a field can come as "Value" one day and "value" the next.
+  function anyCase(key, value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+    var names = {};
+    Object.keys(value).forEach(function (k) { names[k.toLowerCase()] = k; });
+    return new Proxy(value, { get: function (o, k) { return typeof k !== "string" || k in o ? o[k] : o[names[k.toLowerCase()]]; } });
+  }
+
   // The DLL's answer to gameTab.
   window.showTab = function (json) {
-    var got = JSON.parse(json);
+    var got = JSON.parse(json, anyCase);
     seen[got.tab] = got;
     if (!open || got.tab !== page) return;
     if (wanted && page === "map") {
@@ -581,6 +589,8 @@
     },
     // What the game counts, sorted by the player's settlements. The columns are the game's own.
     workshops: function (got) {
+      var HEADS = { population: "People", safety: "Defense", powergenerated: "Power" };
+      var head = function (name) { name = name.replace(/^\$?(WorkshopRating)?/i, ""); return HEADS[name.toLowerCase()] || name; };
       picks = [];
       var shops = list(got.workshops).filter(function (w) { return w.text; }), heads = [];
       shops.forEach(function (w) { list(w.workshopData).forEach(function (v) { if (heads.indexOf(v.text) < 0) heads.push(v.text); }); });
@@ -589,19 +599,20 @@
       var lines = shops.map(function (w) {
         var cells = heads.map(function (h) {
           var v = list(w.workshopData).filter(function (v) { return v.text === h; })[0];
-          return "<span" + (v && v.rating < 0 ? ' class="worse"' : "") + ">" + (v ? esc(num(v.value)) : "") + "</span>";
+          return "<span>" + (v && v.value !== undefined ? esc(num(v.value)) : "-") + "</span>";
         }).join("");
-        return pickRow("<span>" + esc(w.text) + "</span>" + cells, "shop", w.mapMarkerID && "Show on map", function () { wanted = w.mapMarkerID; goTo("map"); }).replace("<button", "<button" + width);
+        return pickRow("<span" + (w.rating < 0 ? ' class="worse"' : "") + ">" + esc(w.text) + "</span>" + cells, "shop", w.mapMarkerID && "Show on map", function () { wanted = w.mapMarkerID; goTo("map"); }).replace("<button", "<button" + width);
       }).join("");
-      return '<div class="pan" style="width:89.3rem"><h2><span>Workshops</span></h2><div class="in"><div class="hd shop"' + width + "><span>Settlement</span>" + heads.map(function (h) { return "<span>" + esc(h) + "</span>"; }).join("") + '</div><div class="picks scroll">' + lines + "</div></div></div>";
+      return '<div class="pan" style="width:89.3rem"><h2><span>Workshops</span></h2><div class="in"><div class="hd shop"' + width + "><span>Settlement</span>" + heads.map(function (h) { return "<span>" + esc(head(h)) + "</span>"; }).join("") + '</div><div class="picks scroll">' + lines + "</div></div></div>";
     },
     statistics: function (got) {
       picks = [];
+      var plain = function (name) { return name.replace(/^\$/, ""); };
       var kinds = list(got.statistics).filter(function (k) { return k.text; }), chosen = kinds[picked] || kinds[picked = 0];
       if (!chosen) return panel("Stats", "half", '<div class="text">Nothing counted yet</div>');
-      var lines = kinds.map(function (k) { return pick(k.text, ""); }).join("");
-      return '<div class="pan" style="width:26rem"><h2><span>Stats</span></h2><div class="in"><div class="picks">' + lines + '</div></div></div><div class="pan" style="width:60.9rem"><h2><span>' + esc(chosen.text) + '</span></h2><div class="in">' +
-        scroll(list(chosen.statArray).filter(function (v) { return v.value || v.showIfZero; }).map(function (v) { return known(esc(v.text), v.value); }).join("") || '<div class="text">Nothing counted yet</div>') + "</div></div>";
+      var lines = kinds.map(function (k) { return pick(plain(k.text), ""); }).join("");
+      return '<div class="pan" style="width:26rem"><h2><span>Stats</span></h2><div class="in"><div class="picks">' + lines + '</div></div></div><div class="pan" style="width:60.9rem"><h2><span>' + esc(plain(chosen.text)) + '</span></h2><div class="in">' +
+        scroll(list(chosen.statArray).filter(function (v) { return v.value || v.showIfZero; }).map(function (v) { return known(esc(plain(v.text)), v.value); }).join("") || '<div class="text">Nothing counted yet</div>') + "</div></div>";
     },
     radio: function (got) {
       picks = [];

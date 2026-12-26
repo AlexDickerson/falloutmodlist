@@ -17,7 +17,7 @@ window.Models = (function () {
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
       if (!el.getClientRects().length) return;  // on a page that isn't shown
-      var i = host.item(el.dataset.model), key = i && i.models.length ? i.models.join("|") + (i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
+      var i = host.item(el.dataset.model), key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
       if (!key) return;
       if (!sources[key]) {
         if (!window.gameModels) sources[key] = { files: i.models, dim: false };
@@ -41,7 +41,7 @@ window.Models = (function () {
   }
 
   function place(el, i, source) {
-    var box = el.getBoundingClientRect(), gun = i.kind === "Weapons" && !i.thrown, upright = el.classList.contains("gun");
+    var box = el.getBoundingClientRect(), gun = i.kind === "Weapons" && !i.thrown, upright = el.classList.contains("gun"), stands = i.kind === "Figure";
     // How large the square around the model should be. Guns are long and low, so theirs may be larger than the box.
     var size = !gun ? Math.min(box.width, box.height) * (el.classList.contains("slot") ? 0.72 : 1)
       : upright ? (i.pistol ? box.width * 1.15 : box.height * 0.92)
@@ -51,13 +51,15 @@ window.Models = (function () {
       var slot = el.classList.contains("slot"), along = upright ? box.height * 0.82 : box.width * 0.9, across = upright ? box.width * 0.9 : box.height * (slot ? 0.58 : 0.86);
       size = Math.min(along / source.along, across / source.across);
     }
+    if (stands) size = box.height;
     var side = Math.max(size, SHARP), px = Math.round;
     return {
-      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : i.kind === "Ammo" ? "AMMO" : "MISC",
+      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "", formType: i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" || stands ? "ARMO" : i.kind === "Ammo" ? "AMMO" : "MISC",
       x: px(box.left + (box.width - side) / 2), y: px(box.top + (box.height - side) / 2), w: px(side), h: px(side),
       clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
       // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side.
-      zoom: size / side, pitch: gun ? -35 : 0, roll: upright ? -90 : 0, yaw: 0, spin: 0, brightness: source.dim ? 0.35 : 1
+      // Bodies stand with their back to it. The star in front of the files tells the DLL to put worn things in place.
+      zoom: size / side, pitch: gun || stands ? -35 : 0, roll: upright ? -90 : 0, yaw: stands ? 180 : 0, spin: 0, brightness: source.dim ? 0.35 : 1
     };
   }
 

@@ -1,12 +1,15 @@
 #include "Bench.h"
 
 #include "Attachments.h"
+#include "Figure.h"
 #include "Items.h"
 #include "Json.h"
 #include "Models.h"
 
 #include <atomic>
 #include <charconv>
+#include <map>
+#include <set>
 
 // The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
 #define NOGDI
@@ -20,27 +23,70 @@ namespace Bench
 
 		constexpr const char* INI_FILE{ ".\\Data\\F4SE\\Plugins\\FieldInventory.ini" };
 		constexpr const char* PAGE{ "FieldInventory/bench.html" };
-		constexpr const char* MENU{ "ExamineMenu" };
 		constexpr int         MAX_TRIES{ 600 };
+
+		enum class Station
+		{
+			kWeapon,
+			kArmor,
+			kPower,
+			kRobot,
+			kRecipes,  // chemistry, cooking and whatever else lists things to make
+			kNone
+		};
+
+		struct About
+		{
+			const char* name;     // for the page
+			const char* setting;  // in the ini
+			const char* title;
+		};
+		constexpr std::array ABOUT{
+			About{ "weapon", "bWeapons", "Weapon workbench" },
+			About{ "armor", "bArmor", "Armor workbench" },
+			About{ "power", "bPowerArmor", "Power armor station" },
+			About{ "robot", "bRobots", "Robot workbench" },
+			About{ "recipes", "bRecipes", "" },  // goes by its name in the game
+		};
+
+		// All of these are ExamineMenu or derive from it, with the same lists and functions.
+		constexpr std::array MENUS{ "ExamineMenu", "PowerArmorModMenu", "RobotModMenu", "CookingMenu" };
 
 		PRISMA_UI_API::IVPrismaUI11* prisma{ nullptr };
 		PrismaView                   view{ 0 };
 		bool                         pageReady{ false };
 		bool                         open{ false };
-		std::atomic<int>             tries{ 0 };  // how often to look again whether the menu is ready
-		bool                         described{ false };  // the menu's fields are in the log
+		std::atomic<int>             tries{ 0 };          // how often to look again whether the menu is ready
+		std::atomic<const char*>     current{ MENUS[0] };  // the menu that opened last, one of MENUS
+		Station                      station{ Station::kNone };
+		std::set<Station>            enabled;
+		std::set<Station>            described;  // the menu's fields are in the log
+		std::vector<std::uint32_t>   counts;     // how many recipes each kind has
+		std::atomic<bool>            listing{ false };  // waiting for the slots of a newly chosen piece
 
 		Scaleform::Ptr<RE::ExamineMenu> Menu()
 		{
 			const auto ui = RE::UI::GetSingleton();
-			return ui ? ui->GetMenu<RE::ExamineMenu>() : nullptr;
+			const auto menu = ui ? ui->GetMenu(current.load()) : nullptr;
+			return Scaleform::Ptr{ static_cast<RE::ExamineMenu*>(menu.get()) };
 		}
 
-		bool IsWeaponBench(const RE::ExamineMenu& a_menu)
+		Station StationOf(const RE::ExamineMenu& a_menu)
 		{
+			const std::string_view name{ current.load() };
+			if (a_menu.inspectMode) {
+				return Station::kNone;
+			}
+			if (name != MENUS[0]) {
+				return name == MENUS[1] ? Station::kPower : name == MENUS[2] ? Station::kRobot : Station::kRecipes;
+			}
 			const auto base = a_menu.workbenchRef ? a_menu.workbenchRef->GetObjectReference() : nullptr;
 			const auto bench = base ? base->As<RE::TESFurniture>() : nullptr;
-			return bench && bench->wbData.type == RE::WorkbenchData::Type::kWeapons && !a_menu.inspectMode;
+			using Type = RE::WorkbenchData::Type;
+			return !bench                               ? Station::kNone :
+			       bench->wbData.type == Type::kWeapons ? Station::kWeapon :
+			       bench->wbData.type == Type::kArmor   ? Station::kArmor :
+			                                              Station::kNone;
 		}
 
 		// ---- the lists of the game's menu. The names are those its own code uses.
@@ -107,24 +153,40 @@ namespace Bench
 			return list.SetMember("selectedIndex", Value{ a_index });
 		}
 
+		// The list holds the whole inventory. The menu's own page shows the entries whose flags match its filter.
+		std::vector<int> Shown(const RE::ExamineMenu& a_menu)
+		{
+			const auto       list = Member(a_menu.menuObj, "InventoryListObject");
+			const auto       entries = Member(list, "entryList");
+			const auto       filter = static_cast<std::int64_t>(Number(Member(list, "filterer"), "itemFilter"));
+			std::vector<int> out;
+			for (std::uint32_t i = 0; entries.IsArray() && i < entries.GetArraySize(); ++i) {
+				Value entry;
+				entries.GetElement(i, &entry);
+				if (!entry.HasMember("filterFlag") || (static_cast<std::int64_t>(Number(entry, "filterFlag")) & filter)) {
+					out.push_back(static_cast<int>(i));
+				}
+			}
+			return out;
+		}
+
 		// ---- what the page gets
-		struct Gun
+		struct Entry
 		{
 			RE::BGSInventoryItem*              item{ nullptr };
 			const RE::BGSInventoryItem::Stack* stack{ nullptr };
 			std::uint32_t                      stackID{ 0 };
 		};
 
-		Gun CurrentGun(RE::ExamineMenu& a_menu)
+		Entry EntryAt(RE::ExamineMenu& a_menu, std::uint32_t a_index)
 		{
-			const auto  index = a_menu.GetSelectedIndex();
 			const auto  inventory = RE::BGSInventoryInterface::GetSingleton();
 			const auto& entries = a_menu.invInterface.stackedEntries;
-			if (!inventory || a_menu.invInterface.entriesInvalid || index >= entries.size()) {
+			if (!inventory || a_menu.invInterface.entriesInvalid || a_index >= entries.size()) {
 				return {};
 			}
-			const auto& entry = entries[index];
-			Gun         out;
+			const auto& entry = entries[a_index];
+			Entry       out;
 			out.item = const_cast<RE::BGSInventoryItem*>(inventory->RequestInventoryItem(entry.invHandle.id));
 			out.stackID = entry.stackIndex.empty() ? 0 : entry.stackIndex[0];
 			auto stack = out.item ? out.item->stackData.get() : nullptr;
@@ -132,13 +194,81 @@ namespace Bench
 				stack = stack->nextStack.get();
 			}
 			out.stack = stack;
-			return stack ? out : Gun{};
+			return stack ? out : Entry{};
+		}
+
+		// How much of its health something has left, from 0 to 1. Without a record of it, it is whole.
+		float Health(const RE::BGSInventoryItem::Stack& a_stack)
+		{
+			const auto extra = a_stack.extra.get();
+			const auto health = extra && extra->HasType(RE::EXTRA_DATA_TYPE::kHealth) ? extra->GetHealthPerc() : 1.0f;
+			return std::clamp(health, 0.0f, 1.0f);
+		}
+
+		// What there is to build with, by material: the player's things and what the station shares, as the game counts them.
+		using Stock = std::map<const RE::TESForm*, std::uint32_t>;
+
+		Stock Materials(RE::ExamineMenu& a_menu)
+		{
+			Stock                    out;
+			auto&                    all = a_menu.optimizedAutoBuildInv;
+			const RE::BSAutoReadLock lock{ all.rwLock };
+			for (const auto& item : all.data) {
+				std::uint32_t count = 0;
+				for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
+					count += stack->GetCount();
+				}
+				if (!item.object) {
+					continue;
+				}
+				out[item.object] += count;
+				const auto junk = item.object->As<RE::TESObjectMISC>();
+				if (junk && junk->componentData) {
+					for (const auto& [component, amount] : *junk->componentData) {
+						out[component] += count * amount.i;
+					}
+				}
+			}
+			return out;
+		}
+
+		// How many of its product a recipe can make from that.
+		std::uint32_t CanMake(const RE::BGSConstructibleObject& a_recipe, const Stock& a_stock)
+		{
+			std::uint32_t times = 999;
+			if (!a_recipe.requiredItems || a_recipe.requiredItems->empty()) {
+				return 0;
+			}
+			for (const auto& [form, amount] : *a_recipe.requiredItems) {
+				const auto have = a_stock.find(form);
+				times = amount.i == 0 ? times : std::min(times, have == a_stock.end() ? 0 : have->second / amount.i);
+			}
+			return times * std::max<std::uint32_t>(a_recipe.data.numConstructed, 1);
+		}
+
+		// The game's own card of what is chosen, for things that aren't in an inventory.
+		std::string GameCard(const RE::ExamineMenu& a_menu)
+		{
+			std::string out;
+			const auto  rows = Member(Member(a_menu.menuObj, "ItemCardList_mc"), "InfoObj");
+			for (std::uint32_t i = 0; rows.IsArray() && i < rows.GetArraySize(); ++i) {
+				Value row;
+				rows.GetElement(i, &row);
+				const auto label = Text(row, "text");
+				const auto value = Member(row, "value");
+				if (label.empty() || Flag(row, "showAsDescription")) {
+					continue;
+				}
+				const auto shown = value.IsString() ? std::string{ value.GetString() } : std::format("{:g}", std::round(Number(row, "value") * 10.0) / 10.0);
+				out += std::format("{}[{},{},{:g}]", out.empty() ? "" : ",", JsonText(label), JsonText(shown), Number(row, "difference"));
+			}
+			return out;
 		}
 
 		// Once a session, for the log: every field of the first entry of each list.
 		void LogFields(const RE::ExamineMenu& a_menu)
 		{
-			if (std::exchange(described, true)) {
+			if (!described.insert(station).second) {
 				return;
 			}
 			for (const auto name : { "InventoryListObject", "ModSlotListObject", "ModListObject", "RequirementsListObject" }) {
@@ -154,6 +284,62 @@ namespace Bench
 			}
 		}
 
+		std::uint32_t Carried(const RE::PlayerCharacter& a_player, const RE::TESBoundObject& a_object)
+		{
+			std::uint32_t count = 0;
+			for (const auto& item : a_player.inventoryList->data) {
+				for (auto stack = item.object == &a_object ? item.stackData.get() : nullptr; stack; stack = stack->nextStack.get()) {
+					count += stack->GetCount();
+				}
+			}
+			return count;
+		}
+
+		// What it takes to repair the chosen piece of a power armor.
+		std::string RepairNeeds(const RE::PowerArmorModMenu& a_menu, const Stock& a_stock)
+		{
+			std::string out;
+			const auto  recipe = a_menu.repairData.recipe;
+			if (recipe && recipe->requiredItems) {
+				for (const auto& [form, amount] : *recipe->requiredItems) {
+					const auto have = a_stock.find(form);
+					out += std::format("{}{{\"name\":{},\"have\":{},\"need\":{}}}", out.empty() ? "" : ",", JsonText(form ? RE::TESFullName::GetFullName(*form) : std::string_view{}), have == a_stock.end() ? 0 : have->second, amount.i);
+				}
+			}
+			return out;
+		}
+
+		// The charge of the fusion core in the frame, in percent, or -1 without one.
+		int Core(const RE::ExamineMenu& a_menu)
+		{
+			const auto list = a_menu.workbenchRef ? a_menu.workbenchRef->inventoryList : nullptr;
+			if (!list) {
+				return -1;
+			}
+			const RE::BSAutoReadLock lock{ list->rwLock };
+			for (const auto& item : list->data) {
+				if (item.object && item.object->Is(RE::ENUM_FORM_ID::kAMMO) && item.stackData) {
+					return static_cast<int>(std::round(Health(*item.stackData) * 100.0f));
+				}
+			}
+			return -1;
+		}
+
+		// The game's name for the station, without the tag that sorting mods put in front.
+		std::string Title(const RE::ExamineMenu& a_menu)
+		{
+			const auto fixed = ABOUT[static_cast<std::size_t>(station)].title;
+			if (*fixed || !a_menu.workbenchRef) {
+				return fixed;
+			}
+			const auto  name = a_menu.workbenchRef->GetDisplayFullName();
+			std::string out{ name ? name : "" };
+			if (const auto end = out.find("] "); out.starts_with('[') && end != out.npos) {
+				out.erase(0, end + 2);
+			}
+			return out;
+		}
+
 		void Send()
 		{
 			const auto menu = Menu();
@@ -166,35 +352,86 @@ namespace Bench
 			const auto  slots = Member(root, "ModSlotListObject");
 			const auto  mods = Member(root, "ModListObject");
 
-			std::string gun, changed, modList;
+			const bool  recipes = station == Station::kRecipes;
+
+			std::string gun, changed, modList, gunList, figure, effects, repair;
+			int         core = -1;
+			const auto  stock = recipes || station == Station::kPower ? Materials(*menu) : Stock{};
+			const auto  shown = recipes ? std::vector<int>{} : Shown(*menu);
 			{
 				const Items::Writer      writer{ *player };
 				const RE::BSAutoReadLock lock{ player->inventoryList->rwLock };
-				const auto               current = CurrentGun(*menu);
-				if (current.item) {
-					gun = writer.Describe(*current.item, current.stackID, *current.stack);
-					// The copy the game puts the chosen part on, to show what it would do.
-					if (auto& copy = menu->moddedInventoryItem; copy.object == current.item->object && copy.stackData) {
+				const auto               chosen = recipes ? Entry{} : EntryAt(*menu, menu->GetSelectedIndex());
+				// The copy the game puts the chosen part on, to show what it would do.
+				auto&      copy = menu->moddedInventoryItem;
+				const bool copied = chosen.item && copy.object == chosen.item->object && copy.stackData;
+				if (chosen.item) {
+					gun = writer.Describe(*chosen.item, chosen.stackID, *chosen.stack);
+					if (copied) {
 						changed = writer.Describe(copy, 0, *copy.stackData);
 					}
 				}
-				const auto weapon = current.item ? current.item->object->As<RE::TESObjectWEAP>() : nullptr;
+
+				if (station == Station::kArmor && chosen.item) {
+					if (const auto armor = chosen.item->object->As<RE::TESObjectARMO>()) {
+						figure = Figure::Person(*player, { armor, copied ? copy.GetInstanceData(0) : chosen.item->GetInstanceData(chosen.stackID) });
+					}
+				} else if (station == Station::kPower) {
+					std::vector<Figure::Piece> pieces;
+					for (const auto index : shown) {
+						const auto entry = EntryAt(*menu, static_cast<std::uint32_t>(index));
+						if (const auto armor = entry.item && entry.item->object ? entry.item->object->As<RE::TESObjectARMO>() : nullptr) {
+							const bool changing = copied && entry.item == chosen.item && entry.stackID == chosen.stackID;
+							pieces.push_back({ armor, changing ? copy.GetInstanceData(0) : entry.item->GetInstanceData(entry.stackID), changing ? copy.stackData->extra.get() : entry.stack->extra.get() });
+						}
+					}
+					figure = Figure::PowerArmor(pieces);
+				} else if (station == Station::kRobot) {
+					if (const auto parts = menu->GetObjectInstanceExtra()) {
+						figure = Figure::Robot(*parts);
+					}
+				}
+
+				for (const auto index : shown) {
+					Value entry;
+					Member(guns, "entryList").GetElement(static_cast<std::uint32_t>(index), &entry);
+					const auto one = station == Station::kPower ? EntryAt(*menu, static_cast<std::uint32_t>(index)) : Entry{};
+					const auto armor = one.item && one.item->object ? one.item->object->As<RE::TESObjectARMO>() : nullptr;
+					gunList += std::format("{}{{\"index\":{},\"name\":{},\"slots\":{},\"health\":{:.2f}}}", gunList.empty() ? "" : ",", index, JsonText(Text(entry, "text")),
+						armor ? armor->bipedModelData.bipedObjectSlots : 0, one.stack ? Health(*one.stack) : 1.0f);
+				}
+
+				const auto selected = Selected(mods);
 				modList = Each(Member(mods, "entryList"), [&](const Value& a_mod, std::uint32_t a_index) {
-					const auto mod = a_index < menu->modChoiceArray.size() ? menu->modChoiceArray[a_index].mod : nullptr;
-					return std::format("\"id\":{},\"name\":{},\"about\":{},\"fitted\":{},\"loose\":{},\"can\":{},\"tagged\":{},\"changes\":[{}],\"perks\":[{}]",
-						mod ? mod->GetFormID() : 0, JsonText(Text(a_mod, "text")), JsonText(Text(a_mod, "description")), Flag(a_mod, "equipState"), Flag(a_mod, "hasLooseMod"),
+					const auto  choice = a_index < menu->modChoiceArray.size() ? &menu->modChoiceArray[a_index] : nullptr;
+					const auto  mod = choice && !recipes ? choice->mod : nullptr;
+					const auto  product = choice && recipes ? choice->object : nullptr;
+					std::string own;
+					if (product) {
+						const auto can = Flag(a_mod, "hasRequired") && choice->recipe ? std::max(CanMake(*choice->recipe, stock), 1u) : 0u;
+						own = std::format("\"carried\":{},\"makes\":{},", Carried(*player, *product), can);
+						if (static_cast<int>(a_index) == selected) {
+							changed = writer.Describe(*product);
+							const Items::Row row{ product, nullptr };
+							effects = Items::AidEffects({ &row, 1 }, *player);
+						}
+					}
+					return own + std::format("\"id\":{},\"name\":{},\"about\":{},\"fitted\":{},\"loose\":{},\"can\":{},\"tagged\":{},\"changes\":[{}],\"perks\":[{}]",
+						mod ? mod->GetFormID() : product ? product->GetFormID() : 0, JsonText(Text(a_mod, "text")), JsonText(Text(a_mod, "description")), Flag(a_mod, "equipState"), Flag(a_mod, "hasLooseMod"),
 						Flag(a_mod, "hasRequired"), Flag(a_mod, "modTaggedForSearch"),
-						weapon && mod ? Attachments::Changes(*weapon, *current.item, current.stackID, *mod) : "",
+						mod && chosen.item ? Attachments::Changes(*chosen.item, chosen.stackID, *mod) : "",
 						Each(Member(a_mod, "perkData"), [](const Value& a_perk, std::uint32_t) {
-							return std::format("\"name\":{},\"rank\":{:g},\"locked\":{}", JsonText(Text(a_perk, "perkName")), Number(a_perk, "perkRank"), Flag(a_perk, "perkLocked"));
+							return std::format("\"id\":{:.0f},\"name\":{},\"rank\":{:g},\"locked\":{}", Number(a_perk, "perkID"), JsonText(Text(a_perk, "perkName")), Number(a_perk, "perkRank"), Flag(a_perk, "perkLocked"));
 						}));
 				});
+
+				if (station == Station::kPower) {
+					repair = RepairNeeds(static_cast<RE::PowerArmorModMenu&>(*menu), stock);
+					core = Core(*menu);
+				}
 			}
-			const auto gunList = Each(Member(guns, "entryList"), [](const Value& a_gun, std::uint32_t) {
-				return std::format("\"name\":{}", JsonText(Text(a_gun, "text")));
-			});
-			const auto slotList = Each(Member(slots, "entryList"), [](const Value& a_slot, std::uint32_t) {
-				return std::format("\"name\":{},\"now\":{}", JsonText(Text(a_slot, "slotName")), JsonText(Text(a_slot, "text")));
+			const auto slotList = Each(Member(slots, "entryList"), [](const Value& a_slot, std::uint32_t a_index) {
+				return std::format("\"name\":{},\"now\":{},\"count\":{}", JsonText(Text(a_slot, "slotName")), JsonText(Text(a_slot, "text")), a_index < counts.size() ? counts[a_index] : 0);
 			});
 			const auto needs = Each(Member(Member(root, "RequirementsListObject"), "entryList"), [](const Value& a_need, std::uint32_t) {
 				const auto name = Text(a_need, "name");
@@ -207,9 +444,11 @@ namespace Bench
 				return std::clamp(setting ? setting->GetInt() : a_default, 0, 255);
 			};
 			const auto json = std::format(
-				"{{\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}]}}",
+				"{{\"station\":\"{}\",\"title\":{},\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}],\"figure\":{},\"effects\":{{{}}},\"card\":[{}],\"repair\":[{}],\"core\":{}}}",
+				ABOUT[static_cast<std::size_t>(station)].name, JsonText(Title(*menu)),
 				color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21), gunList, Selected(guns),
-				gun.empty() ? "null" : "{" + gun + "}", changed.empty() ? "null" : "{" + changed + "}", slotList, Selected(slots), modList, Selected(mods), needs);
+				gun.empty() ? "null" : "{" + gun + "}", changed.empty() ? "null" : "{" + changed + "}", slotList, Selected(slots), modList, Selected(mods), needs,
+				figure.empty() ? "null" : "{" + figure + "}", effects, station == Station::kRobot ? GameCard(*menu) : "", repair, core);
 			if (static std::string last; last != json) {
 				REX::INFO("bench: sent {}", json);
 				last = json;
@@ -219,10 +458,11 @@ namespace Bench
 
 		void Hide()
 		{
+			listing = false;
 			if (!std::exchange(open, false)) {
 				return;
 			}
-			prisma->SuppressVanillaMenu(MENU, false);
+			prisma->SuppressVanillaMenu(current.load(), false);
 			if (prisma->IsValid(view)) {
 				prisma->InteropCall(view, "onClose", "");
 				prisma->Unfocus(view);
@@ -252,7 +492,19 @@ namespace Bench
 			Call(a_menu, "ConfirmBuild");
 		}
 
-		// Lists the parts for the chosen slot.
+		// Without the game's own question, because the page shows what it takes and has a key for it.
+		void Repair(RE::ExamineMenu& a_menu)
+		{
+			if (!a_menu.GetCanRepairSelectedItem()) {
+				prisma->InteropCall(view, "showRefusal", "You can't repair this now");
+				return;
+			}
+			REX::INFO("bench: repair");
+			a_menu.repairing = true;  // as the game's own function does before it asks. Building then repairs instead.
+			Call(a_menu, "ConfirmBuild");
+		}
+
+		// Lists the parts for the chosen slot, or the recipes of the chosen kind.
 		void FillMods(RE::ExamineMenu& a_menu)
 		{
 			const auto       mods = Member(a_menu.menuObj, "ModListObject");
@@ -260,7 +512,61 @@ namespace Bench
 			Call(a_menu, "FillModPartArray", arguments);
 		}
 
-		// "gun 3", "slot 2", "mod 4", "revert", "tag", "build", "state", "own" or "close"
+		void ToGun(RE::ExamineMenu& a_menu, int a_index)
+		{
+			if (Select(a_menu, "InventoryListObject", a_index)) {
+				Call(a_menu, "SwitchBaseItem");
+				Select(a_menu, "ModSlotListObject", 0);
+				FillMods(a_menu);
+				listing = true;
+			}
+		}
+
+		// The game lists the slots of what was chosen only once its model has loaded, so until then the page has none
+		// or those of the piece before. This looks every frame.
+		void ListSlots()
+		{
+			const auto menu = Menu();
+			if (!open || !menu || !listing || menu->queueItemHighlight) {
+				return;
+			}
+			listing = false;
+			const auto slot = Selected(Member(menu->menuObj, "ModSlotListObject"));
+			if (Select(*menu, "ModSlotListObject", std::max(slot, 0)) || Select(*menu, "ModSlotListObject", 0)) {
+				FillMods(*menu);
+			}
+			Send();
+		}
+
+		// Goes through the kinds once to count their recipes, and stops at the first.
+		void ToFirstKind(RE::ExamineMenu& a_menu)
+		{
+			counts.clear();
+			const auto kinds = Member(Member(a_menu.menuObj, "ModSlotListObject"), "entryList").GetArraySize();
+			for (std::uint32_t i = 0; i < kinds && Select(a_menu, "ModSlotListObject", static_cast<int>(i)); ++i) {
+				FillMods(a_menu);
+				counts.push_back(Member(Member(a_menu.menuObj, "ModListObject"), "entryList").GetArraySize());
+			}
+			if (Select(a_menu, "ModSlotListObject", 0)) {
+				FillMods(a_menu);
+			}
+		}
+
+		// The gun in hand or what is worn, else the first one.
+		void ToFirstGun(RE::ExamineMenu& a_menu)
+		{
+			const auto guns = Shown(a_menu);
+			const auto entries = Member(Member(a_menu.menuObj, "InventoryListObject"), "entryList");
+			const auto held = std::ranges::find_if(guns, [&](int a_index) {
+				Value entry;
+				return entries.GetElement(static_cast<std::uint32_t>(a_index), &entry) && Flag(entry, "equipState");
+			});
+			if (!guns.empty()) {
+				ToGun(a_menu, held != guns.end() ? *held : guns.front());
+			}
+		}
+
+		// "gun 3", "slot 2", "mod 4", "revert", "tag", "build", "repair", "state", "own" or "close"
 		void OnBench(const char* a_text, void*)
 		{
 			const auto menu = Menu();
@@ -283,10 +589,8 @@ namespace Bench
 				Hide();
 				return;
 			}
-			if (what == "gun" && Select(*menu, "InventoryListObject", index)) {
-				Call(*menu, "SwitchBaseItem");
-				Select(*menu, "ModSlotListObject", 0);
-				FillMods(*menu);
+			if (what == "gun") {
+				ToGun(*menu, index);
 			} else if (what == "slot" && Select(*menu, "ModSlotListObject", index)) {
 				FillMods(*menu);
 			} else if (what == "mod" && Select(*menu, "ModListObject", index)) {
@@ -301,6 +605,8 @@ namespace Bench
 				Call(*menu, "ToggleFavoriteMod");
 			} else if (what == "build") {
 				Build(*menu);
+			} else if (what == "repair" && station == Station::kPower) {
+				Repair(*menu);
 			}
 			Send();
 		}
@@ -312,6 +618,13 @@ namespace Bench
 			}
 		}
 
+		void OnArt(const char* a_text, void*)
+		{
+			if (const auto json = open && a_text ? Models::Art(a_text) : std::string{}; !json.empty()) {
+				prisma->InteropCall(view, "showArt", json.c_str());
+			}
+		}
+
 		void OnPageReady(PrismaView a_view)
 		{
 			prisma->RegisterConsoleCallback(a_view, [](PrismaView, PRISMA_UI_API::ConsoleMessageLevel, const char* a_message) {
@@ -319,6 +632,7 @@ namespace Bench
 			});
 			prisma->BindGameThreadUIEvent(a_view, "gameBench", OnBench, nullptr);
 			prisma->BindGameThreadUIEvent(a_view, "gameModels", OnModels, nullptr);
+			prisma->BindGameThreadUIEvent(a_view, "gameArt", OnArt, nullptr);
 			pageReady = true;
 			REX::INFO("bench: page ready");
 		}
@@ -330,15 +644,22 @@ namespace Bench
 			if (open || !menu || tries <= 0) {
 				return;
 			}
-			if (!menu->initialized || !Member(Member(menu->menuObj, "InventoryListObject"), "entryList").IsArray()) {
+			const auto name = std::string_view{ current.load() };
+			const auto list = Member(Member(menu->menuObj, name == MENUS[3] ? "ModSlotListObject" : "InventoryListObject"), "entryList");
+			// At a robot workbench the game may first ask which robot, or say that there is none.
+			if (RE::UI::GetSingleton()->GetMenuOpen<RE::ExamineConfirmMenu>()) {
+				return;
+			}
+			if (!menu->initialized || !list.IsArray() || (name != MENUS[0] && list.GetArraySize() == 0)) {
 				if (--tries == 0) {
-					REX::WARN("bench: the game's menu didn't get ready, so it stays");
+					REX::WARN("bench: {} didn't get ready, so it stays", name);
 				}
 				return;
 			}
 			const auto waited = MAX_TRIES - tries.exchange(0);
-			if (!IsWeaponBench(*menu) || !pageReady || !prisma->IsValid(view) || prisma->IsAnyPanelVisible(view)) {
-				REX::INFO("bench: the game's own menu stays");
+			station = StationOf(*menu);
+			if (!enabled.contains(station) || !pageReady || !prisma->IsValid(view) || prisma->IsAnyPanelVisible(view)) {
+				REX::INFO("bench: the game's own {} stays", name);
 				return;
 			}
 			prisma->Show(view);
@@ -347,19 +668,32 @@ namespace Bench
 				prisma->Hide(view);
 				return;
 			}
-			prisma->SuppressVanillaMenu(MENU, true);
+			prisma->SuppressVanillaMenu(current.load(), true);
 			open = true;
-			REX::INFO("bench: opened after {} frames", waited);
+			REX::INFO("bench: opened for {} after {} frames", name, waited);
+			if (station == Station::kRecipes) {
+				ToFirstKind(*menu);
+			} else {
+				counts.clear();
+				ToFirstGun(*menu);
+			}
 			Send();
 		}
 	}
 
 	void Start(PRISMA_UI_API::IVPrismaUI11& a_prisma)
 	{
-		if (REX::W32::GetPrivateProfileIntA("Workbench", "bWeapons", 0, INI_FILE) != 0) {
+		std::string on;
+		for (std::size_t i = 0; i < ABOUT.size(); ++i) {
+			if (REX::W32::GetPrivateProfileIntA("Workbench", ABOUT[i].setting, 0, INI_FILE) != 0) {
+				enabled.insert(static_cast<Station>(i));
+				on += std::format(" {}", ABOUT[i].name);
+			}
+		}
+		if (!enabled.empty()) {
 			prisma = &a_prisma;
 		}
-		REX::INFO("bench: our own weapon workbench is {}", prisma ? "on" : "off");
+		REX::INFO("bench: our own stations:{}", on.empty() ? " none" : on);
 	}
 
 	void Load()
@@ -384,18 +718,21 @@ namespace Bench
 		if (tries > 0) {
 			F4SE::GetTaskInterface()->AddTask(Open);
 		}
-	}
-
-	void MenuOpened()
-	{
-		if (prisma) {
-			tries = MAX_TRIES;
+		if (listing) {
+			F4SE::GetTaskInterface()->AddTask(ListSlots);
 		}
 	}
 
-	void MenuClosed()
+	void MenuChanged(std::string_view a_menu, bool a_opening)
 	{
-		if (prisma) {
+		const auto known = std::ranges::find(MENUS, a_menu);
+		if (!prisma || known == MENUS.end()) {
+			return;
+		}
+		if (a_opening) {
+			current = *known;
+			tries = MAX_TRIES;
+		} else {
 			tries = 0;
 			F4SE::GetTaskInterface()->AddTask(Hide);
 		}

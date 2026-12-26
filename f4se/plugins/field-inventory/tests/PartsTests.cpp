@@ -22,6 +22,76 @@ namespace
 		}
 		return same;
 	}
+
+	template <class T>
+	void Put(std::vector<std::uint8_t>& a_to, const T& a_value)
+	{
+		const auto from = reinterpret_cast<const std::uint8_t*>(&a_value);
+		a_to.insert(a_to.end(), from, from + sizeof(a_value));
+	}
+
+	void Put(std::vector<std::uint8_t>& a_to, std::string_view a_text)
+	{
+		Put(a_to, static_cast<std::uint32_t>(a_text.size()));
+		a_to.insert(a_to.end(), a_text.begin(), a_text.end());
+	}
+
+	// A sleeve on one bone: the file has it around the middle, and the bone holds it at a_hold.
+	std::vector<std::uint8_t> Sleeve(const Parts::Transform& a_bone, const Parts::Transform& a_hold)
+	{
+		const auto object = [](std::vector<std::uint8_t>& a_to, const Parts::Transform& a_place) {
+			Put(a_to, std::array<std::int32_t, 4>{ 0, 0, -1, 14 });  // name, extra data, controller, flags
+			Put(a_to, a_place.move);
+			Put(a_to, a_place.turn);
+			Put(a_to, a_place.scale);
+			Put(a_to, std::int32_t{ -1 });
+		};
+		std::array<std::vector<std::uint8_t>, 6> blocks;
+		object(blocks[0], {});
+		Put(blocks[0], std::array<std::uint32_t, 3>{ 2, 1, 2 });
+		object(blocks[1], a_bone);
+		Put(blocks[1], std::uint32_t{ 0 });
+		object(blocks[2], {});
+		Put(blocks[2], std::array<float, 4>{});
+		Put(blocks[2], std::array<std::int32_t, 3>{ 3, -1, -1 });
+		Put(blocks[2], std::uint64_t{ 1 } << 44 | 2);
+		Put(blocks[2], std::uint32_t{ 1 });
+		Put(blocks[2], std::uint16_t{ 3 });
+		Put(blocks[2], std::uint32_t{ 3 * 8 + 6 });
+		Put(blocks[2], std::array<std::uint16_t, 15>{ 0x3C00, 0, 0, 0, 0, 0x3C00, 0, 0, 0, 0, 0x3C00, 0, 0, 1, 2 });
+		Put(blocks[3], std::array<std::int32_t, 5>{ 0, 4, 1, 1, 0 });
+		Put(blocks[4], std::uint32_t{ 1 });
+		Put(blocks[4], std::array<float, 4>{});
+		Put(blocks[4], a_hold.turn);
+		Put(blocks[4], a_hold.move);
+		Put(blocks[4], a_hold.scale);
+		Put(blocks[5], std::uint32_t{ 0 });
+		Put(blocks[5], std::uint8_t{ 1 });
+		Put(blocks[5], std::uint32_t{ 1 });
+		Put(blocks[5], std::string_view{ "C-Arm" });
+
+		constexpr std::string_view first{ "Gamebryo File Format, Version 20.2.0.7\n" };
+		std::vector<std::uint8_t>  out(first.begin(), first.end());
+		Put(out, std::uint32_t{ 0x14020007 });
+		Put(out, std::uint8_t{ 1 });
+		Put(out, std::array<std::uint32_t, 3>{ 12, blocks.size(), 130 });
+		Put(out, std::array<std::uint8_t, 8>{ 1, 0, 1, 0, 1, 0, 1, 0 });
+		Put(out, std::uint16_t{ 5 });
+		for (const std::string_view type : { "NiNode", "BSTriShape", "BSSkin::Instance", "BSSkin::BoneData", "BSConnectPoint::Children" }) {
+			Put(out, type);
+		}
+		Put(out, std::array<std::uint16_t, 6>{ 0, 0, 1, 2, 3, 4 });
+		for (const auto& block : blocks) {
+			Put(out, static_cast<std::uint32_t>(block.size()));
+		}
+		Put(out, std::array<std::uint32_t, 2>{ 1, 4 });
+		Put(out, std::string_view{ "Bone" });
+		Put(out, std::uint32_t{ 0 });
+		for (const auto& block : blocks) {
+			out.insert(out.end(), block.begin(), block.end());
+		}
+		return out;
+	}
 }
 
 int PartsTests()
@@ -96,6 +166,19 @@ int PartsTests()
 	check(pieces.size() == 1 && !Cut(cut, wanted, tilted) && cut == file, "unknown piece changes nothing");
 	wanted = { pieces.empty() ? "" : std::string_view{ pieces[0].name } };
 	check(Cut(cut, wanted, tilted) && cut.size() == file.size() && Same(ReadModel(cut)->own, tilted) && !(cut[pieces[0].flags] & 1), "piece moved");
+
+	auto       sleeve = Sleeve(tilted, At(5, 0, -4));
+	const auto loose = sleeve;
+	check(ReadModel(sleeve) && ReadModel(sleeve)->needs == std::vector<std::string>{ "arm" }, "sleeve read");
+	check(Settle(sleeve) && sleeve.size() == loose.size(), "sleeve settled");
+	const auto settled = ReadModel(sleeve);
+	check(settled && settled->shapes.size() == 1 && Same(settled->shapes[0].place, Join(tilted, At(5, 0, -4))), "sleeve where its bone holds it");
+	check(settled && settled->needs != std::vector<std::string>{ "arm" }, "sleeve plugs into nothing");
+	check(!Settle(file), "nothing to settle without bones");
+	for (std::size_t size = 0; size < loose.size(); ++size) {
+		auto part = std::vector<std::uint8_t>(loose.begin(), loose.begin() + static_cast<std::ptrdiff_t>(size));
+		Settle(part);
+	}
 
 	const auto material = [](std::uint32_t a_version, const char* a_palette) {
 		std::vector<std::uint8_t> out{ 'B', 'G', 'S', 'M', static_cast<std::uint8_t>(a_version), 0, 0, 0 };
