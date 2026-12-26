@@ -1,0 +1,146 @@
+"""Suits whose limbs, paints and extras are attachments (plugins/suit-parts, tools/suits): do the chosen parts show, does each limb
+have its own rating, and does it all survive a save?
+
+python check.py --file extra/suits.py ...
+
+Set SUIT_PICTURES to a folder to keep pictures of the suits on someone, in first person and in the preview."""
+import contextlib
+import json
+import os
+import re
+from pathlib import Path
+
+from checks import M4, RIFLE_AMMO, SHOOTER, Wrong, check
+from session import OPEN, CantTell
+
+PLUGIN = "IronManSuits.esp"
+IDS = json.loads((Path(__file__).parents[2] / "suits" / "ids.json").read_text(encoding="utf-8"))
+LEATHER, RECON = (f"{IDS['main ARMO'][n]:06X}" for n in ("LeatherArmor", "BoSReconArmor"))
+HEAVY_ARM, WHITE_LEGS = ["LeatherArmor_Left Arm_Heavy"], ["LeatherArmor_Left Leg_White", "LeatherArmor_Right Leg_White"]
+RADIO, NO_RADIO = ["BoSReconArmor_Radio_Radio"], ["BoSReconArmor_Radio_None"]
+faulty = {"parts": False}
+
+
+@contextlib.contextmanager
+def no_parts(game, kit):
+    """Nothing is attached, so the suit stays as it comes."""
+    faulty["parts"] = True
+    try:
+        yield
+    finally:
+        faulty["parts"] = False
+
+
+def suit(game, armor, parts=()):
+    """The player gets a new one of this suit with these attachments, not worn yet."""
+    form = game.form(PLUGIN, armor)
+    game.run(f"player.removeitem {form} 99", "!wait 0.5", f"player.additem {form} 1", "!wait 0.7")
+    for part in () if faulty["parts"] else parts:
+        mod = game.form(PLUGIN, f"{IDS['main OMOD'][part]:06X}")
+        game.run(f'player.cf "ObjectReference.AttachModToInventoryItem" {form} {mod}', "!wait 0.7")
+    return form
+
+
+def shown(game, form):
+    """What Suit Parts last logged about this suit: parts shown, parts chosen, parts painted."""
+    found = re.findall(rf"{form}: (\d+) of (\d+) parts shown, (\d+) painted", game.log("SuitParts") or "")
+    if not found:
+        raise CantTell("Suit Parts never logged this suit")
+    return tuple(map(int, found[-1]))
+
+
+@contextlib.contextmanager
+def wearer(game, form):
+    """Someone who stands still, facing the player, and wears the player's own copy of the suit."""
+    game.ready(OPEN)
+    before = [a["id"] for a in game.actors()]
+    game.run("tcai", *(f"{a}.disable" for a in before), f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1.5")
+    new = [a["id"] for a in game.actors() if a["id"] not in before]
+    try:
+        if not new:
+            raise CantTell("nobody appeared who could wear the suit")
+        who = new[0]
+        game.run(f"{who}.setav health 5000", f"{who}.removeallitems", "!wait 0.5", f'player.cf "ObjectReference.RemoveItem" {form} 1 1 {who}', "!wait 1", f"{who}.equipitem {form}", "!wait 2")
+        if not game.number(f"{who}.getequipped {form}"):
+            raise CantTell("the suit wasn't put on")
+        x, y = game.state()["place"][:2]
+        game.run(f"{who}.tai", f"{who}.setpos x {x + 130}", f"{who}.setpos y {y}", f"{who}.setangle z 250", f"player.setpos x {x}", f"player.setpos y {y}", "player.setangle z 90", "player.setangle x 8", "!wait 2")
+        yield who
+    finally:
+        game.run(*(f"{n}.disable" for n in new), *(f"{a}.enable" for a in before), "tcai", "!wait 1.5")
+
+
+def picture(game, name):
+    if (folder := os.environ.get("SUIT_PICTURES")) and not faulty["parts"]:
+        import pictures     # only now, or check.py would count its checks as this file's
+        slot = str(game.slots.slot(game.claim, game.copy))
+        with game.slots.state() as (state, _):
+            process = state["games"][slot]["process"][0]
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        pictures.save(pictures.steady(process, 2)[0], Path(folder) / f"{name}.jpg")
+
+
+@check("suit-parts", fault=no_parts, left="Whether the parts look right, on the pictures.")
+def parts(game, kit):
+    form = suit(game, LEATHER, HEAVY_ARM + WHITE_LEGS)
+    game.run("player.unequipall", f"player.equipitem {form}", "!wait 2")
+    worn = shown(game, form)
+    if worn != (5, 5, 2):
+        raise Wrong(f"The leather suit shows {worn[0]} of {worn[1]} chosen parts, {worn[2]} of them painted. It should be 5 of 5 with 2 painted legs.")
+    old = len(game.log("SuitParts"))
+    game.reload()
+    if (again := re.findall(rf"{form}: (\d+) of (\d+) parts shown, (\d+) painted", game.log("SuitParts")[old:])) and tuple(map(int, again[-1])) != worn:
+        raise Wrong(f"After a save and a load it shows {' / '.join(again[-1])} instead.")
+    if not again:
+        raise CantTell("Suit Parts logged nothing after the load")
+    return "The leather suit shows all 5 chosen limbs with 2 painted legs, also after a save and a load."
+
+
+@check("suit-limbs", fault=no_parts)
+def limbs(game, kit):
+    form = suit(game, LEATHER, HEAVY_ARM)
+    game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 300)
+    found = {}
+    with wearer(game, form) as who:
+        for bone in ("LArm_ForeArm1", "RArm_ForeArm1", "LLeg_Calf", "Chest"):
+            for _ in range(6):
+                game.aim(who, bone)
+                game.run(f"!aim {who} {bone}", "!wait 0.3", "!press PrimaryAttack 0.1", "!wait 1.2")
+        lines = [line.split("\t") for line in game.log_file("DamageThreshold-hits.tsv").read_text(encoding="utf-8", errors="replace").splitlines()]
+        part_of = {c[1]: c[game.HIT.index("part") + 1] for c in lines if c[0] == "armor" and c[game.HIT.index("target") + 1].endswith(who)}
+        for c in lines:
+            if c[0] == "step" and c[2] == "physical" and c[1] in part_of:
+                found.setdefault(part_of[c[1]], set()).add(float(c[6]))
+    if not {"left arm", "torso"} <= set(found) or not {"right arm", "left leg", "right leg"} & set(found):
+        raise CantTell(f"the shots didn't hit enough parts: {found}")
+    wanted = {"head": 0, "left arm": 30}
+    if wrong := {part: values for part, values in found.items() if values != {wanted.get(part, 10)}}:
+        raise Wrong(f"With a heavy left arm on light leather, the armor on each part was {found}. The left arm should have 30 and the rest 10.")
+    return f"With a heavy left arm on light leather, shots met {', '.join(f'{next(iter(v)):g} on the {p}' for p, v in sorted(found.items()))}."
+
+
+@check("suit-looks", fault=no_parts, left="Whether they look right, on the pictures.")
+def looks(game, kit):
+    series = [("leather-1-light", LEATHER, []), ("leather-2-heavy-shoulder", LEATHER, HEAVY_ARM), ("leather-3-heavy-shoulder-white-legs", LEATHER, HEAVY_ARM + WHITE_LEGS),
+              ("recon-1-no-radio", RECON, NO_RADIO), ("recon-2-radio", RECON, RADIO)]
+    seen = {}
+    for name, armor, chosen in series:
+        form = suit(game, armor, chosen)
+        old = len(game.log("SuitParts") or "")
+        with wearer(game, form):
+            new = re.findall(rf"{form}: (\d+) of \d+ parts shown, (\d+) painted", (game.log("SuitParts") or "")[old:])
+            seen[name] = tuple(map(int, new[-1])) if new else (0, 0)
+            game.run("tm", "!wait 0.5")
+            try:
+                picture(game, name)
+            finally:
+                game.run("tm")
+    right = {"leather-1-light": (5, 0), "leather-2-heavy-shoulder": (5, 0), "leather-3-heavy-shoulder-white-legs": (5, 2), "recon-1-no-radio": (0, 0), "recon-2-radio": (1, 0)}
+    if seen != right:
+        raise Wrong(f"Parts shown and painted were {seen}, but should be {right}.")
+    form = suit(game, LEATHER, HEAVY_ARM + WHITE_LEGS)
+    game.ready(OPEN)
+    game.run("player.unequipall", f"player.equipitem {form}", "!wait 1")
+    game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 100)
+    picture(game, "leather-4-first-person")
+    return "On someone else, both suits show exactly the parts that were chosen."
