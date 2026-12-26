@@ -33,6 +33,9 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 | `!aim FF000A12 Head` | Turns the player toward a reference, by its bone or by its chest |
 | `!id mwiim4.esp 000001` | The number a form has with today's load order |
 | `!actors` | The actors nearby as JSON: number, base, name, distance, health, dead, in combat |
+| `!item mwiim4.esp 000001 \| mwiim4.esp 000210` | The numbers of an item with these parts on it, as JSON: damage, ammo, capacity, mode, speed, range, weight, keywords and so on. See below |
+| `!render mwiim4.esp 000001 \| views=side,front \| as=m4` | A picture of it, and the same numbers |
+| `!roll Fallout4.esm 0001F7 \| count=1000 \| level=20` | Rolls a leveled list that often, and counts what comes out |
 
 A press goes into the list of events that the game hands to its controls each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
 
@@ -41,3 +44,24 @@ Commands run in order on the main thread. The game must be processing tasks, so 
 `qqq` works, but its response is only written at the next start, as a closed-during-request error.
 
 Anything that can write to that folder can run console commands in the game. There is no network access.
+
+## Items that nobody holds
+
+`!item`, `!render` and `!roll` put the item together in memory with the game's own functions. Nothing is spawned, equipped or fired, so another test can go on in the same game meanwhile. They still run on the game's main thread for a moment, and a broken model can crash the game.
+
+Fields are separated by `|`. The first is the item, as its plugin and form number. For `!render` it can be a file instead: `model=Weapons\10mmPistol\10mmPistol.nif`. The others are parts to put on, in any order, and options:
+
+| Option | What it does |
+| --- | --- |
+| `bare` | Leaves out the parts that the item comes with. Otherwise it is the default build, with the asked parts in place of its own |
+| `views=side,front` | Up to eight of `side`, `left`, `front`, `back`, `top`, `bottom`, `angle`, from top to bottom in one picture. All have the same scale. `side` if left out |
+| `width=1280` | The width of the picture in pixels |
+| `scale=12.5` | Pixels per game unit instead, so that several pictures can be compared |
+| `as=m4` | The name of the picture, `render` if left out. A picture of the same name is replaced |
+| `count=100`, `level=1` | For `!roll` |
+
+- `refused` lists the asked parts that aren't on the item in the end, because it has no place for them.
+- The pictures are PNG files in `ConsoleBridge\pictures`. The answer has the path, the size of the item in game units, and where each view is.
+- `missing_models`, `missing_textures` and `not_drawn` say what isn't in the picture. `main_thread_ms` is what it cost the running game, and `longest_step_ms` the longest single stop.
+- The plugin draws with its own light and shaders. Shape, fit, texture and color can be judged, but it isn't what the game shows: no reflections, glow or glass effects, and faces and hair are left out. Surfaces are drawn from both sides, so a hole that the game shows can look closed.
+- The numbers have no perks, ammo effects or armor in them.

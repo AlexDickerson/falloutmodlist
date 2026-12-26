@@ -1,7 +1,7 @@
 add_requires("minhook v1.3.4")
 
 target("ConsoleBridge", function()
-    set_version("0.4.4")
+    set_version("0.5.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "ConsoleBridge",
@@ -11,6 +11,7 @@ target("ConsoleBridge", function()
     -- never copy into a game or mod folder as a side effect of building
     set_values("commonlib.plugin.install", false)
     add_packages("minhook")
+    add_syslinks("ole32", "windowscodecs")
     add_files("src/*.cpp")
     set_pcxxheader("src/pch.h")
 end)
@@ -21,5 +22,6 @@ target("ConsoleBridgeTests", function()
     set_default(false)
     add_files("src/Mailbox.cpp", "tests/*.cpp")
     add_includedirs("src")
+    add_syslinks("d3dcompiler")
     add_tests("default")
 end)
