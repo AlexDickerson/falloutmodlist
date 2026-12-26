@@ -115,6 +115,11 @@ namespace Figure
 		if (const auto base = a_player.GetNPC(); base && (covered & WHOLE_HEAD) == 0) {
 			using Type = RE::BGSHeadPart::HeadPartType;
 			for (const auto part : base->GetHeadParts()) {
+				// The shadow inside the mouth needs the game's own shader. Without it, it is a white shape at the feet.
+				const auto model = part ? part->GetModel() : nullptr;
+				if (model && std::string_view{ model }.contains("MouthShadow")) {
+					continue;
+				}
 				if (part && !(part->type == Type::kHair && (covered & HAIR) != 0) && part->type != Type::kMeatcaps) {
 					files.Add(*part);
 				}

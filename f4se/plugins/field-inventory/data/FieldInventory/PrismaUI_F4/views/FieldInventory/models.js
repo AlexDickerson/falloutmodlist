@@ -10,7 +10,7 @@ window.Models = (function () {
   var shown = {};        // what PrismaUI was asked for, by place
   var waiting = {};      // places whose model isn't finished
   var sources = {};      // the model files to use, by the files the game lists; the DLL sorts them
-  var giveUp = 0, ticking = false;
+  var giveUp = 0, atLeast = 0, ticking = false;
 
   function drawModels() {
     var preview = window.__prismaUI_modelPreview, places = {};
@@ -31,7 +31,11 @@ window.Models = (function () {
       var same = old && old.key === key;
       shown[id] = { text: text, key: key, ok: same && old.ok };
       el.classList.toggle("model", !!shown[id].ok);
-      if (!same) waiting[id] = true;  // PrismaUI reports only on a new model
+      if (!same) {
+        waiting[id] = true;  // PrismaUI reports only on a new model
+        // The report may still be about the model before it, for the same place. So don't stop at the first one.
+        atLeast = Date.now() + 3000;
+      }
       preview.show(want);
     });
     Object.keys(shown).forEach(function (id) {
@@ -71,7 +75,7 @@ window.Models = (function () {
     ticking = true;
     var spare = 5, on = false;
     (function tick() {
-      if (Object.keys(waiting).length) spare = 5; else spare--;
+      if (Object.keys(waiting).length || Date.now() < atLeast) spare = 5; else spare--;
       if (spare < 0 || Date.now() > giveUp) { ticking = false; return; }
       on = !on;
       document.querySelector("#tick").style.opacity = on ? 0.02 : 0.01;
@@ -95,7 +99,9 @@ window.Models = (function () {
 
   function hideModels() {
     if (window.__prismaUI_modelPreview) window.__prismaUI_modelPreview.hide({});
-    shown = {}; waiting = {};
+    shown = {}; waiting = {}; atLeast = 0;
+    // The DLL doesn't answer once the screen is closed, so ask again next time.
+    Object.keys(sources).forEach(function (key) { if (sources[key] === "asked") delete sources[key]; });
   }
 
   function watchModels() {
