@@ -6,6 +6,8 @@
 #include "Patch.h"
 #include "Settings.h"
 
+#include <numbers>
+
 namespace
 {
 	float share{ 1.0f };  // how much of the zoom the gun takes: 1 enlarges it as much as the room, 0 not at all
