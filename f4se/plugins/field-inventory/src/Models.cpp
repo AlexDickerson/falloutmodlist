@@ -5,6 +5,7 @@
 #include "Json.h"
 #include "Palette.h"
 #include "Parts.h"
+#include "Pose.h"
 
 #include <fstream>
 #include <map>
@@ -276,22 +277,50 @@ namespace Models
 		const bool                worn = a_text.starts_with('*');
 		a_text.remove_prefix(worn);
 		const auto                split = a_text.find('>');
-		const auto                changes = ReadSwaps(split == a_text.npos ? std::string_view{} : a_text.substr(split + 1));
-		const auto                looks = worn && split != a_text.npos ? ReadLooks(a_text.substr(split + 1)) : Looks{};
+		const auto                rest = split == a_text.npos ? std::string_view{} : a_text.substr(split + 1);
+		const auto                changes = ReadSwaps(rest.substr(0, rest.find('>')));
+		const bool                built = rest.ends_with(">built");
+		const bool                standing = built || rest.ends_with(">standing");
+		const auto                looks = worn ? ReadLooks(rest) : Looks{};
+		std::vector<std::string_view> ownSwaps;  // by file, empty for most
 		for (const auto piece : std::views::split(a_text.substr(0, split), '|')) {
 			// "path^swaps": a piece of power armor. Its swaps are its own, and other pieces have materials of the same
 			// names, so what changes is written into its copy of the model instead of being asked of PrismaUI.
 			const std::string_view token{ piece.begin(), piece.end() };
 			const auto             mark = token.find('^');
-			const bool             apart = mark != token.npos;
-			const auto             own = ReadSwaps(apart ? token.substr(mark + 1) : std::string_view{});
-			std::vector<std::pair<std::string, std::string>> renamed;
 			files.emplace_back(token.substr(0, mark));
-			auto model = ReadGameFile(GamePath("meshes\\", files.back()));
+			ownSwaps.emplace_back(mark == token.npos ? std::string_view{} : token.substr(mark + 1));
+		}
+		std::vector<std::vector<std::uint8_t>> models;
+		for (const auto& file : files) {
+			models.push_back(ReadGameFile(GamePath("meshes\\", file)));
+		}
+		const auto places = built ? Pose::Build(models) : std::vector<std::optional<Parts::Transform>>(files.size(), Parts::Transform{});
+		for (std::size_t i = 0; i < files.size(); ++i) {
+			auto& file = files[i];
+			auto& model = models[i];
+			if (!places[i]) {
+				if (i != 0) {
+					REX::INFO("model {} isn't shown, because it goes nowhere or something else took its place", file);
+				}
+				file.clear();
+				continue;
+			}
+			bool changed = false;
+			if (standing) {
+				constexpr Parts::Transform turned{ { { { -1, 0, 0 }, { 0, -1, 0 }, { 0, 0, 1 } } } };  // to face the camera
+				changed = Pose::Apply(model, Parts::Join(turned, *places[i]));
+				if (!changed) {
+					REX::WARN("model {} can't be put in its pose", file);
+				}
+			}
+			const bool apart = !ownSwaps[i].empty();
+			const auto own = ReadSwaps(ownSwaps[i]);
+			std::vector<std::pair<std::string, std::string>> renamed;
 			bool       settled = worn && Parts::Settle(model);
 			auto       part = Parts::ReadModel(model);
 			if (!part) {
-				REX::WARN("model {} can't be read", files.back());
+				REX::WARN("model {} can't be read", file);
 				continue;
 			}
 			if (worn && part->hangs == "PipboyBone") {
@@ -299,8 +328,21 @@ namespace Models
 				if (Parts::Hang(model, skeleton)) {
 					settled = true;
 				} else {
-					REX::WARN("{} has no place on the wrist: the skeleton can't be read", files.back());
+					REX::WARN("{} has no place on the wrist: the skeleton can't be read", file);
 				}
+			}
+			if (changed) {
+				const auto count = part->shapes.size();
+				for (const auto& piece : part->pieces) {
+					const auto shape = std::ranges::find(part->shapes, piece.flags, &Parts::Shape::flags);
+					if (Pose::Gore(file, piece.name, shape == part->shapes.end() ? std::string{} : shape->material)) {
+						model[piece.flags] |= 1;
+						if (shape != part->shapes.end()) {
+							part->shapes.erase(shape);
+						}
+					}
+				}
+				hidden += count - part->shapes.size();
 			}
 			bool                  palette = false;
 			std::set<std::string> unseen;
@@ -363,10 +405,10 @@ namespace Models
 			for (const auto& [from, to] : renamed) {
 				settled = Parts::Rename(model, from, to) || settled;
 			}
-			if (gone || settled) {
+			if (gone || changed || settled) {
 				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(model));
 				if (Store("meshes\\" + name, model)) {
-					files.back() = name;
+					file = name;
 				}
 			}
 			shapes += part->shape;
@@ -375,13 +417,14 @@ namespace Models
 		}
 
 		std::string list;
-		if (shapes > 1) {
-			if (const auto places = Parts::Places(parts); !places.empty()) {
-				if (const auto file = StorePlaces(places); !file.empty()) {
+		if (shapes > 1 && !standing) {  // what stands is in its place already
+			if (const auto joints = Parts::Places(parts); !joints.empty()) {
+				if (const auto file = StorePlaces(joints); !file.empty()) {
 					list = JsonText(file);
 				}
 			}
 		}
+		std::erase(files, std::string{});
 		for (const auto& file : files) {
 			list += (list.empty() ? "" : ",") + JsonText(file);
 		}
