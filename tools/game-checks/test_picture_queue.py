@@ -314,3 +314,12 @@ def test_a_hip_picture_counts_only_if_the_gun_is_still_up_after_it(tmp_path, mon
         studio.hip({"item": "look", "subject": "A"}, "parts")
     assert (tmp_path / "look--a--hip.jpg").exists() == saved and len(shots) == len(states)
     assert ran[0] == ("!press SecondaryAttack 1.2", "!wait 1.7")
+
+
+def test_a_game_is_not_handed_over_while_an_install_waits_and_it_says_so(slots, queue):
+    queue.add("Me", [gun("A")])
+    slots.wants_pc, said = "Installer", []
+    claim = slots.claim("Me", "", 1, 0)[0]
+    slots.start(claim, "")
+    assert not hand_over(slots, claim, 0, say=said.append, launch=lambda *a: pytest.fail("handed over"))
+    assert said == ["The picture queue doesn't take this game: Installer waits for the whole PC."] and queue.server() is None

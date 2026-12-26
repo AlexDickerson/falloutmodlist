@@ -356,7 +356,10 @@ def hand_over(slots, claim, began, out=None, say=print, launch=launch):
         return False
     queue, token = queue_of(slots), secrets.token_hex(4)
     try:
-        if not queue.names() or not queue.next(slots.installed()["version"])[0] or slots.pc_wanted():
+        if not queue.names() or not queue.next(slots.installed()["version"])[0]:
+            return False
+        if by := slots.pc_wanted(claim):
+            say(f"The picture queue doesn't take this game: {by} waits for the whole PC.")
             return False
         if why := fit(Game(slots, claim, began)):
             say(f"The picture queue doesn't take this game: {why}.")
