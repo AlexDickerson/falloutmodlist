@@ -137,6 +137,8 @@ def opens(game, kit):
         rig().picture(game, "bench-open")
     if not now["now"] or not now["guns"] or len(now["slots"]) < 3 or not now["mods"]:
         raise Wrong(f"The page shows {len(now['guns'])} guns, {len(now['slots'])} slots and {len(now['mods'])} mods.")
+    if len(now["guns"]) != 1:
+        raise Wrong(f"The player has one gun, but the page lists {len(now['guns'])}: {', '.join(g['name'] for g in now['guns'][:5])}.")
     if deaf["stuck"]:
         raise Wrong("Tab doesn't leave the workbench.")
     game.run("!wait 2")

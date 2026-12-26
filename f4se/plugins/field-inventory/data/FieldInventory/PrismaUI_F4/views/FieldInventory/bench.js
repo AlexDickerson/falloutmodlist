@@ -1,6 +1,6 @@
 "use strict";
 // The weapon workbench. The game's own menu runs hidden underneath and keeps the rules (src/Bench.cpp). It calls showBench with
-//   { color, guns: [{ name }], gun, now, then, slots: [{ name, now }], slot,
+//   { color, guns: [{ index, name }], gun, now, then, slots: [{ name, now }], slot,
 //     mods: [{ name, about, fitted, loose, can, tagged, changes, perks: [{ name, rank, locked }] }], mod, needs: [{ name, have, need }] }
 // "now" is the gun as it is and "then" with the chosen part on it, both as src/Items.h writes an item.
 (function () {
@@ -18,6 +18,10 @@
     clearTimeout(later);
     later = setTimeout(function () { if (open) window.gameBench("state"); }, 300);
   }
+
+  // Gun mods name their parts "[Barrel] Standard". The slot beside it says the first half already.
+  function short(name) { return name.replace(/^\[[^\]]*\]\s*(?=.)/, ""); }
+  function slotName(name) { var m = /^\[([^\]]+)\]/.exec(name); return m ? m[1] : name; }
 
   function locked(mod) { return mod.perks.some(function (k) { return k.locked; }); }
   function ready(mod) { return mod.fitted || !locked(mod) && (mod.loose || mod.can); }
@@ -78,7 +82,7 @@
     var head = '<div class="pick modhead mod"' + style + "><span>Mod</span>" + cols.map(function (c) { return "<span>" + (SHORT[c] || c) + "</span>"; }).join("") + "</div>";
     var lines = shown.map(function (i) {
       var m = data.mods[i];
-      return '<button class="pick mod' + (inMods && i === at ? " sel" : "") + (m.fitted ? " fitted" : "") + (ready(m) ? "" : " off") + '" data-mod="' + i + '"' + style + '><span class="nm">' + esc(m.name) + (m.tagged ? " *" : "") + "</span>" +
+      return '<button class="pick mod' + (inMods && i === at ? " sel" : "") + (m.fitted ? " fitted" : "") + (ready(m) ? "" : " off") + '" data-mod="' + i + '"' + style + '><span class="nm">' + esc(short(m.name)) + (m.tagged ? " *" : "") + "</span>" +
         cols.map(function (c) {
           var change = m.changes.filter(function (x) { return x[0] === c; })[0];
           return change ? "<span" + (worse(c, change[1]) ? ' class="worse"' : "") + ">" + esc(change[1]) + "</span>" : '<span class="none">-</span>';
@@ -125,9 +129,9 @@
         '<div class="art" data-id="bench" data-model="gun">' + Items.picture(data.now) + "</div>" +
         '<div class="board"><div class="stats">' + numbers() + "</div>" +
         panel("slots", "Weapon", '<div class="scroll">' + data.slots.map(function (s, i) {
-          return '<button class="slotline' + (i === data.slot ? " on" : "") + '" data-slot="' + i + '"><i>' + esc(s.name) + '</i><span class="nm2">' + esc(s.now || "Empty") + "</span></button>";
+          return '<button class="slotline' + (i === data.slot ? " on" : "") + '" data-slot="' + i + '"><i>' + esc(slotName(s.name)) + '</i><span class="nm2">' + esc(s.now ? short(s.now) : "Empty") + "</span></button>";
         }).join("") + "</div>") +
-        panel("mods", slot ? slot.name : "Mods", parts()) + panel("needs", "Requires", needs()) + "</div>";
+        panel("mods", slot ? slotName(slot.name) : "Mods", parts()) + panel("needs", "Requires", needs()) + "</div>";
       if ($("#slots .scroll")) $("#slots .scroll").scrollTop = top;
       if ($("#mods .scroll")) $("#mods .scroll").scrollTop = down;
     }
@@ -173,7 +177,8 @@
     if (n < 2) return;
     leaveMods();
     wantFitted = true;
-    call("gun " + (data.gun + by + n) % n);
+    var place = data.guns.map(function (g) { return g.index; }).indexOf(data.gun);
+    call("gun " + data.guns[(place + by + n) % n].index);
   }
   function refilter() {
     var shown = visible();

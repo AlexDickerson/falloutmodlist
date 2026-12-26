@@ -107,6 +107,23 @@ namespace Bench
 			return list.SetMember("selectedIndex", Value{ a_index });
 		}
 
+		// The list holds the whole inventory. The menu's own page shows the entries whose flags match its filter.
+		std::vector<int> Guns(const RE::ExamineMenu& a_menu)
+		{
+			const auto       list = Member(a_menu.menuObj, "InventoryListObject");
+			const auto       entries = Member(list, "entryList");
+			const auto       filter = static_cast<std::int64_t>(Number(Member(list, "filterer"), "itemFilter"));
+			std::vector<int> out;
+			for (std::uint32_t i = 0; entries.IsArray() && i < entries.GetArraySize(); ++i) {
+				Value entry;
+				entries.GetElement(i, &entry);
+				if (!entry.HasMember("filterFlag") || (static_cast<std::int64_t>(Number(entry, "filterFlag")) & filter)) {
+					out.push_back(static_cast<int>(i));
+				}
+			}
+			return out;
+		}
+
 		// ---- what the page gets
 		struct Gun
 		{
@@ -190,9 +207,12 @@ namespace Bench
 						}));
 				});
 			}
-			const auto gunList = Each(Member(guns, "entryList"), [](const Value& a_gun, std::uint32_t) {
-				return std::format("\"name\":{}", JsonText(Text(a_gun, "text")));
-			});
+			std::string gunList;
+			for (const auto index : Guns(*menu)) {
+				Value entry;
+				Member(guns, "entryList").GetElement(static_cast<std::uint32_t>(index), &entry);
+				gunList += std::format("{}{{\"index\":{},\"name\":{}}}", gunList.empty() ? "" : ",", index, JsonText(Text(entry, "text")));
+			}
 			const auto slotList = Each(Member(slots, "entryList"), [](const Value& a_slot, std::uint32_t) {
 				return std::format("\"name\":{},\"now\":{}", JsonText(Text(a_slot, "slotName")), JsonText(Text(a_slot, "text")));
 			});
@@ -260,6 +280,29 @@ namespace Bench
 			Call(a_menu, "FillModPartArray", arguments);
 		}
 
+		void ToGun(RE::ExamineMenu& a_menu, int a_index)
+		{
+			if (Select(a_menu, "InventoryListObject", a_index)) {
+				Call(a_menu, "SwitchBaseItem");
+				Select(a_menu, "ModSlotListObject", 0);
+				FillMods(a_menu);
+			}
+		}
+
+		// The gun in hand, else the first one.
+		void ToFirstGun(RE::ExamineMenu& a_menu)
+		{
+			const auto guns = Guns(a_menu);
+			const auto entries = Member(Member(a_menu.menuObj, "InventoryListObject"), "entryList");
+			const auto held = std::ranges::find_if(guns, [&](int a_index) {
+				Value entry;
+				return entries.GetElement(static_cast<std::uint32_t>(a_index), &entry) && Flag(entry, "equipState");
+			});
+			if (!guns.empty()) {
+				ToGun(a_menu, held != guns.end() ? *held : guns.front());
+			}
+		}
+
 		// "gun 3", "slot 2", "mod 4", "revert", "tag", "build", "state", "own" or "close"
 		void OnBench(const char* a_text, void*)
 		{
@@ -283,10 +326,8 @@ namespace Bench
 				Hide();
 				return;
 			}
-			if (what == "gun" && Select(*menu, "InventoryListObject", index)) {
-				Call(*menu, "SwitchBaseItem");
-				Select(*menu, "ModSlotListObject", 0);
-				FillMods(*menu);
+			if (what == "gun") {
+				ToGun(*menu, index);
 			} else if (what == "slot" && Select(*menu, "ModSlotListObject", index)) {
 				FillMods(*menu);
 			} else if (what == "mod" && Select(*menu, "ModListObject", index)) {
@@ -350,6 +391,7 @@ namespace Bench
 			prisma->SuppressVanillaMenu(MENU, true);
 			open = true;
 			REX::INFO("bench: opened after {} frames", waited);
+			ToFirstGun(*menu);
 			Send();
 		}
 	}

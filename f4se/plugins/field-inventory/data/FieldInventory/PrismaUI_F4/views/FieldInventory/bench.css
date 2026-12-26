@@ -12,10 +12,11 @@
 .slotline{position:relative;display:grid;grid-template-columns:7.6rem 1fr;gap:.5rem;width:100%;padding:.3rem .7rem;font-size:1.2rem}
 .slotline i{font-style:normal;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slotline.on{background:rgba(var(--g),.17);box-shadow:inset .16rem 0 0 rgb(var(--g))}
-.mod{display:grid!important;grid-template-columns:1fr repeat(var(--n),5.6rem);gap:.4rem}
+.mod{display:grid!important;grid-template-columns:1fr repeat(var(--n),4.6rem);gap:.4rem}
 .mod span:nth-child(n+2){text-align:right;color:rgb(var(--g));white-space:nowrap}
 .mod span.worse{color:var(--bad)}.pick.sel.mod span{color:var(--ink)}
 .mod .none{color:var(--dim)!important}
+.mod .nm{white-space:normal;padding-left:1.05rem;text-indent:-1.05rem}
 .mod.off .nm{color:var(--dim)}
 .mod.fitted .nm::before{background:rgb(var(--g))}.mod.fitted.sel .nm::before{background:var(--ink)}
 .modhead{padding-left:1.75rem!important;font-size:.98rem;font-weight:700;text-transform:uppercase;color:rgb(var(--g))}
