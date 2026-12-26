@@ -716,6 +716,15 @@ namespace
 	}
 
 	// Writes every playable stack the player carries, and remembers which row is which.
+	// Where the player is, for the top of the page: a building's own name, or else the location's.
+	std::string PlaceName(const RE::PlayerCharacter& a_player)
+	{
+		const auto cell = a_player.GetParentCell();
+		const auto location = a_player.currentLocation;
+		const auto name = location && !(cell && cell->IsInterior()) ? location->GetFullName() : nullptr;
+		return name && *name ? std::string{ name } : cell ? FloorPlan::CellName(*cell) : std::string{};
+	}
+
 	std::string BuildList(RE::PlayerCharacter& a_player)
 	{
 		rows.clear();
@@ -762,9 +771,11 @@ namespace
 			}
 		}
 
+		const auto calendar = RE::Calendar::GetSingleton();
+		const auto hour = calendar && calendar->gameHour ? calendar->gameHour->GetValue() : 0.0F;
 		const auto color = HudColor();
-		return std::format("{{\"list\":{},\"color\":[{},{},{}],\"weight\":{},\"capacity\":{},\"caps\":{},\"limit\":{},\"rig\":{},\"combat\":{},\"slotKeys\":[{},{}],\"slots\":[{},{},{},{},{}],\"effects\":{{{}}},\"items\":[{}]}}",
-			listNumber, color[0], color[1], color[2],
+		return std::format("{{\"list\":{},\"place\":{},\"hour\":{:.3f},\"color\":[{},{},{}],\"weight\":{},\"capacity\":{},\"caps\":{},\"limit\":{},\"rig\":{},\"combat\":{},\"slotKeys\":[{},{}],\"slots\":[{},{},{},{},{}],\"effects\":{{{}}},\"items\":[{}]}}",
+			listNumber, JsonText(PlaceName(a_player)), hour, color[0], color[1], color[2],
 			a_player.GetWeightInContainer(), a_player.GetMaxCarryWeight(), a_player.GetGoldAmount(),
 			limitOn.load(), openRig != nullptr, a_player.IsInCombat(), PrimaryKey(0), PrimaryKey(1), slotRows[0], slotRows[1], slotRows[2], slotRows[3], slotRows[4], AidEffects(a_player), items);
 	}
@@ -1141,6 +1152,10 @@ namespace
 			add("stats", manager->statsData);
 		} else if (tab == "quests") {
 			add("quests", manager->questData);
+		} else if (tab == "workshops") {
+			add("workshops", manager->workshopData);
+		} else if (tab == "statistics") {
+			add("statistics", manager->logData);
 		} else if (tab == "radio") {
 			add("radio", manager->radioData);
 		} else if (tab == "map") {
@@ -1214,6 +1229,18 @@ namespace
 	}
 
 	// The map's picture, in the HUD's color. The page asks once for each world.
+	// The page wants one of the game's interface files, to show the drawings in it. It reads the file itself (swf.js).
+	void OnArt(const char* a_text, void*)
+	{
+		if (!open || !a_text || !std::string_view{ a_text }.ends_with(".swf")) {
+			return;
+		}
+		const auto file = ReadGameFile(GamePath("interface\\", a_text));
+		// Without the file the page leaves the drawing out.
+		prisma->InteropCall(view, "showArt", std::format("{{\"name\":{},\"file\":\"{}\"}}", JsonText(a_text), Base64(file.data(), file.size())).c_str());
+		REX::INFO("drawing {}: {} bytes", a_text, file.size());
+	}
+
 	void OnMapPicture(const char* a_text, void*)
 	{
 		if (!open || !a_text) {
@@ -1221,7 +1248,7 @@ namespace
 		}
 		const std::string name{ a_text };
 		const auto        start = std::chrono::steady_clock::now();
-		const auto        picture = ReadPicture(GamePath("textures\\", name), 2048);
+		const auto        picture = ReadPicture(GamePath("textures\\", name), 4096);
 		const auto        color = HudColor();
 		const auto        file = picture ? WriteJpeg(*picture, color[0], color[1], color[2]) : std::vector<std::uint8_t>{};
 		// Without a picture the page shows the places on an empty map.
@@ -1640,6 +1667,7 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameQuest", OnQuest, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRadio", OnRadio, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMapPicture", OnMapPicture, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameArt", OnArt, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTravel", OnTravel, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMark", OnMark, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
