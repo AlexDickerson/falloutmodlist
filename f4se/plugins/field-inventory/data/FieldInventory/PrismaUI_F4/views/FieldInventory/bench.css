@@ -52,4 +52,3 @@
 .recipes .numbers .kv b{flex:0 0 auto;min-width:5rem}
 #kinds #slots{flex:1;max-height:none}#kinds #slots .scroll{max-height:none}
 #needs .perk svg{float:left;width:6rem;height:6rem;margin-right:.8rem;color:rgb(var(--g))}#needs .perk{overflow:hidden}
-body.window #glass{background:none;overflow:hidden}body.window #scan{display:none}#hole{position:absolute;box-shadow:0 0 0 100vmax #07100a}
