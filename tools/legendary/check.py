@@ -93,8 +93,8 @@ def main():
                     problem(r, "slot or included parts")
                 text = load.text(old.plugin, old.get("DESC") or b"\0", "DESC") if old.get("DESC") else ""
                 mytext = (r.get("DESC") or b"").rstrip(b"\0").decode("cp1252")
-                source = iter(text.split())
-                if not all(t in source for t in mytext.split()):   # only the author's words, in their order
+                source = iter(re.findall(r"\w+", text))
+                if not all(t in source for t in re.findall(r"\w+", mytext)):   # only the author's words, in their order
                     problem(r, "new words", mytext)
             elif kind in ("GLOB", "GMST"):
                 if (r.get("FLTV") or r.get("DATA")) != bytes(4):
