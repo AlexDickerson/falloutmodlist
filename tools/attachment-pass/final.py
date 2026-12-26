@@ -4,6 +4,7 @@ from build3 import *
 import csv,hashlib
 OUTR={'OMOD':{},'MISC':{},'COBJ':{},'LVLI':{}}
 LOG=[]
+B93_DELAY=0.2   # seconds between shots; the 93R has 0.55 and the Auto-9 0.4, meant for a burst per pull. Most semi pistols have 0.2
 SLUGS={('weaponbalance.esp',0x901),('weaponbalance.esp',0x902),('weaponbalance.esp',0x903)}
 nonu=lambda k:[w for w in FW[k] if not uniq(w)and 'TestGun' not in W[w]['ed'] and want(w)]
 # The Combined Arms AKM sets its fire mode in two slots, so a semi part in one left the other's switch in place. Only its
@@ -74,6 +75,7 @@ SEMIDROP={k for k in db['KYWD'] if kw(k) in('WeaponTypeAutomatic','VATSWeaponLon
 _pp=packprop
 def packprop2(p,x): return x if p=='' else _pp(p,x)
 import build3;build3.packprop=packprop2
+quick=('',struct.pack('<B3xB3xH2x',1,0,4)+struct.pack('<ffI',B93_DELAY,0,0))
 def build_all():
     LOG.clear()
     for t in OUTR: OUTR[t].clear()
@@ -105,6 +107,7 @@ def build_all():
     # new records
     for s_,m,i in newrec:
         pl=semi_from(s_) if m=='semi' else addkw(norm(s_,m) if isauto(s_) or all(baseauto(w) for w in FW[s_]) else auto_from(s_),m,s_)
+        if (s_,m)==(B93,'semi'): pl=pl+[quick]
         tag={'semi':'Semi','auto':'SelectFullAuto','burst':'SelectBurst'}[m]+'_%03X'%i
         me=(NAME.lower(),i);l=O[s_]['lnam'];ml=(NAME.lower(),i+1) if l else None
         OUTR['OMOD'][me]=omod(s_,pl,mn(s_,m),md(s_,m),ml,'IronMan_Receiver_'+tag)
@@ -125,7 +128,10 @@ def build_all():
     # The Auto-9 burst through the 93R's single-shot animation. That one fires a single round now (animations/fix.py), so
     # its receiver gets the burst of Select Fire.
     k=('cwraffica.esp',0xee2)
-    OUTR['OMOD'][k]=omod(k,addkw(auto_from(k),'burst',k),mn(k,'burst'),md(k,'burst'))
+    OUTR['OMOD'][k]=omod(k,addkw(auto_from(k),'burst',k)+[quick],mn(k,'burst'),md(k,'burst'))
+    # So do the 93R's own, and its standard receiver was semi.
+    for k in [B93]+[k for k,s_ in CLONE.items() if s_==B93]:
+        OUTR['OMOD'][k]=omod(k,addkw(auto_from(B93),'burst',B93)+[quick],mn(B93,'burst'),md(B93,'burst'))
     for k in IDLE:
         OUTR['OMOD'][k]=omod(k,[],'Standard',MD['one'])
     k=('combinedarmsnv.esp',0xf9e)     # the automatic keyword for perks came from the other slot
