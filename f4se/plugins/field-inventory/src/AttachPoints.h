@@ -76,7 +76,7 @@ namespace AttachPoints
 		}
 		// These points hold lights and lasers, but also charms and targeting computers.
 		if (id.ends_with("accessory")) {
-			return HasAny(name, { "flashlight", "flash light", "laser", "bipod", "foregrip", "no accessory" }) ? Kind::kRail : Kind::kBench;
+			return name == "none" || HasAny(name, { "flashlight", "flash light", "laser", "bipod", "foregrip", "no accessory" }) ? Kind::kRail : Kind::kBench;
 		}
 		const auto kind = FromPoint(a_editorID);
 		if (kind == Kind::kBench && HasAny(name, { "flashlight", "laser pointer", "rail attachment", "barrel attachment" })) {
