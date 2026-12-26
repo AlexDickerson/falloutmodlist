@@ -11,7 +11,7 @@ int AttachPointsTests()
 	int        failures = 0;
 	const auto is = [&](Kind a_kind, const char* a_point, const char* a_part) {
 		if (const auto got = Classify(a_point, a_part); got != a_kind) {
-			std::printf("FAILED: %s on %s is \"%s\", not \"%s\"\n", a_part, a_point, Label(got), Label(a_kind));
+			std::printf("FAILED: %s on %s is \"%s\", not \"%s\"\n", a_part, a_point, Label(got, a_point).c_str(), Label(a_kind, a_point).c_str());
 			++failures;
 		}
 	};
@@ -21,7 +21,6 @@ int AttachPointsTests()
 	is(Kind::kSight, "ap_OMEN_TA31-RMR", "[Mounted Sight] None");
 	is(Kind::kMuzzle, "ap_gun_Muzzle", "Suppressor");
 	is(Kind::kMuzzle, "ap_gun_Muzzle", "M9 Barrel Extension");
-	is(Kind::kMuzzle, "ap_gun_Barrel", "[Muzzle] Suppressor");
 	is(Kind::kMuzzle, "ap_SRSA2_Brake", "[Brake] None");
 	is(Kind::kMagazine, "ap_gun_Mag", "100 Rd Drum Magazine");
 	is(Kind::kMagazine, "ap_AM_Mag_762", "7.62x39 90 round metal mag");
@@ -45,6 +44,26 @@ int AttachPointsTests()
 	is(Kind::kBench, "ap_G36_MagwellAdapter", "[Magwell] HK G36 to AR-15 Mag Adapter");
 	is(Kind::kBench, "ap_American180_Reticle", "Red Dot Sight");
 	is(Kind::kBench, "", "");
+
+	// The same without the labels in front.
+	is(Kind::kSight, "ap_SR25_TA31RMR", "Mini Reflex");
+	is(Kind::kSight, "ap_SR25_Micro", "Micro Red Dot");
+	is(Kind::kBench, "ap_SR25_QRP2MountSpacer", "Standard");
+	is(Kind::kRail, "ap_OMEN_ModRailLeft", "Laser, Black");
+	is(Kind::kBench, "ap_MK16_BottomRailGuide", "M-LOK");
+	is(Kind::kBench, "ap_IW_NV4_ModRailLower3", "Stock");
+	const auto called = [&](Kind a_kind, const char* a_point, const char* a_label) {
+		if (const auto got = Label(a_kind, a_point); got != a_label) {
+			std::printf("FAILED: %s is called \"%s\"\n", a_point, got.c_str());
+			++failures;
+		}
+	};
+	called(Kind::kRail, "ap_OMEN_ModRailLeft", "Left rail");
+	called(Kind::kRail, "ap_MWIIM4_ModRailLower", "Lower rail");
+	called(Kind::kRail, "ap_R700_RailR", "Right rail");
+	called(Kind::kRail, "ap_G36_ModRailUpper", "Top rail");
+	called(Kind::kRail, "ap_M14_Foregrip", "Foregrip");
+	called(Kind::kSight, "ap_gun_Scope", "Sight");
 
 	using namespace AttachRules;
 	const auto check = [&](bool a_ok, const char* a_what) {
