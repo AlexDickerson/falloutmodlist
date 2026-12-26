@@ -91,17 +91,17 @@ namespace Meters
 		static constexpr double LEFT{ -9.0 };
 		static constexpr double RIGHT{ 133.0 };
 		static constexpr double LINE{ 1.4 };
-		static constexpr double GAP{ 1.5 };
-		static constexpr double INSET{ LINE + GAP };
 
 		double y{ 0.0 };
 		double height{ 9.0 };
+		double gap{ 1.5 };  // between the frame and the fill
 
+		double Inset() const { return LINE + gap; }
 		double Top() const { return y - height / 2.0; }
 		double Bottom() const { return y + height / 2.0; }
-		double InnerTop() const { return Top() + INSET; }
-		double InnerBottom() const { return Bottom() - INSET; }
-		double At(double a_share) const { return LEFT + INSET + (RIGHT - LEFT - 2.0 * INSET) * a_share; }
+		double InnerTop() const { return Top() + Inset(); }
+		double InnerBottom() const { return Bottom() - Inset(); }
+		double At(double a_share) const { return LEFT + Inset() + (RIGHT - LEFT - 2.0 * Inset()) * a_share; }
 
 		std::vector<std::vector<Text::Step>> Frame() const
 		{

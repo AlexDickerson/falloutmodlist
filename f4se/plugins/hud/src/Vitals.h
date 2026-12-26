@@ -6,7 +6,7 @@
 namespace Draw
 {
 	// Health, radiation and action points in one block. The game keeps filling in its own bars, which this hides and
-	// draws again. The block sits where the game has the health bar and goes when that goes, such as in power armor.
+	// draws again. The block sits where the game has the health bar, at its own size.
 	class Vitals
 	{
 	public:
@@ -47,7 +47,13 @@ namespace Draw
 			state.healthNumber = a_health;
 			state.pointsNumber = a_points;
 
-			const std::array<double, 2> opaque{ healthFade.Update(Meters::ShowsHealth(state), a_seconds), pointsFade.Update(Meters::ShowsPoints(state), a_seconds) };
+			// Whether the game has room for a bar right now, in this menu or in power armor. The clips' own alpha and
+			// visibility don't tell, because the game and FallUI also hide them while the bar is full.
+			const auto                  opacity = [](const RE::HUDComponentBase& a_part, double a_fade) { return a_part.hudModes.canBeVisible ? a_fade : 0.0; };
+			const std::array<double, 2> opaque{
+				opacity(*health, healthFade.Update(Meters::ShowsHealth(state), a_seconds)),
+				opacity(*points, pointsFade.Update(Meters::ShowsPoints(state), a_seconds))
+			};
 			const std::array<bool, 2>   shows{ opaque[0] > 0.0, opaque[1] > 0.0 };
 			if (!drawn || state != shown || shows != shownRows) {
 				if (!Draw(*health, state, shows)) {
@@ -64,19 +70,19 @@ namespace Draw
 				green->shaderFX = counter->shaderFX;
 			}
 			// The rows fade together: the one that is still needed keeps both up.
-			// The health bar's own alpha doesn't count: the game makes it 0 at full health, when action points can still show.
 			const double alpha = std::max(opaque[0], opaque[1]);
 			for (const auto* name : NAMES) {
 				Value sprite;
 				if (!Child(*health, name, sprite)) {
 					continue;
 				}
-				for (const auto* member : { "x", "y", "scaleX", "scaleY", "visible" }) {
+				for (const auto* member : { "x", "y" }) {
 					if (Value value; health->GetMember(member, &value)) {
 						sprite.SetMember(member, value);
 					}
 				}
 				sprite.SetMember("alpha", alpha);
+				sprite.SetMember("visible", alpha > 0.0);
 			}
 			return true;
 		}
@@ -90,7 +96,7 @@ namespace Draw
 		static constexpr double SIZE{ 15.0 };
 
 		static constexpr Meters::Bar HEALTH{ -16.0, 9.0 };
-		static constexpr Meters::Bar POINTS{ 4.0, 6.0 };
+		static constexpr Meters::Bar POINTS{ 4.0, 7.0, 1.0 };
 
 		static bool HideChildren(Value& a_clip)
 		{
