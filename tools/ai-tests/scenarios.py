@@ -92,8 +92,13 @@ def somebody_fights(run):
 
 
 def nobody_learns(run):
+    """The others may hear the spotter fall or find the body, a few seconds later. Before that they have no way to know."""
+    known = min((e.time for e in run.log if e.kind in ("fell", "body")), default=run.length)
     who = [e for e in run.enemies if e != SPOTTER and run.joined(e) is not None]
-    return not who, f"{len(who)} others entered combat" + (f": {run.names(who)}" if who else "")
+    early = [e for e in who if run.joined(e) < known]
+    if early:
+        return False, f"{len(early)} entered combat before they could know: {run.names(early)}"
+    return True, "nobody else entered combat" if not who else f"{len(who)} entered combat after they heard the fall or found the body"
 
 
 def enter_control_room(run):
@@ -261,8 +266,9 @@ HEARS_BODY = 11                                         # meters: how far the fa
 
 
 def nearest_friend(run):
-    """How far from the one killed the next one alive is at that moment, in meters."""
-    time = run.died(KILLED)
+    """How far from the body the next one alive is when the others can hear it fall, in meters. The plugin makes that noise
+    2 to 3 s after the death, and by then they have moved. It logs none if somebody is in a fight already."""
+    time = min((e.time for e in run.log if e.kind == "fell"), default=run.died(KILLED) + 3)
     at = {e: min(run.rows[e], key=lambda r: abs(r[0] - time)) for e in run.house}
     return min(math.dist(at[e][1:3], at[KILLED][1:3]) for e in run.house if e != KILLED and "D" not in at[e][3]) / METER
 
@@ -429,7 +435,7 @@ SCENARIOS = {
                        Check("They react one after another, over 0.5 to 2.5 s", react_one_by_one, 0.7, goal=True)], 5),
     "silenced": Scenario("The spotter is killed as soon as it notices the player, before it can shout.",
                          [*SPOTTED, "console {%d}.kill" % SPOTTER, "wait 15"],
-                         [Check("A spotter killed before it shouts tells nobody", nobody_learns)], 3, spotter_dies_silent),
+                         [Check("A spotter killed before it shouts tells nobody, until they hear the fall or find the body", nobody_learns)], 3, spotter_dies_silent),
     "search": Scenario("Seen in the corridor, the player runs to the control room and is gone.",
                        [*NO_OUTPOST, place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 10.5)), *HIDE, "wait 100"],
                        [Check("Enemies come into the control room", enter_control_room, 0.8),
