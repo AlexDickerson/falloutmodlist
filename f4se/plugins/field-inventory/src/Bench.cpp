@@ -254,19 +254,22 @@ namespace Bench
 			for (std::uint32_t i = 0; rows.IsArray() && i < rows.GetArraySize(); ++i) {
 				Value row;
 				rows.GetElement(i, &row);
-				static std::uint32_t told = 0;
-				if (told < 24 && row.IsObject()) {
-					++told;
-					std::string fields;
-					row.VisitMembers([&](const char* a_name, const Value& a_value) {
-						fields += std::format(" {}={}", a_name, a_value.IsString() ? a_value.GetString() : std::format("{:g}", Number(row, a_name)));
-					});
-					REX::INFO("bench: card row{}", fields);
-				}
-				const auto label = Text(row, "text");
+				auto       label = Text(row, "text");
 				const auto value = Member(row, "value");
 				if (label.empty() || Flag(row, "showAsDescription")) {
 					continue;
+				}
+				// The installed menu's rows are named by keys, with the kind of damage as a number (seen in the game).
+				if (label == "$dmg" || label == "$dr") {
+					if (Number(row, "value") == 0.0 && Number(row, "difference") == 0.0) {
+						continue;  // the game's menu leaves these out too
+					}
+					static constexpr std::array KINDS{ "Ballistic", "Poison", "Fire", "Energy", "Cryo", "Radiation" };
+					const auto                  kind = static_cast<std::size_t>(Number(row, "damageType"));
+					const std::string           name = kind >= 1 && kind <= KINDS.size() ? KINDS[kind - 1] : "Other";
+					label = label == "$dmg" ? name + " damage" : name + " threshold";
+				} else if (label == "$health") {
+					label = "Health";
 				}
 				const auto shown = value.IsString() ? std::string{ value.GetString() } : std::format("{:g}", std::round(Number(row, "value") * 10.0) / 10.0);
 				out += std::format("{}[{},{},{:g}]", out.empty() ? "" : ",", JsonText(label), JsonText(shown), Number(row, "difference"));
