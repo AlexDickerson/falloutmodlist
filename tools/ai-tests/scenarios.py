@@ -92,8 +92,13 @@ def somebody_fights(run):
 
 
 def nobody_learns(run):
+    """The others may hear the spotter fall or find the body, a few seconds later. Before that they have no way to know."""
+    known = min((e.time for e in run.log if e.kind in ("fell", "body")), default=run.length)
     who = [e for e in run.enemies if e != SPOTTER and run.joined(e) is not None]
-    return not who, f"{len(who)} others entered combat" + (f": {run.names(who)}" if who else "")
+    early = [e for e in who if run.joined(e) < known]
+    if early:
+        return False, f"{len(early)} entered combat before they could know: {run.names(early)}"
+    return True, "nobody else entered combat" if not who else f"{len(who)} entered combat after they heard the fall or found the body"
 
 
 def enter_control_room(run):
@@ -177,6 +182,31 @@ def soon_calm(run):
     return last <= 30, f"the last one gave up {last:.0f} s after the noise" + (", or later: the run ended" if noise + last > run.length - 1 else "")
 
 
+HEARERS = (1, 2, 3, 4)                                  # the west and middle rooms, 53 m or more from the outpost: no shout reaches them
+WITNESSES = (7, 8, 9)                                   # the outpost
+
+
+def two_groups_apart(run):
+    """Whether the scenario worked: the outpost saw the player, the house only heard the shot, and nobody saw them after it."""
+    noise = run.step("noise")
+    seen = [e for e in run.log if e.kind == "detect"]
+    return (any(e.enemy in WITNESSES and e.time < noise for e in seen) and not any(e.enemy in HEARERS or e.time > noise + 0.5 for e in seen)
+            and any(run.joined(e, noise) is not None for e in HEARERS))
+
+
+def hearers_calm(run):
+    """Those who only heard the shot are out of combat again within 30 s of it."""
+    noise = run.step("noise")
+    last = max(run.last_combat(e) for e in HEARERS) - noise
+    return last <= 30, f"the last one who only heard it gave up {last:.0f} s after the noise"
+
+
+def witnesses_search(run):
+    """Somebody of the group that saw the player is still in combat 75 s after they were gone."""
+    left = [e for e in WITNESSES if run.in_combat_at(e, run.step("noise") + 75)]
+    return bool(left), f"{len(left)} of the outpost still searching after 75 s"
+
+
 # Goals: what good enemies would do, agreed on as six plays in the killhouse. Not what they do today.
 def react_one_by_one(run):
     """The first and the last to join after a shout are 0.5 to 2.5 s apart."""
@@ -244,12 +274,14 @@ BACK_ROOM = {"west": (15, 4, 15, 6, 1), "north": (19, 9, 21, 9, -1), "north-east
 
 
 def both_sides(run):
-    """The room the player left by is entered through two of its doors, by two enemies, within 30 s."""
+    """The room the player left by is entered through two of its doors, by two enemies, within 30 s. Someone who comes in
+    twice, by one door and then the other, doesn't hide the others who used them."""
     gone = left_at(run)
-    first = {name: min(((t, e) for e in run.house for t, way in run.passes(e, door, gone) if way == inward and t <= gone + 30), default=None)
-             for name, (*door, inward) in BACK_ROOM.items()}
-    text = ", ".join(f"{name} " + ("never" if hit is None else f"after {hit[0] - gone:.0f} s") for name, hit in first.items())
-    return len({e for _, e in filter(None, first.values())}) >= 2, text
+    hits = {name: sorted((t, e) for e in run.house for t, way in run.passes(e, door, gone) if way == inward and t <= gone + 30)
+            for name, (*door, inward) in BACK_ROOM.items()}
+    text = ", ".join(f"{name} " + (f"after {found[0][0] - gone:.0f} s" if found else "never") for name, found in hits.items())
+    pairs = ((e, other) for name, found in hits.items() for _, e in found for door, more in hits.items() if door != name for _, other in more)
+    return any(e != other for e, other in pairs), text
 
 
 KILLED = 1                                              # who dies in the quiet kill: the one in the south-west room
@@ -257,8 +289,22 @@ OPENINGS = [(x0 if x0 == x1 else start + 1, y0 if y0 == y1 else start + 1)      
             for x0, y0, x1, y1, gaps in WALLS if 10 <= x0 and x1 <= 30 for _, start in gaps]
 
 
+HEARS_BODY = 11                                         # meters: how far the fall carries, on purpose about as far as a suppressed shot
+
+
+def nearest_friend(run):
+    """How far from the body the next one alive is when the others can hear it fall, in meters. The plugin makes that noise
+    2 to 3 s after the death, and by then they have moved. It logs none if somebody is in a fight already."""
+    time = min((e.time for e in run.log if e.kind == "fell"), default=run.died(KILLED) + 3)
+    at = {e: min(run.rows[e], key=lambda r: abs(r[0] - time)) for e in run.house}
+    return min(math.dist(at[e][1:3], at[KILLED][1:3]) for e in run.house if e != KILLED and "D" not in at[e][3]) / METER
+
+
 def body_calls(run):
-    """The body is found, and at least three others are in combat within 10 s of that."""
+    """The body is found, and at least three others are in combat within 10 s of that. Without anyone in earshot of the
+    fall, a run says nothing about this."""
+    if (near := nearest_friend(run)) > HEARS_BODY:
+        return None, f"nobody in earshot, the nearest was {near:.1f} m away"
     found = body_found(run)
     if found is None:
         return False, "nobody noticed the body"
@@ -267,7 +313,10 @@ def body_calls(run):
 
 
 def doors_held(run):
-    """Ten seconds after the body is noticed, somebody stands within 3 m of at least four different openings of the house."""
+    """Ten seconds after the body is noticed, somebody stands within 3 m of at least four different openings of the house.
+    Counts the same runs as the alarm."""
+    if (near := nearest_friend(run)) > HEARS_BODY:
+        return None, f"nobody in earshot, the nearest was {near:.1f} m away"
     found = body_found(run)
     if found is None:
         return False, "nobody noticed the body"
@@ -413,7 +462,7 @@ SCENARIOS = {
                        Check("They react one after another, over 0.5 to 2.5 s", react_one_by_one, 0.7, goal=True)], 5),
     "silenced": Scenario("The spotter is killed as soon as it notices the player, before it can shout.",
                          [*SPOTTED, "console {%d}.kill" % SPOTTER, "wait 15"],
-                         [Check("A spotter killed before it shouts tells nobody", nobody_learns)], 3, spotter_dies_silent),
+                         [Check("A spotter killed before it shouts tells nobody, until they hear the fall or find the body", nobody_learns)], 3, spotter_dies_silent),
     "search": Scenario("Seen in the corridor, the player runs to the control room and is gone.",
                        [*NO_OUTPOST, place(18, 10.3, 90), "wait 4", *move((5, 10.3), (5, 14.2), (2, 14.2), (2, 10.5)), *HIDE, "wait 100"],
                        [Check("Enemies come into the control room", enter_control_room, 0.8),
@@ -427,6 +476,11 @@ SCENARIOS = {
     "noise": Scenario("A gunshot in the front yard, and the player is gone before anyone looks.",
                       [*NO_OUTPOST, place(7, 10.6, 90), "noise 100", "wait 0.5", *HIDE, "wait 50"],
                       [Check("Everyone gives up within 30 seconds", soon_calm, 0.8)], 4, somebody_fights, usual=False),
+    "two-groups": Scenario("The outpost sees the player, who is then gone. A shot far away is all the house hears.",
+                           [*["console {%d}.disable" % i for i in (0, 5, 6)], "wait 1", place(46.5, 7.5, 90), "until 7 12", "wait 0.6",
+                            place(7, 10.6, 90), "noise 100", "wait 0.5", place(27, 0.6, 270), "wait 80"],
+                           [Check("Those who only heard the shot give up within 30 s", hearers_calm, 0.8),
+                            Check("Those who saw the player search for at least 75 s", witnesses_search, 0.8)], 6, two_groups_apart, usual=False),
     "body": Scenario("One of the outpost drops dead in view of another, while the player is hidden in the control room.",
                      ["wait 3", "console {%d}.kill" % SENTRY, "wait 90"],
                      [Check("Somebody notices the body within 30 s", body_noticed, 0.7, goal=True),
