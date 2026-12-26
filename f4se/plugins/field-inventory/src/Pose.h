@@ -388,9 +388,24 @@ namespace Pose
 			}
 			return false;
 		};
+		// The place that is this part's turn, or null.
+		const auto spot = [&](std::size_t a_part) -> const Socket* {
+			for (const auto& need : files[a_part]->needs) {
+				auto skip = turn[a_part];
+				for (const auto& socket : sockets) {
+					if (socket.name == WithoutNumber(need) && skip-- == 0) {
+						return &socket;
+					}
+				}
+			}
+			return nullptr;
+		};
 		const auto cover = [&](std::size_t a_part) {
+			const auto own = spot(a_part);
+			const auto number = own ? own->number : std::string{};
 			for (const auto bone : Bones(a_files[a_part], *files[a_part])) {
-				if (const auto found = known.find(bone->name); found != known.end() && bone->place.scale > 0) {
+				const auto name = !number.empty() && bone->name.ends_with("|0") ? WithoutNumber(bone->name) + number : bone->name;
+				if (const auto found = known.find(name); found != known.end() && bone->place.scale > 0) {
 					put(a_part, Parts::Join(found->second, Parts::Inverse(bone->place)), {});
 					return true;
 				}
@@ -408,6 +423,14 @@ namespace Pose
 			}
 			for (std::size_t i = 1; i < files.size() && !more; ++i) {
 				more = open[i] && cover(i);
+			}
+			// Without a plug or a bone in common, a part starts at the place itself.
+			for (std::size_t i = 1; i < files.size() && !more; ++i) {
+				if (const auto own = open[i] ? spot(i) : nullptr) {
+					const auto found = *own;  // put() adds sockets
+					put(i, found.place, found.number);
+					more = true;
+				}
 			}
 		}
 		out[0].reset();  // nothing to see

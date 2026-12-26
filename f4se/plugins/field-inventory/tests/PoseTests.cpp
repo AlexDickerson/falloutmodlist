@@ -153,15 +153,17 @@ int PoseTests()
 	}
 	// A skeleton, a body, three arms for two places, a hand for each arm, and a part that goes nowhere.
 	const std::vector<std::vector<std::uint8_t>> robot{ Part({ "COM", 50 }, { { "P-BotCore", 5 } }, ""),
-		Part({ "C-BotCore", 10 }, { { "P-Arms|0", 1 }, { "P-Arms|1", 2 } }, "C-BotCore"),
+		Part({ "C-BotCore", 10 }, { { "P-Arms|0", 1 }, { "P-Arms|1", 2 }, { "P-Lamp", 6 } }, "C-BotCore"),
 		Part({ "C-Arms|0", 7 }, { { "P-Hand", 3 } }, "C-Arms|0"), Part({ "C-Arms|0", 7 }, { { "P-Hand", 3 } }, "C-Arms|0"), Part({ "C-Arms|0", 7 }, { { "P-Hand", 3 } }, "C-Arms|0"),
-		Part({ "C-Hand|0", 1 }, {}, "C-Hand|0"), Part({ "C-Hand|0", 1 }, {}, "C-Hand|0"), Part({ "C-Tail", 1 }, {}, "C-Tail") };
+		Part({ "C-Hand|0", 1 }, {}, "C-Hand|0"), Part({ "C-Hand|0", 1 }, {}, "C-Hand|0"), Part({ "C-Tail", 1 }, {}, "C-Tail"),
+		Part({ "Antenna", 1 }, {}, "C-Lamp") };
 	const auto places = Pose::Build(robot);
 	const auto at = [&](std::size_t a_part, float a_z) { return places[a_part] && std::abs(places[a_part]->move[2] - a_z) < 0.001f; };
 	check(places.size() == robot.size() && at(1, 45), "a body on its skeleton");
 	check(!places[2] && at(3, 49) && at(4, 50), "arms take turns, and the last ones count");
 	check(at(5, 58) && at(6, 59), "a hand on each arm");
 	check(!places[0] && !places[7], "nothing to show or nowhere to go");
+	check(at(8, 61), "a part without a node for its plug starts at the place");
 	auto unplugged = robot[1];
 	check(Pose::Apply(unplugged, {}) && Parts::ReadModel(unplugged)->needs.front() == "_-botcore" && Same(Parts::ReadModel(unplugged)->own), "PrismaUI doesn't move it again");
 

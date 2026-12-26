@@ -240,8 +240,8 @@ namespace Codex
 		}
 
 		// The models of power armor hang on its standard parts. The first one is the plate itself. A lamp after it would
-		// need a place on the helmet, so it is left out.
-		void AddPlate(Model& a_out, RE::TESObjectARMO& a_armor)
+		// need a place on the helmet, so it is left out. False for the frame, which has a model like clothes do.
+		bool AddPlate(Model& a_out, RE::TESObjectARMO& a_armor)
 		{
 			Model parts;
 			AddParts(parts, BuiltFrom(a_armor));
@@ -249,6 +249,7 @@ namespace Codex
 				a_out.files.push_back(parts.files.front());
 				a_out.swaps.insert(a_out.swaps.end(), parts.swaps.begin(), parts.swaps.end());
 			}
+			return !parts.files.empty();
 		}
 
 		void AddRobot(Model& a_out, RE::TESNPC& a_robot)
@@ -320,9 +321,7 @@ namespace Codex
 				const std::string_view key{ piece.begin(), piece.end() };
 				const auto             form = Find(key);
 				if (const auto armor = form ? form->As<RE::TESObjectARMO>() : nullptr) {
-					if (armor->HasKeywordID(POWER_ARMOR)) {
-						AddPlate(out, *armor);
-					} else {
+					if (!armor->HasKeywordID(POWER_ARMOR) || !AddPlate(out, *armor)) {
 						Wear(out, *armor, covered);
 					}
 				} else if (const auto robot = form ? form->As<RE::TESNPC>() : nullptr) {

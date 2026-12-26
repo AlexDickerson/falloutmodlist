@@ -26,7 +26,7 @@ import pages    # noqa: E402
 HUMAN = "fallout4.esm|013746"
 SKIN = "fallout4.esm|000D64"  # the naked human
 SKIP_AREAS = ("Far Harbor", "Nuka-World")  # not in the bestiary yet
-KEPT = {"NPC_", "LVLN", "RACE", "ARMO", "ARMA", "WEAP", "AMMO", "ALCH", "MISC", "AVIF", "BPTD", "FACT"}
+KEPT = {"NPC_", "LVLN", "RACE", "ARMO", "ARMA", "WEAP", "AMMO", "ALCH", "MISC", "AVIF", "BPTD", "FACT", "OMOD"}
 TRAITS, STATS, FACTIONS, MODEL, INVENTORY = 0, 1, 2, 6, 8  # what an NPC can take from a template
 # Bits of the body slots, counted from slot 30.
 REGIONS = [("Head", 0b110000000000000011), ("Body", 1 << 11 | 1 << 3), ("Arms", 1 << 12 | 1 << 13 | 1 << 3), ("Legs", 1 << 14 | 1 << 15 | 1 << 3)]
@@ -69,8 +69,8 @@ def parse(sig, p, flags, body):
                 r["ta"] = [ref(u32(d, i)) for i in range(0, len(d) - 3, 4)]
             elif s == "SNAM":
                 r["fac"].append(ref(u32(d)))
-            elif s == "OBTE":
-                r["built"] = u32(d) > 0
+            elif s == "OBTS":  # one set of parts, after its keywords
+                r["x"] += [ref(u32(d, 18 + 4 * d[15] + 7 * i)) for i in range(u32(d))]
             elif s in ("RNAM", "WNAM"):
                 r[s] = ref(u32(d))
         elif sig == "RACE" and s in ("WNAM", "GNAM") and len(d) == 4:
@@ -85,6 +85,8 @@ def parse(sig, p, flags, body):
                 r["ammo"] = ref(u32(d))
             elif s == "KWDA":
                 r["kw"] = [ref(u32(d, i)) for i in range(0, len(d) - 3, 4)]
+        elif sig == "OMOD" and s == "DATA":
+            r["at"] = ref(u32(d, 16))
         elif sig == "BPTD":
             if s == "BPTN":
                 part = p.text(d)
@@ -150,8 +152,9 @@ class Enemies:
         return self.r[self.usual(k, TRAITS)].get("WNAM") or self.r.get(self.race(k), {}).get("WNAM")
 
     def built(self, k):
-        """The NPC that says which parts a robot is made of, if it is one."""
-        return next((x for x in (k, self.usual(k, TRAITS), *self.leaves(k, TRAITS)) if self.r[x].get("built")), None)
+        """The NPC that says which parts a robot is made of, if it is one: one of them plugs into its skeleton."""
+        core = lambda x: self.r[x]["t"] == "NPC_" and any(self.r.get(self.r.get(m, {}).get("at"), {}).get("e") == "ap_Bot_BotCore" for m in self.r[x]["x"])
+        return next((x for x in (k, self.usual(k, TRAITS), *self.leaves(k, TRAITS)) if core(x)), None)
 
     def stats(self, k):
         own, race = self.r[self.usual(k, STATS)].get("pr", {}), self.r.get(self.race(k), {}).get("pr", {})
@@ -242,11 +245,11 @@ def main(folder, data, items_file, out_file):
             rows[2:] = [["Arms and legs", *rows[2][1:]]]
         return rows
 
-    def dress(root):
+    def dress(root, human):
         """The likeliest clothes and armor that go together, for the picture."""
         used, out = 0, []
         worn = [(p, k) for k, p in chances[root] if r.get(k, {}).get("t") == "ARMO" and r[k].get("slots")]
-        clothes = max(((p, k) for p, k in worn if r[k]["slots"] & 8), default=None)  # however many kinds they choose from
+        clothes = max(((p, k) for p, k in worn if human and r[k]["slots"] & 8), default=None)  # however many kinds they choose from
         worn = [x for x in worn if x[0] >= 0.15 or x == clothes]
         for p, k in sorted(worn, key=lambda x: (not r[x[1]]["slots"] & 8, -x[0], x[1])):
             if not r[k]["slots"] & used:
@@ -275,7 +278,7 @@ def main(folder, data, items_file, out_file):
             elif e.built(who):
                 tab["wear"] = [e.built(who)]
             else:
-                tab["wear"] = [*dress(root), *([SKIN, HUMAN] if human else [k for k in (e.skin(who), pages.HEADS.get(name), e.race(who)) if k])]  # the race has the head
+                tab["wear"] = [*dress(root, human), *([SKIN, HUMAN] if human else [k for k in (e.skin(who), pages.HEADS.get(name), e.race(who)) if k])]  # the race has the head
             page["tabs"].append(tab)
         enemies.append(page)
         for _, root, _ in rows:
