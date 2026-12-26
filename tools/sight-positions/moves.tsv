@@ -196,8 +196,9 @@ f2000.esp:00008B	0	6.8	0		FN F2000	mod_F2000_Scope_Romeo4T
 f2000.esp:00008C	0	8.1	0		FN F2000	mod_F2000_Scope_RMR
 f2000.esp:000099	0	6.7	0		FN F2000	mod_F2000_Scope_Deltapoint
 f4cw10mmsmg.esp:000F9E	0	-5.2	0		HK MP9	mod_CW10mmSMG_Scope_SightsIron
-f4nvservicerifleredux.esp:00089C	0	1.76	0		Colt Model 715, Handmade Gauss Rifle	01F4NV_mod_ServiceRifle_Scope_SightsIron
-f4nvservicerifleredux.esp:0009AB	0	2.05	0		Colt Model 715-P	01F4NV_mod_ServiceRifle_Scope_MarksmanSightsIron
+f4nvservicerifleredux.esp:00089C	0.24	2.47	0.76		Colt Model 715, Handmade Gauss Rifle	01F4NV_mod_ServiceRifle_Scope_SightsIron
+f4nvservicerifleredux.esp:0009AB	0.26	2.99	0.78		Colt Model 715-P	01F4NV_mod_ServiceRifle_Scope_MarksmanSightsIron
+f4nvservicerifleredux.esp:0009AC	0.26	0.98	0.78		Colt Model 715-P	01F4NV_mod_ServiceRifle_Scope_MarksmanSightsCut
 fallout4.esm:1CA8D2	0	0	-0.073		Submachine Gun	mod_SubmachineGun_Scope_SightsIron
 fallout4.esm:1CA8D3	0	0	-0.073		Submachine Gun	mod_SubmachineGun_Scope_SightsIronGlow
 folon_bren_addon.esp:000816	0	-1.7	0	1.1	Bren Mk1	mod_Bren_Scope_SightsRearIron

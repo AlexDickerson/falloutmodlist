@@ -22,3 +22,4 @@ The tip of the front post should sit in the middle of the ring, as on the M4A1. 
 - The Beretta 93R's three rail sights (`...Big`) look 1.1 to 1.2 too high in the drawings, but the one photographed is centered in game. Only their distance is changed.
 - A part can carry other sights (the SVD's SAG rail does). Moving it moves them all, so it is left alone.
 - The Mossberg 590 holds its right thumb just behind the eye, 1 unit below the aiming line. Moved back more than about 3 units, the camera looks at the hand (seen in game at 7.5).
+- The Colt 715 and 715-P sit 0.26 right, about 0.95 farther and 0.78 higher in game than their files say, the same with all three sights photographed. The cause is unknown. Their rows in `moves.tsv` cancel that offset, so drawings of these guns look wrong with the rows applied.
