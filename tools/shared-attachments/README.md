@@ -51,4 +51,4 @@ Delete `db.pkl` after replacing a plugin in `slim`. It is a cache, and an old on
 The models belong to the authors of the gun mods. Never put them in this repo.
 
 ## Test in the game
-`game-checks/extra/shared_parts.py` fits every shared part and reloads every shared magazine. `SHARED_LIST=furniture`, `parts`, `pistols`, `ak` or `others` runs one list. `game-checks/pictures.py --series` with `pictures.json`, `furniture-pictures.json`, `pistols-pictures.json`, `ak-pictures.json` or `others-pictures.json` takes the pictures. `fixes-pictures.json` holds the M16 flat tops and the handguards whose barrels stopped short.
+`game-checks/extra/shared_parts.py` fits every shared part and reloads every shared magazine. `SHARED_LIST=furniture`, `parts`, `pistols`, `ak` or `others` runs one list. `game-checks/pictures.py --series` with `pictures.json`, `furniture-pictures.json`, `pistols-pictures.json`, `ak-pictures.json` or `others-pictures.json` takes the pictures, `scopes-pictures.json` those of the long scopes. `fixes-pictures.json` holds the M16 flat tops and the handguards whose barrels stopped short.

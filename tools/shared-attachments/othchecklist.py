@@ -25,3 +25,12 @@ assert len({g['key'] for g in G})==len(G),[k for k,n in Counter(g['key'] for g i
 H_='/root/falloutmodlist/tools/'; json.dump(G,open(H_+'game-checks/extra/shared_others.json','w'),indent=1); json.dump(series,open(H_+'shared-attachments/others-pictures.json','w'),indent=1)
 print(len(G),'guns',sum(len(g['parts']) for g in G),'parts',len(series),'series',sum(len(s['poses']) for s in series),'pictures'); 
 for g in G: print(g['key'],g['first'],len(g['parts']))
+# every long scope on two or three rifles, for judging the see-through view
+LONGS='NXS|ATACR|Mark 4|Razor HD|Hensoldt'; seen=Counter(); scopes=[]
+for w_ in('RytecAMR','L96A1','McMillanCS5','Remington700','AlphacccaMike14'):
+    for g in G:
+        if not g['plugin'].startswith(w_): continue
+        for p in g['parts']:
+            m=re.search(LONGS,p['name'])
+            if m and seen[m.group()]<3: seen[m.group()]+=1; scopes.append(dict(item=g['key'],subject=re.sub(r'^\[.*?\] ','',p['name']),gun=[g['plugin'],g['id']],parts=g['first']+[[PL,p['id']]],poses=['aimed','side']))
+json.dump(scopes,open(H_+'shared-attachments/scopes-pictures.json','w'),indent=1); print('scopes',dict(seen),len(scopes))
