@@ -1,13 +1,16 @@
 // Runs the game's container and vendor menus hidden behind a page, to learn whether that is safe. See README.md.
 
 #include "GameThread.h"
-#include "PrismaUI_F4_API.h"
 #include "Startup.h"
 
 #include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+
+// The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
+#define NOGDI
+#include "PrismaUI_F4_API.h"
 
 namespace
 {
