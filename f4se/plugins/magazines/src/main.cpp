@@ -260,6 +260,9 @@ namespace
 		{
 			const std::scoped_lock lock{ mutex };
 			slowReload.Watch(weapon, empty, reloading, a_seconds);
+			if (slowReload.Active() && a_player.GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal) {
+				slowReload.Stop();  // at a terminal, a workbench or in a bed the gun stays away
+			}
 			next = slowReload.Update(weapon, hands, reloading, a_seconds);
 		}
 		switch (next) {
