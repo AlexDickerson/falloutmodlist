@@ -1,5 +1,6 @@
 #include "Transfer.h"
 
+#include "Figure.h"
 #include "Items.h"
 #include "Json.h"
 
@@ -366,6 +367,30 @@ namespace
 		}
 	}
 
+	// The page wants to show an armor worn by the player. No models if the item itself is to be shown.
+	void OnFigure(const char* a_text, void*)
+	{
+		const auto menu = Menu();
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		const auto numbers = Numbers(a_text);
+		if (!menu || !player || !player->inventoryList || Barter() || numbers.size() != 1 || numbers[0] >= rows.size()) {
+			return;
+		}
+		constexpr RE::TESFormID POWER_ARMOR{ 0x0004D8A1 };  // the keyword ArmorTypePower, Fallout4.esm
+
+		const auto  row = rows[numbers[0]];
+		const auto  armor = row.object->As<RE::TESObjectARMO>();
+		const auto  index = armor && !armor->HasKeywordID(POWER_ARMOR) && !RE::PowerArmor::ActorInPowerArmor(*player) ? Find(*menu, row) : std::nullopt;
+		const auto  entry = index ? menu->GetInventoryItemByListIndex(row.container, *index) : nullptr;
+		const auto  item = entry && !entry->stackIndex.empty() ? RE::BGSInventoryInterface::GetSingleton()->RequestInventoryItem(entry->invHandle.id) : nullptr;
+		std::string figure{ "\"models\":[]" };
+		if (item && item->object == armor) {
+			const RE::BSAutoReadLock lock{ player->inventoryList->rwLock };
+			figure = Figure::Person(*player, { armor, item->GetInstanceData(entry->stackIndex[0]) });
+		}
+		panel.prisma->InteropCall(panel.view(), "showFigure", std::format("{{\"list\":{},\"row\":{},{}}}", listNumber, numbers[0], figure).c_str());
+	}
+
 	void OnTakeAll(const char* a_text, void*)
 	{
 		const auto menu = Menu();
@@ -552,6 +577,7 @@ namespace Transfer
 		prisma->BindGameThreadUIEvent(a_view, "gameTransfer", OnMove, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTransferMany", OnMoveMany, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTransferEquip", OnEquip, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameTransferFigure", OnFigure, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTakeAll", OnTakeAll, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTrade", OnTrade, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTransferClose", OnClose, nullptr);

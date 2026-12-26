@@ -13,7 +13,7 @@
   var pause = 0, mouse = "";
 
   var screen = {
-    item: function (row) { return data.items[row]; }, open: function () { return open; }, color: function () { return data.color; }
+    item: function (row) { return row === "worn" ? (selected() || {}).figure : data.items[row]; }, open: function () { return open; }, color: function () { return data.color; }
   };
 
   function $(s) { return document.querySelector(s); }
@@ -136,7 +136,7 @@
     var parts = i.parts.map(N.part).join("");
     if (parts) out += '<div class="sub">Attachments</div>' + parts;
     if (i.mod || i.author) out += '<div class="from">' + esc([i.mod, i.author && "by " + i.author].filter(Boolean).join(" ")) + "</div>";
-    return '<div class="pan" id="cardT"><h2><span>' + esc(i.name) + '</span></h2><div class="in"><div class="art" data-id="item" data-model="' + i.row + '">' + N.picture(i) + '</div><div class="scroll">' + out + "</div></div></div>";
+    return '<div class="pan" id="cardT"><h2><span>' + esc(i.name) + '</span></h2><div class="in"><div class="art' + (worn(i) ? " worn" : "") + '" data-id="item" data-model="' + (worn(i) ? "worn" : i.row) + '">' + N.picture(i) + '</div><div class="scroll">' + out + "</div></div></div>";
   }
 
   // What the trade comes to. A vendor pays no more than it has.
@@ -158,8 +158,23 @@
     $("#transfer").innerHTML = list("you") + '<div class="mid">' + card() + deal() + "</div>" + list("them");
     document.querySelectorAll("#transfer .list").forEach(function (l, n) { l.scrollTop = tops[n] || 0; });
     drawKeys();
+    preview();
+  }
+  // Armor is shown on the player, except at a vendor. The game says what that takes, and sends no models for what can't be
+  // shown that way. Then the item itself is shown.
+  function worn(i) { return i.kind === "Armor" && !vendor() && !!window.gameTransferFigure && !(i.figure && !i.figure.models.length); }
+  function preview() {
+    var i = selected();
+    if (i && worn(i) && !i.figure && !i.asked) { i.asked = true; call("gameTransferFigure", data.list + " " + i.row); }
     Models.draw();
   }
+  window.showFigure = function (json) {
+    var f = JSON.parse(json);
+    if (!open || f.list !== data.list) return;
+    data.items[f.row].figure = { kind: "Figure", models: f.models, swaps: f.swaps };
+    if (f.row !== chosen) return;
+    if (f.models.length) preview(); else draw();
+  };
   function drawMiddle() { $("#transfer .mid").innerHTML = card() + deal(); }
 
   function key(act, name, label) { return '<button data-act="' + act + '"><b>' + name + "</b>" + esc(label) + "</button>"; }
@@ -326,7 +341,7 @@
     drawMiddle();
     drawKeys();
     clearTimeout(pause);
-    pause = setTimeout(function () { if (open) Models.draw(); }, 120);
+    pause = setTimeout(function () { if (open) preview(); }, 120);
   }
 
   // On the window and before the page, so that panel.js doesn't see what is meant for this screen.

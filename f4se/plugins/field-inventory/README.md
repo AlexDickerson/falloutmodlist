@@ -32,6 +32,7 @@ Opening a container, a companion's things, a pocket or a vendor shows this page 
 - The game's menu stays open behind the page, unseen, and moves the items with its own functions. So theft, weight limits, quest items and prices are the game's.
 - PrismaUI closes the vendor menu when a page gets the keyboard. For half a second the menu ignores that message.
 - On a gamepad the game's own screens are used. `bContainers=0` and `bVendors=0` in the ini do the same for the keyboard.
+- Armor is shown on your character (`src/Figure.h`), except at a vendor and for power armor.
 - If a message box opens, the page steps aside until it is answered.
 
 ## Weapon workbench

@@ -6,7 +6,7 @@
 #transfer #cardT{width:100%;flex:0 1 auto;min-height:0}
 #cardT::before,#cardT::after{display:none}
 #cardT .in{padding:1rem 0 0}
-#transfer .art{height:9.4rem}
+#transfer .art{height:9.4rem}#transfer .art.worn{height:26rem}#transfer .art.worn svg{height:35%}
 #transfer .kv:first-child>*{background:rgba(112,117,113,.93)}#transfer .deal .kv:not(.total)>*{background:var(--cell)}
 #transfer .kv b{flex:0 0 auto;min-width:6.6rem}
 #transfer .kv i{flex-basis:4.2rem}
