@@ -433,6 +433,20 @@ namespace Attachments
 		return points;
 	}
 
+	std::string Changes(const RE::TESObjectWEAP& a_gun, const RE::BGSInventoryItem& a_item, std::uint32_t a_stackID, const Mod& a_new)
+	{
+		auto stack = a_item.stackData.get();
+		for (std::uint32_t i = 0; stack && i < a_stackID; ++i) {
+			stack = stack->nextStack.get();
+		}
+		if (!stack) {
+			return {};
+		}
+		const auto parts = InstalledParts(stack->extra.get());
+		const auto old = std::ranges::find_if(parts, [&](const Installed& a_part) { return a_part.mod->attachPoint.keywordIndex == a_new.attachPoint.keywordIndex; });
+		return Changes(a_gun, static_cast<const RE::TESObjectWEAP::InstanceData*>(a_item.GetInstanceData(a_stackID)), parts, old != parts.end() ? old->mod : nullptr, a_new);
+	}
+
 	Result Fit(RE::PlayerCharacter& a_player, RE::TESObjectWEAP& a_gun, const Stack& a_stack, std::uint32_t a_point, std::uint32_t a_part)
 	{
 		auto&      inventory = *a_player.inventoryList;

@@ -23,6 +23,10 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 - Attachments named "Standard" or "None" are not listed.
 - Armor says "Damage Threshold", like the item cards do.
 
+## Weapon workbench
+
+Off by default (`bWeapons` under `[Workbench]` in `FieldInventory.ini`) until it has been tested in the game. With it on, the weapon workbench opens `bench.html` over the game's own menu, which keeps running hidden and keeps every rule: which mods fit, perks, materials, building. `src/Bench.cpp` reads that menu's lists and calls the functions its own page calls. **P** shows the game's menu instead, for scrapping and renaming.
+
 ## Attachments
 
 **A** on a gun, or the tab Attachments, opens its attachments: sights, muzzle, magazine and rail parts such as foregrips, lasers and lights. Everything else stays at the workbench. The page lists what the player carries for each place, with what it changes. **E** puts a part on or takes one off, left and right step through the guns in the weapon slots, **A** goes back.
