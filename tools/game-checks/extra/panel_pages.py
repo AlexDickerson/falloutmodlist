@@ -42,10 +42,9 @@ def pages(game, kit):
     with tools.panel(game):
         game.run("!wait 4")
         tools.picture(game, "gear")
-        for name in "attachments", "rig":
-            tools.keys(game, Q)
-            game.run("!wait 2")
-            tools.picture(game, name)
+        tools.keys(game, Q)
+        game.run("!wait 2")
+        tools.picture(game, "attachments")
         for name, more in ("status", ()), ("data", ("workshops", "stats")), ("map", ()), ("radio", ()):
             tools.keys(game, RIGHT)
             game.run("!wait 3")
@@ -54,6 +53,11 @@ def pages(game, kit):
                 tools.keys(game, Q)
                 game.run("!wait 1.5")
                 tools.picture(game, sub)
+    with tools.panel(game):         # last, because Rig's own screen takes the keys from here on
+        for _ in range(2):
+            tools.keys(game, Q)
+            game.run("!wait 2")
+        tools.picture(game, "rig")
     log = game.log("FieldInventory")[since:]
     found = errors + [line for line in log.splitlines() if re.search(r"\[error\]|Error:|model failed|could not", line, re.I)]
     if found:
