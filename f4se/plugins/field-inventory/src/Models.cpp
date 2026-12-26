@@ -282,8 +282,14 @@ namespace Models
 		const bool                built = rest.ends_with(">built");
 		const bool                standing = built || rest.ends_with(">standing");
 		const auto                looks = worn ? ReadLooks(rest) : Looks{};
+		std::vector<std::string_view> ownSwaps;  // by file, empty for most
 		for (const auto piece : std::views::split(a_text.substr(0, split), '|')) {
-			files.emplace_back(piece.begin(), piece.end());
+			// "path^swaps": a piece of power armor. Its swaps are its own, and other pieces have materials of the same
+			// names, so what changes is written into its copy of the model instead of being asked of PrismaUI.
+			const std::string_view token{ piece.begin(), piece.end() };
+			const auto             mark = token.find('^');
+			files.emplace_back(token.substr(0, mark));
+			ownSwaps.emplace_back(mark == token.npos ? std::string_view{} : token.substr(mark + 1));
 		}
 		std::vector<std::vector<std::uint8_t>> models;
 		for (const auto& file : files) {
@@ -308,11 +314,22 @@ namespace Models
 					REX::WARN("model {} can't be put in its pose", file);
 				}
 			}
-			const bool settled = worn && Parts::Settle(model);
+			const bool apart = !ownSwaps[i].empty();
+			const auto own = ReadSwaps(ownSwaps[i]);
+			std::vector<std::pair<std::string, std::string>> renamed;
+			bool       settled = worn && Parts::Settle(model);
 			auto       part = Parts::ReadModel(model);
 			if (!part) {
 				REX::WARN("model {} can't be read", file);
 				continue;
+			}
+			if (worn && part->hangs == "PipboyBone") {
+				const auto skeleton = ReadGameFile("meshes\\actors\\character\\characterassets\\skeleton.nif");
+				if (Parts::Hang(model, skeleton)) {
+					settled = true;
+				} else {
+					REX::WARN("{} has no place on the wrist: the skeleton can't be read", file);
+				}
 			}
 			if (changed) {
 				const auto count = part->shapes.size();
@@ -334,7 +351,8 @@ namespace Models
 				auto       data = ReadGameFile(GamePath("materials\\", material));
 				auto       kind = Parts::ReadMaterial(data);
 				std::string instead;
-				if (const auto change = changes.find(key); change != changes.end()) {
+				const auto& chosen = own.contains(key) ? own : changes;
+				if (const auto change = chosen.find(key); change != chosen.end()) {
 					auto       other = ReadGameFile(GamePath("materials\\", change->second.material));
 					const auto otherKind = Parts::ReadMaterial(other);
 					if (otherKind != Parts::Material::kUnreadable) {
@@ -365,7 +383,11 @@ namespace Models
 						palette = true;
 					}
 				}
-				if (!instead.empty()) {
+				if (!instead.empty() && apart) {
+					// with the folder in front if the name it replaces had it
+					const bool prefixed = key.size() < material.size() && Palette::SwapKey(instead).size() == instead.size();
+					renamed.emplace_back(material, prefixed ? "Materials\\" + instead : instead);
+				} else if (!instead.empty()) {
 					swaps += std::format("{}{}|{}", swaps.empty() ? "" : ";", key, instead);
 				}
 				if (kind == Parts::Material::kUnreadable) {
@@ -380,6 +402,9 @@ namespace Models
 				return true;
 			});
 			hidden += gone;
+			for (const auto& [from, to] : renamed) {
+				settled = Parts::Rename(model, from, to) || settled;
+			}
 			if (gone || changed || settled) {
 				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(model));
 				if (Store("meshes\\" + name, model)) {

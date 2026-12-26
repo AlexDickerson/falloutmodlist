@@ -1,6 +1,7 @@
 #include "Console.h"
 
 #include "Hook.h"
+#include "Threads.h"
 
 #include <atomic>
 #include <chrono>
@@ -144,7 +145,9 @@ namespace Console
 		{
 			static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 			{
+				Threads::UpdateBegins();
 				original(a_player, a_delta);
+				Threads::UpdateEnds();
 				updateThread = REX::W32::GetCurrentThreadId();
 				RunWaiting();
 			}

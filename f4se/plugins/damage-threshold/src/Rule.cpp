@@ -121,14 +121,21 @@ namespace Rule
 		return own > 0.0f || a_kind == Kind::Physical ? own : (*this)[Kind::Energy];
 	}
 
+	float Piece::On(Part a_part, Kind a_kind) const
+	{
+		if (byPart && a_kind == Kind::Physical) {
+			const auto part = static_cast<std::size_t>(a_part);
+			return part < physical.size() ? physical[part] : 0.0f;
+		}
+		return slots & SlotsCovering(a_part) ? ratings.Against(a_kind) : 0.0f;
+	}
+
 	Threshold ThresholdOf(std::span<const Piece> a_worn, const Ratings& a_resistances, Part a_part, Kind a_kind)
 	{
 		const auto armorOn = [&](Part a_covered) {
 			float sum = 0.0f;
 			for (const auto& piece : a_worn) {
-				if (piece.slots & SlotsCovering(a_covered)) {
-					sum += piece.ratings.Against(a_kind);
-				}
+				sum += piece.On(a_covered, a_kind);
 			}
 			return sum;
 		};

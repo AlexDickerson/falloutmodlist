@@ -1,4 +1,5 @@
 #include <Startup.h>
+#include <SuitParts.h>
 
 #include <algorithm>
 #include <array>
@@ -604,6 +605,9 @@ namespace
 	};
 	using Slots = std::array<Slot, SLOTS>;
 
+	// The parts and paints that a suit's attachments choose.
+	SuitParts::Table suits;
+
 	bool Fills(const RE::BGSBipedObjectForm& a_form, std::size_t a_slot)
 	{
 		return (a_form.bipedModelData.bipedObjectSlots >> a_slot) & 1;
@@ -627,7 +631,8 @@ namespace
 
 	// Which body parts of the armor the game shows: those with index 0, and those with the item's own index
 	// or, if there are none, the highest one below it.
-	std::vector<RE::TESObjectARMA*> AddonsOf(const Worn& a_worn, const RE::TESRace* a_race)
+	// A suit also shows the ones that its attachments choose. Each comes with its paint, if it has one.
+	std::vector<std::pair<RE::TESObjectARMA*, RE::BGSMaterialSwap*>> AddonsOf(const Worn& a_worn, const RE::TESRace* a_race)
 	{
 		const auto&   data = a_worn.instance ? *static_cast<const RE::TESObjectARMO::InstanceData*>(a_worn.instance) : a_worn.armor->armorData;
 		std::uint16_t index = 0;
@@ -636,10 +641,16 @@ namespace
 				index = std::max(index, own);
 			}
 		}
-		std::vector<RE::TESObjectARMA*> addons;
+		const auto                                                       choice = suits.Read(*a_worn.armor, a_worn.instance);
+		std::vector<std::pair<RE::TESObjectARMA*, RE::BGSMaterialSwap*>> addons;
 		for (const auto& [own, addon] : a_worn.armor->modelArray) {
-			if (addon && FitsRace(*addon, a_race) && (own == 0 || own == index)) {
-				addons.push_back(addon);
+			if (!addon || !FitsRace(*addon, a_race)) {
+				continue;
+			}
+			if (own == 0 || own == index) {
+				addons.emplace_back(addon, nullptr);
+			} else if (std::ranges::find(choice.parts, own) != choice.parts.end()) {
+				addons.emplace_back(addon, choice.paints[SuitParts::ZoneOf(own)]);
 			}
 		}
 		return addons;
@@ -659,11 +670,12 @@ namespace
 			}
 		}
 		const auto priority = [&](const RE::TESObjectARMA& a_addon) { return static_cast<std::uint8_t>(a_addon.data.priorities[a_sex]); };
-		for (auto* const addon : AddonsOf(a_worn, a_race)) {
+		for (const auto& [addon, paint] : AddonsOf(a_worn, a_race)) {
+			auto* const model = ModelOf(*addon, a_sex);
 			for (std::size_t i = 0; i < SLOTS; ++i) {
 				auto& slot = a_slots[i];
 				if (Fills(*addon, i) && (!slot.addon || priority(*slot.addon) <= priority(*addon))) {
-					slot = { a_worn, addon, ModelOf(*addon, a_sex) };
+					slot = { a_worn, addon, paint ? suits.Painted(*model, *paint) : model };
 				}
 			}
 		}
@@ -1262,6 +1274,16 @@ namespace
 		}
 	}
 
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		static bool done = false;
+		if (a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data && !std::exchange(done, true)) {
+			if (auto* const data = RE::TESDataHandler::GetSingleton()) {
+				suits.Load(*data);
+			}
+		}
+	}
+
 	// The two calls to it: for a model that just loaded, and for one the menu still had.
 	bool Install()
 	{
@@ -1310,5 +1332,6 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (Install()) {
 		REX::INFO("ready");
 	}
+	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 	return true;
 }

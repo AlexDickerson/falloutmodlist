@@ -16,13 +16,18 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [bullet-time](plugins/bullet-time) | Hold a key while aiming to slow time, by an amount that depends on the type of gun | Not yet, waits for a game test |
 | [critical-hits](plugins/critical-hits) | Any hit can be critical, by a chance from Luck, the weapon, perks and items. The effect depends on the type of gun, such as stagger or suppression | Not yet, waits for a game test |
 | [gun-noise](plugins/gun-noise) | How far enemies hear a shot depends on the suppressor and the loaded round | Not yet, waits for a game test |
+| [muzzle-flash](plugins/muzzle-flash) | The muzzle flash and its light depend on the muzzle device and the barrel length | Not yet, waits for a game test |
 | [distant-gunfire](plugins/distant-gunfire) | Rapid gunfire far away keeps its full volume when sound takes time to travel. Goes with the gunfire echo ESP | Not yet, waits for a game test |
 | [enemy-awareness](plugins/enemy-awareness) | Each enemy knows only what it saw, heard or was told about where you are, and has to shout to tell the others | Not yet, waits for a game test |
 | [magazines](plugins/magazines) | During a fight, reloads swap magazines that keep their remaining rounds. Loose ammo stays the only item | Not yet, the icons on the ammo counter wait for a game test |
 | [rig](plugins/rig) | A worn chest rig decides how many magazines, Stimpaks and consumables the player can reach in a fight, with a screen for its pouches | Not yet, waits for a game test |
 | [weapon-strength](plugins/weapon-strength) | Guns need Strength. Too little adds recoil, spread and sway, and spare Strength takes some away | Not yet, waits for a game test |
 | [derived-stats](plugins/derived-stats) | Endurance sets how many action points the player has, Agility how fast they come back. Also ties the compass, reload speed and the weight of armor to SPECIAL | Not yet, waits for a game test |
+| [engine-fixes](plugins/engine-fixes) | Small changes that fit in no other plugin, such as no fog in interiors and a silent player. Each has its own switch | Not yet, its automatic checks have passed in a test copy |
+| [hud](plugins/hud) | Our own look for the HUD, drawn inside the game's HUD menu. So far only the ammo counter | Not yet, only the ammo counter is done |
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
+| [suit-parts](plugins/suit-parts) | One suit item whose limbs, paints and extras are attachments, without a record for each mix | Trial, test profile only |
+| [animation-fit](plugins/animation-fit) | Test: a gun uses another gun's first person animations although its parts sit in other places | No, test only |
 | [worn-preview](plugins/worn-preview) | Test: armor shown on a copy of the player's body in the container preview | No, test only |
 
 ## Build
@@ -52,7 +57,7 @@ Create `plugins/<name>/xmake.lua` and `plugins/<name>/src/`, using console-bridg
 - Put only library headers in `pch.h`. Every edit to it costs a full build.
 - Export `F4SEPlugin_Query` as well as `F4SEPlugin_Load`. F4SE 0.6.23 ignores a DLL without both, and the CommonLibF4 template only has the second.
 - Refuse any runtime other than 1.10.163.
-- F4SE sometimes runs a task on a thread that isn't the game's, and changing the game from there can crash or freeze it. Queue tasks with `GameThread::AddTask` from `shared/GameThread.h`: it logs, in lines starting with `thread check:`, how often each piece of work ran elsewhere. It doesn't move the work yet. The thread that loads the plugins can also be another one, so don't take its number for the game's.
+- On 1.10.163 neither the player's update nor F4SE's tasks run on the thread of the game's main loop: both run on worker threads, and not on the same one. The game keeps the two apart: none of 18,561 short tasks overlapped with the player's update, where about 275 would have if nothing did (Console Bridge's `!threads`, standing, walking and in a fight). Not measured: other actors' updates, long tasks, and whether two tasks can overlap. `GameThread::AddTask` from `shared/GameThread.h` logs where each piece of work runs, in lines starting with `thread check:`. "Elsewhere" there is normal and no fault.
 - In CommonLibF4's `IDs.h`, the first number of each `VariantID` is the 1.10.163 one.
 - Check a new address against the [F4SE 0.6.23 source](https://github.com/ianpatt/f4se/tree/ea143b5) or a disassembly before calling it. A wrong one crashes the game.
 - Check a class member the same way before using it, especially one behind a `std::function`. The game's takes 0x20 bytes, today's compiler makes it 0x40, so CommonLibF4 puts everything after it too far on. `ActorValueInfo` is wrong from `formEditorID` onward.

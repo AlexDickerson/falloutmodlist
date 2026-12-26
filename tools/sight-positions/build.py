@@ -5,6 +5,7 @@ usage: build.py <plugins folder> <base game folder> <output folder>
 The plugins folder is a copy of the live list's plugins, with plugins.txt and loadorder.txt. The base game folder holds
 the masters; its subfolder "strings" the text files of localized ones (dlccoast_en.strings, dlccoast_en.dlstrings).
 Every record is a copy of the one that wins in the load order, so put the plugin after all of its sources.
+Leave the IronManShared*.esp plugins out of plugins.txt: they load later and are built from this one.
 """
 import csv
 import hashlib
