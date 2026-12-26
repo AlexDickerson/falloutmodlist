@@ -138,8 +138,8 @@
   {"t":[16,20],"clock":"After 90 s","name":"They stay wary","state":0,"text":"No instant reset. They go back to doors and corridors in pairs, guns up, and react faster. Later they stand down. How long that takes is for play testing.","real":[90,110]}
  ],
  "measure": [
-  ["Runs where the room you vanished from is entered from two sides","7 of 10","1 of 1"],
-  ["Rooms checked within 90 s","6 of 7","At least 6 of 8 in 14 of 15 runs, from other rooms than this one"],
+  ["Runs where the room you vanished from is entered from two sides","7 of 10","3 of 8 on 0.8.13. They covered a guessed room first; the next build doesn't"],
+  ["Rooms checked within 90 s","6 of 7","At least 6 of 8 in 8 of 8 runs"],
   ["Runs where you stay hidden behind cover and are found anyway","2 to 4 of 10","Not measured"],
   ["Time until they stand down","Set by play testing","Not measured"]
  ],
@@ -184,13 +184,13 @@
  "beats": [
   {"t":[0,2.8],"clock":"0 to 5 s","name":"C half hears it","state":1,"text":"The silencer keeps the shot from the rest of the house. C, one room over, notices something and only that.","real":[0,5]},
   {"t":[2.8,7.6],"clock":"5 to 15 s","name":"C goes to look","state":1,"text":"At a walk and alone, which is the mistake you can punish. If you had dragged B out of view, C would shrug and go back.","real":[5,15]},
-  {"t":[7.6,13.4],"clock":"15 to 25 s","name":"The body raises the alarm","state":1,"text":"C calls it out. Everyone takes a door, and nobody walks toward you, because nobody has seen you. In the wrong version of this game they all know your position now.","real":[15,25]},
+  {"t":[7.6,13.4],"clock":"15 to 25 s","name":"The body raises the alarm","state":2,"text":"C calls it out. Everyone takes a door, and nobody walks toward you, because nobody has seen you. In the wrong version of this game they all know your position now.","real":[15,25]},
   {"t":[13.4,18],"clock":"25 to 40 s","name":"They guess, and leave a gap","state":0,"text":"C and G check the nearest way out. That's a good guess, and it's late. You come in through the back room behind A.","real":[25,40]}
  ],
  "measure": [
-  ["Runs where an enemy heads for your real position before seeing or hearing you","0 of 10","0 of 9"],
+  ["Runs where an enemy heads for your real position before seeing or hearing you","0 of 10","1 of 9 on 0.8.15: one passed you at 4.6 m on the way to a doorway"],
   ["Runs where a body in plain view raises the alarm within 10 s of being seen","9 of 10","9 of 9 here, 11 of 11 at the outpost"],
-  ["Doors covered 10 s after the alarm","4 or more","1 to 3 in most runs. They searched at once; the next build holds first"]
+  ["Doors covered 10 s after the alarm","4 or more","5 or 6 in 9 of 9 runs on 0.8.15 (1 of 9 on 0.8.13)"]
  ],
  "marks": [
   {"text":"Someone comes to the body","area":[10,3,15,9],"n":1,"by":15},
