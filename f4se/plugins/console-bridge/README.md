@@ -34,7 +34,7 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 | `!id mwiim4.esp 000001` | The number a form has with today's load order |
 | `!actors` | The actors nearby as JSON: number, base, name, distance, health, dead, in combat |
 
-A press goes into the list of events that the game hands to its controls each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
+A press goes into the list of events that the game hands to its menus, its controls and the camera each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
 
 Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to 50 seconds per command during loading or while the game is paused. Requests left from before the game started are refused.
 

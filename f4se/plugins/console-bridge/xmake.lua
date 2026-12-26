@@ -1,7 +1,7 @@
 add_requires("minhook v1.3.4")
 
 target("ConsoleBridge", function()
-    set_version("0.4.4")
+    set_version("0.4.6")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "ConsoleBridge",
