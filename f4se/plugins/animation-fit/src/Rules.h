@@ -1,0 +1,128 @@
+#pragma once
+
+#include "Fit.h"
+
+#include <charconv>
+#include <cstdint>
+#include <istream>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// Reads IronMan_AnimationFit.txt. Knows nothing about the game, so it can be tested without it.
+//
+//   [mk18.esp|000F99]                                the gun that borrows animations
+//   part WeaponMagazine 0 -0.2 1.5 hand 5 8          where its part is, compared to the gun the animations are from: right,
+//                                                    forward, up. The left hand goes with it when it is closer than 5
+//                                                    units, and not at all beyond 8. Without "hand" it never does.
+//   arm 0 -1 0                                       the left hand's move the rest of the time
+//   skip WPNReloadReserve                            an animation of its own, left alone
+namespace Rules
+{
+	struct Part
+	{
+		std::string bone;
+		Fit::Vec    move;
+		float       close{ 0.0f };
+		float       beyond{ 0.0f };
+	};
+
+	struct Gun
+	{
+		std::string              plugin;
+		std::uint32_t            id{ 0 };
+		std::vector<Part>        parts;
+		std::vector<std::string> skip;
+		Fit::Vec                 arm;
+	};
+
+	inline bool SameText(std::string_view a_left, std::string_view a_right)
+	{
+		constexpr auto lower = [](char a_char) { return a_char >= 'A' && a_char <= 'Z' ? static_cast<char>(a_char + 32) : a_char; };
+		return std::ranges::equal(a_left, a_right, {}, lower, lower);
+	}
+
+	// The file name of an animation, without folder and ending.
+	inline std::string_view FileName(std::string_view a_animation)
+	{
+		const auto file = a_animation.substr(a_animation.find_last_of("\\/") + 1);
+		return file.substr(0, file.find('.'));
+	}
+
+	inline bool Skips(const Gun& a_gun, std::string_view a_animation)
+	{
+		return std::ranges::any_of(a_gun.skip, [&](const auto& a_name) { return SameText(a_name, FileName(a_animation)); });
+	}
+
+	// The gun in a line such as [mk18.esp|000F99].
+	inline std::optional<Gun> Header(std::string_view a_line)
+	{
+		const auto bar = a_line.find('|');
+		const auto end = a_line.find(']');
+		if (bar == std::string_view::npos || end == std::string_view::npos || end < bar || bar < 2) {
+			return std::nullopt;
+		}
+		Gun gun;
+		gun.plugin = a_line.substr(1, bar - 1);
+		const auto number = a_line.substr(bar + 1, end - bar - 1);
+		const auto result = std::from_chars(number.data(), number.data() + number.size(), gun.id, 16);
+		return result.ec == std::errc{} && result.ptr == number.data() + number.size() ? std::optional{ std::move(gun) } : std::nullopt;
+	}
+
+	// a_wrong gets the lines that make no sense; they are left out.
+	inline std::vector<Gun> Read(std::istream& a_file, std::vector<std::string>& a_wrong)
+	{
+		std::vector<Gun> guns;
+		bool             known = false;
+		for (std::string line; std::getline(a_file, line);) {
+			if (const auto end = line.find_first_of(";#\r"); end != std::string::npos) {
+				line.erase(end);
+			}
+			std::istringstream words{ line };
+			std::string        word;
+			if (!(words >> word)) {
+				continue;
+			}
+			if (word.front() == '[') {
+				auto gun = Header(std::string_view{ line }.substr(line.find('[')));
+				known = gun.has_value();
+				if (gun) {
+					guns.push_back(std::move(*gun));
+				} else {
+					a_wrong.push_back(line);
+				}
+				continue;
+			}
+			bool ok = known;
+			if (ok && word == "part") {
+				Part part;
+				ok = static_cast<bool>(words >> part.bone >> part.move.x >> part.move.y >> part.move.z);
+				if (std::string hand; ok && words >> hand) {
+					ok = hand == "hand" && words >> part.close >> part.beyond && part.close >= 0.0f && part.beyond > part.close;
+				}
+				if (ok) {
+					guns.back().parts.push_back(std::move(part));
+				}
+			} else if (ok && word == "arm") {
+				Fit::Vec move;
+				ok = static_cast<bool>(words >> move.x >> move.y >> move.z);
+				if (ok) {
+					guns.back().arm = move;
+				}
+			} else if (ok && word == "skip") {
+				ok = static_cast<bool>(words >> word);
+				if (ok) {
+					guns.back().skip.push_back(word);
+				}
+			} else {
+				ok = false;
+			}
+			if (!ok) {
+				a_wrong.push_back(line);
+			}
+		}
+		return guns;
+	}
+}
