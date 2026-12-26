@@ -361,7 +361,8 @@ namespace Bench
 			{
 				const Items::Writer      writer{ *player };
 				const RE::BSAutoReadLock lock{ player->inventoryList->rwLock };
-				const auto               chosen = recipes ? Entry{} : EntryAt(*menu, menu->GetSelectedIndex());
+				// A robot's list holds its parts, which aren't in any inventory: there is nothing to look up for them.
+				const auto               chosen = recipes || station == Station::kRobot ? Entry{} : EntryAt(*menu, menu->GetSelectedIndex());
 				// The copy the game puts the chosen part on, to show what it would do.
 				auto&      copy = menu->moddedInventoryItem;
 				const bool copied = chosen.item && copy.object == chosen.item->object && copy.stackData;

@@ -235,6 +235,11 @@ int PartsTests()
 		Hang(part, Bytes{ skeleton }.first(size));
 	}
 
+	auto renamed = Worn(tilted);
+	check(Rename(renamed, "Root", "Materials\\a\\much\\longer.bgsm") && ReadModel(renamed)->hangs == "PipboyBone" &&
+		ReadModel(renamed)->materials == std::vector<std::string>{ "Materials\\a\\much\\longer.bgsm" }, "renamed");
+	check(!Rename(renamed, "no such name", "x"), "unknown name");
+
 	const auto material = [](std::uint32_t a_version, const char* a_palette) {
 		std::vector<std::uint8_t> out{ 'B', 'G', 'S', 'M', static_cast<std::uint8_t>(a_version), 0, 0, 0 };
 		out.resize(57 + (a_version < 10 ? 5 : 1) + 1 + (a_version >= 6 ? 1 : 0));
