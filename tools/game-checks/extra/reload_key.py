@@ -3,6 +3,9 @@
 The other checks wait until the gun is at rest before they press a key, so none of them would have noticed. These press R
 at different times after a shot, and say for each miss how long after and in which state the gun was.
 
+R may do nothing if no spare magazine holds more rounds than the one in the gun, but the player has to be told (Alex,
+December 26). Magazines 0.5.0 does that and logs "reload refused"; older ones say nothing, which counts as a miss here.
+
 python check.py --file extra/reload_key.py ..."""
 import contextlib
 
@@ -25,11 +28,16 @@ def nothing_to_load(game, kit):
         spares["count"] = 200
 
 
+def refusals(game):
+    return (game.log("Magazines") or "").count("reload refused")
+
+
 def one_try(game, gun, ammo, delay, aimed, empty):
     """Fires, presses R once and watches. Returns the gun state just before R, and when the reload began, or None."""
     held = game.hold(gun, ammo, 300)
     game.settle()
     game.carry(ammo, held["loaded"] + spares["count"])
+    refused = refusals(game)
     trigger = 5 if empty else 0.1
     aim = (f"!press SecondaryAttack {delay + 1.5}", "!wait 0.8") if aimed else ()
     states = game.watch(2.5, every=0.1, first=(*aim, f"!press PrimaryAttack {trigger}", f"!wait {trigger + delay}", "!state", "!press ReadyWeapon 0.1"))
@@ -38,6 +46,8 @@ def one_try(game, gun, ammo, delay, aimed, empty):
     # A reload can also be seen by its rounds, if its state is shorter than the time between two looks.
     began = next((s["time"] for s in after if s["gun_state"] == 4 or s["gun"]["loaded"] > before["gun"]["loaded"]), None)
     game.run("!wait 3")
+    if fired and refusals(game) > refused:
+        raise Wrong(f"R was refused {delay} s after a shot, although the spare magazines were full.")
     return fired, before["gun_state"], began and began - before["time"]
 
 
@@ -86,22 +96,26 @@ def again(game, kit):
     held = game.hold(gun, ammo, 300)
     in_mode(game, "semi")
     log = len(game.log("Magazines") or "")
-    missed = []
+    missed, told = [], 0
     for delay in 0.5, 2, 4, 7:
         game.hold(gun, ammo, 300)
         game.carry(ammo, held["loaded"] + (held["capacity"] if spares["count"] else 0))
         for shots, wait in (3, 0.5), (1, delay):
+            refused = refusals(game)
             fire = ("!press PrimaryAttack 0.1", "!wait 0.4") * shots
             states = game.watch(2.5, every=0.1, first=(*fire, f"!wait {wait}", "!state", "!press ReadyWeapon 0.1"))
             before, after = states[0], states[1:]
             if before["gun"]["loaded"] >= held["loaded"]:
                 raise CantTell(f"no round was fired: {before['gun']}")
             if not any(s["gun_state"] == 4 or s["gun"]["loaded"] > before["gun"]["loaded"] for s in after):
+                if refusals(game) > refused:
+                    told += 1
+                    break
                 missed.append(f"{'the first' if shots == 3 else 'the second'} press, {wait} s after the shot, with {before['gun']['loaded']} of {held['capacity']} in the gun and {before['gun']['carried']} rounds in all")
                 break
             game.run("!wait 3")
     game.carry(ammo, 300)
     if missed:
         lines = (game.log("Magazines") or "")[log:].strip().splitlines()[-6:]
-        raise Wrong(f"HK MP5 with one spare magazine, fire 3, R, fire 1, R: nothing happened at {'; '.join(missed)}. Magazines last said: {' | '.join(lines)}")
-    return "HK MP5 with one spare magazine: fire 3, R, fire 1, R reloads both times, 0.5 to 7 s after the last shot."
+        raise Wrong(f"HK MP5 with one spare magazine, fire 3, R, fire 1, R: nothing happened, and nothing was said, at {'; '.join(missed)}. Magazines last said: {' | '.join(lines)}")
+    return f"HK MP5 with one spare magazine: fire 3, R, fire 1, R, 0.5 to 7 s after the last shot. Each press reloaded or was refused with a sign ({told} of 8 refused)."
