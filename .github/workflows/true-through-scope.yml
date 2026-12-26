@@ -17,7 +17,7 @@ concurrency:
 
 env:
   SOURCE_COMMIT: e7de24fcdeb1b098220f7c5e0725c385c90dab11  # 0.4.0
-  IMGUI_TAG: v1.92.5-docking  # the source expects a copy next to it and names no version
+  IMGUI_TAG: v1.92.4-docking  # the source names no version; 1.92.5 dropped key names that it uses
 
 jobs:
   build:
