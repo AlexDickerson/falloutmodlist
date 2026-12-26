@@ -233,12 +233,25 @@
         '<div class="art" data-id="bench" data-model="gun">' + Items.picture(data.now) + "</div>" +
         '<div class="board"><div class="stats">' + numbers() + "</div>" + panel("slots", "Weapon", slotLines(slotText)) + panel("mods", modsTitle, parts()) + panel("needs", "Requires", needs()) + "</div>";
     }
+    gameWindow();
     if (data.now || data.slots.length) {
       if ($("#slots .scroll")) $("#slots .scroll").scrollTop = top;
       if ($("#mods .scroll")) $("#mods .scroll").scrollTop = down;
     }
     keys();
     Models.draw();
+  }
+
+  // Trial: where the gun goes, the page has a hole that the game's own gun shows through.
+  function gameWindow() {
+    var art = data.window && $("#bench .art"), glass = $("#glass");
+    document.body.classList.toggle("window", !!art);
+    if (!art) return;
+    var box = art.getBoundingClientRect(), base = glass.getBoundingClientRect();
+    var hole = $("#hole") || glass.appendChild(document.createElement("div"));
+    hole.id = "hole";
+    hole.style.cssText = "left:" + (box.left - base.left) + "px;top:" + (box.top - base.top) + "px;width:" + box.width + "px;height:" + box.height + "px";
+    art.style.display = "none";  // no picture of our own over it
   }
 
   function see(selector) { var el = $(selector); if (el) el.scrollIntoView({ block: "nearest" }); }

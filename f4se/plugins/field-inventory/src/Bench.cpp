@@ -60,6 +60,7 @@ namespace Bench
 		std::atomic<const char*>     current{ MENUS[0] };  // the menu that opened last, one of MENUS
 		Station                      station{ Station::kNone };
 		std::set<Station>            enabled;
+		bool                         gameGun{ false };  // trial: the game's own gun and highlight through a hole in the page
 		std::set<Station>            described;  // the menu's fields are in the log
 		std::vector<std::uint32_t>   counts;     // how many recipes each kind has
 		std::atomic<bool>            listing{ false };  // waiting for the slots of a newly chosen piece
@@ -461,11 +462,11 @@ namespace Bench
 				return std::clamp(setting ? setting->GetInt() : a_default, 0, 255);
 			};
 			const auto json = std::format(
-				"{{\"station\":\"{}\",\"title\":{},\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}],\"figure\":{},\"effects\":{{{}}},\"card\":[{}],\"repair\":[{}],\"core\":{}}}",
+				"{{\"station\":\"{}\",\"title\":{},\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}],\"figure\":{},\"effects\":{{{}}},\"card\":[{}],\"repair\":[{}],\"core\":{},\"window\":{}}}",
 				ABOUT[static_cast<std::size_t>(station)].name, JsonText(Title(*menu)),
 				color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21), gunList, Selected(guns),
 				gun.empty() ? "null" : "{" + gun + "}", changed.empty() ? "null" : "{" + changed + "}", slotList, Selected(slots), modList, Selected(mods), needs,
-				figure.empty() ? "null" : "{" + figure + "}", effects, station == Station::kRobot ? GameCard(*menu) : "", repair, core);
+				figure.empty() ? "null" : "{" + figure + "}", effects, station == Station::kRobot ? GameCard(*menu) : "", repair, core, gameGun && station == Station::kWeapon);
 			if (static std::string last; last != json) {
 				REX::INFO("bench: sent {}", json);
 				last = json;
@@ -526,7 +527,8 @@ namespace Bench
 		{
 			// A robot's menu takes its first slot as long as it is where one chooses the part of the body, whatever is
 			// selected. Its own page moves on to the slots, so do the same.
-			if (station == Station::kRobot && Flag(a_menu.menuObj, "inventoryLevel")) {
+			const bool trial = gameGun && station == Station::kWeapon;
+			if ((station == Station::kRobot || trial) && Flag(a_menu.menuObj, "inventoryLevel")) {
 				const auto slot = Selected(Member(a_menu.menuObj, "ModSlotListObject"));
 				const bool moved = a_menu.menuObj.Invoke("InventoryModeToSlotsMode");
 				Select(a_menu, "ModSlotListObject", slot);
@@ -537,6 +539,16 @@ namespace Bench
 			const auto       mods = Member(a_menu.menuObj, "ModListObject");
 			const std::array arguments{ Member(mods, "entryList"), mods };
 			Call(a_menu, "FillModPartArray", arguments);
+			if (trial) {
+				// The game colors the part of this slot on its own gun.
+				const auto slot = Selected(Member(a_menu.menuObj, "ModSlotListObject"));
+				a_menu.ResetHighlight();
+				if (slot >= 0 && static_cast<std::size_t>(slot) < a_menu.slotObjects.size()) {
+					a_menu.slotObjectIndex = static_cast<std::uint32_t>(slot);
+					a_menu.HighlightWeaponPart();
+				}
+				REX::INFO("bench: highlight slot {} of {}", slot, a_menu.slotObjects.size());
+			}
 		}
 
 		void ToGun(RE::ExamineMenu& a_menu, int a_index)
@@ -710,6 +722,7 @@ namespace Bench
 
 	void Start(PRISMA_UI_API::IVPrismaUI11& a_prisma)
 	{
+		gameGun = REX::W32::GetPrivateProfileIntA("Workbench", "bGameGun", 0, INI_FILE) != 0;
 		std::string on;
 		for (std::size_t i = 0; i < ABOUT.size(); ++i) {
 			if (REX::W32::GetPrivateProfileIntA("Workbench", ABOUT[i].setting, 0, INI_FILE) != 0) {
