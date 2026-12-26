@@ -40,6 +40,8 @@ DEFAULTS = {
     "python": "",               # pythonw.exe for the host; empty: the one next to the Python that runs this
     "usvfs": "",                # usvfs_x64.dll for copies with their own list; empty: Mod Organizer's
     "ui_mods": ["PrismaUI F4"], # what --no-ui leaves out: our panels stay off without it, and it slows the game down
+    "without_manager": False,   # start every copy as if it had a list of its own, so that Mod Organizer isn't needed
+    "keep_minutes": 3,          # how long a copy that check.py is done with stays open for the next one
     "outside_job": False,       # only with Alex's yes: start Mod Organizer even from a terminal that keeps its programs in
     "stagger": 15,              # seconds between one copy running and the next start
     "pause": 75,                # seconds after Mod Organizer closed; it crashed once when started again after 11
@@ -124,7 +126,9 @@ class Slots:
     def __init__(self, folder, config, pc=None, clock=time.time, sleep=time.sleep):
         self.folder, self.c, self.pc, self.clock, self.sleep = Path(folder), {**DEFAULTS, **config}, pc or PC(), clock, sleep
         self.tests = Path(self.c["logs"]) / "AITests"
-        self.changes = None         # what makes the list of this program's claims its own, see own_list.compose; {}: nothing, but without Mod Organizer
+        # What makes the list of this program's claims its own, see own_list.compose. {}: nothing, but without Mod Organizer.
+        self.usual = {} if self.c["without_manager"] else None
+        self.changes = self.usual
 
     # ------------------------------------------------------------ state
     @contextlib.contextmanager
@@ -153,7 +157,8 @@ class Slots:
         s["failed"] = {n: f for n, f in s["failed"].items() if f["claim"] in s["claims"]}
         for n, g in list(s["games"].items()):
             game = running(g["process"], processes)
-            if game and g["claim"] not in s["claims"]:      # its claim lapsed or was given back
+            kept = g.get("parked", {}).get("until", 0) > now and not any(c["pc"] for c in s["claims"].values())
+            if game and g["claim"] not in s["claims"] and not kept:      # its claim lapsed or was given back
                 self.pc.end(game)
             if not game:
                 del s["games"][n]
@@ -183,9 +188,10 @@ class Slots:
         return claim
 
     # ------------------------------------------------------------ claims
-    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0):
+    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0, reuse=None):
+        """With reuse, which returns the number of the installed version, one slot may come with a running game of that version, see park()."""
         self.check_minutes(minutes, pc)
-        if self.changes is not None:
+        if self.changes is not None and not (pc and self.changes == self.usual):
             if pc:
                 raise Trouble("a list of your own is for slots, not for the whole PC")
             self.own_version("", self.changes)      # says now if it can't work, not after the wait
@@ -200,11 +206,13 @@ class Slots:
                 why, taken = self.obstacle(s, processes, slots, pc, since)
                 granted = {"who": who, "what": what, "slots": taken, "pc": pc, "waiting": bool(why),
                            "since": since, "until": self.clock() + minutes * 60}
-                if self.changes is not None:
+                if self.changes is not None and not pc:
                     granted["changes"] = self.changes
                 if not why:
                     if pc:
                         granted["lists"] = self.lists()
+                    else:
+                        self.take(s, name, granted, reuse)
                     s["claims"][name] = granted
                     return name, granted
                 if self.clock() < deadline:
@@ -237,13 +245,57 @@ class Slots:
                 return f"{c['who']} is ahead in the queue: {c['what']}", []
         if others := self.others(s, processes):
             return f"{' and '.join(others)} is open, and not by this tool", []
-        taken = {n for c in s["claims"].values() for n in c["slots"] if not c["waiting"]} | {int(n) for n in s["games"]}
+        taken = {n for c in s["claims"].values() for n in c["slots"] if not c["waiting"]} | {int(n) for n, g in s["games"].items() if "parked" not in g}
         if pc:
-            if taken:
-                return f"{len(taken)} slots are taken", []
+            if taken or s["games"]:
+                return f"{len(taken or s['games'])} slots are taken", []
             return ("Mod Organizer is still closing" if s["manager"] else None), []
         free = [n for n in range(1, self.c["slots"] + 1) if n not in taken]
+        free.sort(key=lambda n: str(n) in s["games"])       # one with a parked game last
         return (None, free[:slots]) if len(free) >= slots else (f"only {len(free)} of {self.c['slots']} slots are free", [])
+
+    # ------------------------------------------------------------ games that stay open
+    def park(self, name, version, info):
+        """Gives a claim back but leaves its game open for a few minutes. The slot counts as free at once: whoever gets it takes over
+        the game if it is of use to them, and otherwise it is closed. False if the caller has to stop and release it.
+
+        Only for a copy without Mod Organizer, because its keeper closes it in time when nobody else looks. To an older version of this
+        tool, the game is one without a claim, and it closes it."""
+        with self.state() as (s, _):
+            claim = self.claim_of(s, name)
+            found = [g for g in s["games"].values() if g["claim"] == name]
+            if len(claim["slots"]) != 1 or len(found) != 1 or not found[0].get("own") or any(c["pc"] for c in s["claims"].values()):
+                return False
+            found[0] |= {"claim": "parked", "parked": {"until": self.clock() + self.c["keep_minutes"] * 60, "version": version, "info": info}}
+            del s["claims"][name]
+            self.log(f"copy {claim['slots'][0]} stays open for the next check")
+            return True
+
+    def take(self, s, name, granted, reuse):
+        """Hands over a parked game that fits, and closes those that are in the way."""
+        parked = {int(n): g for n, g in s["games"].items() if "parked" in g}
+        wanted = reuse() if reuse and parked and self.changes is not None and len(granted["slots"]) == 1 else None
+        fits = [n for n, g in parked.items() if wanted and g["parked"]["version"] == wanted]
+        if fits:
+            game = s["games"][str(fits[0])]
+            granted |= {"slots": fits[:1], "reused": game.pop("parked")["info"]}
+            game["claim"] = name
+            self.log(f"copy {fits[0]} goes on with another check")
+            return
+        for n in set(granted["slots"]) & set(parked):
+            pid, started = parked[n]["process"][:2]
+            game = Process(pid, 0, GAME, started)
+            for p in self.pc.processes({GAME}):
+                if (p.pid, p.started) == (pid, started):
+                    game = p
+            self.pc.end(game)
+            for _ in range(40):         # until it is gone, or a new game would find its slot taken
+                if not running(parked[n]["process"], self.pc.processes({GAME})):
+                    break
+                self.sleep(0.25)
+            else:
+                raise Trouble(f"the last game in slot {n} doesn't close")
+            del s["games"][str(n)]
 
     def renew(self, name, minutes):
         with self.state() as (s, _):
@@ -298,12 +350,13 @@ class Slots:
         with self.state() as (s, processes):
             taken = {n: c for c in s["claims"].values() for n in c["slots"]}
             found = {
-                "free_slots": 0 if self.obstacle(s, processes, 1, False)[0] else self.c["slots"] - len(taken.keys() | {int(n) for n in s["games"]}),
+                "free_slots": 0 if self.obstacle(s, processes, 1, False)[0] else self.c["slots"] - len(taken.keys() | {int(n) for n, g in s["games"].items() if "parked" not in g}),
                 "why_not": self.obstacle(s, processes, 1, False)[0],
                 "claims": [{"claim": k, **c, "until": datetime.fromtimestamp(c["until"]).strftime("%H:%M"),
                             "overdue": c["until"] < self.clock()} for k, c in s["claims"].items()],
                 "test_profile_behind": s["unsynced"],
                 "copies_running": sorted(map(int, s["games"])),
+                "copies_kept_open": sorted(int(n) for n, g in s["games"].items() if "parked" in g),
                 "open_by_someone_else": self.others(s, processes),
             }
         # Not under the lock, because the driver can take its time to answer.
@@ -417,6 +470,8 @@ class Slots:
                     # Someone opened the game by hand. They come first.
                     self.log(f"{self.others(s, processes)} opened by someone else, so all tests stop")
                     s["claims"] = {k: c for k, c in s["claims"].items() if c["pc"]}
+                    for g in s["games"].values():
+                        g.pop("parked", None)
                     self.tidy(s, processes)
                 if s["requests"] or any(not g.get("own") for g in s["games"].values()):
                     used = self.clock()
@@ -557,6 +612,8 @@ class Slots:
             if others := self.others(s, processes):
                 self.log(f"{others} opened by someone else, so all tests stop")
                 s["claims"] = {k: c for k, c in s["claims"].items() if c["pc"]}
+                for g in s["games"].values():
+                    g.pop("parked", None)
                 self.tidy(s, processes)
 
     # ------------------------------------------------------------ tests
@@ -756,9 +813,11 @@ def describe(status):
         lines.append("The test profile is behind the played one, so no test starts")
     for c in status["claims"]:
         what = "whole PC" if c["pc"] else f"slot {', '.join(map(str, c['slots']))}" if c["slots"] else "slots"
-        what += " with its own list" if c.get("changes") is not None else ""
+        what += " with its own list" if c.get("changes") else ""
         lines.append(f"  {c['claim']}  {what}{' (waiting)' if c['waiting'] else ''}, until {c['until']}{', OVERDUE' if c['overdue'] else ''}: {c['who']}, {c['what']}")
     lines.append(f"Copies running: {', '.join(map(str, status['copies_running'])) or 'none'}")
+    if status["copies_kept_open"]:
+        lines.append(f"Of these, free and only kept open for the next check: {', '.join(map(str, status['copies_kept_open']))}")
     lines.append(f"Opened by someone else: {', '.join(status['open_by_someone_else']) or 'nothing'}")
     return "\n".join([*lines, f"Free memory: {status['free_memory_mb']} MB. GPU %, video memory used, in all: {status['graphics']}"])
 
@@ -838,7 +897,8 @@ def main(argv=None):
         status = slots.status()
         print(json.dumps(status, indent=1) if a.json else describe(status))
     elif a.do == "claim":
-        slots.changes = read_changes(a.changes, slots.c["ui_mods"] if a.no_ui else ())
+        changes = read_changes(a.changes, slots.c["ui_mods"] if a.no_ui else ())
+        slots.changes = slots.usual if changes is None else changes
         name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait)
         print(f"Claim {name}: {'the whole PC' if a.pc else 'slot ' + ', '.join(map(str, claim['slots']))}, for {a.minutes:g} minutes. Release it when you are done.")
     elif a.do == "renew":

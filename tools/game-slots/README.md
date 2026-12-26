@@ -62,6 +62,7 @@ Such a copy has its own overwrite folder, saves, game INIs, and F4SE and MCM set
 - To withdraw a call that still waits, `release` its claim, which `status` lists. Don't end the program: if it holds the tool's lock at that moment, Windows can take minutes to free it, and every other call has to wait.
 - `claim --pc` is for installs, DLL swaps and compiles. While it waits, no new slots are given out, and `check.py` and `pictures.py` give theirs back after the current step. A long run of your own should ask `Slots.pc_wanted()` between its steps and do the same. It doesn't run out by itself, because the mod list may be half changed: `status` shows it as overdue until someone checks and releases it.
 - If an install changed the played profile but not the test profile, no test starts until that is put right. `release --synced` says that nothing was needed.
+- `check.py` can leave its game open for the next check, see [game-checks](../game-checks/README.md#one-game-for-several-runs). Its slot is free at once. The game closes after three minutes (`keep_minutes`), and at once if its slot is needed for something else, someone wants the whole PC, all tests are stopped, or the game is opened by hand.
 - It never ends a game it didn't start. If one is opened by hand next to the tests, the tests end.
 - **For Alex:** `Stop game tests.cmd` ends all tests and keeps new ones away for 10 minutes. Use it before playing if a test is running: Mod Organizer runs only once, so the game would otherwise start with the test profile.
 - Each `run` writes `installed.json`, with the MD5 of every plugin and DLL in the profile, and prints a short version of it. Compare two results only if these are equal.
@@ -80,6 +81,8 @@ Such a copy has its own overwrite folder, saves, game INIs, and F4SE and MCM set
 Mod Organizer runs only once and gives its files only to programs that it started. So the first test starts it with a small host, `game.py host`, and the host starts copies for every thread, one at a time. It closes after a minute without work, and Mod Organizer's selected profile is put back.
 
 A copy with its own list doesn't need Mod Organizer. `own_list.py` loads usvfs, the library with which Mod Organizer shows mods to the game, and makes a file system for this copy alone. It ends with the process that made it, so `game.py own` stays until the game has closed. `usvfs` in `config.json` can name another `usvfs_x64.dll` than Mod Organizer's.
+
+With `"without_manager": true` in `config.json`, copies without a list of their own start this way too, as if they had an empty list. That saves the 75 seconds after Mod Organizer closes. The full check of an install round still goes through Mod Organizer, because Alex plays through it.
 
 Claims are in `state.json`, next to the script or in the folder that `--state` names. `config.json` in that folder needs `manager` (ModOrganizer.exe), `loader` (f4se_loader.exe) and `logs` (the F4SE log folder). If `python` comes from the Microsoft Store it also needs `python`, the path of another Python's pythonw.exe. It can change the values at the top of `game.py`.
 
