@@ -139,6 +139,35 @@ namespace
 	}
 }
 
+namespace
+{
+	// One material and nothing else, with a second number after the glow that must be left alone.
+	std::vector<std::uint8_t> Shiny()
+	{
+		std::vector<std::uint8_t> block;
+		Put(block, std::array<std::int32_t, 4>{ 0, 0, 0, -1 });  // kind, name, no extra data, no controller
+		block.resize(block.size() + 8 + 16 + 4);
+		Put(block, std::array<float, 4>{ 0, 0, 0, 1 });
+		Put(block, 0.5f);
+
+		constexpr std::string_view first{ "Gamebryo File Format, Version 20.2.0.7\n" };
+		std::vector<std::uint8_t>  out(first.begin(), first.end());
+		Put(out, std::uint32_t{ 0x14020007 });
+		Put(out, std::uint8_t{ 1 });
+		Put(out, std::array<std::uint32_t, 3>{ 12, 1, 130 });
+		Put(out, std::array<std::uint8_t, 8>{ 1, 0, 1, 0, 1, 0, 1, 0 });
+		Put(out, std::uint16_t{ 1 });
+		Put(out, std::string_view{ "BSLightingShaderProperty" });
+		Put(out, std::uint16_t{ 0 });
+		Put(out, static_cast<std::uint32_t>(block.size()));
+		Put(out, std::array<std::uint32_t, 2>{ 1, 4 });
+		Put(out, std::string_view{ "Skin" });
+		Put(out, std::uint32_t{ 0 });
+		out.insert(out.end(), block.begin(), block.end());
+		return out;
+	}
+}
+
 int PartsTests()
 {
 	using namespace Parts;
@@ -190,6 +219,24 @@ int PartsTests()
 	const auto fill = Filled(pair);
 	check(std::abs(fill.across / fill.along - 0.25f) < 0.001f && fill.along < 0.9f && fill.along > 0.8f, "size in the picture");
 	check(Filled({}).along == 0, "size of nothing");
+	// The long side goes across, so the muzzle end at high y is on the right, and what is high is at the top.
+	const auto frame = Framed(pair);
+	const auto first = frame ? OnScreen(*frame, pair[0], {}) : std::nullopt;
+	const auto second = frame ? OnScreen(*frame, pair[1], *Assemble(pair)[1]) : std::nullopt;
+	check(first && second && first->left < second->left && first->right < second->right && first->top < 0 && first->bottom > 0, "where parts show");
+	check(first && second && std::abs((second->right - first->left) - fill.along) < 0.02f, "parts fill the picture");
+	// A line to a part ends on its outline near the middle, not on the edge of the box around it.
+	auto wedge = pair[0];
+	wedge.shapes[0].points = { { 0, 0, 5 }, { 0, 20, -5 }, { 0, 0, -5 } };
+	wedge.shapes[0].triangles = { { 0, 1, 2 } };
+	const auto slope = frame ? OnScreen(*frame, wedge, {}) : std::nullopt;
+	// No corner is near the middle here: the long side of the triangle is what the line has to meet.
+	check(slope && slope->high[1] < slope->bottom - 0.01f && slope->high[1] > slope->top + 0.01f && std::abs((slope->left + slope->right) / 2 - slope->high[0]) < 0.02f, "the line ends on the part");
+	check(!Framed({}) && frame && !OnScreen(*frame, Model{}, {}), "nothing shows nowhere");
+	auto marked = pair;
+	marked[0].marker = { 0, 0, 1.5708f };  // turned a quarter about z
+	const auto turned = Framed(marked);
+	check(turned && std::abs(std::abs(turned->orient[0][1]) - 1) < 0.001f && std::abs(turned->orient[2][2] - 1) < 0.001f, "inventory marker turns the model");
 	check(FromHalf(0x3C00) == 1 && FromHalf(0xC100) == -2.5f && FromHalf(0x0001) > 0, "half precision");
 
 	// Two parts that plug into each other must not loop.
@@ -239,6 +286,19 @@ int PartsTests()
 	check(Rename(renamed, "Root", "Materials\\a\\much\\longer.bgsm") && ReadModel(renamed)->hangs == "PipboyBone" &&
 		ReadModel(renamed)->materials == std::vector<std::string>{ "Materials\\a\\much\\longer.bgsm" }, "renamed");
 	check(!Rename(renamed, "no such name", "x"), "unknown name");
+
+	const auto dull = Shiny();
+	auto       bright = dull;
+	check(Glow(bright, { 0.25f, 0.5f, 0.75f }) && bright.size() == dull.size(), "glow set");
+	std::array<float, 5> glow{};
+	std::memcpy(glow.data(), bright.data() + bright.size() - sizeof(glow), sizeof(glow));
+	check(glow == std::array{ 0.25f, 0.5f, 0.75f, 1.0f, 0.5f }, "glow where the material keeps it");
+	auto plain = Worn(tilted);
+	check(!Glow(plain, { 1, 1, 1 }) && plain == Worn(tilted), "nothing to make glow");
+	for (std::size_t size = 0; size < dull.size(); ++size) {
+		auto part = std::vector<std::uint8_t>(dull.begin(), dull.begin() + static_cast<std::ptrdiff_t>(size));
+		Glow(part, { 1, 1, 1 });
+	}
 
 	const auto material = [](std::uint32_t a_version, const char* a_palette) {
 		std::vector<std::uint8_t> out{ 'B', 'G', 'S', 'M', static_cast<std::uint8_t>(a_version), 0, 0, 0 };

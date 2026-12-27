@@ -1,6 +1,7 @@
 #include "AutoReload.h"
 #include "Icons.h"
 #include "SlowReload.h"
+#include "StuckReload.h"
 #include "Tracker.h"
 
 #include <AmmoCounter.h>
@@ -28,6 +29,7 @@ namespace
 		bool        showMagazines{ true };
 		bool        showIcons{ true };
 		bool        autoReload{ false };
+		bool        fixStuckReload{ true };
 		float       slowReload{ 3.0f };  // how many times as long a reload takes without a spare magazine
 
 		static float ReadNumber(const char* a_name, float a_default, float a_max)
@@ -51,6 +53,7 @@ namespace
 			peaceSeconds = ReadNumber("fPeaceSeconds", 5.0f, 600.0f);
 			showMagazines = ReadNumber("bShowMagazines", 1.0f, 1.0f) != 0.0f;
 			showIcons = ReadNumber("bShowIcons", 1.0f, 1.0f) != 0.0f;
+			fixStuckReload = ReadNumber("bFixStuckReload", 1.0f, 1.0f) != 0.0f;
 			REX::INFO("{} spare magazines, {} large ones, topped up after {} seconds", magazines, largeMagazines, peaceSeconds);
 			LoadMenu();
 		}
@@ -108,6 +111,10 @@ namespace
 	// Set while the reload key is handled, or while an empty gun is told to reload by itself. Only those reloads can be
 	// slow: Ammo Switch asks for a reload too, and gives up on the new ammo if it is refused.
 	thread_local bool reloadAsked{ false };
+
+	// Set by the reload condition. A press of the reload key that never gets there was dropped by the game.
+	std::atomic_bool reloadChecked{ false };
+	StuckReload      stuckReload;  // under the mutex
 
 	// Thrown weapons sit in another equip index.
 	const RE::BGSEquipIndex& GunIndex()
@@ -284,6 +291,117 @@ namespace
 		}
 	}
 
+	// A reload is allowed only if more ammo is carried than loaded. Answering 0 refuses it.
+	struct ReloadCheck
+	{
+		static std::uint32_t Hook(RE::TESObjectREFR* a_owner, const RE::TESBoundObject* a_ammo)
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			if (player && a_owner == player && !loading) {
+				if (reloadAsked) {
+					reloadChecked = true;
+				}
+				if (const auto gun = DescribeEquipped(*player)) {
+					if (!Allows(*gun)) {
+						return 0;
+					}
+				}
+			}
+			return original(a_owner, a_ammo);
+		}
+
+		enum class Answer
+		{
+			kYes,
+			kRefused,
+			kRefusedText,  // the first time after the game starts, or without icons that could show it
+			kSlow
+		};
+
+		// Whether the magazines let this reload go ahead, telling the player why if not.
+		static bool Allows(const Tracker::Gun& a_gun)
+		{
+			switch (Ask(a_gun)) {
+			case Answer::kRefusedText:
+				RE::SendHUDMessage::ShowHUDMessage("No spare magazine is fuller than this one.", nullptr, true, false);
+				return false;
+			case Answer::kRefused:
+				return false;
+			case Answer::kSlow:
+				RE::SendHUDMessage::ShowHUDMessage("No magazine left. Loading loose rounds.", nullptr, true, false);
+				return false;
+			default:
+				return true;
+			}
+		}
+
+		static Answer Ask(const Tracker::Gun& a_gun)
+		{
+			const std::scoped_lock lock{ mutex };
+			const bool             wanted = reloadAsked && a_gun.loaded < a_gun.capacity && a_gun.carried > a_gun.loaded;
+			if (!tracker.CanReload(a_gun)) {
+				if (wanted) {
+					refusal = { static_cast<double>(a_gun.loaded) / a_gun.capacity };
+					refusalSeconds = REFUSAL_SECONDS;
+					REX::INFO("reload refused: {} loaded, spares {}", a_gun.loaded, ToText(tracker.Spares(a_gun)));
+					static bool told = false;
+					if (!std::exchange(told, true) || counter.slots == 0) {
+						return Answer::kRefusedText;
+					}
+				}
+				return Answer::kRefused;
+			}
+			if (wanted && settings.slowReload > 1.0f && tracker.OutOfSpares(a_gun)) {
+				// Not now: the gun goes down first, and the reload is asked for again when it is up.
+				if (!slowReload.Active()) {
+					slowReload.Start(a_gun.weapon, a_gun.loaded == 0, settings.slowReload);
+					REX::INFO("gun {:08X} has no spare magazine, so it goes down for {:.1f} seconds", a_gun.weapon, slowReload.Pause());
+				}
+				return Answer::kSlow;
+			}
+			return Answer::kYes;
+		}
+
+		static inline std::uint32_t (*original)(RE::TESObjectREFR*, const RE::TESBoundObject*){ nullptr };
+	};
+
+	// The reload key did nothing although the gun could be reloaded. See StuckReload.h.
+	void ContinueStuckReload(RE::PlayerCharacter& a_player, float a_seconds)
+	{
+		const auto gun = DescribeEquipped(a_player);
+		const auto ui = RE::UI::GetSingleton();
+		const auto state = a_player.gunState;
+		// At rest: not blocked by a wall, firing or already reloading. kThrowing is in fact the ready pose.
+		const bool rest = state == RE::GUN_STATE::kDrawn || state == RE::GUN_STATE::kRelaxed || state == RE::GUN_STATE::kAlert ||
+		                  state == RE::GUN_STATE::kThrowing || state == RE::GUN_STATE::kSighted;
+		bool wanted = gun && rest && gun->loaded < gun->capacity && gun->carried > gun->loaded && a_player.weaponState == RE::WEAPON_STATE::kDrawn &&
+		              a_player.GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal && ui && !ui->GetMenuOpen("VATSMenu");
+
+		StuckReload::Do next;
+		{
+			const std::scoped_lock lock{ mutex };
+			wanted = wanted && !slowReload.Active();
+			next = stuckReload.Update(gun ? std::optional{ gun->weapon } : std::nullopt, wanted, state == RE::GUN_STATE::kReloading, a_seconds);
+		}
+		const auto controls = RE::PlayerControls::GetSingleton();
+		if (next == StuckReload::Do::kAsk && controls) {
+			reloadAsked = true;
+			// Asked here first: the game may not get as far as asking, and a refused or slow reload has to stay one.
+			if (ReloadCheck::Allows(*gun)) {
+				const bool started = controls->DoAction(RE::DEFAULT_OBJECT::kActionReload, RE::ActionInput::ACTIONPRIORITY::kTry);
+				REX::INFO("the game dropped the reload key, gun state {}, asked again: {}", static_cast<std::uint32_t>(state), started ? "starts" : "refused");
+			} else {
+				const std::scoped_lock lock{ mutex };
+				stuckReload.Stop();
+			}
+			reloadAsked = false;
+		} else if (next == StuckReload::Do::kSend) {
+			const bool accepted = a_player.NotifyAnimationGraphImpl(RE::BSFixedString{ "reloadStart" });
+			REX::INFO("still no reload, gun state {}, so the animation is told to start one: {}", static_cast<std::uint32_t>(state),
+				accepted ? "accepted" : "refused");
+		}
+	}
+
 	// Runs on the main thread each frame the game isn't paused.
 	struct PlayerUpdate
 	{
@@ -295,6 +413,7 @@ namespace
 				return;
 			}
 			ContinueSlowReload(*a_player, a_delta);
+			ContinueStuckReload(*a_player, a_delta);
 			ReloadIfEmpty(*a_player, a_delta);  // before the lock, because a reload comes back through the hooks
 
 			const auto gun = DescribeEquipped(*a_player);
@@ -365,69 +484,6 @@ namespace
 	};
 	static_assert(offsetof(RE::PlayerCharacter, equippingAmmoCount) == 0xD88);
 
-	// A reload is allowed only if more ammo is carried than loaded. Answering 0 refuses it.
-	struct ReloadCheck
-	{
-		static std::uint32_t Hook(RE::TESObjectREFR* a_owner, const RE::TESBoundObject* a_ammo)
-		{
-			const auto player = RE::PlayerCharacter::GetSingleton();
-			if (player && a_owner == player && !loading) {
-				if (const auto gun = DescribeEquipped(*player)) {
-					switch (Ask(*gun)) {
-					case Answer::kRefusedText:
-						RE::SendHUDMessage::ShowHUDMessage("No spare magazine is fuller than this one.", nullptr, true, false);
-						return 0;
-					case Answer::kRefused:
-						return 0;
-					case Answer::kSlow:
-						RE::SendHUDMessage::ShowHUDMessage("No magazine left. Loading loose rounds.", nullptr, true, false);
-						return 0;
-					default:
-						break;
-					}
-				}
-			}
-			return original(a_owner, a_ammo);
-		}
-
-		enum class Answer
-		{
-			kYes,
-			kRefused,
-			kRefusedText,  // the first time after the game starts, or without icons that could show it
-			kSlow
-		};
-
-		static Answer Ask(const Tracker::Gun& a_gun)
-		{
-			const std::scoped_lock lock{ mutex };
-			const bool             wanted = reloadAsked && a_gun.loaded < a_gun.capacity && a_gun.carried > a_gun.loaded;
-			if (!tracker.CanReload(a_gun)) {
-				if (wanted) {
-					refusal = { static_cast<double>(a_gun.loaded) / a_gun.capacity };
-					refusalSeconds = REFUSAL_SECONDS;
-					REX::INFO("reload refused: {} loaded, spares {}", a_gun.loaded, ToText(tracker.Spares(a_gun)));
-					static bool told = false;
-					if (!std::exchange(told, true) || counter.slots == 0) {
-						return Answer::kRefusedText;
-					}
-				}
-				return Answer::kRefused;
-			}
-			if (wanted && settings.slowReload > 1.0f && tracker.OutOfSpares(a_gun)) {
-				// Not now: the gun goes down first, and the reload is asked for again when it is up.
-				if (!slowReload.Active()) {
-					slowReload.Start(a_gun.weapon, a_gun.loaded == 0, settings.slowReload);
-					REX::INFO("gun {:08X} has no spare magazine, so it goes down for {:.1f} seconds", a_gun.weapon, slowReload.Pause());
-				}
-				return Answer::kSlow;
-			}
-			return Answer::kYes;
-		}
-
-		static inline std::uint32_t (*original)(RE::TESObjectREFR*, const RE::TESBoundObject*){ nullptr };
-	};
-
 	// The reload key. Held down, it puts the gun away.
 	struct ReloadKey
 	{
@@ -440,12 +496,21 @@ namespace
 					return;  // it would bring the gun up without a reload. The trigger still does
 				}
 			}
+			if (a_event && a_event->value != 0.0f && a_event->heldDownSecs == 0.0f) {
+				reloadChecked = false;
+			}
 			const bool before = std::exchange(reloadAsked, true);
 			original(a_handler, a_event);
 			reloadAsked = before;
 			if (const auto player = RE::PlayerCharacter::GetSingleton(); player && a_event && a_event->value == 0.0f) {
 				REX::INFO("reload key let go after {:.2f} s: {} loaded, gun state {}, weapon state {}", a_event->heldDownSecs,
 					player->GetCurrentAmmoCount(GunIndex()), static_cast<std::uint32_t>(player->gunState), static_cast<std::uint32_t>(player->weaponState));
+				if (const auto gun = EquippedGun(*player); gun && !reloadChecked) {
+					const std::scoped_lock lock{ mutex };
+					if (settings.fixStuckReload) {
+						stuckReload.Dropped(gun->object->GetFormID());
+					}
+				}
 			}
 		}
 
@@ -808,7 +873,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 6;
+	a_info->version = 7;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
