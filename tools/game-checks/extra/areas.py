@@ -27,8 +27,11 @@ LEXINGTON = {"lexington-north": (-36000, 46200, 3214, 345, False),
              "lexington-north-west": (-41000, 45900, 3421, 350, False),
              "lexington-north-middle": (-32500, 47400, 3074, 0, False),
              "lexington-north-east": (-26500, 44800, 3031, 30, False),
-             "lexington-wrecks-west": (-40500, 44500, 4274, 20, True),
-             "lexington-wrecks-east": (-26500, 43600, 3690, 5, True),
+             "lexington-wrecks-coupe": (-40134, 46305, 3349, 310, False),
+             "lexington-wrecks-trailer": (-35524, 47225, 3233, 310, False),
+             "lexington-wrecks-bus": (-30745, 47301, 3306, 350, False),
+             "lexington-wrecks-van": (-28298, 46019, 3001, 80, False),
+             "lexington-wrecks-flatbed": (-26805, 45073, 3013, 80, False),
              "lexington-center": (-33000, 42500, 3155, 355, False)}
 # Open ground 300 units inside the edge, facing out. A bush or a rock can still be in the way, so there are three.
 WAYS_OUT = (-91441, 97205, 7830, 349), (-80457, 81296, 7235, 188), (-96200, 92250, 7850, 270)
@@ -115,9 +118,9 @@ def go(game, cell, area="Sanctuary"):
 
 
 def stand(game, place, floating=False):
-    """Someone who floats needs a "tcl" afterwards."""
+    """Someone who floats needs a "tcl" afterwards. Without key presses the game goes over to its idle camera, which looks elsewhere."""
     x, y, z, heading = place
-    game.run("tcl", f"player.setpos x {x}", f"player.setpos y {y}", f"player.setpos z {z}", *([] if floating else ["tcl"]), "player.setangle x 0", f"player.setangle z {heading}", "!wait 5")
+    game.run("tcl", f"player.setpos x {x}", f"player.setpos y {y}", f"player.setpos z {z}", *([] if floating else ["tcl"]), "player.setangle x 0", f"player.setangle z {heading}", "!wait 5", 'cgf "Game.ForceFirstPerson"', "!wait 1")
 
 
 def walk_out(game):
