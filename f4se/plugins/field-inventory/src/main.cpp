@@ -2,6 +2,7 @@
 #include "Bake.h"
 #include "Bench.h"
 #include "Codex.h"
+#include "Figure.h"
 #include "FloorPlan.h"
 #include "GameItems.h"
 #include "Items.h"
