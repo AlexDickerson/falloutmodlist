@@ -27,8 +27,6 @@ namespace Draw
 					REX::ERROR("could not draw the messages, so they keep their look");
 					return false;
 				}
-				// The game shades the area behind its own list. FallUI switches that off; without it we do.
-				clip.SetMember("bUseShadedBackground", false);
 				lines = {};
 				drawn = false;
 				REX::INFO("messages have our look");
@@ -120,28 +118,42 @@ namespace Draw
 			}
 		}
 
-		// The list takes a new message off the queue itself before we get to it. Its name marks the ones we have.
-		// Everything in the list is hidden here, one by one: the game shows the list itself again when a message comes,
-		// so hiding only the list leaves its text on screen. FallUI's brackets are in the list too.
+		// The list takes a new message off the queue itself before we get to it. We take it out of the list again:
+		// hiding it was not enough, because the game shades the area behind whatever the list holds.
+		// The list of the game's own interface file has no second queue and would stop taking messages, so there
+		// each one is only hidden. HUDFramework and FallUI both have it.
 		void TakeShown(Value& a_clip)
 		{
+			Value      showing;
+			Value      second;
+			const bool removes = Child(a_clip, "StoredMessageArray", second);
+			if (removes && Child(a_clip, "ShownMessageArray", showing)) {
+				bool took = false;
+				for (int i = static_cast<int>(Number(showing, "length", 0.0)); i > 0; --i) {
+					Value item;
+					Value data;
+					if (!showing.Invoke("shift", &item) || !item.IsObject()) {
+						break;
+					}
+					if (Child(item, "data", data)) {
+						Take(data);
+					}
+					a_clip.Invoke("removeChild", std::array<Value, 1>{ item });
+					took = true;
+				}
+				if (took) {
+					// With nothing left in it, FallUI's list is ready for the next one only after this.
+					a_clip.Invoke("RemoveMessages", std::array<Value, 1>{ Value(true) });
+				}
+			}
+			// What is left, such as FallUI's brackets, is hidden one by one: the game shows the list itself again
+			// when a message comes.
 			const int count = static_cast<int>(Number(a_clip, "numChildren", 0.0));
 			for (int i = 0; i < count; ++i) {
-				Value item;
-				Value data;
-				Value name;
-				if (!a_clip.Invoke("getChildAt", &item, std::array<Value, 1>{ Value(i) }) || !item.IsObject()) {
-					continue;
+				Value child;
+				if (a_clip.Invoke("getChildAt", &child, std::array<Value, 1>{ Value(i) }) && child.IsObject()) {
+					child.SetMember("alpha", 0.0);
 				}
-				item.SetMember("alpha", 0.0);
-				if (!Child(item, "data", data)) {
-					continue;
-				}
-				if (item.GetMember("name", &name) && name.IsString() && std::string_view{ name.GetString() } == "ironManTaken") {
-					continue;
-				}
-				item.SetMember("name", Value("ironManTaken"));
-				Take(data);
 			}
 		}
 
