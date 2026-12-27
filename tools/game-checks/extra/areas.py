@@ -33,6 +33,20 @@ LEXINGTON = {"lexington-north": (-36190, 46500, 3214, 345, False),
              "lexington-wrecks-van": (-28298, 46019, 3001, 80, False),
              "lexington-wrecks-flatbed": (-26805, 45073, 3013, 80, False),
              "lexington-center": (-33000, 42500, 3155, 355, False)}
+# Close to the edge and facing out, on open streets from where the buildings hide least.
+CAMBRIDGE = {"cambridge-north-west": (-24180, 17080, 2068, 46, False),
+             "cambridge-north": (-18612, 17080, 1927, 46, False),
+             "cambridge-north-east": (-13812, 17464, 1397, 6, False),
+             "cambridge-church": (-7284, 17656, 956, 37, False),
+             "cambridge-east": (10956, 4792, 230, 107, False),
+             "cambridge-river-east": (5580, 2104, 595, 138, False),
+             "cambridge-river-middle": (-13044, -4616, 881, 120, False),
+             "cambridge-river-south": (-13044, -4616, 881, 180, False),
+             "cambridge-river-west": (-30324, -3464, 951, 130, False),
+             "cambridge-west": (-29748, -4232, 959, 260, False),
+             "cambridge-west-north": (-30708, 7672, 1319, 310, False),
+             "cambridge-above-river": (-13044, -4616, 2300, 150, True),
+             "cambridge-above-north": (-13812, 17464, 2800, 6, True)}
 # Open ground 300 units inside the edge, facing out. A bush or a rock can still be in the way, so there are three.
 WAYS_OUT = (-91441, 97205, 7830, 349), (-80457, 81296, 7235, 188), (-96200, 92250, 7850, 270)
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
@@ -149,6 +163,12 @@ def view(game, kit):
 def lexington(game, kit):
     go(game, "LexingtonExt", "Lexington")
     return look(game, LEXINGTON)
+
+
+@check("areas-cambridge", group="areas", controls=False, left="What still shows past the edge of Cambridge, above all across the river.")
+def cambridge(game, kit):
+    go(game, "CambridgePDExt", "Cambridge")
+    return look(game, CAMBRIDGE)
 
 
 def look(game, views):

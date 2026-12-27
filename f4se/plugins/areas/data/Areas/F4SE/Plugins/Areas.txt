@@ -32,6 +32,12 @@ hide 6000
 outline -44000 30000 -43000 46000 -32000 48000 -22000 43000 -24000 32000 -34000 26000
 entry 024F9C Lexington
 
+# A dense district that closes itself off by its buildings, except along the river in the south.
+area Cambridge
+hide 6000
+outline -30900 18000 -9900 19500 8100 14000 12000 5000 0 -2500 -13900 -5000 -30900 -5000
+entry 03DAB6 Police Station
+
 # Stands in for a scene at the top of a skyscraper until there is one: nobody in it, one door.
 place Custom House Tower
 cell 0A0EF1 32759 -10066
