@@ -9,5 +9,6 @@ Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per
 - Each limb has the class of its piece: 0 to 50 in steps of 10, from `IronManArmorTiers.esp`. The item card shows the average of the five.
 - Energy and other resistances are one number for the whole suit, whatever is attached.
 - Options are changed at an armor workbench. The lightest size, paints, styles and extras are free. A medium or heavy part comes only from another suit: put a lighter one in its place there, and it becomes a loose part that fits any suit of the family.
+- The plugin overrides the game's list of workbench slots (`do_ModMenuSlotKeywordList`) to put the slots in order. Rebuild it after a mod that changes that list.
 - `ids.json` ties IDs to names. Keep it, and don't rename what is in use.
 - The numbers of the keywords are the same as in `f4se/shared/SuitParts.h`.

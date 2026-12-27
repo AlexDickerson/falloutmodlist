@@ -29,12 +29,18 @@ CRATE_MODEL = [("MODL", z("Props\\ModsPartBox\\ModCrate.nif")), ("MODT", bytes.f
     "0400000004000000000000000200000001000000a694eaf564647300ccd97ad77ff8ec9664647300ccd97ad7"
     "6111397664647300ccd97ad771d5d693646473001cdb88c592294f856267736d9716e4b2"))]
 
+# The workbench sorts an item's slots by this list of the game. Slots that aren't on it land in the middle of the others,
+# in no useful order, so the suits' slots are added to it in this order.
+SLOT_LIST = ("fallout4.esm", 0x05F814)      # do_ModMenuSlotKeywordList
+SLOT_ORDER = [f"{zone}{what}" for zone in LIMBS for what in ("", " Color")] + [
+    "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
+
 ints = lambda *v: struct.pack(f"<{len(v)}I", *v)
 
 
 class Plugin:
     def __init__(self, g, ids):
-        self.g, self.ids, self.records, self.swaps, self.shared = g, ids, [], {}, set()
+        self.g, self.ids, self.records, self.swaps, self.shared, self.aps = g, ids, [], {}, set(), {}
         self.w = Writer(g, ids)             # makes model records for accessories
         self.w.pending = self.records
         self.paints = {n: [] for n in range(8)}
@@ -47,6 +53,8 @@ class Plugin:
 
     def keyword(self, name, kind=0, shown=None, form=None):
         key = (OWN, form or self.ids.get("KYWD", name))
+        if kind == ATTACH_POINT:
+            self.aps[name.removeprefix("ap_")] = key
         if key not in self.shared:
             self.shared.add(key)
             self.add("KYWD", name, [("CNAM", bytes(4)), ("TNAM", ints(kind))] + ([("FULL", z(shown))] if shown else []), key[1])
@@ -251,7 +259,9 @@ class Plugin:
         records = [(s, form, [(a, [own(x) for x in v] if isinstance(v, list) else own(v)) for a, v in f]) for s, form, f in self.records]
         assert len({r[1] for r in records}) == len(records), "an ID is used twice"
         order, display = dict(self.g.order), {p.name: p.display for p in self.g.plugins}
-        used = {x[0] for _, _, f in records for _, v in f for x in (v if isinstance(v, list) else [v]) if isinstance(x, tuple)} | {"fallout4.esm"}
+        assert set(self.aps) <= set(SLOT_ORDER), f"no place in the workbench for {set(self.aps) - set(SLOT_ORDER)}"
+        slots = self.g.keys(SLOT_LIST, "LNAM") + [self.aps[name] for name in SLOT_ORDER if name in self.aps]
+        used = {x[0] for _, _, f in records for _, v in f for x in (v if isinstance(v, list) else [v]) if isinstance(x, tuple)} | {k[0] for k in slots} | {"fallout4.esm"}
         masters = sorted(used - {OWN}, key=lambda n: order[n])
         index = {m: i << 24 for i, m in enumerate(masters + [OWN])}
         raw = lambda v: v if isinstance(v, bytes) else struct.pack("<I", index[v[0]] | v[1] if isinstance(v, tuple) else v)
@@ -259,7 +269,9 @@ class Plugin:
         out = {s: [] for s in WHOLE_GROUPS}
         for sig, form, fields in sorted(records, key=lambda r: r[1]):
             out[sig].append(record(sig, index[OWN] | form, [(s, flat(v)) for s, v in fields]))
-        head = [("HEDR", struct.pack("<fII", 1.0, len(records) + sum(map(bool, out.values())), 0x1000)), ("CNAM", z("AlexDickerson")),
+        edid = self.g.get(SLOT_LIST, "EDID")[0]
+        out["FLST"].insert(0, record("FLST", index[SLOT_LIST[0]] | SLOT_LIST[1], [("EDID", edid)] + [("LNAM", raw(k)) for k in slots]))
+        head = [("HEDR", struct.pack("<fII", 1.0, len(records) + 1 + sum(map(bool, out.values())), 0x1000)), ("CNAM", z("AlexDickerson")),
                 ("SNAM", z("Suits whose parts are attachments. Needs SuitParts.dll. Rebuild with tools/suits."))]
         for m in masters:
             head += [("MAST", z(display[m])), ("DATA", bytes(8))]
@@ -276,6 +288,7 @@ def main():
     a = ap.parse_args()
     outfits.RANGES = FREE
     outfits.SKIP_PLUGINS |= {OWN}
+    outfits.RECORDS += ("FLST",)
     ids = Ids(os.path.join(HERE, "ids.json"))
     plugin = Plugin(Game(a.plugins, a.order), ids)
     for name, s in SUITS.items():
