@@ -9,7 +9,7 @@ python build.py <rows.json> <removal.json> <IronMan_SlideLock.txt> <folder with 
 ```
 
 - `rows.json` has a line per gun with the animation folder of its usual build (`k` plugin:form ID, `name`, `r.clip`). It comes from the survey of reload times.
-- `removal.json` names the guns that leave the list (`whole` mods and `dropk` guns).
+- `removal.json` names the guns that leave the list (`whole_mods` and `removed_guns`).
 - The folders hold copies of the mods' `wpnreload.hkx` files. `collect.py` makes them, on the PC with the mod list.
 
 It prints the guns that reload with the slide closed, and the animation folders it has no copy of. Run it again after adding or removing gun mods or changing reload animations.

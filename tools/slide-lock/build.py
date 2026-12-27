@@ -44,7 +44,8 @@ def main(guns, removal, out, *folders):
             if path.name.lower() == "wpnreload.hkx" and "_1stperson" in where and "powerarmor" not in where:
                 clips[where.split("animations/", 1)[-1].rsplit("/", 1)[0]] = path
     gone = json.load(open(removal, encoding="utf-8"))
-    mods, dropped = {mod[0].lower() for mod in gone["whole"]}, {key.lower() for key in gone["dropk"]}
+    mods = {mod.lower() for mod in gone["whole_mods"]}
+    dropped = {f"{gun['plugin']}:{gun['form']}".lower() for gun in gone["removed_guns"]}
 
     lines, forward, missing = [], [], {}
     place = lambda v: " ".join(f"{round(x, 2) + 0.0:.2f}" for x in v)
