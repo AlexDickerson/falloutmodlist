@@ -546,6 +546,22 @@ def test_purpose_is_readable():
     assert check.purpose(named("util-load", "health-500"), False) == "2 game checks: health"
 
 
+@pytest.mark.parametrize("states, asked", [([{}], 1), ([{"camera": "first_person"}], 1), ([{"camera": "idle"}, {"camera": "first_person"}], 2)])
+def test_view_leaves_the_idle_camera(states, asked):
+    game, forced = session.Game(None, "c", 0), []
+    game.run = lambda *commands: forced.append(commands)
+    game.state = lambda: states[len(forced) - 1]
+    game.view("First")
+    assert len(forced) == asked
+
+
+def test_view_cannot_tell_while_the_idle_camera_stays_on():
+    game = session.Game(None, "c", 0)
+    game.run, game.state = lambda *commands: None, lambda: {"camera": "idle"}
+    with pytest.raises(session.CantTell):
+        game.view("First")
+
+
 # ---------------------------------------------------------------- one game for several runs
 class KeepsOpen(FakeSlots):
     """Leaves a game open for the next claim, as game.py does."""
