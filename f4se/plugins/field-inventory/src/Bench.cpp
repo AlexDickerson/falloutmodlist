@@ -75,6 +75,9 @@ namespace Bench
 		std::vector<std::uint32_t>   counts;     // how many recipes each kind has
 		std::atomic<bool>            listing{ false };  // waiting for the slots of a newly chosen piece
 		bool                         sent = false;      // the page has had the state since the bench opened
+		// A part is shown on the gun and not built. Some parts change which slots the gun has, and going through the
+		// slots or choosing one again then would list the parts anew, so that building found the fitted one chosen.
+		bool                         previewing = false;
 		std::atomic<int>             closing{ 0 };      // frames left to wait before leaving, 0 if not leaving
 		int                          quiet{ 0 };
 		// To find out why the menu sometimes isn't destroyed after leaving, which leaves the player stuck.
@@ -490,7 +493,7 @@ namespace Bench
 		// number, which then is another slot. This puts it back. True if it had moved.
 		bool KeepSlot(RE::ExamineMenu& a_menu)
 		{
-			if (station != Station::kWeapon || wantedSlot.empty() || a_menu.queueItemHighlight || ChosenSlot(a_menu) == wantedSlot) {
+			if (station != Station::kWeapon || previewing || wantedSlot.empty() || a_menu.queueItemHighlight || ChosenSlot(a_menu) == wantedSlot) {
 				return false;
 			}
 			const auto names = SlotNames(a_menu);
@@ -520,7 +523,7 @@ namespace Bench
 			for (const auto& name : names) {
 				now += "|" + name;
 			}
-			if (now == surveyed) {
+			if (now == surveyed || previewing) {
 				return;
 			}
 			if (a_menu.queueItemHighlight) {
@@ -786,6 +789,7 @@ namespace Bench
 		{
 			listing = false;
 			sent = false;
+			previewing = false;
 			closing = 0;
 			surveyed.clear();
 			slotOrder.clear();
@@ -810,6 +814,7 @@ namespace Bench
 			const auto entries = Member(mods, "entryList");
 			const auto index = Selected(mods);
 			if (!entries.IsArray() || index < 0 || !entries.GetElement(static_cast<std::uint32_t>(index), &mod) || Flag(mod, "equipState")) {
+				REX::WARN("bench: nothing to build, the chosen part is {} of the list", index);
 				return;
 			}
 			if (!Flag(mod, "hasLooseMod")) {
@@ -821,6 +826,7 @@ namespace Bench
 				}
 			}
 			REX::INFO("bench: build {}", Text(mod, "text"));
+			previewing = false;
 			Call(a_menu, "ConfirmBuild");
 		}
 
@@ -995,6 +1001,12 @@ namespace Bench
 				return;
 			}
 			GameGun::Asked(text);
+			if (what != "state") {
+				REX::INFO("bench: asked {}", text);
+			}
+			if (what == "gun" || what == "slot" || what == "revert") {
+				previewing = false;
+			}
 			KeepSlot(*menu);  // the parts and building go by the menu's choice
 			if (what == "gun") {
 				wantedSlot.clear();
@@ -1010,6 +1022,7 @@ namespace Bench
 				Value list;
 				menu->uiMovie->CreateArray(&list);
 				const std::array arguments{ Value{ index }, list };
+				previewing = true;
 				Call(*menu, "SwitchMod", arguments);
 				Call(*menu, "UpdateRequirements");
 			} else if (what == "revert") {
