@@ -211,7 +211,7 @@
     }).join("");
   }
 
-  // ---- the weapon bench: the gun large, with a node for each slot set off from the part it names
+  // ---- the weapon bench: the gun large, its slots stacked beside it, each part of the gun picking its slot
   function bigGun() {
     return title() + '<div class="art gunart" data-id="bench" data-model="gun">' + Items.picture(data.now) + "</div>" +
       '<div id="spots"></div><div class="stats gunstats">' + numbers() + "</div>" +
@@ -221,53 +221,24 @@
   function layout() {
     var box = $("#spots");
     if (!box || !data || !data.now) return;
-    if (placesOf !== data.gun) { placesOf = data.gun; places = {}; homes = {}; }
+    if (placesOf !== data.gun) { placesOf = data.gun; places = {}; }
     var trying = inMods && data.then && data.then.models.length;
     var rem = parseFloat(getComputedStyle(document.documentElement).fontSize), frame = $("#bench").getBoundingClientRect();
-    var geo = Models.spots("bench"), width = frame.width, middle = 17.8 * rem;
-    var nodes = data.slots.map(function (s, i) {
+    var geo = Models.spots("bench"), pitch = Math.min(3.9, 34.5 / Math.max(1, data.slots.length)), boxes = "", hits = [];
+    data.slots.forEach(function (s, i) {
       var path = (trying && i === data.slot && s.tried) || s.part || s.spare || (/receiver/i.test(s.name) && data.now.models[0]), r = geo && path && geo.parts[path];
       if (r) places[s.name] = r;
       else if (geo) r = places[s.name];
-      var across = function (u) { return geo.x - frame.left + u * geo.size; }, down = function (v) { return geo.y - frame.top + v * geo.size; };
-      var node = { i: i, slot: s, rect: r && { left: across(r[0]), top: down(r[1]), right: across(r[2]), bottom: down(r[3]) } };
-      // The line ends on the part's own outline, above or below it.
-      if (r) node.ends = [{ x: across(r[4]), y: down(r[5]) }, { x: across(r[6]), y: down(r[7]) }];
-      // A gun that PrismaUI draws over the page would cover a mark on it, so the line stops just short of the gun.
-      if (r && !Models.inPage("bench")) node.ends = [{ x: across(r[4]), y: down(r[8]) - .4 * rem }, { x: across(r[6]), y: down(r[9]) + .4 * rem }];
-      node.x = node.rect ? (node.rect.left + node.rect.right) / 2 : width * (i + .5) / data.slots.length;
-      // What has no place on the gun goes below it.
-      node.high = node.rect ? (node.rect.top + node.rect.bottom) / 2 - middle : 1e4;
-      // Trying a part must not move the nodes about.
-      if (trying && homes[s.name]) { node.x = homes[s.name].x; node.high = homes[s.name].high; }
-      else homes[s.name] = { x: node.x, high: node.high };
-      return node;
-    });
-    // Half above and half below, the higher parts above.
-    var ordered = nodes.slice().sort(function (a, b) { return a.high - b.high; }), half = Math.ceil(ordered.length / 2);
-    var rows = [ordered.slice(0, half), ordered.slice(half)], gap = .6 * rem, high = 3.7 * rem;
-    var wide = Math.min(17 * rem, (width - gap * Math.max(0, half - 1)) / Math.max(1, half));
-    var lines = "", hits = [], boxes = "";
-    rows.forEach(function (row, below) {
-      var top = (below ? 29.6 : 2.5) * rem;
-      row.sort(function (a, b) { return a.x - b.x; });
-      var edge = 0;
-      row.forEach(function (n) { n.left = Math.max(edge, Math.min(n.x - wide / 2, width - wide)); edge = n.left + wide + gap; });
-      edge = width;
-      row.slice().reverse().forEach(function (n) { n.left = Math.min(n.left, edge - wide); edge = n.left - gap; });
-      row.forEach(function (n) {
-        var on = n.i === data.slot ? " on" : "", empty = !n.slot.part && n.slot.spare !== undefined && (!n.slot.now || /^(\[[^\]]*\]\s*)?(no|none)\b/i.test(n.slot.now));
-        boxes += '<button class="node' + on + (empty ? " empty" : "") + '" data-node="' + n.i + '" style="left:' + n.left + "px;top:" + top + "px;width:" + wide + 'px"><i>' + esc(slotName(n.slot.name)) + "</i><span>" + esc(n.slot.now ? short(n.slot.now) : "Empty") + "</span></button>";
-        if (!n.rect) return;
-        var x = Math.min(n.ends[below].x, width), y = below ? Math.min(n.ends[below].y, top - .4 * rem) : Math.max(n.ends[below].y, top + high + .4 * rem);
-        lines += '<g class="' + on + '" data-line="' + n.i + '"><line x1="' + x + '" y1="' + y + '" x2="' + (n.left + wide / 2) + '" y2="' + (below ? top : top + high) + '"/><circle cx="' + x + '" cy="' + y + '" r="' + .3 * rem + '"/></g>';
-        hits.push({ i: n.i, on: on, rect: n.rect, area: (n.rect.right - n.rect.left) * (n.rect.bottom - n.rect.top) });
-      });
+      var on = i === data.slot ? " on" : "", empty = !s.part && s.spare !== undefined && (!s.now || /^(\[[^\]]*\]\s*)?(no|none)\b/i.test(s.now));
+      boxes += '<button class="node' + on + (empty ? " empty" : "") + '" data-node="' + i + '" style="top:' + (2.5 + i * pitch) + "rem;height:" + (pitch - .35) + 'rem"><i>' + esc(slotName(s.name)) + "</i><span>" + esc(s.now ? short(s.now) : "Empty") + "</span></button>";
+      if (!r) return;
+      var rect = { left: geo.x - frame.left + r[0] * geo.size, top: geo.y - frame.top + r[1] * geo.size, width: (r[2] - r[0]) * geo.size, height: (r[3] - r[1]) * geo.size };
+      hits.push({ i: i, on: on, rect: rect, area: rect.width * rect.height });
     });
     // The smallest on top, so that a part on another can still be picked.
     hits.sort(function (a, b) { return b.area - a.area; });
-    box.innerHTML = '<svg width="' + frame.width + '" height="' + frame.height + '">' + lines + "</svg>" + hits.map(function (h) {
-      return '<button class="hit' + h.on + '" data-node="' + h.i + '" style="left:' + h.rect.left + "px;top:" + h.rect.top + "px;width:" + (h.rect.right - h.rect.left) + "px;height:" + (h.rect.bottom - h.rect.top) + 'px"></button>';
+    box.innerHTML = hits.map(function (h) {
+      return '<button class="hit' + h.on + '" data-node="' + h.i + '" style="left:' + h.rect.left + "px;top:" + h.rect.top + "px;width:" + h.rect.width + "px;height:" + h.rect.height + 'px"></button>';
     }).join("") + boxes;
   }
 
@@ -446,8 +417,8 @@
   document.addEventListener("mouseover", function (e) {
     if (!open) return;
     var over = e.target.closest("[data-node]"), id = over && over.dataset.node;
-    document.querySelectorAll("#spots [data-node],#spots [data-line]").forEach(function (el) {
-      el.classList.toggle("hot", id !== null && (el.dataset.node || el.getAttribute("data-line")) === id);
+    document.querySelectorAll("#spots [data-node]").forEach(function (el) {
+      el.classList.toggle("hot", id !== null && el.dataset.node === id);
     });
   });
   document.addEventListener("keydown", function (e) {
