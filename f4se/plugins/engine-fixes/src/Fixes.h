@@ -17,6 +17,8 @@ namespace Fixes
 	bool ReloadAndView();
 	bool CompanionCarryWeight();
 	bool PipboyMusic();
+	bool WetMaterialCrash();
+	bool GunView();
 
 	// When the game has loaded its plugins.
 	bool InteriorFog();
@@ -26,4 +28,7 @@ namespace Fixes
 
 	// After a saved game has loaded.
 	void LeavePipboyMusic();
+
+	// After every load: a save brings its own field of view.
+	void SetGunView();
 }

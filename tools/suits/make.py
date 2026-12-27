@@ -19,8 +19,15 @@ TIERS = [0, 10, 30, 50, 20, 40]       # the position is part of a keyword's ID, 
 OPTIONS = 32
 KEYWORDS, ADD = 3, 2
 ATTACH_POINT, MOD_ASSOCIATION = 2, 5
-FREE = {"KYWD": (0x940, 0xA00), "ARMO": (0xA00, 0xA40), "OMOD": (0xA40, 0xC40), "COBJ": (0xC40, 0xE40), "MSWP": (0xE40, 0xEC0), "ARMA": (0xEC0, 0x1000)}
-WHOLE_GROUPS = ("KYWD", "MSWP", "ARMO", "ARMA", "FLST", "OMOD", "COBJ")
+FREE = {"KYWD": (0x940, 0xA00), "ARMO": (0xA00, 0xA40), "OMOD": (0xA40, 0xC40), "COBJ": (0xC40, 0xE40), "MSWP": (0xE40, 0xE80), "MISC": (0xE80, 0xEC0), "ARMA": (0xEC0, 0x1000)}
+WHOLE_GROUPS = ("KYWD", "MSWP", "ARMO", "ARMA", "MISC", "FLST", "OMOD", "COBJ")
+
+# A loose part looks like the game's own: the small crate of a loose armor mod.
+LOOSE_MOD = ("fallout4.esm", 0x135C17)
+CRATE = [("OBND", bytes.fromhex("f2fffcff00000e0005000700")), ("PTRN", ("fallout4.esm", 0x248769))]
+CRATE_MODEL = [("MODL", z("Props\\ModsPartBox\\ModCrate.nif")), ("MODT", bytes.fromhex(
+    "0400000004000000000000000200000001000000a694eaf564647300ccd97ad77ff8ec9664647300ccd97ad7"
+    "6111397664647300ccd97ad771d5d693646473001cdb88c592294f856267736d9716e4b2"))]
 
 ints = lambda *v: struct.pack(f"<{len(v)}I", *v)
 
@@ -65,9 +72,11 @@ class Plugin:
             return self.swaps[name]
         return self.w.swap(look)
 
-    def option(self, name, shown, point, target, keywords=(), rating=0, about="", swaps=(), opens=()):
-        """An attachment and its free recipe. Sizes are chosen in the armor workbench until Alex decides what they cost.
+    def option(self, name, shown, point, target, keywords=(), rating=0, about="", swaps=(), opens=(), loose=None):
+        """An attachment and its recipe for the armor workbench.
 
+        loose is the item that it becomes when another part takes its place. The recipe asks for that item, so the part only comes
+        from another suit. Without it, the attachment is free.
         swaps paint the whole suit. opens are attach points that only exist while this is attached.
         """
         props = [[struct.pack("<III", 4, ADD, KEYWORDS), k, struct.pack("<If", 1, 0)] for k in keywords]
@@ -75,9 +84,16 @@ class Plugin:
         if rating:
             props.append([struct.pack("<IIIIIf", 0, ADD, outfits.RATING, rating, 0, 0)])
         data = [ints(0, len(props)) + b"\0\0" + b"ARMO" + b"\0\0", point, ints(len(opens)), *opens, ints(0)] + sum(props, [])
-        mod = self.add("OMOD", name, [("FULL", z(shown)), ("DESC", z(about)), ("DATA", data), ("MNAM", target)])
-        self.add("COBJ", "co_" + name, [("DESC", z("")), ("CNAM", mod), ("INTV", struct.pack("<HH", 1, 0))])
+        mod = self.add("OMOD", name, [("FULL", z(shown)), ("DESC", z(about)), ("DATA", data), ("MNAM", target)] + ([("LNAM", loose)] if loose else []))
+        self.add("COBJ", "co_" + name, ([("FVPA", [loose, ints(1)])] if loose else []) + [("DESC", z("")), ("CNAM", mod), ("INTV", struct.pack("<HH", 1, 0))])
         return mod
+
+    def loose(self, name, shown, value):
+        return self.add("MISC", "loose_" + name, CRATE + [("FULL", z(shown))] + CRATE_MODEL + [("KSIZ", ints(1)), ("KWDA", [LOOSE_MOD]), ("DATA", struct.pack("<if", value, 0.5))])
+
+    def recolor(self, key):
+        assert self.g.rec[key][0] == "MSWP", f"{key} is no material swap"
+        return key
 
     def look(self, name, pieces):
         """The material swaps of an attachment that fits one of these pieces."""
@@ -97,6 +113,7 @@ class Plugin:
         base = list(by_name.values())
         if coats:       # the paint is an attachment of the whole suit, so no model may bring its own
             for q in base:
+                assert not q.swaps or None not in [next(iter(c.values())) for c in coats.values()], f"{name} comes with a paint of its own"
                 q.swaps = []
         target = self.keyword(f"ma_{short}", MOD_ASSOCIATION)
         points, mods, models, words, slots = [], [], [], [], set()
@@ -126,7 +143,8 @@ class Plugin:
                 models += [(index, a) for a in q.addons]
                 slots |= q.slots
                 limbs.setdefault(zone, q)
-                mod = self.option(f"{short}_{zone}_{size}", f"{size} {zone}", at, target, [keyword, self.protection(zone, q.rating)], q.rating // 5)
+                loose = self.loose(f"{short}_{zone}_{size}", f"{size} {name.removesuffix(' Armor')} {zone}", int(q.value)) if n else None     # the lightest is free
+                mod = self.option(f"{short}_{zone}_{size}", f"{size} {zone}", at, target, [keyword, self.protection(zone, q.rating)], q.rating // 5, loose=loose)
                 print(f"  {name}, {zone}, {size}: rating {q.rating}, {[g.edid(a) for a in q.addons]}")
                 first = first or mod
             mods.append(first)
@@ -137,7 +155,9 @@ class Plugin:
                     continue
                 words_here = []
                 if look:
-                    if isinstance(look, str):
+                    if isinstance(look, tuple):
+                        look = [self.recolor(look)]
+                    elif isinstance(look, str):
                         q = Piece(g, g.armo(armor), [(look, False)], used)
                         assert 0 in used and (q.swaps or q.color is not None), f"{look} is no paint for {armor}"
                         used.clear()
@@ -173,7 +193,7 @@ class Plugin:
         for what, choices in coats.items():
             at = point(what)
             for i, (shown, look) in enumerate(choices.items()):
-                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, swaps=self.look(look, base))
+                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, swaps=[self.recolor(look)] if isinstance(look, tuple) else self.look(look, base) if look else ())
                 if i == 0:
                     mods.append(mod)
         n = 0

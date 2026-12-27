@@ -9,7 +9,7 @@ from pathlib import Path
 
 HOME, WALL, OPEN = (-496, -424), 180, 90      # a clear spot in the test room; facing a wall three meters away, or 25 m of open floor
 MENUS = {"HUDMenu", "ButtonBarMenu", "DearModdingUI_Frame", "PromptMenu"}       # always open, or a hint that takes no keys
-SAVE = "GameCheck"      # and the number of the slot, so that two sessions don't share a save
+SAVE, BASE = "GameCheck", "GameBase"        # and the number of the slot, so that two sessions don't share a save. BASE is the one to go back to
 
 
 class CantTell(Exception):
@@ -20,6 +20,7 @@ class Game:
     def __init__(self, slots, claim, began, copy=1):
         self.slots, self.claim, self.began, self.copy = slots, claim, began, copy
         self.ids = {}
+        self.cut = None         # {log: [from, to]}: what earlier users of this game made the plugins write, which log() leaves out
 
     # ------------------------------------------------------------ commands
     def run(self, *commands):
@@ -65,14 +66,15 @@ class Game:
             return self.slots.own_folder(self.slots.slot(self.claim, self.copy)) / "files" / "profile" / "saves"
         return Path(self.slots.c["manager"]).parent / "profiles" / self.slots.c["profile"] / "saves"
 
-    def reload(self, sleep=None):
-        """Saves and loads once. Only in a profile with its own saves, and it loads nothing but the file it just wrote."""
+    def reload(self, sleep=None, base=False):
+        """Saves and loads once. Only in a profile with its own saves, and it loads nothing but the file it just wrote.
+        With base, that is the save that back() loads."""
         profile = Path(self.slots.c["manager"]).parent / "profiles" / self.slots.c["profile"]
         if not re.search(r"(?mi)^LocalSaves\s*=\s*true\s*$", (profile / "settings.ini").read_text(encoding="utf-8-sig")):
             raise CantTell("the test profile doesn't keep its own saves, so nothing was saved")
         self.ready()
         sleep = sleep or self.slots.sleep
-        name = f"{SAVE}{self.slots.slot(self.claim, self.copy)}"
+        name = f"{BASE if base else SAVE}{self.slots.slot(self.claim, self.copy)}"
         file = self.saves() / f"{name}.fos"
         old = file.stat().st_mtime_ns if file.exists() else 0
         self.run(f"save {name}", "!wait 3")
@@ -82,14 +84,16 @@ class Game:
             sleep(1)
         else:
             raise CantTell(f"the save didn't get to {file}, so nothing was loaded")
-        self.back(sleep)
+        self.load(name, sleep)
 
     def back(self, sleep=None):
-        """Loads the save that reload() wrote in this session again, which undoes what happened since."""
-        sleep, name = sleep or self.slots.sleep, f"{SAVE}{self.slots.slot(self.claim, self.copy)}"
+        """Loads the save that reload(base=True) wrote in this game again, which undoes what happened since."""
+        self.load(f"{BASE}{self.slots.slot(self.claim, self.copy)}", sleep or self.slots.sleep)
+
+    def load(self, name, sleep):
         file = self.saves() / f"{name}.fos"
         if not file.exists() or file.stat().st_mtime < self.began:
-            raise CantTell("this session has no save of its own to go back to")
+            raise CantTell("this game has no save of its own to go back to")
         self.run(f"player.setpos x {HOME[0] + 200}", "!wait 0.5")      # back at the old place: the save is loaded
         if abs(self.state()["place"][0] - HOME[0]) < 100:
             raise CantTell("the player didn't move, so a load couldn't be told from no load")
@@ -104,6 +108,40 @@ class Game:
                 self.run("!wait 3")
                 return
         raise CantTell("the save wasn't loaded after 90 seconds")
+
+    # ------------------------------------------------------------ games that go on for someone else
+    def looks(self):
+        """What has to be the same each time the base save was loaded. What moves by itself isn't in it."""
+        s = self.state()
+        people = [a for a in self.actors() if not a["id"].startswith("FF")]
+        return {**{k: s[k] for k in ("cell", "paused", "health", "health_max", "ap_max", "carry_weight")}, "gun": s["gun"] and s["gun"]["id"],
+                "menus": sorted(set(s["menus"]) - MENUS), "dead": sorted(a["id"] for a in people if a["dead"]),
+                "stats": [self.number(f"player.getav {n}") for n in ("strength", "perception", "endurance", "charisma", "intelligence", "agility", "luck")]}
+
+    def sizes(self):
+        folders = Path(self.slots.c["logs"]), self.slots.copy(self.slots.slot(self.claim, self.copy))
+        return {str(f): f.stat().st_size for folder in folders for kind in ("*.log", "*.tsv") for f in folder.glob(kind)}
+
+    def base(self):
+        """Makes the save to go back to. Returns what the next user of this game needs, see again()."""
+        self.reload(base=True)
+        return {"began": self.began, "logs": self.sizes(), "looks": self.looks()}
+
+    def again(self, info):
+        """Goes on in a game that somebody else used: loads its base save. Raises CantTell if it isn't as it was then."""
+        self.began = info["began"]
+        self.back()
+        now = self.sizes()
+        self.cut = {f: [info["logs"].get(f, 0), size] for f, size in now.items()}
+        found = self.looks()
+        if wrong := [f"{k} is {found[k]} and was {v}" for k, v in info["looks"].items() if found[k] != v]:
+            raise CantTell(f"the running game isn't as it was at its start: {'; '.join(wrong)}")
+
+    def text(self, file):
+        """What a log says about this session: from the start of the game to its base save, and since this session began."""
+        raw = file.read_bytes()
+        start, end = (self.cut or {}).get(str(file), (0, 0))
+        return (raw[:start] + raw[end:]).decode("utf-8", errors="replace").replace("\r\n", "\n")
 
     def form(self, plugin, number):
         key = plugin.lower(), int(str(number), 16)
@@ -183,7 +221,7 @@ class Game:
         """What Damage Threshold logged at the armor step of every hit since the start. A shotgun has one line for each pellet
         that hit, and its damage is what the whole blast would do there. So a pellet does damage / pellets."""
         file = self.log_file("DamageThreshold-hits.tsv")
-        lines = file.read_text(encoding="utf-8", errors="replace").splitlines() if file else []
+        lines = self.text(file).splitlines() if file else []
         return [dict(zip(self.HIT, line.split("\t")[1:])) for line in lines if line.startswith("armor\t") and line.count("\t") == len(self.HIT)]
 
     def aim(self, target, part="Chest"):
@@ -236,7 +274,7 @@ class Game:
 
     def log(self, plugin):
         file = self.log_file(f"{plugin}.log")
-        return file.read_text(encoding="utf-8", errors="replace") if file else None
+        return self.text(file) if file else None
 
     def crashes(self):
         return [f.name for f in Path(self.slots.c["logs"]).glob("crash-*.log") if f.stat().st_mtime >= self.began]

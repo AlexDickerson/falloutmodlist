@@ -262,7 +262,7 @@ def page(v):
         out += [f"Free: cop{'ies' if len(v['free']) > 1 else 'y'} {', '.join(map(str, v['free']))}" + (f", {safe(v['kept'])}" if v["kept"] else ""), ""]
     if v["waiting"]:
         out += ["## Waiting, next one first", ""]
-        out += [f"{i}. **{safe(w['who'])}**: {safe(w['what'])}<br>Wants {'the whole PC' if w['pc'] else f'{w['copies']} copies' if w['copies'] > 1 else 'one copy or more'}, waiting since {clock_time(w['since'], now)}"
+        out += [f"{i}. **{safe(w['who'])}**: {safe(w['what'])}<br>Wants {'the whole PC' if w['pc'] else f'up to {w['copies']} copies' if w['copies'] > 1 else 'one copy or more'}, waiting since {clock_time(w['since'], now)}"
                 for i, w in enumerate(v["waiting"], 1)] + [""]
     if v["finished"]:
         out += ["## Finished", ""]

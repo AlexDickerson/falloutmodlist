@@ -343,28 +343,40 @@ namespace
 	// menus expect that. So this corrects the result by a ratio and leaves the unit to whichever function is there.
 	struct DisplayedFireRate
 	{
-		static float Hook(const RE::TESObjectWEAP* a_gun, const RE::TESObjectWEAP::InstanceData* a_instance)
+		// The rate of automatic fire in shots per second, from the gun's own firing animation. 0 for other weapons.
+		static float Automatic(const RE::TESObjectWEAP& a_gun, const RE::TESObjectWEAP::InstanceData& a_data)
 		{
 			using Flag = RE::WEAPON_FLAGS;
-			const float shown = original(a_gun, a_instance);
-			if (!a_gun) {
-				return shown;
-			}
-			const RE::TESObjectWEAP::InstanceData& data = a_instance ? *a_instance : a_gun->weaponData;
 			// The game counts these by their reload or bolt instead.
-			const bool oneByOne = data.ammoCapacity == 1 || data.flags.any(Flag::kChargingReload, Flag::kBoltAction);
+			const bool oneByOne = a_data.ammoCapacity == 1 || a_data.flags.any(Flag::kChargingReload, Flag::kBoltAction);
 			// A gun's fire rate is its own, and receivers only enable fire modes. So it stays the same with a semi-auto
 			// receiver, and when SelectFire clears the flag.
-			const bool automatic = data.flags.any(Flag::kAutomatic) || automaticGuns.Contains(a_gun->GetFormID());
-			if (data.type.get() != RE::WEAPON_TYPE::kGun || !automatic || oneByOne || !(data.speed > 0.0f)) {
+			const bool automatic = a_data.flags.any(Flag::kAutomatic) || automaticGuns.Contains(a_gun.GetFormID());
+			if (a_data.type.get() != RE::WEAPON_TYPE::kGun || !automatic || oneByOne || !(a_data.speed > 0.0f)) {
+				return 0.0f;
+			}
+			return fireRates.Of(a_gun.GetFormID()) * a_data.speed;
+		}
+
+		// What the game assumes, in shots per second.
+		static float Assumed(const RE::TESObjectWEAP* a_gun, const RE::TESObjectWEAP::InstanceData* a_instance)
+		{
+			static REL::Relocation<decltype(&Assumed)> shotsPerSecond{ REL::ID(752116) };
+			return shotsPerSecond(a_gun, a_instance);
+		}
+
+		static float Hook(const RE::TESObjectWEAP* a_gun, const RE::TESObjectWEAP::InstanceData* a_instance)
+		{
+			const float shown = original(a_gun, a_instance);
+			const float actual = a_gun ? Automatic(*a_gun, a_instance ? *a_instance : a_gun->weaponData) : 0.0f;
+			if (!(actual > 0.0f)) {
 				return shown;
 			}
 			// The game divides 20 shots by the length of the firing animation. It looks that up for each combination
 			// of parts, and when it finds none it keeps the length meant for semi-auto, so the rate is 3.3 times too high.
 			// For semi-auto it divides one shot by the attack time in the gun's record. Both come from this one function.
-			static REL::Relocation<decltype(&Hook)> shotsPerSecond{ REL::ID(752116) };
-			const float                             assumed = shotsPerSecond(a_gun, a_instance);
-			return assumed > 0.0f ? shown * (fireRates.Of(a_gun->GetFormID()) * data.speed / assumed) : shown;
+			const float assumed = Assumed(a_gun, a_instance);
+			return assumed > 0.0f ? shown * (actual / assumed) : shown;
 		}
 
 		static inline decltype(&Hook) original{ nullptr };
@@ -685,6 +697,18 @@ extern "C" __declspec(dllexport) void ItemCardInfo_Rows(const RE::TESForm* a_ite
 	for (const auto& row : RowsFor(a_item, a_instance, Electric(object, a_instance))) {
 		a_add(a_context, row.label.c_str(), row.value.c_str());
 	}
+}
+
+// See include/ItemCardRowsAPI.h.
+extern "C" __declspec(dllexport) float ItemCardInfo_FireRate(const RE::TESForm* a_gun, const RE::TBO_InstanceData* a_instance)
+{
+	const auto gun = a_gun ? a_gun->As<RE::TESObjectWEAP>() : nullptr;
+	if (!gun) {
+		return 0.0f;
+	}
+	const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_instance);
+	const float actual = DisplayedFireRate::Automatic(*gun, instance ? *instance : gun->weaponData);
+	return 60.0f * (actual > 0.0f ? actual : DisplayedFireRate::Assumed(gun, instance));
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
