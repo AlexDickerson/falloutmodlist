@@ -21,6 +21,6 @@ namespace Figure
 	// All pieces on the bare frame.
 	std::string PowerArmor(std::span<const Piece> a_pieces);
 
-	// The parts a robot is built of.
-	std::string Robot(const RE::BGSObjectInstanceExtra& a_parts);
+	// The skeleton of the robot's race and the parts it is built of. Pose.h needs the skeleton first to put them together.
+	std::string Robot(RE::TESRace& a_race, const RE::BGSObjectInstanceExtra& a_parts);
 }

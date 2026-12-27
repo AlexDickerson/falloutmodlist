@@ -254,10 +254,22 @@ namespace Bench
 			for (std::uint32_t i = 0; rows.IsArray() && i < rows.GetArraySize(); ++i) {
 				Value row;
 				rows.GetElement(i, &row);
-				const auto label = Text(row, "text");
+				auto       label = Text(row, "text");
 				const auto value = Member(row, "value");
 				if (label.empty() || Flag(row, "showAsDescription")) {
 					continue;
+				}
+				// The installed menu's rows are named by keys, with the kind of damage as a number (seen in the game).
+				if (label == "$dmg" || label == "$dr") {
+					if (Number(row, "value") == 0.0 && Number(row, "difference") == 0.0) {
+						continue;  // the game's menu leaves these out too
+					}
+					static constexpr std::array KINDS{ "Ballistic", "Poison", "Fire", "Energy", "Cryo", "Radiation" };
+					const auto                  kind = static_cast<std::size_t>(Number(row, "damageType"));
+					const std::string           name = kind >= 1 && kind <= KINDS.size() ? KINDS[kind - 1] : "Other";
+					label = label == "$dmg" ? name + " damage" : name + " threshold";
+				} else if (label == "$health") {
+					label = "Health";
 				}
 				const auto shown = value.IsString() ? std::string{ value.GetString() } : std::format("{:g}", std::round(Number(row, "value") * 10.0) / 10.0);
 				out += std::format("{}[{},{},{:g}]", out.empty() ? "" : ",", JsonText(label), JsonText(shown), Number(row, "difference"));
@@ -388,8 +400,15 @@ namespace Bench
 					}
 					figure = Figure::PowerArmor(pieces);
 				} else if (station == Station::kRobot) {
-					if (const auto parts = menu->GetObjectInstanceExtra()) {
-						figure = Figure::Robot(*parts);
+					const auto object = menu->GetCurrentObj();
+					const auto robot = object ? object->As<RE::TESNPC>() : nullptr;
+					const auto race = robot ? robot->GetFormRace() : nullptr;
+					const auto parts = menu->GetObjectInstanceExtra();
+					if (race && parts) {
+						figure = Figure::Robot(*race, *parts);
+					} else if (static bool told = false; !told) {
+						told = true;
+						REX::WARN("bench: no figure, the robot is a {} and parts are {}", object ? std::to_underlying(object->GetFormType()) : -1, parts ? "there" : "missing");
 					}
 				}
 
@@ -508,6 +527,16 @@ namespace Bench
 		// Lists the parts for the chosen slot, or the recipes of the chosen kind.
 		void FillMods(RE::ExamineMenu& a_menu)
 		{
+			// A robot's menu takes its first slot as long as it is where one chooses the part of the body, whatever is
+			// selected. Its own page moves on to the slots, so do the same.
+			if (station == Station::kRobot && Flag(a_menu.menuObj, "inventoryLevel")) {
+				const auto slot = Selected(Member(a_menu.menuObj, "ModSlotListObject"));
+				const bool moved = a_menu.menuObj.Invoke("InventoryModeToSlotsMode");
+				Select(a_menu, "ModSlotListObject", slot);
+				if (!moved || Flag(a_menu.menuObj, "inventoryLevel")) {
+					REX::WARN("bench: the robot menu stays on its first slot (called: {})", moved);
+				}
+			}
 			const auto       mods = Member(a_menu.menuObj, "ModListObject");
 			const std::array arguments{ Member(mods, "entryList"), mods };
 			Call(a_menu, "FillModPartArray", arguments);

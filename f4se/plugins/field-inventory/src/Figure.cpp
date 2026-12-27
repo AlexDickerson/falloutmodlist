@@ -28,6 +28,13 @@ namespace Figure
 				AddSwap(a_model.swapForm);
 			}
 
+			void AddPath(const char* a_path)
+			{
+				if (a_path && *a_path && seen.insert(a_path).second) {
+					paths.emplace_back(a_path);
+				}
+			}
+
 			void AddSwap(const RE::BGSMaterialSwap* a_swap)
 			{
 				if (a_swap) {
@@ -196,9 +203,10 @@ namespace Figure
 		return files.Json();
 	}
 
-	std::string Robot(const RE::BGSObjectInstanceExtra& a_parts)
+	std::string Robot(RE::TESRace& a_race, const RE::BGSObjectInstanceExtra& a_parts)
 	{
 		Files files;
+		files.AddPath(a_race.skeletonModel[0].GetModel());
 		AddMods(files, a_parts);
 		return files.Json();
 	}
