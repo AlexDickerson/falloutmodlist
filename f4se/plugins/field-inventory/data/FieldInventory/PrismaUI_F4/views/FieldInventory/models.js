@@ -41,7 +41,18 @@ window.Models = (function () {
       if (old && old.text === text) { el.classList.toggle("model", old.ok); old.spots = at; picture(el, old); return; }
       if (old && old.key !== key && !keeps) preview.hide({ id: id });
       var same = old && old.key === key, loads = !same || old.want.nifPaths.join("|") !== want.nifPaths.join("|");
-      shown[id] = { text: text, key: key, ok: (same || !!keeps) && old.ok, spots: at, want: want, src: same || keeps ? old.src : "", drawn: old && old.drawn, loaded: old && old.loaded };
+      var next = { text: text, key: key, ok: (same || !!keeps) && old.ok, spots: at, want: want, src: same || keeps ? old.src : "", drawn: old && old.drawn, loaded: old && old.loaded };
+      // PrismaUI moves and sizes the model it has at once, but loads another one later. So the gun on the bench
+      // keeps the old size and place until the new one is there, and doesn't jump.
+      if (keeps && (loads || old.sent)) {
+        var was = old.sent || old.want;
+        if (["x", "y", "w", "h", "zoom"].some(function (k) { return was[k] !== want[k]; })) {
+          next.sent = Object.assign({}, want, { x: was.x, y: was.y, w: was.w, h: was.h, zoom: was.zoom });
+          // In case PrismaUI says nothing about the new one.
+          setTimeout(function () { if (shown[id] === next) settle(id); }, 2000);
+        }
+      }
+      shown[id] = next;
       picture(el, shown[id]);
       el.classList.toggle("model", !!shown[id].ok);
       if (loads) {
@@ -49,13 +60,23 @@ window.Models = (function () {
         // The report may still be about the model before it, for the same place. So don't stop at the first one.
         atLeast = Date.now() + 3000;
       }
-      preview.show(want);
+      preview.show(shown[id].sent || want);
     });
     Object.keys(shown).forEach(function (id) {
       if (!places[id]) { preview.hide({ id: id }); delete shown[id]; delete waiting[id]; }
     });
     keepDrawing();
     if (host.placed) host.placed();
+  }
+
+  // Gives a model that was held at the old one's size and place its own.
+  function settle(id) {
+    var place = shown[id], el = document.querySelector('[data-id="' + id + '"]');
+    if (!place || !place.sent) return;
+    place.sent = null;
+    window.__prismaUI_modelPreview.show(place.want);
+    if (el) picture(el, place);
+    keepDrawing();
   }
 
   // The files to draw, with the glowing copy of one of them in its place.
@@ -123,6 +144,7 @@ window.Models = (function () {
       img.onerror = function () { console.log("gun picture failed to load: " + place.src); };
       img.setAttribute("src", place.src);
     }
+    want = place.sent || want;
     img.style.cssText = "position:absolute;max-width:none;max-height:none;left:" + (want.x - box.left) + "px;top:" + (want.y - box.top) + "px;width:" + want.w + "px;height:" + want.h + "px";
   }
 
@@ -174,6 +196,7 @@ window.Models = (function () {
       if (!place) return;
       if (s.phase !== "loaded") delete waiting[s.id];
       place.ok = !!s.ok;
+      if (s.phase === "loaded") settle(s.id);
       if (place.want && place.want.imageSource) console.log("gun preview " + s.phase + ", picture " + (s.imgsrc || "none"));
       if (s.imgsrc) place.src = s.imgsrc;
       if (el) { el.classList.toggle("model", place.ok); picture(el, place); keepDrawing(); }
