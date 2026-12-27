@@ -225,7 +225,7 @@ class Plugin:
         pieces = base + list(limbs.values())
         colors = {round(q.color, 3): q.color for q in base if q.color is not None}
         assert len(colors) < 2
-        fields = [("OBND", g.get(body.k, "OBND")[0])] + [("PTRN", p.key(outfits.u32(v))) for v in g.get(body.k, "PTRN")] + [("FULL", z(name))]
+        fields = [("OBND", g.get(body.k, "OBND")[0])] + [("PTRN", p.key(outfits.u32(v))) for v in g.get(body.k, "PTRN")] + [("FULL", z(f"Modular {name}"))]      # the fixed outfits have the plain names
         effects = [g.rec[q.k][3].key(outfits.u32(v)) for q in base for v in g.get(q.k, "EITM")]
         fields += [("EITM", e) for e in effects[:1]]
         for a, b in (("MOD2", "2"), ("MOD4", "4")):

@@ -434,8 +434,15 @@ namespace Probe
 				std::tie(result.output, error) = verb == "item" ? Items::Describe(request) : verb == "render" ? Items::Render(request, a_pictures) : Items::Roll(request);
 			}
 			result.error = std::move(error);
+		} else if (verb == "give") {
+			const auto [gifts, error] = Order::ParseGifts(rest);
+			if (error.empty()) {
+				std::tie(result.output, result.error) = Items::Give(gifts);
+			} else {
+				result.error = error;
+			}
 		} else {
-			result.error = "there are only !press, !wait, !state, !graph, !notify, !aim, !id, !actors, !threads, !item, !render and !roll";
+			result.error = "there are only !press, !wait, !state, !graph, !notify, !aim, !id, !actors, !threads, !item, !render, !roll and !give";
 		}
 		return result;
 	}
