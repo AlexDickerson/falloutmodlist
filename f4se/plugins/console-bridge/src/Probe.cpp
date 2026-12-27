@@ -230,8 +230,65 @@ namespace Probe
 			}
 		}
 
+		// A variable of the player's animation graph, as JSON, or null if the graph has none by that name. The game answers
+		// from the graph in use, so in third person these are the third-person ones. The first letter gives the type, as the
+		// game names them: i for a number, f for a fraction, anything else is true or false. ":i", ":f" or ":b" after the
+		// name overrides that.
+		std::string Variable(const RE::PlayerCharacter& a_player, std::string_view a_variable)
+		{
+			const auto              colon = a_variable.find(':');
+			const std::string       name{ a_variable.substr(0, colon) };
+			const auto              type = colon != a_variable.npos && colon + 1 < a_variable.size() ? a_variable[colon + 1] : name.empty() ? 'b' : name.front();
+			const RE::BSFixedString key{ name.c_str() };
+			std::string             value{ "null" };
+			if (type == 'i') {
+				std::int32_t number{ 0 };
+				if (a_player.GetGraphVariableInt(key, number)) {
+					value = std::to_string(number);
+				}
+			} else if (type == 'f') {
+				float number{ 0.0F };
+				if (a_player.GetGraphVariableFloat(key, number) && std::isfinite(number)) {
+					value = std::format("{:g}", number);
+				}
+			} else {
+				bool flag{ false };
+				if (a_player.GetGraphVariableBool(key, flag)) {
+					value = flag ? "true" : "false";
+				}
+			}
+			return std::format("{}:{}", Mailbox::JsonString(name), value);
+		}
+
+		// The names are separated by spaces. "active" and "graphs" say which of the player's graphs answered.
+		std::string Graph(const RE::PlayerCharacter& a_player, std::string_view a_names)
+		{
+			RE::BSTSmartPointer<RE::BSAnimationGraphManager> manager;
+			if (!a_player.GetAnimationGraphManager(manager) || !manager) {
+				return "null";
+			}
+			auto out = std::format(R"({{"active":{},"graphs":{})", manager->activeGraph, manager->graph.size());
+			while (!a_names.empty()) {
+				const auto space = a_names.find(' ');
+				if (const auto name = a_names.substr(0, space); !name.empty()) {
+					out += "," + Variable(a_player, name);
+				}
+				a_names.remove_prefix(space == a_names.npos ? a_names.size() : space + 1);
+			}
+			return out + "}";
+		}
+
+		// Sends the graph an event, as the game does to start an animation. It can change what the player is doing.
+		std::string Notify(RE::PlayerCharacter& a_player, std::string_view a_event)
+		{
+			const std::string name{ a_event };
+			return a_player.NotifyAnimationGraphImpl(RE::BSFixedString{ name.c_str() }) ? "accepted" : "refused";
+		}
+
 		std::string State()
 		{
+			// What decides whether the gun can be raised and reloaded.
+			constexpr auto VARIABLES = "iSyncGunDown iSyncWeaponDrawState iSyncReadyAlertRelaxed iSyncSightedState bEquipOk IsAttackReady bIsSynced";
 			const auto player = RE::PlayerCharacter::GetSingleton();
 			const auto ui = RE::UI::GetSingleton();
 			const auto values = RE::ActorValue::GetSingleton();
@@ -245,10 +302,10 @@ namespace Probe
 			const auto                 cell = player->GetParentCell();
 			const RE::ActorValueOwner& owner = *player;
 			return std::format(
-				R"({{"time":{:.3f},"paused":{},"menus":[{}],"cell":"{:08X}","place":{},"health":{:g},"health_max":{:g},"ap":{:g},"ap_max":{:g},"carry_weight":{:g},"drawn":{},"gun_state":{},"camera":"{}","gun":{}}})",
+				R"({{"time":{:.3f},"paused":{},"menus":[{}],"cell":"{:08X}","place":{},"health":{:g},"health_max":{:g},"ap":{:g},"ap_max":{:g},"carry_weight":{:g},"drawn":{},"gun_state":{},"camera":"{}","animation":{},"gun":{}}})",
 				Now(), ui->GameIsPaused(), menus, cell ? cell->GetFormID() : 0, Point(player->GetPosition()), owner.GetActorValue(*values->health),
 				owner.GetPermanentActorValue(*values->health), owner.GetActorValue(*values->actionPoints), owner.GetPermanentActorValue(*values->actionPoints),
-				owner.GetActorValue(*values->carryWeight), player->GetWeaponMagicDrawn(), static_cast<std::uint32_t>(player->gunState), Camera(), Gun(*player));
+				owner.GetActorValue(*values->carryWeight), player->GetWeaponMagicDrawn(), static_cast<std::uint32_t>(player->gunState), Camera(), Graph(*player, VARIABLES), Gun(*player));
 		}
 
 		// Turns the player so that the middle of the screen is on the target's chest, or on the bone that was named.
@@ -350,6 +407,15 @@ namespace Probe
 		}
 		if (verb == "state") {
 			result.error = Console::OnMainThread([&]() { result.output = State(); });
+		} else if (verb == "graph" || verb == "notify") {
+			if (rest.empty()) {
+				result.error = verb == "graph" ? "!graph needs names of animation variables" : "!notify needs the name of an animation event";
+			} else {
+				result.error = Console::OnMainThread([&]() {
+					const auto player = RE::PlayerCharacter::GetSingleton();
+					result.output = !player ? "null" : verb == "graph" ? Graph(*player, rest) : Notify(*player, rest);
+				});
+			}
 		} else if (verb == "aim") {
 			result.error = Console::OnMainThread([&]() { result.output = Aim(rest); });
 		} else if (verb == "id") {
@@ -369,7 +435,7 @@ namespace Probe
 			}
 			result.error = std::move(error);
 		} else {
-			result.error = "there are only !press, !wait, !state, !aim, !id, !actors, !threads, !item, !render and !roll";
+			result.error = "there are only !press, !wait, !state, !graph, !notify, !aim, !id, !actors, !threads, !item, !render and !roll";
 		}
 		return result;
 	}
