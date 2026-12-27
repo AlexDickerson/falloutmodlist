@@ -72,6 +72,15 @@
     },
     {
       "type": "switcher",
+      "text": "Gun stays upright in high zoom",
+      "help": "Without the overlay, a zoom above about 5x draws the gun upside down.",
+      "id": "bScopeZoom:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "Own field of view for the gun",
       "help": "The gun, the arms and the Pip-Boy keep their field of view, whatever the room's is.",
       "id": "bGunView:Fixes",
