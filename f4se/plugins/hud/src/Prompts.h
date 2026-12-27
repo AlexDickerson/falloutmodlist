@@ -172,7 +172,7 @@ namespace Draw
 			Content content;
 			Value   name;
 			if (Child(a_widget, "RolloverName_tf", name) && Visible(name)) {
-				content.title = Loot::Untagged(Words(name));
+				content.title = Log::Untagged(Words(name));
 			}
 			content.buttons = Buttons(a_widget);
 			if (!content.title.empty()) {
@@ -245,9 +245,12 @@ namespace Draw
 				AddPart(a_menu, sprites[1], 242, 242, 238);
 				a_part.drawn = false;
 			}
-			// The widget's own clips stay as they are, so what they say and whether they show can still be read.
+			// The widget's own clips stay as they are, so what they say and whether they show can still be read. They are
+			// also shrunk to nothing: FallUI fades its list while it scrolls, which brought back a shadow of it.
 			for (auto& child : Children(a_widget)) {
 				child.SetMember("alpha", 0.0);
+				child.SetMember("scaleX", 0.0);
+				child.SetMember("scaleY", 0.0);
 			}
 
 			const auto* const part = Find(a_menu, a_vtable);
@@ -341,8 +344,9 @@ namespace Draw
 		{
 			const auto shape = [&](const std::vector<std::array<double, 2>>& a_points) {
 				a_graphics.Invoke("beginFill", std::array<Value, 2>{ Value(a_color), Value(1.0) });
-				for (std::size_t i = 0; i < a_points.size(); ++i) {
-					a_graphics.Invoke(i == 0 ? "moveTo" : "lineTo", std::array<Value, 2>{ Value(a_left + a_points[i][0]), Value(a_middle + a_points[i][1]) });
+				for (std::size_t i = 0; i <= a_points.size(); ++i) {
+					const auto& at = a_points[i % a_points.size()];  // back to the start, so the outline is closed
+					a_graphics.Invoke(i == 0 ? "moveTo" : "lineTo", std::array<Value, 2>{ Value(a_left + at[0]), Value(a_middle + at[1]) });
 				}
 				a_graphics.Invoke("endFill");
 				a_left += 13.0;
@@ -436,7 +440,7 @@ namespace Draw
 					Area(a_green, left, y, right, y + ROW);
 					Fill(a_white, steps, 0x000000u);
 					Fill(a_white, number, 0x000000u);
-					DrawMarks(a_white, row, marks, middle, 0x000000u);
+					DrawMarks(a_green, row, marks, middle, 0x000000u);
 				} else {
 					DrawWhite(a_white, steps);
 					DrawWhite(a_white, number);
