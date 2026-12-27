@@ -1,6 +1,7 @@
 #include "Journey.h"
 #include "Notes.h"
 #include "SaveFile.h"
+#include "Scene.h"
 
 #include <GameThread.h>
 #include <Startup.h>
@@ -23,6 +24,8 @@ namespace
 	constexpr auto             MEMORIES{ "Data\\F4SE\\Plugins\\IronManMemories" };
 	constexpr auto             STEP{ 250ms };
 	constexpr auto             TASK_LOST{ 2s };  // the game can drop a task
+	constexpr double           LOOK_EVERY{ 0.5 };
+	constexpr double           LONGEST_STEP{ 2 };  // a longer gap was no time played
 
 	fs::path stateFolder;  // the notes, and prepared saves under test
 	fs::path saveFolder;
@@ -35,6 +38,8 @@ namespace
 	std::string                       toCollect;  // the player is back from it, but hasn't saved yet
 	std::set<std::string>             finished;   // memories that gave their reward in this game
 	std::deque<std::function<void()>> work;       // done in order by a task of the game
+	Scene::Watcher                    scene;
+	double                            looked{ 0 };  // when the scene was last looked at
 
 	double Now()
 	{
@@ -204,18 +209,53 @@ namespace
 		}
 	}
 
+	// The ini beside a prepared save.
+	class Settings
+	{
+	public:
+		explicit Settings(const std::string& a_memory)
+		{
+			if (const auto folder = Prepared(a_memory)) {
+				// Windows looks for an ini without a full path in its own folder.
+				std::error_code error;
+				file = fs::absolute(Half(*folder, a_memory, ".ini"), error).string();
+			}
+		}
+
+		[[nodiscard]] std::string Text(const char* a_section, const char* a_key) const
+		{
+			char text[512]{};
+			if (!file.empty()) {
+				REX::W32::GetPrivateProfileStringA(a_section, a_key, "", text, sizeof(text), file.c_str());
+			}
+			return text;
+		}
+
+		template <class T>
+		[[nodiscard]] T Number(const char* a_section, const char* a_key, T a_default) const
+		{
+			const auto text = Text(a_section, a_key);
+			if (text.empty()) {
+				return a_default;
+			}
+			char*      end = nullptr;
+			const auto value = std::strtod(text.c_str(), &end);
+			if (*end != '\0') {
+				REX::ERROR("{}, {}: {} is no number", a_section, a_key, text);
+				return a_default;
+			}
+			return static_cast<T>(value);
+		}
+
+	private:
+		std::string file;
+	};
+
 	void Reward(const std::string& a_memory)
 	{
-		const auto folder = Prepared(a_memory);
-		if (!folder) {
-			return;
-		}
-		// Windows looks for an ini without a full path in its own folder.
-		std::error_code error;
-		const auto      file = fs::absolute(Half(*folder, a_memory, ".ini"), error).string();
-		char            item[260]{};
-		REX::W32::GetPrivateProfileStringA("Reward", "sItem", "", item, sizeof(item), file.c_str());
-		const auto count = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Reward", "iCount", 1, file.c_str()));
+		const Settings settings(a_memory);
+		const auto     item = settings.Text("Reward", "sItem");
+		const auto     count = settings.Number("Reward", "iCount", 1);
 
 		const std::string_view text(item);
 		const auto             bar = text.find('|');
@@ -233,6 +273,101 @@ namespace
 		}
 		Command(std::format("player.additem {:08X} {}", form->GetFormID(), count));
 	}
+
+	Scene::Rules RulesOf(const std::string& a_memory)
+	{
+		const Settings settings(a_memory);
+		const auto     quest = [](std::string_view a_plugin, std::uint32_t a_number) -> std::uint32_t {
+			const auto data = RE::TESDataHandler::GetSingleton();
+			const auto form = data ? data->LookupForm(a_number, a_plugin) : nullptr;
+			return form && form->Is(RE::ENUM_FORM_ID::kQUST) ? form->GetFormID() : 0;
+		};
+
+		Scene::Rules rules;
+		if (const auto text = settings.Text("Scene", "sDone"); !text.empty()) {
+			rules.done = Scene::ReadStage(text, quest);
+			if (!rules.done) {
+				REX::ERROR("sDone of {} can't be used: {}", a_memory, text);
+			}
+		}
+		rules.doneDelay = settings.Number("Scene", "fDoneDelay", rules.doneDelay);
+		for (int i = 1;; ++i) {
+			const auto text = settings.Text("Scene", std::format("sHelp{}", i).c_str());
+			if (text.empty()) {
+				break;
+			}
+			if (const auto help = Scene::ReadHelp(text, quest)) {
+				rules.help.push_back(*help);
+			} else {
+				REX::ERROR("sHelp{} of {} can't be used: {}", i, a_memory, text);
+			}
+		}
+		rules.edge.x = settings.Number("Edge", "fX", rules.edge.x);
+		rules.edge.y = settings.Number("Edge", "fY", rules.edge.y);
+		rules.edge.radius = settings.Number("Edge", "fRadius", rules.edge.radius);
+		rules.edge.seconds = settings.Number("Edge", "fSeconds", rules.edge.seconds);
+		REX::INFO("{}: {}, {} helps, edge {}", a_memory, rules.done ? "ends with a stage" : "ends by script only", rules.help.size(), rules.edge.radius);
+		return rules;
+	}
+
+	bool End(bool a_done);
+
+	// Looks at the scene now and then while the player is in a memory.
+	void Look()
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		const auto ui = RE::UI::GetSingleton();
+		const auto cell = player ? player->GetParentCell() : nullptr;
+		if (!cell || !ui) {
+			return;
+		}
+		const auto        place = player->GetPosition();
+		const Scene::Seen seen{ .x = place.x, .y = place.y, .indoors = cell->IsInterior(), .dead = player->IsDead(false) };
+		Scene::Acts       acts;
+		{
+			const std::scoped_lock guard{ lock };
+			const auto             now = Now();
+			const auto             passed = std::min(now - std::exchange(looked, now), LONGEST_STEP);
+			if (machine.Where() != Journey::Phase::Inside || ui->GameIsPaused()) {
+				return;
+			}
+			acts = scene.Tick(passed, seen);
+		}
+		for (const auto& act : acts) {
+			switch (act.what) {
+			case Scene::Do::SetStage:
+				REX::INFO("the quest needs help");
+				Command(std::format("setstage {:08X} {}", act.stage.quest, act.stage.stage));
+				break;
+			case Scene::Do::Warn:
+				Tell("You are leaving the memory. Turn back to stay.");
+				break;
+			case Scene::Do::Finish:
+				REX::INFO("the scene is finished");
+				End(true);
+				break;
+			case Scene::Do::Leave:
+				REX::INFO("the player {}", seen.dead ? "died" : "left the place");
+				End(false);
+				break;
+			}
+		}
+	}
+
+	class StageSink : public RE::BSTEventSink<RE::TESQuestStageEvent>
+	{
+	public:
+		RE::BSEventNotifyControl ProcessEvent(const RE::TESQuestStageEvent& a_event, RE::BSTEventSource<RE::TESQuestStageEvent>*) override
+		{
+			const std::scoped_lock guard{ lock };
+			if (scene.Running()) {
+				REX::INFO("stage {} of {:08X}", a_event.stageID, a_event.questFormID);
+				scene.Reached({ a_event.questFormID, a_event.stageID });
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+	};
+	StageSink stageSink;
 
 	void Do(const Journey::Step& a_step, const std::string& a_ticket, const std::string& a_memory)
 	{
@@ -312,6 +447,9 @@ namespace
 				if (work.empty()) {  // the clock runs only once the game has done what it was asked
 					Queue(machine.Tick(written && awaited == machine.Awaited(), Now()));
 					sent = {};
+					if (work.empty() && scene.Running() && Now() - looked >= LOOK_EVERY) {
+						work.push_back(Look);
+					}
 				}
 				waiting = !work.empty();
 			}
@@ -472,6 +610,11 @@ namespace
 		fs::create_directories(stateFolder, error);
 		Remove(std::string(Journey::SCENE));  // from a game that was closed inside a memory
 		REX::INFO("saves are in {}, notes in {}", saveFolder.string(), stateFolder.string());
+		if (const auto stages = RE::TESQuestStageEvent::GetEventSource()) {
+			stages->RegisterSink(&stageSink);
+		} else {
+			REX::ERROR("quest stages can't be followed");
+		}
 		std::thread(Watch).detach();
 	}
 
@@ -506,6 +649,7 @@ namespace
 			break;
 		case F4SE::MessagingInterface::kPreLoadGame:
 			REX::INFO("the game loads {}", name());
+			scene.Stop();
 			Queue(machine.LoadBegins(name(), Now()));
 			break;
 		case F4SE::MessagingInterface::kPostLoadGame:
@@ -513,12 +657,21 @@ namespace
 				const bool worked = a_message->data != nullptr;
 				REX::INFO("loaded: {}", worked);
 				Queue(machine.LoadEnds(worked, Now()));
+				if (machine.Where() == Journey::Phase::Inside) {
+					work.push_back([name = memory] {
+						auto                   rules = RulesOf(name);
+						const std::scoped_lock guard{ lock };
+						scene.Start(std::move(rules));
+						looked = Now();
+					});
+				}
 				if (worked && !arrived.empty() && machine.Where() == Journey::Phase::Home) {
 					work.push_back([ticket = std::exchange(arrived, {})] { Arrive(ticket); });
 				}
 				break;
 			}
 		case F4SE::MessagingInterface::kNewGame:
+			scene.Stop();
 			Queue(machine.NewGame());
 			break;
 		default:
