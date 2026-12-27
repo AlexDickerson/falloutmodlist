@@ -179,7 +179,33 @@ def build_all():
                 OUTR['COBJ'][(NAME.lower(),i)]=cobj(sib[0],k,'IronMan_co_Receiver_%03X'%i)
         l=O[k]['lnam']
         if l and l in db['MISC']: OUTR['MISC'][l]=misc(l,mname(k,l,typ[k]))
+    anchor(retire,DONOR)
     return retire
+ANCHOR={}
+RECEIVER=('fallout4.esm',0x24004)
+def anchor(retire,donor):
+    """The bench leaves out a gun that has no craftable part in its own slots (seen on the Remington 870). Where removing
+    recipes did that, the plain part the gun already carries keeps one."""
+    ANCHOR.clear()
+    def made(k): return k in choice or k in ANCHOR or any(r not in OUTR['COBJ'] for r,_ in C[k])
+    def own(w): return [k for k in FIT[w] if O[k]['ap'] in W[w]['slots']]
+    for w in sorted(GUNS,key=lambda w:(uniq(w),W[w]['ed'])):
+        roots=own(w)
+        if not any(C[k] for k in roots) or any(made(k) for k in roots): continue
+        on=[(not o['default'],i) for o in W[w]['ob'] for i in o['inc'] if i in roots]
+        if not on: on=[(True,k) for k in roots if C[k] and O[k]['ap']==RECEIVER and 'tandard' in O[k]['full']]
+        def rank(t):
+            d,k=t;f=O[k]['full']
+            return (O[k]['ap']!=RECEIVER,k in CONV,bool(TIER.search(f)),'tandard' not in f,d,not C[k],k)
+        if not on: print('no part of its own to keep',W[w]['ed']);continue
+        k=min(on,key=rank)[1];k=CLONE.get(k,k) if CLONE.get(k,k) in roots else k
+        free=[r for r,_ in C[k] if r not in donor]
+        if free: OUTR['COBJ'].pop(free[0],None)
+        else:
+            sib=[c for x in roots for c,_ in C[x]]
+            i=fid('recipe',k[0],k[1],'')
+            OUTR['COBJ'][(NAME.lower(),i)]=cobj(sib[0],k,'IronMan_co_Receiver_%03X'%i)
+        ANCHOR[k]=w;retire.pop(k,None)
 def unlist(retire):
     """A removed part gives up its loose item. The bench lists every part that shares a loose item the player holds, so a
     removed one came back that way. It stays on guns that carry it, and nothing is returned when it is taken off."""
@@ -188,7 +214,7 @@ def unlist(retire):
         return O[s_]['lnam'] if s_ and l and O[s_]['lnam'] else l
     share=Counter(now(k) for k in O if now(k))
     gone=[]
-    for k in sorted(set(retire)|set(CLONE)|set(SOFT)):
+    for k in sorted((set(retire)|set(CLONE)|set(SOFT))-set(ANCHOR)):
         l=now(k)
         if not l or k in CRANK or k in choice or not (C[k] or share[l]>1): continue
         raw,f,d=OUTR['OMOD'][k] if k in OUTR['OMOD'] else omod(k,props(k))
