@@ -27,53 +27,17 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 
 | Line | Does |
 | --- | --- |
-| `!state` | The player's place, health, action points, carry weight, open menus, camera, animation variables and gun, as JSON. `camera` is `first_person`, `iron_sights`, `third_person`, `idle` (the game switches to it by itself after a while without a key), `other` or `none`. The gun has its loaded rounds, ammo, damage, mode, attachments and where it is on screen. `animation` has the graph variables that decide whether the gun can be raised and reloaded |
-| `!graph iSyncGunDown bEquipOk Speed:f` | Reads any variables of the player's animation graph. A name starting with `i` is read as a number, with `f` as a fraction, any other as true or false, unless `:i`, `:f` or `:b` says otherwise. `null` means the graph has none by that name. `active` and `graphs` say which of the player's graphs answered |
-| `!notify weaponDraw` | Sends the graph an event, and says whether it `accepted` or `refused` it. An accepted event takes effect |
+| `!state` | The player's place, health, action points, carry weight, open menus and gun, as JSON. The gun has its loaded rounds, ammo, damage, mode, attachments and where it is on screen |
 | `!press PrimaryAttack 0.5` | Holds a control for that many seconds, 0.1 if left out. `Forward+Sprint 3` holds two, the second one starting 0.2 s later. `78` is a key by its number, here N, and `13:Accept` one with the name a menu knows it by. It answers at once |
 | `!wait 2` | Waits, for example for a press to end |
 | `!aim FF000A12 Head` | Turns the player toward a reference, by its bone or by its chest |
 | `!id mwiim4.esp 000001` | The number a form has with today's load order |
 | `!actors` | The actors nearby as JSON: number, base, name, distance, health, dead, in combat |
-| `!item mwiim4.esp 000001 \| mwiim4.esp 000210` | The numbers of an item with these parts on it, as JSON: damage, ammo, capacity, mode, speed, range, weight, keywords and so on. See below |
-| `!render mwiim4.esp 000001 \| views=side,front \| as=m4` | A picture of it, and the same numbers |
-| `!roll Fallout4.esm 0001F7 \| count=1000 \| level=20` | Rolls a leveled list that often, and counts what comes out |
-| `!threads 30` | Sends F4SE tasks for that many seconds and counts how many overlapped with the player's update, as JSON. `update_share` is the part of the time that the update takes: about that share would overlap if nothing kept the two apart. `inside` counts tasks that the update itself ran |
 
-A press goes into the list of events that the game hands to its menus, its controls and the camera each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
+A press goes into the list of events that the game hands to its controls each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
 
 Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to 50 seconds per command during loading or while the game is paused. Requests left from before the game started are refused.
 
 `qqq` works, but its response is only written at the next start, as a closed-during-request error.
 
 Anything that can write to that folder can run console commands in the game. There is no network access.
-
-## Questions during someone else's test
-
-`ConsoleBridge\questions` is a second set of the same folders, with a thread of its own. It takes only `!item`, `!render`, `!roll` and `!id`, and runs next to the commands of the test that has the game. Its pictures are deleted when the next game starts. From outside, use `ask.py` in [tools/game-slots](../../../tools/game-slots).
-
-## Items that nobody holds
-
-`!item`, `!render` and `!roll` put the item together in memory with the game's own functions. Nothing is spawned, equipped or fired, so another test can go on in the same game meanwhile. They still run on the game's main thread for a moment, and a broken model can crash the game.
-
-Fields are separated by `|`. The first is the item, as its plugin and form number. For `!render` it can be a file instead: `model=Weapons\10mmPistol\10mmPistol.nif`. The others are parts to put on, in any order, and options:
-
-| Option | What it does |
-| --- | --- |
-| `bare` | Leaves out the parts that the item comes with. Otherwise it is the default build, with the asked parts in place of its own |
-| `worn` | For armor: on a body, front, side and back. Armor among the parts is worn with it |
-| `female` | The female body and models |
-| `views=side,front` | Up to eight of `side`, `left`, `front`, `back`, `top`, `bottom`, `angle`, in one picture: below each other, or beside each other for tall things such as people. All have the same scale. `side` if left out |
-| `width=1280` | The width of the picture in pixels |
-| `scale=12.5` | Pixels per game unit instead, so that several pictures can be compared |
-| `as=m4` | The name of the picture, `render` if left out. A picture of the same name is replaced |
-| `pause=4000` | For `!render`: waits that many milliseconds after each step and writes the step to the log, to look for a fault with a tool from outside |
-| `count=100`, `level=1` | For `!roll` |
-
-- An item that comes in versions, such as light and heavy armor, is the default one. Name the size as a part for another.
-- `refused` lists the asked parts that aren't on the item in the end, because it has no place for them.
-- The pictures are PNG files in `ConsoleBridge\pictures`. The answer has the path, the size of the item in game units, and where each view is.
-- `missing_models`, `missing_textures` and `not_drawn` say what isn't in the picture. `soft_textures` came in smaller than they are in their file. `main_thread_ms` is what it cost the running game, and `longest_step_ms` the longest single stop.
-- The plugin draws with its own light and shaders. Shape, fit, pattern and hue can be judged. Colors are paler and brighter than in the game (its preview shows a blue jumpsuit about twice as vivid), and gloss only shows whether something shines. So narrow a choice of paints down here, and make it with the game's own preview. There are no reflections, glow or glass effects, and faces and hair are left out. A worn outfit has no head and stands in the pose its files were made in, and skin that clothes would hide can show through. Surfaces are drawn from both sides, so a hole that the game shows can look closed.
-- Parts that a mod hides with a fully transparent texture are listed as shapes, though nothing of them shows.
-- The numbers have no perks, ammo effects or armor in them.

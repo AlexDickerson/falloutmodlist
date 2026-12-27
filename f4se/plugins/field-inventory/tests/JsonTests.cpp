@@ -5,10 +5,7 @@
 int ExploredTests();
 int PaletteTests();
 int PartsTests();
-int PoseTests();
 int SlotsTests();
-int AttachPointsTests();
-int GhostTests();
 
 int main()
 {
@@ -95,5 +92,5 @@ int main()
 	numbers("1 -2 3", false);
 	numbers("4294967296 2 3", false);
 
-	return failures + ExploredTests() + PaletteTests() + PartsTests() + PoseTests() + SlotsTests() + AttachPointsTests() + GhostTests();
+	return failures + ExploredTests() + PaletteTests() + PartsTests() + SlotsTests();
 }

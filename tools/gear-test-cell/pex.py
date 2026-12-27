@@ -18,10 +18,8 @@ class Name(str):
     """An identifier, as opposed to a string literal."""
 
 
-def script(name, parent, functions, source, user, machine, when=0, compiled=0, const=1, hidden=False):
-    """functions: [(name, params, locals, [(opcode, args, call args or None, line)], return type if any, flags if any)]
-
-    Flags: 1 = global, 2 = native."""
+def script(name, parent, functions, source, user, machine, when=0, compiled=0):
+    """functions: [(name, params, locals, [(opcode, args, call args or None, line)], return type if any)]"""
     table = []
 
     def s(text):
@@ -41,18 +39,17 @@ def script(name, parent, functions, source, user, machine, when=0, compiled=0, c
         return (b"\1" if isinstance(v, Name) else b"\2") + s(v)
 
     s(name), s("")
-    scripted = [f for f in functions if len(f) < 6 or not f[5] & 2]
-    debug = struct.pack("<BQH", 1, compiled, len(scripted))
-    for fn, _, _, code, *_ in scripted:
+    debug = struct.pack("<BQH", 1, compiled, len(functions))
+    for fn, _, _, code, *_ in functions:
         debug += s(name) + s("") + s(fn) + struct.pack("<BH", 0, len(code))
         debug += b"".join(struct.pack("<H", line) for *_, line in code)
     debug += struct.pack("<HH", 0, 0)
     flags = struct.pack("<H", len(FLAGS)) + b"".join(s(f) + bytes([bit]) for f, bit in FLAGS)
 
-    body = s(parent) + s("") + struct.pack("<BI", const, hidden) + s("")
+    body = s(parent) + s("") + struct.pack("<BI", 1, 0) + s("")     # 1 = const
     body += struct.pack("<HHHH", 0, 0, 0, 1) + s("") + struct.pack("<H", len(functions))
     for fn, params, local, code, *returns in functions:
-        body += s(fn) + s(returns[0] if returns else "None") + s("") + struct.pack("<IB", 0, returns[1] if len(returns) > 1 else 0)
+        body += s(fn) + s(returns[0] if returns else "None") + s("") + struct.pack("<IB", 0, 0)
         for group in (params, local):
             body += struct.pack("<H", len(group)) + b"".join(s(n) + s(t) for n, t in group)
         body += struct.pack("<H", len(code))

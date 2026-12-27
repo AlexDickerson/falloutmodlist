@@ -7,74 +7,26 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 - **Tab** opens it, and Escape or Tab closes it. This is whatever key the game's controls have for the Pip-Boy. Holding it still switches the light. On a gamepad the button keeps opening the Pip-Boy, because the panel has no gamepad controls.
 - **P** opens the Pip-Boy, also from the panel. The game's own shortcuts to the map, quests and so on still work. From the panel the DLL presses the Pip-Boy key for the game once the game runs again. If the Pip-Boy sticks while opening, it is called off after four seconds and the controls come back. MCM has a page to change the key or to give Tab back to the Pip-Boy.
 - **F11** opens and closes it too. The game is paused while it is open. Change this key in `F4SE/Plugins/FieldInventory.ini`, which is read when the game starts.
-- Empty slots show a faint picture of a model: an AR-15, an AK, an M9, a combat knife, combat armor, fatigues and a frag grenade. The DLL draws them from the installed files (`src/Ghost.h`), and the list is `GHOSTS` in `models.js`. If a model isn't installed, the slot keeps a plain drawing.
 - The item under the mouse is selected, in the list and in the equipment slots. The arrow keys work too.
 - **E**, Enter or a double click equips or takes off the selected weapon or armor, and uses aid. The card shows what an aid item would do to you now. Notes and holotapes need the Pip-Boy.
-- **Left and right** switch between the tabs Inventory, Status, Data, Codex, Map and Radio, and so does a click on their names. **Q** goes through the tabs inside one: Gear, Attachments and Rig in the inventory, Quests, Workshops and Stats in Data, and the four sections of the Codex. E follows a quest or stops following it, shows a workshop on the map, and turns a radio station on or off. Notes and the local map still need the Pip-Boy.
-- **On the map**, drag to move and use the wheel to zoom. The arrow keys go from place to place, the nearest first. Filled icons are places you have visited, outlined ones are not visited yet, tilted squares are quests. E travels to the chosen place, after asking once more. M puts your marker under the mouse, or takes it away when the mouse is on it. The game's own rules for fast travel apply.
+- **Left and right** switch between the pages Inventory, Status, Quests, Map and Radio, and so does a click on their names. E follows a quest or stops following it, and turns a radio station on or off. Notes and the local map still need the Pip-Boy.
+- **On the map**, drag to move and use the wheel to zoom. Filled dots are places you have visited, squares your settlements, tilted squares quests. E travels to the chosen place, after asking once more. M puts your marker under the mouse, or takes it away when the mouse is on it. The game's own rules for fast travel apply.
 - **Inside a building**, the map page shows a floor plan with the ways out. L switches to the world map and back. It is drawn from the navmesh (`src/FloorPlan.h`), so it shows where people can walk. Only the parts you have been to are there (`src/Explored.h`): what is within 11 meters on foot of where you walked, up to closed doors. Dashes mark where it goes on. This follows the save game, and starts with version 0.8.0: buildings you explored before that start empty. Floors above and below yours are dimmer.
 - **R** drops an item. For a stack it asks how many: left and right change that by 1, up and down by 10, A takes all. Quest items and keys can't be dropped.
 - When the game or one of our plugins refuses to equip or use something, the panel shows why at the top.
-- **H**, or the tab Rig, shows the [rig](../rig), if that plugin is installed: left and right go from pouch to pouch, up and down through what can go into it, E chooses, R takes an added pouch off. The rig plugin keeps the rules (`Rig_State` and `Rig_Command`). A version without those opens its own screen instead.
-- The panel looks like a handheld device (`panel.css`, `frame.png`). The Vault Boys and the map's icons are not part of this plugin: the DLL sends the game's own interface files, and `swf.js` reads the drawings out of them. So a mod that replaces those files changes them here too, and a file it can't read is left out.
+- **H** closes the panel and opens the [rig](../rig) screen, if that plugin is installed.
 - Damage and armor are the item's own numbers, attachments included, without perks. A gun's damage includes its standard round, not one picked with AmmoSwitch. Energy and other damage types have rows of their own, named like the ones on the game's cards. Range is in meters, at 70 game units each.
 - Rows that Item Card Info adds to the game's cards, such as Strength, show here too. The panel asks its DLL for them, so a new row there needs no change here. That takes Item Card Info 0.6.0 or newer.
 - The card names the mod an item comes from and its author, from the table that Item Card Info ships. The switch in Item Card Info's MCM page covers this too. Base game items show nothing.
 - Attachments named "Standard" or "None" are not listed.
 - Armor says "Damage Threshold", like the item cards do.
 
-## Containers and vendors
-
-Opening a container, a companion's things, a pocket or a vendor shows this page in place of the game's screen (`src/Transfer.cpp`, `transfer.js`). Yours is on the left, theirs on the right, the chosen item in the middle, compared with what you have equipped.
-
-- **E** moves the item, and asks how many of a stack. Shift takes one, Ctrl all. **T** equips, **R** takes everything of the tab that is open, **G** stores everything of which the container already has some, **F** searches, **S** or a click on a column sorts, **Tab** goes to the other side.
-- **With a vendor**, E puts the item into the trade or takes it back, **R** closes the trade and **X** clears it. The page doesn't let you spend caps you don't have. It asks before you accept less than your things are worth because the vendor is short, or leave with an open trade.
-- The game's menu stays open behind the page, unseen, and moves the items with its own functions. So theft, weight limits, quest items and prices are the game's.
-- PrismaUI closes the vendor menu when a page gets the keyboard. For half a second the menu ignores that message.
-- On a gamepad the game's own screens are used. `bContainers=0` and `bVendors=0` in the ini do the same for the keyboard.
-- Armor is shown on your character (`src/Figure.h`), except at a vendor and for power armor.
-- If a message box opens, the page steps aside until it is answered.
-
-## Weapon workbench
-
-## Workbenches and crafting stations
-
-The weapon bench shows the gun large, with its parts listed beside it, its numbers below and, while choosing a mod, what that mod needs. A click on a row or on the part of the gun swaps the list for that slot's mods, and the part under the mouse glows in the HUD color (a copy of its model with that glow, `Parts::Glow`). PrismaUI draws the gun over the page, so where each part shows is worked out from the model files (`Framed` and `OnScreen` in `src/Parts.h`, after PrismaUI's camera). PrismaUI loads the gun as a whole, so while a changed one loads the old one stays at its size.
-
-Switches in `[Workbench]` of `FieldInventory.ini`: `bWeapons`, `bArmor`, `bPowerArmor`, `bRecipes` (chemistry, cooking and other stations that list things to make) are on. `bRobots` is off: the robot page doesn't follow the chosen slot and draws the robot in loose pieces. With one on, that station opens `bench.html` over the game's own menu, which keeps running hidden and keeps every rule: which mods fit, perks, materials, building. `src/Bench.cpp` reads that menu's lists and calls the functions its own page calls. **P** shows the game's menu instead, for scrapping and renaming, and **R** repairs a piece of power armor.
-
-Armor stands on the player's body and power armor on its frame, put together from the model files the game would load (`src/Figure.cpp`). Until a model is there, or without one, the page shows a drawing (`figures.js`).
-
-## Attachments
-
-**A** on a gun, or the tab Attachments, opens its attachments: sights, muzzle, magazine and rail parts such as foregrips, lasers and lights. Everything else stays at the workbench. The page lists what the player carries for each place, with what it changes. **E** puts a part on or takes one off, left and right step through the guns in the weapon slots, **A** goes back.
-
-- Only parts in the bag can go on, and what comes off goes into the bag. If a mount comes off, what sat on it does too.
-- A part comes off without another in its place only if the gun has a "None" for that place, or is made without a part there.
-- A part that has no item can't come off here, because it would be lost. A part named "None" and the ones the gun is made with cost nothing.
-- Locked in combat. The gun keeps its loaded rounds, also with a new magazine, so a swap is no free reload. What a smaller one can't hold is loose ammo again. An empty gun gets one round, because the game takes the ammo off a gun that is filled with none.
-- The gun keeps its weapon slot.
-
-There is no list of guns or parts. What a part is comes from the editor ID of its attachment point, so parts can be renamed (`src/AttachPoints.h`). Three things still go by the name: "None" and "No ..." stand for an empty place, on points that hold a bit of everything a light, laser, bipod or foregrip has to say so, and one gun's rail parts called "Stock" or "... Barrel" stay at the bench. Whether it fits is the workbench's own check (509890). `src/Attachments.cpp` then does what the workbench does: put the gun away (1292493), change that one copy (1354005 with `ModifyModDataFunctor`), take it in hand again (988029). The script function `AttachModToInventoryItem` isn't used, because it refuses if there are two of the gun.
-
-## Codex
-
-An encyclopedia with four sections: Bestiary, Weapons, Armor and Ammo. An enemy gets its page with the player's first kill of it, a gun, armor or round when it is first picked up or carried. **A** and **D** go through an entry's variants, **F** opens a search, which takes the letter keys until Enter or Escape.
-
-- The numbers of guns, armor and rounds are the ones the game has now (`src/Codex.cpp`), a gun's with its standard parts. Those of enemies, who carries what, and which NPC belongs to which page are in `codexdata.js`. [tools/codex](../../../tools/codex) makes that file; run it again after a change to enemies, their gear or the leveled lists.
-- "Hits to kill" and "gets through" use the rule of the [damage threshold](../damage-threshold) plugin, with the rounds the player has found.
-- **People write the texts, never an AI.** They go into `codextext.js`. An entry without one shows its numbers alone.
-- Kills and finds follow the save game. They count from the first game with this version. Only the player's own kills count, not a companion's.
-- `bShowAll=1` under `[Codex]` in the ini opens every page, for testing and for writing.
-- Mr. Handy, Mr. Gutsy and the Mechanist's robots have no picture, because the game builds them from parts.
-
 ## Weapon slots
 
 You can use two primaries, a sidearm, a small melee weapon and a throwable. Everything else in the backpack is loot, limited only by weight. `bLimit=0` in the ini turns the limit off.
 
-- **In the panel**, E draws a weapon and gives it a slot. If all its slots are taken, the weapon in hand gives way, or else the first slot does. **2** and **3** put a gun in primary slot 1 or 2 without drawing it (the slots' own keys, see below), and **X** empties a slot.
+- **In the panel**, E draws a weapon and gives it a slot. If all its slots are taken, the weapon in hand gives way, or else the first slot does. **1** and **2** put a gun in that primary slot without drawing it, and **X** empties a slot.
 - **The Pip-Boy, quick keys and containers** can only equip what has a slot. Outside combat, a weapon takes a free slot by itself; when there is none, the game says so and equips nothing.
-- **Weapon keys:** in the game, **1** draws the sidearm, **2** and **3** the primaries and **4** the melee weapon. The same key again puts it away, except during a reload. MCM changes them. A favorite on one of these keys gives way; the other favorites work as before. With `bLimit=0` there are no slots, so all keys go to the favorites again.
 - **In combat** the slots are locked. Weapons in them can be drawn and put away, others can't be used.
 - **Sidearms** are flagged one by one, with the keyword `IronMan_Sidearm` (000900 in `WeaponBalance.esp`). While that record is missing, `F4SE/Plugins/FieldInventory_Sidearms.txt` is used instead. A full-auto receiver or a rifle stock turns a sidearm into a primary.
 - **Every other gun and two-handed melee weapon** is a primary.
@@ -92,7 +44,6 @@ The DLL lists each stack in the player's inventory as one row and sends the rows
 | 332489 + 17A | In there, the question whether the item may be equipped. The slot rules answer here. Power Armor Weapons hooks the same call, and each passes the question on to the other |
 | 332489 + 1CF | In there, the general "can't equip" message, replaced by ours when a slot is the reason |
 | 181358 + 23F | `PipboyHandler::OnButtonEvent`, where it opens the Pip-Boy after a short press. The panel opens here instead. Terminals, holotapes and scripts don't come through here |
-| `FavoritesManager::ShouldHandleEvent` | Decides whether a favorite may be used now (not in menus, scenes or while controls are off). The weapon keys ask it too. They have a handler of their own at the front of `MenuControls`, because FavoritesMenuEx switches the game's off |
 | 311743 | Drop part of a stack, as the Pip-Boy's drop command (932935) does. It refuses quest items and keys with the game's messages |
 | 1178971 | `PipboyDataManager`, the data behind the Pip-Boy's pages, once made for the phone app too. Status, Quests and Radio read it (`src/PipboyData.h`) |
 | 306798 | Follow a quest or stop, by form ID, instance and type, as the phone app's command does |

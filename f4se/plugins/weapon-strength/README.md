@@ -36,25 +36,14 @@ A message says when you take out a gun you are too weak for. The item card shows
 
 Every gun holds its sights still while you stand and aim, so any sway comes from being too weak. Without this, it depends on the gun's aiming animation: the M4A1s hold one pose, the M16A2 moves by 0.3° and the Staccato P 2011 by 1.9°. Of 264 guns, 87 are still, 121 move and 56 couldn't be measured.
 
-Checked in the game with the setting on and off: the M4A1, M16A2 and Staccato, a BAR and an MG 34 in power armor, and first shots and bursts. [still_sights.py](../../../tools/game-checks/extra/still_sights.py) repeats the check.
-
 - `bSteady` under `[Sights]` turns it off.
 - `fIdleSway` gives every gun the same sway instead, in degrees to each side. 0.15 is about what the M16A2 had.
 - Moving, turning and firing look as before. So do the hip pose, third person and other people.
 - The game's own sway in overlay scopes stays.
 
-## Aim
-
-Two changes to the aim models of all playable guns, for everyone who holds them. They replace the RobCo Patcher files of Sighted Weapon Accuracy Fix and No Automatic Recoil Adjustment.
-
-- **Recoil stays.** The game no longer brings the gun back to where it pointed before the shot. `bKeepRecoil` under `[Aim]` turns it off.
-- **Less spread while aiming.** 10% of the spread from the hip, where the game has 40% for most guns (`fAimedSpread`). Shotguns, heavy guns and energy weapons keep their own.
-
-They are set once when the game starts, so changes need a restart. Attachments still change these numbers.
-
 ## Settings
 
-The Weapon Strength page in MCM sets every number above. Changes apply when the pause menu closes, except those under Aim. MCM keeps them in `Data\MCM\Settings\WeaponStrength.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\WeaponStrength\settings.ini`.
+The Weapon Strength page in MCM sets every number above. Changes apply when the pause menu closes. MCM keeps them in `Data\MCM\Settings\WeaponStrength.ini`, which also works without MCM. The shipped defaults are in `MCM\Config\WeaponStrength\settings.ini`.
 
 ## Perks and rounds
 

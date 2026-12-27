@@ -24,8 +24,6 @@ namespace
 	}
 }
 
-int CheckThreadTally();  // ThreadTallyTests.cpp
-
 int main()
 {
 	const auto folder = std::filesystem::temp_directory_path() / "OldLogsTests";
@@ -50,5 +48,5 @@ int main()
 	Check(Read(folder / "Some.Plugin.2.log") == "7" && Read(folder / "Some.Plugin.3.log") == "5", "a gap is filled before anything is dropped");
 
 	std::filesystem::remove_all(folder);
-	return failures + CheckThreadTally();
+	return failures;
 }

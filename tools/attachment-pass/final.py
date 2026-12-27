@@ -180,21 +180,6 @@ def build_all():
         l=O[k]['lnam']
         if l and l in db['MISC']: OUTR['MISC'][l]=misc(l,mname(k,l,typ[k]))
     return retire
-def unlist(retire):
-    """A removed part gives up its loose item. The bench lists every part that shares a loose item the player holds, so a
-    removed one came back that way. It stays on guns that carry it, and nothing is returned when it is taken off."""
-    def now(k):     # a clone was given the loose item of the part it now equals
-        l=O[k]['lnam'];s_=CLONE.get(k)
-        return O[s_]['lnam'] if s_ and l and O[s_]['lnam'] else l
-    share=Counter(now(k) for k in O if now(k))
-    gone=[]
-    for k in sorted(set(retire)|set(CLONE)|set(SOFT)):
-        l=now(k)
-        if not l or k in CRANK or k in choice or not (C[k] or share[l]>1): continue
-        raw,f,d=OUTR['OMOD'][k] if k in OUTR['OMOD'] else omod(k,props(k))
-        OUTR['OMOD'][k]=(raw,f,b''.join(sub(t,x) for t,x in subs(d) if t!=b'LNAM'))
-        gone.append(k)
-    return gone
 def mname(k,l,m):
     p,raw,dd,f=db['MISC'][l][-1];o=txt(p,first(dd).get('FULL'));f=O[k]['full']
     ws=sorted(FW[k],key=lambda w:(uniq(w),W[w]['ed']));g=W[ws[0]]['full']
@@ -249,7 +234,7 @@ coed=[]
 def write(path):
     ordr=[p for p in ORD if p in REFS and p!=NAME.lower()];miss=REFS-set(ordr)-{NAME.lower()};assert not miss,miss
     R.ix={p:i for i,p in enumerate(ordr)};R.ix[NAME.lower()]=len(ordr)
-    rt=build_all();lists(rt);unlist(rt)
+    rt=build_all();lists(rt)
     body=b'';n=0
     for t in('MISC','OMOD','LVLI','COBJ'):
         b=b''
@@ -261,12 +246,11 @@ def write(path):
     open(path,'wb').write(b'TES4'+struct.pack('<IIIIHH',len(h),0x200,0,0,131,0)+h+body)
     return ordr
 if __name__=='__main__':
-    rt=build_all();NOREC.clear();d=lists(rt);gone=unlist(rt)
+    rt=build_all();NOREC.clear();d=lists(rt)
     REFS.add('fallout4.esm')
     for t in OUTR: REFS.update(k[0] for k in OUTR[t])
     o=write('IronManAttachments.esp')
     print('masters',len(o),'size',os.path.getsize('IronManAttachments.esp'),{t:len(v) for t,v in OUTR.items()},'list entries',d)
-    print('gave up their loose item',len(gone))
     print('retired',Counter(rt.values()),'with recipe',Counter(c for k,c in rt.items() if C[k]));print('choices',Counter(cand[k] if k in cand else 'new' for k in choice),'NOREC',[O[k]['ed'] for k in NOREC],'coed',len(coed))
     json.dump(sorted([list(k),v] for k,v in IDS.items()),open('ids.json','w'))
     json.dump(sorted([list(k),m] for k,m in {**typ,**ROLES}.items()),open('roles.json','w'))

@@ -29,7 +29,6 @@ jobs:
         with:
           submodules: recursive
 
-      # Before the sources are dated below. See the script.
       - name: Correct the library
         run: python ci/fix_library.py
 
