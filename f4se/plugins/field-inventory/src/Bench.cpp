@@ -801,7 +801,9 @@ namespace Bench
 			}
 			if (what == "close") {
 				Hide();
-				menu->queueHide = true;  // as the game does once the player has said yes to leaving
+				// Not by setting queueHide as the game's own "yes" does: with our page in front, that left the player
+				// slow or unable to move. A plain request to close didn't when tried after the page was gone.
+				RE::UIMessageQueue::GetSingleton()->AddMessage(current.load(), RE::UI_MESSAGE_TYPE::kHide);
 				return;
 			}
 			if (what == "own") {
