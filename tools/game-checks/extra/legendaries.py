@@ -20,6 +20,26 @@ ENEMIES = {"raiders": "184756", "feral ghouls": "165569"}      # lists that only
 
 
 @contextlib.contextmanager
+def calm(game):
+    """Spawned enemies don't fight: a fight leaves a fade on the screen or the player elsewhere for the next run."""
+    game.run("tcai")
+    try:
+        yield
+    finally:
+        game.run("tcai", "!wait 3")
+
+
+def spawn(game, form, count):
+    """New actors from a list or a person. Asks again if none showed up."""
+    for _ in range(3):
+        before = {a["id"] for a in game.actors()}
+        game.run(f"player.placeatme {form} {count}", "!wait 4")
+        if new := [a for a in game.actors() if a["id"] not in before]:
+            return new
+    return []
+
+
+@contextlib.contextmanager
 def chance_back(game, kit):
     game.run("set ChanceLegendary to 10")
     try:
@@ -71,10 +91,10 @@ def named(actors):
 def enemies(game, kit):
     seen = []
     for kind, number in ENEMIES.items():
-        before = {a["id"] for a in game.actors()}
-        game.run(f"player.placeatme {game.form('Fallout4.esm', number)} 3", "!wait 2")
-        new = [a for a in game.actors() if a["id"] not in before]
-        game.run(*(f"{a['id']}.disable" for a in new), "!wait 0.5")
+        with calm(game):
+            new = spawn(game, game.form("Fallout4.esm", number), 3)
+            if new:
+                game.run(*(f"{a['id']}.disable" for a in new), "!wait 0.5")
         if not new:
             raise CantTell(f"no {kind} came from the list")
         seen += [a["name"] for a in new]
@@ -110,14 +130,13 @@ def launcher_instead(game, kit):
 @check("unique-boss", fault=launcher_instead, last=True)
 def boss(game, kit):
     """The Gunner boss who had the D-38 Shell Launcher, a quarantined gun, carries the normal shotgun with shells for it."""
-    before = {a["id"] for a in game.actors()}
-    game.run(f"player.placeatme {game.form(*BOSS)} 1", "!wait 2")
-    new = [a for a in game.actors() if a["id"] not in before]
-    if not new:
-        raise CantTell("the boss didn't appear")
-    count = lambda id: game.number(f"{new[0]['id']}.getitemcount {game.form(*id)}")
-    gun, shells, launcher = count(SHOTGUN), count(SHELLS), count(LAUNCHER)
-    game.run(f"{new[0]['id']}.disable", "!wait 0.5")
+    with calm(game):
+        new = spawn(game, game.form(*BOSS), 1)
+        if not new:
+            raise CantTell("the boss didn't appear")
+        count = lambda id: game.number(f"{new[0]['id']}.getitemcount {game.form(*id)}")
+        gun, shells, launcher = count(SHOTGUN), count(SHELLS), count(LAUNCHER)
+        game.run(f"{new[0]['id']}.disable", "!wait 0.5")
     if launcher or not gun or not shells:
         raise Wrong(f"The boss has {launcher:g} D-38, {gun:g} Heavy Shotguns and {shells:g} shotgun shells.")
     return f"The boss has a Heavy Shotgun and {shells:g} shotgun shells, and no D-38."
