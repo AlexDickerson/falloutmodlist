@@ -140,6 +140,17 @@ namespace
 		return std::nullopt;
 	}
 
+	// A crank gun such as the laser musket. The reload key cranks it by rules of its own, so it is left to the game.
+	bool Cranked(const RE::BGSObjectInstance& a_gun)
+	{
+		if (!a_gun.object || !a_gun.object->IsWeapon()) {
+			return false;
+		}
+		const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_gun.instanceData.get());
+		const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP*>(a_gun.object)->weaponData;
+		return data.flags.any(RE::WEAPON_FLAGS::kChargingReload);
+	}
+
 	// Nothing for melee weapons, and for fusion cores and other ammo that keeps its charge in the item.
 	std::optional<Tracker::Gun> Describe(RE::PlayerCharacter& a_player, const RE::BGSObjectInstance& a_gun)
 	{
@@ -539,7 +550,7 @@ namespace
 			if (const auto player = RE::PlayerCharacter::GetSingleton(); player && a_event && a_event->value == 0.0f) {
 				REX::INFO("reload key let go after {:.2f} s: {} loaded, gun state {}, weapon state {}", a_event->heldDownSecs,
 					player->GetCurrentAmmoCount(GunIndex()), static_cast<std::uint32_t>(player->gunState), static_cast<std::uint32_t>(player->weaponState));
-				if (const auto gun = EquippedGun(*player); gun && pressedDrawn && !reloadChecked) {
+				if (const auto gun = EquippedGun(*player); gun && pressedDrawn && !reloadChecked && !Cranked(*gun)) {
 					const std::scoped_lock lock{ mutex };
 					if (settings.fixStuckReload) {
 						stuckReload.Dropped(gun->object->GetFormID());
@@ -918,7 +929,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 11;
+	a_info->version = 12;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
