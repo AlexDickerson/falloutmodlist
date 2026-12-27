@@ -285,7 +285,8 @@ namespace GameGun
 		{
 			const auto ui = RE::UI::GetSingleton();
 			const auto menu = ui ? ui->GetMenu<RE::ExamineMenu>() : nullptr;
-			if (!menu) {
+			// While a model loads, these are still those of the gun before it.
+			if (!menu || menu->queueItemHighlight || !menu->GetCurrent3DLoaded()) {
 				return;
 			}
 			for (const auto& slot : menu->slotObjects) {
