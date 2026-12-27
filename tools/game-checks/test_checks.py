@@ -350,7 +350,7 @@ def test_the_claim_says_who(fake):
     said = []
     fake.claim = lambda who, what, minutes, wait, **_: said.append((who, what)) or ("c1", {})
     check.play(fake, [c for c in checks.CHECKS if c.id == "health-500"], [], fake.tmp / "out", False, say=lambda _: None, clock=lambda: 0, who="My thread")
-    assert said == [("My thread", "game checks: health-500")]
+    assert said == [("My thread", "1 game check: health")]
 
 
 @pytest.mark.parametrize("states, code", [
@@ -528,3 +528,11 @@ def test_tells_the_view_what_a_claim_is_doing(tmp_path):
     slots.folder = tmp_path / "logs.txt"
     slots.folder.write_text("not a folder")
     check.tell(slots, "c1", "", {}, 5, False, "abcd1234")      # a check goes on without it
+
+
+def test_purpose_is_readable():
+    ids = [c.id for c in check.CHECKS]
+    named = lambda *names: [c for c in check.CHECKS if c.id in names]
+    assert check.purpose(check.CHECKS, True) == f"Full check of the mod list ({len(ids)} game checks)"
+    assert check.purpose(named("util-load", "plugins"), False) == "2 game checks: whether the game loads"
+    assert check.purpose(named("util-load", "health-500"), False) == "2 game checks: health"
