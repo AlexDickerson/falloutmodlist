@@ -93,6 +93,10 @@ A button near the arrival point leads to a 250 m hall (also `coc IronManLongRang
 
 `python longrange.py --killhouse "<IronManKillhouse.esp>" --out ready` writes `GearTestRange.esp` and two scripts. It needs only `Fallout4.esm` in game, loads before `GearTest.esp`, and goes in the "Gear Test (dev only)" mod, whose `IronManRangeTarget.pex` the targets also use.
 
+## Notes box
+
+`python notebox.py --data "<folder with Fallout4.esm>" --room IronManKillhouse.esp --box GearTestOutfits.esp --out ready` writes `GearTestNotes.esp`: one box under the suit boxes with the base game's scripted holotapes (playing one can move a quest on), a few plain ones and some paper notes. It prints what it took. It needs only `Fallout4.esm`.
+
 ## Rebuild
 
 Do this after any mod is added, removed or updated. The plugins list most gear mods as masters, so **the game will not start with one of them missing**: switch the four GearTest plugins off before changing mods.
