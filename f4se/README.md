@@ -24,7 +24,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [weapon-strength](plugins/weapon-strength) | Guns need Strength. Too little adds recoil, spread and sway, and spare Strength takes some away | Not yet, waits for a game test |
 | [derived-stats](plugins/derived-stats) | Endurance sets how many action points the player has, Agility how fast they come back. Also ties the compass, reload speed and the weight of armor to SPECIAL | Not yet, waits for a game test |
 | [engine-fixes](plugins/engine-fixes) | Small changes that fit in no other plugin, such as no fog in interiors and a silent player. Each has its own switch | Not yet, its automatic checks have passed in a test copy |
-| [hud](plugins/hud) | Our own look for the HUD, drawn inside the game's HUD menu. So far only the ammo counter | Not yet, only the ammo counter is done |
+| [hud](plugins/hud) | Our own look for the HUD, drawn inside the game's HUD menu. So far the ammo counter, health, radiation and action points | Not yet, more parts to come |
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
 | [suit-parts](plugins/suit-parts) | One suit item whose limbs, paints and extras are attachments, without a record for each mix | Trial, test profile only |
 | [animation-fit](plugins/animation-fit) | Test: a gun uses another gun's first person animations although its parts sit in other places | No, test only |
