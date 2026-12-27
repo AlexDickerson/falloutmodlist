@@ -687,7 +687,7 @@ namespace Bench
 					std::string where;
 					if (const auto slot = gunSlots.find(name); slot != gunSlots.end()) {
 						const auto part = fitted.find(slot->second.point);
-						where = std::format(",\"part\":{},\"spare\":{}", JsonText(part != fitted.end() ? part->second : std::string{}), JsonText(part != fitted.end() ? std::string{} : slot->second.spare));
+						where = std::format(",\"point\":{},\"part\":{},\"spare\":{}", slot->second.point, JsonText(part != fitted.end() ? part->second : std::string{}), JsonText(part != fitted.end() ? std::string{} : slot->second.spare));
 					}
 					// The model of the part that is being tried, so that its line can follow it.
 					const auto tried = Selected(mods);
