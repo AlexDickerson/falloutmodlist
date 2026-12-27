@@ -25,6 +25,7 @@ namespace
 		Fix{ "bReloadAndView", "the view stays during a reload", Fixes::ReloadAndView },
 		Fix{ "bCompanionCarryWeight", "real carry weight of companions", Fixes::CompanionCarryWeight },
 		Fix{ "bScopeZoom", "the gun stays upright in high zoom", Fixes::ScopeZoom },
+		Fix{ "bGunView", "the gun has its own field of view", Fixes::GunView },
 	};
 
 	constexpr std::array AT_DATA{
@@ -51,6 +52,8 @@ namespace
 		static bool done = false;
 		if (a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data && !std::exchange(done, true)) {
 			Apply(AT_DATA);
+		} else if (a_message->type == F4SE::MessagingInterface::kPostLoadGame) {
+			Fixes::SetGunView();
 		}
 	}
 }
