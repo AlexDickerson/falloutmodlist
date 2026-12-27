@@ -1,5 +1,5 @@
 """Every receiver a gun can carry gives exactly the modes of guns-modes.tsv; none is built or comes as a loose item."""
-import sys,io,contextlib,csv
+import sys,io,contextlib,csv,struct
 with contextlib.redirect_stdout(io.StringIO()):
     g={'__name__':'f'};exec(open('final.py').read(),g);retire=g['build_all']()
 W,O,FIT,GUNS,pid,key,cat=[g[x] for x in('W','O','FIT','GUNS','pid','key','cat')]
@@ -45,3 +45,33 @@ for w,s in table.items():
         other=[O[i]['ed'] for o in W[w]['ob'] for i in o['inc'] if i in O and cat(i)=='receiver']
         miss.append((W[w]['ed'],sorted(s),'base',sorted(base),other[:2],len(W[w]['ob'])))
 print('no receiver in the build and base differs',len(miss));[print(' ',*m) for m in miss]
+# builds that were given a receiver, or whose variant part sets the modes
+given={**g['GIVEN']}
+for w,s in table.items():
+    for o in W.get(w,{}).get('ob',[]):
+        for i in o['inc']:
+            if i in g['PMODE'] and i not in g['SINGLE']: given[w]=i
+for w,k in given.items():
+    e=effective(w,k)
+    print('  given',W[w]['ed'],O[k]['ed'],'wants',sorted(table.get(w,set(g['want'](w)))),'gets',sorted(e))
+    if w in g['GIVEN']:
+        fl,ms,rs=rd('IronManAttachments.esp');old=db['WEAP'][w][-1]
+        dd=next(d for t,fid,f,raw,d in rs if t=='WEAP' and ((ms+['SELF'])[fid>>24],fid&0xffffff)==w)
+        def norm_(dd,ms):
+            out=[];r=lambda v:((ms[v>>24] if v>>24<len(ms) else ms[-1]).lower(),v&0xffffff) if v else 0
+            for t,x in subs(dd):
+                if t in(b'PTRN',b'ETYP',b'BIDS',b'BAMT',b'YNAM',b'ZNAM',b'INRD',b'INAM',b'LNAM',b'WAMD',b'WZMD',b'KWDA',b'APPR'): x=[r(v) for v in struct.unpack('<%dI'%(len(x)//4),x)]
+                elif t==b'OBTS':
+                    at=16+4*x[15]+2;inc=struct.unpack_from('<I',x)[0]
+                    x=(x[4:16],[r(struct.unpack_from('<I',x,16+4*i)[0]) for i in range(x[15])],[(r(struct.unpack_from('<I',x,at+7*i)[0]),x[at+7*i+4:at+7*i+7]) for i in range(inc)])
+                elif t==b'DNAM': x=(r(struct.unpack_from('<I',x)[0]),x[4:40],x[48:73])
+                elif t in(b'FNAM',b'CRDT'):
+                    o={b'FNAM':29,b'CRDT':8}[t];x=(x[:o],r(struct.unpack_from('<I',x,o)[0]),x[o+4:])
+                out.append((t,x))
+            return out
+        A=norm_(old[2],info[old[0]][2]+[old[0]]);B=norm_(dd,ms+['SELF'])
+        d=[(t,x,y) for (t,x),(_,y) in zip(A,B) if x!=y]
+        assert len(A)==len(B) and [t for t,x,y in d]==[b'OBTS'],(w,[t for t,x,y in d])
+        assert d[0][2][:2]==d[0][1][:2] and d[0][2][2][:-1]==d[0][1][2] and d[0][2][2][-1][0]==g['GIVEN'][w],(w,d[0][2][2][-1])
+k=next(k for k in O if O[k]['ed']=='00CWmod_Auto9_Firemode_Burst');w=next(w for w in W if W[w]['ed']=='[Unique]00CWB93RUniqueRobocop')
+print('Robocop',k in new,sorted(effective(w,k)))

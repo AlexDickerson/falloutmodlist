@@ -7,7 +7,7 @@ for row in csv.reader((l for l in open('guns-modes.tsv',encoding='utf-8') if not
     if row[0]=='plugin': continue
     w=(row[0],int(row[1],16))
     if w in MODE: MODE[w]=(set(row[4].split('/')),)+tuple(MODE[w][1:])
-OUTR={'OMOD':{},'MISC':{},'COBJ':{},'LVLI':{}}
+OUTR={'WEAP':{},'OMOD':{},'MISC':{},'COBJ':{},'LVLI':{}}
 LOG=[]
 B93_DELAY=0.2   # seconds between shots; the 93R has 0.55 and the Auto-9 0.4, meant for a burst per pull. Most semi pistols have 0.2
 SLUGS={('weaponbalance.esp',0x901),('weaponbalance.esp',0x902),('weaponbalance.esp',0x903)}
@@ -185,15 +185,18 @@ def build_all():
         l=O[k]['lnam']
         if l and l in db['MISC']: OUTR['MISC'][l]=misc(l,mname(k,l,typ[k]))
     single(retire)
+    variants()
+    give()
     anchor(retire,DONOR)
     return retire
 SINGLE=set()
+PMODE={}
 MODE_OF={('semi',):'one',('auto','semi'):'auto',('burst','semi'):'burst',('auto','burst','semi'):'both',('auto',):'autoonly'}
 def fire_modes(w): return tuple(sorted(want(w))) if want(w) else None
 def single(retire):
     """One receiver per gun (Alex, 2026-12-27): every receiver a gun can carry gives all the gun's modes, and none is
     built, found or returned. The bench has no receiver to choose."""
-    SINGLE.clear()
+    SINGLE.clear();PMODE.clear()
     slots={a for (w,a),v in OFFER.items() if len(set(v.values()))>1}|{RECEIVER}
     built=defaultdict(Counter);fits=defaultdict(Counter)
     for w in GUNS:
@@ -222,7 +225,7 @@ def single(retire):
         edid='IronMan_Receiver_%s_%03X'%(m,k[1]) if k in new else None
         raw,f,d=omod(src,pl,name,md(base,m) if m in MD else None,None,edid) if k in new else omod(k,pl,name,md(base,m) if m in MD else None)
         OUTR['OMOD'][k]=(raw,f,b''.join(sub(t,x) for t,x in subs(d) if t!=b'LNAM'))
-        SINGLE.add(k)
+        SINGLE.add(k);PMODE[k]=set(s)
     # no receiver is built, or comes as a loose item
     for k in SINGLE:
         for r_,_ in (C[k] if k not in new else []): OUTR['COBJ'][r_]=cobj(r_)
@@ -230,6 +233,62 @@ def single(retire):
     for i in [i for s_,m,i in newrec]: OUTR['COBJ'].pop((NAME.lower(),i+2),None)
     choice.difference_update(SINGLE)
     choice.difference_update({('new',i) for s_,m,i in newrec})
+# Uniques whose one variant part stands where the receiver would
+VARIANT=('mod_MP7A2_Receiver_LW',)
+def variants():
+    """A gun with a fire-mode table entry whose build has no receiver of ours, only a variant part: that part sets the modes."""
+    for k in O:
+        if k in SINGLE or not (O[k]['ed'] in VARIANT or O[k]['full']=='[Variant] NV4'): continue
+        ws=[w for w in GUNS if fire_modes(w) and any(k in o['inc'] for o in W[w]['ob'])]
+        if not ws: continue
+        s=fire_modes(ws[0]);m=MODE_OF[s];assert all(fire_modes(w)==s for w in ws),ws
+        if m=='one': continue
+        pl=norm(k,m) if isauto(k) else auto_from(k) if m!='burst' else auto_from(k)
+        pl=[q for q in pl if not sfkw(q)]
+        if m in KWS: pl=addkw(pl,m,k)
+        # keep everything else the variant does
+        keep=[q for q in props(k) if pid(q[1]) not in {pid(x[1]) for x in pl if len(x)==2} and not sfkw(q)]
+        raw,f,d=omod(k,keep+[q for q in pl if len(q)==3 or pid(q[1])==25 or q not in keep],O[k]['full'],None)
+        OUTR['OMOD'][k]=(raw,f,d);PMODE[k]=set(s)
+GIVEN={}
+def give():
+    """A gun whose build names no receiver would fire as its record says. Its build gets the standard receiver that has
+    the gun's modes."""
+    GIVEN.clear()
+    inbuild=Counter((w2,i) for w2 in GUNS for o in W[w2]['ob'] for i in set(o['inc']))
+    for w in sorted(GUNS,key=str):
+        s=fire_modes(w)
+        if not s or 'TestGun' in W[w]['ed']: continue
+        base={'auto'} if W[w]['flags']&0x8000 else {'semi'}
+        def parts(i): return [i]+[j for x in O[i]['inc'] for j in parts(x)] if i in O else [i]   # a random set of parts counts
+        if set(s)==base or any(j in PMODE for o in W[w]['ob'] for i in o['inc'] for j in parts(i)): continue
+        c=[k for k in FIT[w] if k in SINGLE and k in O and O[k]['ap']==RECEIVER and PMODE[k]==set(s)]
+        if RECEIVER not in W[w]['slots'] or not c: print('no receiver to give',W[w]['ed'],s);continue
+        k=min(c,key=lambda k:('tandard' not in O[k]['full'],-sum(n for (w2,i),n in inbuild.items() if i==k),k))
+        GIVEN[w]=k;OUTR['WEAP'][w]=weap(w,k)
+def weap(w,part):
+    p,raw,dd,f=db['WEAP'][w][-1]
+    assert not info[p][1]&0x80,p
+    u=lambda b,o=0:struct.unpack_from('<I',b,o)[0]
+    mv=lambda v:R(key(p,v)) if v else 0
+    one={b'PTRN',b'ETYP',b'BIDS',b'BAMT',b'YNAM',b'ZNAM',b'INRD',b'NNAM',b'INAM',b'LNAM',b'WAMD',b'WZMD'}
+    out=b''
+    for t,b in subs(dd):
+        if t in one: assert len(b)==4,t;b=struct.pack('<I',mv(u(b)))
+        elif t in(b'KWDA',b'APPR'): b=b''.join(struct.pack('<I',mv(u(b,i))) for i in range(0,len(b),4))
+        elif t==b'DAMA': b=b''.join(struct.pack('<II',mv(u(b,i)),u(b,i+4)) for i in range(0,len(b),8))
+        elif t==b'OBTS':
+            b=bytearray(b);inc,pr=struct.unpack_from('<II',b);assert pr==0
+            at=16+4*b[15]+2;assert len(b)==at+7*inc,(W[w]['ed'],len(b),at,inc)
+            for i in [16+4*i for i in range(b[15])]+[at+7*i for i in range(inc)]: struct.pack_into('<I',b,i,mv(u(b,i)))
+            struct.pack_into('<I',b,0,inc+1);b=bytes(b)+struct.pack('<I',R(part))+b'\0\0\1'
+        elif t in(b'DNAM',b'FNAM',b'CRDT'):
+            b=bytearray(b)
+            for i in {b'DNAM':(0,40,44,73,77,81,85,89,93,97,101),b'FNAM':(29,),b'CRDT':(8,)}[t]: struct.pack_into('<I',b,i,mv(u(b,i)))
+            b=bytes(b)
+        else: assert t in(b'EDID',b'OBND',b'FULL',b'MODL',b'MODT',b'MODC',b'MODF',b'DESC',b'OBTE',b'OBTF',b'STOP',b'KSIZ',b'MASE'),(W[w]['ed'],t)
+        out+=sub(t,b)
+    return raw,f,out
 def sfkw(q):
     f={('selectfire.esp',i) for i in [0x802,0x803]+list(range(0x810,0x820))}
     if len(q)==3: return q[2] in f
@@ -331,7 +390,7 @@ def write(path):
     R.ix={p:i for i,p in enumerate(ordr)};R.ix[NAME.lower()]=len(ordr)
     rt=build_all();lists(rt);unlist(rt)
     body=b'';n=0
-    for t in('MISC','OMOD','LVLI','COBJ'):
+    for t in('MISC','OMOD','WEAP','LVLI','COBJ'):
         b=b''
         for k in sorted(OUTR[t],key=lambda k:(R.ix[k[0]],k[1])):
             raw,f,d=OUTR[t][k];b+=t.encode()+struct.pack('<III',len(d),f&~0x40000,R(k))+raw[16:24]+d;n+=1
