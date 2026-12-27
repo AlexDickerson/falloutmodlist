@@ -1,0 +1,348 @@
+# The fire modes of each gun. A rebuild reads this: one receiver per gun gives exactly these.
+plugin	id	editor_id	name	modes
+22pack.esp	0000CD	[Fictional]22Autorevolver	.22 Autorevolver	semi/auto
+fallout4.esm	004822	10mm	10mm	semi/auto
+eb_1911.esp	0001A3	Weap_Eb_1911_Giant	1911 - Big	semi
+aalpha12.esp	000800	AAlpha12	AA-12	semi/auto
+dakprotoaa12.esp	000804	00DakProtoAA12	AA-12 Prototype	semi
+aac_honeybadger.esp	000FD7	WPNHoneyBadger	AAC Honey Badger	semi/auto
+mwiiiacharlie.esp	000001	WPNMWIIIacharlie	ACR	semi/auto
+tactical acr.esp	00002C	WPNACR	ACR	semi/auto
+[cod]bo6_aeasy.esp	000F99	WPN_BO6_aeasy	AEK-973	auto
+aer15.esp	000F99	[Unique]AER15	AER15	semi/auto
+aer15.esp	000172	[Unique]AER15_Unique_Institute	AER15 Z1	semi/auto
+wattz3000mkii.esp	000080	[Unique]WattzLaserAFU	AF-U24	semi/auto
+mw1akilo47.esp	000236	WPNMW1AkiloAK103	AK-103	semi/auto
+zenit.esp	000254	WPNAK12	AK-12	semi/burst/auto
+mw1akilo47.esp	000001	WPNMW1Akilo47	AK-47	semi/auto
+mw1akilo47.esp	000235	WPNMW1AkiloAK74	AK-74	semi/auto
+zenit.esp	00032B	WPNAK74M	AK-74M	semi/auto
+krebs.esp	000FA4	WPNKrebs	AK-Krebs	semi/auto
+combinedarmsnv.esp	047465	CombinedArms_WPNAKM	AKM	semi/auto
+mw1akilo47.esp	000234	WPNMW1Akiloakm	AKM	semi/auto
+zenit.esp	00016F	WPNAKM	AKM	semi/auto
+am17.esp	000824	WPN_AM17	AM-17	semi/auto
+cwar180.esp	000FAA	00CWAR180	AR-180	semi/auto
+9x39project.esp	00084E	WPN9x39VAL	AS Val	semi/auto
+combinedarmsnv.esp	00704A	CombinedArms_ASVAL	AS Val	semi/auto
+mwvalpha.esp	000001	WPNMWvalpha	AS Val	semi/auto
+wattzlasergun.esp	000889	[Unique]WattzLaserBrotherhood	Ad Victoriam	semi/auto
+mwmpapa5.esp	000139	[Unique]WPNMWMpapa5V3	Admiral's Pride	semi/burst/auto
+ak5c.esp	000F99	Ak 5C	Ak 5C	semi/auto
+fallout4.esm	0FF995	AlienBlaster	Alien Blaster	semi
+f4nvservicerifleredux.esp	0009E4	[Unique]01F4NV_ServiceRifleAllAmerican	All American	semi/auto
+american180nv.esp	0001B6	American180_LLinjected	American 180	auto
+american180nv.esp	000800	American180	American 180	auto
+dakmac.esp	000053	[Unique]00DakMACUniqueRaider	Anarchist's Annihilator	semi/auto
+dakfal.esp	00002B	[Unique]00DakFALUnique2	Anchorage Campaign Rifle	semi/auto
+t6m_lasercannon.esp	0000D8	[Unique]T6M_LC_ArcOfTheCovenant	Arc of the Covenant	auto
+eb_1911.esp	000131	Weap_Eb_1911_Thomas	Armistice - DEBUG	semi
+mwmpapa5.esp	000160	[Unique]WPNMWMpapa5V18	Ashen Skies	semi/burst/auto
+fallout4.esm	00463F	AssaultRifle	Assault Rifle	semi/auto
+f4nvservicerifleredux.esp	000944	[Unique]01F4NV_ServiceRifleRadium	Atom's Glory	semi/auto
+cwraffica.esp	000743	[Unique]00CWB93RUniqueRobocop	Auto-9	semi/burst
+bullpupbozar.esp	0008A7	[Unique]F4NV_Bozar_Azrael	Azrael	semi/auto
+mwmpapa5.esp	00016E	[Unique]WPNMWMpapa5V22	BANISHER	semi/burst/auto
+bo24coslo.esp	000953	[Unique]WPNBO24coslo_Beta	BETA	semi/auto
+sr2.esp	000003	[Unique]WPNSR2Bio	BIOHAZARD	semi/auto
+mwimgolf34.esp	00092F	[Unique]WPNMWImgolf34V2	BLOWtorch	semi/auto
+cwraffica.esp	000F99	00CWB93R	Beretta 93R	semi/burst
+sidearms of the wasteland.esp	000172	ColtBeretta	Beretta M9	semi
+bullpupbozar.esp	0008A0	[Unique]F4NV_Bozar_BlastFromThePast	Blast from the Past	semi/auto
+cwskorp.esp	000F1C	[Unique]00CWSkorpUnique	Bloodlust	semi/auto
+ak5c.esp	0009F6	[Unique]Ak5C_BlueTape	Blue Bird	semi/auto
+dakbar.esp	00006B	[Unique]00DakBARUnique1	Bootlegger	semi/auto
+bc93.esp	00086F	[Unique]BC93_Unique	Borchardt C93	semi/auto
+bc93.esp	000F9B	[Unique]BC93	Borchardt C93	semi/auto
+bullpupbozar.esp	000847	[Fictional]F4NV_Bozar	Bozar	semi/auto
+folon_bren.esp	000F99	Bren_MK1	Bren Mk1	semi/auto
+eb_1911.esp	000100	[Unique]Weap_Eb_Compact1911	Burning Judgement	semi
+mwimgolf34.esp	000937	[Unique]WPNMWImgolf34V3	Buster	semi/auto
+mwimgolf34.esp	000948	[Unique]WPNMWImgolf34V4	Buzzkill	semi/auto
+wzxm4.esp	000287	WPNWZCAR15	CAR-15	semi/auto
+infiltratorsmg.esp	000F9A	[Fictional]22SMG	CS/LS6	semi/auto
+skb-minigunsrebirth.esp	000066	[Fictional]Skb_PersonalMinigun	CZ53 Personal Minigun	auto
+skb-minigunsrebirth.esp	000F99	[Fictional]Skb_AvengerMinigun	CZ57 Avenger	auto
+cwcalico.esp	000001	00CWCalico	Calico M100	semi/auto
+dakswedishk.esp	000006	00DakSwedishK	Carl Gustaf m/45	auto
+d50ae.esp	00096D	[Unique]WPND50AE_Gold	Celeri Finis	semi
+diadks.esp	000071	[Unique]DKSSniperRifleGobi	Chuck's Memento	semi
+mwimgolf34.esp	000952	[Unique]WPNMWImgolf34V15	Cipher	semi/auto
+diadks.esp	000070	[Unique]DKSSniperRifleBoS	Circle of Steel	semi
+daklindapistol.esp	000028	[Unique]00DakLindaUnique	Civil Unrest	semi/auto
+combatrifleattachment+weaponryexpansion.esp	000F9B	Spadey01Co-BattleRifle	Co-Battle Rifle	semi/auto
+bo24coslo.esp	000F99	WPNBO24coslo	Colt 723	semi/auto
+sidearms of the wasteland.esp	000F99	[Fictional]Colt7520	Colt 7520	semi
+wzxm4.esp	000001	WPNWZXM4	Colt Commando	semi/auto
+f4nvservicerifleredux.esp	000800	01F4NV_ServiceRifle	Colt Model 715	semi/auto
+f4nvservicerifleredux.esp	00081E	01F4NV_ServiceRifleMarksman	Colt Model 715-P	semi/auto
+n99cpistol.esp	000F99	C1_N99C	Colt N99	semi/auto
+dakscamp.esp	000003	[Unique]00DakScamp	Colt SCAMP	semi/burst
+combatrifleattachment+weaponryexpansion.esp	0000AA	Spadey01CombatLMG	Combat Machine Gun	semi/auto
+fallout4.esm	0DF42E	CombatRifle	Combat Rifle	semi/auto
+daklindapistol.esp	000043	[Unique]00DakLindaUnique2	Commonwealth Carbine	semi/auto
+cwflamerrifle.esp	0003C9	[Unique]00CWFlamerRifleUnique	Cookout	auto
+combatrifleattachment+weaponryexpansion.esp	00008B	Spadey01CounterAssaultRifle	Counter Assault Rifle	semi/auto
+fallout4.esm	171B2B	Cryolator	Cryolator	auto
+classicsniper.esp	000800	[Fictional]ClassicSniper	DKS-501	semi
+diadks.esp	000043	[Fictional]DKSSniperRifle	DKS-501	semi
+mwmpapa5.esp	00013D	[Unique]WPNMWMpapa5V13	DUCAT	semi/burst/auto
+eg7.esp	000978	EG7L_Damaged	Damaged EG-7L	semi
+d50ae.esp	000800	WPND50AE	Deagle .50 AE	semi
+d50ae.esp	000851	[Unique]WPND50AEAkimbo	Deagle .50 AE Akimbo	semi
+skstype56.esp	0009A7	[Unique]DecapitalistSKS	Decapitalist	semi
+fallout4.esm	0DC8E7	Deliverer	Deliverer	semi/auto
+dakspitfire.esp	00002F	[Unique]00DakSpitfireUniqueDavid	Devastator	auto
+d50ae.esp	00096E	[Unique]WPND50AE_Hardened	Diagle	semi
+wattzlasergun.esp	0008B0	[Unique]WattzLaserEnclave	Disintegrator	semi/auto
+t6m_lasercannon.esp	000808	[Unique]T6M_LC_Doombringer	Doombringer	auto
+combatrifleattachment+weaponryexpansion.esp	00014F	Spadey01DoubleTrouble	Double Trouble	semi/auto
+alphacccamike14.esp	000800	Mike14	EBR-14	semi/auto
+eg7.esp	000912	[Fictional]EG7L	EG-7L	semi
+eg7.esp	000915	[Fictional]EG7P	EG-7P	semi
+em2.esp	000F99	[Fictional]EM2	EM-2	semi/auto
+d50ae.esp	00096C	[Unique]WPND50AE_Engraved	El Desquite	semi
+mica-t6m_emd.esp	0001C3	[Fictional]T6M_Mica_HH-EM-Driver	Electromagnetic Driver	semi
+t6m_lasercannon.esp	000815	[Unique]T6M_LC_LaserCannon_AR2	Enclave Cannon	auto
+cw45mp.esp	000FA8	00CW45MP	Enfield MP-45	semi/auto
+policeweaponpack.esp	000093	Enforcer	Enforcer Mk2	semi
+d50ae.esp	00096F	[Unique]WPND50AE_Painted	Entitled	semi
+[cod]bo6_fresno.esp	000F99	WPN_BO6_Fresno	FAMAS	semi/burst/auto
+giat_famas.esp	000FF1	WPN_GIAT_FAMAS	FAMAS	semi/burst/auto
+[cod]bo6_fresno.esp	00018D	[Unique]WPN_BO6_Fresno_Arcade	FAMAS Arcade	semi/burst/auto
+[cod]bo6_fresno.esp	00017C	[Unique]WPN_BO6_Fresno_Guards	FAMAS Lockdown	semi/burst/auto
+f2000.esp	000FF1	WPN_F2000	FN F2000	semi/auto
+dakfal.esp	000006	00DakFAL	FN FAL	semi/auto
+escape from boston - fn scar-l.esp	000FD7	WPNMK16	FN MK16	semi/auto
+combinedarmsexpack.esp	007557	CombinedArms_P90	FN P90	semi/auto
+schotel22.esp	0009CD	WPNMWIISchotelV	FN SCAR	semi/auto
+escape from boston - fn scar-l.esp	000166	WPNSCARSC	FN SCAR-SC	semi/auto
+factor.esp	00081B	[Unique]_MR_Factor	Factor	semi
+smmgspadey.esp	00005F	[Unique]00SMMGSpadey-FadedGlory	Faded Glory	auto
+cw45mp.esp	0006CE	[Unique]00CW45MPUnique	Fatal Flurry	semi/auto
+skb_machinegunsrebirth.esp	000F99	[Fictional]Skb_FlackGun	Flack Gun	auto
+t6m_payloadrifle.esp	00060E	[Unique]T6M_PayloadRifle_Flak	Flak Cannon	semi
+fallout4.esm	0E5881	Flamer	Flamer	auto
+sr2.esp	000001	[Unique]WPNSR2Bloo	Fluorite	semi/auto
+dakhydecarbine.esp	00003A	[Unique]00DakHydeCarbineUnique	Freedom Fighter	semi/auto
+wattz3000mkii.esp	0000B9	[Unique]WattzLaserFrostbite	Frostbite	semi/auto
+fallout4.esm	0E27BC	GatlingLaser	Gatling Laser	auto
+glock19x.esp	000F9B	WPNGlock19x	Glock 19	semi
+sidearms of the wasteland.esp	0000A5	[Fictional]ColtClassicPlasma	Glock 85	semi/auto
+mwimgolf34.esp	00094D	[Unique]WPNMWImgolf34V14	Gold Star	semi/auto
+mw1akilo47.esp	0001BA	[Unique]WPNMW1Akilo47V10	Golden Dragon	semi/auto
+dakbar.esp	00006D	[Unique]00DakBARUnique3	Greased Lightning	semi/auto
+wzxm4.esp	0002BE	[Unique]WPNWZXM4GreatPacific	Great Pacific	semi/auto
+smmgspadey.esp	00003D	[Unique]00SMMGSpadey-GreedMachine	Greed Machine	auto
+dakbar.esp	00006C	[Unique]00DakBARUnique2	Green Meanie	semi/auto
+mw1akilo47.esp	0001C0	[Unique]WPNMW1Akilo47V26	Grizzled	semi/auto
+g11.esp	000F99	G11	HK G11	semi/burst/auto
+g3family.esp	000F99	G3F	HK G3	semi/burst/auto
+combinedarmsnv.esp	00818C	CombinedArms_WPNG36	HK G36	semi/burst/auto
+escape from boston - g36.esp	000F9E	WPN_G36	HK G36	semi/burst/auto
+g36complex.esp	000F9E	WPNHuKG36	HK G36	semi/burst/auto
+cwmp5.esp	000F99	WPNCWMP5	HK MP5	semi/burst/auto
+hk_mp5.esp	000F99	WPNHuK_MP5	HK MP5	semi/burst/auto
+mwmpapa5.esp	000001	WPNMWMpapa5	HK MP5	semi/burst/auto
+hk_mp5.esp	000883	WPNHuK_MP5K	HK MP5K	semi/burst/auto
+mp7a2.esp	00000B	WPNMP7A2	HK MP7	semi/auto
+mp7a2.esp	000120	[Unique]WPNMP7A2LW	HK MP7A2 Nighthunter	semi/auto
+f4cw10mmsmg.esp	000F9A	[Fictional]F4CW10mmSMG	HK MP9	semi/auto
+hk_ump.esp	000FCE	WPNHuK_UMP	HK UMP	semi/burst/auto
+dakhomemadevityaz.esp	000002	[Fictional]00DakHandMadeAssaultSMG	Handmade Assault SMG	semi/auto
+cwflamerrifle.esp	000F9E	[Fictional]00CWFlamerRifle	Handmade Flamer Rifle	auto
+f4nvservicerifleredux.esp	0009A4	[Fictional]01F4NV_ServiceRifleGauss	Handmade Gauss Rifle	semi/auto
+dlcnukaworld.esm	033B60	DLC04_HandMadeGun	Handmade Rifle	semi/auto
+dakborz.esp	000004	[Fictional]00DakBORZ	Handmade SMG	auto
+dakm43.esp	000038	[Unique]00DakM43UniqueGunner	Heatseeker	semi/auto
+ghbadger.esp	000F99	[Unique]WPNGHbadger	Honey Badger	semi/auto
+smmgspadey.esp	00005E	[Unique]00SMMGSpadey-HotRodder	Hot Rodder	auto
+huot.esp	000800	[Unique]Huot	Huot Automatic Rifle	auto
+skb_riflesrebirth.esp	000088	skb_IF54	IF54	semi/auto
+dakmac.esp	000800	00DakMAC	Ingram MAC-10	semi/auto
+mac10.esp	000F9B	IM10	Ingram MAC-10	semi/auto
+fallout4.esm	1633CC	InstituteLaserGun	Institute	semi/auto
+t6m_lasercannon.esp	000172	[Fictional]T6M_LC_LaserCannon_Inst	Institute Cannon	auto
+pulsecarbine.esp	000F99	[Fictional]PulseCarbine	Institute Pulse Carbine	semi/auto
+t6m_payloadrifle.esp	000623	[Unique]T6M_PayloadRifle_Intervention	Intervention	semi
+g11.esp	000862	[Unique]G11_Legendary	Jack In the Box	semi/burst/auto
+dakswedishk.esp	000091	[Unique]00DakSwedishKUnique1	Jormungandr	auto
+dakm43.esp	000004	00DakM43	Keltec M43	semi/auto
+g11.esp	000863	[Unique]G11_LegendarySpace	Kraut Space Magic	semi/burst/auto
+aquila.esp	000F99	[Unique]_mgp_Aquila	LR-34 "Aquila"	semi
+skb_riflesrebirth.esp	000245	Skb_LR72	LR-72	semi/auto
+fallout4.esm	09983B	LaserGun	Laser	semi/auto
+t6m_lasercannon.esp	000001	[Fictional]T6M_LC_LaserCannon	Laser Cannon	auto
+fallout4.esm	01DACF	LaserMusket	Laser Musket	semi
+cwrcw.esp	00000B	00CWRCW	Laser RCW	auto
+wattzlasergun.esp	00088A	[Unique]WattzLaserAmerica	Liberator	semi/auto
+wattz3000mkii.esp	0000E6	[Unique]WattzLaserEnclave	Little Devil	semi/auto
+cwcalico.esp	000E3C	[Unique]00CWCalicoUnique	Lone Star	semi/auto
+f4nvservicerifleredux.esp	000974	[Unique]01F4NV_ServiceRifleHippie	Lovemaker	semi/auto
+escape from boston - springfield m14.esp	000800	weap_M14	M14	semi
+wzxm4.esp	00023D	WPNWZM16A1	M16A1	semi/auto
+wzxm4.esp	0001FE	WPNWZM16	M16A2	semi/burst
+wzxm4.esp	000286	WPNWZM16K	M16K	semi/auto
+eb_1911.esp	000808	Weap_Eb_1911	M1911	semi
+dakbar.esp	000F9D	00DakBAR	M1918 BAR	semi/auto
+dakhydecarbine.esp	000FA2	00DakHydeCarbine	M1944 Hyde	semi/auto
+cw-nvlmg.esp	000073	[Fictional]00CWNVLMG	M244	auto
+combinedarmsnv.esp	0178D6	CombinedArms_M249SAW	M249 SAW	auto
+greasegunsmg.esp	000F99	GreaseGun	M3 Grease Gun	auto
+mw1mike4.esp	000001	WPNMWIMike4	M4A1	semi/auto
+mwiim4.esp	000001	WPNMWIIM4	M4A1	semi/auto
+mwr_m4a1.esp	000F99	WPN_MWR_M4A1	M4A1	semi/auto
+mwimgolf34.esp	000F99	WPNMWImgolf34	MG 34	semi/auto
+mier.esp	000F99	[Fictional]MIER	MIER	semi
+mwmpapa5.esp	000147	[Unique]WPNMWMpapa5V17	MOT	semi/burst/auto
+escape from boston - msbs grot b.esp	000800	MSBS	MSBS Grot	semi/auto
+minigun.esp	000F99	DBLmg	MW Minigun	auto
+mwheavypack.esp	00085F	[Fictional]DBLmg	MW Minigun	auto
+combinedarmsexpack.esp	0055BF	CombinedArms_MakarovPM	Makarov PM	semi
+mwvalpha.esp	0001DD	[Unique]WPNMWvalphaMalphas	Malphas	semi/auto
+daklindapistol.esp	000035	[Unique]00DakLindaUnique1	Marauder Machine Pistol	semi/auto
+mwm19.esp	000878	[Unique]WPNMWM19Meltwater	Meltwater	semi
+t6m_ss-mg.esp	000004	[Fictional]T6M_Microgun	Microgun	auto
+fallout4.esm	01F669	Minigun	Minigun	auto
+mwm19.esp	000877	[Unique]WPNMWM19MintChip	Mint Chip	semi
+daklolife.esp	000042	[Unique]00DakLolifeUnique	Miscreant's Machine Pistol	auto
+combinedarmsexpack.esp	001F1B	CombinedArms_Mk12	Mk 12	semi/auto
+mk18.esp	000F9D	WPNMK18	Mk 18	semi/auto
+wzxm4.esp	0002D9	WPNWMK18	Mk 18	semi/auto
+mwm19.esp	000876	[Unique]WPNMWM19MoneyMaker	Money Maker	semi/auto
+munitions - an ammo expansion.esl	0000AA	Munitions_TestGun_Arrow	Munitions_TestGun_Arrow	semi
+munitions - an ammo expansion.esl	0000A9	Munitions_TestGun_FissionBattery	Munitions_TestGun_FissionBattery	semi
+munitions - an ammo expansion.esl	0000AB	Munitions_TestGun_GyrojetRound	Munitions_TestGun_GyrojetRound	semi
+munitions - an ammo expansion.esl	00006E	Munitions_TestGun_PyroCell	Munitions_TestGun_PyroCell	semi
+munitions - an ammo expansion.esl	0000BA	Munitions_TestGun_PyroCell02	Munitions_TestGun_PyroCell02	semi
+ndr.esp	000929	[Unique]NDR	NDR	semi
+iw_nv4.esp	000F99	[Unique]WPN_IW_NV4	NV4	semi/auto
+dakmac.esp	000051	[Unique]00DakMACUniqueL4D	No Mercy	semi/auto
+skstype56.esp	000800	Type56	Norinco Type 56	semi
+t6m_xm29-oicw.esp	000002	[Unique]T6M_OICW_KE	Objective Rifle	semi/burst
+combatrifleattachment+weaponryexpansion.esp	00012F	Spadey01Olympus	Olympus	semi/auto
+sr2.esp	000004	[Unique]WPNSR2Inst	Ophthalmoscope	semi/auto
+wattz3000mkii.esp	0000BA	[Unique]WattzLaserVaultTec	Overseer's Best Friend	semi/auto
+mwpp19.esp	000001	WPNMWPP19	PP-19 Bizon	semi/auto
+kedr.esp	000811	Kedr	PP-91 Kedr	semi/auto
+pps43.esp	000929	PPS43	PPS-43	auto
+pps43.esp	00095E	[Unique]PPS43_unique	PPS-43	auto
+ppsh-41.esp	000800	PPSh	PPSh-41	semi/auto
+combatrifleattachment+weaponryexpansion.esp	000172	Spadey01ParaSocialRifle	Para-Social Rifle	semi/auto
+combatrifleattachment+weaponryexpansion.esp	000064	Spadey01ParatrooperRifle	Paratrooper Rifle	semi/auto
+f4nvservicerifleredux.esp	0009E5	[Unique]01F4NV_ServiceRiflePatriot	Patriot	semi/auto
+tumba_gunner_collection.esp	000A53	Weap_Pyrolator_Unique_TGC	Perdition	auto
+smmgspadey.esp	000BB4	[Unique]00SMMGSpadey-Phalanx	Phalanx	auto
+mw1akilo47.esp	0001B4	[Unique]WPNMW1Akilo47V3	Pink Perforator	semi/auto
+fallout4.esm	024F55	PipeGun	Pipe	semi/auto
+dakborz.esp	00008A	[Unique]00DakBORZUniqueHippie	Pipe Dream	auto
+t6m_ss-mg.esp	000044	[Fictional]T6M_PowerDrill	Power Drill	auto
+d50ae.esp	00096B	[Unique]WPND50AE_Damascus	Prejudice	auto
+cwrcw.esp	000019	[Unique]00CWRCWUniqueGB	Prototype GB-84 "Particle Thrower"	auto
+combatrifleattachment+weaponryexpansion.esp	000150	Spadey01PrototypePCR	Prototype PCR	semi/auto
+t6m_pumpshotgunv2.esp	000060	[Fictional]T6M_PumpGun	Pump Shotgun	semi
+mk18.esp	000204	[Unique]WPNMK18UNIQUE	Punisher	semi/auto
+tumba_gunner_collection.esp	000A52	Weap_Pyrolator_TGC	Pyrolator	auto
+mwmpapa5.esp	000143	[Unique]WPNMWMpapa5V21	RAZORWIRE	semi/burst/auto
+mw1akilo47.esp	0002A0	WPNMW1AkiloRPK	RPK	semi/auto
+dlccoast.esm	025FC4	DLC03_RadiumRifle	Radium Rifle	semi/auto
+spadia_amr.esp	000094	[Unique]Spadey01_AntiMaterielRifle_RatRunner	Rat Runners Experimental	auto
+wzxm4.esp	00020C	[Unique]WPNWZM16Rattler	Rattler	semi/burst
+smmgspadey.esp	000072	[Unique]00SMMGSpadey-RedFlare	Red Flare	auto
+cw-nvlmg.esp	0001B1	[Unique]00CWNVLMGUniqueSM	Red Maker	auto
+t6m_lasercannon.esp	0000FF	[Unique]T6M_LC_RedQueensGambit	Red Queen's Gambit	auto
+[cod]sig-family.esp	0001F7	[Unique]WPN_MW4_Sierra552_Reinforcer	Reinforcer	semi/burst/auto
+mw1akilo47.esp	0001CD	[Unique]WPNMW1Akilo47V21	Resonant	semi/auto
+skb-minigunsrebirth.esp	000067	[Fictional]Skb_VindicatorMinigun	Rheinmetall AG Vindicator	auto
+g11.esp	000860	[Unique]G11_LegendaryRicardo	Ricardos Revenge	semi/burst/auto
+diadks.esp	000072	[Unique]DKSSniperRifleAutomatic	Rifle of Independence	auto
+policeweaponpack.esp	00000C	[Fictional]Rioter	Rioter Mk1	semi
+g11.esp	000861	[Unique]G11_LegendaryInst	Robot Space Magic	semi/burst/auto
+combinedarmsnv.esp	0474D7	CombinedArms_SG550	SIG SG 550	semi/burst/auto
+[cod]sig-family.esp	000F99	WPN_MW4_Sierra552	SIG SG 552	semi/burst/auto
+cw127mmsmg.esp	000FA0	00CW127mmSMG	SIG Sauer 12.7mm SMG	semi/auto
+mwm19.esp	000800	WPNMWM19	SIG Sauer P320	semi
+skstype56.esp	000A35	Type56_Standalone	SKS Type 56	semi
+sr2.esp	000800	WPNSR2	SR-2 Veresk	semi/auto
+ru556.esp	000F99	WPNRU556	SR-556	semi/auto
+svt40.esp	000F99	SVT40	SVT-40	semi
+svt40.esp	0008C0	[Unique]SVT40BlueBetty	SVT40Blue	semi
+svt40.esp	0008AC	[Unique]SVT40RedBetty	SVT40Red	semi
+g3family.esp	0000B7	[Unique]G3F_Salvation	Salvation	semi/burst/auto
+cw127mmsmg.esp	000608	[Unique]00CW127mmSMGUnique	Sandman	semi/auto
+dakborz.esp	000088	[Unique]00DakBORZUniqueRaider	Scavver's SMG	auto
+wattz3000mkii.esp	0000BD	[Unique]WattzLaserTransparent	ScorchBoy Advance	semi/auto
+dakriotshotgun.esp	000085	[Unique]00DakRiotShotgunUniqueRaider	Scoundrels Scattergun	auto
+dakm43.esp	000037	[Unique]00DakM43UniqueGobi	Sentinel	semi/auto
+smmg.esp	000F99	[Fictional]SMMG	Shoulder Mounted M2	semi
+american180nv.esp	0001B7	[Unique]American180_Unique_Sil22	Silenced .22 SMG	auto
+mwm19.esp	000879	[Unique]WPNMWM19SilverMaple	Silver Maple	semi
+cwskorp.esp	000F9C	00CWSkorp	Skorpion vz. 61	semi/auto
+wzxm4.esp	0002A5	[Unique]WPNWZXM4Souvenir	Souvenir	semi/auto
+combatrifleattachment+weaponryexpansion.esp	00002E	Spadey01SovietSMG	Soviet Submachine Gun	semi/auto
+wzxm4.esp	00020D	[Unique]WPNWZM16SpaceExplorer	Space Explorer	semi/burst
+dakscamp.esp	000023	[Unique]00DakScampUniqueSpitfire	Spitfire	semi/burst
+mwm19.esp	00087A	[Unique]WPNMWM19StateOfWar	State Of War	semi/auto
+sten.esp	000800	Sten	Sten Mk II	semi/auto
+combinedarmsnv.esp	000FBF	CombinedArms_SteyrAUG	Steyr AUG	semi/burst/auto
+aug-a1.esp	000FAD	WPNAUGA1	Steyr AUG A1	semi/burst/auto
+fallout4.esm	15B043	SubmachineGun	Submachine Gun	semi/auto
+suomipp.esp	000800	SuomiPP	Suomi KP-31	semi/auto
+f4nvservicerifleredux.esp	0009DC	[Unique]01F4NV_ServiceRifleSurvivalist	Survivalist's Rifle	semi/auto
+skb_riflesrebirth.esp	0001A2	skb_TD64	TD-64	semi/auto
+22pack.esp	000800	[Fictional]22MP_Machine_Pistol	TEC-22	semi/auto
+skb_riflesrebirth.esp	000068	skb_TNP45	TNP-45 Submachine Gun	semi/auto
+wzxm4.esp	00020E	[Unique]WPNWZM16TalonEnvy	Talon Envy	semi/burst
+tavorx95.esp	000F9C	WPNTavorX95	Tavor X95	semi/auto
+smmgspadey.esp	000BAF	[Unique]00SMMGSpadey-Tenderizer	Tenderizer	auto
+dlcrobot.esm	003E07	DLC01LightningGun	Tesla Rifle	semi
+wzxm4.esp	000213	[Unique]WPNWZXM4BattleDoc	The Battle Doc	semi/auto
+dakmac.esp	000042	[Unique]00DakMACUniqueBlade	The Daywalker	semi/auto
+dakswedishk.esp	000092	[Unique]00DakSwedishKUnique2	The Fire Breather	auto
+cw-nvlmg.esp	0001B0	[Unique]00CWNVLMGUnique	The Nomad	auto
+dakfal.esp	00001A	[Unique]00DakFALUnique	The Right Arm	semi/auto
+dakfal.esp	000031	[Unique]00DakFALUnique3	The Scavenger	semi/auto
+escape from boston - msbs grot b.esp	00026D	[Unique]iseeyou	The Shadow Murlock	semi/auto
+ak5c.esp	0009E4	[Unique]Ak5C_Christmas	The Special Snowflake	semi/auto
+cwar180.esp	000EEC	[Unique]00CWAR180UniqueCamo	The Unforgiven	semi/auto
+t6m_payloadrifle.esp	000644	[Unique]T6M_PayloadRifle_TaterTots	Tina's Tater Tots	semi
+dakborz.esp	000094	[Unique]00DakBORZUniqueSpiked	Tooth and Nail	auto
+dakwin1907.esp	00008C	[Unique]00Dak1907Unique3	Trench Cleaner	auto
+aks of the wasteland.esp	000001	A_SHIplatform	Type 56	semi/auto
+mw1akilo47.esp	000233	WPNMW1Akilo56	Type 56	semi/auto
+mwmpapa5.esp	000177	[Unique]WPNMWMpapa5V26	ULTIMATUM	semi/burst/auto
+wattzlasergun.esp	00089A	[Unique]WattzLaserHaRu	Urban Wattz	semi/auto
+9x39project.esp	000F9B	WPN9x39VSS	VSS Vintorez	semi
+giat_famas.esp	0000EA	[Unique]WPN_GIAT_FAMASUNIQUE	Vae Victis	semi
+sr2.esp	000002	[Unique]WPNSR2Sky	Vapor	semi/auto
+wzxm4.esp	00028F	[Unique]WPNWZXM4VexLord	Vex Lord	semi/auto
+dakscamp.esp	000022	[Unique]00DakScampUniqueBOS	Vindicator	semi/burst
+malyuk.esp	00003B	WPNMalyuk	Vulcan-M "Malyuk"	semi/auto
+skb_riflesrebirth.esp	000F99	skb_WH77	WH-77	semi/auto
+skb_machinegunsrebirth.esp	00003B	[Fictional]skb_Mk19	WH-Mk.19	auto
+skb_machinegunsrebirth.esp	000EE2	[Fictional]skb_Mk22	WH-Mk.22	auto
+wattzlasergun.esp	00088B	[Unique]WattzLaserInstitutePrototype	WTZ-i06	semi/auto
+schotel22.esp	000840	[Unique]WPNMWIISchotelWF	Warfighter	semi/auto
+wzxm4.esp	00020F	[Unique]WPNWZM16Warlock	Warlock	semi/burst
+sidearms of the wasteland.esp	000096	[Fictional]ColtClassicLaser	Wattz 1500	semi/auto
+wattz3000mkii.esp	000F99	[Fictional]WattzLaserGun	Wattz 3000	semi/auto
+wattzlasergun.esp	000887	[Fictional]WattzLaserPrototype	Wattz 3000	semi/auto
+wattz3000mkii.esp	00007E	[Fictional]WattzLaserPrototype	Wattz 3000 mkII Prototype	semi/auto
+wattzlasergun.esp	000886	[Fictional]WattzLaserGunInstitute	Wattz Laser	semi/auto
+wattzlasergun.esp	000F99	[Fictional]WattzLaserGun	Wattz Laser	semi/auto
+smmgspadey.esp	000F9B	[Fictional]00SMMGSpadey	West-Tek B7KOM 	auto
+skb_machinegunsrebirth.esp	00003A	[Fictional]skb_AGL	WestTec AGL-40	auto
+wzxm4.esp	000291	[Unique]WPNWZXM4WesternWall	Western Wall II	semi/auto
+dakhomemadevityaz.esp	000035	[Unique]00DakHandMadeAssaultSMGUnique	Whisper	semi/auto
+wzxm4.esp	0002A1	[Unique]WPNWZXM4WhiteRabbit	White Rabbit	semi/auto
+daklindapistol.esp	000008	00DakLinda	Wilkinson Arms Linda	semi/auto
+x12plasmacaster.esp	000F99	[Fictional]X12	X12 Plasmacaster	semi
+t6m_payloadrifle.esp	00088C	[Fictional]T6M_PayloadRifle_Standard	XM197 Anti-Materiel Rifle	semi
+yk42b_reborn.esp	000F99	[Fictional]YK42B	YK42B	semi/auto
+t6m_lasercannon.esp	000102	[Unique]T6M_LC_Zoltraak47	Zoltraak-47	auto
+mw1akilo47.esp	0002A1	WPNMW1AkiloAK103Dust	[Weapon] AK103 (Dust Cover removed)	semi/auto
+schotel22.esp	000841	WPNMWIISchotel	[Weapon] TAQ	semi/auto
+schotel22.esp	0009E8	WPNMWIISchotel17	[Weapon] TAQ-17	semi/auto
+schotel22.esp	0009CC	WPNMWIISchotel56	[Weapon] TAQ-56	semi/auto
+schotel22.esp	0009CE	WPNMWIISchotelM	[Weapon] TAQ-M	semi/auto
+schotel22.esp	00083F	WPNMWIISchotelSC	[Weapon] TAQ-SC	semi/auto

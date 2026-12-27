@@ -2,6 +2,11 @@ import os,sys
 if os.environ.get('PYTHONHASHSEED')!='0': os.environ['PYTHONHASHSEED']='0';os.execv(sys.executable,[sys.executable]+sys.argv)
 from build3 import *
 import csv,hashlib
+# guns-modes.tsv is the one table of each gun's fire modes
+for row in csv.reader((l for l in open('guns-modes.tsv',encoding='utf-8') if not l.startswith('#')),delimiter='\t'):
+    if row[0]=='plugin': continue
+    w=(row[0],int(row[1],16))
+    if w in MODE: MODE[w]=(set(row[4].split('/')),)+tuple(MODE[w][1:])
 OUTR={'OMOD':{},'MISC':{},'COBJ':{},'LVLI':{}}
 LOG=[]
 B93_DELAY=0.2   # seconds between shots; the 93R has 0.55 and the Auto-9 0.4, meant for a burst per pull. Most semi pistols have 0.2
@@ -179,8 +184,56 @@ def build_all():
                 OUTR['COBJ'][(NAME.lower(),i)]=cobj(sib[0],k,'IronMan_co_Receiver_%03X'%i)
         l=O[k]['lnam']
         if l and l in db['MISC']: OUTR['MISC'][l]=misc(l,mname(k,l,typ[k]))
+    single(retire)
     anchor(retire,DONOR)
     return retire
+SINGLE=set()
+MODE_OF={('semi',):'one',('auto','semi'):'auto',('burst','semi'):'burst',('auto','burst','semi'):'both',('auto',):'autoonly'}
+def fire_modes(w): return tuple(sorted(want(w))) if want(w) else None
+def single(retire):
+    """One receiver per gun (Alex, 2026-12-27): every receiver a gun can carry gives all the gun's modes, and none is
+    built, found or returned. The bench has no receiver to choose."""
+    SINGLE.clear()
+    slots={a for (w,a),v in OFFER.items() if len(set(v.values()))>1}|{RECEIVER}
+    built=defaultdict(Counter);fits=defaultdict(Counter)
+    for w in GUNS:
+        s=fire_modes(w)
+        if not s or 'TestGun' in W[w]['ed']: continue
+        for k in FIT[w]: fits[k][s]+=1
+        for o in W[w]['ob']:
+            for i in set(o['inc']): built[i][s]+=1
+    new={(NAME.lower(),i):(s_,m) for s_,m,i in newrec}
+    for s_,m,i in newrec: fits[(NAME.lower(),i)]=fits[s_]
+    aek=[k for k in fits if k not in new and O[k]['ed'] and any(W[w]['full']=='AEK-973' for w in FW[k]) and typ.get(k)=='autoonly']
+    for k in sorted(fits,key=str):
+        src=new[k][0] if k in new else k
+        if O[src]['ap'] not in slots and not (k in built and 'eceiver' in O[src]['apn']): continue
+        if cat(src)!='receiver' or protected(src) or src in CRANK: continue
+        s=(built.get(k) or fits[k]).most_common(1)[0][0];m=MODE_OF[s]
+        base=src
+        if aek and any(W[w]['full']=='AEK-973' for w in FW[src]): base=aek[0];pl=auto_from(base)
+        elif m in KWS: pl=norm(src,m) if isauto(src) else auto_from(src)
+        elif m=='autoonly': pl=norm(src,m) if isauto(src) else auto_from(src)
+        else: pl=semi_from(src) if isauto(src) else props(src)
+        pl=[q for q in pl if not sfkw(q)]
+        if m in KWS: pl=addkw(pl,m,base)
+        if src==B93 or CLONE.get(src)==B93 or src==('cwraffica.esp',0xee2): pl=pl+[quick]
+        name=mn(base,m) if m in MN else 'Standard'
+        edid='IronMan_Receiver_%s_%03X'%(m,k[1]) if k in new else None
+        raw,f,d=omod(src,pl,name,md(base,m) if m in MD else None,None,edid) if k in new else omod(k,pl,name,md(base,m) if m in MD else None)
+        OUTR['OMOD'][k]=(raw,f,b''.join(sub(t,x) for t,x in subs(d) if t!=b'LNAM'))
+        SINGLE.add(k)
+    # no receiver is built, or comes as a loose item
+    for k in SINGLE:
+        for r_,_ in (C[k] if k not in new else []): OUTR['COBJ'][r_]=cobj(r_)
+        if k not in new: retire.setdefault(k,'receiver')
+    for i in [i for s_,m,i in newrec]: OUTR['COBJ'].pop((NAME.lower(),i+2),None)
+    choice.difference_update(SINGLE)
+    choice.difference_update({('new',i) for s_,m,i in newrec})
+def sfkw(q):
+    f={('selectfire.esp',i) for i in [0x802,0x803]+list(range(0x810,0x820))}
+    if len(q)==3: return q[2] in f
+    return any(hasform([q],x) for x in f)
 ANCHOR={}
 RECEIVER=('fallout4.esm',0x24004)
 def anchor(retire,donor):
@@ -205,7 +258,8 @@ def anchor(retire,donor):
             sib=[c for x in roots for c,_ in C[x]]
             i=fid('recipe',k[0],k[1],'')
             OUTR['COBJ'][(NAME.lower(),i)]=cobj(sib[0],k,'IronMan_co_Receiver_%03X'%i)
-        ANCHOR[k]=w;retire.pop(k,None)
+        ANCHOR[k]=w
+        if k not in SINGLE: retire.pop(k,None)
 def unlist(retire):
     """A removed part gives up its loose item. The bench lists every part that shares a loose item the player holds, so a
     removed one came back that way. It stays on guns that carry it, and nothing is returned when it is taken off."""
@@ -214,7 +268,7 @@ def unlist(retire):
         return O[s_]['lnam'] if s_ and l and O[s_]['lnam'] else l
     share=Counter(now(k) for k in O if now(k))
     gone=[]
-    for k in sorted((set(retire)|set(CLONE)|set(SOFT))-set(ANCHOR)):
+    for k in sorted(((set(retire)|set(CLONE)|set(SOFT))-set(ANCHOR)-SINGLE)):
         l=now(k)
         if not l or k in CRANK or k in choice or not (C[k] or share[l]>1): continue
         raw,f,d=OUTR['OMOD'][k] if k in OUTR['OMOD'] else omod(k,props(k))
