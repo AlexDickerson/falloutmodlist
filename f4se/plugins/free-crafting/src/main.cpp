@@ -76,13 +76,10 @@ namespace
 		if (!items) {
 			return false;
 		}
-		for (auto it = items->begin(); it != items->end();) {
-			if (a_looseParts.contains(it->first)) {
-				++it;
-			} else {
-				it = items->erase(it);
-			}
-		}
+		// Not erase(it) in a loop: the library's BSTArray::erase returns end(), not the next element, which left every
+		// material after the first in place.
+		const auto kept = std::remove_if(items->begin(), items->end(), [&](const auto& a_item) { return !a_looseParts.contains(a_item.first); });
+		items->erase(kept, items->end());
 		if (items->empty()) {
 			a_recipe.requiredItems = nullptr;  // how the game's own recipes without materials look
 			return false;
