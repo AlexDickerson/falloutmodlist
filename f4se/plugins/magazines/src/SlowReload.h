@@ -28,7 +28,7 @@ public:
 		kReload
 	};
 
-	static constexpr float RAISE_SECONDS{ 1.9f };    // from raising the gun until the game accepts a reload, measured with an M4A1
+	static constexpr float RAISE_SECONDS{ 0.6f };    // first guess, from raising the gun until a reload starts; the measured time replaces it
 	static constexpr float USUAL_SECONDS{ 3.0f };    // for a gun whose reload wasn't seen yet
 	static constexpr float RETRY_SECONDS{ 0.25f };   // the game can refuse a reload right after the gun is up
 	static constexpr float PATIENCE_SECONDS{ 3.0f }; // for a gun that doesn't go down, come up or reload

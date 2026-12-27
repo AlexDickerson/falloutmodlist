@@ -259,7 +259,7 @@ int main()
 		check(std::abs(slow.Pause() - 4.0f) < 0.01f, "a reload of 2 seconds gets a pause of 4");
 		check(slow.Update(1, Hands::kUp, false, FRAME) == Do::kLower && slow.Lowered(), "the gun goes down first");
 		check(frames(5, Hands::kMoving, Do::kNothing) == 5, "it takes a moment");
-		check(frames(14, Hands::kDown, Do::kNothing) == 14, "and stays there");
+		check(frames(27, Hands::kDown, Do::kNothing) == 27, "and stays there");
 		check(frames(4, Hands::kDown, Do::kRaise) == 1 && !slow.Lowered(), "then it comes up");
 		check(frames(4, Hands::kMoving, Do::kReload) == 0, "no reload before it is up");
 		check(frames(4, Hands::kUp, Do::kReload) == 2, "the reload is asked for again if the game refuses");
