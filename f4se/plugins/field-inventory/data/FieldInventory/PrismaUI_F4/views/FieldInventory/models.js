@@ -35,7 +35,7 @@ window.Models = (function () {
       if (old && old.text === text) { el.classList.toggle("model", old.ok); old.spots = at; picture(el, old); return; }
       if (old && old.key !== key) preview.hide({ id: id });
       var same = old && old.key === key;
-      shown[id] = { text: text, key: key, ok: same && old.ok, spots: at, want: want, src: old ? old.src : "" };
+      shown[id] = { text: text, key: key, ok: same && old.ok, spots: at, want: want, src: old ? old.src : "", drawn: old && old.drawn, loaded: old && old.loaded };
       picture(el, shown[id]);
       el.classList.toggle("model", !!shown[id].ok);
       if (!same) {
@@ -86,7 +86,19 @@ window.Models = (function () {
       img.className = "render";
       el.appendChild(img);
     }
-    if (img.getAttribute("src") !== place.src) img.setAttribute("src", place.src);
+    if (img.getAttribute("src") !== place.src) {
+      // Drawing the page again makes a new element. A picture that loaded once still counts.
+      if (place.loaded !== place.src) place.drawn = false;
+      img.onload = function () {
+        if (place.loaded === place.src) return;
+        place.drawn = true; place.loaded = place.src;
+        console.log("gun picture loaded " + img.naturalWidth + "x" + img.naturalHeight);
+        if (host.placed) host.placed();
+        keepDrawing();
+      };
+      img.onerror = function () { console.log("gun picture failed to load: " + place.src); };
+      img.setAttribute("src", place.src);
+    }
     img.style.cssText = "position:absolute;max-width:none;max-height:none;left:" + (want.x - box.left) + "px;top:" + (want.y - box.top) + "px;width:" + want.w + "px;height:" + want.h + "px";
   }
 
@@ -138,6 +150,7 @@ window.Models = (function () {
       if (!place) return;
       if (s.phase !== "loaded") delete waiting[s.id];
       place.ok = !!s.ok;
+      if (place.want && place.want.imageSource) console.log("gun preview " + s.phase + ", picture " + (s.imgsrc || "none"));
       if (s.imgsrc) place.src = s.imgsrc;
       if (el) { el.classList.toggle("model", place.ok); picture(el, place); keepDrawing(); }
       if (!s.ok) console.log("3D model failed: " + s.error + " (" + place.key + ")");
@@ -191,6 +204,8 @@ window.Models = (function () {
   return {
     use: function (screen) { host = screen; },
     spots: function (id) { return shown[id] ? shown[id].spots : null; },
+    // Whether the model is a picture in the page, so that marks can lie on it.
+    inPage: function (id) { return !!(shown[id] && shown[id].drawn); },
     draw: drawModels, hide: hideModels, watch: watchModels, drop: drop, ghost: ghost, drawGhosts: drawGhosts
   };
 })();

@@ -424,13 +424,22 @@ namespace Models
 
 		std::string at;
 		if (const auto frame = spots ? Parts::Framed(parts) : std::nullopt) {
+			const auto corners = Parts::Corners(*frame, parts);
 			const auto add = [&](const std::string& a_file, const std::optional<Parts::Rect>& a_rect) {
 				if (a_rect) {
-					at += std::format("{}{}:[{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f}]", at.empty() ? "" : ",", JsonText(a_file), a_rect->left, a_rect->top, a_rect->right, a_rect->bottom,
-						a_rect->high[0], a_rect->high[1], a_rect->low[0], a_rect->low[1]);
+					const auto above = Parts::Reach(corners, a_rect->high[0], a_rect->high[1], a_rect->high[1]);
+					const auto below = Parts::Reach(corners, a_rect->low[0], a_rect->low[1], a_rect->low[1]);
+					at += std::format("{}{}:[{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f}]", at.empty() ? "" : ",", JsonText(a_file), a_rect->left, a_rect->top, a_rect->right, a_rect->bottom,
+						a_rect->high[0], a_rect->high[1], a_rect->low[0], a_rect->low[1], above[0], below[1]);
 				}
 			};
 			const auto placed = Parts::Assemble(parts);
+			// What each part plugs into, to explain a line that goes to the wrong place.
+			for (std::size_t i = 1; i < parts.size(); ++i) {
+				const auto spot = placed[i] ? placed[i]->move : parts[i].own.move;
+				REX::INFO("part {}: needs {}, {} at {:.1f} {:.1f} {:.1f}, {} shapes", from[i], parts[i].needs.empty() ? std::string{ "nothing" } : parts[i].needs.front(),
+					placed[i] ? "placed" : "not placed", spot[0], spot[1], spot[2], parts[i].shapes.size());
+			}
 			for (std::size_t i = 0; i < parts.size(); ++i) {
 				// A part that nothing offers a place is drawn in the middle of the gun, out of sight. No line goes there.
 				if (i == 0 || parts[i].needs.empty() || placed[i]) {

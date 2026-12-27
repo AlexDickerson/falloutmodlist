@@ -233,6 +233,8 @@
       var node = { i: i, slot: s, rect: r && { left: across(r[0]), top: down(r[1]), right: across(r[2]), bottom: down(r[3]) } };
       // The line ends on the part's own outline, above or below it.
       if (r) node.ends = [{ x: across(r[4]), y: down(r[5]) }, { x: across(r[6]), y: down(r[7]) }];
+      // A gun that PrismaUI draws over the page would cover a mark on it, so the line stops just short of the gun.
+      if (r && !Models.inPage("bench")) node.ends = [{ x: across(r[4]), y: down(r[8]) - .4 * rem }, { x: across(r[6]), y: down(r[9]) + .4 * rem }];
       node.x = node.rect ? (node.rect.left + node.rect.right) / 2 : width * (i + .5) / data.slots.length;
       // What has no place on the gun goes below it.
       node.high = node.rect ? (node.rect.top + node.rect.bottom) / 2 - middle : 1e4;

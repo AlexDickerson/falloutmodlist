@@ -800,6 +800,36 @@ namespace Parts
 		return out;
 	}
 
+	// The corners of everything that shows, to find the gun's outline.
+	inline std::vector<std::array<float, 2>> Corners(const Frame& a_frame, const std::vector<Model>& a_parts)
+	{
+		const auto                        places = Assemble(a_parts);
+		std::vector<std::array<float, 2>> out;
+		for (std::size_t i = 0; i < a_parts.size(); ++i) {
+			for (const auto& shape : a_parts[i].shapes) {
+				const auto place = Join(Start(a_parts[i], places[i]), shape.place);
+				for (const auto& point : shape.points) {
+					Transform at;
+					at.move = point;
+					out.push_back(Seen(a_frame, Join(place, at).move));
+				}
+			}
+		}
+		return out;
+	}
+
+	// How far up and down the gun reaches beside this point. Past that a mark isn't covered by the gun.
+	inline std::array<float, 2> Reach(const std::vector<std::array<float, 2>>& a_corners, float a_across, float a_top, float a_bottom)
+	{
+		for (const auto& at : a_corners) {
+			if (std::abs(at[0] - a_across) < 0.012f) {
+				a_top = (std::min)(a_top, at[1]);
+				a_bottom = (std::max)(a_bottom, at[1]);
+			}
+		}
+		return { a_top, a_bottom };
+	}
+
 	// How much of PrismaUI's square picture an assembled weapon fills, seen from the side.
 	struct Fill
 	{
