@@ -1,0 +1,25 @@
+# Parts that only named guns carry by default and that made those guns better than their normal version (Alex, 2026-12-26, unique guns plan).
+# part | editor ID | properties that go, by name, "ActorValues=<record>" for one stat | sentence cut from the description, = for all of it
+22pack.esp:00005C | mod_22Pistol_Receiver_Unique | CriticalDamageMult | critical shot damage and
+cw9mmpistol.esp:000F14 | 00CWmod_BHP_Receiver_Unique_Gold | CriticalDamageMult | critical shot damage,
+cw9mmpistol.esp:000F15 | 00CWmod_BHP_Receiver_Unique_Silver | CriticalDamageMult | critical shot damage,
+dakenergypistol.esp:00006C | 00Dakmod_EnergyPistol_LaserReceiver_Unique | CriticalDamageMult | Superior critical shot damage. ; Superior damage.
+daksw59.esp:000001 | 00Dakmod_HushPuppy_Receiver | CriticalDamageMult | =
+sigsauerp320.esp:0000EB | mod_SigSauerP320_Receiver_Agency | CriticalDamageMult |
+svt40.esp:00084C | mod_SVT40_Receiver_RED | CriticalDamageMult |
+tumba_gunner_collection.esp:0009C5 | Mod_Weapon_HuntingRifle_Scope_Ghillie | CriticalDamageMult | Better critical shot damage.
+dak1887.esp:00006E | 00Dakmod_1887_Lever_BigLoop | CriticalDamageMult | =
+dakbar.esp:000038 | 00Dakmod_BAR_Accessory_CarryHandleLuckyCharm | ActorValues=fallout4.esm:0002C8 | =
+d50ae.esp:00092C | mod_D50AE_Material_Damascus | OverrideProjectile Enchantments |
+sjogren.esp:000820 | mod_Sjogren_MSWP_Gold | OverrideProjectile Enchantments CritEffect |
+ak5c.esp:000967 | mod_Ak5C_Mag_Electric | Enchantments CritEffect | Electrically charged
+f4nvservicerifleredux.esp:0009CB | 01F4NV_mod_ServiceRifle_LowerReceiver_Survivalist | Enchantments | Chance to knock down or stagger enemies
+mp7a2.esp:00011C | mod_MP7A2_Receiver_LW | Enchantments ActorValues=fallout4.esm:097341 |
+mwmpapa5.esp:0000E1 | [Stock] Classic Straight-line Stock | Enchantments |
+mwmpapa5.esp:000123 | [Stock] FSS Close Quarters Stock | Enchantments |
+mwmpapa5.esp:0000DE | [Stock] FTAC Collapsible | Enchantments |
+wzxm4.esp:0000D8 | STOCKSASCombatStockDUPLICATE001 | Enchantments |
+wzxm4.esp:00029A | MASTERCRAFTWhiteRabbitBufferTubeDUPLICATE000 | Enchantments |
+wzxm4.esp:00011D | STOCKWireStockDUPLICATE001 | Enchantments |
+mk18.esp:0001D8 | mod_MK18_PistolGrip_Skeletonized | Enchantments |
+welrod.esp:000010 | mod_Welrod_Mag_Standard | Enchantments Keywords=fallout4.esm:SneakAttackBonusDamage |
