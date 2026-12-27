@@ -34,6 +34,7 @@ PIECES = [
     (SMALL[0], 9900, 800, 130, 0, 15), (SMALL[2], 10500, 940, 60, -8, 10), (SMALL[1], 12500, 600, 20, 5, 5), (SMALL[0], 14300, 710, 300, 10, 12),
     (SMALL[2], 15600, 800, 95, 0, 14), (SMALL[1], 17300, 520, 160, 6, 0), (SMALL[0], 19100, 620, 15, 0, 10)]
 BURIED = 110
+SHOWN = 75
 # Wrecks: all statics, so they neither explode nor move.
 TRUCK = 0x1241EA, (-303, -151, -8, 341, 160, 240)
 TRAILER = [(form, (-236, -152, 0, 784, 152, 293)) for form in (0x09F948, 0x0A8495, 0x0A8492)]
@@ -56,8 +57,8 @@ SURFACE = 48
 # On the ground: wreck, along the edge, outside it, turn against the edge, roll (90 on its side, 180 on its roof), nose down.
 ON_GROUND = [
     (COUPE[2], 2300, 480, 70, 0, 0), (SEDAN[1], 4400, 330, 15, 180, 0), (FRAME, 5100, 400, 120, 0, 0),
-    (TRAILER[0], 7000, 560, 12, 90, 0), (TRUCK, 7950, 480, -20, 0, 0), (PICKUP[1], 5950, 420, 160, 0, 0),
-    (BROKEN_BUS, 11900, 900, 35, 90, 0), (WAGON[0], 10900, 600, -60, 0, 0), (COUPE[0], 13000, 480, 100, 180, 0),
+    (TRAILER[0], 7000, 560, 12, -90, 0), (TRUCK, 7950, 480, -20, 0, 0), (PICKUP[1], 5950, 420, 160, 0, 0),
+    (BROKEN_BUS, 12000, 720, 35, -90, 0), (WAGON[0], 10900, 600, -60, 0, 0), (COUPE[0], 13000, 480, 100, 180, 0),
     (TRAILER[1], 15050, 480, 8, 0, 0), (VAN, 16100, 420, -35, 90, 0), (SEDAN[0], 16750, 480, 75, 0, 0),
     (FLATBED, 18100, 420, -12, 0, 0), (COUPE[1], 19700, 480, 140, 0, 0), (PICKUP[0], 12500, 1000, 20, 0, 55)]
 SUNK = 10
@@ -94,6 +95,8 @@ def place(land):
         z = float((ground - points[:, 2]).max()) - BURIED
         ends = [float((points[side, 2] + z - ground[side]).min()) for side in (slice(0, 4), slice(8, 12))]
         z -= max(0.0, max(ends) - 20)
+        if box in [b for _, b in SMALL]:        # its box reaches down to the hanging rebar, and only the concrete on top should show
+            z = float(ground.mean()) + SHOWN - box[5]
         layout.append((form, x, y, z, *angles(m)))
         corners.append(points + (x, y, z))
         turns.append(m)

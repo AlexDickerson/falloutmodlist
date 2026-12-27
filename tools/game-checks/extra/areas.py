@@ -19,7 +19,7 @@ CLEAR = "Fallout4.esm", "02B52A"
 # land hides them least. The same places as tools/areas/before.json, which shows them without the plugin.
 VIEWS = {"road": (-72474, 84489, 7530, 144, False), "hill": (-90612, 89716, 9110, 140, False),
          "above-street": (-80768, 88175, 9150, 143, True), "above-hill": (-90612, 89716, 10500, 140, True)}
-LEXINGTON = {"lexington-north": (-36000, 46200, 3214, 345, False),
+LEXINGTON = {"lexington-north": (-36190, 46500, 3214, 345, False),
              "lexington-east": (-24200, 41000, 2838, 90, False),
              "lexington-west": (-42600, 40000, 3919, 280, False),
              "lexington-above": (-33000, 40500, 4626, 20, True),
@@ -29,7 +29,7 @@ LEXINGTON = {"lexington-north": (-36000, 46200, 3214, 345, False),
              "lexington-north-east": (-26500, 44800, 3031, 30, False),
              "lexington-wrecks-coupe": (-40134, 46305, 3349, 310, False),
              "lexington-wrecks-trailer": (-35524, 47225, 3233, 310, False),
-             "lexington-wrecks-bus": (-30745, 47301, 3306, 350, False),
+             "lexington-wrecks-bus": (-30300, 47300, 3350, 327, False),
              "lexington-wrecks-van": (-28298, 46019, 3001, 80, False),
              "lexington-wrecks-flatbed": (-26805, 45073, 3013, 80, False),
              "lexington-center": (-33000, 42500, 3155, 355, False)}
