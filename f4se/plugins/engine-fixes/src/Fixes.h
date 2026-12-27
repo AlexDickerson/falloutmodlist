@@ -26,6 +26,7 @@ namespace Fixes
 	bool OutlineHighlight();
 	bool GreetingDistance();
 	bool PipboyMusicStations();
+	bool StationsOnAir();
 
 	// After a saved game has loaded.
 	void LeavePipboyMusic();

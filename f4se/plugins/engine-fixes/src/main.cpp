@@ -35,6 +35,7 @@ namespace
 		Fix{ "bCraftingHighlight", "only outlines at armor and robot workbenches", Fixes::OutlineHighlight },
 		Fix{ "bGreetings", "greeting distance", Fixes::GreetingDistance },
 		Fix{ "bPipboyMusic", "all four music stations found", Fixes::PipboyMusicStations },
+		Fix{ "bStationsOnAir", "radio stations broadcast without the main quest", Fixes::StationsOnAir },
 	};
 
 	void Apply(std::span<const Fix> a_fixes)

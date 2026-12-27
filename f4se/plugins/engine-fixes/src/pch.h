@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstring>
+#include <format>
 #include <limits>
 #include <span>
 #include <string>
