@@ -165,6 +165,7 @@ for l in db['MISC']:
     if any(p.fullmatch(x) for _,_,p,_ in norm.BRANDS): label=True
     LOOSE[l]=n if label or n.lower().startswith(x.lower()) else x+' '+n
 def tidy(n):   # a name must never start with a bracket (FallUI reads it as an icon tag), and none keeps a square one
+    n=re.sub(r'^Receiver: (?=.*Receiver$)','',n)    # "Receiver: Ricardo Receiver" says it twice
     n=re.sub(r'^\[Weapon\]\s*','',n);n=re.sub(r'^[(\[]([^)\]]*)[)\]]\s*',r'\1 ',n)
     n=re.sub(r': \[(\w+)\] (.+)$',r': \2 (\1)',n);n=re.sub(r'\[([^\]]*)\]',r'(\1)',n)
     n=n.translate(str.maketrans('РХх','PXx'))
