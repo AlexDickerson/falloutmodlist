@@ -27,7 +27,7 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 
 Opening a container, a companion's things, a pocket or a vendor shows this page in place of the game's screen (`src/Transfer.cpp`, `transfer.js`). Yours is on the left, theirs on the right, the chosen item in the middle, compared with what you have equipped.
 
-- **E** moves the item, and asks how many of a stack. Shift takes one, Ctrl all. **T** equips, **R** takes everything of the tab that is open, **G** stores everything of which the container already has some, **F** searches, **S** or a click on a column sorts, **Tab** goes to the other side.
+- **A click** or **E** moves the item, and asks how many of a stack. Shift takes one, Ctrl all. **T** equips, **R** takes everything of the tab that is open, **G** stores everything of which the container already has some, **F** searches, **S** or a click on a column sorts, **Q** goes to the other side. **Tab** or Escape closes.
 - **With a vendor**, E puts the item into the trade or takes it back, **R** closes the trade and **X** clears it. The page doesn't let you spend caps you don't have. It asks before you accept less than your things are worth because the vendor is short, or leave with an open trade.
 - The game's menu stays open behind the page, unseen, and moves the items with its own functions. So theft, weight limits, quest items and prices are the game's.
 - PrismaUI closes the vendor menu when a page gets the keyboard. For half a second the menu ignores that message.
