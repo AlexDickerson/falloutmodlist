@@ -60,6 +60,9 @@ namespace Bench
 		// All of these are ExamineMenu or derive from it, with the same lists and functions.
 		constexpr std::array MENUS{ "ExamineMenu", "PowerArmorModMenu", "RobotModMenu", "CookingMenu" };
 
+		bool              openStanding{ false };  // bOpenStanding: a bench opens without the player sitting down to it
+		std::atomic<bool> standing{ false };      // the menu that is open was opened that way
+
 		PRISMA_UI_API::IVPrismaUI11* prisma{ nullptr };
 		PrismaView                   view{ 0 };
 		bool                         pageReady{ false };
@@ -392,6 +395,45 @@ namespace Bench
 				out.erase(0, end + 2);
 			}
 			return out;
+		}
+
+		// ---- opening without sitting down
+		// The game's furniture step opens the menu as the player starts to sit down, and leaving then takes as long as
+		// getting up. The menu itself asks nothing about that, so this opens it at once. A menu opened like this has to
+		// be closed by message: the game only acts on queueHide while the player sits.
+		void CloseMenu(RE::ExamineMenu& a_menu)
+		{
+			if (standing) {
+				RE::UIMessageQueue::GetSingleton()->AddMessage(current.load(), RE::UI_MESSAGE_TYPE::kHide);
+			} else {
+				a_menu.queueHide = true;
+			}
+		}
+
+		// Stations whose page was tried standing. Power armor and robot stations hold what they work on, so they stay.
+		bool Stands(const RE::TESFurniture& a_bench)
+		{
+			using Type = RE::WorkbenchData::Type;
+			const auto type = a_bench.wbData.type;
+			return type == Type::kWeapons   ? enabled.contains(Station::kWeapon) :
+			       type == Type::kArmor     ? enabled.contains(Station::kArmor) :
+			       type == Type::kCreateObject || type == Type::kAlchemy ? enabled.contains(Station::kRecipes) :
+			                                                             false;
+		}
+
+		bool (*activate)(RE::TESFurniture*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::TESBoundObject*, std::int32_t){ nullptr };
+		bool Activate(RE::TESFurniture* a_this, RE::TESObjectREFR* a_bench, RE::TESObjectREFR* a_actor, RE::TESBoundObject* a_object, std::int32_t a_count)
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			// Only when our page will be there: the game's own menu could not be left standing.
+			if (player && a_actor == player && a_bench && !open && Stands(*a_this) && !player->IsInCombat() && SitState() == 0 &&
+				pageReady && prisma->IsValid(view) && !prisma->IsAnyPanelVisible(view)) {
+				REX::INFO("bench: opening {:08X} standing", a_bench->GetFormID());
+				standing = true;
+				RE::UIUtils::ShowCraftingMenu(a_bench);
+				return true;
+			}
+			return activate(a_this, a_bench, a_actor, a_object, a_count);
 		}
 
 		void FillMods(RE::ExamineMenu& a_menu);
@@ -875,7 +917,7 @@ namespace Bench
 				menu->GetRefCount() - 1, SitState(), REX::W32::GetCurrentThreadId());
 			watched = menu.get();
 			report = REPORT_AFTER;
-			menu->queueHide = true;
+			CloseMenu(*menu);
 		}
 
 		void Report()
@@ -932,6 +974,12 @@ namespace Bench
 				return;
 			}
 			if (what == "own") {
+				// Standing there would be no way out of the game's menu, so this leaves instead.
+				if (standing) {
+					quiet = 0;
+					closing = CLOSE_WAIT;
+					return;
+				}
 				Hide();
 				return;
 			}
@@ -1008,6 +1056,9 @@ namespace Bench
 			if (!menu->initialized || !list.IsArray() || (name != MENUS[0] && list.GetArraySize() == 0)) {
 				if (--tries == 0) {
 					REX::WARN("bench: {} didn't get ready, so it stays", name);
+					if (standing) {
+						CloseMenu(*menu);
+					}
 				}
 				return;
 			}
@@ -1015,12 +1066,18 @@ namespace Bench
 			station = StationOf(*menu);
 			if (!enabled.contains(station) || !pageReady || !prisma->IsValid(view) || prisma->IsAnyPanelVisible(view)) {
 				REX::INFO("bench: the game's own {} stays", name);
+				if (standing) {
+					CloseMenu(*menu);
+				}
 				return;
 			}
 			prisma->Show(view);
 			if (!prisma->Focus(view, false)) {
 				REX::ERROR("bench: PrismaUI did not give the page the keyboard and mouse");
 				prisma->Hide(view);
+				if (standing) {
+					CloseMenu(*menu);
+				}
 				return;
 			}
 			prisma->SuppressVanillaMenu(current.load(), true);
@@ -1071,6 +1128,11 @@ namespace Bench
 		prisma->Hide(view);
 		REL::Relocation<std::uintptr_t> vtable{ RE::ExamineMenu::VTABLE[0] };
 		destroy = reinterpret_cast<decltype(destroy)>(vtable.write_vfunc(0x0, Destroy));
+		openStanding = REX::W32::GetPrivateProfileIntA("Workbench", "bOpenStanding", 0, INI_FILE) != 0;
+		if (openStanding) {
+			REL::Relocation<std::uintptr_t> furniture{ RE::TESFurniture::VTABLE[0] };
+			activate = reinterpret_cast<decltype(activate)>(furniture.write_vfunc(0x40, Activate));
+		}
 		LoadMisfits();
 		GameGun::Install();
 	}
@@ -1106,6 +1168,7 @@ namespace Bench
 			tries = MAX_TRIES;
 		} else {
 			tries = 0;
+			standing = false;
 			F4SE::GetTaskInterface()->AddTask(Hide);
 		}
 	}
