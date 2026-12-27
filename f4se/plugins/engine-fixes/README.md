@@ -1,6 +1,6 @@
 # Engine Fixes
 
-Small changes to the game that fit in no other plugin. Each has its own switch, so a problem with one doesn't cost the others. They replace closed source mods, which have to be off.
+Small changes to the game that fit in no other plugin. Each has its own switch, so a problem with one doesn't cost the others. Most replace closed source mods, which have to be off.
 
 | Switch | Does | Instead of |
 | --- | --- | --- |
@@ -17,6 +17,7 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bInteriorFog` | No fog in interiors, those of mods included | No Interior Fog |
 | `bCreationClub` | No Creation Club entry in the main menu | CCCleaner |
 | `bMessageOfTheDay` | No message of the day in the main menu | CCCleaner |
+| `bWetMaterialCrash` | The game no longer damages its memory for a material with wet screen space reflections and no environment map | A bug of the game, no mod |
 
 All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game. `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet. `[View]` has `iGun`, the field of view of the gun.
 

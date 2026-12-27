@@ -24,6 +24,7 @@ namespace
 		Fix{ "bGreetings", "people greet only those who face them", Fixes::Greetings },
 		Fix{ "bReloadAndView", "the view stays during a reload", Fixes::ReloadAndView },
 		Fix{ "bCompanionCarryWeight", "real carry weight of companions", Fixes::CompanionCarryWeight },
+		Fix{ "bWetMaterialCrash", "no crash from wet reflections without an environment map", Fixes::WetMaterialCrash },
 		Fix{ "bGunView", "the gun has its own field of view", Fixes::GunView },
 	};
 
@@ -71,7 +72,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 512 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 1024 });
 
 	Apply(AT_LOAD);
 	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);

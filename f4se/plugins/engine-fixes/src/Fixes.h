@@ -16,6 +16,7 @@ namespace Fixes
 	bool Greetings();
 	bool ReloadAndView();
 	bool CompanionCarryWeight();
+	bool WetMaterialCrash();
 	bool GunView();
 
 	// When the game has loaded its plugins.
