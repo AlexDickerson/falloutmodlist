@@ -3,6 +3,8 @@
 #include "Fixes.h"
 #include "Patch.h"
 
+#include <GameThread.h>
+
 namespace
 {
 	struct Station
@@ -83,7 +85,7 @@ namespace
 	}
 
 	// A new game comes through a loading screen. The one of a saved game can close before the quests are as they were saved,
-	// so that has a call of its own.
+	// so that has a function of its own below.
 	class LoadedSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
@@ -168,9 +170,17 @@ bool Fixes::StationsOnAir()
 	return true;
 }
 
+// Seen in the game: a quest started right at this moment doesn't run in the end. So it looks again for half a minute, and
+// starts only what still doesn't run.
 void Fixes::KeepStationsOnAir()
 {
-	if (broadcasting) {
-		StartBroadcasts();
+	if (!broadcasting) {
+		return;
 	}
+	std::thread([] {
+		for (int look = 0; look < 10; ++look) {
+			std::this_thread::sleep_for(3s);
+			GameThread::AddTask("stations after a load", StartBroadcasts);
+		}
+	}).detach();
 }
