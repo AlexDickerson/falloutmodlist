@@ -26,7 +26,7 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 
 - **Stray hits:** the limits are the game settings `iFriendHitCombatAllowed` (3) and `iFriendHitNonCombatAllowed` (0). So outside a fight, one hit still makes an enemy.
 - **Silent player:** the line gets the path of a voice file that doesn't exist, which the game handles like a mod without voices.
-- **Scope zoom:** the game takes as many degrees off the gun's field of view as off the room's. The plugin replaces the function that gives the gun's, so it narrows by the same factor instead. `iZoomedGun` under `[View]` is how much of the zoom the gun takes, in percent.
+- **Scope zoom:** the game takes as many degrees off the gun's field of view as off the room's. The plugin replaces the function that gives the gun's, so it narrows by the same factor instead. `iZoomedGun` under `[View]` is how much of a scope's zoom the gun takes, in percent. Sights up to 1.5x take all of it, scopes from 4x on take `iZoomedGun`, with a smooth change between.
 - **Carry weight:** FallUI keeps its number where the game can't reach it, so the plugin writes over the text each time FallUI has drawn it.
 
 ## Credit

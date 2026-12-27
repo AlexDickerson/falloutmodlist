@@ -10,7 +10,12 @@
 
 namespace
 {
-	float share{ 1.0f };  // how much of the zoom the gun takes: 1 enlarges it as much as the room, 0 not at all
+	float share{ 0.6f };  // how much of a scope's zoom the gun takes: 1 enlarges it as much as the room, 0 not at all
+
+	// Sights below the first zoom take all of it, scopes from the second on take `share`. In between it changes
+	// smoothly, so nothing jumps while the view zooms in or out.
+	constexpr float SIGHT_ZOOM{ 1.5f };
+	constexpr float SCOPE_ZOOM{ 4.0f };
 
 	float Value(const RE::PlayerCamera* a_camera, std::ptrdiff_t a_offset)
 	{
@@ -35,7 +40,9 @@ namespace
 		if (zoom >= 0.0f || room + zoom <= 0.0f || room <= 0.0f) {
 			return gun + animation + zoom;
 		}
-		const auto factor = std::pow(HalfTangent(room + zoom) / HalfTangent(room), share);
+		const auto narrowed = HalfTangent(room + zoom) / HalfTangent(room);  // one over the zoom
+		const auto scope = std::clamp(std::log(1.0f / (narrowed * SIGHT_ZOOM)) / std::log(SCOPE_ZOOM / SIGHT_ZOOM), 0.0f, 1.0f);
+		const auto factor = std::pow(narrowed, 1.0f + scope * (share - 1.0f));
 		return std::atan(HalfTangent(gun) * factor) * 360.0f / std::numbers::pi_v<float> + animation;
 	}
 }
@@ -52,7 +59,7 @@ bool Fixes::ScopeZoom()
 									0xF3, 0x0F, 0x58, 0xC1 })) {
 		return false;
 	}
-	share = static_cast<float>(std::clamp(Settings::Read("View", "iZoomedGun", 100), 0, 100)) / 100.0f;
+	share = static_cast<float>(std::clamp(Settings::Read("View", "iZoomedGun", 60), 0, 100)) / 100.0f;
 	REL::GetTrampoline().write_jmp<5>(getter, GunFieldOfView);
 	return true;
 }
