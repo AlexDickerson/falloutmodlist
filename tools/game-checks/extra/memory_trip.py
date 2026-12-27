@@ -66,8 +66,9 @@ def until(game, there, what, seconds=120):
 
 def enter(game):
     call(game, "Enter", MEMORY)
-    fat_man = game.form(*FAT_MAN)
-    return until(game, lambda s: s["gun"] is None and game.number(f"player.getitemcount {fat_man}") == 1, "Entering the memory")
+    fat_man, rifle = game.form(*FAT_MAN), game.form(*M4)
+    return until(game, lambda s: game.number(f"player.getitemcount {fat_man}") == 1 and not game.number(f"player.getitemcount {rifle}"),
+                 "Entering the memory")
 
 
 def home(game, function="Finish"):
@@ -84,7 +85,8 @@ def prepare(game):
     call(game, "Leave")     # a check that failed in this game can have left a memory open. Without one this does nothing
     game.slots.sleep(10)
     until(game, lambda s: True, "Leaving an open memory")
-    game.run("player.removeallitems", "!wait 1", f"player.additem {game.form(*FAT_MAN)} 1", "player.modav strength 3", "!wait 1",
+    # A gun that is taken away while in hand stays there, empty, and would be saved into the memory
+    game.run(f"player.unequipitem {game.form(*M4)}", "!wait 2", "player.removeallitems", "!wait 1", f"player.additem {game.form(*FAT_MAN)} 1", "player.modav strength 3", "!wait 1",
              f"save {MEMORY}", "!wait 6", "player.modav strength -3")
     for end in (".fos", ".f4se"):
         made = game.saves() / f"{MEMORY}{end}"
