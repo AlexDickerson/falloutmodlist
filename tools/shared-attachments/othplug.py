@@ -68,7 +68,7 @@ def muzzles(c):
 def silenced(k): return any(q[1][0]==4 and pid(q[1])==31 and kw(key(q[0],struct.unpack_from('<I',q[1],12)[0]))=='HasSilencer' for q in props(k))
 # When aiming, the game takes as many degrees off the field of view of the hands as off that of the world. With the list's 110 and 80 degrees nothing
 # is left at about 5.3x, and beyond that the gun and the scope are drawn upside down (seen in the game at 8x and 10x). At 4x a scope still fits the screen.
-ZMAX=4.
+ZMAX=99.      # no cap: the zoom hook (Engine Fixes) keeps high zooms upright
 def build():
     OUT['OMOD'].clear();OUT['COBJ'].clear();LIST.clear()
     for g in SIGHT:
