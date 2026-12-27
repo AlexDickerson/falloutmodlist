@@ -15,6 +15,7 @@
   var onlyReady = false, finding = false, find = "";
   var wantFitted = false; // after another slot or gun, start at the part that is on it
   var wantList = -1;      // the slot whose parts to list as soon as the game has them
+  var places = {}, placesOf; // where each slot's part showed last, for the gun it was. A part being tried has no place of its own.
   var later = 0, refused = 0;
 
   function call(text) {
@@ -219,11 +220,17 @@
   function layout() {
     var box = $("#spots");
     if (!box || !data || !data.now) return;
+    if (placesOf !== data.gun) { placesOf = data.gun; places = {}; }
     var rem = parseFloat(getComputedStyle(document.documentElement).fontSize), frame = $("#bench").getBoundingClientRect();
     var geo = Models.spots("bench"), width = inMods ? 61.5 * rem : frame.width, middle = 22.1 * rem;
     var nodes = data.slots.map(function (s, i) {
       var path = s.part || s.spare || (/receiver/i.test(s.name) && data.now.models[0]), r = geo && path && geo.parts[path];
-      var node = { i: i, slot: s, rect: r && { left: geo.x - frame.left + r[0] * geo.size, top: geo.y - frame.top + r[1] * geo.size, right: geo.x - frame.left + r[2] * geo.size, bottom: geo.y - frame.top + r[3] * geo.size } };
+      if (r) places[s.name] = r;
+      else if (geo) r = places[s.name];
+      var across = function (u) { return geo.x - frame.left + u * geo.size; }, down = function (v) { return geo.y - frame.top + v * geo.size; };
+      var node = { i: i, slot: s, rect: r && { left: across(r[0]), top: down(r[1]), right: across(r[2]), bottom: down(r[3]) } };
+      // The line ends on the part's own outline, above or below it.
+      if (r) node.ends = [{ x: across(r[4]), y: down(r[5]) }, { x: across(r[6]), y: down(r[7]) }];
       node.x = node.rect ? (node.rect.left + node.rect.right) / 2 : width * (i + .5) / data.slots.length;
       // What has no place on the gun goes below it.
       node.high = node.rect ? (node.rect.top + node.rect.bottom) / 2 - middle : 1e4;
@@ -245,7 +252,7 @@
         var on = n.i === data.slot ? " on" : "", empty = !n.slot.part && n.slot.spare !== undefined && (!n.slot.now || /^(\[[^\]]*\]\s*)?(no|none)\b/i.test(n.slot.now));
         boxes += '<button class="node' + on + (empty ? " empty" : "") + '" data-node="' + n.i + '" style="left:' + n.left + "px;top:" + top + "px;width:" + wide + 'px"><i>' + esc(slotName(n.slot.name)) + "</i><span>" + esc(n.slot.now ? short(n.slot.now) : "Empty") + "</span></button>";
         if (!n.rect) return;
-        var x = (n.rect.left + n.rect.right) / 2, y = below ? n.rect.bottom : n.rect.top;
+        var x = Math.min(n.ends[below].x, width), y = n.ends[below].y;
         lines += '<g class="' + on + '" data-line="' + n.i + '"><line x1="' + x + '" y1="' + y + '" x2="' + (n.left + wide / 2) + '" y2="' + (below ? top : top + high) + '"/><circle cx="' + x + '" cy="' + y + '" r="' + .3 * rem + '"/></g>';
         hits.push({ i: n.i, on: on, rect: n.rect, area: (n.rect.right - n.rect.left) * (n.rect.bottom - n.rect.top) });
       });

@@ -100,6 +100,8 @@ window.Models = (function () {
     var m = JSON.parse(json);
     sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across, at: m.at };
     if (host.open()) drawModels();
+    // In the game the first answer can come before the page is laid out, and the screen's own marks would be missing.
+    if (host.placed) [100, 500, 1500].forEach(function (wait) { setTimeout(function () { if (host.open()) { host.placed(); keepDrawing(); } }, wait); });
   };
 
   function hideModels() {

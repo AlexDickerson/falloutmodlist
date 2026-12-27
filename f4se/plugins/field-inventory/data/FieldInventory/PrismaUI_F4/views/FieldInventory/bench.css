@@ -17,7 +17,7 @@
 .gunstats{position:absolute;left:0;bottom:0;width:61.5rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.2rem .6rem}
 .gunstats b{flex:0 0 3.4rem;white-space:nowrap;overflow:hidden}.gunstats i{flex-basis:2.8rem}.gunstats .long b{flex:0 0 9.6rem;text-overflow:ellipsis}
 .gunstats span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gunlist{position:absolute;right:0;top:4.6rem;bottom:0;width:26.5rem}.gunlist #mods{flex:1;min-height:0}.gunlist #needs{flex:none;max-height:17rem}
+.gunlist{position:absolute;right:0;top:4.6rem;bottom:0;width:26.5rem;display:flex;flex-direction:column;gap:1rem}.gunlist #mods{flex:1;min-height:0}.gunlist #needs{flex:none;max-height:17rem;min-height:0;overflow:hidden}
 .slotline{position:relative;display:grid;grid-template-columns:7.6rem 1fr;gap:.5rem;width:100%;padding:.3rem .7rem;font-size:1.2rem}
 .slotline i{font-style:normal;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slotline.on{background:rgba(var(--g),.17);box-shadow:inset .16rem 0 0 rgb(var(--g))}

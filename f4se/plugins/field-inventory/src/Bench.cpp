@@ -70,8 +70,10 @@ namespace Bench
 			std::uint16_t point{ 0xFFFF };
 			std::string   spare;
 		};
-		std::vector<Slot> gunSlots;
-		std::string       surveyed;  // the gun and slot names that they belong to
+		std::map<std::string, Slot> gunSlots;  // by the slot's name
+		std::string                 surveyed;  // the gun and slot names that they belong to
+		// The weapon menu moves a slot elsewhere in its list when it is chosen. The page keeps this order.
+		std::vector<std::string> slotOrder;
 
 		Scaleform::Ptr<RE::ExamineMenu> Menu()
 		{
@@ -363,26 +365,75 @@ namespace Bench
 
 		void FillMods(RE::ExamineMenu& a_menu);
 
+		std::vector<std::string> SlotNames(const RE::ExamineMenu& a_menu)
+		{
+			const auto               entries = Member(Member(a_menu.menuObj, "ModSlotListObject"), "entryList");
+			std::vector<std::string> out;
+			for (std::uint32_t i = 0; entries.IsArray() && i < entries.GetArraySize(); ++i) {
+				Value entry;
+				entries.GetElement(i, &entry);
+				out.emplace_back(Text(entry, "slotName"));
+			}
+			return out;
+		}
+
+		std::string ChosenSlot(const RE::ExamineMenu& a_menu)
+		{
+			const auto names = SlotNames(a_menu);
+			const auto index = Selected(Member(a_menu.menuObj, "ModSlotListObject"));
+			return index >= 0 && index < static_cast<int>(names.size()) ? names[index] : std::string{};
+		}
+
+		// Chooses a slot by name and lists its parts, again if that moved it.
+		bool ToSlot(RE::ExamineMenu& a_menu, const std::string& a_name)
+		{
+			for (int tries = 0; tries < 3; ++tries) {
+				const auto names = SlotNames(a_menu);
+				const auto found = std::ranges::find(names, a_name);
+				if (found == names.end() || !Select(a_menu, "ModSlotListObject", static_cast<int>(found - names.begin()))) {
+					return false;
+				}
+				FillMods(a_menu);
+				if (ChosenSlot(a_menu) == a_name) {
+					return true;
+				}
+			}
+			REX::WARN("bench: the slot {} doesn't stay chosen", a_name);
+			return false;
+		}
+
+		// Keeps the page's order: slots that stay keep their place, new ones go to the end.
+		void OrderSlots(const RE::ExamineMenu& a_menu)
+		{
+			const auto names = SlotNames(a_menu);
+			std::erase_if(slotOrder, [&](const std::string& a_name) { return !std::ranges::contains(names, a_name); });
+			for (const auto& name : names) {
+				if (!std::ranges::contains(slotOrder, name)) {
+					slotOrder.push_back(name);
+				}
+			}
+		}
+
 		// The game says which parts fit only for the chosen slot, so the page's picture of the gun needs one look at
 		// each slot. Only when the gun or its slots change.
 		void Survey(RE::ExamineMenu& a_menu)
 		{
-			const auto slots = Member(a_menu.menuObj, "ModSlotListObject");
-			const auto entries = Member(slots, "entryList");
-			auto       now = std::format("{}", Selected(Member(a_menu.menuObj, "InventoryListObject")));
-			for (std::uint32_t i = 0; entries.IsArray() && i < entries.GetArraySize(); ++i) {
-				Value entry;
-				entries.GetElement(i, &entry);
-				now += "|" + std::string{ Text(entry, "slotName") };
+			auto names = SlotNames(a_menu);
+			std::ranges::sort(names);
+			auto now = std::format("{}", Selected(Member(a_menu.menuObj, "InventoryListObject")));
+			for (const auto& name : names) {
+				now += "|" + name;
 			}
 			if (now == surveyed || a_menu.queueItemHighlight) {
 				return;
 			}
 			surveyed = std::move(now);
 			gunSlots.clear();
-			const auto chosen = Selected(slots);
-			for (std::uint32_t i = 0; entries.IsArray() && i < entries.GetArraySize() && Select(a_menu, "ModSlotListObject", static_cast<int>(i)); ++i) {
-				FillMods(a_menu);
+			const auto chosen = ChosenSlot(a_menu);
+			for (const auto& name : names) {
+				if (!ToSlot(a_menu, name)) {
+					continue;
+				}
 				Slot slot;
 				for (std::uint32_t j = 0; j < a_menu.modChoiceArray.size() && slot.spare.empty(); ++j) {
 					if (const auto mod = a_menu.modChoiceArray[j].mod) {
@@ -391,11 +442,9 @@ namespace Bench
 						slot.spare = file ? file : "";
 					}
 				}
-				gunSlots.push_back(std::move(slot));
+				gunSlots.emplace(name, std::move(slot));
 			}
-			if (Select(a_menu, "ModSlotListObject", std::max(chosen, 0))) {
-				FillMods(a_menu);
-			}
+			ToSlot(a_menu, chosen);
 		}
 
 		// The model of the part that is in each slot, by attach point.
@@ -522,15 +571,29 @@ namespace Bench
 					core = Core(*menu);
 				}
 			}
-			const auto slotList = Each(Member(slots, "entryList"), [&](const Value& a_slot, std::uint32_t a_index) {
-				std::string where;
-				if (station == Station::kWeapon && a_index < gunSlots.size()) {
-					const auto& slot = gunSlots[a_index];
-					const auto  part = fitted.find(slot.point);
-					where = std::format(",\"part\":{},\"spare\":{}", JsonText(part != fitted.end() ? part->second : std::string{}), JsonText(part != fitted.end() ? std::string{} : slot.spare));
-				}
-				return std::format("\"name\":{},\"now\":{},\"count\":{}{}", JsonText(Text(a_slot, "slotName")), JsonText(Text(a_slot, "text")), a_index < counts.size() ? counts[a_index] : 0, where);
+			auto       slotList = Each(Member(slots, "entryList"), [&](const Value& a_slot, std::uint32_t a_index) {
+				return std::format("\"name\":{},\"now\":{},\"count\":{}", JsonText(Text(a_slot, "slotName")), JsonText(Text(a_slot, "text")), a_index < counts.size() ? counts[a_index] : 0);
 			});
+			int slotAt = Selected(slots);
+			if (station == Station::kWeapon) {
+				OrderSlots(*menu);
+				const auto entries = Member(slots, "entryList");
+				const auto names = SlotNames(*menu);
+				slotList.clear();
+				for (const auto& name : slotOrder) {
+					const auto found = std::ranges::find(names, name);
+					Value      entry;
+					entries.GetElement(static_cast<std::uint32_t>(found - names.begin()), &entry);
+					std::string where;
+					if (const auto slot = gunSlots.find(name); slot != gunSlots.end()) {
+						const auto part = fitted.find(slot->second.point);
+						where = std::format(",\"part\":{},\"spare\":{}", JsonText(part != fitted.end() ? part->second : std::string{}), JsonText(part != fitted.end() ? std::string{} : slot->second.spare));
+					}
+					slotList += std::format("{}{{\"name\":{},\"now\":{},\"count\":0{}}}", slotList.empty() ? "" : ",", JsonText(name), JsonText(Text(entry, "text")), where);
+				}
+				const auto chosen = std::ranges::find(slotOrder, ChosenSlot(*menu));
+				slotAt = chosen != slotOrder.end() ? static_cast<int>(chosen - slotOrder.begin()) : -1;
+			}
 			const auto needs = Each(Member(Member(root, "RequirementsListObject"), "entryList"), [](const Value& a_need, std::uint32_t) {
 				const auto name = Text(a_need, "name");
 				return std::format("\"name\":{},\"have\":{:g},\"need\":{:g}", JsonText(name.empty() ? Text(a_need, "text") : name), Number(a_need, "accountedFor"), Number(a_need, "requiredCount"));
@@ -545,7 +608,7 @@ namespace Bench
 				"{{\"station\":\"{}\",\"title\":{},\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}],\"figure\":{},\"effects\":{{{}}},\"card\":[{}],\"repair\":[{}],\"core\":{}}}",
 				ABOUT[static_cast<std::size_t>(station)].name, JsonText(Title(*menu)),
 				color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21), gunList, Selected(guns),
-				gun.empty() ? "null" : "{" + gun + "}", changed.empty() ? "null" : "{" + changed + "}", slotList, Selected(slots), modList, Selected(mods), needs,
+				gun.empty() ? "null" : "{" + gun + "}", changed.empty() ? "null" : "{" + changed + "}", slotList, slotAt, modList, Selected(mods), needs,
 				figure.empty() ? "null" : "{" + figure + "}", effects, station == Station::kRobot ? GameCard(*menu) : "", repair, core);
 			if (static std::string last; last != json) {
 				REX::INFO("bench: sent {}", json);
@@ -558,6 +621,7 @@ namespace Bench
 		{
 			listing = false;
 			surveyed.clear();
+			slotOrder.clear();
 			if (!std::exchange(open, false)) {
 				return;
 			}
@@ -700,6 +764,10 @@ namespace Bench
 			}
 			if (what == "gun") {
 				ToGun(*menu, index);
+			} else if (what == "slot" && station == Station::kWeapon) {
+				if (index >= 0 && index < static_cast<int>(slotOrder.size())) {
+					ToSlot(*menu, slotOrder[index]);
+				}
 			} else if (what == "slot" && Select(*menu, "ModSlotListObject", index)) {
 				FillMods(*menu);
 			} else if (what == "mod" && Select(*menu, "ModListObject", index)) {

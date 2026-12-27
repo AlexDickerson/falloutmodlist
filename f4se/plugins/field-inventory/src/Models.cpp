@@ -426,7 +426,8 @@ namespace Models
 		if (const auto frame = spots ? Parts::Framed(parts) : std::nullopt) {
 			const auto add = [&](const std::string& a_file, const std::optional<Parts::Rect>& a_rect) {
 				if (a_rect) {
-					at += std::format("{}{}:[{:.4f},{:.4f},{:.4f},{:.4f}]", at.empty() ? "" : ",", JsonText(a_file), a_rect->left, a_rect->top, a_rect->right, a_rect->bottom);
+					at += std::format("{}{}:[{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f}]", at.empty() ? "" : ",", JsonText(a_file), a_rect->left, a_rect->top, a_rect->right, a_rect->bottom,
+						a_rect->high[0], a_rect->high[1], a_rect->low[0], a_rect->low[1]);
 				}
 			};
 			const auto placed = Parts::Assemble(parts);
@@ -443,7 +444,9 @@ namespace Models
 				with.push_back(*other);
 				// Without a place of its own it shows nowhere.
 				if (const auto where = Parts::Assemble(with).back()) {
-					add(file, Parts::OnScreen(*frame, *other, Parts::Start(*other, where)));
+					// An empty place: where the part would plug in, not the middle of one that could go there.
+					const auto spot = Parts::Seen(*frame, Parts::Start(*other, where).move);
+					add(file, Parts::Rect{ spot[0] - 0.02f, spot[1] - 0.02f, spot[0] + 0.02f, spot[1] + 0.02f, spot, spot });
 				}
 			}
 		}
