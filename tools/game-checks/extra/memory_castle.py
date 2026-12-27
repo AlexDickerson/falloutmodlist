@@ -61,8 +61,10 @@ def picture(game, path):
     """What the player sees at the start, for a person to judge. A picture that can't be taken doesn't stop the save."""
     try:
         from pictures import take
-        started = game.slots.own_folder(game.slots.slot(game.claim, game.copy)) / "started.json"
-        take(json.loads(started.read_text(encoding="utf-8"))["pid"]).save(path)
+        slot = str(game.slots.slot(game.claim, game.copy))
+        with game.slots.state() as (state, _):
+            pid = state["games"][slot]["process"][0]
+        take(pid).save(path)
         return str(path)
     except Exception as error:
         return f"none: {error}"
