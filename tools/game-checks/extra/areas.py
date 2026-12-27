@@ -22,7 +22,7 @@ VIEWS = {"road": (-72474, 84489, 7530, 144, False), "hill": (-90612, 89716, 9110
 # Open ground 300 units inside the edge, facing out. A bush or a rock can still be in the way, so there are three.
 WAYS_OUT = (-91441, 97205, 7830, 349), (-80457, 81296, 7235, 188), (-96200, 92250, 7850, 270)
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
-swap = {"steps": 3, "door": True}
+swap = {"steps": 3, "door": True, "god": None}
 
 
 @contextlib.contextmanager
@@ -94,7 +94,10 @@ def go(game, cell):
     if len(said(game, "travel map opened")) > len(said(game, "travel map closed")):
         key(game, ESCAPE)       # an earlier check stopped halfway
     since = length(game)
-    game.run("tgm", f"coc {cell}")
+    if swap["god"] != game.claim:       # it's a switch, so a second time would turn it off again
+        swap["god"] = game.claim
+        game.run("tgm")
+    game.run(f"coc {cell}")
     if not wait_for(game, r"the player is in Sanctuary", since, 90):
         raise CantTell(f"the player didn't get to {cell}, or the plugin didn't notice")
     game.run("!wait 4", f"fw {game.form(*CLEAR)}", "set gamehour to 12", "!wait 2")
@@ -130,8 +133,9 @@ def view(game, kit):
         for name, (*place, floating) in VIEWS.items():
             stand(game, place, floating)
             picture(game, name)
-            if floating:
-                game.run("tcl")
+            if floating:        # down first, or the fall kills the player
+                x, y, z, _ = VIEWS["hill"][:4]
+                game.run(f"player.setpos x {x}", f"player.setpos y {y}", f"player.setpos z {z}", "tcl", "!wait 2")
     finally:
         game.run("tm")
     found = said(game, r"(\d+) of (\d+) distant shapes are hidden")
