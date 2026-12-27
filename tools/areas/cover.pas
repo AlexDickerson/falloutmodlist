@@ -45,6 +45,8 @@ begin
 
       output := AddNewFileName(OutputName, True);
       if not Assigned(output) then Stop('could not create ' + OutputName);
+      { A light plugin's own records start at 800, and xEdit would start them at 1. }
+      SetElementNativeValues(ElementByIndex(output, 0), 'HEDR\Next Object ID', $800);
       AllowMaster('Fallout4.esm');
       SafeAddMasters(source, output, False);
       cell := wbCopyElementToFile(source, output, False, True);
