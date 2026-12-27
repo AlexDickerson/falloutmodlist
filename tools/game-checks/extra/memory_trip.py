@@ -4,6 +4,7 @@ python check.py --file extra/memory_trip.py --list changes.json --no-ui --prove 
 
 changes.json adds the folder IronManMemories from the build. The memory is a plain save made in this session."""
 import contextlib
+import re
 import shutil
 import sys
 import time
@@ -160,15 +161,15 @@ def misfit(game, kit):
     """A memory made with a plugin that this list lacks is refused."""
     prepared = folder(game) / "prepared"
     raw = (prepared / f"{MEMORY}.fos").read_bytes()
-    name = b"mwiim4.esp"
-    if raw.count(name) < 1:
+    found = re.search(rb"(?i)mwiim4\.esp", raw)     # the save spells it as the file is named, here MWIIM4.esp
+    if not found:
         raise CantTell("the plugin's name isn't in the save as plain text")
-    (prepared / "misfit.fos").write_bytes(raw.replace(name, b"mwiim4.xxx", 1))
+    (prepared / "misfit.fos").write_bytes(raw[:found.end() - 3] + b"xxx" + raw[found.end():])
     shutil.copyfile(prepared / f"{MEMORY}.f4se", prepared / "misfit.f4se")
     saved, place = files(game, RETURN), game.state()["place"]
     call(game, "Enter", "misfit")
     game.run("!wait 10")
     log = game.log("IronManMemories") or ""
-    if "missing: mwiim4.xxx" not in log or files(game, RETURN) != saved or game.state()["place"] != place:
+    if "missing: mwiim4.xxx" not in log.lower() or files(game, RETURN) != saved or game.state()["place"] != place:
         raise Wrong(f"The memory wasn't refused. Log: {log[-800:]}")
     return "A memory made with a plugin that isn't loaded is refused before anything is saved."
