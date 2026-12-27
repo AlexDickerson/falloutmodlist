@@ -29,8 +29,10 @@ def aimall():
                 own=part(g,kind,OWN[kind][g]); v,fov,n=look(AK[g],own,own,new); h,_,mark=HOME[kind,i]; ref=look(AK[g],own,own)[0]; far=ref[1]
                 # the gun's own reticle is on the view axis in the game. Where the computed aiming pose says otherwise (the Type 56: 2.7 below,
                 # and its sights sat that much too high), the pose is off by that much
-                if abs(ref[2])>.5: v=v-np.array([ref[0],0,ref[2]])
+                if abs(ref[2])>.5:      # measured on the Type 56 in the game: x, z, and the eye 12.5 too close (window widths against the AK-47)
+                    v=v-np.array([ref[0]-.11,12.5,ref[2]+.06]); far=look(AK['M'],part('M','Side',OWN['Side']['M']),part('M','Side',OWN['Side']['M']))[0][1]
                 y=max(h[1],min(far,22. if mark!='lens' else h[1]*1.25))   # a dot stays about as far away as on the gun's own sight
+                if g=='T' and 'EKP-8-18' in t: y=17.      # its own distance, 28, shows the window at 60 px on the Type 56 (about 100 elsewhere)
                 AIM[g,kind,i]=(float(v[0]),float(v[1]-y),float(v[2]-.03),HOME[kind,i][1],fov)
 OUT={'OMOD':{},'COBJ':{}}; LIST=[]; SKIP=[]
 PRE=r'\[[^\]]*\] |(Muzzle|Sight|Scope|Stock|Grip|Magazine|Attachment) - '
