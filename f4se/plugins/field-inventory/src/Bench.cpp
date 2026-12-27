@@ -71,6 +71,7 @@ namespace Bench
 		std::set<Station>            described;  // the menu's fields are in the log
 		std::vector<std::uint32_t>   counts;     // how many recipes each kind has
 		std::atomic<bool>            listing{ false };  // waiting for the slots of a newly chosen piece
+		bool                         sent = false;      // the page has had the state since the bench opened
 		std::atomic<int>             closing{ 0 };      // frames left to wait before leaving, 0 if not leaving
 		int                          quiet{ 0 };
 		// To find out why the menu sometimes isn't destroyed after leaving, which leaves the player stuck.
@@ -570,6 +571,12 @@ namespace Bench
 			const auto  mods = Member(root, "ModListObject");
 			if (station == Station::kWeapon) {
 				Survey(*menu);
+				// Right after another gun is chosen the game still lists the slots of the one before. What the page got
+				// now it would draw, and draw again once ListSlots sends the right ones.
+				// The first time since the bench opened it goes out anyway, or the page would show what it had last time.
+				if (listing && sent) {
+					return;
+				}
 				KeepSlot(*menu);
 			}
 			std::map<std::uint16_t, std::string> fitted;
@@ -716,11 +723,13 @@ namespace Bench
 				last = json;
 			}
 			prisma->InteropCall(view, "showBench", json.c_str());
+			sent = true;
 		}
 
 		void Hide()
 		{
 			listing = false;
+			sent = false;
 			closing = 0;
 			surveyed.clear();
 			slotOrder.clear();

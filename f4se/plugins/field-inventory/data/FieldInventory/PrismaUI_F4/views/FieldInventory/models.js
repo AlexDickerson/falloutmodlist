@@ -223,20 +223,30 @@ window.Models = (function () {
 
   function ghost(name, drawing, cls) { return '<span class="ghost ' + (cls || "") + '" data-ghost="' + name + '">' + drawing + "</span>"; }
 
+  function tinted(g, color) {
+    var canvas = document.createElement("canvas"), to = canvas.getContext("2d");
+    canvas.width = g.width; canvas.height = g.height;
+    var picture = to.createImageData(g.width, g.height);
+    for (var i = 0; i < g.mask.length; i++) {
+      picture.data[i * 4] = color[0]; picture.data[i * 4 + 1] = color[1]; picture.data[i * 4 + 2] = color[2];
+      picture.data[i * 4 + 3] = g.mask.charCodeAt(i);
+    }
+    to.putImageData(picture, 0, 0);
+    return canvas;
+  }
+
   function drawGhosts() {
     var next = "";
     document.querySelectorAll("[data-ghost]").forEach(function (el) {
       var name = el.dataset.ghost, g = ghosts[name];
       if (!g) { next = next || name; return; }
       if (!g.width || el.querySelector("canvas")) return;
-      var canvas = document.createElement("canvas"), to = canvas.getContext("2d");
+      // The pages are drawn again often, and going through a mask pixel by pixel takes long. So do it once and copy it.
+      var color = host.color(), tint = color.join(",");
+      if (g.tint !== tint) { g.tint = tint; g.tinted = tinted(g, color); }
+      var canvas = document.createElement("canvas");
       canvas.width = g.width; canvas.height = g.height;
-      var picture = to.createImageData(g.width, g.height), color = host.color();
-      for (var i = 0; i < g.mask.length; i++) {
-        picture.data[i * 4] = color[0]; picture.data[i * 4 + 1] = color[1]; picture.data[i * 4 + 2] = color[2];
-        picture.data[i * 4 + 3] = g.mask.charCodeAt(i);
-      }
-      to.putImageData(picture, 0, 0);
+      canvas.getContext("2d").drawImage(g.tinted, 0, 0);
       el.replaceChildren(canvas);
     });
     // One at a time, so that the game never stops for long.
