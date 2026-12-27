@@ -5,8 +5,11 @@
 
 #include <cstdio>
 
+void StuckReloadTests();
+
 int main()
 {
+	StuckReloadTests();
 	using Pouch = Tracker::Pouch;
 	using Change = Tracker::Change;
 
