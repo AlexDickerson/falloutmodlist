@@ -635,10 +635,13 @@ namespace Bench
 				for (const auto index : shown) {
 					Value entry;
 					Member(guns, "entryList").GetElement(static_cast<std::uint32_t>(index), &entry);
-					const auto one = station == Station::kPower ? EntryAt(*menu, static_cast<std::uint32_t>(index)) : Entry{};
-					const auto armor = one.item && one.item->object ? one.item->object->As<RE::TESObjectARMO>() : nullptr;
-					gunList += std::format("{}{{\"index\":{},\"name\":{},\"slots\":{},\"health\":{:.2f}}}", gunList.empty() ? "" : ",", index, JsonText(Text(entry, "text")),
-						armor ? armor->bipedModelData.bipedObjectSlots : 0, one.stack ? Health(*one.stack) : 1.0f);
+					// The list's own text has the tags of sorting mods in front, and only at times. The item's name is without them.
+					const auto one = station == Station::kRobot || recipes ? Entry{} : EntryAt(*menu, static_cast<std::uint32_t>(index));
+					const auto armor = station == Station::kPower && one.item && one.item->object ? one.item->object->As<RE::TESObjectARMO>() : nullptr;
+					const auto own = one.item ? one.item->GetDisplayFullName(one.stackID) : nullptr;
+					const auto name = own && *own ? std::string{ own } : Text(entry, "text");
+					gunList += std::format("{}{{\"index\":{},\"name\":{},\"slots\":{},\"health\":{:.2f}}}", gunList.empty() ? "" : ",", index, JsonText(name),
+						armor ? armor->bipedModelData.bipedObjectSlots : 0, armor && one.stack ? Health(*one.stack) : 1.0f);
 				}
 
 				const auto selected = Selected(mods);
