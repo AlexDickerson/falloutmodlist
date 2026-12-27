@@ -84,7 +84,14 @@ def make(game, kit):
              f"startquest {quest}", "!wait 5")
     for stage in (50, 70, 100, 150):
         game.run(f"setstage {quest} {stage}", "!wait 5")
-    waited = wait_for(game, MIN02, 170, 180)        # the Minutemen walk to their places
+    walk = []       # where the four are while they walk, to see who gets stuck or starts fighting
+    begun = time.monotonic()
+    while not done(game, MIN02, 170) and time.monotonic() - begun < 300:
+        walk.append([round(time.monotonic() - begun), [{k: a.get(k) for k in ("name", "distance", "combat", "dead", "loaded")}
+                     for a in game.actors() if a["name"] in ("Preston Garvey", "Minuteman")]])
+        note("walk", walk)
+        game.run("!wait 10")
+    waited = wait_for(game, MIN02, 170, 5)        # the Minutemen walk to their places
     height = game.number(f"{PRESTON}.getpos z")
     game.run(f"player.setpos z {height + 100:g}", f"player.setpos x {START[0]}", f"player.setpos y {START[1]}", f"player.setangle z {HEADING}", "!wait 5",
              "set gamehour to 8", "tgm", "!wait 3")
