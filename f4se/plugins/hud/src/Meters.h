@@ -18,8 +18,6 @@ namespace Meters
 		double healing{ 0.0 };  // where health will be once a Stimpak has done its work, 0 for none
 		double radiation{ 0.0 };
 		double points{ 1.0 };
-		int    healthNumber{ 0 };
-		int    pointsNumber{ 0 };
 
 		bool operator==(const State&) const = default;
 	};

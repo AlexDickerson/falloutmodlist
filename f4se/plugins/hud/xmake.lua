@@ -1,5 +1,5 @@
 target("FieldHUD", function()
-    set_version("0.2.4")
+    set_version("0.2.5")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "FieldHUD",

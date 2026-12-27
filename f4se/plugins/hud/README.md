@@ -1,10 +1,10 @@
 # Field HUD
 
-Our own look for the HUD, drawn inside the game's HUD menu. It replaces no interface file. So far it covers two parts. The ammo counter ran in test copies of the game with and without FallUI - HUD; health, radiation and action points haven't been run yet.
+Our own look for the HUD, drawn inside the game's HUD menu. It replaces no interface file. So far it covers two parts. The ammo counter ran in test copies of the game with and without FallUI - HUD; health, radiation and action points ran there too, without it only in an earlier build.
 
 | Part | What it shows |
 | --- | --- |
-| Health, radiation, action points | Two bars at the lower left with the current points in white and radiation in red. Each appears when something is missing and goes 2 seconds after it is full. In VATS the action points always show |
+| Health, radiation, action points | Two bars at the lower left, radiation in red. Each appears when something is missing and goes 2 seconds after it is full. In VATS the action points always show |
 | Ammo counter | Rounds in the gun, a line, the loaded ammo type in white, then spare rounds |
 
 [Magazines](../magazines) and [Select Fire](../select-fire) keep drawing their icons on the counter. Theirs follow the counter's text fields, which this plugin moves to make room.

@@ -26,8 +26,6 @@ namespace
 	std::mutex  ammoLock;
 	std::string ammoName;  // of the loaded ammo, empty without a gun
 
-	std::atomic<int> health{ 0 };
-	std::atomic<int> actionPoints{ 0 };
 	std::atomic<float> healthShare{ 1.0f };  // of the most the player can have now
 
 	std::string AmmoName()
@@ -49,9 +47,7 @@ namespace
 			if (const auto values = RE::ActorValue::GetSingleton(); values && values->health && values->actionPoints) {
 				const float now = a_player->GetActorValue(*values->health);
 				const float most = a_player->GetPermanentActorValue(*values->health) + a_player->GetModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, *values->health);
-				health = static_cast<int>(std::ceil(now));
 				healthShare = most > 0.0f ? now / most : 1.0f;
-				actionPoints = static_cast<int>(std::ceil(a_player->GetActorValue(*values->actionPoints)));
 			}
 
 			constexpr float CHECK_SECONDS{ 0.25f };
@@ -91,7 +87,7 @@ namespace
 				showsCounter = counter.Update(*a_menu, settings.ammoName ? AmmoName() : "");
 			}
 			if (showsVitals) {
-				showsVitals = vitals.Update(*a_menu, a_seconds, healthShare, health, actionPoints);
+				showsVitals = vitals.Update(*a_menu, a_seconds, healthShare);
 			}
 		}
 
