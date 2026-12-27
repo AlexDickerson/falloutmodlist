@@ -149,7 +149,8 @@
   };
 
   function materials(list) {
-    return list.map(function (n) {
+    // A free mod still gets one entry, "None" with nothing needed.
+    return list.filter(function (n) { return n.need > 0; }).map(function (n) {
       return '<div class="kv"><span>' + esc(n.name) + "</span><b" + (n.have < n.need ? ' class="short"' : "") + ">" + n.have + " / " + n.need + "</b></div>";
     }).join("");
   }
