@@ -34,7 +34,7 @@ PIECES = [
     (SMALL[0], 9900, 800, 130, 0, 15), (SMALL[2], 10500, 940, 60, -8, 10), (SMALL[1], 12500, 600, 20, 5, 5), (SMALL[0], 14300, 710, 300, 10, 12),
     (SMALL[2], 15600, 800, 95, 0, 14), (SMALL[1], 17300, 520, 160, 6, 0), (SMALL[0], 19100, 620, 15, 0, 10)]
 BURIED = 110
-SHOWN = 75
+SHOWN = 15
 # Wrecks: all statics, so they neither explode nor move.
 TRUCK = 0x1241EA, (-303, -151, -8, 341, 160, 240)
 TRAILER = [(form, (-236, -152, 0, 784, 152, 293)) for form in (0x09F948, 0x0A8495, 0x0A8492)]
