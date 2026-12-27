@@ -24,6 +24,9 @@ namespace Bench
 		constexpr const char* INI_FILE{ ".\\Data\\F4SE\\Plugins\\FieldInventory.ini" };
 		constexpr const char* PAGE{ "FieldInventory/bench.html" };
 		constexpr int         MAX_TRIES{ 600 };
+		constexpr int         CLOSE_WAIT{ 180 };  // frames to wait at the most for the gun to load before leaving
+		constexpr int         CLOSE_QUIET{ 10 };  // frames it has to have been loaded
+		constexpr int         REPORT_AFTER{ 180 };
 
 		enum class Station
 		{
@@ -63,6 +66,26 @@ namespace Bench
 		std::set<Station>            described;  // the menu's fields are in the log
 		std::vector<std::uint32_t>   counts;     // how many recipes each kind has
 		std::atomic<bool>            listing{ false };  // waiting for the slots of a newly chosen piece
+		std::atomic<int>             closing{ 0 };      // frames left to wait before leaving, 0 if not leaving
+		int                          quiet{ 0 };
+		// To find out why the menu sometimes isn't destroyed after leaving, which leaves the player stuck.
+		std::atomic<const RE::ExamineMenu*> watched{ nullptr };  // the menu that was asked to close, until it is destroyed
+		std::atomic<int>                    report{ 0 };         // frames until saying how leaving went
+		void* (*destroy)(RE::ExamineMenu*, std::uint32_t){ nullptr };
+
+		void* Destroy(RE::ExamineMenu* a_menu, std::uint32_t a_flags)
+		{
+			REX::INFO("bench: the menu {:X} is destroyed on thread {}", reinterpret_cast<std::uintptr_t>(a_menu), REX::W32::GetCurrentThreadId());
+			const RE::ExamineMenu* expected = a_menu;
+			watched.compare_exchange_strong(expected, nullptr);
+			return destroy(a_menu, a_flags);
+		}
+
+		int SitState()
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			return player ? static_cast<int>(player->DoGetSitSleepState()) : -1;
+		}
 
 		// The attach point of each slot of the chosen gun, and the model of a part that goes there.
 		struct Slot
@@ -646,6 +669,7 @@ namespace Bench
 		void Hide()
 		{
 			listing = false;
+			closing = 0;
 			surveyed.clear();
 			slotOrder.clear();
 			wantedSlot.clear();
@@ -757,6 +781,40 @@ namespace Bench
 			}
 		}
 
+		// Leaving while the menu is still loading a model leaves the player stuck at the bench: the menu isn't cleaned
+		// up, and it is its cleanup that stands the player up. So the page stays until the model is there, then the
+		// menu closes the way it does when the player says yes to leaving. This looks every frame.
+		void Leave()
+		{
+			const auto menu = Menu();
+			if (!open || closing <= 0) {
+				return;
+			}
+			if (!menu) {
+				Hide();
+				return;
+			}
+			const bool loaded = station == Station::kRecipes || (!menu->queueItemHighlight && menu->GetCurrent3DLoaded());
+			quiet = loaded ? quiet + 1 : 0;
+			if (--closing > 0 && quiet < CLOSE_QUIET) {
+				return;
+			}
+			REX::INFO("bench: leaving after {} frames, the model {}", CLOSE_WAIT - closing, loaded ? "loaded" : "still loading");
+			Hide();
+			// One of the references is this function's own.
+			REX::INFO("bench: closing menu {:X}, {} other references, sit state {}, thread {}", reinterpret_cast<std::uintptr_t>(menu.get()),
+				menu->GetRefCount() - 1, SitState(), REX::W32::GetCurrentThreadId());
+			watched = menu.get();
+			report = REPORT_AFTER;
+			menu->queueHide = true;
+		}
+
+		void Report()
+		{
+			const auto menu = watched.load();
+			REX::INFO("bench: after leaving, the menu is {}, {} references, sit state {}", menu ? "STILL THERE" : "destroyed", menu ? menu->GetRefCount() : 0, SitState());
+		}
+
 		// Goes through the kinds once to count their recipes, and stops at the first.
 		void ToFirstKind(RE::ExamineMenu& a_menu)
 		{
@@ -789,7 +847,7 @@ namespace Bench
 		void OnBench(const char* a_text, void*)
 		{
 			const auto menu = Menu();
-			if (!open || !menu || !a_text) {
+			if (!open || closing > 0 || !menu || !a_text) {
 				return;
 			}
 			const std::string_view text{ a_text };
@@ -800,10 +858,8 @@ namespace Bench
 				std::from_chars(text.data() + split + 1, text.data() + text.size(), index);
 			}
 			if (what == "close") {
-				Hide();
-				// Not by setting queueHide as the game's own "yes" does: with our page in front, that left the player
-				// slow or unable to move. A plain request to close didn't when tried after the page was gone.
-				RE::UIMessageQueue::GetSingleton()->AddMessage(current.load(), RE::UI_MESSAGE_TYPE::kHide);
+				quiet = 0;
+				closing = CLOSE_WAIT;
 				return;
 			}
 			if (what == "own") {
@@ -939,12 +995,20 @@ namespace Bench
 		prisma->SetViewRole(view, PRISMA_UI_API::ViewRole::kPanel);
 		prisma->SetViewOwnsEscape(view, true);
 		prisma->Hide(view);
+		REL::Relocation<std::uintptr_t> vtable{ RE::ExamineMenu::VTABLE[0] };
+		destroy = reinterpret_cast<decltype(destroy)>(vtable.write_vfunc(0x0, Destroy));
 	}
 
 	void Update()
 	{
 		if (tries > 0) {
 			F4SE::GetTaskInterface()->AddTask(Open);
+		}
+		if (closing > 0) {
+			F4SE::GetTaskInterface()->AddTask(Leave);
+		}
+		if (report > 0 && --report == 0) {
+			F4SE::GetTaskInterface()->AddTask(Report);
 		}
 		if (listing) {
 			F4SE::GetTaskInterface()->AddTask(ListSlots);
