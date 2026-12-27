@@ -1139,7 +1139,7 @@ namespace Bench
 		prisma->Hide(view);
 		REL::Relocation<std::uintptr_t> vtable{ RE::ExamineMenu::VTABLE[0] };
 		destroy = reinterpret_cast<decltype(destroy)>(vtable.write_vfunc(0x0, Destroy));
-		REL::Relocation<std::uintptr_t> cooking{ RE::CookingMenu::VTABLE[0] };
+		REL::Relocation<std::uintptr_t> cooking{ RE::VTABLE::CookingMenu[0] };
 		destroyCooking = reinterpret_cast<decltype(destroyCooking)>(cooking.write_vfunc(0x0, DestroyCooking));
 		openStanding = REX::W32::GetPrivateProfileIntA("Workbench", "bOpenStanding", 0, INI_FILE) != 0;
 		if (openStanding) {
