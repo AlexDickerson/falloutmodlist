@@ -21,7 +21,7 @@ Loading undoes only what is in a save. Scenes must not change game settings with
 Put these into `Data/F4SE/Plugins/IronManMemories`:
 
 - `castle.fos` and `castle.f4se`: a save made with this mod list, with a name of letters, digits, `-` and `_`. Make a new one for every release.
-- `castle.ini`, where every part can be left out:
+- `castle.ini`, where every part can be left out. A save for Nate and one for Nora each need a copy, such as `castle-nate.ini`:
 
 ```ini
 [Reward]
@@ -54,7 +54,9 @@ For tests, the folder `Documents/My Games/Fallout4/F4SE/IronManMemories/prepared
 
 ## Tested in the game
 
-On 2026-12-27 in a copy with this plugin added: in and back in 6 to 7 seconds each, the reward once, no saving inside, no reward after leaving or loading another save, and a save with a missing plugin refused. Not tested: a real death, a crash inside, a memory with quests.
+On 2026-12-27 in a copy with this plugin added: in and back in 6 to 7 seconds each, the reward once, no saving inside, no reward after leaving or loading another save, and a save with a missing plugin refused. Not tested: a crash inside.
+
+The Castle fight (`castle.ini`, save made by `tools/game-checks/extra/memory_castle.py`), same day: the attack runs from the walk up to the Queen's death, and the plugin brings the player home with the reward. Dying or walking away gives none. The check killed the mirelurks in the courtyard and finally the Queen by command, so how hard the fight is stays open. Making the save can fail: the Minutemen's walk to their places stalled once in three tries. Then run it again.
 
 ## Files
 
