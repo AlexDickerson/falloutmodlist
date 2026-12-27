@@ -56,8 +56,12 @@ class Game:
             raise CantTell(f"the player didn't get to the clear spot, but is at {s['place']}")
 
     def view(self, person):
-        """First or Third."""
-        self.run(f'cgf "Game.Force{person}Person"', "!wait 1")
+        """First or Third. After about a minute without a key the game's idle camera takes over, so make sure it isn't on."""
+        for _ in range(2):
+            self.run(f'cgf "Game.Force{person}Person"', "!wait 1")
+            if self.state().get("camera") != "idle":      # Console Bridge before 0.6.3 doesn't say
+                return
+        raise CantTell("the game's idle camera stayed on")
 
     def saves(self):
         """Where this copy saves. One with its own mod list has its own folder."""
