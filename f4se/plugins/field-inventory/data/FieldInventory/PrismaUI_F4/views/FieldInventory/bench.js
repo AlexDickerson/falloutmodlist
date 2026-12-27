@@ -344,7 +344,11 @@
     item: function (what) {
       if (!data) return null;
       if (what === "product") return product();
-      if (what === "figure") return data.figure && { kind: "Figure", models: data.figure.models, swaps: data.figure.swaps };
+      if (what === "figure") {
+        // A robot is put together from its skeleton's places. People and suits of armor stand in them already.
+        var robot = data.station === "robot";
+        return data.figure && { kind: robot ? "Armor" : "Figure", models: data.figure.models, swaps: data.figure.swaps, standing: robot, built: robot };
+      }
       return (inMods && data.then && data.then.models.length ? data.then : data.now);
     },
     open: function () { return open; },

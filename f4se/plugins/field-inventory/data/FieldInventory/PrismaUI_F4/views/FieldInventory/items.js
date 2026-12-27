@@ -74,7 +74,8 @@ window.Items = (function () {
     }).join("");
     h += rows(i.extra);
     if (i.quest) h += kv("Quest item", "Can't be dropped");
-    h += kv("Weight", num(i.weight)) + kv("Value", i.value);
+    // The row's value is that of the whole stack, like its weight column. The card is about one of them.
+    h += kv("Weight", num(i.weight)) + kv("Value", i.count > 1 ? Math.round(i.value / i.count) : i.value);
     var parts = i.parts.map(part).join("");
     if (parts) h += '<div class="sub">Attachments</div><div class="parts">' + parts + "</div>";
     if (i.mod || i.author) h += '<div class="from">' + esc([i.mod, i.author && "by " + i.author].filter(Boolean).join(" ")) + "</div>";
