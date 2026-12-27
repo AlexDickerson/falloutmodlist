@@ -9,6 +9,7 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 - A gun put away during a fight has the same rounds in it when you draw it again.
 - After 5 seconds without combat and without a shot, everything is topped up. The magazine in the gun is not; reload for that.
 - The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is one you used up in this fight. A spare your ammo can't fill isn't shown. With no spares at all, the counter shows 0. `bShowIcons=0` shows their number instead.
+- If the game drops the reload key, which happens now and then in third person, the reload is started 0.3 seconds later, or 0.6 if it has to tell the animation itself. `bFixStuckReload=0` turns that off.
 - It only applies to the player.
 
 `F4SE/Plugins/Magazines.ini` sets the numbers; `iMagazines=0` switches magazines off, rig or not. It is read each time a save loads.
@@ -48,4 +49,4 @@ The game takes a round from the inventory only when it is fired, so the plugin n
 
 Magazines are stored in the F4SE save file only while a fight is tracked. Removing the plugin loses nothing.
 
-Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each press of the reload key, for each gun taken in hand, for each start and end of tracking, and for each reload or draw in between, with the rounds in every spare.
+Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each press of the reload key, for each dropped press that was made up for, for each gun taken in hand, for each start and end of tracking, and for each reload or draw in between, with the rounds in every spare.
