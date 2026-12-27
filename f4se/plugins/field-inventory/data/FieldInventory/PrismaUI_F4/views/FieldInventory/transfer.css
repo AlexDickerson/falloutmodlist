@@ -1,6 +1,6 @@
 /* Containers and vendors: your list, the item, the other list. On top of panel.css. */
 #transfer{gap:2.2rem}
-#transfer .side{width:32.2rem}#transfer .tabs button{padding-left:.3rem;padding-right:.3rem}
+#transfer .side{width:32.2rem}
 #transfer .side.off>h2{color:rgba(var(--g),.62)}
 #transfer .mid{width:20.6rem;display:flex;flex-direction:column}
 #transfer #cardT{width:100%;flex:0 1 auto;min-height:0}
