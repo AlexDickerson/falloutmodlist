@@ -1,0 +1,7 @@
+[
+ {"item": "areas-before", "subject": "lexington-north", "visit": "LexingtonExt", "screen": ["tm", "tcl", "player.setpos x -36000", "player.setpos y 46200", "player.setpos z 3214", "tcl", "player.setangle x 0", "player.setangle z 345", "!wait 5"], "after": ["tm"]},
+ {"item": "areas-before", "subject": "lexington-east", "visit": "LexingtonExt", "screen": ["tm", "tcl", "player.setpos x -24200", "player.setpos y 41000", "player.setpos z 2838", "tcl", "player.setangle x 0", "player.setangle z 90", "!wait 5"], "after": ["tm"]},
+ {"item": "areas-before", "subject": "lexington-west", "visit": "LexingtonExt", "screen": ["tm", "tcl", "player.setpos x -42600", "player.setpos y 40000", "player.setpos z 3919", "tcl", "player.setangle x 0", "player.setangle z 280", "!wait 5"], "after": ["tm"]},
+ {"item": "areas-before", "subject": "lexington-above", "visit": "LexingtonExt", "screen": ["tm", "tcl", "player.setpos x -33000", "player.setpos y 40500", "player.setpos z 4626", "player.setangle x 0", "player.setangle z 20", "!wait 5"], "after": ["tm", "tcl"]},
+ {"item": "areas-before", "subject": "lexington-above-south", "visit": "LexingtonExt", "screen": ["tm", "tcl", "player.setpos x -33000", "player.setpos y 40500", "player.setpos z 4626", "player.setangle x 0", "player.setangle z 140", "!wait 5"], "after": ["tm", "tcl"]}
+]

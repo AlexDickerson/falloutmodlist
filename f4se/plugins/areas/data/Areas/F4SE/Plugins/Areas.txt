@@ -26,6 +26,12 @@ stand -15250 -31450 1343 353
 # The big shutter, from 16 meters. Without this line it stays shut.
 gate 077A87 1100
 
+# Open land on all sides: from here you can see furthest past the edge, so it shows what cover at the edges has to do.
+area Lexington
+hide 6000
+outline -44000 30000 -43000 46000 -32000 48000 -22000 43000 -24000 32000 -34000 26000
+entry 024F9C Lexington
+
 # Stands in for a scene at the top of a skyscraper until there is one: nobody in it, one door.
 place Custom House Tower
 cell 0A0EF1 32759 -10066

@@ -19,6 +19,11 @@ CLEAR = "Fallout4.esm", "02B52A"
 # land hides them least. The same places as tools/areas/before.json, which shows them without the plugin.
 VIEWS = {"road": (-72474, 84489, 7530, 144, False), "hill": (-90612, 89716, 9110, 140, False),
          "above-street": (-80768, 88175, 9150, 143, True), "above-hill": (-90612, 89716, 10500, 140, True)}
+LEXINGTON = {"lexington-north": (-36000, 46200, 3214, 345, False),
+             "lexington-east": (-24200, 41000, 2838, 90, False),
+             "lexington-west": (-42600, 40000, 3919, 280, False),
+             "lexington-above": (-33000, 40500, 4626, 20, True),
+             "lexington-above-south": (-33000, 40500, 4626, 140, True)}
 # Open ground 300 units inside the edge, facing out. A bush or a rock can still be in the way, so there are three.
 WAYS_OUT = (-91441, 97205, 7830, 349), (-80457, 81296, 7235, 188), (-96200, 92250, 7850, 270)
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
@@ -89,7 +94,7 @@ def wait_for(game, pattern, since, seconds):
     return None
 
 
-def go(game, cell):
+def go(game, cell, area="Sanctuary"):
     """Works from anywhere, so these checks don't need the clear spot in the test room."""
     if len(said(game, "travel map opened")) > len(said(game, "travel map closed")):
         key(game, ESCAPE)       # an earlier check stopped halfway
@@ -98,7 +103,7 @@ def go(game, cell):
         swap["god"] = game.claim
         game.run("tgm")
     game.run(f"coc {cell}")
-    if not wait_for(game, r"the player is in Sanctuary", since, 90):
+    if not wait_for(game, f"the player is in {area}", since, 90):
         raise CantTell(f"the player didn't get to {cell}, or the plugin didn't notice")
     game.run("!wait 4", f"fw {game.form(*CLEAR)}", "set gamehour to 12", "!wait 2")
 
@@ -128,13 +133,23 @@ def walk_out(game):
 @check("areas-view", group="areas", controls=False, left="Whether the view out of Sanctuary looks like open country.")
 def view(game, kit):
     go(game, "SanctuaryExt")
+    return look(game, VIEWS)
+
+
+@check("areas-lexington", group="areas", controls=False, left="What still shows past the edge of Lexington, where the land hides least.")
+def lexington(game, kit):
+    go(game, "LexingtonExt", "Lexington")
+    return look(game, LEXINGTON)
+
+
+def look(game, views):
     game.run("tm")
     try:
-        for name, (*place, floating) in VIEWS.items():
+        for name, (*place, floating) in views.items():
             stand(game, place, floating)
             picture(game, name)
             if floating:        # down first, or the fall kills the player
-                x, y, z, _ = VIEWS["hill"][:4]
+                x, y, z = place[0], place[1], place[2] - 1390
                 game.run(f"player.setpos x {x}", f"player.setpos y {y}", f"player.setpos z {z}", "tcl", "!wait 2")
     finally:
         game.run("tm")
@@ -194,7 +209,8 @@ def place(game, kit):
     if short := walk_out(game):
         raise CantTell(f"Walking over the edge didn't open the travel map: {short}.")
     time.sleep(2)
-    key(game, DOWN)     # Diamond City has one entry, the place comes after it
+    key(game, DOWN)     # Diamond City and Lexington have one entry each, the place comes after them
+    key(game, DOWN)
     key(game, ENTER)
     arrived = wait_for(game, r"arrived in Custom House Tower: (.*)", since, 90)
     if not arrived:
