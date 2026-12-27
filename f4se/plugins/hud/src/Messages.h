@@ -31,9 +31,6 @@ namespace Draw
 				drawn = false;
 				REX::INFO("messages have our look");
 			}
-			// The game still reads these, so they stay where they are, unseen.
-			clip.SetMember("alpha", 0.0);
-
 			const auto* const part = Find(a_menu, RE::VTABLE::HUDMessages[0]);
 			const bool        room = !part || part->hudModes.canBeVisible;
 			if (room) {
@@ -122,6 +119,8 @@ namespace Draw
 		}
 
 		// The list takes a new message off the queue itself before we get to it. Its name marks the ones we have.
+		// Everything in the list is hidden here, one by one: the game shows the list itself again when a message comes,
+		// so hiding only the list leaves its text on screen. FallUI's brackets are in the list too.
 		void TakeShown(Value& a_clip)
 		{
 			const int count = static_cast<int>(Number(a_clip, "numChildren", 0.0));
@@ -129,7 +128,11 @@ namespace Draw
 				Value item;
 				Value data;
 				Value name;
-				if (!a_clip.Invoke("getChildAt", &item, std::array<Value, 1>{ Value(i) }) || !Child(item, "data", data)) {
+				if (!a_clip.Invoke("getChildAt", &item, std::array<Value, 1>{ Value(i) }) || !item.IsObject()) {
+					continue;
+				}
+				item.SetMember("alpha", 0.0);
+				if (!Child(item, "data", data)) {
 					continue;
 				}
 				if (item.GetMember("name", &name) && name.IsString() && std::string_view{ name.GetString() } == "ironManTaken") {
