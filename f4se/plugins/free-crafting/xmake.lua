@@ -4,7 +4,7 @@ target("FreeCrafting", function()
     add_rules("commonlibf4.plugin", {
         name = "FreeCrafting",
         author = "AlexDickerson",
-        description = "Weapon and armor mods need no perks and no materials"
+        description = "Crafting needs no perks and no materials"
     })
     -- never copy into a game or mod folder as a side effect of building
     set_values("commonlib.plugin.install", false)

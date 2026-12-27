@@ -30,6 +30,6 @@ int main()
 	check(Sort(Made::kWeapon, "WorkbenchChemlab") == Switch::kExplosives, "grenades");
 	check(Sort(Made::kOther, "WorkshopWorkbenchTypePower") == Switch::kSettlement, "settlement");
 	check(Rule::SWITCHES[static_cast<std::size_t>(Switch::kWeaponMods)].on, "weapon mods on by default");
-	check(!Rule::SWITCHES[static_cast<std::size_t>(Switch::kSettlement)].on, "settlement off by default");
+	check(Rule::SWITCHES[static_cast<std::size_t>(Switch::kSettlement)].on, "settlement on by default");
 	return failed;
 }

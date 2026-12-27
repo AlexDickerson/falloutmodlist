@@ -45,13 +45,13 @@ namespace Rule
 	inline constexpr std::array<Info, static_cast<std::size_t>(Switch::kCount)> SWITCHES{ {
 		{ "bWeaponMods", true },
 		{ "bArmorMods", true },
-		{ "bRobotMods", false },
-		{ "bChems", false },
-		{ "bFood", false },
-		{ "bAmmo", false },
-		{ "bExplosives", false },
-		{ "bMaterials", false },
-		{ "bSettlement", false },
+		{ "bRobotMods", true },
+		{ "bChems", true },
+		{ "bFood", true },
+		{ "bAmmo", true },
+		{ "bExplosives", true },
+		{ "bMaterials", true },
+		{ "bSettlement", true },
 	} };
 
 	// The switch for a recipe, or nothing if it is never touched. bench is the editor ID of the recipe's bench keyword,

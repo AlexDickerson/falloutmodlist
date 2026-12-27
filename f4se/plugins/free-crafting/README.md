@@ -1,12 +1,13 @@
 # Free Crafting
 
-Weapon mods and armor mods, power armor included, need no perks and no materials. Guns and armor stay uncraftable.
+Crafting needs no perks and no materials: weapon, armor and robot mods, chems, food, ammo, explosives and settlement
+building. Guns and armor stay uncraftable. Alex may bring costs back later in another form, such as a currency.
 
 The plugin edits the recipes in memory after the game's data has loaded, so it needs no masters and covers mods added
 later. An ESP would need more than 254 masters for the current list.
 
-`Data/F4SE/Plugins/FreeCrafting.ini` has a switch for each kind of recipe. Only `bWeaponMods` and `bArmorMods` are on.
-The others are `bRobotMods`, `bChems`, `bFood`, `bAmmo`, `bExplosives`, `bMaterials` and `bSettlement`.
+`Data/F4SE/Plugins/FreeCrafting.ini` has a switch for each kind of recipe, all on: `bWeaponMods`, `bArmorMods`,
+`bRobotMods`, `bChems`, `bFood`, `bAmmo`, `bExplosives`, `bMaterials` and `bSettlement`.
 
 What stays:
 
