@@ -508,7 +508,7 @@ def knight(game, kit):
     return f"The Knight died after {len(hits)} hits with .308, {statistics.median(body):.1f} damage each to the body."
 
 
-@check("sg-you", fault=stat("damageresist", 60))
+@check("sg-you", again=True, fault=stat("damageresist", 60))
 def shotgun_you(game, kit):
     damage, shots = damage_taken(game, SHOTGUN, SHELLS)
     blasts = math.ceil(500 / damage)
