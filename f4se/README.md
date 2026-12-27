@@ -42,6 +42,7 @@ To build on a PC, install Visual Studio 2022 with C++ and [xmake](https://xmake.
 
 ```
 git submodule update --init --recursive
+python ci/fix_library.py
 xmake config -m releasedbg
 xmake build
 xmake test

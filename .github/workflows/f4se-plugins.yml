@@ -29,6 +29,10 @@ jobs:
         with:
           submodules: recursive
 
+      # Before the sources are dated below. See the script.
+      - name: Correct the library
+        run: python ci/fix_library.py
+
       # Only plugins that changed are compiled, see f4se/ci/reuse.py. CommonLibF4 is cached.
       # A manual run compiles everything from scratch: use one for a release.
       - name: Prepare cache
