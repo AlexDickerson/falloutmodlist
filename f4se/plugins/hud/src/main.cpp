@@ -1,6 +1,5 @@
 #include "Counter.h"
 #include "Vitals.h"
-#include "Probe.h"
 
 #include <GameThread.h>
 #include <Startup.h>
@@ -16,7 +15,6 @@ namespace
 		bool counter{ true };
 		bool ammoName{ true };
 		bool vitals{ true };
-		bool compassProbe{ false };
 	} settings;  // read once, before the HUD exists
 
 	const RE::BGSEquipIndex& GunIndex()
@@ -88,9 +86,6 @@ namespace
 			if (showsCounter) {
 				showsCounter = counter.Update(*a_menu, settings.ammoName ? AmmoName() : "");
 			}
-			if (settings.compassProbe) {
-				Probe::Compass(*a_menu, a_seconds);
-			}
 			if (showsVitals) {
 				showsVitals = vitals.Update(*a_menu, a_seconds, healthShare);
 			}
@@ -133,7 +128,6 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	settings.counter = ReadSwitch("AmmoCounter", "bEnabled");
 	settings.ammoName = ReadSwitch("AmmoCounter", "bAmmoName");
 	settings.vitals = ReadSwitch("Vitals", "bEnabled");
-	settings.compassProbe = REX::W32::GetPrivateProfileIntA("Debug", "bCompass", 0, ".\\Data\\F4SE\\Plugins\\FieldHUD.ini") != 0;
 	if (!settings.counter && !settings.vitals) {
 		REX::INFO("everything is switched off in FieldHUD.ini");
 		return true;
