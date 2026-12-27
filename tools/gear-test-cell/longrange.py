@@ -93,7 +93,8 @@ def button_script():
     return pex_file("IronManRangeButton", "ObjectReference", [
         ("OnActivate", [("akActionRef", "ObjectReference")], [
             (STATIC, [Name("game"), Name("GetPlayer"), player], []),
-            (CMP_EQ, [flag, who, player], None), (JMPF, [flag, "end"], None),
+            (CAST, [link, player], None),                # the game compares only the same types
+            (CMP_EQ, [flag, who, link], None), (JMPF, [flag, "end"], None),
             on(me, "GetLinkedRef", None, to=link),
             (CAST, [actor, link], None),
             (CAST, [flag, actor], None), (JMPT, [flag, "trade"], None),
