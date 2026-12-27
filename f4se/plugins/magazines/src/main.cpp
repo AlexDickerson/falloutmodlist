@@ -140,6 +140,17 @@ namespace
 		return std::nullopt;
 	}
 
+	// A crank gun such as the laser musket. The reload key cranks it by rules of its own, so it is left to the game.
+	bool Cranked(const RE::BGSObjectInstance& a_gun)
+	{
+		if (!a_gun.object || !a_gun.object->IsWeapon()) {
+			return false;
+		}
+		const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_gun.instanceData.get());
+		const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP*>(a_gun.object)->weaponData;
+		return data.flags.any(RE::WEAPON_FLAGS::kChargingReload);
+	}
+
 	// Nothing for melee weapons, and for fusion cores and other ammo that keeps its charge in the item.
 	std::optional<Tracker::Gun> Describe(RE::PlayerCharacter& a_player, const RE::BGSObjectInstance& a_gun)
 	{
@@ -539,7 +550,7 @@ namespace
 			if (const auto player = RE::PlayerCharacter::GetSingleton(); player && a_event && a_event->value == 0.0f) {
 				REX::INFO("reload key let go after {:.2f} s: {} loaded, gun state {}, weapon state {}", a_event->heldDownSecs,
 					player->GetCurrentAmmoCount(GunIndex()), static_cast<std::uint32_t>(player->gunState), static_cast<std::uint32_t>(player->weaponState));
-				if (const auto gun = EquippedGun(*player); gun && pressedDrawn && !reloadChecked) {
+				if (const auto gun = EquippedGun(*player); gun && pressedDrawn && !reloadChecked && !Cranked(*gun)) {
 					const std::scoped_lock lock{ mutex };
 					if (settings.fixStuckReload) {
 						stuckReload.Dropped(gun->object->GetFormID());
@@ -632,38 +643,10 @@ namespace
 	{
 		constexpr REL::ID DO_ACTION{ 818081 };  // PlayerControls::DoAction
 
-		// Pulling the trigger clicks instead. The game asks again and again while the trigger is held.
+		// Pulling the trigger does nothing, without a sound.
 		struct EmptyTrigger
 		{
-			static bool Hook(RE::PlayerControls*, RE::BGSAction*, std::uint32_t)
-			{
-				using Clock = std::chrono::steady_clock;
-				static Clock::time_point last;
-				const auto               now = Clock::now();
-				if (now - std::exchange(last, now) > std::chrono::milliseconds(250)) {
-					Click();
-				}
-				return false;
-			}
-
-			static void Click()
-			{
-				constexpr RE::TESFormID DRY_FIRE_ID{ 0x01EA80 };  // WPNPistol10mmFireDry in Fallout4.esm
-
-				const auto player = RE::PlayerCharacter::GetSingleton();
-				const auto gun = player ? EquippedGun(*player) : std::nullopt;
-				if (!gun) {
-					return;
-				}
-				const auto instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(gun->instanceData.get());
-				auto       sound = (instance ? *instance : static_cast<const RE::TESObjectWEAP*>(gun->object)->weaponData).attackFailSound;
-				if (!sound) {
-					sound = RE::TESForm::GetFormByID<RE::BGSSoundDescriptorForm>(DRY_FIRE_ID);
-				}
-				if (sound) {
-					RE::BGSAudio::PlaySoundDescriptor(sound, 0, nullptr, nullptr);
-				}
-			}
+			static bool Hook(RE::PlayerControls*, RE::BGSAction*, std::uint32_t) { return false; }
 		};
 
 		struct EndOfVATS
@@ -918,7 +901,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 11;
+	a_info->version = 13;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
