@@ -1,5 +1,6 @@
 #include "Counter.h"
 #include "Vitals.h"
+#include "Messages.h"
 
 #include <GameThread.h>
 #include <Startup.h>
@@ -15,6 +16,7 @@ namespace
 		bool counter{ true };
 		bool ammoName{ true };
 		bool vitals{ true };
+		bool messages{ true };
 	} settings;  // read once, before the HUD exists
 
 	const RE::BGSEquipIndex& GunIndex()
@@ -74,20 +76,26 @@ namespace
 
 			static Draw::Counter counter;
 			static Draw::Vitals  vitals;
+			static Draw::Messages messages;
 			static const void*   movie{ nullptr };
 			static bool          showsCounter{ false };
 			static bool          showsVitals{ false };
+			static bool          showsMessages{ false };
 
 			if (movie != a_menu->uiMovie.get()) {
 				movie = a_menu->uiMovie.get();
 				showsCounter = settings.counter;
 				showsVitals = settings.vitals;
+				showsMessages = settings.messages;
 			}
 			if (showsCounter) {
 				showsCounter = counter.Update(*a_menu, settings.ammoName ? AmmoName() : "");
 			}
 			if (showsVitals) {
 				showsVitals = vitals.Update(*a_menu, a_seconds, healthShare);
+			}
+			if (showsMessages) {
+				showsMessages = messages.Update(*a_menu, a_seconds);
 			}
 		}
 
@@ -128,7 +136,8 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	settings.counter = ReadSwitch("AmmoCounter", "bEnabled");
 	settings.ammoName = ReadSwitch("AmmoCounter", "bAmmoName");
 	settings.vitals = ReadSwitch("Vitals", "bEnabled");
-	if (!settings.counter && !settings.vitals) {
+	settings.messages = ReadSwitch("Messages", "bEnabled");
+	if (!settings.counter && !settings.vitals && !settings.messages) {
 		REX::INFO("everything is switched off in FieldHUD.ini");
 		return true;
 	}
