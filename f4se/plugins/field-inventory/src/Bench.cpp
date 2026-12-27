@@ -2,12 +2,15 @@
 
 #include "Attachments.h"
 #include "Figure.h"
+#include "Fit.h"
 #include "Items.h"
 #include "Json.h"
 #include "Models.h"
 
 #include <atomic>
 #include <charconv>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <set>
 
@@ -27,6 +30,7 @@ namespace Bench
 		constexpr int         CLOSE_WAIT{ 180 };  // frames to wait at the most for the gun to load before leaving
 		constexpr int         CLOSE_QUIET{ 10 };  // frames it has to have been loaded
 		constexpr int         REPORT_AFTER{ 180 };
+		constexpr const char* FIT_FOLDER{ "Data\\F4SE\\Plugins\\FieldInventory\\fit" };
 
 		enum class Station
 		{
@@ -98,6 +102,7 @@ namespace Bench
 		// The weapon menu moves a slot elsewhere in its list when it is chosen. The page keeps this order.
 		std::vector<std::string> slotOrder;
 		std::string              wantedSlot;  // the one the page shows the parts of
+		std::set<std::pair<RE::TESFormID, RE::TESFormID>> misfits;  // weapon mods that don't go together, the lower ID first
 
 		Scaleform::Ptr<RE::ExamineMenu> Menu()
 		{
@@ -506,6 +511,51 @@ namespace Bench
 			return out;
 		}
 
+		// Parts that don't go together, from every file in FIT_FOLDER. The page leaves out what doesn't fit the gun.
+		void LoadMisfits()
+		{
+			const auto data = RE::TESDataHandler::GetSingleton();
+			std::error_code error;
+			std::size_t     missing = 0;
+			for (const auto& entry : std::filesystem::directory_iterator{ FIT_FOLDER, error }) {
+				if (!data || entry.path().extension() != ".json") {
+					continue;
+				}
+				std::ifstream     file{ entry.path(), std::ios::binary };
+				const std::string text{ std::istreambuf_iterator<char>{ file }, {} };
+				const auto        pairs = Fit::ParsePairs(text);
+				if (!pairs) {
+					REX::WARN("bench: {} isn't a list of pairs", entry.path().filename().string());
+					continue;
+				}
+				for (const auto& [first, second] : *pairs) {
+					const auto one = data->LookupForm<RE::BGSMod::Attachment::Mod>(first.second, first.first);
+					const auto other = data->LookupForm<RE::BGSMod::Attachment::Mod>(second.second, second.first);
+					if (one && other) {
+						misfits.insert(std::minmax(one->GetFormID(), other->GetFormID()));
+					} else {
+						++missing;
+					}
+				}
+			}
+			REX::INFO("bench: {} pairs of parts don't go together, {} name parts that are not in the game", misfits.size(), missing);
+		}
+
+		// Whether a part doesn't go with one of the gun's other parts. The part in its own slot makes way for it.
+		bool Misfit(const RE::BGSMod::Attachment::Mod& a_mod, const RE::ExtraDataList* a_extra)
+		{
+			const auto parts = a_extra ? a_extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
+			if (!parts) {
+				return false;
+			}
+			return std::ranges::any_of(parts->GetIndexData(), [&](const auto& a_part) {
+				const auto form = a_part.disabled ? nullptr : RE::TESForm::GetFormByID(a_part.objectID);
+				return form && form->Is(RE::ENUM_FORM_ID::kOMOD) &&
+				       static_cast<RE::BGSMod::Attachment::Mod*>(form)->attachPoint.keywordIndex != a_mod.attachPoint.keywordIndex &&
+				       misfits.contains(std::minmax(a_mod.GetFormID(), a_part.objectID));
+			});
+		}
+
 		void Send()
 		{
 			const auto menu = Menu();
@@ -598,7 +648,8 @@ namespace Bench
 							effects = Items::AidEffects({ &row, 1 }, *player);
 						}
 					}
-					return own + std::format("\"id\":{},\"name\":{},\"about\":{},\"fitted\":{},\"loose\":{},\"can\":{},\"tagged\":{},\"changes\":[{}],\"perks\":[{}]",
+					const bool misfit = station == Station::kWeapon && mod && chosen.item && !Flag(a_mod, "equipState") && Misfit(*mod, chosen.stack->extra.get());
+					return own + std::format("\"misfit\":{},", misfit) + std::format("\"id\":{},\"name\":{},\"about\":{},\"fitted\":{},\"loose\":{},\"can\":{},\"tagged\":{},\"changes\":[{}],\"perks\":[{}]",
 						mod ? mod->GetFormID() : product ? product->GetFormID() : 0, JsonText(Text(a_mod, "text")), JsonText(Text(a_mod, "description")), Flag(a_mod, "equipState"), Flag(a_mod, "hasLooseMod"),
 						Flag(a_mod, "hasRequired"), Flag(a_mod, "modTaggedForSearch"),
 						mod && chosen.item ? Attachments::Changes(*chosen.item, chosen.stackID, *mod) : "",
@@ -997,6 +1048,7 @@ namespace Bench
 		prisma->Hide(view);
 		REL::Relocation<std::uintptr_t> vtable{ RE::ExamineMenu::VTABLE[0] };
 		destroy = reinterpret_cast<decltype(destroy)>(vtable.write_vfunc(0x0, Destroy));
+		LoadMisfits();
 	}
 
 	void Update()

@@ -2,7 +2,7 @@
 // The workbenches and crafting stations. The game's own menu runs hidden underneath and keeps the rules (src/Bench.cpp).
 // It calls showBench with
 //   { station, title, color, guns: [{ index, name, slots, health }], gun, now, then, slots: [{ name, now, count }], slot,
-//     mods: [{ name, about, fitted, loose, can, tagged, changes, perks: [{ id, name, rank, locked }], carried, makes }], mod,
+//     mods: [{ name, misfit, about, fitted, loose, can, tagged, changes, perks: [{ id, name, rank, locked }], carried, makes }], mod,
 //     needs: [{ name, have, need }], figure: { models, swaps }, effects, card: [[label, value, change]], repair, core }
 // "guns" are what the station works on: weapons, armor, or the pieces of a power armor or a robot. "now" is the chosen
 // one as it is and "then" with the chosen part on it, both as src/Items.h writes an item.
@@ -37,7 +37,7 @@
   function visible() {
     var text = find.toLowerCase(), out = [];
     data.mods.forEach(function (m, i) {
-      if ((!onlyReady || ready(m)) && m.name.toLowerCase().indexOf(text) >= 0) out.push(i);
+      if (!m.misfit && (!onlyReady || ready(m)) && m.name.toLowerCase().indexOf(text) >= 0) out.push(i);
     });
     return out;
   }
@@ -102,7 +102,8 @@
         }).join("") + "</button>";
     }).join("") || '<div class="text">' + (data.mods.length ? "Nothing matches" : "No mods for this slot") + "</div>";
     var about = inMods && data.mods[at] ? data.mods[at].about : "";
-    return head + '<div class="picks scroll">' + lines + "</div>" + (about ? '<div class="about">' + esc(about) + "</div>" : "");
+    var left = data.mods.filter(function (m) { return m.misfit; }).length;
+    return head + '<div class="picks scroll">' + lines + "</div>" + (left ? '<div class="misfits">' + left + " not shown: " + (left > 1 ? "they don't" : "it doesn't") + " fit the other parts on this gun</div>" : "") + (about ? '<div class="about">' + esc(about) + "</div>" : "");
   }
 
   function recipes() {

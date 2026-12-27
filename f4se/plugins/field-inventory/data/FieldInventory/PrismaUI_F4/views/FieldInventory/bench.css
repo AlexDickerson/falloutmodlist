@@ -29,6 +29,7 @@
 .modhead{padding-left:1.75rem!important;font-size:.98rem;font-weight:700;text-transform:uppercase;color:rgb(var(--g))}
 .about{flex:none;margin-top:auto;padding:.7rem .7rem 0;border-top:1px solid rgba(255,255,255,.14);font-size:1.1rem;line-height:1.4;color:#d2d4cf;max-height:5.6rem;overflow:hidden}
 #mods .picks{flex:1;margin-bottom:.6rem}
+.misfits{flex:none;padding:0 .7rem .4rem;font-size:1.05rem;color:var(--dim)}
 #needs .kv b{flex-basis:6rem}#needs .short{color:var(--bad)}
 #needs .perk{margin-top:.7rem;font-size:1.15rem;padding:0 .3rem}#needs .perk b{display:block}#needs .perk span{color:rgb(var(--g))}#needs .perk.locked span{color:var(--bad)}
 #needs .free{padding:.2rem .3rem;color:var(--dim);font-size:1.1rem}
