@@ -151,7 +151,7 @@ namespace Draw
 				graphics[i].Invoke("clear");
 			}
 			if (a_rows[0] > 0.0) {
-				DrawWithShadow(graphics[0], Text::Outline("HP", SIZE, LEFT, HEALTH.y + Middle(SIZE)), a_rows[0]);
+				DrawWhite(graphics[0], Text::Outline("HP", SIZE, LEFT, HEALTH.y + Middle(SIZE)), a_rows[0]);
 				DrawBar(graphics[0], HEALTH, a_state.health, std::min(a_state.healing, 1.0 - a_state.radiation), a_rows[0]);
 				if (a_state.radiation > 0.0) {
 					for (const auto& stripe : Meters::Stripes(HEALTH.At(1.0 - a_state.radiation), HEALTH.InnerTop(), HEALTH.At(1.0), HEALTH.InnerBottom())) {
@@ -160,7 +160,7 @@ namespace Draw
 				}
 			}
 			if (a_rows[1] > 0.0) {
-				DrawWithShadow(graphics[0], Text::Outline("AP", SIZE, LEFT, POINTS.y + Middle(SIZE)), a_rows[1]);
+				DrawWhite(graphics[0], Text::Outline("AP", SIZE, LEFT, POINTS.y + Middle(SIZE)), a_rows[1]);
 				DrawBar(graphics[0], POINTS, a_state.points, 0.0, a_rows[1]);
 			}
 			return true;

@@ -372,7 +372,7 @@ namespace Draw
 			if (!a_content.title.empty()) {
 				const double width = Text::Width(a_content.title, LARGE);
 				const double baseline = 12.0;
-				DrawWithShadow(a_white, Text::Outline(a_content.title, LARGE, -width / 2.0, baseline));
+				DrawWhite(a_white, Text::Outline(a_content.title, LARGE, -width / 2.0, baseline));
 				if (!a_content.rows.empty()) {
 					DrawMarks(a_green, a_content.rows.front(), width / 2.0 + 7.0, baseline - Middle(LARGE), 0xFFFFFFu);
 				}
@@ -438,8 +438,8 @@ namespace Draw
 					Fill(a_white, number, 0x000000u);
 					DrawMarks(a_white, row, marks, middle, 0x000000u);
 				} else {
-					DrawWithShadow(a_white, steps);
-					DrawWithShadow(a_white, number);
+					DrawWhite(a_white, steps);
+					DrawWhite(a_white, number);
 					DrawMarks(a_green, row, marks, middle, 0xFFFFFFu);
 				}
 				y += ROW;

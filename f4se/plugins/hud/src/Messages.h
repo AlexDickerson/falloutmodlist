@@ -184,7 +184,7 @@ namespace Draw
 				Fill(graphics[0], Meters::Box(0.0, top, BAR, top + height), 0xFFFFFFu, 0.0, alpha);
 				for (std::size_t i = 0; i < rows.size(); ++i) {
 					const double middle = top + PADDING + ROW * (static_cast<double>(i) + 0.5);
-					DrawWithShadow(graphics[1], Text::Outline(rows[i], SIZE, INSET, middle + Middle(SIZE)), alpha);
+					DrawWhite(graphics[1], Text::Outline(rows[i], SIZE, INSET, middle + Middle(SIZE)), alpha);
 				}
 				top += height + GAP;
 			}
