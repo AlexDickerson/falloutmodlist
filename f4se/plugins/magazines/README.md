@@ -18,7 +18,7 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 
 The switch "Reload an empty gun by itself" is in the mod settings menu (MCM) under Magazines, and applies when the pause menu closes. It is off by default: an empty gun waits for the reload key. MCM keeps the change in `MCM/Settings/Magazines.ini`.
 
-The base game reloads by itself, when the last round is fired, when the trigger is pulled on an empty gun and when VATS ends. This plugin stops all three, and pulling the trigger plays the gun's dry fire sound. It replaces the mod [Manual Reload](https://www.nexusmods.com/fallout4/mods/76076), which stops the first two. NPCs still reload by themselves. With the switch on, this plugin starts the game's own reload a quarter of a second after the gun is empty, if there is ammo for it. That covers guns without magazines and a gun that is drawn empty. It leaves out guns that are cranked, such as the laser musket, and VATS. After three reloads that left the gun empty, it waits for the key.
+The base game reloads by itself, when the last round is fired, when the trigger is pulled on an empty gun and when VATS ends. This plugin stops all three, and pulling the trigger on an empty gun does nothing and makes no sound. It replaces the mod [Manual Reload](https://www.nexusmods.com/fallout4/mods/76076), which stops the first two. NPCs still reload by themselves. With the switch on, this plugin starts the game's own reload a quarter of a second after the gun is empty, if there is ammo for it. That covers guns without magazines and a gun that is drawn empty. It leaves out guns that are cranked, such as the laser musket, and VATS. After three reloads that left the gun empty, it waits for the key.
 
 ## Guns without magazines
 
