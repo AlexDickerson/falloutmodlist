@@ -31,6 +31,23 @@ int PartMapTests()
 	slope.Add({ 0, 0, 5 }, { 4, 0, 5 }, { 0, 4, 5 }, 2);
 	check(slope.At(0, 0) == 1 && slope.At(3, 0) == 2, "a slanted one goes behind a level one");
 
+	PartMap big{ 40, 30 };
+	square(big, 5, 5, 35, 25, 10, 1);
+	square(big, 15, 10, 25, 20, 5, 2);
+	square(big, 0, 0, 2, 2, 5, 3);
+	check(big.Outline(3).empty(), "a speck has no outline");
+	const auto inner = big.Outline(2), outer = big.Outline(1);
+	check(std::ranges::count(inner, 'M') == 1 && std::ranges::count(outer, 'M') == 2, "a hole has its own edge");
+	check(std::ranges::count(inner, 'L') <= 8, "a square has few points");
+	PartMap leaning{ 100, 60 };
+	leaning.Add({ 5, 5, 1 }, { 95, 20, 1 }, { 5, 50, 1 }, 1);
+	const auto lines = std::ranges::count(leaning.Outline(1), 'L');
+	check(lines >= 2 && lines <= 8, "slanted edges have no steps");
+	PartMap touching{ 20, 20 };
+	square(touching, 2, 2, 10, 10, 1, 1);
+	square(touching, 10, 10, 18, 18, 1, 1);
+	check(std::ranges::count(touching.Outline(1), 'M') == 2, "parts that touch at a corner stay apart");
+
 	PartMap edge{ 2, 2 };
 	square(edge, -100, -100, 100, 100, 1, 1);
 	check(edge.Runs() == "4,1", "larger than the map");

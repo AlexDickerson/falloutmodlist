@@ -6,6 +6,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstring>
+#include <format>
 #include <limits>
 #include <numbers>
 #include <span>
@@ -20,7 +21,11 @@ extern "C" __declspec(dllimport) short __stdcall GetAsyncKeyState(int a_key);
 
 namespace
 {
+	// A copy's name starts with this. At the bench, what part of the body has to fit follows, for Field Inventory
+	// (GameGun.cpp), which gives the copy its place there: "IronManWornPreview 0 128", from the ground up.
 	constexpr const char* COPY_NAME = "IronManWornPreview";
+
+	bool IsCopy(const RE::NiAVObject& a_model) { return std::string_view{ a_model.name.c_str() }.starts_with(COPY_NAME); }
 
 	struct Settings
 	{
@@ -1164,6 +1169,21 @@ namespace
 		return menu && std::addressof(menu->inv3DModelManager) == a_manager;
 	}
 
+	// Field Inventory's page covers the armor bench and shows what the game draws for it. Without the page, the bench
+	// keeps its own previews.
+	bool AtArmorBench(const RE::Inventory3DManager* a_manager)
+	{
+		static const bool page = REX::W32::GetModuleHandleW(L"FieldInventory.dll") != nullptr;
+		const auto* const ui = page ? RE::UI::GetSingleton() : nullptr;
+		const auto        menu = ui ? ui->GetMenu<RE::ExamineMenu>() : nullptr;
+		if (!menu || std::addressof(menu->inv3DModelManager) != a_manager || menu->inspectMode) {
+			return false;
+		}
+		const auto* const base = menu->workbenchRef ? menu->workbenchRef->GetObjectReference() : nullptr;
+		const auto* const bench = base ? base->As<RE::TESFurniture>() : nullptr;
+		return bench && bench->wbData.type == RE::WorkbenchData::Type::kArmor;
+	}
+
 	// The function that places, lights and shows a loaded preview model. It releases a_model itself.
 	using ShowModel = void(RE::Inventory3DManager*, RE::TESForm*, RE::TESBoundObject*, RE::NiPointer<RE::NiAVObject>*, std::uint64_t);
 	ShowModel* showModel{ nullptr };
@@ -1174,13 +1194,17 @@ namespace
 
 	void Show(RE::Inventory3DManager* a_manager, RE::TESForm* a_form, RE::TESBoundObject* a_item, RE::NiPointer<RE::NiAVObject>* a_model, std::uint64_t a_hash)
 	{
-		if (!a_item || a_item->GetFormType() != RE::ENUM_FORM_ID::kARMO || !*a_model || !InContainerMenu(a_manager) || RE::PowerArmor::PlayerInPowerArmor()) {
+		if (!a_item || a_item->GetFormType() != RE::ENUM_FORM_ID::kARMO || !*a_model || RE::PowerArmor::PlayerInPowerArmor()) {
+			return showModel(a_manager, a_form, a_item, a_model, a_hash);
+		}
+		const bool bench = AtArmorBench(a_manager);
+		if (!bench && !InContainerMenu(a_manager)) {
 			return showModel(a_manager, a_form, a_item, a_model, a_hash);
 		}
 		const auto settings = ReadSettings();
 
 		// The menu keeps the last few models, so this may be a copy from before.
-		bool copied = (*a_model)->name == std::string_view(COPY_NAME);
+		bool copied = IsCopy(**a_model);
 		if (!copied && settings.enabled != 0.0f) {
 			// The menu keeps the selected item, with its paint and color, on a reference of its own.
 			auto* const reference = a_manager->tempRef;
@@ -1199,7 +1223,11 @@ namespace
 		turnCopies = settings.autoRotate != 0.0f;
 		turnSpeed = settings.turnSpeed;
 		auto* const        model = a_model->get();
-		const auto         place = Place(*a_manager, settings, SpanOf(*model, static_cast<const RE::TESObjectARMO&>(*a_item)));
+		const auto         span = SpanOf(*model, static_cast<const RE::TESObjectARMO&>(*a_item));
+		const auto         place = Place(*a_manager, settings, span);
+		if (bench) {
+			model->name = std::format("{} {:.0f} {:.0f}", COPY_NAME, span.bottom, span.top);
+		}
 		const OwnTransform transform(*a_item, settings, place.offset);
 		if (!SetDistance(*a_manager, model, place.distance)) {
 			// The first call only makes the menu's entry for the model. Each call releases one reference.
@@ -1258,7 +1286,7 @@ namespace
 		const auto* const entries = *reinterpret_cast<const std::byte* const*>(base + 0x30);
 		const auto        count = *reinterpret_cast<const std::uint32_t*>(base + 0x40);
 		const auto* const model = entries && count ? *reinterpret_cast<const RE::NiAVObject* const*>(entries + (count - 1) * 0xA0 + 0x10) : nullptr;
-		if (!model || model->name != std::string_view(COPY_NAME) || !InContainerMenu(a_manager)) {
+		if (!model || !IsCopy(*model) || !InContainerMenu(a_manager)) {
 			return turnModel(a_manager, a_angles);
 		}
 		// The same direction as in the game's own code for turning with the mouse.

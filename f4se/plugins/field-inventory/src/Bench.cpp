@@ -1147,8 +1147,8 @@ namespace Bench
 			prisma->SuppressVanillaMenu(current.load(), true);
 			open = true;
 			REX::INFO("bench: opened for {} after {} frames", name, waited);
-			if (station == Station::kWeapon) {
-				GameGun::Open();
+			if (station == Station::kWeapon || station == Station::kArmor) {
+				GameGun::Open(station == Station::kArmor);
 			}
 			if (station == Station::kRecipes) {
 				ToFirstKind(*menu);

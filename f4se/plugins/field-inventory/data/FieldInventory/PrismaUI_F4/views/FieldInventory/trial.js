@@ -1,5 +1,5 @@
 "use strict";
-// A hole in the page through which the game's own picture of the gun shows, and the parts on it. src/GameGun.h does the DLL's part.
+// A hole in the page through which the game's own picture of the gun or armor shows, and the parts on the gun. src/GameGun.h does the DLL's part.
 window.GameGun = (function () {
   var on = false, told = "";
   var glass = document.querySelector("#glass"), color = getComputedStyle(glass).backgroundColor;
@@ -18,18 +18,18 @@ window.GameGun = (function () {
   }).join(",");
   glass.appendChild(fade);
   var style = document.createElement("style");
-  style.textContent = "body.gamegun .gunart>*,body.gamegun #spots{display:none}";
+  style.textContent = "body.gamegun .gunart>*,body.gamegun .suitart>*,body.gamegun #spots{display:none}";
   document.head.appendChild(style);
 
   function cut() {
-    var gun = document.querySelector(".gunart"), hole = on && gun, all = glass.getBoundingClientRect();
+    var gun = document.querySelector(".gunart,.suitart"), parts = gun && gun.classList.contains("gunart"), hole = on && gun, all = glass.getBoundingClientRect();
     document.body.classList.toggle("gamegun", !!hole);
     glass.style.background = hole ? "transparent" : "";
     pieces.concat([fade]).forEach(function (el) { el.style.display = hole ? "block" : "none"; });
     if (!gun) return;
     if (gun.nextSibling !== marks) gun.after(marks);  // each drawing of the page makes a new .gunart
-    marks.style.cssText = "position:absolute;left:" + gun.offsetLeft + "px;top:" + gun.offsetTop + "px;width:" + gun.offsetWidth + "px;height:" + gun.offsetHeight + "px;display:" + (hole ? "block" : "none");
-    mark();
+    marks.style.cssText = "position:absolute;left:" + gun.offsetLeft + "px;top:" + gun.offsetTop + "px;width:" + gun.offsetWidth + "px;height:" + gun.offsetHeight + "px;display:" + (hole && parts ? "block" : "none");
+    if (parts) mark();
     var box = gun.getBoundingClientRect(), px = Math.round;
     var l = px(box.left - all.left), t = px(box.top - all.top), r = px(box.right - all.left), b = px(box.bottom - all.top), w = px(all.width), h = px(all.height);
     [[0, 0, w, t], [0, t, l, b - t], [r, t, w - r, b - t], [0, b, w, h - b], [l, t, r - l, b - t]].forEach(function (at, i) {
@@ -41,7 +41,9 @@ window.GameGun = (function () {
 
   // ---- the parts of the gun: the one under the mouse lights up and can be clicked, the chosen one has an edge.
   // The DLL sends which part shows at each cell of the picture. The rest is bench.js's, through data-node.
-  var marks = document.createElement("canvas"), paint = marks.getContext("2d");
+  var marks = document.createElement("div");
+  marks.innerHTML = '<svg preserveAspectRatio="none" style="display:block;width:100%;height:100%;pointer-events:none"></svg>';
+  var svg = marks.firstChild;
   var map = null, slots = [], chosen = -1, hover = -1;
 
   // The slot whose part shows at a cell, or -1.
@@ -52,12 +54,12 @@ window.GameGun = (function () {
   function match() {
     if (map) map.slots = [-1].concat(map.points.map(function (point) { return slots.findIndex(function (s) { return s.point === point; }); }));
   }
-  // The slot at a place on the page, or the nearest within two cells, for thin parts.
+  // The slot at a place on the page, or the nearest within four cells, for thin parts.
   function pick(x, y) {
     if (!map) return -1;
-    var box = marks.getBoundingClientRect(), best = -1, near = 9;
+    var box = marks.getBoundingClientRect(), best = -1, near = 25;
     var cx = Math.floor((x - box.left) / box.width * map.w), cy = Math.floor((y - box.top) / box.height * map.h);
-    for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
+    for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
       var far = dx * dx + dy * dy, slot = far < near ? slotAt(cx + dx, cy + dy) : -1;
       if (slot >= 0) { best = slot; near = far; }
     }
@@ -65,20 +67,17 @@ window.GameGun = (function () {
   }
   function mark() {
     if (!map || !on) return;
-    if (marks.width !== map.w || marks.height !== map.h) { marks.width = map.w; marks.height = map.h; }
-    var picture = paint.createImageData(map.w, map.h), color = getComputedStyle(document.documentElement).getPropertyValue("--g").split(",").map(Number);
-    for (var y = 0, i = 0; y < map.h; y++) for (var x = 0; x < map.w; x++, i += 4) {
-      var slot = slotAt(x, y);
-      if (slot < 0 || slot !== hover && slot !== chosen) continue;
-      var edge = slotAt(x - 1, y) !== slot || slotAt(x + 1, y) !== slot || slotAt(x, y - 1) !== slot || slotAt(x, y + 1) !== slot;
-      picture.data[i] = color[0];
-      picture.data[i + 1] = color[1];
-      picture.data[i + 2] = color[2];
-      picture.data[i + 3] = slot === hover ? (edge ? 230 : 80) : (edge ? 110 : 0);
-    }
-    paint.putImageData(picture, 0, 0);
+    svg.setAttribute("viewBox", "0 0 " + map.w + " " + map.h);
+    var paths = [];
+    [[chosen, 0, 0.45], [hover, 0.3, 0.95]].forEach(function (one) {
+      if (one[0] < 0 || one[0] === hover && one[1] === 0) return;
+      map.outlines.forEach(function (d, i) {
+        if (d && map.slots[i + 1] === one[0]) paths.push('<path fill-rule="evenodd" d="' + d + '" fill="rgb(var(--g))" fill-opacity="' + one[1] + '" stroke="rgb(var(--g))" stroke-opacity="' + one[2] + '" stroke-width="1.1" stroke-linejoin="round"/>');
+      });
+    });
+    svg.innerHTML = paths.join("");
   }
-  // Before bench.js looks at an event, the canvas names the slot under the mouse.
+  // Before bench.js looks at an event, the layer names the slot under the mouse.
   function name(e) {
     if (e.target !== marks || !e.isTrusted) return;
     var slot = pick(e.clientX, e.clientY), now = slot < 0 ? undefined : String(slot);

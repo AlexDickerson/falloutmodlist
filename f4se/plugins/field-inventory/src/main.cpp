@@ -1920,6 +1920,9 @@ namespace
 		switch (a_message->type) {
 		case F4SE::MessagingInterface::kGameDataReady:
 			if (static bool started = false; a_message->data && !std::exchange(started, true)) {
+				if (const auto data = RE::TESDataHandler::GetSingleton()) {
+					Figure::Load(*data);
+				}
 				Start();
 			}
 			break;

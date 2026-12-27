@@ -18,7 +18,7 @@ window.Models = (function () {
     if (window.GameGun) window.GameGun.cut();
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
-      if (el.dataset.model === "gun" && window.GameGun && window.GameGun.on()) return;  // the game draws it
+      if ((el.dataset.model === "gun" || el.classList.contains("suitart")) && window.GameGun && window.GameGun.on()) return;  // the game draws it
       if (!el.getClientRects().length) return;  // on a page that isn't shown
       var i = host.item(el.dataset.model);
       if (i && host.list && window.GameItems && window.GameItems.takes(el, i, host.list())) return;  // the game draws it

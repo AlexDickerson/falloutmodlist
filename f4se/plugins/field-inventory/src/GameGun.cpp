@@ -28,9 +28,12 @@ namespace GameGun
 		constexpr const char* RENDERER{ "WorkbenchItem3D" };
 		constexpr float       ALONG{ 0.9f };    // how much of the box a gun may fill, as in models.js
 		constexpr float       ACROSS{ 0.86f };
+		constexpr float       STANDING{ 0.94f };  // the same for a person's height
+		constexpr float       AWAY{ 200 };        // how far from the camera a person stands, about as far as the guns
+		constexpr std::string_view COPY{ "IronManWornPreview " };  // how Worn Preview names its copy of the player
 		constexpr int         FRAMES{ 120 };    // to average the frame rate over
 		constexpr float       WAIT{ 3000 };     // ms to go on showing the last gun while the game loads the next
-		constexpr int         MAP_WIDTH{ 480 }; // cells across the box, to tell which part is under the mouse
+		constexpr int         MAP_WIDTH{ 960 }; // cells across the box, to tell which part is under the mouse
 
 		// How the page's box shows a gun. Parts being tried keep it as long as they fit in.
 		struct Fit
@@ -52,6 +55,9 @@ namespace GameGun
 		int                      effect{ -1 };
 		bool                     background{ true };
 		bool                     muzzleLeft{ false };
+		bool                     worn{ false };   // the armor bench
+		bool                     able{ true };    // the game has the right model to show
+		bool                     wish{ false };   // the game's picture is wanted
 		std::array<float, 4>     hole{};      // left, top, width and height, in parts of the screen
 		float                    distance{ 0 };  // where the game had put the model
 		std::optional<Fit>       fit;
@@ -103,21 +109,47 @@ namespace GameGun
 			return true;
 		}
 
+		// The part of the body that has to fit, if this is Worn Preview's copy of the player. The name says it.
+		std::optional<Box> Person(const RE::NiAVObject& a_model)
+		{
+			std::string_view name{ a_model.name.c_str() };
+			if (!worn || !name.starts_with(COPY)) {
+				return std::nullopt;
+			}
+			name.remove_prefix(COPY.size());
+			float      bottom = 0, top = 0;
+			const auto end = name.data() + name.size();
+			const auto first = std::from_chars(name.data(), end, bottom);
+			if (first.ec != std::errc{} || first.ptr == end || std::from_chars(first.ptr + 1, end, top).ec != std::errc{} || top <= bottom) {
+				return std::nullopt;
+			}
+			const float aside = (std::min)((top - bottom) / 2, 34.0f);  // the hands, or the ears
+			Box         box;
+			box.low = { -aside, -12, bottom };
+			box.high = { aside, 12, top };
+			return box;
+		}
+
 		// Puts the model into the hole. With the lock held.
 		void Place(RE::NiAVObject& a_model)
 		{
 			const auto started = Clock::now();
 			auto* const renderer = Renderer();
 			const auto* const camera = renderer ? (renderer->useLongRangeCamera ? renderer->nativeAspectLongRange : renderer->nativeAspect).get() : nullptr;
-			if (!camera || hole[2] <= 0 || hole[3] <= 0 || distance <= 0) {
+			if (!camera || hole[2] <= 0 || hole[3] <= 0 || (distance <= 0 && !Person(a_model))) {
 				return;
 			}
 			const auto window = Seen(camera->viewFrustum);
 			RE::NiUpdateData data;
 			a_model.local = RE::NiTransform{ RE::NiMatrix3::IDENTITY, RE::NiPoint3{}, 1.0f };
 			a_model.Update(data);
-			Box box;
-			Measure(box, a_model.world.Invert(), a_model);
+			Box        box;
+			const auto person = Person(a_model);
+			if (person) {
+				box = *person;
+			} else {
+				Measure(box, a_model.world.Invert(), a_model);
+			}
 			if (box.Empty() || !(window.width > 0) || !(window.height > 0)) {
 				REX::WARN("game gun: nothing to measure, so it isn't shown right");
 				placed.reset(&a_model);  // don't try again every frame
@@ -126,17 +158,26 @@ namespace GameGun
 			}
 			const bool kept = fit && Fits(*fit, box, window);
 			if (!kept) {
-				Fit next;
-				next.turn = GameModel::Flat(box, muzzleLeft);
+				Fit         next;
+				const float away = person ? AWAY : distance;
+				if (person) {
+					// A body looks along y, away from the camera, so half a turn around the upright axis.
+					next.turn = RE::NiMatrix3::ZERO;
+					next.turn.entry[0].x = -1;
+					next.turn.entry[1].y = -1;
+					next.turn.entry[2].z = 1;
+				} else {
+					next.turn = GameModel::Flat(box, muzzleLeft);
+				}
 				for (auto& column : next.turn.entry) {
 					column.x /= STRETCH;  // so that it isn't drawn too long
 				}
 				next.middle = (box.low + box.high) * 0.5f;
-				next.away = distance;
+				next.away = away;
 				const auto  turned = next.turn * (box.high - box.low);
 				const float along = std::abs(turned.x) / 2, deep = std::abs(turned.y) / 2, across = std::abs(turned.z) / 2;
-				const auto  largest = [&](float a_room, float a_half) { return a_room * distance / (2 * a_half + a_room * deep); };  // for the side nearest to the camera
-				next.scale = (std::min)(largest(window.width * ALONG, along), largest(window.height * ACROSS, across));
+				const auto  largest = [&](float a_room, float a_half) { return a_room * away / (2 * a_half + a_room * deep); };  // for the side nearest to the camera
+				next.scale = (std::min)(largest(window.width * ALONG, along), largest(window.height * (person ? STANDING : ACROSS), across));
 				fit = next;
 			}
 			// The camera stands at the origin and looks along y.
@@ -145,10 +186,42 @@ namespace GameGun
 			a_model.local = wanted;
 			a_model.Update(data);
 			placed.reset(&a_model);
-			mapping = true;
+			mapping = !worn;
 			REX::INFO("game gun: {} x {} x {}, scale {:.3f}, distance {:.1f}, {}, view {:.3f} {:.3f} {:.3f} {:.3f} near {} far {}, {:.2f} ms",
 				box.high.x - box.low.x, box.high.y - box.low.y, box.high.z - box.low.z, fit->scale, fit->away, kept ? "kept its place" : "new place",
 				camera->viewFrustum.left, camera->viewFrustum.right, camera->viewFrustum.top, camera->viewFrustum.bottom, camera->viewFrustum.near, camera->viewFrustum.far, Since(started));
+		}
+
+		void Dress(bool a_on);
+		void Tell(bool a_on);
+
+		// At the armor bench only Worn Preview's copy will do: the game's own model is the armor as it lies on the
+		// ground. For anything else PrismaUI's picture shows. With the lock held.
+		void Judge(const RE::NiAVObject& a_model)
+		{
+			const bool fine = !worn || Person(a_model);
+			if (fine == std::exchange(able, fine)) {
+				return;
+			}
+			REX::INFO("game gun: {}", fine ? "the armor is on the player's copy" : "no copy of the player, so PrismaUI draws the armor");
+			if (on == (able && wish)) {
+				return;
+			}
+			on = able && wish;
+			fit.reset();
+			placed.reset();
+			Dress(on);
+			F4SE::GetTaskInterface()->AddTask([] {
+				bool show = false;
+				{
+					const std::scoped_lock guard{ lock };
+					if (!open) {
+						return;
+					}
+					show = on;
+				}
+				Tell(show);
+			});
 		}
 
 		// The game puts a model it has just loaded in its place, right before it shows it.
@@ -170,6 +243,7 @@ namespace GameGun
 				REX::INFO("game gun: the game had the model {:.0f} ms after \"{}\"", Since(*asked), askedFor);
 				asked.reset();
 			}
+			Judge(*a_loaded->model);
 			if (on) {
 				Place(*a_loaded->model);
 			}
@@ -323,7 +397,11 @@ namespace GameGun
 				PartMap    map{ MAP_WIDTH, std::clamp(height, 1, MAP_WIDTH * 2) };
 				Mapper     mapper{ map, view, slots, hidden };
 				mapper.Add(*placed, PartMap::NOTHING);
-				json = std::format("{{\"w\":{},\"h\":{},\"points\":[{}],\"runs\":[{}]}}", map.width, map.height, points, map.Runs());
+				std::string outlines;
+				for (std::size_t number = 1; number <= slots.size(); ++number) {
+					outlines += std::format("{}\"{}\"", outlines.empty() ? "" : ",", map.Outline(static_cast<std::uint8_t>(number)));
+				}
+				json = std::format("{{\"w\":{},\"h\":{},\"points\":[{}],\"outlines\":[{}],\"runs\":[{}]}}", map.width, map.height, points, outlines, map.Runs());
 				REX::INFO("game gun: map of {} slots, {} shapes, {} of them unread, {} see-through, {} bytes, {:.1f} ms", slots.size(), mapper.shapes, mapper.unread, mapper.unseen, json.size(), Since(started));
 			}
 			if (prisma && prisma->IsValid(view)) {
@@ -442,11 +520,11 @@ namespace GameGun
 					}
 					return;
 				}
-				if (text != "switch") {
+				if (text != "switch" || !able) {
 					return;
 				}
-				on = !on;
-				show = on;
+				wish = !on;
+				show = on = wish;
 				fit.reset();
 				placed.reset();
 				Dress(on);
@@ -492,7 +570,7 @@ namespace GameGun
 		}
 	}
 
-	void Open()
+	void Open(bool a_worn)
 	{
 		if (!installed) {
 			return;
@@ -506,7 +584,10 @@ namespace GameGun
 			background = REX::W32::GetPrivateProfileIntA("Trial", "bBackground", 1, INI_FILE) != 0;
 			muzzleLeft = REX::W32::GetPrivateProfileIntA("Trial", "bMuzzleLeft", 0, INI_FILE) != 0;
 			open = true;
-			on = show = setting == 2;
+			worn = a_worn;
+			able = !a_worn || GetModuleHandleW(L"WornPreview.dll");
+			wish = setting == 2;
+			on = show = able && wish;
 			fit.reset();
 			placed.reset();
 			hole = {};
