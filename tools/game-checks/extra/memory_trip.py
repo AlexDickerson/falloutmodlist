@@ -4,6 +4,7 @@ python check.py --file extra/memory_trip.py --list changes.json --no-ui --prove 
 
 changes.json adds the folder IronManMemories from the build. The memory is a plain save made in this session."""
 import contextlib
+import itertools
 import re
 import shutil
 import sys
@@ -18,6 +19,7 @@ from memory_look import CAPS, FAT_MAN, snapshot  # noqa: E402
 
 MEMORY, SCENE, RETURN, REWARD = "testroom", "MemoryScene", "MemoryReturn", 100
 broken = {"reward": REWARD}
+runs = itertools.count(1)
 
 
 @contextlib.contextmanager
@@ -80,6 +82,8 @@ def home(game, function="Finish"):
 
 def prepare(game):
     """The memory: no gear but a Fat Man in the bag, another strength. Then the player's own game, with a rifle in hand."""
+    global MEMORY
+    MEMORY = f"testroom{next(runs)}"    # a memory rewards once per game, so each run of a check needs one of its own
     target = folder(game) / "prepared"
     target.mkdir(exist_ok=True)
     call(game, "Leave")     # a check that failed in this game can have left a memory open. Without one this does nothing
