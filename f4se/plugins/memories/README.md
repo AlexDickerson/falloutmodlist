@@ -29,9 +29,15 @@ sItem=Fallout4.esm|00000F
 iCount=100
 ```
 
+Put the gun away before you remove items for such a save, or an empty gun stays in hand and is saved too.
+
 For tests, the folder `Documents/My Games/Fallout4/F4SE/IronManMemories/prepared` comes first, or `F4SE/AITests/copy-n/IronManMemories/prepared` in a copy of the game started by [tools/game-slots](../../../tools/game-slots).
 
 `script.py` writes the `.pex` after a change to the functions in the `.psc`. The test in the real game is `tools/game-checks/extra/memory_trip.py`.
+
+## Tested in the game
+
+On 2026-12-27 in a copy with this plugin added: in and back in 6 to 7 seconds each, the reward once, no saving inside, no reward after leaving or loading another save, and a save with a missing plugin refused. Not tested: a real death, a crash inside, a memory with quests.
 
 ## Files
 
