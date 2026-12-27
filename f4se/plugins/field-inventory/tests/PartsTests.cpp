@@ -198,9 +198,11 @@ int PartsTests()
 	check(first && second && std::abs((second->right - first->left) - fill.along) < 0.02f, "parts fill the picture");
 	// A line to a part ends on its outline near the middle, not on the edge of the box around it.
 	auto wedge = pair[0];
-	wedge.shapes[0].points = { { 0, 0, 5 }, { 0, 10, 1 }, { 0, 20, -5 }, { 0, 0, -5 } };
+	wedge.shapes[0].points = { { 0, 0, 5 }, { 0, 20, -5 }, { 0, 0, -5 } };
+	wedge.shapes[0].triangles = { { 0, 1, 2 } };
 	const auto slope = frame ? OnScreen(*frame, wedge, {}) : std::nullopt;
-	check(slope && slope->high[1] > slope->top + 0.01f && std::abs((slope->left + slope->right) / 2 - slope->high[0]) < 0.02f, "the line ends on the part");
+	// No corner is near the middle here: the long side of the triangle is what the line has to meet.
+	check(slope && slope->high[1] < slope->bottom - 0.01f && slope->high[1] > slope->top + 0.01f && std::abs((slope->left + slope->right) / 2 - slope->high[0]) < 0.02f, "the line ends on the part");
 	check(!Framed({}) && frame && !OnScreen(*frame, Model{}, {}), "nothing shows nowhere");
 	auto marked = pair;
 	marked[0].marker = { 0, 0, 1.5708f };  // turned a quarter about z
