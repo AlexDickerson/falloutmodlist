@@ -498,6 +498,9 @@ namespace
 			}
 			if (a_event && a_event->value != 0.0f && a_event->heldDownSecs == 0.0f) {
 				reloadChecked = false;
+				// A press that draws the gun asks for no reload, so it isn't a dropped one.
+				const auto player = RE::PlayerCharacter::GetSingleton();
+				pressedDrawn = player && player->weaponState == RE::WEAPON_STATE::kDrawn;
 			}
 			const bool before = std::exchange(reloadAsked, true);
 			original(a_handler, a_event);
@@ -505,7 +508,7 @@ namespace
 			if (const auto player = RE::PlayerCharacter::GetSingleton(); player && a_event && a_event->value == 0.0f) {
 				REX::INFO("reload key let go after {:.2f} s: {} loaded, gun state {}, weapon state {}", a_event->heldDownSecs,
 					player->GetCurrentAmmoCount(GunIndex()), static_cast<std::uint32_t>(player->gunState), static_cast<std::uint32_t>(player->weaponState));
-				if (const auto gun = EquippedGun(*player); gun && !reloadChecked) {
+				if (const auto gun = EquippedGun(*player); gun && pressedDrawn && !reloadChecked) {
 					const std::scoped_lock lock{ mutex };
 					if (settings.fixStuckReload) {
 						stuckReload.Dropped(gun->object->GetFormID());
@@ -515,6 +518,7 @@ namespace
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
+		static inline bool                             pressedDrawn{ false };
 	};
 
 	// The ammo counter shows carried minus loaded rounds as the reserve. This makes that the number of
@@ -873,7 +877,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 7;
+	a_info->version = 8;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
