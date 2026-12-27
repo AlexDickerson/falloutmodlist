@@ -1,10 +1,10 @@
 target("FieldHUD", function()
-    set_version("0.1.2")
+    set_version("0.3.3")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "FieldHUD",
         author = "AlexDickerson",
-        description = "Our own look for the HUD, drawn inside the game's HUD. So far only the ammo counter"
+        description = "Our own look for the HUD, drawn inside the game's HUD. So far the ammo counter, health, radiation and action points"
     })
     -- never copy into a game or mod folder as a side effect of building
     set_values("commonlib.plugin.install", false)

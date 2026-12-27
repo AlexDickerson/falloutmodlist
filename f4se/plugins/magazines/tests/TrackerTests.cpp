@@ -5,8 +5,11 @@
 
 #include <cstdio>
 
+void StuckReloadTests();
+
 int main()
 {
+	StuckReloadTests();
 	using Pouch = Tracker::Pouch;
 	using Change = Tracker::Change;
 
@@ -275,6 +278,12 @@ int main()
 		check(std::abs(slow.Pause() - SlowReload::USUAL_SECONDS) < 0.01f, "a gun that wasn't reloaded yet gets a guess");
 		slow.Start(1, false, 3.0f);
 		check(frames(200, Hands::kUp, Do::kRaise) == 1 && !slow.Active(), "a gun that never goes down doesn't get stuck");
+
+		SlowReload views;
+		views.Start(1, false, 1.1f, true);
+		check(std::abs(views.Pause() - SlowReload::RAISE_THIRD_PERSON_SECONDS) < 0.01f, "third person has its own time to raise the gun");
+		views.Start(1, false, 1.1f);
+		check(std::abs(views.Pause() - SlowReload::RAISE_FIRST_PERSON_SECONDS) < 0.01f, "and first person keeps its own");
 	}
 	return failures;
 }

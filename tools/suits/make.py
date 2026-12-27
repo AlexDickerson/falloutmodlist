@@ -19,15 +19,28 @@ TIERS = [0, 10, 30, 50, 20, 40]       # the position is part of a keyword's ID, 
 OPTIONS = 32
 KEYWORDS, ADD = 3, 2
 ATTACH_POINT, MOD_ASSOCIATION = 2, 5
-FREE = {"KYWD": (0x940, 0xA00), "ARMO": (0xA00, 0xA40), "OMOD": (0xA40, 0xC40), "COBJ": (0xC40, 0xE40), "MSWP": (0xE40, 0xEC0), "ARMA": (0xEC0, 0x1000)}
-WHOLE_GROUPS = ("KYWD", "MSWP", "ARMO", "ARMA", "FLST", "OMOD", "COBJ")
+FREE = {"KYWD": (0x940, 0xA00), "ARMO": (0xA00, 0xA40), "OMOD": (0xA40, 0xC40), "COBJ": (0xC40, 0xE40), "MSWP": (0xE40, 0xE80), "MISC": (0xE80, 0xEC0), "ARMA": (0xEC0, 0x1000)}
+WHOLE_GROUPS = ("KYWD", "MSWP", "ARMO", "ARMA", "MISC", "FLST", "OMOD", "COBJ")
+
+# A loose part looks like the game's own: the small crate of a loose armor mod.
+LOOSE_MOD = ("fallout4.esm", 0x135C17)
+CRATE = [("OBND", bytes.fromhex("f2fffcff00000e0005000700")), ("PTRN", ("fallout4.esm", 0x248769))]
+CRATE_MODEL = [("MODL", z("Props\\ModsPartBox\\ModCrate.nif")), ("MODT", bytes.fromhex(
+    "0400000004000000000000000200000001000000a694eaf564647300ccd97ad77ff8ec9664647300ccd97ad7"
+    "6111397664647300ccd97ad771d5d693646473001cdb88c592294f856267736d9716e4b2"))]
+
+# The workbench sorts an item's slots by this list of the game. Slots that aren't on it land in the middle of the others,
+# in no useful order, so the suits' slots are added to it in this order.
+SLOT_LIST = ("fallout4.esm", 0x05F814)      # do_ModMenuSlotKeywordList
+SLOT_ORDER = [f"{zone}{what}" for zone in LIMBS for what in ("", " Color")] + [
+    "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
 
 ints = lambda *v: struct.pack(f"<{len(v)}I", *v)
 
 
 class Plugin:
     def __init__(self, g, ids):
-        self.g, self.ids, self.records, self.swaps, self.shared = g, ids, [], {}, set()
+        self.g, self.ids, self.records, self.swaps, self.shared, self.aps = g, ids, [], {}, set(), {}
         self.w = Writer(g, ids)             # makes model records for accessories
         self.w.pending = self.records
         self.paints = {n: [] for n in range(8)}
@@ -40,6 +53,8 @@ class Plugin:
 
     def keyword(self, name, kind=0, shown=None, form=None):
         key = (OWN, form or self.ids.get("KYWD", name))
+        if kind == ATTACH_POINT:
+            self.aps[name.removeprefix("ap_")] = key
         if key not in self.shared:
             self.shared.add(key)
             self.add("KYWD", name, [("CNAM", bytes(4)), ("TNAM", ints(kind))] + ([("FULL", z(shown))] if shown else []), key[1])
@@ -65,9 +80,11 @@ class Plugin:
             return self.swaps[name]
         return self.w.swap(look)
 
-    def option(self, name, shown, point, target, keywords=(), rating=0, about="", swaps=(), opens=()):
-        """An attachment and its free recipe. Sizes are chosen in the armor workbench until Alex decides what they cost.
+    def option(self, name, shown, point, target, keywords=(), rating=0, about="", swaps=(), opens=(), loose=None):
+        """An attachment and its recipe for the armor workbench.
 
+        loose is the item that it becomes when another part takes its place. The recipe asks for that item, so the part only comes
+        from another suit. Without it, the attachment is free.
         swaps paint the whole suit. opens are attach points that only exist while this is attached.
         """
         props = [[struct.pack("<III", 4, ADD, KEYWORDS), k, struct.pack("<If", 1, 0)] for k in keywords]
@@ -75,9 +92,16 @@ class Plugin:
         if rating:
             props.append([struct.pack("<IIIIIf", 0, ADD, outfits.RATING, rating, 0, 0)])
         data = [ints(0, len(props)) + b"\0\0" + b"ARMO" + b"\0\0", point, ints(len(opens)), *opens, ints(0)] + sum(props, [])
-        mod = self.add("OMOD", name, [("FULL", z(shown)), ("DESC", z(about)), ("DATA", data), ("MNAM", target)])
-        self.add("COBJ", "co_" + name, [("DESC", z("")), ("CNAM", mod), ("INTV", struct.pack("<HH", 1, 0))])
+        mod = self.add("OMOD", name, [("FULL", z(shown)), ("DESC", z(about)), ("DATA", data), ("MNAM", target)] + ([("LNAM", loose)] if loose else []))
+        self.add("COBJ", "co_" + name, ([("FVPA", [loose, ints(1)])] if loose else []) + [("DESC", z("")), ("CNAM", mod), ("INTV", struct.pack("<HH", 1, 0))])
         return mod
+
+    def loose(self, name, shown, value):
+        return self.add("MISC", "loose_" + name, CRATE + [("FULL", z(shown))] + CRATE_MODEL + [("KSIZ", ints(1)), ("KWDA", [LOOSE_MOD]), ("DATA", struct.pack("<if", value, 0.5))])
+
+    def recolor(self, key):
+        assert self.g.rec[key][0] == "MSWP", f"{key} is no material swap"
+        return key
 
     def look(self, name, pieces):
         """The material swaps of an attachment that fits one of these pieces."""
@@ -97,6 +121,7 @@ class Plugin:
         base = list(by_name.values())
         if coats:       # the paint is an attachment of the whole suit, so no model may bring its own
             for q in base:
+                assert not q.swaps or None not in [next(iter(c.values())) for c in coats.values()], f"{name} comes with a paint of its own"
                 q.swaps = []
         target = self.keyword(f"ma_{short}", MOD_ASSOCIATION)
         points, mods, models, words, slots = [], [], [], [], set()
@@ -126,7 +151,8 @@ class Plugin:
                 models += [(index, a) for a in q.addons]
                 slots |= q.slots
                 limbs.setdefault(zone, q)
-                mod = self.option(f"{short}_{zone}_{size}", f"{size} {zone}", at, target, [keyword, self.protection(zone, q.rating)], q.rating // 5)
+                loose = self.loose(f"{short}_{zone}_{size}", f"{size} {name.removesuffix(' Armor')} {zone}", int(q.value)) if n else None     # the lightest is free
+                mod = self.option(f"{short}_{zone}_{size}", f"{size} {zone}", at, target, [keyword, self.protection(zone, q.rating)], q.rating // 5, loose=loose)
                 print(f"  {name}, {zone}, {size}: rating {q.rating}, {[g.edid(a) for a in q.addons]}")
                 first = first or mod
             mods.append(first)
@@ -137,7 +163,9 @@ class Plugin:
                     continue
                 words_here = []
                 if look:
-                    if isinstance(look, str):
+                    if isinstance(look, tuple):
+                        look = [self.recolor(look)]
+                    elif isinstance(look, str):
                         q = Piece(g, g.armo(armor), [(look, False)], used)
                         assert 0 in used and (q.swaps or q.color is not None), f"{look} is no paint for {armor}"
                         used.clear()
@@ -146,7 +174,7 @@ class Plugin:
                     keyword = self.keyword(f"Paint_{short}_{zone}_{paint}")
                     self.paints[ZONES.index(zone)] += [keyword, self.swap(f"{short}_{paint}", look) if isinstance(look[0][1], str) else self.w.swap(look)]
                     words_here = [keyword]
-                mod = self.option(f"{short}_{zone}_{paint}", paint, at, target, words_here)
+                mod = self.option(f"{short}_{zone}_{paint}", f"{paint} {zone}", at, target, words_here)      # the bench lists bare names
                 if n == 0:
                     mods.append(mod)
         if not limbs:       # one rating for all limbs, set on the suit itself
@@ -173,7 +201,8 @@ class Plugin:
         for what, choices in coats.items():
             at = point(what)
             for i, (shown, look) in enumerate(choices.items()):
-                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, swaps=self.look(look, base))
+                title = shown if what == "Color" else f"{shown} {what}"
+                mod = self.option(f"{short}_{what}_{shown}", title, at, target, swaps=[self.recolor(look)] if isinstance(look, tuple) else self.look(look, base) if look else ())
                 if i == 0:
                     mods.append(mod)
         n = 0
@@ -196,7 +225,7 @@ class Plugin:
         pieces = base + list(limbs.values())
         colors = {round(q.color, 3): q.color for q in base if q.color is not None}
         assert len(colors) < 2
-        fields = [("OBND", g.get(body.k, "OBND")[0])] + [("PTRN", p.key(outfits.u32(v))) for v in g.get(body.k, "PTRN")] + [("FULL", z(name))]
+        fields = [("OBND", g.get(body.k, "OBND")[0])] + [("PTRN", p.key(outfits.u32(v))) for v in g.get(body.k, "PTRN")] + [("FULL", z(f"Modular {name}"))]      # the fixed outfits have the plain names
         effects = [g.rec[q.k][3].key(outfits.u32(v)) for q in base for v in g.get(q.k, "EITM")]
         fields += [("EITM", e) for e in effects[:1]]
         for a, b in (("MOD2", "2"), ("MOD4", "4")):
@@ -230,7 +259,9 @@ class Plugin:
         records = [(s, form, [(a, [own(x) for x in v] if isinstance(v, list) else own(v)) for a, v in f]) for s, form, f in self.records]
         assert len({r[1] for r in records}) == len(records), "an ID is used twice"
         order, display = dict(self.g.order), {p.name: p.display for p in self.g.plugins}
-        used = {x[0] for _, _, f in records for _, v in f for x in (v if isinstance(v, list) else [v]) if isinstance(x, tuple)} | {"fallout4.esm"}
+        assert set(self.aps) <= set(SLOT_ORDER), f"no place in the workbench for {set(self.aps) - set(SLOT_ORDER)}"
+        slots = self.g.keys(SLOT_LIST, "LNAM") + [self.aps[name] for name in SLOT_ORDER if name in self.aps]
+        used = {x[0] for _, _, f in records for _, v in f for x in (v if isinstance(v, list) else [v]) if isinstance(x, tuple)} | {k[0] for k in slots} | {"fallout4.esm"}
         masters = sorted(used - {OWN}, key=lambda n: order[n])
         index = {m: i << 24 for i, m in enumerate(masters + [OWN])}
         raw = lambda v: v if isinstance(v, bytes) else struct.pack("<I", index[v[0]] | v[1] if isinstance(v, tuple) else v)
@@ -238,7 +269,9 @@ class Plugin:
         out = {s: [] for s in WHOLE_GROUPS}
         for sig, form, fields in sorted(records, key=lambda r: r[1]):
             out[sig].append(record(sig, index[OWN] | form, [(s, flat(v)) for s, v in fields]))
-        head = [("HEDR", struct.pack("<fII", 1.0, len(records) + sum(map(bool, out.values())), 0x1000)), ("CNAM", z("AlexDickerson")),
+        edid = self.g.get(SLOT_LIST, "EDID")[0]
+        out["FLST"].insert(0, record("FLST", index[SLOT_LIST[0]] | SLOT_LIST[1], [("EDID", edid)] + [("LNAM", raw(k)) for k in slots]))
+        head = [("HEDR", struct.pack("<fII", 1.0, len(records) + 1 + sum(map(bool, out.values())), 0x1000)), ("CNAM", z("AlexDickerson")),
                 ("SNAM", z("Suits whose parts are attachments. Needs SuitParts.dll. Rebuild with tools/suits."))]
         for m in masters:
             head += [("MAST", z(display[m])), ("DATA", bytes(8))]
@@ -255,6 +288,7 @@ def main():
     a = ap.parse_args()
     outfits.RANGES = FREE
     outfits.SKIP_PLUGINS |= {OWN}
+    outfits.RECORDS += ("FLST",)
     ids = Ids(os.path.join(HERE, "ids.json"))
     plugin = Plugin(Game(a.plugins, a.order), ids)
     for name, s in SUITS.items():

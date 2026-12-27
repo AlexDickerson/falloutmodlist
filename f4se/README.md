@@ -16,6 +16,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [bullet-time](plugins/bullet-time) | Hold a key while aiming to slow time, by an amount that depends on the type of gun | Not yet, waits for a game test |
 | [critical-hits](plugins/critical-hits) | Any hit can be critical, by a chance from Luck, the weapon, perks and items. The effect depends on the type of gun, such as stagger or suppression | Not yet, waits for a game test |
 | [gun-noise](plugins/gun-noise) | How far enemies hear a shot depends on the suppressor and the loaded round | Not yet, waits for a game test |
+| [bullet-speed](plugins/bullet-speed) | A bullet flies at the speed of the loaded round, whatever projectile an attachment gives it, and loses damage over the distance it really flew. Goes with the ballistics ESP | Not yet, waits for a game test |
 | [muzzle-flash](plugins/muzzle-flash) | The muzzle flash and its light depend on the muzzle device and the barrel length | Not yet, waits for a game test |
 | [distant-gunfire](plugins/distant-gunfire) | Rapid gunfire far away keeps its full volume when sound takes time to travel. Goes with the gunfire echo ESP | Not yet, waits for a game test |
 | [enemy-awareness](plugins/enemy-awareness) | Each enemy knows only what it saw, heard or was told about where you are, and has to shout to tell the others | Not yet, waits for a game test |
@@ -24,8 +25,10 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [weapon-strength](plugins/weapon-strength) | Guns need Strength. Too little adds recoil, spread and sway, and spare Strength takes some away | Not yet, waits for a game test |
 | [derived-stats](plugins/derived-stats) | Endurance sets how many action points the player has, Agility how fast they come back. Also ties the compass, reload speed and the weight of armor to SPECIAL | Not yet, waits for a game test |
 | [engine-fixes](plugins/engine-fixes) | Small changes that fit in no other plugin, such as no fog in interiors and a silent player. Each has its own switch | Not yet, its automatic checks have passed in a test copy |
-| [hud](plugins/hud) | Our own look for the HUD, drawn inside the game's HUD menu. So far only the ammo counter | Not yet, only the ammo counter is done |
+| [hud](plugins/hud) | Our own look for the HUD, drawn inside the game's HUD menu. So far the ammo counter, health, radiation and action points | Not yet, more parts to come |
+| [free-crafting](plugins/free-crafting) | Crafting needs no perks and no materials; guns and armor stay uncraftable | Not yet, waits for a game test |
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
+| [memories](plugins/memories) | Plays a prepared save as a memory and comes back to the player's own game, with a reward | Works in a game copy with the Castle fight as the first memory, not in the live list |
 | [suit-parts](plugins/suit-parts) | One suit item whose limbs, paints and extras are attachments, without a record for each mix | Trial, test profile only |
 | [animation-fit](plugins/animation-fit) | Test: a gun uses another gun's first person animations although its parts sit in other places | No, test only |
 | [worn-preview](plugins/worn-preview) | Test: armor shown on a copy of the player's body in the container preview | No, test only |
@@ -40,6 +43,7 @@ To build on a PC, install Visual Studio 2022 with C++ and [xmake](https://xmake.
 
 ```
 git submodule update --init --recursive
+python ci/fix_library.py
 xmake config -m releasedbg
 xmake build
 xmake test

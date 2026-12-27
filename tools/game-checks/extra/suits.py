@@ -21,6 +21,8 @@ MEDIUM_LEG = ["LeatherArmor_Left Leg_Medium"]
 RADIO, NO_RADIO = ["BoSReconArmor_Radio_Radio"], ["BoSReconArmor_Radio_None"]
 MIXED_METAL = ["MetalArmor_Torso_Heavy", "MetalArmor_Torso_Shadowed", "MetalArmor_Right Arm_Polished"]
 MIXED_COMBAT = ["CombatArmor_Left Arm_Heavy", "CombatArmor_Left Arm_Shadowed", "CombatArmor_Torso_Polymer"]
+BLUE_COMBAT = [f"CombatArmor_{zone}_Minutemen Blue" for zone in ("Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg")] + ["CombatArmor_Fatigues_Khaki"]
+WOODLAND = ["CombatArmor_Fatigues_Woodland Camo", "CombatArmor_Left Leg_Minutemen Blue"]
 SHORT_COAT, OFFICER = ["BoSReconArmor_Coat_Short Coat"], ["BoSReconArmor_Color_Officer"]
 OPEN_JACKET = ["IEXExpeditionSuit_Jacket_Open Jacket", "IEXExpeditionSuit_T-Shirt_T-Shirt", "IEXExpeditionSuit_Color_Modern Institute", "IEXExpeditionSuit_Belt_Belt"]
 HEAVY_LEATHER_OUTFIT = "IronManOutfits.esp", "00080E"
@@ -145,6 +147,7 @@ def looks(game, kit):
               ("recon-1-no-radio", RECON, NO_RADIO), ("recon-2-radio", RECON, RADIO), ("recon-3-short-coat-officer", RECON, SHORT_COAT + OFFICER + RADIO),
               ("metal-1-light", METAL, []), ("metal-2-heavy-shadowed-torso-polished-arm", METAL, MIXED_METAL),
               ("combat-1-light", COMBAT, []), ("combat-2-heavy-shadowed-arm-polymer-torso", COMBAT, MIXED_COMBAT),
+              ("combat-3-minutemen-blue-khaki", COMBAT, BLUE_COMBAT), ("combat-4-blue-left-leg-woodland", COMBAT, WOODLAND),
               ("iex-1-as-found", IEX, []), ("iex-2-open-jacket-modern", IEX, OPEN_JACKET)]
     if faulty["parts"]:
         series = series[1:3]    # enough to notice it, and each suit takes a minute
@@ -165,7 +168,7 @@ def looks(game, kit):
     right = {"leather-1-light": (5, 0), "leather-2-heavy-shoulder": (5, 0), "leather-3-heavy-shoulder-white-legs": (5, 2),
              # a coat with sleeves is two models; every paint of the combat armor, the standard one too, is a paint
              "recon-1-no-radio": (3, 0), "recon-2-radio": (4, 0), "recon-3-short-coat-officer": (4, 0), "metal-1-light": (5, 0), "metal-2-heavy-shadowed-torso-polished-arm": (5, 2),
-             "combat-1-light": (5, 5), "combat-2-heavy-shadowed-arm-polymer-torso": (5, 5), "iex-1-as-found": (1, 0), "iex-2-open-jacket-modern": (3, 0)}
+             "combat-1-light": (5, 5), "combat-2-heavy-shadowed-arm-polymer-torso": (5, 5), "combat-3-minutemen-blue-khaki": (5, 5), "combat-4-blue-left-leg-woodland": (5, 5), "iex-1-as-found": (1, 0), "iex-2-open-jacket-modern": (3, 0)}
     if wrong := {name: counts for name, counts in seen.items() if counts != right[name]}:
         raise Wrong(f"Parts shown and painted were {wrong}, but should be {({name: right[name] for name in wrong})}.")
     # The finished outfit shows how the same pieces look in first person without this plugin.

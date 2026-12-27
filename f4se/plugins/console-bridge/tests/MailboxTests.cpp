@@ -1,6 +1,14 @@
 #include "Mailbox.h"
+#include "Order.h"
 #include "Presses.h"
+#include "Shader.h"
 
+#define NOMINMAX
+#include <Windows.h>
+
+#include <d3dcompiler.h>
+
+#include <array>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -62,6 +70,50 @@ namespace
 		events = both.Frame(3.3);
 		Check(events.size() == 2 && events[0].value == 0.0f && events[1].value == 0.0f && both.Idle(), "both come up together");
 	}
+
+	void CheckOrders()
+	{
+		const auto refused = [](std::string_view a_text) { return !Order::Parse(a_text).second.empty(); };
+
+		const auto [gun, error] = Order::Parse("[COD]SIG-Family.esp 0001F7 | My Mod.esp 22A | views=side, front | scale=12.5 | as=x-1 | bare");
+		Check(error.empty() && gun.item == Order::Form{ "[COD]SIG-Family.esp", 0x1F7 } && gun.parts == std::vector<Order::Form>{ { "My Mod.esp", 0x22A } }, "read a gun and a part");
+		Check(gun.views.size() == 2 && gun.views[1].name == "front" && gun.scale == 12.5f && gun.name == "x-1" && gun.bare, "read the options");
+		Check(Order::Parse("model=Weapons\\a.nif | width=640").first.model == "Weapons\\a.nif", "read a model file");
+		const auto outfit = Order::Parse("a.esp 1 | b.esp 2 | worn | female").first;
+		Check(outfit.worn && outfit.female && outfit.parts.size() == 1 && outfit.views.empty(), "read an outfit");
+		Check(refused("") && refused("a.esp") && refused("a.esp 0") && refused("a.esp 1 |") && refused("a.esp 1 | model=b.nif"), "refuse bad items");
+		Check(refused("a.esp 1 | views=inside") && refused("a.esp 1 | as=../x") && refused("a.esp 1 | width=9999") && refused("a.esp 1 | scale=nan"), "refuse bad options");
+
+		const auto [gifts, wrong] = Order::ParseGifts("My Mod.esp 22A x3 | xyz.esp 1");
+		Check(wrong.empty() && gifts.size() == 2 && gifts[0].form == Order::Form{ "My Mod.esp", 0x22A } && gifts[0].count == 3 && gifts[1].form.plugin == "xyz.esp" && gifts[1].count == 1, "read gifts and their counts");
+		Check(!Order::ParseGifts("").second.empty() && !Order::ParseGifts("a.esp 1 x0").second.empty() && !Order::ParseGifts("a.esp 1 |").second.empty() && !Order::ParseGifts("a.esp x2").second.empty(), "refuse bad gifts");
+	}
+
+	// The game compiles these only when a picture is asked for, so a mistake would show late.
+	void CheckShaders()
+	{
+		constexpr std::array NAMES{ "HAS_UV", "HAS_NORMAL", "HAS_TANGENT", "HAS_COLOR", "HAS_SKIN" };
+		const auto           compiles = [&](const char* a_entry, const char* a_target, unsigned a_kinds) {
+			std::vector<D3D_SHADER_MACRO> defines;
+			for (unsigned i = 0; i < NAMES.size(); ++i) {
+				if (a_kinds & (1u << i)) {
+					defines.push_back({ NAMES[i], "1" });
+				}
+			}
+			defines.push_back({ nullptr, nullptr });
+			ID3DBlob*  code{ nullptr };
+			ID3DBlob*  errors{ nullptr };
+			const auto result = D3DCompile(Draw::SHADER.data(), Draw::SHADER.size(), nullptr, defines.data(), nullptr, a_entry, a_target, 0, 0, &code, &errors);
+			if (FAILED(result) && errors) {
+				std::printf("%s\n", static_cast<const char*>(errors->GetBufferPointer()));
+			}
+			return SUCCEEDED(result);
+		};
+		Check(compiles("PS", "ps_5_0", 0), "compile the pixel shader");
+		for (unsigned kinds = 0; kinds < 1u << NAMES.size(); ++kinds) {
+			Check(compiles("VS", "vs_5_0", kinds), "compile a vertex shader");
+		}
+	}
 }
 
 int main()
@@ -112,6 +164,8 @@ int main()
 	Check(!fs::exists(root / "ready.json"), "clear the ready file");
 
 	CheckPresses();
+	CheckOrders();
+	CheckShaders();
 
 	fs::remove_all(root);
 	std::printf(failures ? "%d failed\n" : "all passed\n", failures);
