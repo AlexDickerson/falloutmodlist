@@ -215,6 +215,8 @@
     else if (picking >= 0) list = [["E", data.station === "armor" ? "Choose armor" : "Choose gun", "act"], ["Tab", "Leave", "back"]];
     else if (inMods) list = [["E", mod && mod.loose ? "Attach mod" : "Build mod", "act"], ["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can build", "ready"], ["F", "Search", "find"]].concat(listed() ? [["Tab", "Back", "back"]] : [["Esc", "Back", "back"], ["Tab", "Leave", "leave"]]);
     else list = [["E", data.station === "weapon" ? "Choose part" : "Choose mod", "act"]].concat(data.guns.length > 1 ? [["< >", { weapon: "Other gun", armor: "Other armor" }[data.station] || "Other piece", "next"]] : [], damaged() ? [["R", "Repair", "repair"]] : [], [["P", "Game's menu", "own"], ["Tab", listed() && data.guns.length > 1 ? (data.station === "armor" ? "Armor" : "Guns") : "Leave", "back"]]);
+    // A bench that was opened standing has no way out of the game's menu, so it isn't offered.
+    if (data.standing) list = list.filter(function (k) { return k[2] !== "own"; });
     $("#keys").innerHTML = (finding ? '<span class="ask">Search: ' + esc(find) + "_</span>" : "") + list.map(function (k) {
       return '<button data-act="' + k[2] + '"><b>' + esc(k[0]) + "</b>" + esc(k[1]) + "</button>";
     }).join("");
