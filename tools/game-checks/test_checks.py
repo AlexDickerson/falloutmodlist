@@ -49,6 +49,11 @@ class FakeSlots:
     def start(self, claim, visit): return []
     def renew(self, claim, minutes): pass
     def pc_wanted(self, claim=None): return None
+    @contextlib.contextmanager
+    def state(self): yield {}, []
+    def claim_of(self, s, claim):
+        if claim in self.released:
+            raise check.Trouble("there is no claim")
     def sleep(self, seconds): self.while_waiting()
     def while_waiting(self): pass
     def stop(self, claim, out): pass
@@ -474,6 +479,38 @@ def test_a_game_that_closes_in_the_middle(fake, tmp_path):
         raise check.Trouble("the game closed")
     results = on_board(fake, [a_check("first"), checks.Check("second", closes, None)], tmp_path, 1)["results"]
     assert {k: r["state"] for k, r in results.items()} == {"first": "passed", "second": "unknown", "util-load": "failed"}
+
+
+def test_the_rest_runs_in_a_new_game_after_one_stops(fake, tmp_path):
+    tries = []
+
+    def closes_once(game, kit):
+        tries.append(len(fake.released))
+        if len(tries) == 1:
+            raise check.Trouble("the game closed")
+        return "fine"
+    results = on_board(fake, [a_check("first"), checks.Check("second", closes_once, None), a_check("third")], tmp_path, 1)["results"]
+    assert {k: r["state"] for k, r in results.items()} == {"first": "passed", "second": "passed", "third": "passed", "util-load": "failed"}
+    assert "during second" in results["util-load"]["note"]      # the crash still counts
+    assert tries == [0, 0]                                      # the copy wasn't given back in between
+
+
+def test_no_new_game_for_a_copy_that_was_taken(fake, tmp_path):
+    def stopped(game, kit):
+        fake.released.append("c1")      # as stop-all does
+        raise check.Trouble("there is no claim")
+    results = on_board(fake, [checks.Check("first", stopped, None), a_check("second")], tmp_path, 1)["results"]
+    assert results["first"]["state"] == "unknown" and "second" not in results
+
+
+def test_a_run_starts_two_new_games_at_most(fake, tmp_path):
+    starts = []
+    fake.start = lambda claim, visit: starts.append(1) or []
+
+    def closes(game, kit):
+        raise check.Trouble("the game closed")
+    on_board(fake, [checks.Check(n, closes, None) for n in ("a", "b", "c", "d")], tmp_path, 1)
+    assert len(starts) == 1 + check.RESTARTS
 
 
 def test_it_gives_the_pc_back_when_someone_waits_for_it(fake, tmp_path):

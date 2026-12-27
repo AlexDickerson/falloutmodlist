@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 import threading
 from pathlib import Path
@@ -764,3 +765,70 @@ def test_without_mod_organizer_every_copy_starts_by_itself(world):
     assert slots.start(claim, "DebugRange") == [] and world.pc.launches == 0
     slots.release(claim)
     assert slots.claim("B", "install", pc=True, wait=5)[1]["pc"]
+
+
+# ---------------------------------------------------------------- idle copies, claims.log, measurements
+def happened(world, event):
+    lines = (world.slots.folder / "claims.log").read_text().splitlines()
+    return [line for line in map(json.loads, lines) if line["event"] == event]
+
+
+def test_an_idle_copy_is_taken_back_only_while_someone_waits(world):
+    idle = world.slots.claim("A", "x", 4, minutes=45)[0]
+    world.sleep(11 * 60)
+    with world.slots.state() as (s, _):
+        assert idle in s["claims"]
+    got = world.slots.claim("B", "y", wait=1)[1]
+    assert got["slots"] and happened(world, "idle")[0]["quiet"] >= 600
+    assert happened(world, "waits")[0]["who"] == "B" and happened(world, "got")[-1]["waited"] == 5
+    with pytest.raises(game.Cut, match="taken back"):
+        world.slots.renew(idle, 20)
+
+
+def test_a_copy_in_use_is_not_taken_back(world):
+    busy = world.slots.claim("A", "x", 4, minutes=45)[0]
+    for _ in range(3):
+        world.sleep(5 * 60)
+        world.slots.renew(busy, 45)
+    with pytest.raises(NotNow):
+        world.slots.claim("B", "y", wait=1)
+
+
+def test_an_answer_of_the_console_counts_as_use(world):
+    busy = world.slots.claim("A", "x", 4, minutes=45)[0]
+    world.sleep(11 * 60)
+    for n in range(1, 5):
+        outbox = world.slots.copy(n) / "ConsoleBridge" / "outbox"
+        outbox.mkdir(parents=True)
+        os.utime(outbox, (world.now, world.now))
+    with pytest.raises(NotNow):
+        world.slots.claim("B", "y", wait=1)
+    with world.slots.state() as (s, _):
+        assert busy in s["claims"]
+
+
+def test_a_measurement_waits_its_turn(world):
+    first = world.slots.claim("A", "x", 4, minutes=45)[0]
+    steps, order = [], []
+
+    def act():
+        # While the measurement waits, an earlier test is ahead of it and a later one behind it.
+        if len(steps) == 0:
+            with world.slots.state() as (s, _):
+                s["claims"]["early"] = {"who": "B", "what": "y", "slots": [], "pc": False, "waiting": True, "since": world.now - 100, "until": world.now + 30}
+                free = dict(s, claims={k: c for k, c in s["claims"].items() if k != first})
+                order.append(world.slots.obstacle(free, [], 4, True, world.now, in_turn=True)[0])
+                order.append(world.slots.obstacle(free, [], 1, False, world.now - 100)[0])
+        steps.append(1)
+    original = world.slots.sleep
+    world.slots.sleep = lambda seconds: (act(), original(seconds))
+    with pytest.raises(NotNow):
+        world.slots.claim("C", "speed trial", pc=True, wait=0.5, in_turn=True)
+    assert "B is ahead in the queue" in order[0] and order[1] is None
+
+
+def test_the_command_line_wants_to_know_why_the_whole_pc(world, tmp_path):
+    (world.slots.folder).mkdir(parents=True, exist_ok=True)
+    (world.slots.folder / "config.json").write_text(json.dumps(world.slots.c))
+    with pytest.raises(Trouble, match="--install"):
+        game.main(["--state", str(world.slots.folder), "claim", "--as", "A", "--for", "x", "--pc"])
