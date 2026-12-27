@@ -53,7 +53,7 @@ def build():
                 else: pl=fp.mix(dk,o)
                 assert not any(pid(q[1])==28 for q in pl),(h,t)
                 tag='%s_%s_%s'%(W[WN[h]]['full'].split()[0].lower()+re.sub(r'\W','',WN[h][0].replace('.esp',''))+('%x'%WN[h][1]),kind,re.sub(r'\W+','',t)); me=(ME,nid('OMOD '+tag)); assert me not in OUT['OMOD'],tag
-                full=pre(na,kind,o)+t; OUT['OMOD'][me]=only(h,fp.omodf(o,pl,model,full,'IronMan_Pistol_'+tag,slots(h,kind,ap)))
+                full=pre(na,kind,o)+t; OUT['OMOD'][me]=only(h,fp.omodf(o,pl,model,full,'IronMan_Pistol_'+tag,slots(h,kind,ap),dk))
                 OUT['COBJ'][(ME,nid('COBJ '+tag))]=cobj(sp.CO[next((k for k in [dk,o,*na] if k in sp.CO and fp.costs(k)))],me,'IronMan_co_Pistol_'+tag); LIST.append((h,kind,me[1],full,model,o,dk))
 # the Sidearms pistols lend their suppressors to each other through one common keyword, so each gun would list the shared ones of all
 ONE={'s9':'ma_ColtBeretta','sb':'ma_ColtBrowning'}

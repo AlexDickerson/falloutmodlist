@@ -37,8 +37,9 @@ def mix(donor,own):
             if v!=num(q): q=(q[0],q[1][:12]+struct.pack('<f',v)+q[1][16:],*q[2:])
         out.append(q)
     return out+[q for q in props(own) if form(q)]
-def omodf(own,pl,model,full,edid,slots):
-    """the gun's own part as a base, so slot, keyword and layout are its own"""
+def omodf(own,pl,model,full,edid,slots,loose=None):
+    """the gun's own part as a base, so slot, keyword and layout are its own. loose: the part whose loose item this one
+    uses, so that one item goes from gun to gun. Without it, the gun's own part's item"""
     p,raw,dd,f=db['OMOD'][own][-1]; r=O[own]['r']; assert not r['inc']; out=b''
     for t,x in subs(dd):
         if t==b'EDID': x=edid.encode()+b'\0'
@@ -47,7 +48,8 @@ def omodf(own,pl,model,full,edid,slots):
         elif t==b'MODL': x=model.replace('meshes/','',1).replace('/','\\').encode()+b'\0'
         elif t in(b'MODS',): continue
         elif t in(b'MNAM',b'FNAM'): x=arr(p,x)
-        elif t==b'LNAM': x=sp.R(key(p,struct.unpack('<I',x)[0])).to_bytes(4,'little') if x!=b'\0'*4 else x
+        elif t==b'LNAM':
+            item=(O[loose]['lnam'] if loose else None) or (key(p,struct.unpack('<I',x)[0]) if x!=b'\0'*4 else None); x=sp.R(item).to_bytes(4,'little') if item else x
         elif t==b'DATA':
             n=len(r['slots']); i=24+4*n; j=i+4+8*r['k']; sl=[x[24+4*a:28+4*a] for a in range(n)] if slots else []
             y=struct.pack('<II',0,len(pl))+x[8:16]+P4(key(p,struct.unpack_from('<I',x,16)[0]))+struct.pack('<I',len(sl))+b''.join(P4(key(p,struct.unpack('<I',s)[0])) for s in sl)+x[i:j]
@@ -68,7 +70,7 @@ def add(h,kind,own,donor,model,pl,title,same,slots=False):
     if donor[0]==h: return
     if same and any(re.search(same,re.sub(r'^\[[^\]]*\] ','',O[k]['full'])) for k in na): SKIPPED.append((h,kind,title)); return
     pre=sp.prefix(sorted(na)); tag='%s_%s_%s'%(re.sub(r'\W','',h.replace('.esp','')).lower(),kind,re.sub(r'\W+','',title)); me=(ME,nid('OMOD '+tag)); assert me not in OUT['OMOD'],tag
-    OUT['OMOD'][me]=omodf(own,pl,model,pre+title,'IronMan_Furniture_'+tag,slots); OUT['COBJ'][(ME,nid('COBJ '+tag))]=cobj(sp.CO[next((k for k in [donor,own,*sorted(na)] if costs(k)),own)],me,'IronMan_co_Furniture_'+tag); LIST.append((h,kind,me[1],pre+title,model,own,donor))
+    OUT['OMOD'][me]=omodf(own,pl,model,pre+title,'IronMan_Furniture_'+tag,slots,None if kind in('Stock','PGrip','Guard') else donor); OUT['COBJ'][(ME,nid('COBJ '+tag))]=cobj(sp.CO[next((k for k in [donor,own,*sorted(na)] if costs(k)),own)],me,'IronMan_co_Furniture_'+tag); LIST.append((h,kind,me[1],pre+title,model,own,donor))
 def ownpart(h,kind):
     if kind=='Stock':
         if h==XP: return part(XP,'Removed','stock')[0]

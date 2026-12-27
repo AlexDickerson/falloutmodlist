@@ -48,7 +48,7 @@ PASS=set()
 def add(g,kind,own,dk,model,title,pl,slots=False):
     na=[k for k in FIT[GUN[g]] if k in C and O[k]['ap']==O[own]['ap']]; assert not any(pid(q[1])==28 for q in pl)
     tag='%s_%s_%s'%(g.lower(),kind,re.sub(r'\W+','',title)); me=(ME,nid('OMOD '+tag)); assert me not in OUT['OMOD'],tag; full=pre(g,own)+title
-    OUT['OMOD'][me]=fp.omodf(own,pl,model,full,'IronMan_Others_'+tag,slots)
+    OUT['OMOD'][me]=fp.omodf(own,pl,model,full,'IronMan_Others_'+tag,slots,dk)
     OUT['COBJ'][(ME,nid('COBJ '+tag))]=recipe([dk,own,*sorted(na)],me,'IronMan_co_Others_'+tag); LIST.append((g,kind,me[1],full,model,own,dk))
 def aimall():
     for g in SIGHT:

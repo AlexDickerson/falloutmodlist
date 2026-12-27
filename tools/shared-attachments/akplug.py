@@ -26,7 +26,11 @@ def aimall():
             HOME[kind,i]=look(AK[dg],dk,dk)
             for g in OWN[kind]:
                 if not ok(kind,g,DON[kind][i]): continue
-                own=part(g,kind,OWN[kind][g]); v,fov,n=look(AK[g],own,own,new); h,_,mark=HOME[kind,i]; far=look(AK[g],own,own)[0][1]; y=max(h[1],min(far,22. if mark!='lens' else h[1]*1.25))   # a dot stays about as far away as on the gun's own sight
+                own=part(g,kind,OWN[kind][g]); v,fov,n=look(AK[g],own,own,new); h,_,mark=HOME[kind,i]; ref=look(AK[g],own,own)[0]; far=ref[1]
+                # the gun's own reticle is on the view axis in the game. Where the computed aiming pose says otherwise (the Type 56: 2.7 below,
+                # and its sights sat that much too high), the pose is off by that much
+                if abs(ref[2])>.5: v=v-np.array([ref[0],0,ref[2]])
+                y=max(h[1],min(far,22. if mark!='lens' else h[1]*1.25))   # a dot stays about as far away as on the gun's own sight
                 AIM[g,kind,i]=(float(v[0]),float(v[1]-y),float(v[2]-.03),HOME[kind,i][1],fov)
 OUT={'OMOD':{},'COBJ':{}}; LIST=[]; SKIP=[]
 PRE=r'\[[^\]]*\] |(Muzzle|Sight|Scope|Stock|Grip|Magazine|Attachment) - '
@@ -36,7 +40,7 @@ def pre(own,kind):
 def add(g,kind,own,dk,model,title,pl):
     na=[k for k in FIT[AK[g]] if k in C and O[k]['ap']==O[own]['ap']]; assert not any(pid(q[1])==28 for q in pl)
     tag='%s_%s_%s'%(re.sub(r'\W','',g+W[AK[g]]['full']).lower(),kind,re.sub(r'\W+','',title)); me=(ME,nid('OMOD '+tag)); assert me not in OUT['OMOD'],tag; full=pre(own,kind)+title
-    OUT['OMOD'][me]=fp.omodf(own,pl,model,full,'IronMan_AK_'+tag,kind in('Supp','Brake'))
+    OUT['OMOD'][me]=fp.omodf(own,pl,model,full,'IronMan_AK_'+tag,kind in('Supp','Brake'),None if kind in('Stock','PGrip') else dk)
     OUT['COBJ'][(ME,nid('COBJ '+tag))]=cobj(sp.CO[next((k for k in [dk,own,*sorted(na)] if k in sp.CO and fp.costs(k)))],me,'IronMan_co_AK_'+tag); LIST.append((g,kind,me[1],full,model,own,dk))
 def build():
     OUT['OMOD'].clear();OUT['COBJ'].clear();LIST.clear();SKIP.clear()
