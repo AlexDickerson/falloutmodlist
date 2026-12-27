@@ -10,6 +10,7 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 - After 5 seconds without combat and without a shot, everything is topped up. The magazine in the gun is not; reload for that.
 - The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is one you used up in this fight. A spare your ammo can't fill isn't shown. With no spares at all, the counter shows 0. `bShowIcons=0` shows their number instead.
 - If the game drops the reload key, which happens now and then in third person, the reload is started 0.3 seconds later, or 0.6 if it has to tell the animation itself. A dropped short press that should draw a holstered gun is asked for again the same way. Crank guns such as the laser musket are left out of the reload part. `bFixStuckReload=0` turns both off.
+- A crank gun such as the laser musket takes no further press of the reload key once the cranks under way will fill it. The game would otherwise play one crank more, which loads nothing.
 - It only applies to the player.
 
 `F4SE/Plugins/Magazines.ini` sets the numbers; `iMagazines=0` switches magazines off, rig or not. It is read each time a save loads.
