@@ -5,9 +5,9 @@ namespace PRISMA_UI_API
 	class IVPrismaUI11;
 }
 
-// Trial: the gun on the workbench page drawn by the game instead of PrismaUI. The workbench's menu draws the gun all
-// the time, behind our page. This puts it flat from the side into the page's box, and trial.js cuts a hole there.
-// Off unless [Trial] iGunPicture is set in the ini.
+// The gun on the workbench page drawn by the game instead of PrismaUI. The workbench's menu draws the gun all
+// the time, behind our page. This puts it flat from the side into the page's box, and trial.js cuts a hole there
+// and learns which part shows where, so that the parts can be clicked. [Trial] iGunPicture=0 in the ini turns it off.
 namespace GameGun
 {
 	// Once, when the game has loaded. a_view is of the type PrismaView.

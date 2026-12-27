@@ -1,5 +1,5 @@
 "use strict";
-// Trial: a hole in the page through which the game's own picture of the gun shows. src/GameGun.h does the DLL's part.
+// A hole in the page through which the game's own picture of the gun shows, and the parts on it. src/GameGun.h does the DLL's part.
 window.GameGun = (function () {
   var on = false, told = "";
   var glass = document.querySelector("#glass"), color = getComputedStyle(glass).backgroundColor;
