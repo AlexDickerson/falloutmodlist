@@ -47,6 +47,32 @@ CAMBRIDGE = {"cambridge-north-west": (-24180, 17080, 2068, 46, False),
              "cambridge-west-north": (-30708, 7672, 1319, 310, False),
              "cambridge-above-river": (-13044, -4616, 2300, 150, True),
              "cambridge-above-north": (-13812, 17464, 2800, 6, True)}
+# One street spot for each side, from where the buildings and trees hide least.
+CONCORD = {"concord-north-west": (-61240, 78784, 6307, 297, False),
+           "concord-north": (-54712, 78016, 6400, 336, False),
+           "concord-east": (-51832, 73408, 5727, 97, False),
+           "concord-south-east": (-54328, 64960, 5782, 149, False),
+           "concord-south": (-65656, 66112, 6267, 149, False),
+           "concord-west": (-66424, 67648, 6539, 310, False)}
+SALEM = {"salem-north-west": (80884, 84740, 1247, 339, False),
+         "salem-north-east": (96436, 88388, 495, 44, False),
+         "salem-east": (100852, 85508, 553, 126, False),
+         "salem-south-east": (95092, 73604, 451, 142, False),
+         "salem-south": (91636, 68228, 381, 161, False),
+         "salem-west": (80884, 84356, 1237, 304, False)}
+AIRPORT = {"airport-north": (56776, 12644, 865, 32, False),
+           "airport-north-east": (57928, 6884, 712, 123, False),
+           "airport-east": (63304, -5596, 512, 94, False),
+           "airport-south-east": (61192, -14428, 464, 196, False),
+           "airport-south-west": (47944, -9436, 377, 212, False),
+           "airport-west": (41032, 1316, 393, 283, False),
+           "airport-north-west": (41224, 5348, 656, 324, False)}
+QUINCY = {"quincy-north": (28404, -75620, 551, 24, False),
+          "quincy-north-east": (37044, -78692, 409, 63, False),
+          "quincy-east": (45492, -89636, 565, 116, False),
+          "quincy-south-east": (42036, -92516, 598, 112, False),
+          "quincy-south": (28596, -95204, 972, 229, False),
+          "quincy-west": (19188, -83108, 943, 297, False)}
 # Open ground 300 units inside the edge, facing out. A bush or a rock can still be in the way, so there are three.
 WAYS_OUT = (-91441, 97205, 7830, 349), (-80457, 81296, 7235, 188), (-96200, 92250, 7850, 270)
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
@@ -169,6 +195,30 @@ def lexington(game, kit):
 def cambridge(game, kit):
     go(game, "CambridgePDExt", "Cambridge")
     return look(game, CAMBRIDGE)
+
+
+@check("areas-concord", group="areas", controls=False, left="What still shows past the edge of Concord.")
+def concord(game, kit):
+    go(game, "ConcordExt", "Concord")
+    return look(game, CONCORD)
+
+
+@check("areas-salem", group="areas", controls=False, left="What still shows past the edge of Salem.")
+def salem(game, kit):
+    go(game, "SalemExt03", "Salem")
+    return look(game, SALEM)
+
+
+@check("areas-airport", group="areas", controls=False, left="What still shows past the edge of Boston Airport.")
+def airport(game, kit):
+    go(game, "BostonAirportExt04", "Boston Airport")
+    return look(game, AIRPORT)
+
+
+@check("areas-quincy", group="areas", controls=False, left="What still shows past the edge of Quincy.")
+def quincy(game, kit):
+    go(game, "QuincyRuinsExt02", "Quincy")
+    return look(game, QUINCY)
 
 
 def look(game, views):

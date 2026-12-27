@@ -1,6 +1,6 @@
 # Areas
 
-Prototype: splits the Commonwealth into areas, with a travel map between them, as in the first Fallouts. Four areas so far: Sanctuary with Vault 111, Lexington, Cambridge, and the blocks in front of the gate of Diamond City. Test only.
+Prototype: splits the Commonwealth into areas, with a travel map between them, as in the first Fallouts. Areas so far: Sanctuary with Vault 111, Concord, Lexington, Cambridge, Salem, Boston Airport, Quincy, and the blocks in front of the gate of Diamond City. Test only.
 
 - **Edges.** There is no wall. Walking over the outline puts the player back inside, facing in, and opens the travel map. During a fight it only puts them back. Someone who starts or teleports outside every area is left alone.
 - **Travel.** Uses the game's own fast travel to a map marker. The plugin then adds the hours the journey takes on foot, with a land `iMapScale` times as large as the map.
