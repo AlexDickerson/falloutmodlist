@@ -432,7 +432,10 @@ namespace Models
 			};
 			const auto placed = Parts::Assemble(parts);
 			for (std::size_t i = 0; i < parts.size(); ++i) {
-				add(from[i], Parts::OnScreen(*frame, parts[i], Parts::Start(parts[i], placed[i])));
+				// A part that nothing offers a place is drawn in the middle of the gun, out of sight. No line goes there.
+				if (i == 0 || parts[i].needs.empty() || placed[i]) {
+					add(from[i], Parts::OnScreen(*frame, parts[i], Parts::Start(parts[i], placed[i])));
+				}
 			}
 			for (const auto piece : std::views::split(rest.substr(alsoAt + 6), '|')) {
 				const std::string file{ piece.begin(), piece.end() };

@@ -74,6 +74,7 @@ namespace Bench
 		std::string                 surveyed;  // the gun and slot names that they belong to
 		// The weapon menu moves a slot elsewhere in its list when it is chosen. The page keeps this order.
 		std::vector<std::string> slotOrder;
+		std::string              wantedSlot;  // the one the page shows the parts of
 
 		Scaleform::Ptr<RE::ExamineMenu> Menu()
 		{
@@ -402,6 +403,18 @@ namespace Bench
 			return false;
 		}
 
+		// The list is sorted again a little after its parts are listed, and the menu's choice stays at the old
+		// number, which then is another slot. This puts it back. True if it had moved.
+		bool KeepSlot(RE::ExamineMenu& a_menu)
+		{
+			if (station != Station::kWeapon || wantedSlot.empty() || a_menu.queueItemHighlight || ChosenSlot(a_menu) == wantedSlot) {
+				return false;
+			}
+			const auto names = SlotNames(a_menu);
+			const auto found = std::ranges::find(names, wantedSlot);
+			return found != names.end() && Select(a_menu, "ModSlotListObject", static_cast<int>(found - names.begin()));
+		}
+
 		// Keeps the page's order: slots that stay keep their place, new ones go to the end.
 		void OrderSlots(const RE::ExamineMenu& a_menu)
 		{
@@ -483,6 +496,7 @@ namespace Bench
 			const auto  mods = Member(root, "ModListObject");
 			if (station == Station::kWeapon) {
 				Survey(*menu);
+				KeepSlot(*menu);
 			}
 			std::map<std::uint16_t, std::string> fitted;
 
@@ -593,9 +607,17 @@ namespace Bench
 						const auto part = fitted.find(slot->second.point);
 						where = std::format(",\"part\":{},\"spare\":{}", JsonText(part != fitted.end() ? part->second : std::string{}), JsonText(part != fitted.end() ? std::string{} : slot->second.spare));
 					}
+					// The model of the part that is being tried, so that its line can follow it.
+					const auto tried = Selected(mods);
+					if (name == wantedSlot && tried >= 0 && static_cast<std::uint32_t>(tried) < menu->modChoiceArray.size()) {
+						if (const auto mod = menu->modChoiceArray[tried].mod) {
+							const auto file = static_cast<RE::TESModel*>(mod)->GetModel();
+							where += std::format(",\"tried\":{}", JsonText(file ? file : ""));
+						}
+					}
 					slotList += std::format("{}{{\"name\":{},\"now\":{},\"count\":0{}}}", slotList.empty() ? "" : ",", JsonText(name), JsonText(Text(entry, "text")), where);
 				}
-				const auto chosen = std::ranges::find(slotOrder, ChosenSlot(*menu));
+				const auto chosen = std::ranges::find(slotOrder, std::ranges::contains(slotOrder, wantedSlot) ? wantedSlot : ChosenSlot(*menu));
 				slotAt = chosen != slotOrder.end() ? static_cast<int>(chosen - slotOrder.begin()) : -1;
 			}
 			const auto needs = Each(Member(Member(root, "RequirementsListObject"), "entryList"), [](const Value& a_need, std::uint32_t) {
@@ -626,6 +648,7 @@ namespace Bench
 			listing = false;
 			surveyed.clear();
 			slotOrder.clear();
+			wantedSlot.clear();
 			if (!std::exchange(open, false)) {
 				return;
 			}
@@ -713,10 +736,25 @@ namespace Bench
 				Survey(*menu);
 			}
 			const auto slot = Selected(Member(menu->menuObj, "ModSlotListObject"));
+			if (station == Station::kWeapon && !wantedSlot.empty() && ToSlot(*menu, wantedSlot)) {
+				Send();
+				return;
+			}
 			if (Select(*menu, "ModSlotListObject", std::max(slot, 0)) || Select(*menu, "ModSlotListObject", 0)) {
 				FillMods(*menu);
+				if (station == Station::kWeapon) {
+					wantedSlot = ChosenSlot(*menu);  // before the list is sorted again
+				}
 			}
 			Send();
+		}
+
+		void WatchSlot()
+		{
+			if (const auto menu = Menu(); open && menu && KeepSlot(*menu)) {
+				REX::INFO("bench: the list was sorted again, chose {} once more", wantedSlot);
+				Send();
+			}
 		}
 
 		// Goes through the kinds once to count their recipes, and stops at the first.
@@ -770,11 +808,14 @@ namespace Bench
 				Hide();
 				return;
 			}
+			KeepSlot(*menu);  // the parts and building go by the menu's choice
 			if (what == "gun") {
+				wantedSlot.clear();
 				ToGun(*menu, index);
 			} else if (what == "slot" && station == Station::kWeapon) {
 				if (index >= 0 && index < static_cast<int>(slotOrder.size())) {
-					ToSlot(*menu, slotOrder[index]);
+					wantedSlot = slotOrder[index];
+					ToSlot(*menu, wantedSlot);
 				}
 			} else if (what == "slot" && Select(*menu, "ModSlotListObject", index)) {
 				FillMods(*menu);
@@ -905,6 +946,9 @@ namespace Bench
 		}
 		if (listing) {
 			F4SE::GetTaskInterface()->AddTask(ListSlots);
+		}
+		if (open && station == Station::kWeapon) {
+			F4SE::GetTaskInterface()->AddTask(WatchSlot);
 		}
 	}
 

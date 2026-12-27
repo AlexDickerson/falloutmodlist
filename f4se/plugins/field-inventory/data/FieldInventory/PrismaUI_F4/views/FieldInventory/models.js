@@ -26,12 +26,17 @@ window.Models = (function () {
       if (sources[key] === "asked") return;
       places[id] = true;
       var want = place(el, i, sources[key]), text = JSON.stringify(want), old = shown[id];
+      // The gun on the workbench comes as a picture of the page, if PrismaUI can, so that lines and dots lie on it.
+      // Where it can't, PrismaUI draws it over the page as it does the others.
+      if (el.dataset.model === "gun") want.imageSource = true;
+      text = JSON.stringify(want);
       // Where the picture is on the page, for what is drawn around it.
       var at = { x: want.x + want.w / 2, y: want.y + want.h / 2, size: want.w * want.zoom, parts: sources[key].at || {} };
-      if (old && old.text === text) { el.classList.toggle("model", old.ok); old.spots = at; return; }
+      if (old && old.text === text) { el.classList.toggle("model", old.ok); old.spots = at; picture(el, old); return; }
       if (old && old.key !== key) preview.hide({ id: id });
       var same = old && old.key === key;
-      shown[id] = { text: text, key: key, ok: same && old.ok, spots: at };
+      shown[id] = { text: text, key: key, ok: same && old.ok, spots: at, want: want, src: old ? old.src : "" };
+      picture(el, shown[id]);
       el.classList.toggle("model", !!shown[id].ok);
       if (!same) {
         waiting[id] = true;  // PrismaUI reports only on a new model
@@ -70,6 +75,19 @@ window.Models = (function () {
       // Bodies stand with their back to it, unless the DLL has turned them. The star in front of the files tells it to put worn things in place.
       zoom: size / side, pitch: gun || stands || i.standing ? -35 : 0, roll: upright ? -90 : 0, yaw: stands || i.kind === "Ammo" ? 180 : 0, spin: 0, brightness: source.dim ? 0.35 : 1
     };
+  }
+
+  // Puts the model's picture where PrismaUI would have drawn it.
+  function picture(el, place) {
+    if (!place.src || !place.want || !place.want.imageSource) return;
+    var img = el.querySelector("img.render"), box = el.getBoundingClientRect(), want = place.want;
+    if (!img) {
+      img = document.createElement("img");
+      img.className = "render";
+      el.appendChild(img);
+    }
+    if (img.getAttribute("src") !== place.src) img.setAttribute("src", place.src);
+    img.style.cssText = "position:absolute;max-width:none;max-height:none;left:" + (want.x - box.left) + "px;top:" + (want.y - box.top) + "px;width:" + want.w + "px;height:" + want.h + "px";
   }
 
   // PrismaUI only works on models in frames where the page has changed. On a still page a model that is ready
@@ -120,7 +138,8 @@ window.Models = (function () {
       if (!place) return;
       if (s.phase !== "loaded") delete waiting[s.id];
       place.ok = !!s.ok;
-      if (el) el.classList.toggle("model", place.ok);
+      if (s.imgsrc) place.src = s.imgsrc;
+      if (el) { el.classList.toggle("model", place.ok); picture(el, place); keepDrawing(); }
       if (!s.ok) console.log("3D model failed: " + s.error + " (" + place.key + ")");
     });
   }

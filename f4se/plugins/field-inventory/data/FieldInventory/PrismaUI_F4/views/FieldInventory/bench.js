@@ -15,6 +15,7 @@
   var onlyReady = false, finding = false, find = "";
   var wantFitted = false; // after another slot or gun, start at the part that is on it
   var wantList = -1;      // the slot whose parts to list as soon as the game has them
+  var homes = {};            // and where it lay on the gun as built, which the nodes are arranged by
   var places = {}, placesOf; // where each slot's part showed last, for the gun it was. A part being tried has no place of its own.
   var later = 0, refused = 0;
 
@@ -220,11 +221,12 @@
   function layout() {
     var box = $("#spots");
     if (!box || !data || !data.now) return;
-    if (placesOf !== data.gun) { placesOf = data.gun; places = {}; }
+    if (placesOf !== data.gun) { placesOf = data.gun; places = {}; homes = {}; }
+    var trying = inMods && data.then && data.then.models.length;
     var rem = parseFloat(getComputedStyle(document.documentElement).fontSize), frame = $("#bench").getBoundingClientRect();
     var geo = Models.spots("bench"), width = inMods ? 61.5 * rem : frame.width, middle = 22.1 * rem;
     var nodes = data.slots.map(function (s, i) {
-      var path = s.part || s.spare || (/receiver/i.test(s.name) && data.now.models[0]), r = geo && path && geo.parts[path];
+      var path = (trying && i === data.slot && s.tried) || s.part || s.spare || (/receiver/i.test(s.name) && data.now.models[0]), r = geo && path && geo.parts[path];
       if (r) places[s.name] = r;
       else if (geo) r = places[s.name];
       var across = function (u) { return geo.x - frame.left + u * geo.size; }, down = function (v) { return geo.y - frame.top + v * geo.size; };
@@ -234,6 +236,9 @@
       node.x = node.rect ? (node.rect.left + node.rect.right) / 2 : width * (i + .5) / data.slots.length;
       // What has no place on the gun goes below it.
       node.high = node.rect ? (node.rect.top + node.rect.bottom) / 2 - middle : 1e4;
+      // Trying a part must not move the nodes about.
+      if (trying && homes[s.name]) { node.x = homes[s.name].x; node.high = homes[s.name].high; }
+      else homes[s.name] = { x: node.x, high: node.high };
       return node;
     });
     // Half above and half below, the higher parts above.
