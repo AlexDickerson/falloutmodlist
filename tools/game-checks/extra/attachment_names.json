@@ -348,5 +348,40 @@
   "id": "00057E",
   "name": "Colt Rangemaster Combat Scope",
   "old": "Hunting Carbine Combat Sight"
+ },
+ {
+  "type": "WEAP",
+  "plugin": "DLCCoast.esm",
+  "id": "02BBF5",
+  "name": "Winchester Model 70",
+  "old": "Hunting Rifle"
+ },
+ {
+  "type": "WEAP",
+  "plugin": "SKSType56.esp",
+  "id": "000A35",
+  "name": "Norinco Type 56 Carbine",
+  "old": "SKS Type 56"
+ },
+ {
+  "type": "WEAP",
+  "plugin": "T6M_PumpShotgunV2.esp",
+  "id": "000060",
+  "name": "Winchester Model 1897",
+  "old": "Pump Shotgun"
+ },
+ {
+  "type": "WEAP",
+  "plugin": "Zenit.esp",
+  "id": "00032B",
+  "name": "Norinco Type 84",
+  "old": "AK-74M"
+ },
+ {
+  "type": "WEAP",
+  "plugin": "Zenit.esp",
+  "id": "00016F",
+  "name": "Norinco Type 56-1",
+  "old": "AKM"
  }
 ]
