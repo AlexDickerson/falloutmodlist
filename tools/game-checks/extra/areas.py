@@ -170,7 +170,7 @@ def travel(game, kit):
     since = length(game)
     game.run("tm", "set gamehour to 12", "!wait 2")
     picture(game, "gate")
-    game.run("!press Forward 10")
+    game.run("!press Forward 10", "!wait 10")        # the press doesn't wait for its own end
     end = game.state()["place"]
     picture(game, "gate-closer")
     if not wait_for(game, r"gate 00077A87 opens", since, 3):
