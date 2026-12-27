@@ -55,6 +55,20 @@ Two builds that pass on their own can still clash. Test them together before the
 
 Such a copy has its own overwrite folder, saves, game INIs, and F4SE and MCM settings files, new at each start. They are in `own/slot-1` and so on, next to `state.json`. Everything else is the installed file itself: if the game or a mod changes such a file, it changes for everyone. The only case seen so far is the loading screens in overwrite, which are written again with the same content.
 
+## Questions without a copy of your own
+
+To know an item's final numbers or see what a gun looks like with some parts, ask a copy that is busy with someone else's test:
+
+```
+python ask.py --out pictures "!item mwiim4.esp 000001 | mwiim4.esp 00018C" "!render mwiim4.esp 000001 | views=side,front | as=m4"
+```
+
+- It takes `!item`, `!render`, `!roll` and `!id`, described in the README of [console-bridge](../../f4se/plugins/console-bridge). Nothing is spawned, equipped or fired, and the test's own commands don't wait for it. It needs Console Bridge 0.6.0.
+- It answers in JSON. Only copies with the installed mod list are asked, so for files that aren't installed claim a copy with a list and `send` the same lines.
+- Exit code 2 means that no copy runs right now. `--wait 30` waits up to 30 minutes for one.
+- A broken model can crash the copy, and with it the other thread's test. Check new models outside the game first.
+- For how things look in the game, in first person or in someone's hands, use the picture queue in [game-checks](../game-checks).
+
 ## Rules it keeps
 
 - Exit code 2 means not now: slots are taken, or the game, Mod Organizer or Wabbajack was opened by someone else. `--wait` keeps trying. Slots go to waiting claims in order, so a claim that needs several isn't passed by smaller ones.
