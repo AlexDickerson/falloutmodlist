@@ -1,8 +1,7 @@
 #include "GameGun.h"
 
+#include "GameModel.h"
 #include "PartMap.h"
-
-#include <DirectXPackedVector.h>
 
 #include <atomic>
 #include <charconv>
@@ -22,30 +21,14 @@ namespace GameGun
 	namespace
 	{
 		using Clock = std::chrono::steady_clock;
-		using Vertex = RE::BSGraphics::Vertex;
+		using GameModel::Box, GameModel::Measure, GameModel::Points, GameModel::Solid, GameModel::STRETCH;
 
 		constexpr const char* INI_FILE{ ".\\Data\\F4SE\\Plugins\\FieldInventory.ini" };
 		constexpr const char* RENDERER{ "WorkbenchItem3D" };
 		constexpr float       ALONG{ 0.9f };    // how much of the box a gun may fill, as in models.js
 		constexpr float       ACROSS{ 0.86f };
 		constexpr int         FRAMES{ 120 };    // to average the frame rate over
-		// The game shows its picture this much wider than it drew it, about the middle of the screen. Measured on
-		// pictures of two guns at 3840x2160; the height is right.
-		constexpr float       STRETCH{ 1.048f };
 		constexpr int         MAP_WIDTH{ 480 }; // cells across the box, to tell which part is under the mouse
-
-		struct Box
-		{
-			RE::NiPoint3 low{ 1e30f, 1e30f, 1e30f };
-			RE::NiPoint3 high{ -1e30f, -1e30f, -1e30f };
-
-			void Add(const RE::NiPoint3& a_point)
-			{
-				low = { (std::min)(low.x, a_point.x), (std::min)(low.y, a_point.y), (std::min)(low.z, a_point.z) };
-				high = { (std::max)(high.x, a_point.x), (std::max)(high.y, a_point.y), (std::max)(high.z, a_point.z) };
-			}
-			bool Empty() const { return low.x > high.x; }
-		};
 
 		// How the page's box shows a gun. Parts being tried keep it as long as they fit in.
 		struct Fit
@@ -89,106 +72,6 @@ namespace GameGun
 		float Since(Clock::time_point a_time) { return std::chrono::duration<float, std::milli>(Clock::now() - a_time).count(); }
 
 		RE::Interface3D::Renderer* Renderer() { return RE::Interface3D::Renderer::GetByName(RENDERER); }
-
-		// The corners of a sphere's box, for shapes whose points can't be read.
-		void AddSphere(Box& a_box, const RE::NiTransform& a_to, const RE::NiBound& a_bound)
-		{
-			for (int corner = 0; corner < 8; ++corner) {
-				const auto side = [&](int a_bit) { return corner & a_bit ? a_bound.fRadius : -a_bound.fRadius; };
-				a_box.Add(a_to * (a_bound.center + RE::NiPoint3{ side(1), side(2), side(4) }));
-			}
-		}
-
-		// The points of a shape as its model file has them. Empty if they can't be read.
-		std::vector<RE::NiPoint3> Points(RE::BSTriShape& a_shape)
-		{
-			std::vector<RE::NiPoint3> out;
-			auto* const buffers = static_cast<RE::BSGraphics::TriShape*>(a_shape.rendererData);
-			const auto* data = buffers && buffers->vertexBuffer ? static_cast<const std::uint8_t*>(buffers->vertexBuffer->data) : nullptr;
-			if (!data || a_shape.skinInstance || a_shape.type == std::to_underlying(RE::BSGeometry::Type::kDynamicTriShape)) {
-				return out;
-			}
-			const auto& bound = a_shape.modelBound;
-			auto        desc = buffers->vertexDesc;
-			const auto  stride = desc.GetSize();
-			const bool  full = desc.HasFlag(Vertex::VF_FULLPREC);
-			if (stride < (full ? 12u : 6u)) {
-				return out;
-			}
-			out.reserve(a_shape.numVertices);
-			for (std::uint32_t i = 0; i < a_shape.numVertices; ++i) {
-				RE::NiPoint3 point;
-				if (full) {
-					std::memcpy(&point, data + i * stride, sizeof(point));
-				} else {
-					std::array<std::uint16_t, 3> half;
-					std::memcpy(half.data(), data + i * stride, sizeof(half));
-					point = { DirectX::PackedVector::XMConvertHalfToFloat(half[0]), DirectX::PackedVector::XMConvertHalfToFloat(half[1]), DirectX::PackedVector::XMConvertHalfToFloat(half[2]) };
-				}
-				const auto from = point - bound.center;
-				// Not true either for what isn't a number.
-				if (!(std::sqrt(from.x * from.x + from.y * from.y + from.z * from.z) <= bound.fRadius * 1.1f + 0.1f)) {
-					return {};
-				}
-				out.push_back(point);
-			}
-			return out;
-		}
-
-		void AddShape(Box& a_box, const RE::NiTransform& a_to, RE::BSTriShape& a_shape)
-		{
-			const auto points = Points(a_shape);
-			for (const auto& point : points) {
-				a_box.Add(a_to * point);
-			}
-			if (points.empty()) {
-				AddSphere(a_box, a_to, a_shape.modelBound);
-			}
-		}
-
-		// Not laser beams and glows.
-		bool Solid(const RE::BSTriShape& a_shape)
-		{
-			const auto* const shader = a_shape.properties[1].get();
-			return a_shape.numVertices > 0 && a_shape.modelBound.fRadius > 0 && !(shader && std::string_view{ shader->GetRTTI()->name }.starts_with("BSEffect"));
-		}
-
-		// What shows of a_object and below, as seen from a_root.
-		void Measure(Box& a_box, const RE::NiTransform& a_root, RE::NiAVObject& a_object)
-		{
-			if (a_object.GetAppCulled()) {
-				return;
-			}
-			if (auto* const shape = a_object.IsTriShape()) {
-				if (Solid(*shape)) {
-					AddShape(a_box, a_root * shape->world, *shape);
-				}
-			} else if (auto* const node = a_object.IsNode()) {
-				for (const auto& child : node->GetChildren()) {
-					if (child) {
-						Measure(a_box, a_root, *child);
-					}
-				}
-			}
-		}
-
-		// Turns the longest side across the picture and the thinnest away from it, as Parts::Framed does.
-		RE::NiMatrix3 Flat(const Box& a_box)
-		{
-			const auto        size = a_box.high - a_box.low;
-			const std::array  e{ size.x, size.y, size.z };
-			const std::size_t longest = e[0] >= e[1] && e[0] >= e[2] ? 0 : (e[1] >= e[2] ? 1 : 2);
-			std::size_t       thinnest = e[0] <= e[1] && e[0] <= e[2] ? 0 : (e[1] <= e[2] ? 1 : 2);
-			if (thinnest == longest) {
-				thinnest = (longest + 1) % 3;
-			}
-			const float   way = muzzleLeft ? -1.0f : 1.0f;
-			RE::NiMatrix3 turn = RE::NiMatrix3::ZERO;
-			turn.entry[longest].x = way / STRETCH;  // so that it isn't drawn too long
-			turn.entry[thinnest].y = ((thinnest + 3 - longest) % 3 == 1 ? 1.0f : -1.0f) * way;  // never mirrored
-			turn.entry[3 - longest - thinnest].z = 1.0f;
-			return turn;
-		}
 
 		// How much of the camera's view the hole is, at a distance of 1.
 		struct Window
@@ -239,7 +122,10 @@ namespace GameGun
 			const bool kept = fit && Fits(*fit, box, window);
 			if (!kept) {
 				Fit next;
-				next.turn = Flat(box);
+				next.turn = GameModel::Flat(box, muzzleLeft);
+				for (auto& column : next.turn.entry) {
+					column.x /= STRETCH;  // so that it isn't drawn too long
+				}
 				next.middle = (box.low + box.high) * 0.5f;
 				next.away = distance;
 				const auto  turned = next.turn * (box.high - box.low);
@@ -526,7 +412,7 @@ namespace GameGun
 		REL::GetTrampoline().write_call<5>(call, OnPlace);
 		draw = reinterpret_cast<Draw*>(REL::GetTrampoline().write_call<5>(drawCall, OnDraw));
 		installed = true;
-		REX::INFO("game gun: the trial is on");
+		REX::INFO("game gun: on");
 	}
 
 	void Bind(PRISMA_UI_API::IVPrismaUI11& a_prisma, std::uint64_t a_view)

@@ -1,0 +1,427 @@
+#include "GameItems.h"
+
+#include "GameModel.h"
+
+#include <charconv>
+#include <chrono>
+#include <map>
+
+// The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
+#define NOGDI
+#include "PrismaUI_F4_API.h"
+// NiFrustum has members of these names.
+#undef near
+#undef far
+
+namespace GameItems
+{
+	namespace
+	{
+		using Clock = std::chrono::steady_clock;
+		using GameModel::Box, GameModel::Measure, GameModel::STRETCH;
+
+		constexpr const char* INI_FILE{ ".\\Data\\F4SE\\Plugins\\FieldInventory.ini" };
+		constexpr const char* RENDERER{ "FieldInventoryItems" };
+		// The screen that the container menu shows its items on (1.10.163 disassembly, ID 638094).
+		constexpr const char* SCREEN{ "Interface/GunModMenu/ModMenuRenderMesh.nif" };
+		constexpr const char* SCREEN_SHAPE{ "ModMenuRenderMesh:0" };
+		constexpr float       SCREEN_AWAY{ 375.0f };
+		constexpr float       AWAY{ 200.0f };  // from the camera to each item, about as at the workbench
+		// The gray of a slot (.slot in panel.css) on the page. The game takes light, not screen values, and shows 0.72 of
+		// it (measured at the workbench).
+		constexpr RE::NiColorA BACKGROUND{ 0.0211f, 0.0321f, 0.0245f, 1.0f };
+
+		// What the page wants in one place.
+		struct Wish
+		{
+			std::uint32_t        row{ 0 };
+			bool                 gun{ false };      // flat from the side
+			bool                 upright{ false };  // and then with the muzzle up
+			std::array<float, 4> box{};             // left, top, width and height, in parts of the screen
+			std::array<float, 2> room{};            // how much of that the item may fill
+
+			bool operator==(const Wish&) const = default;
+		};
+
+		struct Place
+		{
+			RE::Inventory3DManager*       manager{ nullptr };  // stays for good
+			bool                          started{ false };
+			Wish                          wish;
+			std::string                   key;  // the item that is shown or on its way
+			std::optional<Item>           next;
+			bool                          loading{ false };
+			bool                          failed{ false };
+			Clock::time_point             asked;
+			RE::NiPointer<RE::NiAVObject> model;
+			RE::NiMatrix3                 turn;  // as the game shows this kind of item
+		};
+
+		PRISMA_UI_API::IVPrismaUI11* prisma{ nullptr };
+		PrismaView                   view{ 0 };
+		LookUp*                      lookUp{ nullptr };
+
+		bool                          open{ false };
+		bool                          on{ false };
+		std::uint32_t                 list{ 0 };
+		std::map<std::uint32_t, Place> places;
+		RE::NiPointer<RE::NiNode>     scene;
+		bool                          lit{ false };  // one manager has put up the lights
+		std::string                   told;
+
+		RE::Interface3D::Renderer* Renderer() { return RE::Interface3D::Renderer::GetByName(RENDERER); }
+
+		void Update(RE::NiAVObject& a_object)
+		{
+			RE::NiUpdateData data;
+			a_object.Update(data);
+		}
+
+		// Set up as the container menu does its own.
+		bool Prepare()
+		{
+			if (Renderer()) {
+				return scene != nullptr;
+			}
+			RE::BSModelDB::DBTraits::ArgsType args{};
+			args.prepareAfterLoad = 1;
+			args.useErrorMarker = 1;
+			args.performProcess = 1;
+			args.createFadeNode = 1;
+			args.loadTextures = 1;
+			RE::NiPointer<RE::NiNode> source;
+			const auto                error = RE::BSModelDB::Demand(SCREEN, std::addressof(source), args);
+			const RE::NiPointer<RE::NiAVObject> screen(source ? static_cast<RE::NiAVObject*>(source->Clone()) : nullptr);
+			if (error != RE::BSResource::ErrorCode::kNone || !screen) {
+				REX::ERROR("game items: {} didn't load (error {})", SCREEN, std::to_underlying(error));
+				return false;
+			}
+			auto* const renderer = RE::Interface3D::Renderer::Create(RENDERER, RE::UI_DEPTH_PRIORITY::kStandard3DModel, 0.0f, false);
+			if (!renderer) {
+				REX::ERROR("game items: the game gave no renderer");
+				return false;
+			}
+			screen->local.translate = { 0.0f, SCREEN_AWAY, 0.0f };
+			Update(*screen);
+			renderer->bgmode = RE::Interface3D::BackgroundMode::kLive;
+			renderer->MainScreen_SetScreenAttached3D(screen.get());
+			renderer->MainScreen_RegisterGeometryRequiringFullViewport(screen.get());
+			renderer->Offscreen_SetRenderTargetSize(RE::Interface3D::OffscreenMenuSize::kFullFrame);
+			renderer->Offscreen_SetDisplayMode(RE::Interface3D::ScreenMode::kScreenAttached, SCREEN_SHAPE, nullptr);
+			renderer->Offscreen_SetPostEffect(RE::Interface3D::PostEffect::kNone);
+			renderer->Offscreen_SetBackgroundColor(BACKGROUND);
+			renderer->useFullPremultAlpha = true;
+			renderer->offscreen3DEnabled = true;
+			scene.reset(new RE::NiNode(16));
+			scene->local = RE::NiTransform::IDENTITY;
+			REX::INFO("game items: renderer made");
+			return true;
+		}
+
+		void TakeAway(Place& a_place)
+		{
+			if (a_place.model) {
+				if (a_place.model->parent == scene.get()) {
+					scene->DetachChild(a_place.model.get());
+				}
+				a_place.model.reset();
+			}
+		}
+
+		// Puts a place's model where the page has it. The camera stands at the origin and looks along y.
+		bool Arrange(Place& a_place)
+		{
+			auto* const       renderer = Renderer();
+			const auto* const camera = renderer ? renderer->nativeAspect.get() : nullptr;
+			const auto&       box = a_place.wish.box;
+			if (!camera || !(box[2] > 0) || !(box[3] > 0)) {
+				return false;
+			}
+			auto&      model = *a_place.model;
+			const auto measure = [&](const RE::NiMatrix3& a_turn) {
+				model.local = RE::NiTransform{ a_turn, RE::NiPoint3{}, 1.0f };
+				Update(model);
+				Box out;
+				Measure(out, RE::NiTransform::IDENTITY, model);
+				return out;
+			};
+			RE::NiMatrix3 turn = a_place.turn;
+			if (a_place.wish.gun) {
+				turn = GameModel::Flat(measure(RE::NiMatrix3::IDENTITY), false);
+				if (a_place.wish.upright) {
+					for (auto& column : turn.entry) {
+						column = RE::NiPoint4{ -column.z, column.y, column.x, 0.0f };
+					}
+				}
+			}
+			const auto size = measure(turn);
+			if (size.Empty()) {
+				return false;
+			}
+			// The place as the camera sees it, at a distance of 1.
+			const auto& seen = camera->viewFrustum;
+			const float wide = seen.right - seen.left, high = seen.top - seen.bottom;
+			const float across = seen.left + (0.5f + (box[0] + box[2] / 2 - 0.5f) / STRETCH) * wide;
+			const float up = seen.top - (box[1] + box[3] / 2) * high;
+			const auto  half = (size.high - size.low) * 0.5f, middle = (size.high + size.low) * 0.5f;
+			const auto  largest = [&](float a_room, float a_half) { return a_room * AWAY / (2 * a_half + a_room * half.y); };  // for the side nearest to the camera
+			const float scale = (std::min)(largest(box[2] * a_place.wish.room[0] * wide, half.x), largest(box[3] * a_place.wish.room[1] * high, half.z));
+			// Away from the middle of the screen the camera would see an item from the side. Slanting it by as much shows it
+			// from the front everywhere.
+			for (auto& column : turn.entry) {
+				column.x = column.x / STRETCH + across * column.y;
+				column.z += up * column.y;
+			}
+			const RE::NiPoint3 center{ middle.x / STRETCH + across * middle.y, middle.y, middle.z + up * middle.y };
+			model.local = RE::NiTransform{ turn, RE::NiPoint3{ across * AWAY, AWAY, up * AWAY } - center * scale, scale };
+			Update(model);
+			return true;
+		}
+
+		// The model that a manager showed last. The library only knows the first part of an entry.
+		RE::NiAVObject* Newest(RE::Inventory3DManager& a_manager)
+		{
+			constexpr std::size_t ENTRY{ 0xA0 };
+			const auto&           loaded = a_manager.loadedModels;
+			if (loaded.size() == 0) {
+				return nullptr;
+			}
+			auto* const first = reinterpret_cast<const std::byte*>(loaded.data());
+			return reinterpret_cast<const RE::BaseLoadedInventoryModel*>(first + (loaded.size() - 1) * ENTRY)->model.get();
+		}
+
+		// The model that a manager has just finished
+		void Show(std::uint32_t a_number, Place& a_place)
+		{
+			auto* const model = Newest(*a_place.manager);
+			if (!model) {
+				a_place.failed = true;
+				REX::WARN("game items: place {}: no model for {}", a_number, a_place.key);
+				return;
+			}
+			TakeAway(a_place);
+			a_place.model.reset(model);
+			a_place.turn = model->local.rotate;
+			if (!Arrange(a_place)) {
+				a_place.failed = true;
+				a_place.model.reset();
+				REX::WARN("game items: place {}: nothing to measure on {}", a_number, a_place.key);
+				return;
+			}
+			scene->AttachChild(model, true);
+			REX::INFO("game items: place {}: {} after {:.0f} ms", a_number, a_place.key, std::chrono::duration<float, std::milli>(Clock::now() - a_place.asked).count());
+		}
+
+		void Refresh()
+		{
+			auto* const renderer = Renderer();
+			if (!renderer || !scene) {
+				return;
+			}
+			const bool any = on && std::ranges::any_of(places, [](const auto& a_place) { return a_place.second.model != nullptr; });
+			if (any) {
+				Update(*scene);
+				renderer->Offscreen_Set3D(scene.get());  // a manager has shown its model alone
+				renderer->Enable();
+			} else {
+				renderer->Disable();
+			}
+		}
+
+		// Tells the page which rows show in which places, and which can't.
+		void Tell()
+		{
+			std::string ready, failed;
+			for (const auto& [number, place] : places) {
+				if (place.failed || (place.model && !place.loading && !place.next)) {
+					auto& to = place.failed ? failed : ready;
+					to += std::format("{}\"{}\":{}", to.empty() ? "" : ",", number, place.wish.row);
+				}
+			}
+			const auto json = std::format("{{\"on\":{},\"list\":{},\"ready\":{{{}}},\"failed\":{{{}}}}}", on, list, ready, failed);
+			if (json != told && prisma && prisma->IsValid(view)) {
+				told = json;
+				prisma->InteropCall(view, "showGameItems", json.c_str());
+			}
+		}
+
+		// Moves the loading on. The page asks for it until all its items are there, since nothing else runs while the
+		// panel has the game paused.
+		void Step()
+		{
+			bool changed = false;
+			for (auto& [number, place] : places) {
+				if (!place.manager || (!place.loading && !place.next)) {
+					continue;
+				}
+				auto& manager = *place.manager;
+				manager.addedLightsToScene = lit;
+				if (place.next && !manager.loadTask) {
+					const auto item = *std::exchange(place.next, std::nullopt);
+					place.loading = true;
+					manager.LoadInventoryItem(item.object, item.extra.get(), item.count);
+				}
+				manager.Display();
+				lit = manager.addedLightsToScene;
+				if (place.loading && !manager.loadTask) {
+					place.loading = false;
+					if (!place.next) {  // else the page wants another one by now
+						Show(number, place);
+						changed = true;
+					}
+				}
+			}
+			if (changed) {
+				Refresh();
+			}
+			Tell();
+		}
+
+		bool Start(Place& a_place)
+		{
+			if (!a_place.manager) {
+				auto* const memory = RE::malloc(sizeof(RE::Inventory3DManager));
+				if (!memory) {
+					return false;
+				}
+				std::memset(memory, 0, sizeof(RE::Inventory3DManager));
+				static const REL::Relocation<RE::Inventory3DManager* (*)(void*)> construct{ REL::ID(544927) };
+				a_place.manager = construct(memory);
+				a_place.manager->str3DRendererName = RENDERER;
+			}
+			if (!std::exchange(a_place.started, true)) {
+				a_place.manager->Begin3D();
+			}
+			return true;
+		}
+
+		// The list's number, then for each place its number, row, 1 for a gun, 1 for upright, box and room
+		void Want(std::string_view a_text)
+		{
+			const char*       at = a_text.data();
+			const char* const end = at + a_text.size();
+			const auto        read = [&](auto& a_number) {
+				while (at < end && *at == ' ') {
+					++at;
+				}
+				const auto result = std::from_chars(at, end, a_number);
+				at = result.ptr;
+				return result.ec == std::errc{};
+			};
+			std::map<std::uint32_t, Wish> wishes;
+			std::uint32_t                 wantedList = 0, number = 0;
+			if (!read(wantedList)) {
+				return;
+			}
+			while (read(number)) {
+				Wish wish;
+				int  gun = 0, upright = 0;
+				if (number >= 32 || !read(wish.row) || !read(gun) || !read(upright) || !std::ranges::all_of(wish.box, read) || !std::ranges::all_of(wish.room, read)) {
+					return;
+				}
+				wish.gun = gun != 0;
+				wish.upright = upright != 0;
+				wishes.emplace(number, wish);
+			}
+			list = wantedList;
+			bool changed = false;
+			for (auto& [place, state] : places) {
+				if (!wishes.contains(place)) {
+					changed |= state.model != nullptr;
+					TakeAway(state);
+					state.key.clear();
+					state.next.reset();
+					state.loading = state.failed = false;
+				}
+			}
+			for (const auto& [place, wish] : wishes) {
+				auto item = lookUp(list, wish.row);
+				if (!item || !item->object) {
+					continue;  // a new list is on its way
+				}
+				auto&      state = places[place];
+				const auto key = std::format("{:08X} x{} {}", item->object->GetFormID(), item->count, item->parts);
+				const bool moved = state.wish != wish;
+				state.wish = wish;
+				if (key != state.key) {
+					state.key = key;
+					state.failed = !Start(state);
+					state.asked = Clock::now();
+					if (!state.failed) {
+						state.next = std::move(item);
+					}
+				} else if (moved && state.model && !state.loading && !state.next) {
+					state.failed = !Arrange(state);
+					changed = true;
+				}
+			}
+			if (changed) {
+				Refresh();
+			}
+		}
+
+		void OnPage(const char* a_text, void*)
+		{
+			const std::string_view text{ a_text ? a_text : "" };
+			if (!open) {
+				return;
+			}
+			if (text == "switch") {
+				on = !on;
+				REX::INFO("game items: now the pictures are {}", on ? "the game's" : "PrismaUI's");
+				if (on && !Prepare()) {
+					on = false;
+				}
+				Refresh();
+				told.clear();
+				Tell();
+			} else if (on && text.starts_with("show ")) {
+				Want(text.substr(5));
+				told.clear();
+				Step();
+			} else if (on && text == "step") {
+				Step();
+			}
+		}
+	}
+
+	void Bind(PRISMA_UI_API::IVPrismaUI11& a_prisma, std::uint64_t a_view, LookUp* a_lookUp)
+	{
+		prisma = &a_prisma;
+		view = a_view;
+		lookUp = a_lookUp;
+		prisma->BindGameThreadUIEvent(view, "gameItems", OnPage, nullptr);
+	}
+
+	void Open()
+	{
+		const auto setting = REX::W32::GetPrivateProfileIntA("Trial", "iItemPictures", 0, INI_FILE);
+		if (setting == 0 || !prisma) {
+			return;
+		}
+		open = true;
+		on = setting == 2 && Prepare();
+		told.clear();
+		Tell();
+	}
+
+	void Close()
+	{
+		if (!std::exchange(open, false)) {
+			return;
+		}
+		on = false;
+		Refresh();
+		// Lets go of the models, their textures and the hidden references that the game keeps for them.
+		for (auto& [number, place] : places) {
+			TakeAway(place);
+			if (place.manager && std::exchange(place.started, false)) {
+				place.manager->End3D();
+			}
+			place.key.clear();
+			place.next.reset();
+			place.loading = place.failed = false;
+		}
+		lit = false;
+	}
+}

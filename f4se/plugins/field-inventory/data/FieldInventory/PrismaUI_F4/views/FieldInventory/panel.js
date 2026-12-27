@@ -10,7 +10,8 @@
   var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false;
 
   var screen = {
-    item: function (row) { return row === "codex" ? codex.model() : data.items[row]; }, open: function () { return open; }, color: function () { return data.color; }
+    item: function (row) { return row === "codex" ? codex.model() : data.items[row]; }, open: function () { return open; }, color: function () { return data.color; },
+    list: function () { return data.list; }  // so the game can draw its rows
   };
 
   function $(s) { return document.querySelector(s); }

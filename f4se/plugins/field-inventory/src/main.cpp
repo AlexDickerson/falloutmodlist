@@ -3,6 +3,7 @@
 #include "Bench.h"
 #include "Codex.h"
 #include "FloorPlan.h"
+#include "GameItems.h"
 #include "Items.h"
 #include "Jpeg.h"
 #include "Json.h"
@@ -724,6 +725,17 @@ namespace
 		return nullptr;
 	}
 
+	// What stands in a row, for its picture. Nothing if the page's list is out of date.
+	std::optional<GameItems::Item> LookUp(std::uint32_t a_list, std::uint32_t a_row)
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		if (!open || !player || !player->inventoryList || a_list != listNumber || a_row >= rows.size() || !FindStack(*player->inventoryList, rows[a_row])) {
+			return std::nullopt;
+		}
+		const auto& [object, stack] = rows[a_row];
+		return GameItems::Item{ object, stack->extra, stack->GetCount(), PartIDs(*stack) };
+	}
+
 	// The stack of a row that was just found, so it is still there.
 	Slots::Kind RowKind(RE::BGSInventoryList& a_inventory, std::pair<std::uint32_t, std::uint32_t> a_found)
 	{
@@ -1285,6 +1297,7 @@ namespace
 		open = false;
 		closedAt = std::chrono::steady_clock::now();
 		rows.clear();
+		GameItems::Close();
 		if (prisma->IsValid(view)) {
 			prisma->InteropCall(view, "onClose", "");
 			prisma->Unfocus(view);
@@ -1338,6 +1351,7 @@ namespace
 				}
 			}
 		}, nullptr);
+		GameItems::Bind(*prisma, a_view, LookUp);
 		Transfer::Bind(a_view);
 		pageReady = true;
 		REX::INFO("page ready");
@@ -1390,6 +1404,7 @@ namespace
 		}
 		open = true;
 		REX::INFO("opened");
+		GameItems::Open();
 		SendList();
 	}
 
