@@ -24,6 +24,8 @@ namespace Bench
 		constexpr const char* INI_FILE{ ".\\Data\\F4SE\\Plugins\\FieldInventory.ini" };
 		constexpr const char* PAGE{ "FieldInventory/bench.html" };
 		constexpr int         MAX_TRIES{ 600 };
+		constexpr int         CLOSE_WAIT{ 180 };  // frames to wait at the most for the gun to load before leaving
+		constexpr int         CLOSE_QUIET{ 10 };  // frames it has to have been loaded
 
 		enum class Station
 		{
@@ -63,6 +65,8 @@ namespace Bench
 		std::set<Station>            described;  // the menu's fields are in the log
 		std::vector<std::uint32_t>   counts;     // how many recipes each kind has
 		std::atomic<bool>            listing{ false };  // waiting for the slots of a newly chosen piece
+		std::atomic<int>             closing{ 0 };      // frames left to wait before leaving, 0 if not leaving
+		int                          quiet{ 0 };
 
 		// The attach point of each slot of the chosen gun, and the model of a part that goes there.
 		struct Slot
@@ -646,6 +650,7 @@ namespace Bench
 		void Hide()
 		{
 			listing = false;
+			closing = 0;
 			surveyed.clear();
 			slotOrder.clear();
 			wantedSlot.clear();
@@ -757,6 +762,29 @@ namespace Bench
 			}
 		}
 
+		// Leaving while the menu is still loading a model leaves the player stuck at the bench: the menu isn't cleaned
+		// up, and it is its cleanup that stands the player up. So the page stays until the model is there, then the
+		// menu closes the way it does when the player says yes to leaving. This looks every frame.
+		void Leave()
+		{
+			const auto menu = Menu();
+			if (!open || closing <= 0) {
+				return;
+			}
+			if (!menu) {
+				Hide();
+				return;
+			}
+			const bool loaded = station == Station::kRecipes || (!menu->queueItemHighlight && menu->GetCurrent3DLoaded());
+			quiet = loaded ? quiet + 1 : 0;
+			if (--closing > 0 && quiet < CLOSE_QUIET) {
+				return;
+			}
+			REX::INFO("bench: leaving after {} frames, the model {}", CLOSE_WAIT - closing, loaded ? "loaded" : "still loading");
+			Hide();
+			menu->queueHide = true;
+		}
+
 		// Goes through the kinds once to count their recipes, and stops at the first.
 		void ToFirstKind(RE::ExamineMenu& a_menu)
 		{
@@ -789,7 +817,7 @@ namespace Bench
 		void OnBench(const char* a_text, void*)
 		{
 			const auto menu = Menu();
-			if (!open || !menu || !a_text) {
+			if (!open || closing > 0 || !menu || !a_text) {
 				return;
 			}
 			const std::string_view text{ a_text };
@@ -800,10 +828,8 @@ namespace Bench
 				std::from_chars(text.data() + split + 1, text.data() + text.size(), index);
 			}
 			if (what == "close") {
-				Hide();
-				// Not by setting queueHide as the game's own "yes" does: with our page in front, that left the player
-				// slow or unable to move. A plain request to close didn't when tried after the page was gone.
-				RE::UIMessageQueue::GetSingleton()->AddMessage(current.load(), RE::UI_MESSAGE_TYPE::kHide);
+				quiet = 0;
+				closing = CLOSE_WAIT;
 				return;
 			}
 			if (what == "own") {
@@ -945,6 +971,9 @@ namespace Bench
 	{
 		if (tries > 0) {
 			F4SE::GetTaskInterface()->AddTask(Open);
+		}
+		if (closing > 0) {
+			F4SE::GetTaskInterface()->AddTask(Leave);
 		}
 		if (listing) {
 			F4SE::GetTaskInterface()->AddTask(ListSlots);
