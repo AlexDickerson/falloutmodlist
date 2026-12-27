@@ -135,6 +135,9 @@ for l,ks in own.items():
     n=NAME[k]
     if T[k]=='receiver' and MODE.match(n): n='Receiver - '+n
     if n=='None': LOOSE[l]='None';continue
+    # one item that the shared parts give to several guns is named by the part alone
+    if T[k]!='receiver' and any(x[0].startswith('ironmanshared') for x in ks) and len({W[w]['full'].strip() for x in ks for w in (FW.get(x) or O[x]['ws']) if GOOD(w)})>1:
+        LOOSE[l]=n;why[l]=(k,0);continue
     gs=Counter(W[w]['full'].strip() for w in (FW.get(k) or O[k]['ws']) if GOOD(w))
     g=next(iter(gs)) if len(gs)==1 else None
     if not g:
