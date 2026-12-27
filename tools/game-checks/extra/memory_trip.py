@@ -50,15 +50,18 @@ def call(game, function, *args):
 
 def until(game, there, what, seconds=120):
     """Waits for a load to end. The game refuses commands meanwhile."""
-    start = time.monotonic()
+    start, last = time.monotonic(), None
     while time.monotonic() - start < seconds:
         game.slots.sleep(1)
         with contextlib.suppress(CantTell, ValueError):
-            s = game.state()
+            s = last = game.state()
             if "LoadingMenu" not in s["menus"] and not s["paused"] and there(s):
                 game.run("!wait 3")
                 return round(time.monotonic() - start)
-    raise Wrong(f"{what} didn't happen within {seconds} s. Log: {(game.log('IronManMemories') or 'none')[-1500:]}")
+    seen = last and {k: last.get(k) for k in ("gun", "paused", "menus", "place")}
+    with contextlib.suppress(CantTell, ValueError):
+        seen = {**(seen or {}), "Fat Man": game.number(f"player.getitemcount {game.form(*FAT_MAN)}")}
+    raise Wrong(f"{what} didn't happen within {seconds} s. The game then: {seen}. Log: {(game.log('IronManMemories') or 'none')[-1500:]}")
 
 
 def enter(game):
@@ -78,6 +81,9 @@ def prepare(game):
     """The memory: no gear but a Fat Man in the bag, another strength. Then the player's own game, with a rifle in hand."""
     target = folder(game) / "prepared"
     target.mkdir(exist_ok=True)
+    call(game, "Leave")     # a check that failed in this game can have left a memory open. Without one this does nothing
+    game.slots.sleep(10)
+    until(game, lambda s: True, "Leaving an open memory")
     game.run("player.removeallitems", "!wait 1", f"player.additem {game.form(*FAT_MAN)} 1", "player.modav strength 3", "!wait 1",
              f"save {MEMORY}", "!wait 6", "player.modav strength -3")
     for end in (".fos", ".f4se"):
