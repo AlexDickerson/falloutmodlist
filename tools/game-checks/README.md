@@ -34,6 +34,8 @@ Exit code 0: all passed. 1: something failed. 2: someone else has the PC. 3: not
 
 After an install, `util-load` and `plugins` cover starting, crashes and the logs of our own plugins. A plugin that writes a warning or an error to its log fails the round.
 
+If a game stops in the middle of a run, the run starts a new one in the same copy and goes on, twice at most. `util-load` still fails and names the check, so the crash counts. A check during which the game stopped twice is `unknown`.
+
 ## One game for several runs
 
 Starting a game takes about 40 seconds and making its first save another 20. So a run that ended well leaves its game open for three minutes, and the next run on the same build and list goes on in it. The slot counts as free meanwhile, so nobody waits for it.

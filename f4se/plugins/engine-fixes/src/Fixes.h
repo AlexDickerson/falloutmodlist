@@ -17,6 +17,7 @@ namespace Fixes
 	bool ReloadAndView();
 	bool CompanionCarryWeight();
 	bool PipboyMusic();
+	bool ScopeZoom();
 	bool WetMaterialCrash();
 	bool GunView();
 

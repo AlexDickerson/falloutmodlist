@@ -13,7 +13,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 from checks import Wrong, check, m4     # noqa: E402
 from session import HOME, OPEN, CantTell        # noqa: E402
 
-FIXES = 18
+FIXES = 19
 asked = {"fixes": FIXES, "reload": True, "teammate": 1, "carried": 432, "forgiven": 4}
 moved = set()       # people whom a check has put somewhere else: afterwards their body and their place can be apart
 

@@ -11,6 +11,7 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bGreetings` | People greet the player only if the player looks towards them | To Your Face |
 | `bSilentPlayer` | The player's lines have no voice and take no time | Silent Protagonist |
 | `bCompanionCarryWeight` | FallUI shows how much a companion can really carry, not a fixed 150 | FallUI Companion Carryweight Fix |
+| `bScopeZoom` | A gun aimed through a high zoom without an overlay stays upright. | |
 | `bGunView` | The gun, the arms and the Pip-Boy have their own field of view, 80 degrees | Simple FOV Slider |
 | `bCraftingHighlight` | No glow on items at workbenches, only an outline on power armor and robots | Crafting Highlight Fix |
 | `bPreviewHighlight` | No glow on items in containers and at vendors | Crafting Highlight Fix |
@@ -28,6 +29,7 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 
 - **Stray hits:** the limits are the game settings `iFriendHitCombatAllowed` (3) and `iFriendHitNonCombatAllowed` (0). So outside a fight, one hit still makes an enemy.
 - **Silent player:** the line gets the path of a voice file that doesn't exist, which the game handles like a mod without voices.
+- **Scope zoom:** the game takes as many degrees off the gun's field of view as off the room's. The plugin replaces the function that gives the gun's, so it narrows by the same factor instead. `iZoomedGun` under `[View]` is how much of a scope's zoom the gun takes, in percent. Sights up to 1.5x take all of it, scopes from 4x on take `iZoomedGun`, with a smooth change between.
 - **Carry weight:** FallUI keeps its number where the game can't reach it, so the plugin writes over the text each time FallUI has drawn it.
 - **Field of view:** the room uses `fDefault1stPersonFOV` in first person and `fDefaultWorldFOV` in third, both under `[Display]` in `Fallout4.ini`, so both have to be set there (110 in this list). The game starts the gun with the first of them too, and a save brings its own number. The plugin sets the gun's when the camera is made, when the game resets it on the way to the main menu, and after every load. The console commands `fov` and `setini` change it until the next load.
 - **Pip-Boy music:** the Pip-Boy and every radio in the world are receivers of their own, and the game works out the signal for each pair of transmitter and receiver. For the player's receiver, these four transmitters count as switched off, so they get no entry, sound or message. The transmitters themselves stay on. A saved game that was tuned to one of them gets its radio switched off after loading. Quest and distress signals aren't touched, but Taking Independence and other Minutemen quests check whether the player listens to Radio Freedom: set the switch to 0 if those quests are played.

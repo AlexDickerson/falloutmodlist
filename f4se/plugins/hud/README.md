@@ -1,19 +1,21 @@
 # Field HUD
 
-Our own look for the HUD, drawn inside the game's HUD menu. It replaces no interface file. So far it covers one part, the ammo counter. It ran in test copies of the game with and without FallUI - HUD.
+Our own look for the HUD, drawn inside the game's HUD menu. It replaces no interface file. So far it covers two parts. The ammo counter ran in test copies of the game with and without FallUI - HUD; health, radiation and action points ran there too, without it only in an earlier build.
 
 | Part | What it shows |
 | --- | --- |
+| Health, radiation, action points | Two bars at the lower left, radiation in red. Each appears when something is missing and goes 2 seconds after it is full. In VATS the action points always show |
 | Ammo counter | Rounds in the gun, a line, the loaded ammo type in white, then spare rounds |
 
 [Magazines](../magazines) and [Select Fire](../select-fire) keep drawing their icons on the counter. Theirs follow the counter's text fields, which this plugin moves to make room.
 
-`Data\F4SE\Plugins\FieldHUD.ini` switches the counter or the ammo type off. It is read when the game starts.
+`Data\F4SE\Plugins\FieldHUD.ini` switches the counter, the ammo type or the bars off. It is read when the game starts.
 
 ## How it works
 
 - The game still fills in its own text fields. The plugin makes them transparent, reads them on every HUD update and draws again only when something changed.
 - The game multiplies each part of the HUD by one color. The counter is drawn in white and gets the HUD's color; black shadows stay black. The ammo type is white, so it is registered with the menu as a part of its own (`BSGFxShaderFXTarget`).
+- The bars' shares come from the game's own bars, including the part a Stimpak will still heal. The game's bars are transparent. A bar goes when the game has no room for its own one, such as in most menus and in power armor.
 - Letters are shapes. `src/Font.h` holds the outlines of M PLUS 1 Code Bold for ASCII, made by `tools/make_font.py`. Other characters become gaps.
 
 With more than 999 spare rounds it shows 999, like the game's own counter.
