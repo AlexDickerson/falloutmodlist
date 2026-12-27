@@ -4,6 +4,7 @@ python check.py --file extra/memory_castle.py --list changes.json --no-ui --only
 
 changes.json adds the folder IronManMemories from the build. CASTLE_DIR is a folder for the finished save, which stays out of the
 public repo because it holds the game's own data. The other checks take the save from there. CASTLE_SEX is nate (or nothing) or nora."""
+import contextlib
 import json
 import os
 import shutil
@@ -133,9 +134,7 @@ def end(game, before, more):
     trip.same(before, snapshot(game), more)
 
 
-@check("memory-castle-play", last=True, group="castle")
-def play(game, kit):
-    """The whole attack. The check kills the mirelurks in the courtyard by command, then fights the Queen with the memory's own guns."""
+def attack(game):
     before, seconds = begin(game)
     seen = {"seconds to enter": seconds}
     game.run("tim", f"player.setpos z {COURTYARD[2] + 60}", f"player.setpos x {COURTYARD[0]}", f"player.setpos y {COURTYARD[1]}", "!wait 5")
@@ -177,6 +176,16 @@ def play(game, kit):
     return f"Played to the Queen's death and back with the reward. {json.dumps(seen)}"
 
 
+@check("memory-castle-play", last=True, group="castle")
+def play(game, kit):
+    """The whole attack. The check kills the mirelurks in the courtyard by command, then fights the Queen with the memory's own guns."""
+    try:
+        return attack(game)
+    finally:
+        with contextlib.suppress(CantTell):
+            game.run("tim")     # loading a save doesn't switch it off, and the next check needs a player who can die
+
+
 @check("memory-castle-death", last=True, group="castle")
 def death(game, kit):
     before, _ = begin(game)
@@ -191,7 +200,11 @@ def death(game, kit):
 def edge(game, kit):
     before, _ = begin(game)
     game.run("tgm", f"player.setpos x {47600 - AWAY}", "!wait 1")
-    end(game, before, 0)
+    try:
+        end(game, before, 0)
+    finally:
+        with contextlib.suppress(CantTell):
+            game.run("tgm")
     if "the player left the place" not in (game.log("IronManMemories") or ""):
         raise Wrong("The player came back, but not because of the edge.")
     return "Walking away from the Castle ends the memory without a reward."
