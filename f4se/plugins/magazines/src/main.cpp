@@ -115,6 +115,7 @@ namespace
 	// Set by the reload condition. A press of the reload key that never gets there was dropped by the game.
 	std::atomic_bool reloadChecked{ false };
 	StuckReload      stuckReload;  // under the mutex
+	StuckReload      stuckDraw;    // the same, for a press that should draw the gun; under the mutex
 
 	// Thrown weapons sit in another equip index.
 	const RE::BGSEquipIndex& GunIndex()
@@ -402,6 +403,32 @@ namespace
 		}
 	}
 
+	// The reload key did nothing although it should have drawn the gun. The game is asked the way the key asks, never
+	// forced, so it can still say no.
+	void ContinueStuckDraw(RE::PlayerCharacter& a_player, float a_seconds)
+	{
+		const auto gun = EquippedGun(a_player);
+		const auto ui = RE::UI::GetSingleton();
+		const auto input = RE::BSInputEnableManager::GetSingleton();
+		// A scene that takes the weapons away turns the fighting controls off.
+		const bool wanted = gun && a_player.GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal && ui && !ui->GetMenuOpen("DialogueMenu") &&
+		                    !ui->GetMenuOpen("VATSMenu") && input && input->cachedInputUserEventsFlags.all(RE::UserEvents::USER_EVENT_FLAG::kFighting);
+
+		StuckReload::Do next;
+		{
+			const std::scoped_lock lock{ mutex };
+			next = stuckDraw.Update(gun ? std::optional{ gun->object->GetFormID() } : std::nullopt, wanted,
+				a_player.weaponState != RE::WEAPON_STATE::kSheathed, a_seconds);
+			if (next == StuckReload::Do::kAsk) {
+				stuckDraw.Stop();  // once only
+			}
+		}
+		if (const auto controls = RE::PlayerControls::GetSingleton(); next == StuckReload::Do::kAsk && controls) {
+			const bool started = controls->DoAction(RE::DEFAULT_OBJECT::kActionDraw, RE::ActionInput::ACTIONPRIORITY::kTry);
+			REX::INFO("the game dropped the key that draws the gun, asked again: {}", started ? "draws" : "refused");
+		}
+	}
+
 	// Runs on the main thread each frame the game isn't paused.
 	struct PlayerUpdate
 	{
@@ -414,6 +441,7 @@ namespace
 			}
 			ContinueSlowReload(*a_player, a_delta);
 			ContinueStuckReload(*a_player, a_delta);
+			ContinueStuckDraw(*a_player, a_delta);
 			ReloadIfEmpty(*a_player, a_delta);  // before the lock, because a reload comes back through the hooks
 
 			const auto gun = DescribeEquipped(*a_player);
@@ -501,6 +529,7 @@ namespace
 				// A press that draws the gun asks for no reload, so it isn't a dropped one.
 				const auto player = RE::PlayerCharacter::GetSingleton();
 				pressedDrawn = player && player->weaponState == RE::WEAPON_STATE::kDrawn;
+				pressedSheathed = player && player->weaponState == RE::WEAPON_STATE::kSheathed;
 			}
 			const bool before = std::exchange(reloadAsked, true);
 			original(a_handler, a_event);
@@ -514,11 +543,21 @@ namespace
 						stuckReload.Dropped(gun->object->GetFormID());
 					}
 				}
+				// A short press with the gun holstered draws it. A long one is meant to holster, so it never does.
+				if (const auto gun = EquippedGun(*player);
+					gun && pressedSheathed && a_event->heldDownSecs < SHORT_PRESS_SECONDS && player->weaponState == RE::WEAPON_STATE::kSheathed) {
+					const std::scoped_lock lock{ mutex };
+					if (settings.fixStuckReload) {
+						stuckDraw.Dropped(gun->object->GetFormID());
+					}
+				}
 			}
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
 		static inline bool                             pressedDrawn{ false };
+		static inline bool                             pressedSheathed{ false };
+		static constexpr float                         SHORT_PRESS_SECONDS{ 0.3f };
 	};
 
 	// The ammo counter shows carried minus loaded rounds as the reserve. This makes that the number of
@@ -877,7 +916,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 8;
+	a_info->version = 9;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
