@@ -1977,7 +1977,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 128 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 192 });
 
 	// Both are in the function that the Pip-Boy, quick keys and container menu equip with (1.10.163 disassembly):
 	// its question whether the item may be equipped, and its general message when it may not.

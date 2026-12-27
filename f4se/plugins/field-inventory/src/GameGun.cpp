@@ -75,6 +75,9 @@ namespace GameGun
 		using PlaceModel = void(RE::Inventory3DManager*, RE::BaseLoadedInventoryModel*, float);
 		PlaceModel* placeModel{ nullptr };
 
+		using Draw = void(RE::Interface3D::Renderer*);
+		Draw* draw{ nullptr };
+
 		float Since(Clock::time_point a_time) { return std::chrono::duration<float, std::milli>(Clock::now() - a_time).count(); }
 
 		RE::Interface3D::Renderer* Renderer() { return RE::Interface3D::Renderer::GetByName(RENDERER); }
@@ -265,7 +268,8 @@ namespace GameGun
 					renderer->clearRenderTarget, renderer->postAA);
 				if (background && !oldColor) {
 					oldColor = renderer->clearColor;
-					renderer->Offscreen_SetBackgroundColor({ 7 / 255.0f, 16 / 255.0f, 10 / 255.0f, 1.0f });  // #glass in panel.css
+					// #glass in panel.css. The game takes light, not screen values, and shows 0.72 of it (measured on a picture).
+					renderer->Offscreen_SetBackgroundColor({ 0.0027f, 0.0076f, 0.0037f, 1.0f });
 				}
 				if (effect >= 0 && !oldEffect) {
 					oldEffect = renderer->postfx.get();
@@ -297,23 +301,30 @@ namespace GameGun
 			}
 		}
 
-		// Something else, such as the mouse, may have turned the model. In the game's own tasks, like the bench page.
-		void Keep()
+		// The game moves a model for a frame or two after it has loaded, and the mouse may turn it. So this runs right
+		// before the game draws, and no frame shows it anywhere else.
+		void Keep(RE::Interface3D::Renderer& a_renderer)
 		{
 			const std::scoped_lock guard{ lock };
-			auto* const renderer = open && on ? Renderer() : nullptr;
-			auto* const model = renderer ? renderer->offscreenElement.get() : nullptr;
+			auto* const model = open && on ? a_renderer.offscreenElement.get() : nullptr;
 			if (!model) {
 				return;
 			}
 			if (model != placed.get()) {
 				Place(*model);
 			} else if (model->local != wanted) {
-				REX::INFO("game gun: the model was moved, so it is put back");
 				model->local = wanted;
 				RE::NiUpdateData data;
 				model->Update(data);
 			}
+		}
+
+		void OnDraw(RE::Interface3D::Renderer* a_renderer)
+		{
+			if (watching && std::string_view{ a_renderer->name.c_str() } == RENDERER) {
+				Keep(*a_renderer);
+			}
+			draw(a_renderer);
 		}
 
 		void Tell(bool a_on)
@@ -377,16 +388,22 @@ namespace GameGun
 			return;
 		}
 		// In the function that shows a model (1.10.163 disassembly): the call that gives it its place.
-		const auto   call = REL::ID(1006347).address() + 0x3FB;
-		const auto   target = REL::ID(139664).address();
-		std::int32_t away = 0;
-		std::memcpy(&away, reinterpret_cast<const void*>(call + 1), sizeof(away));
-		if (*reinterpret_cast<const std::uint8_t*>(call) != 0xE8 || call + 5 + away != target) {
+		// And in the one that draws all such pictures: the call that draws one.
+		const auto call = REL::ID(1006347).address() + 0x3FB;
+		const auto target = REL::ID(139664).address();
+		const auto drawCall = REL::ID(1030129).address() + 0x92;
+		const auto goesTo = [](std::uintptr_t a_call, std::uintptr_t a_target) {
+			std::int32_t away = 0;
+			std::memcpy(&away, reinterpret_cast<const void*>(a_call + 1), sizeof(away));
+			return *reinterpret_cast<const std::uint8_t*>(a_call) == 0xE8 && a_call + 5 + away == a_target;
+		};
+		if (!goesTo(call, target) || !goesTo(drawCall, REL::ID(1189309).address())) {
 			REX::ERROR("game gun: the preview code is not as expected; another plugin may have changed it");
 			return;
 		}
 		placeModel = reinterpret_cast<PlaceModel*>(target);
 		REL::GetTrampoline().write_call<5>(call, OnPlace);
+		draw = reinterpret_cast<Draw*>(REL::GetTrampoline().write_call<5>(drawCall, OnDraw));
 		installed = true;
 		REX::INFO("game gun: the trial is on");
 	}
@@ -475,6 +492,5 @@ namespace GameGun
 				frames = 0;
 			}
 		}
-		F4SE::GetTaskInterface()->AddTask(Keep);
 	}
 }
