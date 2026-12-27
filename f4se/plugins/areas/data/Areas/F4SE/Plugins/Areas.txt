@@ -4,6 +4,7 @@
 # hide <distance>        distant buildings whose block has its middle further than this from the outline are hidden
 # outline <x> <y> ...    the corners in order; more lines continue it. Walking over it opens the travel map
 # entry <form> <name>    a map marker of Fallout4.esm where the player can arrive
+# gate <form> <distance> a closed door of Fallout4.esm that opens when the player comes this near. The save keeps it open
 # stand <x> <y> <z> <heading>   after an entry: the player is put there after arriving. Heading in degrees, 90 is east
 #
 # place <name>           starts a place: one interior, reached only from the travel map. Its doors out open the map
@@ -22,6 +23,8 @@ outline -18000 -33800 -18500 -27000 -14500 -24800 -9500 -26000 -8500 -30000 -103
 # The marker is on a scaffold without a view of the gate. This is the plaza south of it, facing it.
 entry 14536F Main Gate
 stand -15250 -31450 1343 353
+# The big shutter, from 16 meters. Without this line it stays shut.
+gate 077A87 1100
 
 # Stands in for a scene at the top of a skyscraper until there is one: nobody in it, one door.
 place Custom House Tower

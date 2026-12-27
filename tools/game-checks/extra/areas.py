@@ -173,6 +173,10 @@ def travel(game, kit):
     game.run("!press Forward 10")
     end = game.state()["place"]
     picture(game, "gate-closer")
+    if not wait_for(game, r"gate 00077A87 opens", since, 3):
+        raise Wrong(f"The gate didn't open. The player walked to {end[0]:.0f} {end[1]:.0f}.")
+    game.run("!wait 10")
+    picture(game, "gate-open")
     for heading in (90, 180, 270):
         game.run("player.setangle x 0", f"player.setangle z {heading}", "!wait 1")
         picture(game, f"gate-closer-{heading:03}")

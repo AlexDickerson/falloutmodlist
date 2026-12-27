@@ -217,6 +217,19 @@ namespace
 
 	// ---- Each frame ----
 
+	// The save keeps a gate open, so this happens once.
+	void OpenGates(const Outline::Area& a_area, const RE::NiPoint3& a_place)
+	{
+		for (const auto& gate : a_area.gates) {
+			const auto ref = RE::TESForm::GetFormByID<RE::TESObjectREFR>(gate.form);
+			if (ref && ref->Get3D() && std::hypot(ref->data.location.x - a_place.x, ref->data.location.y - a_place.y) < gate.distance &&
+				RE::BGSOpenCloseForm::GetOpenState(ref) == RE::BGSOpenCloseForm::OPEN_STATE::kClosed) {
+				const bool opened = RE::BGSOpenCloseForm::SetOpenState(ref, true, false);
+				REX::INFO("gate {:08X} {}", gate.form, opened ? "opens" : "did not open");
+			}
+		}
+	}
+
 	// Fast travel passes some time by itself. This adds what the journey takes on top.
 	void Arrive(RE::PlayerCharacter& a_player, float a_delta)
 	{
@@ -345,6 +358,9 @@ namespace
 			waited += a_delta;
 			if (waited >= 0.1f) {
 				waited = 0.0f;
+				if (!journey) {
+					OpenGates(*current, place);
+				}
 				if (!hasSafe || current->DistanceToEdge(Flat(place)) > INSIDE) {
 					safe = place;
 					hasSafe = true;

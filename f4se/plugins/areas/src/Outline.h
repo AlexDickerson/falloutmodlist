@@ -38,12 +38,20 @@ namespace Outline
 		std::optional<Spot> stand{};
 	};
 
+	// A gate or door that opens when the player comes near.
+	struct Gate
+	{
+		std::uint32_t form{ 0 };
+		float         distance{ 0.0f };
+	};
+
 	// Part of the Commonwealth with an outline, or a place: one interior that only the travel map leads to.
 	struct Area
 	{
 		std::string        name;
 		std::vector<Point> outline;
 		std::vector<Entry> entries;
+		std::vector<Gate>  gates;
 		float              hide{ -1.0f };  // distant buildings further than this from the outline are hidden, below 0 none
 		std::uint32_t      cell{ 0 };     // only a place has one
 		Point              at;            // where a place is on the map
@@ -91,7 +99,7 @@ namespace Outline
 	};
 
 	// Lines of "area <name>", "hide <distance>", "outline <x> <y> <x> <y> ..." and "entry <form ID> <name>",
-	// after an entry "stand <x> <y> <z> <heading>",
+	// after an entry "stand <x> <y> <z> <heading>", "gate <form ID> <distance>",
 	// or "place <name>" and "cell <form ID> <x> <y>".
 	// Nothing if a line can't be read, with the reason in a_problem.
 	inline std::optional<std::vector<Area>> Read(std::istream& a_file, std::string& a_problem)
@@ -147,6 +155,10 @@ namespace Outline
 				entry.name = text();
 				good = good && !entry.name.empty();
 				areas.back().entries.push_back(entry);
+			} else if (key == "gate") {
+				Gate gate;
+				good = form(word(), gate.form) && parse(word(), gate.distance);
+				areas.back().gates.push_back(gate);
 			} else if (key == "stand") {
 				Entry::Spot spot;
 				good = !areas.back().entries.empty() && parse(word(), spot.x) && parse(word(), spot.y) && parse(word(), spot.z) && parse(word(), spot.heading);

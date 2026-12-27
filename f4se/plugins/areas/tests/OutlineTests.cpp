@@ -52,6 +52,9 @@ int main()
 	const auto gate = From("area A\noutline 0 0 1 1 1 0\nentry 1 B\nstand 1 -2 3 90\nentry 2 C\n");
 	Check(gate && gate->front().entries[0].stand && gate->front().entries[0].stand->y == -2.0f && gate->front().entries[0].stand->heading == 90.0f && !gate->front().entries[1].stand, "a spot to stand on");
 	Check(!From("area A\nstand 1 2 3 4\n") && !From("area A\noutline 0 0 1 1 1 0\nentry 1 B\nstand 1 2 3\n"), "broken spots are refused");
+	const auto door = From("area A\noutline 0 0 1 1 1 0\nentry 1 B\ngate 77A87 1100\n");
+	Check(door && door->front().gates.size() == 1 && door->front().gates[0].form == 0x77A87 && door->front().gates[0].distance == 1100.0f, "a gate");
+	Check(!From("area A\noutline 0 0 1 1 1 0\nentry 1 B\ngate 77A87\n"), "a gate without a distance is refused");
 	Check(!From("hide 5\n") && !From("area A\noutline 0 0 1\nentry 1 B\n") && !From("area A\noutline 0 0 1 1\nentry 1 B\n") &&
 			  !From("area A\noutline 0 0 1 1 1 0\n") && !From("area A\nnonsense\n") && !From("area A\noutline 0 0 1 1 1 0\nentry xyz B\n"),
 		"broken files are refused");
