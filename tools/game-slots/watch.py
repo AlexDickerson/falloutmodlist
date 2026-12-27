@@ -190,7 +190,7 @@ class Watch:
     def queue(claims):
         """In the order in which the slot tool serves them: whoever wants the whole PC first, then by time. Several copies of one call are one entry."""
         found = {}
-        for c in sorted((c for c in claims.values() if c["waiting"]), key=lambda c: (not c["pc"], c["since"])):
+        for c in sorted((c for c in claims.values() if c["waiting"]), key=lambda c: (not c["pc"] or bool(c.get("in_turn")), c["since"])):
             entry = found.setdefault((c["who"], c["what"]), {"who": c["who"], "what": c["what"], "pc": c["pc"], "since": c["since"], "copies": 0})
             entry["copies"] += 1
         return list(found.values())
