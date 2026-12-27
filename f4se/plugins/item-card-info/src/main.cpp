@@ -411,11 +411,7 @@ namespace
 		{
 			const auto defaults = RE::BGSDefaultObjectManager::GetSingleton();
 			const auto keyword = defaults ? defaults->GetDefaultObject<RE::BGSKeyword>(RE::DEFAULT_OBJECT::kKeywordnullptrMOD) : nullptr;
-			if (keyword && a_mod.filterKeywords.HasKeyword(keyword)) {
-				return true;
-			}
-			const auto name = a_mod.GetFullName();
-			return name && MeansNothing(name);
+			return keyword && a_mod.filterKeywords.HasKeyword(keyword);
 		}
 
 		static inline decltype(&Hook) original{ nullptr };

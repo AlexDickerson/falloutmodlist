@@ -2,7 +2,6 @@
 #include "FireModes.h"
 
 #include <AmmoCounter.h>
-#include <GameThread.h>
 #include <Startup.h>
 
 namespace
@@ -263,14 +262,13 @@ namespace
 			static void Hook(RE::HUDMenu* a_menu, float a_seconds, std::uint64_t a_time)
 			{
 				original(a_menu, a_seconds, a_time);
-				GameThread::Check("HUD update");
 
 				// Switching and equipping update the mode at once. This catches every other change.
 				constexpr float CHECK_SECONDS{ 0.5f };
 				static float    age{ 0.0f };
 				if (age += a_seconds; age >= CHECK_SECONDS) {
 					age = 0.0f;
-					GameThread::AddTask("mode update", UpdateMode);
+					F4SE::GetTaskInterface()->AddTask(UpdateMode);
 				}
 				if (!showModes) {
 					return;
@@ -546,7 +544,7 @@ namespace
 		{
 			const auto button = a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
 			if (button && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode == switchKey && button->QJustPressed()) {
-				GameThread::AddTask("fire mode key", SwitchMode);
+				F4SE::GetTaskInterface()->AddTask(SwitchMode);
 			}
 			return false;
 		}
@@ -562,7 +560,7 @@ namespace
 		{
 			original(a_process, a_actor, a_item);
 			if (!loading && a_actor && a_actor == RE::PlayerCharacter::GetSingleton() && a_item.item.object && a_item.item.object->IsWeapon()) {
-				GameThread::AddTask("after equipping", ApplyChoice);
+				F4SE::GetTaskInterface()->AddTask(ApplyChoice);
 			}
 		}
 
@@ -624,7 +622,7 @@ namespace
 			break;
 		case F4SE::MessagingInterface::kPostLoadGame:
 			loading = false;
-			GameThread::AddTask("after loading", ApplyChoice);
+			F4SE::GetTaskInterface()->AddTask(ApplyChoice);
 			break;
 		default:
 			break;

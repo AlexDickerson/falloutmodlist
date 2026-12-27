@@ -6,7 +6,7 @@ import contextlib
 import re
 
 from checks import M4, RIFLE_AMMO, Wrong, check, wrong_item
-from session import HOME, MENUS, OPEN, CantTell
+from session import MENUS, CantTell
 
 MENUS.add("PowerArmorHUDMenu")      # the game keeps it open after someone has been in a suit once, and it takes no keys
 
@@ -50,41 +50,29 @@ def wears_suit(game):
     return ask(game, "player", f"wornhaskeyword {game.form(*POWER_ARMOR)}") > 0
 
 
-def suit_is_on(game, wanted, seconds):
-    """Waits until the player is in a suit or out of it, and the animation has ended. False if that didn't happen."""
-    for _ in range(seconds * 2):
+def wait_for_suit(game, wanted, seconds=20):
+    """Until the player is in a suit or out of it, and the animation has ended."""
+    for _ in range(seconds):
         if wears_suit(game) == wanted:
             game.run("!wait 3")
-            return True
+            return
         game.run("!wait 0.5")
-    return False
-
-
-def switch(game, wanted, *steps, script):
-    """Gets in or out the way a player does. If that doesn't work, a script does it, so that the guns can be checked anyway.
-    Returns what to add to the result."""
-    game.run(*steps)
-    if suit_is_on(game, wanted, 15):
-        return ""
-    answer = game.run(script)[0]
-    if suit_is_on(game, wanted, 10):
-        return f" {'Activating the suit' if wanted else 'Holding the activate key'} did nothing, so a script got the player {'in' if wanted else 'out'}."
-    raise CantTell(f"the player didn't get {'into' if wanted else 'out of'} the suit, and the script neither: {answer!r}")
+    raise CantTell(f"the player didn't get {'into' if wanted else 'out of'} the suit")
 
 
 @contextlib.contextmanager
 def in_suit(game):
-    """Gets into a suit two meters in front of the player, and out again. Activating one that stands on top of the player does nothing. Gives a list with what went differently."""
+    """Gets into a suit that stands next to the player, and out again."""
     suit = game.form(*SUIT)
-    notes = []
-    game.ready(OPEN)
-    game.run(f"{suit}.enable", "!wait 0.5", f"{suit}.moveto player", f"player.setpos x {HOME[0] - 140}", f"player.setangle z {OPEN}", "!wait 2")
+    game.run(f"{suit}.enable", "!wait 0.5", f"{suit}.moveto player", "!wait 2")
     try:
-        notes.append(switch(game, True, f"{suit}.activate player", script=f'player.cf "Actor.SwitchToPowerArmor" {suit}'))
-        yield notes
+        game.run(f"{suit}.activate player")
+        wait_for_suit(game, True)
+        yield
     finally:
         if wears_suit(game):
-            notes.append(switch(game, False, "!press Activate 2", script='player.cf "Actor.SwitchToPowerArmor" None'))
+            game.run("!press Activate 2")
+            wait_for_suit(game, False)
         game.run(f"{suit}.disable", "!wait 0.5")
 
 
@@ -105,7 +93,7 @@ def expect(game, gun, name, wanted, where):
 def small(game, kit):
     before = len(said(game))
     game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 90)
-    with in_suit(game) as notes:
+    with in_suit(game):
         if held(game) == game.form(*M4):
             raise Wrong("The M4A1 stayed in hand after getting into power armor.")
         expect(game, PISTOL, "10mm pistol", False, "In power armor")
@@ -116,7 +104,7 @@ def small(game, kit):
     expect(game, MINIGUN, "minigun", False, "On foot")
     expect(game, PISTOL, "10mm pistol", True, "On foot")
     lines = [line.split("] ")[-1] for line in said(game)[before:] if "unequipped" in line]
-    return f"Getting in puts the M4A1 away. In the suit, the 10mm pistol doesn't stay in hand, the MG 34 and the minigun do. Getting out puts the minigun away.{''.join(notes)} Log: {'; '.join(lines)}."
+    return f"Getting in puts the M4A1 away. In the suit, the 10mm pistol doesn't stay in hand, the MG 34 and the minigun do. Getting out puts the minigun away. Log: {'; '.join(lines)}."
 
 
 @check("npc-small-guns-in-power-armor", fault=wrong_item(M4, LMG), left="A fight against someone in power armor.")

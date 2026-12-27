@@ -2,7 +2,6 @@
 #include "Sights.h"
 
 #include <GunFamilies.h>
-#include <GameThread.h>
 #include <Startup.h>
 
 // How 1.10.163 handles a gun, read from a disassembly of Fallout4.exe:
@@ -373,7 +372,6 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
-			GameThread::Check("player update");
 
 			using Clock = std::chrono::steady_clock;
 			static Clock::time_point next;
@@ -481,7 +479,7 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
 			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
-				GameThread::AddTask("settings", [] { settings.Load(); });
+				F4SE::GetTaskInterface()->AddTask([] { settings.Load(); });
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}

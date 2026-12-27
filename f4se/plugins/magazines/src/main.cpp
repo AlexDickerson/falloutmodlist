@@ -5,7 +5,6 @@
 
 #include <AmmoCounter.h>
 #include <RigAPI.h>
-#include <GameThread.h>
 #include <Startup.h>
 
 namespace
@@ -290,7 +289,6 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
-			GameThread::Check("player update");
 			if (loading) {
 				return;
 			}
@@ -555,7 +553,7 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
 			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
-				GameThread::AddTask("settings", [] {
+				F4SE::GetTaskInterface()->AddTask([] {
 					const std::scoped_lock lock{ mutex };
 					settings.LoadMenu();
 				});
