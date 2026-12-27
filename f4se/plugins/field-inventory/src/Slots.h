@@ -23,6 +23,22 @@ namespace Slots
 	inline constexpr std::array KINDS{ Kind::kPrimary, Kind::kPrimary, Kind::kSidearm, Kind::kMelee, Kind::kThrown };
 	inline constexpr std::size_t COUNT{ KINDS.size() };
 
+	// The slots that have a key, in the order of the keys: sidearm, primary 1, primary 2, melee.
+	inline constexpr std::array<std::size_t, 4> KEYED{ 2, 0, 1, 3 };
+
+	// What MCM's dropdown offers for them, in its order. Windows virtual key codes, 0 for none. Keys that the panel
+	// itself uses are left out, because the keys of the primary slots work there too.
+	inline constexpr std::array<std::int32_t, 29> KEY_CODES{
+		0, '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0xBD, 0xBB,       // - and =
+		'B', 'F', 'G', 'J', 'K', 'L', 'N', 'O', 'T', 'U', 'V', 'Y', 'Z',
+		0x14, 0xC0, 0xA4  // Caps Lock, the key left of 1, left Alt
+	};
+
+	inline std::int32_t KeyCode(std::int32_t a_choice)
+	{
+		return a_choice >= 0 && a_choice < static_cast<std::int32_t>(KEY_CODES.size()) ? KEY_CODES[static_cast<std::size_t>(a_choice)] : 0;
+	}
+
 	// Stacks have no lasting ID, so a weapon is known by its record and its attachments. Two copies that agree
 	// in both are the same to the player, too. Rebuilding a gun at a workbench makes it a new weapon.
 	struct Weapon

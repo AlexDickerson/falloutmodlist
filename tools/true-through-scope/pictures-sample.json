@@ -1,0 +1,274 @@
+[
+ {
+  "item": "tts-00",
+  "subject": "Ruger Super Redhawk, Medium Scope",
+  "gun": [
+   "10mmrevolver.esp",
+   "000F9A"
+  ],
+  "parts": [
+   [
+    "10mmrevolver.esp",
+    "00000A"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-01",
+  "subject": "FAMAS, 4x Scope",
+  "gun": [
+   "[cod]bo6_fresno.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "[cod]bo6_fresno.esp",
+    "000177"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-02",
+  "subject": "Barrett M82A1, PM II 12x Scope",
+  "gun": [
+   "combinedarmsnv.esp",
+   "0123A3"
+  ],
+  "parts": [
+   [
+    "combinedarmsnv.esp",
+    "013A99"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-03",
+  "subject": "Hunting Rifle, Handcrafted Gunner Scope",
+  "gun": [
+   "fallout4.esm",
+   "04F46A"
+  ],
+  "parts": [
+   [
+    "(tumba) gunner - ghillie armor.esp",
+    "0000EE"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-04",
+  "subject": "AEK-973, 7x Scope",
+  "gun": [
+   "[cod]bo6_aeasy.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "[cod]bo6_aeasy.esp",
+    "0000FC"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-05",
+  "subject": "Rolling Block Rifle, Medium Scope",
+  "gun": [
+   "dakrollingblock.esp",
+   "000005"
+  ],
+  "parts": [
+   [
+    "dakrollingblock.esp",
+    "00001D"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-06",
+  "subject": "Combat Rifle, Fast Scope",
+  "gun": [
+   "fallout4.esm",
+   "0DF42E"
+  ],
+  "parts": [
+   [
+    "combatrifleattachment+weaponryexpansion.esp",
+    "00007E"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-07",
+  "subject": "Handmade Assault SMG, Short Scope (Type 2)",
+  "gun": [
+   "dakhomemadevityaz.esp",
+   "000002"
+  ],
+  "parts": [
+   [
+    "dakhomemadevityaz.esp",
+    "00003A"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-08",
+  "subject": "AS Val, 3.0x Scope",
+  "gun": [
+   "mwvalpha.esp",
+   "000001"
+  ],
+  "parts": [
+   [
+    "mwvalpha.esp",
+    "0001D5"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-09",
+  "subject": "McMillan CS5, Medium 6x Scope",
+  "gun": [
+   "mcmillancs5.esp",
+   "000FA8"
+  ],
+  "parts": [
+   [
+    "mcmillancs5.esp",
+    "000808"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-10",
+  "subject": "Ruger Model 44, Short Scope",
+  "gun": [
+   "dakrugerrifles.esp",
+   "00067C"
+  ],
+  "parts": [
+   [
+    "dakrugerrifles.esp",
+    "0004FC"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-11",
+  "subject": "HK MK 23, Short Scope",
+  "gun": [
+   "cwmk23.esp",
+   "000742"
+  ],
+  "parts": [
+   [
+    "cwmk23.esp",
+    "000EF6"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-12",
+  "subject": "SIG Sauer 12.7mm, Short Scope",
+  "gun": [
+   "sigsauer127.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "sigsauer127.esp",
+    "000813"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-13",
+  "subject": "EG-7X, 10x Scope (Type 2)",
+  "gun": [
+   "eg7.esp",
+   "00091B"
+  ],
+  "parts": [
+   [
+    "eg7.esp",
+    "00098D"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-14",
+  "subject": "Marlin 22 40, Long Scope",
+  "gun": [
+   "cwvarmintrifle.esp",
+   "000FA2"
+  ],
+  "parts": [
+   [
+    "cwvarmintrifle.esp",
+    "0005E8"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ },
+ {
+  "item": "tts-15",
+  "subject": "SV-98, PM II 10x Scope",
+  "gun": [
+   "combinedarmsnv.esp",
+   "04760D"
+  ],
+  "parts": [
+   [
+    "combinedarmsnv.esp",
+    "0475A4"
+   ]
+  ],
+  "poses": [
+   "aimed"
+  ]
+ }
+]

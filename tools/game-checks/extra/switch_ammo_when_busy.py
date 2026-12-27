@@ -8,7 +8,7 @@ import json
 from checks import Wrong, check, in_mode, m4
 from session import OPEN, CantTell
 
-AP_AMMO, GRENADE = ("AmmoSwitch.esp", "000802"), ("Fallout4.esm", "0E56C2")
+AP_AMMO, GRENADE = ("AmmoSwitch.esp", "000802"), ("Fallout4.esm", "0EEBED")
 DELAYS = (0.05, 0.15, 0.3, 0.45, 0.6, 0.8)      # from the button to B
 after = {"commands": []}
 

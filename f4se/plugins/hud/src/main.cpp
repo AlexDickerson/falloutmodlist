@@ -1,0 +1,145 @@
+#include "Counter.h"
+#include "Vitals.h"
+#include "Messages.h"
+
+#include <GameThread.h>
+#include <Startup.h>
+
+#include <atomic>
+#include <mutex>
+#include <string>
+
+namespace
+{
+	struct Settings
+	{
+		bool counter{ true };
+		bool ammoName{ true };
+		bool vitals{ true };
+		bool messages{ true };
+	} settings;  // read once, before the HUD exists
+
+	const RE::BGSEquipIndex& GunIndex()
+	{
+		static const REL::Relocation<const RE::BGSEquipIndex*> index{ REL::ID(1148511) };
+		return *index;
+	}
+
+	std::mutex  ammoLock;
+	std::string ammoName;  // of the loaded ammo, empty without a gun
+
+	std::atomic<float> healthShare{ 1.0f };  // of the most the player can have now
+
+	std::string AmmoName()
+	{
+		const std::scoped_lock lock{ ammoLock };
+		return ammoName;
+	}
+
+	// Runs each frame the game isn't paused, as part of the player's own update, so the player is read at a fixed
+	// moment. This isn't the HUD's thread, so it only leaves the values for the HUD to pick up. The thread check in the log says
+	// "elsewhere" for it, because the game updates the player on a worker thread.
+	struct PlayerUpdate
+	{
+		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
+		{
+			original(a_player, a_delta);
+			GameThread::Check("player values");
+
+			if (const auto values = RE::ActorValue::GetSingleton(); values && values->health && values->actionPoints) {
+				const float now = a_player->GetActorValue(*values->health);
+				const float most = a_player->GetPermanentActorValue(*values->health) + a_player->GetModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, *values->health);
+				healthShare = most > 0.0f ? now / most : 1.0f;
+			}
+
+			constexpr float CHECK_SECONDS{ 0.25f };
+			static float    age{ 0.0f };
+			if (age += a_delta; age < CHECK_SECONDS) {
+				return;
+			}
+			age = 0.0f;
+			const auto             ammo = a_player->GetCurrentAmmo(GunIndex());
+			const auto             name = ammo ? Text::AmmoName(RE::TESFullName::GetFullName(*ammo)) : std::string{};
+			const std::scoped_lock lock{ ammoLock };
+			ammoName = name;
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
+	// Runs each time the HUD updates, on the thread that may touch it.
+	struct AdvanceMovie
+	{
+		static void Hook(RE::HUDMenu* a_menu, float a_seconds, std::uint64_t a_time)
+		{
+			original(a_menu, a_seconds, a_time);
+
+			static Draw::Counter counter;
+			static Draw::Vitals  vitals;
+			static Draw::Messages messages;
+			static const void*   movie{ nullptr };
+			static bool          showsCounter{ false };
+			static bool          showsVitals{ false };
+			static bool          showsMessages{ false };
+
+			if (movie != a_menu->uiMovie.get()) {
+				movie = a_menu->uiMovie.get();
+				showsCounter = settings.counter;
+				showsVitals = settings.vitals;
+				showsMessages = settings.messages;
+			}
+			if (showsCounter) {
+				showsCounter = counter.Update(*a_menu, settings.ammoName ? AmmoName() : "");
+			}
+			if (showsVitals) {
+				showsVitals = vitals.Update(*a_menu, a_seconds, healthShare);
+			}
+			if (showsMessages) {
+				showsMessages = messages.Update(*a_menu, a_seconds);
+			}
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
+	bool ReadSwitch(const char* a_section, const char* a_name)
+	{
+		return REX::W32::GetPrivateProfileIntA(a_section, a_name, 1, ".\\Data\\F4SE\\Plugins\\FieldHUD.ini") != 0;
+	}
+
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		if (a_message->type == F4SE::MessagingInterface::kPostLoad) {
+			REL::Relocation<std::uintptr_t> vtable{ RE::HUDMenu::VTABLE[0] };
+			AdvanceMovie::original = vtable.write_vfunc(4, AdvanceMovie::Hook);
+			REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
+			PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
+		}
+	}
+}
+
+// F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
+F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
+{
+	a_info->infoVersion = F4SE::PluginInfo::kVersion;
+	a_info->name = "FieldHUD";
+	a_info->version = 2;
+	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
+}
+
+F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
+{
+	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
+		return false;
+	}
+	Startup::Init(a_f4se);
+	settings.counter = ReadSwitch("AmmoCounter", "bEnabled");
+	settings.ammoName = ReadSwitch("AmmoCounter", "bAmmoName");
+	settings.vitals = ReadSwitch("Vitals", "bEnabled");
+	settings.messages = ReadSwitch("Messages", "bEnabled");
+	if (!settings.counter && !settings.vitals && !settings.messages) {
+		REX::INFO("everything is switched off in FieldHUD.ini");
+		return true;
+	}
+	return F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+}

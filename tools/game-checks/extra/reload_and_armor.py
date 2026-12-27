@@ -2,9 +2,10 @@
 numbers it ships with.
 
 python check.py --file extra/reload_and_armor.py ..."""
+import contextlib
 import statistics
 
-from checks import HEAVY, M4, RIFLE_AMMO, Wrong, check, near, replaced
+from checks import HEAVY, M4, RIFLE_AMMO, Wrong, check, in_mode, near, replaced
 from session import CantTell
 
 LASER = "Fallout4.esm", "09983B"
@@ -16,23 +17,43 @@ def fixed(stat):
     return replaced("set", lambda set: lambda **stats: set(**{n: 5 if n == stat else v for n, v in stats.items()}))
 
 
+@contextlib.contextmanager
+def nobody_near(game):
+    """The people of the test room fight the player at the first shot. In a fight, magazines aren't filled up and AP comes back slower."""
+    people = [a["id"] for a in game.actors() if not a["dead"]]
+    game.run(*(f"{p}.disable" for p in people), "player.stopcombat", "!wait 6")
+    try:
+        yield
+    finally:
+        if people:
+            game.run(*(f"{p}.enable" for p in people), "!wait 1")
+
+
 def reload_time(game, gun, ammo):
-    """Seconds that a reload takes with rounds still in the magazine, the middle one of three."""
-    found = []
-    for _ in range(3):
+    """Seconds that a reload takes with rounds still in the magazine, the middle one of three. In first person each time: the
+    game leaves it by itself now and then, and a reload in third person is another animation with another length."""
+    found, silent = [], []
+    while len(found) < 3:
         full = game.hold(gun, ammo, 300)["loaded"]
-        for _ in range(3):      # once, a pull of the trigger right after a reload fired nothing
-            game.shots()
-            game.settle()
-            if 0 < (left := game.state()["gun"]["loaded"]) < full:
-                break
-        else:
-            raise CantTell(f"the magazine wasn't partly empty before the reload: {left} of {full}")
+        game.view("First")
+        game.settle()
+        before = game.state()
+        game.shots()
+        game.settle()
+        left = game.state()["gun"]["loaded"]
+        if not 0 < left < full:
+            silent.append(f"{left} of {full} rounds, gun state {before['gun_state']}, menus {before['menus']}, place {before['place']}")
+            if len(silent) == 4:
+                raise CantTell(f"the gun didn't fire before a reload in {len(silent)} tries, after {len(found)} good ones: {'; '.join(silent)}")
+            game.run("!wait 6")
+            continue
+        game.view("First")
         states = game.watch(7, every=0.1, first=("!press ReadyWeapon",))
         busy = [s["time"] for s in states if s["gun_state"] == 4]
         if len(busy) < 3:
             raise CantTell("no reload was seen")
         found.append(busy[-1] - busy[0])
+        game.run("!wait 4")
     return statistics.median(found)
 
 
@@ -40,8 +61,11 @@ def follows(id, name, gun, ammo, stat, other):
     @check(id, fault=fixed(stat), left="Watch a reload at 1 and at 10 once: do the hands and the sound still fit?")
     def run(game, kit):
         form, rounds = game.form(*gun), game.form(*ammo)
-        with game.stats(stat, other):
+        with nobody_near(game), game.stats(stat, other):
             game.set(**{stat: 5, other: 5})
+            game.hold(form, rounds, 300)
+            if gun == M4:
+                in_mode(game, "semi")
             times = {}
             for value in (1, 5, 10):
                 game.set(**{stat: value})
@@ -50,7 +74,7 @@ def follows(id, name, gun, ammo, stat, other):
             wrong_stat = reload_time(game, form, rounds)
         said = ", ".join(f"{t:.1f} s at {v}" for v, t in times.items())
         for value, speed in ((1, 0.8), (10, 1.25)):
-            near(f"Reload speed of the {name} at {stat.title()} {value}, compared with 5", times[5] / times[value], speed, 0.1)
+            near(f"The {name} reloads in {said}. Its speed at {stat.title()} {value}, compared with 5,", times[5] / times[value], speed, 0.1)
         if abs(wrong_stat / times[5] - 1) > 0.08:
             raise Wrong(f"The {name} reloads in {wrong_stat:.1f} s with {other.title()} at 10, and in {times[5]:.1f} s with it at 5. It shouldn't matter.")
         return f"With {stat.title()}, the {name} reloads in {said}. {other.title()} makes no difference."
@@ -72,7 +96,7 @@ def too_heavy(game, kit):
     found = {}
     if not game.number(f"player.getitemcount {worn}"):
         game.run(f"player.additem {worn} 1", "!wait 0.5")
-    with game.stats("endurance", "agility"):
+    with nobody_near(game), game.stats("endurance", "agility"):
         try:
             game.set(agility=5, endurance=7)
             game.run(f"player.equipitem {worn}", "!wait 2")
