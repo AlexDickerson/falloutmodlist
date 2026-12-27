@@ -1,0 +1,143 @@
+#pragma once
+
+#include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <cstdint>
+#include <istream>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+// Where an empty gun's slide or bolt stays, and when. Knows nothing about the game, so it can be tested without it.
+// Lengths are in game units (1.43 cm).
+namespace Lock
+{
+	struct Vec
+	{
+		float x{ 0.0f };
+		float y{ 0.0f };
+		float z{ 0.0f };
+
+		Vec   operator+(const Vec& a_v) const { return { x + a_v.x, y + a_v.y, z + a_v.z }; }
+		Vec   operator-(const Vec& a_v) const { return { x - a_v.x, y - a_v.y, z - a_v.z }; }
+		Vec   operator*(float a_by) const { return { x * a_by, y * a_by, z * a_by }; }
+		float Dot(const Vec& a_v) const { return x * a_v.x + y * a_v.y + z * a_v.z; }
+		float Length() const { return std::sqrt(Dot(*this)); }
+	};
+
+	struct Gun
+	{
+		std::string   plugin;
+		std::uint32_t id{ 0 };
+		Vec           rest;           // the closed slide, in the gun's space
+		Vec           back;           // from there to where it locks
+		float         taken{ 0.0f };  // seconds into the empty reload until its own animation has the slide back
+	};
+
+	// How far back a slide is: 0 closed, 1 locked. Nothing if it isn't on its usual path, such as in an animation that
+	// only adds a movement to another one. A slide goes a bit further back than where it locks.
+	inline std::optional<float> Share(const Gun& a_gun, const Vec& a_place)
+	{
+		constexpr float ASIDE{ 0.6f };
+		constexpr float FURTHEST{ 1.7f };
+
+		const Vec   moved = a_place - a_gun.rest;
+		const float share = moved.Dot(a_gun.back) / a_gun.back.Dot(a_gun.back);
+		const float aside = (moved - a_gun.back * share).Length();
+		return aside <= ASIDE && share >= -0.1f && share <= FURTHEST ? std::optional{ share } : std::nullopt;
+	}
+
+	// Whether an animation shows the slide of an empty gun by itself.
+	inline bool Shows(const Gun& a_gun, std::string_view a_animation, float a_time)
+	{
+		return a_animation.contains("reload") && a_time >= a_gun.taken;
+	}
+
+	// How far back the slide of the gun in hand has to be at least. Updated once a frame.
+	class Hold
+	{
+	public:
+		// a_gun is 0 without a gun from the list. a_fired is how far back the shot's animation has the slide right now.
+		float Update(std::uint32_t a_gun, bool a_empty, float a_fired, float a_seconds)
+		{
+			constexpr float LONGEST_WAIT{ 0.15f };  // for a shot whose animation moves the slide less than usual
+			constexpr float CATCH{ 0.02f };         // seconds the slide takes from there to the lock
+
+			const bool drawn = std::exchange(gun, a_gun) != a_gun;
+			if (a_gun == 0 || !a_empty) {
+				share = 0.0f;
+				waited = 0.0f;
+				shot = false;
+				return share;
+			}
+			if (drawn) {
+				share = 1.0f;  // taken in hand empty
+			}
+			if (share == 0.0f && !shot) {
+				waited += a_seconds;
+				shot = a_fired > 0.5f || waited > LONGEST_WAIT;
+			}
+			if (shot) {
+				share = std::min(share + a_seconds / CATCH, 1.0f);
+			}
+			return share;
+		}
+
+	private:
+		std::uint32_t gun{ 0 };
+		float         share{ 0.0f };
+		float         waited{ 0.0f };
+		bool          shot{ false };  // the last shot has thrown the slide back
+	};
+
+	// One line of IronMan_SlideLock.txt: plugin|form ID in hex|closed x y z|back x y z|taken|name
+	inline std::optional<Gun> ParseLine(std::string_view a_line)
+	{
+		const auto field = [&a_line]() {
+			const auto end = a_line.find('|');
+			const auto text = a_line.substr(0, end);
+			a_line.remove_prefix(end == std::string_view::npos ? a_line.size() : end + 1);
+			return text;
+		};
+		const auto number = [](std::string_view& a_text, auto& a_value, auto... a_format) {
+			a_text.remove_prefix(std::min(a_text.find_first_not_of(' '), a_text.size()));
+			const auto result = std::from_chars(a_text.data(), a_text.data() + a_text.size(), a_value, a_format...);
+			a_text.remove_prefix(static_cast<std::size_t>(result.ptr - a_text.data()));
+			return result.ec == std::errc{} && (a_text.empty() || a_text.front() == ' ');
+		};
+		const auto place = [&](Vec& a_vec) {
+			auto text = field();
+			return number(text, a_vec.x) && number(text, a_vec.y) && number(text, a_vec.z) && text.empty();
+		};
+
+		Gun gun;
+		gun.plugin = field();
+		auto       id = field();
+		const bool ok = !gun.plugin.empty() && number(id, gun.id, 16) && id.empty() && place(gun.rest) && place(gun.back);
+		auto       taken = field();
+		return ok && number(taken, gun.taken) && taken.empty() && gun.back.Length() > 0.5f ? std::optional{ std::move(gun) } : std::nullopt;
+	}
+
+	// a_wrong gets the lines that make no sense; they are left out.
+	inline std::vector<Gun> Read(std::istream& a_file, std::vector<std::string>& a_wrong)
+	{
+		std::vector<Gun> guns;
+		for (std::string line; std::getline(a_file, line);) {
+			if (!line.empty() && line.back() == '\r') {
+				line.pop_back();
+			}
+			if (line.empty() || line.front() == '#') {
+				continue;
+			}
+			if (auto gun = ParseLine(line)) {
+				guns.push_back(std::move(*gun));
+			} else {
+				a_wrong.push_back(line);
+			}
+		}
+		return guns;
+	}
+}

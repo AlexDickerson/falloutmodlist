@@ -1,0 +1,262 @@
+#include "Lock.h"
+
+#include <Startup.h>
+
+// How 1.10.163 makes a pose: hkbClipGenerator::generate (0x18AB6F0) writes the bones of an animation, each in the space of
+// its parent, to the pose track of an hkbGeneratorOutput. Blending comes later, so a pose changed here blends like any other.
+// Animation Fit uses the same function and has measured the layout below. It's checked before anything is written.
+namespace
+{
+	constexpr const char* GUNS_FILE{ "Data\\F4SE\\Plugins\\IronMan_SlideLock.txt" };
+
+	struct Track
+	{
+		std::int16_t capacity;
+		std::int16_t count;
+		std::int16_t offset;  // from the start of all tracks, in bytes
+		std::int16_t elementSize;
+		float        onFraction;
+		std::int8_t  flags;
+		std::int8_t  type;
+		std::int16_t pad;
+	};
+	static_assert(sizeof(Track) == 0x10);
+
+	struct Tracks
+	{
+		std::int32_t bytes;
+		std::int32_t count;
+		std::int64_t unused;
+		Track        tracks[1];
+	};
+
+	constexpr int POSE_TRACK{ 2 };
+
+	// The place of a bone in the space of its parent.
+	struct Bone
+	{
+		Lock::Vec place;
+		float     unused;
+		float     turn[4];
+		float     scale[4];
+	};
+	static_assert(sizeof(Bone) == 0x30);
+
+	// Filled once, before any save loads, and only read after that.
+	std::vector<Lock::Gun>                              guns;
+	std::unordered_map<RE::TESFormID, const Lock::Gun*> gunByForm;
+
+	// The gun in the player's hands. Animations run on other threads.
+	struct Shared
+	{
+		std::atomic<const Lock::Gun*> gun{ nullptr };  // null if it isn't in the list
+		std::atomic<float>            hold{ 0.0f };    // how far back its slide has to be at least
+		std::atomic<float>            fired{ 0.0f };   // how far back the last shot's animation has it
+	};
+	Shared current;
+
+	std::string_view Text(const RE::hkStringPtr& a_text)
+	{
+		const auto text = a_text.data();
+		return text ? text : "";
+	}
+
+	std::string Lower(std::string_view a_text)
+	{
+		std::string text{ a_text };
+		std::ranges::transform(text, text.begin(), [](char a_char) { return a_char >= 'A' && a_char <= 'Z' ? static_cast<char>(a_char + 32) : a_char; });
+		return text;
+	}
+
+	// The bones of one skeleton that matter here.
+	struct Bones
+	{
+		const RE::hkaSkeleton* skeleton{ nullptr };
+		int                    slide{ -1 };
+		int                    foreArm{ -1 };
+		bool                   ok{ false };
+
+		void Find(const RE::hkaSkeleton& a_skeleton)
+		{
+			skeleton = &a_skeleton;
+			const auto index = [&](std::string_view a_name) {
+				for (std::int32_t i = 0; i < a_skeleton.m_bones.size(); ++i) {
+					if (Text(a_skeleton.m_bones[i].m_name) == a_name) {
+						return i;
+					}
+				}
+				return -1;
+			};
+			slide = index("WeaponBolt");
+			foreArm = index("LArm_ForeArm1");
+			ok = slide >= 0 && foreArm >= 0 && slide < a_skeleton.m_parentIndices.size() && a_skeleton.m_parentIndices[slide] == index("Weapon");
+			if (ok) {
+				REX::INFO("the slide is bone {} of {}", slide, a_skeleton.m_bones.size());
+			} else {
+				REX::ERROR("this skeleton ({} bones) has no slide as expected; nothing is held", a_skeleton.m_bones.size());
+			}
+		}
+	};
+
+	struct Pose
+	{
+		static void Hook(RE::hkbClipGenerator* a_clip, RE::hkbCharacter* const* a_context, void* a_children, Tracks** a_output, float a_ahead)
+		{
+			original(a_clip, a_context, a_children, a_output, a_ahead);
+
+			const auto gun = current.gun.load();
+			const auto character = gun && a_context ? *a_context : nullptr;
+			if (!character || !character->m_behaviorGraph || !character->m_setup || !a_output || !*a_output) {
+				return;
+			}
+			// Only the player has a first person body. Power armor has a body of its own.
+			const auto skeleton = character->m_setup->m_animationSkeleton;
+			if (!skeleton || Lower(Text(character->m_behaviorGraph->m_name)) != "rootbehavior.hkb") {
+				return;
+			}
+			thread_local Bones bones;
+			if (bones.skeleton != skeleton) {
+				bones.Find(*skeleton);
+			}
+			const auto pose = bones.ok ? PoseOf(**a_output, std::max(bones.slide, bones.foreArm)) : nullptr;
+			// An animation that only adds a movement to another one has arms of no length. The other one is handled already.
+			if (!pose || pose[bones.foreArm].place.Length() < 1.0f) {
+				return;
+			}
+			auto&      slide = pose[bones.slide].place;
+			const auto share = Lock::Share(*gun, slide);
+			if (!share) {
+				return;
+			}
+			const auto path = Lower(Text(a_clip->m_animationName));
+			const auto name = std::string_view{ path }.substr(path.find_last_of("\\/") + 1);
+			if (name.starts_with("wpnfire")) {
+				current.fired = *share;
+			}
+			const float hold = current.hold;
+			if (*share < hold && !Lock::Shows(*gun, name, a_clip->m_localTime)) {
+				slide = slide + gun->back * (hold - *share);
+			}
+		}
+
+		static Bone* PoseOf(Tracks& a_tracks, int a_last)
+		{
+			const auto& track = a_tracks.tracks[POSE_TRACK];
+			const bool  ok = a_tracks.count > POSE_TRACK && a_tracks.count <= 64 && a_tracks.bytes > 0 && track.elementSize == sizeof(Bone) &&
+			                track.count > a_last && track.count <= track.capacity && track.offset > 0 &&
+			                track.offset + track.count * static_cast<int>(sizeof(Bone)) <= a_tracks.bytes;
+			if (!ok) {
+				if (static std::atomic_flag told; !told.test_and_set()) {
+					REX::ERROR("a pose isn't laid out as expected; it's left alone");
+				}
+				return nullptr;
+			}
+			return reinterpret_cast<Bone*>(reinterpret_cast<std::byte*>(&a_tracks) + track.offset);
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
+	// Thrown weapons sit in another equip index.
+	const RE::BGSEquipIndex& GunIndex()
+	{
+		static const REL::Relocation<const RE::BGSEquipIndex*> index{ REL::ID(1148511) };
+		return *index;
+	}
+
+	RE::TESFormID EquippedGun(const RE::Actor& a_player)
+	{
+		const auto process = a_player.currentProcess;
+		if (process && process->middleHigh) {
+			const RE::BSAutoLock lock{ process->middleHigh->equippedItemsLock };
+			for (const auto& equipped : process->middleHigh->equippedItems) {
+				if (equipped.equipIndex.index == GunIndex().index && equipped.item.object && equipped.item.object->IsWeapon()) {
+					return equipped.item.object->GetFormID();
+				}
+			}
+		}
+		return 0;
+	}
+
+	// Each frame that the game isn't paused.
+	struct PlayerUpdate
+	{
+		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
+		{
+			original(a_player, a_delta);
+
+			static Lock::Hold hold;
+			const auto        id = EquippedGun(*a_player);
+			const auto        found = gunByForm.find(id);
+			const bool        listed = found != gunByForm.end();
+			const float       share = hold.Update(listed ? id : 0, listed && a_player->GetCurrentAmmoCount(GunIndex()) == 0, current.fired, a_delta);
+			current.hold = share;
+			current.gun = listed ? found->second : nullptr;
+
+			static bool locked = false;
+			if (const bool now = share >= 1.0f; std::exchange(locked, now) != now) {
+				REX::INFO("gun {:08X}: slide {}", id, now ? "locked back" : "released");
+			}
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
+	void Start(RE::TESDataHandler& a_data)
+	{
+		std::ifstream file{ GUNS_FILE };
+		if (!file) {
+			REX::WARN("{} is missing, so no slide is held", GUNS_FILE);
+			return;
+		}
+		std::vector<std::string> wrong;
+		guns = Lock::Read(file, wrong);
+		for (const auto& line : wrong) {
+			REX::WARN("line left out: {}", line);
+		}
+		std::size_t missing = 0;
+		for (const auto& gun : guns) {
+			if (const auto form = a_data.LookupForm<RE::TESObjectWEAP>(gun.id, gun.plugin)) {
+				gunByForm.insert_or_assign(form->GetFormID(), &gun);
+			} else {
+				++missing;  // its mod isn't in this list
+			}
+		}
+		REX::INFO("{} guns lock their slide, {} more aren't in this game", gunByForm.size(), missing);
+		if (gunByForm.empty()) {
+			return;
+		}
+		REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
+		PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
+		REL::Relocation<std::uintptr_t> clips{ RE::hkbClipGenerator::VTABLE[0] };
+		Pose::original = clips.write_vfunc(0x17, Pose::Hook);
+	}
+
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		if (static bool started = false;
+			a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data && !std::exchange(started, true)) {
+			if (const auto data = RE::TESDataHandler::GetSingleton()) {
+				Start(*data);
+			}
+		}
+	}
+}
+
+// F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
+F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
+{
+	a_info->infoVersion = F4SE::PluginInfo::kVersion;
+	a_info->name = "SlideLock";
+	a_info->version = 1;
+	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
+}
+
+F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
+{
+	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
+		return false;
+	}
+	Startup::Init(a_f4se, {});
+	return F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+}
