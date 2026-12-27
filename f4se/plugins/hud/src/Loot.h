@@ -14,10 +14,23 @@ namespace Loot
 		std::string count;  // empty for one
 	};
 
+	// Item sorting mods start names with a tag, "[Stimpak] Stimpak", which their own interface turns into an icon.
+	inline std::string Untagged(std::string_view a_name)
+	{
+		const std::string plain = Log::Plain(a_name);
+		if (plain.starts_with('[')) {
+			const auto end = plain.find("] ");
+			if (end != std::string::npos && end + 2 < plain.size()) {
+				return plain.substr(end + 2);
+			}
+		}
+		return plain;
+	}
+
 	// The game writes "Bottle Cap (37)". The number goes in a column of its own.
 	inline Item Split(std::string_view a_row)
 	{
-		const std::string plain = Log::Plain(a_row);
+		const std::string plain = Untagged(a_row);
 		if (plain.ends_with(')')) {
 			const auto open = plain.rfind(" (");
 			if (open != std::string::npos && open > 0 && open + 3 < plain.size() &&

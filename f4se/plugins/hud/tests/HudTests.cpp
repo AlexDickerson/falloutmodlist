@@ -112,6 +112,7 @@ int main()
 		}
 	}
 	check("a count goes to its column", Loot::Split("Bottle Cap (37)").name == "Bottle Cap" && Loot::Split("Bottle Cap (37)").count == "37");
+	check("a sorting tag goes", Loot::Split("[Stimpak] Stimpak (2)").name == "Stimpak" && Loot::Untagged("[Advanced]") == "[Advanced]");
 	check("one has no count", Loot::Split("Stimpak").count.empty() && Loot::Split("...").name == "...");
 	check("brackets of words stay", Loot::Split("Pipe (Rusty)").name == "Pipe (Rusty)" && Loot::Split("Pipe ()").name == "Pipe ()");
 	check("a two line verb is one", Loot::Verb("UNLOCK\r[ADVANCED]") == "UNLOCK [ADVANCED]");

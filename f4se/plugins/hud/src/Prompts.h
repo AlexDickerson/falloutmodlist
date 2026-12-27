@@ -70,6 +70,7 @@ namespace Draw
 			RE::BSGFxShaderFXTarget*   green{ nullptr };  // of the current HUD
 			Content                    shown;
 			bool                       drawn{ false };
+			std::vector<std::string>   logged{};
 		};
 
 		static constexpr double SIZE{ 15.0 };
@@ -78,6 +79,39 @@ namespace Draw
 		static constexpr double ROW{ 22.0 };
 		static constexpr double WIDE{ 262.0 };
 		static constexpr double LINE{ 1.5 };
+		static constexpr double WIDEST{ 400.0 };
+
+		// The game turns what belongs to somebody red by giving a target in the part its warning color.
+		static const RE::BSGFxShaderFXTarget* Warning(const RE::BSGFxShaderFXTarget& a_target)
+		{
+			if (a_target.HUDColorType.get() == RE::HUDColorTypes::kWarningColor) {
+				return &a_target;
+			}
+			for (const auto* const child : a_target.shaderFXObjects) {
+				if (child) {
+					if (const auto* const warning = Warning(*child)) {
+						return warning;
+					}
+				}
+			}
+			return nullptr;
+		}
+
+		// Which colors the game has set on a part, each new combination once, to find what the red hangs on.
+		static void Describe(const RE::BSGFxShaderFXTarget& a_target, std::string& a_text)
+		{
+			a_text += std::to_string(static_cast<std::uint32_t>(a_target.HUDColorType.get()));
+			a_text += " flags " + std::to_string(static_cast<std::uint32_t>(a_target.shaderFX.enabledStates.get())) + " rgb";
+			const auto& color = a_target.shaderFX.colorMultipliers;
+			a_text += " " + std::to_string(static_cast<int>(color.r * 100)) + "/" + std::to_string(static_cast<int>(color.g * 100)) + "/" + std::to_string(static_cast<int>(color.b * 100));
+			for (const auto* const child : a_target.shaderFXObjects) {
+				if (child) {
+					a_text += " [";
+					Describe(*child, a_text);
+					a_text += "]";
+				}
+			}
+		}
 
 		static bool Shown(const Value& a_clip) { return a_clip.IsObject() && Visible(a_clip); }
 
@@ -138,7 +172,7 @@ namespace Draw
 			Content content;
 			Value   name;
 			if (Child(a_widget, "RolloverName_tf", name) && Visible(name)) {
-				content.title = Log::Plain(Words(name));
+				content.title = Loot::Untagged(Words(name));
 			}
 			content.buttons = Buttons(a_widget);
 			if (!content.title.empty()) {
@@ -233,7 +267,17 @@ namespace Draw
 				sprites[i].SetMember("visible", alpha > 0.0);
 			}
 			if (part && a_part.green) {
-				a_part.green->shaderFX = part->shaderFX;
+				const auto* const warning = Warning(*part);
+				// Only the color: the game's part can carry a background box of its own, which would come with the rest.
+				const auto& source = warning ? warning->shaderFX : part->shaderFX;
+				a_part.green->shaderFX.colorMultipliers = source.colorMultipliers;
+				a_part.green->shaderFX.colorBrightness = source.colorBrightness;
+				std::string colors;
+				Describe(*part, colors);
+				if (std::ranges::find(a_part.logged, colors) == a_part.logged.end() && a_part.logged.size() < 12) {
+					REX::INFO("{}: colors {}", a_part.names[0], colors);
+					a_part.logged.push_back(colors);
+				}
 			}
 			if (alpha <= 0.0) {
 				return true;
@@ -349,8 +393,19 @@ namespace Draw
 			if (a_content.rows.empty()) {
 				return;
 			}
-			const double left = a_content.left + (258.0 - WIDE) / 2.0;
-			const double right = left + WIDE;
+			// Wide enough for all the buttons under it.
+			double buttons = 14.0;
+			for (const auto& button : a_content.buttons) {
+				buttons += ButtonWidth(button) + 6.0;
+			}
+			// Long names widen it too, up to a point.
+			double longest = 0.0;
+			for (const auto& row : a_content.rows) {
+				longest = std::max(longest, 24.0 + 14.0 + Text::Width(row.item.name, SIZE) + Text::Width(row.item.count, SIZE) + MarksWidth(row));
+			}
+			const double wide = std::max({ WIDE, buttons, std::min(longest, WIDEST) });
+			const double left = a_content.left + (258.0 - wide) / 2.0;
+			const double right = left + wide;
 			const double top = a_content.top;
 			const double first = top + 6.0;
 			const double end = first + ROW * static_cast<double>(a_content.rows.size()) + 6.0;
@@ -372,7 +427,7 @@ namespace Draw
 				const double middle = y + ROW / 2.0;
 				const double baseline = middle + Middle(SIZE);
 				const double count = Text::Width(row.item.count, SIZE);
-				const double room = WIDE - 24.0 - count - MarksWidth(row) - 14.0;
+				const double room = wide - 24.0 - count - MarksWidth(row) - 14.0;
 				const auto   name = Loot::Fit(row.item.name, static_cast<std::size_t>(std::max(0.0, room / Text::Advance(SIZE))));
 				const double marks = left + 12.0 + Text::Width(name, SIZE) + 6.0;
 				const auto   steps = Text::Outline(name, SIZE, left + 12.0, baseline);
