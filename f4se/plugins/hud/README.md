@@ -6,6 +6,7 @@ Our own look for the HUD, drawn inside the game's HUD menu. It replaces no inter
 | --- | --- |
 | Health, radiation, action points | Two bars at the lower left, radiation in red. Each appears when something is missing and goes 2 seconds after it is full. In VATS the action points always show |
 | Ammo counter | Rounds in the gun, a line, the loaded ammo type in white, then spare rounds |
+| Messages | A list at the top left, one box for each message, such as a picked up item. A new one shows at once (the game itself drops a repeat that follows within seconds), and the oldest of eight makes room. It works whether or not the interface files are FallUI's |
 
 [Magazines](../magazines) and [Select Fire](../select-fire) keep drawing their icons on the counter. Theirs follow the counter's text fields, which this plugin moves to make room.
 

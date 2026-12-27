@@ -24,6 +24,7 @@ namespace
 		Fix{ "bGreetings", "people greet only those who face them", Fixes::Greetings },
 		Fix{ "bReloadAndView", "the view stays during a reload", Fixes::ReloadAndView },
 		Fix{ "bCompanionCarryWeight", "real carry weight of companions", Fixes::CompanionCarryWeight },
+		Fix{ "bPipboyMusic", "no music stations on the Pip-Boy", Fixes::PipboyMusic },
 		Fix{ "bScopeZoom", "the gun stays upright in high zoom", Fixes::ScopeZoom },
 		Fix{ "bWetMaterialCrash", "no crash from wet reflections without an environment map", Fixes::WetMaterialCrash },
 		Fix{ "bGunView", "the gun has its own field of view", Fixes::GunView },
@@ -33,6 +34,8 @@ namespace
 		Fix{ "bInteriorFog", "no fog in interiors", Fixes::InteriorFog },
 		Fix{ "bCraftingHighlight", "only outlines at armor and robot workbenches", Fixes::OutlineHighlight },
 		Fix{ "bGreetings", "greeting distance", Fixes::GreetingDistance },
+		Fix{ "bPipboyMusic", "all four music stations found", Fixes::PipboyMusicStations },
+		Fix{ "bStationsOnAir", "radio stations broadcast without the main quest", Fixes::StationsOnAir },
 	};
 
 	void Apply(std::span<const Fix> a_fixes)
@@ -54,6 +57,8 @@ namespace
 		if (a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data && !std::exchange(done, true)) {
 			Apply(AT_DATA);
 		} else if (a_message->type == F4SE::MessagingInterface::kPostLoadGame) {
+			Fixes::LeavePipboyMusic();
+			Fixes::KeepStationsOnAir();
 			Fixes::SetGunView();
 		}
 	}

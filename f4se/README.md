@@ -28,6 +28,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [hud](plugins/hud) | Our own look for the HUD, drawn inside the game's HUD menu. So far the ammo counter, health, radiation and action points | Not yet, more parts to come |
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
 | [areas](plugins/areas) | Prototype: splits the Commonwealth into areas with a travel map between them, and hides distant buildings outside them | No, prototype |
+| [memories](plugins/memories) | Plays a prepared save as a memory and comes back to the player's own game, with a reward | Works in a game copy with the Castle fight as the first memory, not in the live list |
 | [suit-parts](plugins/suit-parts) | One suit item whose limbs, paints and extras are attachments, without a record for each mix | Trial, test profile only |
 | [animation-fit](plugins/animation-fit) | Test: a gun uses another gun's first person animations although its parts sit in other places | No, test only |
 | [worn-preview](plugins/worn-preview) | Test: armor shown on a copy of the player's body in the container preview | No, test only |
@@ -42,6 +43,7 @@ To build on a PC, install Visual Studio 2022 with C++ and [xmake](https://xmake.
 
 ```
 git submodule update --init --recursive
+python ci/fix_library.py
 xmake config -m releasedbg
 xmake build
 xmake test

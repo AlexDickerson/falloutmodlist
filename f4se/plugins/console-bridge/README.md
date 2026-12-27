@@ -27,7 +27,9 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 
 | Line | Does |
 | --- | --- |
-| `!state` | The player's place, health, action points, carry weight, open menus, camera and gun, as JSON. `camera` is `first_person`, `iron_sights`, `third_person`, `idle` (the game switches to it by itself after a while without a key), `other` or `none`. The gun has its loaded rounds, ammo, damage, mode, attachments and where it is on screen |
+| `!state` | The player's place, health, action points, carry weight, open menus, camera, animation variables and gun, as JSON. `camera` is `first_person`, `iron_sights`, `third_person`, `idle` (the game switches to it by itself after a while without a key), `other` or `none`. The gun has its loaded rounds, ammo, damage, mode, attachments and where it is on screen. `animation` has the graph variables that decide whether the gun can be raised and reloaded |
+| `!graph iSyncGunDown bEquipOk Speed:f` | Reads any variables of the player's animation graph. A name starting with `i` is read as a number, with `f` as a fraction, any other as true or false, unless `:i`, `:f` or `:b` says otherwise. `null` means the graph has none by that name. `active` and `graphs` say which of the player's graphs answered |
+| `!notify weaponDraw` | Sends the graph an event, and says whether it `accepted` or `refused` it. An accepted event takes effect |
 | `!press PrimaryAttack 0.5` | Holds a control for that many seconds, 0.1 if left out. `Forward+Sprint 3` holds two, the second one starting 0.2 s later. `78` is a key by its number, here N, and `13:Accept` one with the name a menu knows it by. It answers at once |
 | `!wait 2` | Waits, for example for a press to end |
 | `!aim FF000A12 Head` | Turns the player toward a reference, by its bone or by its chest |

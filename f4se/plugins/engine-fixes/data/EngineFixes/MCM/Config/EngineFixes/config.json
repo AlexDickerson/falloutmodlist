@@ -147,6 +147,24 @@
     },
     {
       "type": "switcher",
+      "text": "No music on the Pip-Boy",
+      "help": "Music stations play only on radios in the world.",
+      "id": "bPipboyMusic:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Radio stations without the main quest",
+      "help": "Diamond City Radio and Classical Radio broadcast from the start of a game.",
+      "id": "bStationsOnAir:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "Fix a crash from wet materials",
       "help": "Stops the game from damaging its memory when a material has wet reflections and no environment map. Leave it on.",
       "id": "bWetMaterialCrash:Fixes",

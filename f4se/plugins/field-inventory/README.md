@@ -39,6 +39,8 @@ Opening a container, a companion's things, a pocket or a vendor shows this page 
 
 ## Workbenches and crafting stations
 
+The weapon bench shows the gun large, with its parts listed beside it, its numbers below and, while choosing a mod, what that mod needs. A click on a row or on the part of the gun swaps the list for that slot's mods, and the part under the mouse glows in the HUD color (a copy of its model with that glow, `Parts::Glow`). PrismaUI draws the gun over the page, so where each part shows is worked out from the model files (`Framed` and `OnScreen` in `src/Parts.h`, after PrismaUI's camera). PrismaUI loads the gun as a whole, so while a changed one loads the old one stays at its size.
+
 Switches in `[Workbench]` of `FieldInventory.ini`: `bWeapons`, `bArmor`, `bPowerArmor`, `bRecipes` (chemistry, cooking and other stations that list things to make) are on. `bRobots` is off: the robot page doesn't follow the chosen slot and draws the robot in loose pieces. With one on, that station opens `bench.html` over the game's own menu, which keeps running hidden and keeps every rule: which mods fit, perks, materials, building. `src/Bench.cpp` reads that menu's lists and calls the functions its own page calls. **P** shows the game's menu instead, for scrapping and renaming, and **R** repairs a piece of power armor.
 
 Armor stands on the player's body and power armor on its frame, put together from the model files the game would load (`src/Figure.cpp`). Until a model is there, or without one, the page shows a drawing (`figures.js`).

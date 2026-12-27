@@ -16,6 +16,7 @@ namespace Fixes
 	bool Greetings();
 	bool ReloadAndView();
 	bool CompanionCarryWeight();
+	bool PipboyMusic();
 	bool ScopeZoom();
 	bool WetMaterialCrash();
 	bool GunView();
@@ -24,6 +25,12 @@ namespace Fixes
 	bool InteriorFog();
 	bool OutlineHighlight();
 	bool GreetingDistance();
+	bool PipboyMusicStations();
+	bool StationsOnAir();
+
+	// After a saved game has loaded.
+	void LeavePipboyMusic();
+	void KeepStationsOnAir();
 
 	// After every load: a save brings its own field of view.
 	void SetGunView();

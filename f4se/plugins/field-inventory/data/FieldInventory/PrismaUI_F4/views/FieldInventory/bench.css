@@ -2,13 +2,20 @@
 #bench{position:absolute;left:5.35rem;right:5.35rem;top:3.4rem;height:47.6rem;z-index:0}
 .gunname{position:absolute;left:0;right:0;top:1.4rem;text-align:center;font-size:1.9rem;font-weight:700}
 .gunname button{color:var(--dim);font-weight:400;font-size:1.25rem;padding:0 1.2rem}
-#bench .art{position:absolute;left:50%;top:4.2rem;width:46rem;height:16.6rem;margin:0 0 0 -23rem}
-.board{position:absolute;left:0;right:0;bottom:0;height:25.6rem;display:flex;gap:1.5rem}
-.board .stats{position:static;flex:0 0 18.6rem;padding-top:.95rem;overflow:hidden}
-.board .stats b{flex:0 0 5.6rem;white-space:nowrap;overflow:hidden}.board .stats i{flex-basis:4.7rem}
-.board .stats .long b{flex:0 0 10.44rem;text-overflow:ellipsis}
-.board .stats span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#slots{flex:0 0 23rem}#mods{flex:1}#needs{flex:0 0 16.6rem}
+
+/* The weapon bench. The game's model of the gun is drawn over the page, so nothing else may sit on its box. */
+#bench .art.gunart{position:absolute;left:27rem;top:3.4rem;width:calc(100% - 27rem);height:29rem;margin:0;overflow:hidden}
+#bench .gunart~.gunname,#bench>.gunname{top:0}
+.hit{position:absolute;border:.1rem solid transparent}.hit.on{border-color:rgba(var(--g),.35)}.hit.hot{border-color:rgb(var(--g));background:rgba(var(--g),.2)}.hit.glows,.hit.glows.hot{border-color:transparent;background:none}
+/* Beside the gun: its parts, or the mods for one of them. Below it: what a mod needs, and the gun's numbers. */
+.gunside{position:absolute;left:0;width:25rem;top:2.5rem;bottom:0;display:flex;flex-direction:column;gap:.8rem}
+.gunside .pan{flex:1;min-height:0}.gunside .in{padding:.9rem 1.1rem .5rem}.gunside #slots .scroll{flex:1;min-height:0}
+.gunside .slotline{grid-template-columns:8rem 1fr;padding:.5rem .7rem}.gunside .slotline span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gunside .slotline.hot{background:rgba(var(--g),.3)}.gunside .gunback{display:block;flex:none;color:var(--dim)}.gunside .about{max-height:4.4rem}
+.gunneeds,.gunstats{position:absolute;bottom:0;height:14rem;display:flex}.gunneeds{left:27rem;width:29rem}.gunstats{left:58rem;right:0}
+.gunneeds .pan,.gunstats .pan{flex:1;min-width:0;overflow:hidden}.gunneeds .in,.gunstats .in{padding:1rem .9rem .3rem}
+.gunstats .numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.6rem;align-content:start}
+.gunstats .numbers .kv b{flex-basis:3.4rem}.gunstats .numbers .kv i{flex-basis:2.8rem}.gunstats .numbers .kv.long{order:1;grid-column:1/-1}.gunstats .numbers .kv.long b{flex-basis:14rem}
 .slotline{position:relative;display:grid;grid-template-columns:7.6rem 1fr;gap:.5rem;width:100%;padding:.3rem .7rem;font-size:1.2rem}
 .slotline i{font-style:normal;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slotline.on{background:rgba(var(--g),.17);box-shadow:inset .16rem 0 0 rgb(var(--g))}
