@@ -27,6 +27,8 @@ namespace Draw
 					REX::ERROR("could not draw the messages, so they keep their look");
 					return false;
 				}
+				// The game shades the area behind its own list. FallUI switches that off; without it we do.
+				clip.SetMember("bUseShadedBackground", false);
 				lines = {};
 				drawn = false;
 				REX::INFO("messages have our look");
