@@ -213,9 +213,15 @@
 
   // ---- the weapon bench: the gun large, its slots stacked beside it, each part of the gun picking its slot
   function bigGun() {
+    var rows = data.slots.map(function (s, i) {
+      return '<button class="slotline' + (i === data.slot ? " on" : "") + '" data-node="' + i + '"><i>' + esc(slotName(s.name)) + '</i><span class="nm2">' + esc(s.now ? short(s.now) : "Empty") + "</span></button>";
+    }).join("");
+    var side = inMods ? '<button class="slotline gunback" data-act="back">&lt; All parts</button>' + panel("mods", slotName(data.slots[data.slot].name), parts()) :
+      panel("slots", "Parts", '<div class="scroll">' + rows + "</div>");
     return title() + '<div class="art gunart" data-id="bench" data-model="gun">' + Items.picture(data.now) + "</div>" +
-      '<div id="spots"></div><div class="stats gunstats">' + numbers() + "</div>" +
-      (inMods ? '<div class="col gunlist">' + panel("mods", slotName(data.slots[data.slot].name), parts()) + panel("needs", "Requires", needs()) + "</div>" : "");
+      '<div id="spots"></div><div class="gunside">' + side + "</div>" +
+      (inMods ? '<div class="gunneeds">' + panel("needs", "Requires", needs()) + "</div>" : "") +
+      '<div class="gunstats">' + panel("nums", "Stats", '<div class="numbers">' + numbers() + "</div>") + "</div>";
   }
 
   function layout() {
@@ -224,13 +230,12 @@
     if (placesOf !== data.gun) { placesOf = data.gun; places = {}; }
     var trying = inMods && data.then && data.then.models.length;
     var rem = parseFloat(getComputedStyle(document.documentElement).fontSize), frame = $("#bench").getBoundingClientRect();
-    var geo = Models.spots("bench"), pitch = Math.min(3.9, 34.5 / Math.max(1, data.slots.length)), boxes = "", hits = [];
+    var geo = Models.spots("bench"), hits = [];
     data.slots.forEach(function (s, i) {
       var path = (trying && i === data.slot && s.tried) || s.part || s.spare || (/receiver/i.test(s.name) && data.now.models[0]), r = geo && path && geo.parts[path];
       if (r) places[s.name] = r;
       else if (geo) r = places[s.name];
-      var on = i === data.slot ? " on" : "", empty = !s.part && s.spare !== undefined && (!s.now || /^(\[[^\]]*\]\s*)?(no|none)\b/i.test(s.now));
-      boxes += '<button class="node' + on + (empty ? " empty" : "") + '" data-node="' + i + '" style="top:' + (2.5 + i * pitch) + "rem;height:" + (pitch - .35) + 'rem"><i>' + esc(slotName(s.name)) + "</i><span>" + esc(s.now ? short(s.now) : "Empty") + "</span></button>";
+      var on = i === data.slot ? " on" : "";
       if (!r) return;
       var rect = { left: geo.x - frame.left + r[0] * geo.size, top: geo.y - frame.top + r[1] * geo.size, width: (r[2] - r[0]) * geo.size, height: (r[3] - r[1]) * geo.size };
       hits.push({ i: i, on: on, rect: rect, area: rect.width * rect.height });
@@ -239,7 +244,7 @@
     hits.sort(function (a, b) { return b.area - a.area; });
     box.innerHTML = hits.map(function (h) {
       return '<button class="hit' + h.on + '" data-node="' + h.i + '" style="left:' + h.rect.left + "px;top:" + h.rect.top + "px;width:" + h.rect.width + "px;height:" + h.rect.height + 'px"></button>';
-    }).join("") + boxes;
+    }).join("");
   }
 
   function draw() {
@@ -417,7 +422,7 @@
   document.addEventListener("mouseover", function (e) {
     if (!open) return;
     var over = e.target.closest("[data-node]"), id = over && over.dataset.node;
-    document.querySelectorAll("#spots [data-node]").forEach(function (el) {
+    document.querySelectorAll("#bench [data-node]").forEach(function (el) {
       el.classList.toggle("hot", id !== null && el.dataset.node === id);
     });
   });

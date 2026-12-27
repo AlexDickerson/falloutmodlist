@@ -4,19 +4,18 @@
 .gunname button{color:var(--dim);font-weight:400;font-size:1.25rem;padding:0 1.2rem}
 
 /* The weapon bench. The game's model of the gun is drawn over the page, so nothing else may sit on its box. */
-#bench .art.gunart{position:absolute;left:18.5rem;top:3.4rem;width:calc(100% - 18.5rem);height:30rem;margin:0;overflow:hidden}
+#bench .art.gunart{position:absolute;left:27rem;top:3.4rem;width:calc(100% - 27rem);height:29rem;margin:0;overflow:hidden}
 #bench .gunart~.gunname,#bench>.gunname{top:0}
 .hit{position:absolute;border:.1rem solid transparent}.hit.on{border-color:rgba(var(--g),.35)}.hit.hot{border-color:rgb(var(--g));background:rgba(var(--g),.2)}
-.node{position:absolute;left:0;width:17rem;padding:.2rem .7rem;text-align:left;border:.1rem solid rgba(var(--g),.35);background:rgba(10,24,16,.94);overflow:hidden}
-.node i,.node span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.node i{font-style:normal;font-size:.9rem;text-transform:uppercase;color:var(--dim)}.node span{font-size:1.15rem}
-.node.empty{border-style:dashed}.node.empty span{color:var(--dim)}
-.node.hot,.node.on{border-color:rgb(var(--g));background:rgba(var(--g),.2)}.node.hot{background:rgb(var(--g))}.node.hot i,.node.hot span{color:var(--ink)}
-/* The strip below the gun: its numbers, and room for the parts of one slot and what they need. */
-.gunstats{position:absolute;left:0;bottom:0;width:31rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem .6rem}
-.gunstats b{flex:0 0 3.4rem;white-space:nowrap;overflow:hidden}.gunstats i{flex-basis:2.8rem}.gunstats .long b{flex:0 0 9rem;text-overflow:ellipsis}
-.gunstats span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gunlist{position:absolute;left:33rem;right:0;top:34rem;bottom:0;display:flex;gap:1.5rem}.gunlist #mods{flex:1;min-width:0;min-height:0}.gunlist #needs{flex:0 0 19rem;min-height:0;overflow:hidden}
-.gunlist .about{max-height:3.1rem}.gunlist .in{padding:.9rem 1.1rem .5rem}
+/* Beside the gun: its parts, or the mods for one of them. Below it: what a mod needs, and the gun's numbers. */
+.gunside{position:absolute;left:0;width:25rem;top:2.5rem;bottom:0;display:flex;flex-direction:column;gap:.8rem}
+.gunside .pan{flex:1;min-height:0}.gunside .in{padding:.9rem 1.1rem .5rem}.gunside #slots .scroll{flex:1;min-height:0}
+.gunside .slotline{grid-template-columns:8rem 1fr;padding:.5rem .7rem}.gunside .slotline span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gunside .slotline.hot{background:rgba(var(--g),.3)}.gunside .gunback{display:block;flex:none;color:var(--dim)}.gunside .about{max-height:4.4rem}
+.gunneeds,.gunstats{position:absolute;bottom:0;height:14rem;display:flex}.gunneeds{left:27rem;width:29rem}.gunstats{left:58rem;right:0}
+.gunneeds .pan,.gunstats .pan{flex:1;min-width:0;overflow:hidden}.gunneeds .in,.gunstats .in{padding:1rem .9rem .3rem}
+.gunstats .numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.6rem;align-content:start}
+.gunstats .numbers .kv b{flex-basis:3.4rem}.gunstats .numbers .kv i{flex-basis:2.8rem}.gunstats .numbers .kv.long{order:1;grid-column:1/-1}.gunstats .numbers .kv.long b{flex-basis:14rem}
 .slotline{position:relative;display:grid;grid-template-columns:7.6rem 1fr;gap:.5rem;width:100%;padding:.3rem .7rem;font-size:1.2rem}
 .slotline i{font-style:normal;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slotline.on{background:rgba(var(--g),.17);box-shadow:inset .16rem 0 0 rgb(var(--g))}
