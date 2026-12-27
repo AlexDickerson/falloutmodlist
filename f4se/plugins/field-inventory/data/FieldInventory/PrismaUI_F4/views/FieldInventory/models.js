@@ -40,11 +40,11 @@ window.Models = (function () {
       var at = { x: want.x + want.w / 2, y: want.y + want.h / 2, size: want.w * want.zoom, parts: sources[key].at || {} };
       if (old && old.text === text) { el.classList.toggle("model", old.ok); old.spots = at; picture(el, old); return; }
       if (old && old.key !== key && !keeps) preview.hide({ id: id });
-      var same = old && old.key === key;
+      var same = old && old.key === key, loads = !same || old.want.nifPaths.join("|") !== want.nifPaths.join("|");
       shown[id] = { text: text, key: key, ok: (same || !!keeps) && old.ok, spots: at, want: want, src: same || keeps ? old.src : "", drawn: old && old.drawn, loaded: old && old.loaded };
       picture(el, shown[id]);
       el.classList.toggle("model", !!shown[id].ok);
-      if (!same) {
+      if (loads) {
         waiting[id] = true;  // PrismaUI reports only on a new model
         // The report may still be about the model before it, for the same place. So don't stop at the first one.
         atLeast = Date.now() + 3000;
@@ -56,6 +56,12 @@ window.Models = (function () {
     });
     keepDrawing();
     if (host.placed) host.placed();
+  }
+
+  // The files to draw, with the glowing copy of one of them in its place.
+  function glowing(source, part) {
+    var lit = part && source.lit && source.lit[part];
+    return lit ? source.files.map(function (f) { return f === lit[0] ? lit[1] : f; }) : source.files;
   }
 
   function place(el, i, source) {
@@ -84,7 +90,7 @@ window.Models = (function () {
     }
     var side = Math.max(size, SHARP), px = Math.round;
     return {
-      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "",
+      id: el.dataset.id, nifPaths: glowing(source, i.glow), matSwap: source.swaps || "",
       // As WORLD, a model keeps the way up it was made with. PrismaUI lays long creatures on end and turns boxes of ammo over.
       formType: stands || i.standing || i.kind === "Ammo" ? "WORLD" : i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : "MISC",
       x: px(box.left + (box.width - side) / 2 + across), y: px(box.top + (box.height - side) / 2 + down), w: px(side), h: px(side),
@@ -146,7 +152,7 @@ window.Models = (function () {
   // The DLL's answer to gameModels.
   window.showModels = function (json) {
     var m = JSON.parse(json);
-    sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across, at: m.at, frame: m.frame };
+    sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across, at: m.at, frame: m.frame, lit: m.lit };
     if (host.open()) drawModels();
     // In the game the first answer can come before the page is laid out, and the screen's own marks would be missing.
     if (host.placed) [100, 500, 1500].forEach(function (wait) { setTimeout(function () { if (host.open()) { host.placed(); keepDrawing(); } }, wait); });
@@ -222,6 +228,8 @@ window.Models = (function () {
   return {
     use: function (screen) { host = screen; },
     spots: function (id) { return shown[id] ? shown[id].spots : null; },
+    // Whether there is a glowing copy of this part to draw.
+    glows: function (id, part) { var s = shown[id] && sources[shown[id].key]; return !!(s && s.lit && s.lit[part]); },
     // Whether the model is a picture in the page, so that marks can lie on it.
     inPage: function (id) { return !!(shown[id] && shown[id].drawn); },
     draw: drawModels, hide: hideModels, watch: watchModels, drop: drop, ghost: ghost, drawGhosts: drawGhosts

@@ -139,6 +139,35 @@ namespace
 	}
 }
 
+namespace
+{
+	// One material and nothing else, with a second number after the glow that must be left alone.
+	std::vector<std::uint8_t> Shiny()
+	{
+		std::vector<std::uint8_t> block;
+		Put(block, std::array<std::int32_t, 4>{ 0, 0, 0, -1 });  // kind, name, no extra data, no controller
+		block.resize(block.size() + 8 + 16 + 4);
+		Put(block, std::array<float, 4>{ 0, 0, 0, 1 });
+		Put(block, 0.5f);
+
+		constexpr std::string_view first{ "Gamebryo File Format, Version 20.2.0.7\n" };
+		std::vector<std::uint8_t>  out(first.begin(), first.end());
+		Put(out, std::uint32_t{ 0x14020007 });
+		Put(out, std::uint8_t{ 1 });
+		Put(out, std::array<std::uint32_t, 3>{ 12, 1, 130 });
+		Put(out, std::array<std::uint8_t, 8>{ 1, 0, 1, 0, 1, 0, 1, 0 });
+		Put(out, std::uint16_t{ 1 });
+		Put(out, std::string_view{ "BSLightingShaderProperty" });
+		Put(out, std::uint16_t{ 0 });
+		Put(out, static_cast<std::uint32_t>(block.size()));
+		Put(out, std::array<std::uint32_t, 2>{ 1, 4 });
+		Put(out, std::string_view{ "Skin" });
+		Put(out, std::uint32_t{ 0 });
+		out.insert(out.end(), block.begin(), block.end());
+		return out;
+	}
+}
+
 int PartsTests()
 {
 	using namespace Parts;
@@ -257,6 +286,19 @@ int PartsTests()
 	check(Rename(renamed, "Root", "Materials\\a\\much\\longer.bgsm") && ReadModel(renamed)->hangs == "PipboyBone" &&
 		ReadModel(renamed)->materials == std::vector<std::string>{ "Materials\\a\\much\\longer.bgsm" }, "renamed");
 	check(!Rename(renamed, "no such name", "x"), "unknown name");
+
+	const auto dull = Shiny();
+	auto       bright = dull;
+	check(Glow(bright, { 0.25f, 0.5f, 0.75f }) && bright.size() == dull.size(), "glow set");
+	std::array<float, 5> glow{};
+	std::memcpy(glow.data(), bright.data() + bright.size() - sizeof(glow), sizeof(glow));
+	check(glow == std::array{ 0.25f, 0.5f, 0.75f, 1.0f, 0.5f }, "glow where the material keeps it");
+	auto plain = Worn(tilted);
+	check(!Glow(plain, { 1, 1, 1 }) && plain == Worn(tilted), "nothing to make glow");
+	for (std::size_t size = 0; size < dull.size(); ++size) {
+		auto part = std::vector<std::uint8_t>(dull.begin(), dull.begin() + static_cast<std::ptrdiff_t>(size));
+		Glow(part, { 1, 1, 1 });
+	}
 
 	const auto material = [](std::uint32_t a_version, const char* a_palette) {
 		std::vector<std::uint8_t> out{ 'B', 'G', 'S', 'M', static_cast<std::uint8_t>(a_version), 0, 0, 0 };

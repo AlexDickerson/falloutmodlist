@@ -16,6 +16,7 @@
   var wantFitted = false; // after another slot or gun, start at the part that is on it
   var wantList = -1;      // the slot whose parts to list as soon as the game has them
   var homes = {};            // and where it lay on the gun as built, which the nodes are arranged by
+  var hover = null, lighting = 0, glow = "";  // the slot under the mouse, and the part that glows for it
   var places = {}, placesOf; // where each slot's part showed last, for the gun it was. A part being tried has no place of its own.
   var later = 0, refused = 0;
 
@@ -235,7 +236,7 @@
       var path = (trying && i === data.slot && s.tried) || s.part || s.spare || (/receiver/i.test(s.name) && data.now.models[0]), r = geo && path && geo.parts[path];
       if (r) places[s.name] = r;
       else if (geo) r = places[s.name];
-      var on = i === data.slot ? " on" : "";
+      var on = (i === data.slot ? " on" : "") + (Models.glows("bench", path) ? " glows" : "") + (String(i) === hover ? " hot" : "");
       if (!r) return;
       var rect = { left: geo.x - frame.left + r[0] * geo.size, top: geo.y - frame.top + r[1] * geo.size, width: (r[2] - r[0]) * geo.size, height: (r[3] - r[1]) * geo.size };
       hits.push({ i: i, on: on, rect: rect, area: rect.width * rect.height });
@@ -377,6 +378,9 @@
     refused = setTimeout(function () { $("#refusal").style.display = "none"; }, 4000);
   };
   window.onClose = function () {
+    clearTimeout(lighting);
+    hover = null;
+    glow = "";
     open = false;
     clearTimeout(later);
     clearTimeout(refused);
@@ -396,7 +400,7 @@
       }
       var trying = inMods && data.then && data.then.models.length, gun = trying ? data.then : data.now;
       if (data.station !== "weapon" || !gun) return gun;
-      return Object.assign({}, gun, { also: data.slots.map(function (s) { return s.spare; }).filter(Boolean), stays: data.gun, trying: !!trying });
+      return Object.assign({}, gun, { also: data.slots.map(function (s) { return s.spare; }).filter(Boolean), stays: data.gun, trying: !!trying, glow: glow });
     },
     placed: layout,
     open: function () { return open; },
@@ -418,10 +422,26 @@
       else { inMods = true; toMod(Number(mod)); }
     }
   });
-  // The part, its line and its node light up together.
+  // The part under the mouse, or named by the row under it, glows. It waits a moment, so that moving down the list
+  // doesn't load a gun for each row on the way.
+  function light(id) {
+    if (id === hover) return;
+    hover = id;
+    clearTimeout(lighting);
+    lighting = setTimeout(function () {
+      if (!open || !data || data.station !== "weapon") return;
+      var s = hover === null ? null : data.slots[hover];
+      var part = !s ? "" : (inMods && Number(hover) === data.slot && s.tried) || s.part || (s.spare === undefined && /receiver/i.test(s.name) && data.now ? data.now.models[0] : "") || "";
+      if (part === glow) return;
+      glow = part;
+      Models.draw();
+    }, 120);
+  }
+  // The part on the gun and its row light up together.
   document.addEventListener("mouseover", function (e) {
     if (!open) return;
-    var over = e.target.closest("[data-node]"), id = over && over.dataset.node;
+    var over = e.target.closest("[data-node]"), id = over ? over.dataset.node : null;
+    light(id);
     document.querySelectorAll("#bench [data-node]").forEach(function (el) {
       el.classList.toggle("hot", id !== null && el.dataset.node === id);
     });

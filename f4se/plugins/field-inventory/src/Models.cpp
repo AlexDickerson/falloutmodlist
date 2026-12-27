@@ -16,6 +16,8 @@ namespace
 	using Models::GamePath;
 	using Models::ReadGameFile;
 
+	constexpr float GLOW = 0.12f;  // how much of the HUD color a hovered part gives off
+
 	std::uint64_t Hash(std::span<const std::uint8_t> a_data)
 	{
 		std::uint64_t hash = 14695981039346656037u;
@@ -270,6 +272,7 @@ namespace Models
 		std::vector<std::string>  files;
 		std::vector<Parts::Model> parts;
 		std::vector<std::string>  from;  // the file the page asked for, by part
+		std::vector<std::pair<std::string, std::size_t>> drawn;  // the file that is drawn for it, and its place among the files
 		std::string               swaps;
 		std::size_t               pale = 0;
 		std::size_t               shapes = 0;
@@ -420,6 +423,7 @@ namespace Models
 			pale += part->shape && palette;
 			parts.push_back(std::move(*part));
 			from.push_back(inputs[i]);
+			drawn.emplace_back(file, i);
 		}
 
 		std::string at;
@@ -471,6 +475,29 @@ namespace Models
 			}
 		}
 
+		// A copy of each part of a gun on the bench that glows, for the page to draw while the mouse is on it.
+		std::string lit;
+		if (spots) {
+			std::array<float, 3> color{};
+			const std::array     names{ "iHUDColorR:Interface", "iHUDColorG:Interface", "iHUDColorB:Interface" };
+			const std::array     usual{ 18, 255, 21 };
+			for (std::size_t i = 0; i < color.size(); ++i) {
+				const auto setting = RE::GetINISetting(names[i]);
+				color[i] = std::clamp(setting ? setting->GetInt() : usual[i], 0, 255) / 255.0f * GLOW;
+			}
+			for (std::size_t i = 0; i < parts.size(); ++i) {
+				const auto& [file, place] = drawn[i];
+				auto copy = models[place];
+				if (!Parts::Glow(copy, color)) {
+					continue;
+				}
+				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(copy));
+				if (Store("meshes\\" + name, copy)) {
+					lit += std::format("{}{}:[{},{}]", lit.empty() ? "" : ",", JsonText(from[i]), JsonText(file), JsonText(name));
+				}
+			}
+		}
+
 		std::string list;
 		if (shapes > 1 && !standing) {  // what stands is in its place already
 			if (const auto joints = Parts::Places(parts); !joints.empty()) {
@@ -484,8 +511,8 @@ namespace Models
 			list += (list.empty() ? "" : ",") + JsonText(file);
 		}
 		const auto fill = Parts::Filled(parts);
-		auto       json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f},\"at\":{{{}}},\"frame\":[{}]}}",
-			JsonText(asked), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across, at, framed);
+		auto       json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f},\"at\":{{{}}},\"frame\":[{}],\"lit\":{{{}}}}}",
+			JsonText(asked), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across, at, framed, lit);
 		REX::INFO("models: {} parts, {} pale, {} hidden, {} materials swapped, fills {:.2f} x {:.2f}, {} ms, {}", shapes, pale, hidden, std::ranges::count(swaps, '|'), fill.along, fill.across,
 			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), list);
 		return json;

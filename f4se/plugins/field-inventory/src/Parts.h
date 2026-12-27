@@ -238,6 +238,7 @@ namespace Parts
 		std::size_t              namesAt{ 0 };  // where in the file the list of its names begins, with their number
 		// How the model says it lies in an inventory, as turns about x, y and z.
 		std::optional<std::array<float, 3>> marker{};
+		std::vector<std::size_t> glowAt{};  // where in the file each material's glow is: a color and how strong
 	};
 
 	// Positions are half precision numbers in most models.
@@ -428,6 +429,11 @@ namespace Parts
 				block.take(4);
 				if (const auto name = block.get<std::uint32_t>(); block.ok && name < names.size()) {
 					materials.emplace(i, names[name]);
+					block.take(std::size_t{ 4 } * block.get<std::uint32_t>() + 4);  // extra data, controller
+					block.take(8 + 16 + 4);                                          // flags, where its textures lie, texture set
+					if (block.ok && block.position() + 16 <= start + size[i] && block.position() + 16 <= a_file.size()) {
+						out.glowAt.push_back(block.position());
+					}
 				}
 			} else if (kind == "BSConnectPoint::Parents") {
 				block.take(4);
@@ -989,6 +995,21 @@ namespace Parts
 			return true;
 		}
 		return false;
+	}
+
+	// Makes every part of the model give off this color. PrismaUI takes the glow from the model, not from its
+	// material files, and adds it to what it draws.
+	inline bool Glow(std::vector<std::uint8_t>& a_file, const std::array<float, 3>& a_color)
+	{
+		const auto model = ReadModel(a_file);
+		if (!model || model->glowAt.empty()) {
+			return false;
+		}
+		const std::array<float, 4> glow{ a_color[0], a_color[1], a_color[2], 1.0f };
+		for (const auto at : model->glowAt) {
+			std::memcpy(a_file.data() + at, glow.data(), sizeof(glow));
+		}
+		return true;
 	}
 
 	// A model file with nothing to see that offers these points.

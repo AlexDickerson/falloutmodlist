@@ -6,7 +6,7 @@
 /* The weapon bench. The game's model of the gun is drawn over the page, so nothing else may sit on its box. */
 #bench .art.gunart{position:absolute;left:27rem;top:3.4rem;width:calc(100% - 27rem);height:29rem;margin:0;overflow:hidden}
 #bench .gunart~.gunname,#bench>.gunname{top:0}
-.hit{position:absolute;border:.1rem solid transparent}.hit.on{border-color:rgba(var(--g),.35)}.hit.hot{border-color:rgb(var(--g));background:rgba(var(--g),.2)}
+.hit{position:absolute;border:.1rem solid transparent}.hit.on{border-color:rgba(var(--g),.35)}.hit.hot{border-color:rgb(var(--g));background:rgba(var(--g),.2)}.hit.glows,.hit.glows.hot{border-color:transparent;background:none}
 /* Beside the gun: its parts, or the mods for one of them. Below it: what a mod needs, and the gun's numbers. */
 .gunside{position:absolute;left:0;width:25rem;top:2.5rem;bottom:0;display:flex;flex-direction:column;gap:.8rem}
 .gunside .pan{flex:1;min-height:0}.gunside .in{padding:.9rem 1.1rem .5rem}.gunside #slots .scroll{flex:1;min-height:0}
