@@ -27,6 +27,46 @@ namespace
 		return hash;
 	}
 
+	// The bench draws the same parts again and again, and reading and parsing them holds up the game. So what was read is
+	// kept, up to a limit. Only one thread asks for models.
+	struct Cached
+	{
+		std::vector<std::uint8_t>   bytes;
+		std::optional<Parts::Model> model;  // of a mesh as it is in the file
+		bool                        parsed = false;
+	};
+	constexpr std::size_t         CACHE_LIMIT = 96 << 20;  // of file bytes
+	std::map<std::string, Cached> cache;
+	std::size_t                   cacheSize = 0;
+
+	// What the cache holds for a file of the game. A file that can't be read is looked for again the next time.
+	Cached& Read(const std::string& a_path)
+	{
+		static Cached none;
+		if (const auto found = cache.find(a_path); found != cache.end()) {
+			return found->second;
+		}
+		auto bytes = ReadGameFile(a_path);
+		if (bytes.empty()) {
+			none = {};
+			return none;
+		}
+		cacheSize += bytes.size();
+		auto& entry = cache[a_path];
+		entry.bytes = std::move(bytes);
+		return entry;
+	}
+
+	const std::optional<Parts::Model>& ReadMesh(const std::string& a_path)
+	{
+		auto& entry = Read(a_path);
+		if (!entry.parsed && !entry.bytes.empty()) {
+			entry.model = Parts::ReadModel(entry.bytes);
+			entry.parsed = true;
+		}
+		return entry.model;
+	}
+
 	// Writes a file for PrismaUI into the Data folder, unless it is there already. False if the game can't read it.
 	bool Store(const std::string& a_path, const std::vector<std::uint8_t>& a_data)
 	{
@@ -278,6 +318,10 @@ namespace Models
 		std::size_t               shapes = 0;
 		std::size_t               hidden = 0;
 		const auto                asked = a_text;
+		if (cacheSize > CACHE_LIMIT) {  // only here, so that nothing in use goes away
+			cache.clear();
+			cacheSize = 0;
+		}
 		const bool                worn = a_text.starts_with('*');
 		a_text.remove_prefix(worn);
 		const auto                split = a_text.find('>');
@@ -300,7 +344,7 @@ namespace Models
 		}
 		std::vector<std::vector<std::uint8_t>> models;
 		for (const auto& file : files) {
-			models.push_back(ReadGameFile(GamePath("meshes\\", file)));
+			models.push_back(Read(GamePath("meshes\\", file)).bytes);  // a copy, which a pose may change
 		}
 		const auto places = built ? Pose::Build(models) : std::vector<std::optional<Parts::Transform>>(files.size(), Parts::Transform{});
 		const auto inputs = files;
@@ -326,7 +370,8 @@ namespace Models
 			const auto own = ReadSwaps(ownSwaps[i]);
 			std::vector<std::pair<std::string, std::string>> renamed;
 			bool       settled = worn && Parts::Settle(model);
-			auto       part = Parts::ReadModel(model);
+			// Only a pose and worn things change the copy.
+			auto       part = worn || standing ? Parts::ReadModel(model) : ReadMesh(GamePath("meshes\\", inputs[i]));
 			if (!part) {
 				REX::WARN("model {} can't be read", file);
 				continue;
@@ -356,12 +401,12 @@ namespace Models
 			std::set<std::string> unseen;
 			for (const auto& material : part->materials) {
 				const auto key = Palette::SwapKey(material);
-				auto       data = ReadGameFile(GamePath("materials\\", material));
+				auto       data = Read(GamePath("materials\\", material)).bytes;
 				auto       kind = Parts::ReadMaterial(data);
 				std::string instead;
 				const auto& chosen = own.contains(key) ? own : changes;
 				if (const auto change = chosen.find(key); change != chosen.end()) {
-					auto       other = ReadGameFile(GamePath("materials\\", change->second.material));
+					auto       other = Read(GamePath("materials\\", change->second.material)).bytes;
 					const auto otherKind = Parts::ReadMaterial(other);
 					if (otherKind != Parts::Material::kUnreadable) {
 						data = std::move(other);
@@ -462,7 +507,8 @@ namespace Models
 			}
 			for (const auto piece : std::views::split(rest.substr(alsoAt + 6), '|')) {
 				const std::string file{ piece.begin(), piece.end() };
-				const auto        other = file.empty() ? std::nullopt : Parts::ReadModel(ReadGameFile(GamePath("meshes\\", file)));
+				static const std::optional<Parts::Model> nothing;
+				const auto&       other = file.empty() ? nothing : ReadMesh(GamePath("meshes\\", file));
 				if (!other || std::ranges::contains(from, file)) {
 					continue;
 				}
@@ -487,13 +533,20 @@ namespace Models
 			}
 			for (std::size_t i = 0; i < parts.size(); ++i) {
 				const auto& [file, place] = drawn[i];
-				auto copy = models[place];
-				if (!Parts::Glow(copy, color)) {
-					continue;
+				// Made once for each file and color. It stays on the disk, under a name after what is in it.
+				static std::map<std::pair<std::string, std::array<float, 3>>, std::string> made;  // empty if it can't glow
+				const auto [entry, first] = made.try_emplace({ file, color });
+				if (first) {
+					auto copy = models[place];
+					if (Parts::Glow(copy, color)) {
+						const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(copy));
+						if (Store("meshes\\" + name, copy)) {
+							entry->second = name;
+						}
+					}
 				}
-				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(copy));
-				if (Store("meshes\\" + name, copy)) {
-					lit += std::format("{}{}:[{},{}]", lit.empty() ? "" : ",", JsonText(from[i]), JsonText(file), JsonText(name));
+				if (!entry->second.empty()) {
+					lit += std::format("{}{}:[{},{}]", lit.empty() ? "" : ",", JsonText(from[i]), JsonText(file), JsonText(entry->second));
 				}
 			}
 		}
