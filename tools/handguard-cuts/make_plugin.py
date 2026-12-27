@@ -3,8 +3,8 @@
     python -B make_plugin.py --out <mod folder>
 
 It gives the MWII M4 a handguard slot (the gun record, with the standard handguard included), points its barrels at the
-split meshes, adds a handguard per barrel, and moves the shared "barrels" that are really handguards to the new slot.
-Rebuild after any plugin that changes the M4's gun or barrel records, or the shared handguards."""
+split meshes and adds a handguard per barrel. Its masters are only what those records refer to.
+Rebuild after any plugin that changes the M4's gun or barrel records."""
 import argparse
 import os
 import struct
@@ -13,7 +13,6 @@ import common
 
 PLUGIN = common.OWN_PLUGIN
 M4 = "mwiim4.esp"
-SHARED = "ironmansharedfurniture.esp"
 RAIL_SLOTS = ("ap_MWIIM4_ModRailLeft", "ap_MWIIM4_ModRailLower", "ap_MWIIM4_ModRailUpper")
 # ids are saved in people's games: add at the end of a list, never reorder
 KEYWORD_ID, GUARD_ID, ITEM_ID, RECIPE_ID = 0x800, 0x801, 0x820, 0x840
@@ -23,10 +22,6 @@ CUT = [("standard", 0x0A, "M-LOK Handguard"), ("shroud", 0xA4, "Carbine Shroud H
        ("long", 0xA7, "Calico Handguard"), ("hightower", 0xA8, "Browning Hightower Handguard"),
        ("th4", 0xA9, "T-H4 Handguard"), ("torque", 0xAA, "LX-97 Torque Handguard"),
        ("ftac", 0xFE, "Colt Recon Handguard"), ("bull", 0x101, "Bull Rider Handguard")]
-# key, IronManSharedFurniture object id, the handguard's name
-MOVED = [("ddm4", 0xBD0, '12.5" DDM4 Handguard'), ("mlok15", 0xBD2, '15" M-LOK Handguard'),
-         ("noveske", 0xBD4, "Browning Handguard"), ("sr556", 0xBDA, "SR-556 Long Handguard"),
-         ("skeleton", 0xBE0, "Ruger Skeletonized Handguard"), ("taclite", 0xBE2, '14.5" Tac Lite Handguard')]
 MESH = "IronManHandguards\\mwiim4_%s_%s.nif"
 
 
@@ -39,12 +34,9 @@ def z(text):
 
 
 class Build:
-    def __init__(self):
-        self.order = common.Order()
-        o = self.order
-        gun_plugin = o.get((M4, 1))[0]
-        # the gun record comes over as it is, so its plugin's masters lead ours; others are added behind
-        self.masters = list(gun_plugin.master_names)
+    def __init__(self, order, masters):
+        self.order = order
+        self.masters = list(masters)
         self.groups = {}
 
     def index(self, name):
@@ -94,7 +86,33 @@ def data_bytes(b, p, head, ap, slots, props):
     return out
 
 
-def omod(b, p, subrecords, changes, keyword, rails, drop_stats=False):
+def gun_record(order):
+    """The M4 as the gun mod has it, with what the winning record changes: (plugin to read it with, flags, subrecords).
+
+    The winning record lists the plugins of many other guns as masters without referring to them, and would make ours
+    depend on them. So the gun mod's record is the base, and only values that are not references come from the winner."""
+    base, _, old = order.get((M4, 1), M4)
+    win, flags, new = order.get((M4, 1))
+    assert [t for t, _ in old] == [t for t, _ in new], "the winning M4 record has another layout than the gun mod's"
+    out = []
+    for (t, x), (_, y) in zip(old, new):
+        if t == "FULL":
+            out.append((t, y))
+            continue
+        assert len(x) == len(y), t
+        z_ = bytearray(y)
+        for i in range(3, len(x)):
+            if x[i] != y[i]:
+                a, c = (struct.unpack("<I", v[i - 3:i + 1])[0] for v in (x, y))
+                if a and base.key(a) == win.key(c):       # the same record, numbered for other masters
+                    z_[i - 3:i + 1] = x[i - 3:i + 1]
+        # outside the stats, the winner may differ only in how references are numbered
+        assert t == "DNAM" or bytes(z_) == x, f"the winning M4 record changes {t}, which this can't carry over"
+        out.append((t, bytes(z_)))
+    return base, flags, out
+
+
+def omod(b, p, subrecords, changes, keyword, rails):
     """one attachment, moved to our masters. changes: subrecord -> new bytes"""
     body = b""
     for t, x in subrecords:
@@ -102,10 +120,7 @@ def omod(b, p, subrecords, changes, keyword, rails, drop_stats=False):
             continue
         if t == "DATA":
             head, ap, slots, props = data_parts(p, x)
-            if drop_stats:              # a shared "barrel" that becomes a handguard: the real barrel has the numbers
-                ap, slots, props = keyword, [s for s in slots if s in rails], []
-            else:
-                slots = [s for s in slots if s not in rails]
+            slots = [s for s in slots if s not in rails]
             x = data_bytes(b, p, head, ap, slots, props)
         elif t in ("MNAM", "FNAM"):
             x = b.moves(p, x)
@@ -149,23 +164,16 @@ def recipe(b, p, subrecords, edid, made):
     return body
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True)
-    a = ap.parse_args()
-    b = Build()
-    o = b.order
+def make(o, masters):
+    b = Build(o, masters)
     mw = o.by_name[M4]
     keywords = {}
     for sig, form, flags, data in mw.records({"KYWD"}):
         keywords[dict(common.subs(data))["EDID"].rstrip(b"\0").decode()] = mw.key(form)
     rails = [keywords[n] for n in RAIL_SLOTS]
 
-    # make sure every plugin we copy from is a master before numbering our own records
-    for name in (M4, SHARED):
+    for name in [*mw.masters, M4]:
         b.index(name)
-        for m in o.by_name[name].masters:
-            b.index(m)
     n_masters = len(b.masters)
     assert n_masters < 254
     new = lambda number: (n_masters << 24) | number
@@ -181,9 +189,8 @@ def main():
     item_plugin, _, item_record = o.get(std_item_key, M4)
     gun_name = next(x for t, x in o.get((M4, 1))[2] if t == "FULL").rstrip(b"\0").decode("cp1252")
 
-    every = [(k, name) for k, _, name in CUT] + [(k, name) for k, _, name in MOVED]
     items = {}
-    for n, (key, name) in enumerate(every):
+    for n, (key, _, name) in enumerate(CUT):
         items[key] = new(ITEM_ID + n)
         short = name.replace("Winchester ", "")
         b.add("MISC", items[key], item(b, item_plugin, item_record, f"IM_miscmod_Handguard_{key}", f"{gun_name} {short}"))
@@ -213,15 +220,8 @@ def main():
         assert found, key
         b.add("COBJ", new(RECIPE_ID + n), recipe(b, *found, f"IM_co_Handguard_{key}", new(GUARD_ID + n)))
 
-    for key, number, name in MOVED:
-        p, _, ss = o.get((SHARED, number), SHARED)
-        b.add("OMOD", b.form((SHARED, number)),
-              omod(b, p, ss, {"FULL": z(name), "MODL": z(MESH % ("handguard", key)), "LNAM": struct.pack("<I", items[key])},
-                   slot, rails, drop_stats=True))
-
     # the gun: offers the slot, and comes with the standard handguard
-    gp, gflags, gun = o.get((M4, 1))
-    assert gp.master_names == b.masters[:len(gp.master_names)]
+    gp, gflags, gun = gun_record(o)
     body, templates = b"", 0
     for t, x in gun:
         if t == "APPR":
@@ -238,7 +238,22 @@ def main():
     assert templates == 1, "the gun has more combinations than this handles"
     b.add("WEAP", b.form((M4, 1)), body, gflags & ~0x40000)
 
-    assert len(b.masters) == n_masters, "a master was added after numbering began"
+    return b
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    o = common.Order()
+    # once to see which plugins the records refer to, then again with those as masters, in load order
+    needed = make(o, []).masters
+    # the gun record is copied as it is, so the gun mod's own numbering comes first
+    first = [*o.by_name[M4].masters, M4]
+    masters = [o.by_name[n].display for n in first]
+    masters += sorted((n for n in needed if n.lower() not in first), key=lambda n: o.rank[n.lower()])
+    b = make(o, masters)
+    assert b.masters == masters, "the masters changed between the two passes"
     total = sum(len(v) for v in b.groups.values())
     head = sub("HEDR", struct.pack("<fiI", 1.0, total + len(b.groups), 0x900)) + sub("CNAM", z("Claude"))
     head += sub("SNAM", z("Handguards of the MWII M4 as parts of their own. Needs its meshes, built by tools/handguard-cuts."))

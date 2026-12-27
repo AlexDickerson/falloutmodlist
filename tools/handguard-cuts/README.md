@@ -8,8 +8,9 @@ built from the player's own files. No model data is kept here, only which triang
 - The M4 gets a `Handguard` slot and always comes with the standard handguard (new guns and spawns).
 - Its 10 barrels keep their ids and stats and use the bare-barrel meshes. Rail slots move to the handguards.
 - Each barrel's handguard is a part, with its own loose item and the barrel's bench recipe.
-- Six shared parts that put other guns' handguards on the M4 (`IronManSharedFurniture.esp`) move from the barrel slot to
-  the handguard slot, lose their barrel, and no longer change stats.
+- The plugin's only masters are those its records refer to (the gun mod and what it needs), so removing other gun mods
+  doesn't break it. Shared parts that put other guns' handguards on the M4 are not moved: their source mods are being
+  removed from the list.
 
 ## Build
 
@@ -28,7 +29,7 @@ python -B check.py       --out "<mod folder>"   # reads the plugin back
 ## Load order
 
 `IronManHandguards.esp` loads last: it overrides records that the name plugins also copy. Rebuild it after any change to
-the M4's gun or barrel records (balance, names), the shared handguards, or the masters of `IronManGunNames.esp`.
+the M4's gun or barrel records (balance, names).
 
 ## Limits
 
