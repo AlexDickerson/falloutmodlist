@@ -90,6 +90,17 @@ namespace Bench
 			return destroy(a_menu, a_flags);
 		}
 
+		// The cooking menu has a destructor of its own.
+		decltype(destroy) destroyCooking{ nullptr };
+
+		void* DestroyCooking(RE::ExamineMenu* a_menu, std::uint32_t a_flags)
+		{
+			REX::INFO("bench: the cooking menu {:X} is destroyed", reinterpret_cast<std::uintptr_t>(a_menu));
+			const RE::ExamineMenu* expected = a_menu;
+			watched.compare_exchange_strong(expected, nullptr);
+			return destroyCooking(a_menu, a_flags);
+		}
+
 		int SitState()
 		{
 			const auto player = RE::PlayerCharacter::GetSingleton();
@@ -758,11 +769,11 @@ namespace Bench
 				return std::clamp(setting ? setting->GetInt() : a_default, 0, 255);
 			};
 			const auto json = std::format(
-				"{{\"station\":\"{}\",\"title\":{},\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}],\"figure\":{},\"effects\":{{{}}},\"card\":[{}],\"repair\":[{}],\"core\":{}}}",
+				"{{\"station\":\"{}\",\"title\":{},\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}],\"figure\":{},\"effects\":{{{}}},\"card\":[{}],\"repair\":[{}],\"core\":{},\"standing\":{}}}",
 				ABOUT[static_cast<std::size_t>(station)].name, JsonText(Title(*menu)),
 				color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21), gunList, Selected(guns),
 				gun.empty() ? "null" : "{" + gun + "}", changed.empty() ? "null" : "{" + changed + "}", slotList, slotAt, modList, Selected(mods), needs,
-				figure.empty() ? "null" : "{" + figure + "}", effects, station == Station::kRobot ? GameCard(*menu) : "", repair, core);
+				figure.empty() ? "null" : "{" + figure + "}", effects, station == Station::kRobot ? GameCard(*menu) : "", repair, core, standing.load());
 			if (static std::string last; last != json) {
 				REX::INFO("bench: sent {}", json);
 				last = json;
@@ -1128,6 +1139,8 @@ namespace Bench
 		prisma->Hide(view);
 		REL::Relocation<std::uintptr_t> vtable{ RE::ExamineMenu::VTABLE[0] };
 		destroy = reinterpret_cast<decltype(destroy)>(vtable.write_vfunc(0x0, Destroy));
+		REL::Relocation<std::uintptr_t> cooking{ RE::CookingMenu::VTABLE[0] };
+		destroyCooking = reinterpret_cast<decltype(destroyCooking)>(cooking.write_vfunc(0x0, DestroyCooking));
 		openStanding = REX::W32::GetPrivateProfileIntA("Workbench", "bOpenStanding", 0, INI_FILE) != 0;
 		if (openStanding) {
 			REL::Relocation<std::uintptr_t> furniture{ RE::TESFurniture::VTABLE[0] };
