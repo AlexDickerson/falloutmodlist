@@ -424,7 +424,11 @@ namespace Bench
 			for (const auto& name : names) {
 				now += "|" + name;
 			}
-			if (now == surveyed || a_menu.queueItemHighlight) {
+			if (now == surveyed) {
+				return;
+			}
+			if (a_menu.queueItemHighlight) {
+				listing = true;  // too early: ListSlots looks again once the model has loaded, and sends the page the result
 				return;
 			}
 			surveyed = std::move(now);
@@ -704,6 +708,10 @@ namespace Bench
 				return;
 			}
 			listing = false;
+			// Before this lists the chosen slot's parts, which sets the game loading again.
+			if (station == Station::kWeapon) {
+				Survey(*menu);
+			}
 			const auto slot = Selected(Member(menu->menuObj, "ModSlotListObject"));
 			if (Select(*menu, "ModSlotListObject", std::max(slot, 0)) || Select(*menu, "ModSlotListObject", 0)) {
 				FillMods(*menu);
