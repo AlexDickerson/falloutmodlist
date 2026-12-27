@@ -44,7 +44,7 @@ def main():
     ap.add_argument("--with", dest="extra", action="append", default=[])
     a = ap.parse_args()
     load = P.Load(a.snapshot, a.data, a.extra)
-    load.plugins = [p for p in load.plugins if p.name != ME]
+    load.plugins = [p for p in load.plugins if p.name != ME and not p.name.startswith("ironmangunnames")]
     load.rank = {p.name: i for i, p in enumerate(load.plugins)}
     kinds = set(ALLOWED) | {"KYWD", "ENCH", "SPEL"}
     won = load.winners(kinds)
