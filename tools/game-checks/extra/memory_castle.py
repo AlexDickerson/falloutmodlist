@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-from checks import M4, RIFLE_AMMO, Wrong, check
+from checks import M4, RIFLE_AMMO, ROOM, Wrong, check
 from session import CantTell
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -100,6 +100,7 @@ def make(game, kit):
             raise CantTell(f"the game wrote no {made}")
         shutil.copyfile(made, store() / made.name)
         made.unlink()
+    game.run(f"coc {ROOM}", "!wait 10")      # where the checks that enter the memory start from
     return f"Saved at stage 170, {[round(v) for v in look['state']['place']]}, after {waited} s of the Minutemen walking."
 
 
