@@ -2,7 +2,7 @@
 
 Our own `MessageBoxMenu.swf` and `SleepWaitMenu.swf`, in the look of the inventory panel. They take the place of the game's files in `Interface`, so they need no plugin and no PrismaUI. The game still opens the box, and hands the answer to the script that asked.
 
-**Not yet run in the game.** The browser test below passes.
+Both pass the browser test below, and have run in a test copy of the game with simulated keys. Real key presses, mouse clicks on the keys row, a controller, a vendor trade, dialogue and the main menu are untested.
 
 ## What the player gets
 
