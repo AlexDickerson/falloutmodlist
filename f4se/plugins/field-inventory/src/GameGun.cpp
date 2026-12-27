@@ -8,6 +8,7 @@
 #include <chrono>
 #include <map>
 #include <mutex>
+#include <set>
 
 // The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
 #define NOGDI
@@ -28,6 +29,7 @@ namespace GameGun
 		constexpr float       ALONG{ 0.9f };    // how much of the box a gun may fill, as in models.js
 		constexpr float       ACROSS{ 0.86f };
 		constexpr int         FRAMES{ 120 };    // to average the frame rate over
+		constexpr float       WAIT{ 3000 };     // ms to go on showing the last gun while the game loads the next
 		constexpr int         MAP_WIDTH{ 480 }; // cells across the box, to tell which part is under the mouse
 
 		// How the page's box shows a gun. Parts being tried keep it as long as they fit in.
@@ -59,6 +61,9 @@ namespace GameGun
 		std::optional<RE::Interface3D::PostEffect> oldEffect;
 		std::optional<Clock::time_point> asked;
 		std::string              askedFor;
+		RE::NiPointer<RE::NiAVObject>                       shown;  // the last model drawn, and what lit it
+		std::vector<RE::Interface3D::Renderer::LightParams> lights;
+		std::optional<Clock::time_point>                    gone;   // since when the game has had none
 
 		std::atomic<bool> watching{ false };
 		std::atomic<bool> mapping{ false };  // the gun has a new place, so the page needs a new map of its parts
@@ -186,8 +191,9 @@ namespace GameGun
 					renderer->clearRenderTarget, renderer->postAA);
 				if (background && !oldColor) {
 					oldColor = renderer->clearColor;
-					// #glass in panel.css. The game takes light, not screen values, and shows 0.72 of it (measured on a picture).
-					renderer->Offscreen_SetBackgroundColor({ 0.0027f, 0.0076f, 0.0037f, 1.0f });
+					// Near #glass in panel.css. The place's color grading changes it (one value came out as 17 21 20 and as
+					// 19 23 22), so it can't match everywhere: trial.js fades the picture's edge into the page.
+					renderer->Offscreen_SetBackgroundColor({ 0.0f, 0.005f, 0.0f, 1.0f });
 				}
 				if (effect >= 0 && !oldEffect) {
 					oldEffect = renderer->postfx.get();
@@ -211,8 +217,10 @@ namespace GameGun
 			PartMap&                                    map;
 			const RE::NiFrustum&                        view;
 			const std::map<RE::NiAVObject*, std::uint8_t>& slots;
+			const std::set<const RE::BSTriShape*>&      hidden;
 			int                                         shapes{ 0 };
 			int                                         unread{ 0 };
+			int                                         unseen{ 0 };
 
 			PartMap::Point Seen(const RE::NiPoint3& a_point) const
 			{
@@ -245,6 +253,10 @@ namespace GameGun
 			void Add(RE::BSTriShape& a_shape, std::uint8_t a_part)
 			{
 				++shapes;
+				if (hidden.contains(&a_shape)) {
+					++unseen;
+					return;
+				}
 				const auto        points = Points(a_shape);
 				const auto* const buffers = static_cast<RE::BSGraphics::TriShape*>(a_shape.rendererData);
 				const auto* const indices = buffers && buffers->indexBuffer ? static_cast<const std::uint16_t*>(buffers->indexBuffer->data) : nullptr;
@@ -275,13 +287,23 @@ namespace GameGun
 			if (!mapping || !menu || menu->queueItemHighlight || !menu->GetCurrent3DLoaded()) {
 				return;
 			}
+			RE::NiPointer<RE::NiAVObject> model;
+			{
+				const std::scoped_lock guard{ lock };
+				model = placed;
+			}
+			// Without our lock: this may wait for the graphics card, and the game may be drawing and waiting for the lock.
+			std::set<const RE::BSTriShape*> hidden;
+			if (model) {
+				GameModel::SeeThrough(hidden, *model);
+			}
 			std::string json;
 			{
 				const std::scoped_lock guard{ lock };
 				const auto             started = Clock::now();
 				auto* const            renderer = open && on ? Renderer() : nullptr;
 				const auto* const      camera = renderer ? (renderer->useLongRangeCamera ? renderer->nativeAspectLongRange : renderer->nativeAspect).get() : nullptr;
-				if (!camera || !placed || hole[2] <= 0 || hole[3] <= 0) {
+				if (!camera || !placed || placed != model || hole[2] <= 0 || hole[3] <= 0) {
 					return;
 				}
 				mapping = false;
@@ -299,10 +321,10 @@ namespace GameGun
 				// The box's shape in pixels, from the camera's.
 				const auto height = static_cast<int>(MAP_WIDTH * hole[3] * (view.top - view.bottom) / (hole[2] * (view.right - view.left)));
 				PartMap    map{ MAP_WIDTH, std::clamp(height, 1, MAP_WIDTH * 2) };
-				Mapper     mapper{ map, view, slots };
+				Mapper     mapper{ map, view, slots, hidden };
 				mapper.Add(*placed, PartMap::NOTHING);
 				json = std::format("{{\"w\":{},\"h\":{},\"points\":[{}],\"runs\":[{}]}}", map.width, map.height, points, map.Runs());
-				REX::INFO("game gun: map of {} slots, {} shapes, {} of them unread, {} bytes, {:.1f} ms", slots.size(), mapper.shapes, mapper.unread, json.size(), Since(started));
+				REX::INFO("game gun: map of {} slots, {} shapes, {} of them unread, {} see-through, {} bytes, {:.1f} ms", slots.size(), mapper.shapes, mapper.unread, mapper.unseen, json.size(), Since(started));
 			}
 			if (prisma && prisma->IsValid(view)) {
 				prisma->InteropCall(view, "showGunMap", json.c_str());
@@ -327,12 +349,58 @@ namespace GameGun
 			}
 		}
 
+		// With another part on, the game takes the model and its lights away before it has the new one, and in between it
+		// draws nothing: the world showed through the hole. So the last model stays for those frames. True if it does.
+		bool Bridge(RE::Interface3D::Renderer& a_renderer)
+		{
+			const std::scoped_lock guard{ lock };
+			if (!open || !on) {
+				return false;
+			}
+			auto& now = a_renderer.offscreenLights;
+			if (a_renderer.offscreenElement) {
+				if (gone) {
+					REX::INFO("game gun: showed the last model for {:.0f} ms", Since(*gone));
+					gone.reset();
+				}
+				if (shown != a_renderer.offscreenElement || lights.size() != now.size()) {
+					shown = a_renderer.offscreenElement;
+					lights.assign(now.begin(), now.end());
+				}
+				return false;
+			}
+			if (!shown) {
+				return false;
+			}
+			if (!gone) {
+				gone = Clock::now();
+			}
+			if (Since(*gone) > WAIT) {
+				return false;
+			}
+			if (now.empty()) {
+				for (const auto& light : lights) {
+					now.push_back(light);
+				}
+			}
+			a_renderer.offscreenElement = shown;
+			a_renderer.needsLightSetupOffscreen = true;
+			return true;
+		}
+
 		void OnDraw(RE::Interface3D::Renderer* a_renderer)
 		{
-			if (watching && std::string_view{ a_renderer->name.c_str() } == RENDERER) {
-				Keep(*a_renderer);
+			if (!watching || std::string_view{ a_renderer->name.c_str() } != RENDERER) {
+				draw(a_renderer);
+				return;
 			}
+			Keep(*a_renderer);
+			const bool lent = Bridge(*a_renderer);
 			draw(a_renderer);
+			if (lent) {
+				a_renderer->Offscreen_Clear3D();
+				a_renderer->Offscreen_ClearLights();
+			}
 		}
 
 		void Tell(bool a_on)
@@ -461,6 +529,9 @@ namespace GameGun
 			fit.reset();
 			placed.reset();
 			asked.reset();
+			shown.reset();
+			lights.clear();
+			gone.reset();
 		}
 	}
 

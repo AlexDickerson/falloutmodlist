@@ -1,5 +1,7 @@
 #pragma once
 
+#include <set>
+
 // Models as the game has them in memory, for the pictures that it draws for our pages.
 namespace GameModel
 {
@@ -25,6 +27,10 @@ namespace GameModel
 
 	// Not laser beams and glows.
 	bool Solid(const RE::BSTriShape& a_shape);
+
+	// The shapes in and below a_object whose cut-out texture leaves nothing of them. Some guns hide parts this way that
+	// don't belong to what is fitted. Not while holding a lock that the game's drawing waits for.
+	void SeeThrough(std::set<const RE::BSTriShape*>& a_out, RE::NiAVObject& a_object);
 
 	// What shows of a_object and below, as seen from a_root.
 	void Measure(Box& a_box, const RE::NiTransform& a_root, RE::NiAVObject& a_object);

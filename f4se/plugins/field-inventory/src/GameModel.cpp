@@ -1,5 +1,7 @@
 #include "GameModel.h"
 
+#include "Models.h"
+
 #include <DirectXPackedVector.h>
 
 namespace GameModel
@@ -71,6 +73,30 @@ namespace GameModel
 	{
 		const auto* const shader = a_shape.properties[1].get();
 		return a_shape.numVertices > 0 && a_shape.modelBound.fRadius > 0 && !(shader && std::string_view{ shader->GetRTTI()->name }.starts_with("BSEffect"));
+	}
+
+	void SeeThrough(std::set<const RE::BSTriShape*>& a_out, RE::NiAVObject& a_object)
+	{
+		if (a_object.GetAppCulled()) {
+			return;
+		}
+		if (auto* const shape = a_object.IsTriShape()) {
+			const auto* const cut = shape->GetAlphaProperty();
+			const auto* const shader = static_cast<const RE::BSShaderProperty*>(shape->properties[1].get());
+			if (!cut || !cut->GetAlphaTesting() || !shader || !shader->material || std::string_view{ shader->GetRTTI()->name } != "BSLightingShaderProperty") {
+				return;
+			}
+			const auto* const texture = static_cast<const RE::BSLightingShaderMaterialBase*>(shader->material)->diffuseTexture.get();
+			if (texture && Models::SeeThrough(std::string{ texture->GetName() }, static_cast<std::uint8_t>(cut->alphaTestRef))) {
+				a_out.insert(shape);
+			}
+		} else if (auto* const node = a_object.IsNode()) {
+			for (const auto& child : node->GetChildren()) {
+				if (child) {
+					SeeThrough(a_out, *child);
+				}
+			}
+		}
 	}
 
 	void Measure(Box& a_box, const RE::NiTransform& a_root, RE::NiAVObject& a_object)

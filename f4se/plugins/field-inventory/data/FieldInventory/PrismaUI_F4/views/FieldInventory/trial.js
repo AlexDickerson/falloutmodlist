@@ -10,6 +10,13 @@ window.GameGun = (function () {
     glass.appendChild(el);
     return el;
   });
+  // The game's color grading changes its picture's background from place to place, so that never quite matches the
+  // glass. The hole's edges fade into it instead.
+  var fade = document.createElement("div"), clear = color.replace(/^rgb\((.*)\)$/, "rgba($1,");
+  fade.style.cssText = "position:absolute;display:none;background:" + [["right", "4.5%"], ["left", "4.5%"], ["bottom", "9%"], ["top", "9%"]].map(function (side) {
+    return "linear-gradient(to " + side[0] + "," + [[1, 0], [0.85, 0.25], [0.5, 0.5], [0.15, 0.75], [0, 1]].map(function (stop) { return clear + stop[0] + ") calc(" + side[1] + "*" + stop[1] + ")"; }).join(",") + ")";
+  }).join(",");
+  glass.appendChild(fade);
   var style = document.createElement("style");
   style.textContent = "body.gamegun .gunart>*,body.gamegun #spots{display:none}";
   document.head.appendChild(style);
@@ -18,15 +25,15 @@ window.GameGun = (function () {
     var gun = document.querySelector(".gunart"), hole = on && gun, all = glass.getBoundingClientRect();
     document.body.classList.toggle("gamegun", !!hole);
     glass.style.background = hole ? "transparent" : "";
-    pieces.forEach(function (el) { el.style.display = hole ? "block" : "none"; });
+    pieces.concat([fade]).forEach(function (el) { el.style.display = hole ? "block" : "none"; });
     if (!gun) return;
     if (gun.nextSibling !== marks) gun.after(marks);  // each drawing of the page makes a new .gunart
     marks.style.cssText = "position:absolute;left:" + gun.offsetLeft + "px;top:" + gun.offsetTop + "px;width:" + gun.offsetWidth + "px;height:" + gun.offsetHeight + "px;display:" + (hole ? "block" : "none");
     mark();
     var box = gun.getBoundingClientRect(), px = Math.round;
     var l = px(box.left - all.left), t = px(box.top - all.top), r = px(box.right - all.left), b = px(box.bottom - all.top), w = px(all.width), h = px(all.height);
-    [[0, 0, w, t], [0, t, l, b - t], [r, t, w - r, b - t], [0, b, w, h - b]].forEach(function (at, i) {
-      ["left", "top", "width", "height"].forEach(function (side, n) { pieces[i].style[side] = Math.max(at[n], 0) + "px"; });
+    [[0, 0, w, t], [0, t, l, b - t], [r, t, w - r, b - t], [0, b, w, h - b], [l, t, r - l, b - t]].forEach(function (at, i) {
+      ["left", "top", "width", "height"].forEach(function (side, n) { (pieces[i] || fade).style[side] = Math.max(at[n], 0) + "px"; });
     });
     var text = "box " + [box.left / innerWidth, box.top / innerHeight, box.width / innerWidth, box.height / innerHeight].map(function (n) { return n.toFixed(5); }).join(" ");
     if (window.gameGun && text !== told) { told = text; window.gameGun(text); }
