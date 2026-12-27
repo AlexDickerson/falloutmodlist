@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "game-slots"))
 from checks import CHECKS, ROOM, Wrong          # noqa: E402
-from game import NotNow, Slots, Trouble, read_changes         # noqa: E402
+from game import Cut, NotNow, Slots, Trouble, read_changes         # noqa: E402
 from picture_queue import hand_over             # noqa: E402
 from session import CantTell, Game              # noqa: E402
 
@@ -166,7 +166,7 @@ def claim_for(slots, board, who, what, wait):
         sleep(seconds)
     slots.sleep = until_nothing_is_left
     try:
-        return slots.claim(who, what, minutes=30, wait=wait)[0]
+        return slots.claim(who, what, minutes=30, wait=wait, steps=True)[0]
     finally:
         slots.sleep = sleep
 
@@ -180,13 +180,22 @@ def merged(old, new):
     return {**{k: proof[k] for k in ("notices_fault", "with_fault") if k in proof}, **min(old, new, key=lambda r: order.index(r["state"]))}
 
 
-def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game checks", wait=0, board=None):
+def purpose(chosen, full):
+    """What a run is for, in words that someone watching the test view understands."""
+    many = f"{len(chosen)} game check{'s' if len(chosen) != 1 else ''}"
+    if full:
+        return f"Full check of the mod list ({many})"
+    areas = list(dict.fromkeys(c.id.split("-")[0] for c in chosen if c.id not in ("util-load", "plugins"))) or ["whether the game loads"]
+    return f"{many}: {', '.join(areas[:3])}{f' and {len(areas) - 3} more' if len(areas) > 3 else ''}"
+
+
+def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game checks", wait=0, board=None, what=None):
     """Runs the checks in one copy of the game and returns {id: result}. Queues for that copy for up to `wait` minutes.
     With a shared board, it does its part of them, and returns None if nothing was left for it.
     When someone waits for the whole PC, it closes the game after the current check and queues again for the rest."""
     results, shared = {}, board is not None
     board = board or Board(chosen)
-    what = f"game checks: {', '.join(c.id for c in chosen)[:80]}"
+    what = what or purpose(chosen, False)
     everywhere = {c.id: c for c in chosen if c.id in EVERYWHERE}
     mine, first, builds, group = [], None, [], []      # mine: checks that this copy has taken from the board for later
 
@@ -218,7 +227,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
 
         def wanted():
             """Only asked after a group of checks, so that every game gets something done."""
-            return (board.left() or mine) and slots.pc_wanted()
+            return (board.left() or mine) and slots.pc_wanted(claim)
 
         try:
             board.playing(True)
@@ -256,6 +265,10 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 if by := wanted():
                     return by
             usable = not any(c.last or c.id in SPOILS or results[c.id]["state"] == "unknown" for c in chosen if c.id in results)
+        except Cut:                     # it took too long for the gap before an install, so what it was at has to run again
+            if rest := [c for c in group or [] if c.id not in results]:
+                mine.insert(0, rest)
+            return "The next install"
         except Trouble as error:        # the game closed or stopped answering, so the rest can't run
             text = traceback.format_exc(limit=2)
             say(f"stopped: {error}\n{text}")
@@ -269,7 +282,8 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             try:
                 if not (usable and hand_over(slots, claim, began, folder, say)):
                     try:
-                        slots.stop(claim, folder)
+                        with contextlib.suppress(Cut):
+                            slots.stop(claim, folder)
                     finally:
                         slots.release(claim)
             finally:
@@ -280,7 +294,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
 
     while True:
         try:
-            claim = claim_for(slots, board, who, what, wait) if shared and not mine else slots.claim(who, what, minutes=30, wait=wait)[0]
+            claim = claim_for(slots, board, who, what, wait) if shared and not mine else slots.claim(who, what, minutes=30, wait=wait, steps=True)[0]
         except NothingLeft:
             break
         except NotNow as error:
@@ -353,6 +367,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--slots", required=True, help="the game-slots folder with config.json and the shared state")
     ap.add_argument("--as", dest="who", required=True, help="the thread's title, for the claim")
+    ap.add_argument("--for", dest="what", help='what the run is for, shown in the test view, such as "Full check of the 6:24 PM install"')
     ap.add_argument("--round", help="the round's file, for its test kit")
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", help="names of checks, with commas")
@@ -382,6 +397,7 @@ def main(argv=None):
         ap.error(str(error))
     if not 1 <= a.copies <= slots.c["slots"]:
         ap.error(f"--copies can be 1 to {slots.c['slots']}")
+    what = a.what or purpose(chosen, not a.only and (not extra or a.full))
     times = slots.folder / "seconds.json"       # how long each check took the last time
     copies = min(a.copies, len(Board(chosen).groups))
     if copies > 1 and not a.copy:
@@ -392,7 +408,7 @@ def main(argv=None):
         board = Board(chosen, out / MARKS, a.copy, known_seconds(times)) if a.copy else None
         out = out / f"copy-{a.copy}" if a.copy else out
         say = (lambda text: print(f"[{a.copy}] {text}")) if a.copy else print
-        report = play(slots, chosen, kit, out, a.prove, say, who=a.who, wait=a.wait, board=board)
+        report = play(slots, chosen, kit, out, a.prove, say, who=a.who, wait=a.wait, board=board, what=what)
         if a.copy:
             if report:
                 out.mkdir(parents=True, exist_ok=True)

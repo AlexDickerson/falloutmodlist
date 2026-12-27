@@ -42,10 +42,10 @@ class FakeSlots:
             f.write(f"[00:00:00.000] [1] [{level}] {text}\n")
 
     def installed(self): return {"version": "abcd1234", "files": {}}
-    def claim(self, who, what, minutes, wait): return "c1", {}
+    def claim(self, who, what, minutes, wait, **_): return "c1", {}
     def start(self, claim, visit): return []
     def renew(self, claim, minutes): pass
-    def pc_wanted(self): return None
+    def pc_wanted(self, claim=None): return None
     def sleep(self, seconds): self.while_waiting()
     def while_waiting(self): pass
     def stop(self, claim, out): pass
@@ -348,9 +348,9 @@ def test_pictures_from_a_list_of_your_own(tmp_path, monkeypatch):
 
 def test_the_claim_says_who(fake):
     said = []
-    fake.claim = lambda who, what, minutes, wait: said.append((who, what)) or ("c1", {})
+    fake.claim = lambda who, what, minutes, wait, **_: said.append((who, what)) or ("c1", {})
     check.play(fake, [c for c in checks.CHECKS if c.id == "health-500"], [], fake.tmp / "out", False, say=lambda _: None, clock=lambda: 0, who="My thread")
-    assert said == [("My thread", "game checks: health-500")]
+    assert said == [("My thread", "1 game check: health")]
 
 
 @pytest.mark.parametrize("states, code", [
@@ -429,7 +429,7 @@ def test_a_check_that_changes_what_all_share_waits_until_no_other_copy_plays(fak
 def test_a_copy_that_waited_until_nothing_was_left_starts_no_game(fake, tmp_path):
     chosen = [a_check("one")]
     fake.start = None
-    fake.claim = lambda who, what, minutes, wait: check.Board(chosen, tmp_path).next() and fake.sleep(5)
+    fake.claim = lambda who, what, minutes, wait, **_: check.Board(chosen, tmp_path).next() and fake.sleep(5)
     assert on_board(fake, chosen, tmp_path, 1) is None
     fake.sleep(5)       # as before
 
@@ -471,7 +471,7 @@ def test_a_game_that_closes_in_the_middle(fake, tmp_path):
 def test_it_gives_the_pc_back_when_someone_waits_for_it(fake, tmp_path):
     builds, waiting, said = iter(["old", "new"]), iter(["The installer"]), []
     fake.installed = lambda: {"version": next(builds)}
-    fake.pc_wanted = lambda: next(waiting, None)
+    fake.pc_wanted = lambda claim=None: next(waiting, None)
     chosen = [a_check("util-load"), a_check("one", group="a"), a_check("two", group="a"), a_check("three")]
     report = check.play(fake, chosen, [], tmp_path / "out", False, say=said.append, clock=lambda: 0)
     assert {k: (r["state"], r["build"]) for k, r in report["results"].items()} == {k: ("passed", b) for k, b in
@@ -481,6 +481,20 @@ def test_it_gives_the_pc_back_when_someone_waits_for_it(fake, tmp_path):
     assert any("The installer waits" in line for line in said)
 
 
+def test_a_check_that_was_cut_for_an_install_runs_again(fake, tmp_path):
+    tries = []
+
+    def cut_once(game, kit):
+        tries.append(1)
+        if len(tries) == 1:
+            raise check.Cut("time was up")
+        return "fine"
+    chosen = [a_check("first"), checks.Check("long", cut_once, None), a_check("last")]
+    report = check.play(fake, chosen, [], tmp_path / "out", False, say=lambda _: None, clock=lambda: 0)
+    assert {k: r["state"] for k, r in report["results"].items()} == {"first": "passed", "long": "passed", "last": "passed"}
+    assert len(tries) == 2 and len(fake.released) == 2
+
+
 def test_what_ran_is_kept_if_the_pc_is_never_free_again(fake, tmp_path):
     claims = iter([("c1", {})])
 
@@ -488,14 +502,14 @@ def test_what_ran_is_kept_if_the_pc_is_never_free_again(fake, tmp_path):
         for c in claims:
             return c
         raise check.NotNow("the installer has the whole PC")
-    fake.claim, fake.pc_wanted = claim, lambda: "The installer"
+    fake.claim, fake.pc_wanted = claim, lambda claim=None: "The installer"
     report = check.play(fake, [a_check("one"), a_check("two")], [], tmp_path / "out", False, say=lambda _: None, clock=lambda: 0)
     assert list(report["results"]) == ["one"]
 
 
 def test_checks_that_need_to_be_alone_give_way_too(fake, tmp_path):
     waiting = iter(["The installer"])
-    fake.pc_wanted = lambda: next(waiting, None)
+    fake.pc_wanted = lambda claim=None: next(waiting, None)
     report = on_board(fake, [a_check("alone", alone=True), a_check("after", last=True)], tmp_path, 1)
     assert list(report["results"]) == ["alone", "after"] and len(fake.released) == 2
 
@@ -514,3 +528,11 @@ def test_tells_the_view_what_a_claim_is_doing(tmp_path):
     slots.folder = tmp_path / "logs.txt"
     slots.folder.write_text("not a folder")
     check.tell(slots, "c1", "", {}, 5, False, "abcd1234")      # a check goes on without it
+
+
+def test_purpose_is_readable():
+    ids = [c.id for c in check.CHECKS]
+    named = lambda *names: [c for c in check.CHECKS if c.id in names]
+    assert check.purpose(check.CHECKS, True) == f"Full check of the mod list ({len(ids)} game checks)"
+    assert check.purpose(named("util-load", "plugins"), False) == "2 game checks: whether the game loads"
+    assert check.purpose(named("util-load", "health-500"), False) == "2 game checks: health"

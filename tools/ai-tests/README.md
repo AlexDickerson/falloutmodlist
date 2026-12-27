@@ -46,7 +46,7 @@ python fast.py --slots "<shared slot folder>" --as "<thread title>" --for "0.8.1
 python report.py results\0.8.19-fast
 ```
 
-Each copy, three at most, then plays at about 6 times real time, without drawing the world, with the lowest graphics (`fast.json`) and without PrismaUI. Every frame counts as exactly 1/60 s, so the AI takes the same steps as at 60 fps; [the plugin](../../f4se/plugins/ai-tests) says how. Nothing is installed for it: the copies get [a list of their own](../game-slots). It needs AITestRunner 0.5.2; until that is installed, give its folder with `--runner`. `--list changes.json` plays an unfinished build: your own changes to the mod list, in the format of `game.py claim --list`, are added to these.
+Each copy, three at most, then plays at about 6 times real time, without drawing the world, with the lowest graphics (`fast.json`) and without PrismaUI. Every frame counts as exactly 1/60 s, so the AI takes the same steps as at 60 fps; [the plugin](../../f4se/plugins/ai-tests) says how. Nothing is installed for it: the copies get [a list of their own](../game-slots). It needs AITestRunner 0.5.2; until that is installed, give its folder with `--runner`. `--list changes.json` plays an unfinished build: your own changes to the mod list, in the format of `game.py claim --list`, are added to these. `--within 10` promises that the session is over in 10 minutes, so it may [fill the gap before an install](../game-slots).
 
 - Checked against normal speed: `hole-up` (168 fast fights, 12 normal ones), `vanish` (12 and 9) and `shout`. Compare any other scenario with `--normal` before you trust its fast result.
 - Compare two builds at the same speed, not one fast and one normal.

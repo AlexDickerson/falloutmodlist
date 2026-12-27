@@ -94,3 +94,41 @@ bool Fixes::SilentPlayer()
 
 	return path.InPlaceOfCall(find) && seconds.CallFrom(time, STORE);
 }
+
+// For a lighting material with wet screen space reflections on, the game sets a flag at +D5h. Only environment map materials
+// are that large, so for any other it writes past the material's end, into whatever lies next to it. This asks the material
+// for its type first, as ApplyMaterialData does (ID 108626 +E3). The write itself has to stay: ID 631265 relies on it.
+bool Fixes::WetMaterialCrash()
+{
+	// rbx and rdi are the game's, and both survive. The type is asked for through the material's table, so the other registers
+	// that a call may change are saved around it.
+	Patch::Code check;
+	check << Patch::Bytes{ 0x80, 0x7B, 0x54, 0x01 }                            // cmp byte [rbx+54h], 1
+		  << Patch::Bytes{ 0x75, 0x5C }                                        // jne to ret
+		  << Patch::Bytes{ 0x52, 0x41, 0x50, 0x41, 0x51, 0x41, 0x52, 0x41, 0x53 }  // push rdx, r8, r9, r10, r11
+		  << Patch::Bytes{ 0x48, 0x83, 0xEC, 0x60 }                            // sub rsp, 60h
+		  << Patch::Bytes{ 0x0F, 0x29, 0x54, 0x24, 0x20 }                      // movaps [rsp+20h], xmm2
+		  << Patch::Bytes{ 0x0F, 0x29, 0x5C, 0x24, 0x30 }                      // movaps [rsp+30h], xmm3
+		  << Patch::Bytes{ 0x0F, 0x29, 0x64, 0x24, 0x40 }                      // movaps [rsp+40h], xmm4
+		  << Patch::Bytes{ 0x0F, 0x29, 0x6C, 0x24, 0x50 }                      // movaps [rsp+50h], xmm5
+		  << Patch::Bytes{ 0x48, 0x8B, 0x4F, 0x58 }                            // mov rcx, [rdi+58h]
+		  << Patch::Bytes{ 0x48, 0x8B, 0x01 }                                  // mov rax, [rcx]
+		  << Patch::Bytes{ 0xFF, 0x50, 0x28 }                                  // call [rax+28h], GetType
+		  << Patch::Bytes{ 0x83, 0xF8, 0x01 }                                  // cmp eax, 1, an environment map
+		  << Patch::Bytes{ 0x75, 0x0B }                                        // jne over the write
+		  << Patch::Bytes{ 0x48, 0x8B, 0x47, 0x58 }                            // mov rax, [rdi+58h]
+		  << Patch::Bytes{ 0xC6, 0x80, 0xD5, 0x00, 0x00, 0x00, 0x01 }          // mov byte [rax+D5h], 1
+		  << Patch::Bytes{ 0x0F, 0x28, 0x54, 0x24, 0x20 }                      // movaps xmm2, [rsp+20h]
+		  << Patch::Bytes{ 0x0F, 0x28, 0x5C, 0x24, 0x30 }                      // movaps xmm3, [rsp+30h]
+		  << Patch::Bytes{ 0x0F, 0x28, 0x64, 0x24, 0x40 }                      // movaps xmm4, [rsp+40h]
+		  << Patch::Bytes{ 0x0F, 0x28, 0x6C, 0x24, 0x50 }                      // movaps xmm5, [rsp+50h]
+		  << Patch::Bytes{ 0x48, 0x83, 0xC4, 0x60 }                            // add rsp, 60h
+		  << Patch::Bytes{ 0x41, 0x5B, 0x41, 0x5A, 0x41, 0x59, 0x41, 0x58, 0x5A }  // pop r11, r10, r9, r8, rdx
+		  << Patch::Bytes{ 0xC3 };                                             // ret
+
+	return check.CallFrom(At(559354, 0x435),
+		{ 0x80, 0x7B, 0x54, 0x01,                                              // cmp byte [rbx+54h], 1
+			0x75, 0x0B,                                                        // jne past the write
+			0x48, 0x8B, 0x47, 0x58,                                            // mov rax, [rdi+58h]
+			0xC6, 0x80, 0xD5, 0x00, 0x00, 0x00, 0x01 });                       // mov byte [rax+D5h], 1
+}
