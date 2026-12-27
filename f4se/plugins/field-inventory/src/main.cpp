@@ -6,6 +6,7 @@
 #include "Items.h"
 #include "Jpeg.h"
 #include "Json.h"
+#include "Notes.h"
 #include "Models.h"
 #include "PipboyData.h"
 #include "Slots.h"
@@ -978,6 +979,14 @@ namespace
 			add("workshops", manager->workshopData);
 		} else if (tab == "statistics") {
 			add("statistics", manager->logData);
+		} else if (tab == "notes") {
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			if (!player) {
+				return;
+			}
+			const auto notes = Notes::List(*player);
+			KeepSample("notes", notes);
+			data += std::format(",\"notes\":{}", notes);
 		} else if (tab == "radio") {
 			add("radio", manager->radioData);
 		} else if (tab == "map") {
@@ -1026,6 +1035,16 @@ namespace
 		static const REL::Relocation<func_t> func{ REL::ID(306798) };
 		func(quest[0], quest[1], quest[2]);
 		REX::INFO("quest {:08X} followed or not", quest[0]);
+	}
+
+	// A holotape's form ID: play it, or stop it.
+	void OnHolotape(const char* a_text, void*)
+	{
+		const auto                   player = RE::PlayerCharacter::GetSingleton();
+		std::array<std::uint32_t, 1> id;
+		if (open && player && a_text && ParseNumbers(a_text, id)) {
+			Notes::Toggle(*player, id[0]);
+		}
 	}
 
 	// The frequency in hundredths. Runs the phone app's command, which switches the station on, or the radio off.
@@ -1295,6 +1314,7 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameCodexLook", OnCodexLook, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameQuest", OnQuest, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRadio", OnRadio, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameHolotape", OnHolotape, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMapPicture", OnMapPicture, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameArt", OnArt, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameGhost", OnGhost, nullptr);

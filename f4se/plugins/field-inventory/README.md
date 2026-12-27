@@ -37,6 +37,10 @@ Opening a container, a companion's things, a pocket or a vendor shows this page 
 
 ## Weapon workbench
 
+## Notes and holotapes
+
+DATA > Notes lists the holotapes and paper notes the player carries (`src/Notes.cpp`). A note shows the game's own text. A recording or scene plays and stops with **E**, through the same calls the Pip-Boy makes. Games and terminal holotapes need the Pip-Boy's screen, and the page says so.
+
 ## Workbenches and crafting stations
 
 The weapon bench shows the gun large, with its parts listed beside it, its numbers below and, while choosing a mod, what that mod needs. A click on a row or on the part of the gun swaps the list for that slot's mods, and the part under the mouse glows in the HUD color (a copy of its model with that glow, `Parts::Glow`). PrismaUI draws the gun over the page, so where each part shows is worked out from the model files (`Framed` and `OnScreen` in `src/Parts.h`, after PrismaUI's camera). PrismaUI loads the gun as a whole, so while a changed one loads the old one stays at its size.

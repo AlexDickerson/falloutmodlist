@@ -199,3 +199,10 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-shadow:inherit;bac
 .pouch .n{right:auto;left:.6rem;text-align:left}
 .wear{padding:.2rem .7rem;font-size:1.15rem;color:var(--dim)}.wear.on{color:rgb(var(--g));background:rgba(var(--g),.17)}
 .rigged .from{margin:0 .7rem .5rem}
+/* Notes and holotapes */
+.notetext{white-space:pre-wrap;font-size:1.35rem;line-height:1.7;padding:0 .7rem}
+.tapeonly{margin-top:8rem;text-align:center;font-size:1.35rem}
+.tapewave{margin-top:6rem;display:flex;gap:.3rem;align-items:center;justify-content:center;height:10rem}
+.tapewave i{width:.35rem;background:rgb(var(--g));opacity:.3}
+.tapewave.on i{opacity:1;animation:tape .8s ease-in-out infinite alternate}
+@keyframes tape{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
