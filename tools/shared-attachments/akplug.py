@@ -1,4 +1,5 @@
 """IronManSharedAK.esp: the records of the parts shared between the AK pattern guns. Run aks.py first (models), then this."""
+import gone
 import os,sys
 if os.environ.get('PYTHONHASHSEED')!='0': os.environ['PYTHONHASHSEED']='0';os.execv(sys.executable,[sys.executable]+sys.argv)
 from aksheet import *
@@ -40,6 +41,7 @@ def pre(own,kind):
     m=re.match(PRE,O[own]['full']); p=m.group(0) if m else ''
     return {'[Muzzle] ':'[Suppressor] ' }.get(p,p) if kind=='Supp' and own[0]=='zenit.esp' else p
 def add(g,kind,own,dk,model,title,pl):
+    if gone.skip(dk,own): return
     na=[k for k in FIT[AK[g]] if k in C and O[k]['ap']==O[own]['ap']]; assert not any(pid(q[1])==28 for q in pl)
     tag='%s_%s_%s'%(re.sub(r'\W','',g+W[AK[g]]['full']).lower(),kind,re.sub(r'\W+','',title)); me=(ME,nid('OMOD '+tag)); assert me not in OUT['OMOD'],tag; full=pre(own,kind)+title
     OUT['OMOD'][me]=fp.omodf(own,pl,model,full,'IronMan_AK_'+tag,kind in('Supp','Brake'),None if kind in('Stock','PGrip') else dk)

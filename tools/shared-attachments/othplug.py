@@ -1,4 +1,5 @@
 """IronManSharedOthers.esp: the records of the parts shared with the guns outside the AR, pistol and AK sets. Run oth.py first (models), then this."""
+import gone
 import os,sys
 if os.environ.get('PYTHONHASHSEED')!='0': os.environ['PYTHONHASHSEED']='0';os.execv(sys.executable,[sys.executable]+sys.argv)
 from oth import *
@@ -46,6 +47,7 @@ def recipe(ks,me,edid):
     raise Exception(edid)
 PASS=set()
 def add(g,kind,own,dk,model,title,pl,slots=False):
+    if gone.skip(dk,hosts=[GUN[g]]): return
     na=[k for k in FIT[GUN[g]] if k in C and O[k]['ap']==O[own]['ap']]; assert not any(pid(q[1])==28 for q in pl)
     tag='%s_%s_%s'%(g.lower(),kind,re.sub(r'\W+','',title)); me=(ME,nid('OMOD '+tag)); assert me not in OUT['OMOD'],tag; full=pre(g,own)+title
     OUT['OMOD'][me]=fp.omodf(own,pl,model,full,'IronMan_Others_'+tag,slots,dk)

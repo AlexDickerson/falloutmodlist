@@ -1,4 +1,5 @@
 """IronManSharedFurniture.esp: the records for the shared stocks, grips, rail devices and handguards."""
+import gone
 import os,sys
 if os.environ.get('PYTHONHASHSEED')!='0': os.environ['PYTHONHASHSEED']='0';os.execv(sys.executable,[sys.executable]+sys.argv)
 
@@ -67,7 +68,7 @@ costs=lambda k: 'FVPA' in first(db['COBJ'][sp.CO[k]][-1][2]) and len(first(db['C
 def natives(h,apn): return [k for k in {k for w in reps(h) for k in FIT[w]} if k in C and O[k]['apn']==apn]
 def add(h,kind,own,donor,model,pl,title,same,slots=False):
     apn=O[own]['apn']; na=natives(h,apn); assert na,(h,apn)
-    if donor[0]==h: return
+    if donor[0]==h or gone.skip(donor,own): return
     if same and any(re.search(same,re.sub(r'^\[[^\]]*\] ','',O[k]['full'])) for k in na): SKIPPED.append((h,kind,title)); return
     pre=sp.prefix(sorted(na)); tag='%s_%s_%s'%(re.sub(r'\W','',h.replace('.esp','')).lower(),kind,re.sub(r'\W+','',title)); me=(ME,nid('OMOD '+tag)); assert me not in OUT['OMOD'],tag
     OUT['OMOD'][me]=omodf(own,pl,model,pre+title,'IronMan_Furniture_'+tag,slots,None if kind in('Stock','PGrip','Guard') else donor); OUT['COBJ'][(ME,nid('COBJ '+tag))]=cobj(sp.CO[next((k for k in [donor,own,*sorted(na)] if costs(k)),own)],me,'IronMan_co_Furniture_'+tag); LIST.append((h,kind,me[1],pre+title,model,own,donor))

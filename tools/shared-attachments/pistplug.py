@@ -1,5 +1,6 @@
 """IronManSharedPistols.esp: the records of the sights, muzzle devices, lights and lasers shared between the pistols.
 Run pist.py first (models), then this."""
+import gone
 import os,sys
 if os.environ.get('PYTHONHASHSEED')!='0': os.environ['PYTHONHASHSEED']='0';os.execv(sys.executable,[sys.executable]+sys.argv)
 from pistaim import *
@@ -45,7 +46,7 @@ def build():
             o=o[0]; ap=O[o]['ap']; na=natives(h,ap)
             for i,((dh,dk,model,same,cal),sr) in enumerate(zip(DON[kind],SRC[kind])):
                 t=TT.get(sr) or fp.CLEAN(O[dk]['full'])
-                if dh==h or (cal==9 and H[h]['cal']==45): continue
+                if dh==h or (cal==9 and H[h]['cal']==45) or gone.skip(dk,o): continue
                 if any(re.search(same,re.sub(r'^\[[^\]]*\] ','',O[k]['full'])) for k in na): SKIP.append((h,t)); continue
                 if kind=='Sight':
                     pl=list(props(o))+[q for q in fp.mix(dk,o) if not fp.form(q) and pid(q[1]) not in {pid(x[1]) for x in props(o)}]+[fl(70+j,2,round(AIM[h,i][j],3)) for j in range(3) if abs(AIM[h,i][j])>=.0005]

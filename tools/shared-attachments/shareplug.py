@@ -1,6 +1,8 @@
 import os,sys
 if os.environ.get('PYTHONHASHSEED')!='0': os.environ['PYTHONHASHSEED']='0';os.execv(sys.executable,[sys.executable]+sys.argv)
 from recs import *
+import gone
+
 import json
 NAME='IronManSharedParts.esp'; ME=NAME.lower(); OUTDIR='/tmp/mod/'
 IDS={k:v for k,v in json.load(open('shared-ids.json')).items()} if os.path.exists('shared-ids.json') else {}
@@ -52,6 +54,7 @@ def ap_of(g,name): return next(O[k]['ap'] for w in reps(g) for k in FIT[w] if O[
 def ma_of(g,ap): return Counter(O[k]['mk'][0] for w in reps(g) for k in FIT[w] if O[k]['ap']==ap and O[k]['mk']).most_common(1)[0][0]
 def native_names(g,ap): return [O[k]['full'] for w in reps(g) for k in FIT[w] if O[k]['ap']==ap and k in C]
 def add(g,slot,kind,k,m,pl,rx=None,own=False,ma=None):
+    if gone.skip(k,hosts=[w for w in gone._offs().W if w[0]==g]): return
     ap=ap_of(g,slot); na=native_names(g,ap)
     if k[0]==g: return
     if rx and any(re.search(rx,re.sub(r'^\[[^\]]*\] ','',n)) for n in na): ROW.append((g,slot,kind,O[k]['full'],'already has it')); return
@@ -98,7 +101,7 @@ def magazines():
         m=MAGNEW[g,n,dk]; cap=[q for q in props(dk) if pid(q[1])==12]; assert len(cap)==1
         add(g,O[k]['apn'],'mag',dk,m,[q for q in props(k) if pid(q[1])!=12]+cap,ma=O[k]['mk'][0])
     # the plain muzzle of the MWR M4A1 has no recipe, so a shared one couldn't come off again
-    OUT['COBJ'][(ME,nid('COBJ mwr_m4a1 plain muzzle'))]=cobj(('mwiim4.esp',50),('mwr_m4a1.esp',153),'IronMan_co_Shared_mwr_m4a1_PlainMuzzle')
+    if 'mwr_m4a1.esp' not in gone.WHOLE: OUT['COBJ'][(ME,nid('COBJ mwr_m4a1 plain muzzle'))]=cobj(('mwiim4.esp',50),('mwr_m4a1.esp',153),'IronMan_co_Shared_mwr_m4a1_PlainMuzzle')
 MAGNEW={}
 def magmodels():
     for g,n,k,dk,dm in magswap.todo():
@@ -108,6 +111,7 @@ M16=('wzxm4.esp',510); LOWER={}
 def m16parts():
     """the M16's own optics move down with the rail, by the same amount in the eye's space, so their picture stays. The Ironsights get the
     carry handle. Everything else is the winning record"""
+    if M16[0] in gone.WHOLE: return
     import flat
     ws=[k for k in db['OMOD'] if k[0]=='wzxm4.esp' and O[k]['apn']=='ap_M16_WZXM4_Scope' and O[k]['model']]
     if not LOWER: s=stand(M16,hostbuild(M16,'ap_M16_WZXM4_Scope'),'sighted'); LOWER['v']=s[0]@np.array([0,0,flat.UP-flat.OLD])
