@@ -1,6 +1,7 @@
 #include "Journey.h"
 #include "Notes.h"
 #include "SaveFile.h"
+#include "Scene.h"
 
 #include <cstdio>
 #include <sstream>
@@ -175,6 +176,66 @@ namespace
 		std::filesystem::remove_all(file.parent_path());
 		Check(!Notes::Read(file), "no note");
 	}
+
+	void Scenes()
+	{
+		using Scene::Acts;
+		using SceneDo = Scene::Do;
+		constexpr Scene::Stage eggs{ 1, 400 }, queen{ 2, 301 }, dead{ 2, 400 };
+		const Scene::Rules     rules{ .done = dead, .doneDelay = 8, .help = { { eggs, queen, 20 } }, .edge = { 100, 100, 50, 10 } };
+		const Scene::Seen      in{ 110, 110 }, out{ 200, 100 };
+
+		Scene::Watcher w;
+		Check(w.Tick(1, out).empty(), "nothing before the start");
+		w.Start(rules);
+		Check(w.Tick(100, in).empty(), "no help before the first stage");
+		w.Reached(eggs);
+		Check(w.Tick(19, in).empty(), "gives the quest its time");
+		Check(w.Tick(1, in) == Acts{ { SceneDo::SetStage, queen } }, "then helps");
+		Check(w.Tick(30, in).empty(), "once");
+		w.Reached(dead);
+		Check(w.Tick(7, in).empty(), "a moment to look at the end");
+		w.Reached(dead);
+		Check(w.Tick(1, in) == Acts{ { SceneDo::Finish } } && !w.Running(), "finished, and counted from the first time");
+		Check(w.Tick(1, in).empty(), "and only once");
+
+		w.Start(rules);
+		w.Reached(eggs);
+		w.Tick(5, in);
+		w.Reached(queen);
+		Check(w.Tick(30, in).empty(), "no help for a quest that got there by itself");
+
+		Check(w.Tick(1, out) == Acts{ { SceneDo::Warn } }, "warns at the edge");
+		Check(w.Tick(1, out).empty(), "not every second");
+		Check(w.Tick(1, in).empty() && w.Tick(9, out) == Acts{ { SceneDo::Warn } }, "coming back starts it over");
+		Check(w.Tick(1, out) == Acts{ { SceneDo::Leave } }, "staying out ends the memory");
+
+		w.Start(rules);
+		Check(w.Tick(60, { 900, 900, true }).empty(), "no edge indoors");
+		Check(w.Tick(1, { 110, 110, false, true }).empty(), "a moment to die");
+		Check(w.Tick(1, { 110, 110, false, true }) == Acts{ { SceneDo::Leave } }, "death leaves the memory");
+		w.Start(rules);
+		w.Reached(dead);
+		Check(w.Tick(1, { 110, 110, false, true }) == Acts{ { SceneDo::Finish } }, "but not after the last blow");
+
+		w.Start({ .help = { { std::nullopt, eggs, 5 } } });
+		Check(w.Tick(4, out).empty() && w.Tick(1, out) == Acts{ { SceneDo::SetStage, eggs } }, "a stage after the arrival, and no edge");
+	}
+
+	void Texts()
+	{
+		const auto form = [](std::string_view a_plugin, std::uint32_t a_number) { return a_plugin == "Fallout4.esm" ? a_number : 0; };
+		const auto stage = Scene::ReadStage(" Fallout4.esm | 03A457|400 ", form);
+		Check(stage && *stage == Scene::Stage{ 0x3A457, 400 }, "reads a stage");
+		Check(!Scene::ReadStage("Fallout4.esm|03A457", form) && !Scene::ReadStage("Other.esm|03A457|400", form) &&
+				  !Scene::ReadStage("Fallout4.esm|03A457|4x", form) && !Scene::ReadStage("", form),
+			"but no half ones");
+		const auto help = Scene::ReadHelp("Fallout4.esm|0AE9A7|400, Fallout4.esm|03A457|301, 20", form);
+		Check(help && help->after && help->after->quest == 0xAE9A7 && help->set.stage == 301 && help->seconds == 20, "reads a help");
+		const auto start = Scene::ReadHelp(", Fallout4.esm|03A457|170, 5", form);
+		Check(start && !start->after && start->set.stage == 170, "one after the arrival");
+		Check(!Scene::ReadHelp("nonsense, Fallout4.esm|03A457|170, 5", form), "and refuses a typing error");
+	}
 }
 
 int main()
@@ -183,5 +244,7 @@ int main()
 	Troubles();
 	OtherWaysOut();
 	Files();
+	Scenes();
+	Texts();
 	return failures;
 }

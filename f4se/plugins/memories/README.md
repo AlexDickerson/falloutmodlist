@@ -2,7 +2,7 @@
 
 Plays a prepared save as a memory: the player is Nate or Nora for a while, with that save's gear, place and quests, and then goes back to their own game as if nothing had happened, apart from a reward.
 
-This is the round trip only. There is no memory in it yet, and nothing in the game starts one.
+Nothing in the game starts a memory yet, only a script or the console.
 
 ## What happens
 
@@ -21,13 +21,30 @@ Loading undoes only what is in a save. Scenes must not change game settings with
 Put these into `Data/F4SE/Plugins/IronManMemories`:
 
 - `castle.fos` and `castle.f4se`: a save made with this mod list, with a name of letters, digits, `-` and `_`. Make a new one for every release.
-- `castle.ini`, if it has a reward:
+- `castle.ini`, where every part can be left out. A save for Nate and one for Nora each need a copy, such as `castle-nate.ini`:
 
 ```ini
 [Reward]
 sItem=Fallout4.esm|00000F
 iCount=100
+
+[Scene]
+; The memory is finished 8 seconds after this quest stage: plugin, quest, stage.
+sDone=Fallout4.esm|03A457|400
+fDoneDelay=8
+; 20 seconds after the first stage, set the second if the quest hasn't got there by itself.
+; An empty first stage counts from the arrival. More of them: sHelp2, sHelp3 and so on, without a gap.
+sHelp1=Fallout4.esm|0AE9A7|400, Fallout4.esm|03A457|301, 20
+
+[Edge]
+; Outdoors, a player who stays outside this circle for 10 seconds has left the memory.
+fX=0
+fY=0
+fRadius=12000
+fSeconds=10
 ```
+
+Without `sDone`, a script has to call `Finish()`. Dying counts as leaving, except after the last stage.
 
 Put the gun away before you remove items for such a save, or an empty gun stays in hand and is saved too.
 
@@ -37,11 +54,14 @@ For tests, the folder `Documents/My Games/Fallout4/F4SE/IronManMemories/prepared
 
 ## Tested in the game
 
-On 2026-12-27 in a copy with this plugin added: in and back in 6 to 7 seconds each, the reward once, no saving inside, no reward after leaving or loading another save, and a save with a missing plugin refused. Not tested: a real death, a crash inside, a memory with quests.
+On 2026-12-27 in a copy with this plugin added: in and back in 6 to 7 seconds each, the reward once, no saving inside, no reward after leaving or loading another save, and a save with a missing plugin refused. Not tested: a crash inside.
+
+The Castle fight (`castle.ini`, save made by `tools/game-checks/extra/memory_castle.py`), same day: the attack runs from the walk up to the Queen's death, and the plugin brings the player home with the reward. Dying or walking away gives none. The check killed the mirelurks in the courtyard and finally the Queen by command, so how hard the fight is stays open. Making the save can fail: the Minutemen's walk to their places stalled once in three tries. Then run it again.
 
 ## Files
 
 - `src/Journey.h`: the order of the steps and every way they can go wrong. Tested without the game.
+- `src/Scene.h`: when a memory is over, help for a stuck quest, and the edge. Tested without the game.
 - `src/SaveFile.h`: reads the plugin list of a save. The layout comes from public descriptions of the format.
 - `src/Notes.h`: the notes.
 - `src/main.cpp`: the game's side. It saves and loads with the console's commands.
