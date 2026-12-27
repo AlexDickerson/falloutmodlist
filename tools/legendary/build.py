@@ -176,7 +176,9 @@ def main():
     ap.add_argument("--held", default="", help="plugins whose guns are changed in their own build, comma separated")
     a = ap.parse_args()
     load = P.Load(a.snapshot, a.data, a.extra)
-    load.plugins = [p for p in load.plugins if p.name != ME.lower()]
+    # Gun names are rebuilt from this plugin and load after it: reading them would drop a record they already got from us,
+    # and their next rebuild would bring the forced inspect view back.
+    load.plugins = [p for p in load.plugins if p.name != ME.lower() and not p.name.startswith("ironmangunnames")]
     load.rank = {p.name: i for i, p in enumerate(load.plugins)}
     won = load.winners({"OMOD", "GLOB", "LVLN", "LVLI", "NPC_", "WEAP", "KYWD", "ENCH", "SPEL", "GMST"})
     names = {k: r.edid for k, r in won.items() if r.sig in ("KYWD", "ENCH", "SPEL", "OMOD")}
