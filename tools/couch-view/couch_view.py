@@ -4,16 +4,19 @@ python couch_view.py --slots <the slot tool's folder> [--data <folder for the ke
 python couch_view.py --data <folder> --url        prints the links
 
 It only reads. Pictures are taken while a browser asks for them, and only of windows of Fallout4.exe.
-No file is ever served from disk. Windows only, standard library only.
+No file is ever served from disk. Windows only, standard library only, plus couch_capture.exe next to
+this file (built from couch_capture.cpp), which takes the pictures.
 """
 import argparse
 import ctypes
 import hashlib
 import hmac
+import itertools
 import json
 import os
 import secrets
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -26,8 +29,11 @@ from urllib.parse import parse_qs, urlsplit
 PORT = 8765
 RULE = "Fallout couch view"         # the firewall rule, and the scheduled task
 GAME = "fallout4.exe"
-FRESH = 0.9                         # seconds a picture is reused, so more viewers don't mean more captures
+FPS = 15                            # pictures a second of each copy that is being looked at
+QUALITY = 70                        # of the JPEGs
 SMALL = 960                         # width of the pictures in the grid
+IDLE = 3.0                          # seconds without a request after which a copy's capture ends
+HELPER = "couch_capture.exe"
 
 
 # ---------------------------------------------------------------- the key
@@ -85,35 +91,12 @@ class Entry(ctypes.Structure):
                 ("flags", wintypes.DWORD), ("name", wintypes.WCHAR * 260)]
 
 
-class Header(ctypes.Structure):
-    _fields_ = [("size", wintypes.DWORD), ("width", wintypes.LONG), ("height", wintypes.LONG), ("planes", wintypes.WORD),
-                ("bits", wintypes.WORD), ("compression", wintypes.DWORD), ("image", wintypes.DWORD), ("xppm", wintypes.LONG),
-                ("yppm", wintypes.LONG), ("used", wintypes.DWORD), ("important", wintypes.DWORD)]
-
-
-class GUID(ctypes.Structure):
-    _fields_ = [("a", wintypes.DWORD), ("b", wintypes.WORD), ("c", wintypes.WORD), ("d", ctypes.c_ubyte * 8)]
-
-
-class Parameter(ctypes.Structure):
-    _fields_ = [("guid", GUID), ("count", wintypes.ULONG), ("type", wintypes.ULONG), ("value", ctypes.c_void_p)]
-
-
-class Parameters(ctypes.Structure):
-    _fields_ = [("count", ctypes.c_uint), ("parameter", Parameter * 1)]
-
-
-class Startup(ctypes.Structure):
-    _fields_ = [("version", ctypes.c_uint32), ("callback", ctypes.c_void_p), ("thread", wintypes.BOOL), ("codecs", wintypes.BOOL)]
-
-
 class Windows:
     """The running copies and their pictures."""
 
     def __init__(self):
         H, P, B = wintypes.HANDLE, ctypes.c_void_p, wintypes.BOOL
         self.kernel, self.user = ctypes.WinDLL("kernel32"), ctypes.WinDLL("user32")
-        self.gdi, self.plus, self.ole = ctypes.WinDLL("gdi32"), ctypes.WinDLL("gdiplus"), ctypes.WinDLL("ole32")
 
         def declare(dll, name, result, *args):
             f = getattr(dll, name)
@@ -129,36 +112,11 @@ class Windows:
         declare(self.user, "EnumWindows", B, self.callback, wintypes.LPARAM)
         declare(self.user, "GetWindowThreadProcessId", wintypes.DWORD, H, ctypes.POINTER(wintypes.DWORD))
         declare(self.user, "IsWindowVisible", B, H)
-        declare(self.user, "IsIconic", B, H)
-        declare(self.user, "IsHungAppWindow", B, H)
         declare(self.user, "GetWindowRect", B, H, ctypes.POINTER(wintypes.RECT))
-        declare(self.user, "PrintWindow", B, H, H, wintypes.UINT)
-        declare(self.gdi, "CreateCompatibleDC", H, H)
-        declare(self.gdi, "CreateDIBSection", H, H, P, wintypes.UINT, ctypes.POINTER(P), H, wintypes.DWORD)
-        declare(self.gdi, "SelectObject", H, H, H)
-        declare(self.gdi, "DeleteObject", B, H)
-        declare(self.gdi, "DeleteDC", B, H)
-        declare(self.gdi, "SetStretchBltMode", ctypes.c_int, H, ctypes.c_int)
-        declare(self.gdi, "StretchBlt", B, H, *[ctypes.c_int] * 4, H, *[ctypes.c_int] * 4, wintypes.DWORD)
-        declare(self.plus, "GdiplusStartup", ctypes.c_int, ctypes.POINTER(ctypes.c_size_t), ctypes.POINTER(Startup), P)
-        declare(self.plus, "GdipCreateBitmapFromHBITMAP", ctypes.c_int, H, H, ctypes.POINTER(P))
-        declare(self.plus, "GdipSaveImageToStream", ctypes.c_int, P, P, ctypes.POINTER(GUID), ctypes.POINTER(Parameters))
-        declare(self.plus, "GdipDisposeImage", ctypes.c_int, P)
-        declare(self.ole, "CreateStreamOnHGlobal", ctypes.c_long, H, B, ctypes.POINTER(P))
-        declare(self.ole, "GetHGlobalFromStream", ctypes.c_long, P, ctypes.POINTER(H))
-        declare(self.ole, "CLSIDFromString", ctypes.c_long, wintypes.LPCWSTR, ctypes.POINTER(GUID))
-        declare(self.kernel, "GlobalLock", P, H)
-        declare(self.kernel, "GlobalUnlock", B, H)
 
         # Real pixels on a scaled screen.
         declare(self.user, "SetProcessDpiAwarenessContext", B, H)
         self.user.SetProcessDpiAwarenessContext(H(-4))
-        token = ctypes.c_size_t()
-        if self.plus.GdiplusStartup(ctypes.byref(token), ctypes.byref(Startup(1)), None):
-            raise OSError("GDI+ did not start")
-        self.jpeg, self.quality = GUID(), GUID()
-        self.ole.CLSIDFromString("{557CF401-1A04-11D3-9A73-0000F81EF32E}", ctypes.byref(self.jpeg))
-        self.ole.CLSIDFromString("{1D5BE4B5-FA4A-452D-9CDD-5DB35105E7EB}", ctypes.byref(self.quality))
 
     def started(self, pid):
         """The same number that the slot tool keeps with a pid."""
@@ -212,104 +170,118 @@ class Windows:
     def copies(self):
         return [(pid, self.started(pid)) for pid in self.windows()]
 
-    def bitmap(self, width, height):
-        header = Header(ctypes.sizeof(Header), width, -height, 1, 32)
-        bits = ctypes.c_void_p()
-        dc = self.gdi.CreateCompatibleDC(None)
-        image = self.gdi.CreateDIBSection(dc, ctypes.byref(header), 0, ctypes.byref(bits), None, 0)
-        if not dc or not image:
-            self.gdi.DeleteDC(dc)
-            raise OSError("no memory for a picture")
-        return dc, image, self.gdi.SelectObject(dc, image)
-
-    def free(self, dc, image, before):
-        self.gdi.SelectObject(dc, before)
-        self.gdi.DeleteObject(image)
-        self.gdi.DeleteDC(dc)
-
-    def picture(self, pid, limit=0):
-        """A JPEG of the copy's window, at most `limit` wide (0: full size). None if there is none to take."""
+    def source(self, pid, limit):
+        """(pictures, stop) of the copy's window, at most `limit` wide (0: full size). None if there is none."""
         window = self.windows().get(pid)        # looked up anew each time, so nothing but the game is ever captured
-        if not window or self.user.IsIconic(window) or self.user.IsHungAppWindow(window):
+        if not window:
             return None
-        r = wintypes.RECT()
-        self.user.GetWindowRect(window, ctypes.byref(r))
-        width, height = r.right - r.left, r.bottom - r.top
-        if width < 1 or height < 1:
-            return None
-        full = self.bitmap(width, height)
-        try:
-            if not self.user.PrintWindow(window, full[0], 2):      # PW_RENDERFULLCONTENT: covered windows too
-                return None
-            if not limit or width <= limit:
-                return self.encode(full[1])
-            small = self.bitmap(limit, max(1, height * limit // width))
-            try:
-                self.gdi.SetStretchBltMode(small[0], 4)            # HALFTONE
-                self.gdi.StretchBlt(small[0], 0, 0, limit, max(1, height * limit // width), full[0], 0, 0, width, height, 0x00CC0020)
-                return self.encode(small[1])
-            finally:
-                self.free(*small)
-        finally:
-            self.free(*full)
+        helper = subprocess.Popen([str(Path(__file__).with_name(HELPER)), str(window), str(limit), str(FPS), str(QUALITY)],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  creationflags=subprocess.CREATE_NO_WINDOW)
 
-    def encode(self, image, quality=80):
-        bitmap, stream = ctypes.c_void_p(), ctypes.c_void_p()
-        if self.plus.GdipCreateBitmapFromHBITMAP(image, None, ctypes.byref(bitmap)):
-            return None
+        def stop():
+            helper.kill()
+            helper.wait()
+            helper.stdin.close()
+
+        return frames(helper.stdout), stop
+
+
+def frames(pipe):
+    """The JPEGs from the helper's output: a 4-byte length before each."""
+    with pipe:
+        while True:
+            head = pipe.read(4)
+            if len(head) < 4:
+                return
+            length = struct.unpack("<I", head)[0]
+            jpeg = pipe.read(length)
+            if len(jpeg) < length:
+                return
+            yield jpeg
+
+
+class Stream:
+    """One capture that is running, and its latest picture."""
+
+    def __init__(self, pictures, stop, numbers, clock):
+        self.stop, self.clock = stop, clock
+        self.new = threading.Condition()
+        self.number, self.jpeg, self.mark, self.taken, self.changed = 0, None, None, 0.0, 0.0
+        self.ended, self.asked = False, clock()
+        threading.Thread(target=self.read, args=(pictures, numbers), daemon=True).start()
+
+    def read(self, pictures, numbers):
         try:
-            if self.ole.CreateStreamOnHGlobal(None, True, ctypes.byref(stream)):
-                return None
-            table = ctypes.cast(stream, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
-            try:
-                value = wintypes.ULONG(quality)
-                parameters = Parameters(1, (Parameter * 1)(Parameter(self.quality, 1, 4, ctypes.cast(ctypes.byref(value), ctypes.c_void_p))))
-                if self.plus.GdipSaveImageToStream(bitmap, stream, ctypes.byref(self.jpeg), ctypes.byref(parameters)):
-                    return None
-                # IStream::Seek from the current place says how long it is. The memory block can be longer.
-                seek = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.c_longlong, wintypes.DWORD, ctypes.POINTER(ctypes.c_ulonglong))(table[5])
-                length, memory = ctypes.c_ulonglong(), wintypes.HANDLE()
-                seek(stream, 0, 1, ctypes.byref(length))
-                self.ole.GetHGlobalFromStream(stream, ctypes.byref(memory))
-                start = self.kernel.GlobalLock(memory)
-                try:
-                    return ctypes.string_at(start, length.value)
-                finally:
-                    self.kernel.GlobalUnlock(memory)
-            finally:
-                ctypes.WINFUNCTYPE(wintypes.ULONG, ctypes.c_void_p)(table[2])(stream)    # Release
+            for jpeg in pictures:
+                mark = hashlib.md5(jpeg).digest()
+                with self.new:
+                    now = self.clock()
+                    if mark != self.mark:
+                        self.mark, self.changed = mark, now
+                    self.jpeg, self.taken, self.number = jpeg, now, next(numbers)
+                    self.new.notify_all()
+        except (OSError, ValueError):
+            pass
         finally:
-            self.plus.GdipDisposeImage(bitmap)
+            with self.new:
+                self.ended = True
+                self.new.notify_all()
 
 
 class Pictures:
-    """The latest picture of each copy. One capture at a time, as Windows queues them anyway."""
+    """Captures run while somebody keeps asking. More viewers don't mean more captures."""
 
-    def __init__(self, take, clock=time.monotonic):
-        self.take, self.clock, self.lock, self.kept = take, clock, threading.Lock(), {}
+    def __init__(self, source, clock=time.monotonic, wait=1.0):
+        self.source, self.clock, self.wait = source, clock, wait
+        self.lock, self.streams, self.numbers = threading.Lock(), {}, itertools.count(1)
 
-    def get(self, pid, limit):
-        """(jpeg, seconds since it was taken, seconds since it last looked different), or None."""
-        if self.lock.acquire(timeout=3):        # a stuck capture must not pile up requests
-            try:
-                now = self.clock()
-                old = self.kept.get((pid, limit))
-                if not old or now - old["taken"] >= FRESH:
-                    jpeg = self.take(pid, limit)
-                    if jpeg is None:
-                        self.kept.pop((pid, limit), None)
-                        return None
-                    mark, now = hashlib.md5(jpeg).digest(), self.clock()
-                    changed = old["changed"] if old and old["mark"] == mark else now
-                    self.kept[(pid, limit)] = {"jpeg": jpeg, "mark": mark, "taken": now, "changed": changed}
-                    self.kept = {k: v for k, v in self.kept.items() if now - v["taken"] < 60}
-            finally:
-                self.lock.release()
-        found = self.kept.get((pid, limit))
-        if not found:
+    def stream(self, pid, limit):
+        with self.lock:
+            found = self.streams.get((pid, limit))
+            # A capture that ended is started again, but not more than once a second.
+            if found and found.ended and self.clock() - found.asked >= 1:
+                found.stop()
+                found = None
+            if not found:
+                source = self.source(pid, limit)
+                if not source:
+                    self.streams.pop((pid, limit), None)
+                    return None
+                found = self.streams[(pid, limit)] = Stream(*source, self.numbers, self.clock)
+            if not found.ended:
+                found.asked = self.clock()
+            return found
+
+    def get(self, pid, limit, after=0):
+        """(number, jpeg, seconds since it was taken, seconds since it last looked different), or None.
+        Waits a moment for a picture other than number `after`; the jpeg is None if there is none yet."""
+        try:
+            stream = self.stream(pid, limit)
+        except OSError:
             return None
-        now = self.clock()
-        return found["jpeg"], now - found["taken"], now - found["changed"]
+        if not stream:
+            return None
+        with stream.new:
+            stream.new.wait_for(lambda: stream.ended or (stream.number and stream.number != after), self.wait)
+            if stream.ended or not stream.number:
+                return None
+            now = self.clock()
+            return (stream.number, stream.jpeg if stream.number != after else None,
+                    now - stream.taken, now - stream.changed)
+
+    def sweep(self):
+        """Ends the captures that nobody has asked for lately."""
+        with self.lock:
+            old = [k for k, s in self.streams.items() if self.clock() - s.asked > IDLE]
+            stopped = [self.streams.pop(k) for k in old]
+        for stream in stopped:
+            stream.stop()
+
+    def watch(self):
+        while True:
+            time.sleep(1)
+            self.sweep()
 
 
 # ---------------------------------------------------------------- the server
@@ -353,32 +325,41 @@ function add(pid) {
   const figure = document.createElement('figure')
   figure.innerHTML = '<img alt=""><div class="badge"></div><figcaption><b></b><span></span></figcaption>'
   figure.onclick = () => { big = big === pid ? null : pid; layout() }
-  const tile = {figure, last: Date.now(), age: 0, same: 0}
+  const tile = {figure, last: Date.now(), age: 0, same: 0, number: 0, size: ''}
   tiles.set(pid, tile)
   grid.append(figure)
   follow(pid, tile)
   return tile
 }
 
+// One request for each picture: the PC answers when it has a new one, so a slow network gets fewer, not late ones.
 async function follow(pid, tile) {
   while (tiles.get(pid) === tile) {
-    const began = Date.now()
+    let pause = 500
     if (!document.hidden && (!big || big === pid)) {
       try {
-        const answer = await fetch(url('/shot', {pid, size: big === pid ? 'full' : 'small'}), {signal: AbortSignal.timeout(8000)})
+        const size = big === pid ? 'full' : 'small'
+        if (size !== tile.size) { tile.size = size; tile.number = 0 }
+        const answer = await fetch(url('/shot', {pid, size, after: tile.number}), {signal: AbortSignal.timeout(8000)})
         if (answer.ok) {
-          const image = tile.figure.querySelector('img'), before = image.src
-          image.src = URL.createObjectURL(await answer.blob())
-          if (before) URL.revokeObjectURL(before)
+          if (answer.status === 200) {
+            const image = tile.figure.querySelector('img'), before = image.src
+            image.src = URL.createObjectURL(await answer.blob())
+            await image.decode().catch(() => {})
+            if (before) URL.revokeObjectURL(before)
+            tile.number = Number(answer.headers.get('X-Number'))
+          }
           tile.age = Number(answer.headers.get('X-Age'))
           tile.same = Number(answer.headers.get('X-Unchanged'))
           tile.last = Date.now()
+          pause = 5
         }
       } catch (error) {}
     } else {
       tile.last = Date.now()
+      pause = 200
     }
-    await sleep(Math.max(100, 1000 - (Date.now() - began)))
+    await sleep(pause)
   }
 }
 
@@ -421,10 +402,14 @@ list()
 """
 
 
-def handler(key, copies, pictures, state):
-    """`copies` gives [(pid, started)], `state` the slot tool's state."""
+def handler(key, copies, pictures, state, note=lambda text: None):
+    """`copies` gives [(pid, started)], `state` the slot tool's state, `note` writes to the log."""
+    seen = set()        # other devices that opened the page since the start
+
     class Handler(BaseHTTPRequestHandler):
         timeout = 30
+        protocol_version = "HTTP/1.1"       # one connection for many pictures
+        disable_nagle_algorithm = True      # or each picture waits for the last one's receipt
         server_version, sys_version = "couch-view", ""
 
         def log_message(self, *args):
@@ -443,6 +428,10 @@ def handler(key, copies, pictures, state):
             if not allowed(url.query, key):
                 return self.reply(403, body=b"Not allowed")
             if url.path == "/":
+                device = self.client_address[0]
+                if not device.startswith("127.") and device not in seen:
+                    seen.add(device)
+                    note("page opened by another device")       # the address isn't written down
                 return self.reply(200, "text/html; charset=utf-8", PAGE.encode("utf-8"))
             if url.path == "/state":
                 return self.reply(200, "application/json", json.dumps({"copies": labels(state(), copies())}).encode("utf-8"))
@@ -450,13 +439,15 @@ def handler(key, copies, pictures, state):
                 query = parse_qs(url.query)
                 try:
                     pid = int(query["pid"][0])
+                    after = int(query.get("after", ["0"])[0])
                 except (KeyError, ValueError):
                     return self.reply(400)
-                found = pictures.get(pid, 0 if query.get("size") == ["full"] else SMALL)
+                found = pictures.get(pid, 0 if query.get("size") == ["full"] else SMALL, after)
                 if not found:
                     return self.reply(503, body=b"No picture")
-                jpeg, age, unchanged = found
-                return self.reply(200, "image/jpeg", jpeg, **{"X-Age": f"{age:.1f}", "X-Unchanged": f"{unchanged:.1f}"})
+                number, jpeg, age, unchanged = found
+                return self.reply(204 if jpeg is None else 200, "image/jpeg", jpeg or b"",
+                                  **{"X-Number": str(number), "X-Age": f"{age:.1f}", "X-Unchanged": f"{unchanged:.1f}"})
             return self.reply(404)
 
     return Handler
@@ -509,13 +500,21 @@ def main(argv=None):
     if a.url:
         print("\n".join(links(key, a.port)))
         return
+    def note(text):
+        with open(Path(a.data) / "couch-view.log", "a", encoding="utf-8") as log:
+            log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {text}\n")
+
     try:
         windows = Windows()
-        server = Server((address(), a.port), handler(key, windows.copies, Pictures(windows.picture), lambda: read_state(a.slots) if a.slots else {}))
+        if not Path(__file__).with_name(HELPER).is_file():
+            raise OSError(f"{HELPER} is missing, run install.ps1")
+        pictures = Pictures(windows.source)
+        threading.Thread(target=pictures.watch, daemon=True).start()
+        server = Server((address(), a.port),
+                        handler(key, windows.copies, pictures, lambda: read_state(a.slots) if a.slots else {}, note))
         server.serve_forever()
     except OSError as error:
-        with open(Path(a.data) / "couch-view.log", "a", encoding="utf-8") as log:
-            log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {error}\n")
+        note(error)
         raise SystemExit(1)
 
 

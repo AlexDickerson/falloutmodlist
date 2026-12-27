@@ -1,5 +1,8 @@
 """python -m pytest. Runs without Windows or the game."""
+import io
 import json
+import queue
+import struct
 import threading
 import urllib.error
 import urllib.request
@@ -45,14 +48,49 @@ def test_whoever_has_the_whole_pc():
     assert cv.labels(state, [(5, 1)])[0]["who"] == "Installer"
 
 
-def test_pictures_are_reused_and_age():
-    now, taken = [0.0], []
-    pictures = cv.Pictures(lambda pid, limit: taken.append(pid) or b"same", clock=lambda: now[0])
+class Source:
+    """Stands for the capture helper: gives what is put into it."""
+
+    def __init__(self):
+        self.queue, self.started, self.stopped = queue.Queue(), 0, 0
+
+    def __call__(self, pid, limit):
+        self.started += 1
+
+        def stop():
+            self.stopped += 1
+            self.queue.put(None)
+
+        return iter(self.queue.get, None), stop
+
+
+def test_frames():
+    data = b"".join(struct.pack("<I", len(j)) + j for j in (b"one", b"three"))
+    assert list(cv.frames(io.BytesIO(data + b"\x09\x00\x00\x00cut"))) == [b"one", b"three"]
+
+
+def test_one_capture_for_all_who_ask_and_only_new_pictures():
+    source = Source()
+    pictures = cv.Pictures(source, wait=0.05)
+    source.queue.put(b"a")
+    number, jpeg, _, _ = pictures.get(1, 0)
+    assert jpeg == b"a" and pictures.get(1, 0)[1] == b"a" and source.started == 1
+    assert pictures.get(1, 0, number)[:2] == (number, None)
+    source.queue.put(b"b")
+    assert pictures.get(1, 0, number)[1] == b"b"
+
+
+def test_capture_ends_when_nobody_asks():
+    now, source = [0.0], Source()
+    pictures = cv.Pictures(source, clock=lambda: now[0], wait=0.05)
+    source.queue.put(b"a")
     pictures.get(1, 0)
-    now[0] = 0.5
-    assert pictures.get(1, 0)[1] == 0.5 and len(taken) == 1
-    now[0] = 20.0
-    assert pictures.get(1, 0)[2] == 20.0 and len(taken) == 2
+    now[0] = cv.IDLE - 0.1
+    pictures.sweep()
+    assert source.stopped == 0
+    now[0] = cv.IDLE + 0.1
+    pictures.sweep()
+    assert source.stopped == 1 and not pictures.streams
 
 
 def test_no_picture():
@@ -61,7 +99,9 @@ def test_no_picture():
 
 @pytest.fixture
 def server():
-    pictures = cv.Pictures(lambda pid, limit: b"jpeg" if pid == 10 else None)
+    source = Source()
+    source.queue.put(b"jpeg")
+    pictures = cv.Pictures(lambda pid, limit: source(pid, limit) if pid == 10 else None, wait=0.05)
     s = cv.Server(("127.0.0.1", 0), cv.handler(KEY, lambda: [(10, 100)], pictures, lambda: STATE))
     threading.Thread(target=s.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{s.server_address[1]}"
@@ -87,6 +127,8 @@ def test_pages(server):
     assert b"Fallout test copies" in get(f"{server}/?key={KEY}")[1]
     assert json.loads(get(f"{server}/state?key={KEY}")[1])["copies"][0]["who"] == "Thread"
     assert get(f"{server}/shot?pid=10&key={KEY}") == (200, b"jpeg")
+    assert get(f"{server}/shot?pid=10&after=1&key={KEY}") == (204, b"")
+    assert get(f"{server}/shot?pid=10&after=x&key={KEY}")[0] == 400
     assert get(f"{server}/shot?pid=11&key={KEY}")[0] == 503
     assert get(f"{server}/key.txt?key={KEY}")[0] == 404
 
