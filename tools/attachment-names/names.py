@@ -24,7 +24,7 @@ def dial(f):   # "[Proficiency] 75%" says nothing without its label, so the labe
 res={}
 for k,ct in T.items():
     f=O[k]['full'].strip();van=VAN(k)
-    if ct=='receiver' and (MODE.match(light(f)) or O[k]['p']=='ironmanattachments.esp'): r=dict(new=light(f) if MODE.match(light(f)) or re.search('receiver$',f,re.I) else titled1(light(f)),brands=[],kind='receiver',label=None,dropped=[],zoom=None)
+    if ct=='receiver' and (MODE.match(light(f)) or 'ironmanattachments.esp' in O[k]['plugins']): r=dict(new=light(f) if MODE.match(light(f)) or re.search('receiver$',f,re.I) else titled1(light(f)),brands=[],kind='receiver',label=None,dropped=[],zoom=None)
     elif ct in EX or ct=='ammo' and not C[k]: r=dict(new=dial(f) if not van else f,brands=[n for n,t,p,_ in norm.BRANDS if p.search(f)] if ct in('paint','perk','reticle') else [],kind=ct,label=None,dropped=[],zoom=None)
     elif van: r=clean(f,point(k),vanilla=True)
     else: r=clean(f,point(k) if k in FW else '',hints(k),desc=O[k]['desc'],over=OVER)
