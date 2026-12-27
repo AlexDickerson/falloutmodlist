@@ -19,9 +19,9 @@ entry 09F272 Vault 111
 # Only the blocks in front of the gate. The city inside the wall is a world of its own.
 area Diamond City
 outline -18000 -33800 -18500 -27000 -14500 -24800 -9500 -26000 -8500 -30000 -10300 -34000
-# The marker is on a scaffold without a view of the gate. This is the street west of it, facing it.
+# The marker is on a scaffold without a view of the gate. This is the plaza south of it, facing it.
 entry 14536F Main Gate
-stand -16300 -29900 1340 87
+stand -15160 -31350 1343 0
 
 # Stands in for a scene at the top of a skyscraper until there is one: nobody in it, one door.
 place Custom House Tower
