@@ -91,7 +91,8 @@ def make(game, kit):
                      for a in game.actors() if a["name"] in ("Preston Garvey", "Minuteman")]])
         note("walk", walk)
         game.run("!wait 10")
-    waited = wait_for(game, MIN02, 170, 5)        # the Minutemen walk to their places
+    wait_for(game, MIN02, 170, 5)
+    waited = round(time.monotonic() - begun)        # what the Minutemen took to walk to their places
     height = game.number(f"{PRESTON}.getpos z")
     game.run(f"player.setpos z {height + 100:g}", f"player.setpos x {START[0]}", f"player.setpos y {START[1]}", f"player.setangle z {HEADING}", "!wait 5",
              "set gamehour to 8", "tgm", "!wait 3")
