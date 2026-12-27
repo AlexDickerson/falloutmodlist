@@ -31,7 +31,9 @@ def newparts():
         v,b=where(g,k); raw_=np.concatenate([s[1] for s in mo(m)[0] if len(s[2]) and not s[3]]); sc=float(np.median(np.ptp(v,axis=0)/np.ptp(raw_,axis=0))); sh=v.min(0)-sc*raw_.min(0); assert abs(v.max(0)-sc*raw_.max(0)-sh).max()<.02 and (abs(sc-(LSC if t=='long' else 1))<.002),(m,sh,sc)
         if t=='long':
             q=v[v[:,2]<np.percentile(v[:,2],.5)+.6]; o=np.array([0.,(q[:,1].min()+q[:,1].max())/2,8.62])
-        else: o=np.array(bore(v))
+        else:
+            o=np.array(bore(v))
+            if t=='12': o[[0,2]]=sh[[0,2]]      # the model's own origin is its bore: the SA Schweigen DX and MX-50 hang below it
         if t in('12','9') and 0: pass
         wrap(n,[-float(a) for a in (o-sh)/sc]); ch='C-IM_Rail_L' if t=='long' else 'C-IM_Thread_N'; n.set_child(ch); new='meshes/ironman/shared/others/%s/%s'%(g.lower(),m.split('/')[-1]); assert new not in FILES; put(new,n,m); NEWD[t,k]=new
 PT={}; MISS=[]
