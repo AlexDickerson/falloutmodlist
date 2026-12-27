@@ -30,6 +30,7 @@ namespace Fixes
 
 	// After a saved game has loaded.
 	void LeavePipboyMusic();
+	void KeepStationsOnAir();
 
 	// After every load: a save brings its own field of view.
 	void SetGunView();

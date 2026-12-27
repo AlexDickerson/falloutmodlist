@@ -58,6 +58,7 @@ namespace
 			Apply(AT_DATA);
 		} else if (a_message->type == F4SE::MessagingInterface::kPostLoadGame) {
 			Fixes::LeavePipboyMusic();
+			Fixes::KeepStationsOnAir();
 			Fixes::SetGunView();
 		}
 	}

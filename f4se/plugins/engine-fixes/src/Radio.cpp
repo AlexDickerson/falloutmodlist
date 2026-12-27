@@ -22,7 +22,8 @@ namespace
 		{ "Nuka-World Radio", 106.5f, 0 },
 	} };
 
-	bool installed{ false };
+	bool installed{ false };     // the filter for the Pip-Boy
+	bool broadcasting{ false };  // stations start without the main quest
 
 	Station* Find(const RE::TESObjectREFR* a_transmitter)
 	{
@@ -70,20 +71,26 @@ namespace
 		{ "RadioInstituteQuest"sv, nullptr },
 	} };
 
-	// Every new game and every saved game comes through a loading screen.
+	void StartBroadcasts()
+	{
+		for (const auto& [editorID, quest] : broadcasts) {
+			constexpr auto RUNS = std::to_underlying(RE::QuestFlag::kEnabled);
+			if (quest && !(quest->data.flags & RUNS) && !quest->alreadyRun) {
+				REX::INFO("starting {}, which has never run in this game", editorID);
+				RE::Console::ExecuteCommand(std::format("startquest {}", editorID).c_str());
+			}
+		}
+	}
+
+	// A new game comes through a loading screen. The one of a saved game can close before the quests are as they were saved,
+	// so that has a call of its own.
 	class LoadedSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
 			const auto player = RE::PlayerCharacter::GetSingleton();
 			if (a_event.menuName == "LoadingMenu"sv && !a_event.opening && player && player->parentCell) {
-				for (const auto& [editorID, quest] : broadcasts) {
-					constexpr auto RUNS = std::to_underlying(RE::QuestFlag::kEnabled);
-					if (quest && !(quest->data.flags & RUNS) && !quest->alreadyRun) {
-						REX::INFO("starting {}, which has never run in this game", editorID);
-						RE::Console::ExecuteCommand(std::format("startquest {}", editorID).c_str());
-					}
-				}
+				StartBroadcasts();
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
@@ -157,5 +164,13 @@ bool Fixes::StationsOnAir()
 	}
 	static LoadedSink sink;
 	ui->RegisterSink(&sink);
+	broadcasting = true;
 	return true;
+}
+
+void Fixes::KeepStationsOnAir()
+{
+	if (broadcasting) {
+		StartBroadcasts();
+	}
 }
