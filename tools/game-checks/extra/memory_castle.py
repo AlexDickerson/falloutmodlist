@@ -57,11 +57,22 @@ def wait_for(game, quest, stage, seconds):
                 f"DN133 at {game.number(f'getstage {game.form(*DN133)}'):g}. Log: {(game.log('IronManMemories') or 'none')[-1500:]}")
 
 
+def picture(game, path):
+    """What the player sees at the start, for a person to judge. A picture that can't be taken doesn't stop the save."""
+    try:
+        from pictures import take
+        started = game.slots.own_folder(game.slots.slot(game.claim, game.copy)) / "started.json"
+        take(json.loads(started.read_text(encoding="utf-8"))["pid"]).save(path)
+        return str(path)
+    except Exception as error:
+        return f"none: {error}"
+
+
 @check("memory-castle-make", last=True, group="castle")
 def make(game, kit):
     game.run(f"player.unequipitem {game.form(*M4)}", "!wait 2", "player.removeallitems", "!wait 1")
-    if game.number("getpcissex female") != (os.environ.get("CASTLE_SEX") == "nora"):
-        game.run("sexchange", "!wait 3")
+    if game.number("player.getissex female") != (os.environ.get("CASTLE_SEX") == "nora"):
+        game.run("player.sexchange", "!wait 3")
     game.run(f"player.setlevel {LEVEL}", *(f"player.additem {game.form(*item)} {count}" for item, count in GEAR.items()))
     for item in WORN:
         game.run(f"player.additem {game.form(*item)} 1", f"player.equipitem {game.form(*item)}", "!wait 0.5")
@@ -77,6 +88,7 @@ def make(game, kit):
     if done(game, MIN02, 200):
         raise Wrong("The attack has already begun, so the start is too close to the fort.")
     look = {"seconds to stage 170": waited, "state": game.state(), "actors": game.actors(), "gear": {i[1]: game.number(f"player.getitemcount {game.form(*i)}") for i in [*GEAR, *WORN]}}
+    look["picture"] = picture(game, store() / f"{memory()}-start.png")
     note("made", look)
     game.run(f"save {memory()}", "!wait 8")
     for end in (".fos", ".f4se"):
@@ -129,7 +141,7 @@ def play(game, kit):
     start = time.monotonic()
     while not done(game, MIN02, 250) and time.monotonic() - start < 180:
         for actor in game.actors():
-            if not actor["dead"] and actor["id"] != QUEEN and game.number(f"{actor['id']}.gethostiletoactor player") == 1:
+            if not actor["dead"] and actor["id"] != QUEEN and game.number(f"{actor['id']}.ishostiletoactor player") == 1:
                 game.run(f"{actor['id']}.kill player")
         game.run("!wait 3")
     seen["250 after"] = wait_for(game, MIN02, 250, 5)
@@ -146,6 +158,8 @@ def play(game, kit):
             game.run(f"player.moveto {QUEEN} 900 0 200", "!wait 2")
             continue
         seen.setdefault("Queen's health", []).append(queen.get("health"))
+        seen.setdefault("Queen in combat, her distance, the player's health", []).append(
+            [queen.get("combat"), queen.get("distance"), game.state().get("health")])
         try:
             shots += len(game.shoot(QUEEN, 5)[0]) and 5
         except CantTell as error:
