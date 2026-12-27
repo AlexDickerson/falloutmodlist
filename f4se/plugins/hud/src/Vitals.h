@@ -11,7 +11,7 @@ namespace Draw
 	{
 	public:
 		// The numbers are the player's current points. False if it can't be shown, so that it isn't tried again on this HUD.
-		bool Update(RE::HUDMenu& a_menu, float a_seconds, float a_healthShare, int a_health, int a_points)
+		bool Update(RE::HUDMenu& a_menu, float a_seconds, float a_healthShare)
 		{
 			auto* const health = Find(a_menu, RE::VTABLE::HUDPlayerHealthMeter[0]);
 			auto* const points = Find(a_menu, RE::VTABLE::HUDActionPointMeter[0]);
@@ -44,8 +44,6 @@ namespace Draw
 			state.healing = Meters::Rounded(Number(healingBar, "Percent", 0.0));
 			state.radiation = Meters::Rounded(Number(radiationBar, "Percent", 0.0));
 			state.points = Meters::Rounded(Number(pointsBar, "Percent", 1.0));
-			state.healthNumber = a_health;
-			state.pointsNumber = a_points;
 
 			// Whether the game has room for a bar right now, in this menu or in power armor. The clips' own alpha and
 			// visibility don't tell, because the game and FallUI also hide them while the bar is full.
@@ -90,10 +88,9 @@ namespace Draw
 
 	private:
 		// One drawing for each color, in the order in which they are copied to the screen.
-		static constexpr std::array<const char*, 3> NAMES{ "ironManVitalsGreen", "ironManVitalsWhite", "ironManVitalsRed" };
+		static constexpr std::array<const char*, 2> NAMES{ "ironManVitalsGreen", "ironManVitalsRed" };
 
 		static constexpr double LEFT{ -41.0 };
-		static constexpr double RIGHT{ 173.0 };
 		static constexpr double SIZE{ 15.0 };
 
 		static constexpr Meters::Bar HEALTH{ -16.0, 9.0 };
@@ -118,15 +115,14 @@ namespace Draw
 			if (!Child(a_health, "parent", parent)) {
 				return false;
 			}
-			std::array<Value, 3> sprites;
+			std::array<Value, 2> sprites;
 			for (std::size_t i = 0; i < NAMES.size(); ++i) {
 				if (!AddSprite(*a_menu.uiMovie, parent, a_health, NAMES[i], sprites[i])) {
 					return false;
 				}
 			}
 			green = AddPart(a_menu, sprites[0], 18, 255, 21);
-			AddPart(a_menu, sprites[1], 242, 242, 238);
-			AddPart(a_menu, sprites[2], 255, 90, 77);
+			AddPart(a_menu, sprites[1], 255, 90, 77);
 			return true;
 		}
 
@@ -144,15 +140,9 @@ namespace Draw
 			}
 		}
 
-		static void DrawNumber(Value& a_graphics, int a_number, double a_y, double a_alpha)
-		{
-			const auto text = std::to_string(std::max(0, a_number));
-			DrawWithShadow(a_graphics, Text::Outline(text, SIZE, RIGHT - Text::Width(text, SIZE), a_y + Middle(SIZE)), a_alpha);
-		}
-
 		static bool Draw(const Value& a_health, const Meters::State& a_state, const std::array<double, 2>& a_rows)
 		{
-			std::array<Value, 3> graphics;
+			std::array<Value, 2> graphics;
 			for (std::size_t i = 0; i < NAMES.size(); ++i) {
 				Value sprite;
 				if (!Child(a_health, NAMES[i], sprite) || !Child(sprite, "graphics", graphics[i])) {
@@ -163,17 +153,15 @@ namespace Draw
 			if (a_rows[0] > 0.0) {
 				DrawWithShadow(graphics[0], Text::Outline("HP", SIZE, LEFT, HEALTH.y + Middle(SIZE)), a_rows[0]);
 				DrawBar(graphics[0], HEALTH, a_state.health, std::min(a_state.healing, 1.0 - a_state.radiation), a_rows[0]);
-				DrawNumber(graphics[1], a_state.healthNumber, HEALTH.y, a_rows[0]);
 				if (a_state.radiation > 0.0) {
 					for (const auto& stripe : Meters::Stripes(HEALTH.At(1.0 - a_state.radiation), HEALTH.InnerTop(), HEALTH.At(1.0), HEALTH.InnerBottom())) {
-						Fill(graphics[2], stripe, 0xFFFFFFu, 0.0, a_rows[0]);
+						Fill(graphics[1], stripe, 0xFFFFFFu, 0.0, a_rows[0]);
 					}
 				}
 			}
 			if (a_rows[1] > 0.0) {
 				DrawWithShadow(graphics[0], Text::Outline("AP", SIZE, LEFT, POINTS.y + Middle(SIZE)), a_rows[1]);
 				DrawBar(graphics[0], POINTS, a_state.points, 0.0, a_rows[1]);
-				DrawNumber(graphics[1], a_state.pointsNumber, POINTS.y, a_rows[1]);
 			}
 			return true;
 		}

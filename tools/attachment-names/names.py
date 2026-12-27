@@ -12,7 +12,7 @@ for k,o in O.items():
     if not f: continue
     if k in FW or C[k] or o['ws'] or f[0]=='[': T[k]=cat(k)
 RCV={'semi','full auto','standard'}
-light=lambda f:norm.squeeze(re.sub(r'[“”"]','',norm.LABEL.sub('',f)) if norm.LABEL.sub('',f).strip() else f.strip(' []'))
+light=lambda f:norm.squeeze(re.sub(r'[“”]|(?<!\d)"','',re.sub(r'^Receiver\s*[-:]\s*','',norm.LABEL.sub('',f))) if norm.LABEL.sub('',f).strip() else f.strip(' []'))
 MODE=re.compile(r'(?:Semi|Full Auto|Select - .*|\d Round Burst)$')
 def titled1(f):
     for n,t,p,_ in norm.BRANDS: f=norm.squeeze(p.sub(' ',f)) or f
@@ -165,6 +165,8 @@ for l in db['MISC']:
     if any(p.fullmatch(x) for _,_,p,_ in norm.BRANDS): label=True
     LOOSE[l]=n if label or n.lower().startswith(x.lower()) else x+' '+n
 def tidy(n):   # a name must never start with a bracket (FallUI reads it as an icon tag), and none keeps a square one
+    n=re.sub(r'^Receiver: (?=.*Receiver$)','',n)    # "Receiver: Ricardo Receiver" says it twice
+    n=re.sub(r'\bReceiver Receiver\b','Receiver',n);n=re.sub(r'(?<=Receiver Set) Receiver$','',n)
     n=re.sub(r'^\[Weapon\]\s*','',n);n=re.sub(r'^[(\[]([^)\]]*)[)\]]\s*',r'\1 ',n)
     n=re.sub(r': \[(\w+)\] (.+)$',r': \2 (\1)',n);n=re.sub(r'\[([^\]]*)\]',r'(\1)',n)
     n=n.translate(str.maketrans('РХх','PXx'))

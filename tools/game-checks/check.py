@@ -80,6 +80,7 @@ EVERYWHERE = "util-load", "plugins"      # each copy of the game does these
 MARKS = ".board"
 OLDEST = 45     # minutes after which a game is no longer left open for others
 SPOILS = "tina-barrels", "tina-barrels-2"       # the camera leaves the player, so this game is no good for pictures
+RESTARTS = 2        # new games for the rest of a run whose game stopped
 
 
 class NothingLeft(Exception):
@@ -207,14 +208,17 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
     what = what or purpose(chosen, False)
     everywhere = {c.id: c for c in chosen if c.id in EVERYWHERE}
     doubts = {}         # what failed in a game that was taken over, before it ran again in a new one
+    deaths, restarts = {}, 0        # {check: how often the game stopped during it}
     mine, first, builds, group = [], None, [], []      # mine: checks that this copy has taken from the board for later
 
     def session(claim, began, folder, info):
         """One game. Returns who waits for the PC if it stopped for them. info: what is known about a game that was taken over."""
-        nonlocal group, reuse
-        group, usable, version = [], False, None
+        nonlocal group, reuse, restarts
+        group, usable, version, ready, doing, again = [], False, None, False, None, False
 
         def one(check):
+            nonlocal doing
+            doing = check.id
             slots.renew(claim, 20)
             tell(slots, claim, check.id, results, len(chosen), shared, builds[-1])
             start = clock()
@@ -282,6 +286,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 say(note)
                 keep("util-load", {"state": "failed", "note": note})
                 return None
+            ready = True        # from here on, a game that stops is worth another one
             if "util-load" in everywhere and not info:
                 one(everywhere["util-load"])
             # Reloads and action points depend on these, so every check starts from the same numbers.
@@ -326,10 +331,29 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
         except Trouble as error:        # the game closed or stopped answering, so the rest can't run
             text = traceback.format_exc(limit=2)
             say(f"stopped: {error}\n{text}")
-            keep("util-load", {"state": "failed", "note": f"The game stopped during the checks: {error}."})
-            for check in group or []:
-                if check.id not in results:
-                    keep(check.id, {"state": "unknown", "note": "The game stopped during this check or before it."})
+            during = f" during {doing}" if doing else ""
+            keep("util-load", {"state": "failed", "note": f"The game stopped during the checks{during}: {error}."})
+            rest = [c for c in group or [] if c.id not in results]
+            if doing:
+                deaths[doing] = deaths.get(doing, 0) + 1
+                if deaths[doing] > 1:       # it may be the cause
+                    for c in [c for c in rest if c.id == doing]:
+                        keep(c.id, {"state": "unknown", "note": "The game stopped during this check twice."})
+                        rest.remove(c)
+            try:
+                with slots.state() as (s, _):
+                    slots.claim_of(s, claim)        # not if the copy was taken: released, or all tests stopped
+                again = ready and restarts < RESTARTS
+            except Trouble:
+                pass
+            if again:
+                restarts += 1
+                if rest:
+                    mine.insert(0, rest)
+                say("a new game is started for the rest")
+                return "a stopped game"
+            for check in rest:
+                keep(check.id, {"state": "unknown", "note": "The game stopped during this check or before it."})
         finally:
             if builds:
                 tell(slots, claim, "", results, len(chosen), shared, builds[-1])
@@ -339,17 +363,19 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                         with contextlib.suppress(Cut):
                             slots.stop(claim, folder)
                     finally:
-                        slots.release(claim)
+                        if not again:       # the next game goes into the same copy, without queueing again
+                            slots.release(claim)
             finally:
                 board.playing(False)
 
     def report():
         return {"at": max((r["at"] for r in results.values()), default=""), "build": builds[-1], "minutes": round((clock() - first) / 60, 1), "from": first, "to": clock(), "results": results}
 
+    held = None         # a copy that stays claimed, to start a new game in it
     while True:
         try:
-            claim = claim_for(slots, board, who, what, wait) if shared and not mine else None
-            info = None
+            claim = held or (claim_for(slots, board, who, what, wait) if shared and not mine else None)
+            info, held = None, None
             if not claim:
                 claim, granted = slots.claim(who, what, minutes=30, wait=wait, steps=True, reuse=(lambda: slots.installed()["version"]) if reuse else None)
                 info = granted.get("reused")
@@ -369,6 +395,10 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
         if not by:
             break
         if by == "a new game":
+            continue
+        if by == "a stopped game":
+            held = claim
+            slots.sleep(5)
             continue
         out.mkdir(parents=True, exist_ok=True)
         (out / "so-far.json").write_text(json.dumps(report(), indent=1), encoding="utf-8")
