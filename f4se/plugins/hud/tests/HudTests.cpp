@@ -1,3 +1,4 @@
+#include "Log.h"
 #include "Meters.h"
 #include "Text.h"
 
@@ -79,6 +80,22 @@ int main()
 
 	check("an unfilled health bar takes the player's share", Meters::HealthShare(0.0, 1.0) == 1.0 && Meters::HealthShare(0.0, 0.4) == 0.4);
 	check("a filled health bar wins", Meters::HealthShare(0.6, 0.9) == 0.6);
+
+	check("tags and other letters are taken out", Log::Plain("<font color='#fff'>Caf\xC3\xA9  added</font>\n") == "Caf? added");
+	check("long messages break at spaces", Log::Rows(std::string(30, 'a') + " " + std::string(30, 'b')) == std::vector<std::string>{ std::string(30, 'a'), std::string(30, 'b') });
+	check("a long word is cut", Log::Rows(std::string(50, 'a')).size() == 2);
+	Log::Lines log;
+	log.Add("Cloth added");
+	log.Pass(2.0);
+	log.Add("Cloth added");
+	check("the same message counts up and starts over", log.All().size() == 1 && log.All()[0].Shown() == "Cloth added x2" && log.All()[0].age == 0.0);
+	for (int i = 0; i < 20; ++i) {
+		log.Add("item " + std::to_string(i));
+	}
+	check("the newest show at once", log.All().size() == Log::MOST_LINES && log.All().back().text == "item 19");
+	check("a new message is opaque", log.All().back().Opacity() == 1.0);
+	log.Pass(Log::STAY + Log::FADE);
+	check("messages go", log.All().empty());
 
 	check("fade steps keep the ends", Meters::Stepped(0.0) == 0.0 && Meters::Stepped(1.0) == 1.0 && Meters::Stepped(0.01) == 0.0625);
 
