@@ -166,7 +166,7 @@ class Plugin:
                     keyword = self.keyword(f"Paint_{short}_{zone}_{paint}")
                     self.paints[ZONES.index(zone)] += [keyword, self.swap(f"{short}_{paint}", look) if isinstance(look[0][1], str) else self.w.swap(look)]
                     words_here = [keyword]
-                mod = self.option(f"{short}_{zone}_{paint}", paint, at, target, words_here)
+                mod = self.option(f"{short}_{zone}_{paint}", f"{paint} {zone}", at, target, words_here)      # the bench lists bare names
                 if n == 0:
                     mods.append(mod)
         if not limbs:       # one rating for all limbs, set on the suit itself
@@ -193,7 +193,8 @@ class Plugin:
         for what, choices in coats.items():
             at = point(what)
             for i, (shown, look) in enumerate(choices.items()):
-                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, swaps=[self.recolor(look)] if isinstance(look, tuple) else self.look(look, base) if look else ())
+                title = shown if what == "Color" else f"{shown} {what}"
+                mod = self.option(f"{short}_{what}_{shown}", title, at, target, swaps=[self.recolor(look)] if isinstance(look, tuple) else self.look(look, base) if look else ())
                 if i == 0:
                     mods.append(mod)
         n = 0
