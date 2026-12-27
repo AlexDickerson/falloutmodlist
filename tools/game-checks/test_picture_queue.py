@@ -255,7 +255,7 @@ def test_a_menu_that_did_not_open_gives_no_picture(slots, tmp_path, monkeypatch)
     claim = slots.claim("Me", "", 1, 0)[0]
     slots.sleep = lambda _: None
     game = Game(slots, claim, time.time() - 5)
-    game.reload()
+    game.reload(base=True)
     studio = pictures.Studio(game, 77, tmp_path, lambda _: None)
     panel = {"item": "x", "subject": "y", "screen": ["00000801.activate"]}
     for opens in ("ExamineMenu", True):

@@ -17,6 +17,7 @@ namespace Fixes
 	bool ReloadAndView();
 	bool CompanionCarryWeight();
 	bool ScopeZoom();
+	bool WetMaterialCrash();
 	bool GunView();
 
 	// When the game has loaded its plugins.

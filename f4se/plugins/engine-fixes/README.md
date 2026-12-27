@@ -1,6 +1,6 @@
 # Engine Fixes
 
-Small changes to the game that fit in no other plugin. Each has its own switch, so a problem with one doesn't cost the others. They replace closed source mods, which have to be off.
+Small changes to the game that fit in no other plugin. Each has its own switch, so a problem with one doesn't cost the others. Most replace closed source mods, which have to be off.
 
 | Switch | Does | Instead of |
 | --- | --- | --- |
@@ -11,15 +11,16 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bGreetings` | People greet the player only if the player looks towards them | To Your Face |
 | `bSilentPlayer` | The player's lines have no voice and take no time | Silent Protagonist |
 | `bCompanionCarryWeight` | FallUI shows how much a companion can really carry, not a fixed 150 | FallUI Companion Carryweight Fix |
-| `bScopeZoom` | A gun aimed through a high zoom without an overlay stays upright. Off until tested | |
+| `bScopeZoom` | A gun aimed through a high zoom without an overlay stays upright. | |
 | `bGunView` | The gun, the arms and the Pip-Boy have their own field of view, 80 degrees | Simple FOV Slider |
 | `bCraftingHighlight` | No glow on items at workbenches, only an outline on power armor and robots | Crafting Highlight Fix |
 | `bPreviewHighlight` | No glow on items in containers and at vendors | Crafting Highlight Fix |
 | `bInteriorFog` | No fog in interiors, those of mods included | No Interior Fog |
 | `bCreationClub` | No Creation Club entry in the main menu | CCCleaner |
 | `bMessageOfTheDay` | No message of the day in the main menu | CCCleaner |
+| `bWetMaterialCrash` | The game no longer damages its memory for a material with wet screen space reflections and no environment map | A bug of the game, no mod |
 
-All but `bScopeZoom` are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game. `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet. `[View]` has `iGun`, the field of view of the gun.
+All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game. `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet. `[View]` has `iGun`, the field of view of the gun.
 
 ## How it works
 

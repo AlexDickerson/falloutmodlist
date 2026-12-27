@@ -34,6 +34,7 @@ class Check:
     fresh: bool = False         # run it before the save is loaded, in the game as it started
     group: str = ""     # checks with the same group stay together, in this order, when several copies share the work
     last: bool = False          # it changes the game so much that it comes after all the others
+    again: bool = False         # it may run in a game that other checks were done with, and leaves nothing behind that loading a save doesn't undo. Prove it first, see README.md
     alone: bool = False         # it changes something that all copies share, so no other copy of the same run may play meanwhile
 
 
@@ -150,7 +151,7 @@ def health(game, kit):
     return "Health in a new game is 500 of 500."
 
 
-@check("health-level", fault=settings(fAVDHealthStartEndMult=5, fHealthEnduranceMult=1, fHealthEnduranceOffset=5))
+@check("health-level", again=True, fault=settings(fAVDHealthStartEndMult=5, fHealthEnduranceMult=1, fHealthEnduranceOffset=5))
 def health_level(game, kit):
     with game.stats("endurance"):
         game.run("player.setlevel 30")
@@ -160,7 +161,7 @@ def health_level(game, kit):
     return "Maximum health is still 500 at level 30 with Endurance 10."
 
 
-@check("stats-pool", fault=stat("actionpoints", 20))
+@check("stats-pool", again=True, fault=stat("actionpoints", 20))
 def pool(game, kit):
     with game.stats("endurance"):
         for endurance in (5, 10):
@@ -169,7 +170,7 @@ def pool(game, kit):
     return "Maximum AP is 100 at Endurance 5 and 150 at Endurance 10."
 
 
-@check("stats-carry", fault=stat("carryweight", 25))
+@check("stats-carry", again=True, fault=stat("carryweight", 25))
 def carry(game, kit):
     with game.stats("strength", "endurance"):
         for strength, endurance in ((5, 5), (6, 5), (5, 6)):
@@ -183,7 +184,7 @@ def slower(set):
     return lambda **stats: set(**{n: 5 if (n, v) == ("agility", 10) else v for n, v in stats.items()})
 
 
-@check("stats-refill", fault=replaced("set", slower))
+@check("stats-refill", again=True, fault=replaced("set", slower))
 def refill(game, kit):
     found = {}
     with game.stats("agility", "endurance"):
@@ -195,7 +196,7 @@ def refill(game, kit):
     return f"AP refills {found[1]:.1f} per second at Agility 1 and {found[10]:.1f} at 10 (2 and 11 expected). The maximum stays 100."
 
 
-@check("stats-sprint", fault=settings(fSprintActionPointsDrainMult=5))
+@check("stats-sprint", again=True, fault=settings(fSprintActionPointsDrainMult=5))
 def sprint(game, kit):
     with game.stats("endurance"):
         game.set(endurance=5)
@@ -222,7 +223,7 @@ def changed_by_loading(game, kit):
         game.run(f"player.modav actionpoints {-amount}", "!wait 0.5")
 
 
-@check("stats-save", fault=changed_by_loading)
+@check("stats-save", again=True, fault=changed_by_loading)
 def save(game, kit):
     with game.stats("strength", "endurance"):
         game.set(strength=8, endurance=7)
@@ -317,19 +318,19 @@ def has_modes(game, name, *modes):
     return f"N switches the {name} between {', '.join(modes)}, and nothing else."
 
 
-@check("recv-mp5", fault=wrong_mode("burst", "A mode it doesn't have"))
+@check("recv-mp5", again=True, fault=wrong_mode("burst", "A mode it doesn't have"))
 def modes_mp5(game, kit):
     mp5(game)
     return has_modes(game, "MP5", "semi", "burst", "full auto")
 
 
-@check("recv-m4", fault=wrong_mode("full auto", "3-round burst"))
+@check("recv-m4", again=True, fault=wrong_mode("full auto", "3-round burst"))
 def modes_m4(game, kit):
     m4(game)
     return has_modes(game, "M4A1", "semi", "burst", "full auto")
 
 
-@check("burst-switch", fault=wrong_mode("burst", "A mode it doesn't have"),
+@check("burst-switch", again=True, fault=wrong_mode("burst", "A mode it doesn't have"),
        left="Look at the lever: in burst it points at three bullets with a line under them.")
 def switch(game, kit):
     mp5(game)
@@ -338,7 +339,7 @@ def switch(game, kit):
     return "N switches the MP5 to semi, burst and full auto."
 
 
-@check("burst-three", fault=wrong_mode("burst", "Full auto"))
+@check("burst-three", again=True, fault=wrong_mode("burst", "Full auto"))
 def three(game, kit):
     mp5(game)
     in_mode(game, "burst")
@@ -348,7 +349,7 @@ def three(game, kit):
     return "With the MP5 in burst, a tap fires 3 rounds, and so does holding the trigger for 1.5 seconds."
 
 
-@check("burst-low", fault=wrong_mode("burst", "Full auto"))
+@check("burst-low", again=True, fault=wrong_mode("burst", "Full auto"))
 def low(game, kit):
     gun = mp5(game)
     in_mode(game, "semi")
@@ -372,7 +373,7 @@ def low(game, kit):
     return "With 2 rounds left, a burst of the MP5 fires 2, and R then reloads the gun to full."
 
 
-@check("burst-others", fault=wrong_mode("semi", "Full auto"), left="Semi and full auto in VATS.")
+@check("burst-others", again=True, fault=wrong_mode("semi", "Full auto"), left="Semi and full auto in VATS.")
 def others(game, kit):
     mp5(game)
     in_mode(game, "semi")
@@ -384,7 +385,7 @@ def others(game, kit):
     return f"Holding the trigger for a second fires 1 round in semi and {auto} in full auto."
 
 
-@check("few-magazines", fault=replaced("carry", lambda carry: lambda item, count: carry(item, count + 90)))
+@check("few-magazines", again=True, fault=replaced("carry", lambda carry: lambda item, count: carry(item, count + 90)))
 def magazines(game, kit):
     game.run(f"player.unequipitem {game.form(*M4)}", "!wait 2")      # it logs a gun when it is taken in hand
     gun = m4(game, 45)      # one spare magazine, which even a player without a rig may carry
@@ -476,7 +477,7 @@ def up_close(game, target, away=210):
     raise CantTell(f"the target isn't {away} away: {there}")
 
 
-@check("sg-bare", fault=settings(fDamageWeaponMult=0.3))
+@check("sg-bare", again=True, fault=settings(fDamageWeaponMult=0.3))
 def shotgun_bare(game, kit):
     game.hold(game.form(*SHOTGUN), game.form(*SHELLS), 100)
     ghoul = up_close(game, GHOUL, 100)      # so close that hardly a pellet goes past
@@ -495,7 +496,7 @@ def shotgun_bare(game, kit):
     return f"{said}, and the ghoul died."
 
 
-@check("tiers-knight-2", fault=replaced("shoot", lambda shoot: lambda target, most: shoot(target, 5)), left="Two .50 hits should kill the Knight.")
+@check("tiers-knight-2", again=True, fault=replaced("shoot", lambda shoot: lambda target, most: shoot(target, 5)), left="Two .50 hits should kill the Knight.")
 def knight(game, kit):
     game.hold(game.form(*G3), game.form(*BIG_AMMO), 300)
     hits, dead = game.shoot(up_close(game, KNIGHT), 35)
@@ -507,7 +508,7 @@ def knight(game, kit):
     return f"The Knight died after {len(hits)} hits with .308, {statistics.median(body):.1f} damage each to the body."
 
 
-@check("sg-you", fault=stat("damageresist", 60))
+@check("sg-you", again=True, fault=stat("damageresist", 60))
 def shotgun_you(game, kit):
     damage, shots = damage_taken(game, SHOTGUN, SHELLS)
     blasts = math.ceil(500 / damage)
