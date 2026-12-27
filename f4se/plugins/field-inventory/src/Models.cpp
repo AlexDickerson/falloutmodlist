@@ -269,6 +269,7 @@ namespace Models
 		const auto                start = std::chrono::steady_clock::now();
 		std::vector<std::string>  files;
 		std::vector<Parts::Model> parts;
+		std::vector<std::string>  from;  // the file the page asked for, by part
 		std::string               swaps;
 		std::size_t               pale = 0;
 		std::size_t               shapes = 0;
@@ -282,6 +283,9 @@ namespace Models
 		const bool                built = rest.ends_with(">built");
 		const bool                standing = built || rest.ends_with(">standing");
 		const auto                looks = worn ? ReadLooks(rest) : Looks{};
+		// ">also:path|path" asks where each file shows, and where these would, if they were on the gun.
+		const auto                alsoAt = rest.find(">also:");
+		const bool                spots = alsoAt != rest.npos;
 		std::vector<std::string_view> ownSwaps;  // by file, empty for most
 		for (const auto piece : std::views::split(a_text.substr(0, split), '|')) {
 			// "path^swaps": a piece of power armor. Its swaps are its own, and other pieces have materials of the same
@@ -296,6 +300,7 @@ namespace Models
 			models.push_back(ReadGameFile(GamePath("meshes\\", file)));
 		}
 		const auto places = built ? Pose::Build(models) : std::vector<std::optional<Parts::Transform>>(files.size(), Parts::Transform{});
+		const auto inputs = files;
 		for (std::size_t i = 0; i < files.size(); ++i) {
 			auto& file = files[i];
 			auto& model = models[i];
@@ -414,6 +419,33 @@ namespace Models
 			shapes += part->shape;
 			pale += part->shape && palette;
 			parts.push_back(std::move(*part));
+			from.push_back(inputs[i]);
+		}
+
+		std::string at;
+		if (const auto frame = spots ? Parts::Framed(parts) : std::nullopt) {
+			const auto add = [&](const std::string& a_file, const std::optional<Parts::Rect>& a_rect) {
+				if (a_rect) {
+					at += std::format("{}{}:[{:.4f},{:.4f},{:.4f},{:.4f}]", at.empty() ? "" : ",", JsonText(a_file), a_rect->left, a_rect->top, a_rect->right, a_rect->bottom);
+				}
+			};
+			const auto placed = Parts::Assemble(parts);
+			for (std::size_t i = 0; i < parts.size(); ++i) {
+				add(from[i], Parts::OnScreen(*frame, parts[i], Parts::Start(parts[i], placed[i])));
+			}
+			for (const auto piece : std::views::split(rest.substr(alsoAt + 6), '|')) {
+				const std::string file{ piece.begin(), piece.end() };
+				const auto        other = file.empty() ? std::nullopt : Parts::ReadModel(ReadGameFile(GamePath("meshes\\", file)));
+				if (!other || std::ranges::contains(from, file)) {
+					continue;
+				}
+				auto with = parts;
+				with.push_back(*other);
+				// Without a place of its own it shows nowhere.
+				if (const auto where = Parts::Assemble(with).back()) {
+					add(file, Parts::OnScreen(*frame, *other, Parts::Start(*other, where)));
+				}
+			}
 		}
 
 		std::string list;
@@ -429,8 +461,8 @@ namespace Models
 			list += (list.empty() ? "" : ",") + JsonText(file);
 		}
 		const auto fill = Parts::Filled(parts);
-		auto       json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f}}}",
-			JsonText(asked), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across);
+		auto       json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f},\"at\":{{{}}}}}",
+			JsonText(asked), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across, at);
 		REX::INFO("models: {} parts, {} pale, {} hidden, {} materials swapped, fills {:.2f} x {:.2f}, {} ms, {}", shapes, pale, hidden, std::ranges::count(swaps, '|'), fill.along, fill.across,
 			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), list);
 		return json;

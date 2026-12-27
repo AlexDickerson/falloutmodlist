@@ -17,7 +17,7 @@ window.Models = (function () {
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
       if (!el.getClientRects().length) return;  // on a page that isn't shown
-      var i = host.item(el.dataset.model), key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + (i.built ? ">built" : ">standing") : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
+      var i = host.item(el.dataset.model), key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + (i.built ? ">built" : ">standing") : i.also ? ">" + (i.swaps || "") + ">also:" + i.also.join("|") : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
       if (!key) return;
       if (!sources[key]) {
         if (!window.gameModels) sources[key] = { files: i.models, dim: false };
@@ -26,10 +26,12 @@ window.Models = (function () {
       if (sources[key] === "asked") return;
       places[id] = true;
       var want = place(el, i, sources[key]), text = JSON.stringify(want), old = shown[id];
-      if (old && old.text === text) { el.classList.toggle("model", old.ok); return; }
+      // Where the picture is on the page, for what is drawn around it.
+      var at = { x: want.x + want.w / 2, y: want.y + want.h / 2, size: want.w * want.zoom, parts: sources[key].at || {} };
+      if (old && old.text === text) { el.classList.toggle("model", old.ok); old.spots = at; return; }
       if (old && old.key !== key) preview.hide({ id: id });
       var same = old && old.key === key;
-      shown[id] = { text: text, key: key, ok: same && old.ok };
+      shown[id] = { text: text, key: key, ok: same && old.ok, spots: at };
       el.classList.toggle("model", !!shown[id].ok);
       if (!same) {
         waiting[id] = true;  // PrismaUI reports only on a new model
@@ -42,6 +44,7 @@ window.Models = (function () {
       if (!places[id]) { preview.hide({ id: id }); delete shown[id]; delete waiting[id]; }
     });
     keepDrawing();
+    if (host.placed) host.placed();
   }
 
   function place(el, i, source) {
@@ -95,7 +98,7 @@ window.Models = (function () {
   // The DLL's answer to gameModels.
   window.showModels = function (json) {
     var m = JSON.parse(json);
-    sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across };
+    sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across, at: m.at };
     if (host.open()) drawModels();
   };
 
@@ -166,6 +169,7 @@ window.Models = (function () {
 
   return {
     use: function (screen) { host = screen; },
+    spots: function (id) { return shown[id] ? shown[id].spots : null; },
     draw: drawModels, hide: hideModels, watch: watchModels, drop: drop, ghost: ghost, drawGhosts: drawGhosts
   };
 })();

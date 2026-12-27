@@ -64,6 +64,15 @@ namespace Bench
 		std::vector<std::uint32_t>   counts;     // how many recipes each kind has
 		std::atomic<bool>            listing{ false };  // waiting for the slots of a newly chosen piece
 
+		// The attach point of each slot of the chosen gun, and the model of a part that goes there.
+		struct Slot
+		{
+			std::uint16_t point{ 0xFFFF };
+			std::string   spare;
+		};
+		std::vector<Slot> gunSlots;
+		std::string       surveyed;  // the gun and slot names that they belong to
+
 		Scaleform::Ptr<RE::ExamineMenu> Menu()
 		{
 			const auto ui = RE::UI::GetSingleton();
@@ -352,6 +361,62 @@ namespace Bench
 			return out;
 		}
 
+		void FillMods(RE::ExamineMenu& a_menu);
+
+		// The game says which parts fit only for the chosen slot, so the page's picture of the gun needs one look at
+		// each slot. Only when the gun or its slots change.
+		void Survey(RE::ExamineMenu& a_menu)
+		{
+			const auto slots = Member(a_menu.menuObj, "ModSlotListObject");
+			const auto entries = Member(slots, "entryList");
+			auto       now = std::format("{}", Selected(Member(a_menu.menuObj, "InventoryListObject")));
+			for (std::uint32_t i = 0; entries.IsArray() && i < entries.GetArraySize(); ++i) {
+				Value entry;
+				entries.GetElement(i, &entry);
+				now += "|" + std::string{ Text(entry, "slotName") };
+			}
+			if (now == surveyed || a_menu.queueItemHighlight) {
+				return;
+			}
+			surveyed = std::move(now);
+			gunSlots.clear();
+			const auto chosen = Selected(slots);
+			for (std::uint32_t i = 0; entries.IsArray() && i < entries.GetArraySize() && Select(a_menu, "ModSlotListObject", static_cast<int>(i)); ++i) {
+				FillMods(a_menu);
+				Slot slot;
+				for (std::uint32_t j = 0; j < a_menu.modChoiceArray.size() && slot.spare.empty(); ++j) {
+					if (const auto mod = a_menu.modChoiceArray[j].mod) {
+						slot.point = mod->attachPoint.keywordIndex;
+						const auto file = static_cast<RE::TESModel*>(mod)->GetModel();
+						slot.spare = file ? file : "";
+					}
+				}
+				gunSlots.push_back(std::move(slot));
+			}
+			if (Select(a_menu, "ModSlotListObject", std::max(chosen, 0))) {
+				FillMods(a_menu);
+			}
+		}
+
+		// The model of the part that is in each slot, by attach point.
+		std::map<std::uint16_t, std::string> Fitted(const RE::ExtraDataList* a_extra)
+		{
+			std::map<std::uint16_t, std::string> out;
+			if (const auto parts = a_extra ? a_extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr) {
+				for (const auto& part : parts->GetIndexData()) {
+					const auto form = part.disabled ? nullptr : RE::TESForm::GetFormByID(part.objectID);
+					if (form && form->Is(RE::ENUM_FORM_ID::kOMOD)) {
+						const auto mod = static_cast<RE::BGSMod::Attachment::Mod*>(form);
+						const auto file = static_cast<RE::TESModel*>(mod)->GetModel();
+						if (file && *file) {
+							out.try_emplace(mod->attachPoint.keywordIndex, file);
+						}
+					}
+				}
+			}
+			return out;
+		}
+
 		void Send()
 		{
 			const auto menu = Menu();
@@ -363,6 +428,10 @@ namespace Bench
 			const auto  guns = Member(root, "InventoryListObject");
 			const auto  slots = Member(root, "ModSlotListObject");
 			const auto  mods = Member(root, "ModListObject");
+			if (station == Station::kWeapon) {
+				Survey(*menu);
+			}
+			std::map<std::uint16_t, std::string> fitted;
 
 			const bool  recipes = station == Station::kRecipes;
 
@@ -380,6 +449,9 @@ namespace Bench
 				const bool copied = chosen.item && copy.object == chosen.item->object && copy.stackData;
 				if (chosen.item) {
 					gun = writer.Describe(*chosen.item, chosen.stackID, *chosen.stack);
+					if (station == Station::kWeapon) {
+						fitted = Fitted(chosen.stack->extra.get());
+					}
 					if (copied) {
 						changed = writer.Describe(copy, 0, *copy.stackData);
 					}
@@ -450,8 +522,14 @@ namespace Bench
 					core = Core(*menu);
 				}
 			}
-			const auto slotList = Each(Member(slots, "entryList"), [](const Value& a_slot, std::uint32_t a_index) {
-				return std::format("\"name\":{},\"now\":{},\"count\":{}", JsonText(Text(a_slot, "slotName")), JsonText(Text(a_slot, "text")), a_index < counts.size() ? counts[a_index] : 0);
+			const auto slotList = Each(Member(slots, "entryList"), [&](const Value& a_slot, std::uint32_t a_index) {
+				std::string where;
+				if (station == Station::kWeapon && a_index < gunSlots.size()) {
+					const auto& slot = gunSlots[a_index];
+					const auto  part = fitted.find(slot.point);
+					where = std::format(",\"part\":{},\"spare\":{}", JsonText(part != fitted.end() ? part->second : std::string{}), JsonText(part != fitted.end() ? std::string{} : slot.spare));
+				}
+				return std::format("\"name\":{},\"now\":{},\"count\":{}{}", JsonText(Text(a_slot, "slotName")), JsonText(Text(a_slot, "text")), a_index < counts.size() ? counts[a_index] : 0, where);
 			});
 			const auto needs = Each(Member(Member(root, "RequirementsListObject"), "entryList"), [](const Value& a_need, std::uint32_t) {
 				const auto name = Text(a_need, "name");
@@ -479,6 +557,7 @@ namespace Bench
 		void Hide()
 		{
 			listing = false;
+			surveyed.clear();
 			if (!std::exchange(open, false)) {
 				return;
 			}

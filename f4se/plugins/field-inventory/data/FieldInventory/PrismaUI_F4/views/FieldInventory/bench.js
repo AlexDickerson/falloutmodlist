@@ -14,6 +14,7 @@
   var at = -1;            // the chosen part
   var onlyReady = false, finding = false, find = "";
   var wantFitted = false; // after another slot or gun, start at the part that is on it
+  var wantList = -1;      // the slot whose parts to list as soon as the game has them
   var later = 0, refused = 0;
 
   function call(text) {
@@ -202,10 +203,58 @@
     else if (making()) list = inMods ? [["E", "Make", "act"], ["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can make", "ready"], ["F", "Search", "find"], ["Tab", "Back", "back"]] :
       [["E", "Choose", "act"], ["P", "Game's menu", "own"], ["Tab", "Leave", "back"]];
     else if (inMods) list = [["E", mod && mod.loose ? "Attach mod" : "Build mod", "act"], ["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can build", "ready"], ["F", "Search", "find"], ["Tab", "Back", "back"]];
-    else list = [["E", "Choose mod", "act"]].concat(data.guns.length > 1 ? [["< >", { weapon: "Other gun", armor: "Other armor" }[data.station] || "Other piece", "next"]] : [], damaged() ? [["R", "Repair", "repair"]] : [], [["P", "Game's menu", "own"], ["Tab", "Leave", "back"]]);
+    else list = [["E", data.station === "weapon" ? "Choose part" : "Choose mod", "act"]].concat(data.guns.length > 1 ? [["< >", { weapon: "Other gun", armor: "Other armor" }[data.station] || "Other piece", "next"]] : [], damaged() ? [["R", "Repair", "repair"]] : [], [["P", "Game's menu", "own"], ["Tab", "Leave", "back"]]);
     $("#keys").innerHTML = (finding ? '<span class="ask">Search: ' + esc(find) + "_</span>" : "") + list.map(function (k) {
       return '<button data-act="' + k[2] + '"><b>' + esc(k[0]) + "</b>" + esc(k[1]) + "</button>";
     }).join("");
+  }
+
+  // ---- the weapon bench: the gun large, with a node for each slot set off from the part it names
+  function bigGun() {
+    return title() + '<div class="art gunart' + (inMods ? " narrow" : "") + '" data-id="bench" data-model="gun">' + Items.picture(data.now) + "</div>" +
+      '<div id="spots"></div><div class="stats gunstats">' + numbers() + "</div>" +
+      (inMods ? '<div class="col gunlist">' + panel("mods", slotName(data.slots[data.slot].name), parts()) + panel("needs", "Requires", needs()) + "</div>" : "");
+  }
+
+  function layout() {
+    var box = $("#spots");
+    if (!box || !data || !data.now) return;
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize), frame = $("#bench").getBoundingClientRect();
+    var geo = Models.spots("bench"), width = inMods ? 61.5 * rem : frame.width, middle = 22.1 * rem;
+    var nodes = data.slots.map(function (s, i) {
+      var path = s.part || s.spare || (/receiver/i.test(s.name) && data.now.models[0]), r = geo && path && geo.parts[path];
+      var node = { i: i, slot: s, rect: r && { left: geo.x - frame.left + r[0] * geo.size, top: geo.y - frame.top + r[1] * geo.size, right: geo.x - frame.left + r[2] * geo.size, bottom: geo.y - frame.top + r[3] * geo.size } };
+      node.x = node.rect ? (node.rect.left + node.rect.right) / 2 : width * (i + .5) / data.slots.length;
+      // What has no place on the gun goes below it.
+      node.high = node.rect ? (node.rect.top + node.rect.bottom) / 2 - middle : 1e4;
+      return node;
+    });
+    // Half above and half below, the higher parts above.
+    var ordered = nodes.slice().sort(function (a, b) { return a.high - b.high; }), half = Math.ceil(ordered.length / 2);
+    var rows = [ordered.slice(0, half), ordered.slice(half)], gap = .6 * rem, high = 3.7 * rem;
+    var wide = Math.min(17 * rem, (width - gap * Math.max(0, half - 1)) / Math.max(1, half));
+    var lines = "", hits = [], boxes = "";
+    rows.forEach(function (row, below) {
+      var top = (below ? 36.3 : 4.6) * rem;
+      row.sort(function (a, b) { return a.x - b.x; });
+      var edge = 0;
+      row.forEach(function (n) { n.left = Math.max(edge, Math.min(n.x - wide / 2, width - wide)); edge = n.left + wide + gap; });
+      edge = width;
+      row.slice().reverse().forEach(function (n) { n.left = Math.min(n.left, edge - wide); edge = n.left - gap; });
+      row.forEach(function (n) {
+        var on = n.i === data.slot ? " on" : "", empty = !n.slot.part && n.slot.spare !== undefined && (!n.slot.now || /^(\[[^\]]*\]\s*)?(no|none)\b/i.test(n.slot.now));
+        boxes += '<button class="node' + on + (empty ? " empty" : "") + '" data-node="' + n.i + '" style="left:' + n.left + "px;top:" + top + "px;width:" + wide + 'px"><i>' + esc(slotName(n.slot.name)) + "</i><span>" + esc(n.slot.now ? short(n.slot.now) : "Empty") + "</span></button>";
+        if (!n.rect) return;
+        var x = (n.rect.left + n.rect.right) / 2, y = below ? n.rect.bottom : n.rect.top;
+        lines += '<g class="' + on + '" data-line="' + n.i + '"><line x1="' + x + '" y1="' + y + '" x2="' + (n.left + wide / 2) + '" y2="' + (below ? top : top + high) + '"/><circle cx="' + x + '" cy="' + y + '" r="' + .3 * rem + '"/></g>';
+        hits.push({ i: n.i, on: on, rect: n.rect, area: (n.rect.right - n.rect.left) * (n.rect.bottom - n.rect.top) });
+      });
+    });
+    // The smallest on top, so that a part on another can still be picked.
+    hits.sort(function (a, b) { return b.area - a.area; });
+    box.innerHTML = '<svg width="' + frame.width + '" height="' + frame.height + '">' + lines + "</svg>" + hits.map(function (h) {
+      return '<button class="hit' + h.on + '" data-node="' + h.i + '" style="left:' + h.rect.left + "px;top:" + h.rect.top + "px;width:" + (h.rect.right - h.rect.left) + "px;height:" + (h.rect.bottom - h.rect.top) + 'px"></button>';
+    }).join("") + boxes;
   }
 
   function draw() {
@@ -229,15 +278,14 @@
       $("#bench").innerHTML = '<div class="cols">' + stage() + '<div class="col" style="width:35rem">' + panel("slots", placeName(), slotLines(slotText)) + '<div class="pan" id="mods" style="flex:1"><h2><span>' + esc(modsTitle) + '</span></h2><div class="in">' + parts() + "</div></div></div>" +
         '<div class="col" style="width:22rem"><div class="numbers">' + numbers() + "</div>" + panel("needs", !inMods && damaged() ? "Repair" : "Requires", needs()) + "</div></div>";
     } else {
-      $("#bench").innerHTML = title() +
-        '<div class="art" data-id="bench" data-model="gun">' + Items.picture(data.now) + "</div>" +
-        '<div class="board"><div class="stats">' + numbers() + "</div>" + panel("slots", "Weapon", slotLines(slotText)) + panel("mods", modsTitle, parts()) + panel("needs", "Requires", needs()) + "</div>";
+      $("#bench").innerHTML = bigGun();
     }
     if (data.now || data.slots.length) {
       if ($("#slots .scroll")) $("#slots .scroll").scrollTop = top;
       if ($("#mods .scroll")) $("#mods .scroll").scrollTop = down;
     }
     keys();
+    layout();
     Models.draw();
   }
 
@@ -250,6 +298,12 @@
     call("mod " + i);
     draw();
     see(".mod.sel");
+  }
+  // A click on a part or its node lists what fits there.
+  function choose(i) {
+    if (i === data.slot) { if (!inMods) enterMods(); return; }
+    toSlot(i);
+    wantList = i;
   }
   function toSlot(i) {
     if (i < 0 || i >= data.slots.length || i === data.slot) return;
@@ -324,6 +378,7 @@
     if (at >= data.mods.length) at = data.mods.length - 1;
     if (inMods && at < 0) inMods = false;
     draw();
+    if (wantList === data.slot) { wantList = -1; enterMods(); }
   };
   window.showRefusal = function (text) {
     $("#refusal").textContent = text;
@@ -349,8 +404,11 @@
         var robot = data.station === "robot";
         return data.figure && { kind: robot ? "Armor" : "Figure", models: data.figure.models, swaps: data.figure.swaps, standing: robot, built: robot };
       }
-      return (inMods && data.then && data.then.models.length ? data.then : data.now);
+      var gun = inMods && data.then && data.then.models.length ? data.then : data.now;
+      if (data.station !== "weapon" || !gun) return gun;
+      return Object.assign({}, gun, { also: data.slots.map(function (s) { return s.spare; }).filter(Boolean) });
     },
+    placed: layout,
     open: function () { return open; },
     color: function () { return data ? data.color : [18, 255, 21]; }
   });
@@ -358,8 +416,9 @@
   document.addEventListener("click", function (e) {
     if (!open || !data) return;
     var hit = function (name) { var el = e.target.closest("[data-" + name + "]"); return el && el.dataset[name]; };
-    var act = hit("act"), slot = hit("slot"), mod = hit("mod"), by = hit("turn"), gun = hit("gun");
+    var act = hit("act"), slot = hit("slot"), mod = hit("mod"), by = hit("turn"), gun = hit("gun"), node = hit("node");
     if (act) actions[act]();
+    else if (node) choose(Number(node));
     else if (slot) toSlot(Number(slot));
     else if (by) turn(Number(by));
     else if (gun) toGun(Number(gun));
@@ -368,6 +427,14 @@
       if (inMods && Number(mod) === at) actions.act();
       else { inMods = true; toMod(Number(mod)); }
     }
+  });
+  // The part, its line and its node light up together.
+  document.addEventListener("mouseover", function (e) {
+    if (!open) return;
+    var over = e.target.closest("[data-node]"), id = over && over.dataset.node;
+    document.querySelectorAll("#spots [data-node],#spots [data-line]").forEach(function (el) {
+      el.classList.toggle("hot", id !== null && (el.dataset.node || el.getAttribute("data-line")) === id);
+    });
   });
   document.addEventListener("keydown", function (e) {
     if (!open || !data) return;

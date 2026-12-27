@@ -2,13 +2,22 @@
 #bench{position:absolute;left:5.35rem;right:5.35rem;top:3.4rem;height:47.6rem;z-index:0}
 .gunname{position:absolute;left:0;right:0;top:1.4rem;text-align:center;font-size:1.9rem;font-weight:700}
 .gunname button{color:var(--dim);font-weight:400;font-size:1.25rem;padding:0 1.2rem}
-#bench .art{position:absolute;left:50%;top:4.2rem;width:46rem;height:16.6rem;margin:0 0 0 -23rem}
-.board{position:absolute;left:0;right:0;bottom:0;height:25.6rem;display:flex;gap:1.5rem}
-.board .stats{position:static;flex:0 0 18.6rem;padding-top:.95rem;overflow:hidden}
-.board .stats b{flex:0 0 5.6rem;white-space:nowrap;overflow:hidden}.board .stats i{flex-basis:4.7rem}
-.board .stats .long b{flex:0 0 10.44rem;text-overflow:ellipsis}
-.board .stats span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#slots{flex:0 0 23rem}#mods{flex:1}#needs{flex:0 0 16.6rem}
+
+/* The weapon bench. The game's model of the gun is drawn over the page, so nothing else may sit on its box. */
+#bench .art.gunart{position:absolute;left:10rem;top:8.9rem;width:69.3rem;height:26.8rem;margin:0}
+#bench .art.gunart.narrow{left:0;width:61.5rem}
+#spots svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#spots line{stroke:rgba(var(--g),.45);stroke-width:1.3}#spots circle{fill:#08130c;stroke:#cfe8d3;stroke-width:2}
+#spots g.on line,#spots g.hot line{stroke:rgb(var(--g));stroke-width:2.4}#spots g.on circle,#spots g.hot circle{fill:rgb(var(--g));stroke:rgb(var(--g))}
+.hit{position:absolute;border:.1rem solid transparent}.hit.on{border-color:rgba(var(--g),.35)}.hit.hot{border-color:rgb(var(--g));background:rgba(var(--g),.2)}
+.node{position:absolute;height:3.7rem;padding:.35rem .7rem;text-align:left;border:.1rem solid rgba(var(--g),.35);background:rgba(10,24,16,.94);overflow:hidden}
+.node i,.node span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.node i{font-style:normal;font-size:.9rem;text-transform:uppercase;color:var(--dim)}.node span{font-size:1.15rem}
+.node.empty{border-style:dashed}.node.empty span{color:var(--dim)}
+.node.hot,.node.on{border-color:rgb(var(--g));background:rgba(var(--g),.2)}.node.hot{background:rgb(var(--g))}.node.hot i,.node.hot span{color:var(--ink)}
+.gunstats{position:absolute;left:0;bottom:0;width:61.5rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.2rem .6rem}
+.gunstats b{flex:0 0 3.4rem;white-space:nowrap;overflow:hidden}.gunstats i{flex-basis:2.8rem}.gunstats .long b{flex:0 0 9.6rem;text-overflow:ellipsis}
+.gunstats span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gunlist{position:absolute;right:0;top:4.6rem;bottom:0;width:26.5rem}.gunlist #mods{flex:1;min-height:0}.gunlist #needs{flex:none;max-height:17rem}
 .slotline{position:relative;display:grid;grid-template-columns:7.6rem 1fr;gap:.5rem;width:100%;padding:.3rem .7rem;font-size:1.2rem}
 .slotline i{font-style:normal;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slotline.on{background:rgba(var(--g),.17);box-shadow:inset .16rem 0 0 rgb(var(--g))}

@@ -190,6 +190,17 @@ int PartsTests()
 	const auto fill = Filled(pair);
 	check(std::abs(fill.across / fill.along - 0.25f) < 0.001f && fill.along < 0.9f && fill.along > 0.8f, "size in the picture");
 	check(Filled({}).along == 0, "size of nothing");
+	// The long side goes across, so the muzzle end at high y is on the right, and what is high is at the top.
+	const auto frame = Framed(pair);
+	const auto first = frame ? OnScreen(*frame, pair[0], {}) : std::nullopt;
+	const auto second = frame ? OnScreen(*frame, pair[1], *Assemble(pair)[1]) : std::nullopt;
+	check(first && second && first->left < second->left && first->right < second->right && first->top < 0 && first->bottom > 0, "where parts show");
+	check(first && second && std::abs((second->right - first->left) - fill.along) < 0.02f, "parts fill the picture");
+	check(!Framed({}) && frame && !OnScreen(*frame, Model{}, {}), "nothing shows nowhere");
+	auto marked = pair;
+	marked[0].marker = { 0, 0, 1.5708f };  // turned a quarter about z
+	const auto turned = Framed(marked);
+	check(turned && std::abs(std::abs(turned->orient[0][1]) - 1) < 0.001f && std::abs(turned->orient[2][2] - 1) < 0.001f, "inventory marker turns the model");
 	check(FromHalf(0x3C00) == 1 && FromHalf(0xC100) == -2.5f && FromHalf(0x0001) > 0, "half precision");
 
 	// Two parts that plug into each other must not loop.
