@@ -11,37 +11,78 @@ window.Models = (function () {
   var waiting = {};      // places whose model isn't finished
   var sources = {};      // the model files to use, by the files the game lists; the DLL sorts them
   var giveUp = 0, atLeast = 0, ticking = false;
+  var stood = {};        // by place: how the gun as it is was laid out, which one being tried keeps
 
   function drawModels() {
     var preview = window.__prismaUI_modelPreview, places = {};
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
       if (!el.getClientRects().length) return;  // on a page that isn't shown
-      var i = host.item(el.dataset.model), key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + (i.built ? ">built" : ">standing") : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
+      var i = host.item(el.dataset.model), key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + (i.built ? ">built" : ">standing") : i.also ? ">" + (i.swaps || "") + ">also:" + i.also.join("|") : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
       if (!key) return;
       if (!sources[key]) {
         if (!window.gameModels) sources[key] = { files: i.models, dim: false };
         else { sources[key] = "asked"; window.gameModels(key); }
       }
-      if (sources[key] === "asked") return;
+      // The gun on the bench stays up while another part is fetched and loaded. PrismaUI swaps the model once it has it.
+      var keeps = el.dataset.model === "gun" && shown[id];
+      if (sources[key] === "asked") {
+        if (keeps) { places[id] = true; el.classList.toggle("model", !!keeps.ok); picture(el, keeps); }
+        return;
+      }
       places[id] = true;
       var want = place(el, i, sources[key]), text = JSON.stringify(want), old = shown[id];
-      if (old && old.text === text) { el.classList.toggle("model", old.ok); return; }
-      if (old && old.key !== key) preview.hide({ id: id });
-      var same = old && old.key === key;
-      shown[id] = { text: text, key: key, ok: same && old.ok };
+      // The gun on the workbench comes as a picture of the page, if PrismaUI can, so that lines and dots lie on it.
+      // Where it can't, PrismaUI draws it over the page as it does the others.
+      if (el.dataset.model === "gun") want.imageSource = true;
+      text = JSON.stringify(want);
+      // Where the picture is on the page, for what is drawn around it.
+      var at = { x: want.x + want.w / 2, y: want.y + want.h / 2, size: want.w * want.zoom, parts: sources[key].at || {} };
+      if (old && old.text === text) { el.classList.toggle("model", old.ok); old.spots = at; picture(el, old); return; }
+      if (old && old.key !== key && !keeps) preview.hide({ id: id });
+      var same = old && old.key === key, loads = !same || old.want.nifPaths.join("|") !== want.nifPaths.join("|");
+      var next = { text: text, key: key, ok: (same || !!keeps) && old.ok, spots: at, want: want, src: same || keeps ? old.src : "", drawn: old && old.drawn, loaded: old && old.loaded };
+      // PrismaUI moves and sizes the model it has at once, but loads another one later. So the gun on the bench
+      // keeps the old size and place until the new one is there, and doesn't jump.
+      if (keeps && (loads || old.sent)) {
+        var was = old.sent || old.want;
+        if (["x", "y", "w", "h", "zoom"].some(function (k) { return was[k] !== want[k]; })) {
+          next.sent = Object.assign({}, want, { x: was.x, y: was.y, w: was.w, h: was.h, zoom: was.zoom });
+          // In case PrismaUI says nothing about the new one.
+          setTimeout(function () { if (shown[id] === next) settle(id); }, 2000);
+        }
+      }
+      shown[id] = next;
+      picture(el, shown[id]);
       el.classList.toggle("model", !!shown[id].ok);
-      if (!same) {
+      if (loads) {
         waiting[id] = true;  // PrismaUI reports only on a new model
         // The report may still be about the model before it, for the same place. So don't stop at the first one.
         atLeast = Date.now() + 3000;
       }
-      preview.show(want);
+      preview.show(shown[id].sent || want);
     });
     Object.keys(shown).forEach(function (id) {
       if (!places[id]) { preview.hide({ id: id }); delete shown[id]; delete waiting[id]; }
     });
     keepDrawing();
+    if (host.placed) host.placed();
+  }
+
+  // Gives a model that was held at the old one's size and place its own.
+  function settle(id) {
+    var place = shown[id], el = document.querySelector('[data-id="' + id + '"]');
+    if (!place || !place.sent) return;
+    place.sent = null;
+    window.__prismaUI_modelPreview.show(place.want);
+    if (el) picture(el, place);
+    keepDrawing();
+  }
+
+  // The files to draw, with the glowing copy of one of them in its place.
+  function glowing(source, part) {
+    var lit = part && source.lit && source.lit[part];
+    return lit ? source.files.map(function (f) { return f === lit[0] ? lit[1] : f; }) : source.files;
   }
 
   function place(el, i, source) {
@@ -56,17 +97,55 @@ window.Models = (function () {
       size = Math.min(along / source.along, across / source.across);
     }
     if (stands) size = box.height;
+    // A part being tried can make the gun longer or shorter. What stays on it keeps its size and its place.
+    var across = 0, down = 0, frame = source.frame, id = el.dataset.id;
+    if (i.stays !== undefined && frame && frame.length === 3) {
+      var was = stood[id], same = was && was.gun === i.stays && was.w === box.width && was.h === box.height;
+      if (!i.trying) stood[id] = { gun: i.stays, w: box.width, h: box.height, size: size, frame: frame };
+      else if (same) {
+        var each = was.size / (2.24 * was.frame[0]);  // pixels to one unit of the model
+        size = was.size * frame[0] / was.frame[0];
+        across = (frame[1] - was.frame[1]) * each;
+        down = (was.frame[2] - frame[2]) * each;
+      }
+    }
     var side = Math.max(size, SHARP), px = Math.round;
     return {
-      id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "",
+      id: el.dataset.id, nifPaths: glowing(source, i.glow), matSwap: source.swaps || "",
       // As WORLD, a model keeps the way up it was made with. PrismaUI lays long creatures on end and turns boxes of ammo over.
       formType: stands || i.standing || i.kind === "Ammo" ? "WORLD" : i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : "MISC",
-      x: px(box.left + (box.width - side) / 2), y: px(box.top + (box.height - side) / 2), w: px(side), h: px(side),
+      x: px(box.left + (box.width - side) / 2 + across), y: px(box.top + (box.height - side) / 2 + down), w: px(side), h: px(side),
       clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
       // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side, and a person from the front.
       // Bodies stand with their back to it, unless the DLL has turned them. The star in front of the files tells it to put worn things in place.
       zoom: size / side, pitch: gun || stands || i.standing ? -35 : 0, roll: upright ? -90 : 0, yaw: stands || i.kind === "Ammo" ? 180 : 0, spin: 0, brightness: source.dim ? 0.35 : 1
     };
+  }
+
+  // Puts the model's picture where PrismaUI would have drawn it.
+  function picture(el, place) {
+    if (!place.src || !place.want || !place.want.imageSource) return;
+    var img = el.querySelector("img.render"), box = el.getBoundingClientRect(), want = place.want;
+    if (!img) {
+      img = document.createElement("img");
+      img.className = "render";
+      el.appendChild(img);
+    }
+    if (img.getAttribute("src") !== place.src) {
+      // Drawing the page again makes a new element. A picture that loaded once still counts.
+      if (place.loaded !== place.src) place.drawn = false;
+      img.onload = function () {
+        if (place.loaded === place.src) return;
+        place.drawn = true; place.loaded = place.src;
+        console.log("gun picture loaded " + img.naturalWidth + "x" + img.naturalHeight);
+        if (host.placed) host.placed();
+        keepDrawing();
+      };
+      img.onerror = function () { console.log("gun picture failed to load: " + place.src); };
+      img.setAttribute("src", place.src);
+    }
+    want = place.sent || want;
+    img.style.cssText = "position:absolute;max-width:none;max-height:none;left:" + (want.x - box.left) + "px;top:" + (want.y - box.top) + "px;width:" + want.w + "px;height:" + want.h + "px";
   }
 
   // PrismaUI only works on models in frames where the page has changed. On a still page a model that is ready
@@ -95,8 +174,10 @@ window.Models = (function () {
   // The DLL's answer to gameModels.
   window.showModels = function (json) {
     var m = JSON.parse(json);
-    sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across };
+    sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across, at: m.at, frame: m.frame, lit: m.lit };
     if (host.open()) drawModels();
+    // In the game the first answer can come before the page is laid out, and the screen's own marks would be missing.
+    if (host.placed) [100, 500, 1500].forEach(function (wait) { setTimeout(function () { if (host.open()) { host.placed(); keepDrawing(); } }, wait); });
   };
 
   function hideModels() {
@@ -115,7 +196,10 @@ window.Models = (function () {
       if (!place) return;
       if (s.phase !== "loaded") delete waiting[s.id];
       place.ok = !!s.ok;
-      if (el) el.classList.toggle("model", place.ok);
+      if (s.phase === "loaded") settle(s.id);
+      if (place.want && place.want.imageSource) console.log("gun preview " + s.phase + ", picture " + (s.imgsrc || "none"));
+      if (s.imgsrc) place.src = s.imgsrc;
+      if (el) { el.classList.toggle("model", place.ok); picture(el, place); keepDrawing(); }
       if (!s.ok) console.log("3D model failed: " + s.error + " (" + place.key + ")");
     });
   }
@@ -166,6 +250,11 @@ window.Models = (function () {
 
   return {
     use: function (screen) { host = screen; },
+    spots: function (id) { return shown[id] ? shown[id].spots : null; },
+    // Whether there is a glowing copy of this part to draw.
+    glows: function (id, part) { var s = shown[id] && sources[shown[id].key]; return !!(s && s.lit && s.lit[part]); },
+    // Whether the model is a picture in the page, so that marks can lie on it.
+    inPage: function (id) { return !!(shown[id] && shown[id].drawn); },
     draw: drawModels, hide: hideModels, watch: watchModels, drop: drop, ghost: ghost, drawGhosts: drawGhosts
   };
 })();

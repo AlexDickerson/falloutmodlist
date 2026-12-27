@@ -203,6 +203,8 @@ namespace Parts
 		Box         box{};
 		std::string material{};
 		std::size_t flags{ 0 };  // where in the file its flags are; the lowest bit hides it
+		std::vector<std::array<float, 3>> points{};  // the corners of its triangles
+		std::vector<std::array<std::uint16_t, 3>> triangles{};  // by the numbers of their corners
 	};
 
 	// Every shape in the file, also those that can't be seen.
@@ -234,6 +236,9 @@ namespace Parts
 		std::string              hangs{};    // the skeleton's bone that the whole model is worn on, if it isn't skinned
 		std::map<std::string, Transform> nodes{};  // where the nodes are, seen from the first one
 		std::size_t              namesAt{ 0 };  // where in the file the list of its names begins, with their number
+		// How the model says it lies in an inventory, as turns about x, y and z.
+		std::optional<std::array<float, 3>> marker{};
+		std::vector<std::size_t> glowAt{};  // where in the file each material's glow is: a color and how strong
 	};
 
 	// Positions are half precision numbers in most models.
@@ -246,7 +251,7 @@ namespace Parts
 	}
 
 	// The rest of a shape, after its position. Empty for a shape without points of its own.
-	inline Box ReadPoints(Reader& a_block)
+	inline Box ReadPoints(Reader& a_block, std::vector<std::array<float, 3>>& a_points, std::vector<std::array<std::uint16_t, 3>>& a_triangles)
 	{
 		const auto points = a_block.get<std::uint64_t>();  // what is stored for each point
 		const auto triangles = a_block.get<std::uint32_t>();
@@ -263,11 +268,20 @@ namespace Parts
 			if (!a_block.ok) {
 				return {};
 			}
+			std::array<float, 3> at{};
 			if (exact) {
-				out.Add(point.get<std::array<float, 3>>());
+				at = point.get<std::array<float, 3>>();
 			} else {
 				const auto half = point.get<std::array<std::uint16_t, 3>>();
-				out.Add({ FromHalf(half[0]), FromHalf(half[1]), FromHalf(half[2]) });
+				at = { FromHalf(half[0]), FromHalf(half[1]), FromHalf(half[2]) };
+			}
+			out.Add(at);
+			a_points.push_back(at);
+		}
+		for (std::uint32_t i = 0; i < triangles; ++i) {
+			const auto corners = a_block.get<std::array<std::uint16_t, 3>>();
+			if (a_block.ok && corners[0] < count && corners[1] < count && corners[2] < count) {
+				a_triangles.push_back(corners);
 			}
 		}
 		return out;
@@ -315,6 +329,8 @@ namespace Parts
 			std::vector<std::int32_t> children;
 			bool                      hidden{ false };
 			Box                       box{};  // of a shape
+			std::vector<std::array<float, 3>> points{};
+			std::vector<std::array<std::uint16_t, 3>> triangles{};
 			std::uint32_t             shader{ 0 };
 			std::size_t               flags{ 0 };
 			std::int32_t              skin{ -1 };  // of a shape
@@ -372,7 +388,7 @@ namespace Parts
 				block.take(4);
 				const bool glow = shader < count && type[shader] < types.size() && types[type[shader]] == "BSEffectShaderProperty";
 				if (!glow) {  // glass and flames don't count for the size
-					node.box = ReadPoints(block);
+					node.box = ReadPoints(block, node.points, node.triangles);
 				}
 				if (!node.box.Empty()) {
 					nodes.emplace(i, std::move(node));
@@ -382,6 +398,12 @@ namespace Parts
 				const auto value = block.get<std::uint32_t>();
 				if (block.ok && name < names.size() && value < names.size() && names[name] == "Prn") {
 					out.hangs = names[value];
+				}
+			} else if (kind == "BSInvMarker") {
+				block.take(4);
+				const auto turns = block.get<std::array<std::uint16_t, 3>>();
+				if (block.ok) {
+					out.marker = { turns[0] / 1000.0f, turns[1] / 1000.0f, turns[2] / 1000.0f };
 				}
 			} else if (kind == "BSSkin::Instance") {
 				block.take(4);
@@ -407,6 +429,11 @@ namespace Parts
 				block.take(4);
 				if (const auto name = block.get<std::uint32_t>(); block.ok && name < names.size()) {
 					materials.emplace(i, names[name]);
+					block.take(std::size_t{ 4 } * block.get<std::uint32_t>() + 4);  // extra data, controller
+					block.take(8 + 16 + 4);                                          // flags, where its textures lie, texture set
+					if (block.ok && block.position() + 16 <= start + size[i] && block.position() + 16 <= a_file.size()) {
+						out.glowAt.push_back(block.position());
+					}
 				}
 			} else if (kind == "BSConnectPoint::Parents") {
 				block.take(4);
@@ -469,7 +496,7 @@ namespace Parts
 				}
 				if (!hidden) {
 					const auto material = materials.find(node.mapped().shader);
-					out.shapes.push_back({ place, node.mapped().box, material != materials.end() ? material->second : "", node.mapped().flags });
+					out.shapes.push_back({ place, node.mapped().box, material != materials.end() ? material->second : "", node.mapped().flags, std::move(node.mapped().points), std::move(node.mapped().triangles) });
 				}
 				continue;
 			}
@@ -596,16 +623,40 @@ namespace Parts
 		return out;
 	}
 
-	// How much of PrismaUI's square picture an assembled weapon fills, seen from the side.
-	struct Fill
+	// The box around one shape of a part that starts at this place.
+	inline Box Around(const Transform& a_start, const Shape& a_shape)
 	{
-		float along{ 0 };
-		float across{ 0 };
+		const auto place = Join(a_start, a_shape.place);
+		Box        out;
+		for (int corner = 0; corner < 8; ++corner) {
+			Transform at;
+			for (std::size_t axis = 0; axis < 3; ++axis) {
+				at.move[axis] = corner >> axis & 1 ? a_shape.box.high[axis] : a_shape.box.low[axis];
+			}
+			out.Add(Join(place, at).move);
+		}
+		return out;
+	}
+
+	// Where a part starts. One that plugs into nothing keeps the position of its own.
+	inline const Transform& Start(const Model& a_part, const std::optional<Transform>& a_place)
+	{
+		return a_part.needs.empty() || !a_place ? a_part.own : *a_place;
+	}
+
+	// How PrismaUI looks at an assembled weapon.
+	struct Frame
+	{
+		std::array<float, 3>                middle{};
+		float                               radius{ 0 };
+		std::array<float, 3>                size{};
+		std::array<std::array<float, 3>, 3> orient{};  // to the right, away, and up
 	};
 
 	// PrismaUI fits a sphere around the model into the picture, with 12% to spare. It grows the sphere shape by
-	// shape, so its size depends on their order and can't be told from the outer box alone.
-	inline Fill Filled(const std::vector<Model>& a_parts)
+	// shape, so its size depends on their order and can't be told from the outer box alone. It turns the model to the
+	// middle of the outer box, as the model's inventory marker says, or else with its longest side across.
+	inline std::optional<Frame> Framed(const std::vector<Model>& a_parts)
 	{
 		const auto           places = Assemble(a_parts);
 		Box                  all;
@@ -613,17 +664,8 @@ namespace Parts
 		float                radius = 0;
 		for (std::size_t i = 0; i < a_parts.size(); ++i) {
 			const auto& part = a_parts[i];
-			const auto& start = part.needs.empty() || !places[i] ? part.own : *places[i];
 			for (const auto& shape : part.shapes) {
-				const auto place = Join(start, shape.place);
-				Box        box;
-				for (int corner = 0; corner < 8; ++corner) {
-					Transform at;
-					for (std::size_t axis = 0; axis < 3; ++axis) {
-						at.move[axis] = corner >> axis & 1 ? shape.box.high[axis] : shape.box.low[axis];
-					}
-					box.Add(Join(place, at).move);
-				}
+				const auto box = Around(Start(part, places[i]), shape);
 				all.Add(box.low);
 				all.Add(box.high);
 
@@ -646,11 +688,208 @@ namespace Parts
 			}
 		}
 		if (all.Empty() || !(radius > 0.001f)) {
+			return std::nullopt;
+		}
+		Frame out;
+		if (const auto outer = all.Radius(); outer > 0.001f && (radius < outer / 4 || radius > outer * 4)) {
+			radius = outer;
+		}
+		out.radius = radius;
+		for (std::size_t axis = 0; axis < 3; ++axis) {
+			out.middle[axis] = (all.low[axis] + all.high[axis]) / 2;
+			out.size[axis] = all.Size(axis);
+		}
+
+		const auto marked = std::ranges::find_if(a_parts, [](const Model& a_part) { return a_part.marker.has_value(); });
+		if (marked != a_parts.end()) {
+			const auto& turns = *marked->marker;
+			for (std::size_t from = 0; from < 3; ++from) {
+				std::array<float, 3> v{};
+				v[from] = 1;
+				for (std::size_t axis = 3; axis-- > 0;) {  // about z first, then y, then x
+					const float c = std::cos(-turns[axis]), s = std::sin(-turns[axis]);
+					const auto  one = (axis + 1) % 3, other = (axis + 2) % 3;
+					const float a = v[one], b = v[other];
+					v[one] = a * c - b * s;
+					v[other] = a * s + b * c;
+				}
+				for (std::size_t to = 0; to < 3; ++to) {
+					out.orient[to][from] = v[to];
+				}
+			}
+			return out;
+		}
+		const auto&       e = out.size;
+		const std::size_t longest = e[0] >= e[1] && e[0] >= e[2] ? 0 : (e[1] >= e[2] ? 1 : 2);
+		std::size_t       thinnest = e[0] <= e[1] && e[0] <= e[2] ? 0 : (e[1] <= e[2] ? 1 : 2);
+		if (thinnest == longest) {
+			thinnest = (longest + 1) % 3;
+		}
+		const std::size_t high = 3 - longest - thinnest;
+		out.orient[0][longest] = 1;
+		out.orient[1][thinnest] = (thinnest + 3 - longest) % 3 == 1 ? 1.0f : -1.0f;  // never mirrored
+		out.orient[2][high] = 1;
+		return out;
+	}
+
+	// A place in PrismaUI's square picture: from its middle, in parts of its side. Down is positive.
+	struct Rect
+	{
+		float left{ 1e30f }, top{ 1e30f }, right{ -1e30f }, bottom{ -1e30f };
+		std::array<float, 2> high{}, low{};  // a point of the part's own outline, above and below its middle
+	};
+
+	// Where a point of the assembled gun shows.
+	inline std::array<float, 2> Seen(const Frame& a_frame, const std::array<float, 3>& a_point)
+	{
+		const float          camera = a_frame.radius * 1.12f / 0.26794919f;  // over the tangent of half its 30 degrees
+		std::array<float, 3> seen{};
+		for (std::size_t axis = 0; axis < 3; ++axis) {
+			for (std::size_t to = 0; to < 3; ++to) {
+				seen[to] += a_frame.orient[to][axis] * (a_point[axis] - a_frame.middle[axis]);
+			}
+		}
+		const float scale = camera / (std::max)(camera + seen[1], a_frame.radius) / (2.24f * a_frame.radius);
+		return { seen[0] * scale, -seen[2] * scale };
+	}
+
+	// A side of a triangle as it shows.
+	using Edge = std::array<std::array<float, 2>, 2>;
+
+	inline void AddEdges(const Frame& a_frame, const Model& a_part, const Transform& a_start, std::vector<Edge>& a_edges)
+	{
+		std::vector<std::array<float, 2>> seen;
+		for (const auto& shape : a_part.shapes) {
+			const auto place = Join(a_start, shape.place);
+			seen.clear();
+			for (const auto& point : shape.points) {
+				Transform at;
+				at.move = point;
+				seen.push_back(Seen(a_frame, Join(place, at).move));
+			}
+			for (const auto& triangle : shape.triangles) {
+				for (std::size_t i = 0; i < 3; ++i) {
+					const std::size_t from = triangle[i], to = triangle[(i + 1) % 3];
+					if (from < seen.size() && to < seen.size()) {
+						a_edges.push_back({ seen[from], seen[to] });
+					}
+				}
+			}
+		}
+	}
+
+	// The highest and the lowest place where these cross a line straight down. Nothing if none does.
+	inline std::optional<std::array<float, 2>> Cross(const std::vector<Edge>& a_edges, float a_across)
+	{
+		std::optional<std::array<float, 2>> out;
+		for (const auto& [from, to] : a_edges) {
+			if ((std::min)(from[0], to[0]) > a_across || (std::max)(from[0], to[0]) < a_across) {
+				continue;
+			}
+			const float along = to[0] == from[0] ? 0 : (a_across - from[0]) / (to[0] - from[0]);
+			const float down = from[1] + along * (to[1] - from[1]);
+			if (!out) {
+				out = { down, down };
+			}
+			(*out)[0] = (std::min)({ (*out)[0], down, to[0] == from[0] ? to[1] : down });
+			(*out)[1] = (std::max)({ (*out)[1], down, to[0] == from[0] ? to[1] : down });
+		}
+		return out;
+	}
+
+	// The sides of every triangle of the gun, to find its outline.
+	inline std::vector<Edge> Outline(const Frame& a_frame, const std::vector<Model>& a_parts)
+	{
+		const auto        places = Assemble(a_parts);
+		std::vector<Edge> out;
+		for (std::size_t i = 0; i < a_parts.size(); ++i) {
+			AddEdges(a_frame, a_parts[i], Start(a_parts[i], places[i]), out);
+		}
+		return out;
+	}
+
+	// Where a part that starts at this place shows. Nothing for a part without a shape. Its lines end at a_across if
+	// that is within it, or else in its middle.
+	inline std::optional<Rect> OnScreen(const Frame& a_frame, const Model& a_part, const Transform& a_start)
+	{
+		Rect out;
+		for (const auto& shape : a_part.shapes) {
+			const auto box = Around(a_start, shape);
+			const auto add = [&](const std::array<float, 3>& a_point) {
+				const auto at = Seen(a_frame, a_point);
+				out.left = (std::min)(out.left, at[0]);
+				out.right = (std::max)(out.right, at[0]);
+				out.top = (std::min)(out.top, at[1]);
+				out.bottom = (std::max)(out.bottom, at[1]);
+			};
+			const auto place = Join(a_start, shape.place);
+			for (const auto& point : shape.points) {
+				Transform at;
+				at.move = point;
+				add(Join(place, at).move);
+			}
+			for (int corner = 0; shape.points.empty() && corner < 8; ++corner) {
+				std::array<float, 3> at{};
+				for (std::size_t axis = 0; axis < 3; ++axis) {
+					at[axis] = corner >> axis & 1 ? box.high[axis] : box.low[axis];
+				}
+				add(at);
+			}
+		}
+		if (a_part.shapes.empty()) {
+			return std::nullopt;
+		}
+		std::vector<Edge> edges;
+		AddEdges(a_frame, a_part, a_start, edges);
+		const float middle = (out.left + out.right) / 2;
+		// Where the part has a gap in the middle, such as two sights at the ends, the line goes to its box.
+		const auto cross = Cross(edges, middle);
+		out.high = { middle, cross ? (*cross)[0] : out.top };
+		out.low = { middle, cross ? (*cross)[1] : out.bottom };
+		return out;
+	}
+
+	// Where the line to an empty slot ends. Many parts are modelled where they sit, so the shape of one that would fit
+	// tells where that is: the stretch of it that lies along the gun. A long muzzle device reaches far past the gun.
+	inline std::optional<Rect> Spare(const Frame& a_frame, const Model& a_part, const Transform& a_start, const std::vector<Edge>& a_gun)
+	{
+		auto out = OnScreen(a_frame, a_part, a_start);
+		if (!out || a_gun.empty()) {
+			return out;
+		}
+		float left = 1e30f, right = -1e30f;
+		for (const auto& [from, to] : a_gun) {
+			left = (std::min)({ left, from[0], to[0] });
+			right = (std::max)({ right, from[0], to[0] });
+		}
+		const float from = std::clamp(out->left, left, right), to = std::clamp(out->right, left, right);
+		const float across = (from + to) / 2;
+		std::vector<Edge> edges;
+		AddEdges(a_frame, a_part, a_start, edges);
+		const auto cross = Cross(edges, std::clamp(across, out->left, out->right));
+		out->high = { across, cross ? (*cross)[0] : out->top };
+		out->low = { across, cross ? (*cross)[1] : out->bottom };
+		out->left = (std::min)(from, to);
+		out->right = (std::max)({ from, to, out->left + 0.04f });
+		return out;
+	}
+
+	// How much of PrismaUI's square picture an assembled weapon fills, seen from the side.
+	struct Fill
+	{
+		float along{ 0 };
+		float across{ 0 };
+	};
+
+	inline Fill Filled(const std::vector<Model>& a_parts)
+	{
+		const auto frame = Framed(a_parts);
+		if (!frame) {
 			return {};
 		}
-		std::array<float, 3> sizes{ all.Size(0), all.Size(1), all.Size(2) };
+		auto sizes = frame->size;
 		std::sort(sizes.begin(), sizes.end());
-		return { sizes[2] / (2.24f * radius), sizes[1] / (2.24f * radius) };
+		return { sizes[2] / (2.24f * frame->radius), sizes[1] / (2.24f * frame->radius) };
 	}
 
 	// Writes a position into a file, where one of a node or shape was.
@@ -756,6 +995,21 @@ namespace Parts
 			return true;
 		}
 		return false;
+	}
+
+	// Makes every part of the model give off this color. PrismaUI takes the glow from the model, not from its
+	// material files, and adds it to what it draws.
+	inline bool Glow(std::vector<std::uint8_t>& a_file, const std::array<float, 3>& a_color)
+	{
+		const auto model = ReadModel(a_file);
+		if (!model || model->glowAt.empty()) {
+			return false;
+		}
+		const std::array<float, 4> glow{ a_color[0], a_color[1], a_color[2], 1.0f };
+		for (const auto at : model->glowAt) {
+			std::memcpy(a_file.data() + at, glow.data(), sizeof(glow));
+		}
+		return true;
 	}
 
 	// A model file with nothing to see that offers these points.

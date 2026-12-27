@@ -16,6 +16,8 @@ namespace
 	using Models::GamePath;
 	using Models::ReadGameFile;
 
+	constexpr float GLOW = 0.12f;  // how much of the HUD color a hovered part gives off
+
 	std::uint64_t Hash(std::span<const std::uint8_t> a_data)
 	{
 		std::uint64_t hash = 14695981039346656037u;
@@ -269,6 +271,8 @@ namespace Models
 		const auto                start = std::chrono::steady_clock::now();
 		std::vector<std::string>  files;
 		std::vector<Parts::Model> parts;
+		std::vector<std::string>  from;  // the file the page asked for, by part
+		std::vector<std::pair<std::string, std::size_t>> drawn;  // the file that is drawn for it, and its place among the files
 		std::string               swaps;
 		std::size_t               pale = 0;
 		std::size_t               shapes = 0;
@@ -282,6 +286,9 @@ namespace Models
 		const bool                built = rest.ends_with(">built");
 		const bool                standing = built || rest.ends_with(">standing");
 		const auto                looks = worn ? ReadLooks(rest) : Looks{};
+		// ">also:path|path" asks where each file shows, and where these would, if they were on the gun.
+		const auto                alsoAt = rest.find(">also:");
+		const bool                spots = alsoAt != rest.npos;
 		std::vector<std::string_view> ownSwaps;  // by file, empty for most
 		for (const auto piece : std::views::split(a_text.substr(0, split), '|')) {
 			// "path^swaps": a piece of power armor. Its swaps are its own, and other pieces have materials of the same
@@ -296,6 +303,7 @@ namespace Models
 			models.push_back(ReadGameFile(GamePath("meshes\\", file)));
 		}
 		const auto places = built ? Pose::Build(models) : std::vector<std::optional<Parts::Transform>>(files.size(), Parts::Transform{});
+		const auto inputs = files;
 		for (std::size_t i = 0; i < files.size(); ++i) {
 			auto& file = files[i];
 			auto& model = models[i];
@@ -414,6 +422,80 @@ namespace Models
 			shapes += part->shape;
 			pale += part->shape && palette;
 			parts.push_back(std::move(*part));
+			from.push_back(inputs[i]);
+			drawn.emplace_back(file, i);
+		}
+
+		std::string at;
+		std::string framed;  // how large PrismaUI takes the gun to be, and where its middle is, to the right and up
+		if (const auto frame = spots ? Parts::Framed(parts) : std::nullopt) {
+			const auto outline = Parts::Outline(*frame, parts);
+			std::array<float, 3> middle{};
+			for (std::size_t to = 0; to < 3; ++to) {
+				for (std::size_t axis = 0; axis < 3; ++axis) {
+					middle[to] += frame->orient[to][axis] * frame->middle[axis];
+				}
+			}
+			framed = std::format("{:.4f},{:.4f},{:.4f}", frame->radius, middle[0], middle[2]);
+			const auto add = [&](const std::string& a_file, const std::optional<Parts::Rect>& a_rect) {
+				if (a_rect) {
+					// How far up and down the gun reaches there. Past that a mark isn't covered by the gun.
+					const auto  gun = Parts::Cross(outline, a_rect->high[0]);
+					const float above = gun ? (std::min)((*gun)[0], a_rect->high[1]) : a_rect->high[1];
+					const float below = gun ? (std::max)((*gun)[1], a_rect->low[1]) : a_rect->low[1];
+					at += std::format("{}{}:[{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f}]", at.empty() ? "" : ",", JsonText(a_file), a_rect->left, a_rect->top, a_rect->right, a_rect->bottom,
+						a_rect->high[0], a_rect->high[1], a_rect->low[0], a_rect->low[1], above, below);
+				}
+			};
+			const auto placed = Parts::Assemble(parts);
+			// What each part plugs into, to explain a line that goes to the wrong place.
+			for (std::size_t i = 1; i < parts.size(); ++i) {
+				const auto spot = placed[i] ? placed[i]->move : parts[i].own.move;
+				REX::INFO("part {}: needs {}, {} at {:.1f} {:.1f} {:.1f}, {} shapes", from[i], parts[i].needs.empty() ? std::string{ "nothing" } : parts[i].needs.front(),
+					placed[i] ? "placed" : "not placed", spot[0], spot[1], spot[2], parts[i].shapes.size());
+			}
+			for (std::size_t i = 0; i < parts.size(); ++i) {
+				// A part that nothing offers a place is drawn in the middle of the gun, out of sight. No line goes there.
+				if (i == 0 || parts[i].needs.empty() || placed[i]) {
+					add(from[i], Parts::OnScreen(*frame, parts[i], Parts::Start(parts[i], placed[i])));
+				}
+			}
+			for (const auto piece : std::views::split(rest.substr(alsoAt + 6), '|')) {
+				const std::string file{ piece.begin(), piece.end() };
+				const auto        other = file.empty() ? std::nullopt : Parts::ReadModel(ReadGameFile(GamePath("meshes\\", file)));
+				if (!other || std::ranges::contains(from, file)) {
+					continue;
+				}
+				auto with = parts;
+				with.push_back(*other);
+				// Without a place of its own it shows nowhere.
+				if (const auto where = Parts::Assemble(with).back()) {
+					add(file, Parts::Spare(*frame, *other, Parts::Start(*other, where), outline));
+				}
+			}
+		}
+
+		// A copy of each part of a gun on the bench that glows, for the page to draw while the mouse is on it.
+		std::string lit;
+		if (spots) {
+			std::array<float, 3> color{};
+			const std::array     names{ "iHUDColorR:Interface", "iHUDColorG:Interface", "iHUDColorB:Interface" };
+			const std::array     usual{ 18, 255, 21 };
+			for (std::size_t i = 0; i < color.size(); ++i) {
+				const auto setting = RE::GetINISetting(names[i]);
+				color[i] = std::clamp(setting ? setting->GetInt() : usual[i], 0, 255) / 255.0f * GLOW;
+			}
+			for (std::size_t i = 0; i < parts.size(); ++i) {
+				const auto& [file, place] = drawn[i];
+				auto copy = models[place];
+				if (!Parts::Glow(copy, color)) {
+					continue;
+				}
+				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(copy));
+				if (Store("meshes\\" + name, copy)) {
+					lit += std::format("{}{}:[{},{}]", lit.empty() ? "" : ",", JsonText(from[i]), JsonText(file), JsonText(name));
+				}
+			}
 		}
 
 		std::string list;
@@ -429,8 +511,8 @@ namespace Models
 			list += (list.empty() ? "" : ",") + JsonText(file);
 		}
 		const auto fill = Parts::Filled(parts);
-		auto       json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f}}}",
-			JsonText(asked), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across);
+		auto       json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f},\"at\":{{{}}},\"frame\":[{}],\"lit\":{{{}}}}}",
+			JsonText(asked), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across, at, framed, lit);
 		REX::INFO("models: {} parts, {} pale, {} hidden, {} materials swapped, fills {:.2f} x {:.2f}, {} ms, {}", shapes, pale, hidden, std::ranges::count(swaps, '|'), fill.along, fill.across,
 			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), list);
 		return json;

@@ -17,7 +17,8 @@ namespace Models
 	// whose first file is its skeleton and the others its parts, which are put together too. The answer has
 	// the files for PrismaUI and the materials to swap. Some of those are our own copies, because PrismaUI doesn't
 	// color from palettes. Where a copy can't be made, metal comes out nearly white, so then the answer says to darken
-	// the picture.
+	// the picture. A part ">also:path|path" asks where each file of a gun shows in the picture ("at" in the answer), and
+	// where these other files would show if they were on it.
 	std::string Prepare(std::string_view a_text);
 
 	// The page wants a faint picture of a model for an empty place: its name, "side", "front" or "top", how large, and then one
