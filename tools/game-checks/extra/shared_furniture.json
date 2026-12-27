@@ -354,26 +354,8 @@
     "plugin": "IronManSharedFurniture.esp"
    },
    {
-    "id": "000B96",
-    "name": "[Handguard] SOPMOD Handguard",
-    "kind": "handguard",
-    "plugin": "IronManSharedFurniture.esp"
-   },
-   {
     "id": "000B98",
     "name": "[Handguard] SR-556 Long Handguard",
-    "kind": "handguard",
-    "plugin": "IronManSharedFurniture.esp"
-   },
-   {
-    "id": "000B9A",
-    "name": "[Handguard] SR-556 Light Handguard",
-    "kind": "handguard",
-    "plugin": "IronManSharedFurniture.esp"
-   },
-   {
-    "id": "000B9C",
-    "name": "[Handguard] KAC RAS Lite",
     "kind": "handguard",
     "plugin": "IronManSharedFurniture.esp"
    },
@@ -1156,20 +1138,8 @@
     "plugin": "IronManSharedFurniture.esp"
    },
    {
-    "id": "000BC2",
-    "name": "[Barrel] SOPMOD Handguard",
-    "kind": "handguard",
-    "plugin": "IronManSharedFurniture.esp"
-   },
-   {
     "id": "000BC4",
     "name": "[Barrel] SR-556 Long Handguard",
-    "kind": "handguard",
-    "plugin": "IronManSharedFurniture.esp"
-   },
-   {
-    "id": "000BC6",
-    "name": "[Barrel] SR-556 Light Handguard",
     "kind": "handguard",
     "plugin": "IronManSharedFurniture.esp"
    },
@@ -1500,12 +1470,6 @@
     "plugin": "IronManSharedFurniture.esp"
    },
    {
-    "id": "000BCE",
-    "name": "[Barrel] DDM4 9.5 RIS",
-    "kind": "handguard",
-    "plugin": "IronManSharedFurniture.esp"
-   },
-   {
     "id": "000BD0",
     "name": "[Barrel] DDM4 12.5 RIS",
     "kind": "handguard",
@@ -1524,32 +1488,8 @@
     "plugin": "IronManSharedFurniture.esp"
    },
    {
-    "id": "000BD6",
-    "name": "[Barrel] SAIGRY Handguard",
-    "kind": "handguard",
-    "plugin": "IronManSharedFurniture.esp"
-   },
-   {
-    "id": "000BD8",
-    "name": "[Barrel] SOPMOD Handguard",
-    "kind": "handguard",
-    "plugin": "IronManSharedFurniture.esp"
-   },
-   {
     "id": "000BDA",
     "name": "[Barrel] SR-556 Long Handguard",
-    "kind": "handguard",
-    "plugin": "IronManSharedFurniture.esp"
-   },
-   {
-    "id": "000BDC",
-    "name": "[Barrel] SR-556 Light Handguard",
-    "kind": "handguard",
-    "plugin": "IronManSharedFurniture.esp"
-   },
-   {
-    "id": "000BDE",
-    "name": "[Barrel] KAC RAS Lite",
     "kind": "handguard",
     "plugin": "IronManSharedFurniture.esp"
    },

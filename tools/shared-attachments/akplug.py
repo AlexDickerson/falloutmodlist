@@ -53,7 +53,7 @@ def build():
                     pl=fp.mix(dk,own)
                     if kind!='Stock': pl=[q for q in pl if pid(q[1])!=fp.BASH]
                     if kind=='Stock' and not any(pid(q[1])==fp.BASH for q in pl): pl.append(fl(fp.BASH,1,fp.PLUS100))
-                add(g,kind,own,dk,new,title,pl)
+                add(g,kind,own,dk,DON['T56'][new] if g=='T' and kind=='Stock' else new,title,pl)
     for h,hk,dk,new,title in DON['Mag']:
         CUR[0]=h; fp._RNG.clear(); cap=[q for q in props(dk if dk[0]!=AK['T'][0] else hk) if pid(q[1])==12]; assert len(cap)==1 and cap[0][1][4]==0; add(h,'Mag',hk,dk,new,title,[q for q in props(hk) if pid(q[1])!=12]+cap); CAPS.append((h,title,[sp_num(q) for q in cap],[sp_num(q) for q in props(hk) if pid(q[1])==12]))
 CAPS=[]; sp_num=lambda q: (q[1][4],fp.num(q) if q[1][0]==1 else struct.unpack_from('<I',q[1],12)[0])

@@ -29,6 +29,8 @@ SEAT=.17      # how deep the M4s' own barrels sit in their muzzle devices
 def front(b,p): q=np.concatenate([s.points[np.unique(s.faces)] for s in b[0]]); return float(q[np.hypot(q[:,0]-p[0],q[:,2]-p[2])<.8][:,1].max())
 BASEPT={'Thread':'p-muzzle','FgV':'p-modraillower','FgA':'p-modraillower','DevR':None,'DevL':'p-modrailleft','DevU':'p-modrailupper'}
 GUARD={}; INFO=[]
+# too short for the iron front sight, which is part of the gun's sight models and stays where it is: it would hang in the air
+SHORTOFSIGHT={(MK,'Sopmod'),(MK,'Light'),(MK,'KAC'),(M1,'Sopmod'),(M1,'Light'),(M2,'DDM4 9.5'),(M2,'SAIGRY'),(M2,'Sopmod'),(M2,'Light'),(M2,'KAC')}
 def host(p):
     k,m,_=part(p,SHORT[p],'barrel'); n=Nif(raw(m)); b=mesh(m); return k,m,n,b
 def build_guards():
@@ -36,7 +38,7 @@ def build_guards():
         hk,hm,hn,hb=host(h); H=frame(h); have={x[1]:x for x in hn.parents()}; end_h=railend(hb,TOPR[h]); th=np.array(THREAD[h]); proj=np.array(have['P-ProjectileNode'][3])
         import collections
         for d,rx,tag in GUARDS:
-            if d==h: continue
+            if d==h or (h,tag) in SHORTOFSIGHT: continue
             k,m,_=part(d,rx,'barrel'); A=join(H,inv(frame(d))); b=mesh(m,A,FIDE); dn=Nif(open(RAW+m,'rb').read()); dp={x[1]:x for x in dn.parents()}
             end=railend(b,TOPR[h]); dy=end-end_h; bore=THREAD[h][2]
             mz=A[1]+A[0]@(np.array(THREAD[d])+np.array(dp['P-Muzzle'][3])); pt={}

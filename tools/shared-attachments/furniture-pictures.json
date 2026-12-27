@@ -38,13 +38,12 @@
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
   "item": "furniture-mk18",
-  "subject": "SR-556 Long Handguard, Singuard Arms Invader, Phantom Grip, Fortis SHIFT Short Angled Grip, EOTech NGAL, Surefire M300C Scout Light, Zenit Perst-4",
+  "subject": "Skeletonized FORGE TAC Handguard, Singuard Arms Invader, Phantom Grip, Fortis SHIFT Short Angled Grip, EOTech NGAL, Surefire M300C Scout Light, Zenit Perst-4",
   "gun": [
    "MK18.esp",
    "000F9D"
@@ -52,7 +51,7 @@
   "parts": [
    [
     "IronManSharedFurniture.esp",
-    "000B98"
+    "000B9E"
    ],
    [
     "IronManSharedFurniture.esp",
@@ -85,7 +84,7 @@
  },
  {
   "item": "furniture-mk18",
-  "subject": "Skeletonized FORGE TAC Handguard, Demo Fade Pro Stock, Colt A2 Grip, SFOD Speedgrip, EOTech NGAL, Surefire M300C Scout Light, Holosun LS117",
+  "subject": "FTAC Recon Handguard, Demo Fade Pro Stock, Colt A2 Grip, SFOD Speedgrip, EOTech NGAL, Surefire M300C Scout Light, Holosun LS117",
   "gun": [
    "MK18.esp",
    "000F9D"
@@ -93,7 +92,7 @@
   "parts": [
    [
     "IronManSharedFurniture.esp",
-    "000B9E"
+    "000BA2"
    ],
    [
     "IronManSharedFurniture.esp",
@@ -126,7 +125,7 @@
  },
  {
   "item": "furniture-mk18",
-  "subject": "FTAC Recon Handguard, FAB, D15 Grip, FTAC Tiger Grip, EOTech NGAL, Surefire M300C Scout Light, EOTech NGAL",
+  "subject": "SAIGRY Handguard, FAB, D15 Grip, FTAC Tiger Grip, EOTech NGAL, Surefire M300C Scout Light, EOTech NGAL",
   "gun": [
    "MK18.esp",
    "000F9D"
@@ -134,7 +133,7 @@
   "parts": [
    [
     "IronManSharedFurniture.esp",
-    "000BA2"
+    "000B94"
    ],
    [
     "IronManSharedFurniture.esp",
@@ -204,8 +203,7 @@
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
@@ -358,8 +356,7 @@
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
@@ -393,7 +390,7 @@
  },
  {
   "item": "furniture-mw1mike4",
-  "subject": "SR-556 Long Handguard, FAB, Bruen Tilt Grip, Holosun LS117",
+  "subject": "MWII M4 Handguard, FAB, Bruen Tilt Grip, Holosun LS117",
   "gun": [
    "MW1Mike4.esp",
    "000001"
@@ -401,7 +398,7 @@
   "parts": [
    [
     "IronManSharedFurniture.esp",
-    "000BC4"
+    "000BC8"
    ],
    [
     "IronManSharedFurniture.esp",
@@ -422,7 +419,7 @@
  },
  {
   "item": "furniture-mw1mike4",
-  "subject": "FTAC Recon Handguard, Demo Fade Pro Stock, Magpul AFG-2, L3 AN/PEQ-15",
+  "subject": "DDM4 9.5 RIS, Demo Fade Pro Stock, Magpul AFG-2, L3 AN/PEQ-15",
   "gun": [
    "MW1Mike4.esp",
    "000001"
@@ -430,7 +427,7 @@
   "parts": [
    [
     "IronManSharedFurniture.esp",
-    "000BCA"
+    "000BB8"
    ],
    [
     "IronManSharedFurniture.esp",
@@ -451,7 +448,7 @@
  },
  {
   "item": "furniture-mwiim4",
-  "subject": "DDM4 9.5 RIS, Daniel Defense, FAB, Fortis SHIFT Tactical Grip, Perst-4",
+  "subject": "DDM4 12.5 RIS, Daniel Defense, FAB, Fortis SHIFT Tactical Grip, Perst-4",
   "gun": [
    "MWIIM4.esp",
    "000001"
@@ -459,7 +456,7 @@
   "parts": [
    [
     "IronManSharedFurniture.esp",
-    "000BCE"
+    "000BD0"
    ],
    [
     "IronManSharedFurniture.esp",
@@ -480,13 +477,12 @@
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
   "item": "furniture-mwiim4",
-  "subject": "Noveske Handguard, Magpul CTR, BCM Gunfighter Mod 3 Grip, Angled grip BCM, Surefire X300U-B",
+  "subject": "SR-556 Long Handguard, Magpul CTR, BCM Gunfighter Mod 3 Grip, Angled grip BCM, Surefire X300U-B",
   "gun": [
    "MWIIM4.esp",
    "000001"
@@ -494,7 +490,7 @@
   "parts": [
    [
     "IronManSharedFurniture.esp",
-    "000BD4"
+    "000BDA"
    ],
    [
     "IronManSharedFurniture.esp",
@@ -519,7 +515,7 @@
  },
  {
   "item": "furniture-mwiim4",
-  "subject": "SR-556 Long Handguard, FAB, Skeletonized, Larue Tactical FUG, Flashlight Inforce",
+  "subject": "DDM4 12.5 RIS, FAB, Skeletonized, Larue Tactical FUG, Flashlight Inforce",
   "gun": [
    "MWIIM4.esp",
    "000001"
@@ -527,7 +523,7 @@
   "parts": [
    [
     "IronManSharedFurniture.esp",
-    "000BDA"
+    "000BD0"
    ],
    [
     "IronManSharedFurniture.esp",
@@ -552,7 +548,7 @@
  },
  {
   "item": "furniture-mwiim4",
-  "subject": "Skeletonized FORGE TAC Handguard, Wire Stock, Colt A2 Grip, Fortis SHIFT Short Angled Grip, EOTech NGAL",
+  "subject": "SR-556 Long Handguard, Wire Stock, Colt A2 Grip, Fortis SHIFT Short Angled Grip, EOTech NGAL",
   "gun": [
    "MWIIM4.esp",
    "000001"
@@ -560,7 +556,7 @@
   "parts": [
    [
     "IronManSharedFurniture.esp",
-    "000BE0"
+    "000BDA"
    ],
    [
     "IronManSharedFurniture.esp",
@@ -614,8 +610,7 @@
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
@@ -744,8 +739,7 @@
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
@@ -858,8 +852,7 @@
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
@@ -960,8 +953,7 @@
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
@@ -1070,8 +1062,7 @@
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
@@ -1204,8 +1195,7 @@
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
@@ -1330,8 +1320,7 @@
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {

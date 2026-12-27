@@ -5,6 +5,7 @@ import ak4,meshes,furnplug as fp
 from meshes import FILES,put
 from furnbuild import wrap,quat
 from magswap import join,inv
+from nifmove import places,grow,bring
 FILES.clear(); meshes.OUT='/tmp/moda/'
 EYE=np.eye(3); G=ak4.G
 AK=dict(zip(('M','MA','M7','Z1','Z2','Z7','T','C','B'),G))
@@ -93,6 +94,17 @@ def carriers(ws,pt):
                 if y and any(p[1].lower()==pt for p in y[1]): out[mp(O[k]['model'])].append(k)
     return out
 FAM={'M':('M','MA','M7'),'Z1':('Z1','Z2','Z7'),'Z7':('Z7','Z2')}
+def t56():
+    """the Type 56's stock parts hold its pistol grip, so a shared stock there gets the gun's bare grip (its Stockless part) with it"""
+    own=part('T','Stock',OWN['Stock']['T']); gk=part('T','Stock','Stockless'); m=mp(O[gk]['model']); to=np.array(anchor('T','Stock'),float)
+    b=bld(AK['T'],own,[('X',mp(O[gk]['model']))]); raw_=np.concatenate([s[1] for s in mo(m)[0] if len(s[2]) and not s[3]]); gun=solid(b); move_=gun.min(0)-raw_.min(0)
+    assert abs((gun.max(0)-raw_.max(0))-move_).max()<.01,'grip is turned'
+    out={}
+    for dg,k,new,same,title in DON['Stock']:
+        if dg[0]=='T': continue
+        a=Nif(FILES[new][0]); g=Nif(open(RAW+m,'rb').read()); w,pl=places(g); sh=[i for i in pl if 'TriShape' in g.blk[i][0]]
+        grow(a,0,[bring(a,g,i,join((EYE,move_-to,1.),w[i])) for i in sh]); f=new.replace('/shared/ak/','/shared/ak/t56/'); assert f not in FILES; put(f,a,m); out[new]=f
+    print('t56 grip moved',np.round(move_,2).tolist(),'to',to.tolist(),len(out)); return out
 def hostpoint(g,kind):
     own=part(g,kind,OWN[kind][g]); w=AK[g]; b=bld(w,own); y=mo(mp(O[own]['model'])); pt=PTN.get((g,kind)) or 'p-'+y[2][0][2:].lower(); at=b[1].get(pt); assert at is not None,(g,kind,pt,sorted(b[1]))
     to=np.array(anchor(g,kind,own),float); fam=(g,) if kind=='Stock' and g!='M' or kind=='Supp' and g=='Z1' else FAM.get(g,(g,))
@@ -118,7 +130,7 @@ def write(out='/tmp/moda/',z='/tmp/newa.zip'):
         for p,(d,_) in FILES.items(): os.makedirs(os.path.dirname(out+p),exist_ok=True); open(out+p,'wb').write(d); assert Nif(d).out()==d; f.writestr(p+'.pickle',pickle.dumps(cm.shrink(d)))
 if __name__=='__main__':
     import pickle
-    parts(); hosts(); DON['Mag']=mags(); write(); print('files',len(FILES),'guns',len(PT),'missing',MISS); print({k:len(v) for k,v in DON.items()},{k:np.round(v,2).tolist() for k,v in BAR.items()})
+    parts(); DON['T56']=t56(); hosts(); DON['Mag']=mags(); write(); print('files',len(FILES),'guns',len(PT),'missing',MISS); print({k:len(v) for k,v in DON.items()},{k:np.round(v,2).tolist() for k,v in BAR.items()})
     for kind in OWN:
         for g in OWN[kind]: print(kind,g,O[part(g,kind,OWN[kind][g])]['full'],np.round(anchor(g,kind),2).tolist())
     pickle.dump((DON,PT),open('/tmp/aks.pkl','wb'))
