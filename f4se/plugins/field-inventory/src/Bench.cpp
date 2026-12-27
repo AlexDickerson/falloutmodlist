@@ -3,6 +3,7 @@
 #include "Attachments.h"
 #include "Figure.h"
 #include "Fit.h"
+#include "GameGun.h"
 #include "Items.h"
 #include "Json.h"
 #include "Models.h"
@@ -727,6 +728,7 @@ namespace Bench
 			if (!std::exchange(open, false)) {
 				return;
 			}
+			GameGun::Hide();
 			prisma->SuppressVanillaMenu(current.load(), false);
 			if (prisma->IsValid(view)) {
 				prisma->InteropCall(view, "onClose", "");
@@ -921,6 +923,7 @@ namespace Bench
 				Hide();
 				return;
 			}
+			GameGun::Asked(text);
 			KeepSlot(*menu);  // the parts and building go by the menu's choice
 			if (what == "gun") {
 				wantedSlot.clear();
@@ -972,6 +975,7 @@ namespace Bench
 			prisma->BindGameThreadUIEvent(a_view, "gameBench", OnBench, nullptr);
 			prisma->BindGameThreadUIEvent(a_view, "gameModels", OnModels, nullptr);
 			prisma->BindGameThreadUIEvent(a_view, "gameArt", OnArt, nullptr);
+			GameGun::Bind(*prisma, a_view);
 			pageReady = true;
 			REX::INFO("bench: page ready");
 		}
@@ -1010,6 +1014,9 @@ namespace Bench
 			prisma->SuppressVanillaMenu(current.load(), true);
 			open = true;
 			REX::INFO("bench: opened for {} after {} frames", name, waited);
+			if (station == Station::kWeapon) {
+				GameGun::Open();
+			}
 			if (station == Station::kRecipes) {
 				ToFirstKind(*menu);
 			} else {
@@ -1053,10 +1060,12 @@ namespace Bench
 		REL::Relocation<std::uintptr_t> vtable{ RE::ExamineMenu::VTABLE[0] };
 		destroy = reinterpret_cast<decltype(destroy)>(vtable.write_vfunc(0x0, Destroy));
 		LoadMisfits();
+		GameGun::Install();
 	}
 
 	void Update()
 	{
+		GameGun::Update();
 		if (tries > 0) {
 			F4SE::GetTaskInterface()->AddTask(Open);
 		}

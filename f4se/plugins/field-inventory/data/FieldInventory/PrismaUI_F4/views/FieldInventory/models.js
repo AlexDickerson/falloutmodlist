@@ -15,8 +15,10 @@ window.Models = (function () {
 
   function drawModels() {
     var preview = window.__prismaUI_modelPreview, places = {};
+    if (window.GameGun) window.GameGun.cut();
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
+      if (el.dataset.model === "gun" && window.GameGun && window.GameGun.on()) return;  // the game draws it
       if (!el.getClientRects().length) return;  // on a page that isn't shown
       var i = host.item(el.dataset.model), key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + (i.built ? ">built" : ">standing") : i.also ? ">" + (i.swaps || "") + ">also:" + i.also.join("|") : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
       if (!key) return;
