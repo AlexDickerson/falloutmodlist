@@ -1,9 +1,10 @@
-"""Build IronManSights.esp: camera offsets on sight parts, so guns line up and sit as far from the eye as vanilla ones.
+"""Build IronManSights.esp: camera offsets and zoom of sights, so guns line up and look alike when aimed.
 
 usage: build.py <plugins folder> <base game folder> <output folder>
 
 The plugins folder is a copy of the live list's plugins, with plugins.txt and loadorder.txt. The base game folder holds
-the masters. Every record is a copy of the one that wins in the load order, so put the plugin after all of its sources.
+the masters; its subfolder "strings" the text files of localized ones (dlccoast_en.strings, dlccoast_en.dlstrings).
+Every record is a copy of the one that wins in the load order, so put the plugin after all of its sources.
 """
 import csv
 import hashlib
@@ -18,6 +19,7 @@ import esp
 NAME = "IronManSights.esp"
 BASE = ["Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm", "DLCworkshop03.esm", "DLCNukaWorld.esm"]
 OFFSET = {"x": 70, "y": 71, "z": 72}    # weapon properties: right, closer, camera up
+ZOOM = 49                               # weapon property: zoom while aiming, 1.0 = none
 SET, ADD, FLOAT, FORM = 0, 2, 1, (4, 6)
 PLAIN = {"EDID", "MODL", "MODT", "MODC", "MODF", "NAM1", "FLTR"}
 FORMS = {"MNAM", "FNAM", "MODS", "LNAM"}
@@ -32,6 +34,14 @@ def load_order(plugins, base):
         print("not in the copy, so not looked at:", *missing)
     out = [esp.Plugin(os.path.join(base, n), n) for n in BASE if os.path.exists(os.path.join(base, n))]
     out += [esp.Plugin(files[n.lower()], n) for n in names if n.lower() in files and n not in BASE]
+    for plugin in out:
+        if plugin.localized:                    # names and descriptions are in separate files
+            plugin.strings = {}
+            for kind in ("strings", "dlstrings"):
+                path = os.path.join(base, "strings", f"{os.path.splitext(plugin.name)[0].lower()}_en.{kind}")
+                if os.path.exists(path):
+                    with open(path, "rb") as f:
+                        plugin.strings.update(esp.string_table(f.read(), kind != "strings"))
     return sorted(out, key=lambda p: not p.esm)
 
 
@@ -42,14 +52,18 @@ def field(sig, data):
 
 
 def moved(props, move):
-    """The property list with the camera moved by {70: x, 71: y, 72: z}."""
+    """The property list with the camera moved by {70: x, 71: y, 72: z} and the zoom set to {49: zoom}."""
     out, left = [], dict(move)
+    zoom = left.pop(ZOOM, None)
+    if zoom:
+        props = [raw for raw in props if struct.unpack_from("<H", raw, 8)[0] != ZOOM]
     for raw in props:
         prop = struct.unpack_from("<H", raw, 8)[0]
         if prop in left and raw[0] == FLOAT and raw[4] in (SET, ADD):
             raw = raw[:12] + struct.pack("<f", struct.unpack_from("<f", raw, 12)[0] + left.pop(prop)) + raw[16:]
         out.append(raw)
-    return out + [struct.pack("<B3xB3xH2xffI", FLOAT, ADD, prop, by, 0, 0) for prop, by in left.items()]
+    out += [struct.pack("<B3xB3xH2xffI", FLOAT, ADD, prop, by, 0, 0) for prop, by in left.items()]
+    return out + ([struct.pack("<B3xB3xH2xffI", FLOAT, SET, ZOOM, zoom, 0, 0)] if zoom else [])
 
 
 class Writer:
@@ -90,7 +104,11 @@ class Writer:
         out = b""
         for sig, data in esp.subs(body):
             if sig in ("FULL", "DESC"):
-                data = plugin.text(data).encode("cp1252") + b"\0" if plugin.localized else data
+                if plugin.localized:
+                    text = plugin.text(data)
+                    if any(data) and not text:
+                        raise SystemExit(f"no text for {key}: put {plugin.name}'s string files in the base folder's strings")
+                    data = text.encode("cp1252") + b"\0"
             elif sig in FORMS:
                 data = self.forms(plugin, data)
             elif sig == "DATA":
@@ -103,20 +121,30 @@ class Writer:
         return b"OMOD" + struct.pack("<IIIIHH", len(out), flags & ~0x40000, form, 0, 131, 0) + out
 
 
+def table(name, column):
+    out = {}
+    for row in csv.DictReader(open(os.path.join(HERE, name), encoding="utf-8"), delimiter="\t"):
+        plugin, number = row[column].split(":")
+        out[plugin, int(number, 16)] = row
+    return out
+
+
 def main():
     plugins, base, out = sys.argv[1:4]
     moves = {}
-    for row in csv.DictReader(open(os.path.join(HERE, "moves.tsv"), encoding="utf-8"), delimiter="\t"):
-        plugin, number = row["part"].split(":")
-        moves[plugin, int(number, 16)] = {OFFSET[a]: float(row[a]) for a in OFFSET if float(row[a])}
+    for key, row in table("moves.tsv", "part").items():
+        moves[key] = {OFFSET[a]: float(row[a]) for a in OFFSET if float(row[a])}
+        if row["zoom"]:
+            moves[key][ZOOM] = float(row["zoom"])
     order, win = load_order(plugins, base), {}
     for plugin in order:
         for _, form, flags, at, size in plugin.records({"OMOD"}):
             key = plugin.key(form)
             if key in moves:
                 win[key] = plugin, flags, plugin.data(flags, at, size)
-    if set(moves) - set(win):
-        raise SystemExit(f"parts not found: {sorted(set(moves) - set(win))}")
+    missing = set(moves) - set(win)
+    if missing:
+        raise SystemExit(f"parts not found: {sorted(missing)}")
     w = Writer()
     build = lambda: b"".join(w.part(k, *win[k], moves[k]) for k in sorted(win))
     build()                                     # finds the masters

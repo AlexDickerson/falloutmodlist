@@ -36,6 +36,8 @@ A message says when you take out a gun you are too weak for. The item card shows
 
 Every gun holds its sights still while you stand and aim, so any sway comes from being too weak. Without this, it depends on the gun's aiming animation: the M4A1s hold one pose, the M16A2 moves by 0.3° and the Staccato P 2011 by 1.9°. Of 264 guns, 87 are still, 121 move and 56 couldn't be measured.
 
+Checked in the game with the setting on and off: the M4A1, M16A2 and Staccato, a BAR and an MG 34 in power armor, and first shots and bursts. [still_sights.py](../../../tools/game-checks/extra/still_sights.py) repeats the check.
+
 - `bSteady` under `[Sights]` turns it off.
 - `fIdleSway` gives every gun the same sway instead, in degrees to each side. 0.15 is about what the M16A2 had.
 - Moving, turning and firing look as before. So do the hip pose, third person and other people.

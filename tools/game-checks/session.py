@@ -59,12 +59,13 @@ class Game:
         """First or Third."""
         self.run(f'cgf "Game.Force{person}Person"', "!wait 1")
 
-    def reload(self, sleep=time.sleep):
+    def reload(self, sleep=None):
         """Saves and loads once. Only in a profile with its own saves, and it loads nothing but the file it just wrote."""
         profile = Path(self.slots.c["manager"]).parent / "profiles" / self.slots.c["profile"]
         if not re.search(r"(?mi)^LocalSaves\s*=\s*true\s*$", (profile / "settings.ini").read_text(encoding="utf-8-sig")):
             raise CantTell("the test profile doesn't keep its own saves, so nothing was saved")
         self.ready()
+        sleep = sleep or self.slots.sleep
         name = f"{SAVE}{self.slots.slot(self.claim, self.copy)}"
         file = profile / "saves" / f"{name}.fos"
         old = file.stat().st_mtime_ns if file.exists() else 0
@@ -75,6 +76,14 @@ class Game:
             sleep(1)
         else:
             raise CantTell(f"the save didn't get to {file}, so nothing was loaded")
+        self.back(sleep)
+
+    def back(self, sleep=None):
+        """Loads the save that reload() wrote in this session again, which undoes what happened since."""
+        sleep, name = sleep or self.slots.sleep, f"{SAVE}{self.slots.slot(self.claim, self.copy)}"
+        file = Path(self.slots.c["manager"]).parent / "profiles" / self.slots.c["profile"] / "saves" / f"{name}.fos"
+        if not file.exists() or file.stat().st_mtime < self.began:
+            raise CantTell("this session has no save of its own to go back to")
         self.run(f"player.setpos x {HOME[0] + 200}", "!wait 0.5")      # back at the old place: the save is loaded
         if abs(self.state()["place"][0] - HOME[0]) < 100:
             raise CantTell("the player didn't move, so a load couldn't be told from no load")
