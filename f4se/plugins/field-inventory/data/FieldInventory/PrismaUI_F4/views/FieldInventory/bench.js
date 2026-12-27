@@ -12,6 +12,7 @@
   var data = null, open = false;
   var inMods = false;     // choosing a part, not a slot
   var picking = -1;       // choosing another gun or piece of armor: the place in the list, else -1
+  var resting = 0, pointed = -1; // the wait before the part under the mouse goes on the gun, and which it is
   var asked = -1, previewing = 0;  // the one the game was last asked for, and the wait before the next
   var at = -1;            // the chosen part
   var onlyReady = false, finding = false, find = "";
@@ -303,12 +304,23 @@
   function see(selector) { var el = $(selector); if (el) el.scrollIntoView({ block: "nearest" }); }
 
   // ---- choosing
-  function toMod(i) {
+  function toMod(i, still) {
+    clearTimeout(resting);
+    pointed = -1;
     if (i === undefined || i < 0 || i === at && data.mod === at) return;
     at = i;
     call("mod " + i);
     draw();
-    see(".mod.sel");
+    // Under the mouse the list stays where it is.
+    if (!still) see(".mod.sel");
+  }
+  // The part or recipe under the mouse is shown, after a moment, so that going down the list doesn't load every one.
+  function pointMod(i) {
+    if (i === pointed || inMods && i === at) return;
+    clearTimeout(resting);
+    pointed = i;
+    document.querySelectorAll(".pick.mod[data-mod]").forEach(function (el) { el.classList.toggle("sel", Number(el.dataset.mod) === i); });
+    resting = setTimeout(function () { if (open && !finding) { inMods = true; toMod(i, true); } }, 150);
   }
   // A click on a part or its node lists what fits there.
   function choose(i) {
@@ -335,6 +347,8 @@
     draw();
   }
   function leaveMods() {
+    clearTimeout(resting);
+    pointed = -1;
     if (!inMods) return;
     inMods = finding = false;
     find = "";
@@ -428,6 +442,8 @@
     glow = "";
     open = false;
     clearTimeout(previewing);
+    clearTimeout(resting);
+    pointed = -1;
     clearTimeout(later);
     clearTimeout(refused);
     $("#refusal").style.display = "none";
@@ -463,9 +479,10 @@
     else if (by) turn(Number(by));
     else if (gun) toGun(Number(gun));
     else if (mod) {
-      // The first click chooses, the second builds.
-      if (inMods && Number(mod) === at) actions.act();
-      else { inMods = true; toMod(Number(mod)); }
+      // The mouse has shown it already, so one click builds it.
+      inMods = true;
+      toMod(Number(mod), true);
+      actions.act();
     }
   });
   // The part under the mouse, or named by the row under it, glows. It waits a moment, so that moving down the list
@@ -485,9 +502,10 @@
   }
   // Only a mouse that moves points: a list drawn again under a resting one doesn't.
   document.addEventListener("mousemove", function (e) {
-    if (!open || !data || picking < 0) return;
-    var row = e.target.closest(".slotline[data-gun]");
-    if (row) point(data.guns.map(function (g) { return g.index; }).indexOf(Number(row.dataset.gun)));
+    if (!open || !data) return;
+    var row = e.target.closest(".slotline[data-gun]"), part = e.target.closest(".pick.mod[data-mod]");
+    if (row && picking >= 0) point(data.guns.map(function (g) { return g.index; }).indexOf(Number(row.dataset.gun)));
+    if (part && !finding) pointMod(Number(part.dataset.mod));
   });
   // The part on the gun and its row light up together.
   document.addEventListener("mouseover", function (e) {
