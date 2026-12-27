@@ -27,6 +27,8 @@ LEXINGTON = {"lexington-north": (-36000, 46200, 3214, 345, False),
              "lexington-north-west": (-41000, 45900, 3421, 350, False),
              "lexington-north-middle": (-32500, 47400, 3074, 0, False),
              "lexington-north-east": (-26500, 44800, 3031, 30, False),
+             "lexington-wrecks-west": (-40500, 44500, 4274, 20, True),
+             "lexington-wrecks-east": (-26500, 43600, 3690, 5, True),
              "lexington-center": (-33000, 42500, 3155, 355, False)}
 # Open ground 300 units inside the edge, facing out. A bush or a rock can still be in the way, so there are three.
 WAYS_OUT = (-91441, 97205, 7830, 349), (-80457, 81296, 7235, 188), (-96200, 92250, 7850, 270)

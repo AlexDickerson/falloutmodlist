@@ -10,7 +10,7 @@ Prototype: splits the Commonwealth into areas, with a travel map between them, a
 
 Areas are in `F4SE/Plugins/Areas.txt`, settings in `Areas.ini` next to it. The edges work only in the Commonwealth itself; the city inside its wall is a world of its own.
 
-Where the land leaves a side open, cover closes it. So far that is a collapsed highway along the north of Lexington, in a plugin file of its own, `AreasCover.esp`, so it can be swapped. `tools/areas/cover.py` lays it out, `cover.pas` builds it in xEdit and `check_cover.py` compares the two. It stands outside the outline and changes no navmesh or precombined mesh.
+Where the land leaves a side open, cover closes it. So far that is a collapsed highway with wrecked vehicles along the north of Lexington, in a plugin file of its own, `AreasCover.esp`, so it can be swapped. `tools/areas/cover.py` lays it out, `cover.pas` builds it in xEdit and `check_cover.py` compares the two. It stands outside the outline and changes no navmesh or precombined mesh.
 
 `tools/game-checks/extra/areas.py` tests it in the game. `tools/areas/sightlines.py` works out what the land hides from inside an outline.
 
