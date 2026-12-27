@@ -5,13 +5,13 @@
 It goes by each gun's own reload animation. If the empty reload shows the slide back from its first moments until late in the reload, the gun locks, and the place in that animation is where it locks. An AK or an MP5 reloads with the bolt closed, and an open bolt gun has it forward, so neither gets on the list.
 
 ```
-python build.py <guns.tsv> <guns.json> <IronMan_SlideLock.txt> <animation folder> [...]
+python build.py <rows.json> <removal.json> <IronMan_SlideLock.txt> <folder with animations> [...]
 ```
 
-- `guns.tsv` has a line per gun with its animation folder (`gun`, `plugin`, `hip_folder`).
-- `guns.json` has the form IDs (`n` name, `p` plugin, `id`, `u` for unique guns, which are left out so far).
-- The animation folders hold copies of the mods' `wpnreload.hkx` files, below `_1stperson/animations`.
+- `rows.json` has a line per gun with the animation folder of its usual build (`k` plugin:form ID, `name`, `r.clip`). It comes from the survey of reload times.
+- `removal.json` names the guns that leave the list (`whole` mods and `dropk` guns).
+- The folders hold copies of the mods' `wpnreload.hkx` files. `collect.py` makes them, on the PC with the mod list.
 
-It prints the guns that reload with the slide closed and those without an animation in the folders. Run it again after adding or removing gun mods or changing reload animations.
+It prints the guns that reload with the slide closed, and the animation folders it has no copy of. Run it again after adding or removing gun mods or changing reload animations.
 
 `hkx.py` reads the animation files. It needs nothing but Python.
