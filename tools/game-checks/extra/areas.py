@@ -23,7 +23,11 @@ LEXINGTON = {"lexington-north": (-36000, 46200, 3214, 345, False),
              "lexington-east": (-24200, 41000, 2838, 90, False),
              "lexington-west": (-42600, 40000, 3919, 280, False),
              "lexington-above": (-33000, 40500, 4626, 20, True),
-             "lexington-above-south": (-33000, 40500, 4626, 140, True)}
+             "lexington-above-south": (-33000, 40500, 4626, 140, True),
+             "lexington-north-west": (-41000, 45900, 3421, 350, False),
+             "lexington-north-middle": (-32500, 47400, 3074, 0, False),
+             "lexington-north-east": (-26500, 44800, 3031, 30, False),
+             "lexington-center": (-33000, 42500, 3155, 355, False)}
 # Open ground 300 units inside the edge, facing out. A bush or a rock can still be in the way, so there are three.
 WAYS_OUT = (-91441, 97205, 7830, 349), (-80457, 81296, 7235, 188), (-96200, 92250, 7850, 270)
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
