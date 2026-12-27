@@ -13,8 +13,8 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 from checks import Wrong, check, m4     # noqa: E402
 from session import HOME, OPEN, CantTell        # noqa: E402
 
-FIXES = 19
-asked = {"fixes": FIXES, "reload": True, "teammate": 1, "carried": 432, "forgiven": 4}
+FIXES = 20
+asked = {"fixes": FIXES, "reload": True, "teammate": 1, "carried": 432, "forgiven": 4, "on_air": ("RadioDiamondCity", "RadioInstituteQuest")}
 moved = set()       # people whom a check has put somewhere else: afterwards their body and their place can be apart
 
 
@@ -124,6 +124,15 @@ def carry(game, kit):
     if int(said[-1][0]) != asked["carried"]:
         raise Wrong(f"The trade menu shows {said[-1][0]} instead of {asked['carried']}.")
     return f"The trade menu shows {said[-1][0]} instead of FallUI's {said[-1][1]}."
+
+
+@check("stations-on-air", fault=instead("on_air", ("DLC04RadioQuest",)))
+def stations(game, kit):
+    """Nothing else starts these quests in the test room. The fault asks for Nuka-World's, which only runs once it's found."""
+    if silent := [quest for quest in asked["on_air"] if game.number(f"getqr {quest}") != 1]:
+        raise Wrong(f"These radio stations don't broadcast: {', '.join(silent)}.")
+    started = re.findall(r"starting (\w+), which has never run", game.log("EngineFixes") or "")
+    return f"Diamond City Radio and Classical Radio are on the air. Started by our plugin in this log: {', '.join(started) or 'none'}."
 
 
 @check("stray-hit", fault=instead("forgiven", 0))

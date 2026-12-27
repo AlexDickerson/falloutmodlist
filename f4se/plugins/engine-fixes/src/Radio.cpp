@@ -1,7 +1,9 @@
-// Music only from radios in the world, not from the Pip-Boy.
+// Music only from radios in the world, not from the Pip-Boy, and also without the main quest.
 
 #include "Fixes.h"
 #include "Patch.h"
+
+#include <GameThread.h>
 
 namespace
 {
@@ -22,7 +24,8 @@ namespace
 		{ "Nuka-World Radio", 106.5f, 0 },
 	} };
 
-	bool installed{ false };
+	bool installed{ false };     // the filter for the Pip-Boy
+	bool broadcasting{ false };  // stations start without the main quest
 
 	Station* Find(const RE::TESObjectREFR* a_transmitter)
 	{
@@ -57,6 +60,43 @@ namespace
 		}
 		return !pipboy;
 	}
+
+	// The quests that broadcast Diamond City Radio and Classical Radio.
+	struct Broadcast
+	{
+		std::string_view editorID;
+		RE::TESQuest*    quest;
+	};
+
+	std::array<Broadcast, 2> broadcasts{ {
+		{ "RadioDiamondCity"sv, nullptr },
+		{ "RadioInstituteQuest"sv, nullptr },
+	} };
+
+	void StartBroadcasts()
+	{
+		for (const auto& [editorID, quest] : broadcasts) {
+			constexpr auto RUNS = std::to_underlying(RE::QuestFlag::kEnabled);
+			if (quest && !(quest->data.flags & RUNS) && !quest->alreadyRun) {
+				REX::INFO("starting {}, which has never run in this game", editorID);
+				RE::Console::ExecuteCommand(std::format("startquest {}", editorID).c_str());
+			}
+		}
+	}
+
+	// A new game comes through a loading screen. The one of a saved game can close before the quests are as they were saved,
+	// so that has a function of its own below.
+	class LoadedSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+	{
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			if (a_event.menuName == "LoadingMenu"sv && !a_event.opening && player && player->parentCell) {
+				StartBroadcasts();
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+	};
 }
 
 bool Fixes::PipboyMusic()
@@ -104,4 +144,43 @@ void Fixes::LeavePipboyMusic()
 			return;
 		}
 	}
+}
+
+// Only Out of Time, a main quest, starts these two, so without it the radios in the world would be silent.
+bool Fixes::StationsOnAir()
+{
+	const auto data = RE::TESDataHandler::GetSingleton();
+	const auto ui = RE::UI::GetSingleton();
+	if (!data || !ui) {
+		return false;
+	}
+	for (const auto quest : data->GetFormArray<RE::TESQuest>()) {
+		for (auto& broadcast : broadcasts) {
+			if (quest && broadcast.editorID == static_cast<std::string_view>(quest->formEditorID)) {
+				broadcast.quest = quest;
+			}
+		}
+	}
+	if (!std::ranges::all_of(broadcasts, [](const auto& a_broadcast) { return a_broadcast.quest != nullptr; })) {
+		return false;
+	}
+	static LoadedSink sink;
+	ui->RegisterSink(&sink);
+	broadcasting = true;
+	return true;
+}
+
+// Seen in the game: a quest started right at this moment doesn't run in the end. So it looks again for half a minute, and
+// starts only what still doesn't run.
+void Fixes::KeepStationsOnAir()
+{
+	if (!broadcasting) {
+		return;
+	}
+	std::thread([] {
+		for (int look = 0; look < 10; ++look) {
+			std::this_thread::sleep_for(3s);
+			GameThread::AddTask("stations after a load", StartBroadcasts);
+		}
+	}).detach();
 }
