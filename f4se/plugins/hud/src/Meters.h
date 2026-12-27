@@ -51,6 +51,9 @@ namespace Meters
 	// stand in until then.
 	inline double HealthShare(double a_bar, double a_player) { return a_bar > 0.0 ? a_bar : a_player; }
 
+	// A fade in steps, so it isn't drawn again for changes that nobody can see.
+	inline double Stepped(double a_opacity) { return std::ceil(a_opacity * 16.0) / 16.0; }
+
 	// Small changes that nobody can see don't need a new drawing.
 	inline double Rounded(double a_share)
 	{
@@ -82,7 +85,9 @@ namespace Meters
 			const auto bottomRight = at(x);
 			const auto topLeft = at(x - WIDTH + slant);
 			const auto topRight = at(x + slant);
-			if (bottomRight > bottomLeft || topRight > topLeft) {
+			// A cut-off sliver at the left end looks like a fault. A single one stays, so a little radiation still shows.
+			const double width = (bottomRight - bottomLeft + topRight - topLeft) / 2.0;
+			if (width > 0.0 && (width >= 1.0 || stripes.empty())) {
 				stripes.push_back(Quad({ topLeft, a_top }, { topRight, a_top }, { bottomRight, a_bottom }, { bottomLeft, a_bottom }));
 			}
 		}

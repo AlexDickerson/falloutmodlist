@@ -48,10 +48,10 @@ namespace Draw
 	}
 
 	// White on a hard black shadow. The game multiplies each part of the HUD by its color, so black stays black.
-	inline void DrawWithShadow(Value& a_graphics, const std::vector<Text::Step>& a_steps)
+	inline void DrawWithShadow(Value& a_graphics, const std::vector<Text::Step>& a_steps, double a_alpha = 1.0)
 	{
-		Fill(a_graphics, a_steps, 0x000000u, 1.4);
-		Fill(a_graphics, a_steps, 0xFFFFFFu, 0.0);
+		Fill(a_graphics, a_steps, 0x000000u, 1.4, a_alpha);
+		Fill(a_graphics, a_steps, 0xFFFFFFu, 0.0, a_alpha);
 	}
 
 	inline bool Child(const Value& a_object, const char* a_name, Value& a_child)

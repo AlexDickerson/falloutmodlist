@@ -50,27 +50,29 @@ namespace Draw
 			// Whether the game has room for a bar right now, in this menu or in power armor. The clips' own alpha and
 			// visibility don't tell, because the game and FallUI also hide them while the bar is full.
 			const auto                  opacity = [](const RE::HUDComponentBase& a_part, double a_fade) { return a_part.hudModes.canBeVisible ? a_fade : 0.0; };
+			// Action points are what VATS is about, so they show there even when full.
+			const auto* const           ui = RE::UI::GetSingleton();
+			const bool                  inVats = ui && ui->GetMenuOpen("VATSMenu");
 			const std::array<double, 2> opaque{
-				opacity(*health, healthFade.Update(Meters::ShowsHealth(state), a_seconds)),
-				opacity(*points, pointsFade.Update(Meters::ShowsPoints(state), a_seconds))
+				Meters::Stepped(opacity(*health, healthFade.Update(Meters::ShowsHealth(state), a_seconds))),
+				Meters::Stepped(opacity(*points, pointsFade.Update(Meters::ShowsPoints(state) || inVats, a_seconds)))
 			};
-			const std::array<bool, 2>   shows{ opaque[0] > 0.0, opaque[1] > 0.0 };
-			if (!drawn || state != shown || shows != shownRows) {
-				if (!Draw(*health, state, shows)) {
+			if (!drawn || state != shown || opaque != shownRows) {
+				if (!Draw(*health, state, opaque)) {
 					REX::ERROR("could not draw health and action points");
 					return false;
 				}
 				drawn = true;
 				shown = state;
-				shownRows = shows;
+				shownRows = opaque;
 			}
 
 			// The colors that follow the HUD's take it from the ammo counter, which the game keeps up to date.
 			if (const auto* const counter = Find(a_menu, RE::VTABLE::HUDAmmoCounter[0]); counter && green) {
 				green->shaderFX = counter->shaderFX;
 			}
-			// The rows fade together: the one that is still needed keeps both up.
-			const double alpha = std::max(opaque[0], opaque[1]);
+			// Each row fades on its own, inside the drawing.
+			const bool any = opaque[0] > 0.0 || opaque[1] > 0.0;
 			for (const auto* name : NAMES) {
 				Value sprite;
 				if (!Child(*health, name, sprite)) {
@@ -81,8 +83,7 @@ namespace Draw
 						sprite.SetMember(member, value);
 					}
 				}
-				sprite.SetMember("alpha", alpha);
-				sprite.SetMember("visible", alpha > 0.0);
+				sprite.SetMember("visible", any);
 			}
 			return true;
 		}
@@ -129,27 +130,27 @@ namespace Draw
 			return true;
 		}
 
-		static void DrawBar(Value& a_graphics, const Meters::Bar& a_bar, double a_share, double a_later)
+		static void DrawBar(Value& a_graphics, const Meters::Bar& a_bar, double a_share, double a_later, double a_alpha)
 		{
-			Fill(a_graphics, Meters::Box(a_bar.LEFT, a_bar.Top(), a_bar.RIGHT, a_bar.Bottom()), 0x000000u, 0.0, 0.62);
+			Fill(a_graphics, Meters::Box(a_bar.LEFT, a_bar.Top(), a_bar.RIGHT, a_bar.Bottom()), 0x000000u, 0.0, 0.62 * a_alpha);
 			for (const auto& side : a_bar.Frame()) {
-				Fill(a_graphics, side, 0xFFFFFFu);
+				Fill(a_graphics, side, 0xFFFFFFu, 0.0, a_alpha);
 			}
 			if (a_later > a_share) {
-				Fill(a_graphics, Meters::Box(a_bar.At(a_share), a_bar.InnerTop(), a_bar.At(a_later), a_bar.InnerBottom()), 0xFFFFFFu, 0.0, 0.4);
+				Fill(a_graphics, Meters::Box(a_bar.At(a_share), a_bar.InnerTop(), a_bar.At(a_later), a_bar.InnerBottom()), 0xFFFFFFu, 0.0, 0.4 * a_alpha);
 			}
 			if (a_share > 0.0) {
-				Fill(a_graphics, Meters::Box(a_bar.At(0.0), a_bar.InnerTop(), a_bar.At(a_share), a_bar.InnerBottom()), 0xFFFFFFu);
+				Fill(a_graphics, Meters::Box(a_bar.At(0.0), a_bar.InnerTop(), a_bar.At(a_share), a_bar.InnerBottom()), 0xFFFFFFu, 0.0, a_alpha);
 			}
 		}
 
-		static void DrawNumber(Value& a_graphics, int a_number, double a_y)
+		static void DrawNumber(Value& a_graphics, int a_number, double a_y, double a_alpha)
 		{
 			const auto text = std::to_string(std::max(0, a_number));
-			DrawWithShadow(a_graphics, Text::Outline(text, SIZE, RIGHT - Text::Width(text, SIZE), a_y + Middle(SIZE)));
+			DrawWithShadow(a_graphics, Text::Outline(text, SIZE, RIGHT - Text::Width(text, SIZE), a_y + Middle(SIZE)), a_alpha);
 		}
 
-		static bool Draw(const Value& a_health, const Meters::State& a_state, const std::array<bool, 2>& a_rows)
+		static bool Draw(const Value& a_health, const Meters::State& a_state, const std::array<double, 2>& a_rows)
 		{
 			std::array<Value, 3> graphics;
 			for (std::size_t i = 0; i < NAMES.size(); ++i) {
@@ -159,20 +160,20 @@ namespace Draw
 				}
 				graphics[i].Invoke("clear");
 			}
-			if (a_rows[0]) {
-				DrawWithShadow(graphics[0], Text::Outline("HP", SIZE, LEFT, HEALTH.y + Middle(SIZE)));
-				DrawBar(graphics[0], HEALTH, a_state.health, std::min(a_state.healing, 1.0 - a_state.radiation));
-				DrawNumber(graphics[1], a_state.healthNumber, HEALTH.y);
+			if (a_rows[0] > 0.0) {
+				DrawWithShadow(graphics[0], Text::Outline("HP", SIZE, LEFT, HEALTH.y + Middle(SIZE)), a_rows[0]);
+				DrawBar(graphics[0], HEALTH, a_state.health, std::min(a_state.healing, 1.0 - a_state.radiation), a_rows[0]);
+				DrawNumber(graphics[1], a_state.healthNumber, HEALTH.y, a_rows[0]);
 				if (a_state.radiation > 0.0) {
 					for (const auto& stripe : Meters::Stripes(HEALTH.At(1.0 - a_state.radiation), HEALTH.InnerTop(), HEALTH.At(1.0), HEALTH.InnerBottom())) {
-						Fill(graphics[2], stripe, 0xFFFFFFu);
+						Fill(graphics[2], stripe, 0xFFFFFFu, 0.0, a_rows[0]);
 					}
 				}
 			}
-			if (a_rows[1]) {
-				DrawWithShadow(graphics[0], Text::Outline("AP", SIZE, LEFT, POINTS.y + Middle(SIZE)));
-				DrawBar(graphics[0], POINTS, a_state.points, 0.0);
-				DrawNumber(graphics[1], a_state.pointsNumber, POINTS.y);
+			if (a_rows[1] > 0.0) {
+				DrawWithShadow(graphics[0], Text::Outline("AP", SIZE, LEFT, POINTS.y + Middle(SIZE)), a_rows[1]);
+				DrawBar(graphics[0], POINTS, a_state.points, 0.0, a_rows[1]);
+				DrawNumber(graphics[1], a_state.pointsNumber, POINTS.y, a_rows[1]);
 			}
 			return true;
 		}
@@ -181,7 +182,7 @@ namespace Draw
 		Meters::Fade             healthFade;
 		Meters::Fade             pointsFade;
 		Meters::State            shown;
-		std::array<bool, 2>      shownRows{};
+		std::array<double, 2>    shownRows{};
 		bool                     drawn{ false };
 	};
 }
