@@ -28,7 +28,10 @@ public:
 		kReload
 	};
 
-	static constexpr float RAISE_SECONDS{ 0.6f };    // first guess, from raising the gun until a reload starts; the measured time replaces it
+	// From raising the gun until a reload starts, which differs a lot between the views. First guesses, replaced by
+	// the measured time.
+	static constexpr float RAISE_FIRST_PERSON_SECONDS{ 1.9f };
+	static constexpr float RAISE_THIRD_PERSON_SECONDS{ 0.5f };
 	static constexpr float USUAL_SECONDS{ 3.0f };    // for a gun whose reload wasn't seen yet
 	static constexpr float RETRY_SECONDS{ 0.25f };   // the game can refuse a reload right after the gun is up
 	static constexpr float PATIENCE_SECONDS{ 3.0f }; // for a gun that doesn't go down, come up or reload
@@ -41,11 +44,12 @@ public:
 	void Stop() { phase = Phase::kIdle; }
 
 	// a_times: how many times as long as usual it should take from here until the gun is loaded.
-	void Start(ID a_weapon, bool a_empty, float a_times)
+	void Start(ID a_weapon, bool a_empty, float a_times, bool a_thirdPerson = false)
 	{
+		view = a_thirdPerson;
 		weapon = a_weapon;
 		phase = Phase::kAsked;
-		pause = std::max((a_times - 1.0f) * Usual(a_weapon, a_empty), raise);
+		pause = std::max((a_times - 1.0f) * Usual(a_weapon, a_empty), raise[view]);
 		waited = 0.0f;
 		wasDown = false;
 	}
@@ -74,7 +78,7 @@ public:
 				Stop();  // the player drew it, to shoot what is left or to do something else
 				return Do::kNothing;
 			}
-			if (waited >= pause - raise && (wasDown || waited >= PATIENCE_SECONDS)) {
+			if (waited >= pause - raise[view] && (wasDown || waited >= PATIENCE_SECONDS)) {
 				phase = Phase::kUp;
 				waited = 0.0f;
 				retry = 0.0f;
@@ -84,7 +88,7 @@ public:
 		default:
 			if (a_reloading || waited > PATIENCE_SECONDS) {
 				if (a_reloading) {
-					raise = std::clamp(waited, 0.3f, PATIENCE_SECONDS);  // better known for the next time
+					raise[view] = std::clamp(waited, 0.3f, PATIENCE_SECONDS);  // better known for the next time
 				}
 				Stop();
 				return Do::kNothing;
@@ -155,7 +159,8 @@ private:
 	ID                                 weapon{ 0 };
 	bool                               wasDown{ false };
 	float                              pause{ 0.0f };
-	float                              raise{ RAISE_SECONDS };
+	float                              raise[2]{ RAISE_FIRST_PERSON_SECONDS, RAISE_THIRD_PERSON_SECONDS };
+	bool                               view{ false };  // in third person
 	float                              waited{ 0.0f };
 	float                              retry{ 0.0f };
 };

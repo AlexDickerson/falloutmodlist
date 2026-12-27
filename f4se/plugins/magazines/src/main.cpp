@@ -355,7 +355,9 @@ namespace
 			if (wanted && settings.slowReload > 1.0f && tracker.OutOfSpares(a_gun)) {
 				// Not now: the gun goes down first, and the reload is asked for again when it is up.
 				if (!slowReload.Active()) {
-					slowReload.Start(a_gun.weapon, a_gun.loaded == 0, settings.slowReload);
+					const auto camera = RE::PlayerCamera::GetSingleton();
+					const bool third = camera && camera->currentState && camera->currentState->id.get() == RE::CameraState::k3rdPerson;
+					slowReload.Start(a_gun.weapon, a_gun.loaded == 0, settings.slowReload, third);
 					REX::INFO("gun {:08X} has no spare magazine, so it goes down for {:.1f} seconds", a_gun.weapon, slowReload.Pause());
 				}
 				return Answer::kSlow;
@@ -916,7 +918,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 10;
+	a_info->version = 11;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
