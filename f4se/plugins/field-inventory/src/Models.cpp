@@ -423,8 +423,16 @@ namespace Models
 		}
 
 		std::string at;
+		std::string framed;  // how large PrismaUI takes the gun to be, and where its middle is, to the right and up
 		if (const auto frame = spots ? Parts::Framed(parts) : std::nullopt) {
 			const auto outline = Parts::Outline(*frame, parts);
+			std::array<float, 3> middle{};
+			for (std::size_t to = 0; to < 3; ++to) {
+				for (std::size_t axis = 0; axis < 3; ++axis) {
+					middle[to] += frame->orient[to][axis] * frame->middle[axis];
+				}
+			}
+			framed = std::format("{:.4f},{:.4f},{:.4f}", frame->radius, middle[0], middle[2]);
 			const auto add = [&](const std::string& a_file, const std::optional<Parts::Rect>& a_rect) {
 				if (a_rect) {
 					// How far up and down the gun reaches there. Past that a mark isn't covered by the gun.
@@ -476,8 +484,8 @@ namespace Models
 			list += (list.empty() ? "" : ",") + JsonText(file);
 		}
 		const auto fill = Parts::Filled(parts);
-		auto       json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f},\"at\":{{{}}}}}",
-			JsonText(asked), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across, at);
+		auto       json = std::format("{{\"key\":{},\"files\":[{}],\"swaps\":{},\"dim\":{},\"along\":{:.3f},\"across\":{:.3f},\"at\":{{{}}},\"frame\":[{}]}}",
+			JsonText(asked), list, JsonText(swaps), pale * 2 > shapes, fill.along, fill.across, at, framed);
 		REX::INFO("models: {} parts, {} pale, {} hidden, {} materials swapped, fills {:.2f} x {:.2f}, {} ms, {}", shapes, pale, hidden, std::ranges::count(swaps, '|'), fill.along, fill.across,
 			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), list);
 		return json;

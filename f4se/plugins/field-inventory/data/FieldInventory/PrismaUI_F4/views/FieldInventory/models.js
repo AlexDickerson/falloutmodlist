@@ -11,6 +11,7 @@ window.Models = (function () {
   var waiting = {};      // places whose model isn't finished
   var sources = {};      // the model files to use, by the files the game lists; the DLL sorts them
   var giveUp = 0, atLeast = 0, ticking = false;
+  var stood = {};        // by place: how the gun as it is was laid out, which one being tried keeps
 
   function drawModels() {
     var preview = window.__prismaUI_modelPreview, places = {};
@@ -64,12 +65,24 @@ window.Models = (function () {
       size = Math.min(along / source.along, across / source.across);
     }
     if (stands) size = box.height;
+    // A part being tried can make the gun longer or shorter. What stays on it keeps its size and its place.
+    var across = 0, down = 0, frame = source.frame, id = el.dataset.id;
+    if (i.stays !== undefined && frame && frame.length === 3) {
+      var was = stood[id], same = was && was.gun === i.stays && was.w === box.width && was.h === box.height;
+      if (!i.trying) stood[id] = { gun: i.stays, w: box.width, h: box.height, size: size, frame: frame };
+      else if (same) {
+        var each = was.size / (2.24 * was.frame[0]);  // pixels to one unit of the model
+        size = was.size * frame[0] / was.frame[0];
+        across = (frame[1] - was.frame[1]) * each;
+        down = (was.frame[2] - frame[2]) * each;
+      }
+    }
     var side = Math.max(size, SHARP), px = Math.round;
     return {
       id: el.dataset.id, nifPaths: source.files, matSwap: source.swaps || "",
       // As WORLD, a model keeps the way up it was made with. PrismaUI lays long creatures on end and turns boxes of ammo over.
       formType: stands || i.standing || i.kind === "Ammo" ? "WORLD" : i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : "MISC",
-      x: px(box.left + (box.width - side) / 2), y: px(box.top + (box.height - side) / 2), w: px(side), h: px(side),
+      x: px(box.left + (box.width - side) / 2 + across), y: px(box.top + (box.height - side) / 2 + down), w: px(side), h: px(side),
       clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
       // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side, and a person from the front.
       // Bodies stand with their back to it, unless the DLL has turned them. The star in front of the files tells it to put worn things in place.
@@ -128,7 +141,7 @@ window.Models = (function () {
   // The DLL's answer to gameModels.
   window.showModels = function (json) {
     var m = JSON.parse(json);
-    sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across, at: m.at };
+    sources[m.key] = { files: m.files, swaps: m.swaps, dim: m.dim, along: m.along, across: m.across, at: m.at, frame: m.frame };
     if (host.open()) drawModels();
     // In the game the first answer can come before the page is laid out, and the screen's own marks would be missing.
     if (host.placed) [100, 500, 1500].forEach(function (wait) { setTimeout(function () { if (host.open()) { host.placed(); keepDrawing(); } }, wait); });

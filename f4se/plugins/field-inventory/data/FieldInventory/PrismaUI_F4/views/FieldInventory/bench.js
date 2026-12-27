@@ -213,7 +213,7 @@
 
   // ---- the weapon bench: the gun large, with a node for each slot set off from the part it names
   function bigGun() {
-    return title() + '<div class="art gunart' + (inMods ? " narrow" : "") + '" data-id="bench" data-model="gun">' + Items.picture(data.now) + "</div>" +
+    return title() + '<div class="art gunart" data-id="bench" data-model="gun">' + Items.picture(data.now) + "</div>" +
       '<div id="spots"></div><div class="stats gunstats">' + numbers() + "</div>" +
       (inMods ? '<div class="col gunlist">' + panel("mods", slotName(data.slots[data.slot].name), parts()) + panel("needs", "Requires", needs()) + "</div>" : "");
   }
@@ -224,7 +224,7 @@
     if (placesOf !== data.gun) { placesOf = data.gun; places = {}; homes = {}; }
     var trying = inMods && data.then && data.then.models.length;
     var rem = parseFloat(getComputedStyle(document.documentElement).fontSize), frame = $("#bench").getBoundingClientRect();
-    var geo = Models.spots("bench"), width = inMods ? 61.5 * rem : frame.width, middle = 22.1 * rem;
+    var geo = Models.spots("bench"), width = frame.width, middle = 17.8 * rem;
     var nodes = data.slots.map(function (s, i) {
       var path = (trying && i === data.slot && s.tried) || s.part || s.spare || (/receiver/i.test(s.name) && data.now.models[0]), r = geo && path && geo.parts[path];
       if (r) places[s.name] = r;
@@ -249,7 +249,7 @@
     var wide = Math.min(17 * rem, (width - gap * Math.max(0, half - 1)) / Math.max(1, half));
     var lines = "", hits = [], boxes = "";
     rows.forEach(function (row, below) {
-      var top = (below ? 36.3 : 4.6) * rem;
+      var top = (below ? 29.6 : 2.5) * rem;
       row.sort(function (a, b) { return a.x - b.x; });
       var edge = 0;
       row.forEach(function (n) { n.left = Math.max(edge, Math.min(n.x - wide / 2, width - wide)); edge = n.left + wide + gap; });
@@ -259,7 +259,7 @@
         var on = n.i === data.slot ? " on" : "", empty = !n.slot.part && n.slot.spare !== undefined && (!n.slot.now || /^(\[[^\]]*\]\s*)?(no|none)\b/i.test(n.slot.now));
         boxes += '<button class="node' + on + (empty ? " empty" : "") + '" data-node="' + n.i + '" style="left:' + n.left + "px;top:" + top + "px;width:" + wide + 'px"><i>' + esc(slotName(n.slot.name)) + "</i><span>" + esc(n.slot.now ? short(n.slot.now) : "Empty") + "</span></button>";
         if (!n.rect) return;
-        var x = Math.min(n.ends[below].x, width), y = n.ends[below].y;
+        var x = Math.min(n.ends[below].x, width), y = below ? Math.min(n.ends[below].y, top - .4 * rem) : Math.max(n.ends[below].y, top + high + .4 * rem);
         lines += '<g class="' + on + '" data-line="' + n.i + '"><line x1="' + x + '" y1="' + y + '" x2="' + (n.left + wide / 2) + '" y2="' + (below ? top : top + high) + '"/><circle cx="' + x + '" cy="' + y + '" r="' + .3 * rem + '"/></g>';
         hits.push({ i: n.i, on: on, rect: n.rect, area: (n.rect.right - n.rect.left) * (n.rect.bottom - n.rect.top) });
       });
@@ -418,9 +418,9 @@
         var robot = data.station === "robot";
         return data.figure && { kind: robot ? "Armor" : "Figure", models: data.figure.models, swaps: data.figure.swaps, standing: robot, built: robot };
       }
-      var gun = inMods && data.then && data.then.models.length ? data.then : data.now;
+      var trying = inMods && data.then && data.then.models.length, gun = trying ? data.then : data.now;
       if (data.station !== "weapon" || !gun) return gun;
-      return Object.assign({}, gun, { also: data.slots.map(function (s) { return s.spare; }).filter(Boolean) });
+      return Object.assign({}, gun, { also: data.slots.map(function (s) { return s.spare; }).filter(Boolean), stays: data.gun, trying: !!trying });
     },
     placed: layout,
     open: function () { return open; },
