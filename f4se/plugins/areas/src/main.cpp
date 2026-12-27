@@ -6,6 +6,7 @@
 #include <Startup.h>
 
 #include <fstream>
+#include <numbers>
 
 // The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
 #define NOGDI
@@ -36,10 +37,12 @@ namespace
 
 	struct Journey
 	{
-		const Outline::Area* to;
-		float                hours;
-		float                startDay;  // in days since the game began
-		float                waited{ 0.0f };
+		const Outline::Area*  to;
+		const Outline::Entry* entry;
+		float                 hours;
+		float                 startDay;  // in days since the game began
+		float                 waited{ 0.0f };
+		float                 there{ 0.0f };  // seconds since the arrival
 	};
 	std::optional<Journey> journey;
 
@@ -148,7 +151,7 @@ namespace
 					continue;
 				}
 				Close();
-				journey = Journey{ &area, Outline::Hours(Here(*player), *place, mapScale, kmPerHour), Today() };
+				journey = Journey{ &area, &entry, Outline::Hours(Here(*player), *place, mapScale, kmPerHour), Today() };
 				REX::INFO("travel to {}, {}: {:.1f} hours", area.name, entry.name, journey->hours);
 				if (area.cell) {
 					player->CenterOnCell(nullptr, RE::TESForm::GetFormByID<RE::TESObjectCELL>(area.cell));
@@ -215,7 +218,7 @@ namespace
 	// ---- Each frame ----
 
 	// Fast travel passes some time by itself. This adds what the journey takes on top.
-	void Arrive(float a_delta)
+	void Arrive(RE::PlayerCharacter& a_player, float a_delta)
 	{
 		if (!journey) {
 			return;
@@ -227,6 +230,19 @@ namespace
 				journey.reset();
 			}
 			return;
+		}
+		// Not in the first moment, because the game may still be placing the player.
+		journey->there += a_delta;
+		if (journey->there < 0.3f) {
+			return;
+		}
+		if (const auto& stand = journey->entry->stand) {
+			safe = { stand->x, stand->y, stand->z };
+			hasSafe = true;
+			last = safe;
+			a_player.SetPosition(safe, true);
+			a_player.SetAngleOnReference({ 0.0f, 0.0f, stand->heading * std::numbers::pi_v<float> / 180.0f });
+			REX::INFO("the player stands at {:.0f} {:.0f}", safe.x, safe.y);
 		}
 		const auto calendar = RE::Calendar::GetSingleton();
 		const auto passed = (Today() - journey->startDay) * 24.0f;
@@ -307,7 +323,7 @@ namespace
 						REX::INFO("the player is in {}", inside->name);
 					}
 				}
-				Arrive(a_delta);
+				Arrive(*a_player, a_delta);
 				return;
 			}
 			const auto place = a_player->data.location;
@@ -322,7 +338,7 @@ namespace
 				current = area;
 			}
 			last = place;
-			Arrive(a_delta);
+			Arrive(*a_player, a_delta);
 			if (!current) {
 				return;
 			}

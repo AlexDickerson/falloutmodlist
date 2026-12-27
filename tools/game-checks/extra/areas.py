@@ -166,12 +166,20 @@ def travel(game, kit):
         raise Wrong("The player didn't arrive in the Diamond City area.")
     game.run("!wait 4")
     hour = game.number("getglobalvalue gamehour")
-    game.run("tm")
-    for heading in (0, 90, 180, 270):
+    spot = game.state()["place"]
+    since = length(game)
+    game.run("tm", "set gamehour to 12", "!wait 2")
+    picture(game, "gate")
+    game.run("!press Forward 10")
+    end = game.state()["place"]
+    picture(game, "gate-closer")
+    for heading in (0, 180, 270):
         game.run("player.setangle x 0", f"player.setangle z {heading}", "!wait 1")
-        picture(game, f"diamond-city-{heading:03}")
+        picture(game, f"gate-closer-{heading:03}")
     game.run("tm")
-    return f"The edge opens the map and puts the player back at {back[0]:.0f} {back[1]:.0f}. Arrived at {game.state()['place']}, {arrived}, it is now {hour:.1f}."
+    if wait_for(game, "travel map opened", since, 1):
+        raise Wrong("Walking toward the gate opened the travel map.")
+    return f"The edge opens the map and puts the player back at {back[0]:.0f} {back[1]:.0f}. Arrived at {spot[0]:.0f} {spot[1]:.0f}, walked to {end[0]:.0f} {end[1]:.0f} (the gate is at -13664 -29759), {arrived}, it is now {hour:.1f}."
 
 
 @check("areas-place", group="areas", controls=False, fault=no_door, last=True)

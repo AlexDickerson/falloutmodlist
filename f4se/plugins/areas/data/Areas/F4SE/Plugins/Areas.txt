@@ -4,6 +4,7 @@
 # hide <distance>        distant buildings whose block has its middle further than this from the outline are hidden
 # outline <x> <y> ...    the corners in order; more lines continue it. Walking over it opens the travel map
 # entry <form> <name>    a map marker of Fallout4.esm where the player can arrive
+# stand <x> <y> <z> <heading>   after an entry: the player is put there after arriving. Heading in degrees, 90 is east
 #
 # place <name>           starts a place: one interior, reached only from the travel map. Its doors out open the map
 # cell <form> <x> <y>    the interior's cell in Fallout4.esm, and where the place is on the map
@@ -18,7 +19,9 @@ entry 09F272 Vault 111
 # Only the blocks in front of the gate. The city inside the wall is a world of its own.
 area Diamond City
 outline -18000 -33800 -18500 -27000 -14500 -24800 -9500 -26000 -8500 -30000 -10300 -34000
-entry 14536F South Fens Tower
+# The marker is on a scaffold without a view of the gate. This is the street west of it, facing it.
+entry 14536F Main Gate
+stand -16300 -29900 1340 87
 
 # Stands in for a scene at the top of a skyscraper until there is one: nobody in it, one door.
 place Custom House Tower

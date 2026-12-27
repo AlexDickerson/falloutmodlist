@@ -26,6 +26,16 @@ namespace Outline
 	{
 		std::uint32_t form{ 0 };
 		std::string   name;
+
+		// Where to put the player after the arrival, if the marker's own spot isn't good.
+		struct Spot
+		{
+			float x{ 0.0f };
+			float y{ 0.0f };
+			float z{ 0.0f };
+			float heading{ 0.0f };  // degrees, 0 is north and 90 east
+		};
+		std::optional<Spot> stand{};
 	};
 
 	// Part of the Commonwealth with an outline, or a place: one interior that only the travel map leads to.
@@ -81,6 +91,7 @@ namespace Outline
 	};
 
 	// Lines of "area <name>", "hide <distance>", "outline <x> <y> <x> <y> ..." and "entry <form ID> <name>",
+	// after an entry "stand <x> <y> <z> <heading>",
 	// or "place <name>" and "cell <form ID> <x> <y>".
 	// Nothing if a line can't be read, with the reason in a_problem.
 	inline std::optional<std::vector<Area>> Read(std::istream& a_file, std::string& a_problem)
@@ -136,10 +147,16 @@ namespace Outline
 				entry.name = text();
 				good = good && !entry.name.empty();
 				areas.back().entries.push_back(entry);
+			} else if (key == "stand") {
+				Entry::Spot spot;
+				good = !areas.back().entries.empty() && parse(word(), spot.x) && parse(word(), spot.y) && parse(word(), spot.z) && parse(word(), spot.heading);
+				if (good) {
+					areas.back().entries.back().stand = spot;
+				}
 			} else if (key == "cell") {
 				auto& place = areas.back();
 				good = place.entries.empty() && form(word(), place.cell) && parse(word(), place.at.x) && parse(word(), place.at.y);
-				place.entries.push_back({ place.cell, place.name });
+				place.entries.push_back({ .form = place.cell, .name = place.name });
 			} else {
 				good = false;
 			}
