@@ -2,9 +2,9 @@
 
 python extra/memory_save.py <folder>      writes three tiny plugins and the lists make.json, moved.json, removed.json there
 python check.py --list <folder>/make.json --no-ui --file extra/memory_save.py --only memory-save-make ...
-python check.py --list <folder>/moved.json --no-ui --file extra/memory_save.py --only memory-save-load ...    (and removed.json)
+python check.py --list <folder>/moved.json --no-ui --file extra/memory_save.py --only memory-save-load ...    (or removed, combined)
 
-MEMORY_DIR is that folder, MEMORY_SESSION the name of the list (make, moved, removed), MEMORY_STAGE the Min02 stage to save at."""
+MEMORY_DIR is that folder, MEMORY_SESSION the name of the list (make, moved, removed, combined), MEMORY_STAGE the Min02 stage to save at."""
 import hashlib
 import json
 import os
@@ -20,7 +20,9 @@ PLUGINS = {"MemoryRemoved.esp": False, "MemoryMover.esp": False, "MemoryAdded.es
 # name of the list: (plugins added, those of them that load right after the patch; the others load last)
 LISTS = {"make": (["MemoryRemoved.esp", "MemoryMover.esp"], ["MemoryRemoved.esp", "MemoryMover.esp"]),
          "moved": (list(PLUGINS), ["MemoryRemoved.esp", "MemoryAdded.esp", "MemoryAddedLight.esp"]),
-         "removed": (["MemoryMover.esp"], ["MemoryMover.esp"])}
+         "removed": (["MemoryMover.esp"], ["MemoryMover.esp"]),
+         # added, moved and removed at once, when there is only one session left
+         "combined": (["MemoryMover.esp", "MemoryAdded.esp", "MemoryAddedLight.esp"], ["MemoryAdded.esp", "MemoryAddedLight.esp"])}
 
 
 def sub(sig, data):
@@ -206,8 +208,14 @@ def load(game, kit):
     digest = hashlib.md5(main.read_bytes()).hexdigest()
     notes = {"order": {k: v for k, v in order.items() if v.startswith("Memory") or v == M4[0]}, "main before": look(game, order)}
     keep(session, notes)
+    # The game only sees files in its saves folder that were there when it started or that it wrote itself,
+    # so it saves under that name first and the prepared files then replace what it wrote
+    target = game.saves() / f"{SAVE}.fos"
+    game.run(f"save {SAVE}", "!wait 5")
+    if not target.exists():
+        raise CantTell(f"the game wrote no {target.name} to put the prepared save over")
     for f in (folder().parent / "prepared").iterdir():
-        shutil.copy2(f, game.saves())
+        shutil.copyfile(f, game.saves() / f.name)
     home = notes["main before"]["place"]
     game.run("tgm", f"load {SAVE}")
     try:
