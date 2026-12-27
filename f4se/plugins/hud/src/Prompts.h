@@ -411,7 +411,7 @@ namespace Draw
 			const double left = a_content.left + (258.0 - wide) / 2.0;
 			const double right = left + wide;
 			const double top = a_content.top;
-			const double first = top + 6.0;
+			const double first = top + 12.0;  // clear of the lower half of the title, which sits on the top line
 			const double end = first + ROW * static_cast<double>(a_content.rows.size()) + 6.0;
 			Area(a_green, left, top, right, end + 36.0, 0x000000u, 0.66);
 
