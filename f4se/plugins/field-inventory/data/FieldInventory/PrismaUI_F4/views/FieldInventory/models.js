@@ -24,7 +24,12 @@ window.Models = (function () {
         if (!window.gameModels) sources[key] = { files: i.models, dim: false };
         else { sources[key] = "asked"; window.gameModels(key); }
       }
-      if (sources[key] === "asked") return;
+      // The gun on the bench stays up while another part is fetched and loaded. PrismaUI swaps the model once it has it.
+      var keeps = el.dataset.model === "gun" && shown[id];
+      if (sources[key] === "asked") {
+        if (keeps) { places[id] = true; el.classList.toggle("model", !!keeps.ok); picture(el, keeps); }
+        return;
+      }
       places[id] = true;
       var want = place(el, i, sources[key]), text = JSON.stringify(want), old = shown[id];
       // The gun on the workbench comes as a picture of the page, if PrismaUI can, so that lines and dots lie on it.
@@ -34,9 +39,9 @@ window.Models = (function () {
       // Where the picture is on the page, for what is drawn around it.
       var at = { x: want.x + want.w / 2, y: want.y + want.h / 2, size: want.w * want.zoom, parts: sources[key].at || {} };
       if (old && old.text === text) { el.classList.toggle("model", old.ok); old.spots = at; picture(el, old); return; }
-      if (old && old.key !== key) preview.hide({ id: id });
+      if (old && old.key !== key && !keeps) preview.hide({ id: id });
       var same = old && old.key === key;
-      shown[id] = { text: text, key: key, ok: same && old.ok, spots: at, want: want, src: old ? old.src : "", drawn: old && old.drawn, loaded: old && old.loaded };
+      shown[id] = { text: text, key: key, ok: (same || !!keeps) && old.ok, spots: at, want: want, src: same || keeps ? old.src : "", drawn: old && old.drawn, loaded: old && old.loaded };
       picture(el, shown[id]);
       el.classList.toggle("model", !!shown[id].ok);
       if (!same) {
