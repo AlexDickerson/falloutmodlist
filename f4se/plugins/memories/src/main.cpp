@@ -16,6 +16,7 @@
 namespace
 {
 	using namespace std::chrono_literals;
+	using namespace std::string_literals;
 	namespace fs = std::filesystem;
 
 	constexpr std::string_view SCRIPT{ "IronManMemories" };
@@ -353,9 +354,9 @@ namespace
 
 	bool Enter(std::monostate, RE::BSFixedString a_memory)
 	{
-		const auto name = Name(a_memory);
-		const auto        folder = Prepared(name);
-		const auto        why = folder ? Unfit(Half(*folder, name, ".fos")) : "There is no such memory."s;
+		const auto             name = Name(a_memory);
+		const auto             folder = Prepared(name);
+		const auto             why = folder ? Unfit(Half(*folder, name, ".fos")) : "There is no such memory."s;
 
 		const std::scoped_lock guard{ lock };
 		if (!why.empty()) {
