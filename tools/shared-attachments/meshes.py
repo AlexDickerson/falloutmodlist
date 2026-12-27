@@ -5,7 +5,9 @@ import os,pickle,shutil,zipfile,cm,nat,flat
 RAW='/tmp/raw/'; OUT='/tmp/mod/'
 raw=lambda m: open(RAW+m,'rb').read()
 FILES={}  # path -> (bytes, source path)
-def put(path,n,src): FILES[path]=(n.out(),src)
+# materials a mod's own mesh points at but does not ship
+MATFIX={rb'materials\Weapons\Fafny stash\SIG Sauer Attachments\Illusion9.BGSM':rb'materials\Weapons\Fafny stash\SIG Sauer P320\Muzzle\Illusion9.BGSM'}
+def put(path,n,src): n.str=[MATFIX.get(x,x) for x in n.str]; FILES[path]=(n.out(),src)
 def world(m,pt):
     """bone, own place and world place of a connect point of one model"""
     y=mo(m); p=next(p for p in y[1] if p[1].lower()==pt); b=y[3].get(p[0],aim.assemble.EYE); w=aim.assemble.join(b,p[2]); return p,b,w
