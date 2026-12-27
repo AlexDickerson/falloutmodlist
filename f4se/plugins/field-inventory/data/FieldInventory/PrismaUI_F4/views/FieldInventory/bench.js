@@ -11,6 +11,7 @@
   var $ = function (s) { return document.querySelector(s); }, esc = Items.esc;
   var data = null, open = false;
   var inMods = false;     // choosing a part, not a slot
+  var picking = -1;       // choosing another gun at the weapon bench: the place in the list, else -1
   var at = -1;            // the chosen part
   var onlyReady = false, finding = false, find = "";
   var wantFitted = false; // after another slot or gun, start at the part that is on it
@@ -84,6 +85,8 @@
   // ---- the parts for the chosen slot, with a column for each number that differs between them
   function columns() {
     var out = [];
+    // The weapon bench shows what a part changes in the stats alone.
+    if (data.station === "weapon") return out;
     data.mods.forEach(function (m) { m.changes.forEach(function (c) { if (out.indexOf(c[0]) < 0) out.push(c[0]); }); });
     return ["Base damage", "Magazine", "Range", "Damage Threshold", "Energy Threshold", "Weight"].filter(function (c) { return out.indexOf(c) >= 0; }).slice(0, 3);
   }
@@ -206,8 +209,9 @@
     if (finding) list = [["Enter", "Done", "done"], ["Esc", "Clear", "clear"]];
     else if (making()) list = inMods ? [["E", "Make", "act"], ["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can make", "ready"], ["F", "Search", "find"], ["Tab", "Back", "back"]] :
       [["E", "Choose", "act"], ["P", "Game's menu", "own"], ["Tab", "Leave", "back"]];
+    else if (picking >= 0) list = [["E", "Choose gun", "act"], ["Tab", "Leave", "back"]];
     else if (inMods) list = [["E", mod && mod.loose ? "Attach mod" : "Build mod", "act"], ["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can build", "ready"], ["F", "Search", "find"], ["Tab", "Back", "back"]];
-    else list = [["E", data.station === "weapon" ? "Choose part" : "Choose mod", "act"]].concat(data.guns.length > 1 ? [["< >", { weapon: "Other gun", armor: "Other armor" }[data.station] || "Other piece", "next"]] : [], damaged() ? [["R", "Repair", "repair"]] : [], [["P", "Game's menu", "own"], ["Tab", "Leave", "back"]]);
+    else list = [["E", data.station === "weapon" ? "Choose part" : "Choose mod", "act"]].concat(data.guns.length > 1 ? [["< >", { weapon: "Other gun", armor: "Other armor" }[data.station] || "Other piece", "next"]] : [], damaged() ? [["R", "Repair", "repair"]] : [], [["P", "Game's menu", "own"], ["Tab", data.station === "weapon" && data.guns.length > 1 ? "Guns" : "Leave", "back"]]);
     $("#keys").innerHTML = (finding ? '<span class="ask">Search: ' + esc(find) + "_</span>" : "") + list.map(function (k) {
       return '<button data-act="' + k[2] + '"><b>' + esc(k[0]) + "</b>" + esc(k[1]) + "</button>";
     }).join("");
@@ -218,7 +222,10 @@
     var rows = data.slots.map(function (s, i) {
       return '<button class="slotline' + (i === data.slot ? " on" : "") + '" data-node="' + i + '"><i>' + esc(slotName(s.name)) + '</i><span class="nm2">' + esc(s.now ? short(s.now) : "Empty") + "</span></button>";
     }).join("");
-    var side = inMods ? '<button class="slotline gunback" data-act="back">&lt; All parts</button>' + panel("mods", slotName(data.slots[data.slot].name), parts()) :
+    var guns = data.guns.map(function (g, i) {
+      return '<button class="slotline' + (i === picking ? " on" : "") + '" data-gun="' + g.index + '"><span class="nm2">' + esc(g.name) + "</span></button>";
+    }).join("");
+    var side = picking >= 0 ? panel("slots", "Guns", '<div class="scroll">' + guns + "</div>") : inMods ? '<button class="slotline gunback" data-act="back">&lt; All parts</button>' + panel("mods", slotName(data.slots[data.slot].name), parts()) :
       panel("slots", "Parts", '<div class="scroll">' + rows + "</div>");
     return title() + '<div class="art gunart" data-id="bench" data-model="gun">' + Items.picture(data.now) + "</div>" +
       '<div id="spots"></div><div class="gunside">' + side + "</div>" +
@@ -240,7 +247,9 @@
       var on = (i === data.slot ? " on" : "") + (Models.glows("bench", path) ? " glows" : "") + (String(i) === hover ? " hot" : "");
       if (!r) return;
       var rect = { left: geo.x - frame.left + r[0] * geo.size, top: geo.y - frame.top + r[1] * geo.size, width: (r[2] - r[0]) * geo.size, height: (r[3] - r[1]) * geo.size };
-      hits.push({ i: i, on: on, rect: rect, area: rect.width * rect.height });
+      // Where nothing is fitted there is nothing to light up, so no box either.
+      var there = (trying && i === data.slot && s.tried) || s.part || (s.spare === undefined && /receiver/i.test(s.name));
+      hits.push({ i: i, on: there ? on : " empty", rect: rect, area: rect.width * rect.height });
     });
     // The smallest on top, so that a part on another can still be picked.
     hits.sort(function (a, b) { return b.area - a.area; });
@@ -279,6 +288,7 @@
     keys();
     layout();
     Models.draw();
+    if (picking >= 0) see(".slotline.on");
   }
 
   function see(selector) { var el = $(selector); if (el) el.scrollIntoView({ block: "nearest" }); }
@@ -293,6 +303,8 @@
   }
   // A click on a part or its node lists what fits there.
   function choose(i) {
+    picking = -1;  // a part on the gun was clicked while the guns were listed
+    if (i === data.slot && !inMods) draw();
     if (i === data.slot) { if (!inMods) enterMods(); return; }
     toSlot(i);
     wantList = i;
@@ -321,7 +333,8 @@
     call("revert");
   }
   function toGun(index) {
-    if (index === data.gun) return;
+    picking = -1;
+    if (index === data.gun) { draw(); return; }
     leaveMods();
     data.gun = index;
     wantFitted = true;
@@ -341,6 +354,7 @@
 
   var actions = {
     act: function () {
+      if (picking >= 0) { toGun(data.guns[picking].index); return; }
       if (!inMods) { enterMods(); return; }
       var mod = data.mods[at];
       if (!mod || mod.fitted || visible().indexOf(at) < 0) return;
@@ -357,6 +371,10 @@
     own: function () { if (window.gameBench) window.gameBench("own"); },
     back: function () {
       if (inMods) { leaveMods(); draw(); }
+      else if (picking < 0 && data.station === "weapon" && data.guns.length > 1) {
+        picking = Math.max(0, data.guns.map(function (g) { return g.index; }).indexOf(data.gun));
+        draw();
+      }
       else if (window.gameBench) window.gameBench("close");
     }
   };
@@ -365,7 +383,8 @@
     var old = data;
     data = JSON.parse(json);
     document.documentElement.style.setProperty("--g", data.color.join(","));
-    if (!open) { open = true; inMods = finding = onlyReady = false; find = ""; at = -1; Models.watch(); if (data.slot < 0 && data.slots.length) { call("slot 0"); return; } }
+    if (picking >= data.guns.length) picking = data.guns.length - 1;
+    if (!open) { open = true; inMods = finding = onlyReady = false; picking = -1; find = ""; at = -1; Models.watch(); if (data.slot < 0 && data.slots.length) { call("slot 0"); return; } }
     if (old && wantFitted) { wantFitted = false; at = -1; }
     if (at >= data.mods.length) at = data.mods.length - 1;
     if (inMods && at < 0) inMods = false;
@@ -456,6 +475,13 @@
       else if (k === 27 || k === 9) actions.clear();
       else if (k === 8) { find = find.slice(0, -1); refilter(); }
       else if (k === 32 || k >= 48 && k <= 90) { find += String.fromCharCode(k).toLowerCase(); refilter(); }
+      return;
+    }
+    if (picking >= 0) {
+      e.preventDefault();
+      if (k === 38 || k === 40) { picking = Math.max(0, Math.min(data.guns.length - 1, picking + k - 39)); draw(); }
+      else if (!e.repeat && (k === 69 || k === 13)) actions.act();
+      else if (!e.repeat && (k === 9 || k === 27)) actions.back();
       return;
     }
     if (k === 38 || k === 40) {

@@ -47,7 +47,7 @@ The weapon bench shows the gun large, with its parts listed beside it, its numbe
 
 Switches in `[Workbench]` of `FieldInventory.ini`: `bWeapons`, `bArmor`, `bPowerArmor`, `bRecipes` (chemistry, cooking and other stations that list things to make) are on. `bRobots` is off: the robot page doesn't follow the chosen slot and draws the robot in loose pieces. With one on, that station opens `bench.html` over the game's own menu, which keeps running hidden and keeps every rule: which mods fit, perks, materials, building. `src/Bench.cpp` reads that menu's lists and calls the functions its own page calls. **P** shows the game's menu instead, for scrapping and renaming, and **R** repairs a piece of power armor.
 
-At the weapon bench, parts that don't go with the gun's other parts are left out of the list, with a count of how many. Which pairs don't go together is read from `Data\F4SE\Plugins\FieldInventory\fit\*.json`, so the mod that adds the parts can ship its own file: `{"misfits":[["Plugin.esp|0x810","Other.esp|0x811"]]}`.
+At the weapon bench, parts that don't go with the gun's other parts are left out of the list, with a count of how many. Which pairs don't go together is read from `Data\F4SE\Plugins\FieldInventory\fit\*.json`, so the mod that adds the parts can ship its own file: `{"misfits":[["Plugin.esp|0x810","Other.esp|0x811"]]}`. **Tab** from the parts lists the guns to pick another, and **Tab** again leaves. Leaving waits until the player has finished sitting down to the bench.
 
 Armor stands on the player's body and power armor on its frame, put together from the model files the game would load (`src/Figure.cpp`). Until a model is there, or without one, the page shows a drawing (`figures.js`).
 

@@ -27,7 +27,7 @@ namespace Bench
 		constexpr const char* INI_FILE{ ".\\Data\\F4SE\\Plugins\\FieldInventory.ini" };
 		constexpr const char* PAGE{ "FieldInventory/bench.html" };
 		constexpr int         MAX_TRIES{ 600 };
-		constexpr int         CLOSE_WAIT{ 180 };  // frames to wait at the most for the gun to load before leaving
+		constexpr int         CLOSE_WAIT{ 600 };  // frames to wait at the most before leaving
 		constexpr int         CLOSE_QUIET{ 10 };  // frames it has to have been loaded
 		constexpr int         REPORT_AFTER{ 180 };
 		constexpr const char* FIT_FOLDER{ "Data\\F4SE\\Plugins\\FieldInventory\\fit" };
@@ -846,11 +846,15 @@ namespace Bench
 				return;
 			}
 			const bool loaded = station == Station::kRecipes || (!menu->queueItemHighlight && menu->GetCurrent3DLoaded());
-			quiet = loaded ? quiet + 1 : 0;
+			// The page also stays until the player has finished sitting down to the bench: closing before that shows
+			// the animation of starting to use it.
+			const auto sit = SitState();
+			const bool arriving = sit == static_cast<int>(RE::SIT_SLEEP_STATE::kWantToSit) || sit == static_cast<int>(RE::SIT_SLEEP_STATE::kWaitingForSitAnim);
+			quiet = loaded && !arriving ? quiet + 1 : 0;
 			if (--closing > 0 && quiet < CLOSE_QUIET) {
 				return;
 			}
-			REX::INFO("bench: leaving after {} frames, the model {}", CLOSE_WAIT - closing, loaded ? "loaded" : "still loading");
+			REX::INFO("bench: leaving after {} frames, the model {}, sit state {}", CLOSE_WAIT - closing, loaded ? "loaded" : "still loading", sit);
 			Hide();
 			// One of the references is this function's own.
 			REX::INFO("bench: closing menu {:X}, {} other references, sit state {}, thread {}", reinterpret_cast<std::uintptr_t>(menu.get()),
