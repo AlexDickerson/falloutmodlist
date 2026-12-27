@@ -180,13 +180,22 @@ def merged(old, new):
     return {**{k: proof[k] for k in ("notices_fault", "with_fault") if k in proof}, **min(old, new, key=lambda r: order.index(r["state"]))}
 
 
-def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game checks", wait=0, board=None):
+def purpose(chosen, full):
+    """What a run is for, in words that someone watching the test view understands."""
+    many = f"{len(chosen)} game check{'s' if len(chosen) != 1 else ''}"
+    if full:
+        return f"Full check of the mod list ({many})"
+    areas = list(dict.fromkeys(c.id.split("-")[0] for c in chosen if c.id not in ("util-load", "plugins"))) or ["whether the game loads"]
+    return f"{many}: {', '.join(areas[:3])}{f' and {len(areas) - 3} more' if len(areas) > 3 else ''}"
+
+
+def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game checks", wait=0, board=None, what=None):
     """Runs the checks in one copy of the game and returns {id: result}. Queues for that copy for up to `wait` minutes.
     With a shared board, it does its part of them, and returns None if nothing was left for it.
     When someone waits for the whole PC, it closes the game after the current check and queues again for the rest."""
     results, shared = {}, board is not None
     board = board or Board(chosen)
-    what = f"game checks: {', '.join(c.id for c in chosen)[:80]}"
+    what = what or purpose(chosen, False)
     everywhere = {c.id: c for c in chosen if c.id in EVERYWHERE}
     mine, first, builds, group = [], None, [], []      # mine: checks that this copy has taken from the board for later
 
@@ -358,6 +367,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--slots", required=True, help="the game-slots folder with config.json and the shared state")
     ap.add_argument("--as", dest="who", required=True, help="the thread's title, for the claim")
+    ap.add_argument("--for", dest="what", help='what the run is for, shown in the test view, such as "Full check of the 6:24 PM install"')
     ap.add_argument("--round", help="the round's file, for its test kit")
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", help="names of checks, with commas")
@@ -387,6 +397,7 @@ def main(argv=None):
         ap.error(str(error))
     if not 1 <= a.copies <= slots.c["slots"]:
         ap.error(f"--copies can be 1 to {slots.c['slots']}")
+    what = a.what or purpose(chosen, not a.only and (not extra or a.full))
     times = slots.folder / "seconds.json"       # how long each check took the last time
     copies = min(a.copies, len(Board(chosen).groups))
     if copies > 1 and not a.copy:
@@ -397,7 +408,7 @@ def main(argv=None):
         board = Board(chosen, out / MARKS, a.copy, known_seconds(times)) if a.copy else None
         out = out / f"copy-{a.copy}" if a.copy else out
         say = (lambda text: print(f"[{a.copy}] {text}")) if a.copy else print
-        report = play(slots, chosen, kit, out, a.prove, say, who=a.who, wait=a.wait, board=board)
+        report = play(slots, chosen, kit, out, a.prove, say, who=a.who, wait=a.wait, board=board, what=what)
         if a.copy:
             if report:
                 out.mkdir(parents=True, exist_ok=True)

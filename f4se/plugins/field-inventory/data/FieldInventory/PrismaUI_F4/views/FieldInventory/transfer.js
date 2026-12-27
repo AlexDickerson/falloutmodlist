@@ -29,11 +29,13 @@
     damage: ["Dmg", function (a, b) { return (b.damage || 0) - (a.damage || 0); }],
     dps: ["DPS", function (a, b) { return dps(b) - dps(a); }],
     weight: ["Wt", function (a, b) { return b.weight * b.count - a.weight * a.count; }],
-    value: ["Value", function (a, b) { return b.value - a.value; }]
+    value: ["Value", function (a, b) { return b.value * b.count - a.value * a.count; }]
   };
+  // How many a row's weight and value are for: all of the stack, but one of a weapon on its own tab, which has no count.
+  function each(i) { return tab === "Weapons" ? 1 : i.count; }
   function columns() { return tab === "Weapons" ? ["name", "damage", "dps", "weight", "value"] : ["name", "count", "weight", "value"]; }
   function cell(i, c) {
-    return c === "damage" ? num(i.damage || 0) : c === "dps" ? dps(i) || "" : c === "count" ? i.count : c === "weight" ? num(i.weight * (tab === "Weapons" ? 1 : i.count)) : i.value;
+    return c === "damage" ? num(i.damage || 0) : c === "dps" ? dps(i) || "" : c === "count" ? i.count : c === "weight" ? num(i.weight * each(i)) : big(i.value * each(i));
   }
 
   function visible(which) {

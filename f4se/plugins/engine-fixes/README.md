@@ -11,6 +11,7 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bGreetings` | People greet the player only if the player looks towards them | To Your Face |
 | `bSilentPlayer` | The player's lines have no voice and take no time | Silent Protagonist |
 | `bCompanionCarryWeight` | FallUI shows how much a companion can really carry, not a fixed 150 | FallUI Companion Carryweight Fix |
+| `bGunView` | The gun, the arms and the Pip-Boy have their own field of view, 80 degrees | Simple FOV Slider |
 | `bCraftingHighlight` | No glow on items at workbenches, only an outline on power armor and robots | Crafting Highlight Fix |
 | `bPreviewHighlight` | No glow on items in containers and at vendors | Crafting Highlight Fix |
 | `bInteriorFog` | No fog in interiors, those of mods included | No Interior Fog |
@@ -18,7 +19,7 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bMessageOfTheDay` | No message of the day in the main menu | CCCleaner |
 | `bWetMaterialCrash` | The game no longer damages its memory for a material with wet screen space reflections and no environment map | A bug of the game, no mod |
 
-All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game. `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet.
+All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game. `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet. `[View]` has `iGun`, the field of view of the gun.
 
 ## How it works
 
@@ -27,6 +28,7 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 - **Stray hits:** the limits are the game settings `iFriendHitCombatAllowed` (3) and `iFriendHitNonCombatAllowed` (0). So outside a fight, one hit still makes an enemy.
 - **Silent player:** the line gets the path of a voice file that doesn't exist, which the game handles like a mod without voices.
 - **Carry weight:** FallUI keeps its number where the game can't reach it, so the plugin writes over the text each time FallUI has drawn it.
+- **Field of view:** the room uses `fDefault1stPersonFOV` in first person and `fDefaultWorldFOV` in third, both under `[Display]` in `Fallout4.ini`, so both have to be set there (110 in this list). The game starts the gun with the first of them too, and a save brings its own number. The plugin sets the gun's when the camera is made, when the game resets it on the way to the main menu, and after every load. The console commands `fov` and `setini` change it until the next load.
 
 ## Credit
 
