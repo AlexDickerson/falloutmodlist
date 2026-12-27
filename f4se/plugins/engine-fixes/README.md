@@ -18,6 +18,7 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bInteriorFog` | No fog in interiors, those of mods included | No Interior Fog |
 | `bCreationClub` | No Creation Club entry in the main menu | CCCleaner |
 | `bMessageOfTheDay` | No message of the day in the main menu | CCCleaner |
+| `bPipboyMusic` | The Pip-Boy doesn't receive Diamond City Radio, Classical Radio, Radio Freedom and Nuka-World Radio. Radios in the world still play them | nothing, it's our own |
 | `bWetMaterialCrash` | The game no longer damages its memory for a material with wet screen space reflections and no environment map | A bug of the game, no mod |
 
 All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game. `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet. `[View]` has `iGun`, the field of view of the gun.
@@ -31,6 +32,7 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 - **Scope zoom:** the game takes as many degrees off the gun's field of view as off the room's. The plugin replaces the function that gives the gun's, so it narrows by the same factor instead. `iZoomedGun` under `[View]` is how much of a scope's zoom the gun takes, in percent. Sights up to 1.5x take all of it, scopes from 4x on take `iZoomedGun`, with a smooth change between.
 - **Carry weight:** FallUI keeps its number where the game can't reach it, so the plugin writes over the text each time FallUI has drawn it.
 - **Field of view:** the room uses `fDefault1stPersonFOV` in first person and `fDefaultWorldFOV` in third, both under `[Display]` in `Fallout4.ini`, so both have to be set there (110 in this list). The game starts the gun with the first of them too, and a save brings its own number. The plugin sets the gun's when the camera is made, when the game resets it on the way to the main menu, and after every load. The console commands `fov` and `setini` change it until the next load.
+- **Pip-Boy music:** the Pip-Boy and every radio in the world are receivers of their own, and the game works out the signal for each pair of transmitter and receiver. For the player's receiver, these four transmitters count as switched off, so they get no entry, sound or message. The transmitters themselves stay on. A saved game that was tuned to one of them gets its radio switched off after loading. Quest and distress signals aren't touched, but Taking Independence and other Minutemen quests check whether the player listens to Radio Freedom: set the switch to 0 if those quests are played.
 
 ## Credit
 
