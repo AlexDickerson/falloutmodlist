@@ -83,6 +83,16 @@ python suitbox.py --room IronManKillhouse.esp --box GearTestOutfits.esp --suits 
 
 It reads the item IDs from `tools/suits/ids.json`, so keep the two folders side by side. BoS Recon and the IEX suit have no heavier parts.
 
+## Long range and vendor
+
+A button near the arrival point leads to a 250 m hall (also `coc IronManLongRange`), and a button there leads back.
+
+- **Targets** at 10, 25, 50, 100, 150, 200, 220 and 240 m, one lane each. They wear nothing, and after a hit a message gives the distance and the health lost. They heal right away. Bullets are removed at about 229 m, so the 240 m one should never be hit.
+- **Markers:** a crate on the right wall every 25 m, two stacked every 100 m.
+- **Vendor:** the button next to them opens trading. They carry ammo, a little medicine, a few guns and armor, and only 1,000 caps. The button tops you up to have caps to spend.
+
+`python longrange.py --killhouse "<IronManKillhouse.esp>" --out ready` writes `GearTestRange.esp` and two scripts. It needs only `Fallout4.esm` in game, loads before `GearTest.esp`, and goes in the "Gear Test (dev only)" mod, whose `IronManRangeTarget.pex` the targets also use.
+
 ## Rebuild
 
 Do this after any mod is added, removed or updated. The plugins list most gear mods as masters, so **the game will not start with one of them missing**: switch the four GearTest plugins off before changing mods.
