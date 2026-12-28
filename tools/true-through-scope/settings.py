@@ -63,7 +63,7 @@ def write(folder, part, gun, center, turn, radius, zoom, reticle, camera):
         "scopeSettings": {"minMagnification": low, "maxMagnification": high, "initialMagnification": start,
                           "nightVision": False, "thermalVision": False},
         "reticle": {"customPath": reticle, "scale": 1.0, "offsetX": 0.0, "offsetY": 0.0, "scaleWithZoom": False},
-        "zoomData": {"fovMult": 1.1, "offsetX": camera[0], "offsetY": camera[1], "offsetZ": camera[2]},
+        "zoomData": {"fovMult": 1.0, "offsetX": camera[0], "offsetY": camera[1], "offsetZ": camera[2]},
         "modelName": "IronManLens.nif",
     }
     file = "_".join([part[1], part[0].zfill(8), gun[1], gun[0].zfill(8)]).replace(".", "_").replace(" ", "_") + ".json"
