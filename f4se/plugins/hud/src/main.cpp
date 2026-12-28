@@ -1,7 +1,6 @@
 #include "Counter.h"
 #include "Crosshair.h"
-#include "Gear.h"
-#include "Worn.h"
+#include "Implant.h"
 #include "Vitals.h"
 #include "Messages.h"
 #include "Prompts.h"
@@ -11,8 +10,7 @@
 #include <Startup.h>
 
 #include <atomic>
-#include <fstream>
-#include <iterator>
+#include <filesystem>
 #include <mutex>
 #include <string>
 
@@ -39,14 +37,70 @@ namespace
 	std::atomic<float> healthShare{ 1.0f };  // of the most the player can have now
 	std::atomic<bool>  weaponOut{ false };
 	std::atomic<bool>  gameCrosshair{ false };  // MCM's switch
-	std::atomic<bool>  byGear{ true };          // MCM's switch: the HUD comes from what is worn
-	std::atomic<std::uint32_t> worn{ Gear::kAll };
-	Gear::Rules        gear;  // read once, before the HUD exists
+	std::atomic<bool>  needsModules{ true };   // MCM's switch
+	std::atomic<bool>  inPowerArmor{ false };
+	std::atomic<std::uint32_t> fitted{ 0 };     // the modules in the implant's slots, for the HUD's thread
+	std::mutex                 implantLock;
+	Implant::State             implant;         // kept in the save
+	constexpr int              SLOTS{ 2 };      // FieldHUD.ini can change it
+	int                        slots{ SLOTS };  // read once, before the HUD exists
 
 	std::string AmmoName()
 	{
 		const std::scoped_lock lock{ ammoLock };
 		return ammoName;
+	}
+
+	void SetImplant(const Implant::State& a_state)
+	{
+		implant = a_state;
+		fitted = a_state.fitted;
+	}
+
+	// For tests only, and not shipped: "compass=1" under [Modules] in FieldHUD-dev.ini finds and fits a module if a
+	// slot is free ("iSlots" there gives more), and "=0" takes it away. What it sets is saved like any other.
+	void ReadTestModules()
+	{
+		constexpr auto  FILE{ ".\\Data\\F4SE\\Plugins\\FieldHUD-dev.ini" };
+		std::error_code error;
+		if (!std::filesystem::exists(FILE, error)) {
+			return;
+		}
+		const auto room = static_cast<int>(REX::W32::GetPrivateProfileIntA("Modules", "iSlots", slots, FILE));
+		const std::scoped_lock lock{ implantLock };
+		const auto             now = Implant::Changed(implant, [](const char* a_name) {
+			return static_cast<int>(REX::W32::GetPrivateProfileIntA("Modules", a_name, -1, ".\\Data\\F4SE\\Plugins\\FieldHUD-dev.ini"));
+		}, room);
+		if (now != implant) {
+			SetImplant(now);
+			REX::INFO("test file: modules found {}, fitted {}", now.found, now.fitted);
+		}
+	}
+
+	constexpr std::uint32_t RECORD{ 'MODS' };
+
+	void Save(const F4SE::SerializationInterface* a_save)
+	{
+		const std::scoped_lock lock{ implantLock };
+		if (!a_save->OpenRecord(RECORD, 1) || !a_save->WriteRecordData(implant.found) || !a_save->WriteRecordData(implant.fitted)) {
+			REX::ERROR("could not save the implant's modules");
+		}
+	}
+
+	void Load(const F4SE::SerializationInterface* a_save)
+	{
+		std::uint32_t type = 0, version = 0, length = 0;
+		while (a_save->GetNextRecordInfo(type, version, length)) {
+			Implant::State read;
+			if (type == RECORD && version == 1 && a_save->ReadRecordData(read.found) == sizeof(read.found) &&
+				a_save->ReadRecordData(read.fitted) == sizeof(read.fitted)) {
+				read.found &= Implant::MODULES;
+				read.fitted &= read.found;
+				const std::scoped_lock lock{ implantLock };
+				SetImplant(read);
+				REX::INFO("modules in this save: found {}, fitted {}", read.found, read.fitted);
+			}
+		}
 	}
 
 	// Runs each frame the game isn't paused, as part of the player's own update, so the player is read at a fixed
@@ -72,7 +126,8 @@ namespace
 				return;
 			}
 			age = 0.0f;
-			worn = Worn::Features(*a_player, gear);
+			inPowerArmor = RE::PowerArmor::ActorInPowerArmor(*a_player);
+			ReadTestModules();
 			const auto             ammo = a_player->GetCurrentAmmo(GunIndex());
 			const auto             name = ammo ? Text::AmmoName(RE::TESFullName::GetFullName(*ammo)) : std::string{};
 			const std::scoped_lock lock{ ammoLock };
@@ -109,23 +164,23 @@ namespace
 				showsPrompts = settings.prompts;
 				showsCrosshair = true;
 			}
-			const std::uint32_t has = byGear ? worn.load() : static_cast<std::uint32_t>(Gear::kAll);
+			const std::uint32_t has = needsModules && !inPowerArmor ? Implant::BASE | fitted : Implant::ALL;
 			static Draw::Parts parts;
 			parts.Update(*a_menu, has);
 			if (showsCounter) {
-				showsCounter = counter.Update(*a_menu, settings.ammoName ? AmmoName() : "", has & Gear::kAmmoDetail);
+				showsCounter = counter.Update(*a_menu, settings.ammoName ? AmmoName() : "", has & Implant::kAmmoName, has & Implant::kMagazines);
 			}
 			if (showsVitals) {
-				showsVitals = vitals.Update(*a_menu, a_seconds, healthShare, has & Gear::kVitals);
+				showsVitals = vitals.Update(*a_menu, a_seconds, healthShare, has & Implant::kVitals);
 			}
 			if (showsMessages) {
-				showsMessages = messages.Update(*a_menu, a_seconds, has & Gear::kMessages);
+				showsMessages = messages.Update(*a_menu, a_seconds, has & Implant::kMessages);
 			}
 			if (showsPrompts) {
-				showsPrompts = prompts.Update(*a_menu, has & Gear::kPrompts, has & Gear::kLoot);
+				showsPrompts = prompts.Update(*a_menu, has & Implant::kPrompts, has & Implant::kLoot);
 			}
 			if (showsCrosshair) {
-				showsCrosshair = crosshair.Update(*a_menu, gameCrosshair, weaponOut, has & Gear::kPrompts);
+				showsCrosshair = crosshair.Update(*a_menu, gameCrosshair, weaponOut, has & Implant::kPrompts);
 			}
 		}
 
@@ -145,20 +200,7 @@ namespace
 			return REX::W32::GetPrivateProfileIntA(a_section, a_name, shipped, ".\\Data\\MCM\\Settings\\FieldHUD.ini") != 0;
 		};
 		gameCrosshair = read("Crosshair", "bGameCrosshair", 0);
-		byGear = read("Gear", "bByGear", 1);
-	}
-
-	// Without the file everything shows, so a bad install doesn't leave an empty screen.
-	void ReadGear()
-	{
-		std::ifstream file{ "Data\\F4SE\\Plugins\\FieldHUD-gear.ini" };
-		if (!file) {
-			REX::ERROR("FieldHUD-gear.ini is missing, so the HUD shows everything");
-			gear.bare = Gear::kAll;
-			return;
-		}
-		gear = Gear::Parse(std::string{ std::istreambuf_iterator<char>{ file }, {} });
-		REX::INFO("gear rules: {}", gear.words.size());
+		needsModules = read("Implant", "bNeedsModules", 1);
 	}
 
 	// MCM opens from the pause menu and saves each change right away.
@@ -211,7 +253,15 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	settings.vitals = ReadSwitch("Vitals", "bEnabled");
 	settings.messages = ReadSwitch("Messages", "bEnabled");
 	settings.prompts = ReadSwitch("Prompts", "bEnabled");
+	slots = static_cast<int>(REX::W32::GetPrivateProfileIntA("Implant", "iSlots", SLOTS, ".\\Data\\F4SE\\Plugins\\FieldHUD.ini"));
 	ReadMenuSettings();
-	ReadGear();
+	const auto save = F4SE::GetSerializationInterface();
+	save->SetUniqueID('IMHD');
+	save->SetSaveCallback(Save);
+	save->SetLoadCallback(Load);
+	save->SetRevertCallback([](const F4SE::SerializationInterface*) {
+		const std::scoped_lock lock{ implantLock };
+		SetImplant({});
+	});
 	return F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 }

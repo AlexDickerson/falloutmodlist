@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Draw.h"
-#include "Gear.h"
+#include "Implant.h"
 
 #include <array>
 #include <optional>
@@ -9,7 +9,7 @@
 
 namespace Draw
 {
-	// Takes the game's own parts off the screen while no gear gives them. What we draw ourselves is switched off by
+	// Takes the game's own parts off the screen that the implant doesn't show. What we draw ourselves is switched off by
 	// its own code. Subtitles, tutorials, power armor and the crosshair are left alone.
 	class Parts
 	{
@@ -21,23 +21,23 @@ namespace Draw
 				hidden = {};
 			}
 			const std::array<std::pair<REL::ID, std::uint32_t>, COUNT> parts{ {
-				{ RE::VTABLE::HUDCompass[0], Gear::kCompass },
-				{ RE::VTABLE::HUDFloatingQuestMarkers[0], Gear::kCompass },
-				{ RE::VTABLE::HUDEnemyHealthMeter[0], Gear::kEnemy },
-				{ RE::VTABLE::HUDStealthMeter[0], Gear::kStealth },
-				{ RE::VTABLE::HUDPlayerHealthMeter[0], Gear::kVitals },
-				{ RE::VTABLE::HUDActionPointMeter[0], Gear::kVitals },
-				{ RE::VTABLE::HUDRadiationMeter[0], Gear::kVitals },
-				{ RE::VTABLE::HUDActiveEffectsDisplay[0], Gear::kVitals },
-				{ RE::VTABLE::HUDCriticalMeter[0], Gear::kVitals },
-				{ RE::VTABLE::HUDAmmoCounter[0], Gear::kAmmo },
-				{ RE::VTABLE::HUDExplosiveAmmoCounter[0], Gear::kAmmo },
-				{ RE::VTABLE::HUDQuestUpdates[0], Gear::kMessages },
-				{ RE::VTABLE::HUDObjectiveUpdates[0], Gear::kMessages },
-				{ RE::VTABLE::HUDLocationText[0], Gear::kMessages },
-				{ RE::VTABLE::HUDExperienceMeter[0], Gear::kMessages },
-				{ RE::VTABLE::HUDQuestVaultBoy[0], Gear::kMessages },
-				{ RE::VTABLE::HUDPerkVaultBoy[0], Gear::kMessages },
+				{ RE::VTABLE::HUDCompass[0], Implant::kCompass },
+				{ RE::VTABLE::HUDFloatingQuestMarkers[0], Implant::kMarkers },
+				{ RE::VTABLE::HUDEnemyHealthMeter[0], Implant::kEnemy },
+				{ RE::VTABLE::HUDStealthMeter[0], Implant::kStealth },
+				{ RE::VTABLE::HUDPlayerHealthMeter[0], Implant::kVitals },
+				{ RE::VTABLE::HUDActionPointMeter[0], Implant::kVitals },
+				{ RE::VTABLE::HUDRadiationMeter[0], Implant::kVitals },
+				{ RE::VTABLE::HUDActiveEffectsDisplay[0], Implant::kVitals },
+				{ RE::VTABLE::HUDCriticalMeter[0], Implant::kVitals },
+				{ RE::VTABLE::HUDAmmoCounter[0], Implant::kAmmo },
+				{ RE::VTABLE::HUDExplosiveAmmoCounter[0], Implant::kAmmo },
+				{ RE::VTABLE::HUDQuestUpdates[0], Implant::kMessages },
+				{ RE::VTABLE::HUDObjectiveUpdates[0], Implant::kMessages },
+				{ RE::VTABLE::HUDLocationText[0], Implant::kMessages },
+				{ RE::VTABLE::HUDExperienceMeter[0], Implant::kMessages },
+				{ RE::VTABLE::HUDQuestVaultBoy[0], Implant::kMessages },
+				{ RE::VTABLE::HUDPerkVaultBoy[0], Implant::kMessages },
 			} };
 			for (std::size_t i = 0; i < parts.size(); ++i) {
 				auto* const part = Find(a_menu, parts[i].first);

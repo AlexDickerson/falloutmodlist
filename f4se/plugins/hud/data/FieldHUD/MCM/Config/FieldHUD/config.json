@@ -5,13 +5,13 @@
   "content": [
     {
       "type": "section",
-      "text": "Gear"
+      "text": "Implant"
     },
     {
       "type": "switcher",
-      "text": "Basic HUD only",
-      "help": "On: only the basic HUD shows. Off: everything always shows.",
-      "id": "bByGear:Gear",
+      "text": "HUD needs modules",
+      "help": "On: only the basic HUD and fitted modules show. Off: everything always shows.",
+      "id": "bNeedsModules:Implant",
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }
