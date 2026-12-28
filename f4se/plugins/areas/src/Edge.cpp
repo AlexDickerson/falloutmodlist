@@ -86,6 +86,27 @@ namespace Edge
 			return NONE;
 		}
 
+		// What the player would walk on: rocks and bridges stand high above the land in places, and a card on the land would be inside
+		// them. The ray starts a little above the land or the player, whichever is higher, so it isn't stopped by most roofs and branches.
+		float Surface(float a_x, float a_y, const RE::NiPoint3& a_player)
+		{
+			constexpr float ABOVE{ 200.0f };
+			const float     ground = Ground(a_x, a_y, a_player.z);
+			const auto      player = RE::PlayerCharacter::GetSingleton();
+			const auto      cell = player ? player->GetParentCell() : nullptr;
+			if (ground == NONE || !cell) {
+				return ground;
+			}
+			const RE::NiPoint3 top{ a_x, a_y, std::max(ground, a_player.z) + ABOVE };
+			const RE::NiPoint3 bottom{ a_x, a_y, ground - 10.0f };
+			RE::bhkPickData    ray;
+			ray.SetStartEnd(top, bottom);
+			ray.castQuery.m_filterData.m_collisionFilterInfo = std::to_underlying(RE::COL_LAYER::kLOS);
+			cell->Pick(ray);
+			const float share = ray.HasHit() ? ray.GetHitFraction() : 1.0f;
+			return std::max(ground, std::lerp(top.z, bottom.z, std::clamp(share, 0.0f, 1.0f)));
+		}
+
 		RE::BSGeometry* FirstShape(RE::NiAVObject& a_object)
 		{
 			if (const auto shape = a_object.IsGeometry()) {
@@ -105,6 +126,7 @@ namespace Edge
 		bool Load()
 		{
 			RE::BSModelDB::DBTraits::ArgsType args{};
+			args.lodFadeMult = RE::ENUM_LOD_MULT::kObjects;
 			args.loadLevel = 3;
 			args.performProcess = 1;
 			args.loadTextures = 1;
@@ -129,10 +151,11 @@ namespace Edge
 					if (!copy) {
 						return false;
 					}
-					copy->fadeNode = shader->fadeNode;
 					shape->properties[1] = copy;
 					shader = copy.get();
 				}
+				// It still names the fade node of the model it was copied from. That one is never drawn, so it may count as faded out.
+				shader->fadeNode = slot.object->IsFadeNode();
 				shader->SetMaterial(shader->material, true);
 				slot.material = static_cast<RE::BSEffectShaderMaterial*>(shader->material);
 				slot.object->SetAppCulled(true);
@@ -191,16 +214,51 @@ namespace Edge
 				const auto  slot = std::ranges::find_if(slots, [](const Slot& a_slot) { return a_slot.card < 0; });
 				const auto& card = cards[number];
 				const float reach = Outline::Card::WIDTH / 4.0f;
-				const float before = Ground(card.at.x - card.along.x * reach, card.at.y - card.along.y * reach, a_player.z);
-				const float after = Ground(card.at.x + card.along.x * reach, card.at.y + card.along.y * reach, a_player.z);
+				const float before = Surface(card.at.x - card.along.x * reach, card.at.y - card.along.y * reach, a_player);
+				const float after = Surface(card.at.x + card.along.x * reach, card.at.y + card.along.y * reach, a_player);
 				if (slot == slots.end() || before == NONE || after == NONE) {
 					continue;  // tried again next time
 				}
 				slot->card = number;
-				slot->height = (before + after) / 2.0f;
-				slot->slope = (after - before) / (2.0f * reach);
+				// Between a rock and the land beside it the card stands level on the land.
+				const bool steep = std::abs(after - before) > 2.4f * reach;
+				slot->height = steep ? std::min(before, after) : (before + after) / 2.0f;
+				slot->slope = steep ? 0.0f : (after - before) / (2.0f * reach);
 				slot->object->SetAppCulled(false);
 			}
+		}
+	}
+
+	namespace
+	{
+		// What the game has made of the nearest card. Only a picture shows whether it is drawn, but this narrows down why it isn't.
+		void Describe(const RE::NiPoint3& a_player)
+		{
+			const Slot* nearest = nullptr;
+			float       best = NEAR_BY;
+			for (const auto& slot : slots) {
+				if (slot.card >= 0) {
+					const auto& at = cards[slot.card].at;
+					if (const float distance = std::hypot(at.x - a_player.x, at.y - a_player.y); distance < best) {
+						best = distance;
+						nearest = &slot;
+					}
+				}
+			}
+			static std::int32_t told = -1;
+			static int          left = 12;
+			if (!nearest || nearest->card == told || left <= 0) {
+				return;
+			}
+			told = nearest->card;
+			--left;
+			const auto& object = *nearest->object;
+			const auto  fade = nearest->object->IsFadeNode();
+			REX::INFO("haze: player at {:.0f} {:.0f} {:.0f}, card {} {:.0f} away at {:.0f} {:.0f} {:.0f}, land {:.0f}, bound {:.0f} {:.0f} {:.0f} radius {:.0f}, strength {:.2f}, fade {:.2f} {:.2f} up to {:.0f}, flags {:X}, hangs under {}",
+				a_player.x, a_player.y, a_player.z, nearest->card, best, object.world.translate.x, object.world.translate.y, object.world.translate.z,
+				Ground(object.world.translate.x, object.world.translate.y, a_player.z), object.worldBound.center.x, object.worldBound.center.y, object.worldBound.center.z,
+				object.worldBound.fRadius, nearest->material->baseColor.a, object.fadeAmount, fade ? fade->currentFade : -1.0f, fade ? std::sqrt(fade->farDistSqr) : -1.0f,
+				object.GetFlags(), object.parent && object.parent->name.c_str() ? object.parent->name.c_str() : "nothing");
 		}
 	}
 
@@ -227,6 +285,7 @@ namespace Edge
 				Prepare();
 			}
 			if (ready) {
+				Describe(a_player);
 				Choose(a_player);
 			}
 		}

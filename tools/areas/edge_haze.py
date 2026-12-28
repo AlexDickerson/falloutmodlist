@@ -64,7 +64,7 @@ def shader():
             + struct.pack("<4f", 0, 0, 1, 1)                         # uv offset and scale
             + text("textures\\Areas\\EdgeHaze.dds")
             + struct.pack("<I", 0 | 200 << 8)                        # clamp; mostly lit by the scene, so it is dim at night
-            + struct.pack("<4f", 1, 1, 0, 0)                         # falloff, not used
+            + struct.pack("<4f", 1, 1, 1, 1)                         # falloff: full from every side
             + struct.pack("<4f", *TINT) + struct.pack("<f", 1)
             + struct.pack("<f", 60)                                  # soft falloff depth
             + text("") + text("") + text("") + text("") + struct.pack("<f", 1))
