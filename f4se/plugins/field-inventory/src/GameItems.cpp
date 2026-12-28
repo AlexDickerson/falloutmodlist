@@ -386,7 +386,9 @@ namespace GameItems
 					continue;  // a new list is on its way
 				}
 				auto&      state = places[place];
-				const auto key = std::format("{:08X} x{} {}", item->object->GetFormID(), item->count, item->parts);
+				// Two stacks of the same thing look the same, but the game has another model for a single round. Asking it
+				// again for the model that it shows left the place empty (seen in a test with two stacks of 5.56).
+				const auto key = std::format("{:08X} {} {}", item->object->GetFormID(), item->count > 1 ? "many" : "one", item->parts);
 				const bool moved = state.wish != wish;
 				state.wish = wish;
 				if (key != state.key) {
