@@ -28,6 +28,7 @@ namespace
 		Fix{ "bScopeZoom", "the gun stays upright in high zoom", Fixes::ScopeZoom },
 		Fix{ "bWetMaterialCrash", "no crash from wet reflections without an environment map", Fixes::WetMaterialCrash },
 		Fix{ "bGunView", "the gun has its own field of view", Fixes::GunView },
+		Fix{ "bLateReload", "a reload fills the gun though its animation ends on that step", Fixes::LateReloadComplete },
 	};
 
 	constexpr std::array AT_DATA{
