@@ -237,6 +237,7 @@ class Plugin:
                 self.option(f"{short}_{what}_{shown}", shown, at, target, [keyword])
         if "head" in s:
             body = by_name[styles[s["head"]][0]]
+            slots.discard(30)       # the top of the hair goes with the helmet's own models, or a mask alone leaves a bald head
         else:
             slots |= outfits.BODY
             body = limbs.get("Torso") or next((q for q in base if 41 in q.slots and 33 not in q.slots), None) or next((q for q in base if q.slots & outfits.COAT), None) or next(q for q in base if 33 in q.slots)
