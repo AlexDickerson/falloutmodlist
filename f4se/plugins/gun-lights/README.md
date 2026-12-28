@@ -1,0 +1,29 @@
+# Gun Lights
+
+The flashlight on the gun in hand works, and its laser can be switched off.
+
+- **L** switches the flashlight, **K** the laser. Each key only does something if the gun has that part and is drawn; otherwise a short message says so.
+- The light goes out while the gun is put away and comes back when it is drawn, also on the next gun that has one.
+- Every gun gets the same brightness, range and width, set on the Gun Lights page in MCM together with the keys. The mods themselves range from 1.25 to 4 in brightness and from 720 to 4200 in range.
+- After the game starts, the light is off and the laser on. Loading a save doesn't change either.
+- Only the player's gun. NPCs already use their gun lights in the dark by themselves.
+
+Changes in MCM apply when the pause menu closes. They are kept in `Data\MCM\Settings\GunLights.ini`, which also works without MCM.
+
+## How it works
+
+Checked in a disassembly of 1.10.163:
+
+- Flashlight parts already have a real spotlight: a `BSValueNode` at the lens holds the number of an add-on node record, which names a light with the "off by default" flag. The game switches those on for NPCs only. The plugin calls the same function (ID 1427484) on the player's gun, which also shows the glow in the lens.
+- The numbers in the light records are changed only while the game makes the light, so NPCs and helmet lamps keep theirs.
+- A laser is a shape on the gun. The plugin hides the shapes named in [Rules.h](src/Rules.h), and shows only what it hid itself.
+- The game can rebuild a gun at any time, so both are checked four times a second.
+
+`GunLights.log` says how many lights it found and when each was switched.
+
+## Limits
+
+- A flashlight model without a `BSValueNode` counts as having no light.
+- The laser's bonus to accuracy stays while the beam is off.
+
+Needs Address Library for F4SE Plugins. No ESP and no scripts.
