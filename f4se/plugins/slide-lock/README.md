@@ -7,7 +7,7 @@ The slide or bolt of an empty gun stays back until the gun is reloaded.
 - Only guns in `Data\F4SE\Plugins\IronMan_SlideLock.txt` do this. It is made by [tools/slide-lock](../../../tools/slide-lock) from each gun's own reload animation. Remove a line, or put `#` in front, to leave a gun alone.
 - Only the player's first person view. Third person, NPCs and power armor are unchanged.
 
-It moves one bone of the pose (`WeaponBolt`) after the game has worked it out. No animation file, gun record or script is changed, and rounds, damage and reload times aren't touched. Without the list, nothing is hooked.
+It moves the bone of the slide or bolt (`WeaponBolt`), and that of a charging handle that stays back with it (`WeaponExtra1` to `3`), after the game has worked it out. No animation file, gun record or script is changed, and rounds, damage and reload times aren't touched. Without the list, nothing is hooked.
 
 `SlideLock.log` says when a slide locks and when it is released.
 

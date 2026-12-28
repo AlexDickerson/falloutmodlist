@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cmath>
 #include <cstdint>
@@ -28,32 +29,44 @@ namespace Lock
 		float Length() const { return std::sqrt(Dot(*this)); }
 	};
 
-	struct Gun
+	// The bones that can hold the slide, the bolt or a charging handle that moves with it.
+	inline constexpr std::array<std::string_view, 4> BONES{ "WeaponBolt", "WeaponExtra1", "WeaponExtra2", "WeaponExtra3" };
+
+	struct Part
 	{
-		std::string   plugin;
-		std::uint32_t id{ 0 };
-		Vec           rest;           // the closed slide, in the gun's space
-		Vec           back;           // from there to where it locks
-		float         taken{ 0.0f };  // seconds into the empty reload until its own animation has the slide back
+		std::size_t bone{ 0 };  // in BONES
+		Vec         rest;       // closed, in the gun's space
+		Vec         back;       // from there to where it locks
 	};
 
-	// How far back a slide is: 0 closed, 1 locked. Nothing if it isn't on its usual path, such as in an animation that
+	struct Gun
+	{
+		std::string       plugin;
+		std::uint32_t     id{ 0 };
+		float             taken{ 0.0f };  // seconds into the empty reload until its own animation has the slide back
+		std::vector<Part> parts;          // the slide or bolt first, then what moves with it
+	};
+
+	// How far back a part is: 0 closed, 1 locked. Nothing if it isn't on its usual path, such as in an animation that
 	// only adds a movement to another one. A slide goes a bit further back than where it locks.
-	inline std::optional<float> Share(const Gun& a_gun, const Vec& a_place)
+	inline std::optional<float> Share(const Part& a_part, const Vec& a_place)
 	{
 		constexpr float ASIDE{ 0.6f };
 		constexpr float FURTHEST{ 1.7f };
 
-		const Vec   moved = a_place - a_gun.rest;
-		const float share = moved.Dot(a_gun.back) / a_gun.back.Dot(a_gun.back);
-		const float aside = (moved - a_gun.back * share).Length();
+		const Vec   moved = a_place - a_part.rest;
+		const float share = moved.Dot(a_part.back) / a_part.back.Dot(a_part.back);
+		const float aside = (moved - a_part.back * share).Length();
 		return aside <= ASIDE && share >= -0.1f && share <= FURTHEST ? std::optional{ share } : std::nullopt;
 	}
 
 	// Whether an animation shows the slide of an empty gun by itself.
 	inline bool Shows(const Gun& a_gun, std::string_view a_animation, float a_time)
 	{
-		return a_animation.contains("reload") && a_time >= a_gun.taken;
+		// A reload made for a grip or another magazine can take a moment longer than the gun's standard one.
+		constexpr float SOONEST{ 0.15f };
+
+		return a_animation.contains("reload") && a_time >= std::max(a_gun.taken, SOONEST);
 	}
 
 	// How far back the slide of the gun in hand has to be at least. Updated once a frame.
@@ -94,6 +107,7 @@ namespace Lock
 	};
 
 	// One line of IronMan_SlideLock.txt: plugin|form ID in hex|closed x y z|back x y z|taken|name
+	// and for each part that moves with the slide: |bone|closed x y z|back x y z
 	inline std::optional<Gun> ParseLine(std::string_view a_line)
 	{
 		const auto field = [&a_line]() {
@@ -113,12 +127,32 @@ namespace Lock
 			return number(text, a_vec.x) && number(text, a_vec.y) && number(text, a_vec.z) && text.empty();
 		};
 
+		const auto part = [&](std::string_view a_bone) -> std::optional<Part> {
+			Part found;
+			found.bone = static_cast<std::size_t>(std::ranges::find(BONES, a_bone) - BONES.begin());
+			const bool ok = found.bone < BONES.size() && place(found.rest) && place(found.back) && found.back.Length() > 0.5f;
+			return ok ? std::optional{ found } : std::nullopt;
+		};
+
 		Gun gun;
 		gun.plugin = field();
 		auto       id = field();
-		const bool ok = !gun.plugin.empty() && number(id, gun.id, 16) && id.empty() && place(gun.rest) && place(gun.back);
+		const bool known = !gun.plugin.empty() && number(id, gun.id, 16) && id.empty();
+		const auto slide = part(BONES[0]);
 		auto       taken = field();
-		return ok && number(taken, gun.taken) && taken.empty() && gun.back.Length() > 0.5f ? std::optional{ std::move(gun) } : std::nullopt;
+		if (!known || !slide || !number(taken, gun.taken) || !taken.empty()) {
+			return std::nullopt;
+		}
+		gun.parts.push_back(*slide);
+		field();  // the name is for people
+		while (!a_line.empty()) {
+			const auto other = part(field());
+			if (!other) {
+				return std::nullopt;
+			}
+			gun.parts.push_back(*other);
+		}
+		return gun;
 	}
 
 	// a_wrong gets the lines that make no sense; they are left out.

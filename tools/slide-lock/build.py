@@ -9,13 +9,16 @@ import sys
 from hkx import Anim
 
 BOLT = 29           # WeaponBolt in the first person skeleton
+OTHERS = {30: "WeaponExtra1", 31: "WeaponExtra2", 32: "WeaponExtra3"}
 LOOK = 0.35         # seconds into the reload: before any hand reaches the slide
 LONG = 0.4          # seconds it has to stay there
 SHORT = 0.8         # game units: less isn't a slide that locks
 
 
 def locked(path):
-    """(closed place, way back, when the reload has the slide back), or None if this reload doesn't start with it back."""
+    """(closed place, way back, when the reload has the slide back, other parts), or None if this reload doesn't start with it back.
+
+    The other parts are (bone name, closed place, way back) of what stays back with the bolt, such as a charging handle."""
     anim = Anim(path)
     track = anim.bones.index(BOLT)
     times = [i / 60 for i in range(int(anim.dur * 60) + 1)]
@@ -33,7 +36,19 @@ def locked(path):
     # Forward is +y. An open bolt gun is the other way round: its bolt goes forward when it is empty.
     if far < SHORT or held < LONG or -back[1] < 0.8 * far:
         return None
-    return closed, back, next(t for t, x in zip(times, away) if x >= 0.9 * far)
+    others = []
+    for bone, name in OTHERS.items():
+        if bone not in anim.bones:
+            continue
+        track = anim.bones.index(bone)
+        rest = anim.at(track, times[-1])[0]
+        ways = [[a - b for a, b in zip(anim.at(track, t)[0], rest)] for t in times[look:look + int(LONG * 60) + 1]]
+        way = ways[0]
+        length = math.hypot(*way)
+        # Straight back, about as far as the bolt, and just as still. A magazine or a hammer moves some other way.
+        if 0.7 * far < length < 1.4 * far and -way[1] > 0.95 * length and all(math.dist(w, way) < 0.15 * length for w in ways):
+            others.append((name, rest, way))
+    return closed, back, next(t for t, x in zip(times, away) if x >= 0.9 * far), others
 
 
 def main(guns, removal, out, *folders):
@@ -59,13 +74,15 @@ def main(guns, removal, out, *folders):
             continue
         found = locked(clips[folder])
         if found:
-            closed, back, taken = found
-            lines.append(f"{plugin}|{form}|{place(closed)}|{place(back)}|{taken:.2f}|{gun['name']}")
+            closed, back, taken, others = found
+            line = f"{plugin}|{form}|{place(closed)}|{place(back)}|{taken:.2f}|{gun['name']}"
+            lines.append(line + "".join(f"|{bone}|{place(rest)}|{place(way)}" for bone, rest, way in others))
         else:
             forward.append(gun["name"])
-    lines.sort(key=lambda line: line.rsplit("|", 1)[-1])
+    lines.sort(key=lambda line: line.split("|")[5])
     head = ["# Guns whose slide or bolt stays back when they are empty. Made by tools/slide-lock/build.py.",
-            "# plugin|form ID|closed slide x y z|from there to locked x y z|when the empty reload has it back, in seconds|name"]
+            "# plugin|form ID|closed slide x y z|from there to locked x y z|when the empty reload has it back, in seconds|name",
+            "# and for each part that moves with it: |bone|closed x y z|from there to locked x y z"]
     pathlib.Path(out).write_text("\n".join(head + lines) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(lines)} guns lock. {len(forward)} reload with the slide closed: {', '.join(sorted(set(forward)))}")
     print(f"No copy of these {len(missing)} animation folders:")

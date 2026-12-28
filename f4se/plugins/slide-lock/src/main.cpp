@@ -72,7 +72,7 @@ namespace
 	struct Bones
 	{
 		const RE::hkaSkeleton* skeleton{ nullptr };
-		int                    slide{ -1 };
+		std::array<int, Lock::BONES.size()> parts{};  // -1 if the skeleton has none
 		int                    foreArm{ -1 };
 		bool                   ok{ false };
 
@@ -87,7 +87,8 @@ namespace
 				}
 				return -1;
 			};
-			slide = index("WeaponBolt");
+			std::ranges::transform(Lock::BONES, parts.begin(), index);
+			const auto slide = parts[0];
 			foreArm = index("LArm_ForeArm1");
 			ok = slide >= 0 && foreArm >= 0 && slide < a_skeleton.m_parentIndices.size() && a_skeleton.m_parentIndices[slide] == index("Weapon");
 			if (ok) {
@@ -118,24 +119,26 @@ namespace
 			if (bones.skeleton != skeleton) {
 				bones.Find(*skeleton);
 			}
-			const auto pose = bones.ok ? PoseOf(**a_output, std::max(bones.slide, bones.foreArm)) : nullptr;
+			const auto pose = bones.ok ? PoseOf(**a_output, std::max(std::ranges::max(bones.parts), bones.foreArm)) : nullptr;
 			// An animation that only adds a movement to another one has arms of no length. The other one is handled already.
 			if (!pose || pose[bones.foreArm].place.Length() < 1.0f) {
 				return;
 			}
-			auto&      slide = pose[bones.slide].place;
-			const auto share = Lock::Share(*gun, slide);
-			if (!share) {
-				return;
-			}
 			const auto path = Lower(Text(a_clip->m_animationName));
 			const auto name = std::string_view{ path }.substr(path.find_last_of("\\/") + 1);
-			if (name.starts_with("wpnfire")) {
-				current.fired = *share;
-			}
-			const float hold = current.hold;
-			if (*share < hold && !Lock::Shows(*gun, name, a_clip->m_localTime)) {
-				slide = slide + gun->back * (hold - *share);
+			const bool shown = Lock::Shows(*gun, name, a_clip->m_localTime);
+			for (const auto& part : gun->parts) {
+				const auto bone = bones.parts[part.bone];
+				const auto share = bone >= 0 ? Lock::Share(part, pose[bone].place) : std::nullopt;
+				if (!share) {
+					continue;
+				}
+				if (&part == &gun->parts.front() && name.starts_with("wpnfire")) {
+					current.fired = *share;
+				}
+				if (const float hold = current.hold; *share < hold && !shown) {
+					pose[bone].place = pose[bone].place + part.back * (hold - *share);
+				}
 			}
 		}
 
