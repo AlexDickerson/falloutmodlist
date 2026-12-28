@@ -97,7 +97,7 @@ A **Go to Sanctuary** button near the arrival point fast travels to the Sanctuar
 
 ## Notes box
 
-`python notebox.py --data "<folder with Fallout4.esm>" --room IronManKillhouse.esp --box GearTestOutfits.esp --out ready` writes `GearTestNotes.esp`: one box under the suit boxes with the base game's scripted holotapes (playing one can move a quest on), a few plain ones and some paper notes. It prints what it took. It needs only `Fallout4.esm`.
+`python notebox.py --data "<folder with Fallout4.esm>" --room IronManKillhouse.esp --box GearTestOutfits.esp --out ready` writes `GearTestNotes.esp`: one box under the suit boxes with voice holotapes from the base game (so static means a fault) and some paper notes. It prints what it took. It needs only `Fallout4.esm`.
 
 ## Rebuild
 

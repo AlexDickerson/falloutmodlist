@@ -2,8 +2,8 @@
 
     python notebox.py --data "<folder with Fallout4.esm>" --room IronManKillhouse.esp --box GearTestOutfits.esp --out ready
 
-Holotapes with a script of their own are all taken: playing one is what can move a quest on.
-The list it prints says which is which.
+Only voice recordings are taken, so a holotape that plays static is a fault. A voice holotape plays
+a scene of some quest; those whose quest runs from the start of the game come first.
 """
 import argparse
 import os
@@ -16,28 +16,42 @@ from suitbox import FACING, room_record, template
 NAME = "GearTestNotes.esp"
 BOX, PLACED = 0x800, 0x801
 SPOT = (-150.0, -320.0, 40.0)       # under the suit boxes
-PLAIN, PAPER = 5, 8                 # holotapes without a script, and paper notes
+TAPES, PAPER = 8, 8                 # voice holotapes and paper notes
+VOICE = 1                           # NOTE type: 0 sound, 1 voice, 2 program, 3 terminal
 SKIP = ("test", "debug", "delete", "unused", "dummy", "cut_")
 
 
 def pick(path):
     """[(form ID, editor ID, kind)] from Fallout4.esm."""
     p = esp.Plugin(path, "Fallout4.esm")
-    scripted, plain, paper = [], [], []
-    for sig, form, flags, off, size in p.records(("NOTE", "BOOK")):
-        if sig not in ("NOTE", "BOOK") or form >> 24:
-            continue
+    notes, books, scenes, running = [], [], {}, set()
+    for sig, form, flags, off, size in p.records(("NOTE", "BOOK", "QUST")):
+        if sig not in ("NOTE", "BOOK", "QUST", "SCEN") or form >> 24:
+            continue        # a quest's scenes are stored under the quest's own group
         fields = dict(esp.subs(p.data(flags, off, size)))
+        if sig == "SCEN":
+            if "PNAM" in fields:
+                scenes[form] = struct.unpack("<I", fields["PNAM"])[0]
+            continue
+        if sig == "QUST":
+            if struct.unpack_from("<H", fields.get("DNAM", bytes(2)))[0] & 1:       # starts with the game
+                running.add(form)
+            continue
         edid = fields.get("EDID", b"").rstrip(b"\0").decode("cp1252")
         low = edid.lower()
         if any(word in low for word in SKIP) or "FULL" not in fields or flags & 0x20:
             continue
         if sig == "NOTE":
-            (scripted if "VMAD" in fields else plain).append((form, edid, "holotape"))
+            if fields.get("DNAM") == bytes([VOICE]) and len(fields.get("SNAM", b"")) == 4:
+                scene = struct.unpack("<I", fields["SNAM"])[0]
+                if scene:
+                    notes.append((form, edid, scene))
         elif "note" in low and not low.startswith("perkmag") and "DESC" in fields:
-            paper.append((form, edid, "paper note"))
-    quest = [(f, e, "holotape with a script") for f, e, _ in sorted(scripted)]
-    return quest + sorted(plain)[:PLAIN] + sorted(paper)[:PAPER]
+            books.append((form, edid, "paper note"))
+    early = lambda n: scenes.get(n[2]) in running
+    tapes = sorted(notes, key=lambda n: (not early(n), n[0]))[:TAPES]
+    return ([(f, e, "holotape" if early((f, e, sc)) else "holotape, later quest") for f, e, sc in tapes]
+            + sorted(books)[:PAPER])
 
 
 def plugin(room, box, items):
@@ -67,7 +81,7 @@ def main():
     a = ap.parse_args()
     items = pick(os.path.join(a.data, "Fallout4.esm"))
     kinds = [k for _, _, k in items]
-    assert "holotape with a script" in kinds and "paper note" in kinds, kinds
+    assert "holotape" in kinds and "paper note" in kinds, kinds
     os.makedirs(a.out, exist_ok=True)
     path = os.path.join(a.out, NAME)
     with open(path, "wb") as f:
