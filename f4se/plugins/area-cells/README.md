@@ -2,7 +2,7 @@
 
 Test: while the player is in one of our areas, all of its cells are loaded and no others. An area is a list of cells and can have any shape. Everywhere else the game loads cells as usual.
 
-Nothing of this has run in the game yet.
+First game test on 2026-12-28: exactly the listed cells load, the standard loader takes over when switched off, and saves made inside an area load with the whole area. One crash, see Animation sets.
 
 - The lists are in `Data\F4SE\Plugins\AreaCells.txt`, so far Beacon Hill (44 cells) and Cambridge (113). Without a list, nothing is hooked.
 - It switches only after a journey: coming from an interior, from another world, or more than one cell in one step. Walking off the list changes nothing, so that no cell goes from under the player.
@@ -15,7 +15,7 @@ They take the place of three of Bethesda's own tests.
 
 | Command | What it does |
 | --- | --- |
-| `AreaCellsStatus` | Every attached cell of the world, how that differs from the list, and how long the last 600 frames took |
+| `AreaCellsStatus` | Every attached cell of the world, how that differs from the list, how long the last 600 frames took, and how many animation sets are loaded |
 | `AreaCellsOff` | The game's own way of loading, from the next journey on |
 | `AreaCellsOn` | Whole areas again, from the next journey on |
 
@@ -27,8 +27,15 @@ To switch, every cell is detached, the square gets its new size, and the game's 
 
 Objects fade out at the edge of the square as seen from its middle. In an area the player can be at one end and look to the other, so that distance is three times as large there.
 
+## Animation sets
+
+The game can hold 127 sets of animations at once, one for each kind of actor with each kind of gun that has its own. It numbers them, and number * 512 is stored in 16 bits, so there can't be more. With all taken, it reads outside its memory and crashes (`BSSubBehaviorGraphSingleton::LoadSubGraph`). A whole area holds more armed people than the game expects, and this list has many guns with their own animations.
+
+The plugin refuses a new set when four or fewer numbers are left, and writes that to the log. The actor then goes without those animations, which can look wrong. `AreaCellsStatus` shows how many are in use and the most there have been.
+
 ## To find out
+
+- How many animation sets each area needs, and how an actor without its set looks.
 
 - Whether the ground just past the edge has a step or a hole. Distant buildings stay over cells that aren't loaded, but the land there is drawn by a square distance.
 - What a whole area costs in frame time.
-- Saving and loading inside an area.

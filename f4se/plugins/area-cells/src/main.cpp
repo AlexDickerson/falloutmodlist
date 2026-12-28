@@ -80,6 +80,8 @@ namespace
 		*gridSize = a_size;
 	}
 
+	std::uint32_t AnimationSetsUsed();
+
 	// Empties the grid and gives it the size of the wanted area. The full update that follows fills it.
 	// An ordinary move would keep the cells that the old and the new square share.
 	void Switch(RE::TES& a_tes)
@@ -97,7 +99,7 @@ namespace
 		if (*gridSize != size) {
 			Resize(*grid, size);
 		}
-		REX::INFO("switched from {} to {}, grid {}", Name(active), Name(wanted), *gridSize);
+		REX::INFO("switched from {} to {}, grid {}, animation sets still loaded: {}", Name(active), Name(wanted), *gridSize, AnimationSetsUsed());
 		active = wanted;
 	}
 
@@ -204,6 +206,90 @@ namespace
 		static inline void (*original)(RE::NiAVObject*, float, bool){ nullptr };
 	};
 
+	// The game numbers each set of animations that is loaded, for one kind of actor with one kind of gun. There are 127
+	// numbers (number * 512 has to fit in 16 bits), and with none left it reads outside its memory and crashes. A whole
+	// area holds more people than the game expects. So with few numbers left, a set that isn't loaded yet is refused.
+	// The callers know that answer: that actor goes without those animations.
+	struct AnimationSets
+	{
+		static constexpr std::uint32_t TOTAL{ 127 };
+		static constexpr std::uint32_t RESERVE{ 4 };  // several threads load at once, and each may have passed the check
+
+		struct Entry
+		{
+			std::uint64_t key;
+			void*         set;
+			Entry*        next;  // nullptr: unused
+		};
+
+		struct Manager
+		{
+			std::byte     pad00[0x14];
+			std::uint32_t capacity;  // 14
+			std::byte     pad18[0x18];
+			Entry*        entries;  // 30
+			std::byte     pad38[0x10];
+			std::uint32_t free;     // 48: numbers left
+			std::uint32_t pad4C;
+			RE::BSSpinLock lock;  // 50
+		};
+		static_assert(offsetof(Manager, capacity) == 0x14 && offsetof(Manager, entries) == 0x30);
+		static_assert(offsetof(Manager, free) == 0x48 && offsetof(Manager, lock) == 0x50);
+
+		static Manager* Get()
+		{
+			static REL::Relocation<Manager**> manager{ REL::ID(992609) };
+			return *manager;
+		}
+
+		static std::uint32_t Used()
+		{
+			const auto manager = Get();
+			return manager ? TOTAL - manager->free : 0;
+		}
+
+		// The key the game is about to look up, by the same steps
+		static bool IsLoaded(Manager* a_manager, const void* a_project, const void* a_folders)
+		{
+			static REL::Relocation<void* (*)(std::uint64_t*)>                             clear{ REL::ID(348012) };
+			static REL::Relocation<const char* (*)(const void*)>                          text{ REL::ID(80568) };
+			static REL::Relocation<bool (*)(const char*, const void*, std::uint64_t*)>    find{ REL::ID(1345254) };
+			static REL::Relocation<bool (*)(const std::uint64_t*, std::uint64_t*)>        makeKey{ REL::ID(1373051) };
+
+			std::uint64_t found{ 0 }, key{ 0 };
+			clear(&found);
+			if (!find(text(a_project), a_folders, &found) || !makeKey(&found, &key)) {
+				return true;  // the game stops there by itself
+			}
+			a_manager->lock.lock();
+			bool loaded = false;
+			for (std::uint32_t i = 0; a_manager->entries && i < a_manager->capacity && !loaded; ++i) {
+				loaded = a_manager->entries[i].next && a_manager->entries[i].key == key;
+			}
+			a_manager->lock.unlock();
+			return loaded;
+		}
+
+		static bool Detour(Manager* a_manager, const void* a_project, const void* a_folders, void* a_4, void* a_5, void* a_6)
+		{
+			if (a_manager->free <= RESERVE && *reinterpret_cast<const std::uint32_t*>(static_cast<const std::byte*>(a_folders) + 0x38) != 0 &&
+				!IsLoaded(a_manager, a_project, a_folders)) {
+				if (refused++ < 20) {
+					REX::WARN("refused a set of animations: {} of {} are loaded", Used(), TOTAL);
+				}
+				return false;
+			}
+			const bool done = original(a_manager, a_project, a_folders, a_4, a_5, a_6);
+			const auto used = Used();
+			for (auto before = most.load(); used > before && !most.compare_exchange_weak(before, used);) {}
+			return done;
+		}
+
+		static inline bool (*original)(Manager*, const void*, const void*, void*, void*, void*){ nullptr };
+		static inline std::atomic_uint32_t refused{ 0 };
+		static inline std::atomic_uint32_t most{ 0 };
+	};
+
 	// Replaces the lookup in the loops that go over the whole grid.
 	RE::TESObjectCELL* LookUp(RE::TESDataHandler* a_data, std::int32_t a_x, std::int32_t a_y, RE::TESWorldSpace* a_world, bool a_load);
 	decltype(&LookUp)  lookUp{ nullptr };
@@ -211,6 +297,8 @@ namespace
 	{
 		return Skips(a_world, { a_x, a_y }) ? nullptr : lookUp(a_data, a_x, a_y, a_world, a_load);
 	}
+
+	std::uint32_t AnimationSetsUsed() { return AnimationSets::Used(); }
 
 	// ---- Console commands, in place of three tests of Bethesda's ----
 
@@ -243,6 +331,7 @@ namespace
 			std::ranges::sort(times);
 			Print("last {} frames: median {:.1f} ms, slowest twentieth over {:.1f} ms", times.size(), times[times.size() / 2], times[times.size() * 19 / 20]);
 		}
+		Print("animation sets: {} of {}, most {}, refused {}", AnimationSets::Used(), AnimationSets::TOTAL, AnimationSets::most.load(), AnimationSets::refused.load());
 		if (!tes || tes->interiorCell || !tes->worldSpace) {
 			Print("not outside");
 			return true;
@@ -325,7 +414,8 @@ namespace
 			!hook("position update", REL::ID(500156), UpdatePosition::Detour, &UpdatePosition::original) ||
 			!hook("slot filling", REL::ID(1538950), FillSlot::Detour, &FillSlot::original) ||
 			!hook("background loading", REL::ID(475783), QueueCell::Detour, &QueueCell::original) ||
-			!hook("fade distance", REL::ID(1417061), FadeDistance::Detour, &FadeDistance::original)) {
+			!hook("fade distance", REL::ID(1417061), FadeDistance::Detour, &FadeDistance::original) ||
+			!hook("animation sets", REL::ID(486161), AnimationSets::Detour, &AnimationSets::original)) {
 			return false;  // those already in place pass everything through while "ready" is false
 		}
 		for (const auto call : calls) {
