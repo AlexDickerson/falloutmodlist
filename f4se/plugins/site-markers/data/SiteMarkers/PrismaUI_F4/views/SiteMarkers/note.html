@@ -54,13 +54,18 @@ p b{color:#ffb000}
     if (out) held[k] = now; else { delete held[k]; seen[k] = true; }
     return out;
   }
-  document.addEventListener("keyup", function (e) { delete held[e.keyCode]; delete seen[e.keyCode]; });
+  document.addEventListener("keyup", function (e) {
+    // Not already when it is pressed: the game would get the release and open the pause menu.
+    if (e.keyCode === 27 && seen[27]) done("gameCancel", "");
+    delete held[e.keyCode];
+    delete seen[e.keyCode];
+  });
   document.addEventListener("keypress", function (e) { if (blocked) e.preventDefault(); });
   document.addEventListener("keydown", function (e) {
     blocked = isLeftOver(e);
     if (blocked) { e.preventDefault(); return; }
     if (e.keyCode === 13 && !e.shiftKey) { e.preventDefault(); if (!e.repeat) done("gameSave", note.value.trim()); }
-    else if (e.keyCode === 27) { e.preventDefault(); done("gameCancel", ""); }
+    else if (e.keyCode === 27) e.preventDefault();
   });
   document.addEventListener("mousedown", function (e) { if (e.target !== note) { e.preventDefault(); note.focus(); } });
 })();
