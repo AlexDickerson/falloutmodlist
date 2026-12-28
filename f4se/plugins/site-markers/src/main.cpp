@@ -4,6 +4,8 @@
 #include <GameThread.h>
 #include <Startup.h>
 
+#include <set>
+
 // The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
 #define NOGDI
 #include "PrismaUI_F4_API.h"
@@ -195,8 +197,9 @@ namespace
 			const auto hit = from + (end - from) * pick.GetHitFraction();
 			const auto ref = object ? RE::TESObjectREFR::FindReferenceFor3D(object) : nullptr;
 			const auto layer = pick.result.hitBodyInfo.shapeCollisionFilterInfo.storage.GetCollisionLayer();
-			if (ref == &a_player || IsUnseen(layer)) {
-				from = hit + *forward * 5.0f;  // in third person the player stands in the way
+			// In third person the player stands in the way. Around the loaded area is a wall without a layer or an object.
+			if (ref == &a_player || IsUnseen(layer) || (!ref && layer == RE::COL_LAYER::kUnidentified)) {
+				from = hit + *forward * 5.0f;
 				continue;
 			}
 			const auto& normal = pick.result.normal;
@@ -625,33 +628,49 @@ namespace
 		return std::nullopt;
 	}
 
-	class KeyHandler : public RE::BSInputEventUser
+	// Finds newly pressed keys itself, because another plugin's or the game's own handler can take an event before ours.
+	void ReadKeys(const RE::InputEvent* a_queue)
 	{
-		// Only listens. PlayerInput below keeps our keys from the game.
-		bool ShouldHandleEvent(const RE::InputEvent* a_event) override
-		{
-			const auto button = a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
-			const auto ui = RE::UI::GetSingleton();
-			if (!button || !button->QJustPressed() || !ui || ui->GameIsPaused() || typing) {
-				return false;
+		static std::set<std::pair<std::int32_t, std::int32_t>> down;  // only used on the thread that handles input
+
+		const auto ui = RE::UI::GetSingleton();
+		if (!ui || ui->GameIsPaused() || typing) {
+			down.clear();
+			return;
+		}
+		for (auto event = a_queue; event; event = event->next) {
+			const auto button = event->As<RE::ButtonEvent>();
+			if (!button) {
+				continue;
+			}
+			const std::pair id{ std::to_underlying(button->device.get()), button->idCode };
+			if (!button->QPressed()) {
+				down.erase(id);
+				continue;
+			}
+			// With time stopped, the time a button was held can't be relied on alone.
+			const bool added = down.insert(id).second;
+			if (!added && !button->QJustPressed()) {
+				continue;
 			}
 			std::optional<Action> action;
 			if (key != 0 && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode == key) {
 				// The workshop and conversations use the mouse and E themselves.
-				if (!on && (ui->GetMenuOpen("WorkshopMenu") || ui->GetMenuOpen("DialogueMenu") || ui->GetMenuOpen("PipboyMenu"))) {
-					return false;
+				if (on || !(ui->GetMenuOpen("WorkshopMenu") || ui->GetMenuOpen("DialogueMenu") || ui->GetMenuOpen("PipboyMenu"))) {
+					action = Action::kToggle;
 				}
-				action = Action::kToggle;
 			} else if (on) {
 				action = ActionOf(*button);
+				if (action || button->device == RE::INPUT_DEVICE::kMouse) {
+					REX::INFO("pressed {:X} on device {}, held {:.3f}", id.second, id.first, button->heldDownSecs);
+				}
 			}
 			if (action) {
 				const std::scoped_lock lock{ queueMutex };
 				queue.push_back(*action);
 			}
-			return false;
 		}
-	};
+	}
 
 	// The free camera stops the player's update, but the menus still get their input. So then this does the work.
 	struct MenuInput
@@ -660,6 +679,7 @@ namespace
 		{
 			using namespace std::chrono_literals;
 
+			ReadKeys(a_queue);
 			original(a_receiver, a_queue);
 			const auto ui = RE::UI::GetSingleton();
 			if (ui && !ui->GameIsPaused() && std::chrono::steady_clock::now() - updated.load() > 250ms) {
@@ -670,8 +690,10 @@ namespace
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
-	// While marking, the game doesn't see our keys, so the gun doesn't fire and doors stay shut.
-	struct PlayerInput
+	// While marking, neither the player's controls nor the camera see our keys. So the gun doesn't fire, doors stay shut,
+	// and the free camera, which the mouse buttons move up and down, stays where it is.
+	template <int Receiver>
+	struct Withheld
 	{
 		static void Hook(RE::BSInputEventReceiver* a_receiver, const RE::InputEvent* a_queue)
 		{
@@ -679,7 +701,7 @@ namespace
 				original(a_receiver, a_queue);
 				return;
 			}
-			// The list belongs to the game, and the menus and the camera read it too: it is put back afterwards.
+			// The list belongs to the game, and the others read it too: it is put back afterwards.
 			std::vector<std::pair<RE::InputEvent*, RE::InputEvent*>> links;
 			RE::InputEvent*                                          first = nullptr;
 			RE::InputEvent*                                          last = nullptr;
@@ -702,6 +724,12 @@ namespace
 			for (const auto& [event, next] : links) {
 				event->next = next;
 			}
+		}
+
+		static void Install(REL::ID a_vtable)
+		{
+			REL::Relocation<std::uintptr_t> table{ a_vtable };
+			original = table.write_vfunc(0, Hook);
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -739,18 +767,14 @@ namespace
 		if (!prisma) {
 			REX::ERROR("PrismaUI is missing or older than this needs, so markers don't show and get no notes");
 		}
-		static KeyHandler handler;
-		if (const auto controls = RE::MenuControls::GetSingleton()) {
-			controls->RegisterHandler(&handler);
-		}
 		static MenuSink menuSink;
 		if (const auto ui = RE::UI::GetSingleton()) {
 			ui->RegisterSink(&menuSink);
 		}
 		REL::Relocation<std::uintptr_t> menus{ RE::VTABLE::MenuControls[0] };
 		MenuInput::original = menus.write_vfunc(0, MenuInput::Hook);
-		REL::Relocation<std::uintptr_t> input{ RE::VTABLE::PlayerControls[0] };
-		PlayerInput::original = input.write_vfunc(0, PlayerInput::Hook);
+		Withheld<0>::Install(RE::VTABLE::PlayerControls[0]);
+		Withheld<1>::Install(RE::VTABLE::PlayerCamera[1]);
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
 		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 		REX::INFO("ready");
@@ -779,7 +803,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SiteMarkers";
-	a_info->version = 2;
+	a_info->version = 3;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

@@ -58,5 +58,5 @@ It is read again whenever marking starts, so move a file away once its markers a
 - The box for `near` is the object bounds of its base record, turned and scaled like the reference.
 - The work is done in the player's update. The free camera stops that, so then it is done when the menus get their input (`MenuInput`).
 - The ray goes on through trigger boxes and other shapes that can't be seen (`IsUnseen`).
-- The game's player controls don't get to see the tool's keys while marking (`PlayerInput`).
+- The game's player controls and camera don't get to see the tool's keys while marking (`Withheld`).
 - `src/PrismaUI_F4_API.h` is PrismaUI's own header, unchanged, which its authors offer for copying into other projects.
