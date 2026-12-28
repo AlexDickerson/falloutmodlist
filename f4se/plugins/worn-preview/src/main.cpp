@@ -8,6 +8,7 @@
 #include <cstring>
 #include <format>
 #include <limits>
+#include <memory>
 #include <numbers>
 #include <span>
 #include <string>
@@ -610,8 +611,112 @@ namespace
 		return missing.size();
 	}
 
+	using ScaleMap = RE::BSTHashMap<RE::BSFixedString, RE::NiPoint3>;
+
+	// How wide the game makes each bone of a skin. It has nothing to do with the skeleton: every skin has its own list,
+	// and a mesh without one is drawn as wide as its file has it, so it doesn't fit the ones around it.
+	struct Widths
+	{
+		std::unordered_map<std::string, RE::NiPoint3> weight;   // from the player's body weight
+		std::unordered_map<std::string, RE::NiPoint3> under;    // what the clothes add to all that is worn with them
+		const RE::TESObjectARMA*                      clothes{ nullptr };  // the part that brings those, which doesn't get them itself
+		RE::NiPoint3                                  neck{};              // from the thickness of the player's neck
+	};
+
+	std::unordered_map<std::string, RE::NiPoint3> Read(const ScaleMap& a_map)
+	{
+		std::unordered_map<std::string, RE::NiPoint3> read;
+		for (const auto& [name, scale] : a_map) {
+			read.emplace(name.c_str(), scale);
+		}
+		return read;
+	}
+
+	// The widths from the player's weight, worked out by the game's own code for the bones of a_body.
+	Widths WidthsOf(RE::PlayerCharacter& a_player, RE::TESNPC& a_npc, RE::NiNode& a_body)
+	{
+		using GetWeight = void(RE::TESNPC*, RE::TESObjectREFR*, RE::NiPoint3*);
+		using MakeScales = void(RE::TESNPC*, RE::NiAVObject*, ScaleMap**, const RE::NiPoint3*);
+		using GetFaceBone = void(RE::TESNPC*, std::uint32_t, RE::BGSCharacterMorph::Transform*);
+		static const REL::Relocation<GetWeight*>   getWeight{ REL::ID(754257) };
+		static const REL::Relocation<MakeScales*>  makeScales{ REL::ID(1091278) };
+		static const REL::Relocation<GetFaceBone*> getFaceBone{ REL::ID(433851) };
+
+		Widths       widths;
+		RE::NiPoint3 weight{};
+		getWeight(std::addressof(a_npc), std::addressof(a_player), std::addressof(weight));
+		ScaleMap* scales = nullptr;
+		makeScales(std::addressof(a_npc), std::addressof(a_body), std::addressof(scales), std::addressof(weight));
+		if (scales) {
+			widths.weight = Read(*scales);
+			std::destroy_at(scales);
+			RE::free(scales);
+		}
+
+		const std::size_t sex = a_npc.GetSex() == RE::SEX::kFemale ? 1 : 0;
+		const auto* const face = a_npc.formRace ? a_npc.formRace->faceRelatedData[sex] : nullptr;
+		if (face && face->neckFatFacialBoneRegion) {
+			RE::BGSCharacterMorph::Transform bone{};
+			getFaceBone(std::addressof(a_npc), face->neckFatFacialBoneRegion->id, std::addressof(bone));
+			if (bone.position.z > 0.0f) {
+				widths.neck = face->neckFatAdjustmentScales * (bone.position.z * a_npc.GetFacialBoneMorphIntensity());
+			}
+		}
+		REX::INFO("weight {:.2f} {:.2f} {:.2f}: {} bones get a width of their own, neck {:.3f} {:.3f}", weight.x, weight.y, weight.z, widths.weight.size(), widths.neck.y, widths.neck.z);
+		return widths;
+	}
+
+	// Gives a skin its widths. a_addon is the part it belongs to, or null for the face. a_names has the names of its bones.
+	void Widen(RE::BSSkin::Instance& a_skin, const Widths& a_widths, const RE::TESObjectARMA* a_addon, const std::vector<RE::BSFixedString>& a_names)
+	{
+		constexpr std::uint32_t NO_UNDERARMOR_SCALING = 1u << 6;
+
+		using SetScales = void(RE::BSSkin::Instance*, const void*, std::uint32_t);
+		static const REL::Relocation<SetScales*> setScales{ REL::ID(1175284) };
+
+		const bool over = a_addon && a_addon != a_widths.clothes && !(a_addon->formFlags & NO_UNDERARMOR_SCALING);
+		const bool worn = a_addon && (over || a_addon == a_widths.clothes);
+
+		// The game copies these with instructions that need this alignment.
+		struct alignas(16) Scale
+		{
+			float own, x, y, unused;
+		};
+		static const RE::BSFixedString neck("Neck");
+		std::vector<Scale>             scales;
+		for (const auto& name : a_names) {
+			// The first number says whether the bone has a width of its own.
+			Scale             scale{ 0.0f, 1.0f, 1.0f, 0.0f };
+			const std::string key(name.c_str());
+			if (const auto found = a_widths.weight.find(key); found != a_widths.weight.end()) {
+				scale = { found->second.x, found->second.y, found->second.z, 0.0f };
+			}
+			if (worn && name == neck && (a_widths.neck.y != 0.0f || a_widths.neck.z != 0.0f)) {
+				scale = { 1.0f, scale.x + a_widths.neck.y, scale.y + a_widths.neck.z, 0.0f };
+			}
+			if (over) {
+				if (const auto found = a_widths.under.find(key); found != a_widths.under.end()) {
+					scale = { 1.0f, scale.x + found->second.y, scale.y + found->second.z, 0.0f };
+				}
+			}
+			scales.push_back(scale);
+		}
+		if (!scales.empty()) {
+			setScales(std::addressof(a_skin), scales.data(), static_cast<std::uint32_t>(scales.size()));
+		}
+	}
+
+	std::vector<RE::BSFixedString> BonesOf(const RE::BSSkin::Instance& a_skin)
+	{
+		std::vector<RE::BSFixedString> names;
+		for (std::uint32_t i = 0; i < a_skin.GetBoneCount(); ++i) {
+			names.push_back(a_skin.GetBoneName(i));
+		}
+		return names;
+	}
+
 	// Loads the model of one body part or attachment and puts its meshes on the body. Returns how many.
-	std::size_t Attach(RE::NiNode& a_body, RE::BipedAnim& a_biped, RE::BGSModelMaterialSwap& a_model, RE::TBO_InstanceData* a_instance, std::int32_t a_index, RE::TESNPC& a_npc)
+	std::size_t Attach(RE::NiNode& a_body, RE::BipedAnim& a_biped, RE::BGSModelMaterialSwap& a_model, RE::TBO_InstanceData* a_instance, std::int32_t a_index, RE::TESNPC& a_npc, const RE::TESObjectARMA& a_addon, const Widths& a_widths)
 	{
 		static const REL::Relocation<SwapMaterials*> swapMaterials{ REL::ID(283363) };
 		static const REL::Relocation<ShowSegments*>  showSegments{ REL::ID(580514) };
@@ -656,7 +761,9 @@ namespace
 
 		std::size_t cloth = 0;
 		for (const auto& mesh : meshes) {
-			cloth += Bind(*mesh->skinInstance, a_body);
+			const auto names = BonesOf(*mesh->skinInstance);
+			cloth += Bind(*mesh->skinInstance, a_body, names);
+			Widen(*mesh->skinInstance, a_widths, std::addressof(a_addon), names);
 			if (mesh->parent) {
 				mesh->parent->DetachChild(mesh.get());
 			}
@@ -733,7 +840,7 @@ namespace
 	}
 
 	// Puts a_item on the copy, which has only a skeleton and a face. The player's own gear is only read.
-	bool Dress(RE::NiAVObject& a_copy, const Worn& a_item)
+	bool Dress(RE::NiAVObject& a_copy, const Worn& a_item, Widths& a_widths)
 	{
 		constexpr std::size_t BODY = 3;
 
@@ -775,6 +882,22 @@ namespace
 		}
 		PutOn(after, a_item, race, sex);
 
+		// Clothes can make all that is worn with them wider, so that it doesn't sink into them. The game takes this from
+		// the first piece that has such a list.
+		for (const auto& slot : after) {
+			if (a_widths.clothes || !slot.worn.armor || slot.worn.armor == skin) {
+				continue;
+			}
+			for (const auto& entry : slot.worn.armor->modelArray) {
+				if (entry.armorAddon && entry.armorAddon->scaleModifiers[sex]) {
+					a_widths.clothes = entry.armorAddon;
+					a_widths.under = Read(*entry.armorAddon->scaleModifiers[sex]);
+					REX::INFO("{:08X} widens {} bones of what is worn with it", entry.armorAddon->GetFormID(), a_widths.under.size());
+					break;
+				}
+			}
+		}
+
 		// The game's segment code reads a biped. This one only says what is in each slot: it has no actor,
 		// so that code can't reach the player, and it owns nothing, so it is never destroyed.
 		alignas(RE::BipedAnim) std::array<std::byte, sizeof(RE::BipedAnim)> buffer{};
@@ -801,14 +924,14 @@ namespace
 			if (slot.model->model.empty()) {
 				continue;
 			}
-			const auto meshes = Attach(*body, *slots, *slot.model, slot.worn.instance, static_cast<std::int32_t>(i), *npc);
+			const auto meshes = Attach(*body, *slots, *slot.model, slot.worn.instance, static_cast<std::int32_t>(i), *npc, *slot.addon, a_widths);
 			if (own) {
 				shown += meshes;
 			}
 		}
 		if (first >= 0) {
 			for (auto* const mod : a_item.mods) {
-				shown += Attach(*body, *slots, *mod, a_item.instance, first, *npc);
+				shown += Attach(*body, *slots, *mod, a_item.instance, first, *npc, *after[first].addon, a_widths);
 			}
 		}
 		if (!shown) {
@@ -835,7 +958,7 @@ namespace
 
 	// Puts copies of the player's face, hair and beard on a_body. The game animates the face on another thread while this
 	// runs, so nothing of the player's may change, not even for a moment.
-	std::size_t CopyFace(RE::PlayerCharacter& a_player, RE::NiNode& a_body)
+	std::size_t CopyFace(RE::PlayerCharacter& a_player, RE::NiNode& a_body, const Widths& a_widths)
 	{
 		auto* const face = a_player.GetFaceNodeSkinned();
 		if (!face) {
@@ -858,10 +981,7 @@ namespace
 		std::size_t copied = 0, held = 0;
 		for (const auto& mesh : meshes) {
 			const RE::NiPointer<RE::BSSkin::Instance> source = mesh->skinInstance;
-			std::vector<RE::BSFixedString>            names;
-			for (std::uint32_t i = 0; i < source->GetBoneCount(); ++i) {
-				names.push_back(source->GetBoneName(i));
-			}
+			const auto                                names = BonesOf(*source);
 
 			// The game gives a mesh a skin of its own only if the skin's root is being copied too. So this says that it
 			// was, to a node without bones, and Bind finds the right ones by name.
@@ -886,6 +1006,7 @@ namespace
 				continue;
 			}
 			held += Bind(*skin, a_body, names);
+			Widen(*skin, a_widths, nullptr, names);
 			copy->controllers.reset();
 			auto* const shader = static_cast<RE::BSShaderProperty*>(copy->properties[1].get());
 			if (shader && shader != mesh->properties[1].get()) {
@@ -946,11 +1067,12 @@ namespace
 		} else {
 			StandStill(*copy, *race, sex);
 		}
-		if (!CopyFace(*player, *root)) {
+		auto widths = WidthsOf(*player, *npc, *root);
+		if (!CopyFace(*player, *root, widths)) {
 			return nullptr;
 		}
 		REX::INFO("copied");
-		if (!Dress(*copy, a_item)) {
+		if (!Dress(*copy, a_item, widths)) {
 			return nullptr;
 		}
 		MakeDrawable(*copy);
