@@ -86,6 +86,23 @@ namespace
 		return model;
 	}
 
+	// The attachment that a loose part stands for, if it has a model. The item itself is a wooden crate.
+	RE::BGSMod::Attachment::Mod* AttachmentOf(RE::TESBoundObject& a_object)
+	{
+		const auto item = a_object.As<RE::TESObjectMISC>();
+		if (!item || !item->IsLooseMod()) {
+			return nullptr;
+		}
+		RE::BSScrapArray<RE::BGSMod::Attachment::Mod*> mods;
+		RE::BGSMod::Attachment::Mod::FindModsForLooseMod(item, mods);
+		for (const auto mod : mods) {
+			if (mod && mod->GetModel() && *mod->GetModel()) {
+				return mod;
+			}
+		}
+		return nullptr;
+	}
+
 	// The game shows an item with other materials than its models name if its records say so: paint on a gun, or the
 	// sights of the barrel that's on it. "swaps" has the form IDs of those records, and a later one wins.
 	void AppendParts(std::string& a_json, RE::TESBoundObject& a_object, const RE::TBO_InstanceData* a_instance, const RE::ExtraDataList* a_extra, RE::PlayerCharacter& a_player)
@@ -112,7 +129,8 @@ namespace
 			}
 		};
 
-		addModel(BaseModel(a_object, a_player));
+		const auto attachment = AttachmentOf(a_object);
+		addModel(attachment ? attachment : BaseModel(a_object, a_player));
 		if (const auto parts = a_extra ? a_extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr) {
 			for (const auto& part : parts->GetIndexData()) {
 				const auto form = part.disabled ? nullptr : RE::TESForm::GetFormByID(part.objectID);
@@ -128,7 +146,7 @@ namespace
 				addSwap(swap);
 			}
 		}
-		a_json += std::format(",\"parts\":[{}],\"models\":[{}],\"swaps\":\"{}\"", names, models, swaps);
+		a_json += std::format(",\"parts\":[{}],\"models\":[{}],\"swaps\":\"{}\"{}", names, models, swaps, attachment ? ",\"attachment\":true" : "");
 	}
 
 	// Damage or armor against one kind of damage, named like the game's cards: poison and radiation don't follow our
