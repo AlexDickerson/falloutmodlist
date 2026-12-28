@@ -293,6 +293,23 @@ namespace Models
 		return start.empty() ? std::format("{}{}", a_folder, a_path) : std::string{ start.begin(), a_path.end() };
 	}
 
+	std::vector<std::string> Needs(const std::string& a_file)
+	{
+		static std::mutex                                      lock;
+		static std::map<std::string, std::vector<std::string>> known;
+		const std::scoped_lock                                 guard{ lock };
+		const auto                                             path = GamePath("meshes\\", a_file);
+		const auto [entry, added] = known.try_emplace(path);
+		if (added) {
+			if (auto model = Parts::ReadModel(ReadGameFile(path))) {
+				entry->second = std::move(model->needs);
+			} else {
+				REX::WARN("models: can't tell what {} plugs into", path);
+			}
+		}
+		return entry->second;
+	}
+
 	bool SeeThrough(const std::string& a_texture, std::uint8_t a_limit)
 	{
 		static std::mutex                          lock;
