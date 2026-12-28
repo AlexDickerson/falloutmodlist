@@ -34,7 +34,9 @@ GAME, MANAGER, LOADER = "fallout4", "modorganizer", "f4se_loader"
 BUSY = {GAME: "Fallout 4", MANAGER: "Mod Organizer", "wabbajack": "Wabbajack", "wabbajack-cli": "Wabbajack"}
 
 DEFAULTS = {
-    "slots": 4,                 # a fifth copy runs, but then all of them drop to about 30 fps at times
+    # Not "slots": config.json sets that to 0, so that a copy of this tool from before 2026-12-28, in a thread's old clone,
+    # gets no new claim ("there are 0 slots"). Those could stop everyone's tests.
+    "copies": 4,                # a fifth copy runs, but then all of them drop to about 30 fps at times
     "profile": "AI Tests",      # Mod Organizer's profile for tests, never the one that is played
     "played_profile": "Simple Ammo Switch",
     "python": "",               # pythonw.exe for the host; empty: the one next to the Python that runs this
@@ -214,7 +216,7 @@ class Slots:
                 self.pc.end(game)
             if not game:
                 del s["games"][n]
-        s["ending"] = [p for p in s["ending"] if running(p, processes)]
+        s["ending"] = [e for e in s["ending"] if any(p.pid == e[0] and p.started in (e[1], 0) for p in processes)]
         if s["host"] and not running(s["host"], processes):
             # One that was only just asked for has no process yet, so its pid is 0.
             if s["host"][0] or now - s["host"][2] > 90 or not running(s["manager"], processes):
@@ -230,7 +232,8 @@ class Slots:
         mine = {tuple(g["process"][:2]) for g in s["games"].values()}
         manager = s["manager"] or [0, 0]
         mine.add(tuple(manager[:2]))
-        mine.update(tuple(p) for p in s["ending"])
+        # Windows may no longer say when a game that is going away was started.
+        mine.update(q for pid, started in s["ending"] for q in ((pid, started), (pid, 0)))
         return sorted({BUSY[p.name] for p in processes if p.name in BUSY and (p.pid, p.started) not in mine
                        and not (p.name == MANAGER and p.parent == manager[0] != 0)
                        and not (p.name == GAME and p.parent == s["loader"] != 0)})
@@ -275,8 +278,8 @@ class Slots:
             if pc:
                 raise Trouble("a list of your own is for slots, not for the whole PC")
             self.own_version("", self.changes)      # says now if it can't work, not after the wait
-        if not 1 <= slots <= self.c["slots"]:
-            raise Trouble(f"there are {self.c['slots']} slots")
+        if not 1 <= slots <= self.c["copies"]:
+            raise Trouble(f"there are {self.c['copies']} slots")
         name, since, deadline = secrets.token_hex(3), self.clock(), self.clock() + wait * 60
         told = None
         while True:
@@ -330,7 +333,7 @@ class Slots:
     def obstacle(self, s, processes, slots, pc, since=float("inf"), needs=None, in_turn=False):
         """Why a claim can't be granted now, or None and the slots it gets."""
         taken = {n for c in s["claims"].values() for n in c["slots"] if not c["waiting"]} | {int(n) for n, g in s["games"].items() if "parked" not in g}
-        free = [n for n in range(1, self.c["slots"] + 1) if n not in taken]
+        free = [n for n in range(1, self.c["copies"] + 1) if n not in taken]
         free.sort(key=lambda n: str(n) in s["games"])       # one with a parked game last
         gap = 0                 # minutes until the tests are over that an install waits for
         if not pc and any(waits_for_install(c) for c in s["claims"].values()):
@@ -355,7 +358,7 @@ class Slots:
             if taken or s["games"]:
                 return f"{len(taken or s['games'])} slots are taken", []
             return ("Mod Organizer is still closing" if s["manager"] else None), []
-        return (None, free[:slots]) if len(free) >= slots else (f"only {len(free)} of {self.c['slots']} slots are free", [])
+        return (None, free[:slots]) if len(free) >= slots else (f"only {len(free)} of {self.c['copies']} slots are free", [])
 
     # ------------------------------------------------------------ games that stay open
     def park(self, name, version, info):
@@ -463,7 +466,7 @@ class Slots:
         with self.state() as (s, processes):
             taken = {n: c for c in s["claims"].values() for n in c["slots"]}
             found = {
-                "free_slots": 0 if self.obstacle(s, processes, 1, False)[0] else self.c["slots"] - len(taken.keys() | {int(n) for n, g in s["games"].items() if "parked" not in g}),
+                "free_slots": 0 if self.obstacle(s, processes, 1, False)[0] else self.c["copies"] - len(taken.keys() | {int(n) for n, g in s["games"].items() if "parked" not in g}),
                 "why_not": self.obstacle(s, processes, 1, False)[0],
                 "claims": [{"claim": k, **c, "until": datetime.fromtimestamp(c["until"]).strftime("%H:%M"),
                             "overdue": c["until"] < self.clock()} for k, c in s["claims"].items()],
@@ -635,15 +638,21 @@ class Slots:
                 s["failed"][slot] = {"claim": request["claim"], "why": "the game hung at the start three times"}
 
     def end_start(self, s, loader):
-        """Ends a loader and its game that didn't come up. Windows takes a moment to get rid of a game, and until then it is
-        written down here, so that no one takes it for one opened by hand."""
+        """Ends a loader and its game that didn't come up. Windows takes a moment to get rid of a game, and until then a call
+        would take it for one opened by hand. So this waits for it with the state locked, which keeps out older versions of this
+        tool too: check.py and others run the one in their thread's own clone."""
         for p in self.pc.processes({LOADER}):
             if p.pid == loader:
                 self.pc.end(p)
-        for p in self.pc.processes({GAME}):        # looked for after the loader is gone, so that none can follow
-            if p.parent == loader:
-                s["ending"].append([p.pid, p.started])
-                self.pc.end(p)
+        ended = [p for p in self.pc.processes({GAME}) if p.parent == loader]     # looked for after the loader, so that none can follow
+        for p in ended:
+            self.pc.end(p)
+        pids = {p.pid for p in ended}
+        for _ in range(120):
+            if not (left := [p for p in self.pc.processes({GAME}) if p.pid in pids]):
+                return
+            self.sleep(0.5)
+        s["ending"] += [[p.pid, p.started] for p in ended if p.pid in {q.pid for q in left}]
 
     # ------------------------------------------------------------ copies with their own list
     def own_folder(self, slot):

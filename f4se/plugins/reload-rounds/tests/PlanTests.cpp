@@ -41,7 +41,7 @@ int main()
 	const auto              frame = [&](float a_body, float a_round, int a_jumps, float a_weight) {
 		pose[0].place[0] = a_body;
 		pose[1].place[0] = a_round;
-		carry.Apply(pose, rounds, a_jumps, a_weight);
+		carry.Apply(pose, rounds, {}, 2, a_jumps, a_weight);
 	};
 	frame(10.0f, 6.0f, 0, 1.0f);
 	frame(20.0f, 2.0f, 1, 0.5f);
@@ -49,5 +49,21 @@ int main()
 	frame(30.0f, 2.0f, 1, 1.0f);
 	frame(50.0f, 1.0f, 2, 0.5f);
 	check(pose[0].place[0] == 40.0f, "and at a second jump, from where it was just before");
+	// A hand that turns a quarter while the gun in it stays where it is.
+	const std::vector<std::int16_t> parents{ -1, 0 };
+	const std::vector<bool>         noRounds{ false, false };
+	const float                     half = std::sqrt(0.5f);
+	std::vector<Pose::Bone>         arm(2);
+	Pose::Carry                     held;
+	arm[1].place = { 10.0f, 0.0f, 0.0f, 0.0f };
+	held.Apply(arm, noRounds, parents, 1, 0, 1.0f);
+	arm[0].turn = { 0.0f, 0.0f, half, half };
+	arm[1].place = { 0.0f, -10.0f, 0.0f, 0.0f };
+	arm[1].turn = { 0.0f, 0.0f, -half, half };
+	held.Apply(arm, noRounds, parents, 1, 1, 0.5f);
+	const auto gun = Pose::Seen(arm, parents, 1);
+	const auto near = [](float a, float b) { return std::abs(a - b) < 1e-3f; };
+	check(near(gun.place[0], 10.0f) && near(gun.place[1], 0.0f), "the gun doesn't swing as the hand turns");
+	check(near(std::abs(gun.turn[3]), 1.0f), "nor turn");
 	return failures;
 }

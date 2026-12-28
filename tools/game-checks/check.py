@@ -490,8 +490,8 @@ def main(argv=None):
             slots.changes = slots.usual
     except Trouble as error:
         ap.error(str(error))
-    if not 1 <= a.copies <= slots.c["slots"]:
-        ap.error(f"--copies can be 1 to {slots.c['slots']}")
+    if not 1 <= a.copies <= slots.c["copies"]:
+        ap.error(f"--copies can be 1 to {slots.c['copies']}")
     what = a.what or purpose(chosen, not a.only and (not extra or a.full))
     times = slots.folder / "seconds.json"       # how long each check took the last time
     copies = min(a.copies, len(Board(chosen).groups))

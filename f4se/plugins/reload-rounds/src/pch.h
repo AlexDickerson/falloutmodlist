@@ -9,5 +9,6 @@
 #include <mutex>
 #include <span>
 #include <string>
+#include <limits>
 #include <unordered_set>
 #include <vector>

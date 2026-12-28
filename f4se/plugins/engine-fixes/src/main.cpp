@@ -31,6 +31,7 @@ namespace
 		Fix{ "bGunView", "the gun has its own field of view", Fixes::GunView },
 		Fix{ "bLateReload", "a reload fills the gun though its animation ends on that step", Fixes::LateReloadComplete },
 		Fix{ "bReloadEnd", "a shot right after a shell by shell reload leaves it finished", Fixes::EarlyReloadEnd },
+		Fix{ "bLastShell", "the Remington 870 counts its last shell before the pump", Fixes::LastShellCount },
 	};
 
 	constexpr std::array AT_DATA{
