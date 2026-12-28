@@ -1,10 +1,10 @@
 target("ReloadRounds", function()
-    set_version("0.1.0")
+    set_version("0.2.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "ReloadRounds",
         author = "AlexDickerson",
-        description = "A partial reload shows as many rounds going in as are missing"
+        description = "The Model 1895's partial reload shows as many rounds going in as are missing"
     })
     -- never copy into a game or mod folder as a side effect of building
     set_values("commonlib.plugin.install", false)

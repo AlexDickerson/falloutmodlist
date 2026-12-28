@@ -1,15 +1,10 @@
 # Reload Rounds
 
-A partial reload shows as many rounds going in as are missing. The game fills the gun whatever the animation shows; this only changes the animation.
+The Model 1895's partial reload shows as many rounds going in as are missing. The game fills the gun whatever the animation shows; this only changes the animation.
 
-| Gun | Rounds missing | What plays |
-| --- | --- | --- |
-| SKS, 10-round magazine | 1 to 5 | The push off the stripper clip stops that many rounds deep, then the clip is pulled away |
-| SKS | 6 or more | The author's partial reload, which pushes about six |
-| Model 1895, standard magazine | 3 or 4 | The loading of two rounds plays twice |
-| Model 1895 | 1 or 2 | The author's partial reload |
+The author's animation loads two rounds. The plugin plays that part again for every two more that are missing, so the standard 8-round magazine shows up to four pairs. An odd number of missing rounds shows one too many. The other magazines are left alone: the extended ones swap the whole box, and the stripper clip is a single push.
 
-No animation file is changed. The plugin jumps within the gun mod's own file while it plays, and knows that file by its length (SKS 5.000 s, 1895 3.367 s), so another magazine's animation or a replaced file plays as it is. The guns and times are in `src/main.cpp` and `src/Plan.h`.
+No animation file is changed. The plugin jumps within the gun mod's own file while it plays, and knows that file by its length (3.367 s), so another magazine's animation or a replaced file plays as it is. The gun is in `src/main.cpp`, the times in `src/Plan.h`.
 
 The switch is in the mod settings menu (MCM) under Reload Rounds. The log, `ReloadRounds.log`, names each jump.
 

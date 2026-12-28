@@ -43,46 +43,31 @@ namespace Pose
 		void Clear()
 		{
 			before.clear();
-			offset.clear();
-			jumped = false;
+			shown.clear();
+			seen = 0;
 		}
 
-		// Changes a_pose in place. a_isRound tells for each bone whether it is one of the rounds.
-		void Apply(std::span<Bone> a_pose, const std::vector<bool>& a_isRound, bool a_hasJumped, float a_weight, bool a_keepRounds)
+		// Changes a_pose in place. a_isRound tells for each bone whether it is one of the rounds; a_jumps, how often the
+		// animation has jumped so far.
+		void Apply(std::span<Bone> a_pose, const std::vector<bool>& a_isRound, int a_jumps, float a_weight)
 		{
-			if (!a_hasJumped) {
-				before.assign(a_pose.begin(), a_pose.end());
-				jumped = false;
-				return;
+			if (a_jumps != seen) {
+				seen = a_jumps;
+				before = shown;  // the last pose before the jump
 			}
-			if (before.size() != a_pose.size() || a_isRound.size() < a_pose.size()) {
-				return;
-			}
-			if (!jumped) {
-				jumped = true;
-				offset.assign(a_pose.size(), {});
+			if (a_jumps > 0 && a_weight < 1.0f && before.size() == a_pose.size() && a_isRound.size() >= a_pose.size()) {
 				for (std::size_t bone = 0; bone < a_pose.size(); ++bone) {
-					for (int i = 0; i < 3; ++i) {
-						offset[bone][i] = before[bone].place[i] - a_pose[bone].place[i];
-					}
-				}
-			}
-			for (std::size_t bone = 0; bone < a_pose.size(); ++bone) {
-				if (!a_isRound[bone]) {
-					if (a_weight < 1.0f) {
+					if (!a_isRound[bone]) {
 						Mix(a_pose[bone], before[bone], a_weight);
 					}
-				} else if (a_keepRounds) {
-					for (int i = 0; i < 3; ++i) {
-						a_pose[bone].place[i] += offset[bone][i];
-					}
 				}
 			}
+			shown.assign(a_pose.begin(), a_pose.end());
 		}
 
 	private:
-		std::vector<Bone>                 before;  // the last pose before the jump
-		std::vector<std::array<float, 3>> offset;  // from the first pose after it back to that one
-		bool                              jumped{ false };
+		std::vector<Bone> before;
+		std::vector<Bone> shown;
+		int               seen{ 0 };
 	};
 }

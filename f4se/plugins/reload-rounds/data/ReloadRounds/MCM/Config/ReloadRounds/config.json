@@ -6,7 +6,7 @@
     {
       "type": "switcher",
       "text": "Partial reloads match the rounds missing",
-      "help": "For the SKS and the Model 1895 with their standard magazines. Off: each plays its author's animation. Changes apply when you close the pause menu.",
+      "help": "For the Model 1895. Off: it plays its author's animation. Changes apply when you close the pause menu.",
       "id": "bEnabled:Reload",
       "valueOptions": {
         "sourceType": "ModSettingBool"
