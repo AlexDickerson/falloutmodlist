@@ -6,7 +6,9 @@ def _offs():
 R=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'removal.json')))
 WHOLE={p.lower() for p in R['whole_mods']}
 GUNS={(g['plugin'].lower(),int(g['form'],16)) for g in R['removed_guns']}
-def dead(w): return w[0] in WHOLE or w in GUNS
+# their mods stay for the parts, but every gun in them comes out, uniques included
+GUNSOUT={'mk18.esp','tactical acr.esp'}
+def dead(w): return w[0] in WHOLE or w[0] in GUNSOUT or w in GUNS
 def takers(part): o=_offs(); return [w for w in o.FIT if w in o.W and part in o.FIT[w]]
 def skip(donor,own=None,hosts=None):
     hosts=takers(own) if hosts is None else hosts

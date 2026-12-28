@@ -16,14 +16,12 @@
   "krebs.esp",
   "mac10.esp",
   "minigun.esp",
-  "mk18.esp",
   "mw1mike4.esp",
   "mwmpapa5.esp",
   "mwr_m4a1.esp",
   "ru556.esp",
   "schotel22.esp",
   "sigsauer127.esp",
-  "tactical acr.esp",
   "wzxm4.esp"
  ],
  "partial_mods_guns_out_only": [
@@ -33,8 +31,10 @@
   "dlcnukaworld.esm",
   "escape from boston - kac sr-25.esp",
   "f4nvservicerifleredux.esp",
+  "mk18.esp",
   "mw1akilo47.esp",
   "sidearms of the wasteland.esp",
+  "tactical acr.esp",
   "wattzlasergun.esp",
   "zenit.esp"
  ],
@@ -671,5 +671,10 @@
    "gun": "Wattz 3000 mkII Prototype",
    "mod": "Wattz 3000 mkII Laser gun"
   }
+ ],
+ "also_off_dependents": [
+  "[cod]bo6_fresno_tacticalreload.esp",
+  "bo24coslo_tacticalreload.esp",
+  "mwr_m4a1_tr.esp"
  ]
 }
