@@ -26,6 +26,7 @@ namespace
 		Fix{ "bCompanionCarryWeight", "real carry weight of companions", Fixes::CompanionCarryWeight },
 		Fix{ "bPipboyMusic", "no music stations on the Pip-Boy", Fixes::PipboyMusic },
 		Fix{ "bScopeZoom", "the gun stays upright in high zoom", Fixes::ScopeZoom },
+		Fix{ "bZoomSensitivity", "turning while aiming follows the magnification", Fixes::ZoomSensitivity },
 		Fix{ "bWetMaterialCrash", "no crash from wet reflections without an environment map", Fixes::WetMaterialCrash },
 		Fix{ "bGunView", "the gun has its own field of view", Fixes::GunView },
 		Fix{ "bLateReload", "a reload fills the gun though its animation ends on that step", Fixes::LateReloadComplete },
@@ -37,6 +38,7 @@ namespace
 		Fix{ "bGreetings", "greeting distance", Fixes::GreetingDistance },
 		Fix{ "bPipboyMusic", "all four music stations found", Fixes::PipboyMusicStations },
 		Fix{ "bStationsOnAir", "radio stations broadcast without the main quest", Fixes::StationsOnAir },
+		Fix{ "bZoomSensitivity", "scope lenses slow the turning, and the slider works without a restart", Fixes::ZoomSensitivityScopes },
 	};
 
 	void Apply(std::span<const Fix> a_fixes)
