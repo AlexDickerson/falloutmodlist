@@ -75,6 +75,19 @@ QUINCY = {"quincy-north": (28404, -75620, 551, 24, False),
           "quincy-west": (19188, -83108, 943, 297, False)}
 # Open ground 300 units inside the edge, facing out. A bush or a rock can still be in the way, so there are three.
 WAYS_OUT = (-91441, 97205, 7830, 349), (-80457, 81296, 7235, 188), (-96200, 92250, 7850, 270)
+# Three ways toward the edge of Sanctuary, each from 23, 11 and 4 meters, and one look along it.
+EDGE = {"edge-north-1-far": (-91193, 95929, 8109, 349, False),
+        "edge-north-2-nearer": (-91346, 96714, 7869, 349, False),
+        "edge-north-3-close": (-91441, 97205, 7829, 349, False),
+        "edge-north-4-along": (-91441, 97205, 7829, 60, False),
+        "edge-south-1-far": (-80276, 82583, 7299, 188, False),
+        "edge-south-2-nearer": (-80387, 81791, 7236, 188, False),
+        "edge-south-3-close": (-80457, 81296, 7232, 188, False),
+        "edge-south-4-along": (-80457, 81296, 7232, 260, False),
+        "edge-west-1-far": (-94900, 92250, 7882, 270, False),
+        "edge-west-2-nearer": (-95700, 92250, 7859, 270, False),
+        "edge-west-3-close": (-96200, 92250, 7844, 270, False),
+        "edge-west-4-along": (-96200, 92250, 7844, 340, False)}
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
 swap = {"steps": 3, "door": True, "god": None}
 
@@ -219,6 +232,20 @@ def airport(game, kit):
 def quincy(game, kit):
     go(game, "QuincyRuinsExt02", "Quincy")
     return look(game, QUINCY)
+
+
+@check("areas-edge", group="areas", controls=False, left="Whether the haze along the edge of Sanctuary shows where the area ends, by day and at night.")
+def edge(game, kit):
+    since = length(game)
+    go(game, "SanctuaryExt")
+    look(game, EDGE)
+    game.run("set gamehour to 23", "!wait 2")
+    look(game, {f"{name}-night": place for name, place in EDGE.items() if "nearer" in name})
+    game.run("set gamehour to 12")
+    if "cards of haze are in the scene" not in game.log("Areas"):
+        raise Wrong("The haze wasn't loaded: " + "; ".join(said(game, r".*haze.*", since)[-3:]))
+    land = said(game, r"land at .*")
+    return f"The haze is in the scene. {land[-1] if land else 'The land was never read.'}"
 
 
 def look(game, views):

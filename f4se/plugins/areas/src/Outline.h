@@ -45,6 +45,16 @@ namespace Outline
 		float         distance{ 0.0f };
 	};
 
+	// One card of the haze along an outline: its middle, and which way it runs.
+	struct Card
+	{
+		static constexpr float WIDTH{ 512.0f };  // of the model. Its ends fade out, so each card overlaps half of the next
+		static constexpr float ROWS{ 90.0f };    // between the two rows
+
+		Point at;
+		Point along;
+	};
+
 	// Part of the Commonwealth with an outline, or a place: one interior that only the travel map leads to.
 	struct Area
 	{
@@ -53,6 +63,7 @@ namespace Outline
 		std::vector<Entry> entries;
 		std::vector<Gate>  gates;
 		float              hide{ -1.0f };  // distant buildings further than this from the outline are hidden, below 0 none
+		bool               haze{ false };  // a band of haze shows the outline from nearby
 		std::uint32_t      cell{ 0 };     // only a place has one
 		Point              at;            // where a place is on the map
 
@@ -87,6 +98,30 @@ namespace Outline
 		// 0 inside.
 		float DistanceOutside(Point a_at) const { return Contains(a_at) ? 0.0f : DistanceToEdge(a_at); }
 
+		// Two rows of cards, one on the outline and one outside it, half a step apart.
+		std::vector<Card> Cards() const
+		{
+			std::vector<Card> cards;
+			for (std::size_t i = 0; i < outline.size(); ++i) {
+				const auto& a = outline[i];
+				const auto& b = outline[(i + 1) % outline.size()];
+				const float length = std::hypot(b.x - a.x, b.y - a.y);
+				if (length <= 0.0f) {
+					continue;
+				}
+				const Point along{ (b.x - a.x) / length, (b.y - a.y) / length };
+				const Point middle{ (a.x + b.x) / 2.0f, (a.y + b.y) / 2.0f };
+				const float out = Contains({ middle.x - along.y, middle.y + along.x }) ? -Card::ROWS : Card::ROWS;
+				const auto  steps = static_cast<int>(std::ceil(length / (Card::WIDTH / 2.0f)));
+				for (int half = 0; half <= steps * 2; ++half) {
+					const float far = length * static_cast<float>(half) / static_cast<float>(steps * 2);
+					const float side = half % 2 ? out : 0.0f;
+					cards.push_back({ { a.x + along.x * far - along.y * side, a.y + along.y * far + along.x * side }, along });
+				}
+			}
+			return cards;
+		}
+
 		Point Middle() const
 		{
 			Point sum;
@@ -98,7 +133,7 @@ namespace Outline
 		}
 	};
 
-	// Lines of "area <name>", "hide <distance>", "outline <x> <y> <x> <y> ..." and "entry <form ID> <name>",
+	// Lines of "area <name>", "hide <distance>", "haze", "outline <x> <y> <x> <y> ..." and "entry <form ID> <name>",
 	// after an entry "stand <x> <y> <z> <heading>", "gate <form ID> <distance>",
 	// or "place <name>" and "cell <form ID> <x> <y>".
 	// Nothing if a line can't be read, with the reason in a_problem.
@@ -143,6 +178,8 @@ namespace Outline
 				good = !areas.back().name.empty();
 			} else if (key == "hide") {
 				good = parse(word(), areas.back().hide);
+			} else if (key == "haze") {
+				areas.back().haze = true;
 			} else if (key == "outline") {
 				while (good && !text().empty()) {
 					Point point;

@@ -2,6 +2,7 @@
 #
 # area <name>            starts an area
 # hide <distance>        distant buildings whose block has its middle further than this from the outline are hidden
+# haze                   a low band of haze along the outline, seen from 25 meters and nearer
 # outline <x> <y> ...    the corners in order; more lines continue it. Walking over it opens the travel map
 # entry <form> <name>    a map marker of Fallout4.esm where the player can arrive
 # gate <form> <distance> a closed door of Fallout4.esm that opens when the player comes this near. The save keeps it open
@@ -12,6 +13,7 @@
 
 area Sanctuary
 hide 6000
+haze
 outline -96500 96500 -96500 88000 -90500 85500 -84000 81500 -77000 80500
 outline -72500 83000 -71000 88000 -72000 94000 -77000 98500 -86500 98500
 entry 072A48 Sanctuary

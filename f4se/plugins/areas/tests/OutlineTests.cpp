@@ -59,6 +59,20 @@ int main()
 			  !From("area A\noutline 0 0 1 1 1 0\n") && !From("area A\nnonsense\n") && !From("area A\noutline 0 0 1 1 1 0\nentry xyz B\n"),
 		"broken files are refused");
 	Check(std::abs(Hours({ 0, 0 }, { 70000, 0 }, 20.0f, 4.0f) - 5.0f) < 0.001f, "a kilometer is five hours");
+	const auto hazy = From("area A\nhaze\noutline 0 0 0 1000 1000 1000 1000 0\nentry 1 B\n");
+	Check(hazy && hazy->front().haze && !door->front().haze, "haze only where asked for");
+	if (hazy) {
+		const auto& square = hazy->front();
+		const auto  cards = square.Cards();
+		Check(cards.size() == 4 * 9, "nine cards a side");
+		bool good = true;
+		for (std::size_t i = 0; i < cards.size(); ++i) {
+			const bool outer = i % 9 % 2;
+			good = good && std::abs(square.DistanceOutside(cards[i].at) - (outer ? Card::ROWS : 0.0f)) < 0.1f &&
+			       std::abs(std::hypot(cards[i].along.x, cards[i].along.y) - 1.0f) < 0.001f;
+		}
+		Check(good, "one row on the outline, the other outside");
+	}
 	std::printf(failures ? "%d failed\n" : "all passed\n", failures);
 	return failures != 0;
 }

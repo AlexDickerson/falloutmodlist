@@ -1,4 +1,5 @@
 #include "Distance.h"
+#include "Edge.h"
 #include "Json.h"
 #include "Outline.h"
 
@@ -24,6 +25,7 @@ namespace
 
 	// Settings
 	bool  stopAtEdge{ true };
+	bool  edgeHaze{ true };
 	bool  hideDistance{ true };
 	bool  keepTrees{ true };
 	float mapScale{ 20.0f };
@@ -355,6 +357,11 @@ namespace
 			if (!current) {
 				return;
 			}
+			if (edgeHaze && current->haze) {
+				Edge::Show(*current, place, a_delta);
+			} else {
+				Edge::Hide();
+			}
 			waited += a_delta;
 			if (waited >= 0.1f) {
 				waited = 0.0f;
@@ -377,6 +384,7 @@ namespace
 		{
 			if (current) {
 				Distance::ShowAll();
+				Edge::Hide();
 			}
 			current = nullptr;
 			hasSafe = false;
@@ -394,11 +402,12 @@ namespace
 			return static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Areas", a_key, a_default, SETTINGS_FILE));
 		};
 		stopAtEdge = read("bStopAtEdge", 1) != 0;
+		edgeHaze = read("bEdgeHaze", 1) != 0;
 		hideDistance = read("bHideDistance", 1) != 0;
 		keepTrees = read("bKeepTrees", 1) != 0;
 		mapScale = static_cast<float>(std::clamp(read("iMapScale", 20), 1, 1000));
 		kmPerHour = static_cast<float>(std::clamp(read("iKmPerHour", 4), 1, 100));
-		REX::INFO("edges {}, distant objects {}, distant trees {}, the map stands for a land {} times as large, {} km an hour", stopAtEdge ? "on" : "off", hideDistance ? "hidden" : "shown", keepTrees ? "kept" : "hidden too", mapScale, kmPerHour);
+		REX::INFO("edges {}, haze along them {}, distant objects {}, distant trees {}, the map stands for a land {} times as large, {} km an hour", stopAtEdge ? "on" : "off", edgeHaze ? "on" : "off", hideDistance ? "hidden" : "shown", keepTrees ? "kept" : "hidden too", mapScale, kmPerHour);
 	}
 
 	void LoadAreas()
