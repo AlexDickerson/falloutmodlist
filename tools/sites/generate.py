@@ -21,6 +21,8 @@ BLEND = 4000            # the ground turns from the old into the made up over th
 FAR_CELLS = 32
 # Fallout4.esm: clusters of blasted trees and dead trunks, for places whose own trees give out.
 DEAD_TREES = [0x13463C, 0x13463E, 0x134641]
+ROAD = "00020984"       # Road1Way01: 1024 long, 765 wide, its top just under its origin
+PIECE = 1024
 
 
 def smooth(t):
@@ -108,37 +110,81 @@ def main():
                      round(float(z), 1)], "rot": [round(float(v), 4) for v in rot], "scale": round(float(scale), 3),
                      "source": "generated"})
 
-    # Roads: repeat the outermost stretch of road, piece for piece, out along its own line.
-    roads = [r for r in refs if known[r["base"]]["category"] == "road" and "sign" not in
-             known[r["base"]]["model"].lower()]
-    ends = []
-    for r in sorted(roads, key=lambda r: -dist(r["pos"])):
-        if dist(r["pos"]) > radius - 1500 and all(math.dist(r["pos"][:2], e["pos"][:2]) > 5000 for e in ends):
-            ends.append(r)
-    for end in ends:
-        stretch = [r for r in roads if math.dist(r["pos"][:2], end["pos"][:2]) < 1600]
-        back = np.mean([r["pos"][:2] for r in roads if 800 < math.dist(r["pos"][:2], end["pos"][:2]) < 3500]
-                       or [[cx, cy]], axis=0)
-        way = np.array(end["pos"][:2]) - back
-        way /= np.linalg.norm(way)
-        along = [float(np.dot(np.array(r["pos"][:2]) - end["pos"][:2], way)) for r in stretch]
-        length = max(512.0, max(along) - min(along) + 256)
-        for k in range(1, int(14000 / length) + 1):
-            for r in stretch:
-                x, y = r["pos"][0] + way[0] * length * k, r["pos"][1] + way[1] * length * k
-                add(r["base"], x, y, height(x, y) + r["pos"][2] - at(old, *r["pos"][:2]), r["rot"], r["scale"])
+    found = {}
+
+    def add_known(key):
+        if not found:
+            found.update(bases(Esm(a.esm)))
+        known[key] = dict(found[int(key, 16)], category=category(found[int(key, 16)]))
+
+    # Roads: lines drawn in plan.json ("roads": [[[x, y], ...]]), or else each road that reaches the
+    # rim of the circle carries on from there in slow bends.
+    lines = []
+    if os.path.exists(path("plan.json")):
+        lines = [np.array(line, float) for line in load("plan.json").get("roads", [])]
+    if not lines:
+        roads = [r for r in refs if known[r["base"]]["category"] == "road"
+                 and "sign" not in known[r["base"]]["model"].lower()]
+        ends = []
+        for r in sorted(roads, key=lambda r: -dist(r["pos"])):
+            if dist(r["pos"]) > radius - 1500 and all(math.dist(r["pos"][:2], e["pos"][:2]) > 5000 for e in ends):
+                ends.append(r)
+        for end in ends:
+            back = np.mean([r["pos"][:2] for r in roads if 800 < math.dist(r["pos"][:2], end["pos"][:2]) < 3500]
+                           or [[cx, cy]], axis=0)
+            heading = math.atan2(end["pos"][0] - back[0], end["pos"][1] - back[1])
+            points = [np.array(end["pos"][:2], float)]
+            for k in range(14):
+                turn = float(noise(np.float64(k * 1000), np.float64(len(lines) * 7000), 3000, a.seed + 4)) * .22
+                heading += turn
+                points.append(points[-1] + 1000 * np.array([math.sin(heading), math.cos(heading)]))
+            lines.append(np.array(points))
+    if lines:
+        add_known(ROAD)
+    laid = []
+    for line in lines:
+        lengths = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        # A little less than a piece apart, so bends do not open gaps.
+        along = np.arange(PIECE / 2, lengths[-1], PIECE - 48)
+        xs, ys = np.interp(along, lengths, line[:, 0]), np.interp(along, lengths, line[:, 1])
+        level = height(xs, ys)
+        level = np.convolve(np.pad(level, 2, "edge"), np.ones(5) / 5, "valid")
+        ahead = np.interp(along + PIECE / 2, lengths, line[:, 0]), np.interp(along + PIECE / 2, lengths, line[:, 1])
+        for k, (x, y, z) in enumerate(zip(xs, ys, level)):
+            heading = math.atan2(ahead[0][k] - x, ahead[1][k] - y)
+            rise = level[min(k + 1, len(level) - 1)] - level[max(k - 1, 0)]
+            run = max(1, min(k + 1, len(level) - 1) - max(k - 1, 0)) * (PIECE - 48)
+            laid.append((x, y, z, heading, math.atan(rise / run)))
+
+    def under_road(grid_heights, origin, step):
+        """Level the made up ground to the road, easing off to each side."""
+        cols = grid_heights.shape[0]
+        for x, y, z, *_ in laid:
+            i0, j0 = (max(0, int((v - 1600 - o) // step)) for v, o in ((x, origin[0]), (y, origin[1])))
+            i1, j1 = (min(cols, int((v + 1600 - o) // step) + 1) for v, o in ((x, origin[0]), (y, origin[1])))
+            if i1 <= i0 or j1 <= j0:
+                continue
+            gx, gy = np.meshgrid(origin[0] + step * np.arange(i0, i1), origin[1] + step * np.arange(j0, j1))
+            weight = 1 - smooth((np.hypot(gx - x, gy - y) - 700) / 900)
+            weight[np.hypot(gx - cx, gy - cy) < radius] = 0
+            part = grid_heights[j0:j1, i0:i1]
+            part += weight * (z - 24 - part)
+
+    under_road(new_near, near["origin"], near["step"])
+    under_road(new_far, far["origin"], far["step"])
+    for x, y, z, heading, pitch in laid:
+        # The piece is long along its x axis.
+        add(ROAD, x, y, z, [0.0, pitch, (heading - math.pi / 2) % (2 * math.pi)])
     road_spots = np.array([r["pos"][:2] for r in refs if known[r["base"]]["category"] == "road"] or [[0, 0]])
 
     # Filler: more of what already grows and lies here, clumped by noise.
-    esm_bases = None
     pools = {}
     for kind in ("rock", "tree", "wreck"):
         have = [r for r in refs if r["source"] == "original" and known[r["base"]]["category"] == kind]
         pools[kind] = have
     if len(pools["tree"]) < 20:
-        esm_bases = bases(Esm(a.esm))
         for form in DEAD_TREES:
-            known["%08X" % form] = dict(esm_bases[form], category=category(esm_bases[form]))
+            add_known("%08X" % form)
         pools["tree"] += [{"base": "%08X" % f, "scale": 1.0, "rot": [0, 0, 0]} for f in DEAD_TREES] * 7
 
     def size(r):
@@ -171,12 +217,12 @@ def main():
     scatter(pools["tree"], first + 7000, first + 18000, 1800, .5, smallest=500)
 
     terrain["far"] = far
-    new_near.astype("<i2").tofile(path("terrain_near.bin"))
-    new_far.astype("<i2").tofile(path("terrain_far.bin"))
+    np.round(new_near).astype("<i2").tofile(path("terrain_near.bin"))
+    np.round(new_far).astype("<i2").tofile(path("terrain_far.bin"))
     json.dump(terrain, open(path("terrain.json"), "w"), separators=(",", ":"))
     json.dump({"bases": known, "refs": refs}, open(path("objects.json"), "w"), separators=(",", ":"))
     made = sum(r["source"] == "generated" for r in refs)
-    print(len(refs), "refs,", made, "generated,", len(ends), "road ends")
+    print(len(refs), "refs,", made, "generated,", len(lines), "road lines")
 
 
 if __name__ == "__main__":

@@ -13,4 +13,6 @@ python -I plugin.py <Fallout4.esm> <site> <out> --template <a terrain .BTR from 
 
 - The plugin also points the site's interior exits at the new world, so it is for testing only.
 - Game data: `<site>` and `<out>` never go into the public repo.
+- Roads carry on from the rim in slow bends. To draw them yourself, give `plan.json` `"roads": [[[x, y], ...]]` before
+  running generate.py.
 - Not made yet: navmesh (nobody can path outdoors), precombines, map, weather region.
