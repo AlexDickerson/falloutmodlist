@@ -34,6 +34,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [animation-fit](plugins/animation-fit) | Test: a gun uses another gun's first person animations although its parts sit in other places | No, test only |
 | [reload-rounds](plugins/reload-rounds) | The Model 1895's partial reload shows as many rounds going in as are missing | Not yet, waits for a game test |
 | [site-markers](plugins/site-markers) | Marks places and objects in the game, with notes, and writes them to a file for editing | No, development only |
+| [area-cells](plugins/area-cells) | Test: loads every cell of the player's area and no others, in any shape | No, test only |
 | [worn-preview](plugins/worn-preview) | Test: armor shown on a copy of the player's body in the container preview | No, test only |
 
 ## Build
