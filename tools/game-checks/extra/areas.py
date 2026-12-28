@@ -260,7 +260,7 @@ def quincy(game, kit):
 
 
 def exits(game):
-    """Walks through each exit of Beacon Hill and says what went wrong. The map doesn't open during a fight, so whoever is near dies first."""
+    """Walks through each exit of Beacon Hill and says what went wrong. Whoever is near dies first, so that nothing stops the player on the way."""
     wrong = []
     for name, place in EXITS.items():
         stand(game, place)
@@ -427,6 +427,34 @@ def travel(game, kit):
     if wait_for(game, "travel map opened", since, 1):
         raise Wrong("Walking toward the gate opened the travel map.")
     return f"The edge opens the map and puts the player back at {back[0]:.0f} {back[1]:.0f}. Arrived at {spot[0]:.0f} {spot[1]:.0f}, walked to {end[0]:.0f} {end[1]:.0f} (the gate is at -15160 -30670), {arrived}, it is now {hour:.1f}."
+
+
+@check("areas-leave-fight", group="areas", controls=False)
+def leave_fight(game, kit):
+    """Out of Sanctuary with a raider after the player, and on to the next area."""
+    go(game, "SanctuaryExt")
+    stand(game, WAYS_OUT[0])
+    before = [a["id"] for a in game.actors()]
+    game.run(f"player.placeatme {game.form('Fallout4.esm', '0758AF')} 1", "!wait 2")
+    enemy = next((a["id"] for a in game.actors() if a["id"] not in before), None)
+    if not enemy:
+        raise CantTell("no raider appeared")
+    game.run(f"{enemy}.setav health 5000", f"{enemy}.startcombat player", "!wait 4")
+    if not any(a["combat"] for a in game.actors() if a["id"] == enemy):
+        raise CantTell("the raider doesn't fight")
+    since = length(game)
+    if short := walk_out(game):
+        raise Wrong(f"Walking over the edge in a fight didn't open the travel map: {short}.")
+    time.sleep(2)
+    key(game, ENTER)
+    arrived = wait_for(game, r"arrived in (.*)", since, 120)
+    if not arrived:
+        raise Wrong("The player didn't get away from the fight.")
+    if not said(game, "the player leaves a fight", since):
+        raise CantTell("the plugin saw no fight when the player left")
+    if "still in a fight" in arrived:
+        raise Wrong(f"The fight goes on after the journey: {arrived}")
+    return f"Left a fight and arrived in {arrived}."
 
 
 @check("areas-place", group="areas", controls=False, fault=no_door, last=True)

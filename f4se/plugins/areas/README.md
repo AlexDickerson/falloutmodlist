@@ -2,7 +2,7 @@
 
 Prototype: splits the Commonwealth into areas, with a travel map between them, as in the first Fallouts. Areas so far: Sanctuary with Vault 111, Concord, Lexington, Cambridge, Beacon Hill, Salem, Boston Airport, Quincy, and the blocks in front of the gate of Diamond City. Test only.
 
-- **Edges.** There is no wall. Walking over the outline puts the player back inside, facing in, and opens the travel map. During a fight it only puts them back. Someone who starts or teleports outside every area is left alone.
+- **Edges.** There is no wall. Walking over the outline puts the player back inside, facing in, and opens the travel map. That works during a fight too. Someone who starts or teleports outside every area is left alone.
 - **Exits.** An area with `exit` lines opens the travel map only there. Elsewhere the outline turns the player back. So far only Beacon Hill, the example for Boston's neighborhoods: three exits, and walls of junk with wrecks in the other gaps.
 - **Towers.** `scenery` names an enable parent in a plugin file, and what hangs on it is there only while the player is in the area. Beacon Hill has 24 towers at 385 to 960 meters that way, so the city seems to go on. They are the game's own distant models of its buildings, up to 2.7 times as large. `bLogFrames=1` logs frame times, to see what they cost.
 - **Haze.** Where `Areas.txt` says `haze`, so far only Sanctuary, a low rust-colored band along the outline fades in from 25 meters and is at full strength from 8. `src/Edge.cpp` hangs copies of our own model into the scene, so it needs no ESP and leaves nothing in the save. `tools/areas/edge_haze.py` makes the model and its texture. `bEdgeHaze=0` turns it off.

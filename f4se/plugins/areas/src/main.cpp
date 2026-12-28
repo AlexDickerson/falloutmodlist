@@ -217,6 +217,11 @@ namespace
 					continue;
 				}
 				Close(mapWhileLoading);
+				// Leaving is a way out of a fight. The map stands still in time, so nobody gets a free shot in.
+				if (player->IsInCombat()) {
+					REX::INFO("the player leaves a fight");
+					player->StopCombat();
+				}
 				journey = Journey{ &area, &entry, Outline::Hours(Here(*player), *place, mapScale, kmPerHour), Today() };
 				REX::INFO("travel to {}, {}: {:.1f} hours", area.name, entry.name, journey->hours);
 				if (area.cell) {
@@ -333,18 +338,8 @@ namespace
 		if (calendar && calendar->gameHour) {
 			calendar->gameHour->value += left;
 		}
-		REX::INFO("arrived in {}: {:.1f} hours had passed, {:.1f} added", journey->to->name, passed, left);
+		REX::INFO("arrived in {}: {:.1f} hours had passed, {:.1f} added{}", journey->to->name, passed, left, a_player.IsInCombat() ? ", still in a fight" : "");
 		journey.reset();
-	}
-
-	bool MayLeave(RE::PlayerCharacter& a_player)
-	{
-		if (a_player.IsInCombat()) {
-			REX::INFO("the player is in a fight, so the travel map stays closed");
-			Say("You can't leave an area during a fight.");
-			return false;
-		}
-		return true;
 	}
 
 	// The player walked over the edge. They go back to where they were, facing in, and choose from there.
@@ -363,7 +358,7 @@ namespace
 		}
 		if (!exit) {
 			Say("There's no way out here.");
-		} else if (MayLeave(a_player)) {
+		} else {
 			GameThread::AddTask("travel map", Open);
 		}
 	}
@@ -426,9 +421,7 @@ namespace
 			const auto player = RE::PlayerCharacter::GetSingleton();
 			if (stopAtEdge && current && current->cell && player && a_by == player && a_ref && a_ref->extraList && a_ref->extraList->GetByType<RE::ExtraTeleport>()) {
 				REX::INFO("the door {:08X} leads out of {}", a_ref->GetFormID(), current->name);
-				if (MayLeave(*player)) {
-					GameThread::AddTask("travel map", Open);
-				}
+				GameThread::AddTask("travel map", Open);
 				return true;
 			}
 			return original(a_door, a_ref, a_by, a_object, a_count);
