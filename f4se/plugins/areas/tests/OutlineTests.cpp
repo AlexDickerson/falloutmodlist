@@ -1,4 +1,5 @@
 #include "Outline.h"
+#include "Sections.h"
 
 #include <cstdio>
 #include <fstream>
@@ -77,6 +78,19 @@ int main()
 	Check(closed && closed->front().exits.size() == 1 && closed->front().scenery.size() == 1 && closed->front().scenery[0].form == 0x800 && closed->front().scenery[0].plugin == "Some Plugin.esp", "an exit and scenery");
 	Check(closed && closed->front().MayLeaveAt({ 560, 1050 }) && !closed->front().MayLeaveAt({ 1010, 500 }) && hazy && hazy->front().MayLeaveAt({ 1010, 500 }), "only through the exit, or anywhere without one");
 	Check(!From("area A\noutline 0 0 1 1 1 0\nentry 1 B\nexit 1 2\n") && !From("area A\noutline 0 0 1 1 1 0\nentry 1 B\nscenery 800\n"), "broken exits and scenery are refused");
+	const auto parts = From("area A\noutline 0 0 1 1 1 0\nentry 1 B\nsection 100 100 50 Yard\nsection 300 100 50 Tower\n");
+	Check(parts && parts->front().SectionAt({ 110, 100 }) == 0 && parts->front().SectionAt({ 300, 140 }) == 1 && parts->front().SectionAt({ 200, 100 }) == -1, "sections");
+	Check(!From("area A\noutline 0 0 1 1 1 0\nentry 1 B\nsection 100 100 50\n"), "a section without a name is refused");
+
+	using Sections::ToRefill;
+	using List = std::vector<bool>;
+	Check(ToRefill({ { 0, 0, -1, false }, { 1000, 0, -1, true } }, false) == List{ true, true }, "one lives, so both are back");
+	Check(ToRefill({ { 0, 0, -1, false }, { 1000, 0, -1, false } }, false) == List{ false, false }, "a cleared section stays clear");
+	Check(ToRefill({ { 0, 0, -1, false }, { 9000, 0, -1, true } }, false) == List{ false, false }, "others far away don't matter");
+	Check(ToRefill({ { 0, 0, -1, false }, { 9000, 0, -1, true } }, true) == List{ true, true }, "an interior is one section");
+	Check(ToRefill({ { 0, 0, -1, false }, { 3000, 0, -1, false }, { 6000, 0, -1, true } }, false) == List{ true, true, true }, "a chain of neighbors is one section");
+	Check(ToRefill({ { 0, 0, 0, false }, { 100, 0, 1, true } }, false) == List{ false, false } && ToRefill({ { 0, 0, 0, false }, { 9000, 0, 0, true } }, false) == List{ true, true }, "sections drawn by hand");
+	Check(ToRefill({ { 0, 0, -1, true, true }, { 100, 0, -1, true } }, false) == List{ true, true } && ToRefill({ { 0, 0, -1, true }, { 100, 0, -1, true } }, false) == List{ false, false }, "hurt ones start over, untouched ones are left alone");
 	std::printf(failures ? "%d failed\n" : "all passed\n", failures);
 	return failures != 0;
 }

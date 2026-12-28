@@ -69,6 +69,14 @@ namespace Outline
 		Point along;
 	};
 
+	// Enemies in this circle belong together, for what happens when the player flees.
+	struct Section
+	{
+		std::string name;
+		Point       at;
+		float       radius{ 0.0f };
+	};
+
 	// Part of the Commonwealth with an outline, or a place: one interior that only the travel map leads to.
 	struct Area
 	{
@@ -78,6 +86,7 @@ namespace Outline
 		std::vector<Gate>  gates;
 		std::vector<Exit>  exits;    // none: the player can leave anywhere
 		std::vector<Scenery> scenery;
+		std::vector<Section> sections;
 		float              hide{ -1.0f };  // distant buildings further than this from the outline are hidden, below 0 none
 		bool               haze{ false };  // a band of haze shows the outline from nearby
 		std::uint32_t      cell{ 0 };     // only a place has one
@@ -94,6 +103,13 @@ namespace Outline
 				}
 			}
 			return inside;
+		}
+
+		// -1 for none. In overlapping ones the first counts.
+		int SectionAt(Point a_at) const
+		{
+			const auto it = std::ranges::find_if(sections, [&](const Section& a_section) { return std::hypot(a_at.x - a_section.at.x, a_at.y - a_section.at.y) <= a_section.radius; });
+			return it != sections.end() ? static_cast<int>(it - sections.begin()) : -1;
 		}
 
 		// To the nearest edge, from either side.
@@ -223,6 +239,12 @@ namespace Outline
 				Exit exit;
 				good = parse(word(), exit.at.x) && parse(word(), exit.at.y) && parse(word(), exit.radius) && exit.radius > 0.0f;
 				areas.back().exits.push_back(exit);
+			} else if (key == "section") {
+				Section section;
+				good = parse(word(), section.at.x) && parse(word(), section.at.y) && parse(word(), section.radius) && section.radius > 0.0f;
+				section.name = text();
+				good = good && !section.name.empty();
+				areas.back().sections.push_back(section);
 			} else if (key == "scenery") {
 				Scenery scenery;
 				good = form(word(), scenery.form);

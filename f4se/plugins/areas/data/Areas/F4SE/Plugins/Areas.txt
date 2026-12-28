@@ -4,6 +4,7 @@
 # hide <distance>        distant buildings whose block has its middle further than this from the outline are hidden
 # exit <x> <y> <radius>  the only spots where the outline opens the travel map. Elsewhere the player is turned back
 # scenery <form> <plugin>  an enable parent: what hangs on it is there only while the player is in the area
+# section <x> <y> <radius> <name>  a checkpoint: enemies who start in this circle come back together after a retreat, or stay dead together
 # haze                   a low band of haze along the outline, seen from 25 meters and nearer
 # outline <x> <y> ...    the corners in order; more lines continue it. Walking over it opens the travel map
 # entry <form> <name>    a map marker of Fallout4.esm where the player can arrive

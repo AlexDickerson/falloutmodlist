@@ -109,6 +109,7 @@ MORE_GAPS = {"01": (18974, 3733, 560, 86), "02": (19239, 3606, 568, 66), "03": (
              "11": (12902, -9829, 686, 176), "12": (11136, -9148, 780, 222)}
 EXITS = {"main street": (18950, -470, 880, 90), "bridge to Cambridge": (8075, -2901, 620, 286),
          "river road": (10197, -7877, 730, 218)}
+FIGHT_CELL = "?"        # a small interior with a handful of raiders
 PARENT = "AreasCover.esp", "000800"      # the towers hang on it
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
 swap = {"steps": 3, "door": True, "god": None}
@@ -455,6 +456,43 @@ def leave_fight(game, kit):
     if "still in a fight" in arrived:
         raise Wrong(f"The fight goes on after the journey: {arrived}")
     return f"Left a fight and arrived in {arrived}."
+
+
+@check("areas-retreat", group="areas", controls=False)
+def retreat(game, kit):
+    """In an interior with enemies: kill two, search one, flee. Both are back, the searched one can't be searched again. Then
+    kill them all and flee: nobody is back."""
+    def inside():
+        since = length(game)
+        game.run(f"coc {FIGHT_CELL}", "!wait 12")
+        if not said(game, "", since) and game.state()["cell"] is None:
+            raise CantTell(f"no way into {FIGHT_CELL}")
+        return {a["id"]: a for a in game.actors() if a["hostile"]}
+
+    def flee():
+        since = length(game)
+        game.run("coc SanctuaryExt", "!wait 12")
+        line = wait_for(game, r"retreat from the interior (.*)", since, 20)
+        if not line:
+            raise Wrong("The plugin didn't notice that the player left the interior.")
+        return line
+
+    go(game, "SanctuaryExt")
+    first = inside()
+    if len(first) < 3:
+        raise CantTell(f"only {len(first)} enemies in {FIGHT_CELL}")
+    one, two, *_ = first
+    game.run(f"{one}.kill", f"{two}.kill", "!wait 4", f"{one}.removeallitems player", "!wait 2")
+    lines = [flee()]
+    second = inside()
+    if missing := [e for e in (one, two) if e not in second or second[e]["dead"]]:
+        raise Wrong(f"{len(missing)} of 2 dead enemies didn't come back: {lines[0]}")
+    game.run(*(f"{e}.kill" for e in second), "!wait 5")
+    lines.append(flee())
+    if alive := [e for e, a in inside().items() if not a["dead"]]:
+        raise Wrong(f"{len(alive)} enemies are back in a cleared place: {lines[1]}")
+    flee()
+    return "First " + lines[0] + ". Cleared: " + lines[1]
 
 
 @check("areas-place", group="areas", controls=False, fault=no_door, last=True)

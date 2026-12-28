@@ -2,6 +2,7 @@
 #include "Edge.h"
 #include "Json.h"
 #include "Outline.h"
+#include "Retreat.h"
 
 #include <GameThread.h>
 #include <Startup.h>
@@ -29,6 +30,7 @@ namespace
 	bool  stopAtEdge{ true };
 	bool  edgeHaze{ true };
 	bool  hideDistance{ true };
+	bool  resetFights{ true };
 	bool  keepTrees{ true };
 	bool  mapWhileLoading{ true };
 	bool  logFrames{ false };
@@ -221,6 +223,9 @@ namespace
 				if (player->IsInCombat()) {
 					REX::INFO("the player leaves a fight");
 					player->StopCombat();
+				}
+				if (resetFights && current && !current->cell) {
+					Retreat::LeaveArea(*current);
 				}
 				journey = Journey{ &area, &entry, Outline::Hours(Here(*player), *place, mapScale, kmPerHour), Today() };
 				REX::INFO("travel to {}, {}: {:.1f} hours", area.name, entry.name, journey->hours);
@@ -447,9 +452,16 @@ namespace
 			if (!inGame || !a_player || open) {
 				return;
 			}
+			const auto cell = a_player->GetParentCell();
+			const auto interior = cell && cell->IsInterior() ? cell->GetFormID() : 0;
+			if (cell && interior != inInterior) {
+				if (resetFights && inInterior) {
+					GameThread::AddTask("retreat", [left = inInterior]() { Retreat::LeaveCell(left); });
+				}
+				inInterior = interior;
+			}
 			const auto world = a_player->GetWorldSpace();
 			if (!world || world->GetFormID() != COMMONWEALTH) {
-				const auto cell = a_player->GetParentCell();
 				const auto it = std::ranges::find_if(areas, [&](const Outline::Area& a_area) { return cell && a_area.cell == cell->GetFormID(); });
 				const auto inside = it != areas.end() ? &*it : nullptr;
 				if (inside != current) {
@@ -514,6 +526,7 @@ namespace
 		}
 
 		static inline float                            waited{ 0.0f };
+		static inline std::uint32_t                    inInterior{ 0 };  // 0 outside
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
@@ -530,6 +543,7 @@ namespace
 		keepTrees = read("bKeepTrees", 1) != 0;
 		mapWhileLoading = read("bMapWhileLoading", 1) != 0;
 		logFrames = read("bLogFrames", 0) != 0;
+		resetFights = read("bResetFights", 1) != 0;
 		mapScale = static_cast<float>(std::clamp(read("iMapScale", 20), 1, 1000));
 		kmPerHour = static_cast<float>(std::clamp(read("iKmPerHour", 4), 1, 100));
 		REX::INFO("edges {}, haze along them {}, distant objects {}, distant trees {}, the map stands for a land {} times as large, {} km an hour", stopAtEdge ? "on" : "off", edgeHaze ? "on" : "off", hideDistance ? "hidden" : "shown", keepTrees ? "kept" : "hidden too", mapScale, kmPerHour);
@@ -575,6 +589,7 @@ namespace
 		if (!prisma) {
 			REX::INFO("PrismaUI is missing or older than this needs, so there is no travel map");
 		}
+		Retreat::Listen();
 		static MenuSink menuSink;
 		if (const auto ui = RE::UI::GetSingleton()) {
 			ui->RegisterSink(&menuSink);
@@ -606,6 +621,10 @@ namespace
 			journey.reset();
 			sceneryShown.clear();
 			PlayerUpdate::Forget();
+			PlayerUpdate::inInterior = 0;
+			if (resetFights) {
+				GameThread::AddTask("keep clear", Retreat::KeepClear);
+			}
 			inGame = true;
 			EnsureView();
 			break;
@@ -630,6 +649,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		return false;
 	}
 	Startup::Init(a_f4se);
+	Retreat::Start(F4SE::GetSerializationInterface());
 	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 	return true;
 }
