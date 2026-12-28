@@ -165,6 +165,15 @@
     },
     {
       "type": "switcher",
+      "text": "Fix reloads that don't fill the gun",
+      "help": "Some guns' reload animations end on the step that fills the gun, and it gets skipped. That step happens a moment earlier.",
+      "id": "bLateReload:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "Fix a crash from wet materials",
       "help": "Stops the game from damaging its memory when a material has wet reflections and no environment map. Leave it on.",
       "id": "bWetMaterialCrash:Fixes",

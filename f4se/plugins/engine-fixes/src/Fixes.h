@@ -20,6 +20,7 @@ namespace Fixes
 	bool ScopeZoom();
 	bool WetMaterialCrash();
 	bool GunView();
+	bool LateReloadComplete();
 
 	// When the game has loaded its plugins.
 	bool InteriorFog();

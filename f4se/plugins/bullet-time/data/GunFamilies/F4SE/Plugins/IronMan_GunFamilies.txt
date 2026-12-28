@@ -336,6 +336,7 @@ varmintshotgun.esp|000F9A|shotgun|Remington 1410
 cwhuntingshotgun.esp|000F12|shotgun|Remington 870
 dakpoliceshotgun.esp|000003|shotgun|Remington 870
 huntingshotgun.esp|000F99|shotgun|Remington 870
+remington870.esp|000015|shotgun|Remington 870
 policeweaponpack.esp|00000C|shotgun|Rioter Mk1
 streetsweeper.esp|0008A5|shotgun|Rose Lux
 dakriotshotgun.esp|000085|shotgun|Scoundrels Scattergun

@@ -40,6 +40,29 @@ namespace Log
 		return plain;
 	}
 
+	// Item sorting mods put tags into names, "[Scrap]{{{Lead, Wood}}} Battery", which their own interface turns into
+	// an icon and hides.
+	inline std::string Untagged(std::string_view a_text)
+	{
+		std::string text = Plain(a_text);
+		for (auto open = text.find("{{{"); open != std::string::npos; open = text.find("{{{")) {
+			const auto close = text.find("}}}", open + 3);
+			if (close == std::string::npos) {
+				break;
+			}
+			text.erase(open, close + 3 - open);
+		}
+		while (text.starts_with('[')) {
+			const auto end = text.find(']');
+			const auto name = end == std::string::npos ? end : text.find_first_not_of(' ', end + 1);
+			if (name == std::string::npos) {
+				break;  // the brackets are all there is
+			}
+			text.erase(0, name);
+		}
+		return Plain(text);  // no doubled or outer spaces where something was taken out
+	}
+
 	// Breaks at spaces; a word longer than a row is cut.
 	inline std::vector<std::string> Rows(std::string_view a_text)
 	{
@@ -75,7 +98,7 @@ namespace Log
 	public:
 		void Add(std::string_view a_text)
 		{
-			auto text = Plain(a_text);
+			auto text = Untagged(a_text);
 			if (text.empty()) {
 				return;
 			}

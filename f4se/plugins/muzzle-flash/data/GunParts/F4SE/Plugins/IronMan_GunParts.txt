@@ -1992,6 +1992,11 @@ muzzle|remington700.esp|000FB0|bare
 muzzle|remington700.esp|000FB2|bare
 muzzle|remington700.esp|000FB3|brake
 muzzle|remington700.esp|000FB7|supp
+muzzle|remington870.esp|0008CD|brake
+muzzle|remington870.esp|000B92|comp
+muzzle|remington870.esp|000B93|supp
+muzzle|remington870.esp|000B98|bare
+muzzle|remington870.esp|000B99|bare
 muzzle|revolvers of the wasteland.esp|00000D|comp
 muzzle|revolvers of the wasteland.esp|00001A|comp
 muzzle|revolvers of the wasteland.esp|00001C|supp
@@ -2664,6 +2669,7 @@ gun|pps43.esp|00095E|Munitions_Ammo762mmTokarev|13|31.1
 gun|ppsh-41.esp|000800|Munitions_Ammo762mmTokarev|34.5|31.1
 gun|reaper.esp|000FA6|Ammo44|13.9|16.1
 gun|remington700.esp|000F99|Ammo308Caliber|65|55.25
+gun|remington870.esp|000015|AmmoShotgunShell|43.9|49.05
 gun|revolvers of the wasteland.esp|000076|Ammo308Caliber|11|55.25
 gun|revolvers of the wasteland.esp|000117|Ammo45Caliber|19.4|17.9
 gun|revolvers of the wasteland.esp|00013A|Munitions_Ammo32Caliber|4.7|17.7
@@ -4990,6 +4996,9 @@ barrel|remington700.esp|000F99|remington700.esp|00005B|56.4
 barrel|remington700.esp|000F99|remington700.esp|0000AB|64.9
 barrel|remington700.esp|000F99|remington700.esp|000FA4|65
 barrel|remington700.esp|000F99|remington700.esp|000FB0|64.9
+barrel|remington870.esp|000015|remington870.esp|000036|43.9
+barrel|remington870.esp|000015|remington870.esp|000B94|43.9
+barrel|remington870.esp|000015|remington870.esp|000B95|43.9
 barrel|revolvers of the wasteland.esp|000076|revolvers of the wasteland.esp|000099|20
 barrel|revolvers of the wasteland.esp|000076|revolvers of the wasteland.esp|0000AE|11
 barrel|revolvers of the wasteland.esp|000076|revolvers of the wasteland.esp|0000BC|11

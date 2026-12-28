@@ -403,7 +403,7 @@ def magazines(game, kit):
 # ---------------------------------------------------------------- damage
 GHOUL, KNIGHT = "000B7E", "000B78"       # in the range, GearTest.esp
 SHOOTER = "Fallout4.esm", "0758AF"      # EncRaider02
-SHOTGUN, SHELLS = ("DakPoliceShotgun.esp", "000003"), ("Fallout4.esm", "01F673")
+SHOTGUN, SHELLS = ("Remington870.esp", "000015"), ("Fallout4.esm", "01F673")
 G3, BIG_AMMO = ("g3family.esp", "000F99"), ("Fallout4.esm", "01F66B")
 JUMPSUIT = "Fallout4.esm", "01EED7"      # clothes, no armor
 MEDIUM, HEAVY = ("IronManOutfits.esp", "000944"), ("IronManOutfits.esp", "000826")
