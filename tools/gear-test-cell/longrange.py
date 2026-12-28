@@ -28,6 +28,7 @@ FLOOR, CEILING, HALL_WALL = 0x024744, 0x067A2A, 0x067994
 LIGHT, MARKER, JERSEY, CRATE = 0x0517B0, 0x000034, 0x001E02, 0x0211F5
 STAY = 0x01CC29                     # stay at editor location, no combat
 CAPS = 0x00000F
+SANCTUARY_MARKER = 0x072A48         # the base game's map marker, so travel lands where the game would put you
 STOCK = [(CAPS, 1000),              # few caps, so that selling much tests the short-vendor question
          (0x01F276, 500), (0x01F66B, 500), (0x01F66A, 500), (0x01F279, 100), (0x01F278, 500), (0x01F673, 200),
          (0x023736, 20), (0x023742, 10), (0x004822, 2), (0x04F46A, 1), (0x07B9C6, 1), (0x0787D3, 1)]
@@ -110,6 +111,22 @@ def button_script():
         ]),
     ], [("::temp0", "Bool"), ("::temp1", "Actor"), ("::temp2", "ObjectReference"), ("::temp3", "Actor"),
         ("::temp4", "Int"), ("::temp5", "Form"), ("::nonevar", "None")])
+
+
+def travel_script():
+    """IronManTravelButton.psc, as instructions."""
+    none, flag, player, link = (Name(n) for n in ("::nonevar", "::temp0", "::temp1", "::temp2"))
+    who, CMP_EQ = Name("akActionRef"), 0x0F
+    return pex_file("IronManTravelButton", "ObjectReference", [
+        ("OnActivate", [("akActionRef", "ObjectReference")], [
+            (STATIC, [Name("game"), Name("GetPlayer"), player], []),
+            (CAST, [link, player], None),                # the game compares only the same types
+            (CMP_EQ, [flag, who, link], None), (JMPF, [flag, "end"], None),
+            (CALL, [Name("GetLinkedRef"), Name("self"), link], [None]),
+            (STATIC, [Name("game"), Name("FastTravel"), none], [link]),
+            "end",
+        ]),
+    ], [("::temp0", "Bool"), ("::temp1", "Actor"), ("::temp2", "ObjectReference"), ("::nonevar", "None")])
 
 
 def vmad(name):
@@ -214,10 +231,10 @@ def main():
 
     acti, temporary, persistent = b"", [], []
 
-    def push_button(label, x, y, link):
+    def push_button(label, x, y, link, script_name="IronManRangeButton"):
         nonlocal acti
         base = new()
-        data = field(b"EDID", zstring(f"GearTestRange_Button{base & 0xFFF:03X}")) + vmad("IronManRangeButton")
+        data = field(b"EDID", zstring(f"GearTestRange_Button{base & 0xFFF:03X}")) + vmad(script_name)
         data += field(b"OBND", button["OBND"]) + field(b"FULL", zstring(label))
         for k in ("MODL", "MODT", "PNAM", "FNAM"):
             data += field(k.encode(), button[k])
@@ -263,6 +280,8 @@ def main():
     temporary.append(push_button("Back to the gear range", 60, 300, back))
     to_range = push_button("Go to the long range and vendor", -36, -320, arrival)
 
+    to_sanctuary = push_button("Go to Sanctuary", 80, -320, SANCTUARY_MARKER, "IronManTravelButton")
+
     def cell_group(form, data, kept, loose):
         children = group(form, 6, (group(form, 8, b"".join(kept)) if kept else b"") + group(form, 9, b"".join(loose)))
         n = form & 0xFFFFFF
@@ -273,7 +292,7 @@ def main():
         ("XCLL", open_air(hall["XCLL"])), ("LTMP", hall["LTMP"]), ("XCLW", hall["XCLW"]), ("XCIM", hall["XCIM"])))
     cells = [cell_group(cell, own, persistent, temporary),
              cell_group(RANGE_ROOM, b"".join(field(k.encode(), v) for k, v in there),
-                        [placed(back, MARKER, -496, -424, flags=PERSISTENT)], [to_range])]
+                        [placed(back, MARKER, -496, -424, flags=PERSISTENT)], [to_range, to_sanctuary])]
     body = b""
     for block in sorted({c[0] for c in cells}):
         inner = b"".join(group(sub, 3, b"".join(c[2] for c in cells if c[:2] == (block, sub)))
@@ -303,7 +322,8 @@ def main():
     os.makedirs(os.path.join(a.out, "Scripts"), exist_ok=True)
     with open(os.path.join(a.out, NAME), "wb") as f:
         f.write(record(b"TES4", 0, head, 0x200) + blob)
-    for name, data in (("IronManRangeMeter", meter_script()), ("IronManRangeButton", button_script())):
+    for name, data in (("IronManRangeMeter", meter_script()), ("IronManRangeButton", button_script()),
+                       ("IronManTravelButton", travel_script())):
         with open(os.path.join(a.out, "Scripts", name + ".pex"), "wb") as f:
             f.write(data)
     check(os.path.join(a.out, NAME), lanes)

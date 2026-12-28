@@ -91,7 +91,9 @@ A button near the arrival point leads to a 250 m hall (also `coc IronManLongRang
 - **Markers:** a crate on the right wall every 25 m, two stacked every 100 m.
 - **Vendor:** the button next to them opens trading. They carry ammo, a little medicine, a few guns and armor, and only 1,000 caps. The button tops you up to have caps to spend.
 
-`python longrange.py --killhouse "<IronManKillhouse.esp>" --out ready` writes `GearTestRange.esp` and two scripts. It needs only `Fallout4.esm` in game, loads before `GearTest.esp`, and goes in the "Gear Test (dev only)" mod, whose `IronManRangeTarget.pex` the targets also use.
+A **Go to Sanctuary** button near the arrival point fast travels to the Sanctuary map marker.
+
+`python longrange.py --killhouse "<IronManKillhouse.esp>" --out ready` writes `GearTestRange.esp` and three scripts. It needs only `Fallout4.esm` in game, loads before `GearTest.esp`, and goes in the "Gear Test (dev only)" mod, whose `IronManRangeTarget.pex` the targets also use.
 
 ## Notes box
 
