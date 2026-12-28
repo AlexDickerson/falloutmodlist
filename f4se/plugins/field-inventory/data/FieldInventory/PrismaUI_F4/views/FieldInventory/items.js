@@ -79,7 +79,7 @@ window.Items = (function () {
     var parts = i.parts.map(part).join("");
     if (parts) h += '<div class="sub">Attachments</div><div class="parts">' + parts + "</div>";
     if (i.mod || i.author) h += '<div class="from">' + esc([i.mod, i.author && "by " + i.author].filter(Boolean).join(" ")) + "</div>";
-    return "<h2><span>" + esc(i.name) + '</span></h2><div class="in"><div class="art" data-id="item" data-model="' + i.row + '">' + picture(i) + "</div>" + h + "</div>";
+    return "<h2" + (i.name.length > 24 ? ' class="long"' : "") + "><span>" + esc(i.name) + '</span></h2><div class="in"><div class="art" data-id="item" data-model="' + i.row + '">' + picture(i) + "</div>" + h + "</div>";
   }
 
   return {

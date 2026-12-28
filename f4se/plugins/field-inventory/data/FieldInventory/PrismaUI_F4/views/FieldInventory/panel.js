@@ -22,8 +22,10 @@
   }
 
   function slot(label, i, vacant, cls) {
+    // An armor piece's slot is narrow, and its label already says which part of the body it is.
+    var held = !i ? "" : /^(chest|[lr] (arm|leg))$/i.test(label) ? i.name.replace(/\s+(chest piece|chest|left arm|right arm|left leg|right leg)$/i, "").replace(/\s+armor$/i, "") : i.name;
     return '<button class="slot ' + (cls || "") + (i ? "" : " vac") + (i && i.row === selected ? " sel" : "") + (i && i.equipped && i.kind === "Weapons" ? " held" : "") + '"' + (i ? ' data-row="' + i.row + '" data-model="' + i.row + '" data-id="' + label + '"' : "") + ">" +
-      (i ? picture(i) : vacant) + '<span class="t">' + label + "</span>" + (i ? '<span class="n">' + esc(i.name) + "</span>" : "") + "</button>";
+      (i ? picture(i) : vacant) + '<span class="t">' + label + "</span>" + (i ? '<span class="n' + (held.length > 14 ? " long" : "") + '">' + esc(held) + "</span>" : "") + "</button>";
   }
 
   function drawCard() {
