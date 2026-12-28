@@ -35,10 +35,30 @@ namespace Edge
 		float                      time{ 0.0f };
 		float                      waited{ 1.0f };
 
+		// Where the cell the player is in keeps things that move. TES::objRoot isn't it: that one holds the distant objects, and the game
+		// draws nothing else that hangs there.
 		RE::NiNode* Root()
 		{
-			const auto tes = RE::TES::GetSingleton();
-			return tes ? tes->objRoot : nullptr;
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			const auto cell = player ? player->GetParentCell() : nullptr;
+			return cell && cell->IsExterior() && cell->Get3D() ? cell->GetDynamicNode() : nullptr;
+		}
+
+		std::string_view Kind(const RE::NiObject& a_object)
+		{
+			const auto rtti = a_object.GetRTTI();
+			return rtti ? std::string_view{ rtti->GetName() } : std::string_view{};
+		}
+
+		// The nearest node above a_object, or itself, that the game fades with distance.
+		RE::BSFadeNode* FadeNodeOf(RE::NiAVObject* a_object)
+		{
+			for (; a_object; a_object = a_object->parent) {
+				if (Kind(*a_object) == "BSFadeNode") {
+					return static_cast<RE::BSFadeNode*>(a_object);
+				}
+			}
+			return nullptr;
 		}
 
 		// CommonLibF4 doesn't say whether the heights are counted from the cell's base, so it is worked out once from the player,
@@ -139,8 +159,7 @@ namespace Edge
 			for (auto& slot : slots) {
 				slot.object.reset(static_cast<RE::NiAVObject*>(source->Clone()));
 				const auto shape = slot.object ? FirstShape(*slot.object) : nullptr;
-				const auto rtti = shape && shape->properties[1] ? shape->properties[1]->GetRTTI() : nullptr;
-				if (!rtti || std::string_view{ rtti->GetName() } != "BSEffectShaderProperty") {
+				if (!shape || !shape->properties[1] || Kind(*shape->properties[1]) != "BSEffectShaderProperty") {
 					REX::WARN("{} isn't the model this needs, so the edges have no haze", MODEL);
 					return false;
 				}
@@ -155,11 +174,12 @@ namespace Edge
 					shader = copy.get();
 				}
 				// It still names the fade node of the model it was copied from. That one is never drawn, so it may count as faded out.
-				shader->fadeNode = slot.object->IsFadeNode();
+				shader->fadeNode = FadeNodeOf(shape);
 				shader->SetMaterial(shader->material, true);
 				slot.material = static_cast<RE::BSEffectShaderMaterial*>(shader->material);
 				slot.object->SetAppCulled(true);
 			}
+			REX::INFO("the haze is a {} with a {}, {} fade node", Kind(*slots[0].object), Kind(*FirstShape(*slots[0].object)), FadeNodeOf(FirstShape(*slots[0].object)) ? "with a" : "without a");
 			if (slots[0].material == slots[1].material) {
 				REX::WARN("the copies of the haze share one material, so they fade together");
 			}
@@ -176,7 +196,10 @@ namespace Edge
 							for (const auto& slot : slots) {
 								root->AttachChild(slot.object.get(), true);
 							}
-							REX::INFO("{} cards of haze are in the scene", slots.size());
+							static bool said = false;
+							if (!std::exchange(said, true)) {
+								REX::INFO("{} cards of haze are in the scene", slots.size());
+							}
 							ready = true;
 						}
 					} else {
@@ -253,7 +276,7 @@ namespace Edge
 			told = nearest->card;
 			--left;
 			const auto& object = *nearest->object;
-			const auto  fade = nearest->object->IsFadeNode();
+			const auto  fade = FadeNodeOf(FirstShape(*nearest->object));
 			REX::INFO("haze: player at {:.0f} {:.0f} {:.0f}, card {} {:.0f} away at {:.0f} {:.0f} {:.0f}, land {:.0f}, bound {:.0f} {:.0f} {:.0f} radius {:.0f}, strength {:.2f}, fade {:.2f} {:.2f} up to {:.0f}, flags {:X}, hangs under {}",
 				a_player.x, a_player.y, a_player.z, nearest->card, best, object.world.translate.x, object.world.translate.y, object.world.translate.z,
 				Ground(object.world.translate.x, object.world.translate.y, a_player.z), object.worldBound.center.x, object.worldBound.center.y, object.worldBound.center.z,
@@ -278,6 +301,7 @@ namespace Edge
 		if (waited >= 0.1f) {
 			waited = 0.0f;
 			const bool near = a_area.DistanceToEdge(player) < FAR_OFF;
+			// The game drops the cards with a cell it unloads, so they move along with the player from cell to cell.
 			if (ready && slots[0].object->parent != Root()) {
 				ready = false;
 			}

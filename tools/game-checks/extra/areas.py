@@ -161,11 +161,14 @@ def go(game, cell, area="Sanctuary"):
     if len(said(game, "travel map opened")) > len(said(game, "travel map closed")):
         key(game, ESCAPE)       # an earlier check stopped halfway
     since = length(game)
+    there = (said(game, r"the player is in (.*)") or [""])[-1].strip() == area     # then the plugin has nothing new to say
     if swap["god"] != game.claim:       # it's a switch, so a second time would turn it off again
         swap["god"] = game.claim
         game.run("tgm")
     game.run(f"coc {cell}")
-    if not wait_for(game, f"the player is in {area}", since, 90):
+    if there:
+        time.sleep(15)
+    elif not wait_for(game, f"the player is in {area}", since, 90):
         raise CantTell(f"the player didn't get to {cell}, or the plugin didn't notice")
     game.run("!wait 4", f"fw {game.form(*CLEAR)}", "set gamehour to 12", "!wait 2")
 
