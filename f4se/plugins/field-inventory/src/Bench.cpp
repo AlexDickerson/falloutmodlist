@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <set>
 
 // The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
@@ -124,6 +125,17 @@ namespace Bench
 		std::string              wantedSlot;  // the one the page shows the parts of
 		int                      wantedGun{ -1 };  // the one the page shows, by its number in the menu's list
 		std::uint32_t            gunsThen{ 0 };    // how long that list was
+
+		// What was just built on. Building sorts the game's list again, and its menu can stay at the number it had, which
+		// is then another item (seen in play). The numbers change, so this is found again by what it is.
+		struct Built
+		{
+			const RE::TESBoundObject*  object{ nullptr };
+			std::vector<std::uint32_t> parts;  // as they are once built
+			int                        frames{ 0 };
+		};
+		std::optional<Built> built;
+		constexpr int        BUILT_FRAMES{ 60 };
 		int                      gunTries{ 0 };    // how often it may still be chosen again
 		std::set<std::pair<RE::TESFormID, RE::TESFormID>> misfits;  // weapon mods that don't go together, the lower ID first
 
@@ -258,6 +270,20 @@ namespace Bench
 			}
 			out.stack = stack;
 			return stack ? out : Entry{};
+		}
+
+		// The attachments on something, in an order that doesn't depend on how they were put on.
+		std::vector<std::uint32_t> PartsOf(const RE::ExtraDataList* a_extra)
+		{
+			std::vector<std::uint32_t> out;
+			const auto*                extra = a_extra ? a_extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
+			for (const auto& data : extra ? extra->GetIndexData() : std::span<RE::BGSMod::ObjectIndexData>{}) {
+				if (!data.disabled) {
+					out.push_back(data.objectID);
+				}
+			}
+			std::ranges::sort(out);
+			return out;
 		}
 
 		// How much of its health something has left, from 0 to 1. Without a record of it, it is whole.
@@ -796,6 +822,7 @@ namespace Bench
 			previewing = false;
 			closing = 0;
 			surveyed.clear();
+			built.reset();
 			slotOrder.clear();
 			wantedSlot.clear();
 			wantedGun = -1;
@@ -832,7 +859,17 @@ namespace Bench
 			}
 			REX::INFO("bench: build {}", Text(mod, "text"));
 			previewing = false;
-			wantedGun = -1;  // building changes the list, and the menu stays at the gun by itself
+			wantedGun = -1;  // the numbers change with the list, see KeepBuilt
+			built.reset();
+			if (station == Station::kWeapon || station == Station::kArmor) {
+				const auto               player = RE::PlayerCharacter::GetSingleton();
+				const RE::BSAutoReadLock lock{ player->inventoryList->rwLock };
+				const auto               chosen = EntryAt(a_menu, a_menu.GetSelectedIndex());
+				const auto&              copy = a_menu.moddedInventoryItem;
+				if (chosen.item && copy.object == chosen.item->object && copy.stackData) {
+					built = Built{ chosen.item->object, PartsOf(copy.stackData->extra.get()), BUILT_FRAMES };
+				}
+			}
 			Call(a_menu, "ConfirmBuild");
 		}
 
@@ -889,6 +926,40 @@ namespace Bench
 			const auto list = Member(a_menu.menuObj, "InventoryListObject");
 			const auto entries = Member(list, "entryList");
 			return wantedGun >= 0 && entries.IsArray() && entries.GetArraySize() == gunsThen && Selected(list) != wantedGun;
+		}
+
+		// This looks every frame for a while after building.
+		void KeepBuilt()
+		{
+			const auto menu = Menu();
+			if (!open || !menu || !built || --built->frames <= 0) {
+				built.reset();
+				return;
+			}
+			if (menu->queueItemHighlight || menu->invInterface.entriesInvalid) {
+				return;
+			}
+			const auto list = Member(menu->menuObj, "InventoryListObject");
+			const auto selected = Selected(list);
+			int        found = -1;
+			{
+				const auto               player = RE::PlayerCharacter::GetSingleton();
+				const RE::BSAutoReadLock lock{ player->inventoryList->rwLock };
+				for (std::uint32_t i = 0; i < menu->invInterface.stackedEntries.size(); ++i) {
+					const auto entry = EntryAt(*menu, i);
+					if (entry.item && entry.item->object == built->object && PartsOf(entry.stack->extra.get()) == built->parts) {
+						found = static_cast<int>(i);
+						if (found == selected) {
+							break;  // of two alike, the one the menu is at
+						}
+					}
+				}
+			}
+			if (found >= 0 && found != selected) {
+				REX::INFO("bench: after building the menu is at item {}, chose the built one, {}", selected, found);
+				ToGun(*menu, found);
+				Send();
+			}
 		}
 
 		void KeepGun()
@@ -1040,6 +1111,9 @@ namespace Bench
 			}
 			if (what == "gun" || what == "slot" || what == "revert") {
 				previewing = false;
+			}
+			if (what == "gun") {
+				built.reset();  // another one is wanted now
 			}
 			// The parts and building go by the menu's choice. For another gun than the page shows, that would be wrong.
 			if (what != "gun" && GunMoved(*menu)) {
@@ -1217,6 +1291,9 @@ namespace Bench
 		}
 		if (listing) {
 			F4SE::GetTaskInterface()->AddTask(ListSlots);
+		}
+		if (built) {
+			F4SE::GetTaskInterface()->AddTask(KeepBuilt);
 		}
 		if (open && station == Station::kWeapon) {
 			F4SE::GetTaskInterface()->AddTask(WatchSlot);
