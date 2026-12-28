@@ -64,6 +64,7 @@ remington700.esp|000F99|Remington 700
 cwhuntingshotgun.esp|000F12|Remington 870
 dakpoliceshotgun.esp|000003|Remington 870
 huntingshotgun.esp|000F99|Remington 870
+remington870.esp|000015|Remington 870
 policeweaponpack.esp|00000C|Rioter Mk1
 dakrollingblock.esp|000005|Rolling Block Rifle
 streetsweeper.esp|0008A5|Rose Lux
