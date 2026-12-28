@@ -141,34 +141,47 @@ def main():
             lines.append(np.array(points))
     if lines:
         add_known(ROAD)
-    laid = []
+    laid, dense = [], []
     for line in lines:
         lengths = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
         # A little less than a piece apart, so bends do not open gaps.
         along = np.arange(PIECE / 2, lengths[-1], PIECE - 48)
         xs, ys = np.interp(along, lengths, line[:, 0]), np.interp(along, lengths, line[:, 1])
-        level = height(xs, ys)
-        level = np.convolve(np.pad(level, 2, "edge"), np.ones(5) / 5, "valid")
-        ahead = np.interp(along + PIECE / 2, lengths, line[:, 0]), np.interp(along + PIECE / 2, lengths, line[:, 1])
-        for k, (x, y, z) in enumerate(zip(xs, ys, level)):
-            heading = math.atan2(ahead[0][k] - x, ahead[1][k] - y)
-            rise = level[min(k + 1, len(level) - 1)] - level[max(k - 1, 0)]
-            run = max(1, min(k + 1, len(level) - 1) - max(k - 1, 0)) * (PIECE - 48)
-            laid.append((x, y, z, heading, math.atan(rise / run)))
+        # The road's own height, every 100 units: eased over two pieces where the ground is ours to
+        # shape, and the ground as it stands inside the circle.
+        fine = np.arange(0, lengths[-1], 100.0)
+        fx, fy = np.interp(fine, lengths, line[:, 0]), np.interp(fine, lengths, line[:, 1])
+        ground = height(fx, fy)
+        eased = np.convolve(np.pad(ground, 10, "edge"), np.ones(21) / 21, "valid")
+        keep = smooth((np.hypot(fx - cx, fy - cy) - radius) / KEEP)
+        level = (1 - keep) * ground + keep * eased
+        dense.append(np.stack([fx, fy, level], 1))
+        for d, x, y in zip(along, xs, ys):
+            heading = math.atan2(np.interp(d + 50, lengths, line[:, 0]) - x, np.interp(d + 50, lengths, line[:, 1]) - y)
+            back, z, front = np.interp([d - PIECE / 2, d, d + PIECE / 2], fine, level)
+            laid.append((x, y, z + 8, heading, math.atan((front - back) / PIECE)))
 
     def under_road(grid_heights, origin, step):
-        """Level the made up ground to the road, easing off to each side."""
-        cols = grid_heights.shape[0]
-        for x, y, z, *_ in laid:
+        """Level the made up ground just under the road, easing off to each side."""
+        if not dense:
+            return
+        points = np.concatenate(dense)
+        rows, cols = grid_heights.shape
+        nearest = np.full(grid_heights.shape, np.inf)
+        target = np.zeros(grid_heights.shape)
+        for x, y, z in points:
             i0, j0 = (max(0, int((v - 1600 - o) // step)) for v, o in ((x, origin[0]), (y, origin[1])))
-            i1, j1 = (min(cols, int((v + 1600 - o) // step) + 1) for v, o in ((x, origin[0]), (y, origin[1])))
-            if i1 <= i0 or j1 <= j0:
-                continue
-            gx, gy = np.meshgrid(origin[0] + step * np.arange(i0, i1), origin[1] + step * np.arange(j0, j1))
-            weight = 1 - smooth((np.hypot(gx - x, gy - y) - 700) / 900)
-            weight[np.hypot(gx - cx, gy - cy) < radius] = 0
-            part = grid_heights[j0:j1, i0:i1]
-            part += weight * (z - 24 - part)
+            i1, j1 = (max(0, int((v + 1600 - o) // step) + 1) for v, o in ((x, origin[0]), (y, origin[1])))
+            gx, gy = np.meshgrid(origin[0] + step * np.arange(i0, min(i1, cols)),
+                                 origin[1] + step * np.arange(j0, min(j1, rows)))
+            away = np.hypot(gx - x, gy - y)
+            closer = away < nearest[j0:j1, i0:i1]
+            nearest[j0:j1, i0:i1][closer] = away[closer]
+            target[j0:j1, i0:i1][closer] = z - 24
+        xs, ys = np.meshgrid(origin[0] + step * np.arange(cols), origin[1] + step * np.arange(rows))
+        weight = 1 - smooth((nearest - 600) / 900)
+        weight[np.hypot(xs - cx, ys - cy) < radius] = 0
+        grid_heights += weight * (target - grid_heights)
 
     under_road(new_near, near["origin"], near["step"])
     under_road(new_far, far["origin"], far["step"])

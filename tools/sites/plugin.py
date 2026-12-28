@@ -184,7 +184,8 @@ def main():
             parts.append((b"XTEL", struct.pack("<I", door_data[r["id"]]) + source[b"XTEL"][4:]))
             flags = PERSISTENT
         if source:
-            parts += [(k, source[k]) for k in KEPT if k in source]
+            # The shelter's door opens with a quest's key; without the lock it just opens.
+            parts += [(k, source[k]) for k in KEPT if k in source and not (k == b"XLOC" and r["id"] in door_data)]
         if abs(r["scale"] - 1) > .001:
             parts.append((b"XSCL", struct.pack("<f", r["scale"])))
         parts.append((b"DATA", struct.pack("<6f", *r["pos"], *r["rot"])))
@@ -212,9 +213,11 @@ def main():
         body = field(b"EDID", zstring(name)) if (cell_x, cell_y) == start else b""
         body += field(b"DATA", struct.pack("<H", 0)) + field(b"XCLC", struct.pack("<iiI", cell_x, cell_y, 0))
         body += field(b"LTMP", bytes(4)) + field(b"XCLW", bytes.fromhex("ffff7f7f"))
-        inside = math.hypot((cell_x + .5) * CELL - cx, (cell_y + .5) * CELL - cy) < radius + 5000
+        # The game's own ground textures wherever it has them, so the paint has no edge. A blank site
+        # starts from plain dirt inside its circle, or the old paths would show through the new layout.
+        plain = site.get("blank") and math.hypot((cell_x + .5) * CELL - cx, (cell_y + .5) * CELL - cy) < radius
         contents = record(b"LAND", new(), land_record(ground, cell_x, cell_y,
-                                                      lands.get((cell_x, cell_y)) if inside and not site.get("blank") else None, dirt))
+                                                      None if plain else lands.get((cell_x, cell_y)), dirt))
         contents += b"".join(in_cell.get((cell_x, cell_y), []))
         label = struct.pack("<I", form)
         block = blocks.setdefault((cell_y // 32, cell_x // 32), {})
