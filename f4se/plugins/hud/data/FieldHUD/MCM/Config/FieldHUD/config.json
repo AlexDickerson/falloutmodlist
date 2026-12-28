@@ -10,7 +10,7 @@
     {
       "type": "switcher",
       "text": "HUD comes from what you wear",
-      "help": "On: with nothing on your head there is only the dot, and goggles, headsets and night vision add their parts. Off: everything always shows.",
+      "help": "On: headsets add the compass, and night vision adds enemy health, stealth, ammo type and magazines. Off: everything always shows.",
       "id": "bByGear:Gear",
       "valueOptions": {
         "sourceType": "ModSettingBool"
