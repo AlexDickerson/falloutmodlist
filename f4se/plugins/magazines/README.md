@@ -23,7 +23,7 @@ The base game reloads by itself, when the last round is fired, when the trigger 
 
 ## Guns without magazines
 
-`F4SE/Plugins/Magazines_LooseGuns.txt` lists the tube shotguns, revolvers, lever actions, internal magazines and single shots. They reload from loose ammo as before, and so do guns that hold one round or load one at a time. The list goes by name and by what the real gun has, so a mod's animation can disagree with it. Guns that load shell by shell through Bullet Counted Reload must be on it, because that mod changes the gun's capacity during a reload.
+`F4SE/Plugins/Magazines_LooseGuns.txt` lists the tube shotguns, revolvers, lever actions, internal magazines and single shots. They reload from loose ammo as before, and so do guns that hold one round or load one at a time. The list goes by name and by what the real gun has, so a mod's animation can disagree with it. A fourth field on a line, such as `|10`, keeps the gun loose only while it holds at most that many rounds: the SKS loads stripper clips into its fixed 10-round magazine, and has magazines once a larger one is attached. Guns that load shell by shell through Bullet Counted Reload must be on it, because that mod changes the gun's capacity during a reload.
 
 ## Known limits
 

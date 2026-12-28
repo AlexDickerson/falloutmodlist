@@ -19,7 +19,7 @@ namespace
 	constexpr const char*      MENU_FILE{ ".\\Data\\MCM\\Settings\\Magazines.ini" };
 	constexpr Tracker::Rounds LARGE_MAGAZINE{ 40 };  // more than this counts as large
 
-	std::unordered_set<RE::TESFormID> looseGuns;  // filled once, before any save loads
+	std::unordered_map<RE::TESFormID, Tracker::Rounds> looseGuns;  // and up to what capacity; filled once, before any save loads
 	RigAPI::Magazines                 rigMagazines{ nullptr };  // the worn rig's count, null without Rig.dll
 
 	struct Settings
@@ -142,6 +142,12 @@ namespace
 		return std::nullopt;
 	}
 
+	bool IsLoose(RE::TESFormID a_weapon, Tracker::Rounds a_capacity)
+	{
+		const auto gun = looseGuns.find(a_weapon);
+		return gun != looseGuns.end() && (gun->second == 0 || a_capacity <= gun->second);
+	}
+
 	// A crank gun such as the laser musket. The reload key cranks it by rules of its own, so it is left to the game.
 	bool Cranked(const RE::BGSObjectInstance& a_gun)
 	{
@@ -169,7 +175,7 @@ namespace
 		gun.capacity = data.ammoCapacity;
 		gun.loaded = a_player.GetCurrentAmmoCount(GunIndex());
 		gun.carried = a_player.GetInventoryObjectCount(ammo);
-		if (gun.capacity > 1 && !data.flags.any(RE::WEAPON_FLAGS::kChargingReload) && !looseGuns.contains(gun.weapon)) {
+		if (gun.capacity > 1 && !data.flags.any(RE::WEAPON_FLAGS::kChargingReload) && !IsLoose(gun.weapon, gun.capacity)) {
 			const auto             fromRig = rigMagazines ? rigMagazines(gun.weapon, gun.capacity) : -1;
 			const std::scoped_lock lock{ mutex };
 			gun.spares = settings.magazines == 0 ? 0 :  // tracking is off
@@ -746,7 +752,7 @@ namespace
 			std::from_chars(line.data() + first + 1, line.data() + line.size(), formID, 16);
 			const auto gun = data ? data->LookupForm<RE::TESObjectWEAP>(formID, line.substr(0, first)) : nullptr;
 			if (gun) {
-				looseGuns.insert(gun->GetFormID());
+				looseGuns.insert_or_assign(gun->GetFormID(), Tracker::LooseUpTo(line));
 			} else {
 				++missing;
 			}
@@ -927,7 +933,8 @@ namespace
 // See include/LooseGunsAPI.h.
 extern "C" __declspec(dllexport) bool Magazines_IsLoose(std::uint32_t a_weapon)
 {
-	return looseGuns.contains(a_weapon);
+	const auto gun = looseGuns.find(a_weapon);
+	return gun != looseGuns.end() && gun->second == 0;  // one with a limit can have magazines
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
