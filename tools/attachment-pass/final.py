@@ -2,11 +2,14 @@ import os,sys
 if os.environ.get('PYTHONHASHSEED')!='0': os.environ['PYTHONHASHSEED']='0';os.execv(sys.executable,[sys.executable]+sys.argv)
 from build3 import *
 import csv,hashlib
+import os
+# EXAMPLES=plugin|id,... builds the one receiver for those guns only, to try a few before all of them
+EXAMPLES={(p.lower(),int(i,16)) for p,i in (x.split('|') for x in os.environ.get('EXAMPLES','').split(',') if x)}
 # guns-modes.tsv is the one table of each gun's fire modes
 for row in csv.reader((l for l in open('guns-modes.tsv',encoding='utf-8') if not l.startswith('#')),delimiter='\t'):
     if row[0]=='plugin': continue
     w=(row[0],int(row[1],16))
-    if w in MODE: MODE[w]=(set(row[4].split('/')),)+tuple(MODE[w][1:])
+    if w in MODE and (not EXAMPLES or w in EXAMPLES): MODE[w]=(set(row[4].split('/')),)+tuple(MODE[w][1:])
 OUTR={'WEAP':{},'OMOD':{},'MISC':{},'COBJ':{},'LVLI':{}}
 LOG=[]
 B93_DELAY=0.2   # seconds between shots; the 93R has 0.55 and the Auto-9 0.4, meant for a burst per pull. Most semi pistols have 0.2
@@ -212,6 +215,7 @@ def single(retire):
         src=new[k][0] if k in new else k
         if O[src]['ap'] not in slots and not (k in built and 'eceiver' in O[src]['apn']): continue
         if cat(src)!='receiver' or protected(src) or src in CRANK: continue
+        if EXAMPLES and not EXAMPLES&set(FW.get(src,())): continue
         s=(built.get(k) or fits[k]).most_common(1)[0][0];m=MODE_OF[s]
         base=src
         if aek and any(W[w]['full']=='AEK-973' for w in FW[src]): base=aek[0];pl=auto_from(base)
@@ -232,14 +236,15 @@ def single(retire):
     for k in SINGLE:
         for r_,_ in (C[k] if k not in new else []): OUTR['COBJ'][r_]=cobj(r_)
         if k not in new: retire.setdefault(k,'receiver')
-    for i in [i for s_,m,i in newrec]: OUTR['COBJ'].pop((NAME.lower(),i+2),None)
+    for i in [i for s_,m,i in newrec if (NAME.lower(),i) in SINGLE]: OUTR['COBJ'].pop((NAME.lower(),i+2),None)
     choice.difference_update(SINGLE)
-    choice.difference_update({('new',i) for s_,m,i in newrec})
+    choice.difference_update({('new',i) for s_,m,i in newrec if (NAME.lower(),i) in SINGLE})
 # Uniques whose one variant part stands where the receiver would
 VARIANT=('mod_MP7A2_Receiver_LW',)
 def variants():
     """A gun with a fire-mode table entry whose build has no receiver of ours, only a variant part: that part sets the modes."""
     for k in O:
+        if EXAMPLES and not EXAMPLES&set(FW.get(k,())): continue
         if k in SINGLE or not (O[k]['ed'] in VARIANT or O[k]['full']=='[Variant] NV4'): continue
         ws=[w for w in GUNS if fire_modes(w) and any(k in o['inc'] for o in W[w]['ob'])]
         if not ws: continue
@@ -260,7 +265,7 @@ def give():
     inbuild=Counter((w2,i) for w2 in GUNS for o in W[w2]['ob'] for i in set(o['inc']))
     for w in sorted(GUNS,key=str):
         s=fire_modes(w)
-        if not s or 'TestGun' in W[w]['ed']: continue
+        if not s or 'TestGun' in W[w]['ed'] or EXAMPLES and w not in EXAMPLES: continue
         base={'auto'} if W[w]['flags']&0x8000 else {'semi'}
         def parts(i): return [i]+[j for x in O[i]['inc'] for j in parts(x)] if i in O else [i]   # a random set of parts counts
         if set(s)==base or any(j in PMODE for o in W[w]['ob'] for i in o['inc'] for j in parts(i)): continue
