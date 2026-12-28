@@ -1,5 +1,5 @@
 target("EngineFixes", function()
-    set_version("0.6.0")
+    set_version("0.8.1")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "EngineFixes",
@@ -16,7 +16,15 @@ end)
 target("EngineFixesTests", function()
     set_kind("binary")
     set_default(false)
-    add_files("tests/*.cpp")
+    add_files("tests/ReloadTimeTests.cpp")
+    add_includedirs("src")
+    add_tests("default")
+end)
+
+target("EngineFixesAimTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/AimSpeedTests.cpp")
     add_includedirs("src")
     add_tests("default")
 end)
