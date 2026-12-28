@@ -117,6 +117,7 @@ namespace Bench
 		{
 			std::uint16_t point{ 0xFFFF };
 			std::string   spare;
+			bool          hidden{ false };  // a receiver or fire mode with nothing to choose
 		};
 		std::map<std::string, Slot> gunSlots;  // by the slot's name
 		std::string                 surveyed;  // the gun and slot names that they belong to
@@ -531,13 +532,34 @@ namespace Bench
 			return found != names.end() && Select(a_menu, "ModSlotListObject", static_cast<int>(found - names.begin()));
 		}
 
+		// Every gun has one receiver with all its fire modes, so a row for it offers nothing.
+		bool IsReceiver(std::uint16_t a_point)
+		{
+			const auto keyword = RE::BGSKeyword::GetTypedKeywordByIndex(RE::KeywordType::kAttachPoint, a_point);
+			const auto text = keyword ? keyword->formEditorID.c_str() : nullptr;
+			std::string id{ text ? text : "" };
+			std::ranges::transform(id, id.begin(), [](unsigned char a_char) { return static_cast<char>(std::tolower(a_char)); });
+			for (const auto word : { "receiver", "firemode", "selector", "fireselect", "firingmode", "firerate" }) {
+				if (id.contains(word)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		bool HiddenSlot(const std::string& a_name)
+		{
+			const auto slot = station == Station::kWeapon ? gunSlots.find(a_name) : gunSlots.end();
+			return slot != gunSlots.end() && slot->second.hidden;
+		}
+
 		// Keeps the page's order: slots that stay keep their place, new ones go to the end.
 		void OrderSlots(const RE::ExamineMenu& a_menu)
 		{
 			const auto names = SlotNames(a_menu);
-			std::erase_if(slotOrder, [&](const std::string& a_name) { return !std::ranges::contains(names, a_name); });
+			std::erase_if(slotOrder, [&](const std::string& a_name) { return !std::ranges::contains(names, a_name) || HiddenSlot(a_name); });
 			for (const auto& name : names) {
-				if (!std::ranges::contains(slotOrder, name)) {
+				if (!std::ranges::contains(slotOrder, name) && !HiddenSlot(name)) {
 					slotOrder.push_back(name);
 				}
 			}
@@ -567,14 +589,19 @@ namespace Bench
 				if (!ToSlot(a_menu, name)) {
 					continue;
 				}
-				Slot slot;
-				for (std::uint32_t j = 0; j < a_menu.modChoiceArray.size() && slot.spare.empty(); ++j) {
+				Slot        slot;
+				std::size_t choices = 0;
+				for (std::uint32_t j = 0; j < a_menu.modChoiceArray.size(); ++j) {
 					if (const auto mod = a_menu.modChoiceArray[j].mod) {
-						slot.point = mod->attachPoint.keywordIndex;
-						const auto file = static_cast<RE::TESModel*>(mod)->GetModel();
-						slot.spare = file ? file : "";
+						++choices;
+						if (slot.spare.empty()) {
+							slot.point = mod->attachPoint.keywordIndex;
+							const auto file = static_cast<RE::TESModel*>(mod)->GetModel();
+							slot.spare = file ? file : "";
+						}
 					}
 				}
+				slot.hidden = choices == 1 && IsReceiver(slot.point);
 				gunSlots.emplace(name, std::move(slot));
 			}
 			ToSlot(a_menu, chosen);
@@ -997,6 +1024,14 @@ namespace Bench
 				FillMods(*menu);
 				if (station == Station::kWeapon) {
 					wantedSlot = ChosenSlot(*menu);  // before the list is sorted again
+					if (HiddenSlot(wantedSlot)) {
+						const auto names = SlotNames(*menu);
+						const auto shown = std::ranges::find_if(names, [](const std::string& a_name) { return !HiddenSlot(a_name); });
+						if (shown != names.end()) {
+							wantedSlot = *shown;
+							ToSlot(*menu, wantedSlot);
+						}
+					}
 				}
 			}
 			Send();
