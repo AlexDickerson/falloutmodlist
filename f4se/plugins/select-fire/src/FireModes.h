@@ -19,6 +19,7 @@ namespace FireModes
 		kSemiAuto,
 		kBurst,
 		kFullAuto,
+		kFastAuto,  // the second, faster full auto of a gun that has two
 	};
 
 	// What the selector shows for the gun in hand.
@@ -28,6 +29,7 @@ namespace FireModes
 		bool burst{ false };
 		bool fullAuto{ true };
 		int  rounds{ Burst::DEFAULT_ROUNDS };  // in a burst
+		bool twoSpeeds{ false };                // full auto comes in a slow and a fast one
 
 		bool operator==(const Selector&) const = default;
 	};
@@ -41,6 +43,8 @@ namespace FireModes
 		case Mode::kBurst:
 			return a_now.fullAuto ? Mode::kFullAuto : Mode::kSemiAuto;
 		case Mode::kFullAuto:
+			return a_now.twoSpeeds ? Mode::kFastAuto : Mode::kSemiAuto;
+		case Mode::kFastAuto:
 			return Mode::kSemiAuto;
 		default:
 			return a_now.mode;
@@ -193,8 +197,22 @@ namespace FireModes
 		return mark;
 	}
 
+	// Two chevrons left of a row of bullets that starts at a_left, for the fast one of two full autos.
+	inline void AddFastSign(Shapes::Shape& a_mark, double a_left, double a_top, double a_scale)
+	{
+		const double width = 4.4 * a_scale;
+		const double thick = 2.6 * a_scale;
+		const double middle = a_top + 5.5 * a_scale;
+		const double bottom = a_top + 11.0 * a_scale;
+		for (int i = 1; i <= 2; ++i) {
+			const double x = a_left - (width + thick + 1.2) * i;
+			a_mark.contours.push_back({ { x, a_top }, { x + thick, a_top }, { x + thick + width, middle }, { x + thick, bottom }, { x, bottom }, { x + width, middle }, { x, a_top } });
+		}
+	}
+
 	// The lever points up at one bullet for semi-auto, or down at five for full auto. Full auto looks the same on
 	// every gun. A burst has its own mark, in the middle if the gun has full auto as well, or else at the bottom.
+	// Of two full autos the slow one is in the middle and the fast one, with chevrons, at the bottom.
 	inline std::vector<Shapes::Shape> Draw(const Selector& a_selector)
 	{
 		constexpr double SWING{ 38.0 * std::numbers::pi / 180.0 };
@@ -207,7 +225,7 @@ namespace FireModes
 		double angle = LEFT - SWING;
 		if (mode == Mode::kSemiAuto) {
 			angle = LEFT + SWING;
-		} else if (mode == Mode::kBurst && a_selector.fullAuto) {
+		} else if ((mode == Mode::kBurst && a_selector.fullAuto) || (mode == Mode::kFullAuto && a_selector.twoSpeeds)) {
 			angle = LEFT;
 		}
 
@@ -221,7 +239,14 @@ namespace FireModes
 			if (a_selector.burst) {
 				shapes.push_back(BurstMark(a_selector.rounds, 16.2, SMALL, mode == Mode::kBurst));
 			}
-			shapes.push_back(Mark(5, 28.0, SMALL, false, mode == Mode::kFullAuto));
+			if (a_selector.twoSpeeds) {
+				shapes.push_back(Mark(5, 17.0, SMALL, false, mode == Mode::kFullAuto));
+				shapes.push_back(Mark(5, 28.0, SMALL, false, mode == Mode::kFastAuto));
+				const double left = RIGHT_EDGE - (4.4 + 6.2 * 4) * SMALL;
+				AddFastSign(shapes.back(), left, 28.0, SMALL);
+			} else {
+				shapes.push_back(Mark(5, 28.0, SMALL, false, mode == Mode::kFullAuto));
+			}
 		}
 		return shapes;
 	}

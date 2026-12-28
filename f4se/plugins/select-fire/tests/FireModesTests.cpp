@@ -97,6 +97,17 @@ namespace
 		Check(FireModes::Next({ Mode::kSemiAuto }) == Mode::kFullAuto && FireModes::Next({ Mode::kFullAuto }) == Mode::kSemiAuto, "two modes");
 		Check(FireModes::Next({ Mode::kSemiAuto, true }) == Mode::kBurst && FireModes::Next({ Mode::kBurst, true }) == Mode::kFullAuto, "burst comes between them");
 		Check(FireModes::Next({ Mode::kBurst, true, false }) == Mode::kSemiAuto, "no full auto to go to");
+
+		const auto two = [](Mode a_mode) { return FireModes::Selector{ a_mode, false, true, 3, true }; };
+		Check(FireModes::Next(two(Mode::kSemiAuto)) == Mode::kFullAuto && FireModes::Next(two(Mode::kFullAuto)) == Mode::kFastAuto &&
+				  FireModes::Next(two(Mode::kFastAuto)) == Mode::kSemiAuto,
+			"semi, slow, fast");
+		for (const auto mode : { Mode::kSemiAuto, Mode::kFullAuto, Mode::kFastAuto }) {
+			const auto shapes = FireModes::Draw(two(mode));
+			Check(shapes.size() == 4, "a lever and three marks");
+			Check(std::ranges::count_if(shapes, [](const auto& a_shape) { return a_shape.alpha == 1.0; }) == 2, "the lever and one mark are lit");
+			Check(shapes.size() == 4 && shapes[2].contours.size() == 5 && shapes[3].contours.size() == 7, "only the fast one has chevrons");
+		}
 	}
 
 	void TestRates()
@@ -115,6 +126,7 @@ namespace
 		Check(speeds.Apply(&gun, 5.0f, 1.0f) == 1.25f, "and put back");
 		Check(speeds.Apply(&gun, 1.25f, 4.0f) == 5.0f, "raised again");
 		Check(speeds.Apply(&gun, 1.5f, 4.0f) == 6.0f, "a gun that was built anew starts from its new speed");
+		Check(speeds.Apply(&gun, 6.0f, 1.31f) == 1.5f * 1.31f, "from one factor to another, both from its own speed");
 	}
 
 	// Plays a gun that fires every a_interval seconds for as long as the game thinks the trigger is down.
