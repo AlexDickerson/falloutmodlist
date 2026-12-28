@@ -19,6 +19,7 @@ namespace FireModes
 		kSemiAuto,
 		kBurst,
 		kFullAuto,
+		kFastAuto,  // the second, faster full auto of a gun that has two
 	};
 
 	// What the selector shows for the gun in hand.
@@ -28,6 +29,8 @@ namespace FireModes
 		bool burst{ false };
 		bool fullAuto{ true };
 		int  rounds{ Burst::DEFAULT_ROUNDS };  // in a burst
+		bool twoSpeeds{ false };                // full auto comes in a slow and a fast one
+		bool semi{ true };                       // false for a gun with nothing but its two full autos
 
 		bool operator==(const Selector&) const = default;
 	};
@@ -41,7 +44,9 @@ namespace FireModes
 		case Mode::kBurst:
 			return a_now.fullAuto ? Mode::kFullAuto : Mode::kSemiAuto;
 		case Mode::kFullAuto:
-			return Mode::kSemiAuto;
+			return a_now.twoSpeeds ? Mode::kFastAuto : Mode::kSemiAuto;
+		case Mode::kFastAuto:
+			return a_now.semi ? Mode::kSemiAuto : Mode::kFullAuto;
 		default:
 			return a_now.mode;
 		}
@@ -193,8 +198,23 @@ namespace FireModes
 		return mark;
 	}
 
+	// Two chevrons left of a row of bullets that starts at a_left, for the fast one of two full autos.
+	inline void AddFastSign(Shapes::Shape& a_mark, double a_left, double a_top, double a_scale)
+	{
+		const double width = 4.4 * a_scale;
+		const double thick = 2.6 * a_scale;
+		const double middle = a_top + 5.5 * a_scale;
+		const double bottom = a_top + 11.0 * a_scale;
+		for (int i = 1; i <= 2; ++i) {
+			const double x = a_left - (width + thick + 1.2) * i;
+			a_mark.contours.push_back({ { x, a_top }, { x + thick, a_top }, { x + thick + width, middle }, { x + thick, bottom }, { x, bottom }, { x + width, middle }, { x, a_top } });
+		}
+	}
+
 	// The lever points up at one bullet for semi-auto, or down at five for full auto. Full auto looks the same on
 	// every gun. A burst has its own mark, in the middle if the gun has full auto as well, or else at the bottom.
+	// Of two full autos the slow one is in the middle and the fast one, with chevrons, at the bottom. Without
+	// semi-auto there are just those two, the slow one on top.
 	inline std::vector<Shapes::Shape> Draw(const Selector& a_selector)
 	{
 		constexpr double SWING{ 38.0 * std::numbers::pi / 180.0 };
@@ -207,8 +227,20 @@ namespace FireModes
 		double angle = LEFT - SWING;
 		if (mode == Mode::kSemiAuto) {
 			angle = LEFT + SWING;
-		} else if (mode == Mode::kBurst && a_selector.fullAuto) {
+		} else if ((mode == Mode::kBurst && a_selector.fullAuto) || (mode == Mode::kFullAuto && a_selector.twoSpeeds)) {
 			angle = LEFT;
+		}
+
+		constexpr double SMALL{ 0.68 };
+		const auto       addTwoSpeeds = [&](std::vector<Shapes::Shape>& a_shapes, double a_slowTop, double a_fastTop) {
+			a_shapes.push_back(Mark(5, a_slowTop, SMALL, false, mode == Mode::kFullAuto));
+			a_shapes.push_back(Mark(5, a_fastTop, SMALL, false, mode == Mode::kFastAuto));
+			AddFastSign(a_shapes.back(), RIGHT_EDGE - (4.4 + 6.2 * 4) * SMALL, a_fastTop, SMALL);
+		};
+		if (a_selector.twoSpeeds && !a_selector.semi) {
+			std::vector<Shapes::Shape> two{ Lever(mode == Mode::kFullAuto ? LEFT + SWING : LEFT - SWING) };
+			addTwoSpeeds(two, 11.0, 24.0);
+			return two;
 		}
 
 		std::vector<Shapes::Shape> shapes{ Lever(angle) };
@@ -216,12 +248,15 @@ namespace FireModes
 			shapes.push_back(Mark(1, 7.0, 1.0, false, mode == Mode::kSemiAuto));
 			shapes.push_back(BurstMark(a_selector.rounds, 22.0, 1.0, mode == Mode::kBurst));
 		} else {
-			constexpr double SMALL{ 0.68 };
 			shapes.push_back(Mark(1, 6.5, SMALL, false, mode == Mode::kSemiAuto));
 			if (a_selector.burst) {
 				shapes.push_back(BurstMark(a_selector.rounds, 16.2, SMALL, mode == Mode::kBurst));
 			}
-			shapes.push_back(Mark(5, 28.0, SMALL, false, mode == Mode::kFullAuto));
+			if (a_selector.twoSpeeds) {
+				addTwoSpeeds(shapes, 17.0, 28.0);
+			} else {
+				shapes.push_back(Mark(5, 28.0, SMALL, false, mode == Mode::kFullAuto));
+			}
 		}
 		return shapes;
 	}

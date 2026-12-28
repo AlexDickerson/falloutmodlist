@@ -7,6 +7,7 @@ python3 rebuild.py --root "<Stream Work>" --with "<a newer IronManSights.esp>"  
 Writes nothing unless every check passes. Takes one to three minutes and 1.5 GB of memory, so it needs no heavy slot."""
 import argparse
 import hashlib
+import json
 import os
 import shutil
 import struct
@@ -45,6 +46,19 @@ def slim(source, target):
             at += size
 
 
+def masters(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+        data = f.read(struct.unpack_from("<I", head, 4)[0])
+    out, at = [], 0
+    while at < len(data):
+        size = struct.unpack_from("<H", data, at + 4)[0]
+        if data[at:at + 4] == b"MAST":
+            out.append(data[at + 6:at + 5 + size].decode("cp1252").lower())
+        at += 6 + size
+    return out
+
+
 def md5(path):
     return hashlib.md5(Path(path).read_bytes()).hexdigest()
 
@@ -53,6 +67,8 @@ def main():
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("--root", type=Path, required=True)
     ask.add_argument("--with", dest="newer", type=Path, action="append", default=[], help="a plugin to use in place of the snapshot's, or a new one, which then loads after IronManSharedAK.esp")
+    ask.add_argument("--without", type=Path, help="removal-mods.json of the duplicate gun cut: its \"whole\" mods are left out")
+    ask.add_argument("--drop", action="append", default=[], help="a plugin that the cut switches off rather than rebuilds (repeat)")
     a = ask.parse_args()
     live, folder = a.root / "_live-plugins", a.root / "Attachment Names"
     plugins = {p.name.lower(): p for p in live.iterdir() if p.suffix.lower() in (".esp", ".esm", ".esl")}
@@ -63,6 +79,14 @@ def main():
         plugins[p.name.lower()] = p
     for name in (ME, GUNS, TESTGUNS):             # never copy from our own last builds
         plugins.pop(name.lower(), None)
+    gone = {n.lower() for n in json.loads(a.without.read_text(encoding="utf-8"))["whole"]} if a.without else set()
+    gone |= {n.lower() for n in a.drop}
+    for name in gone:
+        plugins.pop(name, None)
+    ours = (ME.lower(), GUNS.lower(), TESTGUNS.lower())
+    needs = {p.name: sorted(gone & set(masters(p))) for n, p in plugins.items() if n not in ours} if gone else {}
+    if stale := {n: m for n, m in needs.items() if m}:
+        sys.exit("These still need a removed mod. Rebuild each and pass it with --with:\n" + "\n".join(f"  {n}: {', '.join(m)}" for n, m in sorted(stale.items())))
     later = [p for p in (plugins.pop(n.lower(), None) for n in LATER) if p]     # sources for gun names only
     with tempfile.TemporaryDirectory(prefix="attachment-names-") as work:
         work = Path(work)
@@ -73,7 +97,7 @@ def main():
         for name in ("plugins.txt", "loadorder.txt"):
             # without our own plugin, which may be installed already
             lines = (live / name).read_text(encoding="utf-8-sig").splitlines()
-            lines = [x for x in lines if x.lstrip("*").strip().lower() not in (ME.lower(), GUNS.lower(), TESTGUNS.lower())]
+            lines = [x for x in lines if x.lstrip("*").strip().lower() not in {ME.lower(), GUNS.lower(), TESTGUNS.lower()} | gone]
             last = [x.lstrip("*").strip().lower() for x in lines].index(OURS[-1].lower()) + 1
             star = "*" if name == "plugins.txt" else ""
             lines[last:last] = [star + x for x in added]

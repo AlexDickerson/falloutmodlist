@@ -10,5 +10,6 @@ Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per
 - Energy and other resistances are one number for the whole suit, whatever is attached.
 - Options are changed at an armor workbench. The lightest size, paints, styles and extras are free. A medium or heavy part comes only from another suit: put a lighter one in its place there, and it becomes a loose part that fits any suit of the family.
 - The plugin overrides the game's list of workbench slots (`do_ModMenuSlotKeywordList`) to put the slots in order. Rebuild it after a mod that changes that list.
+- In the game a suit is called "Modular …", so that it can't be taken for a fixed outfit, which has no options at the workbench.
 - `ids.json` ties IDs to names. Keep it, and don't rename what is in use.
 - The numbers of the keywords are the same as in `f4se/shared/SuitParts.h`.

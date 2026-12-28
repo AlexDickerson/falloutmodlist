@@ -83,6 +83,10 @@ namespace
 		Check(outfit.worn && outfit.female && outfit.parts.size() == 1 && outfit.views.empty(), "read an outfit");
 		Check(refused("") && refused("a.esp") && refused("a.esp 0") && refused("a.esp 1 |") && refused("a.esp 1 | model=b.nif"), "refuse bad items");
 		Check(refused("a.esp 1 | views=inside") && refused("a.esp 1 | as=../x") && refused("a.esp 1 | width=9999") && refused("a.esp 1 | scale=nan"), "refuse bad options");
+
+		const auto [gifts, wrong] = Order::ParseGifts("My Mod.esp 22A x3 | xyz.esp 1");
+		Check(wrong.empty() && gifts.size() == 2 && gifts[0].form == Order::Form{ "My Mod.esp", 0x22A } && gifts[0].count == 3 && gifts[1].form.plugin == "xyz.esp" && gifts[1].count == 1, "read gifts and their counts");
+		Check(!Order::ParseGifts("").second.empty() && !Order::ParseGifts("a.esp 1 x0").second.empty() && !Order::ParseGifts("a.esp 1 |").second.empty() && !Order::ParseGifts("a.esp x2").second.empty(), "refuse bad gifts");
 	}
 
 	// The game compiles these only when a picture is asked for, so a mistake would show late.

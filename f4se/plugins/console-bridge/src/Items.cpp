@@ -731,4 +731,59 @@ namespace Items
 		}
 		return { out, why };
 	}
+
+	std::pair<std::string, std::string> Give(const std::vector<Order::Gift>& a_gifts)
+	{
+		std::vector<std::string> added, failed;
+		std::size_t              next = 0;
+		std::uint32_t            made = 0;  // of the current gun or armor, which go one at a time
+		std::string              why;
+		while (next < a_gifts.size() && why.empty()) {
+			// A few at a time, so that no frame gets long.
+			auto error = Console::OnMainThread([&]() {
+				const auto player = RE::PlayerCharacter::GetSingleton();
+				if (!player || !player->GetParentCell()) {
+					why = "there is no game loaded";
+					return;
+				}
+				const auto end = Clock::now() + std::chrono::milliseconds(4);
+				do {
+					const auto& gift = a_gifts[next];
+					auto* const form = Find(gift.form);
+					auto*       object = form ? form->As<RE::TESBoundObject>() : nullptr;
+					// A part is carried as its loose item.
+					if (auto* const mod = form ? form->As<Mod>() : nullptr) {
+						object = mod->GetLooseMod();
+					}
+					const auto type = object ? object->GetFormType() : RE::ENUM_FORM_ID::kNONE;
+					const bool built = type == RE::ENUM_FORM_ID::kWEAP || type == RE::ENUM_FORM_ID::kARMO;
+					if (!built && type != RE::ENUM_FORM_ID::kAMMO && type != RE::ENUM_FORM_ID::kMISC && type != RE::ENUM_FORM_ID::kALCH && type != RE::ENUM_FORM_ID::kBOOK &&
+						type != RE::ENUM_FORM_ID::kKEYM && type != RE::ENUM_FORM_ID::kNOTE) {
+						const auto reason = !form ? "not in this game" : form->As<Mod>() ? "a part with no loose item" : "not something to carry";
+						failed.push_back(std::format(R"({{"item":{},"why":"{}"}})", Mailbox::JsonString(Written(gift.form)), reason));
+						++next;
+						continue;
+					}
+					RE::BSTSmartPointer<RE::ExtraDataList> extra;
+					if (built) {  // with the parts it comes with, as from the console
+						extra.reset(new RE::ExtraDataList());
+						RE::BGSMod::Template::Items::CreateInstanceDataForObjectAndExtra(*object, *extra, nullptr, true);
+					}
+					player->AddObjectToContainer(object, extra, built ? 1 : static_cast<std::int32_t>(gift.count), nullptr, RE::ITEM_REMOVE_REASON::kNone);
+					if (built && ++made < gift.count) {
+						continue;
+					}
+					made = 0;
+					added.push_back(std::format(R"({{"item":{},"name":{},"count":{}}})", Mailbox::JsonString(Written(gift.form)), Text(RE::TESFullName::GetFullName(*object).data()), gift.count));
+					++next;
+				} while (next < a_gifts.size() && Clock::now() < end);
+			});
+			if (!error.empty()) {
+				why = std::move(error);
+			}
+		}
+		const auto same = [](const std::string& a_json) { return a_json; };
+		// What went in before a fault stays, so it is listed either way.
+		return { std::format(R"({{"added":{},"failed":{}}})", List(added, same), List(failed, same)), why };
+	}
 }

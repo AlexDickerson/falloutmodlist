@@ -95,6 +95,41 @@ namespace Order
 		return form;
 	}
 
+	// "mwiim4.esp 000001 x3": what !give puts into the player's inventory.
+	struct Gift
+	{
+		Form          form;
+		std::uint32_t count{ 1 };
+	};
+
+	inline std::pair<std::vector<Gift>, std::string> ParseGifts(std::string_view a_text)
+	{
+		std::vector<Gift> out;
+		while (true) {
+			const auto bar = a_text.find('|');
+			const auto field = Trim(a_text.substr(0, bar));
+			auto       name = field;
+			Gift       gift;
+			// The count is the last word, if it starts with x. A form number never does.
+			if (const auto space = field.rfind(' '); space != field.npos && field.substr(space + 1).starts_with('x')) {
+				if (!Number(field.substr(space + 2), gift.count, 1u, 100000u)) {
+					return { {}, "\"" + std::string(field) + "\": the count must be from x1 to x100000" };
+				}
+				name = Trim(field.substr(0, space));
+			}
+			const auto form = ParseForm(name);
+			if (!form) {
+				return { {}, "\"" + std::string(field) + "\": each entry is a plugin, a form number and maybe a count, such as mwiim4.esp 000001 x2" };
+			}
+			gift.form = *form;
+			out.push_back(std::move(gift));
+			if (bar == a_text.npos) {
+				return { std::move(out), {} };
+			}
+			a_text.remove_prefix(bar + 1);
+		}
+	}
+
 	// The request, or why it can't be used.
 	inline std::pair<Request, std::string> Parse(std::string_view a_text)
 	{

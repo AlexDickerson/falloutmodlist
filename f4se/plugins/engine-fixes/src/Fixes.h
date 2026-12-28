@@ -18,8 +18,11 @@ namespace Fixes
 	bool CompanionCarryWeight();
 	bool PipboyMusic();
 	bool ScopeZoom();
+	bool ZoomSensitivity();
 	bool WetMaterialCrash();
 	bool GunView();
+	bool LateReloadComplete();
+	bool EarlyReloadEnd();
 
 	// When the game has loaded its plugins.
 	bool InteriorFog();
@@ -27,6 +30,7 @@ namespace Fixes
 	bool GreetingDistance();
 	bool PipboyMusicStations();
 	bool StationsOnAir();
+	bool ZoomSensitivityScopes();
 
 	// After a saved game has loaded.
 	void LeavePipboyMusic();

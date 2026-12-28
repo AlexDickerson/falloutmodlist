@@ -1,5 +1,5 @@
 target("EngineFixes", function()
-    set_version("0.5.0")
+    set_version("0.8.1")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "EngineFixes",
@@ -10,4 +10,21 @@ target("EngineFixes", function()
     set_values("commonlib.plugin.install", false)
     add_files("src/*.cpp")
     set_pcxxheader("src/pch.h")
+end)
+
+-- Which reload event moves has no game dependency, so it is tested without the game.
+target("EngineFixesTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/ReloadTimeTests.cpp")
+    add_includedirs("src")
+    add_tests("default")
+end)
+
+target("EngineFixesAimTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/AimSpeedTests.cpp")
+    add_includedirs("src")
+    add_tests("default")
 end)

@@ -1,0 +1,889 @@
+{
+ "socket": "IM_Handguard",
+ "handguard_points": [
+  "P-ModRailLeft",
+  "P-ModRailRight",
+  "P-ModRailUpper",
+  "P-ModRailLower",
+  "P-FrontSight",
+  "P-IM_FgV",
+  "P-IM_FgA",
+  "P-IM_DevR"
+ ],
+ "cuts": [
+  {
+   "name": "standard",
+   "kind": "barrel",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/warfightersworkshop/mwiim4/barrel.nif",
+    "sha256": "5b99dfdbfcb6da36733cb2dd19db9062f88a2ef8a6dc218819223d97d2573f1d"
+   },
+   "shapes": [
+    {
+     "name": "Mike_Handguard_SEModelMesh.004",
+     "triangles": 15385,
+     "handguard": [
+      [
+       3,
+       5
+      ],
+      [
+       32,
+       211
+      ],
+      [
+       1219,
+       4222
+      ],
+      [
+       4395,
+       9111
+      ],
+      [
+       9474,
+       10886
+      ],
+      [
+       11071,
+       13097
+      ],
+      [
+       13258,
+       15228
+      ],
+      [
+       15277,
+       15384
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_standard.nif",
+    "barrel": "meshes/IronManHandguards/mwiim4_barrel_standard.nif"
+   }
+  },
+  {
+   "name": "shroud",
+   "kind": "barrel",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/warfightersworkshop/mwiim4/barrels/barhvy.nif",
+    "sha256": "51a280f04adbcfb46c4c6d39b67418c6c9da03036765779136bca262afcadcc2"
+   },
+   "shapes": [
+    {
+     "name": "Barhvy_SEModelMesh",
+     "triangles": 11424,
+     "handguard": [
+      [
+       5,
+       15
+      ],
+      [
+       43,
+       428
+      ],
+      [
+       635,
+       1714
+      ],
+      [
+       2910,
+       5713
+      ],
+      [
+       6123,
+       6918
+      ],
+      [
+       7758,
+       8271
+      ],
+      [
+       9212,
+       9414
+      ],
+      [
+       9457,
+       9588
+      ],
+      [
+       9637,
+       10484
+      ],
+      [
+       10516,
+       11201
+      ],
+      [
+       11282,
+       11359
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_shroud.nif",
+    "barrel": "meshes/IronManHandguards/mwiim4_barrel_shroud.nif"
+   }
+  },
+  {
+   "name": "short",
+   "kind": "barrel",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/warfightersworkshop/mwiim4/barrels/barshort.nif",
+    "sha256": "3183990e0927ee3b870bd7b72eed5c8cc5b295b775487ebae97c441b4ee15bda"
+   },
+   "shapes": [
+    {
+     "name": "Barshort_SEModelMesh.022",
+     "triangles": 14003,
+     "handguard": [
+      [
+       8,
+       168
+      ],
+      [
+       171,
+       196
+      ],
+      [
+       261,
+       3698
+      ],
+      [
+       4276,
+       4279
+      ],
+      [
+       4344,
+       6285
+      ],
+      [
+       6815,
+       6818
+      ],
+      [
+       6835,
+       8125
+      ],
+      [
+       8260,
+       8441
+      ],
+      [
+       8897,
+       9561
+      ],
+      [
+       9576,
+       9634
+      ],
+      [
+       9685,
+       10995
+      ],
+      [
+       11206,
+       13197
+      ],
+      [
+       13272,
+       13343
+      ],
+      [
+       13418,
+       13559
+      ],
+      [
+       13793,
+       14002
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_short.nif",
+    "barrel": "meshes/IronManHandguards/mwiim4_barrel_short.nif"
+   }
+  },
+  {
+   "name": "trench",
+   "kind": "barrel",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/warfightersworkshop/mwiim4/barrels/barlight.nif",
+    "sha256": "ef63da1c3ecdfed113e80fcf6586931b666db4bbf7451c4f821e8a223a8c52bd"
+   },
+   "shapes": [
+    {
+     "name": "Barlight_SEModelMesh.006",
+     "triangles": 18370,
+     "handguard": [
+      [
+       4,
+       22
+      ],
+      [
+       24,
+       96
+      ],
+      [
+       107,
+       284
+      ],
+      [
+       432,
+       642
+      ],
+      [
+       739,
+       2391
+      ],
+      [
+       2424,
+       5493
+      ],
+      [
+       5504,
+       5703
+      ],
+      [
+       5993,
+       6796
+      ],
+      [
+       6927,
+       13086
+      ],
+      [
+       13107,
+       13474
+      ],
+      [
+       13518,
+       13823
+      ],
+      [
+       13910,
+       13939
+      ],
+      [
+       14106,
+       14133
+      ],
+      [
+       14152,
+       15091
+      ],
+      [
+       15168,
+       15543
+      ],
+      [
+       15656,
+       16117
+      ],
+      [
+       16965,
+       17126
+      ],
+      [
+       17165,
+       17174
+      ],
+      [
+       17506,
+       17587
+      ],
+      [
+       17658,
+       17969
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_trench.nif",
+    "barrel": "meshes/IronManHandguards/mwiim4_barrel_trench.nif"
+   }
+  },
+  {
+   "name": "long",
+   "kind": "barrel",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/warfightersworkshop/mwiim4/barrels/barlong.nif",
+    "sha256": "6ec8c0a1dfa87fb88860cf7279fb7aef0d01dcd4d19e39b749343464529e9291"
+   },
+   "shapes": [
+    {
+     "name": "Barlong_SEModelMesh.010",
+     "triangles": 20642,
+     "handguard": [
+      [
+       0,
+       2
+      ],
+      [
+       7,
+       1429
+      ],
+      [
+       1434,
+       2209
+      ],
+      [
+       2301,
+       11081
+      ],
+      [
+       11632,
+       16101
+      ],
+      [
+       16297,
+       17633
+      ],
+      [
+       17858,
+       18966
+      ],
+      [
+       19207,
+       19348
+      ],
+      [
+       19607,
+       19741
+      ],
+      [
+       19888,
+       19943
+      ],
+      [
+       20050,
+       20641
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_long.nif",
+    "barrel": "meshes/IronManHandguards/mwiim4_barrel_long.nif"
+   }
+  },
+  {
+   "name": "hightower",
+   "kind": "barrel",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/warfightersworkshop/mwiim4/barrels/m16barrel.nif",
+    "sha256": "65665e798f1bdd4b2af681ae2924e11caa8c6db5e8b03daaefdf428c9d99e830"
+   },
+   "shapes": [
+    {
+     "name": "att_vm_p01_ar_mike16_barrel_v0_LOD0_SEModelMesh.068_SEModelMesh.068",
+     "triangles": 5096,
+     "handguard": [
+      [
+       0,
+       5095
+      ]
+     ]
+    },
+    {
+     "name": "att_vm_p01_ar_mike16_barrel_v0_LOD0_SEModelMesh.069_SEModelMesh.069",
+     "triangles": 1940,
+     "handguard": [
+      [
+       0,
+       1939
+      ]
+     ]
+    },
+    {
+     "name": "att_vm_p01_ar_mike16_barrel_v0_LOD0_SEModelMesh.070_SEModelMesh.070",
+     "triangles": 15593,
+     "handguard": [
+      [
+       0,
+       552
+      ],
+      [
+       637,
+       676
+      ],
+      [
+       685,
+       5281
+      ],
+      [
+       5366,
+       5485
+      ],
+      [
+       5494,
+       13488
+      ],
+      [
+       13521,
+       15592
+      ]
+     ]
+    },
+    {
+     "name": "att_vm_p01_ar_mike16_barrel_v0_LOD0_SEModelMesh.071_SEModelMesh.071",
+     "triangles": 3158,
+     "handguard": []
+    },
+    {
+     "name": "att_vm_p01_ar_mike16_barrel_v0_LOD0_SEModelMesh.077_SEModelMesh.077",
+     "triangles": 1456,
+     "handguard": [
+      [
+       0,
+       1455
+      ]
+     ]
+    },
+    {
+     "name": "att_vm_p01_ar_mike16_barrel_v0_LOD0_SEModelMesh.074_SEModelMesh.074",
+     "triangles": 8059,
+     "handguard": [
+      [
+       0,
+       156
+      ],
+      [
+       365,
+       1208
+      ],
+      [
+       1365,
+       1370
+      ],
+      [
+       1421,
+       1500
+      ],
+      [
+       1605,
+       2045
+      ],
+      [
+       2134,
+       2615
+      ],
+      [
+       2626,
+       2757
+      ],
+      [
+       2810,
+       2893
+      ],
+      [
+       2916,
+       2920
+      ],
+      [
+       2943,
+       3240
+      ],
+      [
+       3313,
+       3342
+      ],
+      [
+       3391,
+       3396
+      ],
+      [
+       3469,
+       4060
+      ],
+      [
+       4113,
+       6251
+      ],
+      [
+       6268,
+       6313
+      ],
+      [
+       6330,
+       7182
+      ],
+      [
+       7235,
+       7240
+      ],
+      [
+       7257,
+       7262
+      ],
+      [
+       7279,
+       8058
+      ]
+     ]
+    },
+    {
+     "name": "att_vm_p01_ar_mike16_barrel_v0_LOD0_SEModelMesh.075_SEModelMesh.075",
+     "triangles": 3297,
+     "handguard": [
+      [
+       0,
+       17
+      ],
+      [
+       70,
+       2499
+      ],
+      [
+       2720,
+       2916
+      ],
+      [
+       2927,
+       3118
+      ]
+     ]
+    },
+    {
+     "name": "att_vm_p01_ar_mike16_barrel_v0_LOD0_SEModelMesh.076_SEModelMesh.076",
+     "triangles": 928,
+     "handguard": [
+      [
+       0,
+       927
+      ]
+     ]
+    },
+    {
+     "name": "att_vm_p01_ar_mike16_barrel_v0_LOD0_SEModelMesh.071_SEModelMesh.071",
+     "triangles": 1988,
+     "handguard": []
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_hightower.nif",
+    "barrel": "meshes/IronManHandguards/mwiim4_barrel_hightower.nif"
+   }
+  },
+  {
+   "name": "th4",
+   "kind": "barrel",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/warfightersworkshop/mwiim4/barrels/barmidhvy.nif",
+    "sha256": "7f5984271aa8b4cd4e255305b1bf3fdebbdca707c14cdc03635cefa25754a3d9"
+   },
+   "shapes": [
+    {
+     "name": "BarmidhvyLeftrail_SEModelMesh.015",
+     "triangles": 1162,
+     "handguard": [
+      [
+       0,
+       1161
+      ]
+     ]
+    },
+    {
+     "name": "BarmidhvyRight_SEModelMesh.016",
+     "triangles": 1162,
+     "handguard": [
+      [
+       0,
+       1161
+      ]
+     ]
+    },
+    {
+     "name": "BarmidhvySling_SEModelMesh.020",
+     "triangles": 3052,
+     "handguard": [
+      [
+       0,
+       3051
+      ]
+     ]
+    },
+    {
+     "name": "BarmidhvyTop_SEModelMesh.021",
+     "triangles": 702,
+     "handguard": [
+      [
+       0,
+       701
+      ]
+     ]
+    },
+    {
+     "name": "Barmidhvy_SEModelMesh.014",
+     "triangles": 14182,
+     "handguard": [
+      [
+       1,
+       11
+      ],
+      [
+       76,
+       275
+      ],
+      [
+       588,
+       3060
+      ],
+      [
+       3492,
+       7288
+      ],
+      [
+       7454,
+       8769
+      ],
+      [
+       9021,
+       11968
+      ],
+      [
+       12091,
+       13707
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_th4.nif",
+    "barrel": "meshes/IronManHandguards/mwiim4_barrel_th4.nif"
+   }
+  },
+  {
+   "name": "torque",
+   "kind": "barrel",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/warfightersworkshop/mwiim4/barrels/barhvyshort.nif",
+    "sha256": "ae97ac8148611016114aaf2a56f96175f7ffc00cff07ccb974709f9d4d2bbe73"
+   },
+   "shapes": [
+    {
+     "name": "BarhvyShort_SEModelMesh.003",
+     "triangles": 10992,
+     "handguard": [
+      [
+       5,
+       15
+      ],
+      [
+       44,
+       429
+      ],
+      [
+       644,
+       1723
+      ],
+      [
+       2618,
+       5421
+      ],
+      [
+       6165,
+       6960
+      ],
+      [
+       7815,
+       8328
+      ],
+      [
+       8732,
+       8934
+      ],
+      [
+       9025,
+       9156
+      ],
+      [
+       9205,
+       10052
+      ],
+      [
+       10084,
+       10769
+      ],
+      [
+       10850,
+       10927
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_torque.nif",
+    "barrel": "meshes/IronManHandguards/mwiim4_barrel_torque.nif"
+   }
+  },
+  {
+   "name": "ftac",
+   "kind": "barrel",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/warfightersworkshop/mwiim4/barrels/barrelftac.nif",
+    "sha256": "4c8f1ce4b41ce4727da2d1a2868b6ba312966a73c7ce24cda81492aabb17bf63"
+   },
+   "shapes": [
+    {
+     "name": "Barrel_SEModelMesh.010",
+     "triangles": 15276,
+     "handguard": [
+      [
+       2,
+       19
+      ],
+      [
+       60,
+       3217
+      ],
+      [
+       3644,
+       7769
+      ],
+      [
+       7818,
+       8954
+      ],
+      [
+       9147,
+       13594
+      ],
+      [
+       13955,
+       15059
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_ftac.nif",
+    "barrel": "meshes/IronManHandguards/mwiim4_barrel_ftac.nif"
+   }
+  },
+  {
+   "name": "bull",
+   "kind": "barrel",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/warfightersworkshop/mwiim4/barrels/barbull.nif",
+    "sha256": "820e5dae8cfcb613adefd470f83cd216017d1c6ff0f9c689fe681ec8383c0258"
+   },
+   "shapes": [
+    {
+     "name": "BarBull_SEModelMesh.007",
+     "triangles": 1750,
+     "handguard": []
+    },
+    {
+     "name": "BarBullHandguard_SEModelMesh.006",
+     "triangles": 15011,
+     "handguard": [
+      [
+       0,
+       15010
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_bull.nif",
+    "barrel": "meshes/IronManHandguards/mwiim4_barrel_bull.nif"
+   }
+  },
+  {
+   "name": "ddm4",
+   "kind": "guard",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/ironman/shared/guards/mwiim4/mk18_mk18_barrel_long_blockii.nif",
+    "sha256": "7971e25baedd3b256855a7eacd2771dd31a69577615dc2410791c9e254fd666f"
+   },
+   "shapes": [
+    {
+     "name": "HandGuard:0",
+     "triangles": 14143,
+     "handguard": [
+      [
+       0,
+       13080
+      ],
+      [
+       13569,
+       13598
+      ],
+      [
+       13601,
+       14142
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_ddm4.nif"
+   }
+  },
+  {
+   "name": "mlok15",
+   "kind": "guard",
+   "source": {
+    "mod": "Iron Man - Shared Parts",
+    "file": "meshes/ironman/shared/guards/mwiim4/mk18_mk18_barrel_long.nif",
+    "sha256": "537ff349ad46f58468bf9dd49e06fe97088595aa1bf5159eeab5832f9adb8ff5"
+   },
+   "shapes": [
+    {
+     "name": "HandGuard:0",
+     "triangles": 12265,
+     "handguard": [
+      [
+       0,
+       12264
+      ]
+     ]
+    },
+    {
+     "name": "Barrel:0",
+     "triangles": 482,
+     "handguard": []
+    },
+    {
+     "name": "CoversLeft:0",
+     "triangles": 2292,
+     "handguard": [
+      [
+       0,
+       2291
+      ]
+     ]
+    },
+    {
+     "name": "CoversRight:0",
+     "triangles": 2292,
+     "handguard": [
+      [
+       0,
+       2291
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "handguard": "meshes/IronManHandguards/mwiim4_handguard_mlok15.nif"
+   }
+  }
+ ]
+}
