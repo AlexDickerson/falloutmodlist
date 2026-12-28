@@ -1,6 +1,6 @@
 # Encounter site markup
 
-A page where Alex marks up a cut location (top view, 3D view, standing view) before it is built.
+A page where Alex marks up a cut location (a plain top-down map) before it is built.
 
 - `standin.py`: land-only site folder, for before a location has been cut.
 - `pack.py`: site folder (see FORMAT.md in the project files) plus `plan.json` to the page's `data.json`.

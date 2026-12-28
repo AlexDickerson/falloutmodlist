@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Encounter site markup</title>
-<meta name="claude:search" content="A map of a game location for planning a combat encounter. Draw high ground, cover, approaches, enemies, events and notes on a top view, then stand on the ground in a 3D view to scout it.">
+<meta name="claude:search" content="A map of a game location for planning a combat encounter. Draw high ground, cover, approaches, enemies, events and notes on a top-down map.">
 <style>
 :root{--bg:#14171a;--panel:#1d2226;--line:#333b42;--text:#e4e7e9;--dim:#98a2aa;--on:#d8a648}
 *{box-sizing:border-box}
@@ -18,7 +18,6 @@ button i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-righ
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 #view{position:relative;min-width:0;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-canvas[hidden]{display:none}
 #read{position:absolute;left:8px;bottom:8px;background:#000a;padding:4px 8px;border-radius:4px;pointer-events:none;font-size:12px}
 #hint{position:absolute;left:8px;top:8px;background:#000a;padding:4px 8px;border-radius:4px;pointer-events:none;font-size:12px;max-width:80%}
 aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:8px}
@@ -34,19 +33,16 @@ aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;pa
 <div id="app">
 <header>
 <h1 id="name">Loading…</h1>
-<span id="tools"></span><span class="sep"></span>
-<button id="b3d">3D view</button>
-<button id="bstand">Stand here…</button>
+<span id="tools"></span>
 <button id="bplan" class="on" hidden>Mockup</button>
 <span id="save" class="dim"></span>
 </header>
 <div id="view">
-<canvas id="map"></canvas><canvas id="gl" hidden></canvas>
+<canvas id="map"></canvas>
 <div id="hint"></div><div id="read"></div>
 </div>
-<aside><div id="status" class="dim"></div><div id="list"></div></aside>
+<aside><p class="dim" style="margin-top:0">Lighter ground is higher, one shade per 4 m. Black is structures, dark grey is large rock, pale is road, rust is wrecks. Trees and small objects are left out.</p><div id="status" class="dim"></div><div id="list"></div></aside>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -69,11 +65,14 @@ const HINTS = {
   event:"Click where it happens, then say what and when on the right.",
   note:"Click a spot and type."
 };
-const CAT = {building:"#b9ada0",wall:"#a89a8a",road:"#565b60",rock:"#8b8478",tree:"#4f7a48",wreck:"#a5643c",clutter:"#77716a",other:"#8a8f94"};
+// Only what shapes a plan is drawn: structures, roads, wrecks and large rock. Draw order is list order.
+const CAT = {rock:"#4d4a44",road:"#b9b4a6",wreck:"#8a4b32",wall:"#26282a",building:"#26282a"};
+const MIN = {rock:300, road:0, wreck:150, wall:150, building:150}; // smallest size drawn, game units
+const BAND = 4 * M; // one height step
 const map = $("map"), ctx = map.getContext("2d");
 let site, grids, objects = [], plan = [], marks = new Map(), showPlan = true;
-let tool = "pan", draft = [], sel = null, hover = null, standing = false;
-let view = {x:0, y:0, s:.05}, base = [], db = null;
+let tool = "pan", draft = [], sel = null, hover = null;
+let view = {x:0, y:0, s:.05}, base = null, db = null;
 
 // ---- data ----
 const getJSON = async (f, d) => { try { const r = await fetch(f); if (!r.ok) throw 0; return await r.json(); } catch { if (d !== undefined) return d; throw new Error("Could not load " + f); } };
@@ -86,25 +85,20 @@ function heightAt(x, y) {
   }
   return 0;
 }
-// hillshade, height tint and 4 m contours, drawn once per grid
-function paintGrid(g, lo, hi) {
-  const k = 2, W = (g.cols - 1) * k, H = (g.rows - 1) * k, c = document.createElement("canvas");
-  c.width = W; c.height = H;
-  const x2 = c.getContext("2d"), img = x2.createImageData(W, H), step = g.step / k;
-  const hs = new Float32Array((W + 1) * (H + 1));
-  for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) hs[j * (W + 1) + i] = heightAt(g.x0 + i * step, g.y0 + (H - j) * step);
+// flat height steps with a line between them: low is dark, high is light
+function paintMap(x0, y0, x1, y1) {
+  const step = Math.max(x1 - x0, y1 - y0) / 1100, W = Math.round((x1 - x0) / step), H = Math.round((y1 - y0) / step);
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x2 = c.getContext("2d"), img = x2.createImageData(W, H), band = new Int16Array((W + 1) * (H + 1));
+  for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) band[j * (W + 1) + i] = Math.floor((heightAt(x0 + i * step, y1 - j * step) - site.ref) / BAND);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const a = j * (W + 1) + i, h = hs[a], dx = (hs[a + 1] - h) / step, dy = (h - hs[a + W + 1]) / step;
-    const shade = Math.max(.45, Math.min(1.35, 1 + (dx - dy) * .9)), t = (h - lo) / (hi - lo || 1);
-    let rgb = [52 + t * 110, 62 + t * 92, 48 + t * 72];
-    const band = Math.floor(h / (4 * M));
-    const edge = band !== Math.floor(hs[a + 1] / (4 * M)) || band !== Math.floor(hs[a + W + 1] / (4 * M));
-    const o = (j * W + i) * 4;
-    for (let n = 0; n < 3; n++) img.data[o + n] = rgb[n] * shade * (edge ? .68 : 1);
+    const a = j * (W + 1) + i, b = band[a], t = Math.max(0, Math.min(1, (b + 4) / 11)), o = (j * W + i) * 4;
+    const edge = b !== band[a + 1] || b !== band[a + W + 1] ? .72 : 1;
+    [72 + t * 138, 84 + t * 116, 70 + t * 90].forEach((v, n) => img.data[o + n] = v * edge);
     img.data[o + 3] = 255;
   }
   x2.putImageData(img, 0, 0);
-  return {c, x:g.x0, y:g.y0, w:(g.cols - 1) * g.step, h:(g.rows - 1) * g.step};
+  return {c, x:x0, y:y0, w:x1 - x0, h:y1 - y0};
 }
 
 // ---- top view ----
@@ -112,7 +106,6 @@ const sx = x => (x - view.x) * view.s + map.clientWidth / 2;
 const sy = y => map.clientHeight / 2 - (y - view.y) * view.s;
 const wx = p => (p - map.clientWidth / 2) / view.s + view.x;
 const wy = p => (map.clientHeight / 2 - p) / view.s + view.y;
-const standingTree = o => o.category === "tree" && (o.max[2] - o.min[2]) > Math.max(o.max[0] - o.min[0], o.max[1] - o.min[1]) * .7;
 const ROUND = .75; // rocks and cliffs fill much less than their bounding box
 function footprint(o) {
   const a = -(o.rz || 0), s = o.scale || 1, c = Math.cos(a), n = Math.sin(a);
@@ -158,15 +151,8 @@ function draw() {
   ctx.clearRect(0, 0, map.clientWidth, map.clientHeight);
   if (!site) return;
   ctx.imageSmoothingEnabled = true;
-  for (const b of base) ctx.drawImage(b.c, sx(b.x), sy(b.y + b.h), b.w * view.s, b.h * view.s);
-  for (const o of objects) {
-    ctx.fillStyle = CAT[o.category] || CAT.other;
-    ctx.globalAlpha = o === hover ? 1 : o.category === "tree" ? .7 : o.category === "rock" ? .55 : .85;
-    if (standingTree(o)) { ctx.beginPath(); ctx.arc(sx(o.x), sy(o.y), Math.max(1.5, 90 * view.s), 0, 7); ctx.fill(); continue; }
-    poly(footprint(o), true); ctx.fill();
-    if (o === hover) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke(); }
-  }
-  ctx.globalAlpha = 1;
+  if (base) ctx.drawImage(base.c, sx(base.x), sy(base.y + base.h), base.w * view.s, base.h * view.s);
+  for (const o of objects) { ctx.fillStyle = CAT[o.category]; poly(footprint(o), true); ctx.fill(); }
   if (site.bounds) {
     const [x0, y0, x1, y1] = site.bounds;
     ctx.strokeStyle = "#fff8"; ctx.lineWidth = 1; ctx.setLineDash([3, 6]);
@@ -182,7 +168,7 @@ function draw() {
   }
   if (showPlan) plan.forEach(m => drawMark(m, true));
   ordered().forEach(m => drawMark(m));
-  if (draft.length) drawMark({kind:tool, pts:hover && hover.at ? draft.concat([hover.at]) : draft}, false);
+  if (draft.length) drawMark({kind:tool, pts:hover ? draft.concat([hover.at]) : draft}, false);
   // scale bar
   const metres = [5,10,20,50,100,200].find(n => n * M * view.s > 60) || 500, w = metres * M * view.s;
   ctx.fillStyle = "#fff"; ctx.fillRect(map.clientWidth - w - 12, map.clientHeight - 14, w, 3);
@@ -191,7 +177,7 @@ function draw() {
 function resize() {
   const r = devicePixelRatio || 1;
   map.width = map.clientWidth * r; map.height = map.clientHeight * r;
-  draw(); if (three) three.size();
+  draw();
 }
 
 // ---- marks ----
@@ -250,21 +236,21 @@ function add(kind, pts) {
 function remove(id) {
   clearTimeout(marks.get(id)?.timer); marks.delete(id); local();
   if (db) writing.set(id, (writing.get(id) || Promise.resolve()).then(() => db.doc("marks/" + id).delete()).catch(e => note("Not deleted: " + (e.message || e))));
-  renderList(); draw(); three?.marks();
+  renderList(); draw();
 }
 function finish() {
   if (draft.length >= KINDS[tool].n) add(tool, draft);
   draft = []; draw();
 }
 function setTool(t) {
-  finish(); tool = t; standing = false; $("bstand").classList.remove("on");
+  finish(); tool = t;
   for (const b of $("tools").children) b.classList.toggle("on", b.dataset.t === t);
   $("hint").textContent = HINTS[t];
 }
 for (const [t, k] of Object.entries(KINDS)) {
   const b = document.createElement("button"); b.dataset.t = t;
   if (t !== "pan") { const i = document.createElement("i"); i.style.background = k.color; b.append(i); }
-  b.append(k.label); b.onclick = () => { show3d(false); setTool(t); }; $("tools").append(b, " ");
+  b.append(k.label); b.onclick = () => setTool(t); $("tools").append(b, " ");
 }
 
 // ---- input ----
@@ -277,14 +263,6 @@ function near(px, py) {
       const t = Math.max(0, Math.min(1, ((px-ax)*(bx-ax) + (py-ay)*(by-ay)) / ((bx-ax)**2 + (by-ay)**2 || 1)));
       if (Math.hypot(px - ax - t*(bx-ax), py - ay - t*(by-ay)) < 9) return all[i].id;
     }
-  }
-  return null;
-}
-function objectAt(x, y) {
-  for (let i = objects.length - 1; i >= 0; i--) {
-    const p = footprint(objects[i]); let inside = false;
-    for (let a = 0, b = p.length - 1; a < p.length; b = a++) if ((p[a][1] > y) !== (p[b][1] > y) && x < (p[b][0]-p[a][0]) * (y-p[a][1]) / (p[b][1]-p[a][1]) + p[a][0]) inside = !inside;
-    if (inside) return objects[i];
   }
   return null;
 }
@@ -301,9 +279,9 @@ map.onpointermove = e => {
   if (drag && (drag.moved || Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) > 5)) {
     drag.moved = true; view.x = drag.vx - (e.offsetX - drag.x) / view.s; view.y = drag.vy + (e.offsetY - drag.y) / view.s;
   }
-  const o = objectAt(x, y); hover = o || {at:[x, y]}; if (o) o.at = [x, y];
-  $("read").textContent = "height " + ((heightAt(x, y) - site.ref) / M).toFixed(1) + " m from the door" +
-    (o ? "  ·  " + o.base + " (" + ((o.max[2] - o.min[2]) * (o.scale || 1) / M).toFixed(1) + " m tall)" : "");
+  hover = {at:[x, y]};
+  const h = Math.round((heightAt(x, y) - site.ref) / M);
+  $("read").textContent = (h < 0 ? -h + " m below" : h + " m above") + " the door";
   draw();
 };
 map.onpointercancel = e => { pointers.delete(e.pointerId); drag = null; };
@@ -312,7 +290,6 @@ map.onpointerup = e => {
   const d = drag; drag = null;
   if (!site || !d || d.moved) return;
   const x = wx(e.offsetX), y = wy(e.offsetY);
-  if (standing) { show3d(true); three.stand(x, y); standing = false; $("bstand").classList.remove("on"); return; }
   if (tool === "pan") { sel = near(e.offsetX, e.offsetY); renderList(); draw(); return; }
   if (KINDS[tool].n === 1) return add(tool, [[x, y]]);
   const last = draft[draft.length - 1];
@@ -332,114 +309,7 @@ map.addEventListener("wheel", e => {
   view.x += x - wx(e.offsetX); view.y += y - wy(e.offsetY); draw();
 }, {passive:false});
 
-// ---- 3D view ----
-let three = null;
-function make3d() {
-  if (!window.THREE) return null;
-  const el = $("gl"), renderer = new THREE.WebGLRenderer({canvas:el, antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-  const scene = new THREE.Scene(); scene.background = new THREE.Color("#8fa6b8");
-  const cam = new THREE.PerspectiveCamera(65, 1, 20, 200000); cam.up.set(0, 0, 1); // game axes: x east, y north, z up
-  const sun = new THREE.DirectionalLight(0xffffff, .75); sun.position.set(-1, .6, 1);
-  scene.add(sun, new THREE.HemisphereLight(0xcfe0f0, 0x54483a, .6));
-  grids.forEach((g, gi) => {
-    const geo = new THREE.PlaneGeometry(1, 1, g.cols - 1, g.rows - 1), p = geo.attributes.position, uv = geo.attributes.uv;
-    for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
-      const i = (g.rows - 1 - r) * g.cols + c;
-      p.setXYZ(i, g.x0 + c * g.step, g.y0 + r * g.step, g.h[r * g.cols + c]);
-      uv.setXY(i, c / (g.cols - 1), r / (g.rows - 1));
-    }
-    geo.computeVertexNormals();
-    const inner = grids.slice(gi + 1), ix = geo.index.array, kept = [];
-    for (let t = 0; t < ix.length; t += 3) {
-      const covered = inner.some(n => [0,1,2].every(k => { const v = ix[t + k], x = p.getX(v), y = p.getY(v);
-        return x >= n.x0 && x <= n.x0 + (n.cols - 1) * n.step && y >= n.y0 && y <= n.y0 + (n.rows - 1) * n.step; }));
-      if (!covered) kept.push(ix[t], ix[t + 1], ix[t + 2]);
-    }
-    geo.setIndex(kept);
-    const tex = new THREE.CanvasTexture(base[gi].c);
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({map:tex, polygonOffset:true, polygonOffsetFactor:-gi, polygonOffsetUnits:-gi})));
-  });
-  const box = new THREE.BoxGeometry(1, 1, 1), dome = new THREE.SphereGeometry(.5, 10, 7), mats = {};
-  const mat = c => mats[c] || (mats[c] = new THREE.MeshLambertMaterial({color:c}));
-  for (const o of objects) {
-    const s = o.scale || 1, dim = [0, 1, 2].map(i => Math.max(8, (o.max[i] - o.min[i]) * s));
-    const mid = [0, 1, 2].map(i => (o.max[i] + o.min[i]) / 2 * s);
-    const a = -(o.rz || 0), c = Math.cos(a), n = Math.sin(a);
-    const m = new THREE.Mesh(o.category === "rock" ? dome : box, mat(CAT[o.category] || CAT.other));
-    m.scale.set(...(standingTree(o) ? [50, 50, dim[2]] : o.category === "rock" ? [dim[0] * ROUND, dim[1] * ROUND, dim[2]] : dim)); m.rotation.set(-(o.rx || 0), -(o.ry || 0), a, "ZYX");
-    m.position.set(o.x + mid[0]*c - mid[1]*n, o.y + mid[0]*n + mid[1]*c, o.z + mid[2]);
-    scene.add(m);
-  }
-  for (const d of site.doors || []) {
-    const m = new THREE.Mesh(box, mat("#ffffff")); m.scale.set(100, 100, 160); m.position.set(d.x, d.y, (d.z ?? heightAt(d.x, d.y)) + 80); scene.add(m);
-  }
-  const layer = new THREE.Group(); scene.add(layer);
-  let yaw = 0, pitch = -.6, pos = new THREE.Vector3(), eye = false, last = null;
-  function render() {
-    cam.position.copy(pos);
-    cam.lookAt(pos.x + Math.sin(yaw) * Math.cos(pitch), pos.y + Math.cos(yaw) * Math.cos(pitch), pos.z + Math.sin(pitch));
-    renderer.render(scene, cam);
-  }
-  function drawMarks() {
-    layer.clear();
-    for (const m of ordered().concat(showPlan ? plan : [])) {
-      const color = KINDS[m.kind]?.color || "#fff";
-      if (m.pts.length === 1) {
-        const [x, y] = m.pts[0], ball = new THREE.Mesh(new THREE.SphereGeometry(45), new THREE.MeshBasicMaterial({color}));
-        ball.position.set(x, y, heightAt(x, y) + 130); layer.add(ball);
-      } else {
-        const pts = [], list = KINDS[m.kind].close ? m.pts.concat([m.pts[0]]) : m.pts;
-        for (let i = 0; i + 1 < list.length; i++) for (let t = 0; t <= 20; t++) {
-          const x = list[i][0] + (list[i+1][0] - list[i][0]) * t / 20, y = list[i][1] + (list[i+1][1] - list[i][1]) * t / 20;
-          pts.push(new THREE.Vector3(x, y, heightAt(x, y) + 40));
-        }
-        layer.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color})));
-      }
-    }
-  }
-  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); last = e; };
-  el.onpointerup = el.onpointercancel = () => last = null;
-  el.onpointermove = e => {
-    if (!last) return;
-    yaw += (e.clientX - last.clientX) * .004;
-    pitch = Math.max(-1.5, Math.min(1.2, pitch - (e.clientY - last.clientY) * .004));
-    last = e; render();
-  };
-  const move = (f, r) => {
-    pos.x += Math.sin(yaw) * f + Math.cos(yaw) * r; pos.y += Math.cos(yaw) * f - Math.sin(yaw) * r;
-    if (eye) pos.z = heightAt(pos.x, pos.y) + 120; else pos.z = Math.max(pos.z, heightAt(pos.x, pos.y) + 120);
-    render();
-  };
-  el.addEventListener("wheel", e => { e.preventDefault(); move(-e.deltaY * (eye ? 1.5 : 5), 0); }, {passive:false});
-  addEventListener("keydown", e => {
-    if (el.hidden || e.target.tagName === "TEXTAREA") return;
-    const d = {w:[1,0], s:[-1,0], a:[0,-1], d:[0,1]}[e.key.toLowerCase()];
-    if (d) move(d[0] * (eye ? 140 : 500), d[1] * (eye ? 140 : 500));
-  });
-  function overview() {
-    const [x0, y0, x1, y1] = site.bounds, w = x1 - x0;
-    eye = false; yaw = 0; pitch = -.75; pos.set((x0 + x1) / 2, y0 - w * .15, site.ref + w * .6);
-  }
-  overview();
-  return {
-    size() { if (el.hidden) return; renderer.setSize(el.clientWidth, el.clientHeight, false); cam.aspect = el.clientWidth / el.clientHeight; cam.updateProjectionMatrix(); render(); },
-    marks() { drawMarks(); if (!el.hidden) render(); },
-    stand(x, y) { eye = true; const d = site.doors?.[0]; pos.set(x, y, heightAt(x, y) + 120); yaw = d ? Math.atan2(d.x - x, d.y - y) : 0; pitch = 0; render(); },
-    overview() { overview(); render(); }
-  };
-}
-function show3d(on) {
-  if (!site) return;
-  if (on && !three) three = make3d();
-  if (on && !three) { note("3D view could not load"); return; }
-  $("gl").hidden = !on; map.hidden = on; $("b3d").classList.toggle("on", on); $("read").textContent = "";
-  $("hint").textContent = on ? "Drag to look around. Scroll or W A S D to move. Draw marks on the flat map." : HINTS[tool];
-  if (on) { three.size(); three.marks(); } else resize();
-}
-$("b3d").onclick = () => show3d($("gl").hidden);
-$("bstand").onclick = () => { show3d(false); finish(); standing = !standing; $("bstand").classList.toggle("on", standing); $("hint").textContent = standing ? "Click the map where you want to stand. You will face the door." : HINTS[tool]; };
-$("bplan").onclick = () => { showPlan = !showPlan; $("bplan").classList.toggle("on", showPlan); renderList(); draw(); three?.marks(); };
+$("bplan").onclick = () => { showPlan = !showPlan; $("bplan").classList.toggle("on", showPlan); renderList(); draw(); };
 
 // ---- start ----
 (async () => {
@@ -448,13 +318,14 @@ $("bplan").onclick = () => { showPlan = !showPlan; $("bplan").classList.toggle("
     site = d.site; grids = d.grids; objects = d.objects; plan = d.plan;
     const door = site.doors?.[0];
     site.ref = door ? (door.z ?? heightAt(door.x, door.y)) : 0;
-    let lo = Infinity, hi = -Infinity;
-    for (const g of grids) for (const h of g.h) { if (h < lo) lo = h; if (h > hi) hi = h; }
-    base = grids.map(g => paintGrid(g, lo, hi));
+    const size = o => Math.max(o.max[0] - o.min[0], o.max[1] - o.min[1]) * (o.scale || 1);
+    const order = Object.keys(CAT);
+    objects = objects.filter(o => o.category in CAT && size(o) >= MIN[o.category]).sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
     $("name").textContent = site.name + (site.standin ? " (land only so far)" : "");
     $("bplan").hidden = !plan.length;
-    const [x0, y0, x1, y1] = site.bounds;
-    view.x = door?.x ?? (x0 + x1) / 2; view.y = door?.y ?? (y0 + y1) / 2;
+    const [x0, y0, x1, y1] = site.bounds, mx = (x1 - x0) * .3, my = (y1 - y0) * .3;
+    base = paintMap(x0 - mx, y0 - my, x1 + mx, y1 + my);
+    view.x = (x0 + x1) / 2; view.y = (y0 + y1) / 2;
     setTool("pan"); resize();
     view.s = Math.min(map.clientWidth, map.clientHeight) / (x1 - x0); draw();
   } catch (e) { $("name").textContent = e.message; return; }
@@ -476,7 +347,7 @@ $("bplan").onclick = () => { showPlan = !showPlan; $("bplan").classList.toggle("
     }
     if (!q.metadata?.fromCache) for (const id of marks.keys()) if (!seen.has(id) && !writing.has(id)) marks.delete(id);
     if ($("save").textContent === "Connecting…") note("Marks save automatically");
-    renderList(); draw(); three?.marks();
+    renderList(); draw();
   }, e => note("Could not read saved marks: " + e.message));
 })();
 </script>
