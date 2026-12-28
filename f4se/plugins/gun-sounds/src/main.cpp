@@ -136,12 +136,15 @@ namespace
 				return;
 			}
 			seed = Shot::Resample(*recording, settings.seedPitch, RATE);
-			const auto part = [](const std::string& a_file, float a_from, float a_to) {
+			const auto part = [](const std::string& a_file, float a_from, float a_to, bool a_close) {
+				if (a_file == "computed") {
+					return Shot::Bolt(a_close, RATE);
+				}
 				const auto sound = ReadSound(a_file);
 				return sound ? Shot::Resample(Shot::Cut(*sound, a_from, a_to), 1.0, RATE) : Shot::Sound{};
 			};
-			open = settings.shot.actionOn ? part(settings.open, settings.openFrom, settings.openTo) : Shot::Sound{};
-			close = settings.shot.actionOn ? part(settings.close, settings.closeFrom, settings.closeTo) : Shot::Sound{};
+			open = settings.shot.actionOn ? part(settings.open, settings.openFrom, settings.openTo, false) : Shot::Sound{};
+			close = settings.shot.actionOn ? part(settings.close, settings.closeFrom, settings.closeTo, true) : Shot::Sound{};
 			REX::INFO("seed {}, {} grains, {:.0f}% pitch, {:.2f} s", settings.seed, settings.seedGrains, settings.seedPitch * 100.0f,
 				static_cast<float>(seed->Length()) / RATE);
 		}

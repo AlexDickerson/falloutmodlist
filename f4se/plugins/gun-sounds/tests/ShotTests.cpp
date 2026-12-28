@@ -92,6 +92,8 @@ namespace
 		const auto hit = Shot::Cut(click, 40.0f, 80.0f);
 		Check(Near(hit.Peak(), 1.0f, 0.001f) && hit.Length() == 1920, "a hit is cut out and its loudest point is 1");
 		Check(Shot::Cut(click, 200.0f, 300.0f).channels.empty(), "a part past the end of the file is left out");
+		const auto bolt = Shot::Bolt(true, 48000);
+		Check(bolt.Length() == 5760 && Near(bolt.Peak(), 1.0f, 0.001f), "the computed action is 120 ms long and its loudest point is 1");
 
 		Shot::Settings settings;
 		settings.crackOn = false;
@@ -101,7 +103,7 @@ namespace
 		for (std::size_t i = 0; i < with.Length(); ++i) {
 			most = std::max(most, std::abs(with.channels[0][i] - without.channels[0][i]));
 		}
-		Check(Near(most, 0.5f * Shot::Gain(-26.0f), 0.0005f), "the action has the set level against the plain shot");
+		Check(Near(most, 0.5f * Shot::Gain(settings.action), 0.0005f), "the action has the set level against the plain shot");
 
 		Check(Shot::Crack({ .mach = 0.8f }, 300.0f, 48000).channels.empty(), "a slow bullet doesn't crack");
 		const auto crack = Shot::Crack({ .grains = 25.0f, .mach = 2.75f, .width = 5.7f, .length = 23.0f }, 300.0f, 48000);

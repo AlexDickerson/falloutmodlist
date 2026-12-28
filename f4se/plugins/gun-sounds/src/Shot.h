@@ -56,9 +56,9 @@ namespace Shot
 	struct Settings
 	{
 		float suppressor{ 16.0f };    // how many dB(A) quieter
-		float action{ -26.0f };       // dB, against the loudest point of the plain shot
-		float actionClose{ 90.0f };   // ms after the shot
-		float crack{ -20.0f };        // dB, against the loudest point of the plain shot
+		float action{ 0.0f };          // dB, against the loudest point of the plain shot
+		float actionClose{ 75.0f };   // ms after the shot
+		float crack{ 0.0f };          // dB, against the loudest point of the plain shot
 		float crackLength{ 300.0f };  // ms
 		bool  actionOn{ true };
 		bool  crackOn{ true };
@@ -194,6 +194,57 @@ namespace Shot
 			}
 		}
 		return out;
+	}
+
+	// Steel hitting steel, made from nothing: a short scrape and a set of ringing notes that die away. Peak 1. The sound
+	// page's "Computed" action.
+	inline Sound Bolt(bool a_close, int a_rate)
+	{
+		std::uint32_t seed = a_close ? 11 : 5;
+		const auto    random = [&] {
+            seed = seed * 1664525u + 1013904223u;
+            return seed / 4294967296.0;
+		};
+		const double       rate = a_rate;
+		const auto         length = static_cast<std::size_t>(std::llround(0.12 * rate));
+		std::vector<float> out(length);
+		const auto         add = [&](std::size_t a_at, double a_value) { out[a_at] = static_cast<float>(out[a_at] + a_value); };
+
+		struct Hit
+		{
+			double at, level;
+		};
+		const std::array<Hit, 2> hits{ a_close ? Hit{ 0.0, 1.0 } : Hit{ 0.0, 0.7 }, a_close ? Hit{ 0.009, 0.35 } : Hit{ 0.014, 0.3 } };
+		for (const auto& [at, level] : hits) {
+			const auto first = static_cast<std::size_t>(std::llround(at * rate));
+			for (int k = 0; k < 18; ++k) {
+				const double frequency = (a_close ? 700.0 : 900.0) * std::pow(2.0, random() * 3.4);
+				const double spread = random();
+				const double decay = 0.003 + 0.014 * spread * std::sqrt(1500.0 / frequency);
+				const double size = level * (0.3 + random()) * std::sqrt(1200.0 / frequency);
+				const double step = 2.0 * std::numbers::pi * frequency / rate;
+				for (std::size_t i = 0; first + i < length; ++i) {
+					add(first + i, size * std::sin(step * static_cast<double>(i)) * std::exp(-static_cast<double>(i) / (decay * rate)));
+				}
+			}
+			double scrape = 0.0;
+			for (std::size_t i = 0; static_cast<double>(i) < 0.012 * rate && first + i < length; ++i) {
+				scrape = scrape * 0.55 + (random() * 2.0 - 1.0) * 0.45;
+				add(first + i, level * 3.0 * scrape * std::exp(-static_cast<double>(i) / (0.0025 * rate)));
+			}
+			for (std::size_t i = 0; first + i < length; ++i) {
+				add(first + i, level * (a_close ? 1.6 : 1.0) * std::sin(2.0 * std::numbers::pi * (a_close ? 210.0 : 260.0) * static_cast<double>(i) / rate) *
+								   std::exp(-static_cast<double>(i) / (0.01 * rate)));
+			}
+		}
+		float peak = 0.0f;
+		for (const auto sample : out) {
+			peak = std::max(peak, std::abs(sample));
+		}
+		for (auto& sample : out) {
+			sample /= peak;
+		}
+		return { a_rate, { std::move(out) } };
 	}
 
 	// The bullet's shock wave, an N shape, as it comes back to the shooter from the ground, trees and walls beside its

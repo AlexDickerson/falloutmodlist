@@ -9,7 +9,7 @@ Every shot of the player's guns is made from one recording, the seed. The round,
 | Flash hider | Nothing |
 | Compensator, brake | 1.5 and 3.5 dB louder and sharper |
 | Suppressor | About 16 dB quieter and duller |
-| Moving action | A slide opens after 25 ms and closes after 90 ms |
+| Moving action | A computed bolt opens after 25 ms and closes after 75 ms. A recording can be set instead |
 | Crack | Rounds faster than sound crack, computed from the bullet's speed and size. Subsonic loads in `IronMan_SubsonicAmmo` of GunNoise.esp don't |
 
 The powder and suppressor curves come from measured gunshots. The rest are first drafts.
