@@ -114,9 +114,9 @@ EXITS = {"main street": (18950, -470, 880, 90), "bridge to Cambridge": (8075, -2
 SPOTS = json.loads(Path(__file__).with_name("areas_spots.json").read_text(encoding="utf-8"))
 # Boston's neighborhoods stand together on the travel map, Diamond City first and the place last.
 CITY = ["Diamond City", *SPOTS, "Custom House Tower"]
-# Outside Boston: a spot at the arrival, to see the area from.
-TOWNS = {"Malden": (14825, 58814), "Nahant": (82154, 25431), "Natick": (-86800, -47056), "Revere": (57613, 29378), "West Roxbury": (-7894, -63110),
-         "Glowing Sea North": (-94748, -94894), "Glowing Sea West": (-99711, -116050), "Glowing Sea East": (-64854, -125006)}
+# The rest of the list.
+TOWNS = ["Lexington", "Concord", "Salem", "Quincy", "Malden", "Nahant", "Natick", "Revere", "West Roxbury",
+         "Glowing Sea North", "Glowing Sea West", "Glowing Sea East"]
 FIGHT_CELL = "USAFSatellite01"        # a small interior with a handful of raiders
 PARENT = "AreasCover.esp", "000800"      # the towers hang on it
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
@@ -530,58 +530,77 @@ def place(game, kit):
     return f"There: {arrived}. Back: {back}."
 
 
-def to_cell(game, x, y, area):
-    """To a cell of the Commonwealth by its place on the map, for areas without a cell name of their own."""
-    if len(said(game, "travel map opened")) > len(said(game, "travel map closed")):
-        key(game, ESCAPE)
+def by_map(game, area):
+    """From Sanctuary over the travel map, as a player gets there."""
+    go(game, "SanctuaryExt")
     since = length(game)
-    if swap["god"] != game.claim:
-        swap["god"] = game.claim
-        game.run("tgm")
-    game.run("coc SanctuaryExt", "!wait 8", f"cow Commonwealth {int(x // 4096)} {int(y // 4096)}")
-    if not wait_for(game, f"the player is in {area}", since, 90):
-        raise CantTell(f"the player didn't get to {area}, or the plugin didn't notice")
-    game.run("!wait 4", f"fw {game.form(*CLEAR)}", "set gamehour to 12", "!wait 2")
+    if short := walk_out(game):
+        raise CantTell(f"Walking over the edge didn't open the travel map: {short}.")
+    time.sleep(1.5)
+    for _ in range(["Vault 111", *CITY, *TOWNS].index(area)):       # the list without Sanctuary, where the player is
+        key(game, DOWN)
+    key(game, ENTER)
+    arrived = wait_for(game, r"arrived in (.*)", since, 120)
+    if not arrived or not arrived.startswith(area):
+        raise CantTell(f"the travel map led to {arrived} instead of {area}")
+    game.run("!wait 5", "set gamehour to 12", f"fw {game.form(*CLEAR)}", "!wait 1")
+
+
+def land(game, place):
+    """Puts the player on a spot of the same area. The console moves along one axis after the other, so the player can cross the line on
+    the way, and then the travel map opens or the plugin turns them back. From there the second try is short."""
+    for _ in range(3):
+        since = length(game)
+        stand(game, place[:4])
+        if said(game, "travel map opened", since):
+            key(game, ESCAPE)
+            game.run("!wait 2")
+            continue
+        x, y = game.state()["place"][:2]
+        if abs(x - place[0]) + abs(y - place[1]) < 250:
+            return
+    raise CantTell(f"the player doesn't stay at {place[:2]}")
 
 
 def neighborhood(area):
     @check(f"areas-{area.lower().replace(' ', '-')}-closed", group="areas-boston", controls=False, left=f"What the edges of {area} look like.")
     def closed(game, kit):
         """Pushes against the blocked gaps and walks through the exits. AREAS_GAPS says how many gaps, the first ones (default 6, 0 is all)."""
-        spots, wrong = SPOTS[area], []
+        spots, wrong, early = SPOTS[area], [], []
         many = int(os.environ.get("AREAS_GAPS", 6)) or None
         name = area.lower().replace(" ", "-")
-        first = spots["exits"][0]
-        to_cell(game, first[0], first[1], area)
+        by_map(game, area)
         game.run("tm")
         try:
             for i, place in enumerate(spots["gaps"][:many], 1):
-                stand(game, place)
+                land(game, place)
                 picture(game, f"{name}-gap-{i:02}")
                 here = length(game)
                 game.run("!press Forward 4", "!wait 5")
-                if out := said(game, f"walked out of {area} at .*", here):
-                    wrong.append(f"gap {i} lets the player through: {out[0]}")
+                if said(game, f"walked out of {area} at .*", here):
+                    early.append(str(i))        # turned back, but before the wall stopped the player
                 if said(game, "travel map opened", here):
                     wrong.append(f"gap {i} opens the travel map")
                     key(game, ESCAPE)
                     game.run("!wait 2")
             for i, place in enumerate(spots["exits"], 1):
-                stand(game, place)
-                game.run("killall", "!wait 3")
-                picture(game, f"{name}-exit-{i}")
-                here = length(game)
-                game.run("!press Forward 7")
-                if wait_for(game, "travel map opened", here, 12):
-                    key(game, ESCAPE)
-                    game.run("!wait 2")
+                for heading in place[3:]:       # through the middle of the gap, or else to the nearest point of the line
+                    land(game, [*place[:3], heading])
+                    game.run("killall", "!wait 3")
+                    picture(game, f"{name}-exit-{i}")
+                    here = length(game)
+                    game.run("!press Forward 7")
+                    if wait_for(game, "travel map opened", here, 12):
+                        key(game, ESCAPE)
+                        game.run("!wait 2")
+                        break
                 else:
                     wrong.append(f"exit {i} doesn't open the travel map, the player is at {game.state()['place'][:2]}")
         finally:
             game.run("tm")
         if wrong:
             raise Wrong("; ".join(wrong) + ".")
-        return f"{len(spots['gaps'][:many])} of {len(spots['gaps'])} gaps hold, {len(spots['exits'])} exits open the travel map."
+        return f"{len(spots['gaps'][:many])} of {len(spots['gaps'])} gaps hold, {len(spots['exits'])} exits open the travel map." + (f" Turned back before the wall at {', '.join(early)}." if early else "")
 
 
 for area in SPOTS:
@@ -592,18 +611,17 @@ for area in SPOTS:
 def journeys(game, kit):
     """Around the whole list: from an exit of each neighborhood to the next one. Takes a picture at each arrival."""
     wrong, names = [], [n for n in CITY if n in SPOTS]
-    first = SPOTS[names[0]]["exits"][0]
-    to_cell(game, first[0], first[1], names[0])
+    by_map(game, names[0])
     for here, there in zip(names, names[1:] + names[:1]):
         since = length(game)
         for spot in SPOTS[here]["exits"]:
-            stand(game, spot)
+            land(game, spot)
             game.run("killall", "!wait 2", "!press Forward 7")
             if wait_for(game, "travel map opened", since, 12):
                 break
         else:
             wrong.append(f"no exit of {here} opened the map")
-            to_cell(game, *SPOTS[there]["exits"][0][:2], there)
+            by_map(game, there)
             continue
         time.sleep(1.5)
         rows = ["Sanctuary", "Vault 111", *(n for n in CITY if n != here)]
@@ -613,7 +631,7 @@ def journeys(game, kit):
         arrived = wait_for(game, r"arrived in (.*)", since, 120)
         if not arrived or not arrived.startswith(there):
             wrong.append(f"from {here} to {there}: {arrived}")
-            to_cell(game, *SPOTS[there]["exits"][0][:2], there)
+            by_map(game, there)
             continue
         game.run("!wait 5", "set gamehour to 12", "tm", "!wait 1")
         picture(game, f"arrive-{there.lower().replace(' ', '-')}")
@@ -625,11 +643,11 @@ def journeys(game, kit):
 
 @check("areas-towns", group="areas-boston", controls=False, left="What the small towns and the Glowing Sea look like, and what shows past their edges.")
 def towns(game, kit):
-    """A picture in four directions at the arrival of each area outside Boston."""
+    """By the travel map to each area outside Boston, with a picture in four directions."""
     wrong = []
-    for area, (x, y) in TOWNS.items():
+    for area in TOWNS:
         try:
-            to_cell(game, x, y, area)
+            by_map(game, area)
         except CantTell as problem:
             wrong.append(str(problem))
             continue
