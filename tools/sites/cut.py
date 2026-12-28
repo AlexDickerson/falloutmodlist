@@ -38,6 +38,8 @@ def main():
     ap.add_argument("--name", required=True)
     ap.add_argument("--center", type=float, nargs=2, required=True)
     ap.add_argument("--radius", type=float, default=7000)
+    ap.add_argument("--blank", action="store_true",
+                    help="keep only the doors, on flat ground: for a place laid out from scratch")
     a = ap.parse_args()
     cx, cy = a.center
     mid = math.floor(cx / CELL), math.floor(cy / CELL)
@@ -129,6 +131,11 @@ def main():
                          for t in np.linspace(0, 2 * math.pi, 32, endpoint=False)],
             "arrival": {"pos": spot, "heading": round(math.atan2(cx - spot[0], cy - spot[1]), 4)},
             "water": None, "doors": doors}
+    if a.blank:
+        # The bases stay, as the stock of things generate.py and a layout can draw on.
+        refs = [r for r in refs if any(d["id"] == r["id"] for d in doors)]
+        h[:] = doors[0]["pos"][2] if doors else float(np.median(h))
+        site["blank"], nav = True, []
     os.makedirs(a.out, exist_ok=True)
     dump = lambda name, value: json.dump(value, open(os.path.join(a.out, name), "w"), separators=(",", ":"))
     dump("site.json", site)

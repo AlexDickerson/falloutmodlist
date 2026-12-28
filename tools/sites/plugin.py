@@ -189,6 +189,13 @@ def main():
                 door_data[doors_in[form]] = form
                 interiors.append((last, form, flags & ~COMPRESSED, parts))
 
+    # Where each door stood in the game, to move the spot in front of it along with it.
+    moved = {}
+    for r in refs:
+        if r["id"] in door_data:
+            was = struct.unpack("<6f", originals[int(r["id"][2:], 16)][b"DATA"])
+            moved[door_data[r["id"]]] = was, (*r["pos"], *r["rot"])
+
     in_cell, persistent = {}, []
     small_far = 0
     for r in refs:
@@ -202,6 +209,7 @@ def main():
         parts = [(b"NAME", struct.pack("<I", int(r["base"], 16)))]
         flags = 0
         if r["id"] in door_data:
+            # The arrival spot on the interior's side stays; only the door to go back to is ours.
             parts.append((b"XTEL", struct.pack("<I", door_data[r["id"]]) + source[b"XTEL"][4:]))
             flags = PERSISTENT
         if source:
@@ -235,7 +243,7 @@ def main():
         body += field(b"LTMP", bytes(4)) + field(b"XCLW", bytes.fromhex("ffff7f7f"))
         inside = math.hypot((cell_x + .5) * CELL - cx, (cell_y + .5) * CELL - cy) < radius + 5000
         contents = record(b"LAND", new(), land_record(ground, cell_x, cell_y,
-                                                      lands.get((cell_x, cell_y)) if inside else None, dirt))
+                                                      lands.get((cell_x, cell_y)) if inside and not site.get("blank") else None, dirt))
         contents += b"".join(in_cell.get((cell_x, cell_y), []))
         label = struct.pack("<I", form)
         block = blocks.setdefault((cell_y // 32, cell_x // 32), {})

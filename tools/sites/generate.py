@@ -181,6 +181,8 @@ def main():
     pools = {}
     for kind in ("rock", "tree", "wreck"):
         have = [r for r in refs if r["source"] == "original" and known[r["base"]]["category"] == kind]
+        if not have and site.get("blank"):
+            have = [{"base": key, "scale": 1.0, "rot": [0, 0, 0]} for key, b in known.items() if b["category"] == kind]
         pools[kind] = have
     if len(pools["tree"]) < 20:
         for form in DEAD_TREES:
