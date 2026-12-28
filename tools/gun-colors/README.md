@@ -6,7 +6,7 @@ One color slot for each kind of part: factory, black, olive, grey, tan. See `bui
     python -B build.py --mo2 "<Mod Organizer folder>" --profile "AI Tests" --out "Iron Man - Gun Colors"
 
 The plugin loads after `IronManHandguards.esp`, and in Mod Organizer the mod goes below it in the left pane (wins over
-it): six of the handguard meshes are replaced by copies whose only change is the material's path. Rebuild after
+it): eight of the handguard meshes are replaced by copies whose only change is the material's path. Rebuild after
 `handguard-cuts`. The generated materials are edits of the gun mods' own, so they are
 built on the player's PC or ours and not committed. `parts.json` lists the options, how each material is painted and
 what is left out and why; it was made by sampling each model's diffuse under its own triangles. Redo that when the

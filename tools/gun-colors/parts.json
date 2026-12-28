@@ -16,8 +16,8 @@
   {"type": "grip", "plugin": "mwiim4.esp", "id": "000090", "name": "Phantom Grip", "class": "full", "materials": ["warfightersworkshop/mwiim4/grips/grpskel.bgsm"], "record_in": "IronManAttachmentNames.esp"},
   {"type": "grip", "plugin": "mwiim4.esp", "id": "000091", "name": "Support CP90 Grip", "class": "full", "materials": ["warfightersworkshop/mwiim4/grips/gripsn.bgsm"], "record_in": "IronManAttachmentNames.esp"},
   {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000801", "name": "M-LOK Handguard", "class": "cut", "materials": ["warfightersworkshop/mwiim4/barrel.bgsm"], "record_in": "IronManHandguards.esp"},
-  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000803", "name": "Browning Firebrand Handguard", "class": "cut", "materials": ["warfightersworkshop/mwiim4/barrels/barshort.bgsm"], "record_in": "IronManHandguards.esp"},
-  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000804", "name": "Browning Trench Pro Handguard", "class": "cut", "materials": ["warfightersworkshop/mwiim4/barrels/barlgt.bgsm"], "record_in": "IronManHandguards.esp"},
+  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000803", "name": "Browning Firebrand Handguard", "class": "full", "materials": ["ironman/handguards/barrels_barshort.bgsm"], "record_in": "IronManHandguards.esp"},
+  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000804", "name": "Browning Trench Pro Handguard", "class": "full", "materials": ["ironman/handguards/barrels_barlgt.bgsm"], "record_in": "IronManHandguards.esp"},
   {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "00080A", "name": "Bull Rider Handguard", "class": "full", "materials": ["warfightersworkshop/mwiim4/ftac/barbullhandguard.bgsm"], "record_in": "IronManHandguards.esp"},
   {"type": "handguard", "plugin": "ironmansharedfurniture.esp", "id": "000BD0", "name": "12.5\" DDM4 Handguard", "class": "full", "materials": ["weapons/mk18/attachments/hanguard_blockii.bgsm"], "record_in": "IronManHandguards.esp"},
   {"type": "handguard", "plugin": "ironmansharedfurniture.esp", "id": "000BD2", "name": "15\" M-LOK Handguard", "class": "full", "materials": ["weapons/mk18/attachments/handguard_long.bgsm", "weapons/mk18/attachments/rail_covers.bgsm"], "record_in": "IronManHandguards.esp"},
@@ -58,8 +58,6 @@
  ],
  "materials": {
   "warfightersworkshop/mwiim4/barrel.bgsm": {"type": "handguard", "mode": "cut", "low": 39, "high": 43, "ref": 84},
-  "warfightersworkshop/mwiim4/barrels/barlgt.bgsm": {"type": "handguard", "mode": "cut", "low": 32, "high": 36, "ref": 44},
-  "warfightersworkshop/mwiim4/barrels/barshort.bgsm": {"type": "handguard", "mode": "cut", "low": 30, "high": 34, "ref": 37},
   "warfightersworkshop/mwiim4/ftac/barbullhandguard.bgsm": {"type": "handguard", "mode": "full", "ref": 43},
   "warfightersworkshop/mwiim4/ftac/stocksn.bgsm": {"type": "stock", "mode": "full", "ref": 46},
   "warfightersworkshop/mwiim4/grips/gripsn.bgsm": {"type": "grip", "mode": "full", "ref": 46},
@@ -115,7 +113,9 @@
   "warfightersworkshop/mwiim4/barrels/railcoverladder.bgsm": {"type": "handguard", "mode": "full", "ref": 55},
   "warfightersworkshop/mwiim4/barrels/railcovershort.bgsm": {"type": "handguard", "mode": "full", "ref": 55},
   "warfightersworkshop/mwiim4/barrels/slingmount.bgsm": {"type": "handguard", "mode": "full", "ref": 47},
-  "ironman/handguards/ftac_barrel.bgsm": {"type": "handguard", "mode": "full", "ref": 33, "copy_of": "warfightersworkshop/mwiim4/ftac/barrel.bgsm"}
+  "ironman/handguards/ftac_barrel.bgsm": {"type": "handguard", "mode": "full", "ref": 33, "copy_of": "warfightersworkshop/mwiim4/ftac/barrel.bgsm"},
+  "ironman/handguards/barrels_barshort.bgsm": {"type": "handguard", "mode": "full", "ref": 37, "copy_of": "warfightersworkshop/mwiim4/barrels/barshort.bgsm"},
+  "ironman/handguards/barrels_barlgt.bgsm": {"type": "handguard", "mode": "full", "ref": 44, "copy_of": "warfightersworkshop/mwiim4/barrels/barlgt.bgsm"}
  },
  "meshes": {
   "meshes/ironmanhandguards/mwiim4_handguard_shroud.nif": {"warfightersworkshop/mwiim4/barrels/barhvyshort.bgsm": "ironman/handguards/barrels_barhvyshort.bgsm"},
@@ -123,6 +123,8 @@
   "meshes/ironmanhandguards/mwiim4_handguard_hightower.nif": {"warfightersworkshop/mwiim4/m16/barrel.bgsm": "ironman/handguards/m16_barrel.bgsm", "warfightersworkshop/mwiim4/m16/m16203shrouda.bgsm": "ironman/handguards/m16_m16203shrouda.bgsm"},
   "meshes/ironmanhandguards/mwiim4_handguard_th4.nif": {"warfightersworkshop/mwiim4/barrels/barmidheavy.bgsm": "ironman/handguards/barrels_barmidheavy.bgsm"},
   "meshes/ironmanhandguards/mwiim4_handguard_torque.nif": {"warfightersworkshop/mwiim4/barrels/barhvyshort.bgsm": "ironman/handguards/barrels_barhvyshort.bgsm"},
-  "meshes/ironmanhandguards/mwiim4_handguard_ftac.nif": {"warfightersworkshop/mwiim4/ftac/barrel.bgsm": "ironman/handguards/ftac_barrel.bgsm"}
+  "meshes/ironmanhandguards/mwiim4_handguard_ftac.nif": {"warfightersworkshop/mwiim4/ftac/barrel.bgsm": "ironman/handguards/ftac_barrel.bgsm"},
+  "meshes/ironmanhandguards/mwiim4_handguard_short.nif": {"warfightersworkshop/mwiim4/barrels/barshort.bgsm": "ironman/handguards/barrels_barshort.bgsm"},
+  "meshes/ironmanhandguards/mwiim4_handguard_trench.nif": {"warfightersworkshop/mwiim4/barrels/barlgt.bgsm": "ironman/handguards/barrels_barlgt.bgsm"}
  }
 }
