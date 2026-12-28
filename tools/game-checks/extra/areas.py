@@ -109,7 +109,7 @@ MORE_GAPS = {"01": (18974, 3733, 560, 86), "02": (19239, 3606, 568, 66), "03": (
              "11": (12902, -9829, 686, 176), "12": (11136, -9148, 780, 222)}
 EXITS = {"main street": (18950, -470, 880, 90), "bridge to Cambridge": (8075, -2901, 620, 286),
          "river road": (10197, -7877, 730, 218)}
-FIGHT_CELL = "?"        # a small interior with a handful of raiders
+FIGHT_CELL = "USAFSatellite01"        # a small interior with a handful of raiders
 PARENT = "AreasCover.esp", "000800"      # the towers hang on it
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
 swap = {"steps": 3, "door": True, "god": None}
