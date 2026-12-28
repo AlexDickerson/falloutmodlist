@@ -408,7 +408,8 @@ def main():
         b, sc, turn = site.all[r["base"]]["bounds"], r["scale"] / M, math.degrees(r["rot"][2])
         if z + b[2] * sc > 5:
             return False
-        return any(-11.6 < x + u < 25.6 and 3 < y + v < 21 for u, v in (
+        # North of the passages only the alcove is a room; the rest of the main block is hollow and never seen.
+        return any(-11.6 < x + u < 25.6 and 3 < y + v < 15.3 or 8.5 < x + u < 15 and 3 < y + v < 19.2 for u, v in (
             turned((b[0] + (b[3] - b[0]) * i / 8) * sc, (b[1] + (b[4] - b[1]) * j / 3) * sc, turn) for i in range(9) for j in range(4)))
     for r in site.refs:
         while in_building(r) and r["scale"] > .3:
