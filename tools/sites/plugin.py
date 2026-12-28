@@ -89,7 +89,10 @@ def land_record(ground, cx, cy, original, fallback, paint=None):
         grads += row.astype(np.int8).tobytes()
     vhgt = struct.pack("<f", float(h[0, 0])) + bytes(grads) + bytes(3)
     vnml = np.round(normals(ground, xs, ys) * 127).astype(np.int8).tobytes()
-    body = field(b"DATA", original[0][1] if original and original[0][0] == b"DATA" else struct.pack("<I", 0x19))
+    flags = struct.unpack("<I", original[0][1])[0] if original and original[0][0] == b"DATA" else 0x19
+    if paint:
+        flags |= 0x04       # "has texture layers": without it the game ignores the paint
+    body = field(b"DATA", struct.pack("<I", flags))
     body += field(b"VNML", vnml) + field(b"VHGT", vhgt)
     if paint:
         return body + paint.cell(cx, cy)
