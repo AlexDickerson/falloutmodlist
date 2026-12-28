@@ -5,6 +5,7 @@ python check.py --file extra/areas.py ...   (needs PrismaUI, so without --no-ui)
 Set AREAS_PICTURES to a folder to keep pictures."""
 import contextlib
 import ctypes
+import json
 import os
 import re
 import time
@@ -109,6 +110,13 @@ MORE_GAPS = {"01": (18974, 3733, 560, 86), "02": (19239, 3606, 568, 66), "03": (
              "11": (12902, -9829, 686, 176), "12": (11136, -9148, 780, 222)}
 EXITS = {"main street": (18950, -470, 880, 90), "bridge to Cambridge": (8075, -2901, 620, 286),
          "river road": (10197, -7877, 730, 218)}
+# For each neighborhood of Boston: spots in front of its exits and blocked gaps, facing them, and roofs that people can climb.
+SPOTS = json.loads(Path(__file__).with_name("areas_spots.json").read_text(encoding="utf-8"))
+# Boston's neighborhoods stand together on the travel map, Diamond City first and the place last.
+CITY = ["Diamond City", *SPOTS, "Custom House Tower"]
+# Outside Boston: a spot at the arrival, to see the area from.
+TOWNS = {"Malden": (14825, 58814), "Nahant": (82154, 25431), "Natick": (-86800, -47056), "Revere": (57613, 29378), "West Roxbury": (-7894, -63110),
+         "Glowing Sea North": (-94748, -94894), "Glowing Sea West": (-99711, -116050), "Glowing Sea East": (-64854, -125006)}
 FIGHT_CELL = "USAFSatellite01"        # a small interior with a handful of raiders
 PARENT = "AreasCover.esp", "000800"      # the towers hang on it
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
@@ -500,7 +508,7 @@ def place(game, kit):
     if short := walk_out(game):
         raise CantTell(f"Walking over the edge didn't open the travel map: {short}.")
     time.sleep(2)
-    for _ in range(12):     # the place is the last on the list, which stops there
+    for _ in range(len(CITY) - 1):     # from Sanctuary, Boston comes first on the list
         key(game, DOWN)
     key(game, ENTER)
     arrived = wait_for(game, r"arrived in Custom House Tower: (.*)", since, 90)
@@ -520,3 +528,116 @@ def place(game, kit):
     if not back:
         raise Wrong("The player didn't get from the place back to Sanctuary.")
     return f"There: {arrived}. Back: {back}."
+
+
+def to_cell(game, x, y, area):
+    """To a cell of the Commonwealth by its place on the map, for areas without a cell name of their own."""
+    if len(said(game, "travel map opened")) > len(said(game, "travel map closed")):
+        key(game, ESCAPE)
+    since = length(game)
+    if swap["god"] != game.claim:
+        swap["god"] = game.claim
+        game.run("tgm")
+    game.run("coc SanctuaryExt", "!wait 8", f"cow Commonwealth {int(x // 4096)} {int(y // 4096)}")
+    if not wait_for(game, f"the player is in {area}", since, 90):
+        raise CantTell(f"the player didn't get to {area}, or the plugin didn't notice")
+    game.run("!wait 4", f"fw {game.form(*CLEAR)}", "set gamehour to 12", "!wait 2")
+
+
+def neighborhood(area):
+    @check(f"areas-{area.lower().replace(' ', '-')}-closed", group="areas-boston", controls=False, left=f"What the edges of {area} look like.")
+    def closed(game, kit):
+        """Pushes against the blocked gaps and walks through the exits. AREAS_GAPS says how many gaps, the first ones (default 6, 0 is all)."""
+        spots, wrong = SPOTS[area], []
+        many = int(os.environ.get("AREAS_GAPS", 6)) or None
+        name = area.lower().replace(" ", "-")
+        first = spots["exits"][0]
+        to_cell(game, first[0], first[1], area)
+        game.run("tm")
+        try:
+            for i, place in enumerate(spots["gaps"][:many], 1):
+                stand(game, place)
+                picture(game, f"{name}-gap-{i:02}")
+                here = length(game)
+                game.run("!press Forward 4", "!wait 5")
+                if out := said(game, f"walked out of {area} at .*", here):
+                    wrong.append(f"gap {i} lets the player through: {out[0]}")
+                if said(game, "travel map opened", here):
+                    wrong.append(f"gap {i} opens the travel map")
+                    key(game, ESCAPE)
+                    game.run("!wait 2")
+            for i, place in enumerate(spots["exits"], 1):
+                stand(game, place)
+                game.run("killall", "!wait 3")
+                picture(game, f"{name}-exit-{i}")
+                here = length(game)
+                game.run("!press Forward 7")
+                if wait_for(game, "travel map opened", here, 12):
+                    key(game, ESCAPE)
+                    game.run("!wait 2")
+                else:
+                    wrong.append(f"exit {i} doesn't open the travel map, the player is at {game.state()['place'][:2]}")
+        finally:
+            game.run("tm")
+        if wrong:
+            raise Wrong("; ".join(wrong) + ".")
+        return f"{len(spots['gaps'][:many])} of {len(spots['gaps'])} gaps hold, {len(spots['exits'])} exits open the travel map."
+
+
+for area in SPOTS:
+    neighborhood(area)
+
+
+@check("areas-journeys", group="areas-boston", controls=False, last=True)
+def journeys(game, kit):
+    """Around the whole list: from an exit of each neighborhood to the next one. Takes a picture at each arrival."""
+    wrong, names = [], [n for n in CITY if n in SPOTS]
+    first = SPOTS[names[0]]["exits"][0]
+    to_cell(game, first[0], first[1], names[0])
+    for here, there in zip(names, names[1:] + names[:1]):
+        since = length(game)
+        for spot in SPOTS[here]["exits"]:
+            stand(game, spot)
+            game.run("killall", "!wait 2", "!press Forward 7")
+            if wait_for(game, "travel map opened", since, 12):
+                break
+        else:
+            wrong.append(f"no exit of {here} opened the map")
+            to_cell(game, *SPOTS[there]["exits"][0][:2], there)
+            continue
+        time.sleep(1.5)
+        rows = ["Sanctuary", "Vault 111", *(n for n in CITY if n != here)]
+        for _ in range(rows.index(there)):
+            key(game, DOWN)
+        key(game, ENTER)
+        arrived = wait_for(game, r"arrived in (.*)", since, 120)
+        if not arrived or not arrived.startswith(there):
+            wrong.append(f"from {here} to {there}: {arrived}")
+            to_cell(game, *SPOTS[there]["exits"][0][:2], there)
+            continue
+        game.run("!wait 5", "set gamehour to 12", "tm", "!wait 1")
+        picture(game, f"arrive-{there.lower().replace(' ', '-')}")
+        game.run("tm")
+    if wrong:
+        raise Wrong("; ".join(wrong) + ".")
+    return f"{len(names)} journeys between the neighborhoods of Boston."
+
+
+@check("areas-towns", group="areas-boston", controls=False, left="What the small towns and the Glowing Sea look like, and what shows past their edges.")
+def towns(game, kit):
+    """A picture in four directions at the arrival of each area outside Boston."""
+    wrong = []
+    for area, (x, y) in TOWNS.items():
+        try:
+            to_cell(game, x, y, area)
+        except CantTell as problem:
+            wrong.append(str(problem))
+            continue
+        game.run("tm")
+        for heading in (0, 90, 180, 270):
+            game.run("player.setangle x 0", f"player.setangle z {heading}", "!wait 1")
+            picture(game, f"{area.lower().replace(' ', '-')}-{heading:03}")
+        game.run("tm")
+    if wrong:
+        raise Wrong("; ".join(wrong) + ".")
+    return f"Reached {len(TOWNS)} areas."

@@ -1,4 +1,4 @@
-"""Checks AreasCover.esp record by record against the layout: python check_cover.py <AreasCover.esp> <layout file> ... (in the order cover.pas reads them)"""
+"""Checks a plugin that cover.pas built, record by record: python check_cover.py <plugin> <cover.txt or mist-cover.txt>"""
 import math
 import struct
 import sys
@@ -34,8 +34,10 @@ def fields(d):
 
 
 TOWER, PARENT = 0x10C00, 0x1000800
+plan = [line.split(maxsplit=1) for line in Path(sys.argv[2]).read_text().splitlines() if line.strip()]
+groups = [name for kind, name in plan if kind == "group"]
 b, wrong = Path(sys.argv[1]).read_bytes(), []
-layout = [line.split() for file in sys.argv[2:] for line in Path(file).read_text().splitlines() if line.strip()]
+layout = [line.split() for kind, file in plan if kind == "layout" for line in (Path(sys.argv[2]).parent / file).read_text().splitlines() if line.strip()]
 top, *rest = records(b, 0, len(b))
 masters = [v for k, v in fields(top[3]).items() if k == "MAST"]
 if masters != [b"Fallout4.esm\0"]:
@@ -52,9 +54,10 @@ for form, (flags, f) in models.items():
     if flags or "MNAM" in f or not f["MODL"].upper().startswith(b"LOD\\NEIGHBORHOODS\\"):
         wrong.append(f"tower model {form:08X} flags {flags:X}, {f.get('MODL')}")
 found = {form: (flags, fields(d), path) for s, form, flags, d, path in rest if s == "REFR"}
-flags, f, path = found.pop(PARENT, (0, {}, [0]))
-if flags != 0xC00 or f["NAME"] != b"\x3b\0\0\0" or path[-1] != (0x18AA2, 8):
-    wrong.append(f"enable parent: flags {flags:X}")
+for i, name in enumerate(groups):
+    flags, f, path = found.pop(PARENT + i, (0, {}, [0]))
+    if flags != 0xC00 or f["NAME"] != b"\x3b\0\0\0" or path[-1] != (0x18AA2, 8):
+        wrong.append(f"enable parent of {name}: flags {flags:X}")
 if len(found) != len(layout):
     wrong.append(f"{len(found)} pieces, but {len(layout)} lines")
 
@@ -75,7 +78,7 @@ for form, (flags, f, path) in found.items():
         continue
     right = all(abs(math.remainder(a - math.radians(float(w)), 2 * math.pi)) < 0.001 for a, w in zip(values[3:], line[4:7]))
     if len(line) == 9:
-        right = right and flags == TOWER and abs(struct.unpack("<f", f["XSCL"])[0] - float(line[7])) < 0.001 and struct.unpack_from("<I", f["XESP"])[0] == PARENT and f["XESP"][4] == 0
+        right = right and flags == TOWER and abs(struct.unpack("<f", f["XSCL"])[0] - float(line[7])) < 0.001 and struct.unpack_from("<I", f["XESP"])[0] == PARENT + groups.index(line[8]) and f["XESP"][4] == 0
     elif len(line) == 8:
         right = right and flags == 0x400 and abs(struct.unpack("<f", f["XSCL"])[0] - float(line[7])) < 0.001
     else:

@@ -1,10 +1,13 @@
 {
-  Builds AreasCover.esp from lexington-cover.txt (made by cover.py), beacon-hill-cover.txt and sanctuary-mist.txt (made by mist.py),
-  which lie next to this script.
-  Each line becomes one placed piece in the persistent cell of the Commonwealth, so no other cell changes and
-  precombined meshes and navmeshes stay valid. "Is Full LOD" keeps the pieces drawn beyond the loaded cells.
+  Builds a light plugin of placed things for the areas. parts.txt next to this script says which: a copy of cover.txt for
+  AreasCover.esp (walls and towers) or of mist-cover.txt for AreasMist.esp. Its lines:
+    output <file>     the plugin to write
+    group <name>      an enable parent, which the plugin Areas switches. The first is record 800, the next 801
+    layout <file>     one placed thing per line: form, position, rotation, and for some a scale and a group
+  Each thing goes in the persistent cell of the Commonwealth, so no other cell changes and precombined meshes and navmeshes stay
+  valid. "Is Full LOD" keeps the pieces drawn beyond the loaded cells.
   A line with a scale and a group is a tower. The game's distant models of whole buildings are markers, which are never drawn
-  themselves, so each gets a copy that isn't one. Towers hang on one enable parent, record 800, which the plugin switches.
+  themselves, so each gets a copy that isn't one. Towers hang on the enable parent of their group.
   A line with a scale and no group is mist. It is a moving effect, so it is drawn only near the player.
   Load only Fallout4.esm. Any surprise stops the build, and no plugin is written.
 }
@@ -13,7 +16,6 @@ unit AreasCover;
 uses ClaudeMasters;
 
 const
-  OutputName = 'AreasCover.esp';
   Persistent = $400;
   FullLOD = $10000;
   Disabled = $800;
@@ -23,6 +25,7 @@ const
 var
   report: TStringList;
   output: IInterface;
+  OutputName: string;
 
 procedure Stop(text: string);
 begin
@@ -51,10 +54,11 @@ end;
 
 function Initialize: integer;
 var
-  layout, part, more, made: TStringList;
+  layout, part, more, made, plan, groups, parents: TStringList;
   stream: TFileStream;
   game, source, cell, world, base, piece, parent: IInterface;
   i, count: integer;
+  key: string;
   tower, mist: boolean;
 begin
   Result := 1;
@@ -64,13 +68,23 @@ begin
   part.Delimiter := ' ';
   more := TStringList.Create;
   made := TStringList.Create;
+  plan := TStringList.Create;
+  groups := TStringList.Create;
+  parents := TStringList.Create;
   try
     try
-      layout.LoadFromFile(ScriptsPath + 'lexington-cover.txt');
-      more.LoadFromFile(ScriptsPath + 'beacon-hill-cover.txt');
-      layout.AddStrings(more);
-      more.LoadFromFile(ScriptsPath + 'sanctuary-mist.txt');
-      layout.AddStrings(more);
+      plan.LoadFromFile(ScriptsPath + 'parts.txt');
+      for i := 0 to plan.Count - 1 do begin
+        if Trim(plan[i]) = '' then Continue;
+        key := Copy(plan[i], 1, Pos(' ', plan[i]) - 1);
+        if key = 'output' then OutputName := Trim(Copy(plan[i], 8, 200))
+        else if key = 'group' then groups.Add(Trim(Copy(plan[i], 7, 200)))
+        else if key = 'layout' then begin
+          more.LoadFromFile(ScriptsPath + Trim(Copy(plan[i], 8, 200)));
+          layout.AddStrings(more);
+        end else Stop('parts.txt: ' + plan[i]);
+      end;
+      if OutputName = '' then Stop('parts.txt names no output');
       game := FileByIndex(0);
       if not SameText(GetFileName(game), 'Fallout4.esm') then Stop('Fallout4.esm is not the first plugin');
       source := RecordByFormID(game, $018AA2, False);
@@ -92,15 +106,18 @@ begin
       { The base game keeps names in separate files, so the copy may hold a number instead. }
       SetElementEditValues(world, 'FULL', 'Commonwealth');
 
-      parent := Add(cell, 'REFR', True);
-      if not Assigned(parent) then Stop('no enable parent added');
-      SetElementEditValues(parent, 'NAME', '0000003B');
-      if EditorID(LinksTo(ElementByPath(parent, 'NAME'))) <> 'XMarker' then Stop('0000003B is no XMarker');
-      SetElementNativeValues(parent, 'Record Header\Record Flags', Persistent or Disabled);
-      Add(parent, 'DATA', True);
-      SetElementEditValues(parent, 'DATA\Position\X', '15000');
-      SetElementEditValues(parent, 'DATA\Position\Y', '-2500');
-      if (GetLoadOrderFormID(parent) and $FFF) <> $800 then Stop('the enable parent is ' + IntToHex(GetLoadOrderFormID(parent), 8));
+      for i := 0 to groups.Count - 1 do begin
+        parent := Add(cell, 'REFR', True);
+        if not Assigned(parent) then Stop('no enable parent added');
+        SetElementEditValues(parent, 'NAME', '0000003B');
+        if EditorID(LinksTo(ElementByPath(parent, 'NAME'))) <> 'XMarker' then Stop('0000003B is no XMarker');
+        SetElementNativeValues(parent, 'Record Header\Record Flags', Persistent or Disabled);
+        Add(parent, 'DATA', True);
+        SetElementEditValues(parent, 'DATA\Position\X', '15000');
+        SetElementEditValues(parent, 'DATA\Position\Y', '-2500');
+        if (GetLoadOrderFormID(parent) and $FFF) <> ($800 + i) then Stop('the enable parent ' + groups[i] + ' is ' + IntToHex(GetLoadOrderFormID(parent), 8));
+        parents.AddObject(groups[i], parent);
+      end;
 
       count := 0;
       for i := 0 to layout.Count - 1 do begin
@@ -120,6 +137,8 @@ begin
         if GetLoadOrderFormID(LinksTo(ElementByPath(piece, 'NAME'))) <> GetLoadOrderFormID(base) then Stop('wrong base in line ' + IntToStr(i + 1));
         if tower then begin
           SetElementNativeValues(piece, 'Record Header\Record Flags', Persistent or FullLOD or Disabled);
+          if groups.IndexOf(part[8]) < 0 then Stop('no group ' + part[8]);
+          parent := ObjectToElement(parents.Objects[groups.IndexOf(part[8])]);
           Add(piece, 'XESP', True);
           SetElementEditValues(piece, 'XESP\Reference', IntToHex(GetLoadOrderFormID(parent), 8));
           Add(piece, 'XSCL', True);
@@ -162,6 +181,9 @@ begin
   finally
     report.Add('DONE');
     report.SaveToFile(ScriptsPath + 'report.txt');
+    parents.Free;
+    groups.Free;
+    plan.Free;
     made.Free;
     more.Free;
     part.Free;

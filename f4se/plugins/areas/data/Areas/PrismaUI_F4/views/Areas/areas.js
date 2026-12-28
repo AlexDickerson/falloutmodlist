@@ -31,13 +31,27 @@
     x /= EDGE; y /= EDGE;
     return [48.62 * x - 10.77 * y + 66.38, -3.63 * x - 37.26 * y + 46.79];
   }
-  function spot(x, y) {
+  function place(x, y) {
     var at = straight(x, y), sum = 0, dx = 0, dy = 0;
     KNOWN.forEach(function (k) {
-      var fit = straight(k[0], k[1]), weight = 1 / (Math.pow(x - k[0], 2) + Math.pow(y - k[1], 2) + 1);
+      var fit = straight(k[0], k[1]), weight = 1 / (Math.pow(x - k[0], 2) + Math.pow(y - k[1], 2) + 1.6e7);     // 4000 units, or an outline near a place would bend around it
       sum += weight; dx += weight * (k[2] - fit[0]); dy += weight * (k[3] - fit[1]);
     });
     return [at[0] + dx / sum, at[1] + dy / sum];
+  }
+  // The neighborhoods of Boston are close together. A journey between two of them shows only this part, enlarged.
+  var CITY = { x0: -33000, x1: 62000, y0: -60000, y1: 22000, left: 58, top: 38.5, zoom: 3.4 };
+  var near = false;
+  function inCity(p) { return p.x > CITY.x0 && p.x < CITY.x1 && p.y > CITY.y0 && p.y < CITY.y1; }
+  function spot(x, y) {
+    var p = place(x, y);
+    return near ? [(p[0] - CITY.left) * CITY.zoom, (p[1] - CITY.top) * CITY.zoom] : p;
+  }
+  function frame() {
+    var box = $("#map"), zoom = near ? CITY.zoom : 1;
+    box.style.overflow = "hidden";
+    box.style.backgroundSize = 100 * zoom + "% " + 100 * zoom + "%";
+    box.style.backgroundPosition = near ? -CITY.left / 128.6 * zoom * box.clientWidth + "px " + -CITY.top / 100 * zoom * box.clientHeight + "px" : "0 0";
   }
   // A dot as a box of the page: PrismaUI breaks up the rim of small circles in an SVG.
   function dot(kind, p) { return '<i class="dot ' + kind + '" style="left:' + p[0] / 1.286 + "%;top:" + p[1] + '%"></i>'; }
@@ -78,12 +92,20 @@
   }
 
   function draw() {
-    var to = stops[at], svg = "", dots = "", names = "", me = spot(data.x, data.y);
+    var to = stops[at], svg = "", dots = "", names = "", me;
+    near = !!to && inCity(to) && inCity(data);
+    frame();
+    me = spot(data.x, data.y);
     data.areas.forEach(function (a) {
       var first = a.entries[0], p = first && spot(first.x, first.y), goal = to && to.area === a ? " to" : "";
       if (a.outline.length) svg += '<polygon class="area' + goal + '" points="' + a.outline.map(function (o) { return pair(spot(o[0], o[1])); }).join(" ") + '"/>';
-      if (p) names += '<div class="name' + goal + '" data-x="' + p[0] + '" data-y="' + p[1] + '">' + esc(a.name) + "</div>";
+      // On the whole map one name stands for the city.
+      if (p && (near ? inCity(first) : !inCity(first) || goal)) names += '<div class="name' + goal + '" data-x="' + p[0] + '" data-y="' + p[1] + '">' + esc(a.name) + "</div>";
     });
+    if (!near && !(to && inCity(to))) {
+      var city = spot(17000, -14000);
+      names += '<div class="name" data-x="' + city[0] + '" data-y="' + city[1] + '">Boston</div>';
+    }
     if (to) svg += '<path class="way" d="M' + pair(me) + "L" + pair(spot(to.x, to.y)) + '"/><path class="done" d=""/>';
     stops.forEach(function (s, n) {
       dots += dot(n === at ? "stop sel" : "stop", spot(s.x, s.y));
@@ -92,13 +114,14 @@
     $("#map").innerHTML = '<svg viewBox="0 0 128.6 100">' + svg + "</svg>" + dots + names;
     placeNames();
 
-    // An area with one way in is one line. The title is only there when there is a choice.
+    // An area with one way in is one line. The title is only there when there is a choice. Boston's neighborhoods share one.
     var list = "<h1>Destination</h1><div id=\"stops\">", group = null;
     stops.forEach(function (s, n) {
       var several = s.area.entries.length > 1;
-      if (several && group !== s.area) list += "<h2>" + esc(s.area.name) + "</h2>";
-      group = s.area;
-      list += '<button class="opt' + (n === at ? " sel" : "") + (several ? " in" : "") + '" data-stop="' + n + '"><span>' + esc(several ? s.name : s.area.name) + "</span><span>" + length(s.hours) + "</span></button>";
+      var title = several ? s.area.name : inCity(s) ? "Boston" : "";
+      if (title && group !== title) list += "<h2>" + esc(title) + "</h2>";
+      group = title;
+      list += '<button class="opt' + (n === at ? " sel" : "") + (title ? " in" : "") + '" data-stop="' + n + '"><span>' + esc(several ? s.name : s.area.name) + "</span><span>" + length(s.hours) + "</span></button>";
     });
     list += "</div>";
     if (to) list += '<div id="time">' + row("Journey", length(to.hours)) + row("Now", '<i id="now">' + clock(data.hour) + "</i>") + row("Arrival", clock(data.hour + to.hours) + (data.hour + to.hours >= 24 ? ", next day" : "")) + "</div>";
@@ -163,6 +186,9 @@
     data.areas.forEach(function (a) {
       if (!a.here) a.entries.forEach(function (e) { e.area = a; stops.push(e); });
     });
+    // Boston's neighborhoods stand together, where the first of them is.
+    var first = stops.findIndex(inCity), city = stops.filter(inCity);
+    if (city.length) stops = stops.slice(0, first).concat(city, stops.slice(first).filter(function (s) { return !inCity(s); }));
     at = 0;
     trip = null;
     document.body.className = "";
