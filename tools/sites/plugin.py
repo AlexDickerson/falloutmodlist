@@ -182,7 +182,7 @@ def main():
         for k, v in parts:
             if k == b"BTXT":
                 textures[v[:4]] = textures.get(v[:4], 0) + 1
-    dirt = struct.unpack("<I", max(textures, key=textures.get))[0]
+    dirt = struct.unpack("<I", max(textures, key=textures.get))[0] if textures else 0
 
     paint = None
     if os.path.exists(os.path.join(a.site, "paint.json")):
