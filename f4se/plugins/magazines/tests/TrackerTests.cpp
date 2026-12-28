@@ -26,6 +26,11 @@ int main()
 		std::ranges::sort(a_pouch, std::greater{});
 		return a_pouch;
 	};
+	{
+		check(Tracker::LooseUpTo("sks.esp|000800|SKS") == 0, "a gun on the list is loose whatever it holds");
+		check(Tracker::LooseUpTo("sks.esp|000800|SKS|10\r") == 10, "a fourth field limits that");
+		check(Tracker::LooseUpTo("sks.esp|000800|SKS|") == 0, "an empty one doesn't");
+	}
 	const Tracker::Gun rifle{ .weapon = 1, .ammo = 10, .capacity = 30, .loaded = 30, .carried = 200, .spares = 4 };
 	const auto         fire = [](Tracker& a_tracker, Tracker::Gun& a_gun, Tracker::Rounds a_rounds) {
         a_gun.loaded -= a_rounds;
