@@ -1,10 +1,12 @@
 #pragma once
 
 #include <algorithm>
+#include <charconv>
 #include <cstdint>
 #include <map>
 #include <numeric>
 #include <optional>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -32,6 +34,23 @@ public:
 		ID     ammo{ 0 };
 		Rounds rounds{ 0 };
 	};
+
+	// The fourth field of a line in Magazines_LooseGuns.txt, "plugin|form ID|name|rounds": the gun loads
+	// from loose ammo only while it holds at most that many, for a gun that also takes detachable
+	// magazines. 0 without the field: loose whatever it holds.
+	static Rounds LooseUpTo(std::string_view a_line)
+	{
+		for (int field = 0; field < 3; ++field) {
+			const auto bar = a_line.find('|');
+			if (bar == std::string_view::npos) {
+				return 0;
+			}
+			a_line.remove_prefix(bar + 1);
+		}
+		Rounds rounds = 0;
+		std::from_chars(a_line.data(), a_line.data() + a_line.size(), rounds);
+		return rounds;
+	}
 
 	// Spare magazines, without the empty ones.
 	using Pouch = std::vector<Rounds>;
