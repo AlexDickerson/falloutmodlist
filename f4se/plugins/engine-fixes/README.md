@@ -41,6 +41,7 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 - **Stations on the air:** each station is a quest that has to run. In the base game and its DLCs only Out of Time starts these two, so without the main quest radios in the world would be silent. After every loading screen, and for half a minute after a save has loaded, the plugin starts the ones that have never run, with the console's `startquest`. It leaves a quest alone that runs already or has been stopped. Radio Freedom belongs to the Minutemen quests and Nuka-World Radio starts in Nuka-World, so those stay as they are.
 - **Late reload:** the gun is filled by the animation's event `reloadComplete`, and the game can leave the animation before its last step. Where that event lies within 0.01 s of the end, the plugin moves it to 0.3 s before. No list of guns; `EngineFixes.log` names each animation it changed.
 - **Early reload end:** HaBCR ends its reload at the event `reloadEnd`, and the player can fire from `initiateStart`. Where `reloadEnd` comes up to 0.1 s after it, the two events change places. Animations with no `reloadEnd` are left alone.
+- **Reload log:** `bReloadLog=1` under `[Debug]` in `Data/MCM/Settings/EngineFixes.ini` writes every reload animation's events to the log, while either reload fix is on.
 
 ## Credit
 
