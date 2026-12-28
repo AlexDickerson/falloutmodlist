@@ -291,7 +291,7 @@ class Profile:
     def __init__(self, mo2, profile):
         folder = os.path.join(mo2, "profiles", profile)
         self.mods = [os.path.join(mo2, "mods", l[1:]) for l in lines(os.path.join(folder, "modlist.txt"))
-                     if l[0] == "+" and l[1:] != OWN_MOD and not l.endswith("_separator")]
+                     if l[0] == "+" and not l[1:].startswith(OWN_MOD) and not l.endswith("_separator")]
         self.load_order = ["Fallout4.esm"] + [l[1:] for l in lines(os.path.join(folder, "plugins.txt"))
                                               if l[0] == "*" and l[1:].lower() != "fallout4.esm"]
         self.archived = None
