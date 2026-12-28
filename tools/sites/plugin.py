@@ -2,9 +2,8 @@
 
     python -I plugin.py <Fallout4.esm> <site folder> <out folder> --template <any terrain .BTR of the game>
 
-Reads plan.json from the site folder if there is one: `terrain` edits reshape the ground and what stands
-on it moves along, `refs` (same shape as in objects.json) are added where they say, and the ids in
-`remove` are left out. The template only gives the shape of a terrain LOD file.
+Reads plan.json from the site folder if there is one: `refs` (same shape as in objects.json) are added
+and the ids in `remove` are left out. The template only gives the shape of a terrain LOD file.
 """
 import argparse
 import json
@@ -70,25 +69,6 @@ class Ground:
         return out
 
 
-def reshape(ground, edits):
-    """Apply plan.json's terrain edits, in order, to both height grids."""
-    for origin, step, h in ground.layers:
-        xs, ys = np.meshgrid(origin[0] + step * np.arange(h.shape[1]), origin[1] + step * np.arange(h.shape[0]))
-        for edit in edits:
-            inside = np.zeros(h.shape, bool)
-            away = np.full(h.shape, np.inf)
-            pts = edit["pts"]
-            for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
-                if y0 != y1:
-                    inside ^= ((ys < y0) != (ys < y1)) & (xs < x0 + (ys - y0) * (x1 - x0) / (y1 - y0))
-                dx, dy = x1 - x0, y1 - y0
-                t = np.clip(((xs - x0) * dx + (ys - y0) * dy) / max(dx * dx + dy * dy, 1), 0, 1)
-                away = np.minimum(away, np.hypot(xs - x0 - t * dx, ys - y0 - t * dy))
-            weight = np.where(inside, 1.0, np.clip(1 - away / max(edit.get("slope", 0), 1), 0, 1))
-            change = edit["height"] - h if edit["mode"] == "flat" else edit["height"]
-            h += weight * change
-
-
 def normals(ground, x, y, step=STEP):
     nx = ground(x - step, y) - ground(x + step, y)
     ny = ground(x, y - step) - ground(x, y + step)
@@ -130,14 +110,6 @@ def main():
     plan = load("plan.json") if os.path.exists(os.path.join(a.site, "plan.json")) else {}
     known = objects["bases"]
     ground = Ground(a.site)
-    lifted = {}
-    if plan.get("terrain"):
-        before = Ground(a.site)
-        reshape(ground, plan["terrain"])
-        for r in refs:
-            x, y, z = r["pos"]
-            lifted[r["id"]] = float(ground(x, y) - before(x, y))
-            r["pos"] = [x, y, z + lifted[r["id"]]]
     gone = set(plan.get("remove", []))
     refs = [r for r in refs if r["id"] not in gone] + plan.get("refs", [])
     esm = Esm(a.esm)
@@ -209,7 +181,6 @@ def main():
         parts = [(b"NAME", struct.pack("<I", int(r["base"], 16)))]
         flags = 0
         if r["id"] in door_data:
-            # The arrival spot on the interior's side stays; only the door to go back to is ours.
             parts.append((b"XTEL", struct.pack("<I", door_data[r["id"]]) + source[b"XTEL"][4:]))
             flags = PERSISTENT
         if source:
@@ -275,11 +246,16 @@ def main():
     rooms = {}
     for (cell_form, cell_flags, at, size), door, door_flags, parts in interiors:
         target = next(form_of[k] for k, v in door_data.items() if v == door)
-        lift = next(lifted.get(k, 0.0) for k, v in door_data.items() if v == door)
+        was, now = moved[door]
 
-        def relink(v):              # where the player comes out moves with the ground under the door
-            z = struct.unpack_from("<f", v, 12)[0] + lift
-            return struct.pack("<I", target) + v[4:12] + struct.pack("<f", z) + v[16:]
+        def relink(v):              # where the player comes out keeps its place in front of the door
+            x, y, z = struct.unpack_from("<3f", v, 4)
+            rx, ry, heading = struct.unpack_from("<3f", v, 16)
+            turn = now[5] - was[5]          # clockwise, like headings
+            dx, dy = x - was[0], y - was[1]
+            pos = (now[0] + dx * math.cos(turn) + dy * math.sin(turn),
+                   now[1] - dx * math.sin(turn) + dy * math.cos(turn), now[2] + z - was[2])
+            return struct.pack("<I6f", target, *pos, rx, ry, heading + turn) + v[28:]
 
         parts = [(k, relink(v) if k == b"XTEL" else v) for k, v in parts]
         cell_parts = [(k, zstring(site["name"]) if k == b"FULL" else v)
