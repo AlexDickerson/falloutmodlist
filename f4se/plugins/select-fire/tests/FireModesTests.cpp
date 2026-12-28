@@ -1,5 +1,6 @@
 #include "Burst.h"
 #include "FireModes.h"
+#include "Rates.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -96,6 +97,24 @@ namespace
 		Check(FireModes::Next({ Mode::kSemiAuto }) == Mode::kFullAuto && FireModes::Next({ Mode::kFullAuto }) == Mode::kSemiAuto, "two modes");
 		Check(FireModes::Next({ Mode::kSemiAuto, true }) == Mode::kBurst && FireModes::Next({ Mode::kBurst, true }) == Mode::kFullAuto, "burst comes between them");
 		Check(FireModes::Next({ Mode::kBurst, true, false }) == Mode::kSemiAuto, "no full auto to go to");
+	}
+
+	void TestRates()
+	{
+		const auto line = Rates::Parse("g11.esp|000F99|4.67\r");
+		Check(line && line->plugin == "g11.esp" && line->record == 0xF99 && line->factor == 4.67f, "a line of the list");
+		for (const auto bad : { "", "# g11.esp|000F99|2", "g11.esp|000F99", "g11.esp|xyz|2", "g11.esp|000F99|0", "g11.esp|000F99|50", "|000F99|2", "g11.esp|000F99|2x" }) {
+			Check(!Rates::Parse(bad), "not a line of the list");
+		}
+
+		Rates::Speeds speeds;
+		const int     gun = 0;
+		Check(speeds.Apply(&gun, 1.25f, 1.0f) == 1.25f, "an unchanged gun stays");
+		Check(speeds.Apply(&gun, 1.25f, 4.0f) == 5.0f, "raised for burst");
+		Check(speeds.Apply(&gun, 5.0f, 4.0f) == 5.0f, "never raised twice");
+		Check(speeds.Apply(&gun, 5.0f, 1.0f) == 1.25f, "and put back");
+		Check(speeds.Apply(&gun, 1.25f, 4.0f) == 5.0f, "raised again");
+		Check(speeds.Apply(&gun, 1.5f, 4.0f) == 6.0f, "a gun that was built anew starts from its new speed");
 	}
 
 	// Plays a gun that fires every a_interval seconds for as long as the game thinks the trigger is down.
@@ -203,6 +222,7 @@ namespace
 int main()
 {
 	TestSelector();
+	TestRates();
 	TestTrigger();
 	TestSinglePulls();
 	return failures;

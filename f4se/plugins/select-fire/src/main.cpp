@@ -1,9 +1,12 @@
 #include "Burst.h"
 #include "FireModes.h"
+#include "Rates.h"
 
 #include <AmmoCounter.h>
 #include <GameThread.h>
 #include <Startup.h>
+
+#include <fstream>
 
 namespace
 {
@@ -17,6 +20,7 @@ namespace
 	constexpr RE::TESFormID    SUPPRESSED_SINGLE_SHOT_ID{ 0x02B945 };  // Pistol10mmSilencedPlayer
 	constexpr RE::TESFormID    SUPPRESSED_ID{ 0x054A67 };              // s_20_Silenced, a keyword on suppressors
 	constexpr const char*      INI_FILE{ ".\\Data\\F4SE\\Plugins\\SelectFire.ini" };
+	constexpr const char*      RATES_FILE{ "Data\\F4SE\\Plugins\\SelectFire_BurstRates.txt" };
 
 	// Keywords that a receiver adds to its gun to say which modes come on top of semi-auto.
 	RE::BGSKeyword* selectFullAuto{ nullptr };
@@ -235,6 +239,26 @@ namespace
 		return selector;
 	}
 
+	// Guns with their own speed in burst, by form ID. Filled once, before any save loads.
+	std::unordered_map<RE::TESFormID, float> burstFactors;
+	Rates::Speeds                            speeds;
+
+	// The game asks the gun's data for its speed while it runs, so a new value takes effect at once. It sets how
+	// fast the firing animation plays, and with that the rounds a minute.
+	void SetSpeed(const RE::EquippedItem& a_gun, Mode a_mode)
+	{
+		const auto data = GunData(a_gun);
+		const auto found = burstFactors.find(a_gun.item.object->GetFormID());
+		if (!data || found == burstFactors.end()) {
+			return;
+		}
+		const float speed = speeds.Apply(data, data->speed, a_mode == Mode::kBurst ? found->second : 1.0f);
+		if (speed != data->speed) {
+			REX::INFO("weapon {:08X} speed {:.2f} is now {:.2f}", a_gun.item.object->GetFormID(), data->speed, speed);
+			data->speed = speed;
+		}
+	}
+
 	// Passes the fire mode of the gun in hand to the HUD, which draws it on its own thread, and to the trigger.
 	namespace Hud
 	{
@@ -253,6 +277,9 @@ namespace
 			const auto             player = RE::PlayerCharacter::GetSingleton();
 			const auto             gun = player && !loading ? EquippedGun(*player) : std::nullopt;
 			const auto             now = gun ? SelectorOf(*gun) : FireModes::Selector{};
+			if (gun) {
+				SetSpeed(*gun, now.mode);
+			}
 			const std::scoped_lock lock{ mutex };
 			selector = now;
 		}
@@ -605,6 +632,33 @@ namespace
 		return true;
 	}
 
+	void LoadBurstRates()
+	{
+		std::ifstream file{ RATES_FILE };
+		if (!file) {
+			REX::WARN("{} is missing, so bursts fire at the speed of full auto", RATES_FILE);
+			return;
+		}
+		const auto  data = RE::TESDataHandler::GetSingleton();
+		std::size_t missing = 0;
+		for (std::string text; std::getline(file, text);) {
+			const auto line = Rates::Parse(text);
+			if (!line) {
+				if (!text.empty() && !text.starts_with('#') && text != "\r") {
+					REX::WARN("this line of {} can't be read: {}", RATES_FILE, text);
+				}
+				continue;
+			}
+			const auto gun = data ? data->LookupForm<RE::TESObjectWEAP>(line->record, line->plugin) : nullptr;
+			if (gun) {
+				burstFactors.insert_or_assign(gun->GetFormID(), line->factor);
+			} else {
+				++missing;
+			}
+		}
+		REX::INFO("{} guns have their own burst speed, {} listed are not in this game", burstFactors.size(), missing);
+	}
+
 	void Start()
 	{
 		static KeyHandler handler;
@@ -626,6 +680,7 @@ namespace
 		if (!autoSound) {
 			REX::WARN("keyword {:08X} not found, so fire sounds may not match the mode", AUTO_SOUND_ID);
 		}
+		LoadBurstRates();
 		switchKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iSwitchKey", 78, INI_FILE));
 		showModes = REX::W32::GetPrivateProfileIntA("Display", "bShowModes", 1, INI_FILE) != 0;
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && switchKey != 0) {
@@ -661,7 +716,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 13;
+	a_info->version = 14;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

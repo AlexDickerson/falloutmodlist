@@ -1,0 +1,8 @@
+# Guns whose bursts are faster or slower than their full auto: plugin|record|how many times as fast.
+# Read when the game starts. Each form of a gun needs its own line.
+# HK G11: 4.67 times its 450 rounds a minute is about 2,100.
+g11.esp|000F99|4.67
+g11.esp|000860|4.67
+g11.esp|000861|4.67
+g11.esp|000862|4.67
+g11.esp|000863|4.67
