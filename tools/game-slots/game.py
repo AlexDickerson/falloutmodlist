@@ -34,7 +34,9 @@ GAME, MANAGER, LOADER = "fallout4", "modorganizer", "f4se_loader"
 BUSY = {GAME: "Fallout 4", MANAGER: "Mod Organizer", "wabbajack": "Wabbajack", "wabbajack-cli": "Wabbajack"}
 
 DEFAULTS = {
-    "slots": 4,                 # a fifth copy runs, but then all of them drop to about 30 fps at times
+    # Not "slots": config.json sets that to 0, so that a copy of this tool from before 2026-12-28, in a thread's old clone,
+    # gets no new claim ("there are 0 slots"). Those could stop everyone's tests.
+    "copies": 4,                # a fifth copy runs, but then all of them drop to about 30 fps at times
     "profile": "AI Tests",      # Mod Organizer's profile for tests, never the one that is played
     "played_profile": "Simple Ammo Switch",
     "python": "",               # pythonw.exe for the host; empty: the one next to the Python that runs this
@@ -276,8 +278,8 @@ class Slots:
             if pc:
                 raise Trouble("a list of your own is for slots, not for the whole PC")
             self.own_version("", self.changes)      # says now if it can't work, not after the wait
-        if not 1 <= slots <= self.c["slots"]:
-            raise Trouble(f"there are {self.c['slots']} slots")
+        if not 1 <= slots <= self.c["copies"]:
+            raise Trouble(f"there are {self.c['copies']} slots")
         name, since, deadline = secrets.token_hex(3), self.clock(), self.clock() + wait * 60
         told = None
         while True:
@@ -331,7 +333,7 @@ class Slots:
     def obstacle(self, s, processes, slots, pc, since=float("inf"), needs=None, in_turn=False):
         """Why a claim can't be granted now, or None and the slots it gets."""
         taken = {n for c in s["claims"].values() for n in c["slots"] if not c["waiting"]} | {int(n) for n, g in s["games"].items() if "parked" not in g}
-        free = [n for n in range(1, self.c["slots"] + 1) if n not in taken]
+        free = [n for n in range(1, self.c["copies"] + 1) if n not in taken]
         free.sort(key=lambda n: str(n) in s["games"])       # one with a parked game last
         gap = 0                 # minutes until the tests are over that an install waits for
         if not pc and any(waits_for_install(c) for c in s["claims"].values()):
@@ -356,7 +358,7 @@ class Slots:
             if taken or s["games"]:
                 return f"{len(taken or s['games'])} slots are taken", []
             return ("Mod Organizer is still closing" if s["manager"] else None), []
-        return (None, free[:slots]) if len(free) >= slots else (f"only {len(free)} of {self.c['slots']} slots are free", [])
+        return (None, free[:slots]) if len(free) >= slots else (f"only {len(free)} of {self.c['copies']} slots are free", [])
 
     # ------------------------------------------------------------ games that stay open
     def park(self, name, version, info):
@@ -464,7 +466,7 @@ class Slots:
         with self.state() as (s, processes):
             taken = {n: c for c in s["claims"].values() for n in c["slots"]}
             found = {
-                "free_slots": 0 if self.obstacle(s, processes, 1, False)[0] else self.c["slots"] - len(taken.keys() | {int(n) for n, g in s["games"].items() if "parked" not in g}),
+                "free_slots": 0 if self.obstacle(s, processes, 1, False)[0] else self.c["copies"] - len(taken.keys() | {int(n) for n, g in s["games"].items() if "parked" not in g}),
                 "why_not": self.obstacle(s, processes, 1, False)[0],
                 "claims": [{"claim": k, **c, "until": datetime.fromtimestamp(c["until"]).strftime("%H:%M"),
                             "overdue": c["until"] < self.clock()} for k, c in s["claims"].items()],
