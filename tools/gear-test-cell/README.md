@@ -17,10 +17,10 @@ Builds a test room that holds the modlist's guns, armor, ammo, aid and loose att
 
 ## Quick start
 
-`IronManQuickStart.esp` is a separate dev-only plugin: a new game goes straight to the range, asks male or female, sets every SPECIAL stat to 5 and hands out SKK Fast Start's gear. Switch it off for the normal start. It does nothing in older saves.
+`IronManQuickStart.esp` is a separate dev-only plugin: a new game goes straight to the range, asks male or female, sets every SPECIAL stat to 10 and carry weight to 100,000, and hands out SKK Fast Start's gear and 1000 of every ammo in use. Switch it off for the normal start. It does nothing in older saves.
 
 ```
-python quickstart.py --data "<game Data folder>" --skk "<SKKFastStartNewGame.esp>" --out ready
+python quickstart.py --data "<game Data folder>" --skk "<SKKFastStartNewGame.esp>" --gear gear.json --out ready
 ```
 
 - To start in another room, add `--marker "Killhouse.esp:812"`: a marker in that room, placed as a persistent reference. If that plugin is off, the game starts in the range.
@@ -113,7 +113,9 @@ python check.py --gear gear.json --data "<game Data folder>" --out ready
 
 To build ahead of an install, add `--pending <plugin file>` to `scan.py` for each plugin that is about to change.
 
-To place containers from another plugin, such as the assembled gun builds, add `--boxes <plugin file>` to `build.py`, once per plugin and always in the same order. Boxes named "Outfits: ...", "Armor sets: ..." or "Geared outfits: ..." go right of the armor, others left of the guns. Copy those plugins into the output folder before running `check.py`, and name any plugin they take new items from with `--needs`. They must load before `GearTest.esp`.
+The gun containers leave out guns whose editor ID says unique. The assembled gun builds are no longer placed.
+
+To place containers from another plugin, such as the outfits, add `--boxes <plugin file>` to `build.py`, once per plugin and always in the same order. Boxes named "Outfits: ...", "Armor sets: ..." or "Geared outfits: ..." go right of the armor, others left of the guns. Copy those plugins into the output folder before running `check.py`, and name any plugin they take new items from with `--needs`. They must load before `GearTest.esp`.
 
 Python 3.10 or later, no packages. The scripts only read the plugin and game folders.
 
