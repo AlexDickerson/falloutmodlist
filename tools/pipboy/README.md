@@ -1,6 +1,6 @@
 # No Pip-Boy
 
-Takes the Pip-Boy off the player's model. Not tested in game.
+Takes the Pip-Boy off the player's model. Needs Baka Fullscreen Pip-Boy and Quick-Boy (with Baka Framework): the normal Pip-Boy screen is part of the removed model.
 
 ## The model
 
@@ -18,8 +18,9 @@ Takes the Pip-Boy off the player's model. Not tested in game.
 - It writes a loose mesh made from the game's own file, so the output stays out of this repo.
 - About 30 other base game outfits have the same short sleeve (coats, suits, jackets). They are not fixed yet.
 
-## To check in game
+## Tested in game (2026-12-28)
 
-- Wrist in first person with the fatigues and the combat suit, and whether a mod's own fatigues mesh wins over ours.
-- The real Pip-Boy menu (perks, favorites, holotapes outside our panel): its screen is part of the first person model. Baka Fullscreen Pip-Boy is switched off in the list.
-- The Pip-Boy light, and an existing save.
+- Passed: first person with fatigues and the combat suit (hip, aimed, reload), no model in third person with the item still equipped, our panel and holotape playback, the Pip-Boy light, the full screen menu with Baka.
+- Without Baka the real menu shows only the left sleeve.
+- Not tested: closing the Pip-Boy with a key, an older save, tabs inside the Baka menu, the combat suit in third person.
+- In third person the fatigues' left sleeve is still rolled up.
