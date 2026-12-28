@@ -6,6 +6,9 @@
 /* The weapon bench. The game's model of the gun is drawn over the page, so nothing else may sit on its box. */
 #bench .art.suitart,#bench .art.gunart{position:absolute;left:27rem;top:3.4rem;width:calc(100% - 27rem);height:29rem;margin:0;overflow:hidden}
 #bench .gunart~.gunname,#bench>.gunname{top:0}
+/* The armor bench: the person gets the whole height, between the list and a column of numbers. */
+#bench .art.suitart{left:26.5rem;width:calc(100% - 53rem);height:44.2rem}
+.gunright{position:absolute;right:0;width:25rem;top:2.5rem;bottom:0;display:flex;flex-direction:column;gap:.8rem}
 .hit{position:absolute;border:.1rem solid transparent}.hit.on{border-color:rgba(var(--g),.35)}.hit.hot{border-color:rgb(var(--g));background:rgba(var(--g),.2)}.hit.glows,.hit.glows.hot,.hit.empty,.hit.empty.hot{border-color:transparent;background:none}
 /* Beside the gun: its parts, or the mods for one of them. Below it: what a mod needs, and the gun's numbers. */
 .gunside{position:absolute;left:0;width:25rem;top:2.5rem;bottom:0;display:flex;flex-direction:column;gap:.8rem}
@@ -17,6 +20,7 @@
 .gunneeds .pan,.gunstats .pan{flex:1;min-width:0;overflow:hidden}.gunneeds .in,.gunstats .in{padding:1rem .9rem .3rem}
 .gunstats .numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.6rem;align-content:start}
 .gunstats .numbers .kv b{flex-basis:3.4rem}.gunstats .numbers .kv i{flex-basis:2.8rem}.gunstats .numbers .kv.long{order:1;grid-column:1/-1}.gunstats .numbers .kv.long b{flex-basis:14rem}
+.gunright .gunstats,.gunright .gunneeds{position:static;width:auto;height:auto;flex:none}.gunright .gunneeds{flex:1;min-height:0}.gunright .gunstats .numbers{display:block}
 .slotline{position:relative;display:grid;grid-template-columns:7.6rem 1fr;gap:.5rem;width:100%;padding:.3rem .7rem;font-size:1.2rem}
 .slotline i{font-style:normal;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slotline.on{background:rgba(var(--g),.17);box-shadow:inset .16rem 0 0 rgb(var(--g))}
