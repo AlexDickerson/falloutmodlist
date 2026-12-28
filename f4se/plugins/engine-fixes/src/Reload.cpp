@@ -1,5 +1,8 @@
-// A reload fills the gun when its animation reaches the event reloadComplete. Some gun mods put it at the very end, where
-// the game often leaves the animation before getting there, and the gun stays as it was.
+// Two faults in gun mods' reload animations, put right in the clip's list of triggers:
+// - A reload fills the gun when its animation reaches the event reloadComplete. Some put it at the very end, where the game
+//   often leaves the animation before getting there, and the gun stays as it was.
+// - HaBCR's shell by shell reload ends at the event reloadEnd. Some put it just after initiateStart, from which on the
+//   player can fire, and a shot in between leaves HaBCR thinking the reload goes on. The two change places.
 //
 // 1.10.163: hkbClipGenerator::update (0x18AAE20, vfunc 0x8) advances the clip and fires the triggers passed since last time
 // (0x18AD040). There a trigger's time counts from the clip's start, or from its end with m_relativeToEndOfClip, and its
@@ -9,8 +12,13 @@
 #include "Fixes.h"
 #include "ReloadTime.h"
 
+#include <mutex>
+
 namespace
 {
+	bool lateComplete{ false };  // which of the two are on
+	bool earlyEnd{ false };
+
 	// hkbClipTriggerArray, which CommonLibF4 only declares.
 	struct Triggers
 	{
@@ -61,9 +69,15 @@ namespace
 			}
 			const RE::hkbBehaviorGraph* graph = *reinterpret_cast<RE::hkbBehaviorGraph**>(static_cast<std::byte*>(a_context) + 0x10);
 			const auto                  length = Length(a_clip);
+			if (earlyEnd) {
+				SwapEnd(a_clip, graph, *triggers, length);
+			}
+			if (!lateComplete) {
+				return;
+			}
 			for (auto& trigger : triggers->list) {
 				const auto to = ReloadTime::Move(trigger.m_localTime, trigger.m_relativeToEndOfClip, length);
-				if (to && !trigger.m_acyclic && ReloadTime::IsReloadComplete(EventName(graph, trigger.m_event.m_id))) {
+				if (to && !trigger.m_acyclic && ReloadTime::Is(EventName(graph, trigger.m_event.m_id), "reloadcomplete")) {
 					trigger.m_localTime = *to;
 					const auto name = a_clip.m_animationName.data();
 					REX::INFO("{}: reloadComplete was at the end of {:.3f} s, now {} s before it", name ? name : "?", length, ReloadTime::LEAD);
@@ -71,16 +85,70 @@ namespace
 			}
 		}
 
+		static void SwapEnd(const RE::hkbClipGenerator& a_clip, const RE::hkbBehaviorGraph* a_graph, Triggers& a_triggers, float a_length)
+		{
+			if (a_length <= 0.0f) {
+				return;
+			}
+			RE::hkbClipTrigger* start{ nullptr };
+			RE::hkbClipTrigger* end{ nullptr };
+			for (auto& trigger : a_triggers.list) {
+				if (trigger.m_acyclic) {
+					continue;
+				}
+				const auto name = EventName(a_graph, trigger.m_event.m_id);
+				if (ReloadTime::Is(name, "initiatestart")) {
+					start = &trigger;
+				} else if (ReloadTime::Is(name, "reloadend")) {
+					end = &trigger;
+				}
+			}
+			const auto swap = [&] {
+				return ReloadTime::Swap(ReloadTime::At(start->m_localTime, start->m_relativeToEndOfClip, a_length),
+					static_cast<std::size_t>(start - a_triggers.list.begin()),
+					ReloadTime::At(end->m_localTime, end->m_relativeToEndOfClip, a_length),
+					static_cast<std::size_t>(end - a_triggers.list.begin()));
+			};
+			if (!start || !end || !swap()) {
+				return;
+			}
+			// Animation threads can share a list, and two swaps would undo each other.
+			static std::mutex          lock;
+			const std::scoped_lock     guard{ lock };
+			const auto                 name = EventName(a_graph, start->m_event.m_id);
+			if (ReloadTime::Is(name, "initiatestart") && swap()) {
+				std::swap(start->m_event, end->m_event);
+				const auto clip = a_clip.m_animationName.data();
+				REX::INFO("{}: reloadEnd now comes before initiateStart", clip ? clip : "?");
+			}
+		}
+
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
+
+	// Both fixes share the one hook.
+	bool Install()
+	{
+		static bool installed = false;
+		if (!std::exchange(installed, true)) {
+			REL::Relocation<std::uintptr_t> clips{ RE::hkbClipGenerator::VTABLE[0] };
+			Update::original = clips.write_vfunc(0x8, Update::Hook);
+		}
+		return true;
+	}
 }
 
 namespace Fixes
 {
 	bool LateReloadComplete()
 	{
-		REL::Relocation<std::uintptr_t> clips{ RE::hkbClipGenerator::VTABLE[0] };
-		Update::original = clips.write_vfunc(0x8, Update::Hook);
-		return true;
+		lateComplete = true;
+		return Install();
+	}
+
+	bool EarlyReloadEnd()
+	{
+		earlyEnd = true;
+		return Install();
 	}
 }

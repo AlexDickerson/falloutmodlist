@@ -1,0 +1,5 @@
+# Guns with a second, faster full auto: plugin|record|how many times as fast as the gun's own speed.
+# Read when the game starts. The gun needs an automatic receiver. With the full auto keyword it has semi-auto
+# as well; without it only the two speeds.
+# BFV M1918 BAR, as the M1918A2: 400 and 600 rounds a minute.
+[BFV]M1918BAR.esp|000F99|1.5
