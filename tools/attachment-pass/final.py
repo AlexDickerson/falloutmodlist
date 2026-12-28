@@ -219,6 +219,8 @@ def single(retire):
         elif m=='autoonly': pl=norm(src,m) if isauto(src) else auto_from(src)
         else: pl=semi_from(src) if isauto(src) else props(src)
         pl=[q for q in pl if not sfkw(q)]
+        # the G11's burst animation keywords would now apply to every mode; faster bursts wait for select fire
+        if src==('g11.esp',0x8e5): pl=[q for q in pl if not any(hasform([q],('g11.esp',i)) for i in (0x80c,0x800) if len(q)==2)]
         if m in KWS: pl=addkw(pl,m,base)
         if src==B93 or CLONE.get(src)==B93 or src==('cwraffica.esp',0xee2): pl=pl+[quick]
         name=mn(base,m) if m in MN else 'Standard'
