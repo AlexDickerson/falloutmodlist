@@ -81,22 +81,6 @@ namespace Draw
 		static constexpr double LINE{ 1.5 };
 		static constexpr double WIDEST{ 400.0 };
 
-		// The game turns what belongs to somebody red by giving a target in the part its warning color.
-		static const RE::BSGFxShaderFXTarget* Warning(const RE::BSGFxShaderFXTarget& a_target)
-		{
-			if (a_target.HUDColorType.get() == RE::HUDColorTypes::kWarningColor) {
-				return &a_target;
-			}
-			for (const auto* const child : a_target.shaderFXObjects) {
-				if (child) {
-					if (const auto* const warning = Warning(*child)) {
-						return warning;
-					}
-				}
-			}
-			return nullptr;
-		}
-
 		// Which colors the game has set on a part, each new combination once, to find what the red hangs on.
 		static void Describe(const RE::BSGFxShaderFXTarget& a_target, std::string& a_text)
 		{
@@ -270,11 +254,7 @@ namespace Draw
 				sprites[i].SetMember("visible", alpha > 0.0);
 			}
 			if (part && a_part.green) {
-				const auto* const warning = Warning(*part);
-				// Only the color: the game's part can carry a background box of its own, which would come with the rest.
-				const auto& source = warning ? warning->shaderFX : part->shaderFX;
-				a_part.green->shaderFX.colorMultipliers = source.colorMultipliers;
-				a_part.green->shaderFX.colorBrightness = source.colorBrightness;
+				CopyColor(*a_part.green, *part);
 				std::string colors;
 				Describe(*part, colors);
 				if (std::ranges::find(a_part.logged, colors) == a_part.logged.end() && a_part.logged.size() < 12) {

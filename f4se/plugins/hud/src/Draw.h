@@ -73,6 +73,32 @@ namespace Draw
 		return nullptr;
 	}
 
+	// The game turns what is hostile or belongs to somebody red by giving a target in the part its warning color.
+	inline const RE::BSGFxShaderFXTarget* Warning(const RE::BSGFxShaderFXTarget& a_target)
+	{
+		if (a_target.HUDColorType.get() == RE::HUDColorTypes::kWarningColor) {
+			return &a_target;
+		}
+		for (const auto* const child : a_target.shaderFXObjects) {
+			if (child) {
+				if (const auto* const warning = Warning(*child)) {
+					return warning;
+				}
+			}
+		}
+		return nullptr;
+	}
+
+	// Gives a drawing of ours the color of a part of the game's. Only the color: the game's part can carry a
+	// background box of its own, which would come with the rest.
+	inline void CopyColor(RE::BSGFxShaderFXTarget& a_to, const RE::BSGFxShaderFXTarget& a_from)
+	{
+		const auto* const warning = Warning(a_from);
+		const auto&       source = warning ? warning->shaderFX : a_from.shaderFX;
+		a_to.shaderFX.colorMultipliers = source.colorMultipliers;
+		a_to.shaderFX.colorBrightness = source.colorBrightness;
+	}
+
 	// Adds an empty drawing to a_parent. a_owner remembers it under a_name, so a new HUD is noticed by its absence.
 	inline bool AddSprite(Scaleform::GFx::Movie& a_movie, Value& a_parent, Value& a_owner, const char* a_name, Value& a_sprite)
 	{
