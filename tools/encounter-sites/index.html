@@ -151,19 +151,25 @@ function drawMark(m, proposed) {
   if (m.tag) { ctx.font = "bold 12px system-ui"; ctx.lineWidth = 3; ctx.strokeStyle = "#000"; ctx.strokeText(m.tag, sx(p[0][0]) + 9, sy(p[0][1]) - 8); ctx.fillText(m.tag, sx(p[0][0]) + 9, sy(p[0][1]) - 8); }
 }
 function ordered() { return [...marks.values()].sort((a, b) => a.t - b.t).map((m, i) => ({...m, tag:String(i + 1)})); }
+const fit = () => { const [x0, y0, x1, y1] = site.bounds; return Math.min(map.clientWidth / (x1 - x0), map.clientHeight / (y1 - y0)) * .97; };
+function hold() {
+  const [x0, y0, x1, y1] = site.bounds;
+  view.s = Math.max(fit(), Math.min(1, view.s));
+  view.x = Math.max(x0, Math.min(x1, view.x)); view.y = Math.max(y0, Math.min(y1, view.y));
+}
 function draw() {
   const r = devicePixelRatio || 1;
   ctx.setTransform(r, 0, 0, r, 0, 0);
   ctx.clearRect(0, 0, map.clientWidth, map.clientHeight);
   if (!site) return;
+  hold();
   ctx.imageSmoothingEnabled = true;
+  const [x0, y0, x1, y1] = site.bounds, edge = site.boundary || [[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  ctx.save(); poly(edge, true); ctx.clip();
   if (base) ctx.drawImage(base.c, sx(base.x), sy(base.y + base.h), base.w * view.s, base.h * view.s);
   for (const o of objects) { ctx.fillStyle = CAT[o.category]; poly(footprint(o), true); ctx.fill(); }
-  if (site.bounds) {
-    const [x0, y0, x1, y1] = site.bounds;
-    ctx.strokeStyle = "#fff8"; ctx.lineWidth = 1; ctx.setLineDash([3, 6]);
-    poly(site.boundary || [[x0,y0],[x1,y0],[x1,y1],[x0,y1]], true); ctx.stroke(); ctx.setLineDash([]);
-  }
+  ctx.restore();
+  ctx.strokeStyle = "#fff8"; ctx.lineWidth = 1; poly(edge, true); ctx.stroke();
   for (const d of site.doors || []) {
     ctx.fillStyle = "#fff"; ctx.fillRect(sx(d.x) - 5, sy(d.y) - 5, 10, 10);
     ctx.font = "12px system-ui"; ctx.fillText(d.label || "Door", sx(d.x) + 9, sy(d.y) + 16);
@@ -310,7 +316,7 @@ addEventListener("keydown", e => {
 map.addEventListener("wheel", e => {
   e.preventDefault();
   const x = wx(e.offsetX), y = wy(e.offsetY);
-  view.s = Math.max(.005, Math.min(1, view.s * Math.exp(-e.deltaY * .0015)));
+  view.s = Math.max(fit(), Math.min(1, view.s * Math.exp(-e.deltaY * .0015)));
   view.x += x - wx(e.offsetX); view.y += y - wy(e.offsetY); draw();
 }, {passive:false});
 
@@ -328,11 +334,11 @@ $("bplan").onclick = () => { showPlan = !showPlan; $("bplan").classList.toggle("
     objects = objects.filter(o => o.category in CAT && size(o) >= MIN[o.category]).sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
     $("name").textContent = site.name + (site.standin ? " (land only so far)" : "");
     $("bplan").hidden = !plan.length;
-    const [x0, y0, x1, y1] = site.bounds, mx = (x1 - x0) * .7, my = (y1 - y0) * .3;
+    const [x0, y0, x1, y1] = site.bounds, mx = 0, my = 0;
     base = paintMap(x0 - mx, y0 - my, x1 + mx, y1 + my);
     view.x = (x0 + x1) / 2; view.y = (y0 + y1) / 2;
     setTool("pan"); resize();
-    view.s = Math.min(map.clientWidth, map.clientHeight) / (x1 - x0); draw();
+    view.s = fit(); draw();
   } catch (e) { $("name").textContent = e.message; return; }
   new ResizeObserver(resize).observe($("view"));
   renderList(); note("Connecting…");
