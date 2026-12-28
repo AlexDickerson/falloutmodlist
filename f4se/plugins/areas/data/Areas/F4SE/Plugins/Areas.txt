@@ -78,8 +78,8 @@ outline 80500 85000 88500 92000 101500 91000 102500 76000 99000 70500 91000 6650
 entry 0BEB22 Salem
 
 # The airport and the streets north of it. Elsewhere the border runs in the water.
+# Boston's skyline stays in view on purpose. With "hide", the tops of its towers would hang in the air.
 area Boston Airport
-hide 6000
 outline 43300 12300 57200 14200 59000 10500 60000 2000 62500 -3500 66500 -9000 65000 -13500
 outline 56000 -17500 47000 -15500 44000 -6500 39000 -1000 37000 3000
 entry 084BEB Boston Airport

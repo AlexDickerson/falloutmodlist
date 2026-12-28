@@ -250,7 +250,7 @@ def salem(game, kit):
 @check("areas-airport", group="areas", controls=False, left="What still shows past the edge of Boston Airport.")
 def airport(game, kit):
     go(game, "BostonAirportExt04", "Boston Airport")
-    return look(game, AIRPORT)
+    return look(game, AIRPORT, hides=False)
 
 
 @check("areas-quincy", group="areas", controls=False, left="What still shows past the edge of Quincy.")
@@ -359,7 +359,7 @@ def edge(game, kit):
     return "Pictures taken. Only a look at them tells whether the mist marks the edge."
 
 
-def look(game, views):
+def look(game, views, hides=True):
     game.run("tm")
     try:
         for name, (*place, floating) in views.items():
@@ -370,6 +370,8 @@ def look(game, views):
                 game.run(f"player.setpos x {x}", f"player.setpos y {y}", f"player.setpos z {z}", "tcl", "!wait 2")
     finally:
         game.run("tm")
+    if not hides:
+        return "Pictures taken. Nothing is hidden here."
     found = said(game, r"(\d+) of (\d+) distant shapes are hidden")
     if not found or int(found[-1][0]) == 0:
         raise Wrong("Nothing in the distance was hidden.")
