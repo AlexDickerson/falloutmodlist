@@ -19,7 +19,7 @@ import numpy as np  # noqa: E402
 
 import lod  # noqa: E402
 from build import field, group, record, zstring  # noqa: E402
-from esm import CELL, COMPRESSED, STEP, Esm, fields, world  # noqa: E402
+from esm import CELL, COMPRESSED, STEP, Esm, fields, text, world  # noqa: E402
 
 PERSISTENT, FULL_LOD = 0x400, 0x10000
 CLIMATE, WATER, COC_MARKER = 0x00015F, 0x000018, 0x000032
@@ -77,7 +77,7 @@ def normals(ground, x, y, step=STEP):
     return n / np.linalg.norm(n, axis=-1, keepdims=True)
 
 
-def land_record(ground, cx, cy, original, fallback):
+def land_record(ground, cx, cy, original, fallback, paint=None):
     xs, ys = np.meshgrid(cx * CELL + STEP * np.arange(33), cy * CELL + STEP * np.arange(33))
     h = np.round(ground(xs, ys) / 8).astype(int)
     grads = bytearray()
@@ -91,11 +91,48 @@ def land_record(ground, cx, cy, original, fallback):
     vnml = np.round(normals(ground, xs, ys) * 127).astype(np.int8).tobytes()
     body = field(b"DATA", original[0][1] if original and original[0][0] == b"DATA" else struct.pack("<I", 0x19))
     body += field(b"VNML", vnml) + field(b"VHGT", vhgt)
+    if paint:
+        return body + paint.cell(cx, cy)
     if original:
         return body + join((k, v) for k, v in original if k in LAND_KEPT)
     for quadrant in range(4):
         body += field(b"BTXT", struct.pack("<IBBh", fallback, quadrant, 0, -1))
     return body
+
+
+class Paint:
+    """paint.json names ground textures (LTEX); paint_near.bin says how strongly each covers the base,
+    one byte per layer and point of the near terrain grid."""
+
+    def __init__(self, esm, folder, origin, shape):
+        info = json.load(open(os.path.join(folder, "paint.json")))
+        forms = {}
+        for sig, a0, z in esm.top_groups():
+            if sig == b"LTEX":
+                for _, form, flags, at, size, _ in esm.records(a0, z):
+                    forms[text(dict(fields(esm.data(flags, at, size))).get(b"EDID", b""))] = form
+        self.base = forms[info["base"]]
+        self.layers = [forms[name] for name in info["layers"]]
+        self.alpha = np.fromfile(os.path.join(folder, "paint_near.bin"), "u1").reshape(len(self.layers), *shape)
+        self.origin = origin
+
+    def cell(self, cx, cy):
+        """The texture fields of one cell's LAND, quadrant by quadrant: SW, SE, NW, NE."""
+        row, col = (cy * CELL - self.origin[1]) // STEP, (cx * CELL - self.origin[0]) // STEP
+        body = b""
+        for quadrant in range(4):
+            r, c = row + 16 * (quadrant // 2), col + 16 * (quadrant % 2)
+            body += field(b"BTXT", struct.pack("<IBBh", self.base, quadrant, 0, -1))
+            number = 0
+            for form, layer in zip(self.layers, self.alpha):
+                patch = layer[r:r + 17, c:c + 17].ravel()
+                points = np.flatnonzero(patch)
+                if not len(points):
+                    continue
+                body += field(b"ATXT", struct.pack("<IBBH", form, quadrant, 0, number))
+                body += field(b"VTXT", b"".join(struct.pack("<HHf", i, 0, patch[i] / 255) for i in points))
+                number += 1
+        return body
 
 
 def main():
@@ -143,6 +180,10 @@ def main():
             if k == b"BTXT":
                 textures[v[:4]] = textures.get(v[:4], 0) + 1
     dirt = struct.unpack("<I", max(textures, key=textures.get))[0]
+
+    paint = None
+    if os.path.exists(os.path.join(a.site, "paint.json")):
+        paint = Paint(esm, a.site, origin, near_h.shape)
 
     ids = iter(range(0x800, 0xFFFFFF))
     new = lambda: OWN | next(ids)
@@ -218,7 +259,7 @@ def main():
         # starts from plain dirt inside its circle, or the old paths would show through the new layout.
         plain = site.get("blank") and math.hypot((cell_x + .5) * CELL - cx, (cell_y + .5) * CELL - cy) < radius
         contents = record(b"LAND", new(), land_record(ground, cell_x, cell_y,
-                                                      None if plain else lands.get((cell_x, cell_y)), dirt))
+                                                      None if plain else lands.get((cell_x, cell_y)), dirt, paint))
         contents += b"".join(in_cell.get((cell_x, cell_y), []))
         label = struct.pack("<I", form)
         block = blocks.setdefault((cell_y // 32, cell_x // 32), {})
