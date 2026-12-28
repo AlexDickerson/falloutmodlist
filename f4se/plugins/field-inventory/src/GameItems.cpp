@@ -5,6 +5,7 @@
 #include <charconv>
 #include <chrono>
 #include <map>
+#include <mutex>
 
 // The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
 #define NOGDI
@@ -53,6 +54,7 @@ namespace GameItems
 			bool                          loading{ false };
 			bool                          failed{ false };
 			Clock::time_point             asked;
+			int                           told{ 0 };  // how often the log says that it still loads
 			RE::NiPointer<RE::NiAVObject> model;
 			RE::NiMatrix3                 turn;  // as the game shows this kind of item
 		};
@@ -68,6 +70,9 @@ namespace GameItems
 		RE::NiPointer<RE::NiNode>     scene;
 		bool                          lit{ false };  // one manager has put up the lights
 		std::string                   told;
+		std::mutex                    lock;               // for all of the above: page events, and tasks if loading is stuck
+		int                           heard{ 0 }, steps{ 0 };  // what the page has asked for, for the log
+		bool                          viaTasks{ false };  // loading is stuck on the page events' thread, so the game's tasks move it on
 
 		RE::Interface3D::Renderer* Renderer() { return RE::Interface3D::Renderer::GetByName(RENDERER); }
 
@@ -178,16 +183,19 @@ namespace GameItems
 			return true;
 		}
 
-		// The model that a manager showed last. The library only knows the first part of an entry.
-		RE::NiAVObject* Newest(RE::Inventory3DManager& a_manager)
+		// The model that a manager showed last. The library has loadedModels 8 bytes too early (it read the room for 7 as
+		// the count, and no data) and only knows the first part of an entry. The game itself reads the list so (1.10.163
+		// disassembly, ID 475804).
+		RE::NiAVObject* Newest(const RE::Inventory3DManager& a_manager)
 		{
-			constexpr std::size_t ENTRY{ 0xA0 };
-			const auto&           loaded = a_manager.loadedModels;
-			if (loaded.size() == 0) {
+			constexpr std::size_t DATA{ 0x30 }, COUNT{ 0x40 }, ENTRY{ 0xA0 };
+			const auto* const     at = reinterpret_cast<const std::byte*>(std::addressof(a_manager));
+			const auto* const     first = *reinterpret_cast<const std::byte* const*>(at + DATA);
+			const auto            count = *reinterpret_cast<const std::uint32_t*>(at + COUNT);
+			if (!first || count == 0) {
 				return nullptr;
 			}
-			auto* const first = reinterpret_cast<const std::byte*>(loaded.data());
-			return reinterpret_cast<const RE::BaseLoadedInventoryModel*>(first + (loaded.size() - 1) * ENTRY)->model.get();
+			return reinterpret_cast<const RE::BaseLoadedInventoryModel*>(first + (count - 1) * ENTRY)->model.get();
 		}
 
 		// The model that a manager has just finished
@@ -199,6 +207,7 @@ namespace GameItems
 				REX::WARN("game items: place {}: no model for {}", a_number, a_place.key);
 				return;
 			}
+			REX::INFO("game items: place {}: the game has {}", a_number, model->name.c_str());
 			TakeAway(a_place);
 			a_place.model.reset(model);
 			a_place.turn = model->local.rotate;
@@ -208,6 +217,7 @@ namespace GameItems
 				REX::WARN("game items: place {}: nothing to measure on {}", a_number, a_place.key);
 				return;
 			}
+			REX::INFO("game items: place {}: measured", a_number);
 			scene->AttachChild(model, true);
 			REX::INFO("game items: place {}: {} after {:.0f} ms", a_number, a_place.key, std::chrono::duration<float, std::milli>(Clock::now() - a_place.asked).count());
 		}
@@ -245,6 +255,32 @@ namespace GameItems
 			}
 		}
 
+		// How far the game is with a model that takes long: what it waits for, and the same of the two loads below it, for
+		// textures and materials (1.10.163 disassembly, IDs 578845, 1362677 and 254525).
+		std::string State(const void* a_task)
+		{
+			if (!a_task) {
+				return "none";
+			}
+			const auto* const at = static_cast<const std::byte*>(a_task);
+			const auto        number = [&](std::size_t a_offset) { return *reinterpret_cast<const std::int32_t*>(at + a_offset); };
+			const auto* const wait = *reinterpret_cast<const std::int32_t* const*>(at + 0x50);
+			return std::format("state {}, step {}, missing {}, waits {}", number(0x34), number(0x58), number(0x78), wait ? std::format("{} of {}", wait[14], wait[0]) : "for nothing");
+		}
+
+		// The first times that an item isn't there after one, two and three seconds
+		void Watch(std::uint32_t a_number, Place& a_place)
+		{
+			if (a_place.told >= 3 || Clock::now() - a_place.asked < std::chrono::seconds(a_place.told + 1)) {
+				return;
+			}
+			++a_place.told;
+			viaTasks = true;
+			const auto* const task = reinterpret_cast<const std::byte*>(a_place.manager->loadTask.get());
+			REX::INFO("game items: place {}: {} still loads after {} s: {}; materials: {}; textures: {}", a_number, a_place.key, a_place.told, State(task),
+				State(task ? *reinterpret_cast<const void* const*>(task + 0xC0) : nullptr), State(task ? *reinterpret_cast<const void* const*>(task + 0xC8) : nullptr));
+		}
+
 		// Moves the loading on. The page asks for it until all its items are there, since nothing else runs while the
 		// panel has the game paused.
 		void Step()
@@ -259,6 +295,7 @@ namespace GameItems
 				if (place.next && !manager.loadTask) {
 					const auto item = *std::exchange(place.next, std::nullopt);
 					place.loading = true;
+					REX::INFO("game items: place {}: asks for {}", number, place.key);
 					manager.LoadInventoryItem(item.object, item.extra.get(), item.count);
 				}
 				manager.Display();
@@ -270,6 +307,9 @@ namespace GameItems
 						changed = true;
 					}
 				}
+				if (place.loading) {
+					Watch(number, place);
+				}
 			}
 			if (changed) {
 				Refresh();
@@ -280,7 +320,9 @@ namespace GameItems
 		bool Start(Place& a_place)
 		{
 			if (!a_place.manager) {
-				auto* const memory = RE::malloc(sizeof(RE::Inventory3DManager));
+				// The constructor writes the matrix with instructions that need this alignment, and a plain malloc of this
+				// size doesn't promise it. PrismaUI catches the fault that follows, so nothing showed and nothing was logged.
+				auto* const memory = RE::aligned_alloc(0x10, sizeof(RE::Inventory3DManager));
 				if (!memory) {
 					return false;
 				}
@@ -291,6 +333,7 @@ namespace GameItems
 			}
 			if (!std::exchange(a_place.started, true)) {
 				a_place.manager->Begin3D();
+				REX::INFO("game items: a manager started");
 			}
 			return true;
 		}
@@ -311,12 +354,14 @@ namespace GameItems
 			std::map<std::uint32_t, Wish> wishes;
 			std::uint32_t                 wantedList = 0, number = 0;
 			if (!read(wantedList)) {
+				REX::WARN("game items: the page asked for no list: {}", a_text);
 				return;
 			}
 			while (read(number)) {
 				Wish wish;
 				int  gun = 0, upright = 0;
 				if (number >= 32 || !read(wish.row) || !read(gun) || !read(upright) || !std::ranges::all_of(wish.box, read) || !std::ranges::all_of(wish.room, read)) {
+					REX::WARN("game items: can't read what the page wants in place {}: {}", number, a_text);
 					return;
 				}
 				wish.gun = gun != 0;
@@ -337,16 +382,20 @@ namespace GameItems
 			for (const auto& [place, wish] : wishes) {
 				auto item = lookUp(list, wish.row);
 				if (!item || !item->object) {
+					REX::INFO("game items: place {}: row {} of list {} isn't there any more", place, wish.row, list);
 					continue;  // a new list is on its way
 				}
 				auto&      state = places[place];
-				const auto key = std::format("{:08X} x{} {}", item->object->GetFormID(), item->count, item->parts);
+				// Two stacks of the same thing look the same, but the game has another model for a single round. Asking it
+				// again for the model that it shows left the place empty (seen in a test with two stacks of 5.56).
+				const auto key = std::format("{:08X} {} {}", item->object->GetFormID(), item->count > 1 ? "many" : "one", item->parts);
 				const bool moved = state.wish != wish;
 				state.wish = wish;
 				if (key != state.key) {
 					state.key = key;
 					state.failed = !Start(state);
 					state.asked = Clock::now();
+					state.told = 0;
 					if (!state.failed) {
 						state.next = std::move(item);
 					}
@@ -360,14 +409,54 @@ namespace GameItems
 			}
 		}
 
+		// PrismaUI swallows every fault in a page event. So this says in the log where it was, and passes it on.
+		LONG Fault(const EXCEPTION_POINTERS* a_fault)
+		{
+			static int faults = 0;
+			if (++faults > 3) {
+				return EXCEPTION_CONTINUE_SEARCH;
+			}
+			const auto where = [](const void* a_address) {
+				HMODULE module = nullptr;
+				char    path[MAX_PATH]{};
+				if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<const char*>(a_address), &module) || !GetModuleFileNameA(module, path, MAX_PATH - 1)) {
+					return std::format("{}", a_address);
+				}
+				const std::string_view file{ path };
+				return std::format("{}+{:X}", file.substr(file.find_last_of('\\') + 1), reinterpret_cast<std::uintptr_t>(a_address) - reinterpret_cast<std::uintptr_t>(module));
+			};
+			const auto& record = *a_fault->ExceptionRecord;
+			std::string frames;
+			void*       stack[24]{};
+			const auto  count = RtlCaptureStackBackTrace(0, 24, stack, nullptr);
+			for (int i = 0; i < count; ++i) {
+				frames += " " + where(stack[i]);
+			}
+			REX::ERROR("game items: fault {:08X} at {}, {} {:X}; stack:{}", static_cast<std::uint32_t>(record.ExceptionCode), where(record.ExceptionAddress),
+				record.NumberParameters > 1 && record.ExceptionInformation[0] ? "writing" : "reading", record.NumberParameters > 1 ? record.ExceptionInformation[1] : 0, frames);
+			return EXCEPTION_CONTINUE_SEARCH;
+		}
+
+		void Handle(const char* a_text);
+
 		void OnPage(const char* a_text, void*)
 		{
+			__try {
+				Handle(a_text);
+			} __except (Fault(GetExceptionInformation())) {
+			}
+		}
+
+		void Handle(const char* a_text)
+		{
 			const std::string_view text{ a_text ? a_text : "" };
+			const std::scoped_lock guard{ lock };
 			if (!open) {
 				return;
 			}
 			if (text == "switch") {
 				on = !on;
+				heard = steps = 0;
 				REX::INFO("game items: now the pictures are {}", on ? "the game's" : "PrismaUI's");
 				if (on && !Prepare()) {
 					on = false;
@@ -376,11 +465,31 @@ namespace GameItems
 				told.clear();
 				Tell();
 			} else if (on && text.starts_with("show ")) {
+				steps = 0;
+				if (heard++ < 20) {
+					REX::INFO("game items: the page asks: {}", text);
+				}
 				Want(text.substr(5));
 				told.clear();
 				Step();
 			} else if (on && text == "step") {
-				Step();
+				if (steps++ == 0 && heard <= 20) {
+					REX::INFO("game items: the first step, {} places", places.size());
+				}
+				if (!viaTasks) {
+					Step();
+					return;
+				}
+				F4SE::GetTaskInterface()->AddTask([] {
+					const std::scoped_lock held{ lock };
+					if (open && on) {
+						static bool said = false;
+						if (!std::exchange(said, true)) {
+							REX::INFO("game items: the game's tasks move the loading on");
+						}
+						Step();
+					}
+				});
 			}
 		}
 	}
@@ -399,7 +508,9 @@ namespace GameItems
 		if (setting == 0 || !prisma) {
 			return;
 		}
+		const std::scoped_lock guard{ lock };
 		open = true;
+		viaTasks = false;
 		on = setting == 2 && Prepare();
 		told.clear();
 		Tell();
@@ -407,6 +518,7 @@ namespace GameItems
 
 	void Close()
 	{
+		const std::scoped_lock guard{ lock };
 		if (!std::exchange(open, false)) {
 			return;
 		}

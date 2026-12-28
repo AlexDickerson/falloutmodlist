@@ -25,6 +25,9 @@ namespace
 	// (GameGun.cpp), which gives the copy its place there: "IronManWornPreview 0 128", from the ground up.
 	constexpr const char* COPY_NAME = "IronManWornPreview";
 
+	// The node of the copy that has the face, the hair and the beard.
+	constexpr const char* FACE_NAME = "IronManWornPreviewFace";
+
 	bool IsCopy(const RE::NiAVObject& a_model) { return std::string_view{ a_model.name.c_str() }.starts_with(COPY_NAME); }
 
 	struct Settings
@@ -95,208 +98,6 @@ namespace
 				Walk(node->children[i].get(), a_visit);
 			}
 		}
-	}
-
-	// Takes parts off the body that a copy must not have, and puts them back when it goes out of scope.
-	class Stripped
-	{
-	public:
-		explicit Stripped(RE::NiAVObject* a_root)
-		{
-			Walk(a_root, [&](RE::NiAVObject& a_object) {
-				// The pointers move without touching reference counts, so nothing is released in between.
-				Take(a_object.collisionObject);
-				Take(a_object.controllers);
-				Take(a_object.extra);
-				if (IsType(a_object, "BSFaceGenNiNode")) {
-					Take(static_cast<RE::BSFaceGenNiNode&>(a_object).faceGenAnimationData);
-				}
-				// What the player holds for an animation, such as the armor bench's hammer. The game
-				// crashed copying that one.
-				auto* const       node = a_object.IsNode();
-				const char* const name = a_object.name.c_str();
-				if (node && name && std::string_view(name).starts_with("AnimObject")) {
-					for (std::uint16_t i = 0; i < node->children.end_index(); ++i) {
-						if (HasMesh(node->children[i].get())) {
-							Take(node->children[i]);
-						}
-					}
-				}
-			});
-		}
-
-		~Stripped()
-		{
-			for (const auto& [place, value] : taken) {
-				*place = value;
-			}
-		}
-
-		Stripped(const Stripped&) = delete;
-		Stripped& operator=(const Stripped&) = delete;
-
-		[[nodiscard]] std::size_t Count() const { return taken.size(); }
-
-	private:
-		static bool HasMesh(RE::NiAVObject* a_object)
-		{
-			bool found = false;
-			Walk(a_object, [&](RE::NiAVObject& a_part) { found = found || a_part.IsGeometry(); });
-			return found;
-		}
-
-		template <class T>
-		void Take(T& a_pointer)
-		{
-			static_assert(sizeof(T) == sizeof(void*));
-			auto* const place = reinterpret_cast<void**>(std::addressof(a_pointer));
-			if (*place) {
-				taken.emplace_back(place, std::exchange(*place, nullptr));
-			}
-		}
-
-		std::vector<std::pair<void**, void*>> taken;
-	};
-
-	struct Pair
-	{
-		RE::NiAVObject* from;
-		RE::NiAVObject* to;
-	};
-
-	// Lists what was copied to what. False if the copy has another shape than the original.
-	bool Match(RE::NiAVObject* a_from, RE::NiAVObject* a_to, std::vector<Pair>& a_pairs)
-	{
-		if (!a_from || !a_to) {
-			return !a_from && !a_to;
-		}
-		a_pairs.push_back({ a_from, a_to });
-		auto* const from = a_from->IsNode();
-		auto* const to = a_to->IsNode();
-		if (!from || !to) {
-			return !from && !to;
-		}
-		for (std::uint16_t i = 0; i < from->children.end_index(); ++i) {
-			auto* const child = from->children[i].get();
-			if (!child) {
-				continue;
-			}
-			if (i >= to->children.end_index() || !Match(child, to->children[i].get(), a_pairs)) {
-				return false;
-			}
-		}
-		return true;
-	}
-
-	// Leaves only the skeleton and the face on the copy: no gear, weapons, lights or effects.
-	void KeepFace(RE::NiAVObject* a_copy, std::vector<Pair>& a_pairs)
-	{
-		const auto inFace = [](const RE::NiAVObject* a_object) {
-			for (; a_object; a_object = a_object->parent) {
-				if (IsType(*a_object, "BSFaceGenNiNode")) {
-					return true;
-				}
-			}
-			return false;
-		};
-		const auto hasFace = [](RE::NiAVObject* a_object) {
-			bool found = false;
-			Walk(a_object, [&](RE::NiAVObject& a_part) { found = found || IsType(a_part, "BSFaceGenNiNode"); });
-			return found;
-		};
-
-		std::unordered_set<const RE::NiAVObject*> gear;
-		if (const auto* const biped = RE::PlayerCharacter::GetSingleton()->biped.get()) {
-			for (const auto& object : biped->object) {
-				gear.insert(object.partClone.get());
-			}
-		}
-
-		// Holds on to what comes off, so that nothing in a_pairs is gone while this still looks at it.
-		std::vector<RE::NiPointer<RE::NiAVObject>> removed;
-		std::size_t                                face = 0;
-		for (const auto& [from, to] : a_pairs) {
-			if (to == a_copy || !to->parent) {
-				continue;
-			}
-			if (inFace(to)) {
-				face += to->IsGeometry() != nullptr;
-			} else if (to->IsGeometry() || IsType(*to, "NiPointLight") || IsType(*to, "NiSpotLight") || (gear.contains(from) && !hasFace(to))) {
-				removed.emplace_back(to);
-				to->parent->DetachChild(to);
-			}
-		}
-
-		std::unordered_set<const RE::NiAVObject*> left;
-		Walk(a_copy, [&](RE::NiAVObject& a_object) { left.insert(std::addressof(a_object)); });
-		std::erase_if(a_pairs, [&](const Pair& a_pair) { return !left.contains(a_pair.to); });
-		REX::INFO("{} face meshes stay, {} other things come off", face, removed.size());
-	}
-
-	// Points every skinned mesh of the copy at the copy's skeleton. False if one still depends on the player's.
-	bool CheckSkins(const std::vector<Pair>& a_pairs)
-	{
-		std::unordered_map<const RE::NiAVObject*, RE::NiAVObject*>                    copies;
-		std::vector<std::pair<const RE::BSFlattenedBoneTree*, RE::BSFlattenedBoneTree*>> trees;
-		for (const auto& [from, to] : a_pairs) {
-			copies.emplace(from, to);
-			if (IsType(*from, "BSFlattenedBoneTree") && IsType(*to, "BSFlattenedBoneTree")) {
-				trees.emplace_back(static_cast<const RE::BSFlattenedBoneTree*>(from), static_cast<RE::BSFlattenedBoneTree*>(to));
-			}
-		}
-
-		// Where the copy keeps the transform that a_transform is in the original.
-		const auto copyOf = [&](const RE::NiTransform* a_transform) -> RE::NiTransform* {
-			for (const auto& [from, to] : trees) {
-				if (!from->bone || !to->bone || from->boneCount != to->boneCount) {
-					continue;
-				}
-				for (std::int32_t i = 0; i < from->boneCount; ++i) {
-					const auto& bone = from->bone[i];
-					if (a_transform == &bone.world || (bone.node && a_transform == &bone.node->world)) {
-						auto& copy = to->bone[i];
-						return copy.node ? &copy.node->world : &copy.world;
-					}
-				}
-			}
-			return nullptr;
-		};
-
-		std::size_t skins = 0, shared = 0, repaired = 0, lost = 0;
-		for (const auto& [from, to] : a_pairs) {
-			auto* const fromMesh = from->IsGeometry();
-			auto* const toMesh = to->IsGeometry();
-			if (!fromMesh || !toMesh || !fromMesh->skinInstance) {
-				continue;
-			}
-			++skins;
-			const auto& source = *fromMesh->skinInstance;
-			auto* const skin = toMesh->skinInstance.get();
-			if (!skin || skin == &source || skin->rawBones.size() != source.rawBones.size() || skin->bones.size() != source.bones.size()) {
-				++shared;
-				REX::WARN("{} has no skin of its own in the copy", from->name.c_str());
-				continue;
-			}
-			for (std::uint32_t i = 0; i < source.rawBones.size(); ++i) {
-				const auto* const old = source.rawBones[i];
-				if (!old || (skin->rawBones[i] && skin->rawBones[i] != old)) {
-					continue;
-				}
-				const auto node = i < source.bones.size() && source.bones[i] ? copies.find(source.bones[i]) : copies.end();
-				if (node != copies.end()) {
-					skin->bones[i] = node->second;
-					skin->rawBones[i] = &node->second->world;
-					++repaired;
-				} else if (auto* const transform = copyOf(old)) {
-					skin->rawBones[i] = transform;
-					++repaired;
-				} else {
-					++lost;
-				}
-			}
-		}
-		REX::INFO("{} skinned meshes, {} bone trees; {} without their own skin, {} bones re-pointed, {} bones not found", skins, trees.size(), shared, repaired, lost);
-		return shared == 0 && lost == 0;
 	}
 
 	using FindBone = bool(RE::NiAVObject*, const RE::BSFixedString*, RE::BSFlattenedBoneRef*);
@@ -383,11 +184,9 @@ namespace
 		return true;
 	}
 
-	// Gives the copy the pose the skeleton has in its own file, with the arms lowered, whatever the player is doing.
-	void StandStill(RE::NiAVObject& a_copy, RE::TESRace& a_race, std::size_t a_sex)
+	// The skeleton as it is in its file, which nothing animates, and the file's path.
+	std::pair<RE::NiPointer<RE::NiNode>, const char*> LoadSkeleton(RE::TESRace& a_race, std::size_t a_sex)
 	{
-		static const REL::Relocation<FindBone*> findBone{ REL::ID(1134414) };
-
 		const char* path = a_race.skeletonModel[a_sex].GetModel();
 		if (!path || !*path) {
 			path = a_race.skeletonModel[0].GetModel();
@@ -399,7 +198,19 @@ namespace
 		RE::NiPointer<RE::NiNode> skeleton;
 		const auto                error = path && *path ? RE::BSModelDB::Demand(path, std::addressof(skeleton), args) : RE::BSResource::ErrorCode::kNotExist;
 		if (error != RE::BSResource::ErrorCode::kNone || !skeleton) {
-			REX::WARN("could not load the skeleton {} (error {}), so the copy keeps the player's pose", path ? path : "", std::to_underlying(error));
+			REX::WARN("could not load the skeleton {} (error {})", path ? path : "", std::to_underlying(error));
+			return { nullptr, path };
+		}
+		return { std::move(skeleton), path };
+	}
+
+	// Gives the copy the pose the skeleton has in its own file, with the arms lowered, whatever the player is doing.
+	void StandStill(RE::NiAVObject& a_copy, RE::TESRace& a_race, std::size_t a_sex)
+	{
+		static const REL::Relocation<FindBone*> findBone{ REL::ID(1134414) };
+
+		const auto [skeleton, path] = LoadSkeleton(a_race, a_sex);
+		if (!skeleton) {
 			return;
 		}
 		std::unordered_map<std::string, RE::NiTransform> rest;
@@ -427,7 +238,7 @@ namespace
 		const bool              found = findBone(std::addressof(a_copy), std::addressof(headName), std::addressof(head)) && head.root;
 		const auto              height = found ? head.GetWorldTransform().translate.z : 0.0f;
 		if (height < 80.0f || height > 160.0f) {
-			REX::WARN("{} of {} bones have a pose in {}, which puts the head at {:.0f}, so the copy keeps the player's pose", before.size(), before.size() + others, path, height);
+			REX::WARN("{} of {} bones have a pose in {}, which puts the head at {:.0f}, so the copy keeps the pose it has", before.size(), before.size() + others, path, height);
 			for (const auto& [place, value] : before) {
 				*place = value;
 			}
@@ -438,6 +249,33 @@ namespace
 		const bool right = LowerArm(a_copy, "RArm_UpperArm", "RArm_ForeArm1");
 		UpdateAll(a_copy);
 		REX::INFO("{} of {} bones take the pose of {}, head at {:.0f}, arms lowered: {} {}", before.size(), before.size() + others, path, height, left, right);
+	}
+
+	// Gives the copy the pose of the player's own bones. Reads them from the skeleton's bone tree, whose list of bones
+	// stays the same, and not from the nodes' children: the game may be hanging a prop on a hand at this moment.
+	void TakePose(RE::NiAVObject& a_copy, RE::NiAVObject& a_body)
+	{
+		std::unordered_map<std::string, RE::NiTransform> pose;
+		auto* const                                      body = a_body.IsNode();
+		for (std::uint16_t i = 0; body && i < body->children.end_index(); ++i) {
+			auto* const child = body->children[i].get();
+			if (!child || !IsType(*child, "BSFlattenedBoneTree")) {
+				continue;
+			}
+			const auto& tree = static_cast<const RE::BSFlattenedBoneTree&>(*child);
+			for (std::int32_t j = 0; tree.bone && j < tree.boneCount; ++j) {
+				const auto& bone = tree.bone[j];
+				if (!bone.name.empty()) {
+					pose.emplace(bone.name.c_str(), bone.node ? bone.node->local : bone.local);
+				}
+			}
+		}
+		WalkBones(std::addressof(a_copy), [&](const RE::BSFixedString& a_name, RE::NiTransform& a_local) {
+			if (const auto found = a_name.empty() ? pose.end() : pose.find(a_name.c_str()); found != pose.end()) {
+				a_local = found->second;
+			}
+		});
+		UpdateAll(a_copy);
 	}
 
 	// The container preview draws with the game's older, forward lighting. Its shader groups the meshes by a number
@@ -711,7 +549,8 @@ namespace
 	// Makes a skinned mesh follow the bones of a_body instead of the ones in its own file. Returns how many of its bones
 	// the body doesn't have. Those are for cloth, and only the game's physics would move them. Here they stay where the
 	// model has them, relative to the closest bone of the torso or head.
-	std::size_t Bind(RE::BSSkin::Instance& a_skin, RE::NiNode& a_body)
+	// a_names has the bones' names if the skin itself no longer knows them.
+	std::size_t Bind(RE::BSSkin::Instance& a_skin, RE::NiNode& a_body, const std::vector<RE::BSFixedString>& a_names = {})
 	{
 		static const REL::Relocation<FindBone*> findBone{ REL::ID(1134414) };
 
@@ -727,7 +566,7 @@ namespace
 		std::vector<std::uint32_t> torso;
 		std::vector<std::uint32_t> all;
 		for (std::uint32_t i = 0; i < count; ++i) {
-			const auto             name = a_skin.GetBoneName(i);
+			const auto             name = i < a_names.size() ? a_names[i] : a_skin.GetBoneName(i);
 			RE::BSFlattenedBoneRef found;
 			if (name.empty() || !findBone(std::addressof(a_body), std::addressof(name), std::addressof(found)) || !found.root) {
 				missing.push_back({ i, name });
@@ -853,7 +692,7 @@ namespace
 		static const REL::Relocation<FindSubsegment*> findSubsegment{ REL::ID(453731) };
 
 		Walk(std::addressof(a_body), [&](RE::NiAVObject& a_object) {
-			if (!IsType(a_object, "BSFaceGenNiNode")) {
+			if (std::string_view{ a_object.name.c_str() } != FACE_NAME) {
 				return;
 			}
 			Walk(std::addressof(a_object), [&](RE::NiAVObject& a_part) {
@@ -994,6 +833,72 @@ namespace
 		return mods;
 	}
 
+	// Puts copies of the player's face, hair and beard on a_body. The game animates the face on another thread while this
+	// runs, so nothing of the player's may change, not even for a moment.
+	std::size_t CopyFace(RE::PlayerCharacter& a_player, RE::NiNode& a_body)
+	{
+		auto* const face = a_player.GetFaceNodeSkinned();
+		if (!face) {
+			REX::WARN("the player has no face to copy");
+			return 0;
+		}
+		const RE::NiPointer<RE::NiAVObject> keep(face);
+		const RE::NiPointer<RE::NiNode>     holder(new RE::NiNode());
+		holder->name = FACE_NAME;
+		holder->local = RE::NiTransform::IDENTITY;
+		a_body.AttachChild(holder.get(), true);
+
+		std::vector<RE::NiPointer<RE::BSGeometry>> meshes;
+		Walk(face, [&](RE::NiAVObject& a_object) {
+			if (auto* const mesh = a_object.IsGeometry(); mesh && mesh->skinInstance) {
+				meshes.emplace_back(mesh);
+			}
+		});
+
+		std::size_t copied = 0, held = 0;
+		for (const auto& mesh : meshes) {
+			const RE::NiPointer<RE::BSSkin::Instance> source = mesh->skinInstance;
+			std::vector<RE::BSFixedString>            names;
+			for (std::uint32_t i = 0; i < source->GetBoneCount(); ++i) {
+				names.push_back(source->GetBoneName(i));
+			}
+
+			// The game gives a mesh a skin of its own only if the skin's root is being copied too. So this says that it
+			// was, to a node without bones, and Bind finds the right ones by name.
+			const RE::NiPointer<RE::NiNode> root(new RE::NiNode());
+			RE::NiCloningProcess            process{};
+			process.copyType = RE::NiCloningProcess::CopyType::kCopyExact;
+			process.appendChar = '$';
+			process.scale = { 1.0f, 1.0f, 1.0f };
+			process.cloneMap.emplace(source->rootNode, root.get());
+			auto* const object = static_cast<RE::NiObject*>(mesh.get())->CreateClone(process);
+			const RE::NiPointer<RE::NiObject> clone(object);
+			if (!object || object == mesh.get()) {
+				REX::WARN("{} can't be copied", mesh->name.c_str());
+				continue;
+			}
+			static_cast<RE::NiObject*>(mesh.get())->ProcessClone(process);
+
+			auto* const copy = object->IsGeometry();
+			auto* const skin = copy ? copy->skinInstance.get() : nullptr;
+			if (!skin || skin == source.get() || skin->rawBones.size() != names.size() || skin->bones.size() != names.size()) {
+				REX::WARN("{} has no skin of its own in the copy", mesh->name.c_str());
+				continue;
+			}
+			held += Bind(*skin, a_body, names);
+			copy->controllers.reset();
+			auto* const shader = static_cast<RE::BSShaderProperty*>(copy->properties[1].get());
+			if (shader && shader != mesh->properties[1].get()) {
+				shader->fadeNode = a_body.IsFadeNode();
+			}
+			holder->AttachChild(copy, true);
+			++copied;
+		}
+		REX::INFO("{} of {} face meshes copied, {} of their bones held still", copied, meshes.size(), held);
+		return copied;
+	}
+
+	// The copy starts as the skeleton in its file. Of the player's own body it only reads.
 	RE::NiPointer<RE::NiAVObject> CopyPlayer(const Worn& a_item, bool a_ownPose)
 	{
 		auto* const player = RE::PlayerCharacter::GetSingleton();
@@ -1003,55 +908,48 @@ namespace
 			return nullptr;
 		}
 
-		REX::INFO("copying {} ({})", body->name.c_str(), body->GetRTTI() ? body->GetRTTI()->GetName() : "?");
-		RE::NiPointer<RE::NiAVObject> copy;
-		std::vector<Pair>             pairs;
-		{
-			const Stripped stripped(body);
-			REX::INFO("took {} parts off", stripped.Count());
-			auto* const object = body->Clone();
-			copy.reset(static_cast<RE::NiAVObject*>(object));
-			// Compared while the parts are still off, so that the two have the same shape.
-			if (copy && !Match(body, copy.get(), pairs)) {
-				REX::ERROR("the copy differs from the body after {} parts", pairs.size());
-				return nullptr;
-			}
+		auto* const npc = player->GetNPC();
+		auto* const race = npc ? npc->formRace : nullptr;
+		const auto  sex = npc && npc->GetSex() == RE::SEX::kFemale ? 1u : 0u;
+		const auto  skeleton = race ? LoadSkeleton(*race, sex).first : nullptr;
+		if (!skeleton) {
+			REX::WARN("the player has no skeleton to start from");
+			return nullptr;
 		}
-		if (!copy) {
+
+		REX::INFO("copying {} ({})", skeleton->name.c_str(), skeleton->GetRTTI() ? skeleton->GetRTTI()->GetName() : "?");
+		const RE::NiPointer<RE::NiAVObject> copy(static_cast<RE::NiAVObject*>(skeleton->Clone()));
+		auto* const                         root = copy ? copy->IsNode() : nullptr;
+		if (!root) {
 			REX::ERROR("the game made no copy");
 			return nullptr;
 		}
-		REX::INFO("copied");
-
-		KeepFace(copy.get(), pairs);
-		if (!CheckSkins(pairs)) {
-			REX::ERROR("the copy still depends on the player's skeleton");
-			return nullptr;
-		}
-
-		// A mesh takes its fading from the node its shader names. In first person the player's own may be faded out.
-		auto* const fade = copy->IsFadeNode();
-		std::size_t hidden = 0;
-		for (const auto& [from, to] : pairs) {
-			hidden += to->GetAppCulled();
-			auto* const mesh = to->IsGeometry();
-			auto* const shader = mesh ? static_cast<RE::BSShaderProperty*>(mesh->properties[1].get()) : nullptr;
-			if (shader && fade && shader->fadeNode && static_cast<RE::NiAVObject*>(shader->fadeNode) == body) {
-				shader->fadeNode = fade;
-			}
-		}
+		Walk(copy.get(), [](RE::NiAVObject& a_object) {
+			a_object.collisionObject.reset();
+			a_object.controllers.reset();
+		});
 		copy->SetAppCulled(false);
 		copy->fadeAmount = 1.0f;
+		if (auto* const fade = copy->IsFadeNode()) {
+			fade->currentFade = 1.0f;
+			fade->currentDecalFade = 1.0f;
+		}
 		copy->name = COPY_NAME;
 
 		// New meshes are placed by the bones, so these have to be where the copy will have them.
 		copy->local.translate = {};
 		copy->local.rotate.MakeIdentity();
+		copy->local.scale = body->local.scale;
 		UpdateAll(*copy);
-		REX::INFO("{} parts, {} of them hidden", pairs.size(), hidden);
-		if (auto* const npc = player->GetNPC(); !a_ownPose && npc && npc->formRace) {
-			StandStill(*copy, *npc->formRace, npc->GetSex() == RE::SEX::kFemale ? 1 : 0);
+		if (a_ownPose) {
+			TakePose(*copy, *body);
+		} else {
+			StandStill(*copy, *race, sex);
 		}
+		if (!CopyFace(*player, *root)) {
+			return nullptr;
+		}
+		REX::INFO("copied");
 		if (!Dress(*copy, a_item)) {
 			return nullptr;
 		}

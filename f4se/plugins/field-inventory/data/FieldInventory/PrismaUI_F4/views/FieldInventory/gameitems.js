@@ -14,6 +14,8 @@ window.GameItems = (function () {
   // From drawModels, for each place with an item. True if the game draws it.
   function takes(el, item, number) {
     if (!on || !/^\d+$/.test(el.dataset.model)) return false;
+    // The game shows a suit of several parts as it lies on the ground, with its first part alone.
+    if (item.kind === "Armor" && item.models && item.models.length > 1) return false;
     var id = el.dataset.id, n = numbers[id];
     if (n === undefined) n = numbers[id] = count++;
     if (number !== list) { list = number; ready = {}; failed = {}; }
@@ -25,8 +27,14 @@ window.GameItems = (function () {
   function wish(place) {
     var el = place.el, box = el.getBoundingClientRect(), i = place.item, gun = i.kind === "Weapons" && !i.thrown, upright = gun && el.classList.contains("gun"), slot = el.classList.contains("slot");
     // How much of the place an item may fill, as in models.js.
-    var room = !gun ? (slot ? [0.72, 0.72] : [0.9, 0.9]) : upright ? [0.9, 0.82] : [0.9, slot ? 0.58 : 0.86];
-    return [place.n, i.row, gun ? 1 : 0, upright ? 1 : 0].concat([box.left / innerWidth, box.top / innerHeight, box.width / innerWidth, box.height / innerHeight, room[0], room[1]].map(function (n) { return n.toFixed(5); })).join(" ");
+    var top = box.top, high = box.height, name = el.querySelector(".n"), label = el.querySelector(".t");
+    if (!gun && slot && name && label) {
+      // Above the name, but never in less than about half of the slot.
+      top = label.getBoundingClientRect().bottom;
+      high = Math.min(Math.max(name.getBoundingClientRect().top - top, box.height * 0.55), box.bottom - top);
+    }
+    var room = !gun ? (slot ? [0.72, 0.95] : [0.9, 0.9]) : upright ? [0.9, 0.82] : [0.9, slot ? 0.58 : 0.86];
+    return [place.n, i.row, gun ? 1 : 0, upright ? 1 : 0].concat([box.left / innerWidth, top / innerHeight, box.width / innerWidth, high / innerHeight, room[0], room[1]].map(function (n) { return n.toFixed(5); })).join(" ");
   }
 
   // The glass in pieces around the holes: rows between their upper and lower edges, and in each row what is left.

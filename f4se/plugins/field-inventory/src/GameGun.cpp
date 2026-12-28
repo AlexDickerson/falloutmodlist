@@ -1,7 +1,9 @@
 #include "GameGun.h"
 
 #include "GameModel.h"
+#include "Models.h"
 #include "PartMap.h"
+#include "Parts.h"
 
 #include <atomic>
 #include <charconv>
@@ -292,6 +294,8 @@ namespace GameGun
 			const RE::NiFrustum&                        view;
 			const std::map<RE::NiAVObject*, std::uint8_t>& slots;
 			const std::set<const RE::BSTriShape*>&      hidden;
+			std::map<std::string, std::uint8_t>         names;  // slots by the points that their parts plug into, see Parts::PointName
+			std::map<std::uint8_t, std::string>         parts;  // the shapes of each slot, for the log
 			int                                         shapes{ 0 };
 			int                                         unread{ 0 };
 			int                                         unseen{ 0 };
@@ -303,6 +307,14 @@ namespace GameGun
 				return { (across - hole[0]) / hole[2] * map.width, (down - hole[1]) / hole[3] * map.height, a_point.y };
 			}
 
+			// The game hangs a part on the node "P-" and the last word of its slot's keyword, such as "P-Barrel", and its
+			// bench looks for a slot's node by that name (1.10.163 disassembly, ID 1036948).
+			static bool IsSocket(const RE::NiAVObject& a_object)
+			{
+				const char* const name = a_object.name.c_str();
+				return name && (name[0] == 'P' || name[0] == 'p') && name[1] == '-';
+			}
+
 			void Add(RE::NiAVObject& a_object, std::uint8_t a_part)
 			{
 				if (a_object.GetAppCulled()) {
@@ -310,6 +322,14 @@ namespace GameGun
 				}
 				if (const auto slot = slots.find(&a_object); slot != slots.end()) {
 					a_part = slot->second;
+				} else if (IsSocket(a_object)) {
+					// Not the node that the bench lists for a slot. Our shared parts bring their own, such as "P-IM_Stock" for
+					// a stock whose slot the bench has at "P-Grip". A name that no part on the gun plugs into and no slot has
+					// is a slot that the bench doesn't list, such as a receiver without a choice: what sits in it must not
+					// glow with the part it hangs on.
+					const auto same = names.find(Parts::PointName(a_object.name.c_str()));
+					a_part = same != names.end() ? same->second : PartMap::NOTHING;
+					parts[a_part] += std::format("{}[{} on {}]", parts[a_part].empty() ? "" : ", ", a_object.name.c_str(), a_object.parent ? a_object.parent->name.c_str() : "nothing");
 				}
 				if (auto* const shape = a_object.IsTriShape()) {
 					if (Solid(*shape)) {
@@ -327,6 +347,8 @@ namespace GameGun
 			void Add(RE::BSTriShape& a_shape, std::uint8_t a_part)
 			{
 				++shapes;
+				const char* const name = a_shape.name.c_str();
+				parts[a_part] += std::format("{}{}", parts[a_part].empty() ? "" : ", ", name ? name : "?");
 				if (hidden.contains(&a_shape)) {
 					++unseen;
 					return;
@@ -362,9 +384,25 @@ namespace GameGun
 				return;
 			}
 			RE::NiPointer<RE::NiAVObject> model;
+			bool gun = false;
 			{
 				const std::scoped_lock guard{ lock };
 				model = placed;
+				gun = !worn;
+			}
+			// What each part on the gun plugs into, with the attach point of its slot.
+			std::vector<std::pair<std::uint16_t, std::string>> needs;
+			if (const auto parts = gun ? menu->GetObjectInstanceExtra() : nullptr) {
+				for (const auto& part : parts->GetIndexData()) {
+					const auto form = part.disabled ? nullptr : RE::TESForm::GetFormByID(part.objectID);
+					if (form && form->Is(RE::ENUM_FORM_ID::kOMOD)) {
+						const auto mod = static_cast<RE::BGSMod::Attachment::Mod*>(form);
+						const auto file = static_cast<RE::TESModel*>(mod)->GetModel();
+						for (const auto& need : file && *file ? Models::Needs(file) : std::vector<std::string>{}) {
+							needs.emplace_back(mod->attachPoint.keywordIndex, need);
+						}
+					}
+				}
 			}
 			// Without our lock: this may wait for the graphics card, and the game may be drawing and waiting for the lock.
 			std::set<const RE::BSTriShape*> hidden;
@@ -382,12 +420,23 @@ namespace GameGun
 				}
 				mapping = false;
 				std::map<RE::NiAVObject*, std::uint8_t> slots;
+				std::map<std::uint16_t, std::uint8_t>   numbers;  // the slots by attach point
 				std::string                             points;
 				for (const auto& [object, keyword] : menu->slotObjects) {
 					if (object && keyword && slots.size() < 250) {
 						const auto number = static_cast<std::uint8_t>(slots.size() + 1);
-						if (slots.emplace(object, number).second) {
-							points += std::format("{}{}", points.empty() ? "" : ",", RE::detail::BGSKeywordGetIndexForTypedKeyword(const_cast<RE::BGSKeyword*>(keyword), RE::KeywordType::kAttachPoint));
+						const auto [slot, added] = slots.emplace(object, number);
+						// Which node the game names for the slot, and what it hangs on: a slot whose node holds other parts
+						// glows with them.
+						std::string above;
+						for (const RE::NiAVObject* node = object->parent; node && node != placed->parent; node = node->parent) {
+							above += std::format(" < {}", node->name.c_str());
+						}
+						REX::INFO("game gun: slot {} {:08X} {}{}{}", slot->second, keyword->GetFormID(), object->name.c_str(), above, added ? "" : ", a node that the slot shares");
+						const auto point = RE::detail::BGSKeywordGetIndexForTypedKeyword(const_cast<RE::BGSKeyword*>(keyword), RE::KeywordType::kAttachPoint);
+						numbers.emplace(point, slot->second);
+						if (added) {
+							points += std::format("{}{}", points.empty() ? "" : ",", point);
 						}
 					}
 				}
@@ -396,12 +445,22 @@ namespace GameGun
 				const auto height = static_cast<int>(MAP_WIDTH * hole[3] * (view.top - view.bottom) / (hole[2] * (view.right - view.left)));
 				PartMap    map{ MAP_WIDTH, std::clamp(height, 1, MAP_WIDTH * 2) };
 				Mapper     mapper{ map, view, slots, hidden };
+				for (const auto& [point, need] : needs) {
+					const auto slot = numbers.find(point);
+					mapper.names.emplace(need, slot != numbers.end() ? slot->second : PartMap::NOTHING);
+				}
+				for (const auto& [object, number] : slots) {
+					mapper.names.emplace(Parts::PointName(object->name.c_str()), number);
+				}
 				mapper.Add(*placed, PartMap::NOTHING);
 				std::string outlines;
 				for (std::size_t number = 1; number <= slots.size(); ++number) {
 					outlines += std::format("{}\"{}\"", outlines.empty() ? "" : ",", map.Outline(static_cast<std::uint8_t>(number)));
 				}
 				json = std::format("{{\"w\":{},\"h\":{},\"points\":[{}],\"outlines\":[{}],\"runs\":[{}]}}", map.width, map.height, points, outlines, map.Runs());
+				for (const auto& [number, shapes] : mapper.parts) {
+					REX::INFO("game gun: slot {} has {}", number, shapes);
+				}
 				REX::INFO("game gun: map of {} slots, {} shapes, {} of them unread, {} see-through, {} bytes, {:.1f} ms", slots.size(), mapper.shapes, mapper.unread, mapper.unseen, json.size(), Since(started));
 			}
 			if (prisma && prisma->IsValid(view)) {

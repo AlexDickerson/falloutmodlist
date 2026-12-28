@@ -12,6 +12,9 @@ namespace Models
 	// The path of a file as the game looks it up. Records leave the first folder out, and most model files don't.
 	std::string GamePath(std::string_view a_folder, std::string a_path);
 
+	// The points that a part's model plugs into, by Parts::PointName, such as "scope". a_file as the record has it. Any thread.
+	std::vector<std::string> Needs(const std::string& a_file);
+
 	// True if a cut-out texture leaves nothing that a_limit lets through. Any thread.
 	bool SeeThrough(const std::string& a_texture, std::uint8_t a_limit);
 
