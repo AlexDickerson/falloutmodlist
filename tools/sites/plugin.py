@@ -2,8 +2,9 @@
 
     python -I plugin.py <Fallout4.esm> <site folder> <out folder> --template <any terrain .BTR of the game>
 
-Reads plan.json from the site folder if there is one: `refs` (same shape as in objects.json) are added
-and the ids in `remove` are left out. The template only gives the shape of a terrain LOD file.
+Reads plan.json from the site folder if there is one: `terrain` edits reshape the ground and what stands
+on it moves along, `refs` (same shape as in objects.json) are added where they say, and the ids in
+`remove` are left out. The template only gives the shape of a terrain LOD file.
 """
 import argparse
 import json
@@ -69,6 +70,25 @@ class Ground:
         return out
 
 
+def reshape(ground, edits):
+    """Apply plan.json's terrain edits, in order, to both height grids."""
+    for origin, step, h in ground.layers:
+        xs, ys = np.meshgrid(origin[0] + step * np.arange(h.shape[1]), origin[1] + step * np.arange(h.shape[0]))
+        for edit in edits:
+            inside = np.zeros(h.shape, bool)
+            away = np.full(h.shape, np.inf)
+            pts = edit["pts"]
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+                if y0 != y1:
+                    inside ^= ((ys < y0) != (ys < y1)) & (xs < x0 + (ys - y0) * (x1 - x0) / (y1 - y0))
+                dx, dy = x1 - x0, y1 - y0
+                t = np.clip(((xs - x0) * dx + (ys - y0) * dy) / max(dx * dx + dy * dy, 1), 0, 1)
+                away = np.minimum(away, np.hypot(xs - x0 - t * dx, ys - y0 - t * dy))
+            weight = np.where(inside, 1.0, np.clip(1 - away / max(edit.get("slope", 0), 1), 0, 1))
+            change = edit["height"] - h if edit["mode"] == "flat" else edit["height"]
+            h += weight * change
+
+
 def normals(ground, x, y, step=STEP):
     nx = ground(x - step, y) - ground(x + step, y)
     ny = ground(x, y - step) - ground(x, y + step)
@@ -107,12 +127,19 @@ def main():
     load = lambda name: json.load(open(os.path.join(a.site, name)))
     site, objects = load("site.json"), load("objects.json")
     refs = objects["refs"]
-    if os.path.exists(os.path.join(a.site, "plan.json")):
-        plan = load("plan.json")
-        gone = set(plan.get("remove", []))
-        refs = [r for r in refs if r["id"] not in gone] + plan.get("refs", [])
+    plan = load("plan.json") if os.path.exists(os.path.join(a.site, "plan.json")) else {}
     known = objects["bases"]
     ground = Ground(a.site)
+    lifted = {}
+    if plan.get("terrain"):
+        before = Ground(a.site)
+        reshape(ground, plan["terrain"])
+        for r in refs:
+            x, y, z = r["pos"]
+            lifted[r["id"]] = float(ground(x, y) - before(x, y))
+            r["pos"] = [x, y, z + lifted[r["id"]]]
+    gone = set(plan.get("remove", []))
+    refs = [r for r in refs if r["id"] not in gone] + plan.get("refs", [])
     esm = Esm(a.esm)
     cx, cy = site["center"]
     radius = site["radius"]
@@ -240,7 +267,13 @@ def main():
     rooms = {}
     for (cell_form, cell_flags, at, size), door, door_flags, parts in interiors:
         target = next(form_of[k] for k, v in door_data.items() if v == door)
-        parts = [(k, struct.pack("<I", target) + v[4:] if k == b"XTEL" else v) for k, v in parts]
+        lift = next(lifted.get(k, 0.0) for k, v in door_data.items() if v == door)
+
+        def relink(v):              # where the player comes out moves with the ground under the door
+            z = struct.unpack_from("<f", v, 12)[0] + lift
+            return struct.pack("<I", target) + v[4:12] + struct.pack("<f", z) + v[16:]
+
+        parts = [(k, relink(v) if k == b"XTEL" else v) for k, v in parts]
         cell_parts = [(k, zstring(site["name"]) if k == b"FULL" else v)
                       for k, v in fields(esm.data(cell_flags, at, size))]
         label = struct.pack("<I", cell_form)
