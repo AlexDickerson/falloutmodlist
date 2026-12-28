@@ -108,7 +108,7 @@ def placements():
         side = rand.choice((-1, 1))
         kind = rand.choice(CARS + CARS + TRAILERS)
         turn = QUARTER + rand.uniform(-0.5, 0.5) + (math.pi if side < 0 else 0)
-        things.append((kind, side * (LANE + rand.uniform(200, 420)), y, 12, turn))
+        things.append((kind, side * (LANE + rand.uniform(300, 420)), y, 12, turn))
         y += rand.uniform(2500, 6000)
     for y in range(16000, ROAD_END, 36000):
         things.append((SIGN_GANTRY, -LANE - 420, y, 0, 0.0))
@@ -127,7 +127,7 @@ def build():
     new = lambda: OWN | next(ids)
     world = new()
     in_cell = {}
-    vehicles = [(OWN_VEHICLES | COUPE, LANE, 900, 20, 0.0), (OWN_VEHICLES | MOTORCYCLE, LANE + 240, 700, 20, 0.0)]
+    vehicles = [(OWN_VEHICLES | COUPE, LANE, 900, 0, 0.0), (OWN_VEHICLES | MOTORCYCLE, LANE + 240, 700, 0, 0.0)]
     for thing in [*placements(), *vehicles]:
         key = math.floor(thing[1] / CELL), math.floor(thing[2] / CELL)
         if WEST <= key[0] <= EAST and SOUTH <= key[1] <= NORTH:
