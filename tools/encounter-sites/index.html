@@ -25,9 +25,6 @@ aside[hidden]{display:none}
 #info{position:relative;width:22px;height:22px;border:1px solid var(--line);border-radius:50%;text-align:center;cursor:help;font:italic 14px/20px Georgia,serif}
 #tip{display:none;position:absolute;left:0;top:28px;z-index:2;width:250px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px;font:12px/1.4 system-ui,sans-serif}
 #info:hover #tip,#info:focus #tip{display:block}
-.shape{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
-.shape select,.shape input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:3px;font:inherit}
-.shape input{width:58px}
 .mark{display:none}
 .mark.sel{display:block}
 .mark header{all:unset;display:flex;justify-content:space-between;align-items:center}
@@ -72,7 +69,7 @@ const HINTS = {
   path:"Click from where the player starts toward the goal. Double-click or Enter to finish.",
   enemy:"Click where an enemy or group goes, then describe it in the box.",
   event:"Click where it happens, then say what and when in the box.",
-  terrain:"Click the corners of the ground to change. Double-click or Enter to finish, then set the height in the box.",
+  terrain:"Click the corners of the ground to change. Double-click or Enter to finish, then describe what you want.",
   area:"Click the corners of any shape. Double-click or Enter to finish, then say what it is.",
   note:"Click a spot and type."
 };
@@ -96,43 +93,12 @@ function heightAt(x, y) {
   }
   return 0;
 }
-// terrain marks reshape the ground: inside the shape in full, fading out over the slope width
-function edits() { return [...marks.values()].filter(m => m.kind === "terrain").sort((a, b) => a.t - b.t).map(m => {
-  const slope = (m.slope ?? 4) * M, xs = m.pts.map(p => p[0]), ys = m.pts.map(p => p[1]);
-  return {pts:m.pts, mode:m.mode || "raise", h:(m.height ?? 4) * M, slope,
-    box:[Math.min(...xs) - slope, Math.min(...ys) - slope, Math.max(...xs) + slope, Math.max(...ys) + slope]};
-}); }
-let shaped = [], shapedKey = "[]";
-function groundAt(x, y) {
-  let h = heightAt(x, y);
-  for (const e of shaped) {
-    const [x0, y0, x1, y1] = e.box;
-    if (x < x0 || y < y0 || x > x1 || y > y1) continue;
-    let inside = false, near = Infinity;
-    for (let i = 0, j = e.pts.length - 1; i < e.pts.length; j = i++) {
-      const [ax, ay] = e.pts[j], [bx, by] = e.pts[i];
-      if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
-      const t = Math.max(0, Math.min(1, ((x-ax)*(bx-ax) + (y-ay)*(by-ay)) / ((bx-ax)**2 + (by-ay)**2 || 1)));
-      near = Math.min(near, Math.hypot(x - ax - t*(bx-ax), y - ay - t*(by-ay)));
-    }
-    const w = inside ? 1 : e.slope ? Math.max(0, 1 - near / e.slope) : 0;
-    h = e.mode === "flat" ? h + (site.ref + e.h - h) * w : h + e.h * w;
-  }
-  return h;
-}
-function reshape() {
-  const next = edits(), key = JSON.stringify(next);
-  if (key === shapedKey) return;
-  shaped = next; shapedKey = key;
-  base = paintMap(base.x, base.y, base.x + base.w, base.y + base.h);
-}
-
 // flat height steps with a line between them: low is dark, high is light
 function paintMap(x0, y0, x1, y1) {
   const step = Math.max(x1 - x0, y1 - y0) / 1100, W = Math.round((x1 - x0) / step), H = Math.round((y1 - y0) / step);
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const x2 = c.getContext("2d"), img = x2.createImageData(W, H), band = new Int16Array((W + 1) * (H + 1));
-  for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) band[j * (W + 1) + i] = Math.floor((groundAt(x0 + i * step, y1 - j * step) - site.ref) / BAND);
+  for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) band[j * (W + 1) + i] = Math.floor((heightAt(x0 + i * step, y1 - j * step) - site.ref) / BAND);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const a = j * (W + 1) + i, b = band[a], t = Math.max(0, Math.min(1, (b + 4) / 11)), o = (j * W + i) * 4;
     const edge = b !== band[a + 1] || b !== band[a + W + 1] ? .72 : 1;
@@ -198,7 +164,7 @@ function draw() {
   ctx.setTransform(r, 0, 0, r, 0, 0);
   ctx.clearRect(0, 0, map.clientWidth, map.clientHeight);
   if (!site) return;
-  hold(); reshape();
+  hold();
   ctx.imageSmoothingEnabled = true;
   const [x0, y0, x1, y1] = site.bounds, edge = site.boundary || [[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
   ctx.save(); poly(edge, true); ctx.clip();
@@ -250,17 +216,6 @@ function renderList() {
         const ta = document.createElement("textarea"); ta.placeholder = "What is this?"; ta.value = m.text || "";
         ta.oninput = () => { const cur = marks.get(m.id); if (!cur) return; cur.text = ta.value; clearTimeout(cur.timer); cur.timer = setTimeout(() => put(m.id), 700); };
         el.append(ta);
-        if (m.kind === "terrain") {
-          const row = document.createElement("div"); row.className = "shape";
-          const mode = document.createElement("select"); mode.name = "mode";
-          for (const [v, t] of [["raise", "Raise or lower by"], ["flat", "Flatten to"]]) mode.add(new Option(t, v));
-          const num = (name, title) => { const l = document.createElement("label"), n = document.createElement("input");
-            n.type = "number"; n.name = name; n.step = 1; if (name === "slope") n.min = 0; l.append(title, n, " m"); return l; };
-          row.append(mode, num("height", ""), num("slope", "Edge slope "));
-          row.onchange = e => { const cur = marks.get(m.id); if (!cur) return; const f = e.target;
-            cur[f.name] = f.name === "mode" ? f.value : Number(f.value) || 0; put(m.id); renderList(); draw(); };
-          el.append(row);
-        }
       }
             list.append(el);
     }
@@ -268,8 +223,7 @@ function renderList() {
     const title = el.querySelector("b");
     title.style.color = KINDS[m.kind]?.color || "";
     title.textContent = (m.proposed ? (m.by === "alex" ? "From your mark: " : "Claude's idea: ") : m.tag + ". ") + (KINDS[m.kind]?.label || m.kind);
-    if (!m.proposed) { const ta = el.querySelector("textarea"); if (document.activeElement !== ta && ta.value !== (m.text || "")) ta.value = m.text || "";
-      for (const f of el.querySelectorAll("select,input")) if (document.activeElement !== f) f.value = m[f.name] ?? (f.name === "mode" ? "raise" : 4); }
+    if (!m.proposed) { const ta = el.querySelector("textarea"); if (document.activeElement !== ta && ta.value !== (m.text || "")) ta.value = m.text || ""; }
   }
   for (const el of [...list.children]) if (!keep.has(el.dataset.k)) el.remove();
   document.querySelector("aside").hidden = !list.querySelector(".sel");
@@ -290,7 +244,6 @@ function put(id) {
 function add(kind, pts) {
   const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const m = {id, site:site.id, kind, t:Date.now(), text:"", pts:pts.map(([x, y]) => [Math.round(x), Math.round(y), Math.round(heightAt(x, y))])};
-  if (kind === "terrain") Object.assign(m, {mode:"raise", height:4, slope:4});
   marks.set(id, m); sel = id; put(id); renderList(); draw();
   }
 function remove(id) {
@@ -340,7 +293,7 @@ map.onpointermove = e => {
     drag.moved = true; view.x = drag.vx - (e.offsetX - drag.x) / view.s; view.y = drag.vy + (e.offsetY - drag.y) / view.s;
   }
   hover = {at:[x, y]};
-  const h = Math.round((groundAt(x, y) - site.ref) / M);
+  const h = Math.round((heightAt(x, y) - site.ref) / M);
   $("read").textContent = (h < 0 ? -h + " m below" : h + " m above") + " the door";
   draw();
 };
@@ -358,7 +311,7 @@ map.onpointerup = e => {
 };
 map.ondblclick = finish;
 addEventListener("keydown", e => {
-  if (/TEXTAREA|INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.target.tagName === "TEXTAREA") return;
   if (e.key === "Enter") finish();
   if (e.key === "Escape") { draft = []; draw(); }
 });
