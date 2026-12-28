@@ -1,32 +1,30 @@
 # Guns whose slide or bolt stays back when they are empty. Made by tools/slide-lock/build.py.
 # plugin|form ID|closed slide x y z|from there to locked x y z|when the empty reload has it back, in seconds|name
+# and for each part that moves with it: |bone|closed x y z|from there to locked x y z
 fallout4.esm|004822|-0.10 6.95 0.30|0.01 -5.54 -0.02|0.00|10mm
 aac_honeybadger.esp|000FD7|-0.60 11.82 3.67|0.00 -6.49 0.00|0.03|AAC Honey Badger
 mwiiiacharlie.esp|000001|1.00 12.52 4.65|-0.06 -10.16 0.00|0.00|ACR
 cwar180.esp|000FAA|-2.95 18.85 2.65|0.00 -6.68 0.00|0.00|AR-180
 ak5c.esp|000F99|-2.95 18.85 2.65|0.00 -8.94 0.00|0.00|Ak 5C
-cwraffica.esp|000F99|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|Beretta 93R
-combinedarmsnv.esp|00A94A|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|Beretta M9
+cwraffica.esp|000F99|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|Beretta 93R|WeaponExtra1|-0.02 15.65 2.24|0.00 -3.67 0.00
+combinedarmsnv.esp|00A94A|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|Beretta M9|WeaponExtra1|-0.02 15.65 2.24|0.00 -3.67 0.00
 bullpupbozar.esp|000847|-0.60 11.82 3.67|0.00 -7.24 0.00|0.03|Bozar
 cw9mmpistol.esp|000FA5|-0.09 6.95 0.28|0.00 -3.76 0.00|0.00|Browning Hi-Power
-sidearms of the wasteland.esp|000F99|-0.09 6.97 0.28|0.00 -4.78 0.00|0.00|Colt 7520
-n99cpistol.esp|000F99|-0.10 6.95 0.30|0.01 -5.54 -0.02|0.00|Colt N99
 cwrangemaster.esp|000741|-2.95 18.85 2.65|0.00 -6.68 0.00|0.00|Colt Rangemaster
 fallout4.esm|0DC8E7|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Deliverer
-alphacccamike14.esp|000800|0.00 12.51 5.78|0.00 -6.02 0.00|0.00|EBR-14
-policeweaponpack.esp|000093|-0.09 6.95 0.28|0.00 -5.81 0.00|0.00|Enforcer Mk2
+alphacccamike14.esp|000800|0.00 12.51 5.78|0.00 -6.02 0.00|0.00|EBR-14|WeaponExtra1|1.28 20.48 5.61|0.00 -6.65 0.00
 escape from boston - fn scar-l.esp|000FD7|-0.60 11.82 3.67|0.00 -9.00 0.00|0.07|FN MK16
 escape from boston - fn scar-l.esp|000166|-0.60 11.82 3.67|0.00 -9.00 0.00|0.07|FN SCAR-SC
 glock19x.esp|000F9B|0.00 0.00 0.00|0.00 -3.03 0.00|0.03|Glock 19
 sidearms of the wasteland.esp|0000A5|-0.09 6.97 0.28|0.00 -5.51 0.00|0.00|Glock 85
 escape from boston - kac sr-25.esp|000081|0.00 6.08 3.40|0.00 -5.77 0.00|0.00|HK G28
-escape from boston - g36.esp|000F9E|-0.60 11.80 3.67|0.06 -6.68 0.09|0.00|HK G36
+escape from boston - g36.esp|000F9E|-0.60 11.80 3.67|0.06 -6.68 0.09|0.00|HK G36|WeaponExtra1|-1.18 -1.20 2.70|0.06 -6.68 0.09
 hk_ump.esp|000FCE|-2.95 18.85 2.65|0.00 -4.53 0.00|0.03|HK UMP
 colt.esp|000026|0.00 4.82 3.13|0.00 -3.67 0.00|0.00|Kimber Custom
-m1 carbine.esp|000801|-0.60 11.82 3.67|1.12 -5.82 -0.79|0.00|M1 Carbine
-m1garand.esp|000F99|-2.95 18.85 2.65|0.17 -6.28 -0.40|0.13|M1 Garand
+m1 carbine.esp|000801|-0.60 11.82 3.67|1.12 -5.82 -0.79|0.00|M1 Carbine|WeaponExtra1|-1.19 -1.18 2.70|0.00 -7.53 0.00
+m1garand.esp|000F99|-2.95 18.85 2.65|0.17 -6.28 -0.40|0.13|M1 Garand|WeaponExtra1|0.00 6.01 -7.91|0.00 -8.35 0.00
 eb_1911.esp|000808|-0.09 6.95 0.28|0.00 -4.22 0.00|0.07|M1911
-m1a.esp|000F9A|-0.60 11.82 3.67|1.12 -5.82 -0.79|0.00|M1A Rifle
+m1a.esp|000F9A|-0.60 11.82 3.67|1.12 -5.82 -0.79|0.00|M1A Rifle|WeaponExtra1|-1.19 -1.18 2.70|0.00 -7.53 0.00
 mwiim4.esp|000001|0.82 8.28 4.34|-0.05 -5.77 0.00|0.00|M4A1
 mp443.esp|000F9B|0.00 -0.03 0.00|0.03 -2.95 0.02|0.00|MP-443 Grach
 skstype56.esp|000800|-2.95 18.85 2.65|0.00 -5.49 0.00|0.00|Norinco Type 56
@@ -43,6 +41,5 @@ svt40.esp|000F99|-2.95 18.85 2.65|0.00 -5.88 0.00|0.00|SVT-40
 cwskorp.esp|000F9C|-2.95 16.18 2.65|0.00 -2.67 0.00|0.03|Skorpion vz. 61
 daksw59.esp|00000D|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Smith & Wesson Model 59
 mwiimike2011.esp|000F9B|0.04 0.89 4.51|-0.03 -3.67 0.00|0.00|Staccato P 2011
-combinedarmsnv.esp|006C94|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|TT-33 Tokarev
+combinedarmsnv.esp|006C94|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|TT-33 Tokarev|WeaponExtra1|-0.02 15.65 2.24|0.00 -3.67 0.00
 tavorx95.esp|000F9C|-0.60 11.82 3.67|0.00 -7.00 0.00|0.03|Tavor X95
-folon - webley1913.esp|000F99|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Webley Model 1913
