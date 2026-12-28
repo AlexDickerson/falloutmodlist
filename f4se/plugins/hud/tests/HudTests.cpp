@@ -1,3 +1,4 @@
+#include "Gear.h"
 #include "Loot.h"
 #include "Log.h"
 #include "Meters.h"
@@ -118,6 +119,12 @@ int main()
 	check("brackets of words stay", Loot::Split("Pipe (Rusty)").name == "Pipe (Rusty)" && Loot::Split("Pipe ()").name == "Pipe ()");
 	check("a two line verb is one", Loot::Verb("UNLOCK\r[ADVANCED]") == "UNLOCK [ADVANCED]");
 	check("a key loses its bracket", Loot::Key("E)") == "E" && Loot::Key("Space)") == "Space" && Loot::Key(")") == ")");
+	const auto gear = Gear::Parse("bare =\n; a comment\ngoggle = vitals, ammo ; more\nheadset=compass\nignore = goggles up\nignore = nv goggles up\nnv goggle = enemy\n");
+	check("goggles give their parts", Gear::Gives(gear, "Gunner Goggles") == (Gear::kVitals | Gear::kAmmo));
+	check("pieces of one item add up", Gear::Gives(gear, "Cap (Headset + Goggles)") == (Gear::kVitals | Gear::kAmmo | Gear::kCompass));
+	check("pushed up gives nothing", Gear::Gives(gear, "Helmet (NV Goggles Up)") == 0 && Gear::Gives(gear, "Helmet (Headset + Goggles Up)") == Gear::kCompass);
+	check("night vision adds", Gear::Gives(gear, "Helmet (NV Goggles)") == (Gear::kVitals | Gear::kAmmo | Gear::kEnemy));
+	check("glasses are just glass", Gear::Gives(gear, "Reading Glasses") == 0 && gear.bare == 0);
 	check("long names are cut", Loot::Fit("abcdef", 5) == "abc.." && Loot::Fit("abc", 5) == "abc" && Loot::Fit("abc", 1) == "..");
 	return failures;
 }

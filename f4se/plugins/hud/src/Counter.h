@@ -14,7 +14,7 @@ namespace Draw
 	{
 	public:
 		// False if it can't be shown, so that it isn't tried again on this HUD.
-		bool Update(RE::HUDMenu& a_menu, const std::string& a_ammoName)
+		bool Update(RE::HUDMenu& a_menu, const std::string& a_ammoName, bool a_detail)
 		{
 			auto* const clip = Find(a_menu, RE::VTABLE::HUDAmmoCounter[0]);
 			Value       rounds;
@@ -42,8 +42,8 @@ namespace Draw
 
 			Look look;
 			look.rounds = Text::Count(Words(rounds));
-			look.reserve = Visible(reserve) ? Text::Count(Words(reserve)) : "";
-			look.name = a_ammoName;
+			look.reserve = a_detail && Visible(reserve) ? Text::Count(Words(reserve)) : "";
+			look.name = a_detail ? a_ammoName : "";
 			look.right = roundsX + FIELD_WIDTH;
 			look.roundsY = Number(rounds, "y", 0.0);
 			look.reserveX = Number(reserve, "x", 0.0);
