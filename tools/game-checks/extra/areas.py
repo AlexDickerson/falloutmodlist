@@ -104,6 +104,11 @@ WALLS = {"beacon-gap-06": (17294, -5108, 659, 131, False),
          "beacon-gap-09": (14641, -7246, 655, 150, False),
          "beacon-gap-13": (11029, -5547, 537, 186, False),
          "beacon-climb": (20008, -3735, 1110, 180, False)}
+MORE_GAPS = {"01": (18974, 3733, 560, 86), "02": (19239, 3606, 568, 66), "03": (19105, 2695, 735, 136),
+             "04": (20580, -2981, 696, 114), "05": (19491, -4861, 552, 195), "10": (13365, -9523, 651, 120),
+             "11": (12902, -9829, 686, 176), "12": (11136, -9148, 780, 222)}
+EXITS = {"main street": (18950, -470, 880, 90), "bridge to Cambridge": (8075, -2901, 620, 286),
+         "river road": (10197, -7877, 730, 218)}
 PARENT = "AreasCover.esp", "000800"      # the towers hang on it
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
 swap = {"steps": 3, "door": True, "god": None}
@@ -260,18 +265,21 @@ def beacon_hill(game, kit):
     go(game, "CabotHouseExt", "Beacon Hill")
     if not wait_for(game, "scenery of Beacon Hill appears", since, 5):
         raise Wrong("The plugin didn't switch the towers on: " + "; ".join(said(game, r".*(?:scenery|there is no).*", since)))
+    wrong = []
     game.run("tm")
     try:
         parent = game.form(*PARENT)
         for name, (*place, _) in {**TOWERS, **WALLS}.items():
             stand(game, place)
             picture(game, name)
-        for name, (*place, _) in WALLS.items():     # against each wall for a few seconds
+        walls = {name: place for name, (*place, _) in WALLS.items()} | {f"beacon-gap-{n}": place for n, place in MORE_GAPS.items()}
+        for name, place in walls.items():     # against each wall for a few seconds
             stand(game, place)
+            here = length(game)
             game.run("!press Forward 5", "!wait 6")
             picture(game, f"{name}-pushed")
-        if out := said(game, "walked out of Beacon Hill at .*", since):
-            raise Wrong(f"A wall lets the player through: {out}.")
+            if said(game, "walked out of Beacon Hill at .*", here):
+                wrong.append(f"{name} lets the player through")
         game.run(f"{parent}.disable", "!wait 4")
         for name, (*place, _) in TOWERS.items():
             stand(game, place)
@@ -279,21 +287,27 @@ def beacon_hill(game, kit):
         game.run(f"{parent}.enable")
     finally:
         game.run("tm")
-    # Into the river: turned back. Down the main street: the travel map.
+    # Into the river: turned back. Through each exit: the travel map.
     stand(game, (12100, -256, 540, 270))
     here = length(game)
     game.run("player.setpos x 11450", "!wait 2")
     if not wait_for(game, "walked out of Beacon Hill at .* where there is no exit", here, 5):
-        raise Wrong("The river bank didn't turn the player back.")
+        wrong.append("the river bank doesn't turn the player back")
     if said(game, "travel map opened", here):
-        raise Wrong("The river bank opened the travel map.")
-    stand(game, (18950, -470, 880, 90))
-    here = length(game)
-    game.run("!press Forward 6")
-    if not wait_for(game, "travel map opened", here, 10):
-        raise Wrong(f"The exit in the main street didn't open the travel map. The player is at {game.state()['place'][:2]}.")
-    key(game, ESCAPE)
-    return "Walls hold, the river turns the player back, the main street opens the travel map."
+        wrong.append("the river bank opens the travel map")
+        key(game, ESCAPE)
+    for name, place in EXITS.items():
+        stand(game, place)
+        here = length(game)
+        game.run("!press Forward 7")
+        if wait_for(game, "travel map opened", here, 12):
+            key(game, ESCAPE)
+            game.run("!wait 2")
+        else:
+            wrong.append(f"the {name} doesn't open the travel map, the player is at {game.state()['place'][:2]}")
+    if wrong:
+        raise Wrong("; ".join(wrong) + ".")
+    return "The 13 walls hold, the river turns the player back, all three exits open the travel map."
 
 
 @check("areas-towers-cost", group="areas", controls=False)
