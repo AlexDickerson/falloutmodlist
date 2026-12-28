@@ -13,7 +13,8 @@ import struct
 import sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gear-test-cell"))
+# First in line: an installed package is also called build.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gear-test-cell"))
 import numpy as np  # noqa: E402
 
 import lod  # noqa: E402
