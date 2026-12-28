@@ -259,6 +259,30 @@ def quincy(game, kit):
     return look(game, QUINCY)
 
 
+def exits(game):
+    """Walks through each exit of Beacon Hill and says what went wrong. The map doesn't open during a fight, so whoever is near dies first."""
+    wrong = []
+    for name, place in EXITS.items():
+        stand(game, place)
+        game.run("killall", "!wait 12")
+        here = length(game)
+        game.run("!press Forward 7")
+        if wait_for(game, "travel map opened", here, 12):
+            key(game, ESCAPE)
+            game.run("!wait 2")
+        else:
+            wrong.append(f"the {name} doesn't open the travel map, the player is at {game.state()['place'][:2]}")
+    return wrong
+
+
+@check("areas-beacon-exits", group="areas", controls=False)
+def beacon_exits(game, kit):
+    go(game, "CabotHouseExt", "Beacon Hill")
+    if wrong := exits(game):
+        raise Wrong("; ".join(wrong) + ".")
+    return "All three exits of Beacon Hill open the travel map."
+
+
 @check("areas-beacon-hill", group="areas", controls=False, left="Whether the walls look like part of the city, and the towers like real ones: stretched windows from the bridge, hanging or cut off at the bottom.")
 def beacon_hill(game, kit):
     since = length(game)
@@ -296,15 +320,7 @@ def beacon_hill(game, kit):
     if said(game, "travel map opened", here):
         wrong.append("the river bank opens the travel map")
         key(game, ESCAPE)
-    for name, place in EXITS.items():
-        stand(game, place)
-        here = length(game)
-        game.run("!press Forward 7")
-        if wait_for(game, "travel map opened", here, 12):
-            key(game, ESCAPE)
-            game.run("!wait 2")
-        else:
-            wrong.append(f"the {name} doesn't open the travel map, the player is at {game.state()['place'][:2]}")
+    wrong += exits(game)
     if wrong:
         raise Wrong("; ".join(wrong) + ".")
     return "The 13 walls hold, the river turns the player back, all three exits open the travel map."

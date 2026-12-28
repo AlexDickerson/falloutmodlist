@@ -340,6 +340,7 @@ namespace
 	bool MayLeave(RE::PlayerCharacter& a_player)
 	{
 		if (a_player.IsInCombat()) {
+			REX::INFO("the player is in a fight, so the travel map stays closed");
 			Say("You can't leave an area during a fight.");
 			return false;
 		}
