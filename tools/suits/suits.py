@@ -97,7 +97,7 @@ SUITS = {
         keywords=["ArmorBodyPartHead", "CROSSma_bos", "CROSSma_bos_Helmet", "CROSSma_bos_Gasmask"],
         styles={"Helmet": ("CROSSArmor_Bos_Helmet", {
                     name: (f"CROSSomod_Bos_Helmet_AddonIndex_{n}", ["CROSSap_HeadLamp", "CROSSap_Headset"])
-                    for n, name in enumerate(["Helmet, Goggles Down", "Helmet, Goggles Up", "Plain Helmet"], 1)} | {"No Helmet": (None, [])}),
+                    for n, name in enumerate(["Helmet, Goggles Down", "Helmet, Goggles Up", "Plain Helmet"], 1)}),     # always on: the item hides the hair
                 "Eyewear": ("CROSSArmor_Bos_Glasses", {"No Eyewear": (None, [])} | {
                     name: (f"CROSSomod_Bos_Glasses_AddonIndex_{n}", [])
                     for n, name in enumerate(["Shades", "Loose Goggles, Up", "Loose Goggles, Down"], 1)}),

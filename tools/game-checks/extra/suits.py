@@ -201,14 +201,14 @@ def helmet(game, choices, theirs=()):
     return form
 
 
-GOGGLES_UP, NO_HELMET = "Helmet_Helmet, Goggles Up", "Helmet_No Helmet"
+GOGGLES_UP = "Helmet_Helmet, Goggles Up"
 SHADES, MASK = "Eyewear_Shades", "Gas Mask_Gas Mask with Strap"
 
 
 @check("helmet-looks", fault=no_parts, left="Whether it looks right and how much hair pokes through, on the pictures.")
 def helmet_looks(game, kit):
     series = [("helmet-1-as-found", [], [], 1), ("helmet-2-goggles-up-lamp-mic", [GOGGLES_UP], [LAMP, MIC], 1), ("helmet-3-shades", [SHADES], [], 2),
-              ("helmet-4-mask-canisters", [GOGGLES_UP, MASK], [CANISTERS], 2), ("helmet-5-mask-only", [NO_HELMET, MASK], [], 1),
+              ("helmet-4-mask-canisters", [GOGGLES_UP, MASK], [CANISTERS], 2), ("helmet-5-plain-mask", ["Helmet_Plain Helmet", MASK], [], 2),
               ("helmet-6-officer", ["Color_Officer", MASK], [], 2)]
     seen = {}
     for name, choices, theirs, _ in series:
@@ -229,7 +229,7 @@ def helmet_looks(game, kit):
     for who, base in LONG_HAIR:
         game.slots.renew(game.claim, 20)
         empty_hands(game)
-        for name, choices in (("helmet", []), ("mask-only", [NO_HELMET, MASK])):
+        for name, choices in (("helmet", []), ("helmet-mask", [MASK])):
             with wearer(game, helmet(game, choices), base=base, distance=65, pitch=0):
                 game.run("tm", "!wait 0.5")
                 try:
@@ -239,11 +239,11 @@ def helmet_looks(game, kit):
     return "Every choice of the helmet shows as many models as it should."
 
 
-@check("helmet-head", fault=no_parts)
+@check("helmet-head")
 def helmet_head(game, kit):
     log = game.log_file("DamageThreshold-hits.tsv")
     game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 300)
-    for name, choices, wanted in (("with the helmet", [], 10), ("with a mask and no helmet", [NO_HELMET, MASK], 0)):
+    for name, choices, wanted in (("with the helmet", [], 10),):
         game.slots.renew(game.claim, 20)
         form = helmet(game, choices)
         game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 100)
@@ -265,4 +265,4 @@ def helmet_head(game, kit):
             raise CantTell(f"no shot hit the head {name}: {found}")
         if found["head"] != {wanted}:
             raise Wrong(f"The armor on the head {name} was {found['head']}, and should be {wanted}.")
-    return "Shots to the head met 10 with the helmet and 0 with a mask and no helmet."
+    return "Shots to the head met 10 with the helmet."
