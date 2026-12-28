@@ -1,4 +1,4 @@
-"""Read and write version 2 BGSM material files (layout from ousnius/Material-Editor)."""
+"""Read and write version 1 and 2 BGSM material files (layout from ousnius/Material-Editor)."""
 import struct
 F=[('magic','4s'),('version','I'),('tile','I'),('uo','f'),('vo','f'),('us','f'),('vs','f'),('alpha','f'),('bm0','B'),('bm1','I'),('bm2','I'),('aref','B'),('atest','?'),
 ('zw','?'),('zt','?'),('ssr','?'),('wssr','?'),('decal','?'),('two','?'),('dnf','?'),('nonocc','?'),('refr','?'),('refrf','?'),('refrp','f'),('env','?'),('envs','f'),('palette','?'),
@@ -15,7 +15,7 @@ def read(b):
         elif t=='opt':
             if m['emit']: m[k]=b[p:p+12]; p+=12
         else: m[k]=struct.unpack_from('<'+t,b,p)[0]; p+=struct.calcsize('<'+t)
-    assert m['version']==2 and p==len(b),(p,len(b))
+    assert m['version'] in (1,2) and p==len(b),(p,len(b))
     return m
 def write(m):
     out=b''

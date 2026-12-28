@@ -1,48 +1,43 @@
-"""Builds "Iron Man - Gun Colors" (prototype): colors for the MWII M4's standard M-LOK handguard, Ruger Fade Pro
-stock and standard grip.
+"""Builds "Iron Man - Gun Colors" (prototype): colors for the handguards, stocks, grips and magazines of the MWII M4.
 
-    python -B build.py --material <Barrel.BGSM> --stock-material <StockL.BGSM> --grip-material <Pgrip.BGSM>
-                       --records <IronManAttachmentNames.esp> --out <mod folder>
+    python -B build.py --mo2 <Mod Organizer folder> --profile <profile> --out <mod folder>
 
-Nothing of the gun mod's textures is copied or changed. Each color is a material that points at the same textures
-and turns on the engine's greyscale-to-palette lookup: the diffuse's green channel picks a texel of our own small
-table. On the handguard green alone separates the tan paint (44 and up) from the black hardware (under 40). Stock and
-grip are black polymer all over (median green about 38), so their whole range takes the color, except bright lettering.
-Each color is an attachment in a slot that only its part offers.
-The stock's and grip's records are read from the plugin that has the winning version and get only the slot added.
-Needs IronManHandguards.esp. Player guns only: nothing puts a color on a spawned gun."""
+Nothing of any gun mod's textures is copied or changed. Each color is a set of materials that point at the same
+textures and turn on the engine's greyscale-to-palette lookup: the diffuse's green channel picks a texel of our own
+small table, one table per material. parts.json says for every option how its material is painted:
+
+    full  one finish all over: the whole range takes the color, only bright lettering stays neutral
+    cut   paint on darker hardware: what is brighter than the cut takes the color
+    keep  a dark body with brighter pieces that must stay as they are (a magazine's follower or brass)
+
+A material swap applies to the whole gun, so parts.json leaves out what shares a material with the barrel or a muzzle
+device and can't be told apart by brightness. There is one color slot for each kind of part, offered only by the
+options that can be painted. Their records are read from the plugin that has the winning version and get only the
+slot added. Needs IronManHandguards.esp. Player guns only: nothing puts a color on a spawned gun."""
 import argparse
+import glob
+import json
 import os
 import struct
 import zlib
 
 import bgsm
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = "IronManGunColors.esp"
-MASTERS = ["Fallout4.esm", "TacticalReload.esm", "MWIIM4.esp", "IronManSharedFurniture.esp", "IronManHandguards.esp"]
-M4_KEYWORD = 0x02000002                   # MNAM of the M4's attachments
-HANDGUARD_KEYWORD = 0x04000800            # ap_IM_Handguard
-STANDARD_HANDGUARD = 0x04000801
-# ids are saved in people's games: add at the end, never reorder
-KEYWORD_ID, SWAP_ID, COLOR_ID, RECIPE_ID = 0x800, 0x810, 0x820, 0x840
-TAN_GREEN = 84                            # median green of the handguard's tan paint
-CUT_LOW, CUT_HIGH = 39, 43                # handguard hardware below, paint above, a blend between
-LETTERS_LOW, LETTERS_HIGH = 60, 70        # polymer: brighter than this is lettering and stays neutral
-GREY = (60, 63, 67)
+OWN_MOD = "Iron Man - Gun Colors"
+GUN_MOD = "MWIIM4.esp"
+M4_KEYWORD = 0x000002                     # MNAM of the M4's attachments
 # key, name, paint color (sRGB); None is the factory finish. Ids follow the order: add at the end.
-COLORS = [("factory", "Factory Tan", None), ("black", "Black", (38, 38, 40)),
-          ("olive", "Olive", (74, 77, 52)), ("grey", "Grey", GREY)]
-POLYMER = [("factory", "Factory Black", None), ("black", "Black", (38, 38, 40)),
-           ("olive", "Olive", (74, 77, 52)), ("grey", "Grey", GREY), ("tan", "Tan", (105, 92, 77))]
+COLORS = [("factory", "Factory", None), ("black", "Black", (38, 38, 40)), ("olive", "Olive", (74, 77, 52)),
+          ("grey", "Grey", (60, 63, 67)), ("tan", "Tan", (105, 92, 77))]
 ROWS = 8                                  # each color takes two rows of the table, so filtering can't mix them
-# Stock and grip: ids of keyword, swaps, colors, recipes (saved in people's games, never change), the part's record in
-# MWIIM4.esp, the material it swaps, and the median green of that material's diffuse
-PARTS = [dict(key="stock", title="Stock", keyword=0x801, swaps=0x850, colors=0x860, recipes=0x870, record=0x000094,
-              material="WarfightersWorkshop\\MWIIM4\\Stocks\\StockL.BGSM", median=39),
-         dict(key="grip", title="Grip", keyword=0x802, swaps=0x880, colors=0x890, recipes=0x8A0, record=0x000049,
-              material="WarfightersWorkshop\\MWIIM4\\Pgrip.BGSM", median=37)]
-HANDGUARD = dict(key="handguard", title="Handguard", keyword=KEYWORD_ID, swaps=SWAP_ID, colors=COLOR_ID,
-                 recipes=RECIPE_ID, material="WarfightersWorkshop\\MWIIM4\\Barrel.BGSM")
+MOST_SHADE = 1.6                          # or the bright specks of a very dark texture come out washed out
+# ids are saved in people's games: never change them, never reorder COLORS
+SLOTS = {"handguard": dict(title="Handguard", keyword=0x800, swaps=0x810, colors=0x820, recipes=0x840),
+         "stock": dict(title="Stock", keyword=0x801, swaps=0x850, colors=0x860, recipes=0x870),
+         "grip": dict(title="Grip", keyword=0x802, swaps=0x880, colors=0x890, recipes=0x8A0),
+         "magazine": dict(title="Magazine", keyword=0x803, swaps=0x8B0, colors=0x8C0, recipes=0x8D0)}
 
 
 def lin(v):
@@ -55,29 +50,52 @@ def srgb(v):
     return round(255 * (v * 12.92 if v <= .0031308 else 1.055 * v ** (1 / 2.4) - .055))
 
 
-def texel(g, rgb, median=None):
-    """The table's color for this green of the diffuse. median: of a polymer part; None: the handguard."""
-    shade = lin(g) / lin(median or TAN_GREEN)
+def ramp(x, low, high):
+    return min(max((x - low) / (high - low), 0), 1)
+
+
+def texel(g, rgb, how):
+    """The table's color for this green of the diffuse. how: the material's entry in parts.json."""
+    shade = min(lin(g) / lin(how["ref"]), MOST_SHADE)
     painted = [srgb(lin(c) * shade) for c in rgb]
-    if median:
-        keep = min(max((g - LETTERS_LOW) / (LETTERS_HIGH - LETTERS_LOW), 0), 1)
-    else:
-        keep = 1 - min(max((g - CUT_LOW) / (CUT_HIGH - CUT_LOW), 0), 1)
-    return [round(keep * g + (1 - keep) * c) for c in painted]
+    kept = (g, g, g)
+    if how["mode"] == "full":
+        low = max(60, 1.6 * how["ref"])
+        keep = ramp(g, low, low + 10)
+    elif how["mode"] == "cut":
+        keep = 1 - ramp(g, how["low"], how["high"])
+    else:                                 # the bright pieces keep their hue, lettering brighter still is neutral
+        keep = ramp(g, how["low"], how["high"])
+        fade = ramp(g, 90, 105)
+        kept = [min(255, g * (t * (1 - fade) + fade)) for t in how["tint"]]
+    return [round(keep * k + (1 - keep) * c) for k, c in zip(kept, painted)]
 
 
-def table(colors, median=None):
+def table(how):
     """A 256 wide BGRA .dds: column = the diffuse's green, rows = colors."""
+    painted = [c[2] for c in COLORS if c[2]]
     pixels = b""
     for row in range(ROWS):
-        rgb = colors[row // 2] if row // 2 < len(colors) else colors[-1]
         for g in range(256):
-            out = texel(g, rgb, median)
+            out = texel(g, painted[row // 2], how)
             pixels += bytes((out[2], out[1], out[0], 255))
     head = struct.pack("<4s7I44x", b"DDS ", 124, 0x100F, ROWS, 256, 1024, 0, 1)
     head += struct.pack("<2I4s5I", 32, 0x41, b"\0\0\0\0", 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
     head += struct.pack("<5I", 0x1000, 0, 0, 0, 0)
     return head + pixels
+
+
+def slug(material):
+    return material.lower().rsplit(".", 1)[0].replace("/", "_").replace(" ", "_")
+
+
+def material(original, name, index):
+    """The gun mod's material with the lookup on, for the color of this index among the painted ones."""
+    m = bgsm.read(original)
+    m["palette"] = True
+    m["greyscale"] = z(f"IronMan/Recolor/{slug(name)}_lut.dds")
+    m["palette_scale"] = (2 * index + 1) / ROWS
+    return bgsm.write(m)
 
 
 def sub(t, x):
@@ -101,10 +119,9 @@ def group(sig, records):
     return b"GRUP" + struct.pack("<I4sIII", 24 + len(body), sig.encode(), 0, 0, 0) + body
 
 
-def omod_data(attach_point, slots, properties):
+def omod_data(attach_point, properties):
     """includes, properties, two flags, form type, rank, tier, attach point, slots, items, property list"""
-    return (u32(0, len(properties)) + b"\0\0WEAP\0\0" + u32(attach_point, len(slots), *slots, 0)
-            + b"".join(properties))
+    return u32(0, len(properties)) + b"\0\0WEAP\0\0" + u32(attach_point, 0, 0) + b"".join(properties)
 
 
 def add_material_swap(swap):
@@ -121,27 +138,33 @@ def subrecords(data):
 
 
 def read_records(path, wanted):
-    """The OMOD records of these MWIIM4.esp ids as this plugin has them, and the plugin's masters."""
+    """The OMOD records of these (plugin, id) as this plugin has them. A form is (plugin, id) there, or 0."""
     with open(path, "rb") as f:
         data = f.read()
     pos = 24 + struct.unpack_from("<I", data, 4)[0]
     masters = [v[:-1].decode("cp1252") for s, v in subrecords(data[24:pos]) if s == "MAST"]
-    mwii = [m.lower() for m in masters].index("mwiim4.esp") << 24
+    names = masters + [os.path.basename(path)]
+
+    def form(x):
+        return (names[min(x >> 24, len(masters))], x & 0xFFFFFF) if x else 0
+
     found = {}
     while pos < len(data):
         size = struct.unpack_from("<I", data, pos + 4)[0]
         if data[pos + 8:pos + 12] == b"OMOD":
             p = pos + 24
             while p < pos + size:
-                length, flags, form = struct.unpack_from("<III", data, p + 4)
-                if form - mwii in wanted:
+                length, flags, x = struct.unpack_from("<III", data, p + 4)
+                key = form(x)
+                if key and (key[0].lower(), key[1]) in wanted:
                     body = data[p + 24:p + 24 + length]
-                    found[form - mwii] = list(subrecords(zlib.decompress(body[4:]) if flags & 0x40000 else body))
+                    body = zlib.decompress(body[4:]) if flags & 0x40000 else body
+                    found[(key[0].lower(), key[1])] = (key, list(subrecords(body)), form)
                 p += 24 + length
         pos += size
-    if missing := set(wanted) - set(found):
-        raise SystemExit(f"{path} has no record for {', '.join(f'{m:06X}' for m in missing)} of MWIIM4.esp")
-    return masters + [os.path.basename(path)], found
+    if missing := wanted - set(found):
+        raise SystemExit(f"{path} has no record for {', '.join(f'{p} {i:06X}' for p, i in sorted(missing))}")
+    return found
 
 
 def map_forms(subs, form, slot):
@@ -175,57 +198,51 @@ def map_forms(subs, form, slot):
     return out
 
 
-def plugin(records=None):
-    """records: what read_records returned. Without it, only the handguard's colors are built."""
-    masters, used = list(MASTERS), []
-    if records:
-        theirs, found = records
+def plugin(parts, records, load_order):
+    """parts: parts.json. records: {(plugin, id): (key, subrecords, form)} of its options."""
+    # masters: whatever the records point into, the gun mod, and the plugins the records come from, in load order
+    wanted = {GUN_MOD.lower()}
+    for key, subs, form in records.values():
+        def note(x, form=form):
+            if f := form(x):
+                wanted.add(f[0].lower())
+            return 0
+        wanted.add(key[0].lower())
+        map_forms(subs, note, 0)
+    wanted |= {o["record_in"].lower() for o in parts["options"]}
+    masters = [p for p in load_order if p.lower() in wanted]
+    if missing := wanted - {m.lower() for m in masters}:
+        raise SystemExit(f"not in the load order: {', '.join(sorted(missing))}")
+    lower = [m.lower() for m in masters]
+    own = len(masters) << 24
 
-        def name_of(x):
-            return theirs[min(x >> 24, len(theirs) - 1)]
+    def final(f):
+        return lower.index(f[0].lower()) << 24 | f[1] if f else 0
 
-        used = [p for p in PARTS if p["record"] in found]
-        for part in used:                   # collect the masters that the records point into
-            map_forms(found[part["record"]], lambda x: masters.append(name_of(x)) or 0 if x and name_of(x).lower()
-                      not in [m.lower() for m in masters] else 0, 0)
-        if theirs[-1].lower() not in [m.lower() for m in masters]:
-            masters.append(theirs[-1])      # so that ours loads after it
-    own, lower = len(masters) << 24, [m.lower() for m in masters]
+    gun = lower.index(GUN_MOD.lower()) << 24
     groups = {"KYWD": [], "MSWP": [], "OMOD": [], "COBJ": []}
-
-    def colors(part, choices):
-        keyword = own | part["keyword"]
-        key_, title = part["key"], part["title"]
+    for o in parts["options"]:
+        key, subs, form = records[(o["plugin"].lower(), int(o["id"], 16))]
+        slot = own | SLOTS[o["type"]]["keyword"]
+        groups["OMOD"].append(record("OMOD", final(key), map_forms(subs, lambda x: final(form(x)), slot)))
+    for kind, slot in SLOTS.items():
+        keyword, title = own | slot["keyword"], slot["title"]
         groups["KYWD"].append(record("KYWD", keyword, sub("EDID", z(f"ap_IM_{title}Color")) + sub("FULL", z(f"{title} Color"))
                                      + sub("TNAM", u32(2))))
-        for n, (key, name, rgb) in enumerate(choices):
-            made = own | (part["colors"] + n)
+        names = [n for n, how in parts["materials"].items() if how["type"] == kind]
+        for n, (color, label, rgb) in enumerate(COLORS):
+            made = own | (slot["colors"] + n)
             properties = []
             if rgb:
-                swap = own | (part["swaps"] + n)
-                groups["MSWP"].append(record("MSWP", swap, sub("EDID", z(f"IM_swap_{title}_{key}")) + sub("BNAM", z(part["material"]))
-                                             + sub("SNAM", z(f"IronMan\\Recolor\\{key_}_{key}.bgsm"))))
+                swap = own | (slot["swaps"] + n)
+                pairs = b"".join(sub("BNAM", z(m.replace("/", "\\"))) + sub("SNAM", z(f"IronMan\\Recolor\\{slug(m)}_{color}.bgsm"))
+                                 for m in names)
+                groups["MSWP"].append(record("MSWP", swap, sub("EDID", z(f"IM_swap_{title}_{color}")) + pairs))
                 properties.append(add_material_swap(swap))
-            groups["OMOD"].append(record("OMOD", made, sub("EDID", z(f"IM_{title}Color_{key}")) + sub("FULL", z(name))
-                                         + sub("DATA", omod_data(keyword, (), properties)) + sub("MNAM", u32(M4_KEYWORD))))
-            groups["COBJ"].append(record("COBJ", own | (part["recipes"] + n), sub("EDID", z(f"IM_co_{title}Color_{key}"))
+            groups["OMOD"].append(record("OMOD", made, sub("EDID", z(f"IM_{title}Color_{color}")) + sub("FULL", z(label))
+                                         + sub("DATA", omod_data(keyword, properties)) + sub("MNAM", u32(gun | M4_KEYWORD))))
+            groups["COBJ"].append(record("COBJ", own | (slot["recipes"] + n), sub("EDID", z(f"IM_co_{title}Color_{color}"))
                                          + sub("DESC", z("")) + sub("CNAM", u32(made)) + sub("INTV", struct.pack("<HH", 1, 0))))
-
-    # the standard handguard, as IronManHandguards has it, with the color slot added
-    old_slots = (0x02000030, 0x02000033, 0x02000019)
-    guard = (sub("EDID", z("IM_Handguard_standard")) + sub("FULL", z("M-LOK Handguard"))
-             + sub("MODL", z("IronManHandguards\\mwiim4_handguard_standard.nif"))
-             + sub("DATA", omod_data(HANDGUARD_KEYWORD, (*old_slots, own | KEYWORD_ID), []))
-             + sub("MNAM", u32(M4_KEYWORD)) + sub("LNAM", u32(0x04000820)))
-    groups["OMOD"].append(record("OMOD", STANDARD_HANDGUARD, guard))
-    colors(HANDGUARD, COLORS)
-    for part in used:
-        def form(x):
-            return (lower.index(name_of(x).lower()) << 24 | x & 0xFFFFFF) if x else 0
-        body = map_forms(records[1][part["record"]], form, own | part["keyword"])
-        groups["OMOD"].append(record("OMOD", lower.index("mwiim4.esp") << 24 | part["record"], body))
-        colors(part, POLYMER)
-
     total = sum(map(len, groups.values()))
     head = sub("HEDR", struct.pack("<fiI", 1.0, total + len(groups), 0x900)) + sub("CNAM", z("Claude"))
     head += sub("SNAM", z("Colors for parts of the MWII M4 (prototype). Built by tools/gun-colors."))
@@ -235,44 +252,85 @@ def plugin(records=None):
     return out + b"".join(group(sig, records_) for sig, records_ in groups.items())
 
 
-def materials(original, choices=COLORS):
-    """color key -> material bytes. original: the gun mod's material, read at build time."""
-    out = {}
-    painted = [c for c in choices if c[2]]
-    for n, (key, _, _) in enumerate(painted):
-        m = bgsm.read(original)
-        m["palette"] = True
-        m["palette_scale"] = (2 * n + 1) / ROWS
-        out[key] = m
-    return out
+def lines(path):
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
+        return [l.strip() for l in f if l.strip() and l[0] != "#"]
+
+
+class Profile:
+    """The files a Mod Organizer profile shows the game: loose files of its mods, then their general archives."""
+    def __init__(self, mo2, profile):
+        folder = os.path.join(mo2, "profiles", profile)
+        self.mods = [os.path.join(mo2, "mods", l[1:]) for l in lines(os.path.join(folder, "modlist.txt"))
+                     if l[0] == "+" and l[1:] != OWN_MOD and not l.endswith("_separator")]
+        self.load_order = ["Fallout4.esm"] + [l[1:] for l in lines(os.path.join(folder, "plugins.txt"))
+                                              if l[0] == "*" and l[1:].lower() != "fallout4.esm"]
+        self.archived = None
+
+    def loose(self, path):
+        for root in self.mods:
+            found = os.path.join(root, *path.split("/"))
+            if os.path.isfile(found):
+                return found
+        return None
+
+    def read(self, path):
+        if found := self.loose(path):
+            with open(found, "rb") as f:
+                return f.read()
+        if self.archived is None:
+            self.archived = {}
+            for root in self.mods[::-1]:                      # the higher mod is read later and wins
+                for archive in glob.glob(glob.escape(root) + "/*.ba2"):
+                    self.index(archive)
+        if (at := self.archived.get(path.lower())) is None:
+            raise SystemExit(f"the profile has no {path}")
+        archive, offset, packed, size = at
+        with open(archive, "rb") as f:
+            f.seek(offset)
+            raw = f.read(packed or size)
+        return zlib.decompress(raw) if packed else raw
+
+    def index(self, archive):
+        with open(archive, "rb") as f:
+            _, _, kind, count, names_at = struct.unpack("<4sI4sIQ", f.read(24))
+            if kind != b"GNRL":
+                return
+            entries = f.read(36 * count)
+            f.seek(names_at)
+            for i in range(count):
+                name = f.read(struct.unpack("<H", f.read(2))[0]).decode("latin1").replace("\\", "/").lower()
+                self.archived[name] = (archive, *struct.unpack_from("<QII", entries, 36 * i + 16))
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--material", required=True, help="the handguard's Barrel.BGSM")
-    ap.add_argument("--stock-material", required=True)
-    ap.add_argument("--grip-material", required=True)
-    ap.add_argument("--records", required=True, help="the plugin with the winning stock and grip records")
+    ap.add_argument("--mo2", required=True)
+    ap.add_argument("--profile", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    with open(os.path.join(HERE, "parts.json"), encoding="utf-8") as f:
+        parts = json.load(f)
+    profile = Profile(a.mo2, a.profile)
+    records = {}
+    for source in sorted({o["record_in"] for o in parts["options"]}):
+        wanted = {(o["plugin"].lower(), int(o["id"], 16)) for o in parts["options"] if o["record_in"] == source}
+        if not (path := profile.loose(source)):
+            raise SystemExit(f"the profile has no {source}")
+        records.update(read_records(path, wanted))
     mats = os.path.join(a.out, "materials", "IronMan", "Recolor")
     textures = os.path.join(a.out, "textures", "IronMan", "Recolor")
     os.makedirs(mats, exist_ok=True)
     os.makedirs(textures, exist_ok=True)
-    built = [(HANDGUARD, COLORS, a.material, None)]
-    built += [(p, POLYMER, f, p["median"]) for p, f in zip(PARTS, (a.stock_material, a.grip_material))]
-    for part, choices, source, median in built:
-        with open(source, "rb") as f:
-            original = f.read()
-        lut = f"{part['key']}_lut.dds"
-        for key, m in materials(original, choices).items():
-            m["greyscale"] = z(f"IronMan/Recolor/{lut}")
-            with open(os.path.join(mats, f"{part['key']}_{key}.bgsm"), "wb") as g:
-                g.write(bgsm.write(m))
-        with open(os.path.join(textures, lut), "wb") as f:
-            f.write(table([c[2] for c in choices if c[2]], median))
+    for name, how in parts["materials"].items():
+        original = profile.read(f"materials/{name}")
+        for n, (color, _, _) in enumerate(c for c in COLORS if c[2]):
+            with open(os.path.join(mats, f"{slug(name)}_{color}.bgsm"), "wb") as f:
+                f.write(material(original, name, n))
+        with open(os.path.join(textures, f"{slug(name)}_lut.dds"), "wb") as f:
+            f.write(table(how))
     with open(os.path.join(a.out, PLUGIN), "wb") as f:
-        f.write(plugin(read_records(a.records, [p["record"] for p in PARTS])))
+        f.write(plugin(parts, records, profile.load_order))
     print("wrote", a.out)
 
 
