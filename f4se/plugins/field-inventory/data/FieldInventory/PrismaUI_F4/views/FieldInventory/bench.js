@@ -68,9 +68,13 @@
   // More is better, except for these.
   function worse(label, change) { return /^[+-]/.test(change) && /^(weight|noise|requires|strength|endurance)/i.test(label) === (change.charAt(0) === "+"); }
 
+  var NARROW = { "Damage Threshold": "Armor", "Energy Threshold": "Energy", "Endurance (full set)": "Set endur." };
   function line(label, value, change) {
     // Long texts, such as the ammo, take the room of the change if there is none.
-    if (!change && String(value).length > 8) return '<div class="kv long"><span>' + esc(label) + "</span><b>" + esc(value) + "</b></div>";
+    // The stats under the model are narrow.
+    var narrow = listed();
+    if (narrow) label = NARROW[label] || label;
+    if (!change && String(value).length > (narrow ? 6 : 8)) return '<div class="kv long"><span>' + esc(label) + "</span><b>" + esc(value) + "</b></div>";
     return '<div class="kv"><span>' + esc(label) + "</span><b>" + esc(value) + "</b><i" + (worse(label, change) ? ' class="worse"' : "") + ">" + esc(change) + "</i></div>";
   }
 
