@@ -204,6 +204,7 @@ namespace GameItems
 				REX::WARN("game items: place {}: no model for {}", a_number, a_place.key);
 				return;
 			}
+			REX::INFO("game items: place {}: the game has {}", a_number, model->name.c_str());
 			TakeAway(a_place);
 			a_place.model.reset(model);
 			a_place.turn = model->local.rotate;
@@ -213,6 +214,7 @@ namespace GameItems
 				REX::WARN("game items: place {}: nothing to measure on {}", a_number, a_place.key);
 				return;
 			}
+			REX::INFO("game items: place {}: measured", a_number);
 			scene->AttachChild(model, true);
 			REX::INFO("game items: place {}: {} after {:.0f} ms", a_number, a_place.key, std::chrono::duration<float, std::milli>(Clock::now() - a_place.asked).count());
 		}
@@ -402,7 +404,45 @@ namespace GameItems
 			}
 		}
 
+		// PrismaUI swallows every fault in a page event. So this says in the log where it was, and passes it on.
+		LONG Fault(const EXCEPTION_POINTERS* a_fault)
+		{
+			static int faults = 0;
+			if (++faults > 3) {
+				return EXCEPTION_CONTINUE_SEARCH;
+			}
+			const auto where = [](const void* a_address) {
+				HMODULE module = nullptr;
+				char    path[MAX_PATH]{};
+				if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<const char*>(a_address), &module) || !GetModuleFileNameA(module, path, MAX_PATH - 1)) {
+					return std::format("{}", a_address);
+				}
+				const std::string_view file{ path };
+				return std::format("{}+{:X}", file.substr(file.find_last_of('\\') + 1), reinterpret_cast<std::uintptr_t>(a_address) - reinterpret_cast<std::uintptr_t>(module));
+			};
+			const auto& record = *a_fault->ExceptionRecord;
+			std::string frames;
+			void*       stack[24]{};
+			const auto  count = RtlCaptureStackBackTrace(0, 24, stack, nullptr);
+			for (int i = 0; i < count; ++i) {
+				frames += " " + where(stack[i]);
+			}
+			REX::ERROR("game items: fault {:08X} at {}, {} {:X}; stack:{}", static_cast<std::uint32_t>(record.ExceptionCode), where(record.ExceptionAddress),
+				record.NumberParameters > 1 && record.ExceptionInformation[0] ? "writing" : "reading", record.NumberParameters > 1 ? record.ExceptionInformation[1] : 0, frames);
+			return EXCEPTION_CONTINUE_SEARCH;
+		}
+
+		void Handle(const char* a_text);
+
 		void OnPage(const char* a_text, void*)
+		{
+			__try {
+				Handle(a_text);
+			} __except (Fault(GetExceptionInformation())) {
+			}
+		}
+
+		void Handle(const char* a_text)
 		{
 			const std::string_view text{ a_text ? a_text : "" };
 			const std::scoped_lock guard{ lock };
