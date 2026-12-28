@@ -9,8 +9,8 @@
     },
     {
       "type": "switcher",
-      "text": "HUD comes from what you wear",
-      "help": "On: headsets add the compass, and night vision adds enemy health, stealth, ammo type and magazines. Off: everything always shows.",
+      "text": "Basic HUD only",
+      "help": "On: only the basic HUD shows. Off: everything always shows.",
       "id": "bByGear:Gear",
       "valueOptions": {
         "sourceType": "ModSettingBool"
