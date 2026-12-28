@@ -26,7 +26,7 @@ p b{color:#ffb000}
 (function () {
   "use strict";
   // The game calls showNote, and provides gameSave and gameCancel.
-  var note = document.getElementById("note"), open = false;
+  var note = document.getElementById("note"), open = false, since = 0, held = {}, seen = {}, blocked = false;
   function set(id, text) { document.getElementById(id).textContent = text; }
   function done(name, text) {
     if (!open) return;
@@ -41,10 +41,24 @@ p b{color:#ffb000}
     set("esc", data.fresh ? "remove the marker" : "leave as it was");
     note.value = data.note;
     open = true;
+    since = performance.now();
+    held = {};
+    seen = {};
     note.focus();
     note.setSelectionRange(note.value.length, note.value.length);
   };
+  // A key that was down when the note opened, such as W while walking, repeats into it until it is let go.
+  function isLeftOver(e) {
+    var k = e.keyCode, now = performance.now();
+    var out = now - since < 250 || (e.repeat && !seen[k]) || (held[k] && now - held[k] < 150);
+    if (out) held[k] = now; else { delete held[k]; seen[k] = true; }
+    return out;
+  }
+  document.addEventListener("keyup", function (e) { delete held[e.keyCode]; delete seen[e.keyCode]; });
+  document.addEventListener("keypress", function (e) { if (blocked) e.preventDefault(); });
   document.addEventListener("keydown", function (e) {
+    blocked = isLeftOver(e);
+    if (blocked) { e.preventDefault(); return; }
     if (e.keyCode === 13 && !e.shiftKey) { e.preventDefault(); if (!e.repeat) done("gameSave", note.value.trim()); }
     else if (e.keyCode === 27) { e.preventDefault(); done("gameCancel", ""); }
   });

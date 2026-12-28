@@ -82,16 +82,26 @@ namespace
 			{ "pos", ToJson(ToVec(a_ref.GetPosition())) }, { "rot", ToJson(ToVec(a_ref.GetAngle())) }, { "scale", a_ref.refScale / 100.0f } };
 	}
 
-	// The objects whose box is around the point, the smallest first. The game merges many of its buildings and rocks into
-	// one shape per cell, and what the ray hits then doesn't say which object it was.
+	// The sky and effects such as fog have boxes around half the map.
+	bool IsScenery(std::string a_model, const Geometry::Box& a_box)
+	{
+		constexpr float LARGEST{ 10000.0f };
+		std::ranges::transform(a_model, a_model.begin(), [](unsigned char c) { return c == '/' ? '\\' : static_cast<char>(std::tolower(c)); });
+		const auto size = (a_box.most - a_box.least) * a_box.scale;
+		return a_model.starts_with("sky\\") || a_model.starts_with("effects\\") || std::max({ size.x, size.y, size.z }) > LARGEST;
+	}
+
+	// The objects whose box is around the point. The game merges many of its buildings and rocks into one shape per cell,
+	// and what the ray hits then doesn't say which object it was. Only statics are merged, so they come first, and among
+	// them the smallest.
 	Json Around(const Vec& a_point)
 	{
 		constexpr float       REACH{ 8192.0f };
 		constexpr float       MARGIN{ 8.0f };
 		constexpr std::size_t MOST{ 6 };
 
-		std::vector<std::pair<float, RE::TESObjectREFR*>> found;
-		const auto                                        tes = RE::TES::GetSingleton();
+		std::vector<std::tuple<bool, float, RE::TESObjectREFR*>> found;
+		const auto                                               tes = RE::TES::GetSingleton();
 		if (!tes) {
 			return Json::array();
 		}
@@ -107,17 +117,41 @@ namespace
 				{ static_cast<float>(bound.boundMax.x), static_cast<float>(bound.boundMax.y), static_cast<float>(bound.boundMax.z) },
 				ToVec(a_ref->GetPosition()), ToVec(a_ref->GetAngle()), a_ref->refScale / 100.0f
 			};
-			if (box.Volume() > 0.0f && box.Holds(a_point, MARGIN)) {
-				found.emplace_back(box.Volume(), a_ref);
+			if (box.Volume() > 0.0f && box.Holds(a_point, MARGIN) && !IsScenery(Text(model->GetModel()), box)) {
+				found.emplace_back(!object->Is(RE::ENUM_FORM_ID::kSTAT, RE::ENUM_FORM_ID::kSCOL), box.Volume(), a_ref);
 			}
 			return RE::BSContainer::ForEachResult::kContinue;
 		});
-		std::ranges::sort(found, {}, &std::pair<float, RE::TESObjectREFR*>::first);
+		std::ranges::sort(found);
 		auto out = Json::array();
 		for (std::size_t i = 0; i < found.size() && i < MOST; ++i) {
-			out.push_back(Describe(*found[i].second));
+			out.push_back(Describe(*std::get<2>(found[i])));
 		}
 		return out;
+	}
+
+	// Boxes that only the game's scripts and rooms use. A bullet's ray stops at some of them, but nobody can see them.
+	bool IsUnseen(RE::COL_LAYER a_layer)
+	{
+		switch (a_layer) {
+		case RE::COL_LAYER::kTrigger:
+		case RE::COL_LAYER::kNonCollidable:
+		case RE::COL_LAYER::kCloudTrap:
+		case RE::COL_LAYER::kPortal:
+		case RE::COL_LAYER::kAcousticSpace:
+		case RE::COL_LAYER::kActorZone:
+		case RE::COL_LAYER::kProjectileZone:
+		case RE::COL_LAYER::kGasTrap:
+		case RE::COL_LAYER::kInvisibleWall:
+		case RE::COL_LAYER::kCharController:
+		case RE::COL_LAYER::kStairHelper:
+		case RE::COL_LAYER::kAvoidBox:
+		case RE::COL_LAYER::kCollisionBox:
+		case RE::COL_LAYER::kDoorDetection:
+			return true;
+		default:
+			return false;
+		}
 	}
 
 	const RE::NiCamera* Eye()
@@ -149,7 +183,7 @@ namespace
 		const auto eye = ToVec(camera->world.translate);
 		const auto end = eye + *forward * FAR_AWAY;
 		auto       from = eye;
-		for (int i = 0; i < 8; ++i) {
+		for (int i = 0; i < 40; ++i) {
 			RE::bhkPickData pick;
 			pick.SetStartEnd({ from.x, from.y, from.z }, { end.x, end.y, end.z });
 			// Stops at what stops a bullet, so also at loose items.
@@ -160,12 +194,12 @@ namespace
 			}
 			const auto hit = from + (end - from) * pick.GetHitFraction();
 			const auto ref = object ? RE::TESObjectREFR::FindReferenceFor3D(object) : nullptr;
-			if (ref == &a_player) {
-				from = hit + *forward * 10.0f;  // in third person the player stands in the way
+			const auto layer = pick.result.hitBodyInfo.shapeCollisionFilterInfo.storage.GetCollisionLayer();
+			if (ref == &a_player || IsUnseen(layer)) {
+				from = hit + *forward * 5.0f;  // in third person the player stands in the way
 				continue;
 			}
 			const auto& normal = pick.result.normal;
-			const auto  layer = pick.result.hitBodyInfo.shapeCollisionFilterInfo.storage.GetCollisionLayer();
 			const bool  land = !ref && (layer == RE::COL_LAYER::kTerrain || layer == RE::COL_LAYER::kGround);
 			return { { "pos", ToJson(hit) }, { "normal", { normal[0], normal[1], normal[2] } }, { "surface", land ? "land" : "object" },
 				{ "layer", std::to_underlying(layer) }, { "hit", ref ? Describe(*ref) : Json(nullptr) }, { "near", Around(hit) },
@@ -545,11 +579,14 @@ namespace
 		}
 	}
 
+	std::atomic<std::chrono::steady_clock::time_point> updated{};  // the player, last time
+
 	struct PlayerUpdate
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
+			updated = std::chrono::steady_clock::now();
 			GameThread::Check("player update");
 			Run();
 		}
@@ -609,17 +646,28 @@ namespace
 				action = ActionOf(*button);
 			}
 			if (action) {
-				{
-					const std::scoped_lock lock{ queueMutex };
-					queue.push_back(*action);
-				}
-				// "tfc 1" stops the player's update, but not this.
-				if (const auto main = RE::Main::GetSingleton(); main && main->freezeTime) {
-					GameThread::AddTask("marker key", Run);
-				}
+				const std::scoped_lock lock{ queueMutex };
+				queue.push_back(*action);
 			}
 			return false;
 		}
+	};
+
+	// The free camera stops the player's update, but the menus still get their input. So then this does the work.
+	struct MenuInput
+	{
+		static void Hook(RE::BSInputEventReceiver* a_receiver, const RE::InputEvent* a_queue)
+		{
+			using namespace std::chrono_literals;
+
+			original(a_receiver, a_queue);
+			const auto ui = RE::UI::GetSingleton();
+			if (ui && !ui->GameIsPaused() && std::chrono::steady_clock::now() - updated.load() > 250ms) {
+				Run();
+			}
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
 	// While marking, the game doesn't see our keys, so the gun doesn't fire and doors stay shut.
@@ -699,6 +747,8 @@ namespace
 		if (const auto ui = RE::UI::GetSingleton()) {
 			ui->RegisterSink(&menuSink);
 		}
+		REL::Relocation<std::uintptr_t> menus{ RE::VTABLE::MenuControls[0] };
+		MenuInput::original = menus.write_vfunc(0, MenuInput::Hook);
 		REL::Relocation<std::uintptr_t> input{ RE::VTABLE::PlayerControls[0] };
 		PlayerInput::original = input.write_vfunc(0, PlayerInput::Hook);
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
@@ -729,7 +779,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SiteMarkers";
-	a_info->version = 1;
+	a_info->version = 2;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

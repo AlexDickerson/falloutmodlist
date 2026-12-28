@@ -16,7 +16,7 @@ F7 starts and ends marking. The key can be changed in MCM. While marking, the gu
 | Delete | Removes that marker |
 | Backspace | Takes back the last change, up to 50 |
 
-It is a key and not a gun because it then works with any weapon or none, and from the free camera (console: `tfc`). With `tfc 1`, which also stops time, the labels only move when a key is pressed.
+It is a key and not a gun because it then works with any weapon or none, and from the free camera (console: `tfc`).
 
 A ray finds what a bullet would hit. It can't mark sky, water, things without collision such as grass, or land that the game hasn't loaded, more than about two cells away.
 
@@ -47,7 +47,7 @@ It is read again whenever marking starts, so move a file away once its markers a
 - `points` has one entry for a place, and more for a line or an outline, in the order they were placed. Whether it is closed is up to the note.
 - `surface` is `land` for the ground itself and `object` for all else. `layer` is the game's collision layer.
 - `hit` is the object that the ray met, or `null` if the game couldn't say. It merges many buildings and rocks into one shape per cell.
-- `near` has up to six objects whose box is around the point, the smallest first, described like `hit`. Use it when `hit` is `null`, with the note.
+- `near` has up to six objects whose box is around the point, described like `hit`: statics first, because only those are merged, and the smallest first. Use it when `hit` is `null`, with the note.
 - `form` has the plugin that a record comes from and its number there, without the part that depends on the load order. It is `null` for what the running game made, such as something placed from the console.
 - `editor_id` is empty for most objects, because the game drops it. Look the form up in the plugin instead.
 - `eye` and `direction` are the camera's, `player` is where the player stood.
@@ -56,5 +56,7 @@ It is read again whenever marking starts, so move a file away once its markers a
 
 - The direction and the places on screen come from the camera's own matrix (`Geometry.h`), so what the cross covers is what gets marked.
 - The box for `near` is the object bounds of its base record, turned and scaled like the reference.
+- The work is done in the player's update. The free camera stops that, so then it is done when the menus get their input (`MenuInput`).
+- The ray goes on through trigger boxes and other shapes that can't be seen (`IsUnseen`).
 - The game's player controls don't get to see the tool's keys while marking (`PlayerInput`).
 - `src/PrismaUI_F4_API.h` is PrismaUI's own header, unchanged, which its authors offer for copying into other projects.

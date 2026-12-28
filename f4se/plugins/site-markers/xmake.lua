@@ -1,7 +1,7 @@
 add_requires("nlohmann_json v3.11.3")
 
 target("SiteMarkers", function()
-    set_version("0.1.0")
+    set_version("0.1.1")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "SiteMarkers",
