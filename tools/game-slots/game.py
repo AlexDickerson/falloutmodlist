@@ -214,7 +214,7 @@ class Slots:
                 self.pc.end(game)
             if not game:
                 del s["games"][n]
-        s["ending"] = [p for p in s["ending"] if running(p, processes)]
+        s["ending"] = [e for e in s["ending"] if any(p.pid == e[0] and p.started in (e[1], 0) for p in processes)]
         if s["host"] and not running(s["host"], processes):
             # One that was only just asked for has no process yet, so its pid is 0.
             if s["host"][0] or now - s["host"][2] > 90 or not running(s["manager"], processes):
@@ -230,7 +230,8 @@ class Slots:
         mine = {tuple(g["process"][:2]) for g in s["games"].values()}
         manager = s["manager"] or [0, 0]
         mine.add(tuple(manager[:2]))
-        mine.update(tuple(p) for p in s["ending"])
+        # Windows may no longer say when a game that is going away was started.
+        mine.update(q for pid, started in s["ending"] for q in ((pid, started), (pid, 0)))
         return sorted({BUSY[p.name] for p in processes if p.name in BUSY and (p.pid, p.started) not in mine
                        and not (p.name == MANAGER and p.parent == manager[0] != 0)
                        and not (p.name == GAME and p.parent == s["loader"] != 0)})
@@ -635,15 +636,21 @@ class Slots:
                 s["failed"][slot] = {"claim": request["claim"], "why": "the game hung at the start three times"}
 
     def end_start(self, s, loader):
-        """Ends a loader and its game that didn't come up. Windows takes a moment to get rid of a game, and until then it is
-        written down here, so that no one takes it for one opened by hand."""
+        """Ends a loader and its game that didn't come up. Windows takes a moment to get rid of a game, and until then a call
+        would take it for one opened by hand. So this waits for it with the state locked, which keeps out older versions of this
+        tool too: check.py and others run the one in their thread's own clone."""
         for p in self.pc.processes({LOADER}):
             if p.pid == loader:
                 self.pc.end(p)
-        for p in self.pc.processes({GAME}):        # looked for after the loader is gone, so that none can follow
-            if p.parent == loader:
-                s["ending"].append([p.pid, p.started])
-                self.pc.end(p)
+        ended = [p for p in self.pc.processes({GAME}) if p.parent == loader]     # looked for after the loader, so that none can follow
+        for p in ended:
+            self.pc.end(p)
+        pids = {p.pid for p in ended}
+        for _ in range(120):
+            if not (left := [p for p in self.pc.processes({GAME}) if p.pid in pids]):
+                return
+            self.sleep(0.5)
+        s["ending"] += [[p.pid, p.started] for p in ended if p.pid in {q.pid for q in left}]
 
     # ------------------------------------------------------------ copies with their own list
     def own_folder(self, slot):

@@ -312,19 +312,41 @@ def test_the_queue_keeps_its_order_in_the_gap(gap):
         gap.slots.claim("B", "x", within=5)
 
 
-def test_a_hung_game_that_takes_a_moment_to_go(world, pc):
-    """Windows still lists a game for a while after it was told to end. Another call must not take it for one opened by hand."""
-    name, _ = world.slots.claim("A", "x")
-    pc.hangs, lingering, seen = 1, [], []
+def lingers(world, pc):
+    """Windows still lists a game for a while after it was told to end. Returns those in that state."""
+    pc.hangs, lingering = 1, []
     pc.plays = lambda copy: "suite\tready\t12:00\n"
     pc.end = lambda process: lingering.append(process.pid) if process.name == "fallout4" else pc.all.pop(process.pid, None)
-    plain = world.slots.sleep
+    return lingering
+
+
+def test_a_hung_game_is_gone_before_anyone_else_may_look(world, pc):
+    name, _ = world.slots.claim("A", "x")
+    lingering, waited, plain = lingers(world, pc), [], world.slots.sleep
 
     def sleep(seconds):
-        if lingering and seconds == 5 and not seen:
+        if lingering and pc.all.keys() & set(lingering):
+            assert game.held.here       # so that not even an older version of this tool gets a look
+            waited.append(seconds)
+            if len(waited) == 4:
+                del pc.all[lingering[0]]
+        plain(seconds)
+
+    world.slots.sleep = sleep
+    assert world.slots.start(name, "DebugRange") == []
+    assert len(waited) == 4
+
+
+def test_a_hung_game_that_will_not_go_stops_nobody(world, pc):
+    name, _ = world.slots.claim("A", "x")
+    lingering, plain, seen = lingers(world, pc), world.slots.sleep, []
+
+    def sleep(seconds):
+        if seconds == 5 and lingering and not seen:
+            p = pc.all[lingering[0]]
+            pc.all[p.pid] = Process(p.pid, p.parent, p.name, 0)        # Windows no longer says when it started
             seen.append(world.slots.status()["open_by_someone_else"])
-            for pid in lingering:
-                del pc.all[pid]
+            del pc.all[p.pid]
         plain(seconds)
 
     world.slots.sleep = sleep
