@@ -48,19 +48,17 @@ sub(E, '    void ReleaseEquipment()\n    {\n', '''    using ShapeKey = std::tupl
         if (!model || !*model) {
             return shapes;
         }
-        auto* stream = RE::BSStream::Create();
-        if (!stream) {
-            return shapes;
-        }
-        const std::string path = std::string("Meshes\\\\") + model;
         RE::NiPointer<RE::NiNode> root;
-        if (stream->Load(path.c_str())) {
-            if (auto* object = Compat::FirstStreamObject(*stream)) {
-                root.reset(object->IsNode());
-            }
-        }
-        static_cast<RE::NiStream*>(stream)->~NiStream();
-        ::operator delete(stream);
+        RE::BSModelDB::DBTraits::ArgsType args{};
+        args.useErrorMarker = 0;
+        const auto error = RE::BSModelDB::Demand(model, std::addressof(root), args);
+        const std::string path = model;
+        spdlog::info("event=scope-model-load error={} root={}", static_cast<int>(error), static_cast<bool>(root));
+        // Every shape on the gun, to tell which are the scope's if the file's don't match.
+        ForEachShape(equipped.weapon.get(), 0, [](RE::BSTriShape* shape) {
+            spdlog::info("event=weapon-shape parent={} name={} tris={} verts={}",
+                shape->parent ? shape->parent->name.c_str() : "", shape->name.c_str(), shape->numTriangles, shape->numVertices);
+        });
         ForEachShape(root.get(), 0, [&](RE::BSTriShape* shape) { shapes.push_back(KeyOf(shape)); });
         spdlog::info("event=scope-model shapes={} model={}", shapes.size(), path);
         return shapes;
