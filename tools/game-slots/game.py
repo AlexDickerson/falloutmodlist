@@ -55,7 +55,7 @@ DEFAULTS = {
 LISTS = ("modlist.txt", "plugins.txt", "loadorder.txt")
 MOST_SLOT_MINUTES, MOST_PC_MINUTES = 45, 120
 STEP_MINUTES = 5            # a test that works in steps needs at least this long a gap: the start takes one minute or two
-EMPTY = {"claims": {}, "games": {}, "requests": {}, "failed": {}, "withdrawn": {}, "cut": {}, "host": None, "manager": None, "loader": 0, "own_requests": {}, "started": 0, "closed": 0, "restore": None,
+EMPTY = {"claims": {}, "games": {}, "requests": {}, "failed": {}, "withdrawn": {}, "cut": {}, "ending": [], "host": None, "manager": None, "loader": 0, "own_requests": {}, "started": 0, "closed": 0, "restore": None,
          "unsynced": False, "idle": {}}
 
 
@@ -214,6 +214,7 @@ class Slots:
                 self.pc.end(game)
             if not game:
                 del s["games"][n]
+        s["ending"] = [p for p in s["ending"] if running(p, processes)]
         if s["host"] and not running(s["host"], processes):
             # One that was only just asked for has no process yet, so its pid is 0.
             if s["host"][0] or now - s["host"][2] > 90 or not running(s["manager"], processes):
@@ -229,6 +230,7 @@ class Slots:
         mine = {tuple(g["process"][:2]) for g in s["games"].values()}
         manager = s["manager"] or [0, 0]
         mine.add(tuple(manager[:2]))
+        mine.update(tuple(p) for p in s["ending"])
         return sorted({BUSY[p.name] for p in processes if p.name in BUSY and (p.pid, p.started) not in mine
                        and not (p.name == MANAGER and p.parent == manager[0] != 0)
                        and not (p.name == GAME and p.parent == s["loader"] != 0)})
@@ -625,14 +627,23 @@ class Slots:
                     s["games"][slot] = {"process": [game.pid, game.started], "claim": request["claim"], "since": self.clock()}
                     self.log(f"copy {slot} started, try {attempt}")
                     return
-                for p in [game, *(p for p in processes if p.name == LOADER and p.pid == loader)]:
-                    if p:
-                        self.pc.end(p)
+                self.end_start(s, loader)
                 self.log(f"copy {slot} hung or lost its claim, try {attempt}")
             self.sleep(5)
         with self.state() as (s, _):
             if s["requests"].pop(slot, None):
                 s["failed"][slot] = {"claim": request["claim"], "why": "the game hung at the start three times"}
+
+    def end_start(self, s, loader):
+        """Ends a loader and its game that didn't come up. Windows takes a moment to get rid of a game, and until then it is
+        written down here, so that no one takes it for one opened by hand."""
+        for p in self.pc.processes({LOADER}):
+            if p.pid == loader:
+                self.pc.end(p)
+        for p in self.pc.processes({GAME}):        # looked for after the loader is gone, so that none can follow
+            if p.parent == loader:
+                s["ending"].append([p.pid, p.started])
+                self.pc.end(p)
 
     # ------------------------------------------------------------ copies with their own list
     def own_folder(self, slot):
@@ -685,9 +696,7 @@ class Slots:
                 s["games"][slot] = {"process": [game.pid, game.started], "claim": request["claim"], "since": self.clock(), "own": True}
                 self.log(f"copy {slot} started with its own list, try {tries}")
                 return
-            for p in [game, *(p for p in self.pc.processes({LOADER}) if p.pid == loader)]:
-                if p:
-                    self.pc.end(p)
+            self.end_start(s, loader)
             self.log(f"copy {slot} with its own list hung, try {tries}")
             if tries >= 3:
                 del s["own_requests"][slot]
