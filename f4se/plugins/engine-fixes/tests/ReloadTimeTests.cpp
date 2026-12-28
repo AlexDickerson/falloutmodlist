@@ -38,5 +38,15 @@ int main()
 	check(!Swap(1.0f, 1, 1.0f, 0), "but not one listed first");
 	check(!Swap(1.0f, 0, 1.5f, 1), "a long gap is left alone");
 
+	using ReloadTime::LastShell;
+	const std::array clip{ 0.6802f, 1.4281f, 2.1762f, 2.9242f, 3.6721f, 5.0f };
+	check(near(LastShell(clip, 5.3333f), 3.75f), "the 870's sixth shell counts earlier");
+	const std::array moved{ 0.6802f, 1.4281f, 2.1762f, 2.9242f, 3.6721f, 3.75f };
+	check(!LastShell(moved, 5.3333f), "and isn't moved again");
+	check(!LastShell(clip, 6.1333f), "a clip of another length is left alone");
+	check(!LastShell(std::span{ clip }.first(5), 5.3333f), "so is one with another number of shells");
+	const std::array other{ 0.6802f, 1.4281f, 2.1667f, 2.9242f, 3.6667f, 4.4333f };
+	check(!LastShell(other, 5.3333f), "or with other times");
+
 	return failures;
 }
