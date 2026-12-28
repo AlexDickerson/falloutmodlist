@@ -44,15 +44,15 @@
   {"type": "stock", "plugin": "mwiim4.esp", "id": "000094", "name": "Ruger Fade Pro Stock", "class": "full", "materials": ["warfightersworkshop/mwiim4/stocks/stockl.bgsm"], "record_in": "IronManAttachmentNames.esp"},
   {"type": "stock", "plugin": "mwiim4.esp", "id": "000095", "name": "Browning P80 Strike Stock", "class": "full", "materials": ["warfightersworkshop/mwiim4/hurricane/stock.bgsm"], "record_in": "IronManAttachmentNames.esp"},
   {"type": "stock", "plugin": "mwiim4.esp", "id": "000096", "name": "Ruger Precision Elite Factory Stock", "class": "full", "materials": ["warfightersworkshop/mwiim4/m16/stock.bgsm"], "record_in": "IronManAttachmentNames.esp"},
-  {"type": "stock", "plugin": "mwiim4.esp", "id": "000097", "name": "Beretta Precio Factory Stock", "class": "full", "materials": ["warfightersworkshop/mwiim4/ftac/stocksn.bgsm"], "record_in": "IronManAttachmentNames.esp"}
+  {"type": "stock", "plugin": "mwiim4.esp", "id": "000097", "name": "Beretta Precio Factory Stock", "class": "full", "materials": ["warfightersworkshop/mwiim4/ftac/stocksn.bgsm"], "record_in": "IronManAttachmentNames.esp"},
+  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000802", "name": "Carbine Shroud Handguard", "class": "full", "materials": ["ironman/handguards/barrels_barhvyshort.bgsm"], "record_in": "IronManHandguards.esp"},
+  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000805", "name": "Calico Handguard", "class": "full", "materials": ["ironman/handguards/barrels_barlong.bgsm"], "record_in": "IronManHandguards.esp"},
+  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000806", "name": "Browning Hightower Handguard", "class": "full", "materials": ["ironman/handguards/m16_barrel.bgsm", "warfightersworkshop/mwiim4/m16/barrelrail.bgsm", "warfightersworkshop/mwiim4/m16/barrelrailplates.bgsm", "warfightersworkshop/mwiim4/m16/barrelrailplateslower.bgsm", "ironman/handguards/m16_m16203shrouda.bgsm"], "record_in": "IronManHandguards.esp"},
+  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000807", "name": "T-H4 Handguard", "class": "full", "materials": ["ironman/handguards/barrels_barmidheavy.bgsm", "warfightersworkshop/mwiim4/barrels/railcoverladder.bgsm", "warfightersworkshop/mwiim4/barrels/railcovershort.bgsm", "warfightersworkshop/mwiim4/barrels/slingmount.bgsm"], "record_in": "IronManHandguards.esp"},
+  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000808", "name": "LX-97 Torque Handguard", "class": "full", "materials": ["ironman/handguards/barrels_barhvyshort.bgsm"], "record_in": "IronManHandguards.esp"},
+  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000809", "name": "Colt Recon Handguard", "class": "full", "materials": ["ironman/handguards/ftac_barrel.bgsm"], "record_in": "IronManHandguards.esp"}
  ],
  "left_out": [
-  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000802", "name": "Carbine Shroud Handguard", "why": "shares its material with the barrel, and no brightness tells the two apart"},
-  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000805", "name": "Calico Handguard", "why": "shares its material with the barrel, and no brightness tells the two apart"},
-  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000806", "name": "Browning Hightower Handguard", "why": "its main material is the barrel's too, at the same brightness"},
-  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000807", "name": "T-H4 Handguard", "why": "shares its material with the barrel, which is brighter than the handguard"},
-  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000808", "name": "LX-97 Torque Handguard", "why": "shares its material with the barrel, and no brightness tells the two apart"},
-  {"type": "handguard", "plugin": "ironmanhandguards.esp", "id": "000809", "name": "Colt Recon Handguard", "why": "shares its material with the barrel, and no brightness tells the two apart"},
   {"type": "stock", "plugin": "ironmansharedfurniture.esp", "id": "000860", "name": "SOPMOD Stock", "why": "its only material is the Mk18 sheet that muzzle devices use too"},
   {"type": "stock", "plugin": "mwiim4.esp", "id": "000092", "name": "None", "why": "no stock, only the bare buffer tube"}
  ],
@@ -103,6 +103,26 @@
   "weapons/salientphantom/msbs/magazines/ddmag.bgsm": {"type": "magazine", "mode": "full", "ref": 31},
   "weapons/salientphantom/msbs/magazines/hk-pmag.bgsm": {"type": "magazine", "mode": "full", "ref": 44},
   "weapons/salientphantom/msbs/magazines/hkgenii.bgsm": {"type": "magazine", "mode": "full", "ref": 26},
-  "weapons/salientphantom/msbs/magazines/troymag.bgsm": {"type": "magazine", "mode": "full", "ref": 31}
+  "weapons/salientphantom/msbs/magazines/troymag.bgsm": {"type": "magazine", "mode": "full", "ref": 31},
+  "ironman/handguards/barrels_barhvyshort.bgsm": {"type": "handguard", "mode": "full", "ref": 43, "copy_of": "warfightersworkshop/mwiim4/barrels/barhvyshort.bgsm"},
+  "ironman/handguards/barrels_barlong.bgsm": {"type": "handguard", "mode": "full", "ref": 40, "copy_of": "warfightersworkshop/mwiim4/barrels/barlong.bgsm"},
+  "ironman/handguards/m16_barrel.bgsm": {"type": "handguard", "mode": "full", "ref": 24, "copy_of": "warfightersworkshop/mwiim4/m16/barrel.bgsm"},
+  "warfightersworkshop/mwiim4/m16/barrelrail.bgsm": {"type": "handguard", "mode": "full", "ref": 27},
+  "warfightersworkshop/mwiim4/m16/barrelrailplates.bgsm": {"type": "handguard", "mode": "full", "ref": 42},
+  "warfightersworkshop/mwiim4/m16/barrelrailplateslower.bgsm": {"type": "handguard", "mode": "full", "ref": 42},
+  "ironman/handguards/m16_m16203shrouda.bgsm": {"type": "handguard", "mode": "full", "ref": 51, "copy_of": "warfightersworkshop/mwiim4/m16/m16203shrouda.bgsm"},
+  "ironman/handguards/barrels_barmidheavy.bgsm": {"type": "handguard", "mode": "full", "ref": 40, "copy_of": "warfightersworkshop/mwiim4/barrels/barmidheavy.bgsm"},
+  "warfightersworkshop/mwiim4/barrels/railcoverladder.bgsm": {"type": "handguard", "mode": "full", "ref": 55},
+  "warfightersworkshop/mwiim4/barrels/railcovershort.bgsm": {"type": "handguard", "mode": "full", "ref": 55},
+  "warfightersworkshop/mwiim4/barrels/slingmount.bgsm": {"type": "handguard", "mode": "full", "ref": 47},
+  "ironman/handguards/ftac_barrel.bgsm": {"type": "handguard", "mode": "full", "ref": 33, "copy_of": "warfightersworkshop/mwiim4/ftac/barrel.bgsm"}
+ },
+ "meshes": {
+  "meshes/ironmanhandguards/mwiim4_handguard_shroud.nif": {"warfightersworkshop/mwiim4/barrels/barhvyshort.bgsm": "ironman/handguards/barrels_barhvyshort.bgsm"},
+  "meshes/ironmanhandguards/mwiim4_handguard_long.nif": {"warfightersworkshop/mwiim4/barrels/barlong.bgsm": "ironman/handguards/barrels_barlong.bgsm"},
+  "meshes/ironmanhandguards/mwiim4_handguard_hightower.nif": {"warfightersworkshop/mwiim4/m16/barrel.bgsm": "ironman/handguards/m16_barrel.bgsm", "warfightersworkshop/mwiim4/m16/m16203shrouda.bgsm": "ironman/handguards/m16_m16203shrouda.bgsm"},
+  "meshes/ironmanhandguards/mwiim4_handguard_th4.nif": {"warfightersworkshop/mwiim4/barrels/barmidheavy.bgsm": "ironman/handguards/barrels_barmidheavy.bgsm"},
+  "meshes/ironmanhandguards/mwiim4_handguard_torque.nif": {"warfightersworkshop/mwiim4/barrels/barhvyshort.bgsm": "ironman/handguards/barrels_barhvyshort.bgsm"},
+  "meshes/ironmanhandguards/mwiim4_handguard_ftac.nif": {"warfightersworkshop/mwiim4/ftac/barrel.bgsm": "ironman/handguards/ftac_barrel.bgsm"}
  }
 }

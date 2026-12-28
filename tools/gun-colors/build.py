@@ -10,8 +10,9 @@ small table, one table per material. parts.json says for every option how its ma
     cut   paint on darker hardware: what is brighter than the cut takes the color
     keep  a dark body with brighter pieces that must stay as they are (a magazine's follower or brass)
 
-A material swap applies to the whole gun, so parts.json leaves out what shares a material with the barrel or a muzzle
-device and can't be told apart by brightness. There is one color slot for each kind of part, offered only by the
+A material swap applies to the whole gun. The handguards that shared a material with the barrel at the same brightness
+get their meshes repointed to a copy of it under a path of their own (IronManHandguards' meshes, so this mod has to
+beat that one). parts.json leaves out what can't be told apart by brightness from a muzzle device's. There is one color slot for each kind of part, offered only by the
 options that can be painted. Their records are read from the plugin that has the winning version and get only the
 slot added. Needs IronManHandguards.esp. Player guns only: nothing puts a color on a spawned gun."""
 import argparse
@@ -19,11 +20,14 @@ import glob
 import json
 import os
 import struct
+import sys
 import zlib
 
 import bgsm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.join(HERE, os.pardir, "handguard-cuts"))
+from nifio import Nif                                             # noqa: E402
 PLUGIN = "IronManGunColors.esp"
 OWN_MOD = "Iron Man - Gun Colors"
 GUN_MOD = "MWIIM4.esp"
@@ -96,6 +100,31 @@ def material(original, name, index):
     m["greyscale"] = z(f"IronMan/Recolor/{slug(name)}_lut.dds")
     m["palette_scale"] = (2 * index + 1) / ROWS
     return bgsm.write(m)
+
+
+def repoint(data, renamed):
+    """The mesh with these materials under their new paths. renamed: {old: new}, both as parts.json writes them."""
+    nif = Nif(data)
+    if nif.out() != data:
+        raise SystemExit("the mesh doesn't read back as it was")
+    left = dict(renamed)
+    for i, value in enumerate(nif.str):
+        path = value.decode("latin1").replace("\\", "/").lower()
+        at = path.find("materials/")
+        old = path[at + len("materials/"):] if at >= 0 else path
+        if old in renamed:
+            nif.str[i] = ("Materials\\" + renamed[old].replace("/", "\\")).encode("latin1")
+            left.pop(old, None)
+    if left:
+        raise SystemExit(f"the mesh doesn't use {', '.join(left)}")
+    return nif.out()
+
+
+def write(out, path, data):
+    target = os.path.join(out, *path.split("/"))
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with open(target, "wb") as f:
+        f.write(data)
 
 
 def sub(t, x):
@@ -323,12 +352,16 @@ def main():
     os.makedirs(mats, exist_ok=True)
     os.makedirs(textures, exist_ok=True)
     for name, how in parts["materials"].items():
-        original = profile.read(f"materials/{name}")
+        original = profile.read(f"materials/{how.get('copy_of', name)}")
+        if "copy_of" in how:                 # the gun mod's own material under a path only the handguards use
+            write(a.out, f"materials/{name}", original)
         for n, (color, _, _) in enumerate(c for c in COLORS if c[2]):
             with open(os.path.join(mats, f"{slug(name)}_{color}.bgsm"), "wb") as f:
                 f.write(material(original, name, n))
         with open(os.path.join(textures, f"{slug(name)}_lut.dds"), "wb") as f:
             f.write(table(how))
+    for mesh, renamed in parts["meshes"].items():
+        write(a.out, mesh, repoint(profile.read(mesh), renamed))
     with open(os.path.join(a.out, PLUGIN), "wb") as f:
         f.write(plugin(parts, records, profile.load_order))
     print("wrote", a.out)
