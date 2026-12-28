@@ -29,6 +29,10 @@ namespace
 	std::atomic_bool on{ false };      // marking: the keys below belong to us
 	std::atomic_bool typing{ false };  // the note is open
 
+	// The pause menu opens when Esc is let go, so the game must not see that of the Esc that closed the note.
+	std::atomic_bool                                   escape{ false };
+	std::atomic<std::chrono::steady_clock::time_point> noteChanged{};  // opened or closed, last time
+
 	std::mutex          queueMutex;  // never held while doing anything else
 	std::vector<Action> queue;
 
@@ -359,6 +363,7 @@ namespace
 	void CloseNote()
 	{
 		noted = 0;
+		noteChanged = std::chrono::steady_clock::now();
 		if (typing.exchange(false) && prisma && prisma->IsValid(note)) {
 			prisma->Unfocus(note);
 			prisma->Hide(note);
@@ -384,6 +389,7 @@ namespace
 			current = 0;
 			Changed();
 		}
+		escape = true;
 		CloseNote();
 	}
 
@@ -467,6 +473,7 @@ namespace
 			noted = 0;
 			return;
 		}
+		noteChanged = std::chrono::steady_clock::now();
 		typing = true;
 		Call(note, "showNote", { { "id", noted }, { "note", (*marker)["note"] }, { "what", what }, { "fresh", fresh } });
 	}
@@ -672,7 +679,69 @@ namespace
 		}
 	}
 
-	// The free camera stops the player's update, but the menus still get their input. So then this does the work.
+	// Hands the events on without some of them. The list belongs to the game and others read it too, so it is put back.
+	template <class Original, class Filter>
+	void HandOn(Original& a_original, RE::BSInputEventReceiver* a_receiver, const RE::InputEvent* a_queue, Filter a_withheld)
+	{
+		std::vector<std::pair<RE::InputEvent*, RE::InputEvent*>> links;
+		RE::InputEvent*                                          first = nullptr;
+		RE::InputEvent*                                          last = nullptr;
+		for (auto event = const_cast<RE::InputEvent*>(a_queue); event; event = event->next) {
+			links.emplace_back(event, event->next);
+		}
+		for (const auto& [event, next] : links) {
+			const auto button = event->As<RE::ButtonEvent>();
+			if (button && a_withheld(*button)) {
+				continue;
+			}
+			(last ? last->next : first) = event;
+			last = event;
+		}
+		if (last) {
+			last->next = nullptr;
+		}
+		a_original(a_receiver, first);
+		for (const auto& [event, next] : links) {
+			event->next = next;
+		}
+	}
+
+	// The press itself passes: it opens nothing, and PrismaUI may need it.
+	bool IsNotesEscape(const RE::ButtonEvent& a_event)
+	{
+		using namespace std::chrono_literals;
+
+		if (a_event.device != RE::INPUT_DEVICE::kKeyboard || a_event.idCode != 0x1B) {
+			return false;
+		}
+		if (a_event.QJustPressed()) {
+			// The press that closed the note can arrive here a little after the note is gone.
+			if (!typing && std::chrono::steady_clock::now() - noteChanged.load() > 400ms) {
+				escape = false;
+			}
+			return false;
+		}
+		const bool ours = typing || escape;
+		if (!a_event.QPressed()) {
+			escape = false;
+		}
+		return ours;
+	}
+
+	// Another menu can take the keyboard from the note. Then it would stay on screen, and nothing could close it.
+	void CloseLostNote()
+	{
+		using namespace std::chrono_literals;
+
+		if (typing && std::chrono::steady_clock::now() - noteChanged.load() > 1s) {
+			const std::scoped_lock lock{ mutex };
+			if (typing && prisma && !prisma->HasFocus(note)) {
+				REX::INFO("the note of marker {} lost the keyboard and is closed", noted);
+				CloseNote();
+			}
+		}
+	}
+
 	struct MenuInput
 	{
 		static void Hook(RE::BSInputEventReceiver* a_receiver, const RE::InputEvent* a_queue)
@@ -680,7 +749,9 @@ namespace
 			using namespace std::chrono_literals;
 
 			ReadKeys(a_queue);
-			original(a_receiver, a_queue);
+			HandOn(original, a_receiver, a_queue, IsNotesEscape);
+			CloseLostNote();
+			// The free camera stops the player's update, but the menus still get their input. So then this does the work.
 			const auto ui = RE::UI::GetSingleton();
 			if (ui && !ui->GameIsPaused() && std::chrono::steady_clock::now() - updated.load() > 250ms) {
 				Run();
@@ -701,29 +772,8 @@ namespace
 				original(a_receiver, a_queue);
 				return;
 			}
-			// The list belongs to the game, and the others read it too: it is put back afterwards.
-			std::vector<std::pair<RE::InputEvent*, RE::InputEvent*>> links;
-			RE::InputEvent*                                          first = nullptr;
-			RE::InputEvent*                                          last = nullptr;
-			for (auto event = const_cast<RE::InputEvent*>(a_queue); event; event = event->next) {
-				links.emplace_back(event, event->next);
-			}
-			for (const auto& [event, next] : links) {
-				const auto button = event->As<RE::ButtonEvent>();
-				// Letting go passes, in case the button was already down when marking began.
-				if (button && button->QPressed() && ActionOf(*button)) {
-					continue;
-				}
-				(last ? last->next : first) = event;
-				last = event;
-			}
-			if (last) {
-				last->next = nullptr;
-			}
-			original(a_receiver, first);
-			for (const auto& [event, next] : links) {
-				event->next = next;
-			}
+			// Letting go passes, in case the button was already down when marking began.
+			HandOn(original, a_receiver, a_queue, [](const RE::ButtonEvent& a_event) { return a_event.QPressed() && ActionOf(a_event).has_value(); });
 		}
 
 		static void Install(REL::ID a_vtable)
@@ -803,7 +853,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SiteMarkers";
-	a_info->version = 3;
+	a_info->version = 4;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

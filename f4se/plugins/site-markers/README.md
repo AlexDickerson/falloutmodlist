@@ -59,4 +59,5 @@ It is read again whenever marking starts, so move a file away once its markers a
 - The work is done in the player's update. The free camera stops that, so then it is done when the menus get their input (`MenuInput`).
 - The ray goes on through trigger boxes and other shapes that can't be seen (`IsUnseen`).
 - The game's player controls and camera don't get to see the tool's keys while marking (`Withheld`).
+- The pause menu opens when Esc is let go, also while a page has the keyboard. So the game doesn't get to see that of the Esc that closes the note (`IsNotesEscape`).
 - `src/PrismaUI_F4_API.h` is PrismaUI's own header, unchanged, which its authors offer for copying into other projects.

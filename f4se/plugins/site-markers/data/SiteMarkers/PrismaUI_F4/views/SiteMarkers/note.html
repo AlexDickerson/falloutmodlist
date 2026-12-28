@@ -55,8 +55,6 @@ p b{color:#ffb000}
     return out;
   }
   document.addEventListener("keyup", function (e) {
-    // Not already when it is pressed: the game would get the release and open the pause menu.
-    if (e.keyCode === 27 && seen[27]) done("gameCancel", "");
     delete held[e.keyCode];
     delete seen[e.keyCode];
   });
@@ -65,7 +63,7 @@ p b{color:#ffb000}
     blocked = isLeftOver(e);
     if (blocked) { e.preventDefault(); return; }
     if (e.keyCode === 13 && !e.shiftKey) { e.preventDefault(); if (!e.repeat) done("gameSave", note.value.trim()); }
-    else if (e.keyCode === 27) e.preventDefault();
+    else if (e.keyCode === 27) { e.preventDefault(); done("gameCancel", ""); }
   });
   document.addEventListener("mousedown", function (e) { if (e.target !== note) { e.preventDefault(); note.focus(); } });
 })();
