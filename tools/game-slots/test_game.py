@@ -312,6 +312,26 @@ def test_the_queue_keeps_its_order_in_the_gap(gap):
         gap.slots.claim("B", "x", within=5)
 
 
+def test_a_hung_game_that_takes_a_moment_to_go(world, pc):
+    """Windows still lists a game for a while after it was told to end. Another call must not take it for one opened by hand."""
+    name, _ = world.slots.claim("A", "x")
+    pc.hangs, lingering, seen = 1, [], []
+    pc.plays = lambda copy: "suite\tready\t12:00\n"
+    pc.end = lambda process: lingering.append(process.pid) if process.name == "fallout4" else pc.all.pop(process.pid, None)
+    plain = world.slots.sleep
+
+    def sleep(seconds):
+        if lingering and seconds == 5 and not seen:
+            seen.append(world.slots.status()["open_by_someone_else"])
+            for pid in lingering:
+                del pc.all[pid]
+        plain(seconds)
+
+    world.slots.sleep = sleep
+    assert world.slots.start(name, "DebugRange") == []
+    assert seen == [[]]
+
+
 def test_a_waiting_claim_can_be_withdrawn(world):
     world.slots.claim("A", "x")
 

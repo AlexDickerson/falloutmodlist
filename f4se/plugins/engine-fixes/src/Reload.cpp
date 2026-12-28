@@ -126,36 +126,35 @@ namespace
 			if (a_length <= 0.0f) {
 				return;
 			}
-			RE::hkbClipTrigger* start{ nullptr };
-			RE::hkbClipTrigger* end{ nullptr };
-			for (auto& trigger : a_triggers.list) {
-				if (trigger.m_acyclic) {
+			const auto named = [a_graph](const RE::hkbClipTrigger& a_trigger, std::string_view a_name) {
+				return !a_trigger.m_acyclic && ReloadTime::Is(EventName(a_graph, a_trigger.m_event.m_id), a_name);
+			};
+			const auto index = [&](const RE::hkbClipTrigger& a_trigger) {
+				return static_cast<std::size_t>(&a_trigger - a_triggers.list.begin());
+			};
+			const auto late = [&](const RE::hkbClipTrigger& a_start, const RE::hkbClipTrigger& a_end) {
+				return ReloadTime::Swap(ReloadTime::At(a_start.m_localTime, a_start.m_relativeToEndOfClip, a_length), index(a_start),
+					ReloadTime::At(a_end.m_localTime, a_end.m_relativeToEndOfClip, a_length), index(a_end));
+			};
+			// A clip can hold a second reloadEnd at its own end, so each one is looked at, not just the last.
+			for (auto& start : a_triggers.list) {
+				if (!named(start, "initiatestart")) {
 					continue;
 				}
-				const auto name = EventName(a_graph, trigger.m_event.m_id);
-				if (ReloadTime::Is(name, "initiatestart")) {
-					start = &trigger;
-				} else if (ReloadTime::Is(name, "reloadend")) {
-					end = &trigger;
+				for (auto& end : a_triggers.list) {
+					if (!late(start, end) || !named(end, "reloadend")) {
+						continue;
+					}
+					// Animation threads can share a list, and two swaps would undo each other.
+					static std::mutex      lock;
+					const std::scoped_lock guard{ lock };
+					if (named(start, "initiatestart") && named(end, "reloadend")) {
+						std::swap(start.m_event, end.m_event);
+						const auto clip = a_clip.m_animationName.data();
+						REX::INFO("{}: reloadEnd now comes before initiateStart", clip ? clip : "?");
+					}
+					return;
 				}
-			}
-			const auto swap = [&] {
-				return ReloadTime::Swap(ReloadTime::At(start->m_localTime, start->m_relativeToEndOfClip, a_length),
-					static_cast<std::size_t>(start - a_triggers.list.begin()),
-					ReloadTime::At(end->m_localTime, end->m_relativeToEndOfClip, a_length),
-					static_cast<std::size_t>(end - a_triggers.list.begin()));
-			};
-			if (!start || !end || !swap()) {
-				return;
-			}
-			// Animation threads can share a list, and two swaps would undo each other.
-			static std::mutex          lock;
-			const std::scoped_lock     guard{ lock };
-			const auto                 name = EventName(a_graph, start->m_event.m_id);
-			if (ReloadTime::Is(name, "initiatestart") && swap()) {
-				std::swap(start->m_event, end->m_event);
-				const auto clip = a_clip.m_animationName.data();
-				REX::INFO("{}: reloadEnd now comes before initiateStart", clip ? clip : "?");
 			}
 		}
 
