@@ -17,10 +17,10 @@ from parts_and_reloads import fit, only_one     # noqa: E402
 
 del CHECKS[before:]     # that file's own checks aren't wanted here
 
-GUN = "MW1Mike4.esp", "000001"      # M4A1 from Modern Warfare, whose muzzles cover every device
-# The brake's gun didn't fire in two runs, as the third gun tried. Last now, to tell the brake from the position.
-MUZZLES = {"bare": "000031", "compensator": "0000AD", "suppressor": "0000AA", "brake": "0000AB"}
-STANDARD_BARREL, SHORT_BARREL = "00000A", "000072"
+GUN = "DakM43.esp", "000004"       # Bullpup Scout Rifle, 5.56, whose muzzles cover every device
+# The brake's gun didn't fire in two runs of another rifle, as the third gun tried. Last, to tell the brake from the position.
+MUZZLES = {"bare": "00004F", "compensator": "00004C", "suppressor": "00004E", "brake": "00004D"}
+STANDARD_BARREL, SHORT_BARREL = "000043", "000042"      # 65.8 and 56.5 cm
 MADE = re.compile(r"made \S*?(shot\d+)\.wav: (\S+), barrel ([\d.]+) of the usual, (\w+), (\w+), in (\d+) ms")
 FIRED = re.compile(r"fired \S*?(shot\d+)\.wav, (.+)")
 
