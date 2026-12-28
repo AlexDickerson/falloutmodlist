@@ -15,7 +15,7 @@ They take the place of three of Bethesda's own tests.
 
 | Command | What it does |
 | --- | --- |
-| `AreaCellsStatus` | Every attached cell of the world, and how that differs from the list |
+| `AreaCellsStatus` | Every attached cell of the world, how that differs from the list, and how long the last 600 frames took |
 | `AreaCellsOff` | The game's own way of loading, from the next journey on |
 | `AreaCellsOn` | Whole areas again, from the next journey on |
 

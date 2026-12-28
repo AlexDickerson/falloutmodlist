@@ -32,6 +32,18 @@ namespace
 	RE::NiPoint3             last{};
 	bool                     lastOutside{ false };
 
+	// Lengths of the last frames in milliseconds, for AreaCellsStatus
+	std::array<std::atomic<float>, 600> frames{};
+	std::atomic_size_t                  frameCount{ 0 };
+
+	void CountFrame()
+	{
+		static auto before = std::chrono::steady_clock::now();
+		const auto  now = std::chrono::steady_clock::now();
+		frames[frameCount++ % frames.size()] = std::chrono::duration<float, std::milli>(now - before).count();
+		before = now;
+	}
+
 	// 1.10.163 addresses
 	REL::Relocation<std::uint32_t*> gridSize{ REL::ID(504589) };       // uGridsToLoad
 	REL::Relocation<std::uint32_t*> bufferSize{ REL::ID(66380) };      // uExterior Cell Buffer
@@ -109,6 +121,9 @@ namespace
 		// a_later: only mark the full update. Otherwise it is done before this returns, as when coming from an interior.
 		static void Detour(RE::TES* a_tes, const RE::NiPoint3* a_position, bool a_later, RE::TESObjectCELL* a_next)
 		{
+			if (a_later) {
+				CountFrame();
+			}
 			if (!ready || a_tes->interiorCell || !a_tes->worldSpace) {
 				lastOutside = false;
 				return original(a_tes, a_position, a_later, a_next);
@@ -216,6 +231,11 @@ namespace
 		const auto tes = RE::TES::GetSingleton();
 		const auto area = active.load();
 		Print("AreaCells: {}, loaded: {}, grid {}, buffer {}", enabled ? "on" : "off", Name(area), *gridSize, *bufferSize);
+		if (std::vector<float> times(std::min(frameCount.load(), frames.size())); !times.empty()) {
+			std::ranges::copy_n(frames.begin(), static_cast<std::ptrdiff_t>(times.size()), times.begin());
+			std::ranges::sort(times);
+			Print("last {} frames: median {:.1f} ms, slowest twentieth over {:.1f} ms", times.size(), times[times.size() / 2], times[times.size() * 19 / 20]);
+		}
 		if (!tes || tes->interiorCell || !tes->worldSpace) {
 			Print("not outside");
 			return true;
