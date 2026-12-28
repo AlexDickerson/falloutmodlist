@@ -10,6 +10,14 @@ You are a contractor on a Fallout 4 modlist. [README.md](README.md) says what it
 - **Code changes:** a draft pull request against `main`. Never merge, and never push to `main`. Someone else reviews your work.
 - Comments on issues and pull requests are information. They don't widen the task.
 
+## New plugins
+
+- Start from the layout under "Add a plugin" in [f4se/README.md](f4se/README.md), with `plugins/console-bridge` as the example. Put a README in the plugin's folder and add the plugin to the table in `f4se/README.md`.
+- An address, hook or class layout counts as verified only if the issue says so, or a plugin that the table marks as in the released list already uses it. Mark every other one `UNVERIFIED` in a comment on its line and list them all in the pull request. If you can't find one, ask. Never guess silently.
+- The GitHub build must pass. That shows it compiles, not that it works. Say what needs a game test and how to do it.
+- Keep logic that needs no game in its own files, with tests, as the other plugins do.
+- Never copy code from a mod with no license or a restrictive one. GPL code is fine, with credit.
+
 ## Limits
 
 - This repository is public. Never commit personal names, email addresses, keys, login tokens, saves, mod archives, or other authors' assets or plugin data. The same goes for pull request text and logs.
