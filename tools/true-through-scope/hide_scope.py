@@ -7,6 +7,7 @@ def sub(f, old, new):
     old, new = old.replace('\n', eol), new.replace('\n', eol)
     assert s.count(old) == 1, (f, old, s.count(old)); p.write_bytes(s.replace(old, new).encode('utf-8'))
 S = 'research/ae-scope-demo/PluginState.h'; E = 'research/ae-scope-demo/PluginEquipment.cpp'
+sub(E, '#include <RE/E/EquippedWeaponData.h>\n', '#include <RE/E/EquippedWeaponData.h>\n#include <RE/B/BSResourceNiBinaryStream.h>\n')
 sub(S, '#include <string_view>\n', '#include <string_view>\n#include <tuple>\n')
 sub(S, '        uint64_t lensRevision{};\n    };\n\n#ifdef TTS_LIVE_WORLD', '''        uint64_t lensRevision{};
         // The scope part's own shapes, and those of them that are hidden while aimed with their flag from before.
@@ -37,30 +38,102 @@ sub(E, '    void ReleaseEquipment()\n    {\n', '''    using ShapeKey = std::tupl
         return { shape->name.c_str(), shape->numTriangles, shape->numVertices };
     }
 
-    // The shapes in the model file of the modification that the settings belong to.
+    // The shapes in the model file of the modification that the settings belong to. The file is only read here, never
+    // loaded as a model: a model loaded by the plugin stays in the game's model cache without its textures, and the
+    // next weapon the game builds from it comes out purple or with parts missing.
+    std::vector<ShapeKey> ShapesInFile(const std::vector<char>& bytes)
+    {
+        std::size_t at = 0;
+        bool good = true;
+        const auto skip = [&](std::size_t count) {
+            good = good && count <= bytes.size() - at;
+            if (good) { at += count; }
+        };
+        const auto read = [&]<class T>(T value) {
+            const std::size_t from = at;
+            skip(sizeof(T));
+            if (good) { std::memcpy(&value, bytes.data() + from, sizeof(T)); }
+            return value;
+        };
+        const auto text = [&](std::size_t length) {
+            const std::size_t from = at;
+            skip(length);
+            std::string value = good ? std::string(bytes.data() + from, length) : std::string();
+            return value.substr(0, value.find('\\0'));
+        };
+        // A count of things that take at least `each` bytes, so that a broken file can't ask for more than it holds.
+        const auto count = [&](std::size_t value, std::size_t each) {
+            good = good && value <= (bytes.size() - at) / each;
+            return good ? value : std::size_t{ 0 };
+        };
+
+        while (good && read(char{}) != '\\n') {}
+        read(std::uint32_t{});  // version
+        read(std::uint8_t{});   // byte order
+        read(std::uint32_t{});  // user version
+        const std::size_t blocks = count(read(std::uint32_t{}), 6);
+        const auto stream = read(std::uint32_t{});
+        if (!good || stream != 130) {
+            return {};  // not a Fallout 4 model
+        }
+        for (int i = 0; i < 4; ++i) {
+            skip(read(std::uint8_t{}));  // export texts
+        }
+        std::vector<std::string> types(count(read(std::uint16_t{}), 4));
+        for (auto& type : types) { type = text(read(std::uint32_t{})); }
+        std::vector<std::uint16_t> typeOf(blocks);
+        for (auto& type : typeOf) { type = read(std::uint16_t{}); }
+        std::vector<std::uint32_t> sizes(blocks);
+        for (auto& size : sizes) { size = read(std::uint32_t{}); }
+        std::vector<std::string> strings(count(read(std::uint32_t{}), 4));
+        read(std::uint32_t{});  // longest string
+        for (auto& value : strings) { value = text(read(std::uint32_t{})); }
+        skip(count(read(std::uint32_t{}), 4) * 4);  // groups
+
+        std::vector<ShapeKey> shapes;
+        for (std::size_t i = 0; good && i < blocks; ++i) {
+            const std::size_t start = at;
+            const std::size_t type = typeOf[i] & 0x7fff;
+            if (type < types.size() && types[type].ends_with("TriShape")) {
+                const auto name = read(std::int32_t{});
+                skip(count(read(std::uint32_t{}), 4) * 4 + 4);  // extra data, controller
+                skip(4 + 12 + 36 + 4 + 4);                      // flags, placement, collision
+                skip(16 + 12 + 8);                              // bounds, skin/shader/alpha, vertex layout
+                const auto triangles = read(std::uint32_t{});
+                const auto vertices = read(std::uint16_t{});
+                if (good && name >= 0 && static_cast<std::size_t>(name) < strings.size()) {
+                    shapes.emplace_back(strings[name], triangles, vertices);
+                }
+            }
+            at = start;
+            skip(sizes[i]);
+        }
+        return shapes;
+    }
+
     std::vector<ShapeKey> ScopeModelShapes(RE::TESForm* form)
     {
-        std::vector<ShapeKey> shapes;
         if (!form || form->GetFormType() != RE::ENUM_FORM_ID::kOMOD) {
-            return shapes;
+            return {};
         }
         const char* model = static_cast<RE::BGSMod::Attachment::Mod*>(form)->GetModel();
         if (!model || !*model) {
-            return shapes;
+            return {};
         }
-        RE::NiPointer<RE::NiNode> root;
-        RE::BSModelDB::DBTraits::ArgsType args{};
-        args.useErrorMarker = 0;
-        const auto error = RE::BSModelDB::Demand(model, std::addressof(root), args);
-        const std::string path = model;
-        spdlog::info("event=scope-model-load error={} root={}", static_cast<int>(error), static_cast<bool>(root));
-        // Every shape on the gun, to tell which are the scope's if the file's don't match.
-        ForEachShape(equipped.weapon.get(), 0, [](RE::BSTriShape* shape) {
-            spdlog::info("event=weapon-shape parent={} name={} tris={} verts={}",
-                shape->parent ? shape->parent->name.c_str() : "", shape->name.c_str(), shape->numTriangles, shape->numVertices);
-        });
-        ForEachShape(root.get(), 0, [&](RE::BSTriShape* shape) { shapes.push_back(KeyOf(shape)); });
-        spdlog::info("event=scope-model shapes={} model={}", shapes.size(), path);
+        const std::string path = std::string("Meshes\\\\") + model;
+        RE::BSResourceNiBinaryStream file(path.c_str());
+        if (!file || !file.stream || file.stream->totalSize == 0 || file.stream->totalSize > 64u * 1024 * 1024) {
+            spdlog::warn("event=scope-model unreadable model={}", model);
+            return {};
+        }
+        std::vector<char> bytes(file.stream->totalSize);
+        std::uint64_t got{};
+        if (file.stream->DoRead(bytes.data(), bytes.size(), got) != RE::BSResource::ErrorCode::kNone || got != bytes.size()) {
+            spdlog::warn("event=scope-model short-read model={}", model);
+            return {};
+        }
+        auto shapes = ShapesInFile(bytes);
+        spdlog::info("event=scope-model shapes={} model={}", shapes.size(), model);
         return shapes;
     }
 
