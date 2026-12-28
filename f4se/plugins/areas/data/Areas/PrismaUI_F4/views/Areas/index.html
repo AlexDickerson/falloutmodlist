@@ -35,10 +35,12 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-shadow:inherit;bac
 .area.to{fill:rgba(160,24,16,.4);stroke-width:.45}
 .name{position:absolute;padding:.05rem .45rem;font-size:1.1rem;font-weight:700;white-space:nowrap;color:#1e1a14;text-shadow:none;background:#ece2c6;border:.1rem solid #28221a}
 .name.to{color:#fff;background:#a01810}
-.stop{fill:#ece2c6;stroke:#a01810;stroke-width:.45}
-.stop.sel{fill:#a01810;stroke:#ece2c6}
+.dot{position:absolute;width:.8rem;height:.8rem;margin:-.4rem 0 0 -.4rem;border:.2rem solid;border-radius:50%}
+.stop{background:#ece2c6;border-color:#a01810}
+.stop.sel,.me{width:1.1rem;height:1.1rem;margin:-.55rem 0 0 -.55rem}
+.stop.sel{background:#a01810;border-color:#ece2c6}
+.me{background:#14110c;border-color:#fff}
 .way{fill:none;stroke:#a01810;stroke-width:.55;stroke-dasharray:1.5 .9}
-.me{fill:#14110c;stroke:#fff;stroke-width:.4}
 
 #list{position:absolute;left:66.2rem;right:4.6rem;top:3.1rem;height:47.4rem;display:flex;flex-direction:column;padding-top:.95rem}
 #list::before{content:"";position:absolute;left:0;right:0;top:.95rem;bottom:0;background:rgba(255,255,255,.028)}

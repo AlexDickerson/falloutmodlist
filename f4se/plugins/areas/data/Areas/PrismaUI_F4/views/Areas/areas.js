@@ -13,7 +13,8 @@
   var KNOWN = [
     [-58000, 72000, 26.3, 27.1],  // Concord
     [-33000, 38000, 47.9, 30.1],  // Lexington
-    [-12000, 6000, 67.8, 47.5],   // Cambridge, Central Square
+    [-28900, 10170, 63.4, 46.9],  // Cambridge, police station: west of Harvard Square
+    [-12000, 6000, 68.9, 49.4],   // Cambridge, Central Square
     [-15000, -30500, 70, 53.8],   // Diamond City, Fenway Park
     [32759, -10066, 77.6, 50.9],  // Custom House Tower
     [53000, -2000, 85.2, 49.3],   // Boston Airport
@@ -33,6 +34,8 @@
     });
     return [at[0] + dx / sum, at[1] + dy / sum];
   }
+  // A dot as a box of the page: PrismaUI breaks up the rim of small circles in an SVG.
+  function dot(kind, p) { return '<i class="dot ' + kind + '" style="left:' + p[0] / 1.286 + "%;top:" + p[1] + '%"></i>'; }
   function pair(p) { return p[0].toFixed(2) + "," + p[1].toFixed(2); }
 
   function clock(hours) {
@@ -70,7 +73,7 @@
   }
 
   function draw() {
-    var to = stops[at], svg = "", names = "", me = spot(data.x, data.y);
+    var to = stops[at], svg = "", dots = "", names = "", me = spot(data.x, data.y);
     data.areas.forEach(function (a) {
       var first = a.entries[0], p = first && spot(first.x, first.y), goal = to && to.area === a ? " to" : "";
       if (a.outline.length) svg += '<polygon class="area' + goal + '" points="' + a.outline.map(function (o) { return pair(spot(o[0], o[1])); }).join(" ") + '"/>';
@@ -78,11 +81,10 @@
     });
     if (to) svg += '<path class="way" d="M' + pair(me) + "L" + pair(spot(to.x, to.y)) + '"/>';
     stops.forEach(function (s, n) {
-      var p = spot(s.x, s.y);
-      svg += '<circle class="stop' + (n === at ? " sel" : "") + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (n === at ? 1 : 0.75) + '"/>';
+      dots += dot(n === at ? "stop sel" : "stop", spot(s.x, s.y));
     });
-    svg += '<circle class="me" cx="' + me[0] + '" cy="' + me[1] + '" r=".85"/>';
-    $("#map").innerHTML = '<svg viewBox="0 0 128.6 100">' + svg + "</svg>" + names;
+    dots += dot("me", me);
+    $("#map").innerHTML = '<svg viewBox="0 0 128.6 100">' + svg + "</svg>" + dots + names;
     placeNames();
 
     // An area with one way in is one line. The title is only there when there is a choice.
