@@ -18,6 +18,7 @@ LIMBS = [n for n in ZONES if n not in ("Head", "Extras", "Styles")]
 TIERS = [0, 10, 30, 50, 20, 40]       # the position is part of a keyword's ID, so new ones go last
 OPTIONS = 32
 KEYWORDS, ADD = 3, 2
+ENCHANTMENTS, DAMAGE_TYPES = 0, 9      # armor properties
 ATTACH_POINT, MOD_ASSOCIATION = 2, 5
 FREE = {"KYWD": (0x940, 0xA00), "ARMO": (0xA00, 0xA40), "OMOD": (0xA40, 0xC40), "COBJ": (0xC40, 0xE40), "MSWP": (0xE40, 0xE80), "MISC": (0xE80, 0xEC0), "ARMA": (0xEC0, 0x1000)}
 WHOLE_GROUPS = ("KYWD", "MSWP", "ARMO", "ARMA", "MISC", "FLST", "OMOD", "COBJ")
@@ -33,7 +34,7 @@ CRATE_MODEL = [("MODL", z("Props\\ModsPartBox\\ModCrate.nif")), ("MODT", bytes.f
 # in no useful order, so the suits' slots are added to it in this order.
 SLOT_LIST = ("fallout4.esm", 0x05F814)      # do_ModMenuSlotKeywordList
 SLOT_ORDER = [f"{zone}{what}" for zone in LIMBS for what in ("", " Color")] + [
-    "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
+    "Helmet", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
 
 ints = lambda *v: struct.pack(f"<{len(v)}I", *v)
 
@@ -80,15 +81,18 @@ class Plugin:
             return self.swaps[name]
         return self.w.swap(look)
 
-    def option(self, name, shown, point, target, keywords=(), rating=0, about="", swaps=(), opens=(), loose=None):
+    def option(self, name, shown, point, target, keywords=(), rating=0, about="", swaps=(), opens=(), loose=None, gives=None):
         """An attachment and its recipe for the armor workbench.
 
         loose is the item that it becomes when another part takes its place. The recipe asks for that item, so the part only comes
         from another suit. Without it, the attachment is free.
-        swaps paint the whole suit. opens are attach points that only exist while this is attached.
+        gives is a piece whose energy and radiation resistance and effects come and go with this. swaps paint the whole suit. opens are attach points that only exist while this is attached.
         """
         props = [[struct.pack("<III", 4, ADD, KEYWORDS), k, struct.pack("<If", 1, 0)] for k in keywords]
         props += [[struct.pack("<III", 4, ADD, outfits.SWAP), m, struct.pack("<If", 1, 0)] for m in swaps]
+        if gives:
+            props += [[struct.pack("<III", 4, ADD, ENCHANTMENTS), self.g.rec[gives.k][3].key(outfits.u32(v)), struct.pack("<If", 1, 0)] for v in self.g.get(gives.k, "EITM")]
+            props += [[struct.pack("<III", 6, ADD, DAMAGE_TYPES), d, struct.pack("<fI", n, 0)] for d, n in gives.resist.items() if n]
         if rating:
             props.append([struct.pack("<IIIIIf", 0, ADD, outfits.RATING, rating, 0, 0)])
         data = [ints(0, len(props)) + b"\0\0" + b"ARMO" + b"\0\0", point, ints(len(opens)), *opens, ints(0)] + sum(props, [])
@@ -132,6 +136,16 @@ class Plugin:
                 models.append((0, self.w.addon(a, q.swaps, g.slots(a))))
 
         opened = {p for _, choices in styles.values() for _, opens in choices.values() for p in opens}
+
+        # What the chosen armors have themselves, by name. Other mods have keywords of the same names.
+        theirs = {g.edid(k): k for e, _ in styles.values() for sig in ("APPR", "KWDA") for k in g.keys(g.armo(e), sig) if k in g.rec}
+
+        def opening(what):
+            """An attach point that a choice brings: the armor's own, so that the mod's parts fit, or one of ours."""
+            if what not in theirs:
+                return self.keyword(f"ap_{what}", ATTACH_POINT, what)
+            self.aps[what] = theirs[what]
+            return theirs[what]
 
         def point(what):
             key = self.keyword(f"ap_{what}", ATTACH_POINT, what)
@@ -177,7 +191,7 @@ class Plugin:
                 mod = self.option(f"{short}_{zone}_{paint}", f"{paint} {zone}", at, target, words_here)      # the bench lists bare names
                 if n == 0:
                     mods.append(mod)
-        if not limbs:       # one rating for all limbs, set on the suit itself
+        if not limbs and "head" not in s:       # one rating for all limbs, set on the suit itself
             rating = max(q.rating for q in base)
             words += [self.protection(zone, rating) for zone in LIMBS]
 
@@ -186,16 +200,19 @@ class Plugin:
         for what, (armor, choices) in styles.items():
             at = point(what)
             for i, (shown, (look, opens)) in enumerate(choices.items()):
-                here = []
+                here, piece = [], None
                 if look:
                     q = Piece(g, g.armo(armor), [(look, False)], used)
                     assert 0 in used, f"{look} doesn't fit {armor}"
                     used.clear()
                     keyword, index = self.part("Styles", n)
                     n += 1
-                    here = [keyword]
+                    here, piece = [keyword], q
+                    armored = q.rating if what == s.get("head") else 0      # the head is as safe as what is on it
+                    if armored:
+                        here.append(self.protection("Head", armored))
                     models += [(index, self.w.addon(a, [] if coats else q.swaps, g.slots(a))) for a in q.addons]
-                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, opens=[self.keyword(f"ap_{p}", ATTACH_POINT, p) for p in opens])
+                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, q.rating if look and what == s.get("head") else 0, opens=[opening(p) for p in opens], gives=piece if "head" in s else None)
                 if i == 0:
                     mods.append(mod)
         for what, choices in coats.items():
@@ -218,15 +235,18 @@ class Plugin:
                 models.append((index, self.w.gear_addon(q)))
                 slots.add(q.slot)
                 self.option(f"{short}_{what}_{shown}", shown, at, target, [keyword])
-        slots |= outfits.BODY
-
-        body = limbs.get("Torso") or next((q for q in base if 41 in q.slots and 33 not in q.slots), None) or next((q for q in base if q.slots & outfits.COAT), None) or next(q for q in base if 33 in q.slots)
+        if "head" in s:
+            body = by_name[styles[s["head"]][0]]
+        else:
+            slots |= outfits.BODY
+            body = limbs.get("Torso") or next((q for q in base if 41 in q.slots and 33 not in q.slots), None) or next((q for q in base if q.slots & outfits.COAT), None) or next(q for q in base if 33 in q.slots)
         p = g.rec[body.k][3]
         pieces = base + list(limbs.values())
         colors = {round(q.color, 3): q.color for q in base if q.color is not None}
         assert len(colors) < 2
         fields = [("OBND", g.get(body.k, "OBND")[0])] + [("PTRN", p.key(outfits.u32(v))) for v in g.get(body.k, "PTRN")] + [("FULL", z(f"Modular {name}"))]      # the fixed outfits have the plain names
-        effects = [g.rec[q.k][3].key(outfits.u32(v)) for q in base for v in g.get(q.k, "EITM")]
+        worn = [] if "head" in s else base        # a helmet has nothing of its own: each choice gives what its piece has
+        effects = [g.rec[q.k][3].key(outfits.u32(v)) for q in worn for v in g.get(q.k, "EITM")]
         fields += [("EITM", e) for e in effects[:1]]
         for a, b in (("MOD2", "2"), ("MOD4", "4")):
             for v in g.get(body.k, a):
@@ -234,13 +254,13 @@ class Plugin:
                 own = [p.key(outfits.u32(x)) for x in g.get(body.k, f"MO{b}S")]
                 if own + body.swaps:
                     fields.append((f"MO{b}S", self.w.swap(own + body.swaps)))
-        words = list(outfits.ALL_KEYWORDS) + [target] + words
+        words = list(outfits.ALL_KEYWORDS) + [target] + [theirs[k] for k in s.get("keywords", ())] + words
         fields += [("BOD2", ints(sum(1 << i - 30 for i in slots))), ("RNAM", outfits.HUMAN), ("KSIZ", ints(len(words))), ("KWDA", words), ("DESC", z(""))]
         for index, a in models:
             fields += [("INDX", struct.pack("<H", index)), ("MODL", a)]
         fields.append(("DATA", struct.pack("<ifI", int(sum(q.value for q in pieces)), sum(q.weight for q in pieces), 0)))
         fields.append(("FNAM", struct.pack("<HHB3x", int(rating), 0, 0)))
-        resist = {d: int(sum((1 if q in base else q.share) * q.resist.get(d, 0) for q in pieces) + 0.5) for q0 in pieces for d in q0.resist}
+        resist = {d: int(sum((1 if q in base else q.share) * q.resist.get(d, 0) for q in worn + list(limbs.values())) + 0.5) for q0 in pieces for d in q0.resist}
         if any(resist.values()):
             fields.append(("DAMA", [x for d, v in sorted(resist.items()) if v for x in (d, v)]))
         fields.append(("APPR", points))
