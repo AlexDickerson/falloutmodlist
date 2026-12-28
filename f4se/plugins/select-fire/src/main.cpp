@@ -230,7 +230,13 @@ namespace
 		selector.fullAuto = HasKeyword(*data, selectFullAuto);
 		selector.burst = HasKeyword(*data, selectBurst);
 		if (!selector.fullAuto && !selector.burst) {
-			return {};
+			// A gun listed for a fast full auto needs no keyword to have just that and its slow one, as long as
+			// its receiver makes it automatic.
+			if (!IsAuto(*data) || !fastFactors.contains(a_gun.item.object->GetFormID())) {
+				return {};
+			}
+			selector.fullAuto = true;
+			selector.semi = false;
 		}
 		if (selector.burst) {
 			selector.rounds = BurstRounds(*data);
@@ -547,8 +553,10 @@ namespace
 		}
 		const auto data = GunData(*gun);
 		const auto choice = choices.Get(gun->item.object->GetFormID());
-		if (data && choice && SelectorOf(*gun).mode != Mode::kFixed) {
-			SetAuto(*data, *choice != Mode::kSemiAuto);
+		const auto selector = gun ? SelectorOf(*gun) : FireModes::Selector{};
+		if (data && choice && selector.mode != Mode::kFixed) {
+			// A save can hold semi-auto for a gun that had it then and hasn't now.
+			SetAuto(*data, *choice != Mode::kSemiAuto || !selector.semi);
 			UpdateSound(*player, *gun);
 		}
 		Hud::UpdateMode();
@@ -739,7 +747,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 15;
+	a_info->version = 16;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

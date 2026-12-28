@@ -108,6 +108,14 @@ namespace
 			Check(std::ranges::count_if(shapes, [](const auto& a_shape) { return a_shape.alpha == 1.0; }) == 2, "the lever and one mark are lit");
 			Check(shapes.size() == 4 && shapes[2].contours.size() == 5 && shapes[3].contours.size() == 7, "only the fast one has chevrons");
 		}
+
+		const auto noSemi = [](Mode a_mode) { return FireModes::Selector{ a_mode, false, true, 3, true, false }; };
+		Check(FireModes::Next(noSemi(Mode::kFullAuto)) == Mode::kFastAuto && FireModes::Next(noSemi(Mode::kFastAuto)) == Mode::kFullAuto, "slow and fast only");
+		for (const auto mode : { Mode::kFullAuto, Mode::kFastAuto }) {
+			const auto shapes = FireModes::Draw(noSemi(mode));
+			Check(shapes.size() == 3 && shapes[1].contours.size() == 5 && shapes[2].contours.size() == 7, "a lever and two marks");
+			Check(std::ranges::count_if(shapes, [](const auto& a_shape) { return a_shape.alpha == 1.0; }) == 2, "the lever and one mark are lit");
+		}
 	}
 
 	void TestRates()

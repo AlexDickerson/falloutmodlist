@@ -30,6 +30,7 @@ namespace FireModes
 		bool fullAuto{ true };
 		int  rounds{ Burst::DEFAULT_ROUNDS };  // in a burst
 		bool twoSpeeds{ false };                // full auto comes in a slow and a fast one
+		bool semi{ true };                       // false for a gun with nothing but its two full autos
 
 		bool operator==(const Selector&) const = default;
 	};
@@ -45,7 +46,7 @@ namespace FireModes
 		case Mode::kFullAuto:
 			return a_now.twoSpeeds ? Mode::kFastAuto : Mode::kSemiAuto;
 		case Mode::kFastAuto:
-			return Mode::kSemiAuto;
+			return a_now.semi ? Mode::kSemiAuto : Mode::kFullAuto;
 		default:
 			return a_now.mode;
 		}
@@ -212,7 +213,8 @@ namespace FireModes
 
 	// The lever points up at one bullet for semi-auto, or down at five for full auto. Full auto looks the same on
 	// every gun. A burst has its own mark, in the middle if the gun has full auto as well, or else at the bottom.
-	// Of two full autos the slow one is in the middle and the fast one, with chevrons, at the bottom.
+	// Of two full autos the slow one is in the middle and the fast one, with chevrons, at the bottom. Without
+	// semi-auto there are just those two, the slow one on top.
 	inline std::vector<Shapes::Shape> Draw(const Selector& a_selector)
 	{
 		constexpr double SWING{ 38.0 * std::numbers::pi / 180.0 };
@@ -229,21 +231,29 @@ namespace FireModes
 			angle = LEFT;
 		}
 
+		constexpr double SMALL{ 0.68 };
+		const auto       addTwoSpeeds = [&](std::vector<Shapes::Shape>& a_shapes, double a_slowTop, double a_fastTop) {
+			a_shapes.push_back(Mark(5, a_slowTop, SMALL, false, mode == Mode::kFullAuto));
+			a_shapes.push_back(Mark(5, a_fastTop, SMALL, false, mode == Mode::kFastAuto));
+			AddFastSign(a_shapes.back(), RIGHT_EDGE - (4.4 + 6.2 * 4) * SMALL, a_fastTop, SMALL);
+		};
+		if (a_selector.twoSpeeds && !a_selector.semi) {
+			std::vector<Shapes::Shape> two{ Lever(mode == Mode::kFullAuto ? LEFT + SWING : LEFT - SWING) };
+			addTwoSpeeds(two, 11.0, 24.0);
+			return two;
+		}
+
 		std::vector<Shapes::Shape> shapes{ Lever(angle) };
 		if (!a_selector.fullAuto) {
 			shapes.push_back(Mark(1, 7.0, 1.0, false, mode == Mode::kSemiAuto));
 			shapes.push_back(BurstMark(a_selector.rounds, 22.0, 1.0, mode == Mode::kBurst));
 		} else {
-			constexpr double SMALL{ 0.68 };
 			shapes.push_back(Mark(1, 6.5, SMALL, false, mode == Mode::kSemiAuto));
 			if (a_selector.burst) {
 				shapes.push_back(BurstMark(a_selector.rounds, 16.2, SMALL, mode == Mode::kBurst));
 			}
 			if (a_selector.twoSpeeds) {
-				shapes.push_back(Mark(5, 17.0, SMALL, false, mode == Mode::kFullAuto));
-				shapes.push_back(Mark(5, 28.0, SMALL, false, mode == Mode::kFastAuto));
-				const double left = RIGHT_EDGE - (4.4 + 6.2 * 4) * SMALL;
-				AddFastSign(shapes.back(), left, 28.0, SMALL);
+				addTwoSpeeds(shapes, 17.0, 28.0);
 			} else {
 				shapes.push_back(Mark(5, 28.0, SMALL, false, mode == Mode::kFullAuto));
 			}
