@@ -68,7 +68,7 @@
   // More is better, except for these.
   function worse(label, change) { return /^[+-]/.test(change) && /^(weight|noise|requires|strength|endurance)/i.test(label) === (change.charAt(0) === "+"); }
 
-  var NARROW = { "Damage Threshold": "Armor", "Energy Threshold": "Energy", "Endurance (full set)": "Set endur." };
+  var NARROW = { "Damage Threshold": "Armor", "Energy Threshold": "Energy", "Endurance (full set)": "Set endur.", "Of which blast": "Blast" };
   function line(label, value, change) {
     // Long texts, such as the ammo, take the room of the change if there is none.
     // The stats under the model are narrow.
@@ -91,8 +91,8 @@
   // ---- the parts for the chosen slot, with a column for each number that differs between them
   function columns() {
     var out = [];
-    // The weapon bench shows what a part changes in the stats alone.
-    if (data.station === "weapon") return out;
+    // The benches show what a part changes in the stats alone.
+    if (listed()) return out;
     data.mods.forEach(function (m) { m.changes.forEach(function (c) { if (out.indexOf(c[0]) < 0) out.push(c[0]); }); });
     return ["Base damage", "Magazine", "Range", "Damage Threshold", "Energy Threshold", "Weight"].filter(function (c) { return out.indexOf(c) >= 0; }).slice(0, 3);
   }
@@ -242,9 +242,11 @@
       panel("slots", "Parts", '<div class="scroll">' + rows + "</div>");
     var model = armor ? '<div class="art suitart" data-id="bench" data-model="figure">' + Items.picture(data.now || {}) + "</div>" :
       '<div class="art gunart" data-id="bench" data-model="gun">' + Items.picture(data.now) + '</div><div id="spots"></div>';
+    var wanted = inMods ? '<div class="gunneeds">' + panel("needs", "Requires", needs()) + "</div>" : "";
+    var stats = '<div class="gunstats">' + panel("nums", "Stats", '<div class="numbers">' + numbers() + "</div>") + "</div>";
+    // A person is tall and narrow, so at the armor bench both go in a column on the right. A gun is wide.
     return title() + model + '<div class="gunside">' + side + "</div>" +
-      (inMods ? '<div class="gunneeds">' + panel("needs", "Requires", needs()) + "</div>" : "") +
-      '<div class="gunstats">' + panel("nums", "Stats", '<div class="numbers">' + numbers() + "</div>") + "</div>";
+      (armor ? '<div class="gunright">' + stats + wanted + "</div>" : wanted + stats);
   }
 
   function layout() {
