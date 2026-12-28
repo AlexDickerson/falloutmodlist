@@ -44,6 +44,8 @@
     return (minutes >= 60 ? Math.floor(minutes / 60) + " h " : "") + (minutes % 60 ? minutes % 60 + " min" : "");
   }
 
+  function row(name, value) { return '<div class="kv"><span>' + name + "</span><b>" + value + "</b></div>"; }
+
   // Puts the names next to their marks, each on the side where it covers the least.
   function placeNames() {
     var box = $("#map"), W = box.clientWidth, H = box.clientHeight, gap = W * 0.014, taken = [];
@@ -84,7 +86,7 @@
     placeNames();
 
     // An area with one way in is one line. The title is only there when there is a choice.
-    var list = "<h1>Travel</h1><div id=\"stops\">", group = null;
+    var list = "<h1>Destination</h1><div id=\"stops\">", group = null;
     stops.forEach(function (s, n) {
       var several = s.area.entries.length > 1;
       if (several && group !== s.area) list += "<h2>" + esc(s.area.name) + "</h2>";
@@ -92,12 +94,12 @@
       list += '<button class="opt' + (n === at ? " sel" : "") + (several ? " in" : "") + '" data-stop="' + n + '"><span>' + esc(several ? s.name : s.area.name) + "</span><span>" + length(s.hours) + "</span></button>";
     });
     list += "</div>";
-    if (to) list += '<div id="time">Now ' + clock(data.hour) + ", arrival " + clock(data.hour + to.hours) + (data.hour + to.hours >= 24 ? " the next day" : "") + "</div>";
+    if (to) list += '<div id="time">' + row("Journey", length(to.hours)) + row("Now", clock(data.hour)) + row("Arrival", clock(data.hour + to.hours) + (data.hour + to.hours >= 24 ? ", next day" : "")) + "</div>";
     var seen = $("#stops") ? $("#stops").scrollTop : 0;
     $("#list").innerHTML = list;
-    var box = $("#stops"), row = $(".opt.sel");
+    var box = $("#stops"), chosen = $(".opt.sel");
     box.scrollTop = seen;
-    if (row) box.scrollTop = Math.max(Math.min(box.scrollTop, row.offsetTop), row.offsetTop + row.offsetHeight - box.clientHeight);
+    if (chosen) box.scrollTop = Math.max(Math.min(box.scrollTop, chosen.offsetTop), chosen.offsetTop + chosen.offsetHeight - box.clientHeight);
   }
 
   function go() { if (stops[at]) call("gameTravel", String(stops[at].id)); }
@@ -127,6 +129,7 @@
     var b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.act === "go") go();
+    else if (b.dataset.act === "next") { at = (at + 1) % stops.length; draw(); }
     else if (b.dataset.act === "close") call("gameClose");
     else if (b.dataset.stop) {
       if (+b.dataset.stop === at) go();

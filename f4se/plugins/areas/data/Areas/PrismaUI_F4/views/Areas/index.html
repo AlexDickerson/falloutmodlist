@@ -5,46 +5,74 @@
 <title>Travel map</title>
 <link rel="stylesheet" href="fonts.css">
 <style>
-:root{--g:18,255,21}
+/* The device, the panel and the list look like those of Field Inventory: panel.css there is the original.
+   1rem is a hundredth of the screen's width, up to 16:9. The device is 100 by 56.25. */
+:root{--g:18,255,21;--w:#f2f2ee;--dim:#a9aca6;--ink:#041004;--cell:rgba(52,55,53,.93);--line:.16rem;--hook:.75rem;--drop:.13rem .13rem 0 rgba(0,0,0,.85)}
+/* No gradients: PrismaUI sometimes draws one past the edge of its box. */
 *{box-sizing:border-box;min-width:0}
-/* 1em = 1% of the screen's width, up to 16:9. No gradients: PrismaUI sometimes draws one past the edge of its box. */
 html{font-size:1vw}
 @media(min-aspect-ratio:16/9){html{font-size:1.7778vh}}
 html,body{margin:0;height:100%;overflow:hidden}
-body{color:rgb(var(--g));font-family:Field,Arial,sans-serif;line-height:1.25;user-select:none;-webkit-user-select:none;background:rgb(1,6,2)}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left}
-main{display:flex;justify-content:center;gap:1.4rem;padding-top:2.2rem;height:50.4rem}
+body{color:var(--w);font-family:Field,monospace;letter-spacing:-.045em;line-height:1.25;text-shadow:.09rem .09rem 0 rgba(0,0,0,.9);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;letter-spacing:inherit;text-shadow:inherit;background:none;border:0;padding:0;text-align:left}
+#device{position:absolute;left:50%;top:0;width:100rem;height:56.25rem;margin-left:-50rem}
+#glass{position:absolute;left:2.7rem;right:2.7rem;top:2.4rem;bottom:3.6rem;background:#07100a}
+#frame{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#scan{position:absolute;left:3.1rem;right:3.1rem;top:2.9rem;bottom:4.6rem;background:url(scan.png) 0 0/1px 3px;pointer-events:none}
+.pages{position:absolute;z-index:1;left:0;right:0;top:.27rem;height:2.02rem;display:flex;justify-content:center;font-size:1.3rem;font-weight:700;text-transform:uppercase}
+.pages span{height:2.02rem;line-height:1.9rem;padding:0 1.1rem;background:rgb(var(--g));color:var(--ink);text-shadow:none}
+.hints{position:absolute;left:0;right:0;bottom:.72rem;display:flex;justify-content:center;gap:.5rem;font-size:1.2rem;font-weight:700;text-transform:uppercase;color:rgb(var(--g))}
+.hints button{position:relative;padding:.3rem 1rem;text-transform:uppercase;white-space:nowrap}
+.hints b{margin-right:.55rem;color:var(--dim)}
+.hints button::before,.hints button::after{content:"";position:absolute;top:0;bottom:0;width:.5rem;border:var(--line) solid rgb(var(--g))}
+.hints button::before{left:0;border-right:0}
+.hints button::after{right:0;border-left:0}
+
 /* map.jpg: the Army Map Service's sheet of Boston, 1948, public domain (README). The marks on it look like red pencil. */
-#map{position:relative;flex:none;width:62rem;height:48.21rem;background:#23211a url(map.jpg) 0 0/100% 100% no-repeat}
+#map{position:absolute;left:4.4rem;top:4rem;width:59.8rem;height:46.5rem;background:#23211a url(map.jpg) 0 0/100% 100% no-repeat}
 #map svg{width:100%;height:100%;display:block}
 .area{fill:rgba(160,24,16,.16);stroke:#a01810;stroke-width:.3}
 .area.to{fill:rgba(160,24,16,.4);stroke-width:.45}
-.name{position:absolute;padding:.05rem .45rem;font-size:1.15rem;font-weight:700;white-space:nowrap;color:#1e1a14;background:#ece2c6;border:.1rem solid #28221a}
+.name{position:absolute;padding:.05rem .45rem;font-size:1.1rem;font-weight:700;white-space:nowrap;color:#1e1a14;text-shadow:none;background:#ece2c6;border:.1rem solid #28221a}
 .name.to{color:#fff;background:#a01810}
 .stop{fill:#ece2c6;stroke:#a01810;stroke-width:.45}
 .stop.sel{fill:#a01810;stroke:#ece2c6}
 .way{fill:none;stroke:#a01810;stroke-width:.55;stroke-dasharray:1.5 .9}
 .me{fill:#14110c;stroke:#fff;stroke-width:.4}
-#list{width:29rem;height:48.2rem;display:flex;flex-direction:column}
-h1{margin:0 0 .9rem;font-size:1.9rem;text-transform:uppercase;border-bottom:.14rem solid rgb(var(--g));padding-bottom:.35rem}
-h2{margin:.9rem 0 .3rem;font-size:1.25rem;text-transform:uppercase;color:rgba(var(--g),.8)}
-#stops{position:relative;flex:0 1 auto;min-height:0;overflow:hidden}
-.opt{display:flex;justify-content:space-between;gap:1rem;width:100%;padding:.5rem .7rem;font-size:1.3rem;color:#fff}
+
+#list{position:absolute;left:66.2rem;right:4.6rem;top:3.1rem;height:47.4rem;display:flex;flex-direction:column;padding-top:.95rem}
+#list::before{content:"";position:absolute;left:0;right:0;top:.95rem;bottom:0;background:rgba(255,255,255,.028)}
+#list::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--hook);border:var(--line) solid rgb(var(--g));border-top:0;box-shadow:var(--drop);pointer-events:none}
+#list>h1{position:absolute;left:0;right:0;top:0;margin:0;display:flex;align-items:flex-start;gap:.55rem;font-size:1.65rem;line-height:1.9rem;height:1.9rem;white-space:nowrap;text-transform:uppercase;color:rgb(var(--g))}
+#list>h1::before,#list>h1::after{content:"";margin-top:.95rem;height:var(--hook);border-top:var(--line) solid rgb(var(--g))}
+#list>h1::before{flex:0 0 .9rem;border-left:var(--line) solid rgb(var(--g))}
+#list>h1::after{flex:1 0 .9rem;border-right:var(--line) solid rgb(var(--g))}
+#stops{position:relative;flex:1;min-height:0;overflow:hidden;margin-top:1.4rem;padding:0 1.1rem 0 2.4rem}
+h2{margin:.5rem 0 .2rem;font-size:1.05rem;text-transform:uppercase;color:rgb(var(--g))}
+.opt{position:relative;display:flex;justify-content:space-between;gap:1rem;width:100%;padding:.32rem .7rem;font-size:1.28rem}
 .opt.in{padding-left:1.7rem}
-.opt span+span{flex:none;color:rgb(var(--g))}
-.opt.sel,.opt.sel span+span{background:rgb(var(--g));color:#041004}
-#time{margin-top:auto;padding:.8rem 0;font-size:1.25rem;border-top:.1rem solid rgba(var(--g),.4)}
-.hints{display:flex;justify-content:center;gap:2.2rem;padding-top:.9rem;font-size:1.3rem;text-transform:uppercase}
-.hints button{text-transform:uppercase}
-.hints b{color:#bbb;margin-right:.45rem}
+.opt span+span{flex:none;color:#d2d4cf}
+.opt.sel,.opt.sel span+span{color:var(--ink);text-shadow:none;font-weight:700}
+.opt.sel>*{position:relative;z-index:1}
+.opt.sel::before{content:"";position:absolute;left:-.7rem;right:0;top:0;bottom:0;background:rgb(var(--g));-webkit-clip-path:polygon(0 50%,.8rem 0,100% 0,100% 100%,.8rem 100%);clip-path:polygon(0 50%,.8rem 0,100% 0,100% 100%,.8rem 100%)}
+.opt.sel::after{content:"";position:absolute;left:-1.45rem;top:0;bottom:0;width:1.15rem;background:rgb(var(--g));-webkit-clip-path:polygon(0 50%,75% 0,100% 0,25% 50%,100% 100%,75% 100%);clip-path:polygon(0 50%,75% 0,100% 0,25% 50%,100% 100%,75% 100%)}
+#time{position:relative;flex:none;margin:.8rem 1.1rem 1.1rem}
+.kv{display:flex;gap:.14rem;margin-top:.14rem;font-size:1.12rem;line-height:1.95rem}
+.kv span,.kv b{background:var(--cell);padding:0 .7rem}
+.kv span{flex:1}.kv b{flex:0 0 12.6rem;text-align:right;color:rgb(var(--g))}
+.kv:first-child>*{background:rgba(112,117,113,.93)}
 </style>
 </head>
 <body>
-<main>
+<div id="device">
+<div id="glass"></div>
+<div class="pages"><span>Travel</span></div>
 <div id="map"></div>
 <div id="list"></div>
-</main>
-<div class="hints"><span><b>[ &uarr; &darr; ]</b>Destination</span><button data-act="go"><b>[ E ]</b>Travel</button><button data-act="close"><b>[ ESC ]</b>Stay</button></div>
+<img id="frame" src="frame.png" alt="">
+<div id="scan"></div>
+<div class="hints"><button data-act="next"><b>&uarr; &darr;</b>Destination</button><button data-act="go"><b>E</b>Travel</button><button data-act="close"><b>Esc</b>Stay</button></div>
+</div>
 <script src="areas.js"></script>
 </body>
 </html>
