@@ -354,6 +354,11 @@ def test_a_hung_game_that_will_not_go_stops_nobody(world, pc):
     assert seen == [[]]
 
 
+def test_the_entry_that_shuts_out_old_versions_is_ignored(world):
+    world.slots.c |= {"slots": 0}
+    assert world.slots.claim("A", "x", 4)[1]["slots"] == [1, 2, 3, 4]
+
+
 def test_a_waiting_claim_can_be_withdrawn(world):
     world.slots.claim("A", "x")
 

@@ -105,7 +105,7 @@ A copy with its own list doesn't need Mod Organizer. `own_list.py` loads usvfs, 
 
 With `"without_manager": true` in `config.json`, copies without a list of their own start this way too, as if they had an empty list. That saves the 75 seconds after Mod Organizer closes. The full check of an install round still goes through Mod Organizer, because Alex plays through it.
 
-Claims are in `state.json`, next to the script or in the folder that `--state` names. `config.json` in that folder needs `manager` (ModOrganizer.exe), `loader` (f4se_loader.exe) and `logs` (the F4SE log folder). If `python` comes from the Microsoft Store it also needs `python`, the path of another Python's pythonw.exe. It can change the values at the top of `game.py`.
+Claims are in `state.json`, next to the script or in the folder that `--state` names. `config.json` in that folder needs `manager` (ModOrganizer.exe), `loader` (f4se_loader.exe) and `logs` (the F4SE log folder). If `python` comes from the Microsoft Store it also needs `python`, the path of another Python's pythonw.exe. It can change the values at the top of `game.py`. On Alex's PC it also has `"slots": 0`, which this version ignores: an older copy of the tool, from a clone that wasn't updated, then refuses every claim with "there are 0 slots". If you see that, pull main.
 
 Mod Organizer can't start anything from inside a Windows job that keeps its programs in, and some terminals and Pythons are in one. With `"outside_job": true` Windows' management service starts it instead, so any terminal works. Alex allowed that for this tool. Without it, the tool refuses to start where it notices such a job, but misses some (PowerShell with python.org's Python).
 
