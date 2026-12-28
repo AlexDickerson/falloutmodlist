@@ -23,11 +23,11 @@ Vendors, the Pip-Boy, other workbenches, weapons and other items keep their norm
 
 `Inventory3DManager` loads the selected item's model, then passes it to one function (Address Library 1006347) that places, lights and shows it. The plugin replaces the two calls to that function and swaps the model for a copy of the player's third-person body.
 
-`NiObject::Clone` already re-points a skinned mesh at the copied skeleton, flattened bone tree included. The plugin checks every mesh afterwards and re-points what was missed. If a mesh still depends on the player's own skeleton, it keeps the game's preview.
+The copy starts as the skeleton in the race's skeleton file. The face, hair and beard are copied mesh by mesh from the player and bound to the new skeleton by bone name.
 
-Physics, animation controllers, extra data such as cloth, and the face animation link are taken off the body while it is copied and put back at once, so the copy has none of them.
+The player's own body is only read. The game animates it on other threads while the copy is made. Up to 0.7.2 the plugin cloned the whole body and took parts off it for that moment, and the game crashed in two ways: a prop (the armor bench's hammer or sewing kit) appeared on a hand in the middle of the clone, or the face animation looked for data that was off.
 
-Everything but the skeleton and the face then comes off the copy. The plugin works out what each body slot holds, loads the models (bare skin and the item's attachments included), applies the paint and color, and binds the meshes to the copied skeleton by bone name. The pose comes from the race's skeleton file: every bone of the copy gets the place it has there, and then the arms are lowered.
+The plugin works out what each body slot holds, loads the models (bare skin and the item's attachments included), applies the paint and color, and binds the meshes to the skeleton by bone name. The pose is the one in the skeleton file, with the arms lowered.
 
 The container preview uses the game's forward lighting shader, which sorts meshes into kinds by their material flags and skips a kind it has no compiled shader for. Skin, faces, hair and glowing materials never showed up there. The plugin turns these into plain materials on shader properties of the copy's own, so they keep their textures but lose the skin or hair tint and the glow. If a kind still has no shader, it drops further options (anisotropy, reflections, palette color, vertex colors) until there is one. The log names every mesh with its kind before and after, and says whether the game has a shader for it.
 
