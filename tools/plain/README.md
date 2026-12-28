@@ -1,0 +1,15 @@
+# Test plain
+
+A small flat plain made from rules and a seed. Nobody places anything by hand.
+
+```
+python -I plain.py <Fallout4.esm> <site folder> [--seed 1]
+python -I ../sites/plugin.py <Fallout4.esm> <site folder> <out> --template <a terrain .BTR from the game>
+```
+
+In game: `coc IronManSite_Plain`.
+
+- Grass: the game grows it from the ground textures (`BASE`, `PATCHES` in plain.py). Nothing places it.
+- Shrubs, brambles, saplings, tufts, stones: seeded scatter with a minimum spacing and noise clumping (`PLANTS`).
+- Not yet checked in game. No navmesh, precombines or weather region. Grass has no distant version.
+- `<out>` and `<site folder>` hold game data and stay out of the repo.
