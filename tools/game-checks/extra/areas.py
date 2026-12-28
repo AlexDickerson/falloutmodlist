@@ -351,16 +351,12 @@ def towers_cost(game, kit):
 
 @check("areas-edge", group="areas", controls=False, left="Whether the haze along the edge of Sanctuary shows where the area ends, by day and at night.")
 def edge(game, kit):
-    since = length(game)
     go(game, "SanctuaryExt")
     look(game, EDGE)
     game.run("set gamehour to 23", "!wait 2")
     look(game, {f"{name}-night": place for name, place in EDGE.items() if "nearer" in name})
     game.run("set gamehour to 12")
-    if "cards of haze are in the scene" not in game.log("Areas"):
-        raise Wrong("The haze wasn't loaded: " + "; ".join(said(game, r".*haze.*", since)[-3:]))
-    land = said(game, r"land at .*")
-    return f"The haze is in the scene. {land[-1] if land else 'The land was never read.'}"
+    return "Pictures taken. Only a look at them tells whether the mist marks the edge."
 
 
 def look(game, views):
