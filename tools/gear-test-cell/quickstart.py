@@ -8,6 +8,13 @@ persistent reference, for example:
     --marker Killhouse.esp:812
 
 If that plugin is switched off, the game starts in the range instead.
+
+With --offset the player lands that far from the marker, facing the fourth number if there is one, and --spawn puts something there too,
+for example a car from B21_Vehicles.esp 200 units east of the landing spot, facing north:
+
+    --marker Fallout4.esm:1F22A --offset 100,-50,0,90 --spawn B21_Vehicles.esp:800@200,0,20,0
+
+Without --offset and --spawn the plugin is the same as before.
 """
 import argparse
 import os
@@ -26,7 +33,7 @@ MARKER_BASE = 0x34          # XMarkerHeading
 ADD, ASSIGN, EQ, LE, GT, RETURN, GET = 0x01, 0x0D, 0x0F, 0x11, 0x12, 0x1A, 0x1C
 
 
-def quick_script(source, marker):
+def quick_script(source, marker, offset=(0.0, 0.0, 0.0), spawns=()):
     lines = {}
     for number, text in enumerate(source.splitlines(), 1):
         if text.startswith(("Event ", "Function ")):
@@ -38,6 +45,9 @@ def quick_script(source, marker):
              "prologue": "MQ101QuestScript", "layer": "InputEnableLayer", "ready": "ObjectReference",
              "MQ101": "Quest", "other": "Quest", "player": "Actor", "count": "Int", "start": "ObjectReference",
              "here": "Cell", "there": "Cell", "::nonevar": "None"}
+    thing = Name("thing")
+    if spawns:
+        local["thing"] = "ObjectReference"
     flag, form, ref, number, stat, base, box, glob, alias, seat, effect = (
         Name(f"::temp{i}") for i in range(11))
     mq101, other, player, count, start, cell, target, prologue, layer, ready, none, me = (Name(n) for n in (
@@ -109,7 +119,11 @@ def quick_script(source, marker):
         (EQ, [flag, cell, target], None), (JMPT, [flag, "there"], None),
         log("in the wrong cell, moving again"),
         call(player, "MoveTo", start, 0.0, 0.0, 0.0, True), wait(0.1), call(player, "WaitFor3DLoad", to=flag),
-        "there", static("Game", "FadeOutGame", False, True, 0.0, 1.0, False),
+        "there",
+        *([call(player, "MoveTo", start, *offset[:3], True), wait(0.1), call(player, "WaitFor3DLoad", to=flag)]
+          if any(offset) else []),
+        *([call(player, "SetAngle", 0.0, 0.0, offset[3])] if len(offset) > 3 else []),
+        static("Game", "FadeOutGame", False, True, 0.0, 1.0, False),
         log("arrived"), wait(1.0),
 
         *load(own, MESSAGE, box), call(box, "Show", *[0.0] * 9, to=number),
@@ -142,6 +156,15 @@ def quick_script(source, marker):
         log("done, MQ102 at stage 10"), (JMP, ["end"], None),
         "failed", log("MQ102 did not reach stage 10"),
         "end",
+        *(step for i, (plugin, form_id, x, y, z, heading) in enumerate(spawns) for step in [
+            *load(plugin, form_id), (EQ, [flag, form, None], None), (JMPT, [flag, f"none{i}"], None),
+            call(player, "PlaceAtMe", form, 1, True, False, False, to=thing),
+            # from the marker, not from the player, who may already have walked off
+            call(thing, "MoveTo", start, offset[0] + x, offset[1] + y, offset[2] + z, False),
+            call(thing, "SetAngle", 0.0, 0.0, heading), log(f"placed {plugin} {form_id:X}"),
+            (JMP, [f"next{i}"], None),
+            f"none{i}", log(f"{plugin} {form_id:X} is not in this game"),
+            f"next{i}"]),
     ]
 
     def function(name, params, code, names):
@@ -155,6 +178,14 @@ def quick_script(source, marker):
             static("Debug", "TraceUser", "QuickStart", Name("asText"), 0, to=flag),
         ], {"::temp0": "Bool"}),
     ], NAME + ".psc", "ironman", "ironman")
+
+
+def spawn(text):
+    """PLUGIN:ID@x,y,z,heading"""
+    what, _, where = text.partition("@")
+    plugin, _, form_id = what.rpartition(":")
+    x, y, z, heading = (float(v) for v in where.split(","))
+    return plugin, int(form_id, 16), x, y, z, heading
 
 
 def one(plugin, kind, test):
@@ -171,7 +202,12 @@ def main():
     ap.add_argument("--skk", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--marker", default=f"{NAME}.esp:{MARKER:X}", metavar="PLUGIN:ID", help="where to start")
+    ap.add_argument("--offset", default="0,0,0", metavar="X,Y,Z[,HEADING]",
+                    help="how far from the marker to start, and which way to face")
+    ap.add_argument("--spawn", action="append", default=[], type=spawn, metavar="PLUGIN:ID@X,Y,Z,HEADING",
+                    help="put this beside the start, counted from the landing spot; can be given several times")
     a = ap.parse_args()
+    offset = tuple(float(v) for v in a.offset.split(","))
 
     base = esp.Plugin(os.path.join(a.data, "Fallout4.esm"), "Fallout4.esm")
     skk = esp.Plugin(a.skk, os.path.basename(a.skk))
@@ -217,7 +253,7 @@ def main():
         f.write(blob)
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), NAME + ".psc")
     with open(here, encoding="utf-8") as f:
-        raw = quick_script(f.read(), start)
+        raw = quick_script(f.read(), start, offset, a.spawn)
     with open(os.path.join(a.out, "Scripts", NAME + ".pex"), "wb") as f:
         f.write(raw)
     print(NAME + ".esp", len(blob), "bytes; masters:", ", ".join(masters))
