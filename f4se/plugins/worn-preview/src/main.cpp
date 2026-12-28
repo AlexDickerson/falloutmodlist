@@ -97,6 +97,12 @@ namespace
 		}
 	}
 
+	struct Limb
+	{
+		RE::NiAVObject*               parent;
+		RE::NiPointer<RE::NiAVObject> node;
+	};
+
 	// Takes parts off the body that a copy must not have, and puts them back when it goes out of scope.
 	class Stripped
 	{
@@ -111,14 +117,14 @@ namespace
 				if (IsType(a_object, "BSFaceGenNiNode")) {
 					Take(static_cast<RE::BSFaceGenNiNode&>(a_object).faceGenAnimationData);
 				}
-				// What the player holds for an animation, such as the armor bench's hammer. The game
-				// crashed copying that one.
-				auto* const       node = a_object.IsNode();
-				const char* const name = a_object.name.c_str();
-				if (node && name && std::string_view(name).starts_with("AnimObject")) {
+				// Hands and props stay out of the copy. The bench's animations hang props on them while the copy is
+				// being made, and the game crashes if one appears halfway.
+				if (auto* const node = a_object.IsNode()) {
 					for (std::uint16_t i = 0; i < node->children.end_index(); ++i) {
-						if (HasMesh(node->children[i].get())) {
-							Take(node->children[i]);
+						auto& child = node->children[i];
+						if (child && child->IsNode() && IsHandOrProp(child->name.c_str())) {
+							limbs.push_back({ node, child });
+							Take(child);
 						}
 					}
 				}
@@ -137,12 +143,14 @@ namespace
 
 		[[nodiscard]] std::size_t Count() const { return taken.size(); }
 
+		// The hands and props that are off, each with the node it hangs on.
+		[[nodiscard]] const std::vector<Limb>& Limbs() const { return limbs; }
+
 	private:
-		static bool HasMesh(RE::NiAVObject* a_object)
+		static bool IsHandOrProp(const char* a_name)
 		{
-			bool found = false;
-			Walk(a_object, [&](RE::NiAVObject& a_part) { found = found || a_part.IsGeometry(); });
-			return found;
+			const std::string_view name{ a_name ? a_name : "" };
+			return name == "LArm_Hand" || name == "RArm_Hand" || name.starts_with("AnimObject");
 		}
 
 		template <class T>
@@ -156,6 +164,7 @@ namespace
 		}
 
 		std::vector<std::pair<void**, void*>> taken;
+		std::vector<Limb>                     limbs;
 	};
 
 	struct Pair
@@ -383,11 +392,9 @@ namespace
 		return true;
 	}
 
-	// Gives the copy the pose the skeleton has in its own file, with the arms lowered, whatever the player is doing.
-	void StandStill(RE::NiAVObject& a_copy, RE::TESRace& a_race, std::size_t a_sex)
+	// The skeleton as it is in its file, which nothing animates, and the file's path.
+	std::pair<RE::NiPointer<RE::NiNode>, const char*> LoadSkeleton(RE::TESRace& a_race, std::size_t a_sex)
 	{
-		static const REL::Relocation<FindBone*> findBone{ REL::ID(1134414) };
-
 		const char* path = a_race.skeletonModel[a_sex].GetModel();
 		if (!path || !*path) {
 			path = a_race.skeletonModel[0].GetModel();
@@ -399,7 +406,62 @@ namespace
 		RE::NiPointer<RE::NiNode> skeleton;
 		const auto                error = path && *path ? RE::BSModelDB::Demand(path, std::addressof(skeleton), args) : RE::BSResource::ErrorCode::kNotExist;
 		if (error != RE::BSResource::ErrorCode::kNone || !skeleton) {
-			REX::WARN("could not load the skeleton {} (error {}), so the copy keeps the player's pose", path ? path : "", std::to_underlying(error));
+			REX::WARN("could not load the skeleton {} (error {})", path ? path : "", std::to_underlying(error));
+			return { nullptr, path };
+		}
+		return { std::move(skeleton), path };
+	}
+
+	// The bones of a_bone and below as new nodes, without meshes or anything else.
+	RE::NiPointer<RE::NiNode> NewBones(RE::NiAVObject& a_bone)
+	{
+		RE::NiPointer<RE::NiNode> bone(new RE::NiNode());
+		bone->name = a_bone.name;
+		bone->local = a_bone.local;
+		if (auto* const node = a_bone.IsNode()) {
+			for (std::uint16_t i = 0; i < node->children.end_index(); ++i) {
+				if (auto* const child = node->children[i].get(); child && child->IsNode()) {
+					bone->AttachChild(NewBones(*child).get(), true);
+				}
+			}
+		}
+		return bone;
+	}
+
+	// Gives the copy hands again, with the bones that the skeleton's file has. Gloves need them. Props that the file
+	// doesn't have stay off. The player's own fingers aren't read: a prop may be on its way to them.
+	bool GrowHands(const std::vector<Limb>& a_limbs, const std::vector<Pair>& a_pairs, RE::NiAVObject& a_skeleton)
+	{
+		for (const auto& [parent, limb] : a_limbs) {
+			const auto      to = std::ranges::find(a_pairs, parent, &Pair::from);
+			auto* const     place = to != a_pairs.end() ? to->to->IsNode() : nullptr;
+			RE::NiAVObject* bones = nullptr;
+			Walk(std::addressof(a_skeleton), [&](RE::NiAVObject& a_object) {
+				if (!bones && a_object.IsNode() && a_object.name == limb->name) {
+					bones = std::addressof(a_object);
+				}
+			});
+			if (!place || !bones) {
+				REX::INFO("{} isn't in the skeleton's file", limb->name.c_str());
+				if (std::string_view{ limb->name.c_str() }.starts_with("AnimObject")) {
+					continue;
+				}
+				return false;
+			}
+			const auto hand = NewBones(*bones);
+			hand->local = limb->local;
+			place->AttachChild(hand.get(), true);
+		}
+		return true;
+	}
+
+	// Gives the copy the pose the skeleton has in its own file, with the arms lowered, whatever the player is doing.
+	void StandStill(RE::NiAVObject& a_copy, RE::TESRace& a_race, std::size_t a_sex)
+	{
+		static const REL::Relocation<FindBone*> findBone{ REL::ID(1134414) };
+
+		const auto [skeleton, path] = LoadSkeleton(a_race, a_sex);
+		if (!skeleton) {
 			return;
 		}
 		std::unordered_map<std::string, RE::NiTransform> rest;
@@ -1003,12 +1065,23 @@ namespace
 			return nullptr;
 		}
 
+		auto* const npc = player->GetNPC();
+		auto* const race = npc ? npc->formRace : nullptr;
+		const auto  sex = npc && npc->GetSex() == RE::SEX::kFemale ? 1u : 0u;
+		const auto  skeleton = race ? LoadSkeleton(*race, sex).first : nullptr;
+		if (!skeleton) {
+			REX::WARN("without the skeleton's file the copy would have no hands");
+			return nullptr;
+		}
+
 		REX::INFO("copying {} ({})", body->name.c_str(), body->GetRTTI() ? body->GetRTTI()->GetName() : "?");
 		RE::NiPointer<RE::NiAVObject> copy;
 		std::vector<Pair>             pairs;
+		std::vector<Limb>             limbs;
 		{
 			const Stripped stripped(body);
-			REX::INFO("took {} parts off", stripped.Count());
+			limbs = stripped.Limbs();
+			REX::INFO("took {} parts off, {} of them hands and props", stripped.Count(), limbs.size());
 			auto* const object = body->Clone();
 			copy.reset(static_cast<RE::NiAVObject*>(object));
 			// Compared while the parts are still off, so that the two have the same shape.
@@ -1019,6 +1092,10 @@ namespace
 		}
 		if (!copy) {
 			REX::ERROR("the game made no copy");
+			return nullptr;
+		}
+		if (!GrowHands(limbs, pairs, *skeleton)) {
+			REX::ERROR("the copy has no hands");
 			return nullptr;
 		}
 		REX::INFO("copied");
@@ -1049,8 +1126,8 @@ namespace
 		copy->local.rotate.MakeIdentity();
 		UpdateAll(*copy);
 		REX::INFO("{} parts, {} of them hidden", pairs.size(), hidden);
-		if (auto* const npc = player->GetNPC(); !a_ownPose && npc && npc->formRace) {
-			StandStill(*copy, *npc->formRace, npc->GetSex() == RE::SEX::kFemale ? 1 : 0);
+		if (!a_ownPose) {
+			StandStill(*copy, *race, sex);
 		}
 		if (!Dress(*copy, a_item)) {
 			return nullptr;
