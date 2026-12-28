@@ -76,6 +76,8 @@ for form, (flags, f, path) in found.items():
     right = all(abs(math.remainder(a - math.radians(float(w)), 2 * math.pi)) < 0.001 for a, w in zip(values[3:], line[4:7]))
     if len(line) == 9:
         right = right and flags == TOWER and abs(struct.unpack("<f", f["XSCL"])[0] - float(line[7])) < 0.001 and struct.unpack_from("<I", f["XESP"])[0] == PARENT and f["XESP"][4] == 0
+    elif len(line) == 8:
+        right = right and flags == 0x400 and abs(struct.unpack("<f", f["XSCL"])[0] - float(line[7])) < 0.001
     else:
         right = right and flags == 0x10400
     if not right or form >> 24 != 1 or not 0x800 <= form & 0xFFFFFF <= 0xFFF or path[-1] != (0x18AA2, 8):

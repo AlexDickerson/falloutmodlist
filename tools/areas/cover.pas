@@ -1,9 +1,11 @@
 {
-  Builds AreasCover.esp from lexington-cover.txt (made by cover.py) and beacon-hill-cover.txt, which lie next to this script.
+  Builds AreasCover.esp from lexington-cover.txt (made by cover.py), beacon-hill-cover.txt and sanctuary-mist.txt (made by mist.py),
+  which lie next to this script.
   Each line becomes one placed piece in the persistent cell of the Commonwealth, so no other cell changes and
   precombined meshes and navmeshes stay valid. "Is Full LOD" keeps the pieces drawn beyond the loaded cells.
   A line with a scale and a group is a tower. The game's distant models of whole buildings are markers, which are never drawn
   themselves, so each gets a copy that isn't one. Towers hang on one enable parent, record 800, which the plugin switches.
+  A line with a scale and no group is mist. It is a moving effect, so it is drawn only near the player.
   Load only Fallout4.esm. Any surprise stops the build, and no plugin is written.
 }
 unit AreasCover;
@@ -53,7 +55,7 @@ var
   stream: TFileStream;
   game, source, cell, world, base, piece, parent: IInterface;
   i, count: integer;
-  tower: boolean;
+  tower, mist: boolean;
 begin
   Result := 1;
   report := TStringList.Create;
@@ -66,6 +68,8 @@ begin
     try
       layout.LoadFromFile(ScriptsPath + 'lexington-cover.txt');
       more.LoadFromFile(ScriptsPath + 'beacon-hill-cover.txt');
+      layout.AddStrings(more);
+      more.LoadFromFile(ScriptsPath + 'sanctuary-mist.txt');
       layout.AddStrings(more);
       game := FileByIndex(0);
       if not SameText(GetFileName(game), 'Fallout4.esm') then Stop('Fallout4.esm is not the first plugin');
@@ -103,9 +107,12 @@ begin
         if Trim(layout[i]) = '' then Continue;
         part.DelimitedText := Trim(layout[i]);
         tower := part.Count = 9;
-        if (part.Count <> 7) and not tower then Stop('line ' + IntToStr(i + 1) + ' has ' + IntToStr(part.Count) + ' parts');
+        mist := part.Count = 8;
+        if (part.Count <> 7) and not (tower or mist) then Stop('line ' + IntToStr(i + 1) + ' has ' + IntToStr(part.Count) + ' parts');
         base := RecordByFormID(game, StrToInt('$' + part[0]), False);
-        if Signature(base) <> 'STAT' then Stop(part[0] + ' is no static');
+        if mist then begin
+          if Signature(base) <> 'MSTT' then Stop(part[0] + ' is no movable static');
+        end else if Signature(base) <> 'STAT' then Stop(part[0] + ' is no static');
         if tower then base := Drawable(base, made);
         piece := Add(cell, 'REFR', True);
         if not Assigned(piece) then Stop('no piece added for line ' + IntToStr(i + 1));
@@ -115,6 +122,10 @@ begin
           SetElementNativeValues(piece, 'Record Header\Record Flags', Persistent or FullLOD or Disabled);
           Add(piece, 'XESP', True);
           SetElementEditValues(piece, 'XESP\Reference', IntToHex(GetLoadOrderFormID(parent), 8));
+          Add(piece, 'XSCL', True);
+          SetElementEditValues(piece, 'XSCL', part[7]);
+        end else if mist then begin
+          SetElementNativeValues(piece, 'Record Header\Record Flags', Persistent);
           Add(piece, 'XSCL', True);
           SetElementEditValues(piece, 'XSCL', part[7]);
         end else
