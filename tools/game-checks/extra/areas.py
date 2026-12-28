@@ -463,11 +463,8 @@ def retreat(game, kit):
     """In an interior with enemies: kill two, search one, flee. Both are back, the searched one can't be searched again. Then
     kill them all and flee: nobody is back."""
     def inside():
-        since = length(game)
         game.run(f"coc {FIGHT_CELL}", "!wait 12")
-        if not said(game, "", since) and game.state()["cell"] is None:
-            raise CantTell(f"no way into {FIGHT_CELL}")
-        return {a["id"]: a for a in game.actors() if a["hostile"]}
+        return {a["id"]: a for a in game.actors() if a["loaded"]}
 
     def flee():
         since = length(game)
