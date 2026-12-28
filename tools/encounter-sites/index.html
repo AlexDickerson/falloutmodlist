@@ -112,9 +112,16 @@ const sx = x => (x - view.x) * view.s + map.clientWidth / 2;
 const sy = y => map.clientHeight / 2 - (y - view.y) * view.s;
 const wx = p => (p - map.clientWidth / 2) / view.s + view.x;
 const wy = p => (map.clientHeight / 2 - p) / view.s + view.y;
+const standingTree = o => o.category === "tree" && (o.max[2] - o.min[2]) > Math.max(o.max[0] - o.min[0], o.max[1] - o.min[1]) * .7;
+const ROUND = .75; // rocks and cliffs fill much less than their bounding box
 function footprint(o) {
   const a = -(o.rz || 0), s = o.scale || 1, c = Math.cos(a), n = Math.sin(a);
-  const [x0, y0] = o.min, [x1, y1] = o.max;
+  let [x0, y0] = o.min, [x1, y1] = o.max;
+  if (o.category === "rock") {
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, hx = (x1 - x0) / 2 * ROUND, hy = (y1 - y0) / 2 * ROUND;
+    return Array.from({length:12}, (_, i) => [mx + hx * Math.cos(i * Math.PI / 6), my + hy * Math.sin(i * Math.PI / 6)])
+      .map(([x,y]) => [o.x + (x*c - y*n)*s, o.y + (x*n + y*c)*s]);
+  }
   return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y]) => [o.x + (x*c - y*n)*s, o.y + (x*n + y*c)*s]);
 }
 function poly(pts, close) {
@@ -154,8 +161,8 @@ function draw() {
   for (const b of base) ctx.drawImage(b.c, sx(b.x), sy(b.y + b.h), b.w * view.s, b.h * view.s);
   for (const o of objects) {
     ctx.fillStyle = CAT[o.category] || CAT.other;
-    ctx.globalAlpha = o === hover ? 1 : o.category === "tree" ? .7 : .85;
-    if (o.category === "tree") { ctx.beginPath(); ctx.arc(sx(o.x), sy(o.y), Math.max(1.5, 90 * view.s), 0, 7); ctx.fill(); continue; }
+    ctx.globalAlpha = o === hover ? 1 : o.category === "tree" ? .7 : o.category === "rock" ? .55 : .85;
+    if (standingTree(o)) { ctx.beginPath(); ctx.arc(sx(o.x), sy(o.y), Math.max(1.5, 90 * view.s), 0, 7); ctx.fill(); continue; }
     poly(footprint(o), true); ctx.fill();
     if (o === hover) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke(); }
   }
@@ -276,7 +283,7 @@ function near(px, py) {
 function objectAt(x, y) {
   for (let i = objects.length - 1; i >= 0; i--) {
     const p = footprint(objects[i]); let inside = false;
-    for (let a = 0, b = 3; a < 4; b = a++) if ((p[a][1] > y) !== (p[b][1] > y) && x < (p[b][0]-p[a][0]) * (y-p[a][1]) / (p[b][1]-p[a][1]) + p[a][0]) inside = !inside;
+    for (let a = 0, b = p.length - 1; a < p.length; b = a++) if ((p[a][1] > y) !== (p[b][1] > y) && x < (p[b][0]-p[a][0]) * (y-p[a][1]) / (p[b][1]-p[a][1]) + p[a][0]) inside = !inside;
     if (inside) return objects[i];
   }
   return null;
@@ -343,17 +350,24 @@ function make3d() {
       uv.setXY(i, c / (g.cols - 1), r / (g.rows - 1));
     }
     geo.computeVertexNormals();
+    const inner = grids.slice(gi + 1), ix = geo.index.array, kept = [];
+    for (let t = 0; t < ix.length; t += 3) {
+      const covered = inner.some(n => [0,1,2].every(k => { const v = ix[t + k], x = p.getX(v), y = p.getY(v);
+        return x >= n.x0 && x <= n.x0 + (n.cols - 1) * n.step && y >= n.y0 && y <= n.y0 + (n.rows - 1) * n.step; }));
+      if (!covered) kept.push(ix[t], ix[t + 1], ix[t + 2]);
+    }
+    geo.setIndex(kept);
     const tex = new THREE.CanvasTexture(base[gi].c);
     scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({map:tex, polygonOffset:true, polygonOffsetFactor:-gi, polygonOffsetUnits:-gi})));
   });
-  const box = new THREE.BoxGeometry(1, 1, 1), mats = {};
+  const box = new THREE.BoxGeometry(1, 1, 1), dome = new THREE.SphereGeometry(.5, 10, 7), mats = {};
   const mat = c => mats[c] || (mats[c] = new THREE.MeshLambertMaterial({color:c}));
   for (const o of objects) {
     const s = o.scale || 1, dim = [0, 1, 2].map(i => Math.max(8, (o.max[i] - o.min[i]) * s));
     const mid = [0, 1, 2].map(i => (o.max[i] + o.min[i]) / 2 * s);
     const a = -(o.rz || 0), c = Math.cos(a), n = Math.sin(a);
-    const m = new THREE.Mesh(box, mat(CAT[o.category] || CAT.other));
-    m.scale.set(...(o.category === "tree" ? [60, 60, dim[2]] : dim)); m.rotation.set(-(o.rx || 0), -(o.ry || 0), a, "ZYX");
+    const m = new THREE.Mesh(o.category === "rock" ? dome : box, mat(CAT[o.category] || CAT.other));
+    m.scale.set(...(standingTree(o) ? [50, 50, dim[2]] : o.category === "rock" ? [dim[0] * ROUND, dim[1] * ROUND, dim[2]] : dim)); m.rotation.set(-(o.rx || 0), -(o.ry || 0), a, "ZYX");
     m.position.set(o.x + mid[0]*c - mid[1]*n, o.y + mid[0]*n + mid[1]*c, o.z + mid[2]);
     scene.add(m);
   }

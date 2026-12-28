@@ -36,13 +36,18 @@ removed = set(plan.get("remove", []))
 shown, skipped = [], 0
 for r in objects["refs"] + plan.get("refs", []):
     b = bases.get(r["base"])
-    if r["id"] in removed or (b and b["category"] == "marker"):
+    if r["id"] in removed or (b and (b["category"] == "marker" or b.get("model", "").lower().startswith("sky\\"))):
         continue
     if not b or not b.get("bounds"):
         skipped += 1
         continue
     x0, y0, z0, x1, y1, z1 = b["bounds"]
-    shown.append({"id": r["id"], "base": b["edid"], "category": b["category"],
+    name, category = b["edid"], b["category"]
+    if category == "other" and name.startswith("Tree"):
+        category = "tree"
+    elif category == "other" and name.startswith("RockCluster"):
+        category = "rock"
+    shown.append({"id": r["id"], "base": name, "category": category,
                   "x": round(r["pos"][0]), "y": round(r["pos"][1]), "z": round(r["pos"][2]),
                   "rx": round(r["rot"][0], 3), "ry": round(r["rot"][1], 3), "rz": round(r["rot"][2], 3),
                   "scale": r.get("scale", 1), "min": [x0, y0, z0], "max": [x1, y1, z1]})
