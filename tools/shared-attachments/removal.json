@@ -12,6 +12,7 @@
   "cwmakeshiftscoutrifle.esp",
   "cwmp5.esp",
   "d50ae.esp",
+  "dakbar.esp",
   "dakhomemadevityaz.esp",
   "daklolife.esp",
   "dakpoliceshotgun.esp",
@@ -720,6 +721,30 @@
    "form": "000A52",
    "gun": "West-Tek Pyrolator",
    "mod": "AssetsTumbajumba"
+  },
+  {
+   "plugin": "dakbar.esp",
+   "form": "000F9D",
+   "gun": "Browning M1918 BAR",
+   "mod": "dakbar.esp"
+  },
+  {
+   "plugin": "dakbar.esp",
+   "form": "00006B",
+   "gun": "Bootlegger",
+   "mod": "dakbar.esp"
+  },
+  {
+   "plugin": "dakbar.esp",
+   "form": "00006C",
+   "gun": "Green Meanie",
+   "mod": "dakbar.esp"
+  },
+  {
+   "plugin": "dakbar.esp",
+   "form": "00006D",
+   "gun": "Greased Lightning",
+   "mod": "dakbar.esp"
   }
  ],
  "kept_guns": [
@@ -1913,7 +1938,5 @@
   "mwr_m4a1_tr.esp"
  ],
  "held_old_870s": [],
- "held_old_bar": [
-  "dakbar.esp"
- ]
+ "held_old_bar": []
 }
