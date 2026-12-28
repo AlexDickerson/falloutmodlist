@@ -1,0 +1,16 @@
+# Encounter sites
+
+Cuts a round piece of the Commonwealth into a worldspace of its own, makes up the country around it, and builds
+the plugin with its distant terrain. File layout: `/mnt/project-files/encounter-sites/FORMAT.md`.
+
+```
+python -I cut.py <Fallout4.esm> <site> --name "Mayoral Shelter" --center -101204 -15323 [--radius 7000]
+python -I generate.py <Fallout4.esm> <site> [--seed 1]
+python -I plugin.py <Fallout4.esm> <site> <out> --template <a terrain .BTR from Fallout4 - Meshes.ba2>
+```
+
+`<out>` is laid out like a mod's Data folder. In game: `coc IronManSite_MayoralShelter`.
+
+- The plugin also points the site's interior exits at the new world, so it is for testing only.
+- Game data: `<site>` and `<out>` never go into the public repo.
+- Not made yet: navmesh (nobody can path outdoors), precombines, map, weather region.
