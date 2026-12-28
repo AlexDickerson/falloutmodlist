@@ -9,6 +9,7 @@
 
 #include <fstream>
 #include <map>
+#include <mutex>
 #include <set>
 
 namespace
@@ -235,28 +236,14 @@ namespace
 	// the parts that don't belong to the fitted barrel this way. PrismaUI would show them.
 	bool Invisible(const std::vector<std::uint8_t>& a_material)
 	{
-		static std::map<std::string, std::uint8_t> strongest;  // by texture
-		const auto                                 limit = Parts::CutOut(a_material);
+		const auto limit = Parts::CutOut(a_material);
 		if (!limit) {
 			return false;
 		}
 		Parts::Reader in{ a_material, a_material[4] < 10 ? Palette::NAMES : Palette::NAMES - 4 };
 		in.take(a_material[4] >= 6 ? 1 : 0);
 		const auto texture = in.text();
-		if (!in.ok || texture.empty()) {
-			return false;
-		}
-		const auto [found, added] = strongest.try_emplace(texture, std::uint8_t{ 255 });
-		if (added) {
-			if (const auto picture = ReadPicture(GamePath("textures\\", texture), 256)) {
-				found->second = 0;
-				for (std::size_t i = 3; i < picture->pixels.size(); i += 4) {
-					found->second = std::max(found->second, picture->pixels[i]);
-				}
-			}
-			REX::INFO("cut-out texture {}: strongest spot {}, limit {}", texture, found->second, limit);
-		}
-		return found->second * 4 < limit;  // well below, because the picture is a smaller copy that evens out small spots
+		return in.ok && !texture.empty() && Models::SeeThrough(texture, limit);
 	}
 }
 
@@ -304,6 +291,33 @@ namespace Models
 		std::ranges::replace(a_path, '/', '\\');
 		const auto start = std::ranges::search(a_path, a_folder, [](char a_left, char a_right) { return std::tolower(static_cast<unsigned char>(a_left)) == a_right; });
 		return start.empty() ? std::format("{}{}", a_folder, a_path) : std::string{ start.begin(), a_path.end() };
+	}
+
+	bool SeeThrough(const std::string& a_texture, std::uint8_t a_limit)
+	{
+		static std::mutex                          lock;
+		static std::map<std::string, std::uint8_t> strongest;  // by path
+		const auto                                 path = GamePath("textures\\", a_texture);
+		std::optional<std::uint8_t>                most;
+		{
+			const std::scoped_lock guard{ lock };
+			if (const auto found = strongest.find(path); found != strongest.end()) {
+				most = found->second;
+			}
+		}
+		if (!most) {
+			most = std::uint8_t{ 255 };
+			if (const auto picture = ReadPicture(path, 256)) {
+				most = std::uint8_t{ 0 };
+				for (std::size_t i = 3; i < picture->pixels.size(); i += 4) {
+					most = std::max(*most, picture->pixels[i]);
+				}
+			}
+			REX::INFO("cut-out texture {}: strongest spot {}, limit {}", path, *most, a_limit);
+			const std::scoped_lock guard{ lock };
+			strongest.insert_or_assign(path, *most);
+		}
+		return *most * 4 < a_limit;  // well below, because the picture is a smaller copy that evens out small spots
 	}
 
 	std::string Prepare(std::string_view a_text)

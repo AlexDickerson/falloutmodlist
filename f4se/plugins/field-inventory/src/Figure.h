@@ -15,6 +15,9 @@ namespace Figure
 		const RE::ExtraDataList*    extra{ nullptr };  // holds its mods. Only power armor needs it
 	};
 
+	// Once, when the game has loaded its data: the parts and paints that a suit's attachments choose.
+	void Load(RE::TESDataHandler& a_data);
+
 	// Armor on the player's body and head, with their own outfit under single pieces. Hold the inventory's lock.
 	std::string Person(RE::PlayerCharacter& a_player, const Piece& a_piece);
 

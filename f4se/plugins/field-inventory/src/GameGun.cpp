@@ -1,14 +1,14 @@
 #include "GameGun.h"
 
+#include "GameModel.h"
 #include "PartMap.h"
-
-#include <DirectXPackedVector.h>
 
 #include <atomic>
 #include <charconv>
 #include <chrono>
 #include <map>
 #include <mutex>
+#include <set>
 
 // The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
 #define NOGDI
@@ -22,30 +22,18 @@ namespace GameGun
 	namespace
 	{
 		using Clock = std::chrono::steady_clock;
-		using Vertex = RE::BSGraphics::Vertex;
+		using GameModel::Box, GameModel::Measure, GameModel::Points, GameModel::Solid, GameModel::STRETCH;
 
 		constexpr const char* INI_FILE{ ".\\Data\\F4SE\\Plugins\\FieldInventory.ini" };
 		constexpr const char* RENDERER{ "WorkbenchItem3D" };
 		constexpr float       ALONG{ 0.9f };    // how much of the box a gun may fill, as in models.js
 		constexpr float       ACROSS{ 0.86f };
+		constexpr float       STANDING{ 0.94f };  // the same for a person's height
+		constexpr float       AWAY{ 200 };        // how far from the camera a person stands, about as far as the guns
+		constexpr std::string_view COPY{ "IronManWornPreview " };  // how Worn Preview names its copy of the player
 		constexpr int         FRAMES{ 120 };    // to average the frame rate over
-		// The game shows its picture this much wider than it drew it, about the middle of the screen. Measured on
-		// pictures of two guns at 3840x2160; the height is right.
-		constexpr float       STRETCH{ 1.048f };
-		constexpr int         MAP_WIDTH{ 480 }; // cells across the box, to tell which part is under the mouse
-
-		struct Box
-		{
-			RE::NiPoint3 low{ 1e30f, 1e30f, 1e30f };
-			RE::NiPoint3 high{ -1e30f, -1e30f, -1e30f };
-
-			void Add(const RE::NiPoint3& a_point)
-			{
-				low = { (std::min)(low.x, a_point.x), (std::min)(low.y, a_point.y), (std::min)(low.z, a_point.z) };
-				high = { (std::max)(high.x, a_point.x), (std::max)(high.y, a_point.y), (std::max)(high.z, a_point.z) };
-			}
-			bool Empty() const { return low.x > high.x; }
-		};
+		constexpr float       WAIT{ 3000 };     // ms to go on showing the last gun while the game loads the next
+		constexpr int         MAP_WIDTH{ 960 }; // cells across the box, to tell which part is under the mouse
 
 		// How the page's box shows a gun. Parts being tried keep it as long as they fit in.
 		struct Fit
@@ -67,6 +55,9 @@ namespace GameGun
 		int                      effect{ -1 };
 		bool                     background{ true };
 		bool                     muzzleLeft{ false };
+		bool                     worn{ false };   // the armor bench
+		bool                     able{ true };    // the game has the right model to show
+		bool                     wish{ false };   // the game's picture is wanted
 		std::array<float, 4>     hole{};      // left, top, width and height, in parts of the screen
 		float                    distance{ 0 };  // where the game had put the model
 		std::optional<Fit>       fit;
@@ -76,6 +67,9 @@ namespace GameGun
 		std::optional<RE::Interface3D::PostEffect> oldEffect;
 		std::optional<Clock::time_point> asked;
 		std::string              askedFor;
+		RE::NiPointer<RE::NiAVObject>                       shown;  // the last model drawn, and what lit it
+		std::vector<RE::Interface3D::Renderer::LightParams> lights;
+		std::optional<Clock::time_point>                    gone;   // since when the game has had none
 
 		std::atomic<bool> watching{ false };
 		std::atomic<bool> mapping{ false };  // the gun has a new place, so the page needs a new map of its parts
@@ -89,106 +83,6 @@ namespace GameGun
 		float Since(Clock::time_point a_time) { return std::chrono::duration<float, std::milli>(Clock::now() - a_time).count(); }
 
 		RE::Interface3D::Renderer* Renderer() { return RE::Interface3D::Renderer::GetByName(RENDERER); }
-
-		// The corners of a sphere's box, for shapes whose points can't be read.
-		void AddSphere(Box& a_box, const RE::NiTransform& a_to, const RE::NiBound& a_bound)
-		{
-			for (int corner = 0; corner < 8; ++corner) {
-				const auto side = [&](int a_bit) { return corner & a_bit ? a_bound.fRadius : -a_bound.fRadius; };
-				a_box.Add(a_to * (a_bound.center + RE::NiPoint3{ side(1), side(2), side(4) }));
-			}
-		}
-
-		// The points of a shape as its model file has them. Empty if they can't be read.
-		std::vector<RE::NiPoint3> Points(RE::BSTriShape& a_shape)
-		{
-			std::vector<RE::NiPoint3> out;
-			auto* const buffers = static_cast<RE::BSGraphics::TriShape*>(a_shape.rendererData);
-			const auto* data = buffers && buffers->vertexBuffer ? static_cast<const std::uint8_t*>(buffers->vertexBuffer->data) : nullptr;
-			if (!data || a_shape.skinInstance || a_shape.type == std::to_underlying(RE::BSGeometry::Type::kDynamicTriShape)) {
-				return out;
-			}
-			const auto& bound = a_shape.modelBound;
-			auto        desc = buffers->vertexDesc;
-			const auto  stride = desc.GetSize();
-			const bool  full = desc.HasFlag(Vertex::VF_FULLPREC);
-			if (stride < (full ? 12u : 6u)) {
-				return out;
-			}
-			out.reserve(a_shape.numVertices);
-			for (std::uint32_t i = 0; i < a_shape.numVertices; ++i) {
-				RE::NiPoint3 point;
-				if (full) {
-					std::memcpy(&point, data + i * stride, sizeof(point));
-				} else {
-					std::array<std::uint16_t, 3> half;
-					std::memcpy(half.data(), data + i * stride, sizeof(half));
-					point = { DirectX::PackedVector::XMConvertHalfToFloat(half[0]), DirectX::PackedVector::XMConvertHalfToFloat(half[1]), DirectX::PackedVector::XMConvertHalfToFloat(half[2]) };
-				}
-				const auto from = point - bound.center;
-				// Not true either for what isn't a number.
-				if (!(std::sqrt(from.x * from.x + from.y * from.y + from.z * from.z) <= bound.fRadius * 1.1f + 0.1f)) {
-					return {};
-				}
-				out.push_back(point);
-			}
-			return out;
-		}
-
-		void AddShape(Box& a_box, const RE::NiTransform& a_to, RE::BSTriShape& a_shape)
-		{
-			const auto points = Points(a_shape);
-			for (const auto& point : points) {
-				a_box.Add(a_to * point);
-			}
-			if (points.empty()) {
-				AddSphere(a_box, a_to, a_shape.modelBound);
-			}
-		}
-
-		// Not laser beams and glows.
-		bool Solid(const RE::BSTriShape& a_shape)
-		{
-			const auto* const shader = a_shape.properties[1].get();
-			return a_shape.numVertices > 0 && a_shape.modelBound.fRadius > 0 && !(shader && std::string_view{ shader->GetRTTI()->name }.starts_with("BSEffect"));
-		}
-
-		// What shows of a_object and below, as seen from a_root.
-		void Measure(Box& a_box, const RE::NiTransform& a_root, RE::NiAVObject& a_object)
-		{
-			if (a_object.GetAppCulled()) {
-				return;
-			}
-			if (auto* const shape = a_object.IsTriShape()) {
-				if (Solid(*shape)) {
-					AddShape(a_box, a_root * shape->world, *shape);
-				}
-			} else if (auto* const node = a_object.IsNode()) {
-				for (const auto& child : node->GetChildren()) {
-					if (child) {
-						Measure(a_box, a_root, *child);
-					}
-				}
-			}
-		}
-
-		// Turns the longest side across the picture and the thinnest away from it, as Parts::Framed does.
-		RE::NiMatrix3 Flat(const Box& a_box)
-		{
-			const auto        size = a_box.high - a_box.low;
-			const std::array  e{ size.x, size.y, size.z };
-			const std::size_t longest = e[0] >= e[1] && e[0] >= e[2] ? 0 : (e[1] >= e[2] ? 1 : 2);
-			std::size_t       thinnest = e[0] <= e[1] && e[0] <= e[2] ? 0 : (e[1] <= e[2] ? 1 : 2);
-			if (thinnest == longest) {
-				thinnest = (longest + 1) % 3;
-			}
-			const float   way = muzzleLeft ? -1.0f : 1.0f;
-			RE::NiMatrix3 turn = RE::NiMatrix3::ZERO;
-			turn.entry[longest].x = way / STRETCH;  // so that it isn't drawn too long
-			turn.entry[thinnest].y = ((thinnest + 3 - longest) % 3 == 1 ? 1.0f : -1.0f) * way;  // never mirrored
-			turn.entry[3 - longest - thinnest].z = 1.0f;
-			return turn;
-		}
 
 		// How much of the camera's view the hole is, at a distance of 1.
 		struct Window
@@ -215,21 +109,47 @@ namespace GameGun
 			return true;
 		}
 
+		// The part of the body that has to fit, if this is Worn Preview's copy of the player. The name says it.
+		std::optional<Box> Person(const RE::NiAVObject& a_model)
+		{
+			std::string_view name{ a_model.name.c_str() };
+			if (!worn || !name.starts_with(COPY)) {
+				return std::nullopt;
+			}
+			name.remove_prefix(COPY.size());
+			float      bottom = 0, top = 0;
+			const auto end = name.data() + name.size();
+			const auto first = std::from_chars(name.data(), end, bottom);
+			if (first.ec != std::errc{} || first.ptr == end || std::from_chars(first.ptr + 1, end, top).ec != std::errc{} || top <= bottom) {
+				return std::nullopt;
+			}
+			const float aside = (std::min)((top - bottom) / 2, 34.0f);  // the hands, or the ears
+			Box         box;
+			box.low = { -aside, -12, bottom };
+			box.high = { aside, 12, top };
+			return box;
+		}
+
 		// Puts the model into the hole. With the lock held.
 		void Place(RE::NiAVObject& a_model)
 		{
 			const auto started = Clock::now();
 			auto* const renderer = Renderer();
 			const auto* const camera = renderer ? (renderer->useLongRangeCamera ? renderer->nativeAspectLongRange : renderer->nativeAspect).get() : nullptr;
-			if (!camera || hole[2] <= 0 || hole[3] <= 0 || distance <= 0) {
+			if (!camera || hole[2] <= 0 || hole[3] <= 0 || (distance <= 0 && !Person(a_model))) {
 				return;
 			}
 			const auto window = Seen(camera->viewFrustum);
 			RE::NiUpdateData data;
 			a_model.local = RE::NiTransform{ RE::NiMatrix3::IDENTITY, RE::NiPoint3{}, 1.0f };
 			a_model.Update(data);
-			Box box;
-			Measure(box, a_model.world.Invert(), a_model);
+			Box        box;
+			const auto person = Person(a_model);
+			if (person) {
+				box = *person;
+			} else {
+				Measure(box, a_model.world.Invert(), a_model);
+			}
 			if (box.Empty() || !(window.width > 0) || !(window.height > 0)) {
 				REX::WARN("game gun: nothing to measure, so it isn't shown right");
 				placed.reset(&a_model);  // don't try again every frame
@@ -238,14 +158,26 @@ namespace GameGun
 			}
 			const bool kept = fit && Fits(*fit, box, window);
 			if (!kept) {
-				Fit next;
-				next.turn = Flat(box);
+				Fit         next;
+				const float away = person ? AWAY : distance;
+				if (person) {
+					// A body looks along y, away from the camera, so half a turn around the upright axis.
+					next.turn = RE::NiMatrix3::ZERO;
+					next.turn.entry[0].x = -1;
+					next.turn.entry[1].y = -1;
+					next.turn.entry[2].z = 1;
+				} else {
+					next.turn = GameModel::Flat(box, muzzleLeft);
+				}
+				for (auto& column : next.turn.entry) {
+					column.x /= STRETCH;  // so that it isn't drawn too long
+				}
 				next.middle = (box.low + box.high) * 0.5f;
-				next.away = distance;
+				next.away = away;
 				const auto  turned = next.turn * (box.high - box.low);
 				const float along = std::abs(turned.x) / 2, deep = std::abs(turned.y) / 2, across = std::abs(turned.z) / 2;
-				const auto  largest = [&](float a_room, float a_half) { return a_room * distance / (2 * a_half + a_room * deep); };  // for the side nearest to the camera
-				next.scale = (std::min)(largest(window.width * ALONG, along), largest(window.height * ACROSS, across));
+				const auto  largest = [&](float a_room, float a_half) { return a_room * away / (2 * a_half + a_room * deep); };  // for the side nearest to the camera
+				next.scale = (std::min)(largest(window.width * ALONG, along), largest(window.height * (person ? STANDING : ACROSS), across));
 				fit = next;
 			}
 			// The camera stands at the origin and looks along y.
@@ -254,10 +186,42 @@ namespace GameGun
 			a_model.local = wanted;
 			a_model.Update(data);
 			placed.reset(&a_model);
-			mapping = true;
+			mapping = !worn;
 			REX::INFO("game gun: {} x {} x {}, scale {:.3f}, distance {:.1f}, {}, view {:.3f} {:.3f} {:.3f} {:.3f} near {} far {}, {:.2f} ms",
 				box.high.x - box.low.x, box.high.y - box.low.y, box.high.z - box.low.z, fit->scale, fit->away, kept ? "kept its place" : "new place",
 				camera->viewFrustum.left, camera->viewFrustum.right, camera->viewFrustum.top, camera->viewFrustum.bottom, camera->viewFrustum.near, camera->viewFrustum.far, Since(started));
+		}
+
+		void Dress(bool a_on);
+		void Tell(bool a_on);
+
+		// At the armor bench only Worn Preview's copy will do: the game's own model is the armor as it lies on the
+		// ground. For anything else PrismaUI's picture shows. With the lock held.
+		void Judge(const RE::NiAVObject& a_model)
+		{
+			const bool fine = !worn || Person(a_model);
+			if (fine == std::exchange(able, fine)) {
+				return;
+			}
+			REX::INFO("game gun: {}", fine ? "the armor is on the player's copy" : "no copy of the player, so PrismaUI draws the armor");
+			if (on == (able && wish)) {
+				return;
+			}
+			on = able && wish;
+			fit.reset();
+			placed.reset();
+			Dress(on);
+			F4SE::GetTaskInterface()->AddTask([] {
+				bool show = false;
+				{
+					const std::scoped_lock guard{ lock };
+					if (!open) {
+						return;
+					}
+					show = on;
+				}
+				Tell(show);
+			});
 		}
 
 		// The game puts a model it has just loaded in its place, right before it shows it.
@@ -279,6 +243,7 @@ namespace GameGun
 				REX::INFO("game gun: the game had the model {:.0f} ms after \"{}\"", Since(*asked), askedFor);
 				asked.reset();
 			}
+			Judge(*a_loaded->model);
 			if (on) {
 				Place(*a_loaded->model);
 			}
@@ -300,8 +265,9 @@ namespace GameGun
 					renderer->clearRenderTarget, renderer->postAA);
 				if (background && !oldColor) {
 					oldColor = renderer->clearColor;
-					// #glass in panel.css. The game takes light, not screen values, and shows 0.72 of it (measured on a picture).
-					renderer->Offscreen_SetBackgroundColor({ 0.0027f, 0.0076f, 0.0037f, 1.0f });
+					// Near #glass in panel.css. The place's color grading changes it (one value came out as 17 21 20 and as
+					// 19 23 22), so it can't match everywhere: trial.js fades the picture's edge into the page.
+					renderer->Offscreen_SetBackgroundColor({ 0.0f, 0.005f, 0.0f, 1.0f });
 				}
 				if (effect >= 0 && !oldEffect) {
 					oldEffect = renderer->postfx.get();
@@ -325,8 +291,10 @@ namespace GameGun
 			PartMap&                                    map;
 			const RE::NiFrustum&                        view;
 			const std::map<RE::NiAVObject*, std::uint8_t>& slots;
+			const std::set<const RE::BSTriShape*>&      hidden;
 			int                                         shapes{ 0 };
 			int                                         unread{ 0 };
+			int                                         unseen{ 0 };
 
 			PartMap::Point Seen(const RE::NiPoint3& a_point) const
 			{
@@ -359,6 +327,10 @@ namespace GameGun
 			void Add(RE::BSTriShape& a_shape, std::uint8_t a_part)
 			{
 				++shapes;
+				if (hidden.contains(&a_shape)) {
+					++unseen;
+					return;
+				}
 				const auto        points = Points(a_shape);
 				const auto* const buffers = static_cast<RE::BSGraphics::TriShape*>(a_shape.rendererData);
 				const auto* const indices = buffers && buffers->indexBuffer ? static_cast<const std::uint16_t*>(buffers->indexBuffer->data) : nullptr;
@@ -389,13 +361,23 @@ namespace GameGun
 			if (!mapping || !menu || menu->queueItemHighlight || !menu->GetCurrent3DLoaded()) {
 				return;
 			}
+			RE::NiPointer<RE::NiAVObject> model;
+			{
+				const std::scoped_lock guard{ lock };
+				model = placed;
+			}
+			// Without our lock: this may wait for the graphics card, and the game may be drawing and waiting for the lock.
+			std::set<const RE::BSTriShape*> hidden;
+			if (model) {
+				GameModel::SeeThrough(hidden, *model);
+			}
 			std::string json;
 			{
 				const std::scoped_lock guard{ lock };
 				const auto             started = Clock::now();
 				auto* const            renderer = open && on ? Renderer() : nullptr;
 				const auto* const      camera = renderer ? (renderer->useLongRangeCamera ? renderer->nativeAspectLongRange : renderer->nativeAspect).get() : nullptr;
-				if (!camera || !placed || hole[2] <= 0 || hole[3] <= 0) {
+				if (!camera || !placed || placed != model || hole[2] <= 0 || hole[3] <= 0) {
 					return;
 				}
 				mapping = false;
@@ -413,10 +395,14 @@ namespace GameGun
 				// The box's shape in pixels, from the camera's.
 				const auto height = static_cast<int>(MAP_WIDTH * hole[3] * (view.top - view.bottom) / (hole[2] * (view.right - view.left)));
 				PartMap    map{ MAP_WIDTH, std::clamp(height, 1, MAP_WIDTH * 2) };
-				Mapper     mapper{ map, view, slots };
+				Mapper     mapper{ map, view, slots, hidden };
 				mapper.Add(*placed, PartMap::NOTHING);
-				json = std::format("{{\"w\":{},\"h\":{},\"points\":[{}],\"runs\":[{}]}}", map.width, map.height, points, map.Runs());
-				REX::INFO("game gun: map of {} slots, {} shapes, {} of them unread, {} bytes, {:.1f} ms", slots.size(), mapper.shapes, mapper.unread, json.size(), Since(started));
+				std::string outlines;
+				for (std::size_t number = 1; number <= slots.size(); ++number) {
+					outlines += std::format("{}\"{}\"", outlines.empty() ? "" : ",", map.Outline(static_cast<std::uint8_t>(number)));
+				}
+				json = std::format("{{\"w\":{},\"h\":{},\"points\":[{}],\"outlines\":[{}],\"runs\":[{}]}}", map.width, map.height, points, outlines, map.Runs());
+				REX::INFO("game gun: map of {} slots, {} shapes, {} of them unread, {} see-through, {} bytes, {:.1f} ms", slots.size(), mapper.shapes, mapper.unread, mapper.unseen, json.size(), Since(started));
 			}
 			if (prisma && prisma->IsValid(view)) {
 				prisma->InteropCall(view, "showGunMap", json.c_str());
@@ -441,12 +427,58 @@ namespace GameGun
 			}
 		}
 
+		// With another part on, the game takes the model and its lights away before it has the new one, and in between it
+		// draws nothing: the world showed through the hole. So the last model stays for those frames. True if it does.
+		bool Bridge(RE::Interface3D::Renderer& a_renderer)
+		{
+			const std::scoped_lock guard{ lock };
+			if (!open || !on) {
+				return false;
+			}
+			auto& now = a_renderer.offscreenLights;
+			if (a_renderer.offscreenElement) {
+				if (gone) {
+					REX::INFO("game gun: showed the last model for {:.0f} ms", Since(*gone));
+					gone.reset();
+				}
+				if (shown != a_renderer.offscreenElement || lights.size() != now.size()) {
+					shown = a_renderer.offscreenElement;
+					lights.assign(now.begin(), now.end());
+				}
+				return false;
+			}
+			if (!shown) {
+				return false;
+			}
+			if (!gone) {
+				gone = Clock::now();
+			}
+			if (Since(*gone) > WAIT) {
+				return false;
+			}
+			if (now.empty()) {
+				for (const auto& light : lights) {
+					now.push_back(light);
+				}
+			}
+			a_renderer.offscreenElement = shown;
+			a_renderer.needsLightSetupOffscreen = true;
+			return true;
+		}
+
 		void OnDraw(RE::Interface3D::Renderer* a_renderer)
 		{
-			if (watching && std::string_view{ a_renderer->name.c_str() } == RENDERER) {
-				Keep(*a_renderer);
+			if (!watching || std::string_view{ a_renderer->name.c_str() } != RENDERER) {
+				draw(a_renderer);
+				return;
 			}
+			Keep(*a_renderer);
+			const bool lent = Bridge(*a_renderer);
 			draw(a_renderer);
+			if (lent) {
+				a_renderer->Offscreen_Clear3D();
+				a_renderer->Offscreen_ClearLights();
+			}
 		}
 
 		void Tell(bool a_on)
@@ -488,11 +520,11 @@ namespace GameGun
 					}
 					return;
 				}
-				if (text != "switch") {
+				if (text != "switch" || !able) {
 					return;
 				}
-				on = !on;
-				show = on;
+				wish = !on;
+				show = on = wish;
 				fit.reset();
 				placed.reset();
 				Dress(on);
@@ -526,7 +558,7 @@ namespace GameGun
 		REL::GetTrampoline().write_call<5>(call, OnPlace);
 		draw = reinterpret_cast<Draw*>(REL::GetTrampoline().write_call<5>(drawCall, OnDraw));
 		installed = true;
-		REX::INFO("game gun: the trial is on");
+		REX::INFO("game gun: on");
 	}
 
 	void Bind(PRISMA_UI_API::IVPrismaUI11& a_prisma, std::uint64_t a_view)
@@ -538,7 +570,7 @@ namespace GameGun
 		}
 	}
 
-	void Open()
+	void Open(bool a_worn)
 	{
 		if (!installed) {
 			return;
@@ -552,7 +584,10 @@ namespace GameGun
 			background = REX::W32::GetPrivateProfileIntA("Trial", "bBackground", 1, INI_FILE) != 0;
 			muzzleLeft = REX::W32::GetPrivateProfileIntA("Trial", "bMuzzleLeft", 0, INI_FILE) != 0;
 			open = true;
-			on = show = setting == 2;
+			worn = a_worn;
+			able = !a_worn || GetModuleHandleW(L"WornPreview.dll");
+			wish = setting == 2;
+			on = show = able && wish;
 			fit.reset();
 			placed.reset();
 			hole = {};
@@ -575,6 +610,9 @@ namespace GameGun
 			fit.reset();
 			placed.reset();
 			asked.reset();
+			shown.reset();
+			lights.clear();
+			gone.reset();
 		}
 	}
 

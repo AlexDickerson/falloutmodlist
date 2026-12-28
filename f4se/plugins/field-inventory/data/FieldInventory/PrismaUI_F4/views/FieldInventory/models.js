@@ -18,9 +18,11 @@ window.Models = (function () {
     if (window.GameGun) window.GameGun.cut();
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
-      if (el.dataset.model === "gun" && window.GameGun && window.GameGun.on()) return;  // the game draws it
+      if ((el.dataset.model === "gun" || el.classList.contains("suitart")) && window.GameGun && window.GameGun.on()) return;  // the game draws it
       if (!el.getClientRects().length) return;  // on a page that isn't shown
-      var i = host.item(el.dataset.model), key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + (i.built ? ">built" : ">standing") : i.also ? ">" + (i.swaps || "") + ">also:" + i.also.join("|") : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
+      var i = host.item(el.dataset.model);
+      if (i && host.list && window.GameItems && window.GameItems.takes(el, i, host.list())) return;  // the game draws it
+      var key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + (i.built ? ">built" : ">standing") : i.also ? ">" + (i.swaps || "") + ">also:" + i.also.join("|") : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
       if (!key) return;
       if (!sources[key]) {
         if (!window.gameModels) sources[key] = { files: i.models, dim: false };
@@ -67,6 +69,7 @@ window.Models = (function () {
     Object.keys(shown).forEach(function (id) {
       if (!places[id]) { preview.hide({ id: id }); delete shown[id]; delete waiting[id]; }
     });
+    if (window.GameItems) window.GameItems.drawn();
     keepDrawing();
     if (host.placed) host.placed();
   }
@@ -168,6 +171,7 @@ window.Models = (function () {
 
   // Takes one picture away at once, before the next draw.
   function drop(id) {
+    if (window.GameItems) window.GameItems.drop(id);
     if (!shown[id]) return;
     window.__prismaUI_modelPreview.hide({ id: id });
     delete shown[id]; delete waiting[id];
@@ -183,6 +187,7 @@ window.Models = (function () {
   };
 
   function hideModels() {
+    if (window.GameItems) window.GameItems.hide();
     if (window.__prismaUI_modelPreview) window.__prismaUI_modelPreview.hide({});
     shown = {}; waiting = {}; atLeast = 0;
     // The DLL doesn't answer once the screen is closed, so ask again next time.

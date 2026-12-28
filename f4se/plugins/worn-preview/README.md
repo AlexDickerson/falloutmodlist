@@ -4,7 +4,9 @@ Development only for now. In the container screen, selecting any armor or clothi
 
 The copy has your face and skin, stands still like a mannequin whatever your character is doing, and wears only the selected item. Pieces that leave the body uncovered, such as a chest plate, go over the clothes you wear. Hats, helmets and masks show on the head alone. Your weapons, Pip-Boy and other gear are left out. Nothing is equipped and your character isn't touched.
 
-Vendors, the Pip-Boy, workbenches, weapons and other items keep their normal previews.
+The armor workbench shows the copy too, if Field Inventory is installed. Its page gives the copy its place there (`src/GameGun.cpp` in that plugin).
+
+Vendors, the Pip-Boy, other workbenches, weapons and other items keep their normal previews.
 
 ## What to look for
 

@@ -12,6 +12,9 @@ namespace Models
 	// The path of a file as the game looks it up. Records leave the first folder out, and most model files don't.
 	std::string GamePath(std::string_view a_folder, std::string a_path);
 
+	// True if a cut-out texture leaves nothing that a_limit lets through. Any thread.
+	bool SeeThrough(const std::string& a_texture, std::uint8_t a_limit);
+
 	// The page asks how to show an item, by its model files and, after a ">", its material swap records. A second ">" with
 	// "standing" after it asks for a person or a creature: posed by its bones, and facing the camera. "built" is for a robot,
 	// whose first file is its skeleton and the others its parts, which are put together too. The answer has

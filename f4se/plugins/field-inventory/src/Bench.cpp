@@ -28,6 +28,7 @@ namespace Bench
 		constexpr const char* INI_FILE{ ".\\Data\\F4SE\\Plugins\\FieldInventory.ini" };
 		constexpr const char* PAGE{ "FieldInventory/bench.html" };
 		constexpr int         MAX_TRIES{ 600 };
+		constexpr int GUN_TRIES{ 5 };  // for each choice of a gun
 		constexpr int         CLOSE_WAIT{ 600 };  // frames to wait at the most before leaving
 		constexpr int         CLOSE_QUIET{ 10 };  // frames it has to have been loaded
 		constexpr int         REPORT_AFTER{ 180 };
@@ -121,6 +122,9 @@ namespace Bench
 		// The weapon menu moves a slot elsewhere in its list when it is chosen. The page keeps this order.
 		std::vector<std::string> slotOrder;
 		std::string              wantedSlot;  // the one the page shows the parts of
+		int                      wantedGun{ -1 };  // the one the page shows, by its number in the menu's list
+		std::uint32_t            gunsThen{ 0 };    // how long that list was
+		int                      gunTries{ 0 };    // how often it may still be chosen again
 		std::set<std::pair<RE::TESFormID, RE::TESFormID>> misfits;  // weapon mods that don't go together, the lower ID first
 
 		Scaleform::Ptr<RE::ExamineMenu> Menu()
@@ -794,6 +798,7 @@ namespace Bench
 			surveyed.clear();
 			slotOrder.clear();
 			wantedSlot.clear();
+			wantedGun = -1;
 			if (!std::exchange(open, false)) {
 				return;
 			}
@@ -827,6 +832,7 @@ namespace Bench
 			}
 			REX::INFO("bench: build {}", Text(mod, "text"));
 			previewing = false;
+			wantedGun = -1;  // building changes the list, and the menu stays at the gun by itself
 			Call(a_menu, "ConfirmBuild");
 		}
 
@@ -863,11 +869,39 @@ namespace Bench
 		void ToGun(RE::ExamineMenu& a_menu, int a_index)
 		{
 			if (Select(a_menu, "InventoryListObject", a_index)) {
+				if (wantedGun != a_index) {
+					wantedGun = a_index;
+					gunTries = GUN_TRIES;
+				}
+				gunsThen = Member(Member(a_menu.menuObj, "InventoryListObject"), "entryList").GetArraySize();
 				Call(a_menu, "SwitchBaseItem");
 				Select(a_menu, "ModSlotListObject", 0);
 				FillMods(a_menu);
 				listing = true;
 			}
+		}
+
+		// About 0.1 s after opening, the menu chooses an item by itself, often another one than ours (seen in the logs).
+		// Then the page would show one gun while the picture, the parts and building go by the other. A list of another
+		// length has other numbers, as after building, so then nothing is known.
+		bool GunMoved(const RE::ExamineMenu& a_menu)
+		{
+			const auto list = Member(a_menu.menuObj, "InventoryListObject");
+			const auto entries = Member(list, "entryList");
+			return wantedGun >= 0 && entries.IsArray() && entries.GetArraySize() == gunsThen && Selected(list) != wantedGun;
+		}
+
+		void KeepGun()
+		{
+			const auto menu = Menu();
+			if (!open || !menu || menu->queueItemHighlight || gunTries <= 0 || !GunMoved(*menu)) {
+				return;
+			}
+			REX::INFO("bench: the menu went to item {} by itself, chose {} once more", Selected(Member(menu->menuObj, "InventoryListObject")), wantedGun);
+			--gunTries;
+			previewing = false;
+			ToGun(*menu, wantedGun);
+			Send();
 		}
 
 		// The game lists the slots of what was chosen only once its model has loaded, so until then the page has none
@@ -1007,7 +1041,13 @@ namespace Bench
 			if (what == "gun" || what == "slot" || what == "revert") {
 				previewing = false;
 			}
-			KeepSlot(*menu);  // the parts and building go by the menu's choice
+			// The parts and building go by the menu's choice. For another gun than the page shows, that would be wrong.
+			if (what != "gun" && GunMoved(*menu)) {
+				REX::WARN("bench: {} left out, the menu is at another item", text);
+				gunTries = GUN_TRIES;
+				return;
+			}
+			KeepSlot(*menu);
 			if (what == "gun") {
 				wantedSlot.clear();
 				ToGun(*menu, index);
@@ -1107,8 +1147,8 @@ namespace Bench
 			prisma->SuppressVanillaMenu(current.load(), true);
 			open = true;
 			REX::INFO("bench: opened for {} after {} frames", name, waited);
-			if (station == Station::kWeapon) {
-				GameGun::Open();
+			if (station == Station::kWeapon || station == Station::kArmor) {
+				GameGun::Open(station == Station::kArmor);
 			}
 			if (station == Station::kRecipes) {
 				ToFirstKind(*menu);
@@ -1180,6 +1220,9 @@ namespace Bench
 		}
 		if (open && station == Station::kWeapon) {
 			F4SE::GetTaskInterface()->AddTask(WatchSlot);
+		}
+		if (open && wantedGun >= 0 && gunTries > 0) {
+			F4SE::GetTaskInterface()->AddTask(KeepGun);
 		}
 	}
 
