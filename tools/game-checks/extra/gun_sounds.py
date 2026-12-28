@@ -18,7 +18,8 @@ from parts_and_reloads import fit, only_one     # noqa: E402
 del CHECKS[before:]     # that file's own checks aren't wanted here
 
 GUN = "MW1Mike4.esp", "000001"      # M4A1 from Modern Warfare, whose muzzles cover every device
-MUZZLES = {"bare": "000031", "compensator": "0000AD", "brake": "0000AB", "suppressor": "0000AA"}
+# The brake's gun didn't fire in two runs, as the third gun tried. Last now, to tell the brake from the position.
+MUZZLES = {"bare": "000031", "compensator": "0000AD", "suppressor": "0000AA", "brake": "0000AB"}
 STANDARD_BARREL, SHORT_BARREL = "00000A", "000072"
 MADE = re.compile(r"made \S*?(shot\d+)\.wav: (\S+), barrel ([\d.]+) of the usual, (\w+), (\w+), in (\d+) ms")
 FIRED = re.compile(r"fired \S*?(shot\d+)\.wav, (.+)")
@@ -47,8 +48,14 @@ def made(game):
 
 @check("sound-devices", fault=replaced("form", lambda form: lambda plugin, number: form(plugin, MUZZLES["bare"] if number in MUZZLES.values() else number)))
 def devices(game, kit):
-    for part in MUZZLES.values():
-        shoot(game, STANDARD_BARREL, part)
+    stuck = []
+    for name, part in MUZZLES.items():      # every one is tried, so one run shows which of them don't fire
+        try:
+            shoot(game, STANDARD_BARREL, part)
+        except CantTell as error:
+            stuck.append(f"{name}: {error}")
+    if stuck:
+        raise CantTell("; ".join(stuck))
     shots = made(game)
     fired = {name for name, _ in FIRED.findall(game.log("GunSounds"))}
     if missing := set(MUZZLES) - {s[3] for s in shots if s[0] in fired}:
