@@ -9,8 +9,8 @@
     },
     {
       "type": "switcher",
-      "text": "HUD comes from what you wear",
-      "help": "On: with nothing on your head there is only the dot, and goggles, headsets and night vision add their parts. Off: everything always shows.",
+      "text": "Basic HUD only",
+      "help": "On: only the basic HUD shows. Off: everything always shows.",
       "id": "bByGear:Gear",
       "valueOptions": {
         "sourceType": "ModSettingBool"
