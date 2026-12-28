@@ -5,10 +5,12 @@
 
 #include <cstdio>
 
+void CrankQueueTests();
 void StuckReloadTests();
 
 int main()
 {
+	CrankQueueTests();
 	StuckReloadTests();
 	using Pouch = Tracker::Pouch;
 	using Change = Tracker::Change;

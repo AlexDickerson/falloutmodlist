@@ -1,4 +1,5 @@
 #include "AutoReload.h"
+#include "CrankQueue.h"
 #include "Icons.h"
 #include "SlowReload.h"
 #include "StuckReload.h"
@@ -116,6 +117,7 @@ namespace
 	std::atomic_bool reloadChecked{ false };
 	StuckReload      stuckReload;  // under the mutex
 	StuckReload      stuckDraw;    // the same, for a press that should draw the gun; under the mutex
+	CrankQueue       crankQueue;   // main thread only, as are the key and the player's update
 
 	// Thrown weapons sit in another equip index.
 	const RE::BGSEquipIndex& GunIndex()
@@ -138,6 +140,17 @@ namespace
 			}
 		}
 		return std::nullopt;
+	}
+
+	// A crank gun such as the laser musket. The reload key cranks it by rules of its own, so it is left to the game.
+	bool Cranked(const RE::BGSObjectInstance& a_gun)
+	{
+		if (!a_gun.object || !a_gun.object->IsWeapon()) {
+			return false;
+		}
+		const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_gun.instanceData.get());
+		const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP*>(a_gun.object)->weaponData;
+		return data.flags.any(RE::WEAPON_FLAGS::kChargingReload);
 	}
 
 	// Nothing for melee weapons, and for fusion cores and other ammo that keeps its charge in the item.
@@ -431,6 +444,23 @@ namespace
 		}
 	}
 
+	// What a crank gun can hold with the ammo carried.
+	std::uint32_t CrankLimit(RE::PlayerCharacter& a_player, const RE::BGSObjectInstance& a_gun)
+	{
+		const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_gun.instanceData.get());
+		const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP*>(a_gun.object)->weaponData;
+		const auto  ammo = a_player.GetCurrentAmmo(GunIndex());
+		return ammo ? std::min<std::uint32_t>(data.ammoCapacity, a_player.GetInventoryObjectCount(ammo)) : data.ammoCapacity;
+	}
+
+	void WatchCranks(RE::PlayerCharacter& a_player, float a_seconds)
+	{
+		const auto gun = EquippedGun(a_player);
+		const bool cranked = gun && Cranked(*gun);
+		crankQueue.Update(cranked ? std::optional{ gun->object->GetFormID() } : std::nullopt,
+			cranked ? a_player.GetCurrentAmmoCount(GunIndex()) : 0, a_player.gunState == RE::GUN_STATE::kReloading, a_seconds);
+	}
+
 	// Runs on the main thread each frame the game isn't paused.
 	struct PlayerUpdate
 	{
@@ -444,6 +474,7 @@ namespace
 			ContinueSlowReload(*a_player, a_delta);
 			ContinueStuckReload(*a_player, a_delta);
 			ContinueStuckDraw(*a_player, a_delta);
+			WatchCranks(*a_player, a_delta);
 			ReloadIfEmpty(*a_player, a_delta);  // before the lock, because a reload comes back through the hooks
 
 			const auto gun = DescribeEquipped(*a_player);
@@ -533,13 +564,26 @@ namespace
 				pressedDrawn = player && player->weaponState == RE::WEAPON_STATE::kDrawn;
 				pressedSheathed = player && player->weaponState == RE::WEAPON_STATE::kSheathed;
 			}
+			// The whole press is held back, so that the game never sees half of one.
+			if (const auto player = RE::PlayerCharacter::GetSingleton(); player && a_event && a_event->value != 0.0f && a_event->heldDownSecs == 0.0f) {
+				const auto gun = EquippedGun(*player);
+				heldBack = gun && Cranked(*gun) && player->weaponState == RE::WEAPON_STATE::kDrawn &&
+				           !crankQueue.Press(player->GetCurrentAmmoCount(GunIndex()), CrankLimit(*player, *gun), player->gunState == RE::GUN_STATE::kReloading);
+				if (heldBack) {
+					REX::INFO("reload key held back: the crank under way fills the gun");
+				}
+			}
+			if (heldBack) {
+				a_handler->actionTaken = false;
+				return;
+			}
 			const bool before = std::exchange(reloadAsked, true);
 			original(a_handler, a_event);
 			reloadAsked = before;
 			if (const auto player = RE::PlayerCharacter::GetSingleton(); player && a_event && a_event->value == 0.0f) {
 				REX::INFO("reload key let go after {:.2f} s: {} loaded, gun state {}, weapon state {}", a_event->heldDownSecs,
 					player->GetCurrentAmmoCount(GunIndex()), static_cast<std::uint32_t>(player->gunState), static_cast<std::uint32_t>(player->weaponState));
-				if (const auto gun = EquippedGun(*player); gun && pressedDrawn && !reloadChecked) {
+				if (const auto gun = EquippedGun(*player); gun && pressedDrawn && !reloadChecked && !Cranked(*gun)) {
 					const std::scoped_lock lock{ mutex };
 					if (settings.fixStuckReload) {
 						stuckReload.Dropped(gun->object->GetFormID());
@@ -558,6 +602,7 @@ namespace
 
 		static inline REL::Relocation<decltype(&Hook)> original;
 		static inline bool                             pressedDrawn{ false };
+		static inline bool                             heldBack{ false };
 		static inline bool                             pressedSheathed{ false };
 		static constexpr float                         SHORT_PRESS_SECONDS{ 0.3f };
 	};
@@ -632,38 +677,10 @@ namespace
 	{
 		constexpr REL::ID DO_ACTION{ 818081 };  // PlayerControls::DoAction
 
-		// Pulling the trigger clicks instead. The game asks again and again while the trigger is held.
+		// Pulling the trigger does nothing, without a sound.
 		struct EmptyTrigger
 		{
-			static bool Hook(RE::PlayerControls*, RE::BGSAction*, std::uint32_t)
-			{
-				using Clock = std::chrono::steady_clock;
-				static Clock::time_point last;
-				const auto               now = Clock::now();
-				if (now - std::exchange(last, now) > std::chrono::milliseconds(250)) {
-					Click();
-				}
-				return false;
-			}
-
-			static void Click()
-			{
-				constexpr RE::TESFormID DRY_FIRE_ID{ 0x01EA80 };  // WPNPistol10mmFireDry in Fallout4.esm
-
-				const auto player = RE::PlayerCharacter::GetSingleton();
-				const auto gun = player ? EquippedGun(*player) : std::nullopt;
-				if (!gun) {
-					return;
-				}
-				const auto instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(gun->instanceData.get());
-				auto       sound = (instance ? *instance : static_cast<const RE::TESObjectWEAP*>(gun->object)->weaponData).attackFailSound;
-				if (!sound) {
-					sound = RE::TESForm::GetFormByID<RE::BGSSoundDescriptorForm>(DRY_FIRE_ID);
-				}
-				if (sound) {
-					RE::BGSAudio::PlaySoundDescriptor(sound, 0, nullptr, nullptr);
-				}
-			}
+			static bool Hook(RE::PlayerControls*, RE::BGSAction*, std::uint32_t) { return false; }
 		};
 
 		struct EndOfVATS
@@ -918,7 +935,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 11;
+	a_info->version = 14;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

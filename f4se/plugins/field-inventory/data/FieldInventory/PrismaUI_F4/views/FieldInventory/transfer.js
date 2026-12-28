@@ -7,7 +7,7 @@
   // From the DLL: kind (container, steal, companion, workshop, pickpocket or vendor), title, items (each with its side,
   // "you" or "them", and "moved" while it is part of a trade), and the numbers under the lists.
   var data = { items: [] };
-  var open = false, side = "them", chosen = -1, tab = "All", sort = "type", turned = false;
+  var open = false, leaving = false, side = "them", chosen = -1, tab = "All", sort = "type", turned = false;
   var find = "", typing = false;  // the search
   var ask = null;                 // the question in the bar of keys
   var pause = 0, mouse = "";
@@ -196,7 +196,7 @@
         h += key("all", "R", (data.kind === "steal" ? "Steal all" : "Take all") + (tab === "All" ? "" : " " + tab.toLowerCase()));
         if (data.kind !== "steal") h += key("matching", "G", "Store matching");
       }
-      h += key("find", "F", "Search") + key("sort", "S", "Sort") + key("other", "Tab", "Other side") + key("close", "Esc", "Close");
+      h += key("find", "F", "Search") + key("sort", "S", "Sort") + key("other", "Q", "Other side") + key("close", "Tab", "Close");
     }
     $("#keys3").innerHTML = h;
   }
@@ -297,7 +297,7 @@
     data = JSON.parse(json);
     data.items.forEach(function (i, n) { i.row = n; });
     document.documentElement.style.setProperty("--g", data.color.join(","));
-    if (!was) { side = "them"; tab = "All"; sort = "type"; turned = false; find = ""; typing = false; old = null; }
+    if (!was) { leaving = false; side = "them"; tab = "All"; sort = "type"; turned = false; find = ""; typing = false; old = null; }
     ask = null;
     open = true;
     chosen = -1;
@@ -354,15 +354,17 @@
     var b = e.target.closest && e.target.closest("button");
     if (!b) return;
     var d = b.dataset;
+    // The second click of a double click: the first moved the item, and another one may be under the mouse now.
+    if (d.row && e.detail > 1) return;
     if (ask && !d.act) { ask = null; drawKeys(); }
     if (d.act) actions[d.act](e);
     else if (d.tab) setTab(d.tab);
     else if (d.sort) { turned = sort === d.sort && !turned; sort = d.sort; draw(); show(); }
     else if (d.row) {
-      var row = Number(d.row), again = e.detail === 2 && row === chosen;
-      chosen = row;
+      chosen = Number(d.row);
       side = selected().side;
-      if (again) actions.move(e); else draw();
+      draw();
+      actions.move(e);
     }
   });
   mine("mousedown", function () {});
@@ -376,6 +378,7 @@
   });
   mine("keydown", function (e) {
     var k = e.keyCode, act = "";
+    leaving = false;
     if (typing) {
       e.preventDefault();
       if (k === 27) { find = ""; typing = false; } else if (k === 13 || k === 9) typing = false;
@@ -401,9 +404,17 @@
       if (to) setTab(to);
       return;
     }
-    act = { 27: "close", 9: "other", 13: "move", 69: "move", 84: "equip", 82: "all", 71: "matching", 88: "clear", 73: "invest", 70: "find", 83: "sort" }[k];
+    // Tab closes when it is let go. Closing on the press would leave the release to the game, which opens things on it.
+    if (k === 9) { e.preventDefault(); leaving = true; return; }
+    act = { 27: "close", 81: "other", 13: "move", 69: "move", 84: "equip", 82: "all", 71: "matching", 88: "clear", 73: "invest", 70: "find", 83: "sort" }[k];
     if (!act) return;
     e.preventDefault();
     if (!e.repeat) actions[act](e);
+  });
+  mine("keyup", function (e) {
+    if (e.keyCode !== 9 || !leaving) return;
+    leaving = false;
+    e.preventDefault();
+    actions.close();
   });
 })();
