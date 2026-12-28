@@ -386,7 +386,15 @@ namespace GameGun
 				for (const auto& [object, keyword] : menu->slotObjects) {
 					if (object && keyword && slots.size() < 250) {
 						const auto number = static_cast<std::uint8_t>(slots.size() + 1);
-						if (slots.emplace(object, number).second) {
+						const auto [slot, added] = slots.emplace(object, number);
+						// Which node the game names for the slot, and what it hangs on: a slot whose node holds other parts
+						// glows with them.
+						std::string above;
+						for (const RE::NiAVObject* node = object->parent; node && node != placed->parent; node = node->parent) {
+							above += std::format(" < {}", node->name.c_str());
+						}
+						REX::INFO("game gun: slot {} {:08X} {}{}{}", slot->second, keyword->GetFormID(), object->name.c_str(), above, added ? "" : ", a node that the slot shares");
+						if (added) {
 							points += std::format("{}{}", points.empty() ? "" : ",", RE::detail::BGSKeywordGetIndexForTypedKeyword(const_cast<RE::BGSKeyword*>(keyword), RE::KeywordType::kAttachPoint));
 						}
 					}
