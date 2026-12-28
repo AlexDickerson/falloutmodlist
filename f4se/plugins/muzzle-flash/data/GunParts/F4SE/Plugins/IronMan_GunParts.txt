@@ -2476,7 +2476,7 @@ gun|dakmateba.esp|000014|Ammo44|11|16.1
 gun|dakmateba.esp|000036|Ammo44|11.3|16.1
 gun|dakmateba.esp|000037|Ammo44|21.7|16.1
 gun|dakpoliceshotgun.esp|000003|AmmoShotgunShell|43.9|49.05
-gun|dakpoliceshotgun.esp|000036|AmmoShotgunShell|43.9|49.05
+gun|dakpoliceshotgun.esp|000036|AmmoShotgunShell|58.5|49.05
 gun|dakpoliceshotgun.esp|000037|AmmoShotgunShell|43.9|49.05
 gun|dakprotoaa12.esp|0003FA|AmmoShotgunShell|55.2|49.05
 gun|dakprotoaa12.esp|0003FE|AmmoShotgunShell|46.6|49.05
@@ -3844,9 +3844,6 @@ barrel|dakpoliceshotgun.esp|000036|dakpoliceshotgun.esp|00001E|58.5
 barrel|dakpoliceshotgun.esp|000036|dakpoliceshotgun.esp|00001F|58.5
 barrel|dakpoliceshotgun.esp|000036|dakpoliceshotgun.esp|000020|43.9
 barrel|dakpoliceshotgun.esp|000036|dakpoliceshotgun.esp|000021|43.9
-barrel|dakpoliceshotgun.esp|000036|remington870.esp|000036|43.9
-barrel|dakpoliceshotgun.esp|000036|remington870.esp|000B94|43.9
-barrel|dakpoliceshotgun.esp|000036|remington870.esp|000B95|43.9
 barrel|dakpoliceshotgun.esp|000037|dakpoliceshotgun.esp|00001E|58.5
 barrel|dakpoliceshotgun.esp|000037|dakpoliceshotgun.esp|00001F|58.5
 barrel|dakpoliceshotgun.esp|000037|dakpoliceshotgun.esp|000020|43.9

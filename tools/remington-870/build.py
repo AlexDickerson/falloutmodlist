@@ -1,14 +1,12 @@
-"""Builds the three patch plugins that put Chrislor2882's Remington 870 (Nexus 71711) in place of the older 870s.
+"""Builds the patch plugin for Chrislor2882's Remington 870 (Nexus 71711), which replaces the older 870s.
 
     python -I build.py --mod <folder with Remington870.esp> --live <live-plugin snapshot> --out <folder>
 
-IronManRemington870.esp          damage on the ammo, one receiver, buckshot and slug only, no damage
-                                 slot, camos or color copies, names, spawn builds, no injection quest
-IronManRemington870Loadouts.esp  the lists of IronManLoadouts.esp that held an older 870, with this one
-IronManRemington870Uniques.esp   unique guns moved to the new gun (their records keep their form IDs)
+IronManRemington870.esp: damage on the ammo, one receiver, buckshot and slug only, no damage slot, camos or
+color copies, names, spawn builds, no injection quest. It needs none of the older 870 mods. The gun gets into
+loot through enemy-loadouts.
 
-All three are light and add no records of their own. The author's files are not changed.
-Build the second again after any change to IronManLoadouts.esp.
+It is light and adds no records of its own. The author's files are not changed.
 """
 import argparse
 import hashlib
@@ -25,10 +23,8 @@ for name in ("mod", "live", "out"):
 args = ap.parse_args()
 
 SOURCE = "Remington870.esp"
-F4 = 0x00000000
 NEW = 0x02000000  # Remington870.esp as third master, which is also its own index in its file
 GUN = NEW | 0x15
-OLD_GUNS = {("cwhuntingshotgun.esp", 0xF12), ("huntingshotgun.esp", 0xF99), ("dakpoliceshotgun.esp", 0x3)}
 
 RECEIVER_KEPT = 0x38
 RECEIVERS_GONE = (0xB84, 0xB83, 0xBFA, 0xBFB, 0x3A, 0xBFC)
@@ -109,8 +105,7 @@ def replace(subs, sig, data):
 # ---------- the source mod ----------
 mod = File(os.path.join(args.mod, SOURCE))
 assert [m.lower() for m in mod.p.master_names] == ["fallout4.esm", "dlccoast.esm"], mod.p.master_names
-live = {n: File(os.path.join(args.live, n)) for n in (
-    "AttachmentBalance.esp", "CWShotgunRevolver.esp", "WeaponBalance.esp", "IronManLoadouts.esp")}
+live = {n: File(os.path.join(args.live, n)) for n in ("AttachmentBalance.esp", "CWShotgunRevolver.esp")}
 print("built from:", SOURCE, mod.md5, *(f"{n} {f.md5}" for n, f in live.items()), sep="\n  ")
 os.makedirs(args.out, exist_ok=True)
 
@@ -282,73 +277,3 @@ assert len(quests) == 1
 plugin("IronManRemington870.esp", ["Fallout4.esm", "DLCCoast.esm", SOURCE, "WeaponBalance.esp"],
        [("MISC", miscs), ("WEAP", [weap]), ("QUST", quests), ("COBJ", cobjs), ("OMOD", omods)],
        "The Remington 870 of Nexus 71711 by our rules. Needs Remington870.esp; load after it and WeaponBalance.")
-
-# ---------- lists ----------
-lo = live["IronManLoadouts.esp"]
-lo_masters = list(lo.p.master_names)
-# Remington870.esp loads just before the first older 870, so it takes that place among the masters.
-order = [n.lower() for n in esp.lines(os.path.join(args.live, "loadorder.txt"))]
-first_old = min(order.index(g) for g, _ in OLD_GUNS)
-at = next(i for i, m in enumerate(lo_masters) if order.index(m.lower()) >= first_old)
-masters = lo_masters[:at] + [SOURCE] + lo_masters[at:] + ["IronManLoadouts.esp"]
-assert [order.index(m.lower()) for m in lo_masters] == sorted(order.index(m.lower()) for m in lo_masters)
-
-
-def moved(data, offset=0):
-    """A form ID of IronManLoadouts.esp, restated for our master list."""
-    form = struct.unpack_from("<I", data, offset)[0]
-    if not form or form >> 24 < at:
-        return data
-    return data[:offset] + struct.pack("<I", form + (1 << 24)) + data[offset + 4:]
-
-
-gun_in_lists = at << 24 | 0x15
-lists = []
-for _, header, form, subs in lo.records("LVLI"):
-    hit = 0
-    for i, (s, d) in enumerate(subs):
-        if s == "LVLO" and lo.p.key(struct.unpack_from("<I", d, 4)[0]) in OLD_GUNS:
-            subs[i] = (s, d[:4] + struct.pack("<I", gun_in_lists) + d[8:])
-            hit += 1
-        elif s == "LVLO":
-            subs[i] = (s, moved(d, 4))
-        elif s in ("LLKC", "LVLG", "LVSG"):
-            assert s != "LLKC" or len(d) == 8, "more than one filter"
-            subs[i] = (s, moved(d))
-        else:
-            assert s in ("EDID", "OBND", "LVLD", "LVLM", "LVLF", "LLCT"), s
-    if hit:
-        total = sum(1 for s, _ in subs if s == "LVLO")
-        print(f"  list {dict(subs)['EDID'].rstrip(bytes(1)).decode()}: {hit} of {total} entries now the new gun")
-        header = header[:12] + moved(header[12:16]) + header[16:]
-        lists.append(record(header, subs))
-plugin("IronManRemington870Loadouts.esp", masters, [("LVLI", lists)],
-       "The new Remington 870 in place of the older three. Load after IronManLoadouts.")
-
-# ---------- uniques ----------
-# Only those whose look is made of parts move. The others wear a material swap made for their old model.
-wb = live["WeaponBalance.esp"]
-_, _, _, old = wb.find("WEAP", 0x36, "dakpoliceshotgun.esp")
-old_first = dict(reversed(old))  # the first of each, so the gun's FULL and not a template's
-unique = patched_gun(gun)
-replace(unique, "EDID", old_first["EDID"])
-at = next(i for i, (s, _) in enumerate(unique) if s == "FULL")
-full = old_first["FULL"]
-if wb.p.localized:
-    raise SystemExit("WeaponBalance.esp is localized")
-unique[at] = ("FULL", full)
-unique = [(s, d) for s, d in unique if s != "INRD"]
-d = bytearray(dict(unique)["DNAM"])
-speed = struct.unpack_from("<f", d, 8)[0]
-struct.pack_into("<f", d, 8, speed * 1.05)  # its fast receiver: 5 percent faster reload
-struct.pack_into("<H", d, 52, 8)            # its 8-round tube
-replace(unique, "DNAM", bytes(d))
-parts = [NEW | BARREL_PORTED, NEW | STOCK_MAGPUL, NEW | IRON, NEW | RECEIVER_KEPT, NEW | 0xBB9, NEW | 0xBBA,
-         NEW | NO_SADDLE] + base
-block = struct.pack("<IIBBBBhBB", len(parts), 0, 0, 0, 0, 0, -1, 1, 0) + bytes(2)
-block += b"".join(struct.pack("<IBBB", f, 0, 0, 1) for f in parts)
-unique = with_templates(unique, (("Default", block),))
-header = gun_header[:12] + struct.pack("<I", 3 << 24 | 0x36) + gun_header[16:]
-plugin("IronManRemington870Uniques.esp", ["Fallout4.esm", "DLCCoast.esm", SOURCE, "DakPoliceShotgun.esp"],
-       [("WEAP", [record(header, unique)])],
-       "Unfinished Business on the new Remington 870. Load after every plugin that changes guns.")
