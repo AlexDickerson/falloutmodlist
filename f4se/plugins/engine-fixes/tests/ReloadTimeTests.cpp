@@ -25,9 +25,18 @@ int main()
 	check(!Move(0.2f, false, 0.2f), "a clip shorter than the lead is left alone");
 	check(!Move(0.0f, true, 0.0f), "a length that couldn't be read changes nothing");
 
-	using ReloadTime::IsReloadComplete;
-	check(IsReloadComplete("reloadComplete") && IsReloadComplete("ReloadComplete"), "the event, in any case");
-	check(!IsReloadComplete("reloadEnd") && !IsReloadComplete("reloadCompleteX") && !IsReloadComplete(""), "no other event");
+	using ReloadTime::Is;
+	check(Is("reloadComplete", "reloadcomplete") && Is("ReloadEnd", "reloadend"), "the event, in any case");
+	check(!Is("reloadEnd", "reloadcomplete") && !Is("reloadCompleteX", "reloadcomplete") && !Is("", "reloadend"), "no other event");
+
+	using ReloadTime::At;
+	using ReloadTime::Swap;
+	check(At(-0.5f, true, 2.0f) == 1.5f && At(1.0f, false, 2.0f) == 1.0f && At(3.0f, false, 2.0f) == 2.0f, "when a trigger fires");
+	check(Swap(1.00f, 0, 1.03f, 1), "reloadEnd just after initiateStart changes places");
+	check(!Swap(1.03f, 0, 1.00f, 1), "and isn't changed back");
+	check(Swap(1.0f, 0, 1.0f, 1), "at the same time, the one listed later is late");
+	check(!Swap(1.0f, 1, 1.0f, 0), "but not one listed first");
+	check(!Swap(1.0f, 0, 1.5f, 1), "a long gap is left alone");
 
 	return failures;
 }

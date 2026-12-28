@@ -22,6 +22,7 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bPipboyMusic` | The Pip-Boy doesn't receive Diamond City Radio, Classical Radio, Radio Freedom and Nuka-World Radio. Radios in the world still play them | nothing, it's our own |
 | `bStationsOnAir` | Diamond City Radio and Classical Radio broadcast from the start of a game, also without the main quest | nothing, it's our own |
 | `bLateReload` | A reload fills the gun also when the gun mod's animation only says so on its last step | nothing, it's our own |
+| `bReloadEnd` | A shot right at the end of a shell by shell reload no longer leaves the next reloads playing in full | nothing, it's our own |
 | `bWetMaterialCrash` | The game no longer damages its memory for a material with wet screen space reflections and no environment map | A bug of the game, no mod |
 
 All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game (only `iZoomSensitivity` needs no restart). `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet. `[View]` has `iGun`, the field of view of the gun, and `iZoomSensitivity`, in percent.
@@ -39,6 +40,7 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 - **Pip-Boy music:** the Pip-Boy and every radio in the world are receivers of their own, and the game works out the signal for each pair of transmitter and receiver. For the player's receiver, these four transmitters count as switched off, so they get no entry, sound or message. The transmitters themselves stay on. A saved game that was tuned to one of them gets its radio switched off after loading. Quest and distress signals aren't touched, but Taking Independence and other Minutemen quests check whether the player listens to Radio Freedom: set the switch to 0 if those quests are played.
 - **Stations on the air:** each station is a quest that has to run. In the base game and its DLCs only Out of Time starts these two, so without the main quest radios in the world would be silent. After every loading screen, and for half a minute after a save has loaded, the plugin starts the ones that have never run, with the console's `startquest`. It leaves a quest alone that runs already or has been stopped. Radio Freedom belongs to the Minutemen quests and Nuka-World Radio starts in Nuka-World, so those stay as they are.
 - **Late reload:** the gun is filled by the animation's event `reloadComplete`, and the game can leave the animation before its last step. Where that event lies within 0.01 s of the end, the plugin moves it to 0.3 s before. No list of guns; `EngineFixes.log` names each animation it changed.
+- **Early reload end:** HaBCR ends its reload at the event `reloadEnd`, and the player can fire from `initiateStart`. Where `reloadEnd` comes up to 0.1 s after it, the two events change places. Animations with no `reloadEnd` are left alone.
 
 ## Credit
 

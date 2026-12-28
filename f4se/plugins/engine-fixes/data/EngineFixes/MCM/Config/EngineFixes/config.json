@@ -195,6 +195,15 @@
     },
     {
       "type": "switcher",
+      "text": "Fix shell reloads that get stuck",
+      "help": "Firing as a shell by shell reload ends could make later reloads play in full. The reload now ends before the gun can fire.",
+      "id": "bReloadEnd:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "Fix a crash from wet materials",
       "help": "Stops the game from damaging its memory when a material has wet reflections and no environment map. Leave it on.",
       "id": "bWetMaterialCrash:Fixes",

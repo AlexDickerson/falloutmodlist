@@ -30,6 +30,7 @@ namespace
 		Fix{ "bWetMaterialCrash", "no crash from wet reflections without an environment map", Fixes::WetMaterialCrash },
 		Fix{ "bGunView", "the gun has its own field of view", Fixes::GunView },
 		Fix{ "bLateReload", "a reload fills the gun though its animation ends on that step", Fixes::LateReloadComplete },
+		Fix{ "bReloadEnd", "a shot right after a shell by shell reload leaves it finished", Fixes::EarlyReloadEnd },
 	};
 
 	constexpr std::array AT_DATA{
