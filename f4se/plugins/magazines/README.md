@@ -9,7 +9,8 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 - A gun put away during a fight has the same rounds in it when you draw it again.
 - After 5 seconds without combat and without a shot, everything is topped up. The magazine in the gun is not; reload for that.
 - The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is one you used up in this fight. A spare your ammo can't fill isn't shown. With no spares at all, the counter shows 0. `bShowIcons=0` shows their number instead.
-- If the game drops the reload key, which happens now and then in third person, the reload is started 0.3 seconds later, or 0.6 if it has to tell the animation itself. A dropped short press that should draw a holstered gun is asked for again the same way. `bFixStuckReload=0` turns both off.
+- If the game drops the reload key, which happens now and then in third person, the reload is started 0.3 seconds later, or 0.6 if it has to tell the animation itself. A dropped short press that should draw a holstered gun is asked for again the same way. Crank guns such as the laser musket are left out of the reload part. `bFixStuckReload=0` turns both off.
+- A crank gun such as the laser musket takes no further press of the reload key once the cranks under way will fill it. The game would otherwise play one crank more, which loads nothing.
 - It only applies to the player.
 
 `F4SE/Plugins/Magazines.ini` sets the numbers; `iMagazines=0` switches magazines off, rig or not. It is read each time a save loads.
@@ -18,11 +19,11 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 
 The switch "Reload an empty gun by itself" is in the mod settings menu (MCM) under Magazines, and applies when the pause menu closes. It is off by default: an empty gun waits for the reload key. MCM keeps the change in `MCM/Settings/Magazines.ini`.
 
-The base game reloads by itself, when the last round is fired, when the trigger is pulled on an empty gun and when VATS ends. This plugin stops all three, and pulling the trigger plays the gun's dry fire sound. It replaces the mod [Manual Reload](https://www.nexusmods.com/fallout4/mods/76076), which stops the first two. NPCs still reload by themselves. With the switch on, this plugin starts the game's own reload a quarter of a second after the gun is empty, if there is ammo for it. That covers guns without magazines and a gun that is drawn empty. It leaves out guns that are cranked, such as the laser musket, and VATS. After three reloads that left the gun empty, it waits for the key.
+The base game reloads by itself, when the last round is fired, when the trigger is pulled on an empty gun and when VATS ends. This plugin stops all three, and pulling the trigger on an empty gun does nothing and makes no sound. It replaces the mod [Manual Reload](https://www.nexusmods.com/fallout4/mods/76076), which stops the first two. NPCs still reload by themselves. With the switch on, this plugin starts the game's own reload a quarter of a second after the gun is empty, if there is ammo for it. That covers guns without magazines and a gun that is drawn empty. It leaves out guns that are cranked, such as the laser musket, and VATS. After three reloads that left the gun empty, it waits for the key.
 
 ## Guns without magazines
 
-`F4SE/Plugins/Magazines_LooseGuns.txt` lists the tube shotguns, revolvers, lever actions, internal magazines and single shots. They reload from loose ammo as before, and so do guns that hold one round or load one at a time. The list goes by name and by what the real gun has, so a mod's animation can disagree with it. Guns that load shell by shell through Bullet Counted Reload must be on it, because that mod changes the gun's capacity during a reload.
+`F4SE/Plugins/Magazines_LooseGuns.txt` lists the tube shotguns, revolvers, lever actions, internal magazines and single shots. They reload from loose ammo as before, and so do guns that hold one round or load one at a time. The list goes by name and by what the real gun has, so a mod's animation can disagree with it. A fourth field on a line, such as `|10`, keeps the gun loose only while it holds at most that many rounds: the SKS loads stripper clips into its fixed 10-round magazine, and has magazines once a larger one is attached. Guns that load shell by shell through Bullet Counted Reload must be on it, because that mod changes the gun's capacity during a reload.
 
 ## Known limits
 

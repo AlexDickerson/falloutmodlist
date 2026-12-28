@@ -1,11 +1,18 @@
 #include "Counter.h"
+#include "Crosshair.h"
+#include "Gear.h"
+#include "Worn.h"
 #include "Vitals.h"
 #include "Messages.h"
+#include "Prompts.h"
+#include "Parts.h"
 
 #include <GameThread.h>
 #include <Startup.h>
 
 #include <atomic>
+#include <fstream>
+#include <iterator>
 #include <mutex>
 #include <string>
 
@@ -17,6 +24,7 @@ namespace
 		bool ammoName{ true };
 		bool vitals{ true };
 		bool messages{ true };
+		bool prompts{ true };
 	} settings;  // read once, before the HUD exists
 
 	const RE::BGSEquipIndex& GunIndex()
@@ -29,6 +37,11 @@ namespace
 	std::string ammoName;  // of the loaded ammo, empty without a gun
 
 	std::atomic<float> healthShare{ 1.0f };  // of the most the player can have now
+	std::atomic<bool>  weaponOut{ false };
+	std::atomic<bool>  gameCrosshair{ false };  // MCM's switch
+	std::atomic<bool>  byGear{ true };          // MCM's switch: the HUD comes from what is worn
+	std::atomic<std::uint32_t> worn{ Gear::kAll };
+	Gear::Rules        gear;  // read once, before the HUD exists
 
 	std::string AmmoName()
 	{
@@ -45,6 +58,7 @@ namespace
 		{
 			original(a_player, a_delta);
 			GameThread::Check("player values");
+			weaponOut = a_player->GetWeaponMagicDrawn();
 
 			if (const auto values = RE::ActorValue::GetSingleton(); values && values->health && values->actionPoints) {
 				const float now = a_player->GetActorValue(*values->health);
@@ -58,6 +72,7 @@ namespace
 				return;
 			}
 			age = 0.0f;
+			worn = Worn::Features(*a_player, gear);
 			const auto             ammo = a_player->GetCurrentAmmo(GunIndex());
 			const auto             name = ammo ? Text::AmmoName(RE::TESFullName::GetFullName(*ammo)) : std::string{};
 			const std::scoped_lock lock{ ammoLock };
@@ -77,6 +92,10 @@ namespace
 			static Draw::Counter counter;
 			static Draw::Vitals  vitals;
 			static Draw::Messages messages;
+			static Draw::Prompts prompts;
+			static bool          showsPrompts{ false };
+			static Draw::Crosshair crosshair;
+			static bool            showsCrosshair{ false };
 			static const void*   movie{ nullptr };
 			static bool          showsCounter{ false };
 			static bool          showsVitals{ false };
@@ -87,15 +106,26 @@ namespace
 				showsCounter = settings.counter;
 				showsVitals = settings.vitals;
 				showsMessages = settings.messages;
+				showsPrompts = settings.prompts;
+				showsCrosshair = true;
 			}
+			const std::uint32_t has = byGear ? worn.load() : static_cast<std::uint32_t>(Gear::kAll);
+			static Draw::Parts parts;
+			parts.Update(*a_menu, has);
 			if (showsCounter) {
-				showsCounter = counter.Update(*a_menu, settings.ammoName ? AmmoName() : "");
+				showsCounter = counter.Update(*a_menu, settings.ammoName ? AmmoName() : "", has & Gear::kAmmoDetail);
 			}
 			if (showsVitals) {
-				showsVitals = vitals.Update(*a_menu, a_seconds, healthShare);
+				showsVitals = vitals.Update(*a_menu, a_seconds, healthShare, has & Gear::kVitals);
 			}
 			if (showsMessages) {
-				showsMessages = messages.Update(*a_menu, a_seconds);
+				showsMessages = messages.Update(*a_menu, a_seconds, has & Gear::kMessages);
+			}
+			if (showsPrompts) {
+				showsPrompts = prompts.Update(*a_menu, has & Gear::kPrompts, has & Gear::kLoot);
+			}
+			if (showsCrosshair) {
+				showsCrosshair = crosshair.Update(*a_menu, gameCrosshair, weaponOut, has & Gear::kPrompts);
 			}
 		}
 
@@ -107,6 +137,42 @@ namespace
 		return REX::W32::GetPrivateProfileIntA(a_section, a_name, 1, ".\\Data\\F4SE\\Plugins\\FieldHUD.ini") != 0;
 	}
 
+	// MCM's own layout: shipped defaults, then what the player changed. Works without MCM.
+	void ReadMenuSettings()
+	{
+		const auto read = [](const char* a_section, const char* a_name, int a_default) {
+			const auto shipped = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA(a_section, a_name, a_default, ".\\Data\\MCM\\Config\\FieldHUD\\settings.ini"));
+			return REX::W32::GetPrivateProfileIntA(a_section, a_name, shipped, ".\\Data\\MCM\\Settings\\FieldHUD.ini") != 0;
+		};
+		gameCrosshair = read("Crosshair", "bGameCrosshair", 0);
+		byGear = read("Gear", "bByGear", 1);
+	}
+
+	// Without the file everything shows, so a bad install doesn't leave an empty screen.
+	void ReadGear()
+	{
+		std::ifstream file{ "Data\\F4SE\\Plugins\\FieldHUD-gear.ini" };
+		if (!file) {
+			REX::ERROR("FieldHUD-gear.ini is missing, so the HUD shows everything");
+			gear.bare = Gear::kAll;
+			return;
+		}
+		gear = Gear::Parse(std::string{ std::istreambuf_iterator<char>{ file }, {} });
+		REX::INFO("gear rules: {}", gear.words.size());
+	}
+
+	// MCM opens from the pause menu and saves each change right away.
+	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+	{
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+		{
+			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
+				ReadMenuSettings();
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+	};
+
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)
 	{
 		if (a_message->type == F4SE::MessagingInterface::kPostLoad) {
@@ -114,6 +180,13 @@ namespace
 			AdvanceMovie::original = vtable.write_vfunc(4, AdvanceMovie::Hook);
 			REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
 			PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
+		} else if (a_message->type == F4SE::MessagingInterface::kGameDataReady) {
+			static MenuSink sink;
+			static bool     listening = false;
+			if (const auto ui = RE::UI::GetSingleton(); ui && a_message->data && !listening) {
+				ui->RegisterSink(&sink);
+				listening = true;
+			}
 		}
 	}
 }
@@ -137,9 +210,8 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	settings.ammoName = ReadSwitch("AmmoCounter", "bAmmoName");
 	settings.vitals = ReadSwitch("Vitals", "bEnabled");
 	settings.messages = ReadSwitch("Messages", "bEnabled");
-	if (!settings.counter && !settings.vitals && !settings.messages) {
-		REX::INFO("everything is switched off in FieldHUD.ini");
-		return true;
-	}
+	settings.prompts = ReadSwitch("Prompts", "bEnabled");
+	ReadMenuSettings();
+	ReadGear();
 	return F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 }

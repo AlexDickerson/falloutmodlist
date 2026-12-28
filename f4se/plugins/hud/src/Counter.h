@@ -14,7 +14,7 @@ namespace Draw
 	{
 	public:
 		// False if it can't be shown, so that it isn't tried again on this HUD.
-		bool Update(RE::HUDMenu& a_menu, const std::string& a_ammoName)
+		bool Update(RE::HUDMenu& a_menu, const std::string& a_ammoName, bool a_detail)
 		{
 			auto* const clip = Find(a_menu, RE::VTABLE::HUDAmmoCounter[0]);
 			Value       rounds;
@@ -42,8 +42,8 @@ namespace Draw
 
 			Look look;
 			look.rounds = Text::Count(Words(rounds));
-			look.reserve = Visible(reserve) ? Text::Count(Words(reserve)) : "";
-			look.name = a_ammoName;
+			look.reserve = a_detail && Visible(reserve) ? Text::Count(Words(reserve)) : "";
+			look.name = a_detail ? a_ammoName : "";
 			look.right = roundsX + FIELD_WIDTH;
 			look.roundsY = Number(rounds, "y", 0.0);
 			look.reserveX = Number(reserve, "x", 0.0);
@@ -129,7 +129,7 @@ namespace Draw
 
 			const double left = a_look.right - Text::Width(a_look.rounds, ROUNDS_SIZE);
 			if (!a_look.rounds.empty()) {
-				DrawWithShadow(graphics, Text::Outline(a_look.rounds, ROUNDS_SIZE, left, a_look.roundsY + 33.0));
+				DrawWhite(graphics, Text::Outline(a_look.rounds, ROUNDS_SIZE, left, a_look.roundsY + 33.0));
 			}
 			// Select Fire puts its selector 5 left of the field.
 			movedTo = std::min(roundsX, left - 5.0);
@@ -140,18 +140,18 @@ namespace Draw
 			const double middle = a_look.reserveY + 21.0;
 			if (!a_look.reserve.empty()) {
 				const double reserveLeft = a_look.right - Text::Width(a_look.reserve, RESERVE_SIZE);
-				DrawWithShadow(graphics, Text::Outline(a_look.reserve, RESERVE_SIZE, reserveLeft, middle + Middle(RESERVE_SIZE)));
+				DrawWhite(graphics, Text::Outline(a_look.reserve, RESERVE_SIZE, reserveLeft, middle + Middle(RESERVE_SIZE)));
 				nameRight = reserveLeft - 8.0;
 			}
 			const double nameLeft = nameRight - Text::Width(a_look.name, NAME_SIZE);
 
 			// over the full width of what is above and below it, and a little past the selector
 			const double lineLeft = std::min({ movedTo - (a_look.selectorWidth > 0.0 ? 7.0 + a_look.selectorWidth : 0.0), a_look.reserveX, a_look.name.empty() ? a_look.reserveX : nameLeft });
-			DrawWithShadow(graphics, Meters::Box(lineLeft, a_look.reserveY - 1.0, a_look.right, a_look.reserveY + 1.0));
+			DrawWhite(graphics, Meters::Box(lineLeft, a_look.reserveY - 1.0, a_look.right, a_look.reserveY + 1.0));
 
 			if (Value name; Child(a_clip, NAME, name) && Child(name, "graphics", graphics)) {
 				graphics.Invoke("clear");
-				DrawWithShadow(graphics, Text::Outline(a_look.name, NAME_SIZE, nameLeft, middle + Middle(NAME_SIZE)));
+				DrawWhite(graphics, Text::Outline(a_look.name, NAME_SIZE, nameLeft, middle + Middle(NAME_SIZE)));
 			}
 			return true;
 		}

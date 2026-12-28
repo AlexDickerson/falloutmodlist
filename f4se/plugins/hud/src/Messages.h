@@ -12,7 +12,7 @@ namespace Draw
 	{
 	public:
 		// False if it can't be shown, so that it isn't tried again on this HUD.
-		bool Update(RE::HUDMenu& a_menu, float a_seconds)
+		bool Update(RE::HUDMenu& a_menu, float a_seconds, bool a_on)
 		{
 			Value clip;
 			Value parent;
@@ -46,7 +46,7 @@ namespace Draw
 			TakeQueue(arriving);
 
 			std::vector<std::pair<std::string, double>> look;
-			if (room) {
+			if (room && a_on) {
 				for (const auto& line : lines.All()) {
 					look.emplace_back(line.Shown(), line.Opacity());
 				}
@@ -184,7 +184,7 @@ namespace Draw
 				Fill(graphics[0], Meters::Box(0.0, top, BAR, top + height), 0xFFFFFFu, 0.0, alpha);
 				for (std::size_t i = 0; i < rows.size(); ++i) {
 					const double middle = top + PADDING + ROW * (static_cast<double>(i) + 0.5);
-					DrawWithShadow(graphics[1], Text::Outline(rows[i], SIZE, INSET, middle + Middle(SIZE)), alpha);
+					DrawWhite(graphics[1], Text::Outline(rows[i], SIZE, INSET, middle + Middle(SIZE)), alpha);
 				}
 				top += height + GAP;
 			}

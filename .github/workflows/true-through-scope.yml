@@ -42,6 +42,15 @@ jobs:
             if (-not $text.Contains('GetFile()')) { throw "GetFile() is gone from $file" }
             [IO.File]::WriteAllText((Resolve-Path $file), $text.Replace('GetFile()', 'GetFile(0)'))
           }
+          # Engine Fixes slows turning by what the lens magnifies, so it has to be told.
+          [IO.File]::AppendAllText((Resolve-Path 'tts/research/ae-scope-demo/PluginEquipment.cpp'), @'
+
+          extern "C" __declspec(dllexport) float __cdecl TTS_LensZoom() noexcept
+          {
+              const auto frame = ThroughScope::Demo::current.load();
+              return frame && frame->fov > 0.0f ? 90.0f / frame->fov : 0.0f;
+          }
+          '@)
           git -C tts diff --stat
 
       - name: Restore packages
@@ -89,7 +98,7 @@ jobs:
           Copy-Item imgui/LICENSE.txt "$docs/LICENSE-ImGui.txt"
           Get-ChildItem tts/external/commonlibf4-aio -File | Where-Object Name -Match '^(LICENSE|COPYING|EXCEPTIONS)' |
             ForEach-Object { Copy-Item $_.FullName "$docs/CommonLibF4-$($_.Name)" }
-          "Source: https://github.com/ss7332337/True-Through-Scope at $env:SOURCE_COMMIT, with GetFile() changed to GetFile(0) in DataPersistence.cpp and CameraAdjustmentPanel.cpp. ImGui $env:IMGUI_TAG." |
+          "Source: https://github.com/ss7332337/True-Through-Scope at $env:SOURCE_COMMIT, with GetFile() changed to GetFile(0) in DataPersistence.cpp and CameraAdjustmentPanel.cpp, and TTS_LensZoom added to PluginEquipment.cpp. ImGui $env:IMGUI_TAG." |
             Set-Content "$docs/SOURCE.txt"
           Get-ChildItem $out -Recurse -File | Get-FileHash -Algorithm MD5 | Format-Table Hash, Path -AutoSize | Out-String -Width 250
 
