@@ -13,7 +13,7 @@ namespace Draw
 	{
 	public:
 		// False if it can't be done, so that it isn't tried again on this HUD.
-		bool Update(RE::HUDMenu& a_menu, bool a_game, bool a_weaponOut)
+		bool Update(RE::HUDMenu& a_menu, bool a_game, bool a_weaponOut, bool a_brackets)
 		{
 			Value holder;
 			Value base;
@@ -48,10 +48,12 @@ namespace Draw
 				const double alpha = a_game ? 1.0 : 0.0;
 				ticks.SetMember("alpha", alpha);
 				for (const auto* from : STATES) {
-					for (const auto* to : { "None", "Dot", "Standard" }) {
+					for (const auto* to : STATES) {
 						const std::string name = std::string{ from } + "_" + to;
+						// The brackets need gear that shows names.
+						const bool brackets = std::string_view{ to } == "Activate" || std::string_view{ to } == "Command";
 						if (Value clip; Child(clips, name.c_str(), clip)) {
-							clip.SetMember("alpha", alpha);
+							clip.SetMember("alpha", brackets ? (a_game || a_brackets ? 1.0 : 0.0) : alpha);
 						}
 					}
 				}

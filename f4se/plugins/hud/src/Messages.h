@@ -12,7 +12,7 @@ namespace Draw
 	{
 	public:
 		// False if it can't be shown, so that it isn't tried again on this HUD.
-		bool Update(RE::HUDMenu& a_menu, float a_seconds)
+		bool Update(RE::HUDMenu& a_menu, float a_seconds, bool a_on)
 		{
 			Value clip;
 			Value parent;
@@ -46,7 +46,7 @@ namespace Draw
 			TakeQueue(arriving);
 
 			std::vector<std::pair<std::string, double>> look;
-			if (room) {
+			if (room && a_on) {
 				for (const auto& line : lines.All()) {
 					look.emplace_back(line.Shown(), line.Opacity());
 				}
