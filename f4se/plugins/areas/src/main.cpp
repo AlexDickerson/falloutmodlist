@@ -28,6 +28,7 @@ namespace
 	bool  edgeHaze{ true };
 	bool  hideDistance{ true };
 	bool  keepTrees{ true };
+	bool  mapWhileLoading{ true };
 	float mapScale{ 20.0f };
 	float kmPerHour{ 4.0f };
 
@@ -47,6 +48,18 @@ namespace
 		float                 there{ 0.0f };  // seconds since the arrival
 	};
 	std::optional<Journey> journey;
+
+	// The travel map stays up on a journey, and the page moves the player's mark along the way.
+	struct Trip
+	{
+		float waited{ 0.0f };   // seconds of play since the departure
+		float settled{ 0.0f };  // and since the loading screen closed
+		float ending{ 0.0f };   // and since the page was told of the arrival
+		bool  told{ false };
+	};
+	std::optional<Trip> trip;
+	std::atomic_bool    loading{ false };
+	std::atomic_bool    loadSeen{ false };
 
 	Outline::Point Flat(const RE::NiPoint3& a_point) { return { a_point.x, a_point.y }; }
 
@@ -124,7 +137,8 @@ namespace
 			here.x, here.y, calendar && calendar->gameHour ? calendar->gameHour->value : 0.0f, list);
 	}
 
-	void Close()
+	// With a_stay it gives the controls back but stays in view, for a journey.
+	void Close(bool a_stay = false)
 	{
 		if (!open) {
 			return;
@@ -132,9 +146,56 @@ namespace
 		open = false;
 		if (prisma->IsValid(view)) {
 			prisma->Unfocus(view);
+			if (a_stay) {
+				loadSeen = false;
+				trip = Trip{};
+				prisma->Show(view);
+			} else {
+				prisma->Hide(view);
+			}
+		}
+		REX::INFO("travel map closed{}", a_stay ? ", but still in view" : "");
+	}
+
+	// Takes the map away at the end of a journey.
+	void EndTrip(const char* a_why)
+	{
+		if (!trip) {
+			return;
+		}
+		REX::INFO("travel map gone: {}, {:.1f} s after the departure without the loading", a_why, trip->waited);
+		trip.reset();
+		if (prisma->IsValid(view)) {
 			prisma->Hide(view);
 		}
-		REX::INFO("travel map closed");
+	}
+
+	// The page says when the mark has reached the destination. If it doesn't, the map still goes.
+	void WatchTrip(float a_delta)
+	{
+		constexpr float NO_LOADING{ 6.0f };
+		constexpr float NOT_THERE{ 3.0f };
+		constexpr float NO_ANSWER{ 2.5f };
+		trip->waited += a_delta;
+		if (loading) {
+			return;
+		}
+		trip->settled += loadSeen ? a_delta : 0.0f;
+		if (trip->told) {
+			trip->ending += a_delta;
+			if (trip->ending > NO_ANSWER) {
+				GameThread::AddTask("travel map end", []() { EndTrip("the page didn't answer"); });
+			}
+		} else if (!journey) {
+			trip->told = true;
+			GameThread::AddTask("travel map arrival", []() {
+				if (trip && prisma->IsValid(view)) {
+					prisma->InteropCall(view, "arrive", "");
+				}
+			});
+		} else if (trip->settled > NOT_THERE || (!loadSeen && trip->waited > NO_LOADING)) {
+			GameThread::AddTask("travel map end", []() { EndTrip("the player hasn't arrived"); });
+		}
 	}
 
 	// Form ID of the entry to go to. To a marker, the game's own fast travel does the rest: companions, loading, a clear spot
@@ -152,7 +213,7 @@ namespace
 				if (!place) {
 					continue;
 				}
-				Close();
+				Close(mapWhileLoading);
 				journey = Journey{ &area, &entry, Outline::Hours(Here(*player), *place, mapScale, kmPerHour), Today() };
 				REX::INFO("travel to {}, {}: {:.1f} hours", area.name, entry.name, journey->hours);
 				if (area.cell) {
@@ -164,6 +225,7 @@ namespace
 			}
 		}
 		REX::WARN("no travel to {:08X}", id[0]);
+		Close();
 	}
 
 	void OnPageReady(PrismaView a_view)
@@ -173,6 +235,7 @@ namespace
 		});
 		prisma->BindGameThreadUIEvent(a_view, "gameTravel", OnTravel, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameArrived", [](const char*, void*) { EndTrip("the mark is there"); }, nullptr);
 		pageReady = true;
 		REX::INFO("page ready");
 	}
@@ -183,6 +246,7 @@ namespace
 			return;
 		}
 		open = false;
+		trip.reset();
 		pageReady = false;
 		view = prisma->CreateView(PAGE, OnPageReady);
 		if (!view) {
@@ -206,6 +270,7 @@ namespace
 			Say("The travel map isn't available now.");
 			return;
 		}
+		trip.reset();  // the last journey's map may still be up
 		prisma->Show(view);
 		if (!prisma->Focus(view, true)) {
 			REX::ERROR("PrismaUI did not give the travel map the keyboard and mouse");
@@ -323,6 +388,9 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
+			if (inGame && trip) {
+				WatchTrip(a_delta);
+			}
 			if (!inGame || !a_player || open) {
 				return;
 			}
@@ -405,6 +473,7 @@ namespace
 		edgeHaze = read("bEdgeHaze", 1) != 0;
 		hideDistance = read("bHideDistance", 1) != 0;
 		keepTrees = read("bKeepTrees", 1) != 0;
+		mapWhileLoading = read("bMapWhileLoading", 1) != 0;
 		mapScale = static_cast<float>(std::clamp(read("iMapScale", 20), 1, 1000));
 		kmPerHour = static_cast<float>(std::clamp(read("iKmPerHour", 4), 1, 100));
 		REX::INFO("edges {}, haze along them {}, distant objects {}, distant trees {}, the map stands for a land {} times as large, {} km an hour", stopAtEdge ? "on" : "off", edgeHaze ? "on" : "off", hideDistance ? "hidden" : "shown", keepTrees ? "kept" : "hidden too", mapScale, kmPerHour);
@@ -426,6 +495,15 @@ namespace
 	{
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
+			if (a_event.menuName == std::string_view{ "LoadingMenu" }) {
+				loading = a_event.opening;
+				if (a_event.opening) {
+					loadSeen = true;
+				}
+				if (trip) {
+					REX::INFO("loading screen {} on the journey", a_event.opening ? "opens" : "closes");
+				}
+			}
 			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
 				GameThread::AddTask("settings", LoadSettings);
 			}
@@ -464,6 +542,7 @@ namespace
 			inGame = false;
 			if (prisma) {
 				Close();
+				EndTrip("a save is loaded");
 			}
 			break;
 		case F4SE::MessagingInterface::kPostLoadGame:

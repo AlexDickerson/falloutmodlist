@@ -41,6 +41,11 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-shadow:inherit;bac
 .stop.sel{background:#a01810;border-color:#ece2c6}
 .me{background:#14110c;border-color:#fff}
 .way{fill:none;stroke:#a01810;stroke-width:.55;stroke-dasharray:1.5 .9}
+.done{fill:none;stroke:#a01810;stroke-width:.9}
+#now{font-style:normal}
+/* On the way: nothing to choose any more. */
+.away .hints{visibility:hidden}
+.away .opt:not(.sel){opacity:.35}
 
 #list{position:absolute;left:66.2rem;right:4.6rem;top:3.1rem;height:47.4rem;display:flex;flex-direction:column;padding-top:.95rem}
 #list::before{content:"";position:absolute;left:0;right:0;top:.95rem;bottom:0;background:rgba(255,255,255,.028)}

@@ -265,7 +265,7 @@ def look(game, views):
     return f"{found[-1][0]} of {found[-1][1]} distant shapes are hidden."
 
 
-@check("areas-travel", group="areas", controls=False, fault=no_steps, last=True, left="Whether the travel map looks right.")
+@check("areas-travel", group="areas", controls=False, fault=no_steps, last=True, left="Whether the travel map looks right, and stays in front of the loading screen for the whole journey.")
 def travel(game, kit):
     go(game, "SanctuaryExt")
     since = length(game)
@@ -282,9 +282,18 @@ def travel(game, kit):
         raise Wrong(f"The travel map opened only once: {short}.")
     time.sleep(2)
     key(game, ENTER)
+    start = time.time()
+    for n in range(1, 25):      # the whole journey, to see whether the map stays in front of the loading screen
+        time.sleep(max(start + n * 0.75 - time.time(), 0))
+        picture(game, f"journey-{n:02}-{time.time() - start:04.1f}s")
+        if said(game, "travel map gone", since):
+            break
+    gone = wait_for(game, r"travel map gone: (.*)", since, 60)
     arrived = wait_for(game, r"arrived in Diamond City: (.*)", since, 120)
     if not arrived:
         raise Wrong("The player didn't arrive in the Diamond City area.")
+    if not gone or "the mark is there" not in gone:
+        raise Wrong(f"The map didn't end the journey by itself: {gone}.")
     game.run("!wait 4")
     hour = game.number("getglobalvalue gamehour")
     spot = game.state()["place"]

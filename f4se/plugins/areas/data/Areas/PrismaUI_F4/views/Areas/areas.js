@@ -1,8 +1,13 @@
 "use strict";
 (function () {
-  // The game provides gameTravel and gameClose, and calls showAreas.
+  // The game provides gameTravel, gameArrived and gameClose, and calls showAreas and arrive.
   var EDGE = 106496;  // half the width of the Commonwealth, in the game's units
   var data = null, stops = [], at = 0;
+
+  // A journey. The mark sets out while the game still stands still. Then the game loads, for nobody knows how long, so the mark
+  // gets slower and slower and never reaches the end by itself. It covers the rest when the game says that the player is there.
+  var SET_OUT = 1500, FIRST = 0.25, LIMIT = 0.92, LAST = 900;     // ms, shares of the way
+  var trip = null;
 
   function $(s) { return document.querySelector(s); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
@@ -79,7 +84,7 @@
       if (a.outline.length) svg += '<polygon class="area' + goal + '" points="' + a.outline.map(function (o) { return pair(spot(o[0], o[1])); }).join(" ") + '"/>';
       if (p) names += '<div class="name' + goal + '" data-x="' + p[0] + '" data-y="' + p[1] + '">' + esc(a.name) + "</div>";
     });
-    if (to) svg += '<path class="way" d="M' + pair(me) + "L" + pair(spot(to.x, to.y)) + '"/>';
+    if (to) svg += '<path class="way" d="M' + pair(me) + "L" + pair(spot(to.x, to.y)) + '"/><path class="done" d=""/>';
     stops.forEach(function (s, n) {
       dots += dot(n === at ? "stop sel" : "stop", spot(s.x, s.y));
     });
@@ -96,7 +101,7 @@
       list += '<button class="opt' + (n === at ? " sel" : "") + (several ? " in" : "") + '" data-stop="' + n + '"><span>' + esc(several ? s.name : s.area.name) + "</span><span>" + length(s.hours) + "</span></button>";
     });
     list += "</div>";
-    if (to) list += '<div id="time">' + row("Journey", length(to.hours)) + row("Now", clock(data.hour)) + row("Arrival", clock(data.hour + to.hours) + (data.hour + to.hours >= 24 ? ", next day" : "")) + "</div>";
+    if (to) list += '<div id="time">' + row("Journey", length(to.hours)) + row("Now", '<i id="now">' + clock(data.hour) + "</i>") + row("Arrival", clock(data.hour + to.hours) + (data.hour + to.hours >= 24 ? ", next day" : "")) + "</div>";
     var seen = $("#stops") ? $("#stops").scrollTop : 0;
     $("#list").innerHTML = list;
     var box = $("#stops"), chosen = $(".opt.sel");
@@ -104,7 +109,52 @@
     if (chosen) box.scrollTop = Math.max(Math.min(box.scrollTop, chosen.offsetTop), chosen.offsetTop + chosen.offsetHeight - box.clientHeight);
   }
 
-  function go() { if (stops[at]) call("gameTravel", String(stops[at].id)); }
+  function share(now) {
+    var t = now - trip.start, p = FIRST * t / SET_OUT;
+    if (t > SET_OUT) p = LIMIT - (LIMIT - FIRST) * Math.exp(-(t - SET_OUT) * FIRST / SET_OUT / (LIMIT - FIRST));
+    return p;
+  }
+  function step() {
+    if (!trip) return;
+    var now = Date.now(), p = share(now), to = stops[at], a = spot(data.x, data.y), b = spot(to.x, to.y);
+    if (!trip.left && now - trip.start >= SET_OUT) {
+      trip.left = true;
+      call("gameTravel", String(to.id));
+    }
+    if (trip.end) {
+      var t = Math.min((now - trip.end) / LAST, 1);
+      p = trip.from + (1 - trip.from) * t * (2 - t);
+    }
+    var c = [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p], me = $(".me");
+    me.style.left = c[0] / 1.286 + "%";
+    me.style.top = c[1] + "%";
+    $(".done").setAttribute("d", "M" + pair(a) + "L" + pair(c));
+    $("#now").textContent = clock(data.hour + to.hours * p);
+    if (p >= 1) {
+      trip = null;
+      call("gameArrived");
+    } else requestAnimationFrame(step);
+  }
+
+  function go() {
+    if (trip || !stops[at]) return;
+    trip = { start: Date.now() };
+    document.body.className = "away";
+    step();
+  }
+  function stay() {
+    if (trip) {     // on second thought, as long as the game hasn't left
+      trip = null;
+      document.body.className = "";
+      draw();
+    } else call("gameClose");
+  }
+
+  window.arrive = function () {
+    if (!trip || trip.end) return;
+    trip.end = Date.now();
+    trip.from = share(trip.end);
+  };
 
   window.showAreas = function (json) {
     data = JSON.parse(json);
@@ -114,13 +164,16 @@
       if (!a.here) a.entries.forEach(function (e) { e.area = a; stops.push(e); });
     });
     at = 0;
+    trip = null;
+    document.body.className = "";
     draw();
   };
 
   document.addEventListener("keydown", function (e) {
     if (!data) return;
     var k = e.keyCode;
-    if (k === 27 || k === 9) call("gameClose");
+    if (k === 27 || k === 9) { if (!trip || !trip.left) stay(); }
+    else if (trip) return;
     else if (k === 69 || k === 13) go();
     else if ((k === 38 || k === 87) && at > 0) { --at; draw(); }
     else if ((k === 40 || k === 83) && at < stops.length - 1) { ++at; draw(); }
@@ -129,10 +182,10 @@
   });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("button");
-    if (!b) return;
+    if (!b || (trip && (trip.left || b.dataset.act !== "close"))) return;
     if (b.dataset.act === "go") go();
     else if (b.dataset.act === "next") { at = (at + 1) % stops.length; draw(); }
-    else if (b.dataset.act === "close") call("gameClose");
+    else if (b.dataset.act === "close") stay();
     else if (b.dataset.stop) {
       if (+b.dataset.stop === at) go();
       else { at = +b.dataset.stop; draw(); }
