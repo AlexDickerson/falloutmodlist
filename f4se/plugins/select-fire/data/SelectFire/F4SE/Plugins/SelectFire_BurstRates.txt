@@ -6,3 +6,5 @@ g11.esp|000860|4.67
 g11.esp|000861|4.67
 g11.esp|000862|4.67
 g11.esp|000863|4.67
+# AEK-973: 2.46 times its 610 rounds a minute is about 1,500.
+[cod]bo6_aeasy.esp|000F99|2.46
