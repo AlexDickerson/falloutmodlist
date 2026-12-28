@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Encounter site markup</title>
+<meta name="claude:search" content="A map of a game location for planning a combat encounter. Draw high ground, cover, approaches, enemies, events and notes on a top view, then stand on the ground in a 3D view to scout it.">
+<style>
+:root{--bg:#14171a;--panel:#1d2226;--line:#333b42;--text:#e4e7e9;--dim:#98a2aa;--on:#d8a648}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#app{display:grid;grid-template:auto 1fr/1fr 300px;height:100%}
+header{grid-column:1/3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;margin:0 10px 0 0}
+button{background:none;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:4px 9px;cursor:pointer;font:inherit}
+button.on{border-color:var(--on);color:var(--on)}
+button i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+#view{position:relative;min-width:0;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+canvas[hidden]{display:none}
+#read{position:absolute;left:8px;bottom:8px;background:#000a;padding:4px 8px;border-radius:4px;pointer-events:none;font-size:12px}
+#hint{position:absolute;left:8px;top:8px;background:#000a;padding:4px 8px;border-radius:4px;pointer-events:none;font-size:12px;max-width:80%}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:8px}
+.mark{border:1px solid var(--line);border-radius:4px;padding:6px;margin-bottom:6px}
+.mark.sel{border-color:var(--on)}
+.mark header{all:unset;display:flex;justify-content:space-between;align-items:center}
+.mark textarea{width:100%;margin-top:5px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:3px;font:inherit;resize:vertical;min-height:38px}
+.dim{color:var(--dim);font-size:12px}
+@media(max-width:760px){#app{grid-template:auto 1fr 38%/1fr}header{grid-column:1}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<h1 id="name">Loading…</h1>
+<span id="tools"></span><span class="sep"></span>
+<button id="b3d">3D view</button>
+<button id="bstand">Stand here…</button>
+<button id="bplan" class="on" hidden>Mockup</button>
+<span id="save" class="dim"></span>
+</header>
+<div id="view">
+<canvas id="map"></canvas><canvas id="gl" hidden></canvas>
+<div id="hint"></div><div id="read"></div>
+</div>
+<aside><div id="status" class="dim"></div><div id="list"></div></aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const M = 70; // game units per metre
+const KINDS = {
+  pan:    {label:"Look", color:"#888", n:1},
+  high:   {label:"High ground", color:"#e0a030", n:3, close:true},
+  cover:  {label:"Cover", color:"#4fb0e8", n:2},
+  path:   {label:"Approach", color:"#62d071", n:2, arrow:true},
+  enemy:  {label:"Enemy", color:"#ef5350", n:1},
+  event:  {label:"Event", color:"#c77dff", n:1},
+  note:   {label:"Note", color:"#f2f2f2", n:1}
+};
+const HINTS = {
+  pan:"Drag to move, scroll to zoom. Click a mark to select it.",
+  high:"Click the corners of the area. Double-click or Enter to finish.",
+  cover:"Click along the line of cover. Double-click or Enter to finish.",
+  path:"Click from where the player starts toward the goal. Double-click or Enter to finish.",
+  enemy:"Click where an enemy or group goes, then describe it on the right.",
+  event:"Click where it happens, then say what and when on the right.",
+  note:"Click a spot and type."
+};
+const CAT = {building:"#b9ada0",wall:"#a89a8a",road:"#565b60",rock:"#8b8478",tree:"#4f7a48",wreck:"#a5643c",clutter:"#77716a",other:"#8a8f94"};
+const map = $("map"), ctx = map.getContext("2d");
+let site, grids, objects = [], plan = [], marks = new Map(), showPlan = true;
+let tool = "pan", draft = [], sel = null, hover = null, standing = false;
+let view = {x:0, y:0, s:.05}, base = [], db = null;
+
+// ---- data ----
+const getJSON = async (f, d) => { try { const r = await fetch(f); if (!r.ok) throw 0; return await r.json(); } catch { if (d !== undefined) return d; throw new Error("Could not load " + f); } };
+function heightAt(x, y) {
+  for (let i = grids.length - 1; i >= 0; i--) {
+    const g = grids[i], fx = (x - g.x0) / g.step, fy = (y - g.y0) / g.step;
+    if (fx < 0 || fy < 0 || fx > g.cols - 1 || fy > g.rows - 1) continue;
+    const c = Math.min(fx | 0, g.cols - 2), r = Math.min(fy | 0, g.rows - 2), u = fx - c, v = fy - r, a = r * g.cols + c;
+    return (g.h[a] * (1 - u) + g.h[a + 1] * u) * (1 - v) + (g.h[a + g.cols] * (1 - u) + g.h[a + g.cols + 1] * u) * v;
+  }
+  return 0;
+}
+// hillshade, height tint and 4 m contours, drawn once per grid
+function paintGrid(g, lo, hi) {
+  const k = 2, W = (g.cols - 1) * k, H = (g.rows - 1) * k, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const x2 = c.getContext("2d"), img = x2.createImageData(W, H), step = g.step / k;
+  const hs = new Float32Array((W + 1) * (H + 1));
+  for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) hs[j * (W + 1) + i] = heightAt(g.x0 + i * step, g.y0 + (H - j) * step);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const a = j * (W + 1) + i, h = hs[a], dx = (hs[a + 1] - h) / step, dy = (h - hs[a + W + 1]) / step;
+    const shade = Math.max(.45, Math.min(1.35, 1 + (dx - dy) * .9)), t = (h - lo) / (hi - lo || 1);
+    let rgb = [52 + t * 110, 62 + t * 92, 48 + t * 72];
+    const band = Math.floor(h / (4 * M));
+    const edge = band !== Math.floor(hs[a + 1] / (4 * M)) || band !== Math.floor(hs[a + W + 1] / (4 * M));
+    const o = (j * W + i) * 4;
+    for (let n = 0; n < 3; n++) img.data[o + n] = rgb[n] * shade * (edge ? .68 : 1);
+    img.data[o + 3] = 255;
+  }
+  x2.putImageData(img, 0, 0);
+  return {c, x:g.x0, y:g.y0, w:(g.cols - 1) * g.step, h:(g.rows - 1) * g.step};
+}
+
+// ---- top view ----
+const sx = x => (x - view.x) * view.s + map.clientWidth / 2;
+const sy = y => map.clientHeight / 2 - (y - view.y) * view.s;
+const wx = p => (p - map.clientWidth / 2) / view.s + view.x;
+const wy = p => (map.clientHeight / 2 - p) / view.s + view.y;
+function footprint(o) {
+  const a = -(o.rz || 0), s = o.scale || 1, c = Math.cos(a), n = Math.sin(a);
+  const [x0, y0] = o.min, [x1, y1] = o.max;
+  return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y]) => [o.x + (x*c - y*n)*s, o.y + (x*n + y*c)*s]);
+}
+function poly(pts, close) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y)));
+  if (close) ctx.closePath();
+}
+function drawMark(m, proposed) {
+  const k = KINDS[m.kind]; if (!k) return;
+  ctx.strokeStyle = ctx.fillStyle = k.color;
+  ctx.lineWidth = m.id === sel ? 5 : m.kind === "cover" ? 4 : 2.5;
+  ctx.setLineDash(proposed ? [7, 5] : []);
+  const p = m.pts;
+  if (p.length > 1) {
+    poly(p, k.close && p.length > 2); ctx.stroke();
+    if (k.close) { ctx.globalAlpha = .16; ctx.fill(); ctx.globalAlpha = 1; }
+    if (k.arrow) {
+      const [a, b] = p.slice(-2), t = Math.atan2(sy(b[1]) - sy(a[1]), sx(b[0]) - sx(a[0]));
+      ctx.beginPath(); ctx.moveTo(sx(b[0]), sy(b[1]));
+      for (const d of [.45, -.45]) ctx.lineTo(sx(b[0]) - 14 * Math.cos(t + d), sy(b[1]) - 14 * Math.sin(t + d));
+      ctx.closePath(); ctx.fill();
+    }
+  } else {
+    ctx.beginPath(); ctx.arc(sx(p[0][0]), sy(p[0][1]), m.id === sel ? 10 : 7, 0, 7);
+    if (proposed) ctx.stroke(); else ctx.fill();
+  }
+  ctx.setLineDash([]);
+  if (m.tag) { ctx.font = "bold 12px system-ui"; ctx.lineWidth = 3; ctx.strokeStyle = "#000"; ctx.strokeText(m.tag, sx(p[0][0]) + 9, sy(p[0][1]) - 8); ctx.fillText(m.tag, sx(p[0][0]) + 9, sy(p[0][1]) - 8); }
+}
+function ordered() { return [...marks.values()].sort((a, b) => a.t - b.t).map((m, i) => ({...m, tag:String(i + 1)})); }
+function draw() {
+  const r = devicePixelRatio || 1;
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+  ctx.clearRect(0, 0, map.clientWidth, map.clientHeight);
+  if (!site) return;
+  ctx.imageSmoothingEnabled = true;
+  for (const b of base) ctx.drawImage(b.c, sx(b.x), sy(b.y + b.h), b.w * view.s, b.h * view.s);
+  for (const o of objects) {
+    ctx.fillStyle = CAT[o.category] || CAT.other;
+    ctx.globalAlpha = o === hover ? 1 : o.category === "tree" ? .7 : .85;
+    if (o.category === "tree") { ctx.beginPath(); ctx.arc(sx(o.x), sy(o.y), Math.max(1.5, 90 * view.s), 0, 7); ctx.fill(); continue; }
+    poly(footprint(o), true); ctx.fill();
+    if (o === hover) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+  if (site.bounds) {
+    const [x0, y0, x1, y1] = site.bounds;
+    ctx.strokeStyle = "#fff8"; ctx.lineWidth = 1; ctx.setLineDash([3, 6]);
+    poly(site.boundary || [[x0,y0],[x1,y0],[x1,y1],[x0,y1]], true); ctx.stroke(); ctx.setLineDash([]);
+  }
+  for (const d of site.doors || []) {
+    ctx.fillStyle = "#fff"; ctx.fillRect(sx(d.x) - 5, sy(d.y) - 5, 10, 10);
+    ctx.font = "12px system-ui"; ctx.fillText(d.label || "Door", sx(d.x) + 9, sy(d.y) + 16);
+  }
+  if (site.arrival) {
+    const [x, y] = site.arrival.pos; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx(x), sy(y), 6, 0, 7); ctx.fill();
+    ctx.fillText("Player arrives", sx(x) + 9, sy(y) + 4);
+  }
+  if (showPlan) plan.forEach(m => drawMark(m, true));
+  ordered().forEach(m => drawMark(m));
+  if (draft.length) drawMark({kind:tool, pts:hover && hover.at ? draft.concat([hover.at]) : draft}, false);
+  // scale bar
+  const metres = [5,10,20,50,100,200].find(n => n * M * view.s > 60) || 500, w = metres * M * view.s;
+  ctx.fillStyle = "#fff"; ctx.fillRect(map.clientWidth - w - 12, map.clientHeight - 14, w, 3);
+  ctx.font = "12px system-ui"; ctx.textAlign = "right"; ctx.fillText(metres + " m  ·  north is up", map.clientWidth - 12, map.clientHeight - 19); ctx.textAlign = "left";
+}
+function resize() {
+  const r = devicePixelRatio || 1;
+  map.width = map.clientWidth * r; map.height = map.clientHeight * r;
+  draw(); if (three) three.size();
+}
+
+// ---- marks ----
+function status() {
+  $("status").textContent = marks.size ? "Your marks (" + marks.size + ")" : "No marks yet. Pick a tool above and draw on the map.";
+}
+function renderList() {
+  status();
+  const list = $("list"), keep = new Set();
+  const all = ordered().concat(showPlan ? plan.map(p => ({...p, proposed:true})) : []);
+  for (const m of all) {
+    const key = (m.proposed ? "p:" : "m:") + m.id; keep.add(key);
+    let el = list.querySelector('[data-k="' + CSS.escape(key) + '"]');
+    if (!el) {
+      el = document.createElement("div"); el.className = "mark"; el.dataset.k = key;
+      el.append(document.createElement("header"));
+      const head = el.firstChild; head.append(document.createElement("b"));
+      if (m.proposed) {
+        const t = document.createElement("div"); t.textContent = m.text || ""; el.append(t);
+      } else {
+        const del = document.createElement("button"); del.textContent = "Delete"; del.onclick = () => remove(m.id); head.append(del);
+        const ta = document.createElement("textarea"); ta.placeholder = "What is this?"; ta.value = m.text || "";
+        ta.oninput = () => { const cur = marks.get(m.id); if (!cur) return; cur.text = ta.value; clearTimeout(cur.timer); cur.timer = setTimeout(() => put(m.id), 700); };
+        el.append(ta);
+      }
+      el.onclick = e => { if (e.target.tagName === "BUTTON") return; sel = m.id; if (e.target.tagName !== "TEXTAREA") { view.x = m.pts[0][0]; view.y = m.pts[0][1]; } renderList(); draw(); };
+      list.append(el);
+    }
+    el.classList.toggle("sel", m.id === sel);
+    const title = el.querySelector("b");
+    title.style.color = KINDS[m.kind]?.color || "";
+    title.textContent = (m.proposed ? (m.by === "alex" ? "From your mark: " : "Claude's idea: ") : m.tag + ". ") + (KINDS[m.kind]?.label || m.kind);
+    if (!m.proposed) { const ta = el.querySelector("textarea"); if (document.activeElement !== ta && ta.value !== (m.text || "")) ta.value = m.text || ""; }
+  }
+  for (const el of [...list.children]) if (!keep.has(el.dataset.k)) el.remove();
+}
+const note = t => $("save").textContent = t;
+function local() { try { localStorage.setItem("marks:" + site.id, JSON.stringify([...marks.values()].map(({timer, ...m}) => m))); } catch {} }
+const writing = new Map();
+function put(id) {
+  local();
+  if (!db) return;
+  const run = async () => {
+    const m = marks.get(id); if (!m) return;
+    const {timer, ...doc} = m;
+    try { await db.doc("marks/" + id).set(doc); note("Saved"); } catch (e) { note("Not saved: " + (e.message || e)); }
+  };
+  writing.set(id, (writing.get(id) || Promise.resolve()).then(run));
+}
+function add(kind, pts) {
+  const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const m = {id, site:site.id, kind, t:Date.now(), text:"", pts:pts.map(([x, y]) => [Math.round(x), Math.round(y), Math.round(heightAt(x, y))])};
+  marks.set(id, m); sel = id; put(id); renderList(); draw();
+  document.querySelector('[data-k="m:' + id + '"]')?.scrollIntoView({block:"nearest"});
+}
+function remove(id) {
+  clearTimeout(marks.get(id)?.timer); marks.delete(id); local();
+  if (db) writing.set(id, (writing.get(id) || Promise.resolve()).then(() => db.doc("marks/" + id).delete()).catch(e => note("Not deleted: " + (e.message || e))));
+  renderList(); draw(); three?.marks();
+}
+function finish() {
+  if (draft.length >= KINDS[tool].n) add(tool, draft);
+  draft = []; draw();
+}
+function setTool(t) {
+  finish(); tool = t; standing = false; $("bstand").classList.remove("on");
+  for (const b of $("tools").children) b.classList.toggle("on", b.dataset.t === t);
+  $("hint").textContent = HINTS[t];
+}
+for (const [t, k] of Object.entries(KINDS)) {
+  const b = document.createElement("button"); b.dataset.t = t;
+  if (t !== "pan") { const i = document.createElement("i"); i.style.background = k.color; b.append(i); }
+  b.append(k.label); b.onclick = () => { show3d(false); setTool(t); }; $("tools").append(b, " ");
+}
+
+// ---- input ----
+function near(px, py) {
+  const all = ordered().concat(showPlan ? plan : []);
+  for (let i = all.length - 1; i >= 0; i--) {
+    const p = all[i].pts.map(([x, y]) => [sx(x), sy(y)]);
+    for (let j = 0; j < p.length; j++) {
+      const [ax, ay] = p[j], [bx, by] = p[j + 1] || p[j];
+      const t = Math.max(0, Math.min(1, ((px-ax)*(bx-ax) + (py-ay)*(by-ay)) / ((bx-ax)**2 + (by-ay)**2 || 1)));
+      if (Math.hypot(px - ax - t*(bx-ax), py - ay - t*(by-ay)) < 9) return all[i].id;
+    }
+  }
+  return null;
+}
+function objectAt(x, y) {
+  for (let i = objects.length - 1; i >= 0; i--) {
+    const p = footprint(objects[i]); let inside = false;
+    for (let a = 0, b = 3; a < 4; b = a++) if ((p[a][1] > y) !== (p[b][1] > y) && x < (p[b][0]-p[a][0]) * (y-p[a][1]) / (p[b][1]-p[a][1]) + p[a][0]) inside = !inside;
+    if (inside) return objects[i];
+  }
+  return null;
+}
+const pointers = new Map(); let drag = null, pinch = 0;
+map.onpointerdown = e => { map.setPointerCapture(e.pointerId); pointers.set(e.pointerId, e); drag = pointers.size === 1 ? {x:e.offsetX, y:e.offsetY, vx:view.x, vy:view.y, moved:false} : null; pinch = 0; };
+map.onpointermove = e => {
+  if (!site) return;
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, e);
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    if (pinch) view.s *= d / pinch; pinch = d; draw(); return;
+  }
+  const x = wx(e.offsetX), y = wy(e.offsetY);
+  if (drag && (drag.moved || Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) > 5)) {
+    drag.moved = true; view.x = drag.vx - (e.offsetX - drag.x) / view.s; view.y = drag.vy + (e.offsetY - drag.y) / view.s;
+  }
+  const o = objectAt(x, y); hover = o || {at:[x, y]}; if (o) o.at = [x, y];
+  $("read").textContent = "height " + ((heightAt(x, y) - site.ref) / M).toFixed(1) + " m from the door" +
+    (o ? "  ·  " + o.base + " (" + ((o.max[2] - o.min[2]) * (o.scale || 1) / M).toFixed(1) + " m tall)" : "");
+  draw();
+};
+map.onpointercancel = e => { pointers.delete(e.pointerId); drag = null; };
+map.onpointerup = e => {
+  pointers.delete(e.pointerId);
+  const d = drag; drag = null;
+  if (!site || !d || d.moved) return;
+  const x = wx(e.offsetX), y = wy(e.offsetY);
+  if (standing) { show3d(true); three.stand(x, y); standing = false; $("bstand").classList.remove("on"); return; }
+  if (tool === "pan") { sel = near(e.offsetX, e.offsetY); renderList(); draw(); return; }
+  if (KINDS[tool].n === 1) return add(tool, [[x, y]]);
+  const last = draft[draft.length - 1];
+  if (!last || Math.hypot(sx(last[0]) - e.offsetX, sy(last[1]) - e.offsetY) > 4) draft.push([x, y]);
+  draw();
+};
+map.ondblclick = finish;
+addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA") return;
+  if (e.key === "Enter") finish();
+  if (e.key === "Escape") { draft = []; draw(); }
+});
+map.addEventListener("wheel", e => {
+  e.preventDefault();
+  const x = wx(e.offsetX), y = wy(e.offsetY);
+  view.s = Math.max(.005, Math.min(1, view.s * Math.exp(-e.deltaY * .0015)));
+  view.x += x - wx(e.offsetX); view.y += y - wy(e.offsetY); draw();
+}, {passive:false});
+
+// ---- 3D view ----
+let three = null;
+function make3d() {
+  if (!window.THREE) return null;
+  const el = $("gl"), renderer = new THREE.WebGLRenderer({canvas:el, antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color("#8fa6b8");
+  const cam = new THREE.PerspectiveCamera(65, 1, 20, 200000); cam.up.set(0, 0, 1); // game axes: x east, y north, z up
+  const sun = new THREE.DirectionalLight(0xffffff, .75); sun.position.set(-1, .6, 1);
+  scene.add(sun, new THREE.HemisphereLight(0xcfe0f0, 0x54483a, .6));
+  grids.forEach((g, gi) => {
+    const geo = new THREE.PlaneGeometry(1, 1, g.cols - 1, g.rows - 1), p = geo.attributes.position, uv = geo.attributes.uv;
+    for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
+      const i = (g.rows - 1 - r) * g.cols + c;
+      p.setXYZ(i, g.x0 + c * g.step, g.y0 + r * g.step, g.h[r * g.cols + c]);
+      uv.setXY(i, c / (g.cols - 1), r / (g.rows - 1));
+    }
+    geo.computeVertexNormals();
+    const tex = new THREE.CanvasTexture(base[gi].c);
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({map:tex, polygonOffset:true, polygonOffsetFactor:-gi, polygonOffsetUnits:-gi})));
+  });
+  const box = new THREE.BoxGeometry(1, 1, 1), mats = {};
+  const mat = c => mats[c] || (mats[c] = new THREE.MeshLambertMaterial({color:c}));
+  for (const o of objects) {
+    const s = o.scale || 1, dim = [0, 1, 2].map(i => Math.max(8, (o.max[i] - o.min[i]) * s));
+    const mid = [0, 1, 2].map(i => (o.max[i] + o.min[i]) / 2 * s);
+    const a = -(o.rz || 0), c = Math.cos(a), n = Math.sin(a);
+    const m = new THREE.Mesh(box, mat(CAT[o.category] || CAT.other));
+    m.scale.set(...(o.category === "tree" ? [60, 60, dim[2]] : dim)); m.rotation.set(-(o.rx || 0), -(o.ry || 0), a, "ZYX");
+    m.position.set(o.x + mid[0]*c - mid[1]*n, o.y + mid[0]*n + mid[1]*c, o.z + mid[2]);
+    scene.add(m);
+  }
+  for (const d of site.doors || []) {
+    const m = new THREE.Mesh(box, mat("#ffffff")); m.scale.set(100, 100, 160); m.position.set(d.x, d.y, (d.z ?? heightAt(d.x, d.y)) + 80); scene.add(m);
+  }
+  const layer = new THREE.Group(); scene.add(layer);
+  let yaw = 0, pitch = -.6, pos = new THREE.Vector3(), eye = false, last = null;
+  function render() {
+    cam.position.copy(pos);
+    cam.lookAt(pos.x + Math.sin(yaw) * Math.cos(pitch), pos.y + Math.cos(yaw) * Math.cos(pitch), pos.z + Math.sin(pitch));
+    renderer.render(scene, cam);
+  }
+  function drawMarks() {
+    layer.clear();
+    for (const m of ordered().concat(showPlan ? plan : [])) {
+      const color = KINDS[m.kind]?.color || "#fff";
+      if (m.pts.length === 1) {
+        const [x, y] = m.pts[0], ball = new THREE.Mesh(new THREE.SphereGeometry(45), new THREE.MeshBasicMaterial({color}));
+        ball.position.set(x, y, heightAt(x, y) + 130); layer.add(ball);
+      } else {
+        const pts = [], list = KINDS[m.kind].close ? m.pts.concat([m.pts[0]]) : m.pts;
+        for (let i = 0; i + 1 < list.length; i++) for (let t = 0; t <= 20; t++) {
+          const x = list[i][0] + (list[i+1][0] - list[i][0]) * t / 20, y = list[i][1] + (list[i+1][1] - list[i][1]) * t / 20;
+          pts.push(new THREE.Vector3(x, y, heightAt(x, y) + 40));
+        }
+        layer.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color})));
+      }
+    }
+  }
+  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); last = e; };
+  el.onpointerup = el.onpointercancel = () => last = null;
+  el.onpointermove = e => {
+    if (!last) return;
+    yaw += (e.clientX - last.clientX) * .004;
+    pitch = Math.max(-1.5, Math.min(1.2, pitch - (e.clientY - last.clientY) * .004));
+    last = e; render();
+  };
+  const move = (f, r) => {
+    pos.x += Math.sin(yaw) * f + Math.cos(yaw) * r; pos.y += Math.cos(yaw) * f - Math.sin(yaw) * r;
+    if (eye) pos.z = heightAt(pos.x, pos.y) + 120; else pos.z = Math.max(pos.z, heightAt(pos.x, pos.y) + 120);
+    render();
+  };
+  el.addEventListener("wheel", e => { e.preventDefault(); move(-e.deltaY * (eye ? 1.5 : 5), 0); }, {passive:false});
+  addEventListener("keydown", e => {
+    if (el.hidden || e.target.tagName === "TEXTAREA") return;
+    const d = {w:[1,0], s:[-1,0], a:[0,-1], d:[0,1]}[e.key.toLowerCase()];
+    if (d) move(d[0] * (eye ? 140 : 500), d[1] * (eye ? 140 : 500));
+  });
+  function overview() {
+    const [x0, y0, x1, y1] = site.bounds, w = x1 - x0;
+    eye = false; yaw = 0; pitch = -.75; pos.set((x0 + x1) / 2, y0 - w * .15, site.ref + w * .6);
+  }
+  overview();
+  return {
+    size() { if (el.hidden) return; renderer.setSize(el.clientWidth, el.clientHeight, false); cam.aspect = el.clientWidth / el.clientHeight; cam.updateProjectionMatrix(); render(); },
+    marks() { drawMarks(); if (!el.hidden) render(); },
+    stand(x, y) { eye = true; const d = site.doors?.[0]; pos.set(x, y, heightAt(x, y) + 120); yaw = d ? Math.atan2(d.x - x, d.y - y) : 0; pitch = 0; render(); },
+    overview() { overview(); render(); }
+  };
+}
+function show3d(on) {
+  if (!site) return;
+  if (on && !three) three = make3d();
+  if (on && !three) { note("3D view could not load"); return; }
+  $("gl").hidden = !on; map.hidden = on; $("b3d").classList.toggle("on", on); $("read").textContent = "";
+  $("hint").textContent = on ? "Drag to look around. Scroll or W A S D to move. Draw marks on the flat map." : HINTS[tool];
+  if (on) { three.size(); three.marks(); } else resize();
+}
+$("b3d").onclick = () => show3d($("gl").hidden);
+$("bstand").onclick = () => { show3d(false); finish(); standing = !standing; $("bstand").classList.toggle("on", standing); $("hint").textContent = standing ? "Click the map where you want to stand. You will face the door." : HINTS[tool]; };
+$("bplan").onclick = () => { showPlan = !showPlan; $("bplan").classList.toggle("on", showPlan); renderList(); draw(); three?.marks(); };
+
+// ---- start ----
+(async () => {
+  try {
+    const d = await getJSON("data.json");
+    site = d.site; grids = d.grids; objects = d.objects; plan = d.plan;
+    const door = site.doors?.[0];
+    site.ref = door ? (door.z ?? heightAt(door.x, door.y)) : 0;
+    let lo = Infinity, hi = -Infinity;
+    for (const g of grids) for (const h of g.h) { if (h < lo) lo = h; if (h > hi) hi = h; }
+    base = grids.map(g => paintGrid(g, lo, hi));
+    $("name").textContent = site.name + (site.standin ? " (land only so far)" : "");
+    $("bplan").hidden = !plan.length;
+    const [x0, y0, x1, y1] = site.bounds;
+    view.x = door?.x ?? (x0 + x1) / 2; view.y = door?.y ?? (y0 + y1) / 2;
+    setTool("pan"); resize();
+    view.s = Math.min(map.clientWidth, map.clientHeight) / (x1 - x0); draw();
+  } catch (e) { $("name").textContent = e.message; return; }
+  new ResizeObserver(resize).observe($("view"));
+  renderList(); note("Connecting…");
+  db = window.claude?.use ? await window.claude.use("db") : null;
+  const cached = () => { try { return JSON.parse(localStorage.getItem("marks:" + site.id)) || []; } catch { return []; } };
+  if (!db) {
+    for (const m of cached()) marks.set(m.id, m);
+    note("Marks are NOT being saved for Claude. Open this page signed in."); renderList(); draw(); return;
+  }
+  db.collection("marks").onSnapshot(q => {
+    const seen = new Set();
+    for (const d of q.docs) {
+      const m = {...d.data()}; if (m.site !== site.id) continue;
+      seen.add(m.id);
+      const cur = marks.get(m.id);
+      if (!cur || !cur.timer) marks.set(m.id, m);
+    }
+    if (!q.metadata?.fromCache) for (const id of marks.keys()) if (!seen.has(id) && !writing.has(id)) marks.delete(id);
+    if ($("save").textContent === "Connecting…") note("Marks save automatically");
+    renderList(); draw(); three?.marks();
+  }, e => note("Could not read saved marks: " + e.message));
+})();
+</script>
+</body>
+</html>
