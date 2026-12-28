@@ -111,7 +111,10 @@ def height(x, y):
     rooms = (np.abs(y - 12.9) < 2) & (np.abs(x - 7) < 14) | (np.abs(y - 15.5) < 3.2) & (np.abs(x - 11.7) < 2.6) \
         | (np.abs(y - 9) < 5) & (np.abs(np.abs(x - 7) - 14.2) < 3)
     h = h - .2 * rooms
-    return np.where(n > 0, h + np.maximum(hill, 0), h)
+    h = np.where(n > 0, h + np.maximum(hill, 0), h)
+    # The hill starts inside the main block, behind the alcove. The game's ground has a point every 1.8 m, so it stays
+    # down for one more point past the wall, or its slope comes up through the alcove's floor.
+    return np.where((np.abs(x - 11.7) < 4.6) & (y > 12) & (y < 20.6), -.25, h)
 
 
 class Site:
@@ -262,7 +265,7 @@ def hill_rocks(site):
         nx, ny = -(by - ay) / length, (bx - ax) / length                        # uphill
         heading = math.degrees(math.atan2(-nx, -ny))
         by_bunker = -15 < ax < 28.4 and -13 < bx < 29
-        for row, up in enumerate((3.5, 9.5, 15.5, 21) if not by_bunker else (10.5, 16, 21)):
+        for row, up in enumerate((3.5, 9.5, 15.5, 21) if not by_bunker else (8, 14.5, 21)):
             n = max(1, round(length / 12.5))
             for k in range(n + (row % 2 and n > 1)):
                 t = (k + (.5 if not (row % 2 and n > 1) else 0)) / n
@@ -274,6 +277,9 @@ def hill_rocks(site):
                 sc = rng.uniform(.8, 1.05) if length > 10 else .75
                 site.add("RockBlastedForestCliff0%d" % (2 if rng.random() < .65 else 1), x, y, low + up + rng.normal(0, .5),
                          heading - 180 + rng.uniform(-9, 9), sc, tilt=(rng.uniform(-5, 5), 0), tag="hills")
+    # The two pockets between the main block and the hill, seen from the outbuildings' roofs and the cliff.
+    for x in (-9.6, 23.6):
+        site.add("RockBlastedForestCliff02", x, 20.6, 2.2, 0, .5, tag="hills")
 
 
 def paint(xs, ys):
