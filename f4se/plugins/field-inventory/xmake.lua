@@ -1,5 +1,5 @@
 target("FieldInventory", function()
-    set_version("0.20.6")
+    set_version("0.20.8")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "FieldInventory",
