@@ -81,12 +81,13 @@ class Plugin:
             return self.swaps[name]
         return self.w.swap(look)
 
-    def option(self, name, shown, point, target, keywords=(), rating=0, about="", swaps=(), opens=(), loose=None, gives=None):
+    def option(self, name, shown, point, target, keywords=(), rating=0, about="", swaps=(), opens=(), loose=None, gives=None, model=()):
         """An attachment and its recipe for the armor workbench.
 
         loose is the item that it becomes when another part takes its place. The recipe asks for that item, so the part only comes
         from another suit. Without it, the attachment is free.
         gives is a piece whose energy and radiation resistance and effects come and go with this. swaps paint the whole suit. opens are attach points that only exist while this is attached.
+        model is a mesh that comes with this.
         """
         props = [[struct.pack("<III", 4, ADD, KEYWORDS), k, struct.pack("<If", 1, 0)] for k in keywords]
         props += [[struct.pack("<III", 4, ADD, outfits.SWAP), m, struct.pack("<If", 1, 0)] for m in swaps]
@@ -96,7 +97,7 @@ class Plugin:
         if rating:
             props.append([struct.pack("<IIIIIf", 0, ADD, outfits.RATING, rating, 0, 0)])
         data = [ints(0, len(props)) + b"\0\0" + b"ARMO" + b"\0\0", point, ints(len(opens)), *opens, ints(0)] + sum(props, [])
-        mod = self.add("OMOD", name, [("FULL", z(shown)), ("DESC", z(about)), ("DATA", data), ("MNAM", target)] + ([("LNAM", loose)] if loose else []))
+        mod = self.add("OMOD", name, [("FULL", z(shown)), ("DESC", z(about)), *model, ("DATA", data), ("MNAM", target)] + ([("LNAM", loose)] if loose else []))
         self.add("COBJ", "co_" + name, ([("FVPA", [loose, ints(1)])] if loose else []) + [("DESC", z("")), ("CNAM", mod), ("INTV", struct.pack("<HH", 1, 0))])
         return mod
 
@@ -200,7 +201,7 @@ class Plugin:
         for what, (armor, choices) in styles.items():
             at = point(what)
             for i, (shown, (look, opens)) in enumerate(choices.items()):
-                here, piece = [], None
+                here, piece, model = [], None, []
                 if look:
                     q = Piece(g, g.armo(armor), [(look, False)], used)
                     assert 0 in used, f"{look} doesn't fit {armor}"
@@ -212,7 +213,10 @@ class Plugin:
                     if armored:
                         here.append(self.protection("Head", armored))
                     models += [(index, self.w.addon(a, [] if coats else q.swaps, g.slots(a))) for a in q.addons]
-                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, q.rating if look and what == s.get("head") else 0, opens=[opening(p) for p in opens], gives=piece if "head" in s else None)
+                    if "head" in s:     # the mod's attachment may bring a mesh that others clip onto, such as the lamp's mount
+                        source, = (m for m in g.by_edid[look.lower()] if g.rec[m][0] == "OMOD")
+                        model = [(t, v) for t in ("MODL", "MODT") for v in g.get(source, t)]
+                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, q.rating if look and what == s.get("head") else 0, opens=[opening(p) for p in opens], gives=piece if "head" in s else None, model=model)
                 if i == 0:
                     mods.append(mod)
         for what, choices in coats.items():
