@@ -111,6 +111,17 @@ namespace
 				if (IsType(a_object, "BSFaceGenNiNode")) {
 					Take(static_cast<RE::BSFaceGenNiNode&>(a_object).faceGenAnimationData);
 				}
+				// What the player holds for an animation, such as the armor bench's hammer. The game
+				// crashed copying that one.
+				auto* const       node = a_object.IsNode();
+				const char* const name = a_object.name.c_str();
+				if (node && name && std::string_view(name).starts_with("AnimObject")) {
+					for (std::uint16_t i = 0; i < node->children.end_index(); ++i) {
+						if (HasMesh(node->children[i].get())) {
+							Take(node->children[i]);
+						}
+					}
+				}
 			});
 		}
 
@@ -127,6 +138,13 @@ namespace
 		[[nodiscard]] std::size_t Count() const { return taken.size(); }
 
 	private:
+		static bool HasMesh(RE::NiAVObject* a_object)
+		{
+			bool found = false;
+			Walk(a_object, [&](RE::NiAVObject& a_part) { found = found || a_part.IsGeometry(); });
+			return found;
+		}
+
 		template <class T>
 		void Take(T& a_pointer)
 		{
@@ -987,11 +1005,17 @@ namespace
 
 		REX::INFO("copying {} ({})", body->name.c_str(), body->GetRTTI() ? body->GetRTTI()->GetName() : "?");
 		RE::NiPointer<RE::NiAVObject> copy;
+		std::vector<Pair>             pairs;
 		{
 			const Stripped stripped(body);
 			REX::INFO("took {} parts off", stripped.Count());
 			auto* const object = body->Clone();
 			copy.reset(static_cast<RE::NiAVObject*>(object));
+			// Compared while the parts are still off, so that the two have the same shape.
+			if (copy && !Match(body, copy.get(), pairs)) {
+				REX::ERROR("the copy differs from the body after {} parts", pairs.size());
+				return nullptr;
+			}
 		}
 		if (!copy) {
 			REX::ERROR("the game made no copy");
@@ -999,11 +1023,6 @@ namespace
 		}
 		REX::INFO("copied");
 
-		std::vector<Pair> pairs;
-		if (!Match(body, copy.get(), pairs)) {
-			REX::ERROR("the copy differs from the body after {} parts", pairs.size());
-			return nullptr;
-		}
 		KeepFace(copy.get(), pairs);
 		if (!CheckSkins(pairs)) {
 			REX::ERROR("the copy still depends on the player's skeleton");
