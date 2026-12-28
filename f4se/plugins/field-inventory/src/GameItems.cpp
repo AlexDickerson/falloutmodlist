@@ -71,6 +71,7 @@ namespace GameItems
 		bool                          lit{ false };  // one manager has put up the lights
 		std::string                   told;
 		std::mutex                    lock;               // for all of the above: page events, and tasks if loading is stuck
+		int                           heard{ 0 }, steps{ 0 };  // what the page has asked for, for the log
 		bool                          viaTasks{ false };  // loading is stuck on the page events' thread, so the game's tasks move it on
 
 		RE::Interface3D::Renderer* Renderer() { return RE::Interface3D::Renderer::GetByName(RENDERER); }
@@ -289,6 +290,7 @@ namespace GameItems
 				if (place.next && !manager.loadTask) {
 					const auto item = *std::exchange(place.next, std::nullopt);
 					place.loading = true;
+					REX::INFO("game items: place {}: asks for {}", number, place.key);
 					manager.LoadInventoryItem(item.object, item.extra.get(), item.count);
 				}
 				manager.Display();
@@ -313,7 +315,9 @@ namespace GameItems
 		bool Start(Place& a_place)
 		{
 			if (!a_place.manager) {
-				auto* const memory = RE::malloc(sizeof(RE::Inventory3DManager));
+				// The constructor writes the matrix with instructions that need this alignment, and a plain malloc of this
+				// size doesn't promise it. PrismaUI catches the fault that follows, so nothing showed and nothing was logged.
+				auto* const memory = RE::aligned_alloc(0x10, sizeof(RE::Inventory3DManager));
 				if (!memory) {
 					return false;
 				}
@@ -324,6 +328,7 @@ namespace GameItems
 			}
 			if (!std::exchange(a_place.started, true)) {
 				a_place.manager->Begin3D();
+				REX::INFO("game items: a manager started");
 			}
 			return true;
 		}
@@ -406,6 +411,7 @@ namespace GameItems
 			}
 			if (text == "switch") {
 				on = !on;
+				heard = steps = 0;
 				REX::INFO("game items: now the pictures are {}", on ? "the game's" : "PrismaUI's");
 				if (on && !Prepare()) {
 					on = false;
@@ -414,10 +420,17 @@ namespace GameItems
 				told.clear();
 				Tell();
 			} else if (on && text.starts_with("show ")) {
+				steps = 0;
+				if (heard++ < 20) {
+					REX::INFO("game items: the page asks: {}", text);
+				}
 				Want(text.substr(5));
 				told.clear();
 				Step();
 			} else if (on && text == "step") {
+				if (steps++ == 0 && heard <= 20) {
+					REX::INFO("game items: the first step, {} places", places.size());
+				}
 				if (!viaTasks) {
 					Step();
 					return;

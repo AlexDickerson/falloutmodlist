@@ -3,7 +3,9 @@
 #include "GameModel.h"
 #include "PartMap.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <charconv>
 #include <chrono>
 #include <map>
@@ -292,6 +294,8 @@ namespace GameGun
 			const RE::NiFrustum&                        view;
 			const std::map<RE::NiAVObject*, std::uint8_t>& slots;
 			const std::set<const RE::BSTriShape*>&      hidden;
+			std::map<std::string, std::uint8_t>         names;  // the slots by their node's name, in lower case
+			std::map<std::uint8_t, std::string>         parts;  // the shapes of each slot, for the log
 			int                                         shapes{ 0 };
 			int                                         unread{ 0 };
 			int                                         unseen{ 0 };
@@ -311,6 +315,13 @@ namespace GameGun
 				return name && (name[0] == 'P' || name[0] == 'p') && name[1] == '-';
 			}
 
+			static std::string Lower(const char* a_name)
+			{
+				std::string out{ a_name ? a_name : "" };
+				std::ranges::transform(out, out.begin(), [](unsigned char a_letter) { return static_cast<char>(std::tolower(a_letter)); });
+				return out;
+			}
+
 			void Add(RE::NiAVObject& a_object, std::uint8_t a_part)
 			{
 				if (a_object.GetAppCulled()) {
@@ -319,9 +330,12 @@ namespace GameGun
 				if (const auto slot = slots.find(&a_object); slot != slots.end()) {
 					a_part = slot->second;
 				} else if (IsSocket(a_object)) {
-					// A slot that the bench doesn't list, such as a receiver without a choice. What sits in it must not
-					// glow with the part that it hangs on.
-					a_part = PartMap::NOTHING;
+					// A gun can have two nodes of one name, such as "P-Scope" on the receiver and on the handguard. The bench
+					// lists one of them, and the part may hang on the other. A name that the bench doesn't list at all is a
+					// slot such as a receiver without a choice: what sits in it must not glow with the part it hangs on.
+					const auto same = names.find(Lower(a_object.name.c_str()));
+					a_part = same != names.end() ? same->second : PartMap::NOTHING;
+					parts[a_part] += std::format("{}[{} on {}]", parts[a_part].empty() ? "" : ", ", a_object.name.c_str(), a_object.parent ? a_object.parent->name.c_str() : "nothing");
 				}
 				if (auto* const shape = a_object.IsTriShape()) {
 					if (Solid(*shape)) {
@@ -339,6 +353,8 @@ namespace GameGun
 			void Add(RE::BSTriShape& a_shape, std::uint8_t a_part)
 			{
 				++shapes;
+				const char* const name = a_shape.name.c_str();
+				parts[a_part] += std::format("{}{}", parts[a_part].empty() ? "" : ", ", name ? name : "?");
 				if (hidden.contains(&a_shape)) {
 					++unseen;
 					return;
@@ -416,12 +432,18 @@ namespace GameGun
 				const auto height = static_cast<int>(MAP_WIDTH * hole[3] * (view.top - view.bottom) / (hole[2] * (view.right - view.left)));
 				PartMap    map{ MAP_WIDTH, std::clamp(height, 1, MAP_WIDTH * 2) };
 				Mapper     mapper{ map, view, slots, hidden };
+				for (const auto& [object, number] : slots) {
+					mapper.names.emplace(Mapper::Lower(object->name.c_str()), number);
+				}
 				mapper.Add(*placed, PartMap::NOTHING);
 				std::string outlines;
 				for (std::size_t number = 1; number <= slots.size(); ++number) {
 					outlines += std::format("{}\"{}\"", outlines.empty() ? "" : ",", map.Outline(static_cast<std::uint8_t>(number)));
 				}
 				json = std::format("{{\"w\":{},\"h\":{},\"points\":[{}],\"outlines\":[{}],\"runs\":[{}]}}", map.width, map.height, points, outlines, map.Runs());
+				for (const auto& [number, shapes] : mapper.parts) {
+					REX::INFO("game gun: slot {} has {}", number, shapes);
+				}
 				REX::INFO("game gun: map of {} slots, {} shapes, {} of them unread, {} see-through, {} bytes, {:.1f} ms", slots.size(), mapper.shapes, mapper.unread, mapper.unseen, json.size(), Since(started));
 			}
 			if (prisma && prisma->IsValid(view)) {
