@@ -1,10 +1,12 @@
 # Select Fire
 
-One key switches the gun in hand between semi-auto, burst and full auto. The installed receiver decides which of them the gun has.
+One key switches the gun in hand between semi-auto, burst and full auto, or between semi-auto and two speeds of full auto. The installed receiver decides which of them the gun has.
 
 - **N** switches the mode. The selector on the ammo counter shows it, or a message if the selector is off.
 - For a gun with more than one mode, the ammo counter shows a fire selector left of the rounds in it. The lever points up at one bullet for semi-auto or down at five for full auto, and the other marks are dimmed. A burst is two or three bullets with a line under them, or the number of rounds if it is any other. On a gun with all three modes it sits in the middle. A gun with one mode shows nothing.
 - In burst, one pull of the trigger fires 3 rounds, or as many as the receiver says, whether it is tapped or held. Letting go early doesn't cut it short; an empty magazine or a reload does.
+- A gun listed in `F4SE/Plugins/SelectFire_BurstRates.txt` fires its bursts that many times as fast as its full auto.
+- A gun listed in `F4SE/Plugins/SelectFire_FastAutoRates.txt` has a second, faster full auto, that many times as fast as its own speed. With the full auto keyword and no burst, the key goes semi-auto, slow, fast. With neither keyword and an automatic receiver, it goes between slow and fast only. The fast one has two chevrons on the ammo counter.
 - A gun can switch only with a select fire receiver installed. Any other gun shows "This gun has one fire mode".
 - A gun starts in full auto if its receiver has it, otherwise in burst, unless the receiver leaves it in semi-auto. The mode you pick is remembered per type of gun, not per copy, and is stored in the F4SE save file.
 - The key does nothing while the gun is holstered, firing (for the whole burst) or reloading, or while the game is paused.
@@ -45,7 +47,8 @@ The selector is drawn into the HUD's ammo counter while the game runs, with the 
 
 ## Limits
 
-- **Fire rate doesn't change with the mode.** Automatic receivers set the gun's speed, and it stays the same in semi-auto.
+- **Fire rate changes only for listed guns, and only in burst.** The speed is that of the firing animation, so the animation, its camera shake and the rounds a minute all scale together. The fire sound is a loop that doesn't.
+- **Semi-auto has the gun's speed**, as automatic receivers set it.
 - **Burst needs automatic animations.** A burst has the speed, sound and animation of the gun's full auto.
 - **NPCs and VATS** fire a gun with a burst receiver as full auto.
 - **Damage and recoil bonuses** on a receiver stay as they are in every mode.

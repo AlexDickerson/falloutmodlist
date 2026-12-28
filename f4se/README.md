@@ -30,8 +30,9 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
 | [memories](plugins/memories) | Plays a prepared save as a memory and comes back to the player's own game, with a reward | Works in a game copy with the Castle fight as the first memory, not in the live list |
 | [suit-parts](plugins/suit-parts) | One suit item whose limbs, paints and extras are attachments, without a record for each mix | Trial, test profile only |
+| [slide-lock](plugins/slide-lock) | The slide or bolt of an empty gun stays back until it is reloaded, in first person | Not yet, waits for a game test |
 | [animation-fit](plugins/animation-fit) | Test: a gun uses another gun's first person animations although its parts sit in other places | No, test only |
-| [reload-rounds](plugins/reload-rounds) | A partial reload of the SKS or the Model 1895 shows as many rounds going in as are missing | Not yet, waits for a game test |
+| [reload-rounds](plugins/reload-rounds) | The Model 1895's partial reload shows as many rounds going in as are missing | Not yet, waits for a game test |
 | [worn-preview](plugins/worn-preview) | Test: armor shown on a copy of the player's body in the container preview | No, test only |
 
 ## Build

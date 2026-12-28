@@ -81,6 +81,27 @@
     },
     {
       "type": "switcher",
+      "text": "Slower turning through zoom",
+      "help": "While aiming, turning follows how much the sight or scope magnifies.",
+      "id": "bZoomSensitivity:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "How much zoom slows turning",
+      "help": "100: what you see crosses the screen as fast as from the hip. 0: the game's own speed. Works after closing this menu.",
+      "id": "iZoomSensitivity:View",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "Own field of view for the gun",
       "help": "The gun, the arms and the Pip-Boy keep their field of view, whatever the room's is.",
       "id": "bGunView:Fixes",
@@ -168,6 +189,15 @@
       "text": "Fix reloads that don't fill the gun",
       "help": "Some guns' reload animations end on the step that fills the gun, and it gets skipped. That step happens a moment earlier.",
       "id": "bLateReload:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Fix shell reloads that get stuck",
+      "help": "Firing as a shell by shell reload ends could make later reloads play in full. The reload now ends before the gun can fire.",
+      "id": "bReloadEnd:Fixes",
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }

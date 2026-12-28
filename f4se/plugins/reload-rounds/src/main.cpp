@@ -3,7 +3,7 @@
 
 #include <Startup.h>
 
-// A partial reload shows as many rounds going in as are missing, by jumping within the gun mod's own animation.
+// The Model 1895's partial reload shows as many rounds going in as are missing, by jumping back within the gun mod's own animation.
 //
 // 1.10.163: hkbClipGenerator::update (0x18AAE20, vfunc 0x8) copies m_localTime into its animation control, advances it and
 // fires the triggers between the old time and the new one. So a time written before it runs is where it goes on from, and
@@ -18,21 +18,17 @@ namespace
 	{
 		const char*   plugin;
 		RE::TESFormID id;
-		Plan::Gun     gun;
 	};
 
 	constexpr Listed LISTED[]{
-		{ "SKSType56.esp", 0x000800, Plan::Gun::kSKS },
-		{ "SKSType56.esp", 0x0009A7, Plan::Gun::kSKS },
-		{ "SKSType56.esp", 0x000A35, Plan::Gun::kSKS },
-		{ "[COD]BO6Erie.esp", 0x000001, Plan::Gun::kWinchester },
+		{ "[COD]BO6Erie.esp", 0x000001 },
 	};
 
-	std::unordered_map<RE::TESFormID, Plan::Gun> guns;  // filled once, before any save loads
+	std::unordered_set<RE::TESFormID> guns;  // filled once, before any save loads
 
 	// What the player holds, written each frame and read by the animation threads.
 	std::atomic<bool>      enabled{ true };
-	std::atomic<Plan::Gun> held{ Plan::Gun::kNone };
+	std::atomic<bool>      held{ false };
 	std::atomic<int>       missing{ 0 };
 
 	// The one partial reload in progress.
@@ -40,7 +36,6 @@ namespace
 	{
 		std::mutex                     lock;
 		const RE::hkbClipGenerator*    clip{ nullptr };
-		Plan::Gun                      gun{ Plan::Gun::kNone };
 		Plan::Run                      run;
 		Pose::Carry                    carry;
 		const RE::hkaSkeleton*         skeleton{ nullptr };
@@ -62,7 +57,7 @@ namespace
 	// The player's own partial reload of a listed gun.
 	const RE::hkbCharacter* Ours(const RE::hkbClipGenerator& a_clip, RE::hkbCharacter* const* a_context)
 	{
-		if (held.load() == Plan::Gun::kNone || !a_context || !Contains(Text(a_clip.m_animationName), "reloadreserve")) {
+		if (!held.load() || !a_context || !Contains(Text(a_clip.m_animationName), "reloadreserve")) {
 			return nullptr;
 		}
 		const auto character = *a_context;
@@ -89,10 +84,8 @@ namespace
 		{
 			if (Ours(*a_clip, a_context)) {
 				const std::scoped_lock guard{ current.lock };
-				const auto             gun = held.load();
-				if (current.clip != a_clip || current.gun != gun) {
+				if (current.clip != a_clip) {
 					current.clip = a_clip;
-					current.gun = gun;
 					current.run = {};
 					current.carry.Clear();
 					current.skeleton = nullptr;
@@ -100,7 +93,7 @@ namespace
 				const auto duration = Duration(*a_clip);
 				const auto count = enabled.load() ? missing.load() : 0;
 				const auto from = a_clip->m_localTime;
-				if (const auto to = current.run.Update(gun, duration, count, from, a_delta * a_clip->m_playbackSpeed)) {
+				if (const auto to = current.run.Update(duration, count, from, a_delta * a_clip->m_playbackSpeed)) {
 					a_clip->m_localTime = *to;
 					REX::INFO("{} rounds missing: {} goes from {:.2f} to {:.2f} s", count, Text(a_clip->m_animationName), from, *to);
 				}
@@ -169,11 +162,10 @@ namespace
 				current.skeleton = skeleton;
 				current.isRound.assign(skeleton->m_bones.size(), false);
 				for (std::int32_t i = 0; i < skeleton->m_bones.size(); ++i) {
-					current.isRound[i] = Plan::IsRound(current.gun, Text(skeleton->m_bones[i].m_name));
+					current.isRound[i] = Plan::IsRound(Text(skeleton->m_bones[i].m_name));
 				}
 			}
-			const auto& cut = current.run.Done();
-			current.carry.Apply(pose, current.isRound, cut.has_value(), current.run.Weight(), cut && cut->keepRounds);
+			current.carry.Apply(pose, current.isRound, current.run.Jumps(), current.run.Weight());
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -207,10 +199,10 @@ namespace
 					}
 				}
 			}
-			const auto found = item.object ? guns.find(item.object->GetFormID()) : guns.end();
-			const auto ammo = found != guns.end() ? a_player.GetCurrentAmmo(GunIndex()) : nullptr;
+			const bool found = item.object && guns.contains(item.object->GetFormID());
+			const auto ammo = found ? a_player.GetCurrentAmmo(GunIndex()) : nullptr;
 			if (!ammo) {
-				held = Plan::Gun::kNone;
+				held = false;
 				return;
 			}
 			const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(item.instanceData.get());
@@ -218,7 +210,7 @@ namespace
 			const auto  carried = static_cast<std::int64_t>(a_player.GetInventoryObjectCount(ammo));  // includes the loaded rounds
 			const auto  room = std::min<std::int64_t>(data.ammoCapacity, carried) - a_player.GetCurrentAmmoCount(GunIndex());
 			missing = static_cast<int>(std::max<std::int64_t>(room, 0));
-			held = found->second;
+			held = true;
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -253,7 +245,7 @@ namespace
 	{
 		for (const auto& listed : LISTED) {
 			if (const auto form = a_data.LookupForm<RE::TESObjectWEAP>(listed.id, listed.plugin)) {
-				guns.insert_or_assign(form->GetFormID(), listed.gun);
+				guns.insert(form->GetFormID());
 			}
 		}
 		REX::INFO("{} guns in this game", guns.size());
