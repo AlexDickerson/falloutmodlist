@@ -90,4 +90,19 @@ SUITS = {
                              "Minutemen": "CROSSomod_outfitpatch_04_Minutemen", "Gunners": "CROSSomod_outfitpatch_05_Gunner", "Enclave": "CROSSomod_outfitpatch_06_Enclave",
                              "Railroad": "CROSSomod_outfitpatch_07_Railroad", "Outcasts": "CROSSomod_outfitpatch_outcast"}},
         extras={"Belt": {"Belt": "iex_belt", "Kellogg's Belt": "iex_kellogg", "Belt with Mask": "iex_maskbelt"}, "T-Shirt": {"T-Shirt": "iex_shirt"}}),
+    # A helmet: no pieces of its own, only what is chosen. The mod's own headlamp, headset and canisters fit the slots that
+    # a choice opens.
+    "BoS Recon Helmet": dict(
+        head="Helmet", base=[], limbs={}, sizes={}, paints={}, extras={},
+        keywords=["ArmorBodyPartHead", "CROSSma_bos", "CROSSma_bos_Helmet", "CROSSma_bos_Gasmask"],
+        styles={"Helmet": ("CROSSArmor_Bos_Helmet", {
+                    name: (f"CROSSomod_Bos_Helmet_AddonIndex_{n}", ["CROSSap_HeadLamp", "CROSSap_Headset"])
+                    for n, name in enumerate(["Helmet, Goggles Down", "Helmet, Goggles Up", "Plain Helmet"], 1)}),     # always on: the item hides the hair
+                "Eyewear": ("CROSSArmor_Bos_Glasses", {"No Eyewear": (None, [])} | {
+                    name: (f"CROSSomod_Bos_Glasses_AddonIndex_{n}", [])
+                    for n, name in enumerate(["Shades", "Loose Goggles, Up", "Loose Goggles, Down"], 1)}),
+                "Gas Mask": ("CROSSArmor_Bos_Gasmask", {"No Gas Mask": (None, [])} | {
+                    name: (f"CROSSomod_Bos_Gasmask_AddonIndex_{n}", ["CROSSap_Gasmask_Cannister"])
+                    for n, name in enumerate(["Gas Mask", "Gas Mask with Strap"], 1)})},
+        coats={"Color": {"Standard": "CROSSomod_Bos_Material_Standard", "Officer": "CROSSomod_Bos_Material_Officer"}}),   # the others are placeholders
 }
