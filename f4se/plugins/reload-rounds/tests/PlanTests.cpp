@@ -5,7 +5,6 @@
 
 int main()
 {
-	using Plan::Gun;
 	int        failures = 0;
 	const auto check = [&](bool a_ok, const char* a_what) {
 		if (!a_ok) {
@@ -14,44 +13,41 @@ int main()
 		}
 	};
 
-	check(Plan::Choose(Gun::kSKS, 5.0f, 1)->from < Plan::Choose(Gun::kSKS, 5.0f, 5)->from, "more rounds are pushed further");
-	check(!Plan::Choose(Gun::kSKS, 5.0f, 6) && !Plan::Choose(Gun::kSKS, 5.0f, 0), "six or more play the whole push");
-	check(!Plan::Choose(Gun::kSKS, 3.08f, 2), "another magazine's animation is left alone");
-	check(Plan::Choose(Gun::kWinchester, 3.367f, 3) && Plan::Choose(Gun::kWinchester, 3.367f, 4), "the 1895 loads twice");
-	check(!Plan::Choose(Gun::kWinchester, 3.367f, 2), "or once");
-	check(!Plan::Choose(Gun::kWinchester, 4.475f, 4), "a replaced file is left alone");
+	check(Plan::Again(0) == 0 && Plan::Again(1) == 0 && Plan::Again(2) == 0, "one or two missing load once");
+	check(Plan::Again(3) == 1 && Plan::Again(4) == 1 && Plan::Again(5) == 2, "two more for every two more");
+	check(Plan::Again(7) == 3 && Plan::Again(8) == 3, "up to a magazine of eight");
+	check(Plan::Find(3.367f) && !Plan::Find(3.333f) && !Plan::Find(3.5f) && !Plan::Find(2.433f), "only the standard magazine");
+	check(!Plan::Find(4.475f), "a replaced file is left alone");
 
 	// Plays one animation and returns how often it jumped.
-	const auto play = [](Plan::Run& a_run, Gun a_gun, float a_duration, int a_missing) {
-		int jumps = 0;
+	const auto play = [](Plan::Run& a_run, float a_duration, int a_missing) {
 		for (float time = 0.0f; time < a_duration; time += 1.0f / 60) {
-			if (const auto to = a_run.Update(a_gun, a_duration, a_missing, time, 1.0f / 60)) {
-				++jumps;
+			if (const auto to = a_run.Update(a_duration, a_missing, time, 1.0f / 60)) {
 				time = *to;
 			}
 		}
-		return jumps;
+		return a_run.Jumps();
 	};
 	Plan::Run run;
-	check(play(run, Gun::kWinchester, 3.367f, 4) == 1, "one jump back, not over and over");
-	check(play(run, Gun::kWinchester, 3.367f, 4) == 1, "and again at the next reload");
-	check(play(run, Gun::kSKS, 5.0f, 2) == 1, "one jump ahead");
-	check(!run.Update(Gun::kSKS, 5.0f, 2, 0.0f, 0.016f) && !run.Update(Gun::kSKS, 5.0f, 2, 3.4f, 0.016f), "not when met late");
+	check(play(run, 3.367f, 8) == 3, "three jumps back for eight missing");
+	check(play(run, 3.367f, 4) == 1, "counted anew at the next reload");
+	check(play(run, 3.367f, 2) == 0, "and none for two");
+	Plan::Run late;
+	check(!late.Update(3.367f, 8, 2.5f, 0.016f) && !late.Update(3.367f, 8, 2.6f, 0.016f), "not when met late");
 
 	std::vector<Pose::Bone> pose(2);
 	const std::vector<bool> rounds{ false, true };
 	Pose::Carry             carry;
-	pose[0].place[0] = 10.0f;
-	pose[1].place[0] = 6.0f;
-	carry.Apply(pose, rounds, false, 1.0f, true);
-	pose[0].place[0] = 20.0f;
-	pose[1].place[0] = 2.0f;
-	carry.Apply(pose, rounds, true, 0.5f, true);
-	check(pose[0].place[0] == 15.0f, "the body moves over");
-	check(pose[1].place[0] == 6.0f, "a pushed round stays where it was");
-	pose[0].place[0] = 20.0f;
-	pose[1].place[0] = 1.0f;  // carried off with the clip
-	carry.Apply(pose, rounds, true, 1.0f, true);
-	check(pose[0].place[0] == 20.0f && pose[1].place[0] == 5.0f, "and then moves as the clip does");
+	const auto              frame = [&](float a_body, float a_round, int a_jumps, float a_weight) {
+		pose[0].place[0] = a_body;
+		pose[1].place[0] = a_round;
+		carry.Apply(pose, rounds, a_jumps, a_weight);
+	};
+	frame(10.0f, 6.0f, 0, 1.0f);
+	frame(20.0f, 2.0f, 1, 0.5f);
+	check(pose[0].place[0] == 15.0f && pose[1].place[0] == 2.0f, "the body moves over, the rounds jump");
+	frame(30.0f, 2.0f, 1, 1.0f);
+	frame(50.0f, 1.0f, 2, 0.5f);
+	check(pose[0].place[0] == 40.0f, "and at a second jump, from where it was just before");
 	return failures;
 }
