@@ -9,8 +9,8 @@ built from the player's own files. No model data is kept here, only which triang
 - Its 10 barrels keep their ids and stats and use the bare-barrel meshes. Rail slots move to the handguards.
 - Each barrel's handguard is a part, with its own loose item and the barrel's bench recipe.
 - The plugin's only masters are those its records refer to (the gun mod and what it needs), so removing other gun mods
-  doesn't break it. Shared parts that put other guns' handguards on the M4 are not moved: their source mods are being
-  removed from the list.
+  doesn't break it. Of the shared parts that put other guns' handguards on the M4, the Mk 18 mod's two move to the handguard
+  slot and no longer change stats. The others' source mods are being removed from the list.
 
 ## Build
 

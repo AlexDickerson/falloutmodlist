@@ -11,8 +11,9 @@ import common
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 M4 = "meshes/warfightersworkshop/mwiim4/"
+GUARD = "meshes/ironman/shared/guards/mwiim4/"
 # key, model, and for each shape of it (in file order) the pieces that are NOT handguard; "all" keeps the whole shape out.
-# A "barrel" is split in two.
+# A "barrel" is split in two; a "guard" (another gun's handguard on an M4 barrel) keeps only its handguard.
 CUTS = [
     ("standard", "barrel", M4 + "barrel.nif", [{1, 6, 7, 8, 9, 10}]),
     ("shroud", "barrel", M4 + "barrels/barhvy.nif", [{1, 2, 6, 7, 9, 10, 11, 12, 13}]),
@@ -24,6 +25,8 @@ CUTS = [
     ("torque", "barrel", M4 + "barrels/barhvyshort.nif", [{1, 2, 6, 7, 9, 10, 11, 12, 13}]),
     ("ftac", "barrel", M4 + "barrels/barrelftac.nif", [{1, 3, 4}]),
     ("bull", "barrel", M4 + "barrels/barbull.nif", ["all", set()]),
+    ("ddm4", "guard", GUARD + "mk18_mk18_barrel_long_blockii.nif", [{4, 5, 12}]),
+    ("mlok15", "guard", GUARD + "mk18_mk18_barrel_long.nif", [set(), "all", set(), set()]),
 ]
 # what rides on the handguard: its rails, the iron front sight, and where shared grips and rail devices mount
 POINTS = ["P-ModRailLeft", "P-ModRailRight", "P-ModRailUpper", "P-ModRailLower", "P-FrontSight",

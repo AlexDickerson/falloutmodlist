@@ -3,8 +3,9 @@
     python -B make_plugin.py --out <mod folder>
 
 It gives the MWII M4 a handguard slot (the gun record, with the standard handguard included), points its barrels at the
-split meshes and adds a handguard per barrel. Its masters are only what those records refer to.
-Rebuild after any plugin that changes the M4's gun or barrel records."""
+split meshes, adds a handguard per barrel, and moves the Mk 18 mod's shared "barrels", which are really handguards, to the
+new slot. Its masters are only what those records refer to.
+Rebuild after any plugin that changes the M4's gun or barrel records, or the shared handguards."""
 import argparse
 import os
 import struct
@@ -13,6 +14,7 @@ import common
 
 PLUGIN = common.OWN_PLUGIN
 M4 = "mwiim4.esp"
+SHARED = "ironmansharedfurniture.esp"
 RAIL_SLOTS = ("ap_MWIIM4_ModRailLeft", "ap_MWIIM4_ModRailLower", "ap_MWIIM4_ModRailUpper")
 # ids are saved in people's games: add at the end of a list, never reorder
 KEYWORD_ID, GUARD_ID, ITEM_ID, RECIPE_ID = 0x800, 0x801, 0x820, 0x840
@@ -22,6 +24,8 @@ CUT = [("standard", 0x0A, "M-LOK Handguard"), ("shroud", 0xA4, "Carbine Shroud H
        ("long", 0xA7, "Calico Handguard"), ("hightower", 0xA8, "Browning Hightower Handguard"),
        ("th4", 0xA9, "T-H4 Handguard"), ("torque", 0xAA, "LX-97 Torque Handguard"),
        ("ftac", 0xFE, "Colt Recon Handguard"), ("bull", 0x101, "Bull Rider Handguard")]
+# key, IronManSharedFurniture object id, the handguard's name
+MOVED = [("ddm4", 0xBD0, '12.5" DDM4 Handguard'), ("mlok15", 0xBD2, '15" M-LOK Handguard')]
 MESH = "IronManHandguards\\mwiim4_%s_%s.nif"
 
 
@@ -112,7 +116,7 @@ def gun_record(order):
     return base, flags, out
 
 
-def omod(b, p, subrecords, changes, keyword, rails):
+def omod(b, p, subrecords, changes, keyword, rails, drop_stats=False):
     """one attachment, moved to our masters. changes: subrecord -> new bytes"""
     body = b""
     for t, x in subrecords:
@@ -120,7 +124,10 @@ def omod(b, p, subrecords, changes, keyword, rails):
             continue
         if t == "DATA":
             head, ap, slots, props = data_parts(p, x)
-            slots = [s for s in slots if s not in rails]
+            if drop_stats:              # a shared "barrel" that becomes a handguard: the real barrel has the numbers
+                ap, slots, props = keyword, [s for s in slots if s in rails], []
+            else:
+                slots = [s for s in slots if s not in rails]
             x = data_bytes(b, p, head, ap, slots, props)
         elif t in ("MNAM", "FNAM"):
             x = b.moves(p, x)
@@ -190,7 +197,8 @@ def make(o, masters):
     gun_name = next(x for t, x in o.get((M4, 1))[2] if t == "FULL").rstrip(b"\0").decode("cp1252")
 
     items = {}
-    for n, (key, _, name) in enumerate(CUT):
+    every = [(k, name) for k, _, name in CUT] + [(k, name) for k, _, name in MOVED]
+    for n, (key, name) in enumerate(every):
         items[key] = new(ITEM_ID + n)
         short = name.replace("Winchester ", "")
         b.add("MISC", items[key], item(b, item_plugin, item_record, f"IM_miscmod_Handguard_{key}", f"{gun_name} {short}"))
@@ -219,6 +227,12 @@ def make(o, masters):
                     found = cp, list(common.subs(data))
         assert found, key
         b.add("COBJ", new(RECIPE_ID + n), recipe(b, *found, f"IM_co_Handguard_{key}", new(GUARD_ID + n)))
+
+    for key, number, name in MOVED:
+        p, _, ss = o.get((SHARED, number), SHARED)
+        b.add("OMOD", b.form((SHARED, number)),
+              omod(b, p, ss, {"FULL": z(name), "MODL": z(MESH % ("handguard", key)), "LNAM": struct.pack("<I", items[key])},
+                   slot, rails, drop_stats=True))
 
     # the gun: offers the slot, and comes with the standard handguard
     gp, gflags, gun = gun_record(o)

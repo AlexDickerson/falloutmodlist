@@ -103,6 +103,7 @@ def main():
     ref = lambda plugin, number: f"{plugin}|0x{number:06X}"
     barrels = {k: ref("MWIIM4.esp", n) for k, n, _ in mp.CUT}
     guards = {k: ref(mp.PLUGIN, mp.GUARD_ID + i) for i, (k, _, _) in enumerate(mp.CUT)}
+    guards.update({k: ref("IronManSharedFurniture.esp", n) for k, n, _ in mp.MOVED})
     pairs = [[barrels[x["barrel"]], guards[x["handguard"]]] for x in blocked]
     path = os.path.join(a.out, "F4SE", "Plugins", "FieldInventory", "fit", "mwiim4.json")
     os.makedirs(os.path.dirname(path), exist_ok=True)
