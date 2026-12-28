@@ -303,6 +303,14 @@ namespace GameGun
 				return { (across - hole[0]) / hole[2] * map.width, (down - hole[1]) / hole[3] * map.height, a_point.y };
 			}
 
+			// The game hangs a part on the node "P-" and the last word of its slot's keyword, such as "P-Barrel", and its
+			// bench looks for a slot's node by that name (1.10.163 disassembly, ID 1036948).
+			static bool IsSocket(const RE::NiAVObject& a_object)
+			{
+				const char* const name = a_object.name.c_str();
+				return name && (name[0] == 'P' || name[0] == 'p') && name[1] == '-';
+			}
+
 			void Add(RE::NiAVObject& a_object, std::uint8_t a_part)
 			{
 				if (a_object.GetAppCulled()) {
@@ -310,6 +318,10 @@ namespace GameGun
 				}
 				if (const auto slot = slots.find(&a_object); slot != slots.end()) {
 					a_part = slot->second;
+				} else if (IsSocket(a_object)) {
+					// A slot that the bench doesn't list, such as a receiver without a choice. What sits in it must not
+					// glow with the part that it hangs on.
+					a_part = PartMap::NOTHING;
 				}
 				if (auto* const shape = a_object.IsTriShape()) {
 					if (Solid(*shape)) {
