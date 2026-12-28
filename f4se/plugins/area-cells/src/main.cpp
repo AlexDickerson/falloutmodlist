@@ -70,25 +70,32 @@ namespace
 
 	const char* Name(const Cells::Area* a_area) { return a_area ? a_area->name.c_str() : "the standard loader"; }
 
+	// For an empty grid. The game has a function for this too (#853397, never called), but that one makes a new grid and
+	// frees the old, which TES::LeaveInterior still uses after the full update.
+	void Resize(RE::GridCellArray& a_grid, std::uint32_t a_size)
+	{
+		const auto slots = static_cast<RE::GridCell*>(RE::calloc(static_cast<std::size_t>(a_size) * a_size, sizeof(RE::GridCell)));
+		RE::free(std::exchange(a_grid.gridCell, slots));
+		a_grid.dimension = a_size;
+		*gridSize = a_size;
+	}
+
 	// Empties the grid and gives it the size of the wanted area. The full update that follows fills it.
 	// An ordinary move would keep the cells that the old and the new square share.
 	void Switch(RE::TES& a_tes)
 	{
 		using Queue_t = void (*)(RE::GridCellArray*, bool);
-		using Resize_t = void (*)(RE::TES*, std::uint32_t);
-		using DetachAll_t = void (*)(RE::GridCellArray*);
-		static REL::Relocation<Queue_t>  queue{ REL::ID(661044) };   // false finishes queued work and works at once from then on, true ends that
-		static REL::Relocation<Resize_t> resize{ REL::ID(853397) };  // the game's own, which nothing in it calls
+		static REL::Relocation<Queue_t> queue{ REL::ID(661044) };   // false finishes queued work and works at once from then on, true ends that
 
 		// The same steps that TES::SetWorldSpace takes to leave a world
 		auto* const grid = a_tes.gridCells;
 		queue(grid, false);
-		(*reinterpret_cast<DetachAll_t**>(grid))[1](grid);
+		grid->DetachAll();
 		queue(grid, true);
 
 		const auto size = wanted ? wanted->size : standardSize;
 		if (*gridSize != size) {
-			resize(&a_tes, size);
+			Resize(*grid, size);
 		}
 		REX::INFO("switched from {} to {}, grid {}", Name(active), Name(wanted), *gridSize);
 		active = wanted;

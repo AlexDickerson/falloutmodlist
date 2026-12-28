@@ -23,7 +23,7 @@ They take the place of three of Bethesda's own tests.
 
 The game keeps a square of `uGridsToLoad` x `uGridsToLoad` slots around a center cell. Nothing in it checks that the loaded cells form a square: that is only how a cell's slot is found from its coordinates. For an area, the square stays centered on the area, is large enough to reach every listed cell, and the slots of all other cells stay empty.
 
-To switch, every cell is detached, the square gets its new size with the game's own function for that, and the game's normal full update fills it.
+To switch, every cell is detached, the square gets its new size, and the game's normal full update fills it.
 
 Objects fade out at the edge of the square as seen from its middle. In an area the player can be at one end and look to the other, so that distance is three times as large there.
 
