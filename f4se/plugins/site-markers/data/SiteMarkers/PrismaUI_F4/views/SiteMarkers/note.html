@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marker note</title>
+<style>
+html{font-size:1vw}
+@media(min-aspect-ratio:16/9){html{font-size:1.7778vh}}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+body{font-family:Arial,sans-serif;color:#fff}
+#box{position:absolute;left:50%;top:58%;width:38rem;margin-left:-19rem;box-sizing:border-box;padding:.9rem 1.1rem;background:rgba(0,0,0,.88);border:.12rem solid #ffb000}
+h1{margin:0 0 .6rem;font-size:1.1rem;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1 b{color:#ffb000}
+textarea{display:block;width:100%;height:6.5rem;box-sizing:border-box;padding:.5rem;resize:none;outline:0;border:.08rem solid #888;background:#111;color:#fff;font:1.2rem Arial,sans-serif}
+p{margin:.6rem 0 0;font-size:.9rem;color:#ccc}
+p b{color:#ffb000}
+</style>
+</head>
+<body>
+<div id="box">
+<h1><b id="id"></b> <span id="what"></span></h1>
+<textarea id="note" spellcheck="false" maxlength="2000"></textarea>
+<p><b>Enter</b> save &nbsp; <b>Shift+Enter</b> new line &nbsp; <b>Esc</b> <span id="esc"></span></p>
+</div>
+<script>
+(function () {
+  "use strict";
+  // The game calls showNote, and provides gameSave and gameCancel.
+  var note = document.getElementById("note"), open = false;
+  function set(id, text) { document.getElementById(id).textContent = text; }
+  function done(name, text) {
+    if (!open) return;
+    open = false;
+    note.blur();
+    if (window[name]) window[name](text);
+  }
+  window.showNote = function (text) {
+    var data = JSON.parse(text);
+    set("id", "Marker " + data.id);
+    set("what", data.what);
+    set("esc", data.fresh ? "remove the marker" : "leave as it was");
+    note.value = data.note;
+    open = true;
+    note.focus();
+    note.setSelectionRange(note.value.length, note.value.length);
+  };
+  document.addEventListener("keydown", function (e) {
+    if (e.keyCode === 13 && !e.shiftKey) { e.preventDefault(); if (!e.repeat) done("gameSave", note.value.trim()); }
+    else if (e.keyCode === 27) { e.preventDefault(); done("gameCancel", ""); }
+  });
+  document.addEventListener("mousedown", function (e) { if (e.target !== note) { e.preventDefault(); note.focus(); } });
+})();
+</script>
+</body>
+</html>
