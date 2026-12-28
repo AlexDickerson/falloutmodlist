@@ -55,7 +55,7 @@ window.Items = (function () {
 
   // The numbers of a weapon that its attachments can change, and its ammo.
   function numbers(i) {
-    return [["Base damage", num(i.damage)]].concat(i.typed || [], i.gun ? [["Range", Math.round(i.range / 70) + " m"], ["Magazine", i.magazine]] : [], i.ammo ? [["Ammo", i.ammo]] : []);
+    return [["Base damage", num(i.damage)]].concat(i.blast ? [["Of which blast", num(i.blast)]] : [], i.typed || [], i.gun ? [["Range", Math.round(i.range / 70) + " m"], ["Magazine", i.magazine]] : [], i.ammo ? [["Ammo", i.ammo]] : []);
   }
 
   // One line of a list, with the columns name, count, weight and value.
