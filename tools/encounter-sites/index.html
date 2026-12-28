@@ -58,6 +58,7 @@ const KINDS = {
   path:   {label:"Approach", color:"#62d071", n:2, arrow:true},
   enemy:  {label:"Enemy", color:"#ef5350", n:1},
   event:  {label:"Event", color:"#c77dff", n:1},
+  area:   {label:"Polygon", color:"#ff8fc7", n:3, close:true},
   note:   {label:"Note", color:"#f2f2f2", n:1}
 };
 const HINTS = {
@@ -67,6 +68,7 @@ const HINTS = {
   path:"Click from where the player starts toward the goal. Double-click or Enter to finish.",
   enemy:"Click where an enemy or group goes, then describe it in the box.",
   event:"Click where it happens, then say what and when in the box.",
+  area:"Click the corners of any shape. Double-click or Enter to finish, then say what it is.",
   note:"Click a spot and type."
 };
 // Only what shapes a plan is drawn: structures, roads, wrecks and large rock. Draw order is list order.
