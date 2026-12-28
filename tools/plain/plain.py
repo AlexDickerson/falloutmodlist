@@ -28,15 +28,16 @@ PATCHES = [
     ("LDriedGrass02Weeds", 1400, .25),      # weeds
     ("LBlastedForestDirt01", 900, .15),     # bare soil
 ]
-# name, models, per cell, closest to another plant (units), scale range, how strongly it clumps (0 to 1)
+# name, models, per cell, closest to another plant (units), scale range, plants per clump, clump radius (units)
 PLANTS = [
-    ("shrubs", ["DeadShrub01", "DeadShrub02", "DeadShrub03", "DeadShrub05"], 5, 400, (.6, 1.0), .9),
-    ("brambles", ["Bramble01", "Bramble02", "Bramble03"], 8, 220, (.6, 1.1), .8),
-    ("saplings", ["TreeSapling01", "TreeSapling02", "TreeSapling03", "TreeSapling04"], 3, 300, (.7, 1.2), .9),
+    ("shrubs", ["DeadShrub01", "DeadShrub02", "DeadShrub03", "DeadShrub05"], 5, 220, (.45, 1.1), 4, 550),
+    ("brambles", ["Bramble01", "Bramble02", "Bramble03"], 8, 130, (.5, 1.2), 6, 400),
+    ("saplings", ["TreeSapling01", "TreeSapling02", "TreeSapling03", "TreeSapling04"], 3, 160, (.5, 1.3), 5, 500),
     ("tufts", ["DriedGrassCluster01", "DriedGrassCluster03", "DriedGrassCluster04", "DriedGrassCluster05",
-               "DriedGrassCluster06"], 45, 90, (.7, 1.3), .7),
-    ("stones", ["RockS01", "RockBoulder01", "RockBoulder02"], 4, 200, (.25, .7), .5),
+               "DriedGrassCluster06"], 45, 50, (.6, 1.4), 9, 500),
+    ("stones", ["RockS01", "RockBoulder01", "RockBoulder02"], 4, 90, (.2, .8), 5, 260),
 ]
+STRAYS = .25        # share of each kind that stands alone, away from any clump
 
 
 def noise(x, y, size, seed):
@@ -56,28 +57,46 @@ def noise(x, y, size, seed):
 
 
 def scatter(seed, forms):
-    """Refs of all plant rules inside the planted cells."""
+    """Refs of all plant rules inside the planted cells.
+
+    Each kind grows in clumps: clump middles are drawn first, more of them where a broad noise is high, then
+    plants spread around each middle, the bigger ones nearer to it.
+    """
     rng = random.Random(seed)
     low, high = -PLANTED * CELL, (PLANTED + 1) * CELL
     cells = (2 * PLANTED + 1) ** 2
     grid, refs = {}, []             # grid: 512 unit buckets of (x, y, spacing)
-    for number, (_, models, per_cell, spacing, scale, clump) in enumerate(PLANTS):
-        wanted, placed, tries = per_cell * cells, 0, 0
+    for number, (_, models, per_cell, spacing, scale, members, radius) in enumerate(PLANTS):
+        wanted = per_cell * cells
+
+        def middle():
+            while True:
+                x, y = rng.uniform(low, high), rng.uniform(low, high)
+                thick = min(1.0, max(0.0, (float(noise(x, y, 6000, seed + 100 + number)) - .4) / .2))
+                if rng.random() < .1 + .9 * thick:
+                    return x, y
+
+        middles = [middle() for _ in range(max(1, round(wanted * (1 - STRAYS) / members)))]
+        placed, tries = 0, 0
         while placed < wanted and tries < wanted * 40:
             tries += 1
-            x, y = rng.uniform(low, high), rng.uniform(low, high)
-            # Contrast-stretched noise: clumpy rules mostly refuse the thin parts.
-            density = min(1.0, max(0.0, (float(noise(x, y, 1800, seed + 100 + number)) - .35) / .3))
-            if rng.random() > 1 - clump + clump * density:
+            if rng.random() < STRAYS:
+                x, y, closeness = rng.uniform(low, high), rng.uniform(low, high), 0.0
+            else:
+                cx, cy = rng.choice(middles)
+                dx, dy = rng.gauss(0, radius / 2), rng.gauss(0, radius / 2)
+                x, y, closeness = cx + dx, cy + dy, max(0.0, 1 - math.hypot(dx, dy) / radius)
+            if not (low <= x < high and low <= y < high):
                 continue
             bx, by = int(x // 512), int(y // 512)
             if any(math.hypot(x - px, y - py) < min(spacing, s)
                    for i in range(bx - 1, bx + 2) for j in range(by - 1, by + 2) for px, py, s in grid.get((i, j), [])):
                 continue
             grid.setdefault((bx, by), []).append((x, y, spacing))
+            size = scale[0] + (scale[1] - scale[0]) * (.7 * closeness + .3 * rng.random())
             refs.append({"id": "g:%d" % len(refs), "base": forms[rng.choice(models)],
                          "pos": [round(x, 1), round(y, 1), 0.0], "rot": [0.0, 0.0, round(rng.uniform(0, 2 * math.pi), 3)],
-                         "scale": round(rng.uniform(*scale), 2), "source": "generated"})
+                         "scale": round(size, 2), "source": "generated"})
             placed += 1
     return refs
 

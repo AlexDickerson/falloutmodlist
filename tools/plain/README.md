@@ -10,6 +10,6 @@ python -I ../sites/plugin.py <Fallout4.esm> <site folder> <out> --template <a te
 In game: `coc IronManSite_Plain`.
 
 - Grass: the game grows it from the ground textures (`BASE`, `PATCHES` in plain.py). Nothing places it.
-- Shrubs, brambles, saplings, tufts, stones: seeded scatter with a minimum spacing and noise clumping (`PLANTS`).
+- Shrubs, brambles, saplings, tufts, stones: seeded scatter with a minimum spacing and clumps with bigger plants near the middle (`PLANTS`).
 - Not yet checked in game. No navmesh, precombines or weather region. Grass has no distant version.
 - `<out>` and `<site folder>` hold game data and stay out of the repo.
