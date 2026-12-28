@@ -233,7 +233,7 @@
   function bigGun() {
     var armor = data.station === "armor";
     var rows = data.slots.map(function (s, i) {
-      return '<button class="slotline' + (i === data.slot ? " on" : "") + '" data-node="' + i + '"><i>' + esc(slotName(s.name)) + '</i><span class="nm2">' + esc(s.now ? short(s.now) : "Empty") + "</span></button>";
+      return '<button class="slotline' + (i === data.slot ? " on" : "") + '" data-node="' + i + '"><i>' + esc(slotName(s.name)) + '</i><span class="nm2">' + esc(!s.now || /select me$/i.test(s.now) ? "None" : short(s.now)) + "</span></button>";
     }).join("");
     var guns = data.guns.map(function (g, i) {
       return '<button class="slotline' + (i === picking ? " on" : "") + '" data-gun="' + g.index + '"><span class="nm2">' + esc(g.name) + "</span></button>";
@@ -281,7 +281,7 @@
     var slot = data.slots[data.slot], slotLines = function (text) {
       return '<div class="scroll">' + data.slots.map(function (s, i) { return '<button class="slotline' + (i === data.slot ? " on" : "") + '" data-slot="' + i + '">' + text(s) + "</button>"; }).join("") + "</div>";
     };
-    var slotText = function (s) { return "<i>" + esc(slotName(s.name)) + '</i><span class="nm2">' + esc(s.now ? short(s.now) : "Empty") + "</span>"; };
+    var slotText = function (s) { return "<i>" + esc(slotName(s.name)) + '</i><span class="nm2">' + esc(!s.now || /select me$/i.test(s.now) ? "None" : short(s.now)) + "</span>"; };
     var modsTitle = slot ? slotName(slot.name) : "Mods";
     if (making()) {
       var item = product();
