@@ -1,8 +1,10 @@
-// Two faults in gun mods' reload animations, put right in the clip's list of triggers:
+// Faults in gun mods' reload animations, put right in the clip's list of triggers:
 // - A reload fills the gun when its animation reaches the event reloadComplete. Some put it at the very end, where the game
 //   often leaves the animation before getting there, and the gun stays as it was.
 // - HaBCR's shell by shell reload ends at the event reloadEnd. Some put it just after initiateStart, from which on the
 //   player can fire, and a shot in between leaves HaBCR thinking the reload goes on. The two change places.
+// - One gun's shell by shell reload counts its last shell late, during the pump, so a shot before then leaves it out.
+//   That reloadComplete moves to right after the one before (see ReloadTime::LastShell).
 //
 // 1.10.163: hkbClipGenerator::update (0x18AAE20, vfunc 0x8) advances the clip and fires the triggers passed since last time
 // (0x18AD040). There a trigger's time counts from the clip's start, or from its end with m_relativeToEndOfClip, and its
@@ -19,6 +21,7 @@ namespace
 {
 	bool lateComplete{ false };  // which of the two are on
 	bool earlyEnd{ false };
+	bool lastShell{ false };
 	bool listEvents{ false };  // [Debug] bReloadLog
 
 	// hkbClipTriggerArray, which CommonLibF4 only declares.
@@ -105,6 +108,9 @@ namespace
 			if (a_clip.m_mode != 0) {  // the fixes are for single play only
 				return;
 			}
+			if (lastShell) {
+				MoveLastShell(a_clip, graph, *triggers, length);
+			}
 			if (earlyEnd) {
 				SwapEnd(a_clip, graph, *triggers, length);
 			}
@@ -119,6 +125,34 @@ namespace
 					REX::INFO("{}: reloadComplete was at the end of {:.3f} s, now {} s before it", name ? name : "?", length, ReloadTime::LEAD);
 				}
 			}
+		}
+
+		static void MoveLastShell(const RE::hkbClipGenerator& a_clip, const RE::hkbBehaviorGraph* a_graph, Triggers& a_triggers, float a_length)
+		{
+			// The length first: this runs for every clip on every update.
+			if (std::abs(a_length - ReloadTime::LAST_SHELL_LENGTH) >= 0.002f) {
+				return;
+			}
+			std::array<float, ReloadTime::LAST_SHELL_COUNTS.size()> counts{};
+			RE::hkbClipTrigger*                                     last = nullptr;
+			std::size_t                                             found = 0;
+			for (auto& trigger : a_triggers.list) {
+				if (trigger.m_acyclic || !ReloadTime::Is(EventName(a_graph, trigger.m_event.m_id), "reloadcomplete")) {
+					continue;
+				}
+				if (found == counts.size()) {
+					return;  // more than this clip has
+				}
+				counts[found++] = ReloadTime::At(trigger.m_localTime, trigger.m_relativeToEndOfClip, a_length);
+				last = &trigger;
+			}
+			const auto to = ReloadTime::LastShell(std::span{ counts.data(), found }, a_length);
+			if (!to) {
+				return;
+			}
+			last->m_localTime = last->m_relativeToEndOfClip ? *to - a_length : *to;
+			const auto name = a_clip.m_animationName.data();
+			REX::INFO("{}: the last shell now counts at {} s", name ? name : "?", *to);
 		}
 
 		static void SwapEnd(const RE::hkbClipGenerator& a_clip, const RE::hkbBehaviorGraph* a_graph, Triggers& a_triggers, float a_length)
@@ -161,7 +195,7 @@ namespace
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
-	// Both fixes share the one hook.
+	// The fixes share the one hook.
 	bool Install()
 	{
 		static bool installed = false;
@@ -185,6 +219,12 @@ namespace Fixes
 	bool EarlyReloadEnd()
 	{
 		earlyEnd = true;
+		return Install();
+	}
+
+	bool LastShellCount()
+	{
+		lastShell = true;
 		return Install();
 	}
 }

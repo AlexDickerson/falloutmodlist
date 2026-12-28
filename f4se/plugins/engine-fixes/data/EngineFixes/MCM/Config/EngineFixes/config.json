@@ -204,6 +204,15 @@
     },
     {
       "type": "switcher",
+      "text": "Count the 870's last shell sooner",
+      "help": "The Remington 870 counts its sixth shell only during the pump, so firing then left it out. It now counts right after the fifth.",
+      "id": "bLastShell:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "Fix a crash from wet materials",
       "help": "Stops the game from damaging its memory when a material has wet reflections and no environment map. Leave it on.",
       "id": "bWetMaterialCrash:Fixes",
