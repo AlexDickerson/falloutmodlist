@@ -16,7 +16,7 @@ import sys
 import numpy as np
 
 ORIGIN, M = (-102180.4, -15288.6, 7058.1), 70.0
-DOOR = "o:0004914A"
+DOOR, DOOR_BASE = "o:0004914A", "UtilMetalDoorLoad01"
 rng = np.random.default_rng(11)
 
 # ---- the plan ----
@@ -108,7 +108,8 @@ def height(x, y):
     n = y - line + (1 - near) * fbm(9, 40) * 1.5
     hill = np.minimum(n * 2.6, 22 + (y - 12) * .2) + fbm(7, 50) * 1.4 * smooth(6, 14, n)
     # The floors of the rooms lie a little above the ground.
-    rooms = (np.abs(y - 15) < 3.2) & (np.abs(x - 8.8) < 4.5) | (np.abs(y - 7.4) < 2.2) & (np.abs(np.abs(x - 7) - 14.6) < 2.2)
+    rooms = (np.abs(y - 12.9) < 2) & (np.abs(x - 7) < 14) | (np.abs(y - 15.5) < 3.2) & (np.abs(x - 11.7) < 2.6) \
+        | (np.abs(y - 9) < 5) & (np.abs(np.abs(x - 7) - 14.2) < 3)
     h = h - .2 * rooms
     return np.where(n > 0, h + np.maximum(hill, 0), h)
 
@@ -147,63 +148,77 @@ SIDES = {"N": (0, 1, 0), "E": (1, 0, 90), "S": (0, -1, 180), "W": (-1, 0, 270)}
 CORNERS = {"NW": (-1, 1, 0), "NE": (1, 1, 90), "SE": (1, -1, 180), "SW": (-1, -1, 270)}
 
 
-def shell(site, tiles, z=0.0, walls=None, skip=(), inner=None, tag="bunker"):
-    """Outside of a building on the kit's grid. `inner` maps a tile to an inside corner piece's heading, which
-    brings the roof and one wall of its tile."""
-    walls, inner, half = walls or {}, inner or {}, TILE / 2
-    for (c, r) in tiles:
-        x, y = MAIN[0] + c * TILE, MAIN[1] + r * TILE
-        gone = None
-        if (c, r) in inner:
-            site.add("BunExtCorIn01", x, y, z, inner[c, r], tag=tag)
-            gone = {0: "W", 90: "N", 180: "E", 270: "S"}[inner[c, r]]
-        else:
-            site.add("BunExtMid01", x, y, z, tag=tag)
-        open_ = {s for s, (dx, dy, _) in SIDES.items() if (c + dx, r + dy) not in tiles}
-        for s in sorted(open_):
-            if s != gone and (c, r, s) not in skip:
-                dx, dy, turn = SIDES[s]
-                site.add(walls.get((c, r, s), "BunExtWall01"), x + dx * half, y + dy * half, z, turn, tag=tag)
-        for name, (dx, dy, turn) in CORNERS.items():
-            if set(name) <= open_ and (c, r, name) not in skip:
-                site.add(walls.get((c, r, name), "BunExtCorOut01"), x + dx * half, y + dy * half, z, turn, tag=tag)
+def at(c, r):
+    """The kit's grid point c, r. Tile middles are whole numbers, tile corners end in .5."""
+    return MAIN[0] + c * TILE, MAIN[1] + r * TILE
 
 
 def bunker(site):
-    # The way in stands at tile (0, 0). Behind it is the shelter's own entrance room, moved here and turned to the south.
-    main = {(c, r) for c in range(-2, 3) for r in (0, 1)}
-    shell(site, main, walls={(0, 0, "S"): "BunExtWallExSm01"})
-    old = (2.95, -4.35)
-    room = [("BunIntCorOut01", 2.99, -.69, 270), ("BunIntCorInExSm01", 1.17, 1.16, 270), ("BunIntCorIn01", 4.76, -6.19, 180),
-            ("BunIntWall01", 3.0, 1.14, 0), ("BunIntCorIn01", 1.17, 1.16, 0), ("BunIntWall01", 4.78, -4.36, 270),
-            ("BunIntCorIn01", 4.76, -6.19, 270), ("BunIntCorIn01", 4.83, 1.12, 90), ("BunIntWall01", 4.81, -.71, 90),
-            ("BunIntWallExSm01", 4.78, -4.36, 90)]
-    for name, x, y, turn in room:
-        dx, dy = turned(x - old[0], y - old[1], 90)
-        site.add(name, MAIN[0] + dx, MAIN[1] + dy, 0, turn + 90, tag="entrance room")
-    dx, dy = turned(-old[0], -old[1], 90)
-    site.add("UtilMetalDoorLoad01", MAIN[0] + dx, MAIN[1] + dy, 0, math.degrees(.7946) + 90, ref=DOOR, tag="shelter door")
-    # Covered passages: the same kit let into the ground, so their roofs are lower.
-    shell(site, {(-3, 0), (-4, 0), (-4, -1)}, -1.7, skip={(-3, 0, "E"), (-4, -1, "S"), (-4, -1, "SE"), (-4, -1, "SW")},
-          inner={(-4, -1): 180}, tag="passage")
-    shell(site, {(3, 0), (4, 0), (4, -1)}, -1.7, skip={(3, 0, "W"), (4, -1, "S"), (4, -1, "SE"), (4, -1, "SW")},
-          inner={(3, 0): 270}, tag="passage")
+    """One building from the game's bunker kit, inside and out.
+
+    A wall stands on a tile's edge and brings nearly two metres of floor and roof with it, so two walls back to back
+    already make a corridor. Corners are cut at 45 degrees. A notch fills a tile outside an inward corner, with its
+    wall running across; its heading is that of the northwest one (inside to the south and east) plus the turn.
+    """
+    wall = lambda kind, c, r, side, tag, name="Wall01": site.add(
+        "Bun%s%s" % (kind, name), *at(c + SIDES[side][0] / 2, r + SIDES[side][1] / 2), 0, SIDES[side][2], tag=tag)
+    corner = lambda kind, c, r, turn, tag, name: site.add("Bun%s%s" % (kind, name), *at(c, r), 0, turn, tag=tag)
+    both = ("Ext", "Int")
+
+    # The main block. Its south wall is the front, with the corridor right behind it.
+    tag = "bunker"
+    for c in range(-2, 3):
+        for r in (0, 1):
+            site.add("BunExtMid01", *at(c, r), 0, tag=tag)
+        wall("Ext", c, 1, "N", tag)
+        wall("Ext", c, 0, "S", tag, {0: "WallExSm01", -1: "WallWin01", 1: "WallWin01"}.get(c, "Wall01"))
+        wall("Int", c, 0, "S", tag, {0: "WallExSm01", -1: "WallWin01", 1: "WallWin01"}.get(c, "Wall01"))
+    for side, c in (("W", -2), ("E", 2)):
+        wall("Ext", c, 1, side, tag)
+    corner("Ext", -2.5, 1.5, 0, tag, "CorOut01")
+    corner("Ext", 2.5, 1.5, 90, tag, "CorOut01")
+    # Back wall of the corridor, west of the alcove.
+    for c in (-2, -1, 0):
+        wall("Int", c, -1, "N", tag)
+    # The alcove with the shelter's door, as it stands in the Commonwealth, turned to the south.
+    site.add("BunIntCorOut01", *at(1, 0), 0, 0, tag="alcove")
+    corner("Int", 1.5, .5, 90, "alcove", "CorIn01")
+    corner("Int", 1.5, .5, 0, "alcove", "CorInExSm01")
+    dx, dy = turned(-1.17, -1.16, 90)
+    x, y = at(1.5, .5)
+    site.add(DOOR_BASE, x + dx, y + dy, 0, math.degrees(.7946) + 90, ref=DOOR, tag="shelter door")
+    site.add("BunIntMid01", x - 1.2, y + 1.7, -.02, tag="alcove")             # closes a gap in the floor by the door
+    site.add("BunIntCorOut01", *at(2, 0), 0, 90, tag="alcove")
+
     tops = {}
-    for side, c, way_in in (("west", -4, "SE"), ("east", 4, "SW")):
-        tag, r, half = side + " outbuilding", -2, TILE / 2
-        x, y = MAIN[0] + c * TILE, MAIN[1] + r * TILE
-        shell(site, {(c, r)}, 0, tag=tag, walls={
-            **{(c, r, s): "BunExtWallWin01" for s in "ESW"}, **{(c, r, k): "BunExtCorOut02" for k in CORNERS},
-            (c, r, way_in): "BunExtCorOutExSm01"})
-        site.add("BunIntMid01", x, y, 0, tag=tag)
-        for s, (dx, dy, turn) in SIDES.items():
-            site.add("BunIntWall01" if s == "N" else "BunIntWallWin01", x + dx * half, y + dy * half, 0, turn, tag=tag)
-        for k, (dx, dy, turn) in CORNERS.items():
-            site.add("BunIntCorInExSm01" if k == way_in else "BunIntCorIn02", x + dx * half, y + dy * half, 0, turn, tag=tag)
+    # Covered passages and outbuildings, west and east alike. m mirrors the columns.
+    for name, m, way_in in (("west", -1, "SE"), ("east", 1, "SW")):
+        flip = lambda turn: turn if m < 0 else (90 - turn) % 360                # NW 0 <-> NE 90, SE 180 <-> SW 270
+        tag = name + " passage"
+        for kind, notch in (("Ext", "CorIn01"), ("Int", "CorOut01")):
+            for c, r, turn in ((3, -1, 180), (4, -1, 0)) + (((3, 0, 0),) if kind == "Ext" else ()):
+                site.add("Bun%s%s" % (kind, notch), *at(m * c, r), 0, flip(turn), tag=tag)
+        wall("Int", 3 * m, -1, "N", tag)
+        corner("Ext", 3.5 * m, -.5, flip(0), tag, "CorOut01")
+        corner("Int", 3.5 * m, -.5, flip(0), tag, "CorIn01")
+        tag, c, r = name + " outbuilding", 4 * m, -2
+        far, near = ("W", "E") if m < 0 else ("E", "W")
+        site.add("BunExtMid01", *at(c, r), 0, tag=tag)
+        site.add("BunIntMid01", *at(c, r), 0, tag=tag)
+        for kind in both:
+            for side in (far, near, "S"):
+                wall(kind, c, r, side, tag, "WallWin01")
+            for k, (dx, dy, turn) in CORNERS.items():
+                if k == "N" + near:
+                    continue                                                    # open to the passage
+                plain = {"Ext": "CorOut02", "Int": "CorIn02"}[kind]
+                door = {"Ext": "CorOutExSm01", "Int": "CorInExSm01"}[kind]
+                corner(kind, c + dx / 2, r + dy / 2, turn, tag, door if k == way_in else plain)
         dx, dy, turn = CORNERS[way_in]
         out = turned(-80 / M, 80 / M, turn)
-        site.add("BunExtDoor01", x + dx * half + out[0], y + dy * half + out[1], 0, turn + 315, tag=tag)
-        tops[side] = x, y
+        x, y = at(c + dx / 2, r + dy / 2)
+        site.add("BunExtDoor01", x + out[0], y + out[1], 0, turn + 315, tag=tag)
+        tops[name] = at(c, r)
     return tops
 
 
@@ -239,6 +254,44 @@ def face(site, line, top_of, foot_of, tag, step=8.0):
     return done
 
 
+def hill_rocks(site):
+    """Ledges of rock up the hills in the north, so that they read as too steep to climb."""
+    for (ax, ay), (bx, by) in zip(HILLS, HILLS[1:]):
+        length = math.dist((ax, ay), (bx, by))
+        nx, ny = -(by - ay) / length, (bx - ax) / length                        # uphill
+        heading = math.degrees(math.atan2(-nx, -ny))
+        by_bunker = -15 < ax < 28.4 and -13 < bx < 29
+        for row, up in enumerate((3.5, 9.5, 15.5, 21) if not by_bunker else (10.5, 16, 21)):
+            n = max(1, round(length / 12.5))
+            for k in range(n + (row % 2 and n > 1)):
+                t = (k + (.5 if not (row % 2 and n > 1) else 0)) / n
+                off = up / 2.6 + (.6 if by_bunker else 0) + rng.normal(0, .3)
+                x, y = ax + (bx - ax) * t + nx * off, ay + (by - ay) * t + ny * off
+                if math.hypot(x - 6, y + 45) > 112:
+                    continue
+                low = float(height(ax + (bx - ax) * t - nx * 2, ay + (by - ay) * t - ny * 2))
+                sc = rng.uniform(.8, 1.05) if length > 10 else .5
+                site.add("RockBlastedForestCliff0%d" % (2 if rng.random() < .65 else 1), x, y, low + up + rng.normal(0, .5),
+                         heading - 180 + rng.uniform(-9, 9), sc, tilt=(rng.uniform(-5, 5), 0), tag="hills")
+
+
+def paint(xs, ys):
+    """How strongly each ground texture covers the plain dirt, 0 to 1, by point of the near grid."""
+    x, y = np.meshgrid(xs, ys)
+    g = np.hypot(height(x + .9, y) - height(x - .9, y), height(x, y + .9) - height(x, y - .9)) / 1.8
+    line = np.interp(x, *zip(*HILLS))
+    blot = lambda size, seed: smooth(-.3, .35, noise(x, y, size, seed))
+    flat, r = 1 - smooth(.55, .95, g), away(ROADLINE, x, y)
+    yard = 1 - smooth(15, 21, np.hypot((x - 7) * .85, y - 1))
+    forest = smooth(25, 32, x) * smooth(6, 10, r) * (y < line)
+    on_top = np.maximum(inside(CLIFF, x, y), y > line)
+    grass = flat * (1 - yard) * smooth(6, 9, r) * (1 - forest)
+    return {"LRubbleRock01": smooth(.6, 1.0, g),
+            "LDirtGravel01": flat * np.maximum(yard * blot(5, 70), (1 - smooth(5, 8, r)) * .9),
+            "LBlastedForestFloor01": flat * np.maximum(forest * (.55 + .45 * blot(7, 71)), on_top * blot(12, 72) * .7),
+            "LBlastedForestGrass01": grass * blot(9, 73) * .95 + forest * flat * blot(6, 74) * .35}
+
+
 def main():
     bases, folder = json.load(open(sys.argv[1])), sys.argv[2]
     site = Site(bases, folder)
@@ -248,6 +301,10 @@ def main():
     ys = (grid["origin"][1] + grid["step"] * np.arange(grid["rows"]) - ORIGIN[1]) / M
     ground = height(*np.meshgrid(xs, ys))
     np.round(ground * M + ORIGIN[2]).astype("<i2").tofile(path("terrain_near.bin"))
+
+    cover = paint(xs, ys)
+    np.stack([np.round(255 * np.clip(v, 0, 1)) for v in cover.values()]).astype("u1").tofile(path("paint_near.bin"))
+    json.dump({"base": "LBlastedForestDirt01", "layers": list(cover)}, open(path("paint.json"), "w"))
 
     tops = bunker(site)
     lights = []
@@ -276,8 +333,7 @@ def main():
 
     edge = CLIFF[:13]
     face(site, edge, height, height, "cliff")
-    face(site, [(-23, 14.5), (-32, 19), (-60, 21)], lambda x, y: height(x, y) + 5, height, "hills", 12)
-    face(site, [(74, 26.5), (52, 21.5), (35, 15.5), (29, 13)], lambda x, y: height(x, y) + 5, height, "hills", 12)
+    hill_rocks(site)
     # Loose rock at the foot of the drops.
     steepness = lambda x, y: math.hypot(*(float(height(x + a, y + b) - height(x - a, y - b)) / 2 for a, b in ((1, 0), (0, 1))))
     keep_out = lambda x, y, r: any(math.dist((x, y), p[:2]) < r for p in [*COVER, *CARS, *SYNTHS, ARMOR, BUS])
@@ -325,6 +381,32 @@ def main():
     for i, (x, y) in enumerate(SYNTHS):
         site.on_ground(("SynthGen2", "SynthGen2Armored", "SynthGen2Partial")[i % 3], x, y, 180, tag="stand-in: synth")
     site.on_ground("PowerArmorFurnitureT51", *ARMOR, 180, tag="stand-in: power armor")
+
+    # Leave out whatever ended up wholly under the ground.
+    def buried(r):
+        if r.get("tag") not in ("cliff", "hills", "rock", "cliff cover", "litter", "brush"):
+            return False
+        x, y, z = ((r["pos"][i] - ORIGIN[i]) / M for i in range(3))
+        b, sc = site.all[r["base"]]["bounds"], r["scale"] / M
+        turn = math.degrees(r["rot"][2])
+        spots = [turned(b[i] * sc * .6, b[j] * sc * .6, turn) for i in (0, 3) for j in (1, 4)] + [(0, 0)]
+        return z + b[5] * sc * .8 < min(float(height(x + u, y + v)) for u, v in spots)
+    def in_building(r):
+        """A rock that reaches into the rooms. The roof is 5 m up."""
+        if r.get("tag") not in ("cliff", "hills", "rock"):
+            return False
+        x, y, z = ((r["pos"][i] - ORIGIN[i]) / M for i in range(3))
+        b, sc, turn = site.all[r["base"]]["bounds"], r["scale"] / M, math.degrees(r["rot"][2])
+        if z + b[2] * sc > 5:
+            return False
+        return any(-11.6 < x + u < 25.6 and 3 < y + v < 21 for u, v in (
+            turned((b[0] + (b[3] - b[0]) * i / 8) * sc, (b[1] + (b[4] - b[1]) * j / 3) * sc, turn) for i in range(9) for j in range(4)))
+    for r in site.refs:
+        while in_building(r) and r["scale"] > .3:
+            r["scale"] = round(r["scale"] - .05, 3)
+    before = len(site.refs)
+    site.refs = [r for r in site.refs if not buried(r) and not in_building(r)]
+    print(before - len(site.refs), "left out: buried, or in the building")
 
     world = lambda x, y: [round(ORIGIN[0] + M * x), round(ORIGIN[1] + M * y)]
     json.dump({"remove": [DOOR], "refs": site.refs, "roads": [[world(*p) for p in reversed(ROADLINE)]],
