@@ -5,6 +5,7 @@
 #include <charconv>
 #include <chrono>
 #include <map>
+#include <mutex>
 
 // The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
 #define NOGDI
@@ -53,6 +54,7 @@ namespace GameItems
 			bool                          loading{ false };
 			bool                          failed{ false };
 			Clock::time_point             asked;
+			int                           told{ 0 };  // how often the log says that it still loads
 			RE::NiPointer<RE::NiAVObject> model;
 			RE::NiMatrix3                 turn;  // as the game shows this kind of item
 		};
@@ -68,6 +70,8 @@ namespace GameItems
 		RE::NiPointer<RE::NiNode>     scene;
 		bool                          lit{ false };  // one manager has put up the lights
 		std::string                   told;
+		std::mutex                    lock;               // for all of the above: page events, and tasks if loading is stuck
+		bool                          viaTasks{ false };  // loading is stuck on the page events' thread, so the game's tasks move it on
 
 		RE::Interface3D::Renderer* Renderer() { return RE::Interface3D::Renderer::GetByName(RENDERER); }
 
@@ -245,6 +249,32 @@ namespace GameItems
 			}
 		}
 
+		// How far the game is with a model that takes long: what it waits for, and the same of the two loads below it, for
+		// textures and materials (1.10.163 disassembly, IDs 578845, 1362677 and 254525).
+		std::string State(const void* a_task)
+		{
+			if (!a_task) {
+				return "none";
+			}
+			const auto* const at = static_cast<const std::byte*>(a_task);
+			const auto        number = [&](std::size_t a_offset) { return *reinterpret_cast<const std::int32_t*>(at + a_offset); };
+			const auto* const wait = *reinterpret_cast<const std::int32_t* const*>(at + 0x50);
+			return std::format("state {}, step {}, missing {}, waits {}", number(0x34), number(0x58), number(0x78), wait ? std::format("{} of {}", wait[14], wait[0]) : "for nothing");
+		}
+
+		// The first times that an item isn't there after one, two and three seconds
+		void Watch(std::uint32_t a_number, Place& a_place)
+		{
+			if (a_place.told >= 3 || Clock::now() - a_place.asked < std::chrono::seconds(a_place.told + 1)) {
+				return;
+			}
+			++a_place.told;
+			viaTasks = true;
+			const auto* const task = reinterpret_cast<const std::byte*>(a_place.manager->loadTask.get());
+			REX::INFO("game items: place {}: {} still loads after {} s: {}; materials: {}; textures: {}", a_number, a_place.key, a_place.told, State(task),
+				State(task ? *reinterpret_cast<const void* const*>(task + 0xC0) : nullptr), State(task ? *reinterpret_cast<const void* const*>(task + 0xC8) : nullptr));
+		}
+
 		// Moves the loading on. The page asks for it until all its items are there, since nothing else runs while the
 		// panel has the game paused.
 		void Step()
@@ -269,6 +299,9 @@ namespace GameItems
 						Show(number, place);
 						changed = true;
 					}
+				}
+				if (place.loading) {
+					Watch(number, place);
 				}
 			}
 			if (changed) {
@@ -311,12 +344,14 @@ namespace GameItems
 			std::map<std::uint32_t, Wish> wishes;
 			std::uint32_t                 wantedList = 0, number = 0;
 			if (!read(wantedList)) {
+				REX::WARN("game items: the page asked for no list: {}", a_text);
 				return;
 			}
 			while (read(number)) {
 				Wish wish;
 				int  gun = 0, upright = 0;
 				if (number >= 32 || !read(wish.row) || !read(gun) || !read(upright) || !std::ranges::all_of(wish.box, read) || !std::ranges::all_of(wish.room, read)) {
+					REX::WARN("game items: can't read what the page wants in place {}: {}", number, a_text);
 					return;
 				}
 				wish.gun = gun != 0;
@@ -337,6 +372,7 @@ namespace GameItems
 			for (const auto& [place, wish] : wishes) {
 				auto item = lookUp(list, wish.row);
 				if (!item || !item->object) {
+					REX::INFO("game items: place {}: row {} of list {} isn't there any more", place, wish.row, list);
 					continue;  // a new list is on its way
 				}
 				auto&      state = places[place];
@@ -347,6 +383,7 @@ namespace GameItems
 					state.key = key;
 					state.failed = !Start(state);
 					state.asked = Clock::now();
+					state.told = 0;
 					if (!state.failed) {
 						state.next = std::move(item);
 					}
@@ -363,6 +400,7 @@ namespace GameItems
 		void OnPage(const char* a_text, void*)
 		{
 			const std::string_view text{ a_text ? a_text : "" };
+			const std::scoped_lock guard{ lock };
 			if (!open) {
 				return;
 			}
@@ -380,7 +418,20 @@ namespace GameItems
 				told.clear();
 				Step();
 			} else if (on && text == "step") {
-				Step();
+				if (!viaTasks) {
+					Step();
+					return;
+				}
+				F4SE::GetTaskInterface()->AddTask([] {
+					const std::scoped_lock held{ lock };
+					if (open && on) {
+						static bool said = false;
+						if (!std::exchange(said, true)) {
+							REX::INFO("game items: the game's tasks move the loading on");
+						}
+						Step();
+					}
+				});
 			}
 		}
 	}
@@ -399,7 +450,9 @@ namespace GameItems
 		if (setting == 0 || !prisma) {
 			return;
 		}
+		const std::scoped_lock guard{ lock };
 		open = true;
+		viaTasks = false;
 		on = setting == 2 && Prepare();
 		told.clear();
 		Tell();
@@ -407,6 +460,7 @@ namespace GameItems
 
 	void Close()
 	{
+		const std::scoped_lock guard{ lock };
 		if (!std::exchange(open, false)) {
 			return;
 		}
