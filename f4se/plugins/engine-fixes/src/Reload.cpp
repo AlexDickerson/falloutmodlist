@@ -11,6 +11,7 @@
 
 #include "Fixes.h"
 #include "ReloadTime.h"
+#include "Settings.h"
 
 #include <mutex>
 
@@ -18,6 +19,7 @@ namespace
 {
 	bool lateComplete{ false };  // which of the two are on
 	bool earlyEnd{ false };
+	bool listEvents{ false };  // [Debug] bReloadLog
 
 	// hkbClipTriggerArray, which CommonLibF4 only declares.
 	struct Triggers
@@ -53,6 +55,34 @@ namespace
 		return whole - a_clip.m_cropStartAmountLocalTime - a_clip.m_cropEndAmountLocalTime;
 	}
 
+	// For finding out why a fix passes an animation by: each reload clip's events as the game holds them, once per list.
+	void List(const RE::hkbClipGenerator& a_clip, const RE::hkbBehaviorGraph* a_graph, const Triggers& a_triggers, float a_length)
+	{
+		const std::string_view clip{ a_clip.m_animationName.data() ? a_clip.m_animationName.data() : "?" };
+		const auto             contains = [](std::string_view a_text, std::string_view a_part) {
+            const auto lower = [](char a_c) { return a_c >= 'A' && a_c <= 'Z' ? static_cast<char>(a_c + 32) : a_c; };
+            return !std::ranges::search(a_text, a_part, {}, lower, lower).empty();
+		};
+		if (!contains(clip, "reload")) {
+			return;
+		}
+		static std::mutex                                        lock;
+		static std::vector<std::pair<const Triggers*, std::int32_t>> listed;
+		const std::scoped_lock                                   guard{ lock };
+		const std::pair                                          key{ &a_triggers, a_triggers.list.size() };
+		if (listed.size() >= 500 || std::ranges::find(listed, key) != listed.end()) {
+			return;
+		}
+		listed.push_back(key);
+		REX::INFO("{}: mode {}, {:.3f} s, {} events, list {}", clip, static_cast<int>(a_clip.m_mode), a_length, key.second,
+			static_cast<const void*>(&a_triggers));
+		for (const auto& trigger : a_triggers.list) {
+			REX::INFO("    {} at {:.3f}{}{}{}", EventName(a_graph, trigger.m_event.m_id), trigger.m_localTime,
+				trigger.m_relativeToEndOfClip ? " from the end" : "", trigger.m_acyclic ? ", acyclic" : "",
+				trigger.m_isAnnotation ? ", annotation" : "");
+		}
+	}
+
 	struct Update
 	{
 		static void Hook(RE::hkbClipGenerator* a_clip, void* a_context, float a_delta)
@@ -64,11 +94,17 @@ namespace
 		static void Check(const RE::hkbClipGenerator& a_clip, void* a_context)
 		{
 			const auto triggers = reinterpret_cast<Triggers*>(a_clip.m_triggers);
-			if (!triggers || !a_context || a_clip.m_mode != 0) {  // single play only
+			if (!triggers || !a_context) {
 				return;
 			}
 			const RE::hkbBehaviorGraph* graph = *reinterpret_cast<RE::hkbBehaviorGraph**>(static_cast<std::byte*>(a_context) + 0x10);
 			const auto                  length = Length(a_clip);
+			if (listEvents) {
+				List(a_clip, graph, *triggers, length);
+			}
+			if (a_clip.m_mode != 0) {  // the fixes are for single play only
+				return;
+			}
 			if (earlyEnd) {
 				SwapEnd(a_clip, graph, *triggers, length);
 			}
@@ -90,36 +126,35 @@ namespace
 			if (a_length <= 0.0f) {
 				return;
 			}
-			RE::hkbClipTrigger* start{ nullptr };
-			RE::hkbClipTrigger* end{ nullptr };
-			for (auto& trigger : a_triggers.list) {
-				if (trigger.m_acyclic) {
+			const auto named = [a_graph](const RE::hkbClipTrigger& a_trigger, std::string_view a_name) {
+				return !a_trigger.m_acyclic && ReloadTime::Is(EventName(a_graph, a_trigger.m_event.m_id), a_name);
+			};
+			const auto index = [&](const RE::hkbClipTrigger& a_trigger) {
+				return static_cast<std::size_t>(&a_trigger - a_triggers.list.begin());
+			};
+			const auto late = [&](const RE::hkbClipTrigger& a_start, const RE::hkbClipTrigger& a_end) {
+				return ReloadTime::Swap(ReloadTime::At(a_start.m_localTime, a_start.m_relativeToEndOfClip, a_length), index(a_start),
+					ReloadTime::At(a_end.m_localTime, a_end.m_relativeToEndOfClip, a_length), index(a_end));
+			};
+			// A clip can hold a second reloadEnd at its own end, so each one is looked at, not just the last.
+			for (auto& start : a_triggers.list) {
+				if (!named(start, "initiatestart")) {
 					continue;
 				}
-				const auto name = EventName(a_graph, trigger.m_event.m_id);
-				if (ReloadTime::Is(name, "initiatestart")) {
-					start = &trigger;
-				} else if (ReloadTime::Is(name, "reloadend")) {
-					end = &trigger;
+				for (auto& end : a_triggers.list) {
+					if (!late(start, end) || !named(end, "reloadend")) {
+						continue;
+					}
+					// Animation threads can share a list, and two swaps would undo each other.
+					static std::mutex      lock;
+					const std::scoped_lock guard{ lock };
+					if (named(start, "initiatestart") && named(end, "reloadend")) {
+						std::swap(start.m_event, end.m_event);
+						const auto clip = a_clip.m_animationName.data();
+						REX::INFO("{}: reloadEnd now comes before initiateStart", clip ? clip : "?");
+					}
+					return;
 				}
-			}
-			const auto swap = [&] {
-				return ReloadTime::Swap(ReloadTime::At(start->m_localTime, start->m_relativeToEndOfClip, a_length),
-					static_cast<std::size_t>(start - a_triggers.list.begin()),
-					ReloadTime::At(end->m_localTime, end->m_relativeToEndOfClip, a_length),
-					static_cast<std::size_t>(end - a_triggers.list.begin()));
-			};
-			if (!start || !end || !swap()) {
-				return;
-			}
-			// Animation threads can share a list, and two swaps would undo each other.
-			static std::mutex          lock;
-			const std::scoped_lock     guard{ lock };
-			const auto                 name = EventName(a_graph, start->m_event.m_id);
-			if (ReloadTime::Is(name, "initiatestart") && swap()) {
-				std::swap(start->m_event, end->m_event);
-				const auto clip = a_clip.m_animationName.data();
-				REX::INFO("{}: reloadEnd now comes before initiateStart", clip ? clip : "?");
 			}
 		}
 
@@ -131,6 +166,7 @@ namespace
 	{
 		static bool installed = false;
 		if (!std::exchange(installed, true)) {
+			listEvents = Settings::Read("Debug", "bReloadLog", 0) != 0;
 			REL::Relocation<std::uintptr_t> clips{ RE::hkbClipGenerator::VTABLE[0] };
 			Update::original = clips.write_vfunc(0x8, Update::Hook);
 		}
