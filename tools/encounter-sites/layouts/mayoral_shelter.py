@@ -187,7 +187,8 @@ def bunker(site):
     dx, dy = turned(-1.17, -1.16, 90)
     x, y = at(1.5, .5)
     site.add(DOOR_BASE, x + dx, y + dy, 0, math.degrees(.7946) + 90, ref=DOOR, tag="shelter door")
-    site.add("BunIntMid01", x - 1.2, y + 1.7, -.02, tag="alcove")             # closes a gap in the floor by the door
+    for dx in (-1.2, 1.4):                                                      # closes gaps in the floor by the door
+        site.add("BunIntMid01", x + dx, y + 1.7, -.02, tag="alcove")
     site.add("BunIntCorOut01", *at(2, 0), 0, 90, tag="alcove")
 
     tops = {}
@@ -270,7 +271,7 @@ def hill_rocks(site):
                 if math.hypot(x - 6, y + 45) > 112:
                     continue
                 low = float(height(ax + (bx - ax) * t - nx * 2, ay + (by - ay) * t - ny * 2))
-                sc = rng.uniform(.8, 1.05) if length > 10 else .5
+                sc = rng.uniform(.8, 1.05) if length > 10 else .75
                 site.add("RockBlastedForestCliff0%d" % (2 if rng.random() < .65 else 1), x, y, low + up + rng.normal(0, .5),
                          heading - 180 + rng.uniform(-9, 9), sc, tilt=(rng.uniform(-5, 5), 0), tag="hills")
 
@@ -286,10 +287,12 @@ def paint(xs, ys):
     forest = smooth(25, 32, x) * smooth(6, 10, r) * (y < line)
     on_top = np.maximum(inside(CLIFF, x, y), y > line)
     grass = flat * (1 - yard) * smooth(6, 9, r) * (1 - forest)
+    # These two grow grass, which would come up through the floors.
+    outdoors = np.maximum(smooth(18, 21, np.abs(x - 7)), np.maximum(smooth(0, -3, y - 3), y > 24))
     return {"LRubbleRock01": smooth(.6, 1.0, g),
             "LDirtGravel01": flat * np.maximum(yard * blot(5, 70), (1 - smooth(5, 8, r)) * .9),
-            "LBlastedForestFloor01": flat * np.maximum(forest * (.55 + .45 * blot(7, 71)), on_top * blot(12, 72) * .7),
-            "LBlastedForestGrass01": grass * blot(9, 73) * .95 + forest * flat * blot(6, 74) * .35}
+            "LBlastedForestFloor01": outdoors * flat * np.maximum(forest * (.55 + .45 * blot(7, 71)), on_top * blot(12, 72) * .7),
+            "LBlastedForestGrass01": outdoors * (grass * blot(9, 73) * .95 + forest * flat * blot(6, 74) * .35)}
 
 
 def main():
