@@ -63,7 +63,7 @@ const KINDS = {
   note:   {label:"Note", color:"#f2f2f2", n:1}
 };
 const HINTS = {
-  pan:"Drag to move, scroll to zoom. Click a mark to select it.",
+  pan:"Drag to move, scroll to zoom. Click a shape or point to edit its note.",
   high:"Click the corners of the area. Double-click or Enter to finish.",
   cover:"Click along the line of cover. Double-click or Enter to finish.",
   path:"Click from where the player starts toward the goal. Double-click or Enter to finish.",
@@ -244,7 +244,7 @@ function put(id) {
 function add(kind, pts) {
   const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const m = {id, site:site.id, kind, t:Date.now(), text:"", pts:pts.map(([x, y]) => [Math.round(x), Math.round(y), Math.round(heightAt(x, y))])};
-  marks.set(id, m); sel = id; put(id); renderList(); draw();
+  marks.set(id, m); put(id); draft = []; setTool("pan"); select(id);
   }
 function remove(id) {
   clearTimeout(marks.get(id)?.timer); marks.delete(id); local();
@@ -256,7 +256,8 @@ function finish() {
   draft = []; draw();
 }
 function setTool(t) {
-  finish(); tool = t;
+  if (t !== tool) finish();
+  tool = t;
   for (const b of $("tools").children) b.classList.toggle("on", b.dataset.t === t);
   $("hint").textContent = HINTS[t];
 }
@@ -267,7 +268,11 @@ for (const [t, k] of Object.entries(KINDS)) {
 }
 
 // ---- input ----
-function near(px, py) {
+function select(id) {
+  sel = id; renderList(); draw();
+  if (id) document.querySelector('[data-k="m:' + id + '"] textarea')?.focus({preventScroll:true});
+}
+function near(px, py, inside) {
   const all = ordered().concat(showPlan ? plan : []);
   for (let i = all.length - 1; i >= 0; i--) {
     const p = all[i].pts.map(([x, y]) => [sx(x), sy(y)]);
@@ -277,7 +282,19 @@ function near(px, py) {
       if (Math.hypot(px - ax - t*(bx-ax), py - ay - t*(by-ay)) < 9) return all[i].id;
     }
   }
-  return null;
+  if (!inside) return null;
+  const x = wx(px), y = wy(py);
+  let best = null, size = Infinity;
+  for (const m of all) {
+    const p = m.pts; if (!KINDS[m.kind]?.close || p.length < 3) continue;
+    let hit = false, area = 0;
+    for (let a = 0, b = p.length - 1; a < p.length; b = a++) {
+      if ((p[a][1] > y) !== (p[b][1] > y) && x < (p[b][0]-p[a][0]) * (y-p[a][1]) / (p[b][1]-p[a][1]) + p[a][0]) hit = !hit;
+      area += p[b][0] * p[a][1] - p[a][0] * p[b][1];
+    }
+    if (hit && Math.abs(area) < size) { best = m.id; size = Math.abs(area); }
+  }
+  return best;
 }
 const pointers = new Map(); let drag = null, pinch = 0;
 map.onpointerdown = e => { map.setPointerCapture(e.pointerId); pointers.set(e.pointerId, e); drag = pointers.size === 1 ? {x:e.offsetX, y:e.offsetY, vx:view.x, vy:view.y, moved:false} : null; pinch = 0; };
@@ -303,7 +320,9 @@ map.onpointerup = e => {
   const d = drag; drag = null;
   if (!site || !d || d.moved) return;
   const x = wx(e.offsetX), y = wy(e.offsetY);
-  if (tool === "pan") { sel = near(e.offsetX, e.offsetY); renderList(); draw(); return; }
+  if (tool === "pan") return select(near(e.offsetX, e.offsetY, true));
+  const hit = draft.length ? null : near(e.offsetX, e.offsetY, false);
+  if (hit) return select(hit);
   if (KINDS[tool].n === 1) return add(tool, [[x, y]]);
   const last = draft[draft.length - 1];
   if (!last || Math.hypot(sx(last[0]) - e.offsetX, sy(last[1]) - e.offsetY) > 4) draft.push([x, y]);
@@ -312,7 +331,7 @@ map.onpointerup = e => {
 map.ondblclick = finish;
 addEventListener("keydown", e => {
   if (e.target.tagName === "TEXTAREA") return;
-  if (e.key === "Enter") finish();
+  if (e.key === "Enter") { e.preventDefault(); finish(); }
   if (e.key === "Escape") { draft = []; draw(); }
 });
 map.addEventListener("wheel", e => {
