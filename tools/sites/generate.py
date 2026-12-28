@@ -23,6 +23,7 @@ FAR_CELLS = 32
 DEAD_TREES = [0x13463C, 0x13463E, 0x134641]
 ROAD = "00020984"       # Road1Way01: 1024 long, 765 wide, its top just under its origin
 PIECE = 1024
+RAISE = 32              # a piece's origin over the ground, or the dirt shows through the asphalt
 
 
 def smooth(t):
@@ -159,7 +160,7 @@ def main():
         for d, x, y in zip(along, xs, ys):
             heading = math.atan2(np.interp(d + 50, lengths, line[:, 0]) - x, np.interp(d + 50, lengths, line[:, 1]) - y)
             back, z, front = np.interp([d - PIECE / 2, d, d + PIECE / 2], fine, level)
-            laid.append((x, y, z + 8, heading, math.atan((front - back) / PIECE)))
+            laid.append((x, y, z + RAISE, heading, math.atan((front - back) / PIECE)))
 
     def under_road(grid_heights, origin, step):
         """Level the made up ground just under the road, easing off to each side."""
@@ -177,7 +178,7 @@ def main():
             away = np.hypot(gx - x, gy - y)
             closer = away < nearest[j0:j1, i0:i1]
             nearest[j0:j1, i0:i1][closer] = away[closer]
-            target[j0:j1, i0:i1][closer] = z - 24
+            target[j0:j1, i0:i1][closer] = z - 8
         xs, ys = np.meshgrid(origin[0] + step * np.arange(cols), origin[1] + step * np.arange(rows))
         weight = 1 - smooth((nearest - 600) / 900)
         weight[np.hypot(xs - cx, ys - cy) < radius] = 0
