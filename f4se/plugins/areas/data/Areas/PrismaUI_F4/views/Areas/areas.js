@@ -1,53 +1,103 @@
 "use strict";
 (function () {
   // The game provides gameTravel and gameClose, and calls showAreas.
-  var EDGE = 106496;  // half the width of the Commonwealth's map, in the game's units
+  var EDGE = 106496;  // half the width of the Commonwealth, in the game's units
   var data = null, stops = [], at = 0;
 
   function $(s) { return document.querySelector(s); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function call(name, text) { if (window[name]) window[name](text || ""); }
-  function x(v) { return (v / EDGE * 50 + 64.3).toFixed(2); }
-  function y(v) { return (50 - v / EDGE * 50).toFixed(2); }
+
+  // Where places of the game lie on the picture, which is 128.6 wide and 100 high: game x, game y, picture x, picture y.
+  // The game squeezes the real land, so these are the real places. Between them the picture bends to fit.
+  var KNOWN = [
+    [-58000, 72000, 26.3, 27.1],  // Concord
+    [-33000, 38000, 47.9, 30.1],  // Lexington
+    [-12000, 6000, 67.8, 47.5],   // Cambridge, Central Square
+    [-15000, -30500, 70, 53.8],   // Diamond City, Fenway Park
+    [32759, -10066, 77.6, 50.9],  // Custom House Tower
+    [53000, -2000, 85.2, 49.3],   // Boston Airport
+    [31000, -86000, 86.5, 75.8],  // Quincy
+    [93000, 80000, 104.8, 13.2]   // Salem
+  ];
+  // The best straight fit through all of them.
+  function straight(x, y) {
+    x /= EDGE; y /= EDGE;
+    return [48.62 * x - 10.77 * y + 66.38, -3.63 * x - 37.26 * y + 46.79];
+  }
+  function spot(x, y) {
+    var at = straight(x, y), sum = 0, dx = 0, dy = 0;
+    KNOWN.forEach(function (k) {
+      var fit = straight(k[0], k[1]), weight = 1 / (Math.pow(x - k[0], 2) + Math.pow(y - k[1], 2) + 1);
+      sum += weight; dx += weight * (k[2] - fit[0]); dy += weight * (k[3] - fit[1]);
+    });
+    return [at[0] + dx / sum, at[1] + dy / sum];
+  }
+  function pair(p) { return p[0].toFixed(2) + "," + p[1].toFixed(2); }
 
   function clock(hours) {
     var minutes = Math.round(hours * 60) % 1440, h = Math.floor(minutes / 60), m = minutes % 60;
     return (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? " AM" : " PM");
   }
   function length(hours) {
-    var minutes = Math.round(hours * 4) * 15;
-    return Math.floor(minutes / 60) + " h" + (minutes % 60 ? " " + minutes % 60 + " min" : "");
+    var minutes = Math.max(Math.round(hours * 4), 1) * 15;
+    return (minutes >= 60 ? Math.floor(minutes / 60) + " h " : "") + (minutes % 60 ? minutes % 60 + " min" : "");
+  }
+
+  // Puts the names next to their marks, each on the side where it covers the least.
+  function placeNames() {
+    var box = $("#map"), W = box.clientWidth, H = box.clientHeight, gap = W * 0.014, taken = [];
+    stops.concat([data]).forEach(function (s) {
+      var p = spot(s.x, s.y), cx = p[0] / 128.6 * W, cy = p[1] / 100 * H, r = gap * 0.7;
+      taken.push([cx - r, cy - r, cx + r, cy + r]);
+    });
+    [].forEach.call(document.querySelectorAll(".name"), function (n) {
+      var w = n.offsetWidth, h = n.offsetHeight, cx = n.dataset.x / 128.6 * W, cy = n.dataset.y / 100 * H, best = null;
+      [[cx - w / 2, cy - gap - h], [cx - w / 2, cy + gap], [cx + gap, cy - h / 2], [cx - gap - w, cy - h / 2],
+       [cx + gap * 0.6, cy - gap * 0.6 - h], [cx + gap * 0.6, cy + gap * 0.6], [cx - gap * 0.6 - w, cy - gap * 0.6 - h], [cx - gap * 0.6 - w, cy + gap * 0.6]].forEach(function (c) {
+        var l = Math.min(Math.max(c[0], 4), W - w - 4), t = Math.min(Math.max(c[1], 4), H - h - 4), covered = 0;
+        taken.forEach(function (b) {
+          covered += Math.max(0, Math.min(l + w, b[2]) - Math.max(l, b[0])) * Math.max(0, Math.min(t + h, b[3]) - Math.max(t, b[1]));
+        });
+        if (!best || covered < best[2] - 1) best = [l, t, covered];
+      });
+      n.style.left = best[0] + "px";
+      n.style.top = best[1] + "px";
+      taken.push([best[0], best[1], best[0] + w, best[1] + h]);
+    });
   }
 
   function draw() {
-    var to = stops[at], svg = "", i;
-    for (i = 0; i <= 128; i += 8) svg += '<path class="grid" d="M' + i + ' 0V100"/>';
-    for (i = 4; i < 100; i += 8) svg += '<path class="grid" d="M0 ' + i + 'H128.6"/>';
+    var to = stops[at], svg = "", names = "", me = spot(data.x, data.y);
     data.areas.forEach(function (a) {
-      if (!a.outline.length) {
-        a.entries.forEach(function (e) { svg += '<text class="name" x="' + x(e.x) + '" y="' + (y(e.y) - 1.6) + '">' + esc(a.name) + "</text>"; });
-        return;
-      }
-      var top = Math.max.apply(null, a.outline.map(function (p) { return p[1]; }));
-      var mid = a.outline.reduce(function (s, p) { return s + p[0]; }, 0) / a.outline.length;
-      svg += '<polygon class="area' + (to && to.area === a ? " to" : "") + '" points="' + a.outline.map(function (p) { return x(p[0]) + "," + y(p[1]); }).join(" ") + '"/>';
-      svg += '<text class="name" x="' + x(mid) + '" y="' + (y(top) - 1.2) + '">' + esc(a.name) + "</text>";
+      var first = a.entries[0], p = first && spot(first.x, first.y), goal = to && to.area === a ? " to" : "";
+      if (a.outline.length) svg += '<polygon class="area' + goal + '" points="' + a.outline.map(function (o) { return pair(spot(o[0], o[1])); }).join(" ") + '"/>';
+      if (p) names += '<div class="name' + goal + '" data-x="' + p[0] + '" data-y="' + p[1] + '">' + esc(a.name) + "</div>";
     });
-    if (to) svg += '<path class="way" d="M' + x(data.x) + " " + y(data.y) + "L" + x(to.x) + " " + y(to.y) + '"/>';
+    if (to) svg += '<path class="way" d="M' + pair(me) + "L" + pair(spot(to.x, to.y)) + '"/>';
     stops.forEach(function (s, n) {
-      svg += '<circle class="stop' + (n === at ? " sel" : "") + '" cx="' + x(s.x) + '" cy="' + y(s.y) + '" r=".75"/>';
+      var p = spot(s.x, s.y);
+      svg += '<circle class="stop' + (n === at ? " sel" : "") + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (n === at ? 1 : 0.75) + '"/>';
     });
-    svg += '<circle class="me" cx="' + x(data.x) + '" cy="' + y(data.y) + '" r=".7"/>';
-    $("#map").innerHTML = '<svg viewBox="0 0 128.6 100">' + svg + "</svg>";
+    svg += '<circle class="me" cx="' + me[0] + '" cy="' + me[1] + '" r=".85"/>';
+    $("#map").innerHTML = '<svg viewBox="0 0 128.6 100">' + svg + "</svg>" + names;
+    placeNames();
 
-    var list = "<h1>Travel</h1>", group = null;
+    // An area with one way in is one line. The title is only there when there is a choice.
+    var list = "<h1>Travel</h1><div id=\"stops\">", group = null;
     stops.forEach(function (s, n) {
-      var title = s.area.outline.length ? s.area.name : "Places";
-      if (title !== group) { group = title; list += "<h2>" + esc(title) + "</h2>"; }
-      list += '<button class="opt' + (n === at ? " sel" : "") + '" data-stop="' + n + '"><span>' + esc(s.name) + "</span><span>" + length(s.hours) + "</span></button>";
+      var several = s.area.entries.length > 1;
+      if (several && group !== s.area) list += "<h2>" + esc(s.area.name) + "</h2>";
+      group = s.area;
+      list += '<button class="opt' + (n === at ? " sel" : "") + (several ? " in" : "") + '" data-stop="' + n + '"><span>' + esc(several ? s.name : s.area.name) + "</span><span>" + length(s.hours) + "</span></button>";
     });
+    list += "</div>";
     if (to) list += '<div id="time">Now ' + clock(data.hour) + ", arrival " + clock(data.hour + to.hours) + (data.hour + to.hours >= 24 ? " the next day" : "") + "</div>";
+    var seen = $("#stops") ? $("#stops").scrollTop : 0;
     $("#list").innerHTML = list;
+    var box = $("#stops"), row = $(".opt.sel");
+    box.scrollTop = seen;
+    if (row) box.scrollTop = Math.max(Math.min(box.scrollTop, row.offsetTop), row.offsetTop + row.offsetHeight - box.clientHeight);
   }
 
   function go() { if (stops[at]) call("gameTravel", String(stops[at].id)); }

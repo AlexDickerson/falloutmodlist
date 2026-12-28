@@ -14,20 +14,23 @@ html,body{margin:0;height:100%;overflow:hidden}
 body{color:rgb(var(--g));font-family:Field,Arial,sans-serif;line-height:1.25;user-select:none;-webkit-user-select:none;background:rgb(1,6,2)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left}
 main{display:flex;justify-content:center;gap:1.4rem;padding-top:2.2rem;height:50.4rem}
-#map{width:62rem;height:48.2rem;border-top:.14rem solid rgb(var(--g));border-bottom:.14rem solid rgb(var(--g));background:rgb(3,14,5)}
+/* map.jpg: the Army Map Service's sheet of Boston, 1948, public domain (README). The marks on it look like red pencil. */
+#map{position:relative;flex:none;width:62rem;height:48.21rem;background:#23211a url(map.jpg) 0 0/100% 100% no-repeat}
 #map svg{width:100%;height:100%;display:block}
-.grid{stroke:rgba(var(--g),.1);stroke-width:.12}
-.area{fill:rgba(var(--g),.1);stroke:rgba(var(--g),.55);stroke-width:.25}
-.area.to{fill:rgba(var(--g),.24);stroke:rgb(var(--g))}
-.name{fill:#fff;font-size:2.1px;font-weight:700;text-anchor:middle}
-.stop{fill:rgb(3,14,5);stroke:rgb(var(--g));stroke-width:.3}
-.stop.sel{fill:rgb(var(--g))}
-.way{stroke:rgb(var(--g));stroke-width:.35;stroke-dasharray:1.1 .9}
-.me{fill:#fff}
-#list{width:29rem;display:flex;flex-direction:column}
+.area{fill:rgba(160,24,16,.16);stroke:#a01810;stroke-width:.3}
+.area.to{fill:rgba(160,24,16,.4);stroke-width:.45}
+.name{position:absolute;padding:.05rem .45rem;font-size:1.15rem;font-weight:700;white-space:nowrap;color:#1e1a14;background:#ece2c6;border:.1rem solid #28221a}
+.name.to{color:#fff;background:#a01810}
+.stop{fill:#ece2c6;stroke:#a01810;stroke-width:.45}
+.stop.sel{fill:#a01810;stroke:#ece2c6}
+.way{fill:none;stroke:#a01810;stroke-width:.55;stroke-dasharray:1.5 .9}
+.me{fill:#14110c;stroke:#fff;stroke-width:.4}
+#list{width:29rem;height:48.2rem;display:flex;flex-direction:column}
 h1{margin:0 0 .9rem;font-size:1.9rem;text-transform:uppercase;border-bottom:.14rem solid rgb(var(--g));padding-bottom:.35rem}
 h2{margin:.9rem 0 .3rem;font-size:1.25rem;text-transform:uppercase;color:rgba(var(--g),.8)}
+#stops{position:relative;flex:0 1 auto;min-height:0;overflow:hidden}
 .opt{display:flex;justify-content:space-between;gap:1rem;width:100%;padding:.5rem .7rem;font-size:1.3rem;color:#fff}
+.opt.in{padding-left:1.7rem}
 .opt span+span{flex:none;color:rgb(var(--g))}
 .opt.sel,.opt.sel span+span{background:rgb(var(--g));color:#041004}
 #time{margin-top:auto;padding:.8rem 0;font-size:1.25rem;border-top:.1rem solid rgba(var(--g),.4)}

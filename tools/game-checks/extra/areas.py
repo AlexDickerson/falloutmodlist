@@ -288,8 +288,8 @@ def place(game, kit):
     if short := walk_out(game):
         raise CantTell(f"Walking over the edge didn't open the travel map: {short}.")
     time.sleep(2)
-    key(game, DOWN)     # Diamond City and Lexington have one entry each, the place comes after them
-    key(game, DOWN)
+    for _ in range(12):     # the place is the last on the list, which stops there
+        key(game, DOWN)
     key(game, ENTER)
     arrived = wait_for(game, r"arrived in Custom House Tower: (.*)", since, 90)
     if not arrived:
