@@ -659,3 +659,24 @@ def towns(game, kit):
     if wrong:
         raise Wrong("; ".join(wrong) + ".")
     return f"Reached {len(TOWNS)} areas."
+
+
+@check("areas-roofs", group="areas-boston", controls=False, left="What shows from the highest roofs that people can climb in each neighborhood of Boston.")
+def roofs(game, kit):
+    wrong, count = [], 0
+    for area, spots in SPOTS.items():
+        if not spots["roofs"]:
+            continue
+        try:
+            by_map(game, area)
+            game.run("tm")
+            for i, place in enumerate(spots["roofs"], 1):
+                land(game, place)
+                picture(game, f"{area.lower().replace(' ', '-')}-roof-{i}")
+                count += 1
+            game.run("tm")
+        except CantTell as problem:
+            wrong.append(f"{area}: {problem}")
+    if wrong:
+        raise CantTell("; ".join(wrong))
+    return f"{count} pictures."
