@@ -183,16 +183,19 @@ namespace GameItems
 			return true;
 		}
 
-		// The model that a manager showed last. The library only knows the first part of an entry.
-		RE::NiAVObject* Newest(RE::Inventory3DManager& a_manager)
+		// The model that a manager showed last. The library has loadedModels 8 bytes too early (it read the room for 7 as
+		// the count, and no data) and only knows the first part of an entry. The game itself reads the list so (1.10.163
+		// disassembly, ID 475804).
+		RE::NiAVObject* Newest(const RE::Inventory3DManager& a_manager)
 		{
-			constexpr std::size_t ENTRY{ 0xA0 };
-			const auto&           loaded = a_manager.loadedModels;
-			if (loaded.size() == 0) {
+			constexpr std::size_t DATA{ 0x30 }, COUNT{ 0x40 }, ENTRY{ 0xA0 };
+			const auto* const     at = reinterpret_cast<const std::byte*>(std::addressof(a_manager));
+			const auto* const     first = *reinterpret_cast<const std::byte* const*>(at + DATA);
+			const auto            count = *reinterpret_cast<const std::uint32_t*>(at + COUNT);
+			if (!first || count == 0) {
 				return nullptr;
 			}
-			auto* const first = reinterpret_cast<const std::byte*>(loaded.data());
-			return reinterpret_cast<const RE::BaseLoadedInventoryModel*>(first + (loaded.size() - 1) * ENTRY)->model.get();
+			return reinterpret_cast<const RE::BaseLoadedInventoryModel*>(first + (count - 1) * ENTRY)->model.get();
 		}
 
 		// The model that a manager has just finished
