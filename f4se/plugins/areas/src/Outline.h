@@ -45,6 +45,20 @@ namespace Outline
 		float         distance{ 0.0f };
 	};
 
+	// Where the player may leave an area that is closed elsewhere.
+	struct Exit
+	{
+		Point at;
+		float radius{ 0.0f };
+	};
+
+	// Things in a plugin file that are there only while the player is in the area: everything that has this as its enable parent.
+	struct Scenery
+	{
+		std::uint32_t form{ 0 };  // without the load order
+		std::string   plugin;
+	};
+
 	// One card of the haze along an outline: its middle, and which way it runs.
 	struct Card
 	{
@@ -62,6 +76,8 @@ namespace Outline
 		std::vector<Point> outline;
 		std::vector<Entry> entries;
 		std::vector<Gate>  gates;
+		std::vector<Exit>  exits;    // none: the player can leave anywhere
+		std::vector<Scenery> scenery;
 		float              hide{ -1.0f };  // distant buildings further than this from the outline are hidden, below 0 none
 		bool               haze{ false };  // a band of haze shows the outline from nearby
 		std::uint32_t      cell{ 0 };     // only a place has one
@@ -93,6 +109,12 @@ namespace Outline
 				best = std::min(best, std::hypot(a.x + t * dx - a_at.x, a.y + t * dy - a_at.y));
 			}
 			return best;
+		}
+
+		// An area without exits can be left anywhere.
+		bool MayLeaveAt(Point a_at) const
+		{
+			return exits.empty() || std::ranges::any_of(exits, [&](const Exit& a_exit) { return std::hypot(a_exit.at.x - a_at.x, a_exit.at.y - a_at.y) <= a_exit.radius; });
 		}
 
 		// 0 inside.
@@ -134,6 +156,7 @@ namespace Outline
 	};
 
 	// Lines of "area <name>", "hide <distance>", "haze", "outline <x> <y> <x> <y> ..." and "entry <form ID> <name>",
+	// "exit <x> <y> <radius>", "scenery <form ID> <plugin>",
 	// after an entry "stand <x> <y> <z> <heading>", "gate <form ID> <distance>",
 	// or "place <name>" and "cell <form ID> <x> <y>".
 	// Nothing if a line can't be read, with the reason in a_problem.
@@ -196,6 +219,16 @@ namespace Outline
 				Gate gate;
 				good = form(word(), gate.form) && parse(word(), gate.distance);
 				areas.back().gates.push_back(gate);
+			} else if (key == "exit") {
+				Exit exit;
+				good = parse(word(), exit.at.x) && parse(word(), exit.at.y) && parse(word(), exit.radius) && exit.radius > 0.0f;
+				areas.back().exits.push_back(exit);
+			} else if (key == "scenery") {
+				Scenery scenery;
+				good = form(word(), scenery.form);
+				scenery.plugin = text();
+				good = good && !scenery.plugin.empty();
+				areas.back().scenery.push_back(scenery);
 			} else if (key == "stand") {
 				Entry::Spot spot;
 				good = !areas.back().entries.empty() && parse(word(), spot.x) && parse(word(), spot.y) && parse(word(), spot.z) && parse(word(), spot.heading);

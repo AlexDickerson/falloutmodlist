@@ -73,6 +73,10 @@ int main()
 		}
 		Check(good, "one row on the outline, the other outside");
 	}
+	const auto closed = From("area A\noutline 0 0 0 1000 1000 1000 1000 0\nentry 1 B\nexit 500 1000 100\nscenery 800 Some Plugin.esp\n");
+	Check(closed && closed->front().exits.size() == 1 && closed->front().scenery.size() == 1 && closed->front().scenery[0].form == 0x800 && closed->front().scenery[0].plugin == "Some Plugin.esp", "an exit and scenery");
+	Check(closed && closed->front().MayLeaveAt({ 560, 1050 }) && !closed->front().MayLeaveAt({ 1010, 500 }) && hazy && hazy->front().MayLeaveAt({ 1010, 500 }), "only through the exit, or anywhere without one");
+	Check(!From("area A\noutline 0 0 1 1 1 0\nentry 1 B\nexit 1 2\n") && !From("area A\noutline 0 0 1 1 1 0\nentry 1 B\nscenery 800\n"), "broken exits and scenery are refused");
 	std::printf(failures ? "%d failed\n" : "all passed\n", failures);
 	return failures != 0;
 }

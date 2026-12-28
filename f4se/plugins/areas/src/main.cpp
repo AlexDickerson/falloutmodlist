@@ -6,8 +6,10 @@
 #include <GameThread.h>
 #include <Startup.h>
 
+#include <chrono>
 #include <fstream>
 #include <numbers>
+#include <numeric>
 
 // The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
 #define NOGDI
@@ -29,6 +31,7 @@ namespace
 	bool  hideDistance{ true };
 	bool  keepTrees{ true };
 	bool  mapWhileLoading{ true };
+	bool  logFrames{ false };
 	float mapScale{ 20.0f };
 	float kmPerHour{ 4.0f };
 
@@ -346,7 +349,8 @@ namespace
 	// The player walked over the edge. They go back to where they were, facing in, and choose from there.
 	void Leave(RE::PlayerCharacter& a_player)
 	{
-		REX::INFO("walked out of {} at {:.0f} {:.0f}", current->name, a_player.data.location.x, a_player.data.location.y);
+		const bool exit = current->MayLeaveAt(Flat(a_player.data.location));
+		REX::INFO("walked out of {} at {:.0f} {:.0f}{}", current->name, a_player.data.location.x, a_player.data.location.y, exit ? "" : ", where there is no exit");
 		if (hasSafe) {
 			a_player.SetPosition(safe, true);
 			const auto middle = current->Middle();
@@ -356,8 +360,60 @@ namespace
 			a_player.SetAngleOnReference(angle);
 			last = safe;
 		}
-		if (MayLeave(a_player)) {
+		if (!exit) {
+			Say("There's no way out here.");
+		} else if (MayLeave(a_player)) {
 			GameThread::AddTask("travel map", Open);
+		}
+	}
+
+	// The save remembers what is enabled, so after loading this is set once for every area.
+	std::vector<std::optional<bool>> sceneryShown;
+
+	void ShowScenery()
+	{
+		sceneryShown.resize(areas.size());
+		for (std::size_t i = 0; i < areas.size(); ++i) {
+			const bool show = &areas[i] == current;
+			if (areas[i].scenery.empty() || sceneryShown[i] == show) {
+				continue;
+			}
+			sceneryShown[i] = show;
+			for (const auto& scenery : areas[i].scenery) {
+				const auto data = RE::TESDataHandler::GetSingleton();
+				const auto parent = data ? data->LookupForm(scenery.form, scenery.plugin) : nullptr;
+				if (!parent) {
+					REX::WARN("{}: there is no {:06X} in {}", areas[i].name, scenery.form, scenery.plugin);
+					continue;
+				}
+				REX::INFO("scenery of {} {}", areas[i].name, show ? "appears" : "goes");
+				GameThread::AddTask("scenery", [id = parent->GetFormID(), show]() {
+					RE::Console::ExecuteCommand(std::format("{:08X}.{}", id, show ? "enable" : "disable").c_str());
+				});
+			}
+		}
+	}
+
+	// How long frames take, for comparing two versions of a view. Only with bLogFrames.
+	void LogFrames()
+	{
+		using Clock = std::chrono::steady_clock;
+		static std::vector<float> times;
+		static Clock::time_point  before{};
+		const auto                now = Clock::now();
+		const auto                time = std::chrono::duration<float, std::milli>(now - before).count();
+		before = now;
+		if (time > 1000.0f) {  // the first one, or a loading screen
+			times.clear();
+			return;
+		}
+		times.push_back(time);
+		const auto sum = std::accumulate(times.begin(), times.end(), 0.0f);
+		if (sum >= 5000.0f) {
+			std::ranges::sort(times);
+			const auto count = times.size();
+			REX::INFO("frames: {} in {:.2f} s, mean {:.2f} ms, median {:.2f} ms, slowest hundredth {:.2f} ms", count, sum / 1000.0f, sum / static_cast<float>(count), times[count / 2], times[count * 99 / 100]);
+			times.clear();
 		}
 	}
 
@@ -391,6 +447,9 @@ namespace
 			if (inGame && trip) {
 				WatchTrip(a_delta);
 			}
+			if (inGame && logFrames) {
+				LogFrames();
+			}
 			if (!inGame || !a_player || open) {
 				return;
 			}
@@ -406,6 +465,7 @@ namespace
 						REX::INFO("the player is in {}", inside->name);
 					}
 				}
+				ShowScenery();
 				Arrive(*a_player, a_delta);
 				return;
 			}
@@ -421,6 +481,7 @@ namespace
 				current = area;
 			}
 			last = place;
+			ShowScenery();
 			Arrive(*a_player, a_delta);
 			if (!current) {
 				return;
@@ -474,6 +535,7 @@ namespace
 		hideDistance = read("bHideDistance", 1) != 0;
 		keepTrees = read("bKeepTrees", 1) != 0;
 		mapWhileLoading = read("bMapWhileLoading", 1) != 0;
+		logFrames = read("bLogFrames", 0) != 0;
 		mapScale = static_cast<float>(std::clamp(read("iMapScale", 20), 1, 1000));
 		kmPerHour = static_cast<float>(std::clamp(read("iKmPerHour", 4), 1, 100));
 		REX::INFO("edges {}, haze along them {}, distant objects {}, distant trees {}, the map stands for a land {} times as large, {} km an hour", stopAtEdge ? "on" : "off", edgeHaze ? "on" : "off", hideDistance ? "hidden" : "shown", keepTrees ? "kept" : "hidden too", mapScale, kmPerHour);
@@ -548,6 +610,7 @@ namespace
 		case F4SE::MessagingInterface::kPostLoadGame:
 		case F4SE::MessagingInterface::kNewGame:
 			journey.reset();
+			sceneryShown.clear();
 			PlayerUpdate::Forget();
 			inGame = true;
 			EnsureView();

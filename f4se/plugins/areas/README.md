@@ -1,8 +1,10 @@
 # Areas
 
-Prototype: splits the Commonwealth into areas, with a travel map between them, as in the first Fallouts. Areas so far: Sanctuary with Vault 111, Concord, Lexington, Cambridge, Salem, Boston Airport, Quincy, and the blocks in front of the gate of Diamond City. Test only.
+Prototype: splits the Commonwealth into areas, with a travel map between them, as in the first Fallouts. Areas so far: Sanctuary with Vault 111, Concord, Lexington, Cambridge, Beacon Hill, Salem, Boston Airport, Quincy, and the blocks in front of the gate of Diamond City. Test only.
 
 - **Edges.** There is no wall. Walking over the outline puts the player back inside, facing in, and opens the travel map. During a fight it only puts them back. Someone who starts or teleports outside every area is left alone.
+- **Exits.** An area with `exit` lines opens the travel map only there. Elsewhere the outline turns the player back. So far only Beacon Hill, the example for Boston's neighborhoods: three exits, and walls of junk with wrecks in the other gaps.
+- **Towers.** `scenery` names an enable parent in a plugin file, and what hangs on it is there only while the player is in the area. Beacon Hill has 24 towers at 385 to 960 meters that way, so the city seems to go on. They are the game's own distant models of its buildings, up to 2.7 times as large. `bLogFrames=1` logs frame times, to see what they cost.
 - **Haze.** Where `Areas.txt` says `haze`, so far only Sanctuary, a low rust-colored band along the outline fades in from 25 meters and is at full strength from 8. `src/Edge.cpp` hangs copies of our own model into the scene, so it needs no ESP and leaves nothing in the save. `tools/areas/edge_haze.py` makes the model and its texture. `bEdgeHaze=0` turns it off.
 - **Travel.** Uses the game's own fast travel to a map marker. The plugin then adds the hours the journey takes on foot, with a land `iMapScale` times as large as the map.
 - **On the way.** The map stays up while the game loads, and the player's mark moves along the route, as in the first Fallouts. It sets out for 1.5 seconds before the loading starts, then slows down more and more, because nobody knows how long the loading takes, and covers the rest when the player is there. If the player never arrives, the map goes by itself. `bMapWhileLoading=0` shows the game's own loading screen instead.
@@ -14,7 +16,7 @@ Prototype: splits the Commonwealth into areas, with a travel map between them, a
 
 Areas are in `F4SE/Plugins/Areas.txt`, settings in `Areas.ini` next to it. The edges work only in the Commonwealth itself; the city inside its wall is a world of its own.
 
-Where the land leaves a side open, cover closes it. So far that is a collapsed highway with wrecked vehicles along the north of Lexington, in a plugin file of its own, `AreasCover.esp`, so it can be swapped. `tools/areas/cover.py` lays it out, `cover.pas` builds it in xEdit and `check_cover.py` compares the two. It stands outside the outline and changes no navmesh or precombined mesh.
+Where the land leaves a side open, cover closes it. That is a collapsed highway with wrecked vehicles along the north of Lexington, and the walls and towers of Beacon Hill, in a plugin file of its own, `AreasCover.esp`, so it can be swapped. `tools/areas/cover.py` lays out the highway. `beacon-hill-cover.txt` comes from a script in the private repo, because it reads the game's navmesh. `cover.pas` builds the plugin in xEdit and `check_cover.py` compares it with both layouts. It changes no navmesh or precombined mesh, so people may walk against the walls in Beacon Hill.
 
 `tools/game-checks/extra/areas.py` tests it in the game. `tools/areas/sightlines.py` works out what the land hides from inside an outline.
 

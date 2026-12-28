@@ -88,6 +88,23 @@ EDGE = {"edge-north-1-far": (-91193, 95929, 8109, 349, False),
         "edge-west-2-nearer": (-95700, 92250, 7859, 270, False),
         "edge-west-3-close": (-96200, 92250, 7844, 270, False),
         "edge-west-4-along": (-96200, 92250, 7844, 340, False)}
+# Beacon Hill. The first group shows the skyline, so it is taken with and without the towers.
+TOWERS = {"beacon-bridge-near": (9662, -3051, 605, 284, False),
+          "beacon-bridge": (8075, -2901, 606, 284, False),
+          "beacon-exit-east": (18475, -469, 864, 90, False),
+          "beacon-exit-southwest": (10197, -7877, 714, 230, False),
+          "beacon-roof-west": (13157, 293, 1908, 280, False),
+          "beacon-roof-north": (13157, 293, 1908, 335, False),
+          "beacon-street": (16955, -1250, 823, 268, False),
+          "beacon-river-north": (12318, -1480, 572, 2, False),
+          "beacon-square-south": (17930, 261, 816, 195, False)}
+WALLS = {"beacon-gap-06": (17294, -5108, 659, 131, False),
+         "beacon-gap-07": (16463, -5694, 647, 120, False),
+         "beacon-gap-08": (15932, -6491, 662, 176, False),
+         "beacon-gap-09": (14641, -7246, 655, 150, False),
+         "beacon-gap-13": (11029, -5547, 537, 186, False),
+         "beacon-climb": (20008, -3735, 1110, 180, False)}
+PARENT = "AreasCover.esp", "000800"      # the towers hang on it
 DOOR = "Fallout4.esm", "0A0EF9"         # the only door out of Custom House Tower
 swap = {"steps": 3, "door": True, "god": None}
 
@@ -235,6 +252,71 @@ def airport(game, kit):
 def quincy(game, kit):
     go(game, "QuincyRuinsExt02", "Quincy")
     return look(game, QUINCY)
+
+
+@check("areas-beacon-hill", group="areas", controls=False, left="Whether the walls look like part of the city, and the towers like real ones: stretched windows from the bridge, hanging or cut off at the bottom.")
+def beacon_hill(game, kit):
+    since = length(game)
+    go(game, "CabotHouseExt", "Beacon Hill")
+    if not wait_for(game, "scenery of Beacon Hill appears", since, 5):
+        raise Wrong("The plugin didn't switch the towers on: " + "; ".join(said(game, r".*(?:scenery|there is no).*", since)))
+    game.run("tm")
+    try:
+        parent = game.form(*PARENT)
+        for name, (*place, _) in {**TOWERS, **WALLS}.items():
+            stand(game, place)
+            picture(game, name)
+        for name, (*place, _) in WALLS.items():     # against each wall for a few seconds
+            stand(game, place)
+            game.run("!press Forward 5", "!wait 6")
+            picture(game, f"{name}-pushed")
+        if out := said(game, "walked out of Beacon Hill at .*", since):
+            raise Wrong(f"A wall lets the player through: {out}.")
+        game.run(f"{parent}.disable", "!wait 4")
+        for name, (*place, _) in TOWERS.items():
+            stand(game, place)
+            picture(game, f"{name}-without")
+        game.run(f"{parent}.enable")
+    finally:
+        game.run("tm")
+    # Into the river: turned back. Down the main street: the travel map.
+    stand(game, (12100, -256, 540, 270))
+    here = length(game)
+    game.run("player.setpos x 11450", "!wait 2")
+    if not wait_for(game, "walked out of Beacon Hill at .* where there is no exit", here, 5):
+        raise Wrong("The river bank didn't turn the player back.")
+    if said(game, "travel map opened", here):
+        raise Wrong("The river bank opened the travel map.")
+    stand(game, (18950, -470, 880, 90))
+    here = length(game)
+    game.run("!press Forward 6")
+    if not wait_for(game, "travel map opened", here, 10):
+        raise Wrong(f"The exit in the main street didn't open the travel map. The player is at {game.state()['place'][:2]}.")
+    key(game, ESCAPE)
+    return "Walls hold, the river turns the player back, the main street opens the travel map."
+
+
+@check("areas-towers-cost", group="areas", controls=False)
+def towers_cost(game, kit):
+    """Frame times with and without the towers, from the bridge and the roof. Needs bLogFrames=1, no frame cap and no PrismaUI."""
+    since = length(game)
+    go(game, "CabotHouseExt", "Beacon Hill")
+    if not wait_for(game, "scenery of Beacon Hill appears", since, 5):
+        raise CantTell("the plugin didn't switch the towers on")
+    parent, lines = game.form(*PARENT), []
+    for name in ("beacon-bridge", "beacon-roof-west", "beacon-street"):
+        stand(game, TOWERS[name][:4])
+        times = {"disable": [], "enable": []}
+        for _ in range(3):      # back and forth, so that a drift hits both alike
+            for state in times:
+                game.run(f"{parent}.{state}", "!wait 6")
+                here = length(game)
+                game.run("!wait 11")
+                times[state] += [float(t) for t in said(game, r"frames: .* mean ([\d.]+) ms", here)[-1:]]
+        if min(map(len, times.values())) < 3:
+            raise CantTell("the log has no frame times, so bLogFrames is off")
+        lines.append(f"{name}: without {', '.join(f'{t:.2f}' for t in times['disable'])} ms, with {', '.join(f'{t:.2f}' for t in times['enable'])} ms")
+    return ". ".join(lines) + "."
 
 
 @check("areas-edge", group="areas", controls=False, left="Whether the haze along the edge of Sanctuary shows where the area ends, by day and at night.")

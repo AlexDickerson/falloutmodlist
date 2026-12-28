@@ -2,6 +2,8 @@
 #
 # area <name>            starts an area
 # hide <distance>        distant buildings whose block has its middle further than this from the outline are hidden
+# exit <x> <y> <radius>  the only spots where the outline opens the travel map. Elsewhere the player is turned back
+# scenery <form> <plugin>  an enable parent: what hangs on it is there only while the player is in the area
 # haze                   a low band of haze along the outline, seen from 25 meters and nearer
 # outline <x> <y> ...    the corners in order; more lines continue it. Walking over it opens the travel map
 # entry <form> <name>    a map marker of Fallout4.esm where the player can arrive
@@ -38,9 +40,31 @@ entry 024F9C Lexington
 # open and the bridges lead to the travel map. Boston's skyline stays in view on purpose.
 area Cambridge
 hide 6000
-outline -30900 18000 -9900 19500 8100 14000 12500 4200 7700 700 5900 -1500 4900 -4300
+outline -30900 18000 -9900 19500 8100 14000 12000 5600 10900 4300 7700 700 5900 -1500 4900 -4300
 outline -2000 -4900 -7600 -6400 -13800 -6500 -17300 -5000 -20000 -5000 -26000 -5900 -30900 -6500
 entry 03DAB6 Police Station
+
+# The first neighborhood of Boston that is closed off: three ways out, walls in the other gaps (AreasCover.esp), towers behind the
+# real buildings. The outline follows the walkable ground 270 outside it; tools in the private repo work it out. No "hide", because
+# the city around it is meant to show.
+area Beacon Hill
+outline 12790 -10330 13180 -10260 13880 -9620 13820 -9370 13210 -8950 13460 -8540 13850 -8700 14170 -8180
+outline 14740 -8500 15000 -8440 15420 -8020 15420 -7540 16310 -7510 16890 -6490 17240 -6390 17460 -5980
+outline 18230 -5400 18300 -4470 18040 -4250 18010 -3860 18200 -3770 18300 -3480 18810 -3450 18840 -4440
+outline 19000 -4860 19190 -5240 19740 -5720 20470 -5430 21180 -4540 21180 -3900 21020 -3700 21210 -3260
+outline 21050 -2780 20630 -2460 19960 -2420 20020 -2100 19860 -1850 20310 -1720 20380 -1240 20090 -890
+outline 19700 -790 19510 200 19130 300 19580 2700 19510 3050 19960 3140 20060 3430 19700 4360
+outline 18970 5260 18520 5190 18140 4650 18070 4300 17340 4460 16920 4360 14520 4230 14170 3980
+outline 14040 3590 13500 3400 13270 3180 12310 4170 11930 4170 11420 3690 11350 3430 12860 1830
+outline 12500 1580 12060 840 11800 -60 11830 -1050 11000 -1780 10900 -2040 10520 -2200 10330 -2870
+outline 7220 -2040 6900 -2230 7000 -3220 10140 -4090 10040 -4540 10300 -5210 10100 -5750 10230 -5940
+outline 10780 -6100 10100 -7160 9210 -7990 8820 -8630 8890 -8890 9940 -9400 10200 -9340 10330 -9050
+outline 10460 -9050 11030 -9620 11290 -9560 11450 -9270 11800 -9340 12500 -9850
+exit 7000 -2600 900
+exit 19500 -450 900
+exit 9350 -8950 1000
+scenery 800 AreasCover.esp
+entry 02BB46 Cabot House
 
 area Concord
 hide 6000
