@@ -537,7 +537,7 @@ def by_map(game, area):
     if short := walk_out(game):
         raise CantTell(f"Walking over the edge didn't open the travel map: {short}.")
     time.sleep(1.5)
-    for _ in range(["Vault 111", *CITY, *TOWNS].index(area)):       # the list without Sanctuary, where the player is
+    for _ in range([*CITY, *TOWNS].index(area)):        # Sanctuary and its vault aren't on the list, the player is there
         key(game, DOWN)
     key(game, ENTER)
     arrived = wait_for(game, r"arrived in (.*)", since, 120)
