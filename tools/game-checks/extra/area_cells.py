@@ -3,8 +3,7 @@
 python check.py --file extra/area_cells.py --list changes.json --no-ui --fresh ...
 
 The list needs the build under "add", and {"ini": {"fallout4custom.ini": {"General": {"uExterior Cell Buffer": 200}}}}.
-Set AREA_CELLS_PICTURES to a folder to keep pictures of the edges and the far end, for a person to judge.
-Not run in the game yet."""
+Set AREA_CELLS_PICTURES to a folder to keep pictures of the edges and the far end, for a person to judge."""
 import contextlib
 import os
 import re
@@ -34,7 +33,8 @@ def status(game):
         line = re.search(rf"^.*{label}: (.*)$", text, re.M)
         return None if not line else [] if line[1].strip() == "none" else line[1].split()
     times = re.search(r"median ([\d.]+) ms, slowest twentieth over ([\d.]+) ms", text)
-    return {"loaded": found[2], "grid": int(found[3]), "attached": cells(r"attached \d+"), "missing": cells("listed but not attached"),
+    sets = re.search(r"animation sets: (\d+) of 127, most (\d+), refused (\d+)", text)
+    return {"sets": tuple(map(int, sets.groups())) if sets else None, "loaded": found[2], "grid": int(found[3]), "attached": cells(r"attached \d+"), "missing": cells("listed but not attached"),
             "extra": cells("attached but not listed"), "frame": tuple(map(float, times.groups())) if times else None}
 
 
@@ -69,7 +69,7 @@ def lists(game, kit):
         for corner in corners:
             s = go(game, *corner)
             whole(s, area)
-        told.append(f"{area}: {len(s['attached'])} cells, grid {s['grid']}")
+        told.append(f"{area}: {len(s['attached'])} cells, grid {s['grid']}, animation sets (now, most so far, refused) {s['sets']}")
     return f"Exactly the listed cells are attached from four corners each. {'; '.join(told)}."
 
 
@@ -108,13 +108,14 @@ def time(game, kit):
     told = []
     for area, corners in CORNERS.items():
         for corner in corners[:2]:
-            result = {}
+            result, sets = {}, {}
             for command, name in (("AreaCellsOff", "25 cells"), ("AreaCellsOn", "whole area")):
                 game.run(command)
                 go(game, *corner)
                 game.run("!wait 12")            # 600 frames, after the loading
-                result[name] = status(game)["frame"]
-            told.append(f"{area} {corner[0]},{corner[1]}: " + ", ".join(f"{n} {f[0]:.1f} ms (slow ones {f[1]:.1f})" for n, f in result.items()))
+                s = status(game)
+                result[name], sets[name] = s["frame"], s["sets"]
+            told.append(f"{area} {corner[0]},{corner[1]}: " + ", ".join(f"{n} {f[0]:.1f} ms (slow ones {f[1]:.1f})" for n, f in result.items()) + f", animation sets {sets}")
     return "; ".join(told) + "."
 
 
