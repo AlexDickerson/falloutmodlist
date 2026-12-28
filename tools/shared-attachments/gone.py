@@ -14,3 +14,4 @@ def skip(donor,own=None,hosts=None):
     hosts=takers(own) if hosts is None else hosts
     assert hosts,(donor,own)
     return donor[0] in WHOLE or all(map(dead,hosts))
+if os.environ.get('GONE')=='off': WHOLE,GUNSOUT,GUNS=set(),set(),set()   # the build before the cut, for counting
