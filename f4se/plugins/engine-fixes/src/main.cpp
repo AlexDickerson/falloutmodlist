@@ -39,6 +39,7 @@ namespace
 		Fix{ "bGreetings", "greeting distance", Fixes::GreetingDistance },
 		Fix{ "bPipboyMusic", "all four music stations found", Fixes::PipboyMusicStations },
 		Fix{ "bStationsOnAir", "radio stations broadcast without the main quest", Fixes::StationsOnAir },
+		Fix{ "bHidePipboy", "the Pip-Boy shows on the arm only while it is in use", Fixes::HidePipboy },
 		Fix{ "bZoomSensitivity", "scope lenses slow the turning, and the slider works without a restart", Fixes::ZoomSensitivityScopes },
 	};
 

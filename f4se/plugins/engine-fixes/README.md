@@ -23,6 +23,7 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bStationsOnAir` | Diamond City Radio and Classical Radio broadcast from the start of a game, also without the main quest | nothing, it's our own |
 | `bLateReload` | A reload fills the gun also when the gun mod's animation only says so on its last step | nothing, it's our own |
 | `bReloadEnd` | A shot right at the end of a shell by shell reload no longer leaves the next reloads playing in full | nothing, it's our own |
+| `bHidePipboy` | The Pip-Boy shows on the arm only while its menu is in use. It stays equipped | nothing, it's our own |
 | `bWetMaterialCrash` | The game no longer damages its memory for a material with wet screen space reflections and no environment map | A bug of the game, no mod |
 
 All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game (only `iZoomSensitivity` needs no restart). `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet. `[View]` has `iGun`, the field of view of the gun, and `iZoomSensitivity`, in percent.

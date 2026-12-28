@@ -1,5 +1,5 @@
 target("EngineFixes", function()
-    set_version("0.8.1")
+    set_version("0.9.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "EngineFixes",

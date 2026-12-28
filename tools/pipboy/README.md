@@ -1,6 +1,6 @@
 # No Pip-Boy
 
-Takes the Pip-Boy off the player's model. Needs Baka Fullscreen Pip-Boy and Quick-Boy (with Baka Framework): the normal Pip-Boy screen is part of the removed model.
+Takes the Pip-Boy off the player's model. The plugin below is replaced by the Engine Fixes switch `bHidePipboy`: with the model removed the menu needs Baka Fullscreen Pip-Boy, which locked the player in when opened from our inventory (2026-12-28). `sleeve.py` is still needed.
 
 ## The model
 
