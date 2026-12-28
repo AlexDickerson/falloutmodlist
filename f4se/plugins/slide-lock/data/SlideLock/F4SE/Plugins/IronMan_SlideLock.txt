@@ -1,6 +1,8 @@
 # Guns whose slide or bolt stays back when they are empty. Made by tools/slide-lock/build.py.
 # plugin|form ID|closed slide x y z|from there to locked x y z|when the empty reload has it back, in seconds|name
 fallout4.esm|004822|-0.10 6.95 0.30|0.01 -5.54 -0.02|0.00|10mm
+aac_honeybadger.esp|000FD7|-0.60 11.82 3.67|0.00 -6.49 0.00|0.03|AAC Honey Badger
+mwiiiacharlie.esp|000001|1.00 12.52 4.65|-0.06 -10.16 0.00|0.00|ACR
 cwar180.esp|000FAA|-2.95 18.85 2.65|0.00 -6.68 0.00|0.00|AR-180
 ak5c.esp|000F99|-2.95 18.85 2.65|0.00 -8.94 0.00|0.00|Ak 5C
 cwraffica.esp|000F99|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|Beretta 93R
@@ -13,23 +15,34 @@ cwrangemaster.esp|000741|-2.95 18.85 2.65|0.00 -6.68 0.00|0.00|Colt Rangemaster
 fallout4.esm|0DC8E7|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Deliverer
 alphacccamike14.esp|000800|0.00 12.51 5.78|0.00 -6.02 0.00|0.00|EBR-14
 policeweaponpack.esp|000093|-0.09 6.95 0.28|0.00 -5.81 0.00|0.00|Enforcer Mk2
+escape from boston - fn scar-l.esp|000FD7|-0.60 11.82 3.67|0.00 -9.00 0.00|0.07|FN MK16
+escape from boston - fn scar-l.esp|000166|-0.60 11.82 3.67|0.00 -9.00 0.00|0.07|FN SCAR-SC
 glock19x.esp|000F9B|0.00 0.00 0.00|0.00 -3.03 0.00|0.03|Glock 19
 sidearms of the wasteland.esp|0000A5|-0.09 6.97 0.28|0.00 -5.51 0.00|0.00|Glock 85
 escape from boston - kac sr-25.esp|000081|0.00 6.08 3.40|0.00 -5.77 0.00|0.00|HK G28
+escape from boston - g36.esp|000F9E|-0.60 11.80 3.67|0.06 -6.68 0.09|0.00|HK G36
 hk_ump.esp|000FCE|-2.95 18.85 2.65|0.00 -4.53 0.00|0.03|HK UMP
 colt.esp|000026|0.00 4.82 3.13|0.00 -3.67 0.00|0.00|Kimber Custom
 m1 carbine.esp|000801|-0.60 11.82 3.67|1.12 -5.82 -0.79|0.00|M1 Carbine
 m1garand.esp|000F99|-2.95 18.85 2.65|0.17 -6.28 -0.40|0.13|M1 Garand
 eb_1911.esp|000808|-0.09 6.95 0.28|0.00 -4.22 0.00|0.07|M1911
 m1a.esp|000F9A|-0.60 11.82 3.67|1.12 -5.82 -0.79|0.00|M1A Rifle
+mwiim4.esp|000001|0.82 8.28 4.34|-0.05 -5.77 0.00|0.00|M4A1
+mp443.esp|000F9B|0.00 -0.03 0.00|0.03 -2.95 0.02|0.00|MP-443 Grach
 skstype56.esp|000800|-2.95 18.85 2.65|0.00 -5.49 0.00|0.00|Norinco Type 56
 combinedarmsnv.esp|047580|-0.09 6.95 0.28|0.00 -2.43 0.00|0.00|PL-15 Lebedev
 22pack.esp|00009A|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Ruger MK III
+[cod]sig-family.esp|000F99|0.00 0.00 0.00|0.00 -8.19 0.00|0.00|SIG SG 552
+dak127mmpistol.esp|000F9D|-0.09 6.95 0.28|0.00 -5.18 0.00|0.00|SIG Sauer 12.7mm
 sigsauerp320.esp|000F9B|0.00 -0.03 0.00|0.03 -3.63 0.03|0.00|SIG Sauer P320
+mwm19.esp|000800|0.00 -0.13 0.00|0.00 -3.45 0.00|0.00|SIG Sauer P320
 skstype56.esp|000A35|-2.95 18.85 2.65|0.00 -5.49 0.00|0.00|SKS Type 56
+mwiistango25.esp|000F99|1.00 8.68 4.08|-0.04 -5.77 0.00|0.00|SR-25
 svd.esp|000003|-0.60 11.82 3.67|0.00 -9.25 0.00|0.00|SVD
 svt40.esp|000F99|-2.95 18.85 2.65|0.00 -5.88 0.00|0.00|SVT-40
 cwskorp.esp|000F9C|-2.95 16.18 2.65|0.00 -2.67 0.00|0.03|Skorpion vz. 61
 daksw59.esp|00000D|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Smith & Wesson Model 59
+mwiimike2011.esp|000F9B|0.04 0.89 4.51|-0.03 -3.67 0.00|0.00|Staccato P 2011
 combinedarmsnv.esp|006C94|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|TT-33 Tokarev
+tavorx95.esp|000F9C|-0.60 11.82 3.67|0.00 -7.00 0.00|0.03|Tavor X95
 folon - webley1913.esp|000F99|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Webley Model 1913
