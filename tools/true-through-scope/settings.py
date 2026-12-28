@@ -88,7 +88,8 @@ def main():
     if a.places:
         rows = json.load(open(a.places, encoding="utf-8"))
         for t in rows:
-            write(a.out, t["part"], t["gun"], t["lens"], t["turn"], t["radius"], [t["zoom"]] * 3, "IronMan\\Mil.dds", t["camera"])
+            # One size on screen for every lens: the eye is max(3, 2.86 radii) behind it, so a small lens grows to match.
+            write(a.out, t["part"], t["gun"], t["lens"], t["turn"], max(t["radius"], 3 / 2.86), [t["zoom"]] * 3, "IronMan\\Mil.dds", t["camera"])
         print(len(rows), "settings files")
         return
     models = assemble.Models(*a.models)
