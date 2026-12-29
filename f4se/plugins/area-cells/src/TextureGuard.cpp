@@ -6,8 +6,9 @@
 namespace
 {
 	std::atomic_uint32_t checked{ 0 };
-	std::atomic_uint32_t cut{ 0 };
-	std::atomic_uint32_t unknown{ 0 };
+	std::atomic_uint32_t corrected{ 0 };
+	std::atomic_uint32_t odd{ 0 };    // the size of a row fits no level
+	std::atomic_uint32_t empty{ 0 };  // no data at all
 
 	struct Texture
 	{
@@ -35,13 +36,17 @@ namespace
 	};
 	static_assert(offsetof(Request, skipped) == 0x20);
 
-	std::string Hex(const void* a_data, std::size_t a_size)
+	// Bytes in a row of 4x4 blocks, or 0 for formats without blocks
+	std::uint32_t RowOf(std::uint32_t a_format, std::uint32_t a_width)
 	{
-		std::string text;
-		for (std::size_t i = 0; i < a_size; ++i) {
-			text += std::format("{:02x}", static_cast<const std::uint8_t*>(a_data)[i]);
+		const auto blocks = (std::max<std::uint32_t>(a_width, 1) + 3) / 4;
+		if ((a_format >= 70 && a_format <= 72) || (a_format >= 79 && a_format <= 81)) {  // BC1 and BC4
+			return blocks * 8;
 		}
-		return text;
+		if ((a_format >= 73 && a_format <= 78) || (a_format >= 82 && a_format <= 84) || (a_format >= 94 && a_format <= 99)) {
+			return blocks * 16;
+		}
+		return 0;
 	}
 
 	struct CreateTexture
@@ -52,44 +57,39 @@ namespace
 			original(a_creator, a_request);
 		}
 
-		static void Check(const Request& a_request)
+		static void Check(Request& a_request)
 		{
 			const auto texture = a_request.texture;
-			if (!texture || !a_request.levels || a_request.skipped >= texture->mips) {
+			if (!texture || !a_request.levels || a_request.skipped >= texture->mips || !RowOf(texture->format, texture->width)) {
 				return;
 			}
-			const auto format = texture->format;
-			const bool blocks = (format >= 70 && format <= 84) || (format >= 94 && format <= 99);  // BC1 to BC7
-			if (format >= 100) {
-				++unknown;
+			const auto& top = a_request.levels[0];
+			if (!top.data) {
+				++empty;
 				return;
 			}
 			++checked;
-			const std::uint32_t count = texture->mips - a_request.skipped;
-			for (std::uint32_t i = 0; i < count; ++i) {
-				auto&      level = a_request.levels[i];
-				const auto height = std::max<std::uint32_t>(1, texture->height >> (a_request.skipped + i));
-				const auto rows = blocks ? (height + 3) / 4 : height;
-				const auto size = static_cast<std::size_t>(level.rowPitch) * rows;
-				const auto readable = level.data ? Hook::Readable(level.data, size) : 0;
-				if (readable >= size) {
-					continue;
+			const auto row = [&](std::uint32_t a_level) { return RowOf(texture->format, texture->width >> a_level); };
+			if (top.rowPitch == row(a_request.skipped)) {
+				return;
+			}
+			const auto before = a_request.skipped;
+			for (std::uint32_t level = 0; level < texture->mips; ++level) {
+				if (top.rowPitch == row(level)) {
+					a_request.skipped = level;
+					Tell(corrected, a_request, before, "corrected");
+					return;
 				}
-				if (++cut <= 50) {
-					const auto top = a_request.levels[0];
-					REX::WARN("texture with missing data: {}x{}, {} mips, {} skipped, format {}, level {} at {} needs {} bytes (row {}, rows {}), readable {}; level 0 starts {}",
-						texture->width, texture->height, texture->mips, a_request.skipped, format, i, level.data, size, level.rowPitch, rows, readable,
-						top.data && Hook::Readable(top.data, 64) >= 64 ? Hex(top.data, 64) : "unreadable");
-				}
-				// Never freed: the driver copies it at once, and this is rare.
-				static std::mutex                                                   lock;
-				static std::unordered_map<std::size_t, std::unique_ptr<std::byte[]>> black;
-				const std::scoped_lock                                              locked{ lock };
-				auto&                                                               memory = black[size];
-				if (!memory) {
-					memory = std::make_unique<std::byte[]>(size);
-				}
-				level.data = memory.get();
+			}
+			Tell(odd, a_request, before, "fits no level, left alone");
+		}
+
+		static void Tell(std::atomic_uint32_t& a_count, const Request& a_request, std::uint32_t a_before, const char* a_what)
+		{
+			if (++a_count <= 50) {
+				const auto& texture = *a_request.texture;
+				REX::INFO("texture {}: {}x{}, {} mips, format {}, row {}, left out {} -> {}, data {}", a_what, texture.width, texture.height, texture.mips, texture.format,
+					a_request.levels[0].rowPitch, a_before, a_request.skipped, a_request.levels[0].data);
 			}
 		}
 
@@ -110,6 +110,6 @@ namespace TextureGuard
 
 	std::string Status()
 	{
-		return std::format("textures: {} checked, {} levels with missing data, {} of unknown format", checked.load(), cut.load(), unknown.load());
+		return std::format("textures: {} checked, {} corrected, {} odd, {} without data", checked.load(), corrected.load(), odd.load(), empty.load());
 	}
 }

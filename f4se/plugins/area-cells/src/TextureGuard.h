@@ -1,8 +1,9 @@
 #pragma once
 
-// Three crashes at Beacon Hill 6,1 and one without this plugin: the graphics driver reads past the end of the data that
-// the game gives it for a new texture. Here every size is checked first. A texture with missing data gets black in its
-// place, and the log says enough about it to find its file.
+// The game often loads a texture without its largest levels, and notes how many it left out. Sometimes, mostly with many
+// cells loaded at once, that number is 0 although the data starts at a smaller level. The graphics driver then reads past
+// the end of the data and crashes. The size of a row tells which level the data really starts at, so the number is
+// corrected before the driver gets the texture.
 namespace TextureGuard
 {
 	bool Install();

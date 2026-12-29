@@ -50,5 +50,5 @@ The game keeps cells in a buffer after they are detached, with their people. So 
 
 ## To find out
 
-- A crash of the graphics driver at Beacon Hill 6,1, seen three times, and once elsewhere without this plugin: a new texture has less data than its size says. `src/TextureGuard.cpp` catches that and logs which texture it is.
+- Whether the crash of the graphics driver at Beacon Hill 6,1 is gone. The game leaves out the largest level of a texture but says it didn't, so the driver reads too much. `src/TextureGuard.cpp` corrects the number. It happened once without this plugin, so the fix belongs in Engine Fixes if it works.
 - What a whole area costs in frame time.
