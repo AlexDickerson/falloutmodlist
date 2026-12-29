@@ -91,6 +91,8 @@ You can use two primaries, a sidearm, a small melee weapon and a throwable. Ever
 - A refused equip leaves the slots unchanged. The panel replaces a weapon only after the game accepts the new one. Other menus fill free slots when the weapon is equipped. The slots are saved with the game. Only the player is limited.
 - Scripts that equip a weapon directly are not stopped. The log says when a weapon is equipped without a slot.
 
+Rig 0.2.1 uses `FieldInventory_GunSlotIDs` during the player update to match carried stacks without reading names, ammo or capacities. The detailed `FieldInventory_GunSlots` call remains available. Both calls borrow inventory data under locks. See `include/GunSlotsAPI.h` for allowed callers and callback rules.
+
 ## How it works
 
 The DLL lists each stack in the player's inventory as one row and sends the rows to the page as JSON. A row stands for one stack, so two copies with different attachments are two rows. To equip, use or drop, the DLL looks up where that stack is now and calls the functions that the Pip-Boy uses, which make the game's own checks and show its messages. Before armor goes on, it takes off whatever is worn in the same body slots, because the game misses that while the panel has it paused.

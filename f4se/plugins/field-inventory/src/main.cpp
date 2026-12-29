@@ -366,7 +366,7 @@ namespace
 		static inline thread_local std::string panelRefusal;
 	};
 
-	// Scripts and some other mods equip weapons without the question above. This only writes them to the log.
+	// Confirm equips outside the panel. Scripts can bypass the check and still leave a weapon without a slot.
 	class EquipSink : public RE::BSTEventSink<RE::TESEquipEvent>
 	{
 		RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent& a_event, RE::BSTEventSource<RE::TESEquipEvent>*) override
@@ -2024,7 +2024,7 @@ namespace
 }
 
 // See include/GunSlotsAPI.h.
-extern "C" __declspec(dllexport) bool FieldInventory_GunSlots(GunSlots::Add a_add, void* a_context)
+static bool ReadGunSlots(GunSlots::Add a_add, void* a_context, bool a_details)
 {
 	const auto player = RE::PlayerCharacter::GetSingleton();
 	if (!limitOn || !inGame || !player || !player->inventoryList || !a_add) {
@@ -2044,6 +2044,11 @@ extern "C" __declspec(dllexport) bool FieldInventory_GunSlots(GunSlots::Add a_ad
 			if (!slot || *slot >= done.size() || std::exchange(done[*slot], true)) {
 				continue;
 			}
+			if (!a_details) {
+				const GunSlots::Gun gun{ static_cast<std::uint32_t>(*slot), weapon->GetFormID(), 0, 0, "" };
+				a_add(a_context, &gun);
+				continue;
+			}
 			const auto  instance = item.GetInstanceData(stackID);
 			const auto& data = instance ? *static_cast<const RE::TESObjectWEAP::InstanceData*>(instance) : weapon->weaponData;
 			const auto  name = item.GetDisplayFullName(stackID);
@@ -2052,6 +2057,16 @@ extern "C" __declspec(dllexport) bool FieldInventory_GunSlots(GunSlots::Add a_ad
 		}
 	}
 	return true;
+}
+
+extern "C" __declspec(dllexport) bool FieldInventory_GunSlots(GunSlots::Add a_add, void* a_context)
+{
+	return ReadGunSlots(a_add, a_context, true);
+}
+
+extern "C" __declspec(dllexport) bool FieldInventory_GunSlotIDs(GunSlots::Add a_add, void* a_context)
+{
+	return ReadGunSlots(a_add, a_context, false);
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
