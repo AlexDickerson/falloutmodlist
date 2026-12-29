@@ -75,7 +75,7 @@ Before placing something new in the room, `near.py` lists what already stands ne
 
 ## Editable suits
 
-Two boxes to the right of the test kit button, "Suits: modular" (the five suits of [tools/suits](../suits)) and "Suits: loose parts" (two of each medium and heavy part). They are their own plugin, `GearTestSuits.esp`, which needs `IronManSuits.esp`, so it goes only where that does. Load it after `IronManSuits.esp` and `GearTest.esp`. The other range plugins don't depend on it.
+Two boxes to the right of the test kit button, "Suits: modular" (the items of [tools/suits](../suits)) and "Suits: loose parts" (two of each medium and heavy part). They are their own plugin, `GearTestSuits.esp`, which needs `IronManSuits.esp` and `IronManSuits2.esp`, so it goes only where they do. Load it after both and `GearTest.esp`. The other range plugins don't depend on it.
 
 ```
 python suitbox.py --room IronManKillhouse.esp --box GearTestOutfits.esp --suits IronManSuits.esp --out ready

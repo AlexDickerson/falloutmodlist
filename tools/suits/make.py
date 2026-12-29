@@ -1,4 +1,4 @@
-"""Build IronManSuits.esp from suits.py. See README.md. The numbers are the same as in f4se/shared/SuitParts.h."""
+"""Build IronManSuits.esp and IronManSuits2.esp from suits.py. See README.md. The numbers are the same as in f4se/shared/SuitParts.h."""
 import argparse
 import os
 import struct
@@ -12,6 +12,8 @@ from suits import SUITS             # noqa: E402
 
 MAIN = "IronManSuits.esp"
 OWN = MAIN.lower()
+# The first plugin is light and nearly full. Suits marked second go into another, which has the first as a master.
+SECOND = "IronManSuits2.esp"
 FIRST_PART, FIRST_PROTECTION, FIRST_PAINTS = 0x800, 0x900, 0x930
 ZONES = ["Torso", "Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "Extras", "Styles"]
 LIMBS = [n for n in ZONES if n not in ("Head", "Extras", "Styles")]
@@ -21,6 +23,8 @@ KEYWORDS, ADD = 3, 2
 ENCHANTMENTS, DAMAGE_TYPES, ACTOR_VALUES = 0, 9, 10      # armor properties
 ATTACH_POINT, MOD_ASSOCIATION = 2, 5
 FREE = {"KYWD": (0x940, 0xA00), "ARMO": (0xA00, 0xA40), "OMOD": (0xA40, 0xC40), "COBJ": (0xC40, 0xE40), "MSWP": (0xE40, 0xE80), "MISC": (0xE80, 0xEC0), "ARMA": (0xEC0, 0x1000)}
+# Its armor IDs are apart from the first plugin's, so that an ID alone says which plugin a suit is in.
+SECOND_FREE = {"KYWD": (0x800, 0x900), "ARMO": (0x900, 0x940), "OMOD": (0x940, 0xC00), "COBJ": (0xC00, 0xEC0), "MSWP": (0xEC0, 0xF00), "MISC": (0xF00, 0xF40), "ARMA": (0xF40, 0x1000)}
 WHOLE_GROUPS = ("KYWD", "MSWP", "ARMO", "ARMA", "MISC", "FLST", "OMOD", "COBJ")
 
 # A loose part is shown as the armor piece it comes from. Without a ground model it is the small crate of a loose armor mod.
@@ -34,14 +38,27 @@ CRATE_MODEL = [("MODL", z("Props\\ModsPartBox\\ModCrate.nif")), ("MODT", bytes.f
 # in no useful order, so the suits' slots are added to it in this order.
 SLOT_LIST = ("fallout4.esm", 0x05F814)      # do_ModMenuSlotKeywordList
 SLOT_ORDER = [f"{zone}{what}" for zone in LIMBS for what in ("", " Color")] + [
-    "Gorget Logo", "Chest Emblem", "Plating", "Mask", "Eye Mod", "Headlamp", "Symbol", "Headphones", "Patch", "Helmet", "Helmet Camo", "Beret", "Balaclava", "Balaclava Camo", "Headgear", "Goggles", "Nightvision", "Lamp", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
+    "Configuration", "Paint", "Decal", "Gorget Logo", "Chest Emblem", "Plating", "Mask", "Eye Mod", "Headlamp", "Symbol", "Headphones", "Patch", "Helmet", "Helmet Camo", "Beret", "Balaclava", "Balaclava Camo", "Headgear", "Goggles", "Nightvision", "Lamp", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
 
 ints = lambda *v: struct.pack(f"<{len(v)}I", *v)
 
 
+class Owned:
+    """The IDs of one of the two plugins."""
+
+    def __init__(self, ids, owner):
+        self.ids, self.owner = ids, owner
+
+    def get(self, kind, name):
+        return self.ids.get(kind, name, self.owner)
+
+
 class Plugin:
-    def __init__(self, g, ids):
-        self.g, self.ids, self.records, self.swaps, self.shared, self.aps = g, ids, [], {}, set(), {}
+    def __init__(self, g, ids, name=MAIN, base=None):
+        """base is the plugin that this one adds to: its keywords are used, not made again."""
+        self.name, self.own, self.base = name, name.lower(), base
+        ids = Owned(ids, "second" if base else "main")
+        self.g, self.ids, self.records, self.swaps, self.shared, self.aps = g, ids, [], {}, set(), dict(base.aps) if base else {}
         self.w = Writer(g, ids)             # makes model records for accessories
         self.w.pending = self.records
         self.paints = {n: [] for n in range(8)}
@@ -50,13 +67,19 @@ class Plugin:
         """EDID first. A field is bytes, a record key, or a list of both."""
         form = form or self.ids.get(sig, name)
         self.records.append((sig, form, [("EDID", z("IronManSuit_" + name.replace(" ", "")))] + fields))
-        return OWN, form
+        return self.own, form
 
     def keyword(self, name, kind=0, shown=None, form=None):
-        key = (OWN, form or self.ids.get("KYWD", name))
+        if self.base and form:           # Suit Parts finds these by their place in the first plugin
+            return self.base.keyword(name, kind, shown, form)
+        known = self.base.ids.ids.known["main KYWD"].get(name) if self.base else None
+        if known and (OWN, known) in self.base.shared:
+            key = OWN, known
+        else:
+            key = self.own, form or self.ids.get("KYWD", name)
         if kind == ATTACH_POINT:
             self.aps[name.removeprefix("ap_")] = key
-        if key not in self.shared:
+        if key[0] == self.own and key not in self.shared:
             self.shared.add(key)
             self.add("KYWD", name, [("CNAM", bytes(4)), ("TNAM", ints(kind))] + ([("FULL", z(shown))] if shown else []), key[1])
         return key
@@ -189,7 +212,8 @@ class Plugin:
         styles, coats = s.get("styles", {}), s.get("coats", {})
         by_name = {e: self.piece(e, [], used) for e in s["base"] + [e for e, _ in styles.values()]}
         base = list(by_name.values())
-        if coats:       # the paint is an attachment of the whole suit, so no model may bring its own
+        whole = s.get("whole")        # the style that is the whole suit: it has what its armor has
+        if coats and not s.get("repaints"):       # the paint is an attachment of the whole suit, so no model may bring its own
             for q in base:
                 assert not q.swaps or None not in [next(iter(c.values())) for c in coats.values()], f"{name} comes with a paint of its own"
                 q.swaps = []
@@ -259,12 +283,12 @@ class Plugin:
                 mod = self.option(f"{short}_{zone}_{paint}", f"{paint} {zone}", at, target, words_here)      # the bench lists bare names
                 if n == 0:
                     mods.append(mod)
-        if not limbs and "head" not in s:       # one rating for all limbs, set on the suit itself
+        if not limbs and "head" not in s and not whole:       # one rating for all limbs, set on the suit itself
             rating = max(q.rating for q in base)
             words += [self.protection(zone, rating) for zone in LIMBS]
 
         with_gear = outfits.read_table(os.path.join(HERE, "..", "outfits", "outfits.txt"))[2]
-        n = 0
+        n, chosen = 0, []
         for what, (armor, choices) in styles.items():
             at = point(what)
             for i, (shown, (look, opens)) in enumerate(choices.items()):
@@ -272,22 +296,39 @@ class Plugin:
                 if look:
                     q = self.piece(armor, [(look, False)], used)
                     assert 0 in used, f"{look} doesn't fit {armor}"
+                    assert q.rating == int(q.rating), f"{look}: {q.rating}"      # a part's rating and keyword are whole numbers
+                    q.rating = int(q.rating)
                     used.clear()
                     keyword, index = self.part("Styles", n)
                     n += 1
                     here, piece = [keyword], q
+                    chosen.append(q)
                     armored = q.rating if what == s.get("head") else 0      # the head is as safe as what is on it
                     if armored:
                         here.append(self.protection("Head", armored))
+                    if what == whole:
+                        here += [self.protection(zone, q.rating) for zone in LIMBS]
+                        armored = q.rating
                     fix = s.get("fixes", {}).get(shown)
                     fix = [self.swap(f"{short}_{shown}_Fix", fix)] if fix else []
                     models += [(index, self.w.addon(a, ([] if coats else q.swaps) + fix, g.slots(a))) for a in q.addons]
                     if "head" in s:     # the mod's attachment may bring a mesh that others clip onto, such as the lamp's mount
                         source, = (m for m in g.by_edid[look.lower()] if g.rec[m][0] == "OMOD")
                         model = self.model_of(source)
-                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, q.rating if look and what == s.get("head") else 0, opens=[opening(p) for p in opens], gives=piece if "head" in s else None, model=model)
+                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, q.rating if look and what in (s.get("head"), whole) else 0, opens=[opening(p) for p in opens], gives=piece if "head" in s or whole else None, model=model)
                 if i == 0:
                     mods.append(mod)
+        if whole:       # what the armor has at index 0 for slots that no choice covers, such as gloves, is always on
+            armor = styles[whole][0]
+            covered = set().union(*(g.slots(a) for q in chosen for a in q.addons))
+            always, at = g.rec[by_name[armor].k], None
+            for sig, v in always[2]:
+                if sig == "INDX":
+                    at = struct.unpack("<H", v)[0]
+                elif sig == "MODL" and at == 0 and len(v) == 4:
+                    a = always[3].key(outfits.u32(v))
+                    if not g.slots(a) & covered:
+                        models.append((0, self.w.addon(a, [], g.slots(a))))
         for what, choices in s.get("meshes", {}).items():
             at = point(what)
             for i, (shown, look) in enumerate(choices.items()):
@@ -339,7 +380,7 @@ class Plugin:
         colors = {round(q.color, 3): q.color for q in base if q.color is not None}
         assert len(colors) < 2
         fields = [("OBND", g.get(body.k, "OBND")[0])] + [("PTRN", p.key(outfits.u32(v))) for v in g.get(body.k, "PTRN")] + [("FULL", z(f"Modular {name}"))]      # the fixed outfits have the plain names
-        worn = [] if "head" in s else base        # a helmet has nothing of its own: each choice gives what its piece has
+        worn = [] if "head" in s or whole else base        # a helmet has nothing of its own: each choice gives what its piece has
         effects = [g.rec[q.k][3].key(outfits.u32(v)) for q in worn for v in g.get(q.k, "EITM")]
         fields += [("EITM", e) for e in effects[:1]]
         for a, b in (("MOD2", "2"), ("MOD4", "4")):
@@ -365,24 +406,27 @@ class Plugin:
         print(f"{name}: {key[1]:03X}, {len(models)} models, {len(points)} attach points, slots {sorted(slots)}")
 
     def write(self, path):
+        assert not (self.base and any(self.paints.values())), "paints of the second plugin's parts need an override of the form lists"
         for zone, pairs in self.paints.items():
             if pairs:
                 self.add("FLST", f"Paints_{zone}", [("LNAM", k) for k in pairs], FIRST_PAINTS + zone)
         # the outfits code calls its own plugin by another name
-        own = lambda v: (OWN, v[1]) if isinstance(v, tuple) and v[0] == outfits.OWN else v
+        own = lambda v: (self.own, v[1]) if isinstance(v, tuple) and v[0] == outfits.OWN else v
         records = [(s, form, [(a, [own(x) for x in v] if isinstance(v, list) else own(v)) for a, v in f]) for s, form, f in self.records]
         assert len({r[1] for r in records}) == len(records), "an ID is used twice"
         order, display = dict(self.g.order), {p.name: p.display for p in self.g.plugins}
+        if self.base:
+            order[OWN], display[OWN] = len(order), MAIN
         assert set(self.aps) <= set(SLOT_ORDER), f"no place in the workbench for {set(self.aps) - set(SLOT_ORDER)}"
         slots = self.g.keys(SLOT_LIST, "LNAM") + [self.aps[name] for name in SLOT_ORDER if name in self.aps]
         used = {x[0] for _, _, f in records for _, v in f for x in (v if isinstance(v, list) else [v]) if isinstance(x, tuple)} | {k[0] for k in slots} | {"fallout4.esm"}
-        masters = sorted(used - {OWN}, key=lambda n: order[n])
-        index = {m: i << 24 for i, m in enumerate(masters + [OWN])}
+        masters = sorted(used - {self.own}, key=lambda n: order[n])
+        index = {m: i << 24 for i, m in enumerate(masters + [self.own])}
         raw = lambda v: v if isinstance(v, bytes) else struct.pack("<I", index[v[0]] | v[1] if isinstance(v, tuple) else v)
         flat = lambda v: b"".join(map(raw, v)) if isinstance(v, list) else raw(v)
         out = {s: [] for s in WHOLE_GROUPS}
         for sig, form, fields in sorted(records, key=lambda r: r[1]):
-            out[sig].append(record(sig, index[OWN] | form, [(s, flat(v)) for s, v in fields]))
+            out[sig].append(record(sig, index[self.own] | form, [(s, flat(v)) for s, v in fields]))
         edid = self.g.get(SLOT_LIST, "EDID")[0]
         out["FLST"].insert(0, record("FLST", index[SLOT_LIST[0]] | SLOT_LIST[1], [("EDID", edid)] + [("LNAM", raw(k)) for k in slots]))
         head = [("HEDR", struct.pack("<fII", 1.0, len(records) + 1 + sum(map(bool, out.values())), 0x1000)), ("CNAM", z("AlexDickerson")),
@@ -401,14 +445,21 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     outfits.RANGES = FREE
-    outfits.SKIP_PLUGINS |= {OWN}
+    outfits.SKIP_PLUGINS |= {OWN, SECOND.lower()}
     outfits.RECORDS += ("FLST",)
     ids = Ids(os.path.join(HERE, "ids.json"))
     plugin = Plugin(Game(a.plugins, a.order), ids)
     for name, s in SUITS.items():
-        plugin.suit(name, s)
+        if not s.get("second"):
+            plugin.suit(name, s)
+    outfits.RANGES = SECOND_FREE
+    second = Plugin(plugin.g, ids, SECOND, plugin)
+    for name, s in SUITS.items():
+        if s.get("second"):
+            second.suit(name, s)
     os.makedirs(a.out, exist_ok=True)
-    plugin.write(os.path.join(a.out, MAIN))
+    for p in (second, plugin):       # the second may add keywords to the first
+        p.write(os.path.join(a.out, p.name))
     ids.save()
 
 

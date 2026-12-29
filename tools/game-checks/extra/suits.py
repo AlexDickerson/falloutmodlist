@@ -15,6 +15,7 @@ from checks import M4, RIFLE_AMMO, SHOOTER, Wrong, check
 from session import OPEN, CantTell
 
 PLUGIN = "IronManSuits.esp"
+SECOND = "IronManSuits2.esp"     # the suits that the first had no room for
 IDS = json.loads((Path(__file__).parents[2] / "suits" / "ids.json").read_text(encoding="utf-8"))
 LEATHER, RECON, METAL, COMBAT, IEX, HELMET, RIOT, RIOT_HELMET = (f"{IDS['main ARMO'][n]:06X}" for n in (
     "LeatherArmor", "BoSReconArmor", "MetalArmor", "CombatArmor", "IEXExpeditionSuit", "BoSReconHelmet", "RiotArmor", "RiotHelmet"))
@@ -46,10 +47,11 @@ def no_parts(game, kit):
 
 def suit(game, armor, parts=()):
     """The player gets a new one of this suit with these attachments, not worn yet."""
-    form = game.form(PLUGIN, armor)
+    form = game.form(SECOND if int(armor, 16) in IDS.get("second ARMO", {}).values() else PLUGIN, armor)
     game.run(f"player.removeitem {form} 99", "!wait 0.5", f"player.additem {form} 1", "!wait 0.7")
     for part in () if faulty["parts"] else parts:
-        mod = game.form(PLUGIN, f"{IDS['main OMOD'][part]:06X}")
+        owner, plugin = ("main", PLUGIN) if part in IDS["main OMOD"] else ("second", SECOND)
+        mod = game.form(plugin, f"{IDS[f'{owner} OMOD'][part]:06X}")
         game.run(f'player.cf "ObjectReference.AttachModToInventoryItem" {form} {mod}', "!wait 0.7")
     return form
 
@@ -83,7 +85,7 @@ def wearer(game, form, base=SHOOTER, distance=130, pitch=8):
         game.run(*(f"{n}.disable" for n in new), *(f"{a}.enable" for a in before), "tcai", "!wait 1.5")
 
 
-def lineup(game, cases, row=8, distance=65):
+def lineup(game, cases, row=8, distance=65, pitch=0):
     """Pictures of many looks: cases are (name, armor, parts, {view: degrees the wearer turns}).
 
     The area is cleared once and the HUD hidden once. A row of people is dressed out of sight, and each in turn steps in
@@ -98,7 +100,7 @@ def lineup(game, cases, row=8, distance=65):
     empty_hands(game)
     game.run("set timescale to 0.1", "set gamehour to 11")
     started, others = time.time(), []
-    with wearer(game, suit(game, cases[0][1], cases[0][2]), distance=distance, pitch=0) as lead:
+    with wearer(game, suit(game, cases[0][1], cases[0][2]), distance=distance, pitch=pitch) as lead:
         x, y = game.state()["place"][:2]
         frozen = {lead}
         park = lambda who, i: game.run(f"{who}.setpos x {x - 250}", f"{who}.setpos y {y - 280 + 80 * i}")
@@ -124,6 +126,8 @@ def lineup(game, cases, row=8, distance=65):
                         game.run(f"{who}.tai")
                         frozen.add(who)
                         park(who, i)
+                # A newcomer appears where the player stands and can push them aside.
+                game.run(f"player.setpos x {x}", f"player.setpos y {y}", "player.setangle z 90", f"player.setangle x {pitch}", "!wait 0.5")
                 print(f"{len(batch)} dressed, {time.time() - started:.0f} s since the start", flush=True)
                 for i, (who, (name, _, _, views)) in enumerate(zip(people, batch)):
                     shot = time.time()
