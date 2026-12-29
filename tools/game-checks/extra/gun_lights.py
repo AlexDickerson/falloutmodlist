@@ -120,6 +120,8 @@ class Test:
                 game.run(f"set gamehour to {hour}", f"player.setangle x {down}", "!wait 2")
                 if place == "aimed":
                     game.run("!press SecondaryAttack 6", "!wait 2.5")
+                else:       # a gun held low points its dot out of the picture
+                    game.run("!press SecondaryAttack 1.2", "!wait 1.7")
                 image = take(self.pid)
                 file = f"{name}-dot-{hour}-{place}"
                 save(image, self.out / f"{file}.jpg")
