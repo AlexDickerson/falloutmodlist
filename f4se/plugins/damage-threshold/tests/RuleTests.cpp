@@ -41,38 +41,42 @@ namespace
 
 	void TestTyped()
 	{
+		using enum Rule::Kind;
 		const auto near = [](float a_value, float a_expected) { return std::abs(a_value - a_expected) < 0.001f; };
+		// what is left of one kind against a threshold
+		const auto left = [](const Rule::TypedDamage& a_damage, Rule::Kind a_kind, float a_typed, float a_threshold) {
+			const auto raw = a_damage.BeforeArmor(a_kind, a_typed);
+			return raw * Rule::Through(raw, a_threshold, 0.05f);
+		};
 
-		// 52 energy, of which the game let 15.45 through; the rule gives 17 on an armored part, 52 on a bare one
-		const Rule::TypedDamage armored[]{ { 52, 15.45f / 52, Rule::Through(52, 35, 0.10f) } };
-		Check(near(15.45f + Rule::TypedChange(armored), 17), "energy on an armored part");
-		const Rule::TypedDamage bare[]{ { 52, 15.45f / 52, 1 } };
-		Check(near(15.45f + Rule::TypedChange(bare), 52), "energy on a bare part");
+		Rule::TypedDamage plain;
+		plain.Add(Energy, 52, 52);
+		Check(near(left(plain, Energy, 52, 35), 17), "energy on an armored part");
+		Check(near(left(plain, Energy, 52, 0), 52), "energy on a bare part");
+		Check(near(left(plain, Energy, 52, 1000), 2.6f), "the minimum always gets through");
+		Check(plain.BeforeArmor(Fire, 52) == 0, "no other kind has a share");
 
-		const Rule::TypedDamage mixed[]{ { 40, 0.25f, 0.5f }, { 10, 1, 1 } };
-		Check(near(20 + Rule::TypedChange(mixed), 30), "other types keep their share");
+		// 40 energy, doubled by a perk for energy only, and 10 poison
+		Rule::TypedDamage perk;
+		perk.Add(Energy, 80, 80);
+		perk.Add(std::nullopt, 10, 10);
+		Check(near(left(perk, Energy, 90, 10) + 10, 80), "a bonus for one type stays with that type");
+		Check(near(perk.BeforeArmor(Energy, 180), 160), "a sneak attack doubles every type");
+		Check(near(left(perk, Energy, 180, 10), 150), "bonuses count before armor");
 
-		// 50 energy, doubled by a perk to 100; the game let 20% through. Against 35 the rule must give 65, not 2 * 15.
-		Rule::TypedDamage perk[]{ { 50, 0.2f, 0.2f } };
-		const auto        bonus = Rule::BonusOf(perk, 20);
-		Check(near(bonus, 2), "a perk's bonus is found");
-		perk[0].raw *= bonus;
-		perk[0].ruleShare = Rule::Through(perk[0].raw, 35, 0.10f);
-		Check(near(20 + Rule::TypedChange(perk), 65), "bonuses count before armor");
-		Check(Rule::BonusOf({}, 20) == 1.0f, "no typed damage has no bonus");
-		Check(Rule::BonusOf(perk, 0) == 0.0f, "damage the game took away for another reason than armor stays away");
+		// the rule is off and the game let 20% of 50 through, doubled afterwards
+		Rule::TypedDamage off;
+		off.Add(Energy, 20 / 0.2f, 20);
+		Check(near(off.BeforeArmor(Energy, 20), 100), "with the rule off, the damage before armor is found");
 
-		Check(Rule::TypedChange({}) == 0.0f, "no typed damage is left alone");
-		const Rule::TypedDamage blocked[]{ { 40, 0, Rule::Through(40, 1000, 0.05f) } };
-		Check(Rule::BonusOf(blocked, 0) == 1.0f, "damage the game's armor stopped shows no bonus");
-		Check(near(Rule::TypedChange(blocked), 2), "the minimum gets through where the game's armor stopped everything");
-		const Rule::TypedDamage partlyBlocked[]{ { 40, 0, 0.05f }, { 10, 1, 1 } };
-		Check(near(10 + Rule::TypedChange(partlyBlocked), 12), "also next to poison that got through");
+		Rule::TypedDamage many;
+		for (int i = 0; i < 12; ++i) {
+			many.Add(i % 2 ? Energy : Fire, 10, 10);
+		}
+		Check(near(many.BeforeArmor(Energy, 120), 60) && near(many.BeforeArmor(Fire, 120), 60), "any number of types follows the rule");
 
-		// 12 types of 10 damage, a tenth of each through in the game and half by the rule
-		std::array<Rule::TypedDamage, 12> many;
-		many.fill({ 10, 0.1f, 0.5f });
-		Check(near(12 + Rule::TypedChange(many), 60), "any number of types follows the rule");
+		Check(Rule::TypedDamage{}.BeforeArmor(Energy, 20) == 0, "no typed damage");
+		Check(plain.BeforeArmor(Energy, 0) == 0, "damage the game took away for another reason than armor stays away");
 	}
 
 	void TestUnreadArmor()

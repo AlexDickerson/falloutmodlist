@@ -34,9 +34,14 @@
 //            the game's formula, so it undoes the rule.
 //   0xFC00B0 ReduceDamage(HitData*, bool). Multiplies the physical damage by ArmorCurve's result.
 //   0x65FBE0 ArmorCurve(resistance, damage, rating). Returns the share of the damage that gets through.
-//   0xFC2110 applies one damage type, with ArmorCurve and the target's resistance to it. This is before the limb is
-//            known. It keeps the raw amount in HitData::damageTypes and adds only the result to the health damage.
-//            So for these, ReduceDamageDetour works out the rule's share afterwards and rescales.
+//   0xFBFF70 HitData::ApplyDamageTypes(weapon, multiplier). Called by the first three, before the limb is known, and each
+//            of them calls ReduceDamage afterwards for the same hit. Calls 0xFC2110 for each of the weapon's damage types.
+//   0xFC2110 applies one damage type: ArmorCurve with the target's resistance to it, then the perks for that type, then
+//            it adds the result to the health damage. A type that meets physical resistance also goes to the physical
+//            damage, so the game's armor counts twice for it.
+//            Bonuses for the whole hit, such as difficulty, come between this and ReduceDamage.
+//            So while the rule is on, ApplyTypeDetour keeps the armor out of this step and notes what each type adds.
+//            ReduceDamageDetour then lets each type meet the armor, and physical types meet it with the main damage.
 namespace Damage
 {
 	static_assert(static_cast<int>(Rule::Part::Torso) == static_cast<int>(DamageThreshold::Part::Torso));
@@ -97,6 +102,33 @@ namespace Damage
 			std::array<Step, Rule::KIND_COUNT> steps;
 		};
 
+		// The hit ApplyDamageTypes worked on last, on this thread. ReduceDamage gets the same hit next.
+		struct Typed
+		{
+			const RE::HitData* hit{ nullptr };
+			bool               open{ false };  // still in ApplyDamageTypes
+			Rule::TypedDamage  damage;
+
+			// for the log
+			struct Seen
+			{
+				float raw{ 0.0f };   // before armor and bonuses
+				float game{ 0.0f };  // what the game's armor would leave of that
+				float used{ 0.0f };  // the resistance the game used
+			};
+			std::array<Seen, Rule::KIND_COUNT> seen{};
+		};
+
+		// One damage type meeting the game's armor, on this thread.
+		struct TypeCurve
+		{
+			bool  ran{ false };
+			float raw{ 0.0f };
+			float gameShare{ 1.0f };
+			float used{ 0.0f };
+			float share{ 1.0f };  // what the game got to see
+		};
+
 		// The magic effect CheckResistance is working on, on this thread.
 		struct EffectWork
 		{
@@ -115,9 +147,22 @@ namespace Damage
 
 		thread_local Work*             current{ nullptr };
 		thread_local const EffectWork* currentEffect{ nullptr };
+		thread_local Typed             typed;
+		thread_local TypeCurve*        currentType{ nullptr };
+
+		// What 0xFC2110 gets from its callers.
+		struct TypeTarget
+		{
+			RE::Actor**  target;
+			float*       mult;
+			RE::HitData* hit;
+			RE::Actor**  aggressor;
+		};
 
 		void (*OriginalReduceDamage)(RE::HitData*, bool){ nullptr };
 		float (*OriginalArmorCurve)(RE::ActorValueInfo*, float, float){ nullptr };
+		void (*OriginalApplyTypes)(RE::HitData*, const void*, float){ nullptr };
+		std::uint32_t (*OriginalApplyType)(TypeTarget*, RE::TESForm*, std::uint32_t){ nullptr };
 		void (*OriginalDoHitMe)(RE::Actor*, RE::HitData*){ nullptr };
 		float (*OriginalCheckResistance)(RE::MagicTarget*, RE::MagicItem*, RE::EffectItem*, RE::TESBoundObject*){ nullptr };
 
@@ -384,7 +429,7 @@ namespace Damage
 				a_step.pellets);
 		}
 
-		void Record(const Work& a_work, float a_physicalBefore, float a_healthBefore)
+		void Record(const Work& a_work, float a_physicalBefore, float a_typedByGame)
 		{
 			const auto& hit = *a_work.hit;
 			const auto  aggressor = hit.aggressor.get();
@@ -410,7 +455,7 @@ namespace Damage
 				hit.flags.underlying(),
 				settings.applyRule ? 1 : 0,
 				a_physicalBefore,
-				a_healthBefore - a_physicalBefore,
+				a_typedByGame,
 				hit.resistedTypedDamage,
 				hit.physicalDamage,
 				hit.healthDamage,
@@ -464,6 +509,11 @@ namespace Damage
 		float ArmorCurveDetour(RE::ActorValueInfo* a_resistance, float a_damage, float a_rating)
 		{
 			const auto gameShare = OriginalArmorCurve(a_resistance, a_damage, a_rating);
+			if (auto* const type = std::exchange(currentType, nullptr)) {
+				const bool ours = settings.applyRule && KindOf(GetResistances(), a_resistance);
+				*type = { true, a_damage, gameShare, a_rating, ours ? 1.0f : gameShare };
+				return type->share;
+			}
 			if ((!current && !currentEffect) || a_damage <= 0.0f) {
 				return gameShare;
 			}
@@ -484,60 +534,72 @@ namespace Damage
 			return settings.applyRule ? ruleShare : gameShare;
 		}
 
-		// The game has already reduced the typed damage, by the armor on the whole body. Poison and radiation keep
-		// the game's result.
-		void CorrectTyped(Work& a_work, const Resistances& a_resistances)
+		void ApplyTypesDetour(RE::HitData* a_hit, const void* a_weapon, float a_mult)
 		{
-			auto& hit = *a_work.hit;
-			if (!hit.damageTypes) {
-				return;
+			typed = {};
+			typed.hit = a_hit;
+			typed.open = true;
+			OriginalApplyTypes(a_hit, a_weapon, a_mult);
+			typed.open = false;
+		}
+
+		std::uint32_t ApplyTypeDetour(TypeTarget* a_target, RE::TESForm* a_type, std::uint32_t a_amount)
+		{
+			// the game also calls this for lists that never meet ReduceDamage; those keep the game's formula
+			if (!typed.open || typed.hit != a_target->hit) {
+				return OriginalApplyType(a_target, a_type, a_amount);
 			}
 
-			struct Type
-			{
-				RE::ActorValueInfo* resistance{ nullptr };
-				float               used{ 0.0f };
-			};
+			const auto* resistance = ResistanceTo(a_type);
+			const auto  before = a_target->hit->healthDamage;
 
-			std::vector<Rule::TypedDamage> damages;
-			std::vector<Type>              types;
-			damages.reserve(hit.damageTypes->size());
-			types.reserve(hit.damageTypes->size());
-			for (const auto& entry : *hit.damageTypes) {
-				if (!entry.first || entry.first->GetFormType() != RE::ENUM_FORM_ID::kDMGT) {
+			// A damage type can cast a spell, which may hit someone in turn on this thread.
+			auto       ours = std::exchange(typed, {});
+			TypeCurve  curve;
+			const auto outer = std::exchange(currentType, resistance && *a_target->target && a_amount != 0 ? &curve : nullptr);
+			const auto result = OriginalApplyType(a_target, a_type, a_amount);
+			currentType = outer;
+			typed = ours;
+
+			const auto added = a_target->hit->healthDamage - before;
+			const auto kind = KindOf(GetResistances(), resistance);
+			if (kind == Rule::Kind::Physical) {
+				return result;  // it is in the hit's physical damage now
+			}
+			if (kind && curve.ran) {
+				auto& seen = typed.seen[static_cast<std::size_t>(*kind)];
+				seen.raw += curve.raw;
+				seen.game += curve.raw * curve.gameShare;
+				seen.used = curve.used;
+			}
+			typed.damage.Add(kind, curve.share > 0.0f ? added / curve.share : curve.raw, added);
+			return result;
+		}
+
+		// Lets the typed damage meet the armor on the part that was hit. Poison and radiation keep the game's result.
+		// Returns the typed damage as the game's armor would have left it.
+		float MeetTyped(Work& a_work, const Typed& a_typed)
+		{
+			auto&      hit = *a_work.hit;
+			const auto sum = hit.healthDamage - hit.physicalDamage;
+			auto       byGame = sum;
+			for (std::size_t i = 0; i < Rule::KIND_COUNT; ++i) {
+				const auto kind = static_cast<Rule::Kind>(i);
+				const auto raw = a_typed.damage.BeforeArmor(kind, sum);
+				if (raw <= 0.0f) {
 					continue;
 				}
-				auto& type = types.emplace_back();
-				type.resistance = static_cast<const RE::BGSDamageType*>(entry.first)->data.resistance;
-				type.used = type.resistance ? a_work.target->GetActorValue(*type.resistance) : 0.0f;
-				const auto raw = entry.second.f;
-				const auto gameShare = type.resistance ? OriginalArmorCurve(type.resistance, raw, type.used) : 1.0f;
-				damages.push_back({ raw, gameShare, gameShare });
-			}
-
-			// The game keeps the damage from before perks and other bonuses, and adds those after the armor.
-			// The rule needs them before it.
-			const auto typed = hit.healthDamage - hit.physicalDamage;
-			const auto bonus = Rule::BonusOf(damages, typed);
-			bool       follows = false;
-			for (std::size_t i = 0; i < damages.size(); ++i) {
-				auto& damage = damages[i];
-				damage.raw *= bonus;
-				if (const auto kind = KindOf(a_resistances, types[i].resistance)) {
-					const auto step = Measure(a_work, *kind, damage.raw, types[i].used, damage.gameShare);
-					damage.ruleShare = step.ruleShare;
-					follows = true;
-					if (*kind != Rule::Kind::Physical) {  // the hit's main damage has that place in the log
-						a_work.steps[static_cast<std::size_t>(*kind)] = step;
-					}
+				const auto& seen = a_typed.seen[i];
+				auto&       step = a_work.steps[i];
+				step = Measure(a_work, kind, raw, seen.used, seen.raw > 0.0f ? seen.game / seen.raw : 1.0f);
+				if (settings.applyRule) {
+					const auto stopped = raw * (1.0f - step.ruleShare);
+					hit.healthDamage -= stopped;
+					hit.resistedTypedDamage += stopped;
+					byGame -= raw * (1.0f - step.gameShare);
 				}
 			}
-
-			if (settings.applyRule && follows) {
-				const auto change = Rule::TypedChange(damages);
-				hit.healthDamage += change;
-				hit.resistedTypedDamage -= change;
-			}
+			return byGame;
 		}
 
 		// Tells other plugins how the hit turned out. The numbers come from the rule, because the hit's own damage
@@ -572,6 +634,7 @@ namespace Damage
 		void ReduceDamageDetour(RE::HitData* a_hit, bool a_onlyPhysical)
 		{
 			const auto outerEffect = std::exchange(currentEffect, nullptr);
+			const auto noted = std::exchange(typed, {});
 			const auto target = a_hit->target.get();
 			if (!target) {
 				const auto outer = std::exchange(current, nullptr);
@@ -593,7 +656,7 @@ namespace Damage
 			const auto physicalBefore = a_hit->physicalDamage;
 			const auto healthBefore = a_hit->healthDamage;
 
-			CorrectTyped(work, resistances);
+			const auto typedByGame = noted.hit == a_hit ? MeetTyped(work, noted) : healthBefore - physicalBefore;
 
 			const auto outer = std::exchange(current, &work);
 			OriginalReduceDamage(a_hit, a_onlyPhysical);
@@ -602,7 +665,7 @@ namespace Damage
 
 			// the rule can let something through where the game's armor stopped everything
 			if (work.record && (healthBefore > 0.0f || a_hit->healthDamage > 0.0f)) {
-				Record(work, physicalBefore, healthBefore);
+				Record(work, physicalBefore, typedByGame);
 			}
 			Notify(work);
 		}
@@ -615,8 +678,10 @@ namespace Damage
 
 			const auto outerEffect = std::exchange(currentEffect, usable ? &work : nullptr);
 			const auto outer = std::exchange(current, nullptr);
+			const auto outerType = std::exchange(currentType, nullptr);
 			const auto share = OriginalCheckResistance(a_target, a_item, a_effect, a_source);
 			current = outer;
+			currentType = outerType;
 			currentEffect = outerEffect;
 			return share;
 		}
@@ -672,6 +737,9 @@ namespace Damage
 
 		constexpr Function REDUCE_DAMAGE{ "ReduceDamage", 879813, { 0x48, 0x89, 0x4C, 0x24, 0x08, 0x55, 0x53, 0x56, 0x57 } };
 		constexpr Function ARMOR_CURVE{ "ArmorCurve", 420470, { 0x48, 0x8B, 0xC4, 0x48, 0x81, 0xEC, 0x88, 0x00, 0x00 } };
+		constexpr Function APPLY_TYPES{ "HitData::ApplyDamageTypes", 15680, { 0xF3, 0x0F, 0x11, 0x54, 0x24, 0x18, 0x53, 0x56, 0x57 } };
+		// UNVERIFIED in the game: read from a disassembly, called by ApplyDamageTypes at 0xFC003C.
+		constexpr Function APPLY_TYPE{ "the function for one damage type", 308245, { 0x48, 0x89, 0x5C, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24 } };
 		constexpr Function CHECK_RESISTANCE{ "Actor::CheckResistance", 1494030, { 0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24 } };
 		constexpr Function DO_HIT_ME{ "Actor::DoHitMe", 881215, { 0x48, 0x8B, 0xC4, 0x48, 0x89, 0x50, 0x10, 0x55, 0x56 } };
 	}
@@ -739,16 +807,19 @@ namespace Damage
 	void Install(const Settings& a_settings)
 	{
 		settings = a_settings;
-		if (!REDUCE_DAMAGE.AsExpected() || !ARMOR_CURVE.AsExpected() || !CHECK_RESISTANCE.AsExpected() || !DO_HIT_ME.AsExpected()) {
+		if (!REDUCE_DAMAGE.AsExpected() || !ARMOR_CURVE.AsExpected() || !APPLY_TYPES.AsExpected() || !APPLY_TYPE.AsExpected() || !CHECK_RESISTANCE.AsExpected() || !DO_HIT_ME.AsExpected()) {
 			REX::ERROR("nothing was changed; the game's own armor formula applies");
 			return;
 		}
 
-		// These two go last. Until they are hooked, the others do nothing to the game.
+		// The order matters if one fails. The first three do nothing to the game on their own, and typed damage only skips the
+		// game's armor once ApplyDamageTypes is hooked, when everything that puts the rule in its place is there.
 		if ((!settings.logHits || DO_HIT_ME.Hook(DoHitMeDetour, &OriginalDoHitMe)) &&
 			ARMOR_CURVE.Hook(ArmorCurveDetour, &OriginalArmorCurve) &&
+			APPLY_TYPE.Hook(ApplyTypeDetour, &OriginalApplyType) &&
+			CHECK_RESISTANCE.Hook(CheckResistanceDetour, &OriginalCheckResistance) &&
 			REDUCE_DAMAGE.Hook(ReduceDamageDetour, &OriginalReduceDamage) &&
-			CHECK_RESISTANCE.Hook(CheckResistanceDetour, &OriginalCheckResistance)) {
+			APPLY_TYPES.Hook(ApplyTypesDetour, &OriginalApplyTypes)) {
 			REX::INFO("installed");
 		}
 	}

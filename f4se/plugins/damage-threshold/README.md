@@ -14,7 +14,8 @@ The threshold is the rating of every piece covering the body part, plus the targ
 - An outfit in the body slot covers torso, arms and legs. Pieces in unnamed slots count as torso.
 - A suit from `IronManSuits.esp` has its own rating for each part of the body, which its attachments set through keywords. Energy and the other kinds still use one rating for the whole suit. See [suit-parts](../suit-parts).
 - The game's own armor penetration is ignored. Ammunition that pierces armor comes from another plugin, see below.
-- Physical and energy damage each meet their own resistance, so a weapon that does both is reduced twice.
+- Physical and energy damage each meet their own resistance, so a weapon that does both is reduced twice. Physical damage in a weapon's list of damage types is added to its main damage first, and they meet armor once, together.
+- Bonuses count before armor, each for the damage it belongs to: a perk for energy damage doesn't raise the poison in the same hit.
 - Fire, cold and electric damage meet the energy rating, or a rating of their own on armor that has one. The rating belongs in the armor's damage resistances, with the damage type `dtFire`, `dtCryo` or `dtElectrical`.
 - Burning and other lasting effects meet the threshold once, with the damage of the whole effect. 5 a second for 8 seconds is 40, so a threshold of 20 halves every second of it. They meet the armor of the least covered body part, head included, so one bare part means full damage, less the target's own resistance. The game decides which resistance an effect meets: the base game's burning effects name energy. `IronManDamageTypes.esp` corrects that to fire.
 - An explosion meets the average armor of the six body parts (torso, head, arms and legs), bare ones included. This also covers explosions that do their damage through an instant effect, such as pulse and plasma grenades.

@@ -205,21 +205,16 @@ namespace Rule
 		return a_damage * a_hitsPerSecond / static_cast<float>(std::max(a_pellets, 1u));
 	}
 
-	float BonusOf(std::span<const TypedDamage> a_types, float a_typed)
+	void TypedDamage::Add(std::optional<Kind> a_kind, float a_beforeArmor, float a_added)
 	{
-		float plain = 0.0f;
-		for (const auto& type : a_types) {
-			plain += type.raw * type.gameShare;
+		if (a_kind) {
+			beforeArmor[static_cast<std::size_t>(*a_kind)] += a_beforeArmor;
 		}
-		return plain > 0.0f ? std::max(a_typed, 0.0f) / plain : 1.0f;
+		added += a_added;
 	}
 
-	float TypedChange(std::span<const TypedDamage> a_types)
+	float TypedDamage::BeforeArmor(Kind a_kind, float a_typed) const
 	{
-		float change = 0.0f;
-		for (const auto& type : a_types) {
-			change += type.raw * (type.ruleShare - type.gameShare);
-		}
-		return change;
+		return added > 0.0f && a_typed > 0.0f ? beforeArmor[static_cast<std::size_t>(a_kind)] * a_typed / added : 0.0f;
 	}
 }
