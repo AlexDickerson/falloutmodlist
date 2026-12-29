@@ -67,7 +67,7 @@ void measure(Capture& capture, const char* label, int duration, Player* player =
         });
     }
     printf("%s first_ms=%d peak_pcm=%.1f approx_hz=%.0f frames=%d\n",
-        label, first, peak*32768, peak > 2 && frames ? crossings*48000./frames : 0., frames);
+        label, first, peak*32768, peak * 32768 > 2 && frames ? crossings*48000./frames : 0., frames);
 }
 
 struct Child {
@@ -137,7 +137,9 @@ try {
     else return controls(argc, argv);
     winrt::uninit_apartment();
     return 0;
-} catch (const winrt::hresult_error& error) { return int(error.code()); } catch (HRESULT hr) {
+} catch (const winrt::hresult_error& error) {
+    return int(error.code());
+} catch (HRESULT hr) {
     printf("failed %08lx\n", hr);
     return 1;
 }
