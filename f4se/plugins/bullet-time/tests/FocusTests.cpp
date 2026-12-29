@@ -76,5 +76,24 @@ int main()
 		check(guns.size() == 2 && guns[0].plugin == "m1garand.esp" && guns[0].formID == 0xF99 && guns[0].family == "semi", "reads a line");
 		check(guns.size() == 2 && guns[1].formID == 0x4F46A && guns[1].family == "bolt", "the name is optional");
 	}
+	{
+		Focus focus;
+		const auto tick = [&](bool a_down, bool a_toggle = true, float a_points = 100.0f) {
+			return focus.Update(frame(focus.IsWanted(a_down, a_toggle, true), true, a_points)).speeds.has_value();
+		};
+		check(tick(true) && tick(true) && tick(false), "one toggle survives holding and releasing");
+		check(!tick(true) && !tick(false), "the second press ends slowdown");
+		check(tick(true) && !tick(false, true, 1.0f), "toggle on again and exhaust action points");
+		check(tick(true), "a fresh press restarts after exhaustion");
+		check(!tick(false, false) && tick(true, false), "hold follows the key");
+		check(!tick(false) && tick(true), "a hold does not consume the next toggle");
+		focus.ResetInput(true);
+		check(!tick(true) && !tick(false) && tick(true), "loading with the key held needs a new press");
+		focus.ResetInput(false);
+		check(!tick(false), "loading clears toggle intent");
+		check(tick(true, false), "hold starts immediately");
+		focus.ResetInput(true);
+		check(!tick(true) && !tick(false) && tick(true), "switching to toggle during a hold needs a new press");
+	}
 	return failures;
 }

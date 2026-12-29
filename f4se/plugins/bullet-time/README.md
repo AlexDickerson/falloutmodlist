@@ -10,7 +10,7 @@ Hold a key while aiming to slow time. How much depends on the type of gun, so we
 | 5.56 rifles, AKs and other light rifles | 80% |
 | SMGs, machine guns and everything else | No slowdown |
 
-These are first drafts. You slow down as much as the world does, so you gain aiming time and not a higher rate of fire. It costs action points while it lasts, and stops when they run out, when you let go, or when you lower the gun. It doesn't start during V.A.T.S., Jet or bleeding out.
+These are first drafts. You slow down as much as the world does, so you gain aiming time and not a higher rate of fire. It costs action points while it lasts, and stops when they run out or when you lower the gun. In hold mode, letting go stops it. In toggle mode, press again to stop. Loading a save or switching modes clears the toggle. It doesn't start during V.A.T.S., Jet or bleeding out.
 
 ## Settings
 
