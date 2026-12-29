@@ -550,6 +550,9 @@ namespace GameItems
 			return;
 		}
 		LetGo();
+		// New managers too: in a test the used ones stayed blank while a new one drew. The old ones are left in memory,
+		// since the game's way to destroy one isn't known here. A trial.
+		places.clear();
 		Refresh();
 		told.clear();
 		Tell();
