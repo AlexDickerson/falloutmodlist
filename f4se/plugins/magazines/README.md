@@ -48,6 +48,6 @@ The game takes a round from the inventory only when it is fired, so the plugin n
 | `PlayerControls::DoAction` | Called to start the reload of an empty gun, as Ammo Switch does. Two of the game's own calls to it and one branch in the code for a fired shot are changed, so that the game doesn't start one |
 | `HUDMenu::AdvanceMovie` | Draws the icons into the counter's clip and hides the number. Needs no change to `HUDMenu.swf`; if the clip isn't found, the number stays |
 
-Magazines are stored in the F4SE save file only while a fight is tracked. Removing the plugin loses nothing.
+Magazines are stored in the F4SE save file only while a fight is tracked. Loading a save or starting a new game clears pending key presses, retries and refusal cues. Completed timing samples stay for the session. Removing the plugin loses nothing.
 
 Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each press of the reload key, for each dropped press that was made up for, for each gun taken in hand, for each start and end of tracking, and for each reload or draw in between, with the rounds in every spare.

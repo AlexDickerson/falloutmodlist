@@ -1,5 +1,6 @@
 #include "AutoReload.h"
 #include "Icons.h"
+#include "PendingReload.h"
 #include "SlowReload.h"
 #include "Tracker.h"
 
@@ -62,6 +63,44 @@ int main()
 			tracker.Update(gun, combat, 0.25f);
 			check(tracker.Spares(gun).size() == 4, "the settled count matches the first frame");
 		}
+	}
+	{
+		PendingReload pending;
+		pending.reload.Dropped(1);
+		pending.draw.Dropped(1);
+		pending.cranks.Press(0, 1, false);
+		pending.checked = pending.pressedDrawn = pending.pressedSheathed = pending.heldBack = true;
+		pending.refusal = { 0.5, true };
+		pending.refusalSeconds = 1.0f;
+		pending.slow.Start(1, true, 3.0f);
+		pending.slow.Watch(1, true, true, 6.0f);
+		pending.slow.Finished();
+		const AutoReload::Gun empty{ 1, 10, 0, 100 };
+		for (int i = 0; i < AutoReload::MOST_STARTS; ++i) {
+			check(pending.automatic.Update(empty, true, 1.1f), "automatic attempt before loading");
+			pending.automatic.Started();
+		}
+		check(!pending.automatic.Update(empty, true, 1.1f), "automatic attempts exhausted");
+		pending.Reset();
+		check(pending.reload.Update(1, true, false, 0.31f) == StuckReload::Do::kNothing, "no retry on load");
+		check(pending.draw.Update(1, true, false, 0.31f) == StuckReload::Do::kNothing, "no draw on load");
+		check(pending.cranks.Press(0, 1, false), "no queued crank");
+		check(!pending.checked && !pending.pressedDrawn && !pending.pressedSheathed && !pending.heldBack, "no key state");
+		check(pending.refusalSeconds == 0 && pending.refusal == Icons::Refusal{}, "no pending cue");
+		check(!pending.slow.Active(), "no slow phase");
+		pending.slow.Watch(1, true, false, 0.01f);
+		pending.slow.Start(1, true, 3.0f);
+		check(pending.slow.Pause() == 2 * SlowReload::USUAL_SECONDS, "discard unfinished measurement");
+		check(!pending.automatic.Update(empty, true, 0.1f) && pending.automatic.Update(empty, true, 0.16f), "fresh automatic attempts");
+		pending.reload.Dropped(1);
+		pending.reload.Update(1, true, false, 0.31f);
+		pending.slow.Watch(1, true, true, 4.0f);
+		pending.slow.Finished();
+		pending.slow.Watch(1, true, false, 0.01f);
+		pending.Reset();
+		check(pending.reload.Update(1, true, false, 0.31f) == StuckReload::Do::kNothing, "no animation retry on load");
+		pending.slow.Start(1, true, 3.0f);
+		check(pending.slow.Pause() == 8.0f, "keep completed timing samples");
 	}
 	{
 		Tracker tracker;
