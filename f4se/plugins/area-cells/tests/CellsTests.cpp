@@ -3,6 +3,7 @@
 
 #include <cstdio>
 #include <sstream>
+#include <string>
 
 int main()
 {
@@ -46,6 +47,25 @@ int main()
 	std::istringstream one{ "area 3C One\ncells 2,2\n" };
 	const auto         single = Cells::Read(one, wrong);
 	check(single.size() == 1 && single[0].size == 5, "never below the game's smallest grid");
+
+	// An L of 4x4 pieces: 0..7 x 0..3 and 0..3 x 4..7, with one cell missing at 7,3
+	std::string text{ "area 3C Ground\ncells" };
+	for (int x = 0; x < 8; ++x) {
+		for (int y = 0; y < 8; ++y) {
+			if ((x < 4 || y < 4) && !(x == 7 && y == 3)) {
+				text += " " + std::to_string(x) + "," + std::to_string(y);
+			}
+		}
+	}
+	std::istringstream groundFile{ text };
+	const auto         ground = Cells::Read(groundFile, wrong);
+	const auto         box = [&](std::int32_t a_size, Cell a_cell) { return ground.at(0).lowered.at(Cells::PieceOf(a_cell, a_size)); };
+	check(Cells::PieceOf({ -1, 5 }, 4) == Cells::Piece{ 4, { -4, 4 } }, "pieces below zero");
+	check(box(4, { 1, 1 }) == Cells::Box{ { 0, 0 }, { 5, 5 } }, "a full piece reaches over to listed neighbors, not beyond the area");
+	check(box(4, { 5, 1 }) == Cells::Box{ { 3, 0 }, { 8, 3 } } || box(4, { 5, 1 }) == Cells::Box{ { 3, 0 }, { 7, 4 } }, "never lowered over a cell that isn't listed");
+	check(ground.at(0).uneven == 1, "a piece without a rectangle is counted");
+	check(box(8, { 1, 1 }) == Cells::Box{ { 0, 0 }, { 4, 8 } }, "the largest rectangle of a larger piece");
+	check(!ground.at(0).lowered.contains(Cells::PieceOf({ 9, 0 }, 4)), "nothing for pieces without listed cells");
 
 	Blocks     blocks;
 	const auto top = blocks.Take(1);

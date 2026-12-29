@@ -3,11 +3,13 @@
 // The list of cells that make up each area. No game dependency, so it is tested without the game.
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cstdint>
 #include <cstdlib>
 #include <istream>
 #include <limits>
+#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -34,6 +36,32 @@ namespace Cells
 		return { index(a_x), index(a_y) };
 	}
 
+	// Cells from low up to and without high
+	struct Box
+	{
+		Cell low{};
+		Cell high{};
+
+		[[nodiscard]] bool Empty() const { return low.x >= high.x || low.y >= high.y; }
+		auto               operator<=>(const Box&) const = default;
+	};
+
+	// The distant ground comes in pieces of 4x4, 8x8, 16x16 and 32x32 cells, at multiples of their size.
+	inline constexpr std::array PIECES{ 4, 8, 16, 32 };
+
+	struct Piece
+	{
+		std::int32_t size;
+		Cell         corner;  // lowest x and y
+
+		auto operator<=>(const Piece&) const = default;
+	};
+
+	inline Piece PieceOf(Cell a_cell, std::int32_t a_size)
+	{
+		return { a_size, { a_cell.x & ~(a_size - 1), a_cell.y & ~(a_size - 1) } };
+	}
+
 	struct Area
 	{
 		std::string    name;
@@ -41,9 +69,73 @@ namespace Cells
 		std::set<Cell> cells;
 		Cell           center{};           // always one of the cells: the game takes its physics world from the middle of its grid
 		std::uint32_t  size{ 0 };          // of a square grid around the center that reaches every cell; always odd
+		std::map<Piece, Box> lowered;  // where each piece of distant ground makes way for the real one
+		std::uint32_t  uneven{ 0 };    // pieces of 4x4 whose listed cells form no rectangle
 
 		[[nodiscard]] bool Has(Cell a_cell) const { return cells.contains(a_cell); }
 	};
+
+	// The largest rectangle in a piece that has only listed cells.
+	inline Box Largest(const Area& a_area, const Piece& a_piece)
+	{
+		Box                       best{};
+		std::int32_t              most = 0;
+		std::vector<std::int32_t> height(static_cast<std::size_t>(a_piece.size), 0);  // listed cells in a row, down from the current one
+		for (std::int32_t y = 0; y < a_piece.size; ++y) {
+			for (std::int32_t x = 0; x < a_piece.size; ++x) {
+				auto& up = height[static_cast<std::size_t>(x)];
+				up = a_area.Has({ a_piece.corner.x + x, a_piece.corner.y + y }) ? up + 1 : 0;
+			}
+			for (std::int32_t left = 0; left < a_piece.size; ++left) {
+				auto lowest = a_piece.size;
+				for (std::int32_t right = left; right < a_piece.size; ++right) {
+					lowest = std::min(lowest, height[static_cast<std::size_t>(right)]);
+					if (const auto count = lowest * (right - left + 1); count > most) {
+						most = count;
+						best.low = { a_piece.corner.x + left, a_piece.corner.y + y + 1 - lowest };
+						best.high = { a_piece.corner.x + right + 1, a_piece.corner.y + y + 1 };
+					}
+				}
+			}
+		}
+		return best;
+	}
+
+	// The game lowers the distant ground in a rectangle, so that it doesn't show through the real one. Here every piece
+	// of it gets a rectangle of its own. A listed cell outside of it keeps the distant ground at full height, which may
+	// show through. The other way around, a hole, would be worse.
+	inline void Lower(Area& a_area)
+	{
+		for (const auto size : PIECES) {
+			for (const auto& cell : a_area.cells) {
+				a_area.lowered.try_emplace(PieceOf(cell, size));
+			}
+		}
+		for (auto& [piece, box] : a_area.lowered) {
+			box = Largest(a_area, piece);
+			if (piece.size == PIECES.front()) {
+				const auto listed = std::ranges::count_if(a_area.cells, [&](const Cell& a_cell) { return PieceOf(a_cell, piece.size) == piece; });
+				a_area.uneven += listed != (box.high.x - box.low.x) * (box.high.y - box.low.y);
+			}
+			// The game leaves the rim of the rectangle up. Where the real ground carries on in the next piece, that must not be here.
+			const auto all = [&](std::int32_t a_x0, std::int32_t a_x1, std::int32_t a_y0, std::int32_t a_y1) {
+				for (auto x = a_x0; x < a_x1; ++x) {
+					for (auto y = a_y0; y < a_y1; ++y) {
+						if (!a_area.Has({ x, y })) {
+							return false;
+						}
+					}
+				}
+				return true;
+			};
+			const auto inner = box;
+			const auto end = Cell{ piece.corner.x + piece.size, piece.corner.y + piece.size };
+			box.low.x -= inner.low.x == piece.corner.x && all(inner.low.x - 1, inner.low.x, inner.low.y, inner.high.y);
+			box.high.x += inner.high.x == end.x && all(inner.high.x, inner.high.x + 1, inner.low.y, inner.high.y);
+			box.low.y -= inner.low.y == piece.corner.y && all(inner.low.x, inner.high.x, inner.low.y - 1, inner.low.y);
+			box.high.y += inner.high.y == end.y && all(inner.low.x, inner.high.x, inner.high.y, inner.high.y + 1);
+		}
+	}
 
 	// Finds the cell with the shortest way to the farthest one, and the grid that takes.
 	inline void Measure(Area& a_area)
@@ -117,6 +209,7 @@ namespace Cells
 		std::erase_if(areas, [](const Area& a_area) { return a_area.world == 0 || a_area.cells.empty(); });
 		for (auto& area : areas) {
 			Measure(area);
+			Lower(area);
 		}
 		return areas;
 	}

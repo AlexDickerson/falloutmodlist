@@ -1,5 +1,6 @@
 #include "AnimationSets.h"
 #include "Cells.h"
+#include "DistantGround.h"
 #include "Hook.h"
 
 #include <Startup.h>
@@ -280,6 +281,7 @@ namespace
 			Print("last {} frames: median {:.1f} ms, slowest twentieth over {:.1f} ms", times.size(), times[times.size() / 2], times[times.size() * 19 / 20]);
 		}
 		Print("{}", AnimationSets::Status());
+		Print("{}", DistantGround::Status());
 		if (!tes || tes->interiorCell || !tes->worldSpace) {
 			Print("not outside");
 			return true;
@@ -408,11 +410,11 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		REX::WARN("can't read: {}", line);
 	}
 	for (const auto& area : areas) {
-		REX::INFO("{}: {} cells, center {},{}, grid {}", area.name, area.cells.size(), area.center.x, area.center.y, area.size);
+		REX::INFO("{}: {} cells, center {},{}, grid {}, uneven pieces of ground {}", area.name, area.cells.size(), area.center.x, area.center.y, area.size, area.uneven);
 	}
 	if (areas.empty()) {
 		REX::WARN("no areas in {}, so nothing is changed", LIST_FILE);
 		return true;
 	}
-	return AnimationSets::Install() && InstallHooks() && F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+	return AnimationSets::Install() && DistantGround::Install(active) && InstallHooks() && F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 }

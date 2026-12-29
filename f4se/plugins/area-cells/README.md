@@ -4,7 +4,7 @@ Test: while the player is in one of our areas, all of its cells are loaded and n
 
 First game test on 2026-12-28: exactly the listed cells load, the standard loader takes over when switched off, and saves made inside an area load with the whole area. One crash, see Animation sets.
 
-- The lists are in `Data\F4SE\Plugins\AreaCells.txt`, so far Beacon Hill (44 cells) and Cambridge (113). Without a list, nothing is hooked.
+- The lists are in `Data\F4SE\Plugins\AreaCells.txt`, so far Beacon Hill (47 cells) and Cambridge (126). Without a list, nothing is hooked.
 - It switches only after a journey: coming from an interior, from another world, or more than one cell in one step. Walking off the list changes nothing, so that no cell goes from under the player.
 - Where lists overlap, the area whose center is nearest wins.
 - It needs `uExterior Cell Buffer` under `[General]` in the game's INI, at least 10 more than the largest list has cells. The game reads it only at the start. If it is too small, the log says so and the game loads as usual.
@@ -27,6 +27,12 @@ To switch, every cell is detached, those that the new area doesn't share are unl
 
 Objects fade out at the edge of the square as seen from its middle. In an area the player can be at one end and look to the other, so that distance is three times as large there.
 
+## Distant ground
+
+The game draws the distant ground under the loaded cells too, and lowers it there by 3.3 m so that it doesn't show through. It does that in one rectangle, the whole square. Over the empty slots of an area the distant ground is all there is, and lowered it sank below the water.
+
+So the plugin gives each piece of distant ground a rectangle of its own. The pieces are blocks of 4x4 cells that start at multiples of 4 (larger ones farther away), and one piece can only have one rectangle. The listed cells of a block should therefore form a rectangle: add a cell or two where they don't. The log names the number of `uneven pieces of ground`. In those, distant ground may show through the real one.
+
 ## Animation sets
 
 A set is what one kind of actor needs for one kind of gun with its own animations. The game can hold 127 at once. With all taken, it reads outside its memory and crashes (`BSSubBehaviorGraphSingleton::LoadSubGraph`). A whole area holds more armed people than the game expects: Cambridge alone needs about 110, and has needed more than 127.
@@ -43,5 +49,5 @@ The game keeps cells in a buffer after they are detached, with their people. So 
 
 - How many animation sets and blocks each area needs.
 
-- Whether the ground just past the edge has a step or a hole. Distant buildings stay over cells that aren't loaded, but the land there is drawn by a square distance.
+- Whether the ground just past the edge looks right now. It hasn't been tested in the game since it was changed.
 - What a whole area costs in frame time.
