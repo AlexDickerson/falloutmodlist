@@ -1,5 +1,7 @@
+add_requires("minhook v1.3.4")
+
 target("EngineFixes", function()
-    set_version("0.9.0")
+    set_version("0.10.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "EngineFixes",
@@ -8,6 +10,7 @@ target("EngineFixes", function()
     })
     -- never copy into a game or mod folder as a side effect of building
     set_values("commonlib.plugin.install", false)
+    add_packages("minhook")
     add_files("src/*.cpp")
     set_pcxxheader("src/pch.h")
 end)
@@ -25,6 +28,14 @@ target("EngineFixesAimTests", function()
     set_kind("binary")
     set_default(false)
     add_files("tests/AimSpeedTests.cpp")
+    add_includedirs("src")
+    add_tests("default")
+end)
+
+target("EngineFixesBlocksTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/BlocksTests.cpp")
     add_includedirs("src")
     add_tests("default")
 end)

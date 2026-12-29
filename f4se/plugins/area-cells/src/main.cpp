@@ -1,4 +1,3 @@
-#include "AnimationSets.h"
 #include "Cells.h"
 #include "DistantGround.h"
 #include "Hook.h"
@@ -70,6 +69,21 @@ namespace
 		return { (static_cast<float>(a_area.center.x) + 0.5f) * CELL, (static_cast<float>(a_area.center.y) + 0.5f) * CELL, a_z };
 	}
 
+	// From Engine Fixes, which makes room for more than the game's 127
+	std::string AnimationSets()
+	{
+		using Status_t = void (*)(char*, std::uint32_t);
+		static const auto status = [] {
+			const auto fixes = REX::W32::GetModuleHandleA("EngineFixes.dll");
+			return fixes ? reinterpret_cast<Status_t>(REX::W32::GetProcAddress(fixes, "EngineFixes_AnimationSets")) : nullptr;
+		}();
+		std::array<char, 512> text{};
+		if (status) {
+			status(text.data(), static_cast<std::uint32_t>(text.size()));
+		}
+		return text[0] ? text.data() : "animation sets: this needs bAnimationSets of Engine Fixes 0.10.0, without it the game crashes past 127";
+	}
+
 	const char* Name(const Cells::Area* a_area) { return a_area ? a_area->name.c_str() : "the standard loader"; }
 
 	// For an empty grid. The game has a function for this too (#853397, never called), but that one makes a new grid and
@@ -126,7 +140,6 @@ namespace
 		auto* const grid = a_tes.gridCells;
 		queue(grid, false);
 		grid->DetachAll();
-		const auto setsBefore = AnimationSets::Used();
 		const auto unloaded = EmptyBuffer(a_tes);
 		queue(grid, true);
 
@@ -134,7 +147,7 @@ namespace
 		if (*gridSize != size) {
 			Resize(*grid, size);
 		}
-		REX::INFO("switched from {} to {}, grid {}, {} cells unloaded, animation sets still loaded: {}, before that {}", Name(active), Name(wanted), *gridSize, unloaded, AnimationSets::Used(), setsBefore);
+		REX::INFO("switched from {} to {}, grid {}, {} cells unloaded; {}", Name(active), Name(wanted), *gridSize, unloaded, AnimationSets());
 		active = wanted;
 	}
 
@@ -318,7 +331,7 @@ namespace
 			std::ranges::sort(times);
 			Print("last {} frames: median {:.1f} ms, slowest twentieth over {:.1f} ms", times.size(), times[times.size() / 2], times[times.size() * 19 / 20]);
 		}
-		Print("{}", AnimationSets::Status());
+		Print("{}", AnimationSets());
 		Print("{}", DistantGround::Status());
 		if (!tes || tes->interiorCell || !tes->worldSpace) {
 			Print("not outside");
@@ -422,6 +435,7 @@ namespace
 		AddCommand("RenderTestHere", "AreaCellsOn", "Load whole areas from the next journey on", Turn<true>);
 		AddCommand("TestSeenData", "AreaCellsOff", "Load cells as the game does, from the next journey on", Turn<false>);
 		ready = true;
+		REX::INFO("{}", AnimationSets());
 		REX::INFO("ready: standard grid {}, buffer for {} exterior cells", standardSize, *bufferSize);
 	}
 }
@@ -455,5 +469,5 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		REX::WARN("no areas in {}, so nothing is changed", LIST_FILE);
 		return true;
 	}
-	return AnimationSets::Install() && DistantGround::Install(active) && InstallHooks() && F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+	return DistantGround::Install(active) && InstallHooks() && F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 }

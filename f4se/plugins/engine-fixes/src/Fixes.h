@@ -24,6 +24,7 @@ namespace Fixes
 	bool LateReloadComplete();
 	bool EarlyReloadEnd();
 	bool LastShellCount();
+	bool AnimationSets();
 
 	// When the game has loaded its plugins.
 	bool InteriorFog();

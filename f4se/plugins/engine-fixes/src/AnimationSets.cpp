@@ -1,8 +1,17 @@
-#include "AnimationSets.h"
+// More than 127 sets of animations at once. A set is what one kind of actor needs for one kind of gun. The game numbers the
+// sets from 1 to 127 and each of their nodes with set * 512 + n in 16 bits. With no number left it reads outside its memory
+// and crashes (BSSubBehaviorGraphSingleton::LoadSubGraph). The numbers only have to be different, nothing takes them apart
+// again. Most sets need far fewer than 512, so here each gets a run that fits, once it has loaded and its nodes can be counted.
+//
+// 1.10.163 addresses
+
 #include "Blocks.h"
+#include "Fixes.h"
 #include "Hook.h"
 
-// 1.10.163 addresses
+#include <mutex>
+#include <optional>
+#include <unordered_map>
 
 namespace
 {
@@ -53,6 +62,8 @@ namespace
 	std::atomic_uint32_t refused{ 0 };
 	std::atomic_uint32_t failed{ 0 };
 
+	bool installed{ false };
+
 	thread_local const Set*          loading{ nullptr };
 	thread_local std::vector<Node*>* counted{ nullptr };
 
@@ -65,6 +76,20 @@ namespace
 	{
 		static REL::Relocation<Manager**> manager{ REL::ID(992609) };
 		return *manager;
+	}
+
+	// Sets the game has loaded or is loading
+	std::uint32_t Used()
+	{
+		const auto manager = Get();
+		return manager && manager->entries ? manager->capacity - manager->unused : 0;
+	}
+
+	std::string Status()
+	{
+		std::lock_guard guard{ mutex };
+		return std::format("animation sets: {} loaded, most {}, refused {}, without numbers {}; room for {} of {} blocks; so far {} sets up to 128 nodes, {} up to 256, {} up to 512, {} larger, largest {}",
+			Used(), most.load(), refused.load(), failed.load(), blocks.Free(), Blocks::TOTAL, sizes[0], sizes[1], sizes[2], sizes[3], largest.load());
 	}
 
 	// In place of the game's own instructions that number one node
@@ -153,7 +178,7 @@ namespace
 	bool HasRoom()
 	{
 		std::lock_guard guard{ mutex };
-		const auto      used = AnimationSets::Used();
+		const auto      used = Used();
 		const auto      numbered = static_cast<std::uint32_t>(runs.size());
 		const auto      pending = used > numbered ? used - numbered : 0;
 		return blocks.Free() >= (pending + SPARE_NUMBERS) * VANILLA_UNITS;
@@ -189,7 +214,7 @@ namespace
 				!IsLoaded(a_manager, a_project, a_folders)) {
 				// The callers know that answer: that actor goes without those animations.
 				if (refused++ < 20) {
-					REX::WARN("refused a set of animations: {}", AnimationSets::Status());
+					REX::WARN("refused a set of animations: {}", Status());
 				}
 				return false;
 			}
@@ -206,61 +231,58 @@ namespace
 			a_manager->lock.unlock();
 
 			const bool done = original(a_manager, a_project, a_folders, a_4, a_5, a_6);
-			Raise(most, AnimationSets::Used());
+			Raise(most, Used());
+			// Where the game alone would have crashed, and every 50 after that
+			static std::atomic_uint32_t next{ 128 };
+			if (auto level = next.load(); most >= level && next.compare_exchange_strong(level, level + 50)) {
+				REX::INFO("past the game's limit of 127, {}", Status());
+			}
 			return done;
 		}
 		static inline bool (*original)(Manager*, const void*, const void*, void*, void*, void*){ nullptr };
 	};
 }
 
-namespace AnimationSets
+bool Fixes::AnimationSets()
 {
-	std::uint32_t Used()
-	{
-		const auto manager = Get();
-		return manager && manager->entries ? manager->capacity - manager->unused : 0;
+	// mov rcx, [rsp+348h] / movzx eax, sil / imul ax, dx / add ax, [rcx] / mov [rdi+40h], ax / inc word [rcx] / xor eax, eax
+	constexpr std::array<std::uint8_t, 28> expected{ 0x48, 0x8B, 0x8C, 0x24, 0x48, 0x03, 0x00, 0x00, 0x40, 0x0F, 0xB6, 0xC6, 0x66, 0x0F,
+		0xAF, 0xC2, 0x66, 0x03, 0x01, 0x66, 0x89, 0x47, 0x40, 0x66, 0xFF, 0x01, 0x33, 0xC0 };
+	// mov rcx, rdi / movzx edx, sil / mov r8, [rsp+348h] / call Number / xor eax, eax / nop. The game loads edx anew before
+	// it uses it again, and the stack has room for the call, because the game makes calls of its own from here.
+	constexpr std::array<std::uint8_t, 28> ours{ 0x48, 0x8B, 0xCF, 0x40, 0x0F, 0xB6, 0xD6, 0x4C, 0x8B, 0x84, 0x24, 0x48, 0x03, 0x00, 0x00,
+		0xE8, 0x00, 0x00, 0x00, 0x00, 0x33, 0xC0, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90 };
+	constexpr std::size_t CALL{ 15 };
+
+	const auto place = REL::ID(994684).address() + 0x62;
+	if (!std::ranges::equal(expected, std::span{ reinterpret_cast<const std::uint8_t*>(place), expected.size() })) {
+		return false;
 	}
+	const auto hook = [](const char* a_name, REL::ID a_id, auto* a_detour, auto** a_original) {
+		const auto error = Hook::Install(reinterpret_cast<void*>(a_id.address()), reinterpret_cast<void*>(a_detour), reinterpret_cast<void**>(a_original));
+		if (error) {
+			REX::ERROR("animation sets, {}: {}", a_name, error);
+		}
+		return !error;
+	};
 
-	std::string Status()
-	{
-		std::lock_guard guard{ mutex };
-		return std::format("animation sets: {} loaded, most {}, refused {}, without numbers {}; room for {} of {} blocks; so far {} sets up to 128 nodes, {} up to 256, {} up to 512, {} larger, largest {}",
-			Used(), most.load(), refused.load(), failed.load(), blocks.Free(), Blocks::TOTAL, sizes[0], sizes[1], sizes[2], sizes[3], largest.load());
+	// The numbering first and the loading last: more sets than the game allows only once all else is in place
+	if (!REL::WriteSafe(place, ours.data(), ours.size())) {
+		return false;
 	}
+	REL::GetTrampoline().write_call<5>(place + CALL, Number);
+	REL::Relocation<std::uintptr_t> table{ REL::ID(323613) };
+	Delete::original = reinterpret_cast<decltype(Delete::original)>(table.write_vfunc(0, Delete::Detour));
+	installed = hook("numbering", REL::ID(1274706), NumberAll::Detour, &NumberAll::original) &&
+	            hook("preparing", REL::ID(1368301), Prepare::Detour, &Prepare::original) &&
+	            hook("loading", REL::ID(486161), LoadSet::Detour, &LoadSet::original);
+	return installed;
+}
 
-	bool Install()
-	{
-		// mov rcx, [rsp+348h] / movzx eax, sil / imul ax, dx / add ax, [rcx] / mov [rdi+40h], ax / inc word [rcx] / xor eax, eax
-		constexpr std::array<std::uint8_t, 28> expected{ 0x48, 0x8B, 0x8C, 0x24, 0x48, 0x03, 0x00, 0x00, 0x40, 0x0F, 0xB6, 0xC6, 0x66, 0x0F,
-			0xAF, 0xC2, 0x66, 0x03, 0x01, 0x66, 0x89, 0x47, 0x40, 0x66, 0xFF, 0x01, 0x33, 0xC0 };
-		// mov rcx, rdi / movzx edx, sil / mov r8, [rsp+348h] / call Number / xor eax, eax / nop. The game loads edx anew before
-		// it uses it again, and the stack has room for the call, because the game makes calls of its own from here.
-		constexpr std::array<std::uint8_t, 28> ours{ 0x48, 0x8B, 0xCF, 0x40, 0x0F, 0xB6, 0xD6, 0x4C, 0x8B, 0x84, 0x24, 0x48, 0x03, 0x00, 0x00,
-			0xE8, 0x00, 0x00, 0x00, 0x00, 0x33, 0xC0, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90 };
-		constexpr std::size_t CALL{ 15 };
-
-		const auto place = REL::ID(994684).address() + 0x62;
-		if (!std::ranges::equal(expected, std::span{ reinterpret_cast<const std::uint8_t*>(place), expected.size() })) {
-			REX::ERROR("animation sets: not the expected code, so the game's limit of 127 stays");
-			return false;
-		}
-		const auto hook = [](const char* a_name, REL::ID a_id, auto* a_detour, auto** a_original) {
-			const auto error = Hook::Install(reinterpret_cast<void*>(a_id.address()), reinterpret_cast<void*>(a_detour), reinterpret_cast<void**>(a_original));
-			if (error) {
-				REX::ERROR("animation sets: could not hook {}: {}", a_name, error);
-			}
-			return !error;
-		};
-
-		// The numbering first and the loading last: more sets than the game allows only once all else is in place
-		if (!REL::WriteSafe(place, ours.data(), ours.size())) {
-			return false;
-		}
-		REL::GetTrampoline().write_call<5>(place + CALL, Number);
-		REL::Relocation<std::uintptr_t> table{ REL::ID(323613) };
-		Delete::original = reinterpret_cast<decltype(Delete::original)>(table.write_vfunc(0, Delete::Detour));
-		return hook("numbering", REL::ID(1274706), NumberAll::Detour, &NumberAll::original) &&
-		       hook("preparing", REL::ID(1368301), Prepare::Detour, &Prepare::original) &&
-		       hook("loading", REL::ID(486161), LoadSet::Detour, &LoadSet::original);
+// For the test plugin Area Cells, which shows it in the console. Gives nothing while the fix is off.
+extern "C" __declspec(dllexport) void EngineFixes_AnimationSets(char* a_text, std::uint32_t a_size)
+{
+	if (a_text && a_size > 0 && installed) {
+		strncpy_s(a_text, a_size, Status().c_str(), _TRUNCATE);
 	}
 }

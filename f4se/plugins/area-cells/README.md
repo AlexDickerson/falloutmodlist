@@ -37,19 +37,11 @@ Distant water has the same problem in time instead of space. The game hides it o
 
 ## Animation sets
 
-A set is what one kind of actor needs for one kind of gun with its own animations. The game can hold 127 at once. With all taken, it reads outside its memory and crashes (`BSSubBehaviorGraphSingleton::LoadSubGraph`). A whole area holds more armed people than the game expects: Cambridge alone needs about 110, and has needed more than 127.
-
-The limit is there because each node of a set gets the number set * 512 + n, in 16 bits. Nothing takes that number apart again, it only has to be different from all others. So the plugin counts the nodes of a set when it has loaded, and gives it as many blocks of 128 numbers as it needs. There are 507 blocks, so with sets of up to 128 nodes there is room for 507, with 256 for 253. The set's own number no longer matters, and the plugin keeps the game's stack of them filled. A set's blocks are free again when the game deletes it.
-
-If the blocks get scarce, a new set is refused, and the log says so. The actor then goes without those animations. `AreaCellsStatus` shows the sets loaded, the blocks left and how large the sets are.
-
-[JOURNALISM](https://www.nexusmods.com/fallout4/mods/113281) by Jaymach raises the same limit and gave the idea that sets can share the 512. The code is our own. Never use both: they change the same code.
+The game can hold 127 sets of animations at once and crashes beyond that. A whole area holds more armed people than the game expects: Cambridge alone needs about 110, and has needed more than 127. The fix is in [Engine Fixes](../engine-fixes/README.md) 0.10.0 (`bAnimationSets`), and this plugin needs it. Without it the log warns, and Cambridge can crash. `AreaCellsStatus` shows the sets loaded.
 
 The game keeps cells in a buffer after they are detached, with their people. So on a switch the plugin unloads the old area, as the game does when it changes worlds.
 
 ## To find out
-
-- How many animation sets and blocks each area needs.
 
 - Whether the ground just past the edge looks right now. It hasn't been tested in the game since it was changed.
 - What a whole area costs in frame time.
