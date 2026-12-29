@@ -35,10 +35,12 @@ H opens it, and so does H in the inventory panel. The key, the limits on aid and
 
 It hooks the game's question whether an item may be equipped or used (function 332489, `+0x17A`), which the Pip-Boy, quick keys, container menu and inventory panel all ask, and the message for a refusal (`+0x1CF`). The Stimpak and RadAway buttons on the Pip-Boy's status page skip that question, so their two calls are hooked too (160867, `+0x458` and `+0x469`).
 
+Field Inventory 0.20.18 can read the pending refusal with `Rig_PendingRefusal` before forwarding the HUD message. This keeps the same reason on the panel in either hook order.
+
 Holding the throw key asks whether the player can throw now (150410, `+0xA8`), and the rig answers no once its grenades are used up.
 
 What is left on the rig is counted by how many of the item leave the inventory. The setups, what is left and whether a fight is on follow the save game.
 
-`include/RigAPI.h` lets Magazines ask for a gun's number of magazines, and the inventory panel open the screen or show the rig itself: it hands out the screen's data and takes its changes. The rig asks the inventory panel for the guns in the weapon slots (0.9.0 or newer), and Magazines which guns load without magazines (0.4.0 or newer). Without the inventory panel or with its slots off, Magazines goes by its own ini.
+`include/RigAPI.h` lets Magazines ask for a gun's number of magazines, and the inventory panel open the screen or show the rig itself: it hands out the screen's data and takes its changes. The rig asks the inventory panel for the guns in the weapon slots (0.9.0 or newer), and Magazines which guns load without magazines (0.4.0 or newer). During player update, Field Inventory 0.20.18 or newer supplies just the slot and weapon IDs. Older versions still use the detailed call. Without the inventory panel or with its slots off, Magazines goes by its own ini.
 
 Needs PrismaUI F4 and Address Library. The log is `Rig.log` in the F4SE log folder. `src/PrismaUI_F4_API.h` and the font are as in the [inventory panel](../field-inventory).

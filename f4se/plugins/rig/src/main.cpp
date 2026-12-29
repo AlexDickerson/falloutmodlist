@@ -32,6 +32,7 @@ namespace
 	std::vector<Rig>    rigs;  // filled once, before any save loads
 	RE::TESBoundObject* pouchItem{ nullptr };
 
+	GunSlots::Function  gunIDs{ nullptr };
 	GunSlots::Function  gunSlots{ nullptr };
 	LooseGuns::Function isLoose{ nullptr };
 
@@ -124,7 +125,7 @@ namespace
 				out.worn = FindRig(a_item.object->GetFormID());
 			}
 		});
-		out.slotsKnown = gunSlots && gunSlots([](void* a_guns, const GunSlots::Gun* a_gun) {
+		out.slotsKnown = gunIDs && gunIDs([](void* a_guns, const GunSlots::Gun* a_gun) {
 			if (a_gun->slot < Rules::GUN_SLOTS) {
 				(*static_cast<std::array<ID, Rules::GUN_SLOTS>*>(a_guns))[a_gun->slot] = a_gun->weapon;
 			}
@@ -999,6 +1000,10 @@ namespace
 		LoadSettings();
 		LoadLayouts();
 		gunSlots = GunSlots::Request();
+		gunIDs = GunSlots::RequestIDs();
+		if (!gunIDs) {
+			gunIDs = gunSlots;  // Field Inventory before 0.20.18
+		}
 		if (!gunSlots) {
 			REX::WARN("FieldInventory.dll is missing or older than 0.9.0, so magazine pouches do nothing");
 		}
@@ -1043,6 +1048,12 @@ namespace
 			break;
 		}
 	}
+}
+
+// Field Inventory may wrap our HUD hook. Same thread only, copy before forwarding the message.
+extern "C" __declspec(dllexport) const char* Rig_PendingRefusal()
+{
+	return refusal.empty() ? nullptr : refusal.c_str();
 }
 
 // See include/RigAPI.h.
