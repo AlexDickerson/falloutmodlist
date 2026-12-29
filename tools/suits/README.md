@@ -1,6 +1,6 @@
 # Suits
 
-Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per limb and extras as attachments. Needs [Suit Parts](../../f4se/plugins/suit-parts) in the game. A trial with six suits (leather, metal, combat, Riot, BoS Recon and IEX) and ten heads (BoS Recon, Riot, Galac-Tac, three BSAA and four Gunner), each with only its own family's parts; the full list is still in [tools/outfits](../outfits), whose code this uses.
+Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per limb and extras as attachments. Needs [Suit Parts](../../f4se/plugins/suit-parts) in the game. A trial with six suits (leather, metal, combat, Riot, BoS Recon and IEX) ten heads (BoS Recon, Riot, Galac-Tac, three BSAA and four Gunner) and eight Gunner Collection suits and helmets, each with only its own family's parts; the full list is still in [tools/outfits](../outfits), whose code this uses.
 
     python make.py --plugins <plugin folder> <game Data> --order <plugins.txt> --out <folder>
 
@@ -16,5 +16,7 @@ Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per
 - The BSAA helmets and headgear are meshes on an empty model, so the helmet itself is a part with one choice, and it has the armor's rating.
 - The Gunner Militia headgear is built the same way. Its mod calls the helmet cover "Pants" and the balaclava "Shirt". Left out: no headgear at all, and the raised PVS-7 for goggles, which hangs in the air in front of the helmet.
 - The Gunner Operator helmet, cap and gas mask are whole meshes picked by their mod's own attachments.
+- The Gunner Collection suits and helmets are one mesh per configuration, with the mod's paints and decals. Its linings only change numbers, so they are not parts, and the mk II combat armor and helmet have nothing that changes their look. The Tactical armor's gloves are always on, as in the mod.
+- The first plugin is light and nearly full, so suits marked `second` go into `IronManSuits2.esp`, another light plugin with the first as its master. It must be enabled after `IronManSuits.esp`. The part and protection keywords stay in the first, so the F4SE plugins need no change. Its IDs are under "second" in `ids.json`.
 - `ids.json` ties IDs to names. Keep it, and don't rename what is in use.
 - The numbers of the keywords are the same as in `f4se/shared/SuitParts.h`.

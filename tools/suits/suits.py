@@ -59,6 +59,29 @@ def named(prefix, names):
     return {shown: prefix + end for shown, end in names.items()}
 
 
+def gunner(pattern, names):
+    return {shown: (pattern.replace("*", end), []) for shown, end in names.items()}
+
+
+def gunner_paints(coa=False):
+    """Green is how the meshes come."""
+    names = {"Red Paint": "Red", "Children of Atom Paint": "CoA", "Woodland Camo Paint": "CamoWoodland", "Grey Paint": "Grey",
+             "Atomic Camo Paint": "CamoCoA", "Wasteland Camo Paint": "CamoWasteland", "Dark Grey Paint": "DarkGrey", "Blue Paint": "Blue",
+             "Orange Paint": "Orange"}
+    if not coa:
+        del names["Children of Atom Paint"]
+    return {"Green Paint": None, **{shown: f"Mod_armor_Infantry_paint_{end}_TGC" for shown, end in names.items()}}
+
+
+def gunner_decals(own):
+    """The one the armor comes with is first."""
+    names = {"No Decal": "None", "Army Decal": "Army", "Brotherhood Decal": "BOS", "Atom Cats Decal": "Atomcats",
+             "Deathclaw Decal": "Deathclaw", "Enforcer Decal": "Circle", "Sharpshooter Decal": "Beret", "Engineer Decal": "Engineer",
+             "Infantry Decal": "Hat", "Power Armor Decal": "PA", "Marauder Decal": "Skull", "Raider Decal": "Weird", "Minutemen Decal": "MM"}
+    first, = (shown for shown, end in names.items() if end == own)
+    return {shown: "Mod_Armor_TGC_Emblem_" + names[shown] for shown in [first, *(n for n in names if n != first)]}
+
+
 SUITS = {
     "Leather Armor": dict(
         base=["Armor_Raider_Underarmor"],
@@ -210,6 +233,46 @@ SUITS = {
                     "USEC Balaclava Camo": "5", "Black CE Balaclava Camo": "6"}),
                "Beret": named("omod_CPA_Beret_Matswap_", {"Red Beret": "STD", "Black Beret": "Black", "Blue Beret": "Blue", "Green Beret": "Green"}),
                "Mask": named("omod_CPA_GM_", {"White/Grey Gas Mask": "Default", "Black Gas Mask": "Black"})}),
+    # The Gunner Collection's armors are whole meshes that its configuration picks. Its linings only change numbers, so they are
+    # not parts. The mk II combat armor and helmet have nothing that changes their look.
+    "Gunner Infantry Armor": dict(
+        second=True, whole="Configuration", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Configuration": ("Armor_Infantry_TGC", gunner("Mod_armor_Infantry_config_*_TGC", {
+                    "Basic Configuration": "Basic", "Scout Configuration": "Scout", "Assault Configuration": "Assault",
+                    "Trooper Configuration": "Trooper", "Recon Configuration": "Recon", "Vanguard Configuration": "Vanguard",
+                    "Flamer Configuration": "Flamer", "Trader Configuration": "Trader", "Ghillie Suit Configuration": "Ghillie",
+                    "Lightweight Configuration": "Light"}))},
+        coats={"Paint": gunner_paints(coa=True), "Decal": gunner_decals("Hat")}),
+    "Gunner Infantry Helmet": dict(
+        second=True, head="Configuration", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Configuration": ("Armor_InfantryH_TGC", gunner("Mod_armor_InfantryH_Config_*_TGC", {
+                    "Basic Helmet": "Basic", "Vanguard Helmet": "Vanguard", "Scout Helmet": "Scout", "Heavy Assault Helmet": "Assault",
+                    "Ghillie Suit Helmet": "Ghillie"}))},
+        coats={"Paint": gunner_paints(), "Decal": gunner_decals("Hat")}),
+    "Gunner Heavy Assault Armor": dict(
+        second=True, repaints=True, base=["Armor_HeavyAssault_Torso_TGC"], limbs={}, sizes={}, paints={}, extras={},
+        coats={"Paint": gunner_paints(coa=True)}),
+    "Gunner Heavy Flamer Helmet": dict(
+        second=True, head="Configuration", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Configuration": ("Armor_HflamerH_TGC", {"Flamer Helmet": ("Mod_armor_InfantryH_Null_TGC", [])})},
+        coats={"Paint": gunner_paints(coa=True), "Decal": gunner_decals("Engineer")}),
+    "Gunner Tactical Armor": dict(
+        second=True, whole="Configuration", base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Configuration": ("Armor_Tactical_TGC", gunner("mod_armor_Tactical_*_TGC", {
+                    "Armored Configuration": "Size2", "Lightweight Configuration": "Size1"}))}),
+    "Gunner Tactical Helmet": dict(
+        second=True, head="Configuration", base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Configuration": ("Armor_TacticalH_TGC", gunner("mod_armor_TacticalH_*_TGC", {
+                    "Basic Helmet": "Size1", "Helmet and Goggles": "Size2", "Full Helmet": "Size3"}))}),
+    "Gunner Kevlar Armor": dict(
+        second=True, whole="Configuration", base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Configuration": ("Armor_Kevlar_TGC", gunner("mod_armor_Kevlar_*_TGC", {
+                    "Light Kevlar": "Size1", "Medium Kevlar": "Size2", "Heavy Kevlar": "Size3"}))}),
+    "Gunner Kevlar Helmet": dict(
+        second=True, head="Configuration", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Configuration": ("Armor_KevlarH_TGC", gunner("mod_armor_KevlarH_*_TGC", {
+                    "Basic Helmet": "Size1", "Helmet and Goggles": "Size2", "Full Helmet": "Size3"}))},
+        coats={"Decal": gunner_decals("Skull")}),
     # The Gunner Operator heads are whole meshes that the mod picks between.
     "Gunner Operator Helmet": dict(
         head="Helmet", base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
