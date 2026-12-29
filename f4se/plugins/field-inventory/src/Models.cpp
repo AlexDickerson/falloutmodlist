@@ -341,23 +341,32 @@ namespace Models
 
 	namespace
 	{
-		std::vector<std::string> rigStatic;
+		std::vector<std::string> rigStatic[2];  // by sex, the female second
+	}
+
+	bool Female()
+	{
+		const auto* const player = RE::PlayerCharacter::GetSingleton();
+		auto* const       npc = player ? player->GetNPC() : nullptr;
+		return npc && npc->GetSex() == RE::SEX::kFemale;
 	}
 
 	const std::vector<std::string>& RigStatic()
 	{
 		Rig();
-		return rigStatic;
+		return rigStatic[Female()];
 	}
 
 	std::string Rig()
 	{
-		static std::string made;  // the same every time
+		const bool         female = Female();
+		static std::string cache[2];  // the same every time
+		auto&              made = cache[female];
 		if (!made.empty()) {
 			return made;
 		}
 		std::string out;
-		for (const auto& [name, items] : RigFigure::Sets()) {
+		for (const auto& [name, items] : RigFigure::Sets(female)) {
 			std::string files;
 			for (const auto& item : items) {
 				const auto found = RigFigure::Make(ReadGameFile(GamePath("meshes\\", item.file)), item);
@@ -379,7 +388,7 @@ namespace Models
 				}
 				const auto copy = std::format("FieldInventory\\{:016x}.nif", Hash(plain));
 				if (Store("meshes\\" + copy, plain)) {
-					rigStatic.push_back(copy);
+					rigStatic[female].push_back(copy);
 				}
 			}
 			out += std::format("{}\"{}\":[{}]", out.empty() ? "{" : ",", name, files);

@@ -31,6 +31,9 @@ namespace Models
 	// {"figure":[..],"empty":[..],..}. What a mod that isn't installed would bring is left out.
 	std::string Rig();
 
+	// Whether the player is a woman, which the character on the Rig tab follows.
+	bool Female();
+
 	// The character again for the game to draw, as plain meshes (Static.h), by their paths under meshes.
 	const std::vector<std::string>& RigStatic();
 

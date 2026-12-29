@@ -26,6 +26,7 @@ namespace GameRig
 		std::mutex                   lock;
 		RE::NiPointer<RE::NiNode>    scene;
 		bool                         loaded = false;
+		bool                         woman = false;  // whose parts are in the scene
 
 		RE::Interface3D::Renderer* Renderer() { return RE::Interface3D::Renderer::GetByName(GameItems::RENDERER_NAME); }
 
@@ -50,7 +51,9 @@ namespace GameRig
 
 		bool Prepare()
 		{
-			if (!scene) {
+			if (const bool female = Models::Female(); !scene || female != woman) {
+				woman = female;
+				loaded = false;
 				scene.reset(new RE::NiNode(32));
 				scene->local = RE::NiTransform::IDENTITY;
 			}

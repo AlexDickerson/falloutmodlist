@@ -30,10 +30,10 @@ namespace RigFigure
 		const char*          paint{ nullptr };  // the material to show instead of the model's own, under materials
 	};
 
-	inline std::vector<Item> Items()
+	inline std::vector<Item> Items(bool a_female)
 	{
-		constexpr auto VEST = "AR500\\GalacTac\\M_Torso_Mid_NewMags.nif";
-		constexpr auto BODY = "Clothes\\AmmunitionCarrier\\AmmunitionCarrierM.nif";
+		const auto VEST = a_female ? "AR500\\GalacTac\\F_Torso_Mid_NewMagsd.nif" : "AR500\\GalacTac\\M_Torso_Mid_NewMags.nif";
+		const auto BODY = a_female ? "Clothes\\AmmunitionCarrier\\AmmunitionCarrierF.nif" : "Clothes\\AmmunitionCarrier\\AmmunitionCarrierM.nif";
 		constexpr auto MAG = "WarfightersWorkshop\\MWI\\MWIMike4\\MagSTANAG.nif";
 		constexpr auto MK18 = "Weapons\\MK18\\Attachments\\MK18_Mag_P-Mag30.nif";
 		constexpr auto LOOSE = "MagSecond|Bullet|Ammo|Wrap";
@@ -41,13 +41,14 @@ namespace RigFigure
 		const auto surf = [](float a_x) { return 14.2f - (a_x / 12) * (a_x / 12) * 4.2f; };
 
 		std::vector<Item> out{
-			{ BODY, "^Pants ", nullptr, {}, {}, false, 1, false },
-			{ BODY, "^(Shirt|Skin) ", nullptr, { 0, -0.6f, 0 }, {}, false, 0.93f, false },
-			{ "Actors\\Character\\CharacterAssets\\BaseMaleHead.nif", nullptr, nullptr, {}, {}, false, 1, false },
-			{ "Actors\\Character\\CharacterAssets\\MaleHands.nif", nullptr, nullptr, { 0, -0.6f, 0 }, {}, false, 0.93f, false },  // as the arms they end
+			// The female body has numbers after its names, and another name for its skin.
+			{ BODY, "^Pants(\\.001)? ", nullptr, {}, {}, false, 1, false },
+			{ BODY, "^(Shirt|Skin|CBBE)(\\.001)? ", nullptr, { 0, -0.6f, 0 }, {}, false, 0.93f, false },
+			{ a_female ? "Actors\\Character\\CharacterAssets\\BaseFemaleHead.nif" : "Actors\\Character\\CharacterAssets\\BaseMaleHead.nif", nullptr, nullptr, {}, {}, false, 1, false },
+			{ a_female ? "Actors\\Character\\CharacterAssets\\FemaleHands.nif" : "Actors\\Character\\CharacterAssets\\MaleHands.nif", nullptr, nullptr, { 0, -0.6f, 0 }, {}, false, 0.93f, false },  // as the arms they end
 			{ "Tital\\GD\\Gear\\TC_Helmet_1.nif", nullptr, nullptr, {}, {}, false, 1, false },
 			{ VEST, "^JPC1", nullptr, { 0.45f, 0, 0 }, {}, false, 1, false },
-			{ "AR500\\Belt\\Belt.nif", "Tactical_Belt", nullptr, { 0, 0, -3.2f }, {}, false, 1, false },
+			{ a_female ? "AR500\\Belt\\BeltF.nif" : "AR500\\Belt\\Belt.nif", "Tactical_Belt", nullptr, { 0, 0, -3.2f }, {}, false, 1, false },
 		};
 		// Three magazine pouches, each with its magazine.
 		// x is turned around here, and the whole rig sits a little to the viewer's left.
@@ -76,7 +77,7 @@ namespace RigFigure
 	}
 
 	// The small pictures beside the character: one pouch each, around the origin.
-	inline std::vector<std::pair<const char*, std::vector<Item>>> Sets()
+	inline std::vector<std::pair<const char*, std::vector<Item>>> Sets(bool a_female)
 	{
 		constexpr auto VEST = "AR500\\GalacTac\\M_Torso_Mid_NewMags.nif";
 		constexpr auto BELT = "AR500\\Belt\\Belt.nif";
@@ -84,11 +85,11 @@ namespace RigFigure
 		constexpr auto MEDX = "Props\\MedX.nif";
 		const Item empty{ VEST, "^hardholder ", nullptr, {}, {}, false, 1, true };
 		return {
-			{ "figure", Items() },
+			{ "figure", Items(a_female) },
 			{ "empty", { empty } },
 			{ "mag", { empty, { MAG, nullptr, "MagSecond|Bullet|Ammo|Wrap", { -0.1f, -0.9f, 8 }, { 0, 170, 90 }, false, 1, true } } },
 			{ "pistol", { { BELT, "Mag_Pouch_02|magpistol2|^Magazine|^mag2", nullptr, {}, {}, false, 1, true } } },
-			{ "ifak", { { "AR500\\SoftHeavyVest\\GTHeavy\\M_H_Medic.nif", "IFAK", nullptr, {}, {}, false, 1, true },
+			{ "ifak", { { a_female ? "AR500\\SoftHeavyVest\\GTHeavy\\F_H_Medic.nif" : "AR500\\SoftHeavyVest\\GTHeavy\\M_H_Medic.nif", "IFAK", nullptr, {}, {}, false, 1, true },
 						  { MEDX, nullptr, nullptr, { -1.9f, 0, 6.2f }, { 90, 0, 0 }, false, 0.4f, true },
 						  { MEDX, nullptr, nullptr, { 1.9f, 0, 6.2f }, { 90, 0, 0 }, false, 0.4f, true } } },
 		};

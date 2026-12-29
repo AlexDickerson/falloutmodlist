@@ -187,7 +187,7 @@
     drawPages();
     if (changed) call("gameRefresh");
     if (page === "inventory") draw();
-    else { Models.hide(); drawPage(); if (page === "rig") { if (!seen.rigModels) call("gameRigModels"); call("gameRigState"); } else if (codex.has(page)) call("gameCodex"); else call("gameTab", page); }
+    else { Models.hide(); drawPage(); if (page === "rig") { call("gameRigModels"); call("gameRigState"); } else if (codex.has(page)) call("gameCodex"); else call("gameTab", page); }
   }
   function goToTab(by) {
     var at = TABS.indexOf(tabOf(page)) + by;
