@@ -13,12 +13,7 @@ namespace GameRig
 	namespace
 	{
 		constexpr const char*  INI_FILE{ "Data\\F4SE\\Plugins\\FieldInventory.ini" };
-		constexpr const char*  RENDERER{ "FieldInventoryRig" };
-		constexpr const char*  SCREEN{ "Interface/GunModMenu/ModMenuRenderMesh.nif" };
-		constexpr const char*  SCREEN_SHAPE{ "ModMenuRenderMesh:0" };
-		constexpr float        SCREEN_AWAY{ 375.0f };
 		constexpr float        AWAY{ 200.0f };
-		constexpr RE::NiColorA BACKGROUND{ 0.0008f, 0.0049f, 0.0014f, 1.0f };
 		// The part of the character that fills the place on the page, in the units of its models: from the hips to the
 		// top of the helmet. panel.css places the names by the same numbers.
 		constexpr float LOW{ -46.0f };
@@ -29,9 +24,8 @@ namespace GameRig
 		std::mutex                   lock;
 		RE::NiPointer<RE::NiNode>    scene;
 		bool                         loaded = false;
-		bool                         shown = false;  // since the last Hide
 
-		RE::Interface3D::Renderer* Renderer() { return RE::Interface3D::Renderer::GetByName(RENDERER); }
+		RE::Interface3D::Renderer* Renderer() { return RE::Interface3D::Renderer::GetByName(GameItems::RENDERER_NAME); }
 
 		RE::NiPointer<RE::NiAVObject> Load(const char* a_path)
 		{
@@ -54,29 +48,6 @@ namespace GameRig
 
 		bool Prepare()
 		{
-			if (!Renderer()) {
-				// Its own copy of the screen: the item pictures use the same file, and went blank after this renderer had
-				// shown. That the two shared one screen's shader is a guess.
-				const auto apart = Models::Apart(SCREEN);
-				const auto screen = Load(apart.empty() ? SCREEN : apart.c_str());
-				auto*      renderer = screen ? RE::Interface3D::Renderer::Create(RENDERER, RE::UI_DEPTH_PRIORITY::kStandard3DModel, 0.0f, false) : nullptr;
-				if (!renderer) {
-					REX::WARN("game rig: no renderer");
-					return false;
-				}
-				screen->local.translate = { 0.0f, SCREEN_AWAY, 0.0f };
-				RE::NiUpdateData data;
-				screen->Update(data);
-				renderer->bgmode = RE::Interface3D::BackgroundMode::kLive;
-				renderer->MainScreen_SetScreenAttached3D(screen.get());
-				renderer->MainScreen_RegisterGeometryRequiringFullViewport(screen.get());
-				renderer->Offscreen_SetRenderTargetSize(RE::Interface3D::OffscreenMenuSize::kFullFrame);
-				renderer->Offscreen_SetDisplayMode(RE::Interface3D::ScreenMode::kScreenAttached, SCREEN_SHAPE, nullptr);
-				renderer->Offscreen_SetPostEffect(RE::Interface3D::PostEffect::kNone);
-				renderer->Offscreen_SetBackgroundColor(BACKGROUND);
-				renderer->useFullPremultAlpha = true;
-				renderer->offscreen3DEnabled = true;
-			}
 			if (!scene) {
 				scene.reset(new RE::NiNode(32));
 				scene->local = RE::NiTransform::IDENTITY;
@@ -123,20 +94,7 @@ namespace GameRig
 			return true;
 		}
 
-		void Hide()
-		{
-			if (auto* const renderer = Renderer()) {
-				renderer->Disable();
-				renderer->Offscreen_Clear3D();
-				// Given back too, in case the item pictures go blank only because it exists. It is made again when needed.
-				if (REX::W32::GetPrivateProfileIntA("Trial", "iRigRelease", 1, INI_FILE) == 1) {
-					renderer->Release();
-				}
-				if (std::exchange(shown, false)) {
-					GameItems::Reset();
-				}
-			}
-		}
+		void Hide() { GameItems::Show(nullptr); }
 
 		// "x y w h" in parts of the screen, or nothing to hide. Answers whether the game shows it.
 		void OnFigure(const char* a_text, void*)
@@ -147,29 +105,14 @@ namespace GameRig
 			const bool             on = REX::W32::GetPrivateProfileIntA("Trial", "iRigFigure", 0, INI_FILE) == 1;
 			bool                   shows = false;
 			if (asked && on && Prepare() && Arrange(box)) {
-				auto* const renderer = Renderer();
-				renderer->Offscreen_Set3D(scene.get());
-				// Which way of lighting the game obeys is a trial: add 1 for two lamps, 2 for the game's own setup pass,
-				// 4 for one light from a direction.
-				const auto how = REX::W32::GetPrivateProfileIntA("Trial", "iRigLights", 5, INI_FILE);
-				renderer->Enable();
-				renderer->Offscreen_ClearLights();
-				if (how & 1) {
-					renderer->Offscreen_AddLight({ -120.0f, 40.0f, 110.0f }, { 1.0f, 0.95f, 0.86f }, { 0.4f, 0.4f, 0.4f }, 1.6f);
-					renderer->Offscreen_AddLight({ 130.0f, 80.0f, 10.0f }, { 0.75f, 0.82f, 0.9f }, { 0.1f, 0.1f, 0.1f }, 0.8f);
+				const auto got = GameItems::Show(scene.get());
+				shows = got.shows;
+				if (shows && !got.lit) {
+					// No item has been drawn yet, so there is no light. In tenths.
+					const auto strength = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Trial", "iRigLightStrength", 45, INI_FILE)) / 10.0f;
+					Renderer()->Offscreen_SetDirectionalLight(0.3f, 0.3f, { 1.0f, 0.95f, 0.86f }, strength);
 				}
-				if (how & 2) {
-					renderer->needsLightSetupOffscreen = true;
-				}
-				if (how & 4) {
-					// In tenths, so that the light can be tried without a new build.
-					const auto tenths = [](const char* a_key, int a_usual) {
-						return static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Trial", a_key, a_usual, INI_FILE)) / 10.0f;
-					};
-					renderer->Offscreen_SetDirectionalLight(tenths("iRigLightAround", 3), tenths("iRigLightUp", 3), { 1.0f, 0.95f, 0.86f }, tenths("iRigLightStrength", 27));
-				}
-				shows = shown = true;
-				REX::INFO("game rig: shows at {}", a_text);
+				REX::INFO("game rig: {} at {}{}", shows ? "shows" : "no game pictures to join", a_text, got.lit ? ", lit by the items' lights" : "");
 			} else {
 				Hide();
 			}

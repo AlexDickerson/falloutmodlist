@@ -344,16 +344,6 @@ namespace Models
 		std::vector<std::string> rigStatic;
 	}
 
-	std::string Apart(const std::string& a_file)
-	{
-		const auto data = ReadGameFile(GamePath("meshes\\", a_file));
-		if (data.empty()) {
-			return {};
-		}
-		const auto copy = std::format("FieldInventory\\rig-{:016x}.nif", Hash(data));
-		return Store("meshes\\" + copy, data) ? copy : std::string{};
-	}
-
 	const std::vector<std::string>& RigStatic()
 	{
 		Rig();

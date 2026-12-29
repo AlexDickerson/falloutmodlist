@@ -16,6 +16,8 @@
 
 namespace GameItems
 {
+	const char* const RENDERER_NAME{ "FieldInventoryItems" };
+
 	namespace
 	{
 		using Clock = std::chrono::steady_clock;
@@ -68,6 +70,7 @@ namespace GameItems
 		std::uint32_t                 list{ 0 };
 		std::map<std::uint32_t, Place> places;
 		RE::NiPointer<RE::NiNode>     scene;
+		RE::NiPointer<RE::NiAVObject> guest;  // see Show
 		bool                          lit{ false };  // one manager has put up the lights
 		std::string                   told;
 		std::mutex                    lock;               // for all of the above: page events, and tasks if loading is stuck
@@ -228,7 +231,7 @@ namespace GameItems
 			if (!renderer || !scene) {
 				return;
 			}
-			const bool any = on && std::ranges::any_of(places, [](const auto& a_place) { return a_place.second.model != nullptr; });
+			const bool any = on && (guest || std::ranges::any_of(places, [](const auto& a_place) { return a_place.second.model != nullptr; }));
 			if (any) {
 				Update(*scene);
 				renderer->Offscreen_Set3D(scene.get());  // a manager has shown its model alone
@@ -540,21 +543,28 @@ namespace GameItems
 		on = false;
 		Refresh();
 		LetGo();
+		if (guest && guest->parent == scene.get()) {
+			scene->DetachChild(guest.get());
+		}
+		guest.reset();
 	}
 
-	// After the rig's renderer has shown, item pictures stayed blank until the panel was closed and opened.
-	void Reset()
+	Guest Show(RE::NiAVObject* a_model)
 	{
 		const std::scoped_lock guard{ lock };
-		if (!open) {
-			return;
+		if (guest && guest->parent == scene.get()) {
+			scene->DetachChild(guest.get());
 		}
-		LetGo();
-		// New managers too: in a test the used ones stayed blank while a new one drew. The old ones are left in memory,
-		// since the game's way to destroy one isn't known here. A trial.
-		places.clear();
-		Refresh();
-		told.clear();
-		Tell();
+		guest.reset(a_model);
+		const bool shows = open && on && scene;
+		if (shows && guest) {
+			scene->AttachChild(guest.get(), true);
+		} else {
+			guest.reset();
+		}
+		if (scene) {
+			Refresh();
+		}
+		return { shows, lit };
 	}
 }

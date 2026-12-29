@@ -34,10 +34,6 @@ namespace Models
 	// The character again for the game to draw, as plain meshes (Static.h), by their paths under meshes.
 	const std::vector<std::string>& RigStatic();
 
-	// A copy of a game mesh under a name of our own, so that it is loaded apart from the original. By its path under
-	// meshes, or empty if the game's file can't be read.
-	std::string Apart(const std::string& a_file);
-
 	// The page wants a faint picture of a model for an empty place: its name, "side", "front" or "top", how large, and then one
 	// or more sets of model files. The first set that is installed is drawn.
 	// Empty if the request can't be read.
