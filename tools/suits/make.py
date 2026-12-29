@@ -19,6 +19,7 @@ ZONES = ["Torso", "Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "Ext
 LIMBS = [n for n in ZONES if n not in ("Head", "Extras", "Styles")]
 TIERS = [0, 10, 30, 50, 20, 40]       # the position is part of a keyword's ID, so new ones go last
 OPTIONS = 32
+PLATED = {41: "Torso", 42: "Left Arm", 43: "Right Arm", 44: "Left Leg", 45: "Right Leg"}      # armor slots
 KEYWORDS, ADD = 3, 2
 ENCHANTMENTS, DAMAGE_TYPES, ACTOR_VALUES = 0, 9, 10      # armor properties
 ATTACH_POINT, MOD_ASSOCIATION = 2, 5
@@ -38,7 +39,7 @@ CRATE_MODEL = [("MODL", z("Props\\ModsPartBox\\ModCrate.nif")), ("MODT", bytes.f
 # in no useful order, so the suits' slots are added to it in this order.
 SLOT_LIST = ("fallout4.esm", 0x05F814)      # do_ModMenuSlotKeywordList
 SLOT_ORDER = [f"{zone}{what}" for zone in LIMBS for what in ("", " Color")] + [
-    "Torso Plate", "Harness", "Left Arm Plate", "Right Arm Plate", "Left Leg Plate", "Right Leg Plate", "Left Bandolier", "Left Pouches", "Right Bandolier", "Right Pouches", "Visor", "Configuration", "Paint", "Decal", "Gorget Logo", "Chest Emblem", "Plating", "Mask", "Eye Mod", "Headlamp", "Symbol", "Headphones", "Patch", "Helmet", "Helmet Camo", "Beret", "Balaclava", "Balaclava Camo", "Headgear", "Goggles", "Nightvision", "Lamp", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
+    "Legwear", "Neck Cover", "Suspenders", "Armguards", "Lamp Color", "Visor Light", "Chest Armor", "Left Arm Armor", "Right Arm Armor", "Left Leg Armor", "Right Leg Armor", "Overcoat", "Gloves", "Mask Glass", "Torso Plate", "Harness", "Left Arm Plate", "Right Arm Plate", "Left Leg Plate", "Right Leg Plate", "Left Bandolier", "Left Pouches", "Right Bandolier", "Right Pouches", "Visor", "Configuration", "Paint", "Decal", "Gorget Logo", "Chest Emblem", "Plating", "Mask", "Eye Mod", "Headlamp", "Symbol", "Headphones", "Patch", "Helmet", "Helmet Camo", "Beret", "Balaclava", "Balaclava Camo", "Headgear", "Goggles", "Nightvision", "Lamp", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
 
 ints = lambda *v: struct.pack(f"<{len(v)}I", *v)
 
@@ -295,8 +296,9 @@ class Plugin:
             for i, (shown, (look, opens)) in enumerate(choices.items()):
                 here, piece, model = [], None, []
                 if look:
-                    q = self.piece(armor, [(look, False)], used)
-                    assert 0 in used, f"{look} doesn't fit {armor}"
+                    looks = [look] if isinstance(look, str) else look      # two attachments may pick the mesh together
+                    q = self.piece(armor, [(one, False) for one in looks], used)
+                    assert len(used) == len(looks), f"{look} doesn't fit {armor}"
                     assert q.rating == int(q.rating), f"{look}: {q.rating}"      # a part's rating and keyword are whole numbers
                     q.rating = int(q.rating)
                     used.clear()
@@ -307,14 +309,14 @@ class Plugin:
                     armored = q.rating if what == s.get("head") else 0      # the head is as safe as what is on it
                     if armored:
                         here.append(self.protection("Head", armored))
-                    if what == whole:
+                    if what == whole and q.rating:      # a suit with plates has its rating from them
                         here += [self.protection(zone, q.rating) for zone in LIMBS]
                         armored = q.rating
                     fix = s.get("fixes", {}).get(shown)
                     fix = [self.swap(f"{short}_{shown}_Fix", fix)] if fix else []
                     models += [(index, self.w.addon(a, ([] if coats else q.swaps) + fix, g.slots(a))) for a in q.addons]
                     if "head" in s:     # the mod's attachment may bring a mesh that others clip onto, such as the lamp's mount
-                        source, = (m for m in g.by_edid[look.lower()] if g.rec[m][0] == "OMOD")
+                        source = self.part_of(look, base)
                         model = self.model_of(source)
                 mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, q.rating if look and what in (s.get("head"), whole) else 0, opens=[opening(p) for p in opens], gives=piece if "head" in s or whole else None, model=model)
                 if i == 0:
@@ -330,10 +332,12 @@ class Plugin:
                     a = always[3].key(outfits.u32(v))
                     if not g.slots(a) & covered:
                         models.append((0, self.w.addon(a, [], g.slots(a))))
+        over = {a if isinstance(a, str) else a[0] for choices in s.get("pieces", {}).values() for a in choices.values() if a}
+        painted = base + list(limbs.values()) + [self.piece(a, [], used) for a in sorted(over)]       # what a paint or a mesh may be for
         for what, choices in s.get("meshes", {}).items():
             at = point(what)
             for i, (shown, look) in enumerate(choices.items()):
-                source = self.part_of(look, base) if look else None
+                source = self.part_of(look, painted) if look else None
                 shell, words_here, armored = None, [], 0
                 if what == s.get("head"):       # the helmet itself is a mesh: it has what the armor has
                     shell = base[0]
@@ -351,10 +355,10 @@ class Plugin:
                     swaps = [self.recolor(look)]
                 elif isinstance(look, list):
                     swaps = [self.swap(f"{short}_{shown}", look)]
-                elif look and "head" in s and (color := self.palette_color(look, base)):
+                elif look and "head" in s and (color := self.palette_color(look, painted)):
                     swaps, extra = (), [color]
                 else:
-                    swaps = self.look(look, base + list(limbs.values()), s.get("palette", ()), f"{short}_{shown}") if look else ()
+                    swaps = self.look(look, painted, s.get("palette", ()), f"{short}_{shown}") if look else ()
                 mod = self.option(f"{short}_{what}_{shown}", title, at, target, swaps=swaps, extra=extra)
                 if i == 0:
                     mods.append(mod)
@@ -376,10 +380,15 @@ class Plugin:
             for i, (shown, armor) in enumerate(choices.items()):
                 q, here = None, []
                 if armor:
-                    q = self.piece(armor, [], used)
+                    worn_as, *looks = [armor] if isinstance(armor, str) else armor
+                    q = self.piece(worn_as, [(one, False) for one in looks], used)
+                    assert len(used) == len(looks), f"{looks} don't fit {worn_as}"
+                    used.clear()
                     keyword, index = self.part("Extras", n)
                     n += 1
                     here = [keyword]
+                    if q.rating:        # a plate gives its rating to the parts of the body it covers
+                        here += [self.protection(PLATED[slot], int(q.rating)) for slot in sorted(q.slots) if slot in PLATED]
                     models += [(index, self.w.addon(a, [], g.slots(a))) for a in q.addons]
                     slots |= q.slots
                 mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, gives=q)
