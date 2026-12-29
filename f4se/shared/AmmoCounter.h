@@ -59,7 +59,8 @@ namespace AmmoCounter
 
 			const bool show = !a_shapes.empty();
 			Value      sprite;
-			if (!clip->GetMember(name, &sprite) || !sprite.IsObject()) {
+			const bool added = !clip->GetMember(name, &sprite) || !sprite.IsObject();
+			if (added) {
 				if (!show) {
 					return true;
 				}
@@ -69,7 +70,8 @@ namespace AmmoCounter
 				}
 				REX::INFO("added the icons to the ammo counter");
 			}
-			if (show && a_redraw) {
+			// A new sprite is blank. A new HUD can sit at the old one's address, and then a_redraw is false.
+			if (show && (a_redraw || added)) {
 				Value graphics;
 				if (!sprite.GetMember("graphics", &graphics) || !graphics.IsObject()) {
 					REX::ERROR("could not draw on the ammo counter");
@@ -111,7 +113,6 @@ namespace AmmoCounter
 	public:
 		// Call it on every update of the HUD. Calls a_show(redraw) when a_wanted changed, for a new HUD, and
 		// twice a second, because the layout can change at any time. Stops for this HUD once a_show fails.
-		// Those calls draw again too: a first drawing on a HUD that just loaded often never shows.
 		template <class F>
 		void Update(const RE::HUDMenu& a_menu, float a_seconds, const State& a_wanted, F a_show)
 		{
@@ -123,12 +124,13 @@ namespace AmmoCounter
 			if (failed) {
 				return;
 			}
+			const bool changed = newMovie || a_wanted != shown;
 			age += a_seconds;
-			if (!newMovie && a_wanted == shown && age < 0.5f) {
+			if (!changed && age < 0.5f) {
 				return;
 			}
 			age = 0.0f;
-			failed = !a_show(true);
+			failed = !a_show(changed);
 			shown = a_wanted;
 		}
 
