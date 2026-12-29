@@ -47,6 +47,8 @@ It hooks the game's question whether an item may be equipped or used (function 3
 
 Holding the throw key asks whether the player can throw now (150410, `+0xA8`), and the rig answers no once its grenades are used up.
 
+Rig checks equipment again when combat starts. Magazines can also call `Rig_RefreshSlots` from the player update before filling a new pouch, whichever plugin runs first.
+
 What is left on the rig is counted by how many of the item leave the inventory. The setups, what is left and whether a fight is on follow the save game.
 
 `include/RigAPI.h` lets Magazines ask for a gun's number of magazines, and the inventory panel open the screen or show the rig itself: it hands out the screen's data and takes its changes. The rig asks the inventory panel for the guns in the weapon slots (0.9.0 or newer), and Magazines which guns load without magazines (0.4.0 or newer). Without the inventory panel or with its slots off, Magazines goes by its own ini.

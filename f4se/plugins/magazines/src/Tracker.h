@@ -73,13 +73,20 @@ public:
 
 	float peaceSeconds{ 5.0f };
 
+	// A later scan can't add magazines to a pouch once it has been filled.
+	bool NeedsRig(const std::optional<Gun>& a_gun, bool a_inCombat) const
+	{
+		return a_gun && (state.tracking ? a_gun->spares > 0 : a_inCombat || Fired(a_gun)) &&
+		       !state.pouches.contains({ a_gun->weapon, a_gun->ammo });
+	}
+
 	// Once per frame.
 	Change Update(const std::optional<Gun>& a_gun, bool a_inCombat, float a_seconds)
 	{
 		sinceReload += a_seconds;
 		const bool sameWeapon = a_gun && last && a_gun->weapon == last->weapon;
 		const bool sameAmmo = sameWeapon && a_gun->ammo == last->ammo;
-		const bool fired = sameAmmo && a_gun->loaded < last->loaded;
+		const bool fired = Fired(a_gun);
 
 		auto change = Change::kNone;
 		if (a_inCombat || fired) {
@@ -211,6 +218,11 @@ public:
 	}
 
 private:
+	bool Fired(const std::optional<Gun>& a_gun) const
+	{
+		return a_gun && last && a_gun->weapon == last->weapon && a_gun->ammo == last->ammo && a_gun->loaded < last->loaded;
+	}
+
 	static Rounds Loose(const Gun& a_gun) { return a_gun.carried > a_gun.loaded ? a_gun.carried - a_gun.loaded : 0; }
 
 	static Pouch Fill(const Gun& a_gun)

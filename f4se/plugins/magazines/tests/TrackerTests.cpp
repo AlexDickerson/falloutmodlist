@@ -42,6 +42,27 @@ int main()
 		a_tracker.Update(a_gun, false, 0.01f);
 	};
 
+	for (const bool rigFirst : { false, true }) {
+		for (const bool combat : { false, true }) {
+			Tracker tracker;
+			auto    gun = rifle;
+			gun.spares = 1;
+			tracker.Update(gun, false, 0.01f);
+			if (!combat) {
+				--gun.loaded;  // a hidden shot starts tracking too
+				--gun.carried;
+			}
+			if ((rigFirst && combat) || tracker.NeedsRig(gun, combat)) {
+				gun.spares = 4;
+			}
+			tracker.Update(gun, combat, 0.01f);
+			check(tracker.Spares(gun).size() == 4, "first pouch uses the new rig in either order");
+			check(!tracker.NeedsRig(gun, combat), "an existing pouch needs no new scan");
+			gun.spares = 4;
+			tracker.Update(gun, combat, 0.25f);
+			check(tracker.Spares(gun).size() == 4, "the settled count matches the first frame");
+		}
+	}
 	{
 		Tracker tracker;
 		auto    gun = rifle;

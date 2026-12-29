@@ -820,20 +820,20 @@ namespace
 					Toggle();
 				}
 			}
+			const bool combat = a_player->IsInCombat();
 			waited += a_delta;
-			if (waited >= 0.25f) {
+			if (waited >= 0.25f || (combat && !InFight())) {
 				waited = 0.0f;
 				const auto look = LookAt(*a_player);
 				Apply(*a_player, look);
 				ReturnPouches(*a_player);
 				GiveFirst(*a_player, look.hasGun);
 			}
-			Fight(*a_player, a_delta);
+			Fight(*a_player, a_delta, combat);
 		}
 
-		static void Fight(RE::PlayerCharacter& a_player, float a_delta)
+		static void Fight(RE::PlayerCharacter& a_player, float a_delta, bool combat)
 		{
-			const bool                  combat = a_player.IsInCombat();
 			std::map<ID, std::uint32_t> counts;
 			{
 				const std::scoped_lock lock{ mutex };
@@ -934,6 +934,7 @@ namespace
 		setups.clear();
 		worn = nullptr;
 		guns = {};
+		slotsKnown = false;
 		given = false;
 		returns = 0;
 		fight.Restore(false, {}, 0);
@@ -1049,6 +1050,14 @@ namespace
 		default:
 			break;
 		}
+	}
+}
+
+// Only from the player update. Magazines can reach a new pouch before our own update runs.
+extern "C" __declspec(dllexport) void Rig_RefreshSlots(RE::PlayerCharacter* a_player)
+{
+	if (inGame && a_player) {
+		Apply(*a_player, LookAt(*a_player));
 	}
 }
 

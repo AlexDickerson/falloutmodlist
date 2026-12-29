@@ -22,6 +22,9 @@ namespace
 	std::unordered_map<RE::TESFormID, Tracker::Rounds> looseGuns;  // and up to what capacity; filled once, before any save loads
 	RigAPI::Magazines                 rigMagazines{ nullptr };  // the worn rig's count, null without Rig.dll
 
+	using RefreshSlots = void (*)(RE::PlayerCharacter*);
+	RefreshSlots refreshSlots{ nullptr };  // player update only, unlike the cached count
+
 	struct Settings
 	{
 		std::size_t magazines{ 4 };
@@ -483,8 +486,19 @@ namespace
 			WatchCranks(*a_player, a_delta);
 			ReloadIfEmpty(*a_player, a_delta);  // before the lock, because a reload comes back through the hooks
 
-			const auto gun = DescribeEquipped(*a_player);
+			auto       gun = DescribeEquipped(*a_player);
 			const bool inCombat = a_player->IsInCombat();
+			if (refreshSlots) {
+				bool needed;
+				{
+					const std::scoped_lock lock{ mutex };
+					needed = tracker.NeedsRig(gun, inCombat);
+				}
+				if (needed) {
+					refreshSlots(a_player);
+					gun = DescribeEquipped(*a_player);
+				}
+			}
 
 			const std::scoped_lock lock{ mutex };
 			switch (tracker.Update(gun, inCombat, a_delta)) {
@@ -908,6 +922,7 @@ namespace
 			if (static bool started = false; a_message->data && !std::exchange(started, true)) {
 				LoadLooseGuns();
 				rigMagazines = RigAPI::RequestMagazines();
+				refreshSlots = RigAPI::Request<RefreshSlots>("Rig_RefreshSlots");
 				REX::INFO("the number of magazines comes from {}", rigMagazines ? "the worn rig" : "the ini");
 				LoadSettings();
 				static MenuSink menuSink;
