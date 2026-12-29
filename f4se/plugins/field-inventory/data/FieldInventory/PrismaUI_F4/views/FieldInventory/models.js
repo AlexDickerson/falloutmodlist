@@ -38,8 +38,8 @@ window.Models = (function () {
       var want = place(el, i, sources[key]), text = JSON.stringify(want), old = shown[id];
       // The gun on the workbench comes as a picture of the page, if PrismaUI can, so that lines and dots lie on it.
       // Where it can't, PrismaUI draws it over the page as it does the others.
-      // So does the rig's character, for the names on its pouches.
-      if (el.dataset.model === "gun" || el.dataset.model === "rig:figure") want.imageSource = true;
+      // So do the rig's character and pouches, so that their names lie on them and their cards cut them off.
+      if (el.dataset.model === "gun" || /^rig:/.test(el.dataset.model)) want.imageSource = true;
       text = JSON.stringify(want);
       // Where the picture is on the page, for what is drawn around it.
       var at = { x: want.x + want.w / 2, y: want.y + want.h / 2, size: want.w * want.zoom, parts: sources[key].at || {} };

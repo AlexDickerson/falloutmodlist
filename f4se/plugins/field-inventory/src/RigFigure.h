@@ -43,6 +43,7 @@ namespace RigFigure
 			{ BODY, "^Pants ", nullptr, {}, {}, false, 1, false },
 			{ BODY, "^(Shirt|Skin) ", nullptr, { 0, -0.6f, 0 }, {}, false, 0.93f, false },
 			{ "Actors\\Character\\CharacterAssets\\BaseMaleHead.nif", nullptr, nullptr, {}, {}, false, 1, false },
+			{ "Actors\\Character\\CharacterAssets\\MaleHands.nif", nullptr, nullptr, {}, {}, false, 1, false },
 			{ "Tital\\GD\\Gear\\TC_Helmet_1.nif", nullptr, nullptr, {}, {}, false, 1, false },
 			{ VEST, "^JPC1", nullptr, { 0.45f, 0, 0 }, {}, false, 1, false },
 			{ "AR500\\Belt\\Belt.nif", "Tactical_Belt", nullptr, { 0, 0, -3.2f }, {}, false, 1, false },
