@@ -148,6 +148,7 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 - `--build 1a2b3c4d` waits for that build, and `--not-build 1a2b3c4d` for the next one after it. Every result names its build, and `status` warns if a request has pictures from two.
 - An entry gets two tries, each in another game. Exit code of `status <request>`: 0 all there, 2 not finished, 3 finished, but some are missing and `status` says why.
 - Nobody is told when a request is done, so look again later.
+- Lines that start with `!!!` in `status` or `add` mean that no pictures are being taken: the queue failed, or a request has waited for over an hour. The usual cause is an installed copy that is older than main.
 
 `screen` is for anything that isn't a gun or a preview, such as a menu or a place. It takes one picture after these commands:
 

@@ -326,3 +326,24 @@ def test_a_game_is_not_handed_over_while_an_install_waits_and_it_says_so(slots, 
     slots.wants_pc, said[:] = None, []
     assert queue.lead("other", "c9") and not hand_over(slots, claim, 0, say=said.append, launch=lambda *a: pytest.fail("handed over"))
     assert said == ["The picture queue doesn't take this game: another one is taking the pictures."]
+
+
+def test_a_queue_that_cannot_start_games_says_so_to_whoever_asks(slots, queue, monkeypatch):
+    name = queue.add("T", [gun("M4A1")])
+
+    def broken(*a, **k):
+        raise Trouble("there are 0 slots")
+    real, slots.claim = slots.claim, broken
+    queue.lead("a")
+    Server(slots, queue, "a", say=lambda t: None).serve()
+    assert "there are 0 slots" in picture_queue.describe(queue) and "there are 0 slots" in picture_queue.describe(queue, name)
+    queue.withdraw(name)
+    assert not queue.alarm()        # nothing waits, so nothing to shout about
+
+
+def test_a_request_that_waits_for_hours_is_shouted_about(queue):
+    queue.add("T", [gun("M4A1")])
+    assert not queue.alarm()
+    now = queue.clock()
+    queue.clock = lambda: now + 3 * 3600
+    assert "HAS WAITED 3 h" in queue.alarm()

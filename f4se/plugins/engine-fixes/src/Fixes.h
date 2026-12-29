@@ -35,6 +35,7 @@ namespace Fixes
 	bool StationsOnAir();
 	bool RimLight();
 	bool WorkshopHighlight();
+	bool HidePipboy();
 	bool ZoomSensitivityScopes();
 
 	// After a saved game has loaded.
