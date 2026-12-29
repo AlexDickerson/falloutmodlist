@@ -60,8 +60,8 @@ package
 			rows = [];
 			texts = [];
 			first = 0;
-			for each (var a:Object in a_answers) { texts.push(a.text); }
-			if (texts.length == 0) { texts.push("$OK"); }
+			for each (var a:Object in a_answers) { texts.push(Look.words(a.text)); }
+			if (texts.length == 0) { texts.push("OK"); }
 
 			// A long text gets a wider box and smaller letters.
 			var shown:int = Math.min(texts.length, MOST_ROWS);
@@ -107,7 +107,7 @@ package
 					var field:TextField = rows[i][bold];
 					field.visible = (first + i == a_index) == (bold == 1);
 					if (field.visible) {
-						Look.say(field, texts[first + i]);
+						field.text = texts[first + i];
 						Look.shrink(field, wide - 1.8 * Look.REM);
 						Look.place(field, left + 0.9 * Look.REM, top + (i + 0.5) * ROW);
 					}

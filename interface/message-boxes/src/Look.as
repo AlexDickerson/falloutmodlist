@@ -37,16 +37,14 @@ package
 			return field;
 		}
 
-		// Sets the text of a field. For a key such as $OK the game puts in the translation, which in the game drew as blocks,
-		// one per letter. So the translation is read back, set as plain text, and the field's format applied again.
-		public static function say(a_field:TextField, a_text:String):void
+		// The English for a button the game passes as a translation key, such as $OK. The game's own translation of a key
+		// drew as blocks in our font, one per letter, so the box writes the words itself. An unknown key loses its "$".
+		public static function words(a_text:String):String
 		{
-			a_field.text = a_text;
-			if (a_text && a_text.charAt(0) == "$") {
-				var said:String = a_field.text;
-				if (said != a_text) { a_field.text = said; }
-				a_field.setTextFormat(a_field.defaultTextFormat);
-			}
+			if (!a_text || a_text.charAt(0) != "$" || a_text.length < 2 || a_text.indexOf(" ") >= 0) { return a_text; }
+			var known:Object = { OK: "OK", CANCEL: "Cancel", YES: "Yes", NO: "No" };
+			var key:String = a_text.substr(1);
+			return known.hasOwnProperty(key.toUpperCase()) ? known[key.toUpperCase()] : key;
 		}
 
 		// Puts a line's left edge (a_align 0), middle (0.5) or right edge (1) at a_x, and its middle at a_y.
