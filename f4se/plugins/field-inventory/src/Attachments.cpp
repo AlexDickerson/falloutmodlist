@@ -164,6 +164,32 @@ namespace Attachments
 		}
 
 		// The part for an empty place that this gun knows, such as "[Muzzle] None".
+		// Of the muzzle parts only suppressors are changed away from a workbench (Alex, 2026-12-29).
+		bool Suppressor(const Mod& a_mod)
+		{
+			constexpr RE::TESFormID    HAS_SILENCER{ 0x1E05D6 };  // Fallout4.esm
+			RE::BGSMod::Container::Data data{};
+			a_mod.Container::GetData(&data);
+			const auto keyword = RE::TESForm::GetFormByID(HAS_SILENCER);
+			for (std::uint32_t i = 0; data.propertyMods && i < data.propertyModCount; ++i) {
+				const auto& change = data.propertyMods[i];
+				// Compared and never read through: a form here may be held as its address or as its number.
+				if (change.target == static_cast<std::uint32_t>(RE::BGSMod::Property::WEAPON::kKeywords) && change.type == RE::BGSMod::Property::TYPE::kForm &&
+					(change.data.fv.formID == HAS_SILENCER || change.data.form == keyword)) {
+					return true;
+				}
+			}
+			std::string name{ Name(a_mod) };
+			std::ranges::transform(name, name.begin(), [](unsigned char a_char) { return static_cast<char>(std::tolower(a_char)); });
+			return name.contains("suppressor") || name.contains("silencer");
+		}
+
+		bool FieldPart(const Mod& a_mod)
+		{
+			const auto kind = KindOf(a_mod);
+			return kind != Kind::kBench && (kind != Kind::kMuzzle || Suppressor(a_mod));
+		}
+
 		Mod* EmptyPart(RE::TESObjectWEAP& a_gun, RE::ExtraDataList* a_extra, std::uint16_t a_point, const Mod* a_now)
 		{
 			Mod* standard = nullptr;
@@ -192,7 +218,7 @@ namespace Attachments
 
 		Off WaysOff(RE::TESObjectWEAP& a_gun, RE::ExtraDataList* a_extra, Mod& a_now)
 		{
-			if (AttachRules::IsNothing(Name(a_now)) || CostOf(a_gun, a_now) != Cost::kItem) {
+			if (!FieldPart(a_now) || AttachRules::IsNothing(Name(a_now)) || CostOf(a_gun, a_now) != Cost::kItem) {
 				return {};
 			}
 			const auto instead = EmptyPart(a_gun, a_extra, a_now.attachPoint.keywordIndex, &a_now);
@@ -518,7 +544,7 @@ namespace Attachments
 		for (const auto& item : carried) {
 			const auto kind = KindOf(*item.mod);
 			const auto point = item.mod->attachPoint.keywordIndex;
-			if (kind == Kind::kBench || std::ranges::any_of(parts, [&](const Installed& a_part) { return a_part.mod == item.mod; }) || !GameSaysItFits(*item.mod, a_gun, extra)) {
+			if (!FieldPart(*item.mod) || std::ranges::any_of(parts, [&](const Installed& a_part) { return a_part.mod == item.mod; }) || !GameSaysItFits(*item.mod, a_gun, extra)) {
 				continue;
 			}
 			auto row = std::ranges::find(rows, point, &Row::point);
@@ -601,7 +627,7 @@ namespace Attachments
 		RE::TESObjectMISC* item = nullptr;
 		if (a_part != 0) {
 			for (const auto& carried : CarriedParts(a_player)) {
-				if (carried.mod->GetFormID() == a_part && carried.mod->attachPoint.keywordIndex == a_point && KindOf(*carried.mod) != Kind::kBench) {
+				if (carried.mod->GetFormID() == a_part && carried.mod->attachPoint.keywordIndex == a_point && FieldPart(*carried.mod)) {
 					newMod = carried.mod;
 					item = carried.item;
 				}

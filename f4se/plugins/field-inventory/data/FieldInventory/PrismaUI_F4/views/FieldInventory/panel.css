@@ -203,6 +203,23 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-shadow:inherit;bac
 .pouch .n{right:auto;left:.6rem;text-align:left}
 .wear{padding:.2rem .7rem;font-size:1.15rem;color:var(--dim)}.wear.on{color:rgb(var(--g));background:rgba(var(--g),.17)}
 .rigged .from{margin:0 .7rem .5rem}
+.man{position:relative;height:33.5rem;margin-top:.4rem}
+.who{position:absolute;left:4rem;right:4rem;top:0;bottom:0;overflow:hidden}
+.who img.render{position:absolute}
+.tag{position:absolute;z-index:2;padding:.15rem .45rem;font-size:1rem;line-height:1.2;color:var(--w);background:rgba(0,0,0,.72)}
+.tag.on{color:var(--ink);background:rgb(var(--g))}.tag small{display:block;font-size:.85rem}
+.tag.stimpak,.tag.grenade{top:17rem;transform:translateY(-50%);font-size:.9rem}
+.tag.stimpak{right:calc(50% + 6.4rem)}.tag.grenade{left:calc(50% + 6.4rem)}
+.tag.front{top:27.6rem;width:3.8rem;text-align:center;font-size:.9rem;transform:translateX(-50%)}
+.tag.p0{left:calc(50% - 4.3rem)}.tag.p1{left:calc(50% - .25rem)}.tag.p2{left:calc(50% + 3.85rem)}
+/* The game draws the character behind the page: it shows from the hips up, fading into the glass at the sides and below. */
+.man.game .who::after{content:"";position:absolute;inset:-1px;background:linear-gradient(to right,#0d1510,transparent 28%,transparent 72%,#0d1510),linear-gradient(to top,#0d1510 2%,transparent 24%)}
+.man.game .tag.stimpak,.man.game .tag.grenade{top:18rem}
+.man.game .tag.front{top:30.6rem}.man.game .tag.p0{left:calc(50% - 5rem)}.man.game .tag.p1{left:calc(50% - .25rem)}.man.game .tag.p2{left:calc(50% + 4.5rem)}
+.flank{position:absolute;left:0;top:0;bottom:0;width:8rem;display:flex;flex-direction:column;justify-content:center;gap:.4rem;z-index:1}.flank.end{left:auto;right:0}
+.inset{flex:1 1 0;min-height:0;max-height:8.6rem}.inset.sel{background:rgba(var(--g),.17)}
+.inset .t{right:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inset .art{position:absolute;left:1rem;right:1rem;top:1.7rem;bottom:1.7rem;overflow:hidden}
 /* Notes and holotapes */
 .notetext{white-space:pre-wrap;font-size:1.35rem;line-height:1.7;padding:0 .7rem}
 .tapeonly{margin-top:8rem;text-align:center;font-size:1.35rem}

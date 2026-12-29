@@ -48,6 +48,9 @@ window.GameItems = (function () {
       place.el.classList.toggle("model", shows);
       if (shows) open.push([px(box.left - all.left), px(box.top - all.top), px(box.right - all.left), px(box.bottom - all.top)]);
     });
+    // The rig's character, which the game draws too.
+    var man = window.rigHole && window.rigHole();
+    if (man) open.push([px(man.left - all.left), px(man.top - all.top), px(man.right - all.left), px(man.bottom - all.top)]);
     var text = JSON.stringify(open);
     if (text === cut) return;
     cut = text;

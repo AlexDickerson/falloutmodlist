@@ -20,6 +20,7 @@ window.Models = (function () {
     document.querySelectorAll("[data-model]").forEach(function (el) {
       if ((el.dataset.model === "gun" || el.classList.contains("suitart")) && window.GameGun && window.GameGun.on()) return;  // the game draws it
       if (!el.getClientRects().length) return;  // on a page that isn't shown
+      if (el.dataset.model === "rig:figure" && el.parentNode.classList.contains("game")) return;  // the game draws it
       var i = host.item(el.dataset.model);
       if (i && host.list && window.GameItems && window.GameItems.takes(el, i, host.list())) return;  // the game draws it
       var key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + (i.built ? ">built" : ">standing") : i.also ? ">" + (i.swaps || "") + ">also:" + i.also.join("|") : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
@@ -38,7 +39,8 @@ window.Models = (function () {
       var want = place(el, i, sources[key]), text = JSON.stringify(want), old = shown[id];
       // The gun on the workbench comes as a picture of the page, if PrismaUI can, so that lines and dots lie on it.
       // Where it can't, PrismaUI draws it over the page as it does the others.
-      if (el.dataset.model === "gun") want.imageSource = true;
+      // So do the rig's character and pouches, so that their names lie on them and their cards cut them off.
+      if (el.dataset.model === "gun" || /^rig:/.test(el.dataset.model)) want.imageSource = true;
       text = JSON.stringify(want);
       // Where the picture is on the page, for what is drawn around it.
       var at = { x: want.x + want.w / 2, y: want.y + want.h / 2, size: want.w * want.zoom, parts: sources[key].at || {} };
@@ -91,7 +93,7 @@ window.Models = (function () {
   }
 
   function place(el, i, source) {
-    var box = el.getBoundingClientRect(), gun = i.kind === "Weapons" && !i.thrown, upright = el.classList.contains("gun"), stands = i.kind === "Figure";
+    var box = el.getBoundingClientRect(), gun = i.kind === "Weapons" && !i.thrown, upright = el.classList.contains("gun"), stands = i.kind === "Figure" || i.kind === "Rig";
     // How large the square around the model should be. Guns are long and low, so theirs may be larger than the box.
     var size = !gun ? Math.min(box.width, box.height) * (el.classList.contains("slot") ? 0.72 : 1)
       : upright ? (i.pistol ? box.width * 1.15 : box.height * 0.92)
@@ -114,14 +116,28 @@ window.Models = (function () {
         down = (was.frame[2] - frame[2]) * each;
       }
     }
+    // The rig's character is shown from the helmet to the bottom of its magazine pouches, much larger than its box and
+    // cut off around the chest, so that the names have room beside and under it: PrismaUI draws it over the page.
+    // panel.css places the names by the same numbers. A pouch at a side is fitted into its card.
+    var cx = box.left + box.width / 2, cy = box.top + box.height / 2, cut = box;
+    if (el.dataset.model === "rig:figure") {
+      size = box.height * 2.33;
+      cy = box.top + box.height * 1.037;
+      cut = { left: cx - size * 0.0787, top: box.top, width: size * 0.1574, height: cy - size * 0.096 - box.top };
+    } else if (i.kind === "Rig") {
+      var card = el.parentNode.getBoundingClientRect(), rem = window.innerWidth / 100;
+      cut = { left: card.left + rem, top: card.top + 1.7 * rem, width: card.width - 2 * rem, height: card.height - 3.4 * rem };
+      size = Math.min(cut.width, cut.height) * 1.1;
+      cx = cut.left + cut.width / 2; cy = cut.top + cut.height / 2;
+    }
     var side = Math.max(size, SHARP), px = Math.round;
     return {
       id: el.dataset.id, nifPaths: glowing(source, i.glow), matSwap: source.swaps || "",
       // An attachment lies as on the gun, so it shows its side as a gun does.
       // As WORLD, a model keeps the way up it was made with. PrismaUI lays long creatures on end and turns boxes of ammo over.
       formType: stands || i.standing || i.kind === "Ammo" ? "WORLD" : i.kind === "Weapons" || i.attachment ? "WEAP" : i.kind === "Armor" ? "ARMO" : "MISC",
-      x: px(box.left + (box.width - side) / 2 + across), y: px(box.top + (box.height - side) / 2 + down), w: px(side), h: px(side),
-      clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
+      x: px(cx - side / 2 + across), y: px(cy - side / 2 + down), w: px(side), h: px(side),
+      clipX: px(cut.left), clipY: px(cut.top), clipW: px(cut.width), clipH: px(cut.height),
       // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side, and a person from the front.
       // Bodies stand with their back to it, unless the DLL has turned them. The star in front of the files tells it to put worn things in place.
       zoom: size / side, pitch: gun || i.attachment || stands || i.standing ? -35 : 0, roll: upright ? -90 : 0, yaw: stands || i.kind === "Ammo" ? 180 : 0, spin: 0, brightness: source.dim ? 0.35 : 1

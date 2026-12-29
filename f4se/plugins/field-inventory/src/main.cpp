@@ -5,6 +5,7 @@
 #include "Figure.h"
 #include "FloorPlan.h"
 #include "GameItems.h"
+#include "GameRig.h"
 #include "Items.h"
 #include "Jpeg.h"
 #include "Json.h"
@@ -973,7 +974,14 @@ namespace
 			// The slot goes with the gun: to the slots a gun with other parts would be another one.
 			const std::scoped_lock lock{ slotsLock };
 			if (const auto slot = loadout.Find(before)) {
-				loadout.slots[*slot] = Slots::Weapon{ gun->GetFormID(), *result.parts };
+				const Slots::Weapon changed{ gun->GetFormID(), *result.parts };
+				// Another slot may hold a gun that is now the same as this one, and only one of the two would show.
+				for (auto& other : loadout.slots) {
+					if (other == changed) {
+						other.reset();
+					}
+				}
+				loadout.slots[*slot] = changed;
 			}
 		}
 		if (!result.refusal.empty()) {
@@ -1166,6 +1174,14 @@ namespace
 		}
 	}
 
+	// The Rig tab's character, see Models::Rig.
+	void OnRigModels(const char*, void*)
+	{
+		if (open) {
+			prisma->InteropCall(view, "showRigModels", Models::Rig().c_str());
+		}
+	}
+
 	// The page asks how to show an item, see Models::Prepare.
 	void OnModels(const char* a_text, void*)
 	{
@@ -1348,6 +1364,7 @@ namespace
 		closedAt = std::chrono::steady_clock::now();
 		rows.clear();
 		GameItems::Close();
+		GameRig::Close();
 		if (prisma->IsValid(view)) {
 			prisma->InteropCall(view, "onClose", "");
 			prisma->Unfocus(view);
@@ -1371,6 +1388,7 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameSlot2", [](const char* a_text, void*) { OnSlot(a_text, 1); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameUnslot", [](const char* a_text, void*) { OnSlot(a_text, std::nullopt); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameModels", OnModels, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameRigModels", OnRigModels, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTab", OnTab, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameCodex", OnCodex, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameCodexFacts", OnCodexFacts, nullptr);
@@ -1403,6 +1421,7 @@ namespace
 			}
 		}, nullptr);
 		GameItems::Bind(*prisma, a_view, LookUp);
+		GameRig::Bind(*prisma, a_view);
 		Transfer::Bind(a_view);
 		pageReady = true;
 		REX::INFO("page ready");
