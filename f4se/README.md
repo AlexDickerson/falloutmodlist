@@ -30,6 +30,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
 | [memories](plugins/memories) | Plays a prepared save as a memory and comes back to the player's own game, with a reward | Works in a game copy with the Castle fight as the first memory, not in the live list |
 | [suit-parts](plugins/suit-parts) | One suit item whose limbs, paints and extras are attachments, without a record for each mix | Trial, test profile only |
+| [world-colors](plugins/world-colors) | Tones down loud colors of listed textures while they load, such as shipping containers | Not yet, waits for a game test |
 | [slide-lock](plugins/slide-lock) | The slide or bolt of an empty gun stays back until it is reloaded, in first person | Not yet, waits for a game test |
 | [gun-lights](plugins/gun-lights) | One key for the flashlight on the gun in hand, one for its laser | Not yet, waits for a game test |
 | [gun-inertia](plugins/gun-inertia) | The gun in hand lags behind the player's movements and settles, in first person, with sliders in MCM | Not yet, its automatic checks have passed in a test copy |
