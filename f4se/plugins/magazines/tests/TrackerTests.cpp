@@ -105,6 +105,15 @@ int main()
 	{
 		Tracker tracker;
 		auto    gun = rifle;
+		gun.loaded = 1;
+		tracker.Update(gun, false, 0.01f);
+		check(fire(tracker, gun, 1) == Change::kStarted, "the last round starts tracking in peace");
+		tracker.Update(Tracker::Gun{ 2, 20, 10, 10, 50, 1 }, false, 0.01f);
+		check(tracker.Draw(gun.weapon, gun.ammo) == 0, "redrawing after the opening shot keeps the gun empty");
+	}
+	{
+		Tracker tracker;
+		auto    gun = rifle;
 		check(tracker.Spares(gun) == Pouch{ 30, 30, 30, 30 }, "ammo splits into full magazines");
 		gun.carried = 75;
 		check(tracker.Spares(gun) == Pouch{ 30, 15 }, "the last magazine takes what is left");

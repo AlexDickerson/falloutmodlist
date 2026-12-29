@@ -117,7 +117,7 @@ public:
 				count = std::max(count, pouch.size());
 			}
 			// A gun that was just drawn reads as empty until the game has filled it.
-			if (a_gun->loaded > 0 || settled == a_gun->weapon) {
+			if (fired || a_gun->loaded > 0 || settled == a_gun->weapon) {
 				settled = a_gun->weapon;
 				state.loaded[a_gun->weapon] = { a_gun->ammo, a_gun->loaded };
 			}
