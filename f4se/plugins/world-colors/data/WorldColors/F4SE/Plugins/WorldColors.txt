@@ -1,0 +1,32 @@
+# How much color stays, in percent | texture below Data\Textures | left, top, width, height if only a part is meant
+# See the README of world-colors.
+
+# Shipping containers. The palette has a band of 16 rows per color: white, yellow, orange, gray, blue, green, red.
+55 | setdressing\shippingcrates\shippingcrates01grad_d.dds | 0 32 32 16
+55 | setdressing\shippingcrates\shippingcrates01grad_d.dds | 0 48 32 16
+55 | setdressing\shippingcrates\shippingcrates01grad_d.dds | 0 64 32 16
+55 | setdressing\shippingcrates\shippingcrates01grad_d.dds | 0 80 32 16
+55 | setdressing\shippingcrates\shippingcrates01grad_d.dds | 0 96 32 16
+55 | setdressing\shippingcrates\shippingcrates01grad_d.dds | 0 112 32 16
+
+# HighTech high-rises: red, mint, green, orange, blue. White and the greys stay. A few other things use this palette too.
+55 | architecture\buildings\hightech\hittechmetalpanel_01lgrad.dds | 0 0 32 16
+55 | architecture\buildings\hightech\hittechmetalpanel_01lgrad.dds | 0 32 32 16
+55 | architecture\buildings\hightech\hittechmetalpanel_01lgrad.dds | 0 48 32 16
+55 | architecture\buildings\hightech\hittechmetalpanel_01lgrad.dds | 0 64 32 16
+55 | architecture\buildings\hightech\hittechmetalpanel_01lgrad.dds | 0 80 32 16
+55 | architecture\buildings\hightech\hittechstructure01_d.dds
+
+# The same high-rises from far away. The places are those of Boston Natural Surroundings; check them again if that mod or the
+# distant objects change. Two tiles each of blue, orange, green, mint and red, then the red framework.
+55 | terrain\commonwealth\objects\commonwealth.objects.dds | 3840 1792 256 256
+55 | terrain\commonwealth\objects\commonwealth.objects.dds | 1792 2048 256 256
+55 | terrain\commonwealth\objects\commonwealth.objects.dds | 0 2048 256 256
+55 | terrain\commonwealth\objects\commonwealth.objects.dds | 2048 2048 256 256
+55 | terrain\commonwealth\objects\commonwealth.objects.dds | 256 2048 256 256
+55 | terrain\commonwealth\objects\commonwealth.objects.dds | 2304 2048 256 256
+55 | terrain\commonwealth\objects\commonwealth.objects.dds | 512 2048 256 256
+55 | terrain\commonwealth\objects\commonwealth.objects.dds | 2560 2048 256 256
+55 | terrain\commonwealth\objects\commonwealth.objects.dds | 1024 2048 256 256
+55 | terrain\commonwealth\objects\commonwealth.objects.dds | 3072 2048 256 256
+55 | terrain\commonwealth\objects\commonwealth.objects.dds | 2496 3072 128 128
