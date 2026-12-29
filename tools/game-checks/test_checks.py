@@ -118,7 +118,7 @@ class FakeSlots:
             armor = self.worn + self.av["damageresist"]
             for _ in range(8):
                 self.time += 1
-                pellets, each = (8, 25) if self.shooter == "00000003" else (1, 65)
+                pellets, each = (8, 25) if self.shooter == "00000015" else (1, 65)  # Remington 870
                 self.hit("Player ref 00000014", self.shooter, pellets * max(each * 0.05, each - armor))
         elif verb == "disable": self.shooter = None
         return ""
