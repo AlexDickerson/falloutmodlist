@@ -1,5 +1,7 @@
-"""Smaller copies of the game's grass meshes. The game has no short dry grass, and grass records have no size."""
+"""Copies of the game's grass: smaller meshes, since grass records have no size, and the game's own dry color,
+since mod lists repaint the originals."""
 import struct
+import zlib
 
 import numpy as np
 
@@ -47,10 +49,68 @@ def shrink_shape(block, factor):
     return bytes(b)
 
 
-def shrink(data, factor):
+def renamed(strings, old, new):
+    """A NIF's string table with one string swapped. Layout: count, longest, the strings, then the groups."""
+    count = struct.unpack_from("<I", strings)[0]
+    p, out, found = 8, [], False
+    for _ in range(count):
+        size = struct.unpack_from("<I", strings, p)[0]
+        value = strings[p + 4:p + 4 + size]
+        p += 4 + size
+        if value.lower() == old.lower():
+            value, found = new, True
+        out.append(value)
+    if not found:
+        raise SystemExit("the grass mesh has no %s" % old.decode())
+    return (struct.pack("<II", count, max(map(len, out))) + b"".join(struct.pack("<I", len(v)) + v for v in out)
+            + strings[p:])
+
+
+def repoint(bgsm, old, new):
+    """A material with one texture path swapped. Paths are a length, then the text and a closing zero."""
+    was = struct.pack("<I", len(old) + 1) + old.encode() + b"\0"
+    at = bgsm.lower().find(was.lower())
+    if at < 0:
+        raise SystemExit("the grass material has no %s" % old)
+    return bgsm[:at] + struct.pack("<I", len(new) + 1) + new.encode() + b"\0" + bgsm[at + len(was):]
+
+
+def texture(archives, name):
+    """The DDS file of one texture, put back together from the game's texture archives."""
+    for archive in archives:
+        with open(archive, "rb") as f:
+            _, _, _, count, names_at = struct.unpack("<4sI4sIQ", f.read(24))
+            entries = []
+            for _ in range(count):
+                head = struct.unpack("<I4sIBBHHHBBH", f.read(24))
+                entries.append((head, [struct.unpack("<QIIHHI", f.read(24)) for _ in range(head[4])]))
+            f.seek(names_at)
+            for head, chunks in entries:
+                entry = f.read(struct.unpack("<H", f.read(2))[0]).decode("cp1252").lower().replace("/", "\\")
+                if entry != name.lower():
+                    continue
+                height, width, mips, form = head[6], head[7], head[8], head[9]
+                fourcc = {71: b"DXT1", 74: b"DXT3", 77: b"DXT5"}.get(form)
+                if not fourcc:
+                    raise SystemExit("%s has format %d, which is not handled" % (name, form))
+                body = b""
+                for at, packed, size, _, _, _ in chunks:
+                    f.seek(at)
+                    body += zlib.decompress(f.read(packed)) if packed else f.read(size)
+                top = max(1, (width + 3) // 4) * max(1, (height + 3) // 4) * (8 if form == 71 else 16)
+                return (b"DDS " + struct.pack("<7I44x", 124, 0xA1007, height, width, top, 0, mips)
+                        + struct.pack("<2I4s5I", 32, 4, fourcc, 0, 0, 0, 0, 0)
+                        + struct.pack("<5I", 0x401008, 0, 0, 0, 0) + body)
+    raise SystemExit("%s is in none of the texture archives" % name)
+
+
+def shrink(data, factor, material=None):
+    """The mesh at `factor` of its size; `material` = (old, new) also swaps the material it names."""
     head, blocks, strings, footer = lod.parse_bytes(data)
     types = block_types(head, len(blocks))
     if not any(t in SHAPES for t in types):
         raise SystemExit("no shape to shrink in the grass mesh: %s" % types)
+    if material:
+        strings = renamed(strings, material[0].encode(), material[1].encode())
     blocks = [shrink_shape(b, factor) if t in SHAPES else b for b, t in zip(blocks, types)]
     return head + struct.pack("<%dI" % len(blocks), *map(len, blocks)) + strings + b"".join(blocks) + footer
