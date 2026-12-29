@@ -1,6 +1,6 @@
-"""Write the site folder of a small flat plain: ground paint that grows grass, and scattered low plants.
+"""Write the site folder of a small plain: ground paint that grows grass, and scattered plants.
 
-    python -I plain.py <Fallout4.esm> <site folder> [--seed 1]
+    python -I plain.py <Fallout4.esm> <Fallout4 - Materials.ba2> <site folder> [--seed 1] [--hills 200] [--bare-only]
 
 Then build it with tools/sites/plugin.py. Nothing is placed by hand: the rules below and the seed decide
 everything. Grass is not placed at all. The game grows it from the ground texture.
@@ -10,7 +10,9 @@ import json
 import math
 import os
 import random
+import struct
 import sys
+import zlib
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sites"))
 import numpy as np  # noqa: E402
@@ -21,14 +23,16 @@ NEAR = 5            # cells each side of the middle one that have real ground
 FAR = 32            # cells each side of the middle that the distant terrain covers
 PLANTED = 3         # cells each side of the middle one that get plants
 
-DISTANT = [70, 63, 34]  # color of the ground past the loaded cells
-BASE = "LDriedGrass03"
+DISTANT = [70, 63, 34]  # color of the ground past the loaded cells (matched to the first, denser grass)
+BASE = "LBlastedForestDirt01"           # bare soil, shows wherever no patch covers it
 # (ground texture, patch size in units, share of the area it covers). Later ones lie on top.
 PATCHES = [
-    ("LDriedGrass01", 2200, .35),           # long dried grass
-    ("LDriedGrass02Weeds", 1400, .25),      # weeds
-    ("LBlastedForestDirt01", 900, .15),     # bare soil
+    ("LDirtGravel01Grass", 1600, .35),      # short grass, about 12 units
+    ("LDriedGrass01", 1100, .30),           # long dried grass, about 40
+    ("LRubbleRock01Grass", 700, .08),       # stony
 ]
+# Mod lists repaint these two green (Enhanced Vanilla Plants). Our plants use copies of the game's own materials.
+BROWN = ["Landscape\\Plants\\Bramble.BGSM", "Landscape\\Plants\\DeadShrub.BGSM"]
 # name, models, per cell, closest to another plant (units), scale range, plants per clump, clump radius (units)
 PLANTS = [
     ("shrubs", ["DeadShrub01", "DeadShrub02", "DeadShrub03", "DeadShrub05"], 5, 220, (.45, 1.1), 4, 550),
@@ -37,6 +41,15 @@ PLANTS = [
     ("tufts", ["DriedGrassCluster01", "DriedGrassCluster03", "DriedGrassCluster04", "DriedGrassCluster05",
                "DriedGrassCluster06"], 45, 50, (.6, 1.4), 9, 500),
     ("stones", ["RockS01", "RockBoulder01", "RockBoulder02"], 4, 90, (.2, .8), 5, 260),
+]
+# The same columns. These are left out with --bare-only, and reach every near cell so the horizon has them.
+TALL = [
+    ("dead trees", ["TreeBlasted01", "TreeBlasted02", "TreeBlasted03", "TreeBlasted05", "TreeBlastedM02",
+                    "TreeBlastedM03", "TreeBlastedM04"], 1.5, 300, (.6, 1.1), 5, 900),
+    ("stumps and logs", ["TreeBlastedForestBurntStump02", "TreeBlastedForestBurntStump03",
+                         "TreeBlastedForestBurntFallen01", "TreeBlastedForestBurntFallen03"], .5, 500, (.6, 1.0), 2, 700),
+    ("rubble", ["DebrisPileSmallWood01", "DebrisPileSmallWood03", "DebrisPileSmallBrick01",
+                "DebrisPileSmallConc02", "DebrisPile02"], 1, 250, (.6, 1.0), 4, 450),
 ]
 STRAYS = .25        # share of each kind that stands alone, away from any clump
 
@@ -57,18 +70,18 @@ def noise(x, y, size, seed):
     return total / weight
 
 
-def scatter(seed, forms):
-    """Refs of all plant rules inside the planted cells.
+def scatter(seed, forms, rules=PLANTS, reach=PLANTED, start=0):
+    """Refs of the given rules inside `reach` cells of the middle.
 
     Each kind grows in clumps: clump middles are drawn first, more of them where a broad noise is high, then
     plants spread around each middle, the bigger ones nearer to it.
     """
     rng = random.Random(seed)
-    low, high = -PLANTED * CELL, (PLANTED + 1) * CELL
-    cells = (2 * PLANTED + 1) ** 2
+    low, high = -reach * CELL, (reach + 1) * CELL
+    cells = (2 * reach + 1) ** 2
     grid, refs = {}, []             # grid: 512 unit buckets of (x, y, spacing)
-    for number, (_, models, per_cell, spacing, scale, members, radius) in enumerate(PLANTS):
-        wanted = per_cell * cells
+    for number, (_, models, per_cell, spacing, scale, members, radius) in enumerate(rules, start):
+        wanted = round(per_cell * cells)
 
         def middle():
             while True:
@@ -95,34 +108,88 @@ def scatter(seed, forms):
                 continue
             grid.setdefault((bx, by), []).append((x, y, spacing))
             size = scale[0] + (scale[1] - scale[0]) * (.7 * closeness + .3 * rng.random())
-            refs.append({"id": "g:%d" % len(refs), "base": forms[rng.choice(models)],
+            refs.append({"id": "g:%d.%d" % (number, placed), "base": forms[rng.choice(models)],
                          "pos": [round(x, 1), round(y, 1), 0.0], "rot": [0.0, 0.0, round(rng.uniform(0, 2 * math.pi), 3)],
                          "scale": round(size, 2), "source": "generated"})
             placed += 1
     return refs
 
 
+def vanilla(archive, names):
+    """{name: bytes} of files in one of the game's general archives."""
+    with open(archive, "rb") as f:
+        _, _, _, count, names_at = struct.unpack("<4sI4sIQ", f.read(24))
+        entries = [struct.unpack("<I4sIIQIII", f.read(36)) for _ in range(count)]
+        f.seek(names_at)
+        found, wanted = {}, {("materials\\" + n).lower(): n for n in names}
+        for entry in entries:
+            name = f.read(struct.unpack("<H", f.read(2))[0]).decode("cp1252").lower().replace("/", "\\")
+            if name in wanted:
+                here, (_, _, _, _, at, packed, size, _) = f.tell(), entry
+                f.seek(at)
+                data = f.read(packed or size)
+                found[wanted[name]] = zlib.decompress(data) if packed else data
+                f.seek(here)
+    missing = set(names) - set(found)
+    if missing:
+        raise SystemExit("not in %s: %s" % (archive, ", ".join(sorted(missing))))
+    return found
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("esm")
+    ap.add_argument("materials")
     ap.add_argument("site")
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--hills", type=float, default=200, help="how far the ground rises and falls, in units")
+    ap.add_argument("--bare-only", action="store_true", help="flat ground, grass and low plants only")
     a = ap.parse_args()
     os.makedirs(a.site, exist_ok=True)
     save = lambda name, value: json.dump(value, open(os.path.join(a.site, name), "w"), indent=1)
 
-    every = bases(Esm(a.esm))
-    by_name = {v["edid"]: "%08X" % form for form, v in every.items()}
-    used = {by_name[m] for rule in PLANTS for m in rule[1]}
-    refs = scatter(a.seed, by_name)
-    save("objects.json", {"bases": {k: every[int(k, 16)] for k in sorted(used)}, "refs": refs})
+    hills = 0 if a.bare_only else a.hills
+    rise = lambda x, y: (noise(x, y, 9000, a.seed + 50) - .5) * 2 * hills
 
     side, far = (2 * NEAR + 1) * 32 + 1, 2 * FAR * 8 + 1
-    origin = [-NEAR * CELL, -NEAR * CELL]
+    origin, far_origin = [-NEAR * CELL, -NEAR * CELL], [-FAR * CELL, -FAR * CELL]
+    heights = {}
+    for name, start, step, size in (("near", origin, STEP, side), ("far", far_origin, 512, far)):
+        xs, ys = np.meshgrid(start[0] + step * np.arange(size), start[1] + step * np.arange(size))
+        heights[name] = np.round(rise(xs, ys)).astype("<i2")
+        heights[name].tofile(os.path.join(a.site, "terrain_%s.bin" % name))
     save("terrain.json", {"near": {"origin": origin, "step": STEP, "cols": side, "rows": side},
-                          "far": {"origin": [-FAR * CELL, -FAR * CELL], "step": 512, "cols": far, "rows": far}})
-    np.zeros((side, side), "<i2").tofile(os.path.join(a.site, "terrain_near.bin"))
-    np.zeros((far, far), "<i2").tofile(os.path.join(a.site, "terrain_far.bin"))
+                          "far": {"origin": far_origin, "step": 512, "cols": far, "rows": far}})
+
+    def ground(x, y):
+        """Height of the near terrain mesh at a point."""
+        gx, gy = (x - origin[0]) / STEP, (y - origin[1]) / STEP
+        i, j = min(int(gx), side - 2), min(int(gy), side - 2)
+        fx, fy, h = gx - i, gy - j, heights["near"]
+        return float((h[j, i] * (1 - fx) + h[j, i + 1] * fx) * (1 - fy)
+                     + (h[j + 1, i] * (1 - fx) + h[j + 1, i + 1] * fx) * fy)
+
+    every = bases(Esm(a.esm))
+    by_name = {v["edid"]: "%08X" % form for form, v in every.items()}
+    rules = PLANTS if a.bare_only else PLANTS + TALL
+    used = {by_name[m] for rule in rules for m in rule[1]}
+    refs = scatter(a.seed, by_name)
+    if not a.bare_only:
+        refs += scatter(a.seed, by_name, TALL, NEAR, len(PLANTS))
+    brown = {by_name[m] for rule in PLANTS[:2] for m in rule[1]}
+    for r in refs:
+        r["pos"][2] = round(ground(*r["pos"][:2]) - 4, 1)      # a little sunk, so slopes leave no gap
+        if r["base"] in brown:
+            r["swap"] = "IronManPlainBrown"
+
+    copies = [[old, "IronManPlain\\" + old.split("\\")[-1]] for old in BROWN]
+    for old, data in vanilla(a.materials, BROWN).items():
+        path = os.path.join(a.site, "files", "Materials", "IronManPlain", old.split("\\")[-1])
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(data)
+    save("objects.json", {"bases": {k: every[int(k, 16)] for k in sorted(used)},
+                          "swaps": {"IronManPlainBrown": copies}, "refs": refs})
 
     xs, ys = np.meshgrid(origin[0] + STEP * np.arange(side), origin[1] + STEP * np.arange(side))
     alpha = []
@@ -138,7 +205,7 @@ def main():
                        "offset": [0, 0, 0], "center": middle, "radius": NEAR * CELL, "boundary": [],
                        "water": None, "doors": [], "arrival": {"pos": middle, "heading": 0.0},
                        "distant_color": DISTANT})
-    print(len(refs), "plants")
+    print(len(refs), "objects")
 
 
 if __name__ == "__main__":

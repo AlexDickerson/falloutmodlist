@@ -9,6 +9,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 import struct
 import sys
 
@@ -191,6 +192,12 @@ def main():
     ids = iter(range(0x800, 0xFFFFFF))
     new = lambda: OWN | next(ids)
     form_of = {r["id"]: new() for r in refs}
+    # Material swaps the site brings along: {name: [[material, replacement]]}, used by refs with "swap".
+    swaps, swap_of = b"", {}
+    for swap, pairs in objects.get("swaps", {}).items():
+        swap_of[swap] = new()
+        swaps += record(b"MSWP", swap_of[swap], field(b"EDID", zstring(swap)) + b"".join(
+            field(b"BNAM", zstring(old)) + field(b"SNAM", zstring(replacement)) for old, replacement in pairs))
 
     doors_in = {int(d["leadsTo"], 16): d["id"] for d in site["doors"] if d["id"] in form_of}
     interiors, door_data = [], {}
@@ -231,6 +238,8 @@ def main():
         if source:
             # The shelter's door opens with a quest's key; without the lock it just opens.
             parts += [(k, source[k]) for k in KEPT if k in source and not (k == b"XLOC" and r["id"] in door_data)]
+        if r.get("swap"):
+            parts.append((b"XMSP", struct.pack("<I", swap_of[r["swap"]])))
         if abs(r["scale"] - 1) > .001:
             parts.append((b"XSCL", struct.pack("<f", r["scale"])))
         parts.append((b"DATA", struct.pack("<6f", *r["pos"], *r["rot"])))
@@ -315,7 +324,7 @@ def main():
     top = b"".join(group(struct.pack("<i", b), 2, b"".join(
         group(struct.pack("<i", s), 3, b"".join(v)) for s, v in sorted(subs.items())))
         for b, subs in sorted(rooms.items()))
-    body = (group(b"CELL", 0, top) if top else b"") + worlds
+    body = (group(b"MSWP", 0, swaps) if swaps else b"") + (group(b"CELL", 0, top) if top else b"") + worlds
 
     data = field(b"HEDR", struct.pack("<fII", 1.0, count(body), next(ids))) + field(b"CNAM", zstring("AlexDickerson"))
     data += field(b"SNAM", zstring("Dev only. Rebuild with tools/sites."))
@@ -324,6 +333,8 @@ def main():
     plugin = os.path.join(a.out, name + ".esp")
     with open(plugin, "wb") as f:
         f.write(record(b"TES4", 0, data) + body)
+    if os.path.isdir(os.path.join(a.site, "files")):        # loose files the site brings along
+        shutil.copytree(os.path.join(a.site, "files"), a.out, dirs_exist_ok=True)
     lod.write(a.out, site["worldspace"], sw, ground, normals, a.template, site.get("distant_color", lod.GROUND))
     print(plugin, os.path.getsize(plugin), "bytes;", len(persistent), "persistent refs,",
           sum(map(len, in_cell.values())), "in cells,", small_far, "small far ones left out,",
