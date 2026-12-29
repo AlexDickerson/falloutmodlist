@@ -59,7 +59,7 @@ WORDS = {"mod_Custom_LightInDarkness": "And the light shineth in darkness and th
 
 # Quarantined guns (out of the game's sources, records stay) that somebody carries: person, {what goes: what they get instead}.
 CARRIED = {("tumba_gunner_collection.esp", 0xA59): {   # a Gunner boss with the D-38 Shell Launcher and its rocket shells
-    ("tumba_gunner_collection.esp", 0x948): ("tumba_gunner_collection.esp", 0x947), ("tumba_gunner_collection.esp", 0xA98): F(0x06738A)}}
+    ("tumba_gunner_collection.esp", 0x948): ("cwauto5.esp", 0xAC9), ("tumba_gunner_collection.esp", 0xA98): F(0x06738A)}}
 
 
 def aligned():
@@ -186,7 +186,8 @@ def main():
     say = lambda *x: log.append("\t".join(str(v) for v in x))
     label = lambda k: "%s:%06X" % k
 
-    textless, align = set(), aligned()
+    # a part of a mod that has left the list needs no change
+    textless, align = set(), {k: v for k, v in aligned().items() if k[0] in load.rank}
     for k, r in won.items():
         if r.sig != "OMOD":
             continue
