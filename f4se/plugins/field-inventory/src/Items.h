@@ -17,6 +17,12 @@ namespace Items
 	// The game's own weapon type keywords. Attachments can change them, a stock turning a pistol into a rifle for one.
 	bool HasType(const RE::TESObjectWEAP& a_weapon, const RE::TESObjectWEAP::InstanceData& a_data, RE::TESFormID a_keyword);
 
+	// The damage of the explosion a projectile ends in, 0 for one that doesn't explode.
+	float BlastOf(const RE::BGSProjectile* a_projectile);
+
+	// The same for what a weapon fires: a projectile of its own, or a part's, else its round's.
+	float Blast(const RE::TESObjectWEAP::InstanceData& a_data);
+
 	// For one list. It reads the settings once, when it is made.
 	class Writer
 	{

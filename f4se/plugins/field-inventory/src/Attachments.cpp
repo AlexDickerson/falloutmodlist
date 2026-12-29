@@ -2,6 +2,7 @@
 
 #include "AttachPoints.h"
 #include "AttachRules.h"
+#include "Items.h"
 #include "Json.h"
 
 #include <algorithm>
@@ -350,6 +351,26 @@ namespace Attachments
 			return out;
 		}
 
+		// The projectile the parts give the gun in place of its own or its round's, if any does.
+		const RE::BGSProjectile* PartProjectile(const std::vector<const Mod*>& a_parts)
+		{
+			const RE::BGSProjectile* out = nullptr;
+			int                      priority = -1;
+			for (const auto mod : a_parts) {
+				RE::BGSMod::Container::Data data{};
+				mod->Container::GetData(&data);
+				for (std::uint32_t i = 0; data.propertyMods && i < data.propertyModCount; ++i) {
+					const auto& change = data.propertyMods[i];
+					if (change.target == static_cast<std::uint32_t>(Property::kRangedOverrideProjectile) && change.type == RE::BGSMod::Property::TYPE::kForm &&
+						change.data.form && mod->priority >= priority) {
+						out = change.data.form->As<RE::BGSProjectile>();
+						priority = mod->priority;
+					}
+				}
+			}
+			return out;
+		}
+
 		std::string Changes(const RE::TESObjectWEAP& a_gun, const RE::TESObjectWEAP::InstanceData* a_instance, const std::vector<Installed>& a_parts, const Mod* a_old, const Mod& a_new)
 		{
 			const auto [before, after] = Swap(a_parts, a_old, a_new);
@@ -359,6 +380,14 @@ namespace Attachments
 				if (a_instance && Explains(now, number.read(*a_instance))) {
 					AppendChange(out, number.label, (Compute(a_gun, number, after) - now) * number.scale, number.unit);
 				}
+			}
+			// A part with a projectile of its own changes the explosion, such as a launcher that fires several.
+			const auto from = PartProjectile(before);
+			const auto to = PartProjectile(after);
+			if (a_instance && from != to) {
+				const auto base = a_gun.weaponData.rangedData ? a_gun.weaponData.rangedData->overrideProjectile : nullptr;
+				const auto otherwise = base ? base : a_instance->ammo ? a_instance->ammo->data.projectile : nullptr;
+				AppendChange(out, "Blast", Items::BlastOf(to ? to : otherwise) - Items::Blast(*a_instance), "");
 			}
 			return out;
 		}
