@@ -166,6 +166,11 @@ def build_all():
         b=min(v,key=lambda k:(-len(defuse[k]),-len(used[k]),0 if re.search('black',O[k]['full'],re.I) else 1 if not CX.search(O[k]['full']) else 2,O[k]['full']))
         for k in v:
             if k!=b: retire[k]='color'
+    # Whalegun depleted uranium rounds: ammo as a weapon mod (ALE-323). The gun's builds that name them are in
+    # WeaponBalance and IronManGunNames: see whalegun_du.py.
+    for i in range(0x6e0,0x6e4):
+        k=('t6m_whalegun.esp',i)
+        if k in O: retire[k]='ammo'
     for k,c in retire.items():
         for r,_ in C[k]: OUTR['COBJ'][r]=cobj(r)
         if not any(x[0]==k for x in LOG): LOG.append((k,c,'no longer offered' if C[k] else 'had no recipe'))
