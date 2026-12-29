@@ -38,7 +38,7 @@ CRATE_MODEL = [("MODL", z("Props\\ModsPartBox\\ModCrate.nif")), ("MODT", bytes.f
 # in no useful order, so the suits' slots are added to it in this order.
 SLOT_LIST = ("fallout4.esm", 0x05F814)      # do_ModMenuSlotKeywordList
 SLOT_ORDER = [f"{zone}{what}" for zone in LIMBS for what in ("", " Color")] + [
-    "Configuration", "Paint", "Decal", "Gorget Logo", "Chest Emblem", "Plating", "Mask", "Eye Mod", "Headlamp", "Symbol", "Headphones", "Patch", "Helmet", "Helmet Camo", "Beret", "Balaclava", "Balaclava Camo", "Headgear", "Goggles", "Nightvision", "Lamp", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
+    "Torso Plate", "Harness", "Left Arm Plate", "Right Arm Plate", "Left Leg Plate", "Right Leg Plate", "Left Bandolier", "Left Pouches", "Right Bandolier", "Right Pouches", "Visor", "Configuration", "Paint", "Decal", "Gorget Logo", "Chest Emblem", "Plating", "Mask", "Eye Mod", "Headlamp", "Symbol", "Headphones", "Patch", "Helmet", "Helmet Camo", "Beret", "Balaclava", "Balaclava Camo", "Headgear", "Goggles", "Nightvision", "Lamp", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
 
 ints = lambda *v: struct.pack(f"<{len(v)}I", *v)
 
@@ -154,6 +154,7 @@ class Plugin:
         """An attachment of another mod that fits one of these pieces."""
         g = self.g
         found = {m for m in g.by_edid[name.lower()] if g.rec[m][0] == "OMOD" and any(g.accepts(q.k, m) for q in pieces)}
+        found = found or {m for m in g.by_edid[name.lower()] if g.rec[m][0] == "OMOD"}      # such as a lamp for another piece
         assert len(found) == 1, f"{name}: {found}"
         return found.pop()
 
@@ -332,13 +333,13 @@ class Plugin:
         for what, choices in s.get("meshes", {}).items():
             at = point(what)
             for i, (shown, look) in enumerate(choices.items()):
-                source = self.part_of(look, base)
+                source = self.part_of(look, base) if look else None
                 shell, words_here, armored = None, [], 0
                 if what == s.get("head"):       # the helmet itself is a mesh: it has what the armor has
                     shell = base[0]
                     armored = shell.rating
                     words_here = [self.protection("Head", armored)] if armored else []
-                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, words_here, armored, model=self.model_of(source), extra=self.borrowed(source), gives=shell)
+                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, words_here, armored, model=self.model_of(source) if look else (), extra=self.borrowed(source) if look else (), gives=shell)
                 if i == 0:
                     mods.append(mod)
         for what, choices in coats.items():
@@ -370,6 +371,24 @@ class Plugin:
                 models.append((index, self.w.gear_addon(q)))
                 slots.add(q.slot)
                 self.option(f"{short}_{what}_{shown}", shown, at, target, [keyword])
+        for what, choices in s.get("pieces", {}).items():       # whole armors that the mod wears over the base one
+            at = point(what)
+            for i, (shown, armor) in enumerate(choices.items()):
+                q, here = None, []
+                if armor:
+                    q = self.piece(armor, [], used)
+                    keyword, index = self.part("Extras", n)
+                    n += 1
+                    here = [keyword]
+                    models += [(index, self.w.addon(a, [], g.slots(a))) for a in q.addons]
+                    slots |= q.slots
+                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, gives=q)
+                if i == 0:
+                    mods.append(mod)
+        # A helmet that no choice stands for is itself the item, with its own rating.
+        fixed = "head" in s and s["head"] not in styles and s["head"] not in s.get("meshes", {})
+        if fixed and base[0].rating:
+            words.append(self.protection("Head", int(base[0].rating)))
         if "head" in s:
             body = by_name[styles[s["head"]][0]] if s["head"] in styles else base[0]
         else:
@@ -380,7 +399,7 @@ class Plugin:
         colors = {round(q.color, 3): q.color for q in base if q.color is not None}
         assert len(colors) < 2
         fields = [("OBND", g.get(body.k, "OBND")[0])] + [("PTRN", p.key(outfits.u32(v))) for v in g.get(body.k, "PTRN")] + [("FULL", z(f"Modular {name}"))]      # the fixed outfits have the plain names
-        worn = [] if "head" in s or whole else base        # a helmet has nothing of its own: each choice gives what its piece has
+        worn = [] if ("head" in s and not fixed) or whole else base        # a helmet has nothing of its own: each choice gives what its piece has
         effects = [g.rec[q.k][3].key(outfits.u32(v)) for q in worn for v in g.get(q.k, "EITM")]
         fields += [("EITM", e) for e in effects[:1]]
         for a, b in (("MOD2", "2"), ("MOD4", "4")):
