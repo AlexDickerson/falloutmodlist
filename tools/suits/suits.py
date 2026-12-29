@@ -8,6 +8,8 @@ palette  the materials that a paint colors when it is only a position on the arm
 styles   attach point name: (armor piece, {name: (look, attach points that it brings)}). The first one is the default.
 coats    attach point name: {name: look}, or as in paints a material swap or None. For the whole suit; the first one is the default.
 extras   attach point name: {option: gear line of outfits.txt}. "None" is added and is the default.
+meshes   attach point name: {name: attachment of the armor's mod that adds a mesh or an effect}. The first one is the default.
+without  (zone, size) pairs that the mod has no piece for
 """
 WHITE = [("armor\\leather\\Torso.BGSM", "IronManSuits\\LeatherTorsoWhite.BGSM"),
          ("armor\\leather\\TorsoMetalPieces.BGSM", "IronManSuits\\LeatherMetalWhite.BGSM"),
@@ -30,6 +32,31 @@ METAL, COMBAT = "mod_armor_Metal_*_", "mod_armor_Combat_*_"
 
 def limbs(family):
     return {"Torso": f"{family}_Torso", "Left Arm": f"{family}_ArmLeft", "Right Arm": f"{family}_ArmRight", "Left Leg": f"{family}_LegLeft", "Right Leg": f"{family}_LegRight"}
+
+
+# The Riot armor's meshes use these materials. Its paints are positions on their color palette, except the Gunner and
+# Brotherhood ones, which have materials of their own. The mod's own swaps for those two name materials that no mesh uses.
+RIOT_MATERIALS = ["Helmet", "Helmet2", "Leg", "Arm", "ArmPlates", "Torso", "TorsoPlates", "TorsoSmallPlates", "TorsoSmallPlates2"]
+RIOT_PALETTE = [f"Aries\\Bulldozer\\{m}.bgsm" for m in RIOT_MATERIALS]
+
+
+def riot_set(folder):
+    """The same materials in one of the mod's other sets, where two of them have shorter names."""
+    return [(f"Aries\\Bulldozer\\{m}.bgsm", f"Aries\\Bulldozer\\{folder}\\{m.removeprefix('Torso') if 'Small' in m else m}.bgsm")
+            for m in RIOT_MATERIALS]
+
+
+def riot_paints(part):
+    colors = {"Standard": "0", "Reinforced": "1", "Shadowed": "1B", "Fiberglass": "2", "Polymer": "3"}
+    return named(part + "_Material_", colors) | {name: riot_set(name) for name in ("Brotherhood", "Gunner")}
+
+
+def emblems(part, names):
+    return {shown: f"RiotArmor_{part}_{end}" for shown, end in names.items()}
+
+
+def named(prefix, names):
+    return {shown: prefix + end for shown, end in names.items()}
 
 
 SUITS = {
@@ -90,6 +117,45 @@ SUITS = {
                              "Minutemen": "CROSSomod_outfitpatch_04_Minutemen", "Gunners": "CROSSomod_outfitpatch_05_Gunner", "Enclave": "CROSSomod_outfitpatch_06_Enclave",
                              "Railroad": "CROSSomod_outfitpatch_07_Railroad", "Outcasts": "CROSSomod_outfitpatch_outcast"}},
         extras={"Belt": {"Belt": "iex_belt", "Kellogg's Belt": "iex_kellogg", "Belt with Mask": "iex_maskbelt"}, "T-Shirt": {"T-Shirt": "iex_shirt"}}),
+    "Riot Armor": dict(
+        base=["Armor_Riot_Underarmor"],
+        limbs=limbs("Armor_Riot"),
+        sizes={"Light": "mod_armor_Riot_*_Size_A", "Medium": "mod_armor_Riot_*_Size_B", "Heavy": "mod_armor_Riot_*_Size_C"},
+        without=[("Torso", "Heavy")],
+        paints=riot_paints("mod_armor_Riot_*"),
+        palette=RIOT_PALETTE,
+        coats={"Gorget Logo": emblems("Gorget", {"Boston Police": "BPD", "No": "Null", "Gunners": "Gunners", "Brotherhood": "Brotherhood",
+                                                 "Minutemen": "Minutemen", "Railroad": "Railroad", "Elite Riot": "EliteRiot",
+                                                 "HalluciGen": "Hallucigen", "Bomb Disposal": "BombDisposal", "Diamond City": "DC", "Enclave": "Enclave"}),
+               "Chest Emblem": emblems("Chest", {"Boston Police": "BPD", "No": "Null", "Gunners": "Gunners", "Minutemen": "Minutemen",
+                                                 "HalluciGen": "Hallucigen", "Knight": "Knight", "Knight Sergeant": "KnightSergeant",
+                                                 "Knight Corporal": "KnightCorporal", "Knight Lieutenant": "KnightLieutenant",
+                                                 "Knight Captain": "KnightCaptain", "Knight Commander": "KnightCommander",
+                                                 "Paladin": "KnightPaladin", "Enclave": "Enclave", "Ranger": "Ranger",
+                                                 "Diamond City": "DC", "Sinner's": "Sinner"})},
+        extras={}),
+    # The shell is always on. The masks, eye mods and lamps are the mod's own meshes, which clip onto it.
+    "Riot Helmet": dict(
+        head="Plating", base=[], limbs={}, sizes={}, paints={}, extras={},
+        keywords=["ArmorBodyPartHead"],
+        styles={"Plating": ("Armor_Riot_Helmet", {shown: ("mod_armor_Riot_Helmet_" + end, []) for shown, end in
+                    {"No Armor Plating": "NoPlating", "Armor Plating": "Plating", "Tactical Mask": "NoPlatingTactical",
+                     "Tactical Mask with Armor Plating": "PlatingTactical"}.items()})},
+        meshes={"Mask": named("mod_armor_Riot_Helmet_",
+                    {"Visor": "Visor", "No Mask": "NoMask", "Riot Mask": "Mask", "Plated Riot Mask": "MaskHeavy", "Light Riot Mask": "MaskScout",
+                     "Elite Riot Mask": "MaskElite", "Elite Riot Mask Mk. II": "MaskEliteMk2", "Prototype Riot Mask": "MaskAdvanced"}),
+                "Eye Mod": named("mod_armor_Riot_Helmet_",
+                    {"No Eye Mod": "VisionNull", "Night Vision Goggles": "NightVisionExternal", "Night Vision Lenses": "NightVisionLens",
+                     "Infrared Targeter": "HunterVisionExternal", "Infrared Lenses": "HunterVisionLens",
+                     "Thermal Goggles": "ThermalVisionExternal", "Thermal Lenses": "ThermalVisionLens"}),
+                "Headlamp": named("Armor_Riot_Helmet_",
+                    {"Headlamp": "Headlamp", "No Headlamp": "NoHeadlamp", "Bright Headlamp": "HeadlampBright", "Tactical Red Headlamp": "HeadlampRed",
+                     "Orange Headlamp": "HeadlampOrange", "Green Headlamp": "HeadlampGreen", "Blue Headlamp": "HeadlampBlue",
+                     "Purple Headlamp": "HeadlampPurple"})},
+        coats={"Color": riot_paints("mod_armor_Riot_Helmet"),
+               "Symbol": emblems("Helmet", {"Boston Police": "BPD", "No": "Null", "You're Fucked": "Gunners", "Shark Jaws": "Gunners1",
+                                            "Kill Count": "Gunners2", "Minutemen": "Minutemen", "HalluciGen": "Hallucigen", "Diamond City": "DC"})},
+        palette=RIOT_PALETTE),
     # A helmet: no pieces of its own, only what is chosen. The mod's own headlamp, headset and canisters fit the slots that
     # a choice opens.
     "BoS Recon Helmet": dict(

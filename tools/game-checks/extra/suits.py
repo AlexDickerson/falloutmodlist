@@ -15,7 +15,8 @@ from session import OPEN, CantTell
 
 PLUGIN = "IronManSuits.esp"
 IDS = json.loads((Path(__file__).parents[2] / "suits" / "ids.json").read_text(encoding="utf-8"))
-LEATHER, RECON, METAL, COMBAT, IEX, HELMET = (f"{IDS['main ARMO'][n]:06X}" for n in ("LeatherArmor", "BoSReconArmor", "MetalArmor", "CombatArmor", "IEXExpeditionSuit", "BoSReconHelmet"))
+LEATHER, RECON, METAL, COMBAT, IEX, HELMET, RIOT, RIOT_HELMET = (f"{IDS['main ARMO'][n]:06X}" for n in (
+    "LeatherArmor", "BoSReconArmor", "MetalArmor", "CombatArmor", "IEXExpeditionSuit", "BoSReconHelmet", "RiotArmor", "RiotHelmet"))
 HEAVY_ARM, WHITE_LEGS = ["LeatherArmor_Left Arm_Heavy"], ["LeatherArmor_Left Leg_White", "LeatherArmor_Right Leg_White"]
 MEDIUM_LEG = ["LeatherArmor_Left Leg_Medium"]
 RADIO, NO_RADIO = ["BoSReconArmor_Radio_Radio"], ["BoSReconArmor_Radio_None"]
@@ -266,3 +267,34 @@ def helmet_head(game, kit):
         if found["head"] != {wanted}:
             raise Wrong(f"The armor on the head {name} was {found['head']}, and should be {wanted}.")
     return "Shots to the head met 10 with the helmet."
+
+
+RIOT_LIMBS = ("Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg")
+RIOT_GUNNER = [f"RiotArmor_{zone}_Gunner" for zone in RIOT_LIMBS] + ["RiotArmor_Gorget Logo_Gunners", "RiotArmor_Chest Emblem_Gunners"]
+RIOT_HEAVY = ["RiotArmor_Torso_Medium"] + [f"RiotArmor_{zone}_Heavy" for zone in RIOT_LIMBS[1:]]
+RIOT_HEAD = ["RiotHelmet_Color_Gunner", "RiotHelmet_Symbol_Kill Count", "RiotHelmet_Plating_Tactical Mask with Armor Plating"]
+RIOT_MASKED = ["RiotHelmet_Mask_Elite Riot Mask", "RiotHelmet_Eye Mod_Night Vision Goggles", "RiotHelmet_Headlamp_Tactical Red Headlamp"]
+
+
+@check("riot-looks", fault=no_parts, left="Whether they look right, on the pictures.")
+def riot_looks(game, kit):
+    series = [("riot-1-light", RIOT, [], (5, 5)), ("riot-2-heavy", RIOT, RIOT_HEAVY, (5, 5)), ("riot-3-gunner", RIOT, RIOT_GUNNER, (5, 5)),
+              ("riot-4-helmet", RIOT_HELMET, [], (1, 0)), ("riot-5-helmet-gunner", RIOT_HELMET, RIOT_HEAD, (1, 0)),
+              ("riot-6-helmet-mask-goggles-lamp", RIOT_HELMET, RIOT_MASKED, (1, 0))]
+    seen = {}
+    for name, armor, chosen, _ in series:
+        game.slots.renew(game.claim, 20)
+        empty_hands(game)
+        form = suit(game, armor, chosen)
+        old = len(game.log("SuitParts") or "")
+        with wearer(game, form, **(dict(distance=65, pitch=0) if armor == RIOT_HELMET else {})):
+            new = re.findall(rf"{form}: (\d+) of \d+ parts shown, (\d+) painted", (game.log("SuitParts") or "")[old:])
+            seen[name] = tuple(map(int, new[-1])) if new else (0, 0)
+            game.run("tm", "!wait 0.5")
+            try:
+                picture(game, name)
+            finally:
+                game.run("tm")
+    if wrong := {name: seen[name] for name, _, _, counts in series if seen[name] != counts}:
+        raise Wrong(f"Parts shown and painted were {wrong}.")
+    return "The Riot armor and helmet show as many parts as they should."

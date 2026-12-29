@@ -50,7 +50,7 @@ namespace Draw
 				for (const auto* from : STATES) {
 					for (const auto* to : STATES) {
 						const std::string name = std::string{ from } + "_" + to;
-						// The brackets need gear that shows names.
+						// The brackets need the prompts.
 						const bool brackets = std::string_view{ to } == "Activate" || std::string_view{ to } == "Command";
 						if (Value clip; Child(clips, name.c_str(), clip)) {
 							clip.SetMember("alpha", brackets ? (a_game || a_brackets ? 1.0 : 0.0) : alpha);

@@ -5,12 +5,12 @@
   "content": [
     {
       "type": "section",
-      "text": "Gear"
+      "text": "Implant"
     },
     {
       "type": "switcher",
-      "text": "HUD comes from what you wear",
-      "help": "On: with nothing on your head there is only the dot, and goggles, headsets and night vision add their parts. Off: everything always shows.",
+      "text": "HUD needs modules",
+      "help": "On: only the basic HUD and fitted modules show. Off: everything always shows.",
       "id": "bByGear:Gear",
       "valueOptions": {
         "sourceType": "ModSettingBool"

@@ -16,7 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_ROOT = r"E:\Games\Mods\Fallout 4\Fallout Iron Man"
-PROFILE = "profiles/Simple Ammo Switch"
+PROFILE = "profiles/New Features"
 XEDIT = "tools/xEdit.4.1.5f(1)/Edit Scripts"
 COMPILER_SETTINGS = "_archive-audit/trial.compiler_settings"
 

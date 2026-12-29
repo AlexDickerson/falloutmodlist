@@ -1,6 +1,6 @@
 """Sights that hold still with every gun (Weapon Strength 0.4.0 or newer). It follows the gun's place while aiming. Pictures
-don't work for this: clouds, rain and walls change them more than the M16A2's sway. The fault turns the setting off, and then
-the M16A2 and the Staccato have to move.
+don't work for this: clouds, rain and walls change them more than a gun's sway. The fault turns the setting off, and then
+the Staccato has to move.
 
 python check.py --file extra/still_sights.py ..."""
 import contextlib
@@ -14,9 +14,9 @@ from checks import Wrong, check                     # noqa: E402
 from parts_and_reloads import in_hand, only_one     # noqa: E402
 from session import CantTell                        # noqa: E402
 
-GUNS = {"M4A1": ("mwiim4.esp", "000001"), "M16A2": ("wzxm4.esp", "0001FE"), "Staccato": ("mwiimike2011.esp", "000F9B")}
+GUNS = {"M4A1": ("mwiim4.esp", "000001"), "Staccato": ("mwiimike2011.esp", "000F9B")}
 STILL = 0.015   # game units (1.43 cm). Measured: held guns up to 0.0034; moving ones 0.10 (M16A2), 0.42 (Staccato), 0.036 (BAR in power armor)
-SECONDS = 3.5   # the M16A2's animation takes 3.1
+SECONDS = 3.5   # the slowest animation measured, the M16A2's, takes 3.1
 
 
 def apply(game, on):

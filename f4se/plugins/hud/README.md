@@ -9,7 +9,7 @@ Our own look for the HUD, drawn inside the game's HUD menu. It replaces no inter
 | Messages | A list at the top left, one box for each message, such as a picked up item. A new one shows at once (the game itself drops a repeat that follows within seconds), and the oldest of eight makes room. It works whether or not the interface files are FallUI's |
 | Prompt and quick loot | Where the game has them. Names in white, buttons and the list frame in the HUD's color (red on what belongs to somebody). Legendary, favorite, search and better-than-equipped marks follow the name |
 | Crosshair | None while a weapon is out, a dot while it is put away. The brackets on something usable, hit markers and the sneak indicator are the game's. MCM has a switch for the game's own crosshair |
-| Gear | What is worn on the head decides what shows. With nothing, only the dot. The rules are words in item names in `FieldHUD-gear.ini`. Power armor shows everything. MCM can switch this off. Subtitles and tutorials always show |
+| Implant | The player starts with prompts, quick loot, health, AP, loaded rounds and messages. Modules (navigation: compass and quest markers; threat: enemy health; stealth; ammunition: ammo type and magazines) are kept in the save; only two run at once (`iSlots` in `FieldHUD.ini`). Nothing in the world gives them and no screen fits them yet; for tests, `FieldHUD-dev.ini` does (not shipped). Power armor shows everything. MCM can switch this off |
 
 [Magazines](../magazines) and [Select Fire](../select-fire) keep drawing their icons on the counter. Theirs follow the counter's text fields, which this plugin moves to make room.
 
