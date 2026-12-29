@@ -57,6 +57,8 @@ struct Settings
 	std::map<std::string, Effect, std::less<>> effects;  // by the same types as perLuck
 	std::vector<FormName>                      staggerImmune;
 
+	bool AppliesTo(bool a_player) const { return a_player || luckForNPCs; }
+
 	float  PerLuck(std::string_view a_type) const;
 	Effect EffectOf(std::string_view a_type) const;
 
