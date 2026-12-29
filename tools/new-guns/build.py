@@ -223,6 +223,40 @@ def keyword(key):
     return struct.pack("<B3xB3xH2x", 4, 2, 31) + pack(key) + struct.pack("<II", 1, 0)
 
 
+def with_includes(data, raws):
+    """OMOD DATA that brings these parts with it. raws are form IDs as the source plugin writes them."""
+    if not raws:
+        return data
+    count = struct.unpack_from("<I", data)[0]
+    slots = struct.unpack_from("<I", data, 20)[0]
+    items = struct.unpack_from("<I", data, 24 + 4 * slots)[0]
+    at = 24 + 4 * slots + 4 + 8 * items + 7 * count
+    new = b"".join(struct.pack("<IBBB", raw, 0, 0, 1) for raw in raws)
+    return struct.pack("<I", count + len(raws)) + data[4:at] + new + data[at:]
+
+
+# the round's own list: what a character with the gun is handed to fire
+ADDONS = (MUNITIONS, "munitions - advanced calibers.esp")
+AMMO_LISTS = {
+    (F4, 0x01F66A): (F4, 0x067383), (F4, 0x01F279): (F4, 0x067387), (F4, 0x01F278): (F4, 0x067385),
+    (F4, 0x01F673): (F4, 0x06738A), ("dlcnukaworld.esm", 0x037897): ("dlcnukaworld.esm", 0x037896),
+    (ADDONS[0], 0xFAF): (ADDONS[0], 0xF9B), (ADDONS[0], 0xFB1): (ADDONS[0], 0xFA0),
+    (ADDONS[0], 0x717): (ADDONS[0], 0x71E), (ADDONS[0], 0x7A2): (ADDONS[0], 0x7A9),
+    (ADDONS[0], 0x30): (ADDONS[0], 0x34), (ADDONS[0], 0x5): (ADDONS[0], 0x8),
+    (ADDONS[1], 0xAE): (ADDONS[1], 0xB1), (ADDONS[1], 0x19): (ADDONS[1], 0x1B),
+}
+
+
+def set_ammo_list(gun, ammo):
+    at = [i for i, (s, _) in enumerate(gun) if s == "LNAM"]
+    data = ("LNAM", pack(AMMO_LISTS[ammo]))
+    if at:
+        gun[at[0]] = data
+    else:
+        before = max(i for i, (s, _) in enumerate(gun) if s in ("DNAM", "FNAM", "CRDT", "INAM"))
+        gun.insert(before + 1, data)
+
+
 def set_float(prop, value):
     return struct.pack("<B3xB3xH2xfff", 1, 0, prop, value, 0.0, 0.0)
 
@@ -411,6 +445,7 @@ for tag, g in GUNS.items():
     struct.pack_into("<I", d, 63, g["value"])
     struct.pack_into("<H", d, 67, 0)  # damage comes from the ammo
     replace(gun, "DNAM", bytes(d))
+    set_ammo_list(gun, g["ammo"])
     assert not any(a == "DAMA" for a, _ in gun)
     slots = dict(gun)["APPR"]
     drop = {new_id(k) for k, e in editor.items() if e in g["drop_slots"]}
@@ -583,7 +618,10 @@ for m in more.MODS:
             set_capacity(entries, m["capacity"][key[1]])
         if key[1] in m.get("irons", ()):
             entries = [q for q in entries if prop_id(q) != ZOOM_FOV]
-        data = with_props(head, entries)
+        given = struct.unpack_from("<I", source["DATA"], 20)[0]
+        given = {slot_of(mod.p.key(struct.unpack_from("<I", source["DATA"], 24 + 4 * i)[0])) for i in range(given)}
+        brought = [len(mod.p.masters) << 24 | i for slot, i in m.get("include", {}).items() if slot in given]
+        data = with_includes(with_props(head, entries), brought)
         if key in receivers:
             count = struct.unpack_from("<I", data, 20)[0]
             slots = [data[24 + 4 * i:28 + 4 * i] for i in range(count)]
@@ -635,6 +673,7 @@ for m in more.MODS:
         struct.pack_into("<I", d, 63, g.get("value", 100))
         struct.pack_into("<H", d, 67, 0)
         replace(gun, "DNAM", bytes(d))
+        set_ammo_list(gun, g["ammo"])
         assert not any(a == "DAMA" for a, _ in gun)
         slots = dict(gun)["APPR"]
         empty = {new_id(k) for k, e in keyword_names.items() if k[0] == owner and e in m.get("only", {})
