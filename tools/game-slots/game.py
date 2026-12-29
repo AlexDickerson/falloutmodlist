@@ -38,7 +38,7 @@ DEFAULTS = {
     # gets no new claim ("there are 0 slots"). Those could stop everyone's tests.
     "copies": 4,                # a fifth copy runs, but then all of them drop to about 30 fps at times
     "profile": "AI Tests",      # Mod Organizer's profile for tests, never the one that is played
-    "played_profile": "Simple Ammo Switch",
+    "played_profile": "New Features",
     "python": "",               # pythonw.exe for the host; empty: the one next to the Python that runs this
     "usvfs": "",                # usvfs_x64.dll for copies with their own list; empty: Mod Organizer's
     "ui_mods": ["PrismaUI F4"], # what --no-ui leaves out: our panels stay off without it, and it slows the game down
