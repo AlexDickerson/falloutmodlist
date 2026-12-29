@@ -52,7 +52,7 @@ def main():
     src.add_argument("--mo2", help="the live MO2 folder; blocks installs while it is read")
     src.add_argument("--copy", help="a folder with copies of the mod plugins, plugins.txt and manifest.tsv")
     ap.add_argument("--data", required=True)
-    ap.add_argument("--profile", default="Simple Ammo Switch")
+    ap.add_argument("--profile", default="New Features")
     ap.add_argument("--out", default="gear.json")
     ap.add_argument("--pending", action="append", default=[],
                     help="a plugin waiting to be installed, used instead of the installed copy")

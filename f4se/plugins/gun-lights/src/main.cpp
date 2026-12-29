@@ -1,0 +1,546 @@
+#include "Rules.h"
+
+#include <GameThread.h>
+#include <Startup.h>
+
+// Gun mods already carry a real light: a node at the lens names an add-on node record (ADDN), and that names a spotlight
+// (LIGH) with the "off by default" flag. The game only switches those on for NPCs in the dark. This does the same for the
+// player's gun, with a key. A laser is a shape on the gun, so its key hides that. All addresses, and the layout of
+// BSValueNode, were checked in a disassembly of 1.10.163.
+//
+// In first person the game keeps the gun around the point (0, 0, 0) of the map instead of around the player: its own
+// function for the player's eyes (ID 206778) adds the player's place to that of the first person eye. A light made on
+// that gun shines from there. So the first person light gets a node of its own, which follows the gun at its real place.
+namespace
+{
+	constexpr const char* DEFAULTS_FILE{ ".\\Data\\MCM\\Config\\GunLights\\settings.ini" };
+	constexpr const char* SETTINGS_FILE{ ".\\Data\\MCM\\Settings\\GunLights.ini" };
+
+	struct Settings
+	{
+		std::int32_t  lightKey{ 0 };
+		std::int32_t  laserKey{ 0 };
+		float         brightness{ 0.0f };
+		std::uint32_t range{ 0 };
+		float         width{ 0.0f };
+		bool          shadows{ false };
+
+		static float ReadNumber(const char* a_section, const char* a_name, float a_default, float a_min, float a_max)
+		{
+			float value = a_default;
+			for (const auto file : { DEFAULTS_FILE, SETTINGS_FILE }) {
+				std::array<char, 32> text{};
+				REX::W32::GetPrivateProfileStringA(a_section, a_name, "", text.data(), static_cast<std::uint32_t>(text.size()), file);
+				const auto end = text.data() + std::strlen(text.data());
+				if (end == text.data()) {
+					continue;
+				}
+				float      number = 0.0f;
+				const auto result = std::from_chars(text.data(), end, number);
+				if (result.ec == std::errc{} && result.ptr == end && number >= a_min && number <= a_max) {
+					value = number;
+				} else {
+					REX::WARN("[{}] {} must be a number from {} to {}, so {} is used", a_section, a_name, a_min, a_max, value);
+				}
+			}
+			return value;
+		}
+
+		static Settings Read()
+		{
+			constexpr auto LAST_KEY = static_cast<float>(Rules::KEYS.size() - 1);
+			Settings       settings;
+			settings.lightKey = Rules::KeyCode(ReadNumber("Controls", "iLightKey", 6.0f, 0.0f, LAST_KEY));
+			settings.laserKey = Rules::KeyCode(ReadNumber("Controls", "iLaserKey", 10.0f, 0.0f, LAST_KEY));
+			settings.brightness = ReadNumber("Light", "fBrightness", 3.0f, 0.1f, 20.0f);
+			settings.range = static_cast<std::uint32_t>(ReadNumber("Light", "fRange", 2000.0f, 100.0f, 10000.0f));
+			settings.width = ReadNumber("Light", "fWidth", 70.0f, 10.0f, 150.0f);
+			settings.shadows = ReadNumber("Light", "bShadows", 0.0f, 0.0f, 1.0f) != 0.0f;
+			REX::INFO("keys {} and {}, brightness {}, range {}, width {}, shadows {}", settings.lightKey, settings.laserKey, settings.brightness,
+				settings.range, settings.width, settings.shadows);
+			return settings;
+		}
+	};
+
+	using Object = RE::NiPointer<RE::NiAVObject>;
+
+	template <class F>
+	void ForEachChild(RE::NiAVObject* a_object, const F& a_visit)
+	{
+		if (const auto node = a_object ? a_object->IsNode() : nullptr) {
+			for (std::uint16_t i = 0; i < node->children.end_index(); ++i) {
+				if (const auto child = node->children[i].get()) {
+					a_visit(*child);
+				}
+			}
+		}
+	}
+
+	std::string_view NameOf(const RE::NiAVObject& a_object)
+	{
+		const auto name = a_object.name.c_str();
+		return name ? name : "";
+	}
+
+	namespace Flashlight
+	{
+		// The lights that gun mods and helmet lamps use. Filled once, before any save loads.
+		std::vector<RE::TESObjectLIGH*> lights;
+		std::vector<std::uint32_t>      nodes;  // the numbers by which a model names them
+
+		using Flag = RE::OBJ_LIGH::Flag;
+
+		void Find(RE::TESDataHandler& a_data)
+		{
+			for (const auto node : a_data.GetFormArray<RE::BGSAddonNode>()) {
+				const auto light = node ? node->light : nullptr;
+				if (!light || !light->data.flags.all(Flag::kOffByDefault) || !light->data.flags.any(Flag::kNonShadowSpotlight, Flag::kShadowSpotlight)) {
+					continue;
+				}
+				nodes.push_back(node->index);
+				if (std::ranges::find(lights, light) == lights.end()) {
+					lights.push_back(light);
+				}
+			}
+			REX::INFO("{} add-on nodes with a flashlight, {} different lights", nodes.size(), lights.size());
+		}
+
+		std::uint32_t NumberOf(const RE::NiAVObject& a_lens)
+		{
+			return *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<const std::byte*>(&a_lens) + 0x144);
+		}
+
+		void Collect(RE::NiAVObject& a_object, std::vector<Object>& a_lenses)
+		{
+			const auto rtti = a_object.GetRTTI();
+			if (rtti && rtti->GetName() && std::string_view{ rtti->GetName() } == "BSValueNode" && std::ranges::find(nodes, NumberOf(a_object)) != nodes.end()) {
+				a_lenses.emplace_back(&a_object);
+			}
+			ForEachChild(&a_object, [&](RE::NiAVObject& a_child) { Collect(a_child, a_lenses); });
+		}
+
+		std::vector<Object> LensesOf(const std::vector<Object>& a_gun)
+		{
+			std::vector<Object> lenses;
+			for (const auto& part : a_gun) {
+				Collect(*part, lenses);
+			}
+			return lenses;
+		}
+
+		// What the game calls for an NPC in the dark. It goes through all children, and does nothing where a light is
+		// already as wanted.
+		void Switch(RE::NiAVObject& a_object, bool a_on, bool a_neverShadow)
+		{
+			using func_t = void(RE::NiNode*, bool, bool);
+			static const REL::Relocation<func_t*> func{ REL::ID(1427484) };
+			if (const auto node = a_object.IsNode()) {
+				func(node, a_on, a_neverShadow);
+			}
+		}
+
+		// Every mod has its own idea of bright. The game copies the record's numbers when it makes the light, so they are
+		// only changed for that moment: NPCs and helmet lamps keep theirs.
+		template <class F>
+		void WithSettings(const Settings& a_settings, const F& a_make)
+		{
+			struct Own
+			{
+				RE::OBJ_LIGH data;
+				float        fade;
+			};
+			std::vector<Own> own;
+			own.reserve(lights.size());
+			for (const auto light : lights) {
+				own.push_back({ light->data, light->fade });
+				light->fade = a_settings.brightness;
+				light->data.radius = a_settings.range;
+				light->data.fov = a_settings.width;
+				light->data.flags.reset(Flag::kNonShadowSpotlight, Flag::kShadowSpotlight);
+				light->data.flags.set(a_settings.shadows ? Flag::kShadowSpotlight : Flag::kNonShadowSpotlight);
+			}
+			a_make();
+			for (std::size_t i = 0; i < lights.size(); ++i) {
+				lights[i]->data = own[i].data;
+				lights[i]->fade = own[i].fade;
+			}
+		}
+
+		// The light of a gun in first person. Its node has no parent, so nothing else ever touches it, and the game
+		// attaches a light to such a node at once instead of in a later task.
+		class Own
+		{
+		public:
+			Own(const Object& a_lens, const RE::NiPoint3& a_player, bool a_neverShadow) :
+				lens(a_lens), place(new RE::NiNode())
+			{
+				using find_t = RE::BGSAddonNode*(RE::TESDataHandler*, std::uint32_t);
+				using make_t = RE::NiAVObject*(RE::TESObjectLIGH*, RE::TESObjectREFR*, RE::NiNode*, bool, bool, bool, void*, float, bool);
+				static const REL::Relocation<find_t*> find{ REL::ID(177954) };
+				static const REL::Relocation<make_t*> make{ REL::ID(30546) };
+
+				Follow(a_player);
+				const auto node = find(RE::TESDataHandler::GetSingleton(), NumberOf(*lens));
+				if (node && node->light) {
+					// The same as the game's own call for a gun.
+					light.reset(make(node->light, nullptr, place.get(), true, true, false, nullptr, 0.0f, a_neverShadow));
+					Follow(a_player);
+				}
+				Glow(*lens);
+			}
+
+			void Follow(const RE::NiPoint3& a_player)
+			{
+				place->local.rotate = lens->world.rotate;
+				place->local.translate = lens->world.translate + a_player;
+				RE::NiUpdateData update;
+				place->Update(update);
+			}
+
+			void Remove()
+			{
+				using remove_t = void(RE::NiNode*, RE::NiAVObject*);
+				static const REL::Relocation<remove_t*>    remove{ REL::ID(1158402) };
+				static const REL::Relocation<RE::NiNode**> world{ REL::ID(1327069) };
+				if (light && *world) {
+					remove(*world, light.get());
+				}
+				light.reset();
+				lens->SetAppCulled(true);
+			}
+
+			Object                   lens;
+			RE::NiPointer<RE::NiNode> place;
+			Object                   light;
+
+		private:
+			// The shine in the lens is hidden while the light is off.
+			static void Glow(RE::NiAVObject& a_object)
+			{
+				a_object.SetAppCulled(false);
+				ForEachChild(&a_object, [](RE::NiAVObject& a_child) { Glow(a_child); });
+			}
+		};
+	}
+
+	namespace Laser
+	{
+		void Collect(RE::NiAVObject& a_object, std::vector<Object>& a_beams)
+		{
+			bool cylinder = false;
+			ForEachChild(&a_object, [&](RE::NiAVObject& a_child) { cylinder = cylinder || Rules::IsCylinderBeam(NameOf(a_child)); });
+			ForEachChild(&a_object, [&](RE::NiAVObject& a_child) {
+				const auto name = NameOf(a_child);
+				if (Rules::IsBeam(name) || Rules::IsCylinderBeam(name) || (cylinder && Rules::IsCylinderDot(name))) {
+					a_beams.emplace_back(&a_child);
+				} else {
+					Collect(a_child, a_beams);
+				}
+			});
+		}
+	}
+
+	// Everything on the bone that holds the gun, in first or in third person.
+	std::vector<Object> GunIn(RE::NiAVObject* a_body)
+	{
+		static const RE::BSFixedString BONE{ "Weapon" };
+
+		std::vector<Object> gun;
+		if (const auto bone = a_body ? a_body->GetObjectByName(BONE) : nullptr) {
+			ForEachChild(bone, [&](RE::NiAVObject& a_child) { gun.emplace_back(&a_child); });
+		}
+		return gun;
+	}
+
+	bool InFirstPerson()
+	{
+		const auto camera = RE::PlayerCamera::GetSingleton();
+		return camera && (camera->QCameraEquals(RE::CameraState::kFirstPerson) || camera->QCameraEquals(RE::CameraState::kIronSights));
+	}
+
+	class Gun
+	{
+	public:
+		void Load()
+		{
+			const std::scoped_lock lock{ mutex };
+			settings = Settings::Read();
+			lightKey = settings.lightKey;
+			laserKey = settings.laserKey;
+			renew = true;
+		}
+
+		// The light belongs to the place it was made in, so it is made again after a loading screen.
+		void Renew()
+		{
+			const std::scoped_lock lock{ mutex };
+			renew = true;
+		}
+
+		// Another save is about to load, and its guns are new.
+		void Forget()
+		{
+			const std::scoped_lock lock{ mutex };
+			lit.clear();
+			RemoveOwn({});
+			hidden.clear();
+			renew = true;
+		}
+
+		void PressLight(RE::PlayerCharacter& a_player)
+		{
+			const std::scoped_lock lock{ mutex };
+			const auto             gun = GunIn(Body(a_player, InFirstPerson()));
+			if (Flashlight::LensesOf(gun).empty()) {
+				RE::SendHUDMessage::ShowHUDMessage("This gun has no flashlight", nullptr, false, false);
+				return;
+			}
+			lightOn = !lightOn;
+			changed = true;
+			REX::INFO("flashlight {}", lightOn ? "on" : "off");
+		}
+
+		void PressLaser(RE::PlayerCharacter& a_player)
+		{
+			const std::scoped_lock lock{ mutex };
+			if (Beams(a_player).empty()) {
+				RE::SendHUDMessage::ShowHUDMessage("This gun has no laser", nullptr, false, false);
+				return;
+			}
+			laserOn = !laserOn;
+			changed = true;
+			REX::INFO("laser {}", laserOn ? "on" : "off");
+		}
+
+		void Update(RE::PlayerCharacter& a_player, float a_seconds)
+		{
+			const std::scoped_lock lock{ mutex };
+			const bool             first = InFirstPerson();
+			const bool             drawn = a_player.GetWeaponMagicDrawn() && !a_player.IsDead(false);
+			const bool             moved = std::exchange(wasFirst, first) != first;
+			const bool             put = std::exchange(wasDrawn, drawn) != drawn;
+			for (auto& light : own) {
+				light.Follow(a_player.data.location);
+			}
+			if (!recheck.Due(a_seconds, changed || renew || moved || put)) {
+				return;
+			}
+			changed = false;
+			const auto lamp = lightOn && drawn ? GunIn(Body(a_player, first)) : std::vector<Object>{};
+			UpdateLight(first ? std::vector<Object>{} : lamp);
+			UpdateOwn(first ? Flashlight::LensesOf(lamp) : std::vector<Object>{}, a_player.data.location);
+			renew = false;
+			UpdateLaser(a_player);
+		}
+
+		std::atomic<std::int32_t> lightKey{ 0 };
+		std::atomic<std::int32_t> laserKey{ 0 };
+
+	private:
+		static RE::NiAVObject* Body(const RE::PlayerCharacter& a_player, bool a_first)
+		{
+			return a_first ? a_player.firstPerson3D.get() : a_player.Get3D(false);
+		}
+
+		static std::vector<Object> Beams(const RE::PlayerCharacter& a_player)
+		{
+			std::vector<Object> beams;
+			for (const bool first : { true, false }) {
+				for (const auto& part : GunIn(Body(a_player, first))) {
+					Laser::Collect(*part, beams);
+				}
+			}
+			return beams;
+		}
+
+		// "lit" keeps the parts of a gun that was put away or swapped just long enough to switch their light off.
+		void UpdateLight(std::vector<Object> a_gun)
+		{
+			for (const auto& part : lit) {
+				if (renew || std::ranges::find(a_gun, part) == a_gun.end()) {
+					Flashlight::Switch(*part, false, true);
+				}
+			}
+			lit = std::move(a_gun);
+			if (!lit.empty()) {
+				Flashlight::WithSettings(settings, [&] {
+					for (const auto& part : lit) {
+						Flashlight::Switch(*part, true, !settings.shadows);
+					}
+				});
+			}
+		}
+
+		void RemoveOwn(const std::vector<Object>& a_keep)
+		{
+			std::erase_if(own, [&](Flashlight::Own& a_light) {
+				if (std::ranges::find(a_keep, a_light.lens) != a_keep.end()) {
+					return false;
+				}
+				a_light.Remove();
+				return true;
+			});
+		}
+
+		void UpdateOwn(std::vector<Object> a_lenses, const RE::NiPoint3& a_player)
+		{
+			RemoveOwn(renew ? std::vector<Object>{} : a_lenses);
+			std::erase_if(a_lenses, [&](const Object& a_lens) { return std::ranges::find(own, a_lens, &Flashlight::Own::lens) != own.end(); });
+			if (!a_lenses.empty()) {
+				Flashlight::WithSettings(settings, [&] {
+					for (const auto& lens : a_lenses) {
+						own.emplace_back(lens, a_player, !settings.shadows);
+					}
+				});
+			}
+		}
+
+		// Only shows again what it hid: a mod may keep a beam hidden for its own reasons.
+		void UpdateLaser(const RE::PlayerCharacter& a_player)
+		{
+			if (laserOn) {
+				for (const auto& beam : hidden) {
+					beam->SetAppCulled(false);
+				}
+				hidden.clear();
+				return;
+			}
+			std::vector<Object> now;
+			for (auto& beam : Beams(a_player)) {
+				const bool ours = std::ranges::find(hidden, beam) != hidden.end();
+				if (ours || !beam->GetAppCulled()) {
+					beam->SetAppCulled(true);
+					now.push_back(std::move(beam));
+				}
+			}
+			hidden = std::move(now);
+		}
+
+		std::mutex                   mutex;
+		Settings                     settings;
+		Rules::Recheck               recheck;
+		std::vector<Object>          lit;  // third person
+		std::vector<Flashlight::Own> own;  // first person
+		std::vector<Object>          hidden;
+		bool                         lightOn{ false };
+		bool                         laserOn{ true };
+		bool                         changed{ false };
+		bool                         renew{ false };
+		bool                         wasFirst{ false };
+		bool                         wasDrawn{ false };
+	};
+	Gun gun;
+
+	void Press(bool a_light)
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		const auto ui = RE::UI::GetSingleton();
+		if (!player || !ui || ui->GameIsPaused() || !player->GetWeaponMagicDrawn()) {
+			return;
+		}
+		if (a_light) {
+			gun.PressLight(*player);
+		} else {
+			gun.PressLaser(*player);
+		}
+	}
+
+	class KeyHandler : public RE::BSInputEventUser
+	{
+		// Only listens. Answering false leaves the key to everything else that uses it.
+		bool ShouldHandleEvent(const RE::InputEvent* a_event) override
+		{
+			const auto button = a_event ? a_event->As<RE::ButtonEvent>() : nullptr;
+			if (button && button->device == RE::INPUT_DEVICE::kKeyboard && button->idCode != 0 && button->QJustPressed()) {
+				if (button->idCode == gun.lightKey) {
+					GameThread::AddTask("flashlight key", [] { Press(true); });
+				}
+				if (button->idCode == gun.laserKey) {
+					GameThread::AddTask("laser key", [] { Press(false); });
+				}
+			}
+			return false;
+		}
+	};
+
+	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+	{
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+		{
+			if (!a_event.opening) {
+				if (a_event.menuName == std::string_view{ "PauseMenu" }) {
+					gun.Load();  // MCM opens from there and saves each change right away
+				} else if (a_event.menuName == std::string_view{ "LoadingMenu" }) {
+					gun.Renew();
+				}
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+	};
+
+	// Each frame that the game isn't paused.
+	struct PlayerUpdate
+	{
+		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
+		{
+			original(a_player, a_delta);
+			gun.Update(*a_player, a_delta);
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
+	void Start()
+	{
+		static KeyHandler keys;
+		static MenuSink   menus;
+
+		const auto data = RE::TESDataHandler::GetSingleton();
+		const auto controls = RE::MenuControls::GetSingleton();
+		const auto ui = RE::UI::GetSingleton();
+		if (!data || !controls || !ui) {
+			REX::ERROR("the game isn't ready, so the keys do nothing");
+			return;
+		}
+		Flashlight::Find(*data);
+		gun.Load();
+		controls->RegisterHandler(&keys);
+		ui->RegisterSink(&menus);
+		REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
+		PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
+	}
+
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		switch (a_message->type) {
+		case F4SE::MessagingInterface::kGameDataReady:
+			if (static bool started = false; a_message->data && !std::exchange(started, true)) {
+				Start();
+			}
+			break;
+		case F4SE::MessagingInterface::kPreLoadGame:
+			gun.Forget();
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+// F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
+F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
+{
+	a_info->infoVersion = F4SE::PluginInfo::kVersion;
+	a_info->name = "GunLights";
+	a_info->version = 1;
+	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
+}
+
+F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
+{
+	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
+		return false;
+	}
+	Startup::Init(a_f4se, {});
+	return F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+}

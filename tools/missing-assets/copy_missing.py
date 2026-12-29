@@ -12,7 +12,7 @@ import files
 ap = argparse.ArgumentParser()
 ap.add_argument("--mo2", required=True)
 ap.add_argument("--data", required=True)
-ap.add_argument("--profile", default="Simple Ammo Switch")
+ap.add_argument("--profile", default="New Features")
 ap.add_argument("--out", required=True)
 ap.add_argument("--list", default="copies.tsv", help="list to copy from, in this folder")
 a = ap.parse_args()

@@ -1,3 +1,4 @@
+#include "Companion.h"
 #include "Counter.h"
 #include "Crosshair.h"
 #include "Implant.h"
@@ -10,6 +11,8 @@
 #include <Startup.h>
 
 #include <atomic>
+#include <cstdio>
+#include <format>
 #include <filesystem>
 #include <mutex>
 #include <string>
@@ -23,6 +26,7 @@ namespace
 		bool vitals{ true };
 		bool messages{ true };
 		bool prompts{ true };
+		bool companions{ true };
 	} settings;  // read once, before the HUD exists
 
 	const RE::BGSEquipIndex& GunIndex()
@@ -34,6 +38,12 @@ namespace
 	std::mutex  ammoLock;
 	std::string ammoName;  // of the loaded ammo, empty without a gun
 
+	std::mutex                  followersLock;
+	std::vector<Draw::Follower> followers;
+	std::uint32_t               stimpaks{ 0 };      // the player's
+	std::atomic<bool>           inFight{ false };
+	std::atomic<bool>           showFollowers{ true };  // MCM's switch
+
 	std::atomic<float> healthShare{ 1.0f };  // of the most the player can have now
 	std::atomic<bool>  weaponOut{ false };
 	std::atomic<bool>  gameCrosshair{ false };  // MCM's switch
@@ -44,6 +54,15 @@ namespace
 	Implant::State             implant;         // kept in the save
 	constexpr int              SLOTS{ 2 };      // FieldHUD.ini can change it
 	int                        slots{ SLOTS };  // read once, before the HUD exists
+
+	std::atomic<bool> swapAnywhere{ false };  // MCM's switch
+
+	// Swapping is for the base: without a main base chosen yet, any settlement counts. Never in a fight.
+	bool CanSwap()
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		return player && !player->IsInCombat() && (swapAnywhere || RE::Workshop::FindNearestValidWorkshop(*player));
+	}
 
 	std::string AmmoName()
 	{
@@ -103,6 +122,40 @@ namespace
 		}
 	}
 
+	double Share(RE::Actor& a_actor, const RE::ActorValueInfo& a_value)
+	{
+		const float most = a_actor.GetPermanentActorValue(a_value) + a_actor.GetModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, a_value);
+		return most > 0.0f ? std::clamp(a_actor.GetActorValue(a_value) / most, 0.0f, 1.0f) : 1.0;
+	}
+
+	void ReadFollowers(RE::PlayerCharacter& a_player)
+	{
+		std::vector<Draw::Follower> found;
+		const auto                  values = RE::ActorValue::GetSingleton();
+		const auto                  lists = RE::ProcessLists::GetSingleton();
+		if (values && values->health && values->actionPoints && lists) {
+			const auto robot = RE::TESForm::GetFormByID<RE::BGSKeyword>(0x0002CB73);  // ActorTypeRobot
+			for (const auto& handle : lists->highActorHandles) {
+				const auto actor = handle.get();
+				// The flag Papyrus IsPlayerTeammate reads.
+				if (!actor || (actor->niFlags.flags & (1u << 26)) == 0 || actor->IsDead(false)) {
+					continue;
+				}
+				const auto name = actor->GetDisplayFullName();
+				found.push_back({ name ? name : "", Share(*actor, *values->health), Share(*actor, *values->actionPoints),
+					robot && actor->HasKeyword(robot) });
+				if (found.size() == Draw::Companions::MOST) {
+					break;
+				}
+			}
+		}
+		const auto             stimpak = RE::TESForm::GetFormByID<RE::AlchemyItem>(0x00023736);
+		const auto             carried = stimpak && !found.empty() ? a_player.GetInventoryObjectCount(stimpak) : 0;
+		const std::scoped_lock lock{ followersLock };
+		followers = std::move(found);
+		stimpaks = carried;
+	}
+
 	// Runs each frame the game isn't paused, as part of the player's own update, so the player is read at a fixed
 	// moment. This isn't the HUD's thread, so it only leaves the values for the HUD to pick up. The thread check in the log says
 	// "elsewhere" for it, because the game updates the player on a worker thread.
@@ -128,6 +181,8 @@ namespace
 			age = 0.0f;
 			inPowerArmor = RE::PowerArmor::ActorInPowerArmor(*a_player);
 			ReadTestModules();
+			inFight = a_player->IsInCombat();
+			ReadFollowers(*a_player);
 			const auto             ammo = a_player->GetCurrentAmmo(GunIndex());
 			const auto             name = ammo ? Text::AmmoName(RE::TESFullName::GetFullName(*ammo)) : std::string{};
 			const std::scoped_lock lock{ ammoLock };
@@ -155,12 +210,15 @@ namespace
 			static bool          showsCounter{ false };
 			static bool          showsVitals{ false };
 			static bool          showsMessages{ false };
+			static Draw::Companions companions;
+			static bool             showsCompanions{ false };
 
 			if (movie != a_menu->uiMovie.get()) {
 				movie = a_menu->uiMovie.get();
 				showsCounter = settings.counter;
 				showsVitals = settings.vitals;
 				showsMessages = settings.messages;
+				showsCompanions = settings.companions;
 				showsPrompts = settings.prompts;
 				showsCrosshair = true;
 			}
@@ -172,6 +230,10 @@ namespace
 			}
 			if (showsVitals) {
 				showsVitals = vitals.Update(*a_menu, a_seconds, healthShare, has & Implant::kVitals);
+			}
+			if (showsCompanions) {
+				const std::scoped_lock lock{ followersLock };
+				showsCompanions = companions.Update(*a_menu, a_seconds, followers, stimpaks, inFight, showFollowers && (has & Implant::kVitals));
 			}
 			if (showsMessages) {
 				showsMessages = messages.Update(*a_menu, a_seconds, has & Implant::kMessages);
@@ -201,6 +263,8 @@ namespace
 		};
 		gameCrosshair = read("Crosshair", "bGameCrosshair", 0);
 		needsModules = read("Gear", "bByGear", 1);  // the name from before modules, so that a choice made then stays
+		swapAnywhere = read("Implant", "bSwapAnywhere", 0);
+		showFollowers = read("Companion", "bShow", 1);
 	}
 
 	// MCM opens from the pause menu and saves each change right away.
@@ -233,6 +297,41 @@ namespace
 	}
 }
 
+// For the inventory panel, see ImplantAPI.h.
+extern "C" __declspec(dllexport) void Implant_State(void (*a_receive)(void*, const char*), void* a_context)
+{
+	std::string modules;
+	{
+		const std::scoped_lock lock{ implantLock };
+		for (std::size_t i = 0; i < Implant::LIST.size(); ++i) {
+			const auto& module = Implant::LIST[i];
+			if (implant.found & module.gives) {
+				modules += std::format("{}{{\"id\":{},\"name\":\"{}\",\"what\":\"{}\",\"fitted\":{}}}", modules.empty() ? "" : ",",
+					i + 1, module.title, module.what, (implant.fitted & module.gives) != 0);
+			}
+		}
+	}
+	const auto json = std::format("{{\"on\":{},\"slots\":{},\"swap\":{},\"modules\":[{}]}}", needsModules.load(), slots, CanSwap(), modules);
+	a_receive(a_context, json.c_str());
+}
+
+extern "C" __declspec(dllexport) bool Implant_Command(const char* a_name, const char* a_text)
+{
+	int out = 0, in = 0;
+	if (!a_name || !a_text || std::string_view{ a_name } != "swap" || std::sscanf(a_text, "%d %d", &out, &in) != 2) {
+		return false;
+	}
+	if (CanSwap()) {
+		const std::scoped_lock lock{ implantLock };
+		auto next = implant;
+		if (Implant::Swap(next, out, in, slots)) {
+			SetImplant(next);
+			REX::INFO("modules swapped: fitted {}", next.fitted);
+		}
+	}
+	return true;
+}
+
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
 F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
@@ -253,6 +352,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	settings.vitals = ReadSwitch("Vitals", "bEnabled");
 	settings.messages = ReadSwitch("Messages", "bEnabled");
 	settings.prompts = ReadSwitch("Prompts", "bEnabled");
+	settings.companions = ReadSwitch("Companion", "bEnabled");
 	slots = static_cast<int>(REX::W32::GetPrivateProfileIntA("Implant", "iSlots", SLOTS, ".\\Data\\F4SE\\Plugins\\FieldHUD.ini"));
 	ReadMenuSettings();
 	const auto save = F4SE::GetSerializationInterface();
