@@ -10,6 +10,8 @@
 #include <Startup.h>
 
 #include <atomic>
+#include <cstdio>
+#include <format>
 #include <filesystem>
 #include <mutex>
 #include <string>
@@ -44,6 +46,15 @@ namespace
 	Implant::State             implant;         // kept in the save
 	constexpr int              SLOTS{ 2 };      // FieldHUD.ini can change it
 	int                        slots{ SLOTS };  // read once, before the HUD exists
+
+	std::atomic<bool> swapAnywhere{ false };  // MCM's switch
+
+	// Swapping is for the base: without a main base chosen yet, any settlement counts. Never in a fight.
+	bool CanSwap()
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		return player && !player->IsInCombat() && (swapAnywhere || RE::Workshop::FindNearestValidWorkshop(*player));
+	}
 
 	std::string AmmoName()
 	{
@@ -201,6 +212,7 @@ namespace
 		};
 		gameCrosshair = read("Crosshair", "bGameCrosshair", 0);
 		needsModules = read("Gear", "bByGear", 1);  // the name from before modules, so that a choice made then stays
+		swapAnywhere = read("Implant", "bSwapAnywhere", 0);
 	}
 
 	// MCM opens from the pause menu and saves each change right away.
@@ -231,6 +243,41 @@ namespace
 			}
 		}
 	}
+}
+
+// For the inventory panel, see ImplantAPI.h.
+extern "C" __declspec(dllexport) void Implant_State(void (*a_receive)(void*, const char*), void* a_context)
+{
+	std::string modules;
+	{
+		const std::scoped_lock lock{ implantLock };
+		for (std::size_t i = 0; i < Implant::LIST.size(); ++i) {
+			const auto& module = Implant::LIST[i];
+			if (implant.found & module.gives) {
+				modules += std::format("{}{{\"id\":{},\"name\":\"{}\",\"what\":\"{}\",\"fitted\":{}}}", modules.empty() ? "" : ",",
+					i + 1, module.title, module.what, (implant.fitted & module.gives) != 0);
+			}
+		}
+	}
+	const auto json = std::format("{{\"on\":{},\"slots\":{},\"swap\":{},\"modules\":[{}]}}", needsModules.load(), slots, CanSwap(), modules);
+	a_receive(a_context, json.c_str());
+}
+
+extern "C" __declspec(dllexport) bool Implant_Command(const char* a_name, const char* a_text)
+{
+	int out = 0, in = 0;
+	if (!a_name || !a_text || std::string_view{ a_name } != "swap" || std::sscanf(a_text, "%d %d", &out, &in) != 2) {
+		return false;
+	}
+	if (CanSwap()) {
+		const std::scoped_lock lock{ implantLock };
+		auto next = implant;
+		if (Implant::Swap(next, out, in, slots)) {
+			SetImplant(next);
+			REX::INFO("modules swapped: fitted {}", next.fitted);
+		}
+	}
+	return true;
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.

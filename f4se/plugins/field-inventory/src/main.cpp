@@ -15,6 +15,7 @@
 #include "Transfer.h"
 
 #include <GunSlotsAPI.h>
+#include <ImplantAPI.h>
 #include <RigAPI.h>
 #include <Startup.h>
 
@@ -55,6 +56,9 @@ namespace
 	using RigCommand = bool (*)(const char* a_name, const char* a_text);
 	RigState   rigState{ nullptr };
 	RigCommand rigCommand{ nullptr };
+	// The implant's modules, on the same page. Null without FieldHUD.dll, and then the page leaves them out.
+	ImplantAPI::State   implantState{ nullptr };
+	ImplantAPI::Command implantCommand{ nullptr };
 
 	std::array<std::uint8_t, 3> HudColor()
 	{
@@ -1090,6 +1094,11 @@ namespace
 		}
 		std::string json;
 		rigState([](void* a_context, const char* a_json) { *static_cast<std::string*>(a_context) = a_json; }, &json);
+		if (implantState && json.ends_with('}')) {
+			std::string implant;
+			implantState([](void* a_context, const char* a_json) { *static_cast<std::string*>(a_context) = a_json; }, &implant);
+			json.insert(json.size() - 1, ",\"implant\":" + implant);
+		}
 		prisma->InteropCall(view, "showRigState", json.c_str());
 		REX::INFO("sent rig: {} bytes", json.size());
 	}
@@ -1105,6 +1114,21 @@ namespace
 		if (space != change.npos) {
 			const bool known = rigCommand(change.substr(0, space).c_str(), change.substr(space + 1).c_str());
 			REX::INFO("rig change {}: {}", change, known ? "sent" : "unknown");
+		}
+		OnRigState(nullptr, nullptr);
+	}
+
+	// "name text": a change to the implant's modules. FieldHUD.dll has the rules.
+	void OnImplantDo(const char* a_text, void*)
+	{
+		if (!open || !implantCommand || !a_text) {
+			return;
+		}
+		const std::string change{ a_text };
+		const auto        space = change.find(' ');
+		if (space != change.npos) {
+			const bool known = implantCommand(change.substr(0, space).c_str(), change.substr(space + 1).c_str());
+			REX::INFO("implant change {}: {}", change, known ? "sent" : "unknown");
 		}
 		OnRigState(nullptr, nullptr);
 	}
@@ -1334,6 +1358,7 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameGhost", OnGhost, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRigState", OnRigState, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRigDo", OnRigDo, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameImplantDo", OnImplantDo, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTravel", OnTravel, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMark", OnMark, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
@@ -1894,6 +1919,8 @@ namespace
 		openRig = RigAPI::RequestOpen();
 		rigState = RigAPI::Request<RigState>("Rig_State");
 		rigCommand = RigAPI::Request<RigCommand>("Rig_Command");
+		implantState = ImplantAPI::RequestState();
+		implantCommand = ImplantAPI::RequestCommand();
 		REX::INFO("weapon slots {}", limitOn ? "on" : "off");
 		openKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iOpenKey", 122, INI_FILE));
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && openKey != 0) {

@@ -713,6 +713,7 @@
 
   var rig = window.rigPage({
     start: function () { picks = []; }, pick: pick, kv: kv, esc: esc,
+    swap: function (change) { call("gameImplantDo", change); },
     send: function (change) {
       call("gameRigDo", change);
       // Putting a rig on finishes a moment later.

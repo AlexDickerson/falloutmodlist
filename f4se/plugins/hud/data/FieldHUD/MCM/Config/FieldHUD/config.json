@@ -17,6 +17,15 @@
       }
     },
     {
+      "type": "switcher",
+      "text": "Swap modules anywhere",
+      "help": "Off: modules are swapped only at a settlement. On: anywhere outside a fight.",
+      "id": "bSwapAnywhere:Implant",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
       "type": "section",
       "text": "Crosshair"
     },
