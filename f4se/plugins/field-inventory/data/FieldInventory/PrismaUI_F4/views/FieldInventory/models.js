@@ -20,6 +20,7 @@ window.Models = (function () {
     document.querySelectorAll("[data-model]").forEach(function (el) {
       if ((el.dataset.model === "gun" || el.classList.contains("suitart")) && window.GameGun && window.GameGun.on()) return;  // the game draws it
       if (!el.getClientRects().length) return;  // on a page that isn't shown
+      if (el.dataset.model === "rig:figure" && el.parentNode.classList.contains("game")) return;  // the game draws it
       var i = host.item(el.dataset.model);
       if (i && host.list && window.GameItems && window.GameItems.takes(el, i, host.list())) return;  // the game draws it
       var key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + (i.built ? ">built" : ">standing") : i.also ? ">" + (i.swaps || "") + ">also:" + i.also.join("|") : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;

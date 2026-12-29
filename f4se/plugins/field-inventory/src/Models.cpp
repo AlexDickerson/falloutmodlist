@@ -1,5 +1,6 @@
 #include "Models.h"
 #include "RigFigure.h"
+#include "Static.h"
 
 #include "Bake.h"
 #include "Ghost.h"
@@ -338,6 +339,17 @@ namespace Models
 		return *most * 4 < a_limit;  // well below, because the picture is a smaller copy that evens out small spots
 	}
 
+	namespace
+	{
+		std::vector<std::string> rigStatic;
+	}
+
+	const std::vector<std::string>& RigStatic()
+	{
+		Rig();
+		return rigStatic;
+	}
+
 	std::string Rig()
 	{
 		static std::string made;  // the same every time
@@ -356,6 +368,18 @@ namespace Models
 				const auto stored = std::format("FieldInventory\\{:016x}.nif", Hash(*found));
 				if (Store("meshes\\" + stored, *found)) {
 					files += (files.empty() ? "" : ",") + JsonText(stored);
+				}
+				if (std::string_view{ name } != "figure") {
+					continue;
+				}
+				auto plain = *found;
+				if (!Static::Apply(plain)) {
+					REX::WARN("rig: {} can't be made a plain mesh", item.file);
+					continue;
+				}
+				const auto copy = std::format("FieldInventory\\{:016x}.nif", Hash(plain));
+				if (Store("meshes\\" + copy, plain)) {
+					rigStatic.push_back(copy);
 				}
 			}
 			out += std::format("{}\"{}\":[{}]", out.empty() ? "{" : ",", name, files);

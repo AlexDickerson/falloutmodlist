@@ -161,6 +161,7 @@
     note = "";
     codex.reset();
     open = false;
+    gameRig = false; rigAsked = "";
     dropping = 0;
     Models.hide();
   };
@@ -250,6 +251,27 @@
     drawPage();
     if (picked >= picks.length) { picked = Math.max(0, picks.length - 1); drawPage(); }
   };
+  // The game can draw the rig's character (GameRig.h). It is asked for the place the character has on the page.
+  var gameRig = false, rigAsked = "";
+  function askRig() {
+    var el = open && page === "rig" && $(".man .who"), text = "";
+    if (el) {
+      var b = el.getBoundingClientRect(), w = window.innerWidth, h = window.innerHeight;
+      text = [b.left / w, b.top / h, b.width / w, b.height / h].map(function (v) { return v.toFixed(4); }).join(" ");
+    }
+    if (text !== rigAsked) { rigAsked = text; call("gameRigFigure", text); }
+    if (el) el.parentNode.classList.toggle("game", gameRig);
+  }
+  window.rigHole = function () {
+    var el = gameRig && open && page === "rig" && $(".man .who");
+    return el ? el.getBoundingClientRect() : null;
+  };
+  window.showGameRig = function (on) {
+    gameRig = !!on;
+    if (!open || page !== "rig") return;
+    askRig();
+    Models.draw();
+  };
   // The DLL's answer to gameRigModels.
   window.showRigModels = function (json) {
     seen.rigModels = JSON.parse(json);
@@ -319,6 +341,7 @@
     }
     if (page === "status" && got) moveBoy();
     if (page === "radio" && got) showRadio();
+    askRig();
     if (page === "rig" && got) Models.draw();
     if (book && got) showFigure();
   }

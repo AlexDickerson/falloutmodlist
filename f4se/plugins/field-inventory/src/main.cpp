@@ -5,6 +5,7 @@
 #include "Figure.h"
 #include "FloorPlan.h"
 #include "GameItems.h"
+#include "GameRig.h"
 #include "Items.h"
 #include "Jpeg.h"
 #include "Json.h"
@@ -1356,6 +1357,7 @@ namespace
 		closedAt = std::chrono::steady_clock::now();
 		rows.clear();
 		GameItems::Close();
+		GameRig::Close();
 		if (prisma->IsValid(view)) {
 			prisma->InteropCall(view, "onClose", "");
 			prisma->Unfocus(view);
@@ -1412,6 +1414,7 @@ namespace
 			}
 		}, nullptr);
 		GameItems::Bind(*prisma, a_view, LookUp);
+		GameRig::Bind(*prisma, a_view);
 		Transfer::Bind(a_view);
 		pageReady = true;
 		REX::INFO("page ready");

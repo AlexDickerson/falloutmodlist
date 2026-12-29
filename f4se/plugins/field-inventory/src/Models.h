@@ -31,6 +31,9 @@ namespace Models
 	// {"figure":[..],"empty":[..],..}. What a mod that isn't installed would bring is left out.
 	std::string Rig();
 
+	// The character again for the game to draw, as plain meshes (Static.h), by their paths under meshes.
+	const std::vector<std::string>& RigStatic();
+
 	// The page wants a faint picture of a model for an empty place: its name, "side", "front" or "top", how large, and then one
 	// or more sets of model files. The first set that is installed is drawn.
 	// Empty if the request can't be read.
