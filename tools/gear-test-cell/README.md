@@ -99,6 +99,10 @@ A **Go to Sanctuary** button near the arrival point fast travels to the Sanctuar
 
 `python notebox.py --data "<folder with Fallout4.esm>" --room IronManKillhouse.esp --box GearTestOutfits.esp --out ready` writes `GearTestNotes.esp`: one box under the suit boxes with voice holotapes from the base game (so static means a fault) and some paper notes. It prints what it took. It needs only `Fallout4.esm`.
 
+## Picture room
+
+`coc IronManPictureRoom` is an empty room for taking pictures: nobody in it, plain walls and floor, the same light at any hour. It is about 14 m square, and you arrive at one side looking at the middle. `python studio.py --killhouse "<IronManKillhouse.esp>" --out ready` writes `GearTestStudio.esp`. It needs only `Fallout4.esm`.
+
 ## Rebuild
 
 Do this after any mod is added, removed or updated. The plugins list most gear mods as masters, so **the game will not start with one of them missing**: switch the four GearTest plugins off before changing mods.
