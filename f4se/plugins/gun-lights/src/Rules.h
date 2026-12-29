@@ -33,6 +33,36 @@ namespace Rules
 	constexpr bool IsCylinderBeam(std::string_view a_name) { return a_name == "Cylinder.003_Cylinder.003_None"; }
 	constexpr bool IsCylinderDot(std::string_view a_name) { return a_name == "TritiumDot019:0"; }
 
+	constexpr bool IsDot(std::string_view a_name) { return a_name.starts_with("LaserSightDot") || a_name.starts_with("_LaserDot"); }
+
+	// A camera sees a laser's spot as a small white hot middle with a soft rim in the laser's color. The mods' own color has
+	// nothing in the other two channels, so however bright it gets it stays a flat disc.
+	struct Color
+	{
+		float r, g, b;
+	};
+
+	constexpr Color DotColor(Color a_own)
+	{
+		constexpr float WHITE{ 0.12f };
+		const float     most = std::max({ a_own.r, a_own.g, a_own.b });
+		if (most <= 0.0f) {
+			return { 1.0f, WHITE, WHITE };
+		}
+		const auto mix = [&](float a_part) { return a_part / most * (1.0f - WHITE) + WHITE; };
+		return { mix(a_own.r), mix(a_own.g), mix(a_own.b) };
+	}
+
+	inline constexpr float DOT_BRIGHTNESS{ 4.0f };
+
+	// How often the texture fits across the shape, which is ten centimeters wide on nearly every gun: that shrinks the dot.
+	// Far away it may take up more of the shape, or it would be smaller than a pixel. a_distance is in game units.
+	constexpr float DotShrink(float a_distance, float a_size)
+	{
+		constexpr float NEAR_BY{ 2.5f }, FAR_AWAY{ 2600.0f };
+		return std::max(1.0f, std::min(NEAR_BY, FAR_AWAY / std::max(a_distance, 1.0f)) / a_size);
+	}
+
 	// The game can rebuild a gun at any time, which brings its light and beam back to how the mod made them.
 	class Recheck
 	{

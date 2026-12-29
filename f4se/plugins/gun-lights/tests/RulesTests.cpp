@@ -23,6 +23,14 @@ int main()
 	check(!Rules::IsBeam("") && !Rules::IsBeam("TritiumDot019:0"), "a night sight is no beam by itself");
 	check(Rules::IsCylinderBeam("Cylinder.003_Cylinder.003_None") && !Rules::IsCylinderBeam("Cylinder"), "only the one cylinder");
 
+	check(Rules::IsDot("LaserSightDot:0") && Rules::IsDot("_LaserDot") && !Rules::IsDot("LaserSightBeam:0") && !Rules::IsDot("TritiumDot019:0"), "which shapes are a dot");
+	const auto blue = Rules::DotColor({ 0.0f, 0.0f, 0.5f });
+	check(blue.b > 0.99f && blue.r > 0.1f && blue.r < 0.2f && blue.r == blue.g, "a dot keeps its color, with some white in it");
+	check(Rules::DotColor({ 0.0f, 0.0f, 0.0f }).r == 1.0f, "no color becomes red");
+	check(Rules::DotShrink(0.0f, 1.0f) == 2.5f && Rules::DotShrink(500.0f, 1.0f) == 2.5f, "small nearby");
+	check(Rules::DotShrink(1300.0f, 1.0f) == 2.0f && Rules::DotShrink(9000.0f, 1.0f) == 1.0f, "larger far away, up to the whole shape");
+	check(Rules::DotShrink(100.0f, 2.0f) == 1.25f && Rules::DotShrink(100.0f, 9.0f) == 1.0f, "the size setting");
+
 	Rules::Recheck recheck;
 	check(!recheck.Due(0.1f, false), "nothing to do right after a look");
 	check(recheck.Due(0.0f, true), "a change is handled at once");
