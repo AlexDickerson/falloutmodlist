@@ -23,7 +23,7 @@ They take the place of three of Bethesda's own tests.
 
 The game keeps a square of `uGridsToLoad` x `uGridsToLoad` slots around a center cell. Nothing in it checks that the loaded cells form a square: that is only how a cell's slot is found from its coordinates. For an area, the square stays centered on the area, is large enough to reach every listed cell, and the slots of all other cells stay empty.
 
-To switch, every cell is detached, the square gets its new size, and the game's normal full update fills it.
+To switch, every cell is detached, those that the new area doesn't share are unloaded, the square gets its new size, and the game's normal full update fills it.
 
 Objects fade out at the edge of the square as seen from its middle. In an area the player can be at one end and look to the other, so that distance is three times as large there.
 
@@ -31,7 +31,9 @@ Objects fade out at the edge of the square as seen from its middle. In an area t
 
 The game can hold 127 sets of animations at once, one for each kind of actor with each kind of gun that has its own. It numbers them, and number * 512 is stored in 16 bits, so there can't be more. With all taken, it reads outside its memory and crashes (`BSSubBehaviorGraphSingleton::LoadSubGraph`). A whole area holds more armed people than the game expects, and this list has many guns with their own animations.
 
-The plugin refuses a new set when four or fewer numbers are left, and writes that to the log. The actor then goes without those animations, which can look wrong. `AreaCellsStatus` shows how many are in use and the most there have been.
+The game keeps cells in a buffer after they are detached, with their people. So on a switch the plugin unloads the old area, as the game does when it changes worlds. In the test, going straight from one area to the other ran out without that.
+
+It also refuses a new set when four or fewer numbers are left, and writes that to the log. The actor then goes without those animations, which can look wrong. `AreaCellsStatus` shows how many are in use and the most there have been.
 
 ## To find out
 

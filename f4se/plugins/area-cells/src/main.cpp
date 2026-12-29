@@ -82,6 +82,39 @@ namespace
 
 	std::uint32_t AnimationSetsUsed();
 
+	// Unloads the cells that the game would keep in its buffer for a while. With the people of the last area still in
+	// memory, those of the next can run out of animation sets. The same steps that TES::SetWorldSpace takes, for all but
+	// the cells of the wanted area and the player's own.
+	std::uint32_t EmptyBuffer(RE::TES& a_tes)
+	{
+		static REL::Relocation<void (*)(RE::TESDataHandler*, RE::TESObjectCELL*)> unload{ REL::ID(1446679) };
+		static REL::Relocation<bool (*)(const RE::TESObjectCELL*)>                inUse{ REL::ID(1079289) };
+		static REL::Relocation<void (*)(void*, RE::TESObjectCELL**)>              forget{ REL::ID(521014) };
+		static REL::Relocation<void*>                                             waiting{ REL::ID(454821) };  // cells to unload later
+
+		std::unordered_set<const RE::TESObjectCELL*> keep;
+		if (const auto player = RE::PlayerCharacter::GetSingleton()) {
+			keep.insert(player->parentCell);
+		}
+		if (wanted) {
+			for (const auto& cell : wanted->cells) {
+				keep.insert(GetCell(a_tes.worldSpace, cell));
+			}
+		}
+		std::uint32_t count = 0;
+		for (std::uint32_t i = 0; a_tes.exteriorBuffer && i < *bufferSize; ++i) {
+			auto& slot = a_tes.exteriorBuffer[i];
+			if (!slot || slot->IsAttached() || inUse(slot) || keep.contains(slot)) {
+				continue;
+			}
+			unload(RE::TESDataHandler::GetSingleton(), slot);
+			forget(reinterpret_cast<void*>(waiting.address()), &slot);
+			slot = nullptr;
+			++count;
+		}
+		return count;
+	}
+
 	// Empties the grid and gives it the size of the wanted area. The full update that follows fills it.
 	// An ordinary move would keep the cells that the old and the new square share.
 	void Switch(RE::TES& a_tes)
@@ -93,13 +126,15 @@ namespace
 		auto* const grid = a_tes.gridCells;
 		queue(grid, false);
 		grid->DetachAll();
+		const auto setsBefore = AnimationSetsUsed();
+		const auto unloaded = EmptyBuffer(a_tes);
 		queue(grid, true);
 
 		const auto size = wanted ? wanted->size : standardSize;
 		if (*gridSize != size) {
 			Resize(*grid, size);
 		}
-		REX::INFO("switched from {} to {}, grid {}, animation sets still loaded: {}", Name(active), Name(wanted), *gridSize, AnimationSetsUsed());
+		REX::INFO("switched from {} to {}, grid {}, {} cells unloaded, animation sets still loaded: {}, before that {}", Name(active), Name(wanted), *gridSize, unloaded, AnimationSetsUsed(), setsBefore);
 		active = wanted;
 	}
 
