@@ -37,6 +37,7 @@ The mods' own files are not changed, and no mod file or plugin goes in this repo
 - Made-up and Call of Duty brand names of sights, lasers and muzzle parts are replaced by plain ones.
 - No recipe makes a gun, ammo, grenade or mine. The other parts' recipes are the authors'; Free Crafting makes them cost nothing.
 - Iron sights have no zoom.
+- The guns are ordinary ones: no full-screen item view when one is picked up (the HK45C, L115A3 and C14 had it), and they can be scrapped.
 - No loot: the Five-seveN's and KS-23's injection quests do not start, and the AN-94's trunks are empty containers without a model.
 - The 10mm suppressor is the list's again, the objects the AN-94 moved in the USS Constitution are back, and the moddable weapons list holds both the HK45C and the sniper rifles.
 
@@ -51,6 +52,9 @@ The mods' own files are not changed, and no mod file or plugin goes in this repo
 - `IronManNewGuns.esp` loads after `prp.esp`. Leave the Tactical Reload patches out.
 - Masters that the list does not load yet are the new gun mods themselves and the grenade pack. It also needs `Munitions - Advanced Calibers.esp` (in the list) for .338 and .408.
 - The SIG pistols' pose fix (file 371044) is installed over them, without its "3rd person anims quick fix" folder.
+
+## Known gap
+The bench does not offer the KS-23's suppressor, though one of its spawn builds has it.
 
 ## Still needed, in other plugins' lists
 None of these were changed.
