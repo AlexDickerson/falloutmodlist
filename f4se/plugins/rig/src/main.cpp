@@ -28,6 +28,7 @@ namespace
 	{
 		RE::TESObjectARMO* item;
 		Rules::Layout      layout;
+		ID                 original;  // local form of a shipped rig for legacy saves
 	};
 	std::vector<Rig>    rigs;  // filled once, before any save loads
 	RE::TESBoundObject* pouchItem{ nullptr };
@@ -49,6 +50,7 @@ namespace
 	bool                               slotsKnown{ false };
 	bool                               given{ false };  // the first rig
 	Rules::Fight                       fight;
+	ID                                 returns{ 0 };
 
 	thread_local std::string refusal;
 
@@ -751,7 +753,7 @@ namespace
 				continue;
 			}
 			if (const auto armor = data->LookupForm<RE::TESObjectARMO>(entry->form, entry->plugin)) {
-				rigs.push_back({ armor, entry->layout });
+				rigs.push_back({ armor, entry->layout, entry->plugin == PLUGIN ? entry->form : 0u });
 			} else {
 				REX::WARN("{:06X} in {} is not armor in this game", entry->form, entry->plugin);
 			}
@@ -784,6 +786,21 @@ namespace
 		REX::INFO("gave {:08X}", item->GetFormID());
 	}
 
+	void ReturnPouches(RE::PlayerCharacter& a_player)
+	{
+		if (!pouchItem) {
+			return;
+		}
+		ID count = 0;
+		{
+			const std::scoped_lock lock{ mutex };
+			count = std::exchange(returns, 0u);
+		}
+		if (count) {
+			a_player.AddObjectToContainer(pouchItem, nullptr, static_cast<std::int32_t>(count), nullptr, RE::ITEM_REMOVE_REASON::kNone);
+		}
+	}
+
 	struct PlayerUpdate
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
@@ -803,6 +820,7 @@ namespace
 			if (waited >= 0.25f) {
 				waited = 0.0f;
 				Apply(*a_player, LookAt(*a_player));
+				ReturnPouches(*a_player);
 				GiveFirst(*a_player);
 			}
 			Fight(*a_player, a_delta);
@@ -855,19 +873,27 @@ namespace
 	// ---- Saving ----
 
 	constexpr std::uint32_t RECORD{ 'RIGS' };
-	constexpr std::uint32_t VERSION{ 2 };  // 2 added the grenades
+	constexpr std::uint32_t VERSION{ 3 };  // 2 added grenades, 3 records layout, pending returns and worn rig
 
 	void Save(const F4SE::SerializationInterface* a_save)
 	{
 		const std::scoped_lock lock{ mutex };
-		if (!a_save->OpenRecord(RECORD, VERSION)) {
+		if (setups.size() > Rules::RECORD_LIMIT || fight.Items().size() > Rules::RECORD_LIMIT || !a_save->OpenRecord(RECORD, VERSION)) {
 			REX::ERROR("could not save the rigs");
 			return;
 		}
-		const auto write = [a_save](std::size_t a_value) { a_save->WriteRecordData(static_cast<std::uint32_t>(a_value)); };
+		bool ok = true;
+		const auto write = [&](std::size_t a_value) {
+			ok = ok && a_save->WriteRecordData(static_cast<std::uint32_t>(a_value));
+		};
 		write(given);
 		write(setups.size());
 		for (const auto& [form, setup] : setups) {
+			const auto rig = FindRig(form);
+			if (!rig) {
+				REX::ERROR("missing rig layout while saving");
+				return;
+			}
 			write(form);
 			write(setup.stimpakPouches);
 			write(setup.grenadePouches);
@@ -879,6 +905,8 @@ namespace
 			for (const auto item : setup.aid) {
 				write(item);
 			}
+			write(rig->layout.magazines);
+			write(rig->layout.aid);
 		}
 		write(fight.On());
 		write(fight.Items().size());
@@ -888,6 +916,11 @@ namespace
 			write(item.carried);
 		}
 		write(fight.GrenadesLeft());
+		write(returns);
+		write(worn ? worn->item->GetFormID() : 0);
+		if (!ok) {
+			REX::ERROR("could not finish saving rigs");
+		}
 	}
 
 	void Revert(const F4SE::SerializationInterface*)
@@ -897,63 +930,29 @@ namespace
 		worn = nullptr;
 		guns = {};
 		given = false;
+		returns = 0;
 		fight.Restore(false, {}, 0);
 	}
 
-	void LoadRecord(const F4SE::SerializationInterface* a_save, std::uint32_t a_version)
+	void LoadRecord(const F4SE::SerializationInterface* a_save, std::uint32_t a_version, std::uint32_t a_length)
 	{
-		bool       failed = false;
-		const auto read = [&]() {
-			std::uint32_t value = 0;
-			failed |= a_save->ReadRecordData(value) != sizeof(value);
-			return failed ? 0u : value;
-		};
-		const auto count = [&]() {
-			const auto value = read();
-			failed |= value > 1000;
-			return failed ? 0u : value;
-		};
-		// The load order may have changed since the save.
-		const auto form = [&]() {
-			const auto id = read();
-			return id ? a_save->ResolveFormID(id).value_or(0) : 0u;
-		};
-
-		const std::scoped_lock lock{ mutex };
-		given = read() != 0;
-		for (auto left = count(); left > 0 && !failed; --left) {
-			const auto   id = form();
-			Rules::Setup setup;
-			setup.stimpakPouches = count();
-			setup.grenadePouches = a_version >= 2 ? count() : 0;
-			setup.magazines.resize(count());
-			for (auto& use : setup.magazines) {
-				use = static_cast<Rules::Use>(read());
-			}
-			setup.aid.resize(count());
-			for (auto& item : setup.aid) {
-				item = form();
-			}
-			if (const auto rig = FindRig(id); rig && !failed) {
-				Rules::Fit(rig->layout, setup);
-				setups[id] = std::move(setup);
-			}
-		}
-		const bool                          on = read() != 0;
-		std::map<ID, Rules::Fight::Item> items;
-		for (auto left = count(); left > 0 && !failed; --left) {
-			const auto id = form();
-			const auto have = read();
-			items[id] = { have, read() };
-		}
-		items.erase(0);
-		const auto grenades = a_version >= 2 ? count() : GrenadesNow();
-		if (failed) {
-			REX::ERROR("the saved rigs can't be read completely");
+		auto saved = Rules::ReadRecord(a_version, a_length,
+			[a_save](ID& a_value) { return a_save->ReadRecordData(a_value) == sizeof(a_value); },
+			[a_save](ID a_id) { return a_save->ResolveFormID(a_id).value_or(0); },
+			FindRig);
+		if (!saved) {
+			Revert(a_save);
+			REX::ERROR("discarded incomplete or invalid rig record");
 			return;
 		}
-		fight.Restore(on, std::move(items), grenades);
-		REX::INFO("loaded {} rig setups{}", setups.size(), on ? ", in a fight" : "");
+		const std::scoped_lock lock{ mutex };
+		given = saved->given;
+		returns = saved->returns;
+		// Apply keeps this while in power armor and follows equipment again on exit.
+		worn = FindRig(saved->worn);
+		setups = std::move(saved->setups);
+		fight = std::move(saved->fight);
+		REX::INFO("loaded {} rig setups{}", setups.size(), fight.On() ? ", in a fight" : "");
 	}
 
 	void Load(const F4SE::SerializationInterface* a_save)
@@ -962,7 +961,7 @@ namespace
 		std::uint32_t type = 0, version = 0, length = 0;
 		while (a_save->GetNextRecordInfo(type, version, length)) {
 			if (type == RECORD && version >= 1 && version <= VERSION) {
-				LoadRecord(a_save, version);
+				LoadRecord(a_save, version, length);
 			}
 		}
 	}
