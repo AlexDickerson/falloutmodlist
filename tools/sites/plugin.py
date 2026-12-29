@@ -107,7 +107,7 @@ def land_record(ground, cx, cy, original, fallback, paint=None):
 class Paint:
     """paint.json names ground textures (LTEX); paint_near.bin says how strongly each covers the base,
     one byte per layer and point of the near terrain grid. paint.json may also bring textures of its own:
-    "textures": {name: {"like": LTEX, "grass": [{"like": GRAS, "model": path, "factor": size}],
+    "textures": {name: {"like": LTEX, "grass": [{"like": GRAS, "model": path, "factor": size, "density": multiple (optional)}],
     "files": {"d": path, "n": path, "s": path} (optional, else the textures of "like")}}. Their
     records are built here, in self.records, with form ids from `new`."""
 
@@ -132,9 +132,11 @@ class Paint:
                 form, factor = new(), grass["factor"]
                 parts = dict(found[grass["like"]][1])
                 bounds = [round(v * factor) for v in struct.unpack("<6h", parts[b"OBND"])]
+                data = bytearray(parts[b"DATA"])
+                data[0] = min(255, round(data[0] * grass.get("density", 1)))        # the first byte is the density
                 grasses += record(b"GRAS", form, field(b"EDID", zstring("%s_%s" % (name, grass["like"])))
                                   + field(b"OBND", struct.pack("<6h", *bounds))
-                                  + field(b"MODL", zstring(grass["model"])) + field(b"DATA", parts[b"DATA"]))
+                                  + field(b"MODL", zstring(grass["model"])) + field(b"DATA", bytes(data)))
                 grown.append(form)
             forms[name] = new()
             kept = [(k, v) for k, v in found[spec["like"]][1] if k not in (b"EDID", b"GNAM")]
@@ -177,6 +179,24 @@ class Paint:
                 body += field(b"VTXT", b"".join(struct.pack("<HHf", i, 0, patch[i] / 255) for i in points))
                 number += 1
         return body
+
+
+def picture(folder, step):
+    """distant.bin: the color of the distant ground, RGB bytes every `step` units over the far terrain, south
+    row first. Returns (x, y) -> RGB."""
+    far = json.load(open(os.path.join(folder, "terrain.json")))["far"]
+    side = (far["cols"] - 1) * far["step"] // step + 1
+    rgb = np.fromfile(os.path.join(folder, "distant.bin"), "u1").reshape(side, side, 3).astype(float)
+
+    def at(x, y):
+        gx = np.clip((x - far["origin"][0]) / step, 0, side - 1.001)
+        gy = np.clip((y - far["origin"][1]) / step, 0, side - 1.001)
+        i, j = gx.astype(int), gy.astype(int)
+        fx, fy = (gx - i)[..., None], (gy - j)[..., None]
+        return ((rgb[j, i] * (1 - fx) + rgb[j, i + 1] * fx) * (1 - fy)
+                + (rgb[j + 1, i] * (1 - fx) + rgb[j + 1, i + 1] * fx) * fy)
+
+    return at
 
 
 def main():
@@ -374,7 +394,10 @@ def main():
         f.write(record(b"TES4", 0, data) + body)
     if os.path.isdir(os.path.join(a.site, "files")):        # loose files the site brings along
         shutil.copytree(os.path.join(a.site, "files"), a.out, dirs_exist_ok=True)
-    lod.write(a.out, site["worldspace"], sw, ground, normals, a.template, site.get("distant_color", lod.GROUND))
+    color = site.get("distant_color", lod.GROUND)
+    if "distant_step" in site:
+        color = picture(a.site, site["distant_step"])
+    lod.write(a.out, site["worldspace"], sw, ground, normals, a.template, color)
     print(plugin, os.path.getsize(plugin), "bytes;", len(persistent), "persistent refs,",
           sum(map(len, in_cell.values())), "in cells,", small_far, "small far ones left out,",
           len(interiors), "interior doors relinked")

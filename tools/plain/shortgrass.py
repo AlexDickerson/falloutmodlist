@@ -66,6 +66,30 @@ def renamed(strings, old, new):
             + strings[p:])
 
 
+def material_of(data):
+    """The material a mesh names, as spelled in it."""
+    strings = lod.parse_bytes(data)[2]
+    p = 8
+    for _ in range(struct.unpack_from("<I", strings)[0]):
+        size = struct.unpack_from("<I", strings, p)[0]
+        value = strings[p + 4:p + 4 + size]
+        p += 4 + size
+        if value.lower().endswith(b".bgsm"):
+            name = value.decode("cp1252")
+            return name[name.lower().index("materials\\"):]
+    raise SystemExit("the grass mesh names no material")
+
+
+def texture_of(bgsm):
+    """The color texture a material names, as spelled in it: the first path ending in _d.dds."""
+    end = bgsm.lower().find(b"_d.dds\0")
+    for at in range(end - 4, -1, -1):
+        size = struct.unpack_from("<I", bgsm, at)[0]
+        if at + 4 + size == end + 7:
+            return bgsm[at + 4:end + 6].decode("cp1252")
+    raise SystemExit("the material names no color texture")
+
+
 def repoint(bgsm, old, new):
     """A material with one texture path swapped. Paths are a length, then the text and a closing zero."""
     was = struct.pack("<I", len(old) + 1) + old.encode() + b"\0"
