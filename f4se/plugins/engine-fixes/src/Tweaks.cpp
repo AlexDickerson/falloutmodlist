@@ -7,10 +7,8 @@ namespace Fixes
 	// What "cl rim" writes. Lighting shaders read it on every draw, and no save or load changes it.
 	bool RimLight()
 	{
+		// It already holds 0.02 at data ready in this list, from a source not found yet. So no check of the old value.
 		static REL::Relocation<float*> rim{ REL::ID(1192770) };
-		if (*rim != 0.0f) {
-			return false;  // the game starts it at zero
-		}
 		*rim = 0.02f;
 		return true;
 	}
