@@ -1,5 +1,6 @@
 #include "AutoReload.h"
 #include "Icons.h"
+#include "PendingReload.h"
 #include "SlowReload.h"
 #include "Tracker.h"
 
@@ -42,6 +43,80 @@ int main()
 		a_tracker.Update(a_gun, false, 0.01f);
 	};
 
+	for (const bool rigFirst : { false, true }) {
+		for (const bool combat : { false, true }) {
+			Tracker tracker;
+			auto    gun = rifle;
+			gun.spares = 1;
+			tracker.Update(gun, false, 0.01f);
+			if (!combat) {
+				--gun.loaded;  // a hidden shot starts tracking too
+				--gun.carried;
+			}
+			if ((rigFirst && combat) || tracker.NeedsRig(gun, combat)) {
+				gun.spares = 4;
+			}
+			tracker.Update(gun, combat, 0.01f);
+			check(tracker.Spares(gun).size() == 4, "first pouch uses the new rig in either order");
+			check(!tracker.NeedsRig(gun, combat), "an existing pouch needs no new scan");
+			gun.spares = 4;
+			tracker.Update(gun, combat, 0.25f);
+			check(tracker.Spares(gun).size() == 4, "the settled count matches the first frame");
+		}
+	}
+	{
+		PendingReload pending;
+		pending.reload.Dropped(1);
+		pending.draw.Dropped(1);
+		pending.cranks.Press(0, 1, false);
+		pending.checked = pending.pressedDrawn = pending.pressedSheathed = pending.heldBack = true;
+		pending.refusal = { 0.5, true };
+		pending.refusalSeconds = 1.0f;
+		pending.slow.Start(1, true, 3.0f);
+		pending.slow.Watch(1, true, true, 6.0f);
+		pending.slow.Finished();
+		const AutoReload::Gun empty{ 1, 10, 0, 100 };
+		for (int i = 0; i < AutoReload::MOST_STARTS; ++i) {
+			check(pending.automatic.Update(empty, true, 1.1f), "automatic attempt before loading");
+			pending.automatic.Started();
+		}
+		check(!pending.automatic.Update(empty, true, 1.1f), "automatic attempts exhausted");
+		pending.Reset();
+		check(pending.reload.Update(1, true, false, 0.31f) == StuckReload::Do::kNothing, "no retry on load");
+		check(pending.draw.Update(1, true, false, 0.31f) == StuckReload::Do::kNothing, "no draw on load");
+		check(pending.cranks.Press(0, 1, false), "no queued crank");
+		check(!pending.checked && !pending.pressedDrawn && !pending.pressedSheathed && !pending.heldBack, "no key state");
+		check(pending.refusalSeconds == 0 && pending.refusal == Icons::Refusal{}, "no pending cue");
+		check(!pending.slow.Active(), "no slow phase");
+		pending.slow.Watch(1, true, false, 0.01f);
+		pending.slow.Start(1, true, 3.0f);
+		check(pending.slow.Pause() == 2 * SlowReload::USUAL_SECONDS, "discard unfinished measurement");
+		check(!pending.automatic.Update(empty, true, 0.1f) && pending.automatic.Update(empty, true, 0.16f), "fresh automatic attempts");
+		pending.reload.Dropped(1);
+		pending.reload.Update(1, true, false, 0.31f);
+		pending.slow.Watch(1, true, true, 4.0f);
+		pending.slow.Finished();
+		pending.slow.Watch(1, true, false, 0.01f);
+		pending.Reset();
+		check(pending.reload.Update(1, true, false, 0.31f) == StuckReload::Do::kNothing, "no animation retry on load");
+		pending.slow.Start(1, true, 3.0f);
+		check(pending.slow.Pause() == 8.0f, "keep completed timing samples");
+	}
+	{
+		check(Icons::NeedsText(false, 2, true), "explain the first refusal");
+		check(Icons::NeedsText(true, 2, false), "repeat the message when the HUD hides populated icons");
+		check(Icons::NeedsText(true, 0, true), "no slots to blink");
+		check(!Icons::NeedsText(true, 2, true), "visible icons suffice after the first refusal");
+	}
+	{
+		Tracker tracker;
+		auto    gun = rifle;
+		gun.loaded = 1;
+		tracker.Update(gun, false, 0.01f);
+		check(fire(tracker, gun, 1) == Change::kStarted, "the last round starts tracking in peace");
+		tracker.Update(Tracker::Gun{ 2, 20, 10, 10, 50, 1 }, false, 0.01f);
+		check(tracker.Draw(gun.weapon, gun.ammo) == 0, "redrawing after the opening shot keeps the gun empty");
+	}
 	{
 		Tracker tracker;
 		auto    gun = rifle;

@@ -49,6 +49,8 @@ Field Inventory 0.21.11 can read the pending refusal with `Rig_PendingRefusal` b
 
 Holding the throw key asks whether the player can throw now (150410, `+0xA8`), and the rig answers no once its grenades are used up.
 
+Rig checks equipment again when combat starts. Magazines can also call `Rig_RefreshSlots` from the player update before filling a new pouch, whichever plugin runs first.
+
 What is left on the rig is counted by how many of the item leave the inventory. The setups, what is left and whether a fight is on follow the save game.
 
 `include/RigAPI.h` lets Magazines ask for a gun's number of magazines, and the inventory panel open the screen or show the rig itself: it hands out the screen's data and takes its changes. The rig asks the inventory panel for the guns in the weapon slots (0.9.0 or newer), and Magazines which guns load without magazines (0.4.0 or newer). During player update, Field Inventory 0.21.11 or newer supplies just the slot and weapon IDs. Older versions still use the detailed call. Without the inventory panel or with its slots off, Magazines goes by its own ini.

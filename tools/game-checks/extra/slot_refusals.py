@@ -1,4 +1,4 @@
-"""A gun that the game or a plugin refuses changes no weapon slot (Field Inventory 0.21.11, Rig 0.3.2).
+"""A gun that the game or a plugin refuses changes no weapon slot (Field Inventory 0.21.11, Rig 0.3.4).
 
 python check.py --file extra/slot_refusals.py --list <new plugins> ...
 
