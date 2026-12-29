@@ -132,6 +132,10 @@ def lineup(game, cases, row=8, distance=65):
                         game.run(f"{who}.setpos x {x + distance}", f"{who}.setpos y {y}", f"{who}.setangle z {(250 + turn) % 360}", "!wait 0.8")
                         if game.state().get("camera") == "idle":
                             game.view("First")
+                        away = [game.number(f"{who}.getpos x") - x - distance, game.number(f"{who}.getpos y") - y,
+                                game.state()["place"][0] - x, game.state()["place"][1] - y]
+                        if max(map(abs, away)) > 20:      # or the picture is of an empty spot
+                            raise CantTell(f"{name}: the wearer or the player isn't where the picture needs them {away}")
                         picture(game, f"{name}-{view}")
                     park(who, i)
                     print(f"{name}: {time.time() - shot:.0f} s for {len(views)} pictures", flush=True)
