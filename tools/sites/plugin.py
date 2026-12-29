@@ -107,19 +107,25 @@ def land_record(ground, cx, cy, original, fallback, paint=None):
 class Paint:
     """paint.json names ground textures (LTEX); paint_near.bin says how strongly each covers the base,
     one byte per layer and point of the near terrain grid. paint.json may also bring textures of its own:
-    "textures": {name: {"like": LTEX, "grass": [{"like": GRAS, "model": path, "factor": size}]}}. Their
+    "textures": {name: {"like": LTEX, "grass": [{"like": GRAS, "model": path, "factor": size}],
+    "files": {"d": path, "n": path, "s": path} (optional, else the textures of "like")}}. Their
     records are built here, in self.records, with form ids from `new`."""
 
     def __init__(self, esm, folder, origin, shape, new):
         info = json.load(open(os.path.join(folder, "paint.json")))
         found = {}                      # EditorID -> (form, fields) of the game's textures and grasses
+        sets = {}                       # form -> fields of the game's texture sets
+        made = {}                       # our texture sets by their files
         for sig, a0, z in esm.top_groups():
-            if sig in (b"LTEX", b"GRAS"):
+            if sig in (b"LTEX", b"GRAS", b"TXST"):
                 for _, form, flags, at, size, _ in esm.records(a0, z):
                     parts = list(fields(esm.data(flags, at, size)))
-                    found[text(dict(parts).get(b"EDID", b""))] = form, parts
+                    if sig == b"TXST":
+                        sets[form] = dict(parts)
+                    else:
+                        found[text(dict(parts).get(b"EDID", b""))] = form, parts
         forms = {name: form for name, (form, _) in found.items()}
-        grasses, textures = b"", b""
+        grasses, textures, painted = b"", b"", b""
         for name, spec in info.get("textures", {}).items():
             grown = []
             for grass in spec["grass"]:
@@ -132,9 +138,23 @@ class Paint:
                 grown.append(form)
             forms[name] = new()
             kept = [(k, v) for k, v in found[spec["like"]][1] if k not in (b"EDID", b"GNAM")]
+            if "files" in spec:
+                # One set for all that use the same files: with a set each, ground where they met went black.
+                key = tuple(sorted(spec["files"].items()))
+                if key not in made:
+                    like = sets[struct.unpack("<I", dict(kept)[b"TNAM"])[0]]
+                    made[key] = new()
+                    painted += record(b"TXST", made[key], field(b"EDID", zstring(name + "Set"))
+                                      + field(b"OBND", like[b"OBND"])
+                                      + b"".join(field(tag, zstring(spec["files"][k])) for tag, k in
+                                                 ((b"TX00", "d"), (b"TX01", "n"), (b"TX07", "s")))
+                                      + field(b"DNAM", like[b"DNAM"]))
+                kept = [(k, struct.pack("<I", made[key]) if k == b"TNAM" else v) for k, v in kept]
             textures += record(b"LTEX", forms[name], field(b"EDID", zstring(name)) + join(kept)
                                + b"".join(field(b"GNAM", struct.pack("<I", g)) for g in grown))
         self.records = (group(b"LTEX", 0, textures) + group(b"GRAS", 0, grasses)) if textures else b""
+        if painted:
+            self.records = group(b"TXST", 0, painted) + self.records
         self.base = forms[info["base"]]
         self.layers = [forms[name] for name in info["layers"]]
         self.alpha = np.fromfile(os.path.join(folder, "paint_near.bin"), "u1").reshape(len(self.layers), *shape)

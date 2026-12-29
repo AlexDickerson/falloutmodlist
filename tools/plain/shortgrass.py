@@ -90,7 +90,7 @@ def texture(archives, name):
                 if entry != name.lower():
                     continue
                 height, width, mips, form = head[6], head[7], head[8], head[9]
-                fourcc = {71: b"DXT1", 74: b"DXT3", 77: b"DXT5"}.get(form)
+                fourcc = {71: b"DXT1", 74: b"DXT3", 77: b"DXT5", 83: b"ATI2"}.get(form)
                 if not fourcc:
                     raise SystemExit("%s has format %d, which is not handled" % (name, form))
                 body = b""

@@ -27,22 +27,24 @@ NEAR = 5            # cells each side of the middle one that have real ground
 FAR = 32            # cells each side of the middle that the distant terrain covers
 PLANTED = 3         # cells each side of the middle one that get plants
 
-DISTANT = [69, 57, 30]  # color of the ground past the loaded cells, matched in game
+DISTANT = [77, 65, 45]  # color of the ground past the loaded cells, matched in game
 BASE = "LBlastedForestDirt01"           # bare soil, shows wherever no patch covers it
 # (ground texture, patch size in units, share of the area it covers, which noise). Later ones lie on top.
 # Mid and tall grass share one noise, so tall grass always stands inside a ring of mid grass.
 PATCHES = [
     ("IronManShortGrass", 1600, .35, 0),
-    ("IronManMidGrass", 1100, .32, 1),
-    ("IronManTallGrass", 1100, .14, 1),
+    ("IronManMidGrass", 1100, .42, 1),
+    ("IronManTallGrass", 1100, .10, 1),
     ("LRubbleRock01Grass", 700, .08, 2),    # stony
 ]
 # Ground textures of our own: like a game texture, growing copies of its grass at these sizes.
 GRASS = {name: {"like": "LDriedGrass01", "grass": [("DriedGrassLongObj01", size), ("DriedGrassLongObj02", size * .85)]}
-         for name, size in (("IronManShortGrass", .65), ("IronManMidGrass", .85), ("IronManTallGrass", 1.0))}
+         for name, size in (("IronManShortGrass", .65), ("IronManMidGrass", .9), ("IronManTallGrass", 1.2))}
 # The copies keep the game's dry color: their own material and their own copy of the color texture.
 GRASS_MATERIAL = "Landscape\\Grass\\DriedGrassObj02.BGSM"
 GRASS_COLOR = "textures\\landscape\\grass\\driedgrassobj02_d.dds"
+# Mod lists repaint the ground under that grass too (yellow-green), so our ground textures have copies of its files.
+GROUND = {key: "textures\\landscape\\ground\\driedgrass01_%s.dds" % key for key in "dns"}
 # Mod lists repaint these two green (Enhanced Vanilla Plants). Our plants use copies of the game's own materials.
 BROWN = ["Landscape\\Plants\\Bramble.BGSM", "Landscape\\Plants\\DeadShrub.BGSM"]
 # name, models, per cell, closest to another plant (units), scale range, plants per clump, clump radius (units)
@@ -209,6 +211,9 @@ def main():
     put(repoint(material, color, "IronManPlain/grass_d.dds"), "Materials", "IronManPlain", "Grass.BGSM")
     archives = sorted(glob.glob(os.path.join(glob.escape(a.textures), "*Textures*.ba2")))
     put(texture(archives, GRASS_COLOR), "Textures", "IronManPlain", "grass_d.dds")
+    for key, path in GROUND.items():
+        put(texture(archives, path), "Textures", "IronManPlain", "ground_%s.dds" % key)
+    ground_files = {key: "IronManPlain\\ground_%s.dds" % key for key in GROUND}
     textures = {}
     for ground_name, spec in GRASS.items():
         grasses = []
@@ -219,7 +224,7 @@ def main():
                        ("Materials\\" + GRASS_MATERIAL, "Materials\\IronManPlain\\Grass.BGSM")),
                 "Meshes", *path.split("\\"))
             grasses.append({"like": name, "model": path, "factor": factor})
-        textures[ground_name] = {"like": spec["like"], "grass": grasses}
+        textures[ground_name] = {"like": spec["like"], "files": ground_files, "grass": grasses}
 
     every = bases(esm)
     by_name = {v["edid"]: "%08X" % form for form, v in every.items()}
@@ -249,7 +254,7 @@ def main():
         # A fine grain on top of the patch noise ragged the edges; the wide ramp fades them.
         field = noise(xs, ys, size, a.seed + which) + .25 * (noise(xs, ys, 420, a.seed + 30 + which) - .5)
         edge = np.quantile(field, 1 - share)
-        alpha.append((np.clip((field - edge) / .18 + .5, 0, 1) * 255).astype(np.uint8))
+        alpha.append((np.clip((field - edge) / .12 + .5, 0, 1) * 255).astype(np.uint8))
     np.stack(alpha).tofile(os.path.join(a.site, "paint_near.bin"))
     save("paint.json", {"base": BASE, "layers": [p[0] for p in PATCHES], "textures": textures})
 
