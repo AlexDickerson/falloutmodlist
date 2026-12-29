@@ -291,7 +291,12 @@ namespace
 		std::ofstream(save) << "bad";
 		Check(!poll.Complete(save, companion) && !poll.Complete(save, companion), "stable unreadable save");
 
-		const auto file = std::filesystem::temp_directory_path() / "IronManMemoriesTests" / "1.txt";
+		const auto file = Notes::File(folder, "0123456789ABCDEF");
+		Check(file == folder / "0123456789ABCDEF.txt", "generated ticket");
+		for (const auto bad : { "", "../other", "0123456789ABCDE", "0123456789ABCDEF0", "0123456789ABCDEG", "0123456789abcdef", "0123456789A/BCDE" }) {
+			Check(Notes::File(folder, bad).empty(), "invalid ticket cannot select a file");
+		}
+		Check(Notes::File(folder, std::string(16, '\0')).empty(), "embedded zeros are not digits");
 		Check(Notes::Write(file, { "Castle", true, false }), "writes a note");
 		const auto note = Notes::Read(file);
 		Check(note && note->memory == "Castle" && note->done && !note->collected, "and reads it");

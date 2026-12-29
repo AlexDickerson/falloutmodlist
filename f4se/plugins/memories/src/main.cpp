@@ -169,7 +169,7 @@ namespace
 		std::error_code error;
 		std::vector<fs::path> done;
 		for (const auto& entry : fs::directory_iterator(stateFolder, error)) {
-			if (entry.path().extension() == ".txt") {
+			if (entry.path().extension() == ".txt" && Notes::ValidTicket(entry.path().stem().string())) {
 				if (const auto note = Notes::Read(entry.path()); note && note->collected) {
 					done.push_back(entry.path());
 				}
@@ -609,7 +609,7 @@ namespace
 			if (a_save->ReadRecordData(text.data(), length) != length) {
 				continue;
 			}
-			if (type == TICKET) {
+			if (type == TICKET && Notes::ValidTicket(text)) {
 				arrived = text;
 			} else if (type == FINISHED) {
 				finished.insert(text);
