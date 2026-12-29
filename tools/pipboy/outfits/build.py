@@ -14,6 +14,9 @@ result = {}
 for p, v in sorted(M.items()):
     if "left" not in v or v["slot"] not in ("MOD4", "MOD5") or p in DONE or not (v["left"] > 15 and v["right"] > 33 and v["right"] - v["left"] > 3):
         continue
+    if "raiderheavy" in p:
+        result[p] = {"skipped": "asymmetric by design: mirrored, the left arm is a glove without a forearm"}
+        continue
     try:
         data, done = first_person(Nif, mesh(p), donor)
     except Skip as e:

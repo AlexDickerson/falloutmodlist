@@ -24,5 +24,5 @@ Many first person outfits end the left sleeve short of the wrist, which the Pip-
 - The meshes land in `SLEEVES_WORK/ready` and stay out of this repo.
 - Mod meshes come from the downloaded archives, never from the installed mods. An installed option or BodySlide build can differ from the download.
 - A mod mesh may keep its vertices in a shifted space. A bone taken over from a base game mesh has to follow it, or the arm flies off.
-- Left alone: outfits that are one-sided on purpose (armour on one arm, a cybernetic arm). A watch or bandage stays on its wrist.
+- Left alone: outfits that are one-sided on purpose (armour on one arm, a cybernetic arm, the heavy and medium raider armour). A watch or bandage stays on its wrist.
 
