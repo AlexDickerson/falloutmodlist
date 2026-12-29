@@ -1,6 +1,7 @@
 # Guns that reload from loose ammo: tube shotguns, revolvers, lever actions, internal magazines and single shots.
 # Every other gun has magazines, except those that hold a single round or load one round at a time.
 # plugin|form ID in that plugin|name. The name is only for the reader. Lines for mods that aren't installed are skipped.
+# A fourth field limits the line to the gun holding at most that many rounds, for one that also takes detachable magazines.
 # Sorted by name and by what the real gun has, not checked against each reload animation.
 
 sjogren.esp|00083A|(Damaged) Sjogren Inertia
@@ -20,6 +21,7 @@ revolvers of the wasteland.esp|000117|Colt Single Action Army
 dak4570pistol.esp|000011|Comanche
 rsh-12.esp|000830|Comrade's Hammer
 folon_dardick.esp|000F9C|Dardick
+skstype56.esp|0009A7|Decapitalist|10
 cwshotgunrevolver.esp|000DD0|Diamond Dog
 huntingshotgun.esp|000855|Dinner Bell
 t6m_357mag.esp|000862|Doom Doom
@@ -48,6 +50,7 @@ dakjudgerevolver.esp|000E56|Molerat Remover
 mosin.esp|000F99|Mosin Nagant
 mossberg500.esp|000F99|Mossberg 500
 m590vv.esp|000808|Mossberg 590
+skstype56.esp|000A35|Norinco Type 56|10
 varmintshotgun.esp|000004|Overcompensating
 dakrevolverrifle.esp|00000B|Pieper M1893
 fallout4.esm|14831A|Pipe Bolt-Action
@@ -61,6 +64,7 @@ remington700.esp|000F99|Remington 700
 cwhuntingshotgun.esp|000F12|Remington 870
 dakpoliceshotgun.esp|000003|Remington 870
 huntingshotgun.esp|000F99|Remington 870
+remington870.esp|000015|Remington 870
 policeweaponpack.esp|00000C|Rioter Mk1
 dakrollingblock.esp|000005|Rolling Block Rifle
 streetsweeper.esp|0008A5|Rose Lux
@@ -70,6 +74,7 @@ dakrugerrifles.esp|00067C|Ruger Model 44
 dakpoliceshotgun.esp|000037|Search Warrant
 dakmateba.esp|000036|Serenity
 sjogren.esp|000800|Sjogren Inertia
+skstype56.esp|000800|SKS Type 56|10
 revolvers of the wasteland.esp|000076|Smith & Wesson Model 655
 combinedarmsnv.esp|01E4B0|SPAS-12
 combinedarmsnv.esp|083528|SPAS-12

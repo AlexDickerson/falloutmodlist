@@ -16,7 +16,7 @@ from reload_key import nobody_near                                          # no
 from session import OPEN, CantTell                                          # noqa: E402
 
 
-@check("empty-trigger", fault=swapped, alone=True, left="Whether the click sounds right.")
+@check("empty-trigger", fault=swapped, alone=True, left="Whether the empty trigger is silent.")
 def trigger(game, kit):
     """The last round and then the trigger on the empty gun, with the setting off."""
     gun = m4(game)

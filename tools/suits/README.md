@@ -1,6 +1,6 @@
 # Suits
 
-Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per limb and extras as attachments. Needs [Suit Parts](../../f4se/plugins/suit-parts) in the game. A trial with five suits: leather, metal, combat, BoS Recon and IEX, each with only its own family's parts; the full list is still in [tools/outfits](../outfits), whose code this uses.
+Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per limb and extras as attachments. Needs [Suit Parts](../../f4se/plugins/suit-parts) in the game. A trial with six suits (leather, metal, combat, Riot, BoS Recon and IEX) and two helmets (BoS Recon and Riot), each with only its own family's parts; the full list is still in [tools/outfits](../outfits), whose code this uses.
 
     python make.py --plugins <plugin folder> <game Data> --order <plugins.txt> --out <folder>
 
@@ -8,8 +8,9 @@ Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per
 - `white_leather.py` makes the white paint from the game's own leather. Its files stay out of this repo.
 - Each limb has the class of its piece: 0 to 50 in steps of 10, from `IronManArmorTiers.esp`. The item card shows the average of the five.
 - Energy and other resistances are one number for the whole suit, whatever is attached.
-- Options are changed at an armor workbench. The lightest size, paints, styles and extras are free. A medium or heavy part comes only from another suit: put a lighter one in its place there, and it becomes a loose part that fits any suit of the family.
+- Options are changed at an armor workbench. The lightest size, paints, styles and extras are free. A medium or heavy part comes only from another suit: put a lighter one in its place there, and it becomes a loose part that fits any suit of the family. A loose part looks like that limb's armor piece on the ground.
 - The plugin overrides the game's list of workbench slots (`do_ModMenuSlotKeywordList`) to put the slots in order. Rebuild it after a mod that changes that list.
 - In the game a suit is called "Modular …", so that it can't be taken for a fixed outfit, which has no options at the workbench.
+- The BoS Recon helmet is built the same way with no pieces of its own: helmet, eyewear and gas mask are choices, each with its own energy and radiation resistance. It takes slots 30, 47 and 49. Each helmet option brings the mesh of the mod's own goggle option, the mount that the headlamp clips onto.
 - `ids.json` ties IDs to names. Keep it, and don't rename what is in use.
 - The numbers of the keywords are the same as in `f4se/shared/SuitParts.h`.

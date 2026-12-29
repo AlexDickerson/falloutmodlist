@@ -510,6 +510,7 @@ pps43.esp|00095E|8.01
 ppsh-41.esp|000800|9.19
 reaper.esp|000FA6|10.10
 remington700.esp|000F99|9.09
+remington870.esp|000015|9.09
 revolvers of the wasteland.esp|000076|3.00
 revolvers of the wasteland.esp|000117|3.00
 revolvers of the wasteland.esp|00013A|3.00

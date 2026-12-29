@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site markers</title>
+<style>
+/* 1rem = 1% of the screen's width, up to 16:9 */
+html{font-size:1vw}
+@media(min-aspect-ratio:16/9){html{font-size:1.7778vh}}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+body{font-family:Arial,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+#stage div{position:absolute;left:0;top:0}
+.pin{width:.7rem;height:.7rem;margin:-.35rem 0 0 -.35rem;background:#ffb000;border:.12rem solid #000;border-radius:50%;box-sizing:border-box}
+.pin.more{width:.45rem;height:.45rem;margin:-.225rem 0 0 -.225rem}
+.pin.on{background:#fff}
+.tag{margin:.5rem 0 0 .5rem;padding:.12rem .4rem;max-width:20rem;background:rgba(0,0,0,.72);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag.on{background:#fff;color:#000;white-space:normal;z-index:1}
+.line{height:.16rem;margin-top:-.08rem;background:#ffb000;transform-origin:0 50%}
+#cross{position:absolute;left:50%;top:50%;width:1.6rem;height:1.6rem;margin:-.8rem 0 0 -.8rem}
+#cross i{position:absolute;background:#ffb000}
+#cross i:first-child{left:.75rem;top:0;width:.1rem;height:100%}
+#cross i:last-child{top:.75rem;left:0;height:.1rem;width:100%}
+#keys{position:absolute;left:50%;bottom:1.2rem;transform:translateX(-50%);padding:.35rem .9rem;background:rgba(0,0,0,.72);font-size:.9rem;white-space:nowrap}
+#keys b{color:#ffb000;margin-left:1rem}#keys b:first-child{margin-left:0}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="cross"><i></i><i></i></div>
+<div id="keys"><b>Left click</b> marker <b>Right click</b> add a point to the line <b>E</b> note <b>Delete</b> remove <b>Backspace</b> undo</div>
+<script>
+(function () {
+  "use strict";
+  // The game calls showList when the markers change, and showFrame with their places on screen, from 0 to 1.
+  var stage = document.getElementById("stage"), notes = {}, pools = { pin: [], tag: [], line: [] }, used;
+
+  function take(kind) {
+    var pool = pools[kind], el = pool[used[kind]++];
+    if (!el) { el = document.createElement("div"); pool.push(el); stage.appendChild(el); }
+    el.style.display = "";
+    return el;
+  }
+  function move(el, x, y, more) { el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)" + (more || ""); }
+
+  window.showList = function (text) {
+    notes = {};
+    JSON.parse(text).forEach(function (m) { notes[m.id] = m.note; });
+  };
+  window.showFrame = function (text) {
+    var frame = JSON.parse(text), w = window.innerWidth, h = window.innerHeight;
+    used = { pin: 0, tag: 0, line: 0 };
+    frame.lines.forEach(function (l) {
+      var el = take("line"), x = l[0] * w, y = l[1] * h, dx = l[2] * w - x, dy = l[3] * h - y;
+      el.className = "line";
+      el.style.width = Math.min(Math.hypot(dx, dy), 20000).toFixed(1) + "px";
+      move(el, x, y, " rotate(" + Math.atan2(dy, dx).toFixed(4) + "rad)");
+    });
+    frame.points.forEach(function (p) {
+      var on = p[0] === frame.aimed ? " on" : "", el = take("pin");
+      el.className = "pin" + (p[1] ? "" : " more") + on;
+      move(el, p[2] * w, p[3] * h);
+      if (!p[1]) return;
+      el = take("tag");
+      el.className = "tag" + on;
+      var label = p[0] + (p[0] === frame.current ? " (line)" : "") + " \u00b7 " + p[4] + " m" + (notes[p[0]] ? " \u00b7 " + notes[p[0]] : "");
+      if (el.textContent !== label) el.textContent = label;
+      move(el, p[2] * w, p[3] * h);
+    });
+    Object.keys(pools).forEach(function (kind) {
+      for (var i = used[kind]; i < pools[kind].length; ++i) pools[kind][i].style.display = "none";
+    });
+  };
+})();
+</script>
+</body>
+</html>

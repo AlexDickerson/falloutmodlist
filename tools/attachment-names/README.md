@@ -22,7 +22,7 @@ Needed after any plugin that changes a weapon mod or its loose item, because thi
 python3 rebuild.py --root "<Stream Work>" --with "<a newer IronManSights.esp>"
 ```
 
-It reads the plugins of the live-plugin snapshot, takes those given with `--with` in place of the snapshot's (a new plugin loads after IronManSharedAK.esp), builds, compares every record with the one it copies, and writes `Attachment Names/ready <MD5>` with the plugin and `built-from.txt`. If a check fails, it writes nothing. It takes half a minute, and doesn't touch the live list.
+It reads the plugins of the live-plugin snapshot (not IronManGunColors.esp, which holds copies of the new names), takes those given with `--with` in place of the snapshot's (a new plugin loads after IronManSharedAK.esp), builds, compares every record with the one it copies, and writes `Attachment Names/ready <MD5>` with the plugin and `built-from.txt`. If a check fails, it writes nothing. It takes half a minute, and doesn't touch the live list.
 
 `names.py`, `build.py` and `check.py` are its steps. They also run by themselves in a folder set up as in [attachment-pass](../attachment-pass) (`ATTACHMENT_WORK`, by default `/root/w`), and only there do these work:
 

@@ -14,7 +14,7 @@ import scan
 ap = argparse.ArgumentParser()
 ap.add_argument("--mo2", required=True)
 ap.add_argument("--data", required=True)
-ap.add_argument("--profile", default="Simple Ammo Switch")
+ap.add_argument("--profile", default="New Features")
 ap.add_argument("--out", required=True)
 ap.add_argument("--extract", action="append", default=[], help="also copy out loaded models under this path")
 ap.add_argument("--also", action="append", default=[], help="a BA2 whose copies of those models to put beside them")

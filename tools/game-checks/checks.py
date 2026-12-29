@@ -403,7 +403,7 @@ def magazines(game, kit):
 # ---------------------------------------------------------------- damage
 GHOUL, KNIGHT = "000B7E", "000B78"       # in the range, GearTest.esp
 SHOOTER = "Fallout4.esm", "0758AF"      # EncRaider02
-SHOTGUN, SHELLS = ("DakPoliceShotgun.esp", "000003"), ("Fallout4.esm", "01F673")
+SHOTGUN, SHELLS = ("Remington870.esp", "000015"), ("Fallout4.esm", "01F673")
 G3, BIG_AMMO = ("g3family.esp", "000F99"), ("Fallout4.esm", "01F66B")
 JUMPSUIT = "Fallout4.esm", "01EED7"      # clothes, no armor
 MEDIUM, HEAVY = ("IronManOutfits.esp", "000944"), ("IronManOutfits.esp", "000826")
@@ -496,7 +496,7 @@ def shotgun_bare(game, kit):
     return f"{said}, and the ghoul died."
 
 
-@check("tiers-knight-2", again=True, fault=replaced("shoot", lambda shoot: lambda target, most: shoot(target, 5)), left="Two .50 hits should kill the Knight.")
+@check("tiers-knight-2", again=True, fault=replaced("shoot", lambda shoot: lambda target, most: shoot(target, 5)), left="Whether two .50 hits kill the Knight.")
 def knight(game, kit):
     game.hold(game.form(*G3), game.form(*BIG_AMMO), 300)
     hits, dead = game.shoot(up_close(game, KNIGHT), 35)

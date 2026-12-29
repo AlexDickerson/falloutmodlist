@@ -18,7 +18,6 @@
 [COD]SIG-Family.esp|*|SIG Sauer AG - SG550-551-552-553|WarfightersWorkshop|WarfightersWorkshop
 [COD]SIG-Family_TacticalReload.esp|*|SIG Sauer AG - SG550-551-552-553|WarfightersWorkshop|WarfightersWorkshop
 [FV20] Piotr Purge Masks.esp|*|The Purge Mask Collection|NCRranger5x|NCRranger5x
-[HN] Valentine's Revolver.esp|*|Valentine's Revolver|Kaseichan|Kaseichan
 AAC_HoneyBadger.esp|*|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
 AAlpha12.esp|*|MW JAK - 12 REMASTERED|Alphaca|Alphaca
 AAlpha12_TR.esp|*|MW JAK - 12 REMASTERED|Alphaca|Alphaca
@@ -352,6 +351,7 @@ Recon Suit by NewerMind43.esp|*|Recon Suit__CBBE__Body Slide|NewerMind43|NewerMi
 RED.esp|*|Roleplayer's Expanded Dialogue (RED)|ProfMajkowski|ProfMajkowski
 REFramework.esm|*|Random Encounter Framework|Glitchfinder|Glitchfinder
 Remington700.esp|*|Remington Model 700|TheBigLidowski|TheBigLidowski
+Remington870.esp|*|Remington Model 870 Shotgun|Chrislor2882|Chrislor2882
 Retro Radio Replacer.esp|*|Retro Radio Replacer|Spifferino|Spifferino
 Revolvers of the wasteland.esp|*|Revolvers of the Wasteland (.44 magnum - Python - Taurus 66 - Single Action Army - .32 pistol pack)|Gecko In A Can 77|Gecko In A Can 77
 RifleReanim.esp|*|Vanilla Reanimation Project - Rifle|Rahneld|Rahneld
@@ -456,6 +456,7 @@ XDI.esm|*|Extended Dialogue Interface|reg2k and Neanka|reg2k and Neanka
 YK42B_Reborn.esp|*|AnotherOne YK42B Reborn|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
 Zenit.esp|*|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
 Zenit_TacticalReloadPatch.esp|*|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+Fallout4.esm|5BBA7|Valentine's Revolver|Kaseichan|Kaseichan
 IronManOutfits.esp|829|CROSS_BrotherhoodRecon|Niero|Niero
 IronManOutfits.esp|82A|CROSS_BrotherhoodRecon|Niero|Niero
 IronManOutfits.esp|833|CROSS_BrotherhoodRecon|Niero|Niero
