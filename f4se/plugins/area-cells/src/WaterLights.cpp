@@ -1,6 +1,6 @@
 #include "WaterLights.h"
 
-// 1.10.163 addresses
+// 1.10.163 addresses. UNVERIFIED in the game: the site in BSWaterShader::SetupGeometry (read from the exe).
 
 namespace
 {

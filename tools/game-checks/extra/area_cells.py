@@ -243,11 +243,6 @@ if os.environ.get("AREA_CELLS_WATER"):
                 finally:
                     game.run("AreaCellsWater")
         finally:
-                    game.run(f'setini "{setting}" {usual}')
-            look("whole-3")
-            game.run("AreaCellsOff")
-            look("game")
-        finally:
             game.run("tm", "tgm")
         if any(burnt["fixed"]):
             raise Wrong(f"Burnt out with the fix {sum(burnt['fixed'])} of {len(burnt['fixed'])} times, without it {sum(burnt['without'])} of {len(burnt['without'])}. {'; '.join(told)}.")
