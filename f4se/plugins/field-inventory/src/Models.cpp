@@ -9,6 +9,7 @@
 
 #include <fstream>
 #include <map>
+#include <mutex>
 #include <set>
 
 namespace
@@ -25,6 +26,46 @@ namespace
 			hash = (hash ^ byte) * 1099511628211u;
 		}
 		return hash;
+	}
+
+	// The bench draws the same parts again and again, and reading and parsing them holds up the game. So what was read is
+	// kept, up to a limit. Only one thread asks for models.
+	struct Cached
+	{
+		std::vector<std::uint8_t>   bytes;
+		std::optional<Parts::Model> model;  // of a mesh as it is in the file
+		bool                        parsed = false;
+	};
+	constexpr std::size_t         CACHE_LIMIT = 96 << 20;  // of file bytes
+	std::map<std::string, Cached> cache;
+	std::size_t                   cacheSize = 0;
+
+	// What the cache holds for a file of the game. A file that can't be read is looked for again the next time.
+	Cached& Read(const std::string& a_path)
+	{
+		static Cached none;
+		if (const auto found = cache.find(a_path); found != cache.end()) {
+			return found->second;
+		}
+		auto bytes = ReadGameFile(a_path);
+		if (bytes.empty()) {
+			none = {};
+			return none;
+		}
+		cacheSize += bytes.size();
+		auto& entry = cache[a_path];
+		entry.bytes = std::move(bytes);
+		return entry;
+	}
+
+	const std::optional<Parts::Model>& ReadMesh(const std::string& a_path)
+	{
+		auto& entry = Read(a_path);
+		if (!entry.parsed && !entry.bytes.empty()) {
+			entry.model = Parts::ReadModel(entry.bytes);
+			entry.parsed = true;
+		}
+		return entry.model;
 	}
 
 	// Writes a file for PrismaUI into the Data folder, unless it is there already. False if the game can't read it.
@@ -195,28 +236,14 @@ namespace
 	// the parts that don't belong to the fitted barrel this way. PrismaUI would show them.
 	bool Invisible(const std::vector<std::uint8_t>& a_material)
 	{
-		static std::map<std::string, std::uint8_t> strongest;  // by texture
-		const auto                                 limit = Parts::CutOut(a_material);
+		const auto limit = Parts::CutOut(a_material);
 		if (!limit) {
 			return false;
 		}
 		Parts::Reader in{ a_material, a_material[4] < 10 ? Palette::NAMES : Palette::NAMES - 4 };
 		in.take(a_material[4] >= 6 ? 1 : 0);
 		const auto texture = in.text();
-		if (!in.ok || texture.empty()) {
-			return false;
-		}
-		const auto [found, added] = strongest.try_emplace(texture, std::uint8_t{ 255 });
-		if (added) {
-			if (const auto picture = ReadPicture(GamePath("textures\\", texture), 256)) {
-				found->second = 0;
-				for (std::size_t i = 3; i < picture->pixels.size(); i += 4) {
-					found->second = std::max(found->second, picture->pixels[i]);
-				}
-			}
-			REX::INFO("cut-out texture {}: strongest spot {}, limit {}", texture, found->second, limit);
-		}
-		return found->second * 4 < limit;  // well below, because the picture is a smaller copy that evens out small spots
+		return in.ok && !texture.empty() && Models::SeeThrough(texture, limit);
 	}
 }
 
@@ -266,6 +293,50 @@ namespace Models
 		return start.empty() ? std::format("{}{}", a_folder, a_path) : std::string{ start.begin(), a_path.end() };
 	}
 
+	std::vector<std::string> Needs(const std::string& a_file)
+	{
+		static std::mutex                                      lock;
+		static std::map<std::string, std::vector<std::string>> known;
+		const std::scoped_lock                                 guard{ lock };
+		const auto                                             path = GamePath("meshes\\", a_file);
+		const auto [entry, added] = known.try_emplace(path);
+		if (added) {
+			if (auto model = Parts::ReadModel(ReadGameFile(path))) {
+				entry->second = std::move(model->needs);
+			} else {
+				REX::WARN("models: can't tell what {} plugs into", path);
+			}
+		}
+		return entry->second;
+	}
+
+	bool SeeThrough(const std::string& a_texture, std::uint8_t a_limit)
+	{
+		static std::mutex                          lock;
+		static std::map<std::string, std::uint8_t> strongest;  // by path
+		const auto                                 path = GamePath("textures\\", a_texture);
+		std::optional<std::uint8_t>                most;
+		{
+			const std::scoped_lock guard{ lock };
+			if (const auto found = strongest.find(path); found != strongest.end()) {
+				most = found->second;
+			}
+		}
+		if (!most) {
+			most = std::uint8_t{ 255 };
+			if (const auto picture = ReadPicture(path, 256)) {
+				most = std::uint8_t{ 0 };
+				for (std::size_t i = 3; i < picture->pixels.size(); i += 4) {
+					most = std::max(*most, picture->pixels[i]);
+				}
+			}
+			REX::INFO("cut-out texture {}: strongest spot {}, limit {}", path, *most, a_limit);
+			const std::scoped_lock guard{ lock };
+			strongest.insert_or_assign(path, *most);
+		}
+		return *most * 4 < a_limit;  // well below, because the picture is a smaller copy that evens out small spots
+	}
+
 	std::string Prepare(std::string_view a_text)
 	{
 		const auto                start = std::chrono::steady_clock::now();
@@ -278,6 +349,10 @@ namespace Models
 		std::size_t               shapes = 0;
 		std::size_t               hidden = 0;
 		const auto                asked = a_text;
+		if (cacheSize > CACHE_LIMIT) {  // only here, so that nothing in use goes away
+			cache.clear();
+			cacheSize = 0;
+		}
 		const bool                worn = a_text.starts_with('*');
 		a_text.remove_prefix(worn);
 		const auto                split = a_text.find('>');
@@ -300,7 +375,7 @@ namespace Models
 		}
 		std::vector<std::vector<std::uint8_t>> models;
 		for (const auto& file : files) {
-			models.push_back(ReadGameFile(GamePath("meshes\\", file)));
+			models.push_back(Read(GamePath("meshes\\", file)).bytes);  // a copy, which a pose may change
 		}
 		const auto places = built ? Pose::Build(models) : std::vector<std::optional<Parts::Transform>>(files.size(), Parts::Transform{});
 		const auto inputs = files;
@@ -326,7 +401,8 @@ namespace Models
 			const auto own = ReadSwaps(ownSwaps[i]);
 			std::vector<std::pair<std::string, std::string>> renamed;
 			bool       settled = worn && Parts::Settle(model);
-			auto       part = Parts::ReadModel(model);
+			// Only a pose and worn things change the copy.
+			auto       part = worn || standing ? Parts::ReadModel(model) : ReadMesh(GamePath("meshes\\", inputs[i]));
 			if (!part) {
 				REX::WARN("model {} can't be read", file);
 				continue;
@@ -356,12 +432,12 @@ namespace Models
 			std::set<std::string> unseen;
 			for (const auto& material : part->materials) {
 				const auto key = Palette::SwapKey(material);
-				auto       data = ReadGameFile(GamePath("materials\\", material));
+				auto       data = Read(GamePath("materials\\", material)).bytes;
 				auto       kind = Parts::ReadMaterial(data);
 				std::string instead;
 				const auto& chosen = own.contains(key) ? own : changes;
 				if (const auto change = chosen.find(key); change != chosen.end()) {
-					auto       other = ReadGameFile(GamePath("materials\\", change->second.material));
+					auto       other = Read(GamePath("materials\\", change->second.material)).bytes;
 					const auto otherKind = Parts::ReadMaterial(other);
 					if (otherKind != Parts::Material::kUnreadable) {
 						data = std::move(other);
@@ -462,7 +538,8 @@ namespace Models
 			}
 			for (const auto piece : std::views::split(rest.substr(alsoAt + 6), '|')) {
 				const std::string file{ piece.begin(), piece.end() };
-				const auto        other = file.empty() ? std::nullopt : Parts::ReadModel(ReadGameFile(GamePath("meshes\\", file)));
+				static const std::optional<Parts::Model> nothing;
+				const auto&       other = file.empty() ? nothing : ReadMesh(GamePath("meshes\\", file));
 				if (!other || std::ranges::contains(from, file)) {
 					continue;
 				}
@@ -487,13 +564,20 @@ namespace Models
 			}
 			for (std::size_t i = 0; i < parts.size(); ++i) {
 				const auto& [file, place] = drawn[i];
-				auto copy = models[place];
-				if (!Parts::Glow(copy, color)) {
-					continue;
+				// Made once for each file and color. It stays on the disk, under a name after what is in it.
+				static std::map<std::pair<std::string, std::array<float, 3>>, std::string> made;  // empty if it can't glow
+				const auto [entry, first] = made.try_emplace({ file, color });
+				if (first) {
+					auto copy = models[place];
+					if (Parts::Glow(copy, color)) {
+						const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(copy));
+						if (Store("meshes\\" + name, copy)) {
+							entry->second = name;
+						}
+					}
 				}
-				const auto name = std::format("FieldInventory\\{:016x}.nif", Hash(copy));
-				if (Store("meshes\\" + name, copy)) {
-					lit += std::format("{}{}:[{},{}]", lit.empty() ? "" : ",", JsonText(from[i]), JsonText(file), JsonText(name));
+				if (!entry->second.empty()) {
+					lit += std::format("{}{}:[{},{}]", lit.empty() ? "" : ",", JsonText(from[i]), JsonText(file), JsonText(entry->second));
 				}
 			}
 		}

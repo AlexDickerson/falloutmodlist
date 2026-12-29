@@ -15,10 +15,14 @@ window.Models = (function () {
 
   function drawModels() {
     var preview = window.__prismaUI_modelPreview, places = {};
+    if (window.GameGun) window.GameGun.cut();
     if (!preview) return;
     document.querySelectorAll("[data-model]").forEach(function (el) {
+      if ((el.dataset.model === "gun" || el.classList.contains("suitart")) && window.GameGun && window.GameGun.on()) return;  // the game draws it
       if (!el.getClientRects().length) return;  // on a page that isn't shown
-      var i = host.item(el.dataset.model), key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + (i.built ? ">built" : ">standing") : i.also ? ">" + (i.swaps || "") + ">also:" + i.also.join("|") : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
+      var i = host.item(el.dataset.model);
+      if (i && host.list && window.GameItems && window.GameItems.takes(el, i, host.list())) return;  // the game draws it
+      var key = i && i.models.length ? (i.kind === "Figure" ? "*" : "") + i.models.join("|") + (i.standing ? ">" + (i.swaps || "") + (i.built ? ">built" : ">standing") : i.also ? ">" + (i.swaps || "") + ">also:" + i.also.join("|") : i.swaps ? ">" + i.swaps : "") : "", id = el.dataset.id;
       if (!key) return;
       if (!sources[key]) {
         if (!window.gameModels) sources[key] = { files: i.models, dim: false };
@@ -65,6 +69,7 @@ window.Models = (function () {
     Object.keys(shown).forEach(function (id) {
       if (!places[id]) { preview.hide({ id: id }); delete shown[id]; delete waiting[id]; }
     });
+    if (window.GameItems) window.GameItems.drawn();
     keepDrawing();
     if (host.placed) host.placed();
   }
@@ -112,13 +117,14 @@ window.Models = (function () {
     var side = Math.max(size, SHARP), px = Math.round;
     return {
       id: el.dataset.id, nifPaths: glowing(source, i.glow), matSwap: source.swaps || "",
+      // An attachment lies as on the gun, so it shows its side as a gun does.
       // As WORLD, a model keeps the way up it was made with. PrismaUI lays long creatures on end and turns boxes of ammo over.
-      formType: stands || i.standing || i.kind === "Ammo" ? "WORLD" : i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : "MISC",
+      formType: stands || i.standing || i.kind === "Ammo" ? "WORLD" : i.kind === "Weapons" || i.attachment ? "WEAP" : i.kind === "Armor" ? "ARMO" : "MISC",
       x: px(box.left + (box.width - side) / 2 + across), y: px(box.top + (box.height - side) / 2 + down), w: px(side), h: px(side),
       clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
       // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side, and a person from the front.
       // Bodies stand with their back to it, unless the DLL has turned them. The star in front of the files tells it to put worn things in place.
-      zoom: size / side, pitch: gun || stands || i.standing ? -35 : 0, roll: upright ? -90 : 0, yaw: stands || i.kind === "Ammo" ? 180 : 0, spin: 0, brightness: source.dim ? 0.35 : 1
+      zoom: size / side, pitch: gun || i.attachment || stands || i.standing ? -35 : 0, roll: upright ? -90 : 0, yaw: stands || i.kind === "Ammo" ? 180 : 0, spin: 0, brightness: source.dim ? 0.35 : 1
     };
   }
 
@@ -166,6 +172,7 @@ window.Models = (function () {
 
   // Takes one picture away at once, before the next draw.
   function drop(id) {
+    if (window.GameItems) window.GameItems.drop(id);
     if (!shown[id]) return;
     window.__prismaUI_modelPreview.hide({ id: id });
     delete shown[id]; delete waiting[id];
@@ -181,6 +188,7 @@ window.Models = (function () {
   };
 
   function hideModels() {
+    if (window.GameItems) window.GameItems.hide();
     if (window.__prismaUI_modelPreview) window.__prismaUI_modelPreview.hide({});
     shown = {}; waiting = {}; atLeast = 0;
     // The DLL doesn't answer once the screen is closed, so ask again next time.
@@ -221,20 +229,30 @@ window.Models = (function () {
 
   function ghost(name, drawing, cls) { return '<span class="ghost ' + (cls || "") + '" data-ghost="' + name + '">' + drawing + "</span>"; }
 
+  function tinted(g, color) {
+    var canvas = document.createElement("canvas"), to = canvas.getContext("2d");
+    canvas.width = g.width; canvas.height = g.height;
+    var picture = to.createImageData(g.width, g.height);
+    for (var i = 0; i < g.mask.length; i++) {
+      picture.data[i * 4] = color[0]; picture.data[i * 4 + 1] = color[1]; picture.data[i * 4 + 2] = color[2];
+      picture.data[i * 4 + 3] = g.mask.charCodeAt(i);
+    }
+    to.putImageData(picture, 0, 0);
+    return canvas;
+  }
+
   function drawGhosts() {
     var next = "";
     document.querySelectorAll("[data-ghost]").forEach(function (el) {
       var name = el.dataset.ghost, g = ghosts[name];
       if (!g) { next = next || name; return; }
       if (!g.width || el.querySelector("canvas")) return;
-      var canvas = document.createElement("canvas"), to = canvas.getContext("2d");
+      // The pages are drawn again often, and going through a mask pixel by pixel takes long. So do it once and copy it.
+      var color = host.color(), tint = color.join(",");
+      if (g.tint !== tint) { g.tint = tint; g.tinted = tinted(g, color); }
+      var canvas = document.createElement("canvas");
       canvas.width = g.width; canvas.height = g.height;
-      var picture = to.createImageData(g.width, g.height), color = host.color();
-      for (var i = 0; i < g.mask.length; i++) {
-        picture.data[i * 4] = color[0]; picture.data[i * 4 + 1] = color[1]; picture.data[i * 4 + 2] = color[2];
-        picture.data[i * 4 + 3] = g.mask.charCodeAt(i);
-      }
-      to.putImageData(picture, 0, 0);
+      canvas.getContext("2d").drawImage(g.tinted, 0, 0);
       el.replaceChildren(canvas);
     });
     // One at a time, so that the game never stops for long.

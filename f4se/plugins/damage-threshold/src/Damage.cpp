@@ -34,9 +34,14 @@
 //            the game's formula, so it undoes the rule.
 //   0xFC00B0 ReduceDamage(HitData*, bool). Multiplies the physical damage by ArmorCurve's result.
 //   0x65FBE0 ArmorCurve(resistance, damage, rating). Returns the share of the damage that gets through.
-//   0xFC2110 applies one damage type, with ArmorCurve and the target's resistance to it. This is before the limb is
-//            known. It keeps the raw amount in HitData::damageTypes and adds only the result to the health damage.
-//            So for these, ReduceDamageDetour works out the rule's share afterwards and rescales.
+//   0xFBFF70 HitData::ApplyDamageTypes(weapon, multiplier). Called by the first three, before the limb is known, and each
+//            of them calls ReduceDamage afterwards for the same hit. Calls 0xFC2110 for each of the weapon's damage types.
+//   0xFC2110 applies one damage type: ArmorCurve with the target's resistance to it, then the perks for that type, then
+//            it adds the result to the health damage. A type that meets physical resistance also goes to the physical
+//            damage, so the game's armor counts twice for it.
+//            Bonuses for the whole hit, such as difficulty, come between this and ReduceDamage.
+//            So while the rule is on, ApplyTypeDetour keeps the armor out of this step and notes what each type adds.
+//            ReduceDamageDetour then lets each type meet the armor, and physical types meet it with the main damage.
 namespace Damage
 {
 	static_assert(static_cast<int>(Rule::Part::Torso) == static_cast<int>(DamageThreshold::Part::Torso));
@@ -97,6 +102,33 @@ namespace Damage
 			std::array<Step, Rule::KIND_COUNT> steps;
 		};
 
+		// The hit ApplyDamageTypes worked on last, on this thread. ReduceDamage gets the same hit next.
+		struct Typed
+		{
+			const RE::HitData* hit{ nullptr };
+			bool               open{ false };  // still in ApplyDamageTypes
+			Rule::TypedDamage  damage;
+
+			// for the log
+			struct Seen
+			{
+				float raw{ 0.0f };   // before armor and bonuses
+				float game{ 0.0f };  // what the game's armor would leave of that
+				float used{ 0.0f };  // the resistance the game used
+			};
+			std::array<Seen, Rule::KIND_COUNT> seen{};
+		};
+
+		// One damage type meeting the game's armor, on this thread.
+		struct TypeCurve
+		{
+			bool  ran{ false };
+			float raw{ 0.0f };
+			float gameShare{ 1.0f };
+			float used{ 0.0f };
+			float share{ 1.0f };  // what the game got to see
+		};
+
 		// The magic effect CheckResistance is working on, on this thread.
 		struct EffectWork
 		{
@@ -115,9 +147,22 @@ namespace Damage
 
 		thread_local Work*             current{ nullptr };
 		thread_local const EffectWork* currentEffect{ nullptr };
+		thread_local Typed             typed;
+		thread_local TypeCurve*        currentType{ nullptr };
+
+		// What 0xFC2110 gets from its callers.
+		struct TypeTarget
+		{
+			RE::Actor**  target;
+			float*       mult;
+			RE::HitData* hit;
+			RE::Actor**  aggressor;
+		};
 
 		void (*OriginalReduceDamage)(RE::HitData*, bool){ nullptr };
 		float (*OriginalArmorCurve)(RE::ActorValueInfo*, float, float){ nullptr };
+		void (*OriginalApplyTypes)(RE::HitData*, const void*, float){ nullptr };
+		std::uint32_t (*OriginalApplyType)(TypeTarget*, RE::TESForm*, std::uint32_t){ nullptr };
 		void (*OriginalDoHitMe)(RE::Actor*, RE::HitData*){ nullptr };
 		float (*OriginalCheckResistance)(RE::MagicTarget*, RE::MagicItem*, RE::EffectItem*, RE::TESBoundObject*){ nullptr };
 
@@ -125,6 +170,10 @@ namespace Damage
 
 		// Form ID of the first protection keyword of our suits, 0 if there are none. See SuitParts.h.
 		std::atomic<std::uint32_t> suitKeywords{ 0 };
+
+		// What explosions put on their targets, sorted. Filled once, before foundExplosions is set, and only read after that.
+		std::vector<const RE::MagicItem*> explosionEffects;
+		std::atomic<bool>                 foundExplosions{ false };
 
 		// The resistance each kind of damage meets, in the order of Rule::Kind.
 		using Resistances = std::array<RE::ActorValueInfo*, Rule::KIND_COUNT>;
@@ -154,15 +203,21 @@ namespace Damage
 		}
 
 		// Hits run on worker threads while an actor may be changing clothes, so a stale entry must not crash the
-		// game. No C++ objects with destructors here: MSVC doesn't allow them next to __try.
-		bool ReadArmor(const RE::BipedAnim* a_biped, const Resistances& a_resistances, Defense& a_defense)
+		// game. That includes the list itself, so it is only looked at and never held: counting a reference would write to
+		// memory that may be gone, and the last one to let go deletes the list. False if something changed meanwhile.
+		// No C++ objects with destructors here: MSVC doesn't allow them next to __try.
+		bool ReadArmor(const RE::Actor& a_actor, const Resistances& a_resistances, Defense& a_defense)
 		{
 			const RE::TESForm*  seen[SLOT_COUNT]{};
 			const std::uint32_t firstKeyword = suitKeywords.load(std::memory_order_relaxed);
 
 			__try {
+				const auto* biped = a_actor.biped.get();
+				if (!biped) {
+					return true;
+				}
 				for (std::uint32_t slot = 0; slot < SLOT_COUNT; ++slot) {
-					const auto& entry = a_biped->object[slot].parent;
+					const auto& entry = biped->object[slot].parent;
 					if (!entry.object || entry.object->GetFormType() != RE::ENUM_FORM_ID::kARMO) {
 						continue;
 					}
@@ -191,8 +246,18 @@ namespace Damage
 						}
 						piece.byPart = SuitParts::ReadProtection(SuitParts::KeywordsOf(*armor, instance), firstKeyword, piece.physical);
 						++a_defense.count;
+
+						// the compiler must read these again
+						std::atomic_signal_fence(std::memory_order_seq_cst);
+						if (entry.object != seen[i] || entry.instanceData.get() != instance) {
+							return false;
+						}
 					}
 					piece.slots |= 1u << slot;
+				}
+				std::atomic_signal_fence(std::memory_order_seq_cst);
+				if (a_actor.biped.get() != biped) {
+					return false;
 				}
 			} __except (1) {  // EXCEPTION_EXECUTE_HANDLER
 				return false;
@@ -209,12 +274,26 @@ namespace Damage
 				}
 			}
 
-			const auto biped = a_actor.biped;  // keeps it alive while we read
-			if (biped && !ReadArmor(biped.get(), a_resistances, defense)) {
+			// a change of clothes is over in a moment
+			for (int attempt = 0; attempt < 3; ++attempt) {
+				defense.pieces = {};
 				defense.count = 0;
-				if (!loggedArmorFault.exchange(true)) {
-					REX::WARN("could not read the armor on {:08X}; that hit counted all its resistance as natural", a_actor.GetFormID());
+				if (ReadArmor(a_actor, a_resistances, defense)) {
+					return defense;
 				}
+			}
+
+			defense.pieces = {};
+			defense.count = 0;
+			Rule::Ratings bases;
+			for (std::size_t i = 0; i < Rule::KIND_COUNT; ++i) {
+				if (a_resistances[i]) {
+					bases.values[i] = a_actor.GetBaseActorValue(*a_resistances[i]);
+				}
+			}
+			defense.resistances = Rule::WithoutArmor(defense.resistances, bases);
+			if (!loggedArmorFault.exchange(true)) {
+				REX::WARN("could not read the armor on {:08X}; that hit met only the target's own resistance", a_actor.GetFormID());
 			}
 			return defense;
 		}
@@ -350,7 +429,7 @@ namespace Damage
 				a_step.pellets);
 		}
 
-		void Record(const Work& a_work, float a_physicalBefore, float a_healthBefore)
+		void Record(const Work& a_work, float a_physicalBefore, float a_typedByGame)
 		{
 			const auto& hit = *a_work.hit;
 			const auto  aggressor = hit.aggressor.get();
@@ -376,7 +455,7 @@ namespace Damage
 				hit.flags.underlying(),
 				settings.applyRule ? 1 : 0,
 				a_physicalBefore,
-				a_healthBefore - a_physicalBefore,
+				a_typedByGame,
 				hit.resistedTypedDamage,
 				hit.physicalDamage,
 				hit.healthDamage,
@@ -392,19 +471,7 @@ namespace Damage
 		// Some explosions, such as pulse and plasma grenades, do their damage through an effect.
 		bool IsFromExplosion(const RE::MagicItem* a_item)
 		{
-			static const auto enchantments = [] {
-				std::vector<const RE::MagicItem*> found;
-				if (const auto data = RE::TESDataHandler::GetSingleton()) {
-					for (const auto* explosion : data->GetFormArray<RE::BGSExplosion>()) {
-						if (explosion && explosion->formEnchanting) {
-							found.push_back(explosion->formEnchanting);
-						}
-					}
-				}
-				std::ranges::sort(found);
-				return found;
-			}();
-			return std::ranges::binary_search(enchantments, a_item);
+			return foundExplosions.load(std::memory_order_acquire) && std::ranges::binary_search(explosionEffects, a_item);
 		}
 
 		// Burning and other effects that last. The rule meets the whole effect once, and every second of it gets the same share.
@@ -442,6 +509,11 @@ namespace Damage
 		float ArmorCurveDetour(RE::ActorValueInfo* a_resistance, float a_damage, float a_rating)
 		{
 			const auto gameShare = OriginalArmorCurve(a_resistance, a_damage, a_rating);
+			if (auto* const type = std::exchange(currentType, nullptr)) {
+				const bool ours = settings.applyRule && KindOf(GetResistances(), a_resistance);
+				*type = { true, a_damage, gameShare, a_rating, ours ? 1.0f : gameShare };
+				return type->share;
+			}
 			if ((!current && !currentEffect) || a_damage <= 0.0f) {
 				return gameShare;
 			}
@@ -462,64 +534,72 @@ namespace Damage
 			return settings.applyRule ? ruleShare : gameShare;
 		}
 
-		// The game has already reduced the typed damage, by the armor on the whole body. Poison and radiation keep
-		// the game's result.
-		void CorrectTyped(Work& a_work, const Resistances& a_resistances)
+		void ApplyTypesDetour(RE::HitData* a_hit, const void* a_weapon, float a_mult)
 		{
-			auto& hit = *a_work.hit;
-			if (!hit.damageTypes) {
-				return;
+			typed = {};
+			typed.hit = a_hit;
+			typed.open = true;
+			OriginalApplyTypes(a_hit, a_weapon, a_mult);
+			typed.open = false;
+		}
+
+		std::uint32_t ApplyTypeDetour(TypeTarget* a_target, RE::TESForm* a_type, std::uint32_t a_amount)
+		{
+			// the game also calls this for lists that never meet ReduceDamage; those keep the game's formula
+			if (!typed.open || typed.hit != a_target->hit) {
+				return OriginalApplyType(a_target, a_type, a_amount);
 			}
 
-			struct Type
-			{
-				RE::ActorValueInfo* resistance{ nullptr };
-				float               used{ 0.0f };
-			};
+			const auto* resistance = ResistanceTo(a_type);
+			const auto  before = a_target->hit->healthDamage;
 
-			std::array<Rule::TypedDamage, 8> damages;
-			std::array<Type, 8>              types;
-			std::size_t                      count = 0;
-			for (const auto& entry : *hit.damageTypes) {
-				if (!entry.first || entry.first->GetFormType() != RE::ENUM_FORM_ID::kDMGT) {
+			// A damage type can cast a spell, which may hit someone in turn on this thread.
+			auto       ours = std::exchange(typed, {});
+			TypeCurve  curve;
+			const auto outer = std::exchange(currentType, resistance && *a_target->target && a_amount != 0 ? &curve : nullptr);
+			const auto result = OriginalApplyType(a_target, a_type, a_amount);
+			currentType = outer;
+			typed = ours;
+
+			const auto added = a_target->hit->healthDamage - before;
+			const auto kind = KindOf(GetResistances(), resistance);
+			if (kind == Rule::Kind::Physical) {
+				return result;  // it is in the hit's physical damage now
+			}
+			if (kind && curve.ran) {
+				auto& seen = typed.seen[static_cast<std::size_t>(*kind)];
+				seen.raw += curve.raw;
+				seen.game += curve.raw * curve.gameShare;
+				seen.used = curve.used;
+			}
+			typed.damage.Add(kind, curve.share > 0.0f ? added / curve.share : curve.raw, added);
+			return result;
+		}
+
+		// Lets the typed damage meet the armor on the part that was hit. Poison and radiation keep the game's result.
+		// Returns the typed damage as the game's armor would have left it.
+		float MeetTyped(Work& a_work, const Typed& a_typed)
+		{
+			auto&      hit = *a_work.hit;
+			const auto sum = hit.healthDamage - hit.physicalDamage;
+			auto       byGame = sum;
+			for (std::size_t i = 0; i < Rule::KIND_COUNT; ++i) {
+				const auto kind = static_cast<Rule::Kind>(i);
+				const auto raw = a_typed.damage.BeforeArmor(kind, sum);
+				if (raw <= 0.0f) {
 					continue;
 				}
-				if (count == types.size()) {
-					return;  // more types than any weapon has; leave the hit alone
-				}
-
-				auto& type = types[count];
-				type.resistance = static_cast<const RE::BGSDamageType*>(entry.first)->data.resistance;
-				type.used = type.resistance ? a_work.target->GetActorValue(*type.resistance) : 0.0f;
-				const auto raw = entry.second.f;
-				const auto gameShare = type.resistance ? OriginalArmorCurve(type.resistance, raw, type.used) : 1.0f;
-				damages[count++] = { raw, gameShare, gameShare };
-			}
-
-			// The game keeps the damage from before perks and other bonuses, and adds those after the armor.
-			// The rule needs them before it.
-			const std::span hits(damages.data(), count);
-			const auto      typed = hit.healthDamage - hit.physicalDamage;
-			const auto      bonus = Rule::BonusOf(hits, typed);
-			bool            follows = false;
-			for (std::size_t i = 0; i < count; ++i) {
-				auto& damage = damages[i];
-				damage.raw *= bonus;
-				if (const auto kind = KindOf(a_resistances, types[i].resistance)) {
-					const auto step = Measure(a_work, *kind, damage.raw, types[i].used, damage.gameShare);
-					damage.ruleShare = step.ruleShare;
-					follows = true;
-					if (*kind != Rule::Kind::Physical) {  // the hit's main damage has that place in the log
-						a_work.steps[static_cast<std::size_t>(*kind)] = step;
-					}
+				const auto& seen = a_typed.seen[i];
+				auto&       step = a_work.steps[i];
+				step = Measure(a_work, kind, raw, seen.used, seen.raw > 0.0f ? seen.game / seen.raw : 1.0f);
+				if (settings.applyRule) {
+					const auto stopped = raw * (1.0f - step.ruleShare);
+					hit.healthDamage -= stopped;
+					hit.resistedTypedDamage += stopped;
+					byGame -= raw * (1.0f - step.gameShare);
 				}
 			}
-
-			if (settings.applyRule && follows) {
-				const auto change = typed * (Rule::TypedCorrection(hits) - 1.0f);
-				hit.healthDamage += change;
-				hit.resistedTypedDamage -= change;
-			}
+			return byGame;
 		}
 
 		// Tells other plugins how the hit turned out. The numbers come from the rule, because the hit's own damage
@@ -554,6 +634,7 @@ namespace Damage
 		void ReduceDamageDetour(RE::HitData* a_hit, bool a_onlyPhysical)
 		{
 			const auto outerEffect = std::exchange(currentEffect, nullptr);
+			const auto noted = std::exchange(typed, {});
 			const auto target = a_hit->target.get();
 			if (!target) {
 				const auto outer = std::exchange(current, nullptr);
@@ -569,21 +650,22 @@ namespace Damage
 			work.hit = a_hit;
 			work.target = target.get();
 			work.part = a_hit->flags.any(HitFlag::kExplosion) ? Rule::Part::WholeBody : Rule::PartFromLimb(a_hit->damageLimb.underlying());
-			work.record = settings.logHits && a_hit->healthDamage > 0.0f && IsReal(*a_hit);
+			work.record = settings.logHits && IsReal(*a_hit);
 			work.defense = DefenseOf(*work.target, resistances);
 
 			const auto physicalBefore = a_hit->physicalDamage;
 			const auto healthBefore = a_hit->healthDamage;
 
-			CorrectTyped(work, resistances);
+			const auto typedByGame = noted.hit == a_hit ? MeetTyped(work, noted) : healthBefore - physicalBefore;
 
 			const auto outer = std::exchange(current, &work);
 			OriginalReduceDamage(a_hit, a_onlyPhysical);
 			current = outer;
 			currentEffect = outerEffect;
 
-			if (work.record) {
-				Record(work, physicalBefore, healthBefore);
+			// the rule can let something through where the game's armor stopped everything
+			if (work.record && (healthBefore > 0.0f || a_hit->healthDamage > 0.0f)) {
+				Record(work, physicalBefore, typedByGame);
 			}
 			Notify(work);
 		}
@@ -596,8 +678,10 @@ namespace Damage
 
 			const auto outerEffect = std::exchange(currentEffect, usable ? &work : nullptr);
 			const auto outer = std::exchange(current, nullptr);
+			const auto outerType = std::exchange(currentType, nullptr);
 			const auto share = OriginalCheckResistance(a_target, a_item, a_effect, a_source);
 			current = outer;
+			currentType = outerType;
 			currentEffect = outerEffect;
 			return share;
 		}
@@ -653,6 +737,9 @@ namespace Damage
 
 		constexpr Function REDUCE_DAMAGE{ "ReduceDamage", 879813, { 0x48, 0x89, 0x4C, 0x24, 0x08, 0x55, 0x53, 0x56, 0x57 } };
 		constexpr Function ARMOR_CURVE{ "ArmorCurve", 420470, { 0x48, 0x8B, 0xC4, 0x48, 0x81, 0xEC, 0x88, 0x00, 0x00 } };
+		constexpr Function APPLY_TYPES{ "HitData::ApplyDamageTypes", 15680, { 0xF3, 0x0F, 0x11, 0x54, 0x24, 0x18, 0x53, 0x56, 0x57 } };
+		// Read from a disassembly: called by ApplyDamageTypes at 0xFC003C.
+		constexpr Function APPLY_TYPE{ "the function for one damage type", 308245, { 0x48, 0x89, 0x5C, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24 } };
 		constexpr Function CHECK_RESISTANCE{ "Actor::CheckResistance", 1494030, { 0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24 } };
 		constexpr Function DO_HIT_ME{ "Actor::DoHitMe", 881215, { 0x48, 0x8B, 0xC4, 0x48, 0x89, 0x50, 0x10, 0x55, 0x56 } };
 	}
@@ -689,9 +776,18 @@ namespace Damage
 		return added;
 	}
 
-	void FindSuits()
+	void FindRecords()
 	{
 		auto* const data = RE::TESDataHandler::GetSingleton();
+		if (data && !foundExplosions.load(std::memory_order_relaxed)) {
+			for (const auto* explosion : data->GetFormArray<RE::BGSExplosion>()) {
+				if (explosion && explosion->formEnchanting) {
+					explosionEffects.push_back(explosion->formEnchanting);
+				}
+			}
+			std::ranges::sort(explosionEffects);
+			foundExplosions.store(true, std::memory_order_release);
+		}
 		suitKeywords = data ? data->LookupFormID(SuitParts::FIRST_PROTECTION, SuitParts::PLUGIN) : 0;
 		if (suitKeywords != 0) {
 			REX::INFO("suits from {} have a rating for each part of the body", SuitParts::PLUGIN);
@@ -711,16 +807,19 @@ namespace Damage
 	void Install(const Settings& a_settings)
 	{
 		settings = a_settings;
-		if (!REDUCE_DAMAGE.AsExpected() || !ARMOR_CURVE.AsExpected() || !CHECK_RESISTANCE.AsExpected() || !DO_HIT_ME.AsExpected()) {
+		if (!REDUCE_DAMAGE.AsExpected() || !ARMOR_CURVE.AsExpected() || !APPLY_TYPES.AsExpected() || !APPLY_TYPE.AsExpected() || !CHECK_RESISTANCE.AsExpected() || !DO_HIT_ME.AsExpected()) {
 			REX::ERROR("nothing was changed; the game's own armor formula applies");
 			return;
 		}
 
-		// These two go last. Until they are hooked, the others do nothing to the game.
+		// The order matters if one fails. The first three do nothing to the game on their own, and typed damage only skips the
+		// game's armor once ApplyDamageTypes is hooked, when everything that puts the rule in its place is there.
 		if ((!settings.logHits || DO_HIT_ME.Hook(DoHitMeDetour, &OriginalDoHitMe)) &&
 			ARMOR_CURVE.Hook(ArmorCurveDetour, &OriginalArmorCurve) &&
+			APPLY_TYPE.Hook(ApplyTypeDetour, &OriginalApplyType) &&
+			CHECK_RESISTANCE.Hook(CheckResistanceDetour, &OriginalCheckResistance) &&
 			REDUCE_DAMAGE.Hook(ReduceDamageDetour, &OriginalReduceDamage) &&
-			CHECK_RESISTANCE.Hook(CheckResistanceDetour, &OriginalCheckResistance)) {
+			APPLY_TYPES.Hook(ApplyTypesDetour, &OriginalApplyTypes)) {
 			REX::INFO("installed");
 		}
 	}

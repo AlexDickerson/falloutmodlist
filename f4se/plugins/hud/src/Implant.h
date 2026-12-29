@@ -34,12 +34,18 @@ namespace Implant
 	{
 		const char*   name;   // in the test file
 		std::uint32_t gives;  // one or more features
+		const char*   title;  // on the rig page
+		const char*   what;
 	};
 
 	// What the player finds and fits. A line for each, so splitting or joining them is a change here alone: saves
 	// keep the features' bits.
-	inline constexpr std::array<Module, 4> LIST{ { { "navigation", kCompass | kMarkers }, { "threat", kEnemy }, { "stealth", kStealth },
-		{ "ammunition", kAmmoName | kMagazines } } };
+	inline constexpr std::array<Module, 4> LIST{ {
+		{ "navigation", kCompass | kMarkers, "Navigation", "Compass and quest markers" },
+		{ "threat", kEnemy, "Threat", "Enemy health" },
+		{ "stealth", kStealth, "Stealth", "Hidden or seen" },
+		{ "ammunition", kAmmoName | kMagazines, "Ammunition", "Ammo type and magazines" },
+	} };
 
 	// How many slots are in use.
 	inline int Used(std::uint32_t a_fitted)
@@ -87,5 +93,24 @@ namespace Implant
 			}
 		}
 		return a_state;
+	}
+
+	// Takes one module out and fits another, by their places in LIST counted from 1, 0 for none. Nothing changes if
+	// the new one can't go in.
+	inline bool Swap(State& a_state, int a_out, int a_in, int a_slots)
+	{
+		const auto valid = [](int a_id) { return a_id >= 0 && a_id <= static_cast<int>(LIST.size()); };
+		if (!valid(a_out) || !valid(a_in) || (!a_out && !a_in)) {
+			return false;
+		}
+		State next = a_state;
+		if (a_out) {
+			next.fitted &= ~LIST[a_out - 1].gives;
+		}
+		if (a_in && !Fit(next, LIST[a_in - 1], a_slots)) {
+			return false;
+		}
+		a_state = next;
+		return true;
 	}
 }
