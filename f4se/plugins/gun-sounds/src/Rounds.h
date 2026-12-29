@@ -15,61 +15,83 @@
 
 namespace Rounds
 {
+	// Each family of rounds is made from its own recording.
+	enum class Family
+	{
+		kPistol,  // submachine guns too
+		kBigHandgun,
+		kRifle,
+		kFullRifle,
+		kFifty,
+		kShotgun
+	};
+	inline constexpr std::size_t FAMILIES{ 6 };
+
 	struct Entry
 	{
 		std::string_view ammo;  // editor ID
 		Shot::Round      round;
+		Family           family;
 	};
 
 	inline constexpr Entry ALL[]{
-		{ "Munitions_Ammo22Caliber", { 1.7f, 1.1f, 5.7f, 12.0f } },
-		{ "Munitions_Ammo32Caliber", { 3.0f, 0.8f, 7.9f, 12.0f } },
-		{ "Ammo38Caliber", { 4.5f, 0.8f, 9.1f, 17.0f } },
-		{ "Munitions_Ammo9mm", { 5.5f, 1.05f, 9.0f, 15.0f } },
-		{ "Ammo45Caliber", { 6.0f, 0.75f, 11.5f, 17.0f } },
-		{ "Munitions_Ammo455Caliber", { 6.0f, 0.6f, 11.5f, 20.0f } },
-		{ "MAC_Ammo_46mm", { 6.5f, 2.0f, 4.6f, 13.0f } },
-		{ "Munitions_Ammo57mm", { 6.5f, 2.0f, 5.7f, 21.0f } },
-		{ "Munitions_Ammo762mmTokarev", { 7.0f, 1.35f, 7.8f, 14.0f } },
-		{ "Munitions_Ammo4440Caliber", { 8.0f, 1.05f, 10.8f, 16.0f } },
-		{ "Ammo10mm", { 8.5f, 1.15f, 10.2f, 16.0f } },
-		{ "Munitions_Ammo9x39mm", { 9.5f, 0.85f, 9.3f, 41.0f } },
-		{ "Munitions_Ammo357Caliber", { 14.0f, 1.25f, 9.1f, 16.0f } },
-		{ "Munitions_Ammo410GaugeShell", { 14.0f, 1.1f, 7.6f, 7.6f } },
-		{ "Munitions_Ammo30Caliber", { 14.5f, 1.75f, 7.8f, 17.0f } },
-		{ "IronMan_Ammo410GaugeSlug", { 15.0f, 1.5f, 10.0f, 13.0f } },
-		{ "Munitions_Ammo47mmCaseless", { 18.0f, 2.7f, 4.7f, 20.0f } },
-		{ "MAC_Ammo_300BLK", { 19.0f, 0.9f, 7.8f, 35.0f } },
-		{ "Ammo44", { 22.0f, 1.3f, 10.9f, 19.0f } },
-		{ "Munitions_Ammo20GaugeShell", { 22.0f, 1.15f, 7.6f, 7.6f } },
-		{ "Munitions_Ammo545mm", { 22.0f, 2.6f, 5.6f, 25.0f } },
-		{ "Ammo5mm", { 25.0f, 2.6f, 5.0f, 20.0f } },
-		{ "Ammo556", { 25.0f, 2.75f, 5.7f, 23.0f } },
-		{ "Munitions_Ammo223Caliber", { 25.0f, 2.8f, 5.7f, 19.0f } },
-		{ "DLC04_Ammo_HandmadeRound", { 25.0f, 2.1f, 7.9f, 27.0f } },
-		{ "AmmoShotgunShell", { 27.0f, 1.17f, 8.4f, 8.4f } },
-		{ "Munitions_Ammo3030Caliber", { 31.0f, 2.1f, 7.8f, 25.0f } },
-		{ "IronMan_Ammo12GaugeSlug", { 32.0f, 1.4f, 18.0f, 18.0f } },
-		{ "Munitions_Ammo127mm", { 32.0f, 1.3f, 12.7f, 22.0f } },
-		{ "Munitions_Ammo280Caliber", { 35.0f, 2.3f, 7.2f, 29.0f } },
-		{ "Munitions_Ammo303Caliber", { 40.0f, 2.2f, 7.9f, 32.0f } },
-		{ "Ammo308Caliber", { 43.0f, 2.5f, 7.8f, 29.0f } },
-		{ "Munitions_Ammo762x54R", { 47.0f, 2.5f, 7.9f, 32.0f } },
-		{ "Munitions_Ammo792mm", { 47.0f, 2.3f, 8.2f, 35.0f } },
-		{ "DLC03_Ammo4570", { 50.0f, 1.6f, 11.6f, 23.0f } },
-		{ "Munitions_Ammo3006Caliber", { 54.0f, 2.57f, 7.8f, 29.0f } },
-		{ "Munitions_Ammo300Magnum", { 70.0f, 2.7f, 7.8f, 32.0f } },
-		{ "MAC_Ammo_408cheytac", { 130.0f, 2.6f, 10.4f, 53.0f } },
-		{ "Ammo50Caliber", { 230.0f, 2.6f, 13.0f, 58.0f } },
-		{ "Munitions_Ammo20mm", { 600.0f, 2.5f, 20.0f, 75.0f } }
+		{ "Munitions_Ammo22Caliber", { 1.7f, 1.1f, 5.7f, 12.0f }, Family::kPistol },
+		{ "Munitions_Ammo32Caliber", { 3.0f, 0.8f, 7.9f, 12.0f }, Family::kPistol },
+		{ "Ammo38Caliber", { 4.5f, 0.8f, 9.1f, 17.0f }, Family::kPistol },
+		{ "Munitions_Ammo9mm", { 5.5f, 1.05f, 9.0f, 15.0f }, Family::kPistol },
+		{ "Ammo45Caliber", { 6.0f, 0.75f, 11.5f, 17.0f }, Family::kPistol },
+		{ "Munitions_Ammo455Caliber", { 6.0f, 0.6f, 11.5f, 20.0f }, Family::kPistol },
+		{ "MAC_Ammo_46mm", { 6.5f, 2.0f, 4.6f, 13.0f }, Family::kPistol },
+		{ "Munitions_Ammo57mm", { 6.5f, 2.0f, 5.7f, 21.0f }, Family::kPistol },
+		{ "Munitions_Ammo762mmTokarev", { 7.0f, 1.35f, 7.8f, 14.0f }, Family::kPistol },
+		{ "Munitions_Ammo4440Caliber", { 8.0f, 1.05f, 10.8f, 16.0f }, Family::kBigHandgun },
+		{ "Ammo10mm", { 8.5f, 1.15f, 10.2f, 16.0f }, Family::kPistol },
+		{ "Munitions_Ammo9x39mm", { 9.5f, 0.85f, 9.3f, 41.0f }, Family::kRifle },
+		{ "Munitions_Ammo357Caliber", { 14.0f, 1.25f, 9.1f, 16.0f }, Family::kBigHandgun },
+		{ "Munitions_Ammo410GaugeShell", { 14.0f, 1.1f, 7.6f, 7.6f }, Family::kShotgun },
+		{ "Munitions_Ammo30Caliber", { 14.5f, 1.75f, 7.8f, 17.0f }, Family::kRifle },
+		{ "IronMan_Ammo410GaugeSlug", { 15.0f, 1.5f, 10.0f, 13.0f }, Family::kShotgun },
+		{ "Munitions_Ammo47mmCaseless", { 18.0f, 2.7f, 4.7f, 20.0f }, Family::kRifle },
+		{ "MAC_Ammo_300BLK", { 19.0f, 0.9f, 7.8f, 35.0f }, Family::kRifle },
+		{ "Ammo44", { 22.0f, 1.3f, 10.9f, 19.0f }, Family::kBigHandgun },
+		{ "Munitions_Ammo20GaugeShell", { 22.0f, 1.15f, 7.6f, 7.6f }, Family::kShotgun },
+		{ "Munitions_Ammo545mm", { 22.0f, 2.6f, 5.6f, 25.0f }, Family::kRifle },
+		{ "Ammo5mm", { 25.0f, 2.6f, 5.0f, 20.0f }, Family::kRifle },
+		{ "Ammo556", { 25.0f, 2.75f, 5.7f, 23.0f }, Family::kRifle },
+		{ "Munitions_Ammo223Caliber", { 25.0f, 2.8f, 5.7f, 19.0f }, Family::kRifle },
+		{ "DLC04_Ammo_HandmadeRound", { 25.0f, 2.1f, 7.9f, 27.0f }, Family::kRifle },
+		{ "AmmoShotgunShell", { 27.0f, 1.17f, 8.4f, 8.4f }, Family::kShotgun },
+		{ "Munitions_Ammo3030Caliber", { 31.0f, 2.1f, 7.8f, 25.0f }, Family::kFullRifle },
+		{ "IronMan_Ammo12GaugeSlug", { 32.0f, 1.4f, 18.0f, 18.0f }, Family::kShotgun },
+		{ "Munitions_Ammo127mm", { 32.0f, 1.3f, 12.7f, 22.0f }, Family::kBigHandgun },
+		{ "Munitions_Ammo280Caliber", { 35.0f, 2.3f, 7.2f, 29.0f }, Family::kFullRifle },
+		{ "Munitions_Ammo303Caliber", { 40.0f, 2.2f, 7.9f, 32.0f }, Family::kFullRifle },
+		{ "Ammo308Caliber", { 43.0f, 2.5f, 7.8f, 29.0f }, Family::kFullRifle },
+		{ "Munitions_Ammo762x54R", { 47.0f, 2.5f, 7.9f, 32.0f }, Family::kFullRifle },
+		{ "Munitions_Ammo792mm", { 47.0f, 2.3f, 8.2f, 35.0f }, Family::kFullRifle },
+		{ "DLC03_Ammo4570", { 50.0f, 1.6f, 11.6f, 23.0f }, Family::kFullRifle },
+		{ "Munitions_Ammo3006Caliber", { 54.0f, 2.57f, 7.8f, 29.0f }, Family::kFullRifle },
+		{ "Munitions_Ammo300Magnum", { 70.0f, 2.7f, 7.8f, 32.0f }, Family::kFullRifle },
+		{ "MAC_Ammo_408cheytac", { 130.0f, 2.6f, 10.4f, 53.0f }, Family::kFifty },
+		{ "Ammo50Caliber", { 230.0f, 2.6f, 13.0f, 58.0f }, Family::kFifty },
+		{ "Munitions_Ammo20mm", { 600.0f, 2.5f, 20.0f, 75.0f }, Family::kFifty }
 	};
 
 	// Null for energy weapons and rockets, which keep their own sound.
-	inline const Shot::Round* Find(std::string_view a_ammo)
+	inline const Entry* Lookup(std::string_view a_ammo)
 	{
 		const auto it = std::ranges::find(ALL, a_ammo, &Entry::ammo);
-		return it != std::end(ALL) ? &it->round : nullptr;
+		return it != std::end(ALL) ? &*it : nullptr;
 	}
+
+	inline const Shot::Round* Find(std::string_view a_ammo)
+	{
+		const auto entry = Lookup(a_ammo);
+		return entry ? &entry->round : nullptr;
+	}
+
+	// The sound page's rule, 0.6 dB for each doubling of the charge, carried across families. Against a .45's 6 grains.
+	inline float FamilyLevel(float a_grains) { return 0.6f * std::log2(a_grains / 6.0f); }
 
 	// Everything that can make two guns sound different.
 	struct Key

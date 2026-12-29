@@ -82,7 +82,8 @@ namespace Shot
 			kLowPass,
 			kHighPass,
 			kLowShelf,
-			kPeaking
+			kPeaking,
+			kHighShelf
 		};
 
 		Filter(Type a_type, double a_frequency, double a_rate, double a_q = 1.0, double a_decibels = 0.0)
@@ -109,6 +110,14 @@ namespace Shot
 					b = { a * ((a + 1.0) - (a - 1.0) * cosine + slope), 2.0 * a * ((a - 1.0) - (a + 1.0) * cosine), a * ((a + 1.0) - (a - 1.0) * cosine - slope) };
 					a0 = (a + 1.0) + (a - 1.0) * cosine + slope;
 					back = { -2.0 * ((a - 1.0) + (a + 1.0) * cosine), (a + 1.0) + (a - 1.0) * cosine - slope };
+					break;
+				}
+			case Type::kHighShelf:
+				{
+					const double slope = std::sin(w) / 2.0 * std::numbers::sqrt2 * 2.0 * std::sqrt(a);
+					b = { a * ((a + 1.0) + (a - 1.0) * cosine + slope), -2.0 * a * ((a - 1.0) + (a + 1.0) * cosine), a * ((a + 1.0) + (a - 1.0) * cosine - slope) };
+					a0 = (a + 1.0) - (a - 1.0) * cosine + slope;
+					back = { 2.0 * ((a - 1.0) - (a + 1.0) * cosine), (a + 1.0) - (a - 1.0) * cosine - slope };
 					break;
 				}
 			case Type::kPeaking:
@@ -326,6 +335,82 @@ namespace Shot
 				to[start + i] += from[i] * a_gain;
 			}
 		}
+	}
+
+	// The sound page's EQ: a shelf at each end and six bells between them, each in dB.
+	inline constexpr std::array<double, 8> EQ_HZ{ 80.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0 };
+	using Eq = std::array<float, EQ_HZ.size()>;
+
+	inline void Equalize(Sound& a_sound, const Eq& a_eq)
+	{
+		for (std::size_t band = 0; band < EQ_HZ.size(); ++band) {
+			if (a_eq[band] == 0.0f) {
+				continue;
+			}
+			const auto type = band == 0 ? Filter::Type::kLowShelf : band + 1 == EQ_HZ.size() ? Filter::Type::kHighShelf : Filter::Type::kPeaking;
+			const Filter filter{ type, EQ_HZ[band], static_cast<double>(a_sound.rate), 1.4, a_eq[band] };
+			for (auto& channel : a_sound.channels) {
+				channel = filter.Run(channel);
+			}
+		}
+	}
+
+	// The layers of one shot, played together. All at the same rate.
+	inline Sound Mix(const std::vector<Sound>& a_layers)
+	{
+		Sound       out;
+		std::size_t channels = 0, length = 0;
+		for (const auto& layer : a_layers) {
+			out.rate = layer.rate;
+			channels = std::max(channels, layer.channels.size());
+			length = std::max(length, layer.Length());
+		}
+		out.channels.assign(channels, std::vector<float>(length));
+		for (const auto& layer : a_layers) {
+			Add(out, layer, 0.0f, 1.0f);
+		}
+		return out;
+	}
+
+	// Takes off the silence before the shot, all but 10 ms.
+	inline void TrimLead(Sound& a_sound)
+	{
+		const float loud = a_sound.Peak() * 0.03f;
+		std::size_t first = a_sound.Length();
+		for (const auto& channel : a_sound.channels) {
+			for (std::size_t i = 0; i < first; ++i) {
+				if (std::abs(channel[i]) > loud) {
+					first = i;
+				}
+			}
+		}
+		const auto lead = static_cast<std::size_t>(a_sound.rate / 100);
+		if (first > lead && first < a_sound.Length()) {
+			for (auto& channel : a_sound.channels) {
+				channel.erase(channel.begin(), channel.begin() + static_cast<std::ptrdiff_t>(first - lead));
+			}
+		}
+	}
+
+	// How loud a shot is: the RMS of its loudest 100 ms, both sides together.
+	inline float Loudness(const Sound& a_sound)
+	{
+		std::vector<double> sum(a_sound.Length() + 1);
+		for (std::size_t i = 0; i < a_sound.Length(); ++i) {
+			double value = 0.0;
+			for (const auto& channel : a_sound.channels) {
+				value += channel[i];
+			}
+			value /= static_cast<double>(a_sound.channels.size());
+			sum[i + 1] = sum[i] + value * value;
+		}
+		const auto window = static_cast<std::size_t>(a_sound.rate / 10);
+		double     most = 0.0;
+		for (std::size_t i = 0; i < a_sound.Length(); i += static_cast<std::size_t>(a_sound.rate / 100)) {
+			const auto end = std::min(a_sound.Length(), i + window);
+			most = std::max(most, (sum[end] - sum[i]) / static_cast<double>(window));
+		}
+		return static_cast<float>(std::sqrt(most));
 	}
 
 	// The seed and the action's two hits are already at a_seed.rate, and the seed at the pitch of its round. a_seedGrains is the

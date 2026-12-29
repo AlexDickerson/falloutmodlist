@@ -22,17 +22,40 @@ namespace
 
 	std::string FileOf(int a_slot) { return std::format("Data\\Sound\\FX\\IronManGunSounds\\shot{:03}.wav", a_slot); }
 
+	// One family's recording, as settings.ini describes it under the family's name.
+	struct Seed
+	{
+		std::vector<std::string> files;  // under Data, played together
+		float                    grains{ 5.5f };
+		float                    pitch{ 1.0f };
+		float                    trim{ 0.0f };  // dB
+		Shot::Eq                 eq{};
+	};
+	constexpr std::array<const char*, Rounds::FAMILIES> FAMILY_NAMES{ "Pistol", "BigHandgun", "Rifle", "FullRifle", "Fifty", "Shotgun" };
+
 	struct Settings
 	{
-		bool           on{ true };
-		float          volume{ -4.0f };  // of the plain shot's loudest point in the file, in dB
-		std::string    seed;             // under Data
-		float          seedGrains{ 5.5f };
-		float          seedPitch{ 1.0f };
-		std::string    open, close;  // recordings of the action
-		float          openFrom{ 0.0f }, openTo{ 0.0f }, closeFrom{ 0.0f }, closeTo{ 0.0f };
-		Shot::Settings shot;
+		bool                               on{ true };
+		float                              loudness{ -16.0f };  // of a pistol's loudest 100 ms in the file, in dB
+		std::array<Seed, Rounds::FAMILIES> seeds;
+		std::string                        open, close;  // recordings of the action
+		float                              openFrom{ 0.0f }, openTo{ 0.0f }, closeFrom{ 0.0f }, closeTo{ 0.0f };
+		Shot::Settings                     shot;
 	};
+
+	// The parts of a list such as "a|b|c".
+	std::vector<std::string> Split(const std::string& a_text, char a_by)
+	{
+		std::vector<std::string> parts;
+		for (std::size_t at = 0; at < a_text.size();) {
+			const auto end = std::min(a_text.find(a_by, at), a_text.size());
+			if (end > at) {
+				parts.push_back(a_text.substr(at, end - at));
+			}
+			at = end + 1;
+		}
+		return parts;
+	}
 
 	std::string ReadText(const char* a_section, const char* a_name)
 	{
@@ -63,14 +86,32 @@ namespace
 		return a_default;
 	}
 
+	Seed LoadSeed(const char* a_family)
+	{
+		Seed seed;
+		seed.files = Split(ReadText(a_family, "sFiles"), '|');
+		seed.grains = ReadNumber(a_family, "fGrains", seed.grains, 0.5f, 1000.0f);
+		seed.pitch = ReadNumber(a_family, "fPitch", 100.0f, 50.0f, 200.0f) / 100.0f;
+		seed.trim = ReadNumber(a_family, "fTrim", seed.trim, -24.0f, 24.0f);
+		const auto bands = Split(ReadText(a_family, "sEQ"), ' ');
+		for (std::size_t i = 0; i < seed.eq.size() && i < bands.size(); ++i) {
+			const auto end = bands[i].data() + bands[i].size();
+			if (const auto read = std::from_chars(bands[i].data(), end, seed.eq[i]); read.ec != std::errc{} || read.ptr != end || std::abs(seed.eq[i]) > 24.0f) {
+				REX::WARN("sEQ of {} has a band that isn't a number from -24 to 24: {}", a_family, bands[i]);
+				seed.eq[i] = 0.0f;
+			}
+		}
+		return seed;
+	}
+
 	Settings LoadSettings()
 	{
 		Settings read;
 		read.on = ReadNumber("General", "bOn", 1.0f, 0.0f, 1.0f) != 0.0f;
-		read.volume = ReadNumber("General", "fVolume", read.volume, -40.0f, 0.0f);
-		read.seed = ReadText("Seed", "sFile");
-		read.seedGrains = ReadNumber("Seed", "fGrains", read.seedGrains, 0.5f, 1000.0f);
-		read.seedPitch = ReadNumber("Seed", "fPitch", 100.0f, 50.0f, 200.0f) / 100.0f;
+		read.loudness = ReadNumber("General", "fLoudness", read.loudness, -40.0f, 0.0f);
+		for (std::size_t i = 0; i < read.seeds.size(); ++i) {
+			read.seeds[i] = LoadSeed(FAMILY_NAMES[i]);
+		}
 		read.shot.suppressor = ReadNumber("Suppressor", "fQuieter", read.shot.suppressor, 0.0f, 40.0f);
 		read.shot.actionOn = ReadNumber("Action", "bOn", 1.0f, 0.0f, 1.0f) != 0.0f;
 		read.shot.action = ReadNumber("Action", "fVolume", read.shot.action, -60.0f, 0.0f);
@@ -125,17 +166,14 @@ namespace
 			const std::scoped_lock guard{ lock };
 			slots.clear();
 			settings = LoadSettings();
-			seed.reset();
+			seeds = {};
 			if (!settings.on) {
 				REX::INFO("switched off");
 				return;
 			}
-			const auto recording = ReadSound(settings.seed);
-			if (!recording) {
-				REX::ERROR("no seed shot, so guns keep their own sounds");
-				return;
+			for (std::size_t i = 0; i < seeds.size(); ++i) {
+				seeds[i] = Record(FAMILY_NAMES[i], settings.seeds[i]);
 			}
-			seed = Shot::Resample(*recording, settings.seedPitch, RATE);
 			const auto part = [](const std::string& a_file, float a_from, float a_to, bool a_close) {
 				if (a_file == "computed") {
 					return Shot::Bolt(a_close, RATE);
@@ -145,17 +183,12 @@ namespace
 			};
 			open = settings.shot.actionOn ? part(settings.open, settings.openFrom, settings.openTo, false) : Shot::Sound{};
 			close = settings.shot.actionOn ? part(settings.close, settings.closeFrom, settings.closeTo, true) : Shot::Sound{};
-			REX::INFO("seed {}, {} grains, {:.0f}% pitch, {:.2f} s", settings.seed, settings.seedGrains, settings.seedPitch * 100.0f,
-				static_cast<float>(seed->Length()) / RATE);
 		}
 
 		// Null if the gun keeps its own sound. Makes the shot if this is the first time, which takes some milliseconds.
 		RE::BGSSoundDescriptorForm* Get(const Rounds::Key& a_key)
 		{
 			const std::scoped_lock guard{ lock };
-			if (!seed) {
-				return nullptr;
-			}
 			if (const auto it = slots.find(a_key); it != slots.end()) {
 				return it->second;
 			}
@@ -180,6 +213,40 @@ namespace
 	private:
 		static constexpr int RATE{ 48000 };
 
+		// A family's recording, ready to shape: its layers together, pitched, equalized, and its loudest 100 ms at 1.
+		// Nothing if a layer can't be read, and that family's guns then keep their own sounds.
+		static std::optional<Shot::Sound> Record(const char* a_family, const Seed& a_seed)
+		{
+			std::vector<Shot::Sound> layers;
+			for (const auto& file : a_seed.files) {
+				const auto sound = ReadSound(file);
+				if (!sound) {
+					break;
+				}
+				layers.push_back(Shot::Resample(*sound, a_seed.pitch, RATE));
+			}
+			if (layers.empty() || layers.size() != a_seed.files.size()) {
+				REX::ERROR("no {} recording, so those guns keep their own sounds", a_family);
+				return std::nullopt;
+			}
+			auto mixed = Shot::Mix(layers);
+			Shot::TrimLead(mixed);
+			Shot::Equalize(mixed, a_seed.eq);
+			const float loudness = Shot::Loudness(mixed);
+			if (loudness <= 0.0f) {
+				REX::ERROR("the {} recording is silent", a_family);
+				return std::nullopt;
+			}
+			for (auto& channel : mixed.channels) {
+				for (auto& sample : channel) {
+					sample /= loudness;
+				}
+			}
+			REX::INFO("{}: {} and {} more, {} grains, {:.0f}% pitch, {:.2f} s, peak {:.1f} dB over its loudest 100 ms", a_family, a_seed.files.front(),
+				a_seed.files.size() - 1, a_seed.grains, a_seed.pitch * 100.0f, static_cast<float>(mixed.Length()) / RATE, 20.0f * std::log10(mixed.Peak()));
+			return mixed;
+		}
+
 		static bool Write(const std::string& a_path, const std::vector<std::uint8_t>& a_bytes)
 		{
 			std::ofstream file{ a_path, std::ios::binary | std::ios::trunc };
@@ -191,9 +258,16 @@ namespace
 		RE::BGSSoundDescriptorForm* Make(const Rounds::Key& a_key)
 		{
 			const auto gun = Rounds::GunOf(a_key);
-			if (!gun) {
+			const auto entry = Rounds::Lookup(a_key.ammo);
+			if (!gun || !entry) {
 				return nullptr;
 			}
+			const auto  family = static_cast<std::size_t>(entry->family);
+			const auto& seed = seeds[family];
+			if (!seed) {
+				return nullptr;
+			}
+			const auto& own = settings.seeds[family];
 			if (next == SOUNDS) {
 				REX::WARN("all {} sounds are used, so this gun keeps its own until the next game start", SOUNDS);
 				return nullptr;
@@ -206,8 +280,8 @@ namespace
 				return nullptr;
 			}
 			const auto start = std::chrono::steady_clock::now();
-			auto       shot = Shot::Make(*seed, settings.seedGrains, open, close, *gun, settings.shot);
-			Shot::Fit(shot, Shot::Gain(settings.volume) / std::max(seed->Peak(), 0.001f));
+			auto       shot = Shot::Make(*seed, own.grains, open, close, *gun, settings.shot);
+			Shot::Fit(shot, Shot::Gain(settings.loudness + Rounds::FamilyLevel(own.grains) + own.trim));
 			if (!Write(FileOf(slot), Shot::WriteWav(shot))) {
 				REX::ERROR("{} can't be written", FileOf(slot));
 				return nullptr;
@@ -221,7 +295,7 @@ namespace
 
 		std::mutex                                         lock;
 		Settings                                           settings;
-		std::optional<Shot::Sound>                         seed;
+		std::array<std::optional<Shot::Sound>, Rounds::FAMILIES> seeds;
 		Shot::Sound                                        open, close;
 		std::map<Rounds::Key, RE::BGSSoundDescriptorForm*> slots;
 		int                                                next{ 0 };

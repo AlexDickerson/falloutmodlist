@@ -5,7 +5,7 @@
   "content": [
     {
       "type": "switcher",
-      "text": "Make gunshots from one recording",
+      "text": "Make gunshots from our own recordings",
       "help": "Off, every gun keeps the sound of its mod. Changes count when you close the pause menu.",
       "id": "bOn:General",
       "valueOptions": {
@@ -14,24 +14,88 @@
     },
     {
       "type": "slider",
-      "text": "Volume of a plain shot, dB",
-      "help": "",
-      "id": "fVolume:General",
+      "text": "Volume of all guns, dB",
+      "help": "How loud a pistol is in its file.",
+      "id": "fLoudness:General",
       "valueOptions": {
-        "min": -20,
-        "max": 0,
+        "min": -30,
+        "max": -6,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Volume by family, dB"
+    },
+    {
+      "type": "slider",
+      "text": "Pistols and submachine guns",
+      "help": "",
+      "id": "fTrim:Pistol",
+      "valueOptions": {
+        "min": -12,
+        "max": 12,
         "step": 1,
         "sourceType": "ModSettingFloat"
       }
     },
     {
       "type": "slider",
-      "text": "Pitch of the recording, percent",
+      "text": "Big handguns",
       "help": "",
-      "id": "fPitch:Seed",
+      "id": "fTrim:BigHandgun",
       "valueOptions": {
-        "min": 50,
-        "max": 150,
+        "min": -12,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Intermediate rifles",
+      "help": "",
+      "id": "fTrim:Rifle",
+      "valueOptions": {
+        "min": -12,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Full-power rifles",
+      "help": "",
+      "id": "fTrim:FullRifle",
+      "valueOptions": {
+        "min": -12,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": ".50 and up",
+      "help": "",
+      "id": "fTrim:Fifty",
+      "valueOptions": {
+        "min": -12,
+        "max": 12,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Shotguns",
+      "help": "",
+      "id": "fTrim:Shotgun",
+      "valueOptions": {
+        "min": -12,
+        "max": 12,
         "step": 1,
         "sourceType": "ModSettingFloat"
       }

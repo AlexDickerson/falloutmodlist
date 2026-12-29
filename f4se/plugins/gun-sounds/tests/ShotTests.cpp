@@ -125,6 +125,36 @@ namespace
 		Check(Rounds::GunOf(Rounds::KeyOf(rifle, true))->round.mach < 1.0f, "a subsonic load doesn't crack");
 	}
 
+	void Seeds()
+	{
+		const auto low = Tone(80.0f);
+		auto       raised = low;
+		Shot::Equalize(raised, { 6.0f });
+		Check(Near(Change(low, raised), 3.0f, 0.3f), "a shelf is halfway at its frequency");
+		auto       middle = Tone(1000.0f);
+		const auto before = middle;
+		Shot::Equalize(middle, { 0.0f, 0.0f, 0.0f, 0.0f, -6.0f });
+		Check(Near(Change(before, middle), -6.0f, 0.1f), "a bell has its full level at its frequency");
+		auto top = Tone(20000.0f);
+		const auto high = top;
+		Shot::Equalize(top, { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 6.0f });
+		Check(Near(Change(high, top), 6.0f, 0.3f), "the upper shelf raises what is above it");
+
+		Check(Near(Shot::Loudness(Tone(440.0f)), 0.5f / std::numbers::sqrt2_v<float>, 0.001f), "loudness is the RMS of the loudest stretch");
+		const auto both = Shot::Mix({ Tone(440.0f, 0.1f), Tone(440.0f, 0.2f) });
+		Check(both.Length() == 9600 && Near(both.Peak(), 1.0f, 0.001f), "layers play together");
+		Shot::Sound late{ 48000, { std::vector<float>(4800) } };
+		late.channels[0][2400] = 1.0f;
+		Shot::TrimLead(late);
+		Check(late.Length() == 4800 - (2400 - 480), "silence before the shot is taken off");
+
+		using enum Rounds::Family;
+		Check(Rounds::Lookup("Munitions_Ammo9mm")->family == kPistol && Rounds::Lookup("Ammo556")->family == kRifle &&
+				  Rounds::Lookup("Ammo50Caliber")->family == kFifty && Rounds::Lookup("AmmoShotgunShell")->family == kShotgun,
+			"rounds belong to their families");
+		Check(Near(Rounds::FamilyLevel(12.0f), 0.6f, 0.001f), "a family with twice the powder is 0.6 dB louder");
+	}
+
 	void Wav()
 	{
 		const auto tone = Tone(440.0f, 0.1f);
@@ -156,6 +186,7 @@ int main()
 	Extras();
 	Keys();
 	Wav();
+	Seeds();
 	std::printf(failed ? "%d failed\n" : "all passed\n", failed);
 	return failed ? 1 : 0;
 }

@@ -1,6 +1,6 @@
 # Gun Sounds
 
-Every shot of the player's guns is made from one recording, the seed. The round, the barrel length and the muzzle device shape it, so two guns that agree on those sound the same, whatever mod they come from.
+Every shot of the player's guns is made from one of six recordings, one for each family of rounds: pistol (submachine guns too), big handgun, intermediate rifle, full-power rifle, .50 and up, and shotgun. The round, the barrel length and the muzzle device shape it, so two guns that agree on those sound the same, whatever mod they come from. Each recording has its own pitch and EQ. The families are matched in loudness, then each doubling of the powder charge adds 0.6 dB, within a family and between them.
 
 | Part | What it does |
 | --- | --- |
@@ -8,9 +8,9 @@ Every shot of the player's guns is made from one recording, the seed. The round,
 | Barrel | 4 dB louder for half the usual length of the round, with more thump. 4 dB quieter for twice the length |
 | Flash hider | Nothing |
 | Compensator, brake | 1.5 and 3.5 dB louder and sharper |
-| Suppressor | About 16 dB quieter and duller |
-| Moving action | A computed bolt opens after 25 ms and closes after 75 ms. A recording can be set instead |
-| Crack | Rounds faster than sound crack, computed from the bullet's speed and size. Subsonic loads in `IronMan_SubsonicAmmo` of GunNoise.esp don't |
+| Suppressor | Quieter and duller, by about 16 dB or what is set |
+| Moving action | Off. A computed bolt opens after 25 ms and closes after 75 ms. A recording can be set instead |
+| Crack | Off. Rounds faster than sound crack, computed from the bullet's speed and size. Subsonic loads in `IronMan_SubsonicAmmo` of GunNoise.esp don't |
 
 The powder and suppressor curves come from measured gunshots. The rest are first drafts.
 
@@ -18,7 +18,7 @@ Energy weapons, launchers and guns that aren't in `IronMan_GunParts.txt` keep th
 
 ## Settings
 
-The Gun Sounds page in MCM has volumes and switches. The seed and the recordings of the action are paths in `Data\MCM\Config\GunSounds\settings.ini`. Put changes in `Data\MCM\Settings\GunSounds.ini` instead, under the same names. A seed has to be an uncompressed WAV file, loose or in an archive; set `fGrains` to the powder charge of its round.
+The Gun Sounds page in MCM has volumes and switches. The recordings are paths in `Data\MCM\Config\GunSounds\settings.ini`. Put changes in `Data\MCM\Settings\GunSounds.ini` instead, under the same names. A recording has to be an uncompressed WAV file, loose or in an archive; set `fGrains` to the powder charge of its round.
 
 ## No audio in this mod
 
