@@ -2,7 +2,7 @@
 
 `build.py` finds the guns whose slide or bolt should stay back when they are empty, and writes `IronMan_SlideLock.txt` for the [Slide Lock](../../f4se/plugins/slide-lock) plugin.
 
-It goes by each gun's own reload animation. If the empty reload shows the slide back from its first moments until late in the reload, the gun locks, and the place in that animation is where it locks. An AK or an MP5 reloads with the bolt closed, and an open bolt gun has it forward, so neither gets on the list.
+It goes by each gun's own reload animation. If the empty reload shows the slide back from its first moments until late in the reload, the gun locks, and the place in that animation is where it locks. An open bolt gun is found the same way, with its bolt forward instead. An AK or an MP5 reloads with the bolt closed all along, so neither gets on the list.
 
 ```
 python build.py <rows.json> <removal.json> <IronMan_SlideLock.txt> <folder with animations> [...]

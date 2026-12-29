@@ -4,6 +4,7 @@ The slide or bolt of an empty gun stays back until the gun is reloaded.
 
 - The last shot throws the slide back and it stays there: at the hip, aimed, walking, and while the gun is put away and drawn again. A gun taken in hand empty has it back at once.
 - The empty reload of these guns already shows the slide locked, so holding it back joins the two.
+- An open bolt gun (M1944 Hyde, M3 Grease Gun and others) is the other way round: its bolt rests back, and stays forward after the last shot until the reload pulls it back.
 - Only guns in `Data\F4SE\Plugins\IronMan_SlideLock.txt` do this. It is made by [tools/slide-lock](../../../tools/slide-lock) from each gun's own reload animation. Remove a line, or put `#` in front, to leave a gun alone.
 - Only the player's first person view. Third person, NPCs and power armor are unchanged.
 
