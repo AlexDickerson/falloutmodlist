@@ -1,8 +1,8 @@
-"""Whole areas loaded by list (plugins/area-cells 0.1.0).
+"""Whole areas loaded by list (plugins/area-cells 0.4.0), and room for the people in them (Engine Fixes 0.10.0).
 
 python check.py --file extra/area_cells.py --list changes.json --no-ui --fresh ...
 
-The list needs the build under "add", and {"ini": {"fallout4custom.ini": {"General": {"uExterior Cell Buffer": 200}}}}.
+The list needs both builds under "add", and {"ini": {"fallout4custom.ini": {"General": {"uExterior Cell Buffer": 200}}}}.
 Set AREA_CELLS_PICTURES to a folder to keep pictures of the edges and the far end, for a person to judge."""
 import contextlib
 import os
@@ -117,6 +117,55 @@ def time(game, kit):
                 result[name], sets[name] = s["frame"], s["sets"]
             told.append(f"{area} {corner[0]},{corner[1]}: " + ", ".join(f"{n} {f[0]:.1f} ms (slow ones {f[1]:.1f})" for n, f in result.items()) + f", animation sets {sets}")
     return "; ".join(told) + "."
+
+
+# Ten of each on top of the people of Cambridge, all with other guns and bodies
+GROUPS = ("0002898B", "000DE969", "000D228A", "0007533A", "0016015D", "00083AD6", "0002FB88", "00075337", "00106B07", "000EF3F2",
+          "000E9293", "00075338", "0005A9C1", "000CE986", "00088F14")
+limit = {"sets": 127}
+
+
+@contextlib.contextmanager
+def higher_limit(game, kit):
+    limit["sets"] = 9999
+    try:
+        yield
+    finally:
+        limit["sets"] = 127
+
+
+def animation_sets(game):
+    """Loaded now, most so far, refused, without numbers"""
+    found = re.search(r"animation sets: (\d+) loaded, most (\d+), refused (\d+), without numbers (\d+)", game.run("AreaCellsStatus")[0])
+    if not found:
+        raise Wrong("Engine Fixes doesn't tell the animation sets: it is missing, older than 0.10.0, or bAnimationSets is off.")
+    return tuple(map(int, found.groups()))
+
+
+@check("animation-sets", fault=higher_limit)
+def crowd(game, kit):
+    """More animation sets than the game can hold by itself, which crashes there. Then two journeys, after which they have to be gone."""
+    go(game, -2, 0)
+    start = animation_sets(game)[0]
+    game.run("tgm", "tcl")
+    try:
+        for form in GROUPS:
+            game.run(f"player.placeatme {form} 10", "!wait 5")
+        game.run("!wait 30")
+        _, most, refused, bare = animation_sets(game)
+    finally:
+        game.run("tcl", "tgm")
+    if refused or bare:
+        raise Wrong(f"{refused} animation sets were refused and {bare} got no numbers, with at most {most} loaded.")
+    if most <= limit["sets"]:
+        raise Wrong(f"At most {most} animation sets were loaded, not more than {limit['sets']}.")
+    left = []
+    for _ in range(2):
+        game.run(f"coc {ROOM}", "!wait 20")
+        left.append(animation_sets(game)[0])
+    if left[-1] >= start:
+        raise Wrong(f"After leaving, {left} animation sets were still loaded; Cambridge alone had {start}.")
+    return f"{most} animation sets at once, {start} before the crowd, {left[-1]} after leaving, none refused."
 
 
 if os.environ.get("AREA_CELLS_PICTURES"):
