@@ -1,6 +1,7 @@
 """Write the site folder of a small plain: ground paint that grows grass, and scattered plants.
 
-    python -I plain.py <Fallout4.esm> <Fallout4 - Materials.ba2> <site folder> [--seed 1] [--hills 200] [--bare-only]
+    python -I plain.py <Fallout4.esm> <Fallout4 - Materials.ba2>
+        <Fallout4 - Meshes.ba2> <site folder> [--seed 1] [--hills 200] [--bare-only]
 
 Then build it with tools/sites/plugin.py. Nothing is placed by hand: the rules below and the seed decide
 everything. Grass is not placed at all. The game grows it from the ground texture.
@@ -16,8 +17,10 @@ import zlib
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sites"))
 import numpy as np  # noqa: E402
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from esm import CELL, STEP, Esm, bases  # noqa: E402
+from esm import CELL, STEP, Esm, bases, fields, text  # noqa: E402
+from shortgrass import shrink  # noqa: E402
 
 NEAR = 5            # cells each side of the middle one that have real ground
 FAR = 32            # cells each side of the middle that the distant terrain covers
@@ -27,10 +30,13 @@ DISTANT = [70, 63, 34]  # color of the ground past the loaded cells (matched to 
 BASE = "LBlastedForestDirt01"           # bare soil, shows wherever no patch covers it
 # (ground texture, patch size in units, share of the area it covers). Later ones lie on top.
 PATCHES = [
-    ("LDirtGravel01Grass", 1600, .35),      # short grass, about 12 units
+    ("IronManShortGrass", 1600, .35),      # our own, about 16 units
     ("LDriedGrass01", 1100, .30),           # long dried grass, about 40
     ("LRubbleRock01Grass", 700, .08),       # stony
 ]
+# Ground textures of our own: like a game texture, growing smaller copies of its grass.
+SHORT = {"IronManShortGrass": {"like": "LDriedGrass01",
+                               "grass": [("DriedGrassLongObj01", .5), ("DriedGrassLongObj02", .4)]}}
 # Mod lists repaint these two green (Enhanced Vanilla Plants). Our plants use copies of the game's own materials.
 BROWN = ["Landscape\\Plants\\Bramble.BGSM", "Landscape\\Plants\\DeadShrub.BGSM"]
 # name, models, per cell, closest to another plant (units), scale range, plants per clump, clump radius (units)
@@ -115,13 +121,13 @@ def scatter(seed, forms, rules=PLANTS, reach=PLANTED, start=0):
     return refs
 
 
-def vanilla(archive, names):
-    """{name: bytes} of files in one of the game's general archives."""
+def vanilla(archive, names, top="materials"):
+    """{name: bytes} of files under `top` in one of the game's general archives."""
     with open(archive, "rb") as f:
         _, _, _, count, names_at = struct.unpack("<4sI4sIQ", f.read(24))
         entries = [struct.unpack("<I4sIIQIII", f.read(36)) for _ in range(count)]
         f.seek(names_at)
-        found, wanted = {}, {("materials\\" + n).lower(): n for n in names}
+        found, wanted = {}, {(top + "\\" + n).lower(): n for n in names}
         for entry in entries:
             name = f.read(struct.unpack("<H", f.read(2))[0]).decode("cp1252").lower().replace("/", "\\")
             if name in wanted:
@@ -136,10 +142,22 @@ def vanilla(archive, names):
     return found
 
 
+def grass_models(esm):
+    """EditorID -> model path of every grass record."""
+    out = {}
+    for sig, a, z in esm.top_groups():
+        if sig == b"GRAS":
+            for _, _, flags, at, size, _ in esm.records(a, z):
+                d = dict(fields(esm.data(flags, at, size)))
+                out[text(d[b"EDID"])] = text(d[b"MODL"])
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("esm")
     ap.add_argument("materials")
+    ap.add_argument("meshes")
     ap.add_argument("site")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--hills", type=float, default=200, help="how far the ground rises and falls, in units")
@@ -169,7 +187,23 @@ def main():
         return float((h[j, i] * (1 - fx) + h[j, i + 1] * fx) * (1 - fy)
                      + (h[j + 1, i] * (1 - fx) + h[j + 1, i + 1] * fx) * fy)
 
-    every = bases(Esm(a.esm))
+    esm = Esm(a.esm)
+    models = grass_models(esm)
+    wanted = sorted({models[name] for t in SHORT.values() for name, _ in t["grass"]})
+    found = vanilla(a.meshes, wanted, "meshes")
+    textures = {}
+    for texture, spec in SHORT.items():
+        grasses = []
+        for name, factor in spec["grass"]:
+            path = "IronManPlain\\%s_short.nif" % name
+            out = os.path.join(a.site, "files", "Meshes", "IronManPlain", name + "_short.nif")
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            with open(out, "wb") as f:
+                f.write(shrink(found[models[name]], factor))
+            grasses.append({"like": name, "model": path, "factor": factor})
+        textures[texture] = {"like": spec["like"], "grass": grasses}
+
+    every = bases(esm)
     by_name = {v["edid"]: "%08X" % form for form, v in every.items()}
     rules = PLANTS if a.bare_only else PLANTS + TALL
     used = {by_name[m] for rule in rules for m in rule[1]}
@@ -198,7 +232,7 @@ def main():
         edge = np.quantile(field, 1 - share)
         alpha.append((np.clip((field - edge) / .08 + .5, 0, 1) * 255).astype(np.uint8))
     np.stack(alpha).tofile(os.path.join(a.site, "paint_near.bin"))
-    save("paint.json", {"base": BASE, "layers": [p[0] for p in PATCHES]})
+    save("paint.json", {"base": BASE, "layers": [p[0] for p in PATCHES], "textures": textures})
 
     middle = [CELL // 2, CELL // 2]
     save("site.json", {"id": "Plain", "name": "Test Plain", "worldspace": "IronManPlain", "blank": True,

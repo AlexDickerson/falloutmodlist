@@ -15,8 +15,12 @@ GROUND = (64, 57, 52)       # the ground color of the game's distant terrain wes
 
 
 def parse(path):
+    with open(path, "rb") as f:
+        return parse_bytes(f.read())
+
+
+def parse_bytes(b):
     """A NIF as (header before block sizes, types of blocks, blocks, strings part, footer)."""
-    b = open(path, "rb").read()
     p = b.index(b"\n") + 1
     start = p + 17
     _, endian, _, blocks, stream = struct.unpack_from("<IBIII", b, p)

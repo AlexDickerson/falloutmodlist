@@ -106,15 +106,35 @@ def land_record(ground, cx, cy, original, fallback, paint=None):
 
 class Paint:
     """paint.json names ground textures (LTEX); paint_near.bin says how strongly each covers the base,
-    one byte per layer and point of the near terrain grid."""
+    one byte per layer and point of the near terrain grid. paint.json may also bring textures of its own:
+    "textures": {name: {"like": LTEX, "grass": [{"like": GRAS, "model": path, "factor": size}]}}. Their
+    records are built here, in self.records, with form ids from `new`."""
 
-    def __init__(self, esm, folder, origin, shape):
+    def __init__(self, esm, folder, origin, shape, new):
         info = json.load(open(os.path.join(folder, "paint.json")))
-        forms = {}
+        found = {}                      # EditorID -> (form, fields) of the game's textures and grasses
         for sig, a0, z in esm.top_groups():
-            if sig == b"LTEX":
+            if sig in (b"LTEX", b"GRAS"):
                 for _, form, flags, at, size, _ in esm.records(a0, z):
-                    forms[text(dict(fields(esm.data(flags, at, size))).get(b"EDID", b""))] = form
+                    parts = list(fields(esm.data(flags, at, size)))
+                    found[text(dict(parts).get(b"EDID", b""))] = form, parts
+        forms = {name: form for name, (form, _) in found.items()}
+        grasses, textures = b"", b""
+        for name, spec in info.get("textures", {}).items():
+            grown = []
+            for grass in spec["grass"]:
+                form, factor = new(), grass["factor"]
+                parts = dict(found[grass["like"]][1])
+                bounds = [round(v * factor) for v in struct.unpack("<6h", parts[b"OBND"])]
+                grasses += record(b"GRAS", form, field(b"EDID", zstring("%s_%s" % (name, grass["like"])))
+                                  + field(b"OBND", struct.pack("<6h", *bounds))
+                                  + field(b"MODL", zstring(grass["model"])) + field(b"DATA", parts[b"DATA"]))
+                grown.append(form)
+            forms[name] = new()
+            kept = [(k, v) for k, v in found[spec["like"]][1] if k not in (b"EDID", b"GNAM")]
+            textures += record(b"LTEX", forms[name], field(b"EDID", zstring(name)) + join(kept)
+                               + b"".join(field(b"GNAM", struct.pack("<I", g)) for g in grown))
+        self.records = (group(b"LTEX", 0, textures) + group(b"GRAS", 0, grasses)) if textures else b""
         self.base = forms[info["base"]]
         self.layers = [forms[name] for name in info["layers"]]
         self.alpha = np.fromfile(os.path.join(folder, "paint_near.bin"), "u1").reshape(len(self.layers), *shape)
@@ -185,12 +205,11 @@ def main():
                 textures[v[:4]] = textures.get(v[:4], 0) + 1
     dirt = struct.unpack("<I", max(textures, key=textures.get))[0]
 
-    paint = None
-    if os.path.exists(os.path.join(a.site, "paint.json")):
-        paint = Paint(esm, a.site, origin, near_h.shape)
-
     ids = iter(range(0x800, 0xFFFFFF))
     new = lambda: OWN | next(ids)
+    paint = None
+    if os.path.exists(os.path.join(a.site, "paint.json")):
+        paint = Paint(esm, a.site, origin, near_h.shape, new)
     form_of = {r["id"]: new() for r in refs}
     # Material swaps the site brings along: {name: [[material, replacement]]}, used by refs with "swap".
     swaps, swap_of = b"", {}
@@ -324,7 +343,7 @@ def main():
     top = b"".join(group(struct.pack("<i", b), 2, b"".join(
         group(struct.pack("<i", s), 3, b"".join(v)) for s, v in sorted(subs.items())))
         for b, subs in sorted(rooms.items()))
-    body = (group(b"MSWP", 0, swaps) if swaps else b"") + (group(b"CELL", 0, top) if top else b"") + worlds
+    body = (paint.records if paint else b"") + (group(b"MSWP", 0, swaps) if swaps else b"") + (group(b"CELL", 0, top) if top else b"") + worlds
 
     data = field(b"HEDR", struct.pack("<fII", 1.0, count(body), next(ids))) + field(b"CNAM", zstring("AlexDickerson"))
     data += field(b"SNAM", zstring("Dev only. Rebuild with tools/sites."))
