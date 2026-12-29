@@ -18,7 +18,7 @@ They take the place of four of Bethesda's own tests.
 | `AreaCellsStatus` | Every attached cell of the world, how that differs from the list, how long the last 600 frames took, and how many animation sets are loaded |
 | `AreaCellsOff` | The game's own way of loading, from the next journey on |
 | `AreaCellsOn` | Whole areas again, from the next journey on |
-| `AreaCellsWater` | Turns the fix for lights on water off, or on again |
+| `AreaCellsWater` | Writes to the log what the graphics card is given for the water in view (`src/WaterCapture.h`) |
 
 ## How it works
 
@@ -44,5 +44,5 @@ The game keeps cells in a buffer after they are detached, with their people. So 
 
 ## To find out
 
-- Water past the edge of an area is the game's distant water. It looks paler than the real one, and after some journeys it is burnt out to white, also with the game's own loading. The game leaves out part of what it tells the water shader about lights (`src/WaterLights.h`), which may be the cause. Not yet tested in the game.
+- Water past the edge of an area is the game's distant water. It looks paler than the real one, and after about half of the journeys to Cambridge -7,-3 it is burnt out to white, also with the game's own loading. Ruled out in the game: the water settings for reflections, depth and displacements, and the lights that the game leaves out of the shader's constants.
 - What a whole area costs in frame time.

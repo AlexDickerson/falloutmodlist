@@ -1,6 +1,6 @@
 #include "Cells.h"
 #include "DistantGround.h"
-#include "WaterLights.h"
+#include "WaterCapture.h"
 #include "Hook.h"
 
 #include <Startup.h>
@@ -334,7 +334,6 @@ namespace
 		}
 		Print("{}", AnimationSets());
 		Print("{}", DistantGround::Status());
-		Print("{}", WaterLights::Status());
 		if (!tes || tes->interiorCell || !tes->worldSpace) {
 			Print("not outside");
 			return true;
@@ -371,12 +370,9 @@ namespace
 		return true;
 	}
 
-	bool TurnWater(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
+	bool CaptureWater(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
 	{
-		static bool on{ true };
-		on = !on;
-		WaterLights::Turn(on);
-		Print("{}", WaterLights::Status());
+		Print("water capture {} goes to the log", WaterCapture::Start());
 		return true;
 	}
 
@@ -445,7 +441,7 @@ namespace
 		AddCommand("RenderTestCell", "AreaCellsStatus", "Which cells are attached, and how that differs from the area's list", Status);
 		AddCommand("RenderTestHere", "AreaCellsOn", "Load whole areas from the next journey on", Turn<true>);
 		AddCommand("TestSeenData", "AreaCellsOff", "Load cells as the game does, from the next journey on", Turn<false>);
-		AddCommand("TestLocalMap", "AreaCellsWater", "Turn the fix for lights on water off or on", TurnWater);
+		AddCommand("TestLocalMap", "AreaCellsWater", "Write to the log what the graphics card is given for the water in view", CaptureWater);
 		ready = true;
 		REX::INFO("{}", AnimationSets());
 		REX::INFO("ready: standard grid {}, buffer for {} exterior cells", standardSize, *bufferSize);
@@ -466,7 +462,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 256 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 128 });
 
 	std::ifstream            file{ LIST_FILE };
 	std::vector<std::string> wrong;
@@ -481,5 +477,6 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		REX::WARN("no areas in {}, so nothing is changed", LIST_FILE);
 		return true;
 	}
-	return DistantGround::Install(active) && WaterLights::Install() && InstallHooks() && F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+	WaterCapture::Install();
+	return DistantGround::Install(active) && InstallHooks() && F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 }

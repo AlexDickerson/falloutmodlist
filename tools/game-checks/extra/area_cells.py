@@ -1,4 +1,4 @@
-"""Whole areas loaded by list (plugins/area-cells 0.5.0), and room for the people in them (Engine Fixes 0.10.0).
+"""Whole areas loaded by list (plugins/area-cells 0.6.0), and room for the people in them (Engine Fixes 0.10.0).
 
 python check.py --file extra/area_cells.py --list changes.json --no-ui --fresh ...
 
@@ -211,11 +211,11 @@ def white(path):
 if os.environ.get("AREA_CELLS_WATER"):
     @check("area-cells-water", fault=None, left="look at the pictures: where distant water begins, and whether it is burnt out")
     def water(game, kit):
-        """The river at the southern edge of Cambridge, after many journeys, with and without the fix for lights on water."""
+        """The river at the southern edge of Cambridge after each of many journeys: burnt out or not, and what the shader was given."""
         import pictures
         folder = Path(os.environ["AREA_CELLS_WATER"])
         folder.mkdir(parents=True, exist_ok=True)
-        process, told, burnt = pid(game), [], {"fixed": [], "without": []}
+        process, told = pid(game), []
 
         def look(name):
             for weather, form in WEATHERS.items():
@@ -227,25 +227,18 @@ if os.environ.get("AREA_CELLS_WATER"):
                     path = folder / f"{name}--{weather}.jpg"
                     pictures.save(pictures.steady(process, 3)[0], path)
                     share = white(path)
-                    lights = re.search(r"lights on water: .*", game.run("AreaCellsStatus")[0])
-                    told.append(f"{path.stem} {share:.1%} ({lights[0] if lights else 'no word on lights'})")
-                    burnt[name.split("-")[0]].append(share > 0.01)
+                    answer = game.run("AreaCellsWater", "!wait 2")[0]
+                    number = re.search(r"water capture (\d+)", answer)
+                    if not number:
+                        raise CantTell(f"AreaCellsWater answered: {answer[:200]!r}")
+                    told.append(f"capture {number[1]} {path.stem} {share:.1%}")
                 finally:
                     game.run("tcl")
 
         game.run("tgm", "tm")
         try:
-            for turn in range(1, 7):                    # the white comes and goes, so both take turns
-                look(f"fixed-{turn}")
-                game.run("AreaCellsWater")
-                try:
-                    look(f"without-{turn}")
-                finally:
-                    game.run("AreaCellsWater")
+            for turn in range(1, 6):                    # the white comes and goes
+                look(f"journey-{turn}")
         finally:
             game.run("tm", "tgm")
-        if any(burnt["fixed"]):
-            raise Wrong(f"Burnt out with the fix {sum(burnt['fixed'])} of {len(burnt['fixed'])} times, without it {sum(burnt['without'])} of {len(burnt['without'])}. {'; '.join(told)}.")
-        if not any(burnt["without"]):
-            raise CantTell(f"Never burnt out, not even without the fix. {'; '.join(told)}.")
-        return f"Burnt out 0 of {len(burnt['fixed'])} times with the fix, {sum(burnt['without'])} of {len(burnt['without'])} without. {'; '.join(told)}. Pictures in {folder}."
+        return f"Burnt out: {', '.join(told)}. Pictures in {folder}, captures in the plugin's log."
