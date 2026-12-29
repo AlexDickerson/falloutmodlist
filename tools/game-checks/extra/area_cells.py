@@ -33,7 +33,7 @@ def status(game):
         line = re.search(rf"^.*{label}: (.*)$", text, re.M)
         return None if not line else [] if line[1].strip() == "none" else line[1].split()
     times = re.search(r"median ([\d.]+) ms, slowest twentieth over ([\d.]+) ms", text)
-    sets = re.search(r"animation sets: (\d+) of 127, most (\d+), refused (\d+)", text)
+    sets = re.search(r"animation sets: (\d+) loaded, most (\d+), refused (\d+)", text)
     return {"sets": tuple(map(int, sets.groups())) if sets else None, "loaded": found[2], "grid": int(found[3]), "attached": cells(r"attached \d+"), "missing": cells("listed but not attached"),
             "extra": cells("attached but not listed"), "frame": tuple(map(float, times.groups())) if times else None}
 
