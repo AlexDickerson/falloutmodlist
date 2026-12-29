@@ -714,5 +714,7 @@
 {"k":"winters_katt-amr.esp|000001","kind":"gun","n":"AMSD OM 50 Nemesis","plugin":"winters_katt-amr.esp","round":".50 BMG","type":"bolt","maker":"AMSD","by":[]},
 {"k":"round|.338 Lapua Magnum","kind":"ammo","n":".338 Lapua Magnum"},
 {"k":"round|.408 CheyTac","kind":"ammo","n":".408 CheyTac"},
-{"k":"round|4 Gauge Shell","kind":"ammo","n":"4 Gauge Shell"}
+{"k":"round|4 Gauge Shell","kind":"ammo","n":"4 Gauge Shell"},
+{"k":"remington870.esp|000015","kind":"gun","n":"Remington 870","plugin":"remington870.esp","round":"12 Gauge Shell","type":"shotgun","maker":"Remington"},
+{"k":"[bfv]m1918bar.esp|000F99","kind":"gun","n":"Browning M1918 BAR","plugin":"[bfv]m1918bar.esp","round":".30-06 Round","type":"lmg","maker":"Browning"}
 ]
