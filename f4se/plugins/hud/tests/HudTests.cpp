@@ -1,3 +1,5 @@
+#include "Implant.h"
+#include "Loot.h"
 #include "Log.h"
 #include "Meters.h"
 #include "Text.h"
@@ -110,5 +112,23 @@ int main()
 			}
 		}
 	}
+	check("a count goes to its column", Loot::Split("Bottle Cap (37)").name == "Bottle Cap" && Loot::Split("Bottle Cap (37)").count == "37");
+	check("a sorting tag goes", Loot::Split("[Stimpak] Stimpak (2)").name == "Stimpak" && Log::Untagged("[Advanced]") == "[Advanced]");
+	check("sorting tags of every kind go", Log::Untagged("[Scrap]{{{Lead, Wood, Acid}}} MAKESHIFT BATTERY") == "MAKESHIFT BATTERY" && Log::Untagged("Heavy Army Backpack - [Tan]") == "Heavy Army Backpack - [Tan]" && Log::Untagged("Scrap {{{Steel}}}") == "Scrap");
+	check("one has no count", Loot::Split("Stimpak").count.empty() && Loot::Split("...").name == "...");
+	check("brackets of words stay", Loot::Split("Pipe (Rusty)").name == "Pipe (Rusty)" && Loot::Split("Pipe ()").name == "Pipe ()");
+	check("a two line verb is one", Loot::Verb("UNLOCK\r[ADVANCED]") == "UNLOCK [ADVANCED]");
+	check("a key loses its bracket", Loot::Key("E)") == "E" && Loot::Key("Space)") == "Space" && Loot::Key(")") == ")");
+	Implant::State state;
+	check("a module must be found to fit", !Implant::Fit(state, Implant::LIST[0], 2));
+	const auto three = [](std::string_view a_name) { return a_name == "navigation" || a_name == "stealth" || a_name == "ammunition" ? 1 : -1; };
+	state = Implant::Changed(state, three, 2);
+	check("two slots take two modules", Implant::Used(state.fitted) == 2 && Implant::Used(state.found) == 3);
+	check("navigation is compass and markers", (state.fitted & (Implant::kCompass | Implant::kMarkers)) == (Implant::kCompass | Implant::kMarkers));
+	const auto swap = [](std::string_view a_name) { return a_name == "navigation" ? 0 : a_name == "ammunition" ? 1 : -1; };
+	state = Implant::Changed(state, swap, 2);
+	check("a removal frees its slot", state.fitted == (Implant::kStealth | Implant::kAmmoName | Implant::kMagazines) && !(state.found & Implant::kCompass));
+	check("no module is in the base set", (Implant::BASE & Implant::MODULES) == 0);
+	check("long names are cut", Loot::Fit("abcdef", 5) == "abc.." && Loot::Fit("abc", 5) == "abc" && Loot::Fit("abc", 1) == "..");
 	return failures;
 }

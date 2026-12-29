@@ -352,6 +352,7 @@ Recon Suit by NewerMind43.esp|*|Recon Suit__CBBE__Body Slide|NewerMind43|NewerMi
 RED.esp|*|Roleplayer's Expanded Dialogue (RED)|ProfMajkowski|ProfMajkowski
 REFramework.esm|*|Random Encounter Framework|Glitchfinder|Glitchfinder
 Remington700.esp|*|Remington Model 700|TheBigLidowski|TheBigLidowski
+Remington870.esp|*|Remington Model 870 Shotgun|Chrislor2882|Chrislor2882
 Retro Radio Replacer.esp|*|Retro Radio Replacer|Spifferino|Spifferino
 Revolvers of the wasteland.esp|*|Revolvers of the Wasteland (.44 magnum - Python - Taurus 66 - Single Action Army - .32 pistol pack)|Gecko In A Can 77|Gecko In A Can 77
 RifleReanim.esp|*|Vanilla Reanimation Project - Rifle|Rahneld|Rahneld

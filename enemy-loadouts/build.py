@@ -6,7 +6,8 @@ Every list is either "pick" (one entry, weighted by the number beside it) or
 "all" (every entry handed out, with the percent chance of each one). An "id" with a plugin name edits that list;
 a bare "id" makes a new list of ours. "filter" makes the items use only the
 builds that carry that keyword, such as sniper rifles. "count" (or "counts" per
-entry) rolls an entry several times, and in "all" an entry can be
+entry) rolls an entry several times. A list of numbers in "counts" splits the entry's weight between them,
+so one or two of a round can be equally likely. In "all" an entry can be
 [rolls, percent]. "same" rolls once and hands out that result every time.
 "chance_global" names the global that sets the chance of nothing.
 
@@ -91,13 +92,14 @@ def build(spec):
             picks = {}
             for n, k in l["pick"].items():
                 guns = [form(g) for g in pools[n].values()] if n in pools else [ref(n)]
+                each = rolls.get(n, l.get("count", 1))
+                each = each if isinstance(each, list) else [each]
                 for g in guns:
-                    old = picks.get(g, (0, 0))[0]
-                    picks[g] = old + k / len(guns), rolls.get(n, l.get("count", 1))
+                    for times in each:
+                        picks[g, times] = picks.get((g, times), 0) + k / len(guns) / len(each)
             if any(n in pools for n in l["pick"]):
-                counts = spread({g: share for g, (share, _) in picks.items()})
-                picks = {g: (counts[g], each) for g, (_, each) in picks.items()}
-            entries = [(g, 0, each) for g, (k, each) in picks.items() for _ in range(int(k))]
+                picks = spread(picks)
+            entries = [(g, 0, times) for (g, times), k in picks.items() for _ in range(int(k))]
         if any(not 0 <= none < 100 for _, none, _ in entries):
             raise ValueError(f"{name}: chances run from 1 to 100")
         if any(rolls < 1 for _, _, rolls in entries):

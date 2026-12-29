@@ -80,7 +80,7 @@ n99cpistol.esp	000F99	C1_N99C	Colt N99	Colt	already in its name	Keeps its maker	
 cwpolicepistol.esp	000FAA	00CWPolicePistol	Colt Police Positive	Colt	already in its name	Keeps its maker	Colt Police Positive
 cwrangemaster.esp	000741	[Fictional]00CWRangemaster	Colt Rangemaster	Colt	already in its name	Keeps its maker	Colt Rangemaster
 revolvers of the wasteland.esp	000117	WasteRevolverSAA	Colt Single Action Army	Colt	already in its name	Keeps its maker	Colt Single Action Army
-dakriotshotgun.esp	000012	[Fictional]00DakRiotShotgun	Colt Supressor	Colt	already in its name	Keeps its maker	Colt Supressor
+dakriotshotgun.esp	000012	[Fictional]00DakRiotShotgun	Colt Supressor	Remington	Alex: its receiver says Remington	New name	Remington Suppressor
 combatrifleattachment+weaponryexpansion.esp	0000AA	Spadey01CombatLMG	Combat Machine Gun	Winchester	guess: please check	New name	Winchester Model 100 LMG
 fallout4.esm	1E0959	MrGutsy_CombatRifle_Left	Combat Rifle	Winchester	guess: please check	New name	Winchester Model 100
 fallout4.esm	1E0957	MrGutsy_CombatRifle_Middle	Combat Rifle	Winchester	guess: please check	New name	Winchester Model 100
@@ -379,3 +379,4 @@ dakwin1907.esp	000F9F	00Dak1907	Winchester Model 1907	Winchester	already in its 
 x12plasmacaster.esp	000F99	[Fictional]X12	X12 Plasmacaster	Winchester	canon: the plasma caster is its Model P94 (Fallout 1, 2, New Vegas)	Gets a maker	Winchester X12 Plasmacaster
 t6m_payloadrifle.esp	00088C	[Fictional]T6M_PayloadRifle_Standard	XM197 Anti-Materiel Rifle	Rockwell	nearest match	Gets a maker	Rockwell XM197 Anti-Materiel Rifle
 yk42b_reborn.esp	000F99	[Fictional]YK42B	YK42B	Yuma Flats	its real maker, not one of ours	Keeps its name	YK42B
+remington870.esp	000015	Remington870	Remington 870	Remington	its real maker, not one of ours	Keeps its maker	Remington 870

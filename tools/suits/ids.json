@@ -91,7 +91,11 @@
   "Paint_CombatArmor_Right Arm_Minutemen Blue": 2456,
   "Paint_CombatArmor_Left Leg_Minutemen Blue": 2457,
   "Paint_CombatArmor_Right Leg_Minutemen Blue": 2458,
-  "ap_Fatigues": 2459
+  "ap_Fatigues": 2459,
+  "ma_BoSReconHelmet": 2460,
+  "ap_Helmet": 2461,
+  "ap_Eyewear": 2462,
+  "ap_Gas Mask": 2463
  },
  "main OMOD": {
   "LeatherArmor_Torso_Light": 2624,
@@ -272,7 +276,20 @@
   "CombatArmor_Fatigues_Green Tiger Stripe 2": 2799,
   "CombatArmor_Fatigues_Grey Tiger Stripe": 2800,
   "CombatArmor_Fatigues_Arid Camo": 2801,
-  "CombatArmor_Fatigues_Tan and Green Camo": 2802
+  "CombatArmor_Fatigues_Tan and Green Camo": 2802,
+  "BoSReconHelmet_Helmet_Helmet, Goggles Down": 2803,
+  "BoSReconHelmet_Helmet_Helmet, Goggles Up": 2804,
+  "BoSReconHelmet_Helmet_Plain Helmet": 2805,
+  "BoSReconHelmet_Helmet_No Helmet": 2806,
+  "BoSReconHelmet_Eyewear_No Eyewear": 2807,
+  "BoSReconHelmet_Eyewear_Shades": 2808,
+  "BoSReconHelmet_Eyewear_Loose Goggles, Up": 2809,
+  "BoSReconHelmet_Eyewear_Loose Goggles, Down": 2810,
+  "BoSReconHelmet_Gas Mask_No Gas Mask": 2811,
+  "BoSReconHelmet_Gas Mask_Gas Mask": 2812,
+  "BoSReconHelmet_Gas Mask_Gas Mask with Strap": 2813,
+  "BoSReconHelmet_Color_Standard": 2814,
+  "BoSReconHelmet_Color_Officer": 2815
  },
  "main COBJ": {
   "co_LeatherArmor_Torso_Light": 3136,
@@ -453,7 +470,20 @@
   "co_CombatArmor_Fatigues_Green Tiger Stripe 2": 3311,
   "co_CombatArmor_Fatigues_Grey Tiger Stripe": 3312,
   "co_CombatArmor_Fatigues_Arid Camo": 3313,
-  "co_CombatArmor_Fatigues_Tan and Green Camo": 3314
+  "co_CombatArmor_Fatigues_Tan and Green Camo": 3314,
+  "co_BoSReconHelmet_Helmet_Helmet, Goggles Down": 3315,
+  "co_BoSReconHelmet_Helmet_Helmet, Goggles Up": 3316,
+  "co_BoSReconHelmet_Helmet_Plain Helmet": 3317,
+  "co_BoSReconHelmet_Helmet_No Helmet": 3318,
+  "co_BoSReconHelmet_Eyewear_No Eyewear": 3319,
+  "co_BoSReconHelmet_Eyewear_Shades": 3320,
+  "co_BoSReconHelmet_Eyewear_Loose Goggles, Up": 3321,
+  "co_BoSReconHelmet_Eyewear_Loose Goggles, Down": 3322,
+  "co_BoSReconHelmet_Gas Mask_No Gas Mask": 3323,
+  "co_BoSReconHelmet_Gas Mask_Gas Mask": 3324,
+  "co_BoSReconHelmet_Gas Mask_Gas Mask with Strap": 3325,
+  "co_BoSReconHelmet_Color_Standard": 3326,
+  "co_BoSReconHelmet_Color_Officer": 3327
  },
  "main MSWP": {
   "LeatherArmor_White": 3648,
@@ -468,7 +498,8 @@
   "BoSReconArmor": 2561,
   "MetalArmor": 2562,
   "CombatArmor": 2563,
-  "IEXExpeditionSuit": 2564
+  "IEXExpeditionSuit": 2564,
+  "BoSReconHelmet": 2565
  },
  "main ARMA": {
   "cross_brotherhoodrecon.esp:000847 + cross_brotherhoodrecon.esp:0008F3": 3776,

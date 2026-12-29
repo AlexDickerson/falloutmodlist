@@ -1,0 +1,16 @@
+{
+  "modName": "ReloadRounds",
+  "displayName": "Reload Rounds",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "switcher",
+      "text": "Partial reloads match the rounds missing",
+      "help": "For the Model 1895. Off: it plays its author's animation. Changes apply when you close the pause menu.",
+      "id": "bEnabled:Reload",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    }
+  ]
+}
