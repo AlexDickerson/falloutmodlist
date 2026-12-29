@@ -131,8 +131,9 @@ namespace Draw
 			if (!a_look.rounds.empty()) {
 				DrawWhite(graphics, Text::Outline(a_look.rounds, ROUNDS_SIZE, left, a_look.roundsY + 33.0));
 			}
-			// Select Fire puts its selector 5 left of the field.
-			movedTo = std::min(roundsX, left - 5.0);
+			// Select Fire puts its selector 5 left of the field. Room for three digits is kept free, so that the
+			// selector stays put while the count changes.
+			movedTo = std::min({ roundsX, left - 5.0, a_look.right - Text::Width("000", ROUNDS_SIZE) - 5.0 });
 			a_rounds.SetMember("x", movedTo);
 
 			// Magazines hides the field when it draws magazines there.
