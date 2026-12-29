@@ -19,6 +19,8 @@ A worn chest rig decides what the player can reach in a fight: how many spare ma
 
 These are first numbers, not tuned. `F4SE/Plugins/Rig_Layouts.txt` sets them, and can make any armor a rig. `tools/rig/build.py` writes that file and the plugin.
 
+If no armor resolves from `Rig_Layouts.txt`, Rig logs a warning at startup and leaves aid and grenades unrestricted. With any valid layout, the usual pocket limits apply when no rig is worn.
+
 ## Older saves and layout changes
 
 Version 3 stores each rig's built-in magazine and consumable counts. If a layout changes, added pouches move behind the new built-ins. Excess paid pouches go back to inventory on the next player update. A save made before that update keeps the pending returns.

@@ -737,8 +737,8 @@ namespace
 		};
 		const auto index = read("iKey", 4);
 		key = index >= 0 && index < static_cast<std::int32_t>(KEYS.size()) ? KEYS[static_cast<std::size_t>(index)] : 0;
-		limitAid = read("bLimitAid", 1) != 0;
-		limitGrenades = read("bLimitGrenades", 1) != 0;
+		limitAid = Rules::LimitEnabled(read("bLimitAid", 1) != 0, rigs.size());
+		limitGrenades = Rules::LimitEnabled(read("bLimitGrenades", 1) != 0, rigs.size());
 		giveRig = read("bGiveRig", 1) != 0;
 		REX::INFO("key {} opens the rig, aid in a fight is {}, grenades are {}", key.load(), limitAid ? "limited" : "free", limitGrenades ? "limited" : "free");
 	}
@@ -995,8 +995,11 @@ namespace
 
 	void Start()
 	{
-		LoadSettings();
 		LoadLayouts();
+		if (rigs.empty()) {
+			REX::WARN("No armor layouts resolved from Rig_Layouts.txt, so aid and grenade limits are disabled");
+		}
+		LoadSettings();
 		gunSlots = GunSlots::Request();
 		if (!gunSlots) {
 			REX::WARN("FieldInventory.dll is missing or older than 0.9.0, so magazine pouches do nothing");

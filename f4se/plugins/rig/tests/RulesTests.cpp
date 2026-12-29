@@ -213,6 +213,8 @@ namespace
 
 int main()
 {
+	Check(!LimitEnabled(true, 0), "no layouts disable combat limits");
+	Check(LimitEnabled(true, 1) && !LimitEnabled(false, 1), "resolved layouts respect each limit setting");
 	Migrations();
 	Records();
 	Setups();

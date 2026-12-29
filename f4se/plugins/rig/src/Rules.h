@@ -25,6 +25,11 @@ namespace Rules
 	inline constexpr std::size_t   GUN_SLOTS{ 3 };           // primary 1, primary 2, sidearm: the inventory panel's first three
 	inline constexpr std::size_t   SIDEARM{ 2 };
 
+	inline bool LimitEnabled(bool a_setting, std::size_t a_layouts)
+	{
+		return a_setting && a_layouts != 0;
+	}
+
 	// Which gun a magazine pouch is for: 0 is nobody, the others are the gun slot plus one.
 	using Use = std::uint8_t;
 
