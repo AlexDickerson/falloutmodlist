@@ -1,0 +1,108 @@
+{
+  "modName": "GunInertia",
+  "displayName": "Gun Inertia",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "switcher",
+      "text": "Gun inertia",
+      "help": "The gun lags behind your movements and settles, in first person only. Changes apply when you close the pause menu.",
+      "id": "bEnabled:General",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "section",
+      "text": "How much the gun moves"
+    },
+    {
+      "type": "slider",
+      "text": "Turning (%)",
+      "help": "How far the gun hangs back when you look around. 100 is normal, 0 is off. Changes apply when you close the pause menu.",
+      "id": "fTurning:Amount",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Moving (%)",
+      "help": "How far it shifts when you strafe, start running or stop. 100 is normal, 0 is off. Changes apply when you close the pause menu.",
+      "id": "fMoving:Amount",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Jumping, landing and drawing (%)",
+      "help": "100 is normal, 0 is off. Changes apply when you close the pause menu.",
+      "id": "fJumping:Amount",
+      "valueOptions": {
+        "min": 0,
+        "max": 300,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "While aiming (%)",
+      "help": "The part of all this that is left while you aim. 0 holds the sights still. Changes apply when you close the pause menu.",
+      "id": "fAimed:Amount",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "section",
+      "text": "How it feels"
+    },
+    {
+      "type": "slider",
+      "text": "Catching up (%)",
+      "help": "How fast the gun follows. Higher is stiffer. Changes apply when you close the pause menu.",
+      "id": "fSpeed:Feel",
+      "valueOptions": {
+        "min": 30,
+        "max": 200,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Bounce (%)",
+      "help": "How much it swings past before it settles. 0 stops without a swing. Changes apply when you close the pause menu.",
+      "id": "fBounce:Feel",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Effect of the gun's weight (%)",
+      "help": "Heavy guns lag more and settle later. 0 makes all guns alike. Changes apply when you close the pause menu.",
+      "id": "fWeight:Feel",
+      "valueOptions": {
+        "min": 0,
+        "max": 200,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    }
+  ]
+}
