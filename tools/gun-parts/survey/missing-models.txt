@@ -1,0 +1,157 @@
+meshes/akmnv/tokarev/barrels/tokarev_barrel_improved.nif
+meshes/colt10mm/modu auto9.nif
+meshes/colt10mm/modu boyar.nif
+meshes/colt10mm/modu classic.nif
+meshes/colt10mm/modu n99.nif
+meshes/colt10mm/modu socom.nif
+meshes/colt10mm/pistols modu classic.nif
+meshes/colt10mm/pistols modu flashlight.nif
+meshes/colt10mm/pistols modu n99.nif
+meshes/cw93raffica/1_barrel_auto9.nif
+meshes/cw93raffica/1_barrel_fluted.nif
+meshes/cw93raffica/1_barrel_ported.nif
+meshes/cw93raffica/1_barrel_stended.nif
+meshes/cw93raffica/1_barrel_stendedfluted.nif
+meshes/cw93raffica/1_barrel_stendedported.nif
+meshes/cw93raffica/1_grip_auto9.nif
+meshes/cw93raffica/1_magazine_stended.nif
+meshes/cw93raffica/1_receiverauto9.nif
+meshes/cwbhp/1_barrel_long.nif
+meshes/cwbhp/1_barrel_longsilver.nif
+meshes/cwbhp/1_barrel_marksman.nif
+meshes/cwbhp/1_barrel_marksmansilver.nif
+meshes/cwbhp/1_barrel_snubsilver.nif
+meshes/cwbhp/1_barrel_standard.nif
+meshes/cwbhp/1_barrel_standardsilver.nif
+meshes/cwbhp/1_barrel_unique.nif
+meshes/cwbhp/1_grippearl.nif
+meshes/cwbhp/1_muzcomp.nif
+meshes/cwbhp/1_receiveruniquegold.nif
+meshes/cwbhp/1_receiveruniquesilver.nif
+meshes/cwmk23/1_acesssorysocom.nif
+meshes/cwmk23/1_barrel_ergo.nif
+meshes/cwmk23/1_barrel_heavy.nif
+meshes/cwmk23/1_barrel_light.nif
+meshes/cwmk23/1_barrel_ported.nif
+meshes/cwmk23/1_gripwood.nif
+meshes/cwmk23/1_muzheavycomp.nif
+meshes/cwmk23/1_muzsuppressor.nif
+meshes/dakhushpuppy/1barrellong.nif
+meshes/dakhushpuppy/1barrellonglight.nif
+meshes/dakhushpuppy/1gripcomfort.nif
+meshes/dakhushpuppy/1gripplastic.nif
+meshes/dakhushpuppy/1gripstealth.nif
+meshes/dakhushpuppy/1muzzlebrake.nif
+meshes/dakhushpuppy/1muzzlesupp.nif
+meshes/dakhushpuppy/1receiverhush.nif
+meshes/dakhushpuppy/1sightshush.nif
+meshes/deserteagle/attachments/barrel/heavybarrel.nif
+meshes/deserteagle/attachments/barrel/longbarrel.nif
+meshes/ironman/shared/guards/mk18/mw1mike4_barrel15.nif
+meshes/ironman/shared/guards/mk18/mw1mike4_barrelskel.nif
+meshes/ironman/shared/guards/mk18/mw1mike4_taclight.nif
+meshes/ironman/shared/guards/mk18/mwiim4_barlong.nif
+meshes/ironman/shared/guards/mk18/mwiim4_barrel.nif
+meshes/ironman/shared/guards/mk18/mwiim4_barrelftac.nif
+meshes/ironman/shared/guards/mk18/ru556_ru556_barrel_light.nif
+meshes/ironman/shared/guards/mk18/ru556_ru556_barrel_long.nif
+meshes/ironman/shared/guards/mk18/ru556_ru556_barrel_noveske.nif
+meshes/ironman/shared/guards/mk18/ru556_ru556_barrel_saigry.nif
+meshes/ironman/shared/guards/mk18/ru556_ru556_barrel_sopmod.nif
+meshes/ironman/shared/guards/mw1mike4/mk18_mk18_barrel.nif
+meshes/ironman/shared/guards/mw1mike4/mk18_mk18_barrel_long.nif
+meshes/ironman/shared/guards/mw1mike4/mk18_mk18_barrel_long_blockii.nif
+meshes/ironman/shared/guards/mw1mike4/mwiim4_barlong.nif
+meshes/ironman/shared/guards/mw1mike4/mwiim4_barrel.nif
+meshes/ironman/shared/guards/mw1mike4/mwiim4_barrelftac.nif
+meshes/ironman/shared/guards/mw1mike4/ru556_ru556_barrel_light.nif
+meshes/ironman/shared/guards/mw1mike4/ru556_ru556_barrel_long.nif
+meshes/ironman/shared/guards/mw1mike4/ru556_ru556_barrel_noveske.nif
+meshes/ironman/shared/guards/mw1mike4/ru556_ru556_barrel_saigry.nif
+meshes/ironman/shared/guards/mw1mike4/ru556_ru556_barrel_sopmod.nif
+meshes/ironman/shared/guards/mwiim4/mk18_mk18_barrel.nif
+meshes/ironman/shared/guards/mwiim4/mk18_mk18_barrel_long.nif
+meshes/ironman/shared/guards/mwiim4/mk18_mk18_barrel_long_blockii.nif
+meshes/ironman/shared/guards/mwiim4/mw1mike4_barrel15.nif
+meshes/ironman/shared/guards/mwiim4/mw1mike4_barrelskel.nif
+meshes/ironman/shared/guards/mwiim4/mw1mike4_taclight.nif
+meshes/ironman/shared/guards/mwiim4/ru556_ru556_barrel_light.nif
+meshes/ironman/shared/guards/mwiim4/ru556_ru556_barrel_long.nif
+meshes/ironman/shared/guards/mwiim4/ru556_ru556_barrel_noveske.nif
+meshes/ironman/shared/guards/mwiim4/ru556_ru556_barrel_saigry.nif
+meshes/ironman/shared/guards/mwiim4/ru556_ru556_barrel_sopmod.nif
+meshes/ironman/shared/guards/ru556/mk18_mk18_barrel.nif
+meshes/ironman/shared/guards/ru556/mk18_mk18_barrel_long.nif
+meshes/ironman/shared/guards/ru556/mk18_mk18_barrel_long_blockii.nif
+meshes/ironman/shared/guards/ru556/mw1mike4_barrel15.nif
+meshes/ironman/shared/guards/ru556/mw1mike4_barrelskel.nif
+meshes/ironman/shared/guards/ru556/mw1mike4_taclight.nif
+meshes/ironman/shared/guards/ru556/mwiim4_barlong.nif
+meshes/ironman/shared/guards/ru556/mwiim4_barrel.nif
+meshes/ironman/shared/guards/ru556/mwiim4_barrelftac.nif
+meshes/m1911nv/barrels/m1911_barrel_improved.nif
+meshes/m1911nv/barrels/m1911_barrel_light.nif
+meshes/m9a1nv/barrels/m9_barrel_chrome.nif
+meshes/makarovnv/barrel/makarov_barrel_extralong.nif
+meshes/makarovnv/barrel/makarov_barrel_long.nif
+meshes/makarovnv/barrel/makarov_barrel_pb.nif
+meshes/makarovnv/barrel/makarov_barrel_pb_unsuppressed.nif
+meshes/makarovnv/barrel/makarov_barrel_short.nif
+meshes/makarovnv/barrel/makarov_barrel_short_light.nif
+meshes/sten/sights/ironsight.nif
+meshes/tital/1911/classic/1911_colt_polymer_old.nif
+meshes/tital/1911/compact/compact1911_barrel.nif
+meshes/tital/1911/compact/compact1911_barrel_suppressed.nif
+meshes/tital/1911/compact/compact1911_frame.nif
+meshes/tital/1911/compact/compact1911_grip.nif
+meshes/tital/1911/compact/compact1911_mag.nif
+meshes/tital/1911/compact/compact1911_slide.nif
+meshes/tital/1911/giant/1911_barrel.nif
+meshes/tital/1911/giant/1911_colt_polymer.nif
+meshes/tital/1911/giant/1911_grip.nif
+meshes/tital/1911/giant/1911_mag.nif
+meshes/tital/1911/giant/1911_slide.nif
+meshes/tital/1911/kimber/kimber_barrel.nif
+meshes/tital/1911/kimber/kimber_barrel_chromed.nif
+meshes/warfightersworkshop/mwi/mwiakilo47/barrels/barcustresonant.nif
+meshes/warfightersworkshop/mwiistango25/v10/body.nif
+meshes/warfightersworkshop/mwiistango25/v10/comb.nif
+meshes/warfightersworkshop/mwpp19/barmed.nif
+meshes/warfightersworkshop/mwpp19/barrellong.nif
+meshes/warfightersworkshop/mwpp19/barshort.nif
+meshes/warfightersworkshop/wzxm4/mastercrabbit/barrel.nif
+meshes/warfightersworkshop/wzxm4/mastercrabbit/body.nif
+meshes/weapons/45autopistol/lightindarkness.nif
+meshes/weapons/45autopistol/lightindarknessgrip.nif
+meshes/weapons/cadavver/deagle50ae/akimbo/d50aeakimbo.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_barrel_14inch.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_barrel_ext.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_grip_comfort.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_laser.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_mag_ext.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_muzzle_break.nif
+meshes/weapons/cadavver/deagle50ae/d50ae_suppressor.nif
+meshes/weapons/cadavver/mwm19/m19_barrel_ext.nif
+meshes/weapons/cadavver/mwm19/m19_barrel_vented.nif
+meshes/weapons/cadavver/mwm19/m19_barrelext.nif
+meshes/weapons/cadavver/mwm19/m19_barrelvent.nif
+meshes/weapons/cadavver/mwm19/m19_mag_ext.nif
+meshes/weapons/cadavver/mwm19/m19_mag_extxl.nif
+meshes/weapons/cadavver/mwm19/m19_muzzle_break.nif
+meshes/weapons/cadavver/mwm19/m19_muzzle_suppressor.nif
+meshes/weapons/fafny stash/sig sauer p320/agency/p320_agency_barrel.nif
+meshes/weapons/fafny stash/sig sauer p320/agency/p320_agency_compensator.nif
+meshes/weapons/fafny stash/sig sauer p320/agency/p320_agency_plate.nif
+meshes/weapons/fafny stash/sig sauer p320/agency/p320_agency_receiver.nif
+meshes/weapons/fafny stash/sig sauer p320/agency/p320_agency_slide.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_barrel_threaded.nif
+meshes/weapons/fafny stash/sig sauer p320/p320_mag_ext.nif
+meshes/weapons/hkmk23/mk23_dummyreciever.nif
+meshes/weapons/hkmk23/mk23_mag.nif
+meshes/weapons/hkmk23/mk23_phase1_mag.nif
+meshes/weapons/hkmk23/mk23_phase1_reciever.nif
+meshes/weapons/hkmk23/mk23_standard_reciever.nif
+meshes/weapons/hkmk23/sight/sight.nif
+meshes/weapons/hkmk23/sightphase1/sight.nif
+meshes/weapons/mk18/mk18_receiver_mega_skull.nif
+meshes/weapons/zavodarms/colt/attachments/colt_barrel_threaded.nif
