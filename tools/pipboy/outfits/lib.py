@@ -103,7 +103,7 @@ def sides(data):
         if "pipboy" in name.lower() or "pip-boy" in name.lower():
             pip.append(name)
             continue
-        if not hidden and not re.match(r"(?i)base(male|female)|.*(hands|skin)", name):
+        if not hidden and not re.match(r"(?i)base(male|female)|cbbe|.*(hands|skin)", name):
             names.append(name)
             lo, hi = min(lo, float(x.min())), max(hi, float(x.max()))
     return {"left": round(-lo, 1), "right": round(hi, 1), "shapes": names, "pipboy": pip}

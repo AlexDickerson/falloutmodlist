@@ -28,3 +28,4 @@ Many first person outfits end the left sleeve short of the wrist, which the Pip-
 
 Third person, after the run above: `measurethird.py`, then `buildthird.py`. The meshes land in `SLEEVES_WORK/ready-third`. A body mesh has seven segments, the right arm in segment 2 and the left one in segment 4, and the left one becomes the right one mirrored. Armour that is one-sided on purpose is skipped there too.
 
+Where the installed mesh differs from the source (CBBE's body, or a mod that edits the arms), copy the winning files to `SLEEVES_WORK/installed/Meshes` and run `installed.py`. It starts from those files, so their edits are kept. The `CBBE` shape is skin: counted as clothing it hides a short sleeve from the measure.
