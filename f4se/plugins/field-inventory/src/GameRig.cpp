@@ -14,6 +14,8 @@ namespace GameRig
 	{
 		constexpr const char*  INI_FILE{ "Data\\F4SE\\Plugins\\FieldInventory.ini" };
 		constexpr float        AWAY{ 200.0f };
+		// Makes the game's picture come out as the glass of the page around it.
+		constexpr RE::NiColorA BACKGROUND{ 0.0008f, 0.0049f, 0.0014f, 1.0f };
 		// The part of the character that fills the place on the page, in the units of its models: from the hips to the
 		// top of the helmet. panel.css places the names by the same numbers.
 		constexpr float LOW{ -46.0f };
@@ -102,10 +104,10 @@ namespace GameRig
 			const std::scoped_lock guard{ lock };
 			std::array<float, 4>   box{};
 			const bool             asked = a_text && std::sscanf(a_text, "%f %f %f %f", &box[0], &box[1], &box[2], &box[3]) == 4;
-			const bool             on = REX::W32::GetPrivateProfileIntA("Trial", "iRigFigure", 0, INI_FILE) == 1;
+			const bool             on = REX::W32::GetPrivateProfileIntA("Trial", "iRigFigure", 1, INI_FILE) == 1;
 			bool                   shows = false;
 			if (asked && on && Prepare() && Arrange(box)) {
-				const auto got = GameItems::Show(scene.get());
+				const auto got = GameItems::Show(scene.get(), &BACKGROUND);
 				shows = got.shows;
 				if (shows && !got.lit) {
 					// No item has been drawn yet, so there is no light. In tenths.

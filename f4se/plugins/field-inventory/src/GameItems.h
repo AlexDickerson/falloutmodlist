@@ -33,7 +33,8 @@ namespace GameItems
 		bool shows;  // the game's pictures are on
 		bool lit;    // an item manager has put up lights
 	};
-	Guest Show(RE::NiAVObject* a_model);
+	// The background is what shows around the model. It stays that color until the model is taken away.
+	Guest Show(RE::NiAVObject* a_model, const RE::NiColorA* a_background = nullptr);
 
 	// The name under which the game knows that renderer.
 	extern const char* const RENDERER_NAME;

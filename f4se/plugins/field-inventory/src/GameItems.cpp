@@ -547,9 +547,12 @@ namespace GameItems
 			scene->DetachChild(guest.get());
 		}
 		guest.reset();
+		if (auto* const renderer = Renderer()) {
+			renderer->Offscreen_SetBackgroundColor(BACKGROUND);
+		}
 	}
 
-	Guest Show(RE::NiAVObject* a_model)
+	Guest Show(RE::NiAVObject* a_model, const RE::NiColorA* a_background)
 	{
 		const std::scoped_lock guard{ lock };
 		if (guest && guest->parent == scene.get()) {
@@ -561,6 +564,9 @@ namespace GameItems
 			scene->AttachChild(guest.get(), true);
 		} else {
 			guest.reset();
+		}
+		if (auto* const renderer = Renderer()) {
+			renderer->Offscreen_SetBackgroundColor(guest && a_background ? *a_background : BACKGROUND);
 		}
 		if (scene) {
 			Refresh();
