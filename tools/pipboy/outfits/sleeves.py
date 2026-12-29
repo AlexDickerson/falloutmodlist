@@ -8,7 +8,7 @@ import struct
 
 import numpy as np
 
-SKIN = re.compile(r"(?i)base(male|female|body)|^mobody")
+SKIN = re.compile(r"(?i)base(male|female|body)|^mobody|^cbbe")
 
 
 SHIFTS = []             # how far off the donor's space each added bone was, for the report
@@ -25,8 +25,9 @@ def shape(nif, i):
     head = sphere + 16 + 12
     desc, ntri, nv, size = struct.unpack_from("<QIHI", b, head)
     step, at = (desc & 0xF) * 4, head + 18
-    if (desc >> 54) & 1 or size != nv * step + ntri * 6:
+    if (desc >> 54) & 1 or nv * step + ntri * 6 > len(b) - at:
         raise Skip("unexpected vertex format")
+    size = nv * step + ntri * 6                     # some body exports leave a wrong number in the size field
     v = np.frombuffer(bytes(b[at:at + nv * step]), np.uint8).reshape(nv, step)
     t = np.frombuffer(bytes(b[at + nv * step:at + size]), "<u2").reshape(-1, 3).astype(int)
     return b, sphere, head, at, desc, v, t, bytes(b[at + size:])
