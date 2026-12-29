@@ -27,6 +27,9 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bHidePipboy` | The Pip-Boy shows on the arm only while its menu is in use. It stays equipped | nothing, it's our own |
 | `bWetMaterialCrash` | The game no longer damages its memory for a material with wet screen space reflections and no environment map | A bug of the game, no mod |
 | `bAnimationSets` | Room for about 370 sets of animations instead of 127. With more, the game crashes | JOURNALISM. Never use both |
+| `bRimLight` | A faint light along the edges of people and things | Customizable Character Rim Lighting |
+| `bWorkshopHighlight` | No flash when the workshop highlights an object | Workshop Highlight Fix |
+| `bLowerGun` | In first person and out of combat, a gun not used for 3 seconds is lowered | Automatically Lowered Weapons |
 
 All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game (only `iZoomSensitivity` needs no restart). `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet. `[View]` has `iGun`, the field of view of the gun, and `iZoomSensitivity`, in percent.
 
@@ -46,6 +49,9 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 - **Early reload end:** HaBCR ends its reload at the event `reloadEnd`, and the player can fire from `initiateStart`. Where `reloadEnd` comes up to 0.1 s after it, the two events change places. Animations with no `reloadEnd` are left alone.
 - **Last shell:** the 870's first person reload counts its sixth shell at 5.0 s, during the pump. The count moves to 3.75 s, right after the fifth. That one clip is matched by its length and its `reloadComplete` times; another version of the animation is left alone.
 - **Animation sets:** a set is what one kind of actor needs for one kind of gun with its own animations. Each node of a set gets the number set * 512 + n, in 16 bits, so there can be 127. With all taken, the game reads outside its memory and crashes (`BSSubBehaviorGraphSingleton::LoadSubGraph`). Nothing takes that number apart again, it only has to be different from all others. So the plugin counts the nodes of a set when it has loaded, and gives it as many blocks of 128 numbers as it needs, from 507. The blocks are free again when the game deletes the set. If they get scarce, a new set is refused: that actor goes without those animations, and the log says so. The log also says when the 127 are passed.
+- **Rim light:** the number that the console's `cl rim` writes, 0.02.
+- **Workshop highlight:** the INI setting `fWorkshopShaderSolidBurstAmount` under `[Workshop]`, set to -2.
+- **Lowered gun:** the 3 seconds count while the gun is drawn and nothing is done with it: no aiming, firing, reloading, throwing, melee or sprinting. Combat raises it. The plugin asks the game for the state it uses when a wall is in the way, and skips the game's check that would raise it again while it holds the gun down.
 - **Reload log:** `bReloadLog=1` under `[Debug]` in `Data/MCM/Settings/EngineFixes.ini` writes every reload animation's events to the log, while either reload fix is on.
 
 ## Credit

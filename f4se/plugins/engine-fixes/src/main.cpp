@@ -33,6 +33,7 @@ namespace
 		Fix{ "bReloadEnd", "a shot right after a shell by shell reload leaves it finished", Fixes::EarlyReloadEnd },
 		Fix{ "bLastShell", "the Remington 870 counts its last shell before the pump", Fixes::LastShellCount },
 		Fix{ "bAnimationSets", "room for more than 127 sets of animations", Fixes::AnimationSets },
+		Fix{ "bLowerGun", "an unused gun is lowered", Fixes::LowerGun },
 	};
 
 	constexpr std::array AT_DATA{
@@ -43,6 +44,8 @@ namespace
 		Fix{ "bStationsOnAir", "radio stations broadcast without the main quest", Fixes::StationsOnAir },
 		Fix{ "bHidePipboy", "the Pip-Boy shows on the arm only while it is in use", Fixes::HidePipboy },
 		Fix{ "bZoomSensitivity", "scope lenses slow the turning, and the slider works without a restart", Fixes::ZoomSensitivityScopes },
+		Fix{ "bRimLight", "a faint rim light on people and things", Fixes::RimLight },
+		Fix{ "bWorkshopHighlight", "no flash on the workshop highlight", Fixes::WorkshopHighlight },
 	};
 
 	void Apply(std::span<const Fix> a_fixes)
