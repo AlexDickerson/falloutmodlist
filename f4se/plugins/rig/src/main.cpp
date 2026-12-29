@@ -1001,7 +1001,7 @@ namespace
 		gunSlots = GunSlots::Request();
 		gunIDs = GunSlots::RequestIDs();
 		if (!gunIDs) {
-			gunIDs = gunSlots;  // Field Inventory before 0.21.10
+			gunIDs = gunSlots;  // Field Inventory before 0.21.11
 		}
 		if (!gunSlots) {
 			REX::WARN("FieldInventory.dll is missing or older than 0.9.0, so magazine pouches do nothing");

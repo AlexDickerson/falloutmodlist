@@ -163,7 +163,6 @@ namespace Attachments
 			return out;
 		}
 
-		// The part for an empty place that this gun knows, such as "[Muzzle] None".
 		// Of the muzzle parts only suppressors are changed away from a workbench (Alex, 2026-12-29).
 		bool Suppressor(const Mod& a_mod)
 		{
@@ -190,7 +189,10 @@ namespace Attachments
 			return kind != Kind::kBench && (kind != Kind::kMuzzle || Suppressor(a_mod));
 		}
 
-		Mod* EmptyPart(RE::TESObjectWEAP& a_gun, RE::ExtraDataList* a_extra, std::uint16_t a_point, const Mod* a_now)
+		// The part for an empty place that this gun knows, such as "[Muzzle] None".
+		// Failing that, the part the gun is made with. A muzzle device that is an item has to be in the bag for this: it went
+		// there when the suppressor went on, and it can't be fitted any other way in the field.
+		Mod* EmptyPart(RE::TESObjectWEAP& a_gun, RE::ExtraDataList* a_extra, std::uint16_t a_point, const Mod* a_now, const std::vector<Carried>& a_carried)
 		{
 			Mod* standard = nullptr;
 			for (const auto mod : RE::TESDataHandler::GetSingleton()->GetFormArray<Mod>()) {
@@ -198,7 +200,8 @@ namespace Attachments
 					continue;
 				}
 				const bool nothing = AttachRules::IsNothing(Name(*mod));
-				if ((!nothing && (standard || mod->GetLooseMod() || !IsStandard(a_gun, *mod))) || !GameSaysItFits(*mod, a_gun, a_extra)) {
+				const bool payable = !mod->GetLooseMod() || (KindOf(*mod) == Kind::kMuzzle && std::ranges::any_of(a_carried, [&](const Carried& a_part) { return a_part.mod == mod; }));
+				if ((!nothing && (standard || !payable || !IsStandard(a_gun, *mod))) || !GameSaysItFits(*mod, a_gun, a_extra)) {
 					continue;
 				}
 				if (nothing) {
@@ -216,12 +219,12 @@ namespace Attachments
 			Mod* instead{ nullptr };  // what goes on in its place
 		};
 
-		Off WaysOff(RE::TESObjectWEAP& a_gun, RE::ExtraDataList* a_extra, Mod& a_now)
+		Off WaysOff(RE::TESObjectWEAP& a_gun, RE::ExtraDataList* a_extra, Mod& a_now, const std::vector<Carried>& a_carried)
 		{
 			if (!FieldPart(a_now) || AttachRules::IsNothing(Name(a_now)) || CostOf(a_gun, a_now) != Cost::kItem) {
 				return {};
 			}
-			const auto instead = EmptyPart(a_gun, a_extra, a_now.attachPoint.keywordIndex, &a_now);
+			const auto instead = EmptyPart(a_gun, a_extra, a_now.attachPoint.keywordIndex, &a_now, a_carried);
 			// Without a sight a gun can't be aimed, and without a magazine it holds nothing. A gun that is made with a part
 			// there would have a gap, so its part has to go back on instead.
 			const auto kind = KindOf(a_now);
@@ -569,7 +572,7 @@ namespace Attachments
 				options += std::format("{}{{\"id\":{},\"name\":{},\"count\":{},\"changes\":[{}]}}", options.empty() ? "" : ",", option.mod->GetFormID(), JsonText(Name(*option.mod)), option.count,
 					Changes(a_gun, instance, parts, row.now, *option.mod));
 			}
-			const auto off = row.now && !stuck && WaysOff(a_gun, extra, *row.now).possible;
+			const auto off = row.now && !stuck && WaysOff(a_gun, extra, *row.now, carried).possible;
 			points += std::format("{}{{\"point\":{},\"label\":{},\"now\":{},\"off\":{},\"stuck\":{},\"parts\":[{}]}}", points.empty() ? "" : ",", row.point,
 				JsonText(AttachPoints::Label(row.kind, PointName(row.point))), JsonText(row.now ? Name(*row.now) : ""), off, stuck, options);
 		}
@@ -636,11 +639,17 @@ namespace Attachments
 				return { "That part doesn't fit any more", {} };
 			}
 		} else {
-			const auto off = oldMod ? WaysOff(a_gun, extra, *oldMod) : Off{};
+			const auto carried = CarriedParts(a_player);
+			const auto off = oldMod ? WaysOff(a_gun, extra, *oldMod, carried) : Off{};
 			if (!off.possible) {
 				return { "That part can't come off without another in its place", {} };
 			}
 			newMod = off.instead;
+			for (const auto& part : carried) {
+				if (part.mod == newMod) {
+					item = part.item;  // taken out of the bag like any part that goes on
+				}
+			}
 		}
 		if (const auto lost = Lost(a_gun, parts, oldMod, newMod)) {
 			return { std::format("{} can only come off at a workbench", Name(*lost)), {} };

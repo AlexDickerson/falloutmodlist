@@ -32,7 +32,7 @@ namespace GunSlots
 		return dll ? reinterpret_cast<Function>(REX::W32::GetProcAddress(dll, a_export)) : nullptr;
 	}
 
-	// Since 0.21.10. Same stack matching, only slot and weapon are populated.
+	// Since 0.21.11. Same stack matching, only slot and weapon are populated.
 	inline Function RequestIDs()
 	{
 		return Request("FieldInventory_GunSlotIDs");
