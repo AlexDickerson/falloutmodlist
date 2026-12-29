@@ -26,3 +26,5 @@ Many first person outfits end the left sleeve short of the wrist, which the Pip-
 - A mod mesh may keep its vertices in a shifted space. A bone taken over from a base game mesh has to follow it, or the arm flies off.
 - Left alone: outfits that are one-sided on purpose (armour on one arm, a cybernetic arm, the heavy and medium raider armour). A watch or bandage stays on its wrist.
 
+Third person, after the run above: `measurethird.py`, then `buildthird.py`. The meshes land in `SLEEVES_WORK/ready-third`. A body mesh has seven segments, the right arm in segment 2 and the left one in segment 4, and the left one becomes the right one mirrored. Armour that is one-sided on purpose is skipped there too.
+
