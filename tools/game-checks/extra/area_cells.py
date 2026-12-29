@@ -1,4 +1,4 @@
-"""Whole areas loaded by list (plugins/area-cells 0.4.0), and room for the people in them (Engine Fixes 0.10.0).
+"""Whole areas loaded by list (plugins/area-cells 0.5.0), and room for the people in them (Engine Fixes 0.10.0).
 
 python check.py --file extra/area_cells.py --list changes.json --no-ui --fresh ...
 
@@ -196,8 +196,6 @@ if os.environ.get("AREA_CELLS_PICTURES"):
         return f"{count} pictures in {folder}."
 
 
-WATER = {"reflections": ("bUseWaterReflections:Water", 1), "refractions": ("bUseWaterRefractions:Water", 1), "depth": ("bUseWaterDepth:Water", 1),
-         "displacements": ("bUseWaterDisplacements:Water", 1), "screen-reflections": ("bScreenSpaceReflections:Display", 1)}
 WEATHERS = {"clear": "2b52a", "rain": "1ca7e4"}
 
 
@@ -213,11 +211,11 @@ def white(path):
 if os.environ.get("AREA_CELLS_WATER"):
     @check("area-cells-water", fault=None, left="look at the pictures: where distant water begins, and whether it is burnt out")
     def water(game, kit):
-        """The river at the southern edge of Cambridge, with one water setting switched off at a time."""
+        """The river at the southern edge of Cambridge, after many journeys, with and without the fix for lights on water."""
         import pictures
         folder = Path(os.environ["AREA_CELLS_WATER"])
         folder.mkdir(parents=True, exist_ok=True)
-        process, told = pid(game), []
+        process, told, burnt = pid(game), [], {"fixed": [], "without": []}
 
         def look(name):
             for weather, form in WEATHERS.items():
@@ -228,23 +226,31 @@ if os.environ.get("AREA_CELLS_WATER"):
                 try:
                     path = folder / f"{name}--{weather}.jpg"
                     pictures.save(pictures.steady(process, 3)[0], path)
-                    told.append(f"{path.stem} {white(path):.1%}")
+                    share = white(path)
+                    lights = re.search(r"lights on water: .*", game.run("AreaCellsStatus")[0])
+                    told.append(f"{path.stem} {share:.1%} ({lights[0] if lights else 'no word on lights'})")
+                    burnt[name.split("-")[0]].append(share > 0.01)
                 finally:
                     game.run("tcl")
 
         game.run("tgm", "tm")
         try:
-            look("whole-1")
-            look("whole-2")
-            for name, (setting, usual) in WATER.items():
-                game.run(f'setini "{setting}" {1 - usual}')
+            for turn in range(1, 7):                    # the white comes and goes, so both take turns
+                look(f"fixed-{turn}")
+                game.run("AreaCellsWater")
                 try:
-                    look(f"no-{name}")
+                    look(f"without-{turn}")
                 finally:
+                    game.run("AreaCellsWater")
+        finally:
                     game.run(f'setini "{setting}" {usual}')
             look("whole-3")
             game.run("AreaCellsOff")
             look("game")
         finally:
-            game.run("AreaCellsOn", "tm", "tgm")
-        return f"Burnt out: {', '.join(told)}. Pictures in {folder}."
+            game.run("tm", "tgm")
+        if any(burnt["fixed"]):
+            raise Wrong(f"Burnt out with the fix {sum(burnt['fixed'])} of {len(burnt['fixed'])} times, without it {sum(burnt['without'])} of {len(burnt['without'])}. {'; '.join(told)}.")
+        if not any(burnt["without"]):
+            raise CantTell(f"Never burnt out, not even without the fix. {'; '.join(told)}.")
+        return f"Burnt out 0 of {len(burnt['fixed'])} times with the fix, {sum(burnt['without'])} of {len(burnt['without'])} without. {'; '.join(told)}. Pictures in {folder}."

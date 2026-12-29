@@ -11,13 +11,14 @@ First game test on 2026-12-28: exactly the listed cells load, the standard loade
 
 ## Console commands
 
-They take the place of three of Bethesda's own tests.
+They take the place of four of Bethesda's own tests.
 
 | Command | What it does |
 | --- | --- |
 | `AreaCellsStatus` | Every attached cell of the world, how that differs from the list, how long the last 600 frames took, and how many animation sets are loaded |
 | `AreaCellsOff` | The game's own way of loading, from the next journey on |
 | `AreaCellsOn` | Whole areas again, from the next journey on |
+| `AreaCellsWater` | Turns the fix for lights on water off, or on again |
 
 ## How it works
 
@@ -43,5 +44,5 @@ The game keeps cells in a buffer after they are detached, with their people. So 
 
 ## To find out
 
-- Why some water has bright patches or dark squares with straight edges, at Cambridge -7,-3 for example. The check for distant water above runs, but didn't change them.
+- Water past the edge of an area is the game's distant water. It looks paler than the real one, and after some journeys it is burnt out to white, also with the game's own loading. The game leaves out part of what it tells the water shader about lights (`src/WaterLights.h`), which may be the cause. Not yet tested in the game.
 - What a whole area costs in frame time.
