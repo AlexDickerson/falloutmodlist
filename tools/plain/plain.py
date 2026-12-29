@@ -21,7 +21,7 @@ NEAR = 5            # cells each side of the middle one that have real ground
 FAR = 32            # cells each side of the middle that the distant terrain covers
 PLANTED = 3         # cells each side of the middle one that get plants
 
-DISTANT = [64, 57, 52]  # color of the ground past the loaded cells
+DISTANT = [70, 63, 34]  # color of the ground past the loaded cells
 BASE = "LDriedGrass03"
 # (ground texture, patch size in units, share of the area it covers). Later ones lie on top.
 PATCHES = [
