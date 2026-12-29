@@ -4,7 +4,9 @@ import copy
 import json
 import os
 import re
+import sys
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -705,3 +707,15 @@ def test_only_checks_that_say_so_share_a_game():
     assert not check.reusable([safe, plain], False) and check.reusable([safe, plain], False, anyway=True)
     for what in ("fresh", "last", "alone"):
         assert not check.reusable([checks.Check("c", None, None, again=True, **{what: True})], False, anyway=True)
+
+
+def test_ak_check_skips_guns_that_are_not_in_the_list():
+    sys.path.insert(0, str(Path(check.__file__).parent / "extra"))
+    import ak_magazines
+
+    def form(plugin, id):
+        if plugin == "Aks of the wasteland.esp":
+            raise session.CantTell("not in this game")
+
+    here, gone = ak_magazines.installed(SimpleNamespace(form=form), ak_magazines.GUNS)
+    assert gone == ["Type 56"] and len(here) == len(ak_magazines.GUNS) - 1

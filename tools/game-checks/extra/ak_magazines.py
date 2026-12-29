@@ -29,11 +29,26 @@ def nothing_to_load(game, kit):
         spares["some"] = True
 
 
+def installed(game, guns):
+    """The guns that this mod list has, and the names of the others. A gun's mod can be switched off since this list was written."""
+    here, gone = [], []
+    for gun in guns:
+        try:
+            game.form(gun[1], gun[2])
+            here.append(gun)
+        except CantTell:
+            gone.append(gun[0])
+    if not here:
+        raise CantTell(f"none of these guns is in the game: {', '.join(gone)}")
+    return here, gone
+
+
 @check("us-palm-magazine", fault=nothing_to_load, left="Whether the magazine looks right in the hand.")
 def palm(game, kit):
     wrong, told = [], []
+    guns, gone = installed(game, GUNS)
     with nobody_near(game):
-        for name, plugin, id, first, magazine in GUNS if spares["some"] else GUNS[:1]:
+        for name, plugin, id, first, magazine in guns if spares["some"] else guns[:1]:
             form, _ = take(game, {"plugin": plugin, "id": id})
             for part in first:
                 attach(game, form, (plugin, part))
@@ -63,4 +78,4 @@ def palm(game, kit):
             game.slots.renew(game.claim, 20)
     if wrong:
         raise Wrong(f"With the US Palm magazine a reload didn't fill the gun: {'; '.join(wrong)}.")
-    return f"The US Palm magazine is drawn, fired and reloaded in both views without a crash: {'; '.join(told)}."
+    return f"The US Palm magazine is drawn, fired and reloaded in both views without a crash: {'; '.join(told)}." + (f" Not in this list: {', '.join(gone)}." if gone else "")
