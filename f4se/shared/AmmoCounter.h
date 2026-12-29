@@ -1,8 +1,11 @@
 #pragma once
 
+#include "AmmoCounterDraw.h"
 #include "Shapes.h"
 
 #include <RE/Fallout.h>
+
+#include <algorithm>
 
 // Adds drawings to the HUD's ammo counter while the game runs, so no copy of HUDMenu.swf is needed.
 // Call this only from HUDMenu::AdvanceMovie, which runs on the thread that may touch the HUD.
@@ -23,17 +26,21 @@ namespace AmmoCounter
 	}
 
 	// White, because the HUD tints the whole counter in its own color.
-	inline void Draw(Value& a_graphics, const Shapes::Shape& a_shape)
+	inline bool Draw(Value& a_graphics, const Shapes::Shape& a_shape)
 	{
 		const std::array<Value, 2> fill{ Value(0xFFFFFFu), Value(a_shape.alpha) };
-		a_graphics.Invoke("beginFill", fill);
+		if (!a_graphics.Invoke("beginFill", fill)) {
+			return false;
+		}
 		for (const auto& contour : a_shape.contours) {
 			for (std::size_t i = 0; i < contour.size(); ++i) {
 				const std::array<Value, 2> point{ Value(contour[i][0]), Value(contour[i][1]) };
-				a_graphics.Invoke(i == 0 ? "moveTo" : "lineTo", point);
+				if (!a_graphics.Invoke(i == 0 ? "moveTo" : "lineTo", point)) {
+					return false;
+				}
 			}
 		}
-		a_graphics.Invoke("endFill");
+		return a_graphics.Invoke("endFill");
 	}
 
 	// One plugin's drawing in the counter.
@@ -59,7 +66,8 @@ namespace AmmoCounter
 
 			const bool show = !a_shapes.empty();
 			Value      sprite;
-			if (!clip->GetMember(name, &sprite) || !sprite.IsObject()) {
+			const bool hasSprite = clip->GetMember(name, &sprite) && sprite.IsObject();
+			if (!hasSprite) {
 				if (!show) {
 					return true;
 				}
@@ -69,15 +77,16 @@ namespace AmmoCounter
 				}
 				REX::INFO("added the icons to the ammo counter");
 			}
-			if (show && a_redraw) {
+			if (NeedsDraw(show, a_redraw, !hasSprite)) {
 				Value graphics;
-				if (!sprite.GetMember("graphics", &graphics) || !graphics.IsObject()) {
+				if (!sprite.GetMember("graphics", &graphics) || !graphics.IsObject() || !graphics.Invoke("clear") ||
+					!std::all_of(a_shapes.begin(), a_shapes.end(), [&](const auto& shape) { return Draw(graphics, shape); })) {
+					sprite.SetMember("visible", false);
+					if (a_replacesField) {
+						text.SetMember("visible", true);
+					}
 					REX::ERROR("could not draw on the ammo counter");
 					return false;
-				}
-				graphics.Invoke("clear");
-				for (const auto& shape : a_shapes) {
-					Draw(graphics, shape);
 				}
 			}
 			for (const auto* member : { "x", "y", "scaleX", "scaleY", "rotation" }) {
@@ -114,6 +123,7 @@ namespace AmmoCounter
 		template <class F>
 		void Update(const RE::HUDMenu& a_menu, float a_seconds, const State& a_wanted, F a_show)
 		{
+			// A replacement at the same address still gets its missing sprite drawn by Show on the next layout check.
 			const bool newMovie = movie != a_menu.uiMovie.get();
 			if (newMovie) {
 				movie = a_menu.uiMovie.get();
