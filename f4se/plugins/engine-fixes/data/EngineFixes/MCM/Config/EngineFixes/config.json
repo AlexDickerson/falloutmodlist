@@ -228,6 +228,15 @@
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }
+    },
+    {
+      "type": "switcher",
+      "text": "Fix a crash in crowded places",
+      "help": "The game crashes when more than 127 kinds of people with different guns are around. This makes room for about three times as many. Leave it on.",
+      "id": "bAnimationSets:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
     }
   ]
 }

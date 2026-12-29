@@ -1,0 +1,20 @@
+#pragma once
+
+#include <F4SE/F4SE.h>
+#include <RE/Fallout.h>
+#include <REX/W32/D3D11.h>
+
+#include <intrin.h>
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <format>
+#include <fstream>
+#include <unordered_set>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <unordered_map>
