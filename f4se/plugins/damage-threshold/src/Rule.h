@@ -53,6 +53,10 @@ namespace Rule
 		float Against(Kind a_kind) const;
 	};
 
+	// What to use for a target whose armor could not be read. Its totals include the armor, and nobody knows on which
+	// part. a_bases are its values without anything worn, so nothing is counted on a part that may be bare.
+	Ratings WithoutArmor(const Ratings& a_totals, const Ratings& a_bases);
+
 	// One worn piece of armor. The slots it fills are bits, as above.
 	struct Piece
 	{
@@ -119,9 +123,10 @@ namespace Rule
 	};
 
 	// Perks, difficulty and other bonuses in a hit's typed damage. a_typed is what the game made of it, after armor.
+	// 1 if the game's armor stopped everything, because then nothing shows the bonus.
 	float BonusOf(std::span<const TypedDamage> a_types, float a_typed);
 
-	// The game reduces typed damage before it knows the body part, and keeps only the sum. This is what to
-	// multiply that sum by to get the rule's result.
-	float TypedCorrection(std::span<const TypedDamage> a_types);
+	// The game reduces typed damage before it knows the body part, and keeps only the sum. This is what to add to that
+	// sum to get the rule's result. raw has to include the bonuses.
+	float TypedChange(std::span<const TypedDamage> a_types);
 }

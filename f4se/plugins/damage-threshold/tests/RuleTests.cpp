@@ -1,6 +1,7 @@
 #include "Rule.h"
 #include "Settings.h"
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -38,18 +39,18 @@ namespace
 		Check(Rule::Through(35, 40, 0.0f) == 0.0f, "the minimum can be turned off");
 	}
 
-	void TestTypedCorrection()
+	void TestTyped()
 	{
 		const auto near = [](float a_value, float a_expected) { return std::abs(a_value - a_expected) < 0.001f; };
 
 		// 52 energy, of which the game let 15.45 through; the rule gives 17 on an armored part, 52 on a bare one
 		const Rule::TypedDamage armored[]{ { 52, 15.45f / 52, Rule::Through(52, 35, 0.10f) } };
-		Check(near(15.45f * Rule::TypedCorrection(armored), 17), "energy on an armored part");
+		Check(near(15.45f + Rule::TypedChange(armored), 17), "energy on an armored part");
 		const Rule::TypedDamage bare[]{ { 52, 15.45f / 52, 1 } };
-		Check(near(15.45f * Rule::TypedCorrection(bare), 52), "energy on a bare part");
+		Check(near(15.45f + Rule::TypedChange(bare), 52), "energy on a bare part");
 
 		const Rule::TypedDamage mixed[]{ { 40, 0.25f, 0.5f }, { 10, 1, 1 } };
-		Check(near(20 * Rule::TypedCorrection(mixed), 30), "other types keep their share");
+		Check(near(20 + Rule::TypedChange(mixed), 30), "other types keep their share");
 
 		// 50 energy, doubled by a perk to 100; the game let 20% through. Against 35 the rule must give 65, not 2 * 15.
 		Rule::TypedDamage perk[]{ { 50, 0.2f, 0.2f } };
@@ -57,12 +58,32 @@ namespace
 		Check(near(bonus, 2), "a perk's bonus is found");
 		perk[0].raw *= bonus;
 		perk[0].ruleShare = Rule::Through(perk[0].raw, 35, 0.10f);
-		Check(near(20 * Rule::TypedCorrection(perk), 65), "bonuses count before armor");
+		Check(near(20 + Rule::TypedChange(perk), 65), "bonuses count before armor");
 		Check(Rule::BonusOf({}, 20) == 1.0f, "no typed damage has no bonus");
+		Check(Rule::BonusOf(perk, 0) == 0.0f, "damage the game took away for another reason than armor stays away");
 
-		Check(Rule::TypedCorrection({}) == 1.0f, "no typed damage is left alone");
-		const Rule::TypedDamage blocked[]{ { 40, 0, 1 } };
-		Check(Rule::TypedCorrection(blocked) == 1.0f, "damage the game blocked entirely stays blocked");
+		Check(Rule::TypedChange({}) == 0.0f, "no typed damage is left alone");
+		const Rule::TypedDamage blocked[]{ { 40, 0, Rule::Through(40, 1000, 0.05f) } };
+		Check(Rule::BonusOf(blocked, 0) == 1.0f, "damage the game's armor stopped shows no bonus");
+		Check(near(Rule::TypedChange(blocked), 2), "the minimum gets through where the game's armor stopped everything");
+		const Rule::TypedDamage partlyBlocked[]{ { 40, 0, 0.05f }, { 10, 1, 1 } };
+		Check(near(10 + Rule::TypedChange(partlyBlocked), 12), "also next to poison that got through");
+
+		// 12 types of 10 damage, a tenth of each through in the game and half by the rule
+		std::array<Rule::TypedDamage, 12> many;
+		many.fill({ 10, 0.1f, 0.5f });
+		Check(near(12 + Rule::TypedChange(many), 60), "any number of types follows the rule");
+	}
+
+	void TestUnreadArmor()
+	{
+		using enum Rule::Kind;
+		// 53 in all, of which 10 are the target's own and 43 from armor nobody could read
+		const auto own = Rule::WithoutArmor({ { 53, 25, 0, 5 } }, { { 10, 0, 0, 8 } });
+		Check(own[Physical] == 10 && own[Energy] == 0, "armor that can't be read counts on no part");
+		Check(own[Cold] == 5, "a lowered resistance stays lowered");
+		Check(Rule::WithoutArmor({ { -5 } }, { { 10 } })[Physical] == 0, "a resistance below zero adds nothing");
+		Check(Rule::ThresholdOf({}, own, Rule::Part::LeftLeg, Physical).Total() == 10, "a bare leg then has only the target's own resistance");
 	}
 
 	void TestModifiers()
@@ -197,7 +218,8 @@ namespace
 int main()
 {
 	TestDamage();
-	TestTypedCorrection();
+	TestTyped();
+	TestUnreadArmor();
 	TestModifiers();
 	TestParts();
 	TestThreshold();

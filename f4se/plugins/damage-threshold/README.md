@@ -19,6 +19,7 @@ The threshold is the rating of every piece covering the body part, plus the targ
 - Burning and other lasting effects meet the threshold once, with the damage of the whole effect. 5 a second for 8 seconds is 40, so a threshold of 20 halves every second of it. They meet the armor of the least covered body part, head included, so one bare part means full damage, less the target's own resistance. The game decides which resistance an effect meets: the base game's burning effects name energy. `IronManDamageTypes.esp` corrects that to fire.
 - An explosion meets the average armor of the six body parts (torso, head, arms and legs), bare ones included. This also covers explosions that do their damage through an instant effect, such as pulse and plasma grenades.
 - A spray, such as a flamer's or the Cryolator's, hits many times a second for little. A second of it meets the threshold once, so each hit meets a small part of it.
+- Changing clothes in the moment of a hit can make the armor unreadable. The plugin tries three times. After that, this one hit meets only the target's own resistance, without what armor, perks and effects add.
 - Poison bypasses the rule and keeps the game's formula. So does radiation.
 - The game ignores armor for collisions and some scripted damage, and so does the rule. They are logged.
 

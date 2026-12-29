@@ -126,6 +126,10 @@ namespace Damage
 		// Form ID of the first protection keyword of our suits, 0 if there are none. See SuitParts.h.
 		std::atomic<std::uint32_t> suitKeywords{ 0 };
 
+		// What explosions put on their targets, sorted. Filled once, before foundExplosions is set, and only read after that.
+		std::vector<const RE::MagicItem*> explosionEffects;
+		std::atomic<bool>                 foundExplosions{ false };
+
 		// The resistance each kind of damage meets, in the order of Rule::Kind.
 		using Resistances = std::array<RE::ActorValueInfo*, Rule::KIND_COUNT>;
 
@@ -154,15 +158,21 @@ namespace Damage
 		}
 
 		// Hits run on worker threads while an actor may be changing clothes, so a stale entry must not crash the
-		// game. No C++ objects with destructors here: MSVC doesn't allow them next to __try.
-		bool ReadArmor(const RE::BipedAnim* a_biped, const Resistances& a_resistances, Defense& a_defense)
+		// game. That includes the list itself, so it is only looked at and never held: counting a reference would write to
+		// memory that may be gone, and the last one to let go deletes the list. False if something changed meanwhile.
+		// No C++ objects with destructors here: MSVC doesn't allow them next to __try.
+		bool ReadArmor(const RE::Actor& a_actor, const Resistances& a_resistances, Defense& a_defense)
 		{
 			const RE::TESForm*  seen[SLOT_COUNT]{};
 			const std::uint32_t firstKeyword = suitKeywords.load(std::memory_order_relaxed);
 
 			__try {
+				const auto* biped = a_actor.biped.get();
+				if (!biped) {
+					return true;
+				}
 				for (std::uint32_t slot = 0; slot < SLOT_COUNT; ++slot) {
-					const auto& entry = a_biped->object[slot].parent;
+					const auto& entry = biped->object[slot].parent;
 					if (!entry.object || entry.object->GetFormType() != RE::ENUM_FORM_ID::kARMO) {
 						continue;
 					}
@@ -191,8 +201,18 @@ namespace Damage
 						}
 						piece.byPart = SuitParts::ReadProtection(SuitParts::KeywordsOf(*armor, instance), firstKeyword, piece.physical);
 						++a_defense.count;
+
+						// the compiler must read these again
+						std::atomic_signal_fence(std::memory_order_seq_cst);
+						if (entry.object != seen[i] || entry.instanceData.get() != instance) {
+							return false;
+						}
 					}
 					piece.slots |= 1u << slot;
+				}
+				std::atomic_signal_fence(std::memory_order_seq_cst);
+				if (a_actor.biped.get() != biped) {
+					return false;
 				}
 			} __except (1) {  // EXCEPTION_EXECUTE_HANDLER
 				return false;
@@ -209,12 +229,26 @@ namespace Damage
 				}
 			}
 
-			const auto biped = a_actor.biped;  // keeps it alive while we read
-			if (biped && !ReadArmor(biped.get(), a_resistances, defense)) {
+			// a change of clothes is over in a moment
+			for (int attempt = 0; attempt < 3; ++attempt) {
+				defense.pieces = {};
 				defense.count = 0;
-				if (!loggedArmorFault.exchange(true)) {
-					REX::WARN("could not read the armor on {:08X}; that hit counted all its resistance as natural", a_actor.GetFormID());
+				if (ReadArmor(a_actor, a_resistances, defense)) {
+					return defense;
 				}
+			}
+
+			defense.pieces = {};
+			defense.count = 0;
+			Rule::Ratings bases;
+			for (std::size_t i = 0; i < Rule::KIND_COUNT; ++i) {
+				if (a_resistances[i]) {
+					bases.values[i] = a_actor.GetBaseActorValue(*a_resistances[i]);
+				}
+			}
+			defense.resistances = Rule::WithoutArmor(defense.resistances, bases);
+			if (!loggedArmorFault.exchange(true)) {
+				REX::WARN("could not read the armor on {:08X}; that hit met only the target's own resistance", a_actor.GetFormID());
 			}
 			return defense;
 		}
@@ -392,19 +426,7 @@ namespace Damage
 		// Some explosions, such as pulse and plasma grenades, do their damage through an effect.
 		bool IsFromExplosion(const RE::MagicItem* a_item)
 		{
-			static const auto enchantments = [] {
-				std::vector<const RE::MagicItem*> found;
-				if (const auto data = RE::TESDataHandler::GetSingleton()) {
-					for (const auto* explosion : data->GetFormArray<RE::BGSExplosion>()) {
-						if (explosion && explosion->formEnchanting) {
-							found.push_back(explosion->formEnchanting);
-						}
-					}
-				}
-				std::ranges::sort(found);
-				return found;
-			}();
-			return std::ranges::binary_search(enchantments, a_item);
+			return foundExplosions.load(std::memory_order_acquire) && std::ranges::binary_search(explosionEffects, a_item);
 		}
 
 		// Burning and other effects that last. The rule meets the whole effect once, and every second of it gets the same share.
@@ -477,32 +499,28 @@ namespace Damage
 				float               used{ 0.0f };
 			};
 
-			std::array<Rule::TypedDamage, 8> damages;
-			std::array<Type, 8>              types;
-			std::size_t                      count = 0;
+			std::vector<Rule::TypedDamage> damages;
+			std::vector<Type>              types;
+			damages.reserve(hit.damageTypes->size());
+			types.reserve(hit.damageTypes->size());
 			for (const auto& entry : *hit.damageTypes) {
 				if (!entry.first || entry.first->GetFormType() != RE::ENUM_FORM_ID::kDMGT) {
 					continue;
 				}
-				if (count == types.size()) {
-					return;  // more types than any weapon has; leave the hit alone
-				}
-
-				auto& type = types[count];
+				auto& type = types.emplace_back();
 				type.resistance = static_cast<const RE::BGSDamageType*>(entry.first)->data.resistance;
 				type.used = type.resistance ? a_work.target->GetActorValue(*type.resistance) : 0.0f;
 				const auto raw = entry.second.f;
 				const auto gameShare = type.resistance ? OriginalArmorCurve(type.resistance, raw, type.used) : 1.0f;
-				damages[count++] = { raw, gameShare, gameShare };
+				damages.push_back({ raw, gameShare, gameShare });
 			}
 
 			// The game keeps the damage from before perks and other bonuses, and adds those after the armor.
 			// The rule needs them before it.
-			const std::span hits(damages.data(), count);
-			const auto      typed = hit.healthDamage - hit.physicalDamage;
-			const auto      bonus = Rule::BonusOf(hits, typed);
-			bool            follows = false;
-			for (std::size_t i = 0; i < count; ++i) {
+			const auto typed = hit.healthDamage - hit.physicalDamage;
+			const auto bonus = Rule::BonusOf(damages, typed);
+			bool       follows = false;
+			for (std::size_t i = 0; i < damages.size(); ++i) {
 				auto& damage = damages[i];
 				damage.raw *= bonus;
 				if (const auto kind = KindOf(a_resistances, types[i].resistance)) {
@@ -516,7 +534,7 @@ namespace Damage
 			}
 
 			if (settings.applyRule && follows) {
-				const auto change = typed * (Rule::TypedCorrection(hits) - 1.0f);
+				const auto change = Rule::TypedChange(damages);
 				hit.healthDamage += change;
 				hit.resistedTypedDamage -= change;
 			}
@@ -569,7 +587,7 @@ namespace Damage
 			work.hit = a_hit;
 			work.target = target.get();
 			work.part = a_hit->flags.any(HitFlag::kExplosion) ? Rule::Part::WholeBody : Rule::PartFromLimb(a_hit->damageLimb.underlying());
-			work.record = settings.logHits && a_hit->healthDamage > 0.0f && IsReal(*a_hit);
+			work.record = settings.logHits && IsReal(*a_hit);
 			work.defense = DefenseOf(*work.target, resistances);
 
 			const auto physicalBefore = a_hit->physicalDamage;
@@ -582,7 +600,8 @@ namespace Damage
 			current = outer;
 			currentEffect = outerEffect;
 
-			if (work.record) {
+			// the rule can let something through where the game's armor stopped everything
+			if (work.record && (healthBefore > 0.0f || a_hit->healthDamage > 0.0f)) {
 				Record(work, physicalBefore, healthBefore);
 			}
 			Notify(work);
@@ -689,9 +708,18 @@ namespace Damage
 		return added;
 	}
 
-	void FindSuits()
+	void FindRecords()
 	{
 		auto* const data = RE::TESDataHandler::GetSingleton();
+		if (data && !foundExplosions.load(std::memory_order_relaxed)) {
+			for (const auto* explosion : data->GetFormArray<RE::BGSExplosion>()) {
+				if (explosion && explosion->formEnchanting) {
+					explosionEffects.push_back(explosion->formEnchanting);
+				}
+			}
+			std::ranges::sort(explosionEffects);
+			foundExplosions.store(true, std::memory_order_release);
+		}
 		suitKeywords = data ? data->LookupFormID(SuitParts::FIRST_PROTECTION, SuitParts::PLUGIN) : 0;
 		if (suitKeywords != 0) {
 			REX::INFO("suits from {} have a rating for each part of the body", SuitParts::PLUGIN);

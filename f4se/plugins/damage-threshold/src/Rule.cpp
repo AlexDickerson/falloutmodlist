@@ -121,6 +121,15 @@ namespace Rule
 		return own > 0.0f || a_kind == Kind::Physical ? own : (*this)[Kind::Energy];
 	}
 
+	Ratings WithoutArmor(const Ratings& a_totals, const Ratings& a_bases)
+	{
+		Ratings result;
+		for (std::size_t i = 0; i < KIND_COUNT; ++i) {
+			result.values[i] = std::max(0.0f, std::min(a_totals.values[i], a_bases.values[i]));
+		}
+		return result;
+	}
+
 	float Piece::On(Part a_part, Kind a_kind) const
 	{
 		if (byPart && a_kind == Kind::Physical) {
@@ -202,17 +211,15 @@ namespace Rule
 		for (const auto& type : a_types) {
 			plain += type.raw * type.gameShare;
 		}
-		return plain > 0.0f && a_typed > 0.0f ? a_typed / plain : 1.0f;
+		return plain > 0.0f ? std::max(a_typed, 0.0f) / plain : 1.0f;
 	}
 
-	float TypedCorrection(std::span<const TypedDamage> a_types)
+	float TypedChange(std::span<const TypedDamage> a_types)
 	{
-		float game = 0.0f;
-		float rule = 0.0f;
+		float change = 0.0f;
 		for (const auto& type : a_types) {
-			game += type.raw * type.gameShare;
-			rule += type.raw * type.ruleShare;
+			change += type.raw * (type.ruleShare - type.gameShare);
 		}
-		return game > 0.0f ? rule / game : 1.0f;
+		return change;
 	}
 }
