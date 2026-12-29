@@ -36,6 +36,7 @@ class Check:
     last: bool = False          # it changes the game so much that it comes after all the others
     again: bool = False         # it may run in a game that other checks were done with, and leaves nothing behind that loading a save doesn't undo. Prove it first, see README.md
     alone: bool = False         # it changes something that all copies share, so no other copy of the same run may play meanwhile
+    own_list: bool = False      # it writes to the profile's settings, so it only runs with --list. A run without one leaves it out
 
 
 CHECKS = []
@@ -327,7 +328,7 @@ def modes_mp5(game, kit):
 @check("recv-m4", again=True, fault=wrong_mode("full auto", "3-round burst"))
 def modes_m4(game, kit):
     m4(game)
-    return has_modes(game, "M4A1", "semi", "burst", "full auto")
+    return has_modes(game, "M4A1", "semi", "full auto")        # what tools/attachment-pass/guns-modes.tsv gives it, whatever receiver is on it
 
 
 @check("burst-switch", again=True, fault=wrong_mode("burst", "A mode it doesn't have"),

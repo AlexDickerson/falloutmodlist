@@ -236,59 +236,6 @@
   ]
  },
  {
-  "item": "others-sig-sg-550-combinedarmsnv",
-  "subject": "Leupold DeltaPoint, Surefire SOCOM-556 RC2",
-  "gun": [
-   "CombinedArmsNV.esp",
-   "0474D7"
-  ],
-  "parts": [
-   [
-    "CombinedArmsNV.esp",
-    "007741"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000874"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000B4A"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed",
-   "side"
-  ]
- },
- {
-  "item": "others-sig-sg-550-combinedarmsnv",
-  "subject": "Trijicon ACOG, Fortis RED MOD 2",
-  "gun": [
-   "CombinedArmsNV.esp",
-   "0474D7"
-  ],
-  "parts": [
-   [
-    "CombinedArmsNV.esp",
-    "007741"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000870"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000B54"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed"
-  ]
- },
- {
   "item": "others-fn-p90-combinedarmsexpack",
   "subject": "Leupold DeltaPoint",
   "gun": [
@@ -326,43 +273,6 @@
    [
     "IronManSharedOthers.esp",
     "000882"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed"
-  ]
- },
- {
-  "item": "others-barrett-m82a1-combinedarmsnv",
-  "subject": "Leupold DeltaPoint",
-  "gun": [
-   "CombinedArmsNV.esp",
-   "0123A3"
-  ],
-  "parts": [
-   [
-    "IronManSharedOthers.esp",
-    "00089A"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed",
-   "side"
-  ]
- },
- {
-  "item": "others-barrett-m82a1-combinedarmsnv",
-  "subject": "Hensoldt FF 4-16x56",
-  "gun": [
-   "CombinedArmsNV.esp",
-   "0123A3"
-  ],
-  "parts": [
-   [
-    "IronManSharedOthers.esp",
-    "0008AA"
    ]
   ],
   "poses": [
@@ -641,67 +551,6 @@
   ]
  },
  {
-  "item": "others-ak-krebs-krebs",
-  "subject": "Aimpoint T-1 M2, Surefire SOCOM-556 RC2",
-  "gun": [
-   "Krebs.esp",
-   "000FA4"
-  ],
-  "parts": [
-   [
-    "Krebs.esp",
-    "000F99"
-   ],
-   [
-    "Krebs.esp",
-    "000F9E"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000968"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000BCC"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed",
-   "side"
-  ]
- },
- {
-  "item": "others-ak-krebs-krebs",
-  "subject": "ELCAN SpecterDR, Thunder Beast Arms Ultra 5",
-  "gun": [
-   "Krebs.esp",
-   "000FA4"
-  ],
-  "parts": [
-   [
-    "Krebs.esp",
-    "000F99"
-   ],
-   [
-    "Krebs.esp",
-    "000F9E"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000964"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000BD0"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed"
-  ]
- },
- {
   "item": "others-kv-broadside-kvbroadside",
   "subject": "Aimpoint T-1 M2",
   "gun": [
@@ -792,43 +641,6 @@
    [
     "IronManSharedOthers.esp",
     "000B80"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed"
-  ]
- },
- {
-  "item": "others-weapon-taq-sc-schotel22",
-  "subject": "Aimpoint T-1 M2",
-  "gun": [
-   "Schotel22.esp",
-   "00083F"
-  ],
-  "parts": [
-   [
-    "IronManSharedOthers.esp",
-    "0009AE"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed",
-   "side"
-  ]
- },
- {
-  "item": "others-weapon-taq-sc-schotel22",
-  "subject": "ELCAN SpecterDR",
-  "gun": [
-   "Schotel22.esp",
-   "00083F"
-  ],
-  "parts": [
-   [
-    "IronManSharedOthers.esp",
-    "0009AA"
    ]
   ],
   "poses": [
@@ -1491,50 +1303,6 @@
   ]
  },
  {
-  "item": "others-hk-g36-combinedarmsnv",
-  "subject": "Surefire SOCOM-556 RC2",
-  "gun": [
-   "CombinedArmsNV.esp",
-   "00818C"
-  ],
-  "parts": [
-   [
-    "CombinedArmsNV.esp",
-    "008184"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000B5E"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "side"
-  ]
- },
- {
-  "item": "others-steyr-aug-combinedarmsnv",
-  "subject": "Surefire SOCOM-556 RC2",
-  "gun": [
-   "CombinedArmsNV.esp",
-   "000FBF"
-  ],
-  "parts": [
-   [
-    "CombinedArmsNV.esp",
-    "000FC0"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000B72"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "side"
-  ]
- },
- {
   "item": "others-tavor-x95-tavorx95",
   "subject": "Surefire SOCOM-556 RC2, Magpul RVG",
   "gun": [
@@ -1575,28 +1343,6 @@
    [
     "IronManSharedOthers.esp",
     "000BB8"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "side"
-  ]
- },
- {
-  "item": "others-hk-g36-g36complex",
-  "subject": "Surefire SOCOM-556 RC2",
-  "gun": [
-   "G36Complex.esp",
-   "000F9E"
-  ],
-  "parts": [
-   [
-    "G36Complex.esp",
-    "000003"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000BC2"
    ]
   ],
   "poses": [
@@ -1693,134 +1439,6 @@
   ]
  },
  {
-  "item": "others-remington-870-dakpoliceshotgun",
-  "subject": "FTAC Tridentcore",
-  "gun": [
-   "DakPoliceShotgun.esp",
-   "000003"
-  ],
-  "parts": [
-   [
-    "DakPoliceShotgun.esp",
-    "000021"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000C82"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "side"
-  ]
- },
- {
-  "item": "others-hk-mp5-hk_mp5",
-  "subject": "MP5 Sound Suppressor",
-  "gun": [
-   "HK_MP5.esp",
-   "000F99"
-  ],
-  "parts": [
-   [
-    "HK_MP5.esp",
-    "000FB4"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000C90"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "side"
-  ]
- },
- {
-  "item": "others-hk-mp5-hk_mp5-2",
-  "subject": "Magpul RVG",
-  "gun": [
-   "HK_MP5.esp",
-   "000F99"
-  ],
-  "parts": [
-   [
-    "HK_MP5.esp",
-    "00082D"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000CC8"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "side"
-  ]
- },
- {
-  "item": "others-hk-mp5k-hk_mp5",
-  "subject": "MP5 Sound Suppressor",
-  "gun": [
-   "HK_MP5.esp",
-   "000883"
-  ],
-  "parts": [
-   [
-    "HK_MP5.esp",
-    "000885"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000C94"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "side"
-  ]
- },
- {
-  "item": "others-hk-mp5-mwmpapa5",
-  "subject": "Osprey Suppressor",
-  "gun": [
-   "MWMpapa5.esp",
-   "000001"
-  ],
-  "parts": [
-   [
-    "IronManSharedOthers.esp",
-    "000C98"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "side"
-  ]
- },
- {
-  "item": "others-hk-mp5-cwmp5",
-  "subject": "Osprey Suppressor",
-  "gun": [
-   "CWMP5.esp",
-   "000F99"
-  ],
-  "parts": [
-   [
-    "CWMP5.esp",
-    "000806"
-   ],
-   [
-    "IronManSharedOthers.esp",
-    "000CA0"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "side"
-  ]
- },
- {
   "item": "others-hk-ump-hk_ump",
   "subject": "Magpul RVG",
   "gun": [
@@ -1835,6 +1453,28 @@
    [
     "IronManSharedOthers.esp",
     "000CB0"
+   ]
+  ],
+  "poses": [
+   "hip",
+   "side"
+  ]
+ },
+ {
+  "item": "others-hk-mp5-hk_mp5",
+  "subject": "Magpul RVG",
+  "gun": [
+   "HK_MP5.esp",
+   "000F99"
+  ],
+  "parts": [
+   [
+    "HK_MP5.esp",
+    "00082D"
+   ],
+   [
+    "IronManSharedOthers.esp",
+    "000CC8"
    ]
   ],
   "poses": [

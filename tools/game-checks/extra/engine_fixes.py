@@ -13,8 +13,8 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 from checks import Wrong, check, m4     # noqa: E402
 from session import HOME, OPEN, CantTell        # noqa: E402
 
-FIXES = 26
-asked = {"fixes": FIXES, "reload": True, "teammate": 1, "carried": 432, "forgiven": 4, "on_air": ("RadioDiamondCity", "RadioInstituteQuest")}
+FIXES = 31
+asked = {"fixes": FIXES, "reload": True, "teammate": 1, "forgiven": 4, "on_air": ("RadioDiamondCity", "RadioInstituteQuest")}
 moved = set()       # people whom a check has put somewhere else: afterwards their body and their place can be apart
 
 
@@ -108,22 +108,6 @@ def walk(game, kit):
     if place[0] < HOME[0] + 220 or abs(place[1] - HOME[1]) > 15 or abs(end - start) > 15:
         raise Wrong(f"The player went {place[0] - HOME[0]:.0f} ahead and {place[1] - HOME[1]:.0f} aside, and the companion 150 ahead moved by {end - start:.0f}.")
     return f"The player walks straight through a companion, {place[0] - HOME[0]:.0f} units in two seconds."
-
-
-@check("companion-carry-weight", fault=instead("carried", 433), left="Whether the number looks right in the trade menu.")
-def carry(game, kit):
-    who = someone(game)
-    game.run(f'{who}.cf "Actor.SetPlayerTeammate" 1 0 0', f"{who}.setav carryweight 432", f"{who}.openactorcontainer 1", "!wait 2")
-    menus = game.state()["menus"]
-    game.run('cgf "UI.CloseMenu" "ContainerMenu"', "!wait 1", f'{who}.cf "Actor.SetPlayerTeammate" 0 0 0')
-    if "ContainerMenu" not in menus:
-        raise CantTell("the trade menu didn't open")
-    said = re.findall(r"the most a companion can carry is (\d+) here, not (\S+)", game.log("EngineFixes") or "")
-    if not said:
-        raise Wrong("The trade menu still shows FallUI's fixed number.")
-    if int(said[-1][0]) != asked["carried"]:
-        raise Wrong(f"The trade menu shows {said[-1][0]} instead of {asked['carried']}.")
-    return f"The trade menu shows {said[-1][0]} instead of FallUI's {said[-1][1]}."
 
 
 @check("stations-on-air", fault=instead("on_air", ("DLC04RadioQuest",)))

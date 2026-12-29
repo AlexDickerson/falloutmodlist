@@ -25,6 +25,8 @@ namespace Fixes
 	bool EarlyReloadEnd();
 	bool LastShellCount();
 	bool AnimationSets();
+	bool TextureUploads();
+	bool LowerGun();
 
 	// When the game has loaded its plugins.
 	bool InteriorFog();
@@ -32,6 +34,8 @@ namespace Fixes
 	bool GreetingDistance();
 	bool PipboyMusicStations();
 	bool StationsOnAir();
+	bool RimLight();
+	bool WorkshopHighlight();
 	bool HidePipboy();
 	bool ZoomSensitivityScopes();
 

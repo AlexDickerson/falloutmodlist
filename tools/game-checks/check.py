@@ -79,12 +79,17 @@ def attempt(check, game, kit):
 EVERYWHERE = "util-load", "plugins"      # each copy of the game does these
 MARKS = ".board"
 OLDEST = 45     # minutes after which a game is no longer left open for others
-SPOILS = "tina-barrels", "tina-barrels-2"       # the camera leaves the player, so this game is no good for pictures
+SPOILS = "tina-barrels", "tina-barrels-2"       # the camera leaves the player for good: no more pictures or shots in this game, so they run last
 RESTARTS = 2        # new games for the rest of a run whose game stopped
 
 
 class NothingLeft(Exception):
     """The other copies took the last checks while this one was still waiting."""
+
+
+def without_own_list(chosen):
+    """The checks for a run without a list of its own, and the names of those that need one."""
+    return [c for c in chosen if not c.own_list], [c.id for c in chosen if c.own_list]
 
 
 class Board:
@@ -104,7 +109,7 @@ class Board:
 
     @staticmethod
     def turn(group):
-        return 0 if any(c.fresh for c in group) else 3 if any(c.last for c in group) else 2 if any(c.alone for c in group) else 1
+        return 0 if any(c.fresh for c in group) else 4 if any(c.id in SPOILS for c in group) else 3 if any(c.last for c in group) else 2 if any(c.alone for c in group) else 1
 
     def mark(self, name):
         """Whether this copy is the first to ask for it."""
@@ -490,6 +495,10 @@ def main(argv=None):
             slots.changes = slots.usual
     except Trouble as error:
         ap.error(str(error))
+    if slots.changes is None:
+        chosen, left_out = without_own_list(chosen)
+        if left_out and not a.copy:
+            print(f"Left out, because they only run with --list: {', '.join(left_out)}. Run them by name with --list {{}} file.")
     if not 1 <= a.copies <= slots.c["copies"]:
         ap.error(f"--copies can be 1 to {slots.c['copies']}")
     what = a.what or purpose(chosen, not a.only and (not extra or a.full))

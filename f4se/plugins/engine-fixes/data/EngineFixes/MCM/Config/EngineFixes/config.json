@@ -237,6 +237,42 @@
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }
+    },
+    {
+      "type": "switcher",
+      "text": "No crash when many textures load",
+      "help": "The game can mix up the data of textures when it loads a lot at once. That gives wrong textures or a crash in the graphics driver.",
+      "id": "bTextureUploads:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Faint rim light",
+      "help": "Adds a little light along the edges of people and things.",
+      "id": "bRimLight:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "No flash on workshop highlights",
+      "help": "Stops the bright flash when the workshop highlights an object.",
+      "id": "bWorkshopHighlight:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Lower an unused gun",
+      "help": "In first person and out of combat, the gun is lowered after 3 seconds without use.",
+      "id": "bLowerGun:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
     }
   ]
 }

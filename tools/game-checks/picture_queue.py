@@ -24,7 +24,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "game-slots"))
 from checks import ROOM                                             # noqa: E402
-from game import NotNow, Slots, Trouble, locked, patiently          # noqa: E402
+from game import Cut, NotNow, Slots, Trouble, locked, patiently          # noqa: E402
 from session import MENUS, CantTell, Game                                  # noqa: E402
 
 # pictures.py is only imported where it is needed: it brings checks along, and check.py imports this file.
@@ -209,7 +209,10 @@ def queue_of(slots):
 
 # ---------------------------------------------------------------- serving
 def missing_part(entry, folder):
-    """The entry without the poses that are there already."""
+    """The entry without the poses, or a lineup without the wearers, that are there already."""
+    if "lineup" in entry:
+        from pictures import lineup_names
+        return {**entry, "lineup": [m for m in entry["lineup"] if not all((folder / n).exists() for n in lineup_names(entry, m))]}
     if "gun" not in entry:
         return entry
     there = lambda pose: all((folder / n).exists() for n in names_of([{**entry, "poses": [pose]}]))
@@ -263,7 +266,7 @@ class Server:
                     continue
                 except (NotNow, Trouble) as error:
                     self.say(f"stopped: {error}")
-                    if isinstance(error, Trouble):      # NotNow is the usual "someone else has the PC"
+                    if isinstance(error, Trouble) and not isinstance(error, Cut):      # NotNow and Cut are the usual "someone else has the PC"
                         self.queue.fail(str(error))
                     go_on = True
                     # Never keep starting games that lead to nothing. A handed over one that is of no use doesn't count.

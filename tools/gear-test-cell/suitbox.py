@@ -2,7 +2,7 @@
 
     python suitbox.py --room IronManKillhouse.esp --box GearTestOutfits.esp --out ready [--suits IronManSuits.esp]
 
-GearTestSuits.esp needs IronManSuits.esp, so it goes only where that goes. The other GearTest
+GearTestSuits.esp needs IronManSuits.esp and IronManSuits2.esp, so it goes only where they go. The other GearTest
 plugins don't depend on it. --suits checks that every item is in the plugin that will be loaded.
 """
 import argparse
@@ -15,6 +15,9 @@ from build import HIGH, LOWEST, ROOM, field, group, header, record, zstring
 
 NAME = "GearTestSuits.esp"
 SUITS = "IronManSuits.esp"
+SECOND = "IronManSuits2.esp"        # its suits have their own IDs, under "second" in ids.json
+THIRD = "IronManSuits3.esp"         # and these under "third"
+OWNERS = ("main", "second", "third")
 BOX_ID, PLACED_ID = 0x800, 0x802
 SPOT = (-150.0, -320.0)     # to the right of the test kit button
 FACING = 3.14159            # front toward the arrival point
@@ -26,8 +29,8 @@ def contents():
     """[(box name, [(object id, count)])] from the IDs that tools/suits keeps."""
     with open(IDS) as f:
         ids = json.load(f)
-    suits = sorted(ids["main ARMO"].values())
-    parts = sorted(v for k, v in ids["main MISC"].items() if k.startswith("loose_"))
+    suits = [v for o in OWNERS for v in sorted(ids.get(f"{o} ARMO", {}).values())]
+    parts = sorted(v for o in OWNERS for k, v in ids.get(f"{o} MISC", {}).items() if k.startswith("loose_"))
     return [("Suits: modular", [(i, 1) for i in suits]), ("Suits: loose parts", [(i, COPIES) for i in parts])]
 
 
@@ -46,15 +49,29 @@ def room_record(path):
     raise SystemExit(f"{path} has no copy of the range")
 
 
+def plugins():
+    """The suit plugins that have anything, in the order they load."""
+    with open(IDS) as f:
+        ids = json.load(f)
+    return [name for name, owner in zip((SUITS, SECOND, THIRD), OWNERS) if ids.get(f"{owner} ARMO")]
+
+
+def master(item):
+    """Which master an item is in: the first suit plugin is 1, and so on. No two plugins give armor or loose parts the same ID."""
+    with open(IDS) as f:
+        ids = json.load(f)
+    return next(n for n, o in enumerate(OWNERS, 1) if item in [*ids.get(f"{o} ARMO", {}).values(), *ids.get(f"{o} MISC", {}).values()])
+
+
 def plugin(room, box, boxes):
-    own = 2 << 24                               # masters are Fallout4.esm and IronManSuits.esp
+    own = (1 + len(plugins())) << 24            # masters are Fallout4.esm and the suit plugins
     body = placed = b""
     for n, (name, items) in enumerate(boxes):
         data = field(b"EDID", zstring(f"GearTestSuits_Box{n + 1}")) + field(b"OBND", box["OBND"])
         data += field(b"FULL", zstring(name)) + field(b"MODL", box["MODL"]) + field(b"MODT", box["MODT"])
         data += field(b"COCT", struct.pack("<I", len(items)))
         for item, count in items:
-            data += field(b"CNTO", struct.pack("<Ii", 1 << 24 | item, count))
+            data += field(b"CNTO", struct.pack("<Ii", master(item) << 24 | item, count))
         data += field(b"DATA", struct.pack("<Bf", 2, 0.0))
         body += record(b"CONT", own | (BOX_ID + n), data)
         height = LOWEST + HIGH * (len(boxes) - n)
@@ -66,27 +83,29 @@ def plugin(room, box, boxes):
     cell = group(struct.pack("<i", ROOM % 10), 2, group(struct.pack("<i", ROOM // 10 % 10), 3, cell))
     # boxes, references, the cell, 2 top groups and 4 around the references
     count = 2 * len(boxes) + 1 + 2 + 4
-    return (header(["Fallout4.esm", SUITS], count, PLACED_ID + len(boxes))
+    return (header(["Fallout4.esm", *plugins()], count, PLACED_ID + len(boxes))
             + group(b"CONT", 0, body) + group(b"CELL", 0, cell))
 
 
 def verify(path, boxes, suits=None):
     """Read the file back: record count, contents, and with --suits that every item exists."""
     p = esp.Plugin(path, NAME)
-    assert p.light and p.masters == ["fallout4.esm", SUITS.lower()], p.masters
+    assert p.light and p.masters == ["fallout4.esm", *(n.lower() for n in plugins())], p.masters
     start = 24 + struct.unpack_from("<I", p.buf, 4)[0]
     assert sum(1 for _ in p.walk(start, len(p.buf))) == struct.unpack_from("<I", p.buf, 24 + 10)[0]
     found = []
     for sig, form, flags, off, size in p.records(("CONT",)):
         fields = list(esp.subs(p.data(flags, off, size)))
         items = [struct.unpack("<Ii", v) for k, v in fields if k == "CNTO"]
-        assert all(i >> 24 == 1 for i, _ in items)
+        assert all(i >> 24 == master(i & 0xFFFFFF) for i, _ in items)
         found.append((dict(fields)["FULL"].rstrip(b"\0").decode(), [(i & 0xFFFFFF, c) for i, c in items]))
     assert found == boxes
     if suits:
-        other = esp.Plugin(suits, SUITS)
-        have = {other.key(r[1]): r[0] for r in other.records(("ARMO", "MISC"))}
-        missing = [hex(i) for _, items in boxes for i, _ in items if (SUITS.lower(), i) not in have]
+        have = set()
+        for name, path in [(n, os.path.join(os.path.dirname(suits), n)) for n in plugins()]:
+            other = esp.Plugin(path, name)
+            have |= {other.key(r[1]) for r in other.records(("ARMO", "MISC"))}
+        missing = [hex(i) for _, items in boxes for i, _ in items if (plugins()[master(i) - 1].lower(), i) not in have]
         if missing:
             raise SystemExit(f"{suits} lacks {', '.join(missing)}")
         print("every item is in", suits)

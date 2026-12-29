@@ -89,7 +89,7 @@ class FakeSlots:
     def ammo(self): return "00000FAF" if self.gun == "00000F99" else "0001F278"
 
     def next_mode(self):
-        self.mode = (self.mode + 1) % 3
+        self.mode = (self.mode + (2 if self.gun == "00000001" and self.mode == 0 else 1)) % 3      # the M4A1 has no burst
         self.write("SelectFire", f"weapon {self.gun} is now in {['Semi-auto', '3-round burst', 'Full auto'][self.mode]}")
 
     def fire(self, seconds):
@@ -430,6 +430,32 @@ def test_the_order_of_the_checks(tmp_path):
     assert [c.id for c in board.next(fresh=True)] == ["fresh"] and board.next(fresh=True) is None
     assert [[c.id for c in g] for g in board.rest()] == [["new"], ["long"], ["short"], ["shared"], ["kit-1", "kit-2"]]
     assert check.Board(chosen, tmp_path, 2).next() is None
+
+
+def test_a_run_without_its_own_list_leaves_out_what_needs_one():
+    check.load_file(check.Path(check.__file__).parent / "extra" / "installed.py")
+    added = [c for c in checks.CHECKS if c.id in ("survival-needs", "game-settings")]
+    try:
+        kept, left_out = check.without_own_list(added)
+        assert [c.id for c in kept] == ["game-settings"] and left_out == ["survival-needs"]
+    finally:
+        del checks.CHECKS[-17:]
+
+
+def test_what_spoils_the_game_runs_after_everything_else():
+    chosen = [a_check("tina-barrels-2"), a_check("shot"), a_check("kit-1", group="kit", last=True)]
+    assert list(check.Board(chosen).groups) == ["shot", "kit", "tina-barrels-2"]
+
+
+def test_a_key_is_pressed_now_and_then_and_its_answer_is_left_out(monkeypatch):
+    sent, now = [], [100.0]
+    slots = SimpleNamespace(send=lambda claim, lines, *_: sent.append(lines) or {"error": "", "results": [{"error": "", "output": line} for line in lines]})
+    monkeypatch.setattr(session.time, "monotonic", lambda: now[0])
+    game = session.Game(slots, "c1", 0)
+    assert game.run("a", "b") == ["a", "b"] and game.run("c") == ["c"]
+    now[0] += 20
+    assert game.run("!press Back 1") == ["!press Back 1"] and game.run("d") == ["d"]
+    assert sent == [[session.AWAKE, "a", "b"], ["c"], ["!press Back 1"], ["d"]]
 
 
 def test_a_check_that_changes_what_all_share_waits_until_no_other_copy_plays(fake, tmp_path):

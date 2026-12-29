@@ -60,8 +60,8 @@ package
 			rows = [];
 			texts = [];
 			first = 0;
-			for each (var a:Object in a_answers) { texts.push(a.text); }
-			if (texts.length == 0) { texts.push("$OK"); }
+			for each (var a:Object in a_answers) { texts.push(Look.words(a.text)); }
+			if (texts.length == 0) { texts.push("OK"); }
 
 			// A long text gets a wider box and smaller letters.
 			var shown:int = Math.min(texts.length, MOST_ROWS);
