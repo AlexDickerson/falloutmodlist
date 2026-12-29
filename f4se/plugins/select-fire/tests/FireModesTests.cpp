@@ -1,3 +1,31 @@
+#include "SavedChoices.h"
+
+#include <map>
+#include <optional>
+
+namespace
+{
+	struct Record
+	{
+		mutable unsigned next{ 0 };
+		unsigned words{ 5 };
+		std::uint32_t count{ 2 };
+
+		template <class T>
+		std::size_t ReadRecordData(T& a_value) const
+		{
+			if (next >= words) {
+				return 0;
+			}
+			a_value = static_cast<T>(next ? next % 3 + 1 : count);
+			++next;
+			return sizeof(T);
+		}
+
+		std::optional<std::uint32_t> ResolveFormID(std::uint32_t a_id) const { return a_id + 10; }
+	};
+}
+
 #include "Burst.h"
 #include "FireModes.h"
 #include "Rates.h"
@@ -252,6 +280,14 @@ namespace
 
 int main()
 {
+	std::map<std::uint32_t, std::uint8_t> choices;
+	const auto load = [&](Record a_record, std::uint32_t a_length = 14) {
+		return SavedChoices::Read(a_record, a_length, choices, [](std::uint8_t a_mode) { return a_mode; });
+	};
+	Check(load({}) && choices.size() == 2 && choices.at(12) == 3, "two saved choices resolve");
+	Check(!load({ 0, 4 }) && choices.empty(), "missing final value leaves nothing to save");
+	Check(!load({ 0, 0 }) && !load({}, 4) && !load({ 0, 5, 65537 }, 4 + 65537 * 5), "missing or impossible count");
+
 	TestSelector();
 	TestRates();
 	TestTrigger();
