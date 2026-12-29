@@ -57,7 +57,7 @@ namespace
 		fitted = a_state.fitted;
 	}
 
-	// For tests only, and not shipped: "compass=1" under [Modules] in FieldHUD-dev.ini finds and fits a module if a
+	// For tests only, and not shipped: "navigation=1" under [Modules] in FieldHUD-dev.ini finds and fits a module if a
 	// slot is free ("iSlots" there gives more), and "=0" takes it away. What it sets is saved like any other.
 	void ReadTestModules()
 	{
