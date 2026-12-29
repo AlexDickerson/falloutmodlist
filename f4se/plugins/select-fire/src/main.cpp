@@ -1,6 +1,7 @@
 #include "Burst.h"
 #include "FireModes.h"
 #include "Rates.h"
+#include "SoundList.h"
 
 #include <AmmoCounter.h>
 #include <GameThread.h>
@@ -23,6 +24,9 @@ namespace
 	constexpr const char*      BURST_RATES_FILE{ "Data\\F4SE\\Plugins\\SelectFire_BurstRates.txt" };
 	constexpr const char*      FAST_RATES_FILE{ "Data\\F4SE\\Plugins\\SelectFire_FastAutoRates.txt" };
 
+	// Fire selector clicks that come with installed guns. The first one that is there is used.
+	constexpr const char* DEFAULT_SWITCH_SOUND{ "HK_UMP.esp|809, AER15.esp|10, Zenit.esp|76" };
+
 	// Keywords that a receiver adds to its gun to say which modes come on top of semi-auto.
 	RE::BGSKeyword* selectFullAuto{ nullptr };
 	RE::BGSKeyword* selectBurst{ nullptr };
@@ -33,6 +37,8 @@ namespace
 	RE::BGSKeyword* autoSound{ nullptr };
 	std::int32_t    switchKey{ 0 };
 	bool            showModes{ true };
+
+	RE::BGSSoundDescriptorForm* switchSound{ nullptr };
 
 	// True while a save loads. The choices in memory may still belong to the previous game.
 	std::atomic_bool loading{ false };
@@ -280,6 +286,61 @@ namespace
 		}
 	}
 
+	// The click when the mode changes.
+	namespace SwitchSound
+	{
+		// The last click, until the log has its length. The game knows that only once the file is loaded, some frames
+		// after it was asked to play.
+		struct Started
+		{
+			RE::BSSoundHandle                     handle;
+			std::chrono::steady_clock::time_point since;
+		};
+		std::mutex             mutex;
+		std::optional<Started> started;
+
+		// Plays it as the game plays its menu sounds (checked against the 1.10.163 disassembly), but keeps the sound's
+		// own output, which for these is the player's gun.
+		void Play()
+		{
+			constexpr std::uint32_t USAGE_FLAGS{ 0x12 };
+
+			const auto audio = RE::BSAudioManager::GetSingleton();
+			if (!switchSound || !audio) {
+				return;
+			}
+			RE::BSSoundHandle handle;
+			if (audio->GetSoundHandle(handle, switchSound, 0.0f, USAGE_FLAGS) && handle.Play()) {
+				REX::INFO("played switch sound {:08X}", switchSound->GetFormID());
+				const std::scoped_lock lock{ mutex };
+				started = { handle, std::chrono::steady_clock::now() };
+			} else {
+				REX::WARN("could not play switch sound {:08X}", switchSound->GetFormID());
+			}
+		}
+
+		bool Waiting()
+		{
+			const std::scoped_lock lock{ mutex };
+			return started.has_value();
+		}
+
+		// Every frame until the length is known. A length of 0 after a second means that the game never loaded the file.
+		void LogLength()
+		{
+			using namespace std::chrono_literals;
+			const std::scoped_lock lock{ mutex };
+			if (!started) {
+				return;
+			}
+			const auto length = started->handle.GetDuration();
+			if (length != 0 || std::chrono::steady_clock::now() - started->since > 1s) {
+				REX::INFO("switch sound length {}", length);
+				started.reset();
+			}
+		}
+	}
+
 	// Passes the fire mode of the gun in hand to the HUD, which draws it on its own thread, and to the trigger.
 	namespace Hud
 	{
@@ -319,6 +380,9 @@ namespace
 				if (age += a_seconds; age >= CHECK_SECONDS) {
 					age = 0.0f;
 					GameThread::AddTask("mode update", UpdateMode);
+				}
+				if (SwitchSound::Waiting()) {
+					GameThread::AddTask("switch sound length", SwitchSound::LogLength);
 				}
 				if (!showModes) {
 					return;
@@ -603,6 +667,7 @@ namespace
 		SetAuto(*GunData(*gun), newMode != Mode::kSemiAuto);
 		UpdateSound(*player, *gun);
 		choices.Set(weapon, newMode);
+		SwitchSound::Play();
 		Hud::UpdateMode();
 
 		// The selector on the ammo counter already shows it.
@@ -689,6 +754,24 @@ namespace
 		REX::INFO("{} guns have {}, {} listed are not in this game", a_factors.size(), a_what, missing);
 	}
 
+	void LoadSwitchSound(RE::TESDataHandler& a_data)
+	{
+		std::array<char, 512> text{};
+		REX::W32::GetPrivateProfileStringA("Sound", "sSwitchSound", DEFAULT_SWITCH_SOUND, text.data(), static_cast<std::uint32_t>(text.size()), INI_FILE);
+		if (text[0] == '\0') {
+			REX::INFO("the switch sound is turned off");
+			return;
+		}
+		for (const auto& sound : SoundList::Parse(text.data())) {
+			switchSound = a_data.LookupForm<RE::BGSSoundDescriptorForm>(sound.record, sound.plugin);
+			if (switchSound) {
+				REX::INFO("switch sound {:06X} from {}", sound.record, sound.plugin);
+				return;
+			}
+		}
+		REX::WARN("none of the switch sounds are in this game: {}", text.data());
+	}
+
 	void Start()
 	{
 		static KeyHandler handler;
@@ -714,6 +797,7 @@ namespace
 		LoadRates(FAST_RATES_FILE, fastFactors, "a fast full auto");
 		switchKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iSwitchKey", 78, INI_FILE));
 		showModes = REX::W32::GetPrivateProfileIntA("Display", "bShowModes", 1, INI_FILE) != 0;
+		LoadSwitchSound(*data);
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && switchKey != 0) {
 			controls->RegisterHandler(&handler);
 		}
@@ -747,7 +831,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 16;
+	a_info->version = 17;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

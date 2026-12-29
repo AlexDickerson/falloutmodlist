@@ -10,9 +10,12 @@ One key switches the gun in hand between semi-auto, burst and full auto, or betw
 - A gun can switch only with a select fire receiver installed. Any other gun shows "This gun has one fire mode".
 - A gun starts in full auto if its receiver has it, otherwise in burst, unless the receiver leaves it in semi-auto. The mode you pick is remembered per type of gun, not per copy, and is stored in the F4SE save file.
 - The key does nothing while the gun is holstered, firing (for the whole burst) or reloading, or while the game is paused.
+- Switching plays a fire selector click. A press that changes nothing is silent.
 - It only applies to the player. NPCs keep each gun's own mode.
 
-Change the key, or turn the selector off with `bShowModes=0`, in `F4SE/Plugins/SelectFire.ini`. It is read when the game starts.
+The click is a sound record of an installed gun, so this mod holds no audio of its own. `sSwitchSound` lists the records to try, as `plugin|record in hex`, and the first one in the game is used. Leave it empty for no sound.
+
+Change the key or the sound, or turn the selector off with `bShowModes=0`, in `F4SE/Plugins/SelectFire.ini`. It is read when the game starts.
 
 ## Choose the receivers
 
