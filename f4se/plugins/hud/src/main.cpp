@@ -200,7 +200,7 @@ namespace
 			return REX::W32::GetPrivateProfileIntA(a_section, a_name, shipped, ".\\Data\\MCM\\Settings\\FieldHUD.ini") != 0;
 		};
 		gameCrosshair = read("Crosshair", "bGameCrosshair", 0);
-		needsModules = read("Implant", "bNeedsModules", 1);
+		needsModules = read("Gear", "bByGear", 1);  // the name from before modules, so that a choice made then stays
 	}
 
 	// MCM opens from the pause menu and saves each change right away.

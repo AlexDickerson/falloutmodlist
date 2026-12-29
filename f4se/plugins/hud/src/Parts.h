@@ -54,6 +54,14 @@ namespace Draw
 					hidden[i].reset();
 				}
 			}
+
+			// The Magazines plugin draws its icons on the ammo counter itself. It sets whether they are visible but not
+			// their alpha, so this holds whichever of us runs later.
+			if (auto* const counter = Find(a_menu, RE::VTABLE::HUDAmmoCounter[0]); counter && counter->IsObject()) {
+				if (Value icons; Child(*counter, "ironManMagazines", icons)) {
+					icons.SetMember("alpha", a_has & Implant::kMagazines ? 1.0 : 0.0);
+				}
+			}
 		}
 
 	private:

@@ -11,7 +11,7 @@
       "type": "switcher",
       "text": "HUD needs modules",
       "help": "On: only the basic HUD and fitted modules show. Off: everything always shows.",
-      "id": "bNeedsModules:Implant",
+      "id": "bByGear:Gear",
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }
