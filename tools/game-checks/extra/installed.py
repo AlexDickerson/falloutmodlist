@@ -502,7 +502,7 @@ def choose_survival(game):
         game.run('cgf "UI.CloseMenu" "PauseMenu"', "!wait 3")
 
 
-@check("survival-needs", last=True, fault=fault("survival"))
+@check("survival-needs", last=True, own_list=True, fault=fault("survival"))
 def survival(game, kit):
     d = data(game)
     p, found = d.fields("FLST", d.named("FLST", RULES))
