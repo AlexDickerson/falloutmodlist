@@ -75,7 +75,7 @@ Before placing something new in the room, `near.py` lists what already stands ne
 
 ## Editable suits
 
-Two boxes to the right of the test kit button, "Suits: modular" (the five suits of [tools/suits](../suits)) and "Suits: loose parts" (two of each medium and heavy part). They are their own plugin, `GearTestSuits.esp`, which needs `IronManSuits.esp`, so it goes only where that does. Load it after `IronManSuits.esp` and `GearTest.esp`. The other range plugins don't depend on it.
+Two boxes to the right of the test kit button, "Suits: modular" (the items of [tools/suits](../suits)) and "Suits: loose parts" (two of each medium and heavy part). They are their own plugin, `GearTestSuits.esp`, which needs `IronManSuits.esp` and `IronManSuits2.esp`, so it goes only where they do. Load it after both and `GearTest.esp`. The other range plugins don't depend on it.
 
 ```
 python suitbox.py --room IronManKillhouse.esp --box GearTestOutfits.esp --suits IronManSuits.esp --out ready
@@ -98,6 +98,10 @@ A **Go to Sanctuary** button near the arrival point fast travels to the Sanctuar
 ## Notes box
 
 `python notebox.py --data "<folder with Fallout4.esm>" --room IronManKillhouse.esp --box GearTestOutfits.esp --out ready` writes `GearTestNotes.esp`: one box under the suit boxes with voice holotapes from the base game (so static means a fault) and some paper notes. It prints what it took. It needs only `Fallout4.esm`.
+
+## Picture room
+
+`coc IronManPictureRoom` is an empty room for taking pictures: nobody in it, plain walls and floor, the same light at any hour. It is about 14 m square, and you arrive at one side looking at the middle. `python studio.py --killhouse "<IronManKillhouse.esp>" --out ready` writes `GearTestStudio.esp`. It needs only `Fallout4.esm`.
 
 ## Rebuild
 

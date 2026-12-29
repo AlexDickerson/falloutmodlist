@@ -152,6 +152,15 @@ namespace Probe
 			return root && gun ? Point(root->world.Invert() * gun->world.translate) : "null";
 		}
 
+		// Where the gun is on the first person body. Unlike GunPlace, this doesn't change while the player walks or turns: the
+		// camera's place can be a frame older than the gun's.
+		std::string GunOnBody(const RE::PlayerCharacter& a_player)
+		{
+			const auto body = a_player.firstPerson3D.get();
+			const auto gun = body ? body->GetObjectByName("Weapon") : nullptr;
+			return gun ? Point(body->world.Invert() * gun->world.translate) : "null";
+		}
+
 		// The attachments on the gun in hand, as form numbers.
 		std::string GunParts(const RE::PlayerCharacter& a_player, const RE::TESForm& a_gun)
 		{
@@ -201,11 +210,11 @@ namespace Probe
 			const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP*>(gun->object)->weaponData;
 			const auto  ammo = a_player.GetCurrentAmmo(GunIndex());
 			return std::format(
-				R"({{"id":"{:08X}","name":{},"ammo":"{:08X}","ammo_name":{},"loaded":{},"capacity":{},"carried":{},"automatic":{},"damage":{},"ammo_damage":{:g},"explosion_damage":{:g},"parts":[{}],"place":{}}})",
+				R"({{"id":"{:08X}","name":{},"ammo":"{:08X}","ammo_name":{},"loaded":{},"capacity":{},"carried":{},"automatic":{},"damage":{},"ammo_damage":{:g},"explosion_damage":{:g},"parts":[{}],"place":{},"on_body":{}}})",
 				gun->object->GetFormID(), Mailbox::JsonString(RE::TESFullName::GetFullName(*gun->object)), ammo ? ammo->GetFormID() : 0,
 				Mailbox::JsonString(ammo ? RE::TESFullName::GetFullName(*ammo) : ""), ammo ? a_player.GetCurrentAmmoCount(GunIndex()) : 0, data.ammoCapacity,
 				ammo ? a_player.GetInventoryObjectCount(ammo) : 0, data.flags.all(RE::WEAPON_FLAGS::kAutomatic), data.attackDamage,
-				ammo ? ammo->data.damage : 0.0F, ExplosionDamage(data, ammo), GunParts(a_player, *gun->object), GunPlace(a_player));
+				ammo ? ammo->data.damage : 0.0F, ExplosionDamage(data, ammo), GunParts(a_player, *gun->object), GunPlace(a_player), GunOnBody(a_player));
 		}
 
 		// The game switches to its idle camera by itself after a while without a key, and then pictures are wrong.

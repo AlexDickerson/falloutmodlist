@@ -1,7 +1,7 @@
 [
  {
   "item": "ak-ak-47-mw1akilo47",
-  "subject": "Magpul CTR, Magpul MOE Grip, PBS-1 Suppressor, Valday 1P87, Side Rail, ZenitCo RK-6, Bakelite 30rnd Magazine",
+  "subject": "Magpul CTR, Magpul MOE Grip, PBS-1 Suppressor, Valday 1P87, Side Rail, ZenitCo RK-6, US Palm AK30",
   "gun": [
    "MW1Akilo47.esp",
    "000001"
@@ -37,14 +37,12 @@
    ],
    [
     "IronManSharedAK.esp",
-    "0009B8"
+    "0009B2"
    ]
   ],
   "poses": [
    "hip",
-   "aimed",
-   "reload",
-   "side"
+   "aimed"
   ]
  },
  {
@@ -141,7 +139,7 @@
  },
  {
   "item": "ak-akm-mw1akilo47",
-  "subject": "Magpul CTR, Magpul MOE Grip, PBS-1 Suppressor, Valday 1P87, Side Rail, US Palm AK30",
+  "subject": "Magpul CTR, Magpul MOE Grip, PBS-1 Suppressor, Valday 1P87, Side Rail, Magpul PMAG AK",
   "gun": [
    "MW1Akilo47.esp",
    "000234"
@@ -169,18 +167,17 @@
    ],
    [
     "IronManSharedAK.esp",
-    "0009B2"
+    "0009B0"
    ]
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
   "item": "ak-akm-mw1akilo47",
-  "subject": "FAB Defense UAS, FAB Defense Grip, Dead Air Pyro, OKP-3, Side Rail, Bakelite 30rnd Magazine",
+  "subject": "FAB Defense UAS, FAB Defense Grip, Dead Air Pyro, OKP-3, Side Rail, US Palm AK30",
   "gun": [
    "MW1Akilo47.esp",
    "000234"
@@ -208,7 +205,7 @@
    ],
    [
     "IronManSharedAK.esp",
-    "0009B8"
+    "0009B2"
    ]
   ],
   "poses": [
@@ -272,8 +269,7 @@
    ]
   ],
   "poses": [
-   "hip",
-   "side"
+   "hip"
   ]
  },
  {
@@ -299,7 +295,7 @@
  },
  {
   "item": "ak-ak-74-mw1akilo47",
-  "subject": "Magpul CTR, Magpul MOE Grip, PBS-1 Suppressor, Valday 1P87, Side Rail, ZenitCo RK-6, Bakelite 30rnd Magazine",
+  "subject": "Magpul CTR, Magpul MOE Grip, PBS-1 Suppressor, Valday 1P87, Side Rail, ZenitCo RK-6, US Palm AK30",
   "gun": [
    "MW1Akilo47.esp",
    "000235"
@@ -331,13 +327,12 @@
    ],
    [
     "IronManSharedAK.esp",
-    "0009B8"
+    "0009B2"
    ]
   ],
   "poses": [
    "hip",
-   "aimed",
-   "side"
+   "aimed"
   ]
  },
  {
@@ -425,107 +420,6 @@
   ]
  },
  {
-  "item": "ak-akm-zenit",
-  "subject": "FORGE TAC Ultralight, FORGE TAC Combat Grip, Colossus Suppressor, 45rnd Magazine",
-  "gun": [
-   "Zenit.esp",
-   "00016F"
-  ],
-  "parts": [
-   [
-    "Zenit.esp",
-    "000180"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000812"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00088A"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0008AC"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009BE"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "reload",
-   "side"
-  ]
- },
- {
-  "item": "ak-akm-zenit",
-  "subject": "Skeleton Stock, True-Tac Grip, Casus Brake, Polymer 20rnd Magazine",
-  "gun": [
-   "Zenit.esp",
-   "00016F"
-  ],
-  "parts": [
-   [
-    "Zenit.esp",
-    "000180"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000816"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00088C"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0008E0"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009BC"
-   ]
-  ],
-  "poses": [
-   "hip"
-  ]
- },
- {
-  "item": "ak-akm-zenit",
-  "subject": "Commando Stock, Ivanov ST-70 Grip, Purifier Muzzle Brake, 45rnd Magazine",
-  "gun": [
-   "Zenit.esp",
-   "00016F"
-  ],
-  "parts": [
-   [
-    "Zenit.esp",
-    "000180"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00081A"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00088E"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0008E4"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009BE"
-   ]
-  ],
-  "poses": [
-   "hip"
-  ]
- },
- {
   "item": "ak-ak-12-zenit",
   "subject": "FORGE TAC Ultralight, FORGE TAC Combat Grip, Colossus Suppressor, Bruen Heavy Support Grip, 5mW Laser",
   "gun": [
@@ -563,8 +457,7 @@
    ]
   ],
   "poses": [
-   "hip",
-   "side"
+   "hip"
   ]
  },
  {
@@ -650,426 +543,6 @@
   ]
  },
  {
-  "item": "ak-ak-74m-zenit",
-  "subject": "FORGE TAC Ultralight, FORGE TAC Combat Grip, Colossus Suppressor",
-  "gun": [
-   "Zenit.esp",
-   "00032B"
-  ],
-  "parts": [
-   [
-    "Zenit.esp",
-    "00032D"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000828"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00088A"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0008B4"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "side"
-  ]
- },
- {
-  "item": "ak-ak-74m-zenit",
-  "subject": "FSS Close Quarters Stock, True-Tac Grip, Casus Brake",
-  "gun": [
-   "Zenit.esp",
-   "00032B"
-  ],
-  "parts": [
-   [
-    "Zenit.esp",
-    "00032D"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00082A"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00088C"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0008E8"
-   ]
-  ],
-  "poses": [
-   "hip"
-  ]
- },
- {
-  "item": "ak-ak-74m-zenit",
-  "subject": "Tactical Stock, Ivanov ST-70 Grip, Purifier Muzzle Brake",
-  "gun": [
-   "Zenit.esp",
-   "00032B"
-  ],
-  "parts": [
-   [
-    "Zenit.esp",
-    "00032D"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00082C"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00088E"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0008EC"
-   ]
-  ],
-  "poses": [
-   "hip"
-  ]
- },
- {
-  "item": "ak-ak-74m-zenit-2",
-  "subject": "Merc Foregrip, Tac Laser",
-  "gun": [
-   "Zenit.esp",
-   "00032B"
-  ],
-  "parts": [
-   [
-    "Zenit.esp",
-    "00032D"
-   ],
-   [
-    "Zenit.esp",
-    "000347"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00098C"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00099E"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "side"
-  ]
- },
- {
-  "item": "ak-ak-74m-zenit-2",
-  "subject": "Ranger Foregrip, 5mW Laser",
-  "gun": [
-   "Zenit.esp",
-   "00032B"
-  ],
-  "parts": [
-   [
-    "Zenit.esp",
-    "00032D"
-   ],
-   [
-    "Zenit.esp",
-    "000347"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000990"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00099C"
-   ]
-  ],
-  "poses": [
-   "hip"
-  ]
- },
- {
-  "item": "ak-ak-74m-zenit-2",
-  "subject": "Bruen Tactical Vertical Grip, Tac Laser",
-  "gun": [
-   "Zenit.esp",
-   "00032B"
-  ],
-  "parts": [
-   [
-    "Zenit.esp",
-    "00032D"
-   ],
-   [
-    "Zenit.esp",
-    "000347"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000994"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00099E"
-   ]
-  ],
-  "poses": [
-   "hip"
-  ]
- },
- {
-  "item": "ak-type-56-aks-of-the-wasteland",
-  "subject": "Magpul CTR, DTKP Hexagon Short 7.62, Valday 1P87, Side Rail, Magpul PMAG AK",
-  "gun": [
-   "Aks of the wasteland.esp",
-   "000001"
-  ],
-  "parts": [
-   [
-    "Aks of the wasteland.esp",
-    "00001C"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000832"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0008BA"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00092E"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009AE"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed",
-   "reload",
-   "side"
-  ]
- },
- {
-  "item": "ak-type-56-aks-of-the-wasteland",
-  "subject": "MRVI, Colossus Suppressor, Pilad Brevis 2.5x, Side Rail, US Palm AK30",
-  "gun": [
-   "Aks of the wasteland.esp",
-   "000001"
-  ],
-  "parts": [
-   [
-    "Aks of the wasteland.esp",
-    "00001C"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00083A"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0008C2"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00093C"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009B4"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed"
-  ]
- },
- {
-  "item": "ak-type-56-aks-of-the-wasteland",
-  "subject": "AK-12 Stock (New), ZenitCo DTK-1L, Solozero Mini Reflex, 45rnd Magazine",
-  "gun": [
-   "Aks of the wasteland.esp",
-   "000001"
-  ],
-  "parts": [
-   [
-    "Aks of the wasteland.esp",
-    "00001C"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000842"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0008F2"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00095C"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009C0"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed"
-  ]
- },
- {
-  "item": "ak-akm-combinedarmsnv",
-  "subject": "ZenitCo PT-1, Magpul MOE Grip, PBS-1 Suppressor, NPZ PO156, Side Rail, 5mW Laser, Bakelite 30rnd Magazine",
-  "gun": [
-   "CombinedArmsNV.esp",
-   "047465"
-  ],
-  "parts": [
-   [
-    "CombinedArmsNV.esp",
-    "000F99"
-   ],
-   [
-    "CombinedArmsNV.esp",
-    "000F9E"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00084E"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000892"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0008CA"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000948"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009A8"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009BA"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed",
-   "reload",
-   "side"
-  ]
- },
- {
-  "item": "ak-akm-combinedarmsnv",
-  "subject": "MRVI, AK-12 Grip, VT-7 Spiritfire Suppressor, Slate Reflector, ZenitCo Perst-3, US Palm AK30",
-  "gun": [
-   "CombinedArmsNV.esp",
-   "047465"
-  ],
-  "parts": [
-   [
-    "CombinedArmsNV.esp",
-    "000F99"
-   ],
-   [
-    "CombinedArmsNV.esp",
-    "000F9E"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000854"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000898"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0008D2"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000968"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009A0"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009B6"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed"
-  ]
- },
- {
-  "item": "ak-akm-combinedarmsnv",
-  "subject": "AK-12 Stock, True-Tac Grip, Casus Brake, AIM OP-V4, EOTech NGAL, Bakelite 30rnd Magazine",
-  "gun": [
-   "CombinedArmsNV.esp",
-   "047465"
-  ],
-  "parts": [
-   [
-    "CombinedArmsNV.esp",
-    "000F99"
-   ],
-   [
-    "CombinedArmsNV.esp",
-    "000F9E"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00085A"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "00089E"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000902"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "000974"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009A4"
-   ],
-   [
-    "IronManSharedAK.esp",
-    "0009BA"
-   ]
-  ],
-  "poses": [
-   "hip",
-   "aimed"
-  ]
- },
- {
   "item": "ak-pp-19-bizon-mwpp19",
   "subject": "Magpul CTR, Colossus Suppressor, ZenitCo 2P Klesh",
   "gun": [
@@ -1099,8 +572,7 @@
    ]
   ],
   "poses": [
-   "hip",
-   "side"
+   "hip"
   ]
  },
  {
@@ -1163,6 +635,210 @@
    [
     "IronManSharedAK.esp",
     "0009AC"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "ak-akm-zenit",
+  "subject": "Demo-X2 Grip",
+  "gun": [
+   "Zenit.esp",
+   "00016F"
+  ],
+  "parts": [
+   [
+    "Zenit.esp",
+    "000180"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "000888"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "ak-akm-zenit",
+  "subject": "FORGE TAC Combat Grip",
+  "gun": [
+   "Zenit.esp",
+   "00016F"
+  ],
+  "parts": [
+   [
+    "Zenit.esp",
+    "000180"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "00088A"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "ak-ak-74m-zenit",
+  "subject": "Demo-X2 Grip, HMRES Mod Suppressor",
+  "gun": [
+   "Zenit.esp",
+   "00032B"
+  ],
+  "parts": [
+   [
+    "Zenit.esp",
+    "00032D"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "000888"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "0008B2"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "ak-ak-74m-zenit",
+  "subject": "FORGE TAC Combat Grip, VT-7 Spiritfire Suppressor",
+  "gun": [
+   "Zenit.esp",
+   "00032B"
+  ],
+  "parts": [
+   [
+    "Zenit.esp",
+    "00032D"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "00088A"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "0008B6"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "ak-ak-74m-zenit",
+  "subject": "True-Tac Grip, Zenith-10 Compensator",
+  "gun": [
+   "Zenit.esp",
+   "00032B"
+  ],
+  "parts": [
+   [
+    "Zenit.esp",
+    "00032D"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "00088C"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "0008EA"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "ak-ak-74m-zenit-2",
+  "subject": "Merc Foregrip, Tac Laser",
+  "gun": [
+   "Zenit.esp",
+   "00032B"
+  ],
+  "parts": [
+   [
+    "Zenit.esp",
+    "00032D"
+   ],
+   [
+    "Zenit.esp",
+    "000347"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "00098C"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "00099E"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "ak-ak-74m-zenit-2",
+  "subject": "Ranger Foregrip, 5mW Laser",
+  "gun": [
+   "Zenit.esp",
+   "00032B"
+  ],
+  "parts": [
+   [
+    "Zenit.esp",
+    "00032D"
+   ],
+   [
+    "Zenit.esp",
+    "000347"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "000990"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "00099C"
+   ]
+  ],
+  "poses": [
+   "hip"
+  ]
+ },
+ {
+  "item": "ak-ak-74m-zenit-2",
+  "subject": "Bruen Tactical Vertical Grip, Tac Laser",
+  "gun": [
+   "Zenit.esp",
+   "00032B"
+  ],
+  "parts": [
+   [
+    "Zenit.esp",
+    "00032D"
+   ],
+   [
+    "Zenit.esp",
+    "000347"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "000994"
+   ],
+   [
+    "IronManSharedAK.esp",
+    "00099E"
    ]
   ],
   "poses": [

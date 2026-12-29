@@ -82,6 +82,7 @@ You can use two primaries, a sidearm, a small melee weapon and a throwable. Ever
 
 - **In the panel**, E draws a weapon and gives it a slot. If all its slots are taken, the weapon in hand gives way, or else the first slot does. **2** and **3** put a gun in primary slot 1 or 2 without drawing it (the slots' own keys, see below), and **X** empties a slot.
 - **The Pip-Boy, quick keys and containers** can only equip what has a slot. Outside combat, a weapon takes a free slot by itself; when there is none, the game says so and equips nothing.
+- **Favorites:** the key of a favorite that is already on takes it off. This replaces ToggleEquip, which has to be off.
 - **Weapon keys:** in the game, **1** draws the sidearm, **2** and **3** the primaries and **4** the melee weapon. The same key again puts it away, except during a reload. MCM changes them. A favorite on one of these keys gives way; the other favorites work as before. With `bLimit=0` there are no slots, so all keys go to the favorites again.
 - **In combat** the slots are locked. Weapons in them can be drawn and put away, others can't be used.
 - **Sidearms** are flagged one by one, with the keyword `IronMan_Sidearm` (000900 in `WeaponBalance.esp`). While that record is missing, `F4SE/Plugins/FieldInventory_Sidearms.txt` is used instead. A full-auto receiver or a rifle stock turns a sidearm into a primary.
