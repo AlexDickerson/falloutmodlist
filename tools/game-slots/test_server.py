@@ -1,0 +1,269 @@
+"""The server slots, with the agent working on temporary folders instead of a server."""
+import io
+import json
+import os
+import tarfile
+from pathlib import Path
+
+import pytest
+
+import server
+from server import ServerNotNow, ServerSlots, ServerTrouble, SyncStopped, difference, if_free, layout
+from server_agent import Agent, patch_case
+
+
+def put(path, text="x", mtime=1_700_000_000):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    os.utime(path, (mtime, mtime))
+    return path
+
+
+class FakeProcesses:
+    def __init__(self):
+        self.games, self.ended = {}, []     # prefix -> list of process dicts
+
+    def of(self, prefix):
+        return self.games.get(prefix, [])
+
+    def end(self, prefix, sleep=None):
+        self.ended.append(prefix)
+        self.games.pop(prefix, None)
+        return True
+
+
+class Local:
+    """server.Remote without SSH."""
+
+    def __init__(self, agent):
+        self.agent, self.started, self.uploaded, self.down = agent, [], [], False
+        self.trace = "suite\tfinished\t12:00\n"
+
+    def call(self, what, **args):
+        if self.down:
+            raise ServerNotNow("the server can't be reached")
+        args = json.loads(json.dumps(args))
+        if what == "start":             # the game is the fake's own: it has played its plan by the next look
+            n = args["slot"]
+            self.started.append(args)
+            self.agent.copy_folder(n).mkdir(parents=True, exist_ok=True)
+            (self.agent.copy_folder(n) / "trace.tsv").write_text(self.trace)
+            (self.agent.slot(n) / "job.json").write_text(json.dumps({"token": "t"}))
+            (self.agent.slot(n) / "keeper.json").write_text(json.dumps({"token": "t", "why": ""}))
+            return {}
+        if what == "info":
+            return {"build": self.agent.read(self.agent.root / "build.json"), "written": self.agent.read(self.agent.root / "written.json", []),
+                    "running": self.agent.running(), "free_mb": 20000, "graphics": "1,2,3", "disk_free_mb": 100000}
+        if what == "poll":
+            found = {}
+            for n in args["slots"]:
+                found[str(n)] = {"states": ["finished"], "quiet": 1, "over": True, "why": "", "rss_mb": 1, "pid": 0}
+            return {"slots": found, "free_mb": 20000, "graphics": "1,2,3"}
+        return getattr(self.agent, what)(args)
+
+    def upload(self, tree, files, check=lambda: None):
+        data = io.BytesIO()
+        with tarfile.open(fileobj=data, mode="w|") as tar:
+            for target, source, _, mtime in files:
+                check()
+                info = tarfile.TarInfo(target)
+                info.size, info.mtime = os.path.getsize(source), mtime
+                with open(source, "rb") as f:
+                    tar.addfile(info, f)
+        data.seek(0)
+        self.uploaded.append((tree, sorted(f[0] for f in files)))
+        self.agent.receive(tree, data)
+
+    def collect(self, slot, to):
+        (Path(to) / "trace.tsv").write_text(self.trace)
+
+
+class Pc:
+    """What ServerSlots needs of the PC's Slots."""
+
+    def __init__(self, tmp):
+        self.folder = tmp / "state"
+        self.folder.mkdir()
+        self.c = {"manager": str(tmp / "mo2" / "ModOrganizer.exe"), "profile": "AI Tests", "ui_mods": ["Panels"], "quiet": [],
+                  "quiet_minutes": 7, "ready_minutes": 6, "server": {"slots": 3}}
+        self.version = "v1"
+
+    def installed(self, changes=None):
+        return {"version": self.version, "files": {}}
+
+
+@pytest.fixture
+def mods(tmp_path, monkeypatch):
+    base = tmp_path / "mo2"
+    profile = base / "profiles" / "AI Tests"
+    put(profile / "modlist.txt", "+Panels\n+Suit (personal)\n+Top\n+Low\n-Off\n")
+    put(profile / "plugins.txt", "*Low.esp\n*Top.esp\n")
+    put(profile / "fallout4prefs.ini", "[Display]\niSize W=1280\n")
+    put(base / "mods" / "Low" / "Low.esp", "low")
+    put(base / "mods" / "Low" / "Textures" / "gun.dds", "under")
+    put(base / "mods" / "Low" / "meta.ini")
+    put(base / "mods" / "Top" / "textures" / "gun.dds", "over!!")
+    put(base / "mods" / "Top" / "Top.esp", "top")
+    put(base / "mods" / "Top" / "F4SE" / "Plugins" / "top.ini", "a=1")
+    put(base / "mods" / "Top" / "Root" / "loader.exe", "exe")
+    put(base / "mods" / "Panels" / "panel.swf")
+    put(base / "mods" / "Suit (personal)" / "suit.nif")
+    put(base / "mods" / "Off" / "off.esp")
+    put(base / "overwrite" / "F4SE" / "a.log")
+    monkeypatch.setattr(ServerSlots, "library", lambda self: tmp_path / "none.dll")
+    return base
+
+
+@pytest.fixture
+def servers(tmp_path, mods):
+    root = tmp_path / "server"
+    put(root / "base" / "Fallout4.exe", "game")
+    put(root / "game" / "Fallout4.exe", "game")
+    put(root / "prefix" / "drive_c" / "a.txt")
+    pc = Pc(tmp_path)
+    found = ServerSlots(pc, remote=Local(Agent(root, FakeProcesses())))
+    found.sleep = lambda seconds: None
+    return found
+
+
+def test_layout_is_what_mod_organizer_shows(mods):
+    found, plugins = layout(mods, mods / "profiles" / "AI Tests", {}, ["Panels"])
+    assert set(found) == {"data/low.esp", "data/textures/gun.dds", "data/top.esp", "data/f4se/plugins/top.ini", "loader.exe"}
+    assert Path(found["data/textures/gun.dds"][1]).read_text() == "over!!"       # the higher mod wins, whatever the case
+    assert "Top.esp" in plugins
+
+
+def test_personal_and_left_out_mods_never_go(mods, tmp_path):
+    profile = mods / "profiles" / "AI Tests"
+    put(tmp_path / "Suit (Personal)" / "suit.nif")
+    with pytest.raises(ServerTrouble):
+        layout(mods, profile, {"add": [str(tmp_path / "Suit (Personal)")]}, [])
+    assert not any("suit" in low or "panel" in low for low in layout(mods, profile, {}, ["Panels"])[0])
+
+
+def test_difference_and_case():
+    wanted = {"a": ("A", "s", 1, 5), "b": ("b", "s", 2, 5), "c": ("c", "s", 3, 5)}
+    send, remove = difference(wanted, {"a": ["A", 1, 5], "b": ["b", 9, 5], "d": ["D", 1, 1]})
+    assert [w[0] for w in send] == ["b", "c"] and remove == ["D"]
+    spelled = {"data": "Data", "data/textures": "Textures"}
+    assert patch_case(spelled, "data/textures/New/a.dds") == "Data/Textures/New/a.dds"
+
+
+def test_sync_sends_only_what_changed_and_removes_what_is_gone(servers, mods):
+    servers.sync(say=lambda text: None)
+    base = servers.remote.agent.root / "base"
+    assert (base / "Data" / "Top.esp").read_text() == "top" and (base / "loader.exe").is_file()
+    assert not list(base.rglob("suit.nif")) and not list(base.rglob("panel.swf"))
+    servers.remote.uploaded.clear()
+    put(mods / "mods" / "Top" / "Top.esp", "newer", mtime=1_700_000_100)
+    (mods / "mods" / "Low" / "Low.esp").unlink()
+    servers.sync(say=lambda text: None)
+    assert servers.remote.uploaded == [("base", ["Data/Top.esp"])]
+    assert not (base / "Data" / "Low.esp").exists() and (base / "Fallout4.exe").is_file()
+
+
+def test_a_removed_mod_file_gives_the_games_own_back(servers, mods):
+    put(mods / "mods" / "Top" / "Root" / "Fallout4.exe", "patched", mtime=1_700_000_200)
+    servers.sync(say=lambda text: None)
+    base = servers.remote.agent.root / "base"
+    assert (base / "Fallout4.exe").read_text() == "patched"
+    (mods / "mods" / "Top" / "Root" / "Fallout4.exe").unlink()
+    servers.sync(say=lambda text: None)
+    assert (base / "Fallout4.exe").read_text() == "game"
+
+
+def test_a_stopped_sync_leaves_no_build_and_the_next_one_cleans_up(servers, mods):
+    servers.sync(say=lambda text: None)
+    put(mods / "mods" / "Top" / "new.esp", "n")
+    upload = servers.remote.upload
+
+    def stopped(tree, files, check):
+        (servers.folder / "server-sync.stop").touch()
+        upload(tree, files, check)
+
+    servers.remote.upload = stopped
+    with pytest.raises(SyncStopped):
+        servers.sync(say=lambda text: None)
+    with pytest.raises(ServerNotNow):
+        servers.claim("a", "b")
+    servers.remote.upload = upload
+    (mods / "mods" / "Top" / "new.esp").unlink()
+    servers.sync(say=lambda text: None)
+    assert not (servers.remote.agent.root / "base" / "Data" / "new.esp").exists()
+
+
+def test_one_sync_at_a_time_and_claims_wait_for_it(servers):
+    servers.sync(say=lambda text: None)
+    with if_free(servers.folder / "server-sync-lock") as free:
+        assert free
+        with pytest.raises(ServerNotNow):
+            servers.sync(say=lambda text: None)
+        with pytest.raises(ServerNotNow):
+            servers.claim("a", "b")
+
+
+def test_claims_share_three_slots_and_leave_the_pcs_state_alone(servers):
+    servers.sync(say=lambda text: None)
+    first, claim = servers.claim("one", "x", slots=2)
+    assert claim["slots"] == [1, 2] and first.startswith("s")
+    with pytest.raises(ServerNotNow):
+        servers.claim("two", "y", slots=2)
+    assert servers.release(first) and servers.claim("two", "y", slots=2)
+    assert not (servers.folder / "state.json").exists()
+
+
+def test_a_claim_is_refused_while_the_server_is_behind_or_away(servers):
+    servers.sync(say=lambda text: None)
+    servers.pc.version = "v2"
+    with pytest.raises(ServerNotNow, match="server-sync"):
+        servers.claim("a", "b")
+    servers.remote.down = True
+    with pytest.raises(ServerNotNow):
+        servers.claim("a", "b")
+
+
+def test_run_with_a_list_of_its_own(servers, mods, tmp_path):
+    servers.sync(say=lambda text: None)
+    put(tmp_path / "build" / "Top.esp", "mine", mtime=1_700_000_300)
+    name, _ = servers.claim("a", "b", changes={"add": [str(tmp_path / "build")], "ini": {"fallout4prefs.ini": {"Display": {"iSize W": 640}}}})
+    plan = put(tmp_path / "plan.txt", "run x\n")
+    problems, version = servers.run(name, plan, tmp_path / "out")
+    assert not problems and version != "v1"
+    assert (tmp_path / "out" / "copy-1" / "trace.tsv").is_file() and (tmp_path / "out" / "installed.json").is_file()
+    root = servers.remote.agent.root
+    assert (root / "slots" / "slot-1" / "game" / "Data" / "Top.esp").read_text() == "mine"
+    assert (root / "base" / "Data" / "Top.esp").read_text() == "top"          # the shared copy is untouched
+    assert "iSize W=640" in servers.remote.started[0]["ini"]["Fallout4Prefs.ini"]
+
+
+def test_an_expired_claim_frees_its_slots(servers):
+    servers.sync(say=lambda text: None)
+    now = [1000.0]
+    servers.clock = lambda: now[0]
+    servers.claim("a", "b", slots=3, minutes=1)
+    now[0] += 61
+    assert servers.claim("c", "d", slots=3)[1]["slots"] == [1, 2, 3]
+
+
+def test_the_agent_stays_inside_its_folder(tmp_path):
+    with pytest.raises(ValueError):
+        Agent(tmp_path, FakeProcesses()).remove(tmp_path / "base", ["../../outside"])
+
+
+def test_the_keeper_ends_a_copy_that_nobody_asks_about(tmp_path):
+    processes, now = FakeProcesses(), [0.0]
+    agent = Agent(tmp_path, processes, clock=lambda: now[0])
+    agent.copy_folder(1).mkdir(parents=True)
+    put(agent.copy_folder(1) / "plan.txt")
+    put(agent.slot(1) / "job.json", json.dumps({"slot": 1, "token": "t", "minutes": 30, "env": {}, "draw_every": 1}))
+    put(agent.slot(1) / "beat", mtime=0)
+    agent.launch = lambda job: processes.games.update({str(agent.prefix(1)): [{"pid": 1, "game": True, "rss_mb": 1}]})
+    agent.sleep = lambda seconds: now.__setitem__(0, now[0] + 100)
+    import server_agent
+    server_agent.free_mb, old = (lambda: 20000), server_agent.free_mb
+    try:
+        agent.keep(1)
+    finally:
+        server_agent.free_mb = old
+    assert processes.ended and "stopped asking" in agent.read(agent.slot(1) / "keeper.json")["why"]
+    assert not (agent.copy_folder(1) / "plan.txt").exists()
