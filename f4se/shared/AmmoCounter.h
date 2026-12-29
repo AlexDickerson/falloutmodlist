@@ -111,6 +111,7 @@ namespace AmmoCounter
 	public:
 		// Call it on every update of the HUD. Calls a_show(redraw) when a_wanted changed, for a new HUD, and
 		// twice a second, because the layout can change at any time. Stops for this HUD once a_show fails.
+		// Those calls draw again too: a first drawing on a HUD that just loaded often never shows.
 		template <class F>
 		void Update(const RE::HUDMenu& a_menu, float a_seconds, const State& a_wanted, F a_show)
 		{
@@ -122,13 +123,12 @@ namespace AmmoCounter
 			if (failed) {
 				return;
 			}
-			const bool changed = newMovie || a_wanted != shown;
 			age += a_seconds;
-			if (!changed && age < 0.5f) {
+			if (!newMovie && a_wanted == shown && age < 0.5f) {
 				return;
 			}
 			age = 0.0f;
-			failed = !a_show(changed);
+			failed = !a_show(true);
 			shown = a_wanted;
 		}
 
