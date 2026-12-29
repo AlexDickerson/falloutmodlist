@@ -161,8 +161,6 @@ def remap(src, sig, subs):
             at = 8 + 4 * meshes
             assert len(d) == at + 4 * words
             d = d[:at] + array(src, d[at:], 8)
-        elif s == "CTDA":
-            raise AssertionError("conditions are dropped, not copied")
         elif s in PAIRS:
             d = array(src, d, 8)
         elif s in ARRAYS:
@@ -229,7 +227,7 @@ AN = "AN-94"
 GUNS = {
     "fn": dict(
         plugin="FN57.esp", weapon=0xF9B, full="FN Five-seveN", item=FIVE, ammo=AMMO_57, weight=1.7, value=100,
-        speed=1.0, drop_slots=("ap_FN57_Damage", "ap_FN57_Materials"), receiver=0x0FAF,
+        speed=1.0, drop_slots=("ap_FN57_Damage", "ap_FN57_Materials"), receiver=0x0FAF, own_slot="ap_FN57_Sight",
         irons=(0x0FB1, 0x13A2A),
         gone=(0x26E8, 0x26E9, 0x26EA, 0x26EB, 0x26EC, 0x26ED,  # damage
               0xB8CC, 0xB8CD, 0xB8CE, 0xC808,  # colors
@@ -257,7 +255,7 @@ GUNS = {
     ),
     "an": dict(
         plugin="MWAN94.esp", weapon=0x6304, full="Izhmash AN-94", item=AN, ammo=AMMO_545, weight=5.0, value=100,
-        speed=1.25, receiver=0x636A, irons=(0x630F,),
+        speed=1.25, receiver=0x636A, irons=(0x630F,), own_slot="ap_Anovember94_Scope",
         drop_slots=("ap_Anovember94_Materials", "ap_Anovember94_Prestige", "PerksSpeed", "PerksHandling",
                     "PerksResistance"),
         gone_by_point=("ap_Anovember94_Materials", "ap_Anovember94_Prestige", "PerksSpeed", "PerksHandling",
@@ -337,7 +335,14 @@ for tag, g in GUNS.items():
             entries = [q for q in entries if prop_id(q) not in drop]
         if key[1] in g["irons"]:
             entries = [q for q in entries if prop_id(q) != ZOOM_FOV]
-        replace(s, "DATA", with_props(head, entries))
+        data = with_props(head, entries)
+        if kept_receiver:
+            count = struct.unpack_from("<I", data, 20)[0]
+            slots = [data[24 + 4 * i:28 + 4 * i] for i in range(count)]
+            kept = [x for x in slots if editor.get(mod.p.key(struct.unpack("<I", x)[0])) != g["own_slot"]]
+            assert len(kept) == count - 1, "the receiver should carry the sight slot"
+            data = data[:20] + struct.pack("<I", len(kept)) + b"".join(kept) + data[24 + 4 * count:]
+        replace(s, "DATA", data)
         s = remap(mod, "OMOD", s)
         # added properties are already in the target's form IDs
         extra = []
@@ -357,7 +362,8 @@ for tag, g in GUNS.items():
             out["MISC"].append(record("MISC", key, s))
     assert not loose, loose
 
-    # recipes: none for the gun, its ammo or retired parts; the rest are free
+    # recipes: none for the gun, its ammo or retired parts. The others stay the author's: Free Crafting takes their
+    # perks and materials away in the running game, and a part recipe stripped here may leave the bench shut.
     weapons = {key for key, _, _ in mod.all("WEAP")}
     ammo = {key for key, _, _ in mod.all("AMMO")}
     for key, _, s in mod.all("COBJ"):
@@ -365,13 +371,9 @@ for tag, g in GUNS.items():
         if made in weapons or made in ammo or made in gone or made == (owner, g["receiver"]):
             keep = [(a, b) for a, b in s if a in ("EDID", "INTV")]
             keep.insert(1, ("CNAM", bytes(4)))
+            out["COBJ"].append(record("COBJ", key, keep))
         else:
             assert made in named, made
-            keep = [(a, b) for a, b in s if a not in ("FVPA", "CTDA")]
-            keep = remap(mod, "COBJ", [(a, b) for a, b in keep if a != "CNAM"])
-            keep.append(("CNAM", pack(made)))
-            keep.sort(key=lambda x: ("EDID", "YNAM", "ZNAM", "DESC", "CNAM", "BNAM", "FNAM", "INTV").index(x[0]))
-        out["COBJ"].append(record("COBJ", key, keep))
 
     # the gun
     src = files["fn-tr"] if tag == "fn" else mod
@@ -391,6 +393,9 @@ for tag, g in GUNS.items():
     drop = {new_id(k) for k, e in editor.items() if e in g["drop_slots"]}
     kept = [k for k in struct.unpack(f"<{len(slots) // 4}I", slots) if k not in drop]
     assert len(kept) == len(slots) // 4 - len(g["drop_slots"])
+    # The sight slot sits on the gun itself. The game opens the weapon bench only for a gun with a recipe at one of
+    # its own slots, and the receiver's has none.
+    kept += [new_id(k) for k, e in editor.items() if e == g["own_slot"]]
     replace(gun, "APPR", struct.pack(f"<{len(kept)}I", *kept))
     if tag == "fn":
         words = list(struct.unpack(f"<{len(dict(gun)['KWDA']) // 4}I", dict(gun)["KWDA"])) + [new_id(SIDEARM)]

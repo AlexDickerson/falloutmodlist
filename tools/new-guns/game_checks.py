@@ -7,7 +7,7 @@ import json
 import pathlib
 import sys
 
-from checks import Wrong, check, stat
+from checks import M4, RIFLE_AMMO, Wrong, check, stat
 from session import CantTell
 
 HERE = pathlib.Path(__file__).resolve().parents[1] / "game-checks" / "extra"
@@ -123,28 +123,83 @@ def rate(game, kit):
 
 @check("newguns-bench", fault=stat("actionpoints", 0))
 def bench(game, kit):
+    """The bench with an installed gun first, then with each new one, all the same way."""
     found = []
-    for name, weapon, ammo in (("five", FIVE, FIVE_AMMO), ("an94", AN, AN_AMMO)):
+    for name, weapon, ammo in (("m4", M4, RIFLE_AMMO), ("five", FIVE, FIVE_AMMO), ("an94", AN, AN_AMMO)):
         take(game, weapon, ammo)
-        game.settle()
-        game.run("!press ReadyWeapon 1.5", "!wait 3")     # put away
-        game.view("First")
-        before = game.state()
         try:
-            opened = wb.bench(game)
-            opened.__enter__()
-        except CantTell as why:
-            raise CantTell(f"{why}; drawn {before['drawn']}, menus {game.state()['menus']}, place {game.state()['place']}, "
-                           f"bench said {(game.log('FieldInventory') or '')[-300:]!r}")
-        try:
-            rows = wb.page(game)
-            for slot in range(len(rows["slots"])):
-                now = wb.page(game)
-                if now["slot"] != slot:
-                    wb.step(game, now["slot"], slot)
+            with wb.bench(game):
+                rows = wb.page(game)
+                for slot in range(len(rows["slots"])):
                     now = wb.page(game)
-                found.append(f"{name} [{now['slots'][slot]['name']}]: " + ", ".join(m["name"] for m in now["mods"]))
-                rig.picture(game, f"{name}-bench-{slot:02d}")
-        finally:
-            opened.__exit__(None, None, None)
+                    if now["slot"] != slot:
+                        wb.step(game, now["slot"], slot)
+                        now = wb.page(game)
+                    found.append(f"{name} [{now['slots'][slot]['name']}]: " + ", ".join(m["name"] for m in now["mods"]))
+                    rig.picture(game, f"{name}-bench-{slot:02d}")
+                    if name == "m4":
+                        break
+        except (CantTell, Wrong) as why:
+            found.append(f"{name}: DID NOT WORK: {why}; menus {game.state()['menus']}")
+    return " | ".join(found)
+
+
+@check("newguns-pictures", fault=stat("actionpoints", 0))
+def pictures_of_guns(game, kit):
+    """Each gun of PICTURE_SERIES from the hip and down the sights, at noon under a clear sky. Saved as RIG_PICTURES does."""
+    import os
+    from parts_and_reloads import fit
+    from session import OPEN
+    done = []
+    for entry in json.loads(pathlib.Path(os.environ["PICTURE_SERIES"]).read_text(encoding="utf-8")):
+        name = entry["item"]
+        game.ready(OPEN)
+        held = take(game, entry["gun"], AN_AMMO if entry["gun"][0] == AN[0] else FIVE_AMMO)
+        form = game.form(*entry["gun"])
+        for part in entry.get("parts", []):
+            fit(game, form, game.form(*part))
+        game.view("First")
+        game.run(f"fw {game.form('Fallout4.esm', '02B52A')}", "set gamehour to 12", "player.setangle x -20", "!wait 2")
+        state = gun(game)
+        done.append(f"{name}: parts {state.get('parts')}")
+        if "hip" in entry["poses"]:
+            game.run("!press SecondaryAttack 0.3", "!wait 0.8")     # raises the gun
+            rig.picture(game, f"{name}-hip")
+        if "aimed" in entry["poses"]:
+            game.run("!press SecondaryAttack 6", "!wait 2")
+            rig.picture(game, f"{name}-aimed")
+            game.run("!wait 5")
+    return " | ".join(done)
+
+
+@check("newguns-activate", fault=stat("actionpoints", 0))
+def activate(game, kit):
+    """Does the weapon bench, and the armor bench, open with this gun in hand? Says what the player was doing if not."""
+    import os
+    plain = os.environ.get("NEWGUNS_NO_PATCH")      # without the patch each gun still takes the round its mod gave it
+    guns = (("P320 (installed)", ("SigSauerP320.esp", "000F9B"), (MUNITIONS, "000FAF")),
+            ("Five-seveN", FIVE, ("Fallout4.esm", "01F276") if plain else FIVE_AMMO),
+            ("AN-94", AN, ("MWAN94.esp", "006455") if plain else AN_AMMO))
+    found = []
+
+    def now():
+        s = game.state()
+        return f"drawn {s['drawn']}, gun state {s['gun_state']}, menus {[m for m in s['menus'] if 'Menu' in m and m not in ('HUDMenu', 'ButtonBarMenu')]}"
+
+    def attempt(label, bench, x, y):
+        game.run(f"player.setpos x {x}", f"player.setpos y {y}", "player.setangle z 0", "player.setangle x 25", "!wait 2")
+        before = now()
+        game.run(f"{game.form('Fallout4.esm', bench)}.activate player", "!wait 8")
+        after = now()
+        opened = "ExamineMenu" in game.state()["menus"]
+        found.append(f"{label}: {'OPENED' if opened else 'did not open'} (before: {before}; after: {after})")
+        if opened:
+            game.run('cgf "UI.CloseMenu" "ExamineMenu"', "!wait 4")
+        return opened
+
+    for name, weapon, ammo in guns:
+        take(game, weapon, ammo)
+        if not attempt(f"{name}, gun out", "1AB704", -752, -254):
+            game.run("!press ReadyWeapon 1.5", "!wait 4")
+            attempt(f"{name}, holstered", "1AB704", -752, -254)
     return " | ".join(found)

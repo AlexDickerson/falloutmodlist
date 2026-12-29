@@ -15,9 +15,9 @@ The mods' own files are not changed, and no mod file or plugin goes in this repo
 
 ## What it does
 - Damage comes from the ammo. Weight, value and speed follow the closest guns on the list: value 100 as the FN P90, the AN-94's weight 5.0 and speed 1.25 as the AK-74M. The Five-seveN's weight, 1.7, is the real pistol loaded, in pounds.
-- One receiver per gun, with all its fire modes. It has no recipe and no loose item, so the bench has nothing to choose.
+- One receiver per gun, with all its fire modes. It has no recipe and no loose item, so the bench has nothing to choose. The sight slot moves from the receiver to the gun: the game opens the weapon bench only for a gun with a recipe at one of its own slots, and a gun whose only own slot is the receiver's would be left out.
 - Camos, blueprints, color copies, grip tapes, laser settings, perk, prestige and damage parts and the other receivers have no recipe, no loose item and are in no build. Their records stay.
-- No recipe makes a gun or its ammo. The other parts cost nothing and need no perk.
+- No recipe makes a gun or its ammo. The other parts' recipes are the authors'; Free Crafting makes them cost nothing.
 - Iron sights have no zoom.
 - No loot: the Five-seveN's injection quest does not start, and the AN-94's trunks are empty containers without a model.
 - The 10mm suppressor is the list's again, and the objects the AN-94 moved in the USS Constitution are back.
