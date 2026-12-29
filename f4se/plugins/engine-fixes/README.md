@@ -24,6 +24,7 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bLateReload` | A reload fills the gun also when the gun mod's animation only says so on its last step | nothing, it's our own |
 | `bReloadEnd` | A shot right at the end of a shell by shell reload no longer leaves the next reloads playing in full | nothing, it's our own |
 | `bLastShell` | Firing during the pump after an empty reload of the Remington 870 no longer leaves the sixth shell out | nothing, it's our own |
+| `bHidePipboy` | The Pip-Boy shows on the arm only while its menu is in use. It stays equipped | nothing, it's our own |
 | `bWetMaterialCrash` | The game no longer damages its memory for a material with wet screen space reflections and no environment map | A bug of the game, no mod |
 | `bAnimationSets` | Room for about 370 sets of animations instead of 127. With more, the game crashes | JOURNALISM. Never use both |
 
