@@ -11,7 +11,7 @@ First game test on 2026-12-28: exactly the listed cells load, the standard loade
 
 ## Console commands
 
-They take the place of four of Bethesda's own tests.
+They take the place of six of Bethesda's own tests.
 
 | Command | What it does |
 | --- | --- |
@@ -19,6 +19,8 @@ They take the place of four of Bethesda's own tests.
 | `AreaCellsOff` | The game's own way of loading, from the next journey on |
 | `AreaCellsOn` | Whole areas again, from the next journey on |
 | `AreaCellsWater` | Writes to the log what the graphics card is given for the water in view (`src/WaterCapture.h`) |
+| `AreaCellsDry` | Tells the game that the camera is not under water |
+| `AreaCellsEdge` | Turns drawing distant water like near water off or on, from the next journey on |
 
 ## How it works
 
@@ -44,5 +46,6 @@ The game keeps cells in a buffer after they are detached, with their people. So 
 
 ## To find out
 
-- Water past the edge of an area is the game's distant water. It looks paler than the real one, and after about half of the journeys to Cambridge -7,-3 it is burnt out to white, also with the game's own loading. Ruled out in the game: the water settings for reflections, depth and displacements, and the lights that the game leaves out of the shader's constants.
+- Whether distant water can be drawn like near water (`src/DistantWater.cpp`), so that no hard edge shows where the loaded cells end. The game draws it without looking through it.
+- White water in pictures: the game took the camera to be under water in every white capture. Only touching water and loading screens change that, so a console command that lifts the player out of the river leaves it on. `AreaCellsDry` clears it.
 - What a whole area costs in frame time.

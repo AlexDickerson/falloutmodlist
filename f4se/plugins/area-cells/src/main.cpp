@@ -1,5 +1,6 @@
 #include "Cells.h"
 #include "DistantGround.h"
+#include "DistantWater.h"
 #include "WaterCapture.h"
 #include "Hook.h"
 
@@ -334,6 +335,7 @@ namespace
 		}
 		Print("{}", AnimationSets());
 		Print("{}", DistantGround::Status());
+		Print("{}", DistantWater::Status());
 		if (!tes || tes->interiorCell || !tes->worldSpace) {
 			Print("not outside");
 			return true;
@@ -373,6 +375,20 @@ namespace
 	bool CaptureWater(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
 	{
 		Print("water capture {} goes to the log", WaterCapture::Start());
+		return true;
+	}
+
+	bool DryCamera(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
+	{
+		const bool before = DistantWater::IsCameraUnderWater();
+		DistantWater::SetCameraDry();
+		Print("camera was {}, now {}", before ? "under water" : "dry", DistantWater::IsCameraUnderWater() ? "under water" : "dry");
+		return true;
+	}
+
+	bool ToggleEdge(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
+	{
+		Print("distant water drawn like near water: {} from the next journey on", DistantWater::Toggle() ? "on" : "off");
 		return true;
 	}
 
@@ -442,6 +458,8 @@ namespace
 		AddCommand("RenderTestHere", "AreaCellsOn", "Load whole areas from the next journey on", Turn<true>);
 		AddCommand("TestSeenData", "AreaCellsOff", "Load cells as the game does, from the next journey on", Turn<false>);
 		AddCommand("TestLocalMap", "AreaCellsWater", "Write to the log what the graphics card is given for the water in view", CaptureWater);
+		AddCommand("TestFadeNodes", "AreaCellsDry", "Tell the game that the camera is not under water", DryCamera);
+		AddCommand("TestDegrade", "AreaCellsEdge", "Turn drawing distant water like near water off or on, from the next journey on", ToggleEdge);
 		ready = true;
 		REX::INFO("{}", AnimationSets());
 		REX::INFO("ready: standard grid {}, buffer for {} exterior cells", standardSize, *bufferSize);
@@ -478,5 +496,5 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		return true;
 	}
 	WaterCapture::Install();
-	return DistantGround::Install(active) && InstallHooks() && F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+	return DistantGround::Install(active) && DistantWater::Install() && InstallHooks() && F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 }
