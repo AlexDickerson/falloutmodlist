@@ -407,3 +407,29 @@ def test_a_wearer_who_is_not_dressed_is_left_out_and_tried_again_alone(slots, tm
 def test_wrong_lineups_are_refused(entry):
     with pytest.raises(ValueError):
         picture_queue.names_of([entry])
+
+
+def test_a_game_that_is_taken_back_means_a_new_one_for_the_rest(slots, tmp_path, monkeypatch):
+    import pictures
+
+    class Ended(FakeStudio):
+        def __init__(self, game, pid, out, say):
+            self.out, self.say = out, say
+
+        def take(self, entry):
+            if not self.order:
+                self.order.append(("cut", None))
+                raise pictures.Cut("time was up")
+            super().take(entry)
+
+    class Steady:
+        def __init__(self, *a): pass
+        def reload(self, **k): pass
+
+    slots.installed = lambda: {"version": BUILD}
+    slots.renew = lambda *a: None
+    monkeypatch.setattr(pictures, "Studio", Ended)
+    monkeypatch.setattr(pictures, "Game", Steady)
+    monkeypatch.setattr(picture_queue, "hand_over", lambda *a, **k: False)
+    assert pictures.play(slots, [gun("M4A1")], tmp_path / "out", "T", say=lambda _: None) == []
+    assert slots.started == 2

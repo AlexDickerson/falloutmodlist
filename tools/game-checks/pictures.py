@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent / "extra"), str(Path(__file__).resolve().parents[1] / "game-slots")]
 from checks import JUMPSUIT, ROOM, SHOOTER          # noqa: E402
-from game import NotNow, Slots, Trouble, read_changes             # noqa: E402
+from game import Cut, NotNow, Slots, Trouble, read_changes             # noqa: E402
 from parts_and_reloads import fit, in_hand, only_one            # noqa: E402
 from session import MENUS, OPEN, CantTell, Game     # noqa: E402
 
@@ -589,16 +589,22 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
                     studio.take(entry)
                 except CantTell as error:
                     note(f"{entry['item']}, {entry['subject']}: no picture, {error}")
+                except Cut:
+                    left.insert(0, entry)       # it is taken again in the next game
+                    raise
                 if left and (by := slots.pc_wanted(claim)):
                     note(f"{by} waits for the whole PC, so this game is closed. The rest follows after that.")
                     break
             done = not left
+        except Cut as error:        # such as a gap before an install that closed: claim again for the rest
+            note(f"{error}")
         finally:
             if not (done and hand_over(slots, claim, began, say=say)):
-                try:
-                    slots.stop(claim)
-                finally:
-                    slots.release(claim)
+                with contextlib.suppress(Cut):     # an ended claim has nothing left to stop
+                    try:
+                        slots.stop(claim)
+                    finally:
+                        slots.release(claim)
     return [n for n in names if not (out / n).exists()]
 
 

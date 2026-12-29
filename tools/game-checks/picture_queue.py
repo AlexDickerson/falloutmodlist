@@ -24,7 +24,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "game-slots"))
 from checks import ROOM                                             # noqa: E402
-from game import NotNow, Slots, Trouble, locked, patiently          # noqa: E402
+from game import Cut, NotNow, Slots, Trouble, locked, patiently          # noqa: E402
 from session import MENUS, CantTell, Game                                  # noqa: E402
 
 # pictures.py is only imported where it is needed: it brings checks along, and check.py imports this file.
@@ -266,7 +266,7 @@ class Server:
                     continue
                 except (NotNow, Trouble) as error:
                     self.say(f"stopped: {error}")
-                    if isinstance(error, Trouble):      # NotNow is the usual "someone else has the PC"
+                    if isinstance(error, Trouble) and not isinstance(error, Cut):      # NotNow and Cut are the usual "someone else has the PC"
                         self.queue.fail(str(error))
                     go_on = True
                     # Never keep starting games that lead to nothing. A handed over one that is of no use doesn't count.
