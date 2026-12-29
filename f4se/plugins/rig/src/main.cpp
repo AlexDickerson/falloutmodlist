@@ -860,11 +860,14 @@ namespace
 	void Save(const F4SE::SerializationInterface* a_save)
 	{
 		const std::scoped_lock lock{ mutex };
-		if (!a_save->OpenRecord(RECORD, VERSION)) {
+		if (setups.size() > Rules::RECORD_LIMIT || fight.Items().size() > Rules::RECORD_LIMIT || !a_save->OpenRecord(RECORD, VERSION)) {
 			REX::ERROR("could not save the rigs");
 			return;
 		}
-		const auto write = [a_save](std::size_t a_value) { a_save->WriteRecordData(static_cast<std::uint32_t>(a_value)); };
+		bool ok = true;
+		const auto write = [&](std::size_t a_value) {
+			ok = ok && a_save->WriteRecordData(static_cast<std::uint32_t>(a_value));
+		};
 		write(given);
 		write(setups.size());
 		for (const auto& [form, setup] : setups) {
@@ -888,6 +891,9 @@ namespace
 			write(item.carried);
 		}
 		write(fight.GrenadesLeft());
+		if (!ok) {
+			REX::ERROR("could not finish saving rigs");
+		}
 	}
 
 	void Revert(const F4SE::SerializationInterface*)
@@ -900,60 +906,25 @@ namespace
 		fight.Restore(false, {}, 0);
 	}
 
-	void LoadRecord(const F4SE::SerializationInterface* a_save, std::uint32_t a_version)
+	void LoadRecord(const F4SE::SerializationInterface* a_save, std::uint32_t a_version, std::uint32_t a_length)
 	{
-		bool       failed = false;
-		const auto read = [&]() {
-			std::uint32_t value = 0;
-			failed |= a_save->ReadRecordData(value) != sizeof(value);
-			return failed ? 0u : value;
-		};
-		const auto count = [&]() {
-			const auto value = read();
-			failed |= value > 1000;
-			return failed ? 0u : value;
-		};
-		// The load order may have changed since the save.
-		const auto form = [&]() {
-			const auto id = read();
-			return id ? a_save->ResolveFormID(id).value_or(0) : 0u;
-		};
-
-		const std::scoped_lock lock{ mutex };
-		given = read() != 0;
-		for (auto left = count(); left > 0 && !failed; --left) {
-			const auto   id = form();
-			Rules::Setup setup;
-			setup.stimpakPouches = count();
-			setup.grenadePouches = a_version >= 2 ? count() : 0;
-			setup.magazines.resize(count());
-			for (auto& use : setup.magazines) {
-				use = static_cast<Rules::Use>(read());
-			}
-			setup.aid.resize(count());
-			for (auto& item : setup.aid) {
-				item = form();
-			}
-			if (const auto rig = FindRig(id); rig && !failed) {
-				Rules::Fit(rig->layout, setup);
-				setups[id] = std::move(setup);
-			}
-		}
-		const bool                          on = read() != 0;
-		std::map<ID, Rules::Fight::Item> items;
-		for (auto left = count(); left > 0 && !failed; --left) {
-			const auto id = form();
-			const auto have = read();
-			items[id] = { have, read() };
-		}
-		items.erase(0);
-		const auto grenades = a_version >= 2 ? count() : GrenadesNow();
-		if (failed) {
-			REX::ERROR("the saved rigs can't be read completely");
+		auto saved = Rules::ReadRecord(a_version, a_length,
+			[a_save](ID& a_value) { return a_save->ReadRecordData(a_value) == sizeof(a_value); },
+			[a_save](ID a_id) { return a_save->ResolveFormID(a_id).value_or(0); },
+			[](ID a_id) {
+				const auto rig = FindRig(a_id);
+				return rig ? &rig->layout : nullptr;
+			});
+		if (!saved) {
+			Revert(a_save);
+			REX::ERROR("discarded incomplete or invalid rig record");
 			return;
 		}
-		fight.Restore(on, std::move(items), grenades);
-		REX::INFO("loaded {} rig setups{}", setups.size(), on ? ", in a fight" : "");
+		const std::scoped_lock lock{ mutex };
+		given = saved->given;
+		setups = std::move(saved->setups);
+		fight = std::move(saved->fight);
+		REX::INFO("loaded {} rig setups{}", setups.size(), fight.On() ? ", in a fight" : "");
 	}
 
 	void Load(const F4SE::SerializationInterface* a_save)
@@ -962,7 +933,7 @@ namespace
 		std::uint32_t type = 0, version = 0, length = 0;
 		while (a_save->GetNextRecordInfo(type, version, length)) {
 			if (type == RECORD && version >= 1 && version <= VERSION) {
-				LoadRecord(a_save, version);
+				LoadRecord(a_save, version, length);
 			}
 		}
 	}

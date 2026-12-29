@@ -302,6 +302,79 @@ namespace Rules
 		std::map<ID, std::uint32_t> thrown;  // the kinds thrown in this fight, and how many are carried
 	};
 
+	struct Saved
+	{
+		bool given{ false };
+		std::map<ID, Setup> setups;
+		Fight fight;
+	};
+
+	inline constexpr std::uint32_t RECORD_LIMIT{ 1000 };
+
+	template <class Read, class Resolve, class Lookup>
+	std::optional<Saved> ReadRecord(std::uint32_t a_version, std::uint32_t a_length, Read a_read, Resolve a_resolve, Lookup a_layout)
+	{
+		Saved saved;
+		bool failed = false;
+		const auto read = [&]() {
+			ID value = 0;
+			if (failed || a_length < sizeof(value) || !a_read(value)) {
+				failed = true;
+				return 0u;
+			}
+			a_length -= sizeof(value);
+			return value;
+		};
+		const auto count = [&](unsigned a_words) {
+			const auto value = read();
+			failed |= value > RECORD_LIMIT || value > a_length / (sizeof(ID) * a_words);
+			return failed ? 0u : value;
+		};
+		const auto form = [&]() {
+			const auto id = read();
+			return id ? a_resolve(id) : 0u;
+		};
+
+		saved.given = read() != 0;
+		for (auto left = count(a_version >= 2 ? 5 : 4); left && !failed; --left) {
+			const auto id = form();
+			Setup setup;
+			setup.stimpakPouches = read();
+			setup.grenadePouches = a_version >= 2 ? read() : 0;
+			if (setup.stimpakPouches > RECORD_LIMIT || setup.grenadePouches > RECORD_LIMIT) {
+				return std::nullopt;
+			}
+			setup.magazines.resize(count(1));
+			for (auto& use : setup.magazines) {
+				use = static_cast<Use>(read());
+			}
+			setup.aid.resize(count(1));
+			for (auto& item : setup.aid) {
+				item = form();
+			}
+			if (const auto layout = a_layout(id)) {
+				Fit(*layout, setup);
+				saved.setups[id] = std::move(setup);
+			}
+		}
+		const bool on = read() != 0;
+		std::map<ID, Fight::Item> items;
+		for (auto left = count(3); left && !failed; --left) {
+			const auto id = form();
+			const auto have = read();
+			const auto carried = read();
+			if (id) {
+				items[id] = { have, carried };
+			}
+		}
+		const auto grenades = a_version >= 2 ? read() : POCKET_GRENADES;
+		if (failed || a_length || grenades > RECORD_LIMIT) {
+			return std::nullopt;
+		}
+		saved.fight.Restore(on, std::move(items), grenades);
+		return saved;
+	}
+
 	struct LayoutLine
 	{
 		std::string plugin;

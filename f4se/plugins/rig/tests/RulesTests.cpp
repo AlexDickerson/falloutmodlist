@@ -19,6 +19,34 @@ namespace
 	constexpr ID STIMPAK{ 0x23736 }, PSYCHO{ 7 }, RIFLE{ 1 }, OTHER{ 2 }, PISTOL{ 3 };
 	constexpr Layout HARNESS{ 4, 2, 1, 1, 2 };
 
+	void Records()
+	{
+		const auto load = [](unsigned a_version, const std::vector<ID>& a_data, unsigned a_missing = 0) {
+			std::size_t next = 0;
+			return ReadRecord(a_version, static_cast<ID>(a_data.size() * sizeof(ID)) + a_missing,
+				[&](ID& a_value) {
+					if (next == a_data.size()) {
+						return false;
+					}
+					a_value = a_data[next++];
+					return true;
+				},
+				[](ID a_id) { return a_id + 10; },
+				[](ID) { return &HARNESS; });
+		};
+		const auto old = load(1, { 1, 1, 5, 0, 1, 2, 0, 1, 0 });
+		Check(old && old->setups.contains(15) && old->fight.GrenadesLeft() == POCKET_GRENADES, "version one without grenades");
+		std::vector<ID> data{ 1, 2, 5, 0, 0, 0, 0, 6, 0, 0, 0, 0, 1, 1, 7, 2, 3, 1 };
+		const auto saved = load(2, data);
+		Check(saved && saved->given && saved->setups.size() == 2 && saved->fight.Left(17) == 2, "complete version two");
+		const auto length = static_cast<unsigned>(data.size() * sizeof(ID));
+		while (!data.empty()) {
+			data.pop_back();
+			Check(!load(2, data) && !load(2, data, length - static_cast<unsigned>(data.size() * sizeof(ID))), "no partial rig state");
+		}
+		Check(!load(2, { 1, 0xffffffff, 0, 0, 0 }), "impossible setup count");
+	}
+
 	void Setups()
 	{
 		auto setup = DefaultSetup(HARNESS);
@@ -147,6 +175,7 @@ namespace
 
 int main()
 {
+	Records();
 	Setups();
 	Counts();
 	Fights();
