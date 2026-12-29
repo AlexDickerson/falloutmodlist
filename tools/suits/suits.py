@@ -173,6 +173,16 @@ def bos_uniform_color():
         "New_Bos_Vest_Camo", "New_Bos_uniform_Camo", "New_Bos_arm_Camo", "New_Bos_leg_Camo", "New_Bos_bags_Camo", "New_Bos_gloves_Camo"]}}
 
 
+def colors_2077():
+    return {"Color": cross("CROSSomod_skin_", {"Default": "0Default", "Winter": "Winter", "Trauma Team": "Medic"})}
+
+
+def flight_colors():
+    return {"Color": cross("CROSSomod_skin_", {"Default": "0Default", "Enclave": "Enclave", "Brotherhood": "BoS", "Black": "Black",
+                                              "Minutemen": "Blue", "Brown": "Brown", "Grey and Red": "GreyRed", "Green": "Green",
+                                              "Institute": "Inst"})}
+
+
 SUITS = {
     "Leather Armor": dict(
         base=["Armor_Raider_Underarmor"],
@@ -491,6 +501,44 @@ SUITS = {
         coats=bos_uniform_color()),
     "BOS Armor Helmet": dict(second=True, head="Shell", base=["Armor_Bos_new_Helmet"], limbs={}, sizes={}, paints={}, extras={},
                              coats={"Color": {"Brotherhood Grey": None, "Scout Camo": "New_Bos_Helmet_Camo"}}),
+    # The 2077 mod's other colors are low-resolution placeholders.
+    "2077 Suit": dict(
+        third=True, whole="Footwear", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Footwear": ("CROSSArmo_77_outfit01", {shown: ("CROSSomod_Outfit_AddonIndex_" + end, []) for shown, end in
+                    {"Sneakers": "1", "Military Boots": "2"}.items()})},
+        pieces={"Jacket": {"No Jacket": None, "Jacket with Collar": ("CROSSArmo_77_Overcoat01", "CROSSomod_Overcoat_AddonIndex_1"),
+                           "Jacket without Collar": ("CROSSArmo_77_Overcoat01", "CROSSomod_Overcoat_AddonIndex_2")},
+                "Gloves": {"Gloves": "CROSSArmo_77_gloves01"}},
+        coats=colors_2077() | {
+            "Decal": cross("CROSSomod_outfitpatch_", {f"{shown} Decal": end for shown, end in {
+                "Default": "default", "No": "None", "Army": "Army", "Arasaka": "Arasaka", "Bear": "Bear", "AMS": "BlackPurple",
+                "Brotherhood": "Brotherhood", "Enclave": "Enclave", "Gunner": "Gunner", "Hamada Red": "Hamada-Yellowred",
+                "Hamada White": "Hamada-White", "Hornet": "Hornet", "Institute": "Institute", "Medic": "medic", "Owl": "Owl",
+                "Pill": "Akira", "Vault Boy": "Vault_EN", "Japanese Vault Boy": "Vault_JP", "Wolf": "Wolf"}.items()}),
+            "Glow": cross("CROSSomod_ExtraColor_", {f"{shown} Glow": end for shown, end in {
+                "Orange": "Default", "Yellow": "Yellow", "White": "white", "Green": "green", "Purple": "Purple",
+                "Light Blue": "LightBlue", "Red": "Red", "Blue": "Blue"}.items()})}),
+    "2077 Headset": dict(
+        third=True, head="Mask", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Mask": ("CROSSArmo_77_Headset01", {shown: ("CROSSomod_Mask_AddonIndex_" + end, []) for shown, end in
+                    {"Oni Holo Mask": "1", "Headset Alone": "2", "Faceless Holo Mask": "3"}.items()})},
+        coats=colors_2077()),
+    "Vertibird Flight Suit": dict(
+        third=True, whole="Harness", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Harness": ("CROSSArmo_bsj_Outfit01", {shown: ("CROSSomod_Outfit_Index_" + end, []) for shown, end in
+                    {"Harness": "01", "No Harness": "02"}.items()})},
+        pieces={"Jacket": {"No Jacket": None, "Jacket": ("CROSSArmo_bsj_Overcoat", "CROSSomod_Chest_IndexMod_01"),
+                           "Sleeveless Jacket": ("CROSSArmo_bsj_Overcoat", "CROSSomod_Chest_IndexMod_02")},
+                "Gloves": {"Gloves": "CROSSArmo_bsj_gloves"}},
+        coats=flight_colors()),
+    "Vertibird Flight Helmet": dict(
+        third=True, head="Helmet", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Helmet": ("CROSSArmo_bsj_head01", {shown: ("CROSSomod_Helmet_Index" + end, []) for shown, end in
+                    {"Closed Helmet": "01", "Open Helmet": "02", "Helmet without Goggles": "03"}.items()})},
+        meshes={"Helmet Armor": {"No Helmet Armor": "CROSSomod_HelmetAddon_Disabled", "Helmet Armor": "CROSSomod_HelmetAddon_Enabled"}},
+        coats=flight_colors() | {"Goggles": cross("CROSSomod_maskglass_", {f"{shown} Goggles": end for shown, end in {
+            "Gold": "Gold", "Light Blue": "blue2", "Blue": "Blue", "Enclave Green": "Green", "Light Green": "Green_light",
+            "Orange": "Orange", "Yellow": "Yellow", "Red": "Red", "Grey": "Grey"}.items()})}),
     # The Ranger set. Its coat attachments for boots, gloves and plates only change numbers.
     "Veteran Ranger Armor": dict(
         second=True, base=["Armor_NVRangerCoat"], limbs={}, sizes={}, paints={}, extras={},
