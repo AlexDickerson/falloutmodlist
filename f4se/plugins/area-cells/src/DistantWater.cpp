@@ -1,7 +1,7 @@
 #include "DistantWater.h"
 #include "Hook.h"
 
-// 1.10.163 addresses, read from the exe. UNVERIFIED in the game: how distant pieces look with these flags.
+// 1.10.163 addresses
 
 namespace
 {

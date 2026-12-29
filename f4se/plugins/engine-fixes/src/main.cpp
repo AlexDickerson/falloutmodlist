@@ -33,6 +33,7 @@ namespace
 		Fix{ "bReloadEnd", "a shot right after a shell by shell reload leaves it finished", Fixes::EarlyReloadEnd },
 		Fix{ "bLastShell", "the Remington 870 counts its last shell before the pump", Fixes::LastShellCount },
 		Fix{ "bAnimationSets", "room for more than 127 sets of animations", Fixes::AnimationSets },
+		Fix{ "bTextureUploads", "a texture is loaded before its data goes away", Fixes::TextureUploads },
 		Fix{ "bLowerGun", "an unused gun is lowered", Fixes::LowerGun },
 	};
 

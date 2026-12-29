@@ -48,7 +48,10 @@ The game can hold 127 sets of animations at once and crashes beyond that. A whol
 
 The game keeps cells in a buffer after they are detached, with their people. So on a switch the plugin unloads the old area, as the game does when it changes worlds.
 
+## Textures
+
+Loading a whole area queues so many uploads that the game can mix up the data of textures, which crashes the graphics driver. The fix is in Engine Fixes 0.14.0 (`bTextureUploads`), and this plugin needs it.
+
 ## To find out
 
-- Whether the crash of the graphics driver at Beacon Hill 6,1 is gone. A thread that loads a texture stops waiting for the driver's thread too early, and its next texture overwrites the data. `src/TextureGuard.cpp` makes it wait, and logs each case. The crash happened once without this plugin, so the fix belongs in Engine Fixes if it works.
 - What a whole area costs in frame time.

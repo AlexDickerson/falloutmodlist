@@ -25,6 +25,7 @@ namespace Fixes
 	bool EarlyReloadEnd();
 	bool LastShellCount();
 	bool AnimationSets();
+	bool TextureUploads();
 	bool LowerGun();
 
 	// When the game has loaded its plugins.
