@@ -496,7 +496,7 @@ def shotgun_bare(game, kit):
     return f"{said}, and the ghoul died."
 
 
-@check("tiers-knight-2", again=True, fault=replaced("shoot", lambda shoot: lambda target, most: shoot(target, 5)), left="Two .50 hits should kill the Knight.")
+@check("tiers-knight-2", again=True, fault=replaced("shoot", lambda shoot: lambda target, most: shoot(target, 5)), left="Whether two .50 hits kill the Knight.")
 def knight(game, kit):
     game.hold(game.form(*G3), game.form(*BIG_AMMO), 300)
     hits, dead = game.shoot(up_close(game, KNIGHT), 35)
