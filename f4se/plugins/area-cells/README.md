@@ -11,13 +11,16 @@ First game test on 2026-12-28: exactly the listed cells load, the standard loade
 
 ## Console commands
 
-They take the place of three of Bethesda's own tests.
+They take the place of six of Bethesda's own tests.
 
 | Command | What it does |
 | --- | --- |
 | `AreaCellsStatus` | Every attached cell of the world, how that differs from the list, how long the last 600 frames took, and how many animation sets are loaded |
 | `AreaCellsOff` | The game's own way of loading, from the next journey on |
 | `AreaCellsOn` | Whole areas again, from the next journey on |
+| `AreaCellsWater` | Writes to the log what the graphics card is given for the water in view (`src/WaterCapture.h`) |
+| `AreaCellsDry` | Turns a guard on or off: the camera only counts as under water below the surface |
+| `AreaCellsEdge` | Turns drawing distant water like near water off or on, from the next journey on |
 
 ## How it works
 
@@ -35,13 +38,20 @@ So the plugin gives each piece of distant ground a rectangle of its own. The pie
 
 The game hides distant water over a loaded cell once that cell's precomputed visibility is in use, but turns that on only after the check, and corrects it at the next move of the square. An area doesn't move, so the plugin has the game check again when the number of such cells has changed.
 
+The game draws distant water without looking through it, so it is paler, and a hard edge shows where the loaded cells end. The plugin gives the nearest pieces (4x4 cells) the settings of a loaded cell's water, and the edge is gone. `AreaCellsEdge` turns that off.
+
+White, burnt-out water in the test pictures came from the test: the game took the camera to be under water, because a console command had lifted the player out of the river. `AreaCellsDry` turns on a guard against that, for the checks.
+
 ## Animation sets
 
 The game can hold 127 sets of animations at once and crashes beyond that. A whole area holds more armed people than the game expects: Cambridge alone needs about 110, and has needed more than 127. The fix is in [Engine Fixes](../engine-fixes/README.md) 0.10.0 (`bAnimationSets`), and this plugin needs it. Without it the log warns, and Cambridge can crash. `AreaCellsStatus` shows the sets loaded.
 
 The game keeps cells in a buffer after they are detached, with their people. So on a switch the plugin unloads the old area, as the game does when it changes worlds.
 
+## Textures
+
+Loading a whole area queues so many uploads that the game can mix up the data of textures, which crashes the graphics driver. The fix is in Engine Fixes 0.14.0 (`bTextureUploads`), and this plugin needs it.
+
 ## To find out
 
-- Why some water has bright patches or dark squares with straight edges, at Cambridge -7,-3 for example. The check for distant water above runs, but didn't change them.
 - What a whole area costs in frame time.

@@ -1,4 +1,4 @@
-"""Whole areas loaded by list (plugins/area-cells 0.4.0), and room for the people in them (Engine Fixes 0.10.0).
+"""Whole areas loaded by list (plugins/area-cells 0.8.0), and room for the people in them (Engine Fixes 0.10.0).
 
 python check.py --file extra/area_cells.py --list changes.json --no-ui --fresh ...
 
@@ -194,3 +194,82 @@ if os.environ.get("AREA_CELLS_PICTURES"):
         finally:
             game.run("AreaCellsOn", "tm", "tgm")
         return f"{count} pictures in {folder}."
+
+
+WEATHERS = {"clear": "2b52a", "rain": "1ca7e4"}
+
+
+def white(path):
+    """Share of the lower two thirds that is burnt out."""
+    from PIL import Image
+    with Image.open(path) as image:
+        grey = image.convert("L")
+        lower = grey.crop((0, grey.height // 3, grey.width, grey.height))
+        return sum(lower.histogram()[240:]) / (lower.width * lower.height)
+
+
+if os.environ.get("AREA_CELLS_WATER"):
+    def above(game, place, heading, weather="clear"):
+        """40 m over a place, after a journey."""
+        go(game, *place)
+        game.run(f"fw {WEATHERS[weather]}", "set gamehour to 12", "!wait 3")
+        z = game.number("player.getpos z")
+        game.run("tcl", f"player.setpos z {z + 2800:.0f}", 'cgf "Game.ForceFirstPerson"', f"player.setangle z {heading}", "player.setangle x 10", "!wait 1")
+
+    @check("area-cells-white-water", fault=None)
+    def white_water(game, kit):
+        """Water is burnt out to white exactly while the game takes the camera to be under water."""
+        import pictures
+        folder = Path(os.environ["AREA_CELLS_WATER"])
+        folder.mkdir(parents=True, exist_ok=True)
+        process, told, wet = pid(game), [], 0
+        game.run("tgm", "tm")
+        try:
+            for turn in range(1, 9):
+                above(game, (-7, -3), 90)
+                try:
+                    shares, words = [], []
+                    for name in ("before", "guarded"):
+                        path = folder / f"white-{turn}-{name}.jpg"
+                        pictures.save(pictures.steady(process, 3)[0], path)
+                        shares.append(white(path))
+                        words.append(re.search(r"camera (under water|dry), height.*", game.run("AreaCellsStatus")[0])[0])
+                        game.run("AreaCellsDry", "!wait 2")      # the guard on, then off again
+                    under = words[0].startswith("camera under")
+                    wet += under
+                finally:
+                    game.run("tcl")
+                told.append(f"{turn}: {shares[0]:.1%} ({words[0]}), with the guard {shares[1]:.1%} ({words[1]})")
+                if (shares[0] > 0.01) != under or shares[1] > 0.01:
+                    raise Wrong(f"White water and the camera being under water don't go together: {'; '.join(told)}.")
+        finally:
+            game.run("tm", "tgm")
+        if not wet:
+            raise CantTell(f"The camera was never under water: {'; '.join(told)}.")
+        return f"White only while the camera counts as under water, and gone once that is cleared: {'; '.join(told)}."
+
+    @check("area-cells-water-edge", fault=None, left="look at the pictures: is there still a hard edge where the distant water begins?")
+    def edge(game, kit):
+        """The edges of an area where water goes on, with distant water drawn like near water and as the game does."""
+        import pictures
+        folder = Path(os.environ["AREA_CELLS_WATER"])
+        folder.mkdir(parents=True, exist_ok=True)
+        process, count = pid(game), 0
+        game.run("tgm", "tm", "AreaCellsDry")            # the guard on, so that no water is white
+        try:
+            for name in ("like-near", "as-the-game"):
+                for place, heading in (((-7, -3), 90), ((-8, -2), 270), ((5, 4), 90), ((6, 1), 270)):
+                    for weather in WEATHERS:
+                        above(game, place, heading, weather)
+                        try:
+                            pictures.save(pictures.steady(process, 3)[0], folder / f"edge-{place[0]}_{place[1]}-{heading}-{weather}-{name}.jpg")
+                            count += 1
+                        finally:
+                            game.run("tcl")
+                told = re.search(r"distant water: .*", game.run("AreaCellsStatus")[0])
+                game.run("AreaCellsEdge")
+                if name == "like-near":
+                    first = told[0] if told else "no word on distant water"
+        finally:
+            game.run("tm", "tgm", "AreaCellsDry")
+        return f"{count} pictures in {folder}. {first}."
