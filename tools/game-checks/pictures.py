@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent / "extra"), str(Path(__file__).resolve().parents[1] / "game-slots")]
 from checks import JUMPSUIT, ROOM, SHOOTER          # noqa: E402
-from game import NotNow, Slots, Trouble, read_changes             # noqa: E402
+from game import Cut, NotNow, Slots, Trouble, read_changes             # noqa: E402
 from parts_and_reloads import fit, in_hand, only_one            # noqa: E402
 from session import MENUS, OPEN, CantTell, Game     # noqa: E402
 
@@ -25,6 +25,9 @@ UP = -50                # degrees: only sky behind the gun
 POSES = "hip", "ease", "aimed", "reloaded", "emptied", "reload", "reload_empty", "fire", "empty", "side"
 SEVERAL = {"reload": 8, "reload_empty": 8, "fire": 6}      # so many pictures in a row, in slow motion
 MOST_BYTES = 300_000
+ROW = 8             # wearers in one lineup, which is one turn in the picture queue
+VIEWS = {"front": 0, "side": -90, "back": 180}      # degrees a wearer turns from facing the player
+FRAMES = {"head": (65, 0), "body": (130, 8)}        # how far the wearer stands, and how far down the player looks
 AIM, SETTLE = 1.2, 0.5      # seconds the aim key is held for a hip picture, and then until it is taken
 NOT_FOR_SCREENS = {"qqq", "quitgame", "save", "load", "bat", "setini", "saveini", "refreshini", "setgs", "tfc"}    # these end or outlast the game, or stop the console
 SWITCHES = "tcl", "tgm", "tm", "tai", "tcai", "tfow"        # loading a save doesn't put these back
@@ -150,14 +153,38 @@ def check_screen(entry):
         raise ValueError(f"{entry['subject']}: opens is the name of a menu, or true for anything that pauses the game")
 
 
+def check_lineup(entry):
+    subject, members = entry["subject"], entry["lineup"]
+    if extra := set(entry) - {"item", "subject", "lineup", "views", "frame"}:
+        raise ValueError(f"{subject}: {', '.join(sorted(extra))} doesn't go with a lineup")
+    if not isinstance(members, list) or not 1 <= len(members) <= ROW:
+        raise ValueError(f"{subject}: a lineup has 1 to {ROW} wearers; make another entry for more")
+    for member in members:
+        if not isinstance(member, dict) or set(member) - {"subject", "wear", "parts"} or not member.get("subject") or not member.get("wear"):
+            raise ValueError(f"{subject}: each wearer has a subject, wear, and maybe parts")
+    views = entry.get("views", ["front"])
+    if not views or set(views) - set(VIEWS):
+        raise ValueError(f"{subject}: views are {', '.join(VIEWS)}")
+    if entry.get("frame", "body") not in FRAMES:
+        raise ValueError(f"{subject}: frame is {' or '.join(FRAMES)}")
+
+
+def lineup_names(entry, member):
+    return [file_name(entry, f"{member['subject']}-{view}") for view in entry.get("views", ["front"])]
+
+
 def read_series(series):
     """Refuses what it doesn't know, before a game is started for it."""
     names = []
     for entry in series:
+        if "lineup" in entry:
+            check_lineup(entry)
+            names += [name for member in entry["lineup"] for name in lineup_names(entry, member)]
+            continue
         if unknown := set(entry) - {"item", "subject", "gun", "parts", "without", "wear", "poses", "preview", "screen", "after", "visit", "opens"}:
             raise ValueError(f"{entry.get('subject')}: unknown {', '.join(sorted(unknown))}")
         if sum(kind in entry for kind in ("gun", "preview", "screen")) != 1:
-            raise ValueError(f"{entry['subject']}: it needs either a gun, a preview or a screen")
+            raise ValueError(f"{entry['subject']}: it needs either a gun, a preview, a screen or a lineup")
         if "screen" in entry:
             check_screen(entry)
         if unknown := set(entry.get("poses", ())) - set(POSES):
@@ -182,7 +209,72 @@ class Studio:
 
     def take(self, entry):
         """Everything that this entry asks for."""
-        (self.gun if "gun" in entry else self.preview if "preview" in entry else self.screen)(entry)
+        (self.gun if "gun" in entry else self.preview if "preview" in entry else self.lineup if "lineup" in entry else self.screen)(entry)
+
+    def lineup(self, entry):
+        """Several wearers, dressed behind the camera, who then step in front of it in turn. So the waits for dressing and
+        loading don't come between the pictures. The start save is loaded after it."""
+        game, (distance, pitch) = self.game, FRAMES[entry.get("frame", "body")]
+        game.ready(OPEN)
+        x, y = game.state()["place"][:2]
+        game.run("player.unequipall", "!wait 1")
+        if game.state()["drawn"]:       # or the player's arms and gun are in front
+            game.run("!press ReadyWeapon 1.5", "!wait 2")
+        game.run(f"fw {self.weather}", "set gamehour to 12", "set timescale to 0.1",
+                 *(f"{a['id']}.disable" for a in game.actors()))
+        ready, wrong = [], []
+        game.run("tcai", "tm")      # switches, so put back below: loading a save doesn't
+        try:
+            for i, member in enumerate(entry["lineup"]):
+                game.slots.renew(game.claim, 20)
+                park = f"setpos x {x - 250}", f"setpos y {y - 280 + 80 * i}"
+                try:
+                    who = self.newcomer()
+                    game.run(*(f"{who}.{c}" for c in park))
+                    self.dress(who, member)
+                    game.run(f"{who}.tai", *(f"{who}.{c}" for c in park))     # only now: with its AI off, nobody puts things on
+                    ready.append((who, member))
+                except CantTell as error:
+                    wrong.append(f"{member['subject']}: {error}")
+            for who, member in ready:
+                game.slots.renew(game.claim, 20)
+                for view, name in zip(entry.get("views", ["front"]), lineup_names(entry, member)):
+                    game.run(f"player.setpos x {x}", f"player.setpos y {y}", "player.setangle z 90", f"player.setangle x {pitch}",
+                             f"{who}.setpos x {x + distance}", f"{who}.setpos y {y}", f"{who}.setangle z {(250 + VIEWS[view]) % 360}", "!wait 0.8")
+                    if game.state().get("camera") == "idle":
+                        game.view("First")
+                    image, moved = steady(self.pid, 2)
+                    save(image, self.out / name)
+                    self.say(f"{name}: {member['subject']}, {view}{', still moving' if moved >= 0.6 else ''}")
+                game.run(f"{who}.setpos x {x - 250}")
+        finally:
+            game.run("tm", "tcai")
+            game.back()
+        if wrong:
+            raise CantTell("; ".join(wrong))
+
+    def newcomer(self):
+        before = {a["id"] for a in self.game.actors()}
+        self.game.run(f"player.placeatme {self.game.form(*SHOOTER)} 1", "!wait 1.5")
+        new = [a["id"] for a in self.game.actors() if a["id"] not in before]
+        if len(new) != 1:
+            raise CantTell("nobody appeared who could wear it")
+        self.game.run(f"{new[0]}.setav health 5000")
+        return new[0]
+
+    def dress(self, who, member):
+        """Over the jumpsuit. Each item is made on the player, gets the parts if it is the first, and is handed over."""
+        game, worn = self.game, []
+        game.run(f"{who}.removeallitems", "!wait 0.5")
+        for n, item in enumerate([JUMPSUIT, *member["wear"]]):
+            form = game.form(*item)
+            game.run(f"player.removeitem {form} 99", f"player.additem {form} 1", "!wait 0.5")
+            for part in member.get("parts", []) if n == 1 else []:
+                game.run(f'player.cf "ObjectReference.AttachModToInventoryItem" {form} {game.form(*part)}', "!wait 0.7")
+            game.run(f'player.cf "ObjectReference.RemoveItem" {form} 1 1 {who}', "!wait 0.7", f"{who}.equipitem {form}", "!wait 1")
+            worn.append(form)
+        if not game.number(f"{who}.getequipped {worn[-1]}"):
+            raise CantTell("the last item of wear wasn't put on")
 
     def screen(self, entry):
         """Whatever is on the screen after these commands. The start save is loaded after it, because they can change anything."""
@@ -497,16 +589,22 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
                     studio.take(entry)
                 except CantTell as error:
                     note(f"{entry['item']}, {entry['subject']}: no picture, {error}")
+                except Cut:
+                    left.insert(0, entry)       # it is taken again in the next game
+                    raise
                 if left and (by := slots.pc_wanted(claim)):
                     note(f"{by} waits for the whole PC, so this game is closed. The rest follows after that.")
                     break
             done = not left
+        except Cut as error:        # such as a gap before an install that closed: claim again for the rest
+            note(f"{error}")
         finally:
             if not (done and hand_over(slots, claim, began, say=say)):
-                try:
-                    slots.stop(claim)
-                finally:
-                    slots.release(claim)
+                with contextlib.suppress(Cut):     # an ended claim has nothing left to stop
+                    try:
+                        slots.stop(claim)
+                    finally:
+                        slots.release(claim)
     return [n for n in names if not (out / n).exists()]
 
 

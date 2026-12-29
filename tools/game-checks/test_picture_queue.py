@@ -347,3 +347,89 @@ def test_a_request_that_waits_for_hours_is_shouted_about(queue):
     now = queue.clock()
     queue.clock = lambda: now + 3 * 3600
     assert "HAS WAITED 3 h" in queue.alarm()
+
+
+class Room:
+    """A made-up game in which whoever is spawned wears what is handed over."""
+
+    def __init__(self, slots, refuses=()):
+        self.slots, self.claim, self.sent, self.people, self.refuses, self.loaded = slots, "c", [], [{"id": "raider"}], refuses, 0
+
+    def run(self, *commands):
+        self.sent += commands
+        if any("placeatme" in c for c in commands):
+            self.people.append({"id": f"new{len(self.people)}"})
+
+    def ready(self, angle): pass
+    def state(self): return {"place": [0, 0, 0], "drawn": False}
+    def actors(self): return list(self.people)
+    def form(self, plugin, number): return number
+    def number(self, command): return 0 if command.split(".")[0] in self.refuses else 1
+    def view(self, person): pass
+    def back(self): self.loaded += 1
+
+
+def lineup(*names, **more):
+    return {"item": "look", "subject": "row", "lineup": [{"subject": n, "wear": [["a.esp", "000801"]]} for n in names], **more}
+
+
+def studio(slots, tmp_path, monkeypatch, room):
+    import pictures
+    monkeypatch.setattr(pictures, "steady", lambda pid, seconds: ("image", 0))
+    monkeypatch.setattr(pictures, "save", lambda image, path: path.write_bytes(b"jpg"))
+    slots.renew = lambda *a: None
+    room.form = lambda plugin, number: number
+    said = []
+    one = pictures.Studio.__new__(pictures.Studio)
+    one.game, one.pid, one.out, one.say, one.weather = room, 77, tmp_path, said.append, "w"
+    return one
+
+
+def test_a_lineup_gives_each_wearer_each_view_and_puts_the_switches_back(slots, tmp_path, monkeypatch):
+    room = Room(slots)
+    entry = lineup("red", "blue", views=["front", "back"])
+    studio(slots, tmp_path, monkeypatch, room).take(entry)
+    assert sorted(f.name for f in tmp_path.glob("*.jpg")) == sorted(picture_queue.names_of([entry]))
+    assert len(list(tmp_path.glob("*.jpg"))) == 4 and room.loaded == 1
+    assert room.sent.count("tm") == 2 and room.sent.count("tcai") == 2 and "raider.disable" in room.sent
+
+
+def test_a_wearer_who_is_not_dressed_is_left_out_and_tried_again_alone(slots, tmp_path, monkeypatch):
+    room = Room(slots, refuses=("new2",))
+    entry = lineup("red", "blue", "green")
+    with pytest.raises(CantTell, match="blue"):
+        studio(slots, tmp_path, monkeypatch, room).take(entry)
+    assert len(list(tmp_path.glob("*.jpg"))) == 2 and room.loaded == 1
+    assert [m["subject"] for m in picture_queue.missing_part(entry, tmp_path)["lineup"]] == ["blue"]
+
+
+@pytest.mark.parametrize("entry", [lineup(), lineup(*"123456789"), lineup("a", "a"), lineup("a", views=["top"]), lineup("a", frame="feet")])
+def test_wrong_lineups_are_refused(entry):
+    with pytest.raises(ValueError):
+        picture_queue.names_of([entry])
+
+
+def test_a_game_that_is_taken_back_means_a_new_one_for_the_rest(slots, tmp_path, monkeypatch):
+    import pictures
+
+    class Ended(FakeStudio):
+        def __init__(self, game, pid, out, say):
+            self.out, self.say = out, say
+
+        def take(self, entry):
+            if not self.order:
+                self.order.append(("cut", None))
+                raise pictures.Cut("time was up")
+            super().take(entry)
+
+    class Steady:
+        def __init__(self, *a): pass
+        def reload(self, **k): pass
+
+    slots.installed = lambda: {"version": BUILD}
+    slots.renew = lambda *a: None
+    monkeypatch.setattr(pictures, "Studio", Ended)
+    monkeypatch.setattr(pictures, "Game", Steady)
+    monkeypatch.setattr(picture_queue, "hand_over", lambda *a, **k: False)
+    assert pictures.play(slots, [gun("M4A1")], tmp_path / "out", "T", say=lambda _: None) == []
+    assert slots.started == 2
