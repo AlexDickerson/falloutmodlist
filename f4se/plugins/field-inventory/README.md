@@ -14,7 +14,7 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 - **On the map**, drag to move and use the wheel to zoom. The arrow keys go from place to place, the nearest first. Filled icons are places you have visited, outlined ones are not visited yet, tilted squares are quests. E travels to the chosen place, after asking once more. M puts your marker under the mouse, or takes it away when the mouse is on it. The game's own rules for fast travel apply.
 - **Inside a building**, the map page shows a floor plan with the ways out. L switches to the world map and back. It is drawn from the navmesh (`src/FloorPlan.h`), so it shows where people can walk. Only the parts you have been to are there (`src/Explored.h`): what is within 11 meters on foot of where you walked, up to closed doors. Dashes mark where it goes on. This follows the save game, and starts with version 0.8.0: buildings you explored before that start empty. Floors above and below yours are dimmer.
 - **R** drops an item. For a stack it asks how many: left and right change that by 1, up and down by 10, A takes all. Quest items and keys can't be dropped.
-- When the game or one of our plugins refuses to equip or use something, the panel shows why at the top.
+- When the game or one of our plugins refuses to equip or use something, the panel shows why at the top. With Rig 0.3.1 or newer, its reason appears in either plugin order.
 - **H**, or the tab Rig, shows the [rig](../rig), if that plugin is installed: left and right go from pouch to pouch, up and down through what can go into it, E chooses, R takes an added pouch off. The rig plugin keeps the rules (`Rig_State` and `Rig_Command`). A version without those opens its own screen instead.
 - The panel looks like a handheld device (`panel.css`, `frame.png`). The Vault Boys and the map's icons are not part of this plugin: the DLL sends the game's own interface files, and `swf.js` reads the drawings out of them. So a mod that replaces those files changes them here too, and a file it can't read is left out.
 - Damage and armor are the item's own numbers, attachments included, without perks. A gun's damage includes its standard round, not one picked with AmmoSwitch. Energy and other damage types have rows of their own, named like the ones on the game's cards. Range is in meters, at 70 game units each.
@@ -88,8 +88,10 @@ You can use two primaries, a sidearm, a small melee weapon and a throwable. Ever
 - **Sidearms** are flagged one by one, with the keyword `IronMan_Sidearm` (000900 in `WeaponBalance.esp`). While that record is missing, `F4SE/Plugins/FieldInventory_Sidearms.txt` is used instead. A full-auto receiver or a rifle stock turns a sidearm into a primary.
 - **Every other gun and two-handed melee weapon** is a primary.
 - A slot remembers the gun and its attachments. Changing the gun at a workbench empties its slot, and the changed gun takes it again when you equip it.
-- The slots are saved with the game. Only the player is limited.
+- A refused equip leaves the slots unchanged. The panel replaces a weapon only after the game accepts the new one. Other menus fill free slots when the weapon is equipped. The slots are saved with the game. Only the player is limited.
 - Scripts that equip a weapon directly are not stopped. The log says when a weapon is equipped without a slot.
+
+Rig 0.3.1 uses `FieldInventory_GunSlotIDs` during the player update to match carried stacks without reading names, ammo or capacities. The detailed `FieldInventory_GunSlots` call remains available. Both calls borrow inventory data under locks. See `include/GunSlotsAPI.h` for allowed callers and callback rules.
 
 ## How it works
 
