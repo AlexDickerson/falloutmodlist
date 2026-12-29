@@ -186,6 +186,7 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 - All checks with `--prove` take about 25 minutes in one copy.
 - After `tina-barrels-2`, shots go anywhere for the rest of that game, although the player looks at the target. Neither `game.reload()` nor `game.back()` puts that right, so `check.py` runs it last. The cause isn't known. The Whalegun's barrels do no harm, and two minutes of play with Tina's gun and 12 fitted barrels didn't either.
 - After about a minute without a key, the game's idle camera takes over. `game.run()` presses an unused key now and then to prevent that.
+- The game's own Pip-Boy closes with neither `!press` nor a key sent to the window. `rig.real_key(game, 0x0F)` sends a real Tab, and brings the game's window to the front for it.
 - A new gun brings a few loose rounds. `game.hold` sets the ammo after that.
 - Getting some items, such as the HK G11, opens a view of it on the whole screen and pauses the game. `game.ready()` closes it.
 - In god mode the hit log says 0 health damage.
