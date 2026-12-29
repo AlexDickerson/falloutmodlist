@@ -1,5 +1,5 @@
-"""Hits with several damage types, against the armor rule of Damage Threshold. The MIER does 45 energy, and 45 physical that sits in
-its list of damage types. Each has to meet the armor once.
+"""Hits with several damage types, against the armor rule of Damage Threshold. With a plasma barrel the MIER does 45 energy, and
+45 physical that sits in its list of damage types. Each has to meet the armor once.
 
 python check.py --file extra/damage_types.py ...
 
@@ -8,9 +8,11 @@ import contextlib
 import re
 
 from checks import HEAVY, M4, MEDIUM, RIFLE_AMMO, SHOOTER, Wrong, check
+from pictures import fit
 from session import OPEN, CantTell
 
 MIER, CELLS = ("MIER.esp", "000F99"), ("Fallout4.esm", "0C1897")
+PLASMA_BARREL = "MIER.esp", "000877"      # the default laser barrel takes the physical damage away
 LOG = "DamageThreshold-hits.tsv"
 STEP = "hit kind raw resistance used armor natural damage_mult threshold_mult reduction game_share rule_share per_second pellets".split()
 
@@ -57,7 +59,10 @@ def target(game, outfit, away=170):
 
 @check("damage-mixed")
 def mixed(game, kit):
-    game.hold(game.form(*MIER), game.form(*CELLS), 200)
+    gun = game.form(*MIER)
+    game.hold(gun, game.form(*CELLS), 200)
+    fit(game, gun, game.form(*PLASMA_BARREL))
+    game.hold(gun, game.form(*CELLS), 200)
     with target(game, MEDIUM) as who:
         old = len(lines(game))
         game.shoot(who, 8)
