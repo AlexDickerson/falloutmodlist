@@ -56,7 +56,7 @@ namespace GameRig
 				const auto screen = Load(SCREEN);
 				auto*      renderer = screen ? RE::Interface3D::Renderer::Create(RENDERER, RE::UI_DEPTH_PRIORITY::kStandard3DModel, 0.0f, false) : nullptr;
 				if (!renderer) {
-					REX::ERROR("game rig: no renderer");
+					REX::WARN("game rig: no renderer");
 					return false;
 				}
 				screen->local.translate = { 0.0f, SCREEN_AWAY, 0.0f };
