@@ -55,7 +55,7 @@ Armor stands on the player's body and power armor on its frame, put together fro
 
 ## Attachments
 
-**A** on a gun, or the tab Attachments, opens its attachments: sights, muzzle, magazine and rail parts such as foregrips, lasers and lights. Everything else stays at the workbench. The page lists what the player carries for each place, with what it changes. **E** puts a part on or takes one off, left and right step through the guns in the weapon slots, **A** goes back.
+**A** on a gun, or the tab Attachments, opens its attachments: sights, muzzle, magazine and rail parts such as foregrips, lasers and lights. Of the muzzle parts only suppressors are changed here. Everything else stays at the workbench. The page lists what the player carries for each place, with what it changes. **E** puts a part on or takes one off, left and right step through the guns in the weapon slots, **A** goes back.
 
 - Only parts in the bag can go on, and what comes off goes into the bag. If a mount comes off, what sat on it does too.
 - A part comes off without another in its place only if the gun has a "None" for that place, or is made without a part there.
