@@ -150,6 +150,19 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 - Nobody is told when a request is done, so look again later.
 - Lines that start with `!!!` in `status` or `add` mean that no pictures are being taken: the queue failed, or a request has waited for over an hour. The usual cause is an installed copy that is older than main.
 
+`lineup` is for many looks of worn things, such as every paint of a helmet. Up to 8 wearers are dressed out of sight and then step in front of the camera in turn, which takes about a third of the time per picture of one entry each.
+
+```json
+[
+ {"item": "helmets", "subject": "Recon paints", "frame": "head", "views": ["front", "side"], "lineup": [
+  {"subject": "plain", "wear": [["IronManSuits.esp", "000801"]]},
+  {"subject": "officer", "wear": [["IronManSuits.esp", "000801"]], "parts": [["IronManSuits.esp", "000900"]]}
+ ]}
+]
+```
+
+`wear` goes over the jumpsuit, and `parts` go on its first item. `views` are `front`, `side` and `back`, `front` if left out. `frame` is `head` or `body`, `body` if left out. The files are called `<item>--<subject>--<wearer>-<view>.jpg`. More than 8 looks go in more entries.
+
 `screen` is for anything that isn't a gun or a preview, such as a menu or a place. It takes one picture after these commands:
 
 ```json
