@@ -19,7 +19,8 @@
    "Ruger MK III": "22Pack.esp|00009A",
    "TEC-22": "22Pack.esp|000800",
    "TT-33 Tokarev": "CombinedArmsNV.esp|006C94",
-   "Webley Model 1913": "FOLON - Webley1913.esp|000F99"
+   "Webley Model 1913": "FOLON - Webley1913.esp|000F99",
+   "SIG Sauer P322": "SigSauerP322.esp|014A09"
   },
   "Guns: SMGs, common": {
    "CS/LS6": "InfiltratorSMG.esp|000F9A",
@@ -73,7 +74,11 @@
   "Guns: pistols, uncommon": {
    "Beretta 93R": "CWRaffica.esp|000F99",
    "Beretta M9 (ColtBeretta)": "Sidearms of the Wasteland.esp|000172",
-   "Beretta M9 (CombinedArms_WPN_M9A1)": "CombinedArmsNV.esp|00A94A"
+   "Beretta M9 (CombinedArms_WPN_M9A1)": "CombinedArmsNV.esp|00A94A",
+   "FN Five-seveN": "FN57.esp|000F9B",
+   "SIG Sauer P220": "SigSauerP220.esp|0179A8",
+   "SIG Sauer P226": "SigSauerP226.esp|015298",
+   "SIG Sauer P365 XMacro": "SigSauerP365.esp|015202"
   },
   "Guns: SMGs, uncommon": {
    "American 180": "American180nv.esp|000800",
@@ -87,7 +92,8 @@
    "Wilkinson Arms Linda": "DakLindaPistol.esp|000008"
   },
   "Guns: shotguns, uncommon": {
-   "SPAS-12": "CombinedArmsNV.esp|083528"
+   "SPAS-12": "CombinedArmsNV.esp|083528",
+   "Benelli M2": "M2Agency.esp|000800"
   },
   "Guns: rifles, uncommon": {
    "FN FAL": "DakFAL.esp|000006",
@@ -107,7 +113,8 @@
    "M16K": "WZXM4.esp|000286",
    "M4A1 (WPNMWIIM4)": "MWIIM4.esp|000001",
    "M4A1 (WPNMWIMike4)": "MW1Mike4.esp|000001",
-   "M4A1 (WPN_MWR_M4A1)": "MWR_M4A1.esp|000F99"
+   "M4A1 (WPN_MWR_M4A1)": "MWR_M4A1.esp|000F99",
+   "IWI Galil ACE 32": "[COD]BO6Gilroy.esp|000F99"
   },
   "Guns: light machine guns, uncommon": {
    "Bren Mk1": "FOLON_Bren.esp|000F99",
@@ -117,7 +124,8 @@
    "Deagle .50 AE": "D50AE.esp|000800",
    "Desert Eagle": "CombinedArmsNV.esp|000F9C",
    "SIG Sauer 12.7mm": "Dak127mmPistol.esp|000F9D",
-   "Taurus Judge": "DakJudgeRevolver.esp|000FA2"
+   "Taurus Judge": "DakJudgeRevolver.esp|000FA2",
+   "Heckler & Koch HK45C": "HK45.esp|00001E"
   },
   "Guns: SMGs, rare": {
    "Calico M100": "CWCalico.esp|000001",
@@ -126,7 +134,8 @@
   },
   "Guns: shotguns, rare": {
    "AA-12 Prototype": "DakProtoAA12.esp|000804",
-   "Armsel Striker": "STREETSWEEPER.esp|000800"
+   "Armsel Striker": "STREETSWEEPER.esp|000800",
+   "KS-23": "PigAAMKS23.esp|01277C"
   },
   "Guns: rifles, rare": {
    "Barret M82A1": "CWM82.esp|000742",
@@ -136,11 +145,18 @@
    "McMillan CS5": "McMillanCS5.esp|000FA8",
    "PGM Hecate II": "SpaDia_AMR.esp|000002",
    "PTRD-41": "Dak20mm.esp|000F99",
-   "SV-98": "CombinedArmsNV.esp|04760D"
+   "SV-98": "CombinedArmsNV.esp|04760D",
+   "Accuracy International L115A3": "L118A2.esp|000002",
+   "PGW C14 Timberwolf": "L118A2.esp|00206C",
+   "CheyTac M200": "[COD]BO6Hugo.esp|006304",
+   "AMSD OM 50 Nemesis": "Winters_Katt-AMR.esp|000001"
   },
   "Guns: assault rifles, rare": {
    "HK G11": "G11.esp|000F99",
-   "Keltec M43": "DakM43.esp|000004"
+   "Keltec M43": "DakM43.esp|000004",
+   "Izhmash AN-94": "MWAN94.esp|006304",
+   "Heckler & Koch HK433": "[COD]BO6Kent.esp|000F99",
+   "KBP OTs-14 Groza": "Groza.esp|000FF1"
   }
  },
  "groups": {
@@ -748,6 +764,21 @@
    "FOLON_Bren.esp",
    "FOLON - Webley1913.esp",
    "N99CPistol.esp",
+   "FN57.esp",
+   "SigSauerP220.esp",
+   "SigSauerP226.esp",
+   "SigSauerP322.esp",
+   "SigSauerP365.esp",
+   "HK45.esp",
+   "MWAN94.esp",
+   "[COD]BO6Kent.esp",
+   "[COD]BO6Gilroy.esp",
+   "Groza.esp",
+   "M2Agency.esp",
+   "PigAAMKS23.esp",
+   "L118A2.esp",
+   "[COD]BO6Hugo.esp",
+   "Winters_Katt-AMR.esp",
    "Tumba_Gunner_Collection.esp",
    "WeaponBalance.esp"
  ]

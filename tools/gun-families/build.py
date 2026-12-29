@@ -36,7 +36,9 @@ EXCEPTIONS = {
     "lmg": """M249 SAW;M244;Red Maker;The Nomad;Greed Machine;Bootlegger;Greased Lightning;Green Meanie;M1918 BAR;
         Huot Automatic Rifle;Bren Mk1;Combat Machine Gun;MG 34;BLOWtorch;Buster;Buzzkill;Cipher;Gold Star;RPK;
         Shoulder Mounted M2;West-Tek B7KOM;Faded Glory;Hot Rodder;Phalanx""",
-    "bolt": "PTRD-41;The Headhunter;Lee-Enfield;Pipe Bolt-Action",
+    "bolt": "PTRD-41;The Headhunter;Lee-Enfield;Pipe Bolt-Action;Accuracy International L115A3;PGW C14 Timberwolf",
+    "shotgun": "KS-23",
+    "pistol": "FN Five-seveN",
     "assault": "Winchester Model 1907;Trench Cleaner;Hurt Me Plenty;The Long Arm;Ruger Model 44;Valkyrie;"
                "Combat Rifle;Radium Rifle;Ruger 10/22;Insecticide",
     "smg": """HK MP9;PP-19 Bizon;SIG Sauer 12.7mm SMG;Sandman;American 180;Silenced .22 SMG;Calico M100;TEC-22;
