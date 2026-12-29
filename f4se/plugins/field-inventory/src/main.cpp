@@ -240,6 +240,31 @@ namespace
 		return true;
 	}
 
+	// The call that a favorite's number key makes to equip it. The game passes "don't take off", so the key of
+	// something already on only played the refusal sound.
+	struct QuickKey
+	{
+		using Function = bool(RE::ActorEquipManager*, RE::Actor*, const std::uint32_t*, std::uint32_t, const RE::BGSEquipSlot*, bool, bool);
+
+		static bool Hook(RE::ActorEquipManager* a_manager, RE::Actor* a_actor, const std::uint32_t* a_handleID, std::uint32_t a_stackID,
+			const RE::BGSEquipSlot* a_slot, bool a_takeOff, bool a_flag)
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			const auto inventory = RE::BGSInventoryInterface::GetSingleton();
+			const auto item = player && a_actor == player && inventory && a_handleID ? inventory->RequestInventoryItem(*a_handleID) : nullptr;
+			const auto stack = item ? item->GetStackByID(a_stackID) : nullptr;
+			if (stack && stack->IsEquipped()) {
+				// The key's saved clip count, already set aside for this item. Nothing takes it when the item comes off,
+				// and it would cap the next reload.
+				*reinterpret_cast<std::int32_t*>(reinterpret_cast<std::uintptr_t>(player) + 0xD88) = -1;
+				a_takeOff = true;
+			}
+			return original(a_manager, a_actor, a_handleID, a_stackID, a_slot, a_takeOff, a_flag);
+		}
+
+		static inline Function* original{ nullptr };
+	};
+
 	// For the log: which DLL answers at an address, following the jumps that hooks leave.
 	std::string WhoAnswers(std::uintptr_t a_address)
 	{
@@ -1996,7 +2021,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 192 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 256 });
 
 	// Both are in the function that the Pip-Boy, quick keys and container menu equip with (1.10.163 disassembly):
 	// its question whether the item may be equipped, and its general message when it may not.
@@ -2004,6 +2029,9 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		!HookCall(REL::ID(332489), 0x17A, CanEquip::Hook, CanEquip::original)) {
 		limitOn = false;
 		REX::ERROR("this Fallout4.exe is not laid out as expected, so the weapon slots are off");
+	}
+	if (!HookCall(REL::ID(303130), 0x1B3, QuickKey::Hook, QuickKey::original)) {
+		REX::ERROR("a favorite's key can't take its item off: this Fallout4.exe is not laid out as expected");
 	}
 
 	const auto save = F4SE::GetSerializationInterface();
