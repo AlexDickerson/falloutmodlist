@@ -50,7 +50,7 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 - **Animation sets:** a set is what one kind of actor needs for one kind of gun with its own animations. Each node of a set gets the number set * 512 + n, in 16 bits, so there can be 127. With all taken, the game reads outside its memory and crashes (`BSSubBehaviorGraphSingleton::LoadSubGraph`). Nothing takes that number apart again, it only has to be different from all others. So the plugin counts the nodes of a set when it has loaded, and gives it as many blocks of 128 numbers as it needs, from 507. The blocks are free again when the game deletes the set. If they get scarce, a new set is refused: that actor goes without those animations, and the log says so. The log also says when the 127 are passed.
 - **Rim light:** the number that the console's `cl rim` writes, 0.02.
 - **Workshop highlight:** the INI setting `fWorkshopShaderSolidBurstAmount` under `[Workshop]`, set to -2.
-- **Lowered gun:** the 3 seconds count while the gun is drawn and nothing is done with it: no aiming, firing, reloading, throwing, melee or sprinting. Combat raises it. The plugin asks the game for the state it uses when a wall is in the way.
+- **Lowered gun:** the 3 seconds count while the gun is drawn and nothing is done with it: no aiming, firing, reloading, throwing, melee or sprinting. Combat raises it. The plugin asks the game for the state it uses when a wall is in the way, and skips the game's check that would raise it again while it holds the gun down.
 - **Reload log:** `bReloadLog=1` under `[Debug]` in `Data/MCM/Settings/EngineFixes.ini` writes every reload animation's events to the log, while either reload fix is on.
 
 ## Credit
