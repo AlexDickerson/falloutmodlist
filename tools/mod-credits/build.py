@@ -41,6 +41,9 @@ AUTHORS = {
     "FX0x01 - Ha_ru - Navaro - Net": "FX0x01, Ha_ru, Navaro and others",
 }
 
+# Records of our own plugins or the game's that still hold a removed mod's work: plugin, record ID, mod, author.
+KEPT = [("Fallout4.esm", 0x5BBA7, "Valentine's Revolver", "Kaseichan")]
+
 # Several mods merged into one MO2 folder that has the ID of only one of them.
 MOD_NAMES = {"AssetsTumbajumba": "Tumbajamba's armor mods"}
 
@@ -157,6 +160,8 @@ def main():
              "# plugin|* or record ID|mod|author|short author, for the item card"]
     for name, mod, author in credits.values():
         lines.append(f"{name}|*|{mod}|{author}|{shorten(author)}")
+    for name, form, mod, author in KEPT:
+        lines.append(f"{name}|{form:X}|{mod}|{author}|{shorten(author)}")
     own = 0
     base = {n.lower() for n in esp.BASE}
     for form, outfit, sources in outfit_sources(args.outfits):
