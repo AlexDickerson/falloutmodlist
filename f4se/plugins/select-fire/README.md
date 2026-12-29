@@ -7,7 +7,7 @@ One key switches the gun in hand between semi-auto, burst and full auto, or betw
 - In burst, one pull of the trigger fires 3 rounds, or as many as the receiver says, whether it is tapped or held. Letting go early doesn't cut it short; an empty magazine or a reload does.
 - A gun listed in `F4SE/Plugins/SelectFire_BurstRates.txt` fires its bursts that many times as fast as its full auto.
 - A gun listed in `F4SE/Plugins/SelectFire_FastAutoRates.txt` has a second, faster full auto, that many times as fast as its own speed. With the full auto keyword and no burst, the key goes semi-auto, slow, fast. With neither keyword and an automatic receiver, it goes between slow and fast only. The fast one has two chevrons on the ammo counter.
-- A gun can switch only with a select fire receiver installed. Any other gun shows "This gun has one fire mode".
+- Switching requires a select fire receiver unless an automatic gun is listed in `SelectFire_FastAutoRates.txt`, which lets it switch between two full auto speeds. Any other gun shows "This gun has one fire mode".
 - A gun starts in full auto if its receiver has it, otherwise in burst, unless the receiver leaves it in semi-auto. The mode you pick is remembered per type of gun, not per copy, and is stored in the F4SE save file.
 - The key does nothing while the gun is holstered, firing (for the whole burst) or reloading, or while the game is paused.
 - Switching plays a fire selector click. A press that changes nothing is silent.
@@ -32,7 +32,7 @@ Every select receiver also needs the Automatic flag and the sound keyword `Fallo
 
 A burst has 3 rounds. For another length, the receiver adds one more keyword next to `803`: `810` plus the number of rounds, from `812` IronMan_BurstRounds2 to `81F` IronMan_BurstRounds15. If a gun has several, the lowest counts.
 
-A gun with neither `802` nor `803` has one fire mode. Don't rename the file or renumber the keywords: the DLL and the receivers refer to them.
+A gun with neither `802` nor `803` has one fire mode unless it qualifies for the two full auto speeds above. Don't rename the file or renumber the keywords: the DLL and the receivers refer to them.
 
 ## How it works
 

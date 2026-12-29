@@ -69,6 +69,21 @@ namespace
 		Check(both.Frame(3.1).size() == 2 && !both.Idle(), "the last one is held for the whole time");
 		events = both.Frame(3.3);
 		Check(events.size() == 2 && events[0].value == 0.0f && events[1].value == 0.0f && both.Idle(), "both come up together");
+
+		const auto turn = ParseTurn("600 -90 0.5");
+		Check(turn && turn->right == 600.0 && turn->down == -90.0 && turn->seconds == 0.5, "read a turn");
+		Check(!ParseTurn("") && !ParseTurn("600 0") && !ParseTurn("600 0 0") && !ParseTurn("600 0 61") && !ParseTurn("a 0 1") && !ParseTurn("1 2 3 4"), "refuse bad turns");
+		for (const double frame : { 0.007, 0.033, 0.4 }) {
+			Mouse mouse;
+			mouse.Add(*turn, 10.0);
+			Moved all;
+			for (double now = 10.0; now < 11.0; now += frame) {
+				const auto moved = mouse.Frame(now);
+				all.right += moved.right;
+				all.down += moved.down;
+			}
+			Check(all.right == 300 && all.down == -45, "a turn has all its counts at any frame rate, and ends");
+		}
 	}
 
 	void CheckOrders()

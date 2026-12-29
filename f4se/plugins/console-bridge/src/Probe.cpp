@@ -38,9 +38,23 @@ namespace Probe
 			static void Hook(RE::BSInputEventReceiver* a_receiver, const RE::InputEvent* a_queue)
 			{
 				std::vector<Presses::Event> pressed;
+				Presses::Moved              moved;
 				{
 					const std::scoped_lock lock{ mutex };
 					pressed = schedule.Frame(Now());
+					moved = mouse.Frame(Now());
+				}
+				RE::MouseMoveEvent look;
+				if (moved.right != 0 || moved.down != 0) {
+					static const REL::Relocation<std::uintptr_t> moves{ RE::VTABLE::MouseMoveEvent[0] };
+					*reinterpret_cast<std::uintptr_t*>(&look) = moves.address();
+					look.eventType = RE::INPUT_EVENT_TYPE::kMouseMove;
+					look.mouseInputX = moved.right;
+					look.mouseInputY = moved.down;
+					Name(look, { "Look" });
+					look.device = RE::INPUT_DEVICE::kMouse;
+					look.next = const_cast<RE::InputEvent*>(a_queue);
+					a_queue = &look;
 				}
 				if (pressed.empty()) {
 					original(a_receiver, a_queue);
@@ -62,7 +76,7 @@ namespace Probe
 			}
 
 			// The other half of the control, as the game would have filled it in.
-			static void Name(RE::ButtonEvent& a_event, const Presses::Button& a_button)
+			static void Name(RE::IDEvent& a_event, const Presses::Button& a_button)
 			{
 				a_event.device = RE::INPUT_DEVICE::kKeyboard;
 				a_event.deviceID = 0;
@@ -93,13 +107,14 @@ namespace Probe
 
 			static inline std::mutex        mutex;
 			static inline Presses::Schedule schedule;
+			static inline Presses::Mouse    mouse;
 			static inline void (*original)(RE::BSInputEventReceiver*, const RE::InputEvent*){ nullptr };
 		};
 		using MenuInput = Input<0>;
 		using PlayerInput = Input<1>;
 		using CameraInput = Input<2>;  // takes the key for the view and the zoom
 
-		std::string Press(const Presses::Order& a_order)
+		void Install()
 		{
 			// Only once a test asks for it, so a normal game keeps its own input untouched.
 			static std::once_flag once;
@@ -108,6 +123,11 @@ namespace Probe
 				PlayerInput::Install(RE::VTABLE::PlayerControls[0]);
 				CameraInput::Install(RE::VTABLE::PlayerCamera[1]);
 			});
+		}
+
+		std::string Press(const Presses::Order& a_order)
+		{
+			Install();
 			const auto add = [&]<class T>(T) {
 				const std::scoped_lock lock{ T::mutex };
 				T::schedule.Add(a_order, Now());
@@ -116,6 +136,15 @@ namespace Probe
 			add(PlayerInput{});
 			add(CameraInput{});
 			return "pressed";
+		}
+
+		// Only the player's controls turn the view.
+		std::string Turn(const Presses::Turn& a_turn)
+		{
+			Install();
+			const std::scoped_lock lock{ PlayerInput::mutex };
+			PlayerInput::mouse.Add(a_turn, Now());
+			return "turning";
 		}
 
 		// Thrown weapons sit in another equip index.
@@ -297,6 +326,7 @@ namespace Probe
 		std::string State()
 		{
 			// What decides whether the gun can be raised and reloaded.
+			constexpr auto DEGREES = 180.0f / std::numbers::pi_v<float>;
 			constexpr auto VARIABLES = "iSyncGunDown iSyncWeaponDrawState iSyncReadyAlertRelaxed iSyncSightedState bEquipOk IsAttackReady bIsSynced";
 			const auto player = RE::PlayerCharacter::GetSingleton();
 			const auto ui = RE::UI::GetSingleton();
@@ -311,8 +341,8 @@ namespace Probe
 			const auto                 cell = player->GetParentCell();
 			const RE::ActorValueOwner& owner = *player;
 			return std::format(
-				R"({{"time":{:.3f},"paused":{},"menus":[{}],"cell":"{:08X}","place":{},"health":{:g},"health_max":{:g},"ap":{:g},"ap_max":{:g},"carry_weight":{:g},"drawn":{},"gun_state":{},"camera":"{}","animation":{},"gun":{}}})",
-				Now(), ui->GameIsPaused(), menus, cell ? cell->GetFormID() : 0, Point(player->GetPosition()), owner.GetActorValue(*values->health),
+				R"({{"time":{:.3f},"paused":{},"menus":[{}],"cell":"{:08X}","place":{},"look":[{:.3f},{:.3f}],"health":{:g},"health_max":{:g},"ap":{:g},"ap_max":{:g},"carry_weight":{:g},"drawn":{},"gun_state":{},"camera":"{}","animation":{},"gun":{}}})",
+				Now(), ui->GameIsPaused(), menus, cell ? cell->GetFormID() : 0, Point(player->GetPosition()), player->data.angle.z * DEGREES, player->data.angle.x * DEGREES, owner.GetActorValue(*values->health),
 				owner.GetPermanentActorValue(*values->health), owner.GetActorValue(*values->actionPoints), owner.GetPermanentActorValue(*values->actionPoints),
 				owner.GetActorValue(*values->carryWeight), player->GetWeaponMagicDrawn(), static_cast<std::uint32_t>(player->gunState), Camera(), Graph(*player, VARIABLES), Gun(*player));
 		}
@@ -437,6 +467,12 @@ namespace Probe
 			} else {
 				result.error = "!press needs buttons and seconds, such as !press Forward+Sprint 3";
 			}
+		} else if (verb == "turn") {
+			if (const auto turn = Presses::ParseTurn(rest)) {
+				result.error = Console::OnMainThread([&]() { result.output = Turn(*turn); });
+			} else {
+				result.error = "!turn needs mouse counts a second to the right and down, and seconds, such as !turn 600 0 0.5";
+			}
 		} else if (verb == "item" || verb == "render" || verb == "roll") {
 			auto [request, error] = Order::Parse(rest);
 			if (error.empty()) {
@@ -451,7 +487,7 @@ namespace Probe
 				result.error = error;
 			}
 		} else {
-			result.error = "there are only !press, !wait, !state, !graph, !notify, !aim, !id, !actors, !threads, !item, !render, !roll and !give";
+			result.error = "there are only !press, !turn, !wait, !state, !graph, !notify, !aim, !id, !actors, !threads, !item, !render, !roll and !give";
 		}
 		return result;
 	}

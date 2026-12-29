@@ -20,6 +20,8 @@
 [cod]bo6_fresno.esp|00018D|15.29
 [cod]bo6_fresno.esp|000F99|15.29
 [cod]bo6erie.esp|000001|2.18
+[cod]bo6gilroy.esp|000F99|15.26
+[cod]bo6kent.esp|000F99|15.16
 [cod]sig-family.esp|0001F7|7.50
 [cod]sig-family.esp|000F99|7.50
 aac_honeybadger.esp|000FD7|7.55
@@ -415,6 +417,7 @@ giat_famas.esp|0000EA|9.62
 giat_famas.esp|000FF1|9.62
 glock19x.esp|000F9B|10.00
 greasegunsmg.esp|000F99|7.50
+groza.esp|000FF1|6.32
 hk_mp5.esp|000883|7.50
 hk_mp5.esp|000F99|7.50
 hk_ump.esp|000FCE|7.50
@@ -470,6 +473,7 @@ mw1akilo47.esp|000236|7.50
 mw1akilo47.esp|0002A0|7.50
 mw1akilo47.esp|0002A1|7.50
 mw1mike4.esp|000001|7.50
+mwan94.esp|006304|7.80
 mwheavypack.esp|00085F|7.52
 mwheavypack.esp|000860|10.10
 mwiiiacharlie.esp|000001|7.50
