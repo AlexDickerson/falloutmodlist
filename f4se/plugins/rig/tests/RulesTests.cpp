@@ -19,6 +19,26 @@ namespace
 	constexpr ID STIMPAK{ 0x23736 }, PSYCHO{ 7 }, RIFLE{ 1 }, OTHER{ 2 }, PISTOL{ 3 };
 	constexpr Layout HARNESS{ 4, 2, 1, 1, 2 };
 
+	void Migrations()
+	{
+		const Layout small{ 2, 2, 0, 1, 2 }, big{ 6, 2, 3, 2, 2 };
+		auto setup = DefaultSetup(HARNESS);
+		Check(!Fit(small, setup, HARNESS) && !Added(small, setup) && !Remove(small, setup, Pouch::kMagazine, 2), "shrinking creates no removable magazines");
+		Add(small, setup, Pouch::kMagazine);
+		setup.magazines.back() = 3;
+		Check(!Fit(big, setup, small) && Added(big, setup) == 1 && setup.magazines[6] == 3, "paid magazine follows a growing base");
+		Add(big, setup, Pouch::kAid);
+		setup.aid.back() = PSYCHO;
+		auto copy = setup;
+		Check(!Fit(big, copy, big) && copy == setup, "unchanged setup keeps paid assignments");
+		const auto refund = Fit(small, setup, big);
+		Check(refund == 1 && Added(small, setup) == 1 && Remove(small, setup, Pouch::kMagazine, 2) && !Added(small, setup), "one refund and one removal recover two payments");
+		Check(!Fit(small, setup, small), "no repeat refund");
+		auto old = DefaultSetup(HARNESS);
+		Add(HARNESS, old, Pouch::kAid);
+		Check(!Fit(big, old, LegacyBase(big, old, 0x800)) && Added(big, old) == 1, "legacy shipped rig keeps its paid aid pouch");
+	}
+
 	void Records()
 	{
 		const auto load = [](unsigned a_version, const std::vector<ID>& a_data, unsigned a_missing = 0) {
@@ -32,8 +52,19 @@ namespace
 					return true;
 				},
 				[](ID a_id) { return a_id + 10; },
-				[](ID) { return &HARNESS; });
+				[](ID) {
+					struct Rig { Layout layout; ID original; };
+					static constexpr Rig rig{ HARNESS, 0x800 };
+					return &rig;
+				});
 		};
+		// Two paid magazines on a smaller base. Only one still fits.
+		std::vector<ID> current{ 1, 1, 5, 0, 0, 4, 1, 1, 3, 2, 0, 2, 0, 0, 0, 0, 2 };
+		const auto migrated = load(3, current);
+		Check(migrated && migrated->returns == 3 && migrated->setups.at(15).magazines == std::vector<Use>{ 1, 1, 0, 0, 3 }, "resize and preserve pending returns");
+		current[11] = 5;
+		Check(!load(3, current), "built-in count cannot exceed saved list");
+		Check(!load(2, { 1, 1, 5, 1000, 0, 0, 0, 0, 0, 0 }), "reject impossible paid count");
 		const auto old = load(1, { 1, 1, 5, 0, 1, 2, 0, 1, 0 });
 		Check(old && old->setups.contains(15) && old->fight.GrenadesLeft() == POCKET_GRENADES, "version one without grenades");
 		std::vector<ID> data{ 1, 2, 5, 0, 0, 0, 0, 6, 0, 0, 0, 0, 1, 1, 7, 2, 3, 1 };
@@ -65,7 +96,7 @@ namespace
 		Check(Grenades(nullptr, nullptr) == 1, "no rig, one grenade");
 
 		Setup old{ { 1, 9 }, {}, 0 };
-		Fit(HARNESS, old);
+		Fit(HARNESS, old, LegacyBase(HARNESS, old, 0));
 		Check(old.magazines == std::vector<Use>{ 1, 0, 0, 0 } && old.aid.size() == 1, "an old setup grows to the layout");
 	}
 
@@ -175,6 +206,7 @@ namespace
 
 int main()
 {
+	Migrations();
 	Records();
 	Setups();
 	Counts();

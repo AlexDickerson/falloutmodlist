@@ -28,6 +28,7 @@ namespace
 	{
 		RE::TESObjectARMO* item;
 		Rules::Layout      layout;
+		ID                 original;  // local form of a shipped rig for legacy saves
 	};
 	std::vector<Rig>    rigs;  // filled once, before any save loads
 	RE::TESBoundObject* pouchItem{ nullptr };
@@ -49,6 +50,7 @@ namespace
 	bool                               slotsKnown{ false };
 	bool                               given{ false };  // the first rig
 	Rules::Fight                       fight;
+	ID                                 returns{ 0 };
 
 	thread_local std::string refusal;
 
@@ -751,7 +753,7 @@ namespace
 				continue;
 			}
 			if (const auto armor = data->LookupForm<RE::TESObjectARMO>(entry->form, entry->plugin)) {
-				rigs.push_back({ armor, entry->layout });
+				rigs.push_back({ armor, entry->layout, entry->plugin == PLUGIN ? entry->form : 0u });
 			} else {
 				REX::WARN("{:06X} in {} is not armor in this game", entry->form, entry->plugin);
 			}
@@ -784,6 +786,21 @@ namespace
 		REX::INFO("gave {:08X}", item->GetFormID());
 	}
 
+	void ReturnPouches(RE::PlayerCharacter& a_player)
+	{
+		if (!pouchItem) {
+			return;
+		}
+		ID count = 0;
+		{
+			const std::scoped_lock lock{ mutex };
+			count = std::exchange(returns, 0u);
+		}
+		if (count) {
+			a_player.AddObjectToContainer(pouchItem, nullptr, static_cast<std::int32_t>(count), nullptr, RE::ITEM_REMOVE_REASON::kNone);
+		}
+	}
+
 	struct PlayerUpdate
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
@@ -803,6 +820,7 @@ namespace
 			if (waited >= 0.25f) {
 				waited = 0.0f;
 				Apply(*a_player, LookAt(*a_player));
+				ReturnPouches(*a_player);
 				GiveFirst(*a_player);
 			}
 			Fight(*a_player, a_delta);
@@ -855,7 +873,7 @@ namespace
 	// ---- Saving ----
 
 	constexpr std::uint32_t RECORD{ 'RIGS' };
-	constexpr std::uint32_t VERSION{ 2 };  // 2 added the grenades
+	constexpr std::uint32_t VERSION{ 3 };  // 2 added grenades, 3 records the layout and pending returns
 
 	void Save(const F4SE::SerializationInterface* a_save)
 	{
@@ -871,6 +889,11 @@ namespace
 		write(given);
 		write(setups.size());
 		for (const auto& [form, setup] : setups) {
+			const auto rig = FindRig(form);
+			if (!rig) {
+				REX::ERROR("missing rig layout while saving");
+				return;
+			}
 			write(form);
 			write(setup.stimpakPouches);
 			write(setup.grenadePouches);
@@ -882,6 +905,8 @@ namespace
 			for (const auto item : setup.aid) {
 				write(item);
 			}
+			write(rig->layout.magazines);
+			write(rig->layout.aid);
 		}
 		write(fight.On());
 		write(fight.Items().size());
@@ -891,6 +916,7 @@ namespace
 			write(item.carried);
 		}
 		write(fight.GrenadesLeft());
+		write(returns);
 		if (!ok) {
 			REX::ERROR("could not finish saving rigs");
 		}
@@ -903,6 +929,7 @@ namespace
 		worn = nullptr;
 		guns = {};
 		given = false;
+		returns = 0;
 		fight.Restore(false, {}, 0);
 	}
 
@@ -911,10 +938,7 @@ namespace
 		auto saved = Rules::ReadRecord(a_version, a_length,
 			[a_save](ID& a_value) { return a_save->ReadRecordData(a_value) == sizeof(a_value); },
 			[a_save](ID a_id) { return a_save->ResolveFormID(a_id).value_or(0); },
-			[](ID a_id) {
-				const auto rig = FindRig(a_id);
-				return rig ? &rig->layout : nullptr;
-			});
+			FindRig);
 		if (!saved) {
 			Revert(a_save);
 			REX::ERROR("discarded incomplete or invalid rig record");
@@ -922,6 +946,7 @@ namespace
 		}
 		const std::scoped_lock lock{ mutex };
 		given = saved->given;
+		returns = saved->returns;
 		setups = std::move(saved->setups);
 		fight = std::move(saved->fight);
 		REX::INFO("loaded {} rig setups{}", setups.size(), fight.On() ? ", in a fight" : "");

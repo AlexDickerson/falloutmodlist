@@ -19,6 +19,12 @@ A worn chest rig decides what the player can reach in a fight: how many spare ma
 
 These are first numbers, not tuned. `F4SE/Plugins/Rig_Layouts.txt` sets them, and can make any armor a rig. `tools/rig/build.py` writes that file and the plugin.
 
+## Older saves and layout changes
+
+Version 3 stores each rig's built-in magazine and consumable counts. If a layout changes, added pouches move behind the new built-ins. Excess paid pouches go back to inventory on the next player update. A save made before that update keeps the pending returns.
+
+Versions 1 and 2 lack those counts. For the three shipped rigs the reader assumes the original layouts above. For custom rigs it uses the current layout. Surplus entries count as paid, up to the layout file's limit of 20 additions. An edited legacy layout can make the original split impossible to recover. Version 1 also lacks grenade data, so it starts with no added grenade pouches and one pocket grenade for a saved fight.
+
 ## The screen
 
 H opens it, and so does H in the inventory panel. The key, the limits on aid and grenades, and the first rig are in the mod settings menu (MCM) under Rig, and changes apply when the pause menu closes. Left and right go through the pouches, up and down through what can go in one, E chooses, R takes an added pouch off. The mouse works too.

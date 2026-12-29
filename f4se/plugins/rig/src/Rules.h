@@ -75,14 +75,49 @@ namespace Rules
 		return over(a_setup.magazines.size(), a_layout.magazines) + over(a_setup.aid.size(), a_layout.aid) + a_setup.stimpakPouches + a_setup.grenadePouches;
 	}
 
-	// A saved setup may be older than the layout file. The rig never has fewer pouches than its layout says.
-	inline void Fit(const Layout& a_layout, Setup& a_setup)
+	// Versions 1 and 2 omitted the built-in counts. Use the original shipped
+	// layout when known. A shorter list may have come from a custom layout.
+	inline Layout LegacyBase(const Layout& a_current, const Setup& a_setup, ID a_original)
 	{
-		a_setup.magazines.resize(std::max<std::size_t>(a_setup.magazines.size(), a_layout.magazines));
-		a_setup.aid.resize(std::max<std::size_t>(a_setup.aid.size(), a_layout.aid));
+		Layout base = a_current;
+		if (a_original >= 0x800 && a_original <= 0x802) {
+			base.magazines = 4 + 2 * (a_original - 0x800);
+			base.aid = 1 + a_original - 0x800;
+		}
+		if (Added(base, a_setup) > 20) {
+			base = a_current;
+		}
+		base.magazines = std::min(base.magazines, static_cast<ID>(a_setup.magazines.size()));
+		base.aid = std::min(base.aid, static_cast<ID>(a_setup.aid.size()));
+		return base;
+	}
+
+	// Resize the built-in prefix only. Return paid pouches that no longer fit.
+	inline ID Fit(const Layout& a_layout, Setup& a_setup, const Layout& a_base)
+	{
+		ID free = a_layout.extra;
+		const auto keep = [&](ID a_paid) {
+			const auto kept = std::min(free, a_paid);
+			free -= kept;
+			return kept;
+		};
+		const auto resize = [&](auto& a_list, ID a_old, ID a_new) {
+			a_list.resize(a_old + keep(static_cast<ID>(a_list.size()) - a_old));
+			if (a_old > a_new) {
+				a_list.erase(a_list.begin() + a_new, a_list.begin() + a_old);
+			} else {
+				a_list.insert(a_list.begin() + a_old, a_new - a_old, 0);
+			}
+		};
+		const auto paid = Added(a_base, a_setup);
+		a_setup.stimpakPouches = keep(a_setup.stimpakPouches);
+		a_setup.grenadePouches = keep(a_setup.grenadePouches);
+		resize(a_setup.magazines, a_base.magazines, a_layout.magazines);
+		resize(a_setup.aid, a_base.aid, a_layout.aid);
 		for (auto& use : a_setup.magazines) {
 			use = use <= GUN_SLOTS ? use : Use{ 0 };
 		}
+		return paid - Added(a_layout, a_setup);
 	}
 
 	inline bool Add(const Layout& a_layout, Setup& a_setup, Pouch a_kind)
@@ -305,6 +340,7 @@ namespace Rules
 	struct Saved
 	{
 		bool given{ false };
+		ID returns{ 0 };
 		std::map<ID, Setup> setups;
 		Fight fight;
 	};
@@ -327,7 +363,7 @@ namespace Rules
 		};
 		const auto count = [&](unsigned a_words) {
 			const auto value = read();
-			failed |= value > RECORD_LIMIT || value > a_length / (sizeof(ID) * a_words);
+			failed |= value > (a_words == 1 ? 40u : RECORD_LIMIT) || value > a_length / (sizeof(ID) * a_words);
 			return failed ? 0u : value;
 		};
 		const auto form = [&]() {
@@ -336,12 +372,12 @@ namespace Rules
 		};
 
 		saved.given = read() != 0;
-		for (auto left = count(a_version >= 2 ? 5 : 4); left && !failed; --left) {
+		for (auto left = count(a_version >= 3 ? 7 : a_version >= 2 ? 5 : 4); left && !failed; --left) {
 			const auto id = form();
 			Setup setup;
 			setup.stimpakPouches = read();
 			setup.grenadePouches = a_version >= 2 ? read() : 0;
-			if (setup.stimpakPouches > RECORD_LIMIT || setup.grenadePouches > RECORD_LIMIT) {
+			if (setup.stimpakPouches > 20 || setup.grenadePouches > 20) {
 				return std::nullopt;
 			}
 			setup.magazines.resize(count(1));
@@ -352,9 +388,24 @@ namespace Rules
 			for (auto& item : setup.aid) {
 				item = form();
 			}
-			if (const auto layout = a_layout(id)) {
-				Fit(*layout, setup);
+			const auto rig = a_layout(id);
+			Layout base;
+			if (a_version >= 3) {
+				base.magazines = read();
+				base.aid = read();
+			} else {
+				base = LegacyBase(rig ? rig->layout : Layout{ 20, 0, 20 }, setup, rig ? rig->original : 0);
+			}
+			if (failed || base.magazines > 20 || base.aid > 20 ||
+				base.magazines > setup.magazines.size() || base.aid > setup.aid.size() ||
+				Added(base, setup) > 20) {
+				return std::nullopt;
+			}
+			if (rig) {
+				saved.returns += Fit(rig->layout, setup, base);
 				saved.setups[id] = std::move(setup);
+			} else {
+				saved.returns += Added(base, setup);
 			}
 		}
 		const bool on = read() != 0;
@@ -368,7 +419,14 @@ namespace Rules
 			}
 		}
 		const auto grenades = a_version >= 2 ? read() : POCKET_GRENADES;
-		if (failed || a_length || grenades > RECORD_LIMIT) {
+		if (a_version >= 3) {
+			const auto pending = read();
+			if (pending > 20 * RECORD_LIMIT - saved.returns) {
+				return std::nullopt;
+			}
+			saved.returns += pending;
+		}
+		if (failed || a_length || grenades > 40) {
 			return std::nullopt;
 		}
 		saved.fight.Restore(on, std::move(items), grenades);
