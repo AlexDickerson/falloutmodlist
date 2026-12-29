@@ -23,6 +23,7 @@ namespace Fixes
 	bool GunView();
 	bool LateReloadComplete();
 	bool EarlyReloadEnd();
+	bool LastShellCount();
 
 	// When the game has loaded its plugins.
 	bool InteriorFog();

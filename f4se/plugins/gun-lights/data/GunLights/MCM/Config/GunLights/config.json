@@ -1,0 +1,120 @@
+{
+  "modName": "GunLights",
+  "displayName": "Gun Lights",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "section",
+      "text": "Controls"
+    },
+    {
+      "type": "dropdown",
+      "text": "Flashlight key",
+      "help": "Switches the flashlight on your gun. Check that no other mod uses the key.",
+      "id": "iLightKey:Controls",
+      "valueOptions": {
+        "options": [
+          "None",
+          "B",
+          "F",
+          "G",
+          "H",
+          "K",
+          "L",
+          "N",
+          "O",
+          "P",
+          "U",
+          "V",
+          "X",
+          "Y",
+          "Z",
+          "Caps Lock",
+          "Left Alt",
+          "Left Ctrl",
+          "Left Shift"
+        ],
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "dropdown",
+      "text": "Laser key",
+      "help": "Switches the laser on your gun.",
+      "id": "iLaserKey:Controls",
+      "valueOptions": {
+        "options": [
+          "None",
+          "B",
+          "F",
+          "G",
+          "H",
+          "K",
+          "L",
+          "N",
+          "O",
+          "P",
+          "U",
+          "V",
+          "X",
+          "Y",
+          "Z",
+          "Caps Lock",
+          "Left Alt",
+          "Left Ctrl",
+          "Left Shift"
+        ],
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Your flashlight"
+    },
+    {
+      "type": "slider",
+      "text": "Brightness",
+      "help": "The same for every gun.",
+      "id": "fBrightness:Light",
+      "valueOptions": {
+        "min": 0.5,
+        "max": 10,
+        "step": 0.25,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Range",
+      "help": "In game units. 70 are about a meter.",
+      "id": "fRange:Light",
+      "valueOptions": {
+        "min": 500,
+        "max": 6000,
+        "step": 100,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Width",
+      "help": "The angle of the beam, in degrees.",
+      "id": "fWidth:Light",
+      "valueOptions": {
+        "min": 20,
+        "max": 110,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Shadows",
+      "help": "On: things in the beam throw shadows, which costs frame rate. Off: the light can show through thin walls.",
+      "id": "bShadows:Light",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    }
+  ]
+}

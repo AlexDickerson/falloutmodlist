@@ -18,11 +18,12 @@ LIMBS = [n for n in ZONES if n not in ("Head", "Extras", "Styles")]
 TIERS = [0, 10, 30, 50, 20, 40]       # the position is part of a keyword's ID, so new ones go last
 OPTIONS = 32
 KEYWORDS, ADD = 3, 2
+ENCHANTMENTS, DAMAGE_TYPES, ACTOR_VALUES = 0, 9, 10      # armor properties
 ATTACH_POINT, MOD_ASSOCIATION = 2, 5
 FREE = {"KYWD": (0x940, 0xA00), "ARMO": (0xA00, 0xA40), "OMOD": (0xA40, 0xC40), "COBJ": (0xC40, 0xE40), "MSWP": (0xE40, 0xE80), "MISC": (0xE80, 0xEC0), "ARMA": (0xEC0, 0x1000)}
 WHOLE_GROUPS = ("KYWD", "MSWP", "ARMO", "ARMA", "MISC", "FLST", "OMOD", "COBJ")
 
-# A loose part looks like the game's own: the small crate of a loose armor mod.
+# A loose part is shown as the armor piece it comes from. Without a ground model it is the small crate of a loose armor mod.
 LOOSE_MOD = ("fallout4.esm", 0x135C17)
 CRATE = [("OBND", bytes.fromhex("f2fffcff00000e0005000700")), ("PTRN", ("fallout4.esm", 0x248769))]
 CRATE_MODEL = [("MODL", z("Props\\ModsPartBox\\ModCrate.nif")), ("MODT", bytes.fromhex(
@@ -33,7 +34,7 @@ CRATE_MODEL = [("MODL", z("Props\\ModsPartBox\\ModCrate.nif")), ("MODT", bytes.f
 # in no useful order, so the suits' slots are added to it in this order.
 SLOT_LIST = ("fallout4.esm", 0x05F814)      # do_ModMenuSlotKeywordList
 SLOT_ORDER = [f"{zone}{what}" for zone in LIMBS for what in ("", " Color")] + [
-    "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
+    "Gorget Logo", "Chest Emblem", "Plating", "Mask", "Eye Mod", "Headlamp", "Symbol", "Helmet", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
 
 ints = lambda *v: struct.pack(f"<{len(v)}I", *v)
 
@@ -80,44 +81,113 @@ class Plugin:
             return self.swaps[name]
         return self.w.swap(look)
 
-    def option(self, name, shown, point, target, keywords=(), rating=0, about="", swaps=(), opens=(), loose=None):
+    def option(self, name, shown, point, target, keywords=(), rating=0, about="", swaps=(), opens=(), loose=None, gives=None, model=(), extra=()):
         """An attachment and its recipe for the armor workbench.
 
         loose is the item that it becomes when another part takes its place. The recipe asks for that item, so the part only comes
         from another suit. Without it, the attachment is free.
-        swaps paint the whole suit. opens are attach points that only exist while this is attached.
+        gives is a piece whose energy and radiation resistance and effects come and go with this. swaps paint the whole suit. opens are attach points that only exist while this is attached.
+        model is a mesh that comes with this.
         """
         props = [[struct.pack("<III", 4, ADD, KEYWORDS), k, struct.pack("<If", 1, 0)] for k in keywords]
         props += [[struct.pack("<III", 4, ADD, outfits.SWAP), m, struct.pack("<If", 1, 0)] for m in swaps]
+        if gives:
+            props += [[struct.pack("<III", 4, ADD, ENCHANTMENTS), self.g.rec[gives.k][3].key(outfits.u32(v)), struct.pack("<If", 1, 0)] for v in self.g.get(gives.k, "EITM")]
+            props += [[struct.pack("<III", 6, ADD, DAMAGE_TYPES), d, struct.pack("<fI", n, 0)] for d, n in gives.resist.items() if n]
+        props += extra
         if rating:
             props.append([struct.pack("<IIIIIf", 0, ADD, outfits.RATING, rating, 0, 0)])
         data = [ints(0, len(props)) + b"\0\0" + b"ARMO" + b"\0\0", point, ints(len(opens)), *opens, ints(0)] + sum(props, [])
-        mod = self.add("OMOD", name, [("FULL", z(shown)), ("DESC", z(about)), ("DATA", data), ("MNAM", target)] + ([("LNAM", loose)] if loose else []))
+        mod = self.add("OMOD", name, [("FULL", z(shown)), ("DESC", z(about)), *model, ("DATA", data), ("MNAM", target)] + ([("LNAM", loose)] if loose else []))
         self.add("COBJ", "co_" + name, ([("FVPA", [loose, ints(1)])] if loose else []) + [("DESC", z("")), ("CNAM", mod), ("INTV", struct.pack("<HH", 1, 0))])
         return mod
 
-    def loose(self, name, shown, value):
-        return self.add("MISC", "loose_" + name, CRATE + [("FULL", z(shown))] + CRATE_MODEL + [("KSIZ", ints(1)), ("KWDA", [LOOSE_MOD]), ("DATA", struct.pack("<if", value, 0.5))])
+    def loose(self, name, shown, value, armor):
+        """The item that a part becomes. It lies and shows in the inventory as its armor piece does on the ground."""
+        g, p = self.g, self.g.rec[armor][3]
+        model = g.get(armor, "MOD2")
+        if model and model[0].strip(b"\0"):
+            frame = [("OBND", g.get(armor, "OBND")[0])] + [("PTRN", p.key(outfits.u32(v))) for v in g.get(armor, "PTRN")]
+            mesh = [("MODL", model[0])] + [("MODT", v) for v in g.get(armor, "MO2T")] + [("MODC", v) for v in g.get(armor, "MO2C")]
+            mesh += [("MODS", p.key(outfits.u32(v))) for v in g.get(armor, "MO2S")]
+        else:
+            print(f"  {shown}: {g.edid(armor)} has no ground model, so it stays a crate")
+            frame, mesh = CRATE, CRATE_MODEL
+        return self.add("MISC", "loose_" + name, frame + [("FULL", z(shown))] + mesh + [("KSIZ", ints(1)), ("KWDA", [LOOSE_MOD]), ("DATA", struct.pack("<if", value, 0.5))])
 
     def recolor(self, key):
         assert self.g.rec[key][0] == "MSWP", f"{key} is no material swap"
         return key
 
-    def look(self, name, pieces):
-        """The material swaps of an attachment that fits one of these pieces."""
+    def piece(self, armor, looks, used):
+        """An armor with these looks. A swap of materials with themselves changes nothing, so it is left out."""
+        g = self.g
+        q = Piece(g, g.armo(armor), looks, used)
+        same = lambda m: not g.get(m, "CNAM") and [v.lower() for v in g.get(m, "BNAM")] == [v.lower() for v in g.get(m, "SNAM")]
+        q.swaps = [m for m in q.swaps if not same(m)]
+        return q
+
+    def part_of(self, name, pieces):
+        """An attachment of another mod that fits one of these pieces."""
         g = self.g
         found = {m for m in g.by_edid[name.lower()] if g.rec[m][0] == "OMOD" and any(g.accepts(q.k, m) for q in pieces)}
         assert len(found) == 1, f"{name}: {found}"
-        mod = found.pop()
+        return found.pop()
+
+    def model_of(self, mod):
+        """The mesh that an attachment of another mod adds, if it has one."""
+        return [(t, v) for t in ("MODL", "MODT") for v in self.g.get(mod, t)]
+
+    def borrowed(self, mod):
+        """What an attachment of another mod does besides its mesh: effects, keywords, resistances, actor values and swaps.
+
+        Not its weight, value or rating, and not the keywords that only put words in the item's name.
+        """
+        g, p, raw = self.g, self.g.rec[mod][3], self.g.get(mod, "DATA")[0]
+        count, props = struct.unpack_from("<I", raw, 4)[0], []
+        for at in range(len(raw) - 24 * count, len(raw), 24):
+            form, prop = raw[at], struct.unpack_from("<H", raw, at + 8)[0]
+            if prop not in (ENCHANTMENTS, KEYWORDS, DAMAGE_TYPES, ACTOR_VALUES, outfits.SWAP):
+                continue
+            value = raw[at + 12:at + 16]
+            if form in (4, 6):
+                value = p.key(outfits.u32(value))
+                if prop == outfits.SWAP and value not in g.rec:
+                    continue
+                if prop == KEYWORDS and value in g.rec and g.edid(value).lower().startswith("dn_"):
+                    continue
+            props.append([raw[at:at + 12], value, raw[at + 16:at + 24]])
+        return props
+
+    def palette_color(self, name, pieces):
+        """The property of an attachment that only picks a position on the color palette, else None.
+
+        A head has one paint, so it can take that as the mod does. A swap of a material with itself left the Riot helmet as it was.
+        """
+        props = self.g.attachment(self.part_of(name, pieces))[3]
+        if any(q[0] == outfits.SWAP and q[2] in self.g.rec for q in props):
+            return None
+        for q in props:
+            if q[0] == outfits.COLOR:
+                return [struct.pack("<IIIffI", 1, 0, outfits.COLOR, q[2], 0, 0)]
+
+    def look(self, name, pieces, palette=(), paint=""):
+        """The material swaps of an attachment that fits one of these pieces."""
+        g = self.g
+        mod = self.part_of(name, pieces)
         assert not any(b"requires free skin pack" in v.lower() for v in g.get(mod, "DESC")), f"{name} is a low-res placeholder skin"
-        swaps = [q[2] for q in g.attachment(mod)[3] if q[0] == outfits.SWAP and q[2] in g.rec]
+        props = g.attachment(mod)[3]
+        swaps = [q[2] for q in props if q[0] == outfits.SWAP and q[2] in g.rec]
+        color = [q[2] for q in props if q[0] == outfits.COLOR]
+        if not swaps and color and palette:     # a position on the color palette, as for the limbs
+            swaps = [self.swap(paint, [(m, m, color[0]) for m in palette])]
         assert swaps, f"{name} paints nothing"
         return swaps
 
     def suit(self, name, s):
         g, short, used = self.g, name.replace(" ", ""), set()
         styles, coats = s.get("styles", {}), s.get("coats", {})
-        by_name = {e: Piece(g, g.armo(e), [], used) for e in s["base"] + [e for e, _ in styles.values()]}
+        by_name = {e: self.piece(e, [], used) for e in s["base"] + [e for e, _ in styles.values()]}
         base = list(by_name.values())
         if coats:       # the paint is an attachment of the whole suit, so no model may bring its own
             for q in base:
@@ -133,6 +203,16 @@ class Plugin:
 
         opened = {p for _, choices in styles.values() for _, opens in choices.values() for p in opens}
 
+        # What the chosen armors have themselves, by name. Other mods have keywords of the same names.
+        theirs = {g.edid(k): k for e, _ in styles.values() for sig in ("APPR", "KWDA") for k in g.keys(g.armo(e), sig) if k in g.rec}
+
+        def opening(what):
+            """An attach point that a choice brings: the armor's own, so that the mod's parts fit, or one of ours."""
+            if what not in theirs:
+                return self.keyword(f"ap_{what}", ATTACH_POINT, what)
+            self.aps[what] = theirs[what]
+            return theirs[what]
+
         def point(what):
             key = self.keyword(f"ap_{what}", ATTACH_POINT, what)
             if what not in opened:
@@ -143,7 +223,9 @@ class Plugin:
         for zone, armor in s["limbs"].items():
             at, first = point(zone), None
             for n, (size, look) in enumerate(s["sizes"].items()):
-                q = Piece(g, g.armo(armor), [(look, False)], used)
+                if (zone, size) in s.get("without", ()):
+                    continue
+                q = self.piece(armor, [(look, False)], used)
                 assert 0 in used, f"{look} doesn't fit {armor}"
                 used.clear()
                 assert not q.swaps and (q.color is None or None not in s["paints"].values()), f"{armor} {size} has a paint of its own"
@@ -151,7 +233,7 @@ class Plugin:
                 models += [(index, a) for a in q.addons]
                 slots |= q.slots
                 limbs.setdefault(zone, q)
-                loose = self.loose(f"{short}_{zone}_{size}", f"{size} {name.removesuffix(' Armor')} {zone}", int(q.value)) if n else None     # the lightest is free
+                loose = self.loose(f"{short}_{zone}_{size}", f"{size} {name.removesuffix(' Armor')} {zone}", int(q.value), q.k) if n else None     # the lightest is free
                 mod = self.option(f"{short}_{zone}_{size}", f"{size} {zone}", at, target, [keyword, self.protection(zone, q.rating)], q.rating // 5, loose=loose)
                 print(f"  {name}, {zone}, {size}: rating {q.rating}, {[g.edid(a) for a in q.addons]}")
                 first = first or mod
@@ -166,7 +248,7 @@ class Plugin:
                     if isinstance(look, tuple):
                         look = [self.recolor(look)]
                     elif isinstance(look, str):
-                        q = Piece(g, g.armo(armor), [(look, False)], used)
+                        q = self.piece(armor, [(look, False)], used)
                         assert 0 in used and (q.swaps or q.color is not None), f"{look} is no paint for {armor}"
                         used.clear()
                         # A position on the color palette can only be set per item, but a swap of a material with itself may bring one.
@@ -177,7 +259,7 @@ class Plugin:
                 mod = self.option(f"{short}_{zone}_{paint}", f"{paint} {zone}", at, target, words_here)      # the bench lists bare names
                 if n == 0:
                     mods.append(mod)
-        if not limbs:       # one rating for all limbs, set on the suit itself
+        if not limbs and "head" not in s:       # one rating for all limbs, set on the suit itself
             rating = max(q.rating for q in base)
             words += [self.protection(zone, rating) for zone in LIMBS]
 
@@ -186,23 +268,45 @@ class Plugin:
         for what, (armor, choices) in styles.items():
             at = point(what)
             for i, (shown, (look, opens)) in enumerate(choices.items()):
-                here = []
+                here, piece, model = [], None, []
                 if look:
-                    q = Piece(g, g.armo(armor), [(look, False)], used)
+                    q = self.piece(armor, [(look, False)], used)
                     assert 0 in used, f"{look} doesn't fit {armor}"
                     used.clear()
                     keyword, index = self.part("Styles", n)
                     n += 1
-                    here = [keyword]
+                    here, piece = [keyword], q
+                    armored = q.rating if what == s.get("head") else 0      # the head is as safe as what is on it
+                    if armored:
+                        here.append(self.protection("Head", armored))
                     models += [(index, self.w.addon(a, [] if coats else q.swaps, g.slots(a))) for a in q.addons]
-                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, opens=[self.keyword(f"ap_{p}", ATTACH_POINT, p) for p in opens])
+                    if "head" in s:     # the mod's attachment may bring a mesh that others clip onto, such as the lamp's mount
+                        source, = (m for m in g.by_edid[look.lower()] if g.rec[m][0] == "OMOD")
+                        model = self.model_of(source)
+                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, q.rating if look and what == s.get("head") else 0, opens=[opening(p) for p in opens], gives=piece if "head" in s else None, model=model)
+                if i == 0:
+                    mods.append(mod)
+        for what, choices in s.get("meshes", {}).items():
+            at = point(what)
+            for i, (shown, look) in enumerate(choices.items()):
+                source = self.part_of(look, base)
+                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, model=self.model_of(source), extra=self.borrowed(source))
                 if i == 0:
                     mods.append(mod)
         for what, choices in coats.items():
             at = point(what)
             for i, (shown, look) in enumerate(choices.items()):
                 title = shown if what == "Color" else f"{shown} {what}"
-                mod = self.option(f"{short}_{what}_{shown}", title, at, target, swaps=[self.recolor(look)] if isinstance(look, tuple) else self.look(look, base) if look else ())
+                extra = ()
+                if isinstance(look, tuple):
+                    swaps = [self.recolor(look)]
+                elif isinstance(look, list):
+                    swaps = [self.swap(f"{short}_{shown}", look)]
+                elif look and "head" in s and (color := self.palette_color(look, base)):
+                    swaps, extra = (), [color]
+                else:
+                    swaps = self.look(look, base + list(limbs.values()), s.get("palette", ()), f"{short}_{shown}") if look else ()
+                mod = self.option(f"{short}_{what}_{shown}", title, at, target, swaps=swaps, extra=extra)
                 if i == 0:
                     mods.append(mod)
         n = 0
@@ -218,15 +322,18 @@ class Plugin:
                 models.append((index, self.w.gear_addon(q)))
                 slots.add(q.slot)
                 self.option(f"{short}_{what}_{shown}", shown, at, target, [keyword])
-        slots |= outfits.BODY
-
-        body = limbs.get("Torso") or next((q for q in base if 41 in q.slots and 33 not in q.slots), None) or next((q for q in base if q.slots & outfits.COAT), None) or next(q for q in base if 33 in q.slots)
+        if "head" in s:
+            body = by_name[styles[s["head"]][0]]
+        else:
+            slots |= outfits.BODY
+            body = limbs.get("Torso") or next((q for q in base if 41 in q.slots and 33 not in q.slots), None) or next((q for q in base if q.slots & outfits.COAT), None) or next(q for q in base if 33 in q.slots)
         p = g.rec[body.k][3]
         pieces = base + list(limbs.values())
         colors = {round(q.color, 3): q.color for q in base if q.color is not None}
         assert len(colors) < 2
         fields = [("OBND", g.get(body.k, "OBND")[0])] + [("PTRN", p.key(outfits.u32(v))) for v in g.get(body.k, "PTRN")] + [("FULL", z(f"Modular {name}"))]      # the fixed outfits have the plain names
-        effects = [g.rec[q.k][3].key(outfits.u32(v)) for q in base for v in g.get(q.k, "EITM")]
+        worn = [] if "head" in s else base        # a helmet has nothing of its own: each choice gives what its piece has
+        effects = [g.rec[q.k][3].key(outfits.u32(v)) for q in worn for v in g.get(q.k, "EITM")]
         fields += [("EITM", e) for e in effects[:1]]
         for a, b in (("MOD2", "2"), ("MOD4", "4")):
             for v in g.get(body.k, a):
@@ -234,13 +341,13 @@ class Plugin:
                 own = [p.key(outfits.u32(x)) for x in g.get(body.k, f"MO{b}S")]
                 if own + body.swaps:
                     fields.append((f"MO{b}S", self.w.swap(own + body.swaps)))
-        words = list(outfits.ALL_KEYWORDS) + [target] + words
+        words = list(outfits.ALL_KEYWORDS) + [target] + [theirs[k] for k in s.get("keywords", ())] + words
         fields += [("BOD2", ints(sum(1 << i - 30 for i in slots))), ("RNAM", outfits.HUMAN), ("KSIZ", ints(len(words))), ("KWDA", words), ("DESC", z(""))]
         for index, a in models:
             fields += [("INDX", struct.pack("<H", index)), ("MODL", a)]
         fields.append(("DATA", struct.pack("<ifI", int(sum(q.value for q in pieces)), sum(q.weight for q in pieces), 0)))
         fields.append(("FNAM", struct.pack("<HHB3x", int(rating), 0, 0)))
-        resist = {d: int(sum((1 if q in base else q.share) * q.resist.get(d, 0) for q in pieces) + 0.5) for q0 in pieces for d in q0.resist}
+        resist = {d: int(sum((1 if q in base else q.share) * q.resist.get(d, 0) for q in worn + list(limbs.values())) + 0.5) for q0 in pieces for d in q0.resist}
         if any(resist.values()):
             fields.append(("DAMA", [x for d, v in sorted(resist.items()) if v for x in (d, v)]))
         fields.append(("APPR", points))

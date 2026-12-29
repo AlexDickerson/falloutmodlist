@@ -284,7 +284,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mo2", required=True)
     ap.add_argument("--data", required=True)
-    ap.add_argument("--profile", default="Simple Ammo Switch")
+    ap.add_argument("--profile", default="New Features")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     t0 = time.time()

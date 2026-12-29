@@ -1,0 +1,25 @@
+{
+  "modName": "SiteMarkers",
+  "displayName": "Site Markers",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "section",
+      "text": "Site Markers"
+    },
+    {
+      "type": "dropdown",
+      "text": "Key that starts and ends marking",
+      "help": "Check that no other mod uses the key.",
+      "id": "iKey:Markers",
+      "valueOptions": {
+        "options": ["None", "F2", "F3", "F4", "F6", "F7", "F8", "F10"],
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "text",
+      "text": "Changes apply when you close the pause menu."
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+#include "Implant.h"
 #include "Loot.h"
 #include "Log.h"
 #include "Meters.h"
@@ -118,6 +119,21 @@ int main()
 	check("brackets of words stay", Loot::Split("Pipe (Rusty)").name == "Pipe (Rusty)" && Loot::Split("Pipe ()").name == "Pipe ()");
 	check("a two line verb is one", Loot::Verb("UNLOCK\r[ADVANCED]") == "UNLOCK [ADVANCED]");
 	check("a key loses its bracket", Loot::Key("E)") == "E" && Loot::Key("Space)") == "Space" && Loot::Key(")") == ")");
+	Implant::State state;
+	check("a module must be found to fit", !Implant::Fit(state, Implant::LIST[0], 2));
+	const auto three = [](std::string_view a_name) { return a_name == "navigation" || a_name == "stealth" || a_name == "ammunition" ? 1 : -1; };
+	state = Implant::Changed(state, three, 2);
+	check("two slots take two modules", Implant::Used(state.fitted) == 2 && Implant::Used(state.found) == 3);
+	check("navigation is compass and markers", (state.fitted & (Implant::kCompass | Implant::kMarkers)) == (Implant::kCompass | Implant::kMarkers));
+	const auto swap = [](std::string_view a_name) { return a_name == "navigation" ? 0 : a_name == "ammunition" ? 1 : -1; };
+	state = Implant::Changed(state, swap, 2);
+	check("a removal frees its slot", state.fitted == (Implant::kStealth | Implant::kAmmoName | Implant::kMagazines) && !(state.found & Implant::kCompass));
+	check("a swap trades places", Implant::Swap(state, 3, 1, 2) == false);  // navigation isn't found any more
+	state.found |= Implant::LIST[0].gives;
+	check("a swap fits the new one", Implant::Swap(state, 3, 1, 2) && state.fitted == (Implant::LIST[0].gives | Implant::LIST[3].gives));
+	check("a full implant takes no more", !Implant::Swap(state, 0, 3, 2) && !Implant::Swap(state, 9, 0, 2) && Implant::Used(state.fitted) == 2);
+	check("a module comes out", Implant::Swap(state, 1, 0, 2) && Implant::Used(state.fitted) == 1);
+	check("no module is in the base set", (Implant::BASE & Implant::MODULES) == 0);
 	check("long names are cut", Loot::Fit("abcdef", 5) == "abc.." && Loot::Fit("abc", 5) == "abc" && Loot::Fit("abc", 1) == "..");
 	return failures;
 }

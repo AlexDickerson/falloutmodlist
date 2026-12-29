@@ -121,6 +121,15 @@ namespace Rule
 		return own > 0.0f || a_kind == Kind::Physical ? own : (*this)[Kind::Energy];
 	}
 
+	Ratings WithoutArmor(const Ratings& a_totals, const Ratings& a_bases)
+	{
+		Ratings result;
+		for (std::size_t i = 0; i < KIND_COUNT; ++i) {
+			result.values[i] = std::max(0.0f, std::min(a_totals.values[i], a_bases.values[i]));
+		}
+		return result;
+	}
+
 	float Piece::On(Part a_part, Kind a_kind) const
 	{
 		if (byPart && a_kind == Kind::Physical) {
@@ -196,23 +205,16 @@ namespace Rule
 		return a_damage * a_hitsPerSecond / static_cast<float>(std::max(a_pellets, 1u));
 	}
 
-	float BonusOf(std::span<const TypedDamage> a_types, float a_typed)
+	void TypedDamage::Add(std::optional<Kind> a_kind, float a_beforeArmor, float a_added)
 	{
-		float plain = 0.0f;
-		for (const auto& type : a_types) {
-			plain += type.raw * type.gameShare;
+		if (a_kind) {
+			beforeArmor[static_cast<std::size_t>(*a_kind)] += a_beforeArmor;
 		}
-		return plain > 0.0f && a_typed > 0.0f ? a_typed / plain : 1.0f;
+		added += a_added;
 	}
 
-	float TypedCorrection(std::span<const TypedDamage> a_types)
+	float TypedDamage::BeforeArmor(Kind a_kind, float a_typed) const
 	{
-		float game = 0.0f;
-		float rule = 0.0f;
-		for (const auto& type : a_types) {
-			game += type.raw * type.gameShare;
-			rule += type.raw * type.ruleShare;
-		}
-		return game > 0.0f ? rule / game : 1.0f;
+		return added > 0.0f && a_typed > 0.0f ? beforeArmor[static_cast<std::size_t>(a_kind)] * a_typed / added : 0.0f;
 	}
 }

@@ -5,6 +5,41 @@
   "content": [
     {
       "type": "section",
+      "text": "Implant"
+    },
+    {
+      "type": "switcher",
+      "text": "HUD needs modules",
+      "help": "On: only the basic HUD and fitted modules show. Off: everything always shows.",
+      "id": "bByGear:Gear",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Swap modules anywhere",
+      "help": "Off: modules are swapped only at a settlement. On: anywhere outside a fight.",
+      "id": "bSwapAnywhere:Implant",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Companions"
+    },
+    {
+      "type": "switcher",
+      "text": "Companion status",
+      "help": "Followers above your own health, in a fight and while they are hurt.",
+      "id": "bShow:Companion",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "section",
       "text": "Crosshair"
     },
     {

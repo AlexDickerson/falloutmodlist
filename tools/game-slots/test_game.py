@@ -82,7 +82,7 @@ class FakePC:
 
 @pytest.fixture
 def pc(tmp_path):
-    for profile in ("AI Tests", "Simple Ammo Switch"):
+    for profile in ("AI Tests", "New Features"):
         folder = tmp_path / "mo2" / "profiles" / profile
         folder.mkdir(parents=True)
         for name in game.LISTS:
@@ -90,7 +90,7 @@ def pc(tmp_path):
     plugins = tmp_path / "mo2" / "mods" / "Mine" / "F4SE" / "Plugins"
     plugins.mkdir(parents=True)
     (plugins / "Mine.dll").write_bytes(b"1")
-    (tmp_path / "mo2" / "ModOrganizer.ini").write_bytes(b"[General]\r\nselected_profile=@ByteArray(Simple Ammo Switch)\r\nx=1\r\n")
+    (tmp_path / "mo2" / "ModOrganizer.ini").write_bytes(b"[General]\r\nselected_profile=@ByteArray(New Features)\r\nx=1\r\n")
     fake = FakePC(tmp_path)
     fake.copies, fake.specs = [], []
     return fake
@@ -312,6 +312,53 @@ def test_the_queue_keeps_its_order_in_the_gap(gap):
         gap.slots.claim("B", "x", within=5)
 
 
+def lingers(world, pc):
+    """Windows still lists a game for a while after it was told to end. Returns those in that state."""
+    pc.hangs, lingering = 1, []
+    pc.plays = lambda copy: "suite\tready\t12:00\n"
+    pc.end = lambda process: lingering.append(process.pid) if process.name == "fallout4" else pc.all.pop(process.pid, None)
+    return lingering
+
+
+def test_a_hung_game_is_gone_before_anyone_else_may_look(world, pc):
+    name, _ = world.slots.claim("A", "x")
+    lingering, waited, plain = lingers(world, pc), [], world.slots.sleep
+
+    def sleep(seconds):
+        if lingering and pc.all.keys() & set(lingering):
+            assert game.held.here       # so that not even an older version of this tool gets a look
+            waited.append(seconds)
+            if len(waited) == 4:
+                del pc.all[lingering[0]]
+        plain(seconds)
+
+    world.slots.sleep = sleep
+    assert world.slots.start(name, "DebugRange") == []
+    assert len(waited) == 4
+
+
+def test_a_hung_game_that_will_not_go_stops_nobody(world, pc):
+    name, _ = world.slots.claim("A", "x")
+    lingering, plain, seen = lingers(world, pc), world.slots.sleep, []
+
+    def sleep(seconds):
+        if seconds == 5 and lingering and not seen:
+            p = pc.all[lingering[0]]
+            pc.all[p.pid] = Process(p.pid, p.parent, p.name, 0)        # Windows no longer says when it started
+            seen.append(world.slots.status()["open_by_someone_else"])
+            del pc.all[p.pid]
+        plain(seconds)
+
+    world.slots.sleep = sleep
+    assert world.slots.start(name, "DebugRange") == []
+    assert seen == [[]]
+
+
+def test_the_entry_that_shuts_out_old_versions_is_ignored(world):
+    world.slots.c |= {"slots": 0}
+    assert world.slots.claim("A", "x", 4)[1]["slots"] == [1, 2, 3, 4]
+
+
 def test_a_waiting_claim_can_be_withdrawn(world):
     world.slots.claim("A", "x")
 
@@ -383,9 +430,9 @@ def test_run(world, pc):
         assert not (world.slots.copy(i) / "plan.txt").exists()
     assert "Mine/F4SE/Plugins/Mine.dll" in json.loads((world.tmp / "out/installed.json").read_text())["files"]
     ini = world.slots.ini()
-    ini.write_bytes(ini.read_bytes().replace(b"Simple Ammo Switch", b"AI Tests"))       # as Mod Organizer does
+    ini.write_bytes(ini.read_bytes().replace(b"New Features", b"AI Tests"))       # as Mod Organizer does
     world.slots.release(claim)
-    assert ini.read_bytes() == b"[General]\r\nselected_profile=@ByteArray(Simple Ammo Switch)\r\nx=1\r\n"
+    assert ini.read_bytes() == b"[General]\r\nselected_profile=@ByteArray(New Features)\r\nx=1\r\n"
     assert not pc.processes({"modorganizer", "fallout4"})
 
 
@@ -506,7 +553,7 @@ def test_console(world, pc):
 
 
 def test_install_that_forgot_the_test_profile(world):
-    played = world.tmp / "mo2/profiles/Simple Ammo Switch/plugins.txt"
+    played = world.tmp / "mo2/profiles/New Features/plugins.txt"
     test = world.tmp / "mo2/profiles/AI Tests/plugins.txt"
 
     def install(*files, **more):

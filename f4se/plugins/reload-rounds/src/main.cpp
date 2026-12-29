@@ -40,6 +40,7 @@ namespace
 		Pose::Carry                    carry;
 		const RE::hkaSkeleton*         skeleton{ nullptr };
 		std::vector<bool>              isRound;
+		std::size_t                    gun{ 0 };  // the Weapon bone
 	} current;
 
 	std::string_view Text(const RE::hkStringPtr& a_text)
@@ -161,11 +162,17 @@ namespace
 			if (current.skeleton != skeleton) {
 				current.skeleton = skeleton;
 				current.isRound.assign(skeleton->m_bones.size(), false);
+				current.gun = std::numeric_limits<std::size_t>::max();
 				for (std::int32_t i = 0; i < skeleton->m_bones.size(); ++i) {
-					current.isRound[i] = Plan::IsRound(Text(skeleton->m_bones[i].m_name));
+					const auto name = Text(skeleton->m_bones[i].m_name);
+					current.isRound[i] = Plan::IsRound(name);
+					if (name == "Weapon") {
+						current.gun = static_cast<std::size_t>(i);
+					}
 				}
 			}
-			current.carry.Apply(pose, current.isRound, current.run.Jumps(), current.run.Weight());
+			const std::span parents{ skeleton->m_parentIndices.data(), static_cast<std::size_t>(skeleton->m_parentIndices.size()) };
+			current.carry.Apply(pose, current.isRound, parents, current.gun, current.run.Jumps(), current.run.Weight());
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;

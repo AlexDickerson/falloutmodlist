@@ -1,8 +1,10 @@
-// Two faults in gun mods' reload animations, put right in the clip's list of triggers:
+// Faults in gun mods' reload animations, put right in the clip's list of triggers:
 // - A reload fills the gun when its animation reaches the event reloadComplete. Some put it at the very end, where the game
 //   often leaves the animation before getting there, and the gun stays as it was.
 // - HaBCR's shell by shell reload ends at the event reloadEnd. Some put it just after initiateStart, from which on the
 //   player can fire, and a shot in between leaves HaBCR thinking the reload goes on. The two change places.
+// - One gun's shell by shell reload counts its last shell late, during the pump, so a shot before then leaves it out.
+//   That reloadComplete moves to right after the one before (see ReloadTime::LastShell).
 //
 // 1.10.163: hkbClipGenerator::update (0x18AAE20, vfunc 0x8) advances the clip and fires the triggers passed since last time
 // (0x18AD040). There a trigger's time counts from the clip's start, or from its end with m_relativeToEndOfClip, and its
@@ -19,6 +21,7 @@ namespace
 {
 	bool lateComplete{ false };  // which of the two are on
 	bool earlyEnd{ false };
+	bool lastShell{ false };
 	bool listEvents{ false };  // [Debug] bReloadLog
 
 	// hkbClipTriggerArray, which CommonLibF4 only declares.
@@ -105,6 +108,9 @@ namespace
 			if (a_clip.m_mode != 0) {  // the fixes are for single play only
 				return;
 			}
+			if (lastShell) {
+				MoveLastShell(a_clip, graph, *triggers, length);
+			}
 			if (earlyEnd) {
 				SwapEnd(a_clip, graph, *triggers, length);
 			}
@@ -121,48 +127,75 @@ namespace
 			}
 		}
 
+		static void MoveLastShell(const RE::hkbClipGenerator& a_clip, const RE::hkbBehaviorGraph* a_graph, Triggers& a_triggers, float a_length)
+		{
+			// The length first: this runs for every clip on every update.
+			if (std::abs(a_length - ReloadTime::LAST_SHELL_LENGTH) >= 0.002f) {
+				return;
+			}
+			std::array<float, ReloadTime::LAST_SHELL_COUNTS.size()> counts{};
+			RE::hkbClipTrigger*                                     last = nullptr;
+			std::size_t                                             found = 0;
+			for (auto& trigger : a_triggers.list) {
+				if (trigger.m_acyclic || !ReloadTime::Is(EventName(a_graph, trigger.m_event.m_id), "reloadcomplete")) {
+					continue;
+				}
+				if (found == counts.size()) {
+					return;  // more than this clip has
+				}
+				counts[found++] = ReloadTime::At(trigger.m_localTime, trigger.m_relativeToEndOfClip, a_length);
+				last = &trigger;
+			}
+			const auto to = ReloadTime::LastShell(std::span{ counts.data(), found }, a_length);
+			if (!to) {
+				return;
+			}
+			last->m_localTime = last->m_relativeToEndOfClip ? *to - a_length : *to;
+			const auto name = a_clip.m_animationName.data();
+			REX::INFO("{}: the last shell now counts at {} s", name ? name : "?", *to);
+		}
+
 		static void SwapEnd(const RE::hkbClipGenerator& a_clip, const RE::hkbBehaviorGraph* a_graph, Triggers& a_triggers, float a_length)
 		{
 			if (a_length <= 0.0f) {
 				return;
 			}
-			RE::hkbClipTrigger* start{ nullptr };
-			RE::hkbClipTrigger* end{ nullptr };
-			for (auto& trigger : a_triggers.list) {
-				if (trigger.m_acyclic) {
+			const auto named = [a_graph](const RE::hkbClipTrigger& a_trigger, std::string_view a_name) {
+				return !a_trigger.m_acyclic && ReloadTime::Is(EventName(a_graph, a_trigger.m_event.m_id), a_name);
+			};
+			const auto index = [&](const RE::hkbClipTrigger& a_trigger) {
+				return static_cast<std::size_t>(&a_trigger - a_triggers.list.begin());
+			};
+			const auto late = [&](const RE::hkbClipTrigger& a_start, const RE::hkbClipTrigger& a_end) {
+				return ReloadTime::Swap(ReloadTime::At(a_start.m_localTime, a_start.m_relativeToEndOfClip, a_length), index(a_start),
+					ReloadTime::At(a_end.m_localTime, a_end.m_relativeToEndOfClip, a_length), index(a_end));
+			};
+			// A clip can hold a second reloadEnd at its own end, so each one is looked at, not just the last.
+			for (auto& start : a_triggers.list) {
+				if (!named(start, "initiatestart")) {
 					continue;
 				}
-				const auto name = EventName(a_graph, trigger.m_event.m_id);
-				if (ReloadTime::Is(name, "initiatestart")) {
-					start = &trigger;
-				} else if (ReloadTime::Is(name, "reloadend")) {
-					end = &trigger;
+				for (auto& end : a_triggers.list) {
+					if (!late(start, end) || !named(end, "reloadend")) {
+						continue;
+					}
+					// Animation threads can share a list, and two swaps would undo each other.
+					static std::mutex      lock;
+					const std::scoped_lock guard{ lock };
+					if (named(start, "initiatestart") && named(end, "reloadend")) {
+						std::swap(start.m_event, end.m_event);
+						const auto clip = a_clip.m_animationName.data();
+						REX::INFO("{}: reloadEnd now comes before initiateStart", clip ? clip : "?");
+					}
+					return;
 				}
-			}
-			const auto swap = [&] {
-				return ReloadTime::Swap(ReloadTime::At(start->m_localTime, start->m_relativeToEndOfClip, a_length),
-					static_cast<std::size_t>(start - a_triggers.list.begin()),
-					ReloadTime::At(end->m_localTime, end->m_relativeToEndOfClip, a_length),
-					static_cast<std::size_t>(end - a_triggers.list.begin()));
-			};
-			if (!start || !end || !swap()) {
-				return;
-			}
-			// Animation threads can share a list, and two swaps would undo each other.
-			static std::mutex          lock;
-			const std::scoped_lock     guard{ lock };
-			const auto                 name = EventName(a_graph, start->m_event.m_id);
-			if (ReloadTime::Is(name, "initiatestart") && swap()) {
-				std::swap(start->m_event, end->m_event);
-				const auto clip = a_clip.m_animationName.data();
-				REX::INFO("{}: reloadEnd now comes before initiateStart", clip ? clip : "?");
 			}
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
-	// Both fixes share the one hook.
+	// The fixes share the one hook.
 	bool Install()
 	{
 		static bool installed = false;
@@ -186,6 +219,12 @@ namespace Fixes
 	bool EarlyReloadEnd()
 	{
 		earlyEnd = true;
+		return Install();
+	}
+
+	bool LastShellCount()
+	{
+		lastShell = true;
 		return Install();
 	}
 }

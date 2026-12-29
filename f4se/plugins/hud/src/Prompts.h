@@ -16,7 +16,7 @@ namespace Draw
 	{
 	public:
 		// False if it can't be shown, so that it isn't tried again on this HUD.
-		bool Update(RE::HUDMenu& a_menu)
+		bool Update(RE::HUDMenu& a_menu, bool a_names, bool a_loot)
 		{
 			Value prompt;
 			Value list;
@@ -25,8 +25,8 @@ namespace Draw
 				REX::ERROR("the HUD has no activation prompt and quick loot as expected, so they keep their look");
 				return false;
 			}
-			return Show(a_menu, prompt, RE::VTABLE::HUDRollover[0], promptPart, [&] { return ReadPrompt(prompt); }) &&
-			       Show(a_menu, list, RE::VTABLE::HUDQuickContainer[0], listPart, [&] { return ReadList(list); });
+			return Show(a_menu, prompt, RE::VTABLE::HUDRollover[0], promptPart, a_names, [&] { return ReadPrompt(prompt); }) &&
+			       Show(a_menu, list, RE::VTABLE::HUDQuickContainer[0], listPart, a_loot, [&] { return ReadList(list); });
 		}
 
 	private:
@@ -211,7 +211,7 @@ namespace Draw
 		}
 
 		template <class Read>
-		bool Show(RE::HUDMenu& a_menu, Value& a_widget, REL::ID a_vtable, Part& a_part, Read a_read)
+		bool Show(RE::HUDMenu& a_menu, Value& a_widget, REL::ID a_vtable, Part& a_part, bool a_on, Read a_read)
 		{
 			Value parent;
 			if (!Child(a_widget, "parent", parent)) {
@@ -239,7 +239,7 @@ namespace Draw
 
 			const auto* const part = Find(a_menu, a_vtable);
 			const bool        room = !part || part->hudModes.canBeVisible;
-			const double      alpha = room && Shown(a_widget) ? Number(a_widget, "alpha", 1.0) : 0.0;
+			const double      alpha = a_on && room && Shown(a_widget) ? Number(a_widget, "alpha", 1.0) : 0.0;
 			std::array<Value, 2> sprites;
 			for (std::size_t i = 0; i < sprites.size(); ++i) {
 				if (!Child(a_widget, a_part.names[i], sprites[i])) {

@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 // The damage rule, without any game types.
@@ -52,6 +53,10 @@ namespace Rule
 		// Fire, cold and electric damage meet the energy rating where there is no rating of their own.
 		float Against(Kind a_kind) const;
 	};
+
+	// What to use for a target whose armor could not be read. Its totals include the armor, and nobody knows on which
+	// part. a_bases are its values without anything worn, so nothing is counted on a part that may be bare.
+	Ratings WithoutArmor(const Ratings& a_totals, const Ratings& a_bases);
 
 	// One worn piece of armor. The slots it fills are bits, as above.
 	struct Piece
@@ -110,18 +115,22 @@ namespace Rule
 	// result is what meets the threshold together: one pellet, or a second of the spray.
 	float Together(float a_damage, float a_hitsPerSecond, std::uint32_t a_pellets);
 
-	// One damage type of a hit: its damage before armor, and the share the game and the rule let through.
-	struct TypedDamage
+	// What a hit's damage types add to it. The game reduces typed damage before it knows the body part, and keeps only the
+	// sum. Each type can have its own bonuses, so they can't be found from the sum: every type is noted as the game adds it.
+	class TypedDamage
 	{
-		float raw;
-		float gameShare;
-		float ruleShare;
+	public:
+		// a_beforeArmor is one type's damage with its own bonuses. a_added is what the game put in the hit's typed sum: the
+		// same while the rule is on, less while it isn't. No kind for poison and the like, which the rule leaves alone.
+		// Physical damage doesn't belong here: it goes with the hit's main damage.
+		void Add(std::optional<Kind> a_kind, float a_beforeArmor, float a_added);
+
+		// One kind's damage before armor. a_typed is the typed sum when the hit meets the armor, with the bonuses that
+		// count for all of it, such as difficulty and sneak attacks.
+		float BeforeArmor(Kind a_kind, float a_typed) const;
+
+	private:
+		std::array<float, KIND_COUNT> beforeArmor{};
+		float                         added{ 0.0f };
 	};
-
-	// Perks, difficulty and other bonuses in a hit's typed damage. a_typed is what the game made of it, after armor.
-	float BonusOf(std::span<const TypedDamage> a_types, float a_typed);
-
-	// The game reduces typed damage before it knows the body part, and keeps only the sum. This is what to
-	// multiply that sum by to get the rule's result.
-	float TypedCorrection(std::span<const TypedDamage> a_types);
 }

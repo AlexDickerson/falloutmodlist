@@ -7,7 +7,7 @@ import struct
 import zlib
 
 MO2 = os.environ.get("FO4_MO2", r"E:\Games\Mods\Fallout 4\Fallout Iron Man")
-PROFILE = os.environ.get("FO4_PROFILE", "Simple Ammo Switch")
+PROFILE = os.environ.get("FO4_PROFILE", "New Features")
 DATA = os.environ.get("FO4_DATA", r"E:\Games\GOG Galaxy\Games\Fallout 4 GOTY\Data")
 OWN_MOD = "Iron Man - Handguards"          # never read back our own output
 OWN_PLUGIN = "IronManHandguards.esp"

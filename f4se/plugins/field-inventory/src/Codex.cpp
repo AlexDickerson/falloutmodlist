@@ -502,12 +502,13 @@ namespace Codex
 			out += Items::DescribeRecord(*object);
 			if (const auto weapon = form->As<RE::TESObjectWEAP>()) {
 				const auto now = Numbers(*weapon);
+				const auto own = weapon->weaponData.rangedData ? weapon->weaponData.rangedData->overrideProjectile : nullptr;
 				out += std::format(",\"damage\":{:.1f},\"speed\":{:.3f},\"weight\":{:.2f},\"magazine\":{},\"pellets\":{},{}",
-					now.damage, now.speed, now.weight, now.magazine, now.pellets, ModelText(GunModel(*weapon)));
+					now.damage + Items::BlastOf(own), now.speed, now.weight, now.magazine, now.pellets, ModelText(GunModel(*weapon)));
 			} else if (const auto armor = form->As<RE::TESObjectARMO>()) {
 				out += std::format(",\"armor\":{},\"weight\":{:.2f}", armor->armorData.rating, armor->armorData.weight);
 			} else if (const auto ammo = form->As<RE::TESAmmo>()) {
-				out += std::format(",\"damage\":{:.1f},\"pierce\":{:.1f},{}", ammo->data.damage, Pierce(*ammo), ModelText(ItemModel(*ammo)));
+				out += std::format(",\"damage\":{:.1f},\"pierce\":{:.1f},{}", ammo->data.damage + Items::BlastOf(ammo->data.projectile), Pierce(*ammo), ModelText(ItemModel(*ammo)));
 			}
 			out += '}';
 		}

@@ -11,7 +11,7 @@ namespace Draw
 	{
 	public:
 		// The numbers are the player's current points. False if it can't be shown, so that it isn't tried again on this HUD.
-		bool Update(RE::HUDMenu& a_menu, float a_seconds, float a_healthShare)
+		bool Update(RE::HUDMenu& a_menu, float a_seconds, float a_healthShare, bool a_on)
 		{
 			auto* const health = Find(a_menu, RE::VTABLE::HUDPlayerHealthMeter[0]);
 			auto* const points = Find(a_menu, RE::VTABLE::HUDActionPointMeter[0]);
@@ -47,7 +47,7 @@ namespace Draw
 
 			// Whether the game has room for a bar right now, in this menu or in power armor. The clips' own alpha and
 			// visibility don't tell, because the game and FallUI also hide them while the bar is full.
-			const auto                  opacity = [](const RE::HUDComponentBase& a_part, double a_fade) { return a_part.hudModes.canBeVisible ? a_fade : 0.0; };
+			const auto                  opacity = [a_on](const RE::HUDComponentBase& a_part, double a_fade) { return a_on && a_part.hudModes.canBeVisible ? a_fade : 0.0; };
 			// Action points are what VATS is about, so they show there even when full.
 			const auto* const           ui = RE::UI::GetSingleton();
 			const bool                  inVats = ui && ui->GetMenuOpen("VATSMenu");

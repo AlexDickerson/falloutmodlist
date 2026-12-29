@@ -25,6 +25,7 @@ MASTERS = "Fallout4.esm DLCRobot.esm DLCworkshop01.esm DLCCoast.esm DLCNukaWorld
 OURS = ["AttachmentBalance.esp", "IronManWeaponNames.esp", "IronManAttachments.esp", "IronManSights.esp", "IronManSharedParts.esp",
         "IronManSharedFurniture.esp", "IronManSharedPistols.esp", "IronManSharedAK.esp"]
 LATER = ["IronManNoLegendaries.esp"]     # loads after ours and copies names from it, so it is never a source
+COPIES = ["IronManGunColors.esp"]        # loads after ours with the new names already in it: read as a source, those renames go missing
 HERE = Path(__file__).resolve().parent
 
 
@@ -80,7 +81,7 @@ def main():
     for name in (ME, GUNS, TESTGUNS):             # never copy from our own last builds
         plugins.pop(name.lower(), None)
     gone = {n.lower() for n in json.loads(a.without.read_text(encoding="utf-8"))["whole"]} if a.without else set()
-    gone |= {n.lower() for n in a.drop}
+    gone |= {n.lower() for n in a.drop + COPIES}
     for name in gone:
         plugins.pop(name, None)
     ours = (ME.lower(), GUNS.lower(), TESTGUNS.lower())

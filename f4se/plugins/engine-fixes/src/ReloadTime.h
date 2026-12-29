@@ -1,8 +1,10 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <optional>
+#include <span>
 #include <string_view>
 
 // Which events of a reload clip come too late, and what is done instead. No game types, so it is tested without the game.
@@ -33,6 +35,24 @@ namespace ReloadTime
 	{
 		const auto gap = a_reloadEnd - a_initiateStart;
 		return gap <= SWAP_GAP && (gap > 0.0f || (gap == 0.0f && a_startIndex < a_endIndex));
+	}
+
+	// The first person reload of the Remington 870 (Nexus 71711, "Alt 5 rounds reload") counts five shells as they go in
+	// and the sixth only during the pump, so a shot in between leaves five. The clip has no name of its own in the game
+	// (animationName is the graph's generic path), so it is known by its length and the times of its reloadComplete events.
+	inline constexpr float                LAST_SHELL_LENGTH{ 5.3333f };
+	inline constexpr std::array<float, 6> LAST_SHELL_COUNTS{ 0.6802f, 1.4281f, 2.1762f, 2.9242f, 3.6721f, 5.0f };
+	inline constexpr float                LAST_SHELL_TO{ 3.75f };  // just after the fifth, so the list stays in order
+
+	// a_counts are the times of a clip's reloadComplete events, counted from the start, in the order of its list. Returns
+	// the new time of the last one if this is that clip and it hasn't been moved yet.
+	inline std::optional<float> LastShell(std::span<const float> a_counts, float a_length)
+	{
+		const auto near = [](float a_value, float a_want) { return std::abs(a_value - a_want) < 0.002f; };
+		if (!near(a_length, LAST_SHELL_LENGTH) || !std::ranges::equal(a_counts, LAST_SHELL_COUNTS, near)) {
+			return std::nullopt;
+		}
+		return LAST_SHELL_TO;
 	}
 
 	// a_time is a trigger's time as the clip holds it, counted from the end if a_fromEnd. a_length is what the clip plays.
