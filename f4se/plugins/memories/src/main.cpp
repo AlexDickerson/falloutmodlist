@@ -140,20 +140,8 @@ namespace
 	// The game writes a save and F4SE its half a moment apart, so both have to be there and no longer grow.
 	bool Complete(const std::string& a_name)
 	{
-		static std::string    name;
-		static std::uintmax_t size{ 0 };
-
-		std::error_code error;
-		const auto      save = Half(saveFolder, a_name, ".fos");
-		const auto      now = fs::file_size(save, error);
-		if (error || now == 0 || !fs::exists(Half(saveFolder, a_name, ".f4se"), error)) {
-			name.clear();
-			return false;
-		}
-		const bool same = name == a_name && size == now;
-		name = a_name;
-		size = now;
-		return same && PluginsOf(save).has_value();
+		static SaveFile::Poll poll;
+		return poll.Complete(Half(saveFolder, a_name, ".fos"), Half(saveFolder, a_name, ".f4se"));
 	}
 
 	void Remove(const std::string& a_name)
@@ -438,7 +426,9 @@ namespace
 			std::string awaited;
 			{
 				const std::scoped_lock guard{ lock };
-				awaited = machine.Awaited();
+				if (machine.Posted()) {
+					awaited = machine.Awaited();
+				}
 			}
 			const bool written = !awaited.empty() && Complete(awaited);  // reads files, so not with the lock
 			bool       waiting = false;
@@ -550,11 +540,13 @@ namespace
 	constexpr std::uint32_t FINISHED{ 'DONE' };
 	constexpr std::uint32_t VERSION{ 1 };
 
-	void WriteText(const F4SE::SerializationInterface* a_save, std::uint32_t a_type, const std::string& a_text)
+	bool WriteText(const F4SE::SerializationInterface* a_save, std::uint32_t a_type, const std::string& a_text)
 	{
 		if (!a_save->OpenRecord(a_type, VERSION) || !a_save->WriteRecordData(a_text.data(), static_cast<std::uint32_t>(a_text.size()))) {
 			REX::ERROR("could not save {}", a_text);
+			return false;
 		}
+		return true;
 	}
 
 	void OnSave(const F4SE::SerializationInterface* a_save)
@@ -562,7 +554,7 @@ namespace
 		const std::scoped_lock guard{ lock };
 		// Only the save made on the way in leads to a reward, so no other one gets the ticket.
 		if (machine.Where() == Journey::Phase::Saving && saving == machine.ReturnName()) {
-			WriteText(a_save, TICKET, machine.Ticket());
+			machine.TicketWritten(WriteText(a_save, TICKET, machine.Ticket()));
 		}
 		for (const auto& name : finished) {
 			WriteText(a_save, FINISHED, name);
@@ -634,9 +626,11 @@ namespace
 		switch (a_message->type) {
 		case F4SE::MessagingInterface::kPreSaveGame:
 			saving = name();
+			machine.SaveBegins(saving);
 			REX::INFO("the game saves {}", saving);
 			break;
 		case F4SE::MessagingInterface::kPostSaveGame:
+			machine.SaveEnds(saving);
 			if (!toCollect.empty() && machine.Where() == Journey::Phase::Home) {
 				work.push_back([ticket = std::exchange(toCollect, {})] {
 					if (auto note = Notes::Read(Notes::File(stateFolder, ticket))) {

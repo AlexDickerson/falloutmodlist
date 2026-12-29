@@ -76,6 +76,7 @@ namespace Journey
 			}
 			ticket = std::move(a_ticket);
 			registered = retried = false;
+			save = Save::Waiting;
 			Go(Phase::Saving, a_now + SAVE_TIME);
 			return { { Do::NoteLeft }, { Do::Save, ReturnName() } };
 		}
@@ -95,18 +96,44 @@ namespace Journey
 			return steps;
 		}
 
-		// a_written: the save named by Awaited() is complete.
+		[[nodiscard]] bool Posted() const { return save == Save::Posted; }
+
+		void SaveBegins(std::string_view a_name)
+		{
+			if (!a_name.empty() && a_name == Awaited() && save != Save::Failed) {
+				save = phase == Phase::Saving ? Save::NeedsTicket : Save::Writing;
+			}
+		}
+
+		void TicketWritten(bool a_ok)
+		{
+			if (save == Save::NeedsTicket) {
+				save = a_ok ? Save::Writing : Save::Failed;
+			}
+		}
+
+		void SaveEnds(std::string_view a_name)
+		{
+			if (save == Save::Writing && !a_name.empty() && a_name == Awaited()) {
+				save = Save::Posted;
+			}
+		}
+
+		// a_written: both files of the save named by Awaited() have settled.
 		Steps Tick(bool a_written, double a_now)
 		{
 			switch (phase) {
 			case Phase::Saving:
-				if (a_written) {
+				if (save == Save::Failed) {
+					return GiveUp("The game could not be saved, so the memory was not started.");
+				}
+				if (a_written && save == Save::Posted) {
 					Go(Phase::Leaving, a_now + START_TIME);
 					return { { Do::TidyUp }, { Do::PlaceScene }, { Do::Load, std::string(SCENE) } };
 				}
 				return Late(a_now) ? GiveUp("The game could not be saved, so the memory was not started.") : Steps{};
 			case Phase::Registering:
-				if (a_written) {
+				if (a_written && save == Save::Posted) {
 					Go(Phase::Leaving, a_now + START_TIME);
 					return { { Do::PlaceScene }, { Do::Load, std::string(SCENE) } };
 				}
@@ -117,6 +144,7 @@ namespace Journey
 				}
 				if (!loading && !registered) {
 					registered = true;
+					save = Save::Waiting;
 					Go(Phase::Registering, a_now + SAVE_TIME);
 					return { { Do::RemoveScene }, { Do::Save, std::string(SCENE) } };
 				}
@@ -212,6 +240,8 @@ namespace Journey
 			return GiveUp(("Load the save " + ReturnName() + " to get back to your game.").c_str());
 		}
 
+		enum class Save { Waiting, NeedsTicket, Writing, Posted, Failed };
+		Save        save{ Save::Waiting };
 		Phase       phase{ Phase::Home };
 		std::string ticket;
 		double      deadline{ 0 };

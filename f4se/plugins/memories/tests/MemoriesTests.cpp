@@ -30,10 +30,52 @@ namespace
 		return false;
 	}
 
+	void Saved(Machine& a_machine)
+	{
+		const auto name = a_machine.Awaited();
+		a_machine.SaveBegins(name);
+		if (name != SCENE) {
+			a_machine.TicketWritten(true);
+		}
+		a_machine.SaveEnds(name);
+	}
+
+	void ReturnSave()
+	{
+		Machine m;
+		m.Enter("1", 0);
+		Check(m.Tick(true, 1).empty(), "stable files alone cannot start a memory");
+		m.SaveBegins("Other");
+		m.SaveEnds("Other");
+		Check(m.Tick(true, 2).empty(), "another save does not count");
+		m.SaveBegins(m.ReturnName());
+		m.TicketWritten(true);
+		Check(m.Tick(true, 3).empty(), "waits for post-save after writing the ticket");
+		m.SaveEnds(m.ReturnName());
+		Check(m.Tick(false, 4).empty(), "post-save alone is not enough");
+		Check(Has(m.Tick(true, 5), Do::PlaceScene), "matching ticket, post-save and files permit travel");
+
+		m = {};
+		m.Enter("2", 0);
+		m.SaveBegins(m.ReturnName());
+		m.TicketWritten(false);
+		m.SaveEnds(m.ReturnName());
+		auto steps = m.Tick(true, 1);
+		Check(m.Where() == Phase::Home && Has(steps, Do::Tell) && !Has(steps, Do::TidyUp) && !Has(steps, Do::Load),
+			"a failed ticket write cancels the journey");
+
+		m = {};
+		m.Enter("3", 0);
+		m.SaveBegins(m.ReturnName());
+		m.SaveEnds(m.ReturnName());
+		Check(!Has(m.Tick(true, Machine::SAVE_TIME), Do::Load) && m.Where() == Phase::Home, "missing serialization prevents travel");
+	}
+
 	Machine InMemory()
 	{
 		Machine m;
 		m.Enter("1", 0);
+		Saved(m);
 		m.Tick(true, 1);
 		m.LoadBegins(SCENE, 2);
 		m.LoadEnds(true, 10);
@@ -47,6 +89,7 @@ namespace
 		Check(steps == Steps{ { Do::NoteLeft }, { Do::Save, "MemoryReturn1" } }, "notes the journey before it saves");
 		Check(m.Enter("2", 0).empty() && m.Ticket() == "1", "a second memory has to wait");
 		Check(m.Tick(false, 1).empty(), "waits for the save");
+		Saved(m);
 		steps = m.Tick(true, 2);
 		Check(Has(steps, Do::PlaceScene) && Has(steps, Do::Load, SCENE), "loads the memory once the save is complete");
 		m.LoadBegins(SCENE, 3);
@@ -70,9 +113,12 @@ namespace
 
 		m = {};
 		m.Enter("1", 0);
+		Saved(m);
 		m.Tick(true, 1);
 		steps = m.Tick(false, 1 + Machine::START_TIME);
 		Check(Has(steps, Do::Save, SCENE) && m.Awaited() == SCENE, "a save the game doesn't know gets registered");
+		Check(m.Tick(true, 12).empty(), "registration also waits for its own post-save");
+		Saved(m);
 		steps = m.Tick(true, 15);
 		Check(Has(steps, Do::PlaceScene) && Has(steps, Do::Load, SCENE), "and loaded then");
 		steps = m.Tick(false, 15 + Machine::START_TIME);
@@ -80,6 +126,7 @@ namespace
 
 		m = {};
 		m.Enter("1", 0);
+		Saved(m);
 		m.Tick(true, 1);
 		m.LoadBegins(SCENE, 2);
 		steps = m.LoadEnds(false, 5);
@@ -168,6 +215,23 @@ namespace
 		Check(!read(Save(68).substr(0, 80)), "a save that was cut off");
 		Check(!read("something else entirely"), "no save at all");
 
+		const auto folder = std::filesystem::temp_directory_path() / "IronManMemoriesTests";
+		std::filesystem::create_directories(folder);
+		const auto save = folder / "Return.fos", companion = folder / "Return.f4se";
+		SaveFile::Poll poll;
+		std::ofstream(save, std::ios::binary) << Save(68) << "body";
+		Check(!poll.Complete(save, companion), "missing companion");
+		std::ofstream(companion) << "";
+		Check(!poll.Complete(save, companion) && !poll.Complete(save, companion), "empty companion on two polls");
+		std::ofstream(companion) << "a";
+		Check(!poll.Complete(save, companion), "first poll");
+		std::ofstream(companion) << "ab";
+		Check(!poll.Complete(save, companion) && poll.Complete(save, companion), "both sizes have to settle");
+		std::ofstream(save, std::ios::binary) << Save(68);
+		Check(!poll.Complete(save, companion) && !poll.Complete(save, companion), "plugin list without save data");
+		std::ofstream(save) << "bad";
+		Check(!poll.Complete(save, companion) && !poll.Complete(save, companion), "stable unreadable save");
+
 		const auto file = std::filesystem::temp_directory_path() / "IronManMemoriesTests" / "1.txt";
 		Check(Notes::Write(file, { "Castle", true, false }), "writes a note");
 		const auto note = Notes::Read(file);
@@ -240,6 +304,7 @@ namespace
 
 int main()
 {
+	ReturnSave();
 	Whole();
 	Troubles();
 	OtherWaysOut();
