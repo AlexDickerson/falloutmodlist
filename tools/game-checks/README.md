@@ -54,10 +54,11 @@ To mark a check, find out first whether it is safe:
 The full set for a round:
 
 ```
-python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name --file extra/parts_and_reloads.py --file extra/auto_reload.py --file extra/ak_magazines.py --full --copies 4
+python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name --file extra/parts_and_reloads.py --file extra/auto_reload.py --file extra/ak_magazines.py --file extra/installed.py --full --copies 4
 ```
 
 - Each copy has its own claim and starts as soon as its slot is free. Every copy takes the next check that nobody has, so it also works with fewer slots. One that is still waiting when nothing is left gives up.
+- `survival-needs` is left out of the full set, because it writes the difficulty to the profile's settings. After a change to the survival rules, run it by itself: `--file extra/installed.py --list changes.json --only survival-needs`, with `{}` in `changes.json`.
 - `util-load` and `plugins` run in every copy, and the worst result counts. Everything else runs once.
 - The results end up in one `results.json`. Each copy's logs are in `copy-1` and so on. A failure says which copy it was.
 - The longest checks go first, by the times of the last run. They are kept in `seconds.json` in the game-slots folder.
