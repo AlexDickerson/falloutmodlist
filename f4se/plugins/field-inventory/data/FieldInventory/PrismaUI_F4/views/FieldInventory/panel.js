@@ -10,7 +10,12 @@
   var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false;
 
   var screen = {
-    item: function (row) { return row === "codex" ? codex.model() : data.items[row]; }, open: function () { return open; }, color: function () { return data.color; },
+    item: function (row) {
+      if (row === "codex") return codex.model();
+      if (!/^rig:/.test(row)) return data.items[row];
+      var files = seen.rigModels && seen.rigModels[row.slice(4)];
+      return files && files.length ? { kind: "Rig", models: files } : null;
+    }, open: function () { return open; }, color: function () { return data.color; },
     list: function () { return data.list; }  // so the game can draw its rows
   };
 
@@ -181,7 +186,7 @@
     drawPages();
     if (changed) call("gameRefresh");
     if (page === "inventory") draw();
-    else { Models.hide(); drawPage(); if (page === "rig") call("gameRigState"); else if (codex.has(page)) call("gameCodex"); else call("gameTab", page); }
+    else { Models.hide(); drawPage(); if (page === "rig") { if (!seen.rigModels) call("gameRigModels"); call("gameRigState"); } else if (codex.has(page)) call("gameCodex"); else call("gameTab", page); }
   }
   function goToTab(by) {
     var at = TABS.indexOf(tabOf(page)) + by;
@@ -244,6 +249,11 @@
     picked = first ? rig.current() : at;
     drawPage();
     if (picked >= picks.length) { picked = Math.max(0, picks.length - 1); drawPage(); }
+  };
+  // The DLL's answer to gameRigModels.
+  window.showRigModels = function (json) {
+    seen.rigModels = JSON.parse(json);
+    if (open && page === "rig" && seen.rig) drawPage();
   };
   function toPouch(moved) {
     if (moved) { picked = rig.current(); drawPage(); }
@@ -309,6 +319,7 @@
     }
     if (page === "status" && got) moveBoy();
     if (page === "radio" && got) showRadio();
+    if (page === "rig" && got) Models.draw();
     if (book && got) showFigure();
   }
   // The model of the encyclopedia's entry. It waits until the choice rests, or going down the list would load every one.
@@ -713,6 +724,7 @@
 
   var rig = window.rigPage({
     start: function () { picks = []; }, pick: pick, kv: kv, esc: esc,
+    models: function () { return seen.rigModels && seen.rigModels.figure && seen.rigModels.figure.length ? seen.rigModels : null; },
     swap: function (change) { call("gameImplantDo", change); },
     send: function (change) {
       call("gameRigDo", change);

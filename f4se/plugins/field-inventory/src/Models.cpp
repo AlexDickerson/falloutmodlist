@@ -1,4 +1,5 @@
 #include "Models.h"
+#include "RigFigure.h"
 
 #include "Bake.h"
 #include "Ghost.h"
@@ -335,6 +336,32 @@ namespace Models
 			strongest.insert_or_assign(path, *most);
 		}
 		return *most * 4 < a_limit;  // well below, because the picture is a smaller copy that evens out small spots
+	}
+
+	std::string Rig()
+	{
+		static std::string made;  // the same every time
+		if (!made.empty()) {
+			return made;
+		}
+		std::string out;
+		for (const auto& [name, items] : RigFigure::Sets()) {
+			std::string files;
+			for (const auto& item : items) {
+				const auto found = RigFigure::Make(ReadGameFile(GamePath("meshes\\", item.file)), item);
+				if (!found) {
+					REX::WARN("rig: {} is missing or can't be read", item.file);
+					continue;
+				}
+				const auto stored = std::format("FieldInventory\\{:016x}.nif", Hash(*found));
+				if (Store("meshes\\" + stored, *found)) {
+					files += (files.empty() ? "" : ",") + JsonText(stored);
+				}
+			}
+			out += std::format("{}\"{}\":[{}]", out.empty() ? "{" : ",", name, files);
+		}
+		made = out + "}";
+		return made;
 	}
 
 	std::string Prepare(std::string_view a_text)

@@ -1141,6 +1141,14 @@ namespace
 		}
 	}
 
+	// The Rig tab's character, see Models::Rig.
+	void OnRigModels(const char*, void*)
+	{
+		if (open) {
+			prisma->InteropCall(view, "showRigModels", Models::Rig().c_str());
+		}
+	}
+
 	// The page asks how to show an item, see Models::Prepare.
 	void OnModels(const char* a_text, void*)
 	{
@@ -1346,6 +1354,7 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameSlot2", [](const char* a_text, void*) { OnSlot(a_text, 1); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameUnslot", [](const char* a_text, void*) { OnSlot(a_text, std::nullopt); }, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameModels", OnModels, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameRigModels", OnRigModels, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTab", OnTab, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameCodex", OnCodex, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameCodexFacts", OnCodexFacts, nullptr);

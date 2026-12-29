@@ -27,6 +27,10 @@ namespace Models
 	// where these other files would show if they were on it.
 	std::string Prepare(std::string_view a_text);
 
+	// The model files of the Rig tab's character and its pouches (RigFigure.h), made from the installed models, as JSON:
+	// {"figure":[..],"empty":[..],..}. What a mod that isn't installed would bring is left out.
+	std::string Rig();
+
 	// The page wants a faint picture of a model for an empty place: its name, "side", "front" or "top", how large, and then one
 	// or more sets of model files. The first set that is installed is drawn.
 	// Empty if the request can't be read.
