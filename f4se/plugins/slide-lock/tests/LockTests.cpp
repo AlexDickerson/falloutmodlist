@@ -37,6 +37,9 @@ int main()
 
 	const auto& g36 = guns[2];
 	check(g36.parts.size() == 2 && g36.parts[0].bone == 0 && g36.parts[1].bone == 1 && g36.parts[1].rest.y == -1.18f, "a handle that moves with the bolt");
+	const Lock::Part grease{ 0, { 0.0f, 1.5f, 0.0f }, { 0.0f, 5.29f, 0.0f } };
+	check(near(Lock::Share(grease, { 0.0f, 6.79f, 0.0f }), 1.0f), "an open bolt stays forward");
+	check(Lock::Share(grease, { 0.0f, -0.7f, 0.0f }).value_or(1.0f) < 0.0f, "and goes further back than where it rests");
 	check(near(Lock::Share(g36.parts[1], { 0.0f, -7.88f, 5.0f }), 1.0f), "the handle is back too");
 
 	check(near(Lock::Share(colt, { 0.0f, 4.82f, 3.13f }), 0.0f), "closed");

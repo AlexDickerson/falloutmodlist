@@ -198,7 +198,7 @@ namespace
 
 			static bool locked = false;
 			if (const bool now = share >= 1.0f; std::exchange(locked, now) != now) {
-				REX::INFO("gun {:08X}: slide {}", id, now ? "locked back" : "released");
+				REX::INFO("gun {:08X}: slide {}", id, now ? "locked" : "released");
 			}
 		}
 
