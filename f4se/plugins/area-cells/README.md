@@ -29,15 +29,19 @@ Objects fade out at the edge of the square as seen from its middle. In an area t
 
 ## Animation sets
 
-The game can hold 127 sets of animations at once, one for each kind of actor with each kind of gun that has its own. It numbers them, and number * 512 is stored in 16 bits, so there can't be more. With all taken, it reads outside its memory and crashes (`BSSubBehaviorGraphSingleton::LoadSubGraph`). A whole area holds more armed people than the game expects, and this list has many guns with their own animations.
+A set is what one kind of actor needs for one kind of gun with its own animations. The game can hold 127 at once. With all taken, it reads outside its memory and crashes (`BSSubBehaviorGraphSingleton::LoadSubGraph`). A whole area holds more armed people than the game expects: Cambridge alone needs about 110, and has needed more than 127.
 
-The game keeps cells in a buffer after they are detached, with their people. So on a switch the plugin unloads the old area, as the game does when it changes worlds. In the test, going straight from one area to the other ran out without that.
+The limit is there because each node of a set gets the number set * 512 + n, in 16 bits. Nothing takes that number apart again, it only has to be different from all others. So the plugin counts the nodes of a set when it has loaded, and gives it as many blocks of 128 numbers as it needs. There are 507 blocks, so with sets of up to 128 nodes there is room for 507, with 256 for 253. The set's own number no longer matters, and the plugin keeps the game's stack of them filled. A set's blocks are free again when the game deletes it.
 
-It also refuses a new set when four or fewer numbers are left, and writes that to the log. The actor then goes without those animations, which can look wrong. `AreaCellsStatus` shows how many are in use and the most there have been.
+If the blocks get scarce, a new set is refused, and the log says so. The actor then goes without those animations. `AreaCellsStatus` shows the sets loaded, the blocks left and how large the sets are.
+
+[JOURNALISM](https://www.nexusmods.com/fallout4/mods/113281) by Jaymach raises the same limit and gave the idea that sets can share the 512. The code is our own. Never use both: they change the same code.
+
+The game keeps cells in a buffer after they are detached, with their people. So on a switch the plugin unloads the old area, as the game does when it changes worlds.
 
 ## To find out
 
-- How many animation sets each area needs, and how an actor without its set looks.
+- How many animation sets and blocks each area needs.
 
 - Whether the ground just past the edge has a step or a hole. Distant buildings stay over cells that aren't loaded, but the land there is drawn by a square distance.
 - What a whole area costs in frame time.
