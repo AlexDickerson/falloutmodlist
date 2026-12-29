@@ -1,8 +1,9 @@
-"""Takes the Whalegun DU rounds out of installed copies (ALE-323): empties the 4 recipes in IronManAttachments
-and swaps the rounds for armor-piercing in the M20A1 builds of IronManGunNames and WeaponBalance."""
+"""Takes the Whalegun round parts off the bench in installed copies (ALE-323; no ammo as weapon mods): empties all 40
+round recipes in IronManAttachments, and swaps depleted uranium for armor-piercing in the M20A1 builds of
+IronManGunNames and WeaponBalance. Every other build keeps the round it comes with."""
 import struct,sys,os,zlib,hashlib
-# usage: whalegun_du.py OUTDIR IronManAttachments.esp IronManGunNames.esp WeaponBalance.esp
-RECIPES={0x6E4:'co_mod_Whalegun_AmmoSTD_DU_Extra',0x6E5:'co_mod_Whalegun_AmmoSTD_DU_Long',0x6E6:'co_mod_Whalegun_AmmoSTD_DU_Short',0x6E7:'co_mod_Whalegun_AmmoSTD_DU_Stub'}
+# usage: whalegun_rounds.py OUTDIR IronManAttachments.esp IronManGunNames.esp WeaponBalance.esp
+RECIPES={0x4C0:'co_mod_Whalegun_AmmoSTD_TP_Extra',0x4C1:'co_mod_Whalegun_AmmoSTD_TP_Long',0x4C2:'co_mod_Whalegun_AmmoSTD_TP_Short',0x4C3:'co_mod_Whalegun_AmmoSTD_TP_Stub',0x556:'co_mod_Whalegun_AmmoSTD_AP_Extra',0x557:'co_mod_Whalegun_AmmoSTD_AP_Long',0x558:'co_mod_Whalegun_AmmoSTD_AP_Short',0x559:'co_mod_Whalegun_AmmoSTD_AP_Stub',0x62F:'co_mod_Whalegun_AmmoSTD_HEHC_Extra',0x630:'co_mod_Whalegun_AmmoSTD_HEHC_Long',0x631:'co_mod_Whalegun_AmmoSTD_HEHC_Short',0x632:'co_mod_Whalegun_AmmoSTD_HEHC_Stub',0x637:'co_mod_Whalegun_AmmoSTD_HEI_Extra',0x638:'co_mod_Whalegun_AmmoSTD_HEI_Long',0x639:'co_mod_Whalegun_AmmoSTD_HEI_Short',0x63A:'co_mod_Whalegun_AmmoSTD_HEI_Stub',0x62B:'co_mod_Whalegun_AmmoPAP_HEAP_Extra',0x62C:'co_mod_Whalegun_AmmoPAP_HEAP_Long',0x62D:'co_mod_Whalegun_AmmoPAP_HEAP_Short',0x62E:'co_mod_Whalegun_AmmoPAP_HEAP_Stub',0x663:'co_mod_Whalegun_AmmoPAP_SAPHEI_Extra',0x664:'co_mod_Whalegun_AmmoPAP_SAPHEI_Long',0x665:'co_mod_Whalegun_AmmoPAP_SAPHEI_Short',0x666:'co_mod_Whalegun_AmmoPAP_SAPHEI_Stub',0x6E4:'co_mod_Whalegun_AmmoSTD_DU_Extra',0x6E5:'co_mod_Whalegun_AmmoSTD_DU_Long',0x6E6:'co_mod_Whalegun_AmmoSTD_DU_Short',0x6E7:'co_mod_Whalegun_AmmoSTD_DU_Stub',0x6F4:'co_mod_Whalegun_AmmoGay_MN_Extra',0x6F5:'co_mod_Whalegun_AmmoGay_MN_Long',0x6F6:'co_mod_Whalegun_AmmoGay_MN_Short',0x6F7:'co_mod_Whalegun_AmmoGay_MN_Stub',0x6F0:'co_mod_Whalegun_AmmoGay_NN_Extra',0x6F1:'co_mod_Whalegun_AmmoGay_NN_Long',0x6F2:'co_mod_Whalegun_AmmoGay_NN_Short',0x6F3:'co_mod_Whalegun_AmmoGay_NN_Stub',0x70C:'co_mod_Whalegun_AmmoPAP_TP_Extra',0x70D:'co_mod_Whalegun_AmmoPAP_TP_Long',0x70E:'co_mod_Whalegun_AmmoPAP_TP_Short',0x70F:'co_mod_Whalegun_AmmoPAP_TP_Stub'}
 SWAP={0x6E0:0x519,0x6E1:0x51A,0x6E2:0x51B,0x6E3:0x51C}   # DU -> armor-piercing, same barrel length
 def masters(d):
     n=struct.unpack_from('<I',d,4)[0];i=24;m=[]
@@ -35,7 +36,7 @@ def swap(data,w):
 def recipes(data,w):
     d=bytearray(data);cobj=[x for x in records(d,0,len(d)) if x[0]==b'COBJ']
     have={struct.unpack_from('<I',d,a+12)[0] for _,a,_,_ in cobj}
-    assert not have&{w<<24|i for i in RECIPES},'DU recipe already overridden'
+    assert not have&{w<<24|i for i in RECIPES},'a round recipe is already overridden'
     _,a,n,path=cobj[-1];assert len(path)==1
     head=d[a+16:a+24];new=b''
     for i,e in RECIPES.items():
@@ -48,7 +49,7 @@ def recipes(data,w):
 out,att,names,wb=sys.argv[1:5];os.makedirs(out,exist_ok=True)
 for p in (att,names,wb):
     d=open(p,'rb').read();m=masters(d);w=m.index('t6m_whalegun.esp')
-    if p==att: new=recipes(d,w);note='4 recipes emptied'
+    if p==att: new=recipes(d,w);note='%d recipes emptied'%len(RECIPES)
     else: new,done=swap(d,w);note='template rounds swapped: %s'%done
     list(records(new,0,len(new)))
     q=os.path.join(out,os.path.basename(p));assert os.path.abspath(q)!=os.path.abspath(p)
