@@ -14,6 +14,8 @@ What stays:
 
 - A loose weapon or armor part in the ingredients, such as the one a heavy suit limb takes. Its perk requirements go.
 - Power armor repair, scrap yields, and recipes that our patches switched off.
-- Conditions other than "has this perk", such as quest unlocks.
+- Separate quest and global unlocks, negative perk checks and other conditions. For a two-condition
+  `GetGlobalValue == 1 OR HasPerk == 1` on the crafting subject, the free perk satisfies the whole pair.
+  Removing just the perk would make the global mandatory. Other OR groups stay intact.
 
 `FreeCrafting.log` counts what was changed.

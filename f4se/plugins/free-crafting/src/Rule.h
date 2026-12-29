@@ -1,14 +1,49 @@
 #pragma once
 
-// Which switch a recipe falls under. No game types, so the tests can run without the game.
+// Recipe routing and perk gates. No game types, so the tests can run without the game.
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string_view>
 
 namespace Rule
 {
+	enum class Test
+	{
+		kOther,
+		kGlobalOne,
+		kSelfPerkOne,
+		kRequiredPerk
+	};
+
+	template <class Item, class Classify>
+	std::uint32_t RemovePerks(Item*& a_head, Classify a_classify)
+	{
+		std::uint32_t removed = 0;
+		for (auto** link = &a_head; *link;) {
+			auto* first = *link;
+			auto* last = first;
+			while (last->data.compareOr && last->next) {
+				last = last->next;
+			}
+
+			// A free perk makes the entire alternative true. Dropping just the perk
+			// would turn the global into a requirement. Keep every other OR intact.
+			const auto test = a_classify(*first);
+			const bool single = first == last && (test == Test::kRequiredPerk || test == Test::kSelfPerkOne);
+			const bool pair = first->next == last && test == Test::kGlobalOne && a_classify(*last) == Test::kSelfPerkOne;
+			if (!last->data.compareOr && (single || pair)) {
+				*link = last->next;  // unlink once at game start, without freeing game-owned nodes
+				++removed;          // count only the perk
+			} else {
+				link = &last->next;
+			}
+		}
+		return removed;
+	}
+
 	enum class Made
 	{
 		kWeaponMod,
