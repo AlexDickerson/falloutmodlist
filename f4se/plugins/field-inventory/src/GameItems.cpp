@@ -455,6 +455,49 @@ namespace GameItems
 			lit = false;
 		}
 
+		std::vector<std::pair<RE::NiPointer<RE::NiLight>, RE::NiPoint3>> moved;  // lights, and where they belong
+
+		void PutLightsBack()
+		{
+			for (auto& [light, at] : moved) {
+				light->local.translate = at;
+				Update(*light);
+			}
+			moved.clear();
+		}
+
+		// Each light stays as far from the point as it was, but comes round to the camera's side of it, a little above.
+		// The camera stands at the origin and looks along y.
+		void LightsInFront(RE::Interface3D::Renderer& a_renderer, const RE::NiPoint3& a_point)
+		{
+			static int told = 0;
+			const bool tell = told++ < 2;
+			for (auto& entry : a_renderer.offscreenLights) {
+				auto* const light = entry.light.get();
+				if (!light) {
+					continue;
+				}
+				const auto at = light->local.translate;
+				const auto from = at - a_point;
+				const auto far = from.Length();
+				RE::NiPoint3 to{ from.x * 0.25f, -far, from.z * 0.25f + far * 0.25f };
+				const auto length = to.Length();
+				if (length > 0) {
+					to *= far / length;
+				}
+				if (tell) {
+					REX::INFO("game items: light of type {} at {:.0f} {:.0f} {:.0f} from the figure, strength {:.2f}, color {:.2f} {:.2f} {:.2f}", entry.type.underlying(),
+						from.x, from.y, from.z, light->dimmer, light->diff.r, light->diff.g, light->diff.b);
+				}
+				moved.emplace_back(entry.light, at);
+				light->local.translate = a_point + to;
+				Update(*light);
+			}
+			if (tell) {
+				REX::INFO("game items: {} lights, {} light from a direction", a_renderer.offscreenLights.size(), a_renderer.directionalLight ? "a" : "no");
+			}
+		}
+
 		void Handle(const char* a_text);
 
 		void OnPage(const char* a_text, void*)
@@ -547,12 +590,13 @@ namespace GameItems
 			scene->DetachChild(guest.get());
 		}
 		guest.reset();
+		PutLightsBack();
 		if (auto* const renderer = Renderer()) {
 			renderer->Offscreen_SetBackgroundColor(BACKGROUND);
 		}
 	}
 
-	Guest Show(RE::NiAVObject* a_model, const RE::NiColorA* a_background)
+	Guest Show(RE::NiAVObject* a_model, const RE::NiColorA* a_background, const RE::NiPoint3* a_front)
 	{
 		const std::scoped_lock guard{ lock };
 		if (guest && guest->parent == scene.get()) {
@@ -569,6 +613,10 @@ namespace GameItems
 			// In case a new color counts only from the next Enable. Refresh starts it again.
 			renderer->Disable();
 			renderer->Offscreen_SetBackgroundColor(guest && a_background ? *a_background : BACKGROUND);
+			PutLightsBack();
+			if (guest && a_front) {
+				LightsInFront(*renderer, *a_front);
+			}
 		}
 		if (scene) {
 			Refresh();

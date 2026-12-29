@@ -107,7 +107,10 @@ namespace GameRig
 			const bool             on = REX::W32::GetPrivateProfileIntA("Trial", "iRigFigure", 1, INI_FILE) == 1;
 			bool                   shows = false;
 			if (asked && on && Prepare() && Arrange(box)) {
-				const auto got = GameItems::Show(scene.get(), &BACKGROUND);
+				// The middle of what shows of the figure.
+				const auto middle = scene->local * RE::NiPoint3{ 0.0f, 0.0f, (HIGH + LOW) / 2 };
+				const auto got = GameItems::Show(scene.get(), &BACKGROUND,
+					REX::W32::GetPrivateProfileIntA("Trial", "iRigLightFront", 1, INI_FILE) == 1 ? std::addressof(middle) : nullptr);
 				shows = got.shows;
 				if (shows && !got.lit) {
 					// No item has been drawn yet, so there is no light. In tenths.
