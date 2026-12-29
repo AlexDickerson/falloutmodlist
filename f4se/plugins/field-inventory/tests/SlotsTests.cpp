@@ -53,6 +53,12 @@ int SlotsTests()
 	check(KeyCode(1) == '1' && KeyCode(4) == '4' && KeyCode(10) == '0' && KeyCode(28) == 0xA4, "keys in the order of the dropdown");
 	check(KeyCode(0) == 0 && KeyCode(-1) == 0 && KeyCode(29) == 0, "no key");
 
+	check(PanelReason(nullptr, "rig", "generic") == "rig", "Field Inventory wraps Rig, copy before Rig consumes its text");
+	check(PanelReason(nullptr, nullptr, "rig") == "rig", "Rig wraps Field Inventory, message already replaced");
+	check(PanelReason("slots", nullptr, "generic") == "slots", "slot refusal");
+	check(PanelReason(nullptr, nullptr, "game") == "game", "ordinary message");
+	check(PanelReason(nullptr, nullptr, nullptr).empty(), "missing message");
+
 	const auto line = ParseLine("dak4570pistol.esp:0000aB  Comanche");
 	check(line && line->first == "dak4570pistol.esp" && line->second == 0xAB, "list line");
 	check(!ParseLine("; note: 123456") && !ParseLine("") && !ParseLine("a.esp:12") && !ParseLine("a.esp:00zz00 x"), "not list lines");

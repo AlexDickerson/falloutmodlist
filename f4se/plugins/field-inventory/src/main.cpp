@@ -346,20 +346,24 @@ namespace
 
 	struct RefusalText
 	{
+		using RigReason = const char* (*)();
+		static inline RigReason rigReason{ nullptr };
+
 		static void Hook(const char* a_message, const char* a_sound, bool a_throttle, bool a_warning)
 		{
 			const auto text = std::exchange(refusal, nullptr);
-			original(text ? text : a_message, a_sound, a_throttle, a_warning);
 			if (fromPanel) {
-				panelRefusal = text ? text : a_message ? a_message : "";
+				// Copy now: an inner Rig hook consumes its thread-local text during original().
+				panelRefusal = Slots::PanelReason(text, rigReason ? rigReason() : nullptr, a_message);
 			}
+			original(text ? text : a_message, a_sound, a_throttle, a_warning);
 		}
 
 		static inline void (*original)(const char*, const char*, bool, bool){ nullptr };
 
 		// Set while the panel equips something, because the game's message is behind it. Other plugins' reasons come through here too.
-		static inline bool        fromPanel{ false };
-		static inline std::string panelRefusal;
+		static inline thread_local bool        fromPanel{ false };
+		static inline thread_local std::string panelRefusal;
 	};
 
 	// Scripts and some other mods equip weapons without the question above. This only writes them to the log.
@@ -1956,6 +1960,7 @@ namespace
 		Transfer::Start({ prisma, []() { return prisma && view && pageReady && prisma->IsValid(view) ? view : PrismaView{ 0 }; }, Close, PlaceName, HudColor, AskSlotsFor },
 			REX::W32::GetPrivateProfileIntA("Screens", "bContainers", 1, INI_FILE) != 0, REX::W32::GetPrivateProfileIntA("Screens", "bVendors", 1, INI_FILE) != 0);
 		Bench::Start(*prisma);
+		RefusalText::rigReason = RigAPI::Request<RefusalText::RigReason>("Rig_PendingRefusal");
 		openRig = RigAPI::RequestOpen();
 		rigState = RigAPI::Request<RigState>("Rig_State");
 		rigCommand = RigAPI::Request<RigCommand>("Rig_Command");

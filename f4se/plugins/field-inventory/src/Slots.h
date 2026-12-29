@@ -121,6 +121,12 @@ namespace Slots
 		return a_panel && !a_combat ? Answer::kInSlot : a_trial.Use(a_weapon, a_kind, a_combat);
 	}
 
+	// Rig has either already replaced the message or still has its own reason pending.
+	inline std::string PanelReason(const char* a_slot, const char* a_rig, const char* a_message)
+	{
+		return a_slot ? a_slot : a_rig ? a_rig : a_message ? a_message : "";
+	}
+
 	// One line of the sidearm list, "plugin.esp:0012AB  name". Anything else is a comment.
 	inline std::optional<std::pair<std::string, std::uint32_t>> ParseLine(std::string_view a_line)
 	{
