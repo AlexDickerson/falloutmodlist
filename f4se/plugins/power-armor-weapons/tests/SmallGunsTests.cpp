@@ -1,6 +1,7 @@
 #include "SmallGuns.h"
 
 #include <cstdio>
+#include <fstream>
 #include <sstream>
 
 int main()
@@ -30,5 +31,25 @@ int main()
 		check(SmallGuns::ToSize(lists.guns[1].family) == SmallGuns::Size::kSmallPistol, "small pistol");
 		check(SmallGuns::ToSize(lists.guns[2].family) == SmallGuns::Size::kSmall, "small");
 	}
+	std::ifstream sizes{ "data/PowerArmorWeapons/F4SE/Plugins/PowerArmorWeapons_SmallGuns.txt" };
+	std::ifstream families{ "../bullet-time/data/GunFamilies/F4SE/Plugins/IronMan_GunFamilies.txt" };
+	check(sizes && families, "shipped size and family lists are available");
+	const auto shipped = SmallGuns::Read(sizes, broken);
+	const auto guns = GunFamilies::Read(families);
+	const auto allowed = [&](std::string_view a_plugin, std::uint32_t a_id) {
+		for (const auto& gun : shipped.guns) {
+			if (gun.plugin == a_plugin && gun.formID == a_id) {
+				return SmallGuns::ToSize(gun.family) == SmallGuns::Size::kBig;
+			}
+		}
+		for (const auto& gun : guns) {
+			if (gun.plugin == a_plugin && gun.formID == a_id) {
+				return !shipped.IsSmallFamily(gun.family);
+			}
+		}
+		return true;
+	};
+	check(allowed("fallout4.esm", 0x0D1EB0), "stock Gauss Rifle fits power armor");
+	check(allowed("f4nvservicerifleredux.esp", 0x0009A4), "Handmade Gauss Rifle fits power armor");
 	return failures;
 }
