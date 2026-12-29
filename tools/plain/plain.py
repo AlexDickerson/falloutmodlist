@@ -26,7 +26,7 @@ NEAR = 5            # cells each side of the middle one that have real ground
 FAR = 32            # cells each side of the middle that the distant terrain covers
 PLANTED = 3         # cells each side of the middle one that get plants
 
-DISTANT = [70, 63, 34]  # color of the ground past the loaded cells (matched to the first, denser grass)
+DISTANT = [69, 57, 30]  # color of the ground past the loaded cells, matched in game
 BASE = "LBlastedForestDirt01"           # bare soil, shows wherever no patch covers it
 # (ground texture, patch size in units, share of the area it covers). Later ones lie on top.
 PATCHES = [
