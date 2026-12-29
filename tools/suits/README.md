@@ -1,6 +1,6 @@
 # Suits
 
-Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per limb and extras as attachments. Needs [Suit Parts](../../f4se/plugins/suit-parts) in the game. A trial with six suits (leather, metal, combat, Riot, BoS Recon and IEX) and six heads (BoS Recon, Riot, Galac-Tac, and three BSAA), each with only its own family's parts; the full list is still in [tools/outfits](../outfits), whose code this uses.
+Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per limb and extras as attachments. Needs [Suit Parts](../../f4se/plugins/suit-parts) in the game. A trial with six suits (leather, metal, combat, Riot, BoS Recon and IEX) and ten heads (BoS Recon, Riot, Galac-Tac, three BSAA and four Gunner), each with only its own family's parts; the full list is still in [tools/outfits](../outfits), whose code this uses.
 
     python make.py --plugins <plugin folder> <game Data> --order <plugins.txt> --out <folder>
 
@@ -14,5 +14,7 @@ Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per
 - The BoS Recon helmet is built the same way with no pieces of its own: helmet, eyewear and gas mask are choices, each with its own energy and radiation resistance. It takes slots 30, 47 and 49. Each helmet option brings the mesh of the mod's own goggle option, the mount that the headlamp clips onto.
 - The Galac-Tac helmet has its mask, paint, headphone paint and patch as parts. The mod's HUD masks are left out: they are the same meshes with the power armor targeting display, which parts don't carry. So are its three blank custom patches.
 - The BSAA helmets and headgear are meshes on an empty model, so the helmet itself is a part with one choice, and it has the armor's rating.
+- The Gunner Militia headgear is built the same way. Its mod calls the helmet cover "Pants" and the balaclava "Shirt". Left out: no headgear at all, and the raised PVS-7 for goggles, which hangs in the air in front of the helmet.
+- The Gunner Operator helmet, cap and gas mask are whole meshes picked by their mod's own attachments.
 - `ids.json` ties IDs to names. Keep it, and don't rename what is in use.
 - The numbers of the keywords are the same as in `f4se/shared/SuitParts.h`.
