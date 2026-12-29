@@ -86,6 +86,23 @@ namespace
 		return model;
 	}
 
+	// The attachment that a loose part stands for, if it has a model. The item itself is a wooden crate.
+	RE::BGSMod::Attachment::Mod* AttachmentOf(RE::TESBoundObject& a_object)
+	{
+		const auto item = a_object.As<RE::TESObjectMISC>();
+		if (!item || !item->IsLooseMod()) {
+			return nullptr;
+		}
+		RE::BSScrapArray<RE::BGSMod::Attachment::Mod*> mods;
+		RE::BGSMod::Attachment::Mod::FindModsForLooseMod(item, mods);
+		for (const auto mod : mods) {
+			if (mod && mod->GetModel() && *mod->GetModel()) {
+				return mod;
+			}
+		}
+		return nullptr;
+	}
+
 	// The game shows an item with other materials than its models name if its records say so: paint on a gun, or the
 	// sights of the barrel that's on it. "swaps" has the form IDs of those records, and a later one wins.
 	void AppendParts(std::string& a_json, RE::TESBoundObject& a_object, const RE::TBO_InstanceData* a_instance, const RE::ExtraDataList* a_extra, RE::PlayerCharacter& a_player)
@@ -112,7 +129,8 @@ namespace
 			}
 		};
 
-		addModel(BaseModel(a_object, a_player));
+		const auto attachment = AttachmentOf(a_object);
+		addModel(attachment ? attachment : BaseModel(a_object, a_player));
 		if (const auto parts = a_extra ? a_extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr) {
 			for (const auto& part : parts->GetIndexData()) {
 				const auto form = part.disabled ? nullptr : RE::TESForm::GetFormByID(part.objectID);
@@ -128,7 +146,7 @@ namespace
 				addSwap(swap);
 			}
 		}
-		a_json += std::format(",\"parts\":[{}],\"models\":[{}],\"swaps\":\"{}\"", names, models, swaps);
+		a_json += std::format(",\"parts\":[{}],\"models\":[{}],\"swaps\":\"{}\"{}", names, models, swaps, attachment ? ",\"attachment\":true" : "");
 	}
 
 	// Damage or armor against one kind of damage, named like the game's cards: poison and radiation don't follow our
@@ -190,14 +208,22 @@ namespace
 		return rows;
 	}
 
+	// A launcher's weapon and round often do nothing themselves. The explosion at the end does the harm.
+	void AppendWeaponDamage(std::string& a_json, const RE::TESObjectWEAP::InstanceData& a_data)
+	{
+		// In this modlist most guns do 0 and the round carries the damage. The game adds the two.
+		const float blast = Items::Blast(a_data);
+		const float damage = a_data.attackDamage + (a_data.ammo ? a_data.ammo->data.damage : 0.0f) + blast;
+		a_json += std::format(",\"damage\":{:.1f},\"blast\":{:.1f}", damage, blast);
+	}
+
 	void AppendStats(std::string& a_json, const RE::TESBoundObject& a_object, const RE::TBO_InstanceData* a_instance)
 	{
 		if (const auto weapon = a_object.As<RE::TESObjectWEAP>()) {
 			const auto& data = a_instance ? *static_cast<const RE::TESObjectWEAP::InstanceData*>(a_instance) : weapon->weaponData;
-			// In this modlist most guns do 0 and the round carries the damage. The game adds the two.
-			const float damage = data.attackDamage + (data.ammo ? data.ammo->data.damage : 0.0f);
-			a_json += std::format(",\"damage\":{:.1f},\"typed\":[{}],\"range\":{:.0f},\"magazine\":{},\"thrown\":{},\"gun\":{},\"pistol\":{},\"heavy\":{},\"ammo\":{}",
-				damage, TypeRows(data.damageTypes, false), data.maxRange, data.ammoCapacity, weapon->IsThrownWeapon(), weapon->IsGunWeapon(),
+			AppendWeaponDamage(a_json, data);
+			a_json += std::format(",\"typed\":[{}],\"range\":{:.0f},\"magazine\":{},\"thrown\":{},\"gun\":{},\"pistol\":{},\"heavy\":{},\"ammo\":{}",
+				TypeRows(data.damageTypes, false), data.maxRange, data.ammoCapacity, weapon->IsThrownWeapon(), weapon->IsGunWeapon(),
 				HasType(*weapon, data, 0x0004A0A0), HasType(*weapon, data, 0x0004A0A3),
 				JsonText(data.ammo ? RE::TESFullName::GetFullName(*data.ammo) : std::string_view{}));
 		} else if (const auto armor = a_object.As<RE::TESObjectARMO>()) {
@@ -209,6 +235,19 @@ namespace
 
 namespace Items
 {
+	float BlastOf(const RE::BGSProjectile* a_projectile)
+	{
+		constexpr auto explodes = static_cast<std::uint32_t>(RE::BGSProjectile::BGSProjectileFlags::kExplosion);
+		const auto     explosion = a_projectile && (a_projectile->data.flags & explodes) ? a_projectile->data.explosionType : nullptr;
+		return explosion ? explosion->data.damage : 0.0f;
+	}
+
+	float Blast(const RE::TESObjectWEAP::InstanceData& a_data)
+	{
+		const auto own = a_data.rangedData ? a_data.rangedData->overrideProjectile : nullptr;
+		return BlastOf(own ? own : a_data.ammo ? a_data.ammo->data.projectile : nullptr);
+	}
+
 	void Start()
 	{
 		LoadCredits();

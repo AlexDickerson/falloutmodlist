@@ -24,7 +24,7 @@ namespace
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)
 	{
 		if (a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data) {
-			Damage::FindSuits();
+			Damage::FindRecords();
 		}
 	}
 }

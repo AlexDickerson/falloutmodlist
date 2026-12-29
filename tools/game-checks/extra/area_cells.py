@@ -144,7 +144,7 @@ def animation_sets(game):
 
 @check("animation-sets", fault=higher_limit)
 def crowd(game, kit):
-    """More animation sets than the game can hold by itself, which crashes there. Then two journeys, after which they have to be gone."""
+    """More animation sets than the game can hold by itself, which crashes there. Then two journeys away and back, after which they have to be gone."""
     go(game, -2, 0)
     start = animation_sets(game)[0]
     game.run("tgm", "tcl")
@@ -160,12 +160,12 @@ def crowd(game, kit):
     if most <= limit["sets"]:
         raise Wrong(f"At most {most} animation sets were loaded, not more than {limit['sets']}.")
     left = []
-    for _ in range(2):
-        game.run(f"coc {ROOM}", "!wait 20")
+    for _ in range(2):      # from inside the test room the game keeps Cambridge in its buffer, so only coming back tells
+        go(game, -2, 0)
         left.append(animation_sets(game)[0])
-    if left[-1] >= start:
-        raise Wrong(f"After leaving, {left} animation sets were still loaded; Cambridge alone had {start}.")
-    return f"{most} animation sets at once, {start} before the crowd, {left[-1]} after leaving, none refused."
+    if left[-1] > start + 20:       # the people of Cambridge themselves differ a little each time
+        raise Wrong(f"{most} animation sets at most, and after two journeys away and back still {left}; Cambridge alone had {start}.")
+    return f"{most} animation sets at once, {start} before the crowd, {left[-1]} after two journeys away and back, none refused."
 
 
 if os.environ.get("AREA_CELLS_PICTURES"):

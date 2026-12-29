@@ -42,7 +42,7 @@ def links(r):
         yield r.get("ammo")
 
 
-def main(mo2, data, profile="Simple Ammo Switch"):
+def main(mo2, data, profile="New Features"):
     raw = os.path.join(HERE, "records.json")
     extract.main(mo2, data, profile, raw)
     with open(raw, encoding="utf-8") as f:

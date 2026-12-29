@@ -33,7 +33,7 @@ The game draws the distant ground under the loaded cells too, and lowers it ther
 
 So the plugin gives each piece of distant ground a rectangle of its own. The pieces are blocks of 4x4 cells that start at multiples of 4 (larger ones farther away), and one piece can only have one rectangle. The listed cells of a block should therefore form a rectangle: add a cell or two where they don't. The log names the number of `uneven pieces of ground`. In those, distant ground may show through the real one.
 
-Distant water has the same problem in time instead of space. The game hides it over a loaded cell once that cell's precomputed visibility is in use, but turns that on only after the check, and corrects it at the next move of the square. An area doesn't move, so the plugin has the game check again when the number of such cells has changed.
+The game hides distant water over a loaded cell once that cell's precomputed visibility is in use, but turns that on only after the check, and corrects it at the next move of the square. An area doesn't move, so the plugin has the game check again when the number of such cells has changed.
 
 ## Animation sets
 
@@ -43,5 +43,5 @@ The game keeps cells in a buffer after they are detached, with their people. So 
 
 ## To find out
 
-- Whether the ground just past the edge looks right now. It hasn't been tested in the game since it was changed.
+- Why some water has bright patches or dark squares with straight edges, at Cambridge -7,-3 for example. The check for distant water above runs, but didn't change them.
 - What a whole area costs in frame time.

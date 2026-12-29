@@ -2,7 +2,7 @@
 // The workbenches and crafting stations. The game's own menu runs hidden underneath and keeps the rules (src/Bench.cpp).
 // It calls showBench with
 //   { station, title, color, guns: [{ index, name, slots, health }], gun, now, then, slots: [{ name, now, count }], slot,
-//     mods: [{ name, about, fitted, loose, can, tagged, changes, perks: [{ id, name, rank, locked }], carried, makes }], mod,
+//     mods: [{ name, misfit, about, fitted, loose, can, tagged, changes, perks: [{ id, name, rank, locked }], carried, makes }], mod,
 //     needs: [{ name, have, need }], figure: { models, swaps }, effects, card: [[label, value, change]], repair, core }
 // "guns" are what the station works on: weapons, armor, or the pieces of a power armor or a robot. "now" is the chosen
 // one as it is and "then" with the chosen part on it, both as src/Items.h writes an item.
@@ -11,6 +11,9 @@
   var $ = function (s) { return document.querySelector(s); }, esc = Items.esc;
   var data = null, open = false;
   var inMods = false;     // choosing a part, not a slot
+  var picking = -1;       // choosing another gun or piece of armor: the place in the list, else -1
+  var resting = 0, pointed = -1; // the wait before the part under the mouse goes on the gun, and which it is
+  var asked = -1, previewing = 0;  // the one the game was last asked for, and the wait before the next
   var at = -1;            // the chosen part
   var onlyReady = false, finding = false, find = "";
   var wantFitted = false; // after another slot or gun, start at the part that is on it
@@ -37,7 +40,7 @@
   function visible() {
     var text = find.toLowerCase(), out = [];
     data.mods.forEach(function (m, i) {
-      if ((!onlyReady || ready(m)) && m.name.toLowerCase().indexOf(text) >= 0) out.push(i);
+      if (!m.misfit && (!onlyReady || ready(m)) && m.name.toLowerCase().indexOf(text) >= 0) out.push(i);
     });
     return out;
   }
@@ -65,9 +68,13 @@
   // More is better, except for these.
   function worse(label, change) { return /^[+-]/.test(change) && /^(weight|noise|requires|strength|endurance)/i.test(label) === (change.charAt(0) === "+"); }
 
+  var NARROW = { "Damage Threshold": "Armor", "Energy Threshold": "Energy", "Endurance (full set)": "Set endur.", "Of which blast": "Blast" };
   function line(label, value, change) {
     // Long texts, such as the ammo, take the room of the change if there is none.
-    if (!change && String(value).length > 8) return '<div class="kv long"><span>' + esc(label) + "</span><b>" + esc(value) + "</b></div>";
+    // The stats under the model are narrow.
+    var narrow = listed();
+    if (narrow) label = NARROW[label] || label;
+    if (!change && String(value).length > (narrow ? 6 : 8)) return '<div class="kv long"><span>' + esc(label) + "</span><b>" + esc(value) + "</b></div>";
     return '<div class="kv"><span>' + esc(label) + "</span><b>" + esc(value) + "</b><i" + (worse(label, change) ? ' class="worse"' : "") + ">" + esc(change) + "</i></div>";
   }
 
@@ -84,6 +91,8 @@
   // ---- the parts for the chosen slot, with a column for each number that differs between them
   function columns() {
     var out = [];
+    // The benches show what a part changes in the stats alone.
+    if (listed()) return out;
     data.mods.forEach(function (m) { m.changes.forEach(function (c) { if (out.indexOf(c[0]) < 0) out.push(c[0]); }); });
     return ["Base damage", "Magazine", "Range", "Damage Threshold", "Energy Threshold", "Weight"].filter(function (c) { return out.indexOf(c) >= 0; }).slice(0, 3);
   }
@@ -102,7 +111,8 @@
         }).join("") + "</button>";
     }).join("") || '<div class="text">' + (data.mods.length ? "Nothing matches" : "No mods for this slot") + "</div>";
     var about = inMods && data.mods[at] ? data.mods[at].about : "";
-    return head + '<div class="picks scroll">' + lines + "</div>" + (about ? '<div class="about">' + esc(about) + "</div>" : "");
+    var left = data.mods.filter(function (m) { return m.misfit; }).length;
+    return head + '<div class="picks scroll">' + lines + "</div>" + (left ? '<div class="misfits">' + left + " not shown: " + (left > 1 ? "they don't" : "it doesn't") + " fit the other parts on this gun</div>" : "") + (about ? '<div class="about">' + esc(about) + "</div>" : "");
   }
 
   function recipes() {
@@ -144,7 +154,8 @@
   };
 
   function materials(list) {
-    return list.map(function (n) {
+    // A free mod still gets one entry, "None" with nothing needed.
+    return list.filter(function (n) { return n.need > 0; }).map(function (n) {
       return '<div class="kv"><span>' + esc(n.name) + "</span><b" + (n.have < n.need ? ' class="short"' : "") + ">" + n.have + " / " + n.need + "</b></div>";
     }).join("");
   }
@@ -194,7 +205,8 @@
     return '<div class="stage">' + title() + '<div class="art" data-id="bench" data-model="figure">' + (data.station === "armor" ? Items.picture(data.now || {}) : Figures[data.station](state)) + "</div>" + tags + "</div>";
   }
   function title() {
-    var turn = function (by, sign) { return data.guns.length > 1 ? '<button data-turn="' + by + '">' + sign + "</button>" : ""; };
+    // Where the list is beside the model, the armor bench needs no arrows.
+    var turn = function (by, sign) { return data.guns.length > 1 && data.station !== "armor" ? '<button data-turn="' + by + '">' + sign + "</button>" : ""; };
     return '<div class="gunname">' + turn(-1, "&lt;") + esc(data.now ? data.now.name : piece().name) + turn(1, "&gt;") + "</div>";
   }
 
@@ -203,26 +215,38 @@
   function keys() {
     var mod = data.mods[at], list;
     if (finding) list = [["Enter", "Done", "done"], ["Esc", "Clear", "clear"]];
-    else if (making()) list = inMods ? [["E", "Make", "act"], ["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can make", "ready"], ["F", "Search", "find"], ["Tab", "Back", "back"]] :
+    else if (making()) list = inMods ? [["E", "Make", "act"], ["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can make", "ready"], ["F", "Search", "find"], ["Esc", "Back", "back"], ["Tab", "Leave", "leave"]] :
       [["E", "Choose", "act"], ["P", "Game's menu", "own"], ["Tab", "Leave", "back"]];
-    else if (inMods) list = [["E", mod && mod.loose ? "Attach mod" : "Build mod", "act"], ["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can build", "ready"], ["F", "Search", "find"], ["Tab", "Back", "back"]];
-    else list = [["E", data.station === "weapon" ? "Choose part" : "Choose mod", "act"]].concat(data.guns.length > 1 ? [["< >", { weapon: "Other gun", armor: "Other armor" }[data.station] || "Other piece", "next"]] : [], damaged() ? [["R", "Repair", "repair"]] : [], [["P", "Game's menu", "own"], ["Tab", "Leave", "back"]]);
+    else if (picking >= 0) list = [["E", data.station === "armor" ? "Choose armor" : "Choose gun", "act"], ["Tab", "Leave", "back"]];
+    else if (inMods) list = [["E", mod && mod.loose ? "Attach mod" : "Build mod", "act"], ["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can build", "ready"], ["F", "Search", "find"]].concat(listed() ? [["Tab", "Back", "back"]] : [["Esc", "Back", "back"], ["Tab", "Leave", "leave"]]);
+    else list = [["E", data.station === "weapon" ? "Choose part" : "Choose mod", "act"]].concat(data.guns.length > 1 ? [["< >", { weapon: "Other gun", armor: "Other armor" }[data.station] || "Other piece", "next"]] : [], damaged() ? [["R", "Repair", "repair"]] : [], [["P", "Game's menu", "own"], ["Tab", listed() && data.guns.length > 1 ? (data.station === "armor" ? "Armor" : "Guns") : "Leave", "back"]]);
+    // A bench that was opened standing has no way out of the game's menu, so it isn't offered.
+    if (data.standing) list = list.filter(function (k) { return k[2] !== "own"; });
     $("#keys").innerHTML = (finding ? '<span class="ask">Search: ' + esc(find) + "_</span>" : "") + list.map(function (k) {
       return '<button data-act="' + k[2] + '"><b>' + esc(k[0]) + "</b>" + esc(k[1]) + "</button>";
     }).join("");
   }
 
-  // ---- the weapon bench: the gun large, its slots stacked beside it, each part of the gun picking its slot
+  // ---- the weapon and armor benches: the model large, a list beside it of what to work on, then of its slots, then of
+  // the mods for one. At the weapon bench each part of the gun picks its slot too.
+  function listed() { return data.station === "weapon" || data.station === "armor"; }
   function bigGun() {
+    var armor = data.station === "armor";
     var rows = data.slots.map(function (s, i) {
-      return '<button class="slotline' + (i === data.slot ? " on" : "") + '" data-node="' + i + '"><i>' + esc(slotName(s.name)) + '</i><span class="nm2">' + esc(s.now ? short(s.now) : "Empty") + "</span></button>";
+      return '<button class="slotline' + (i === data.slot ? " on" : "") + '" data-node="' + i + '"><i>' + esc(slotName(s.name)) + '</i><span class="nm2">' + esc(!s.now || /select me$/i.test(s.now) ? "None" : short(s.now)) + "</span></button>";
     }).join("");
-    var side = inMods ? '<button class="slotline gunback" data-act="back">&lt; All parts</button>' + panel("mods", slotName(data.slots[data.slot].name), parts()) :
+    var guns = data.guns.map(function (g, i) {
+      return '<button class="slotline' + (i === picking ? " on" : "") + '" data-gun="' + g.index + '"><span class="nm2">' + esc(g.name) + "</span></button>";
+    }).join("");
+    var side = picking >= 0 ? panel("slots", armor ? "Armor" : "Guns", '<div class="scroll">' + guns + "</div>") : inMods ? '<button class="slotline gunback" data-act="back">&lt; All parts</button>' + panel("mods", slotName(data.slots[data.slot].name), parts()) :
       panel("slots", "Parts", '<div class="scroll">' + rows + "</div>");
-    return title() + '<div class="art gunart" data-id="bench" data-model="gun">' + Items.picture(data.now) + "</div>" +
-      '<div id="spots"></div><div class="gunside">' + side + "</div>" +
-      (inMods ? '<div class="gunneeds">' + panel("needs", "Requires", needs()) + "</div>" : "") +
-      '<div class="gunstats">' + panel("nums", "Stats", '<div class="numbers">' + numbers() + "</div>") + "</div>";
+    var model = armor ? '<div class="art suitart" data-id="bench" data-model="figure">' + Items.picture(data.now || {}) + "</div>" :
+      '<div class="art gunart" data-id="bench" data-model="gun">' + Items.picture(data.now) + '</div><div id="spots"></div>';
+    var wanted = inMods ? '<div class="gunneeds">' + panel("needs", "Requires", needs()) + "</div>" : "";
+    var stats = '<div class="gunstats">' + panel("nums", "Stats", '<div class="numbers">' + numbers() + "</div>") + "</div>";
+    // A person is tall and narrow, so at the armor bench both go in a column on the right. A gun is wide.
+    return title() + model + '<div class="gunside">' + side + "</div>" +
+      (armor ? '<div class="gunright">' + stats + wanted + "</div>" : wanted + stats);
   }
 
   function layout() {
@@ -239,7 +263,9 @@
       var on = (i === data.slot ? " on" : "") + (Models.glows("bench", path) ? " glows" : "") + (String(i) === hover ? " hot" : "");
       if (!r) return;
       var rect = { left: geo.x - frame.left + r[0] * geo.size, top: geo.y - frame.top + r[1] * geo.size, width: (r[2] - r[0]) * geo.size, height: (r[3] - r[1]) * geo.size };
-      hits.push({ i: i, on: on, rect: rect, area: rect.width * rect.height });
+      // Where nothing is fitted there is nothing to light up, so no box either.
+      var there = (trying && i === data.slot && s.tried) || s.part || (s.spare === undefined && /receiver/i.test(s.name));
+      hits.push({ i: i, on: there ? on : " empty", rect: rect, area: rect.width * rect.height });
     });
     // The smallest on top, so that a part on another can still be picked.
     hits.sort(function (a, b) { return b.area - a.area; });
@@ -255,7 +281,7 @@
     var slot = data.slots[data.slot], slotLines = function (text) {
       return '<div class="scroll">' + data.slots.map(function (s, i) { return '<button class="slotline' + (i === data.slot ? " on" : "") + '" data-slot="' + i + '">' + text(s) + "</button>"; }).join("") + "</div>";
     };
-    var slotText = function (s) { return "<i>" + esc(slotName(s.name)) + '</i><span class="nm2">' + esc(s.now ? short(s.now) : "Empty") + "</span>"; };
+    var slotText = function (s) { return "<i>" + esc(slotName(s.name)) + '</i><span class="nm2">' + esc(!s.now || /select me$/i.test(s.now) ? "None" : short(s.now)) + "</span>"; };
     var modsTitle = slot ? slotName(slot.name) : "Mods";
     if (making()) {
       var item = product();
@@ -265,7 +291,7 @@
     } else if (!data.slots.length && !data.now) {
       // Something without a single slot still shows its name and the way to the next one.
       $("#bench").innerHTML = data.guns.length ? title() : '<div class="gunname">You carry nothing that can be modified here</div>';
-    } else if (data.station !== "weapon") {
+    } else if (!listed()) {
       $("#bench").innerHTML = '<div class="cols">' + stage() + '<div class="col" style="width:35rem">' + panel("slots", placeName(), slotLines(slotText)) + '<div class="pan" id="mods" style="flex:1"><h2><span>' + esc(modsTitle) + '</span></h2><div class="in">' + parts() + "</div></div></div>" +
         '<div class="col" style="width:22rem"><div class="numbers">' + numbers() + "</div>" + panel("needs", !inMods && damaged() ? "Repair" : "Requires", needs()) + "</div></div>";
     } else {
@@ -278,20 +304,34 @@
     keys();
     layout();
     Models.draw();
+    if (picking >= 0) see(".slotline.on");
   }
 
   function see(selector) { var el = $(selector); if (el) el.scrollIntoView({ block: "nearest" }); }
 
   // ---- choosing
-  function toMod(i) {
+  function toMod(i, still) {
+    clearTimeout(resting);
+    pointed = -1;
     if (i === undefined || i < 0 || i === at && data.mod === at) return;
     at = i;
     call("mod " + i);
     draw();
-    see(".mod.sel");
+    // Under the mouse the list stays where it is.
+    if (!still) see(".mod.sel");
+  }
+  // The part or recipe under the mouse is shown, after a moment, so that going down the list doesn't load every one.
+  function pointMod(i) {
+    if (i === pointed || inMods && i === at) return;
+    clearTimeout(resting);
+    pointed = i;
+    document.querySelectorAll(".pick.mod[data-mod]").forEach(function (el) { el.classList.toggle("sel", Number(el.dataset.mod) === i); });
+    resting = setTimeout(function () { if (open && !finding) { inMods = true; toMod(i, true); } }, 150);
   }
   // A click on a part or its node lists what fits there.
   function choose(i) {
+    picking = -1;  // a part on the gun was clicked while the guns were listed
+    if (i === data.slot && !inMods) draw();
     if (i === data.slot) { if (!inMods) enterMods(); return; }
     toSlot(i);
     wantList = i;
@@ -313,23 +353,40 @@
     draw();
   }
   function leaveMods() {
+    clearTimeout(resting);
+    pointed = -1;
     if (!inMods) return;
     inMods = finding = false;
     find = "";
     at = -1;
     call("revert");
   }
-  function toGun(index) {
-    if (index === data.gun) return;
+  function ask(index) {
+    if (index === asked) return;
+    asked = index;
     leaveMods();
-    data.gun = index;
     wantFitted = true;
     call("gun " + index);
+  }
+  function toGun(index) {
+    picking = -1;
+    clearTimeout(previewing);
+    if (index === asked) draw();
+    else ask(index);
+  }
+  // In the list, what is under the mouse or the arrows shows on the right. It waits a moment, so that going down the
+  // list doesn't load every one on the way.
+  function point(i) {
+    if (i === picking) return;
+    picking = i;
+    document.querySelectorAll(".slotline[data-gun]").forEach(function (el, n) { el.classList.toggle("on", n === i); });
+    clearTimeout(previewing);
+    previewing = setTimeout(function () { if (open && picking >= 0) ask(data.guns[picking].index); }, 150);
   }
   function turn(by) {
     var n = data.guns.length;
     if (n < 2) return;
-    var place = data.guns.map(function (g) { return g.index; }).indexOf(data.gun);
+    var place = data.guns.map(function (g) { return g.index; }).indexOf(asked);
     toGun(data.guns[(place + by + n) % n].index);
   }
   function refilter() {
@@ -340,6 +397,7 @@
 
   var actions = {
     act: function () {
+      if (picking >= 0) { toGun(data.guns[picking].index); return; }
       if (!inMods) { enterMods(); return; }
       var mod = data.mods[at];
       if (!mod || mod.fitted || visible().indexOf(at) < 0) return;
@@ -356,15 +414,22 @@
     own: function () { if (window.gameBench) window.gameBench("own"); },
     back: function () {
       if (inMods) { leaveMods(); draw(); }
-      else if (window.gameBench) window.gameBench("close");
-    }
+      else if (picking < 0 && listed() && data.guns.length > 1) {
+        picking = Math.max(0, data.guns.map(function (g) { return g.index; }).indexOf(data.gun));
+        draw();
+      }
+      else actions.leave();
+    },
+    leave: function () { if (window.gameBench) window.gameBench("close"); }
   };
 
   window.showBench = function (json) {
     var old = data;
     data = JSON.parse(json);
+    asked = data.gun;
     document.documentElement.style.setProperty("--g", data.color.join(","));
-    if (!open) { open = true; inMods = finding = onlyReady = false; find = ""; at = -1; Models.watch(); if (data.slot < 0 && data.slots.length) { call("slot 0"); return; } }
+    if (picking >= data.guns.length) picking = data.guns.length - 1;
+    if (!open) { open = true; inMods = finding = onlyReady = false; picking = -1; find = ""; at = -1; Models.watch(); if (data.slot < 0 && data.slots.length) { call("slot 0"); return; } }
     if (old && wantFitted) { wantFitted = false; at = -1; }
     if (at >= data.mods.length) at = data.mods.length - 1;
     if (inMods && at < 0) inMods = false;
@@ -382,6 +447,9 @@
     hover = null;
     glow = "";
     open = false;
+    clearTimeout(previewing);
+    clearTimeout(resting);
+    pointed = -1;
     clearTimeout(later);
     clearTimeout(refused);
     $("#refusal").style.display = "none";
@@ -417,9 +485,10 @@
     else if (by) turn(Number(by));
     else if (gun) toGun(Number(gun));
     else if (mod) {
-      // The first click chooses, the second builds.
-      if (inMods && Number(mod) === at) actions.act();
-      else { inMods = true; toMod(Number(mod)); }
+      // The mouse has shown it already, so one click builds it.
+      inMods = true;
+      toMod(Number(mod), true);
+      actions.act();
     }
   });
   // The part under the mouse, or named by the row under it, glows. It waits a moment, so that moving down the list
@@ -437,6 +506,13 @@
       Models.draw();
     }, 120);
   }
+  // Only a mouse that moves points: a list drawn again under a resting one doesn't.
+  document.addEventListener("mousemove", function (e) {
+    if (!open || !data) return;
+    var row = e.target.closest(".slotline[data-gun]"), part = e.target.closest(".pick.mod[data-mod]");
+    if (row && picking >= 0) point(data.guns.map(function (g) { return g.index; }).indexOf(Number(row.dataset.gun)));
+    if (part && !finding) pointMod(Number(part.dataset.mod));
+  });
   // The part on the gun and its row light up together.
   document.addEventListener("mouseover", function (e) {
     if (!open) return;
@@ -457,6 +533,13 @@
       else if (k === 32 || k >= 48 && k <= 90) { find += String.fromCharCode(k).toLowerCase(); refilter(); }
       return;
     }
+    if (picking >= 0) {
+      e.preventDefault();
+      if (k === 38 || k === 40) { point(Math.max(0, Math.min(data.guns.length - 1, picking + k - 39))); see(".slotline.on"); }
+      else if (!e.repeat && (k === 69 || k === 13)) actions.act();
+      else if (!e.repeat && (k === 9 || k === 27)) actions.back();
+      return;
+    }
     if (k === 38 || k === 40) {
       e.preventDefault();
       if (!inMods) toSlot(data.slot + k - 39);
@@ -468,6 +551,8 @@
       if (!e.repeat && !inMods) turn(k - 38);
       return;
     }
+    // Tab closes a station that has no list to go back to, from wherever it is.
+    if (k === 9 && !listed()) { e.preventDefault(); if (!e.repeat) actions.leave(); return; }
     var name = inMods ? { 69: "act", 13: "act", 84: "tag", 67: "ready", 70: "find", 9: "back", 27: "back" }[k] : { 69: "act", 13: "act", 80: "own", 82: "repair", 9: "back", 27: "back" }[k];
     if (name) { e.preventDefault(); if (!e.repeat) actions[name](); }
   });
