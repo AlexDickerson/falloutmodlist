@@ -107,7 +107,7 @@ package
 					var field:TextField = rows[i][bold];
 					field.visible = (first + i == a_index) == (bold == 1);
 					if (field.visible) {
-						field.text = texts[first + i];
+						Look.say(field, texts[first + i]);
 						Look.shrink(field, wide - 1.8 * Look.REM);
 						Look.place(field, left + 0.9 * Look.REM, top + (i + 0.5) * ROW);
 					}

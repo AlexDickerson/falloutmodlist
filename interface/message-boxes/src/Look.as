@@ -37,6 +37,18 @@ package
 			return field;
 		}
 
+		// Sets the text of a field. For a key such as $OK the game puts in the translation, which in the game drew as blocks,
+		// one per letter. So the translation is read back, set as plain text, and the field's format applied again.
+		public static function say(a_field:TextField, a_text:String):void
+		{
+			a_field.text = a_text;
+			if (a_text && a_text.charAt(0) == "$") {
+				var said:String = a_field.text;
+				if (said != a_text) { a_field.text = said; }
+				a_field.setTextFormat(a_field.defaultTextFormat);
+			}
+		}
+
 		// Puts a line's left edge (a_align 0), middle (0.5) or right edge (1) at a_x, and its middle at a_y.
 		public static function place(a_field:TextField, a_x:Number, a_y:Number, a_align:Number = 0):void
 		{
