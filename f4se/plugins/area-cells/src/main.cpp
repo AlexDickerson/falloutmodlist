@@ -138,6 +138,42 @@ namespace
 		active = wanted;
 	}
 
+	std::atomic_uint32_t visibleCells{ 0 };
+	std::atomic_uint32_t waterUpdates{ 0 };
+
+	// Distant water is hidden over a cell once the game's precomputed visibility for that cell is in use. The full update
+	// checks that before it turns the visibility of the new cells on, and otherwise only the next full update corrects it.
+	// In an area that never comes, and the distant water stays on top of the real one. So check again after every change.
+	void UpdateDistantWater(const RE::TES& a_tes, const Cells::Area& a_area)
+	{
+		static std::uint32_t      frame = 0;
+		static const Cells::Area* checked{ nullptr };
+		if (++frame % 30 != 0) {
+			return;
+		}
+		const auto visibility = RE::BSPrecomputedVisibility::MultiCellVisibilityData::GetSingleton();
+		if (!visibility) {
+			return;
+		}
+		std::uint32_t count = 0;
+		for (const auto& [x, y] : a_area.cells) {
+			const auto cell = GetCell(a_tes.worldSpace, { x, y });
+			count += cell && cell->IsAttached() && visibility->IsCellVisibilityActive(cell->GetFormID());
+		}
+		if (std::exchange(checked, &a_area) == &a_area && count == visibleCells) {
+			return;
+		}
+		visibleCells = count;
+
+		static REL::Relocation<RE::BGSTerrainManager* (*)(RE::TESWorldSpace*)> getManager{ REL::ID(446947) };
+		static REL::Relocation<void (*)(RE::BGSTerrainManager*, const RE::NiPoint3*, const std::uint32_t*, bool)> update{ REL::ID(1011681) };
+		constexpr std::uint32_t                                                CELLS_CHANGED{ 3 };
+		if (const auto manager = getManager(a_tes.worldSpace)) {
+			update(manager, updatePosition.get(), &CELLS_CHANGED, false);
+			++waterUpdates;
+		}
+	}
+
 	struct FullUpdate
 	{
 		static void Detour(RE::TES* a_tes)
@@ -200,6 +236,8 @@ namespace
 				if (!a_later) {
 					FullUpdate::Detour(a_tes);
 				}
+			} else if (wanted && a_later && !*updateDue) {
+				UpdateDistantWater(*a_tes, *wanted);
 			}
 		}
 		static inline void (*original)(RE::TES*, const RE::NiPoint3*, bool, RE::TESObjectCELL*){ nullptr };
@@ -303,6 +341,7 @@ namespace
 		Print("attached {}: {}", attached.size(), List(attached));
 		if (area) {
 			Print("listed {}, center {},{}", area->cells.size(), area->center.x, area->center.y);
+			Print("cells with precomputed visibility: {}, distant water updated {} times", visibleCells.load(), waterUpdates.load());
 			Print("listed but not attached: {}", List(missing));
 			Print("attached but not listed: {}", List(extra));
 		}

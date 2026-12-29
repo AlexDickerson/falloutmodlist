@@ -33,6 +33,8 @@ The game draws the distant ground under the loaded cells too, and lowers it ther
 
 So the plugin gives each piece of distant ground a rectangle of its own. The pieces are blocks of 4x4 cells that start at multiples of 4 (larger ones farther away), and one piece can only have one rectangle. The listed cells of a block should therefore form a rectangle: add a cell or two where they don't. The log names the number of `uneven pieces of ground`. In those, distant ground may show through the real one.
 
+Distant water has the same problem in time instead of space. The game hides it over a loaded cell once that cell's precomputed visibility is in use, but turns that on only after the check, and corrects it at the next move of the square. An area doesn't move, so the plugin has the game check again when the number of such cells has changed.
+
 ## Animation sets
 
 A set is what one kind of actor needs for one kind of gun with its own animations. The game can hold 127 at once. With all taken, it reads outside its memory and crashes (`BSSubBehaviorGraphSingleton::LoadSubGraph`). A whole area holds more armed people than the game expects: Cambridge alone needs about 110, and has needed more than 127.
