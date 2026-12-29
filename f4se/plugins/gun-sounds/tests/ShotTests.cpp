@@ -152,6 +152,8 @@ namespace
 		Check(Rounds::Lookup("Munitions_Ammo9mm")->family == kPistol && Rounds::Lookup("Ammo556")->family == kRifle &&
 				  Rounds::Lookup("Ammo50Caliber")->family == kFifty && Rounds::Lookup("AmmoShotgunShell")->family == kShotgun,
 			"rounds belong to their families");
+		Check(Rounds::Lookup("MAC_Ammo_338lapua")->family == kFullRifle && Rounds::Lookup("Munitions_Ammo4GaugeShell")->family == kShotgun,
+			".338 and 4 gauge have sounds");
 		Check(Near(Rounds::FamilyLevel(12.0f), 0.6f, 0.001f), "a family with twice the powder is 0.6 dB louder");
 	}
 

@@ -55,6 +55,7 @@ namespace Rounds
 		{ "MAC_Ammo_300BLK", { 19.0f, 0.9f, 7.8f, 35.0f }, Family::kRifle },
 		{ "Ammo44", { 22.0f, 1.3f, 10.9f, 19.0f }, Family::kBigHandgun },
 		{ "Munitions_Ammo20GaugeShell", { 22.0f, 1.15f, 7.6f, 7.6f }, Family::kShotgun },
+		{ "Munitions_Ammo4GaugeShell", { 60.0f, 1.2f, 23.0f, 23.0f }, Family::kShotgun },  // the charge is a guess
 		{ "Munitions_Ammo545mm", { 22.0f, 2.6f, 5.6f, 25.0f }, Family::kRifle },
 		{ "Ammo5mm", { 25.0f, 2.6f, 5.0f, 20.0f }, Family::kRifle },
 		{ "Ammo556", { 25.0f, 2.75f, 5.7f, 23.0f }, Family::kRifle },
@@ -72,6 +73,8 @@ namespace Rounds
 		{ "DLC03_Ammo4570", { 50.0f, 1.6f, 11.6f, 23.0f }, Family::kFullRifle },
 		{ "Munitions_Ammo3006Caliber", { 54.0f, 2.57f, 7.8f, 29.0f }, Family::kFullRifle },
 		{ "Munitions_Ammo300Magnum", { 70.0f, 2.7f, 7.8f, 32.0f }, Family::kFullRifle },
+		{ "MAC_Ammo_338lapua", { 92.0f, 2.65f, 8.6f, 42.0f }, Family::kFullRifle },
+		{ "MAC_Ammo_338norma", { 90.0f, 2.45f, 8.6f, 44.0f }, Family::kFullRifle },
 		{ "MAC_Ammo_408cheytac", { 130.0f, 2.6f, 10.4f, 53.0f }, Family::kFifty },
 		{ "Ammo50Caliber", { 230.0f, 2.6f, 13.0f, 58.0f }, Family::kFifty },
 		{ "Munitions_Ammo20mm", { 600.0f, 2.5f, 20.0f, 75.0f }, Family::kFifty }
