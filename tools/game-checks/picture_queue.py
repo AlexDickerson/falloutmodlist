@@ -24,13 +24,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "game-slots"))
 from checks import ROOM                                             # noqa: E402
-from game import NotNow, Slots, Trouble, locked, patiently          # noqa: E402
+from game import Cut, NotNow, Slots, Trouble, locked, patiently          # noqa: E402
 from session import MENUS, CantTell, Game                                  # noqa: E402
 
 # pictures.py is only imported where it is needed: it brings checks along, and check.py imports this file.
 TRIES = 2               # for each entry; one that crashes the game must not do so forever
 GONE = 120              # seconds without a sign of life, after which another process may serve the queue
 FAIR_MINUTES = 5        # then a copy is given back if someone waits for one
+OVERDUE = 3600          # a request this old with nobody at work is worth shouting about
 
 
 class Replaced(Exception):
@@ -99,6 +100,32 @@ class Queue:
         """Each request gets one entry in turn, so that a long one doesn't hold up the short ones."""
         return min(self.waiting(build, but), default=(0, None, None))[1:]
 
+    # ------------------------------------------------------------ why nothing happens
+    def fail(self, why):
+        """Keeps why no pictures can be taken, for whoever asks. Only serve.log would know otherwise."""
+        write(self.folder / "failed.json", {"why": why, "at": self.clock()})
+
+    def recovered(self):
+        (self.folder / "failed.json").unlink(missing_ok=True)
+
+    def alarm(self):
+        """What is wrong with the queue, in loud words, or "". Only while something waits."""
+        waiting = self.waiting()
+        if not waiting:
+            return ""
+        lines = []
+        if (file := self.folder / "failed.json").exists():
+            f = load(file)
+            lines.append(f"!!! THE QUEUE FAILED {ago(self.clock() - f['at'])} AGO: {f['why']}")
+        now = self.server()
+        oldest = min(datetime.strptime(self.read(name)["at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp() for _, name, _ in waiting)
+        if (not now or not now["claim"]) and self.clock() - oldest > OVERDUE:
+            lines.append(f"!!! A REQUEST HAS WAITED {ago(self.clock() - oldest)} AND NO GAME IS TAKING PICTURES.")
+        if lines:
+            copied = datetime.fromtimestamp((HERE / "picture_queue.py").stat().st_mtime, timezone.utc)
+            lines.append(f"!!! This copy of the tools is from {copied:%Y-%m-%d}. If main has changed since, update {HERE.parent} from it.")
+        return "\n".join(lines)
+
     # ------------------------------------------------------------ who serves
     def server(self):
         file = self.folder / "server.json"
@@ -147,6 +174,10 @@ class Queue:
             over.set()
 
 
+def ago(seconds):
+    return f"{seconds / 3600:.0f} h" if seconds >= 5400 else f"{max(seconds, 0) / 60:.0f} min"
+
+
 def names_of(series):
     from pictures import read_series
     return read_series(series)
@@ -178,7 +209,10 @@ def queue_of(slots):
 
 # ---------------------------------------------------------------- serving
 def missing_part(entry, folder):
-    """The entry without the poses that are there already."""
+    """The entry without the poses, or a lineup without the wearers, that are there already."""
+    if "lineup" in entry:
+        from pictures import lineup_names
+        return {**entry, "lineup": [m for m in entry["lineup"] if not all((folder / n).exists() for n in lineup_names(entry, m))]}
     if "gun" not in entry:
         return entry
     there = lambda pose: all((folder / n).exists() for n in names_of([{**entry, "poses": [pose]}]))
@@ -232,6 +266,8 @@ class Server:
                     continue
                 except (NotNow, Trouble) as error:
                     self.say(f"stopped: {error}")
+                    if isinstance(error, Trouble) and not isinstance(error, Cut):      # NotNow and Cut are the usual "someone else has the PC"
+                        self.queue.fail(str(error))
                     go_on = True
                     # Never keep starting games that lead to nothing. A handed over one that is of no use doesn't count.
                     barren = 0 if self.taken > before else barren + (not claim)
@@ -316,6 +352,8 @@ class Server:
             files = [n for n in wanted if (folder / n).exists()]
             there = files == wanted         # it can also go wrong after the last picture
             self.taken += there
+            if there:
+                self.queue.recovered()
             if why:
                 say(f"{entry['item']}, {entry['subject']}: try {tries + 1} of {TRIES} {'ended badly' if there else 'left pictures out'}, {why}")
             self.queue.note(name, number, state="taken" if there else "missing" if last else "waiting", why="" if there else why or "the pictures weren't saved", files=files,
@@ -390,7 +428,7 @@ def hand_over(slots, claim, began, out=None, say=print, launch=launch):
 
 # ---------------------------------------------------------------- command line
 def describe(queue, name=None):
-    lines = []
+    lines = [alarm] if (alarm := queue.alarm()) else []
     if not name:
         now = queue.server()
         lines.append("A game is taking pictures" if now and now["claim"] else "Waiting for a free copy of the game" if now else "Nobody serves the queue right now")
@@ -439,6 +477,8 @@ def main(argv=None):
             series = json.loads(Path(a.series).read_text(encoding="utf-8-sig"))
             name = queue.add(a.who, series, a.build, a.not_build)
             print(f"Request {name}. The pictures get to {queue.all / name}")
+            if alarm := queue.alarm():
+                print(alarm)
             if queue.server():
                 print("Someone serves the queue already.")
             elif os.name == "nt":
@@ -463,7 +503,12 @@ def main(argv=None):
                 return 0
             say = lambda text: print(f"{datetime.now():%Y-%m-%d %H:%M:%S} {text}", flush=True)
             slots = Slots(a.slots, json.loads((Path(a.slots) / "config.json").read_text(encoding="utf-8")))
-            Server(slots, queue, token, say).serve(a.claim, float(a.began or 0), a.wait)
+            try:
+                Server(slots, queue, token, say).serve(a.claim, float(a.began or 0), a.wait)
+            except Exception as error:      # such as two files of different ages
+                queue.fail(f"{type(error).__name__}: {error}")
+                queue.resign(token, set(queue.names()))
+                raise
     except (ValueError, KeyError, OSError) as error:
         print(f"{type(error).__name__}: {error}", file=sys.stderr)
         return 1

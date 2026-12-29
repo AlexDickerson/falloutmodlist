@@ -37,6 +37,16 @@ package
 			return field;
 		}
 
+		// The English for a button the game passes as a translation key, such as $OK. The game's own translation of a key
+		// drew as blocks in our font, one per letter, so the box writes the words itself. An unknown key loses its "$".
+		public static function words(a_text:String):String
+		{
+			if (!a_text || a_text.charAt(0) != "$" || a_text.length < 2 || a_text.indexOf(" ") >= 0) { return a_text; }
+			var known:Object = { OK: "OK", CANCEL: "Cancel", YES: "Yes", NO: "No" };
+			var key:String = a_text.substr(1);
+			return known.hasOwnProperty(key.toUpperCase()) ? known[key.toUpperCase()] : key;
+		}
+
 		// Puts a line's left edge (a_align 0), middle (0.5) or right edge (1) at a_x, and its middle at a_y.
 		public static function place(a_field:TextField, a_x:Number, a_y:Number, a_align:Number = 0):void
 		{

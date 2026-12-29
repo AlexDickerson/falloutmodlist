@@ -1,0 +1,241 @@
+meshes/mk12nv/barrels/mk12_barrel_assault.nif
+meshes/mk12nv/barrels/mk12_barrel_carbine.nif
+meshes/mk12nv/barrels/mk12_barrel_defender.nif
+meshes/mk12nv/barrels/mk12_barrel_m16.nif
+meshes/mk12nv/barrels/mk12_barrel_standard.nif
+meshes/mk12nv/magazines/mk12_mag_20_stanag.nif
+meshes/mk12nv/magazines/mk12_mag_30_stanag.nif.nif
+meshes/mk12nv/magazines/mk12_mag_40_stanag.nif
+meshes/mk12nv/mk12_receiver.nif
+meshes/warfightersworkshop/bo24/bo24coslo/attach/barrel_hical1.nif
+meshes/warfightersworkshop/bo24/bo24coslo/attach/barrel_hical2.nif
+meshes/warfightersworkshop/bo24/bo24coslo/attach/barrel_mixbar.nif
+meshes/warfightersworkshop/bo24/bo24coslo/attach/barrel_range.nif
+meshes/warfightersworkshop/bo24/bo24coslo/attach/barrel_velocity.nif
+meshes/warfightersworkshop/bo24/bo24coslo/attach/mag_box.nif
+meshes/warfightersworkshop/bo24/bo24coslo/attach/mag_drum.nif
+meshes/warfightersworkshop/bo24/bo24coslo/attach/mag_ext.nif
+meshes/warfightersworkshop/bo24/bo24coslo/attach/mag_fast.nif
+meshes/warfightersworkshop/bo24/bo24coslo/attach/mag_fastreload1.nif
+meshes/warfightersworkshop/bo24/bo24coslo/attach/mag_fastreload2.nif
+meshes/warfightersworkshop/bo24/bo24coslo/barrel.nif
+meshes/warfightersworkshop/bo24/bo24coslo/body.nif
+meshes/warfightersworkshop/bo24/bo24coslo/mag.nif
+meshes/warfightersworkshop/mwi/mwimike4/barrel.nif
+meshes/warfightersworkshop/mwi/mwimike4/barrel/barrel15.nif
+meshes/warfightersworkshop/mwi/mwimike4/barrel/barrel2.nif
+meshes/warfightersworkshop/mwi/mwimike4/barrel/barsil.nif
+meshes/warfightersworkshop/mwi/mwimike4/barrel/custombarrel.nif
+meshes/warfightersworkshop/mwi/mwimike4/barrel/mike203.nif
+meshes/warfightersworkshop/mwi/mwimike4/barrel/shortbarrel.nif
+meshes/warfightersworkshop/mwi/mwimike4/barrel/taclight.nif
+meshes/warfightersworkshop/mwi/mwimike4/barrelskel.nif
+meshes/warfightersworkshop/mwi/mwimike4/body.nif
+meshes/warfightersworkshop/mwi/mwimike4/mag.nif
+meshes/warfightersworkshop/mwi/mwimike4/mags/xmag.nif
+meshes/warfightersworkshop/mwi/mwimike4/mags/xmaglrg.nif
+meshes/warfightersworkshop/mwi/mwimike4/magstanag.nif
+meshes/warfightersworkshop/mwi/mwimike4/pmag.nif
+meshes/warfightersworkshop/mwi/mwimike4/pmagalt.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/barrel.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/barrels/barhvy.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/barrels/barhvylong.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/barrels/barhvyshort.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/barrels/barhvyshort2.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/barrels/barlightlong.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/barrels/barlong.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/barrels/barsil.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/body.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/mag.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/mag/smag.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/mag/xmag.nif
+meshes/warfightersworkshop/mwiii/mwiiiacharlie/mag/xmag2.nif
+meshes/warfightersworkshop/mwiim4/barrel.nif
+meshes/warfightersworkshop/mwiim4/barrels/barbull.nif
+meshes/warfightersworkshop/mwiim4/barrels/barhvy.nif
+meshes/warfightersworkshop/mwiim4/barrels/barhvyshort.nif
+meshes/warfightersworkshop/mwiim4/barrels/barlight.nif
+meshes/warfightersworkshop/mwiim4/barrels/barlong.nif
+meshes/warfightersworkshop/mwiim4/barrels/barmidhvy.nif
+meshes/warfightersworkshop/mwiim4/barrels/barrelftac.nif
+meshes/warfightersworkshop/mwiim4/barrels/barshort.nif
+meshes/warfightersworkshop/mwiim4/barrels/m16barrel.nif
+meshes/warfightersworkshop/mwiim4/body.nif
+meshes/warfightersworkshop/mwiim4/bodysingle.nif
+meshes/warfightersworkshop/mwiim4/mag.nif
+meshes/warfightersworkshop/mwiim4/mags/xmag.nif
+meshes/warfightersworkshop/mwiim4/mags/xmag2.nif
+meshes/warfightersworkshop/mwiistango25/bar/barlong.nif
+meshes/warfightersworkshop/mwiistango25/bar/barmini.nif
+meshes/warfightersworkshop/mwiistango25/bar/barshort.nif
+meshes/warfightersworkshop/mwiistango25/bar/barsil.nif
+meshes/warfightersworkshop/mwiistango25/barrel.nif
+meshes/warfightersworkshop/mwiistango25/body.nif
+meshes/warfightersworkshop/mwiistango25/comb.nif
+meshes/warfightersworkshop/mwiistango25/combhvy.nif
+meshes/warfightersworkshop/mwiistango25/comblgt.nif
+meshes/warfightersworkshop/mwiistango25/combtac.nif
+meshes/warfightersworkshop/mwiistango25/mag.nif
+meshes/warfightersworkshop/mwiistango25/mag/drummag.nif
+meshes/warfightersworkshop/mwiistango25/mag/xmag.nif
+meshes/warfightersworkshop/mwiistango25/sights/2/fourx2.nif
+meshes/warfightersworkshop/mwiistango25/sights/2/holo3.nif
+meshes/warfightersworkshop/mwiistango25/sights/2/holotherm.nif
+meshes/warfightersworkshop/mwiistango25/sights/2/hybrid2.nif
+meshes/warfightersworkshop/mwiistango25/sights/2/hybrid4.nif
+meshes/warfightersworkshop/mwiistango25/sights/fourx2.nif
+meshes/warfightersworkshop/mwiistango25/sights/holo3.nif
+meshes/warfightersworkshop/mwiistango25/sights/holotherm.nif
+meshes/warfightersworkshop/mwiistango25/sights/hybrid2.nif
+meshes/warfightersworkshop/mwiistango25/sights/hybrid4.nif
+meshes/warfightersworkshop/mwr/m4a1/barrel.nif
+meshes/warfightersworkshop/mwr/m4a1/body.nif
+meshes/warfightersworkshop/wzxm4/barrel.nif
+meshes/warfightersworkshop/wzxm4/barrelcavalry.nif
+meshes/warfightersworkshop/wzxm4/barrelextended.nif
+meshes/warfightersworkshop/wzxm4/barrelranger.nif
+meshes/warfightersworkshop/wzxm4/barrelreinforced.nif
+meshes/warfightersworkshop/wzxm4/barrels/cavalrylancer.nif
+meshes/warfightersworkshop/wzxm4/barrels/matchgrade.nif
+meshes/warfightersworkshop/wzxm4/barrels/rapidfire.nif
+meshes/warfightersworkshop/wzxm4/barrels/striketeam.nif
+meshes/warfightersworkshop/wzxm4/barrels/taskforce.nif
+meshes/warfightersworkshop/wzxm4/barrels/titanium.nif
+meshes/warfightersworkshop/wzxm4/barreltakedown.nif
+meshes/warfightersworkshop/wzxm4/barreltask.nif
+meshes/warfightersworkshop/wzxm4/body.nif
+meshes/warfightersworkshop/wzxm4/bodycar15.nif
+meshes/warfightersworkshop/wzxm4/bodym16.nif
+meshes/warfightersworkshop/wzxm4/bodym16a1.nif
+meshes/warfightersworkshop/wzxm4/bodym16k.nif
+meshes/warfightersworkshop/wzxm4/mag.nif
+meshes/warfightersworkshop/wzxm4/magquick1.nif
+meshes/warfightersworkshop/wzxm4/magquick2.nif
+meshes/warfightersworkshop/wzxm4/mags/20mag.nif
+meshes/warfightersworkshop/wzxm4/mags/40mag.nif
+meshes/warfightersworkshop/wzxm4/mags/junglemag.nif
+meshes/warfightersworkshop/wzxm4/mags/m1645.nif
+meshes/warfightersworkshop/wzxm4/mags/m16jungle.nif
+meshes/warfightersworkshop/wzxm4/mags/m16magquick1.nif
+meshes/warfightersworkshop/wzxm4/mags/m16magquick2.nif
+meshes/warfightersworkshop/wzxm4/mags/m16sas.nif
+meshes/warfightersworkshop/wzxm4/mags/sasmag.nif
+meshes/warfightersworkshop/wzxm4/mags/stanagmag.nif
+meshes/warfightersworkshop/wzxm4/mk18.nif
+meshes/warfightersworkshop/wzxm4/mk18mag.nif
+meshes/weapons/aac_honeybadger/attachments/honeybadgermag30.nif
+meshes/weapons/aac_honeybadger/attachments/honeybadgermag30e.nif
+meshes/weapons/aac_honeybadger/attachments/honeybadgermag30w.nif
+meshes/weapons/aac_honeybadger/attachments/honeybadgermag40.nif
+meshes/weapons/aac_honeybadger/attachments/honeybadgermag60.nif
+meshes/weapons/aac_honeybadger/attachments/honeybadgermagstanag30.nif
+meshes/weapons/aac_honeybadger/attachments/honeybadgermagstanag60.nif
+meshes/weapons/aac_honeybadger/attachments/honeybadgersightsacro.nif
+meshes/weapons/aac_honeybadger/attachments/honeybadgersightsmrohigh.nif
+meshes/weapons/aac_honeybadger/attachments/honeybadgersightsokp7.nif
+meshes/weapons/aac_honeybadger/attachments/honeybadgersightssrohigh.nif
+meshes/weapons/aac_honeybadger/honeybadger/honeybadgerbarrel.nif
+meshes/weapons/aac_honeybadger/honeybadger/honeybadgerbarrellong.nif
+meshes/weapons/aac_honeybadger/honeybadger/honeybadgerbarrellongintegrated.nif
+meshes/weapons/aac_honeybadger/honeybadger/honeybadgermag.nif
+meshes/weapons/aac_honeybadger/honeybadger/honeybadgerreceiver.nif
+meshes/weapons/aac_honeybadger/honeybadger/honeybadgerreceiversemi.nif
+meshes/weapons/mk18/attachments/mk18_mag_60rnd.nif
+meshes/weapons/mk18/attachments/mk18_mag_e-mag.nif
+meshes/weapons/mk18/attachments/mk18_mag_e-mag_quick.nif
+meshes/weapons/mk18/attachments/mk18_mag_e-mag_quickalt.nif
+meshes/weapons/mk18/attachments/mk18_mag_p-mag30.nif
+meshes/weapons/mk18/attachments/mk18_mag_p-mag30_quick.nif
+meshes/weapons/mk18/attachments/mk18_mag_p-mag30_quickalt.nif
+meshes/weapons/mk18/attachments/mk18_mag_p-mag30w.nif
+meshes/weapons/mk18/attachments/mk18_mag_p-mag30w_quick.nif
+meshes/weapons/mk18/attachments/mk18_mag_p-mag30w_quickalt.nif
+meshes/weapons/mk18/attachments/mk18_mag_p-mag40.nif
+meshes/weapons/mk18/attachments/mk18_mag_p-mag40_quick.nif
+meshes/weapons/mk18/attachments/mk18_muzzle_suppressor_aac556_cover_digital.nif
+meshes/weapons/mk18/attachments/mk18_muzzle_suppressor_kac.nif
+meshes/weapons/mk18/attachments/mk18_sight_acog.nif
+meshes/weapons/mk18/attachments/mk18_sight_aimpointcompm4s.nif
+meshes/weapons/mk18/attachments/mk18_sight_aimpointt-1_m2.nif
+meshes/weapons/mk18/attachments/mk18_sight_c-more.nif
+meshes/weapons/mk18/attachments/mk18_sight_cqbss.nif
+meshes/weapons/mk18/attachments/mk18_sight_deltapoint.nif
+meshes/weapons/mk18/attachments/mk18_sight_eotech.nif
+meshes/weapons/mk18/attachments/mk18_sight_romeo3xl.nif
+meshes/weapons/mk18/attachments/mk18_sight_specterdr.nif
+meshes/weapons/mk18/mk18_barrel.nif
+meshes/weapons/mk18/mk18_barrel_gsmr7i.nif
+meshes/weapons/mk18/mk18_barrel_hera.nif
+meshes/weapons/mk18/mk18_barrel_long.nif
+meshes/weapons/mk18/mk18_barrel_long_blockii.nif
+meshes/weapons/mk18/mk18_barrel_micrm4i.nif
+meshes/weapons/mk18/mk18_barrel_micrm7i.nif
+meshes/weapons/mk18/mk18_mag.nif
+meshes/weapons/mk18/mk18_magquick.nif
+meshes/weapons/mk18/mk18_receiver.nif
+meshes/weapons/mk18/mk18_receiver_mega_semi.nif
+meshes/weapons/ru556/attachments/ru556_barrel_light.nif
+meshes/weapons/ru556/attachments/ru556_barrel_long.nif
+meshes/weapons/ru556/attachments/ru556_barrel_longext.nif
+meshes/weapons/ru556/attachments/ru556_barrel_noveske.nif
+meshes/weapons/ru556/attachments/ru556_barrel_saigry.nif
+meshes/weapons/ru556/attachments/ru556_barrel_saigry_special.nif
+meshes/weapons/ru556/attachments/ru556_barrel_sopmod.nif
+meshes/weapons/ru556/attachments/ru556_barrel_sopmodext.nif
+meshes/weapons/ru556/attachments/ru556_mag_p-mag20.nif
+meshes/weapons/ru556/attachments/ru556_mag_p-mag30.nif
+meshes/weapons/ru556/attachments/ru556_mag_p-mag40.nif
+meshes/weapons/ru556/attachments/ru556_mag_p-magwindowed30.nif
+meshes/weapons/ru556/attachments/ru556_mag_stanag30.nif
+meshes/weapons/ru556/attachments/ru556_mag_stanag60.nif
+meshes/weapons/ru556/attachments/ru556_mag_x15.nif
+meshes/weapons/ru556/ru556/ru556_barrel.nif
+meshes/weapons/ru556/ru556/ru556_mag.nif
+meshes/weapons/ru556/ru556/ru556_receiver.nif
+meshes/weapons/ru556/ru556/ru556_receiver_semi.nif
+meshes/weapons/salientphantom/acr-receiver_automatic.nif
+meshes/weapons/salientphantom/acr-receiver_semi.nif
+meshes/weapons/salientphantom/barrels/267mmbarrel.nif
+meshes/weapons/salientphantom/barrels/370mmbarrel.nif
+meshes/weapons/salientphantom/barrels/508mmbarrel.nif
+meshes/weapons/salientphantom/magazines/emagblk_er.nif
+meshes/weapons/salientphantom/magazines/emagblk_tr.nif
+meshes/weapons/salientphantom/magazines/l5magblk_er.nif
+meshes/weapons/salientphantom/magazines/l5magblk_tr.nif
+meshes/weapons/salientphantom/magazines/pmag40_blk_er.nif
+meshes/weapons/salientphantom/magazines/pmag40_blk_tr.nif
+meshes/weapons/salientphantom/magazines/pmagblk_er.nif
+meshes/weapons/salientphantom/magazines/pmagblk_tr.nif
+meshes/weapons/salientphantom/magazines/stanag_er.nif
+meshes/weapons/salientphantom/magazines/stanag_tr.nif
+meshes/weapons/salientphantom/msbs/magazines/20rndmag.nif
+meshes/weapons/salientphantom/msbs/magazines/60rnd.nif
+meshes/weapons/salientphantom/msbs/magazines/ddmag.nif
+meshes/weapons/salientphantom/msbs/magazines/hk-pmag.nif
+meshes/weapons/salientphantom/msbs/magazines/hkgenii.nif
+meshes/weapons/salientphantom/msbs/magazines/troymag.nif
+meshes/weapons/salientphantom/msbs/muzzle devices/hybrid46.nif
+meshes/weapons/salientphantom/msbs/muzzle devices/kac-qdc.nif
+meshes/weapons/salientphantom/msbs/muzzle devices/kx3.nif
+meshes/weapons/salientphantom/msbs/muzzle devices/m4sd.nif
+meshes/weapons/salientphantom/msbs/muzzle devices/nt4-blk.nif
+meshes/weapons/salientphantom/msbs/muzzle devices/ultra5.nif
+meshes/weapons/salientphantom/msbs/muzzle devices/vp09.nif
+meshes/weapons/salientphantom/msbs/muzzle devices/warden.nif
+meshes/weapons/salientphantom/msbs/sights/holosun/he510c.nif
+meshes/weapons/salientphantom/msbs/sights/russian sights/ekp8.nif
+meshes/weapons/salientphantom/msbs/sights/trijicon/srs02.nif
+meshes/weapons/salientphantom/muzzle devices/aac-51t.nif
+meshes/weapons/salientphantom/muzzle devices/aac-762.nif
+meshes/weapons/salientphantom/muzzle devices/fortisred.nif
+meshes/weapons/salientphantom/muzzle devices/sf3p.nif
+meshes/weapons/salientphantom/muzzle devices/silencerco.nif
+meshes/weapons/salientphantom/muzzle devices/surefirerc2_blk.nif
+meshes/weapons/salientphantom/sr25/sights/assault scopes/bravo4.nif
+meshes/weapons/salientphantom/sr25/sights/assault scopes/elcan-blk.nif
+meshes/weapons/salientphantom/sr25/sights/assault scopes/hamr.nif
+meshes/weapons/salientphantom/sr25/sights/reflex sights/aems.nif
+meshes/weapons/salientphantom/sr25/sights/reflex sights/exps3-blk.nif
+meshes/weapons/salientphantom/sr25/sights/reflex sights/romeo8t.nif
+meshes/weapons/salientphantom/sr25/sights/reflex sights/uh1.nif
+meshes/weapons/salientphantom/sr25/sights/reflex sights/xps3-blk.nif

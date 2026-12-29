@@ -156,6 +156,83 @@ SUITS = {
                "Symbol": emblems("Helmet", {"Boston Police": "BPD", "No": "Null", "You're Fucked": "Gunners", "Shark Jaws": "Gunners1",
                                             "Kill Count": "Gunners2", "Minutemen": "Minutemen", "HalluciGen": "Hallucigen", "Diamond City": "DC"})},
         palette=RIOT_PALETTE),
+    # Heads whose helmet is itself a mesh on an empty model, so it is a part with one choice. Each list starts with what the mod puts on.
+    "BSAA Operator Helmet": dict(
+        head="Helmet", base=["Helmet_BSAA_Helmet_Re6"], limbs={}, sizes={}, paints={}, extras={},
+        
+        meshes={"Helmet": {"Operator Helmet": "omod_BSAA_Helmet_Re6"},
+                "Balaclava": {"Balaclava": "omod_BSAA_Helmet_Re5_Balaclava_On", "No Balaclava": "omod_BSAA_Helmet_Re5_Balaclava_Off"},
+                "Goggles": {"No Goggles": "omod_BSAA_Helmet_Re6_Goggles_Off", "Goggles, Up": "omod_BSAA_Helmet_Re6_Goggles_Up",
+                            "Goggles, Down": "omod_BSAA_Helmet_Re6_Goggles_Down"},
+                "Nightvision": {shown: "omod_BSAA_Helmet_Re6_NVG_" + end for shown, end in {
+                    "Nightvision Binocular Up": "Up_Bino", "Nightvision Binocular Down": "Down_Bino", "Nightvision Monocular Up": "Up_Mono",
+                    "Nightvision Monocular Down": "Down_Mono", "No Nightvision": "Off"}.items()},
+                "Lamp": {"Lamp": "omod_BSAA_Helmet_Re6_Lamp_On", "No Lamp": "omod_BSAA_Helmet_Re6_Lamp_Off"}}),
+    "BSAA Infantry Helmet": dict(
+        head="Helmet", base=["Helmet_BSAA_Helmet_Re5"], limbs={}, sizes={}, paints={}, extras={},
+        
+        meshes={"Helmet": {"Infantry Helmet": "omod_BSAA_Helmet_Re5"},
+                "Balaclava": {"Balaclava": "omod_BSAA_Helmet_Re5_Balaclava_On", "No Balaclava": "omod_BSAA_Helmet_Re5_Balaclava_Off"},
+                "Eyewear": {"No Goggles or Visor": "omod_BSAA_Helmet_Re5_Goggles_Off"} | {
+                    shown: "omod_BSAA_Helmet_Re5_" + end for shown, end in {
+                        "Goggles, Up": "Goggles_Up", "Goggles, Down": "Goggles_Down", "Riot Visor, Up": "Riot_Visor_Up", "Riot Visor, Down": "Riot_Visor_Down"}.items()},
+                "Nightvision": {shown: "omod_BSAA_Helmet_Re6_NVG_" + end for shown, end in {
+                    "No Nightvision": "Off", "Nightvision Binocular Up": "Up_Bino", "Nightvision Binocular Down": "Down_Bino",
+                    "Nightvision Monocular Up": "Up_Mono", "Nightvision Monocular Down": "Down_Mono"}.items()},
+                "Lamp": {"No Lamp": "omod_BSAA_Helmet_Re6_Lamp_Off", "Lamp": "omod_BSAA_Helmet_Re6_Lamp_On"}}),
+    "BSAA Operator Headgear": dict(
+        head="Balaclava", base=["Helmet_BSAA_Headgear_Operator"], limbs={}, sizes={}, paints={}, extras={},
+        
+        meshes={"Balaclava": {"Balaclava": "omod_BSAA_Headgear_Operator_Balaclava"},
+                "Headgear": {shown: "omod_BSAA_Headgear_Operator_" + end for shown, end in {
+                    "Cap": "Cap", "Beanie": "Beanie", "Cap with Goggles": "Cap_G", "Cap with Goggles and Headset": "Cap_G_H",
+                    "Beret with Headset": "Beret_H", "Beret with Goggles and Headset": "Beret_G_H", "Goggles and Headset": "G_H"}.items()}}),
+    # A head: the mod's mask is which helmet mesh is on, and one of them is always on.
+    "Galac-Tac Helmet": dict(
+        head="Mask", base=[], limbs={}, sizes={}, paints={}, extras={},
+        keywords=["ArmorBodyPartHead"],
+        # The mod's HUD masks are these with the power armor targeting display on them, which parts don't carry.
+        styles={"Mask": ("ar500GTHelmet", {shown: ("mod_armor_Ar500_" + end, []) for shown, end in {
+                    "Medium Mask": "maskon", "Light Mask": "maskonlite", "Light Mask, Blacked Out": "maskondarklite",
+                    "Medium Mask, Blacked Out": "maskondark", "Heavy Mask": "maskonheavy", "Heavy Mask, Blacked Out": "maskondarkheavy",
+                    "Ghost's Choice, Medium": "maskonghostM", "Ghost's Choice, Heavy": "maskonghost", "Enclave Mask": "maskEnclave"}.items()})},
+        # This mesh names a material that the mod doesn't have, which leaves the front mount purple.
+        fixes={"Light Mask, Blacked Out": [(r"Tital\Danny\Helmet\FAST_black.bgsm", r"ar500\helmet\FAST_black.bgsm")]},
+        coats={"Color": named("mod_armor_Ar500helmet_Paint_", {
+                    "Black": "black", "Tan": "tan", "Green": "green", "Coyote": "Coyote", "Grey": "Gray", "Spectra": "Spectra", "Echo": "Echo",
+                    "Wastelander Enclave": "Enclave_Wastlander", "Black Shark": "shark", "Grey Shark Camo": "GreyCamoShark", "Grey Camo": "GreyCamo",
+                    "Black Camo": "black_Camo", "Coyote Camo": "CoyoteCamo", "Green Camo": "greencamo", "Tan Camo": "tancamo", "Dark Green": "BH",
+                    "Urban Camo": "Urban_Camo", "Green Camo CADPAT": "greencamo_Alt", "Woodland Splinter Camo": "tancamo_alt",
+                    "Urban Splinter Camo": "Urban_Splinter", "Tan Enclave": "Enclave_Tan", "Grey Enclave": "Enclave_Grey"}),
+               "Headphones": named("mod_armor_Ar500Headphones_Paint_", {
+                    "Black Headphones": "black", "Tan Headphones": "tan", "Coyote Headphones": "Coyota", "Green Headphones": "Green",
+                    "Grey Headphones": "Gray"}),
+               "Patch": named("mod_armor_", {
+                    "No Patch": "Ar500patches", "BoS Patch": "Ar500patchesbos", "Gun's and Coffee Patch": "Ar500patchesCoffee",
+                    "Blackwater Patch": "Ar500patchesblackwater",
+                    "Galac-Tac Patch": "Ar500patchesGT", "Institute Patch": "Ar500patchesin",
+                    "Joker 1 Patch": "Ar500patchesjoker1", "Joker 2 Patch": "Ar500patchesjoker2", "KC4M Patch": "Ar500patcheskiller",
+                    "Bounty Hunter Patch": "Ar500patcheSmando", "Minutemen Patch": "Ar500patcheSMM", "NCR Patch": "Ar500patchesNCR",
+                    "Peace through volume Patch": "Ar500patchespeace", "Railroad Patch": "Ar500patchesRR",
+                    "Sheepdog Blue Line Patch": "Ar500patchessheepdog", "St Mike Patch": "Ar500patchesSTmike", "3% 1 Patch": "Ar500patchesST",
+                    "3% 2 Patch": "Ar500patchesST1", "3% 3 Patch": "Ar500patchesST2", "BRCC Patch": "Ar500patchesBRCC",
+                    "Pre-War Flag Patch": "Ar500patchesUSA", "Enclave Patch": "Ar500patchesenclave", "USA (Modern) Patch": "Ar500patchesUSAM",
+                    "Blood O Neg Patch": "Ar500patchesBloodOneg", "Blood O Pos Patch": "Ar500patchesBloodOPos",
+                    "Blood A Pos Patch": "Ar500patchesBloodAPos", "Blood AB Neg Patch": "Ar500patchesBloodABneg",
+                    "Blood AB Pos Patch": "Ar500patchesBloodABPos", "Blood A Neg Patch": "Ar500patchesBloodANeg",
+                    "Blood B Neg Patch": "Ar500patchesBloodBneg", "Blood B Pos Patch": "Ar500patchesBloodBpos", "Bye Falicia Patch": "Ar500patchesBye",
+                    "Boobaa Patch": "Ar500patchesBoba", "CBD Patch": "Ar500patchesCBD", "Creasy Bear Patch": "Ar500patchesCreasy",
+                    "Diabeetus Patch": "Ar500patchesDiabet", "Dick-in-a-patch Patch": "Ar500patchesDick", "Frag Out Patch": "Ar500patchesfrag",
+                    "Fuck Yarself Patch": "Ar500patchesfuck", "Would you like to know more? Patch": "Ar500patchesKnowmore",
+                    "Life Taker Patch": "Ar500patchesLifetaker", "Low Life Patch": "Ar500patchesLowlife",
+                    "Uncomfortably Moist Patch": "Ar500patchesMoist", "Shit Hawks Patch": "Ar500patchesShithawks",
+                    "Swingline Stapler Patch": "Ar500patchesStapler", "The Child Patch": "Ar500patchesthechild", "TK-421 Patch": "Ar500patchesTK421",
+                    "Violence Patch": "Ar500patchesViolence", "Tactical Yukon Patch": "Ar500patchesyukon", "ATF Patch": "Ar500patchesAtf",
+                    "Enclave Task Force Patch": "Ar500patchesTaskforce", "End Bloodlines Patch": "Ar500patchesEndblood",
+                    "Admit 1 Patch": "Ar500patchesVAl", "BoS Battle Flag Patch": "Ar500patchesBosBattle", "Admit 1 Blue Line Patch": "Ar500patchesVAlB",
+                    "UC of Mando Patch": "Ar500UCM", "UC of Mandalor Patch": "Ar500patchesUCM", "ACE Patch": "new_Ar500patchACE",
+                    "Operator Chan Patch": "new_Ar500patchChan", "Screamer Patch": "new_Ar500patchMedic", "Space Gunner Patch": "new_Ar500patchGunner",
+                    "Nuka-Cola Patch": "new_Ar500patchCola", "Toss a Cap Patch": "Ar500patchesCaps"})}),
     # A helmet: no pieces of its own, only what is chosen. The mod's own headlamp, headset and canisters fit the slots that
     # a choice opens.
     "BoS Recon Helmet": dict(

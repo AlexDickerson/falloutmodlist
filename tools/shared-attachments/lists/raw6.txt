@@ -1,0 +1,12 @@
+meshes/warfightersworkshop/wzxm4/optic/axial.nif
+meshes/warfightersworkshop/wzxm4/optic/diamondback.nif
+meshes/warfightersworkshop/wzxm4/optic/hawksmoor.nif
+meshes/warfightersworkshop/wzxm4/optic/kobra.nif
+meshes/warfightersworkshop/wzxm4/optic/microflex.nif
+meshes/warfightersworkshop/wzxm4/optic/millstop.nif
+meshes/warfightersworkshop/wzxm4/optic/pvs4.nif
+meshes/warfightersworkshop/wzxm4/optic/quickdot.nif
+meshes/warfightersworkshop/wzxm4/optic/royalkross.nif
+meshes/warfightersworkshop/wzxm4/optic/sillix.nif
+meshes/warfightersworkshop/wzxm4/optic/visiontech.nif
+meshes/warfightersworkshop/wzxm4/sight.nif

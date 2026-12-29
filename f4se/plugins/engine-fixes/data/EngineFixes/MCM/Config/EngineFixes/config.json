@@ -213,9 +213,54 @@
     },
     {
       "type": "switcher",
+      "text": "Hide the Pip-Boy when not in use",
+      "help": "The Pip-Boy shows on your arm only while its menu is in use.",
+      "id": "bHidePipboy:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "Fix a crash from wet materials",
       "help": "Stops the game from damaging its memory when a material has wet reflections and no environment map. Leave it on.",
       "id": "bWetMaterialCrash:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Fix a crash in crowded places",
+      "help": "The game crashes when more than 127 kinds of people with different guns are around. This makes room for about three times as many. Leave it on.",
+      "id": "bAnimationSets:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Faint rim light",
+      "help": "Adds a little light along the edges of people and things.",
+      "id": "bRimLight:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "No flash on workshop highlights",
+      "help": "Stops the bright flash when the workshop highlights an object.",
+      "id": "bWorkshopHighlight:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Lower an unused gun",
+      "help": "In first person and out of combat, the gun is lowered after 3 seconds without use.",
+      "id": "bLowerGun:Fixes",
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }

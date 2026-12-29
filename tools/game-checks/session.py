@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 HOME, WALL, OPEN = (-496, -424), 180, 90      # a clear spot in the test room; facing a wall three meters away, or 25 m of open floor
+AWAKE = "!press 255:x"      # a key that nothing uses, by its number alone. See run()
 MENUS = {"HUDMenu", "ButtonBarMenu", "DearModdingUI_Frame", "PromptMenu"}       # always open, or a hint that takes no keys
 SAVE, BASE = "GameCheck", "GameBase"        # and the number of the slot, so that two sessions don't share a save. BASE is the one to go back to
 
@@ -20,16 +21,25 @@ class Game:
     def __init__(self, slots, claim, began, copy=1):
         self.slots, self.claim, self.began, self.copy = slots, claim, began, copy
         self.ids = {}
+        self.pressed = 0        # when the last key went to the game
         self.cut = None         # {log: [from, to]}: what earlier users of this game made the plugins write, which log() leaves out
 
     # ------------------------------------------------------------ commands
     def run(self, *commands):
+        """After about a minute without a key, the game's idle camera takes over. In it the player only jogs when
+        told to sprint, and uses no AP. So a key is pressed now and then."""
+        now = time.monotonic()
+        extra = now - self.pressed > 15 and not any(c.startswith("!press ") for c in commands)
+        if extra:
+            commands = AWAKE, *commands
+        if any(c.startswith("!press ") for c in commands):
+            self.pressed = now
         waits = sum(float(c.split()[1]) for c in commands if c.startswith("!wait "))
         answer = self.slots.send(self.claim, list(commands), self.copy, (waits + 60 + 4 * len(commands)) / len(commands))      # seconds for each
         errors = [answer["error"], *(r["error"] for r in answer["results"])]
         if any(errors):
             raise CantTell(f"the game didn't run a command: {next(filter(None, errors))}")
-        return [r["output"] for r in answer["results"]]
+        return [r["output"] for r in answer["results"]][extra:]
 
     def state(self):
         return json.loads(self.run("!state")[0])
@@ -134,6 +144,8 @@ class Game:
     def again(self, info):
         """Goes on in a game that somebody else used: loads its base save. Raises CantTell if it isn't as it was then."""
         self.began = info["began"]
+        self.pressed = time.monotonic()     # its idle camera may be on, and a key doesn't end that properly, but this does
+        self.view("First")
         self.back()
         now = self.sizes()
         self.cut = {f: [info["logs"].get(f, 0), size] for f, size in now.items()}
