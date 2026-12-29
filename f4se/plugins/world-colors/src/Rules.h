@@ -13,7 +13,7 @@
 //   60 | setdressing\boxcar\*
 //   40 | terrain\commonwealth\objects\atlas.dds | 0 1792 4096 512
 //
-// Percent of the color that stays, the path below Data\Textures (a * at the end stands for any rest), and if only a part of the
+// Percent of the color that stays, the path below Data\Textures (\* at the end stands for all files of a folder), and if only a part of the
 // texture is meant, its left edge, top edge, width and height in pixels at full size.
 namespace Rules
 {
@@ -22,12 +22,21 @@ namespace Rules
 		int x{ 0 }, y{ 0 }, width{ 0 }, height{ 0 };  // all 0: everything
 	};
 
+	// How the game's archives name a file: checksums of its folder and of its name without the extension. Textures from archives
+	// reach us with these only.
+	struct Id
+	{
+		std::uint32_t file{ 0 }, folder{ 0 };
+
+		bool operator==(const Id&) const = default;
+	};
+
 	struct Rule
 	{
-		std::string path;
-		bool        start{ false };  // path is only the beginning
-		int         keep{ 256 };     // of 256
-		Area        area;
+		Id   id;
+		bool whole{ false };  // every texture of the folder, id.file doesn't count
+		int  keep{ 256 };     // of 256
+		Area area;
 	};
 
 	inline std::string_view Trim(std::string_view a_text)
@@ -53,6 +62,32 @@ namespace Rules
 			}
 		}
 		return path;
+	}
+
+	// CRC-32 that starts at 0 and isn't inverted at the end
+	constexpr std::uint32_t Checksum(std::string_view a_text)
+	{
+		std::uint32_t sum = 0;
+		for (const char c : a_text) {
+			sum ^= static_cast<std::uint8_t>(c);
+			for (int i = 0; i < 8; ++i) {
+				sum = sum >> 1 ^ (sum & 1 ? 0xEDB88320u : 0u);
+			}
+		}
+		return sum;
+	}
+
+	// Of a path from Clean. Without a name after the last slash it is the folder alone.
+	inline Id Identify(std::string_view a_cleanPath)
+	{
+		const auto  slash = a_cleanPath.rfind('\\');
+		std::string folder{ "textures" };
+		if (slash != std::string_view::npos) {
+			folder += '\\';
+			folder += a_cleanPath.substr(0, slash);
+			a_cleanPath.remove_prefix(slash + 1);
+		}
+		return { Checksum(a_cleanPath.substr(0, a_cleanPath.rfind('.'))), Checksum(folder) };
 	}
 
 	// Reads whole numbers separated by blanks. False if there is anything else, or not as many.
@@ -92,14 +127,15 @@ namespace Rules
 		}
 		a_rule = {};
 		a_rule.keep = (percent[0] * 256 + 50) / 100;
-		if (parts[1].ends_with('*')) {
-			a_rule.start = true;
-			parts[1].remove_suffix(1);
+		auto path = Clean(parts[1]);
+		if (path.ends_with("\\*")) {
+			a_rule.whole = true;
+			path.pop_back();
 		}
-		a_rule.path = Clean(parts[1]);
-		if (a_rule.path.empty()) {
+		if (path.find('*') != std::string::npos || (!a_rule.whole && !path.ends_with(".dds"))) {
 			return false;
 		}
+		a_rule.id = Identify(path);
 		if (count == 3) {
 			std::array<int, 4> area{};
 			if (!Numbers(parts[2], area) || area[0] < 0 || area[1] < 0 || area[2] <= 0 || area[3] <= 0) {
@@ -110,9 +146,9 @@ namespace Rules
 		return true;
 	}
 
-	inline bool Fits(const Rule& a_rule, std::string_view a_cleanPath)
+	constexpr bool Fits(const Rule& a_rule, const Id& a_id)
 	{
-		return a_rule.start ? a_cleanPath.starts_with(a_rule.path) : a_cleanPath == a_rule.path;
+		return a_rule.id.folder == a_id.folder && (a_rule.whole || a_rule.id.file == a_id.file);
 	}
 
 	struct Level

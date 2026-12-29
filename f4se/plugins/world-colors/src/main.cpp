@@ -29,6 +29,45 @@ namespace
 	std::atomic_uint32_t changed{ 0 };
 	std::atomic_uint64_t microseconds{ 0 };
 
+	// Textures from archives have no name. What they are is told once, when they are created. Kept for the listed ones only.
+	std::mutex                                          knownLock;
+	std::unordered_map<const RE::NiTexture*, Rules::Id> known;
+
+	struct Record  // start of a texture's entry in an archive
+	{
+		std::uint32_t file;
+		char          extension[4];
+		std::uint32_t folder;
+	};
+	static_assert(sizeof(Record) == 0xC);
+
+	bool Listed(const Rules::Id& a_id)
+	{
+		return std::ranges::any_of(rules, [&](const auto& a_rule) { return Rules::Fits(a_rule, a_id); });
+	}
+
+	void Remember(const RE::NiTexture* a_texture, const Record& a_record)
+	{
+		const Rules::Id        id{ a_record.file, a_record.folder };
+		const bool             listed = Listed(id);
+		const std::scoped_lock locked{ knownLock };
+		if (listed) {
+			known[a_texture] = id;
+		} else {
+			known.erase(a_texture);  // the address belonged to another texture before
+		}
+	}
+
+	std::optional<Rules::Id> Identify(const RE::NiTexture* a_texture)
+	{
+		if (const auto name = a_texture->GetName(); !name.empty()) {
+			return Rules::Identify(Rules::Clean(name));
+		}
+		const std::scoped_lock locked{ knownLock };
+		const auto             found = known.find(a_texture);
+		return found == known.end() ? std::nullopt : std::optional{ found->second };
+	}
+
 	// The texture this thread is loading
 	thread_local const RE::NiTexture* loading{ nullptr };
 
@@ -51,6 +90,19 @@ namespace
 		{
 			const Loading mark{ a_texture };
 			original(a_this, a_texture);
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
+	struct CreateStreamingTexture
+	{
+		static void Hook(RE::IRendererResourceManager* a_this, RE::NiTexture* a_texture, const Record* a_record, void* a_out)
+		{
+			if (a_texture && a_record) {
+				Remember(a_texture, *a_record);
+			}
+			original(a_this, a_texture, a_record, a_out);
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -84,11 +136,11 @@ namespace
 		if (!loading || format == Saturation::Format::kNone || a_header.mipCount <= a_skipped || (a_header.flags & 1)) {  // 1: cubemap
 			return;
 		}
-		const auto path = Rules::Clean(loading->GetName());
+		const auto id = Identify(loading);
 		const auto start = std::chrono::steady_clock::now();
 		bool       any = false;
 		for (const auto& rule : rules) {
-			if (!Rules::Fits(rule, path)) {
+			if (!id || !Rules::Fits(rule, *id)) {
 				continue;
 			}
 			any = true;
@@ -107,10 +159,10 @@ namespace
 			const auto total = microseconds += took;
 			const auto count = ++changed;
 			if (count <= 500) {
-				REX::INFO("toned down: {} {}x{} format {}, {} levels left out, {} us; {} so far, {} ms", path, a_header.width, a_header.height, a_header.format, a_skipped, took, count, total / 1000);
+				REX::INFO("toned down: {:08X}\\{:08X} {} {}x{} format {}, {} levels left out, {} us; {} so far, {} ms", id->folder, id->file, loading->GetName(), a_header.width, a_header.height, a_header.format, a_skipped, took, count, total / 1000);
 			}
 		} else if (logNames) {
-			REX::INFO("as it is: {} {}x{} format {}", path, a_header.width, a_header.height, a_header.format);
+			REX::INFO("as it is: {} {}x{} format {}", loading->GetName(), a_header.width, a_header.height, a_header.format);
 		}
 	}
 
@@ -141,7 +193,8 @@ namespace
 			if (text == "log all") {
 				logNames = true;
 			} else if (Rules::Rule rule; Rules::Read(text, rule)) {
-				rules.push_back(std::move(rule));
+				REX::INFO("line {}: {:08X}\\{:08X}, {}", number, rule.id.folder, rule.id.file, text);
+				rules.push_back(rule);
 			} else {
 				REX::WARN("line {} isn't understood: {}", number, text);
 			}
@@ -197,6 +250,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 
 	REL::Relocation<std::uintptr_t> manager{ MANAGER };
 	LoadTexture::original = manager.write_vfunc(26, LoadTexture::Hook);
+	CreateStreamingTexture::original = manager.write_vfunc(27, CreateStreamingTexture::Hook);
 	ReadStreamingTextureData::original = manager.write_vfunc(28, ReadStreamingTextureData::Hook);
 	LoadUpgradeTextureData::original = manager.write_vfunc(37, LoadUpgradeTextureData::Hook);
 	REX::INFO("on");

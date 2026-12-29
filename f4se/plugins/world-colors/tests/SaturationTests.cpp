@@ -72,10 +72,14 @@ int main()
 	Check(pixel[0] == pixel[1] && pixel[1] == pixel[2] && pixel[3] == 77, "BGRA");
 
 	Check(Rules::Clean("Data\\Textures/SetDressing\\\\A.DDS ") == "setdressing\\a.dds", "paths");
+	Check(Rules::Checksum("123456789") == 0x2DFD2D88, "checksum");
+	const auto id = [](std::string_view a_path) { return Rules::Identify(Rules::Clean(a_path)); };
+	Check(id("Textures\\A\\b.dds") == id("a/B.DDS") && id("a\\b.dds") != id("a\\c.dds") && id("a\\b.dds") != id("c\\b.dds"), "names");
 	Rules::Rule rule;
-	Check(Rules::Read("60 | textures\\a\\* ", rule) && rule.start && rule.path == "a\\" && rule.keep == 154, "a folder");
-	Check(Rules::Fits(rule, "a\\b.dds") && !Rules::Fits(rule, "ab.dds"), "what a folder covers");
-	Check(!Rules::Read("60 | *", rule) && !Rules::Read("101 | a.dds", rule) && !Rules::Read("60 a.dds", rule) && !Rules::Read("60 | a.dds | 1 2 3", rule) && !Rules::Read("60 | a | 0 0 1 1 | b", rule), "bad lines");
+	Check(Rules::Read("60 | textures\\a\\* ", rule) && rule.whole && rule.keep == 154, "a folder");
+	Check(Rules::Fits(rule, id("a\\b.dds")) && !Rules::Fits(rule, id("ab.dds")) && !Rules::Fits(rule, id("a\\b\\c.dds")), "what a folder covers");
+	Check(Rules::Read("60 | a\\b.dds", rule) && Rules::Fits(rule, id("a\\b.dds")) && !Rules::Fits(rule, id("a\\c.dds")), "what a file covers");
+	Check(!Rules::Read("60 | *", rule) && !Rules::Read("60 | a\\b*", rule) && !Rules::Read("101 | a.dds", rule) && !Rules::Read("60 a.dds", rule) && !Rules::Read("60 | a.dds | 1 2 3", rule) && !Rules::Read("60 | a.dds | 0 0 1 1 | b", rule), "bad lines");
 
 	// Red pixels, the lower right quarter turns grey
 	Check(Rules::Read("0 | a.dds | 8 8 8 8", rule), "an area");
