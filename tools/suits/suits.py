@@ -120,6 +120,24 @@ def ranger_head():
         meshes={"Visor": {"Clear Lenses": None, "Red Lenses": "rangermask_PredaVisor"}})
 
 
+def cross(prefix, names):
+    return {shown: prefix + end for shown, end in names.items()}
+
+
+def db507_colors():
+    return {"Color": cross("CROSSomod_skin_", {
+        "Atom's Chosen": "CoA", "Default": "0Default", "Enclave": "Enclave", "Vault-Tec Security": "Vault", "Brotherhood": "BoS",
+        "Army Camo": "ArmyCamo", "Minutemen": "MM", "Bush Camo": "BushCamo", "Drab": "Drab", "Modern Institute": "ModernInst",
+        "Classic Institute": "ClassicInst", "Kommando Camo": "KommandoCamo", "Urban Camo": "UrbanCamo", "Outcast": "Outcast",
+        "Railroad": "RR"})}
+
+
+def db507_plate(where, end):
+    armor = f"CROSSArmo_coa_Armor_{end}"
+    return {f"No {where} Armor": None, f"Half {where} Armor": (armor, "CROSSomod_Armor_AddonIndex_1"),
+            f"Full {where} Armor": (armor, "CROSSomod_Armor_AddonIndex_2")}
+
+
 SUITS = {
     "Leather Armor": dict(
         base=["Armor_Raider_Underarmor"],
@@ -311,6 +329,81 @@ SUITS = {
         styles={"Configuration": ("Armor_KevlarH_TGC", gunner("mod_armor_KevlarH_*_TGC", {
                     "Basic Helmet": "Size1", "Helmet and Goggles": "Size2", "Full Helmet": "Size3"}))},
         coats={"Decal": gunner_decals("Skull")}),
+    # The Chosen of Atom mod's DB-507: clothes and plates that it sells apart. Its head modules only change what the wearer
+    # sees. One color covers everything here.
+    "DB-507 Suit": dict(
+        second=True, whole="Legwear", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Legwear": ("CROSSArmo_coa_Outfit01", {
+                    f"{cut} with {harness}": (["CROSSomod_Outfit_Pants_IndexMod_0" + pants, "CROSSomod_Outfit_Belt_Toggle_" + belt], [])
+                    for cut, pants in (("Pants", "1"), ("Shorts", "2"))
+                    for harness, belt in (("Pocketed Harness", "Enabled_10"), ("Harness", "Disabled_00"), ("Belt", "Enabled_20"))})},
+        pieces={"Chest Armor": {"No Chest Armor": None, "Chest Armor": "CROSSArmo_coa_Armor_Chest"},
+                "Left Arm Armor": db507_plate("Left Arm", "Arm_Left"), "Right Arm Armor": db507_plate("Right Arm", "Arm_Right"),
+                "Left Leg Armor": db507_plate("Left Leg", "Leg_Left"), "Right Leg Armor": db507_plate("Right Leg", "Leg_Right"),
+                "Overcoat": {"No Overcoat": None} | {
+                    f"{coat}{hood}": ("CROSSArmo_coa_Overcoat01", "CROSSomod_Overcoat_SleevesIndex_" + sleeves, "CROSSomod_Overcoat_HoodIndex_" + up)
+                    for coat, sleeves in (("Overcoat", "1"), ("Sleeveless Overcoat", "2"))
+                    for hood, up in (("", "00"), (" with Hood", "10"))},
+                "Gloves": {"Gloves": "CROSSArmo_coa_Gloves01"}},       # the suit covers the hands, so they are never off
+        coats=db507_colors() | {"Patch": {"No Patch": "CROSSomod_outfitpatch_Blank", **cross("CROSSomod_outfitpatch_", {
+            f"{shown} Patch": end for shown, end in {
+                "Army": "Army", "Pre-War Flag": "PreWarFlag", "Modern Institute": "modernInst", "Gunner": "Gunner", "Railroad": "Railroad",
+                "Red Medic": "medicred", "Blue Medic": "medicblue", "Synth Retention": "srb", "Outcasts": "outcast", "Brotherhood": "BoS",
+                "Minutemen": "Minutemen", "Classic Institute": "classicInst", "Enclave": "Enclave", "PLA": "PLA", "Talon": "Talon",
+                "NCR Flag": "NCRFLAG", "NCR Ranger": "NCRranger", "NCR Ranger Alternate": "NcrRangerAlt", "Vault 88": "88",
+                "Vault 111": "111"}.items()})}}),
+    "DB-507 Helmet": dict(
+        second=True, head="Helmet", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Helmet": ("CROSSArmo_coa_Helmet01", {"Open Helmet": ("CROSSomod_Helmet_Index01", []),
+                                                      "Visored Helmet": ("CROSSomod_Helmet_Index02", [])})},
+        pieces={"Mask": {"No Mask": None, "Mask": ("CROSSArmo_coa_Mask01", "CROSSomod_Mask_AddonIndex_1"),
+                         "Mask without Straps": ("CROSSArmo_coa_Mask01", "CROSSomod_Mask_AddonIndex_2")}},
+        coats=db507_colors() | {"Mask Glass": cross("CROSSomod_maskglass_", {
+            f"{shown} Mask Glass": end for shown, end in {
+                "Black": "Black", "Gold": "Gold", "Blue": "Blue", "Orange": "Red"}.items()})}),       # the rest look the same as black
+    # The Courser mod's Strigidae. Its other colors are low-resolution placeholders, and its helmet modules and headlamps only
+    # change what the wearer sees or what a light shows. Its leggings differ only under the pants, and its white visor light is
+    # orange. The neck covers made for women don't show on a man, and couldn't be checked.
+    "Strigidae Suit": dict(
+        second=True, whole="Legwear", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Legwear": ("CROSSArmor_CE_Outfit01", {shown: ("CROSSomod_CE_Outfit_AddonIndex_" + end, []) for shown, end in
+                    {"Pants": "4", "Leggings": "1"}.items()})},
+        meshes={"Neck Cover": {"No Neck Cover": "CROSSomod_CE_TorsoNeck_Disabled", **cross("CROSSomod_CE_TorsoNeck_", {
+                    "Short Neck Cover": "Enabled_m", "Tall Neck Cover": "EnabledTall_m"})}},
+        pieces={"Overcoat": {"No Overcoat": None} | {shown: ("CROSSArmor_CE_LongCoat01", "CROSSomod_CE_Longcoat_AddonIndex_" + end)
+                    for shown, end in {"Full Overcoat": "1", "Sleeveless Overcoat": "2", "Short Coat": "3", "Sleeveless Short Coat": "4"}.items()},
+                "Armguards": {shown: ("CROSSArmor_CE_Gloves01", "CROSSomod_CE_Gloves_AddonIndex_" + end)
+                    for shown, end in {"Full Armguards": "2", "Gloves": "1", "Armguards without Gloves": "3"}.items()}},
+        coats={"Color": cross("CROSSomod_CE_Material_", {"Standard Issue": "Brown", "Residential": "White"})}),
+    "Strigidae Visor": dict(
+        second=True, head="Shell", repaints=True, base=["CROSSArmor_CE_Helmet01"], limbs={}, sizes={}, paints={}, extras={},
+        coats={"Color": cross("CROSSomod_CE_Material_", {"Standard Issue": "Brown", "Residential": "White"}),
+               "Visor Light": cross("CROSSomod_CE_VisorEffect_", {
+                    "Orange Visor Light": "Orange", "No Visor Light": "Disabled", "Red Visor Light": "Red", "Green Visor Light": "Green",
+                    "Yellow Visor Light": "Yellow", "Blue Visor Light": "Blue"})}),
+    # TheKite's Handmaiden. Its shirtless cuts are left out, and its underwear is always on. The corset and the garter are under
+    # the shirt and vest, where they don't show on a man, and neither do the suspenders made for women.
+    "Handmaiden Suit": dict(
+        second=True, whole="Legwear", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Legwear": ("CROSSArmor_hm_Outfit01", {"Pants and Shirt": ("CROSSomod_hm_Outfit_AddonIndex_1", [])})},
+        meshes={"T-Shirt": {"Underwear": "CROSSomod_hm_Torso_Underwear_Enabled"},
+                "Suspenders": {"No Suspenders": "CROSSomod_hm_Torso_suspenders_Disabled",
+                               "Suspenders": "CROSSomod_hm_Torso_suspenders_enabled_m"},
+                "Lamp": {"No Lamp": "CROSSomod_hm_lamp_Disabled", "Back Right Lamp": "CROSSomod_hm_lamp_BackRight",
+                         "Front Left Lamp": "CROSSomod_hm_lamp_FrontLeft"}},
+        pieces={"Overcoat": {"No Overcoat": None} | {shown: ("CROSSArmor_hm_LongCoat01", "CROSSomod_hm_Longcoat_AddonIndex_" + end)
+                    for shown, end in {"Buttoned Overcoat": "1", "Open Overcoat": "2", "Buttoned Short Coat": "3", "Open Short Coat": "4",
+                                       "Buttoned Cutoff Coat": "5", "Open Cutoff Coat": "6"}.items()},
+                "Gloves": {"Gloves": "CROSSArmor_hm_Gloves01"}},
+        coats={"Color": {"Black and Grey": "CROSSomod_skin_BlackGrey_standard", "White and Red": "CROSSomod_CE_Material_White",
+                         "Private Eye Tan": "CROSSomod_skin_tan"},
+               "Lamp Color": cross("CROSSomod_hm_lampmat_", {
+                    "Black Lamp Glass": "black", "Red Lamp Glass": "red", "Green Lamp Glass": "green", "Yellow Lamp Glass": "Yellow",
+                    "Blue Lamp Glass": "blue"})}),
+    "Handmaiden Fedora": dict(
+        second=True, head="Shell", repaints=True, base=["CROSSArmor_hm_Helmet01"], limbs={}, sizes={}, paints={}, extras={},
+        coats={"Color": {"Black and Grey": "CROSSomod_skin_BlackGrey_standard", "White and Red": "CROSSomod_CE_Material_White",
+                         "Private Eye Tan": "CROSSomod_skin_tan"}}),
     # The Ranger set. Its coat attachments for boots, gloves and plates only change numbers.
     "Veteran Ranger Armor": dict(
         second=True, base=["Armor_NVRangerCoat"], limbs={}, sizes={}, paints={}, extras={},
