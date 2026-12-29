@@ -38,7 +38,7 @@ On the PC you may research the game's code. `..\engine\` next to your clone hold
 - Game version 1.10.163 with F4SE 0.6.23.
 - Plugins in `f4se/` build only on Windows (Visual Studio 2022, xmake). GitHub Actions builds them and runs their tests on each pull request. Don't say a change compiles unless you built it or that run passed.
 - Read the traps under "Add a plugin" in [f4se/README.md](f4se/README.md) before touching engine code. A wrong address or class layout crashes the game, and you can't test it.
-- Python tools have `pytest` tests next to them: run `python3 -m pytest` inside the tool's folder. On Linux, three tests in `tools/game-checks` already fail on a clean checkout.
+- Python tools have `pytest` tests next to them: run `python3 -m pytest` inside the tool's folder.
 - New plugins are GPL-3.0, like the rest of `f4se/`.
 
 ## Standing decisions
