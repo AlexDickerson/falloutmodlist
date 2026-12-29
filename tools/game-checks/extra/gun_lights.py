@@ -18,13 +18,13 @@ from pictures import CLEAR, save, take                              # noqa: E402
 from reload_key import nobody_near                                  # noqa: E402
 from session import OPEN, WALL, CantTell, Game                      # noqa: E402
 
-LIGHT, LASER = "!press 76 0.1", "!press 75 0.1"       # L and K
+LIGHT, LASER = "!press 76 0.1", "!press 75:x 0.1"       # L and K, here without the game's own use of K
 SHARED = "IronManSharedFurniture.esp"
 # The first light and the first laser that go on are used. A gun may lose the light when the laser takes its place.
 GUNS = [
     {"name": "m4a1", "gun": ("mwiim4.esp", "000001"), "light": [(SHARED, "000B2C"), (SHARED, "000B26")], "laser": [("mwiim4.esp", "000183"), ("mwiim4.esp", "00017E")]},
     {"name": "p320", "gun": ("SigSauerP320.esp", "000F9B"), "light": [("SigSauerP320.esp", "00009A"), ("SigSauerP320.esp", "000099")], "laser": [("SigSauerP320.esp", "000098")]},
-    {"name": "mk18", "gun": ("MK18.esp", "000F9D"), "light": [("MK18.esp", "0000CD"), ("MK18.esp", "0001BC")], "laser": [(SHARED, "000B72"), (SHARED, "000B70")]},
+    {"name": "mk18", "gun": ("MK18.esp", "000F9D"), "light": [("MK18.esp", "0000CD"), ("MK18.esp", "0001BC")], "laser": [("MK18.esp", "0000D0"), ("MK18.esp", "0000CE")]},
 ]
 
 
@@ -40,6 +40,40 @@ class Test:
 
     def expect(self, ok, what):
         self.say(f"{'ok    ' if ok else 'FAILED'} {what}")
+
+    def probe(self, keys):
+        """What the game alone does with these keys. No gun is in hand, so the plugin ignores them."""
+        for key in keys:
+            self.game.ready()
+            before = self.game.state()
+            self.game.run(f"!press {ord(key)} 0.1", "!wait 1.5")
+            after = self.game.state()
+            menus = sorted(set(after["menus"]) - set(before["menus"]))
+            changed = [k for k in ("camera", "drawn", "gun_state", "paused") if before.get(k) != after.get(k)]
+            self.say(f"       key {key}: {'opens ' + ' '.join(menus) if menus else 'no menu'}{', changes ' + ' '.join(changed) if changed else ''}")
+            for menu in menus:
+                self.game.run(f'cgf "UI.CloseMenu" "{menu}"', "!wait 3")
+
+    def direction(self, gun):
+        """Pictures of the light alone, and where the picture is brighter than without it."""
+        name = gun["name"]
+        self.take_gun(gun, gun["light"])
+        for angle, place in ((WALL, "wall"), (OPEN, "far")):
+            self.night(angle)
+            self.snap(f"{name}-{place}-off")
+            self.press(LIGHT)
+            self.snap(f"{name}-{place}-first")
+            self.compare(f"{name}-{place}-off", f"{name}-{place}-first")
+            self.snap(f"{name}-{place}-third", "Third")
+            self.game.view("First")
+            self.press(LIGHT)
+
+    def compare(self, off, on):
+        from PIL import Image, ImageChops
+        a, b = (Image.open(self.out / f"{n}.jpg").convert("L") for n in (off, on))
+        more = ImageChops.subtract(b, a).crop((0, 0, a.width, a.height * 2 // 3))      # without the gun, below
+        for side, size in (("left to right", (16, 1)), ("top to bottom", (1, 10))):
+            self.say(f"       {on}, light added {side}: {' '.join(str(v) for v in more.resize(size, Image.Resampling.BOX).getdata())}")
 
     def snap(self, name, view="First", up=True):
         """Brightness of the middle of the picture, 0 to 255. The aim key brings the gun up for a moment."""
@@ -145,8 +179,17 @@ class Test:
         self.expect(dark < off * 1.15 + 2, f"dark without a gun, so no light stays behind ({dark:.1f})")
         game.run(f"player.equipitem {form}", "!wait 2")
 
-    def play(self):
+    def play(self, only):
         self.game.run("player.setav health 5000")
+        if only:
+            with nobody_near(self.game):
+                if "probe" in only:
+                    self.probe("OUYZXJHVF")
+                for gun in GUNS:
+                    if gun["name"] in only:
+                        self.direction(gun)
+            self.log()
+            return
         with nobody_near(self.game):
             for gun in GUNS:
                 for part in (self.light, self.laser):
@@ -158,6 +201,9 @@ class Test:
                 self.swap(GUNS[0], GUNS[1])
             except (CantTell, KeyError) as error:
                 self.say(f"UNKNOWN swap: {error}")
+        self.log()
+
+    def log(self):
         self.say("---- GunLights.log")
         self.say(self.game.log("GunLights") or "no log: the plugin didn't load")
         self.say(f"crash logs: {self.game.crashes() or 'none'}")
@@ -170,6 +216,7 @@ def main():
     ap.add_argument("--list", dest="changes", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--wait", type=float, default=120)
+    ap.add_argument("--only", nargs="*", help="probe, and names of guns: only where their light points")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True)
@@ -183,7 +230,7 @@ def main():
         with slots.state() as (state, _):
             pid = state["games"][str(granted["slots"][0])]["process"][0]
         game = Game(slots, claim, began)
-        Test(game, pid, out).play()
+        Test(game, pid, out).play(a.only)
     finally:
         try:
             slots.stop(claim, out / "logs")
