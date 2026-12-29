@@ -478,7 +478,7 @@ namespace GameItems
 		void LightsInFront(RE::Interface3D::Renderer& a_renderer, const RE::NiPoint3& a_point)
 		{
 			// The items' lights made the figure very bright from the front.
-			const auto part = REX::W32::GetPrivateProfileIntA("Trial", "iRigLightPercent", 65, INI_FILE) / 100.0f;
+			const auto part = REX::W32::GetPrivateProfileIntA("Trial", "iRigLightPercent", 45, INI_FILE) / 100.0f;
 			static int told = 0;
 			const bool tell = told++ < 2;
 			for (auto& entry : a_renderer.offscreenLights) {
