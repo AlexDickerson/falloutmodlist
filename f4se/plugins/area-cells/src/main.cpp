@@ -3,6 +3,7 @@
 #include "DistantWater.h"
 #include "WaterCapture.h"
 #include "Hook.h"
+#include "TextureGuard.h"
 
 #include <Startup.h>
 
@@ -336,6 +337,7 @@ namespace
 		Print("{}", AnimationSets());
 		Print("{}", DistantGround::Status());
 		Print("{}", DistantWater::Status());
+		Print("{}", TextureGuard::Status());
 		if (!tes || tes->interiorCell || !tes->worldSpace) {
 			Print("not outside");
 			return true;
@@ -496,5 +498,5 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		return true;
 	}
 	WaterCapture::Install();
-	return DistantGround::Install(active) && DistantWater::Install() && InstallHooks() && F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+	return DistantGround::Install(active) && DistantWater::Install() && TextureGuard::Install() && InstallHooks() && F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 }

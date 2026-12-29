@@ -38,6 +38,10 @@ So the plugin gives each piece of distant ground a rectangle of its own. The pie
 
 The game hides distant water over a loaded cell once that cell's precomputed visibility is in use, but turns that on only after the check, and corrects it at the next move of the square. An area doesn't move, so the plugin has the game check again when the number of such cells has changed.
 
+The game draws distant water without looking through it, so it is paler, and a hard edge shows where the loaded cells end. The plugin gives the nearest pieces (4x4 cells) the settings of a loaded cell's water, and the edge is gone. `AreaCellsEdge` turns that off.
+
+White, burnt-out water in the test pictures came from the test: the game took the camera to be under water, because a console command had lifted the player out of the river. `AreaCellsDry` turns on a guard against that, for the checks.
+
 ## Animation sets
 
 The game can hold 127 sets of animations at once and crashes beyond that. A whole area holds more armed people than the game expects: Cambridge alone needs about 110, and has needed more than 127. The fix is in [Engine Fixes](../engine-fixes/README.md) 0.10.0 (`bAnimationSets`), and this plugin needs it. Without it the log warns, and Cambridge can crash. `AreaCellsStatus` shows the sets loaded.
@@ -46,6 +50,5 @@ The game keeps cells in a buffer after they are detached, with their people. So 
 
 ## To find out
 
-- Whether distant water can be drawn like near water (`src/DistantWater.cpp`), so that no hard edge shows where the loaded cells end. The game draws it without looking through it.
-- White water in pictures: the game took the camera to be under water in every white capture. The physics says so, and probably goes on doing so when a console command lifts the player out of the river: clearing it once didn't help. `AreaCellsDry` turns on a guard against that.
+- A crash of the graphics driver at Beacon Hill 6,1, seen three times, and once elsewhere without this plugin: a new texture has less data than its size says. `src/TextureGuard.cpp` catches that and logs which texture it is.
 - What a whole area costs in frame time.

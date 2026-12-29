@@ -11,9 +11,11 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <format>
 #include <fstream>
 #include <limits>
+#include <memory>
 #include <unordered_set>
 #include <mutex>
 #include <optional>
