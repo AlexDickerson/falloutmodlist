@@ -30,11 +30,69 @@ namespace
 		return false;
 	}
 
+	void Saved(Machine& a_machine)
+	{
+		const auto name = a_machine.Awaited();
+		a_machine.SaveBegins(name);
+		if (name != SCENE) {
+			a_machine.TicketWritten(true);
+		}
+		a_machine.SaveEnds(name);
+	}
+
+	void DelayedWork()
+	{
+		Tasks tasks;
+		int actions = 0;
+		tasks.Push([&] { ++actions; });
+		auto delayed = tasks.Pop();
+		tasks.Push([&] { ++actions; });
+		tasks.Invalidate();
+		delayed();
+		Check(actions == 0 && tasks.Empty(), "a load cancels queued and already popped work");
+		tasks.Push([&] { ++actions; });
+		tasks.Pop()();
+		Check(actions == 1, "work for the new game still runs");
+	}
+
+	void ReturnSave()
+	{
+		Machine m;
+		m.Enter("1", 0);
+		Check(m.Tick(true, 1).empty(), "stable files alone cannot start a memory");
+		m.SaveBegins("Other");
+		m.SaveEnds("Other");
+		Check(m.Tick(true, 2).empty(), "another save does not count");
+		m.SaveBegins(m.ReturnName());
+		m.TicketWritten(true);
+		Check(m.Tick(true, 3).empty(), "waits for post-save after writing the ticket");
+		m.SaveEnds(m.ReturnName());
+		Check(m.Tick(false, 4).empty(), "post-save alone is not enough");
+		Check(Has(m.Tick(true, 5), Do::PlaceScene), "matching ticket, post-save and files permit travel");
+
+		m = {};
+		m.Enter("2", 0);
+		m.SaveBegins(m.ReturnName());
+		m.TicketWritten(false);
+		m.SaveEnds(m.ReturnName());
+		auto steps = m.Tick(true, 1);
+		Check(m.Where() == Phase::Home && Has(steps, Do::Tell) && !Has(steps, Do::TidyUp) && !Has(steps, Do::Load),
+			"a failed ticket write cancels the journey");
+
+		m = {};
+		m.Enter("3", 0);
+		m.SaveBegins(m.ReturnName());
+		m.SaveEnds(m.ReturnName());
+		Check(!Has(m.Tick(true, Machine::SAVE_TIME), Do::Load) && m.Where() == Phase::Home, "missing serialization prevents travel");
+	}
+
 	Machine InMemory()
 	{
 		Machine m;
 		m.Enter("1", 0);
+		Saved(m);
 		m.Tick(true, 1);
+		m.Placed(true, 1);
 		m.LoadBegins(SCENE, 2);
 		m.LoadEnds(true, 10);
 		return m;
@@ -47,8 +105,9 @@ namespace
 		Check(steps == Steps{ { Do::NoteLeft }, { Do::Save, "MemoryReturn1" } }, "notes the journey before it saves");
 		Check(m.Enter("2", 0).empty() && m.Ticket() == "1", "a second memory has to wait");
 		Check(m.Tick(false, 1).empty(), "waits for the save");
+		Saved(m);
 		steps = m.Tick(true, 2);
-		Check(Has(steps, Do::PlaceScene) && Has(steps, Do::Load, SCENE), "loads the memory once the save is complete");
+		Check(Has(steps, Do::PlaceScene) && !Has(steps, Do::Load) && Has(m.Placed(true, 2), Do::Load, SCENE), "loads only after placement");
 		m.LoadBegins(SCENE, 3);
 		Check(m.Tick(false, 60).empty(), "a slow load isn't given up");
 		Check(m.LoadEnds(true, 61) == Steps{ { Do::BlockSaving } } && m.Where() == Phase::Inside, "no saving inside");
@@ -70,17 +129,23 @@ namespace
 
 		m = {};
 		m.Enter("1", 0);
+		Saved(m);
 		m.Tick(true, 1);
+		m.Placed(true, 1);
 		steps = m.Tick(false, 1 + Machine::START_TIME);
 		Check(Has(steps, Do::Save, SCENE) && m.Awaited() == SCENE, "a save the game doesn't know gets registered");
+		Check(m.Tick(true, 12).empty(), "registration also waits for its own post-save");
+		Saved(m);
 		steps = m.Tick(true, 15);
-		Check(Has(steps, Do::PlaceScene) && Has(steps, Do::Load, SCENE), "and loaded then");
+		Check(Has(steps, Do::PlaceScene) && !Has(steps, Do::Load) && Has(m.Placed(true, 15), Do::Load, SCENE), "and loaded then");
 		steps = m.Tick(false, 15 + Machine::START_TIME);
 		Check(Has(steps, Do::Tell) && m.Where() == Phase::Home, "but only once");
 
 		m = {};
 		m.Enter("1", 0);
+		Saved(m);
 		m.Tick(true, 1);
+		m.Placed(true, 1);
 		m.LoadBegins(SCENE, 2);
 		steps = m.LoadEnds(false, 5);
 		Check(Has(steps, Do::Load, "MemoryReturn1") && !Has(steps, Do::NoteDone), "a broken memory leads back");
@@ -90,7 +155,43 @@ namespace
 		steps = m.Tick(false, 20 + Machine::START_TIME);
 		Check(Has(steps, Do::Load, "MemoryReturn1"), "tries the way back again");
 		steps = m.Tick(false, 21 + 2 * Machine::START_TIME);
-		Check(Has(steps, Do::Tell) && Has(steps, Do::AllowSaving) && m.Where() == Phase::Home, "then says which save to load");
+		Check(Has(steps, Do::Tell, "Load the save MemoryReturn1 to get back to your game.") &&
+				  !Has(steps, Do::AllowSaving) && m.Where() == Phase::Recovery, "then asks for a manual return without enabling saves");
+		Check(m.Enter("2", 50).empty() && m.Tick(false, 200).empty(), "recovery waits for the player");
+		m.LoadBegins("Save12", 201);
+		steps = m.LoadEnds(false, 202);
+		Check(!Has(steps, Do::AllowSaving) && m.Where() == Phase::Recovery, "a failed manual load cannot unblock saving");
+		m.LoadBegins("MemoryReturn1", 203);
+		Check(Has(m.LoadEnds(true, 204), Do::AllowSaving) && m.Where() == Phase::Home, "manual return succeeds");
+
+		m = InMemory();
+		m.Finish(false, 20);
+		m.LoadBegins("MemoryReturn1", 21);
+		m.LoadEnds(false, 22);
+		m.LoadBegins("MemoryReturn1", 23);
+		steps = m.LoadEnds(false, 24);
+		Check(m.Where() == Phase::Recovery && Has(steps, Do::Tell) && !Has(steps, Do::AllowSaving), "both return loads failed");
+		Check(Has(m.NewGame(), Do::AllowSaving), "new game ends recovery");
+
+		m = InMemory();
+		m.Finish(true, 20);
+		m.LoadBegins("MemoryReturn1", 21);
+		steps = m.Tick(false, 21 + Machine::LOAD_TIME);
+		Check(m.Where() == Phase::Recovery && Has(steps, Do::Tell) && !Has(steps, Do::Load) && !Has(steps, Do::AllowSaving),
+			"no second command on top of a long load");
+		Check(Has(m.LoadEnds(true, 205), Do::AllowSaving), "a late successful return still counts");
+
+		m = InMemory();
+		m.LoadBegins(SCENE, 21);
+		steps = m.Tick(false, 21 + Machine::LOAD_TIME);
+		Check(!Has(steps, Do::AllowSaving) && Has(steps, Do::BlockSaving), "scene reload timed out");
+		steps = m.LoadEnds(true, 205);
+		Check(Has(steps, Do::BlockSaving) && m.Where() == Phase::Recovery, "a late scene is still a scene");
+
+		m = InMemory();
+		steps = m.BlockFailed(20);
+		Check(m.Where() == Phase::Returning && Has(steps, Do::Load, "MemoryReturn1") && !Has(steps, Do::NoteDone),
+			"cannot play a scene without blocking saving");
 	}
 
 	void OtherWaysOut()
@@ -102,8 +203,9 @@ namespace
 
 		m = InMemory();
 		steps = m.LoadBegins("Save12", 20);
-		Check(Has(steps, Do::RemoveScene) && m.Where() == Phase::Home, "the player loads another game");
-		Check(m.LoadEnds(true, 25) == Steps{ { Do::AllowSaving } }, "and can save there");
+		Check(steps.empty(), "wait for the load before cleanup");
+		steps = m.LoadEnds(true, 25);
+		Check(Has(steps, Do::AllowSaving) && Has(steps, Do::RemoveScene), "cleanup survives the revert");
 		m.LoadBegins("Save13", 30);
 		Check(m.LoadEnds(true, 35).empty(), "later loads are none of our business");
 
@@ -122,6 +224,10 @@ namespace
 		m.LoadBegins("Save12", 1);
 		m.LoadEnds(true, 5);
 		Check(m.Tick(true, 6).empty() && m.Where() == Phase::Home, "loading another game while saving calls it off");
+
+		m.Enter("2", 7);
+		m.LoadBegins("Save12", 8);
+		Check(!Has(m.LoadEnds(false, 9), Do::BlockSaving) && m.Where() == Phase::Home, "failed load before departure needs no recovery");
 	}
 
 	template <class T>
@@ -168,13 +274,86 @@ namespace
 		Check(!read(Save(68).substr(0, 80)), "a save that was cut off");
 		Check(!read("something else entirely"), "no save at all");
 
-		const auto file = std::filesystem::temp_directory_path() / "IronManMemoriesTests" / "1.txt";
+		const auto folder = std::filesystem::temp_directory_path() / "IronManMemoriesTests";
+		std::filesystem::create_directories(folder);
+		const auto save = folder / "Return.fos", companion = folder / "Return.f4se";
+		SaveFile::Poll poll;
+		std::ofstream(save, std::ios::binary) << Save(68) << "body";
+		Check(!poll.Complete(save, companion), "missing companion");
+		std::ofstream(companion) << "";
+		Check(!poll.Complete(save, companion) && !poll.Complete(save, companion), "empty companion on two polls");
+		std::ofstream(companion) << "a";
+		Check(!poll.Complete(save, companion), "first poll");
+		std::ofstream(companion) << "ab";
+		Check(!poll.Complete(save, companion) && poll.Complete(save, companion), "both sizes have to settle");
+		std::ofstream(save, std::ios::binary) << Save(68);
+		Check(!poll.Complete(save, companion) && !poll.Complete(save, companion), "plugin list without save data");
+		std::ofstream(save) << "bad";
+		Check(!poll.Complete(save, companion) && !poll.Complete(save, companion), "stable unreadable save");
+
+		const auto file = Notes::File(folder, "0123456789ABCDEF");
+		Check(file == folder / "0123456789ABCDEF.txt", "generated ticket");
+		for (const auto bad : { "", "../other", "0123456789ABCDE", "0123456789ABCDEF0", "0123456789ABCDEG", "0123456789abcdef", "0123456789A/BCDE" }) {
+			Check(Notes::File(folder, bad).empty(), "invalid ticket cannot select a file");
+		}
+		Check(Notes::File(folder, std::string(16, '\0')).empty(), "embedded zeros are not digits");
 		Check(Notes::Write(file, { "Castle", true, false }), "writes a note");
 		const auto note = Notes::Read(file);
 		Check(note && note->memory == "Castle" && note->done && !note->collected, "and reads it");
 		Check(Notes::Write(file, { "Castle", true, true }) && Notes::Read(file)->collected, "and changes it");
 		std::filesystem::remove_all(file.parent_path());
 		Check(!Notes::Read(file), "no note");
+	}
+
+	void Placement()
+	{
+		for (const auto registration : { false, true }) {
+			Machine m;
+			m.Enter("1", 0);
+			Saved(m);
+			auto steps = m.Tick(true, 1);
+			if (registration) {
+				m.Placed(true, 1);
+				m.Tick(false, 12);
+				Saved(m);
+				steps = m.Tick(true, 13);
+			}
+			Check(!Has(steps, Do::Load), "no queued load before copying");
+			steps = m.Placed(false, 14);
+			Check(m.Where() == Phase::Home && Has(steps, Do::RemoveScene) && Has(steps, Do::Tell) &&
+					  !Has(steps, Do::Load) && m.Tick(false, 30).empty(), "failed copy cancels even after registration");
+		}
+
+		namespace fs = std::filesystem;
+		const auto folder = fs::temp_directory_path() / "IronManMemoriesPlacement";
+		fs::create_directories(folder);
+		const auto from = folder / "castle.fos", to = folder / "MemoryScene.fos";
+		const auto companion = folder / "castle.f4se", old = folder / "MemoryScene.f4se";
+		const auto place = [&] { return SaveFile::PlaceScene(from, to); };
+		std::ofstream(to) << "registration";
+		std::ofstream(old) << "old";
+		Check(!place(), "missing main file cancels placement");
+		std::ofstream(from) << "scene";
+		Check(place() && !fs::exists(old) && fs::file_size(to) == 5, "a lone scene removes an old companion");
+		std::ofstream(companion) << "new";
+		Check(place() && fs::file_size(old) == 3, "both halves copied");
+		fs::remove(companion);
+		fs::create_directory(companion);
+		Check(!place() && !fs::exists(folder / "MemoryScene.fos.new") && !fs::exists(folder / "MemoryScene.f4se.new"),
+			"failed companion copy cleans staged files");
+		fs::remove(companion);
+		std::ofstream(companion) << "new";
+		fs::remove(old);
+		fs::create_directory(old);
+		Check(!place(), "failed companion replacement cancels placement");
+		fs::remove(companion);
+		std::ofstream(old / "keep") << "keep";
+		Check(!place(), "failed stale companion removal cancels placement");
+		fs::remove_all(old);
+		fs::remove(to);
+		fs::create_directory(to);
+		Check(!place(), "failed main replacement cancels placement");
+		fs::remove_all(folder);
 	}
 
 	void Scenes()
@@ -240,10 +419,13 @@ namespace
 
 int main()
 {
+	DelayedWork();
+	ReturnSave();
 	Whole();
 	Troubles();
 	OtherWaysOut();
 	Files();
+	Placement();
 	Scenes();
 	Texts();
 	return failures;

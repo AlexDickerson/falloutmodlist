@@ -7,12 +7,14 @@ Nothing in the game starts a memory yet, only a script or the console.
 ## What happens
 
 1. `IronManMemories.Enter("name")` checks that every plugin of the prepared save is loaded, and refuses if one isn't.
-2. The game saves as `MemoryReturn` and a number. This save has the number inside, a ticket.
-3. The prepared save is copied into the saves folder as `MemoryScene` and loaded. Saving is switched off inside.
+2. The game saves as `MemoryReturn` followed by a ticket of 16 uppercase hexadecimal digits. The plugin waits for the ticket write and F4SE's post-save message for that save. Both files must stop growing, the .fos must have a readable plugin list followed by data, and the .f4se must be nonempty.
+3. The plugin copies the prepared save into the saves folder as `MemoryScene`. A failed copy cancels the trip. If there is no prepared .f4se, the plugin removes any old scene companion. Saving is switched off inside. If the game refuses the request to block saving, the plugin requests a return immediately.
 4. `IronManMemories.Finish()` writes the outcome into a note outside the saves and loads the save from step 2. `Leave()` does the same without the outcome.
 5. The plugin finds the ticket, reads its note and gives the reward if the scene was finished. A second time gives none.
 
-The note begins as "left". So a crash, a death or loading the save from step 2 by hand brings the player back without a reward, and never costs them their game. The save from step 2 is removed on the way into the next memory, once the player has saved after coming back.
+The note begins as "left". Loading the return before the scene is finished gives no reward. Once the player has saved after coming back, the next trip can remove that return. Starting a load or a new game cancels queued actions from the previous game.
+
+If the return fails twice or a started load takes 180 seconds, the plugin asks the player to load the named `MemoryReturn` save by hand. It keeps saving blocked until a different save loads successfully or a new game starts. The file checks cannot guarantee that a save will load.
 
 Loading undoes only what is in a save. Scenes must not change game settings with `setgs`, MCM settings or files, and must end before a stage that unlocks an achievement.
 
@@ -20,7 +22,7 @@ Loading undoes only what is in a save. Scenes must not change game settings with
 
 Put these into `Data/F4SE/Plugins/IronManMemories`:
 
-- `castle.fos` and `castle.f4se`: a save made with this mod list, with a name of letters, digits, `-` and `_`. Make a new one for every release.
+- `castle.fos` and its `castle.f4se` if present: a save made with this mod list, with a name of letters, digits, `-` and `_`. Make a new one for every release.
 - `castle.ini`, where every part can be left out. A save for Nate and one for Nora each need a copy, such as `castle-nate.ini`:
 
 ```ini
@@ -52,7 +54,9 @@ For tests, the folder `Documents/My Games/Fallout4/F4SE/IronManMemories/prepared
 
 `script.py` writes the `.pex` after a change to the functions in the `.psc`. The test in the real game is `tools/game-checks/extra/memory_trip.py`.
 
-## Tested in the game
+## Earlier game tests
+
+These checks predate the 0.2.1 recovery changes.
 
 On 2026-12-27 in a copy with this plugin added: in and back in 6 to 7 seconds each, the reward once, no saving inside, no reward after leaving or loading another save, and a save with a missing plugin refused. Not tested: a crash inside.
 
