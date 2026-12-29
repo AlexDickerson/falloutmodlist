@@ -209,7 +209,10 @@ def queue_of(slots):
 
 # ---------------------------------------------------------------- serving
 def missing_part(entry, folder):
-    """The entry without the poses that are there already."""
+    """The entry without the poses, or a lineup without the wearers, that are there already."""
+    if "lineup" in entry:
+        from pictures import lineup_names
+        return {**entry, "lineup": [m for m in entry["lineup"] if not all((folder / n).exists() for n in lineup_names(entry, m))]}
     if "gun" not in entry:
         return entry
     there = lambda pose: all((folder / n).exists() for n in names_of([{**entry, "poses": [pose]}]))
