@@ -133,35 +133,37 @@ def looks_aside(game, kit):
 
 
 def aimed_hits(game, aside=0):
-    """How many of the aimed shots hit the Knight, and where the gun was."""
+    """How many rounds hit the Knight, how many left the gun, and where the gun was. A tap can fire two."""
     knight = up_close(game, KNIGHT, AWAY)
-    old, seen = len(game.hits()), []
+    old, seen, fired = len(game.hits()), [], 0
     for _ in range(SHOTS):
         if game.state()["gun"]["loaded"] == 0:
             game.run("!press ReadyWeapon", "!wait 6")
         game.aim(knight)
         angle = game.heading_to(knight) - aside
         *_, state = game.run(f"!aim {knight} Chest", *([f"player.setangle z {angle:.1f}"] if aside else []), "!press SecondaryAttack 2.5", "!wait 1.2", "!state")
-        game.run("!press PrimaryAttack 0.1", "!wait 2.5")
-        state = json.loads(state)
+        *_, after = game.run("!press PrimaryAttack 0.1", "!wait 0.8", "!state")
+        state, after = json.loads(state), json.loads(after)
+        game.run("!wait 1.7")
         if state["gun_state"] != 6:
             raise CantTell(f"the player wasn't aiming, gun state {state['gun_state']}")
+        fired += state["gun"]["loaded"] - after["gun"]["loaded"]
         seen.append(state["gun"]["on_body"])
-    return len([h for h in game.hits()[old:] if h["target"].endswith(knight)]), mean(seen)
+    return len([h for h in game.hits()[old:] if h["target"].endswith(knight)]), fired, mean(seen)
 
 
 @check("gun-inertia-shots", fault=looks_aside, alone=True)
 def shots(game, kit):
     game.hold(game.form(*M4), game.form(*RIFLE_AMMO), 200)
-    straight, here = aimed_hits(game)
+    straight, first, here = aimed_hits(game)
     with held_left(game, DEGREES):
-        held, there = aimed_hits(game, turned)
+        held, second, there = aimed_hits(game, turned)
     moved = math.dist(here, there)
-    text = f"{straight} of {SHOTS} aimed shots hit a Knight {AWAY} units away, and {held} of {SHOTS} with the gun held {DEGREES} degrees to the left, {moved:.1f} units from its place"
-    if straight < SHOTS - 2:
+    text = f"{straight} of {first} aimed rounds hit a Knight {AWAY} units away, and {held} of {second} with the gun held {DEGREES} degrees to the left, {moved:.1f} units from its place"
+    if min(first, second) < SHOTS or straight < first * 0.75:
         raise CantTell(f"too few hits to compare: {text}")
     if moved < 1:
         raise CantTell(f"the gun didn't move to the side: {text}")
-    if held < SHOTS - 2:
+    if held < second * 0.75:
         raise Wrong(f"Shots follow the gun instead of the middle of the screen: {text}.")
     return f"Shots go to the middle of the screen: {text}."
