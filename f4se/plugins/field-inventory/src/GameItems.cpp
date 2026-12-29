@@ -455,12 +455,19 @@ namespace GameItems
 			lit = false;
 		}
 
-		std::vector<std::pair<RE::NiPointer<RE::NiLight>, RE::NiPoint3>> moved;  // lights, and where they belong
+		struct Moved
+		{
+			RE::NiPointer<RE::NiLight> light;
+			RE::NiPoint3               at;  // where it belongs
+			float                      dimmer;
+		};
+		std::vector<Moved> moved;
 
 		void PutLightsBack()
 		{
-			for (auto& [light, at] : moved) {
+			for (auto& [light, at, dimmer] : moved) {
 				light->local.translate = at;
+				light->dimmer = dimmer;
 				Update(*light);
 			}
 			moved.clear();
@@ -470,6 +477,8 @@ namespace GameItems
 		// The camera stands at the origin and looks along y.
 		void LightsInFront(RE::Interface3D::Renderer& a_renderer, const RE::NiPoint3& a_point)
 		{
+			// The items' lights made the figure very bright from the front.
+			const auto part = REX::W32::GetPrivateProfileIntA("Trial", "iRigLightPercent", 65, INI_FILE) / 100.0f;
 			static int told = 0;
 			const bool tell = told++ < 2;
 			for (auto& entry : a_renderer.offscreenLights) {
@@ -489,8 +498,9 @@ namespace GameItems
 					REX::INFO("game items: light of type {} at {:.0f} {:.0f} {:.0f} from the figure, strength {:.2f}, color {:.2f} {:.2f} {:.2f}", entry.type.underlying(),
 						from.x, from.y, from.z, light->dimmer, light->diff.r, light->diff.g, light->diff.b);
 				}
-				moved.emplace_back(entry.light, at);
+				moved.push_back({ entry.light, at, light->dimmer });
 				light->local.translate = a_point + to;
+				light->dimmer *= part;
 				Update(*light);
 			}
 			if (tell) {
