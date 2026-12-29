@@ -208,8 +208,10 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-shadow:inherit;bac
 .who img.render{position:absolute}
 .tag{position:absolute;z-index:2;padding:.15rem .45rem;font-size:1rem;line-height:1.2;color:var(--w);background:rgba(0,0,0,.72)}
 .tag.on{color:var(--ink);background:rgb(var(--g))}.tag small{display:block;font-size:.85rem}
-.tag.stimpak{left:9rem;top:11rem}.tag.grenade{right:9rem;top:11rem}
-.tag.front{top:26rem;transform:translateX(-50%)}.tag.p0{left:calc(50% - 5rem)}.tag.p1{left:50%}.tag.p2{left:calc(50% + 5rem)}
+.tag.stimpak,.tag.grenade{top:17rem;transform:translateY(-50%);font-size:.9rem}
+.tag.stimpak{right:calc(50% + 6.4rem)}.tag.grenade{left:calc(50% + 6.4rem)}
+.tag.front{top:27.6rem;width:3.8rem;text-align:center;font-size:.9rem;transform:translateX(-50%)}
+.tag.p0{left:calc(50% - 4.3rem)}.tag.p1{left:calc(50% - .25rem)}.tag.p2{left:calc(50% + 3.85rem)}
 .flank{position:absolute;left:0;top:0;bottom:0;width:8rem;display:flex;flex-direction:column;justify-content:center;gap:.4rem;z-index:1}.flank.end{left:auto;right:0}
 .inset{flex:1 1 0;min-height:0;max-height:8.6rem}.inset.sel{background:rgba(var(--g),.17)}
 .inset .t{right:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

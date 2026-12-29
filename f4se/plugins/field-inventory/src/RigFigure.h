@@ -27,6 +27,7 @@ namespace RigFigure
 		bool                 xFirst;    // turned about x, then y, then z. Otherwise z, then y, then x
 		float                scale;
 		bool                 centered;  // false: its points stay where the file has them, and "at" moves them
+		const char*          paint{ nullptr };  // the material to show instead of the model's own, under materials
 	};
 
 	inline std::vector<Item> Items()
@@ -65,7 +66,8 @@ namespace RigFigure
 		}
 		for (int k = 0; k < 3; ++k) {
 			const float x = 2.0f + 3.35f * static_cast<float>(k);
-			out.push_back({ "AR500\\Belt\\Belt.nif", "gr_pouch2", nullptr, { side(x), surf(x) + 1.6f, -18.9f }, { 0, 0, 120 - x * 1.6f }, true, 0.6f, true });
+			out.push_back({ "AR500\\Belt\\Belt.nif", "gr_pouch2", nullptr, { side(x), surf(x) + 1.6f, -18.9f }, { 0, 0, 120 - x * 1.6f }, true, 0.6f, true,
+				"AR500\\Belt\\GPouch\\GPouchTan.BGSM" });
 			if (k < 2) {
 				out.push_back({ "Weapons\\Grenade\\GrenadeFrag.nif", nullptr, nullptr, { side(x), surf(x) + 1.3f, -16.9f }, { 90, 0, 0 }, true, 0.45f, true });
 			}
@@ -117,6 +119,7 @@ namespace RigFigure
 		};
 		Parts::Box box;
 		bool       kept = false;
+		std::vector<std::string> painted;  // the materials of the shapes that are kept
 		for (const auto& piece : model->pieces) {
 			const auto shape = std::ranges::find(model->shapes, piece.flags, &Parts::Shape::flags);
 			const auto text = piece.name + " " + (shape == model->shapes.end() ? std::string{} : shape->material);
@@ -128,6 +131,9 @@ namespace RigFigure
 			kept = true;
 			a_file[piece.flags] &= 0xFE;
 			if (shape != model->shapes.end()) {
+				if (a_item.paint && !shape->material.empty() && !std::ranges::contains(painted, shape->material)) {
+					painted.push_back(shape->material);
+				}
 				const auto place = Parts::Join(model->own, shape->place);
 				for (const auto& point : shape->points) {
 					std::array<float, 3> moved = place.move;
@@ -163,6 +169,11 @@ namespace RigFigure
 			if (at < a_file.size()) {
 				a_file[at] = 'x';
 			}
+		}
+		// Renaming moves what follows, so it goes last. Written with the folder in front if the old name had it.
+		for (const auto& material : painted) {
+			const bool prefixed = std::regex_search(material, std::regex{ "^materials", std::regex::icase });
+			Parts::Rename(a_file, material, (prefixed ? "Materials\\" : "") + std::string{ a_item.paint });
 		}
 		return a_file;
 	}
