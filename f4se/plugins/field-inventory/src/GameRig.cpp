@@ -18,7 +18,7 @@ namespace GameRig
 		constexpr const char*  SCREEN_SHAPE{ "ModMenuRenderMesh:0" };
 		constexpr float        SCREEN_AWAY{ 375.0f };
 		constexpr float        AWAY{ 200.0f };
-		constexpr RE::NiColorA BACKGROUND{ 0.0012f, 0.0053f, 0.0020f, 1.0f };
+		constexpr RE::NiColorA BACKGROUND{ 0.0008f, 0.0049f, 0.0014f, 1.0f };
 		// The part of the character that fills the place on the page, in the units of its models: from the hips to the
 		// top of the helmet. panel.css places the names by the same numbers.
 		constexpr float LOW{ -46.0f };
@@ -162,7 +162,11 @@ namespace GameRig
 					renderer->needsLightSetupOffscreen = true;
 				}
 				if (how & 4) {
-					renderer->Offscreen_SetDirectionalLight(0.6f, 0.6f, { 1.0f, 0.95f, 0.86f }, 1.0f);
+					// In tenths, so that the light can be tried without a new build.
+					const auto tenths = [](const char* a_key, int a_usual) {
+						return static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Trial", a_key, a_usual, INI_FILE)) / 10.0f;
+					};
+					renderer->Offscreen_SetDirectionalLight(tenths("iRigLightAround", 3), tenths("iRigLightUp", 3), { 1.0f, 0.95f, 0.86f }, tenths("iRigLightStrength", 27));
 				}
 				shows = shown = true;
 				REX::INFO("game rig: shows at {}", a_text);
