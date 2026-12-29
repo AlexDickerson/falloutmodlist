@@ -32,6 +32,7 @@ namespace
 		Fix{ "bLateReload", "a reload fills the gun though its animation ends on that step", Fixes::LateReloadComplete },
 		Fix{ "bReloadEnd", "a shot right after a shell by shell reload leaves it finished", Fixes::EarlyReloadEnd },
 		Fix{ "bLastShell", "the Remington 870 counts its last shell before the pump", Fixes::LastShellCount },
+		Fix{ "bAnimationSets", "room for more than 127 sets of animations", Fixes::AnimationSets },
 	};
 
 	constexpr std::array AT_DATA{
