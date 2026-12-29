@@ -194,6 +194,8 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-shadow:inherit;bac
 /* Rig */
 .pouches{display:grid;gap:.6rem;margin-top:.7rem}
 .pouch{height:8.8rem}.pouch.sel{background:rgba(var(--g),.17)}
+.module{height:6.8rem}.module.sel{background:rgba(var(--g),.17)}.module b{position:absolute;left:.6rem;top:2.4rem;font-weight:400;font-size:1.5rem;color:#fff}
+.module .n{right:auto;left:.6rem;text-align:left}
 .pouch .t{right:.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pouch u{position:absolute;right:.5rem;bottom:.45rem;font-size:.85rem;color:var(--dim);text-decoration:none}
 .pouch .what{display:flex;gap:.5rem;align-items:center;justify-content:center;height:3.9rem;width:90%}
