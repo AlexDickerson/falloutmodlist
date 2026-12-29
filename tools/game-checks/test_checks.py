@@ -328,6 +328,9 @@ def test_checks_from_a_file_of_their_own(fake, my_file):
 def test_the_extra_files_load(my_file):
     before = list(checks.CHECKS)
     for file in (check.Path(check.__file__).parent / "extra").glob("*.py"):
+        source = file.read_text(encoding="utf-8")
+        if "@check(" not in source and "def main(" in source:        # a script of its own, like gun_lights.py
+            continue
         assert check.load_file(file)
         checks.CHECKS[:] = before
 
@@ -719,3 +722,10 @@ def test_ak_check_skips_guns_that_are_not_in_the_list():
 
     here, gone = ak_magazines.installed(SimpleNamespace(form=form), ak_magazines.GUNS)
     assert gone == ["Type 56"] and len(here) == len(ak_magazines.GUNS) - 1
+
+    def form_without_part(plugin, id):
+        if id == "0009B6":
+            raise session.CantTell("not in this game")
+
+    here, gone = ak_magazines.installed(SimpleNamespace(form=form_without_part), ak_magazines.GUNS)
+    assert gone == ["AKM (Combined Arms)"] and len(here) == len(ak_magazines.GUNS) - 1

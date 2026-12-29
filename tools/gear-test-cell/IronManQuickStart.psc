@@ -100,13 +100,16 @@ Event OnQuestInit()
 	; Strength 2C2 to Luck 2C8
 	Int id = 0x2C2
 	While id <= 0x2C8
-		player.SetValue(Game.GetForm(id) as ActorValue, 5.0)
+		player.SetValue(Game.GetForm(id) as ActorValue, 10.0)
 		id += 1
 	EndWhile
 	player.RemoveAllItems()
 	player.AddItem(Game.GetFormFromFile(0xF9C, "SKKFastStartNewGame.esp"), 1, True)		; what SKK gives
 	player.EquipItem(Game.GetFormFromFile(0x01EED7, "Fallout4.esm"), False, True)			; vault suit
 	player.EquipItem(Game.GetFormFromFile(0x021B3B, "Fallout4.esm"), False, True)			; Pip-Boy
+	player.SetValue(Game.GetForm(0x2DC) as ActorValue, 100000.0)							; CarryWeight
+	; quickstart.py adds one line per ammo type from gear.json here, such as:
+	player.AddItem(Game.GetFormFromFile(0x01F276, "Fallout4.esm"), 1000, True)			; 10mm
 	Log("character ready")
 
 	(Game.GetFormFromFile(0x38, "Fallout4.esm") as GlobalVariable).SetValue(9.0)			; GameHour

@@ -1,0 +1,2192 @@
+[
+ {
+  "key": "ak-ak-47-mw1akilo47",
+  "name": "AK-47",
+  "plugin": "MW1Akilo47.esp",
+  "id": "000001",
+  "first": [
+   [
+    "MW1Akilo47.esp",
+    "00000A"
+   ],
+   [
+    "MW1Akilo47.esp",
+    "000037"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000800",
+    "name": "[Stock] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000802",
+    "name": "[Stock] ZenitCo PT-1",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000804",
+    "name": "[Stock] ZenitCo PT-3",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000806",
+    "name": "[Stock] FAB Defense UAS",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000808",
+    "name": "[Stock] MRVI",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00080A",
+    "name": "[Stock] Armacon",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00080C",
+    "name": "[Stock] AKMS Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00080E",
+    "name": "[Stock] AK-12 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000810",
+    "name": "[Stock] AK-12 Stock (New)",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00087E",
+    "name": "[Pistol Grip] ZenitCo RK-3",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000880",
+    "name": "[Pistol Grip] Magpul MOE Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000882",
+    "name": "[Pistol Grip] FAB Defense Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000884",
+    "name": "[Pistol Grip] CAA G47 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000886",
+    "name": "[Pistol Grip] AK-12 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008A2",
+    "name": "[Muzzle] DTKP Hexagon 7.62",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008A4",
+    "name": "[Muzzle] DTKP Hexagon Short 7.62",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008A6",
+    "name": "[Muzzle] PBS-1 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008DA",
+    "name": "[Muzzle] KeyMo Muzzle Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008DC",
+    "name": "[Muzzle] Dead Air Pyro",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008DE",
+    "name": "[Muzzle] ZenitCo DTK-1L",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000912",
+    "name": "[Sights] Belomo PK-AS",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000914",
+    "name": "[Sights] OKP-7",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000916",
+    "name": "[Sights] BelOMO PSO-1",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000918",
+    "name": "[Sights] Valday 1P87, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00091A",
+    "name": "[Sights] EOTech EXPS3, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00091C",
+    "name": "[Sights] Monstrum Prism, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00091E",
+    "name": "[Sights] NPZ PO156, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000920",
+    "name": "[Sights] OKP-3, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000922",
+    "name": "[Sights] Pilad P1x42, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000924",
+    "name": "[Sights] Pilad Brevis 2.5x, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000926",
+    "name": "[Sights] Valday PS-320, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000928",
+    "name": "[Sights] Razor AMG UH-1, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00097C",
+    "name": "[Lower Rail] ZenitCo RK-0",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00097E",
+    "name": "[Lower Rail] ZenitCo RK-1",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000980",
+    "name": "[Lower Rail] ZenitCo RK-2",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000982",
+    "name": "[Lower Rail] ZenitCo RK-4",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000984",
+    "name": "[Lower Rail] ZenitCo RK-6",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000986",
+    "name": "[Lower Rail] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000988",
+    "name": "[Lower Rail] Fortis SHIFT Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00098A",
+    "name": "[Lower Rail] Fortis SHIFT Short Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009B0",
+    "name": "[Mag] Magpul PMAG AK",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009B2",
+    "name": "[Mag] US Palm AK30",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009B8",
+    "name": "[Mag] Bakelite 30rnd Magazine",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   }
+  ]
+ },
+ {
+  "key": "ak-akm-mw1akilo47",
+  "name": "AKM",
+  "plugin": "MW1Akilo47.esp",
+  "id": "000234",
+  "first": [
+   [
+    "MW1Akilo47.esp",
+    "00026D"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000800",
+    "name": "[Stock] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000802",
+    "name": "[Stock] ZenitCo PT-1",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000804",
+    "name": "[Stock] ZenitCo PT-3",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000806",
+    "name": "[Stock] FAB Defense UAS",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000808",
+    "name": "[Stock] MRVI",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00080A",
+    "name": "[Stock] Armacon",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00080C",
+    "name": "[Stock] AKMS Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00080E",
+    "name": "[Stock] AK-12 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000810",
+    "name": "[Stock] AK-12 Stock (New)",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00087E",
+    "name": "[Pistol Grip] ZenitCo RK-3",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000880",
+    "name": "[Pistol Grip] Magpul MOE Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000882",
+    "name": "[Pistol Grip] FAB Defense Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000884",
+    "name": "[Pistol Grip] CAA G47 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000886",
+    "name": "[Pistol Grip] AK-12 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008A2",
+    "name": "[Muzzle] DTKP Hexagon 7.62",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008A4",
+    "name": "[Muzzle] DTKP Hexagon Short 7.62",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008A6",
+    "name": "[Muzzle] PBS-1 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008DA",
+    "name": "[Muzzle] KeyMo Muzzle Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008DC",
+    "name": "[Muzzle] Dead Air Pyro",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008DE",
+    "name": "[Muzzle] ZenitCo DTK-1L",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000912",
+    "name": "[Sights] Belomo PK-AS",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000914",
+    "name": "[Sights] OKP-7",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000916",
+    "name": "[Sights] BelOMO PSO-1",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000918",
+    "name": "[Sights] Valday 1P87, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00091A",
+    "name": "[Sights] EOTech EXPS3, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00091C",
+    "name": "[Sights] Monstrum Prism, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00091E",
+    "name": "[Sights] NPZ PO156, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000920",
+    "name": "[Sights] OKP-3, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000922",
+    "name": "[Sights] Pilad P1x42, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000924",
+    "name": "[Sights] Pilad Brevis 2.5x, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000926",
+    "name": "[Sights] Valday PS-320, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000928",
+    "name": "[Sights] Razor AMG UH-1, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009B0",
+    "name": "[Mag] Magpul PMAG AK",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009B2",
+    "name": "[Mag] US Palm AK30",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009B8",
+    "name": "[Mag] Bakelite 30rnd Magazine",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   }
+  ]
+ },
+ {
+  "key": "ak-akm-mw1akilo47-2",
+  "name": "AKM",
+  "plugin": "MW1Akilo47.esp",
+  "id": "000234",
+  "first": [
+   [
+    "MW1Akilo47.esp",
+    "00000A"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "00097C",
+    "name": "[Lower Rail] ZenitCo RK-0",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00097E",
+    "name": "[Lower Rail] ZenitCo RK-1",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000980",
+    "name": "[Lower Rail] ZenitCo RK-2",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000982",
+    "name": "[Lower Rail] ZenitCo RK-4",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000984",
+    "name": "[Lower Rail] ZenitCo RK-6",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000986",
+    "name": "[Lower Rail] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000988",
+    "name": "[Lower Rail] Fortis SHIFT Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00098A",
+    "name": "[Lower Rail] Fortis SHIFT Short Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   }
+  ]
+ },
+ {
+  "key": "ak-ak-74-mw1akilo47",
+  "name": "AK-74",
+  "plugin": "MW1Akilo47.esp",
+  "id": "000235",
+  "first": [
+   [
+    "MW1Akilo47.esp",
+    "000174"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000800",
+    "name": "[Stock] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000802",
+    "name": "[Stock] ZenitCo PT-1",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000804",
+    "name": "[Stock] ZenitCo PT-3",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000806",
+    "name": "[Stock] FAB Defense UAS",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000808",
+    "name": "[Stock] MRVI",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00080A",
+    "name": "[Stock] Armacon",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00080C",
+    "name": "[Stock] AKMS Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00080E",
+    "name": "[Stock] AK-12 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000810",
+    "name": "[Stock] AK-12 Stock (New)",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00087E",
+    "name": "[Pistol Grip] ZenitCo RK-3",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000880",
+    "name": "[Pistol Grip] Magpul MOE Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000882",
+    "name": "[Pistol Grip] FAB Defense Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000884",
+    "name": "[Pistol Grip] CAA G47 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000886",
+    "name": "[Pistol Grip] AK-12 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008A2",
+    "name": "[Muzzle] DTKP Hexagon 7.62",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008A4",
+    "name": "[Muzzle] DTKP Hexagon Short 7.62",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008A6",
+    "name": "[Muzzle] PBS-1 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008DA",
+    "name": "[Muzzle] KeyMo Muzzle Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008DC",
+    "name": "[Muzzle] Dead Air Pyro",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008DE",
+    "name": "[Muzzle] ZenitCo DTK-1L",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000912",
+    "name": "[Sights] Belomo PK-AS",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000914",
+    "name": "[Sights] OKP-7",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000916",
+    "name": "[Sights] BelOMO PSO-1",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000918",
+    "name": "[Sights] Valday 1P87, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00091A",
+    "name": "[Sights] EOTech EXPS3, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00091C",
+    "name": "[Sights] Monstrum Prism, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00091E",
+    "name": "[Sights] NPZ PO156, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000920",
+    "name": "[Sights] OKP-3, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000922",
+    "name": "[Sights] Pilad P1x42, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000924",
+    "name": "[Sights] Pilad Brevis 2.5x, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000926",
+    "name": "[Sights] Valday PS-320, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000928",
+    "name": "[Sights] Razor AMG UH-1, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00097C",
+    "name": "[Lower Rail] ZenitCo RK-0",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00097E",
+    "name": "[Lower Rail] ZenitCo RK-1",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000980",
+    "name": "[Lower Rail] ZenitCo RK-2",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000982",
+    "name": "[Lower Rail] ZenitCo RK-4",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000984",
+    "name": "[Lower Rail] ZenitCo RK-6",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000986",
+    "name": "[Lower Rail] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000988",
+    "name": "[Lower Rail] Fortis SHIFT Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00098A",
+    "name": "[Lower Rail] Fortis SHIFT Short Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009B0",
+    "name": "[Mag] Magpul PMAG AK",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009B2",
+    "name": "[Mag] US Palm AK30",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009B8",
+    "name": "[Mag] Bakelite 30rnd Magazine",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   }
+  ]
+ },
+ {
+  "key": "ak-akm-zenit",
+  "name": "AKM",
+  "plugin": "Zenit.esp",
+  "id": "00016F",
+  "first": [
+   [
+    "Zenit.esp",
+    "000180"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000812",
+    "name": "[Stock] FORGE TAC Ultralight",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000814",
+    "name": "[Stock] FSS Close Quarters Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000816",
+    "name": "[Stock] Skeleton Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000818",
+    "name": "[Stock] Tactical Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00081A",
+    "name": "[Stock] Commando Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00081C",
+    "name": "[Stock] Field LMG Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000888",
+    "name": "[Pistol Grip] Demo-X2 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00088A",
+    "name": "[Pistol Grip] FORGE TAC Combat Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00088C",
+    "name": "[Pistol Grip] True-Tac Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00088E",
+    "name": "[Pistol Grip] Ivanov ST-70 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008A8",
+    "name": "[Suppressor] Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008AA",
+    "name": "[Suppressor] HMRES Mod Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008AC",
+    "name": "[Suppressor] Colossus Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008AE",
+    "name": "[Suppressor] VT-7 Spiritfire Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008E0",
+    "name": "[Muzzle] Casus Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008E2",
+    "name": "[Muzzle] Zenith-10 Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008E4",
+    "name": "[Muzzle] Purifier Muzzle Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008E6",
+    "name": "[Muzzle] L4R Flash Hider",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009BC",
+    "name": "[Mag] Polymer 20rnd Magazine",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009BE",
+    "name": "[Mag] 45rnd Magazine",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   }
+  ]
+ },
+ {
+  "key": "ak-ak-12-zenit",
+  "name": "AK-12",
+  "plugin": "Zenit.esp",
+  "id": "000254",
+  "first": [
+   [
+    "Zenit.esp",
+    "00025C"
+   ],
+   [
+    "Zenit.esp",
+    "000258"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "00081E",
+    "name": "[Stock] FORGE TAC Ultralight",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000820",
+    "name": "[Stock] FSS Close Quarters Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000822",
+    "name": "[Stock] Tactical Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000824",
+    "name": "[Stock] Commando Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000826",
+    "name": "[Stock] Field LMG Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000888",
+    "name": "[Pistol Grip] Demo-X2 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00088A",
+    "name": "[Pistol Grip] FORGE TAC Combat Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00088C",
+    "name": "[Pistol Grip] True-Tac Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00088E",
+    "name": "[Pistol Grip] Ivanov ST-70 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008B0",
+    "name": "[Suppressor] Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008B2",
+    "name": "[Suppressor] HMRES Mod Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008B4",
+    "name": "[Suppressor] Colossus Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008B6",
+    "name": "[Suppressor] VT-7 Spiritfire Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008E8",
+    "name": "[Muzzle] Casus Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008EA",
+    "name": "[Muzzle] Zenith-10 Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008EC",
+    "name": "[Muzzle] Purifier Muzzle Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00098C",
+    "name": "[Rail Lower] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00098E",
+    "name": "[Rail Lower] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000990",
+    "name": "[Rail Lower] Ranger Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000992",
+    "name": "[Rail Lower] Bruen Heavy Support Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000994",
+    "name": "[Rail Lower] Bruen Tactical Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000996",
+    "name": "[Rail Lower] Bruen Pivot Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000998",
+    "name": "[Rail Lower] Holger Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00099A",
+    "name": "[Rail Lower] SL Skeletal Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00099C",
+    "name": "[Rail Right] 5mW Laser",
+    "kind": "device",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00099E",
+    "name": "[Rail Right] Tac Laser",
+    "kind": "device",
+    "plugin": "IronManSharedAK.esp"
+   }
+  ]
+ },
+ {
+  "key": "ak-ak-74m-zenit",
+  "name": "AK-74M",
+  "plugin": "Zenit.esp",
+  "id": "00032B",
+  "first": [
+   [
+    "Zenit.esp",
+    "00032D"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000828",
+    "name": "[Stock] FORGE TAC Ultralight",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00082A",
+    "name": "[Stock] FSS Close Quarters Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00082C",
+    "name": "[Stock] Tactical Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00082E",
+    "name": "[Stock] Commando Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000830",
+    "name": "[Stock] Field LMG Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000888",
+    "name": "[Pistol Grip] Demo-X2 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00088A",
+    "name": "[Pistol Grip] FORGE TAC Combat Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00088C",
+    "name": "[Pistol Grip] True-Tac Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00088E",
+    "name": "[Pistol Grip] Ivanov ST-70 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008B0",
+    "name": "[Suppressor] Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008B2",
+    "name": "[Suppressor] HMRES Mod Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008B4",
+    "name": "[Suppressor] Colossus Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008B6",
+    "name": "[Suppressor] VT-7 Spiritfire Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008E8",
+    "name": "[Muzzle] Casus Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008EA",
+    "name": "[Muzzle] Zenith-10 Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008EC",
+    "name": "[Muzzle] Purifier Muzzle Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   }
+  ]
+ },
+ {
+  "key": "ak-ak-74m-zenit-2",
+  "name": "AK-74M",
+  "plugin": "Zenit.esp",
+  "id": "00032B",
+  "first": [
+   [
+    "Zenit.esp",
+    "00032D"
+   ],
+   [
+    "Zenit.esp",
+    "000347"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "00098C",
+    "name": "[Rail Lower] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00098E",
+    "name": "[Rail Lower] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000990",
+    "name": "[Rail Lower] Ranger Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000992",
+    "name": "[Rail Lower] Bruen Heavy Support Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000994",
+    "name": "[Rail Lower] Bruen Tactical Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000996",
+    "name": "[Rail Lower] Bruen Pivot Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000998",
+    "name": "[Rail Lower] Holger Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00099A",
+    "name": "[Rail Lower] SL Skeletal Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00099C",
+    "name": "[Rail Right] 5mW Laser",
+    "kind": "device",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00099E",
+    "name": "[Rail Right] Tac Laser",
+    "kind": "device",
+    "plugin": "IronManSharedAK.esp"
+   }
+  ]
+ },
+ {
+  "key": "ak-type-56-aks-of-the-wasteland",
+  "name": "Type 56",
+  "plugin": "Aks of the wasteland.esp",
+  "id": "000001",
+  "first": [
+   [
+    "Aks of the wasteland.esp",
+    "00001C"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000832",
+    "name": "Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000834",
+    "name": "ZenitCo PT-1",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000836",
+    "name": "ZenitCo PT-3",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000838",
+    "name": "FAB Defense UAS",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00083A",
+    "name": "MRVI",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00083C",
+    "name": "Armacon",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00083E",
+    "name": "AKMS Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000840",
+    "name": "AK-12 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000842",
+    "name": "AK-12 Stock (New)",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000844",
+    "name": "FORGE TAC Ultralight",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000846",
+    "name": "FSS Close Quarters Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000848",
+    "name": "Tactical Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00084A",
+    "name": "Commando Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00084C",
+    "name": "Field LMG Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008B8",
+    "name": "DTKP Hexagon 7.62",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008BA",
+    "name": "DTKP Hexagon Short 7.62",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008BC",
+    "name": "PBS-1 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008BE",
+    "name": "Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008C0",
+    "name": "HMRES Mod Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008C2",
+    "name": "Colossus Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008C4",
+    "name": "VT-7 Spiritfire Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008EE",
+    "name": "KeyMo Muzzle Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008F0",
+    "name": "Dead Air Pyro",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008F2",
+    "name": "ZenitCo DTK-1L",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008F4",
+    "name": "Casus Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008F6",
+    "name": "Zenith-10 Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008F8",
+    "name": "Purifier Muzzle Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008FA",
+    "name": "L4R Flash Hider",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00092A",
+    "name": "Belomo PK-AS",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00092C",
+    "name": "OKP-7",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00092E",
+    "name": "Valday 1P87, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000930",
+    "name": "EOTech EXPS3, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000932",
+    "name": "EKP-8-18 Kobra, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000934",
+    "name": "Monstrum Prism, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000936",
+    "name": "NPZ PO156, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000938",
+    "name": "OKP-3, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00093A",
+    "name": "Pilad P1x42, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00093C",
+    "name": "Pilad Brevis 2.5x, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00093E",
+    "name": "Valday PS-320, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000940",
+    "name": "Razor AMG UH-1, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000954",
+    "name": "Slate Reflector",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000956",
+    "name": "SZ Recharge-DX",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000958",
+    "name": "Microflex LED",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00095A",
+    "name": "Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00095C",
+    "name": "Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00095E",
+    "name": "Corio RE-X Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000960",
+    "name": "AIM OP-V4",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000962",
+    "name": "Monocle Reflex Sight",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000964",
+    "name": "SZ Battle Optic",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000966",
+    "name": "Hawksmoor",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009AE",
+    "name": "Magpul PMAG AK",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009B4",
+    "name": "US Palm AK30",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009C0",
+    "name": "45rnd Magazine",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   }
+  ]
+ },
+ {
+  "key": "ak-akm-combinedarmsnv",
+  "name": "AKM",
+  "plugin": "CombinedArmsNV.esp",
+  "id": "047465",
+  "first": [
+   [
+    "CombinedArmsNV.esp",
+    "000F99"
+   ],
+   [
+    "CombinedArmsNV.esp",
+    "000F9E"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "00084E",
+    "name": "Stock - ZenitCo PT-1",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000850",
+    "name": "Stock - ZenitCo PT-3",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000852",
+    "name": "Stock - FAB Defense UAS",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000854",
+    "name": "Stock - MRVI",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000856",
+    "name": "Stock - Armacon",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000858",
+    "name": "Stock - AKMS Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00085A",
+    "name": "Stock - AK-12 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00085C",
+    "name": "Stock - AK-12 Stock (New)",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00085E",
+    "name": "Stock - FORGE TAC Ultralight",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000860",
+    "name": "Stock - FSS Close Quarters Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000862",
+    "name": "Stock - Commando Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000890",
+    "name": "Grip - ZenitCo RK-3",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000892",
+    "name": "Grip - Magpul MOE Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000894",
+    "name": "Grip - FAB Defense Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000896",
+    "name": "Grip - CAA G47 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000898",
+    "name": "Grip - AK-12 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00089A",
+    "name": "Grip - Demo-X2 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00089C",
+    "name": "Grip - FORGE TAC Combat Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00089E",
+    "name": "Grip - True-Tac Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008A0",
+    "name": "Grip - Ivanov ST-70 Grip",
+    "kind": "grip",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008C6",
+    "name": "Muzzle - DTKP Hexagon 7.62",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008C8",
+    "name": "Muzzle - DTKP Hexagon Short 7.62",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008CA",
+    "name": "Muzzle - PBS-1 Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008CC",
+    "name": "Muzzle - Monolithic Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008CE",
+    "name": "Muzzle - HMRES Mod Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008D0",
+    "name": "Muzzle - Colossus Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008D2",
+    "name": "Muzzle - VT-7 Spiritfire Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008FC",
+    "name": "Muzzle - KeyMo Muzzle Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008FE",
+    "name": "Muzzle - Dead Air Pyro",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000900",
+    "name": "Muzzle - ZenitCo DTK-1L",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000902",
+    "name": "Muzzle - Casus Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000904",
+    "name": "Muzzle - Zenith-10 Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000906",
+    "name": "Muzzle - Purifier Muzzle Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000908",
+    "name": "Muzzle - L4R Flash Hider",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000942",
+    "name": "Sight - OKP-7",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000944",
+    "name": "Sight - Valday 1P87, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000946",
+    "name": "Sight - Monstrum Prism, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000948",
+    "name": "Sight - NPZ PO156, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00094A",
+    "name": "Sight - OKP-3, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00094C",
+    "name": "Sight - Pilad P1x42, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00094E",
+    "name": "Sight - Pilad Brevis 2.5x, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000950",
+    "name": "Sight - Valday PS-320, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000952",
+    "name": "Sight - Razor AMG UH-1, Side Rail",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000968",
+    "name": "Sight - Slate Reflector",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00096A",
+    "name": "Sight - SZ Recharge-DX",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00096C",
+    "name": "Sight - Microflex LED",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00096E",
+    "name": "Sight - Cronen LP945 Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000970",
+    "name": "Sight - Solozero Mini Reflex",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000972",
+    "name": "Sight - Corio RE-X Pro",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000974",
+    "name": "Sight - AIM OP-V4",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000976",
+    "name": "Sight - Monocle Reflex Sight",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000978",
+    "name": "Sight - SZ Battle Optic",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00097A",
+    "name": "Sight - Hawksmoor",
+    "kind": "sight",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009A0",
+    "name": "Attachment - ZenitCo Perst-3",
+    "kind": "device",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009A2",
+    "name": "Attachment - ZenitCo Perst-4",
+    "kind": "device",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009A4",
+    "name": "Attachment - EOTech NGAL",
+    "kind": "device",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009A6",
+    "name": "Attachment - ZenitCo 2P Klesh",
+    "kind": "device",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009A8",
+    "name": "Attachment - 5mW Laser",
+    "kind": "device",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009AA",
+    "name": "Attachment - Tac Laser",
+    "kind": "device",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009B6",
+    "name": "Magazine - US Palm AK30",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009BA",
+    "name": "Magazine - Bakelite 30rnd Magazine",
+    "kind": "magazine",
+    "plugin": "IronManSharedAK.esp"
+   }
+  ]
+ },
+ {
+  "key": "ak-pp-19-bizon-mwpp19",
+  "name": "PP-19 Bizon",
+  "plugin": "MWPP19.esp",
+  "id": "000001",
+  "first": [
+   [
+    "MWPP19.esp",
+    "00000A"
+   ],
+   [
+    "MWPP19.esp",
+    "000034"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000864",
+    "name": "[Stock] Magpul CTR",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000866",
+    "name": "[Stock] ZenitCo PT-1",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000868",
+    "name": "[Stock] ZenitCo PT-3",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00086A",
+    "name": "[Stock] FAB Defense UAS",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00086C",
+    "name": "[Stock] MRVI",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00086E",
+    "name": "[Stock] Armacon",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000870",
+    "name": "[Stock] AKMS Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000872",
+    "name": "[Stock] AK-12 Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000874",
+    "name": "[Stock] AK-12 Stock (New)",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000876",
+    "name": "[Stock] FORGE TAC Ultralight",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000878",
+    "name": "[Stock] Tactical Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00087A",
+    "name": "[Stock] Commando Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00087C",
+    "name": "[Stock] Field LMG Stock",
+    "kind": "stock",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008D4",
+    "name": "[Muzzle] HMRES Mod Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008D6",
+    "name": "[Muzzle] Colossus Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0008D8",
+    "name": "[Muzzle] VT-7 Spiritfire Suppressor",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00090A",
+    "name": "[Muzzle] Casus Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00090C",
+    "name": "[Muzzle] Zenith-10 Compensator",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "00090E",
+    "name": "[Muzzle] Purifier Muzzle Brake",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "000910",
+    "name": "[Muzzle] L4R Flash Hider",
+    "kind": "muzzle",
+    "plugin": "IronManSharedAK.esp"
+   },
+   {
+    "id": "0009AC",
+    "name": "[Rail] ZenitCo 2P Klesh",
+    "kind": "device",
+    "plugin": "IronManSharedAK.esp"
+   }
+  ]
+ }
+]

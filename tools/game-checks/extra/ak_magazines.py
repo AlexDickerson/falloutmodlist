@@ -30,11 +30,13 @@ def nothing_to_load(game, kit):
 
 
 def installed(game, guns):
-    """The guns that this mod list has, and the names of the others. A gun's mod can be switched off since this list was written."""
+    """The guns that this mod list has with their magazine part, and the names of the others. A gun's mod, or its part, can be gone
+    since this list was written."""
     here, gone = [], []
     for gun in guns:
         try:
             game.form(gun[1], gun[2])
+            game.form(AK, gun[4])
             here.append(gun)
         except CantTell:
             gone.append(gun[0])

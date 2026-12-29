@@ -24,6 +24,7 @@ namespace Fixes
 	bool LateReloadComplete();
 	bool EarlyReloadEnd();
 	bool LastShellCount();
+	bool AnimationSets();
 
 	// When the game has loaded its plugins.
 	bool InteriorFog();
@@ -31,6 +32,7 @@ namespace Fixes
 	bool GreetingDistance();
 	bool PipboyMusicStations();
 	bool StationsOnAir();
+	bool HidePipboy();
 	bool ZoomSensitivityScopes();
 
 	// After a saved game has loaded.
