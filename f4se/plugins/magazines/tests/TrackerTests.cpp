@@ -5,8 +5,13 @@
 
 #include <cstdio>
 
+void CrankQueueTests();
+void StuckReloadTests();
+
 int main()
 {
+	CrankQueueTests();
+	StuckReloadTests();
 	using Pouch = Tracker::Pouch;
 	using Change = Tracker::Change;
 
@@ -21,6 +26,11 @@ int main()
 		std::ranges::sort(a_pouch, std::greater{});
 		return a_pouch;
 	};
+	{
+		check(Tracker::LooseUpTo("sks.esp|000800|SKS") == 0, "a gun on the list is loose whatever it holds");
+		check(Tracker::LooseUpTo("sks.esp|000800|SKS|10\r") == 10, "a fourth field limits that");
+		check(Tracker::LooseUpTo("sks.esp|000800|SKS|") == 0, "an empty one doesn't");
+	}
 	const Tracker::Gun rifle{ .weapon = 1, .ammo = 10, .capacity = 30, .loaded = 30, .carried = 200, .spares = 4 };
 	const auto         fire = [](Tracker& a_tracker, Tracker::Gun& a_gun, Tracker::Rounds a_rounds) {
         a_gun.loaded -= a_rounds;
@@ -275,6 +285,12 @@ int main()
 		check(std::abs(slow.Pause() - SlowReload::USUAL_SECONDS) < 0.01f, "a gun that wasn't reloaded yet gets a guess");
 		slow.Start(1, false, 3.0f);
 		check(frames(200, Hands::kUp, Do::kRaise) == 1 && !slow.Active(), "a gun that never goes down doesn't get stuck");
+
+		SlowReload views;
+		views.Start(1, false, 1.1f, true);
+		check(std::abs(views.Pause() - SlowReload::RAISE_THIRD_PERSON_SECONDS) < 0.01f, "third person has its own time to raise the gun");
+		views.Start(1, false, 1.1f);
+		check(std::abs(views.Pause() - SlowReload::RAISE_FIRST_PERSON_SECONDS) < 0.01f, "and first person keeps its own");
 	}
 	return failures;
 }

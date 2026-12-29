@@ -1,0 +1,83 @@
+#include "Lock.h"
+
+#include <cstdio>
+#include <sstream>
+
+int main()
+{
+	int        failures = 0;
+	const auto check = [&](bool a_ok, const char* a_what) {
+		if (!a_ok) {
+			std::printf("FAILED: %s\n", a_what);
+			++failures;
+		}
+	};
+	const auto near = [](std::optional<float> a_left, float a_right) { return a_left && std::abs(*a_left - a_right) < 0.001f; };
+
+	std::istringstream file{ "# comment\r\n\r\n"
+							 "Colt.esp|000F99|0 4.82 3.13|0 -3.67 0|0|Kimber Custom\r\n"
+							 "glock19x.esp|00000802|0 5 1|0 -3 0|0.03|Glock 19\n"
+							 "g36.esp|F9E|-0.6 11.8 3.67|0.06 -6.68 0.09|0|HK G36|WeaponExtra1|0 -1.18 5|0 -6.7 0\r\n"
+							 "handle.esp|801|0 5 1|0 -3 0|0|x|WeaponTrigger|0 5 1|0 -3 0\n"
+							 "half.esp|801|0 5 1|0 -3 0|0|x|WeaponExtra1|0 5 1\n"
+							 "broken.esp|zz|0 5 1|0 -3 0|0|x\n"
+							 "short.esp|801|0 5|0 -3 0|0|x\n"
+							 "still.esp|801|0 5 1|0 0 0|0|x\n"
+							 "cut.esp|801|0 5 1\n" };
+	std::vector<std::string> wrong;
+	const auto               guns = Lock::Read(file, wrong);
+	check(guns.size() == 3 && wrong.size() == 6, "good lines are read and broken ones reported");
+	if (guns.size() != 3) {
+		return 1;
+	}
+	const auto& gun = guns[0];
+	const auto& colt = gun.parts[0];
+	const auto& glock = guns[1];
+	check(gun.plugin == "Colt.esp" && gun.id == 0xF99 && gun.parts.size() == 1 && colt.back.y == -3.67f && glock.taken == 0.03f, "the numbers arrive");
+
+	const auto& g36 = guns[2];
+	check(g36.parts.size() == 2 && g36.parts[0].bone == 0 && g36.parts[1].bone == 1 && g36.parts[1].rest.y == -1.18f, "a handle that moves with the bolt");
+	check(near(Lock::Share(g36.parts[1], { 0.0f, -7.88f, 5.0f }), 1.0f), "the handle is back too");
+
+	check(near(Lock::Share(colt, { 0.0f, 4.82f, 3.13f }), 0.0f), "closed");
+	check(near(Lock::Share(colt, { 0.0f, 1.15f, 3.13f }), 1.0f), "locked");
+	check(Lock::Share(colt, { 0.0f, 0.89f, 3.13f }).value_or(0.0f) > 1.0f, "a slide goes past the lock");
+	check(!Lock::Share(colt, { 0.0f, 0.0f, 0.0f }), "an added movement isn't a slide");
+	check(!Lock::Share(colt, { 0.0f, 8.0f, 3.13f }), "nor is something in front of it");
+
+	check(!Lock::Shows(glock, "wpnreload", 0.05f) && Lock::Shows(glock, "wpnreload", 0.2f), "a reload shows the slide back after a moment");
+	check(!Lock::Shows(gun, "wpnidleready", 1.0f), "other animations don't show it");
+
+	constexpr float FRAME{ 1.0f / 60.0f };
+	{
+		Lock::Hold hold;
+		check(hold.Update(1, false, 0.0f, FRAME) == 0.0f, "loaded");
+		check(hold.Update(1, false, 1.0f, FRAME) == 0.0f, "a shot with rounds left");
+		check(hold.Update(1, true, 0.0f, FRAME) == 0.0f, "the last shot starts");
+		check(hold.Update(1, true, 0.4f, FRAME) == 0.0f, "the slide is on its way");
+		check(hold.Update(1, true, 1.0f, FRAME) > 0.5f, "it's caught");
+		hold.Update(1, true, 0.7f, FRAME);
+		check(hold.Update(1, true, 0.0f, FRAME) == 1.0f, "it stays although the animation closes it");
+		check(hold.Update(1, false, 0.0f, FRAME) == 0.0f, "loaded again");
+		check(hold.Update(1, true, 0.0f, FRAME) == 0.0f, "the next last shot starts anew");
+	}
+	{
+		Lock::Hold hold;
+		check(hold.Update(1, true, 0.0f, FRAME) == 1.0f, "an empty gun taken in hand is locked at once");
+		check(hold.Update(2, false, 0.0f, FRAME) == 0.0f, "another gun, loaded");
+		check(hold.Update(0, true, 0.0f, FRAME) == 0.0f, "a gun that isn't in the list");
+	}
+	{
+		Lock::Hold hold;
+		hold.Update(1, false, 0.0f, FRAME);
+		float share = 0.0f;
+		for (int i = 0; i < 12; ++i) {
+			share = hold.Update(1, true, 0.0f, FRAME);
+		}
+		check(share == 1.0f, "a shot that hardly moves the slide locks it too");
+	}
+	if (failures == 0) {
+		std::puts("all passed");
+	}
+	return failures;
+}

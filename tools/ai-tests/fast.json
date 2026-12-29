@@ -1,0 +1,52 @@
+{
+ "fallout4prefs.ini": {
+  "Display": {
+   "iSize W": 640,
+   "iSize H": 360,
+   "sAntiAliasing": "",
+   "iMaxAnisotropy": 0,
+   "iShadowMapResolution": 512,
+   "fShadowDistance": 1000,
+   "fDirShadowDistance": 1000,
+   "uiShadowFilter": 1,
+   "uiOrthoShadowFilter": 1,
+   "iMaxFocusShadows": 0,
+   "iMaxFocusShadowsDialogue": 0,
+   "bVolumetricLightingEnable": 0,
+   "iVolumetricLightingQuality": 0,
+   "bSAOEnable": 0
+  },
+  "Imagespace": {
+   "bDoDepthOfField": 0,
+   "bScreenSpaceBokeh": 0,
+   "bMBEnable": 0,
+   "bLensFlare": 0
+  },
+  "LightingShader": {
+   "bScreenSpaceReflections": 0,
+   "bScreenSpaceSubsurfaceScattering": 0
+  },
+  "NVHBAO": {
+   "bEnable": 0
+  },
+  "Water": {
+   "bUseWaterReflections": 0,
+   "bUseWaterRefractions": 0
+  }
+ },
+ "fallout4.ini": {
+  "Grass": {
+   "bAllowCreateGrass": 0,
+   "bDrawShaderGrass": 0
+  },
+  "Imagespace": {
+   "bDoRadialBlur": 0
+  },
+  "General": {
+   "iTextureUpgradeDistance0": 1,
+   "iTextureUpgradeDistance1": 2,
+   "iTextureDegradeDistance0": 3,
+   "iTextureDegradeDistance1": 4
+  }
+ }
+}

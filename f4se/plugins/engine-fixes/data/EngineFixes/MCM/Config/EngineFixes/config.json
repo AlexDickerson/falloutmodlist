@@ -1,0 +1,224 @@
+{
+  "modName": "EngineFixes",
+  "displayName": "Engine Fixes",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "text",
+      "text": "Changes apply after a restart of the game."
+    },
+    {
+      "type": "switcher",
+      "text": "Keep the lockpick's angle",
+      "help": "A new lockpick starts at the angle where the last one broke.",
+      "id": "bLockpickAngle:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Keep the view during a reload",
+      "help": "Switching between first and third person waits until the reload is over, and a reload never starts again.",
+      "id": "bReloadAndView:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Neutral people forgive stray hits",
+      "help": "During a fight, neutral people take a few of your hits before they turn on you. Animals and creatures don't.",
+      "id": "bStrayHits:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Walk through companions",
+      "help": "Companions don't block your way.",
+      "id": "bCompanionCollision:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Greetings only face to face",
+      "help": "People greet you only when you look towards them.",
+      "id": "bGreetings:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Silent player",
+      "help": "Your character's lines have no voice.",
+      "id": "bSilentPlayer:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Real carry weight of companions",
+      "help": "FallUI shows how much a companion can really carry.",
+      "id": "bCompanionCarryWeight:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Gun stays upright in high zoom",
+      "help": "Without the overlay, a zoom above about 5x draws the gun upside down.",
+      "id": "bScopeZoom:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Slower turning through zoom",
+      "help": "While aiming, turning follows how much the sight or scope magnifies.",
+      "id": "bZoomSensitivity:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "How much zoom slows turning",
+      "help": "100: what you see crosses the screen as fast as from the hip. 0: the game's own speed. Works after closing this menu.",
+      "id": "iZoomSensitivity:View",
+      "valueOptions": {
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Own field of view for the gun",
+      "help": "The gun, the arms and the Pip-Boy keep their field of view, whatever the room's is.",
+      "id": "bGunView:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Field of view of the gun",
+      "help": "In degrees. The room's is fDefaultWorldFOV and fDefault1stPersonFOV under [Display] in Fallout4.ini.",
+      "id": "iGun:View",
+      "valueOptions": {
+        "min": 60,
+        "max": 110,
+        "step": 1,
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "No glow at workbenches",
+      "help": "Items at workbenches don't glow. Power armor and robots only get an outline.",
+      "id": "bCraftingHighlight:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "No glow in item previews",
+      "help": "Items in containers and at vendors don't glow.",
+      "id": "bPreviewHighlight:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "No fog in interiors",
+      "help": "Clears the fog of every interior.",
+      "id": "bInteriorFog:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Hide the Creation Club",
+      "help": "Removes its entry from the main menu.",
+      "id": "bCreationClub:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Hide the message of the day",
+      "help": "Removes Bethesda's news from the main menu.",
+      "id": "bMessageOfTheDay:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "No music on the Pip-Boy",
+      "help": "Music stations play only on radios in the world.",
+      "id": "bPipboyMusic:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Radio stations without the main quest",
+      "help": "Diamond City Radio and Classical Radio broadcast from the start of a game.",
+      "id": "bStationsOnAir:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Fix reloads that don't fill the gun",
+      "help": "Some guns' reload animations end on the step that fills the gun, and it gets skipped. That step happens a moment earlier.",
+      "id": "bLateReload:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Fix shell reloads that get stuck",
+      "help": "Firing as a shell by shell reload ends could make later reloads play in full. The reload now ends before the gun can fire.",
+      "id": "bReloadEnd:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Count the 870's last shell sooner",
+      "help": "The Remington 870 counts its sixth shell only during the pump, so firing then left it out. It now counts right after the fifth.",
+      "id": "bLastShell:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Fix a crash from wet materials",
+      "help": "Stops the game from damaging its memory when a material has wet reflections and no environment map. Leave it on.",
+      "id": "bWetMaterialCrash:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    }
+  ]
+}

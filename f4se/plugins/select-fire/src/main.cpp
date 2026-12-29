@@ -1,9 +1,12 @@
 #include "Burst.h"
 #include "FireModes.h"
+#include "Rates.h"
 
 #include <AmmoCounter.h>
 #include <GameThread.h>
 #include <Startup.h>
+
+#include <fstream>
 
 namespace
 {
@@ -17,6 +20,8 @@ namespace
 	constexpr RE::TESFormID    SUPPRESSED_SINGLE_SHOT_ID{ 0x02B945 };  // Pistol10mmSilencedPlayer
 	constexpr RE::TESFormID    SUPPRESSED_ID{ 0x054A67 };              // s_20_Silenced, a keyword on suppressors
 	constexpr const char*      INI_FILE{ ".\\Data\\F4SE\\Plugins\\SelectFire.ini" };
+	constexpr const char*      BURST_RATES_FILE{ "Data\\F4SE\\Plugins\\SelectFire_BurstRates.txt" };
+	constexpr const char*      FAST_RATES_FILE{ "Data\\F4SE\\Plugins\\SelectFire_FastAutoRates.txt" };
 
 	// Keywords that a receiver adds to its gun to say which modes come on top of semi-auto.
 	RE::BGSKeyword* selectFullAuto{ nullptr };
@@ -100,9 +105,9 @@ namespace
 		static constexpr std::uint32_t RECORD{ 'MODE' };
 		static constexpr std::uint32_t VERSION{ 1 };
 
-		// Saves from before burst fire have 0 and 1. An older DLL reads 2 as full auto.
-		static std::uint8_t ToSaved(Mode a_mode) { return a_mode == Mode::kBurst ? 2 : a_mode == Mode::kFullAuto ? 1 : 0; }
-		static Mode         FromSaved(std::uint8_t a_mode) { return a_mode == 2 ? Mode::kBurst : a_mode != 0 ? Mode::kFullAuto : Mode::kSemiAuto; }
+		// Saves from before burst fire have 0 and 1. An older DLL reads 2 and 3 as full auto.
+		static std::uint8_t ToSaved(Mode a_mode) { return a_mode == Mode::kFastAuto ? 3 : a_mode == Mode::kBurst ? 2 : a_mode == Mode::kFullAuto ? 1 : 0; }
+		static Mode         FromSaved(std::uint8_t a_mode) { return a_mode == 3 ? Mode::kFastAuto : a_mode == 2 ? Mode::kBurst : a_mode != 0 ? Mode::kFullAuto : Mode::kSemiAuto; }
 
 		mutable std::mutex                      mutex;
 		std::unordered_map<RE::TESFormID, Mode> modeByWeapon;
@@ -207,6 +212,12 @@ namespace
 		return Burst::DEFAULT_ROUNDS;
 	}
 
+	// Guns with their own speed in burst, and guns with a second, faster full auto, by form ID. The number is how many
+	// times as fast as the gun's own speed. Filled once, before any save loads.
+	std::unordered_map<RE::TESFormID, float> burstFactors;
+	std::unordered_map<RE::TESFormID, float> fastFactors;
+	Rates::Speeds                            speeds;
+
 	// The modes of the gun in hand and the one it is in. Burst is automatic fire to the game, so only the
 	// remembered mode tells the two apart.
 	FireModes::Selector SelectorOf(const RE::EquippedItem& a_gun)
@@ -219,20 +230,54 @@ namespace
 		selector.fullAuto = HasKeyword(*data, selectFullAuto);
 		selector.burst = HasKeyword(*data, selectBurst);
 		if (!selector.fullAuto && !selector.burst) {
-			return {};
+			// A gun listed for a fast full auto needs no keyword to have just that and its slow one, as long as
+			// its receiver makes it automatic.
+			if (!IsAuto(*data) || !fastFactors.contains(a_gun.item.object->GetFormID())) {
+				return {};
+			}
+			selector.fullAuto = true;
+			selector.semi = false;
 		}
 		if (selector.burst) {
 			selector.rounds = BurstRounds(*data);
 		}
+		// The ammo counter has no room for a burst and two full autos, and no gun has all of them.
+		selector.twoSpeeds = selector.fullAuto && !selector.burst && fastFactors.contains(a_gun.item.object->GetFormID());
 
 		if (!IsAuto(*data)) {
 			selector.mode = Mode::kSemiAuto;
 		} else if (selector.burst && (!selector.fullAuto || choices.Get(a_gun.item.object->GetFormID()) == Mode::kBurst)) {
 			selector.mode = Mode::kBurst;
+		} else if (selector.twoSpeeds && choices.Get(a_gun.item.object->GetFormID()) == Mode::kFastAuto) {
+			selector.mode = Mode::kFastAuto;
 		} else {
 			selector.mode = Mode::kFullAuto;
 		}
 		return selector;
+	}
+
+	// The game asks the gun's data for its speed while it runs, so a new value takes effect at once. It sets how
+	// fast the firing animation plays, and with that the rounds a minute.
+	void SetSpeed(const RE::EquippedItem& a_gun, Mode a_mode)
+	{
+		const auto data = GunData(a_gun);
+		const auto weapon = a_gun.item.object->GetFormID();
+		const auto burst = burstFactors.find(weapon);
+		const auto fast = fastFactors.find(weapon);
+		if (!data || (burst == burstFactors.end() && fast == fastFactors.end())) {
+			return;
+		}
+		float factor = 1.0f;
+		if (a_mode == Mode::kBurst && burst != burstFactors.end()) {
+			factor = burst->second;
+		} else if (a_mode == Mode::kFastAuto && fast != fastFactors.end()) {
+			factor = fast->second;
+		}
+		const float speed = speeds.Apply(data, data->speed, factor);
+		if (speed != data->speed) {
+			REX::INFO("weapon {:08X} speed {:.2f} is now {:.2f}", a_gun.item.object->GetFormID(), data->speed, speed);
+			data->speed = speed;
+		}
 	}
 
 	// Passes the fire mode of the gun in hand to the HUD, which draws it on its own thread, and to the trigger.
@@ -253,6 +298,9 @@ namespace
 			const auto             player = RE::PlayerCharacter::GetSingleton();
 			const auto             gun = player && !loading ? EquippedGun(*player) : std::nullopt;
 			const auto             now = gun ? SelectorOf(*gun) : FireModes::Selector{};
+			if (gun) {
+				SetSpeed(*gun, now.mode);
+			}
 			const std::scoped_lock lock{ mutex };
 			selector = now;
 		}
@@ -409,10 +457,35 @@ namespace
 		{
 			static bool Hook(void* a_handler, RE::Actor* a_actor, const RE::BSFixedString* a_side)
 			{
-				if (a_actor && a_actor == RE::PlayerCharacter::GetSingleton() && !Allowed(*a_actor)) {
-					return true;
+				if (a_actor && a_actor == RE::PlayerCharacter::GetSingleton() && a_side) {
+					// Throwing a grenade or a mine is a "shot" as well, but not the gun's.
+					if (const auto index = EquipIndex(*a_actor, *a_side); index != GunIndex()) {
+						REX::INFO("left alone a shot that isn't the gun's, equip index {}", static_cast<std::int32_t>(index));
+					} else if (!Allowed(*a_actor)) {
+						return true;
+					}
 				}
 				return original(a_handler, a_actor, a_side);
+			}
+
+			static std::uint32_t GunIndex()
+			{
+				static const REL::Relocation<const std::uint32_t*> index{ REL::ID(1148511) };
+				return *index;
+			}
+
+			// What the event fires, worked out as the game's handler does it: the number that comes with the event,
+			// or the game's own choice if there is none.
+			static std::uint32_t EquipIndex(const RE::Actor& a_player, const RE::BSFixedString& a_side)
+			{
+				if (!a_side.empty()) {
+					return static_cast<std::uint32_t>(std::atoi(a_side.c_str()));
+				}
+				using func_t = std::uint32_t*(const RE::Actor*, std::uint32_t*, const RE::BGSObjectInstance*);
+				static const REL::Relocation<func_t*> func{ REL::ID(652104) };
+				const RE::BGSObjectInstance           any{ nullptr, nullptr };
+				std::uint32_t                         index{ 0 };
+				return *func(&a_player, &index, &any);
 			}
 
 			static bool Allowed(const RE::Actor& a_player)
@@ -449,9 +522,8 @@ namespace
 			static std::uint32_t AttackState(const RE::Actor& a_player)
 			{
 				using func_t = std::uint32_t(const RE::Actor*, std::uint32_t);
-				static const REL::Relocation<func_t*>              func{ REL::ID(794373) };
-				static const REL::Relocation<const std::uint32_t*> gunIndex{ REL::ID(1148511) };
-				return func(&a_player, *gunIndex);
+				static const REL::Relocation<func_t*> func{ REL::ID(794373) };
+				return func(&a_player, GunIndex());
 			}
 
 			static inline bool (*original)(void*, RE::Actor*, const RE::BSFixedString*){ nullptr };
@@ -481,8 +553,10 @@ namespace
 		}
 		const auto data = GunData(*gun);
 		const auto choice = choices.Get(gun->item.object->GetFormID());
-		if (data && choice && SelectorOf(*gun).mode != Mode::kFixed) {
-			SetAuto(*data, *choice != Mode::kSemiAuto);
+		const auto selector = gun ? SelectorOf(*gun) : FireModes::Selector{};
+		if (data && choice && selector.mode != Mode::kFixed) {
+			// A save can hold semi-auto for a gun that had it then and hasn't now.
+			SetAuto(*data, *choice != Mode::kSemiAuto || !selector.semi);
 			UpdateSound(*player, *gun);
 		}
 		Hud::UpdateMode();
@@ -532,7 +606,14 @@ namespace
 		Hud::UpdateMode();
 
 		// The selector on the ammo counter already shows it.
-		const auto name = newMode == Mode::kSemiAuto ? std::string{ "Semi-auto" } : newMode == Mode::kFullAuto ? std::string{ "Full auto" } : std::format("{}-round burst", selector.rounds);
+		std::string name{ "Semi-auto" };
+		if (newMode == Mode::kBurst) {
+			name = std::format("{}-round burst", selector.rounds);
+		} else if (newMode == Mode::kFastAuto) {
+			name = "Fast full auto";
+		} else if (newMode == Mode::kFullAuto) {
+			name = selector.twoSpeeds ? "Slow full auto" : "Full auto";
+		}
 		if (!showModes) {
 			RE::SendHUDMessage::ShowHUDMessage(name.c_str(), nullptr, false, false);
 		}
@@ -581,6 +662,33 @@ namespace
 		return true;
 	}
 
+	void LoadRates(const char* a_path, std::unordered_map<RE::TESFormID, float>& a_factors, std::string_view a_what)
+	{
+		std::ifstream file{ a_path };
+		if (!file) {
+			REX::WARN("{} is missing, so no gun has {}", a_path, a_what);
+			return;
+		}
+		const auto  data = RE::TESDataHandler::GetSingleton();
+		std::size_t missing = 0;
+		for (std::string text; std::getline(file, text);) {
+			const auto line = Rates::Parse(text);
+			if (!line) {
+				if (!text.empty() && !text.starts_with('#') && text != "\r") {
+					REX::WARN("this line of {} can't be read: {}", a_path, text);
+				}
+				continue;
+			}
+			const auto gun = data ? data->LookupForm<RE::TESObjectWEAP>(line->record, line->plugin) : nullptr;
+			if (gun) {
+				a_factors.insert_or_assign(gun->GetFormID(), line->factor);
+			} else {
+				++missing;
+			}
+		}
+		REX::INFO("{} guns have {}, {} listed are not in this game", a_factors.size(), a_what, missing);
+	}
+
 	void Start()
 	{
 		static KeyHandler handler;
@@ -602,6 +710,8 @@ namespace
 		if (!autoSound) {
 			REX::WARN("keyword {:08X} not found, so fire sounds may not match the mode", AUTO_SOUND_ID);
 		}
+		LoadRates(BURST_RATES_FILE, burstFactors, "their own burst speed");
+		LoadRates(FAST_RATES_FILE, fastFactors, "a fast full auto");
 		switchKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iSwitchKey", 78, INI_FILE));
 		showModes = REX::W32::GetPrivateProfileIntA("Display", "bShowModes", 1, INI_FILE) != 0;
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && switchKey != 0) {
@@ -637,7 +747,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "SelectFire";
-	a_info->version = 12;
+	a_info->version = 16;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

@@ -17,7 +17,7 @@ WHALEGUN_BARRELS = [["0004B5", "0004B6", "0004B7", "0004B8", "0004B9", "0004BA",
                     ["00064A", "00064B", "00064C", "00064D", "00064E", "00064F", "000650", "000651"],
                     ["000D89", "000D8A", "000D8B", "000D8C", "000D8D", "000D8E", "000D8F", "000D90"]]
 TINA_BARRELS = [[f"{n:06X}" for n in range(0x78D, 0x7AB)]]
-SLUG_PART, SLUGS = ("DakPoliceShotgun.esp", "000046"), ("WeaponBalance.esp", "000901")
+SLUG_PART, SLUGS = ("Remington870.esp", "000BF1"), ("WeaponBalance.esp", "000901")
 M9 = "combinedarmsnv.esp", "00A94A"
 
 
@@ -132,7 +132,7 @@ def buckshot(game, kit):
     return against_armor(game, gun, game.form(*SHELLS), 10, 1, "A full blast from the Remington 870")
 
 
-@check("sg-slug", fault=wrong_item(SLUG_PART, ("DakPoliceShotgun.esp", "00004B")))
+@check("sg-slug", fault=wrong_item(SLUG_PART, ("Remington870.esp", "000BEE")))
 def slug(game, kit):
     gun, slugs = game.form(*SHOTGUN), game.form(*SLUGS)
     only_one(game, gun)

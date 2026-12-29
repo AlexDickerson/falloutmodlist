@@ -16,7 +16,6 @@ import re
 import secrets
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from datetime import datetime, timezone
@@ -43,7 +42,7 @@ class Queue:
 
     def __init__(self, folder, clock=time.time):
         self.folder, self.clock = Path(folder), clock
-        self.all = self.folder / "requests"
+        self.all = self.folder / "asked"        # not "requests": copies of this file from before December 26 look there, and know less
 
     # ------------------------------------------------------------ requests
     def add(self, who, series, build="", not_build=""):
@@ -163,10 +162,13 @@ def write(file, what):
     patiently(lambda: os.replace(temp, file))
 
 
+USUAL = frozenset(MENUS)        # a copy, because some files of checks add the menus that they leave open
+
+
 def fit(game):
     """Why no picture should be taken in this game now, or None. Some menus stay for good, such as the HUD of power armor."""
     s = game.state()
-    left = ", ".join(sorted(set(s["menus"]) - MENUS))
+    left = ", ".join(sorted(set(s["menus"]) - USUAL))
     return f"these menus are open: {left}" if left else "it is paused" if s["paused"] else None
 
 
@@ -199,7 +201,7 @@ class Server:
             sleep(seconds)
         slots.sleep = while_needed
         try:
-            claim = slots.claim("Picture queue", "pictures that threads asked for", minutes=20, wait=wait)[0]
+            claim = slots.claim("Picture queue", "pictures that threads asked for", minutes=20, wait=wait, steps=True)[0]
         finally:
             slots.sleep = sleep
         if self.queue.beat(self.token) and self.queue.lead(self.token, claim):
@@ -246,7 +248,7 @@ class Server:
         """One game. True if there may be more to do in another one."""
         slots, queue, mine = self.slots, self.queue, True
         try:
-            build, cold, tried = slots.installed()["version"], began is not None, set()      # the second try gets another game
+            build, tried = slots.installed()["version"], set()      # the second try gets another game
             if not queue.next(build)[0]:
                 self.say(f"nothing in the queue is for build {build}")
                 return False
@@ -256,8 +258,10 @@ class Server:
                 if problems := slots.start(claim, ROOM):
                     raise Trouble("; ".join(problems))
                 game = self.play(slots, claim, began)
-                fresh = game.reload
+                fresh = lambda: game.reload(base=True)
             else:
+                with slots.state() as (s, _):       # it may run in Mod Organizer or without it, and that decides where it saves
+                    slots.changes = s["claims"][claim].get("changes")
                 game = self.play(slots, claim, began)
                 fresh = game.back
             try:
@@ -277,12 +281,8 @@ class Server:
                 if why := fit(game):        # before the entry's try is counted, because it's not to blame
                     raise Trouble(f"this game can't be used any more: {why}")
                 tried.add((name, number))
-                entry = self.queue.read(name)["series"][number]
-                if cold and "gun" in entry:
-                    self.warm_up(game, pid, entry)
-                    cold = False
                 self.one(game, pid, claim, build, name, number)
-                if by := slots.pc_wanted():
+                if by := slots.pc_wanted(claim):
                     self.say(f"{by} waits for the whole PC, so this game is closed")
                     return True
                 if slots.clock() - start > FAIR_MINUTES * 60 and self.others_wait():
@@ -295,12 +295,7 @@ class Server:
                 pass            # the claim is gone, and with it the game
             finally:
                 slots.release(claim)
-
-    def warm_up(self, game, pid, entry):
-        """In a game that was handed over, the gun sat 12 to 14 pixels off in the first hip picture, both times, and nowhere after
-        it had been aimed. The reason isn't known. So the first gun is taken twice, and the first time doesn't count."""
-        with tempfile.TemporaryDirectory() as folder, contextlib.suppress(CantTell, ValueError, KeyError, OSError):
-            self.studio(game, pid, Path(folder), lambda _: None).take({**entry, "poses": ["hip", "aimed"]})
+                slots.changes = slots.usual
 
     def others_wait(self):
         with self.slots.state() as (s, _):
@@ -350,7 +345,8 @@ class Server:
 def launch(slots_folder, log, *more):
     """A process of its own that outlives this one. Not from another job than this terminal's: if that ends with the terminal,
     the claim runs out, its game is ended, and the requests stay."""
-    command = [sys.executable, str(HERE / "picture_queue.py"), "--slots", str(slots_folder), "serve", *more]
+    installed = log.parent / "tools" / "game-checks" / "picture_queue.py"      # whoever hands over may have an older one
+    command = [sys.executable, str(installed if installed.exists() else HERE / "picture_queue.py"), "--slots", str(slots_folder), "serve", *more]
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     with open(log, "a", encoding="utf-8") as out:
         subprocess.Popen(command, cwd=log.parent, creationflags=flags, close_fds=True, stdin=subprocess.DEVNULL, stdout=out, stderr=out)
@@ -359,11 +355,14 @@ def launch(slots_folder, log, *more):
 def hand_over(slots, claim, began, out=None, say=print, launch=launch):
     """Gives a claim with a running game in the test room to the queue, if that has something to do. Collects the logs first.
     False if the caller has to close the game and release the claim itself. Never spoils what the caller did before."""
-    if slots.changes is not None:       # requests are for the installed list, and the process that serves them would note its build
+    if slots.changes:       # requests are for the installed list, and the process that serves them would note its build
         return False
     queue, token = queue_of(slots), secrets.token_hex(4)
     try:
-        if not queue.names() or not queue.next(slots.installed()["version"])[0] or slots.pc_wanted():
+        if not queue.names() or not queue.next(slots.installed()["version"])[0]:
+            return False
+        if by := slots.pc_wanted(claim):
+            say(f"The picture queue doesn't take this game: {by} waits for the whole PC.")
             return False
         if why := fit(Game(slots, claim, began)):
             say(f"The picture queue doesn't take this game: {why}.")
@@ -372,6 +371,7 @@ def hand_over(slots, claim, began, out=None, say=print, launch=launch):
             slot = s["claims"][claim]["slots"][0]
             since = s["games"][str(slot)]["since"]
         if not queue.lead(token, claim):
+            say("The picture queue doesn't take this game: another one is taking the pictures.")
             return False
         if out:
             slots.collect([slot], Path(out), since - 120)

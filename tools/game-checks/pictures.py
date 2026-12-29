@@ -25,6 +25,7 @@ UP = -50                # degrees: only sky behind the gun
 POSES = "hip", "ease", "aimed", "reloaded", "emptied", "reload", "reload_empty", "fire", "empty", "side"
 SEVERAL = {"reload": 8, "reload_empty": 8, "fire": 6}      # so many pictures in a row, in slow motion
 MOST_BYTES = 300_000
+AIM, SETTLE = 1.2, 0.5      # seconds the aim key is held for a hip picture, and then until it is taken
 NOT_FOR_SCREENS = {"qqq", "quitgame", "save", "load", "bat", "setini", "saveini", "refreshini", "setgs", "tfc"}    # these end or outlast the game, or stop the console
 SWITCHES = "tcl", "tgm", "tm", "tai", "tcai", "tfow"        # loading a save doesn't put these back
 SIDE_AWAY, SIDE_BACK = 48, 32       # where the one who shows the gun from the side stands: so far from the player, and so far back that the gun is in the middle
@@ -265,20 +266,21 @@ class Studio:
         parts = f"{held['name']}, parts {' '.join(held['parts'])}"
         for pose in entry.get("poses", ["hip"]):
             self.light()
+            if pose == "hip":
+                self.hip(entry, parts)
+                continue
             if pose in ("reloaded", "emptied"):     # aimed as well, but after a reload with rounds left, or of an empty gun
                 self.use_up(entry, all=pose == "emptied")
                 self.light()
-            elif pose not in ("hip", "ease", "aimed"):
+            elif pose not in ("ease", "aimed"):
                 getattr(self, pose)(entry, form, held["ammo"], parts)
                 continue
             if pose == "ease":          # a few seconds without a key
                 game.run("!wait 6")
-            wanted = {"hip": 0, "ease": 2}.get(pose, 6)
+            wanted = 2 if pose == "ease" else 6
             for _ in range(4):
                 game.view("First")      # the game leaves it by itself now and then
-                if pose == "hip":       # a second after aiming, the gun is where it is when you walk and fire
-                    game.run("!press SecondaryAttack 1.2", "!wait 2.3")
-                elif pose != "ease":
+                if pose != "ease":
                     game.run("!press SecondaryAttack 9", "!wait 2.5")
                 state = game.state()["gun_state"]
                 if state == wanted:
@@ -286,12 +288,29 @@ class Studio:
                 game.run("!wait 8")
             else:
                 raise CantTell(f"{file_name(entry, pose)}: the gun state was {state} and not {wanted}")
-            self.snap(entry, pose, f"gun state {state}, {parts}", 1.2 if pose == "hip" else 2)
+            self.snap(entry, pose, f"gun state {state}, {parts}", 2)
             if wanted == 6:
                 if (state := game.state()["gun_state"]) != 6:
                     (self.out / file_name(entry, pose)).unlink()
                     raise CantTell(f"{file_name(entry, pose)} may be too late: right after it the gun state was {state}")
                 game.run("!wait 7")
+
+    def hip(self, entry, parts):
+        """Half a second after the aim key is let go, when the gun is where it is as you walk and fire. It must not be much later:
+        about 3.3 s after the key, the game lowers the gun by itself. So it takes one picture at once and waits for nothing."""
+        game = self.game
+        for _ in range(4):
+            game.view("First")      # the game leaves it by itself now and then
+            game.run(f"!press SecondaryAttack {AIM}", f"!wait {AIM + SETTLE}")
+            image = take(self.pid)
+            # Asked after the picture: the state changes as the lowering starts, so a gun that is still up now was up then.
+            state = game.state()["gun_state"]
+            if state == 0:
+                save(image, self.out / file_name(entry, "hip"))
+                self.say(f"{file_name(entry, 'hip')}: gun state 0, {parts}")
+                return
+            game.run("!wait 8")
+        raise CantTell(f"{file_name(entry, 'hip')}: right after the picture the gun state was {state} and not 0")
 
     def row(self, entry, pose, frames, about):
         """Saves so many of these pictures, evenly spread."""
@@ -460,7 +479,7 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
     what = f"pictures: {', '.join(e['subject'] for e in series)[:80]}"
     while left:
         done = False
-        claim, granted = slots.claim(who, what, minutes=30, wait=wait)
+        claim, granted = slots.claim(who, what, minutes=30, wait=wait, steps=True)
         began = clock()
         try:
             note(f"Build {slots.installed()['version']}")
@@ -469,7 +488,7 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
             with slots.state() as (state, _):
                 pid = state["games"][str(granted["slots"][0])]["process"][0]       # the copy that this claim started
             game = Game(slots, claim, began)
-            game.reload()
+            game.reload(base=True)
             studio = Studio(game, pid, out, note)
             while left:
                 entry = left.pop(0)
@@ -478,7 +497,7 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
                     studio.take(entry)
                 except CantTell as error:
                     note(f"{entry['item']}, {entry['subject']}: no picture, {error}")
-                if left and (by := slots.pc_wanted()):
+                if left and (by := slots.pc_wanted(claim)):
                     note(f"{by} waits for the whole PC, so this game is closed. The rest follows after that.")
                     break
             done = not left

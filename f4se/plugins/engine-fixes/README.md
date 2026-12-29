@@ -1,0 +1,50 @@
+# Engine Fixes
+
+Small changes to the game that fit in no other plugin. Each has its own switch, so a problem with one doesn't cost the others. Most replace closed source mods, which have to be off.
+
+| Switch | Does | Instead of |
+| --- | --- | --- |
+| `bLockpickAngle` | A new lockpick starts at the angle where the last one broke | Remember Lockpick Angle |
+| `bReloadAndView` | The view can't be changed during a reload, and a reload never starts again because of it | Reload Fix |
+| `bStrayHits` | Neutral people count as friends when the player hits them, so they forgive a few hits during a fight. Animals and creatures don't | Simple Offence Suppression |
+| `bCompanionCollision` | The player walks through companions. Others still bump into them | Disable Companion Collision |
+| `bGreetings` | People greet the player only if the player looks towards them | To Your Face |
+| `bSilentPlayer` | The player's lines have no voice and take no time | Silent Protagonist |
+| `bCompanionCarryWeight` | FallUI shows how much a companion can really carry, not a fixed 150 | FallUI Companion Carryweight Fix |
+| `bScopeZoom` | A gun aimed through a high zoom without an overlay stays upright. | |
+| `bZoomSensitivity` | While aiming, turning follows how much the sight or scope magnifies, scope lenses included. | |
+| `bGunView` | The gun, the arms and the Pip-Boy have their own field of view, 80 degrees | Simple FOV Slider |
+| `bCraftingHighlight` | No glow on items at workbenches, only an outline on power armor and robots | Crafting Highlight Fix |
+| `bPreviewHighlight` | No glow on items in containers and at vendors | Crafting Highlight Fix |
+| `bInteriorFog` | No fog in interiors, those of mods included | No Interior Fog |
+| `bCreationClub` | No Creation Club entry in the main menu | CCCleaner |
+| `bMessageOfTheDay` | No message of the day in the main menu | CCCleaner |
+| `bPipboyMusic` | The Pip-Boy doesn't receive Diamond City Radio, Classical Radio, Radio Freedom and Nuka-World Radio. Radios in the world still play them | nothing, it's our own |
+| `bStationsOnAir` | Diamond City Radio and Classical Radio broadcast from the start of a game, also without the main quest | nothing, it's our own |
+| `bLateReload` | A reload fills the gun also when the gun mod's animation only says so on its last step | nothing, it's our own |
+| `bReloadEnd` | A shot right at the end of a shell by shell reload no longer leaves the next reloads playing in full | nothing, it's our own |
+| `bLastShell` | Firing during the pump after an empty reload of the Remington 870 no longer leaves the sixth shell out | nothing, it's our own |
+| `bWetMaterialCrash` | The game no longer damages its memory for a material with wet screen space reflections and no environment map | A bug of the game, no mod |
+
+All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game (only `iZoomSensitivity` needs no restart). `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet. `[View]` has `iGun`, the field of view of the gun, and `iZoomSensitivity`, in percent.
+
+## How it works
+
+Before it changes an instruction, the plugin compares it with the one in 1.10.163. If it differs, that fix stays off and `EngineFixes.log` says `not possible`, which also happens if the mod it replaces is still on. The addresses were checked in the disassembly.
+
+- **Stray hits:** the limits are the game settings `iFriendHitCombatAllowed` (3) and `iFriendHitNonCombatAllowed` (0). So outside a fight, one hit still makes an enemy.
+- **Silent player:** the line gets the path of a voice file that doesn't exist, which the game handles like a mod without voices.
+- **Scope zoom:** the game takes as many degrees off the gun's field of view as off the room's. The plugin replaces the function that gives the gun's, so it narrows by the same factor instead. `iZoomedGun` under `[View]` is how much of a scope's zoom the gun takes, in percent. Sights up to 1.5x take all of it, scopes from 4x on take `iZoomedGun`, with a smooth change between.
+- **Zoom sensitivity:** the game turns at `fIronSightsFOVRotateMult` times the room's zoomed field of view over `fDefaultFOV` (80): at a room of 110 that is 1.375 times the hip speed with iron sights, and nearly that through a True Through Scope lens, which leaves the room's view alone. At `iZoomSensitivity` 100 the speed is the hip speed over the magnification, at 0 the game's. Our True Through Scope build exports `TTS_LensZoom` for the lens. Mouse and gamepad.
+- **Carry weight:** FallUI keeps its number where the game can't reach it, so the plugin writes over the text each time FallUI has drawn it.
+- **Field of view:** the room uses `fDefault1stPersonFOV` in first person and `fDefaultWorldFOV` in third, both under `[Display]` in `Fallout4.ini`, so both have to be set there (110 in this list). The game starts the gun with the first of them too, and a save brings its own number. The plugin sets the gun's when the camera is made, when the game resets it on the way to the main menu, and after every load. The console commands `fov` and `setini` change it until the next load.
+- **Pip-Boy music:** the Pip-Boy and every radio in the world are receivers of their own, and the game works out the signal for each pair of transmitter and receiver. For the player's receiver, these four transmitters count as switched off, so they get no entry, sound or message. The transmitters themselves stay on. A saved game that was tuned to one of them gets its radio switched off after loading. Quest and distress signals aren't touched, but Taking Independence and other Minutemen quests check whether the player listens to Radio Freedom: set the switch to 0 if those quests are played.
+- **Stations on the air:** each station is a quest that has to run. In the base game and its DLCs only Out of Time starts these two, so without the main quest radios in the world would be silent. After every loading screen, and for half a minute after a save has loaded, the plugin starts the ones that have never run, with the console's `startquest`. It leaves a quest alone that runs already or has been stopped. Radio Freedom belongs to the Minutemen quests and Nuka-World Radio starts in Nuka-World, so those stay as they are.
+- **Late reload:** the gun is filled by the animation's event `reloadComplete`, and the game can leave the animation before its last step. Where that event lies within 0.01 s of the end, the plugin moves it to 0.3 s before. No list of guns; `EngineFixes.log` names each animation it changed.
+- **Early reload end:** HaBCR ends its reload at the event `reloadEnd`, and the player can fire from `initiateStart`. Where `reloadEnd` comes up to 0.1 s after it, the two events change places. Animations with no `reloadEnd` are left alone.
+- **Last shell:** the 870's first person reload counts its sixth shell at 5.0 s, during the pump. The count moves to 3.75 s, right after the fifth. That one clip is matched by its length and its `reloadComplete` times; another version of the animation is left alone.
+- **Reload log:** `bReloadLog=1` under `[Debug]` in `Data/MCM/Settings/EngineFixes.ini` writes every reload animation's events to the log, while either reload fix is on.
+
+## Credit
+
+The code is our own. Where to make the changes for the lockpick and the silent player comes from [Remember Lockpick Angle NG](https://github.com/Ungeziefi/Remember-Lockpick-Angle-NG) by Ungeziefi and [Silent Protagonist NG](https://github.com/TheGamerX20/SilentProtagonistNG) by TheGamerX20, both GPL-3.0. The ideas for the others come from the mods in the table.

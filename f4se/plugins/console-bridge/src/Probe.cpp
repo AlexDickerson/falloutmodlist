@@ -1,8 +1,13 @@
 #include "Probe.h"
 
 #include "Console.h"
+#include "Items.h"
+#include "Order.h"
 #include "Presses.h"
+#include "Threads.h"
 
+#include <algorithm>
+#include <array>
 #include <charconv>
 #include <chrono>
 #include <cmath>
@@ -11,6 +16,7 @@
 #include <numbers>
 #include <optional>
 #include <thread>
+#include <tuple>
 
 namespace Probe
 {
@@ -91,6 +97,7 @@ namespace Probe
 		};
 		using MenuInput = Input<0>;
 		using PlayerInput = Input<1>;
+		using CameraInput = Input<2>;  // takes the key for the view and the zoom
 
 		std::string Press(const Presses::Order& a_order)
 		{
@@ -99,6 +106,7 @@ namespace Probe
 			std::call_once(once, []() {
 				MenuInput::Install(RE::VTABLE::MenuControls[0]);
 				PlayerInput::Install(RE::VTABLE::PlayerControls[0]);
+				CameraInput::Install(RE::VTABLE::PlayerCamera[1]);
 			});
 			const auto add = [&]<class T>(T) {
 				const std::scoped_lock lock{ T::mutex };
@@ -106,6 +114,7 @@ namespace Probe
 			};
 			add(MenuInput{});
 			add(PlayerInput{});
+			add(CameraInput{});
 			return "pressed";
 		}
 
@@ -199,8 +208,87 @@ namespace Probe
 				ammo ? ammo->data.damage : 0.0F, ExplosionDamage(data, ammo), GunParts(a_player, *gun->object), GunPlace(a_player));
 		}
 
+		// The game switches to its idle camera by itself after a while without a key, and then pictures are wrong.
+		std::string_view Camera()
+		{
+			const auto camera = RE::PlayerCamera::GetSingleton();
+			const auto state = camera ? camera->currentState.get() : nullptr;
+			if (!state) {
+				return "none";
+			}
+			switch (state->id.get()) {
+			case RE::CameraState::kFirstPerson:
+				return "first_person";
+			case RE::CameraState::kIronSights:
+				return "iron_sights";
+			case RE::CameraState::k3rdPerson:
+				return "third_person";
+			case RE::CameraState::kAutoVanity:
+				return "idle";
+			default:
+				return "other";
+			}
+		}
+
+		// A variable of the player's animation graph, as JSON, or null if the graph has none by that name. The game answers
+		// from the graph in use, so in third person these are the third-person ones. The first letter gives the type, as the
+		// game names them: i for a number, f for a fraction, anything else is true or false. ":i", ":f" or ":b" after the
+		// name overrides that.
+		std::string Variable(const RE::PlayerCharacter& a_player, std::string_view a_variable)
+		{
+			const auto              colon = a_variable.find(':');
+			const std::string       name{ a_variable.substr(0, colon) };
+			const auto              type = colon != a_variable.npos && colon + 1 < a_variable.size() ? a_variable[colon + 1] : name.empty() ? 'b' : name.front();
+			const RE::BSFixedString key{ name.c_str() };
+			std::string             value{ "null" };
+			if (type == 'i') {
+				std::int32_t number{ 0 };
+				if (a_player.GetGraphVariableInt(key, number)) {
+					value = std::to_string(number);
+				}
+			} else if (type == 'f') {
+				float number{ 0.0F };
+				if (a_player.GetGraphVariableFloat(key, number) && std::isfinite(number)) {
+					value = std::format("{:g}", number);
+				}
+			} else {
+				bool flag{ false };
+				if (a_player.GetGraphVariableBool(key, flag)) {
+					value = flag ? "true" : "false";
+				}
+			}
+			return std::format("{}:{}", Mailbox::JsonString(name), value);
+		}
+
+		// The names are separated by spaces. "active" and "graphs" say which of the player's graphs answered.
+		std::string Graph(const RE::PlayerCharacter& a_player, std::string_view a_names)
+		{
+			RE::BSTSmartPointer<RE::BSAnimationGraphManager> manager;
+			if (!a_player.GetAnimationGraphManager(manager) || !manager) {
+				return "null";
+			}
+			auto out = std::format(R"({{"active":{},"graphs":{})", manager->activeGraph, manager->graph.size());
+			while (!a_names.empty()) {
+				const auto space = a_names.find(' ');
+				if (const auto name = a_names.substr(0, space); !name.empty()) {
+					out += "," + Variable(a_player, name);
+				}
+				a_names.remove_prefix(space == a_names.npos ? a_names.size() : space + 1);
+			}
+			return out + "}";
+		}
+
+		// Sends the graph an event, as the game does to start an animation. It can change what the player is doing.
+		std::string Notify(RE::PlayerCharacter& a_player, std::string_view a_event)
+		{
+			const std::string name{ a_event };
+			return a_player.NotifyAnimationGraphImpl(RE::BSFixedString{ name.c_str() }) ? "accepted" : "refused";
+		}
+
 		std::string State()
 		{
+			// What decides whether the gun can be raised and reloaded.
+			constexpr auto VARIABLES = "iSyncGunDown iSyncWeaponDrawState iSyncReadyAlertRelaxed iSyncSightedState bEquipOk IsAttackReady bIsSynced";
 			const auto player = RE::PlayerCharacter::GetSingleton();
 			const auto ui = RE::UI::GetSingleton();
 			const auto values = RE::ActorValue::GetSingleton();
@@ -214,10 +302,10 @@ namespace Probe
 			const auto                 cell = player->GetParentCell();
 			const RE::ActorValueOwner& owner = *player;
 			return std::format(
-				R"({{"time":{:.3f},"paused":{},"menus":[{}],"cell":"{:08X}","place":{},"health":{:g},"health_max":{:g},"ap":{:g},"ap_max":{:g},"carry_weight":{:g},"drawn":{},"gun_state":{},"gun":{}}})",
+				R"({{"time":{:.3f},"paused":{},"menus":[{}],"cell":"{:08X}","place":{},"health":{:g},"health_max":{:g},"ap":{:g},"ap_max":{:g},"carry_weight":{:g},"drawn":{},"gun_state":{},"camera":"{}","animation":{},"gun":{}}})",
 				Now(), ui->GameIsPaused(), menus, cell ? cell->GetFormID() : 0, Point(player->GetPosition()), owner.GetActorValue(*values->health),
 				owner.GetPermanentActorValue(*values->health), owner.GetActorValue(*values->actionPoints), owner.GetPermanentActorValue(*values->actionPoints),
-				owner.GetActorValue(*values->carryWeight), player->GetWeaponMagicDrawn(), static_cast<std::uint32_t>(player->gunState), Gun(*player));
+				owner.GetActorValue(*values->carryWeight), player->GetWeaponMagicDrawn(), static_cast<std::uint32_t>(player->gunState), Camera(), Graph(*player, VARIABLES), Gun(*player));
 		}
 
 		// Turns the player so that the middle of the screen is on the target's chest, or on the bone that was named.
@@ -288,7 +376,14 @@ namespace Probe
 
 	bool IsProbe(const std::string& a_command) { return a_command.starts_with('!'); }
 
-	Mailbox::Result Run(const std::string& a_command)
+	bool IsQuestion(const std::string& a_command)
+	{
+		using namespace std::string_view_literals;
+		constexpr std::array QUESTIONS{ "!item"sv, "!render"sv, "!roll"sv, "!id"sv };
+		return std::ranges::find(QUESTIONS, std::string_view(a_command).substr(0, a_command.find(' '))) != QUESTIONS.end();
+	}
+
+	Mailbox::Result Run(const std::string& a_command, const std::filesystem::path& a_pictures)
 	{
 		Mailbox::Result  result{ .command = a_command };
 		std::string_view text{ a_command };
@@ -297,11 +392,13 @@ namespace Probe
 		const auto verb = text.substr(0, space);
 		const auto rest = space == text.npos ? std::string_view{} : text.substr(space + 1);
 
-		if (verb == "wait") {
+		if (verb == "wait" || verb == "threads") {
 			double     seconds{ 0.0 };
 			const auto end = rest.data() + rest.size();
 			if (std::from_chars(rest.data(), end, seconds).ptr != end || !(seconds > 0.0) || seconds > 60.0) {
-				result.error = "!wait needs a number of seconds up to 60";
+				result.error = std::format("!{} needs a number of seconds up to 60", verb);
+			} else if (verb == "threads") {
+				result.output = Threads::Measure(seconds);
 			} else {
 				std::this_thread::sleep_for(std::chrono::duration<double>(seconds));
 				result.output = "waited";
@@ -310,6 +407,15 @@ namespace Probe
 		}
 		if (verb == "state") {
 			result.error = Console::OnMainThread([&]() { result.output = State(); });
+		} else if (verb == "graph" || verb == "notify") {
+			if (rest.empty()) {
+				result.error = verb == "graph" ? "!graph needs names of animation variables" : "!notify needs the name of an animation event";
+			} else {
+				result.error = Console::OnMainThread([&]() {
+					const auto player = RE::PlayerCharacter::GetSingleton();
+					result.output = !player ? "null" : verb == "graph" ? Graph(*player, rest) : Notify(*player, rest);
+				});
+			}
 		} else if (verb == "aim") {
 			result.error = Console::OnMainThread([&]() { result.output = Aim(rest); });
 		} else if (verb == "id") {
@@ -322,8 +428,21 @@ namespace Probe
 			} else {
 				result.error = "!press needs buttons and seconds, such as !press Forward+Sprint 3";
 			}
+		} else if (verb == "item" || verb == "render" || verb == "roll") {
+			auto [request, error] = Order::Parse(rest);
+			if (error.empty()) {
+				std::tie(result.output, error) = verb == "item" ? Items::Describe(request) : verb == "render" ? Items::Render(request, a_pictures) : Items::Roll(request);
+			}
+			result.error = std::move(error);
+		} else if (verb == "give") {
+			const auto [gifts, error] = Order::ParseGifts(rest);
+			if (error.empty()) {
+				std::tie(result.output, result.error) = Items::Give(gifts);
+			} else {
+				result.error = error;
+			}
 		} else {
-			result.error = "there are only !press, !wait, !state, !aim, !id and !actors";
+			result.error = "there are only !press, !wait, !state, !graph, !notify, !aim, !id, !actors, !threads, !item, !render, !roll and !give";
 		}
 		return result;
 	}

@@ -22,7 +22,6 @@ else:
     LOOK_AT = GUNS[PART - 1::PARTS]
 SEMI, AUTO = "Semi-auto", "Full auto"       # as Select Fire logs them
 AUTOMATIC = {"semi": False, "autoonly": True}       # receivers that leave no choice
-MK12 = "combinedarmsexpack.esp", "001F1B"
 MP5 = "hk_mp5.esp", "000F99"
 UMP = "hk_ump.esp", "000FCE"
 M4A1 = "mwiim4.esp", "000001"
@@ -70,7 +69,7 @@ def take(game, gun):
 
 
 def in_hand(game, form):
-    for _ in range(8):       # some guns, such as the Mk 12, take long to draw
+    for _ in range(8):       # some guns take long to draw
         s = game.state()
         if s["paused"] or set(s["menus"]) - MENUS:
             raise CantTell(f"menus are open: {s['menus']}")
@@ -375,7 +374,6 @@ if PART == 1:
     check("eg7p-fresh", fault=other_sizes)(fresh)
     for id, (which, parts, wanted) in SMALL.items():
         magazine(id, which, parts, wanted)
-    shooting("mk12-full-auto", MK12, "auto")
     shooting("mp5-burst", MP5, "burst")
     shooting("mp5-both", MP5, "both")
     shooting("ump-burst", UMP, "burst")

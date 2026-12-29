@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 import threading
 from pathlib import Path
@@ -217,6 +218,145 @@ def test_a_run_can_see_that_someone_waits_for_the_whole_pc(world):
     world.slots.sleep = sleep
     world.slots.claim("Installer", "round", pc=True, wait=5)
     assert world.slots.pc_wanted() is None
+
+
+@pytest.fixture
+def gap(world):
+    """An install waits for a test that has slot 1 for 20 minutes."""
+    world.first, _ = world.slots.claim("Long", "fights", minutes=20)
+    installer(world)
+    return world
+
+
+def installer(world):
+    with world.slots.state() as (s, _):
+        s["claims"]["install"] = {"who": "Installer", "what": "round", "slots": [], "pc": True, "waiting": True, "since": world.now, "until": world.now + 7200}
+
+
+def names(world):
+    with world.slots.state() as (s, _):
+        return set(s["claims"])
+
+
+def test_a_short_test_fills_the_gap_before_an_install(gap):
+    with pytest.raises(NotNow, match=r"held for Installer \(round\).*slot 1 booked until \d+:\d\d [AP]M"):
+        gap.slots.claim("B", "x", minutes=5)        # its minutes are only a booking
+    with pytest.raises(NotNow, match="held for Installer"):
+        gap.slots.claim("B", "x", within=21)
+    name, claim = gap.slots.claim("B", "x", within=8)
+    assert claim["slots"] == [2] and "in the gap" in game.describe(gap.slots.status())
+    gap.slots.renew(name, 20)
+    gap.now += 7.9 * 60
+    assert name in names(gap)
+    gap.now += 12
+    assert name not in names(gap) and gap.first in names(gap)
+    with pytest.raises(game.Cut):
+        gap.slots.send(name, ["x"])
+
+
+def test_a_run_in_the_gap_is_ended_when_its_time_is_up(gap, tmp_path):
+    gap.pc.plays = lambda copy: "run\t1\tshout\n"      # never finishes
+    name, _ = gap.slots.claim("B", "x", within=5)
+    (tmp_path / "plan.txt").write_text("run shout 1\n")
+    began = gap.now
+    with pytest.raises(game.Cut):
+        gap.slots.run(name, tmp_path / "plan.txt", tmp_path / "out")
+    assert gap.now - began < 5.5 * 60 and (tmp_path / "out" / "copy-1" / "trace.tsv").exists()
+    assert not any(p.name == "fallout4" for p in gap.pc.all.values())
+
+
+def test_the_install_waits_three_minutes_at_most_for_the_gap(gap):
+    short, _ = gap.slots.claim("B", "x", within=15)
+    steps, _ = gap.slots.claim("Checks", "x", steps=True)
+    assert gap.slots.pc_wanted(steps) is None and gap.slots.pc_wanted() == "Installer"
+    gap.slots.sleep = lambda seconds: setattr(gap, "now", gap.now + seconds)
+    gap.slots.release(gap.first)
+    assert gap.slots.pc_wanted(steps) == "Installer"
+    with pytest.raises(NotNow, match="held for Installer.*slots 2, 3 should be free"):
+        gap.slots.claim("C", "x", within=1)
+    gap.slots.renew(steps, 20)
+    gap.now += 2 * 60
+    assert {short, steps} <= names(gap)
+    gap.now += 61
+    assert names(gap) == {"install"}
+
+
+def test_checks_go_on_while_an_install_waits_for_others(world):
+    steps, claim = world.slots.claim("Checks", "x", steps=True)
+    installer(world)
+    assert world.slots.pc_wanted(steps) == "Installer"
+    with pytest.raises(NotNow):         # nobody to wait for but tests that stop by themselves
+        world.slots.claim("B", "x", within=1)
+
+
+def test_an_install_that_is_called_off_leaves_the_gap_tests_alone(gap):
+    name, _ = gap.slots.claim("B", "x", within=8)
+    gap.slots.release("install")
+    gap.slots.renew(name, 30)
+    gap.now += 25 * 60
+    assert name in names(gap)
+
+
+def test_the_queue_keeps_its_order_in_the_gap(gap):
+    def waits(name, since, **more):
+        with gap.slots.state() as (s, _):
+            s["claims"][name] = {"who": name, "what": "x", "slots": [], "pc": False, "waiting": True, "since": gap.now + since, "until": gap.now + 60, **more}
+    waits("old version", 1)                         # these can't start before the install
+    waits("too long", 2, needs=30, wants=1)
+    waits("too many", 3, needs=5, wants=4)
+    name, _ = gap.slots.claim("B", "x", within=5)
+    gap.slots.release(name)
+    waits("first", -1, needs=5, wants=2)
+    gap.now += 1
+    with pytest.raises(NotNow, match="first is ahead"):
+        gap.slots.claim("B", "x", within=5)
+
+
+def lingers(world, pc):
+    """Windows still lists a game for a while after it was told to end. Returns those in that state."""
+    pc.hangs, lingering = 1, []
+    pc.plays = lambda copy: "suite\tready\t12:00\n"
+    pc.end = lambda process: lingering.append(process.pid) if process.name == "fallout4" else pc.all.pop(process.pid, None)
+    return lingering
+
+
+def test_a_hung_game_is_gone_before_anyone_else_may_look(world, pc):
+    name, _ = world.slots.claim("A", "x")
+    lingering, waited, plain = lingers(world, pc), [], world.slots.sleep
+
+    def sleep(seconds):
+        if lingering and pc.all.keys() & set(lingering):
+            assert game.held.here       # so that not even an older version of this tool gets a look
+            waited.append(seconds)
+            if len(waited) == 4:
+                del pc.all[lingering[0]]
+        plain(seconds)
+
+    world.slots.sleep = sleep
+    assert world.slots.start(name, "DebugRange") == []
+    assert len(waited) == 4
+
+
+def test_a_hung_game_that_will_not_go_stops_nobody(world, pc):
+    name, _ = world.slots.claim("A", "x")
+    lingering, plain, seen = lingers(world, pc), world.slots.sleep, []
+
+    def sleep(seconds):
+        if seconds == 5 and lingering and not seen:
+            p = pc.all[lingering[0]]
+            pc.all[p.pid] = Process(p.pid, p.parent, p.name, 0)        # Windows no longer says when it started
+            seen.append(world.slots.status()["open_by_someone_else"])
+            del pc.all[p.pid]
+        plain(seconds)
+
+    world.slots.sleep = sleep
+    assert world.slots.start(name, "DebugRange") == []
+    assert seen == [[]]
+
+
+def test_the_entry_that_shuts_out_old_versions_is_ignored(world):
+    world.slots.c |= {"slots": 0}
+    assert world.slots.claim("A", "x", 4)[1]["slots"] == [1, 2, 3, 4]
 
 
 def test_a_waiting_claim_can_be_withdrawn(world):
@@ -590,3 +730,152 @@ def test_a_copy_waits_for_the_host_of_an_older_version(world, draft):
     del world.pc.all[loader]
     world.slots.start_own("1")
     assert len(world.pc.specs) == 1
+
+
+def test_a_folder_with_dots_is_cleaned_up(tmp_path):
+    """A copy with its own mod list closes at once when it gets such a path."""
+    assert Slots(tmp_path / "a" / ".." / "b", {"logs": str(tmp_path)}).folder == tmp_path / "b"
+
+
+# ---------------------------------------------------------------- games that stay open
+@pytest.fixture
+def parked(world):
+    """A slot whose game was left open for the next check of build v1."""
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    world.slots.changes = {}
+    claim, _ = world.slots.claim("A", "x")
+    assert world.slots.start(claim, "DebugRange") == []
+    assert world.slots.park(claim, "v1", {"looks": 1})
+    return next(p.pid for p in world.pc.all.values() if p.name == "fallout4")
+
+
+def games(world):
+    return [p.pid for p in world.pc.all.values() if p.name == "fallout4"]
+
+
+def test_a_parked_game_goes_to_the_next_claim_of_that_build(world, parked):
+    assert world.slots.status()["free_slots"] == 4 and world.slots.status()["copies_kept_open"] == [1]
+    claim, granted = world.slots.claim("B", "y", reuse=lambda: "v1")
+    assert (granted["slots"], granted["reused"], games(world)) == ([1], {"looks": 1}, [parked])
+    assert world.slots.slot(claim, 1) == 1
+    world.now += 3600       # and it goes with its claim, as usual
+    world.slots.status()
+    assert games(world) == []
+
+
+def test_a_parked_game_of_no_use_is_closed_when_its_slot_is_needed(world, parked):
+    _, other = world.slots.claim("B", "y", reuse=lambda: "v2")
+    assert other["slots"] == [2] and games(world) == [parked]
+    _, rest = world.slots.claim("C", "z", slots=3)
+    assert rest["slots"] == [3, 4, 1] and games(world) == []
+
+
+def test_a_parked_game_closes_after_a_while(world, parked):
+    world.now += world.slots.c["keep_minutes"] * 60 + 1
+    world.slots.status()
+    assert games(world) == []
+
+
+def test_a_parked_game_makes_way_for_the_whole_pc(world, parked):
+    world.slots.changes = None
+    assert world.slots.claim("B", "install", pc=True, wait=5)[1]["pc"]
+    assert games(world) == []
+
+
+def test_a_parked_game_closes_when_someone_opens_the_game(world, parked):
+    by_hand = world.pc.add("fallout4")
+    world.slots.watch_own()
+    assert games(world) == [by_hand]
+
+
+def test_nothing_is_parked_while_someone_waits_for_the_whole_pc(world):
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    world.slots.changes = {}
+    claim, _ = world.slots.claim("A", "x")
+    world.slots.start(claim, "DebugRange")
+    with world.slots.state() as (s, _):
+        s["claims"]["w"] = {"who": "B", "what": "install", "slots": [], "pc": True, "waiting": True, "since": 0, "until": world.now + 30}
+    assert not world.slots.park(claim, "v1", {})
+
+
+def test_a_copy_inside_mod_organizer_is_not_parked(world):
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    claim, _ = world.slots.claim("A", "x")
+    world.slots.start(claim, "DebugRange")
+    assert not world.slots.park(claim, "v1", {})
+
+
+def test_without_mod_organizer_every_copy_starts_by_itself(world):
+    slots = Slots(world.slots.folder, {**world.slots.c, "without_manager": True}, world.pc, lambda: world.now, world.sleep)
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    claim, _ = slots.claim("A", "x")
+    assert slots.start(claim, "DebugRange") == [] and world.pc.launches == 0
+    slots.release(claim)
+    assert slots.claim("B", "install", pc=True, wait=5)[1]["pc"]
+
+
+# ---------------------------------------------------------------- idle copies, claims.log, measurements
+def happened(world, event):
+    lines = (world.slots.folder / "claims.log").read_text().splitlines()
+    return [line for line in map(json.loads, lines) if line["event"] == event]
+
+
+def test_an_idle_copy_is_taken_back_only_while_someone_waits(world):
+    idle = world.slots.claim("A", "x", 4, minutes=45)[0]
+    world.sleep(11 * 60)
+    with world.slots.state() as (s, _):
+        assert idle in s["claims"]
+    got = world.slots.claim("B", "y", wait=1)[1]
+    assert got["slots"] and happened(world, "idle")[0]["quiet"] >= 600
+    assert happened(world, "waits")[0]["who"] == "B" and happened(world, "got")[-1]["waited"] == 5
+    with pytest.raises(game.Cut, match="taken back"):
+        world.slots.renew(idle, 20)
+
+
+def test_a_copy_in_use_is_not_taken_back(world):
+    busy = world.slots.claim("A", "x", 4, minutes=45)[0]
+    for _ in range(3):
+        world.sleep(5 * 60)
+        world.slots.renew(busy, 45)
+    with pytest.raises(NotNow):
+        world.slots.claim("B", "y", wait=1)
+
+
+def test_an_answer_of_the_console_counts_as_use(world):
+    busy = world.slots.claim("A", "x", 4, minutes=45)[0]
+    world.sleep(11 * 60)
+    for n in range(1, 5):
+        outbox = world.slots.copy(n) / "ConsoleBridge" / "outbox"
+        outbox.mkdir(parents=True)
+        os.utime(outbox, (world.now, world.now))
+    with pytest.raises(NotNow):
+        world.slots.claim("B", "y", wait=1)
+    with world.slots.state() as (s, _):
+        assert busy in s["claims"]
+
+
+def test_a_measurement_waits_its_turn(world):
+    first = world.slots.claim("A", "x", 4, minutes=45)[0]
+    steps, order = [], []
+
+    def act():
+        # While the measurement waits, an earlier test is ahead of it and a later one behind it.
+        if len(steps) == 0:
+            with world.slots.state() as (s, _):
+                s["claims"]["early"] = {"who": "B", "what": "y", "slots": [], "pc": False, "waiting": True, "since": world.now - 100, "until": world.now + 30}
+                free = dict(s, claims={k: c for k, c in s["claims"].items() if k != first})
+                order.append(world.slots.obstacle(free, [], 4, True, world.now, in_turn=True)[0])
+                order.append(world.slots.obstacle(free, [], 1, False, world.now - 100)[0])
+        steps.append(1)
+    original = world.slots.sleep
+    world.slots.sleep = lambda seconds: (act(), original(seconds))
+    with pytest.raises(NotNow):
+        world.slots.claim("C", "speed trial", pc=True, wait=0.5, in_turn=True)
+    assert "B is ahead in the queue" in order[0] and order[1] is None
+
+
+def test_the_command_line_wants_to_know_why_the_whole_pc(world, tmp_path):
+    (world.slots.folder).mkdir(parents=True, exist_ok=True)
+    (world.slots.folder / "config.json").write_text(json.dumps(world.slots.c))
+    with pytest.raises(Trouble, match="--install"):
+        game.main(["--state", str(world.slots.folder), "claim", "--as", "A", "--for", "x", "--pc"])

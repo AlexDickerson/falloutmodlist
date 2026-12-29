@@ -10,6 +10,7 @@
 #include <chrono>
 #include <exception>
 #include <memory>
+#include <system_error>
 #include <thread>
 
 namespace
@@ -29,7 +30,8 @@ namespace
 		return std::filesystem::path(documents) / "My Games" / F4SE::GetSaveFolderName() / "F4SE" / Startup::CopyFolder() / "ConsoleBridge";
 	}
 
-	void Serve(Mailbox::Box a_box)
+	// Questions have a box and a thread of their own, so they never hold up the commands of the test that has this game.
+	void Serve(Mailbox::Box a_box, std::filesystem::path a_pictures, bool a_questions)
 	{
 		while (true) {
 			try {
@@ -37,7 +39,11 @@ namespace
 					std::vector<Mailbox::Result> results;
 					for (const auto& command : request->commands) {
 						REX::INFO("{}: {}", request->id, command);
-						results.push_back(Probe::IsProbe(command) ? Probe::Run(command) : Console::Run(command));
+						if (a_questions && !Probe::IsQuestion(command)) {
+							results.push_back({ .command = command, .error = "someone else is testing in this game, so only !item, !render, !roll and !id are allowed here" });
+							continue;
+						}
+						results.push_back(Probe::IsProbe(command) ? Probe::Run(command, a_pictures) : Console::Run(command));
 					}
 					a_box.Finish(*request, results);
 				}
@@ -67,7 +73,13 @@ namespace
 			box.Open();
 			Console::HookPlayer();
 			box.SetReady(F4SE::GetRuntimeVersion().string());
-			std::thread(Serve, std::move(box)).detach();
+			Mailbox::Box questions(*folder / "questions");
+			questions.Open();
+			std::error_code ignored;  // pictures that nobody collected in an earlier game
+			std::filesystem::remove_all(*folder / "questions" / "pictures", ignored);
+			questions.SetReady(F4SE::GetRuntimeVersion().string());
+			std::thread(Serve, std::move(box), *folder / "pictures", false).detach();
+			std::thread(Serve, std::move(questions), *folder / "questions" / "pictures", true).detach();
 			REX::INFO("accepting requests");
 		} catch (const std::exception& error) {
 			REX::ERROR("could not start: {}", error.what());

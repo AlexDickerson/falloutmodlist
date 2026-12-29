@@ -1,7 +1,7 @@
 """Shares Alex's PC between threads that test in the real game. See README.md.
 
 python game.py status
-python game.py claim --as "Thread title" --for "what" [--slots 2 [--list changes.json] | --pc] [--minutes 20] [--wait 15]
+python game.py claim --as "Thread title" --for "what" [--slots 2 [--list changes.json] | --pc --install|--in-turn] [--minutes 20] [--wait 15] [--within 8]
 python game.py run <claim> --plan plan.txt --out results\\name [--draw-every 0]
 python game.py start <claim> --visit DebugRange        then: send <claim> "player.getav health", stop <claim>
 python game.py renew <claim> [--minutes 20]
@@ -34,24 +34,31 @@ GAME, MANAGER, LOADER = "fallout4", "modorganizer", "f4se_loader"
 BUSY = {GAME: "Fallout 4", MANAGER: "Mod Organizer", "wabbajack": "Wabbajack", "wabbajack-cli": "Wabbajack"}
 
 DEFAULTS = {
-    "slots": 4,                 # a fifth copy runs, but then all of them drop to about 30 fps at times
+    # Not "slots": config.json sets that to 0, so that a copy of this tool from before 2026-12-28, in a thread's old clone,
+    # gets no new claim ("there are 0 slots"). Those could stop everyone's tests.
+    "copies": 4,                # a fifth copy runs, but then all of them drop to about 30 fps at times
     "profile": "AI Tests",      # Mod Organizer's profile for tests, never the one that is played
     "played_profile": "Simple Ammo Switch",
     "python": "",               # pythonw.exe for the host; empty: the one next to the Python that runs this
     "usvfs": "",                # usvfs_x64.dll for copies with their own list; empty: Mod Organizer's
     "ui_mods": ["PrismaUI F4"], # what --no-ui leaves out: our panels stay off without it, and it slows the game down
+    "without_manager": False,   # start every copy as if it had a list of its own, so that Mod Organizer isn't needed
+    "keep_minutes": 3,          # how long a copy that check.py is done with stays open for the next one
     "outside_job": False,       # only with Alex's yes: start Mod Organizer even from a terminal that keeps its programs in
     "stagger": 15,              # seconds between one copy running and the next start
     "pause": 75,                # seconds after Mod Organizer closed; it crashed once when started again after 11
     "quiet_minutes": 7,         # a game that records nothing for this long is stuck
     "ready_minutes": 6,         # until a game started with a visit has to be ready
+    "gap_minutes": 3,           # what still fills the gap before an install when the last test ahead of it is over gets this long
+    "idle_minutes": 10,         # a copy without a command for this long is taken back, but only while someone waits
     "free_mb": 3000,            # with less free memory than this, tests stop
     "quiet": [["SKKFastStartNewGame.esp", "1ED3"], ["IronManQuickStart.esp", "800"]],   # quests that take over a new game
 }
 LISTS = ("modlist.txt", "plugins.txt", "loadorder.txt")
 MOST_SLOT_MINUTES, MOST_PC_MINUTES = 45, 120
-EMPTY = {"claims": {}, "games": {}, "requests": {}, "failed": {}, "withdrawn": {}, "host": None, "manager": None, "loader": 0, "own_requests": {}, "started": 0, "closed": 0, "restore": None,
-         "unsynced": False}
+STEP_MINUTES = 5            # a test that works in steps needs at least this long a gap: the start takes one minute or two
+EMPTY = {"claims": {}, "games": {}, "requests": {}, "failed": {}, "withdrawn": {}, "cut": {}, "ending": [], "host": None, "manager": None, "loader": 0, "own_requests": {}, "started": 0, "closed": 0, "restore": None,
+         "unsynced": False, "idle": {}}
 
 
 class NotNow(Exception):
@@ -60,6 +67,35 @@ class NotNow(Exception):
 
 class Trouble(Exception):
     """Exit code 1."""
+
+
+class Cut(Trouble):
+    """A test that filled the gap before an install, and was ended for it. Nothing is wrong with it. Exit code 2."""
+
+
+def ahead_of_install(claims):
+    """The claims that an install has to wait out. Not those that fill the gap or give their copy back after the current step."""
+    return [c for c in claims if not (c["waiting"] or c["pc"] or c.get("fills") or c.get("steps"))]
+
+
+def waits_for_install(claim):
+    """A claim for the whole PC that goes before all tests. One made `in_turn` waits behind those that asked before it."""
+    return claim["pc"] and claim["waiting"] and not claim.get("in_turn")
+
+
+def held_for(claims):
+    """Why free copies aren't given out while someone waits for the whole PC, in words, or None."""
+    install = min((c for c in claims if waits_for_install(c)), key=lambda c: c["since"], default=None)
+    running = [c for c in claims if c["slots"] and not c["waiting"]]
+    if not install or not running:
+        return None
+    ahead = ahead_of_install(claims)
+    slots = sorted(n for c in ahead or running for n in c["slots"])
+    text = f"held for {install['who']} ({install['what']}), who waits for the whole PC: slot{'s' if len(slots) > 1 else ''} {', '.join(map(str, slots))} "
+    if not ahead:
+        return text + "should be free in a few minutes"
+    end = datetime.fromtimestamp(max(c["until"] for c in ahead))
+    return text + f"booked until {f'{end:%I:%M %p}'.lstrip('0')}. Tests that are over before that can still start"
 
 
 def patiently(action, sleep=time.sleep):
@@ -122,9 +158,11 @@ def running(record, processes):
 
 class Slots:
     def __init__(self, folder, config, pc=None, clock=time.time, sleep=time.sleep):
-        self.folder, self.c, self.pc, self.clock, self.sleep = Path(folder), {**DEFAULTS, **config}, pc or PC(), clock, sleep
+        self.folder, self.c, self.pc, self.clock, self.sleep = Path(os.path.abspath(folder)), {**DEFAULTS, **config}, pc or PC(), clock, sleep
         self.tests = Path(self.c["logs"]) / "AITests"
-        self.changes = None         # what makes the list of this program's claims its own, see own_list.compose; {}: nothing, but without Mod Organizer
+        # What makes the list of this program's claims its own, see own_list.compose. {}: nothing, but without Mod Organizer.
+        self.usual = {} if self.c["without_manager"] else None
+        self.changes = self.usual
 
     # ------------------------------------------------------------ state
     @contextlib.contextmanager
@@ -143,6 +181,26 @@ class Slots:
 
     def tidy(self, s, processes):
         now = self.clock()
+        install = any(waits_for_install(c) and c["until"] > now for c in s["claims"].values())
+        ahead = ahead_of_install(c for c in s["claims"].values() if c["until"] > now)
+        for c in s["claims"].values():
+            if c.get("fills") and not install:
+                del c["fills"]                  # the install was called off, so this is a claim like any other
+            elif c.get("fills") and not ahead:  # the install only waits for these now
+                c["fills"] = min(c["fills"], now + self.c["gap_minutes"] * 60)
+                c["until"] = min(c["until"], c["fills"])
+        s["cut"] = {n: until for n, until in s["cut"].items() if until > now} | {n: now + 3600 for n, c in s["claims"].items() if c.get("fills") and c["until"] <= now}
+        s["idle"] = {n: until for n, until in s["idle"].items() if until > now}
+        if any(c["waiting"] and c["until"] > now for c in s["claims"].values()):
+            for n, c in list(s["claims"].items()):
+                if not (c["waiting"] or c["pc"]) and c.get("active") and c["until"] > now and \
+                        (quiet := now - self.last_used(c)) > self.c["idle_minutes"] * 60:
+                    del s["claims"][n]
+                    s["idle"][n] = now + 3600
+                    self.note("idle", n, c, quiet=round(quiet))
+        for n, c in s["claims"].items():
+            if c["until"] <= now and not (c["pc"] and not c["waiting"] and not c.get("hold")):
+                self.note("lapsed", n, c)
         # Whoever has the whole PC may have left the mod list half changed, so that claim never frees it by running out.
         s["claims"] = {k: c for k, c in s["claims"].items() if c["until"] > now or c["pc"] and not c["waiting"] and not c.get("hold")}
         # Those for copies with their own list have a key of their own: an older version of this tool, from another thread's
@@ -153,10 +211,12 @@ class Slots:
         s["failed"] = {n: f for n, f in s["failed"].items() if f["claim"] in s["claims"]}
         for n, g in list(s["games"].items()):
             game = running(g["process"], processes)
-            if game and g["claim"] not in s["claims"]:      # its claim lapsed or was given back
+            kept = g.get("parked", {}).get("until", 0) > now and not any(c["pc"] for c in s["claims"].values())
+            if game and g["claim"] not in s["claims"] and not kept:      # its claim lapsed or was given back
                 self.pc.end(game)
             if not game:
                 del s["games"][n]
+        s["ending"] = [e for e in s["ending"] if any(p.pid == e[0] and p.started in (e[1], 0) for p in processes)]
         if s["host"] and not running(s["host"], processes):
             # One that was only just asked for has no process yet, so its pid is 0.
             if s["host"][0] or now - s["host"][2] > 90 or not running(s["manager"], processes):
@@ -172,45 +232,89 @@ class Slots:
         mine = {tuple(g["process"][:2]) for g in s["games"].values()}
         manager = s["manager"] or [0, 0]
         mine.add(tuple(manager[:2]))
+        # Windows may no longer say when a game that is going away was started.
+        mine.update(q for pid, started in s["ending"] for q in ((pid, started), (pid, 0)))
         return sorted({BUSY[p.name] for p in processes if p.name in BUSY and (p.pid, p.started) not in mine
                        and not (p.name == MANAGER and p.parent == manager[0] != 0)
                        and not (p.name == GAME and p.parent == s["loader"] != 0)})
 
     def claim_of(self, s, name):
         claim = s["claims"].get(name)
+        if name in s["cut"]:
+            raise Cut("this test filled the gap before an install and its time was up, so it was ended; claim again for the rest")
+        if name in s["idle"]:
+            raise Cut(f"this copy got no command for {self.c['idle_minutes']:g} minutes while others waited, so it was taken back; claim again")
         if not claim or claim["waiting"]:
             raise Trouble(f"there is no claim {name}; it was released or it ran out, or someone stopped all tests")
         return claim
 
     # ------------------------------------------------------------ claims
-    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0):
+    def last_used(self, claim):
+        """When the claim last did something: a call of this tool, or an answer of one of its consoles."""
+        found = [claim["active"]]
+        for n in claim["slots"]:
+            with contextlib.suppress(OSError):
+                found.append((self.copy(n) / "ConsoleBridge" / "outbox").stat().st_mtime)
+        return max(found)
+
+    def note(self, event, name, claim, **more):
+        """One line in claims.log per thing that happens to a claim, to see afterwards where the time went."""
+        line = {"at": round(self.clock(), 1), "event": event, "claim": name, **{k: claim[k] for k in ("who", "what", "pc", "slots")}, **more}
+        with contextlib.suppress(OSError):      # a test never fails because of its log
+            with open(self.folder / "claims.log", "a", encoding="utf-8") as f:
+                f.write(json.dumps(line) + "\n")
+
+    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0, within=None, steps=False, reuse=None, in_turn=False):
+        """While an install waits for running tests, only claims that won't delay it get a free slot: those that are over `within`
+        so many minutes, and are ended then, and those that work in `steps` and ask pc_wanted(claim) after each.
+        With reuse, which returns the number of the installed version, one slot may come with a running game of that version, see park()."""
         self.check_minutes(minutes, pc)
-        if self.changes is not None:
+        if within is not None:
+            if pc or not 0 < within <= MOST_SLOT_MINUTES:
+                raise Trouble(f"--within is for slots, and for more than 0 and at most {MOST_SLOT_MINUTES} minutes")
+            minutes = max(minutes, within)
+        needs = STEP_MINUTES if steps else within
+        if self.changes is not None and not (pc and self.changes == self.usual):
             if pc:
                 raise Trouble("a list of your own is for slots, not for the whole PC")
             self.own_version("", self.changes)      # says now if it can't work, not after the wait
-        if not 1 <= slots <= self.c["slots"]:
-            raise Trouble(f"there are {self.c['slots']} slots")
+        if not 1 <= slots <= self.c["copies"]:
+            raise Trouble(f"there are {self.c['copies']} slots")
         name, since, deadline = secrets.token_hex(3), self.clock(), self.clock() + wait * 60
+        told = None
         while True:
             with self.state() as (s, processes):
                 s["claims"].pop(name, None)
                 if s["withdrawn"].pop(name, None):
                     raise NotNow("it was withdrawn")
-                why, taken = self.obstacle(s, processes, slots, pc, since)
+                why, taken = self.obstacle(s, processes, slots, pc, since, needs, in_turn)
                 granted = {"who": who, "what": what, "slots": taken, "pc": pc, "waiting": bool(why),
                            "since": since, "until": self.clock() + minutes * 60}
-                if self.changes is not None:
+                if self.changes is not None and not pc:
                     granted["changes"] = self.changes
+                if needs:
+                    granted |= {"needs": needs, "wants": slots, "steps": steps}
+                if pc and in_turn:
+                    granted["in_turn"] = True
+                if not why and not pc and any(waits_for_install(c) for c in s["claims"].values()):
+                    granted["fills"] = self.clock() + (86400 if steps else within * 60)     # steps end when the install's turn has come
+                    granted["until"] = min(granted["until"], granted["fills"])
                 if not why:
                     if pc:
                         granted["lists"] = self.lists()
-                    s["claims"][name] = granted
+                    else:
+                        self.take(s, name, granted, reuse)
+                    s["claims"][name] = granted | {"active": self.clock()}
+                    self.note("got", name, granted, waited=round(self.clock() - since))
                     return name, granted
                 if self.clock() < deadline:
                     # Written down so that no new slots are given out before it. Lapses if this program dies.
                     s["claims"][name] = {**granted, "until": self.clock() + 30}
+                    if (kind := re.sub(r"\d+|:.*", "", why)) != told:
+                        told = kind
+                        self.note("waits", name, granted, why=why)
             if self.clock() >= deadline:
+                self.note("refused", name, granted, why=why, waited=round(self.clock() - since))
                 raise NotNow(why)
             self.sleep(5)
 
@@ -226,39 +330,100 @@ class Slots:
         return [hashlib.md5(b"".join((profiles / name / file).read_bytes() for file in LISTS)).hexdigest()
                 for name in (self.c["played_profile"], self.c["profile"])]
 
-    def obstacle(self, s, processes, slots, pc, since=float("inf")):
+    def obstacle(self, s, processes, slots, pc, since=float("inf"), needs=None, in_turn=False):
         """Why a claim can't be granted now, or None and the slots it gets."""
+        taken = {n for c in s["claims"].values() for n in c["slots"] if not c["waiting"]} | {int(n) for n, g in s["games"].items() if "parked" not in g}
+        free = [n for n in range(1, self.c["copies"] + 1) if n not in taken]
+        free.sort(key=lambda n: str(n) in s["games"])       # one with a parked game last
+        gap = 0                 # minutes until the tests are over that an install waits for
+        if not pc and any(waits_for_install(c) for c in s["claims"].values()):
+            gap = (max((c["until"] for c in ahead_of_install(s["claims"].values())), default=0) - self.clock()) / 60
+        fits = needs is not None and needs <= gap
         for c in s["claims"].values():
             if c["pc"] and c["until"] < self.clock():
                 return f"{c['who']} had the whole PC and never gave it back ({c['what']}), so the mod list needs a check first", []
-            if c["pc"] and not (pc and c["waiting"] and c["since"] >= since):
-                return f"{c['who']} {'waits for' if c['waiting'] else 'has'} the whole PC: {c['what']}", []
+            if c.get("in_turn") and c["waiting"] and c["since"] > since:
+                continue        # it asked later, so it waits behind this one
+            if in_turn and c["waiting"] and c["since"] < since:
+                return f"{c['who']} is ahead in the queue: {c['what']}", []
+            if c["pc"] and not (c["waiting"] and (fits or pc and c["since"] >= since)):
+                return c["waiting"] and held_for(s["claims"].values()) or f"{c['who']} {'waits for' if c['waiting'] else 'has'} the whole PC: {c['what']}", []
+            if fits and not (c.get("needs", gap + 1) <= gap and c["wants"] <= len(free)):
+                continue        # it can't start before the install anyway
             if c["waiting"] and not c["pc"] and not pc and c["since"] < since:      # or small claims would keep a large one waiting forever
                 return f"{c['who']} is ahead in the queue: {c['what']}", []
         if others := self.others(s, processes):
             return f"{' and '.join(others)} is open, and not by this tool", []
-        taken = {n for c in s["claims"].values() for n in c["slots"] if not c["waiting"]} | {int(n) for n in s["games"]}
         if pc:
-            if taken:
-                return f"{len(taken)} slots are taken", []
+            if taken or s["games"]:
+                return f"{len(taken or s['games'])} slots are taken", []
             return ("Mod Organizer is still closing" if s["manager"] else None), []
-        free = [n for n in range(1, self.c["slots"] + 1) if n not in taken]
-        return (None, free[:slots]) if len(free) >= slots else (f"only {len(free)} of {self.c['slots']} slots are free", [])
+        return (None, free[:slots]) if len(free) >= slots else (f"only {len(free)} of {self.c['copies']} slots are free", [])
+
+    # ------------------------------------------------------------ games that stay open
+    def park(self, name, version, info):
+        """Gives a claim back but leaves its game open for a few minutes. The slot counts as free at once: whoever gets it takes over
+        the game if it is of use to them, and otherwise it is closed. False if the caller has to stop and release it.
+
+        Only for a copy without Mod Organizer, because its keeper closes it in time when nobody else looks. To an older version of this
+        tool, the game is one without a claim, and it closes it."""
+        with self.state() as (s, _):
+            claim = self.claim_of(s, name)
+            found = [g for g in s["games"].values() if g["claim"] == name]
+            if len(claim["slots"]) != 1 or len(found) != 1 or not found[0].get("own") or any(c["pc"] for c in s["claims"].values()):
+                return False
+            self.note("parked", name, claim)
+            found[0] |= {"claim": "parked", "parked": {"until": self.clock() + self.c["keep_minutes"] * 60, "version": version, "info": info}}
+            del s["claims"][name]
+            self.log(f"copy {claim['slots'][0]} stays open for the next check")
+            return True
+
+    def take(self, s, name, granted, reuse):
+        """Hands over a parked game that fits, and closes those that are in the way."""
+        parked = {int(n): g for n, g in s["games"].items() if "parked" in g}
+        wanted = reuse() if reuse and parked and self.changes is not None and len(granted["slots"]) == 1 else None
+        fits = [n for n, g in parked.items() if wanted and g["parked"]["version"] == wanted]
+        if fits:
+            game = s["games"][str(fits[0])]
+            granted |= {"slots": fits[:1], "reused": game.pop("parked")["info"]}
+            game["claim"] = name
+            self.log(f"copy {fits[0]} goes on with another check")
+            return
+        for n in set(granted["slots"]) & set(parked):
+            pid, started = parked[n]["process"][:2]
+            game = Process(pid, 0, GAME, started)
+            for p in self.pc.processes({GAME}):
+                if (p.pid, p.started) == (pid, started):
+                    game = p
+            self.pc.end(game)
+            for _ in range(40):         # until it is gone, or a new game would find its slot taken
+                if not running(parked[n]["process"], self.pc.processes({GAME})):
+                    break
+                self.sleep(0.25)
+            else:
+                raise Trouble(f"the last game in slot {n} doesn't close")
+            del s["games"][str(n)]
 
     def renew(self, name, minutes):
         with self.state() as (s, _):
             claim = self.claim_of(s, name)
             self.check_minutes(minutes, claim["pc"])
-            claim["until"] = self.clock() + minutes * 60
+            claim["until"] = min(self.clock() + minutes * 60, claim.get("fills", float("inf")))
+            claim["active"] = self.clock()
 
-    def pc_wanted(self):
-        """Who waits for the whole PC, or None. A long run gives its slot back then, and queues again for the rest."""
+    def pc_wanted(self, name=None):
+        """Who waits for the whole PC, or None. A long run gives its slot back then, and queues again for the rest.
+        With the name of a claim made with `steps`: None as long as the install has to wait for others anyway."""
         with self.state() as (s, _):
-            return next((c["who"] for c in s["claims"].values() if c["pc"] and c["waiting"]), None)
+            if name and self.claim_of(s, name).get("steps") and ahead_of_install(s["claims"].values()):
+                return None
+            return next((c["who"] for c in s["claims"].values() if waits_for_install(c)), None)
 
     def release(self, name, synced=False):
         with self.state() as (s, processes):
             known = s["claims"].pop(name, None)
+            if known:
+                self.note("released", name, known, **({"quiet": round(self.clock() - self.last_used(known))} if known.get("active") else {}))
             if known and known["waiting"]:      # the call that waits sees this at its next look, and ends
                 s["withdrawn"][name] = self.clock() + 60
             if known and "lists" in known:
@@ -283,6 +448,9 @@ class Slots:
     def stop_all(self, who, minutes=10):
         """Takes the PC from everyone. Ends the games this tool started, and no others."""
         with self.state() as (s, processes):
+            for k, c in s["claims"].items():
+                if not (c["pc"] and not c["waiting"]):
+                    self.note("stopped", k, c, by=who)
             s["claims"] = {k: c for k, c in s["claims"].items() if c["pc"] and not c["waiting"]}    # an install goes on
             s["claims"][secrets.token_hex(3)] = {"who": who, "what": "stopped all tests", "slots": [], "pc": True, "waiting": False,
                                                  "hold": True, "since": self.clock(), "until": self.clock() + minutes * 60}
@@ -298,12 +466,13 @@ class Slots:
         with self.state() as (s, processes):
             taken = {n: c for c in s["claims"].values() for n in c["slots"]}
             found = {
-                "free_slots": 0 if self.obstacle(s, processes, 1, False)[0] else self.c["slots"] - len(taken.keys() | {int(n) for n in s["games"]}),
+                "free_slots": 0 if self.obstacle(s, processes, 1, False)[0] else self.c["copies"] - len(taken.keys() | {int(n) for n, g in s["games"].items() if "parked" not in g}),
                 "why_not": self.obstacle(s, processes, 1, False)[0],
                 "claims": [{"claim": k, **c, "until": datetime.fromtimestamp(c["until"]).strftime("%H:%M"),
                             "overdue": c["until"] < self.clock()} for k, c in s["claims"].items()],
                 "test_profile_behind": s["unsynced"],
                 "copies_running": sorted(map(int, s["games"])),
+                "copies_kept_open": sorted(int(n) for n, g in s["games"].items() if "parked" in g),
                 "open_by_someone_else": self.others(s, processes),
             }
         # Not under the lock, because the driver can take its time to answer.
@@ -417,6 +586,8 @@ class Slots:
                     # Someone opened the game by hand. They come first.
                     self.log(f"{self.others(s, processes)} opened by someone else, so all tests stop")
                     s["claims"] = {k: c for k, c in s["claims"].items() if c["pc"]}
+                    for g in s["games"].values():
+                        g.pop("parked", None)
                     self.tidy(s, processes)
                 if s["requests"] or any(not g.get("own") for g in s["games"].values()):
                     used = self.clock()
@@ -459,14 +630,29 @@ class Slots:
                     s["games"][slot] = {"process": [game.pid, game.started], "claim": request["claim"], "since": self.clock()}
                     self.log(f"copy {slot} started, try {attempt}")
                     return
-                for p in [game, *(p for p in processes if p.name == LOADER and p.pid == loader)]:
-                    if p:
-                        self.pc.end(p)
+                self.end_start(s, loader)
                 self.log(f"copy {slot} hung or lost its claim, try {attempt}")
             self.sleep(5)
         with self.state() as (s, _):
             if s["requests"].pop(slot, None):
                 s["failed"][slot] = {"claim": request["claim"], "why": "the game hung at the start three times"}
+
+    def end_start(self, s, loader):
+        """Ends a loader and its game that didn't come up. Windows takes a moment to get rid of a game, and until then a call
+        would take it for one opened by hand. So this waits for it with the state locked, which keeps out older versions of this
+        tool too: check.py and others run the one in their thread's own clone."""
+        for p in self.pc.processes({LOADER}):
+            if p.pid == loader:
+                self.pc.end(p)
+        ended = [p for p in self.pc.processes({GAME}) if p.parent == loader]     # looked for after the loader, so that none can follow
+        for p in ended:
+            self.pc.end(p)
+        pids = {p.pid for p in ended}
+        for _ in range(120):
+            if not (left := [p for p in self.pc.processes({GAME}) if p.pid in pids]):
+                return
+            self.sleep(0.5)
+        s["ending"] += [[p.pid, p.started] for p in ended if p.pid in {q.pid for q in left}]
 
     # ------------------------------------------------------------ copies with their own list
     def own_folder(self, slot):
@@ -519,9 +705,7 @@ class Slots:
                 s["games"][slot] = {"process": [game.pid, game.started], "claim": request["claim"], "since": self.clock(), "own": True}
                 self.log(f"copy {slot} started with its own list, try {tries}")
                 return
-            for p in [game, *(p for p in self.pc.processes({LOADER}) if p.pid == loader)]:
-                if p:
-                    self.pc.end(p)
+            self.end_start(s, loader)
             self.log(f"copy {slot} with its own list hung, try {tries}")
             if tries >= 3:
                 del s["own_requests"][slot]
@@ -557,6 +741,8 @@ class Slots:
             if others := self.others(s, processes):
                 self.log(f"{others} opened by someone else, so all tests stop")
                 s["claims"] = {k: c for k, c in s["claims"].items() if c["pc"]}
+                for g in s["games"].values():
+                    g.pop("parked", None)
                 self.tidy(s, processes)
 
     # ------------------------------------------------------------ tests
@@ -591,7 +777,9 @@ class Slots:
         try:
             while open_slots:
                 with self.state() as (s, processes):
-                    self.claim_of(s, name)["until"] = max(self.claim_of(s, name)["until"], self.clock() + 180)
+                    claim = self.claim_of(s, name)
+                    claim["until"] = min(max(claim["until"], self.clock() + 180), claim.get("fills", float("inf")))
+                    claim["active"] = self.clock()
                     for n in list(open_slots):
                         problem = self.look(s, n, until)
                         if problem is not None:
@@ -708,7 +896,8 @@ class Slots:
 
     def slot(self, name, copy):
         with self.state() as (s, _):
-            slots = self.claim_of(s, name)["slots"]
+            claim = self.claim_of(s, name)
+            slots, claim["active"] = claim["slots"], self.clock()
             if not 1 <= copy <= len(slots) or str(slots[copy - 1]) not in s["games"]:
                 raise Trouble(f"copy {copy} of this claim isn't running")
             return slots[copy - 1]
@@ -756,9 +945,12 @@ def describe(status):
         lines.append("The test profile is behind the played one, so no test starts")
     for c in status["claims"]:
         what = "whole PC" if c["pc"] else f"slot {', '.join(map(str, c['slots']))}" if c["slots"] else "slots"
-        what += " with its own list" if c.get("changes") is not None else ""
+        what += " with its own list" if c.get("changes") else ""
+        what += " in the gap before an install" if c.get("fills") else ""
         lines.append(f"  {c['claim']}  {what}{' (waiting)' if c['waiting'] else ''}, until {c['until']}{', OVERDUE' if c['overdue'] else ''}: {c['who']}, {c['what']}")
     lines.append(f"Copies running: {', '.join(map(str, status['copies_running'])) or 'none'}")
+    if status["copies_kept_open"]:
+        lines.append(f"Of these, free and only kept open for the next check: {', '.join(map(str, status['copies_kept_open']))}")
     lines.append(f"Opened by someone else: {', '.join(status['open_by_someone_else']) or 'nothing'}")
     return "\n".join([*lines, f"Free memory: {status['free_memory_mb']} MB. GPU %, video memory used, in all: {status['graphics']}"])
 
@@ -791,11 +983,15 @@ def parser():
     p.add_argument("--as", dest="who", required=True, help="the thread's title")
     p.add_argument("--for", dest="what", required=True)
     p.add_argument("--slots", type=int, default=1)
-    p.add_argument("--pc", action="store_true", help="the whole PC: installs, DLL swaps, compiles")
+    p.add_argument("--pc", action="store_true", help="the whole PC; say --install or --in-turn with it")
+    kind = p.add_mutually_exclusive_group()
+    kind.add_argument("--install", action="store_true", help="with --pc: installs, DLL swaps and compiles, which go before all tests")
+    kind.add_argument("--in-turn", action="store_true", help="with --pc: speed trials and other measurements, which wait behind earlier tests")
     p.add_argument("--list", dest="changes", help="a .json file with changes to the test profile's list, only for these copies; see README.md")
     p.add_argument("--no-ui", action="store_true", help="without PrismaUI, for every test that isn't about our panels; also gives copies a list of their own")
     p.add_argument("--minutes", type=float, default=20)
     p.add_argument("--wait", type=float, default=0, help="minutes to wait if it isn't free")
+    p.add_argument("--within", type=float, help="the test is surely over within so many minutes, start of the game included, so it may use a copy that is held for an install; it is ended then")
     for name in ("renew", "release", "run", "start", "send", "stop"):
         p = sub.add_parser(name)
         p.add_argument("claim")
@@ -838,9 +1034,14 @@ def main(argv=None):
         status = slots.status()
         print(json.dumps(status, indent=1) if a.json else describe(status))
     elif a.do == "claim":
-        slots.changes = read_changes(a.changes, slots.c["ui_mods"] if a.no_ui else ())
-        name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait)
+        changes = read_changes(a.changes, slots.c["ui_mods"] if a.no_ui else ())
+        slots.changes = slots.usual if changes is None else changes
+        if a.pc != (a.install or a.in_turn):
+            raise Trouble("--pc takes --install, for installs, swaps and compiles, or --in-turn, for measurements; neither goes without --pc")
+        name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait, a.within, in_turn=a.in_turn)
         print(f"Claim {name}: {'the whole PC' if a.pc else 'slot ' + ', '.join(map(str, claim['slots']))}, for {a.minutes:g} minutes. Release it when you are done.")
+        if claim.get("fills"):
+            print(f"An install waits, and this fills the gap before it. So it ends after {a.within:g} minutes, or {slots.c['gap_minutes']} minutes after the last test ahead of the install, and can't be renewed.")
     elif a.do == "renew":
         slots.renew(a.claim, a.minutes)
     elif a.do == "release":
@@ -876,5 +1077,6 @@ if __name__ == "__main__":
     try:
         main()
     except (Trouble, NotNow) as error:
-        print(f"{'Not now: ' if isinstance(error, NotNow) else ''}{error}", file=sys.stderr)
-        sys.exit(2 if isinstance(error, NotNow) else 1)
+        later = isinstance(error, (NotNow, Cut))
+        print(f"{'Not now: ' if later else ''}{error}", file=sys.stderr)
+        sys.exit(2 if later else 1)
