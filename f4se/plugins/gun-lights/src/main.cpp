@@ -7,6 +7,10 @@
 // (LIGH) with the "off by default" flag. The game only switches those on for NPCs in the dark. This does the same for the
 // player's gun, with a key. A laser is a shape on the gun, so its key hides that. All addresses, and the layout of
 // BSValueNode, were checked in a disassembly of 1.10.163.
+//
+// In first person the game keeps the gun around the point (0, 0, 0) of the map instead of around the player: its own
+// function for the player's eyes (ID 206778) adds the player's place to that of the first person eye. A light made on
+// that gun shines from there. So the first person light gets a node of its own, which follows the gun at its real place.
 namespace
 {
 	constexpr const char* DEFAULTS_FILE{ ".\\Data\\MCM\\Config\\GunLights\\settings.ini" };
@@ -47,7 +51,7 @@ namespace
 			constexpr auto LAST_KEY = static_cast<float>(Rules::KEYS.size() - 1);
 			Settings       settings;
 			settings.lightKey = Rules::KeyCode(ReadNumber("Controls", "iLightKey", 6.0f, 0.0f, LAST_KEY));
-			settings.laserKey = Rules::KeyCode(ReadNumber("Controls", "iLaserKey", 5.0f, 0.0f, LAST_KEY));
+			settings.laserKey = Rules::KeyCode(ReadNumber("Controls", "iLaserKey", 10.0f, 0.0f, LAST_KEY));
 			settings.brightness = ReadNumber("Light", "fBrightness", 3.0f, 0.1f, 20.0f);
 			settings.range = static_cast<std::uint32_t>(ReadNumber("Light", "fRange", 2000.0f, 100.0f, 10000.0f));
 			settings.width = ReadNumber("Light", "fWidth", 70.0f, 10.0f, 150.0f);
@@ -101,18 +105,27 @@ namespace
 			REX::INFO("{} add-on nodes with a flashlight, {} different lights", nodes.size(), lights.size());
 		}
 
-		bool HasOne(RE::NiAVObject& a_object)
+		std::uint32_t NumberOf(const RE::NiAVObject& a_lens)
+		{
+			return *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<const std::byte*>(&a_lens) + 0x144);
+		}
+
+		void Collect(RE::NiAVObject& a_object, std::vector<Object>& a_lenses)
 		{
 			const auto rtti = a_object.GetRTTI();
-			if (rtti && rtti->GetName() && std::string_view{ rtti->GetName() } == "BSValueNode") {
-				const auto value = *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<const std::byte*>(&a_object) + 0x144);
-				if (std::ranges::find(nodes, value) != nodes.end()) {
-					return true;
-				}
+			if (rtti && rtti->GetName() && std::string_view{ rtti->GetName() } == "BSValueNode" && std::ranges::find(nodes, NumberOf(a_object)) != nodes.end()) {
+				a_lenses.emplace_back(&a_object);
 			}
-			bool found = false;
-			ForEachChild(&a_object, [&](RE::NiAVObject& a_child) { found = found || HasOne(a_child); });
-			return found;
+			ForEachChild(&a_object, [&](RE::NiAVObject& a_child) { Collect(a_child, a_lenses); });
+		}
+
+		std::vector<Object> LensesOf(const std::vector<Object>& a_gun)
+		{
+			std::vector<Object> lenses;
+			for (const auto& part : a_gun) {
+				Collect(*part, lenses);
+			}
+			return lenses;
 		}
 
 		// What the game calls for an NPC in the dark. It goes through all children, and does nothing where a light is
@@ -128,7 +141,8 @@ namespace
 
 		// Every mod has its own idea of bright. The game copies the record's numbers when it makes the light, so they are
 		// only changed for that moment: NPCs and helmet lamps keep theirs.
-		void SwitchOn(const std::vector<Object>& a_gun, const Settings& a_settings)
+		template <class F>
+		void WithSettings(const Settings& a_settings, const F& a_make)
 		{
 			struct Own
 			{
@@ -145,14 +159,68 @@ namespace
 				light->data.flags.reset(Flag::kNonShadowSpotlight, Flag::kShadowSpotlight);
 				light->data.flags.set(a_settings.shadows ? Flag::kShadowSpotlight : Flag::kNonShadowSpotlight);
 			}
-			for (const auto& part : a_gun) {
-				Switch(*part, true, !a_settings.shadows);
-			}
+			a_make();
 			for (std::size_t i = 0; i < lights.size(); ++i) {
 				lights[i]->data = own[i].data;
 				lights[i]->fade = own[i].fade;
 			}
 		}
+
+		// The light of a gun in first person. Its node has no parent, so nothing else ever touches it, and the game
+		// attaches a light to such a node at once instead of in a later task.
+		class Own
+		{
+		public:
+			Own(const Object& a_lens, const RE::NiPoint3& a_player, bool a_neverShadow) :
+				lens(a_lens), place(new RE::NiNode())
+			{
+				using find_t = RE::BGSAddonNode*(RE::TESDataHandler*, std::uint32_t);
+				using make_t = RE::NiAVObject*(RE::TESObjectLIGH*, RE::TESObjectREFR*, RE::NiNode*, bool, bool, bool, void*, float, bool);
+				static const REL::Relocation<find_t*> find{ REL::ID(177954) };
+				static const REL::Relocation<make_t*> make{ REL::ID(30546) };
+
+				Follow(a_player);
+				const auto node = find(RE::TESDataHandler::GetSingleton(), NumberOf(*lens));
+				if (node && node->light) {
+					// The same as the game's own call for a gun.
+					light.reset(make(node->light, nullptr, place.get(), true, true, false, nullptr, 0.0f, a_neverShadow));
+					Follow(a_player);
+				}
+				Glow(*lens);
+			}
+
+			void Follow(const RE::NiPoint3& a_player)
+			{
+				place->local.rotate = lens->world.rotate;
+				place->local.translate = lens->world.translate + a_player;
+				RE::NiUpdateData update;
+				place->Update(update);
+			}
+
+			void Remove()
+			{
+				using remove_t = void(RE::NiNode*, RE::NiAVObject*);
+				static const REL::Relocation<remove_t*>    remove{ REL::ID(1158402) };
+				static const REL::Relocation<RE::NiNode**> world{ REL::ID(1327069) };
+				if (light && *world) {
+					remove(*world, light.get());
+				}
+				light.reset();
+				lens->SetAppCulled(true);
+			}
+
+			Object                   lens;
+			RE::NiPointer<RE::NiNode> place;
+			Object                   light;
+
+		private:
+			// The shine in the lens is hidden while the light is off.
+			static void Glow(RE::NiAVObject& a_object)
+			{
+				a_object.SetAppCulled(false);
+				ForEachChild(&a_object, [](RE::NiAVObject& a_child) { Glow(a_child); });
+			}
+		};
 	}
 
 	namespace Laser
@@ -235,6 +303,7 @@ namespace
 		{
 			const std::scoped_lock lock{ mutex };
 			lit.clear();
+			RemoveOwn({});
 			hidden.clear();
 			renew = true;
 		}
@@ -243,7 +312,7 @@ namespace
 		{
 			const std::scoped_lock lock{ mutex };
 			const auto             gun = GunIn(Body(a_player, InFirstPerson()));
-			if (!std::ranges::any_of(gun, [](const Object& a_part) { return Flashlight::HasOne(*a_part); })) {
+			if (Flashlight::LensesOf(gun).empty()) {
 				RE::SendHUDMessage::ShowHUDMessage("This gun has no flashlight", nullptr, false, false);
 				return;
 			}
@@ -273,21 +342,35 @@ namespace
 			const bool             put = std::exchange(wasDrawn, drawn) != drawn;
 			// Some time after a change, when the game has moved everything to its place.
 			describeIn = changed || moved || put ? 1.0f : describeIn - a_seconds;
-			if (describeIn < 0.0f && describeIn + a_seconds >= 0.0f && !lit.empty()) {
+			if (describeIn < 0.0f && describeIn + a_seconds >= 0.0f && (!lit.empty() || !own.empty())) {
 				const auto camera = RE::PlayerCamera::GetSingleton();
 				REX::INFO("lit in {} person, the player looks along {:.1f}, {:.1f}", first ? "first" : "third", a_player.data.angle.z * 57.29578f, a_player.data.angle.x * 57.29578f);
 				if (camera && camera->cameraRoot) {
 					REX::INFO("  camera {}", Text(camera->cameraRoot->world));
 				}
+				REX::INFO("  player at {:.1f} {:.1f} {:.1f}", a_player.data.location.x, a_player.data.location.y, a_player.data.location.z);
+				if (first && a_player.firstPersonEye) {
+					REX::INFO("  first person eye {}", Text(a_player.firstPersonEye->world));
+				}
 				for (const auto& part : lit) {
 					Describe(*part, false);
 				}
+				for (const auto& light : own) {
+					Describe(*light.lens, false);
+					Describe(*light.place, true);
+				}
+			}
+			for (auto& light : own) {
+				light.Follow(a_player.data.location);
 			}
 			if (!recheck.Due(a_seconds, changed || renew || moved || put)) {
 				return;
 			}
 			changed = false;
-			UpdateLight(lightOn && drawn ? GunIn(Body(a_player, first)) : std::vector<Object>{});
+			const auto lamp = lightOn && drawn ? GunIn(Body(a_player, first)) : std::vector<Object>{};
+			UpdateLight(first ? std::vector<Object>{} : lamp);
+			UpdateOwn(first ? Flashlight::LensesOf(lamp) : std::vector<Object>{}, a_player.data.location);
+			renew = false;
 			UpdateLaser(a_player);
 		}
 
@@ -319,10 +402,37 @@ namespace
 					Flashlight::Switch(*part, false, true);
 				}
 			}
-			renew = false;
 			lit = std::move(a_gun);
 			if (!lit.empty()) {
-				Flashlight::SwitchOn(lit, settings);
+				Flashlight::WithSettings(settings, [&] {
+					for (const auto& part : lit) {
+						Flashlight::Switch(*part, true, !settings.shadows);
+					}
+				});
+			}
+		}
+
+		void RemoveOwn(const std::vector<Object>& a_keep)
+		{
+			std::erase_if(own, [&](Flashlight::Own& a_light) {
+				if (std::ranges::find(a_keep, a_light.lens) != a_keep.end()) {
+					return false;
+				}
+				a_light.Remove();
+				return true;
+			});
+		}
+
+		void UpdateOwn(std::vector<Object> a_lenses, const RE::NiPoint3& a_player)
+		{
+			RemoveOwn(renew ? std::vector<Object>{} : a_lenses);
+			std::erase_if(a_lenses, [&](const Object& a_lens) { return std::ranges::find(own, a_lens, &Flashlight::Own::lens) != own.end(); });
+			if (!a_lenses.empty()) {
+				Flashlight::WithSettings(settings, [&] {
+					for (const auto& lens : a_lenses) {
+						own.emplace_back(lens, a_player, !settings.shadows);
+					}
+				});
 			}
 		}
 
@@ -347,18 +457,19 @@ namespace
 			hidden = std::move(now);
 		}
 
-		std::mutex          mutex;
-		Settings            settings;
-		Rules::Recheck      recheck;
-		std::vector<Object> lit;
-		std::vector<Object> hidden;
-		float               describeIn{ 0.0f };
-		bool                lightOn{ false };
-		bool                laserOn{ true };
-		bool                changed{ false };
-		bool                renew{ false };
-		bool                wasFirst{ false };
-		bool                wasDrawn{ false };
+		std::mutex                   mutex;
+		Settings                     settings;
+		Rules::Recheck               recheck;
+		std::vector<Object>          lit;  // third person
+		std::vector<Flashlight::Own> own;  // first person
+		std::vector<Object>          hidden;
+		float                        describeIn{ 0.0f };
+		bool                         lightOn{ false };
+		bool                         laserOn{ true };
+		bool                         changed{ false };
+		bool                         renew{ false };
+		bool                         wasFirst{ false };
+		bool                         wasDrawn{ false };
 	};
 	Gun gun;
 

@@ -13,7 +13,7 @@ int main()
 	};
 
 	check(Rules::KeyCode(0) == 0, "the first place is no key");
-	check(Rules::KeyCode(6) == 'L' && Rules::KeyCode(5) == 'K', "the shipped keys are L and K");
+	check(Rules::KeyCode(6) == 'L' && Rules::KeyCode(10) == 'U', "the shipped keys are L and U");
 	check(Rules::KeyCode(18) == 0xA0, "the last place is left Shift");
 	check(Rules::KeyCode(19) == 0 && Rules::KeyCode(-1) == 0, "a place outside the list is no key");
 

@@ -1,4 +1,4 @@
-"""Whether L lights the flashlight on the gun in hand at night and K hides its laser. Takes pictures and compares how bright they are.
+"""Whether L lights the flashlight on the gun in hand at night and U hides its laser. Takes pictures and compares how bright they are.
 
 python extra/gun_lights.py --as "<thread title>" --slots "<game-slots folder>" --list changes.json --out <new folder>
 
@@ -18,9 +18,10 @@ from pictures import CLEAR, save, take                              # noqa: E402
 from reload_key import nobody_near                                  # noqa: E402
 from session import OPEN, WALL, CantTell, Game                      # noqa: E402
 
-LIGHT, LASER = "!press 76 0.1", "!press 75:x 0.1"       # L and K, here without the game's own use of K
+LIGHT, LASER = "!press 76 0.1", "!press 85 0.1"         # L and U
 SHARED = "IronManSharedFurniture.esp"
 # The first light and the first laser that go on are used. A gun may lose the light when the laser takes its place.
+PLACES = ["TheCastleExt", "Vault111Cryo"]       # far from the middle of the map, and indoors
 GUNS = [
     {"name": "m4a1", "gun": ("mwiim4.esp", "000001"), "light": [(SHARED, "000B2C"), (SHARED, "000B26")], "laser": [("mwiim4.esp", "000183"), ("mwiim4.esp", "00017E")]},
     {"name": "p320", "gun": ("SigSauerP320.esp", "000F9B"), "light": [("SigSauerP320.esp", "00009A"), ("SigSauerP320.esp", "000099")], "laser": [("SigSauerP320.esp", "000098")]},
@@ -29,7 +30,8 @@ GUNS = [
 
 
 class Test:
-    def __init__(self, game, pid, out):
+    def __init__(self, game, pid, out, scope=None):
+        self.scope = scope
         self.game, self.pid, self.out, self.bright, self.results = game, pid, out, {}, []
         self.weather = game.form(*CLEAR)
 
@@ -68,6 +70,49 @@ class Test:
             self.game.view("First")
             self.press(LIGHT)
 
+    def aimed(self, gun, scope):
+        """Whether the light sits in the middle of the sights, and behind the lens."""
+        name, game = gun["name"], self.game
+        form = self.take_gun(gun, gun["light"])
+        if scope:
+            fit(game, form, game.form(*scope))
+        self.night(OPEN)
+        for on in (False, True):
+            if on:
+                self.press(LIGHT)
+            game.run("!press SecondaryAttack 6", "!wait 2.5")
+            self.snap(f"{name}-aimed-{'on' if on else 'off'}", None, up=False)
+            game.run("!wait 5")
+        self.compare(f"{name}-aimed-off", f"{name}-aimed-on")
+        game.run("!press PrimaryAttack 0.5", "!wait 0.2")
+        self.snap(f"{name}-fired", up=False)
+        self.press(LIGHT)
+
+    def places(self, gun):
+        """First and third person, far from the middle of the map and indoors, and right after a turn."""
+        name, game = gun["name"], self.game
+        self.take_gun(gun, gun["light"])
+        for cell in PLACES:
+            game.run("tgm", f"coc {cell}", "!wait 25", "tgm", f"fw {self.weather}", "set gamehour to 0", "player.setangle x 0", "!wait 3")
+            s = game.state()
+            self.say(f"       {cell}: in {s['cell']} at {s['place']}, menus {s['menus']}")
+            if not s["drawn"]:
+                game.run("!press ReadyWeapon 0.1", "!wait 3")
+            self.snap(f"{name}-{cell}-off")
+            self.press_here(LIGHT)
+            self.snap(f"{name}-{cell}-first")
+            self.compare(f"{name}-{cell}-off", f"{name}-{cell}-first")
+            game.run("player.setangle z 45", "!wait 0.3")
+            self.snap(f"{name}-{cell}-turned", up=False)
+            self.snap(f"{name}-{cell}-third", "Third")
+            game.view("First")
+            self.press_here(LIGHT)
+            self.snap(f"{name}-{cell}-off-again")
+        game.run(f"coc {ROOM}", "!wait 15")
+
+    def press_here(self, key):
+        self.game.run(key, "!wait 0.8")
+
     def compare(self, off, on):
         from PIL import Image, ImageChops
         a, b = (Image.open(self.out / f"{n}.jpg").convert("L") for n in (off, on))
@@ -78,7 +123,8 @@ class Test:
     def snap(self, name, view="First", up=True):
         """Brightness of the middle of the picture, 0 to 255. The aim key brings the gun up for a moment."""
         from PIL import ImageStat
-        self.game.view(view)
+        if view:
+            self.game.view(view)
         if up:
             self.game.run("!press SecondaryAttack 1.2", "!wait 1.7")
         image = take(self.pid)
@@ -188,6 +234,12 @@ class Test:
                 for gun in GUNS:
                     if gun["name"] in only:
                         self.direction(gun)
+                for part, run in (("aimed", lambda: self.aimed(GUNS[0], self.scope)), ("places", lambda: self.places(GUNS[0]))):
+                    if part in only:
+                        try:
+                            run()
+                        except CantTell as error:
+                            self.say(f"UNKNOWN {part}: {error}")
             self.log()
             return
         with nobody_near(self.game):
@@ -216,7 +268,8 @@ def main():
     ap.add_argument("--list", dest="changes", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--wait", type=float, default=120)
-    ap.add_argument("--only", nargs="*", help="probe, and names of guns: only where their light points")
+    ap.add_argument("--only", nargs="*", help="probe, names of guns (only where their light points), aimed, places")
+    ap.add_argument("--scope", nargs=2, metavar=("PLUGIN", "NUMBER"), help="a see-through scope that fits the M4A1, for aimed")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True)
@@ -230,7 +283,7 @@ def main():
         with slots.state() as (state, _):
             pid = state["games"][str(granted["slots"][0])]["process"][0]
         game = Game(slots, claim, began)
-        Test(game, pid, out).play(a.only)
+        Test(game, pid, out, a.scope).play(a.only)
     finally:
         try:
             slots.stop(claim, out / "logs")
