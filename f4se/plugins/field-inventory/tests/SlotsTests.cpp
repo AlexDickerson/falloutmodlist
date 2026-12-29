@@ -27,6 +27,18 @@ int SlotsTests()
 	check(loadout.Use(colt, Kind::kSidearm, false) == Answer::kFull, "second sidearm");
 	check(loadout.Use(akShort, Kind::kPrimary, true) == Answer::kInSlot, "slotted guns work in combat");
 
+	// A successful inner check can still be vetoed by the next hook.
+	for (bool full : { false, true }) {
+		for (bool panel : { false, true }) {
+			Loadout live = full ? loadout : Loadout{};
+			const auto before = live.slots;
+			const auto result = CheckEquip(live, g3, Kind::kPrimary, false, panel);
+			check(result == (full && !panel ? Answer::kFull : Answer::kInSlot), "only the panel may replace");
+			check(live.slots == before, "an outer veto leaves all slots unchanged for saving");
+		}
+	}
+	check(CheckEquip(loadout, g3, Kind::kPrimary, true, true) == Answer::kCombat, "panel cannot replace in combat");
+
 	loadout.Replace(g3, Kind::kPrimary, akShort);
 	check(loadout.slots[0] == ak && loadout.slots[1] == g3, "the gun in hand gives way");
 	loadout.Replace(akShort, Kind::kPrimary, glock);

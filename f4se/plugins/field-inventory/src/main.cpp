@@ -77,6 +77,7 @@ namespace
 	std::atomic_bool                                    limitOn{ true };
 	const RE::BGSKeyword*                               sidearmKeyword{ nullptr };
 	std::unordered_set<RE::TESFormID>                   sidearmList;  // stands in for the keyword until the plugin has it
+	thread_local const Slots::Weapon*                    panelWeapon{ nullptr };
 	thread_local const char*                            refusal{ nullptr };
 
 	constexpr RE::TESFormID    SIDEARM_KEYWORD{ 0x900 };
@@ -175,39 +176,44 @@ namespace
 
 	// Empties the slots of weapons that are gone or were rebuilt, and gives what the player holds a free slot.
 	// Waits until combat is over, so that a dropped gun can be picked up again. Needs slotsLock.
-	void TidySlots(RE::PlayerCharacter& a_player)
+	void TidySlots(Slots::Loadout& a_slots, const std::vector<Carried>& carried)
 	{
-		if (a_player.IsInCombat()) {
-			return;
-		}
-		const auto carried = CarriedWeapons(a_player);
 		for (std::size_t i = 0; i < Slots::COUNT; ++i) {
-			auto& slot = loadout.slots[i];
+			auto& slot = a_slots.slots[i];
 			if (slot && std::ranges::none_of(carried, [&](const Carried& a_item) { return a_item.weapon == *slot && a_item.kind == Slots::KINDS[i]; })) {
-				REX::INFO("slot {} emptied: {:08X} is gone or was changed", i, slot->form);
+				REX::INFO("slot {} available: {:08X} is gone or was changed", i, slot->form);
 				slot.reset();
 			}
 		}
 		for (const auto& item : carried) {
-			if (item.equipped && loadout.Use(item.weapon, item.kind, false) == Slots::Answer::kFull) {
+			if (item.equipped && a_slots.Use(item.weapon, item.kind, false) == Slots::Answer::kFull) {
 				REX::INFO("{:08X} is equipped without a slot", item.weapon.form);
 			}
 		}
 	}
 
-	// Whether the player may equip a weapon that isn't equipped yet. Outside combat it takes a free slot. Returns the
-	// reason if there is none, for the screen.
+	void TidySlots(RE::PlayerCharacter& a_player)
+	{
+		if (!a_player.IsInCombat()) {
+			TidySlots(loadout, CarriedWeapons(a_player));
+		}
+	}
+
+	// Check a copy, including cleanup. An outer hook can still refuse the weapon.
 	const char* AskSlots(RE::PlayerCharacter& a_player, const RE::TESObjectWEAP& a_weapon, const RE::TBO_InstanceData* a_instance, const RE::ExtraDataList* a_extra)
 	{
 		const auto             kind = SlotKind(a_weapon, a_instance, a_extra);
 		const auto             id = Identify(a_weapon, a_extra);
 		const std::scoped_lock lock{ slotsLock };
-		TidySlots(a_player);
-		const bool  combat = a_player.IsInCombat();
+		auto trial = loadout;
+		const bool combat = a_player.IsInCombat();
+		if (!combat) {
+			TidySlots(trial, CarriedWeapons(a_player));
+		}
 		const char* reason = nullptr;
-		switch (loadout.Use(id, kind, combat)) {
+		switch (Slots::CheckEquip(std::move(trial), id, kind, combat, panelWeapon && *panelWeapon == id)) {
 		case Slots::Answer::kInSlot:
-			REX::INFO("equip {:08X} allowed{}: it has a slot", id.form, combat ? " in combat" : "");
+			REX::INFO("equip {:08X} allowed{} by the slot rules", id.form, combat ? " in combat" : "");
 			return nullptr;
 		case Slots::Answer::kCombat:
 			reason = "In combat you can only use the weapons in your slots.";
@@ -375,11 +381,16 @@ namespace
 			if (!player || !limitOn) {
 				return;
 			}
-			const auto             combat = player->IsInCombat() ? " in combat" : "";
+			const bool             fighting = player->IsInCombat();
+			const auto             combat = fighting ? " in combat" : "";
 			const auto             carried = CarriedWeapons(*player);
 			const std::scoped_lock lock{ slotsLock };
 			for (const auto& item : carried) {
 				if (item.equipped && item.weapon.form == a_form) {
+					// A Pip-Boy or quick-key request now has a confirmed equipped stack.
+					if (!fighting) {
+						TidySlots(loadout, carried);
+					}
 					if (const auto slot = loadout.Find(item.weapon)) {
 						REX::INFO("{:08X} is now equipped{}, from slot {}", a_form, combat, *slot);
 					} else {
@@ -861,18 +872,22 @@ namespace
 				SendList();
 				return;
 			}
-			// Here the player sees the slots, so a full one makes room. The Pip-Boy and quick keys refuse instead.
-			if (limitOn && row.object->IsWeapon() && !row.stack->IsEquipped() && !player->IsInCombat()) {
-				const auto             kind = RowKind(*player->inventoryList, *found);
-				const auto             held = WeaponInHand(*player);
-				const std::scoped_lock lock{ slotsLock };
-				loadout.Replace(Identify(*row.object, row.stack->extra.get()), kind, held);
-			}
+			// Remember the old weapon in hand before the game changes it. Never hold slotsLock across ToggleEquip.
+			const bool replace = limitOn && row.object->IsWeapon() && !row.stack->IsEquipped() && !player->IsInCombat();
+			const auto weapon = replace ? Identify(*row.object, row.stack->extra.get()) : Slots::Weapon{};
+			const auto kind = replace ? RowKind(*player->inventoryList, *found) : Slots::Kind{};
+			const auto held = replace ? WeaponInHand(*player) : std::nullopt;
 			const ItemHandle handle{ *player, found->first };
 			RefusalText::panelRefusal.clear();
 			RefusalText::fromPanel = true;
+			panelWeapon = replace ? &weapon : nullptr;
 			const bool done = ToggleEquip(*player, handle, found->second);
+			panelWeapon = nullptr;
 			RefusalText::fromPanel = false;
+			if (replace && done && RefusalText::panelRefusal.empty()) {
+				const std::scoped_lock lock{ slotsLock };
+				loadout.Replace(weapon, kind, held);
+			}
 			if (!RefusalText::panelRefusal.empty()) {
 				prisma->InteropCall(view, "showRefusal", RefusalText::panelRefusal.c_str());
 			}

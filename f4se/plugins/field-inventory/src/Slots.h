@@ -115,6 +115,12 @@ namespace Slots
 		}
 	};
 
+	// Another hook can still refuse. Only the panel may displace a gun on success.
+	inline Answer CheckEquip(Loadout a_trial, const Weapon& a_weapon, Kind a_kind, bool a_combat, bool a_panel)
+	{
+		return a_panel && !a_combat ? Answer::kInSlot : a_trial.Use(a_weapon, a_kind, a_combat);
+	}
+
 	// One line of the sidearm list, "plugin.esp:0012AB  name". Anything else is a comment.
 	inline std::optional<std::pair<std::string, std::uint32_t>> ParseLine(std::string_view a_line)
 	{

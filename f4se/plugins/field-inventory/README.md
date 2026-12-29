@@ -88,7 +88,7 @@ You can use two primaries, a sidearm, a small melee weapon and a throwable. Ever
 - **Sidearms** are flagged one by one, with the keyword `IronMan_Sidearm` (000900 in `WeaponBalance.esp`). While that record is missing, `F4SE/Plugins/FieldInventory_Sidearms.txt` is used instead. A full-auto receiver or a rifle stock turns a sidearm into a primary.
 - **Every other gun and two-handed melee weapon** is a primary.
 - A slot remembers the gun and its attachments. Changing the gun at a workbench empties its slot, and the changed gun takes it again when you equip it.
-- The slots are saved with the game. Only the player is limited.
+- A refused equip leaves the slots unchanged. The panel replaces a weapon only after the game accepts the new one. Other menus fill free slots when the weapon is equipped. The slots are saved with the game. Only the player is limited.
 - Scripts that equip a weapon directly are not stopped. The log says when a weapon is equipped without a slot.
 
 ## How it works
