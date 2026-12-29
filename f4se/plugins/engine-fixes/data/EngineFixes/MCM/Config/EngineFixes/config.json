@@ -246,6 +246,15 @@
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }
+    },
+    {
+      "type": "switcher",
+      "text": "Lower an unused gun",
+      "help": "In first person and out of combat, the gun is lowered after 3 seconds without use.",
+      "id": "bLowerGun:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
     }
   ]
 }
