@@ -17,6 +17,7 @@ namespace
 	std::shared_mutex          settingsLock;
 	Flash::Settings            settings;
 	std::atomic<std::uint32_t> settingsRead{ 0 };  // counts up each time, so that flashes made before are done again
+	std::atomic<int>           testVariant{ 0 };   // TEST BUILD ONLY: 1 centers the particles, 2 keeps the flash's shape
 
 	// The flash of one gun in someone's hands. The game makes it at the first shot and keeps it until the gun is put
 	// away. Checked against the 1.10.163 disassembly of its constructor (ID 1114152), which leaves the gaps alone.
@@ -108,6 +109,8 @@ namespace
 		read.jets = ReadNumber("General", "bJets", read.jets, 1.0f) != 0.0f;
 		read.everyone = ReadNumber("General", "bEveryone", read.everyone, 1.0f) != 0.0f;
 
+		testVariant = static_cast<int>(ReadNumber("General", "iTest", 0.0f, 2.0f));
+
 		const std::unique_lock guard{ settingsLock };
 		settings = read;
 		++settingsRead;
@@ -154,6 +157,23 @@ namespace
 		a_flash.light->SetRadius(std::max(1.0f, static_cast<float>(form->data.radius) * std::sqrt(a_amount)));
 	}
 
+	// TEST BUILD ONLY: moves every particle system of the flash's model onto the barrel's line.
+	void Center(RE::NiAVObject& a_object)
+	{
+		if (a_object.IsParticleSystem()) {
+			REX::INFO("particle system {} at x {:.2f}, y {:.2f}, z {:.2f}", a_object.GetName().c_str(), a_object.local.translate.x,
+				a_object.local.translate.y, a_object.local.translate.z);
+			a_object.local.translate.x = 0.0f;
+		}
+		if (const auto node = a_object.IsNode()) {
+			for (const auto& child : node->children) {
+				if (child) {
+					Center(*child);
+				}
+			}
+		}
+	}
+
 	// At every shot, because a muzzle device can be swapped while the gun stays in hand and keeps its flash.
 	void Prepare(MuzzleFlash& a_flash, const RE::Actor& a_shooter)
 	{
@@ -173,6 +193,13 @@ namespace
 		                      std::nullopt;
 		if (gun && Flash::IsPowder(gun->ammo)) {
 			look = Flash::LookOf(*gun, model ? model : "", now);
+		}
+		if (testVariant == 2) {
+			look.size *= std::cbrt(look.width * look.length * look.height);
+			look.width = look.length = look.height = 1.0f;
+		}
+		if (testVariant == 1 && a_flash.model && look != Flash::Look{}) {
+			Center(*a_flash.model);
 		}
 		if (Mark::Read(a_flash) == look) {
 			return;
