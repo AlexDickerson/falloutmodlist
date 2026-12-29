@@ -37,6 +37,7 @@ namespace
 
 	// Used by the player's update and by F4SE's tasks, which don't overlap.
 	Motion::Settings settings;
+	float            hold{ 0.0f };  // degrees; only for tools/game-checks, which shoots with the gun held to the left
 
 	void LoadSettings()
 	{
@@ -48,8 +49,9 @@ namespace
 		settings.speed = std::max(Read("Feel", "fSpeed", 100.0f, 200.0f) / 100.0f, 0.25f);
 		settings.bounce = Read("Feel", "fBounce", 35.0f, 100.0f) / 100.0f;
 		settings.weight = Read("Feel", "fWeight", 100.0f, 200.0f) / 100.0f;
-		REX::INFO("inertia: {}, turning x{:g}, moving x{:g}, jumping x{:g}, aimed x{:g}, speed x{:g}, bounce {:g}, weight x{:g}", settings.enabled ? "on" : "off",
-			settings.turning, settings.moving, settings.jumping, settings.aimed, settings.speed, settings.bounce, settings.weight);
+		hold = Read("Test", "fHold", 0.0f, 45.0f);
+		REX::INFO("inertia: {}, turning x{:g}, moving x{:g}, jumping x{:g}, aimed x{:g}, speed x{:g}, bounce {:g}, weight x{:g}, held {:g} degrees", settings.enabled ? "on" : "off",
+			settings.turning, settings.moving, settings.jumping, settings.aimed, settings.speed, settings.bounce, settings.weight, hold);
 	}
 
 	// Animations run on other threads. Two numbers of neighboring frames may mix, which can't be seen.
@@ -257,12 +259,12 @@ namespace
 		static void Follow(const RE::PlayerCharacter& a_player)
 		{
 			using Clock = std::chrono::steady_clock;
-			static Motion::Gun            gun;
-			static Clock::time_point      before;
-			static RE::NiPoint3           lastPlace;
-			static RE::NiPoint3           lastAngle;
+			static Motion::Gun              gun;
+			static Clock::time_point        before;
+			static RE::NiPoint3             lastPlace;
+			static RE::NiPoint3             lastAngle;
 			static const RE::TESObjectCELL* lastCell{ nullptr };
-			static RE::TESFormID          lastGun{ 0 };
+			static RE::TESFormID            lastGun{ 0 };
 
 			const auto now = Clock::now();
 			const auto place = a_player.data.location;
@@ -300,7 +302,11 @@ namespace
 			input.aiming = a_player.gunState == RE::GUN_STATE::kSighted || a_player.gunState == RE::GUN_STATE::kFireSighted;
 			input.ready = held.gun != 0 && a_player.weaponState == RE::WEAPON_STATE::kDrawn;
 			input.gunWeight = held.weight;
-			current.Set(gun.Update(settings, input));
+			auto offset = gun.Update(settings, input);
+			if (input.ready) {
+				offset.turnZ += hold;
+			}
+			current.Set(offset);
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;

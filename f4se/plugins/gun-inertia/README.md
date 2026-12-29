@@ -12,6 +12,8 @@ No leaning, sprinting, sliding or reload features. Aim, spread, recoil and the c
 
 The sliders are in MCM under Gun Inertia. Changes apply when the pause menu closes, and `GunInertia.log` then lists them. The numbers behind the 100% are first guesses.
 
+`fHold` under `[Test]` holds the gun that many degrees to the left. Only the game checks use it, to see whether shots still go to the middle of the screen.
+
 ## How it works
 
 The player's update measures turning and movement and feeds springs (`Motion.h`), which give the same motion at any frame rate. After the game has made the pose of an animation, the chest is moved by what the springs say (`Body.h`). Both arms and the gun hang on the chest; the camera hangs on the root and stays. Every animation is moved around the same point, so blending between them isn't disturbed. If a skeleton isn't built that way, the log says so and its gun is left alone.
