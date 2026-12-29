@@ -165,10 +165,10 @@ namespace
 		}
 		visibleCells = count;
 
-		static REL::Relocation<RE::BGSTerrainManager* (*)(RE::TESWorldSpace*)> getManager{ REL::ID(446947) };
+		static REL::Relocation<RE::BGSTerrainManager* (*)(RE::TESWorldSpace*, bool)> getManager{ REL::ID(446947) };
 		static REL::Relocation<void (*)(RE::BGSTerrainManager*, const RE::NiPoint3*, const std::uint32_t*, bool)> update{ REL::ID(1011681) };
 		constexpr std::uint32_t                                                CELLS_CHANGED{ 3 };
-		if (const auto manager = getManager(a_tes.worldSpace)) {
+		if (const auto manager = getManager(a_tes.worldSpace, false)) {
 			update(manager, updatePosition.get(), &CELLS_CHANGED, false);
 			++waterUpdates;
 		}
