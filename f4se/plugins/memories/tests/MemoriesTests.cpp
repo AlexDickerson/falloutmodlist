@@ -92,6 +92,7 @@ namespace
 		m.Enter("1", 0);
 		Saved(m);
 		m.Tick(true, 1);
+		m.Placed(true, 1);
 		m.LoadBegins(SCENE, 2);
 		m.LoadEnds(true, 10);
 		return m;
@@ -106,7 +107,7 @@ namespace
 		Check(m.Tick(false, 1).empty(), "waits for the save");
 		Saved(m);
 		steps = m.Tick(true, 2);
-		Check(Has(steps, Do::PlaceScene) && Has(steps, Do::Load, SCENE), "loads the memory once the save is complete");
+		Check(Has(steps, Do::PlaceScene) && !Has(steps, Do::Load) && Has(m.Placed(true, 2), Do::Load, SCENE), "loads only after placement");
 		m.LoadBegins(SCENE, 3);
 		Check(m.Tick(false, 60).empty(), "a slow load isn't given up");
 		Check(m.LoadEnds(true, 61) == Steps{ { Do::BlockSaving } } && m.Where() == Phase::Inside, "no saving inside");
@@ -130,12 +131,13 @@ namespace
 		m.Enter("1", 0);
 		Saved(m);
 		m.Tick(true, 1);
+		m.Placed(true, 1);
 		steps = m.Tick(false, 1 + Machine::START_TIME);
 		Check(Has(steps, Do::Save, SCENE) && m.Awaited() == SCENE, "a save the game doesn't know gets registered");
 		Check(m.Tick(true, 12).empty(), "registration also waits for its own post-save");
 		Saved(m);
 		steps = m.Tick(true, 15);
-		Check(Has(steps, Do::PlaceScene) && Has(steps, Do::Load, SCENE), "and loaded then");
+		Check(Has(steps, Do::PlaceScene) && !Has(steps, Do::Load) && Has(m.Placed(true, 15), Do::Load, SCENE), "and loaded then");
 		steps = m.Tick(false, 15 + Machine::START_TIME);
 		Check(Has(steps, Do::Tell) && m.Where() == Phase::Home, "but only once");
 
@@ -143,6 +145,7 @@ namespace
 		m.Enter("1", 0);
 		Saved(m);
 		m.Tick(true, 1);
+		m.Placed(true, 1);
 		m.LoadBegins(SCENE, 2);
 		steps = m.LoadEnds(false, 5);
 		Check(Has(steps, Do::Load, "MemoryReturn1") && !Has(steps, Do::NoteDone), "a broken memory leads back");
@@ -297,6 +300,57 @@ namespace
 		Check(!Notes::Read(file), "no note");
 	}
 
+	void Placement()
+	{
+		for (const auto registration : { false, true }) {
+			Machine m;
+			m.Enter("1", 0);
+			Saved(m);
+			auto steps = m.Tick(true, 1);
+			if (registration) {
+				m.Placed(true, 1);
+				m.Tick(false, 12);
+				Saved(m);
+				steps = m.Tick(true, 13);
+			}
+			Check(!Has(steps, Do::Load), "no queued load before copying");
+			steps = m.Placed(false, 14);
+			Check(m.Where() == Phase::Home && Has(steps, Do::RemoveScene) && Has(steps, Do::Tell) &&
+					  !Has(steps, Do::Load) && m.Tick(false, 30).empty(), "failed copy cancels even after registration");
+		}
+
+		namespace fs = std::filesystem;
+		const auto folder = fs::temp_directory_path() / "IronManMemoriesPlacement";
+		fs::create_directories(folder);
+		const auto from = folder / "castle.fos", to = folder / "MemoryScene.fos";
+		const auto companion = folder / "castle.f4se", old = folder / "MemoryScene.f4se";
+		const auto place = [&] { return SaveFile::PlaceScene(from, to); };
+		std::ofstream(to) << "registration";
+		std::ofstream(old) << "old";
+		Check(!place(), "missing main file cancels placement");
+		std::ofstream(from) << "scene";
+		Check(place() && !fs::exists(old) && fs::file_size(to) == 5, "a lone scene removes an old companion");
+		std::ofstream(companion) << "new";
+		Check(place() && fs::file_size(old) == 3, "both halves copied");
+		fs::remove(companion);
+		fs::create_directory(companion);
+		Check(!place() && !fs::exists(folder / "MemoryScene.fos.new") && !fs::exists(folder / "MemoryScene.f4se.new"),
+			"failed companion copy cleans staged files");
+		fs::remove(companion);
+		std::ofstream(companion) << "new";
+		fs::remove(old);
+		fs::create_directory(old);
+		Check(!place(), "failed companion replacement cancels placement");
+		fs::remove(companion);
+		std::ofstream(old / "keep") << "keep";
+		Check(!place(), "failed stale companion removal cancels placement");
+		fs::remove_all(old);
+		fs::remove(to);
+		fs::create_directory(to);
+		Check(!place(), "failed main replacement cancels placement");
+		fs::remove_all(folder);
+	}
+
 	void Scenes()
 	{
 		using Scene::Acts;
@@ -366,6 +420,7 @@ int main()
 	Troubles();
 	OtherWaysOut();
 	Files();
+	Placement();
 	Scenes();
 	Texts();
 	return failures;

@@ -172,13 +172,13 @@ namespace Journey
 				}
 				if (a_written && save == Save::Posted) {
 					Go(Phase::Leaving, a_now + START_TIME);
-					return { { Do::TidyUp }, { Do::PlaceScene }, { Do::Load, std::string(SCENE) } };
+					return { { Do::TidyUp }, { Do::PlaceScene } };
 				}
 				return Late(a_now) ? GiveUp("The game could not be saved, so the memory was not started.") : Steps{};
 			case Phase::Registering:
 				if (a_written && save == Save::Posted) {
 					Go(Phase::Leaving, a_now + START_TIME);
-					return { { Do::PlaceScene }, { Do::Load, std::string(SCENE) } };
+					return { { Do::PlaceScene } };
 				}
 				return Late(a_now) ? GiveUp("The memory could not be loaded.") : Steps{};
 			case Phase::Leaving:
@@ -205,6 +205,18 @@ namespace Journey
 			default:
 				return {};
 			}
+		}
+
+		Steps Placed(bool a_ok, double a_now)
+		{
+			if (phase != Phase::Leaving || loading) {
+				return {};
+			}
+			if (!a_ok) {
+				return GiveUp("The memory could not be copied.");
+			}
+			deadline = a_now + START_TIME;
+			return { { Do::Load, std::string(SCENE) } };
 		}
 
 		// A request alone doesn't tell us which world will be left running.

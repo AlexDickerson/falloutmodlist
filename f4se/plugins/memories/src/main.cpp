@@ -153,22 +153,14 @@ namespace
 		}
 	}
 
-	void PlaceScene(const std::string& a_memory)
+	bool PlaceScene(const std::string& a_memory)
 	{
 		const auto folder = Prepared(a_memory);
-		if (!folder) {
-			REX::ERROR("the save of {} is gone", a_memory);
-			return;
+		if (!folder || !SaveFile::PlaceScene(Half(*folder, a_memory, ".fos"), Half(saveFolder, Journey::SCENE, ".fos"))) {
+			REX::ERROR("could not place the save of {}", a_memory);
+			return false;
 		}
-		for (const auto extension : { ".fos", ".f4se" }) {
-			std::error_code error;
-			const auto      from = Half(*folder, a_memory, extension), to = Half(saveFolder, Journey::SCENE, extension);
-			if (!fs::exists(from, error)) {
-				fs::remove(to, error);  // or the half of another save would go with it
-			} else if (!fs::copy_file(from, to, fs::copy_options::overwrite_existing, error)) {
-				REX::ERROR("could not copy {} to {}: {}", from.string(), to.string(), error.message());
-			}
-		}
+		return true;
 	}
 
 	// Removes the saves from before a memory that the player came back from and has saved since.
@@ -379,8 +371,14 @@ namespace
 			Command("load " + a_step.text);
 			break;
 		case PlaceScene:
-			::PlaceScene(a_memory);
-			break;
+			{
+				const bool placed = ::PlaceScene(a_memory);
+				const std::scoped_lock guard{ lock };
+				if (work.Generation() == a_game && machine.Ticket() == a_ticket) {
+					Queue(machine.Placed(placed, Now()));
+				}
+				break;
+			}
 		case RemoveScene:
 			Remove(std::string(Journey::SCENE));
 			break;
