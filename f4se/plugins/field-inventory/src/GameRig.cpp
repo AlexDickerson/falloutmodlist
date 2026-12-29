@@ -17,7 +17,7 @@ namespace GameRig
 		constexpr const char*  SCREEN_SHAPE{ "ModMenuRenderMesh:0" };
 		constexpr float        SCREEN_AWAY{ 375.0f };
 		constexpr float        AWAY{ 200.0f };
-		constexpr RE::NiColorA BACKGROUND{ 0.0211f, 0.0321f, 0.0245f, 1.0f };
+		constexpr RE::NiColorA BACKGROUND{ 0.0026f, 0.0070f, 0.0039f, 1.0f };
 		// The part of the character that fills the place on the page, in the units of its models: from the hips to the
 		// top of the helmet. panel.css places the names by the same numbers.
 		constexpr float LOW{ -46.0f };
@@ -137,11 +137,21 @@ namespace GameRig
 			if (asked && on && Prepare() && Arrange(box)) {
 				auto* const renderer = Renderer();
 				renderer->Offscreen_Set3D(scene.get());
-				renderer->Offscreen_ClearLights();
-				renderer->Offscreen_AddLight({ -120.0f, 40.0f, 110.0f }, { 1.0f, 0.95f, 0.86f }, { 0.4f, 0.4f, 0.4f }, 1.6f);
-				renderer->Offscreen_AddLight({ 130.0f, 80.0f, 10.0f }, { 0.75f, 0.82f, 0.9f }, { 0.1f, 0.1f, 0.1f }, 0.8f);
-				renderer->needsLightSetupOffscreen = true;
+				// Which way of lighting the game obeys is a trial: add 1 for two lamps, 2 for the game's own setup pass,
+				// 4 for one light from a direction.
+				const auto how = REX::W32::GetPrivateProfileIntA("Trial", "iRigLights", 5, INI_FILE);
 				renderer->Enable();
+				renderer->Offscreen_ClearLights();
+				if (how & 1) {
+					renderer->Offscreen_AddLight({ -120.0f, 40.0f, 110.0f }, { 1.0f, 0.95f, 0.86f }, { 0.4f, 0.4f, 0.4f }, 1.6f);
+					renderer->Offscreen_AddLight({ 130.0f, 80.0f, 10.0f }, { 0.75f, 0.82f, 0.9f }, { 0.1f, 0.1f, 0.1f }, 0.8f);
+				}
+				if (how & 2) {
+					renderer->needsLightSetupOffscreen = true;
+				}
+				if (how & 4) {
+					renderer->Offscreen_SetDirectionalLight(0.6f, 0.6f, { 1.0f, 0.95f, 0.86f }, 1.0f);
+				}
 				shows = true;
 				REX::INFO("game rig: shows at {}", a_text);
 			} else {

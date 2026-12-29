@@ -213,7 +213,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-shadow:inherit;bac
 .tag.front{top:27.6rem;width:3.8rem;text-align:center;font-size:.9rem;transform:translateX(-50%)}
 .tag.p0{left:calc(50% - 4.3rem)}.tag.p1{left:calc(50% - .25rem)}.tag.p2{left:calc(50% + 3.85rem)}
 /* The game draws the character behind the page: it shows from the hips up, fading into the glass at the sides and below. */
-.man.game .who::after{content:"";position:absolute;inset:-1px;background:linear-gradient(to right,#07100a,transparent 28%,transparent 72%,#07100a),linear-gradient(to top,#07100a 2%,transparent 24%)}
+.man.game .who::after{content:"";position:absolute;inset:-1px;background:linear-gradient(to right,#0d1510,transparent 28%,transparent 72%,#0d1510),linear-gradient(to top,#0d1510 2%,transparent 24%)}
 .man.game .tag.stimpak,.man.game .tag.grenade{top:18rem}
 .man.game .tag.front{top:30.6rem}.man.game .tag.p0{left:calc(50% - 5rem)}.man.game .tag.p1{left:calc(50% - .25rem)}.man.game .tag.p2{left:calc(50% + 4.5rem)}
 .flank{position:absolute;left:0;top:0;bottom:0;width:8rem;display:flex;flex-direction:column;justify-content:center;gap:.4rem;z-index:1}.flank.end{left:auto;right:0}
