@@ -8,6 +8,7 @@ import contextlib
 import json
 import os
 import re
+import time
 from pathlib import Path
 
 from checks import M4, RIFLE_AMMO, SHOOTER, Wrong, check
@@ -80,6 +81,67 @@ def wearer(game, form, base=SHOOTER, distance=130, pitch=8):
         yield who
     finally:
         game.run(*(f"{n}.disable" for n in new), *(f"{a}.enable" for a in before), "tcai", "!wait 1.5")
+
+
+def lineup(game, cases, row=8, distance=65):
+    """Pictures of many looks: cases are (name, armor, parts, {view: degrees the wearer turns}).
+
+    The area is cleared once and the HUD hidden once. A row of people is dressed out of sight, and each in turn steps in
+    front of the camera, so the waits for dressing and loading don't come between the pictures.
+    """
+    def dress(who, name, armor, parts):
+        form = suit(game, armor, parts)
+        game.run(f"{who}.removeallitems", "!wait 0.5", f'player.cf "ObjectReference.RemoveItem" {form} 1 1 {who}', "!wait 1", f"{who}.equipitem {form}", "!wait 1.5")
+        if not game.number(f"{who}.getequipped {form}"):
+            raise CantTell(f"{name} wasn't put on")
+
+    empty_hands(game)
+    game.run("set timescale to 0.1", "set gamehour to 11")
+    started, others = time.time(), []
+    with wearer(game, suit(game, cases[0][1], cases[0][2]), distance=distance, pitch=0) as lead:
+        x, y = game.state()["place"][:2]
+        frozen = {lead}
+        park = lambda who, i: game.run(f"{who}.setpos x {x - 250}", f"{who}.setpos y {y - 280 + 80 * i}")
+        try:
+            game.run("tm")
+            for start in range(0, len(cases), row):
+                batch = cases[start:start + row]
+                people = [lead, *others][:len(batch)]
+                while len(people) < len(batch):
+                    before = {a["id"] for a in game.actors()}
+                    game.run(f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1")
+                    new, = [a["id"] for a in game.actors() if a["id"] not in before]
+                    game.run(f"{new}.setav health 5000")
+                    others.append(new)
+                    people.append(new)
+                for i, (who, (name, armor, parts, _)) in enumerate(zip(people, batch)):
+                    park(who, i)
+                    game.slots.renew(game.claim, 20)
+                    if start or i:     # someone whose AI is off doesn't put things on, so it is on while they dress
+                        if who in frozen:
+                            game.run(f"{who}.tai")
+                        dress(who, name, armor, parts)
+                        game.run(f"{who}.tai")
+                        frozen.add(who)
+                        park(who, i)
+                print(f"{len(batch)} dressed, {time.time() - started:.0f} s since the start", flush=True)
+                for i, (who, (name, _, _, views)) in enumerate(zip(people, batch)):
+                    shot = time.time()
+                    game.slots.renew(game.claim, 20)
+                    for view, turn in views.items():
+                        game.run(f"{who}.setpos x {x + distance}", f"{who}.setpos y {y}", f"{who}.setangle z {(250 + turn) % 360}", "!wait 0.8")
+                        if game.state().get("camera") == "idle":
+                            game.view("First")
+                        away = [game.number(f"{who}.getpos x") - x - distance, game.number(f"{who}.getpos y") - y,
+                                game.state()["place"][0] - x, game.state()["place"][1] - y]
+                        if max(map(abs, away)) > 20:      # or the picture is of an empty spot
+                            raise CantTell(f"{name}: the wearer or the player isn't where the picture needs them {away}")
+                        picture(game, f"{name}-{view}")
+                    park(who, i)
+                    print(f"{name}: {time.time() - shot:.0f} s for {len(views)} pictures", flush=True)
+        finally:
+            game.run("tm", *(f"{who}.disable" for who in others))
+    print(f"all {len(cases)} done after {time.time() - started:.0f} s", flush=True)
 
 
 def picture(game, name):
