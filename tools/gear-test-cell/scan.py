@@ -60,7 +60,9 @@ def main():
     # Our own output must not feed the next build.
     plugins, missing = esp.load_order(a.mo2, a.data, a.profile, pending=a.pending, copy=a.copy)
     # Outfits have their own boxes, see --boxes in build.py.
-    plugins = [p for p in plugins if not p.name.startswith("geartest") and p.name != "ironmanoutfits.esp"]
+    # Retired mods stay out even while they are still switched on, or removing them would break the boxes.
+    plugins = [p for p in plugins if not p.name.startswith("geartest")
+               and p.name not in ("ironmanoutfits.esp", "companionstatus.esp")]
     mods = {}
     if a.copy:
         with open(os.path.join(a.copy, "manifest.tsv"), encoding="utf-8-sig") as f:

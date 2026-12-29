@@ -1,6 +1,10 @@
 """Build IronManQuickStart.esp: a new game that starts in a test room. See README.md.
 
-    python quickstart.py --data "<Data folder>" --skk <SKKFastStartNewGame.esp> --out ready
+    python quickstart.py --data "<Data folder>" --skk <SKKFastStartNewGame.esp> --gear gear.json --out ready
+
+The character gets 10 in every SPECIAL stat, 100,000 carry weight and 1000 of every ammo that a gun
+in the load order fires, or that ammo switching can load. gear.json is scan.py's output, so run that
+again after any mod change.
 
 It starts in the gear test range. For another room, name a marker in it that is a
 persistent reference, for example:
@@ -10,6 +14,7 @@ persistent reference, for example:
 If that plugin is switched off, the game starts in the range instead.
 """
 import argparse
+import json
 import os
 import struct
 
@@ -23,10 +28,28 @@ PROLOGUE_READY = 0x1EB9AA    # sound marker the prologue switches on right after
 SINK_ALIAS = 79             # MQ101's FaceGenSink
 SKK_QUEST = 0x001ED3
 MARKER_BASE = 0x34          # XMarkerHeading
+CARRY_WEIGHT, ROUNDS = 0x2DC, 1000
+SPECIAL, CARRY = 10.0, 100000.0
 ADD, ASSIGN, EQ, LE, GT, RETURN, GET = 0x01, 0x0D, 0x0F, 0x11, 0x12, 0x1A, 0x1C
 
 
-def quick_script(source, marker):
+def ammo_list(path):
+    """[(plugin, object id)] of the ammo some gun fires or an ammo switching list holds."""
+    with open(path) as f:
+        gear = json.load(f)
+    files = {p["name"].lower(): p["name"] for p in gear["plugins"]}
+    ammo, used = {}, set()
+    for r in gear["records"]:
+        if r["type"] == "AMMO" and r["name"].strip() and not r["flags"] & 4:
+            ammo[tuple(r["key"])] = r
+        elif r["type"] == "WEAP" and r.get("ammo"):
+            used.add(tuple(r["ammo"]))
+        elif r["type"] == "FLST" and r["key"][0].startswith(("ammoswitch", "ironman")):
+            used.update(tuple(k) for k in r.get("list", []) if k)
+    return [(files[k[0]], k[1]) for k in sorted(ammo) if k in used]
+
+
+def quick_script(source, marker, ammo):
     lines = {}
     for number, text in enumerate(source.splitlines(), 1):
         if text.startswith(("Event ", "Function ")):
@@ -125,12 +148,16 @@ def quick_script(source, marker):
         "special", (ASSIGN, [count, 0x2C2], None),
         "stat", (LE, [flag, count, 0x2C8], None), (JMPF, [flag, "gear"], None),
         static("Game", "GetForm", count, to=form), (CAST, [stat, form], None),
-        call(player, "SetValue", stat, 5.0), (ADD, [count, count, 1], None), (JMP, ["stat"], None),
+        call(player, "SetValue", stat, SPECIAL), (ADD, [count, count, 1], None), (JMP, ["stat"], None),
 
         "gear", call(player, "RemoveAllItems", None, False),
         *load(skk, 0x000F9C), call(player, "AddItem", form, 1, True),
         *load(game, 0x01EED7), call(player, "EquipItem", form, False, True),
         *load(game, 0x021B3B), call(player, "EquipItem", form, False, True),
+        static("Game", "GetForm", CARRY_WEIGHT, to=form), (CAST, [stat, form], None),
+        call(player, "SetValue", stat, CARRY),
+        *[step for plugin, form_id in ammo
+          for step in (*load(plugin, form_id), call(player, "AddItem", form, ROUNDS, True))],
         log("character ready"),
 
         *load(game, 0x38, glob), call(glob, "SetValue", 9.0),
@@ -169,6 +196,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True)
     ap.add_argument("--skk", required=True)
+    ap.add_argument("--gear", required=True, help="gear.json from scan.py, for the ammo")
     ap.add_argument("--out", required=True)
     ap.add_argument("--marker", default=f"{NAME}.esp:{MARKER:X}", metavar="PLUGIN:ID", help="where to start")
     a = ap.parse_args()
@@ -195,7 +223,7 @@ def main():
             + field(b"DNAM", struct.pack("<HBBfI", 0x111, 0, 0, 0.0, 0)) + field(b"NEXT", b"")
             + field(b"ANAM", bytes(4)))
     quests = record(b"QUST", own << 24 | QUEST, mine) + record(b"QUST", skk_at << 24 | SKK_QUEST, quiet)
-    ask = (field(b"EDID", zstring(NAME + "Sex")) + field(b"DESC", zstring("All SPECIAL stats are set to 5."))
+    ask = (field(b"EDID", zstring(NAME + "Sex")) + field(b"DESC", zstring("All SPECIAL stats are set to 10."))
            + field(b"FULL", zstring("Quick start")) + field(b"INAM", bytes(4)) + field(b"DNAM", struct.pack("<I", 1))
            + field(b"ITXT", zstring("Male")) + field(b"ITXT", zstring("Female")))
     messages = record(b"MESG", own << 24 | MESSAGE, ask)
@@ -217,10 +245,12 @@ def main():
         f.write(blob)
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), NAME + ".psc")
     with open(here, encoding="utf-8") as f:
-        raw = quick_script(f.read(), start)
+        ammo = ammo_list(a.gear)
+        assert ammo, "no ammo in gear.json"
+        raw = quick_script(f.read(), start, ammo)
     with open(os.path.join(a.out, "Scripts", NAME + ".pex"), "wb") as f:
         f.write(raw)
-    print(NAME + ".esp", len(blob), "bytes; masters:", ", ".join(masters))
+    print(NAME + ".esp", len(blob), "bytes; masters:", ", ".join(masters), ";", len(ammo), "ammo types")
 
 
 if __name__ == "__main__":
