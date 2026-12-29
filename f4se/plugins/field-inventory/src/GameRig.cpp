@@ -17,7 +17,7 @@ namespace GameRig
 		constexpr const char*  SCREEN_SHAPE{ "ModMenuRenderMesh:0" };
 		constexpr float        SCREEN_AWAY{ 375.0f };
 		constexpr float        AWAY{ 200.0f };
-		constexpr RE::NiColorA BACKGROUND{ 0.0026f, 0.0070f, 0.0039f, 1.0f };
+		constexpr RE::NiColorA BACKGROUND{ 0.0012f, 0.0053f, 0.0020f, 1.0f };
 		// The part of the character that fills the place on the page, in the units of its models: from the hips to the
 		// top of the helmet. panel.css places the names by the same numbers.
 		constexpr float LOW{ -46.0f };
@@ -53,7 +53,10 @@ namespace GameRig
 		bool Prepare()
 		{
 			if (!Renderer()) {
-				const auto screen = Load(SCREEN);
+				// Its own copy of the screen: the item pictures use the same file, and went blank after this renderer had
+				// shown. That the two shared one screen's shader is a guess.
+				const auto apart = Models::Apart(SCREEN);
+				const auto screen = Load(apart.empty() ? SCREEN : apart.c_str());
 				auto*      renderer = screen ? RE::Interface3D::Renderer::Create(RENDERER, RE::UI_DEPTH_PRIORITY::kStandard3DModel, 0.0f, false) : nullptr;
 				if (!renderer) {
 					REX::WARN("game rig: no renderer");
@@ -123,6 +126,10 @@ namespace GameRig
 			if (auto* const renderer = Renderer()) {
 				renderer->Disable();
 				renderer->Offscreen_Clear3D();
+				// Given back too, in case the item pictures go blank only because it exists. It is made again when needed.
+				if (REX::W32::GetPrivateProfileIntA("Trial", "iRigRelease", 1, INI_FILE) == 1) {
+					renderer->Release();
+				}
 			}
 		}
 
