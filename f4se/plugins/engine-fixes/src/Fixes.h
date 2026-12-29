@@ -32,6 +32,8 @@ namespace Fixes
 	bool GreetingDistance();
 	bool PipboyMusicStations();
 	bool StationsOnAir();
+	bool RimLight();
+	bool WorkshopHighlight();
 	bool ZoomSensitivityScopes();
 
 	// After a saved game has loaded.

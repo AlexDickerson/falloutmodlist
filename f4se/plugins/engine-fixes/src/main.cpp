@@ -42,6 +42,8 @@ namespace
 		Fix{ "bPipboyMusic", "all four music stations found", Fixes::PipboyMusicStations },
 		Fix{ "bStationsOnAir", "radio stations broadcast without the main quest", Fixes::StationsOnAir },
 		Fix{ "bZoomSensitivity", "scope lenses slow the turning, and the slider works without a restart", Fixes::ZoomSensitivityScopes },
+		Fix{ "bRimLight", "a faint rim light on people and things", Fixes::RimLight },
+		Fix{ "bWorkshopHighlight", "no flash on the workshop highlight", Fixes::WorkshopHighlight },
 	};
 
 	void Apply(std::span<const Fix> a_fixes)
