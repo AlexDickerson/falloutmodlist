@@ -82,6 +82,44 @@ def gunner_decals(own):
     return {shown: "Mod_Armor_TGC_Emblem_" + names[shown] for shown in [first, *(n for n in names if n != first)]}
 
 
+def ranger_pieces(elite):
+    """What the Ranger mod wears over its coats, each its own armor there. Elite pieces go with the riot coat."""
+    def plate(where, raider, metal, best):
+        names = {f"No {where} Plate": None, f"Raider {where} Plate": raider, f"Metal {where} Plate": metal}
+        return names | ({f"Elite {where} Plate": best} if elite else {})
+
+    pieces = {"Torso Plate": plate("Torso", "Armor_NVRanger_RaiderTorso", "Armor_NVRanger_MetalTorso", "Armor_Elite_Torso"),
+              "Harness": {"No Harness": None, "Leather Harness": "Armor_NVRanger_LeatherHarness"},
+              "Left Arm Plate": plate("Left Arm", "Armor_NVRanger_RaiderArm_L", "Armor_NVRanger_MetalArm_L", "Armor_Elite_ArmLeft"),
+              "Right Arm Plate": plate("Right Arm", "Armor_NVRanger_RaiderArm_R", "Armor_NVRanger_MetalArm_R", "Armor_Elite_ArmRight")}
+    if elite:
+        pieces |= {f"{side} Leg Plate": {f"No {side} Leg Plate": None, f"Elite {side} Leg Plate": f"Armor_Elite_Leg{side}"}
+                   for side in ("Left", "Right")}
+    for side, end in (("Left", "L"), ("Right", "R")):
+        pieces[f"{side} Bandolier"] = {f"No {side} Bandolier": None, f"{side} Bandolier": f"Armor_NVRanger_Bandolier{end}",
+                                       f"{side} 10mm Bandolier": f"Armor_NVRanger_Bandolier{end}10mm"}
+        pieces[f"{side} Pouches"] = {f"No {side} Pouches": None, f"{side} Pouches": f"Armor_NVRanger_Bandolier{end}Bags"}
+    return pieces
+
+
+def ranger_coats():
+    """The mod's decals change a material that neither coat has, and its leathers one that the riot coat doesn't have."""
+    return {"Color": {"Standard Leather": None, **named("rangercoat_", {"Desert Camo": "DesCamo", "Tycho Leather": "TychoLeather",
+                                                                       "Black Leather": "BlackLeather"})}}
+
+
+def ranger_head():
+    """The mask is its own armor in the mod, and the lamp behind its lenses an attachment of the mask.
+
+    Only the red one shows. The others are for what they do to the wearer's sight, which parts don't carry."""
+    return dict(
+        second=True, head="Shell", limbs={}, sizes={}, paints={}, extras={},
+        pieces={"Mask": {"No Mask": None, "Ranger Mask": "Armor_RangerMask", "Basic Riot Mask": "Armor_RangerMaskBasRiot",
+                         "Advanced Riot Mask": "Armor_RangerMaskAdvRiot", "Elite Riot Mask": "Armor_RangerMaskEliteRiot",
+                         "Tanner's Rebreather": "Armor_RangerMaskT"}},
+        meshes={"Visor": {"Clear Lenses": None, "Red Lenses": "rangermask_PredaVisor"}})
+
+
 SUITS = {
     "Leather Armor": dict(
         base=["Armor_Raider_Underarmor"],
@@ -273,6 +311,16 @@ SUITS = {
         styles={"Configuration": ("Armor_KevlarH_TGC", gunner("mod_armor_KevlarH_*_TGC", {
                     "Basic Helmet": "Size1", "Helmet and Goggles": "Size2", "Full Helmet": "Size3"}))},
         coats={"Decal": gunner_decals("Skull")}),
+    # The Ranger set. Its coat attachments for boots, gloves and plates only change numbers.
+    "Veteran Ranger Armor": dict(
+        second=True, base=["Armor_NVRangerCoat"], limbs={}, sizes={}, paints={}, extras={},
+        pieces=ranger_pieces(False), coats=ranger_coats()),
+    "Riot Gear Ranger Armor": dict(
+        second=True, base=["Armor_NVRangerCoatRiot"], limbs={}, sizes={}, paints={}, extras={},
+        pieces=ranger_pieces(True)),
+    "Veteran Ranger Helmet": dict(base=["Armor_NVrangerhelm"], coats={"Color": {"Standard": None, "Desert Camo": "rangerhelm_DesCamo"}},
+                                  **ranger_head()),
+    "Riot Gear Ranger Helmet": dict(base=["Armor_NVrangerhelmRiot"], **ranger_head()),
     # The Gunner Operator heads are whole meshes that the mod picks between.
     "Gunner Operator Helmet": dict(
         head="Helmet", base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
