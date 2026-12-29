@@ -30,6 +30,11 @@ namespace Rules
 		return a_setting && a_layouts != 0;
 	}
 
+	inline bool CarriedGun(std::uint32_t a_count, bool a_gun, bool a_thrown)
+	{
+		return a_count > 0 && a_gun && !a_thrown;
+	}
+
 	// Which gun a magazine pouch is for: 0 is nobody, the others are the gun slot plus one.
 	using Use = std::uint8_t;
 

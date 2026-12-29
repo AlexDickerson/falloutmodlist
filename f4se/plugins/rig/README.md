@@ -9,7 +9,7 @@ A worn chest rig decides what the player can reach in a fight: how many spare ma
 - **After a fight**, once 5 seconds pass without combat, everything is refilled from the backpack. Nothing moves in the inventory.
 - **Rig pouches** can be added to a rig's free places, as a pouch of any kind, and taken off again.
 - In a fight the rig can't be changed, put on or taken off. In power armor the rig worn before still counts.
-- Each character gets the simplest rig once they have a gun. No other source yet: `help "chest rig" 4` in the console lists the others.
+- Each character gets the simplest rig once they carry a gun, even with weapon slots off or Field Inventory absent. Melee weapons, grenades and mines do not count. No other source yet: `help "chest rig" 4` in the console lists the others.
 
 | Rig | Magazine pouches | Stimpaks | Grenades | Consumable pouches | Pouches that can be added |
 | --- | --- | --- | --- | --- | --- |

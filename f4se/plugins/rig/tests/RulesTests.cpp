@@ -19,6 +19,15 @@ namespace
 	constexpr ID STIMPAK{ 0x23736 }, PSYCHO{ 7 }, RIFLE{ 1 }, OTHER{ 2 }, PISTOL{ 3 };
 	constexpr Layout HARNESS{ 4, 2, 1, 1, 2 };
 
+	void FirstGun()
+	{
+		Check(!CarriedGun(0, false, false), "no inventory and no slots cannot grant a rig");
+		Check(!CarriedGun(1, false, false), "a melee primary is not a gun");
+		Check(!CarriedGun(1, false, true), "grenades and mines do not qualify");
+		Check(!CarriedGun(0, true, false), "an empty gun stack does not qualify");
+		Check(CarriedGun(1, true, false), "a carried gun qualifies even without a slot");
+	}
+
 	void Migrations()
 	{
 		const Layout small{ 2, 2, 0, 1, 2 }, big{ 6, 2, 3, 2, 2 };
@@ -215,6 +224,7 @@ int main()
 {
 	Check(!LimitEnabled(true, 0), "no layouts disable combat limits");
 	Check(LimitEnabled(true, 1) && !LimitEnabled(false, 1), "resolved layouts respect each limit setting");
+	FirstGun();
 	Migrations();
 	Records();
 	Setups();

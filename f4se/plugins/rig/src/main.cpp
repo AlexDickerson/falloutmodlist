@@ -116,12 +116,17 @@ namespace
 		const Rig*                       worn{ nullptr };
 		std::array<ID, Rules::GUN_SLOTS> guns{};
 		bool                             slotsKnown{ false };
+		bool                             hasGun{ false };
 	};
 
 	Look LookAt(RE::PlayerCharacter& a_player)
 	{
 		Look out;
 		ForEachStack(a_player, [&](std::uint32_t, std::uint32_t, const RE::BGSInventoryItem& a_item, const RE::BGSInventoryItem::Stack& a_stack) {
+			if (!out.hasGun) {
+				const auto weapon = a_item.object->As<RE::TESObjectWEAP>();
+				out.hasGun = weapon && Rules::CarriedGun(a_stack.count, weapon->IsGunWeapon(), weapon->IsThrownWeapon());
+			}
 			if (!out.worn && a_stack.IsEquipped() && a_item.object->Is(RE::ENUM_FORM_ID::kARMO)) {
 				out.worn = FindRig(a_item.object->GetFormID());
 			}
@@ -765,12 +770,11 @@ namespace
 	// ---- Each frame ----
 
 	// The first rig, once the player has a gun to carry magazines for.
-	void GiveFirst(RE::PlayerCharacter& a_player)
+	void GiveFirst(RE::PlayerCharacter& a_player, bool a_hasGun)
 	{
 		{
 			const std::scoped_lock lock{ mutex };
-			const bool             armed = !slotsKnown || std::ranges::any_of(guns, [](ID a_gun) { return a_gun != 0; });
-			if (given || !giveRig || rigs.empty() || !armed || fight.On()) {
+			if (given || !giveRig || rigs.empty() || !a_hasGun || fight.On()) {
 				return;
 			}
 			given = true;
@@ -819,9 +823,10 @@ namespace
 			waited += a_delta;
 			if (waited >= 0.25f) {
 				waited = 0.0f;
-				Apply(*a_player, LookAt(*a_player));
+				const auto look = LookAt(*a_player);
+				Apply(*a_player, look);
 				ReturnPouches(*a_player);
-				GiveFirst(*a_player);
+				GiveFirst(*a_player, look.hasGun);
 			}
 			Fight(*a_player, a_delta);
 		}
