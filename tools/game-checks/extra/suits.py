@@ -16,6 +16,8 @@ from session import OPEN, CantTell
 
 PLUGIN = "IronManSuits.esp"
 SECOND = "IronManSuits2.esp"     # the suits that the first had no room for
+THIRD = "IronManSuits3.esp"
+PLUGINS = {"main": PLUGIN, "second": SECOND, "third": THIRD}
 IDS = json.loads((Path(__file__).parents[2] / "suits" / "ids.json").read_text(encoding="utf-8"))
 LEATHER, RECON, METAL, COMBAT, IEX, HELMET, RIOT, RIOT_HELMET = (f"{IDS['main ARMO'][n]:06X}" for n in (
     "LeatherArmor", "BoSReconArmor", "MetalArmor", "CombatArmor", "IEXExpeditionSuit", "BoSReconHelmet", "RiotArmor", "RiotHelmet"))
@@ -47,10 +49,10 @@ def no_parts(game, kit):
 
 def suit(game, armor, parts=()):
     """The player gets a new one of this suit with these attachments, not worn yet."""
-    form = game.form(SECOND if int(armor, 16) in IDS.get("second ARMO", {}).values() else PLUGIN, armor)
+    form = game.form(next(p for o, p in PLUGINS.items() if int(armor, 16) in IDS.get(f"{o} ARMO", {}).values()), armor)
     game.run(f"player.removeitem {form} 99", "!wait 0.5", f"player.additem {form} 1", "!wait 0.7")
     for part in () if faulty["parts"] else parts:
-        owner, plugin = ("main", PLUGIN) if part in IDS["main OMOD"] else ("second", SECOND)
+        owner, plugin = next((o, p) for o, p in PLUGINS.items() if part in IDS.get(f"{o} OMOD", {}))
         mod = game.form(plugin, f"{IDS[f'{owner} OMOD'][part]:06X}")
         game.run(f'player.cf "ObjectReference.AttachModToInventoryItem" {form} {mod}', "!wait 0.7")
     return form

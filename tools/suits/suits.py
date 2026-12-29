@@ -154,6 +154,25 @@ def enforcer_head():
     return {"Color": {"Enforcer Paint": "Enforcer_Material_Minuteman", "No Paint": "Enforcer_Material_NoPaint"}}
 
 
+def heavy_bos_decals():
+    names = {"No Decal": "No"}
+    for shown, end in {"Brotherhood": "BoS", "Enclave": "Enclave", "Institute": "Institute", "Minutemen": "Minutemen", "Railroad": "Railroad",
+                       "Star": "Star"}.items():
+        names |= {f"{shown} Decal, {color}": f"{end}_{color.lower()}" for color in ("Black", "White")}
+    names |= {"Outcast Decal": "outcast", "Vault-Tec Decal": "Vaulttec"}
+    return named("Heavybos_decal_", names)
+
+
+def heavy_bos_paints():
+    return named("Heavybos_Paintjob_", {"Standard": "1_default", "Enclave": "2_grey", "Outcast": "3_outcast", "Red": "4_red",
+                                        "Yellow": "5_yellow"})
+
+
+def bos_uniform_color():
+    return {"Color": {"Brotherhood Grey": None, "Scout Camo": [
+        "New_Bos_Vest_Camo", "New_Bos_uniform_Camo", "New_Bos_arm_Camo", "New_Bos_leg_Camo", "New_Bos_bags_Camo", "New_Bos_gloves_Camo"]}}
+
+
 SUITS = {
     "Leather Armor": dict(
         base=["Armor_Raider_Underarmor"],
@@ -447,6 +466,31 @@ SUITS = {
                               paints={}, extras={}, coats=enforcer_head()),
     "Secret Service Helmet": dict(second=True, head="Shell", repaints=True, base=["XXX_Armor_SS_Helmet"], limbs={}, sizes={},
                                   paints={}, extras={}, coats={"Color": secret_service_paints()}),
+    "Heavy BoS Armor": dict(
+        second=True, repaints=True, base=["ClothesFatiguesPreWar"],
+        limbs={"Torso": "Armor_HeavyBos_torso", "Left Arm": "Armor_HeavyBos_LArm", "Right Arm": "Armor_HeavyBOS_Rarm",
+               "Left Leg": "Armor_HeavyBoS_LLeg", "Right Leg": "Armor_HeavyBoS_Rleg"},
+        sizes={"Full": None}, paints=heavy_bos_paints(), coats={"Decal": heavy_bos_decals()}, extras={}),
+    "Heavy BoS Helmet": dict(
+        second=True, head="Helmet", repaints=True, base=["Armor_HeavyBoS_Helmettest"], limbs={}, sizes={}, paints={}, extras={},
+        meshes={"Helmet": {"B-35C Helmet": "Helmet_HeavyBOS_mod"}},
+        coats={"Color": heavy_bos_paints()}),      # its decals don't show, and its other visors take the glass away
+    "BOS Armor": dict(
+        second=True, base=["Armor_New_Bos_gloves"], limbs={}, sizes={}, paints={}, extras={},
+        pieces={"Uniform": {"Long Sleeves": "Armor_New_Bos_Longsleeve", "T-Shirt": "Armor_New_Bos_Tshirt",
+                            "Layered T-Shirt": "Armor_New_Bos_LongsleeveT"},
+                "Vest": {"No Vest": None, "Vest": ("Armor_New_Bos_Vest", "New_Bos_Vest_no_pockets"),
+                         "Pocketed Vest": ("Armor_New_Bos_Vest", "New_Bos_Vest_Kit")},
+                "Left Arm Plate": {"No Left Arm Plate": None, "Left Arm Plate": "Armor_New_Bos_ArmLeft"},
+                "Right Arm Plate": {"No Right Arm Plate": None, "Right Arm Plate": "Armor_New_Bos_ArmRight"},
+                **{f"{side} Leg Plate": {f"No {side} Leg Plate": None, f"Light {side} Leg Plate": f"Armor_New_Bos_Leg{side}Lite",
+                                         f"Heavy {side} Leg Plate": (heavy, "New_Bos_legs_no_pockets"),
+                                         f"Pocketed {side} Leg Plate": (heavy, "New_Bos_leg_Kit")}
+                   for side, heavy in (("Left", "Armor_New_Bos_LegLeftHeavy"), ("Right", "Armor_New_Bos_RightLeftHeavy"))},
+                "Backpack": {"No Backpack": None, "Backpack": "Armor_New_Bos_Scrib_bag", "Hard Pack": "Armor_New_Bos_Troopbag"}},
+        coats=bos_uniform_color()),
+    "BOS Armor Helmet": dict(second=True, head="Shell", base=["Armor_Bos_new_Helmet"], limbs={}, sizes={}, paints={}, extras={},
+                             coats={"Color": {"Brotherhood Grey": None, "Scout Camo": "New_Bos_Helmet_Camo"}}),
     # The Ranger set. Its coat attachments for boots, gloves and plates only change numbers.
     "Veteran Ranger Armor": dict(
         second=True, base=["Armor_NVRangerCoat"], limbs={}, sizes={}, paints={}, extras={},
