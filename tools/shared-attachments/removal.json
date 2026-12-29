@@ -1,0 +1,1942 @@
+{
+ "whole_mods": [
+  "45autopistol.esp",
+  "9mmpistol.esp",
+  "[cod]bo6_fresno.esp",
+  "aks of the wasteland.esp",
+  "bo24coslo.esp",
+  "combatrifleattachment+weaponryexpansion.esp",
+  "cw-nvlmg.esp",
+  "cw127mmsmg.esp",
+  "cwhuntingshotgun.esp",
+  "cwmakeshiftscoutrifle.esp",
+  "cwmp5.esp",
+  "d50ae.esp",
+  "dakbar.esp",
+  "dakhomemadevityaz.esp",
+  "daklolife.esp",
+  "dakpoliceshotgun.esp",
+  "dakrevolverrifle.esp",
+  "diadks.esp",
+  "dp_caravanshotgun.esp",
+  "folon - webley1913.esp",
+  "folon_bren.esp",
+  "g36complex.esp",
+  "huntingshotgun.esp",
+  "infiltratorsmg.esp",
+  "krebs.esp",
+  "mac10.esp",
+  "minigun.esp",
+  "mw1mike4.esp",
+  "mwmpapa5.esp",
+  "mwr_m4a1.esp",
+  "n99cpistol.esp",
+  "policeweaponpack.esp",
+  "revolvers of the wasteland.esp",
+  "ru556.esp",
+  "schotel22.esp",
+  "sigsauer127.esp",
+  "skb_riflesrebirth.esp",
+  "t6m_pumpshotgunv2.esp",
+  "t6m_ss-mg.esp",
+  "wzxm4.esp"
+ ],
+ "partial_mods_guns_out_only": [
+  "22pack.esp",
+  "9x39project.esp",
+  "combinedarmsexpack.esp",
+  "combinedarmsnv.esp",
+  "dlccoast.esm",
+  "dlcnukaworld.esm",
+  "escape from boston - kac sr-25.esp",
+  "f4nvservicerifleredux.esp",
+  "fallout4.esm",
+  "mk18.esp",
+  "mw1akilo47.esp",
+  "sidearms of the wasteland.esp",
+  "t6m_expressrifle.esp",
+  "t6m_lasercannon.esp",
+  "tactical acr.esp",
+  "tumba_gunner_collection.esp",
+  "wattzlasergun.esp",
+  "zenit.esp"
+ ],
+ "removed_guns": [
+  {
+   "plugin": "mwr_m4a1.esp",
+   "form": "000F99",
+   "gun": "Colt M4A1",
+   "mod": "NV4 - Honey Badger REDUX"
+  },
+  {
+   "plugin": "mw1mike4.esp",
+   "form": "000001",
+   "gun": "Smith & Wesson M4A1",
+   "mod": "MWM4 Ultimate Redux 1.6 (SoH)"
+  },
+  {
+   "plugin": "wzxm4.esp",
+   "form": "0002D9",
+   "gun": "Browning Mk 18",
+   "mod": "Expansive Cold War M4 Pack"
+  },
+  {
+   "plugin": "mk18.esp",
+   "form": "000F9D",
+   "gun": "Ruger Mk 18",
+   "mod": "MK18 CQBR"
+  },
+  {
+   "plugin": "ru556.esp",
+   "form": "000F99",
+   "gun": "Ruger SR-556",
+   "mod": "RU556 - Assault rifle"
+  },
+  {
+   "plugin": "wzxm4.esp",
+   "form": "000287",
+   "gun": "Colt CAR-15",
+   "mod": "Expansive Cold War M4 Pack"
+  },
+  {
+   "plugin": "wzxm4.esp",
+   "form": "000001",
+   "gun": "Colt Commando",
+   "mod": "Expansive Cold War M4 Pack"
+  },
+  {
+   "plugin": "wzxm4.esp",
+   "form": "000286",
+   "gun": "Calico M16K",
+   "mod": "Expansive Cold War M4 Pack"
+  },
+  {
+   "plugin": "bo24coslo.esp",
+   "form": "000F99",
+   "gun": "Colt 723",
+   "mod": "Black Ops 6 - Colt 723"
+  },
+  {
+   "plugin": "f4nvservicerifleredux.esp",
+   "form": "00081E",
+   "gun": "Colt Model 715-P",
+   "mod": "Service Rifle"
+  },
+  {
+   "plugin": "wzxm4.esp",
+   "form": "00023D",
+   "gun": "Colt M16A1",
+   "mod": "Expansive Cold War M4 Pack"
+  },
+  {
+   "plugin": "wzxm4.esp",
+   "form": "0001FE",
+   "gun": "Winchester M16A2",
+   "mod": "Expansive Cold War M4 Pack"
+  },
+  {
+   "plugin": "f4nvservicerifleredux.esp",
+   "form": "000800",
+   "gun": "Colt Model 715",
+   "mod": "Service Rifle"
+  },
+  {
+   "plugin": "combinedarmsexpack.esp",
+   "form": "001F1B",
+   "gun": "Colt Mk 12",
+   "mod": "Combined Arms - Expansion Pack"
+  },
+  {
+   "plugin": "escape from boston - kac sr-25.esp",
+   "form": "0000D0",
+   "gun": "Browning SR-25",
+   "mod": "Escape from Boston - KAC SR-25 and HK G28"
+  },
+  {
+   "plugin": "aks of the wasteland.esp",
+   "form": "000001",
+   "gun": "Norinco Type 56",
+   "mod": "AKs of the Wasteland (Chinese Assault Rifle - Galil - AKs Pack)"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "047465",
+   "gun": "Norinco Type 56-1",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "mw1akilo47.esp",
+   "form": "000234",
+   "gun": "Norinco Type 56-1",
+   "mod": "Expansive Kalashnikov 3.2 - Staccato P M2011"
+  },
+  {
+   "plugin": "zenit.esp",
+   "form": "00016F",
+   "gun": "Norinco Type 56-1",
+   "mod": "ZENIT RE-REDUX - AK-74M - AKM - AK-12"
+  },
+  {
+   "plugin": "zenit.esp",
+   "form": "00032B",
+   "gun": "Norinco Type 84",
+   "mod": "ZENIT RE-REDUX - AK-74M - AKM - AK-12"
+  },
+  {
+   "plugin": "krebs.esp",
+   "form": "000FA4",
+   "gun": "AK-Krebs",
+   "mod": "KREBS AK"
+  },
+  {
+   "plugin": "dlcnukaworld.esm",
+   "form": "033B60",
+   "gun": "Handmade Rifle",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "9x39project.esp",
+   "form": "00084E",
+   "gun": "AS Val",
+   "mod": "9x39 Project"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "00704A",
+   "gun": "AS Val",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "g36complex.esp",
+   "form": "000F9E",
+   "gun": "HK G36",
+   "mod": "Heckler und Koch - G36 Complex"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "00818C",
+   "gun": "HK G36",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "[cod]bo6_fresno.esp",
+   "form": "000F99",
+   "gun": "GIAT FAMAS",
+   "mod": "Black Ops 6 - FFAR"
+  },
+  {
+   "plugin": "tactical acr.esp",
+   "form": "00002C",
+   "gun": "Remington ACR",
+   "mod": "Remington ACR"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "000FBF",
+   "gun": "Steyr AUG",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "0474D7",
+   "gun": "SIG SG 550",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "schotel22.esp",
+   "form": "0009CC",
+   "gun": "FN SCAR-L",
+   "mod": "MW2022 - Ultimate Scar Family"
+  },
+  {
+   "plugin": "schotel22.esp",
+   "form": "000841",
+   "gun": "FN TAQ",
+   "mod": "MW2022 - Ultimate Scar Family"
+  },
+  {
+   "plugin": "schotel22.esp",
+   "form": "00083F",
+   "gun": "FN TAQ-SC",
+   "mod": "MW2022 - Ultimate Scar Family"
+  },
+  {
+   "plugin": "schotel22.esp",
+   "form": "0009CD",
+   "gun": "FN SCAR",
+   "mod": "MW2022 - Ultimate Scar Family"
+  },
+  {
+   "plugin": "schotel22.esp",
+   "form": "0009E8",
+   "gun": "FN SCAR-H",
+   "mod": "MW2022 - Ultimate Scar Family"
+  },
+  {
+   "plugin": "schotel22.esp",
+   "form": "0009CE",
+   "gun": "FN TAQ-M",
+   "mod": "MW2022 - Ultimate Scar Family"
+  },
+  {
+   "plugin": "cw-nvlmg.esp",
+   "form": "000073",
+   "gun": "FN M244",
+   "mod": "The Light Machine Gun - Fallout New Vegas LMG"
+  },
+  {
+   "plugin": "cwmp5.esp",
+   "form": "000F99",
+   "gun": "HK MP5",
+   "mod": "Cold War - MP5"
+  },
+  {
+   "plugin": "mwmpapa5.esp",
+   "form": "000001",
+   "gun": "HK MP5",
+   "mod": "MW - MP5 Submod"
+  },
+  {
+   "plugin": "mac10.esp",
+   "form": "000F9B",
+   "gun": "Ingram MAC-10",
+   "mod": "Ingram MAC-10"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "0477F0",
+   "gun": "Colt M1911",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "45autopistol.esp",
+   "form": "000F99",
+   "gun": "Colt M1911",
+   "mod": ".45 Auto Pistol (Colt M1911)"
+  },
+  {
+   "plugin": "sidearms of the wasteland.esp",
+   "form": "000167",
+   "gun": "Colt M1911",
+   "mod": "Sidearms of the Wasteland (Classic 10mm - Wattz 1000 - Glock 86 - 45 pistol (1911) - 9mm pistol (Hi Power) - Beretta 92)"
+  },
+  {
+   "plugin": "9mmpistol.esp",
+   "form": "000F99",
+   "gun": "Browning Hi-Power",
+   "mod": "9mm Pistol (Browning Hi-Power) Redux"
+  },
+  {
+   "plugin": "sidearms of the wasteland.esp",
+   "form": "00016E",
+   "gun": "Browning Hi-Power",
+   "mod": "Sidearms of the Wasteland (Classic 10mm - Wattz 1000 - Glock 86 - 45 pistol (1911) - 9mm pistol (Hi Power) - Beretta 92)"
+  },
+  {
+   "plugin": "sidearms of the wasteland.esp",
+   "form": "000172",
+   "gun": "Beretta M9",
+   "mod": "Sidearms of the Wasteland (Classic 10mm - Wattz 1000 - Glock 86 - 45 pistol (1911) - 9mm pistol (Hi Power) - Beretta 92)"
+  },
+  {
+   "plugin": "d50ae.esp",
+   "form": "000800",
+   "gun": "IWI Deagle .50 AE",
+   "mod": "Deagle .50 AE"
+  },
+  {
+   "plugin": "sigsauer127.esp",
+   "form": "000F99",
+   "gun": "SIG Sauer 12.7mm",
+   "mod": "12.7mm Pistol (Sig Sauer P127)"
+  },
+  {
+   "plugin": "diadks.esp",
+   "form": "000043",
+   "gun": "HK DKS-501",
+   "mod": "DKS Sniper Rifle - DKS-501 Sniper Rifle Redux"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "0123A3",
+   "gun": "Barrett M82A1",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "minigun.esp",
+   "form": "000F99",
+   "gun": "Rockwell M134",
+   "mod": "MW Minigun"
+  },
+  {
+   "plugin": "wattzlasergun.esp",
+   "form": "000887",
+   "gun": "Wattz 3000",
+   "mod": "Wattz Laser Gun (Legacy)"
+  },
+  {
+   "plugin": "cwhuntingshotgun.esp",
+   "form": "000F12",
+   "gun": "Remington 870",
+   "mod": "cwhuntingshotgun.esp"
+  },
+  {
+   "plugin": "cwhuntingshotgun.esp",
+   "form": "00094F",
+   "gun": "Super Duper Shotgun",
+   "mod": "cwhuntingshotgun.esp"
+  },
+  {
+   "plugin": "cwhuntingshotgun.esp",
+   "form": "000950",
+   "gun": "The Last Word",
+   "mod": "cwhuntingshotgun.esp"
+  },
+  {
+   "plugin": "dakpoliceshotgun.esp",
+   "form": "000003",
+   "gun": "Remington 870",
+   "mod": "dakpoliceshotgun.esp"
+  },
+  {
+   "plugin": "dakpoliceshotgun.esp",
+   "form": "000036",
+   "gun": "Unfinished Business",
+   "mod": "dakpoliceshotgun.esp"
+  },
+  {
+   "plugin": "dakpoliceshotgun.esp",
+   "form": "000037",
+   "gun": "Search Warrant",
+   "mod": "dakpoliceshotgun.esp"
+  },
+  {
+   "plugin": "huntingshotgun.esp",
+   "form": "000F99",
+   "gun": "Remington 870",
+   "mod": "huntingshotgun.esp"
+  },
+  {
+   "plugin": "huntingshotgun.esp",
+   "form": "000854",
+   "gun": "Manhunter",
+   "mod": "huntingshotgun.esp"
+  },
+  {
+   "plugin": "huntingshotgun.esp",
+   "form": "000855",
+   "gun": "Dinner Bell",
+   "mod": "huntingshotgun.esp"
+  },
+  {
+   "plugin": "22pack.esp",
+   "form": "0000CD",
+   "gun": ".22 Autorevolver",
+   "mod": "The .22 Pistol Pack"
+  },
+  {
+   "plugin": "22pack.esp",
+   "form": "000800",
+   "gun": "TEC-22",
+   "mod": "The .22 Pistol Pack"
+  },
+  {
+   "plugin": "combatrifleattachment+weaponryexpansion.esp",
+   "form": "00002E",
+   "gun": "PPD-40",
+   "mod": "Combat Rifle Attachment And Weaponry Expansion - Rat Runners Arsenal"
+  },
+  {
+   "plugin": "combatrifleattachment+weaponryexpansion.esp",
+   "form": "000064",
+   "gun": "Winchester Model 100 Paratrooper",
+   "mod": "Combat Rifle Attachment And Weaponry Expansion - Rat Runners Arsenal"
+  },
+  {
+   "plugin": "combatrifleattachment+weaponryexpansion.esp",
+   "form": "00008B",
+   "gun": "Winchester Model 100 Carbine",
+   "mod": "Combat Rifle Attachment And Weaponry Expansion - Rat Runners Arsenal"
+  },
+  {
+   "plugin": "combatrifleattachment+weaponryexpansion.esp",
+   "form": "0000AA",
+   "gun": "Winchester Model 100 LMG",
+   "mod": "Combat Rifle Attachment And Weaponry Expansion - Rat Runners Arsenal"
+  },
+  {
+   "plugin": "combatrifleattachment+weaponryexpansion.esp",
+   "form": "00012F",
+   "gun": "Winchester Olympus",
+   "mod": "Combat Rifle Attachment And Weaponry Expansion - Rat Runners Arsenal"
+  },
+  {
+   "plugin": "combatrifleattachment+weaponryexpansion.esp",
+   "form": "00014F",
+   "gun": "Winchester Double Trouble",
+   "mod": "Combat Rifle Attachment And Weaponry Expansion - Rat Runners Arsenal"
+  },
+  {
+   "plugin": "combatrifleattachment+weaponryexpansion.esp",
+   "form": "000150",
+   "gun": "Winchester Prototype PCR",
+   "mod": "Combat Rifle Attachment And Weaponry Expansion - Rat Runners Arsenal"
+  },
+  {
+   "plugin": "combatrifleattachment+weaponryexpansion.esp",
+   "form": "000172",
+   "gun": "Winchester Para-Social Rifle",
+   "mod": "Combat Rifle Attachment And Weaponry Expansion - Rat Runners Arsenal"
+  },
+  {
+   "plugin": "combatrifleattachment+weaponryexpansion.esp",
+   "form": "000F9B",
+   "gun": "Winchester Model 100 Battle Rifle",
+   "mod": "Combat Rifle Attachment And Weaponry Expansion - Rat Runners Arsenal"
+  },
+  {
+   "plugin": "cw127mmsmg.esp",
+   "form": "000FA0",
+   "gun": "SIG Sauer 12.7mm SMG",
+   "mod": "12.7mm SMG - Fallout New Vegas"
+  },
+  {
+   "plugin": "cwmakeshiftscoutrifle.esp",
+   "form": "000007",
+   "gun": "Handmade Scout Rifle",
+   "mod": "Makeshift Scout Rifle - A Scrappy Gun Mod"
+  },
+  {
+   "plugin": "dakhomemadevityaz.esp",
+   "form": "000002",
+   "gun": "Handmade Assault SMG",
+   "mod": "Handmade Assault SMG (Raider Vityaz)"
+  },
+  {
+   "plugin": "daklolife.esp",
+   "form": "000006",
+   "gun": "Handmade Pistol",
+   "mod": "The Handmade Pistol (Metro Lolife)"
+  },
+  {
+   "plugin": "dakrevolverrifle.esp",
+   "form": "00000B",
+   "gun": "Pieper M1893",
+   "mod": "Vintage Revolver Rifle"
+  },
+  {
+   "plugin": "dlccoast.esm",
+   "form": "02C8B0",
+   "gun": "Winchester Model 94",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "dp_caravanshotgun.esp",
+   "form": "000F9A",
+   "gun": "Winchester Model 37",
+   "mod": "Caravan Shotgun"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "024F55",
+   "gun": "Pipe",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "04F46A",
+   "gun": "Winchester Model 70",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0DF42E",
+   "gun": "Winchester Model 100",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "14831A",
+   "gun": "Pipe Bolt-Action",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "14831B",
+   "gun": "Pipe Revolver",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "14831C",
+   "gun": "Winchester City-Killer",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "folon - webley1913.esp",
+   "form": "000F99",
+   "gun": "Webley Model 1913",
+   "mod": "Fallout London - Webley 1913"
+  },
+  {
+   "plugin": "folon_bren.esp",
+   "form": "000F99",
+   "gun": "Bren Mk1",
+   "mod": "Fallout London - Bren Gun"
+  },
+  {
+   "plugin": "infiltratorsmg.esp",
+   "form": "000F9A",
+   "gun": "CS/LS6",
+   "mod": "Infiltrator SMG"
+  },
+  {
+   "plugin": "n99cpistol.esp",
+   "form": "000F99",
+   "gun": "Colt N99",
+   "mod": "N99C - Custom 10mm Pistol"
+  },
+  {
+   "plugin": "policeweaponpack.esp",
+   "form": "00000C",
+   "gun": "Smith & Wesson Rioter Mk1",
+   "mod": "AnotherOne's Police Weapon Pack"
+  },
+  {
+   "plugin": "policeweaponpack.esp",
+   "form": "000093",
+   "gun": "Smith & Wesson Enforcer Mk2",
+   "mod": "AnotherOne's Police Weapon Pack"
+  },
+  {
+   "plugin": "revolvers of the wasteland.esp",
+   "form": "000076",
+   "gun": "Smith & Wesson Model 655",
+   "mod": "Revolvers of the Wasteland (.44 magnum - Python - Taurus 66 - Single Action Army - .32 pistol pack)"
+  },
+  {
+   "plugin": "revolvers of the wasteland.esp",
+   "form": "000117",
+   "gun": "Colt Single Action Army",
+   "mod": "Revolvers of the Wasteland (.44 magnum - Python - Taurus 66 - Single Action Army - .32 pistol pack)"
+  },
+  {
+   "plugin": "revolvers of the wasteland.esp",
+   "form": "00013A",
+   "gun": "Iver Johnson Revolver",
+   "mod": "Revolvers of the Wasteland (.44 magnum - Python - Taurus 66 - Single Action Army - .32 pistol pack)"
+  },
+  {
+   "plugin": "revolvers of the wasteland.esp",
+   "form": "000F99",
+   "gun": "Handmade Revolver",
+   "mod": "Revolvers of the Wasteland (.44 magnum - Python - Taurus 66 - Single Action Army - .32 pistol pack)"
+  },
+  {
+   "plugin": "sidearms of the wasteland.esp",
+   "form": "000096",
+   "gun": "Wattz 1500",
+   "mod": "Sidearms of the Wasteland (Classic 10mm - Wattz 1000 - Glock 86 - 45 pistol (1911) - 9mm pistol (Hi Power) - Beretta 92)"
+  },
+  {
+   "plugin": "sidearms of the wasteland.esp",
+   "form": "000F99",
+   "gun": "Colt 7520",
+   "mod": "Sidearms of the Wasteland (Classic 10mm - Wattz 1000 - Glock 86 - 45 pistol (1911) - 9mm pistol (Hi Power) - Beretta 92)"
+  },
+  {
+   "plugin": "skb_riflesrebirth.esp",
+   "form": "000068",
+   "gun": "Calico TNP-45 Submachine Gun",
+   "mod": "Rifles Rebirth"
+  },
+  {
+   "plugin": "skb_riflesrebirth.esp",
+   "form": "000088",
+   "gun": "HK IF54",
+   "mod": "Rifles Rebirth"
+  },
+  {
+   "plugin": "skb_riflesrebirth.esp",
+   "form": "000101",
+   "gun": "Rockwell IFAM-50",
+   "mod": "Rifles Rebirth"
+  },
+  {
+   "plugin": "skb_riflesrebirth.esp",
+   "form": "0001A2",
+   "gun": "HK TD-64",
+   "mod": "Rifles Rebirth"
+  },
+  {
+   "plugin": "skb_riflesrebirth.esp",
+   "form": "000245",
+   "gun": "HK LR-72",
+   "mod": "Rifles Rebirth"
+  },
+  {
+   "plugin": "skb_riflesrebirth.esp",
+   "form": "000F99",
+   "gun": "Mauser WH-77",
+   "mod": "Rifles Rebirth"
+  },
+  {
+   "plugin": "t6m_expressrifle.esp",
+   "form": "0008CE",
+   "gun": "Winchester Model 21",
+   "mod": "T6M's Express Rifle"
+  },
+  {
+   "plugin": "t6m_lasercannon.esp",
+   "form": "000001",
+   "gun": "Wattz Laser Cannon",
+   "mod": "AEC19 Laser Cannon"
+  },
+  {
+   "plugin": "t6m_pumpshotgunv2.esp",
+   "form": "000060",
+   "gun": "Winchester Model 1897",
+   "mod": "T6M's Pump-Action Shotgun"
+  },
+  {
+   "plugin": "t6m_ss-mg.esp",
+   "form": "000004",
+   "gun": "Rockwell XM214",
+   "mod": "Salvaged Sentrybot Weapon - Microgun 3.0"
+  },
+  {
+   "plugin": "t6m_ss-mg.esp",
+   "form": "000044",
+   "gun": "Power Drill",
+   "mod": "Salvaged Sentrybot Weapon - Microgun 3.0"
+  },
+  {
+   "plugin": "tumba_gunner_collection.esp",
+   "form": "000947",
+   "gun": "HK CAWS",
+   "mod": "AssetsTumbajumba"
+  },
+  {
+   "plugin": "tumba_gunner_collection.esp",
+   "form": "000A52",
+   "gun": "West-Tek Pyrolator",
+   "mod": "AssetsTumbajumba"
+  },
+  {
+   "plugin": "dakbar.esp",
+   "form": "000F9D",
+   "gun": "Browning M1918 BAR",
+   "mod": "dakbar.esp"
+  },
+  {
+   "plugin": "dakbar.esp",
+   "form": "00006B",
+   "gun": "Bootlegger",
+   "mod": "dakbar.esp"
+  },
+  {
+   "plugin": "dakbar.esp",
+   "form": "00006C",
+   "gun": "Green Meanie",
+   "mod": "dakbar.esp"
+  },
+  {
+   "plugin": "dakbar.esp",
+   "form": "00006D",
+   "gun": "Greased Lightning",
+   "mod": "dakbar.esp"
+  }
+ ],
+ "kept_guns": [
+  {
+   "plugin": "mwiim4.esp",
+   "form": "000001",
+   "gun": "Winchester M4A1",
+   "mod": "MW2022 - M4"
+  },
+  {
+   "plugin": "aac_honeybadger.esp",
+   "form": "000FD7",
+   "gun": "AAC Honey Badger",
+   "mod": "AAC Honey Badger"
+  },
+  {
+   "plugin": "escape from boston - kac sr-25.esp",
+   "form": "000081",
+   "gun": "HK G28",
+   "mod": "Escape from Boston - KAC SR-25 and HK G28"
+  },
+  {
+   "plugin": "mwiistango25.esp",
+   "form": "000F99",
+   "gun": "Rockwell SR-25",
+   "mod": "MOTM - Stoner Rifle-25 - SR25 - Knights Armaments - Glock 17 MOS-Glock 18"
+  },
+  {
+   "plugin": "escape from boston - springfield m14.esp",
+   "form": "000800",
+   "gun": "Winchester M14",
+   "mod": "Escape from Boston - Springfield Armory M14"
+  },
+  {
+   "plugin": "m1a.esp",
+   "form": "000F9A",
+   "gun": "Springfield Armory M1A",
+   "mod": "Springfield Armory M1A"
+  },
+  {
+   "plugin": "alphacccamike14.esp",
+   "form": "000800",
+   "gun": "Winchester EBR-14",
+   "mod": "MW II EBR-14 (M14)"
+  },
+  {
+   "plugin": "mw1akilo47.esp",
+   "form": "000001",
+   "gun": "Izhmash AK-47",
+   "mod": "Expansive Kalashnikov 3.2 - Staccato P M2011"
+  },
+  {
+   "plugin": "mw1akilo47.esp",
+   "form": "000233",
+   "gun": "Norinco Type 56",
+   "mod": "Expansive Kalashnikov 3.2 - Staccato P M2011"
+  },
+  {
+   "plugin": "mw1akilo47.esp",
+   "form": "000236",
+   "gun": "Izhmash AK-103",
+   "mod": "Expansive Kalashnikov 3.2 - Staccato P M2011"
+  },
+  {
+   "plugin": "mw1akilo47.esp",
+   "form": "000235",
+   "gun": "Izhmash AK-74",
+   "mod": "Expansive Kalashnikov 3.2 - Staccato P M2011"
+  },
+  {
+   "plugin": "zenit.esp",
+   "form": "000254",
+   "gun": "Izhmash AK-12",
+   "mod": "ZENIT RE-REDUX - AK-74M - AKM - AK-12"
+  },
+  {
+   "plugin": "am17.esp",
+   "form": "000824",
+   "gun": "AM-17",
+   "mod": "AnotherOne AM-17 and AMB-17"
+  },
+  {
+   "plugin": "[cod]bo6_aeasy.esp",
+   "form": "000F99",
+   "gun": "AEK-973",
+   "mod": "Black Ops 6 - AEK-973"
+  },
+  {
+   "plugin": "mw1akilo47.esp",
+   "form": "0002A0",
+   "gun": "Molot RPK",
+   "mod": "Expansive Kalashnikov 3.2 - Staccato P M2011"
+  },
+  {
+   "plugin": "mwvalpha.esp",
+   "form": "000001",
+   "gun": "AS Val",
+   "mod": "MW - AS Val"
+  },
+  {
+   "plugin": "9x39project.esp",
+   "form": "000F9B",
+   "gun": "VSS Vintorez",
+   "mod": "9x39 Project"
+  },
+  {
+   "plugin": "escape from boston - g36.esp",
+   "form": "000F9E",
+   "gun": "HK G36",
+   "mod": "Escape from Boston - HK G36 Redux"
+  },
+  {
+   "plugin": "giat_famas.esp",
+   "form": "000FF1",
+   "gun": "GIAT FAMAS",
+   "mod": "GIAT FAMAS"
+  },
+  {
+   "plugin": "mwiiiacharlie.esp",
+   "form": "000001",
+   "gun": "Remington ACR",
+   "mod": "MWIII - ACR platform"
+  },
+  {
+   "plugin": "aug-a1.esp",
+   "form": "000FAD",
+   "gun": "Steyr AUG A1",
+   "mod": "Steyr AUG A1"
+  },
+  {
+   "plugin": "[cod]sig-family.esp",
+   "form": "000F99",
+   "gun": "SIG SG 552",
+   "mod": "SIG Sauer AG - SG550-551-552-553"
+  },
+  {
+   "plugin": "escape from boston - fn scar-l.esp",
+   "form": "000FD7",
+   "gun": "FN MK16",
+   "mod": "Escape from Boston - FN SCAR-L"
+  },
+  {
+   "plugin": "escape from boston - fn scar-l.esp",
+   "form": "000166",
+   "gun": "FN SCAR-SC",
+   "mod": "Escape from Boston - FN SCAR-L"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "0178D6",
+   "gun": "FN M249 SAW",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "hk_mp5.esp",
+   "form": "000F99",
+   "gun": "HK MP5",
+   "mod": "Heckler und Koch - MP5 Complex"
+  },
+  {
+   "plugin": "hk_mp5.esp",
+   "form": "000883",
+   "gun": "HK MP5K",
+   "mod": "Heckler und Koch - MP5 Complex"
+  },
+  {
+   "plugin": "g3family.esp",
+   "form": "000F99",
+   "gun": "HK G3",
+   "mod": "HK G3 Family"
+  },
+  {
+   "plugin": "dakmac.esp",
+   "form": "000800",
+   "gun": "Ingram MAC-10",
+   "mod": ".38 Machine Pistol (Mac-11)"
+  },
+  {
+   "plugin": "mossberg500.esp",
+   "form": "000F99",
+   "gun": "Mossberg 500",
+   "mod": "Mossberg 500 Pump-Action Shotgun"
+  },
+  {
+   "plugin": "m590vv.esp",
+   "form": "000808",
+   "gun": "Mossberg 590",
+   "mod": "Mossberg 590 - Shotgun"
+  },
+  {
+   "plugin": "aalpha12.esp",
+   "form": "000800",
+   "gun": "AA-12",
+   "mod": "MW JAK - 12 REMASTERED"
+  },
+  {
+   "plugin": "dakprotoaa12.esp",
+   "form": "000804",
+   "gun": "AA-12 Prototype",
+   "mod": "The Assault Shotgun (Prototype AA12)"
+  },
+  {
+   "plugin": "eb_1911.esp",
+   "form": "000808",
+   "gun": "Colt M1911",
+   "mod": "Project 1911 - Colt and Kimber"
+  },
+  {
+   "plugin": "colt.esp",
+   "form": "000026",
+   "gun": "Kimber Custom",
+   "mod": "Colt Kimber Custom"
+  },
+  {
+   "plugin": "mwiimike2011.esp",
+   "form": "000F9B",
+   "gun": "Staccato P 2011",
+   "mod": "Expansive Kalashnikov 3.2 - Staccato P M2011"
+  },
+  {
+   "plugin": "cw9mmpistol.esp",
+   "form": "000FA5",
+   "gun": "Browning Hi-Power",
+   "mod": "The 9mm Pistol (Browning Hi-Power) Fallout New Vegas"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "00A94A",
+   "gun": "Beretta M9",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "cwraffica.esp",
+   "form": "000F99",
+   "gun": "Beretta 93R",
+   "mod": "Burst Pistol - Beretta 93r and Robocop Auto-9"
+  },
+  {
+   "plugin": "sigsauerp320.esp",
+   "form": "000F9B",
+   "gun": "SIG Sauer P320",
+   "mod": "SIG Sauer P320 - M17"
+  },
+  {
+   "plugin": "mwm19.esp",
+   "form": "000800",
+   "gun": "SIG Sauer P320",
+   "mod": "MW M19"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "000F9C",
+   "gun": "IWI Desert Eagle",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "dak127mmpistol.esp",
+   "form": "000F9D",
+   "gun": "SIG Sauer 12.7mm",
+   "mod": "12.7mm Pistol (Fallout New Vegas)"
+  },
+  {
+   "plugin": "classicsniper.esp",
+   "form": "000800",
+   "gun": "HK DKS-501",
+   "mod": "DKS-501 Sniper Rifle - Standalone"
+  },
+  {
+   "plugin": "cwm82.esp",
+   "form": "000742",
+   "gun": "Barrett M82A1",
+   "mod": "Marine Anti-Materiel Rifle - Barrett M82 50 Cal - Cobra Assault Cannon"
+  },
+  {
+   "plugin": "mwheavypack.esp",
+   "form": "00085F",
+   "gun": "Rockwell M134",
+   "mod": "MW Heavy Weapons Pack"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0D1EB0",
+   "gun": "HK Gauss Rifle",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "m72gaussrifle.esp",
+   "form": "000001",
+   "gun": "HK M72 Gauss Rifle",
+   "mod": "M72 Gauss Rifle"
+  },
+  {
+   "plugin": "wattz3000mkii.esp",
+   "form": "000F99",
+   "gun": "Wattz 3000",
+   "mod": "Wattz 3000 mkII Laser gun"
+  },
+  {
+   "plugin": "wattz3000mkii.esp",
+   "form": "00007E",
+   "gun": "Wattz 3000 mkII Prototype",
+   "mod": "Wattz 3000 mkII Laser gun"
+  },
+  {
+   "plugin": "10mmrevolver.esp",
+   "form": "000F9A",
+   "gun": "Ruger Super Redhawk",
+   "mod": "10mm Revolver (10mm Ruger Super Redhawk)"
+  },
+  {
+   "plugin": "22pack.esp",
+   "form": "00009A",
+   "gun": "Ruger MK III",
+   "mod": "The .22 Pistol Pack"
+  },
+  {
+   "plugin": "[cod]bo6erie.esp",
+   "form": "000001",
+   "gun": "Winchester Model 1895",
+   "mod": "Black Ops 6 - Winchester Model 1895"
+  },
+  {
+   "plugin": "ak5c.esp",
+   "form": "000F99",
+   "gun": "FN Ak 5C",
+   "mod": "Ak5C - A Nordic Relic"
+  },
+  {
+   "plugin": "american180nv.esp",
+   "form": "000800",
+   "gun": "American 180",
+   "mod": "American 180 - .22 Submachine Gun"
+  },
+  {
+   "plugin": "ax50.esp",
+   "form": "000F99",
+   "gun": "AI AX50",
+   "mod": "Accuracy International AX50 Anti-Materiel Rifle"
+  },
+  {
+   "plugin": "bullpupbozar.esp",
+   "form": "000847",
+   "gun": "Bozar",
+   "mod": "Bullpup Bozar"
+  },
+  {
+   "plugin": "cazadorml.esp",
+   "form": "000F9C",
+   "gun": "Cazador Missile Launcher",
+   "mod": "Cazador Missile Launcher"
+  },
+  {
+   "plugin": "combinedarmsexpack.esp",
+   "form": "0055BF",
+   "gun": "Makarov PM",
+   "mod": "Combined Arms - Expansion Pack"
+  },
+  {
+   "plugin": "combinedarmsexpack.esp",
+   "form": "007557",
+   "gun": "FN P90",
+   "mod": "Combined Arms - Expansion Pack"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "006C94",
+   "gun": "TT-33 Tokarev",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "047580",
+   "gun": "PL-15 Lebedev",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "04760D",
+   "gun": "Izhmash SV-98",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "combinedarmsnv.esp",
+   "form": "083528",
+   "gun": "Franchi SPAS-12",
+   "mod": "Combined Arms - Modern Weapon Pack"
+  },
+  {
+   "plugin": "cw45mp.esp",
+   "form": "000FA8",
+   "gun": "Enfield MP-45",
+   "mod": ".45 Machine Pistol - Enfield MP-45"
+  },
+  {
+   "plugin": "cwar180.esp",
+   "form": "000FAA",
+   "gun": "AR-180",
+   "mod": "Police Carbine - Armalite AR-180"
+  },
+  {
+   "plugin": "cwauto5.esp",
+   "form": "000AC9",
+   "gun": "Browning Auto-5",
+   "mod": "Vintage Riot Shotgun - Browning Auto 5 and Gamma Shotgun"
+  },
+  {
+   "plugin": "cwburstshotgun.esp",
+   "form": "000067",
+   "gun": "Smith & Wesson AS",
+   "mod": "The Marine Shotgun - Prototype SW Burst Shotgun"
+  },
+  {
+   "plugin": "cwcalico.esp",
+   "form": "000001",
+   "gun": "Calico M100",
+   "mod": ".22 PDW - Calico M100"
+  },
+  {
+   "plugin": "cwflamerrifle.esp",
+   "form": "000F9E",
+   "gun": "Handmade Flamer Rifle",
+   "mod": "The Flamer Rifle (Last of Us Flamethrower)"
+  },
+  {
+   "plugin": "cwmk23.esp",
+   "form": "000742",
+   "gun": "HK MK 23",
+   "mod": "Spec Ops Pistol - USP - Mark 23 - Crowbar"
+  },
+  {
+   "plugin": "cwplasmadefender.esp",
+   "form": "000ED2",
+   "gun": "Glock 86",
+   "mod": "The Plasma Defender - Fallout New Vegas Classic"
+  },
+  {
+   "plugin": "cwpolicepistol.esp",
+   "form": "000FAA",
+   "gun": "Colt Police Positive",
+   "mod": "The Police Pistol (and Colt Python) - Fallout New Vegas"
+  },
+  {
+   "plugin": "cwrangemaster.esp",
+   "form": "000741",
+   "gun": "Colt Rangemaster",
+   "mod": "Hunting Carbine - AR-16 Colt Rangemaster Inspired"
+  },
+  {
+   "plugin": "cwrcw.esp",
+   "form": "00000B",
+   "gun": "Wattz Laser RCW",
+   "mod": "Laser RCW - Fallout New Vegas"
+  },
+  {
+   "plugin": "cwshotgunrevolver.esp",
+   "form": "000FAA",
+   "gun": "Toz 12 Mini Rhino",
+   "mod": "Commonwealth Weaponry Shotgun Revolver"
+  },
+  {
+   "plugin": "cwskorp.esp",
+   "form": "000F9C",
+   "gun": "Skorpion vz. 61",
+   "mod": ".32 Machine Pistol - Cz.61 Skorpion"
+  },
+  {
+   "plugin": "cwvarmintrifle.esp",
+   "form": "000FA2",
+   "gun": "Marlin 22 40",
+   "mod": "Commonwealth Weaponry Varmint Rifle"
+  },
+  {
+   "plugin": "dak1887.esp",
+   "form": "000F9E",
+   "gun": "Winchester Model 1887",
+   "mod": "Lever Action Shotgun (Winchester 1887 Terminator Shotgun)"
+  },
+  {
+   "plugin": "dak20mm.esp",
+   "form": "000F99",
+   "gun": "PTRD-41",
+   "mod": "20mm Anti Power Armor Rifle (PTRD-41)"
+  },
+  {
+   "plugin": "dak4570pistol.esp",
+   "form": "000001",
+   "gun": "Super Comanche",
+   "mod": "Marksman Pistol (Super Comanche .45-70)"
+  },
+  {
+   "plugin": "dakbar.esp",
+   "form": "000F9D",
+   "gun": "Browning M1918 BAR",
+   "mod": "The Automatic Rifle (Colt Monitor BAR)"
+  },
+  {
+   "plugin": "dakborz.esp",
+   "form": "000004",
+   "gun": "Handmade SMG",
+   "mod": "Makeshift .32 SMG (Handmade Borz SMG)"
+  },
+  {
+   "plugin": "dakenergypistol.esp",
+   "form": "000F9C",
+   "gun": "West-Tek Discharger",
+   "mod": "Discharger Laser Pistol - A Dak Energy Weapon"
+  },
+  {
+   "plugin": "dakfal.esp",
+   "form": "000006",
+   "gun": "FN FAL",
+   "mod": "Infantry Battle Rifle (T48 and FN FAL)"
+  },
+  {
+   "plugin": "dakfr2.esp",
+   "form": "000002",
+   "gun": "GIAT FR F2",
+   "mod": "European Sniper Rifle (FR-2)"
+  },
+  {
+   "plugin": "dakgrenadeapw.esp",
+   "form": "000800",
+   "gun": "West-Tek APW",
+   "mod": "Grenade APW (25mm Grenade Launcher)"
+  },
+  {
+   "plugin": "dakhydecarbine.esp",
+   "form": "000FA2",
+   "gun": "M1944 Hyde",
+   "mod": "The Automatic Carbine - Hyde .30 Carbine"
+  },
+  {
+   "plugin": "dakjudgerevolver.esp",
+   "form": "000FA2",
+   "gun": "Taurus Judge",
+   "mod": "The Varmint Revolver (Taurus Judge)"
+  },
+  {
+   "plugin": "daklindapistol.esp",
+   "form": "000008",
+   "gun": "Wilkinson Arms Linda",
+   "mod": "The Riot Pistol - (Linda Pistol)"
+  },
+  {
+   "plugin": "dakm202.esp",
+   "form": "000F9A",
+   "gun": "M202 Flash",
+   "mod": "The Incendiary Launcher (M202 Flash)"
+  },
+  {
+   "plugin": "dakm43.esp",
+   "form": "000004",
+   "gun": "Keltec M43",
+   "mod": "Bullpup Scout Rifle (Keltec M43 Prototype)"
+  },
+  {
+   "plugin": "dakriotshotgun.esp",
+   "form": "000012",
+   "gun": "Colt Supressor",
+   "mod": "The Riot Shotgun - Fallout New Vegas"
+  },
+  {
+   "plugin": "dakrollingblock.esp",
+   "form": "000005",
+   "gun": "Rolling Block Rifle",
+   "mod": "The Rolling Block Rifle (Cowboy Sniper Rifle)"
+  },
+  {
+   "plugin": "dakrugerrifles.esp",
+   "form": "00067C",
+   "gun": "Ruger Model 44",
+   "mod": "Ruger Rifle Pack (10-22 and .44 Carbines)"
+  },
+  {
+   "plugin": "dakrugerrifles.esp",
+   "form": "000EDE",
+   "gun": "Ruger 10/22",
+   "mod": "Ruger Rifle Pack (10-22 and .44 Carbines)"
+  },
+  {
+   "plugin": "dakspitfire.esp",
+   "form": "000004",
+   "gun": "Spitfire Carbine",
+   "mod": "Militia Carbine (Spitfire Carbine)"
+  },
+  {
+   "plugin": "daksw59.esp",
+   "form": "00000D",
+   "gun": "Smith & Wesson Model 59",
+   "mod": "Police Sidearm - (Smith and Wesson 39 59 Hush Puppy)"
+  },
+  {
+   "plugin": "dakswedishk.esp",
+   "form": "000006",
+   "gun": "Carl Gustaf m/45",
+   "mod": "Navy Submachinegun (Swedish K Carl Gustaf m45)"
+  },
+  {
+   "plugin": "dakvintagerepeater.esp",
+   "form": "000F0D",
+   "gun": "Winchester Model 1866",
+   "mod": "Vintage Repeater (Winchester 1866 Henry 1860)"
+  },
+  {
+   "plugin": "dakwin1907.esp",
+   "form": "000F9F",
+   "gun": "Winchester Model 1907",
+   "mod": "Cowboy Carbine (Winchester Model 1907)"
+  },
+  {
+   "plugin": "dlccoast.esm",
+   "form": "010B81",
+   "gun": "Harpoon Gun",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "dlccoast.esm",
+   "form": "025FC4",
+   "gun": "Radium Rifle",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "dlcnukaworld.esm",
+   "form": "0415B3",
+   "gun": "Smith & Wesson Schofield",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "dlcnukaworld.esm",
+   "form": "05221E",
+   "gun": "Smith & Wesson Model 29",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "dlcrobot.esm",
+   "form": "003E07",
+   "gun": "West-Tek Tesla Rifle",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "eg7.esp",
+   "form": "000912",
+   "gun": "Wattz EG-7L",
+   "mod": "Rheinmetall EG-7 Energiegewehr"
+  },
+  {
+   "plugin": "eg7.esp",
+   "form": "000915",
+   "gun": "Wattz EG-7P",
+   "mod": "Rheinmetall EG-7 Energiegewehr"
+  },
+  {
+   "plugin": "eg7.esp",
+   "form": "000918",
+   "gun": "Wattz EG-7G",
+   "mod": "Rheinmetall EG-7 Energiegewehr"
+  },
+  {
+   "plugin": "eg7.esp",
+   "form": "00091B",
+   "gun": "Wattz EG-7X",
+   "mod": "Rheinmetall EG-7 Energiegewehr"
+  },
+  {
+   "plugin": "em2.esp",
+   "form": "000F99",
+   "gun": "EM-2",
+   "mod": "EM 2 Rifle No.9 Mk1 - From Trash to Glory"
+  },
+  {
+   "plugin": "escape from boston - msbs grot b.esp",
+   "form": "000800",
+   "gun": "MSBS Grot",
+   "mod": "Escape from Boston - MSBS Grot B"
+  },
+  {
+   "plugin": "f2000.esp",
+   "form": "000FF1",
+   "gun": "FN F2000",
+   "mod": "FN F2000"
+  },
+  {
+   "plugin": "f4cw10mmsmg.esp",
+   "form": "000F9A",
+   "gun": "HK MP9",
+   "mod": "Fallout 3 10mm SMG"
+  },
+  {
+   "plugin": "f4nvservicerifleredux.esp",
+   "form": "0009A4",
+   "gun": "Handmade Gauss Rifle",
+   "mod": "Service Rifle"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "00463F",
+   "gun": "Browning M1919",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "004822",
+   "gun": "Colt 6520",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "01DACF",
+   "gun": "Laser Musket",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "01F669",
+   "gun": "Rockwell CZ53",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "03F6F8",
+   "gun": "Rockwell BigBazooka",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "092217",
+   "gun": "Winchester Widowmaker",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "09983B",
+   "gun": "Wattz AER9",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0BD56F",
+   "gun": "West-Tek Fat Man",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0CE97D",
+   "gun": "Smith & Wesson Model 29",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0DC8E7",
+   "gun": "Walther PPK",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0DDB7C",
+   "gun": "Gamma Gun",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0E27BC",
+   "gun": "HK L30",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0E5881",
+   "gun": "West-Tek Flamer",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0E942B",
+   "gun": "Junk Jet",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0FD11B",
+   "gun": "Broadsider",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0FE268",
+   "gun": "Railway Rifle",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "0FF995",
+   "gun": "Alien Blaster",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "100AE9",
+   "gun": "Winchester P94",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "1025AC",
+   "gun": "Flare Gun",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "14D09E",
+   "gun": "Syringer",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "15B043",
+   "gun": "Colt M1928A1 Thompson",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "1633CC",
+   "gun": "Institute",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "fallout4.esm",
+   "form": "171B2B",
+   "gun": "West-Tek Cryolator",
+   "mod": "Base game"
+  },
+  {
+   "plugin": "g11.esp",
+   "form": "000F99",
+   "gun": "HK G11",
+   "mod": "HK G11 K2 - Kraut Space Magic"
+  },
+  {
+   "plugin": "glock19x.esp",
+   "form": "000F9B",
+   "gun": "Glock 19",
+   "mod": "Glock 19X - Pistol"
+  },
+  {
+   "plugin": "greasegunsmg.esp",
+   "form": "000F99",
+   "gun": "M3 Grease Gun",
+   "mod": "Grease Gun SMG"
+  },
+  {
+   "plugin": "hk_ump.esp",
+   "form": "000FCE",
+   "gun": "HK UMP",
+   "mod": "Heckler und Koch - UMP"
+  },
+  {
+   "plugin": "kedr.esp",
+   "form": "000811",
+   "gun": "PP-91 Kedr",
+   "mod": "AnotherOne PP-91 Kedr"
+  },
+  {
+   "plugin": "l96a1.esp",
+   "form": "000F9A",
+   "gun": "L96A1",
+   "mod": "Accuracy International L96A1"
+  },
+  {
+   "plugin": "leeenfieldno4mki.esp",
+   "form": "000F99",
+   "gun": "Lee-Enfield",
+   "mod": "Lee Enfield No.4 Mk.1 - Britain's Finest"
+  },
+  {
+   "plugin": "lockwood300.esp",
+   "form": "000800",
+   "gun": "Citori 725",
+   "mod": "MW II Lockwood 300"
+  },
+  {
+   "plugin": "m1 carbine.esp",
+   "form": "000801",
+   "gun": "Winchester M1 Carbine",
+   "mod": "AnotherOne M1 Carbine"
+  },
+  {
+   "plugin": "m1garand.esp",
+   "form": "000F99",
+   "gun": "Winchester M1 Garand",
+   "mod": "M1 Garand"
+  },
+  {
+   "plugin": "malyuk.esp",
+   "form": "00003B",
+   "gun": "Vulcan-M \"Malyuk\"",
+   "mod": "Malyuk - Assault Rifle"
+  },
+  {
+   "plugin": "mcmillancs5.esp",
+   "form": "000FA8",
+   "gun": "McMillan CS5",
+   "mod": "McMillan CS5 - A Standalone Sniper Rifle"
+  },
+  {
+   "plugin": "mica-t6m_emd.esp",
+   "form": "0001C3",
+   "gun": "West-Tek Electromagnetic Driver",
+   "mod": "Industrial Electromagnetic Driver (Anti-Materiel Gauss Rifle)"
+  },
+  {
+   "plugin": "mier.esp",
+   "form": "000F99",
+   "gun": "West-Tek MIER",
+   "mod": "Modular Infantry Energy Rifle"
+  },
+  {
+   "plugin": "mosin.esp",
+   "form": "000F99",
+   "gun": "Mosin Nagant",
+   "mod": "Mosin Nagant - Sniper Rifle"
+  },
+  {
+   "plugin": "mp443.esp",
+   "form": "000F9B",
+   "gun": "MP-443 Grach",
+   "mod": "MP-443 Grach"
+  },
+  {
+   "plugin": "mp7a2.esp",
+   "form": "00000B",
+   "gun": "HK MP7",
+   "mod": "HK MP7A2"
+  },
+  {
+   "plugin": "mwheavypack.esp",
+   "form": "000860",
+   "gun": "M32 MGL",
+   "mod": "MW Heavy Weapons Pack"
+  },
+  {
+   "plugin": "mwimgolf34.esp",
+   "form": "000F99",
+   "gun": "Mauser MG 34",
+   "mod": "Rheinmetall Maschinengewehr 34 (MG34) - MG 82 - Extras"
+  },
+  {
+   "plugin": "mwpp19.esp",
+   "form": "000001",
+   "gun": "PP-19 Bizon",
+   "mod": "MW - PP19 Bizon"
+  },
+  {
+   "plugin": "mwrpg7.esp",
+   "form": "000800",
+   "gun": "RPG-7",
+   "mod": "MW II RPG-7"
+  },
+  {
+   "plugin": "pps43.esp",
+   "form": "000929",
+   "gun": "PPS-43",
+   "mod": "AnotherOne PPS-43"
+  },
+  {
+   "plugin": "ppsh-41.esp",
+   "form": "000800",
+   "gun": "PPSh-41",
+   "mod": "AnotherOne PPSh-41"
+  },
+  {
+   "plugin": "pulsecarbine.esp",
+   "form": "000F99",
+   "gun": "Institute Pulse Carbine",
+   "mod": "Institute Pulse Carbine"
+  },
+  {
+   "plugin": "remington700.esp",
+   "form": "000F99",
+   "gun": "Remington 700",
+   "mod": "Remington Model 700"
+  },
+  {
+   "plugin": "rocketrifle.esp",
+   "form": "000F9A",
+   "gun": "Handmade Rocket Rifle",
+   "mod": "Handmade Rocket Rifle"
+  },
+  {
+   "plugin": "rsh-12.esp",
+   "form": "000F99",
+   "gun": "RSh-12",
+   "mod": "AnotherOne RSh-12"
+  },
+  {
+   "plugin": "sidearms of the wasteland.esp",
+   "form": "0000A5",
+   "gun": "Glock 85",
+   "mod": "Sidearms of the Wasteland (Classic 10mm - Wattz 1000 - Glock 86 - 45 pistol (1911) - 9mm pistol (Hi Power) - Beretta 92)"
+  },
+  {
+   "plugin": "skb-minigunsrebirth.esp",
+   "form": "000066",
+   "gun": "Rockwell CZ53 Personal Minigun",
+   "mod": "Miniguns Rebirth"
+  },
+  {
+   "plugin": "skb-minigunsrebirth.esp",
+   "form": "000067",
+   "gun": "Rheinmetall AG Vindicator",
+   "mod": "Miniguns Rebirth"
+  },
+  {
+   "plugin": "skb-minigunsrebirth.esp",
+   "form": "000F99",
+   "gun": "Rockwell CZ57 Avenger",
+   "mod": "Miniguns Rebirth"
+  },
+  {
+   "plugin": "skb_machinegunsrebirth.esp",
+   "form": "00003A",
+   "gun": "WestTec AGL-40",
+   "mod": "Machineguns Rebirth"
+  },
+  {
+   "plugin": "skb_machinegunsrebirth.esp",
+   "form": "00003B",
+   "gun": "Rockwell WH-Mk.19",
+   "mod": "Machineguns Rebirth"
+  },
+  {
+   "plugin": "skb_machinegunsrebirth.esp",
+   "form": "000EE2",
+   "gun": "Rockwell WH-Mk.22",
+   "mod": "Machineguns Rebirth"
+  },
+  {
+   "plugin": "skb_machinegunsrebirth.esp",
+   "form": "000F99",
+   "gun": "Rockwell Flack Gun",
+   "mod": "Machineguns Rebirth"
+  },
+  {
+   "plugin": "skstype56.esp",
+   "form": "000800",
+   "gun": "Norinco Type 56 Carbine",
+   "mod": "AnotherOne SKS Type 56"
+  },
+  {
+   "plugin": "skstype56.esp",
+   "form": "000A35",
+   "gun": "Norinco Type 56 Carbine",
+   "mod": "AnotherOne SKS Type 56"
+  },
+  {
+   "plugin": "smmg.esp",
+   "form": "000F99",
+   "gun": "Browning Shoulder Mounted M2",
+   "mod": "Dak's Shoulder Mounted Machinegun (M2)"
+  },
+  {
+   "plugin": "smmgspadey.esp",
+   "form": "000F9B",
+   "gun": "West-Tek B7KOM",
+   "mod": "Shoulder Mounted Machine Gun - Rat Runners Arsenal"
+  },
+  {
+   "plugin": "spadia_amr.esp",
+   "form": "000002",
+   "gun": "PGM Hecate II",
+   "mod": "Anti-Materiel Rifle - Rat Runners Arsenal"
+  },
+  {
+   "plugin": "sr2.esp",
+   "form": "000800",
+   "gun": "SR-2 Veresk",
+   "mod": "SR-2 Veresk"
+  },
+  {
+   "plugin": "sten.esp",
+   "form": "000800",
+   "gun": "Sten Mk II",
+   "mod": "AnotherOne Sten Mk II"
+  },
+  {
+   "plugin": "streetsweeper.esp",
+   "form": "000800",
+   "gun": "Armsel Striker",
+   "mod": "STREETSWEEPER"
+  },
+  {
+   "plugin": "strela-p.esp",
+   "form": "000800",
+   "gun": "Carl Gustaf",
+   "mod": "MW II Strela-P"
+  },
+  {
+   "plugin": "suomipp.esp",
+   "form": "000800",
+   "gun": "Suomi KP-31",
+   "mod": "AnotherOne Suomi KP-31"
+  },
+  {
+   "plugin": "svd.esp",
+   "form": "000003",
+   "gun": "Izhmash SVD",
+   "mod": "SVD - Dragunov Sniper Rifle"
+  },
+  {
+   "plugin": "svt40.esp",
+   "form": "000F99",
+   "gun": "SVT-40",
+   "mod": "SVT-40"
+  },
+  {
+   "plugin": "t6m_357mag.esp",
+   "form": "0004D9",
+   "gun": "Ruger GP100",
+   "mod": "Red-Raptor R27M19 Magnum"
+  },
+  {
+   "plugin": "t6m_expressrifle.esp",
+   "form": "000804",
+   "gun": "Springfield model 1910",
+   "mod": "T6M's Express Rifle"
+  },
+  {
+   "plugin": "t6m_lasercannon.esp",
+   "form": "000172",
+   "gun": "Institute Cannon",
+   "mod": "AEC19 Laser Cannon"
+  },
+  {
+   "plugin": "t6m_payloadrifle.esp",
+   "form": "00088C",
+   "gun": "Rockwell XM197 Anti-Materiel Rifle",
+   "mod": "XM197 Anti-Materiel 'Payload' Rifle"
+  },
+  {
+   "plugin": "t6m_whalegun.esp",
+   "form": "0003EE",
+   "gun": "Rockwell M20A1 Anti-Tank Rifle",
+   "mod": "M20A1 'Whalegun' Anti-Tank Rifle (Beyond Citadel)"
+  },
+  {
+   "plugin": "tavorx95.esp",
+   "form": "000F9C",
+   "gun": "IWI Tavor X95",
+   "mod": "Tavor X95"
+  },
+  {
+   "plugin": "that gun of the wasteland.esp",
+   "form": "000F99",
+   "gun": ".223 Pistol",
+   "mod": "That Gun of the Wasteland (.223 Pistol - 556 Pistol - PKD Blaster)"
+  },
+  {
+   "plugin": "varmintshotgun.esp",
+   "form": "000F9A",
+   "gun": "Remington 1410",
+   "mod": "The Varmint Shotgun (.410 Shotgun)"
+  },
+  {
+   "plugin": "wattzlasergun.esp",
+   "form": "000886",
+   "gun": "Wattz 2000 Laser",
+   "mod": "Wattz Laser Gun (Legacy)"
+  },
+  {
+   "plugin": "wattzlasergun.esp",
+   "form": "000F99",
+   "gun": "Wattz 2000 Laser",
+   "mod": "Wattz Laser Gun (Legacy)"
+  },
+  {
+   "plugin": "x12plasmacaster.esp",
+   "form": "000F99",
+   "gun": "Winchester X12 Plasmacaster",
+   "mod": "X12 Plasmacaster"
+  },
+  {
+   "plugin": "yk42b_reborn.esp",
+   "form": "000F99",
+   "gun": "YK42B",
+   "mod": "AnotherOne YK42B Reborn"
+  }
+ ],
+ "also_off_dependents": [
+  "[cod]bo6_fresno_tacticalreload.esp",
+  "bo24coslo_tacticalreload.esp",
+  "folon_bren_addon.esp",
+  "mwr_m4a1_tr.esp"
+ ],
+ "held_old_870s": [],
+ "held_old_bar": []
+}
