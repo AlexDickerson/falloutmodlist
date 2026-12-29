@@ -1,23 +1,28 @@
 """Builds IronManNewGuns.esp: new gun mods brought to the list's rules. So far the FN Five-seveN (Nexus 77872)
 and the AN-94 (Nexus 51615).
 
-    python -I build.py --fn <folder with FN57.esp> --fn-tr <folder with FN57_TR.esp> --an <folder with MWAN94.esp>
-                       --live <live-plugin snapshot> --data <Fallout 4 Data> --out <folder>
+    python -I build.py --mods <folder with the unpacked gun mods> --live <live-plugin snapshot>
+                       --data <Fallout 4 Data> --out <folder>
 
-The authors' files are not changed and no record is added: the plugin only overrides. MWAN94.esp has to load before
+The further guns are described in guns.py.
+
+The authors' files are not changed and no record is added: the plugin only overrides. The gun mods have to load before
 prp.esp, so that PRP keeps the cells the author touched.
 """
 import argparse
 import hashlib
 import os
+import re
 import struct
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "missing-assets"))
 import esp  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import guns as more  # noqa: E402
 
 ap = argparse.ArgumentParser()
-for name in ("fn", "fn-tr", "an", "live", "data", "out"):
+for name in ("mods", "live", "data", "out"):
     ap.add_argument("--" + name, required=True)
 args = ap.parse_args()
 
@@ -26,13 +31,14 @@ MUNITIONS = "munitions - an ammo expansion.esl"
 # ESM and ESL first, then the others, in load order
 MASTERS = ["Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm",
            "DLCworkshop03.esm", "DLCNukaWorld.esm", "Unofficial Fallout 4 Patch.esp", "PPF.esm", "TacticalReload.esm",
-           "Munitions - An Ammo Expansion.esl", "FN57.esp", "MWAN94.esp", "WeaponBalance.esp", "SelectFire.esp",
-           "prp.esp"]
+           "Munitions - An Ammo Expansion.esl", "Munitions - Advanced Calibers.esp", "FN57.esp", "MWAN94.esp",
+           *(m["plugin"] for m in more.MODS), more.GRENADES, "WeaponBalance.esp", "SelectFire.esp", "prp.esp"]
 INDEX = {m.lower(): i for i, m in enumerate(MASTERS)}
 
 AMMO_57, AMMO_545 = (MUNITIONS, 0x717), (MUNITIONS, 0x7A2)
 SIDEARM = ("weaponbalance.esp", 0x900)
 AUTOMATIC_SOUND = (F4, 0x0A191C)
+FEATURED, UNSCRAPPABLE = (F4, 0x1B3FAC), (F4, 0x1CC46A)
 SELECT_AUTO, SELECT_BURST, BURST_2 = (("selectfire.esp", i) for i in (0x802, 0x803, 0x812))
 # the keywords IronManGunBuilds puts on its spawn builds (if_tmp_*)
 TEMPLATE_KEYWORDS = tuple((F4, i) for i in (0xCF793, 0xCF797, 0xD9C98, 0x1642A6, 0x1642A7))
@@ -287,19 +293,36 @@ GUNS = {
     ),
 }
 
+found = {}
+for folder, _, names in os.walk(args.mods):
+    for name in names:
+        if name.lower().endswith(".esp"):
+            assert name.lower() not in found, f"two {name} under {args.mods}"
+            found[name.lower()] = os.path.join(folder, name)
+
+
+def mod_file(name):
+    return File(found[name.lower()])
+
+
 files = {
-    "fn": File(os.path.join(args.fn, "FN57.esp")),
-    "fn-tr": File(os.path.join(args.fn_tr, "FN57_TR.esp")),
-    "an": File(os.path.join(args.an, "MWAN94.esp")),
+    "fn": mod_file("FN57.esp"),
+    "fn-tr": mod_file("FN57_TR.esp"),
+    "an": mod_file("MWAN94.esp"),
     "fo4": File(os.path.join(args.data, "Fallout4.esm")),
     "prp": File(os.path.join(args.live, "prp.esp")),
     "fixes": File(os.path.join(args.live, "Community Fixes Merged.esp")),
 }
 if files["fo4"].p.localized:
     assert esp.load_strings(files["fo4"].p, args.data), "no Fallout4 strings"
+for m in more.MODS:
+    files[m["plugin"]] = mod_file(m["plugin"])
+    if m.get("tr"):
+        files[m["tr"]] = mod_file(m["tr"])
+files["grenades"] = mod_file(more.GRENADES)
 print("built from:", *(f"{f.p.display} {f.md5}" for f in files.values()), sep="\n  ")
 
-out = {s: [] for s in ("MISC", "WEAP", "QUST", "CONT", "COBJ", "OMOD")}
+out = {s: [] for s in ("MISC", "WEAP", "QUST", "CONT", "COBJ", "OMOD", "FLST")}
 
 for tag, g in GUNS.items():
     mod = files[tag]
@@ -417,6 +440,277 @@ for tag, g in GUNS.items():
     for name, data in combos:
         block += [("OBTF", b""), ("FULL", text(name)), ("OBTS", data)]
     out["WEAP"].append(record("WEAP", (owner, g["weapon"]), gun[:start] + block + gun[end:]))
+
+# ---------- the further guns (guns.py) ----------
+AMMO_PROPS = (17, 61)
+COLORS = re.compile(r"\s*(?:- |\(|\[|, )?\b(FDE|Tan|Green|Red|RED|Black|Gray|Bronze|Plum|Banana|Brown)\b[\)\]]?\s*$")
+BRACKET = re.compile(r"^\[([^\]]*)\]\s*")
+CATEGORY = {"Mag": "Magazine", "Sights": "Sights", "Sight": "Sights"}
+BARE = {"Standard", "Extended", "Threaded", "Default", "Long", "Short", "Medium"}
+
+
+def plain(raw):
+    """A part's name without its bracket, and the bracket."""
+    m = BRACKET.match(raw)
+    return (raw[m.end():].strip(), m.group(1)) if m else (raw.strip(), "")
+
+
+def colors(names):
+    """names: part -> name, of one slot. The color copies: of names that differ only in color, one stays."""
+    groups = {}
+    for key, name in names.items():
+        m = COLORS.search(name)
+        base = name[:m.start()].strip() if m else name.strip()
+        if base:
+            groups.setdefault(base, []).append((key, m.group(1) if m else None))
+    gone = set()
+    for members in groups.values():
+        if len(members) > 1:
+            keep = min(members, key=lambda x: (x[1] is not None, x[1] not in ("Black", "Red"), x[0]))
+            gone |= {key for key, _ in members if key != keep[0]}
+    return gone
+
+
+def zstr(data):
+    return data.rstrip(b"\0").decode("cp1252")
+
+
+def set_capacity(entries, rounds):
+    hit = [i for i, q in enumerate(entries) if prop_id(q) == 12]
+    assert len(hit) == 1, "no single capacity"
+    q = entries[hit[0]]
+    entries[hit[0]] = q[:12] + struct.pack("<I", rounds) + q[16:]
+
+
+keyword_names = {}
+for name, f in list(files.items()):
+    for key, _, s in f.all("KYWD"):
+        keyword_names[key] = zstr(dict(s).get("EDID", b"\0"))
+
+
+def slot_of(key):
+    return (key[0] != F4 and keyword_names.get(key)) or f"{key[0]}:{key[1]:06X}"
+
+
+def own_key(spec, owner):
+    """The sight (or other) slot that moves from the receiver to the gun."""
+    if isinstance(spec, tuple):
+        return spec
+    return next(k for k, e in keyword_names.items() if e == spec and k[0] == owner)
+
+
+tactical = File(os.path.join(args.live, "TacticalReload.esm"))
+reload_keywords = {key for key, _, _ in tactical.all("KYWD")}
+report = []
+listed = []  # guns added to the moddable weapons list
+for m in more.MODS:
+    mod = files[m["plugin"]]
+    owner = m["plugin"].lower()
+    parts = {key: s for key, _, s in mod.all("OMOD") if key[0] == owner}
+    weapons = {key: s for key, _, s in mod.all("WEAP")}
+    ap, raw, bracket = {}, {}, {}
+    for key, s in parts.items():
+        d = dict(s)
+        ap[key] = slot_of(mod.p.key(struct.unpack_from("<I", d["DATA"], 16)[0]))
+        raw[key], bracket[key] = plain(zstr(d.get("FULL", b"\0")))
+
+    gone = {(owner, i) for i in m.get("gone", ())}
+    for slot, kept in m.get("only", {}).items():
+        inside = [k for k in parts if ap[k] == slot]
+        assert inside and {(owner, i) for i in kept} <= set(inside), f"{owner}: slot {slot}"
+        gone |= {k for k in inside if k[1] not in kept}
+
+    def prefix(key):
+        editor = zstr(dict(parts[key])["EDID"])
+        return next(v for k, v in m.get("items", {}).items() if k in editor) if "items" in m else None
+
+    for slot in set(ap.values()):
+        for tag in {prefix(k) for k in parts if ap[k] == slot}:
+            gone |= colors({k: raw[k] for k in parts if ap[k] == slot and prefix(k) == tag and k not in gone})
+
+    names = {}
+    for key in parts:
+        if key in gone:
+            continue
+        name = m.get("names", {}).get(key[1])
+        if name is None:
+            name = m.get("rename", {}).get(raw[key], raw[key])
+            if name in BARE and bracket[key]:
+                category = bracket[key].split()[-1]
+                name = f"{name} {CATEGORY.get(category, category)}"
+        names[key] = name
+    for slot in set(ap.values()):
+        for tag in {prefix(k) for k in names if ap[k] == slot}:
+            inside = [names[k] for k in names if ap[k] == slot and prefix(k) == tag and names[k]]
+            double = {x for x in inside if inside.count(x) > 1}
+            assert not double, f"{owner} {slot}: two parts named {double}"
+
+    kept_in = {slot: [k for k in names if ap[k] == slot] for slot in set(ap.values())}
+    fixed = {keys[0] for keys in kept_in.values() if len(keys) == 1}
+    receiver_slot = f"{F4}:024004"
+    receivers = {k for k in names if ap[k] == receiver_slot}
+    fixed |= receivers
+    choosable = set(names) - fixed
+    own = {own_key(g["own_slot"], owner) for g in m["guns"]}
+    assert len(own) == 1
+    own = own.pop()
+    for g in m["guns"]:
+        assert any(ap[k] == slot_of(own) or (own[0] == F4 and ap[k] == f"{F4}:{own[1]:06X}") for k in choosable), \
+            f"{owner}: nothing to choose in the slot that keeps the bench open"
+
+    loose = {}
+    for key, s in parts.items():
+        s = list(s)
+        source = dict(s)
+        head, entries = props(source["DATA"])
+        receiver = key in receivers and key not in gone
+        if key in gone or key in fixed:
+            s = [(a, b) for a, b in s if a != "LNAM"]
+        elif "LNAM" in source:
+            item = prefix(key) or m["guns"][0]["item"]
+            loose[mod.p.key(struct.unpack("<I", source["LNAM"])[0])] = f"{item} {names[key]}"
+        if key in names and names[key]:
+            replace(s, "FULL", text(names[key]))
+        if key in receivers:
+            desc = next((g["desc"] for g in m["guns"] if "desc" in g), None)
+            if "DESC" in dict(s):
+                replace(s, "DESC", text(desc or "Standard receiver."))
+            entries = [q for q in entries if prop_id(q) not in (VALUE_PROP, WEIGHT_PROP, 79, 83, DAMAGE_PROP)]
+        if key[1] not in m.get("unique_parts", ()):
+            entries = [q for q in entries if prop_id(q) not in AMMO_PROPS]
+        if key[1] in m.get("capacity", {}):
+            set_capacity(entries, m["capacity"][key[1]])
+        if key[1] in m.get("irons", ()):
+            entries = [q for q in entries if prop_id(q) != ZOOM_FOV]
+        data = with_props(head, entries)
+        if key in receivers:
+            count = struct.unpack_from("<I", data, 20)[0]
+            slots = [data[24 + 4 * i:28 + 4 * i] for i in range(count)]
+            kept = [x for x in slots if mod.p.key(struct.unpack("<I", x)[0]) != own]
+            if key in choosable or key in fixed:
+                assert key in gone or len(kept) == count - 1, f"{owner} {key[1]:X}: the receiver should carry the slot"
+            data = data[:20] + struct.pack("<I", len(kept)) + b"".join(kept) + data[24 + 4 * count:]
+        replace(s, "DATA", data)
+        s = remap(mod, "OMOD", s)
+        extra = []
+        if receiver:
+            for g in m["guns"]:
+                if "auto" in g.get("fire", ()):
+                    extra += [keyword(AUTOMATIC_SOUND), keyword(SELECT_AUTO)]
+                    break
+        if key[1] in m.get("irons", ()):
+            extra.append(set_float(ZOOM_FOV, 1.0))
+        if extra:
+            head, entries = props(dict(s)["DATA"])
+            replace(s, "DATA", with_props(head, entries + extra))
+        out["OMOD"].append(record("OMOD", key, s))
+
+    for key, _, s in mod.all("MISC"):
+        if key in loose:
+            s = remap(mod, "MISC", s)
+            replace(s, "FULL", text(loose.pop(key)))
+            out["MISC"].append(record("MISC", key, s))
+    assert not loose, f"{owner}: {loose}"
+
+    # recipes stay only for parts there is a choice of
+    for key, _, s in mod.all("COBJ"):
+        made = mod.p.key(struct.unpack("<I", dict(s).get("CNAM", bytes(4)))[0])
+        if made not in choosable:
+            keep = [(a, b) for a, b in s if a in ("EDID", "INTV")]
+            keep.insert(1, ("CNAM", bytes(4)))
+            out["COBJ"].append(record("COBJ", key, keep))
+
+    for g in m["guns"]:
+        form = (owner, g["weapon"])
+        src = files[m["tr"]] if m.get("tr") else mod
+        _, gun = src.record("WEAP", owner, g["weapon"])
+        drop_subs = {"INRD"} | ({"VMAD"} if m.get("no_scripts") else set())
+        gun = remap(src, "WEAP", [(a, b) for a, b in gun if a not in drop_subs])
+        replace(gun, "FULL", text(g["full"]))
+        d = bytearray(dict(gun)["DNAM"])
+        d[0:4] = pack(g["ammo"])
+        if "weight" in g:
+            struct.pack_into("<f", d, 59, g["weight"])
+        struct.pack_into("<I", d, 63, g.get("value", 100))
+        struct.pack_into("<H", d, 67, 0)
+        replace(gun, "DNAM", bytes(d))
+        assert not any(a == "DAMA" for a, _ in gun)
+        slots = dict(gun)["APPR"]
+        empty = {new_id(k) for k, e in keyword_names.items() if k[0] == owner and e in m.get("only", {})
+                 and not m["only"][e]}
+        kept = [k for k in struct.unpack(f"<{len(slots) // 4}I", slots) if k not in empty]
+        assert new_id(own) not in kept
+        kept.append(new_id(own))
+        replace(gun, "APPR", struct.pack(f"<{len(kept)}I", *kept))
+        # a reload patch may name a keyword that the installed Tactical Reload does not have
+        missing = {new_id(k) for k in (src.p.key(i) for i in struct.unpack(
+            f"<{len(dict(src.record('WEAP', owner, g['weapon'])[1])['KWDA']) // 4}I",
+            dict(src.record('WEAP', owner, g['weapon'])[1])["KWDA"])) if k[0] == "tacticalreload.esm"
+            and k not in reload_keywords}
+        words = struct.unpack(f"<{len(dict(gun)['KWDA']) // 4}I", dict(gun)["KWDA"])
+        if missing & set(words):
+            words = [k for k in words if k not in missing]
+            replace(gun, "KWDA", struct.pack(f"<{len(words)}I", *words))
+            replace(gun, "KSIZ", struct.pack("<I", len(words)))
+            report.append(f"{g['item']}: left out reload keywords that are not there: {[hex(k & 0xFFFFFF) for k in missing]}")
+        # ordinary guns: no full-screen "you got something special" view when one is picked up, and they can be scrapped
+        words = list(struct.unpack(f"<{len(dict(gun)['KWDA']) // 4}I", dict(gun)["KWDA"]))
+        words = [k for k in words if k not in (new_id(FEATURED), new_id(UNSCRAPPABLE))]
+        replace(gun, "KWDA", struct.pack(f"<{len(words)}I", *words))
+        replace(gun, "KSIZ", struct.pack("<I", len(words)))
+        if g.get("sidearm"):
+            words = list(struct.unpack(f"<{len(dict(gun)['KWDA']) // 4}I", dict(gun)["KWDA"])) + [new_id(SIDEARM)]
+            replace(gun, "KWDA", struct.pack(f"<{len(words)}I", *words))
+            replace(gun, "KSIZ", struct.pack("<I", len(words)))
+
+        def build(ids, extra=()):
+            keys = [i if isinstance(i, tuple) else (owner, i) for i in ids]
+            block = struct.pack("<IIBBBBhBB", len(keys), 0, 0, 0, 0, 0, -1, 0, len(extra))
+            block += b"".join(pack(k) for k in extra) + bytes(2)
+            return block + b"".join(struct.pack("<IBBB", new_id(k), 0, 0, 1) for k in keys)
+
+        combos = [("Default", build(g["builds"][0][1]))]
+        for name, ids in g["builds"]:
+            bad = [hex(i) for i in ids if not isinstance(i, tuple) and (owner, i) not in names]
+            assert not bad, f"{g['item']} {name}: unknown or retired {bad}"
+            slots_used = [ap[(owner, i)] for i in ids if not isinstance(i, tuple)]
+            twice = {x for x in slots_used if slots_used.count(x) > 1}
+            assert not twice, f"{g['item']} {name}: two parts in {twice}"
+            combos.append((name, build(ids, TEMPLATE_KEYWORDS)))
+        start = next(i for i, (a, _) in enumerate(gun) if a == "OBTE")
+        end = next(i for i, (a, _) in enumerate(gun) if a == "STOP")
+        block = [("OBTE", struct.pack("<I", len(combos)))]
+        for name, data in combos:
+            block += [("OBTF", b""), ("FULL", text(name)), ("OBTS", data)]
+        out["WEAP"].append(record("WEAP", form, gun[:start] + block + gun[end:]))
+    report.append(f"{m['plugin']}: {len(choosable)} parts to choose, {len(fixed)} fixed, {len(gone)} retired: "
+                  + ", ".join(sorted(f"{k[1]:X} {raw[k]}" for k in gone)))
+
+    if m["plugin"] in more.NO_INJECTION:
+        for key, _, s in mod.all("QUST"):
+            s = [(a, b) for a, b in s if a != "VMAD"]
+            d = dict(s)["DNAM"]
+            replace(s, "DNAM", bytes([d[0] & ~0x11]) + d[1:])
+            out["QUST"].append(record("QUST", key, remap(mod, "QUST", s)))
+print(*report, sep="\n")
+
+# grenades and mines: no recipes
+for key, _, s in files["grenades"].all("COBJ"):
+    keep = [(a, b) for a, b in s if a in ("EDID", "INTV")]
+    keep.insert(1, ("CNAM", bytes(4)))
+    out["COBJ"].append(record("COBJ", key, keep))
+
+# Two mods each replace the moddable weapons list with their own copy, so the last would drop the other's gun.
+_, s = files["fo4"].record("FLST", *more.MODDABLE_LIST)
+base = remap(files["fo4"], "FLST", [(a, b) for a, b in s if a != "FULL"])
+have = {b for a, b in base if a == "LNAM"}
+for name in ("HK45.esp", "L118A2.esp"):
+    _, s = files[name].record("FLST", *more.MODDABLE_LIST)
+    for a, b in remap(files[name], "FLST", [(a, b) for a, b in s if a == "LNAM"]):
+        if b not in have:
+            have.add(b)
+            base.append((a, b))
+out["FLST"] = [record("FLST", more.MODDABLE_LIST, base)]
 
 # ---------- no loot injection ----------
 quests = list(files["fn"].all("QUST"))

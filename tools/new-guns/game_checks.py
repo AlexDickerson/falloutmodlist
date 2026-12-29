@@ -8,7 +8,7 @@ import pathlib
 import sys
 
 from checks import M4, RIFLE_AMMO, Wrong, check, stat
-from session import CantTell
+from session import OPEN, CantTell
 
 HERE = pathlib.Path(__file__).resolve().parents[1] / "game-checks" / "extra"
 sys.path.append(str(HERE))
@@ -154,7 +154,8 @@ def pictures_of_guns(game, kit):
     for entry in json.loads(pathlib.Path(os.environ["PICTURE_SERIES"]).read_text(encoding="utf-8")):
         name = entry["item"]
         game.ready(OPEN)
-        held = take(game, entry["gun"], AN_AMMO if entry["gun"][0] == AN[0] else FIVE_AMMO)
+        ammo = GUNS[entry["tag"]][1] if "tag" in entry else AN_AMMO if entry["gun"][0] == AN[0] else FIVE_AMMO
+        held = take(game, entry["gun"], ammo)
         form = game.form(*entry["gun"])
         for part in entry.get("parts", []):
             fit(game, form, game.form(*part))
@@ -202,4 +203,200 @@ def activate(game, kit):
         if not attempt(f"{name}, gun out", "1AB704", -752, -254):
             game.run("!press ReadyWeapon 1.5", "!wait 4")
             attempt(f"{name}, holstered", "1AB704", -752, -254)
+    return " | ".join(found)
+
+
+# ---------- the further guns ----------
+F4 = "Fallout4.esm"
+ADVANCED = "Munitions - Advanced Calibers.esp"
+A45, A9, A22 = (F4, "01F66A"), (MUNITIONS, "000FAF"), (MUNITIONS, "000FB1")
+A556, A762, A12G, A50 = (F4, "01F278"), ("DLCNukaWorld.esm", "037897"), (F4, "01F673"), (F4, "01F279")
+A4G, A939, A338, A408 = (MUNITIONS, "000005"), (MUNITIONS, "000030"), (ADVANCED, "0000AE"), (ADVANCED, "000019")
+# tag: gun, ammo, has a second fire mode
+GUNS = {
+    "p220": (("SigSauerP220.esp", "0179A8"), A45, False),
+    "p226": (("SigSauerP226.esp", "015298"), A9, False),
+    "p322": (("SigSauerP322.esp", "014A09"), A22, False),
+    "p365": (("SigSauerP365.esp", "015202"), A9, False),
+    "hk45": (("HK45.esp", "00001E"), A45, False),
+    "m2": (("M2Agency.esp", "000800"), A12G, False),
+    "groza": (("Groza.esp", "000FF1"), A939, True),
+    "ks23": (("PigAAMKS23.esp", "01277C"), A4G, False),
+    "om50": (("Winters_Katt-AMR.esp", "000001"), A50, False),
+    "l115": (("L118A2.esp", "000002"), A338, False),
+    "c14": (("L118A2.esp", "00206C"), A338, False),
+    "m200": (("[COD]BO6Hugo.esp", "006304"), A408, False),
+    "hk433": (("[COD]BO6Kent.esp", "000F99"), A556, True),
+    "ace": (("[COD]BO6Gilroy.esp", "000F99"), A762, True),
+}
+
+
+def fired_all(game, auto):
+    """Fires the magazine empty, one press at a time. Says whether the gun reloaded by itself on the way."""
+    last = gun(game)["loaded"]
+    for _ in range(last + 4):
+        if last == 0:
+            return ""
+        game.run(f"!press PrimaryAttack {3 if auto else 0.1}", f"!wait {3.5 if auto else 2.2}")
+        now = gun(game)["loaded"]
+        if now > last:
+            return ", which it did by itself"
+        last = now
+    raise Wrong(f"{last} rounds would not fire")
+
+
+def both_reloads(game, auto):
+    game.settle(20)
+    full = gun(game)["capacity"]
+    game.run("!press PrimaryAttack 0.1", "!wait 2.5")
+    game.settle(20)
+    before = gun(game)["loaded"]
+    game.run("!press ReadyWeapon", "!wait 9")
+    game.settle(30)
+    tactical = gun(game)["loaded"]
+    itself = fired_all(game, auto)
+    if not itself:
+        game.run("!wait 5")
+        if gun(game)["loaded"] == 0:
+            game.run("!press ReadyWeapon", "!wait 9")
+        game.settle(30)
+    empty = gun(game)["loaded"]
+    text = f"tactical reload {before} -> {tactical} of {full}, empty reload -> {empty}{itself}"
+    if tactical < full or (empty < full and not itself):
+        raise Wrong(text)
+    return text
+
+
+def bench_rows(game, name):
+    found = []
+    with wb.bench(game):
+        for slot in range(len(wb.page(game)["slots"])):
+            now = wb.page(game)
+            if now["slot"] != slot:
+                wb.step(game, now["slot"], slot)
+                now = wb.page(game)
+            found.append(f"[{now['slots'][slot]['name']}] " + ", ".join(m["name"] for m in now["mods"]))
+            rig.picture(game, f"{name}-bench-{slot:02d}")
+    return "; ".join(found)
+
+
+def one_gun(tag):
+    weapon, ammo, selects = GUNS[tag]
+
+    def run(game, kit):
+        notes, wrong = [], []
+        held = take(game, weapon, ammo)
+        notes.append(f"gun {json.dumps(held)}")
+        notes.append(f"item {game.run(f'!item {weapon[0]} {weapon[1]}')[0].strip()}")
+        for what, step in (
+                ("fire", lambda: f"tap {game.shots(0.1)}, held 1 s {(game.settle(20), game.shots(1.0))[1]}"),
+                ("other mode", lambda: other_mode(game) if selects else "none"),
+                ("reloads", lambda: both_reloads(game, False)),
+                ("bench", lambda: bench_rows(game, tag))):
+            try:
+                game.settle(20)
+                if what == "bench":
+                    take(game, weapon, ammo)
+                notes.append(f"{what}: {step()}")
+            except (CantTell, Wrong) as why:
+                wrong.append(f"{what}: {why}; menus {game.state()['menus']}")
+        if wrong:
+            raise Wrong(" | ".join(wrong + notes))
+        return " | ".join(notes)
+
+    check(f"newguns-{tag}", fault=stat("actionpoints", 0))(run)
+
+
+def other_mode(game):
+    game.settle(20)
+    game.run("!press 78", "!wait 1.5")
+    mode = (said(game) or ["?"])[-1]
+    game.settle(20)
+    text = f"{mode}: tap {game.shots(0.1)}, held 1 s {(game.settle(20), game.shots(1.0))[1]}"
+    game.settle(20)
+    game.run("!press 78", "!wait 1.5")
+    return f"{text}, then {(said(game) or ['?'])[-1]}"
+
+
+for tag in GUNS:
+    one_gun(tag)
+
+
+GRENADES = "BH_GrenadePack_Russian.esp"
+THROWN = {"000001": "RGD-5", "000005": "RG-42", "000007": "RGN", "000009": "RGO", "00000D": "F-1", "000010": "RPG-43",
+          "000013": "Molotov", "00001E": "RGD-33", "000020": "RGD-33 AT", "000022": "VOG-17", "000025": "VOG-25"}
+MINES = {"000019": "PFM-1", "000028": "PMN-4", "00002B": "TM-72", "00002E": "OZM-72"}
+RAIDER = F4, "0758AF"
+
+
+@check("newguns-grenades", fault=stat("actionpoints", 0))
+def grenades(game, kit):
+    """Each is thrown at the player's own feet, with health to spare. The health lost shows the blast."""
+    others = [a["id"] for a in game.actors()]
+    found, wrong = [], []
+    take(game, ("SigSauerP320.esp", "000F9B"), (MUNITIONS, "000FAF"))       # the throw key needs a drawn gun
+    game.run(*(f"{a}.disable" for a in others), "player.modav health 20000", "!wait 1")
+    try:
+        for number, name in THROWN.items():
+            item = game.form(GRENADES, number)
+            game.ready(OPEN)
+            game.run(f"player.additem {item} 2", f"player.equipitem {item}", "!wait 1.5")
+            if not game.state()["drawn"]:
+                game.run("!press ReadyWeapon", "!wait 4")
+            have = game.number(f"player.getitemcount {item}")
+            game.run("player.resethealth", "player.setangle x 80", "!wait 1")
+            health = game.number("player.getav health")
+            game.run("!press Melee 1.2", "!wait 7")
+            used = have - game.number(f"player.getitemcount {item}")
+            lost = health - game.number("player.getav health")
+            note = f"{name}: used {used:g}, player lost {lost:g}"
+            found.append(note)
+            if used != 1 or lost <= 0:
+                wrong.append(note)
+            game.run(f"player.removeitem {item} 5", "player.resethealth", "!wait 2")
+    finally:
+        game.run("player.modav health -20000", "player.resethealth", *(f"{a}.enable" for a in others), "!wait 1")
+    if wrong:
+        raise Wrong(f"not thrown or no blast seen: {wrong} | all: {found}")
+    return " | ".join(found)
+
+
+@check("newguns-mines", fault=stat("actionpoints", 0))
+def mines(game, kit):
+    """Each mine is put down, then an enemy without weapons is put where it lies. The base game's frag mine goes first."""
+    others = [a["id"] for a in game.actors()]
+    found, wrong = [], []
+    take(game, ("SigSauerP320.esp", "000F9B"), (MUNITIONS, "000FAF"))
+    game.run(*(f"{a}.disable" for a in others), "player.modav health 20000", "!wait 1")
+    try:
+        for plugin, number, name in [(F4, "0E56C2", "base game frag mine"), *((GRENADES, n, x) for n, x in MINES.items())]:
+            item = game.form(plugin, number)
+            game.ready(OPEN)
+            game.run(f"player.additem {item} 2", f"player.equipitem {item}", "!wait 1.5")
+            if not game.state()["drawn"]:
+                game.run("!press ReadyWeapon", "!wait 4")
+            have = game.number(f"player.getitemcount {item}")
+            game.run("player.resethealth", "player.setangle x 80", "!wait 1")
+            health = game.number("player.getav health")
+            game.run("!press Melee 1.2", "!wait 4")
+            used = have - game.number(f"player.getitemcount {item}")
+            before = [a["id"] for a in game.actors()]
+            game.run(f"player.placeatme {game.form(*RAIDER)} 1", "!wait 0.3")
+            new = [a["id"] for a in game.actors() if a["id"] not in before]
+            his = []
+            if new:
+                game.run(f"{new[0]}.removeallitems")
+                for _ in range(4):
+                    game.run("!wait 2")
+                    his.append(game.number(f"{new[0]}.getav health"))
+                game.run(f"{new[0]}.disable")
+            note = f"{name}: used {used:g}, enemy health {his}, player lost {health - game.number('player.getav health'):g}"
+            found.append(note)
+            if used != 1 or not his or min(his) >= 100:
+                wrong.append(note)
+            game.run(f"player.removeitem {item} 5", "player.resethealth", "!wait 2")
+    finally:
+        game.run("player.modav health -20000", "player.resethealth", *(f"{a}.enable" for a in others), "!wait 1")
+    if wrong:
+        raise Wrong(f"no blast seen: {wrong} | all: {found}")
     return " | ".join(found)
