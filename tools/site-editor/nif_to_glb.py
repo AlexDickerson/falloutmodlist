@@ -18,9 +18,8 @@ for nif, glb in jobs:
                                      import_animations=False, import_tris=False)
         # Keep what is drawn: collision shapes, markers and empties stay behind.
         for obj in list(bpy.data.objects):
-            if obj.type != "MESH" or obj.name.startswith(("bhk", "EditorMarker", "Collision")):
-                if obj.type == "MESH":
-                    bpy.data.objects.remove(obj)
+            if obj.type == "MESH" and ("EditorMarker" in obj.name or obj.name.startswith(("bhk", "Collision"))):
+                bpy.data.objects.remove(obj)
         meshes = [o for o in bpy.data.objects if o.type == "MESH"]
         if not meshes:
             print("NOTHING", nif)

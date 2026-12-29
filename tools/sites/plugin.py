@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import numpy as np  # noqa: E402
 
 import lod  # noqa: E402
+import navmesh_site  # noqa: E402
 from build import field, group, record, zstring  # noqa: E402
 from esm import CELL, COMPRESSED, STEP, Esm, fields, text, world  # noqa: E402
 
@@ -210,7 +211,7 @@ def main():
     site, objects = load("site.json"), load("objects.json")
     refs = objects["refs"]
     plan = load("plan.json") if os.path.exists(os.path.join(a.site, "plan.json")) else {}
-    known = objects["bases"]
+    known = dict(objects["bases"], **plan.get("bases", {}))      # hand-placed things bring their own
     ground = Ground(a.site)
     gone = set(plan.get("remove", []))
     refs = [r for r in refs if r["id"] not in gone] + plan.get("refs", [])
@@ -308,7 +309,7 @@ def main():
         elif key not in wanted_cells:
             small_far += 1
             continue
-        out = record(b"REFR", form_of[r["id"]], join(parts), flags)
+        out = record(b"ACHR" if base.get("type") == "NPC_" else b"REFR", form_of[r["id"]], join(parts), flags)
         (persistent if flags & PERSISTENT else in_cell.setdefault(key, [])).append(out)
 
     arrival = site["arrival"]
@@ -320,6 +321,9 @@ def main():
     persistent.append(in_cell[start].pop())
 
     world_form = new()
+    reach = plan.get("navmesh_cells", 3)       # cells to each side of the middle
+    walk = [c for c in near_cells if max(abs(c[0] - math.floor(cx / CELL)), abs(c[1] - math.floor(cy / CELL))) <= reach]
+    meshes = navmesh_site.build(walk, ground, refs, known, new)
     blocks = {}
     for cell_x, cell_y in near_cells:
         form = new()
@@ -332,6 +336,10 @@ def main():
         contents = record(b"LAND", new(), land_record(ground, cell_x, cell_y,
                                                       None if plain else lands.get((cell_x, cell_y)), dirt, paint))
         contents += b"".join(in_cell.get((cell_x, cell_y), []))
+        if (cell_x, cell_y) in meshes:
+            mesh_form, mesh = meshes[cell_x, cell_y]
+            contents += record(b"NAVM", mesh_form,
+                               field(b"NVNM", navmesh_site.nvnm(mesh, world_form, (cell_x, cell_y))) + field(b"MNAM", b""))
         label = struct.pack("<I", form)
         block = blocks.setdefault((cell_y // 32, cell_x // 32), {})
         block.setdefault((cell_y // 8, cell_x // 8), []).append(
@@ -384,6 +392,9 @@ def main():
         group(struct.pack("<i", s), 3, b"".join(v)) for s, v in sorted(subs.items())))
         for b, subs in sorted(rooms.items()))
     body = (paint.records if paint else b"") + (group(b"MSWP", 0, swaps) if swaps else b"") + (group(b"CELL", 0, top) if top else b"") + worlds
+    if meshes:
+        lines = b"".join(field(b"NVMI", navmesh_site.index_line(f, m, world_form, c)) for c, (f, m) in meshes.items())
+        body += group(b"NAVI", 0, record(b"NAVI", navmesh_site.NAVI, field(b"NVER", struct.pack("<I", 15)) + lines))
 
     data = field(b"HEDR", struct.pack("<fII", 1.0, count(body), next(ids))) + field(b"CNAM", zstring("AlexDickerson"))
     data += field(b"SNAM", zstring("Dev only. Rebuild with tools/sites."))

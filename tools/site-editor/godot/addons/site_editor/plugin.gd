@@ -43,7 +43,7 @@ func _enter_tree() -> void:
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.text = "Fly: hold right mouse, WASD.\nPick a piece, click the ground. R turns it, Esc stops.\nMove: W. Turn: E. Delete: Del."
 	dock.add_child(status)
-	add_control_to_dock(DOCK_SLOT_RIGHT_UL, dock)
+	add_control_to_dock(DOCK_SLOT_LEFT_UL, dock)
 	var names := ["rocks", "trees", "buildings", "cover", "enemies", "site"]
 	for name in names:
 		tabs.add_item(name.capitalize() if name != "site" else "Used on this site")
@@ -61,9 +61,32 @@ func _exit_tree() -> void:
 
 
 func _open_site() -> void:
-	if ResourceLoader.exists("res://site.tscn") and not get_editor_interface().get_edited_scene_root():
-		get_editor_interface().open_scene_from_path("res://site.tscn")
-
+	var editor := get_editor_interface()
+	if ResourceLoader.exists("res://site.tscn") and not editor.get_edited_scene_root():
+		editor.open_scene_from_path("res://site.tscn")
+	await get_tree().create_timer(1.0).timeout
+	var tabbed := dock.get_parent() as TabContainer
+	if tabbed:
+		tabbed.current_tab = tabbed.get_tab_idx_from_control(dock)
+	if not _root() or not _root().has_node("Start"):
+		return
+	# Look at the arrival spot: the editor's own camera starts under the hills.
+	editor.set_main_screen_editor("3D")
+	var selection := editor.get_selection()
+	selection.clear()
+	selection.add_node(_root().get_node("Start"))
+	await get_tree().create_timer(0.5).timeout
+	var view := editor.get_editor_viewport_3d(0)
+	var surface := view.get_parent().get_parent() as Control
+	for child in surface.find_children("*", "Control", true, false):
+		if child.focus_mode == Control.FOCUS_ALL:
+			child.grab_focus()
+			break
+	var key := InputEventKey.new()
+	key.keycode = KEY_F
+	key.physical_keycode = KEY_F
+	key.pressed = true
+	Input.parse_input_event(key)
 
 func _fill(tab: String) -> void:
 	list.clear()
@@ -72,17 +95,12 @@ func _fill(tab: String) -> void:
 		if item.tab == tab:
 			items.append(item)
 	items.sort_custom(func(a, b): return a.edid < b.edid)
-	var previewer := get_editor_interface().get_resource_previewer()
 	for item in items:
 		var i := list.add_item(item.edid)
 		list.set_item_tooltip(i, item.edid)
-		var path: String = Site.ENEMY if item.type == "NPC_" else "res://library/" + item.model
-		previewer.queue_resource_preview(path, self, "_preview", [tab, i])
-
-
-func _preview(_path: String, picture: Texture2D, _small: Texture2D, at: Array) -> void:
-	if picture and ["rocks", "trees", "buildings", "cover", "enemies", "site"][tabs.selected] == at[0] and at[1] < list.item_count:
-		list.set_item_icon(at[1], picture)
+		var picture: String = "res://library/thumbs/" + item.edid + ".png"
+		if FileAccess.file_exists(picture):
+			list.set_item_icon(i, ImageTexture.create_from_image(Image.load_from_file(picture)))
 
 
 func _root() -> Node:
@@ -187,5 +205,16 @@ func _export() -> void:
 		return
 	_disarm()
 	var started := Time.get_ticks_msec()
-	status.text = "Exported: %s (%.1f s)" % [Site.export(_root()), (Time.get_ticks_msec() - started) / 1000.0]
+	var said := Site.export(_root())
 	get_editor_interface().save_scene()
+	# after-export.json: commands that turn the site folder into the plugin.
+	for command in Site.read_json("res://after-export.json", []):
+		status.text = "Saved: %s. Building the plugin..." % said
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var output := []
+		if OS.execute(command[0], command.slice(1), output, true) != 0:
+			status.text = "Saved: %s. The plugin did NOT build, see Output." % said
+			push_error("\n".join(output))
+			return
+	status.text = "Exported: %s (%.1f s)" % [said, (Time.get_ticks_msec() - started) / 1000.0]

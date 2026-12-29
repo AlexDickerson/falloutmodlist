@@ -93,12 +93,12 @@ static func ground_of(folder: String) -> Terrain3D:
 	terrain.material = Terrain3DMaterial.new()
 	terrain.assets = Terrain3DAssets.new()
 	terrain.material.world_background = 0
-	terrain.material.show_checkered = not FileAccess.file_exists("res://library/ground.png")
+	terrain.material.show_checkered = not FileAccess.file_exists("res://library/ground.dds")
 	if not terrain.material.show_checkered:
 		var texture := Terrain3DTextureAsset.new()
-		texture.albedo_texture = load("res://library/ground.png")
+		texture.albedo_texture = load("res://library/ground.dds")
 		texture.uv_scale = 0.3
-		terrain.assets.set_texture(0, texture)
+		terrain.assets.set_texture_asset(0, texture)
 	terrain.set_meta("import_images", image)
 	terrain.set_meta("import_at", Vector3(grid.origin[0] / UNITS, 0,
 		-(grid.origin[1] + (rows - 1) * STEP) / UNITS))
@@ -142,6 +142,13 @@ static func build(folder: String) -> Node3D:
 		node.set_meta("base", ref.base)
 		node.set_meta("site_id", ref.id)
 		add(root, groups.Placed, node, place(ref.pos, ref.rot, ref.get("scale", 1.0)))
+	# Where the game puts you; the editor opens looking here.
+	var start := Marker3D.new()
+	start.name = "Start"
+	var arrival: Array = read_json(folder + "/site.json").arrival.pos
+	start.set_meta("arrival", Vector2(arrival[0], arrival[1]))
+	root.add_child(start)
+	start.owner = root
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-50, 40, 0)
@@ -158,6 +165,11 @@ static func fill_ground(root: Node) -> void:
 	var images: Array[Image] = [terrain.get_meta("import_images"), null, null]
 	terrain.data.import_images(images, terrain.get_meta("import_at"), 0.0, 1.0)
 	terrain.remove_meta("import_images")
+	var start: Marker3D = root.get_node("Start")
+	var at: Vector2 = start.get_meta("arrival")
+	var spot := vertex(at.x, at.y)
+	spot.y = ground_height(terrain, spot) + 2.0
+	start.position = spot
 
 
 ## Where to ask Terrain3D for a ground point: a hair inside it, or rounding picks the neighbour.
