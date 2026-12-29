@@ -6,6 +6,7 @@ aac_honeybadger.esp|000FD7|-0.60 11.82 3.67|0.00 -6.49 0.00|0.03|AAC Honey Badge
 mwiiiacharlie.esp|000001|1.00 12.52 4.65|-0.06 -10.16 0.00|0.00|ACR
 cwar180.esp|000FAA|-2.95 18.85 2.65|0.00 -6.68 0.00|0.00|AR-180
 ak5c.esp|000F99|-2.95 18.85 2.65|0.00 -8.94 0.00|0.00|Ak 5C
+m2agency.esp|000800|-0.60 11.81 3.67|0.00 -6.90 0.00|0.12|Benelli M2
 cwraffica.esp|000F99|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|Beretta 93R|WeaponExtra1|-0.02 15.65 2.24|0.00 -3.67 0.00
 combinedarmsnv.esp|00A94A|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|Beretta M9|WeaponExtra1|-0.02 15.65 2.24|0.00 -3.67 0.00
 bullpupbozar.esp|000847|-0.60 11.82 3.67|0.00 -7.24 0.00|0.03|Bozar
@@ -14,6 +15,7 @@ dakswedishk.esp|000006|-0.09 1.48 0.28|0.00 5.29 0.00|0.03|Carl Gustaf m/45
 cwrangemaster.esp|000741|-2.95 18.85 2.65|0.00 -6.68 0.00|0.00|Colt Rangemaster
 fallout4.esm|0DC8E7|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Deliverer
 alphacccamike14.esp|000800|0.00 12.51 5.78|0.00 -6.02 0.00|0.00|EBR-14|WeaponExtra1|1.28 20.48 5.61|0.00 -6.65 0.00
+fn57.esp|000F9B|0.00 -0.03 0.00|0.03 -3.96 0.03|0.00|FN Five-seveN
 escape from boston - fn scar-l.esp|000FD7|-0.60 11.82 3.67|0.00 -9.00 0.00|0.07|FN MK16
 escape from boston - fn scar-l.esp|000166|-0.60 11.82 3.67|0.00 -9.00 0.00|0.07|FN SCAR-SC
 glock19x.esp|000F9B|0.00 0.00 0.00|0.00 -3.03 0.00|0.03|Glock 19
@@ -21,6 +23,8 @@ sidearms of the wasteland.esp|0000A5|-0.09 6.97 0.28|0.00 -5.51 0.00|0.00|Glock 
 escape from boston - kac sr-25.esp|000081|0.00 6.08 3.40|0.00 -5.77 0.00|0.00|HK G28
 escape from boston - g36.esp|000F9E|-0.60 11.80 3.67|0.06 -6.68 0.09|0.00|HK G36|WeaponExtra1|-1.18 -1.20 2.70|0.06 -6.68 0.09
 hk_ump.esp|000FCE|-2.95 18.85 2.65|0.00 -4.53 0.00|0.03|HK UMP
+[cod]bo6kent.esp|000F99|0.00 0.01 0.00|0.00 -7.98 0.00|0.13|HK433
+hk45.esp|00001E|0.00 0.00 0.00|0.00 -3.31 0.00|0.00|HK45C
 dakmac.esp|000800|-0.09 2.98 0.28|0.00 3.96 0.00|0.03|Ingram MAC-10
 colt.esp|000026|0.00 4.82 3.13|0.00 -3.67 0.00|0.00|Kimber Custom
 m1 carbine.esp|000801|-0.60 11.82 3.67|1.12 -5.82 -0.79|0.00|M1 Carbine|WeaponExtra1|-1.19 -1.18 2.70|0.00 -7.53 0.00
@@ -38,8 +42,12 @@ ppsh-41.esp|000800|-2.95 18.92 2.65|0.00 4.84 0.00|0.00|PPSh-41
 22pack.esp|00009A|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Ruger MK III
 [cod]sig-family.esp|000F99|0.00 0.00 0.00|0.00 -8.19 0.00|0.00|SIG SG 552
 dak127mmpistol.esp|000F9D|-0.09 6.95 0.28|0.00 -5.18 0.00|0.00|SIG Sauer 12.7mm
+sigsauerp220.esp|0179A8|0.00 -0.03 0.00|0.03 -3.63 0.03|0.00|SIG Sauer P220
+sigsauerp226.esp|015298|0.00 -0.03 0.00|0.03 -3.63 0.03|0.00|SIG Sauer P226
 sigsauerp320.esp|000F9B|0.00 -0.03 0.00|0.03 -3.63 0.03|0.00|SIG Sauer P320
 mwm19.esp|000800|0.00 -0.13 0.00|0.00 -3.45 0.00|0.00|SIG Sauer P320
+sigsauerp322.esp|014A09|0.00 -0.03 0.00|0.03 -3.63 0.03|0.00|SIG Sauer P322
+sigsauerp365.esp|015202|0.00 -0.03 0.00|0.03 -3.63 0.03|0.00|SIG Sauer P365 XMacro
 skstype56.esp|000A35|-2.95 18.85 2.65|0.00 -5.49 0.00|0.00|SKS Type 56
 mwiistango25.esp|000F99|1.00 8.68 4.08|-0.04 -5.77 0.00|0.00|SR-25
 svd.esp|000003|-0.60 11.82 3.67|0.00 -9.25 0.00|0.00|SVD

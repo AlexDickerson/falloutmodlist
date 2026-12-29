@@ -1,0 +1,17 @@
+[
+  {"k": "fn57.esp:000F9B", "name": "FN Five-seveN", "r": {"clip": "fn57"}},
+  {"k": "sigsauerp220.esp:0179A8", "name": "SIG Sauer P220", "r": {"clip": "p220"}},
+  {"k": "sigsauerp226.esp:015298", "name": "SIG Sauer P226", "r": {"clip": "p226"}},
+  {"k": "sigsauerp322.esp:014A09", "name": "SIG Sauer P322", "r": {"clip": "p322"}},
+  {"k": "sigsauerp365.esp:015202", "name": "SIG Sauer P365 XMacro", "r": {"clip": "p365"}},
+  {"k": "hk45.esp:00001E", "name": "HK45C", "r": {"clip": "hk45"}},
+  {"k": "[cod]bo6kent.esp:000F99", "name": "HK433", "r": {"clip": "bo6kent"}},
+  {"k": "m2agency.esp:000800", "name": "Benelli M2", "r": {"clip": "agencyanims"}},
+  {"k": "mwan94.esp:006304", "name": "AN-94", "r": {"clip": "mwan94"}},
+  {"k": "[cod]bo6gilroy.esp:000F99", "name": "Galil ACE 32", "r": {"clip": "bo6_gilroy"}},
+  {"k": "groza.esp:000FF1", "name": "OTs-14 Groza", "r": {"clip": "groza"}},
+  {"k": "l118a2.esp:000002", "name": "L115A3", "r": {"clip": "l118"}},
+  {"k": "l118a2.esp:00206C", "name": "C14 Timberwolf", "r": {"clip": "c14timb"}},
+  {"k": "[cod]bo6hugo.esp:006304", "name": "CheyTac M200", "r": {"clip": "bo6_hugo"}},
+  {"k": "winters_katt-amr.esp:000001", "name": "OM 50 Nemesis", "r": {"clip": "katt-amr"}}
+]
