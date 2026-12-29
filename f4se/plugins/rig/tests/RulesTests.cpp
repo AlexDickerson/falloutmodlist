@@ -52,16 +52,23 @@ namespace
 					return true;
 				},
 				[](ID a_id) { return a_id + 10; },
-				[](ID) {
+				[](ID a_id) {
 					struct Rig { Layout layout; ID original; };
 					static constexpr Rig rig{ HARNESS, 0x800 };
-					return &rig;
+					return a_id == 99 ? nullptr : &rig;
 				});
 		};
 		// Two paid magazines on a smaller base. Only one still fits.
-		std::vector<ID> current{ 1, 1, 5, 0, 0, 4, 1, 1, 3, 2, 0, 2, 0, 0, 0, 0, 2 };
+		std::vector<ID> current{ 1, 1, 5, 0, 0, 4, 1, 1, 3, 2, 0, 2, 0, 0, 0, 0, 2, 5 };
 		const auto migrated = load(3, current);
 		Check(migrated && migrated->returns == 3 && migrated->setups.at(15).magazines == std::vector<Use>{ 1, 1, 0, 0, 3 }, "resize and preserve pending returns");
+		Check(migrated && migrated->worn == 15, "restore a remapped worn rig");
+		current.back() = 89;
+		const auto missing = load(3, current);
+		Check(missing && !missing->worn, "a missing layout leaves pockets");
+		current.pop_back();
+		Check(!load(3, current), "missing worn word drops the whole record");
+		current.push_back(0);
 		current[11] = 5;
 		Check(!load(3, current), "built-in count cannot exceed saved list");
 		Check(!load(2, { 1, 1, 5, 1000, 0, 0, 0, 0, 0, 0 }), "reject impossible paid count");
@@ -69,7 +76,7 @@ namespace
 		Check(old && old->setups.contains(15) && old->fight.GrenadesLeft() == POCKET_GRENADES, "version one without grenades");
 		std::vector<ID> data{ 1, 2, 5, 0, 0, 0, 0, 6, 0, 0, 0, 0, 1, 1, 7, 2, 3, 1 };
 		const auto saved = load(2, data);
-		Check(saved && saved->given && saved->setups.size() == 2 && saved->fight.Left(17) == 2, "complete version two");
+		Check(saved && !saved->worn && saved->given && saved->setups.size() == 2 && saved->fight.Left(17) == 2, "complete version two");
 		const auto length = static_cast<unsigned>(data.size() * sizeof(ID));
 		while (!data.empty()) {
 			data.pop_back();

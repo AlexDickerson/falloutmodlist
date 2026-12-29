@@ -873,7 +873,7 @@ namespace
 	// ---- Saving ----
 
 	constexpr std::uint32_t RECORD{ 'RIGS' };
-	constexpr std::uint32_t VERSION{ 3 };  // 2 added grenades, 3 records the layout and pending returns
+	constexpr std::uint32_t VERSION{ 3 };  // 2 added grenades, 3 records layout, pending returns and worn rig
 
 	void Save(const F4SE::SerializationInterface* a_save)
 	{
@@ -917,6 +917,7 @@ namespace
 		}
 		write(fight.GrenadesLeft());
 		write(returns);
+		write(worn ? worn->item->GetFormID() : 0);
 		if (!ok) {
 			REX::ERROR("could not finish saving rigs");
 		}
@@ -947,6 +948,8 @@ namespace
 		const std::scoped_lock lock{ mutex };
 		given = saved->given;
 		returns = saved->returns;
+		// Apply keeps this while in power armor and follows equipment again on exit.
+		worn = FindRig(saved->worn);
 		setups = std::move(saved->setups);
 		fight = std::move(saved->fight);
 		REX::INFO("loaded {} rig setups{}", setups.size(), fight.On() ? ", in a fight" : "");

@@ -341,6 +341,7 @@ namespace Rules
 	{
 		bool given{ false };
 		ID returns{ 0 };
+		ID worn{ 0 };
 		std::map<ID, Setup> setups;
 		Fight fight;
 	};
@@ -425,6 +426,10 @@ namespace Rules
 				return std::nullopt;
 			}
 			saved.returns += pending;
+			const auto worn = form();
+			if (worn && a_layout(worn)) {
+				saved.worn = worn;
+			}
 		}
 		if (failed || a_length || grenades > 40) {
 			return std::nullopt;

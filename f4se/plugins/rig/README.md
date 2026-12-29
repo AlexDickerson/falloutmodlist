@@ -25,6 +25,8 @@ Version 3 stores each rig's built-in magazine and consumable counts. If a layout
 
 Versions 1 and 2 lack those counts. For the three shipped rigs the reader assumes the original layouts above. For custom rigs it uses the current layout. Surplus entries count as paid, up to the layout file's limit of 20 additions. An edited legacy layout can make the original split impossible to recover. Version 1 also lacks grenade data, so it starts with no added grenade pouches and one pocket grenade for a saved fight.
 
+Version 3 remembers the last worn rig while in power armor. A missing rig or an older save starts with pocket limits until equipment can be checked outside power armor. A saved fight keeps its remaining supplies.
+
 ## The screen
 
 H opens it, and so does H in the inventory panel. The key, the limits on aid and grenades, and the first rig are in the mod settings menu (MCM) under Rig, and changes apply when the pause menu closes. Left and right go through the pouches, up and down through what can go in one, E chooses, R takes an added pouch off. The mouse works too.
