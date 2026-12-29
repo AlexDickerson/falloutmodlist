@@ -11,7 +11,8 @@ In game: `coc IronManSite_Plain`.
 
 - Grass: the game grows it from the ground textures (`BASE`, `PATCHES` in plain.py). Nothing places it.
 - Short, mid and tall grass are our own ground textures and grass records, on copies of game grasses (`GRASS`:
-  mesh, size, density; shortgrass.py). Tall grass uses other meshes than short and mid. The copies use the game's
+  mesh, size, density; shortgrass.py). Tall grass uses other meshes than short and mid, warmed in color (`WARMER`).
+  Bare soil is a texture of our own too (`BASE`), with thin tufts and twigs. The copies use the game's
   own colors, so a grass retexture does not change them.
   The ground under them uses copies of the game's own textures too (`GROUND`), in one shared texture set: with a set
   for each grass, squares of ground went black.

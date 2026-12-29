@@ -21,7 +21,7 @@ import numpy as np  # noqa: E402
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from esm import CELL, STEP, Esm, bases, fields, text  # noqa: E402
-from shortgrass import material_of, repoint, shrink, texture, texture_of  # noqa: E402
+from shortgrass import material_of, repoint, shrink, texture, texture_of, tint  # noqa: E402
 
 NEAR = 5            # cells each side of the middle one that have real ground
 FAR = 32            # cells each side of the middle that the distant terrain covers
@@ -32,7 +32,7 @@ PLANTED = 3         # cells each side of the middle one that get plants
 SOIL = [70, 56, 45]
 TINT = {"IronManShortGrass": [84, 68, 53], "IronManMidGrass": [91, 74, 58], "IronManTallGrass": [93, 78, 62],
         "LRubbleRock01Grass": [73, 62, 53]}
-BASE = "LBlastedForestDirt01"           # bare soil, shows wherever no patch covers it
+BASE = "IronManBareSoil"                # shows wherever no patch covers it; a GRASS entry
 # (ground texture, patch size in units, share of the area it covers, which noise). Later ones lie on top.
 # Mid and tall grass share one noise, so tall grass always stands inside a ring of mid grass.
 PATCHES = [
@@ -48,8 +48,13 @@ GRASS = {
     "IronManMidGrass": [("DriedGrassLongObj01", .95, 1.5), ("DriedGrassLongObj02", .8, 1.5)],
     # Tall grass is other meshes, upright clumps, so it does not read as more of the same.
     "IronManTallGrass": [("DriedGrassObj01", 1.6, 1), ("DriedGrassObj02", 1.5, 1.5)],
+    # Thin small tufts and dead twigs, so the bare patches are not smooth and empty.
+    BASE: [("DriedGrassLongObj01", .45, .8), ("BlastedForestTwigsObj01", .5, .6)],
 }
-LIKE = "LDriedGrass01"                  # the ground texture ours are copies of
+LIKE = "LDriedGrass01"                  # the ground texture ours are copies of, with copies of its files (GROUND)
+SOIL_LIKE = "LBlastedForestDirt01"      # except the bare soil, which keeps the installed soil textures
+# Color textures to warm up (red, green, blue factors): DriedGrassObj01 is greyer than the grass around it.
+WARMER = {"driedgrassobj01_d.dds": (1.1, 1.0, .8)}
 # The copies keep the game's dry color: each has its own material and its own copy of the color texture.
 # Mod lists repaint the ground under that grass too (yellow-green), so our ground textures have copies of its files.
 GROUND = {key: "textures\\landscape\\ground\\driedgrass01_%s.dds" % key for key in "dns"}
@@ -243,7 +248,10 @@ def main():
         color = texture_of(data)        # as the material spells it, under textures\
         name, painted = old.split("\\")[-1], color.replace("\\", "/").split("/")[-1]
         put(repoint(data, color, "IronManPlain/" + painted), "Materials", "IronManPlain", name)
-        put(texture(archives, "textures\\" + color.replace("/", "\\")), "Textures", "IronManPlain", painted)
+        dds = texture(archives, "textures\\" + color.replace("/", "\\"))
+        if painted.lower() in WARMER:
+            dds = tint(dds, WARMER[painted.lower()])
+        put(dds, "Textures", "IronManPlain", painted)
         ours[old.lower()] = "Materials\\IronManPlain\\" + name
     for key, path in GROUND.items():
         put(texture(archives, path), "Textures", "IronManPlain", "ground_%s.dds" % key)
@@ -258,7 +266,8 @@ def main():
             put(shrink(found[models[name]], factor, (old, ours[old.split("\\", 1)[1].lower()])),
                 "Meshes", *path.split("\\"))
             grasses.append({"like": name, "model": path, "factor": factor, "density": density})
-        textures[ground_name] = {"like": LIKE, "files": ground_files, "grass": grasses}
+        textures[ground_name] = ({"like": SOIL_LIKE, "grass": grasses} if ground_name == BASE
+                                 else {"like": LIKE, "files": ground_files, "grass": grasses})
 
     every = bases(esm)
     by_name = {v["edid"]: "%08X" % form for form, v in every.items()}
