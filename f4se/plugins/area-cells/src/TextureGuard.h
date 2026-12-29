@@ -1,9 +1,10 @@
 #pragma once
 
-// The game often loads a texture without its largest levels, and notes how many it left out. Sometimes, mostly with many
-// cells loaded at once, that number is 0 although the data starts at a smaller level. The graphics driver then reads past
-// the end of the data and crashes. The size of a row tells which level the data really starts at, so the number is
-// corrected before the driver gets the texture.
+// A thread that loads a texture hands its data to the thread that talks to the graphics driver, and waits until that one
+// is done. The data lives on the loading thread's stack and in a buffer that is freed afterwards. Sometimes, mostly with
+// many cells loaded at once, the wait ends too early. The thread goes on with its next texture, and the older request then
+// reads the newer one's data: too little of it crashes the driver, enough of it gives a wrong picture.
+// Here the loading thread waits until its own request is really done.
 namespace TextureGuard
 {
 	bool Install();

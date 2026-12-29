@@ -1,7 +1,7 @@
 add_requires("minhook v1.3.4")
 
 target("AreaCells", function()
-    set_version("0.7.3")
+    set_version("0.7.4")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "AreaCells",
