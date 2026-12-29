@@ -136,6 +136,7 @@ if os.environ.get("AREA_CELLS_PICTURES"):
                         go(game, *corner)
                         z = game.number("player.getpos z")
                         game.run("tcl", f"player.setpos z {z + 2800:.0f}", "set gamehour to 12", "!wait 2")
+                        game.run('cgf "Game.ForceFirstPerson"', "!wait 1")     # a journey ends in third person
                         for heading in (0, 90, 180, 270):
                             game.run(f"player.setangle z {heading}", "player.setangle x 10")
                             pictures.save(pictures.steady(process, 3)[0], folder / f"{area}--{corner[0]}_{corner[1]}--{heading:03}--{name}.jpg")
