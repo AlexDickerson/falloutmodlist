@@ -258,27 +258,6 @@ namespace
 		return camera && (camera->QCameraEquals(RE::CameraState::kFirstPerson) || camera->QCameraEquals(RE::CameraState::kIronSights));
 	}
 
-	// Test only: where the light points, next to where the player looks.
-	std::string Text(const RE::NiTransform& a_place)
-	{
-		std::string text;
-		for (int row = 0; row < 3; ++row) {
-			text += std::format("[{:.2f} {:.2f} {:.2f}] ", a_place.rotate.entry[row].x, a_place.rotate.entry[row].y, a_place.rotate.entry[row].z);
-		}
-		return text + std::format("at {:.1f} {:.1f} {:.1f}", a_place.translate.x, a_place.translate.y, a_place.translate.z);
-	}
-
-	void Describe(RE::NiAVObject& a_object, bool a_inLight)
-	{
-		const auto rtti = a_object.GetRTTI();
-		const auto type = std::string_view{ rtti && rtti->GetName() ? rtti->GetName() : "" };
-		const bool lens = type == "BSValueNode";
-		if (lens || a_inLight || type.ends_with("Light")) {
-			REX::INFO("  {} \"{}\" world {}, local {}", type, NameOf(a_object), Text(a_object.world), Text(a_object.local));
-		}
-		ForEachChild(&a_object, [&](RE::NiAVObject& a_child) { Describe(a_child, lens); });
-	}
-
 	class Gun
 	{
 	public:
@@ -340,26 +319,6 @@ namespace
 			const bool             drawn = a_player.GetWeaponMagicDrawn() && !a_player.IsDead(false);
 			const bool             moved = std::exchange(wasFirst, first) != first;
 			const bool             put = std::exchange(wasDrawn, drawn) != drawn;
-			// Some time after a change, when the game has moved everything to its place.
-			describeIn = changed || moved || put ? 1.0f : describeIn - a_seconds;
-			if (describeIn < 0.0f && describeIn + a_seconds >= 0.0f && (!lit.empty() || !own.empty())) {
-				const auto camera = RE::PlayerCamera::GetSingleton();
-				REX::INFO("lit in {} person, the player looks along {:.1f}, {:.1f}", first ? "first" : "third", a_player.data.angle.z * 57.29578f, a_player.data.angle.x * 57.29578f);
-				if (camera && camera->cameraRoot) {
-					REX::INFO("  camera {}", Text(camera->cameraRoot->world));
-				}
-				REX::INFO("  player at {:.1f} {:.1f} {:.1f}", a_player.data.location.x, a_player.data.location.y, a_player.data.location.z);
-				if (first && a_player.firstPersonEye) {
-					REX::INFO("  first person eye {}", Text(a_player.firstPersonEye->world));
-				}
-				for (const auto& part : lit) {
-					Describe(*part, false);
-				}
-				for (const auto& light : own) {
-					Describe(*light.lens, false);
-					Describe(*light.place, true);
-				}
-			}
 			for (auto& light : own) {
 				light.Follow(a_player.data.location);
 			}
@@ -463,7 +422,6 @@ namespace
 		std::vector<Object>          lit;  // third person
 		std::vector<Flashlight::Own> own;  // first person
 		std::vector<Object>          hidden;
-		float                        describeIn{ 0.0f };
 		bool                         lightOn{ false };
 		bool                         laserOn{ true };
 		bool                         changed{ false };
