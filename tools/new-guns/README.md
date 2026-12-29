@@ -48,13 +48,16 @@ The mods' own files are not changed, and no mod file or plugin goes in this repo
 - AN-94: nothing (its trunks are emptied). Five-seveN, SIGs: nothing.
 
 ## Load order
+- `trim_archives.py` repacks two general archives before install: the L118A2 pack's without its 6 copies of vanilla behaviour files (they would replace Tactical Reload's, See-Through-Scopes' and others'), and the M2's without its own `dank_gunllinject.pex`:
+
+```
+python -I trim_archives.py --mods <folder with the unpacked gun mods> --out <folder>
+```
+
 - The new gun mods load before `prp.esp` (in the test list: right after `SigSauerP320.esp`). Several override cells; PRP and the list's plugins have to win them.
 - `IronManNewGuns.esp` loads after `prp.esp`. Leave the Tactical Reload patches out.
 - Masters that the list does not load yet are the new gun mods themselves and the grenade pack. It also needs `Munitions - Advanced Calibers.esp` (in the list) for .338 and .408.
 - The SIG pistols' pose fix (file 371044) is installed over them, without its "3rd person anims quick fix" folder.
-
-## Known gap
-The bench does not offer the KS-23's suppressor, though one of its spawn builds has it.
 
 ## Still needed, in other plugins' lists
 None of these were changed.

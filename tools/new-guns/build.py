@@ -546,7 +546,8 @@ for m in more.MODS:
             assert not double, f"{owner} {slot}: two parts named {double}"
 
     kept_in = {slot: [k for k in names if ap[k] == slot] for slot in set(ap.values())}
-    fixed = {keys[0] for keys in kept_in.values() if len(keys) == 1}
+    # except in the base game's muzzle slot, where bare and the base game's own muzzles are the other choices
+    fixed = {keys[0] for slot, keys in kept_in.items() if len(keys) == 1 and slot != f"{F4}:02249C"}
     receiver_slot = f"{F4}:024004"
     receivers = {k for k in names if ap[k] == receiver_slot}
     fixed |= receivers
