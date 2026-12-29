@@ -82,6 +82,30 @@ def keys(game, *codes):
         time.sleep(0.25)
 
 
+def real_key(game, scan):
+    """A key as the keyboard sends it, by its scan code, for the game's own Pip-Boy, which closes with neither !press nor keys().
+    The game's window comes to the front for it."""
+    from ctypes import wintypes as w
+
+    class Key(ctypes.Structure):
+        _fields_ = [("vk", w.WORD), ("scan", w.WORD), ("flags", w.DWORD), ("time", w.DWORD), ("extra", ctypes.c_size_t)]
+
+    class Input(ctypes.Structure):
+        _fields_ = [("type", w.DWORD), ("key", Key), ("rest", ctypes.c_byte * 8)]
+    user, window = ctypes.WinDLL("user32"), window_tools().window_of(pid(game))
+    user.GetForegroundWindow.restype, user.SetForegroundWindow.argtypes = w.HWND, [w.HWND]
+    user.keybd_event(0x12, 0, 0, 0)         # Windows lets a program change the window in front only after a key, here Alt
+    user.SetForegroundWindow(window)
+    user.keybd_event(0x12, 0, 2, 0)
+    time.sleep(1)
+    for flags in (8, 8 | 2):        # down and up
+        if user.GetForegroundWindow() != window:
+            raise CantTell("the game's window didn't come to the front, so no key was sent")
+        if not user.SendInput(1, ctypes.byref(Input(1, Key(0, scan, flags, 0, 0))), ctypes.sizeof(Input)):
+            raise CantTell("Windows didn't take the key")
+        time.sleep(0.15)
+
+
 def picture(game, name):
     broken = swap["rig"] != SCAVENGER or swap["deaf"] or swap["rest"]       # --prove runs each check again with a fault: keep the first pictures
     if (folder := os.environ.get("RIG_PICTURES")) and not broken:

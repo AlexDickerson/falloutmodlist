@@ -79,7 +79,7 @@ def attempt(check, game, kit):
 EVERYWHERE = "util-load", "plugins"      # each copy of the game does these
 MARKS = ".board"
 OLDEST = 45     # minutes after which a game is no longer left open for others
-SPOILS = "tina-barrels", "tina-barrels-2"       # the camera leaves the player, so this game is no good for pictures
+SPOILS = "tina-barrels", "tina-barrels-2"       # the camera leaves the player for good: no more pictures or shots in this game, so they run last
 RESTARTS = 2        # new games for the rest of a run whose game stopped
 
 
@@ -104,7 +104,7 @@ class Board:
 
     @staticmethod
     def turn(group):
-        return 0 if any(c.fresh for c in group) else 3 if any(c.last for c in group) else 2 if any(c.alone for c in group) else 1
+        return 0 if any(c.fresh for c in group) else 4 if any(c.id in SPOILS for c in group) else 3 if any(c.last for c in group) else 2 if any(c.alone for c in group) else 1
 
     def mark(self, name):
         """Whether this copy is the first to ask for it."""

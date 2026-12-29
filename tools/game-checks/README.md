@@ -150,6 +150,19 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 - Nobody is told when a request is done, so look again later.
 - Lines that start with `!!!` in `status` or `add` mean that no pictures are being taken: the queue failed, or a request has waited for over an hour. The usual cause is an installed copy that is older than main.
 
+`lineup` is for many looks of worn things, such as every paint of a helmet. Up to 8 wearers are dressed out of sight and then step in front of the camera in turn, which takes about a third of the time per picture of one entry each.
+
+```json
+[
+ {"item": "helmets", "subject": "Recon paints", "frame": "head", "views": ["front", "side"], "lineup": [
+  {"subject": "plain", "wear": [["IronManSuits.esp", "000801"]]},
+  {"subject": "officer", "wear": [["IronManSuits.esp", "000801"]], "parts": [["IronManSuits.esp", "000900"]]}
+ ]}
+]
+```
+
+`wear` goes over the jumpsuit, and `parts` go on its first item. `views` are `front`, `side` and `back`, `front` if left out. `frame` is `head` or `body`, `body` if left out. The files are called `<item>--<subject>--<wearer>-<view>.jpg`. More than 8 looks go in more entries.
+
 `screen` is for anything that isn't a gun or a preview, such as a menu or a place. It takes one picture after these commands:
 
 ```json
@@ -171,7 +184,9 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 - Before each check, the player goes to a clear spot, in first person and facing a wall three meters away. `game.ready(OPEN)` faces 25 m of open floor instead. Next to a workbench, the key that draws a gun uses the workbench.
 - In third person, shots go past a target that is close, and the gun stays in a ready pose (state 5) for about five seconds after a shot. `game.view("Third")` switches to it.
 - All checks with `--prove` take about 25 minutes in one copy.
-- After the barrel checks with the Whalegun and Tina's gun, shots went anywhere, although the player looked at the target. `game.reload()` put that right. The cause isn't known: 32 changes between the M4A1 and the HK G3, or 16 fitted parts, did no harm.
+- After `tina-barrels-2`, shots go anywhere for the rest of that game, although the player looks at the target. Neither `game.reload()` nor `game.back()` puts that right, so `check.py` runs it last. The cause isn't known. The Whalegun's barrels do no harm, and two minutes of play with Tina's gun and 12 fitted barrels didn't either.
+- After about a minute without a key, the game's idle camera takes over. `game.run()` presses an unused key now and then to prevent that.
+- The game's own Pip-Boy closes with neither `!press` nor a key sent to the window. `rig.real_key(game, 0x0F)` sends a real Tab, and brings the game's window to the front for it.
 - A new gun brings a few loose rounds. `game.hold` sets the ammo after that.
 - Getting some items, such as the HK G11, opens a view of it on the whole screen and pauses the game. `game.ready()` closes it.
 - In god mode the hit log says 0 health damage.

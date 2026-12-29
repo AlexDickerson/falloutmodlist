@@ -7,7 +7,7 @@ import contextlib
 import math
 import statistics
 
-from checks import G3, HEAVY, JUMPSUIT, M4, MEDIUM, MP5, RIFLE_AMMO, SHELLS, SHOOTER, SHOTGUN, Wrong, check, replaced, wrong_item
+from checks import G3, HEAVY, JUMPSUIT, M4, MEDIUM, MP5, SHELLS, SHOOTER, SHOTGUN, Wrong, check, replaced, wrong_item
 from session import OPEN, CantTell
 
 WHALEGUN, TINA = ("t6m_whalegun.esp", "000616"), ("t6m_357mag.esp", "00077B")
@@ -179,23 +179,19 @@ reloads("tac-reload-g3-m9", ("HK G3", G3), ("Beretta M9", M9))
 reloads("tac-reload-mp5", ("HK MP5", MP5))
 
 
-SEMI, SELECT = ("mwiim4.esp", "000210"), ("mwiim4.esp", "000037")
+P320 = "mwm19.esp", "000800"        # semi only in tools/attachment-pass/guns-modes.tsv. A receiver no longer changes a gun's modes
 
 
-@check("recv-semi", fault=wrong_item(SEMI, SELECT), left="Read the message once: \"This gun has one fire mode\".")
+@check("recv-semi", fault=wrong_item(P320, M4), left="Read the message once: \"This gun has one fire mode\".")
 def semi_only(game, kit):
-    gun = game.form(*M4)
+    gun = game.form(*P320)
     only_one(game, gun)
-    fit(game, gun, game.form(*SEMI))
-    try:
-        held = game.hold(gun, game.form(*RIFLE_AMMO), 200)
-        before = (game.log("SelectFire") or "").count("is now in")
-        game.settle()
-        game.run("!press 78", "!wait 1")
-        switched = (game.log("SelectFire") or "").count("is now in") > before
-        fired = game.shots(1)
-    finally:
-        only_one(game, gun)      # with its own receiver, for the checks after this one
+    held = game.hold(gun, in_hand(game, gun)["ammo"], 200)
+    before = (game.log("SelectFire") or "").count("is now in")
+    game.settle()
+    game.run("!press 78", "!wait 1")
+    switched = (game.log("SelectFire") or "").count("is now in") > before
+    fired = game.shots(1)
     if switched or held["automatic"] or fired != 1:
-        raise Wrong(f"With a Semi receiver, the M4A1 {'switched' if switched else 'did not switch'}, and holding the trigger for a second fired {fired}.")
-    return "With a Semi receiver, N doesn't switch the M4A1, and holding the trigger fires 1 round."
+        raise Wrong(f"The SIG Sauer P320 {'switched' if switched else 'did not switch'}, and holding the trigger for a second fired {fired}. It is semi only.")
+    return "N doesn't switch the SIG Sauer P320, which is semi only, and holding the trigger fires 1 round."

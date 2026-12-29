@@ -327,7 +327,7 @@ def modes_mp5(game, kit):
 @check("recv-m4", again=True, fault=wrong_mode("full auto", "3-round burst"))
 def modes_m4(game, kit):
     m4(game)
-    return has_modes(game, "M4A1", "semi", "burst", "full auto")
+    return has_modes(game, "M4A1", "semi", "full auto")        # what tools/attachment-pass/guns-modes.tsv gives it, whatever receiver is on it
 
 
 @check("burst-switch", again=True, fault=wrong_mode("burst", "A mode it doesn't have"),

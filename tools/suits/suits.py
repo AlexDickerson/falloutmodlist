@@ -59,6 +59,29 @@ def named(prefix, names):
     return {shown: prefix + end for shown, end in names.items()}
 
 
+def gunner(pattern, names):
+    return {shown: (pattern.replace("*", end), []) for shown, end in names.items()}
+
+
+def gunner_paints(coa=False):
+    """Green is how the meshes come."""
+    names = {"Red Paint": "Red", "Children of Atom Paint": "CoA", "Woodland Camo Paint": "CamoWoodland", "Grey Paint": "Grey",
+             "Atomic Camo Paint": "CamoCoA", "Wasteland Camo Paint": "CamoWasteland", "Dark Grey Paint": "DarkGrey", "Blue Paint": "Blue",
+             "Orange Paint": "Orange"}
+    if not coa:
+        del names["Children of Atom Paint"]
+    return {"Green Paint": None, **{shown: f"Mod_armor_Infantry_paint_{end}_TGC" for shown, end in names.items()}}
+
+
+def gunner_decals(own):
+    """The one the armor comes with is first."""
+    names = {"No Decal": "None", "Army Decal": "Army", "Brotherhood Decal": "BOS", "Atom Cats Decal": "Atomcats",
+             "Deathclaw Decal": "Deathclaw", "Enforcer Decal": "Circle", "Sharpshooter Decal": "Beret", "Engineer Decal": "Engineer",
+             "Infantry Decal": "Hat", "Power Armor Decal": "PA", "Marauder Decal": "Skull", "Raider Decal": "Weird", "Minutemen Decal": "MM"}
+    first, = (shown for shown, end in names.items() if end == own)
+    return {shown: "Mod_Armor_TGC_Emblem_" + names[shown] for shown in [first, *(n for n in names if n != first)]}
+
+
 SUITS = {
     "Leather Armor": dict(
         base=["Armor_Raider_Underarmor"],
@@ -156,6 +179,160 @@ SUITS = {
                "Symbol": emblems("Helmet", {"Boston Police": "BPD", "No": "Null", "You're Fucked": "Gunners", "Shark Jaws": "Gunners1",
                                             "Kill Count": "Gunners2", "Minutemen": "Minutemen", "HalluciGen": "Hallucigen", "Diamond City": "DC"})},
         palette=RIOT_PALETTE),
+    # Heads whose helmet is itself a mesh on an empty model, so it is a part with one choice. Each list starts with what the mod puts on.
+    "BSAA Operator Helmet": dict(
+        head="Helmet", base=["Helmet_BSAA_Helmet_Re6"], limbs={}, sizes={}, paints={}, extras={},
+        
+        meshes={"Helmet": {"Operator Helmet": "omod_BSAA_Helmet_Re6"},
+                "Balaclava": {"Balaclava": "omod_BSAA_Helmet_Re5_Balaclava_On", "No Balaclava": "omod_BSAA_Helmet_Re5_Balaclava_Off"},
+                "Goggles": {"No Goggles": "omod_BSAA_Helmet_Re6_Goggles_Off", "Goggles, Up": "omod_BSAA_Helmet_Re6_Goggles_Up",
+                            "Goggles, Down": "omod_BSAA_Helmet_Re6_Goggles_Down"},
+                "Nightvision": {shown: "omod_BSAA_Helmet_Re6_NVG_" + end for shown, end in {
+                    "Nightvision Binocular Up": "Up_Bino", "Nightvision Binocular Down": "Down_Bino", "Nightvision Monocular Up": "Up_Mono",
+                    "Nightvision Monocular Down": "Down_Mono", "No Nightvision": "Off"}.items()},
+                "Lamp": {"Lamp": "omod_BSAA_Helmet_Re6_Lamp_On", "No Lamp": "omod_BSAA_Helmet_Re6_Lamp_Off"}}),
+    "BSAA Infantry Helmet": dict(
+        head="Helmet", base=["Helmet_BSAA_Helmet_Re5"], limbs={}, sizes={}, paints={}, extras={},
+        
+        meshes={"Helmet": {"Infantry Helmet": "omod_BSAA_Helmet_Re5"},
+                "Balaclava": {"Balaclava": "omod_BSAA_Helmet_Re5_Balaclava_On", "No Balaclava": "omod_BSAA_Helmet_Re5_Balaclava_Off"},
+                "Eyewear": {"No Goggles or Visor": "omod_BSAA_Helmet_Re5_Goggles_Off"} | {
+                    shown: "omod_BSAA_Helmet_Re5_" + end for shown, end in {
+                        "Goggles, Up": "Goggles_Up", "Goggles, Down": "Goggles_Down", "Riot Visor, Up": "Riot_Visor_Up", "Riot Visor, Down": "Riot_Visor_Down"}.items()},
+                "Nightvision": {shown: "omod_BSAA_Helmet_Re6_NVG_" + end for shown, end in {
+                    "No Nightvision": "Off", "Nightvision Binocular Up": "Up_Bino", "Nightvision Binocular Down": "Down_Bino",
+                    "Nightvision Monocular Up": "Up_Mono", "Nightvision Monocular Down": "Down_Mono"}.items()},
+                "Lamp": {"No Lamp": "omod_BSAA_Helmet_Re6_Lamp_Off", "Lamp": "omod_BSAA_Helmet_Re6_Lamp_On"}}),
+    "BSAA Operator Headgear": dict(
+        head="Balaclava", base=["Helmet_BSAA_Headgear_Operator"], limbs={}, sizes={}, paints={}, extras={},
+        
+        meshes={"Balaclava": {"Balaclava": "omod_BSAA_Headgear_Operator_Balaclava"},
+                "Headgear": {shown: "omod_BSAA_Headgear_Operator_" + end for shown, end in {
+                    "Cap": "Cap", "Beanie": "Beanie", "Cap with Goggles": "Cap_G", "Cap with Goggles and Headset": "Cap_G_H",
+                    "Beret with Headset": "Beret_H", "Beret with Goggles and Headset": "Beret_G_H", "Goggles and Headset": "G_H"}.items()}}),
+    # The mod's "Pants" and "Shirt" camos of this headgear are its helmet cover and balaclava. "No Headgear" is left out, and so is
+    # its raised PVS-7 for goggles, which hangs in the air in front of the helmet.
+    "Gunner Militia Headgear": dict(
+        head="Helmet", base=["GM_Helmet_0"], limbs={}, sizes={}, paints={}, extras={},
+        meshes={"Helmet": {shown: "omod_CPA_H_1_" + end for shown, end in {
+                    "Helmet": "Helmet_1", "Helmet Without Straps": "Helmet_2", "Helmet Bush": "Helmet_3", "Helmet Bush Prototype": "Helmet_4",
+                    "Riot Helmet": "Helmet_5", "UDT Headset": "Helmet_6", "Fast Helmet": "Helmet_7", "Fast Helmet with Headset": "Helmet_8",
+                    "Brodie Helmet": "Helmet_9", "Helmet with UDT": "Helmet_10", "Beret": "Beret_0", "Beret with Headset": "Beret_1"}.items()},
+                "Balaclava": named("omod_CPA_H_0_Balaclava_", {"Balaclava, One Hole": "1", "Balaclava, Three Holes": "2", "No Balaclava": "0"}),
+                "Goggles": named("omod_CPA_H_3_", {"No Goggles": "No_Googles", "Goggles, Up": "Googles_Up_0", "Goggles, Down": "Googles_Down_0",
+                    "Goggles, Up (for PVS-7)": "Googles_Up_1", "Riot Visor, Up": "Riot_Visor_Up", "Riot Visor, Down": "Riot_Visor_Down"}),
+                "Nightvision": named("omod_CPA_H_2_", {"No Nightvision": "NVG_0", "Nightvision Frame": "NVG_Frame_0", "PVS-7 Down": "NVG_On",
+                    "PVS-7 Up": "NVG_Off", "PVS-7 Down, over Goggles": "NVG_On_Goggles",
+                    "GPNVG-18 Down": "GPNVG_On", "GPNVG-18 Up": "GPNVG_Off"}),
+                "Gas Mask": named("omod_CPA_H_4_", {"No Gas Mask": "Gasmask_0", "M40 Gas Mask": "GasMask_1", "MCU-2/P Gas Mask": "GasMask_2",
+                    "GP5 Gas Mask": "GasMask_3", "GP5 Gas Mask with Bag": "GasMask_4", "GP5 Gas Mask with Hose": "GasMask_5"})},
+        coats={"Helmet Camo": named("omod_CPA_Outfit_MatSwap_Pants_", {
+                    "CE Helmet Camo": "1", "Gendarmerie Helmet Camo": "2", "Tundra Helmet Camo": "3", "USEC Helmet Camo": "4", "Black CE Helmet Camo": "5"}),
+               "Balaclava Camo": named("omod_CPA_Outfit_MatSwap_Shirt_", {
+                    "Gendarmerie Balaclava Camo": "3", "CE Balaclava Camo": "1", "Grey Balaclava Camo": "2", "Tundra Balaclava Camo": "4",
+                    "USEC Balaclava Camo": "5", "Black CE Balaclava Camo": "6"}),
+               "Beret": named("omod_CPA_Beret_Matswap_", {"Red Beret": "STD", "Black Beret": "Black", "Blue Beret": "Blue", "Green Beret": "Green"}),
+               "Mask": named("omod_CPA_GM_", {"White/Grey Gas Mask": "Default", "Black Gas Mask": "Black"})}),
+    # The Gunner Collection's armors are whole meshes that its configuration picks. Its linings only change numbers, so they are
+    # not parts. The mk II combat armor and helmet have nothing that changes their look.
+    "Gunner Infantry Armor": dict(
+        second=True, whole="Configuration", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Configuration": ("Armor_Infantry_TGC", gunner("Mod_armor_Infantry_config_*_TGC", {
+                    "Basic Configuration": "Basic", "Scout Configuration": "Scout", "Assault Configuration": "Assault",
+                    "Trooper Configuration": "Trooper", "Recon Configuration": "Recon", "Vanguard Configuration": "Vanguard",
+                    "Flamer Configuration": "Flamer", "Trader Configuration": "Trader", "Ghillie Suit Configuration": "Ghillie",
+                    "Lightweight Configuration": "Light"}))},
+        coats={"Paint": gunner_paints(coa=True), "Decal": gunner_decals("Hat")}),
+    "Gunner Infantry Helmet": dict(
+        second=True, head="Configuration", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Configuration": ("Armor_InfantryH_TGC", gunner("Mod_armor_InfantryH_Config_*_TGC", {
+                    "Basic Helmet": "Basic", "Vanguard Helmet": "Vanguard", "Scout Helmet": "Scout", "Heavy Assault Helmet": "Assault",
+                    "Ghillie Suit Helmet": "Ghillie"}))},
+        coats={"Paint": gunner_paints(), "Decal": gunner_decals("Hat")}),
+    "Gunner Heavy Assault Armor": dict(
+        second=True, repaints=True, base=["Armor_HeavyAssault_Torso_TGC"], limbs={}, sizes={}, paints={}, extras={},
+        coats={"Paint": gunner_paints(coa=True)}),
+    "Gunner Heavy Flamer Helmet": dict(
+        second=True, head="Configuration", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Configuration": ("Armor_HflamerH_TGC", {"Flamer Helmet": ("Mod_armor_InfantryH_Null_TGC", [])})},
+        coats={"Paint": gunner_paints(coa=True), "Decal": gunner_decals("Engineer")}),
+    "Gunner Tactical Armor": dict(
+        second=True, whole="Configuration", base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Configuration": ("Armor_Tactical_TGC", gunner("mod_armor_Tactical_*_TGC", {
+                    "Armored Configuration": "Size2", "Lightweight Configuration": "Size1"}))}),
+    "Gunner Tactical Helmet": dict(
+        second=True, head="Configuration", base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Configuration": ("Armor_TacticalH_TGC", gunner("mod_armor_TacticalH_*_TGC", {
+                    "Basic Helmet": "Size1", "Helmet and Goggles": "Size2", "Full Helmet": "Size3"}))}),
+    "Gunner Kevlar Armor": dict(
+        second=True, whole="Configuration", base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Configuration": ("Armor_Kevlar_TGC", gunner("mod_armor_Kevlar_*_TGC", {
+                    "Light Kevlar": "Size1", "Medium Kevlar": "Size2", "Heavy Kevlar": "Size3"}))}),
+    "Gunner Kevlar Helmet": dict(
+        second=True, head="Configuration", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Configuration": ("Armor_KevlarH_TGC", gunner("mod_armor_KevlarH_*_TGC", {
+                    "Basic Helmet": "Size1", "Helmet and Goggles": "Size2", "Full Helmet": "Size3"}))},
+        coats={"Decal": gunner_decals("Skull")}),
+    # The Gunner Operator heads are whole meshes that the mod picks between.
+    "Gunner Operator Helmet": dict(
+        head="Helmet", base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Helmet": ("Headgear_Tital_GD_TC_Helmet", {shown: ("omod_GD_Helmet_" + end, []) for shown, end in
+                    {"Goggles Cover": "01", "Goggles": "02", "Bush Cover": "03"}.items()})}),
+    "Gunner Operator Cap": dict(
+        head="Headgear", base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Headgear": ("Headgear_Tital_GO_Cap", {shown: ("omod_GO_Headgear_" + end, []) for shown, end in
+                    {"Cap, Headset and Balaclava": "02", "Cap and Headset": "01"}.items()})},
+        coats={"Color": named("omod_GO_Cap_Material_Swap_", {"Gunner": "Gunner", "Black": "Black", "Blue": "Blue"})}),
+    "Gunner Operator Gas Mask": dict(
+        head="Mask", base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Mask": ("Headgear_Tital_GD_Gasmask_Geared", {shown: ("omod_GD_Gasmask_" + end, []) for shown, end in
+                    {"Gas Mask, Helmet and Goggles": "01", "Gas Mask and Helmet": "02"}.items()})}),
+    # A head: the mod's mask is which helmet mesh is on, and one of them is always on.
+    "Galac-Tac Helmet": dict(
+        head="Mask", base=[], limbs={}, sizes={}, paints={}, extras={},
+        keywords=["ArmorBodyPartHead"],
+        # The mod's HUD masks are these with the power armor targeting display on them, which parts don't carry.
+        styles={"Mask": ("ar500GTHelmet", {shown: ("mod_armor_Ar500_" + end, []) for shown, end in {
+                    "Medium Mask": "maskon", "Light Mask": "maskonlite", "Light Mask, Blacked Out": "maskondarklite",
+                    "Medium Mask, Blacked Out": "maskondark", "Heavy Mask": "maskonheavy", "Heavy Mask, Blacked Out": "maskondarkheavy",
+                    "Ghost's Choice, Medium": "maskonghostM", "Ghost's Choice, Heavy": "maskonghost", "Enclave Mask": "maskEnclave"}.items()})},
+        # This mesh names a material that the mod doesn't have, which leaves the front mount purple.
+        fixes={"Light Mask, Blacked Out": [(r"Tital\Danny\Helmet\FAST_black.bgsm", r"ar500\helmet\FAST_black.bgsm")]},
+        coats={"Color": named("mod_armor_Ar500helmet_Paint_", {
+                    "Black": "black", "Tan": "tan", "Green": "green", "Coyote": "Coyote", "Grey": "Gray", "Spectra": "Spectra", "Echo": "Echo",
+                    "Wastelander Enclave": "Enclave_Wastlander", "Black Shark": "shark", "Grey Shark Camo": "GreyCamoShark", "Grey Camo": "GreyCamo",
+                    "Black Camo": "black_Camo", "Coyote Camo": "CoyoteCamo", "Green Camo": "greencamo", "Tan Camo": "tancamo", "Dark Green": "BH",
+                    "Urban Camo": "Urban_Camo", "Green Camo CADPAT": "greencamo_Alt", "Woodland Splinter Camo": "tancamo_alt",
+                    "Urban Splinter Camo": "Urban_Splinter", "Tan Enclave": "Enclave_Tan", "Grey Enclave": "Enclave_Grey"}),
+               "Headphones": named("mod_armor_Ar500Headphones_Paint_", {
+                    "Black Headphones": "black", "Tan Headphones": "tan", "Coyote Headphones": "Coyota", "Green Headphones": "Green",
+                    "Grey Headphones": "Gray"}),
+               "Patch": named("mod_armor_", {
+                    "No Patch": "Ar500patches", "BoS Patch": "Ar500patchesbos", "Gun's and Coffee Patch": "Ar500patchesCoffee",
+                    "Blackwater Patch": "Ar500patchesblackwater",
+                    "Galac-Tac Patch": "Ar500patchesGT", "Institute Patch": "Ar500patchesin",
+                    "Joker 1 Patch": "Ar500patchesjoker1", "Joker 2 Patch": "Ar500patchesjoker2", "KC4M Patch": "Ar500patcheskiller",
+                    "Bounty Hunter Patch": "Ar500patcheSmando", "Minutemen Patch": "Ar500patcheSMM", "NCR Patch": "Ar500patchesNCR",
+                    "Peace through volume Patch": "Ar500patchespeace", "Railroad Patch": "Ar500patchesRR",
+                    "Sheepdog Blue Line Patch": "Ar500patchessheepdog", "St Mike Patch": "Ar500patchesSTmike", "3% 1 Patch": "Ar500patchesST",
+                    "3% 2 Patch": "Ar500patchesST1", "3% 3 Patch": "Ar500patchesST2", "BRCC Patch": "Ar500patchesBRCC",
+                    "Pre-War Flag Patch": "Ar500patchesUSA", "Enclave Patch": "Ar500patchesenclave", "USA (Modern) Patch": "Ar500patchesUSAM",
+                    "Blood O Neg Patch": "Ar500patchesBloodOneg", "Blood O Pos Patch": "Ar500patchesBloodOPos",
+                    "Blood A Pos Patch": "Ar500patchesBloodAPos", "Blood AB Neg Patch": "Ar500patchesBloodABneg",
+                    "Blood AB Pos Patch": "Ar500patchesBloodABPos", "Blood A Neg Patch": "Ar500patchesBloodANeg",
+                    "Blood B Neg Patch": "Ar500patchesBloodBneg", "Blood B Pos Patch": "Ar500patchesBloodBpos", "Bye Falicia Patch": "Ar500patchesBye",
+                    "Boobaa Patch": "Ar500patchesBoba", "CBD Patch": "Ar500patchesCBD", "Creasy Bear Patch": "Ar500patchesCreasy",
+                    "Diabeetus Patch": "Ar500patchesDiabet", "Dick-in-a-patch Patch": "Ar500patchesDick", "Frag Out Patch": "Ar500patchesfrag",
+                    "Fuck Yarself Patch": "Ar500patchesfuck", "Would you like to know more? Patch": "Ar500patchesKnowmore",
+                    "Life Taker Patch": "Ar500patchesLifetaker", "Low Life Patch": "Ar500patchesLowlife",
+                    "Uncomfortably Moist Patch": "Ar500patchesMoist", "Shit Hawks Patch": "Ar500patchesShithawks",
+                    "Swingline Stapler Patch": "Ar500patchesStapler", "The Child Patch": "Ar500patchesthechild", "TK-421 Patch": "Ar500patchesTK421",
+                    "Violence Patch": "Ar500patchesViolence", "Tactical Yukon Patch": "Ar500patchesyukon", "ATF Patch": "Ar500patchesAtf",
+                    "Enclave Task Force Patch": "Ar500patchesTaskforce", "End Bloodlines Patch": "Ar500patchesEndblood",
+                    "Admit 1 Patch": "Ar500patchesVAl", "BoS Battle Flag Patch": "Ar500patchesBosBattle", "Admit 1 Blue Line Patch": "Ar500patchesVAlB",
+                    "UC of Mando Patch": "Ar500UCM", "UC of Mandalor Patch": "Ar500patchesUCM", "ACE Patch": "new_Ar500patchACE",
+                    "Operator Chan Patch": "new_Ar500patchChan", "Screamer Patch": "new_Ar500patchMedic", "Space Gunner Patch": "new_Ar500patchGunner",
+                    "Nuka-Cola Patch": "new_Ar500patchCola", "Toss a Cap Patch": "Ar500patchesCaps"})}),
     # A helmet: no pieces of its own, only what is chosen. The mod's own headlamp, headset and canisters fit the slots that
     # a choice opens.
     "BoS Recon Helmet": dict(
