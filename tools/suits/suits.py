@@ -187,6 +187,43 @@ SUITS = {
                 "Headgear": {shown: "omod_BSAA_Headgear_Operator_" + end for shown, end in {
                     "Cap": "Cap", "Beanie": "Beanie", "Cap with Goggles": "Cap_G", "Cap with Goggles and Headset": "Cap_G_H",
                     "Beret with Headset": "Beret_H", "Beret with Goggles and Headset": "Beret_G_H", "Goggles and Headset": "G_H"}.items()}}),
+    # The mod's "Pants" and "Shirt" camos of this headgear are its helmet cover and balaclava. "No Headgear" is left out, and so is
+    # its raised PVS-7 for goggles, which hangs in the air in front of the helmet.
+    "Gunner Militia Headgear": dict(
+        head="Helmet", base=["GM_Helmet_0"], limbs={}, sizes={}, paints={}, extras={},
+        meshes={"Helmet": {shown: "omod_CPA_H_1_" + end for shown, end in {
+                    "Helmet": "Helmet_1", "Helmet Without Straps": "Helmet_2", "Helmet Bush": "Helmet_3", "Helmet Bush Prototype": "Helmet_4",
+                    "Riot Helmet": "Helmet_5", "UDT Headset": "Helmet_6", "Fast Helmet": "Helmet_7", "Fast Helmet with Headset": "Helmet_8",
+                    "Brodie Helmet": "Helmet_9", "Helmet with UDT": "Helmet_10", "Beret": "Beret_0", "Beret with Headset": "Beret_1"}.items()},
+                "Balaclava": named("omod_CPA_H_0_Balaclava_", {"Balaclava, One Hole": "1", "Balaclava, Three Holes": "2", "No Balaclava": "0"}),
+                "Goggles": named("omod_CPA_H_3_", {"No Goggles": "No_Googles", "Goggles, Up": "Googles_Up_0", "Goggles, Down": "Googles_Down_0",
+                    "Goggles, Up (for PVS-7)": "Googles_Up_1", "Riot Visor, Up": "Riot_Visor_Up", "Riot Visor, Down": "Riot_Visor_Down"}),
+                "Nightvision": named("omod_CPA_H_2_", {"No Nightvision": "NVG_0", "Nightvision Frame": "NVG_Frame_0", "PVS-7 Down": "NVG_On",
+                    "PVS-7 Up": "NVG_Off", "PVS-7 Down, over Goggles": "NVG_On_Goggles",
+                    "GPNVG-18 Down": "GPNVG_On", "GPNVG-18 Up": "GPNVG_Off"}),
+                "Gas Mask": named("omod_CPA_H_4_", {"No Gas Mask": "Gasmask_0", "M40 Gas Mask": "GasMask_1", "MCU-2/P Gas Mask": "GasMask_2",
+                    "GP5 Gas Mask": "GasMask_3", "GP5 Gas Mask with Bag": "GasMask_4", "GP5 Gas Mask with Hose": "GasMask_5"})},
+        coats={"Helmet Camo": named("omod_CPA_Outfit_MatSwap_Pants_", {
+                    "CE Helmet Camo": "1", "Gendarmerie Helmet Camo": "2", "Tundra Helmet Camo": "3", "USEC Helmet Camo": "4", "Black CE Helmet Camo": "5"}),
+               "Balaclava Camo": named("omod_CPA_Outfit_MatSwap_Shirt_", {
+                    "Gendarmerie Balaclava Camo": "3", "CE Balaclava Camo": "1", "Grey Balaclava Camo": "2", "Tundra Balaclava Camo": "4",
+                    "USEC Balaclava Camo": "5", "Black CE Balaclava Camo": "6"}),
+               "Beret": named("omod_CPA_Beret_Matswap_", {"Red Beret": "STD", "Black Beret": "Black", "Blue Beret": "Blue", "Green Beret": "Green"}),
+               "Mask": named("omod_CPA_GM_", {"White/Grey Gas Mask": "Default", "Black Gas Mask": "Black"})}),
+    # The Gunner Operator heads are whole meshes that the mod picks between.
+    "Gunner Operator Helmet": dict(
+        head="Helmet", base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Helmet": ("Headgear_Tital_GD_TC_Helmet", {shown: ("omod_GD_Helmet_" + end, []) for shown, end in
+                    {"Goggles Cover": "01", "Goggles": "02", "Bush Cover": "03"}.items()})}),
+    "Gunner Operator Cap": dict(
+        head="Headgear", base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Headgear": ("Headgear_Tital_GO_Cap", {shown: ("omod_GO_Headgear_" + end, []) for shown, end in
+                    {"Cap, Headset and Balaclava": "02", "Cap and Headset": "01"}.items()})},
+        coats={"Color": named("omod_GO_Cap_Material_Swap_", {"Gunner": "Gunner", "Black": "Black", "Blue": "Blue"})}),
+    "Gunner Operator Gas Mask": dict(
+        head="Mask", base=[], limbs={}, sizes={}, paints={}, extras={}, keywords=["ArmorBodyPartHead"],
+        styles={"Mask": ("Headgear_Tital_GD_Gasmask_Geared", {shown: ("omod_GD_Gasmask_" + end, []) for shown, end in
+                    {"Gas Mask, Helmet and Goggles": "01", "Gas Mask and Helmet": "02"}.items()})}),
     # A head: the mod's mask is which helmet mesh is on, and one of them is always on.
     "Galac-Tac Helmet": dict(
         head="Mask", base=[], limbs={}, sizes={}, paints={}, extras={},
