@@ -109,7 +109,10 @@
   }
 
   // The key that puts a gun in a primary slot is the one that draws from it in the game. Without one it is 2 or 3 here.
-  function slotKey(n) { return data.slotKeys && data.slotKeys[n] || 50 + n; }
+  function slotKey(n) {
+    var keys = data.slotKeys || [], other = keys[1 - n];
+    return keys[n] || (other === 50 + n ? 0 : 50 + n);
+  }
   function keyName(code) { return { 189: "-", 187: "=", 20: "Caps", 192: "`", 164: "Alt" }[code] || String.fromCharCode(code); }
 
   function inSlot(i) { return !!i && data.slots.indexOf(i.row) >= 0; }
@@ -608,8 +611,8 @@
         var icon = kind && icons.frames(kind) ? '<svg viewBox="' + icons.box(kind).join(" ") + '">' + icons.draw(kind, l.Discovered ? 0 : 1) + "</svg>" : "";
         dots += dot((icon ? "icon " : "") + (l.Discovered ? "" : "new ") + (own ? "own " : "") + (chosen ? "sel" : ""), l.X, l.Y, 'data-pick="' + n + '"',
           icon + (chosen ? '<div class="tag">' + esc(l.Name) + (state ? "<i>" + state + "</i>" : "") + "</div>" : ""));
-        picks.push({ verb: !l.exit && l.Discovered && (armed === n ? "Press again to travel" : "Fast travel"), run: function () {
-          if (armed !== n) { armed = n; note = ""; drawPage(); return; }
+        picks.push({ verb: !l.exit && l.Discovered && (armed === l.LocationMarkerFormId ? "Press again to travel" : "Fast travel"), run: function () {
+          if (armed !== l.LocationMarkerFormId) { armed = l.LocationMarkerFormId; note = ""; drawPage(); return; }
           armed = -1;
           call("gameTravel", String(l.LocationMarkerFormId));
         } });
@@ -886,14 +889,20 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest("button");
     if (!b) return;
-    if (dropping && !b.closest("#drop")) dropping = 0;
+    if (dropping && !b.closest("#drop")) { dropping = 0; if (b.dataset.page === page) draw(); }
     if (b.dataset.act) actions[b.dataset.act]();
     else if (b.dataset.turn) turn(Number(b.dataset.turn));
     else if (b.dataset.goto) choose(Number(b.dataset.goto));
     else if (b.dataset.page) goTo(b.dataset.page);
     else if (b.dataset.variant) codex.variant(Number(b.dataset.variant));
     else if (b.dataset.pick) { choose(Number(b.dataset.pick)); if (e.detail === 2) act(); }
-    else if (b.dataset.tab) { tab = b.dataset.tab; $(".list").scrollTop = 0; draw(); }
+    else if (b.dataset.tab) {
+      tab = b.dataset.tab; $(".list").scrollTop = 0;
+      // What the list no longer shows stays selected otherwise, and R would drop it unseen.
+      var shown = visible();
+      if (!shown.some(function (i) { return i.row === selected; })) selected = shown.length ? shown[0].row : -1;
+      draw();
+    }
     else if (b.dataset.row) {
       var row = Number(b.dataset.row), again = e.detail === 2 && row === selected;
       selected = row;

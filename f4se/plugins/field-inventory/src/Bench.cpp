@@ -1080,7 +1080,8 @@ namespace Bench
 		void Report()
 		{
 			const auto menu = watched.load();
-			REX::INFO("bench: after leaving, the menu is {}, {} references, sit state {}", menu ? "STILL THERE" : "destroyed", menu ? menu->GetRefCount() : 0, SitState());
+			// Not read through: the power armor station has a destructor that our hooks don't see, so the menu may be gone.
+			REX::INFO("bench: after leaving, the menu is {} ({:X}), sit state {}", menu ? "not seen destroyed" : "destroyed", reinterpret_cast<std::uintptr_t>(menu), SitState());
 		}
 
 		// Goes through the kinds once to count their recipes, and stops at the first.
@@ -1299,6 +1300,11 @@ namespace Bench
 		prisma->SetViewRole(view, PRISMA_UI_API::ViewRole::kPanel);
 		prisma->SetViewOwnsEscape(view, true);
 		prisma->Hide(view);
+		// Once only: a second time our hooks would take themselves for the game's and call themselves without end.
+		static bool hooked = false;
+		if (std::exchange(hooked, true)) {
+			return;
+		}
 		REL::Relocation<std::uintptr_t> vtable{ RE::ExamineMenu::VTABLE[0] };
 		destroy = reinterpret_cast<decltype(destroy)>(vtable.write_vfunc(0x0, Destroy));
 		REL::Relocation<std::uintptr_t> cooking{ RE::VTABLE::CookingMenu[0] };

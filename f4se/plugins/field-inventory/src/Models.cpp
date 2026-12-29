@@ -110,7 +110,14 @@ namespace
 			REX::WARN("colors: a material uses a palette in a way that the panel can't read");
 			return name;
 		}
-		const auto texture = std::format("FieldInventory/{:016x}.dds", hash);
+		// Named after what goes into it too, so that a changed color texture or palette makes a new one.
+		auto from = a_material;
+		for (const auto& source : { material->color, material->palette }) {
+			const auto bytes = ReadGameFile(GamePath("textures\\", source));
+			from.insert(from.end(), bytes.begin(), bytes.end());
+		}
+		const auto made = Hash(from);
+		const auto texture = std::format("FieldInventory/{:016x}.dds", made);
 		const auto texturePath = GamePath("textures\\", texture);
 		if (ReadGameFile(texturePath).empty()) {
 			auto picture = BakeColors(GamePath("textures\\", material->color), GamePath("textures\\", material->palette), material->row);
@@ -127,7 +134,7 @@ namespace
 				return name;
 			}
 		}
-		const auto copy = std::format("FieldInventory/{:016x}.bgsm", hash);
+		const auto copy = std::format("FieldInventory/{:016x}.bgsm", made);
 		if (Store(GamePath("materials\\", copy), Palette::WithColor(a_material, texture))) {
 			name = copy;
 		}
@@ -182,7 +189,10 @@ namespace
 		if (!in.ok || skin.empty() || a_material.size() < 8 || a_material[4] > 2) {
 			return name;
 		}
-		const auto texture = std::format("FieldInventory/{:016x}.dds", hash);
+		const auto bytes = ReadGameFile(GamePath("textures\\", skin));
+		both.insert(both.end(), bytes.begin(), bytes.end());
+		const auto made = Hash(both);
+		const auto texture = std::format("FieldInventory/{:016x}.dds", made);
 		if (ReadGameFile(GamePath("textures\\", texture)).empty()) {
 			auto picture = ReadPicture(GamePath("textures\\", skin), 1024);
 			if (!picture) {
@@ -200,7 +210,7 @@ namespace
 				return name;
 			}
 		}
-		const auto copy = std::format("FieldInventory/{:016x}.bgsm", hash);
+		const auto copy = std::format("FieldInventory/{:016x}.bgsm", made);
 		if (Store(GamePath("materials\\", copy), Palette::WithColor(a_material, texture))) {
 			name = copy;
 		}

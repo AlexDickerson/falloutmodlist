@@ -974,7 +974,14 @@ namespace
 			// The slot goes with the gun: to the slots a gun with other parts would be another one.
 			const std::scoped_lock lock{ slotsLock };
 			if (const auto slot = loadout.Find(before)) {
-				loadout.slots[*slot] = Slots::Weapon{ gun->GetFormID(), *result.parts };
+				const Slots::Weapon changed{ gun->GetFormID(), *result.parts };
+				// Another slot may hold a gun that is now the same as this one, and only one of the two would show.
+				for (auto& other : loadout.slots) {
+					if (other == changed) {
+						other.reset();
+					}
+				}
+				loadout.slots[*slot] = changed;
 			}
 		}
 		if (!result.refusal.empty()) {
