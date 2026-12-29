@@ -76,7 +76,7 @@ class Test:
         form = self.take_gun(gun, gun["light"])
         if scope:
             fit(game, form, game.form(*scope))
-        self.night(OPEN)
+        self.night(WALL)
         for on in (False, True):
             if on:
                 self.press(LIGHT)
