@@ -1,5 +1,6 @@
 """Build IronManSuits.esp and IronManSuits2.esp from suits.py. See README.md. The numbers are the same as in f4se/shared/SuitParts.h."""
 import argparse
+import collections
 import os
 import struct
 import sys
@@ -251,10 +252,11 @@ class Plugin:
             for n, (size, look) in enumerate(s["sizes"].items()):
                 if (zone, size) in s.get("without", ()):
                     continue
-                q = self.piece(armor, [(look, False)], used)
-                assert 0 in used, f"{look} doesn't fit {armor}"
+                look = None if zone in s.get("plain", ()) else look     # a piece that has no sizes
+                q = self.piece(armor, [(look, False)] if look else [], used)
+                assert not look or 0 in used, f"{look} doesn't fit {armor}"
                 used.clear()
-                assert not q.swaps and (q.color is None or None not in s["paints"].values()), f"{armor} {size} has a paint of its own"
+                assert s.get("repaints") or not q.swaps and (q.color is None or None not in s["paints"].values()), f"{armor} {size} has a paint of its own"
                 keyword, index = self.part(zone, n)
                 models += [(index, a) for a in q.addons]
                 slots |= q.slots
@@ -264,8 +266,10 @@ class Plugin:
                 print(f"  {name}, {zone}, {size}: rating {q.rating}, {[g.edid(a) for a in q.addons]}")
                 first = first or mod
             mods.append(first)
-            at = point(f"{zone} Color")
-            for n, (paint, look) in enumerate(s["paints"].items()):
+            if not any(only in ("", zone) for only, _, _ in (p.rpartition("/") for p in s["paints"])):
+                continue        # nothing paints this piece
+            at, colored = point(f"{zone} Color"), False
+            for paint, look in s["paints"].items():
                 only, _, paint = paint.rpartition("/")
                 if only and only != zone:
                     continue
@@ -278,13 +282,15 @@ class Plugin:
                         assert 0 in used and (q.swaps or q.color is not None), f"{look} is no paint for {armor}"
                         used.clear()
                         # A position on the color palette can only be set per item, but a swap of a material with itself may bring one.
-                        look = q.swaps or [(m, m, q.color) for m in s["palette"]]
+                        look = q.swaps or [(m, m, q.color) for m in s.get("palette", ())]
+                        assert look, f"{look} paints nothing on {armor}"
                     keyword = self.keyword(f"Paint_{short}_{zone}_{paint}")
                     self.paints[ZONES.index(zone)] += [keyword, self.swap(f"{short}_{paint}", look) if isinstance(look[0][1], str) else self.w.swap(look)]
                     words_here = [keyword]
                 mod = self.option(f"{short}_{zone}_{paint}", f"{paint} {zone}", at, target, words_here)      # the bench lists bare names
-                if n == 0:
+                if not colored:     # the zone's first paint is what it starts with
                     mods.append(mod)
+                    colored = True
         if not limbs and "head" not in s and not whole:       # one rating for all limbs, set on the suit itself
             rating = max(q.rating for q in base)
             words += [self.protection(zone, rating) for zone in LIMBS]
@@ -434,20 +440,24 @@ class Plugin:
         print(f"{name}: {key[1]:03X}, {len(models)} models, {len(points)} attach points, slots {sorted(slots)}")
 
     def write(self, path):
-        assert not (self.base and any(self.paints.values())), "paints of the second plugin's parts need an override of the form lists"
         for zone, pairs in self.paints.items():
-            if pairs:
+            if pairs and not self.base:
                 self.add("FLST", f"Paints_{zone}", [("LNAM", k) for k in pairs], FIRST_PAINTS + zone)
         # the outfits code calls its own plugin by another name
         own = lambda v: (self.own, v[1]) if isinstance(v, tuple) and v[0] == outfits.OWN else v
         records = [(s, form, [(a, [own(x) for x in v] if isinstance(v, list) else own(v)) for a, v in f]) for s, form, f in self.records]
-        assert len({r[1] for r in records}) == len(records), "an ID is used twice"
+        seen = collections.Counter(r[1] for r in records)
+        assert len(seen) == len(records), f"{self.name}: IDs used twice {[(r[0], r[2][0][1]) for r in records if seen[r[1]] > 1][:8]}"
         order, display = dict(self.g.order), {p.name: p.display for p in self.g.plugins}
         if self.base:
             order[OWN], display[OWN] = len(order), MAIN
         assert set(self.aps) <= set(SLOT_ORDER), f"no place in the workbench for {set(self.aps) - set(SLOT_ORDER)}"
         slots = self.g.keys(SLOT_LIST, "LNAM") + [self.aps[name] for name in SLOT_ORDER if name in self.aps]
         used = {x[0] for _, _, f in records for _, v in f for x in (v if isinstance(v, list) else [v]) if isinstance(x, tuple)} | {k[0] for k in slots} | {"fallout4.esm"}
+        # The paint lists that this one replaces, whole: the first's entries, then its own.
+        lists = {zone: [(OWN, k[1]) if k[0] == outfits.OWN else k for k in self.base.paints[zone]] + [own(k) for k in pairs]
+                 for zone, pairs in self.paints.items() if pairs} if self.base else {}
+        used |= {k[0] for keys in lists.values() for k in keys}
         masters = sorted(used - {self.own}, key=lambda n: order[n])
         index = {m: i << 24 for i, m in enumerate(masters + [self.own])}
         raw = lambda v: v if isinstance(v, bytes) else struct.pack("<I", index[v[0]] | v[1] if isinstance(v, tuple) else v)
@@ -455,6 +465,9 @@ class Plugin:
         out = {s: [] for s in WHOLE_GROUPS}
         for sig, form, fields in sorted(records, key=lambda r: r[1]):
             out[sig].append(record(sig, index[self.own] | form, [(s, flat(v)) for s, v in fields]))
+        for zone, keys in lists.items():     # Suit Parts reads one list of paints for each zone
+            words = [("LNAM", raw(k)) for k in keys]
+            out["FLST"].append(record("FLST", index[OWN] | FIRST_PAINTS + zone, [("EDID", z(f"IronManSuit_Paints_{zone}"))] + words))
         edid = self.g.get(SLOT_LIST, "EDID")[0]
         out["FLST"].insert(0, record("FLST", index[SLOT_LIST[0]] | SLOT_LIST[1], [("EDID", edid)] + [("LNAM", raw(k)) for k in slots]))
         head = [("HEDR", struct.pack("<fII", 1.0, len(records) + 1 + sum(map(bool, out.values())), 0x1000)), ("CNAM", z("AlexDickerson")),
