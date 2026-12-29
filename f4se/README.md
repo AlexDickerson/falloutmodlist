@@ -32,6 +32,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [suit-parts](plugins/suit-parts) | One suit item whose limbs, paints and extras are attachments, without a record for each mix | Trial, test profile only |
 | [slide-lock](plugins/slide-lock) | The slide or bolt of an empty gun stays back until it is reloaded, in first person | Not yet, waits for a game test |
 | [gun-lights](plugins/gun-lights) | One key for the flashlight on the gun in hand, one for its laser | Not yet, waits for a game test |
+| [gun-inertia](plugins/gun-inertia) | The gun in hand lags behind the player's movements and settles, in first person, with sliders in MCM | Not yet, waits for a game test |
 | [animation-fit](plugins/animation-fit) | Test: a gun uses another gun's first person animations although its parts sit in other places | No, test only |
 | [reload-rounds](plugins/reload-rounds) | The Model 1895's partial reload shows as many rounds going in as are missing | Not yet, waits for a game test |
 | [site-markers](plugins/site-markers) | Marks places and objects in the game, with notes, and writes them to a file for editing | No, development only |
