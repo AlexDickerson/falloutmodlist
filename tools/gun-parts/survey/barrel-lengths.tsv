@@ -3409,3 +3409,66 @@ mwvalpha.esp	0001DD	Malphas	Munitions_Ammo9x39mm	mwvalpha.esp	00007F	[Barrel] VL
 mwvalpha.esp	0001DD	Malphas	Munitions_Ammo9x39mm	mwvalpha.esp	00000A	[Barrel] Standard	46.5	measured	medium
 9x39project.esp	000F9B	VSS Vintorez	Munitions_Ammo9x39mm			default	49.7	measured	medium
 9x39project.esp	000F9B	VSS Vintorez	Munitions_Ammo9x39mm	9x39project.esp	000F9C	Standard Barrel	49.7	measured	medium
+remington870.esp	000015		AmmoShotgunShell			default	43.9	main	
+remington870.esp	000015			remington870.esp	000036		43.9	main	
+remington870.esp	000015			remington870.esp	000B94		43.9	main	
+remington870.esp	000015			remington870.esp	000B95		43.9	main	
+hk45.esp	00001E		Ammo45Caliber			default	14.3	measured	
+sigsauerp220.esp	0179A8		Ammo45Caliber			default	15.1	measured	
+sigsauerp220.esp	0179A8		Ammo45Caliber	sigsauerp220.esp	017951		15.1	measured	
+winters_katt-amr.esp	000001		Ammo50Caliber			default	94.3	measured	
+winters_katt-amr.esp	000001		Ammo50Caliber	winters_katt-amr.esp	0028DB		79.2	measured	
+winters_katt-amr.esp	000001		Ammo50Caliber	winters_katt-amr.esp	000010		94.3	measured	
+winters_katt-amr.esp	000001		Ammo50Caliber	winters_katt-amr.esp	0028D9		106.2	measured	
+winters_katt-amr.esp	000001		Ammo50Caliber	winters_katt-amr.esp	0028DA		106.2	measured	
+[cod]bo6kent.esp	000F99		Ammo556			default	34.3	measured	
+[cod]bo6kent.esp	000F99		Ammo556	[cod]bo6kent.esp	001ECF		34.3	measured	
+[cod]bo6kent.esp	000F99		Ammo556	[cod]bo6kent.esp	003937		37.2	measured	
+[cod]bo6kent.esp	000F99		Ammo556	[cod]bo6kent.esp	003938		38.6	measured	
+[cod]bo6kent.esp	000F99		Ammo556	[cod]bo6kent.esp	003936		43.3	measured	
+[cod]bo6kent.esp	000F99		Ammo556	[cod]bo6kent.esp	003934		46.3	measured	
+[cod]bo6kent.esp	000F99		Ammo556	[cod]bo6kent.esp	003935		50.6	measured	
+m2agency.esp	000800		AmmoShotgunShell			default	58.2	measured	
+m2agency.esp	000800		AmmoShotgunShell	m2agency.esp	00080E		58.2	measured	
+[cod]bo6gilroy.esp	000F99		DLC04_Ammo_HandmadeRound			default	37.2	measured	
+[cod]bo6gilroy.esp	000F99		DLC04_Ammo_HandmadeRound	[cod]bo6gilroy.esp	003972		25.7	measured	
+[cod]bo6gilroy.esp	000F99		DLC04_Ammo_HandmadeRound	[cod]bo6gilroy.esp	001ECF		37.2	measured	
+[cod]bo6gilroy.esp	000F99		DLC04_Ammo_HandmadeRound	[cod]bo6gilroy.esp	003973		37.2	measured	
+[cod]bo6gilroy.esp	000F99		DLC04_Ammo_HandmadeRound	[cod]bo6gilroy.esp	003971		45.0	measured	
+[cod]bo6gilroy.esp	000F99		DLC04_Ammo_HandmadeRound	[cod]bo6gilroy.esp	00396F		47.2	measured	
+[cod]bo6gilroy.esp	000F99		DLC04_Ammo_HandmadeRound	[cod]bo6gilroy.esp	003970		54.3	measured	
+l118a2.esp	000002		MAC_Ammo_338lapua			default	82.5	measured	
+l118a2.esp	00206C		MAC_Ammo_338lapua			default	83.0	measured	
+[cod]bo6hugo.esp	006304		MAC_Ammo_408cheytac			default	74.4	measured	
+[cod]bo6hugo.esp	006304		MAC_Ammo_408cheytac	[cod]bo6hugo.esp	00630D		74.4	measured	
+[cod]bo6hugo.esp	006304		MAC_Ammo_408cheytac	[cod]bo6hugo.esp	00C61C		74.4	measured	
+[cod]bo6hugo.esp	006304		MAC_Ammo_408cheytac	[cod]bo6hugo.esp	00C61B		82.9	measured	
+[cod]bo6hugo.esp	006304		MAC_Ammo_408cheytac	[cod]bo6hugo.esp	00C61D		87.2	measured	
+[cod]bo6hugo.esp	006304		MAC_Ammo_408cheytac	[cod]bo6hugo.esp	00C61E		92.2	measured	
+[cod]bo6hugo.esp	006304		MAC_Ammo_408cheytac	[cod]bo6hugo.esp	00C61F		94.7	measured	
+sigsauerp322.esp	014A09		Munitions_Ammo22Caliber			default	13.8	measured	
+sigsauerp322.esp	014A09		Munitions_Ammo22Caliber	sigsauerp322.esp	0149AF		13.8	measured	
+sigsauerp322.esp	014A09		Munitions_Ammo22Caliber	sigsauerp322.esp	000F9E		15.2	measured	
+pigaamks23.esp	01277C		Munitions_Ammo4GaugeShell			default	43.4	measured	
+pigaamks23.esp	01277C		Munitions_Ammo4GaugeShell	pigaamks23.esp	001F03		43.4	measured	
+pigaamks23.esp	01277C		Munitions_Ammo4GaugeShell	pigaamks23.esp	0110A7		43.4	measured	
+pigaamks23.esp	01277C		Munitions_Ammo4GaugeShell	pigaamks23.esp	000FA3		59.3	measured	
+pigaamks23.esp	01277C		Munitions_Ammo4GaugeShell	pigaamks23.esp	0110A8		59.3	measured	
+mwan94.esp	006304		Munitions_Ammo545mm			default	43.5	measured	
+mwan94.esp	006304		Munitions_Ammo545mm	mwan94.esp	00640E		37.8	measured	
+mwan94.esp	006304		Munitions_Ammo545mm	mwan94.esp	00630D		43.5	measured	
+mwan94.esp	006304		Munitions_Ammo545mm	mwan94.esp	006410		43.5	measured	
+mwan94.esp	006304		Munitions_Ammo545mm	mwan94.esp	00640F		47.2	measured	
+fn57.esp	000F9B		Munitions_Ammo57mm			default	17.1	measured	
+fn57.esp	000F9B		Munitions_Ammo57mm	fn57.esp	000F9D		17.1	measured	
+fn57.esp	000F9B		Munitions_Ammo57mm	fn57.esp	000F9E		18.8	measured	
+sigsauerp226.esp	015298		Munitions_Ammo9mm			default	15.7	measured	
+sigsauerp226.esp	015298		Munitions_Ammo9mm	sigsauerp226.esp	01522D		15.7	measured	
+sigsauerp226.esp	015298		Munitions_Ammo9mm	sigsauerp226.esp	01522E		17.2	measured	
+sigsauerp365.esp	015202		Munitions_Ammo9mm			default	12.1	measured	
+sigsauerp365.esp	015202		Munitions_Ammo9mm	sigsauerp365.esp	015203		12.1	measured	
+groza.esp	000FF1		Munitions_Ammo9x39mm			default	37.9	measured	
+groza.esp	000FF1		Munitions_Ammo9x39mm	groza.esp	000FF2		27.0	measured	
+groza.esp	000FF1		Munitions_Ammo9x39mm	groza.esp	003EAC		37.9	measured	
+groza.esp	000FF1		Munitions_Ammo9x39mm	groza.esp	003EAD		39.0	measured	
+groza.esp	000FF1		Munitions_Ammo9x39mm	groza.esp	000FA6		54.1	measured	
