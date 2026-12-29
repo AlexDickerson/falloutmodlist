@@ -138,6 +138,22 @@ def db507_plate(where, end):
             f"Full {where} Armor": (armor, "CROSSomod_Armor_AddonIndex_2")}
 
 
+def secret_service_paints():
+    """Standard is how the meshes come, and the same as the mod's base paint."""
+    return {"Standard": None, **named("XXX_om_SS_Armor_", {
+        "Desert": "Desert", "Desert Mk. II": "Desert_1", "Forest": "Forest", "Navy": "Navy", "Urban": "Urban",
+        "Woodland": "Woodland", "Military": "Military"})}
+
+
+def on(zones, shown, look):
+    """A paint that only some pieces take."""
+    return {f"{zone}/{shown}": look for zone in zones}
+
+
+def enforcer_head():
+    return {"Color": {"Enforcer Paint": "Enforcer_Material_Minuteman", "No Paint": "Enforcer_Material_NoPaint"}}
+
+
 SUITS = {
     "Leather Armor": dict(
         base=["Armor_Raider_Underarmor"],
@@ -404,6 +420,33 @@ SUITS = {
         second=True, head="Shell", repaints=True, base=["CROSSArmor_hm_Helmet01"], limbs={}, sizes={}, paints={}, extras={},
         coats={"Color": {"Black and Grey": "CROSSomod_skin_BlackGrey_standard", "White and Red": "CROSSomod_CE_Material_White",
                          "Private Eye Tan": "CROSSomod_skin_tan"}}),
+    "Secret Service Armor": dict(
+        second=True, repaints=True, base=["ClothesFatiguesPreWar"], limbs=limbs("XXX_Armor_SS"),
+        sizes={"Full": None}, paints=secret_service_paints(), extras={}),
+    # The Enforcer and Turncoat pieces take the metal armor's sizes. Its finishes don't show on them, so they are not paints.
+    # The plate helmet has nothing that changes its look, so it is not made modular.
+    "Enforcer Armor": dict(
+        second=True, repaints=True, base=[], limbs=limbs("Armor_Enforcer"),
+        sizes={"Light": METAL + "Size_A", "Medium": METAL + "Size_B", "Heavy": METAL + "Size_C"},
+        paints=on(("Torso", "Left Arm", "Right Arm"), "Enforcer Paint", "Enforcer_Material_Minuteman")
+               | on(("Torso", "Left Arm", "Right Arm"), "No Paint", "Enforcer_Material_NoPaint")
+               | on(("Torso",), "Turncoat Paint", "Enforcer_Material_ExMinuteman"),
+        extras={}),
+    "Turncoat Armor": dict(
+        second=True, repaints=True, base=[], limbs=limbs("Armor_Turncoat"),
+        sizes={"Light": METAL + "Size_A", "Medium": METAL + "Size_B", "Heavy": METAL + "Size_C"},
+        plain=("Torso",), without=[("Torso", "Medium"), ("Torso", "Heavy")],
+        paints=on(("Torso",), "Turncoat Paint", "Enforcer_Material_ExMinuteman") | on(("Torso",), "No Paint", "Enforcer_Material_NoPaint"),
+        extras={}),       # the paints don't show on its arms
+    "Enforcer Helmet": dict(
+        second=True, head="Helmet", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Helmet": ("Armor_Enforcer_Helmet", {shown: ("mod_armor_Enforcer_Helmet_Size_" + end, []) for shown, end in
+                    {"Medium Helmet": "B", "Light Helmet": "A", "Heavy Helmet": "C"}.items()})},
+        coats=enforcer_head()),
+    "Turncoat Gas Mask": dict(second=True, head="Shell", repaints=True, base=["Armor_Turncoat_GHelmet"], limbs={}, sizes={},
+                              paints={}, extras={}, coats=enforcer_head()),
+    "Secret Service Helmet": dict(second=True, head="Shell", repaints=True, base=["XXX_Armor_SS_Helmet"], limbs={}, sizes={},
+                                  paints={}, extras={}, coats={"Color": secret_service_paints()}),
     # The Ranger set. Its coat attachments for boots, gloves and plates only change numbers.
     "Veteran Ranger Armor": dict(
         second=True, base=["Armor_NVRangerCoat"], limbs={}, sizes={}, paints={}, extras={},

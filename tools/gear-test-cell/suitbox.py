@@ -28,7 +28,7 @@ def contents():
     with open(IDS) as f:
         ids = json.load(f)
     suits = sorted(ids["main ARMO"].values()) + sorted(ids.get("second ARMO", {}).values())
-    parts = sorted(v for k, v in ids["main MISC"].items() if k.startswith("loose_"))
+    parts = sorted(v for o in ("main", "second") for k, v in ids.get(f"{o} MISC", {}).items() if k.startswith("loose_"))
     return [("Suits: modular", [(i, 1) for i in suits]), ("Suits: loose parts", [(i, COPIES) for i in parts])]
 
 
@@ -50,7 +50,8 @@ def room_record(path):
 def master(item):
     """Which master an item is in: the first suit plugin is 1, the second 2. The second's armor IDs are below the first's."""
     with open(IDS) as f:
-        return 2 if item in json.load(f).get("second ARMO", {}).values() else 1
+        ids = json.load(f)
+    return 2 if item in [*ids.get("second ARMO", {}).values(), *ids.get("second MISC", {}).values()] else 1
 
 
 def plugin(room, box, boxes):
