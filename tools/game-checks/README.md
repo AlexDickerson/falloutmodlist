@@ -171,7 +171,8 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 - Before each check, the player goes to a clear spot, in first person and facing a wall three meters away. `game.ready(OPEN)` faces 25 m of open floor instead. Next to a workbench, the key that draws a gun uses the workbench.
 - In third person, shots go past a target that is close, and the gun stays in a ready pose (state 5) for about five seconds after a shot. `game.view("Third")` switches to it.
 - All checks with `--prove` take about 25 minutes in one copy.
-- After the barrel checks with the Whalegun and Tina's gun, shots went anywhere, although the player looked at the target. `game.reload()` put that right. The cause isn't known: 32 changes between the M4A1 and the HK G3, or 16 fitted parts, did no harm.
+- After `tina-barrels-2`, shots go anywhere for the rest of that game, although the player looks at the target. Neither `game.reload()` nor `game.back()` puts that right, so `check.py` runs it last. The cause isn't known. The Whalegun's barrels do no harm, and two minutes of play with Tina's gun and 12 fitted barrels didn't either.
+- After about a minute without a key, the game's idle camera takes over. `game.run()` presses an unused key now and then to prevent that.
 - A new gun brings a few loose rounds. `game.hold` sets the ammo after that.
 - Getting some items, such as the HK G11, opens a view of it on the whole screen and pauses the game. `game.ready()` closes it.
 - In god mode the hit log says 0 health damage.
