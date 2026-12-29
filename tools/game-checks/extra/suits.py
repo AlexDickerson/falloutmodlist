@@ -91,7 +91,7 @@ def lineup(game, cases, row=8, distance=65):
     """
     def dress(who, name, armor, parts):
         form = suit(game, armor, parts)
-        game.run(f"{who}.removeallitems", "!wait 0.3", f'player.cf "ObjectReference.RemoveItem" {form} 1 1 {who}', "!wait 0.7", f"{who}.equipitem {form}", "!wait 1.2")
+        game.run(f"{who}.removeallitems", "!wait 0.5", f'player.cf "ObjectReference.RemoveItem" {form} 1 1 {who}', "!wait 1", f"{who}.equipitem {form}", "!wait 1.5")
         if not game.number(f"{who}.getequipped {form}"):
             raise CantTell(f"{name} wasn't put on")
 
@@ -100,6 +100,7 @@ def lineup(game, cases, row=8, distance=65):
     started, others = time.time(), []
     with wearer(game, suit(game, cases[0][1], cases[0][2]), distance=distance, pitch=0) as lead:
         x, y = game.state()["place"][:2]
+        frozen = {lead}
         park = lambda who, i: game.run(f"{who}.setpos x {x - 250}", f"{who}.setpos y {y - 280 + 80 * i}")
         try:
             game.run("tm")
@@ -110,14 +111,19 @@ def lineup(game, cases, row=8, distance=65):
                     before = {a["id"] for a in game.actors()}
                     game.run(f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1")
                     new, = [a["id"] for a in game.actors() if a["id"] not in before]
-                    game.run(f"{new}.setav health 5000", f"{new}.tai")
+                    game.run(f"{new}.setav health 5000")
                     others.append(new)
                     people.append(new)
                 for i, (who, (name, armor, parts, _)) in enumerate(zip(people, batch)):
                     park(who, i)
                     game.slots.renew(game.claim, 20)
-                    if start or i:
+                    if start or i:     # someone whose AI is off doesn't put things on, so it is on while they dress
+                        if who in frozen:
+                            game.run(f"{who}.tai")
                         dress(who, name, armor, parts)
+                        game.run(f"{who}.tai")
+                        frozen.add(who)
+                        park(who, i)
                 print(f"{len(batch)} dressed, {time.time() - started:.0f} s since the start", flush=True)
                 for i, (who, (name, _, _, views)) in enumerate(zip(people, batch)):
                     shot = time.time()

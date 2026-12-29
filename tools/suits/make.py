@@ -34,7 +34,7 @@ CRATE_MODEL = [("MODL", z("Props\\ModsPartBox\\ModCrate.nif")), ("MODT", bytes.f
 # in no useful order, so the suits' slots are added to it in this order.
 SLOT_LIST = ("fallout4.esm", 0x05F814)      # do_ModMenuSlotKeywordList
 SLOT_ORDER = [f"{zone}{what}" for zone in LIMBS for what in ("", " Color")] + [
-    "Gorget Logo", "Chest Emblem", "Plating", "Mask", "Eye Mod", "Headlamp", "Symbol", "Helmet", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
+    "Gorget Logo", "Chest Emblem", "Plating", "Mask", "Eye Mod", "Headlamp", "Symbol", "Headphones", "Patch", "Helmet", "Balaclava", "Headgear", "Goggles", "Nightvision", "Lamp", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
 
 ints = lambda *v: struct.pack(f"<{len(v)}I", *v)
 
@@ -204,7 +204,7 @@ class Plugin:
         opened = {p for _, choices in styles.values() for _, opens in choices.values() for p in opens}
 
         # What the chosen armors have themselves, by name. Other mods have keywords of the same names.
-        theirs = {g.edid(k): k for e, _ in styles.values() for sig in ("APPR", "KWDA") for k in g.keys(g.armo(e), sig) if k in g.rec}
+        theirs = {g.edid(k): k for e in [a for a, _ in styles.values()] + s["base"] for sig in ("APPR", "KWDA") for k in g.keys(g.armo(e), sig) if k in g.rec}
 
         def opening(what):
             """An attach point that a choice brings: the armor's own, so that the mod's parts fit, or one of ours."""
@@ -279,7 +279,9 @@ class Plugin:
                     armored = q.rating if what == s.get("head") else 0      # the head is as safe as what is on it
                     if armored:
                         here.append(self.protection("Head", armored))
-                    models += [(index, self.w.addon(a, [] if coats else q.swaps, g.slots(a))) for a in q.addons]
+                    fix = s.get("fixes", {}).get(shown)
+                    fix = [self.swap(f"{short}_{shown}_Fix", fix)] if fix else []
+                    models += [(index, self.w.addon(a, ([] if coats else q.swaps) + fix, g.slots(a))) for a in q.addons]
                     if "head" in s:     # the mod's attachment may bring a mesh that others clip onto, such as the lamp's mount
                         source, = (m for m in g.by_edid[look.lower()] if g.rec[m][0] == "OMOD")
                         model = self.model_of(source)
@@ -290,13 +292,18 @@ class Plugin:
             at = point(what)
             for i, (shown, look) in enumerate(choices.items()):
                 source = self.part_of(look, base)
-                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, model=self.model_of(source), extra=self.borrowed(source))
+                shell, words_here, armored = None, [], 0
+                if what == s.get("head"):       # the helmet itself is a mesh: it has what the armor has
+                    shell = base[0]
+                    armored = shell.rating
+                    words_here = [self.protection("Head", armored)] if armored else []
+                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, words_here, armored, model=self.model_of(source), extra=self.borrowed(source), gives=shell)
                 if i == 0:
                     mods.append(mod)
         for what, choices in coats.items():
             at = point(what)
             for i, (shown, look) in enumerate(choices.items()):
-                title = shown if what == "Color" else f"{shown} {what}"
+                title = shown if what == "Color" or what in shown else f"{shown} {what}"
                 extra = ()
                 if isinstance(look, tuple):
                     swaps = [self.recolor(look)]
@@ -323,7 +330,7 @@ class Plugin:
                 slots.add(q.slot)
                 self.option(f"{short}_{what}_{shown}", shown, at, target, [keyword])
         if "head" in s:
-            body = by_name[styles[s["head"]][0]]
+            body = by_name[styles[s["head"]][0]] if s["head"] in styles else base[0]
         else:
             slots |= outfits.BODY
             body = limbs.get("Torso") or next((q for q in base if 41 in q.slots and 33 not in q.slots), None) or next((q for q in base if q.slots & outfits.COAT), None) or next(q for q in base if 33 in q.slots)
