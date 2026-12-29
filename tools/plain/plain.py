@@ -21,6 +21,7 @@ NEAR = 5            # cells each side of the middle one that have real ground
 FAR = 32            # cells each side of the middle that the distant terrain covers
 PLANTED = 3         # cells each side of the middle one that get plants
 
+DISTANT = [64, 57, 52]  # color of the ground past the loaded cells
 BASE = "LDriedGrass03"
 # (ground texture, patch size in units, share of the area it covers). Later ones lie on top.
 PATCHES = [
@@ -135,7 +136,8 @@ def main():
     middle = [CELL // 2, CELL // 2]
     save("site.json", {"id": "Plain", "name": "Test Plain", "worldspace": "IronManPlain", "blank": True,
                        "offset": [0, 0, 0], "center": middle, "radius": NEAR * CELL, "boundary": [],
-                       "water": None, "doors": [], "arrival": {"pos": middle, "heading": 0.0}})
+                       "water": None, "doors": [], "arrival": {"pos": middle, "heading": 0.0},
+                       "distant_color": DISTANT})
     print(len(refs), "plants")
 
 

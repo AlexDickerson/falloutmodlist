@@ -101,7 +101,7 @@ def dds(path, rgb):
         f.write(head + b"".join(mips))
 
 
-def write(out, world, sw, ground, normals, template):
+def write(out, world, sw, ground, normals, template, color=GROUND):
     meshes = os.path.join(out, "Meshes", "Terrain", world)
     textures = os.path.join(out, "Textures", "Terrain", world)
     for folder in (meshes, textures, os.path.join(out, "LODSettings")):
@@ -110,7 +110,7 @@ def write(out, world, sw, ground, normals, template):
         f.write(struct.pack("<hhiii", sw[0], sw[1], SPAN, LEVELS[0], LEVELS[-1]))
     rand = np.random.default_rng(1)
     speckle = np.repeat(np.repeat(rand.normal(0, 7, (64, 64)), 4, 0), 4, 1) + rand.normal(0, 4, (256, 256))
-    dds(os.path.join(textures, "ground.dds"), np.clip(np.array(GROUND) + speckle[..., None], 0, 255))
+    dds(os.path.join(textures, "ground.dds"), np.clip(np.array(color) + speckle[..., None], 0, 255))
     head, blocks, strings, footer = parse(template)
     for level in LEVELS:
         width = level * 4096

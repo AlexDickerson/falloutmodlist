@@ -324,7 +324,7 @@ def main():
     plugin = os.path.join(a.out, name + ".esp")
     with open(plugin, "wb") as f:
         f.write(record(b"TES4", 0, data) + body)
-    lod.write(a.out, site["worldspace"], sw, ground, normals, a.template)
+    lod.write(a.out, site["worldspace"], sw, ground, normals, a.template, site.get("distant_color", lod.GROUND))
     print(plugin, os.path.getsize(plugin), "bytes;", len(persistent), "persistent refs,",
           sum(map(len, in_cell.values())), "in cells,", small_far, "small far ones left out,",
           len(interiors), "interior doors relinked")
