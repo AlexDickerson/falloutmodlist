@@ -175,16 +175,18 @@ int main()
         return bones;
 	};
 	const Body::Vec eye{ 0.0f, 0.0f, 120.0f };
+	const Body::Vec sight{ 1.0f, -6.0f, 2.0f };
 	{
 		auto       bones = pose(20.0f);
 		const auto hand = Body::Find(bones, parents, 4);
-		Body::Shift(bones, parents, 3, eye, {});
+		Body::Shift(bones, parents, 3, eye, sight, {});
 		Check(Near(Body::Find(bones, parents, 4).place, hand.place, 1e-3f), "no offset changes nothing");
 
 		Motion::Offset aimed{ 2.0f, 0.0f, 3.0f, 0.5f, 0.0f, 0.0f, 1.0f };
-		Body::Shift(bones, parents, 3, eye, aimed);
-		const auto wanted = eye + Body::Quat::Degrees({ 2.0f, 0.0f, 3.0f }) * (hand.place - eye) + Body::Vec{ 0.5f, 0.0f, 0.0f };
-		Check(Near(Body::Find(bones, parents, 4).place, wanted, 1e-2f), "aimed, the hands turn around the eye");
+		Body::Shift(bones, parents, 3, eye, sight, aimed);
+		const auto from = eye + sight;
+		const auto wanted = from + Body::Quat::Degrees({ 2.0f, 0.0f, 3.0f }) * (hand.place - from) + Body::Vec{ 0.5f, 0.0f, 0.0f };
+		Check(Near(Body::Find(bones, parents, 4).place, wanted, 1e-2f), "aimed, the hands turn around the place the player looks from");
 		Check(Near(Body::Find(bones, parents, 1).place, eye), "the camera stays");
 	}
 	{
@@ -210,9 +212,9 @@ int main()
 		auto left = pose(0.0f);
 		auto right = pose(40.0f);
 		auto after = blend(left, right);
-		Body::Shift(after, parents, 3, eye, offset);
-		Body::Shift(left, parents, 3, eye, offset);
-		Body::Shift(right, parents, 3, eye, offset);
+		Body::Shift(after, parents, 3, eye, sight, offset);
+		Body::Shift(left, parents, 3, eye, sight, offset);
+		Body::Shift(right, parents, 3, eye, sight, offset);
 		const auto before = blend(left, right);
 		Check(Near(Body::Find(before, parents, 4).place, Body::Find(after, parents, 4).place, 1e-2f), "blended animations move alike");
 	}

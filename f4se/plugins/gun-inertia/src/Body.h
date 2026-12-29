@@ -95,15 +95,16 @@ namespace Body
 		return a_bone == a_on;
 	}
 
-	// Around what the gun turns, seen from the eye: at the hip about where the stock is. Aimed it is the eye itself, so
-	// that the front and the rear sight stay in line.
+	// Around what the gun turns, seen from the camera bone: at the hip about where the stock is. Aimed it is the place the
+	// player looks from, so that the front and the rear sight stay in line.
 	inline constexpr Vec HIP_PIVOT{ 4.0f, 8.0f, -8.0f };
 
-	// a_eye must be the same for every animation. Then animations that blend into each other all move alike, and so does the blend.
-	inline void Shift(std::span<Bone> a_pose, std::span<const std::int16_t> a_parents, int a_chest, const Vec& a_eye, const Motion::Offset& a_offset)
+	// a_camera is the camera bone at rest, and a_sight how far from it the player looks when aiming, which each gun and sight
+	// sets. Both must be the same for every animation. Then those that blend into each other all move alike, and so does the blend.
+	inline void Shift(std::span<Bone> a_pose, std::span<const std::int16_t> a_parents, int a_chest, const Vec& a_camera, const Vec& a_sight, const Motion::Offset& a_offset)
 	{
 		const Quat turn = Quat::Degrees({ a_offset.turnX, a_offset.turnY, a_offset.turnZ });
-		const Vec  pivot = a_eye + HIP_PIVOT * (1.0f - a_offset.aimed);
+		const Vec  pivot = a_camera + HIP_PIVOT * (1.0f - a_offset.aimed) + a_sight * a_offset.aimed;
 		const Vec  move{ a_offset.moveX, a_offset.moveY, a_offset.moveZ };
 
 		const Spot chest = Find(a_pose, a_parents, a_chest);

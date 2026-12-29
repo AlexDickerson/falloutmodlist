@@ -58,6 +58,7 @@ namespace
 	struct Shared
 	{
 		std::array<std::atomic<float>, 7> numbers{};
+		std::array<std::atomic<float>, 3> sight{};
 		std::atomic<bool>                 atRest{ true };
 
 		void Set(const Motion::Offset& a_offset)
@@ -68,6 +69,16 @@ namespace
 			}
 			atRest = a_offset.AtRest();
 		}
+
+		// How far from the camera bone the player looks when aiming with this gun and sight.
+		void SetSight(const RE::NiPoint3& a_sight)
+		{
+			sight[0] = a_sight.x;
+			sight[1] = a_sight.y;
+			sight[2] = a_sight.z;
+		}
+
+		Body::Vec Sight() const { return { sight[0], sight[1], sight[2] }; }
 
 		Motion::Offset Get() const { return { numbers[0], numbers[1], numbers[2], numbers[3], numbers[4], numbers[5], numbers[6] }; }
 	};
@@ -195,7 +206,7 @@ namespace
 				return;
 			}
 			const std::span<const std::int16_t> parents{ skeleton->m_parentIndices.data(), static_cast<std::size_t>(ready.bones) };
-			Body::Shift(pose, parents, ready.chest, ready.eye, current.Get());
+			Body::Shift(pose, parents, ready.chest, ready.eye, current.Sight(), current.Get());
 		}
 
 		static std::span<Body::Bone> PoseOf(Tracks& a_tracks, int a_last)
@@ -228,6 +239,7 @@ namespace
 	{
 		RE::TESFormID gun{ 0 };  // 0: no gun
 		float         weight{ 0.0f };
+		RE::NiPoint3  sight;
 	};
 
 	Held EquippedGun(const RE::Actor& a_player)
@@ -240,7 +252,7 @@ namespace
 					const auto  gun = static_cast<const RE::TESObjectWEAP*>(equipped.item.object);
 					const auto  instance = static_cast<const RE::TESObjectWEAP::InstanceData*>(equipped.item.instanceData.get());
 					const auto& data = instance ? *instance : static_cast<const RE::TESObjectWEAP::InstanceData&>(gun->weaponData);
-					return data.type.get() == RE::WEAPON_TYPE::kGun ? Held{ gun->GetFormID(), data.weight } : Held{};
+					return data.type.get() == RE::WEAPON_TYPE::kGun ? Held{ gun->GetFormID(), data.weight, data.zoomData ? data.zoomData->zoomData.cameraOffset : RE::NiPoint3{} } : Held{};
 				}
 			}
 		}
@@ -276,6 +288,7 @@ namespace
 			const auto turned = angle - std::exchange(lastAngle, angle);
 			const auto held = EquippedGun(a_player);
 			const auto vats = RE::VATS::GetSingleton();
+			current.SetSight(held.sight);
 
 			const bool jumped = std::exchange(lastCell, a_player.parentCell) != a_player.parentCell && step.Length() > 100.0f;
 			const bool other = std::exchange(lastGun, held.gun) != held.gun;

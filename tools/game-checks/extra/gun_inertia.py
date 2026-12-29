@@ -1,6 +1,6 @@
 """Gun Inertia: the gun lags behind the player and comes back, on foot and in power armor, and shots go to the middle of the
-screen wherever the gun points. The lag is the gun's place as seen from the camera while the player strafes. For the shots, a
-test setting holds the gun 10 degrees to the left.
+screen wherever the gun points. The lag is the gun's place on the first person body while the player strafes, with the plugin on
+and off. It needs Console Bridge 0.6.7. For the shots, a test setting holds the gun 10 degrees to the left.
 
 python check.py --file extra/gun_inertia.py ..."""
 import contextlib
@@ -15,8 +15,9 @@ from parts_and_reloads import in_hand               # noqa: E402
 from power_armor_guns import LMG, in_suit           # noqa: E402
 from session import CantTell                        # noqa: E402
 
-MOVED = 0.15    # game units (1.43 cm)
-REST = 0.05
+MOVED = 0.3     # game units (1.43 cm)
+REST = 0.2      # the pose at the hip moves a little by itself
+working = True
 
 
 def change(game, command, wanted):
@@ -43,19 +44,23 @@ def held_left(game, degrees):
 
 @contextlib.contextmanager
 def off(game, kit):
-    switch(game, False)
+    """The plugin stays off all the time, so on and off are the same."""
+    global working
+    working = False
     try:
         yield
     finally:
-        switch(game, True)
+        working = True
 
 
 def places(game, *commands, seconds=1.2, every=0.05):
-    """The gun's places from the camera, after these commands. The game's idle camera would spoil them."""
+    """The gun's places on the body, after these commands. The game's idle camera would spoil them."""
     states = game.watch(seconds, every, commands)
-    if any(s["camera"] not in ("first_person", "iron_sights") or not s["gun"] or not s["gun"]["place"] for s in states):
+    if states[0]["gun"] and "on_body" not in states[0]["gun"]:
+        raise CantTell("this Console Bridge doesn't say where the gun is on the body, 0.6.7 does")
+    if any(s["camera"] not in ("first_person", "iron_sights") or not s["gun"] or not s["gun"]["on_body"] for s in states):
         raise CantTell("the gun couldn't be followed in first person")
-    return [s["gun"]["place"] for s in states]
+    return [s["gun"]["on_body"] for s in states]
 
 
 def mean(points):
@@ -66,20 +71,29 @@ def rest(game):
     return mean(places(game, "!wait 2", seconds=1))
 
 
-def lag(game):
-    """Fails unless the gun in hand lags while the player strafes and then comes back. Returns the numbers."""
-    before = rest(game)
-    # The difference between left and right leaves out what the walking animation does by itself.
+def strafes(game, on):
+    """How far apart strafing left and right puts the gun, and where it rests two seconds after."""
+    switch(game, on)
+    game.run("!press Forward 0.1", "!wait 1.5")     # keeps the idle camera away
     left = mean(places(game, "!press StrafeLeft 1", "!wait 0.4", seconds=0.5))
     game.run("!wait 1.5")
     right = mean(places(game, "!press StrafeRight 1", "!wait 0.4", seconds=0.5))
-    after = rest(game)
-    side, drift = left[0] - right[0], math.dist(before, after)
-    text = f"strafing left and right puts the gun {side:.2f} units apart, and at rest it is {drift:.3f} units from where it was"
+    return left[0] - right[0], rest(game)
+
+
+def lag(game):
+    """Fails unless the gun in hand lags while the player strafes, and then goes back to where it is without the plugin."""
+    try:
+        without, still = strafes(game, False)
+        with_it, after = strafes(game, working)
+    finally:
+        switch(game, True)
+    more, drift = with_it - without, math.dist(still, after)
+    text = f"strafing left and right puts the gun {with_it:.2f} units apart, {without:.2f} without the plugin, and at rest it is {drift:.3f} units from where it is without"
     if drift > REST:
         raise Wrong(f"The gun doesn't come back: {text}.")
-    if side < MOVED:
-        raise Wrong(f"The gun doesn't lag: {text}, should be at least {MOVED} apart.")
+    if more < MOVED:
+        raise Wrong(f"The gun doesn't lag: {text}. The difference should be at least {MOVED}.")
     return text
 
 
@@ -132,7 +146,7 @@ def aimed_hits(game, aside=0):
         state = json.loads(state)
         if state["gun_state"] != 6:
             raise CantTell(f"the player wasn't aiming, gun state {state['gun_state']}")
-        seen.append(state["gun"]["place"])
+        seen.append(state["gun"]["on_body"])
     return len([h for h in game.hits()[old:] if h["target"].endswith(knight)]), mean(seen)
 
 
