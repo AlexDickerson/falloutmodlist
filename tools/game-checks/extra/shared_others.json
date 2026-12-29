@@ -616,140 +616,6 @@
   ]
  },
  {
-  "key": "others-sig-sg-550-combinedarmsnv",
-  "name": "SIG SG 550",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "0474D7",
-  "first": [
-   [
-    "CombinedArmsNV.esp",
-    "007741"
-   ]
-  ],
-  "parts": [
-   {
-    "id": "000868",
-    "name": "Sight - Holosun AEMS",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "00086A",
-    "name": "Sight - SIG Romeo 8T",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "00086C",
-    "name": "Sight - Vortex Razor Gen II UH-1",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "00086E",
-    "name": "Sight - Leupold HAMR 4x32mm",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000870",
-    "name": "Sight - Trijicon ACOG",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000872",
-    "name": "Sight - Aimpoint CompM4S",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000874",
-    "name": "Sight - Leupold DeltaPoint",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000876",
-    "name": "Sight - Trijicon MRO",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000878",
-    "name": "Sight - Aimpoint ACRO",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "00087A",
-    "name": "Sight - Holosun HE510C",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B48",
-    "name": "Muzzle - SilencerCo Saker 556 ASR",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B4A",
-    "name": "Muzzle - Surefire SOCOM-556 RC2",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B4C",
-    "name": "Muzzle - KAC QDSS NT-4",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B4E",
-    "name": "Muzzle - Thunder Beast Arms Ultra 5",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B50",
-    "name": "Muzzle - AAC 5.56 Suppressor, Digital Cover",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B52",
-    "name": "Muzzle - AAC Blackout 51T Flash Hider",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B54",
-    "name": "Muzzle - Fortis RED MOD 2",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B56",
-    "name": "Muzzle - Surefire SF3P Flash Hider",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B58",
-    "name": "Muzzle - Noveske KX3 Flaming Pig",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B5A",
-    "name": "Muzzle - Vendetta Precision VP-09",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
   "key": "others-fn-p90-combinedarmsexpack",
   "name": "FN P90",
   "plugin": "CombinedArmsEXPack.esp",
@@ -812,105 +678,6 @@
    {
     "id": "00088C",
     "name": "Sight - Holosun HE510C",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
-  "key": "others-barrett-m82a1-combinedarmsnv",
-  "name": "Barrett M82A1",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "0123A3",
-  "first": [],
-  "parts": [
-   {
-    "id": "00088E",
-    "name": "Sight - Holosun AEMS",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000890",
-    "name": "Sight - SIG Romeo 8T",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000892",
-    "name": "Sight - Vortex Razor Gen II UH-1",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000894",
-    "name": "Sight - Leupold HAMR 4x32mm",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000896",
-    "name": "Sight - Trijicon ACOG",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000898",
-    "name": "Sight - Aimpoint CompM4S",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "00089A",
-    "name": "Sight - Leupold DeltaPoint",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "00089C",
-    "name": "Sight - Trijicon MRO",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "00089E",
-    "name": "Sight - Aimpoint ACRO",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0008A0",
-    "name": "Sight - Holosun HE510C",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0008A2",
-    "name": "Sight - Nightforce NXS 5.5-22x56",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0008A4",
-    "name": "Sight - Nightforce ATACR 4-16x42",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0008A6",
-    "name": "Sight - Leupold Mark 4 LR/T",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0008A8",
-    "name": "Sight - Vortex Razor HD Gen III",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0008AA",
-    "name": "Sight - Hensoldt FF 4-16x56",
     "kind": "sight",
     "plugin": "IronManSharedOthers.esp"
    }
@@ -1578,120 +1345,6 @@
   ]
  },
  {
-  "key": "others-ak-krebs-krebs",
-  "name": "AK-Krebs",
-  "plugin": "Krebs.esp",
-  "id": "000FA4",
-  "first": [
-   [
-    "Krebs.esp",
-    "000F99"
-   ],
-   [
-    "Krebs.esp",
-    "000F9E"
-   ]
-  ],
-  "parts": [
-   {
-    "id": "00095C",
-    "name": "Holosun AEMS",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "00095E",
-    "name": "SIG Romeo 8T",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000960",
-    "name": "Vortex Razor Gen II UH-1",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000962",
-    "name": "Leupold HAMR 4x32mm",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000964",
-    "name": "ELCAN SpecterDR",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000966",
-    "name": "Aimpoint CompM4S",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000968",
-    "name": "Aimpoint T-1 M2",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "00096A",
-    "name": "Trijicon MRO",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "00096C",
-    "name": "Aimpoint ACRO",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "00096E",
-    "name": "Kobra EKP-8-18",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000970",
-    "name": "Holosun HE510C",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000BCA",
-    "name": "SilencerCo Saker 556 ASR",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000BCC",
-    "name": "Surefire SOCOM-556 RC2",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000BCE",
-    "name": "KAC QDSS NT-4",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000BD0",
-    "name": "Thunder Beast Arms Ultra 5",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000BD2",
-    "name": "AAC 5.56 Suppressor, Digital Cover",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
   "key": "others-kv-broadside-kvbroadside",
   "name": "KV Broadside",
   "plugin": "KVBroadside.esp",
@@ -1876,93 +1529,6 @@
     "id": "000B82",
     "name": "[Muzzle] AAC 5.56 Suppressor, Digital Cover",
     "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
-  "key": "others-weapon-taq-sc-schotel22",
-  "name": "[Weapon] TAQ-SC",
-  "plugin": "Schotel22.esp",
-  "id": "00083F",
-  "first": [],
-  "parts": [
-   {
-    "id": "00099E",
-    "name": "[Sights] Holosun AEMS",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009A0",
-    "name": "[Sights] EOTech EXPS3-0",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009A2",
-    "name": "[Sights] SIG Romeo 8T",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009A4",
-    "name": "[Sights] Vortex Razor Gen II UH-1",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009A6",
-    "name": "[Sights] Leupold HAMR 4x32mm",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009A8",
-    "name": "[Sights] Trijicon ACOG",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009AA",
-    "name": "[Sights] ELCAN SpecterDR",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009AC",
-    "name": "[Sights] Aimpoint CompM4S",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009AE",
-    "name": "[Sights] Aimpoint T-1 M2",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009B0",
-    "name": "[Sights] Trijicon MRO",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009B2",
-    "name": "[Sights] Aimpoint ACRO",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009B4",
-    "name": "[Sights] Kobra EKP-8-18",
-    "kind": "sight",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "0009B6",
-    "name": "[Sights] Holosun HE510C",
-    "kind": "sight",
     "plugin": "IronManSharedOthers.esp"
    }
   ]
@@ -3575,124 +3141,6 @@
   ]
  },
  {
-  "key": "others-hk-g36-combinedarmsnv",
-  "name": "HK G36",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "00818C",
-  "first": [
-   [
-    "CombinedArmsNV.esp",
-    "008184"
-   ]
-  ],
-  "parts": [
-   {
-    "id": "000B5C",
-    "name": "Muzzle - SilencerCo Saker 556 ASR",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B5E",
-    "name": "Muzzle - Surefire SOCOM-556 RC2",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B60",
-    "name": "Muzzle - KAC QDSS NT-4",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B62",
-    "name": "Muzzle - Thunder Beast Arms Ultra 5",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B64",
-    "name": "Muzzle - AAC 5.56 Suppressor, Digital Cover",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B66",
-    "name": "Muzzle - AAC Blackout 51T Flash Hider",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B68",
-    "name": "Muzzle - Fortis RED MOD 2",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B6A",
-    "name": "Muzzle - Surefire SF3P Flash Hider",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B6C",
-    "name": "Muzzle - Noveske KX3 Flaming Pig",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B6E",
-    "name": "Muzzle - Vendetta Precision VP-09",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
-  "key": "others-steyr-aug-combinedarmsnv",
-  "name": "Steyr AUG",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "000FBF",
-  "first": [
-   [
-    "CombinedArmsNV.esp",
-    "000FC0"
-   ]
-  ],
-  "parts": [
-   {
-    "id": "000B70",
-    "name": "Muzzle - SilencerCo Saker 556 ASR",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B72",
-    "name": "Muzzle - Surefire SOCOM-556 RC2",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B74",
-    "name": "Muzzle - KAC QDSS NT-4",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B76",
-    "name": "Muzzle - Thunder Beast Arms Ultra 5",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000B78",
-    "name": "Muzzle - AAC 5.56 Suppressor, Digital Cover",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
   "key": "others-tavor-x95-tavorx95",
   "name": "Tavor X95",
   "plugin": "TavorX95.esp",
@@ -3877,50 +3325,6 @@
    {
     "id": "000BBE",
     "name": "AAC 5.56 Suppressor, Digital Cover",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
-  "key": "others-hk-g36-g36complex",
-  "name": "HK G36",
-  "plugin": "G36Complex.esp",
-  "id": "000F9E",
-  "first": [
-   [
-    "G36Complex.esp",
-    "000003"
-   ]
-  ],
-  "parts": [
-   {
-    "id": "000BC0",
-    "name": "[Silencer] SilencerCo Saker 556 ASR",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000BC2",
-    "name": "[Silencer] Surefire SOCOM-556 RC2",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000BC4",
-    "name": "[Silencer] KAC QDSS NT-4",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000BC6",
-    "name": "[Silencer] Thunder Beast Arms Ultra 5",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000BC8",
-    "name": "[Silencer] AAC 5.56 Suppressor, Digital Cover",
     "kind": "muzzle",
     "plugin": "IronManSharedOthers.esp"
    }
@@ -4139,271 +3543,6 @@
   ]
  },
  {
-  "key": "others-remington-870-dakpoliceshotgun",
-  "name": "Remington 870",
-  "plugin": "DakPoliceShotgun.esp",
-  "id": "000003",
-  "first": [
-   [
-    "DakPoliceShotgun.esp",
-    "000021"
-   ]
-  ],
-  "parts": [
-   {
-    "id": "000C80",
-    "name": "SA Schweigen DX",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000C82",
-    "name": "FTAC Tridentcore",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000C84",
-    "name": "SA MX-50",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000C86",
-    "name": "Bryson Improved Choke",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000C88",
-    "name": "OVL-70 Comp",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000C8A",
-    "name": "Flash Twist-90",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000C8C",
-    "name": "Vulture Claw Breacher",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
-  "key": "others-hk-mp5-hk_mp5",
-  "name": "HK MP5",
-  "plugin": "HK_MP5.esp",
-  "id": "000F99",
-  "first": [
-   [
-    "HK_MP5.esp",
-    "000FB4"
-   ]
-  ],
-  "parts": [
-   {
-    "id": "000C8E",
-    "name": "[Muzzle] Monolithic Suppressor",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000C90",
-    "name": "[Muzzle] MP5 Sound Suppressor",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
-  "key": "others-hk-mp5-hk_mp5-2",
-  "name": "HK MP5",
-  "plugin": "HK_MP5.esp",
-  "id": "000F99",
-  "first": [
-   [
-    "HK_MP5.esp",
-    "00082D"
-   ]
-  ],
-  "parts": [
-   {
-    "id": "000CC6",
-    "name": "[Rail Lower] ZenitCo RK-2",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CC8",
-    "name": "[Rail Lower] Magpul RVG",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CCA",
-    "name": "[Rail Lower] Fortis SHIFT Grip",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CCC",
-    "name": "[Rail Lower] Fortis SHIFT Short Grip",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CCE",
-    "name": "[Rail Lower] Merc Foregrip",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CD0",
-    "name": "[Rail Lower] Operator Foregrip",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CD2",
-    "name": "[Rail Lower] Ranger Foregrip",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CD4",
-    "name": "[Rail Lower] Bruen Heavy Support Grip",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CD6",
-    "name": "[Rail Lower] Bruen Tactical Vertical Grip",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CD8",
-    "name": "[Rail Lower] Bruen Pivot Vertical Grip",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CDA",
-    "name": "[Rail Lower] Holger Vertical Grip",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CDC",
-    "name": "[Rail Lower] SL Skeletal Vertical Grip",
-    "kind": "foregrip",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
-  "key": "others-hk-mp5k-hk_mp5",
-  "name": "HK MP5K",
-  "plugin": "HK_MP5.esp",
-  "id": "000883",
-  "first": [
-   [
-    "HK_MP5.esp",
-    "000885"
-   ]
-  ],
-  "parts": [
-   {
-    "id": "000C92",
-    "name": "[Muzzle] Monolithic Suppressor",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000C94",
-    "name": "[Muzzle] MP5 Sound Suppressor",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
-  "key": "others-hk-mp5-mwmpapa5",
-  "name": "HK MP5",
-  "plugin": "MWMpapa5.esp",
-  "id": "000001",
-  "first": [],
-  "parts": [
-   {
-    "id": "000C96",
-    "name": "[Muzzle] BSS45 Suppressor",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000C98",
-    "name": "[Muzzle] Osprey Suppressor",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000C9A",
-    "name": "[Muzzle] MP5 Sound Suppressor",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000C9C",
-    "name": "[Muzzle] SOCOM Eliminator",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
-  "key": "others-hk-mp5-cwmp5",
-  "name": "HK MP5",
-  "plugin": "CWMP5.esp",
-  "id": "000F99",
-  "first": [
-   [
-    "CWMP5.esp",
-    "000806"
-   ]
-  ],
-  "parts": [
-   {
-    "id": "000C9E",
-    "name": "[Muzzle] BSS45 Suppressor",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CA0",
-    "name": "[Muzzle] Osprey Suppressor",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CA2",
-    "name": "[Muzzle] Monolithic Suppressor",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   },
-   {
-    "id": "000CA4",
-    "name": "[Muzzle] Breacher Device",
-    "kind": "muzzle",
-    "plugin": "IronManSharedOthers.esp"
-   }
-  ]
- },
- {
   "key": "others-hk-ump-hk_ump",
   "name": "HK UMP",
   "plugin": "HK_UMP.esp",
@@ -4483,6 +3622,92 @@
    },
    {
     "id": "000CC4",
+    "name": "[Rail Lower] SL Skeletal Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   }
+  ]
+ },
+ {
+  "key": "others-hk-mp5-hk_mp5",
+  "name": "HK MP5",
+  "plugin": "HK_MP5.esp",
+  "id": "000F99",
+  "first": [
+   [
+    "HK_MP5.esp",
+    "00082D"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000CC6",
+    "name": "[Rail Lower] ZenitCo RK-2",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   },
+   {
+    "id": "000CC8",
+    "name": "[Rail Lower] Magpul RVG",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   },
+   {
+    "id": "000CCA",
+    "name": "[Rail Lower] Fortis SHIFT Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   },
+   {
+    "id": "000CCC",
+    "name": "[Rail Lower] Fortis SHIFT Short Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   },
+   {
+    "id": "000CCE",
+    "name": "[Rail Lower] Merc Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   },
+   {
+    "id": "000CD0",
+    "name": "[Rail Lower] Operator Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   },
+   {
+    "id": "000CD2",
+    "name": "[Rail Lower] Ranger Foregrip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   },
+   {
+    "id": "000CD4",
+    "name": "[Rail Lower] Bruen Heavy Support Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   },
+   {
+    "id": "000CD6",
+    "name": "[Rail Lower] Bruen Tactical Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   },
+   {
+    "id": "000CD8",
+    "name": "[Rail Lower] Bruen Pivot Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   },
+   {
+    "id": "000CDA",
+    "name": "[Rail Lower] Holger Vertical Grip",
+    "kind": "foregrip",
+    "plugin": "IronManSharedOthers.esp"
+   },
+   {
+    "id": "000CDC",
     "name": "[Rail Lower] SL Skeletal Vertical Grip",
     "kind": "foregrip",
     "plugin": "IronManSharedOthers.esp"
