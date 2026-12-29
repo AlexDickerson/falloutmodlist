@@ -1,5 +1,6 @@
 #include "GameRig.h"
 
+#include "GameItems.h"
 #include "GameModel.h"
 #include "Models.h"
 #include "PrismaUI_F4_API.h"
@@ -28,6 +29,7 @@ namespace GameRig
 		std::mutex                   lock;
 		RE::NiPointer<RE::NiNode>    scene;
 		bool                         loaded = false;
+		bool                         shown = false;  // since the last Hide
 
 		RE::Interface3D::Renderer* Renderer() { return RE::Interface3D::Renderer::GetByName(RENDERER); }
 
@@ -130,6 +132,9 @@ namespace GameRig
 				if (REX::W32::GetPrivateProfileIntA("Trial", "iRigRelease", 1, INI_FILE) == 1) {
 					renderer->Release();
 				}
+				if (std::exchange(shown, false)) {
+					GameItems::Reset();
+				}
 			}
 		}
 
@@ -159,7 +164,7 @@ namespace GameRig
 				if (how & 4) {
 					renderer->Offscreen_SetDirectionalLight(0.6f, 0.6f, { 1.0f, 0.95f, 0.86f }, 1.0f);
 				}
-				shows = true;
+				shows = shown = true;
 				REX::INFO("game rig: shows at {}", a_text);
 			} else {
 				Hide();

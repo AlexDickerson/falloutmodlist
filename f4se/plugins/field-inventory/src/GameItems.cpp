@@ -437,6 +437,21 @@ namespace GameItems
 			return EXCEPTION_CONTINUE_SEARCH;
 		}
 
+		// Lets go of the models, their textures and the hidden references that the game keeps for them.
+		void LetGo()
+		{
+			for (auto& [number, place] : places) {
+				TakeAway(place);
+				if (place.manager && std::exchange(place.started, false)) {
+					place.manager->End3D();
+				}
+				place.key.clear();
+				place.next.reset();
+				place.loading = place.failed = false;
+			}
+			lit = false;
+		}
+
 		void Handle(const char* a_text);
 
 		void OnPage(const char* a_text, void*)
@@ -524,16 +539,20 @@ namespace GameItems
 		}
 		on = false;
 		Refresh();
-		// Lets go of the models, their textures and the hidden references that the game keeps for them.
-		for (auto& [number, place] : places) {
-			TakeAway(place);
-			if (place.manager && std::exchange(place.started, false)) {
-				place.manager->End3D();
-			}
-			place.key.clear();
-			place.next.reset();
-			place.loading = place.failed = false;
-		}
-		lit = false;
+		LetGo();
 	}
+
+	// After the rig's renderer has shown, item pictures stayed blank until the panel was closed and opened.
+	void Reset()
+	{
+		const std::scoped_lock guard{ lock };
+		if (!open) {
+			return;
+		}
+		LetGo();
+		Refresh();
+		told.clear();
+		Tell();
+	}
+}
 }

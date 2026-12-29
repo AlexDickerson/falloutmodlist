@@ -25,4 +25,7 @@ namespace GameItems
 
 	void Open();
 	void Close();
+
+	// Lets go of every item, as closing the page does, so that each is loaded anew when the page next asks for it.
+	void Reset();
 }
