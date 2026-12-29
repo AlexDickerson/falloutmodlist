@@ -195,8 +195,9 @@ def main():
     for texture, spec in SHORT.items():
         grasses = []
         for name, factor in spec["grass"]:
-            path = "IronManPlain\\%s_short.nif" % name
-            out = os.path.join(a.site, "files", "Meshes", "IronManPlain", name + "_short.nif")
+            # The game grows no grass from a model outside Landscape\Grass.
+            path = "Landscape\\Grass\\IronManPlain_%s_short.nif" % name
+            out = os.path.join(a.site, "files", "Meshes", *path.split("\\"))
             os.makedirs(os.path.dirname(out), exist_ok=True)
             with open(out, "wb") as f:
                 f.write(shrink(found[models[name]], factor))
