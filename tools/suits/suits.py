@@ -183,6 +183,11 @@ def flight_colors():
                                               "Institute": "Inst"})}
 
 
+def pmc_cloth(part):
+    return {f"{shown} {part}": f"omod_PMC_Outfit_{part}_Material_Swap_{end}" for shown, end in
+            {"Grey": "Default", "OD": "OD", "Tan": "Sand", "Sand": "Sand_Camo", "CE": "OD_Camo", "Urban": "Grey_Camo", "Black": "Black"}.items()}
+
+
 SUITS = {
     "Leather Armor": dict(
         base=["Armor_Raider_Underarmor"],
@@ -539,6 +544,48 @@ SUITS = {
         coats=flight_colors() | {"Goggles": cross("CROSSomod_maskglass_", {f"{shown} Goggles": end for shown, end in {
             "Gold": "Gold", "Light Blue": "blue2", "Blue": "Blue", "Enclave Green": "Green", "Light Green": "Green_light",
             "Orange": "Orange", "Yellow": "Yellow", "Red": "Red", "Grey": "Grey"}.items()})}),
+    "PMC Operator Suit": dict(
+        third=True, whole="Vest", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Vest": ("Outfit_Tital_PMC_Outfit", {shown: ("omod_PMC_Outfit_Vest_" + end, []) for shown, end in
+                    {"Vest": "With", "No Vest": "Without", "Vest and Suit": "With_Suit", "Second Vest": "With_2",
+                     "Second Vest and Suit": "With_Suit_2"}.items()})},
+        pieces={"Gloves": {"Gloves": "Outfit_Tital_PMC_Gloves"}},
+        coats={"Pants": pmc_cloth("Pants"), "Shirt": pmc_cloth("Shirt"),
+               "Gear": {"Tan Gear": "omod_PMC_Outfit_Equipement_Material_Swap_Default",
+                        "Black Gear": "omod_PMC_Outfit_Equipement_Material_Swap_Black_Red"},
+               "Patch": {f"{shown} Patch": "omod_PMC_Outfit_Patch_Material_Swap_" + end for shown, end in {
+                    "No": "Default", "US Flag": "1", "JTF2": "2", "UK": "3", "Canada": "4", "Vietnam": "5", "Brazil": "BR", "Skull": "GR",
+                    "Made in France": "FR", "Ukraine": "UKR", "Iran": "IR", "Russia": "RU", "Wales": "6"}.items()}}),
+    "PMC FAST-MT Helmet": dict(
+        third=True, head="Helmet", repaints=True, base=["Helmet_Tital_PMC_Fast_Code"], limbs={}, sizes={}, paints={}, extras={},
+        meshes={"Helmet": {"Helmet with Straps": "omod_PMC_Helmet_FAST_1", "Helmet without Straps": "omod_PMC_Helmet_FAST_0"},
+                "Balaclava": {"Balaclava": "omod_PMC_Helmet_Balaclava_1", "No Face Cover": "omod_PMC_Helmet_Balaclava_0"},
+                "Headset": named("omod_PMC_Helmet_Lower_", {"No Headset": "0", "Headphones": "Headphones", "Ear Protection": "EarProtection",
+                                                            "Mandible": "Mandibles"}),
+                "Visor": named("omod_PMC_Helmet_Upper_", {"No Visor or Nightvision": "0", "Nightvision Up": "NVG_UP",
+                                                          "Nightvision Down": "NVG_Down", "Visor Up": "Visor_UP", "Visor Down": "Visor_Down"})},
+        coats={"Color": named("omod_PMC_Helmet_Material_Swap_", {"Black": "Black", "OD Green": "OD", "Tan": "Tan"})}),
+    # The mod's vest, harness and chest rig are worn in the same place, so one of them at a time. The shirt it makes for women only,
+    # and its two vest loadouts for women, are left out, and so are the
+    # injured pants, which look like the others.
+    "Gunner Operator Suit": dict(
+        third=True, whole="Cut", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Cut": ("Outfit_Tital_GO_Outfit_Combat", {shown: ("omod_GO_Outfit_0" + end, []) for shown, end in
+                    {"Combat Shirt": "1", "Rolled Combat Shirt": "2", "Rolled Combat Shirt with Sleeves": "3", "Geared Combat Shirt": "4",
+                     "Geared Rolled Combat Shirt": "5"}.items()})},
+        pieces={"Chest Gear": {"No Chest Gear": None,
+                               "Vest": ("Armor_Tital_GO_Vest", "omod_GO_Vest_01"),
+                               "Vest, Second Loadout": ("Armor_Tital_GO_Vest", "omod_GO_Vest_02"),
+                               "Harness": ("Armor_Tital_GO_Harness", "omod_GO_Harness_01"),
+                               "Harness with Holster": ("Armor_Tital_GO_Harness", "omod_GO_Harness_02"),
+                               "Chest Rig": "Armor_Tital_GO_Chest_Rig"},
+                "Gloves": {"Gloves": "Outfit_Tital_GO_Gloves"}},
+        coats={"Pants": {"Gunner Pants": "omod_PMC_Outfit_Pants_Material_Swap_Default",
+                         **named("omod_GO_Outfit_Pants_Material_Swap_", {"Blue Pants": "Blue", "Coyote Pants": "Coyote", "Black Pants": "Black"})},
+               "Shirt": named("omod_GO_Outfit_Shirt_Material_Swap_", {
+                    "Gunner Shirt": "Gunner_Default", "White Shirt": "White", "Minutemen Shirt": "Minute", "Brotherhood Shirt": "BOS",
+                    "Black Shirt": "Black", "Injured Shirt": "Gunner_Injured"}),
+               "Gear": named("omod_GO_Outfit_Equipement_Material_Swap_", {"Black Gear": "Default", "Coyote Gear": "Coyote"})}),
     # The Ranger set. Its coat attachments for boots, gloves and plates only change numbers.
     "Veteran Ranger Armor": dict(
         second=True, base=["Armor_NVRangerCoat"], limbs={}, sizes={}, paints={}, extras={},
