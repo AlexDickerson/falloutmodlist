@@ -26,7 +26,9 @@ namespace Journey
 		Leaving,      // the prepared save is loading
 		Registering,  // the game didn't find the prepared save, so it writes a save of that name first
 		Inside,
-		Returning
+		Returning,
+		OtherLoad,
+		Recovery     // wait for a confirmed load outside the scene
 	};
 
 	enum class Do
@@ -112,7 +114,7 @@ namespace Journey
 		// Nothing in the answer: not now, because a journey is under way.
 		Steps Enter(std::string a_ticket, double a_now)
 		{
-			if (phase != Phase::Home) {
+			if (phase != Phase::Home || loading) {
 				return {};
 			}
 			ticket = std::move(a_ticket);
@@ -183,74 +185,86 @@ namespace Journey
 				if (!Late(a_now)) {
 					return {};
 				}
-				if (!loading && !registered) {
+				if (loading) {
+					return Recover();
+				}
+				if (!registered) {
 					registered = true;
 					save = Save::Waiting;
 					Go(Phase::Registering, a_now + SAVE_TIME);
 					return { { Do::RemoveScene }, { Do::Save, std::string(SCENE) } };
 				}
 				return GiveUp("The memory could not be loaded.");
+			case Phase::OtherLoad:
+				return Late(a_now) ? OtherLoadEnded() : Steps{};
 			case Phase::Returning:
 				if (!Late(a_now)) {
 					return {};
 				}
-				return LoadHomeAgain(a_now);
+				return loading ? Recover() : LoadHomeAgain(a_now);
 			default:
 				return {};
 			}
 		}
 
-		// The game begins to load a save, for us or because the player or the game wants to.
+		// A request alone doesn't tell us which world will be left running.
 		Steps LoadBegins(std::string_view a_name, double a_now)
 		{
+			if (phase != Phase::OtherLoad) {
+				beforeScene = phase == Phase::Saving || phase == Phase::Registering || (phase == Phase::Leaving && !loading);
+			}
 			loading = true;
 			deadline = a_now + LOAD_TIME;
-			if (phase == Phase::Home) {
-				return {};
-			}
-			if (a_name == ReturnName()) {
-				// Also when the player died: the game then loads the newest save by itself.
-				phase = Phase::Returning;
-			} else if (a_name != SCENE || (phase != Phase::Leaving && phase != Phase::Inside)) {
-				phase = Phase::Home;  // the player went to another game
-				blocked = true;
+			sceneLoad = a_name == SCENE;
+			if (sceneLoad) {
+				if (phase == Phase::Inside) {
+					phase = Phase::Leaving;
+				} else if (phase != Phase::Leaving) {
+					phase = Phase::Recovery;
+				}
+			} else if (phase != Phase::Home && phase != Phase::Recovery) {
+				phase = !beforeScene && a_name == ReturnName() ? Phase::Returning : Phase::OtherLoad;
 			}
 			return {};
 		}
 
 		Steps LoadEnds(bool a_worked, double a_now)
 		{
-			loading = false;
-			switch (phase) {
-			case Phase::Leaving:
-			case Phase::Inside:
+			if (!std::exchange(loading, false) || phase == Phase::Home) {
+				return {};
+			}
+			if (a_worked && !sceneLoad) {
+				return NewGame();
+			}
+			if (phase == Phase::Leaving) {
 				if (a_worked) {
 					phase = Phase::Inside;
 					return { { Do::BlockSaving } };
 				}
-				// What a failed load leaves behind is anyone's guess, so go back to a known state.
+				// We don't know what a failed load left behind.
 				Go(Phase::Returning, a_now + START_TIME);
 				retried = false;
-				return { { Do::Tell, "The memory could not be loaded." }, { Do::Load, ReturnName() } };
-			case Phase::Returning:
-				if (a_worked) {
-					phase = Phase::Home;
-					return { { Do::AllowSaving }, { Do::RemoveScene } };
-				}
-				return LoadHomeAgain(a_now);
-			default:
-				// Not before the load, which could bring back what was set.
-				return std::exchange(blocked, false) ? Steps{ { Do::AllowSaving }, { Do::RemoveScene } } : Steps{};
+				return { { Do::BlockSaving }, { Do::Tell, "The memory could not be loaded." }, { Do::Load, ReturnName() } };
 			}
+			return phase == Phase::Returning ? LoadHomeAgain(a_now) : OtherLoadEnded();
+		}
+
+		Steps BlockFailed(double a_now)
+		{
+			if (phase != Phase::Inside) {
+				return {};
+			}
+			auto steps = Finish(false, a_now);
+			steps.insert(steps.begin(), Step{ Do::Tell, "Saving could not be blocked. Returning to your game." });
+			return steps;
 		}
 
 		Steps NewGame()
 		{
 			loading = false;
-			if (phase == Phase::Home && !blocked) {
+			if (phase == Phase::Home) {
 				return {};
 			}
-			blocked = false;
 			phase = Phase::Home;
 			return { { Do::AllowSaving }, { Do::RemoveScene } };
 		}
@@ -276,9 +290,25 @@ namespace Journey
 			if (!retried) {
 				Go(Phase::Returning, a_now + START_TIME);
 				retried = true;
-				return { { Do::Load, ReturnName() } };
+				return { { Do::BlockSaving }, { Do::Load, ReturnName() } };
 			}
-			return GiveUp(("Load the save " + ReturnName() + " to get back to your game.").c_str());
+			return Recover();
+		}
+
+		Steps OtherLoadEnded()
+		{
+			if (phase == Phase::OtherLoad && beforeScene) {
+				phase = Phase::Home;
+				return { { Do::RemoveScene } };
+			}
+			return Recover();
+		}
+
+		Steps Recover()
+		{
+			// Keep the load target for a late post-load message.
+			phase = Phase::Recovery;
+			return { { Do::BlockSaving }, { Do::Tell, "Load the save " + ReturnName() + " to get back to your game." } };
 		}
 
 		enum class Save { Waiting, NeedsTicket, Writing, Posted, Failed };
@@ -289,6 +319,7 @@ namespace Journey
 		bool        loading{ false };
 		bool        registered{ false };
 		bool        retried{ false };
-		bool        blocked{ false };  // still, although the player left the memory
+		bool        sceneLoad{ false };
+		bool        beforeScene{ false };
 	};
 }

@@ -59,7 +59,7 @@ namespace
 	}
 
 	template <class... Args>
-	void CallGame(const char* a_function, Args... a_args)
+	bool CallGame(const char* a_function, Args... a_args)
 	{
 		const auto game = RE::GameVM::GetSingleton();
 		const auto vm = game ? game->GetVM() : nullptr;
@@ -69,6 +69,7 @@ namespace
 		} else {
 			REX::ERROR("could not call Game.{}", a_function);
 		}
+		return sent;
 	}
 
 	fs::path SaveFolder()
@@ -359,7 +360,9 @@ namespace
 	};
 	StageSink stageSink;
 
-	void Do(const Journey::Step& a_step, const std::string& a_ticket, const std::string& a_memory)
+	void Queue(const Journey::Steps& a_steps);
+
+	void Do(const Journey::Step& a_step, const std::string& a_ticket, const std::string& a_memory, std::uint64_t a_game)
 	{
 		using enum Journey::Do;
 		switch (a_step.what) {
@@ -382,7 +385,12 @@ namespace
 			Remove(std::string(Journey::SCENE));
 			break;
 		case BlockSaving:
-			CallGame("SetInChargen", true, false, false);
+			if (!CallGame("SetInChargen", true, false, false)) {
+				const std::scoped_lock guard{ lock };
+				if (work.Generation() == a_game) {
+					Queue(machine.BlockFailed(Now()));
+				}
+			}
 			break;
 		case AllowSaving:
 			CallGame("SetInChargen", false, false, false);
@@ -400,7 +408,7 @@ namespace
 	void Queue(const Journey::Steps& a_steps)
 	{
 		for (const auto& step : a_steps) {
-			work.Push([step, ticket = machine.Ticket(), name = memory] { Do(step, ticket, name); });
+			work.Push([step, ticket = machine.Ticket(), name = memory, game = work.Generation()] { Do(step, ticket, name, game); });
 		}
 	}
 

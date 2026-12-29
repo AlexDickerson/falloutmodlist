@@ -152,7 +152,43 @@ namespace
 		steps = m.Tick(false, 20 + Machine::START_TIME);
 		Check(Has(steps, Do::Load, "MemoryReturn1"), "tries the way back again");
 		steps = m.Tick(false, 21 + 2 * Machine::START_TIME);
-		Check(Has(steps, Do::Tell) && Has(steps, Do::AllowSaving) && m.Where() == Phase::Home, "then says which save to load");
+		Check(Has(steps, Do::Tell, "Load the save MemoryReturn1 to get back to your game.") &&
+				  !Has(steps, Do::AllowSaving) && m.Where() == Phase::Recovery, "then asks for a manual return without enabling saves");
+		Check(m.Enter("2", 50).empty() && m.Tick(false, 200).empty(), "recovery waits for the player");
+		m.LoadBegins("Save12", 201);
+		steps = m.LoadEnds(false, 202);
+		Check(!Has(steps, Do::AllowSaving) && m.Where() == Phase::Recovery, "a failed manual load cannot unblock saving");
+		m.LoadBegins("MemoryReturn1", 203);
+		Check(Has(m.LoadEnds(true, 204), Do::AllowSaving) && m.Where() == Phase::Home, "manual return succeeds");
+
+		m = InMemory();
+		m.Finish(false, 20);
+		m.LoadBegins("MemoryReturn1", 21);
+		m.LoadEnds(false, 22);
+		m.LoadBegins("MemoryReturn1", 23);
+		steps = m.LoadEnds(false, 24);
+		Check(m.Where() == Phase::Recovery && Has(steps, Do::Tell) && !Has(steps, Do::AllowSaving), "both return loads failed");
+		Check(Has(m.NewGame(), Do::AllowSaving), "new game ends recovery");
+
+		m = InMemory();
+		m.Finish(true, 20);
+		m.LoadBegins("MemoryReturn1", 21);
+		steps = m.Tick(false, 21 + Machine::LOAD_TIME);
+		Check(m.Where() == Phase::Recovery && Has(steps, Do::Tell) && !Has(steps, Do::Load) && !Has(steps, Do::AllowSaving),
+			"no second command on top of a long load");
+		Check(Has(m.LoadEnds(true, 205), Do::AllowSaving), "a late successful return still counts");
+
+		m = InMemory();
+		m.LoadBegins(SCENE, 21);
+		steps = m.Tick(false, 21 + Machine::LOAD_TIME);
+		Check(!Has(steps, Do::AllowSaving) && Has(steps, Do::BlockSaving), "scene reload timed out");
+		steps = m.LoadEnds(true, 205);
+		Check(Has(steps, Do::BlockSaving) && m.Where() == Phase::Recovery, "a late scene is still a scene");
+
+		m = InMemory();
+		steps = m.BlockFailed(20);
+		Check(m.Where() == Phase::Returning && Has(steps, Do::Load, "MemoryReturn1") && !Has(steps, Do::NoteDone),
+			"cannot play a scene without blocking saving");
 	}
 
 	void OtherWaysOut()
@@ -185,6 +221,10 @@ namespace
 		m.LoadBegins("Save12", 1);
 		m.LoadEnds(true, 5);
 		Check(m.Tick(true, 6).empty() && m.Where() == Phase::Home, "loading another game while saving calls it off");
+
+		m.Enter("2", 7);
+		m.LoadBegins("Save12", 8);
+		Check(!Has(m.LoadEnds(false, 9), Do::BlockSaving) && m.Where() == Phase::Home, "failed load before departure needs no recovery");
 	}
 
 	template <class T>
