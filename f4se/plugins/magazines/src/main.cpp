@@ -94,6 +94,7 @@ namespace
 		bool operator==(const Counter&) const = default;
 	};
 	Counter counter;
+	bool    iconsVisible{ false };  // sampled only by AdvanceMovie, shared under the mutex
 
 	// The cue for a refused reload, while its time is above 0.
 	constexpr float REFUSAL_SECONDS{ 1.2f };
@@ -359,7 +360,7 @@ namespace
 					pending.refusalSeconds = REFUSAL_SECONDS;
 					REX::INFO("reload refused: {} loaded, spares {}", a_gun.loaded, ToText(tracker.Spares(a_gun)));
 					static bool told = false;
-					if (!std::exchange(told, true) || counter.slots == 0) {
+					if (Icons::NeedsText(std::exchange(told, true), counter.slots, iconsVisible)) {
 						return Answer::kRefusedText;
 					}
 				}
@@ -650,6 +651,17 @@ namespace
 	namespace Hud
 	{
 		// Runs each time the HUD updates, on the thread that may touch it.
+		// Check the previous drawing before we might create a sprite. HUD may run after us
+		// and hide it by setting alpha to zero. Missing or unknown means use text.
+		bool Visible(const RE::HUDMenu& a_menu)
+		{
+			const auto clip = AmmoCounter::Find(a_menu);
+			AmmoCounter::Value sprite, visible, alpha;
+			return clip && clip->IsObject() && clip->GetMember("ironManMagazines", &sprite) && sprite.IsObject() &&
+			       sprite.GetMember("visible", &visible) && visible.IsBoolean() && visible.GetBoolean() &&
+			       sprite.GetMember("alpha", &alpha) && alpha.IsNumber() && alpha.GetNumber() > 0.0;
+		}
+
 		struct AdvanceMovie
 		{
 			static void Hook(RE::HUDMenu* a_menu, float a_seconds, std::uint64_t a_time)
@@ -659,9 +671,11 @@ namespace
 				static const AmmoCounter::Drawing    drawing{ "ironManMagazines", "ReserveCount_tf" };
 				static AmmoCounter::Refresh<Counter> refresh;
 
+				const bool visible = Visible(*a_menu);
 				Counter wanted;
 				{
 					const std::scoped_lock lock{ mutex };
+					iconsVisible = visible;
 					wanted = counter;
 					if (pending.refusalSeconds > 0.0f) {
 						pending.refusalSeconds -= a_seconds;
@@ -888,6 +902,7 @@ namespace
 			tracker.SetState({});
 			pending.Reset();
 			counter = {};
+			iconsVisible = false;
 		}
 	}
 

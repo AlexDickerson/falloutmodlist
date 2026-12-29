@@ -103,6 +103,12 @@ int main()
 		check(pending.slow.Pause() == 8.0f, "keep completed timing samples");
 	}
 	{
+		check(Icons::NeedsText(false, 2, true), "explain the first refusal");
+		check(Icons::NeedsText(true, 2, false), "repeat the message when the HUD hides populated icons");
+		check(Icons::NeedsText(true, 0, true), "no slots to blink");
+		check(!Icons::NeedsText(true, 2, true), "visible icons suffice after the first refusal");
+	}
+	{
 		Tracker tracker;
 		auto    gun = rifle;
 		gun.loaded = 1;
