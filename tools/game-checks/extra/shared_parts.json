@@ -1,0 +1,1038 @@
+[
+ {
+  "key": "aac_honeybadger",
+  "name": "AAC Honey Badger",
+  "plugin": "AAC_HoneyBadger.esp",
+  "id": "000FD7",
+  "first": [
+   [
+    "AAC_HoneyBadger.esp",
+    "000FA8"
+   ],
+   [
+    "AAC_HoneyBadger.esp",
+    "000F9D"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000800",
+    "name": "[Sights] Holosun AEMS",
+    "kind": "sight"
+   },
+   {
+    "id": "000802",
+    "name": "[Sights] SIG Romeo 8T",
+    "kind": "sight"
+   },
+   {
+    "id": "000804",
+    "name": "[Sights] Leupold HAMR 4x32mm",
+    "kind": "sight"
+   },
+   {
+    "id": "000806",
+    "name": "[Sights] SIG BRAVO4 4x30mm",
+    "kind": "sight"
+   },
+   {
+    "id": "000808",
+    "name": "[Sights] Trijicon ACOG",
+    "kind": "sight"
+   },
+   {
+    "id": "00080A",
+    "name": "[Sights] Leupold CQBSS",
+    "kind": "sight"
+   },
+   {
+    "id": "00080C",
+    "name": "[Sights] Leupold DeltaPoint",
+    "kind": "sight"
+   },
+   {
+    "id": "00080E",
+    "name": "[Sights] EOTech 552",
+    "kind": "sight"
+   },
+   {
+    "id": "000810",
+    "name": "[Sights] SZ HoloTherm",
+    "kind": "sight"
+   },
+   {
+    "id": "000812",
+    "name": "[Sights] Thermo-Optic X9",
+    "kind": "sight"
+   },
+   {
+    "id": "000814",
+    "name": "[Sights] Kazan-Holo",
+    "kind": "sight"
+   },
+   {
+    "id": "000816",
+    "name": "[Sights] Axion Kobra EKP-8-18",
+    "kind": "sight"
+   },
+   {
+    "id": "000818",
+    "name": "[Sights] Trijicon SRS-02",
+    "kind": "sight"
+   },
+   {
+    "id": "00081A",
+    "name": "[Sights] Holosun HE510C",
+    "kind": "sight"
+   },
+   {
+    "id": "0009FA",
+    "name": "[Muzzle] AAC 762 SDN-6",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000B48",
+    "name": "[Muzzle] SilencerCo Saker 556 ASR",
+    "kind": "muzzle"
+   },
+   {
+    "id": "0009FE",
+    "name": "[Muzzle] Surefire SOCOM-556 RC2",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A00",
+    "name": "[Muzzle] AAC Blackout 51T Flash Hider",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A02",
+    "name": "[Muzzle] Fortis RED MOD 2",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A04",
+    "name": "[Muzzle] Surefire SF3P Flash Hider",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A06",
+    "name": "[Muzzle] AAC 5.56 Suppressor, Digital Cover",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A08",
+    "name": "[Muzzle] KAC QDSS NT-4",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A0A",
+    "name": "[Muzzle] Griffin Armament M4SD-K",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A0C",
+    "name": "[Muzzle] SilencerCo Hybrid 46",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A0E",
+    "name": "[Muzzle] Thunder Beast Arms Ultra 5",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A10",
+    "name": "[Muzzle] Noveske KX3 Flaming Pig",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A12",
+    "name": "[Muzzle] Vendetta Precision VP-09",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A14",
+    "name": "[Muzzle] Surefire Warden Blast Regulator",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A16",
+    "name": "[Muzzle] KAC QDC 3-Prong Flash Eliminator",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000B5E",
+    "name": "[Mag] Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B60",
+    "name": "[Mag] Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B62",
+    "name": "[Mag] HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B64",
+    "name": "[Mag] HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B66",
+    "name": "[Mag] Troy Battlemag 30 Rnd",
+    "kind": "magazine"
+   }
+  ]
+ },
+ {
+  "key": "mwiim4",
+  "name": "M4A1",
+  "plugin": "MWIIM4.esp",
+  "id": "000001",
+  "first": [
+   [
+    "MWIIM4.esp",
+    "0001EA"
+   ],
+   [
+    "MWIIM4.esp",
+    "00000A"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000892",
+    "name": "[Sights] Holosun AEMS",
+    "kind": "sight"
+   },
+   {
+    "id": "000894",
+    "name": "[Sights] EOTech EXPS3-0",
+    "kind": "sight"
+   },
+   {
+    "id": "000896",
+    "name": "[Sights] EOTech XPS3-2",
+    "kind": "sight"
+   },
+   {
+    "id": "000898",
+    "name": "[Sights] SIG Romeo 8T",
+    "kind": "sight"
+   },
+   {
+    "id": "00089A",
+    "name": "[Sights] Vortex Razor Gen II UH-1",
+    "kind": "sight"
+   },
+   {
+    "id": "00089C",
+    "name": "[Sights] Leupold HAMR 4x32mm",
+    "kind": "sight"
+   },
+   {
+    "id": "00089E",
+    "name": "[Sights] SIG BRAVO4 4x30mm",
+    "kind": "sight"
+   },
+   {
+    "id": "0008A0",
+    "name": "[Sights] Trijicon ACOG",
+    "kind": "sight"
+   },
+   {
+    "id": "0008A2",
+    "name": "[Sights] ELCAN SpecterDR",
+    "kind": "sight"
+   },
+   {
+    "id": "0008A4",
+    "name": "[Sights] Leupold CQBSS",
+    "kind": "sight"
+   },
+   {
+    "id": "0008A6",
+    "name": "[Sights] Aimpoint CompM4S",
+    "kind": "sight"
+   },
+   {
+    "id": "0008A8",
+    "name": "[Sights] Aimpoint T-1 M2",
+    "kind": "sight"
+   },
+   {
+    "id": "0008AA",
+    "name": "[Sights] C-More",
+    "kind": "sight"
+   },
+   {
+    "id": "0008AC",
+    "name": "[Sights] Leupold DeltaPoint",
+    "kind": "sight"
+   },
+   {
+    "id": "0008AE",
+    "name": "[Sights] EOTech 552",
+    "kind": "sight"
+   },
+   {
+    "id": "0008B0",
+    "name": "[Sights] SIG Romeo 3XL",
+    "kind": "sight"
+   },
+   {
+    "id": "0008B2",
+    "name": "[Sights] Trijicon MRO",
+    "kind": "sight"
+   },
+   {
+    "id": "0008B4",
+    "name": "[Sights] Aimpoint ACRO",
+    "kind": "sight"
+   },
+   {
+    "id": "0008B6",
+    "name": "[Sights] Trijicon SRO",
+    "kind": "sight"
+   },
+   {
+    "id": "0008B8",
+    "name": "[Sights] OKP-7",
+    "kind": "sight"
+   },
+   {
+    "id": "0008BA",
+    "name": "[Sights] Axion Kobra EKP-8-18",
+    "kind": "sight"
+   },
+   {
+    "id": "0008BC",
+    "name": "[Sights] Trijicon SRS-02",
+    "kind": "sight"
+   },
+   {
+    "id": "0008BE",
+    "name": "[Sights] Holosun HE510C",
+    "kind": "sight"
+   },
+   {
+    "id": "000AAA",
+    "name": "[Muzzle] AAC 762 SDN-6",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000B54",
+    "name": "[Muzzle] SilencerCo Saker 556 ASR",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AAE",
+    "name": "[Muzzle] Surefire SOCOM-556 RC2",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AB0",
+    "name": "[Muzzle] AAC Blackout 51T Flash Hider",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AB2",
+    "name": "[Muzzle] Fortis RED MOD 2",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AB4",
+    "name": "[Muzzle] Surefire SF3P Flash Hider",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AB6",
+    "name": "[Muzzle] AAC 5.56 Suppressor, Digital Cover",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AB8",
+    "name": "[Muzzle] KAC QDSS NT-4",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000ABA",
+    "name": "[Muzzle] Griffin Armament M4SD-K",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000ABC",
+    "name": "[Muzzle] SilencerCo Hybrid 46",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000ABE",
+    "name": "[Muzzle] Thunder Beast Arms Ultra 5",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AC0",
+    "name": "[Muzzle] Vendetta Precision VP-09",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AC2",
+    "name": "[Muzzle] Surefire Warden Blast Regulator",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AC4",
+    "name": "[Muzzle] KAC QDC 3-Prong Flash Eliminator",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000BAA",
+    "name": "[Mag] Magpul M3 30rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BAC",
+    "name": "[Mag] Magpul M3 30rnd EMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BAE",
+    "name": "[Mag] Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BB0",
+    "name": "[Mag] Colt AR-15 STANAG 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BB2",
+    "name": "[Mag] Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BB4",
+    "name": "[Mag] HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BB6",
+    "name": "[Mag] HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BB8",
+    "name": "[Mag] Troy Battlemag 30 Rnd",
+    "kind": "magazine"
+   }
+  ]
+ },
+ {
+  "key": "mwiiiacharlie",
+  "name": "ACR",
+  "plugin": "MWIIIacharlie.esp",
+  "id": "000001",
+  "first": [
+   [
+    "MWIIIacharlie.esp",
+    "0000CD"
+   ],
+   [
+    "MWIIIacharlie.esp",
+    "00000A"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008C0",
+    "name": "[Sights] Holosun AEMS",
+    "kind": "sight"
+   },
+   {
+    "id": "0008C2",
+    "name": "[Sights] EOTech EXPS3-0",
+    "kind": "sight"
+   },
+   {
+    "id": "0008C4",
+    "name": "[Sights] EOTech XPS3-2",
+    "kind": "sight"
+   },
+   {
+    "id": "0008C6",
+    "name": "[Sights] SIG Romeo 8T",
+    "kind": "sight"
+   },
+   {
+    "id": "0008C8",
+    "name": "[Sights] Vortex Razor Gen II UH-1",
+    "kind": "sight"
+   },
+   {
+    "id": "0008CA",
+    "name": "[Sights] Leupold HAMR 4x32mm",
+    "kind": "sight"
+   },
+   {
+    "id": "0008CC",
+    "name": "[Sights] SIG BRAVO4 4x30mm",
+    "kind": "sight"
+   },
+   {
+    "id": "0008CE",
+    "name": "[Sights] Trijicon ACOG",
+    "kind": "sight"
+   },
+   {
+    "id": "0008D0",
+    "name": "[Sights] ELCAN SpecterDR",
+    "kind": "sight"
+   },
+   {
+    "id": "0008D2",
+    "name": "[Sights] Leupold CQBSS",
+    "kind": "sight"
+   },
+   {
+    "id": "0008D4",
+    "name": "[Sights] Aimpoint CompM4S",
+    "kind": "sight"
+   },
+   {
+    "id": "0008D6",
+    "name": "[Sights] Aimpoint T-1 M2",
+    "kind": "sight"
+   },
+   {
+    "id": "0008D8",
+    "name": "[Sights] C-More",
+    "kind": "sight"
+   },
+   {
+    "id": "0008DA",
+    "name": "[Sights] Leupold DeltaPoint",
+    "kind": "sight"
+   },
+   {
+    "id": "0008DC",
+    "name": "[Sights] EOTech 552",
+    "kind": "sight"
+   },
+   {
+    "id": "0008DE",
+    "name": "[Sights] SIG Romeo 3XL",
+    "kind": "sight"
+   },
+   {
+    "id": "0008E0",
+    "name": "[Sights] Trijicon MRO",
+    "kind": "sight"
+   },
+   {
+    "id": "0008E2",
+    "name": "[Sights] Aimpoint ACRO",
+    "kind": "sight"
+   },
+   {
+    "id": "0008E4",
+    "name": "[Sights] Trijicon SRO",
+    "kind": "sight"
+   },
+   {
+    "id": "0008E6",
+    "name": "[Sights] OKP-7",
+    "kind": "sight"
+   },
+   {
+    "id": "0008E8",
+    "name": "[Sights] SZ HoloTherm",
+    "kind": "sight"
+   },
+   {
+    "id": "0008EA",
+    "name": "[Sights] Thermo-Optic X9",
+    "kind": "sight"
+   },
+   {
+    "id": "0008EC",
+    "name": "[Sights] Kazan-Holo",
+    "kind": "sight"
+   },
+   {
+    "id": "0008EE",
+    "name": "[Sights] Axion Kobra EKP-8-18",
+    "kind": "sight"
+   },
+   {
+    "id": "0008F0",
+    "name": "[Sights] Trijicon SRS-02",
+    "kind": "sight"
+   },
+   {
+    "id": "0008F2",
+    "name": "[Sights] Holosun HE510C",
+    "kind": "sight"
+   },
+   {
+    "id": "000A8C",
+    "name": "[Muzzle] AAC 762 SDN-6",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000B52",
+    "name": "[Muzzle] SilencerCo Saker 556 ASR",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A90",
+    "name": "[Muzzle] Surefire SOCOM-556 RC2",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A92",
+    "name": "[Muzzle] AAC Blackout 51T Flash Hider",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A94",
+    "name": "[Muzzle] Fortis RED MOD 2",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A96",
+    "name": "[Muzzle] Surefire SF3P Flash Hider",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A98",
+    "name": "[Muzzle] AAC 5.56 Suppressor, Digital Cover",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A9A",
+    "name": "[Muzzle] KAC QDSS NT-4",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A9C",
+    "name": "[Muzzle] Griffin Armament M4SD-K",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000A9E",
+    "name": "[Muzzle] SilencerCo Hybrid 46",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AA0",
+    "name": "[Muzzle] Thunder Beast Arms Ultra 5",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AA2",
+    "name": "[Muzzle] Noveske KX3 Flaming Pig",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AA4",
+    "name": "[Muzzle] Vendetta Precision VP-09",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AA6",
+    "name": "[Muzzle] Surefire Warden Blast Regulator",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AA8",
+    "name": "[Muzzle] KAC QDC 3-Prong Flash Eliminator",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000B96",
+    "name": "[Mag] Magpul M3 30rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B98",
+    "name": "[Mag] Magpul M3 30rnd EMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B9A",
+    "name": "[Mag] Lancer Systems L5 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B9C",
+    "name": "[Mag] Colt AR-15 STANAG 30rnd Magazine",
+    "kind": "magazine"
+   },
+   {
+    "id": "000B9E",
+    "name": "[Mag] Daniel Defense 32 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BA0",
+    "name": "[Mag] HK Gen II 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BA2",
+    "name": "[Mag] HK STANAG Polymer 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BA4",
+    "name": "[Mag] Troy Battlemag 30 Rnd",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BA6",
+    "name": "[Mag] Magpul M3 40rnd PMAG",
+    "kind": "magazine"
+   },
+   {
+    "id": "000BA8",
+    "name": "[Mag] Magpul PMAG 20 GEN M2",
+    "kind": "magazine"
+   }
+  ]
+ },
+ {
+  "key": "mwiistango25",
+  "name": "SR-25",
+  "plugin": "MWIIstango25.esp",
+  "id": "000F99",
+  "first": [
+   [
+    "MWIIstango25.esp",
+    "00082E"
+   ],
+   [
+    "MWIIstango25.esp",
+    "000806"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "0008F4",
+    "name": "[Optic] Holosun AEMS",
+    "kind": "sight"
+   },
+   {
+    "id": "0008F6",
+    "name": "[Optic] EOTech EXPS3-0",
+    "kind": "sight"
+   },
+   {
+    "id": "0008F8",
+    "name": "[Optic] EOTech XPS3-2",
+    "kind": "sight"
+   },
+   {
+    "id": "0008FA",
+    "name": "[Optic] SIG Romeo 8T",
+    "kind": "sight"
+   },
+   {
+    "id": "0008FC",
+    "name": "[Optic] Vortex Razor Gen II UH-1",
+    "kind": "sight"
+   },
+   {
+    "id": "0008FE",
+    "name": "[Optic] Leupold HAMR 4x32mm",
+    "kind": "sight"
+   },
+   {
+    "id": "000900",
+    "name": "[Optic] SIG BRAVO4 4x30mm",
+    "kind": "sight"
+   },
+   {
+    "id": "000902",
+    "name": "[Optic] Trijicon ACOG",
+    "kind": "sight"
+   },
+   {
+    "id": "000904",
+    "name": "[Optic] ELCAN SpecterDR",
+    "kind": "sight"
+   },
+   {
+    "id": "000906",
+    "name": "[Optic] Leupold CQBSS",
+    "kind": "sight"
+   },
+   {
+    "id": "000908",
+    "name": "[Optic] Aimpoint CompM4S",
+    "kind": "sight"
+   },
+   {
+    "id": "00090A",
+    "name": "[Optic] Aimpoint T-1 M2",
+    "kind": "sight"
+   },
+   {
+    "id": "00090C",
+    "name": "[Optic] C-More",
+    "kind": "sight"
+   },
+   {
+    "id": "00090E",
+    "name": "[Optic] Leupold DeltaPoint",
+    "kind": "sight"
+   },
+   {
+    "id": "000910",
+    "name": "[Optic] EOTech 552",
+    "kind": "sight"
+   },
+   {
+    "id": "000912",
+    "name": "[Optic] SIG Romeo 3XL",
+    "kind": "sight"
+   },
+   {
+    "id": "000914",
+    "name": "[Optic] Trijicon MRO",
+    "kind": "sight"
+   },
+   {
+    "id": "000916",
+    "name": "[Optic] Aimpoint ACRO",
+    "kind": "sight"
+   },
+   {
+    "id": "000918",
+    "name": "[Optic] Trijicon SRO",
+    "kind": "sight"
+   },
+   {
+    "id": "00091A",
+    "name": "[Optic] OKP-7",
+    "kind": "sight"
+   },
+   {
+    "id": "00091C",
+    "name": "[Optic] Axion Kobra EKP-8-18",
+    "kind": "sight"
+   },
+   {
+    "id": "00091E",
+    "name": "[Optic] Trijicon SRS-02",
+    "kind": "sight"
+   },
+   {
+    "id": "000920",
+    "name": "[Optic] Holosun HE510C",
+    "kind": "sight"
+   },
+   {
+    "id": "000AC6",
+    "name": "[Muzzle] AAC 762 SDN-6",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000B56",
+    "name": "[Muzzle] SilencerCo Saker 556 ASR",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000ACA",
+    "name": "[Muzzle] Surefire SOCOM-556 RC2",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000ACC",
+    "name": "[Muzzle] AAC Blackout 51T Flash Hider",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000ACE",
+    "name": "[Muzzle] Fortis RED MOD 2",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AD0",
+    "name": "[Muzzle] Surefire SF3P Flash Hider",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AD2",
+    "name": "[Muzzle] AAC 5.56 Suppressor, Digital Cover",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AD4",
+    "name": "[Muzzle] KAC QDSS NT-4",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AD6",
+    "name": "[Muzzle] Griffin Armament M4SD-K",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AD8",
+    "name": "[Muzzle] SilencerCo Hybrid 46",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000ADA",
+    "name": "[Muzzle] Thunder Beast Arms Ultra 5",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000ADC",
+    "name": "[Muzzle] Vendetta Precision VP-09",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000ADE",
+    "name": "[Muzzle] Surefire Warden Blast Regulator",
+    "kind": "muzzle"
+   },
+   {
+    "id": "000AE0",
+    "name": "[Muzzle] KAC QDC 3-Prong Flash Eliminator",
+    "kind": "muzzle"
+   }
+  ]
+ },
+ {
+  "key": "mwiistango25-raised",
+  "name": "SR-25 with the raised guard",
+  "plugin": "MWIIstango25.esp",
+  "id": "000F99",
+  "first": [
+   [
+    "MWIIstango25.esp",
+    "000835"
+   ]
+  ],
+  "parts": [
+   {
+    "id": "000922",
+    "name": "[Optic] Holosun AEMS",
+    "kind": "sight"
+   },
+   {
+    "id": "000924",
+    "name": "[Optic] EOTech EXPS3-0",
+    "kind": "sight"
+   },
+   {
+    "id": "000926",
+    "name": "[Optic] EOTech XPS3-2",
+    "kind": "sight"
+   },
+   {
+    "id": "000928",
+    "name": "[Optic] SIG Romeo 8T",
+    "kind": "sight"
+   },
+   {
+    "id": "00092A",
+    "name": "[Optic] Vortex Razor Gen II UH-1",
+    "kind": "sight"
+   },
+   {
+    "id": "00092C",
+    "name": "[Optic] Leupold HAMR 4x32mm",
+    "kind": "sight"
+   },
+   {
+    "id": "00092E",
+    "name": "[Optic] SIG BRAVO4 4x30mm",
+    "kind": "sight"
+   },
+   {
+    "id": "000930",
+    "name": "[Optic] Trijicon ACOG",
+    "kind": "sight"
+   },
+   {
+    "id": "000932",
+    "name": "[Optic] ELCAN SpecterDR",
+    "kind": "sight"
+   },
+   {
+    "id": "000934",
+    "name": "[Optic] Leupold CQBSS",
+    "kind": "sight"
+   },
+   {
+    "id": "000936",
+    "name": "[Optic] Aimpoint CompM4S",
+    "kind": "sight"
+   },
+   {
+    "id": "000938",
+    "name": "[Optic] Aimpoint T-1 M2",
+    "kind": "sight"
+   },
+   {
+    "id": "00093A",
+    "name": "[Optic] C-More",
+    "kind": "sight"
+   },
+   {
+    "id": "00093C",
+    "name": "[Optic] Leupold DeltaPoint",
+    "kind": "sight"
+   },
+   {
+    "id": "00093E",
+    "name": "[Optic] EOTech 552",
+    "kind": "sight"
+   },
+   {
+    "id": "000940",
+    "name": "[Optic] SIG Romeo 3XL",
+    "kind": "sight"
+   },
+   {
+    "id": "000942",
+    "name": "[Optic] Trijicon MRO",
+    "kind": "sight"
+   },
+   {
+    "id": "000944",
+    "name": "[Optic] Aimpoint ACRO",
+    "kind": "sight"
+   },
+   {
+    "id": "000946",
+    "name": "[Optic] Trijicon SRO",
+    "kind": "sight"
+   },
+   {
+    "id": "000948",
+    "name": "[Optic] OKP-7",
+    "kind": "sight"
+   },
+   {
+    "id": "00094A",
+    "name": "[Optic] Axion Kobra EKP-8-18",
+    "kind": "sight"
+   },
+   {
+    "id": "00094C",
+    "name": "[Optic] Trijicon SRS-02",
+    "kind": "sight"
+   },
+   {
+    "id": "00094E",
+    "name": "[Optic] Holosun HE510C",
+    "kind": "sight"
+   }
+  ]
+ }
+]

@@ -54,14 +54,16 @@ To mark a check, find out first whether it is safe:
 The full set for a round:
 
 ```
-python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name --file extra/parts_and_reloads.py --file extra/auto_reload.py --file extra/ak_magazines.py --full --copies 4
+python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name --file extra/parts_and_reloads.py --file extra/auto_reload.py --file extra/ak_magazines.py --file extra/installed.py --full --copies 4
 ```
 
 - Each copy has its own claim and starts as soon as its slot is free. Every copy takes the next check that nobody has, so it also works with fewer slots. One that is still waiting when nothing is left gives up.
+- `survival-needs` is left out of the full set, because it writes the difficulty to the profile's settings. After a change to the survival rules, run it by itself: `--file extra/installed.py --list changes.json --only survival-needs`, with `{}` in `changes.json`.
 - `util-load` and `plugins` run in every copy, and the worst result counts. Everything else runs once.
 - The results end up in one `results.json`. Each copy's logs are in `copy-1` and so on. A failure says which copy it was.
 - The longest checks go first, by the times of the last run. They are kept in `seconds.json` in the game-slots folder.
 - Too long for every round, so only when a round changes what they test: `extra/reload_key.py` (Magazines, Derived Stats; up to 60 minutes with `--prove`), `extra/power_armor_reloads.py` (reload animations, Power Armor Weapons), `extra/power_armor_guns.py`, `extra/rig.py`, `extra/gear_range.py`.
+- Also kept out: `extra/bench_long.py` (about 20 minutes; run it after a change to the weapon bench) and `extra/pipboy_music.py` (two runs with different settings and a save carried between them; run both after a change to the music stations in Engine Fixes, as its docstring says).
 - If a copy crashes, that counts as a failed `util-load`, its current check says unknown, and the other copies do the rest.
 - If someone waits for the whole PC, each copy finishes its current check, closes its game and queues again for the rest. What ran so far is in `so-far.json`. If the build is another one afterwards, each result still says which build it ran on, and the last lines name the older ones. This also holds for a run in one copy and for `pictures.py`.
 - A few checks take one copy. More would only be starting games, which takes over a minute each.
@@ -148,6 +150,20 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 - `--build 1a2b3c4d` waits for that build, and `--not-build 1a2b3c4d` for the next one after it. Every result names its build, and `status` warns if a request has pictures from two.
 - An entry gets two tries, each in another game. Exit code of `status <request>`: 0 all there, 2 not finished, 3 finished, but some are missing and `status` says why.
 - Nobody is told when a request is done, so look again later.
+- Lines that start with `!!!` in `status` or `add` mean that no pictures are being taken: the queue failed, or a request has waited for over an hour. The usual cause is an installed copy that is older than main.
+
+`lineup` is for many looks of worn things, such as every paint of a helmet. Up to 8 wearers are dressed out of sight and then step in front of the camera in turn, which takes about a third of the time per picture of one entry each.
+
+```json
+[
+ {"item": "helmets", "subject": "Recon paints", "frame": "head", "views": ["front", "side"], "lineup": [
+  {"subject": "plain", "wear": [["IronManSuits.esp", "000801"]]},
+  {"subject": "officer", "wear": [["IronManSuits.esp", "000801"]], "parts": [["IronManSuits.esp", "000900"]]}
+ ]}
+]
+```
+
+`wear` goes over the jumpsuit, and `parts` go on its first item. `views` are `front`, `side` and `back`, `front` if left out. `frame` is `head` or `body`, `body` if left out. The files are called `<item>--<subject>--<wearer>-<view>.jpg`. More than 8 looks go in more entries.
 
 `screen` is for anything that isn't a gun or a preview, such as a menu or a place. It takes one picture after these commands:
 
@@ -170,7 +186,9 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 - Before each check, the player goes to a clear spot, in first person and facing a wall three meters away. `game.ready(OPEN)` faces 25 m of open floor instead. Next to a workbench, the key that draws a gun uses the workbench.
 - In third person, shots go past a target that is close, and the gun stays in a ready pose (state 5) for about five seconds after a shot. `game.view("Third")` switches to it.
 - All checks with `--prove` take about 25 minutes in one copy.
-- After the barrel checks with the Whalegun and Tina's gun, shots went anywhere, although the player looked at the target. `game.reload()` put that right. The cause isn't known: 32 changes between the M4A1 and the HK G3, or 16 fitted parts, did no harm.
+- After `tina-barrels-2`, shots go anywhere for the rest of that game, although the player looks at the target. Neither `game.reload()` nor `game.back()` puts that right, so `check.py` runs it last. The cause isn't known. The Whalegun's barrels do no harm, and two minutes of play with Tina's gun and 12 fitted barrels didn't either.
+- After about a minute without a key, the game's idle camera takes over. `game.run()` presses an unused key now and then to prevent that.
+- The game's own Pip-Boy closes with neither `!press` nor a key sent to the window. `rig.real_key(game, 0x0F)` sends a real Tab, and brings the game's window to the front for it.
 - A new gun brings a few loose rounds. `game.hold` sets the ammo after that.
 - Getting some items, such as the HK G11, opens a view of it on the whole screen and pauses the game. `game.ready()` closes it.
 - In god mode the hit log says 0 health damage.

@@ -10,7 +10,8 @@
   var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false;
 
   var screen = {
-    item: function (row) { return row === "codex" ? codex.model() : data.items[row]; }, open: function () { return open; }, color: function () { return data.color; }
+    item: function (row) { return row === "codex" ? codex.model() : data.items[row]; }, open: function () { return open; }, color: function () { return data.color; },
+    list: function () { return data.list; }  // so the game can draw its rows
   };
 
   function $(s) { return document.querySelector(s); }
@@ -21,8 +22,10 @@
   }
 
   function slot(label, i, vacant, cls) {
+    // An armor piece's slot is narrow, and its label already says which part of the body it is.
+    var held = !i ? "" : /^(chest|[lr] (arm|leg))$/i.test(label) ? i.name.replace(/\s+(chest piece|chest|left arm|right arm|left leg|right leg)$/i, "").replace(/\s+armor$/i, "") : i.name;
     return '<button class="slot ' + (cls || "") + (i ? "" : " vac") + (i && i.row === selected ? " sel" : "") + (i && i.equipped && i.kind === "Weapons" ? " held" : "") + '"' + (i ? ' data-row="' + i.row + '" data-model="' + i.row + '" data-id="' + label + '"' : "") + ">" +
-      (i ? picture(i) : vacant) + '<span class="t">' + label + "</span>" + (i ? '<span class="n">' + esc(i.name) + "</span>" : "") + "</button>";
+      (i ? picture(i) : vacant) + '<span class="t">' + label + "</span>" + (i ? '<span class="n' + (held.length > 14 ? " long" : "") + '">' + esc(held) + "</span>" : "") + "</button>";
   }
 
   function drawCard() {
@@ -159,8 +162,8 @@
 
   // The other pages show what the game's Pip-Boy shows. The names of the values are the game's own.
   // A tab at the top has one page or several, with tabs of their own.
-  var TABS = [["inventory", ["inventory", "attachments", "rig"]], ["status", ["status"]], ["data", ["quests", "workshops", "statistics"]], ["codex", ["bestiary", "weapons", "armor", "ammo"]], ["map", ["map"]], ["radio", ["radio"]]];
-  var NAMES = { inventory: "Gear", attachments: "Attachments", rig: "Rig", quests: "Quests", workshops: "Workshops", statistics: "Stats", bestiary: "Bestiary", weapons: "Weapons", armor: "Armor", ammo: "Ammo" };
+  var TABS = [["inventory", ["inventory", "attachments", "rig"]], ["status", ["status"]], ["data", ["quests", "notes", "workshops", "statistics"]], ["codex", ["bestiary", "weapons", "armor", "ammo"]], ["map", ["map"]], ["radio", ["radio"]]];
+  var NAMES = { inventory: "Gear", attachments: "Attachments", rig: "Rig", quests: "Quests", notes: "Notes", workshops: "Workshops", statistics: "Stats", bestiary: "Bestiary", weapons: "Weapons", armor: "Armor", ammo: "Ammo" };
   var last = {};  // the page each top tab was left on
   var page = "inventory", seen = {}, picked = 0, picks = [], again = 0;
 
@@ -346,7 +349,30 @@
 
   // The Vault Boys on the status page move.
   var moving = 0, beat = 0;
-  function stopMoving() { clearTimeout(moving); scope.stop(); }
+  function stopMoving() { clearTimeout(moving); clearTimeout(tape); scope.stop(); }
+
+  // The holotape that plays, and since when. The game doesn't say how long one is or how far it has got.
+  var tape = 0, since = {};
+  function clockOf(seconds) { return Math.floor(seconds / 60) + ":" + ("0" + seconds % 60).slice(-2); }
+  function playTime(id) { return clockOf(Math.floor((Date.now() - (since[id] || (since[id] = Date.now()))) / 1000)); }
+  // Counts on, and asks now and then whether it still plays.
+  function follow(id) {
+    clearTimeout(tape);
+    var ticks = 0;
+    (function step() {
+      tape = setTimeout(function () {
+        if (!open || page !== "notes") return;
+        var el = $("#tapetime");
+        if (el) el.textContent = playTime(id);
+        if (++ticks % 4 === 0) call("gameTab", "notes");
+        step();
+      }, 500);
+    })();
+  }
+  // A note's text as the game has it, without its markup.
+  function noteText(text) {
+    return esc(String(text).replace(/\[pagebreak\]/gi, "\n\n").replace(/<br\s*\/?>|<\/p>/gi, "\n").replace(/<[^>]*>/g, "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim());
+  }
   function moveBoy() {
     clearTimeout(moving);
     var s = seen.status.stats || {}, body = artOf("Components\\ConditionClips\\Condition_Body_" + (s.BodyFlags || 0) + ".swf"), head = artOf("Components\\ConditionClips\\Condition_Head.swf");
@@ -632,6 +658,30 @@
       return '<div class="pan" style="width:26rem"><h2><span>Stats</span></h2><div class="in"><div class="picks">' + lines + '</div></div></div><div class="pan" style="width:60.9rem"><h2><span>' + esc(plain(chosen.text)) + '</span></h2><div class="in">' +
         scroll(list(chosen.statArray).filter(function (v) { return v.value || v.showIfZero; }).map(function (v) { return known(esc(plain(v.text)), v.value); }).join("") || '<div class="text">Nothing counted yet</div>') + "</div></div>";
     },
+    notes: function (got) {
+      picks = [];
+      var all = list(got.notes), chosen = all[picked] || all[picked = 0];
+      clearTimeout(tape);
+      if (!chosen) return panel("Notes", "half", '<div class="text">No notes or holotapes</div>');
+      var lines = all.map(function (n) {
+        if (!n.playing) delete since[n.id];
+        return pick(n.name, n.playing ? "Playing" : n.kind === "note" ? "Note" : "Holotape", false, n.kind === "audio" && (n.playing ? "Stop" : "Play"), function () {
+          call("gameHolotape", String(n.id));
+        });
+      }).join("");
+      var body;
+      if (chosen.kind === "note") body = '<div class="scroll notetext">' + noteText(chosen.text) + "</div>";
+      else if (chosen.kind === "screen") body = '<div class="text tapeonly">This holotape runs on the Pip-Boy\'s screen. Press P for the Pip-Boy.</div>';
+      else {
+        var bars = Array.from({ length: 60 }, function (_, i) { return '<i style="height:' + (1 + Math.abs(Math.sin(i * 1.7) * Math.sin(i * 0.23)) * 8).toFixed(1) + "rem;animation-delay:-" + (i * 0.13).toFixed(2) + 's"></i>'; }).join("");
+        body = '<div class="tapewave' + (chosen.playing ? " on" : "") + '">' + bars + '</div><div class="freq"><b id="tapetime">' + (chosen.playing ? playTime(chosen.id) : "0:00") + "</b><span>" + (chosen.playing ? "Playing" : "Stopped") + "</span></div>";
+        if (chosen.playing) follow(chosen.id);
+      }
+      // A tape that plays is followed whichever line is chosen.
+      var playing = all.filter(function (n) { return n.playing; })[0];
+      if (playing && playing !== chosen) follow(playing.id);
+      return '<div class="pan" style="width:34rem"><h2><span>Notes</span></h2><div class="in"><div class="picks scroll">' + lines + '</div></div></div><div class="pan" style="width:52.9rem"><h2><span>' + esc(chosen.name) + '</span></h2><div class="in">' + body + "</div></div>";
+    },
     radio: function (got) {
       picks = [];
       var lines = stations().map(function (r) {
@@ -663,6 +713,7 @@
 
   var rig = window.rigPage({
     start: function () { picks = []; }, pick: pick, kv: kv, esc: esc,
+    swap: function (change) { call("gameImplantDo", change); },
     send: function (change) {
       call("gameRigDo", change);
       // Putting a rig on finishes a moment later.

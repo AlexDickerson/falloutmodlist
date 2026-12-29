@@ -148,6 +148,9 @@ def sort_gear(gear):
     for r in recs:
         kws = {edid(k) for k in r.get("kw", [])}
         if r["type"] == "WEAP" and usable(r):
+            gun = tuple(r["key"]) in pa_only or r["ammo"] and r["anim"] == 9
+            if gun and "unique" in r["edid"].lower():
+                continue            # unique guns stay out of the boxes
             if tuple(r["key"]) in pa_only:
                 pa_guns.append(r)
             elif r["anim"] in (10, 11):

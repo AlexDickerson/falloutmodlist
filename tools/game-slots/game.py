@@ -7,6 +7,8 @@ python game.py start <claim> --visit DebugRange        then: send <claim> "playe
 python game.py renew <claim> [--minutes 20]
 python game.py release <claim>
 python game.py stop-all
+python game.py claim ... --server          a copy on the Linux server instead, then run, start, send, stop and release as above
+python game.py server-sync [--background|--stop]   brings the server's mod list up to the installed one; see SERVER.md
 
 Exit code 0: done. 1: it went wrong. 2: not now, because someone else has the PC.
 """
@@ -27,6 +29,7 @@ from datetime import datetime
 from pathlib import Path
 
 import own_list
+import server
 from pc import PC, Process
 
 HERE = Path(__file__).resolve().parent
@@ -38,7 +41,7 @@ DEFAULTS = {
     # gets no new claim ("there are 0 slots"). Those could stop everyone's tests.
     "copies": 4,                # a fifth copy runs, but then all of them drop to about 30 fps at times
     "profile": "AI Tests",      # Mod Organizer's profile for tests, never the one that is played
-    "played_profile": "Simple Ammo Switch",
+    "played_profile": "New Features",
     "python": "",               # pythonw.exe for the host; empty: the one next to the Python that runs this
     "usvfs": "",                # usvfs_x64.dll for copies with their own list; empty: Mod Organizer's
     "ui_mods": ["PrismaUI F4"], # what --no-ui leaves out: our panels stay off without it, and it slows the game down
@@ -939,6 +942,35 @@ class Slots:
 
 
 # ---------------------------------------------------------------- command line
+def on_server(servers, a):
+    """The commands for a claim on the server."""
+    if a.do == "renew":
+        servers.renew(a.claim, a.minutes)
+    elif a.do == "release":
+        print("Released." if servers.release(a.claim) else "It was gone already.")
+    elif a.do in ("run", "start"):
+        env = dict(e.split("=", 1) if "=" in e else (e, "1") for e in a.env)
+        if a.do == "run":
+            problems, version = servers.run(a.claim, a.plan, a.out, a.draw_every, a.max_minutes, env)
+            print(f"Recorded in {a.out}. Installed version {version}.")
+        else:
+            problems = servers.start(a.claim, a.visit, env)
+        if problems:
+            raise Trouble("; ".join(problems))
+        print("Finished." if a.do == "run" else "Ready.")
+    elif a.do == "send":
+        show(servers.send(a.claim, a.commands, a.copy))
+    elif a.do == "stop":
+        servers.stop(a.claim, a.out)
+
+
+def show(answer):
+    for r in answer["results"]:
+        print(r["error"] or r["output"].rstrip())
+    if answer["error"] or any(r["error"] for r in answer["results"]):
+        raise Trouble(answer["error"] or "a command was not run")
+
+
 def describe(status):
     lines = [f"{status['free_slots']} slots free" + (f": {status['why_not']}" if status["why_not"] else "")]
     if status["test_profile_behind"]:
@@ -952,7 +984,14 @@ def describe(status):
     if status["copies_kept_open"]:
         lines.append(f"Of these, free and only kept open for the next check: {', '.join(map(str, status['copies_kept_open']))}")
     lines.append(f"Opened by someone else: {', '.join(status['open_by_someone_else']) or 'nothing'}")
-    return "\n".join([*lines, f"Free memory: {status['free_memory_mb']} MB. GPU %, video memory used, in all: {status['graphics']}"])
+    lines.append(f"Free memory: {status['free_memory_mb']} MB. GPU %, video memory used, in all: {status['graphics']}")
+    if found := status.get("server"):
+        lines.append(f"Server: {found['error']}" if "error" in found else
+                     f"Server: {found['slots']} slots, version {found['version'] or 'none'}, copies running: {', '.join(map(str, found['running'])) or 'none'}")
+        for c in found["claims"]:
+            what = f"server slot {', '.join(map(str, c['slots']))}" if c["slots"] else "server slots (waiting)"
+            lines.append(f"  {c['claim']}  {what}, until {c['until']}: {c['who']}, {c['what']}")
+    return "\n".join(lines)
 
 
 def read_changes(file, leave_out=()):
@@ -979,10 +1018,14 @@ def parser():
     ap.add_argument("--state", default=os.environ.get("IRONMAN_SLOTS", HERE), help="folder with config.json and the shared state")
     sub = ap.add_subparsers(dest="do", required=True)
     sub.add_parser("status").add_argument("--json", action="store_true")
+    sync = sub.add_parser("server-sync", help="bring the server's mod list up to the installed one").add_mutually_exclusive_group()
+    sync.add_argument("--background", action="store_true", help="start it and return at once, always with exit code 0")
+    sync.add_argument("--stop", action="store_true", help="end a running one, before the mods change")
     p = sub.add_parser("claim")
     p.add_argument("--as", dest="who", required=True, help="the thread's title")
     p.add_argument("--for", dest="what", required=True)
     p.add_argument("--slots", type=int, default=1)
+    p.add_argument("--server", action="store_true", help="a copy on the Linux server; see SERVER.md")
     p.add_argument("--pc", action="store_true", help="the whole PC; say --install or --in-turn with it")
     kind = p.add_mutually_exclusive_group()
     kind.add_argument("--install", action="store_true", help="with --pc: installs, DLL swaps and compiles, which go before all tests")
@@ -1022,6 +1065,31 @@ def parser():
 def main(argv=None):
     a = parser().parse_args(argv)
     slots = Slots(a.state, json.loads((Path(a.state) / "config.json").read_text(encoding="utf-8")))
+    if a.do == "server-sync":
+        if a.background:
+            if "server" in slots.c:
+                server.sync_in_background(slots.folder)
+                print(f"The sync runs on its own; see {slots.folder / 'server-sync.log'}")
+            return
+        servers = server.ServerSlots(slots)
+        if a.stop:
+            if not servers.stop_sync():
+                raise Trouble("the sync didn't stop within a minute")
+            return
+        server.install_agent(servers)
+        servers.sync()
+        return
+    if a.do == "claim" and a.server:
+        if a.pc or a.within is not None:
+            raise Trouble("--server is for plain slots, without --pc or --within")
+        name, claim = server.ServerSlots(slots).claim(a.who, a.what, a.slots, a.minutes, a.wait,
+                                                      read_changes(a.changes, slots.c["ui_mods"] if a.no_ui else ()))
+        print(f"Claim {name}: server slot {', '.join(map(str, claim['slots']))}, for {a.minutes:g} minutes. Release it when you are done.")
+        return
+    # A claim of the server's starts with an s; the PC's are six hex digits.
+    if getattr(a, "claim", "").startswith("s"):
+        on_server(server.ServerSlots(slots), a)
+        return
     if a.do == "host":
         try:
             slots.host()
@@ -1032,6 +1100,8 @@ def main(argv=None):
         slots.keep_own(a.slot)
     elif a.do == "status":
         status = slots.status()
+        if "server" in slots.c:
+            status["server"] = server.ServerSlots(slots).status()
         print(json.dumps(status, indent=1) if a.json else describe(status))
     elif a.do == "claim":
         changes = read_changes(a.changes, slots.c["ui_mods"] if a.no_ui else ())
@@ -1039,6 +1109,8 @@ def main(argv=None):
         if a.pc != (a.install or a.in_turn):
             raise Trouble("--pc takes --install, for installs, swaps and compiles, or --in-turn, for measurements; neither goes without --pc")
         name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait, a.within, in_turn=a.in_turn)
+        if a.install and "server" in slots.c and not server.ServerSlots(slots).stop_sync():
+            print("The sync to the server still reads the mods; it didn't stop within a minute.", file=sys.stderr)
         print(f"Claim {name}: {'the whole PC' if a.pc else 'slot ' + ', '.join(map(str, claim['slots']))}, for {a.minutes:g} minutes. Release it when you are done.")
         if claim.get("fills"):
             print(f"An install waits, and this fills the gap before it. So it ends after {a.within:g} minutes, or {slots.c['gap_minutes']} minutes after the last test ahead of the install, and can't be renewed.")
@@ -1060,23 +1132,25 @@ def main(argv=None):
             raise Trouble("; ".join(problems))
         print("Finished." if a.do == "run" else "Ready.")
     elif a.do == "send":
-        answer = slots.send(a.claim, a.commands, a.copy)
-        for r in answer["results"]:
-            print(r["error"] or r["output"].rstrip())
-        if answer["error"] or any(r["error"] for r in answer["results"]):
-            raise Trouble(answer["error"] or "a command was not run")
+        show(slots.send(a.claim, a.commands, a.copy))
     elif a.do == "stop":
         slots.stop(a.claim, a.out)
     elif a.do == "stop-all":
+        if "server" in slots.c:
+            try:
+                server.ServerSlots(slots).stop_all()
+            except server.ServerTrouble as error:
+                print(f"The server's tests may still run: {error}", file=sys.stderr)
         if not slots.stop_all(a.who):
             raise Trouble("Mod Organizer is still open; close it by hand")
         print("All tests are stopped, and none starts for the next 10 minutes. Starting the game or Mod Organizer keeps them away after that.")
 
 
 if __name__ == "__main__":
+    sys.modules.setdefault("game", sys.modules[__name__])      # server.py imports the lock from here
     try:
         main()
-    except (Trouble, NotNow) as error:
-        later = isinstance(error, (NotNow, Cut))
+    except (Trouble, NotNow, server.ServerTrouble) as error:
+        later = isinstance(error, (NotNow, Cut, server.ServerNotNow))
         print(f"{'Not now: ' if later else ''}{error}", file=sys.stderr)
         sys.exit(2 if later else 1)

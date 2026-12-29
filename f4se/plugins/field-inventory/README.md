@@ -37,11 +37,19 @@ Opening a container, a companion's things, a pocket or a vendor shows this page 
 
 ## Weapon workbench
 
+## Notes and holotapes
+
+DATA > Notes lists the holotapes and paper notes the player carries (`src/Notes.cpp`). A note shows the game's own text. A recording or scene plays and stops with **E**, through the same calls the Pip-Boy makes. Games and terminal holotapes need the Pip-Boy's screen, and the page says so.
+
 ## Workbenches and crafting stations
 
 The weapon bench shows the gun large, with its parts listed beside it, its numbers below and, while choosing a mod, what that mod needs. A click on a row or on the part of the gun swaps the list for that slot's mods, and the part under the mouse glows in the HUD color (a copy of its model with that glow, `Parts::Glow`). PrismaUI draws the gun over the page, so where each part shows is worked out from the model files (`Framed` and `OnScreen` in `src/Parts.h`, after PrismaUI's camera). PrismaUI loads the gun as a whole, so while a changed one loads the old one stays at its size.
 
-Switches in `[Workbench]` of `FieldInventory.ini`: `bWeapons`, `bArmor`, `bPowerArmor`, `bRecipes` (chemistry, cooking and other stations that list things to make) are on. `bRobots` is off: the robot page doesn't follow the chosen slot and draws the robot in loose pieces. With one on, that station opens `bench.html` over the game's own menu, which keeps running hidden and keeps every rule: which mods fit, perks, materials, building. `src/Bench.cpp` reads that menu's lists and calls the functions its own page calls. **P** shows the game's menu instead, for scrapping and renaming, and **R** repairs a piece of power armor.
+The gun's picture is the game's own (`src/GameGun.cpp`): the game's bench menu keeps drawing the gun behind our page, so the DLL lays it flat into place and the page has a hole there. The DLL also works out which part shows at each spot (`src/PartMap.h`), so that the mouse finds the part it is on. Home changes to PrismaUI's picture and back; `iGunPicture` in `[Trial]` of `FieldInventory.ini` sets which comes first. The other pages still use PrismaUI's.
+
+Switches in `[Workbench]` of `FieldInventory.ini`: `bWeapons`, `bArmor`, `bPowerArmor`, `bRecipes` (chemistry, cooking and other stations that list things to make) are on. `bRobots` is off: the robot page doesn't follow the chosen slot and draws the robot in loose pieces. With one on, that station opens `bench.html` over the game's own menu, which keeps running hidden and keeps every rule: which mods fit, perks, materials, building. `src/Bench.cpp` reads that menu's lists and calls the functions its own page calls. **P** shows the game's menu instead, for scrapping and renaming, and **R** repairs a piece of power armor. `bOpenStanding` (off, a trial) opens weapon, armor and crafting stations without sitting down, so that leaving is quick: the DLL takes over the bench's activation and calls the game's `ShowCraftingMenu`. P then leaves.
+
+At the weapon bench, parts that don't go with the gun's other parts are left out of the list, with a count of how many. Which pairs don't go together is read from `Data\F4SE\Plugins\FieldInventory\fit\*.json`, so the mod that adds the parts can ship its own file: `{"misfits":[["Plugin.esp|0x810","Other.esp|0x811"]]}`. The armor bench works like the weapon bench, with the armor on the left. **Tab** from the parts lists the guns or armor, where the one under the mouse or the arrows is shown, **E** or a click opens it, and **Tab** again leaves. At the other stations **Tab** leaves from anywhere and Escape goes back a step. Leaving waits until the player has finished sitting down to the bench.
 
 Armor stands on the player's body and power armor on its frame, put together from the model files the game would load (`src/Figure.cpp`). Until a model is there, or without one, the page shows a drawing (`figures.js`).
 
@@ -74,6 +82,7 @@ You can use two primaries, a sidearm, a small melee weapon and a throwable. Ever
 
 - **In the panel**, E draws a weapon and gives it a slot. If all its slots are taken, the weapon in hand gives way, or else the first slot does. **2** and **3** put a gun in primary slot 1 or 2 without drawing it (the slots' own keys, see below), and **X** empties a slot.
 - **The Pip-Boy, quick keys and containers** can only equip what has a slot. Outside combat, a weapon takes a free slot by itself; when there is none, the game says so and equips nothing.
+- **Favorites:** the key of a favorite that is already on takes it off. This replaces ToggleEquip, which has to be off.
 - **Weapon keys:** in the game, **1** draws the sidearm, **2** and **3** the primaries and **4** the melee weapon. The same key again puts it away, except during a reload. MCM changes them. A favorite on one of these keys gives way; the other favorites work as before. With `bLimit=0` there are no slots, so all keys go to the favorites again.
 - **In combat** the slots are locked. Weapons in them can be drawn and put away, others can't be used.
 - **Sidearms** are flagged one by one, with the keyword `IronMan_Sidearm` (000900 in `WeaponBalance.esp`). While that record is missing, `F4SE/Plugins/FieldInventory_Sidearms.txt` is used instead. A full-auto receiver or a rifle stock turns a sidearm into a primary.

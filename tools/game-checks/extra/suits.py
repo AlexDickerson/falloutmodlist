@@ -8,14 +8,19 @@ import contextlib
 import json
 import os
 import re
+import time
 from pathlib import Path
 
 from checks import M4, RIFLE_AMMO, SHOOTER, Wrong, check
 from session import OPEN, CantTell
 
 PLUGIN = "IronManSuits.esp"
+SECOND = "IronManSuits2.esp"     # the suits that the first had no room for
+THIRD = "IronManSuits3.esp"
+PLUGINS = {"main": PLUGIN, "second": SECOND, "third": THIRD}
 IDS = json.loads((Path(__file__).parents[2] / "suits" / "ids.json").read_text(encoding="utf-8"))
-LEATHER, RECON, METAL, COMBAT, IEX, HELMET = (f"{IDS['main ARMO'][n]:06X}" for n in ("LeatherArmor", "BoSReconArmor", "MetalArmor", "CombatArmor", "IEXExpeditionSuit", "BoSReconHelmet"))
+LEATHER, RECON, METAL, COMBAT, IEX, HELMET, RIOT, RIOT_HELMET = (f"{IDS['main ARMO'][n]:06X}" for n in (
+    "LeatherArmor", "BoSReconArmor", "MetalArmor", "CombatArmor", "IEXExpeditionSuit", "BoSReconHelmet", "RiotArmor", "RiotHelmet"))
 HEAVY_ARM, WHITE_LEGS = ["LeatherArmor_Left Arm_Heavy"], ["LeatherArmor_Left Leg_White", "LeatherArmor_Right Leg_White"]
 MEDIUM_LEG = ["LeatherArmor_Left Leg_Medium"]
 RADIO, NO_RADIO = ["BoSReconArmor_Radio_Radio"], ["BoSReconArmor_Radio_None"]
@@ -44,10 +49,11 @@ def no_parts(game, kit):
 
 def suit(game, armor, parts=()):
     """The player gets a new one of this suit with these attachments, not worn yet."""
-    form = game.form(PLUGIN, armor)
+    form = game.form(next(p for o, p in PLUGINS.items() if int(armor, 16) in IDS.get(f"{o} ARMO", {}).values()), armor)
     game.run(f"player.removeitem {form} 99", "!wait 0.5", f"player.additem {form} 1", "!wait 0.7")
     for part in () if faulty["parts"] else parts:
-        mod = game.form(PLUGIN, f"{IDS['main OMOD'][part]:06X}")
+        owner, plugin = next((o, p) for o, p in PLUGINS.items() if part in IDS.get(f"{o} OMOD", {}))
+        mod = game.form(plugin, f"{IDS[f'{owner} OMOD'][part]:06X}")
         game.run(f'player.cf "ObjectReference.AttachModToInventoryItem" {form} {mod}', "!wait 0.7")
     return form
 
@@ -79,6 +85,69 @@ def wearer(game, form, base=SHOOTER, distance=130, pitch=8):
         yield who
     finally:
         game.run(*(f"{n}.disable" for n in new), *(f"{a}.enable" for a in before), "tcai", "!wait 1.5")
+
+
+def lineup(game, cases, row=8, distance=65, pitch=0):
+    """Pictures of many looks: cases are (name, armor, parts, {view: degrees the wearer turns}).
+
+    The area is cleared once and the HUD hidden once. A row of people is dressed out of sight, and each in turn steps in
+    front of the camera, so the waits for dressing and loading don't come between the pictures.
+    """
+    def dress(who, name, armor, parts):
+        form = suit(game, armor, parts)
+        game.run(f"{who}.removeallitems", "!wait 0.5", f'player.cf "ObjectReference.RemoveItem" {form} 1 1 {who}', "!wait 1", f"{who}.equipitem {form}", "!wait 1.5")
+        if not game.number(f"{who}.getequipped {form}"):
+            raise CantTell(f"{name} wasn't put on")
+
+    empty_hands(game)
+    game.run("set timescale to 0.1", "set gamehour to 11")
+    started, others = time.time(), []
+    with wearer(game, suit(game, cases[0][1], cases[0][2]), distance=distance, pitch=pitch) as lead:
+        x, y = game.state()["place"][:2]
+        frozen = {lead}
+        park = lambda who, i: game.run(f"{who}.setpos x {x - 250}", f"{who}.setpos y {y - 280 + 80 * i}")
+        try:
+            game.run("tm")
+            for start in range(0, len(cases), row):
+                batch = cases[start:start + row]
+                people = [lead, *others][:len(batch)]
+                while len(people) < len(batch):
+                    before = {a["id"] for a in game.actors()}
+                    game.run(f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1")
+                    new, = [a["id"] for a in game.actors() if a["id"] not in before]
+                    game.run(f"{new}.setav health 5000")
+                    others.append(new)
+                    people.append(new)
+                for i, (who, (name, armor, parts, _)) in enumerate(zip(people, batch)):
+                    park(who, i)
+                    game.slots.renew(game.claim, 20)
+                    if start or i:     # someone whose AI is off doesn't put things on, so it is on while they dress
+                        if who in frozen:
+                            game.run(f"{who}.tai")
+                        dress(who, name, armor, parts)
+                        game.run(f"{who}.tai")
+                        frozen.add(who)
+                        park(who, i)
+                # A newcomer appears where the player stands and can push them aside.
+                game.run(f"player.setpos x {x}", f"player.setpos y {y}", "player.setangle z 90", f"player.setangle x {pitch}", "!wait 0.5")
+                print(f"{len(batch)} dressed, {time.time() - started:.0f} s since the start", flush=True)
+                for i, (who, (name, _, _, views)) in enumerate(zip(people, batch)):
+                    shot = time.time()
+                    game.slots.renew(game.claim, 20)
+                    for view, turn in views.items():
+                        game.run(f"{who}.setpos x {x + distance}", f"{who}.setpos y {y}", f"{who}.setangle z {(250 + turn) % 360}", "!wait 0.8")
+                        if game.state().get("camera") == "idle":
+                            game.view("First")
+                        away = [game.number(f"{who}.getpos x") - x - distance, game.number(f"{who}.getpos y") - y,
+                                game.state()["place"][0] - x, game.state()["place"][1] - y]
+                        if max(map(abs, away)) > 20:      # or the picture is of an empty spot
+                            raise CantTell(f"{name}: the wearer or the player isn't where the picture needs them {away}")
+                        picture(game, f"{name}-{view}")
+                    park(who, i)
+                    print(f"{name}: {time.time() - shot:.0f} s for {len(views)} pictures", flush=True)
+        finally:
+            game.run("tm", *(f"{who}.disable" for who in others))
+    print(f"all {len(cases)} done after {time.time() - started:.0f} s", flush=True)
 
 
 def picture(game, name):
@@ -266,3 +335,34 @@ def helmet_head(game, kit):
         if found["head"] != {wanted}:
             raise Wrong(f"The armor on the head {name} was {found['head']}, and should be {wanted}.")
     return "Shots to the head met 10 with the helmet."
+
+
+RIOT_LIMBS = ("Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg")
+RIOT_GUNNER = [f"RiotArmor_{zone}_Gunner" for zone in RIOT_LIMBS] + ["RiotArmor_Gorget Logo_Gunners", "RiotArmor_Chest Emblem_Gunners"]
+RIOT_HEAVY = ["RiotArmor_Torso_Medium"] + [f"RiotArmor_{zone}_Heavy" for zone in RIOT_LIMBS[1:]]
+RIOT_HEAD = ["RiotHelmet_Color_Gunner", "RiotHelmet_Symbol_Kill Count", "RiotHelmet_Plating_Tactical Mask with Armor Plating"]
+RIOT_MASKED = ["RiotHelmet_Mask_Elite Riot Mask", "RiotHelmet_Eye Mod_Night Vision Goggles", "RiotHelmet_Headlamp_Tactical Red Headlamp"]
+
+
+@check("riot-looks", fault=no_parts, left="Whether they look right, on the pictures.")
+def riot_looks(game, kit):
+    series = [("riot-1-light", RIOT, [], (5, 5)), ("riot-2-heavy", RIOT, RIOT_HEAVY, (5, 5)), ("riot-3-gunner", RIOT, RIOT_GUNNER, (5, 5)),
+              ("riot-4-helmet", RIOT_HELMET, [], (1, 0)), ("riot-5-helmet-gunner", RIOT_HELMET, RIOT_HEAD, (1, 0)),
+              ("riot-6-helmet-mask-goggles-lamp", RIOT_HELMET, RIOT_MASKED, (1, 0))]
+    seen = {}
+    for name, armor, chosen, _ in series:
+        game.slots.renew(game.claim, 20)
+        empty_hands(game)
+        form = suit(game, armor, chosen)
+        old = len(game.log("SuitParts") or "")
+        with wearer(game, form, **(dict(distance=65, pitch=0) if armor == RIOT_HELMET else {})):
+            new = re.findall(rf"{form}: (\d+) of \d+ parts shown, (\d+) painted", (game.log("SuitParts") or "")[old:])
+            seen[name] = tuple(map(int, new[-1])) if new else (0, 0)
+            game.run("tm", "!wait 0.5")
+            try:
+                picture(game, name)
+            finally:
+                game.run("tm")
+    if wrong := {name: seen[name] for name, _, _, counts in series if seen[name] != counts}:
+        raise Wrong(f"Parts shown and painted were {wrong}.")
+    return "The Riot armor and helmet show as many parts as they should."

@@ -2,6 +2,8 @@
 
 #include "Json.h"
 
+#include <SuitParts.h>
+
 #include <set>
 #include <vector>
 
@@ -56,7 +58,7 @@ namespace Figure
 				}
 			}
 
-			// One piece of power armor, whose swaps are for its own models only. See Models.cpp.
+			// One piece of power armor or part of a suit, whose swaps are for its own models only. See Models.cpp.
 			void AddPiece(const Files& a_one)
 			{
 				for (const auto& path : a_one.paths) {
@@ -86,19 +88,38 @@ namespace Figure
 			return !a_race || a_addon.GetFormRace() == a_race || std::ranges::find(a_addon.additionalRaces, a_race) != a_addon.additionalRaces.end();
 		}
 
-		// What the game hangs on the body for this armor. No race means any. Parts for places in a_covered stay off.
+		SuitParts::Table suits;
+
+		// What the game hangs on the body for this armor: its parts with number 0, those with the item's own number or, if
+		// there are none, the highest below it, and for a suit those that its attachments choose, each with its paint.
+		// No race means any. Parts for places in a_covered stay off.
 		void Wear(Files& a_files, const Piece& a_piece, const RE::TESRace* a_race, std::size_t a_sex, std::uint32_t a_covered)
 		{
-			const auto& data = a_piece.instance ? *static_cast<const RE::TESObjectARMO::InstanceData*>(a_piece.instance) : a_piece.armor->armorData;
-			const auto& addons = a_piece.armor->modelArray;
-			// An armor without looks to choose from has every part at the same number.
-			const bool chooses = std::ranges::any_of(addons, [&](const auto& a_entry) { return a_entry.index == data.index; });
+			const auto&   data = a_piece.instance ? *static_cast<const RE::TESObjectARMO::InstanceData*>(a_piece.instance) : a_piece.armor->armorData;
+			const auto&   addons = a_piece.armor->modelArray;
+			std::uint16_t number = 0;
 			for (const auto& [index, addon] : addons) {
-				if (!addon || (chooses && index != data.index) || !Fits(*addon, a_race) || (addon->bipedModelData.bipedObjectSlots & a_covered) != 0) {
+				if (addon && index <= data.index && Fits(*addon, a_race)) {
+					number = (std::max)(number, index);
+				}
+			}
+			const auto choice = suits.Read(*a_piece.armor, a_piece.instance);
+			for (const auto& [index, addon] : addons) {
+				const bool chosen = index != 0 && index != number && std::ranges::contains(choice.parts, index);
+				if (!addon || (index != 0 && index != number && !chosen) || !Fits(*addon, a_race) || (addon->bipedModelData.bipedObjectSlots & a_covered) != 0) {
 					continue;
 				}
-				const auto& own = addon->bipedModel[a_sex];
-				a_files.Add(const_cast<RE::BGSModelMaterialSwap&>(own).GetModel() && *const_cast<RE::BGSModelMaterialSwap&>(own).GetModel() ? own : addon->bipedModel[0]);
+				auto&       own = const_cast<RE::BGSModelMaterialSwap&>(addon->bipedModel[a_sex]);
+				auto&       model = own.GetModel() && *own.GetModel() ? own : const_cast<RE::BGSModelMaterialSwap&>(addon->bipedModel[0]);
+				const auto* paint = chosen ? choice.paints[SuitParts::ZoneOf(index)] : nullptr;
+				if (paint) {
+					Files one;
+					one.AddPath(model.GetModel());
+					one.AddSwap(paint);
+					a_files.AddPiece(one);
+				} else {
+					a_files.Add(model);
+				}
 			}
 			if (data.materialSwaps) {
 				for (const auto swap : *data.materialSwaps) {
@@ -121,6 +142,11 @@ namespace Figure
 			}
 			return any;
 		}
+	}
+
+	void Load(RE::TESDataHandler& a_data)
+	{
+		suits.Load(a_data);
 	}
 
 	std::string Person(RE::PlayerCharacter& a_player, const Piece& a_piece)

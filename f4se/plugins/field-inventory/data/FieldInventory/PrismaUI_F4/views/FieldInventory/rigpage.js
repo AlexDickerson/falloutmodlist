@@ -14,6 +14,17 @@ window.rigPage = function (p) {
     pill: svg("40 60", '<path d="M8 20H32V56H8z" opacity=".7"/><path d="M6 8H34V18H6zM12 30H28V34H12zM12 38H28V41H12z"/>')
   };
   var data = null, cells = [], at = 1;
+  var fitted = [];  // the module in each slot, by id, 0 for none. A new one takes the place of the one it pushed out.
+
+  function implant() { var m = data.implant; return m && m.on ? m : null; }
+  function moduleOf(id) { return implant().modules.filter(function (m) { return m.id === id; })[0]; }
+  function place() {
+    var now = implant() ? implant().modules.filter(function (m) { return m.fitted; }).map(function (m) { return m.id; }) : [];
+    var kept = fitted.map(function (id) { return now.indexOf(id) < 0 ? 0 : id; });
+    var rest = now.filter(function (id) { return kept.indexOf(id) < 0; });
+    fitted = [];
+    for (var i = 0; i < (implant() ? implant().slots : 0); i++) fitted.push(kept[i] || rest.shift() || 0);
+  }
 
   function gunIn(slot) { return data.guns.filter(function (g) { return g.slot === slot; })[0]; }
   function many(n, one, more) { return n + " " + (n === 1 ? one : more || one + "s"); }
@@ -27,7 +38,11 @@ window.rigPage = function (p) {
 
   function findCells() {
     cells = [{ kind: "rig" }];
-    if (!data.rig) return;
+    if (data.rig) rigCells();
+    place();
+    fitted.forEach(function (id, i) { cells.push({ kind: "module", i: i }); });
+  }
+  function rigCells() {
     cells.push({ kind: "stimpak", own: !data.stimpaks.pouches }, { kind: "grenade", own: !data.grenades.pouches });
     data.aid.forEach(function (a, i) { cells.push({ kind: "aid", i: i, own: i < data.rig.aid }); });
     data.pouches.forEach(function (u, i) { cells.push({ kind: "magazine", i: i, own: i < data.rig.magazines }); });
@@ -37,7 +52,16 @@ window.rigPage = function (p) {
   // What can be chosen for the selected cell. send is the change's name and text.
   function options() {
     var c = cells[at], out = [];
-    if (c.kind === "rig") {
+    if (c.kind === "module") {
+      var here = fitted[c.i], can = implant().swap;
+      var choose = function (id) { return function () { fitted[c.i] = id; p.swap("swap " + here + " " + id); }; };
+      out = implant().modules.map(function (m) {
+        var slot = fitted.indexOf(m.id);
+        return { text: m.name, side: slot < 0 ? "" : "Slot " + (slot + 1), now: m.id === here, off: !can || (slot >= 0 && slot !== c.i),
+          verb: "Fit", send: "fit", run: choose(m.id) };
+      });
+      out.push({ text: "Take it out", side: "", off: !can || !here, verb: "Take out", send: "out", run: choose(0) });
+    } else if (c.kind === "rig") {
       out = data.rigs.map(function (r) {
         var on = data.rig && data.rig.id === r.id;
         return { text: r.name, side: on ? "Worn" : many(r.magazines, "pouch", "pouches"), now: on, verb: on ? "Take off" : "Put on", send: "gameWear " + r.id };
@@ -62,6 +86,10 @@ window.rigPage = function (p) {
 
   function cell(c, n) {
     var what = "", name = "", more = "";
+    if (c.kind === "module") {
+      var m = moduleOf(fitted[c.i]);
+      return '<div class="slot module' + (n === at ? " sel" : "") + (m ? "" : " vac") + '" data-cell="' + n + '"><span class="t">Slot ' + (c.i + 1) + '</span><b>' + p.esc(m ? m.name : "Empty") + '</b><span class="n">' + p.esc(m ? m.what : "") + "</span></div>";
+    }
     if (c.kind === "magazine") {
       var use = data.pouches[c.i], g = use ? gunIn(use - 1) : null, none = g && g.spares < 0, big = g && g.capacity > LARGE;
       name = use ? SLOTS[use - 1] : "Not used";
@@ -101,6 +129,11 @@ window.rigPage = function (p) {
   }
 
   function note(c) {
+    if (c.kind === "module") {
+      if (data.fight) return "Locked in a fight.";
+      if (!implant().swap) return "Modules can only be swapped at a settlement.";
+      return implant().modules.length ? implant().modules.map(function (m) { return m.name + ": " + m.what.toLowerCase() + "."; }).join(" ") : "You have found no modules.";
+    }
     if (data.fight) return "Locked in a fight.";
     if (!data.limit && (c.kind === "aid" || c.kind === "stimpak")) return "The limit on aid is off in the mod settings, so this does nothing now.";
     if (!data.grenades.limit && c.kind === "grenade") return "The limit on grenades is off in the mod settings, so this does nothing now.";
@@ -133,17 +166,21 @@ window.rigPage = function (p) {
     remove: function () { var c = cells[at]; if (removable()) p.send("gameRemove " + KIND[c.kind] + " " + (c.i || 0)); },
     draw: function () {
       p.start();
-      var c = cells[at], title = { rig: "Rigs you carry", magazine: "Magazines for", stimpak: "Stimpaks", grenade: "Grenades", aid: "Consumable", free: "Add a pouch" }[c.kind];
+      var c = cells[at], title = { rig: "Rigs you carry", magazine: "Magazines for", stimpak: "Stimpaks", grenade: "Grenades", aid: "Consumable", free: "Add a pouch", module: "Modules" }[c.kind];
       var lines = options().map(function (o) {
         var use = !data.fight && !o.off && o.send && (!o.now || c.kind === "rig") && (o.verb || "Choose");
-        return p.pick(o.text, o.now && c.kind !== "rig" ? "In use" : o.side, !use && !o.now, use, function () { p.send(o.send); });
+        var side = o.now && c.kind !== "rig" && c.kind !== "module" ? "In use" : o.side;
+        return p.pick(o.text, side, !use && !o.now, use, o.run || function () { p.send(o.send); });
       }).join("");
       var chest = [], rest = [];
-      cells.forEach(function (c, n) { if (n) (c.kind === "magazine" || c.kind === "free" ? rest : chest).push(cell(c, n)); });
+      cells.forEach(function (c, n) { if (n && c.kind !== "module") (c.kind === "magazine" || c.kind === "free" ? rest : chest).push(cell(c, n)); });
       var grid = function (list) { return '<div class="pouches" style="grid-template-columns:repeat(' + Math.max(3, Math.min(5, list.length > 8 ? 5 : Math.ceil(list.length / Math.ceil(list.length / 4)))) + ',1fr)">' + list.join("") + "</div>"; };
+      var slots = [];
+      cells.forEach(function (c, n) { if (c.kind === "module") slots.push(cell(c, n)); });
+      var modules = slots.length ? '<div class="sub">Implant<i>' + fitted.filter(Boolean).length + " of " + fitted.length + ' slots</i></div><div class="pouches" style="grid-template-columns:repeat(' + Math.max(2, Math.min(4, slots.length)) + ',1fr)">' + slots.join("") + "</div>" : "";
       return '<div class="pan" style="width:24rem"><h2><span>Ready in a fight</span></h2><div class="in"><div class="scroll rigged">' + fight() + "</div></div></div>" +
         '<div class="pan" style="width:39.5rem"><h2><span>' + p.esc(data.rig ? data.rig.name : "No rig") + '</span></h2><div class="in"><div class="scroll"><button class="wear' + (at ? "" : " on") + '" data-cell="0">' + (data.rig ? "Change rig" : "Choose a rig") + "</button>" +
-        (data.rig ? grid(chest) + '<div class="sub">Magazine pouches</div>' + grid(rest) : '<div class="text">Without a rig, a fight leaves you with one spare magazine for each gun, one Stimpak and one grenade.</div>') + "</div></div></div>" +
+        (data.rig ? grid(chest) + '<div class="sub">Magazine pouches</div>' + grid(rest) : '<div class="text">Without a rig, a fight leaves you with one spare magazine for each gun, one Stimpak and one grenade.</div>') + modules + "</div></div></div>" +
         '<div class="pan" style="width:21rem"><h2><span>' + title + '</span></h2><div class="in"><div class="picks scroll">' + lines + '</div><div class="text">' + p.esc(note(c)) + "</div></div></div>";
     }
   };

@@ -2,13 +2,18 @@
 
 #include "Attachments.h"
 #include "Figure.h"
+#include "Fit.h"
+#include "GameGun.h"
 #include "Items.h"
 #include "Json.h"
 #include "Models.h"
 
 #include <atomic>
 #include <charconv>
+#include <filesystem>
+#include <fstream>
 #include <map>
+#include <optional>
 #include <set>
 
 // The PrismaUI header brings in Windows.h. Without this its ERROR macro breaks REX::ERROR.
@@ -24,9 +29,11 @@ namespace Bench
 		constexpr const char* INI_FILE{ ".\\Data\\F4SE\\Plugins\\FieldInventory.ini" };
 		constexpr const char* PAGE{ "FieldInventory/bench.html" };
 		constexpr int         MAX_TRIES{ 600 };
-		constexpr int         CLOSE_WAIT{ 180 };  // frames to wait at the most for the gun to load before leaving
+		constexpr int GUN_TRIES{ 5 };  // for each choice of a gun
+		constexpr int         CLOSE_WAIT{ 600 };  // frames to wait at the most before leaving
 		constexpr int         CLOSE_QUIET{ 10 };  // frames it has to have been loaded
 		constexpr int         REPORT_AFTER{ 180 };
+		constexpr const char* FIT_FOLDER{ "Data\\F4SE\\Plugins\\FieldInventory\\fit" };
 
 		enum class Station
 		{
@@ -55,6 +62,9 @@ namespace Bench
 		// All of these are ExamineMenu or derive from it, with the same lists and functions.
 		constexpr std::array MENUS{ "ExamineMenu", "PowerArmorModMenu", "RobotModMenu", "CookingMenu" };
 
+		bool              openStanding{ false };  // bOpenStanding: a bench opens without the player sitting down to it
+		std::atomic<bool> standing{ false };      // the menu that is open was opened that way
+
 		PRISMA_UI_API::IVPrismaUI11* prisma{ nullptr };
 		PrismaView                   view{ 0 };
 		bool                         pageReady{ false };
@@ -66,6 +76,10 @@ namespace Bench
 		std::set<Station>            described;  // the menu's fields are in the log
 		std::vector<std::uint32_t>   counts;     // how many recipes each kind has
 		std::atomic<bool>            listing{ false };  // waiting for the slots of a newly chosen piece
+		bool                         sent = false;      // the page has had the state since the bench opened
+		// A part is shown on the gun and not built. Some parts change which slots the gun has, and going through the
+		// slots or choosing one again then would list the parts anew, so that building found the fitted one chosen.
+		bool                         previewing = false;
 		std::atomic<int>             closing{ 0 };      // frames left to wait before leaving, 0 if not leaving
 		int                          quiet{ 0 };
 		// To find out why the menu sometimes isn't destroyed after leaving, which leaves the player stuck.
@@ -81,6 +95,17 @@ namespace Bench
 			return destroy(a_menu, a_flags);
 		}
 
+		// The cooking menu has a destructor of its own.
+		decltype(destroy) destroyCooking{ nullptr };
+
+		void* DestroyCooking(RE::ExamineMenu* a_menu, std::uint32_t a_flags)
+		{
+			REX::INFO("bench: the cooking menu {:X} is destroyed", reinterpret_cast<std::uintptr_t>(a_menu));
+			const RE::ExamineMenu* expected = a_menu;
+			watched.compare_exchange_strong(expected, nullptr);
+			return destroyCooking(a_menu, a_flags);
+		}
+
 		int SitState()
 		{
 			const auto player = RE::PlayerCharacter::GetSingleton();
@@ -92,12 +117,28 @@ namespace Bench
 		{
 			std::uint16_t point{ 0xFFFF };
 			std::string   spare;
+			bool          hidden{ false };  // a receiver or fire mode with nothing to choose
 		};
 		std::map<std::string, Slot> gunSlots;  // by the slot's name
 		std::string                 surveyed;  // the gun and slot names that they belong to
 		// The weapon menu moves a slot elsewhere in its list when it is chosen. The page keeps this order.
 		std::vector<std::string> slotOrder;
 		std::string              wantedSlot;  // the one the page shows the parts of
+		int                      wantedGun{ -1 };  // the one the page shows, by its number in the menu's list
+		std::uint32_t            gunsThen{ 0 };    // how long that list was
+
+		// What was just built on. Building sorts the game's list again, and its menu can stay at the number it had, which
+		// is then another item (seen in play). The numbers change, so this is found again by what it is.
+		struct Built
+		{
+			const RE::TESBoundObject*  object{ nullptr };
+			std::vector<std::uint32_t> parts;  // as they are once built
+			int                        frames{ 0 };
+		};
+		std::optional<Built> built;
+		constexpr int        BUILT_FRAMES{ 60 };
+		int                      gunTries{ 0 };    // how often it may still be chosen again
+		std::set<std::pair<RE::TESFormID, RE::TESFormID>> misfits;  // weapon mods that don't go together, the lower ID first
 
 		Scaleform::Ptr<RE::ExamineMenu> Menu()
 		{
@@ -230,6 +271,20 @@ namespace Bench
 			}
 			out.stack = stack;
 			return stack ? out : Entry{};
+		}
+
+		// The attachments on something, in an order that doesn't depend on how they were put on.
+		std::vector<std::uint32_t> PartsOf(const RE::ExtraDataList* a_extra)
+		{
+			std::vector<std::uint32_t> out;
+			const auto*                extra = a_extra ? a_extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
+			for (const auto& data : extra ? extra->GetIndexData() : std::span<RE::BGSMod::ObjectIndexData>{}) {
+				if (!data.disabled) {
+					out.push_back(data.objectID);
+				}
+			}
+			std::ranges::sort(out);
+			return out;
 		}
 
 		// How much of its health something has left, from 0 to 1. Without a record of it, it is whole.
@@ -387,6 +442,45 @@ namespace Bench
 			return out;
 		}
 
+		// ---- opening without sitting down
+		// The game's furniture step opens the menu as the player starts to sit down, and leaving then takes as long as
+		// getting up. The menu itself asks nothing about that, so this opens it at once. A menu opened like this has to
+		// be closed by message: the game only acts on queueHide while the player sits.
+		void CloseMenu(RE::ExamineMenu& a_menu)
+		{
+			if (standing) {
+				RE::UIMessageQueue::GetSingleton()->AddMessage(current.load(), RE::UI_MESSAGE_TYPE::kHide);
+			} else {
+				a_menu.queueHide = true;
+			}
+		}
+
+		// Stations whose page was tried standing. Power armor and robot stations hold what they work on, so they stay.
+		bool Stands(const RE::TESFurniture& a_bench)
+		{
+			using Type = RE::WorkbenchData::Type;
+			const auto type = a_bench.wbData.type;
+			return type == Type::kWeapons   ? enabled.contains(Station::kWeapon) :
+			       type == Type::kArmor     ? enabled.contains(Station::kArmor) :
+			       type == Type::kCreateObject || type == Type::kAlchemy ? enabled.contains(Station::kRecipes) :
+			                                                             false;
+		}
+
+		bool (*activate)(RE::TESFurniture*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::TESBoundObject*, std::int32_t){ nullptr };
+		bool Activate(RE::TESFurniture* a_this, RE::TESObjectREFR* a_bench, RE::TESObjectREFR* a_actor, RE::TESBoundObject* a_object, std::int32_t a_count)
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			// Only when our page will be there: the game's own menu could not be left standing.
+			if (player && a_actor == player && a_bench && !open && Stands(*a_this) && !player->IsInCombat() && SitState() == 0 &&
+				pageReady && prisma->IsValid(view) && !prisma->IsAnyPanelVisible(view)) {
+				REX::INFO("bench: opening {:08X} standing", a_bench->GetFormID());
+				standing = true;
+				RE::UIUtils::ShowCraftingMenu(a_bench);
+				return true;
+			}
+			return activate(a_this, a_bench, a_actor, a_object, a_count);
+		}
+
 		void FillMods(RE::ExamineMenu& a_menu);
 
 		std::vector<std::string> SlotNames(const RE::ExamineMenu& a_menu)
@@ -430,7 +524,7 @@ namespace Bench
 		// number, which then is another slot. This puts it back. True if it had moved.
 		bool KeepSlot(RE::ExamineMenu& a_menu)
 		{
-			if (station != Station::kWeapon || wantedSlot.empty() || a_menu.queueItemHighlight || ChosenSlot(a_menu) == wantedSlot) {
+			if (station != Station::kWeapon || previewing || wantedSlot.empty() || a_menu.queueItemHighlight || ChosenSlot(a_menu) == wantedSlot) {
 				return false;
 			}
 			const auto names = SlotNames(a_menu);
@@ -438,13 +532,34 @@ namespace Bench
 			return found != names.end() && Select(a_menu, "ModSlotListObject", static_cast<int>(found - names.begin()));
 		}
 
+		// Every gun has one receiver with all its fire modes, so a row for it offers nothing.
+		bool IsReceiver(std::uint16_t a_point)
+		{
+			const auto keyword = RE::BGSKeyword::GetTypedKeywordByIndex(RE::KeywordType::kAttachPoint, a_point);
+			const auto text = keyword ? keyword->formEditorID.c_str() : nullptr;
+			std::string id{ text ? text : "" };
+			std::ranges::transform(id, id.begin(), [](unsigned char a_char) { return static_cast<char>(std::tolower(a_char)); });
+			for (const auto word : { "receiver", "firemode", "selector", "fireselect", "firingmode", "firerate" }) {
+				if (id.contains(word)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		bool HiddenSlot(const std::string& a_name)
+		{
+			const auto slot = station == Station::kWeapon ? gunSlots.find(a_name) : gunSlots.end();
+			return slot != gunSlots.end() && slot->second.hidden;
+		}
+
 		// Keeps the page's order: slots that stay keep their place, new ones go to the end.
 		void OrderSlots(const RE::ExamineMenu& a_menu)
 		{
 			const auto names = SlotNames(a_menu);
-			std::erase_if(slotOrder, [&](const std::string& a_name) { return !std::ranges::contains(names, a_name); });
+			std::erase_if(slotOrder, [&](const std::string& a_name) { return !std::ranges::contains(names, a_name) || HiddenSlot(a_name); });
 			for (const auto& name : names) {
-				if (!std::ranges::contains(slotOrder, name)) {
+				if (!std::ranges::contains(slotOrder, name) && !HiddenSlot(name)) {
 					slotOrder.push_back(name);
 				}
 			}
@@ -460,7 +575,7 @@ namespace Bench
 			for (const auto& name : names) {
 				now += "|" + name;
 			}
-			if (now == surveyed) {
+			if (now == surveyed || previewing) {
 				return;
 			}
 			if (a_menu.queueItemHighlight) {
@@ -474,14 +589,19 @@ namespace Bench
 				if (!ToSlot(a_menu, name)) {
 					continue;
 				}
-				Slot slot;
-				for (std::uint32_t j = 0; j < a_menu.modChoiceArray.size() && slot.spare.empty(); ++j) {
+				Slot        slot;
+				std::size_t choices = 0;
+				for (std::uint32_t j = 0; j < a_menu.modChoiceArray.size(); ++j) {
 					if (const auto mod = a_menu.modChoiceArray[j].mod) {
-						slot.point = mod->attachPoint.keywordIndex;
-						const auto file = static_cast<RE::TESModel*>(mod)->GetModel();
-						slot.spare = file ? file : "";
+						++choices;
+						if (slot.spare.empty()) {
+							slot.point = mod->attachPoint.keywordIndex;
+							const auto file = static_cast<RE::TESModel*>(mod)->GetModel();
+							slot.spare = file ? file : "";
+						}
 					}
 				}
+				slot.hidden = choices == 1 && IsReceiver(slot.point);
 				gunSlots.emplace(name, std::move(slot));
 			}
 			ToSlot(a_menu, chosen);
@@ -506,6 +626,51 @@ namespace Bench
 			return out;
 		}
 
+		// Parts that don't go together, from every file in FIT_FOLDER. The page leaves out what doesn't fit the gun.
+		void LoadMisfits()
+		{
+			const auto data = RE::TESDataHandler::GetSingleton();
+			std::error_code error;
+			std::size_t     missing = 0;
+			for (const auto& entry : std::filesystem::directory_iterator{ FIT_FOLDER, error }) {
+				if (!data || entry.path().extension() != ".json") {
+					continue;
+				}
+				std::ifstream     file{ entry.path(), std::ios::binary };
+				const std::string text{ std::istreambuf_iterator<char>{ file }, {} };
+				const auto        pairs = Fit::ParsePairs(text);
+				if (!pairs) {
+					REX::WARN("bench: {} isn't a list of pairs", entry.path().filename().string());
+					continue;
+				}
+				for (const auto& [first, second] : *pairs) {
+					const auto one = data->LookupForm<RE::BGSMod::Attachment::Mod>(first.second, first.first);
+					const auto other = data->LookupForm<RE::BGSMod::Attachment::Mod>(second.second, second.first);
+					if (one && other) {
+						misfits.insert(std::minmax(one->GetFormID(), other->GetFormID()));
+					} else {
+						++missing;
+					}
+				}
+			}
+			REX::INFO("bench: {} pairs of parts don't go together, {} name parts that are not in the game", misfits.size(), missing);
+		}
+
+		// Whether a part doesn't go with one of the gun's other parts. The part in its own slot makes way for it.
+		bool Misfit(const RE::BGSMod::Attachment::Mod& a_mod, const RE::ExtraDataList* a_extra)
+		{
+			const auto parts = a_extra ? a_extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
+			if (!parts) {
+				return false;
+			}
+			return std::ranges::any_of(parts->GetIndexData(), [&](const auto& a_part) {
+				const auto form = a_part.disabled ? nullptr : RE::TESForm::GetFormByID(a_part.objectID);
+				return form && form->Is(RE::ENUM_FORM_ID::kOMOD) &&
+				       static_cast<RE::BGSMod::Attachment::Mod*>(form)->attachPoint.keywordIndex != a_mod.attachPoint.keywordIndex &&
+				       misfits.contains(std::minmax(a_mod.GetFormID(), a_part.objectID));
+			});
+		}
+
 		void Send()
 		{
 			const auto menu = Menu();
@@ -519,6 +684,12 @@ namespace Bench
 			const auto  mods = Member(root, "ModListObject");
 			if (station == Station::kWeapon) {
 				Survey(*menu);
+				// Right after another gun is chosen the game still lists the slots of the one before. What the page got
+				// now it would draw, and draw again once ListSlots sends the right ones.
+				// The first time since the bench opened it goes out anyway, or the page would show what it had last time.
+				if (listing && sent) {
+					return;
+				}
 				KeepSlot(*menu);
 			}
 			std::map<std::uint16_t, std::string> fitted;
@@ -577,10 +748,13 @@ namespace Bench
 				for (const auto index : shown) {
 					Value entry;
 					Member(guns, "entryList").GetElement(static_cast<std::uint32_t>(index), &entry);
-					const auto one = station == Station::kPower ? EntryAt(*menu, static_cast<std::uint32_t>(index)) : Entry{};
-					const auto armor = one.item && one.item->object ? one.item->object->As<RE::TESObjectARMO>() : nullptr;
-					gunList += std::format("{}{{\"index\":{},\"name\":{},\"slots\":{},\"health\":{:.2f}}}", gunList.empty() ? "" : ",", index, JsonText(Text(entry, "text")),
-						armor ? armor->bipedModelData.bipedObjectSlots : 0, one.stack ? Health(*one.stack) : 1.0f);
+					// The list's own text has the tags of sorting mods in front, and only at times. The item's name is without them.
+					const auto one = station == Station::kRobot || recipes ? Entry{} : EntryAt(*menu, static_cast<std::uint32_t>(index));
+					const auto armor = station == Station::kPower && one.item && one.item->object ? one.item->object->As<RE::TESObjectARMO>() : nullptr;
+					const auto own = one.item ? one.item->GetDisplayFullName(one.stackID) : nullptr;
+					const auto name = own && *own ? std::string{ own } : Text(entry, "text");
+					gunList += std::format("{}{{\"index\":{},\"name\":{},\"slots\":{},\"health\":{:.2f}}}", gunList.empty() ? "" : ",", index, JsonText(name),
+						armor ? armor->bipedModelData.bipedObjectSlots : 0, armor && one.stack ? Health(*one.stack) : 1.0f);
 				}
 
 				const auto selected = Selected(mods);
@@ -598,7 +772,8 @@ namespace Bench
 							effects = Items::AidEffects({ &row, 1 }, *player);
 						}
 					}
-					return own + std::format("\"id\":{},\"name\":{},\"about\":{},\"fitted\":{},\"loose\":{},\"can\":{},\"tagged\":{},\"changes\":[{}],\"perks\":[{}]",
+					const bool misfit = station == Station::kWeapon && mod && chosen.item && !Flag(a_mod, "equipState") && Misfit(*mod, chosen.stack->extra.get());
+					return own + std::format("\"misfit\":{},", misfit) + std::format("\"id\":{},\"name\":{},\"about\":{},\"fitted\":{},\"loose\":{},\"can\":{},\"tagged\":{},\"changes\":[{}],\"perks\":[{}]",
 						mod ? mod->GetFormID() : product ? product->GetFormID() : 0, JsonText(Text(a_mod, "text")), JsonText(Text(a_mod, "description")), Flag(a_mod, "equipState"), Flag(a_mod, "hasLooseMod"),
 						Flag(a_mod, "hasRequired"), Flag(a_mod, "modTaggedForSearch"),
 						mod && chosen.item ? Attachments::Changes(*chosen.item, chosen.stackID, *mod) : "",
@@ -628,7 +803,7 @@ namespace Bench
 					std::string where;
 					if (const auto slot = gunSlots.find(name); slot != gunSlots.end()) {
 						const auto part = fitted.find(slot->second.point);
-						where = std::format(",\"part\":{},\"spare\":{}", JsonText(part != fitted.end() ? part->second : std::string{}), JsonText(part != fitted.end() ? std::string{} : slot->second.spare));
+						where = std::format(",\"point\":{},\"part\":{},\"spare\":{}", slot->second.point, JsonText(part != fitted.end() ? part->second : std::string{}), JsonText(part != fitted.end() ? std::string{} : slot->second.spare));
 					}
 					// The model of the part that is being tried, so that its line can follow it.
 					const auto tried = Selected(mods);
@@ -654,28 +829,34 @@ namespace Bench
 				return std::clamp(setting ? setting->GetInt() : a_default, 0, 255);
 			};
 			const auto json = std::format(
-				"{{\"station\":\"{}\",\"title\":{},\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}],\"figure\":{},\"effects\":{{{}}},\"card\":[{}],\"repair\":[{}],\"core\":{}}}",
+				"{{\"station\":\"{}\",\"title\":{},\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}],\"figure\":{},\"effects\":{{{}}},\"card\":[{}],\"repair\":[{}],\"core\":{},\"standing\":{}}}",
 				ABOUT[static_cast<std::size_t>(station)].name, JsonText(Title(*menu)),
 				color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21), gunList, Selected(guns),
 				gun.empty() ? "null" : "{" + gun + "}", changed.empty() ? "null" : "{" + changed + "}", slotList, slotAt, modList, Selected(mods), needs,
-				figure.empty() ? "null" : "{" + figure + "}", effects, station == Station::kRobot ? GameCard(*menu) : "", repair, core);
+				figure.empty() ? "null" : "{" + figure + "}", effects, station == Station::kRobot ? GameCard(*menu) : "", repair, core, standing.load());
 			if (static std::string last; last != json) {
 				REX::INFO("bench: sent {}", json);
 				last = json;
 			}
 			prisma->InteropCall(view, "showBench", json.c_str());
+			sent = true;
 		}
 
 		void Hide()
 		{
 			listing = false;
+			sent = false;
+			previewing = false;
 			closing = 0;
 			surveyed.clear();
+			built.reset();
 			slotOrder.clear();
 			wantedSlot.clear();
+			wantedGun = -1;
 			if (!std::exchange(open, false)) {
 				return;
 			}
+			GameGun::Hide();
 			prisma->SuppressVanillaMenu(current.load(), false);
 			if (prisma->IsValid(view)) {
 				prisma->InteropCall(view, "onClose", "");
@@ -692,6 +873,7 @@ namespace Bench
 			const auto entries = Member(mods, "entryList");
 			const auto index = Selected(mods);
 			if (!entries.IsArray() || index < 0 || !entries.GetElement(static_cast<std::uint32_t>(index), &mod) || Flag(mod, "equipState")) {
+				REX::WARN("bench: nothing to build, the chosen part is {} of the list", index);
 				return;
 			}
 			if (!Flag(mod, "hasLooseMod")) {
@@ -703,6 +885,18 @@ namespace Bench
 				}
 			}
 			REX::INFO("bench: build {}", Text(mod, "text"));
+			previewing = false;
+			wantedGun = -1;  // the numbers change with the list, see KeepBuilt
+			built.reset();
+			if (station == Station::kWeapon || station == Station::kArmor) {
+				const auto               player = RE::PlayerCharacter::GetSingleton();
+				const RE::BSAutoReadLock lock{ player->inventoryList->rwLock };
+				const auto               chosen = EntryAt(a_menu, a_menu.GetSelectedIndex());
+				const auto&              copy = a_menu.moddedInventoryItem;
+				if (chosen.item && copy.object == chosen.item->object && copy.stackData) {
+					built = Built{ chosen.item->object, PartsOf(copy.stackData->extra.get()), BUILT_FRAMES };
+				}
+			}
 			Call(a_menu, "ConfirmBuild");
 		}
 
@@ -739,11 +933,73 @@ namespace Bench
 		void ToGun(RE::ExamineMenu& a_menu, int a_index)
 		{
 			if (Select(a_menu, "InventoryListObject", a_index)) {
+				if (wantedGun != a_index) {
+					wantedGun = a_index;
+					gunTries = GUN_TRIES;
+				}
+				gunsThen = Member(Member(a_menu.menuObj, "InventoryListObject"), "entryList").GetArraySize();
 				Call(a_menu, "SwitchBaseItem");
 				Select(a_menu, "ModSlotListObject", 0);
 				FillMods(a_menu);
 				listing = true;
 			}
+		}
+
+		// About 0.1 s after opening, the menu chooses an item by itself, often another one than ours (seen in the logs).
+		// Then the page would show one gun while the picture, the parts and building go by the other. A list of another
+		// length has other numbers, as after building, so then nothing is known.
+		bool GunMoved(const RE::ExamineMenu& a_menu)
+		{
+			const auto list = Member(a_menu.menuObj, "InventoryListObject");
+			const auto entries = Member(list, "entryList");
+			return wantedGun >= 0 && entries.IsArray() && entries.GetArraySize() == gunsThen && Selected(list) != wantedGun;
+		}
+
+		// This looks every frame for a while after building.
+		void KeepBuilt()
+		{
+			const auto menu = Menu();
+			if (!open || !menu || !built || --built->frames <= 0) {
+				built.reset();
+				return;
+			}
+			if (menu->queueItemHighlight || menu->invInterface.entriesInvalid) {
+				return;
+			}
+			const auto list = Member(menu->menuObj, "InventoryListObject");
+			const auto selected = Selected(list);
+			int        found = -1;
+			{
+				const auto               player = RE::PlayerCharacter::GetSingleton();
+				const RE::BSAutoReadLock lock{ player->inventoryList->rwLock };
+				for (std::uint32_t i = 0; i < menu->invInterface.stackedEntries.size(); ++i) {
+					const auto entry = EntryAt(*menu, i);
+					if (entry.item && entry.item->object == built->object && PartsOf(entry.stack->extra.get()) == built->parts) {
+						found = static_cast<int>(i);
+						if (found == selected) {
+							break;  // of two alike, the one the menu is at
+						}
+					}
+				}
+			}
+			if (found >= 0 && found != selected) {
+				REX::INFO("bench: after building the menu is at item {}, chose the built one, {}", selected, found);
+				ToGun(*menu, found);
+				Send();
+			}
+		}
+
+		void KeepGun()
+		{
+			const auto menu = Menu();
+			if (!open || !menu || menu->queueItemHighlight || gunTries <= 0 || !GunMoved(*menu)) {
+				return;
+			}
+			REX::INFO("bench: the menu went to item {} by itself, chose {} once more", Selected(Member(menu->menuObj, "InventoryListObject")), wantedGun);
+			--gunTries;
+			previewing = false;
+			ToGun(*menu, wantedGun);
+			Send();
 		}
 
 		// The game lists the slots of what was chosen only once its model has loaded, so until then the page has none
@@ -768,6 +1024,14 @@ namespace Bench
 				FillMods(*menu);
 				if (station == Station::kWeapon) {
 					wantedSlot = ChosenSlot(*menu);  // before the list is sorted again
+					if (HiddenSlot(wantedSlot)) {
+						const auto names = SlotNames(*menu);
+						const auto shown = std::ranges::find_if(names, [](const std::string& a_name) { return !HiddenSlot(a_name); });
+						if (shown != names.end()) {
+							wantedSlot = *shown;
+							ToSlot(*menu, wantedSlot);
+						}
+					}
 				}
 			}
 			Send();
@@ -795,18 +1059,22 @@ namespace Bench
 				return;
 			}
 			const bool loaded = station == Station::kRecipes || (!menu->queueItemHighlight && menu->GetCurrent3DLoaded());
-			quiet = loaded ? quiet + 1 : 0;
+			// The page also stays until the player has finished sitting down to the bench: closing before that shows
+			// the animation of starting to use it.
+			const auto sit = SitState();
+			const bool arriving = sit == static_cast<int>(RE::SIT_SLEEP_STATE::kWantToSit) || sit == static_cast<int>(RE::SIT_SLEEP_STATE::kWaitingForSitAnim);
+			quiet = loaded && !arriving ? quiet + 1 : 0;
 			if (--closing > 0 && quiet < CLOSE_QUIET) {
 				return;
 			}
-			REX::INFO("bench: leaving after {} frames, the model {}", CLOSE_WAIT - closing, loaded ? "loaded" : "still loading");
+			REX::INFO("bench: leaving after {} frames, the model {}, sit state {}", CLOSE_WAIT - closing, loaded ? "loaded" : "still loading", sit);
 			Hide();
 			// One of the references is this function's own.
 			REX::INFO("bench: closing menu {:X}, {} other references, sit state {}, thread {}", reinterpret_cast<std::uintptr_t>(menu.get()),
 				menu->GetRefCount() - 1, SitState(), REX::W32::GetCurrentThreadId());
 			watched = menu.get();
 			report = REPORT_AFTER;
-			menu->queueHide = true;
+			CloseMenu(*menu);
 		}
 
 		void Report()
@@ -863,10 +1131,32 @@ namespace Bench
 				return;
 			}
 			if (what == "own") {
+				// Standing there would be no way out of the game's menu, so this leaves instead.
+				if (standing) {
+					quiet = 0;
+					closing = CLOSE_WAIT;
+					return;
+				}
 				Hide();
 				return;
 			}
-			KeepSlot(*menu);  // the parts and building go by the menu's choice
+			GameGun::Asked(text);
+			if (what != "state") {
+				REX::INFO("bench: asked {}", text);
+			}
+			if (what == "gun" || what == "slot" || what == "revert") {
+				previewing = false;
+			}
+			if (what == "gun") {
+				built.reset();  // another one is wanted now
+			}
+			// The parts and building go by the menu's choice. For another gun than the page shows, that would be wrong.
+			if (what != "gun" && GunMoved(*menu)) {
+				REX::WARN("bench: {} left out, the menu is at another item", text);
+				gunTries = GUN_TRIES;
+				return;
+			}
+			KeepSlot(*menu);
 			if (what == "gun") {
 				wantedSlot.clear();
 				ToGun(*menu, index);
@@ -881,6 +1171,7 @@ namespace Bench
 				Value list;
 				menu->uiMovie->CreateArray(&list);
 				const std::array arguments{ Value{ index }, list };
+				previewing = true;
 				Call(*menu, "SwitchMod", arguments);
 				Call(*menu, "UpdateRequirements");
 			} else if (what == "revert") {
@@ -917,6 +1208,7 @@ namespace Bench
 			prisma->BindGameThreadUIEvent(a_view, "gameBench", OnBench, nullptr);
 			prisma->BindGameThreadUIEvent(a_view, "gameModels", OnModels, nullptr);
 			prisma->BindGameThreadUIEvent(a_view, "gameArt", OnArt, nullptr);
+			GameGun::Bind(*prisma, a_view);
 			pageReady = true;
 			REX::INFO("bench: page ready");
 		}
@@ -937,6 +1229,9 @@ namespace Bench
 			if (!menu->initialized || !list.IsArray() || (name != MENUS[0] && list.GetArraySize() == 0)) {
 				if (--tries == 0) {
 					REX::WARN("bench: {} didn't get ready, so it stays", name);
+					if (standing) {
+						CloseMenu(*menu);
+					}
 				}
 				return;
 			}
@@ -944,17 +1239,26 @@ namespace Bench
 			station = StationOf(*menu);
 			if (!enabled.contains(station) || !pageReady || !prisma->IsValid(view) || prisma->IsAnyPanelVisible(view)) {
 				REX::INFO("bench: the game's own {} stays", name);
+				if (standing) {
+					CloseMenu(*menu);
+				}
 				return;
 			}
 			prisma->Show(view);
 			if (!prisma->Focus(view, false)) {
 				REX::ERROR("bench: PrismaUI did not give the page the keyboard and mouse");
 				prisma->Hide(view);
+				if (standing) {
+					CloseMenu(*menu);
+				}
 				return;
 			}
 			prisma->SuppressVanillaMenu(current.load(), true);
 			open = true;
 			REX::INFO("bench: opened for {} after {} frames", name, waited);
+			if (station == Station::kWeapon || station == Station::kArmor) {
+				GameGun::Open(station == Station::kArmor);
+			}
 			if (station == Station::kRecipes) {
 				ToFirstKind(*menu);
 			} else {
@@ -997,10 +1301,20 @@ namespace Bench
 		prisma->Hide(view);
 		REL::Relocation<std::uintptr_t> vtable{ RE::ExamineMenu::VTABLE[0] };
 		destroy = reinterpret_cast<decltype(destroy)>(vtable.write_vfunc(0x0, Destroy));
+		REL::Relocation<std::uintptr_t> cooking{ RE::VTABLE::CookingMenu[0] };
+		destroyCooking = reinterpret_cast<decltype(destroyCooking)>(cooking.write_vfunc(0x0, DestroyCooking));
+		openStanding = REX::W32::GetPrivateProfileIntA("Workbench", "bOpenStanding", 0, INI_FILE) != 0;
+		if (openStanding) {
+			REL::Relocation<std::uintptr_t> furniture{ RE::TESFurniture::VTABLE[0] };
+			activate = reinterpret_cast<decltype(activate)>(furniture.write_vfunc(0x40, Activate));
+		}
+		LoadMisfits();
+		GameGun::Install();
 	}
 
 	void Update()
 	{
+		GameGun::Update();
 		if (tries > 0) {
 			F4SE::GetTaskInterface()->AddTask(Open);
 		}
@@ -1013,8 +1327,14 @@ namespace Bench
 		if (listing) {
 			F4SE::GetTaskInterface()->AddTask(ListSlots);
 		}
+		if (built) {
+			F4SE::GetTaskInterface()->AddTask(KeepBuilt);
+		}
 		if (open && station == Station::kWeapon) {
 			F4SE::GetTaskInterface()->AddTask(WatchSlot);
+		}
+		if (open && wantedGun >= 0 && gunTries > 0) {
+			F4SE::GetTaskInterface()->AddTask(KeepGun);
 		}
 	}
 
@@ -1029,6 +1349,7 @@ namespace Bench
 			tries = MAX_TRIES;
 		} else {
 			tries = 0;
+			standing = false;
 			F4SE::GetTaskInterface()->AddTask(Hide);
 		}
 	}

@@ -6,6 +6,7 @@
 #include <fstream>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace Notes
 {
@@ -16,13 +17,24 @@ namespace Notes
 		bool        collected{ false };  // the player came back and has saved since
 	};
 
+	inline bool ValidTicket(std::string_view a_ticket)
+	{
+		return a_ticket.size() == 16 && a_ticket.find_first_not_of("0123456789ABCDEF") == std::string_view::npos;
+	}
+
 	inline std::filesystem::path File(const std::filesystem::path& a_folder, const std::string& a_ticket)
 	{
+		if (!ValidTicket(a_ticket)) {
+			return {};
+		}
 		return a_folder / (a_ticket + ".txt");
 	}
 
 	inline bool Write(const std::filesystem::path& a_file, const Note& a_note)
 	{
+		if (a_file.empty()) {
+			return false;
+		}
 		std::error_code error;
 		std::filesystem::create_directories(a_file.parent_path(), error);
 		auto fresh = a_file;

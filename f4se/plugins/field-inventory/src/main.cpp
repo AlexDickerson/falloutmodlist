@@ -2,16 +2,20 @@
 #include "Bake.h"
 #include "Bench.h"
 #include "Codex.h"
+#include "Figure.h"
 #include "FloorPlan.h"
+#include "GameItems.h"
 #include "Items.h"
 #include "Jpeg.h"
 #include "Json.h"
+#include "Notes.h"
 #include "Models.h"
 #include "PipboyData.h"
 #include "Slots.h"
 #include "Transfer.h"
 
 #include <GunSlotsAPI.h>
+#include <ImplantAPI.h>
 #include <RigAPI.h>
 #include <Startup.h>
 
@@ -52,6 +56,9 @@ namespace
 	using RigCommand = bool (*)(const char* a_name, const char* a_text);
 	RigState   rigState{ nullptr };
 	RigCommand rigCommand{ nullptr };
+	// The implant's modules, on the same page. Null without FieldHUD.dll, and then the page leaves them out.
+	ImplantAPI::State   implantState{ nullptr };
+	ImplantAPI::Command implantCommand{ nullptr };
 
 	std::array<std::uint8_t, 3> HudColor()
 	{
@@ -236,6 +243,31 @@ namespace
 		a_original = reinterpret_cast<F*>(REL::GetTrampoline().write_call<5>(call, a_hook));
 		return true;
 	}
+
+	// The call that a favorite's number key makes to equip it. The game passes "don't take off", so the key of
+	// something already on only played the refusal sound.
+	struct QuickKey
+	{
+		using Function = bool(RE::ActorEquipManager*, RE::Actor*, const std::uint32_t*, std::uint32_t, const RE::BGSEquipSlot*, bool, bool);
+
+		static bool Hook(RE::ActorEquipManager* a_manager, RE::Actor* a_actor, const std::uint32_t* a_handleID, std::uint32_t a_stackID,
+			const RE::BGSEquipSlot* a_slot, bool a_takeOff, bool a_flag)
+		{
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			const auto inventory = RE::BGSInventoryInterface::GetSingleton();
+			const auto item = player && a_actor == player && inventory && a_handleID ? inventory->RequestInventoryItem(*a_handleID) : nullptr;
+			const auto stack = item ? item->GetStackByID(a_stackID) : nullptr;
+			if (stack && stack->IsEquipped()) {
+				// The key's saved clip count, already set aside for this item. Nothing takes it when the item comes off,
+				// and it would cap the next reload.
+				*reinterpret_cast<std::int32_t*>(reinterpret_cast<std::uintptr_t>(player) + 0xD88) = -1;
+				a_takeOff = true;
+			}
+			return original(a_manager, a_actor, a_handleID, a_stackID, a_slot, a_takeOff, a_flag);
+		}
+
+		static inline Function* original{ nullptr };
+	};
 
 	// For the log: which DLL answers at an address, following the jumps that hooks leave.
 	std::string WhoAnswers(std::uintptr_t a_address)
@@ -723,6 +755,17 @@ namespace
 		return nullptr;
 	}
 
+	// What stands in a row, for its picture. Nothing if the page's list is out of date.
+	std::optional<GameItems::Item> LookUp(std::uint32_t a_list, std::uint32_t a_row)
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		if (!open || !player || !player->inventoryList || a_list != listNumber || a_row >= rows.size() || !FindStack(*player->inventoryList, rows[a_row])) {
+			return std::nullopt;
+		}
+		const auto& [object, stack] = rows[a_row];
+		return GameItems::Item{ object, stack->extra, stack->GetCount(), PartIDs(*stack) };
+	}
+
 	// The stack of a row that was just found, so it is still there.
 	Slots::Kind RowKind(RE::BGSInventoryList& a_inventory, std::pair<std::uint32_t, std::uint32_t> a_found)
 	{
@@ -978,6 +1021,14 @@ namespace
 			add("workshops", manager->workshopData);
 		} else if (tab == "statistics") {
 			add("statistics", manager->logData);
+		} else if (tab == "notes") {
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			if (!player) {
+				return;
+			}
+			const auto notes = Notes::List(*player);
+			KeepSample("notes", notes);
+			data += std::format(",\"notes\":{}", notes);
 		} else if (tab == "radio") {
 			add("radio", manager->radioData);
 		} else if (tab == "map") {
@@ -1028,6 +1079,16 @@ namespace
 		REX::INFO("quest {:08X} followed or not", quest[0]);
 	}
 
+	// A holotape's form ID: play it, or stop it.
+	void OnHolotape(const char* a_text, void*)
+	{
+		const auto                   player = RE::PlayerCharacter::GetSingleton();
+		std::array<std::uint32_t, 1> id;
+		if (open && player && a_text && ParseNumbers(a_text, id)) {
+			Notes::Toggle(*player, id[0]);
+		}
+	}
+
 	// The frequency in hundredths. Runs the phone app's command, which switches the station on, or the radio off.
 	void OnRadio(const char* a_text, void*)
 	{
@@ -1058,6 +1119,11 @@ namespace
 		}
 		std::string json;
 		rigState([](void* a_context, const char* a_json) { *static_cast<std::string*>(a_context) = a_json; }, &json);
+		if (implantState && json.ends_with('}')) {
+			std::string implant;
+			implantState([](void* a_context, const char* a_json) { *static_cast<std::string*>(a_context) = a_json; }, &implant);
+			json.insert(json.size() - 1, ",\"implant\":" + implant);
+		}
 		prisma->InteropCall(view, "showRigState", json.c_str());
 		REX::INFO("sent rig: {} bytes", json.size());
 	}
@@ -1073,6 +1139,21 @@ namespace
 		if (space != change.npos) {
 			const bool known = rigCommand(change.substr(0, space).c_str(), change.substr(space + 1).c_str());
 			REX::INFO("rig change {}: {}", change, known ? "sent" : "unknown");
+		}
+		OnRigState(nullptr, nullptr);
+	}
+
+	// "name text": a change to the implant's modules. FieldHUD.dll has the rules.
+	void OnImplantDo(const char* a_text, void*)
+	{
+		if (!open || !implantCommand || !a_text) {
+			return;
+		}
+		const std::string change{ a_text };
+		const auto        space = change.find(' ');
+		if (space != change.npos) {
+			const bool known = implantCommand(change.substr(0, space).c_str(), change.substr(space + 1).c_str());
+			REX::INFO("implant change {}: {}", change, known ? "sent" : "unknown");
 		}
 		OnRigState(nullptr, nullptr);
 	}
@@ -1266,6 +1347,7 @@ namespace
 		open = false;
 		closedAt = std::chrono::steady_clock::now();
 		rows.clear();
+		GameItems::Close();
 		if (prisma->IsValid(view)) {
 			prisma->InteropCall(view, "onClose", "");
 			prisma->Unfocus(view);
@@ -1295,11 +1377,13 @@ namespace
 		prisma->BindGameThreadUIEvent(a_view, "gameCodexLook", OnCodexLook, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameQuest", OnQuest, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRadio", OnRadio, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameHolotape", OnHolotape, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMapPicture", OnMapPicture, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameArt", OnArt, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameGhost", OnGhost, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRigState", OnRigState, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameRigDo", OnRigDo, nullptr);
+		prisma->BindGameThreadUIEvent(a_view, "gameImplantDo", OnImplantDo, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameTravel", OnTravel, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameMark", OnMark, nullptr);
 		prisma->BindGameThreadUIEvent(a_view, "gameClose", [](const char*, void*) { Close(); }, nullptr);
@@ -1318,6 +1402,7 @@ namespace
 				}
 			}
 		}, nullptr);
+		GameItems::Bind(*prisma, a_view, LookUp);
 		Transfer::Bind(a_view);
 		pageReady = true;
 		REX::INFO("page ready");
@@ -1370,6 +1455,7 @@ namespace
 		}
 		open = true;
 		REX::INFO("opened");
+		GameItems::Open();
 		SendList();
 	}
 
@@ -1858,6 +1944,8 @@ namespace
 		openRig = RigAPI::RequestOpen();
 		rigState = RigAPI::Request<RigState>("Rig_State");
 		rigCommand = RigAPI::Request<RigCommand>("Rig_Command");
+		implantState = ImplantAPI::RequestState();
+		implantCommand = ImplantAPI::RequestCommand();
 		REX::INFO("weapon slots {}", limitOn ? "on" : "off");
 		openKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iOpenKey", 122, INI_FILE));
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && openKey != 0) {
@@ -1885,6 +1973,9 @@ namespace
 		switch (a_message->type) {
 		case F4SE::MessagingInterface::kGameDataReady:
 			if (static bool started = false; a_message->data && !std::exchange(started, true)) {
+				if (const auto data = RE::TESDataHandler::GetSingleton()) {
+					Figure::Load(*data);
+				}
 				Start();
 			}
 			break;
@@ -1957,7 +2048,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 128 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 256 });
 
 	// Both are in the function that the Pip-Boy, quick keys and container menu equip with (1.10.163 disassembly):
 	// its question whether the item may be equipped, and its general message when it may not.
@@ -1965,6 +2056,9 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		!HookCall(REL::ID(332489), 0x17A, CanEquip::Hook, CanEquip::original)) {
 		limitOn = false;
 		REX::ERROR("this Fallout4.exe is not laid out as expected, so the weapon slots are off");
+	}
+	if (!HookCall(REL::ID(303130), 0x1B3, QuickKey::Hook, QuickKey::original)) {
+		REX::ERROR("a favorite's key can't take its item off: this Fallout4.exe is not laid out as expected");
 	}
 
 	const auto save = F4SE::GetSerializationInterface();

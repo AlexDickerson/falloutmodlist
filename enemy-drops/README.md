@@ -4,7 +4,7 @@ Shows what each enemy type can drop in the live load order, with a calculated ch
 
 Rebuild after any change to leveled lists, outfits, NPCs or guns (about 10 seconds, reads the modlist and never writes to it):
 
-    python rebuild.py "<MO2 folder>" "<game Data folder>" "Simple Ammo Switch"
+    python rebuild.py "<MO2 folder>" "<game Data folder>" "New Features"
 
 Then open `site/index.html`. `data.js` is generated and not tracked.
 

@@ -17,10 +17,10 @@ Builds a test room that holds the modlist's guns, armor, ammo, aid and loose att
 
 ## Quick start
 
-`IronManQuickStart.esp` is a separate dev-only plugin: a new game goes straight to the range, asks male or female, sets every SPECIAL stat to 5 and hands out SKK Fast Start's gear. Switch it off for the normal start. It does nothing in older saves.
+`IronManQuickStart.esp` is a separate dev-only plugin: a new game goes straight to the range, asks male or female, sets every SPECIAL stat to 10 and carry weight to 100,000, and hands out SKK Fast Start's gear and 1000 of every ammo in use. Switch it off for the normal start. It does nothing in older saves.
 
 ```
-python quickstart.py --data "<game Data folder>" --skk "<SKKFastStartNewGame.esp>" --out ready
+python quickstart.py --data "<game Data folder>" --skk "<SKKFastStartNewGame.esp>" --gear gear.json --out ready
 ```
 
 - To start in another room, add `--marker "Killhouse.esp:812"`: a marker in that room, placed as a persistent reference. If that plugin is off, the game starts in the range.
@@ -73,6 +73,36 @@ On a PC without `contents.csv`, leave out `--known`. The script needs Python 3 a
 
 Before placing something new in the room, `near.py` lists what already stands near a spot.
 
+## Editable suits
+
+Two boxes to the right of the test kit button, "Suits: modular" (the items of [tools/suits](../suits)) and "Suits: loose parts" (two of each medium and heavy part). They are their own plugin, `GearTestSuits.esp`, which needs `IronManSuits.esp` and `IronManSuits2.esp`, so it goes only where they do. Load it after both and `GearTest.esp`. The other range plugins don't depend on it.
+
+```
+python suitbox.py --room IronManKillhouse.esp --box GearTestOutfits.esp --suits IronManSuits.esp --out ready
+```
+
+It reads the item IDs from `tools/suits/ids.json`, so keep the two folders side by side. BoS Recon and the IEX suit have no heavier parts.
+
+## Long range and vendor
+
+A button near the arrival point leads to a 250 m hall (also `coc IronManLongRange`), and a button there leads back.
+
+- **Targets** at 10, 25, 50, 100, 150, 200, 220 and 240 m, one lane each. They wear nothing, and after a hit a message gives the distance and the health lost. They heal right away. Bullets are removed at about 229 m, so the 240 m one should never be hit.
+- **Markers:** a crate on the right wall every 25 m, two stacked every 100 m.
+- **Vendor:** the button next to them opens trading. They carry ammo, a little medicine, a few guns and armor, and only 1,000 caps. The button tops you up to have caps to spend.
+
+A **Go to Sanctuary** button near the arrival point fast travels to the Sanctuary map marker.
+
+`python longrange.py --killhouse "<IronManKillhouse.esp>" --out ready` writes `GearTestRange.esp` and three scripts. It needs only `Fallout4.esm` in game, loads before `GearTest.esp`, and goes in the "Gear Test (dev only)" mod, whose `IronManRangeTarget.pex` the targets also use.
+
+## Notes box
+
+`python notebox.py --data "<folder with Fallout4.esm>" --room IronManKillhouse.esp --box GearTestOutfits.esp --out ready` writes `GearTestNotes.esp`: one box under the suit boxes with voice holotapes from the base game (so static means a fault) and some paper notes. It prints what it took. It needs only `Fallout4.esm`.
+
+## Picture room
+
+`coc IronManPictureRoom` is an empty room for taking pictures: nobody in it, plain walls and floor, the same light at any hour. It is about 14 m square, and you arrive at one side looking at the middle. `python studio.py --killhouse "<IronManKillhouse.esp>" --out ready` writes `GearTestStudio.esp`. It needs only `Fallout4.esm`.
+
 ## Rebuild
 
 Do this after any mod is added, removed or updated. The plugins list most gear mods as masters, so **the game will not start with one of them missing**: switch the four GearTest plugins off before changing mods.
@@ -87,7 +117,9 @@ python check.py --gear gear.json --data "<game Data folder>" --out ready
 
 To build ahead of an install, add `--pending <plugin file>` to `scan.py` for each plugin that is about to change.
 
-To place containers from another plugin, such as the assembled gun builds, add `--boxes <plugin file>` to `build.py`, once per plugin and always in the same order. Boxes named "Outfits: ...", "Armor sets: ..." or "Geared outfits: ..." go right of the armor, others left of the guns. Copy those plugins into the output folder before running `check.py`, and name any plugin they take new items from with `--needs`. They must load before `GearTest.esp`.
+The gun containers leave out guns whose editor ID says unique. The assembled gun builds are no longer placed.
+
+To place containers from another plugin, such as the outfits, add `--boxes <plugin file>` to `build.py`, once per plugin and always in the same order. Boxes named "Outfits: ...", "Armor sets: ..." or "Geared outfits: ..." go right of the armor, others left of the guns. Copy those plugins into the output folder before running `check.py`, and name any plugin they take new items from with `--needs`. They must load before `GearTest.esp`.
 
 Python 3.10 or later, no packages. The scripts only read the plugin and game folders.
 

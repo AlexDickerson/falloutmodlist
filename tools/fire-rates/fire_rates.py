@@ -17,7 +17,7 @@ import sys
 ap = argparse.ArgumentParser()
 for name in ("tools", "mo2", "data", "out"):
     ap.add_argument("--" + name, required=True)
-ap.add_argument("--profile", default="Simple Ammo Switch")
+ap.add_argument("--profile", default="New Features")
 a = ap.parse_args()
 sys.path.insert(0, a.tools)
 import esp

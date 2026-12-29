@@ -1,5 +1,5 @@
 target("WornPreview", function()
-    set_version("0.6.0")
+    set_version("0.7.4")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "WornPreview",

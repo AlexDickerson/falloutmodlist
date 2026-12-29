@@ -1,6 +1,7 @@
 #include "Burst.h"
 #include "FireModes.h"
 #include "Rates.h"
+#include "SoundList.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -237,6 +238,16 @@ namespace
 		single.Press(0.5f);
 		Check(single.Shot() && !single.Shot(), "the clock starts again with another game");
 	}
+
+	void TestSoundList()
+	{
+		const auto two = SoundList::Parse("HK_UMP.esp|809,  My Gun - B.esp | 00001A ");
+		Check(two.size() == 2 && two[0].plugin == "HK_UMP.esp" && two[0].record == 0x809, "the first sound");
+		Check(two.size() == 2 && two[1].plugin == "My Gun - B.esp" && two[1].record == 0x1A, "spaces around the parts don't matter");
+		Check(SoundList::Parse("").empty(), "no sound");
+		const auto one = SoundList::Parse("A.esp, |5, B.esp|, C.esp|xyz, D.esp|7,");
+		Check(one.size() == 1 && one[0].plugin == "D.esp", "what can't be read is left out");
+	}
 }
 
 int main()
@@ -245,5 +256,6 @@ int main()
 	TestRates();
 	TestTrigger();
 	TestSinglePulls();
+	TestSoundList();
 	return failures;
 }

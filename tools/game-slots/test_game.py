@@ -82,7 +82,7 @@ class FakePC:
 
 @pytest.fixture
 def pc(tmp_path):
-    for profile in ("AI Tests", "Simple Ammo Switch"):
+    for profile in ("AI Tests", "New Features"):
         folder = tmp_path / "mo2" / "profiles" / profile
         folder.mkdir(parents=True)
         for name in game.LISTS:
@@ -90,7 +90,7 @@ def pc(tmp_path):
     plugins = tmp_path / "mo2" / "mods" / "Mine" / "F4SE" / "Plugins"
     plugins.mkdir(parents=True)
     (plugins / "Mine.dll").write_bytes(b"1")
-    (tmp_path / "mo2" / "ModOrganizer.ini").write_bytes(b"[General]\r\nselected_profile=@ByteArray(Simple Ammo Switch)\r\nx=1\r\n")
+    (tmp_path / "mo2" / "ModOrganizer.ini").write_bytes(b"[General]\r\nselected_profile=@ByteArray(New Features)\r\nx=1\r\n")
     fake = FakePC(tmp_path)
     fake.copies, fake.specs = [], []
     return fake
@@ -430,9 +430,9 @@ def test_run(world, pc):
         assert not (world.slots.copy(i) / "plan.txt").exists()
     assert "Mine/F4SE/Plugins/Mine.dll" in json.loads((world.tmp / "out/installed.json").read_text())["files"]
     ini = world.slots.ini()
-    ini.write_bytes(ini.read_bytes().replace(b"Simple Ammo Switch", b"AI Tests"))       # as Mod Organizer does
+    ini.write_bytes(ini.read_bytes().replace(b"New Features", b"AI Tests"))       # as Mod Organizer does
     world.slots.release(claim)
-    assert ini.read_bytes() == b"[General]\r\nselected_profile=@ByteArray(Simple Ammo Switch)\r\nx=1\r\n"
+    assert ini.read_bytes() == b"[General]\r\nselected_profile=@ByteArray(New Features)\r\nx=1\r\n"
     assert not pc.processes({"modorganizer", "fallout4"})
 
 
@@ -553,7 +553,7 @@ def test_console(world, pc):
 
 
 def test_install_that_forgot_the_test_profile(world):
-    played = world.tmp / "mo2/profiles/Simple Ammo Switch/plugins.txt"
+    played = world.tmp / "mo2/profiles/New Features/plugins.txt"
     test = world.tmp / "mo2/profiles/AI Tests/plugins.txt"
 
     def install(*files, **more):

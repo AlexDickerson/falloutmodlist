@@ -31,12 +31,15 @@ def load(d=H+'slim'):
     base=['fallout4.esm','dlcrobot.esm','dlcworkshop01.esm','dlccoast.esm','dlcworkshop02.esm','dlcworkshop03.esm','dlcnukaworld.esm']
     lo=[l.strip().lower() for l in open(d+'/loadorder.txt',encoding='utf-8-sig') if l.strip() and l[0]!='#']
     res=[x for x in lo if x in act or x in base];print('missing',[x for x in res if x not in files],len(res))
-    res=[x for x in res if x in files];info={};db={};S={}
+    skip={l.strip().lower() for l in open(os.environ['SKIP_PLUGINS'],encoding='utf-8') if l.strip()} if os.environ.get('SKIP_PLUGINS') else set()   # mods about to be removed
+    res=[x for x in res if x in files and x not in skip];info={};db={};S={}
     for p in res:
         fl,ms,rs=rd(d+'/'+files[p]);info[p]=(files[p],fl,ms)
         if fl&0x80: S[p]=st(p.rsplit('.',1)[0])
         for t,fid,f,raw,dd in rs:
-            x=fid>>24;k=(ms[x] if x<len(ms) else p,fid&0xffffff);db.setdefault(t,{}).setdefault(k,[]).append((p,raw,dd,f))
+            x=fid>>24;k=(ms[x] if x<len(ms) else p,fid&0xffffff)
+            if k[0] in skip: continue
+            db.setdefault(t,{}).setdefault(k,[]).append((p,raw,dd,f))
     r=(res,info,db,S);pickle.dump(r,open(c,'wb'));return r
 res,info,db,S=load()
 def key(p,fid):
