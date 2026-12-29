@@ -40,6 +40,21 @@ namespace
 		a_machine.SaveEnds(name);
 	}
 
+	void DelayedWork()
+	{
+		Tasks tasks;
+		int actions = 0;
+		tasks.Push([&] { ++actions; });
+		auto delayed = tasks.Pop();
+		tasks.Push([&] { ++actions; });
+		tasks.Invalidate();
+		delayed();
+		Check(actions == 0 && tasks.Empty(), "a load cancels queued and already popped work");
+		tasks.Push([&] { ++actions; });
+		tasks.Pop()();
+		Check(actions == 1, "work for the new game still runs");
+	}
+
 	void ReturnSave()
 	{
 		Machine m;
@@ -149,8 +164,9 @@ namespace
 
 		m = InMemory();
 		steps = m.LoadBegins("Save12", 20);
-		Check(Has(steps, Do::RemoveScene) && m.Where() == Phase::Home, "the player loads another game");
-		Check(m.LoadEnds(true, 25) == Steps{ { Do::AllowSaving } }, "and can save there");
+		Check(steps.empty(), "wait for the load before cleanup");
+		steps = m.LoadEnds(true, 25);
+		Check(Has(steps, Do::AllowSaving) && Has(steps, Do::RemoveScene), "cleanup survives the revert");
 		m.LoadBegins("Save13", 30);
 		Check(m.LoadEnds(true, 35).empty(), "later loads are none of our business");
 
@@ -304,6 +320,7 @@ namespace
 
 int main()
 {
+	DelayedWork();
 	ReturnSave();
 	Whole();
 	Troubles();

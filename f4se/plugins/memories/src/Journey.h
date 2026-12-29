@@ -8,6 +8,10 @@
 // The note of a journey starts as "left" and only becomes "done" at the end of the scene. So whatever goes wrong in
 // between, the save from before the memory brings the player back without a reward.
 
+#include <atomic>
+#include <cstdint>
+#include <deque>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -50,6 +54,43 @@ namespace Journey
 
 	inline constexpr std::string_view SCENE{ "MemoryScene" };
 	inline constexpr std::string_view RETURN{ "MemoryReturn" };
+
+	// Queue operations run under the caller's lock. A popped task checks again outside
+	// the lock, since commands can call back into the plugin.
+	class Tasks
+	{
+	public:
+		using Task = std::function<void()>;
+
+		void Invalidate()
+		{
+			++generation;
+			queue.clear();
+		}
+
+		[[nodiscard]] std::uint64_t Generation() const { return generation.load(); }
+		[[nodiscard]] bool Empty() const { return queue.empty(); }
+
+		void Push(Task a_task)
+		{
+			queue.push_back([this, game = Generation(), task = std::move(a_task)] {
+				if (game == Generation()) {
+					task();
+				}
+			});
+		}
+
+		Task Pop()
+		{
+			auto task = std::move(queue.front());
+			queue.pop_front();
+			return task;
+		}
+
+	private:
+		std::atomic<std::uint64_t> generation{};
+		std::deque<Task> queue;
+	};
 
 	class Machine
 	{
@@ -173,7 +214,6 @@ namespace Journey
 			} else if (a_name != SCENE || (phase != Phase::Leaving && phase != Phase::Inside)) {
 				phase = Phase::Home;  // the player went to another game
 				blocked = true;
-				return { { Do::RemoveScene } };
 			}
 			return {};
 		}
@@ -200,16 +240,17 @@ namespace Journey
 				return LoadHomeAgain(a_now);
 			default:
 				// Not before the load, which could bring back what was set.
-				return std::exchange(blocked, false) ? Steps{ { Do::AllowSaving } } : Steps{};
+				return std::exchange(blocked, false) ? Steps{ { Do::AllowSaving }, { Do::RemoveScene } } : Steps{};
 			}
 		}
 
 		Steps NewGame()
 		{
 			loading = false;
-			if (phase == Phase::Home) {
+			if (phase == Phase::Home && !blocked) {
 				return {};
 			}
+			blocked = false;
 			phase = Phase::Home;
 			return { { Do::AllowSaving }, { Do::RemoveScene } };
 		}
