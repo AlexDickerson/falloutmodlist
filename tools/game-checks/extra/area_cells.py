@@ -194,3 +194,57 @@ if os.environ.get("AREA_CELLS_PICTURES"):
         finally:
             game.run("AreaCellsOn", "tm", "tgm")
         return f"{count} pictures in {folder}."
+
+
+WATER = {"reflections": ("bUseWaterReflections:Water", 1), "refractions": ("bUseWaterRefractions:Water", 1), "depth": ("bUseWaterDepth:Water", 1),
+         "displacements": ("bUseWaterDisplacements:Water", 1), "screen-reflections": ("bScreenSpaceReflections:Display", 1)}
+WEATHERS = {"clear": "2b52a", "rain": "1ca7e4"}
+
+
+def white(path):
+    """Share of the lower two thirds that is burnt out."""
+    from PIL import Image
+    with Image.open(path) as image:
+        grey = image.convert("L")
+        lower = grey.crop((0, grey.height // 3, grey.width, grey.height))
+        return sum(lower.histogram()[240:]) / (lower.width * lower.height)
+
+
+if os.environ.get("AREA_CELLS_WATER"):
+    @check("area-cells-water", fault=None, left="look at the pictures: where distant water begins, and whether it is burnt out")
+    def water(game, kit):
+        """The river at the southern edge of Cambridge, with one water setting switched off at a time."""
+        import pictures
+        folder = Path(os.environ["AREA_CELLS_WATER"])
+        folder.mkdir(parents=True, exist_ok=True)
+        process, told = pid(game), []
+
+        def look(name):
+            for weather, form in WEATHERS.items():
+                go(game, -7, -3)
+                game.run(f"fw {form}", "set gamehour to 12", "!wait 3")
+                z = game.number("player.getpos z")
+                game.run("tcl", f"player.setpos z {z + 2800:.0f}", 'cgf "Game.ForceFirstPerson"', "player.setangle z 90", "player.setangle x 10", "!wait 1")
+                try:
+                    path = folder / f"{name}--{weather}.jpg"
+                    pictures.save(pictures.steady(process, 3)[0], path)
+                    told.append(f"{path.stem} {white(path):.1%}")
+                finally:
+                    game.run("tcl")
+
+        game.run("tgm", "tm")
+        try:
+            look("whole-1")
+            look("whole-2")
+            for name, (setting, usual) in WATER.items():
+                game.run(f'setini "{setting}" {1 - usual}')
+                try:
+                    look(f"no-{name}")
+                finally:
+                    game.run(f'setini "{setting}" {usual}')
+            look("whole-3")
+            game.run("AreaCellsOff")
+            look("game")
+        finally:
+            game.run("AreaCellsOn", "tm", "tgm")
+        return f"Burnt out: {', '.join(told)}. Pictures in {folder}."
