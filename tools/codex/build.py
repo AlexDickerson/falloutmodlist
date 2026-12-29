@@ -3,7 +3,7 @@
 usage: build.py <plugins folder with plugins.txt> <game Data folder> <items.json> <codexdata.js>
 
 It only reads the two folders. items.json has the guns, outfits and rounds that get a page: the records.json of the
-content tracker page. The numbers of guns, armor and ammo aren't in the result, because the game gives them live. Those
+content tracker page. Who carries a gun or round is worked out from the plugins. The numbers of guns, armor and ammo aren't in the result, because the game gives them live. Those
 of enemies are, so run this again after a change to enemies, their gear or the leveled lists.
 """
 import collections
@@ -200,9 +200,22 @@ def main(folder, data, items_file, out_file):
         real = esp.lines
         esp.lines = lambda p: real(p) if os.path.exists(p) else []
         extract.main("", data, "", file("records.json"))
-        json.dump(sorted({row[1] for b in beasts for row in b[3]}), open(file("types.json"), "w"))
+        spawns = {i["k"]: i["form"] for i in items if i["kind"] == "enemy" and i["form"] in r}
+        json.dump(sorted({row[1] for b in beasts for row in b[3]} | set(spawns.values())), open(file("types.json"), "w"))
         subprocess.run(["node", os.path.join(HERE, "chances.js"), DROPS, file("records.json"), file("types.json"), file("out.json")], check=True)
         chances = json.load(open(file("out.json")))
+
+    # Who carries each gun and round, from these plugins: what items.json says may predate the gun or the loadouts
+    odds = {k: dict(chances[root]) for k, root in spawns.items()}
+    loaded = collections.defaultdict(list)
+    for k, x in r.items():
+        if x["t"] == "AMMO" and x.get("n"):
+            loaded[x["n"]].append(k)
+    for i in items:
+        if i["kind"] in ("gun", "ammo"):
+            forms = [i["k"]] if i["kind"] == "gun" else loaded.get(i["n"], [])
+            best = {k: max((p.get(f, 0) for f in forms), default=0) for k, p in odds.items()}
+            i["by"] = [[k, round(100 * p, 1)] for k, p in best.items() if p]
 
     def words(k):
         return " ".join(r[x].get("e") or "" for x in r[k].get("kw", []) if x in r)
@@ -315,7 +328,7 @@ def main(folder, data, items_file, out_file):
     def carriers(rows):
         best = {}
         for i in rows:
-            for k, p in i["by"]:
+            for k, p in i.get("by", []):
                 if k in types and "mixed" not in types[k]["n"] and "legendary" not in types[k]["n"]:
                     best[types[k]["n"]] = max(best.get(types[k]["n"], 0), p)
         return [[n, max(1, round(p))] for n, p in sorted(best.items(), key=lambda x: -x[1])[:5] if p >= 0.5]
