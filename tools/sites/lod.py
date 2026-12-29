@@ -106,15 +106,17 @@ def dds(path, rgb):
 
 
 def write(out, world, sw, ground, normals, template, color=GROUND):
+    """color: RGB, or a function (x, y) -> RGB at world positions."""
     meshes = os.path.join(out, "Meshes", "Terrain", world)
     textures = os.path.join(out, "Textures", "Terrain", world)
     for folder in (meshes, textures, os.path.join(out, "LODSettings")):
         os.makedirs(folder, exist_ok=True)
     with open(os.path.join(out, "LODSettings", world + ".LOD"), "wb") as f:
         f.write(struct.pack("<hhiii", sw[0], sw[1], SPAN, LEVELS[0], LEVELS[-1]))
-    rand = np.random.default_rng(1)
-    speckle = np.repeat(np.repeat(rand.normal(0, 7, (64, 64)), 4, 0), 4, 1) + rand.normal(0, 4, (256, 256))
-    dds(os.path.join(textures, "ground.dds"), np.clip(np.array(color) + speckle[..., None], 0, 255))
+    if not callable(color):     # one color everywhere: one tile, shared by all blocks
+        rand = np.random.default_rng(1)
+        speckle = np.repeat(np.repeat(rand.normal(0, 7, (64, 64)), 4, 0), 4, 1) + rand.normal(0, 4, (256, 256))
+        dds(os.path.join(textures, "ground.dds"), np.clip(np.array(color) + speckle[..., None], 0, 255))
     head, blocks, strings, footer = parse(template)
     for level in LEVELS:
         width = level * 4096
@@ -129,9 +131,18 @@ def write(out, world, sw, ground, normals, template, color=GROUND):
                 tx, ty = np.meshgrid(x * 4096 + mid, y * 4096 + mid[::-1])
                 n = normals(ground, tx, ty, width / 128)
                 dds(os.path.join(textures, name + "_msn.dds"), (n[..., [0, 2, 1]] + 1) * 127.5)
+                diffuse = "ground"
+                if callable(color):
+                    # A texture per block from world positions, so no pattern repeats across the land.
+                    diffuse = name + "_d"
+                    mid = (np.arange(256) + .5) * width / 256
+                    tx, ty = np.meshgrid(x * 4096 + mid, y * 4096 + mid[::-1])
+                    grain = np.random.default_rng([level, x + 4096, y + 4096]).normal(0, 4, (256, 256))
+                    dds(os.path.join(textures, diffuse + ".dds"),
+                        np.clip(color(tx, ty) + grain[..., None], 0, 255))
                 new = list(blocks)
                 new[1] = shape(blocks[1], z, level)
-                new[3] = texture_set(blocks[3], ["Data\\Textures\\Terrain\\%s\\ground.dds" % world,
+                new[3] = texture_set(blocks[3], ["Data\\Textures\\Terrain\\%s\\%s.dds" % (world, diffuse),
                                                  "Data\\Textures\\Terrain\\%s\\%s_msn.dds" % (world, name)])
                 half = width / 2
                 new[5] = struct.pack("<6f", half, half, (z.max() + z.min()) / 2, half, half,

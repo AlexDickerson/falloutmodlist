@@ -107,34 +107,56 @@ def land_record(ground, cx, cy, original, fallback, paint=None):
 class Paint:
     """paint.json names ground textures (LTEX); paint_near.bin says how strongly each covers the base,
     one byte per layer and point of the near terrain grid. paint.json may also bring textures of its own:
-    "textures": {name: {"like": LTEX, "grass": [{"like": GRAS, "model": path, "factor": size}]}}. Their
+    "textures": {name: {"like": LTEX, "grass": [{"like": GRAS, "model": path, "factor": size, "density": multiple (optional)}],
+    "files": {"d": path, "n": path, "s": path} (optional, else the textures of "like")}}. Their
     records are built here, in self.records, with form ids from `new`."""
 
     def __init__(self, esm, folder, origin, shape, new):
         info = json.load(open(os.path.join(folder, "paint.json")))
         found = {}                      # EditorID -> (form, fields) of the game's textures and grasses
+        sets = {}                       # form -> fields of the game's texture sets
+        made = {}                       # our texture sets by their files
         for sig, a0, z in esm.top_groups():
-            if sig in (b"LTEX", b"GRAS"):
+            if sig in (b"LTEX", b"GRAS", b"TXST"):
                 for _, form, flags, at, size, _ in esm.records(a0, z):
                     parts = list(fields(esm.data(flags, at, size)))
-                    found[text(dict(parts).get(b"EDID", b""))] = form, parts
+                    if sig == b"TXST":
+                        sets[form] = dict(parts)
+                    else:
+                        found[text(dict(parts).get(b"EDID", b""))] = form, parts
         forms = {name: form for name, (form, _) in found.items()}
-        grasses, textures = b"", b""
+        grasses, textures, painted = b"", b"", b""
         for name, spec in info.get("textures", {}).items():
             grown = []
             for grass in spec["grass"]:
                 form, factor = new(), grass["factor"]
                 parts = dict(found[grass["like"]][1])
                 bounds = [round(v * factor) for v in struct.unpack("<6h", parts[b"OBND"])]
+                data = bytearray(parts[b"DATA"])
+                data[0] = min(255, round(data[0] * grass.get("density", 1)))        # the first byte is the density
                 grasses += record(b"GRAS", form, field(b"EDID", zstring("%s_%s" % (name, grass["like"])))
                                   + field(b"OBND", struct.pack("<6h", *bounds))
-                                  + field(b"MODL", zstring(grass["model"])) + field(b"DATA", parts[b"DATA"]))
+                                  + field(b"MODL", zstring(grass["model"])) + field(b"DATA", bytes(data)))
                 grown.append(form)
             forms[name] = new()
             kept = [(k, v) for k, v in found[spec["like"]][1] if k not in (b"EDID", b"GNAM")]
+            if "files" in spec:
+                # One set for all that use the same files: with a set each, ground where they met went black.
+                key = tuple(sorted(spec["files"].items()))
+                if key not in made:
+                    like = sets[struct.unpack("<I", dict(kept)[b"TNAM"])[0]]
+                    made[key] = new()
+                    painted += record(b"TXST", made[key], field(b"EDID", zstring(name + "Set"))
+                                      + field(b"OBND", like[b"OBND"])
+                                      + b"".join(field(tag, zstring(spec["files"][k])) for tag, k in
+                                                 ((b"TX00", "d"), (b"TX01", "n"), (b"TX07", "s")))
+                                      + field(b"DNAM", like[b"DNAM"]))
+                kept = [(k, struct.pack("<I", made[key]) if k == b"TNAM" else v) for k, v in kept]
             textures += record(b"LTEX", forms[name], field(b"EDID", zstring(name)) + join(kept)
                                + b"".join(field(b"GNAM", struct.pack("<I", g)) for g in grown))
         self.records = (group(b"LTEX", 0, textures) + group(b"GRAS", 0, grasses)) if textures else b""
+        if painted:
+            self.records = group(b"TXST", 0, painted) + self.records
         self.base = forms[info["base"]]
         self.layers = [forms[name] for name in info["layers"]]
         self.alpha = np.fromfile(os.path.join(folder, "paint_near.bin"), "u1").reshape(len(self.layers), *shape)
@@ -157,6 +179,24 @@ class Paint:
                 body += field(b"VTXT", b"".join(struct.pack("<HHf", i, 0, patch[i] / 255) for i in points))
                 number += 1
         return body
+
+
+def picture(folder, step):
+    """distant.bin: the color of the distant ground, RGB bytes every `step` units over the far terrain, south
+    row first. Returns (x, y) -> RGB."""
+    far = json.load(open(os.path.join(folder, "terrain.json")))["far"]
+    side = (far["cols"] - 1) * far["step"] // step + 1
+    rgb = np.fromfile(os.path.join(folder, "distant.bin"), "u1").reshape(side, side, 3).astype(float)
+
+    def at(x, y):
+        gx = np.clip((x - far["origin"][0]) / step, 0, side - 1.001)
+        gy = np.clip((y - far["origin"][1]) / step, 0, side - 1.001)
+        i, j = gx.astype(int), gy.astype(int)
+        fx, fy = (gx - i)[..., None], (gy - j)[..., None]
+        return ((rgb[j, i] * (1 - fx) + rgb[j, i + 1] * fx) * (1 - fy)
+                + (rgb[j + 1, i] * (1 - fx) + rgb[j + 1, i + 1] * fx) * fy)
+
+    return at
 
 
 def main():
@@ -354,7 +394,10 @@ def main():
         f.write(record(b"TES4", 0, data) + body)
     if os.path.isdir(os.path.join(a.site, "files")):        # loose files the site brings along
         shutil.copytree(os.path.join(a.site, "files"), a.out, dirs_exist_ok=True)
-    lod.write(a.out, site["worldspace"], sw, ground, normals, a.template, site.get("distant_color", lod.GROUND))
+    color = site.get("distant_color", lod.GROUND)
+    if "distant_step" in site:
+        color = picture(a.site, site["distant_step"])
+    lod.write(a.out, site["worldspace"], sw, ground, normals, a.template, color)
     print(plugin, os.path.getsize(plugin), "bytes;", len(persistent), "persistent refs,",
           sum(map(len, in_cell.values())), "in cells,", small_far, "small far ones left out,",
           len(interiors), "interior doors relinked")
