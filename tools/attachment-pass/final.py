@@ -244,7 +244,13 @@ def lists(retire):
             out=[(t,bytes([n]) if t==b'LLCT' else x) for t,x in out if not(t==b'LLCT' and n==0)]
             if n==0: emp.append(ed('LVLI',L))
             OUTR['LVLI'][L]=(raw,f,b''.join(sub(t,x) for t,x in out))
+    for i in PIPELISTS:
+        L=('fallout4.esm',i);p,raw,dd,f=db['LVLI'][L][-1]
+        d=OUTR['LVLI'][L][2] if L in OUTR['LVLI'] else dd
+        OUTR['LVLI'][L]=(raw,f,b''.join(sub(t,rawtext(p,x)+b'\0' if t==b'ONAM' and L not in OUTR['LVLI'] else x) for t,x in subs(d) if t not in(b'LLCT',b'LVLO',b'COED')))
     return drop,emp
+# Loose pipe gun parts: all three pipe guns are cut, so these lists hand out parts no gun takes.
+PIPELISTS=(0x1A311,0x1A312,0x192E5D,0x192E5E)
 coed=[]
 def write(path):
     ordr=[p for p in ORD if p in REFS and p!=NAME.lower()];miss=REFS-set(ordr)-{NAME.lower()};assert not miss,miss
