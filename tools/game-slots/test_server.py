@@ -187,9 +187,11 @@ def test_a_stopped_sync_leaves_no_build_and_the_next_one_cleans_up(servers, mods
     with pytest.raises(ServerNotNow):
         servers.claim("a", "b")
     servers.remote.upload = upload
+    put(servers.remote.agent.root / "base" / "Data" / "half.ba2.slots-part")     # what a cut upload leaves
     (mods / "mods" / "Top" / "new.esp").unlink()
     servers.sync(say=lambda text: None)
     assert not (servers.remote.agent.root / "base" / "Data" / "new.esp").exists()
+    assert not list((servers.remote.agent.root / "base").rglob("*.slots-part"))
 
 
 def test_one_sync_at_a_time_and_claims_wait_for_it(servers):

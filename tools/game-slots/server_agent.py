@@ -22,6 +22,7 @@ DOCUMENTS = "drive_c/users/steamuser/Documents/My Games/Fallout4"
 APPDATA = "drive_c/users/steamuser/AppData/Local/Fallout4"
 # What the game or a mod writes to. Each copy gets a real file there instead of a link to the shared one.
 WRITTEN = re.compile(r"(?i)^data/((f4se|mcm)/.*\.(ini|mem|toml|json)|celloffsetcache/.*)$")
+PART = ".slots-part"       # a file that is still arriving; one stays behind when a sync is stopped
 HEARTBEAT = 180             # seconds without a poll from the PC, after which a copy is ended
 START_SECONDS = 300
 MIN_FREE_MB, START_FREE_MB = 4000, 6000
@@ -150,6 +151,8 @@ class Agent:
         self.write(self.root / "written.json", sorted(set(self.read(self.root / "written.json", [])) | set(args.get("adding", []))))
         shutil.rmtree(self.root / "slots", ignore_errors=True)     # their links would keep old files alive
         self.remove(self.root / "base", args.get("remove", []))
+        for left in (self.root / "base").rglob(f"*{PART}"):
+            left.unlink()
         return {}
 
     def sync_commit(self, args):
@@ -167,7 +170,7 @@ class Agent:
                     continue
                 path = self.inside(to, member.name)
                 path.parent.mkdir(parents=True, exist_ok=True)
-                temp = path.with_name(path.name + ".part")
+                temp = path.with_name(path.name + PART)
                 with tar.extractfile(member) as source, open(temp, "wb") as out:
                     shutil.copyfileobj(source, out, 1 << 20)
                 os.utime(temp, (member.mtime, member.mtime))
