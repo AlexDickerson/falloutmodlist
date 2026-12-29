@@ -303,7 +303,8 @@ def main():
             parts.append((b"XSCL", struct.pack("<f", r["scale"])))
         parts.append((b"DATA", struct.pack("<6f", *r["pos"], *r["rot"])))
         # Big things past the circle are drawn however far off the player is.
-        if away > radius + 2500 and size > 450:
+        # So are pieces a site marks "far" (ruins seen across open ground).
+        if (away > radius + 2500 or r.get("far")) and size > 450:
             flags = PERSISTENT | FULL_LOD
         elif key not in wanted_cells:
             small_far += 1
