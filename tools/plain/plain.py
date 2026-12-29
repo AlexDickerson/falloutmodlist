@@ -29,9 +29,9 @@ PLANTED = 3         # cells each side of the middle one that get plants
 
 # Colors of the ground past the loaded cells, to be matched in game: bare soil, and what each patch looks like
 # from far off.
-SOIL = [70, 58, 44]
-TINT = {"IronManShortGrass": [84, 72, 50], "IronManMidGrass": [92, 79, 55], "IronManTallGrass": [96, 82, 56],
-        "LRubbleRock01Grass": [74, 66, 52]}
+SOIL = [70, 56, 45]
+TINT = {"IronManShortGrass": [84, 68, 53], "IronManMidGrass": [91, 74, 58], "IronManTallGrass": [93, 78, 62],
+        "LRubbleRock01Grass": [73, 62, 53]}
 BASE = "LBlastedForestDirt01"           # bare soil, shows wherever no patch covers it
 # (ground texture, patch size in units, share of the area it covers, which noise). Later ones lie on top.
 # Mid and tall grass share one noise, so tall grass always stands inside a ring of mid grass.
