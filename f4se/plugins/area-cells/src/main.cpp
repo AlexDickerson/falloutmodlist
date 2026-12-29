@@ -381,8 +381,8 @@ namespace
 	bool DryCamera(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
 	{
 		const bool before = DistantWater::IsCameraUnderWater();
-		DistantWater::SetCameraDry();
-		Print("camera was {}, now {}", before ? "under water" : "dry", DistantWater::IsCameraUnderWater() ? "under water" : "dry");
+		const bool guard = DistantWater::ToggleGuard();
+		Print("guard {}, camera was {}, now {}", guard ? "on" : "off", before ? "under water" : "dry", DistantWater::IsCameraUnderWater() ? "under water" : "dry");
 		return true;
 	}
 
@@ -458,7 +458,7 @@ namespace
 		AddCommand("RenderTestHere", "AreaCellsOn", "Load whole areas from the next journey on", Turn<true>);
 		AddCommand("TestSeenData", "AreaCellsOff", "Load cells as the game does, from the next journey on", Turn<false>);
 		AddCommand("TestLocalMap", "AreaCellsWater", "Write to the log what the graphics card is given for the water in view", CaptureWater);
-		AddCommand("TestFadeNodes", "AreaCellsDry", "Tell the game that the camera is not under water", DryCamera);
+		AddCommand("TestFadeNodes", "AreaCellsDry", "Turn on or off: the camera only counts as under water below the surface", DryCamera);
 		AddCommand("TestDegrade", "AreaCellsEdge", "Turn drawing distant water like near water off or on, from the next journey on", ToggleEdge);
 		ready = true;
 		REX::INFO("{}", AnimationSets());

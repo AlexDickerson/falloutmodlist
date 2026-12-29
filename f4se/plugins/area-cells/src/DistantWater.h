@@ -10,8 +10,10 @@ namespace DistantWater
 
 	std::string Status();
 
-	// Whether the game takes the camera to be under water. Only touching water and loading screens change that, so it
-	// stays on when a command lifts the player out, and distant water is then burnt out to white.
+	// Whether the game takes the camera to be under water. The physics says so, going by a body that follows the camera, but
+	// not while the player flies by console command. Distant water is burnt out to white in that state.
 	bool IsCameraUnderWater();
-	void SetCameraDry();
+
+	// The guard: "under water" only counts while the camera really is below the surface. Off at the start.
+	bool ToggleGuard();
 }

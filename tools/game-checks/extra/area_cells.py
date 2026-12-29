@@ -1,4 +1,4 @@
-"""Whole areas loaded by list (plugins/area-cells 0.7.0), and room for the people in them (Engine Fixes 0.10.0).
+"""Whole areas loaded by list (plugins/area-cells 0.7.1), and room for the people in them (Engine Fixes 0.10.0).
 
 python check.py --file extra/area_cells.py --list changes.json --no-ui --fresh ...
 
@@ -185,7 +185,7 @@ if os.environ.get("AREA_CELLS_PICTURES"):
                         go(game, *corner)
                         z = game.number("player.getpos z")
                         game.run("tcl", f"player.setpos z {z + 2800:.0f}", "set gamehour to 12", "!wait 2")
-                        game.run('cgf "Game.ForceFirstPerson"', "AreaCellsDry", "!wait 1")     # a journey ends in third person, and sometimes in water
+                        game.run('cgf "Game.ForceFirstPerson"', "!wait 1")     # a journey ends in third person
                         for heading in (0, 90, 180, 270):
                             game.run(f"player.setangle z {heading}", "player.setangle x 10")
                             pictures.save(pictures.steady(process, 3)[0], folder / f"{area}--{corner[0]}_{corner[1]}--{heading:03}--{name}.jpg")
@@ -228,18 +228,18 @@ if os.environ.get("AREA_CELLS_WATER"):
             for turn in range(1, 9):
                 above(game, (-7, -3), 90)
                 try:
-                    shares = []
-                    for name in ("before", "after"):
+                    shares, words = [], []
+                    for name in ("before", "guarded"):
                         path = folder / f"white-{turn}-{name}.jpg"
                         pictures.save(pictures.steady(process, 3)[0], path)
                         shares.append(white(path))
-                        if name == "before":
-                            answer = game.run("AreaCellsDry", "!wait 1")[0]
-                            under = "camera was under water" in answer
-                            wet += under
+                        words.append(re.search(r"camera (under water|dry), height.*", game.run("AreaCellsStatus")[0])[0])
+                        game.run("AreaCellsDry", "!wait 2")      # the guard on, then off again
+                    under = words[0].startswith("camera under")
+                    wet += under
                 finally:
                     game.run("tcl")
-                told.append(f"{turn}: {'under water' if under else 'dry'} {shares[0]:.1%}, then {shares[1]:.1%}")
+                told.append(f"{turn}: {shares[0]:.1%} ({words[0]}), with the guard {shares[1]:.1%} ({words[1]})")
                 if (shares[0] > 0.01) != under or shares[1] > 0.01:
                     raise Wrong(f"White water and the camera being under water don't go together: {'; '.join(told)}.")
         finally:
@@ -255,14 +255,13 @@ if os.environ.get("AREA_CELLS_WATER"):
         folder = Path(os.environ["AREA_CELLS_WATER"])
         folder.mkdir(parents=True, exist_ok=True)
         process, count = pid(game), 0
-        game.run("tgm", "tm")
+        game.run("tgm", "tm", "AreaCellsDry")            # the guard on, so that no water is white
         try:
             for name in ("like-near", "as-the-game"):
                 for place, heading in (((-7, -3), 90), ((-8, -2), 270), ((5, 4), 90), ((6, 1), 270)):
                     for weather in WEATHERS:
                         above(game, place, heading, weather)
                         try:
-                            game.run("AreaCellsDry", "!wait 1")
                             pictures.save(pictures.steady(process, 3)[0], folder / f"edge-{place[0]}_{place[1]}-{heading}-{weather}-{name}.jpg")
                             count += 1
                         finally:
@@ -272,5 +271,5 @@ if os.environ.get("AREA_CELLS_WATER"):
                 if name == "like-near":
                     first = told[0] if told else "no word on distant water"
         finally:
-            game.run("tm", "tgm")
+            game.run("tm", "tgm", "AreaCellsDry")
         return f"{count} pictures in {folder}. {first}."
