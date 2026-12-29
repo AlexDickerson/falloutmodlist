@@ -37,6 +37,7 @@ async function boxes(browser) {
 	await ask({ body: '1', buttons: ['a', 'b'] }, { body: '2', buttons: ['c', 'd'] }, { body: '3', buttons: [] });
 	await tap('ArrowDown'); await tap('Enter'); await later(); await tap('Enter'); await later(); await shot('ok'); await tap('Enter'); assert.deepEqual(await got(), [1, 0, 0], 'three queued boxes');
 	await p.keyboard.down('e'); await call('queue', [{ body: 'held', buttons: ['a', 'b'] }]); await p.keyboard.down('e'); await later(); await p.keyboard.down('e'); await p.keyboard.up('e'); await p.waitForTimeout(100); assert.deepEqual(await got(), [], 'a held key'); await tap('e'); assert.deepEqual(await got(), [0]);
+	await ask({ body: 'keys', buttons: ['$OK', '$CANCEL', '$Yes', '$NO'] }); await shot('keys'); await tap('Enter'); await got(); await later();
 	await ask({ body: 'mouse', buttons: ['a', 'b', 'c'] }); await p.waitForTimeout(300); await p.mouse.move(600, 360); await p.mouse.move(600, 369); await p.waitForTimeout(100); await shot('mouse'); await p.mouse.click(600, 369); await p.waitForTimeout(150); assert.deepEqual(await got(), [1], 'a click');
 	await ask({ body: 'the pointer lies on an answer', buttons: ['a', 'b', 'c'] }); await p.waitForTimeout(300); await tap('Enter'); assert.deepEqual(await got(), [0], 'a pointer at rest selects nothing');
 	await ask({ body: 'moved', buttons: ['a', 'b', 'c'] }); await p.waitForTimeout(300); await p.mouse.move(600, 366); await p.mouse.move(601, 367); await p.waitForTimeout(100); await tap('Enter'); assert.deepEqual(await got(), [1], 'a moved one does');
