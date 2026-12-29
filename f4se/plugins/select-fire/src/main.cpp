@@ -286,6 +286,61 @@ namespace
 		}
 	}
 
+	// The click when the mode changes.
+	namespace SwitchSound
+	{
+		// The last click, until the log has its length. The game knows that only once the file is loaded, some frames
+		// after it was asked to play.
+		struct Started
+		{
+			RE::BSSoundHandle                     handle;
+			std::chrono::steady_clock::time_point since;
+		};
+		std::mutex             mutex;
+		std::optional<Started> started;
+
+		// Plays it as the game plays its menu sounds (checked against the 1.10.163 disassembly), but keeps the sound's
+		// own output, which for these is the player's gun.
+		void Play()
+		{
+			constexpr std::uint32_t USAGE_FLAGS{ 0x12 };
+
+			const auto audio = RE::BSAudioManager::GetSingleton();
+			if (!switchSound || !audio) {
+				return;
+			}
+			RE::BSSoundHandle handle;
+			if (audio->GetSoundHandle(handle, switchSound, 0.0f, USAGE_FLAGS) && handle.Play()) {
+				REX::INFO("played switch sound {:08X}", switchSound->GetFormID());
+				const std::scoped_lock lock{ mutex };
+				started = { handle, std::chrono::steady_clock::now() };
+			} else {
+				REX::WARN("could not play switch sound {:08X}", switchSound->GetFormID());
+			}
+		}
+
+		bool Waiting()
+		{
+			const std::scoped_lock lock{ mutex };
+			return started.has_value();
+		}
+
+		// Every frame until the length is known. A length of 0 after a second means that the game never loaded the file.
+		void LogLength()
+		{
+			using namespace std::chrono_literals;
+			const std::scoped_lock lock{ mutex };
+			if (!started) {
+				return;
+			}
+			const auto length = started->handle.GetDuration();
+			if (length != 0 || std::chrono::steady_clock::now() - started->since > 1s) {
+				REX::INFO("switch sound length {}", length);
+				started.reset();
+			}
+		}
+	}
+
 	// Passes the fire mode of the gun in hand to the HUD, which draws it on its own thread, and to the trigger.
 	namespace Hud
 	{
@@ -325,6 +380,9 @@ namespace
 				if (age += a_seconds; age >= CHECK_SECONDS) {
 					age = 0.0f;
 					GameThread::AddTask("mode update", UpdateMode);
+				}
+				if (SwitchSound::Waiting()) {
+					GameThread::AddTask("switch sound length", SwitchSound::LogLength);
 				}
 				if (!showModes) {
 					return;
@@ -587,24 +645,6 @@ namespace
 		}
 	}
 
-	// Plays it as the game plays its menu sounds (checked against the 1.10.163 disassembly), but keeps the sound's
-	// own output, which for these is the player's gun.
-	void PlaySwitchSound()
-	{
-		constexpr std::uint32_t USAGE_FLAGS{ 0x12 };
-
-		const auto audio = RE::BSAudioManager::GetSingleton();
-		if (!switchSound || !audio) {
-			return;
-		}
-		RE::BSSoundHandle sound;
-		if (audio->GetSoundHandle(sound, switchSound, 0.0f, USAGE_FLAGS) && sound.Play()) {
-			REX::INFO("played switch sound {:08X}, length {}", switchSound->GetFormID(), sound.GetDuration());
-		} else {
-			REX::WARN("could not play switch sound {:08X}", switchSound->GetFormID());
-		}
-	}
-
 	void SwitchMode()
 	{
 		const auto player = RE::PlayerCharacter::GetSingleton();
@@ -627,7 +667,7 @@ namespace
 		SetAuto(*GunData(*gun), newMode != Mode::kSemiAuto);
 		UpdateSound(*player, *gun);
 		choices.Set(weapon, newMode);
-		PlaySwitchSound();
+		SwitchSound::Play();
 		Hud::UpdateMode();
 
 		// The selector on the ammo counter already shows it.

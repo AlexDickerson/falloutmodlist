@@ -4,5 +4,6 @@
 #include <RE/Fallout.h>
 
 #include <array>
+#include <chrono>
 #include <cstring>
 #include <unordered_map>
