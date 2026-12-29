@@ -49,7 +49,7 @@ def recipes(data,w):
 out,att,names,wb=sys.argv[1:5];os.makedirs(out,exist_ok=True)
 for p in (att,names,wb):
     d=open(p,'rb').read();m=masters(d);w=m.index('t6m_whalegun.esp')
-    if p==att: new=recipes(d,w);note='4 recipes emptied'
+    if p==att: new=recipes(d,w);note='%d recipes emptied'%len(RECIPES)
     else: new,done=swap(d,w);note='template rounds swapped: %s'%done
     list(records(new,0,len(new)))
     q=os.path.join(out,os.path.basename(p));assert os.path.abspath(q)!=os.path.abspath(p)
