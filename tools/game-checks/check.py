@@ -87,6 +87,11 @@ class NothingLeft(Exception):
     """The other copies took the last checks while this one was still waiting."""
 
 
+def without_own_list(chosen):
+    """The checks for a run without a list of its own, and the names of those that need one."""
+    return [c for c in chosen if not c.own_list], [c.id for c in chosen if c.own_list]
+
+
 class Board:
     """Hands out the checks. With a folder, several calls share them: whoever makes a check's folder first has it."""
 
@@ -490,6 +495,10 @@ def main(argv=None):
             slots.changes = slots.usual
     except Trouble as error:
         ap.error(str(error))
+    if slots.changes is None:
+        chosen, left_out = without_own_list(chosen)
+        if left_out and not a.copy:
+            print(f"Left out, because they only run with --list: {', '.join(left_out)}. Run them by name with --list {{}} file.")
     if not 1 <= a.copies <= slots.c["copies"]:
         ap.error(f"--copies can be 1 to {slots.c['copies']}")
     what = a.what or purpose(chosen, not a.only and (not extra or a.full))

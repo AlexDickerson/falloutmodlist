@@ -432,6 +432,16 @@ def test_the_order_of_the_checks(tmp_path):
     assert check.Board(chosen, tmp_path, 2).next() is None
 
 
+def test_a_run_without_its_own_list_leaves_out_what_needs_one():
+    check.load_file(check.Path(check.__file__).parent / "extra" / "installed.py")
+    added = [c for c in checks.CHECKS if c.id in ("survival-needs", "game-settings")]
+    try:
+        kept, left_out = check.without_own_list(added)
+        assert [c.id for c in kept] == ["game-settings"] and left_out == ["survival-needs"]
+    finally:
+        del checks.CHECKS[-17:]
+
+
 def test_what_spoils_the_game_runs_after_everything_else():
     chosen = [a_check("tina-barrels-2"), a_check("shot"), a_check("kit-1", group="kit", last=True)]
     assert list(check.Board(chosen).groups) == ["shot", "kit", "tina-barrels-2"]
