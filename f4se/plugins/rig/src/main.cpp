@@ -117,12 +117,17 @@ namespace
 		const Rig*                       worn{ nullptr };
 		std::array<ID, Rules::GUN_SLOTS> guns{};
 		bool                             slotsKnown{ false };
+		bool                             hasGun{ false };
 	};
 
 	Look LookAt(RE::PlayerCharacter& a_player)
 	{
 		Look out;
 		ForEachStack(a_player, [&](std::uint32_t, std::uint32_t, const RE::BGSInventoryItem& a_item, const RE::BGSInventoryItem::Stack& a_stack) {
+			if (!out.hasGun) {
+				const auto weapon = a_item.object->As<RE::TESObjectWEAP>();
+				out.hasGun = weapon && Rules::CarriedGun(a_stack.count, weapon->IsGunWeapon(), weapon->IsThrownWeapon());
+			}
 			if (!out.worn && a_stack.IsEquipped() && a_item.object->Is(RE::ENUM_FORM_ID::kARMO)) {
 				out.worn = FindRig(a_item.object->GetFormID());
 			}
@@ -738,8 +743,8 @@ namespace
 		};
 		const auto index = read("iKey", 4);
 		key = index >= 0 && index < static_cast<std::int32_t>(KEYS.size()) ? KEYS[static_cast<std::size_t>(index)] : 0;
-		limitAid = read("bLimitAid", 1) != 0;
-		limitGrenades = read("bLimitGrenades", 1) != 0;
+		limitAid = Rules::LimitEnabled(read("bLimitAid", 1) != 0, rigs.size());
+		limitGrenades = Rules::LimitEnabled(read("bLimitGrenades", 1) != 0, rigs.size());
 		giveRig = read("bGiveRig", 1) != 0;
 		REX::INFO("key {} opens the rig, aid in a fight is {}, grenades are {}", key.load(), limitAid ? "limited" : "free", limitGrenades ? "limited" : "free");
 	}
@@ -766,12 +771,11 @@ namespace
 	// ---- Each frame ----
 
 	// The first rig, once the player has a gun to carry magazines for.
-	void GiveFirst(RE::PlayerCharacter& a_player)
+	void GiveFirst(RE::PlayerCharacter& a_player, bool a_hasGun)
 	{
 		{
 			const std::scoped_lock lock{ mutex };
-			const bool             armed = !slotsKnown || std::ranges::any_of(guns, [](ID a_gun) { return a_gun != 0; });
-			if (given || !giveRig || rigs.empty() || !armed || fight.On()) {
+			if (given || !giveRig || rigs.empty() || !a_hasGun || fight.On()) {
 				return;
 			}
 			given = true;
@@ -820,9 +824,10 @@ namespace
 			waited += a_delta;
 			if (waited >= 0.25f) {
 				waited = 0.0f;
-				Apply(*a_player, LookAt(*a_player));
+				const auto look = LookAt(*a_player);
+				Apply(*a_player, look);
 				ReturnPouches(*a_player);
-				GiveFirst(*a_player);
+				GiveFirst(*a_player, look.hasGun);
 			}
 			Fight(*a_player, a_delta);
 		}
@@ -996,8 +1001,11 @@ namespace
 
 	void Start()
 	{
-		LoadSettings();
 		LoadLayouts();
+		if (rigs.empty()) {
+			REX::WARN("No armor layouts resolved from Rig_Layouts.txt, so aid and grenade limits are disabled");
+		}
+		LoadSettings();
 		gunSlots = GunSlots::Request();
 		gunIDs = GunSlots::RequestIDs();
 		if (!gunIDs) {
