@@ -101,3 +101,5 @@ dakvintagerepeater.esp|000F0D|Winchester Model 1866
 dak1887.esp|000F9E|Winchester Model 1887
 [cod]bo6erie.esp|000001|Winchester Model 1895
 t6m_357mag.esp|0008BE|Wolf's Law
+m2agency.esp|000800|Benelli M2
+pigaamks23.esp|01277C|KS-23

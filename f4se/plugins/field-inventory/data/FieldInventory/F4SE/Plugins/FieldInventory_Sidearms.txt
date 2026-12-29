@@ -76,9 +76,11 @@ fallout4.esm:0FF995  Alien Blaster
 fallout4.esm:100AE9  Plasma
 fallout4.esm:14831B  Pipe Revolver
 fallout4.esm:1633CC  Institute
+fn57.esp:000F9B  FN Five-seveN
 folon - webley1913.esp:000F99  Webley Model 1913
 folon_dardick.esp:000F9C  Dardick
 glock19x.esp:000F9B  Glock 19
+hk45.esp:00001E  Heckler & Koch HK45C
 hkm23.esp:000048  HK MK 23
 hkm23.esp:000800  HK MK 23
 mp443.esp:000F9B  MP-443 Grach
@@ -105,8 +107,12 @@ sidearms of the wasteland.esp:000F99  Colt 7520
 sigsauer127.esp:00085E  12.7mm
 sigsauer127.esp:00085F  12.7mm
 sigsauer127.esp:000F99  SIG Sauer 12.7mm
+sigsauerp220.esp:0179A8  SIG Sauer P220
+sigsauerp226.esp:015298  SIG Sauer P226
 sigsauerp320.esp:0000D3  SIG Sauer ''Gordon''
 sigsauerp320.esp:000F9B  SIG Sauer P320
+sigsauerp322.esp:014A09  SIG Sauer P322
+sigsauerp365.esp:015202  SIG Sauer P365 XMacro
 sr1mp.esp:00081C  SR-1MP "Gyrza"
 t6m_357mag.esp:0004D9  .357 Magnum
 t6m_357mag.esp:000725  R115 Archangel

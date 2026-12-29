@@ -3,8 +3,11 @@
 # A gun that isn't listed has no family. Lines for mods that aren't installed are skipped.
 
 # Bolt and lever actions, single shots
+L118A2.esp|000002|bolt|Accuracy International L115A3
 ax50.esp|000F99|bolt|AI AX50
+Winters_Katt-AMR.esp|000001|bolt|AMSD OM 50 Nemesis
 t6m_whalegun.esp|000617|bolt|C115 Eraser
+[COD]BO6Hugo.esp|006304|bolt|CheyTac M200
 escape from boston - m200 intervention.esp|000F99|bolt|Cheytac M200 Intervention
 cwvarmintrifle.esp|00067A|bolt|Circuit Breaker
 dakfr2.esp|000021|bolt|Croque Monsieur
@@ -27,6 +30,7 @@ cwvarmintrifle.esp|000FA2|bolt|Marlin 22 40
 mcmillancs5.esp|000FA8|bolt|McMillan CS5
 mosin.esp|000F99|bolt|Mosin Nagant
 spadia_amr.esp|000002|bolt|PGM Hecate II
+L118A2.esp|00206C|bolt|PGW C14 Timberwolf
 fallout4.esm|14831A|bolt|Pipe Bolt-Action
 dak20mm.esp|000F99|bolt|PTRD-41
 escape from boston - m200 intervention.esp|0000B7|bolt|Puncture
@@ -150,6 +154,7 @@ mw1akilo47.esp|0001C0|assault|Grizzled
 f4nvservicerifleredux.esp|0009A4|assault|Handmade Gauss Rifle
 dlcnukaworld.esm|033B60|assault|Handmade Rifle
 dakm43.esp|000038|assault|Heatseeker
+[COD]BO6Kent.esp|000F99|assault|Heckler & Koch HK433
 g11.esp|000F99|assault|HK G11
 combinedarmsnv.esp|00818C|assault|HK G36
 escape from boston - g36.esp|000F9E|assault|HK G36
@@ -157,7 +162,10 @@ g36complex.esp|000F9E|assault|HK G36
 ghbadger.esp|000F99|assault|Honey Badger
 dakwin1907.esp|00008B|assault|Hurt Me Plenty
 dakrugerrifles.esp|00048F|assault|Insecticide
+[COD]BO6Gilroy.esp|000F99|assault|IWI Galil ACE 32
+MWAN94.esp|006304|assault|Izhmash AN-94
 g11.esp|000862|assault|Jack In the Box
+Groza.esp|000FF1|assault|KBP OTs-14 Groza
 dakm43.esp|000004|assault|Keltec M43
 g11.esp|000863|assault|Kraut Space Magic
 f4nvservicerifleredux.esp|000974|assault|Lovemaker
@@ -300,6 +308,7 @@ dakprotoaa12.esp|000804|shotgun|AA-12 Prototype
 streetsweeper.esp|000800|shotgun|Armsel Striker
 dakprotoaa12.esp|0003FA|shotgun|Atom's Might
 dakprotoaa12.esp|0003FE|shotgun|Bandit Blaster
+M2Agency.esp|000800|shotgun|Benelli M2
 m590vv.esp|000021|shotgun|Bravo Breacher
 cwauto5.esp|000AC9|shotgun|Browning Auto-5
 dakprotoaa12.esp|000400|shotgun|Burning Rubber
@@ -322,6 +331,7 @@ sjogren.esp|00083E|shotgun|Holy Sjogren Inertia
 cwburstshotgun.esp|000291|shotgun|Hypocratic Oath
 dak1887.esp|00006F|shotgun|Judgement
 streetsweeper.esp|0008AA|shotgun|KRAKEN
+PigAAMKS23.esp|01277C|shotgun|KS-23
 kvbroadside.esp|000800|shotgun|KV Broadside
 cwauto5.esp|00007A|shotgun|Layla
 huntingshotgun.esp|000854|shotgun|Manhunter
@@ -425,9 +435,11 @@ t6m_357mag.esp|000862|pistol|Doom Doom
 d50ae.esp|00096C|pistol|El Desquite
 dakmateba.esp|000037|pistol|El Diablo
 d50ae.esp|00096F|pistol|Entitled
+FN57.esp|000F9B|pistol|FN Five-seveN
 glock19x.esp|000F9B|pistol|Glock 19
 daklolife.esp|000006|pistol|Handmade Pistol
 revolvers of the wasteland.esp|000F99|pistol|Handmade Revolver
+HK45.esp|00001E|pistol|Heckler & Koch HK45C
 daksw59.esp|00004C|pistol|Hellraisers Heatmaker
 cwmk23.esp|000742|pistol|HK MK 23
 hkm23.esp|000048|pistol|HK MK 23
@@ -468,8 +480,12 @@ dakmateba.esp|000036|pistol|Serenity
 sigsauerp320.esp|0000D3|pistol|SIG Sauer ''Gordon''
 dak127mmpistol.esp|000F9D|pistol|SIG Sauer 12.7mm
 sigsauer127.esp|000F99|pistol|SIG Sauer 12.7mm
+SigSauerP220.esp|0179A8|pistol|SIG Sauer P220
+SigSauerP226.esp|015298|pistol|SIG Sauer P226
 mwm19.esp|000800|pistol|SIG Sauer P320
 sigsauerp320.esp|000F9B|pistol|SIG Sauer P320
+SigSauerP322.esp|014A09|pistol|SIG Sauer P322
+SigSauerP365.esp|015202|pistol|SIG Sauer P365 XMacro
 mwm19.esp|000879|pistol|Silver Maple
 cw9mmpistol.esp|000612|pistol|Skinny's Side Piece
 daksw59.esp|00000D|pistol|Smith & Wesson Model 59
