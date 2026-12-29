@@ -70,7 +70,7 @@
   function draw() {
     clearTimeout(pause);
     if (page !== "inventory") return;
-    drawEquip(); Models.drawGhosts(); drawList(); drawCard(); Models.draw(); drawKeys();
+    drawEquip(); Models.drawGhosts(); drawList(); drawCard(); askRig(); Models.draw(); drawKeys();
   }
 
   // The mouse is on another item. The list stays as it is, so a click that is under way still counts, and the

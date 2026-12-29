@@ -566,7 +566,7 @@ namespace GameItems
 			guest.reset();
 		}
 		if (auto* const renderer = Renderer()) {
-			// A new color seemed to count only from the next Enable (seen in a test), so Refresh starts it again.
+			// In case a new color counts only from the next Enable. Refresh starts it again.
 			renderer->Disable();
 			renderer->Offscreen_SetBackgroundColor(guest && a_background ? *a_background : BACKGROUND);
 		}
