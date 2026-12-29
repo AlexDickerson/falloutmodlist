@@ -16,6 +16,8 @@ window.GameItems = (function () {
     if (!on || !/^\d+$/.test(el.dataset.model)) return false;
     // The game shows a suit of several parts as it lies on the ground, with its first part alone.
     if (item.kind === "Armor" && item.models && item.models.length > 1) return false;
+    // The game would show the crate that every loose attachment is, not the attachment.
+    if (item.attachment) return false;
     var id = el.dataset.id, n = numbers[id];
     if (n === undefined) n = numbers[id] = count++;
     if (number !== list) { list = number; ready = {}; failed = {}; }

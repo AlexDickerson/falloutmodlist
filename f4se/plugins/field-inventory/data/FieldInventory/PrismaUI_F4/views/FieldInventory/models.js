@@ -117,13 +117,14 @@ window.Models = (function () {
     var side = Math.max(size, SHARP), px = Math.round;
     return {
       id: el.dataset.id, nifPaths: glowing(source, i.glow), matSwap: source.swaps || "",
+      // An attachment lies as on the gun, so it shows its side as a gun does.
       // As WORLD, a model keeps the way up it was made with. PrismaUI lays long creatures on end and turns boxes of ammo over.
-      formType: stands || i.standing || i.kind === "Ammo" ? "WORLD" : i.kind === "Weapons" ? "WEAP" : i.kind === "Armor" ? "ARMO" : "MISC",
+      formType: stands || i.standing || i.kind === "Ammo" ? "WORLD" : i.kind === "Weapons" || i.attachment ? "WEAP" : i.kind === "Armor" ? "ARMO" : "MISC",
       x: px(box.left + (box.width - side) / 2 + across), y: px(box.top + (box.height - side) / 2 + down), w: px(side), h: px(side),
       clipX: px(box.left), clipY: px(box.top), clipW: px(box.width), clipH: px(box.height),
       // The camera looks down at 35 degrees. Tilting a gun back by as much shows it from the side, and a person from the front.
       // Bodies stand with their back to it, unless the DLL has turned them. The star in front of the files tells it to put worn things in place.
-      zoom: size / side, pitch: gun || stands || i.standing ? -35 : 0, roll: upright ? -90 : 0, yaw: stands || i.kind === "Ammo" ? 180 : 0, spin: 0, brightness: source.dim ? 0.35 : 1
+      zoom: size / side, pitch: gun || i.attachment || stands || i.standing ? -35 : 0, roll: upright ? -90 : 0, yaw: stands || i.kind === "Ammo" ? 180 : 0, spin: 0, brightness: source.dim ? 0.35 : 1
     };
   }
 

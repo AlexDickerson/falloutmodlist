@@ -31,10 +31,12 @@ The plugin works out what each body slot holds, loads the models (bare skin and 
 
 The container preview uses the game's forward lighting shader, which sorts meshes into kinds by their material flags and skips a kind it has no compiled shader for. Skin, faces, hair and glowing materials never showed up there. The plugin turns these into plain materials on shader properties of the copy's own, so they keep their textures but lose the skin or hair tint and the glow. If a kind still has no shader, it drops further options (anisotropy, reflections, palette color, vertex colors) until there is one. The log names every mesh with its kind before and after, and says whether the game has a shader for it.
 
+The game widens or narrows each mesh on its own: by the character's body weight, and by a list that some clothes carry for everything worn over them. The plugin gives every mesh of the copy the same widths (from 0.7.4; before, armor plates could sink into the clothes under them).
+
 Cloth has bones of its own that only the game's physics move, so these stay fixed to the closest bone of the torso. The game's own code then hides the segments of each mesh that other parts cover.
 
 The container screen turns its previews slowly. The plugin skips that for the copy, unless `bAutoRotate` is 1, and turns the copy in the same place while the mouse drags it.
 
-Not covered: models without a skin (left out and logged), the face-shaped versions of masks, body weight on newly loaded parts, and power armor. While you are in power armor the game's own previews show.
+Not covered: models without a skin (left out and logged), the face-shaped versions of masks, and power armor. While you are in power armor the game's own previews show.
 
 All addresses and offsets come from a disassembly of 1.10.163. Needs Address Library for F4SE Plugins.
