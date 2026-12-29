@@ -1,7 +1,8 @@
 # Free Crafting
 
 Crafting needs no perks and no materials: weapon, armor and robot mods, chems, food, ammo, explosives and settlement
-building. Guns and armor stay uncraftable. Alex may bring costs back later in another form, such as a currency.
+building. Only grenade and mine weapon types count as explosives. Separate patches disable gun and armor recipes.
+Free Crafting leaves their costs alone. Alex may bring costs back later in another form, such as a currency.
 
 The plugin edits the recipes in memory after the game's data has loaded, so it needs no masters and covers mods added
 later. An ESP would need more than 254 masters for the current list.

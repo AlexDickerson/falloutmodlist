@@ -27,7 +27,12 @@ int main()
 	check(Sort(Made::kAid, "DLC04_WorkbenchSoda") == Switch::kFood, "drinks");
 	check(Sort(Made::kAid, "WorkbenchCooking") == Switch::kFood, "food");
 	check(Sort(Made::kAmmo, "WorkbenchChemlab") == Switch::kAmmo, "ammo");
-	check(Sort(Made::kWeapon, "WorkbenchChemlab") == Switch::kExplosives, "grenades");
+	check(Sort(Made::kExplosive, "WorkbenchChemlab") == Switch::kExplosives, "grenades and mines");
+	check(!Sort(Made::kExplosive, "IronMan_NoWorkbench"), "disabled explosive");
+	check(!Sort(Made::kWeapon, "WorkbenchChemlab"), "a gun conversion keeps its perk and ingredients");
+	check(!Sort(Made::kWeapon, "WorkshopWorkbenchTypePower"), "workshop gun");
+	check(!Sort(Made::kWeapon, "WorkbenchCooking"), "cooking bench gun");
+	check(!Sort(Made::kArmor, "WorkshopWorkbenchTypePower"), "workshop armor");
 	check(Sort(Made::kOther, "WorkshopWorkbenchTypePower") == Switch::kSettlement, "settlement");
 	check(Rule::SWITCHES[static_cast<std::size_t>(Switch::kWeaponMods)].on, "weapon mods on by default");
 	check(Rule::SWITCHES[static_cast<std::size_t>(Switch::kSettlement)].on, "settlement on by default");

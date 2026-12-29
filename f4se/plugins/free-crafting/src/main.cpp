@@ -30,8 +30,12 @@ namespace
 			}
 		case RE::ENUM_FORM_ID::kARMO:
 			return Rule::Made::kArmor;
-		case RE::ENUM_FORM_ID::kWEAP:
-			return Rule::Made::kWeapon;
+		case RE::ENUM_FORM_ID::kWEAP: {
+			const auto type = static_cast<const RE::TESObjectWEAP&>(a_created).weaponData.type.get();
+			return type == RE::WEAPON_TYPE::kGrenade || type == RE::WEAPON_TYPE::kMine ?
+			           Rule::Made::kExplosive :
+			           Rule::Made::kWeapon;
+		}
 		case RE::ENUM_FORM_ID::kAMMO:
 			return Rule::Made::kAmmo;
 		case RE::ENUM_FORM_ID::kALCH:

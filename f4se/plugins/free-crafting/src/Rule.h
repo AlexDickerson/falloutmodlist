@@ -16,7 +16,8 @@ namespace Rule
 		kRobotMod,
 		kOtherMod,
 		kArmor,
-		kWeapon,
+		kWeapon,  // guns and other non-explosive weapons
+		kExplosive,
 		kAmmo,
 		kAid,  // anything eaten, drunk or injected
 		kOther
@@ -30,7 +31,7 @@ namespace Rule
 		kChems,
 		kFood,
 		kAmmo,
-		kExplosives,  // grenades, mines and other weapons made at a bench
+		kExplosives,  // grenades and mines
 		kMaterials,   // everything else at an item bench
 		kSettlement,
 		kCount
@@ -70,6 +71,8 @@ namespace Rule
 			return Switch::kArmorMods;
 		case Made::kRobotMod:
 			return Switch::kRobotMods;
+		case Made::kWeapon:
+		case Made::kArmor:
 		case Made::kOtherMod:
 			return std::nullopt;
 		default:
@@ -84,10 +87,6 @@ namespace Rule
 		if (a_bench.find("Workshop") != std::string_view::npos) {
 			return Switch::kSettlement;
 		}
-		// Guns and armor stay uncraftable.
-		if (a_made == Made::kArmor) {
-			return std::nullopt;
-		}
 		if (a_bench.find("Cooking") != std::string_view::npos || a_bench.find("Soda") != std::string_view::npos) {
 			return Switch::kFood;
 		}
@@ -96,7 +95,7 @@ namespace Rule
 			return Switch::kChems;
 		case Made::kAmmo:
 			return Switch::kAmmo;
-		case Made::kWeapon:
+		case Made::kExplosive:
 			return Switch::kExplosives;
 		default:
 			return Switch::kMaterials;
