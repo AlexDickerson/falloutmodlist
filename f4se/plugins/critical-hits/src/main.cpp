@@ -129,7 +129,7 @@ namespace
 		Roll       roll{ &a_hit };
 		const auto weapon = WeaponOf(a_hit);
 		const auto attacker = a_hit.aggressor.get();
-		if (!weapon || !attacker || IsVATS(a_hit, attacker.get())) {
+		if (!weapon || !attacker || !settings.AppliesTo(attacker.get() == RE::PlayerCharacter::GetSingleton()) || IsVATS(a_hit, attacker.get())) {
 			return roll;
 		}
 		const auto& data = DataOf(a_hit, *weapon);
@@ -138,9 +138,6 @@ namespace
 		}
 		roll.ours = true;
 		roll.perLuck = settings.PerLuck(TypeOf(a_hit, *weapon, data));
-		if (!settings.luckForNPCs && attacker.get() != RE::PlayerCharacter::GetSingleton()) {
-			return roll;
-		}
 
 		const auto values = RE::ActorValue::GetSingleton();
 		roll.luck = values && values->luck ? std::max(0.0f, attacker->GetActorValue(*values->luck)) : 0.0f;
@@ -289,7 +286,8 @@ namespace
 		{
 			const auto weapon = a_hit->flags.any(HitFlag::kCritical) ? WeaponOf(*a_hit) : nullptr;
 			const auto attacker = weapon ? a_hit->aggressor.get() : nullptr;
-			if (!attacker || attacker.get() == a_target || IsVATS(*a_hit, attacker.get()) || IsBash(*a_hit, DataOf(*a_hit, *weapon))) {
+			if (!attacker || attacker.get() == a_target || !settings.AppliesTo(attacker.get() == RE::PlayerCharacter::GetSingleton()) ||
+			    IsVATS(*a_hit, attacker.get()) || IsBash(*a_hit, DataOf(*a_hit, *weapon))) {
 				original(a_target, a_hit);
 				return;
 			}

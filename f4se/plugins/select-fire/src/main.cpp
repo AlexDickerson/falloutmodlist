@@ -1,3 +1,4 @@
+#include "SavedChoices.h"
 #include "Burst.h"
 #include "FireModes.h"
 #include "Rates.h"
@@ -71,13 +72,15 @@ namespace
 		void Save(const F4SE::SerializationInterface* a_save) const
 		{
 			const std::scoped_lock lock{ mutex };
-			if (!a_save->OpenRecord(RECORD, VERSION) || !a_save->WriteRecordData(static_cast<std::uint32_t>(modeByWeapon.size()))) {
+			if (modeByWeapon.size() > SavedChoices::LIMIT || !a_save->OpenRecord(RECORD, VERSION) || !a_save->WriteRecordData(static_cast<std::uint32_t>(modeByWeapon.size()))) {
 				REX::ERROR("could not save the fire modes");
 				return;
 			}
 			for (const auto& [weapon, mode] : modeByWeapon) {
-				a_save->WriteRecordData(weapon);
-				a_save->WriteRecordData(ToSaved(mode));
+				if (!a_save->WriteRecordData(weapon) || !a_save->WriteRecordData(ToSaved(mode))) {
+					REX::ERROR("could not save the mode choices");
+					return;
+				}
 			}
 		}
 
@@ -91,18 +94,8 @@ namespace
 				if (type != RECORD || version != VERSION) {
 					continue;
 				}
-				std::uint32_t count = 0;
-				a_save->ReadRecordData(count);
-				for (std::uint32_t i = 0; i < count; ++i) {
-					RE::TESFormID weapon = 0;
-					std::uint8_t  mode = 0;
-					if (a_save->ReadRecordData(weapon) != sizeof(weapon) || a_save->ReadRecordData(mode) != sizeof(mode)) {
-						break;
-					}
-					// The load order may have changed since the save.
-					if (const auto newWeapon = a_save->ResolveFormID(weapon)) {
-						modeByWeapon[*newWeapon] = FromSaved(mode);
-					}
+				if (!SavedChoices::Read(*a_save, length, modeByWeapon, FromSaved)) {
+					REX::ERROR("discarded incomplete or invalid mode choices");
 				}
 			}
 		}

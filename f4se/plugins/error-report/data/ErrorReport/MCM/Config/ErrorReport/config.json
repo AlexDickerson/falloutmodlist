@@ -1,0 +1,21 @@
+{
+  "modName": "ErrorReport",
+  "displayName": "Error Report",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "section",
+      "text": "Controls"
+    },
+    {
+      "type": "dropdown",
+      "text": "Report key",
+      "help": "Collects a screenshot, logs and your note into a report on this PC.",
+      "id": "iReportKey:Controls",
+      "valueOptions": {
+        "options": ["None", "F6", "F7", "F8", "F10"],
+        "sourceType": "ModSettingInt"
+      }
+    }
+  ]
+}

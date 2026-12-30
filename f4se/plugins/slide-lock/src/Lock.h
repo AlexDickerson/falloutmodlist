@@ -12,7 +12,8 @@
 #include <utility>
 #include <vector>
 
-// Where an empty gun's slide or bolt stays, and when. Knows nothing about the game, so it can be tested without it.
+// Where an empty gun's slide or bolt stays, and when. Written for a slide that stays back. An open bolt gun is the same
+// with "back" pointing forward: its bolt rests back and stays forward after the last shot. Knows nothing about the game, so it can be tested without it.
 // Lengths are in game units (1.43 cm).
 namespace Lock
 {
@@ -48,16 +49,18 @@ namespace Lock
 	};
 
 	// How far back a part is: 0 closed, 1 locked. Nothing if it isn't on its usual path, such as in an animation that
-	// only adds a movement to another one. A slide goes a bit further back than where it locks.
+	// only adds a movement to another one. A slide goes a bit further back than where it locks,
+	// and an open bolt goes further back than where it rests.
 	inline std::optional<float> Share(const Part& a_part, const Vec& a_place)
 	{
 		constexpr float ASIDE{ 0.6f };
+		constexpr float BEFORE{ -0.5f };
 		constexpr float FURTHEST{ 1.7f };
 
 		const Vec   moved = a_place - a_part.rest;
 		const float share = moved.Dot(a_part.back) / a_part.back.Dot(a_part.back);
 		const float aside = (moved - a_part.back * share).Length();
-		return aside <= ASIDE && share >= -0.1f && share <= FURTHEST ? std::optional{ share } : std::nullopt;
+		return aside <= ASIDE && share >= BEFORE && share <= FURTHEST ? std::optional{ share } : std::nullopt;
 	}
 
 	// Whether an animation shows the slide of an empty gun by itself.
