@@ -1,0 +1,19 @@
+# Magazine windows
+
+Prepares magazine models for the [Magazine Windows plugin](../../f4se/plugins/magazine-windows).
+
+```
+python patch.py --models <folder that holds meshes/...> --out <mod folder to write>
+```
+
+`--models` holds copies of the original models under their game paths. `--out` gets the prepared models and `F4SE/Plugins/IronMan_MagazineWindows.txt`; it is a mod folder that has to win over the gun's mod. The models belong to their authors: keep both folders out of the repository. Run it again after a gun mod changes its magazine.
+
+For each magazine in `magazines.json` it
+
+1. finds the rounds (each a case and a bullet, separate pieces of one shape), puts their triangles in order from the top of the stack down, and makes the shape a plain BSTriShape, which is drawn by its triangle count;
+2. works out where the follower goes for each number of rounds, from the line that the cases lie on;
+3. adds a dark strip in the middle of the body, so that a window without rounds doesn't show what is behind the magazine.
+
+To add a magazine, add it to `magazines.json`: its model, the names of the shapes of rounds, follower and body, what it holds, and the node of the second magazine of the reload. It needs rounds that are separate pieces, a case and a bullet each, in an unskinned shape with half precision points.
+
+`python -m pytest` tests the parts that need no model.

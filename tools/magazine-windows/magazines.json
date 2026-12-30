@@ -1,0 +1,12 @@
+[
+  {
+    "name": "MWIIM4",
+    "comment": "Winchester M4A1, Standard Magazine (MWIIM4.esp 00000D)",
+    "model": "meshes/warfightersworkshop/mwiim4/mag.nif",
+    "rounds": "Bullets.003_mag.291",
+    "follower": "MagFollow_mag.001",
+    "body": "Mag.275_mag.283",
+    "full": 30,
+    "spare": "WeaponExtra3"
+  }
+]
