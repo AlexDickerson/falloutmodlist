@@ -272,6 +272,8 @@ class Slots:
         so many minutes, and are ended then, and those that work in `steps` and ask pc_wanted(claim) after each.
         With reuse, which returns the number of the installed version, one slot may come with a running game of that version, see park()."""
         self.check_minutes(minutes, pc)
+        if who.lower().startswith("codex"):     # by the name alone: it catches a forgotten --server, also from check.py
+            raise Trouble("Codex tests on the server only: claim --server")
         if within is not None:
             if pc or not 0 < within <= MOST_SLOT_MINUTES:
                 raise Trouble(f"--within is for slots, and for more than 0 and at most {MOST_SLOT_MINUTES} minutes")

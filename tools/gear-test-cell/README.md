@@ -73,6 +73,16 @@ On a PC without `contents.csv`, leave out `--known`. The script needs Python 3 a
 
 Before placing something new in the room, `near.py` lists what already stands near a spot.
 
+## After every install that adds gear
+
+```
+python coverage.py --data "<game Data folder>" --copy "<live-plugin snapshot>"
+```
+
+It exits 1 and lists every gun, armor piece and ammo that is in no box, and writes them to `newgear.json`, which `testkit.py` adds to each round's kit until the next run that finds something missing. Then rebuild (scan, build, check, modbutton, quickstart) and confirm with `--cell ready`. The one-piece outfits of IronManOutfits.esp must be in a box too; if one is not, rebuild them with [tools/outfits](../outfits).
+
+A plugin that must not be a master of the main boxes goes in `own-boxes.txt` beside the scripts (one file name per line, not committed). `scan.py` leaves it out, and `coverage.py` still requires its items to be in some `GearTest*.esp` box.
+
 ## Editable suits
 
 Two boxes to the right of the test kit button, "Suits: modular" (the items of [tools/suits](../suits)) and "Suits: loose parts" (two of each medium and heavy part). They are their own plugin, `GearTestSuits.esp`, which needs `IronManSuits.esp` and `IronManSuits2.esp`, so it goes only where they do. Load it after both and `GearTest.esp`. The other range plugins don't depend on it.

@@ -294,6 +294,32 @@ namespace
 		static inline void (*original)(RE::NiAVObject*, float, bool){ nullptr };
 	};
 
+	// Writes one setting to an INI file, for both of the game's INI files. The size of the grid is the setting itself, and
+	// the game saves its settings when it closes. Closed inside an area, it would start with that area's size as its own.
+	struct WriteSetting
+	{
+		struct Setting
+		{
+			void*         vtable;  // 00
+			std::uint32_t value;   // 08
+			std::uint32_t pad0C;
+			const char*   name;    // 10
+		};
+		static_assert(sizeof(Setting) == 0x18);
+
+		static bool Detour(void* a_file, Setting* a_setting)
+		{
+			if (!ready || &a_setting->value != gridSize.get()) {
+				return original(a_file, a_setting);
+			}
+			auto copy = *a_setting;
+			copy.value = standardSize;
+			REX::INFO("the game saves uGridsToLoad: {} instead of {}", standardSize, a_setting->value);
+			return original(a_file, &copy);
+		}
+		static inline bool (*original)(void*, Setting*){ nullptr };
+	};
+
 	// Replaces the lookup in the loops that go over the whole grid.
 	RE::TESObjectCELL* LookUp(RE::TESDataHandler* a_data, std::int32_t a_x, std::int32_t a_y, RE::TESWorldSpace* a_world, bool a_load);
 	decltype(&LookUp)  lookUp{ nullptr };
@@ -435,7 +461,8 @@ namespace
 		}
 		lookUp = reinterpret_cast<decltype(lookUp)>(target);
 
-		if (!hook("full update", REL::ID(431181), FullUpdate::Detour, &FullUpdate::original) ||
+		if (!hook("saving of settings", REL::ID(1285421), WriteSetting::Detour, &WriteSetting::original) ||  // first, the others change the grid
+			!hook("full update", REL::ID(431181), FullUpdate::Detour, &FullUpdate::original) ||
 			!hook("position update", REL::ID(500156), UpdatePosition::Detour, &UpdatePosition::original) ||
 			!hook("slot filling", REL::ID(1538950), FillSlot::Detour, &FillSlot::original) ||
 			!hook("background loading", REL::ID(475783), QueueCell::Detour, &QueueCell::original) ||

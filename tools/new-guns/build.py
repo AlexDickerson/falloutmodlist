@@ -19,6 +19,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "missing-assets"))
 import esp  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import casings  # noqa: E402
 import guns as more  # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -49,6 +50,7 @@ VALUE_PROP, WEIGHT_PROP, DAMAGE_PROP = 29, 30, 28
 
 class File:
     def __init__(self, path):
+        self.path = path
         self.p = esp.Plugin(path, os.path.basename(path))
         with open(path, "rb") as f:
             self.md5 = hashlib.md5(f.read()).hexdigest()
@@ -221,6 +223,28 @@ def prop_id(q):
 def keyword(key):
     """Keywords / ADD, in the target's form IDs."""
     return struct.pack("<B3xB3xH2x", 4, 2, 31) + pack(key) + struct.pack("<II", 1, 0)
+
+
+# the round's own list: what a character with the gun is handed to fire
+ADDONS = (MUNITIONS, "munitions - advanced calibers.esp")
+AMMO_LISTS = {
+    (F4, 0x01F66A): (F4, 0x067383), (F4, 0x01F279): (F4, 0x067387), (F4, 0x01F278): (F4, 0x067385),
+    (F4, 0x01F673): (F4, 0x06738A), ("dlcnukaworld.esm", 0x037897): ("dlcnukaworld.esm", 0x037896),
+    (ADDONS[0], 0xFAF): (ADDONS[0], 0xF9B), (ADDONS[0], 0xFB1): (ADDONS[0], 0xFA0),
+    (ADDONS[0], 0x717): (ADDONS[0], 0x71E), (ADDONS[0], 0x7A2): (ADDONS[0], 0x7A9),
+    (ADDONS[0], 0x30): (ADDONS[0], 0x34), (ADDONS[0], 0x5): (ADDONS[0], 0x8),
+    (ADDONS[1], 0xAE): (ADDONS[1], 0xB1), (ADDONS[1], 0x19): (ADDONS[1], 0x1B),
+}
+
+
+def set_ammo_list(gun, ammo):
+    at = [i for i, (s, _) in enumerate(gun) if s == "LNAM"]
+    data = ("LNAM", pack(AMMO_LISTS[ammo]))
+    if at:
+        gun[at[0]] = data
+    else:
+        before = max(i for i, (s, _) in enumerate(gun) if s in ("DNAM", "FNAM", "CRDT", "INAM"))
+        gun.insert(before + 1, data)
 
 
 def set_float(prop, value):
@@ -411,6 +435,7 @@ for tag, g in GUNS.items():
     struct.pack_into("<I", d, 63, g["value"])
     struct.pack_into("<H", d, 67, 0)  # damage comes from the ammo
     replace(gun, "DNAM", bytes(d))
+    set_ammo_list(gun, g["ammo"])
     assert not any(a == "DAMA" for a, _ in gun)
     slots = dict(gun)["APPR"]
     drop = {new_id(k) for k, e in editor.items() if e in g["drop_slots"]}
@@ -442,6 +467,7 @@ for tag, g in GUNS.items():
     out["WEAP"].append(record("WEAP", (owner, g["weapon"]), gun[:start] + block + gun[end:]))
 
 # ---------- the further guns (guns.py) ----------
+meshes = {}  # the models made for light and laser casings
 AMMO_PROPS = (17, 61)
 COLORS = re.compile(r"\s*(?:- |\(|\[|, )?\b(FDE|Tan|Green|Red|RED|Black|Gray|Bronze|Plum|Banana|Brown)\b[\)\]]?\s*$")
 BRACKET = re.compile(r"^\[([^\]]*)\]\s*")
@@ -583,6 +609,19 @@ for m in more.MODS:
             set_capacity(entries, m["capacity"][key[1]])
         if key[1] in m.get("irons", ()):
             entries = [q for q in entries if prop_id(q) != ZOOM_FOV]
+        given = struct.unpack_from("<I", source["DATA"], 20)[0]
+        given = {slot_of(mod.p.key(struct.unpack_from("<I", source["DATA"], 24 + 4 * i)[0])) for i in range(given)}
+        # a casing gets what its "On" parts hold: their light or laser in its model, and their changes to the gun
+        brought = tuple(i for slot, i in m.get("include", {}).items() if slot in given)
+        if brought:
+            on = [dict(parts[owner, i]) for i in brought]
+            for part in on:
+                entries += props(part["DATA"])[1]
+            was = zstr(source["MODL"])
+            now = "IronManNewGuns\\" + was.removeprefix("Weapons\\")
+            made = casings.combine(casings.asset(mod.path, was), [casings.asset(mod.path, zstr(p["MODL"])) for p in on])
+            assert meshes.setdefault(now.lower(), (now, made))[1] == made, f"{now}: two different models"
+            replace(s, "MODL", text(now))
         data = with_props(head, entries)
         if key in receivers:
             count = struct.unpack_from("<I", data, 20)[0]
@@ -635,6 +674,7 @@ for m in more.MODS:
         struct.pack_into("<I", d, 63, g.get("value", 100))
         struct.pack_into("<H", d, 67, 0)
         replace(gun, "DNAM", bytes(d))
+        set_ammo_list(gun, g["ammo"])
         assert not any(a == "DAMA" for a, _ in gun)
         slots = dict(gun)["APPR"]
         empty = {new_id(k) for k, e in keyword_names.items() if k[0] == owner and e in m.get("only", {})
@@ -761,6 +801,12 @@ for m in MASTERS:
     head += sub("MAST", m.encode("cp1252") + b"\0") + sub("DATA", bytes(8))
 data = struct.pack("<4sIIIIHH", b"TES4", len(head), 0x200, 0, 0, 131, 0) + head + body
 os.makedirs(args.out, exist_ok=True)
+for name, made in meshes.values():
+    mesh = os.path.join(args.out, "meshes", *name.split("\\"))
+    os.makedirs(os.path.dirname(mesh), exist_ok=True)
+    with open(mesh, "wb") as f:
+        f.write(made)
+print(len(meshes), "casing models")
 path = os.path.join(args.out, "IronManNewGuns.esp")
 with open(path, "wb") as f:
     f.write(data)

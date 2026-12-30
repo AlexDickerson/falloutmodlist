@@ -26,6 +26,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import server_copies
+
 PORT = 8765
 RULE = "Fallout couch view"         # the firewall rule, and the scheduled task
 GAME = "fallout4.exe"
@@ -256,6 +258,9 @@ class Pictures:
     def get(self, pid, limit, after=0):
         """(number, jpeg, seconds since it was taken, seconds since it last looked different), or None.
         Waits a moment for a picture other than number `after`; the jpeg is None if there is none yet."""
+        wait = self.wait
+        if pid < 0:         # a copy on the server: one size, and a short wait, so that a slow server holds no browser connection
+            limit, wait = 0, min(wait, 0.2)
         try:
             stream = self.stream(pid, limit)
         except OSError:
@@ -263,7 +268,7 @@ class Pictures:
         if not stream:
             return None
         with stream.new:
-            stream.new.wait_for(lambda: stream.ended or (stream.number and stream.number != after), self.wait)
+            stream.new.wait_for(lambda: stream.ended or (stream.number and stream.number != after), wait)
             if stream.ended or not stream.number:
                 return None
             now = self.clock()
@@ -382,8 +387,8 @@ async function list() {
         for (const [pid, tile] of tiles) if (!seen.has(pid)) { tile.figure.remove(); tiles.delete(pid) }
         for (const c of copies) {
           const tile = tiles.get(c.pid) || add(c.pid)
-          tile.figure.querySelector('b').textContent = (c.slot ? `Copy ${c.slot} · ` : '') + c.who
-          tile.figure.querySelector('span').textContent = c.what
+          tile.figure.querySelector('b').textContent = (c.slot < 0 ? `Server copy ${-c.slot} · ` : c.slot ? `Copy ${c.slot} · ` : '') + c.who
+          tile.figure.querySelector('span').textContent = c.what + (c.step ? ` · ${c.step}` : '')
         }
         say(copies.length ? '' : 'No copy of the game is running.')
         layout()
@@ -402,7 +407,7 @@ list()
 """
 
 
-def handler(key, copies, pictures, state, note=lambda text: None):
+def handler(key, copies, pictures, state, note=lambda text: None, remote=lambda: []):
     """`copies` gives [(pid, started)], `state` the slot tool's state, `note` writes to the log."""
     seen = set()        # other devices that opened the page since the start
 
@@ -434,7 +439,7 @@ def handler(key, copies, pictures, state, note=lambda text: None):
                     note("page opened by another device")       # the address isn't written down
                 return self.reply(200, "text/html; charset=utf-8", PAGE.encode("utf-8"))
             if url.path == "/state":
-                return self.reply(200, "application/json", json.dumps({"copies": labels(state(), copies())}).encode("utf-8"))
+                return self.reply(200, "application/json", json.dumps({"copies": labels(state(), copies()) + remote()}).encode("utf-8"))
             if url.path == "/shot":
                 query = parse_qs(url.query)
                 try:
@@ -508,10 +513,11 @@ def main(argv=None):
         windows = Windows()
         if not Path(__file__).with_name(HELPER).is_file():
             raise OSError(f"{HELPER} is missing, run install.ps1")
-        pictures = Pictures(windows.source)
+        remote = server_copies.Servers(a.slots)
+        pictures = Pictures(remote.or_else(windows.source))
         threading.Thread(target=pictures.watch, daemon=True).start()
         server = Server((address(), a.port),
-                        handler(key, windows.copies, pictures, lambda: read_state(a.slots) if a.slots else {}, note))
+                        handler(key, windows.copies, pictures, lambda: read_state(a.slots) if a.slots else {}, note, remote.copies))
         server.serve_forever()
     except OSError as error:
         note(error)
