@@ -2,6 +2,7 @@
 
 #include <Startup.h>
 
+#include <RE/C/CONDITIONITEMOBJECT.h>
 #include <REX/W32/KERNEL32.h>
 
 namespace
@@ -30,8 +31,12 @@ namespace
 			}
 		case RE::ENUM_FORM_ID::kARMO:
 			return Rule::Made::kArmor;
-		case RE::ENUM_FORM_ID::kWEAP:
-			return Rule::Made::kWeapon;
+		case RE::ENUM_FORM_ID::kWEAP: {
+			const auto type = static_cast<const RE::TESObjectWEAP&>(a_created).weaponData.type.get();
+			return type == RE::WEAPON_TYPE::kGrenade || type == RE::WEAPON_TYPE::kMine ?
+			           Rule::Made::kExplosive :
+			           Rule::Made::kWeapon;
+		}
 		case RE::ENUM_FORM_ID::kAMMO:
 			return Rule::Made::kAmmo;
 		case RE::ENUM_FORM_ID::kALCH:
@@ -41,31 +46,22 @@ namespace
 		}
 	}
 
-	// "Has this perk". A condition that asks for the lack of a perk stays, and so does one that is part of an OR, because
-	// taking it out would change what the rest of the OR means.
-	bool AsksForPerk(const RE::TESConditionItem& a_item, const RE::TESConditionItem* a_before)
+	Rule::Test Classify(const RE::TESConditionItem& a_item)
 	{
 		const auto& data = a_item.data;
-		const bool  equal = data.condition == 0 || data.condition == 3;  // ==, >=
-		return data.functionData.function.get() == RE::SCRIPT_OUTPUT::kScript_HasPerk && equal && !data.valueIsGlobal &&
-		       data.value == 1.0F && !data.compareOr && !(a_before && a_before->data.compareOr);
-	}
-
-	std::uint32_t RemovePerks(Recipe& a_recipe)
-	{
-		std::uint32_t               removed = 0;
-		const RE::TESConditionItem* before = nullptr;
-		for (auto** link = &a_recipe.conditions.head; *link;) {
-			auto* item = *link;
-			if (AsksForPerk(*item, before)) {
-				*link = item->next;  // not freed: a few hundred kilobytes, once per game start
-				++removed;
-			} else {
-				before = item;
-				link = &item->next;
-			}
+		if (data.valueIsGlobal || data.value != 1.0F) {
+			return Rule::Test::kOther;
 		}
-		return removed;
+
+		const auto function = data.functionData.function.get();
+		const bool selfEqual = data.condition == 0 && data.object.get() == RE::CONDITIONITEMOBJECT::kSelf && !data.swapsSubjectAndTarget;
+		if (function == RE::SCRIPT_OUTPUT::kScript_GetGlobalValue && selfEqual) {
+			return Rule::Test::kGlobalOne;
+		}
+		if (function == RE::SCRIPT_OUTPUT::kScript_HasPerk && (data.condition == 0 || data.condition == 3)) {  // ==, >=
+			return selfEqual ? Rule::Test::kSelfPerkOne : Rule::Test::kRequiredPerk;
+		}
+		return Rule::Test::kOther;
 	}
 
 	// Takes the materials away. A loose part among them stays: that recipe swaps one part for another, as the suits' heavy
@@ -128,7 +124,7 @@ namespace
 				++off;
 				continue;
 			}
-			perks += RemovePerks(*recipe);
+			perks += Rule::RemovePerks(recipe->conditions.head, Classify);
 			if (RemoveMaterials(*recipe, looseParts)) {
 				++kept;
 				REX::INFO("still costs a loose part: recipe {:08X}", recipe->GetFormID());

@@ -4,6 +4,8 @@
 #include "Threads.h"
 
 #include <atomic>
+#include "Quiet.h"
+
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
@@ -30,7 +32,6 @@ namespace Console
 		// The game queues a command and prints its output a moment after ExecuteCommand returns.
 		// Collect until the console has been quiet for a while. Conditions the game evaluates in the
 		// background print too and can keep it busy, so there is an upper limit.
-		constexpr auto QUIET_TIME = 250ms;
 		constexpr auto MAX_OUTPUT_TIME = 3s;
 
 		using Clock = std::chrono::steady_clock;
@@ -164,14 +165,14 @@ namespace Console
 			static inline REL::Relocation<decltype(&Hook)> original;
 		};
 
-		std::string CollectOutput()
+		std::string CollectOutput(std::chrono::milliseconds a_quiet)
 		{
 			const auto limit = Clock::now() + MAX_OUTPUT_TIME;
 			while (true) {
 				std::this_thread::sleep_for(RETRY_DELAY);
 				const auto      now = Clock::now();
 				std::lock_guard guard(capture.lock);
-				if (now >= limit || now - capture.lastPrint >= QUIET_TIME) {
+				if (now >= limit || now - capture.lastPrint >= a_quiet) {
 					capture.active = false;
 					return std::move(capture.output);
 				}
@@ -251,7 +252,7 @@ namespace Console
 			RE::Console::ExecuteCommand(a_command.c_str());
 		});
 		if (result.error.empty()) {
-			result.output = CollectOutput();
+			result.output = CollectOutput(Quiet::For(a_command));
 		}
 		return result;
 	}

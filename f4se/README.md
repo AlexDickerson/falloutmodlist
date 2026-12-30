@@ -20,6 +20,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [muzzle-flash](plugins/muzzle-flash) | The muzzle flash and its light depend on the muzzle device and the barrel length | Not yet, waits for a game test |
 | [distant-gunfire](plugins/distant-gunfire) | Rapid gunfire far away keeps its full volume when sound takes time to travel. Goes with the gunfire echo ESP | Not yet, waits for a game test |
 | [enemy-awareness](plugins/enemy-awareness) | Each enemy knows only what it saw, heard or was told about where you are, and has to shout to tell the others | Not yet, waits for a game test |
+| [magazine-windows](plugins/magazine-windows) | A magazine with a window empties as its gun is fired. Goes with the models that tools/magazine-windows prepares. So far the M4A1's standard magazine | Not yet, an example to look at |
 | [magazines](plugins/magazines) | During a fight, reloads swap magazines that keep their remaining rounds. Loose ammo stays the only item | Not yet, the icons on the ammo counter wait for a game test |
 | [rig](plugins/rig) | A worn chest rig decides how many magazines, Stimpaks and consumables the player can reach in a fight, with a screen for its pouches | Not yet, waits for a game test |
 | [weapon-strength](plugins/weapon-strength) | Guns need Strength. Too little adds recoil, spread and sway, and spare Strength takes some away | Not yet, waits for a game test |

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "MWIIM4",
+    "comment": "Winchester M4A1, Standard Magazine (MWIIM4.esp 00000D)",
+    "model": "meshes/warfightersworkshop/mwiim4/mag.nif",
+    "rounds": "Bullets.003_mag.291",
+    "follower": "MagFollow_mag.001",
+    "body": "Mag.275_mag.283",
+    "full": 30,
+    "window": 13,
+    "even": true,
+    "even_from": 14,
+    "spare": "WeaponExtra3"
+  },
+  {
+    "name": "G36",
+    "type": "clear",
+    "comment": "HK G36, 30-Round HK G36 Magazine (Escape from Boston - G36.esp 000F9B), made see-through",
+    "model": "meshes/weapons/salientphantom/g36/magazines/g36_dualmag.nif",
+    "material": "materials/weapons/salientphantom/g36/magazines/g36magazine.bgsm",
+    "body": [
+      "WeaponMagazineHelper:27",
+      "WeaponExtra3Helper:24"
+    ],
+    "case": "556_case_low010:0",
+    "bullet": "556_case_low011.001:0",
+    "full": 30,
+    "spare": "WeaponExtra3",
+    "cover": 0.5,
+    "colour": [
+      70,
+      62,
+      52
+    ],
+    "spring_colour": [
+      150,
+      150,
+      155
+    ],
+    "x": [
+      -0.13,
+      0.63
+    ],
+    "top": 4.02,
+    "step": 0.374,
+    "from_back": 0.45,
+    "floor": -9.2,
+    "coils": 7
+  }
+]

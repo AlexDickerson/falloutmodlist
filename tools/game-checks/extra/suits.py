@@ -11,12 +11,18 @@ import re
 import time
 from pathlib import Path
 
-from checks import M4, RIFLE_AMMO, SHOOTER, Wrong, check
+from checks import M4, RIFLE_AMMO, ROOM, SHOOTER, Wrong, check
 from session import OPEN, CantTell
 
 PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
 
+
+# SUIT_ACTOR="Plugin.esm:ID" puts the pictures on someone else, such as a woman.
+if os.environ.get("SUIT_ACTOR"):
+    SHOOTER = tuple(os.environ["SUIT_ACTOR"].split(":"))
 PLUGIN = "IronManSuits.esp"
+PICTURE_SPOT = (512, 256)     # where "coc IronManPictureRoom" puts the player
+FACING = 160                  # a wearer's heading there: towards the player, a little to the side
 SECOND = "IronManSuits2.esp"     # the suits that the first had no room for
 THIRD = "IronManSuits3.esp"
 PLUGINS = {"main": PLUGIN, "second": SECOND, "third": THIRD}
@@ -89,25 +95,59 @@ def wearer(game, form, base=SHOOTER, distance=130, pitch=8):
         game.run(*(f"{n}.disable" for n in new), *(f"{a}.enable" for a in before), "tcai", "!wait 1.5")
 
 
+@contextlib.contextmanager
+def picture_room(game, form, distance, pitch):
+    """The empty room for pictures (GearTestStudio.esp), with one wearer and nobody to clear away.
+
+    Yields the wearer and the player's spot. The player looks north, so "ahead" is +y. Leaves for the test room again.
+    """
+    game.run("coc IronManPictureRoom", "!wait 12")
+    try:
+        x, y = PICTURE_SPOT
+        game.run(f"player.setpos x {x}", f"player.setpos y {y}", "player.setangle z 0", f"player.setangle x {pitch}", "!wait 1")
+        if any(abs(a - b) > 30 for a, b in zip(game.state()["place"], PICTURE_SPOT)):
+            raise CantTell("the player isn't in the picture room; is GearTestStudio.esp on?")
+        game.view("First")
+        before = {a["id"] for a in game.actors()}
+        game.run(f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1.5")
+        new = [a["id"] for a in game.actors() if a["id"] not in before]
+        if not new:
+            raise CantTell("nobody appeared who could wear the suit")
+        who = new[0]
+        game.run(f"{who}.setav health 5000", f"{who}.removeallitems", "!wait 0.5", f'player.cf "ObjectReference.RemoveItem" {form} 1 1 {who}', "!wait 1", f"{who}.equipitem {form}", "!wait 2")
+        if not game.number(f"{who}.getequipped {form}"):
+            raise CantTell("the suit wasn't put on")
+        game.run(f"{who}.tai", f"{who}.setpos x {x}", f"{who}.setpos y {y + distance}", f"{who}.setangle z {FACING}", "!wait 2")
+        try:
+            yield who, x, y
+        finally:
+            game.run(f"{who}.disable")
+    finally:
+        game.run(f"coc {ROOM}", "!wait 12")
+
+
 def lineup(game, cases, row=8, distance=65, pitch=0):
     """Pictures of many looks: cases are (name, armor, parts, {view: degrees the wearer turns}).
 
-    The area is cleared once and the HUD hidden once. A row of people is dressed out of sight, and each in turn steps in
+    Taken in the empty picture room, with the HUD hidden once. A row of people is dressed out of sight, and each in turn steps in
     front of the camera, so the waits for dressing and loading don't come between the pictures.
     """
     def dress(who, name, armor, parts):
-        form = suit(game, armor, parts)
-        game.run(f"{who}.removeallitems", "!wait 0.5", f'player.cf "ObjectReference.RemoveItem" {form} 1 1 {who}', "!wait 1", f"{who}.equipitem {form}", "!wait 1.5")
-        if not game.number(f"{who}.getequipped {form}"):
+        made = suit(game, armor, parts)      # one armor, or several worn together
+        forms = [made] if isinstance(made, str) else made
+        game.run(f"{who}.removeallitems", "!wait 0.5")
+        for form in forms:
+            game.run(f'player.cf "ObjectReference.RemoveItem" {form} 1 1 {who}', "!wait 1", f"{who}.equipitem {form}", "!wait 1.5")
+        if not all(game.number(f"{who}.getequipped {form}") for form in forms):
             raise CantTell(f"{name} wasn't put on")
 
     empty_hands(game)
     game.run("set timescale to 0.1", "set gamehour to 11")
     started, others = time.time(), []
-    with wearer(game, suit(game, cases[0][1], cases[0][2]), distance=distance, pitch=pitch) as lead:
-        x, y = game.state()["place"][:2]
+    with picture_room(game, suit(game, cases[0][1], cases[0][2]), distance, pitch) as (lead, x, y):
         frozen = {lead}
-        park = lambda who, i: game.run(f"{who}.setpos x {x - 250}", f"{who}.setpos y {y - 280 + 80 * i}")
+        # behind the camera, between the player and the wall
+        park = lambda who, i: game.run(f"{who}.setpos x {x - 315 + 90 * i}", f"{who}.setpos y {y - 96}")
         try:
             game.run("tm")
             for start in range(0, len(cases), row):
@@ -131,16 +171,16 @@ def lineup(game, cases, row=8, distance=65, pitch=0):
                         frozen.add(who)
                         park(who, i)
                 # A newcomer appears where the player stands and can push them aside.
-                game.run(f"player.setpos x {x}", f"player.setpos y {y}", "player.setangle z 90", f"player.setangle x {pitch}", "!wait 0.5")
+                game.run(f"player.setpos x {x}", f"player.setpos y {y}", "player.setangle z 0", f"player.setangle x {pitch}", "!wait 0.5")
                 print(f"{len(batch)} dressed, {time.time() - started:.0f} s since the start", flush=True)
                 for i, (who, (name, _, _, views)) in enumerate(zip(people, batch)):
                     shot = time.time()
                     game.slots.renew(game.claim, 20)
                     for view, turn in views.items():
-                        game.run(f"{who}.setpos x {x + distance}", f"{who}.setpos y {y}", f"{who}.setangle z {(250 + turn) % 360}", "!wait 0.8")
+                        game.run(f"{who}.setpos x {x}", f"{who}.setpos y {y + distance}", f"{who}.setangle z {(FACING + turn) % 360}", "!wait 0.8")
                         if game.state().get("camera") == "idle":
                             game.view("First")
-                        away = [game.number(f"{who}.getpos x") - x - distance, game.number(f"{who}.getpos y") - y,
+                        away = [game.number(f"{who}.getpos x") - x, game.number(f"{who}.getpos y") - y - distance,
                                 game.state()["place"][0] - x, game.state()["place"][1] - y]
                         if max(map(abs, away)) > 20:      # or the picture is of an empty spot
                             raise CantTell(f"{name}: the wearer or the player isn't where the picture needs them {away}")

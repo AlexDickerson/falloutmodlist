@@ -1,7 +1,7 @@
 add_requires("minhook v1.3.4")
 
 target("EngineFixes", function()
-    set_version("0.14.0")
+    set_version("0.15.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "EngineFixes",
@@ -44,6 +44,14 @@ target("EngineFixesBlocksTests", function()
     set_kind("binary")
     set_default(false)
     add_files("tests/BlocksTests.cpp")
+    add_includedirs("src")
+    add_tests("default")
+end)
+
+target("EngineFixesViewTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/ViewRulesTests.cpp")
     add_includedirs("src")
     add_tests("default")
 end)

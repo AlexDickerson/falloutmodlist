@@ -195,6 +195,8 @@ python3 "$HOME/mnt/Stream Work/_slots/pictures/tools/game-checks/picture_queue.p
 ## Good to know
 
 - **Several `check.py` can run at the same time**, each in its own slot. Every plugin that the checks read logs per copy since December 25, 2026. If yours still logs to the shared folder, run it alone.
+- A menu that a check leaves open is closed. If it stays, the rest of the run goes to a new game, at most twice.
+- Lineups are taken in the empty picture room (`coc IronManPictureRoom`) if the game has `GearTestStudio.esp`, so nobody has to be disabled first.
 - To test another DLL, claim the whole PC, swap it, release, then run the checks.
 - `--out` must be a new folder. Without `--round`, the checks of the test kit say unknown.
 - The checks of a copy share one game, and what one leaves behind stays: after `health-level` the character is level 30, and what is in the inventory stays there. Put back what you change, for example with `with game.stats("strength"):`.

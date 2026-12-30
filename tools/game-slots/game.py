@@ -270,12 +270,13 @@ class Slots:
 
     def note(self, event, name, claim, **more):
         """One line in claims.log per thing that happens to a claim, to see afterwards where the time went."""
-        line = {"at": round(self.clock(), 1), "event": event, "claim": name, **{k: claim[k] for k in ("who", "what", "pc", "slots")}, **more}
+        line = {"at": round(self.clock(), 1), "event": event, "claim": name, **{k: claim[k] for k in ("who", "what", "pc", "slots")},
+                **({"why_pc": claim["why_pc"]} if "why_pc" in claim else {}), **more}
         with contextlib.suppress(OSError):      # a test never fails because of its log
             with open(self.folder / "claims.log", "a", encoding="utf-8") as f:
                 f.write(json.dumps(line) + "\n")
 
-    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0, within=None, steps=False, reuse=None, in_turn=False, playing=False):
+    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0, within=None, steps=False, reuse=None, in_turn=False, playing=False, why_pc=None):
         """While an install waits for running tests, only claims that won't delay it get a free slot: those that are over `within`
         so many minutes, and are ended then, and those that work in `steps` and ask pc_wanted(claim) after each.
         With reuse, which returns the number of the installed version, one slot may come with a running game of that version, see park()."""
@@ -303,6 +304,8 @@ class Slots:
                 why, taken, passed = self.obstacle(s, processes, slots, pc, since, needs, in_turn, minutes)
                 granted = {"who": who, "what": what, "slots": taken, "pc": pc, "waiting": bool(why),
                            "since": since, "until": self.clock() + minutes * 60}
+                if why_pc and not pc:
+                    granted["why_pc"] = why_pc      # for claims.log: why this test didn't go to the server
                 if self.changes is not None and not pc:
                     granted["changes"] = self.changes
                 if needs:
@@ -451,6 +454,13 @@ class Slots:
             if name and self.claim_of(s, name).get("steps") and ahead_of_install(s["claims"].values()):
                 return None
             return next((c["who"] for c in s["claims"].values() if waits_for_install(c)), None)
+
+    def ends_install(self, name):
+        """Whether releasing this claim ends the last install, so that the server can be brought up to date."""
+        with self.state() as (s, _):
+            claim = s["claims"].get(name)
+            later = [c for n, c in s["claims"].items() if n != name and c["pc"] and not c.get("in_turn")]      # installs and play
+            return bool(claim and claim["pc"] and not claim["waiting"] and not claim.get("in_turn") and not claim.get("playing") and not later)
 
     def release(self, name, synced=False):
         with self.state() as (s, processes):
@@ -1071,6 +1081,8 @@ def describe(status):
     if found := status.get("server"):
         lines.append(f"Server: {found['error']}" if "error" in found else
                      f"Server: {found['slots']} slots, version {found['version'] or 'none'}, copies running: {', '.join(map(str, found['running'])) or 'none'}")
+        if "sync_failed" in found:
+            lines.append(f"  !!! The last sync to the server failed: {found['sync_failed']}")
         for c in found["claims"]:
             what = f"server slot {', '.join(map(str, c['slots']))}" if c["slots"] else f"server {waits_for(c)}{waiting(c)}"
             lines.append(f"  {c['claim']}  {what}, until {c['until']}: {c['who']}, {c['what']}")
@@ -1096,6 +1108,9 @@ def read_changes(file, leave_out=()):
         raise Trouble(f"can't read the list {file}: {error}") from None
 
 
+WHY_PC = "pictures", "frame-rate", "interface", "personal", "real-input", "ai", "other", "none"
+
+
 def parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--state", default=os.environ.get("IRONMAN_SLOTS", HERE), help="folder with config.json and the shared state")
@@ -1114,6 +1129,7 @@ def parser():
     kind.add_argument("--install", action="store_true", help="with --pc: installs, DLL swaps and compiles, which go before all tests")
     kind.add_argument("--in-turn", action="store_true", help="with --pc: speed trials and other measurements, which wait behind earlier tests")
     kind.add_argument("--playing", action="store_true", help="with --pc: Alex plays. It goes before all tests like an install, but nothing is installed, so tests on the server go on")
+    p.add_argument("--why-pc", choices=WHY_PC, help="for a copy on this PC: why it isn't on the server; none: it could have been")
     p.add_argument("--list", dest="changes", help="a .json file with changes to the test profile's list, only for these copies; see README.md")
     p.add_argument("--no-ui", action="store_true", help="without PrismaUI, for every test that isn't about our panels; also gives copies a list of their own")
     p.add_argument("--minutes", type=float, default=20)
@@ -1126,6 +1142,7 @@ def parser():
             p.add_argument("--minutes", type=float, default=20)
         elif name == "release":
             p.add_argument("--synced", action="store_true", help="after an install: the test profile needs no change")
+            p.add_argument("--no-sync", action="store_true", help="after an install: don't start the sync to the server, such as for a half done one or when Alex plays next")
         elif name == "run":
             p.add_argument("--plan", required=True, help="a file, or a folder with plan-1.txt, plan-2.txt, ... for several copies")
             p.add_argument("--out", required=True)
@@ -1206,7 +1223,9 @@ def main(argv=None):
         slots.changes = slots.usual if changes is None else changes
         if a.pc != (a.install or a.in_turn or a.playing):
             raise Trouble("--pc takes --install, for installs, swaps and compiles, --in-turn, for measurements, or --playing, while Alex plays; none goes without --pc")
-        name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait, a.within, in_turn=a.in_turn, playing=a.playing)
+        if not a.pc and not a.why_pc:
+            raise Trouble(f"a copy on this PC needs --why-pc ({', '.join(WHY_PC)}). If nothing needs the PC, use --server")
+        name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait, a.within, in_turn=a.in_turn, playing=a.playing, why_pc=a.why_pc)
         if (a.install or a.playing) and "server" in slots.c and not server.ServerSlots(slots).stop_sync():
             print("The sync to the server still reads the mods; it didn't stop within a minute.", file=sys.stderr)
         print(f"Claim {name}: {'the whole PC' if a.pc else 'slot ' + ', '.join(map(str, claim['slots']))}, for {a.minutes:g} minutes. Release it when you are done.")
@@ -1215,8 +1234,12 @@ def main(argv=None):
     elif a.do == "renew":
         slots.renew(a.claim, a.minutes)
     elif a.do == "release":
+        sync_next = "server" in slots.c and not a.no_sync and slots.ends_install(a.claim)
         known, unsynced = slots.release(a.claim, a.synced)
         print("Released." if known else "It was gone already.")
+        if sync_next and not unsynced:
+            server.sync_in_background(slots.folder)
+            print(f"The server is being brought up to date; see {slots.folder / 'server-sync.log'}")
         if unsynced:
             print("The played profile changed and the test profile didn't, so no test starts until it is brought up to date under a --pc claim, or released with --synced.")
     elif a.do in ("run", "start"):

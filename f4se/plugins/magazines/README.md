@@ -4,11 +4,15 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 
 - Each gun gets the spare magazines that the worn rig has pouches for. Without `Rig.dll`, or with the weapon slots off, it gets 4, or 2 if they hold more than 40 rounds. They are full as long as you carry the ammo.
 - Tracking starts with combat or with the first shot, so hidden shots count too.
-- The reload key swaps nothing if no spare is fuller than the magazine in the gun. The magazine icons then blink, and a line across them shows how full the gun's own magazine is. The first time after the game starts, a message says it in words. The message repeats whenever the icons are hidden or unavailable.
+- Each magazine has its own ammo, chosen on the [rig](../rig) screen. Without a choice it is the gun's standard ammo, or what is loaded if you carry none of that. A magazine whose ammo you don't carry stays empty.
+- The reload key loads the fullest magazine with the ammo that is in the gun. If there is none, it takes any other magazine.
+- The ammo key of [Ammo Switch](../ammo-switch) (B) chooses the ammo of the next magazine, and the reload key then loads it, also when the gun is full. The old magazine becomes a spare with its rounds and its ammo. During a fight only the types in your magazines can be chosen, and outside one every type you carry. A switch in MCM makes the ammo key reload at once.
+- A gun without magazines, such as a tube shotgun, can go to any shell you carry, in a fight too. It is emptied and loaded from the start. No rounds are lost.
+- The reload key swaps nothing if no spare of that ammo is fuller than the magazine in the gun. The magazine icons then blink, and a line across them shows how full the gun's own magazine is. The first time after the game starts, a message says it in words. The message repeats whenever the icons are hidden or unavailable.
 - With no spares left, the gun reloads from loose ammo, and that takes 3 times as long: it goes down, comes up again after a while and then reloads at normal speed. The trigger brings it up early, without the reload. The factor is in the mod settings menu (MCM) under Magazines, and 1 turns the wait off. Guns without magazines always reload at once.
 - A gun put away during a fight has the same rounds in it when you draw it again.
 - After 5 seconds without combat and without a shot, everything is topped up. The magazine in the gun is not; reload for that.
-- The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is one you used up in this fight. A spare your ammo can't fill isn't shown. With no spares at all, the counter shows 0. `bShowIcons=0` shows their number instead.
+- The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is one you used up in this fight. Those with other ammo than what goes in next come last and are fainter. A spare your ammo can't fill isn't shown. With no spares at all, the counter shows 0. `bShowIcons=0` shows their number instead.
 - If the game drops the reload key, which happens now and then in third person, the reload is started 0.3 seconds later, or 0.6 if it has to tell the animation itself. A dropped short press that should draw a holstered gun is asked for again the same way. Crank guns such as the laser musket are left out of the reload part. `bFixStuckReload=0` turns both off.
 - A crank gun such as the laser musket takes no further press of the reload key once the cranks under way will fill it. The game would otherwise play one crank more, which loads nothing.
 - It only applies to the player.
@@ -27,10 +31,11 @@ The base game reloads by itself, when the last round is fired, when the trigger 
 
 ## Known limits
 
-- Each ammo type of a gun has its own spares, so carrying two types doubles them.
 - Two copies of the same gun share their magazines.
 - A larger magazine attached during a fight keeps the spares at their old size until they are topped up.
-- Switching ammo with Ammo Switch reloads at once, even without a spare magazine for the new ammo.
+- A choice for the next reload is forgotten when a save loads.
+- Without `AmmoSwitch.dll` 0.2.0 or newer, a gun has only its standard ammo.
+- A tube holds one type of shell at a time, never a mix.
 - The wait goes by how long the gun's last reload took. For a gun that wasn't reloaded since the game started, it counts on 3 seconds.
 
 ## How it works
@@ -47,6 +52,8 @@ The game takes a round from the inventory only when it is fired, so the plugin n
 | The function that feeds the ammo counter | Shows the number of spare magazines as the reserve |
 | `PlayerControls::DoAction` | Called to start the reload of an empty gun, as Ammo Switch does. Two of the game's own calls to it and one branch in the code for a fired shot are changed, so that the game doesn't start one |
 | `HUDMenu::AdvanceMovie` | Draws the icons into the counter's clip and hides the number. Needs no change to `HUDMenu.swf`; if the clip isn't found, the number stays |
+
+A change of ammo goes through Ammo Switch: the condition for reloading refuses the game's own reload, and the next player update has Ammo Switch change the ammo and start one. `include/NextMagazineAPI.h` lets another plugin, such as a radial menu, list the types and choose one. `Magazines_NextRounds` says how many rounds the next reload puts in the gun, or the one under way.
 
 Magazines are stored in the F4SE save file only while a fight is tracked. Loading a save or starting a new game clears pending key presses, retries and refusal cues. Completed timing samples stay for the session. Removing the plugin loses nothing.
 

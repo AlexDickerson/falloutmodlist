@@ -47,6 +47,20 @@ int main()
 			  !Rules::Turn({ 0.0f, 0.0f, 0.0f }, to).Small(),
 		"a beam that points elsewhere stays");
 
+	const auto picks = Rules::ReadPicks("000183|MWIIM4.esp=green\r\n000001|[COD]BO6Kent.esp=purple\n\nnonsense\n=red\n000002|a.esp=pink\n000003|b=c.esp=blue");
+	check(picks.size() == 3 && picks.at("000183|MWIIM4.esp") == 2 && picks.at("000001|[COD]BO6Kent.esp") == 4 && picks.at("000003|b=c.esp") == 3,
+		"picked colors are read, the rest is dropped");
+	check(Rules::ReadPicks(Rules::WritePicks(picks)) == picks && Rules::WritePicks({ { "x", 0 } }).empty(), "picked colors are kept, the original needs no line");
+
+	using Key = Rules::TapOrHold;
+	Key key;
+	check(key.Look(true, 0.0f) == Key::Event::kNone && key.Look(true, 0.2f) == Key::Event::kNone && key.Look(false, 0.2f) == Key::Event::kTap, "a tap");
+	check(key.Look(false, 0.0f) == Key::Event::kNone, "one tap only");
+	check(key.Look(true, 0.0f) == Key::Event::kNone && key.Look(true, 0.6f) == Key::Event::kHold && key.Look(true, 0.7f) == Key::Event::kNone &&
+			  key.Look(true, 1.3f) == Key::Event::kHold && key.Look(false, 1.4f) == Key::Event::kNone,
+		"holding repeats and is no tap");
+	check(key.Look(true, 0.0f) == Key::Event::kNone && key.Look(false, 0.1f) == Key::Event::kTap, "a tap after holding");
+
 	Rules::Recheck recheck;
 	check(!recheck.Due(0.1f, false), "nothing to do right after a look");
 	check(recheck.Due(0.0f, true), "a change is handled at once");

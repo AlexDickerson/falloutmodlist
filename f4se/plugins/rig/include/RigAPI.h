@@ -11,6 +11,11 @@ namespace RigAPI
 	// Any thread. It never calls the game.
 	using Magazines = std::int32_t (*)(std::uint32_t a_weapon, std::uint32_t a_capacity);
 
+	// The same, with the ammo chosen for each of them: writes at most a_room form IDs. 0 is no choice, so the gun's standard
+	// ammo, and NOT_READY a magazine that is still being filled after a change of ammo. Rig 0.5.0 or newer.
+	using Loads = std::int32_t (*)(std::uint32_t a_weapon, std::uint32_t a_capacity, std::uint32_t* a_ammo, std::uint32_t a_room);
+	inline constexpr std::uint32_t NOT_READY{ 0xFFFFFFFF };
+
 	// Opens the rig screen once the game runs again. Close your own panel first. Main thread.
 	using Open = void (*)();
 
@@ -34,6 +39,7 @@ namespace RigAPI
 	}
 
 	inline Magazines RequestMagazines() { return Request<Magazines>("Rig_Magazines"); }
+	inline Loads     RequestLoads() { return Request<Loads>("Rig_Loads"); }
 	inline State     RequestState() { return Request<State>("Rig_State"); }
 	inline Command   RequestCommand() { return Request<Command>("Rig_Command"); }
 	inline AidItem   RequestAidItem() { return Request<AidItem>("Rig_AidItem"); }

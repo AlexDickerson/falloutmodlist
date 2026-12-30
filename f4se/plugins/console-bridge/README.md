@@ -19,7 +19,7 @@ A game started as one of several copies (`IRONMAN_COPY=n`) uses `F4SE\AITests\co
 {"command":"player.getav health","error":"","output":"player.getav health\nCommand: player.getav health\nGetActorValue: Health >> 109.43\n"}]}
 ```
 
-- `output` is what the console printed until it was quiet for a quarter second, or for at most three seconds. It has one line per message and starts with the console's echo of the command.
+- `output` is what the console printed until it was quiet for a quarter second, or for at most three seconds. Commands that change something and print nothing (`setpos`, `disable`, `additem` and the others in `src/Quiet.h`) need only 50 ms of quiet. It has one line per message and starts with the console's echo of the command.
 - The game prints other messages too, such as `GetGlobalValue >> 0.00` when it evaluates conditions, and those can appear in any output. Don't take an unfamiliar line as the command's result.
 - The outer `error` means the request was not run, or the game closed during it. The inner one is about a single command. A command the game itself rejects has no `error`; the game's message is in `output`.
 

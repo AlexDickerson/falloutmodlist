@@ -36,7 +36,7 @@ Hold the key of the game's favorites (**Q** unless the player changed it), point
 - MCM has the key, the speed and a switch for 5 and up. By default the key follows the game's controls, so it takes the place of the favorites wherever they are; it is read again after a load and when the pause menu closes. With another key both menus work, and with None the game's favorites are back. They are also there until the page has loaded, and with `bLimit=0`.
 - Not on a gamepad.
 
-It needs Rig 0.4.0, Select Fire 0.11.0, Gun Lights 0.2.0 and Magazines 0.7.0 for the parts they own, and leaves out what is missing.
+It needs Rig 0.4.0, Select Fire 0.11.0, Gun Lights 0.2.0 and Magazines 0.7.0 for the parts they own (0.8.0 for the next magazine), and leaves out what is missing.
 
 ## Containers and vendors
 
