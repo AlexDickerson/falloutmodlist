@@ -115,8 +115,9 @@ def keeps(game, kit):
     # In one go, because the answers of a server copy take so long that the 5 seconds of peace pass in between.
     shot = "!press PrimaryAttack 0.1", "!wait 0.5"
     swap = f"!press {B}", "!wait 0.3", "!press ReadyWeapon", "!wait 2.8"
+    # Three shots between the swaps: the first one can come before the gun is up again, and then peace comes in the middle.
     rest = ("!wait 7",) if broken["rest"] else ()       # tops everything up
-    said = game.run(*shot * 4, "!state", *swap, "!state", *shot, *rest, *swap, "!state")
+    said = game.run(*shot * 4, "!state", *swap, "!state", *shot * 3, *rest, *swap, "!state")
     used, other, again = ((g["ammo"], g["loaded"]) for g in (json.loads(s)["gun"] for s in said if s.lstrip().startswith("{")))
     if used[0] != piercing or used[1] >= full:
         raise CantTell(f"after four shots the gun has {used} of {full}")
