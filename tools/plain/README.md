@@ -18,10 +18,12 @@ The whole floor grows the same grass as those tufts, in the game's dry color; pl
 types in a quarter of a cell, dropping the thinnest paint layer where zones blend.
 
 `--map <folder>` fills a painted map instead: zones of any shape (plain, forest, suburb), roads and an optional
-height map. painted.py describes the folder. Paved roads are straight runs in 1024 steps; where two cross, one lies
-on the other (no junction pieces yet). Suburb
+height map. painted.py describes the folder. Paved roads are straight runs in 1024 steps. Where they meet, the game's junction
+pieces go in (three or four ways) and its curve at a corner, with half-length roads running onto them. Suburb
 zones also lay their own streets, parallel ones with cross streets between; `"streets": false` in a legend entry
-turns that off. Heights are level under all paved roads and lots. `terrain_hand.bin` in the
+turns that off. Suburb houses are no higher than `suburb.TALLEST`, not city brick and not on posts over water; a
+porch sets which side is the front, and each lot takes the least used house that fits. Heights are level under all
+paved roads and lots. `terrain_hand.bin` in the
 site folder overrides the heights.
 
 ```

@@ -22,9 +22,22 @@ ARRIVAL, HEADING = (-HALF - 300, 0.0), math.pi / 2        # at the west end, loo
 
 PIECES = ["RuralRoad1Way01", "RuralRoad1Way02", "RuralRoad1Way03", "RuralRoad1Way04"]
 ENDS = ["RuralRoadEnd02", "RuralRoadEnd01"]                # west end, east end
+# Where painted roads meet. The junctions' middle is their origin; the through road runs along their own x.
+TEE, CROSSING, SHORT = "RuralRoad3Way01", "RuralRoad4Way01", "RuralRoad1WayShort01"
+# The corner: a quarter circle of BEND units; its two ways' middle lines cross at BEND_CORNER from its origin.
+BEND_PIECE, BEND, BEND_CORNER = "RuralRoadCurveSharpL01", 640, (128, -256)
+TALLEST = 1000          # a suburb house reaches no higher above its ground
+CITY = "buildings\\bldgbrick"                               # the city's brick blocks
 CARS = ["Sedan01_Static", "Sedan03_Static", "Sedan04_Static", "StationWagon01A_Static", "CarCoupe01_Static",
         "CarCoupe03_Static", "TruckHulkStatic"]
 POLE, LAMP = "TPSet_Tall_TwoWay_02", "StreetLamp01"
+
+
+def house(group):
+    """Whether a group of the library may stand in a suburb: a home, not mostly shack, not a city block."""
+    return (not group["skip"] and not group["stilts"] and group["top"] <= TALLEST
+            and not any(k.startswith(CITY) for k in group["kinds"])
+            and sum(k.startswith("shacks\\") for k in group["kinds"]) <= len(group["kinds"]) / 2)
 
 
 def flatten(h, origin, step):
@@ -38,7 +51,7 @@ def flatten(h, origin, step):
 def lots(groups, seed, count):
     """(group, x, y, turn) for up to `count` different houses, filling both sides from the west."""
     rng = random.Random(seed + 17)
-    homes = [g for g in groups if not g["skip"] and sum(k.startswith("shacks\\") for k in g["kinds"]) <= len(g["kinds"]) / 2]
+    homes = [g for g in groups if house(g)]
     cursor = {1: -HALF + 600, -1: -HALF + 900}
     out = []
     for group in rng.sample(homes, len(homes)):
@@ -92,7 +105,7 @@ def street(seed, forms):
 
 
 def names():
-    return PIECES + ENDS + CARS + [POLE, LAMP]
+    return PIECES + ENDS + CARS + [POLE, LAMP, TEE, CROSSING, SHORT, BEND_PIECE]
 
 
 def road_mask(xs, ys):
