@@ -16,6 +16,15 @@
         "options": ["None", "F6", "F7", "F8", "F10"],
         "sourceType": "ModSettingInt"
       }
+    },
+    {
+      "type": "switcher",
+      "text": "Ask after a crash",
+      "help": "At the main menu after a crash, offers to save a report about it.",
+      "id": "bAsk:Crash",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
     }
   ]
 }
