@@ -37,16 +37,72 @@
   function making() { return data.station === "recipes"; }
   function locked(mod) { return mod.perks.some(function (k) { return k.locked; }); }
   function ready(mod) { return mod.fitted || !locked(mod) && (mod.loose || mod.can); }
+  function passes(m) { return !m.misfit && (!onlyReady || ready(m)) && m.name.toLowerCase().indexOf(find.toLowerCase()) >= 0; }
   function visible() {
-    var text = find.toLowerCase(), out = [];
+    var out = [], seen = [];
     data.mods.forEach(function (m, i) {
-      if (!m.misfit && (!onlyReady || ready(m)) && m.name.toLowerCase().indexOf(text) >= 0) out.push(i);
+      if (m.also) return;
+      if (!m.group) { if (passes(m)) out.push(i); return; }
+      if (seen.indexOf(m.group) >= 0) return;
+      seen.push(m.group);
+      var shown = lengthsOf(m.group);
+      if (shown.length) out.push(standing(shown));
     });
     return out;
   }
   function fitted() {
-    for (var i = 0; i < data.mods.length; i++) if (data.mods[i].fitted) return i;
-    return data.mods.length ? 0 : -1;
+    for (var i = 0; i < data.mods.length; i++) if (data.mods[i].fitted) break;
+    if (i === data.mods.length) return data.mods.length ? 0 : -1;
+    var group = data.mods[i].group || data.mods[i].also, shown = group ? lengthsOf(group) : [];
+    return shown.length ? standing(shown) : i;
+  }
+
+  // ---- adjustable stocks. Each length is a part of its own, and lengths.json says which belong together:
+  // [{ name, mods: [{ mod: "file.esp|00ABCD", label }], also: ["file.esp|00ABCD"] }]. They are listed as one, with a
+  // picker under it. "also" are older versions of the stock: never listed, but a gun may carry one.
+  var groups = [], groupsFrom = "";
+  function keyOf(text) { var at = String(text).split("|"); return at[0].toLowerCase() + "|" + parseInt(at[1], 16); }
+  function group() {
+    if ((data.lengths || "") !== groupsFrom) {
+      groupsFrom = data.lengths || "";
+      groups = [];
+      try {
+        groups = JSON.parse(groupsFrom || "[]").map(function (g) {
+          return { name: g.name, mods: g.mods.map(function (m) { return { key: keyOf(m.mod), label: m.label }; }), also: (g.also || []).map(keyOf) };
+        });
+      } catch (e) { console.log("lengths.json can't be read: " + e.message); }
+    }
+    data.mods.forEach(function (m) {
+      if (!m.key) return;
+      var key = keyOf(m.key);
+      groups.forEach(function (g) {
+        if (g.also.indexOf(key) >= 0) m.also = g;
+        g.mods.forEach(function (one, n) { if (one.key === key) { m.group = g; m.order = n; m.label = one.label; } });
+      });
+    });
+    // Without a listed length there is nothing to stand for an older version, so it stays in the list.
+    data.mods.forEach(function (m) { if (m.also && !lengthsIn(m.also).length) delete m.also; });
+  }
+  function lengthsIn(g) {
+    return data.mods.map(function (m, i) { return i; }).filter(function (i) { return data.mods[i].group === g; })
+      .sort(function (a, b) { return data.mods[a].order - data.mods[b].order; });
+  }
+  function lengthsOf(g) { return lengthsIn(g).filter(function (i) { return passes(data.mods[i]); }); }
+  // The one the row stands for: the one being looked at, else the one on the gun, else the longest.
+  function standing(shown) {
+    if (inMods && shown.indexOf(at) >= 0) return at;
+    var on = shown.filter(function (i) { return data.mods[i].fitted; })[0];
+    return on === undefined ? shown[shown.length - 1] : on;
+  }
+  function has(g) { return data.mods.some(function (m) { return (m.group === g || m.also === g) && m.fitted; }); }
+  function picker(i) {
+    var g = data.mods[i].group, shown = g ? lengthsOf(g) : [];
+    if (!inMods || i !== at || shown.length < 2) return "";
+    // A gun with an older version has none of these lengths, so none is marked until another is chosen.
+    var older = data.mods.some(function (m) { return m.also === g && m.fitted; }) && i === shown[shown.length - 1];
+    return '<div class="lengths"><span>Length</span>' + shown.map(function (j) {
+      return '<button data-len="' + j + '"' + (j === i && !older ? ' class="on"' : "") + ">" + esc(data.mods[j].label) + "</button>";
+    }).join("") + "</div>";
   }
 
   // ---- the gun's numbers, and what the chosen part does to them
@@ -104,11 +160,11 @@
     var head = '<div class="pick modhead mod"' + style + "><span>Mod</span>" + cols.map(function (c) { return "<span>" + (SHORT[c] || c) + "</span>"; }).join("") + "</div>";
     var lines = shown.map(function (i) {
       var m = data.mods[i];
-      return '<button class="pick mod' + (inMods && i === at ? " sel" : "") + (m.fitted ? " fitted" : "") + (ready(m) ? "" : " off") + '" data-mod="' + i + '"' + style + '><span class="nm">' + esc(short(m.name)) + (m.tagged ? " *" : "") + "</span>" +
+      return '<button class="pick mod' + (inMods && i === at ? " sel" : "") + (m.fitted || m.group && has(m.group) ? " fitted" : "") + (ready(m) ? "" : " off") + '" data-mod="' + i + '"' + style + '><span class="nm">' + esc(m.group ? m.group.name : short(m.name)) + (m.tagged ? " *" : "") + "</span>" +
         cols.map(function (c) {
           var change = m.changes.filter(function (x) { return x[0] === c; })[0];
           return change ? "<span" + (worse(c, change[1]) ? ' class="worse"' : "") + ">" + esc(change[1]) + "</span>" : '<span class="none">-</span>';
-        }).join("") + "</button>";
+        }).join("") + "</button>" + picker(i);
     }).join("") || '<div class="text">' + (data.mods.length ? "Nothing matches" : "No mods for this slot") + "</div>";
     var about = inMods && data.mods[at] ? data.mods[at].about : "";
     var left = data.mods.filter(function (m) { return m.misfit; }).length;
@@ -218,7 +274,7 @@
     else if (making()) list = inMods ? [["E", "Make", "act"], ["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can make", "ready"], ["F", "Search", "find"], ["Esc", "Back", "back"], ["Tab", "Leave", "leave"]] :
       [["E", "Choose", "act"], ["P", "Game's menu", "own"], ["Tab", "Leave", "back"]];
     else if (picking >= 0) list = [["E", data.station === "armor" ? "Choose armor" : "Choose gun", "act"], ["Tab", "Leave", "back"]];
-    else if (inMods) list = [["E", mod && mod.loose ? "Attach mod" : "Build mod", "act"], ["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can build", "ready"], ["F", "Search", "find"]].concat(listed() ? [["Tab", "Back", "back"]] : [["Esc", "Back", "back"], ["Tab", "Leave", "leave"]]);
+    else if (inMods) list = [["E", mod && mod.loose ? "Attach mod" : "Build mod", "act"]].concat(mod && mod.group && lengthsOf(mod.group).length > 1 ? [["< >", "Length", "longer"]] : [], [["T", mod && mod.tagged ? "Remove tag" : "Tag for search", "tag"], ["C", onlyReady ? "Show all" : "Only what I can build", "ready"], ["F", "Search", "find"]], listed() ? [["Tab", "Back", "back"]] : [["Esc", "Back", "back"], ["Tab", "Leave", "leave"]]);
     else list = [["E", data.station === "weapon" ? "Choose part" : "Choose mod", "act"]].concat(data.guns.length > 1 ? [["< >", { weapon: "Other gun", armor: "Other armor" }[data.station] || "Other piece", "next"]] : [], damaged() ? [["R", "Repair", "repair"]] : [], [["P", "Game's menu", "own"], ["Tab", listed() && data.guns.length > 1 ? (data.station === "armor" ? "Armor" : "Guns") : "Leave", "back"]]);
     // A bench that was opened standing has no way out of the game's menu, so it isn't offered.
     if (data.standing) list = list.filter(function (k) { return k[2] !== "own"; });
@@ -398,6 +454,15 @@
     draw();
   }
 
+  // To the next length of the stock that is looked at. The hint in the bar goes round, the arrows stop at the ends.
+  function stretch(by, round) {
+    var mod = data.mods[at];
+    if (!inMods || !mod || !mod.group) return;
+    var shown = lengthsOf(mod.group), to = shown.indexOf(at) + by;
+    if (round) to = (to + shown.length) % shown.length;
+    if (shown[to] !== undefined) toMod(shown[to]);
+  }
+
   var actions = {
     act: function () {
       if (picking >= 0) { toGun(data.guns[picking].index); return; }
@@ -413,6 +478,7 @@
     done: function () { finding = false; draw(); },
     clear: function () { finding = false; find = ""; draw(); },
     next: function () { turn(1); },
+    longer: function () { stretch(1, true); },
     repair: function () { if (!inMods && damaged()) call("repair"); },
     own: function () { if (window.gameBench) window.gameBench("own"); },
     back: function () {
@@ -429,6 +495,7 @@
   window.showBench = function (json) {
     var old = data;
     data = JSON.parse(json);
+    group();
     asked = data.gun;
     document.documentElement.style.setProperty("--g", data.color.join(","));
     if (picking >= data.guns.length) picking = data.guns.length - 1;
@@ -481,8 +548,10 @@
   document.addEventListener("click", function (e) {
     if (!open || !data) return;
     var hit = function (name) { var el = e.target.closest("[data-" + name + "]"); return el && el.dataset[name]; };
-    var act = hit("act"), slot = hit("slot"), mod = hit("mod"), by = hit("turn"), gun = hit("gun"), node = hit("node");
-    if (act) actions[act]();
+    var act = hit("act"), slot = hit("slot"), mod = hit("mod"), by = hit("turn"), gun = hit("gun"), node = hit("node"), len = hit("len");
+    // Like a click on a part, one on a length builds it.
+    if (len) { toMod(Number(len), true); actions.act(); }
+    else if (act) actions[act]();
     else if (node) choose(Number(node));
     else if (slot) toSlot(Number(slot));
     else if (by) turn(Number(by));
@@ -551,7 +620,7 @@
     }
     if (k === 37 || k === 39) {
       e.preventDefault();
-      if (!e.repeat && !inMods) turn(k - 38);
+      if (!e.repeat) { if (inMods) stretch(k - 38); else turn(k - 38); }
       return;
     }
     // Tab closes a station that has no list to go back to, from wherever it is.

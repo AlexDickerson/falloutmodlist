@@ -80,6 +80,10 @@ Armor stands on the player's body and power armor on its frame, put together fro
 
 There is no list of guns or parts. What a part is comes from the editor ID of its attachment point, so parts can be renamed (`src/AttachPoints.h`). Three things still go by the name: "None" and "No ..." stand for an empty place, on points that hold a bit of everything a light, laser, bipod or foregrip has to say so, and one gun's rail parts called "Stock" or "... Barrel" stay at the bench. Whether it fits is the workbench's own check (509890). `src/Attachments.cpp` then does what the workbench does: put the gun away (1292493), change that one copy (1354005 with `ModifyModDataFunctor`), take it in hand again (988029). The script function `AttachModToInventoryItem` isn't used, because it refuses if there are two of the gun.
 
+## Adjustable stocks
+
+`Data\F4SE\Plugins\FieldInventory\lengths.json` names the weapon mods that are one stock at different lengths. The weapon bench lists each such stock once, with a length picker under it (left and right arrows, or a click). Read when the game starts.
+
 ## Codex
 
 An encyclopedia with four sections: Bestiary, Weapons, Armor and Ammo. An enemy gets its page with the player's first kill of it, a gun, armor or round when it is first picked up or carried. **A** and **D** go through an entry's variants, **F** opens a search, which takes the letter keys until Enter or Escape.
