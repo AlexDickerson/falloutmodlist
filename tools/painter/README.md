@@ -6,6 +6,9 @@ Paint what goes where on a map; the generators (`../plain`) fill it. Dev only, s
 python serve.py <maps folder> --build python build.py --data <game Data folder> --template <vanilla terrain .BTR>
 ```
 
+With `--install <mod folder>` (before `--build`), Install to game copies the last build there.
+Close the game first. A new map's plugin has to be ticked once in Mod Organizer.
+
 Then open http://127.0.0.1:8770. `--build` comes last, and the map folder is appended to it.
 Without it the Build button is off.
 

@@ -38,7 +38,7 @@
   <div>Low <input id="hmin" type="number" value="0"> High <input id="hmax" type="number" value="1000"></div>
   <button id="noheight">Remove</button>
   <h2></h2>
-  <button id="undo">Undo</button><button id="save">Save</button><button id="build">Build</button>
+  <button id="undo">Undo</button><button id="save">Save</button><button id="build">Build</button><button id="install">Install to game</button>
   <div id="log"></div>
 </aside>
 <main><canvas id="view"></canvas><div id="status"></div></main>
@@ -275,7 +275,9 @@ async function save() {
   await list();
 }
 async function list() {
-  const { maps, canBuild } = await call("maps");
+  const { maps, canBuild, canInstall } = await call("maps");
+  $("install").disabled = !canInstall;
+  $("install").title = canInstall ? "Copy the last build into your mod list. Close your game first." : "No mod folder is set up yet";
   $("open").replaceChildren(new Option("open…", ""), ...maps.map(n => new Option(n, n)));
   $("build").disabled = !canBuild;
   $("build").title = canBuild ? "Save and build the plugin" : "No build command is set up yet";
@@ -304,6 +306,14 @@ $("build").onclick = async () => {
     $("log").textContent = (done.ok ? "Built.\n" : "Build failed.\n") + done.log;
   } catch (e) { $("log").textContent = e.message; }
   $("build").disabled = false;
+};
+
+$("install").onclick = async () => {
+  const name = $("name").value;
+  try {
+    const { plugin } = await call("install/" + name, {});
+    $("log").textContent = `Installed the last build of ${name} (${plugin}).\nThe first time, tick the plugin in Mod Organizer.\nIn game, open the console: coc ${plugin.replace(/\.esp$/i, "")}`;
+  } catch (e) { $("log").textContent = e.message; }
 };
 
 fresh(4); menu(); list();

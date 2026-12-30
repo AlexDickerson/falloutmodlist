@@ -1,8 +1,9 @@
 """Zone painter: serves the page, saves map folders, runs the build.
 
-    python serve.py <maps folder> [--port 8770] [--build <command> <arg> ...]
+    python serve.py <maps folder> [--port 8770] [--install <mod folder>] [--build <command> <arg> ...]
 
 A map folder holds map.json, zones.png and optionally height.png (format in README.md).
+--install copies a built map into one mod folder, where Mod Organizer finds it.
 --build must come last. The map folder is added to the command as its last argument.
 """
 import argparse
@@ -11,6 +12,7 @@ import http.server
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import zlib
@@ -84,7 +86,17 @@ def load(folder):
     return out
 
 
-def handler(maps, build, port):
+def install(folder, mod):
+    """Copy a built map into the mod folder. Other maps already there stay."""
+    out = os.path.join(folder, "out")
+    plugins = [n for n in os.listdir(out) if n.lower().endswith(".esp")] if os.path.isdir(out) else []
+    if not plugins:
+        raise ValueError("Build the map first")
+    shutil.copytree(out, mod, dirs_exist_ok=True)
+    return plugins[0]
+
+
+def handler(maps, build, port, mod):
     hosts = {"127.0.0.1:%d" % port, "localhost:%d" % port}
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -108,7 +120,7 @@ def handler(maps, build, port):
                     return self.send(200, f.read(), "text/html; charset=utf-8")
             if self.command == "GET" and self.path == "/maps":
                 found = [n for n in os.listdir(maps) if os.path.exists(os.path.join(maps, n, "map.json"))]
-                return self.send(200, {"maps": sorted(found), "canBuild": bool(build)})
+                return self.send(200, {"maps": sorted(found), "canBuild": bool(build), "canInstall": bool(mod)})
             kind, _, name = self.path.strip("/").partition("/")
             if not NAME.match(name):
                 raise ValueError("Names are letters, digits, - and _")
@@ -122,6 +134,8 @@ def handler(maps, build, port):
             if kind == "build" and build:
                 done = subprocess.run(build + [folder], capture_output=True, text=True, errors="replace")
                 return self.send(200, {"ok": done.returncode == 0, "log": (done.stdout + done.stderr)[-4000:]})
+            if kind == "install" and mod:
+                return self.send(200, {"plugin": install(folder, mod)})
             self.send(404, {"error": "Not found"})
 
         def handle_one(self):
@@ -142,10 +156,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("maps")
     ap.add_argument("--port", type=int, default=8770)
+    ap.add_argument("--install", default="", help="the mod folder a built map is copied into")
     ap.add_argument("--build", nargs=argparse.REMAINDER, default=[])
     a = ap.parse_args()
     os.makedirs(a.maps, exist_ok=True)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), handler(a.maps, a.build, a.port))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), handler(a.maps, a.build, a.port, a.install))
     print("Zone painter at http://127.0.0.1:%d" % a.port)
     server.serve_forever()
 
