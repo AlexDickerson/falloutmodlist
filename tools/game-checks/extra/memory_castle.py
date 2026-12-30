@@ -26,7 +26,7 @@ MIN02, DN133 = (F, "03A457"), (F, "0AE9A7")
 QUEEN, PRESTON = "001184F1", "0001A4D7"
 START, HEADING = (45600, -43900), 135           # behind the Minutemen, looking at the fort
 COURTYARD = 48087, -46758, 834
-AWAY = 6500                                     # past the edge in castle.ini
+AWAY = 10500                                    # past the edge in castle.ini
 MUSKET, SHOTGUN = (F, "01DACF"), (F, "14831C")
 GEAR = {MUSKET: 1, (F, "0C1897"): 150, SHOTGUN: 1, (F, "01F673"): 60, (F, "10C3C6"): 6, (F, "0E56C2"): 4, (F, "023736"): 12}
 WORN = (F, "01EED7"), (F, "11D3C3"), (F, "11D3C7"), (F, "11D3C6"), (F, "11D3C5"), (F, "11D3C4")      # vault suit and combat armor
@@ -179,6 +179,8 @@ def attack(game):
         seen.setdefault("Queen's health", []).append(queen.get("health"))
         seen.setdefault("Queen in combat, her distance, the player's health", []).append(
             [queen.get("combat"), queen.get("distance"), game.state().get("health")])
+        x, y = game.state()["place"][:2]
+        seen["farthest from the edge's center"] = max(seen.get("farthest from the edge's center", 0), round(((x - 47600) ** 2 + (y + 46700) ** 2) ** 0.5))
         try:
             shots += len(game.shoot(QUEEN, 5)[0]) and 5
         except CantTell as error:
