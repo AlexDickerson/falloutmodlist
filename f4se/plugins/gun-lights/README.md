@@ -3,6 +3,7 @@
 The flashlight on the gun in hand works, and its laser can be switched off.
 
 - **L** switches the flashlight, **U** the laser. Each key only does something if the gun has that part and is drawn; otherwise a short message says so.
+- Hold **U** to step through the laser's colors: original, red, green, blue, purple. Each laser attachment remembers its own, on every gun and in every save (`Data\F4SE\Plugins\GunLights_Colors.txt`). NPCs keep the mod's color.
 - The light goes out while the gun is put away and comes back when it is drawn, also on the next gun that has one.
 - Every gun gets the same brightness, range and width, set on the Gun Lights page in MCM together with the keys. The mods themselves range from 1.25 to 4 in brightness and from 720 to 4200 in range.
 - After the game starts, the light is off and the laser on. Loading a save doesn't change either.

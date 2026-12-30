@@ -40,7 +40,7 @@
     {
       "type": "dropdown",
       "text": "Laser key",
-      "help": "Switches the laser on your gun.",
+      "help": "Tap: switches the laser on your gun. Hold: picks its color. Each laser attachment keeps its own.",
       "id": "iLaserKey:Controls",
       "valueOptions": {
         "options": [
