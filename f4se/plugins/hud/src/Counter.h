@@ -1,5 +1,6 @@
 #pragma once
 
+#include "HudValues.h"
 #include "Draw.h"
 #include "Meters.h"
 
@@ -133,7 +134,7 @@ namespace Draw
 			}
 			// Select Fire puts its selector 5 left of the field. Room for three digits is kept free, so that the
 			// selector stays put while the count changes.
-			movedTo = std::min({ roundsX, left - 5.0, a_look.right - Text::Width("000", ROUNDS_SIZE) - 5.0 });
+			movedTo = HudValues::RoundsX(roundsX, left, a_look.right, ROUNDS_SIZE);
 			a_rounds.SetMember("x", movedTo);
 
 			// Magazines hides the field when it draws magazines there.

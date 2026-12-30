@@ -210,8 +210,8 @@ class Watch:
         """In the order in which the slot tool serves them: whoever wants the whole PC first, then by time. Several copies of one call are one entry."""
         found = {}
         for c in sorted((c for c in claims.values() if c["waiting"]), key=lambda c: (not c["pc"] or bool(c.get("in_turn")), c["since"])):
-            entry = found.setdefault((c["who"], c["what"]), {"who": c["who"], "what": c["what"], "pc": c["pc"], "since": c["since"], "copies": 0})
-            entry["copies"] += 1
+            entry = found.setdefault((c["who"], c["what"]), {"who": c["who"], "what": c["what"], "pc": c["pc"], "since": c["since"], "copies": 0, "why": c.get("why")})
+            entry["copies"] += c.get("wants") or 1
         return list(found.values())
 
     def heavy(self):
@@ -302,7 +302,7 @@ def page(v):
         out += [f"Free: cop{'ies' if len(v['free']) > 1 else 'y'} {', '.join(map(str, v['free']))}" + (f", {safe(v['kept'])}" if v["kept"] else ""), ""]
     if v["waiting"]:
         out += ["## Waiting, next one first", ""]
-        out += [f"{i}. **{safe(w['who'])}**: {safe(w['what'])}<br>Wants {'the whole PC' if w['pc'] else f'up to {w['copies']} copies' if w['copies'] > 1 else 'one copy or more'}, waiting since {clock_time(w['since'], now)}"
+        out += [f"{i}. **{safe(w['who'])}**: {safe(w['what'])}<br>Wants {'the whole PC' if w['pc'] else f'up to {w['copies']} copies' if w['copies'] > 1 else 'one copy or more'}, waiting since {clock_time(w['since'], now)}" + (f": {safe(w['why'])}" if w.get("why") else "")
                 for i, w in enumerate(v["waiting"], 1)] + [""]
     if server:
         out += server_part(server, now)

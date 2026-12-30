@@ -6,3 +6,5 @@ f4se/inputs.json
 f4se/plan.json
 __pycache__/
 .pytest_cache/
+
+f4se/release/

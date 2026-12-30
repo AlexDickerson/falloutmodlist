@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from attachments import attach, take        # noqa: E402
 from checks import Wrong, check             # noqa: E402
-from reload_key import nobody_near          # noqa: E402
+from reload_key import nobody_near, spares_filled       # noqa: E402
 from session import CantTell                # noqa: E402
 
 AK = "IronManSharedAK.esp"
@@ -68,7 +68,9 @@ def palm(game, kit):
                 if game.shots(0.3 if person == "Third" else 0.1) < 1:
                     raise CantTell(f"the {name} didn't fire in {person.lower()} person")
                 before = game.state()["gun"]["loaded"]
-                if not spares["some"]:
+                if spares["some"]:
+                    spares_filled(game)     # without a full spare magazine the reload is slow or refused
+                else:
                     game.run(f"player.removeitem {ammo} 9999")
                 game.run("!press ReadyWeapon", "!wait 6")
                 after = game.state()["gun"]["loaded"]

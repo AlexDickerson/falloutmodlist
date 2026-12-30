@@ -16,6 +16,8 @@ from pathlib import Path
 from checks import RIFLE_AMMO, SHOOTER, Wrong, check, in_mode, m4
 from session import CantTell
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 PLUGIN = "IronManRig.esp"
 SCAVENGER, PATROL, POUCH = (PLUGIN, "000800"), (PLUGIN, "000801"), (PLUGIN, "000803")
 STIMPAK, MED_X = ("Fallout4.esm", "023736"), ("Fallout4.esm", "033779")
@@ -368,6 +370,8 @@ def aid(game, kit):
     if not used:
         raise CantTell("no aid was used: the keys didn't reach the panel")
     answers, reasons = [a for _, a, _ in used], [why.strip() for _, _, why in used]
+    if (lost := answers.count("allowed") - (5 - left[0])) > 0:      # about 1 fight in 15, also with Rig 0.2.0; see stimpak_uses.py
+        raise CantTell(f"the game accepted {lost} Stimpak{'s' if lost > 1 else ''} and didn't use it up, so the rig rightly allowed another")
     if answers != ["refused", "allowed", "refused", "allowed", "refused"] or left != [3, 2]:
         raise Wrong(f"In a fight, Med-X, two Stimpaks at once and then two more, one by one, gave {answers}, and {left[0]} of 5 Stimpaks and {left[1]} of 2 Med-X are left.")
     if (reasons[2], reasons[4]) != ("One Stimpak at a time.", "No Stimpak left on your rig."):

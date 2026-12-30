@@ -1,5 +1,6 @@
 // A drawn gun that nothing is done with for a few seconds is lowered, in first person and out of combat.
 
+#include "EngineCalculations.h"
 #include "Fixes.h"
 #include "Patch.h"
 
@@ -46,11 +47,7 @@ namespace
 			left = DELAY;
 			return;
 		}
-		if (!allowed || !idle) {
-			left = DELAY;
-			return;
-		}
-		if ((left -= a_delta) <= 0.0f) {
+		if (EngineCalculations::Lower(left, a_delta, allowed, idle, DELAY)) {
 			holding = Request(&a_player, RE::GUN_STATE::kBlocked);
 			held = 0.0f;
 			down = false;

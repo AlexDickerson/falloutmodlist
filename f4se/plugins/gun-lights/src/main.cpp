@@ -25,6 +25,7 @@ namespace
 		std::uint32_t range{ 0 };
 		float         width{ 0.0f };
 		bool          shadows{ false };
+		float         dotSize{ 1.0f };
 
 		static float ReadNumber(const char* a_section, const char* a_name, float a_default, float a_min, float a_max)
 		{
@@ -57,8 +58,9 @@ namespace
 			settings.range = static_cast<std::uint32_t>(ReadNumber("Light", "fRange", 2000.0f, 100.0f, 10000.0f));
 			settings.width = ReadNumber("Light", "fWidth", 70.0f, 10.0f, 150.0f);
 			settings.shadows = ReadNumber("Light", "bShadows", 0.0f, 0.0f, 1.0f) != 0.0f;
-			REX::INFO("keys {} and {}, brightness {}, range {}, width {}, shadows {}", settings.lightKey, settings.laserKey, settings.brightness,
-				settings.range, settings.width, settings.shadows);
+			settings.dotSize = ReadNumber("Laser", "fDotSize", 1.0f, 0.5f, 2.5f);
+			REX::INFO("keys {} and {}, brightness {}, range {}, width {}, shadows {}, dot size {}", settings.lightKey, settings.laserKey,
+				settings.brightness, settings.range, settings.width, settings.shadows, settings.dotSize);
 			return settings;
 		}
 	};
@@ -241,6 +243,158 @@ namespace
 		}
 	}
 
+	// A laser's dot with a soft rim. The mods draw it as a disc of one color, ten centimeters wide and with a hard edge.
+	class Dot
+	{
+	public:
+		using Shape = RE::NiPointer<RE::BSGeometry>;
+		using Flag = RE::BSShaderProperty::EShaderPropertyFlag;
+
+		static RE::BSEffectShaderProperty* ShaderOf(const RE::BSGeometry& a_shape)
+		{
+			const auto shader = a_shape.properties[1].get();
+			const auto rtti = shader ? shader->GetRTTI() : nullptr;
+			return rtti && rtti->GetName() && std::string_view{ rtti->GetName() } == "BSEffectShaderProperty" ? static_cast<RE::BSEffectShaderProperty*>(shader) : nullptr;
+		}
+
+		// The shape needs both properties and a material.
+		explicit Dot(RE::BSGeometry& a_shape) :
+			shape(&a_shape)
+		{
+			const auto shader = ShaderOf(a_shape);
+			// A material can be shared with the guns of others, so this dot gets a copy of its own.
+			shader->SetMaterial(shader->material, true);
+			auto&      material = *static_cast<RE::BSEffectShaderMaterial*>(shader->material);
+			const auto color = Rules::DotColor({ material.baseColor.r, material.baseColor.g, material.baseColor.b });
+			REX::INFO("dot \"{}\": color {:.2f} {:.2f} {:.2f} times {:.1f}, blending {:X}, addressing {}, {}", NameOf(a_shape), material.baseColor.r, material.baseColor.g,
+				material.baseColor.b, material.baseColorScale, a_shape.GetAlphaProperty()->flags.flags, material.textureAddressing, material.sourceTexturePath.c_str());
+			material.baseColor = { color.r, color.g, color.b, 1.0f };
+			// A texture that moves would drift out of the middle, so that one keeps its size.
+			fixedSize = shader->controllers || material.textureAddressing > REPEAT;
+			if (!fixedSize) {
+				material.textureAddressing = CLAMP;
+				if (const auto texture = OurTexture()) {
+					material.baseTexture = texture;
+					ours = true;
+				}
+			}
+			material.baseColorScale = ours ? Rules::DOT_BRIGHTNESS : Rules::DOT_BRIGHTNESS_MOD_TEXTURE;
+			// Adds its light to what is behind it, with no hard cut at half strength.
+			const auto alpha = a_shape.GetAlphaProperty();
+			alpha->flags.flags = ADD_LIGHT;
+			alpha->alphaTestRef = 0;
+			shader->SetFlag(Flag::kAlphaTest, false);
+			shader->SetFlag(Flag::kZBufferWrite, false);
+			shader->DoClearRenderPasses();
+		}
+
+		void Resize(const RE::NiPoint3& a_eye, float a_size) const
+		{
+			const auto shader = ShaderOf(*shape);
+			if (fixedSize || !shader || !shader->material) {
+				return;
+			}
+			const auto shrink = Rules::DotShrink((shape->world.translate - a_eye).Length(), a_size, ours);
+			const auto start = 0.5f - 0.5f * shrink;
+			for (int i = 0; i < 2; ++i) {
+				shader->material->texCoordScale[i] = { shrink, shrink };
+				shader->material->texCoordOffset[i] = { start, start };
+			}
+		}
+
+		// Auto Beam puts the shape's own zero point on the spot the laser hits, but some mods drew the dot beside that point.
+		// It works out the place anew each time and may skip frames, so a place that is still ours is left alone.
+		void Center()
+		{
+			auto& local = shape->local;
+			if (local.translate == placed) {
+				AimBeam(spot);  // the beam can be new even if the spot is the same
+				return;
+			}
+			spot = local.translate;
+			AimBeam(spot);
+			const auto offset = local.rotate * shape->modelBound.center * local.scale;
+			if (!std::exchange(centered, true)) {
+				REX::INFO("dot \"{}\": its middle is {:.2f} {:.2f} {:.2f} beside the spot", NameOf(*shape), offset.x, offset.y, offset.z);
+			}
+			local.translate = local.translate - offset;
+			placed = local.translate;
+			RE::NiUpdateData update;
+			shape->UpdateTransforms(update);
+		}
+
+		Shape shape;
+
+	private:
+		static constexpr std::uint8_t  CLAMP{ 0 }, REPEAT{ 3 };  // as in the model files
+		static constexpr std::uint16_t ADD_LIGHT{ 0x100D };      // source alpha, one, no test
+
+		// The game may give the name back in other letter case.
+		static bool IsNamedLaserDot(std::string_view a_name)
+		{
+			constexpr std::string_view FILE{ "laserdot.dds" };
+			return a_name.size() >= FILE.size() && std::ranges::equal(a_name.substr(a_name.size() - FILE.size()), FILE, {}, [](char a_letter) {
+				return static_cast<char>(std::tolower(static_cast<unsigned char>(a_letter)));
+			});
+		}
+
+		static Rules::Vector ToVector(const auto& a_point) { return { a_point.x, a_point.y, a_point.z }; }
+
+		// Auto Beam aims the beam as if the node above it weren't turned, but some mods did turn it, by up to half a degree.
+		// Beam and dot hang from the same node, so this needs no place in the world.
+		void AimBeam(const RE::NiPoint3& a_spot)
+		{
+			ForEachChild(shape->parent, [&](RE::NiAVObject& a_child) {
+				const auto beam = a_child.IsGeometry();
+				if (!beam || !Rules::IsBeam(NameOf(*beam)) || Rules::IsDot(NameOf(*beam))) {
+					return;
+				}
+				auto&      local = beam->local;
+				const auto along = ToVector(local.rotate[1]);
+				// The line through the beam's middle, which isn't always the shape's own zero line.
+				const RE::NiPoint3 middle{ beam->modelBound.center.x, 0.0f, beam->modelBound.center.z };
+				const auto         start = local.translate + local.rotate * middle * local.scale;
+				const Rules::Turn  turn{ along, ToVector(a_spot - start) };
+				if (!std::exchange(aimed, true)) {
+					const auto miss = along.Cross(ToVector(a_spot - start));
+					REX::INFO("beam \"{}\": passes {:.2f} beside the spot, {:.0f} away{}", NameOf(*beam), std::sqrt(miss.Dot(miss) / along.Dot(along)),
+						(a_spot - start).Length(), turn.Small() ? "" : ", too far off to correct");
+				}
+				if (turn.Small()) {
+					for (int i = 0; i < 3; ++i) {
+						const auto column = turn(ToVector(local.rotate[i]));
+						local.rotate[i].x = column.x;
+						local.rotate[i].y = column.y;
+						local.rotate[i].z = column.z;
+					}
+					RE::NiUpdateData update;
+					beam->UpdateTransforms(update);
+				}
+			});
+		}
+
+		// For a missing file the game hands out a white one, which would draw a square.
+		static RE::NiPointer<RE::NiTexture> OurTexture()
+		{
+			// Never freed: the game's renderer is gone by the time a plugin's own objects are.
+			static const auto& TEXTURE = *new RE::NiPointer<RE::NiTexture>([] {
+				RE::NiPointer<RE::NiTexture> texture;
+				RE::BSShaderManager::GetTexture("textures\\GunLights\\LaserDot.dds", true, texture, false, false, false);
+				const bool found = texture && texture->rendererTexture && IsNamedLaserDot(texture->GetName());
+				REX::INFO("our dot texture: {} (\"{}\")", found ? "loaded" : "missing, the mods' own stay", texture ? texture->GetName() : "");
+				return found ? texture : RE::NiPointer<RE::NiTexture>{};
+			}());
+			return TEXTURE;
+		}
+
+		RE::NiPoint3 placed{ std::numeric_limits<float>::max(), 0.0f, 0.0f };
+		RE::NiPoint3 spot;
+		bool         centered{ false };
+		bool         aimed{ false };
+		bool         fixedSize{ false };
+		bool         ours{ false };
+	};
+
 	// Everything on the bone that holds the gun, in first or in third person.
 	std::vector<Object> GunIn(RE::NiAVObject* a_body)
 	{
@@ -284,6 +438,7 @@ namespace
 			const std::scoped_lock lock{ mutex };
 			lit.clear();
 			RemoveOwn({});
+			dots.clear();
 			hidden.clear();
 			renew = true;
 		}
@@ -330,6 +485,15 @@ namespace
 			for (auto& light : own) {
 				light.Follow(a_player.data.location);
 			}
+			if (const auto body = Body(a_player, first)) {
+				const auto camera = RE::PlayerCamera::GetSingleton();
+				const auto eye = first && a_player.firstPersonEye ? a_player.firstPersonEye->world.translate :
+				                 camera && camera->cameraRoot     ? camera->cameraRoot->world.translate :
+				                                                    body->world.translate;
+				for (const auto& dot : dots) {
+					dot.Resize(eye, settings.dotSize);
+				}
+			}
 			if (!recheck.Due(a_seconds, changed || renew || moved || put)) {
 				return;
 			}
@@ -339,6 +503,15 @@ namespace
 			UpdateOwn(first ? Flashlight::LensesOf(lamp) : std::vector<Object>{}, a_player.data.location);
 			renew = false;
 			UpdateLaser(a_player);
+			UpdateDots(first && drawn ? GunIn(Body(a_player, true)) : std::vector<Object>{});
+		}
+
+		void CenterDots()
+		{
+			const std::scoped_lock lock{ mutex };
+			for (auto& dot : dots) {
+				dot.Center();
+			}
 		}
 
 		std::atomic<std::int32_t> lightKey{ 0 };
@@ -403,6 +576,33 @@ namespace
 			}
 		}
 
+		static void CollectDots(RE::NiAVObject& a_object, std::vector<Dot::Shape>& a_dots)
+		{
+			const auto shape = Rules::IsDot(NameOf(a_object)) ? a_object.IsGeometry() : nullptr;
+			if (shape && shape->GetAlphaProperty()) {
+				if (const auto shader = Dot::ShaderOf(*shape); shader && shader->material) {
+					a_dots.emplace_back(shape);
+				}
+			}
+			ForEachChild(&a_object, [&](RE::NiAVObject& a_child) { CollectDots(a_child, a_dots); });
+		}
+
+		// First person only: in third person the dot doesn't show. A gun that is put away and drawn again keeps its dot,
+		// so nothing is styled twice while its model lives.
+		void UpdateDots(const std::vector<Object>& a_gun)
+		{
+			std::erase_if(dots, [](const Dot& a_dot) { return a_dot.shape->refCount == 1; });  // only held by us
+			std::vector<Dot::Shape> now;
+			for (const auto& part : a_gun) {
+				CollectDots(*part, now);
+			}
+			for (const auto& shape : now) {
+				if (std::ranges::find(dots, shape, &Dot::shape) == dots.end()) {
+					dots.emplace_back(*shape);
+				}
+			}
+		}
+
 		// Only shows again what it hid: a mod may keep a beam hidden for its own reasons.
 		void UpdateLaser(const RE::PlayerCharacter& a_player)
 		{
@@ -430,6 +630,7 @@ namespace
 		std::vector<Object>          lit;  // third person
 		std::vector<Flashlight::Own> own;  // first person
 		std::vector<Object>          hidden;
+		std::vector<Dot>             dots;
 		bool                         lightOn{ false };
 		bool                         laserOn{ true };
 		bool                         changed{ false };
@@ -498,6 +699,32 @@ namespace
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
+	// Auto Beam aims the beam and places the dot from a call in the game's frame function. This takes the same call after it.
+	struct AfterAutoBeam
+	{
+		static void Hook(void* a_this)
+		{
+			original(a_this);
+			gun.CenterDots();
+		}
+
+		static void Install()
+		{
+			if (!REX::W32::GetModuleHandleA("AutoBeam.dll")) {
+				REX::INFO("no Auto Beam, so dots stay where their mods put them");
+				return;
+			}
+			const auto call = REL::ID(633524).address() + 0x22D;
+			if (*reinterpret_cast<const std::uint8_t*>(call) != 0xE8) {
+				REX::ERROR("no call at {:X}, so dots aren't centered", call);
+				return;
+			}
+			original = reinterpret_cast<decltype(original)>(REL::GetTrampoline().write_call<5>(call, Hook));
+		}
+
+		static inline void (*original)(void*){ nullptr };
+	};
+
 	void Start()
 	{
 		static KeyHandler keys;
@@ -515,6 +742,7 @@ namespace
 		controls->RegisterHandler(&keys);
 		ui->RegisterSink(&menus);
 		REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
+		AfterAutoBeam::Install();
 		PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
 	}
 
@@ -560,6 +788,6 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, {});
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 64 });
 	return F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 }

@@ -27,7 +27,7 @@ Each missing point adds more than the one before it:
 - Recoil grows more while aiming, because an aimed gun kicks less to begin with and stays easy to control.
 - Spread also widens a shotgun's pattern.
 - Spare points take 6, 10, 12 and 13% off recoil and the game's own scope sway, and never more than 15%. The game only sways in scopes with a full-screen overlay.
-- Chems and gear that raise Strength count at once. Power armor counts as 11.
+- Chems and gear that raise Strength count at once. In power armor Strength counts as at least 11.
 - Damage, reloading, melee and thrown weapons don't change.
 
 A message says when you take out a gun you are too weak for. The item card shows the Strength needed through [item-card-info](../item-card-info).
