@@ -26,6 +26,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [derived-stats](plugins/derived-stats) | Endurance sets how many action points the player has, Agility how fast they come back. Also ties the compass, reload speed and the weight of armor to SPECIAL | Not yet, waits for a game test |
 | [engine-fixes](plugins/engine-fixes) | Small changes that fit in no other plugin, such as no fog in interiors and a silent player. Each has its own switch | Not yet, its automatic checks have passed in a test copy |
 | [hud](plugins/hud) | Our own look for the HUD, drawn inside the game's HUD menu. So far the ammo counter, health, radiation and action points | Not yet, more parts to come |
+| [interactions](plugins/interactions) | Prompts to equip, eat, take, trade and fill bottles, and glass that breaks and distracts when it is shot | Not yet, waits for a game test |
 | [free-crafting](plugins/free-crafting) | Crafting needs no perks and no materials; guns and armor stay uncraftable | Not yet, waits for a game test |
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
 | [memories](plugins/memories) | Plays a prepared save as a memory and comes back to the player's own game, with a reward | Works in a game copy with the Castle fight as the first memory, not in the live list |
