@@ -9,5 +9,7 @@
 #include <cctype>
 #include <charconv>
 #include <cstring>
+#include <limits>
 #include <mutex>
+#include <utility>
 #include <vector>

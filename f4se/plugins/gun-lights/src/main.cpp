@@ -301,6 +301,24 @@ namespace
 			}
 		}
 
+		// Auto Beam puts the shape's own zero point on the spot the laser hits, but some mods drew the dot beside that point.
+		// It works out the place anew each time and may skip frames, so a place that is still ours is left alone.
+		void Center()
+		{
+			auto& local = shape->local;
+			if (local.translate == placed) {
+				return;
+			}
+			const auto offset = local.rotate * shape->modelBound.center * local.scale;
+			if (!std::exchange(centered, true)) {
+				REX::INFO("dot \"{}\": its middle is {:.2f} {:.2f} {:.2f} beside the spot", NameOf(*shape), offset.x, offset.y, offset.z);
+			}
+			local.translate = local.translate - offset;
+			placed = local.translate;
+			RE::NiUpdateData update;
+			shape->UpdateTransforms(update);
+		}
+
 		Shape shape;
 
 	private:
@@ -330,8 +348,10 @@ namespace
 			return TEXTURE;
 		}
 
-		bool fixedSize{ false };
-		bool ours{ false };
+		RE::NiPoint3 placed{ std::numeric_limits<float>::max(), 0.0f, 0.0f };
+		bool         centered{ false };
+		bool         fixedSize{ false };
+		bool         ours{ false };
 	};
 
 	// Everything on the bone that holds the gun, in first or in third person.
@@ -436,6 +456,14 @@ namespace
 			renew = false;
 			UpdateLaser(a_player);
 			UpdateDots(first && drawn ? GunIn(Body(a_player, true)) : std::vector<Object>{});
+		}
+
+		void CenterDots()
+		{
+			const std::scoped_lock lock{ mutex };
+			for (auto& dot : dots) {
+				dot.Center();
+			}
 		}
 
 		std::atomic<std::int32_t> lightKey{ 0 };
@@ -623,6 +651,32 @@ namespace
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
+	// Auto Beam aims the beam and places the dot from a call in the game's frame function. This takes the same call after it.
+	struct AfterAutoBeam
+	{
+		static void Hook(void* a_this)
+		{
+			original(a_this);
+			gun.CenterDots();
+		}
+
+		static void Install()
+		{
+			if (!REX::W32::GetModuleHandleA("AutoBeam.dll")) {
+				REX::INFO("no Auto Beam, so dots stay where their mods put them");
+				return;
+			}
+			const auto call = REL::ID(633524).address() + 0x22D;
+			if (*reinterpret_cast<const std::uint8_t*>(call) != 0xE8) {
+				REX::ERROR("no call at {:X}, so dots aren't centered", call);
+				return;
+			}
+			original = reinterpret_cast<decltype(original)>(REL::GetTrampoline().write_call<5>(call, Hook));
+		}
+
+		static inline void (*original)(void*){ nullptr };
+	};
+
 	void Start()
 	{
 		static KeyHandler keys;
@@ -640,6 +694,7 @@ namespace
 		controls->RegisterHandler(&keys);
 		ui->RegisterSink(&menus);
 		REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
+		AfterAutoBeam::Install();
 		PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
 	}
 
@@ -674,6 +729,6 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, {});
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 64 });
 	return F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 }
