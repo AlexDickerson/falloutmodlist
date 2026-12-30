@@ -52,6 +52,14 @@ int main()
 		"picked colors are read, the rest is dropped");
 	check(Rules::ReadPicks(Rules::WritePicks(picks)) == picks && Rules::WritePicks({ { "x", 0 } }).empty(), "picked colors are kept, the original needs no line");
 
+	for (const auto name : { "WestTek_Imod_NightVision", "WestTek_Imod_NightVisionBRIGHTEST", "zd_ScopeNightVision", "zd_RiotNightVision", "AER15_IMAD_ATS_NV1", "00CWzd_ScopeTargetingIR" }) {
+		check(Rules::IsNightVision(name), "a night vision filter counts");
+	}
+	for (const auto name : { "", "WestTek_Imod_Thermal", "zd_ThermalOptics", "WestTek_ImodOff_NightVision", "Zd_NightVisionTransOff", "zd_ScopeTargeting", "M500_ReapIR_IMAD", "FS_IMOD_SunglassesDimEffect_01_Julbo01" }) {
+		check(!Rules::IsNightVision(name), "thermal, fading and other filters don't");
+	}
+	check(Rules::ReadPicks("a=infrared").at("a") == Rules::INFRARED, "infrared is kept like the other colors");
+
 	using Key = Rules::TapOrHold;
 	Key key;
 	check(key.Look(true, 0.0f) == Key::Event::kNone && key.Look(true, 0.2f) == Key::Event::kNone && key.Look(false, 0.2f) == Key::Event::kTap, "a tap");

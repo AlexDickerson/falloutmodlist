@@ -494,6 +494,23 @@ namespace
 		}
 	}
 
+	// Whether the player looks through night vision: goggles, a helmet or a scope.
+	bool NightVision()
+	{
+		const auto tes = RE::TES::GetSingleton();
+		if (!tes) {
+			return false;
+		}
+		for (const auto& filter : tes->activeImageSpaceModifiers) {
+			const auto form = filter && !filter->flags.any(RE::ImageSpaceModifierInstance::FLAGS::kStopped) ? filter->IsForm() : nullptr;
+			const auto name = form && form->imageSpaceMod ? form->imageSpaceMod->GetFormEditorID() : nullptr;
+			if (name && Rules::IsNightVision(name)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// The colors picked so far, by laser. For all saves.
 	class Colors
 	{
@@ -621,7 +638,8 @@ namespace
 			}
 			const auto color = colors.Next(sight);
 			const auto name = Rules::LASER_COLORS[color].name;
-			RE::SendHUDMessage::ShowHUDMessage(std::format("Laser color: {}", name).c_str(), nullptr, false, false);
+			const auto hint = color == Rules::INFRARED && !NightVision() ? " (needs night vision)" : "";
+			RE::SendHUDMessage::ShowHUDMessage(std::format("Laser color: {}{}", name, hint).c_str(), nullptr, false, false);
 			REX::INFO("laser {}: {}", sight, name);
 			laserOn = true;
 			changed = true;
@@ -661,6 +679,7 @@ namespace
 			UpdateLight(first ? std::vector<Object>{} : lamp);
 			UpdateOwn(first ? Flashlight::LensesOf(lamp) : std::vector<Object>{}, a_player.data.location);
 			renew = false;
+			UpdateSight(a_player);
 			UpdateLaser(a_player);
 			UpdateDots(first && drawn ? GunIn(Body(a_player, true)) : std::vector<Object>{});
 			UpdateColor(a_player);
@@ -751,13 +770,17 @@ namespace
 		}
 
 		// Looks up the laser only when the shapes are new, because that goes through the player's items.
-		void UpdateColor(const RE::PlayerCharacter& a_player)
+		void UpdateSight(const RE::PlayerCharacter& a_player)
 		{
 			auto beams = Beams(a_player);
 			if (beams != painted) {
 				painted = std::move(beams);
 				sight = painted.empty() ? std::string{} : Sight::Of(a_player);
 			}
+		}
+
+		void UpdateColor(const RE::PlayerCharacter& a_player)
+		{
 			const auto pick = colors.Of(sight);
 			const auto color = pick != 0 ? &Rules::LASER_COLORS[pick].color : nullptr;
 			// A gun that is put away and drawn again keeps its shapes, which must not count the picked color as the mod's own.
@@ -812,7 +835,12 @@ namespace
 		// Only shows again what it hid: a mod may keep a beam hidden for its own reasons.
 		void UpdateLaser(const RE::PlayerCharacter& a_player)
 		{
-			if (laserOn) {
+			const bool infrared = colors.Of(sight) == Rules::INFRARED;
+			const bool seen = !infrared || NightVision();
+			if (infrared && std::exchange(wasSeen, seen) != seen) {
+				REX::INFO("infrared laser {}", seen ? "shows, night vision is on" : "hidden, night vision is off");
+			}
+			if (laserOn && seen) {
 				for (const auto& beam : hidden) {
 					beam->SetAppCulled(false);
 				}
@@ -847,6 +875,7 @@ namespace
 		bool                         renew{ false };
 		bool                         wasFirst{ false };
 		bool                         wasDrawn{ false };
+		bool                         wasSeen{ false };
 	};
 	Gun gun;
 

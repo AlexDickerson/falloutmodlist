@@ -3,7 +3,8 @@
 The flashlight on the gun in hand works, and its laser can be switched off.
 
 - **L** switches the flashlight, **U** the laser. Each key only does something if the gun has that part and is drawn; otherwise a short message says so.
-- Hold **U** to step through the laser's colors: original, red, green, blue, purple. Each laser attachment remembers its own, on every gun and in every save (`Data\F4SE\Plugins\GunLights_Colors.txt`). NPCs keep the mod's color.
+- Hold **U** to step through the laser's colors: original, red, green, blue, purple, infrared. Each laser attachment remembers its own, on every gun and in every save (`Data\F4SE\Plugins\GunLights_Colors.txt`). NPCs keep the mod's color.
+- An infrared laser only shows while night vision is on, through goggles, a helmet or a scope. It stays hidden in thermal vision. The tap still switches it.
 - The light goes out while the gun is put away and comes back when it is drawn, also on the next gun that has one.
 - Every gun gets the same brightness, range and width, set on the Gun Lights page in MCM together with the keys. The mods themselves range from 1.25 to 4 in brightness and from 720 to 4200 in range.
 - After the game starts, the light is off and the laser on. Loading a save doesn't change either.
@@ -21,6 +22,7 @@ Checked in a disassembly of 1.10.163:
 - A laser is a shape on the gun. The plugin hides the shapes named in [Rules.h](src/Rules.h), and shows only what it hid itself.
 - The mods draw the laser's dot as a flat disc of one color. In first person the plugin gives it a small bright middle in a faint glow: it changes the texture, its size, the color and the blending on the dot's shape, on a copy of its material. The texture is ours, drawn by [laser_dot.py](../../../tools/gun-lights/laser_dot.py). Dots with a moving texture keep the mod's texture and size.
 - Auto Beam puts the dot on the spot the laser hits. 44 of 198 laser models checked have the dot drawn 2.7 cm beside its own zero point, so the beam ended next to it. The plugin moves the dot by that much right after Auto Beam. The same models have the node above beam and dot turned by up to half a degree, which Auto Beam doesn't take into account for the beam, so the plugin also turns the beam to the spot. Without Auto Beam it leaves dots where they are.
+- Night vision is an image space modifier. The game keeps the active ones in a list (`TES`, offset 0xA0), and the plugin looks for names with "NightVision", "NVG", "_NV" or "ScopeTargetingIR" in it, without "Thermal". A new mod whose filter has another name needs an entry in [Rules.h](src/Rules.h).
 - The game can rebuild a gun at any time, so both are checked four times a second.
 
 `GunLights.log` says how many lights it found and when each was switched.
