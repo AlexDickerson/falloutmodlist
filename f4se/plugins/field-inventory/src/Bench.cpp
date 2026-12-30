@@ -33,6 +33,7 @@ namespace Bench
 		constexpr int         CLOSE_WAIT{ 600 };  // frames to wait at the most before leaving
 		constexpr int         CLOSE_QUIET{ 10 };  // frames it has to have been loaded
 		constexpr int         REPORT_AFTER{ 180 };
+		constexpr const char* LENGTHS_FILE{ "Data\\F4SE\\Plugins\\FieldInventory\\lengths.json" };
 		constexpr const char* FIT_FOLDER{ "Data\\F4SE\\Plugins\\FieldInventory\\fit" };
 
 		enum class Station
@@ -627,6 +628,24 @@ namespace Bench
 		}
 
 		// Parts that don't go together, from every file in FIT_FOLDER. The page leaves out what doesn't fit the gun.
+		// Which weapon mods are one stock at different lengths, for the page to read.
+		std::string lengths;
+		void        LoadLengths()
+		{
+			std::ifstream file{ LENGTHS_FILE, std::ios::binary };
+			lengths.assign(std::istreambuf_iterator<char>{ file }, {});
+			if (lengths.starts_with("\xEF\xBB\xBF")) {
+				lengths.erase(0, 3);
+			}
+		}
+
+		// "file.esp|00ABCD", as lengths.json names a part.
+		std::string KeyOf(RE::TESForm& a_form)
+		{
+			const auto file = a_form.GetFile(0);
+			return file ? std::format("{}|{:06X}", file->GetFilename(), a_form.GetLocalFormID()) : std::string{};
+		}
+
 		void LoadMisfits()
 		{
 			const auto data = RE::TESDataHandler::GetSingleton();
@@ -773,6 +792,9 @@ namespace Bench
 						}
 					}
 					const bool misfit = station == Station::kWeapon && mod && chosen.item && !Flag(a_mod, "equipState") && Misfit(*mod, chosen.stack->extra.get());
+					if (mod && station == Station::kWeapon && !lengths.empty()) {
+						own = std::format("\"key\":{},", JsonText(KeyOf(*const_cast<RE::BGSMod::Attachment::Mod*>(mod))));
+					}
 					return own + std::format("\"misfit\":{},", misfit) + std::format("\"id\":{},\"name\":{},\"about\":{},\"fitted\":{},\"loose\":{},\"can\":{},\"tagged\":{},\"changes\":[{}],\"perks\":[{}]",
 						mod ? mod->GetFormID() : product ? product->GetFormID() : 0, JsonText(Text(a_mod, "text")), JsonText(Text(a_mod, "description")), Flag(a_mod, "equipState"), Flag(a_mod, "hasLooseMod"),
 						Flag(a_mod, "hasRequired"), Flag(a_mod, "modTaggedForSearch"),
@@ -829,11 +851,11 @@ namespace Bench
 				return std::clamp(setting ? setting->GetInt() : a_default, 0, 255);
 			};
 			const auto json = std::format(
-				"{{\"station\":\"{}\",\"title\":{},\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}],\"figure\":{},\"effects\":{{{}}},\"card\":[{}],\"repair\":[{}],\"core\":{},\"standing\":{}}}",
+				"{{\"station\":\"{}\",\"title\":{},\"color\":[{},{},{}],\"guns\":[{}],\"gun\":{},\"now\":{},\"then\":{},\"slots\":[{}],\"slot\":{},\"mods\":[{}],\"mod\":{},\"needs\":[{}],\"figure\":{},\"effects\":{{{}}},\"card\":[{}],\"repair\":[{}],\"core\":{},\"standing\":{},\"lengths\":{}}}",
 				ABOUT[static_cast<std::size_t>(station)].name, JsonText(Title(*menu)),
 				color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21), gunList, Selected(guns),
 				gun.empty() ? "null" : "{" + gun + "}", changed.empty() ? "null" : "{" + changed + "}", slotList, slotAt, modList, Selected(mods), needs,
-				figure.empty() ? "null" : "{" + figure + "}", effects, station == Station::kRobot ? GameCard(*menu) : "", repair, core, standing.load());
+				figure.empty() ? "null" : "{" + figure + "}", effects, station == Station::kRobot ? GameCard(*menu) : "", repair, core, standing.load(), JsonText(lengths));
 			if (static std::string last; last != json) {
 				REX::INFO("bench: sent {}", json);
 				last = json;
@@ -1315,6 +1337,7 @@ namespace Bench
 			activate = reinterpret_cast<decltype(activate)>(furniture.write_vfunc(0x40, Activate));
 		}
 		LoadMisfits();
+		LoadLengths();
 		GameGun::Install();
 	}
 

@@ -79,7 +79,19 @@ namespace
 		const std::filesystem::path file{ "Data\\" + a_path };
 		std::error_code             error;
 		std::filesystem::create_directories(file.parent_path(), error);
-		std::ofstream{ file, std::ios::binary | std::ios::trunc }.write(reinterpret_cast<const char*>(a_data.data()), static_cast<std::streamsize>(a_data.size()));
+		// Under another name first, so that a crash or a full disk never leaves half a file under this one.
+		auto part = file;
+		part += ".part";
+		bool whole = false;
+		{
+			std::ofstream out{ part, std::ios::binary | std::ios::trunc };
+			out.write(reinterpret_cast<const char*>(a_data.data()), static_cast<std::streamsize>(a_data.size()));
+			out.close();
+			whole = out.good();
+		}
+		if (whole) {
+			std::filesystem::rename(part, file, error);
+		}
 		if (ReadGameFile(a_path) == a_data) {
 			return true;
 		}
@@ -99,7 +111,8 @@ namespace
 	// The first time takes a moment, because the texture has to be made. Empty if that fails.
 	std::string StoreColored(const std::vector<std::uint8_t>& a_material)
 	{
-		static std::map<std::uint64_t, std::string> done;  // failures too, so that each is tried once per session
+		static std::map<std::uint64_t, std::string> done;  // failures too, so that they aren't tried forever
+		static std::map<std::uint64_t, int>         missed;
 		const auto                                  hash = Hash(a_material);
 		if (const auto found = done.find(hash); found != done.end()) {
 			return found->second;
@@ -122,6 +135,11 @@ namespace
 		if (ReadGameFile(texturePath).empty()) {
 			auto picture = BakeColors(GamePath("textures\\", material->color), GamePath("textures\\", material->palette), material->row);
 			if (!picture) {
+				// The texture may only not be there yet, so the next two askers try again.
+				if (++missed[hash] < 3) {
+					done.erase(hash);
+					return {};
+				}
 				return name;
 			}
 			std::array<std::uint64_t, 4> sum{};

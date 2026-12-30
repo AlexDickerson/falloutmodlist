@@ -10,6 +10,7 @@
   var open = false, leaving = false, side = "them", chosen = -1, tab = "All", sort = "type", turned = false;
   var find = "", typing = false;  // the search
   var ask = null;                 // the question in the bar of keys
+  var dropped = 0;                // when a new list last took a question away
   var pause = 0, mouse = "";
 
   var screen = {
@@ -215,13 +216,15 @@
   }
   function question(text, yes, then, no) { ask = { text: text, yes: yes, then: then, no: no }; drawKeys(); }
 
+  function howMany(i, count) { ask = { text: verb(i) + " how many?", yes: verb(i), most: i.count, count: count, then: function () { move(i, ask.count); } }; }
+
   var actions = {
     move: function (e) {
       var i = selected();
       if (!i || stuck(i)) return;
       if (data.kind === "pickpocket" || i.count === 1 || e && e.shiftKey) { move(i, 1); return; }
       if (e && e.ctrlKey) { move(i, i.count); return; }
-      ask = { text: verb(i) + " how many?", yes: verb(i), most: i.count, count: i.count, then: function () { move(i, ask.count); } };
+      howMany(i, i.count);
       drawKeys();
     },
     equip: function () { var i = selected(); if (canEquip(i)) call("gameTransferEquip", data.list + " " + i.row); },
@@ -299,6 +302,7 @@
     data.items.forEach(function (i, n) { i.row = n; });
     document.documentElement.style.setProperty("--g", data.color.join(","));
     if (!was) { leaving = false; side = "them"; tab = "All"; sort = "type"; turned = false; find = ""; typing = false; old = null; }
+    var asked = ask;
     ask = null;
     open = true;
     chosen = -1;
@@ -307,6 +311,11 @@
       var same = data.items.filter(function (i) { return i.side === old.side && i.id === old.id && i.name === old.name && !i.moved === !old.moved && i.parts.join() === old.parts.join(); })[0];
       var left = visible(old.side), next = same || left[Math.min(Math.max(at, 0), left.length - 1)];
       if (next) chosen = next.row;
+      // "How many" stays while its item does. A key meant for any question must not land on the neighbor.
+      if (asked) {
+        if (asked.most && same) howMany(same, Math.min(asked.count, same.count));
+        else dropped = Date.now();
+      }
     }
     settle();
     frame(true);
@@ -358,6 +367,7 @@
     // The second click of a double click: the first moved the item, and another one may be under the mouse now.
     if (d.row && e.detail > 1) return;
     if (ask && !d.act) { ask = null; drawKeys(); }
+    typing = false;  // a click ends the search, or its keys would go on to the quantity
     if (d.act) actions[d.act](e);
     else if (d.tab) setTab(d.tab);
     else if (d.sort) { turned = sort === d.sort && !turned; sort = d.sort; draw(); show(); }
@@ -410,6 +420,7 @@
     act = { 27: "close", 81: "other", 13: "move", 69: "move", 84: "equip", 82: "all", 71: "matching", 88: "clear", 73: "invest", 70: "find", 83: "sort" }[k];
     if (!act) return;
     e.preventDefault();
+    if (act === "move" && Date.now() - dropped < 800) return;
     if (!e.repeat) actions[act](e);
   });
   mine("keyup", function (e) {
