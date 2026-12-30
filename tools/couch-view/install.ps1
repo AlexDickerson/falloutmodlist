@@ -31,7 +31,7 @@ try { cmd /c .\build.cmd; if ($LASTEXITCODE) { throw "The capture helper didn't 
 
 if (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $name }
 Start-Sleep -Seconds 2    # a running helper ends with the view and lets go of its file
-Copy-Item (Join-Path $PSScriptRoot 'couch_view.py'), (Join-Path $build 'couch_capture.exe') $app -Force
+Copy-Item (Join-Path $PSScriptRoot 'couch_view.py'), (Join-Path $PSScriptRoot 'server_copies.py'), (Join-Path $build 'couch_capture.exe') $app -Force
 Remove-Item $build -Recurse -Force
 foreach ($file in 'Add firewall rule.cmd', 'Remove firewall rule.cmd') {
     $text = (Get-Content (Join-Path $PSScriptRoot $file) -Raw).Replace('@PYTHONW@', $pythonw).Replace('@PORT@', "$Port")
