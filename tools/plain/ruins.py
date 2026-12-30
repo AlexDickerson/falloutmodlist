@@ -131,7 +131,7 @@ def library(esm, known):
                   and any(overlap(box(known[r[1]], r), b) for b in inside_boxes)
                   for r in pieces if math.dist(r[3][:2], group[0][3][:2]) < 6000)
         share = sum(r[2][len("architecture\\"):].startswith(HOMES) for r in group) / len(group)
-        out.append({"skip": cut or share < HOUSE, "centre": ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2), "ground": base,
+        out.append({"kinds": [r[2][len("architecture\\"):] for r in group], "skip": cut or share < HOUSE, "centre": ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2), "ground": base,
                     "half": ((high[0] - low[0]) / 2, (high[1] - low[1]) / 2), "refs": along})
     out.sort(key=lambda g: g["refs"][0][0])          # one order, whatever the dictionaries did
     return out
@@ -150,12 +150,15 @@ def overlap(a, b, by=16):
     return all(a[i] < b[i + 3] - by and b[i] < a[i + 3] - by for i in range(3))
 
 
-def choose(groups, seed, count, reach, start):
+def choose(groups, seed, count, reach, start, prefer=None):
     """(group, x, y, turn) for `count` different groups inside `reach` of the middle, apart from each other and
     from the start point, the first one in easy sight of it."""
     rng = random.Random(seed + 7)
     chosen = []
-    for group in rng.sample(groups, len(groups)):
+    order = rng.sample(groups, len(groups))
+    if prefer:          # groups mostly built of this folder's pieces come first
+        order.sort(key=lambda g: sum(k.startswith(prefer) for k in g["kinds"]) <= len(g["kinds"]) / 2)
+    for group in order:
         if len(chosen) == count:
             break
         if group["skip"]:

@@ -1,4 +1,4 @@
-# Test plain
+# Test plain and forest
 
 A small plain made from rules and a seed. Nobody places anything by hand.
 
@@ -8,6 +8,9 @@ python -I ../sites/plugin.py <Fallout4.esm> <site folder> <out> --template <a te
 ```
 
 In game: `coc IronManSite_Plain`.
+
+`--kind forest` makes the forest instead (forest.py, `coc IronManSite_Forest`): trees, undergrowth and leaf litter,
+with bare trails from the arrival point to clearings, shacks in some of them.
 
 - Grass: the game grows it from the ground textures (`BASE`, `PATCHES` in plain.py). Nothing places it.
 - Short, mid and tall grass are our own ground textures and grass records, on copies of game grasses (`GRASS`:

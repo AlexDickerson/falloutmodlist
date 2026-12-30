@@ -20,6 +20,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 import numpy as np  # noqa: E402
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
+import forest  # noqa: E402
 import ruins  # noqa: E402
 from esm import CELL, STEP, Esm, bases, fields, text  # noqa: E402
 from shortgrass import material_of, repoint, shrink, texture, texture_of, tint  # noqa: E402
@@ -84,6 +85,17 @@ TALL = [
                 "DebrisPileSmallConc02", "DebrisPile02"], 1, 250, (.6, 1.0), 4, 450),
 ]
 STRAYS = .25        # share of each kind that stands alone, away from any clump
+SITE = {"id": "Plain", "name": "Test Plain", "worldspace": "IronManPlain"}
+
+
+def become_forest():
+    """Swap the plain's rules for the forest's (forest.py)."""
+    global SITE, SOIL, BASE, PLANTS, TALL, PATCHES
+    old_base = BASE
+    SITE, SOIL, BASE, PLANTS, TALL, PATCHES = (forest.SITE, forest.SOIL, forest.BASE, forest.PLANTS, forest.TALL,
+                                               forest.PATCHES)
+    del GRASS[old_base], OWN_LOOK[old_base], GRASS["IronManTallGrass"]
+    GRASS[BASE], OWN_LOOK[BASE] = forest.FLOOR, forest.FLOOR_LIKE
 
 
 def noise(x, y, size, seed):
@@ -204,10 +216,16 @@ def main():
     ap.add_argument("site")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--hills", type=float, default=600, help="how far the ground rises and falls, in units")
-    ap.add_argument("--ruins", type=int, default=4, help="how many groups of ruins to copy from the game's map")
+    ap.add_argument("--kind", choices=("plain", "forest"), default="plain")
+    ap.add_argument("--ruins", type=int, help="how many groups of ruins to copy from the game's map")
     ap.add_argument("--textures", required=True, help="the game's Data folder, for its texture archives")
     ap.add_argument("--bare-only", action="store_true", help="flat ground, grass and low plants only")
     a = ap.parse_args()
+    wooded = a.kind == "forest"
+    if wooded:
+        become_forest()
+    if a.ruins is None:
+        a.ruins = forest.RUINS if wooded else 4
     os.makedirs(a.site, exist_ok=True)
     save = lambda name, value: json.dump(value, open(os.path.join(a.site, name), "w"), indent=1)
 
@@ -223,7 +241,8 @@ def main():
     centre = (CELL // 2, CELL // 2)
     spots, pads = [], []
     if a.ruins and not a.bare_only:
-        spots = ruins.choose(ruins.library(esm, every), a.seed, a.ruins, PLANTED * CELL, centre)
+        spots = ruins.choose(ruins.library(esm, every), a.seed, a.ruins, PLANTED * CELL, centre,
+                             "shacks\\" if wooded else None)
         pads = ruins.level(heights["near"], origin, spots)
     # Ground sculpted by hand wins. The editor writes it, this script only reads it.
     hand = os.path.join(a.site, "terrain_hand.bin")
@@ -286,15 +305,20 @@ def main():
     by_name = {v["edid"]: "%08X" % form for form, v in every.items()}
     rules = PLANTS if a.bare_only else PLANTS + TALL
     used = {by_name[m] for rule in rules for m in rule[1]}
-    refs = scatter(a.seed, by_name)
+    refs = scatter(a.seed, by_name, PLANTS)
     if not a.bare_only:
         refs += scatter(a.seed, by_name, TALL, NEAR, len(PLANTS))
     # Under a ruin only the small tufts stay.
+    places, tracks = [], []
+    if wooded and not a.bare_only:
+        places = forest.clearings(a.seed, spots, centre, PLANTED * CELL)
+        tracks = forest.trails(a.seed, places, centre)
+        refs = forest.thin(refs, places, tracks, PLANTS + TALL)
     tufts = "g:%d." % [r[0] for r in PLANTS].index("tufts")
     for group, x, y, turn in spots:
         refs = [r for r in refs if r["id"].startswith(tufts)
                 or ruins.inside(r["pos"][0], r["pos"][1], group, x, y, turn) > 100]
-    brown = {by_name[m] for rule in PLANTS[:2] for m in rule[1]}
+    brown = {by_name[m] for rule in PLANTS for m in rule[1] if m.startswith(("Bramble", "DeadShrub"))}
     for r in refs:
         r["pos"][2] = round(ground(*r["pos"][:2]) - 4, 1)      # a little sunk, so slopes leave no gap
         if r["base"] in brown:
@@ -324,9 +348,11 @@ def main():
     under = np.zeros(xs.shape)
     for group, x, y, turn in spots:
         under = np.maximum(under, np.clip(1 - ruins.inside(xs, ys, group, x, y, turn) / 250, 0, 1))
+    if tracks:
+        under = np.maximum(under, np.clip((forest.TRAIL + 80 - forest.from_trails(xs, ys, tracks)) / 80, 0, 1))
     alpha = [(layer * (1 - under)).astype(np.uint8) for layer in alpha]
     layers = [p[0] for p in PATCHES]
-    if spots:
+    if under.any():
         alpha.append((under * 255).astype(np.uint8))
         layers.append(RUIN_GROUND)
     np.stack(alpha).tofile(os.path.join(a.site, "paint_near.bin"))
@@ -341,11 +367,13 @@ def main():
         return area(0) > .7 and area(2) < .1 and all(math.dist(p, r["pos"][:2]) > 200 for r in refs)
 
     near_middle = [(centre[0] + dx, centre[1] + dy) for dx in range(-1920, 1921, 128) for dy in range(-1920, 1921, 128)]
-    start = next((p for p in sorted(near_middle, key=lambda p: math.dist(p, centre)) if open_grass(p)), centre)
+    # In the forest the trails set out from the middle, so that is where you arrive.
+    start = centre if wooded else next(
+        (p for p in sorted(near_middle, key=lambda p: math.dist(p, centre)) if open_grass(p)), centre)
     middle = list(centre)
     # Face the first ruin.
     heading = math.atan2(spots[0][1] - start[0], spots[0][2] - start[1]) if spots else 0.0
-    save("site.json", {"id": "Plain", "name": "Test Plain", "worldspace": "IronManPlain", "blank": True,
+    save("site.json", {**SITE, "blank": True,
                        "offset": [0, 0, 0], "center": middle, "radius": NEAR * CELL, "boundary": [],
                        "water": None, "doors": [], "arrival": {"pos": list(start), "heading": round(heading, 3)},
                        "distant_color": SOIL, "distant_step": 256})
