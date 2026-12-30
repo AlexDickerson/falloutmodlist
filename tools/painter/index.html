@@ -32,6 +32,7 @@
   <h2>Zone</h2>
   <div id="zones"></div>
   <div>Density <input id="density" type="range" min="0.2" max="2" step="0.1" value="1"> <span id="densityOut"></span></div>
+  <label><input id="streets" type="checkbox" checked> Suburbs lay their own streets</label>
   <h2>Heightmap</h2>
   <input id="height" type="file" accept="image/png">
   <div>Low <input id="hmin" type="number" value="0"> High <input id="hmax" type="number" value="1000"></div>
@@ -231,6 +232,7 @@ function menu() {
 }
 $("density").oninput = () => { density[zone] = +$("density").value; dirty = true; menu(); };
 $("cells").oninput = menu;
+$("streets").onchange = () => dirty = true;
 $("seed").oninput = () => { map.seed = +$("seed").value; dirty = true; };
 $("new").onclick = () => {
   if (dirty && !confirm("Discard unsaved changes?")) return;
@@ -265,7 +267,7 @@ $("noheight").onclick = () => { $("height").value = ""; showHeight(null); dirty 
 
 async function save() {
   const legend = {};
-  KINDS.forEach(([kind], i) => { if (i) legend[i] = { kind, density: density[i] }; });
+  KINDS.forEach(([kind], i) => { if (i) legend[i] = { kind, density: density[i] }; if (kind === "suburb" && !$("streets").checked) legend[i].streets = false; });
   const out = { name: $("name").value.replace(/[^A-Za-z0-9]/g, "") || "Painted", cells: map.cells, sw: map.sw, seed: map.seed, legend, roads: map.roads };
   if (height) out.height = { min: +$("hmin").value, max: +$("hmax").value };
   await call("map/" + $("name").value, { map: out, zones: toBase64(zones), height });
@@ -288,6 +290,7 @@ $("open").onchange = async () => {
     map = { cells: got.map.cells, sw: got.map.sw, seed: got.map.seed, roads: got.map.roads };
     zones = fromBase64(got.zones);
     for (const [i, z] of Object.entries(got.map.legend)) density[i] = z.density;
+    $("streets").checked = !Object.values(got.map.legend).some(z => z.streets === false);
     if (got.map.height) { $("hmin").value = got.map.height.min; $("hmax").value = got.map.height.max; }
     showHeight(got.height); menu(); repaint();
   } catch (e) { $("log").textContent = e.message; }

@@ -17,6 +17,7 @@ Without it the Build button is off.
   - `sw`: `[x, y]` of the south-west cell
   - `seed`
   - `legend`: `{"1": {"kind": "plain", "density": 1.0}, ...}`
+    A suburb entry with `"streets": false` lays no street grid of its own.
   - `roads`: `[{"type": "paved" | "dirt", "width": units, "points": [[x, y], ...]}]`, absolute game units.
     Paved segments run north-south or east-west in steps of 1024 from the south-west corner.
   - `height`: `{"min": units, "max": units}`, only with `height.png`
