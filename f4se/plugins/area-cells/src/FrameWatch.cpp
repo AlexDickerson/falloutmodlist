@@ -37,13 +37,14 @@ namespace
 	using namespace std::chrono_literals;
 	using Clock = std::chrono::steady_clock;
 
-	constexpr auto        LONG_FRAME{ 40ms };
-	constexpr auto        BETWEEN_SAMPLES{ 15ms };  // in the same frame
+	constexpr auto        LONG_FRAME{ 20ms };
+	constexpr auto        BETWEEN_SAMPLES{ 15ms };
 	constexpr std::size_t STACK{ 16 * 1024 };
 	constexpr std::size_t DEPTH{ 14 };
 	constexpr std::size_t MOST_LINES{ 25 };
 	constexpr std::size_t MOST_CALLS{ 80 };
 	constexpr auto        LOADING{ 5s };
+	constexpr std::uint64_t WAITS_FOR_JOBS{ 0xD39560 };  // 1.10.163: Main::OnIdle, behind the wait for the frame's jobs (#790315)
 
 	std::atomic<std::int64_t>  lastFrame{ 0 };
 	std::atomic<std::uint32_t> mainThread{ 0 };
@@ -234,6 +235,34 @@ namespace
 		std::map<std::uint64_t, std::uint32_t> calls;
 		std::map<std::string, std::uint32_t>   running;
 		std::uint32_t                          ordinary = 0;
+		// While the main thread waits for the frame's jobs: the same of the threads that run then.
+		std::map<std::uint64_t, std::uint32_t> callsOfJobs;
+		std::map<std::string, std::uint32_t>   runningJobs;
+		std::uint32_t                          waiting = 0;
+		std::uint32_t                          nothingRuns = 0;
+
+		const auto count = [&](std::map<std::uint64_t, std::uint32_t>& a_calls) {
+			std::set<std::uint64_t> once;
+			for (std::size_t i = 0; i < snapshot->size; ++i) {
+				const auto value = snapshot->stack[i];
+				if (Find(modules, value) == game && IsReturn(value, game)) {
+					once.insert(value - game->start);
+				}
+			}
+			for (const auto call : once) {
+				++a_calls[call];
+			}
+		};
+		// The wait itself is a jump, so its caller is the first address of the game on the stack.
+		const auto waitsForJobs = [&] {
+			for (std::size_t i = 0; i < snapshot->size; ++i) {
+				const auto value = snapshot->stack[i];
+				if (Find(modules, value) == game && IsReturn(value, game)) {
+					return value - game->start == WAITS_FOR_JOBS;
+				}
+			}
+			return false;
+		};
 		auto         threads = Threads();
 		auto         listed = Clock::now();
 		std::int64_t seen = 0;
@@ -261,15 +290,23 @@ namespace
 						++ordinary;
 						const auto module = Find(modules, snapshot->rip);
 						++running[module ? module->name : std::string("?")];
-						std::set<std::uint64_t> once;
-						for (std::size_t i = 0; i < snapshot->size; ++i) {
-							const auto value = snapshot->stack[i];
-							if (Find(modules, value) == game && IsReturn(value, game)) {
-								once.insert(value - game->start);
+						count(calls);
+						if (Find(modules, snapshot->rip) != game && waitsForJobs()) {
+							++waiting;
+							bool any = false;
+							for (const auto& thread : threads) {
+								if (thread.id == mainThread || !Copy(thread, *snapshot)) {
+									continue;
+								}
+								const auto where = Find(modules, snapshot->rip);
+								if (where && (where->name == "ntdll.dll" || where->name == "win32u.dll")) {
+									continue;  // waits, nearly always
+								}
+								any = true;
+								++runningJobs[where ? where->name : std::string("?")];
+								count(callsOfJobs);
 							}
-						}
-						for (const auto call : once) {
-							++calls[call];
+							nothingRuns += !any;
 						}
 					}
 				}
@@ -327,18 +364,22 @@ namespace
 		};
 		tell("main", ofMain);
 		tell("other", ofOthers);
-		FrameLog::Write(std::format("  ordinary frames: {} samples of the main thread", ordinary));
-		for (const auto& [name, count] : running) {
-			FrameLog::Write(std::format("  runs {}x {}", count, name));
-		}
-		std::vector<std::pair<std::uint32_t, std::uint64_t>> order;
-		for (const auto& [call, count] : calls) {
-			order.emplace_back(count, call);
-		}
-		std::ranges::sort(order, std::greater{});
-		for (std::size_t i = 0; i < std::min(order.size(), MOST_CALLS); ++i) {
-			FrameLog::Write(std::format("  call {}x +{:X}", order[i].first, order[i].second));
-		}
+		const auto tellCalls = [](const char* a_who, const std::map<std::string, std::uint32_t>& a_running, const std::map<std::uint64_t, std::uint32_t>& a_calls) {
+			for (const auto& [name, times] : a_running) {
+				FrameLog::Write(std::format("  {}runs {}x {}", a_who, times, name));
+			}
+			std::vector<std::pair<std::uint32_t, std::uint64_t>> order;
+			for (const auto& [call, times] : a_calls) {
+				order.emplace_back(times, call);
+			}
+			std::ranges::sort(order, std::greater{});
+			for (std::size_t i = 0; i < std::min(order.size(), MOST_CALLS); ++i) {
+				FrameLog::Write(std::format("  {}call {}x +{:X}", a_who, order[i].first, order[i].second));
+			}
+		};
+		FrameLog::Write(std::format("  ordinary frames: {} samples of the main thread, in {} it waits for the frame's jobs, in {} of those no other thread runs", ordinary, waiting, nothingRuns));
+		tellCalls("", running, calls);
+		tellCalls("jobs ", runningJobs, callsOfJobs);
 		FrameLog::Write("frame watch: end");
 	}
 }
