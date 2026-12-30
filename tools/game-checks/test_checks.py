@@ -755,3 +755,100 @@ def test_ak_check_skips_guns_that_are_not_in_the_list():
 
     here, gone = ak_magazines.installed(SimpleNamespace(form=form_without_part), ak_magazines.GUNS)
     assert gone == ["AKM (Combined Arms)"] and len(here) == len(ak_magazines.GUNS) - 1
+
+
+def test_a_server_copy_takes_only_what_does_not_need_the_pc(tmp_path):
+    mine = [checks.Check("a", None, None), checks.Check("b", None, None, pc=True),
+            checks.Check("c", None, None, group="g"), checks.Check("d", None, None, group="g", pc=True)]
+    assert set(check.Board(mine).groups) == {"a", "b", "g"}
+    on_server = check.Board(mine, tmp_path, 2, server=True)
+    assert set(on_server.groups) == {"a"}
+    on_server.playing(True)
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_whole_file_can_need_the_pc(my_file):
+    my_file.write_text("PC_ONLY = True\nfrom checks import check\n@check('only-here')\ndef a(game, kit): return 'ok'\n")
+    name = check.load_file(my_file)
+    assert name == ["only-here"] and checks.CHECKS[-1].pc
+
+
+def test_what_fails_on_the_server_is_decided_on_the_pc():
+    mine = [checks.Check(i, None, None) for i in ("util-load", "a", "b", "c")]
+    server = lambda state: {"state": state, "on": "server"}
+    report = {"results": {"util-load": {"state": "passed"}, "a": server("failed"), "b": server("passed"), "c": server("unknown")}}
+    ran = []
+
+    def on_pc(chosen):
+        ran.extend(c.id for c in chosen)
+        return {"results": {"a": {"state": "passed"}, "c": {"state": "failed"}, "util-load": {"state": "passed"}}}
+    assert check.again_on_pc(report, mine, on_pc) == ["a"]
+    assert ran == ["util-load", "a", "c"]
+    assert report["results"]["a"] == {"state": "passed", "on_server": server("failed")}
+    assert report["results"]["c"]["state"] == "failed" and report["results"]["b"] == server("passed")
+    # if the PC isn't free, the server's results stay
+    report = {"results": {"a": server("failed")}}
+    assert check.again_on_pc(report, mine, lambda chosen: None) == [] and report["results"]["a"] == server("failed")
+
+
+def test_a_group_runs_again_on_the_pc_as_a_whole():
+    mine = [checks.Check("a", None, None, group="g"), checks.Check("b", None, None, group="g")]
+    report = {"results": {"a": {"state": "passed", "on": "server"}, "b": {"state": "failed", "on": "server"}}}
+    ran = []
+
+    def on_pc(chosen):
+        ran.extend(c.id for c in chosen)
+        return {"results": {"a": {"state": "passed"}, "b": {"state": "passed"}}}
+    assert check.again_on_pc(report, mine, on_pc) == ["b"]
+    assert ran == ["a", "b"] and report["results"]["a"]["on_server"]["state"] == "passed"
+
+
+@pytest.mark.parametrize("args, calls", [(["--copies", "0", "--server", "3"], 1), (["--copies", "1", "--server", "3"], 0)])
+def test_server_only_stays_on_the_server_with_nothing_but_the_start_checks(tmp_path, monkeypatch, args, calls):
+    (tmp_path / "config.json").write_text(json.dumps({"server": {"slots": 3}, "manager": str(tmp_path / "MO.exe"), "logs": str(tmp_path)}))
+    seen = []
+
+    def share(launch, copies, chosen, out):
+        seen.append(copies)
+        raise check.NotNow("enough")
+
+    def play(*a, **k):
+        raise check.NotNow("on the PC")
+    monkeypatch.setattr(check, "share", share)
+    monkeypatch.setattr(check, "play", play)
+    with pytest.raises(check.NotNow):
+        check.main(["--slots", str(tmp_path), "--as", "t", "--out", str(tmp_path / "o"), "--only", "util-load,plugins", *args])
+    assert seen == ([calls] if calls else [])
+
+
+def test_a_round_is_never_checked_on_the_server_alone(tmp_path, capsys):
+    (tmp_path / "config.json").write_text(json.dumps({"server": {"slots": 3}, "manager": str(tmp_path / "MO.exe"), "logs": str(tmp_path)}))
+    (tmp_path / "round.json").write_text("{}")
+    with pytest.raises(SystemExit):
+        check.main(["--slots", str(tmp_path), "--as", "t", "--out", str(tmp_path / "o"), "--round", str(tmp_path / "round.json"), "--copies", "0", "--server", "3"])
+    assert "--round needs --copies" in capsys.readouterr().err
+
+
+def test_a_server_result_says_so_in_its_note():
+    results = {"a": {"state": "passed", "note": "Health is 500."}}
+    check.mark_server(results)
+    assert results["a"] == {"state": "passed", "on": "server", "note": "Health is 500. (server copy, without PrismaUI)"}
+
+
+def test_a_claim_that_is_removed_mid_run_still_leaves_results(fake, tmp_path):
+    def stop(claim, out=None):
+        raise check.Trouble("there is no claim c1")
+    fake.stop, fake.released = stop, []
+    fake.collect = lambda *a: None
+    chosen = [checks.Check("a", lambda game, kit: (fake.released.append("c1"), (_ for _ in ()).throw(check.Trouble("the claim is gone")))[1], None, controls=False)]
+    report = check.play(fake, chosen, [], tmp_path / "out", False, lambda text: None)
+    assert report["results"]["a"]["state"] == "unknown"
+
+
+def test_a_start_that_cannot_happen_yet_does_not_fail_the_list(fake, tmp_path):
+    def start(claim, visit):
+        raise check.NotNow("the server holds version 1 and the PC 2")
+    fake.start, fake.stop = start, lambda claim, out=None: None
+    said = []
+    report = check.play(fake, [c for c in checks.CHECKS if c.id == "util-load"], [], tmp_path / "out", False, said.append)
+    assert report["results"] == {} and any("not run" in line for line in said)

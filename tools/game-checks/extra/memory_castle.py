@@ -19,6 +19,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import memory_trip as trip                      # noqa: E402
 from memory_look import CAPS, snapshot          # noqa: E402
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 F = "Fallout4.esm"
 MIN02, DN133 = (F, "03A457"), (F, "0AE9A7")
 QUEEN, PRESTON = "001184F1", "0001A4D7"

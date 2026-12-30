@@ -497,10 +497,10 @@ class ServerSlots:
                 self.remote.collect(n, out / f"copy-{i}")
         return [f"copy {i}: {problems[n]}" for i, n in enumerate(slots, 1) if n in problems], installed["version"]
 
-    def start(self, name, visit, env=None):
+    def start(self, name, visit, env=None, minutes=MOST_MINUTES):
         count = len(self.keep(name)["slots"])
         plan = f"visit coc {visit}\n" + "".join(f"quiet {plugin} {quest}\n" for plugin, quest in self.pc.c["quiet"])
-        slots = self.start_copies(name, [plan] * count, env or {}, 1, MOST_MINUTES)
+        slots = self.start_copies(name, [plan] * count, env or {}, 1, minutes)
         problems = self.watch(name, slots, "ready", max_minutes=self.pc.c["ready_minutes"])
         if problems:
             self.remote.call("stop", slots=slots, wait=False)

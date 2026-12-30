@@ -16,6 +16,8 @@ from pathlib import Path
 from checks import RIFLE_AMMO, SHOOTER, Wrong, check, in_mode, m4
 from session import CantTell
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 PLUGIN = "IronManRig.esp"
 SCAVENGER, PATROL, POUCH = (PLUGIN, "000800"), (PLUGIN, "000801"), (PLUGIN, "000803")
 STIMPAK, MED_X = ("Fallout4.esm", "023736"), ("Fallout4.esm", "033779")

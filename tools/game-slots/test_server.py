@@ -269,3 +269,91 @@ def test_the_keeper_ends_a_copy_that_nobody_asks_about(tmp_path):
         server_agent.free_mb = old
     assert processes.ended and "stopped asking" in agent.read(agent.slot(1) / "keeper.json")["why"]
     assert not (agent.copy_folder(1) / "plan.txt").exists()
+
+
+def test_the_agent_says_when_a_save_was_written(tmp_path):
+    agent = Agent(tmp_path, FakeProcesses(), clock=lambda: 1_700_000_100)
+    assert agent.saved({"slot": 1, "name": "GameCheck1"}) == {}
+    put(agent.prefix(1) / "drive_c/users/steamuser/Documents/My Games/Fallout4/Saves/GameCheck1.fos")
+    assert agent.saved({"slot": 1, "name": "GameCheck1"}) == {"mtime": 1_700_000_000, "age": 100}
+
+
+def test_checks_run_in_a_server_copy(servers, monkeypatch):
+    """game-checks' adapter and Game on the real server slots and agent, with the SSH and the game played by fakes."""
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "game-checks"))
+    import contextlib
+    import on_server
+    import session
+
+    pc = servers.pc
+    pc.usual, pc.clock, pc.state = None, servers.clock, lambda: contextlib.nullcontext(({"claims": {}}, []))
+    servers.sync(say=lambda text: None)
+    copy = on_server.ServerCopy(pc, servers=servers, sleep=lambda s: None)
+    assert copy.changes == {"without": ["Panels", "Suit (personal)"]}
+    name, _ = copy.claim("Thread", "checks")
+    assert copy.installed() == {"version": "v1"} and copy.c["logs"] == str(copy.mirror)
+    plain = servers.remote.call
+    ready = {"states": ["ready"], "quiet": 1, "over": False, "why": "", "rss_mb": 1, "pid": 0}
+    servers.remote.call = lambda what, **args: {"slots": {str(n): ready for n in args["slots"]}, "free_mb": 1, "graphics": "1,2,3"} \
+        if what == "poll" else plain(what, **args)
+    assert copy.start(name, "DebugRange") == []
+    agent = servers.remote.agent
+    folder = agent.prefix(copy.slot(name)) / "drive_c/users/steamuser/Documents/My Games/Fallout4"
+    game = session.Game(copy, name, 0)
+    assert game.saved("GameCheck1") is None
+    put(folder / "Saves" / "GameCheck1.fos")
+    assert game.saved("GameCheck1")[0] == 1_700_000_000
+    servers.remote.collect = lambda slot, to: server.unpack(tar_of(agent, slot), to)
+    put(folder / "F4SE" / "SelectFire.log", "weapon 1 is now in semi\n")
+    assert "now in semi" in game.log("SelectFire") and game.crashes() == []
+    put(folder / "F4SE" / "DamageThreshold-hits.tsv", "armor\t1\n")
+    assert game.log_file("DamageThreshold-hits.tsv").read_text() == "armor\t1\n"
+    put(folder / "F4SE" / "crash-2026-12-30.log")
+    assert game.crashes() == ["crash-2026-12-30.log"]
+    assert copy.release(name)
+
+
+def tar_of(agent, slot):
+    data = io.BytesIO()
+    agent.collect({"slot": slot}, data)
+    return data.getvalue()
+
+
+@pytest.mark.parametrize("claim, sure, busy", [({"waiting": False}, False, True), ({"waiting": False, "playing": True}, False, False),
+                                              ({"waiting": False}, True, False), ({"waiting": True}, True, True)])
+def test_server_copies_only_wait_for_those_who_change_the_mods(servers, monkeypatch, claim, sure, busy):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "game-checks"))
+    import contextlib
+    import on_server
+
+    pc = servers.pc
+    pc.usual, pc.clock = None, servers.clock
+    pc.state = lambda: contextlib.nullcontext(({"claims": {"c": {"pc": True, "who": "Modlist Manager", **claim}}}, []))
+    copy = on_server.ServerCopy(pc, servers=servers, not_installing=sure)
+    assert copy.installing() == ("Modlist Manager" if busy else None)
+
+
+def test_an_older_agent_is_replaced_and_a_refused_look_is_not_a_stopped_game(servers, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "game-checks"))
+    import on_server
+    import session
+
+    servers.pc.usual, servers.pc.clock = None, servers.clock
+    copy = on_server.ServerCopy(servers.pc, servers=servers)
+    put_there = []
+    monkeypatch.setattr(server, "install_agent", put_there.append)
+    plain = servers.remote.call
+
+    def old(what, **args):
+        if what == "saved":
+            raise ServerTrouble("server: ValueError: no such command: saved")
+        return plain(what, **args)
+    servers.remote.call = old
+    copy.bring_agent_up_to_date()
+    assert put_there == [servers]
+    monkeypatch.setattr(copy, "slot", lambda name, c=1: 1)
+    with pytest.raises(session.CantTell):
+        copy.save_written("s1", 1, "GameCheck1")
+    servers.remote.call = plain
+    copy.bring_agent_up_to_date()
+    assert put_there == [servers]      # a current one stays

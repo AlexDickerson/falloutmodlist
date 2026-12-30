@@ -18,6 +18,8 @@ from pictures import CLEAR, save, take                              # noqa: E402
 from reload_key import nobody_near                                  # noqa: E402
 from session import OPEN, WALL, CantTell, Game                      # noqa: E402
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 LIGHT, LASER = "!press 76 0.1", "!press 85 0.1"         # L and U
 SHARED = "IronManSharedFurniture.esp"
 # The first light and the first laser that go on are used. A gun may lose the light when the laser takes its place.
