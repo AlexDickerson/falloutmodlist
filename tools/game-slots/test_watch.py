@@ -118,6 +118,35 @@ def test_a_game_that_no_test_started(world):
     assert "no test started it" in world.page()
 
 
+def server_world(world, **claims):
+    (world.folder / "config.json").write_text(json.dumps({"server": {"slots": 3}}))
+    (world.folder / "server-state.json").write_text(json.dumps({"claims": claims, "stop": []}))
+
+
+def on_server(world, who, slots=(), waiting=False, what="y"):
+    return {"who": who, "what": what, "slots": list(slots), "waiting": waiting, "since": world.now, "until": world.now + 1200, "changes": {}}
+
+
+def test_server_claims_show_with_their_progress_and_end(world):
+    world.look()
+    server_world(world, s1=on_server(world, "Armor", [1, 2]), s2=on_server(world, "Guns", waiting=True))
+    text = world.page()
+    assert "Nothing is being tested on the PC. 2 of 3 server slots in use." in text
+    part = text.split("## On the server")[1]
+    assert "Has server slots 1, 2" in part and "Free: server slot 3" in part and "**Guns**" in part
+    assert "Free: copies 1, 2, 3, 4" in text      # the PC's copies are its own
+    world.checks("s1", "reload", passed=3)
+    assert "Now: checking reload, 3 passed so far" in world.page()
+    world.record(1, "run\t1\tshout\tx\nsuite\tfinished\tx\n")      # the PC's copy 1, not the server's slot 1
+    server_world(world)
+    finished = world.page().split("## Finished")[1]
+    assert "Ran on the server" in finished and "played" not in finished
+
+
+def test_no_server_part_without_a_server(world):
+    assert "server" not in world.page().lower()
+
+
 def test_the_queue_is_in_the_order_the_tool_serves(world):
     for name, who in (("a", "First"), ("b", "Second"), ("c", "Second")):
         world.claim(name, who, "x", waiting=True)
