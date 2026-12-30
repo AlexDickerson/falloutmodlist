@@ -1,0 +1,23 @@
+name: F4SE library cache
+
+on:
+  push:
+    branches: [main]
+    paths: ["f4se/**", "!f4se/**/*.md", ".gitmodules", ".github/workflows/f4se-cache.yml"]
+
+permissions:
+  contents: read
+
+# Keep running through a burst of merges. Only the latest pending warmup is needed.
+concurrency:
+  group: f4se-main-library
+  cancel-in-progress: false
+
+jobs:
+  warm:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./f4se/ci/compile
+        with:
+          warm: 'true'

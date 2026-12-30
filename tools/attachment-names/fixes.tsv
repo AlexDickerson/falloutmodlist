@@ -89,3 +89,4 @@ Night Vision\+Recon	Night Vision and Recon
 ^PEQ Box IV$	PEQ Box IV Laser	
 ^Laser Pointer (Left|Right) Rail$	Laser Pointer (\1)	
 ^Titan-QD 338LM .*$	Titan-QD 338LM Suppressor	
+\b(?:DEMO|Demo)-X2\b	Ruger X2	

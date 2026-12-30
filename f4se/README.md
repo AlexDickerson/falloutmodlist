@@ -35,6 +35,8 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [world-colors](plugins/world-colors) | Tones down loud colors of listed textures while they load, such as shipping containers | Not yet, works in test copies |
 | [slide-lock](plugins/slide-lock) | The slide or bolt of an empty gun stays back until it is reloaded, in first person | Not yet, waits for a game test |
 | [gun-lights](plugins/gun-lights) | One key for the flashlight on the gun in hand, one for its laser | Not yet, waits for a game test |
+| [night-vision-light](plugins/night-vision-light) | A soft camera light while night vision is active | Not yet, waits for game and visual checks |
+| [prone](plugins/prone) | First-person prone stance with a shorter movement shape and lowered hit bodies | No, requires Engine Fixes view protection and in-game review |
 | [gun-inertia](plugins/gun-inertia) | The gun in hand lags behind the player's movements and settles, in first person, with sliders in MCM | Not yet, its automatic checks have passed in a test copy |
 | [animation-fit](plugins/animation-fit) | Test: a gun uses another gun's first person animations although its parts sit in other places | No, test only |
 | [reload-rounds](plugins/reload-rounds) | The Model 1895's partial reload shows as many rounds going in as are missing | Not yet, waits for a game test |
@@ -47,7 +49,13 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 
 GitHub Actions builds every push to `main` and every pull request that changes code in this folder; edits to `.md` files alone are skipped. A newer push cancels the build it replaces. Download the `f4se-plugins` artifact from the run within 7 days: it holds one MO2-style folder per plugin.
 
-Only what changed is compiled. A plugin whose source, tests and `xmake.lua` match an earlier build gets its DLL from that build, so the artifact always holds every plugin. The "Collect" step lists which ones were compiled, and a DLL's log names the commit it was compiled from, which can be older than the run. Files in `data/` always come from the current commit. Changing the library, `shared/`, `ci/`, `f4se/xmake.lua` or the workflow compiles everything.
+The planner in `ci/reuse.py` checks each plugin's code, tests, build file, sibling include directories and the shared headers it includes, including indirect ones. Changing the library, toolchain or common build recipe invalidates every DLL. Packaging changes alone leave the DLLs reusable. The "Collect" step lists which ones were compiled, and a DLL's log names the commit it was compiled from, which can be older than the run.
+
+Files in `data/` always come from the current checkout. If a test reads a shipped file, add that path under its plugin in `TEST_DATA` so changing the file runs the test. Shared tests have their own input hash and can run even when every DLL is reused. Run the planner tests from `f4se/` with `python -m unittest discover -s ci` (Python 3.11 or newer).
+
+Incremental builds compile on one runner. Full builds split the plugins across four Windows runners, run the shared tests once and combine the results. Download `f4se-plugins` as usual. The one-day `plugin-part-*` artifacts are temporary. If they have expired, rerun the whole build. Manual runs always build from scratch. Untick `parallel` to compare a single runner on the same commit or if runner capacity is limited.
+
+The separate F4SE library cache workflow runs on main and survives newer pushes. A cache miss only adds the work needed to compile the library when a plugin needs building. Keep compiler settings in `ci/compile/action.yml` and `xmake.lua` so they participate in the cache keys.
 
 To build on a PC, install Visual Studio 2022 with C++ and [xmake](https://xmake.io), then run this from `f4se/`:
 

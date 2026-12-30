@@ -31,11 +31,16 @@ rule("ironman.plugin", function()
 end)
 
 includes("lib/commonlibf4")
-includes("shared")
+-- Shared tests run once when CI splits a full build across runners.
+if os.getenv("SKIP_SHARED_TESTS") ~= "true" then
+    includes("shared")
+end
 
 -- BUILD_PLUGINS="gun-noise,magazines" builds only those folders. Without it, every plugin is built.
 local only = os.getenv("BUILD_PLUGINS")
-if only and only ~= "" then
+if only == "@shared" then
+    -- A changed shared test can run without rebuilding any DLL.
+elseif only and only ~= "" then
     for _, name in ipairs(only:split(",")) do
         includes(path.join("plugins", name, "xmake.lua"))
     end

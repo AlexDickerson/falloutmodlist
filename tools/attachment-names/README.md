@@ -39,3 +39,8 @@ It needs 240 of at most 253 masters. Split it by record type if it outgrows that
 
 ## Gun names
 `guns.tsv` lists every gun with its maker and new name (the Guns tab of the brand sheet, approved by Alex). `gunnames.py` writes `IronManGunNames.esp` (light), the winning record of each renamed gun with only its name changed, and `rebuild.py` puts it beside the parts plugin. Guns that Gear Test wins go into `IronManGunNamesGearTest.esp` instead (test only, after the main one, in and out with Gear Test), so the main plugin never needs a test plugin and nothing has to be rebuilt for a compile. Load both after every plugin that changes guns, and rebuild after any of them changes, or it undoes their change. Loose items of parts use the new gun names, so install both plugins together. Robot weapons that only have combination names are left alone.
+
+## Descriptions
+
+`--descriptions <verdicts.csv>` also swaps maker and product names in part descriptions, from the reviewed list (ALE-239).
+The list quotes other authors' texts, so it stays on the PC. A row applies only where the winning text still matches its old text.

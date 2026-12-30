@@ -1,0 +1,33 @@
+name: Bundle F4SE plugins
+description: Combine DLLs with the current checkout's game files and verify the complete set.
+runs:
+  using: composite
+  steps:
+    - name: Collect
+      shell: pwsh
+      working-directory: f4se
+      run: |
+        python ci/reuse.py finish
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        foreach ($data in Get-ChildItem plugins/*/data/* -Directory) {
+          New-Item -ItemType Directory -Force "dist/$($data.Name)" | Out-Null
+          Copy-Item "$data/*" "dist/$($data.Name)" -Recurse -Force
+        }
+        Get-ChildItem dist -Recurse -File | Get-FileHash -Algorithm MD5 | Format-Table Hash, Path -Wrap
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: f4se-plugins
+        path: f4se/dist
+        if-no-files-found: error
+        retention-days: 7
+        overwrite: true
+
+    # Publish the manifest only after the matching DLLs are available.
+    - uses: actions/upload-artifact@v7
+      with:
+        name: f4se-plugins-inputs
+        path: f4se/inputs.json
+        if-no-files-found: error
+        retention-days: 7
+        overwrite: true

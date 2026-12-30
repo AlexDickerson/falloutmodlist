@@ -232,6 +232,12 @@ namespace
 
 	void Refresh(RE::PlayerCharacter& a_player)
 	{
+		// Optional, resolved after plugin loading. Keep the existing recoil hook and drift source.
+		using Scale = float (*)();
+		static auto prone = REX::W32::GetModuleHandleA("Prone.dll");
+		static auto swayScale = prone ? reinterpret_cast<Scale>(REX::W32::GetProcAddress(prone, "Prone_Sway")) : nullptr;
+		static auto recoilScale = prone ? reinterpret_cast<Scale>(REX::W32::GetProcAddress(prone, "Prone_Recoil")) : nullptr;
+		const float steady = swayScale ? swayScale() : 1.0f;
 		const auto item = EquippedGun(a_player);
 		const auto gun = item.object ? static_cast<const RE::TESObjectWEAP*>(item.object) : nullptr;
 
@@ -244,12 +250,12 @@ namespace
 			handling = settings.penalties.For(strength, needed);
 		}
 		const bool aiming = IsAiming(a_player);
-		current.recoil = aiming ? handling.recoilAimed : handling.recoil;
+		current.recoil = (aiming ? handling.recoilAimed : handling.recoil) * (recoilScale ? recoilScale() : 1.0f);
 		current.spread = handling.spread;
-		current.scopeSway = handling.scopeSway;
+		current.scopeSway = handling.scopeSway * steady;
 		current.steadySights = settings.steadySights;
 		const float drift = GunHandling::Drift(gun && aiming, settings.idleSway, handling.driftDegrees, a_player.IsSneaking(), settings.crouched);
-		current.drift = drift;
+		current.drift = drift * steady;
 		Report(needed > 0.0f ? gun : nullptr, strength, needed, handling);
 
 		// The game decides when a gun counts as aimed, so the log shows that the sway really started.
