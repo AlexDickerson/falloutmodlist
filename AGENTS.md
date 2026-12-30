@@ -76,7 +76,7 @@ python game.py --state "<slots>" release <claim>
 
 If the game crashes or closes, `stop` with `--out`, release, and report what you ran and what the logs show.
 
-The server has no PrismaUI and takes no pictures. Frame rates don't compare with the PC, and mods with "(personal)" in their name aren't there. If a test needs one of these, say in your report that it needs the PC. Enemy AI tests (`run` with a plan) are paused.
+The server has no PrismaUI and takes no pictures. Frame rates don't compare with the PC, and mods with "(personal)" in their name aren't there. If a test needs one of these, say in your report that it needs the PC. Enemy AI tests (`run` with a plan) stay paused unless your task says otherwise.
 
 ## Standing decisions
 
