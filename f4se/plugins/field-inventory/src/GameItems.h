@@ -25,4 +25,18 @@ namespace GameItems
 
 	void Open();
 	void Close();
+
+	// A model that isn't an item, drawn by the same renderer: the rig's character (GameRig.h). A second renderer left
+	// the item pictures blank until the panel was closed. None takes it away again.
+	struct Guest
+	{
+		bool shows;  // the game's pictures are on
+		bool lit;    // an item manager has put up lights
+	};
+	// The background is what shows around the model. It stays that color until the model is taken away.
+	// With a_front, the item managers' lights are moved between the camera and that point while the model is there.
+	Guest Show(RE::NiAVObject* a_model, const RE::NiColorA* a_background = nullptr, const RE::NiPoint3* a_front = nullptr);
+
+	// The name under which the game knows that renderer.
+	extern const char* const RENDERER_NAME;
 }

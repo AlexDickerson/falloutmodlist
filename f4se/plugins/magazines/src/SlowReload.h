@@ -43,6 +43,13 @@ public:
 
 	void Stop() { phase = Phase::kIdle; }
 
+	// Keep completed timing samples, never a measurement spanning two saves.
+	void Reset()
+	{
+		Stop();
+		watched.reset();
+	}
+
 	// a_times: how many times as long as usual it should take from here until the gun is loaded.
 	void Start(ID a_weapon, bool a_empty, float a_times, bool a_thirdPerson = false)
 	{

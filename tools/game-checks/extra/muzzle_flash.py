@@ -8,13 +8,13 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 
-from checks import RIFLE_AMMO, Wrong, check, replaced       # noqa: E402
+from checks import Wrong, check, replaced       # noqa: E402
 from parts_and_reloads import fit, in_hand, only_one                 # noqa: E402
 from session import CantTell                                # noqa: E402
 
-GUN = "MW1Mike4.esp", "000001"      # M4A1 from Modern Warfare, whose muzzles cover every device
-MUZZLES = {"Bare": "000031", "FlashHider": "0000A8", "Compensator": "0000AD", "Brake": "0000AB", "Suppressor": "0000AA"}
-STANDARD_BARREL, SHORT_BARREL = "00000A", "000072"
+GUN = "MW1Akilo47.esp", "000001"      # AK-47 from Modern Warfare, whose muzzles cover every device
+MUZZLES = {"Bare": "000031", "FlashHider": "000121", "Compensator": "000129", "Brake": "000123", "Suppressor": "000126"}
+STANDARD_BARREL, SHORT_BARREL = "00000A", "000084"
 SAID = re.compile(r"00000014 with gun (\w+): (.+?), barrel ([\d.]+) of the usual length, flash (.*) at size ([\d.]+), light ([\d.]+)")
 
 
@@ -24,7 +24,7 @@ def first_shot(game, *parts):
     only_one(game, gun)
     for part in parts:
         fit(game, gun, game.form(GUN[0], part))
-    game.hold(gun, game.form(*RIFLE_AMMO), 90)
+    game.hold(gun, in_hand(game, gun)["ammo"], 90)
     before = len(SAID.findall(game.log("MuzzleFlash") or ""))
     # Once in a while the game ignores the first press after a gun is drawn.
     if not any(game.shots(0.1) >= 1 for _ in range(3)):
@@ -50,7 +50,7 @@ def devices(game, kit):
 @check("flash-barrel", fault=replaced("form", lambda form: lambda plugin, number: form(plugin, STANDARD_BARREL if number == SHORT_BARREL else number)))
 def barrel(game, kit):
     usual, short = (first_shot(game, part, MUZZLES["Bare"]) for part in (STANDARD_BARREL, SHORT_BARREL))
-    told = f"Standard barrel {usual[1]:g}: size {usual[3]:g}, light {usual[4]:g}. 11.5 inch barrel {short[1]:g}: size {short[3]:g}, light {short[4]:g}."
+    told = f"Standard barrel {usual[1]:g}: size {usual[3]:g}, light {usual[4]:g}. Short barrel {short[1]:g}: size {short[3]:g}, light {short[4]:g}."
     if not (short[1] < usual[1] and short[3] > usual[3] and short[4] > usual[4]):
         raise Wrong(f"The short barrel has no larger flash. {told}")
     return told

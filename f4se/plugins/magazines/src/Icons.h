@@ -39,6 +39,11 @@ namespace Icons
 		return points;
 	}
 
+	inline bool NeedsText(bool a_told, std::size_t a_slots, bool a_visible)
+	{
+		return !a_told || a_slots == 0 || !a_visible;
+	}
+
 	// Says why a reload was refused: the magazines blink, and a line across them shows how full the gun's own is.
 	struct Refusal
 	{

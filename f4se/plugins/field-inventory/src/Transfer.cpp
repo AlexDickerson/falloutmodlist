@@ -413,9 +413,12 @@ namespace
 			return;
 		}
 		REX::INFO("trade: {}, {} owed, the player has {}, the vendor {}", what, Owed(*barter), player->GetGoldAmount(), VendorCaps());
-		if (what == "accept") {
-			// CompleteTrade itself doesn't look at what the player has.
-			if (Owed(*barter) <= player->GetGoldAmount()) {
+		if (what.starts_with("accept ")) {
+			// CompleteTrade itself doesn't look at what either side has. The page may show older numbers than these, so
+			// it says how many caps short it agreed to let the vendor be.
+			const auto agreed = std::strtoll(a_text + 7, nullptr, 10);
+			const auto missing = -static_cast<std::int64_t>(Owed(*barter)) - VendorCaps();
+			if (Owed(*barter) <= player->GetGoldAmount() && missing <= std::max<std::int64_t>(agreed, 0)) {
 				barter->CompleteTrade();
 			}
 		} else if (what == "clear") {

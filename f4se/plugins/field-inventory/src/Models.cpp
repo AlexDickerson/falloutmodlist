@@ -1,4 +1,6 @@
 #include "Models.h"
+#include "RigFigure.h"
+#include "Static.h"
 
 #include "Bake.h"
 #include "Ghost.h"
@@ -108,7 +110,14 @@ namespace
 			REX::WARN("colors: a material uses a palette in a way that the panel can't read");
 			return name;
 		}
-		const auto texture = std::format("FieldInventory/{:016x}.dds", hash);
+		// Named after what goes into it too, so that a changed color texture or palette makes a new one.
+		auto from = a_material;
+		for (const auto& source : { material->color, material->palette }) {
+			const auto bytes = ReadGameFile(GamePath("textures\\", source));
+			from.insert(from.end(), bytes.begin(), bytes.end());
+		}
+		const auto made = Hash(from);
+		const auto texture = std::format("FieldInventory/{:016x}.dds", made);
 		const auto texturePath = GamePath("textures\\", texture);
 		if (ReadGameFile(texturePath).empty()) {
 			auto picture = BakeColors(GamePath("textures\\", material->color), GamePath("textures\\", material->palette), material->row);
@@ -125,7 +134,7 @@ namespace
 				return name;
 			}
 		}
-		const auto copy = std::format("FieldInventory/{:016x}.bgsm", hash);
+		const auto copy = std::format("FieldInventory/{:016x}.bgsm", made);
 		if (Store(GamePath("materials\\", copy), Palette::WithColor(a_material, texture))) {
 			name = copy;
 		}
@@ -180,7 +189,10 @@ namespace
 		if (!in.ok || skin.empty() || a_material.size() < 8 || a_material[4] > 2) {
 			return name;
 		}
-		const auto texture = std::format("FieldInventory/{:016x}.dds", hash);
+		const auto bytes = ReadGameFile(GamePath("textures\\", skin));
+		both.insert(both.end(), bytes.begin(), bytes.end());
+		const auto made = Hash(both);
+		const auto texture = std::format("FieldInventory/{:016x}.dds", made);
 		if (ReadGameFile(GamePath("textures\\", texture)).empty()) {
 			auto picture = ReadPicture(GamePath("textures\\", skin), 1024);
 			if (!picture) {
@@ -198,7 +210,7 @@ namespace
 				return name;
 			}
 		}
-		const auto copy = std::format("FieldInventory/{:016x}.bgsm", hash);
+		const auto copy = std::format("FieldInventory/{:016x}.bgsm", made);
 		if (Store(GamePath("materials\\", copy), Palette::WithColor(a_material, texture))) {
 			name = copy;
 		}
@@ -335,6 +347,64 @@ namespace Models
 			strongest.insert_or_assign(path, *most);
 		}
 		return *most * 4 < a_limit;  // well below, because the picture is a smaller copy that evens out small spots
+	}
+
+	namespace
+	{
+		std::vector<std::string> rigStatic[2];  // by sex, the female second
+	}
+
+	bool Female()
+	{
+		const auto* const player = RE::PlayerCharacter::GetSingleton();
+		auto* const       npc = player ? player->GetNPC() : nullptr;
+		return npc && npc->GetSex() == RE::SEX::kFemale;
+	}
+
+	const std::vector<std::string>& RigStatic()
+	{
+		Rig();
+		return rigStatic[Female()];
+	}
+
+	std::string Rig()
+	{
+		const bool         female = Female();
+		static std::string cache[2];  // the same every time
+		auto&              made = cache[female];
+		if (!made.empty()) {
+			return made;
+		}
+		std::string out;
+		for (const auto& [name, items] : RigFigure::Sets(female)) {
+			std::string files;
+			for (const auto& item : items) {
+				const auto found = RigFigure::Make(ReadGameFile(GamePath("meshes\\", item.file)), item);
+				if (!found) {
+					REX::WARN("rig: {} is missing or can't be read", item.file);
+					continue;
+				}
+				const auto stored = std::format("FieldInventory\\{:016x}.nif", Hash(*found));
+				if (Store("meshes\\" + stored, *found)) {
+					files += (files.empty() ? "" : ",") + JsonText(stored);
+				}
+				if (std::string_view{ name } != "figure") {
+					continue;
+				}
+				auto plain = *found;
+				if (!Static::Apply(plain)) {
+					REX::WARN("rig: {} can't be made a plain mesh", item.file);
+					continue;
+				}
+				const auto copy = std::format("FieldInventory\\{:016x}.nif", Hash(plain));
+				if (Store("meshes\\" + copy, plain)) {
+					rigStatic[female].push_back(copy);
+				}
+			}
+			out += std::format("{}\"{}\":[{}]", out.empty() ? "{" : ",", name, files);
+		}
+		made = out + "}";
+		return made;
 	}
 
 	std::string Prepare(std::string_view a_text)

@@ -83,8 +83,8 @@ def keys(game, *codes):
 
 
 def real_key(game, scan):
-    """A key as the keyboard sends it, by its scan code, for the game's own Pip-Boy, which closes with neither !press nor keys().
-    The game's window comes to the front for it."""
+    """A key as the keyboard sends it, by its scan code (0x100 more for an extended key, such as an arrow), for the game's own
+    Pip-Boy, which closes with neither !press nor keys(). The game's window comes to the front for it."""
     from ctypes import wintypes as w
 
     class Key(ctypes.Structure):
@@ -101,7 +101,7 @@ def real_key(game, scan):
     for flags in (8, 8 | 2):        # down and up
         if user.GetForegroundWindow() != window:
             raise CantTell("the game's window didn't come to the front, so no key was sent")
-        if not user.SendInput(1, ctypes.byref(Input(1, Key(0, scan, flags, 0, 0))), ctypes.sizeof(Input)):
+        if not user.SendInput(1, ctypes.byref(Input(1, Key(0, scan & 0xFF, flags | (scan >> 8 & 1), 0, 0))), ctypes.sizeof(Input)):
             raise CantTell("Windows didn't take the key")
         time.sleep(0.15)
 
@@ -475,16 +475,21 @@ def the_screen(game, kit):
 @check("rig-panel-key", fault=deaf_page)
 @alone
 def panel_key(game, kit):
-    """H in the inventory panel."""
+    """H in the inventory panel goes to the panel's Rig tab, which replaces the separate rig screen."""
     outfit(game)
     since = length(game)
+    tab = lambda: len(re.findall(r"sent rig: \d+ bytes", game.log("FieldInventory") or ""))
     with panel(game):
         picture(game, "inventory-panel")
+        before = tab()
         if not swap["deaf"]:
             keys(game, H)
         game.run("!wait 2")
-        opened = bool(said(game, r"\bopened", since))
+        shown = tab() > before
+        screen_too = bool(said(game, r"\bopened", since))
         picture(game, "from-the-panel")
-    if not opened:
-        raise Wrong("H in the inventory panel doesn't open the rig screen.")
-    return "H in the inventory panel opens the rig screen."
+    if not shown:
+        raise Wrong("H in the inventory panel doesn't go to its Rig tab.")
+    if screen_too:
+        raise Wrong("H in the inventory panel opened the separate rig screen besides the Rig tab.")
+    return "H in the inventory panel goes to its Rig tab."

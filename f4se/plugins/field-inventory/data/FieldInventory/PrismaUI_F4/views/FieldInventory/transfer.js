@@ -244,8 +244,9 @@
       if (!vendor() || !trading()) return;
       var short = -data.owed - data.theirs.caps;
       if (data.owed > data.caps) { refuse("You need " + big(data.owed - data.caps) + " more caps"); return; }
-      if (short > 0) question(data.title + " is " + big(short) + " caps short. Trade anyway?", "Accept", function () { call("gameTrade", "accept"); }, "Back");
-      else call("gameTrade", "accept");
+      // The DLL trades only if the vendor is no shorter than what was agreed to here.
+      if (short > 0) question(data.title + " is " + big(short) + " caps short. Trade anyway?", "Accept", function () { call("gameTrade", "accept " + short); }, "Back");
+      else call("gameTrade", "accept 0");
     },
     clear: function () { if (vendor() && trading()) call("gameTrade", "clear"); },
     invest: function () { if (vendor() && data.invest) question("Invest " + big(data.invest) + " caps?", "Invest", function () { call("gameTrade", "invest"); }); },
