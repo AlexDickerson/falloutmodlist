@@ -1,8 +1,13 @@
 #include "SavedChoices.h"
 #include "Cycle.h"
+#include "Shells.h"
 
+#include <AmmoSwitchAPI.h>
 #include <GameThread.h>
+#include <NextMagazineAPI.h>
 #include <Startup.h>
+
+#include <fstream>
 
 namespace
 {
@@ -13,6 +18,11 @@ namespace
 	using Group = std::vector<RE::TESAmmo*>;
 	std::vector<Group> groups;  // filled once, before any save loads
 	std::int32_t       switchKey{ 0 };
+
+	constexpr const char*                      SHELLS_FILE{ "Data\\F4SE\\Plugins\\AmmoSwitch_Shells.txt" };
+	std::unordered_map<const RE::TESAmmo*, int> pellets;  // how many a shell holds; filled with the groups
+
+	NextMagazine::Choose chooseNext{ nullptr };  // null without a current Magazines.dll
 
 	// True while a save loads. The engine restores the loaded ammo itself, and the choices in memory
 	// may still belong to the previous game.
@@ -102,6 +112,70 @@ namespace
 		return it != groups.end() ? &*it : nullptr;
 	}
 
+	// The game takes the number of pellets, and an attachment's projectile, from the gun and not from the shell. So the
+	// player's gun gets those of a listed shell while it isn't the gun's own, and its own back afterwards. This is the data of
+	// one gun, which the game builds from its attachments, never the record.
+	class Shell
+	{
+	public:
+		void Apply(const RE::BGSObjectInstance& a_gun, RE::TESAmmo* a_ammo)
+		{
+			if (!a_ammo) {
+				return;
+			}
+			const auto data = static_cast<RE::TESObjectWEAP::InstanceData*>(a_gun.instanceData.get());
+			const auto ranged = data ? data->rangedData : nullptr;
+			const auto shell = pellets.find(a_ammo);
+			if (!ranged || (shell == pellets.end() && !pellets.contains(data->ammo))) {
+				return;
+			}
+			if (ranged == static_cast<const RE::TESObjectWEAP*>(a_gun.object)->weaponData.rangedData) {
+				REX::WARN("gun {:08X} shares its data with its record, so its pellets stay as they are", a_gun.object->GetFormID());
+				return;
+			}
+			const std::scoped_lock lock{ mutex };
+			auto                   own = std::ranges::find_if(changed, [&](const Own& a_own) { return a_own.data.get() == a_gun.instanceData.get(); });
+			if (a_ammo == data->ammo || shell == pellets.end()) {
+				if (own != changed.end()) {
+					ranged->numProjectiles = own->pellets;
+					ranged->overrideProjectile = own->projectile;
+					changed.erase(own);
+					REX::INFO("the gun has its own {} pellets again", ranged->numProjectiles);
+				}
+				return;
+			}
+			const auto count = static_cast<std::int8_t>(shell->second);
+			if (own != changed.end() && ranged->numProjectiles == count && ranged->overrideProjectile == a_ammo->data.projectile) {
+				return;
+			}
+			if (own == changed.end()) {
+				changed.push_back({ a_gun.instanceData, ranged->numProjectiles, ranged->overrideProjectile });
+			}
+			ranged->numProjectiles = count;
+			ranged->overrideProjectile = a_ammo->data.projectile;
+			REX::INFO("ammo {:08X} makes it {} pellets", a_ammo->GetFormID(), shell->second);
+		}
+
+		// Another game's guns.
+		void Clear()
+		{
+			const std::scoped_lock lock{ mutex };
+			changed.clear();
+		}
+
+	private:
+		struct Own
+		{
+			RE::BSTSmartPointer<RE::TBO_InstanceData> data;  // kept alive, so that no other gun gets its address
+			std::int8_t                               pellets;
+			RE::BGSProjectile*                        projectile;
+		};
+
+		std::mutex       mutex;
+		std::vector<Own> changed;
+	};
+	Shell shells;
+
 	// Loads the remembered ammo in place of the gun's own, if it still fits and the player has some.
 	void ApplyChoice(RE::Actor& a_player, const RE::EquippedItem& a_gun)
 	{
@@ -172,33 +246,27 @@ namespace
 		}
 	}
 
-	void SwitchAmmo()
+	// Changes the ammo of the gun in hand and starts the reload. False, with nothing changed, if that isn't possible now.
+	bool Load(RE::TESAmmo* a_next)
 	{
 		const auto player = RE::PlayerCharacter::GetSingleton();
-		if (!player || !CanSwitchNow(*player)) {
-			return;
+		if (!player || !a_next || !CanSwitchNow(*player)) {
+			return false;
 		}
 		const auto gun = EquippedGun(*player);
-		if (!gun) {
-			return;
-		}
-
-		const auto standard = StandardAmmo(gun->item);
+		const auto standard = gun ? StandardAmmo(gun->item) : nullptr;
 		const auto group = FindGroup(standard);
-		const auto inStock = [&](RE::TESAmmo* a_ammo) { return player->GetInventoryObjectCount(a_ammo) > 0; };
-		const auto before = player->GetCurrentAmmo(gun->equipIndex);
-		const auto next = group ? NextAmmo(*group, before, inStock) : nullptr;
-		if (!next) {
-			RE::SendHUDMessage::ShowHUDMessage("No other ammo type for this gun", nullptr, true, false);
-			return;
+		if (!group || !std::ranges::contains(*group, a_next) || player->GetInventoryObjectCount(a_next) == 0) {
+			return false;
 		}
 
+		const auto before = player->GetCurrentAmmo(gun->equipIndex);
 		const auto weapon = gun->item.object->GetFormID();
 		const auto loaded = player->GetCurrentAmmoCount(gun->equipIndex);
 		const auto gunState = static_cast<std::uint32_t>(player->gunState);
 
 		// Loaded rounds stay in the inventory until they are fired, so emptying the magazine loses nothing.
-		player->SetCurrentAmmo(gun->equipIndex, next);
+		player->SetCurrentAmmo(gun->equipIndex, a_next);
 		player->SetCurrentAmmoCount(gun->equipIndex, 0);
 
 		// The call the game makes when it reloads an empty gun by itself.
@@ -209,18 +277,46 @@ namespace
 			player->SetCurrentAmmo(gun->equipIndex, before);
 			player->SetCurrentAmmoCount(gun->equipIndex, loaded);
 			REX::INFO("weapon {:08X} keeps its ammo, because the game refused to reload, gun state {}", weapon, gunState);
-			return;
+			return false;
 		}
+		shells.Apply(gun->item, a_next);
 
-		if (next == standard) {
+		if (a_next == standard) {
 			choices.Remove(weapon);
 		} else {
-			choices.Set(weapon, next->GetFormID());
+			choices.Set(weapon, a_next->GetFormID());
 		}
 
-		const auto message = std::format("{} ({})", RE::TESFullName::GetFullName(*next), player->GetInventoryObjectCount(next));
+		const auto message = std::format("{} ({})", RE::TESFullName::GetFullName(*a_next), player->GetInventoryObjectCount(a_next));
 		RE::SendHUDMessage::ShowHUDMessage(message.c_str(), nullptr, false, false);
-		REX::INFO("weapon {:08X} now uses ammo {:08X}, gun state was {}", weapon, next->GetFormID(), gunState);
+		REX::INFO("weapon {:08X} now uses ammo {:08X}, gun state was {}", weapon, a_next->GetFormID(), gunState);
+		return true;
+	}
+
+	// The key. With Magazines it only chooses what the next reload loads. Without it, it loads the next type right away.
+	void SwitchAmmo()
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		const auto ui = RE::UI::GetSingleton();
+		if (!player || loading || !ui || ui->GameIsPaused() || !player->GetWeaponMagicDrawn()) {
+			return;
+		}
+		if (chooseNext) {
+			chooseNext(0);
+			return;
+		}
+		const auto gun = CanSwitchNow(*player) ? EquippedGun(*player) : std::nullopt;
+		if (!gun) {
+			return;
+		}
+		const auto group = FindGroup(StandardAmmo(gun->item));
+		const auto inStock = [&](RE::TESAmmo* a_ammo) { return player->GetInventoryObjectCount(a_ammo) > 0; };
+		const auto next = group ? NextAmmo(*group, player->GetCurrentAmmo(gun->equipIndex), inStock) : nullptr;
+		if (!next) {
+			RE::SendHUDMessage::ShowHUDMessage("No other ammo type for this gun", nullptr, true, false);
+			return;
+		}
+		Load(next);
 	}
 
 	class KeyHandler : public RE::BSInputEventUser
@@ -245,6 +341,7 @@ namespace
 			original(a_process, a_actor, a_item);
 			if (!loading && a_actor && a_actor == RE::PlayerCharacter::GetSingleton() && a_item.item.object && a_item.item.object->IsWeapon()) {
 				ApplyChoice(*a_actor, a_item);
+				shells.Apply(a_item.item, a_actor->GetCurrentAmmo(a_item.equipIndex));
 			}
 		}
 
@@ -260,6 +357,12 @@ namespace
 		{
 			const auto loaded = original(a_actor, a_equipIndex);
 			if (loaded && a_actor == RE::PlayerCharacter::GetSingleton()) {
+				if constexpr (Site == 0) {
+					// Before each shot, in case the game went back to the gun's own ammo by itself.
+					if (const auto gun = pellets.empty() || a_equipIndex != GunIndex().index ? std::nullopt : EquippedGun(*a_actor)) {
+						shells.Apply(gun->item, loaded);
+					}
+				}
 				if (const auto standard = ReplacedAmmo(*a_actor, loaded)) {
 					return standard;
 				}
@@ -330,16 +433,42 @@ namespace
 		}
 	}
 
+	void LoadShells()
+	{
+		const auto    data = RE::TESDataHandler::GetSingleton();
+		std::ifstream file{ SHELLS_FILE };
+		if (!file || !data) {
+			REX::WARN("{} is missing, so shotguns keep to one shell", SHELLS_FILE);
+			return;
+		}
+		for (const auto& entries : Shells::Read(file)) {
+			Group group;
+			for (const auto& entry : entries) {
+				if (const auto ammo = data->LookupForm<RE::TESAmmo>(entry.form, entry.plugin); ammo && ammo->data.projectile && !FindGroup(ammo)) {
+					group.push_back(ammo);
+					pellets[ammo] = entry.pellets;
+				} else {
+					REX::WARN("shell {:06X} of {} is not in this game, has no projectile or is in another group", entry.form, entry.plugin);
+				}
+			}
+			if (group.size() > 1) {
+				groups.push_back(std::move(group));
+			}
+		}
+	}
+
 	void Start()
 	{
 		static KeyHandler handler;
 
 		LoadGroups();
+		LoadShells();
+		chooseNext = NextMagazine::RequestChoose();
 		switchKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iSwitchKey", 66, INI_FILE));
 		if (const auto controls = RE::MenuControls::GetSingleton(); controls && switchKey != 0) {
 			controls->RegisterHandler(&handler);
 		}
-		REX::INFO("{} ammo groups, key {}", groups.size(), switchKey);
+		REX::INFO("{} ammo groups, key {} {}", groups.size(), switchKey, chooseNext ? "chooses the ammo of the next reload" : "switches at once");
 	}
 
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)
@@ -359,6 +488,7 @@ namespace
 				const auto player = RE::PlayerCharacter::GetSingleton();
 				if (const auto gun = player ? EquippedGun(*player) : std::nullopt) {
 					ApplyChoice(*player, *gun);
+					shells.Apply(gun->item, player->GetCurrentAmmo(gun->equipIndex));
 				}
 			});
 			break;
@@ -368,12 +498,29 @@ namespace
 	}
 }
 
+// See include/AmmoSwitchAPI.h.
+extern "C" __declspec(dllexport) void AmmoSwitch_Types(std::uint32_t a_ammo, AmmoSwitchAPI::Add a_add, void* a_context)
+{
+	const auto group = std::ranges::find_if(groups, [&](const Group& a_group) { return std::ranges::contains(a_group, a_ammo, [](const RE::TESAmmo* a_entry) { return a_entry->GetFormID(); }); });
+	if (group == groups.end() || !a_add) {
+		return;
+	}
+	for (const auto ammo : *group) {
+		a_add(a_context, ammo->GetFormID());
+	}
+}
+
+extern "C" __declspec(dllexport) bool AmmoSwitch_Load(std::uint32_t a_ammo)
+{
+	return Load(RE::TESForm::GetFormByID<RE::TESAmmo>(a_ammo));
+}
+
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
 F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "AmmoSwitch";
-	a_info->version = 3;
+	a_info->version = 4;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
@@ -399,7 +546,10 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	save->SetUniqueID('IMAS');
 	save->SetSaveCallback([](const F4SE::SerializationInterface* a_save) { choices.Save(a_save); });
 	save->SetLoadCallback([](const F4SE::SerializationInterface* a_save) { choices.Load(a_save); });
-	save->SetRevertCallback([](const F4SE::SerializationInterface*) { choices.Clear(); });
+	save->SetRevertCallback([](const F4SE::SerializationInterface*) {
+		choices.Clear();
+		shells.Clear();
+	});
 
 	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 

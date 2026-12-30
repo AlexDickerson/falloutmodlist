@@ -71,19 +71,22 @@ def words(raw, plugin, kind):
 
 def rig_record(raw):
     version, _, data = words(raw, "IMRG", "RIGS")
-    if version not in (2, 3):
+    if version not in (2, 3, 4):
         raise CantTell(f"the rig record has version {version}")
     values = iter(struct.unpack(f"<{len(data) // 4}I", data))
     take = lambda: next(values)
     many = lambda: [take() for _ in range(take())]
-    out = {"version": version, "given": take(), "setups": {}, "built in": {}}
+    out = {"version": version, "given": take(), "setups": {}, "built in": {}, "loads": {}}
     for _ in range(take()):
         form = take()
-        out["setups"][f"{form:08X}"] = {"stimpaks": take(), "grenades": take(), "magazines": many(), "aid": [f"{i:08X}" for i in many()]}
-        if version == 3:
+        setup = out["setups"][f"{form:08X}"] = {"stimpaks": take(), "grenades": take(), "magazines": many()}
+        if version >= 4:        # the ammo of each magazine pouch, 0 for the gun's own
+            out["loads"][f"{form:08X}"] = [f"{take():08X}" for _ in setup["magazines"]]
+        setup["aid"] = [f"{i:08X}" for i in many()]
+        if version >= 3:
             out["built in"][f"{form:08X}"] = take(), take()
     out["fight"] = take(), [(take(), take(), take()) for _ in range(take())], take()
-    out["returns"], out["worn"] = (take(), f"{take():08X}") if version == 3 else (0, None)
+    out["returns"], out["worn"] = (take(), f"{take():08X}") if version >= 3 else (0, None)
     if list(values):
         raise CantTell("the rig record is longer than expected")
     return out
@@ -140,7 +143,7 @@ def make(game, kit):
     file = write(game, SAVE)
     now, gun = kept(file), game.form(*M4)
     setup = now["rig"]["setups"].get(game.form(*rig.SCAVENGER))
-    if now["rig"]["version"] != 2:
+    if now["rig"]["version"] > 3:
         raise CantTell(f"this copy has the new Rig already: its record is version {now['rig']['version']}")
     if not setup or setup["magazines"] != [2, 1, 2, 3, 1] or setup["aid"] != [game.form(*rig.MED_X)] or now["ammo"].get(gun) != int(game.form(*AP_AMMO), 16) or gun not in now["mode"]:
         raise CantTell(f"the choices weren't all made, the save has {now}")
@@ -185,7 +188,7 @@ def load(game, kit):
             if a != b:
                 wrong.append(f"after loading {turn}, {what} went from {a} to {b}")
         r = now["rig"]
-        if r["version"] != 3 or r["returns"] or r["worn"] != game.form(*rig.SCAVENGER) or list(r["built in"].values()) != [(4, 1)]:
+        if r["version"] < 3 or any(int(a, 16) for loads in r["loads"].values() for a in loads) or r["returns"] or r["worn"] != game.form(*rig.SCAVENGER) or list(r["built in"].values()) != [(4, 1)]:
             wrong.append(f"after loading {turn}, the new record has {r}")
         if turn == "the older save":
             game.load(name, game.slots.sleep)

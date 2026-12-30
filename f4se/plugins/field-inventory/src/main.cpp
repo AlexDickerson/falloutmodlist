@@ -1996,12 +1996,12 @@ namespace
 				loaded, carried - loaded, ammo && ammo->data.health != 0, name(data.ammo), name(ammo), known ? mode.mode : -1, mode.rounds, mode.switches, mode.key);
 		}
 
-		// The ammo that the next reload of the gun in hand brings, if there is more than one kind to choose from. The key is
+		// The ammo that the next reload of the gun in hand brings, if there is another kind than the loaded one. The key is
 		// Ammo Switch's own and reaches it while the menu is open, so this only shows the choice.
 		std::string NextAmmoJson()
 		{
 			std::vector<NextMagazine::Ammo> kinds;
-			if (!nextAmmo || !nextAmmo([](void* a_list, const NextMagazine::Ammo* a_ammo) { static_cast<std::vector<NextMagazine::Ammo>*>(a_list)->push_back(*a_ammo); }, &kinds) || kinds.size() < 2) {
+			if (!nextAmmo || !nextAmmo([](void* a_list, const NextMagazine::Ammo* a_ammo) { static_cast<std::vector<NextMagazine::Ammo>*>(a_list)->push_back(*a_ammo); }, &kinds) || std::ranges::all_of(kinds, &NextMagazine::Ammo::loaded)) {
 				return {};
 			}
 			const auto next = std::ranges::find(kinds, true, &NextMagazine::Ammo::next);

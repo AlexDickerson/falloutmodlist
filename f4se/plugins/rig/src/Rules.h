@@ -56,9 +56,23 @@ namespace Rules
 		kGrenade
 	};
 
+	struct MagazinePouch
+	{
+		Use   use{ 0 };
+		ID    ammo{ 0 };          // chosen for its magazines, 0 for the gun's standard ammo
+		float packing{ 0.0f };    // seconds until its magazines are filled after a change of ammo, not saved
+
+		constexpr MagazinePouch(int a_use = 0, ID a_ammo = 0) :
+			use(static_cast<Use>(a_use)), ammo(a_ammo) {}
+
+		bool operator==(const MagazinePouch&) const = default;
+	};
+
+	inline constexpr ID NOT_READY{ 0xFFFFFFFF };  // as in RigAPI.h
+
 	struct Setup
 	{
-		std::vector<Use> magazines;           // the rig's own pouches first, then the added ones
+		std::vector<MagazinePouch> magazines;  // the rig's own pouches first, then the added ones
 		std::vector<ID>  aid;                 // the item in each, 0 if none
 		std::uint32_t    stimpakPouches{ 0 };  // added ones
 		std::uint32_t    grenadePouches{ 0 };  // added ones
@@ -116,7 +130,7 @@ namespace Rules
 			if (a_old > a_new) {
 				a_list.erase(a_list.begin() + a_new, a_list.begin() + a_old);
 			} else {
-				a_list.insert(a_list.begin() + a_old, a_new - a_old, 0);
+				a_list.insert(a_list.begin() + a_old, a_new - a_old, {});
 			}
 		};
 		const auto paid = Added(a_base, a_setup);
@@ -124,8 +138,8 @@ namespace Rules
 		a_setup.grenadePouches = keep(a_setup.grenadePouches);
 		resize(a_setup.magazines, a_base.magazines, a_layout.magazines);
 		resize(a_setup.aid, a_base.aid, a_layout.aid);
-		for (auto& use : a_setup.magazines) {
-			use = use <= GUN_SLOTS ? use : Use{ 0 };
+		for (auto& pouch : a_setup.magazines) {
+			pouch = pouch.use <= GUN_SLOTS ? pouch : MagazinePouch{};
 		}
 		return paid - Added(a_layout, a_setup);
 	}
@@ -175,21 +189,74 @@ namespace Rules
 		return false;
 	}
 
-	// How many spare magazines this gun gets. Two slots with the same gun add up, because it shares its magazines.
+	// The ammo chosen for each spare magazine this gun gets. Two slots with the same gun add up, because it shares its magazines.
 	// Never none: Magazines lets a gun without any load from loose ammo freely, which would beat having a few.
-	inline std::uint32_t Magazines(const Setup* a_setup, const std::array<ID, GUN_SLOTS>& a_guns, ID a_gun, std::uint32_t a_capacity)
+	inline std::vector<ID> Loads(const Setup* a_setup, const std::array<ID, GUN_SLOTS>& a_guns, ID a_gun, std::uint32_t a_capacity)
 	{
-		std::uint32_t pouches = 0;
-		std::uint32_t magazines = 0;
+		std::vector<ID> loads;
 		for (std::size_t slot = 0; a_setup && slot < GUN_SLOTS; ++slot) {
 			if (a_gun == 0 || a_guns[slot] != a_gun) {
 				continue;
 			}
-			const auto own = static_cast<std::uint32_t>(std::ranges::count(a_setup->magazines, static_cast<Use>(slot + 1)));
-			pouches += own;
-			magazines += slot == SIDEARM ? own * SIDEARM_PER_POUCH : own;
+			for (const auto& pouch : a_setup->magazines) {
+				if (pouch.use == slot + 1) {
+					const auto each = slot == SIDEARM && a_capacity <= LARGE_MAGAZINE ? SIDEARM_PER_POUCH : 1;
+					loads.insert(loads.end(), each, pouch.packing > 0.0f ? NOT_READY : pouch.ammo);
+				}
+			}
 		}
-		return std::max(a_capacity > LARGE_MAGAZINE ? pouches / 2 : magazines, POCKET_MAGAZINES);
+		if (a_capacity > LARGE_MAGAZINE) {
+			// Two pouches with the same choice make one magazine. Of two different ones, the one that isn't the standard counts.
+			std::vector<ID> pairs, single;
+			for (const auto load : loads) {
+				if (const auto it = std::ranges::find(single, load); it != single.end()) {
+					single.erase(it);
+					pairs.push_back(load);
+				} else {
+					single.push_back(load);
+				}
+			}
+			for (std::size_t i = 0; i + 1 < single.size(); i += 2) {
+				pairs.push_back(std::max(single[i], single[i + 1]));
+			}
+			loads = std::move(pairs);
+		}
+		if (loads.size() < POCKET_MAGAZINES) {
+			loads.resize(POCKET_MAGAZINES);
+		}
+		return loads;
+	}
+
+	inline std::uint32_t Magazines(const Setup* a_setup, const std::array<ID, GUN_SLOTS>& a_guns, ID a_gun, std::uint32_t a_capacity)
+	{
+		return static_cast<std::uint32_t>(Loads(a_setup, a_guns, a_gun, a_capacity).size());
+	}
+
+	// Gives a pouch to a gun slot, with this ammo in its magazines. Other ammo takes a_seconds for each magazine.
+	inline bool Assign(Setup& a_setup, std::size_t a_pouch, ID a_use, ID a_ammo, float a_seconds)
+	{
+		if (a_pouch >= a_setup.magazines.size() || a_use > GUN_SLOTS) {
+			return false;
+		}
+		auto&      pouch = a_setup.magazines[a_pouch];
+		const auto old = pouch;
+		pouch = { static_cast<int>(a_use), a_use != 0 ? a_ammo : 0 };
+		pouch.packing = pouch.use == old.use && pouch.ammo == old.ammo ? old.packing :
+		                pouch.ammo != old.ammo && a_use != 0           ? a_seconds * (a_use == SIDEARM + 1 ? SIDEARM_PER_POUCH : 1) :
+		                                                                 0.0f;
+		return true;
+	}
+
+	// Fills magazines after a change of ammo, one pouch after the other. True when the last one is done.
+	inline bool Pack(Setup& a_setup, float a_seconds)
+	{
+		for (auto& pouch : a_setup.magazines) {
+			if (pouch.packing > 0.0f) {
+				pouch.packing = std::max(0.0f, pouch.packing - a_seconds);
+				return pouch.packing == 0.0f && std::ranges::none_of(a_setup.magazines, [](const auto& a_pouch) { return a_pouch.packing > 0.0f; });
+			}
+		}
+		return false;
 	}
 
 	// How many of each aid item are within reach. Everything else stays in the backpack.
@@ -392,8 +459,13 @@ namespace Rules
 				return std::nullopt;
 			}
 			setup.magazines.resize(count(1));
-			for (auto& use : setup.magazines) {
-				use = static_cast<Use>(read());
+			for (auto& pouch : setup.magazines) {
+				pouch.use = static_cast<Use>(read());
+			}
+			if (a_version >= 4) {
+				for (auto& pouch : setup.magazines) {
+					pouch.ammo = form();
+				}
 			}
 			setup.aid.resize(count(1));
 			for (auto& item : setup.aid) {

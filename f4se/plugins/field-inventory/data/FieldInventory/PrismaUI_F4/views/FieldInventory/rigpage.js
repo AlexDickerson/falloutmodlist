@@ -27,6 +27,26 @@ window.rigPage = function (p) {
   }
 
   function gunIn(slot) { return data.guns.filter(function (g) { return g.slot === slot; })[0]; }
+  // The ammo in a pouch, or null if its gun has only one kind. A choice for a gun that isn't there any more is none.
+  function loadOf(i) {
+    var g = data.pouches[i] ? gunIn(data.pouches[i] - 1) : null, types = g && g.types || [];
+    return types.length > 1 ? types.filter(function (t) { return t.id === (data.loads || [])[i]; })[0] || types.filter(function (t) { return !t.id; })[0] : null;
+  }
+  function filling(i) { return !!(data.packing && data.packing[i]); }
+  // A line for each gun slot, or for each kind of ammo its gun can load.
+  function uses(i) {
+    var out = [];
+    SLOTS.forEach(function (s, n) {
+      var g = gunIn(n), mine = data.pouches[i] === n + 1, load = mine && loadOf(i);
+      if (!g || !g.types || g.types.length < 2) out.push({ text: s, side: g ? g.name : "Empty", now: mine, use: n + 1, ammo: 0 });
+      else g.types.forEach(function (t) {
+        out.push({ text: s + ": " + t.name, side: "x" + t.count, now: !!load && load.id === t.id, use: n + 1, ammo: t.id, off: !data.ammoHere && (data.loads[i] || 0) !== t.id });
+      });
+    });
+    out.push({ text: "Nothing", side: "", now: !data.pouches[i], use: 0, ammo: 0 });
+    return out;
+  }
+
   function many(n, one, more) { return n + " " + (n === 1 ? one : more || one + "s"); }
   function gone(drawing) { return drawing.replace("<svg", '<svg class="gone"'); }
   function row(drawing, have, most) { for (var out = "", i = 0; i < Math.min(most, 6); i++) out += i < have ? drawing : gone(drawing); return out; }
@@ -67,8 +87,8 @@ window.rigPage = function (p) {
         return { text: r.name, side: on ? "Worn" : many(r.magazines, "pouch", "pouches"), now: on, verb: on ? "Take off" : "Put on", send: "gameWear " + r.id };
       });
     } else if (c.kind === "magazine") {
-      out = SLOTS.map(function (s, i) { var g = gunIn(i); return { text: s, side: g ? g.name : "Empty", now: data.pouches[c.i] === i + 1, send: "gamePouch " + c.i + " " + (i + 1) }; });
-      out.push({ text: "Nothing", side: "", now: !data.pouches[c.i], send: "gamePouch " + c.i + " 0" });
+      // An older Rig.dll sends no ammo and wants only the slot.
+      out = uses(c.i).map(function (u) { return { text: u.text, side: u.side, now: u.now, off: u.off, send: "gamePouch " + c.i + " " + u.use + (data.loads ? " " + u.ammo : "") }; });
     } else if (c.kind === "aid") {
       var order = { chem: 0, other: 1, food: 2 }, has = data.aid[c.i];
       out = data.carried.slice().sort(function (a, b) { return order[a.kind] - order[b.kind] || a.name.localeCompare(b.name); }).map(function (a) {
@@ -94,7 +114,7 @@ window.rigPage = function (p) {
       var use = data.pouches[c.i], g = use ? gunIn(use - 1) : null, none = g && g.spares < 0, big = g && g.capacity > LARGE;
       name = use ? SLOTS[use - 1] : "Not used";
       what = !use ? gone(art.rifle) : none ? "" : big ? art.drum : use === 3 ? art.pistol + art.pistol : art.rifle;
-      more = !use ? "Empty" : none ? "Not needed" : big ? "Half a large one" : use === 3 ? "2 magazines" : "1 magazine";
+      more = !use ? "Empty" : none ? "Not needed" : filling(c.i) ? "Being filled" : loadOf(c.i) ? p.esc(loadOf(c.i).name) : big ? "Half a large one" : use === 3 ? "2 magazines" : "1 magazine";
     } else if (c.kind === "stimpak" || c.kind === "grenade") {
       var s = data[c.kind + "s"], have = ready(c.kind + "s");
       name = c.kind === "stimpak" ? "Stimpaks" : "Grenades";
@@ -128,7 +148,7 @@ window.rigPage = function (p) {
     if (c.kind === "magazine") {
       var use = data.pouches[c.i];
       title = use ? SLOTS[use - 1] : "Not used";
-      under = c.own === false ? "Added pouch" : use === 3 ? "2 magazines" : use ? "1 magazine" : "Empty";
+      under = filling(c.i) ? "Being filled" : loadOf(c.i) ? p.esc(loadOf(c.i).name) : c.own === false ? "Added pouch" : use === 3 ? "2 magazines" : use ? "1 magazine" : "Empty";
     } else if (c.kind === "aid") {
       var a = data.aid[c.i], before = a ? data.aid.slice(0, c.i).filter(function (x) { return x && x.id === a.id; }).length : 0;
       title = a ? a.name : "Consumable";
@@ -150,7 +170,7 @@ window.rigPage = function (p) {
         front += '<button class="tag ' + c.kind + (n === at ? " on" : "") + '" data-cell="' + n + '">' + (c.kind === "stimpak" ? "Stimpaks" : "Grenades") + "<small>" + ready(c.kind + "s") + " of " + s.most + "</small></button>";
       } else if (c.kind === "magazine" && c.i < 3) {
         var use = data.pouches[c.i];
-        front += '<button class="tag front p' + c.i + (n === at ? " on" : "") + '" data-cell="' + n + '">' + (use ? SLOTS[use - 1] : "Not used") + "</button>";
+        front += '<button class="tag front p' + c.i + (n === at ? " on" : "") + '" data-cell="' + n + '">' + (use ? SLOTS[use - 1] : "Not used") + (filling(c.i) || loadOf(c.i) ? "<small>" + (filling(c.i) ? "Being filled" : p.esc(loadOf(c.i).name)) + "</small>" : "") + "</button>";
       } else if (c.kind === "magazine" || c.kind === "aid" || c.kind === "free") {
         (c.kind === "aid" || c.kind === "magazine" && data.pouches[c.i] === 3 ? left : right).push(box(c, n));
       }
@@ -185,7 +205,7 @@ window.rigPage = function (p) {
     if (!data.grenades.limit && c.kind === "grenade") return "The limit on grenades is off in the mod settings, so this does nothing now.";
     return {
       rig: data.rigs.length ? "Rigs of one kind share their setup. A rig goes over any armor." : "You carry no rig.",
-      magazine: "Holds one magazine for a primary or two for a sidearm. Magazines over 40 rounds take two pouches.",
+      magazine: "Holds one magazine for a primary or two for a sidearm. Magazines over 40 rounds take two pouches." + (data.ammoHere === false ? " Their ammo can only be changed at a settlement." : ""),
       stimpak: "Fills itself from your backpack after a fight.",
       grenade: "Holds grenades or mines, whichever you have equipped. Fills itself from your backpack after a fight.",
       aid: "Holds two. In a fight you can't use other aid from your backpack.",
