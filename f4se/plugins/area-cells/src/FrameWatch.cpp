@@ -8,6 +8,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <thread>
 #include <utility>
@@ -41,6 +42,8 @@ namespace
 	constexpr std::size_t STACK{ 16 * 1024 };
 	constexpr std::size_t DEPTH{ 14 };
 	constexpr std::size_t MOST_LINES{ 25 };
+	constexpr std::size_t MOST_CALLS{ 80 };
+	constexpr auto        LOADING{ 5s };
 
 	std::atomic<std::int64_t>  lastFrame{ 0 };
 	std::atomic<std::uint32_t> mainThread{ 0 };
@@ -48,6 +51,8 @@ namespace
 	std::atomic_uint32_t       frames{ 0 };
 	std::atomic_uint32_t       longFrames{ 0 };
 	std::atomic_uint32_t       samples{ 0 };
+	// Counted where the frame ends, not by the watcher, which can be late itself: frames by length in ms.
+	std::array<std::atomic_uint32_t, 1001> lengths{};
 	std::thread*               watcher{ nullptr };  // never destroyed: the game may close while it watches
 
 	struct Thread
@@ -181,6 +186,16 @@ namespace
 		       (code[-3] == 0xFF && (code[-2] & 0x38) == 0x10) || (code[-6] == 0xFF && (code[-5] & 0x38) == 0x10);
 	}
 
+	bool IsReturn(std::uint64_t a_value, const Module* a_module)
+	{
+		if (!a_module || a_value < a_module->start + 0x1000 + 6) {
+			return false;
+		}
+		MEMORY_BASIC_INFORMATION about{};
+		constexpr DWORD          CODE{ PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY };
+		return VirtualQuery(reinterpret_cast<const void*>(a_value - 6), &about, sizeof(about)) && (about.Protect & CODE) && AfterCall(a_value);
+	}
+
 	std::string Describe(const Snapshot& a_snapshot, const std::vector<Module>& a_modules, const Module* a_game, bool& a_inGame)
 	{
 		const auto name = [&](std::uint64_t a_address) {
@@ -193,12 +208,7 @@ namespace
 		for (std::size_t i = 0; i < a_snapshot.size && depth < DEPTH; ++i) {
 			const auto value = a_snapshot.stack[i];
 			const auto module = Find(a_modules, value);
-			if (!module || value < module->start + 0x1000 + 6) {
-				continue;
-			}
-			MEMORY_BASIC_INFORMATION about{};
-			constexpr DWORD          CODE{ PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY };
-			if (!VirtualQuery(reinterpret_cast<const void*>(value - 6), &about, sizeof(about)) || !(about.Protect & CODE) || !AfterCall(value)) {
+			if (!IsReturn(value, module)) {
 				continue;
 			}
 			if (module == a_game) {
@@ -220,12 +230,15 @@ namespace
 		const auto snapshot = std::make_unique<Snapshot>();
 
 		std::map<std::string, std::uint32_t> ofMain, ofOthers;
-		std::map<std::uint32_t, std::uint32_t> lengths;  // long frames by length, in steps of 20 ms
+		// Ordinary frames, main thread only: in how many samples each call of the game is under way, and what runs.
+		std::map<std::uint64_t, std::uint32_t> calls;
+		std::map<std::string, std::uint32_t>   running;
+		std::uint32_t                          ordinary = 0;
 		auto         threads = Threads();
 		auto         listed = Clock::now();
 		std::int64_t seen = 0;
 		std::int64_t sampled = 0;
-		double       longest = 0;
+		std::int64_t sampledOrdinary = 0;
 
 		while (watching) {
 			std::this_thread::sleep_for(2ms);
@@ -233,12 +246,6 @@ namespace
 			const auto now = Now();
 			const auto length = Clock::duration(now - frame);
 			if (seen != frame) {
-				if (seen != 0 && Clock::duration(frame - seen) > LONG_FRAME) {
-					const auto ms = std::chrono::duration<double, std::milli>(Clock::duration(frame - seen)).count();
-					++longFrames;
-					++lengths[static_cast<std::uint32_t>(ms) / 20 * 20];
-					longest = std::max(longest, ms);
-				}
 				seen = frame;
 				sampled = 0;
 			}
@@ -247,10 +254,28 @@ namespace
 					Close(threads);
 					threads = Threads();
 					listed = Clock::now();
+				} else if (Clock::duration(now - sampledOrdinary) >= BETWEEN_SAMPLES) {
+					sampledOrdinary = now;
+					const auto ofGame = std::ranges::find(threads, mainThread.load(), &Thread::id);
+					if (ofGame != threads.end() && Copy(*ofGame, *snapshot)) {
+						++ordinary;
+						const auto module = Find(modules, snapshot->rip);
+						++running[module ? module->name : std::string("?")];
+						std::set<std::uint64_t> once;
+						for (std::size_t i = 0; i < snapshot->size; ++i) {
+							const auto value = snapshot->stack[i];
+							if (Find(modules, value) == game && IsReturn(value, game)) {
+								once.insert(value - game->start);
+							}
+						}
+						for (const auto call : once) {
+							++calls[call];
+						}
+					}
 				}
 				continue;
 			}
-			if (length > 5s || (sampled != 0 && Clock::duration(now - sampled) < BETWEEN_SAMPLES)) {
+			if (length > LOADING || (sampled != 0 && Clock::duration(now - sampled) < BETWEEN_SAMPLES)) {
 				continue;  // a loading screen or a menu
 			}
 			sampled = now;
@@ -270,9 +295,25 @@ namespace
 		}
 		Close(threads);
 
-		FrameLog::Write(std::format("frame watch: {} frames, {} over {} ms, longest {:.0f} ms, {} samples", frames.load(), longFrames.load(), LONG_FRAME.count(), longest, samples.load()));
-		for (const auto& [from, count] : lengths) {
-			FrameLog::Write(std::format("  {} to {} ms: {}", from, from + 20, count));
+		std::uint32_t counted = 0;
+		for (const auto& count : lengths) {
+			counted += count;
+		}
+		const auto part = [&](double a_part) {
+			std::uint32_t sum = 0;
+			for (std::size_t ms = 0; ms < lengths.size(); ++ms) {
+				sum += lengths[ms];
+				if (sum > a_part * counted) {
+					return ms;
+				}
+			}
+			return lengths.size();
+		};
+		FrameLog::Write(std::format("frame watch: {} frames, {} over {} ms, {} samples of those; half under {} ms, 95% under {} ms, 99% under {} ms", frames.load(), longFrames.load(), LONG_FRAME.count(), samples.load(), part(0.5) + 1, part(0.95) + 1, part(0.99) + 1));
+		for (std::size_t ms = static_cast<std::size_t>(LONG_FRAME.count()); ms < lengths.size(); ++ms) {
+			if (lengths[ms] != 0) {
+				FrameLog::Write(std::format("  {} ms{}: {}", ms, ms + 1 == lengths.size() ? " or more" : "", lengths[ms].load()));
+			}
 		}
 		const auto tell = [](const char* a_who, const std::map<std::string, std::uint32_t>& a_stacks) {
 			std::vector<std::pair<std::uint32_t, const std::string*>> order;
@@ -286,6 +327,18 @@ namespace
 		};
 		tell("main", ofMain);
 		tell("other", ofOthers);
+		FrameLog::Write(std::format("  ordinary frames: {} samples of the main thread", ordinary));
+		for (const auto& [name, count] : running) {
+			FrameLog::Write(std::format("  runs {}x {}", count, name));
+		}
+		std::vector<std::pair<std::uint32_t, std::uint64_t>> order;
+		for (const auto& [call, count] : calls) {
+			order.emplace_back(count, call);
+		}
+		std::ranges::sort(order, std::greater{});
+		for (std::size_t i = 0; i < std::min(order.size(), MOST_CALLS); ++i) {
+			FrameLog::Write(std::format("  call {}x +{:X}", order[i].first, order[i].second));
+		}
 		FrameLog::Write("frame watch: end");
 	}
 }
@@ -294,9 +347,17 @@ namespace FrameWatch
 {
 	void Frame()
 	{
-		lastFrame = Now();
-		if (watching) {
-			++frames;
+		const auto now = Now();
+		const auto before = lastFrame.exchange(now);
+		if (watching && ++frames > 1) {  // the first one began before the watch
+			const auto length = Clock::duration(now - before);
+			if (length < LOADING) {
+				const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(length).count();
+				++lengths[std::min(static_cast<std::size_t>(ms), lengths.size() - 1)];
+				if (length > LONG_FRAME) {
+					++longFrames;
+				}
+			}
 		}
 		if (mainThread == 0) {
 			mainThread = GetCurrentThreadId();
@@ -310,6 +371,9 @@ namespace FrameWatch
 			return false;
 		}
 		frames = longFrames = samples = 0;
+		for (auto& count : lengths) {
+			count = 0;
+		}
 		watching = true;
 		delete watcher;
 		watcher = new std::thread(Watch);
