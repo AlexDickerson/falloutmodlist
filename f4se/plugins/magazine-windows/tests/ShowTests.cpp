@@ -74,7 +74,7 @@ int main()
 
 	// A part-used spare, and Magazines answering for the reload after once it has swapped.
 	reload.Reset();
-	check(!reload.Running() && is(at(3, 200, true, false, 12), 3, 12) && reload.Running(), "a part-used spare comes in with its own count");
+	check(reload.Asks(3) && is(at(3, 200, true, false, 12), 3, 12) && !reload.Asks(3), "a part-used spare comes in with its own count");
 	check(is(at(3, 200, true, false, 30), 3, 12), "only the first answer counts");
 	check(is(at(12, 200, true, false, 30), 3, 12), "also once the gun is filled");
 	check(is(at(12, 200, true, true, 30), 12, 12), "and the gun's own shows it once out of sight");
