@@ -63,6 +63,7 @@ Run the tool from a clone at the latest `origin/main`, in `tools\game-slots`:
 python game.py --state "<slots>" claim --server --as "Codex ALE-n" --for "what you test, in plain words" --wait 30
 python game.py --state "<slots>" start <claim> --visit DebugRange
 python game.py --state "<slots>" send <claim> "player.getav health" "!state"
+python game.py --state "<slots>" picture <claim> --out <new .jpg in your job folder> --note "what to look at"
 python game.py --state "<slots>" stop <claim> --out <new folder in your job folder>
 python game.py --state "<slots>" release <claim>
 ```
@@ -109,7 +110,9 @@ Offsets count from the start of Fallout4.exe, as in the Address Library. `break`
 
 If the game crashes or closes, `stop` with `--out`, release, and report what you ran and what the logs show.
 
-The server has no PrismaUI and takes no pictures. Frame rates don't compare with the PC, and mods with "(personal)" in their name aren't there. If a test needs one of these, say in your report that it needs the PC.
+`picture` saves what your copy shows and adds it to the owner's screenshot review, marked as from the server ([details](tools/game-slots/SERVER.md#pictures)). Never commit a game picture or attach one to a pull request.
+
+The server has no PrismaUI, and its lighting and settings differ from the owner's game. Frame rates don't compare with the PC, and mods with "(personal)" in their name aren't there. If a test needs a panel, a frame rate, exact lighting or such a mod, say in your report that it needs the PC.
 
 ## Standing decisions
 
