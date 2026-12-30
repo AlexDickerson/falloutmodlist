@@ -1,5 +1,5 @@
 target("Prone", function()
-    set_version("0.1.3")
+    set_version("0.1.4")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "Prone",

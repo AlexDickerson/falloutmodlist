@@ -32,24 +32,33 @@ namespace Physics
 
 	// Process lifetime, one reference per immutable capsule. The proxy takes its own reference.
 	// UNVERIFIED 0x16583F0 allocates a capsule (VTABLE 1348320), stores radius at +14 and calls
-	// UNVERIFIED 0x1658F90 with the endpoints. Keep the bottom of the measured player compound at -0.964.
-	inline Shape* Capsule(float top)
+	// UNVERIFIED 0x1658F90 with the endpoints. Match the measured bottom of the player compound.
+	inline Shape* Capsule(float bottom, float height)
 	{
 		static REL::Relocation<Shape* (*)(const RE::hkVector4f&, const RE::hkVector4f&, float)> make{
 		    REL::Offset(0x16583F0)}; // UNVERIFIED capsule factory
-		return make(RE::hkVector4f{0, 0, -0.657f, 0}, RE::hkVector4f{0, 0, top - 0.307f, 0}, 0.307f);
+		return make(RE::hkVector4f{0, 0, bottom + .307f, 0}, RE::hkVector4f{0, 0, bottom + height - .307f, 0}, 0.307f);
 	}
 
 	inline Shape* prone{};
 	inline Shape* crouch{};
 	inline std::atomic<bool> shortened{};
-	inline bool EnsureShapes()
+	inline bool EnsureShapes(const Proxy& proxy)
 	{
-		if (!prone)
-			prone = Capsule(-.143f);
-		if (!crouch)
-			crouch = Capsule(.46f);
-		return prone && crouch;
+		if (proxy.m_shape && (proxy.m_shape == prone || proxy.m_shape == crouch))
+			return prone && crouch;
+		// One pair per observed foot offset, bounded even if a compound changes every frame.
+		struct Shapes { Shape* low{}; Shape* sneak{}; };
+		static std::array<Shapes, 53> cache{};
+		const auto key = Stance::FootKey(proxy.m_aabb.min[2]);
+		auto& pair = cache[key - 963];
+		const float bottom = -key * .001f;
+		if (!pair.low) pair.low = Capsule(bottom, .821f);
+		if (!pair.sneak) pair.sneak = Capsule(bottom, 1.424f);
+		if (!pair.low || !pair.sneak) return false;
+		prone = pair.low;
+		crouch = pair.sneak;
+		return true;
 	}
 
 	inline Shape* Original(Controller& c)
@@ -81,8 +90,9 @@ namespace Physics
 			return false;
 		if (proxy.m_shape == prone || proxy.m_shape == crouch)
 			return proxy.m_shape != nullptr;
-		return proxy.m_shape == Original(c) && std::abs(proxy.m_aabb.min[2] + .964f) < .005f &&
-		       std::abs(proxy.m_aabb.max[2] - .964f) < .005f && std::abs(c.radius - .257f) < .005f;
+		const auto& box = proxy.m_aabb;
+		return proxy.m_shape == Original(c) && proxy.m_shape->GetType() == RE::hknpShapeType::Enum::kDynamicCompound &&
+			Stance::StockBounds(c.radius, box.min[2], box.max[2], box.min[0], box.max[0], box.min[1], box.max[1]);
 	}
 
 	inline bool Clear(Proxy&, Shape*);
@@ -139,6 +149,8 @@ namespace Physics
 
 	inline std::atomic<float> amount{}, ground{}, yaw{}, eyeX{}, eyeY{};
 	inline std::atomic<bool> tracePose{};
+	inline std::atomic<Stance::Offset> chest{}, origin{};
+	inline std::atomic<bool> haveChest{};
 	inline std::atomic<RE::NiAVObject*> root{};
 	inline std::atomic<unsigned> writes{};
 	inline std::atomic<unsigned> busy{};
@@ -196,6 +208,13 @@ namespace Physics
 					t[2] = Stance::Blend(t[2], base + Stance::BodyHeight(name == "Head", *units), weight);
 					if (object->SetTransform(pose))
 					{
+						if (name == "Chest")
+						{
+							// Publish the target relative to the moving player. Sight blends exactly once.
+							const auto anchor = origin.load();
+							chest.store(Stance::ChestTarget(anchor, {x,y}, offset, *units));
+							haveChest = true;
+						}
 						++writes; // UNVERIFIED 0x1D80350 dispatches 0x1D6CED0
 						if (tracePose && weight == 1)
 						{
@@ -235,6 +254,7 @@ namespace Physics
 		{
 			RE::NiPoint3 eye{}, dir{};
 			p.GetEyeVector(eye, dir, true);
+			origin.store({p.GetPosition().x * *units, p.GetPosition().y * *units});
 			eyeX = eye.x * *units;
 			eyeY = eye.y * *units;
 			yaw = dir.x * dir.x + dir.y * dir.y > .0001f ? std::atan2(dir.x, dir.y) : p.GetAngleZ();

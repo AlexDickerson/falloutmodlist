@@ -18,6 +18,17 @@ int main()
 		bad.*flag = !(bad.*flag);
 		check(!bad.Allowed());
 	}
+	const auto stock = [](float bottom, float top, float radius = .2572f, float side = .3072f) {
+		return StockBounds(radius, bottom, top, -side, side, -side, side);
+	};
+	check(stock(-.9644f, .9644f));
+	check(stock(-.9644f, 1.0106f));
+	check(stock(-.9875f, .9875f));
+	check(!stock(-.9644f, 1.05f));
+	check(!stock(-.95f, 1.00f));
+	check(!stock(-.9644f, .9644f, .28f));
+	check(!stock(-.9644f, .9644f, .2572f, .28f));
+	check(FootKey(-.9875f) == 988 && FootKey(-.9644f) == 965);
 	State steps;
 	check(!steps.Supported(false, .01f));
 	steps.Enter(true);
@@ -95,6 +106,10 @@ int main()
 		check(head.x == 0 && head.y == 0);
 		auto along = [angle](Offset b) { return b.x * std::sin(angle) + b.y * std::cos(angle); };
 		auto torso = BodyOffset(.5f, .8f, .75f, angle, false);
+		const auto aim = ChestTarget({1,2}, {1,2}, torso, 1.f / 70);
+		check(std::abs(along(aim) + 28.f) < .001f);
+		const auto moved = ChestTarget({101,102}, {101.1f,101.8f}, torso, 1.f / 70);
+		check(std::abs(moved.x - aim.x - 7) < .001f && std::abs(moved.y - aim.y + 14) < .001f);
 		auto foot = BodyOffset(.5f, .8f, .12f, angle, false);
 		check(along(torso) < 0 && along(foot) < along(torso));
 	}

@@ -162,7 +162,19 @@ namespace
 			auto out = original(p, result, which);
 			const float fraction = Physics::amount;
 			if (fraction > 0 && which >= 1 && which <= 4)
-				out->z = Blend(out->z, p->GetPosition().z + (which == 3 ? 26.f : which == 4 ? 9.f : 34.f), fraction);
+			{
+				const auto& pos = p->GetPosition();
+				if (which == 3 && Physics::haveChest)
+				{
+					const auto chest = Physics::chest.load();
+					static REL::Relocation<float*> units{REL::Offset(0x58CEAB0)}; // UNVERIFIED scale from 0x266C7
+					out->x = Blend(out->x, pos.x + chest.x, fraction);
+					out->y = Blend(out->y, pos.y + chest.y, fraction);
+					out->z = Blend(out->z, pos.z + BodyHeight(false, *units) / *units, fraction);
+				}
+				else
+					out->z = Blend(out->z, pos.z + (which == 3 ? 26.f : which == 4 ? 9.f : 34.f), fraction);
+			}
 			return out;
 		}
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -259,6 +271,7 @@ namespace
 		owner = c;
 		cell = p.GetParentCell();
 		Physics::restored = false;
+		Physics::haveChest = false;
 		Physics::failed = false;
 		Physics::writes = 0;
 		if (resume)
@@ -282,7 +295,7 @@ namespace
 		}
 		auto c = Physics::Get(p);
 		auto proxy = Physics::ProxyOf(c);
-		if (!proxy || !p.GetParentCell() || !Physics::Compatible(*c, *proxy) || !Physics::EnsureShapes())
+		if (!proxy || !p.GetParentCell() || !Physics::Compatible(*c, *proxy) || !Physics::EnsureShapes(*proxy))
 			return;
 		const bool clear = Physics::Clear(*proxy, Physics::Original(*c));
 		if (!clear && !Physics::Set(*c, *proxy, Physics::prone))
@@ -410,7 +423,7 @@ namespace
 				}
 				return;
 			}
-			if (!Physics::EnsureShapes())
+			if (!Physics::EnsureShapes(*proxy))
 				return;
 			if (!sneaking)
 			{

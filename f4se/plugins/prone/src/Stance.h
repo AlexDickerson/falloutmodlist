@@ -45,6 +45,32 @@ namespace Stance
 		return {side * cy + along * sx, -side * sx + along * cy};
 	}
 
+	// Limits for the human slot-1 compound, in Havok units. Permit small outward padding,
+	// never a materially smaller footprint or an arbitrary replacement controller.
+	constexpr float StockFoot = .9644f;
+	constexpr float Padding = .050f;
+
+	inline bool StockBounds(float radius, float minZ, float maxZ, float minX, float maxX, float minY, float maxY)
+	{
+		const auto side = [](float v) { return v >= .307f && v <= .3072f + Padding; };
+		return std::abs(radius - .2572f) < .005f && minZ <= -.963f && minZ >= -StockFoot - Padding &&
+			maxZ >= .963f && maxZ <= StockFoot + Padding && maxZ - minZ <= 2 * StockFoot + Padding &&
+			side(-minX) && side(maxX) && side(-minY) && side(maxY);
+	}
+
+	inline int FootKey(float minZ)
+	{
+		// Quantize outward within the existing clearance query tolerance (.001).
+		return std::clamp(static_cast<int>(std::ceil(-minZ * 1000.f)), 963, 1015);
+	}
+
+	// Store a displacement rather than a world position so player motion between sync and aim
+	// does not leave the target at the previous frame's location.
+	constexpr Offset ChestTarget(Offset origin, Offset eye, Offset body, float units)
+	{
+		return {(eye.x - origin.x + body.x) / units, (eye.y - origin.y + body.y) / units};
+	}
+
 	struct Recovery
 	{
 		float elapsed{};
