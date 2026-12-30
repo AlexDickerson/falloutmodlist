@@ -55,6 +55,7 @@ python game.py --state "<slots>" stop <claim> --out <new folder in your job fold
 python game.py --state "<slots>" release <claim>
 ```
 
+- Write each command plainly: `python game.py …`, with the working directory already set, and `git clone …` by itself. No variables, `&`, full path to Python, redirection or chaining. Only the plain form runs without an approval prompt, and an unattended job stops at one.
 - Go on only once `claim` has printed a claim's name: a shell can report success when Python didn't start at all.
 - `--wait` is in minutes. `status` shows the server's installed version; put it in your report.
 - `claim` prints the claim's name, which starts with `s`. `--as` has to start with `Codex`. The project's owner reads `--as` and `--for` in a live view, so write them for a person.
