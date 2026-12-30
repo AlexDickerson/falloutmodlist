@@ -3,11 +3,15 @@ name: F4SE plugins
 on:
   push:
     branches: [main]
-    paths: ["f4se/**", "!f4se/**/*.md", ".github/workflows/f4se-plugins.yml"]
+    paths: ["f4se/**", "!f4se/**/*.md", ".gitmodules", ".github/workflows/f4se-plugins.yml"]
   pull_request:
-    paths: ["f4se/**", "!f4se/**/*.md", ".github/workflows/f4se-plugins.yml"]
+    paths: ["f4se/**", "!f4se/**/*.md", ".gitmodules", ".github/workflows/f4se-plugins.yml"]
   workflow_dispatch:
     inputs:
+      parallel:
+        description: Split a clean build across four Windows runners
+        type: boolean
+        default: true
       release:
         description: Publish a signed release (main only)
         type: boolean
@@ -24,158 +28,101 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
-  build:
+  # Keep incremental builds on one runner, including the download of prior DLLs.
+  plan:
     runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: f4se
+    outputs:
+      groups: ${{ steps.plan.outputs.groups }}
+      toolchain: ${{ steps.prepare.outputs.toolchain }}
     steps:
       - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-
-      # Before the sources are dated below. See the script.
-      - name: Correct the library
-        run: python ci/fix_library.py
-
-      # Only plugins that changed are compiled, see f4se/ci/reuse.py. CommonLibF4 is cached.
-      # A manual run compiles everything from scratch: use one for a release.
-      - name: Prepare cache
+      - name: Test planner
+        working-directory: f4se
+        run: python -m unittest discover -s ci -p "test_*.py"
+      - name: Identify toolchain
         id: prepare
-        shell: pwsh
-        run: |
-          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products * -property installationPath
-          $msvc = (Get-Content "$vs/VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt").Trim()
-          $sdk = (Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/Include" -Directory | Sort-Object Name | Select-Object -Last 1).Name
-          $lib = git rev-parse HEAD:f4se/lib/commonlibf4
-          "toolchain=$msvc-$sdk" >> $env:GITHUB_OUTPUT
-          "library=$lib" >> $env:GITHUB_OUTPUT
-          "packages=$env:LOCALAPPDATA/.xmake" >> $env:GITHUB_OUTPUT
-          # xmake rebuilds what is older than its sources, and a checkout makes every source new.
-          # The cache key covers the content of the library, so an old date is safe for it.
-          $old = [datetime]'2020-01-01'
-          foreach ($file in Get-ChildItem lib -Recurse -File) { $file.LastWriteTime = $old }
-
-      - name: Restore library build
-        id: library
-        if: github.event_name != 'workflow_dispatch'
-        uses: actions/cache/restore@v5
-        with:
-          path: f4se/build
-          key: f4se-library-${{ steps.prepare.outputs.toolchain }}-${{ steps.prepare.outputs.library }}-${{ hashFiles('.github/workflows/f4se-plugins.yml', 'f4se/xmake.lua') }}
-
-      # Logged by every plugin at startup. Later steps read it too, because xmake configures again when it builds.
-      - name: Name the build
-        shell: pwsh
-        run: |
-          $commit = '${{ github.event.pull_request.head.sha || github.sha }}'.Substring(0, 7)
-          $pull = '${{ github.event.pull_request.number }}'
-          if ($pull) { $commit += ", pull request $pull" }
-          "BUILD_COMMIT=$commit" >> $env:GITHUB_ENV
-
-      # Main has to fill the library cache, because pull requests can only read their own caches and those of main.
+        working-directory: f4se
+        run: ./ci/prepare.ps1
       - name: Choose what to compile
         id: plan
-        shell: pwsh
+        working-directory: f4se
         env:
           GH_TOKEN: ${{ github.token }}
-          TOOLCHAIN: ${{ steps.prepare.outputs.toolchain }}
-          EVERYTHING: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && steps.library.outputs.cache-hit != 'true') }}
+          PARALLEL: ${{ github.event_name != 'workflow_dispatch' || inputs.parallel }}
         run: |
-          if ($env:EVERYTHING -eq 'true') { python ci/reuse.py plan --everything } else { python ci/reuse.py plan }
+          $options = @()
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { $options += '--everything' }
+          if ($env:PARALLEL -eq 'true') { $options += '--parallel' }
+          python ci/reuse.py plan @options
+      - uses: ./f4se/ci/compile
+        if: steps.plan.outputs.groups == '[]' && steps.plan.outputs.compile == 'true'
+      - uses: ./f4se/ci/bundle
+        if: steps.plan.outputs.groups == '[]'
 
-      - uses: xmake-io/github-action-setup-xmake@v1
-        if: steps.plan.outputs.compile == 'true'
-        with:
-          xmake-version: "3.1.3"
-
-      - name: Restore packages
-        id: packages
-        if: steps.plan.outputs.compile == 'true' && github.event_name != 'workflow_dispatch'
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ${{ steps.prepare.outputs.packages }}/packages
-            ${{ steps.prepare.outputs.packages }}/repositories
-          key: f4se-packages-${{ steps.prepare.outputs.toolchain }}-${{ hashFiles('f4se/xmake.lua', 'f4se/plugins/*/xmake.lua') }}
-          restore-keys: f4se-packages-${{ steps.prepare.outputs.toolchain }}-
-
-      - name: Configure
-        if: steps.plan.outputs.compile == 'true'
-        run: xmake config -y -p windows -a x64 -m releasedbg --toolchain=msvc
-
-      - name: Build
-        if: steps.plan.outputs.compile == 'true'
-        run: xmake build -y
-
-      - name: Test
-        if: steps.plan.outputs.compile == 'true'
-        run: xmake test -y -v
-
-      # One folder per plugin, laid out as an MO2 mod.
-      - name: Collect
-        shell: pwsh
-        run: |
-          foreach ($dll in Get-ChildItem build -Recurse -Filter *.dll -ErrorAction Ignore | Where-Object FullName -match 'x64[\\/]releasedbg[\\/][^\\/]+$') {
-            $target = "dist/$($dll.BaseName)/F4SE/Plugins"
-            New-Item -ItemType Directory -Force $target | Out-Null
-            Copy-Item $dll, ([IO.Path]::ChangeExtension($dll, 'pdb')) $target
-          }
-          # Files a plugin needs next to its DLL, such as an ESP. The folder is named after the DLL.
-          foreach ($data in Get-ChildItem plugins/*/data/* -Directory) {
-            # Without the folder, a lone F4SE folder would be copied as the target itself and lose its name.
-            New-Item -ItemType Directory -Force "dist/$($data.Name)" | Out-Null
-            Copy-Item "$data/*" "dist/$($data.Name)" -Recurse -Force
-          }
-          Get-ChildItem dist -Recurse -File | Get-FileHash -Algorithm MD5 | Format-Table Hash, Path -Wrap
-          python ci/reuse.py finish
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-
+  plugins:
+    needs: plan
+    if: needs.plan.outputs.groups != '[]'
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.groups) }}
+    name: Plugins ${{ matrix.group.id }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./f4se/ci/compile
+        env:
+          EXPECTED_TOOLCHAIN: ${{ needs.plan.outputs.toolchain }}
+          BUILD_PLUGINS: ${{ matrix.group.plugins }}
+          SKIP_SHARED_TESTS: ${{ matrix.group.id != 1 }}
       - uses: actions/upload-artifact@v7
         with:
-          name: f4se-plugins
+          name: plugin-part-${{ matrix.group.id }}
           path: f4se/dist
           if-no-files-found: error
-          # Any commit can be built again, so old downloads only fill the storage allowance.
-          retention-days: 7
+          compression-level: 1
+          retention-days: 1
+          overwrite: true
 
-      # Uploaded last: a later build that finds this also finds the plugins.
-      - uses: actions/upload-artifact@v7
-        with:
-          name: f4se-plugins-inputs
-          path: f4se/inputs.json
-          retention-days: 7
-
-      - name: Save packages
-        if: github.event_name == 'push' && steps.plan.outputs.full == 'true' && steps.packages.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: |
-            ${{ steps.prepare.outputs.packages }}/packages
-            ${{ steps.prepare.outputs.packages }}/repositories
-          key: ${{ steps.packages.outputs.cache-primary-key }}
-
-      # Drop everything built from plugin code. Each precompiled header is almost 1 GB and quicker to build than to restore.
-      - name: Keep only the library build
-        if: github.event_name == 'push' && steps.library.outputs.cache-hit != 'true'
+  # Keep the stable build check and require the appropriate path to have completed.
+  build:
+    needs: [plan, plugins]
+    if: ${{ !cancelled() }}
+    runs-on: ${{ needs.plugins.result == 'success' && 'windows-latest' || 'ubuntu-latest' }}
+    steps:
+      - name: Check build results
         shell: pwsh
+        env:
+          PLAN: ${{ needs.plan.result }}
+          WORKERS: ${{ needs.plugins.result }}
+          SPLIT: ${{ needs.plan.outputs.groups != '[]' }}
         run: |
-          Get-ChildItem build -Recurse -File -Force |
-            Where-Object { $_.FullName -notmatch 'commonlib(f4|-shared)[\\/.]' } |
-            Remove-Item -Force
-          Get-ChildItem build -Recurse -File -Force | Sort-Object Length -Descending | Select-Object -First 40 |
-            ForEach-Object { '{0,8:n1} MB  {1}' -f ($_.Length / 1MB), (Resolve-Path -Relative $_.FullName) }
+          $expected = if ($env:SPLIT -eq 'true') { 'success' } else { 'skipped' }
+          if ($env:PLAN -ne 'success' -or $env:WORKERS -ne $expected) { throw "Plan $env:PLAN, workers $env:WORKERS" }
 
-      - name: Save library build
-        if: github.event_name == 'push' && steps.library.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+      - uses: actions/checkout@v6
+        if: needs.plugins.result == 'success'
+      - name: Recreate the clean plan for verification
+        if: needs.plugins.result == 'success'
+        working-directory: f4se
+        env:
+          EXPECTED_TOOLCHAIN: ${{ needs.plan.outputs.toolchain }}
+        run: ./ci/prepare.ps1
+      - name: List expected plugins
+        if: needs.plugins.result == 'success'
+        working-directory: f4se
+        run: python ci/reuse.py plan --everything
+      - uses: actions/download-artifact@v8
+        if: needs.plugins.result == 'success'
         with:
-          path: f4se/build
-          key: ${{ steps.library.outputs.cache-primary-key }}
+          pattern: plugin-part-*
+          merge-multiple: true
+          path: f4se/dist
+      - uses: ./f4se/ci/bundle
+        if: needs.plugins.result == 'success'
 
   # Signs what the build job just compiled from scratch and publishes it. Only this job may write to the repository.
   release:
-    if: github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main' }}
     needs: build
     runs-on: ubuntu-latest
     permissions:

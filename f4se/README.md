@@ -47,7 +47,13 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 
 GitHub Actions builds every push to `main` and every pull request that changes code in this folder; edits to `.md` files alone are skipped. A newer push cancels the build it replaces. Download the `f4se-plugins` artifact from the run within 7 days: it holds one MO2-style folder per plugin.
 
-Only what changed is compiled. A plugin whose source, tests and `xmake.lua` match an earlier build gets its DLL from that build, so the artifact always holds every plugin. The "Collect" step lists which ones were compiled, and a DLL's log names the commit it was compiled from, which can be older than the run. Files in `data/` always come from the current commit. Changing the library, `shared/`, `ci/`, `f4se/xmake.lua` or the workflow compiles everything.
+The planner in `ci/reuse.py` checks each plugin's code, tests, build file, sibling include directories and the shared headers it includes, including indirect ones. Changing the library, toolchain or common build recipe invalidates every DLL. Packaging changes alone leave the DLLs reusable. The "Collect" step lists which ones were compiled, and a DLL's log names the commit it was compiled from, which can be older than the run.
+
+Files in `data/` always come from the current checkout. If a test reads a shipped file, add that path under its plugin in `TEST_DATA` so changing the file runs the test. Shared tests have their own input hash and can run even when every DLL is reused. Run the planner tests from `f4se/` with `python -m unittest discover -s ci` (Python 3.11 or newer).
+
+Incremental builds compile on one runner. Full builds split the plugins across four Windows runners, run the shared tests once and combine the results. Download `f4se-plugins` as usual. The one-day `plugin-part-*` artifacts are temporary. If they have expired, rerun the whole build. Manual runs always build from scratch. Untick `parallel` to compare a single runner on the same commit or if runner capacity is limited.
+
+The separate F4SE library cache workflow runs on main and survives newer pushes. A cache miss only adds the work needed to compile the library when a plugin needs building. Keep compiler settings in `ci/compile/action.yml` and `xmake.lua` so they participate in the cache keys.
 
 To build on a PC, install Visual Studio 2022 with C++ and [xmake](https://xmake.io), then run this from `f4se/`:
 
