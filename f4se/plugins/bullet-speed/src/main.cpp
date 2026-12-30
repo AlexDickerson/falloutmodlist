@@ -1,5 +1,6 @@
 #include "AimCorrection.h"
 #include "Distance.h"
+#include "Sound.h"
 #include "Speed.h"
 
 #include <Startup.h>
@@ -12,6 +13,13 @@ namespace
 	// Projectiles that attachments put on guns of different calibers. Filled once, before any save loads, and only read
 	// after that. Empty means that nothing changes.
 	std::unordered_set<const RE::BGSProjectile*> shared;
+
+	// The two fly-by sounds in Fallout4.esm: FXProjectileBulletBySupersonic and FXProjectileBulletBy. Set with the list
+	// above, and null until then.
+	constexpr RE::TESFormID         CRACK_ID{ 0x54A65 };
+	constexpr RE::TESFormID         PASS_BY_ID{ 0x1D565 };
+	const RE::BGSSoundDescriptorForm* crack{ nullptr };
+	const RE::BGSSoundDescriptorForm* passBy{ nullptr };
 
 	bool CallsTo(std::uintptr_t a_call, std::uint64_t a_target)
 	{
@@ -142,6 +150,55 @@ namespace
 		}
 	};
 
+	// The call that starts the sound of a bullet going past the listener. The sound comes from the projectile's record,
+	// which an attachment may have swapped, so take the loaded round's instead. The game has already decided by the
+	// record's own sound that the bullet is close enough to be heard.
+	struct FlyBySound
+	{
+		static constexpr std::uint64_t  UPDATE{ 1336114 };
+		static constexpr std::ptrdiff_t CALL{ 0xCB3 };
+		static constexpr std::uint64_t  TARGET{ 713629 };
+
+		// The game passes the address of the handle inside the projectile.
+		static constexpr std::size_t HANDLE_OFFSET{ 0x1B0 };
+		static_assert(offsetof(RE::Projectile, sndHandle) == HANDLE_OFFSET);
+
+		static void Hook(RE::BSSoundHandle* a_handle, RE::BGSSoundDescriptorForm* a_sound, float a_distance)
+		{
+			const auto bullet = reinterpret_cast<const RE::Projectile*>(reinterpret_cast<std::uintptr_t>(a_handle) - HANDLE_OFFSET);
+			const auto round = bullet->ammoSource;
+			if (round && round->data.projectile) {
+				const auto sound = PassBySound(a_sound, round->data.projectile->data.activeSoundLoop, crack, passBy);
+				if (sound != a_sound) {
+					Log(*round, *sound);
+					a_sound = sound;
+				}
+			}
+			original(a_handle, a_sound, a_distance);
+		}
+
+		// Each round once.
+		static void Log(const RE::TESAmmo& a_round, const RE::BGSSoundDescriptorForm& a_sound)
+		{
+			static std::mutex              mutex;
+			static std::set<RE::TESFormID> logged;
+			const std::scoped_lock         lock{ mutex };
+			if (logged.emplace(a_round.GetFormID()).second) {
+				REX::INFO("fly-by: round {:08X} plays sound {:08X}", a_round.GetFormID(), a_sound.GetFormID());
+			}
+		}
+
+		static inline void (*original)(RE::BSSoundHandle*, RE::BGSSoundDescriptorForm*, float){ nullptr };
+
+		static bool Matches() { return CallsTo(REL::ID(UPDATE).address() + CALL, TARGET); }
+
+		static void Install()
+		{
+			original = reinterpret_cast<decltype(original)>(REL::ID(TARGET).address());
+			REL::GetTrampoline().write_call<5>(REL::ID(UPDATE).address() + CALL, Hook);
+		}
+	};
+
 	void Start()
 	{
 		const auto data = RE::TESDataHandler::GetSingleton();
@@ -158,6 +215,12 @@ namespace
 			}
 		}
 		REX::INFO("{} shared projectiles", shared.size());
+
+		crack = data->LookupForm<RE::BGSSoundDescriptorForm>(CRACK_ID, "Fallout4.esm");
+		passBy = data->LookupForm<RE::BGSSoundDescriptorForm>(PASS_BY_ID, "Fallout4.esm");
+		if (!crack || !passBy) {
+			REX::ERROR("a fly-by sound of Fallout4.esm is missing, so those sounds are not changed");
+		}
 	}
 
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)
@@ -174,7 +237,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "BulletSpeed";
-	a_info->version = 2;
+	a_info->version = 3;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
@@ -191,13 +254,19 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	} else {
 		REX::ERROR(UNEXPECTED, "damage over range");
 	}
-	// Both or neither: with only the first, enemies would aim for the old speed.
-	if (!BulletSpeed::Matches() || !AimSpeed::Matches()) {
-		REX::ERROR(UNEXPECTED, "bullet speed");
-		return true;
+	if (FlyBySound::Matches()) {
+		FlyBySound::Install();
+		REX::INFO("fly-by sound goes by the loaded round");
+	} else {
+		REX::ERROR(UNEXPECTED, "fly-by sound");
 	}
-	BulletSpeed::Install();
-	AimSpeed::Install();
+	// Both or neither: with only the first, enemies would aim for the old speed.
+	if (BulletSpeed::Matches() && AimSpeed::Matches()) {
+		BulletSpeed::Install();
+		AimSpeed::Install();
+	} else {
+		REX::ERROR(UNEXPECTED, "bullet speed");
+	}
 
 	// Returning false would unload the DLL while the game still calls its hooks.
 	F4SE::GetMessagingInterface()->RegisterListener(OnMessage);

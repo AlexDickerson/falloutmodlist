@@ -1,4 +1,5 @@
 #include "Distance.h"
+#include "Sound.h"
 #include "Speed.h"
 
 #include <cstdio>
@@ -27,5 +28,15 @@ int main()
 	check(DistanceAtImpact(0.0f, 467.0f, { 1, 2, 3 }, { 1, 2, 3 }) == 0.0f, "a hit at the muzzle has no distance");
 	check(DistanceAtImpact(900.0f, 467.0f, { 0, 0, 0 }, { 0, 5000, 0 }) == 1367.0f, "never farther than the game's own number");
 	check(DistanceAtImpact(900.0f, -1.0f, { 0, 0, 0 }, { 0, 50, 0 }) == 900.0f, "a broken step length changes nothing");
+
+	int        crack{}, plain{}, rocket{};
+	const auto sound = [&](int* a_fired, int* a_round) { return PassBySound<int>(a_fired, a_round, &crack, &plain); };
+	check(sound(&plain, &crack) == &crack, "a fast round cracks on a slow shared projectile");
+	check(sound(&crack, &plain) == &plain, "a slow round doesn't crack on a fast shared projectile");
+	check(sound(&rocket, &crack) == &rocket, "a rocket keeps its sound while a rifle round is loaded");
+	check(sound(&crack, &rocket) == &crack, "a launcher round doesn't give a bullet its sound");
+	check(sound(nullptr, &crack) == nullptr, "a silent projectile stays silent");
+	check(sound(&crack, nullptr) == &crack, "a silent round changes nothing");
+	check(PassBySound<int>(&plain, &crack, nullptr, nullptr) == &plain, "nothing changes before the sounds are known");
 	return failures;
 }
