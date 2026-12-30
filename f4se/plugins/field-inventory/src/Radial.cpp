@@ -24,8 +24,10 @@ namespace
 	constexpr const char*   SETTINGS_FILE{ ".\\Data\\MCM\\Settings\\FieldInventory.ini" };
 	constexpr RE::TESFormID STIMPAK{ 0x00023736 };
 
+	constexpr std::int32_t FAVORITES{ -1 };  // whatever key the player has given the game's favorites
+
 	// Windows virtual key codes, in the order of the dropdown in MCM's config.json.
-	constexpr std::array<std::int32_t, 14> KEYS{ 0, 'Q', 'B', 'F', 'G', 'H', 'K', 'O', 'T', 'V', 'X', 'Z', 0x14, 0xA4 };
+	constexpr std::array<std::int32_t, 15> KEYS{ 0, FAVORITES, 'Q', 'B', 'F', 'G', 'H', 'K', 'O', 'T', 'V', 'X', 'Z', 0x14, 0xA4 };
 
 	// 5 is the Stimpak, 6 and up are the rig's consumable pouches.
 	constexpr std::int32_t  FIRST_AID_KEY{ '5' };
@@ -58,6 +60,21 @@ namespace
 	{
 		const auto shipped = REX::W32::GetPrivateProfileIntA("Radial", a_name, a_default, DEFAULTS_FILE);
 		return static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Radial", a_name, static_cast<std::int32_t>(shipped), SETTINGS_FILE));
+	}
+
+	// The key of the game's favorites, which the player may have changed.
+	std::int32_t FavoritesKey()
+	{
+		if (const auto controls = RE::ControlMap::GetSingleton()) {
+			for (const auto name : { "Quickkeys", "Favorites" }) {
+				const auto key = static_cast<std::int32_t>(controls->GetMappedKey(name, RE::INPUT_DEVICE::kKeyboard));
+				if (key > 0 && key < 0xFF) {
+					return key;
+				}
+			}
+		}
+		REX::WARN("radial menu: the key of the game's favorites wasn't found, using Q");
+		return 'Q';
 	}
 
 	Wheel::Slice Chosen()
@@ -368,7 +385,8 @@ namespace Radial
 	void LoadSettings()
 	{
 		const auto choice = Setting("iKey", 1);
-		wheelKey = choice >= 0 && choice < static_cast<std::int32_t>(KEYS.size()) ? KEYS[static_cast<std::size_t>(choice)] : 0;
+		const auto key = choice >= 0 && choice < static_cast<std::int32_t>(KEYS.size()) ? KEYS[static_cast<std::size_t>(choice)] : 0;
+		wheelKey = key == FAVORITES ? FavoritesKey() : key;
 		speed = static_cast<float>(std::clamp(Setting("iSpeed", 20), 5, 100)) / 100.0F;
 		aidKeys = Setting("bAidKeys", 1) != 0;
 		REX::INFO("radial menu: key {}, speed {}, aid keys {}", wheelKey.load(), speed.load(), aidKeys.load());
@@ -376,6 +394,7 @@ namespace Radial
 
 	void Load()
 	{
+		LoadSettings();  // the game's controls are surely there now
 		static Handler handler;
 		if (const auto controls = RE::MenuControls::GetSingleton()) {
 			auto& handlers = controls->handlers;

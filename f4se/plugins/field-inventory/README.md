@@ -25,7 +25,7 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 
 ## Radial menu
 
-Hold **Q**, point with the mouse and let go. It is laid out after STALKER 2's and takes the place of the game's favorites (`src/Radial.cpp`, `radial.js`).
+Hold the key of the game's favorites (**Q** unless the player changed it), point with the mouse and let go. It is laid out after STALKER 2's and takes the place of the game's favorites (`src/Radial.cpp`, `radial.js`).
 
 - **Slices:** both primaries, sidearm, melee, grenade and a Stimpak. Letting go without pointing at one does nothing.
 - **Middle:** the chosen gun, its fire mode and its ammo. The key of Select Fire (N) switches the mode of the chosen gun, also of one that isn't in hand. With Magazines 0.8.0 the ammo key (B) picks what the next reload of the gun in hand brings, and the middle shows it. Otherwise the ammo is only shown.
@@ -33,7 +33,7 @@ Hold **Q**, point with the mouse and let go. It is laid out after STALKER 2's an
 - Time runs at 20 % while it is open, for free. If Jet or Bullet Time already slows it, that speed stays. It uses the game's own slow time, which ends right before a save is made, because the game would write it into the save.
 - The player can keep walking. The mouse turns the pointer instead of the view, and clicks fire nothing.
 - It closes without a choice when a menu pauses the game, or a second after the key went quiet.
-- MCM has the key, the speed and a switch for 5 and up. With the key on None the game's favorites are back. They are also there until the page has loaded, and with `bLimit=0`.
+- MCM has the key, the speed and a switch for 5 and up. By default the key follows the game's controls, so it takes the place of the favorites wherever they are; it is read again after a load and when the pause menu closes. With another key both menus work, and with None the game's favorites are back. They are also there until the page has loaded, and with `bLimit=0`.
 - Not on a gamepad.
 
 It needs Rig 0.4.0, Select Fire 0.11.0, Gun Lights 0.2.0 and Magazines 0.7.0 for the parts they own, and leaves out what is missing.

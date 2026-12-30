@@ -1,4 +1,4 @@
-"""The radial menu (plugins/field-inventory 0.22.0): hold Q, point, let go. Also the keys 5 and 6.
+"""The radial menu (plugins/field-inventory 0.22.0): hold the favorites key, point, let go. Also the keys 5 and 6.
 
 python check.py --file extra/radial_menu.py ...      Set RIG_PICTURES to the folder for the pictures."""
 import contextlib
@@ -8,8 +8,9 @@ import re
 import sys
 
 from checks import M4, MP5, Wrong, check
+from session import CantTell
 
-Q, N, FIVE = 81, 78, 53
+N, FIVE = 78, 53
 PISTOL, KNIFE, FRAG = ("Fallout4.esm", "004822"), ("Fallout4.esm", "0913CA"), ("Fallout4.esm", "0EEBED")
 STIMPAK = ("Fallout4.esm", "023736")
 # Mouse counts a second, right and down.
@@ -33,9 +34,17 @@ def wrong_way(game, kit):
         turned["on"] = False
 
 
+def wheel_key(game):
+    """The game's favorites may be on another key than Q."""
+    found = re.findall(r"radial menu: key (\d+),", game.log("FieldInventory") or "")
+    if not found or found[-1] == "0":
+        raise CantTell("the log names no key for the radial menu")
+    return int(found[-1])
+
+
 def choose(game, name, during=()):
     right, down = (n * (-1 if turned["on"] else 1) for n in POINT[name])
-    game.run(f"!press {Q} 5", "!wait 0.6", f"!turn {right} {down} 0.4", "!wait 0.8", *during)
+    game.run(f"!press {wheel_key(game)} 5", "!wait 0.6", f"!turn {right} {down} 0.4", "!wait 0.8", *during)
 
 
 def let_go(game):
@@ -69,7 +78,7 @@ def radial_menu(game, kit):
         if "radial menu: time at" not in log() or log().count("time at") != log().count("time back to normal"):
             raise Wrong("Time didn't slow down, or didn't come back.")
 
-        game.run(f"!press {Q} 1", "!wait 2")
+        game.run(f"!press {wheel_key(game)} 1", "!wait 2")
         if not game.state()["drawn"] or not keys.in_hand(game, M4):
             raise Wrong("Letting go without pointing changes something.")
 
@@ -98,4 +107,4 @@ def radial_menu(game, kit):
             raise Wrong(f"The log has {len(found)} errors, first: {found[0]}")
     finally:
         game.run(*(f"{p}.enable" for p in people), "!wait 1")
-    return "Q opens the radial menu, each weapon comes up when it is pointed at, time slows and comes back, N switches the chosen gun's mode, and Stimpaks work from the menu and from key 5."
+    return "The favorites key opens the radial menu, each weapon comes up when it is pointed at, time slows and comes back, N switches the chosen gun's mode, and Stimpaks work from the menu and from key 5."

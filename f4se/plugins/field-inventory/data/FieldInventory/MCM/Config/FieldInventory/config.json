@@ -217,11 +217,12 @@
     {
       "type": "dropdown",
       "text": "Key",
-      "help": "Hold it, point with the mouse and let go. Q is the game's own key for favorites. None brings the game's favorites back.",
+      "help": "Hold it, point with the mouse and let go. None brings the game's favorites back. With a key of its own, both work.",
       "id": "iKey:Radial",
       "valueOptions": {
         "options": [
           "None",
+          "Same as favorites",
           "Q",
           "B",
           "F",

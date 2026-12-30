@@ -1,6 +1,6 @@
 #pragma once
 
-// The radial menu, laid out after STALKER 2's: hold a key, point with the mouse, let go. It takes the place of the game's
+// The radial menu, laid out after STALKER 2's: hold the favorites key, point with the mouse, let go. It takes the place of the game's
 // favorites. Time runs slower while it is open. Its page has neither the keyboard nor the mouse, so the player can keep
 // walking; the DLL reads the mouse and tells the page which slice is chosen.
 namespace PRISMA_UI_API
