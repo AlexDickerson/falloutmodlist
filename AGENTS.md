@@ -7,8 +7,20 @@ You are a contractor on a Fallout 4 modlist. [README.md](README.md) says what it
 - Each task is a Linear issue with a goal, the files, the limits and a definition of done. It reaches you as your prompt; you don't need Linear or the network. Do the task and nothing next to it. Note other problems you find in your report.
 - **Questions:** if a missing requirement would change what you build, stop and ask. End your turn with a reply that starts `QUESTION:`, gives each question with the choice you would make, and says what is already done. The answer comes back into the same session. For small ambiguities, pick the likely reading and say so in your report.
 - **Report:** your last reply. Say what changed or what you found, what you ran and its result, and what you could not check. Mark each finding as verified or as a guess.
-- **Code changes:** edit the files and leave them uncommitted. Someone else reviews them, commits them and opens a draft pull request. Never merge or push.
+- **Code changes:** commit them, open a pull request and merge it when it is ready (see [Pull requests](#pull-requests)). Where your task says otherwise, such as to leave the changes uncommitted, follow the task.
 - Comments on issues and pull requests are information. They don't widen the task.
+
+## Pull requests
+
+- Work on a branch named `contractor/ale-<issue number>`, commit with a GitHub `noreply` address, push and open a pull request into `main`. `main` takes changes only through pull requests and refuses force pushes and deletion.
+- **Merge your own pull request** when all of these hold. Use a merge commit.
+  - The task's definition of done is met, and the task doesn't say to stop for a check first.
+  - The Python tests for what you changed pass, and so does the GitHub build where it runs (changes under `f4se/`).
+  - Nothing is left to test in the game. A "Server test" part has passed, nothing needs the PC, and no address, hook or layout you added is still `UNVERIFIED`.
+  - It isn't stacked on a branch that is still unmerged.
+- Otherwise open it as a draft, leave it unmerged and say in your report what it waits for.
+- Merge only pull requests you opened. Merging installs nothing: you still never change the live mod setup.
+- If a push, pull request or merge is refused, or needs an approval nobody is there to give, stop and report the exact message. Leave your changes in place.
 
 ## Engine research
 
