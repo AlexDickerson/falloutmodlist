@@ -44,12 +44,12 @@
 <main><canvas id="view"></canvas><div id="status"></div></main>
 <script>
 const CELL = 4096, STEP = 128, ROAD = 1024, PX_PER_CELL = 32;
-const KINDS = [["outside", "Outside (erase)", "#3a3d3c"], ["plain", "Plain", "#a99a5b"], ["forest", "Forest", "#3f6b3a"], ["suburb", "Suburb", "#8d6f9e"]];
-const TOOLS = [["paint", "Paint"], ["fill", "Fill area"], ["paved", "Paved road (straight)"], ["dirt", "Dirt road (any shape)"], ["erase", "Delete road"]];
+const KINDS = [["outside", "Outside (erase)", "#3a3d3c"], ["plain", "Plain", "#a99a5b"], ["forest", "Forest", "#3f6b3a"], ["suburb", "Suburb", "#8d6f9e"], ["town", "Town", "#4f7d96"]];
+const TOOLS = [["paint", "Paint"], ["fill", "Fill area"], ["paved", "Paved road (straight)"], ["curved", "Paved road (curved)"], ["dirt", "Dirt road (any shape)"], ["erase", "Delete road"]];
 const $ = id => document.getElementById(id);
 const view = $("view"), ctx = view.getContext("2d"), layer = document.createElement("canvas");
 let map, zones, side, height = null, heightImage = null, history = [];
-let tool = "paint", zone = 1, density = [0, 1, 1, 1];
+let tool = "paint", zone = 1, density = [0, 1, 1, 1, 1];
 let scale = 4, ox = 20, oy = 20, drag = null, draft = [], mouse = [0, 0], dirty = false;
 
 function fresh(cells) {
@@ -65,6 +65,8 @@ function fit() {
   ox = (view.width - side * scale) / 2; oy = (view.height - side * scale) / 2;
 }
 // World units <-> image pixels. Row 0 is north; pixel centres sit on LAND points.
+const isRoad = () => tool === "paved" || tool === "curved" || tool === "dirt";
+const widthOf = t => t === "dirt" ? 256 : 640;
 const toWorld = (px, py) => [map.sw[0] * CELL + px * STEP, map.sw[1] * CELL + (side - 1 - py) * STEP];
 const toPixel = ([x, y]) => [(x - map.sw[0] * CELL) / STEP, side - 1 - (y - map.sw[1] * CELL) / STEP];
 const toScreen = p => { const [px, py] = toPixel(p); return [ox + (px + .5) * scale, oy + (py + .5) * scale]; };
@@ -133,7 +135,7 @@ function deleteRoad(e) {
 }
 function finishRoad() {
   const points = draft.filter((p, i) => !i || p[0] !== draft[i - 1][0] || p[1] !== draft[i - 1][1]);
-  if (points.length > 1) { remember(); map.roads.push({ type: tool, width: tool === "paved" ? 640 : 256, points }); }
+  if (points.length > 1) { remember(); map.roads.push({ type: tool === "curved" ? "paved" : tool, width: widthOf(tool), points }); }
   draft = []; draw();
 }
 
@@ -168,7 +170,7 @@ function draw() {
     ctx.stroke();
   };
   map.roads.forEach(r => line(r.type, r.width, r.points));
-  if (draft.length) line(tool, tool === "paved" ? 640 : 256, [...draft, mouse]);
+  if (draft.length) line(tool === "dirt" ? "dirt" : "paved", widthOf(tool), [...draft, mouse]);
   if (tool === "paint") {
     const [x, y] = toScreen(mouse);
     ctx.strokeStyle = "#fff9"; ctx.lineWidth = 1;
@@ -188,11 +190,11 @@ view.onmousedown = e => {
   else { draft.push(roadPoint(e)); draw(); }
 };
 view.onmousemove = e => {
-  mouse = tool === "paved" || tool === "dirt" ? roadPoint(e) : toWorld(...pixelAt(e));
+  mouse = isRoad() ? roadPoint(e) : toWorld(...pixelAt(e));
   if (drag && drag.pan) { ox = e.clientX - drag.pan[0]; oy = e.clientY - drag.pan[1]; }
   else if (drag) { const p = pixelAt(e); stroke(drag.last, p); drag.last = p; return; }
-  $("status").textContent = (tool === "paved" || tool === "dirt")
-    ? "Click to add points, double-click or Enter to finish, Esc to cancel"
+  $("status").textContent = isRoad()
+    ? "Click to add points, double-click or Enter to finish, Esc to cancel" + (tool === "curved" ? ". The game smooths the line; no junctions. Through a town it becomes the main street." : "")
     : "Wheel zooms, right or middle drag pans, Ctrl+Z undoes";
   draw();
 };

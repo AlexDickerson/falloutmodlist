@@ -22,7 +22,8 @@ Without it the Build button is off.
   - `legend`: `{"1": {"kind": "plain", "density": 1.0}, ...}`
     A suburb entry with `"streets": false` lays no street grid of its own.
   - `roads`: `[{"type": "paved" | "dirt", "width": units, "points": [[x, y], ...]}]`, absolute game units.
-    Paved segments run north-south or east-west in steps of 1024 from the south-west corner.
+    Straight paved segments run north-south or east-west in steps of 1024 from the south-west corner.
+    A paved road that does not is smoothed into a curve, forms no junctions, and through a town is its main street.
   - `height`: `{"min": units, "max": units}`, only with `height.png`
 - `zones.png`: 8-bit greyscale, `cells * 32 + 1` square, one pixel per LAND point (128 units), top row north.
   The value is the legend number; 0 is outside the map's shape.

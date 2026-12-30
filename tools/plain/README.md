@@ -18,10 +18,20 @@ The whole floor grows the same grass as those tufts, in the game's dry color; pl
 types in a quarter of a cell, dropping the thinnest paint layer where zones blend.
 
 `--map <folder>` fills a painted map instead: zones of any shape (plain, forest, suburb), roads and an optional
-height map. painted.py describes the folder. Paved roads are straight runs in 1024 steps. Where they meet, the game's junction
+height map. painted.py describes the folder. Paved roads along x or y are straight runs in 1024 steps. A paved road at
+any other angle is a free line: smoothed and laid in gently curving pieces (curve.py bends the straight road mesh;
+they have no collision, so the ground comes up under them). It gets no junctions with other roads. Where straight runs meet, the game's junction
 pieces go in (three or four ways) and its curve at a corner, with half-length roads running onto them. Suburb
 zones also lay their own streets, parallel ones with cross streets between; `"streets": false` in a legend entry
-turns that off. Suburb houses are no higher than `suburb.TALLEST`, not city brick and not on posts over water; a
+turns that off.
+
+A `town` zone is a small town's downtown: a main street along the zone with shops close to it, mostly wall to wall, a
+diner at one end, a gas station at the other and houses on the streets behind. Its streets curve gently and junctions
+stand on straight stretches. A free paved line through the zone becomes the main street. The shops are copies of
+places in the game (town.py `DESIGNS`, a box on the game's map each); where the game has no exterior for a kind of
+shop, a plain front gets one of the game's signs.
+
+Suburb houses are no higher than `suburb.TALLEST`, not city brick and not on posts over water; a
 porch sets which side is the front, and each lot takes the least used house that fits. Heights are level under all
 paved roads and lots. Which side of each house design goes to the street was judged from pictures of its four
 sides (`suburb.FRONTS`; `suburb.BROKEN` leaves out designs that stand wrong). yards.py then lays a lot around every

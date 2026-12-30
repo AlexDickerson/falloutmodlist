@@ -258,7 +258,7 @@ def main():
 
     ids = iter(range(0x800, 0xFFFFFF))
     # DLC pieces make their DLC a master. New records come after the last master.
-    used = sorted({int(r["base"], 16) >> 24 for r in refs} - {0})
+    used = sorted({int(r["base"], 16) >> 24 for r in refs if not known[r["base"]].get("new")} - {0})
     masters = [MASTERS[0]] + [MASTERS[i] for i in used]
     renumber = lambda base: masters.index(MASTERS[base >> 24]) << 24 | base & 0xFFFFFF
     new = lambda: len(masters) << 24 | next(ids)
@@ -266,6 +266,13 @@ def main():
     if os.path.exists(os.path.join(a.site, "paint.json")):
         paint = Paint(esm, a.site, origin, near_h.shape, new)
     form_of = {r["id"]: new() for r in refs}
+    # Statics the site brings along (bent road pieces), with meshes under its files folder.
+    statics, static_of = b"", {}
+    for key, base in known.items():
+        if base.get("new"):
+            static_of[key] = new()
+            statics += record(b"STAT", static_of[key], field(b"EDID", zstring(base["edid"]))
+                              + field(b"OBND", struct.pack("<6h", *base["bounds"])) + field(b"MODL", zstring(base["model"])))
     # Material swaps the site brings along: {name: [[material, replacement]]}, used by refs with "swap".
     swaps, swap_of = b"", {}
     for swap, pairs in objects.get("swaps", {}).items():
@@ -304,7 +311,7 @@ def main():
         size = max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) * r["scale"]
         away = math.hypot(x - cx, y - cy)
         source = originals.get(int(r["id"][2:10], 16)) if r["id"].startswith("o:") else None
-        parts = [(b"NAME", struct.pack("<I", renumber(int(r["base"], 16))))]
+        parts = [(b"NAME", struct.pack("<I", static_of.get(r["base"]) or renumber(int(r["base"], 16))))]
         flags = 0
         if r["id"] in door_data:
             parts.append((b"XTEL", struct.pack("<I", door_data[r["id"]]) + source[b"XTEL"][4:]))
@@ -406,7 +413,7 @@ def main():
     top = b"".join(group(struct.pack("<i", b), 2, b"".join(
         group(struct.pack("<i", s), 3, b"".join(v)) for s, v in sorted(subs.items())))
         for b, subs in sorted(rooms.items()))
-    body = (paint.records if paint else b"") + (group(b"MSWP", 0, swaps) if swaps else b"") + (group(b"CELL", 0, top) if top else b"") + worlds
+    body = (paint.records if paint else b"") + (group(b"STAT", 0, statics) if statics else b"") + (group(b"MSWP", 0, swaps) if swaps else b"") + (group(b"CELL", 0, top) if top else b"") + worlds
     if meshes:
         lines = b"".join(field(b"NVMI", navmesh_site.index_line(f, m, world_form, c)) for c, (f, m) in meshes.items())
         body += group(b"NAVI", 0, record(b"NAVI", navmesh_site.NAVI, field(b"NVER", struct.pack("<I", 15)) + lines))

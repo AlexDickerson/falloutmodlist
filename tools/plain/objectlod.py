@@ -70,6 +70,7 @@ def lines(esm, site, objects, plan):
     """One line of LODGen's list for each piece to draw far off."""
     refs = [r for r in objects["refs"] if r["id"] not in set(plan.get("remove", []))] + plan.get("refs", [])
     bases = dict(objects["bases"], **plan.get("bases", {}))      # hand-placed things bring their own
+    refs = [r for r in refs if not bases[r["base"]].get("new")]      # our bent roads have no distant models
     found = lod_models(esm, {int(r["base"], 16) for r in refs})
     near = site["radius"]       # plugin.py only writes what stands in the near cells (or is big and persistent)
     cx, cy = site["center"]
