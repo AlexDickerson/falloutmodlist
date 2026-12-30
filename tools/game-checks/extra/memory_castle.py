@@ -100,6 +100,10 @@ def make(game, kit):
              "set gamehour to 8", "tgm", "!wait 3")
     if done(game, MIN02, 200):
         raise Wrong("The attack has already begun, so the start is too close to the fort.")
+    # The memory starts with the musket in hand, seen in first person
+    game.run(f"player.equipitem {game.form(*MUSKET)}", "!wait 2", 'cgf "Game.ForceFirstPerson"', "!wait 1")
+    if not game.state()["drawn"]:
+        game.run("!press ReadyWeapon", "!wait 4")
     look = {"seconds to stage 170": waited, "state": game.state(), "actors": game.actors(), "gear": {i[1]: game.number(f"player.getitemcount {game.form(*i)}") for i in [*GEAR, *WORN]}}
     look["picture"] = picture(game, store() / f"{memory()}-start.png")
     note("made", look)
