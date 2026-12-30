@@ -2013,17 +2013,18 @@ namespace
 		{
 			const auto player = RE::PlayerCharacter::GetSingleton();
 			if (!inGame || !player || !player->inventoryList) {
-				return "[]";
+				return "\"weapons\":[],\"keys\":[]";
 			}
-			std::string list;
+			std::string list, keys;
 			const auto  held = Read(*player, true);
 			for (std::size_t slot = 0; slot < held.size(); ++slot) {
+				keys += std::format("{}{}", slot == 0 ? "" : ",", WeaponKeys::KeyOf(slot));
 				if (held[slot] && !held[slot]->json.empty()) {
-					list += std::format("{}{{\"row\":{},\"key\":{},{}{}}}", list.empty() ? "" : ",", slot, WeaponKeys::KeyOf(slot), held[slot]->json,
+					list += std::format("{}{{\"row\":{},{}{}}}", list.empty() ? "" : ",", slot, held[slot]->json,
 						held[slot]->weapon->IsGunWeapon() ? GunJson(*player, *held[slot]) + (held[slot]->equipped ? NextAmmoJson() : "") : "");
 				}
 			}
-			return "[" + list + "]";
+			return "\"weapons\":[" + list + "],\"keys\":[" + keys + "]";
 		}
 
 		bool NextMode(std::size_t a_slot)

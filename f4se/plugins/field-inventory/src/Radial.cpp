@@ -113,7 +113,7 @@ namespace
 		const auto          color = panel.color();
 		GunLightsAPI::State lights;
 		const bool          hasLights = readLights && readLights(&lights);
-		return std::format("{{\"color\":[{},{},{}],\"weapons\":{},\"stimpaks\":{},\"rig\":{},\"aidKeys\":{},"
+		return std::format("{{\"color\":[{},{},{}],{},\"stimpaks\":{},\"rig\":{},\"aidKeys\":{},"
 						   "\"lights\":{}}}",
 			color[0], color[1], color[2], panel.weapons(), player && stimpak ? player->GetInventoryObjectCount(stimpak) : 0, rig, aidKeys.load(),
 			hasLights ? std::format("{{\"hasLight\":{},\"light\":{},\"hasLaser\":{},\"laser\":{},\"lightKey\":{},\"laserKey\":{}}}",

@@ -54,7 +54,7 @@
     } else {
       none = !w;
       if (w && w.gun) top = w.charge ? String(w.loaded) : w.loaded + " / " + w.reserve;
-      name = w ? keyName(w.key) : "";
+      name = keyName(data.keys[s.row]);
     }
     var h = '<g class="slice' + (none ? " none" : "") + '" data-n="' + n + '">';
     h += '<path class="face" d="M' + pt(IN, a + gi) + "L" + pt(OUT, a + go) + "A" + OUT + " " + OUT + " 0 0 1 " + pt(OUT, b - go) + "L" + pt(IN, b - gi) + "A" + IN + " " + IN + " 0 0 0 " + pt(IN, a + gi) + 'Z"/>';
@@ -95,7 +95,7 @@
   // Shortcuts beside the wheel, each with a key of its own.
   function side(x, y, icon, name, state, keyText, off) {
     var left = x < 0;
-    return '<g transform="translate(' + x + " " + y + ')" opacity="' + (off ? 0.45 : 1) + '"><rect x="-72" y="-20" width="144" height="40" fill="rgba(9,12,10,.82)"/><path d="M' + (left ? -72 : 72) + ' -20v40" stroke="rgb(var(--g))" stroke-width="2"/><g class="g" transform="translate(' + (left ? -53 : 48) + ' 0)">' + icon + "</g>" +
+    return '<g transform="translate(' + x + " " + y + ')" opacity="' + (off ? 0.7 : 1) + '"><rect x="-72" y="-20" width="144" height="40" fill="rgba(9,12,10,.82)"/><path d="M' + (left ? -72 : 72) + ' -20v40" stroke="rgb(var(--g))" stroke-width="2"/><g class="g" transform="translate(' + (left ? -53 : 48) + ' 0)">' + icon + "</g>" +
       '<g style="text-anchor:' + (left ? "start" : "end") + '"><text style="text-anchor:inherit" x="' + (left ? -36 : 24) + '" y="-1" font-size="13">' + esc(short(name, 11)) + '</text><text class="d" style="text-anchor:inherit" x="' + (left ? -36 : 24) + '" y="14" font-size="11.5">' + esc(state) + "</text></g>" + key(left ? 57 : -57, 0, keyText) + "</g>";
   }
 

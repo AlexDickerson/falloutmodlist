@@ -3,7 +3,9 @@
 @media(min-aspect-ratio:16/9){:root{--u:.138889vh}}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:transparent}
-body{background:rgba(0,0,0,.45);color:var(--w);font-family:Field,monospace;letter-spacing:-.045em;user-select:none;-webkit-user-select:none}
+/* A color on the body itself stays unseen in PrismaUI. */
+#shade{position:absolute;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.45)}
+body{color:var(--w);font-family:Field,monospace;letter-spacing:-.045em;user-select:none;-webkit-user-select:none}
 #wheel{position:absolute;left:50%;top:50%;width:0;height:0}
 #wheel svg.plate{position:absolute;left:calc(var(--u)*-640);top:calc(var(--u)*-345);width:calc(var(--u)*1280);height:calc(var(--u)*720);overflow:visible}
 .slice path.face{fill:rgba(9,12,10,.82)}

@@ -16,7 +16,7 @@ namespace Radial
 		PRISMA_UI_API::IVPrismaUI11* prisma;
 		bool (*allowed)(const RE::ButtonEvent&);  // whether the game would let a favorite's key through now
 		bool (*free)();                           // no page of the panel is open
-		std::string (*weapons)();                 // the weapons in the slots, as a JSON array
+		std::string (*weapons)();                 // the weapons in the slots and the slots' keys, as fields of a JSON object
 		void (*take)(std::size_t a_slot);         // draws the weapon in a slot
 		bool (*nextMode)(std::size_t a_slot);     // the next fire mode of the gun in a slot
 		void (*use)(RE::TESFormID a_aid);         // uses one of an aid item
