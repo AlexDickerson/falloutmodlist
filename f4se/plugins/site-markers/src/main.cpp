@@ -591,6 +591,16 @@ namespace
 
 	std::atomic<std::chrono::steady_clock::time_point> updated{};  // the player, last time
 
+	// Start() runs on a loading thread while the main thread already calls some of these functions each frame. So the
+	// game's own function has to be known before the hook is in the table, or a call in between goes to address 0.
+	template <class Hooked>
+	void Install(REL::ID a_vtable, std::size_t a_slot)
+	{
+		REL::Relocation<std::uintptr_t> table{ a_vtable };
+		Hooked::original = reinterpret_cast<const std::uintptr_t*>(table.address())[a_slot];
+		table.write_vfunc(a_slot, Hooked::Hook);
+	}
+
 	struct PlayerUpdate
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
@@ -776,12 +786,6 @@ namespace
 			HandOn(original, a_receiver, a_queue, [](const RE::ButtonEvent& a_event) { return a_event.QPressed() && ActionOf(a_event).has_value(); });
 		}
 
-		static void Install(REL::ID a_vtable)
-		{
-			REL::Relocation<std::uintptr_t> table{ a_vtable };
-			original = table.write_vfunc(0, Hook);
-		}
-
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
@@ -821,12 +825,10 @@ namespace
 		if (const auto ui = RE::UI::GetSingleton()) {
 			ui->RegisterSink(&menuSink);
 		}
-		REL::Relocation<std::uintptr_t> menus{ RE::VTABLE::MenuControls[0] };
-		MenuInput::original = menus.write_vfunc(0, MenuInput::Hook);
-		Withheld<0>::Install(RE::VTABLE::PlayerControls[0]);
-		Withheld<1>::Install(RE::VTABLE::PlayerCamera[1]);
-		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
-		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
+		Install<MenuInput>(RE::VTABLE::MenuControls[0], 0);
+		Install<Withheld<0>>(RE::VTABLE::PlayerControls[0], 0);
+		Install<Withheld<1>>(RE::VTABLE::PlayerCamera[1], 0);
+		Install<PlayerUpdate>(RE::PlayerCharacter::VTABLE[0], 0xCF);
 		REX::INFO("ready");
 	}
 
