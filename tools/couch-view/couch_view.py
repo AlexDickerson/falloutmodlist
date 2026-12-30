@@ -388,7 +388,7 @@ async function list() {
         for (const c of copies) {
           const tile = tiles.get(c.pid) || add(c.pid)
           tile.figure.querySelector('b').textContent = (c.slot < 0 ? `Server copy ${-c.slot} · ` : c.slot ? `Copy ${c.slot} · ` : '') + c.who
-          tile.figure.querySelector('span').textContent = c.what
+          tile.figure.querySelector('span').textContent = c.what + (c.step ? ` · ${c.step}` : '')
         }
         say(copies.length ? '' : 'No copy of the game is running.')
         layout()

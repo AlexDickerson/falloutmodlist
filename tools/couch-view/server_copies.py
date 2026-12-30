@@ -7,6 +7,7 @@ import json
 import os
 import struct
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -53,12 +54,31 @@ class Servers:
         if not self.config():
             return {}
         claims = load(self.folder / "server-state.json").get("claims", {})
-        return {n: c for c in claims.values() if not c.get("waiting") and c.get("until", 0) > self.clock() for n in c.get("slots", [])}
+        return {n: {**c, "claim": name} for name, c in claims.items()
+                if not c.get("waiting") and c.get("until", 0) > self.clock() for n in c.get("slots", [])}
+
+    def status(self, claim):
+        """What the dashboard says under a PC copy, for a claim on the server: the check at work, since and until when, and
+        the list. Words come from the slot tool's watch.py, which its folder holds."""
+        seen = load(self.folder / "watch.json").get("seen", {}).get(claim["claim"], {})
+        found = {"step": "In use", "began": seen.get("began", claim.get("since")), "unsure": seen.get("unsure", True),
+                 "until": claim.get("until"), "mods": None}
+        try:
+            if str(self.folder) not in sys.path:
+                sys.path.append(str(self.folder))
+            import watch
+            step = watch.check_step(self.folder / "steps" / f"{claim['claim']}.json")
+            found["mods"] = watch.own_list(claim.get("changes"))
+            if step:
+                found["step"] = step["text"]
+        except (ImportError, OSError, KeyError, TypeError, AttributeError, ValueError):
+            pass        # an older slot tool, or a file in another shape: the tile still has its picture and names
+        return found
 
     def copies(self):
-        """Like couch_view.labels() gives for the PC's."""
+        """Like couch_view.labels() gives for the PC's, with the status."""
         try:
-            return [{"pid": -n, "slot": -n, "who": c["who"], "what": c["what"]} for n, c in sorted(self.claimed().items())]
+            return [{"pid": -n, "slot": -n, "who": c["who"], "what": c["what"], **self.status(c)} for n, c in sorted(self.claimed().items())]
         except (KeyError, TypeError, AttributeError, ValueError):
             return []       # a file in a shape of another version must not take the PC's pictures with it
 

@@ -44,6 +44,17 @@ def test_claimed_slots_are_copies_with_numbers_below_zero(tmp_path):
     assert [(c["pid"], c["slot"], c["who"]) for c in servers.copies()] == [(-1, -1, "Thread"), (-3, -3, "Thread")]
 
 
+def test_a_server_copy_says_what_it_is_doing(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "game-slots"))
+    world(tmp_path, {"s1": claim([1]) | {"since": NOW - 30, "changes": {"without": ["PrismaUI F4"]}}, "s2": claim([2])})
+    (tmp_path / "steps").mkdir()
+    (tmp_path / "steps" / "s1.json").write_text(json.dumps({"doing": "reload", "counts": {"passed": 3}, "of": 51, "shared": True, "build": "abcd"}))
+    first, second = sc.Servers(tmp_path, clock=lambda: NOW).copies()
+    assert first["step"] == "checking reload, 3 passed so far, 51 in all shared between the copies"
+    assert (first["began"], first["until"], first["mods"]) == (NOW - 30, NOW + 60, "its own list: without PrismaUI F4")
+    assert second["step"] == "In use" and second["mods"] is None
+
+
 def test_no_server_no_copies(tmp_path):
     world(tmp_path, {"s1": claim([1])}, config=False)
     assert sc.Servers(tmp_path).copies() == [] and sc.Servers(None).copies() == []
