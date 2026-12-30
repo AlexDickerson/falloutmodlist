@@ -26,7 +26,7 @@
 </head>
 <body>
 <div id="box">
-  <h1>Error report</h1>
+  <h1 id="title">Error report</h1>
   <div id="columns">
     <div id="left">
       <textarea id="note" maxlength="4000" placeholder="What happened?"></textarea>
@@ -54,6 +54,8 @@
 
   window.showReport = function (json) {
     var report = JSON.parse(json);
+    document.getElementById("title").textContent = report.crash ? "The game crashed last time" : "Error report";
+    note.placeholder = report.crash ? "What were you doing?" : "What happened?";
     note.value = "";
     text.textContent = "Press View to read a file before you save it.";
     list.textContent = "";

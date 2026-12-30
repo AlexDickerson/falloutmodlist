@@ -14,6 +14,9 @@
 // A key collects what helps with a bug into one report: a note, the frame on screen, logs and the state of the game. The
 // page shows all of it first, and the player takes out what they don't want. Nothing is sent anywhere yet: the report is a
 // folder in My Games\Fallout4\F4SE\ErrorReports.
+//
+// After a crash, the main menu of the next launch shows the same page, with the crash log, the logs of the launch that
+// crashed and the state of the game as it was noted last.
 namespace
 {
 	namespace fs = std::filesystem;
@@ -33,8 +36,13 @@ namespace
 	PRISMA_UI_API::IVPrismaUI11*   prisma{ nullptr };
 	PrismaView                     view{ 0 };
 	bool                           pageReady{ false };
+	int                            attempts{ 0 };  // at creating the page
 	std::vector<File>              files;  // the report that the page shows
 	System::Picture                frame;
+	std::atomic<bool>              askAfterCrash{ true };
+	std::optional<fs::path>        crashLog;     // of the launch before this one, until the player was asked
+	std::string                    stateBefore;  // as that launch noted it last
+	bool                           aboutCrash{ false };  // what the page shows
 
 	void LoadSettings()
 	{
@@ -42,7 +50,11 @@ namespace
 			return static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iReportKey", a_default, a_file));
 		};
 		key = Rules::KeyCode(read(read(3, DEFAULTS_FILE), SETTINGS_FILE));
-		REX::INFO("key {}", key.load());
+		const auto ask = [](std::int32_t a_default, const char* a_file) {
+			return static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Crash", "bAsk", a_default, a_file));
+		};
+		askAfterCrash = ask(ask(1, DEFAULTS_FILE), SETTINGS_FILE) != 0;
+		REX::INFO("key {}, asking after a crash {}", key.load(), askAfterCrash.load());
 	}
 
 	void Say(const char* a_text)
@@ -247,6 +259,76 @@ namespace
 		}
 	}
 
+	void ScrubAll(std::vector<File>& a_files)
+	{
+		const auto names = System::Names();
+		for (auto& file : a_files) {
+			file.data = Clean::Scrub(file.data, names);
+		}
+	}
+
+	// Where the state is noted during play, for a report about a crash.
+	std::optional<fs::path> StateFile()
+	{
+		auto file = LogFolder();
+		if (file) {
+			*file /= "ErrorReport.state.json";
+		}
+		return file;
+	}
+
+	// The crash log of the launch before this one: one written after that launch's last line in our own log. Each launch
+	// is so asked about once, and a launch that crashed before we loaded counts too.
+	std::optional<fs::path> CrashBefore()
+	{
+		const auto shared = Startup::LogFolder();
+		const auto own = LogFolder();
+		if (!shared || !own) {
+			return std::nullopt;
+		}
+		std::error_code error;
+		auto            newest = fs::last_write_time(*own / "ErrorReport.1.log", error);
+		if (error) {
+			return std::nullopt;
+		}
+		std::optional<fs::path> found;
+		for (fs::directory_iterator it{ *shared, error }, end; !error && it != end; it.increment(error)) {
+			const auto name = Utf8Name(it->path());
+			if (!name.starts_with("crash-") || !name.ends_with(".log")) {
+				continue;
+			}
+			std::error_code ignored;
+			const auto      written = it->last_write_time(ignored);
+			if (!ignored && written > newest) {
+				newest = written;
+				found = it->path();
+			}
+		}
+		return found;
+	}
+
+	void CollectCrash()
+	{
+		files.clear();
+		files.push_back({ "versions.txt", Versions() + "A report about a crash of the launch before. The load order is that of the launch that wrote the report.\n" });
+		files.push_back({ "logs/" + Utf8Name(*crashLog), Rules::Cut(ReadAll(*crashLog), Rules::LOG_LIMIT, false) });
+		if (!stateBefore.empty()) {
+			files.push_back({ "state-before-crash.json", stateBefore });
+		}
+		files.push_back({ "load-order.txt", LoadOrder() });
+		files.push_back({ "pc.txt", System::Machine(SwapChain()) });
+		if (const auto own = LogFolder()) {
+			std::error_code error;
+			for (fs::directory_iterator it{ *own, error }, end; !error && it != end; it.increment(error)) {
+				const auto name = Utf8Name(it->path());
+				if (name.ends_with(".1.log") && !name.starts_with("crash-")) {
+					files.push_back({ "logs/" + name, Rules::Cut(ReadAll(it->path()), Rules::LOG_LIMIT, true) });
+				}
+			}
+		}
+		ScrubAll(files);
+	}
+
 	void Collect(RE::PlayerCharacter& a_player)
 	{
 		files.clear();
@@ -255,10 +337,7 @@ namespace
 		files.push_back({ "load-order.txt", LoadOrder() });
 		files.push_back({ "pc.txt", System::Machine(SwapChain()) });
 		AddLogs(files);
-		const auto names = System::Names();
-		for (auto& file : files) {
-			file.data = Clean::Scrub(file.data, names);
-		}
+		ScrubAll(files);
 		if (const auto picture = System::Jpeg(frame); !picture.empty()) {
 			files.insert(files.begin(), { "screenshot.jpg", std::string{ picture.begin(), picture.end() } });
 		}
@@ -308,6 +387,7 @@ namespace
 			prisma->Hide(view);
 		}
 		files.clear();
+		attempts = 0;
 		busy = false;
 	}
 
@@ -322,7 +402,7 @@ namespace
 			const auto& data = files.front().data;
 			picture = Rules::Base64(reinterpret_cast<const std::uint8_t*>(data.data()), data.size());
 		}
-		const auto call = std::format(R"({{"files":[{}],"picture":"{}"}})", list, picture);
+		const auto call = std::format(R"({{"crash":{},"files":[{}],"picture":"{}"}})", aboutCrash, list, picture);
 		prisma->InteropCall(view, "showReport", call.c_str());
 	}
 
@@ -334,6 +414,9 @@ namespace
 			Say("The error report screen did not open");
 			Close();
 			return;
+		}
+		if (aboutCrash) {
+			crashLog.reset();  // only now is the player asked
 		}
 		SendReport();
 	}
@@ -364,6 +447,8 @@ namespace
 		}
 	}
 
+	void ShowPage();
+
 	// The frame is in: collect the rest and show it, or save it at once where there is no page.
 	void Finish()
 	{
@@ -372,6 +457,7 @@ namespace
 			busy = false;
 			return;
 		}
+		aboutCrash = false;
 		Collect(*player);
 		if (!prisma) {
 			const auto id = Save({});
@@ -380,6 +466,12 @@ namespace
 			Close();
 			return;
 		}
+		ShowPage();
+	}
+
+	// The key or the main menu after a crash has filled the report.
+	void ShowPage()
+	{
 		if (view && prisma->IsValid(view)) {
 			if (pageReady) {
 				Open();
@@ -389,15 +481,70 @@ namespace
 		pageReady = false;
 		view = prisma->CreateView(PAGE, OnPageReady);
 		if (!view) {
+			// At the main menu PrismaUI is often ready only a moment after the game.
+			if (++attempts < 40) {
+				std::thread([] {
+					std::this_thread::sleep_for(std::chrono::milliseconds{ 500 });
+					GameThread::AddTask("error report page", [] {
+						if (busy) {
+							ShowPage();
+						}
+					});
+				}).detach();
+				return;
+			}
+			attempts = 0;
 			REX::ERROR("PrismaUI could not load {}", PAGE);
 			Say("The error report screen did not open");
 			Close();
 			return;
 		}
+		attempts = 0;
 		prisma->SetViewRole(view, PRISMA_UI_API::ViewRole::kPanel);
 		prisma->SetViewOwnsEscape(view, true);
 		prisma->Hide(view);
 	}
+
+	// At the main menu.
+	void AskAboutCrash()
+	{
+		if (!crashLog || !askAfterCrash || !prisma || busy.exchange(true)) {
+			return;
+		}
+		REX::INFO("asking about {}", Utf8Name(*crashLog));
+		aboutCrash = true;
+		CollectCrash();
+		ShowPage();
+	}
+
+	// Notes the state every half minute of play, so that a crash leaves it behind.
+	void NoteState()
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		const auto file = StateFile();
+		if (!player || !player->GetParentCell() || !file) {
+			return;
+		}
+		std::ofstream out{ *file, std::ios::binary };
+		out << State(*player);
+	}
+
+	// Each frame that the game isn't paused.
+	struct PlayerUpdate
+	{
+		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
+		{
+			original(a_player, a_delta);
+			static float waited = 25.0F;  // the first note soon after loading
+			waited += a_delta;
+			if (waited >= 30.0F) {
+				waited = 0.0F;
+				GameThread::AddTask("error report state", NoteState);
+			}
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
 
 	// On the game's thread of drawing.
 	void Taken(System::Picture a_picture)
@@ -445,6 +592,9 @@ namespace
 			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
 				LoadSettings();  // MCM opens from there and saves each change right away
 			}
+			if (a_event.opening && a_event.menuName == std::string_view{ "MainMenu" }) {
+				GameThread::AddTask("error report crash", AskAboutCrash);
+			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
 	};
@@ -465,8 +615,23 @@ namespace
 			REX::WARN("PrismaUI is missing or too old, so reports are saved without a note or preview");
 		}
 		LoadSettings();
+		// Read before this launch notes its own.
+		if (const auto file = StateFile()) {
+			stateBefore = ReadAll(*file);
+			std::error_code ignored;
+			fs::remove(*file, ignored);
+		}
+		// The copies of the automatic tests share the crash logs, and a page at their main menu would stop them.
+		if (Startup::CopyFolder().empty() || REX::W32::GetEnvironmentVariableA("IRONMAN_CRASH_ASK", nullptr, 0) != 0) {
+			crashLog = CrashBefore();
+		}
 		controls->RegisterHandler(&keys);
 		ui->RegisterSink(&menus);
+		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
+		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
+		if (ui->GetMenuOpen("MainMenu")) {
+			GameThread::AddTask("error report crash", AskAboutCrash);
+		}
 	}
 
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)
