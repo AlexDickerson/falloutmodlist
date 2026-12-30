@@ -270,13 +270,14 @@ public:
 	}
 
 	// The rounds that the next reload puts in the gun, or the one under way until it has filled the gun: those of the magazine
-	// that goes in, or as many loose ones as fit. Nothing for a gun that has no magazines.
-	std::optional<Rounds> NextRounds(const Gun& a_gun) const
+	// that goes in, or as many loose ones as fit. Nothing for a gun that has no magazines. A reload under way brings the ammo
+	// that is in the gun by then. If that comes from loose rounds, the magazine that just came out may be the only spare.
+	std::optional<Rounds> NextRounds(const Gun& a_gun, bool a_reloading = false) const
 	{
 		if (a_gun.spares == 0) {
 			return std::nullopt;
 		}
-		const auto ammo = Next(a_gun);
+		const auto ammo = a_reloading ? a_gun.ammo : Next(a_gun);
 		if (state.tracking) {
 			const auto spares = Spares(a_gun);
 			if (const auto fullest = Fullest(spares, ammo)) {

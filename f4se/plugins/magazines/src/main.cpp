@@ -1140,7 +1140,7 @@ extern "C" __declspec(dllexport) std::int32_t Magazines_NextRounds()
 		return -1;
 	}
 	const std::scoped_lock lock{ mutex };
-	const auto             rounds = tracker.NextRounds(*gun);
+	const auto             rounds = tracker.NextRounds(*gun, player->gunState == RE::GUN_STATE::kReloading);
 	return rounds ? static_cast<std::int32_t>(*rounds) : -1;
 }
 

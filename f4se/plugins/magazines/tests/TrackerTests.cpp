@@ -293,6 +293,30 @@ int main()
 		check(tracker.Spares(gun).size() == 3, "but a type the gun can load is not replaced");
 	}
 	{
+		// The last magazine makes way for loose rounds of another type.
+		Tracker tracker;
+		auto    gun = rifle;
+		gun.ammo = 10;
+		gun.spares = 1;
+		gun.carried = 30;
+		gun.loaded = 30;
+		gun.others = { { 11, 60 } };
+		tracker.Update(gun, true, 0.01f);
+		gun.carried = gun.loaded = 18;
+		tracker.Update(gun, true, 0.01f);
+		tracker.Choose(gun.weapon, 11);
+		check(tracker.Decide(gun) == Step{ Kind::kLoose, 11 } && tracker.NextRounds(gun) == 30, "loose rounds of the chosen type");
+		gun.ammo = 11;
+		gun.loaded = 0;
+		gun.carried = 60;
+		gun.others = { { 10, 18 } };
+		tracker.Update(gun, true, 0.01f);
+		check(tracker.Spares(gun) == Tracker::Pouch{ { 10, 18 } }, "the magazine that came out is the only spare");
+		check(tracker.NextRounds(gun, true) == 30, "but the reload under way doesn't bring it");
+		reload(tracker, gun);
+		check(gun.loaded == 30, "and fills the gun");
+	}
+	{
 		// A tube shotgun.
 		Tracker tracker;
 		auto    gun = rifle;
