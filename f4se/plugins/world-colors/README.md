@@ -26,3 +26,7 @@ The hooks (1.10.163, read from the exe): #415185 makes every ordinary texture, b
 Most textures come from archives and have no name in memory (78% in the first test). When the game creates such a texture (slot 27), it passes the entry from the archive, which starts with checksums of the file name and the folder. So the list is matched by these checksums, for all textures.
 
 It doesn't touch the calls that Engine Fixes hooks for its `bTextureUploads`.
+
+## Tested in the game
+
+0.2.0 in test copies, December 30, 2026: containers, crates, boxcars, trailers and high-rises change, near and far, without a crash. On the same trip, both without and with the plugin ran at 60 fps with one hitch over 80 ms each. It worked 1.1 s in all over 14 minutes, at most 21 ms per texture, on the loading threads. One pair of runs is too few to rule out slightly more frames of 40 to 80 ms.
