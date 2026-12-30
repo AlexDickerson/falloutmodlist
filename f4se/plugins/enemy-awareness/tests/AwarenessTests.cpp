@@ -16,6 +16,23 @@ int main()
 		}
 	};
 
+	{
+		std::minstd_rand random{ 42 };
+		const auto initial = random;
+		std::optional<Squad::Trial> draw;
+		check(!Squad::Trial::Select(draw, false, false, random) && !draw && random == initial, "normal play consumes no trial draws");
+		const auto trial = Squad::Trial::Select(draw, false, true, random);
+		auto expected = initial;
+		std::bernoulli_distribution coin;
+		const Squad::Trial choices{ coin(expected), coin(expected), coin(expected) };
+		check(trial && trial->keepsOff == choices.keepsOff && trial->offWall == choices.offWall && trial->straight == choices.straight &&
+		      random == expected, "normal speed trial draws three choices");
+		check(Squad::Trial::Select(draw, true, true, random) == trial && random == expected, "same fight keeps its choices");
+		check(!Squad::Trial::Select(draw, false, false, random), "switching off ignores the cached choices");
+		draw.reset();
+		check(Squad::Trial::Select(draw, true, false, random) && random != expected, "fixed step still draws without the switch");
+	}
+
 	using Source = Awareness::Source;
 	const Awareness::Report spotter{ 1, 100, 0xA, { 0, 0, 0 } };
 	const Awareness::Report nearby{ 2, 100, 0xB, { 1000, 0, 0 } };
@@ -128,6 +145,8 @@ int main()
 		awareness.Look({ 2, 200, 0xB, {} }, false, { 0, 0, 0 }, 10);
 		awareness.Hear({ 2, 200, 0xB, {} }, { 50, 0, 0 }, 12, { 0, 0, 0 });
 		check(awareness.GroupsInTheKnow(20, 90) == std::vector<Awareness::Key>{ 100 }, "a noise isn't a sighting, and other groups don't count");
+		check(awareness.GroupsInTheKnow(20, 90, { 200, 100 }) == std::vector<Awareness::Key>{ 200, 100 }, "a searching witness uses only one hook slot");
+		check(awareness.GroupsInTheKnow(20, 90, { 200 }) == std::vector<Awareness::Key>{ 200, 100 }, "keep searchers ahead of other witnesses");
 		check(awareness.GroupsInTheKnow(101, 90).empty(), "until the time is up");
 		awareness.Look({ 3, 100, 0xC, {} }, false, { 9000, 0, 0 }, 11);
 		awareness.Look({ 1, 100, 0xA, {} }, true, { 0, 0, 0 }, 12);

@@ -1074,7 +1074,7 @@ namespace
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
-			GameThread::Check("player update");  // surely on the game's thread, so it shows that the check is right
+			GameThread::Check("player update");
 			original(a_player, a_delta);
 			const auto cell = a_player->GetParentCell();
 			const auto now = RE::AITimer::fTimer();
@@ -1085,7 +1085,7 @@ namespace
 				const std::scoped_lock lock{ mutex };
 				everyone = bodies.IsActive(now, search.seconds);
 				if (enabled && GroupSearch::isInstalled) {
-					seekers.append_range(awareness.GroupsInTheKnow(now, search.seconds));
+					seekers = awareness.GroupsInTheKnow(now, search.seconds, std::move(seekers));
 				} else {
 					everyone |= isChecking || search.IsActive(now);
 				}
@@ -1170,6 +1170,7 @@ namespace
 		movement.SetBodyDistance(on && bodyAlarm ? std::optional{ Bodies::SIGHT * UNITS_PER_METER } : std::nullopt);
 		REX::INFO("raise the alarm over a friend's body: {}, from {} m", bodyAlarm, Bodies::SIGHT);
 		Flashlight::Set({ ReadNumber("bFlashlightBright", 1.0f, 0.0f, 1.0f) != 0.0f, ReadNumber("bFlashlightNoticed", 1.0f, 0.0f, 1.0f) != 0.0f });
+		const bool  trial = ReadNumber("bTrial", 0.0f, 0.0f, 1.0f) != 0.0f;
 		const bool  retreat = ReadNumber("bRetreat", 1.0f, 0.0f, 1.0f) != 0.0f;
 		const float retreatShare = ReadNumber("fRetreatPercent", 100.0f, 0.0f, 100.0f);
 		REX::INFO("the last two go back to friends: {}, in {}% of fights", retreat, retreatShare);
@@ -1178,7 +1179,7 @@ namespace
 		REX::INFO("fall back from a room the player rushes into: {}, in {}% of fights", fallBack, fallBackShare);
 		const bool  sweep = ReadNumber("bSearchInPairs", 1.0f, 0.0f, 1.0f) != 0.0f;
 		const float sweepShare = ReadNumber("fSearchInPairsPercent", 100.0f, 0.0f, 100.0f);
-		Squads::Set({ squads, squadShare / 100.0f, flank, flankShare / 100.0f, sweep, sweepShare / 100.0f, fallBack, fallBackShare / 100.0f, retreat, retreatShare / 100.0f });
+		Squads::Set({ squads, squadShare / 100.0f, flank, flankShare / 100.0f, sweep, sweepShare / 100.0f, fallBack, fallBackShare / 100.0f, retreat, retreatShare / 100.0f, trial });
 		REX::INFO("check the rooms in pairs once the player is gone: {}, {}% of the time", sweep, sweepShare);
 		REX::INFO("pin the place the player shot from and go around to it: {}, {}% of the time", flank, flankShare);
 		REX::INFO("cover the doorways of the player's room and go in together: {}, in {}% of fights", squads, squadShare);
@@ -1223,6 +1224,7 @@ namespace
 		case F4SE::MessagingInterface::kPreLoadGame:
 			{
 				marker.Remove();
+				GroupSearch::Set({}, 0.0f);
 				Squads::Clear();
 				bodies.Clear();
 				const std::scoped_lock lock{ mutex };
@@ -1242,7 +1244,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 48;
+	a_info->version = 49;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
