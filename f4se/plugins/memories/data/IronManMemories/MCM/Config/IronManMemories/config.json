@@ -9,12 +9,12 @@
     },
     {
       "type": "text",
-      "text": "Choose one, then close the pause menu. Your game is saved first and loaded again afterwards."
+      "text": "A memory starts as soon as you press its button. Your game is saved first and loaded again afterwards."
     },
     {
       "type": "button",
       "text": "Castle fight as Nora",
-      "help": "Close the pause menu to start.",
+      "help": "Starts at once.",
       "action": {
         "type": "CallGlobalFunction",
         "script": "IronManMemories",
@@ -27,7 +27,7 @@
     {
       "type": "button",
       "text": "Castle fight as Nate",
-      "help": "Close the pause menu to start.",
+      "help": "Starts at once.",
       "action": {
         "type": "CallGlobalFunction",
         "script": "IronManMemories",
