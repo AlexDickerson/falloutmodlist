@@ -55,6 +55,8 @@ python game.py --state "<slots>" stop <claim> --out <new folder in your job fold
 python game.py --state "<slots>" release <claim>
 ```
 
+- Go on only once `claim` has printed a claim's name: a shell can report success when Python didn't start at all.
+- `--wait` is in minutes. `status` shows the server's installed version; put it in your report.
 - `claim` prints the claim's name, which starts with `s`. `--as` has to start with `Codex`. The project's owner reads `--as` and `--for` in a live view, so write them for a person.
 - Join the queue like everyone else. Take as many copies (`--slots`, at most 3) as the test uses. Give your shell command more time than `--wait`.
 - A claim lasts 20 minutes (`--minutes`, at most 45; `renew` extends it). Always `release` it when you finish, and also when something fails.
