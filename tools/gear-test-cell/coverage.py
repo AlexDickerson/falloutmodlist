@@ -7,6 +7,7 @@ What is missing also goes to newgear.json beside this script, which testkit.py a
 every round's kit. Run it before rebuilding, or that list is never written.
 The one-piece outfits of IronManOutfits.esp are checked too. Their boxes are in
 GearTestOutfits.esp, which the outfit scripts make (tools/outfits), not build.py.
+So are the plugins listed in own-boxes.txt (see scan.own_boxed).
 """
 import argparse
 import json
@@ -35,12 +36,13 @@ def boxed(paths):
     return found
 
 
-def outfits(plugins):
-    """The one-piece outfits, which scan.py leaves out because they have their own boxes."""
+def own_boxed(plugins):
+    """Items scan.py leaves out because their plugin has a box plugin of its own."""
     found = {}
+    names = scan.own_boxed()
     for p in plugins:
-        if p.name == "ironmanoutfits.esp":
-            for sig, form, flags, off, size in p.records(("ARMO",)):
+        if p.name in names:
+            for sig, form, flags, off, size in p.records(tuple(CHECKED)):
                 rec = scan.parse(p, sig, form, flags, p.data(flags, off, size))
                 if rec["name"] and not flags & (4 | 0x20):     # not hidden or deleted
                     found[p.name, form & 0xFFFFFF] = rec
@@ -76,7 +78,7 @@ def main():
     names = {p["name"].lower(): p["name"] for p in gear["plugins"]}
     lockers, _ = sort_gear(gear)
     want = {(r["key"][0].lower(), r["key"][1]): r for _, _, items in lockers for r, _ in items if r["type"] in CHECKED}
-    want.update(outfits(plugins))
+    want.update(own_boxed(plugins))
     names.update({p.name: p.display for p in plugins})
     have = boxed(cell.values())
     missing = {k: r for k, r in want.items() if k not in have}
