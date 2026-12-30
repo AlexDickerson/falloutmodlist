@@ -354,14 +354,18 @@ class Room:
 
     def __init__(self, slots, refuses=()):
         self.slots, self.claim, self.sent, self.people, self.refuses, self.loaded = slots, "c", [], [{"id": "raider"}], refuses, 0
+        self.cell = "DebugRange"
 
     def run(self, *commands):
         self.sent += commands
+        for c in commands:
+            if c.startswith("coc "):
+                self.cell, self.slots.sleep = c[4:], lambda _: None
         if any("placeatme" in c for c in commands):
             self.people.append({"id": f"new{len(self.people)}"})
 
     def ready(self, angle): pass
-    def state(self): return {"place": [0, 0, 0], "drawn": False}
+    def state(self): return {"place": [0, 0, 0], "drawn": False, "cell": self.cell, "paused": False, "menus": []}
     def actors(self): return list(self.people)
     def form(self, plugin, number): return number
     def number(self, command): return 0 if command.split(".")[0] in self.refuses else 1
@@ -392,6 +396,7 @@ def test_a_lineup_gives_each_wearer_each_view_and_puts_the_switches_back(slots, 
     assert sorted(f.name for f in tmp_path.glob("*.jpg")) == sorted(picture_queue.names_of([entry]))
     assert len(list(tmp_path.glob("*.jpg"))) == 4 and room.loaded == 1
     assert room.sent.count("tm") == 2 and room.sent.count("tcai") == 2 and "raider.disable" in room.sent
+    assert "coc IronManPictureRoom" in room.sent
 
 
 def test_a_wearer_who_is_not_dressed_is_left_out_and_tried_again_alone(slots, tmp_path, monkeypatch):

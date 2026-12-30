@@ -28,6 +28,7 @@ MOST_BYTES = 300_000
 ROW = 8             # wearers in one lineup, which is one turn in the picture queue
 VIEWS = {"front": 0, "side": -90, "back": 180}      # degrees a wearer turns from facing the player
 FRAMES = {"head": (65, 0), "body": (130, 8)}        # how far the wearer stands, and how far down the player looks
+STUDIO = 400, 512       # a spot in the picture room with room for a lineup behind it and the wearer in front, toward x
 AIM, SETTLE = 1.2, 0.5      # seconds the aim key is held for a hip picture, and then until it is taken
 NOT_FOR_SCREENS = {"qqq", "quitgame", "save", "load", "bat", "setini", "saveini", "refreshini", "setgs", "tfc"}    # these end or outlast the game, or stop the console
 SWITCHES = "tcl", "tgm", "tm", "tai", "tcai", "tfow"        # loading a save doesn't put these back
@@ -216,6 +217,7 @@ class Studio:
         loading don't come between the pictures. The start save is loaded after it."""
         game, (distance, pitch) = self.game, FRAMES[entry.get("frame", "body")]
         game.ready(OPEN)
+        self.picture_room()
         x, y = game.state()["place"][:2]
         game.run("player.unequipall", "!wait 1")
         if game.state()["drawn"]:       # or the player's arms and gun are in front
@@ -252,6 +254,16 @@ class Studio:
             game.back()
         if wrong:
             raise CantTell("; ".join(wrong))
+
+    def picture_room(self):
+        """Into the empty room of GearTestStudio.esp, where there is nobody to disable and nothing to stand in.
+        In a game without that plugin, the pictures are taken where the player is."""
+        try:
+            self.game.form("GearTestStudio.esp", "800")
+        except CantTell:
+            return self.say("no picture room in this game, so the pictures are taken in the test room")
+        self.visit("IronManPictureRoom")
+        self.game.run(f"player.setpos x {STUDIO[0]}", f"player.setpos y {STUDIO[1]}", "!wait 0.7")
 
     def newcomer(self):
         before = {a["id"] for a in self.game.actors()}
@@ -571,7 +583,7 @@ def play(slots, series, out, who, wait=0, say=print, clock=time.time):
     what = f"pictures: {', '.join(e['subject'] for e in series)[:80]}"
     while left:
         done = False
-        claim, granted = slots.claim(who, what, minutes=30, wait=wait, steps=True)
+        claim, granted = slots.claim(who, what, minutes=30, wait=wait, steps=True, why_pc="pictures")
         began = clock()
         try:
             note(f"Build {slots.installed()['version']}")

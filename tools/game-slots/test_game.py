@@ -940,3 +940,16 @@ def test_the_command_line_wants_to_know_why_the_whole_pc(world, tmp_path):
     (world.slots.folder / "config.json").write_text(json.dumps(world.slots.c))
     with pytest.raises(Trouble, match="--install"):
         game.main(["--state", str(world.slots.folder), "claim", "--as", "A", "--for", "x", "--pc"])
+
+
+@pytest.mark.parametrize("kind, flags, synced", [("--install", [], True), ("--install", ["--no-sync"], False), ("--playing", [], False)])
+def test_releasing_an_install_brings_the_server_up_to_date(world, monkeypatch, kind, flags, synced):
+    started = []
+    monkeypatch.setattr(game.server, "sync_in_background", started.append)
+    monkeypatch.setattr(game.server.ServerSlots, "stop_sync", lambda self: True)
+    monkeypatch.setattr(game, "Slots", lambda folder, config: world.slots)
+    world.slots.c["server"] = {"ssh": "x", "folder": "y"}
+    name, _ = world.slots.claim("Installer", "install", pc=True, playing=kind == "--playing")
+    (world.slots.folder / "config.json").write_text("{}")
+    game.main(["--state", str(world.slots.folder), "release", name, *flags])
+    assert bool(started) == synced
