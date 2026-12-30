@@ -5,12 +5,17 @@ A small plain made from rules and a seed. Nobody places anything by hand.
 ```
 python -I plain.py <Fallout4.esm> <Fallout4 - Materials.ba2> <Fallout4 - Meshes.ba2> <site folder> --textures <Data folder> [--seed 1] [--hills 600] [--bare-only]
 python -I ../sites/plugin.py <Fallout4.esm> <site folder> <out> --template <a terrain .BTR from the game>
+python -I objectlod.py <Data folder> <site folder> <out> <LODGenx64.exe>
 ```
 
 In game: `coc IronManSite_Plain`.
 
 `--kind forest` makes the forest instead (forest.py, `coc IronManSite_Forest`): trees, undergrowth and leaf litter,
 with bare trails from the arrival point to clearings, shacks in some of them.
+Every full-grown tree gets a root piece and a few tufts, leaves, stones or a sapling at its foot (`forest.rings`,
+also in painted forest zones), so no trunk just stops in the dirt. Trails end short of the shacks.
+The whole floor grows the same grass as those tufts, in the game's dry color; plugin.py keeps at most ten grass
+types in a quarter of a cell, dropping the thinnest paint layer where zones blend.
 
 `--map <folder>` fills a painted map instead: zones of any shape (plain, forest, suburb), roads and an optional
 height map. painted.py describes the folder. Paved roads are straight runs in 1024 steps; where two cross, one lies
@@ -34,6 +39,10 @@ houses on level lots along both sides, facing the street, with poles, lamps and 
 - Low plants and stones (`PLANTS`), dead trees, logs and rubble (`TALL`): seeded clumps, bigger ones near the middle.
 - Hills: broad noise with smaller rolls, scaled by `--hills`. `--bare-only` leaves out hills, trees and clutter.
 - Brambles and shrubs use copies of the game's own brown materials, so a plant retexture does not turn them green.
+- Distant objects (objectlod.py): past the loaded cells the game draws only object LOD. The script writes the list
+  xEdit's "Generate LOD" would export and runs LODGen.exe on it (it comes with xEdit, in `Edit Scripts`), so ruins
+  and dead trees are seen from far off. Pieces with no LOD model of the game's are drawn with their full model;
+  small things are left out. No atlas. Run it after every plugin.py.
 - Distant ground: `distant.bin` carries the grass patches past the loaded cells (`SOIL`, `TINT`), one texture per
   distant block, so nothing repeats.
 - Hand work survives a rebuild: sculpted heights go in `<site folder>/terrain_hand.bin` (grid and format of

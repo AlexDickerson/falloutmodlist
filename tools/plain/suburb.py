@@ -14,6 +14,7 @@ SEGMENT = 1024          # length of a road piece
 COUNT = 12              # pieces in the street
 HALF = COUNT * SEGMENT / 2
 ROAD = 376              # half width of the road
+DECK = 20               # height of the road pieces' origin: their asphalt dips to about 14 below it, and flat ground would show through
 SETBACK = 250           # road edge to a house's lot
 FLAT = 3500             # ground is level this far either side of the street, then meets the hills
 MEET = 2000
@@ -70,21 +71,21 @@ def street(seed, forms):
                     "rot": [0.0, 0.0, round(heading % (2 * math.pi), 4)], "scale": 1.0, "source": "street"})
 
     for n in range(COUNT):
-        put(rng.choice(PIECES), -HALF + SEGMENT * (n + .5), 0.0, 6.0, 0.0)
-    put(ENDS[0], -HALF, 0.0, 6.0, 0.0)
-    put(ENDS[1], HALF, 0.0, 6.0, 0.0)
+        put(rng.choice(PIECES), -HALF + SEGMENT * (n + .5), 0.0, DECK, 0.0)
+    put(ENDS[0], -HALF, 0.0, DECK, 0.0)
+    put(ENDS[1], HALF, 0.0, DECK, 0.0)
     x = -HALF + 300
     while x < HALF:
         put(POLE, x, ROAD + 90, 0.0, 0.0)
         x += 1536
     x = -HALF + 1100
     while x < HALF:
-        put(LAMP, x, -ROAD - 90, 0.0, 0.0)
+        put(LAMP, x, -ROAD - 90, 0.0, math.pi)     # its arm reaches toward local -y: turn it over the road
         x += 2560
     x = -HALF + rng.uniform(900, 1800)
     while x < HALF - 400:
         lane = rng.choice((-1, 1))
-        put(rng.choice(CARS), x, lane * rng.uniform(150, 260), 8.0,
+        put(rng.choice(CARS), x, lane * rng.uniform(150, 260), DECK,
             (0.0 if lane < 0 else math.pi) + rng.gauss(0, .15))
         x += rng.uniform(1200, 2800)
     return out

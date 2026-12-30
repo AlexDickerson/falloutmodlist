@@ -97,6 +97,14 @@ def become_forest():
                                                forest.PATCHES)
     del GRASS[old_base], OWN_LOOK[old_base], GRASS["IronManTallGrass"]
     GRASS[BASE], OWN_LOOK[BASE] = forest.FLOOR, forest.FLOOR_LIKE
+    del GRASS["IronManShortGrass"], GRASS["IronManMidGrass"]
+    add_forest_grass(GRASS, OWN_LOOK)
+    TINT["IronManForestShort"], TINT["IronManForestMid"] = TINT["IronManShortGrass"], TINT["IronManMidGrass"]
+
+
+def add_forest_grass(grass, own_look):
+    for name, spec in forest.GRASS.items():
+        grass[name], own_look[name] = spec, forest.FLOOR_LIKE
 
 
 def noise(x, y, size, seed):
@@ -330,12 +338,25 @@ def main():
     places, tracks = [], []
     if wooded and not a.bare_only:
         places = forest.clearings(a.seed, spots, centre, PLANTED * CELL)
-        tracks = forest.trails(a.seed, places, centre)
+        tracks = forest.trails(a.seed, places, centre, len(spots))
         refs = forest.thin(refs, places, tracks, PLANTS + TALL)
     tufts = "g:%d." % [r[0] for r in PLANTS].index("tufts")
     for group, x, y, turn in spots:
         refs = [r for r in refs if r["id"].startswith(tufts)
                 or ruins.inside(r["pos"][0], r["pos"][1], group, x, y, turn) > 100]
+    if wooded and not a.bare_only:
+        low, high = -PLANTED * CELL, (PLANTED + 1) * CELL
+        trees = [r for r in refs if forest.is_tree(every[int(r["base"], 16)]["edid"])
+                 and low <= r["pos"][0] < high and low <= r["pos"][1] < high]
+        ring = forest.rings(trees, by_name)
+        xs, ys = np.array([r["pos"][0] for r in ring]), np.array([r["pos"][1] for r in ring])
+        keep = forest.from_trails(xs, ys, tracks) > forest.TRAIL + 20
+        for x, y, radius in places:
+            keep &= np.hypot(xs - x, ys - y) > radius
+        for group, x, y, turn in spots:
+            keep &= ruins.inside(xs, ys, group, x, y, turn) > 100
+        refs += [r for r, k in zip(ring, keep) if k]
+        used |= {r["base"] for r in ring}
     if built:
         paved = suburb.street(a.seed, by_name)
         refs = [r for r in refs if suburb.road_mask(*r["pos"][:2]) == 0 and abs(r["pos"][1]) > suburb.ROAD + 200
@@ -343,7 +364,7 @@ def main():
         used |= {by_name[m] for m in suburb.names()}
     brown = {by_name[m] for rule in PLANTS for m in rule[1] if m.startswith(("Bramble", "DeadShrub"))}
     for r in refs:
-        r["pos"][2] = round(ground(*r["pos"][:2]) - 4, 1)      # a little sunk, so slopes leave no gap
+        r["pos"][2] = round(ground(*r["pos"][:2]) - 4 + r.pop("lift", 0), 1)     # a little sunk, so slopes leave no gap
         if r["base"] in brown:
             r["swap"] = "IronManPlainBrown"
     ruined = ruins.placed(spots, pads)
@@ -352,6 +373,12 @@ def main():
     if built:
         refs += paved
 
+    swaps = {}
+    if wooded:
+        swaps = forest.DRY
+        for r in refs:
+            if every[int(r["base"], 16)]["edid"].startswith("DriedGrassCluster"):
+                r["swap"] = "IronManForestDry"
     copies = [[old, "IronManPlain\\" + old.split("\\")[-1]] for old in BROWN]
     for old, data in vanilla(a.materials, BROWN).items():
         path = os.path.join(a.site, "files", "Materials", "IronManPlain", old.split("\\")[-1])
@@ -359,7 +386,7 @@ def main():
         with open(path, "wb") as f:
             f.write(data)
     save("objects.json", {"bases": {k: every[int(k, 16)] for k in sorted(used)},
-                          "swaps": {"IronManPlainBrown": copies}, "refs": refs})
+                          "swaps": {"IronManPlainBrown": copies, **swaps}, "refs": refs})
 
     xs, ys = np.meshgrid(origin[0] + STEP * np.arange(side), origin[1] + STEP * np.arange(side))
     alpha, edges = [], []
