@@ -42,24 +42,41 @@ int main()
 
 	const auto is = [](Show::Reload::Counts a_counts, int a_main, int a_spare) { return a_counts.main == a_main && a_counts.spare == a_spare; };
 	Show::Reload reload;
-	check(is(reload.Update(12, 30, 200, -1, false, false), 12, 12), "not reloading, both show what is loaded");
-	check(is(reload.Update(12, 30, 200, -1, true, false), 12, 30), "the old one keeps its rounds, the new one is full");
-	check(is(reload.Update(30, 30, 200, -1, true, false), 12, 30), "the gun is filled while the old one is still in sight");
-	check(is(reload.Update(30, 30, 200, -1, true, true), 30, 30), "out of sight, the gun's own shows the new rounds");
-	check(is(reload.Update(30, 30, 200, -1, true, false), 30, 30), "and keeps them when it comes back");
-	check(is(reload.Update(30, 30, 200, -1, false, false), 30, 30), "after the reload");
+	// loaded, carried, reloading, magazine out of sight; a 30 round magazine of ammo 1 unless said otherwise
+	const auto at = [&](int a_loaded, int a_carried, bool a_reloading, bool a_away, int a_next = -1, std::uint32_t a_ammo = 1) {
+		return reload.Update({ a_loaded, 30, a_carried, a_ammo, a_reloading, a_away }, a_next, 0.1f);
+	};
+	check(is(at(12, 200, false, false), 12, 12), "not reloading, both show what is loaded");
+	check(is(at(12, 200, true, false), 12, 30), "the old one keeps its rounds, the new one is full");
+	check(is(at(30, 200, true, false), 12, 30), "the gun is filled while the old one is still in sight");
+	check(is(at(30, 200, true, true), 30, 30), "out of sight, the gun's own shows the new rounds");
+	check(is(at(30, 200, true, false), 30, 30), "and keeps them when it comes back");
+	check(is(at(30, 200, false, false), 30, 30), "after the reload");
 
-	check(is(reload.Update(0, 30, 17, -1, true, false), 0, 17), "too few rounds carried");
-	check(is(reload.Update(0, 30, 17, -1, true, true), 17, 17), "an empty reload, with the same magazine going out and coming in");
+	check(is(at(0, 17, true, false), 0, 17), "too few rounds carried");
+	check(is(at(0, 17, true, true), 17, 17), "an empty reload, with the same magazine going out and coming in");
 
+	// A part-used spare, and Magazines answering for the reload after once it has swapped.
 	reload.Reset();
-	check(is(reload.Update(5, 30, 200, -1, true, false), 5, 30), "a new reload starts from what is loaded");
-	check(is(reload.Update(22, 30, 200, -1, true, false), 5, 22), "a part-full spare shows its count once the gun has it");
+	check(!reload.Running() && is(at(3, 200, true, false, 12), 3, 12) && reload.Running(), "a part-used spare comes in with its own count");
+	check(is(at(3, 200, true, false, 30), 3, 12), "only the first answer counts");
+	check(is(at(12, 200, true, false, 30), 3, 12), "also once the gun is filled");
+	check(is(at(12, 200, true, true, 30), 12, 12), "and the gun's own shows it once out of sight");
+	check(is(at(12, 200, false, false), 12, 12), "after it");
 
-	reload.Reset();
-	check(is(reload.Update(3, 30, 200, 12, true, false), 3, 12), "a part-used spare comes in with its own count");
-	check(is(reload.Update(3, 30, 200, 30, true, false), 3, 12), "which is asked for once, as the reload starts");
-	check(is(reload.Update(12, 30, 200, -1, true, true), 12, 12), "and the gun's own shows it once out of sight");
+	// A change of ammo: the gun reads empty before the reload starts, and the ammo in hand is the new one.
+	check(is(at(0, 90, false, false, -1, 2), 12, 12), "the outgoing magazine doesn't look empty");
+	check(is(at(0, 90, true, false, 20, 2), 12, 20), "it keeps its rounds as the reload starts");
+	check(is(at(20, 90, true, false, -1, 2), 12, 20), "until it is out of sight");
+	check(is(at(20, 90, true, true, -1, 2), 20, 20), "then the new ammo's magazine shows");
+	check(is(at(20, 90, false, false, -1, 2), 20, 20), "after the change");
+
+	// A change that no reload follows.
+	check(is(at(0, 90, false, false, -1, 1), 20, 20), "waiting for the reload");
+	for (int i = 0; i < 40; ++i) {
+		at(0, 90, false, false, -1, 1);
+	}
+	check(is(at(0, 90, false, false, -1, 1), 0, 0), "an empty gun in the end");
 
 	if (failures == 0) {
 		std::printf("all passed\n");

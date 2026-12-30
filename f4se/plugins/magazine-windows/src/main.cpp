@@ -110,8 +110,8 @@ namespace
 		return {};
 	}
 
-	// What the next reload of the gun in hand will put in it, from Magazines, or -1. Magazines has no such call yet, so this
-	// is -1 and the new magazine shows full until the game has filled the gun.
+	// What the next reload of the gun in hand will put in it, from Magazines 0.8.0, or -1. Without it the new magazine shows
+	// full until the game has filled the gun.
 	int NextRounds()
 	{
 		using Next = std::int32_t (*)();
@@ -163,7 +163,11 @@ namespace
 			const int  loaded = static_cast<int>(a_player->GetCurrentAmmoCount(GunIndex()));
 			const int  carried = static_cast<int>(a_player->GetInventoryObjectCount(ammo));
 			const bool reloading = a_player->gunState == RE::GUN_STATE::kReloading;
-			const auto counts = reload.Update(loaded, gun.capacity, carried, reloading ? NextRounds() : -1, reloading, away);
+			const int  next = reloading && !reload.Running() ? NextRounds() : -1;
+			const auto counts = reload.Update({ loaded, gun.capacity, carried, ammo->GetFormID(), reloading, away }, next, a_delta);
+			if (next >= 0) {
+				REX::INFO("the magazine that comes in holds {}", next);
+			}
 
 			for (const auto& part : parts) {
 				const auto& magazine = magazines[part.magazine];

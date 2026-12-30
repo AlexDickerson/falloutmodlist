@@ -125,6 +125,17 @@ namespace Show
 		return std::clamp(a_rounds - std::max(0, a_capacity - a_positions), 0, a_positions);
 	}
 
+	// The gun as it is this frame.
+	struct Gun
+	{
+		int           loaded{ 0 };
+		int           capacity{ 0 };
+		int           carried{ 0 };  // of its ammo, the loaded rounds included
+		std::uint32_t ammo{ 0 };
+		bool          reloading{ false };
+		bool          away{ false };  // the gun's own magazine is far from the gun, where nobody sees it change
+	};
+
 	// What the two magazines of a model hold, through a reload.
 	class Reload
 	{
@@ -135,34 +146,66 @@ namespace Show
 			int spare;  // the second one, which a reload brings in
 		};
 
-		// a_next: what the spare magazine that is being loaded holds, or -1 if nothing says. Asked for when the reload starts.
-		// a_away: the gun's own magazine is far from the gun, where nobody sees it change.
-		Counts Update(int a_loaded, int a_capacity, int a_carried, int a_next, bool a_reloading, bool a_away)
+		// How long the old count stays after a change of ammo that no reload follows.
+		static constexpr float WAIT_SECONDS{ 3.0f };
+
+		// Whether a reload is being followed. Magazines is asked for the next count only when one starts, because once the
+		// game has filled the gun it answers for the reload after.
+		bool Running() const { return running; }
+
+		// a_next: what the spare magazine that is being loaded holds, or -1 if nothing says. Read as a reload starts.
+		Counts Update(const Gun& a_gun, int a_next, float a_seconds)
 		{
-			if (!a_reloading) {
+			// Ammo Switch empties the gun as it changes the ammo, before the animation starts. The magazine that goes out still
+			// holds what it held.
+			if (!running) {
+				if (ammo != 0 && a_gun.ammo != ammo && a_gun.loaded == 0) {
+					outgoing = last;
+					waited = 0.0f;
+				} else if (a_gun.loaded != 0) {
+					outgoing = -1;
+				}
+			}
+			ammo = a_gun.ammo;
+
+			if (!a_gun.reloading) {
+				waited += a_seconds;
+				if (running || waited > WAIT_SECONDS) {
+					outgoing = -1;
+				}
 				running = false;
-				return { a_loaded, a_loaded };
+				if (outgoing >= 0) {
+					return { outgoing, outgoing };
+				}
+				last = a_gun.loaded;
+				return { a_gun.loaded, a_gun.loaded };
 			}
 			if (!running) {
 				running = true;
 				swapped = false;
-				before = a_loaded;
+				start = a_gun.loaded;
+				before = outgoing >= 0 ? outgoing : a_gun.loaded;
 				next = a_next;
 			}
 			// Until the game has filled the gun, the new magazine holds what Magazines says it will, or else what it can: the
 			// game takes rounds from the inventory only as they are fired, so what is carried includes what is still loaded.
-			const int expected = next >= 0 ? next : a_capacity;
-			const int incoming = a_loaded != before ? a_loaded : std::min({ expected, a_capacity, a_carried });
-			swapped = swapped || a_away;
+			const int expected = next >= 0 ? next : a_gun.capacity;
+			const int incoming = a_gun.loaded != start ? a_gun.loaded : std::min({ expected, a_gun.capacity, a_gun.carried });
+			swapped = swapped || a_gun.away;
 			return { swapped ? incoming : before, incoming };
 		}
 
-		void Reset() { running = false; }
+		void Reset() { *this = {}; }
 
 	private:
-		bool running{ false };
-		bool swapped{ false };
-		int  before{ 0 };
-		int  next{ -1 };
+		bool          running{ false };
+		bool          swapped{ false };
+		std::uint32_t ammo{ 0 };
+		int           last{ 0 };       // loaded, when last not reloading
+		int           outgoing{ -1 };  // what the magazine held before a change of ammo emptied the gun
+		float         waited{ 0.0f };
+		int           start{ 0 };
+		int           before{ 0 };
+		int           next{ -1 };
 	};
 }
