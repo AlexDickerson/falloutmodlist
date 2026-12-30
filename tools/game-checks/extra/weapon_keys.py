@@ -36,10 +36,20 @@ def fill_slots(game):
     game.reload()
     for key in 2, 3, 1, 4:
         name, item = SLOTS[key]
-        game.run(f"player.additem {game.form(*item)} 1", "!wait 0.5", f"player.equipitem {game.form(*item)}", "!wait 1.5")
-        if not in_hand(game, item):
-            raise CantTell(f"the {name} never was in hand")
-        game.reload()
+        # The game gives a new gun random parts, and a pistol with an automatic receiver or a stock is a primary,
+        # which gets no slot when both are taken. Then another one is made.
+        for _ in range(8):
+            form = game.form(*item)
+            since = len(game.log("FieldInventory") or "")
+            game.run(f"player.additem {form} 1", "!wait 0.5", f"player.equipitem {form}", "!wait 1.5")
+            if not in_hand(game, item):
+                raise CantTell(f"the {name} never was in hand")
+            game.reload()
+            if re.search(rf"{form} is now equipped, from slot", game.log("FieldInventory")[since:]):
+                break
+            game.run(f"player.unequipitem {form}", f"player.removeitem {form} 1", "!wait 1")
+        else:
+            raise CantTell(f"the {name} got no slot in 8 tries")
 
 
 @check("weapon-keys", fault=other_keys)

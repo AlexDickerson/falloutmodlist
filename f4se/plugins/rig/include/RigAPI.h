@@ -23,6 +23,9 @@ namespace RigAPI
 	// ask for the state afterwards. After "gameWear" ask once more 0.4 seconds later, when the game has put it on. Main thread.
 	using Command = bool (*)(const char* a_name, const char* a_text);
 
+	// The item in one of the consumable pouches, counted from 0, by its form ID. 0 for an empty one or none. Any thread.
+	using AidItem = std::uint32_t (*)(std::uint32_t a_pouch);
+
 	template <class F>
 	F Request(const char* a_name)
 	{
@@ -33,5 +36,6 @@ namespace RigAPI
 	inline Magazines RequestMagazines() { return Request<Magazines>("Rig_Magazines"); }
 	inline State     RequestState() { return Request<State>("Rig_State"); }
 	inline Command   RequestCommand() { return Request<Command>("Rig_Command"); }
+	inline AidItem   RequestAidItem() { return Request<AidItem>("Rig_AidItem"); }
 	inline Open      RequestOpen() { return Request<Open>("Rig_Open"); }
 }
