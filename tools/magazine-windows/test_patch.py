@@ -34,3 +34,9 @@ def test_follower_turns_with_a_bent_stack():
     forward, up, degrees = moves[30]
     assert math.isclose(forward, 0, abs_tol=1e-6) and math.isclose(up, 0, abs_tol=1e-6) and degrees == 0
     assert moves[0][2] < moves[15][2] < 0 < moves[36][2]
+
+
+def test_each_round_the_window_shows_has_its_own_shape():
+    groups = patch.groups(30, 13)
+    assert groups[:4] == [(1, 1), (2, 2), (3, 12), (13, 13)] and groups[-1] == (30, 30) and len(groups) == 21
+    assert [k for first, last in groups for k in range(first, last + 1)] == list(range(1, 31))

@@ -2,9 +2,9 @@
 
 #include <Startup.h>
 
-// A magazine model prepared by tools/magazine-windows/patch.py has the triangles of its rounds in order from the top of the
-// stack down. Drawing fewer of them takes rounds from the bottom, with no other shape or draw call. The follower's shape is
-// moved up under the last one. Only the player's first person body is changed.
+// A magazine model prepared by tools/magazine-windows/patch.py has a shape for each round that can be seen. The plugin hides
+// those past what is loaded, and moves the follower's shape up under the last one. Only the player's first person body is
+// changed. (Drawing fewer triangles of one shape, by lowering BSTriShape::numTriangles, hides the whole shape in the game.)
 namespace
 {
 	constexpr const char* DATA_FILE{ "Data\\F4SE\\Plugins\\IronMan_MagazineWindows.txt" };
@@ -13,16 +13,13 @@ namespace
 	constexpr float AWAY{ 40.0f };
 
 	std::vector<Show::Magazine> magazines;  // filled once, before any save loads
-	bool                        noCull{ false };   // temporary, while the rounds don't draw
-	bool                        noCount{ false };
-	bool                        noNext{ false };   // temporary: don't call Magazines_NextRounds
 
 	// One shape of a magazine in the player's first person body.
 	struct Part
 	{
 		RE::NiAVObject* object;
 		std::size_t     magazine;
-		bool            follower;
+		int             first;  // the rounds shown from which this shape shows, or 0 for the follower
 		bool            spare;
 	};
 
@@ -38,10 +35,16 @@ namespace
 		if (!a_weapon && name == "Weapon") {
 			a_weapon = std::addressof(a_object);
 		}
-		for (std::size_t i = 0; i < magazines.size(); ++i) {
-			const bool follower = name.starts_with(magazines[i].follower);
-			if ((follower || name.starts_with(magazines[i].rounds)) && a_object.IsTriShape()) {
-				a_parts.push_back({ std::addressof(a_object), i, follower, a_spare });
+		if (a_object.IsTriShape()) {
+			for (std::size_t i = 0; i < magazines.size(); ++i) {
+				if (name.starts_with(magazines[i].follower)) {
+					a_parts.push_back({ std::addressof(a_object), i, 0, a_spare });
+				}
+				for (const auto& round : magazines[i].rounds) {
+					if (name.starts_with(round.shape)) {
+						a_parts.push_back({ std::addressof(a_object), i, round.first, a_spare });
+					}
+				}
 			}
 		}
 		if (const auto node = a_object.IsNode()) {
@@ -51,34 +54,6 @@ namespace
 					Find(*child, spare, a_parts, a_weapon);
 				}
 			}
-		}
-	}
-
-	// UNVERIFIED: BSTriShape::numTriangles (0x160), from CommonLibF4. The renderer draws that many of the shape's triangles.
-	void DrawRounds(RE::NiAVObject& a_object, const Show::Magazine& a_magazine, int a_shown)
-	{
-		const auto shape = a_object.IsTriShape();
-		const auto all = static_cast<std::uint32_t>(a_magazine.triangles * a_magazine.positions);
-		// A count that isn't a whole number of rounds up to all of them says this isn't the model or the layout we know.
-		if (!shape || shape->numTriangles > all || shape->numTriangles % static_cast<std::uint32_t>(a_magazine.triangles) != 0) {
-			static bool told = false;
-			if (!std::exchange(told, true)) {
-				REX::ERROR("{} has {} triangles, not rounds of {}: it's left alone", a_magazine.rounds, shape ? shape->numTriangles : 0, a_magazine.triangles);
-			}
-			return;
-		}
-		static std::vector<const void*> seen;
-		if (std::ranges::find(seen, static_cast<const void*>(shape)) == seen.end() && seen.size() < 40) {
-			seen.push_back(shape);
-			REX::INFO("shape {}: {} triangles, {} vertices, flags {:X}, shown {}", a_magazine.rounds, shape->numTriangles, shape->numVertices,
-				a_object.GetFlags(), a_shown);
-		}
-		// With none to draw, the shape is culled, which leaves it one round so that it is still recognised.
-		if (!noCull) {
-			a_object.SetAppCulled(a_shown == 0);
-		}
-		if (!noCount) {
-			shape->numTriangles = static_cast<std::uint32_t>(a_magazine.triangles * std::max(a_shown, 1));
 		}
 	}
 
@@ -134,7 +109,7 @@ namespace
 			REX::INFO("Magazines {} what the next magazine holds", found ? "says" : "doesn't say");
 			return found;
 		}();
-		return next && !noNext ? next() : -1;
+		return next ? next() : -1;
 	}
 
 	// Each frame that the game isn't paused.
@@ -168,7 +143,7 @@ namespace
 			}
 			bool away = false;
 			for (const auto& part : parts) {
-				if (weapon && !part.spare && !part.follower) {
+				if (weapon && !part.spare && part.first > 0) {
 					const auto offset = part.object->world.translate - weapon->world.translate;
 					away = away || offset.Length() > AWAY;
 				}
@@ -185,15 +160,15 @@ namespace
 			for (const auto& part : parts) {
 				const auto& magazine = magazines[part.magazine];
 				const int   shown = Show::Shown(part.spare ? counts.spare : counts.main, gun.capacity, magazine.positions);
-				if (part.follower) {
+				if (part.first == 0) {
 					MoveFollower(*part.object, magazine.moves[static_cast<std::size_t>(shown)]);
 				} else {
-					DrawRounds(*part.object, magazine, shown);
+					part.object->SetAppCulled(shown < part.first);
 				}
 			}
 
 			// One line for each change, so a test can follow it.
-			const std::vector<int> now{ static_cast<int>(gun.form), counts.main, counts.spare, static_cast<int>(parts.size()), away ? 1 : 0 };
+			const std::vector<int> now{ static_cast<int>(gun.form), counts.main, counts.spare, static_cast<int>(parts.size()), away ? 1 : 0, loaded };
 			if (now != told) {
 				told = now;
 				REX::INFO("gun {:08X}: loaded {} of {}, gun's magazine shows {}, spare {}, {} shapes{}", gun.form, loaded, gun.capacity,
@@ -213,9 +188,6 @@ namespace
 		}
 		std::vector<std::string> wrong;
 		magazines = Show::Read(file, wrong);
-		noCull = std::ranges::find(wrong, "debug|nocull") != wrong.end();
-		noCount = std::ranges::find(wrong, "debug|nocount") != wrong.end();
-		noNext = std::ranges::find(wrong, "debug|nonext") != wrong.end();
 		for (const auto& line : wrong) {
 			REX::WARN("left out: {}", line);
 		}

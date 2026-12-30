@@ -2,9 +2,9 @@
 
 python patch.py --models <folder that holds meshes/...> --out <mod folder to write>
 
-For each magazine in magazines.json: the triangles of the rounds are put in order from the top of the stack to the bottom,
-so that the plugin can draw only the first ones by lowering the shape's triangle count. The rounds and the follower get the
-names that the data file gives them. Nothing else about the model changes: no vertex moves and no draw call is added.
+For each magazine in magazines.json: the one shape of the rounds is split into a shape for each round that the window or the
+top of the magazine can show, so that the plugin can hide them one by one. The rounds between those are one shape, and the
+ones past what the magazine holds are left out. No vertex moves.
 
 The models belong to their authors. Keep them and the output out of the repository.
 """
@@ -169,6 +169,72 @@ def rows_of(shape, stack):
     return out
 
 
+def parent_of(nif, index):
+    found = [i for i, (kind, _) in enumerate(nif.blk) if kind.endswith("Node") and index in nif.kids(i)]
+    if len(found) != 1:
+        raise ValueError(f"{nif.name(index)}: {len(found)} parents")
+    return found[0]
+
+
+def adopt(nif, node, child):
+    block = nif.blk[node][1]
+    at = nif.av(node) + 4 + 52 + 4
+    count = struct.unpack_from("<I", block, at)[0]
+    struct.pack_into("<I", block, at, count + 1)
+    block[at + 4 + 4 * count:at + 4 + 4 * count] = struct.pack("<i", child)
+
+
+def part(nif, shape, triangles, name):
+    """A BSTriShape block with these triangles of a shape, only the points they use, and a shader of its own."""
+    block = nif.blk[shape.index][1]
+    start = shape.at + 18
+    used = sorted({v for t in triangles for v in shape.faces[t]})
+    number = {v: n for n, v in enumerate(used)}
+    points = b"".join(bytes(block[start + v * shape.step:start + (v + 1) * shape.step]) for v in used)
+    faces = b"".join(struct.pack("<3H", *(number[v] for v in shape.faces[t])) for t in triangles)
+    head = bytearray(block[:start])
+    struct.pack_into("<I", head, 0, nif.sid(name))
+    struct.pack_into("<IHI", head, shape.at + 8, len(triangles), len(used), len(points) + len(faces))
+    bounds = nif.av(shape.index) + 4 + 52 + 4
+    ends = [(min(shape.points[v][i] for v in used), max(shape.points[v][i] for v in used)) for i in range(3)]
+    centre = [(low + high) / 2 for low, high in ends]
+    radius = max(math.dist(shape.points[v], centre) for v in used)
+    struct.pack_into("<4f", head, bounds, *centre, radius)
+    shader_at = bounds + 16 + 4                                                 # after the skin
+    shader = struct.unpack_from("<i", head, shader_at)[0]
+    if shader >= 0:
+        kind, data = nif.blk[shader]
+        nif.blk.append([kind, bytearray(data)])
+        struct.pack_into("<i", head, shader_at, len(nif.blk) - 1)
+    return ["BSTriShape", head + points + faces]
+
+
+def groups(full, window):
+    """The rounds of each shape, as (first, last) counted from 1 at the top. `window` is the first round that the window
+    shows: from there each round has its own shape, as have the two at the top, which show in the open magazine."""
+    single = [(1, 1), (2, 2)]
+    between = [(3, window - 1)] if window > 3 else []
+    return single + between + [(k, k) for k in range(max(window, 3), full + 1)]
+
+
+def split(nif, index, stack, name, full, window):
+    """Puts the shapes of the rounds in the place of the one shape. Returns [(shape name, first round)]."""
+    shape = Shape(nif, index)
+    node = parent_of(nif, index)
+    out = []
+    blocks = []
+    for first, last in groups(full, window):
+        label = f"IM_{name}_R{first:02d}"
+        triangles = [t for found, _ in stack[first - 1:last] for t in found]
+        blocks.append(part(nif, shape, triangles, label))
+        out.append((label, first))
+    nif.blk[index] = blocks[0]                                                  # the first takes the old shape's place
+    for block in blocks[1:]:
+        nif.blk.append(block)
+        adopt(nif, node, len(nif.blk) - 1)
+    return out
+
+
 def rename(nif, index, name):
     struct.pack_into("<I", nif.blk[index][1], 0, nif.sid(name))
 
@@ -181,34 +247,25 @@ def patch(data, magazine):
     followers = [i for i in shapes if nif.name(i) == magazine["follower"]]
     if not stacks or len(followers) != len(stacks):
         raise ValueError(f"{len(stacks)} shapes of rounds and {len(followers)} followers")
-    wheels, follow = "IM_Rounds_" + magazine["name"], "IM_Follower_" + magazine["name"]
-    centres = None
+    follow = "IM_Follower_" + magazine["name"]
+    name, full = magazine["name"], magazine["full"]
+    centres = rows = shapes_of = None
     for index in stacks:
         shape = Shape(nif, index)
         stack = rounds(shape)
-        order = [t for triangles, _ in stack for t in triangles]
-        if sorted(order) != list(range(shape.triangles)):
-            raise ValueError("triangles are missing from the rounds")
-        faces = b"".join(struct.pack("<3H", *shape.faces[t]) for t in order)
-        end = shape.faces_at + 6 * shape.triangles
-        block = nif.blk[index][1]
-        block[shape.faces_at:end] = faces
-        # A BSSubIndexTriShape is drawn by its segments. As a plain BSTriShape it is drawn by its triangle count.
-        del block[end:]
-        nif.blk[index][0] = "BSTriShape"
-        rename(nif, index, wheels)
         here = [at for _, at in stack]
-        rows = rows_of(Shape(Nif(data), index), stack)
         if centres and len(centres) != len(here):
             raise ValueError("the two magazines differ")
-        centres, per = here, len(stack[0][0])
+        centres = here
+        rows = rows_of(shape, stack)
+        shapes_of = split(nif, index, stack, name, full, magazine["window"])
     for index in followers:
         rename(nif, index, follow)
     for index in [i for i in shapes if nif.name(i) == magazine["body"]]:
-        backing(nif, index, rows[:magazine["full"] + 2])
-    lines = ["magazine|%s|%s|%d|%d|%d|%s|%s" % (wheels, follow, per, len(centres), magazine["full"], magazine["spare"], magazine["model"])]
-    lines += ["follower|%s|%d|%.4f|%.4f|%.3f" % (wheels, shown, y, z, turn)
-              for shown, (y, z, turn) in enumerate(travel(centres, magazine["full"]))]
+        backing(nif, index, rows[:full + 2])
+    lines = ["magazine|%s|%s|%d|%d|%s|%s" % (name, follow, len(centres), full, magazine["spare"], magazine["model"])]
+    lines += ["round|%s|%s|%d" % (name, label, first) for label, first in shapes_of]
+    lines += ["follower|%s|%d|%.4f|%.4f|%.3f" % (name, shown, y, z, turn) for shown, (y, z, turn) in enumerate(travel(centres, full))]
     return nif.out(), lines
 
 

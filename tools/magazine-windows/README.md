@@ -10,7 +10,9 @@ python patch.py --models <folder that holds meshes/...> --out <mod folder to wri
 
 For each magazine in `magazines.json` it
 
-1. finds the rounds (each a case and a bullet, separate pieces of one shape), puts their triangles in order from the top of the stack down, and makes the shape a plain BSTriShape, which is drawn by its triangle count;
+1. finds the rounds (each a case and a bullet, separate pieces of one shape) and splits the shape: one for each of the two
+   top rounds and for each round from the first that the window shows (`window`) to the last the magazine holds (`full`),
+   one for those between, and none for the rest;
 2. works out where the follower goes for each number of rounds, from the line that the cases lie on;
 3. adds a dark strip in the middle of the body, so that a window without rounds doesn't show what is behind the magazine.
 

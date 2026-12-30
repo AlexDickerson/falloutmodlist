@@ -21,16 +21,23 @@ namespace Show
 		bool  set{ false };
 	};
 
+	// A shape with one round, or several that are never seen apart. Shown from `first` rounds up.
+	struct Round
+	{
+		std::string shape;
+		int         first{ 0 };
+	};
+
 	struct Magazine
 	{
-		std::string       rounds;     // the shape whose triangles are the rounds, from the top of the stack down
-		std::string       follower;   // the shape below them
-		int               triangles{ 0 };  // of one round
-		int               positions{ 0 };  // rounds the model has
-		int               full{ 0 };       // what the magazine holds
-		std::string       spare;      // the node of the second magazine, the one a reload brings
-		std::string       model;      // for the log
-		std::vector<Move> moves;      // by rounds shown, 0 to positions
+		std::string        name;
+		std::string        follower;         // the shape below the rounds
+		int                positions{ 0 };   // rounds the model has
+		int                full{ 0 };        // what the magazine holds
+		std::string        spare;            // the node of the second magazine, the one a reload brings
+		std::string        model;            // for the log
+		std::vector<Round> rounds;
+		std::vector<Move>  moves;            // of the follower, by rounds shown, 0 to positions
 	};
 
 	inline std::vector<std::string> Split(std::string_view a_line)
@@ -63,9 +70,10 @@ namespace Show
 		return true;
 	}
 
-	// magazine|rounds shape|follower shape|triangles of one round|rounds in the model|capacity|spare node|model
-	// follower|rounds shape|rounds shown|forward|up|degrees
-	// A magazine that doesn't get a follower line for every number of rounds is left out.
+	// magazine|name|follower shape|rounds in the model|capacity|spare node|model
+	// round|name|shape|first
+	// follower|name|rounds shown|forward|up|degrees
+	// A magazine without rounds, or without a follower line for every number of rounds, is left out.
 	inline std::vector<Magazine> Read(std::istream& a_file, std::vector<std::string>& a_wrong)
 	{
 		std::vector<Magazine> magazines;
@@ -78,23 +86,29 @@ namespace Show
 				continue;
 			}
 			const auto fields = Split(line);
+			const auto named = [&] { return fields.size() > 1 ? std::ranges::find(magazines, fields[1], &Magazine::name) : magazines.end(); };
 			bool       ok = false;
-			if (fields[0] == "magazine" && fields.size() == 8) {
+			if (fields[0] == "magazine" && fields.size() == 7) {
 				Magazine magazine;
-				magazine.rounds = fields[1];
+				magazine.name = fields[1];
 				magazine.follower = fields[2];
-				magazine.spare = fields[6];
-				magazine.model = fields[7];
-				// 65535 triangles is all a shape can have.
-				ok = !magazine.rounds.empty() && Whole(fields[3], magazine.triangles, 1, 65535) && Whole(fields[4], magazine.positions, 1, 200) &&
-				     Whole(fields[5], magazine.full, 1, 200) && magazine.triangles * magazine.positions <= 65535 &&
-				     std::ranges::none_of(magazines, [&](const Magazine& a_other) { return a_other.rounds == magazine.rounds; });
+				magazine.spare = fields[5];
+				magazine.model = fields[6];
+				ok = !magazine.name.empty() && !magazine.follower.empty() && Whole(fields[3], magazine.positions, 1, 200) &&
+				     Whole(fields[4], magazine.full, 1, 200) && named() == magazines.end();
 				if (ok) {
 					magazine.moves.resize(static_cast<std::size_t>(magazine.positions) + 1);
 					magazines.push_back(std::move(magazine));
 				}
+			} else if (fields[0] == "round" && fields.size() == 4) {
+				const auto magazine = named();
+				Round      round{ fields[2], 0 };
+				ok = magazine != magazines.end() && !round.shape.empty() && Whole(fields[3], round.first, 1, magazine->positions);
+				if (ok) {
+					magazine->rounds.push_back(std::move(round));
+				}
 			} else if (fields[0] == "follower" && fields.size() == 6) {
-				const auto magazine = std::ranges::find(magazines, fields[1], &Magazine::rounds);
+				const auto magazine = named();
 				int        shown{ 0 };
 				Move       move;
 				ok = magazine != magazines.end() && Whole(fields[2], shown, 0, magazine->positions) && Number(fields[3], move.forward) &&
@@ -109,16 +123,16 @@ namespace Show
 			}
 		}
 		std::erase_if(magazines, [&](const Magazine& a_magazine) {
-			const bool short_of = !std::ranges::all_of(a_magazine.moves, &Move::set);
+			const bool short_of = a_magazine.rounds.empty() || !std::ranges::all_of(a_magazine.moves, &Move::set);
 			if (short_of) {
-				a_wrong.push_back(a_magazine.rounds + ": follower lines are missing");
+				a_wrong.push_back(a_magazine.name + ": round or follower lines are missing");
 			}
 			return short_of;
 		});
 		return magazines;
 	}
 
-	// How many of the model's rounds to draw for what is in the magazine: one less for each round fired. A magazine that holds
+	// How many of the model's rounds to show for what is in the magazine: one less for each round fired. A magazine that holds
 	// more than its model has shows the model full until the rest would fit.
 	inline int Shown(int a_rounds, int a_capacity, int a_positions)
 	{

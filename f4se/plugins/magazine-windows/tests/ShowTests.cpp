@@ -14,25 +14,28 @@ int main()
 	};
 
 	std::istringstream file{ "# comment\r\n\r\n"
-							 "magazine|Rounds_A|Follower_A|338|2|2|WeaponExtra3|meshes/a.nif\r\n"
-							 "follower|Rounds_A|0|1.5|12.5|-15.7\n"
-							 "follower|Rounds_A|1|1.3|12|-15\n"
-							 "follower|Rounds_A|2|0|0|0\n"
-							 "magazine|Rounds_B|Follower_B|338|2|2|WeaponExtra3|meshes/b.nif\n"
-							 "follower|Rounds_B|0|0|0|0\n"
-							 "magazine|Rounds_A|Follower_A|338|2|2|WeaponExtra3|again\n"
-							 "magazine|Rounds_C|Follower_C|40000|2|2|x|too many triangles\n"
-							 "follower|Rounds_A|3|0|0|0\n"
-							 "follower|Nothing|0|0|0|0\n"
-							 "follower|Rounds_A|1|x|0|0\n"
+							 "magazine|A|Follower_A|2|2|WeaponExtra3|meshes/a.nif\r\n"
+							 "round|A|A_R01|1\n"
+							 "round|A|A_R02|2\n"
+							 "follower|A|0|1.5|12.5|-15.7\n"
+							 "follower|A|1|1.3|12|-15\n"
+							 "follower|A|2|0|0|0\n"
+							 "magazine|B|Follower_B|2|2|WeaponExtra3|meshes/b.nif\n"
+							 "round|B|B_R01|1\n"
+							 "follower|B|0|0|0|0\n"
+							 "magazine|A|Follower_A|2|2|WeaponExtra3|again\n"
+							 "round|A|A_R03|3\n"
+							 "round|Nothing|x|1\n"
+							 "follower|A|3|0|0|0\n"
+							 "follower|A|1|x|0|0\n"
 							 "other line\n" };
 	std::vector<std::string> wrong;
 	const auto               magazines = Show::Read(file, wrong);
 	check(magazines.size() == 1 && wrong.size() == 7, "good lines are read and broken ones reported");
 	if (magazines.size() == 1) {
 		const auto& a = magazines.front();
-		check(a.rounds == "Rounds_A" && a.follower == "Follower_A" && a.triangles == 338 && a.positions == 2 && a.full == 2 &&
-				  a.spare == "WeaponExtra3" && a.moves.size() == 3 && a.moves[0].degrees < -15.0f,
+		check(a.name == "A" && a.follower == "Follower_A" && a.positions == 2 && a.full == 2 && a.spare == "WeaponExtra3" &&
+				  a.rounds.size() == 2 && a.rounds[1].shape == "A_R02" && a.rounds[1].first == 2 && a.moves.size() == 3 && a.moves[0].degrees < -15.0f,
 			"a magazine's values");
 	}
 

@@ -11,11 +11,13 @@ A magazine with a window empties as its gun is fired.
 
 ## The model and the data file
 
-The plugin changes only magazines that [tools/magazine-windows](../../../tools/magazine-windows) has prepared: a copy of the magazine model, and `F4SE/Plugins/IronMan_MagazineWindows.txt` that says which shape holds the rounds, how many triangles one round has and where the follower goes. Both are written on the PC, because the models belong to their authors and aren't in this repository. Without the file, nothing is hooked. A model that isn't prepared has none of the named shapes and is left alone.
+The plugin changes only magazines that [tools/magazine-windows](../../../tools/magazine-windows) has prepared: a copy of the magazine model, and `F4SE/Plugins/IronMan_MagazineWindows.txt` that names the shapes of the rounds, from how many rounds each shows, and where the follower goes. Both are written on the PC, because the models belong to their authors and aren't in this repository. Without the file, nothing is hooked. A model that isn't prepared has none of the named shapes and is left alone.
 
 ## How it works
 
-The rounds of a prepared model are one shape whose triangles are in order from the top of the stack to the bottom. The plugin lowers the shape's triangle count (`BSTriShape::numTriangles`), so the lowest rounds aren't drawn. That adds no shape and no draw call, and each copy of the model in the game has its own count. With none left the shape is culled. The follower's shape is moved and turned by the data file's line for that many rounds. A dark strip that the tool adds in the middle of the magazine body takes the place of the view through the window where there are no rounds.
+A prepared model has a shape for each round that can be seen. The plugin hides the ones past what is loaded and moves the follower by the data file's line for that many rounds. A dark strip that the tool adds in the middle of the magazine body takes the place of the view through the window where there are no rounds. Each shape of a round is a draw call, about 20 for each of the two magazines, in first person only.
+
+Drawing fewer triangles of a single shape would cost none, but in the game a shape whose `BSTriShape::numTriangles` is lowered isn't drawn at all.
 
 | Hook | Use |
 | --- | --- |
@@ -25,6 +27,6 @@ The rounds of a prepared model are one shape whose triangles are in order from t
 
 ## Limits
 
-- The count in the window changes after the frame the shot is fired in, and the empty-looking range starts at about 13 rounds.
+- Below about 13 rounds the window is empty.
 - A magazine that holds more than its model has rounds shows full until the rest fits.
 - Magazines from IronManSharedParts aren't prepared.
