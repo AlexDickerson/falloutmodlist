@@ -8,8 +8,9 @@ namespace FarActors
 	// On the thread of the main loop, once a frame. a_on: an area is loaded.
 	void Frame(bool a_on);
 
-	// Returns the next distance in game units, 0 for off.
-	float NextDistance();
+	// Hide past 10240 units, past 6144, compare, off. Comparing takes everybody drawn and both distances in turn, 2 s each,
+	// and writes the lengths of the frames to the log every 24 s. Returns what it does now.
+	std::string Next();
 
 	std::string Status();
 }

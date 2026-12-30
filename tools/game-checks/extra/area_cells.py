@@ -1,4 +1,4 @@
-"""Whole areas loaded by list (plugins/area-cells 0.9.4), and room for the people in them (Engine Fixes 0.10.0).
+"""Whole areas loaded by list (plugins/area-cells 0.9.5), and room for the people in them (Engine Fixes 0.10.0).
 
 python check.py --file extra/area_cells.py --list changes.json --no-ui --fresh ...
 
