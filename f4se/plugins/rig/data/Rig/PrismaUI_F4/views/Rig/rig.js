@@ -106,11 +106,11 @@
       label = "<b>Stimpaks</b>" + have + " of " + s.most;
       flap = s.pouches ? s.pouches + " added" : "";
     } else if (c.kind === "grenade") {
-      var n = data.grenades, ready = grenadesLeft();
+      var grenades = data.grenades, ready = grenadesLeft();
       extra = " grenade";
-      what = times(Math.min(n.most, 6), function (i) { return i < ready ? art.grenade : art.grenade.replace("<svg", '<svg class="gone"'); });
-      label = "<b>Grenades</b>" + ready + " of " + n.most;
-      flap = n.pouches ? n.pouches + " added" : "";
+      what = times(Math.min(grenades.most, 6), function (i) { return i < ready ? art.grenade : art.grenade.replace("<svg", '<svg class="gone"'); });
+      label = "<b>Grenades</b>" + ready + " of " + grenades.most;
+      flap = grenades.pouches ? grenades.pouches + " added" : "";
     } else if (c.kind === "aid") {
       var a = data.aid[c.i];
       if (!a) { what = "<em>Empty</em>"; label = "<b>Consumable</b>2 of one item"; }
@@ -179,7 +179,7 @@
   function current() { return Math.max(0, findOptions().map(function (o) { return !!o.now; }).indexOf(true)); }
 
   function select(n) {
-    if (n < 0 || n >= cells.length) return;
+    if (!Number.isInteger(n) || n < 0 || n >= cells.length) return;
     at = n;
     choice = current();
     draw();

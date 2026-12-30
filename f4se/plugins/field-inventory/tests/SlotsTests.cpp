@@ -27,6 +27,18 @@ int SlotsTests()
 	check(loadout.Use(colt, Kind::kSidearm, false) == Answer::kFull, "second sidearm");
 	check(loadout.Use(akShort, Kind::kPrimary, true) == Answer::kInSlot, "slotted guns work in combat");
 
+	// A successful inner check can still be vetoed by the next hook.
+	for (bool full : { false, true }) {
+		for (bool panel : { false, true }) {
+			Loadout live = full ? loadout : Loadout{};
+			const auto before = live.slots;
+			const auto result = CheckEquip(live, g3, Kind::kPrimary, false, panel);
+			check(result == (full && !panel ? Answer::kFull : Answer::kInSlot), "only the panel may replace");
+			check(live.slots == before, "an outer veto leaves all slots unchanged for saving");
+		}
+	}
+	check(CheckEquip(loadout, g3, Kind::kPrimary, true, true) == Answer::kCombat, "panel cannot replace in combat");
+
 	loadout.Replace(g3, Kind::kPrimary, akShort);
 	check(loadout.slots[0] == ak && loadout.slots[1] == g3, "the gun in hand gives way");
 	loadout.Replace(akShort, Kind::kPrimary, glock);
@@ -40,6 +52,12 @@ int SlotsTests()
 	check(KINDS[KEYED[0]] == Kind::kSidearm && KEYED[1] == 0 && KEYED[2] == 1 && KINDS[KEYED[3]] == Kind::kMelee, "keys: sidearm, primaries, melee");
 	check(KeyCode(1) == '1' && KeyCode(4) == '4' && KeyCode(10) == '0' && KeyCode(28) == 0xA4, "keys in the order of the dropdown");
 	check(KeyCode(0) == 0 && KeyCode(-1) == 0 && KeyCode(29) == 0, "no key");
+
+	check(PanelReason(nullptr, "rig", "generic") == "rig", "Field Inventory wraps Rig, copy before Rig consumes its text");
+	check(PanelReason(nullptr, nullptr, "rig") == "rig", "Rig wraps Field Inventory, message already replaced");
+	check(PanelReason("slots", nullptr, "generic") == "slots", "slot refusal");
+	check(PanelReason(nullptr, nullptr, "game") == "game", "ordinary message");
+	check(PanelReason(nullptr, nullptr, nullptr).empty(), "missing message");
 
 	const auto line = ParseLine("dak4570pistol.esp:0000aB  Comanche");
 	check(line && line->first == "dak4570pistol.esp" && line->second == 0xAB, "list line");

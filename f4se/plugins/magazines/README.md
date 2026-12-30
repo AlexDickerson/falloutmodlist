@@ -4,7 +4,7 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 
 - Each gun gets the spare magazines that the worn rig has pouches for. Without `Rig.dll`, or with the weapon slots off, it gets 4, or 2 if they hold more than 40 rounds. They are full as long as you carry the ammo.
 - Tracking starts with combat or with the first shot, so hidden shots count too.
-- The reload key swaps nothing if no spare is fuller than the magazine in the gun. The magazine icons then blink, and a line across them shows how full the gun's own magazine is. The first time after the game starts, a message says it in words.
+- The reload key swaps nothing if no spare is fuller than the magazine in the gun. The magazine icons then blink, and a line across them shows how full the gun's own magazine is. The first time after the game starts, a message says it in words. The message repeats whenever the icons are hidden or unavailable.
 - With no spares left, the gun reloads from loose ammo, and that takes 3 times as long: it goes down, comes up again after a while and then reloads at normal speed. The trigger brings it up early, without the reload. The factor is in the mod settings menu (MCM) under Magazines, and 1 turns the wait off. Guns without magazines always reload at once.
 - A gun put away during a fight has the same rounds in it when you draw it again.
 - After 5 seconds without combat and without a shot, everything is topped up. The magazine in the gun is not; reload for that.
@@ -48,6 +48,6 @@ The game takes a round from the inventory only when it is fired, so the plugin n
 | `PlayerControls::DoAction` | Called to start the reload of an empty gun, as Ammo Switch does. Two of the game's own calls to it and one branch in the code for a fired shot are changed, so that the game doesn't start one |
 | `HUDMenu::AdvanceMovie` | Draws the icons into the counter's clip and hides the number. Needs no change to `HUDMenu.swf`; if the clip isn't found, the number stays |
 
-Magazines are stored in the F4SE save file only while a fight is tracked. Removing the plugin loses nothing.
+Magazines are stored in the F4SE save file only while a fight is tracked. Loading a save or starting a new game clears pending key presses, retries and refusal cues. Completed timing samples stay for the session. Removing the plugin loses nothing.
 
 Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each press of the reload key, for each dropped press that was made up for, for each gun taken in hand, for each start and end of tracking, and for each reload or draw in between, with the rounds in every spare.

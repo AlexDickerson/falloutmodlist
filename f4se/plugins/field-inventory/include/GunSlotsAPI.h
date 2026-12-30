@@ -5,7 +5,11 @@
 #include <cstdint>
 
 // Lets another F4SE plugin see which guns are in the player's slots.
-// Call it on the main thread, once a save is loaded or a new game has started.
+// After load or new game, call synchronously from the player update or a short game/UI task
+// with safe access to the player's inventory, never from an independent worker or during load/revert.
+// On 1.10.163 player update and short F4SE tasks ran on workers without observed overlap.
+// Hold no inventory or plugin locks. The callback runs under the slot and inventory read locks:
+// copy what you need before returning, never re-enter, call the game, block or keep pointers.
 namespace GunSlots
 {
 	struct Gun
@@ -22,9 +26,15 @@ namespace GunSlots
 	using Function = bool (*)(Add a_add, void* a_context);
 
 	// Null if FieldInventory.dll is missing or older than 0.9.0.
-	inline Function Request()
+	inline Function Request(const char* a_export = "FieldInventory_GunSlots")
 	{
 		const auto dll = REX::W32::GetModuleHandleW(L"FieldInventory.dll");
-		return dll ? reinterpret_cast<Function>(REX::W32::GetProcAddress(dll, "FieldInventory_GunSlots")) : nullptr;
+		return dll ? reinterpret_cast<Function>(REX::W32::GetProcAddress(dll, a_export)) : nullptr;
+	}
+
+	// Since 0.21.11. Same stack matching, only slot and weapon are populated.
+	inline Function RequestIDs()
+	{
+		return Request("FieldInventory_GunSlotIDs");
 	}
 }
