@@ -26,7 +26,7 @@ namespace
 		float         width{ 0.0f };
 		bool          shadows{ false };
 		float         dotSize{ 1.0f };
-		float         nightDot{ 0.5f }, nightDotSize{ 1.0f }, nightBeam{ 1.0f };  // for finding the right numbers, not for release
+		float         nightDot{ 3.0f }, nightDotSize{ 1.0f }, nightDotNear{ 450.0f }, nightBeam{ 1.5f };  // for finding the right numbers, not for release
 
 		static float ReadNumber(const char* a_section, const char* a_name, float a_default, float a_min, float a_max)
 		{
@@ -60,10 +60,11 @@ namespace
 			settings.width = ReadNumber("Light", "fWidth", 70.0f, 10.0f, 150.0f);
 			settings.shadows = ReadNumber("Light", "bShadows", 0.0f, 0.0f, 1.0f) != 0.0f;
 			settings.dotSize = ReadNumber("Laser", "fDotSize", 1.0f, 0.5f, 2.5f);
-			settings.nightDot = ReadNumber("Tune", "fNightDot", 0.5f, 0.0f, 20.0f);
+			settings.nightDot = ReadNumber("Tune", "fNightDot", 3.0f, 0.0f, 20.0f);
 			settings.nightDotSize = ReadNumber("Tune", "fNightDotSize", 1.0f, 0.2f, 5.0f);
-			settings.nightBeam = ReadNumber("Tune", "fNightBeam", 1.0f, 0.0f, 10.0f);
-			REX::INFO("night vision: dot {}, dot size {}, beam {}", settings.nightDot, settings.nightDotSize, settings.nightBeam);
+			settings.nightDotNear = ReadNumber("Tune", "fNightDotNear", 450.0f, 0.0f, 3000.0f);
+			settings.nightBeam = ReadNumber("Tune", "fNightBeam", 1.5f, 0.0f, 10.0f);
+			REX::INFO("night vision: dot {}, dot size {}, near {}, beam {}", settings.nightDot, settings.nightDotSize, settings.nightDotNear, settings.nightBeam);
 			REX::INFO("keys {} and {}, brightness {}, range {}, width {}, shadows {}, dot size {}", settings.lightKey, settings.laserKey,
 				settings.brightness, settings.range, settings.width, settings.shadows, settings.dotSize);
 			return settings;
@@ -310,13 +311,14 @@ namespace
 			}
 		}
 
-		void Resize(const RE::NiPoint3& a_eye, float a_size) const
+		void Resize(const RE::NiPoint3& a_eye, float a_size, float a_near) const
 		{
 			const auto shader = ShaderOf(*shape);
 			if (fixedSize || !shader || !shader->material) {
 				return;
 			}
-			const auto shrink = Rules::DotShrink((shape->world.translate - a_eye).Length(), a_size, ours);
+			const auto distance = (shape->world.translate - a_eye).Length();
+			const auto shrink = Rules::NightShrink(Rules::DotShrink(distance, a_size, ours), distance, a_near);
 			const auto start = 0.5f - 0.5f * shrink;
 			for (int i = 0; i < 2; ++i) {
 				shader->material->texCoordScale[i] = { shrink, shrink };
@@ -681,7 +683,7 @@ namespace
 				                 camera && camera->cameraRoot     ? camera->cameraRoot->world.translate :
 				                                                    body->world.translate;
 				for (const auto& dot : dots) {
-					dot.Resize(eye, settings.dotSize * (nightVision ? settings.nightDotSize : 1.0f));
+					dot.Resize(eye, settings.dotSize * (nightVision ? settings.nightDotSize : 1.0f), nightVision ? settings.nightDotNear : 0.0f);
 				}
 			}
 			if (!recheck.Due(a_seconds, changed || renew || moved || put)) {

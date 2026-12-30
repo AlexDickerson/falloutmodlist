@@ -178,6 +178,12 @@ namespace Rules
 		return std::max(least, std::min(nearBy, farAway / std::max(a_distance, 1.0f)) / a_size);
 	}
 
+	// Night vision turns the whole shape white, so nearby it must not get larger on the screen than it is at a_near.
+	constexpr float NightShrink(float a_shrink, float a_distance, float a_near)
+	{
+		return a_shrink * std::max(1.0f, a_near / std::max(a_distance, 1.0f));
+	}
+
 	struct Vector
 	{
 		float x, y, z;
