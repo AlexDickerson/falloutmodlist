@@ -80,7 +80,7 @@ python game.py --state "<slots>" release <claim>
 python game.py --state "<slots>" run <claim> --plan <file or folder> --out <new folder in your job folder>
 ```
 
-`run` plays the plans from [ai-tests](tools/ai-tests), and `report.py` there reads the results. It runs at normal speed only: don't use `fast.py`, which claims PC slots. AI tests hold at most three copies at once, counting everyone's. The check for doorways within 2 s has missed in some server runs, and it isn't known whether the server causes that.
+`run` plays the plans from [ai-tests](tools/ai-tests), and `report.py` there reads the results. It runs at normal speed only: don't use `fast.py`, which claims PC slots. AI tests hold at most three copies at once, counting everyone's. Compare server numbers only with server numbers; the handover says how one calibration against the PC is done. The check for doorways within 2 s has missed in some server runs, and it isn't known whether the server causes that.
 
 If the game crashes or closes, `stop` with `--out`, release, and report what you ran and what the logs show.
 
@@ -98,7 +98,7 @@ These are settled. Don't propose changing them unless the task asks.
 - Guns and armor are not craftable, apart from deliberate exceptions.
 - No balance number is final. Don't report likely future balance problems.
 - Third person is for looks only, not for combat.
-- Enemy AI (`enemy-awareness`, `ai-sim`, `ai-tests`) is yours. Work on it, and run its tests, when a task asks.
+- Enemy AI (`enemy-awareness`, `ai-sim`, `ai-tests`) is yours. Work on it, and run its tests, when a task asks. Read [the handover](f4se/plugins/enemy-awareness/HANDOVER.md) first.
 - Paused, so no work unless the task says otherwise: scopes, driving, and splitting the map into areas.
 - Console Bridge and other development tools never go into the released list.
 
