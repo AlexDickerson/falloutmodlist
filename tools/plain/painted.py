@@ -22,6 +22,7 @@ import numpy as np
 import forest
 import ruins
 import suburb
+import yards
 from esm import CELL, STEP, Esm, bases
 
 KINDS = ("plain", "forest", "suburb")
@@ -31,8 +32,8 @@ HILLS = {"plain": 600, "forest": 600, "suburb": 150}
 RUINS = {"plain": .1, "forest": .12}       # ruins per cell of zone, outside the built kinds
 CLEARINGS = .12                             # further forest clearings per cell
 PAVED_HALF = suburb.ROAD
-ROWS = 4 * suburb.SEGMENT       # from street to street in a suburb: room for a house from each side
-CROSS = 6 * suburb.SEGMENT      # from cross street to cross street
+ROWS = (4, 5)                   # pieces from street to street in a suburb: room for a house from each side
+CROSS = (5, 9)                  # pieces from cross street to cross street
 SHORTEST = 3                    # pieces in a street of its own
 ROAD_Z = suburb.DECK
 
@@ -169,10 +170,17 @@ class Map:
         high = [self.origin[0] + STEP * cols.max(), self.origin[1] + STEP * rows.max()]
         drawn = [(a, b) for a, b in self.paved if abs(b[along] - a[along]) > abs(b[1 - along] - a[1 - along])]
 
-        def lines(axis, gap, anchor):
-            """Positions across `axis` of lines `gap` apart that fall in the zones' box."""
-            first = anchor + gap * np.ceil((low[1 - axis] - anchor) / gap)
-            return list(np.arange(first, high[1 - axis] + 1, gap))
+        rng = random.Random(self.seed + 23)
+
+        def lines(axis, gaps, anchor):
+            """Positions across `axis` of lines in the zones' box, unevenly spaced, through `anchor`."""
+            out = [anchor]
+            for way, end in ((1, high[1 - axis]), (-1, low[1 - axis])):
+                at = anchor
+                while (end - at) * way > 0:
+                    at += way * suburb.SEGMENT * rng.randint(*gaps)
+                    out.append(at)
+            return sorted(at for at in out if low[1 - axis] <= at <= high[1 - axis])
 
         def runs(axis, at):
             """(start, end) stretches of a line that lie in the zones, on the road pieces' steps."""
@@ -200,17 +208,20 @@ class Map:
         anchor = drawn[0][0][1 - along] if drawn else middle(1 - along)
         out = []
         for at in lines(along, ROWS, anchor):
-            if any(abs(a[1 - along] - at) < ROWS - 1 for a, _ in drawn):
+            if any(abs(a[1 - along] - at) < ROWS[0] * suburb.SEGMENT - 1 for a, _ in drawn):
                 continue
             out += [segment(along, at, a, b) for a, b in runs(along, at) if b - a >= SHORTEST * suburb.SEGMENT]
         joined = out + drawn
         across = 1 - along
-        for at in lines(across, CROSS, middle(along) + CROSS // 2):
-            for a, b in runs(across, at):
-                meets = [p[across] for p, q in joined
-                         if a <= p[across] <= b and min(p[along], q[along]) <= at <= max(p[along], q[along])]
-                if len(set(meets)) > 1:            # from the first street it crosses to the last: no dead stubs
-                    out.append(segment(across, at, min(meets), max(meets)))
+        # Cross streets are placed block by block, so they do not line up into a grid.
+        levels = sorted({p[across] for p, _ in joined})
+        for near, far in zip(levels, levels[1:]):
+            for at in lines(across, CROSS, middle(along) + suburb.SEGMENT * rng.randint(-3, 3)):
+                meets = {p[across] for p, q in joined
+                         if p[across] in (near, far) and min(p[along], q[along]) <= at <= max(p[along], q[along])}
+                whole = any(a <= near and far <= b for a, b in runs(across, at))
+                if len(meets) == 2 and whole:           # from one street to the next: no dead stubs
+                    out.append(segment(across, at, near, far))
         return out
 
     def square(self, a, b):
@@ -292,17 +303,18 @@ def lots(m, groups):
             want = math.atan2(-n[0], -n[1])             # the heading from the house back to the road
             t = rng.uniform(0, 800)
             while t < length:
+                jitter = rng.uniform(0, 300)            # not all on one line
                 # The least used house that fits here, so a big one does not leave the rest of the street empty.
                 for number in sorted(range(len(order)), key=used.__getitem__):
                     group = order[number]
-                    front = group["front"]
+                    front = suburb.front(group)
                     k = round((group["axis"] - front) / quarter) if front is not None else rng.randrange(4)
                     turn = (want - group["axis"] + k * quarter) % (2 * math.pi)
                     ex, ey = ruins.turned(1, 0, turn), ruins.turned(0, 1, turn)
                     hw, hh = group["half"]
                     wide = hw * abs(ex[0] * u[0] + ex[1] * u[1]) + hh * abs(ey[0] * u[0] + ey[1] * u[1])
                     deep = hw * abs(ex[0] * n[0] + ex[1] * n[1]) + hh * abs(ey[0] * n[0] + ey[1] * n[1])
-                    off = half + suburb.SETBACK + deep
+                    off = half + suburb.SETBACK + deep + jitter
                     spot = (group, a[0] + u[0] * (t + wide) + n[0] * off, a[1] + u[1] * (t + wide) + n[1] * off, turn)
                     if t + 2 * wide <= length + 400 and fits(m, spot, spots, "suburb", .85, 100):
                         spots.append(spot)
@@ -554,7 +566,13 @@ def main(a, g):
                 if every[int(r["base"], 16)]["edid"].startswith("DeadShrub"):
                     r["swap"] = "IronManPlainBrown"
                 refs[r["id"]] = r
-    refs = list(refs.values())
+    yard, areas = yards.place(m, built, every, by_name, ground, PAVED_HALF)
+    # Scattered growth, logs and rubble give way to fences, paths, sheds and what stands in the yards.
+    for ident, r in list(refs.items()):
+        x, y = r["pos"][:2]
+        if any(a[0] - 40 < x < a[2] + 40 and a[1] - 40 < y < a[3] + 40 for a in areas):
+            del refs[ident]
+    refs = list(refs.values()) + yard
     for spot, pad in zip(spots, pads):
         for r in ruins.placed([spot], [pad]):
             r["id"] += ".%d_%d" % (round(spot[1]), round(spot[2]))
