@@ -6,6 +6,7 @@
 
 #include <AmmoCounter.h>
 #include <GameThread.h>
+#include <SelectFireAPI.h>
 #include <Startup.h>
 
 #include <fstream>
@@ -219,9 +220,8 @@ namespace
 
 	// The modes of the gun in hand and the one it is in. Burst is automatic fire to the game, so only the
 	// remembered mode tells the two apart.
-	FireModes::Selector SelectorOf(const RE::EquippedItem& a_gun)
+	FireModes::Selector SelectorOf(RE::TESFormID a_weapon, const RE::TESObjectWEAP::InstanceData* data)
 	{
-		const auto data = GunData(a_gun);
 		if (!data) {
 			return {};
 		}
@@ -231,7 +231,7 @@ namespace
 		if (!selector.fullAuto && !selector.burst) {
 			// A gun listed for a fast full auto needs no keyword to have just that and its slow one, as long as
 			// its receiver makes it automatic.
-			if (!IsAuto(*data) || !fastFactors.contains(a_gun.item.object->GetFormID())) {
+			if (!IsAuto(*data) || !fastFactors.contains(a_weapon)) {
 				return {};
 			}
 			selector.fullAuto = true;
@@ -241,18 +241,23 @@ namespace
 			selector.rounds = BurstRounds(*data);
 		}
 		// The ammo counter has no room for a burst and two full autos, and no gun has all of them.
-		selector.twoSpeeds = selector.fullAuto && !selector.burst && fastFactors.contains(a_gun.item.object->GetFormID());
+		selector.twoSpeeds = selector.fullAuto && !selector.burst && fastFactors.contains(a_weapon);
 
 		if (!IsAuto(*data)) {
 			selector.mode = Mode::kSemiAuto;
-		} else if (selector.burst && (!selector.fullAuto || choices.Get(a_gun.item.object->GetFormID()) == Mode::kBurst)) {
+		} else if (selector.burst && (!selector.fullAuto || choices.Get(a_weapon) == Mode::kBurst)) {
 			selector.mode = Mode::kBurst;
-		} else if (selector.twoSpeeds && choices.Get(a_gun.item.object->GetFormID()) == Mode::kFastAuto) {
+		} else if (selector.twoSpeeds && choices.Get(a_weapon) == Mode::kFastAuto) {
 			selector.mode = Mode::kFastAuto;
 		} else {
 			selector.mode = Mode::kFullAuto;
 		}
 		return selector;
+	}
+
+	FireModes::Selector SelectorOf(const RE::EquippedItem& a_gun)
+	{
+		return SelectorOf(a_gun.item.object->GetFormID(), GunData(a_gun));
 	}
 
 	// The game asks the gun's data for its speed while it runs, so a new value takes effect at once. It sets how
@@ -817,6 +822,62 @@ namespace
 			break;
 		}
 	}
+}
+
+// See include/SelectFireAPI.h.
+namespace
+{
+	// A gun that isn't in hand still has its receiver's own mode. The remembered one is put on when it is drawn.
+	FireModes::Selector CarriedSelector(const RE::TESObjectWEAP& a_weapon, const RE::TESObjectWEAP::InstanceData* a_data)
+	{
+		auto       selector = SelectorOf(a_weapon.GetFormID(), a_data);
+		const auto choice = choices.Get(a_weapon.GetFormID());
+		if (selector.mode != Mode::kFixed && choice && FireModes::Has(selector, *choice)) {
+			selector.mode = *choice;
+		}
+		return selector;
+	}
+
+	bool InHand(const RE::TESObjectWEAP::InstanceData* a_data)
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		const auto gun = player ? EquippedGun(*player) : std::nullopt;
+		return gun && a_data && GunData(*gun) == a_data;
+	}
+}
+
+extern "C" __declspec(dllexport) bool SelectFire_Read(const void* a_weapon, const void* a_data, SelectFireAPI::Mode* a_mode)
+{
+	if (!a_weapon || !a_mode) {
+		return false;
+	}
+	const auto& weapon = *static_cast<const RE::TESObjectWEAP*>(a_weapon);
+	const auto  data = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_data);
+	const auto  selector = CarriedSelector(weapon, data);
+	const auto  mode = selector.mode != Mode::kFixed ? selector.mode : IsAuto(data ? *data : weapon.weaponData) ? Mode::kFullAuto : Mode::kFixed;
+	*a_mode = { static_cast<std::int32_t>(mode), selector.rounds, selector.mode != Mode::kFixed, switchKey };
+	return true;
+}
+
+extern "C" __declspec(dllexport) bool SelectFire_Next(const void* a_weapon, const void* a_data)
+{
+	if (!a_weapon || !a_data || loading) {
+		return false;
+	}
+	const auto& weapon = *static_cast<const RE::TESObjectWEAP*>(a_weapon);
+	const auto  data = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_data);
+	if (InHand(data)) {
+		SwitchMode();
+		return true;
+	}
+	const auto selector = CarriedSelector(weapon, data);
+	if (selector.mode == Mode::kFixed) {
+		return false;
+	}
+	choices.Set(weapon.GetFormID(), FireModes::Next(selector));
+	SwitchSound::Play();
+	REX::INFO("weapon {:08X} will be drawn in mode {}", weapon.GetFormID(), static_cast<int>(FireModes::Next(selector)));
+	return true;
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.

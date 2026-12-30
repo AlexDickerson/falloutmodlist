@@ -48,6 +48,8 @@ Equipping a gun or changing its parts can bring back the receiver's own mode, so
 
 The selector is drawn into the HUD's ammo counter while the game runs, with the code in `shared/AmmoCounter.h` that the Magazines plugin uses too. `HUDMenu.swf` isn't changed.
 
+Other plugins can show and switch the mode of a carried gun, see `include/SelectFireAPI.h`. The radial menu in Field Inventory does.
+
 ## Limits
 
 - **Fire rate changes only for listed guns, and only in burst.** The speed is that of the firing animation, so the animation, its camera shake and the rounds a minute all scale together. The fire sound is a loop that doesn't.

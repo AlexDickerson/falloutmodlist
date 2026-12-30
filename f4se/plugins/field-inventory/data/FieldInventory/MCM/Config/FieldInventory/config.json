@@ -209,6 +209,57 @@
     {
       "type": "text",
       "text": "Changes apply when you close the pause menu."
+    },
+    {
+      "type": "section",
+      "text": "Radial menu"
+    },
+    {
+      "type": "dropdown",
+      "text": "Key",
+      "help": "Hold it, point with the mouse and let go. None brings the game's favorites back. With a key of its own, both work.",
+      "id": "iKey:Radial",
+      "valueOptions": {
+        "options": [
+          "None",
+          "Same as favorites",
+          "Q",
+          "B",
+          "F",
+          "G",
+          "H",
+          "K",
+          "O",
+          "T",
+          "V",
+          "X",
+          "Z",
+          "Caps Lock",
+          "Left Alt"
+        ],
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Speed of time while it is open",
+      "help": "In percent. 100 doesn't slow time. Costs no action points.",
+      "id": "iSpeed:Radial",
+      "valueOptions": {
+        "min": 5,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "5 to 9 use what is on the rig",
+      "help": "5 uses a Stimpak, 6 and up the rig's consumable pouches. Off: these keys use the game's favorites.",
+      "id": "bAidKeys:Radial",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
     }
   ]
 }

@@ -24,6 +24,8 @@ Checked in a disassembly of 1.10.163:
 
 `GunLights.log` says how many lights it found and when each was switched.
 
+Other plugins can read the switches, see `include/GunLightsAPI.h`. The radial menu in Field Inventory does.
+
 ## Limits
 
 - A flashlight model without a `BSValueNode` counts as having no light.
