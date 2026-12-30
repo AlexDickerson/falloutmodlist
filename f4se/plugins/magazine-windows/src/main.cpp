@@ -110,6 +110,20 @@ namespace
 		return {};
 	}
 
+	// What the next reload of the gun in hand will put in it, from Magazines, or -1. Magazines has no such call yet, so this
+	// is -1 and the new magazine shows full until the game has filled the gun.
+	int NextRounds()
+	{
+		using Next = std::int32_t (*)();
+		static const auto next = [] {
+			const auto dll = REX::W32::GetModuleHandleW(L"Magazines.dll");
+			const auto found = dll ? reinterpret_cast<Next>(REX::W32::GetProcAddress(dll, "Magazines_NextRounds")) : nullptr;
+			REX::INFO("Magazines {} what the next magazine holds", found ? "says" : "doesn't say");
+			return found;
+		}();
+		return next ? next() : -1;
+	}
+
 	// Each frame that the game isn't paused.
 	struct PlayerUpdate
 	{
@@ -148,7 +162,8 @@ namespace
 			}
 			const int  loaded = static_cast<int>(a_player->GetCurrentAmmoCount(GunIndex()));
 			const int  carried = static_cast<int>(a_player->GetInventoryObjectCount(ammo));
-			const auto counts = reload.Update(loaded, gun.capacity, carried, a_player->gunState == RE::GUN_STATE::kReloading, away);
+			const bool reloading = a_player->gunState == RE::GUN_STATE::kReloading;
+			const auto counts = reload.Update(loaded, gun.capacity, carried, reloading ? NextRounds() : -1, reloading, away);
 
 			for (const auto& part : parts) {
 				const auto& magazine = magazines[part.magazine];

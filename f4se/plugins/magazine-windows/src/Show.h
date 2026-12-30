@@ -135,8 +135,9 @@ namespace Show
 			int spare;  // the second one, which a reload brings in
 		};
 
+		// a_next: what the spare magazine that is being loaded holds, or -1 if nothing says. Asked for when the reload starts.
 		// a_away: the gun's own magazine is far from the gun, where nobody sees it change.
-		Counts Update(int a_loaded, int a_capacity, int a_carried, bool a_reloading, bool a_away)
+		Counts Update(int a_loaded, int a_capacity, int a_carried, int a_next, bool a_reloading, bool a_away)
 		{
 			if (!a_reloading) {
 				running = false;
@@ -146,10 +147,12 @@ namespace Show
 				running = true;
 				swapped = false;
 				before = a_loaded;
+				next = a_next;
 			}
-			// Until the game has filled the gun, the new magazine holds what it can: the game takes rounds from the inventory
-			// only as they are fired, so what is carried includes what is still loaded.
-			const int incoming = a_loaded != before ? a_loaded : std::min(a_capacity, a_carried);
+			// Until the game has filled the gun, the new magazine holds what Magazines says it will, or else what it can: the
+			// game takes rounds from the inventory only as they are fired, so what is carried includes what is still loaded.
+			const int expected = next >= 0 ? next : a_capacity;
+			const int incoming = a_loaded != before ? a_loaded : std::min({ expected, a_capacity, a_carried });
 			swapped = swapped || a_away;
 			return { swapped ? incoming : before, incoming };
 		}
@@ -160,5 +163,6 @@ namespace Show
 		bool running{ false };
 		bool swapped{ false };
 		int  before{ 0 };
+		int  next{ -1 };
 	};
 }
