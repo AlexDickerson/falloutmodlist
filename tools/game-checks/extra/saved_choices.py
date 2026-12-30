@@ -143,7 +143,7 @@ def make(game, kit):
     file = write(game, SAVE)
     now, gun = kept(file), game.form(*M4)
     setup = now["rig"]["setups"].get(game.form(*rig.SCAVENGER))
-    if now["rig"]["version"] != 2:
+    if now["rig"]["version"] > 3:
         raise CantTell(f"this copy has the new Rig already: its record is version {now['rig']['version']}")
     if not setup or setup["magazines"] != [2, 1, 2, 3, 1] or setup["aid"] != [game.form(*rig.MED_X)] or now["ammo"].get(gun) != int(game.form(*AP_AMMO), 16) or gun not in now["mode"]:
         raise CantTell(f"the choices weren't all made, the save has {now}")

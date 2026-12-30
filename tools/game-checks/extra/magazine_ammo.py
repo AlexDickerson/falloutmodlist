@@ -199,8 +199,9 @@ def pouch(game, kit):
         if not game.state()["paused"]:
             raise CantTell("H didn't open the rig screen")
         try:
-            if not broken["no_choice"]:
-                rig.keys(game, *[rig.LEFT] * 9, *[rig.RIGHT] * 4, rig.DOWN, rig.E)      # as in rig-screen: the first magazine pouch
+            # As in rig-screen: the first magazine pouch. It keeps its choice from a run before, so the fault puts the usual ammo in.
+            piercing_line = () if broken["no_choice"] else (rig.DOWN,)
+            rig.keys(game, *[rig.LEFT] * 9, *[rig.RIGHT] * 4, rig.UP, rig.UP, *piercing_line, rig.E)
             rig.picture(game, "pouch-ammo")
         finally:
             rig.keys(game, rig.ESCAPE)
