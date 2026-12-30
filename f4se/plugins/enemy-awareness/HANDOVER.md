@@ -12,7 +12,7 @@ State on 2026-12-30. Enemy AI work was paused on 2026-12-26 and is open again **
 | The plays, as data | `tools/ai-tests/plays/plays.json` |
 | Server copies | [tools/game-slots/SERVER.md](../../../tools/game-slots/SERVER.md) |
 | `main` | 0.9.0: the last well-tested AI (0.8.17) plus the flashlight code |
-| Unfinished work | branch `claude/two-doors-179819097725659` (draft PR 59), 0.9.5. It builds and passes its unit tests. **It has never run in the game.** `main` has moved on; it merged cleanly on 2026-12-30 |
+| Unfinished work | branch `claude/two-doors-179819097725659` (draft PR 59), 0.9.6. On the server it passed a short crash check, `noise` 12 of 12 and `glimpse` 4 of 4 with the trial off. `two-groups` gave no result because the test itself was wrong (fixed 2026-12-30) |
 
 The fallback build for play is 0.8.10.
 
@@ -49,7 +49,7 @@ All in the [killhouse](../../../tools/killhouse) with a scripted player. The bui
 ## Unsolved
 
 1. **Hole up.** The slower pair starts late: after the go, some enemies stand or turn on the spot, about 90 degrees at a time, for 1 to 5 s (`bAnimationDriven` on, mover type 0, wanted speed 0). Those who set off at once don't turn. The cause is unknown. It goes with standing right at a wall; 0.9.2 did not show that the wall causes it. Cover walking is ruled out.
-2. **0.9.3 to 0.9.5 are unmeasured.** 0.9.3: the squad's target follows newer sightings in the same room, and in fast tests each fight draws three changes by chance (keep 3 m from the player, wait off the wall, walk straight in) and logs a `trial:` line. 0.9.5: the 90 s search after a glimpse applies only to the group that saw the player (`src/GroupSearch.h`, a new hook).
+2. **0.9.3's changes and 0.9.5's per-group search are unmeasured.** 0.9.3: the squad's target follows newer sightings in the same room, and in fast tests each fight draws three changes by chance (keep 3 m from the player, wait off the wall, walk straight in) and logs a `trial:` line. 0.9.5: the 90 s search after a glimpse applies only to the group that saw the player (`src/GroupSearch.h`, a new hook).
 3. The game sometimes freezes on quitting (seen 3 times). Cause unknown; the plugin was on no thread's stack in the one dump.
 4. Two small crash risks, neither seen: the game may change "hold position" areas without the lock the plugin takes, and may free a combat controller just after the plugin reads its address.
 5. Smaller: everyone joins a shout within 0.1 s (wanted: a short random delay each); about a third of shouts have no voice line; after gunshots alone enemies give up about 17 s after the last one; room searches don't skip places with no path; an enemy told to watch a door sometimes cuts through the room; no grenades in the plans; nothing is planned after the last room is checked.
@@ -59,8 +59,9 @@ All in the [killhouse](../../../tools/killhouse) with a scripted player. The bui
 ## Testing: what to trust
 
 - **Sample size.** 57 fights per build misled us. To compare two variants, draw them by chance inside one build and use about 140 fights each. 8 runs show only whether something works at all.
-- **Server numbers are compared with server numbers only**, at the same speed, on the same mod list. The server runs at normal speed (`fast.py` uses the PC). A run of the AI plan there once missed "doorways within 2 s" although it passed on the PC, so before a server rate counts toward a goal, one calibration is needed: run `hole-up` 168 times on the server with 0.8.17 or 0.9.0 and compare with the PC's 65% together and 91% cover-then-push. Within 10 points on both, the server can judge `hole-up`. Otherwise use it only to compare builds, and the goal is confirmed on the PC.
-- The trial in 0.9.3+ switches on only when `IRONMAN_FIXED_STEP` is set. `game.py run --env IRONMAN_FIXED_STEP=60` should do that at normal speed. Untried.
+- **Server numbers are compared with server numbers only**, at the same speed, on the same mod list. The server runs at normal speed (`fast.py` uses the PC). Calibration on 2026-12-30: the installed 0.9.0 got 128 of 168 (76%) in together and 92% cover-then-push on the server, against 65% and 91% for 0.8.17 on the PC. The PC figure was measured at 6 times speed, so this doesn't show why they differ. `hole-up` is now judged on the server, and 0.9.0's 76% is its baseline there, already above the 70% goal.
+- The three-way trial switches on with `bTrial=1` under `[Awareness]`, in 0.9.6 and later. Set it in both the default `settings.ini` and the user `MCM\Settings\EnemyAwareness.ini`: a user file alone did not take effect on the server. `IRONMAN_FIXED_STEP` also switches it on.
+- A scripted `noise` is a poor stand-in for being shot at. With Enemy Awareness off, a lone Gunner held cover and fired in 1 of 12 encounters after simulated noise and 21 of 22 after real trigger presses. The simulated noise was half the rifle's volume, so this doesn't separate loudness from the kind of event.
 - At most three game copies for all AI tests together. At normal speed that is very roughly 1 `hole-up` fight a minute, so split long plans into claims under 45 minutes.
 - Check the version in `EnemyAwareness.log` before believing a result.
 - `report.py` reads wording in that log. Change both together.

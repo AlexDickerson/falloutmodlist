@@ -478,7 +478,7 @@ SCENARIOS = {
                       [Check("Everyone gives up within 30 seconds", soon_calm, 0.8)], 4, somebody_fights, usual=False),
     "two-groups": Scenario("The outpost sees the player, who is then gone. A shot far away is all the house hears.",
                            [*["console {%d}.disable" % i for i in (0, 5, 6)], "wait 1", place(46.5, 7.5, 90), "until 7 12", "wait 0.6",
-                            place(7, 10.6, 90), "noise 100", "wait 0.5", place(27, 0.6, 270), "wait 80"],
+                            place(7, 10.6, 90), "noise 100", "wait 0.5", "vanish", place(27, 0.6, 270), "wait 80"],
                            [Check("Those who only heard the shot give up within 30 s", hearers_calm, 0.8),
                             Check("Those who saw the player search for at least 75 s", witnesses_search, 0.8)], 6, two_groups_apart, usual=False),
     "body": Scenario("One of the outpost drops dead in view of another, while the player is hidden in the control room.",
