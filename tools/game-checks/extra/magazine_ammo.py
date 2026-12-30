@@ -7,9 +7,13 @@ import contextlib
 import functools
 import json
 import re
+import sys
+from pathlib import Path
 
 from checks import GHOUL, M4, RIFLE_AMMO, SHELLS, SHOTGUN, Wrong, check, in_mode, m4, up_close
 from session import CantTell
+
+sys.path.append(str(Path(__file__).parent))      # for rig.py
 
 AP_AMMO, SLUGS = ("AmmoSwitch.esp", "000802"), ("WeaponBalance.esp", "000901")
 B, H = 66, 72
