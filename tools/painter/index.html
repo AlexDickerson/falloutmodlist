@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zone painter</title>
+<style>
+  body { margin:0; display:flex; height:100vh; font:13px system-ui, sans-serif; background:#1b1d1c; color:#ddd; }
+  aside { width:230px; padding:10px; overflow:auto; background:#242726; flex:none; }
+  h2 { font-size:11px; text-transform:uppercase; color:#999; margin:14px 0 6px; }
+  button, input, select { font:inherit; background:#333837; color:#eee; border:1px solid #4a504e; border-radius:4px; padding:4px 7px; }
+  button { cursor:pointer; margin:0 2px 4px 0; }
+  button.on { border-color:#e8b14a; background:#4a4029; }
+  input[type=number] { width:58px; }
+  .swatch { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; }
+  #tools button, #zones button { display:block; width:100%; text-align:left; }
+  main { flex:1; position:relative; overflow:hidden; }
+  canvas { display:block; cursor:crosshair; }
+  #status { position:absolute; left:8px; bottom:8px; background:#000a; padding:4px 8px; border-radius:4px; }
+  #log { white-space:pre-wrap; font:11px monospace; color:#bbb; }
+</style>
+</head>
+<body>
+<aside>
+  <h2>Map</h2>
+  <input id="name" value="map1" size="14"> <select id="open"></select>
+  <div>Size <input id="cells" type="number" min="1" max="11" value="4"> cells <button id="new">New</button></div>
+  <div id="meters"></div>
+  <div>Seed <input id="seed" type="number" value="1"></div>
+  <h2>Tool</h2>
+  <div id="tools"></div>
+  <div>Brush <input id="brush" type="range" min="1" max="40" value="8"></div>
+  <h2>Zone</h2>
+  <div id="zones"></div>
+  <div>Density <input id="density" type="range" min="0.2" max="2" step="0.1" value="1"> <span id="densityOut"></span></div>
+  <h2>Heightmap</h2>
+  <input id="height" type="file" accept="image/png">
+  <div>Low <input id="hmin" type="number" value="0"> High <input id="hmax" type="number" value="1000"></div>
+  <button id="noheight">Remove</button>
+  <h2></h2>
+  <button id="undo">Undo</button><button id="save">Save</button><button id="build">Build</button>
+  <div id="log"></div>
+</aside>
+<main><canvas id="view"></canvas><div id="status"></div></main>
+<script>
+const CELL = 4096, STEP = 128, ROAD = 1024, PX_PER_CELL = 32;
+const KINDS = [["outside", "Outside (erase)", "#3a3d3c"], ["plain", "Plain", "#a99a5b"], ["forest", "Forest", "#3f6b3a"], ["suburb", "Suburb", "#8d6f9e"]];
+const TOOLS = [["paint", "Paint"], ["fill", "Fill area"], ["paved", "Paved road (straight)"], ["dirt", "Dirt road (any shape)"], ["erase", "Delete road"]];
+const $ = id => document.getElementById(id);
+const view = $("view"), ctx = view.getContext("2d"), layer = document.createElement("canvas");
+let map, zones, side, height = null, heightImage = null, history = [];
+let tool = "paint", zone = 1, density = [0, 1, 1, 1];
+let scale = 4, ox = 20, oy = 20, drag = null, draft = [], mouse = [0, 0], dirty = false;
+
+function fresh(cells) {
+  map = { cells, sw: [-Math.floor(cells / 2), -Math.floor(cells / 2)], seed: +$("seed").value, roads: [] };
+  side = cells * PX_PER_CELL + 1;
+  zones = new Uint8Array(side * side).fill(1);
+  height = heightImage = null; history = []; draft = []; dirty = false;
+  fit(); repaint();
+}
+function fit() {
+  view.width = view.parentNode.clientWidth; view.height = view.parentNode.clientHeight;
+  scale = Math.min(view.width, view.height) / side * 0.95;
+  ox = (view.width - side * scale) / 2; oy = (view.height - side * scale) / 2;
+}
+// World units <-> image pixels. Row 0 is north; pixel centres sit on LAND points.
+const toWorld = (px, py) => [map.sw[0] * CELL + px * STEP, map.sw[1] * CELL + (side - 1 - py) * STEP];
+const toPixel = ([x, y]) => [(x - map.sw[0] * CELL) / STEP, side - 1 - (y - map.sw[1] * CELL) / STEP];
+const toScreen = p => { const [px, py] = toPixel(p); return [ox + (px + .5) * scale, oy + (py + .5) * scale]; };
+const pixelAt = e => [(e.offsetX - ox) / scale - .5, (e.offsetY - oy) / scale - .5];
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function roadPoint(e) {
+  const [px, py] = pixelAt(e), grid = tool === "paved" ? ROAD / STEP : 1;
+  const snap = (v, fromSouth) => {
+    const s = fromSouth ? side - 1 - v : v;
+    const s2 = clamp(Math.round(s / grid) * grid, 0, side - 1);
+    return fromSouth ? side - 1 - s2 : s2;
+  };
+  let p = toWorld(snap(px, false), snap(py, true));
+  const last = draft[draft.length - 1];
+  if (tool === "paved" && last)   // straight runs only: keep the longer axis
+    p = Math.abs(p[0] - last[0]) >= Math.abs(p[1] - last[1]) ? [p[0], last[1]] : [last[0], p[1]];
+  return p;
+}
+function remember() {
+  history.push({ zones: zones.slice(), roads: JSON.stringify(map.roads) });
+  if (history.length > 40) history.shift();
+  dirty = true;
+}
+function undo() {
+  if (draft.length) { draft.pop(); return draw(); }
+  const last = history.pop();
+  if (last) { zones = last.zones; map.roads = JSON.parse(last.roads); repaint(); }
+}
+function brushAt([x, y]) {
+  const r = +$("brush").value / 2;
+  for (let j = Math.max(0, Math.floor(y - r)); j <= Math.min(side - 1, Math.ceil(y + r)); j++)
+    for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(side - 1, Math.ceil(x + r)); i++)
+      if ((i - x) ** 2 + (j - y) ** 2 <= r * r) zones[j * side + i] = zone;
+}
+function stroke(a, b) {
+  const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+  for (let k = 0; k <= n; k++) brushAt([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+  repaint();
+}
+function fill(x, y) {
+  const from = zones[y * side + x], todo = [y * side + x];
+  if (from === zone) return;
+  remember();
+  while (todo.length) {
+    const at = todo.pop();
+    if (zones[at] !== from) continue;
+    zones[at] = zone;
+    const i = at % side;
+    if (i > 0) todo.push(at - 1);
+    if (i < side - 1) todo.push(at + 1);
+    if (at >= side) todo.push(at - side);
+    if (at < side * (side - 1)) todo.push(at + side);
+  }
+  repaint();
+}
+function segmentDistance(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+function deleteRoad(e) {
+  const at = toWorld(...pixelAt(e));
+  const hit = map.roads.findIndex(r => r.points.some((p, i) => i && segmentDistance(at, r.points[i - 1], p) < r.width / 2 + 200));
+  if (hit >= 0) { remember(); map.roads.splice(hit, 1); draw(); }
+}
+function finishRoad() {
+  const points = draft.filter((p, i) => !i || p[0] !== draft[i - 1][0] || p[1] !== draft[i - 1][1]);
+  if (points.length > 1) { remember(); map.roads.push({ type: tool, width: tool === "paved" ? 640 : 256, points }); }
+  draft = []; draw();
+}
+
+function repaint() {   // rebuild the zone image
+  layer.width = layer.height = side;
+  const g = layer.getContext("2d"), image = g.createImageData(side, side);
+  const rgb = KINDS.map(k => [1, 3, 5].map(i => parseInt(k[2].slice(i, i + 2), 16)));
+  for (let i = 0; i < zones.length; i++) image.data.set([...(rgb[zones[i]] || rgb[0]), 255], i * 4);
+  g.putImageData(image, 0, 0);
+  draw();
+}
+function draw() {
+  ctx.clearRect(0, 0, view.width, view.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(layer, ox, oy, side * scale, side * scale);
+  if (heightImage) {
+    ctx.globalAlpha = .45; ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(heightImage, ox, oy, side * scale, side * scale);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  }
+  ctx.strokeStyle = "#0006"; ctx.lineWidth = 1;
+  for (let c = 0; c <= map.cells; c++) {
+    const at = (c * PX_PER_CELL + .5) * scale;
+    ctx.beginPath(); ctx.moveTo(ox + at, oy); ctx.lineTo(ox + at, oy + side * scale);
+    ctx.moveTo(ox, oy + at); ctx.lineTo(ox + side * scale, oy + at); ctx.stroke();
+  }
+  const line = (type, width, points) => {
+    ctx.strokeStyle = type === "paved" ? "#1f2224" : "#c49a6c";
+    ctx.lineWidth = Math.max(2, width / STEP * scale); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath();
+    points.forEach((p, i) => ctx[i ? "lineTo" : "moveTo"](...toScreen(p)));
+    ctx.stroke();
+  };
+  map.roads.forEach(r => line(r.type, r.width, r.points));
+  if (draft.length) line(tool, tool === "paved" ? 640 : 256, [...draft, mouse]);
+  if (tool === "paint") {
+    const [x, y] = toScreen(mouse);
+    ctx.strokeStyle = "#fff9"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, +$("brush").value / 2 * scale, 0, 7); ctx.stroke();
+  }
+}
+
+view.onmousedown = e => {
+  if (e.button !== 0) { drag = { pan: [e.clientX - ox, e.clientY - oy] }; return; }
+  if (tool === "paint") { remember(); const p = pixelAt(e); drag = { last: p }; stroke(p, p); }
+  else if (tool === "fill") {
+    const [x, y] = pixelAt(e).map(Math.round);
+    if (x >= 0 && y >= 0 && x < side && y < side) fill(x, y);
+  }
+  else if (tool === "erase") deleteRoad(e);
+  else if (e.detail > 1) finishRoad();
+  else { draft.push(roadPoint(e)); draw(); }
+};
+view.onmousemove = e => {
+  mouse = tool === "paved" || tool === "dirt" ? roadPoint(e) : toWorld(...pixelAt(e));
+  if (drag && drag.pan) { ox = e.clientX - drag.pan[0]; oy = e.clientY - drag.pan[1]; }
+  else if (drag) { const p = pixelAt(e); stroke(drag.last, p); drag.last = p; return; }
+  $("status").textContent = (tool === "paved" || tool === "dirt")
+    ? "Click to add points, double-click or Enter to finish, Esc to cancel"
+    : "Wheel zooms, right or middle drag pans, Ctrl+Z undoes";
+  draw();
+};
+window.onmouseup = () => drag = null;
+view.oncontextmenu = e => e.preventDefault();
+view.onwheel = e => {
+  e.preventDefault();
+  const s = clamp(scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2), .5, 40);
+  ox = e.offsetX - (e.offsetX - ox) * s / scale; oy = e.offsetY - (e.offsetY - oy) * s / scale; scale = s; draw();
+};
+window.onkeydown = e => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
+  if (e.key === "Enter" && draft.length) { e.preventDefault(); finishRoad(); }
+  if (e.key === "Escape") { draft = []; draw(); }
+  if (e.key === "z" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undo(); }
+};
+window.onresize = () => { fit(); draw(); };
+window.onbeforeunload = e => { if (dirty) e.preventDefault(); };
+
+function buttons(box, list, current, pick) {
+  box.replaceChildren(...list.map(([key, label, colour]) => {
+    const b = document.createElement("button");
+    if (colour) { const s = document.createElement("span"); s.className = "swatch"; s.style.background = colour; b.append(s); }
+    b.append(label);
+    b.className = key === current ? "on" : "";
+    b.onclick = () => { pick(key); menu(); };
+    return b;
+  }));
+}
+function menu() {
+  buttons($("tools"), TOOLS, tool, k => { tool = k; draft = []; draw(); });
+  buttons($("zones"), KINDS.map((k, i) => [i, k[1], k[2]]), zone, i => zone = i);
+  $("density").value = density[zone] || 1; $("density").disabled = !zone;
+  $("densityOut").textContent = zone ? "×" + $("density").value : "";
+  const cells = +$("cells").value;
+  $("meters").textContent = "about " + Math.round(cells * CELL / 70) + " m square";
+}
+$("density").oninput = () => { density[zone] = +$("density").value; dirty = true; menu(); };
+$("cells").oninput = menu;
+$("seed").oninput = () => { map.seed = +$("seed").value; dirty = true; };
+$("new").onclick = () => {
+  if (dirty && !confirm("Discard unsaved changes?")) return;
+  const cells = clamp(Math.round(+$("cells").value) || 4, 1, 11);
+  $("cells").value = cells; fresh(cells); menu();
+};
+$("undo").onclick = undo;
+
+const toBase64 = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(s); };
+const fromBase64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function call(path, body) {
+  const r = await fetch(path, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const out = await r.json();
+  if (!r.ok) throw new Error(out.error);
+  return out;
+}
+function showHeight(data) {
+  height = data; heightImage = null;
+  if (!data) return draw();
+  const image = new Image();
+  image.onload = () => { heightImage = image; draw(); };
+  image.src = "data:image/png;base64," + data;
+}
+$("height").onchange = async e => {
+  const bytes = new Uint8Array(await e.target.files[0].arrayBuffer());
+  const h = new DataView(bytes.buffer);
+  if (bytes.length < 29 || h.getUint32(16) !== side || h.getUint32(20) !== side || bytes[24] !== 16 || bytes[25] !== 0)
+    return $("log").textContent = `The heightmap must be a 16-bit greyscale PNG, ${side} x ${side}.`;
+  showHeight(toBase64(bytes)); dirty = true;
+};
+$("noheight").onclick = () => { $("height").value = ""; showHeight(null); dirty = true; };
+
+async function save() {
+  const legend = {};
+  KINDS.forEach(([kind], i) => { if (i) legend[i] = { kind, density: density[i] }; });
+  const out = { cells: map.cells, sw: map.sw, seed: map.seed, legend, roads: map.roads };
+  if (height) out.height = { min: +$("hmin").value, max: +$("hmax").value };
+  await call("map/" + $("name").value, { map: out, zones: toBase64(zones), height });
+  dirty = false; $("log").textContent = "Saved " + $("name").value + ".";
+  await list();
+}
+async function list() {
+  const { maps, canBuild } = await call("maps");
+  $("open").replaceChildren(new Option("open…", ""), ...maps.map(n => new Option(n, n)));
+  $("build").disabled = !canBuild;
+  $("build").title = canBuild ? "Save and build the plugin" : "No build command is set up yet";
+}
+$("open").onchange = async () => {
+  const name = $("open").value;
+  if (!name || (dirty && !confirm("Discard unsaved changes?"))) return $("open").value = "";
+  try {
+    const got = await call("map/" + name);
+    $("name").value = name; $("cells").value = got.map.cells; $("seed").value = got.map.seed;
+    fresh(got.map.cells);
+    map = { cells: got.map.cells, sw: got.map.sw, seed: got.map.seed, roads: got.map.roads };
+    zones = fromBase64(got.zones);
+    for (const [i, z] of Object.entries(got.map.legend)) density[i] = z.density;
+    if (got.map.height) { $("hmin").value = got.map.height.min; $("hmax").value = got.map.height.max; }
+    showHeight(got.height); menu(); repaint();
+  } catch (e) { $("log").textContent = e.message; }
+};
+$("save").onclick = () => save().catch(e => $("log").textContent = e.message);
+$("build").onclick = async () => {
+  try {
+    await save();
+    $("build").disabled = true; $("log").textContent = "Building…";
+    const done = await call("build/" + $("name").value, {});
+    $("log").textContent = (done.ok ? "Built.\n" : "Build failed.\n") + done.log;
+  } catch (e) { $("log").textContent = e.message; }
+  $("build").disabled = false;
+};
+
+fresh(4); menu(); list();
+</script>
+</body>
+</html>
