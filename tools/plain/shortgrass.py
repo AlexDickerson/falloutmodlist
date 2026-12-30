@@ -128,6 +128,33 @@ def texture(archives, name):
     raise SystemExit("%s is in none of the texture archives" % name)
 
 
+def tint(dds, factors):
+    """A DXT1 or DXT5 texture with its colors multiplied: only the two end colors of each block change."""
+    fourcc = dds[84:88]
+    if fourcc not in (b"DXT1", b"DXT5"):
+        raise SystemExit("cannot tint a %s texture" % fourcc.decode())
+    size = 8 if fourcc == b"DXT1" else 16
+    body = np.frombuffer(dds[128:], "u1").reshape(-1, size).copy()
+    color = body[:, size - 8:]
+    ends = color[:, :4].copy().view("<u2").astype(int)
+    new = np.zeros_like(ends)
+    for shift, top, factor in zip((11, 5, 0), (31, 63, 31), factors):
+        new |= np.clip(np.round((ends >> shift & top) * factor), 0, top).astype(int) << shift
+    if fourcc == b"DXT1":
+        # Which end color is larger says whether a block has clear pixels, so that must stay as it was.
+        index = color[:, 4:].copy().view("<u4")[:, 0]
+        solid = ends[:, 0] > ends[:, 1]
+        flip = np.where(solid, new[:, 0] < new[:, 1], new[:, 0] > new[:, 1])
+        new[flip] = new[flip][:, ::-1]
+        high = index >> 1 & 0x55555555
+        swapped = np.where(solid, index ^ 0x55555555, index ^ (~high & 0x55555555))
+        index = np.where(flip, swapped, index)
+        index = np.where(solid & (new[:, 0] == new[:, 1]), 0, index)
+        color[:, 4:] = index.astype("<u4").reshape(-1, 1).view("u1")
+    color[:, :4] = new.astype("<u2").view("u1")
+    return dds[:128] + body.tobytes()
+
+
 def shrink(data, factor, material=None):
     """The mesh at `factor` of its size; `material` = (old, new) also swaps the material it names."""
     head, blocks, strings, footer = lod.parse_bytes(data)

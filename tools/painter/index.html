@@ -266,7 +266,7 @@ $("noheight").onclick = () => { $("height").value = ""; showHeight(null); dirty 
 async function save() {
   const legend = {};
   KINDS.forEach(([kind], i) => { if (i) legend[i] = { kind, density: density[i] }; });
-  const out = { cells: map.cells, sw: map.sw, seed: map.seed, legend, roads: map.roads };
+  const out = { name: $("name").value.replace(/[^A-Za-z0-9]/g, "") || "Painted", cells: map.cells, sw: map.sw, seed: map.seed, legend, roads: map.roads };
   if (height) out.height = { min: +$("hmin").value, max: +$("hmax").value };
   await call("map/" + $("name").value, { map: out, zones: toBase64(zones), height });
   dirty = false; $("log").textContent = "Saved " + $("name").value + ".";

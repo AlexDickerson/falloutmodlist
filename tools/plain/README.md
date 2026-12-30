@@ -1,4 +1,4 @@
-# Test plain
+# Test plain and forest
 
 A small plain made from rules and a seed. Nobody places anything by hand.
 
@@ -9,9 +9,25 @@ python -I ../sites/plugin.py <Fallout4.esm> <site folder> <out> --template <a te
 
 In game: `coc IronManSite_Plain`.
 
+`--kind forest` makes the forest instead (forest.py, `coc IronManSite_Forest`): trees, undergrowth and leaf litter,
+with bare trails from the arrival point to clearings, shacks in some of them.
+
+`--map <folder>` fills a painted map instead: zones of any shape (plain, forest, suburb), roads and an optional
+height map. painted.py describes the folder. Paved roads are straight runs in 1024 steps; where two cross, one lies
+on the other (no junction pieces yet). Heights are level under all paved roads and lots. `terrain_hand.bin` in the
+site folder overrides the heights.
+
+```
+python -I plain.py <Fallout4.esm> <Materials.ba2> <Meshes.ba2> <site folder> --textures <Data folder> --map <map folder>
+```
+
+`--kind suburb` makes a street (suburb.py, `coc IronManSite_Suburb`): the game's rural road pieces, up to eight of its
+houses on level lots along both sides, facing the street, with poles, lamps and wrecked cars.
+
 - Grass: the game grows it from the ground textures (`BASE`, `PATCHES` in plain.py). Nothing places it.
 - Short, mid and tall grass are our own ground textures and grass records, on copies of game grasses (`GRASS`:
-  mesh, size, density; shortgrass.py). Tall grass uses other meshes than short and mid. The copies use the game's
+  mesh, size, density; shortgrass.py). Tall grass uses other meshes than short and mid, warmed in color (`WARMER`).
+  Bare soil is a texture of our own too (`BASE`), with thin tufts and twigs. The copies use the game's
   own colors, so a grass retexture does not change them.
   The ground under them uses copies of the game's own textures too (`GROUND`), in one shared texture set: with a set
   for each grass, squares of ground went black.
@@ -23,6 +39,9 @@ In game: `coc IronManSite_Plain`.
 - Hand work survives a rebuild: sculpted heights go in `<site folder>/terrain_hand.bin` (grid and format of
   terrain_near.bin, absolute units), placed and removed objects in `plan.json`. This script writes neither. Ids of
   generated objects stay the same for the same seed and rules; a changed rule can renumber them.
-- Ruins are not made yet.
+- Ruins (ruins.py, `--ruins` of them): groups of house, shack and small town pieces copied whole from the game's
+  map, with their debris and furniture. Rules find the groups (19 pass, 14 of them may be chosen: not ones cut off
+  a bigger building, nor mostly industrial ones; skeletons stay behind), the seed picks which, where and which way
+  they face. The ground under each is leveled and has no grass. No navmesh or loot.
 - No navmesh, precombines or weather region. Grass has no distant version.
 - `<out>` and `<site folder>` hold game data and stay out of the repo.

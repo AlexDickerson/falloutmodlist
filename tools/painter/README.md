@@ -3,7 +3,7 @@
 Paint what goes where on a map; the generators (`../plain`) fill it. Dev only, standard library Python.
 
 ```
-python serve.py <maps folder> --build python <generator> --map
+python serve.py <maps folder> --build python build.py --data <game Data folder> --template <vanilla terrain .BTR>
 ```
 
 Then open http://127.0.0.1:8770. `--build` comes last, and the map folder is appended to it.
@@ -12,6 +12,7 @@ Without it the Build button is off.
 ## Map folder
 
 - `map.json`
+  - `name`: site id; the worldspace is `IronMan<name>`, `coc IronManSite_<name>`
   - `cells`: side of the square map, 1 to 11
   - `sw`: `[x, y]` of the south-west cell
   - `seed`
@@ -22,3 +23,6 @@ Without it the Build button is off.
 - `zones.png`: 8-bit greyscale, `cells * 32 + 1` square, one pixel per LAND point (128 units), top row north.
   The value is the legend number; 0 is outside the map's shape.
 - `height.png`: optional input, 16-bit greyscale, same size. `min + value / 65535 * (max - min)`.
+
+`build.py` writes `site/` (put `plan.json` and `terrain_hand.bin` there) and `out/` (the plugin) in the map folder.
+Nothing is installed into a mod list.

@@ -1,7 +1,7 @@
 """Write the site folder of a small plain: ground paint that grows grass, and scattered plants.
 
     python -I plain.py <Fallout4.esm> <Fallout4 - Materials.ba2>
-        <Fallout4 - Meshes.ba2> <site folder> --textures <Data folder> [--seed 1] [--hills 200] [--bare-only]
+        <Fallout4 - Meshes.ba2> <site folder> --textures <Data folder> [--seed 1] [--hills 600] [--ruins 4] [--bare-only]
 
 Then build it with tools/sites/plugin.py. Nothing is placed by hand: the rules below and the seed decide
 everything. Grass is not placed at all. The game grows it from the ground texture.
@@ -20,8 +20,11 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 import numpy as np  # noqa: E402
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
+import forest  # noqa: E402
+import ruins  # noqa: E402
+import suburb  # noqa: E402
 from esm import CELL, STEP, Esm, bases, fields, text  # noqa: E402
-from shortgrass import material_of, repoint, shrink, texture, texture_of  # noqa: E402
+from shortgrass import material_of, repoint, shrink, texture, texture_of, tint  # noqa: E402
 
 NEAR = 5            # cells each side of the middle one that have real ground
 FAR = 32            # cells each side of the middle that the distant terrain covers
@@ -29,17 +32,18 @@ PLANTED = 3         # cells each side of the middle one that get plants
 
 # Colors of the ground past the loaded cells, to be matched in game: bare soil, and what each patch looks like
 # from far off.
-SOIL = [70, 58, 44]
-TINT = {"IronManShortGrass": [84, 72, 50], "IronManMidGrass": [92, 79, 55], "IronManTallGrass": [96, 82, 56],
-        "LRubbleRock01Grass": [74, 66, 52]}
-BASE = "LBlastedForestDirt01"           # bare soil, shows wherever no patch covers it
+SOIL = [70, 56, 45]
+TINT = {"IronManShortGrass": [84, 68, 53], "IronManMidGrass": [91, 74, 58], "IronManTallGrass": [93, 78, 62],
+        "IronManStony": [73, 62, 53]}
+RUIN_GROUND = "LBlastedForestDirt01"    # grows nothing
+BASE = "IronManBareSoil"                # shows wherever no patch covers it; a GRASS entry
 # (ground texture, patch size in units, share of the area it covers, which noise). Later ones lie on top.
 # Mid and tall grass share one noise, so tall grass always stands inside a ring of mid grass.
 PATCHES = [
     ("IronManShortGrass", 1600, .35, 0),
     ("IronManMidGrass", 1100, .42, 1),
     ("IronManTallGrass", 1100, .10, 1),
-    ("LRubbleRock01Grass", 700, .08, 2),    # stony
+    ("IronManStony", 700, .08, 2),
 ]
 # Ground textures of our own: like a game texture, growing copies of game grasses. Per grass: the game's grass
 # record, size, and how many grow (a multiple of that record's own density).
@@ -48,8 +52,16 @@ GRASS = {
     "IronManMidGrass": [("DriedGrassLongObj01", .95, 1.5), ("DriedGrassLongObj02", .8, 1.5)],
     # Tall grass is other meshes, upright clumps, so it does not read as more of the same.
     "IronManTallGrass": [("DriedGrassObj01", 1.6, 1), ("DriedGrassObj02", 1.5, 1.5)],
+    # Thin small tufts and dead twigs, so the bare patches are not smooth and empty.
+    BASE: [("DriedGrassLongObj01", .45, .8), ("BlastedForestTwigsObj01", .5, .6)],
+    # Stony ground. The game's own grows RockGrass weeds, which mod lists paint yellow-green.
+    "IronManStony": [("DriedGrassObj01Sparse", .8, 1), ("DriedGrassLongObj01", .45, .8)],
 }
-LIKE = "LDriedGrass01"                  # the ground texture ours are copies of
+LIKE = "LDriedGrass01"                  # the ground texture ours are copies of, with copies of its files (GROUND)
+# Except these, which keep the installed textures of the game texture they are like.
+OWN_LOOK = {BASE: "LBlastedForestDirt01", "IronManStony": "LRubbleRock01Grass"}
+# Color textures to warm up (red, green, blue factors): DriedGrassObj01 is greyer than the grass around it.
+WARMER = {"driedgrassobj01_d.dds": (1.06, 1.0, .86)}
 # The copies keep the game's dry color: each has its own material and its own copy of the color texture.
 # Mod lists repaint the ground under that grass too (yellow-green), so our ground textures have copies of its files.
 GROUND = {key: "textures\\landscape\\ground\\driedgrass01_%s.dds" % key for key in "dns"}
@@ -74,6 +86,17 @@ TALL = [
                 "DebrisPileSmallConc02", "DebrisPile02"], 1, 250, (.6, 1.0), 4, 450),
 ]
 STRAYS = .25        # share of each kind that stands alone, away from any clump
+SITE = {"id": "Plain", "name": "Test Plain", "worldspace": "IronManPlain"}
+
+
+def become_forest():
+    """Swap the plain's rules for the forest's (forest.py)."""
+    global SITE, SOIL, BASE, PLANTS, TALL, PATCHES
+    old_base = BASE
+    SITE, SOIL, BASE, PLANTS, TALL, PATCHES = (forest.SITE, forest.SOIL, forest.BASE, forest.PLANTS, forest.TALL,
+                                               forest.PATCHES)
+    del GRASS[old_base], OWN_LOOK[old_base], GRASS["IronManTallGrass"]
+    GRASS[BASE], OWN_LOOK[BASE] = forest.FLOOR, forest.FLOOR_LIKE
 
 
 def noise(x, y, size, seed):
@@ -92,22 +115,22 @@ def noise(x, y, size, seed):
     return total / weight
 
 
-def scatter(seed, forms, rules=PLANTS, reach=PLANTED, start=0):
+def scatter(seed, forms, rules=PLANTS, reach=PLANTED, start=0, box=None):
     """Refs of the given rules inside `reach` cells of the middle.
 
     Each kind grows in clumps: clump middles are drawn first, more of them where a broad noise is high, then
     plants spread around each middle, the bigger ones nearer to it.
     """
     rng = random.Random(seed)
-    low, high = -reach * CELL, (reach + 1) * CELL
-    cells = (2 * reach + 1) ** 2
+    x0, y0, x1, y1 = box or (-reach * CELL, -reach * CELL, (reach + 1) * CELL, (reach + 1) * CELL)
+    cells = (x1 - x0) * (y1 - y0) / CELL ** 2
     grid, refs = {}, []             # grid: 512 unit buckets of (x, y, spacing)
     for number, (_, models, per_cell, spacing, scale, members, radius) in enumerate(rules, start):
         wanted = round(per_cell * cells)
 
         def middle():
             while True:
-                x, y = rng.uniform(low, high), rng.uniform(low, high)
+                x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
                 thick = min(1.0, max(0.0, (float(noise(x, y, 6000, seed + 100 + number)) - .4) / .2))
                 if rng.random() < .1 + .9 * thick:
                     return x, y
@@ -117,12 +140,12 @@ def scatter(seed, forms, rules=PLANTS, reach=PLANTED, start=0):
         while placed < wanted and tries < wanted * 40:
             tries += 1
             if rng.random() < STRAYS:
-                x, y, closeness = rng.uniform(low, high), rng.uniform(low, high), 0.0
+                x, y, closeness = rng.uniform(x0, x1), rng.uniform(y0, y1), 0.0
             else:
                 cx, cy = rng.choice(middles)
                 dx, dy = rng.gauss(0, radius / 2), rng.gauss(0, radius / 2)
                 x, y, closeness = cx + dx, cy + dy, max(0.0, 1 - math.hypot(dx, dy) / radius)
-            if not (low <= x < high and low <= y < high):
+            if not (x0 <= x < x1 and y0 <= y < y1):
                 continue
             bx, by = int(x // 512), int(y // 512)
             if any(math.hypot(x - px, y - py) < min(spacing, s)
@@ -186,49 +209,10 @@ def distant(x, y, near_origin, seed):
     return color + ((noise(x, y, 5000, seed + 60) - .5) * 14)[..., None]
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("esm")
-    ap.add_argument("materials")
-    ap.add_argument("meshes")
-    ap.add_argument("site")
-    ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--hills", type=float, default=600, help="how far the ground rises and falls, in units")
-    ap.add_argument("--textures", required=True, help="the game's Data folder, for its texture archives")
-    ap.add_argument("--bare-only", action="store_true", help="flat ground, grass and low plants only")
-    a = ap.parse_args()
-    os.makedirs(a.site, exist_ok=True)
-    save = lambda name, value: json.dump(value, open(os.path.join(a.site, name), "w"), indent=1)
-
-    hills = 0 if a.bare_only else a.hills
-    side, far = (2 * NEAR + 1) * 32 + 1, 2 * FAR * 8 + 1
-    origin, far_origin = [-NEAR * CELL, -NEAR * CELL], [-FAR * CELL, -FAR * CELL]
-    heights = {}
-    for name, start, step, size in (("near", origin, STEP, side), ("far", far_origin, 512, far)):
-        xs, ys = np.meshgrid(start[0] + step * np.arange(size), start[1] + step * np.arange(size))
-        heights[name] = np.round(hill(xs, ys, hills, a.seed)).astype("<i2")
-    # Ground sculpted by hand wins. The editor writes it, this script only reads it.
-    hand = os.path.join(a.site, "terrain_hand.bin")
-    if os.path.exists(hand):
-        heights["near"] = np.fromfile(hand, "<i2").reshape(side, side)
-        at, every4 = (origin[0] - far_origin[0]) // 512, heights["near"][::4, ::4]
-        heights["far"][at:at + every4.shape[0], at:at + every4.shape[1]] = every4
-    for name in heights:
-        heights[name].tofile(os.path.join(a.site, "terrain_%s.bin" % name))
-    save("terrain.json", {"near": {"origin": origin, "step": STEP, "cols": side, "rows": side},
-                          "far": {"origin": far_origin, "step": 512, "cols": far, "rows": far}})
-
-    def ground(x, y):
-        """Height of the near terrain mesh at a point."""
-        gx, gy = (x - origin[0]) / STEP, (y - origin[1]) / STEP
-        i, j = min(int(gx), side - 2), min(int(gy), side - 2)
-        fx, fy, h = gx - i, gy - j, heights["near"]
-        return float((h[j, i] * (1 - fx) + h[j, i + 1] * fx) * (1 - fy)
-                     + (h[j + 1, i] * (1 - fx) + h[j + 1, i + 1] * fx) * fy)
-
-    esm = Esm(a.esm)
+def grass_textures(esm, a, grass_rules, own_look):
+    """Write our grass meshes, materials and textures into the site folder. Returns paint.json's "textures"."""
     models = grass_models(esm)
-    wanted = sorted({models[name] for grasses in GRASS.values() for name, _, _ in grasses})
+    wanted = sorted({models[name] for grasses in grass_rules.values() for name, _, _ in grasses})
     found = vanilla(a.meshes, wanted, "meshes")
     def put(data, *path):
         out = os.path.join(a.site, "files", *path)
@@ -243,13 +227,16 @@ def main():
         color = texture_of(data)        # as the material spells it, under textures\
         name, painted = old.split("\\")[-1], color.replace("\\", "/").split("/")[-1]
         put(repoint(data, color, "IronManPlain/" + painted), "Materials", "IronManPlain", name)
-        put(texture(archives, "textures\\" + color.replace("/", "\\")), "Textures", "IronManPlain", painted)
+        dds = texture(archives, "textures\\" + color.replace("/", "\\"))
+        if painted.lower() in WARMER:
+            dds = tint(dds, WARMER[painted.lower()])
+        put(dds, "Textures", "IronManPlain", painted)
         ours[old.lower()] = "Materials\\IronManPlain\\" + name
     for key, path in GROUND.items():
         put(texture(archives, path), "Textures", "IronManPlain", "ground_%s.dds" % key)
     ground_files = {key: "IronManPlain\\ground_%s.dds" % key for key in GROUND}
     textures = {}
-    for ground_name, spec in GRASS.items():
+    for ground_name, spec in grass_rules.items():
         grasses = []
         for name, factor, density in spec:
             # The game grows no grass from a model outside Landscape\Grass.
@@ -258,20 +245,112 @@ def main():
             put(shrink(found[models[name]], factor, (old, ours[old.split("\\", 1)[1].lower()])),
                 "Meshes", *path.split("\\"))
             grasses.append({"like": name, "model": path, "factor": factor, "density": density})
-        textures[ground_name] = {"like": LIKE, "files": ground_files, "grass": grasses}
+        textures[ground_name] = ({"like": own_look[ground_name], "grass": grasses} if ground_name in own_look
+                                 else {"like": LIKE, "files": ground_files, "grass": grasses})
+    return textures
 
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("esm")
+    ap.add_argument("materials")
+    ap.add_argument("meshes")
+    ap.add_argument("site")
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--hills", type=float, default=600, help="how far the ground rises and falls, in units")
+    ap.add_argument("--kind", choices=("plain", "forest", "suburb"), default="plain")
+    ap.add_argument("--ruins", type=int, help="how many groups of ruins to copy from the game's map")
+    ap.add_argument("--map", help="a painted map folder (painted.py); --kind, --ruins and --hills are then unused")
+    ap.add_argument("--textures", required=True, help="the game's Data folder, for its texture archives")
+    ap.add_argument("--bare-only", action="store_true", help="flat ground, grass and low plants only")
+    a = ap.parse_args()
+    if a.map:
+        import painted
+        return painted.main(a, sys.modules[__name__])
+    wooded, built = a.kind == "forest", a.kind == "suburb"
+    if wooded:
+        become_forest()
+    if built:
+        global SITE
+        SITE = suburb.SITE
+    if a.ruins is None:
+        a.ruins = forest.RUINS if wooded else suburb.HOUSES if built else 4
+    os.makedirs(a.site, exist_ok=True)
+    save = lambda name, value: json.dump(value, open(os.path.join(a.site, name), "w"), indent=1)
+
+    hills = 0 if a.bare_only else a.hills
+    side, far = (2 * NEAR + 1) * 32 + 1, 2 * FAR * 8 + 1
+    origin, far_origin = [-NEAR * CELL, -NEAR * CELL], [-FAR * CELL, -FAR * CELL]
+    heights = {}
+    for name, start, step, size in (("near", origin, STEP, side), ("far", far_origin, 512, far)):
+        xs, ys = np.meshgrid(start[0] + step * np.arange(size), start[1] + step * np.arange(size))
+        heights[name] = np.round(hill(xs, ys, hills, a.seed)).astype("<i2")
+    esm = Esm(a.esm)
     every = bases(esm)
+    centre = (CELL // 2, CELL // 2)
+    spots, pads = [], []
+    if built:
+        suburb.flatten(heights["near"], origin, STEP)
+        spots = suburb.lots(ruins.library(esm, every, suburb.FLATNESS), a.seed, a.ruins)
+        pads = ruins.level(heights["near"], origin, spots)
+    elif a.ruins and not a.bare_only:
+        spots = ruins.choose(ruins.library(esm, every), a.seed, a.ruins, PLANTED * CELL, centre,
+                             "shacks\\" if wooded else None)
+        pads = ruins.level(heights["near"], origin, spots)
+    # Ground sculpted by hand wins. The editor writes it, this script only reads it.
+    hand = os.path.join(a.site, "terrain_hand.bin")
+    if os.path.exists(hand):
+        heights["near"] = np.fromfile(hand, "<i2").reshape(side, side)
+        pads = [float(heights["near"][int((y - origin[1]) // STEP), int((x - origin[0]) // STEP)])
+                for _, x, y, _ in spots]
+    at, every4 = (origin[0] - far_origin[0]) // 512, heights["near"][::4, ::4]
+    heights["far"][at:at + every4.shape[0], at:at + every4.shape[1]] = every4
+    for name in heights:
+        heights[name].tofile(os.path.join(a.site, "terrain_%s.bin" % name))
+    save("terrain.json", {"near": {"origin": origin, "step": STEP, "cols": side, "rows": side},
+                          "far": {"origin": far_origin, "step": 512, "cols": far, "rows": far}})
+
+    def ground(x, y):
+        """Height of the near terrain mesh at a point."""
+        gx, gy = (x - origin[0]) / STEP, (y - origin[1]) / STEP
+        i, j = min(int(gx), side - 2), min(int(gy), side - 2)
+        fx, fy, h = gx - i, gy - j, heights["near"]
+        return float((h[j, i] * (1 - fx) + h[j, i + 1] * fx) * (1 - fy)
+                     + (h[j + 1, i] * (1 - fx) + h[j + 1, i + 1] * fx) * fy)
+
+    textures = grass_textures(esm, a, GRASS, OWN_LOOK)
+
     by_name = {v["edid"]: "%08X" % form for form, v in every.items()}
     rules = PLANTS if a.bare_only else PLANTS + TALL
     used = {by_name[m] for rule in rules for m in rule[1]}
-    refs = scatter(a.seed, by_name)
+    refs = scatter(a.seed, by_name, PLANTS)
     if not a.bare_only:
         refs += scatter(a.seed, by_name, TALL, NEAR, len(PLANTS))
-    brown = {by_name[m] for rule in PLANTS[:2] for m in rule[1]}
+    # Under a ruin only the small tufts stay.
+    places, tracks = [], []
+    if wooded and not a.bare_only:
+        places = forest.clearings(a.seed, spots, centre, PLANTED * CELL)
+        tracks = forest.trails(a.seed, places, centre)
+        refs = forest.thin(refs, places, tracks, PLANTS + TALL)
+    tufts = "g:%d." % [r[0] for r in PLANTS].index("tufts")
+    for group, x, y, turn in spots:
+        refs = [r for r in refs if r["id"].startswith(tufts)
+                or ruins.inside(r["pos"][0], r["pos"][1], group, x, y, turn) > 100]
+    if built:
+        paved = suburb.street(a.seed, by_name)
+        refs = [r for r in refs if suburb.road_mask(*r["pos"][:2]) == 0 and abs(r["pos"][1]) > suburb.ROAD + 200
+                or abs(r["pos"][0]) > suburb.HALF + 600]
+        used |= {by_name[m] for m in suburb.names()}
+    brown = {by_name[m] for rule in PLANTS for m in rule[1] if m.startswith(("Bramble", "DeadShrub"))}
     for r in refs:
         r["pos"][2] = round(ground(*r["pos"][:2]) - 4, 1)      # a little sunk, so slopes leave no gap
         if r["base"] in brown:
             r["swap"] = "IronManPlainBrown"
+    ruined = ruins.placed(spots, pads)
+    used |= {r["base"] for r in ruined}
+    refs += ruined
+    if built:
+        refs += paved
 
     copies = [[old, "IronManPlain\\" + old.split("\\")[-1]] for old in BROWN]
     for old, data in vanilla(a.materials, BROWN).items():
@@ -290,10 +369,23 @@ def main():
         edge = np.quantile(field, 1 - share)
         edges.append(float(edge))
         alpha.append((np.clip((field - edge) / .12 + .5, 0, 1) * 255).astype(np.uint8))
+    # Bare dirt under the ruins, so no grass comes up through their floors.
+    under = np.zeros(xs.shape)
+    for group, x, y, turn in spots:
+        under = np.maximum(under, np.clip(1 - ruins.inside(xs, ys, group, x, y, turn) / 250, 0, 1))
+    if tracks:
+        under = np.maximum(under, np.clip((forest.TRAIL + 80 - forest.from_trails(xs, ys, tracks)) / 80, 0, 1))
+    if built:
+        under = np.maximum(under, suburb.road_mask(xs, ys))
+    alpha = [(layer * (1 - under)).astype(np.uint8) for layer in alpha]
+    layers = [p[0] for p in PATCHES]
+    if under.any():
+        alpha.append((under * 255).astype(np.uint8))
+        layers.append(RUIN_GROUND)
     np.stack(alpha).tofile(os.path.join(a.site, "paint_near.bin"))
     xs, ys = np.meshgrid(far_origin[0] + 256 * np.arange(2 * far - 1), far_origin[1] + 256 * np.arange(2 * far - 1))
     np.clip(distant(xs, ys, edges, a.seed), 0, 255).astype(np.uint8).tofile(os.path.join(a.site, "distant.bin"))
-    save("paint.json", {"base": BASE, "layers": [p[0] for p in PATCHES], "textures": textures})
+    save("paint.json", {"base": BASE, "layers": layers, "textures": textures})
 
     # Start where short grass grows, as close to the middle of the middle cell as there is such a spot.
     def open_grass(p):
@@ -301,13 +393,18 @@ def main():
         area = lambda layer: alpha[layer][j - 3:j + 4, i - 3:i + 4].mean() / 255
         return area(0) > .7 and area(2) < .1 and all(math.dist(p, r["pos"][:2]) > 200 for r in refs)
 
-    centre = (CELL // 2, CELL // 2)
-    spots = [(centre[0] + dx, centre[1] + dy) for dx in range(-1920, 1921, 128) for dy in range(-1920, 1921, 128)]
-    start = next((p for p in sorted(spots, key=lambda p: math.dist(p, centre)) if open_grass(p)), centre)
+    near_middle = [(centre[0] + dx, centre[1] + dy) for dx in range(-1920, 1921, 128) for dy in range(-1920, 1921, 128)]
+    # In the forest the trails set out from the middle, so that is where you arrive.
+    start = centre if wooded else next(
+        (p for p in sorted(near_middle, key=lambda p: math.dist(p, centre)) if open_grass(p)), centre)
     middle = list(centre)
-    save("site.json", {"id": "Plain", "name": "Test Plain", "worldspace": "IronManPlain", "blank": True,
+    # Face the first ruin.
+    heading = math.atan2(spots[0][1] - start[0], spots[0][2] - start[1]) if spots else 0.0
+    if built:
+        start, heading = suburb.ARRIVAL, suburb.HEADING
+    save("site.json", {**SITE, "blank": True,
                        "offset": [0, 0, 0], "center": middle, "radius": NEAR * CELL, "boundary": [],
-                       "water": None, "doors": [], "arrival": {"pos": list(start), "heading": 0.0},
+                       "water": None, "doors": [], "arrival": {"pos": list(start), "heading": round(heading, 3)},
                        "distant_color": SOIL, "distant_step": 256})
     print(len(refs), "objects")
 
