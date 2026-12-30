@@ -317,12 +317,17 @@ class Agent:
             self.sleep(0.5)
         return json.loads(answer.read_text(encoding="utf-8"))
 
+    def saved(self, args):
+        """When the newest save of this name was written, for check.py, which loads only what it has just saved."""
+        found = [f.stat().st_mtime for f in (self.prefix(args["slot"]) / DOCUMENTS).rglob(f"{Path(args['name']).name}.fos")]
+        return {"mtime": max(found), "age": max(0, self.clock() - max(found))} if found else {}
+
     def collect(self, args, stream):
         """A tar stream of the copy's recording and logs. A plugin's own copy log wins over the shared one."""
         n = args["slot"]
         found = {}
         for folder in (self.prefix(n) / DOCUMENTS / "F4SE", self.copy_folder(n)):
-            for file in [*folder.glob("*.log"), *folder.glob("trace.tsv")]:
+            for file in [*folder.glob("*.log"), *folder.glob("*.tsv")]:
                 if not re.search(r"\.\d+\.log$", file.name):
                     found[file.name] = file
         with tarfile.open(fileobj=stream, mode="w|") as tar:
@@ -344,7 +349,7 @@ def main(argv):
             if command == "collect":
                 agent.collect(args, sys.stdout.buffer)
                 return
-            if command not in ("info", "listing", "sync_begin", "sync_commit", "prepare", "start", "poll", "stop", "send"):
+            if command not in ("info", "listing", "sync_begin", "sync_commit", "prepare", "start", "poll", "stop", "send", "saved"):
                 raise ValueError(f"no such command: {command}")
             answer = getattr(agent, command)(args)
     except (OSError, RuntimeError, ValueError, KeyError, tarfile.TarError) as error:

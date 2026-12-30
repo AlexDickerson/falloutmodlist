@@ -12,6 +12,8 @@ import sys
 from checks import M4, Wrong, check, m4
 from session import CantTell
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 DOWN, A, E = 40, 65, 69
 PLUGIN = M4[0]
 # The part and the item it is while it's off the gun.

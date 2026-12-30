@@ -1,13 +1,14 @@
 """Shares Alex's PC between threads that test in the real game. See README.md.
 
 python game.py status
-python game.py claim --as "Thread title" --for "what" [--slots 2 [--list changes.json] | --pc --install|--in-turn] [--minutes 20] [--wait 15] [--within 8]
+python game.py claim --as "Thread title" --for "what" [--slots 2 [--list changes.json] | --pc --install|--in-turn|--playing] [--minutes 20] [--wait 15] [--within 8]
 python game.py run <claim> --plan plan.txt --out results\\name [--draw-every 0]
 python game.py start <claim> --visit DebugRange        then: send <claim> "player.getav health", stop <claim>
 python game.py renew <claim> [--minutes 20]
 python game.py release <claim>
 python game.py stop-all
 python game.py claim ... --server          a copy on the Linux server instead, then run, start, send, stop and release as above
+python game.py debug <claim> [--copy N] break|read|detach ...    look inside a server copy's game; see SERVER.md
 python game.py server-sync [--background|--stop]   brings the server's mod list up to the installed one; see SERVER.md
 
 Exit code 0: done. 1: it went wrong. 2: not now, because someone else has the PC.
@@ -267,7 +268,7 @@ class Slots:
             with open(self.folder / "claims.log", "a", encoding="utf-8") as f:
                 f.write(json.dumps(line) + "\n")
 
-    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0, within=None, steps=False, reuse=None, in_turn=False):
+    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0, within=None, steps=False, reuse=None, in_turn=False, playing=False):
         """While an install waits for running tests, only claims that won't delay it get a free slot: those that are over `within`
         so many minutes, and are ended then, and those that work in `steps` and ask pc_wanted(claim) after each.
         With reuse, which returns the number of the installed version, one slot may come with a running game of that version, see park()."""
@@ -301,6 +302,8 @@ class Slots:
                     granted |= {"needs": needs, "wants": slots, "steps": steps}
                 if pc and in_turn:
                     granted["in_turn"] = True
+                if pc and playing:
+                    granted["playing"] = True       # nothing is installed, so tests on the server go on
                 if not why and not pc and any(waits_for_install(c) for c in s["claims"].values()):
                     granted["fills"] = self.clock() + (86400 if steps else within * 60)     # steps end when the install's turn has come
                     granted["until"] = min(granted["until"], granted["fills"])
@@ -964,6 +967,46 @@ def on_server(servers, a):
         show(servers.send(a.claim, a.commands, a.copy))
     elif a.do == "stop":
         servers.stop(a.claim, a.out)
+    elif a.do == "debug":
+        request = {"op": a.op}
+        if a.op == "break":
+            request |= {"offset": int(a.offset, 0), "seconds": a.seconds, "mem": a.mem, "inside": a.inside}
+        elif a.op == "read":
+            request |= {"mem": a.what}
+        found = servers.debug(a.claim, request, a.copy, say=lambda text: print(text, flush=True))
+        print(describe_debug(a.op, found))
+
+
+def dump(memory):
+    lines = []
+    for m in memory:
+        data = bytes.fromhex(m["hex"])
+        lines.append(f"  {m['spec']} at {m['address']:#x}" + ("" if data else ": can't be read"))
+        for i in range(0, len(data), 16):
+            row = data[i:i + 16]
+            text = "".join(chr(b) if 32 <= b < 127 else "." for b in row)
+            lines.append(f"    {i:04x}  {row.hex(' '):<47}  {text}")
+    return lines
+
+
+def describe_debug(op, found):
+    if op == "detach":
+        ran = "A running debugger was ended." if found["ran"] else "No debugger was running."
+        return ran + (" A breakpoint it had left was taken out." if found["restored"] else "")
+    if op == "read":
+        return "\n".join([f"Fallout4.exe starts at {found['base']:#x} in this run.", *dump(found["memory"])])
+    left = found["left"]
+    after = f"Breakpoint {'STILL SET' if left['breakpoint'] else 'removed'}, debugger detached, " \
+            f"game {'runs' if left['game_runs'] else 'HAS ENDED'}."
+    if not found["hit"]:
+        return f"Not hit ({'within ' + format(found['seconds'], 'g') + ' s' if found['why'] == 'not hit' else found['why']}). {after}"
+    lines = [f"Hit {found['at']} on thread {found['thread']}. Fallout4.exe starts at {found['base']:#x} in this run.", "Backtrace:"]
+    lines += [f"  {i:2}  {frame}" for i, frame in enumerate(found["backtrace"])]
+    regs = list(found["registers"].items())
+    lines += ["Registers:", *("  " + "  ".join(f"{n:<3} {v:016x}" for n, v in regs[i:i + 4]) for i in range(0, len(regs), 4))]
+    if found["memory"]:
+        lines += ["Memory:", *dump(found["memory"])]
+    return "\n".join([*lines, after])
 
 
 def show(answer):
@@ -1028,10 +1071,11 @@ def parser():
     p.add_argument("--for", dest="what", required=True)
     p.add_argument("--slots", type=int, default=1)
     p.add_argument("--server", action="store_true", help="a copy on the Linux server; see SERVER.md")
-    p.add_argument("--pc", action="store_true", help="the whole PC; say --install or --in-turn with it")
+    p.add_argument("--pc", action="store_true", help="the whole PC; say --install, --in-turn or --playing with it")
     kind = p.add_mutually_exclusive_group()
     kind.add_argument("--install", action="store_true", help="with --pc: installs, DLL swaps and compiles, which go before all tests")
     kind.add_argument("--in-turn", action="store_true", help="with --pc: speed trials and other measurements, which wait behind earlier tests")
+    kind.add_argument("--playing", action="store_true", help="with --pc: Alex plays. It goes before all tests like an install, but nothing is installed, so tests on the server go on")
     p.add_argument("--list", dest="changes", help="a .json file with changes to the test profile's list, only for these copies; see README.md")
     p.add_argument("--no-ui", action="store_true", help="without PrismaUI, for every test that isn't about our panels; also gives copies a list of their own")
     p.add_argument("--minutes", type=float, default=20)
@@ -1058,6 +1102,18 @@ def parser():
             p.add_argument("--copy", type=int, default=1)
         elif name == "stop":
             p.add_argument("--out", help="folder for the logs")
+    p = sub.add_parser("debug", help="look inside the game of a server copy of your own; see SERVER.md")
+    p.add_argument("claim")
+    p.add_argument("--copy", type=int, default=1)
+    ops = p.add_subparsers(dest="op", required=True)
+    b = ops.add_parser("break", help="wait for the game to reach an offset, report once, and let it go on")
+    b.add_argument("offset", help="from the start of Fallout4.exe, as in the Address Library: 0x1234abc")
+    b.add_argument("--seconds", type=float, default=30, help="how long to wait for the hit, at most 600")
+    b.add_argument("--mem", action="append", default=[], metavar="WHAT", help="also show memory: rcx, rdx+0x10:32, 0x2f000:8, @address")
+    b.add_argument("--inside", action="store_true", help="the offset is inside a function, on the first byte of an instruction")
+    r = ops.add_parser("read", help="show memory without stopping the game")
+    r.add_argument("what", nargs="+", help="offset[:bytes] from Fallout4.exe's start, or @address[:bytes]")
+    ops.add_parser("detach", help="end a waiting breakpoint of this copy")
     sub.add_parser("stop-all").add_argument("--as", dest="who", default="Alex")
     sub.add_parser("host", help=argparse.SUPPRESS)
     sub.add_parser("own", help=argparse.SUPPRESS).add_argument("slot")
@@ -1092,6 +1148,8 @@ def main(argv=None):
     if getattr(a, "claim", "").startswith("s"):
         on_server(server.ServerSlots(slots), a)
         return
+    if a.do == "debug":
+        raise Trouble("debug works on server claims only, which start with s")
     if a.do == "host":
         try:
             slots.host()
@@ -1108,10 +1166,10 @@ def main(argv=None):
     elif a.do == "claim":
         changes = read_changes(a.changes, slots.c["ui_mods"] if a.no_ui else ())
         slots.changes = slots.usual if changes is None else changes
-        if a.pc != (a.install or a.in_turn):
-            raise Trouble("--pc takes --install, for installs, swaps and compiles, or --in-turn, for measurements; neither goes without --pc")
-        name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait, a.within, in_turn=a.in_turn)
-        if a.install and "server" in slots.c and not server.ServerSlots(slots).stop_sync():
+        if a.pc != (a.install or a.in_turn or a.playing):
+            raise Trouble("--pc takes --install, for installs, swaps and compiles, --in-turn, for measurements, or --playing, while Alex plays; none goes without --pc")
+        name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait, a.within, in_turn=a.in_turn, playing=a.playing)
+        if (a.install or a.playing) and "server" in slots.c and not server.ServerSlots(slots).stop_sync():
             print("The sync to the server still reads the mods; it didn't stop within a minute.", file=sys.stderr)
         print(f"Claim {name}: {'the whole PC' if a.pc else 'slot ' + ', '.join(map(str, claim['slots']))}, for {a.minutes:g} minutes. Release it when you are done.")
         if claim.get("fills"):

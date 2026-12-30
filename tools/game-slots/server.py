@@ -4,6 +4,7 @@ The queue is on the PC, in server-state.json next to the PC's own state.json. It
 game.py from before the server slots never sees these claims, so they can't block it or an install.
 """
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -12,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -162,6 +164,14 @@ class Remote:
         if pipe.returncode:
             raise ServerTrouble(f"the upload failed: {error.decode(errors='replace').strip()[-400:]}")
         return done
+
+    def debugger(self, script):
+        """Puts server_debug.py on the server, under a name of its contents, and starts it. -> the running ssh."""
+        data = Path(script).read_bytes()
+        file = f"{self.folder}/server_debug-{hashlib.sha256(data).hexdigest()[:8]}.py"
+        self.run([*self.ssh, f"cat > '{file}.$$' && mv '{file}.$$' '{file}'"], data, seconds=60)
+        return subprocess.Popen([*self.ssh, f"python3 '{file}' '{self.folder}'"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
 
     def collect(self, slot, to):
         data = self.run(self.command("collect"), json.dumps({"slot": slot}).encode())
@@ -487,10 +497,10 @@ class ServerSlots:
                 self.remote.collect(n, out / f"copy-{i}")
         return [f"copy {i}: {problems[n]}" for i, n in enumerate(slots, 1) if n in problems], installed["version"]
 
-    def start(self, name, visit, env=None):
+    def start(self, name, visit, env=None, minutes=MOST_MINUTES):
         count = len(self.keep(name)["slots"])
         plan = f"visit coc {visit}\n" + "".join(f"quiet {plugin} {quest}\n" for plugin, quest in self.pc.c["quiet"])
-        slots = self.start_copies(name, [plan] * count, env or {}, 1, MOST_MINUTES)
+        slots = self.start_copies(name, [plan] * count, env or {}, 1, minutes)
         problems = self.watch(name, slots, "ready", max_minutes=self.pc.c["ready_minutes"])
         if problems:
             self.remote.call("stop", slots=slots, wait=False)
@@ -501,6 +511,61 @@ class ServerSlots:
         if not 1 <= copy <= len(slots):
             raise ServerTrouble(f"copy {copy} of this claim isn't running")
         return self.remote.call("send", slot=slots[copy - 1], commands=commands, seconds=seconds * len(commands))
+
+    def debug(self, name, request, copy=1, say=print, every=2):
+        """One request to the debugger of one of the claim's copies. While it runs, the server hears from us; it takes
+        its breakpoint out as soon as it doesn't."""
+        slots = self.keep(name)["slots"]
+        if not 1 <= copy <= len(slots):
+            raise ServerTrouble(f"the claim has no copy {copy}")
+        pipe = self.remote.debugger(HERE / "server_debug.py")
+        over, lost = threading.Event(), []
+
+        def tell(data):
+            pipe.stdin.write(data)
+            pipe.stdin.flush()
+
+        def alive():
+            try:
+                count = 0
+                while not over.wait(every):
+                    tell(b"\n")
+                    count += 1
+                    if count % 15 == 0:
+                        self.keep(name)         # the claim stays ours while we wait, or the waiting ends
+            except (OSError, ValueError):
+                pass                            # the other side has ended
+            except ServerTrouble as error:
+                lost.append(error)
+                with contextlib.suppress(OSError):
+                    pipe.stdin.close()
+
+        sign = threading.Thread(target=alive, daemon=True)
+        try:
+            tell(json.dumps({**request, "slot": slots[copy - 1]}).encode() + b"\n")
+            sign.start()
+            for line in iter(pipe.stdout.readline, b""):
+                answer = json.loads(line)
+                if "armed" in answer:
+                    a = answer["armed"]
+                    say(f"Breakpoint set at {a['at']} ({a['threads']} threads held). Waiting up to {a['seconds']:g} s; "
+                        "make the game do what calls it now.")
+                elif "error" in answer:
+                    raise ServerTrouble(f"debugger: {answer['error']}")
+                else:
+                    if lost:
+                        raise lost[0]
+                    return answer["done"]
+            error = pipe.stderr.read().decode(errors="replace").strip()
+            raise ServerTrouble(f"the debugger ended without an answer: {error[-400:] or 'no message'}")
+        finally:
+            over.set()
+            with contextlib.suppress(OSError, ValueError):
+                pipe.stdin.close()              # also after Ctrl+C: the server takes the breakpoint out at once
+            try:
+                pipe.wait(30)
+            except subprocess.TimeoutExpired:
+                pipe.kill()
 
     def stop(self, name, out=None):
         slots = self.keep(name)["slots"]

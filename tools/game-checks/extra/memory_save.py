@@ -14,6 +14,8 @@ import sys
 import time
 from pathlib import Path
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 PATCH = "Unofficial Fallout 4 Patch.esp"
 # name: light. Each has one MISC item, 000800.
 PLUGINS = {"MemoryRemoved.esp": False, "MemoryMover.esp": False, "MemoryAdded.esp": False, "MemoryAddedLight.esp": True}

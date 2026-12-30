@@ -6,9 +6,14 @@ python check.py --file extra/parts_and_reloads.py ..."""
 import contextlib
 import math
 import statistics
+import sys
+from pathlib import Path
 
 from checks import G3, HEAVY, JUMPSUIT, M4, MEDIUM, MP5, SHELLS, SHOOTER, SHOTGUN, Wrong, check, replaced, wrong_item
 from session import OPEN, CantTell
+
+sys.path.insert(0, str(Path(__file__).parent))
+from reload_key import nobody_near, spares_filled        # noqa: E402
 
 WHALEGUN, TINA = ("t6m_whalegun.esp", "000616"), ("t6m_357mag.esp", "00077B")
 # Barrels come in families, and a gun takes only one of them.
@@ -151,27 +156,29 @@ def reloads(id, *guns):
     @check(id, fault=NOTHING_TO_RELOAD, left="Watch the hands once during such a reload.")
     def run(game, kit):
         said = []
-        for name, gun in guns:
-            form = game.form(*gun)
-            only_one(game, form)
-            ammo = in_hand(game, form)["ammo"]
-            if ammo == "00000000":
-                raise CantTell(f"the {name} came without ammo")
-            full = game.hold(form, ammo, 200)["loaded"]
-            for _ in range(3):
-                game.shots()
-            game.settle()
-            left = game.state()["gun"]["loaded"]
-            if not 0 < left < full:
-                raise CantTell(f"the {name} had {left} of {full} rounds after three shots")
-            game.carry(ammo, 100)
-            states = game.watch(7, first=("!press ReadyWeapon",))
-            after = states[-1]["gun"]
-            busy = [s["time"] for s in states if s["gun_state"] == 4]
-            if not after or after["loaded"] < after["capacity"]:
-                raise Wrong(f"The {name} didn't reload with {left} of {full} rounds left: it has {after and after['loaded']} seven seconds after R.")
-            said.append(f"The {name} goes from {left} to {after['loaded']} rounds in about {busy[-1] - busy[0]:.1f} seconds." if busy
-                        else f"The {name} goes from {left} to {after['loaded']} rounds.")
+        with nobody_near(game):     # magazines are only filled up in peace
+            for name, gun in guns:
+                form = game.form(*gun)
+                only_one(game, form)
+                ammo = in_hand(game, form)["ammo"]
+                if ammo == "00000000":
+                    raise CantTell(f"the {name} came without ammo")
+                full = game.hold(form, ammo, 200)["loaded"]
+                for _ in range(3):
+                    game.shots()
+                game.settle()
+                left = game.state()["gun"]["loaded"]
+                if not 0 < left < full:
+                    raise CantTell(f"the {name} had {left} of {full} rounds after three shots")
+                game.carry(ammo, 100)
+                spares_filled(game)      # without a full spare magazine a reload takes three times as long, or is refused
+                states = game.watch(7, first=("!press ReadyWeapon",))
+                after = states[-1]["gun"]
+                busy = [s["time"] for s in states if s["gun_state"] == 4]
+                if not after or after["loaded"] < after["capacity"]:
+                    raise Wrong(f"The {name} didn't reload with {left} of {full} rounds left: it has {after and after['loaded']} seven seconds after R.")
+                said.append(f"The {name} goes from {left} to {after['loaded']} rounds in about {busy[-1] - busy[0]:.1f} seconds." if busy
+                            else f"The {name} goes from {left} to {after['loaded']} rounds.")
         return " ".join(said)
 
 
