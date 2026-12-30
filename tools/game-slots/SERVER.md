@@ -16,6 +16,18 @@ Server claims don't count against the PC: they go on while the game is played or
 
 Keep on the PC: pictures that need the usual settings, frame rate measurements, panels (PrismaUI is always left out there), and anything that uses a mod with "(personal)" in its name, which never goes to the server.
 
+## Enemy AI tests
+
+They may use all four server copies while no server test is waiting. On the PC the limit of three for all AI tests together stays.
+
+So that a test which arrives later gets a copy soon, take the fourth copy as a claim of its own, and only when `status` shows no server test waiting:
+
+```
+python game.py claim --server --as "..." --for "..." --slots 1 --minutes 15
+```
+
+Give it plans that end within 15 minutes, don't `renew` it, and `release` it after that one run. A running test keeps its claim past the booked time, so the tool doesn't enforce this.
+
 ## The mod list
 
 The server holds the installed list. A claim is refused ("not now") while its version differs from the PC's, so after an install:

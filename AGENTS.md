@@ -95,7 +95,7 @@ python game.py --state "<slots>" release <claim>
 python game.py --state "<slots>" run <claim> --plan <file or folder> --out <new folder in your job folder>
 ```
 
-`run` plays the plans from [ai-tests](tools/ai-tests), and `report.py` there reads the results. It runs at normal speed only: don't use `fast.py`, which claims PC slots. AI tests hold at most three copies at once, counting everyone's. Compare server numbers only with server numbers; the handover says how one calibration against the PC is done. The check for doorways within 2 s has missed in some server runs, and it isn't known whether the server causes that.
+`run` plays the plans from [ai-tests](tools/ai-tests), and `report.py` there reads the results. It runs at normal speed only: don't use `fast.py`, which claims PC slots. AI tests may use all four server copies while no server test is waiting; take the fourth [as a short claim of its own](tools/game-slots/SERVER.md#enemy-ai-tests). Compare server numbers only with server numbers; the handover says how one calibration against the PC is done. The check for doorways within 2 s has missed in some server runs, and it isn't known whether the server causes that.
 
 **Looking inside the game**, to find functions, offsets and what they are called with. After `start`:
 
