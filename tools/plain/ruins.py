@@ -29,6 +29,7 @@ PIECES = (8, 250)       # building pieces in a group
 SIDE = (400, 2800)      # length of its longer side
 LEVEL = 96              # most the game's ground may rise or fall under it
 MARGIN = 200            # what stands this close around it comes along
+SUNK = 600              # deepest a group's foundations may reach under its ground
 STILTS = 80             # a dock's skirt this high above the ground: a house standing on posts over water
 SEATS = ("chair", "stool", "couch", "sofa", "table", "bench")
 BLEND = 900             # how far the leveled pad takes to meet the hills
@@ -119,7 +120,7 @@ def library(esm, known, flat=LEVEL):
         base = float(np.median(under))
         # On the ground, not up on something or sunk under it.
         bottom = min(r[3][2] + known[r[1]]["bounds"][2] * r[5] for r in group)
-        if not -300 < bottom - base < 100:
+        if not -SUNK < bottom - base < 100:
             continue
         low, high = (low[0] - MARGIN, low[1] - MARGIN), (high[0] + MARGIN, high[1] + MARGIN)
         along = [r for i in range(int(low[0] // CELL), int(high[0] // CELL) + 1)
