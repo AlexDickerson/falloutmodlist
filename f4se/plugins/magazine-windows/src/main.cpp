@@ -13,6 +13,8 @@ namespace
 	constexpr float AWAY{ 40.0f };
 
 	std::vector<Show::Magazine> magazines;  // filled once, before any save loads
+	bool                        noCull{ false };   // temporary, while the rounds don't draw
+	bool                        noCount{ false };
 
 	// One shape of a magazine in the player's first person body.
 	struct Part
@@ -64,9 +66,19 @@ namespace
 			}
 			return;
 		}
+		static std::vector<const void*> seen;
+		if (std::ranges::find(seen, static_cast<const void*>(shape)) == seen.end() && seen.size() < 40) {
+			seen.push_back(shape);
+			REX::INFO("shape {}: {} triangles, {} vertices, flags {:X}, shown {}", a_magazine.rounds, shape->numTriangles, shape->numVertices,
+				a_object.GetFlags(), a_shown);
+		}
 		// With none to draw, the shape is culled, which leaves it one round so that it is still recognised.
-		a_object.SetAppCulled(a_shown == 0);
-		shape->numTriangles = static_cast<std::uint32_t>(a_magazine.triangles * std::max(a_shown, 1));
+		if (!noCull) {
+			a_object.SetAppCulled(a_shown == 0);
+		}
+		if (!noCount) {
+			shape->numTriangles = static_cast<std::uint32_t>(a_magazine.triangles * std::max(a_shown, 1));
+		}
 	}
 
 	void MoveFollower(RE::NiAVObject& a_object, const Show::Move& a_move)
@@ -200,6 +212,8 @@ namespace
 		}
 		std::vector<std::string> wrong;
 		magazines = Show::Read(file, wrong);
+		noCull = std::ranges::find(wrong, "debug|nocull") != wrong.end();
+		noCount = std::ranges::find(wrong, "debug|nocount") != wrong.end();
 		for (const auto& line : wrong) {
 			REX::WARN("left out: {}", line);
 		}
