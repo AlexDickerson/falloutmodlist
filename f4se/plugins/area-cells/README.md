@@ -21,7 +21,7 @@ They take the place of seven of Bethesda's own tests.
 | `AreaCellsWater` | Writes to the log what the graphics card is given for the water in view (`src/WaterCapture.h`) |
 | `AreaCellsDry` | Turns a guard on or off: the camera only counts as under water below the surface |
 | `AreaCellsEdge` | Turns drawing distant water like near water off or on, from the next journey on |
-| `AreaCellsWatch` | Watches for frames over 40 ms until it is called again, then writes to the log what the game's threads were doing in them (`src/FrameWatch.h`) |
+| `AreaCellsWatch` | Looks at the game's threads every 8 ms until it is called again, then writes to the log what each was running and what it waited for, as call trees (`src/FrameWatch.h`) |
 
 ## How it works
 
