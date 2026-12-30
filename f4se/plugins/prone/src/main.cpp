@@ -2,6 +2,7 @@
 #include <Startup.h>
 #include <RE/D/DEFAULT_OBJECT.h>
 #include <RE/P/PlayerControls.h>
+#include <RE/M/MissileProjectile.h>
 #include <RE/T/TESHitEvent.h>
 
 namespace
@@ -125,6 +126,33 @@ namespace
 			}
 		}
 		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
+	// Debug-only observation. A contact in the room may be a miss or one of several
+	// impacts for a shot. Keep the projectile ID so callers can distinguish them.
+	struct Impacts
+	{
+		static std::uint32_t Hook(RE::MissileProjectile* projectile, const RE::Projectile::ImpactCreation& data)
+		{
+			auto player = Player::GetSingleton();
+			if (debugLog && player)
+			{
+				const auto& origin = player->GetPosition();
+				const auto& hit = data.contactPoint; // UNVERIFIED ImpactCreation +00, collidee +20
+				const auto& dir = projectile->movementDirection; // UNVERIFIED Projectile +180
+				const auto& velocity = projectile->velocity; // UNVERIFIED Projectile +18C
+				REX::INFO("impact {:08X} player {} pos {:.2f} {:.2f} {:.2f} dir {:.4f} {:.4f} {:.4f} velocity {:.1f} {:.1f} {:.1f} yaw {:.3f} low {:.2f}",
+					projectile->GetFormID(), data.collidee == player, hit.x-origin.x, hit.y-origin.y, hit.z-origin.z,
+					dir.x,dir.y,dir.z,velocity.x,velocity.y,velocity.z,player->GetAngleZ(),Physics::amount.load());
+			}
+			return original(projectile,data);
+		}
+		static inline REL::Relocation<decltype(&Hook)> original;
+		static void Install()
+		{
+			REL::Relocation<std::uintptr_t> table{RE::MissileProjectile::VTABLE[0]}; // UNVERIFIED ID 1432029
+			original = table.write_vfunc(0xE4, Hook); // UNVERIFIED AddImpact, FC4410
+		}
 	};
 
 	struct Sight
@@ -338,6 +366,10 @@ namespace
 				RE::NiPoint3 eye{}, dir{};
 				p.GetEyeVector(eye, dir, true);
 				const auto cam = eye.z - p.GetPosition().z;
+				Physics::Report(*c, *proxy);
+				auto torso = Sight::Hook(&p, &eye, 3);
+				const auto& pos = p.GetPosition();
+				REX::INFO("torso sample {:.2f} {:.2f} {:.2f} yaw {:.3f}", torso->x-pos.x, torso->y-pos.y, torso->z-pos.z, p.GetAngleZ());
 				REX::INFO("phase {} camera {:.2f} collision {:.3f} ground {} sneak {} allowed {} view {} scene {} compatible {}",
 				          static_cast<int>(stance.phase), cam, proxy->m_aabb.max[2] - proxy->m_aabb.min[2], grounded, sneaking,
 				          allowed, constraints.protectedView, constraints.scene, compatible);
@@ -484,6 +516,7 @@ namespace
 		ui->RegisterSink<RE::MenuOpenCloseEvent>(&events);
 		if (auto hits = RE::TESHitEvent::GetEventSource())
 			hits->RegisterSink(&events); // UNVERIFIED
+		if (debugLog) Impacts::Install();
 		Physics::Install();
 		REL::Relocation<std::uintptr_t> table{RE::PlayerCharacter::VTABLE[0]};
 		Sight::original = table.write_vfunc(0x113, Sight::Hook); // UNVERIFIED EBA5F0 target selector

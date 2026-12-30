@@ -58,6 +58,23 @@ namespace Physics
 		return index < 2 ? c.shapes[index].get() : nullptr; // UNVERIFIED 0x82C140 and 0x82C153
 	}
 
+	inline void Report(Controller& c, Proxy& proxy)
+	{
+		const auto* active = proxy.m_shape;
+		const auto* stock = Original(c);
+		if (!active || !stock) return;
+		auto transform = proxy.m_transform;
+		transform.m_translation = RE::hkVector4f{0,0,0,0};
+		RE::hkAabb full{};
+		stock->CalcAabb(transform, full); // UNVERIFIED slot 06, as for the head shape
+		REX::INFO("original z {:.4f} {:.4f}", full.min[2], full.max[2]);
+		const auto& box = proxy.m_aabb;
+		REX::INFO("shape slot {} stock {} type {} active {} radius {:.4f} height {:.4f} bounds {:.4f} {:.4f} {:.4f} {:.4f} {:.4f} {:.4f}",
+			static_cast<unsigned>(c.shapeType.underlying()), active == stock, static_cast<int>(stock->GetType()),
+			static_cast<int>(active->GetType()), c.radius, c.height,
+			box.min[0],box.min[1],box.min[2],box.max[0],box.max[1],box.max[2]); // UNVERIFIED shape slot 04, proxy +80
+	}
+
 	inline bool Compatible(Controller& c, Proxy& proxy)
 	{
 		if (c.shapeType.underlying() != 1 || !Original(c) || !proxy.m_world)
