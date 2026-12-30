@@ -6,6 +6,10 @@ import zlib
 COMMONWEALTH = 0x3C
 CELL, STEP = 4096, 128
 COMPRESSED = 0x40000
+# The game's masters in a fixed order. A form ID with i in its top byte belongs to MASTERS[i]; a plugin
+# renumbers that byte to the masters it actually lists.
+MASTERS = ("Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm",
+           "DLCworkshop03.esm", "DLCNukaWorld.esm")
 
 
 class Esm:

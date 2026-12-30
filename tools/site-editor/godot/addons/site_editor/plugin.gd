@@ -4,10 +4,22 @@ extends EditorPlugin
 ## sculpt, and one Export button. Moving and turning are Godot's own W and E.
 
 const Site := preload("res://addons/site_editor/site.gd")
+const KEPT := "res://palette.json"      # favourites and recently placed
+const MOST := 400                       # pictures shown at once; a subfolder or a search narrows it
+const PER_FRAME := 6                    # pictures read from disk each frame
 
 var dock: VBoxContainer
-var tabs: OptionButton
+var search: LineEdit
+var folders: Tree
 var list: ItemList
+var count: Label
+var library: Array = []
+var by_form := {}
+var kept := {"favourites": [], "recent": []}
+var chosen := "favourites"
+var waiting: Array = []                 # [row, path] of pictures still to read
+var pictures := {}
+var blank: ImageTexture
 var turn: CheckBox
 var status: Label
 var items: Array = []
@@ -21,7 +33,15 @@ func _enter_tree() -> void:
 	dock = VBoxContainer.new()
 	dock.name = "Palette"
 	dock.custom_minimum_size = Vector2(320, 0)
-	tabs = OptionButton.new()
+	search = LineEdit.new()
+	search.placeholder_text = "Search all pieces: car, sofa, wall brick..."
+	search.clear_button_enabled = true
+	var split := VSplitContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	folders = Tree.new()
+	folders.hide_root = true
+	folders.custom_minimum_size = Vector2(0, 180)
+	count = Label.new()
 	list = ItemList.new()
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	list.max_columns = 0
@@ -32,9 +52,13 @@ func _enter_tree() -> void:
 	turn = CheckBox.new()
 	turn.text = "Random turn"
 	turn.button_pressed = true
-	for node in [tabs, list, turn]:
+	split.add_child(folders)
+	split.add_child(list)
+	split.split_offset = 220
+	for node in [search, split, count, turn]:
 		dock.add_child(node)
-	for pair in [["Sculpt the ground", _sculpt], ["Drop selected to ground", _drop], ["EXPORT", _export]]:
+	for pair in [["★ Favourite on/off", _favourite], ["Sculpt the ground", _sculpt],
+			["Drop selected to ground", _drop], ["EXPORT", _export]]:
 		var button := Button.new()
 		button.text = pair[0]
 		button.pressed.connect(pair[1])
@@ -44,13 +68,11 @@ func _enter_tree() -> void:
 	status.text = "Fly: hold right mouse, WASD.\nPick a piece, click the ground. R turns it, Esc stops.\nMove: W. Turn: E. Delete: Del."
 	dock.add_child(status)
 	add_control_to_dock(DOCK_SLOT_LEFT_UL, dock)
-	var names := ["rocks", "trees", "buildings", "cover", "enemies", "site"]
-	for name in names:
-		tabs.add_item(name.capitalize() if name != "site" else "Used on this site")
-	tabs.item_selected.connect(func(i): _fill(names[i]))
+	search.text_changed.connect(func(_t): _fill())
+	folders.item_selected.connect(_folder_picked)
 	list.item_selected.connect(func(i): _arm(items[i]))
 	set_input_event_forwarding_always_enabled()
-	_fill.call_deferred("rocks")
+	_load_library.call_deferred()
 	_open_site.call_deferred()
 
 
@@ -88,19 +110,133 @@ func _open_site() -> void:
 	key.pressed = true
 	Input.parse_input_event(key)
 
-func _fill(tab: String) -> void:
+func _load_library() -> void:
+	var placeholder := Image.create_empty(88, 88, false, Image.FORMAT_RGBA8)
+	placeholder.fill(Color(0.3, 0.3, 0.33))
+	blank = ImageTexture.create_from_image(placeholder)
+	library = Site.library().values()
+	library.sort_custom(func(a, b): return a.edid.naturalnocasecmp_to(b.edid) < 0)
+	for item in library:
+		by_form[item.form] = item
+		if not item.has("folder"):          # a library made before there were folders
+			item.folder = item.tab
+	kept.merge(Site.read_json(KEPT, {}), true)
+	_build_folders()
+	if kept.favourites.is_empty():
+		chosen = "recent" if not kept.recent.is_empty() else ""
+	_fill()
+
+
+## The model folders of the game as a tree, with how many pieces each holds.
+func _build_folders() -> void:
+	folders.clear()
+	var root := folders.create_item()
+	for pair in [["★ Favourites", "favourites"], ["Recent", "recent"], ["Used on this site", "used"]]:
+		var row := folders.create_item(root)
+		row.set_text(0, pair[0])
+		row.set_metadata(0, pair[1])
+	var total := {}
+	var shown := {}
+	for item in library:
+		var path := ""
+		for part in item.folder.split("/"):
+			path = (path + "/" + part.to_lower()) if path else part.to_lower()
+			total[path] = total.get(path, 0) + 1
+			if not shown.has(path):
+				shown[path] = part
+	var paths := total.keys()
+	paths.sort()
+	var rows := {}
+	for path in paths:
+		var above: String = path.get_base_dir()
+		var row := folders.create_item(rows.get(above, root))
+		row.set_text(0, "%s (%d)" % [shown[path], total[path]])
+		row.set_metadata(0, "folder:" + path)
+		row.collapsed = true
+		rows[path] = row
+
+
+func _folder_picked() -> void:
+	chosen = folders.get_selected().get_metadata(0)
+	search.text = ""
+	_fill()
+
+
+func _matching() -> Array:
+	var words := search.text.to_lower().split(" ", false)
+	if not words.is_empty():
+		return library.filter(func(item):
+			var text: String = (item.edid + " " + item.folder + " " + item.get("dlc", "")).to_lower()
+			for word in words:
+				if not text.contains(word):
+					return false
+			return true)
+	if chosen == "favourites" or chosen == "recent":
+		return kept[chosen].filter(func(f): return by_form.has(f)).map(func(f): return by_form[f])
+	if chosen == "used":
+		var used := {}
+		if _root():
+			for node in _root().get_node("Placed").get_children() + _root().get_node("Generated").get_children():
+				used[node.get_meta("base", "")] = true
+		return library.filter(func(item): return used.has(item.form))
+	if chosen.begins_with("folder:"):
+		var want := chosen.substr(7)
+		return library.filter(func(item):
+			var folder: String = item.folder.to_lower()
+			return folder == want or folder.begins_with(want + "/"))
+	return []
+
+
+func _fill() -> void:
 	list.clear()
-	items = []
-	for item in Site.library().values():
-		if item.tab == tab:
-			items.append(item)
-	items.sort_custom(func(a, b): return a.edid < b.edid)
+	waiting.clear()
+	var found := _matching()
+	items = found.slice(0, MOST)
 	for item in items:
 		var i := list.add_item(item.edid)
-		list.set_item_tooltip(i, item.edid)
-		var picture: String = "res://library/thumbs/" + item.edid + ".png"
-		if FileAccess.file_exists(picture):
-			list.set_item_icon(i, ImageTexture.create_from_image(Image.load_from_file(picture)))
+		list.set_item_tooltip(i, "%s\n%s%s" % [item.edid, item.folder,
+			"\n" + item.dlc if item.get("dlc", "") else ""])
+		if pictures.has(item.edid):
+			list.set_item_icon(i, pictures[item.edid])
+		else:
+			list.set_item_icon(i, blank)
+			waiting.append([i, "res://library/thumbs/" + item.edid + ".png"])
+	if found.size() > MOST:
+		count.text = "First %d of %d. Open a subfolder or search." % [MOST, found.size()]
+	elif found.is_empty():
+		count.text = "No match." if search.text else ("Pick a folder, or search." if chosen == "" else "Nothing here yet.")
+	else:
+		count.text = "%d pieces" % found.size()
+
+
+func _process(_delta: float) -> void:
+	for n in mini(PER_FRAME, waiting.size()):
+		var next: Array = waiting.pop_front()
+		var path: String = next[1]
+		if next[0] < items.size() and FileAccess.file_exists(path):
+			var picture := ImageTexture.create_from_image(Image.load_from_file(path))
+			pictures[items[next[0]].edid] = picture
+			list.set_item_icon(next[0], picture)
+
+
+func _remember() -> void:
+	FileAccess.open(KEPT, FileAccess.WRITE).store_string(JSON.stringify(kept))
+
+
+func _favourite() -> void:
+	if not armed:
+		status.text = "Pick a piece in the palette first."
+		return
+	var form: String = armed.form
+	if kept.favourites.has(form):
+		kept.favourites.erase(form)
+		status.text = armed.edid + " is no longer a favourite."
+	else:
+		kept.favourites.append(form)
+		status.text = armed.edid + " added to Favourites."
+	_remember()
+	if chosen == "favourites" and not search.text:
+		_fill.call_deferred()
 
 
 func _root() -> Node:
@@ -170,6 +306,10 @@ func _put(at: Transform3D) -> void:
 	undo.add_do_reference(node)
 	undo.add_undo_method(parent, "remove_child", node)
 	undo.commit_action()
+	kept.recent.erase(armed.form)
+	kept.recent.push_front(armed.form)
+	kept.recent = kept.recent.slice(0, 40)
+	_remember()
 	if turn.button_pressed:
 		yaw = randf() * TAU
 

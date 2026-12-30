@@ -71,7 +71,7 @@ func _run() -> void:
 	var scenes := {}
 	var forms := lib.keys()
 	forms.sort()
-	var rocks: Array = forms.filter(func(f): return lib[f].tab == "rocks")
+	var rocks: Array = forms.filter(func(f): return "rocks" in lib[f].get("folder", lib[f].tab).to_lower())
 	var wanted := [rocks[0], rocks[1], forms.filter(func(f): return lib[f].tab == "enemies")[0]]
 	t = Time.get_ticks_usec()
 	for i in wanted.size():

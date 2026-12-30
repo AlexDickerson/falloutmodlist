@@ -51,7 +51,12 @@ func _run() -> void:
 		var path: String = FOLDER + "/" + item.edid + ".png"
 		if FileAccess.file_exists(path):
 			continue
-		var node: Node3D = Site.scene_of(item).instantiate()
+		var scene: PackedScene = load(Site.ENEMY) if item.type == "NPC_" else ResourceLoader.load(
+			"res://library/" + item.model, "", ResourceLoader.CACHE_MODE_IGNORE)
+		if not scene:
+			print("no picture for ", item.edid)
+			continue
+		var node: Node3D = scene.instantiate()
 		view.add_child(node)
 		var box := box_of(node)
 		var away := maxf(box.size.length(), 0.5) * 1.45
@@ -62,5 +67,7 @@ func _run() -> void:
 		view.get_texture().get_image().save_png(path)
 		node.free()
 		drawn += 1
+		if drawn % 500 == 0:
+			print("drew %d so far" % drawn)
 	print("drew %d pictures" % drawn)
 	quit()
