@@ -23,6 +23,30 @@ int main()
 	check(!Rules::IsBeam("") && !Rules::IsBeam("TritiumDot019:0"), "a night sight is no beam by itself");
 	check(Rules::IsCylinderBeam("Cylinder.003_Cylinder.003_None") && !Rules::IsCylinderBeam("Cylinder"), "only the one cylinder");
 
+	check(Rules::IsDot("LaserSightDot:0") && Rules::IsDot("_LaserDot") && !Rules::IsDot("LaserSightBeam:0") && !Rules::IsDot("TritiumDot019:0"), "which shapes are a dot");
+	const auto blue = Rules::DotColor({ 0.0f, 0.0f, 0.5f });
+	check(blue.b > 0.99f && blue.r > 0.1f && blue.r < 0.2f && blue.r == blue.g, "a dot keeps its color, with some white in it");
+	check(Rules::DotColor({ 0.0f, 0.0f, 0.0f }).r == 1.0f, "no color becomes red");
+	const auto orange = Rules::DotColor({ 1.0f, 0.14f, 0.0f });
+	check(orange.r > 0.99f && orange.g < 0.15f, "an orange red becomes red");
+	check(Rules::DotShrink(0.0f, 1.0f, false) == 2.5f && Rules::DotShrink(1300.0f, 1.0f, false) == 2.0f && Rules::DotShrink(9000.0f, 1.0f, false) == 1.0f,
+		"a mod's texture: small nearby, larger far away, up to the whole shape");
+	check(Rules::DotShrink(100.0f, 2.0f, false) == 1.25f && Rules::DotShrink(100.0f, 9.0f, false) == 1.0f, "a mod's texture: the size setting");
+	check(Rules::DotShrink(100.0f, 1.0f, true) == 1.0f && Rules::DotShrink(1400.0f, 1.0f, true) == 0.5f && Rules::DotShrink(9000.0f, 1.0f, true) == 0.35f,
+		"our texture: whole nearby, only its middle far away");
+	check(Rules::DotShrink(100.0f, 0.5f, true) == 2.0f, "our texture: the size setting");
+
+	const Rules::Vector from{ 0.0f, 2.0f, 0.0f }, to{ 1.0f, 300.0f, -2.0f };
+	const Rules::Turn   turn{ from, to };
+	const auto          turned = turn(from);
+	const auto          miss = turned.Cross(to);
+	check(turn.Small() && miss.Dot(miss) < 1e-4f && std::abs(turned.Dot(turned) - 4.0f) < 1e-4f, "a beam turns to the spot and keeps its length");
+	const auto side = turn({ 1.0f, 0.0f, 0.0f });
+	check(std::abs(side.Dot(turned)) < 1e-4f && std::abs(side.Dot(side) - 1.0f) < 1e-4f, "its sides turn along");
+	check(!Rules::Turn({ 0.0f, 1.0f, 0.0f }, { 1.0f, 1.0f, 0.0f }).Small() && !Rules::Turn({ 0.0f, 1.0f, 0.0f }, { 0.0f, -1.0f, 0.0f }).Small() &&
+			  !Rules::Turn({ 0.0f, 0.0f, 0.0f }, to).Small(),
+		"a beam that points elsewhere stays");
+
 	Rules::Recheck recheck;
 	check(!recheck.Due(0.1f, false), "nothing to do right after a look");
 	check(recheck.Due(0.0f, true), "a change is handled at once");
