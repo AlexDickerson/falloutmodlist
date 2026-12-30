@@ -69,13 +69,16 @@ def wrap_textures(path):
 def lines(esm, site, objects, plan):
     """One line of LODGen's list for each piece to draw far off."""
     refs = [r for r in objects["refs"] if r["id"] not in set(plan.get("remove", []))] + plan.get("refs", [])
-    bases = objects["bases"]
+    bases = dict(objects["bases"], **plan.get("bases", {}))      # hand-placed things bring their own
     found = lod_models(esm, {int(r["base"], 16) for r in refs})
     near = site["radius"]       # plugin.py only writes what stands in the near cells (or is big and persistent)
     cx, cy = site["center"]
     out, counts = [], {"own LOD model": 0, "full model": 0, "left out": 0}
     for n, r in enumerate(refs):
         base = bases[r["base"]]
+        if int(r["base"], 16) >> 24:
+            counts["left out"] += 1     # a DLC piece: LODGen is only given the base game's archives
+            continue
         x, y, z = r["pos"]
         flags, lod = found.get(int(r["base"], 16), (0, []))
         b = base["bounds"]
