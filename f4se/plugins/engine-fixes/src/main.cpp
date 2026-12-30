@@ -66,6 +66,7 @@ namespace
 	{
 		static bool done = false;
 		if (a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data && !std::exchange(done, true)) {
+			Fixes::ProneView();
 			Apply(AT_DATA);
 		} else if (a_message->type == F4SE::MessagingInterface::kPostLoadGame) {
 			Fixes::LeavePipboyMusic();

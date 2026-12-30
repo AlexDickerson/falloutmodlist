@@ -29,6 +29,7 @@ namespace Fixes
 	bool LowerGun();
 
 	// When the game has loaded its plugins.
+	void ProneView();
 	bool InteriorFog();
 	bool OutlineHighlight();
 	bool GreetingDistance();
