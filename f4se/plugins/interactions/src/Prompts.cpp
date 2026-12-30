@@ -43,6 +43,8 @@ namespace Prompts
 		};
 		static_assert(offsetof(Entry, choice) == 0x18 && offsetof(Entry, perk) == 0x28);
 
+		Entry* trade{ nullptr };  // our entry for Prompt::kTrade
+
 		constexpr std::uint8_t ACTIVATE{ 0x0E };
 		constexpr std::uint8_t ADD_CHOICE{ 0x09 };
 
@@ -97,7 +99,12 @@ namespace Prompts
 				if (a_entry->perk == perk && a_entry->perk && IsOurs(*a_entry)) {
 					const auto form = a_count > 1 && a_args && a_args[1] ? *static_cast<RE::TESForm**>(a_args[1]) : nullptr;
 					const auto target = form ? form->IsReference() : nullptr;
-					if (!target || !Fits(static_cast<Prompt>(a_entry->choice->fragment), *target)) {
+					const auto prompt = static_cast<Prompt>(a_entry->choice->fragment);
+					if (!target || !Fits(prompt, *target)) {
+						return false;
+					}
+					// With Trade and Inventory on the same person the game showed neither, so Trade goes first.
+					if (prompt == Prompt::kInventory && trade && Fits(Prompt::kTrade, *target) && original(trade, a_count, a_args, a_params)) {
 						return false;
 					}
 				} else if (a_entry->perk == bottlePerk && a_entry->perk && !fillOn.load(std::memory_order_relaxed)) {
@@ -326,6 +333,16 @@ namespace Prompts
 		ashPile = data->LookupForm<RE::BGSKeyword>(0x18FB4B, GAME_FILE);
 		constexpr std::array<RE::TESFormID, 4> DRINKS{ 0x0F4AEC, 0x0F4AED, 0x10C416, 0x249F30 };  // drink, water, alcohol, Nuka-Cola
 		std::ranges::transform(DRINKS, drinks.begin(), [&](RE::TESFormID a_id) { return data->LookupForm<RE::BGSKeyword>(a_id, GAME_FILE); });
+
+		for (const auto pointer : perk->perkEntries) {
+			const auto entry = reinterpret_cast<Entry*>(pointer);
+			if (entry && IsOurs(*entry) && entry->choice->fragment == std::to_underlying(Prompt::kTrade)) {
+				trade = entry;
+			}
+		}
+		if (!trade) {
+			REX::ERROR("the Trade entry is missing from IronManInteractions.esp");
+		}
 
 		OpenBottlePerk();
 		REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE::BGSEntryPointPerkEntry[0] };

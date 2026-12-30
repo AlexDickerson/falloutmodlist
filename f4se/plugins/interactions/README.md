@@ -10,7 +10,7 @@ Replaces Alternative Activation Prompts, Dynamic Activation Key and Hit Those Ob
 | Eat, Drink, Use | Food, drinks, chems and plants |
 | Take | Books and notes, without reading them. Notes that belong to a quest keep only the game's prompt, because quests wait for them to be read |
 | Fill bottle | Water and fountains, while you carry an empty bottle. This is the game's own prompt from survival mode |
-| Trade, Inventory | Merchants; companions and settlers. Someone who is both shows both |
+| Trade, Inventory | Merchants; companions and settlers. Someone who is both shows only Trade, because the game shows neither prompt when both apply |
 
 **Hits on things:**
 
