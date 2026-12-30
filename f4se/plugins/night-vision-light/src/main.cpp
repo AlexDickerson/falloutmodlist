@@ -188,6 +188,16 @@ namespace
 	constexpr std::string_view menus[]{ "PauseMenu", "LoadingMenu", "MainMenu", "PipboyMenu", "Console", "DialogueMenu",
 		"ContainerMenu", "BarterMenu", "WorkshopMenu", "ExamineMenu", "TerminalMenu", "VATSMenu", "FavoritesMenu", "LockpickingMenu" };
 
+	// The hooks go in from a loading thread while the main thread may already call these functions. The game's own
+	// function has to be stored before the hook is in the table, or a call in between goes to address 0.
+	template <class Hooked>
+	void Install(REL::ID a_vtable, std::size_t a_slot)
+	{
+		REL::Relocation<std::uintptr_t> table{ a_vtable };
+		Hooked::original = reinterpret_cast<const std::uintptr_t*>(table.address())[a_slot];
+		table.write_vfunc(a_slot, Hooked::Hook);
+	}
+
 	struct PlayerUpdate
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
@@ -274,11 +284,9 @@ namespace
 						REX::INFO("Flashlight Stealth Fix loaded {}", fix && fix->compileIndex != 0xFF);  // UNVERIFIED
 					}
 				}
-				REL::Relocation<std::uintptr_t> controls{ RE::VTABLE::MenuControls[0] };  // UNVERIFIED: 897854
-				MenuInput::original = controls.write_vfunc(0, MenuInput::Hook);  // UNVERIFIED: 12A7E90
+				Install<MenuInput>(RE::VTABLE::MenuControls[0], 0);  // UNVERIFIED: 897854 -> 12A7E90
 				ui->RegisterSink(&sink);  // UNVERIFIED: Gun Lights menu sink
-				REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
-				PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);  // UNVERIFIED: chained player update
+				Install<PlayerUpdate>(RE::PlayerCharacter::VTABLE[0], 0xCF);  // UNVERIFIED: chained player update
 			}
 			break;
 		case F4SE::MessagingInterface::kPreLoadGame:
