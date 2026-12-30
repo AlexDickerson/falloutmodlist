@@ -76,6 +76,8 @@ namespace Motion
 	// Close to a_value while that is small, and never beyond a_most.
 	inline float Limit(float a_value, float a_most) { return a_most * std::tanh(a_value / a_most); }
 
+	inline constexpr float AIM_TIME{ 0.08f };  // how fast the gun comes to the eye
+
 	class Gun
 	{
 	public:
@@ -159,7 +161,6 @@ namespace Motion
 		static constexpr float FASTEST_RUN{ 600.0f };
 		static constexpr float FASTEST_FALL{ 800.0f };
 		static constexpr float PACE_TIME{ 0.3f };
-		static constexpr float AIM_TIME{ 0.08f };
 		static constexpr float TURN_LAG{ 0.018f };     // degrees for each degree a second
 		static constexpr float TURN_ROLL{ 0.008f };
 		static constexpr float SIDE_LAG{ 0.0018f };    // units for each unit a second
