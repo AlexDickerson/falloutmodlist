@@ -10,7 +10,7 @@ python check.py --file extra/reload_key.py ..."""
 import contextlib
 import re
 
-from checks import M4, MP5, RIFLE_AMMO, SMG_AMMO, Wrong, check, in_mode
+from checks import M4, MP5, RIFLE_AMMO, SMG_AMMO, Wrong, check, in_mode, nobody_near
 from session import CantTell
 
 LASER, CELLS = ("Fallout4.esm", "09983B"), ("Fallout4.esm", "0C1897")
@@ -27,18 +27,6 @@ def nothing_to_load(game, kit):
         yield
     finally:
         spares["count"] = 200
-
-
-@contextlib.contextmanager
-def nobody_near(game):
-    """The people of the test room fight the player at the first shot, and magazines are only filled up in peace."""
-    people = [a["id"] for a in game.actors() if not a["dead"]]
-    game.run(*(f"{p}.disable" for p in people), "player.stopcombat", "!wait 6")
-    try:
-        yield
-    finally:
-        if people:
-            game.run(*(f"{p}.enable" for p in people), "!wait 1")
 
 
 def spares_filled(game):
