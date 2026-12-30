@@ -15,6 +15,7 @@ namespace
 	std::vector<Show::Magazine> magazines;  // filled once, before any save loads
 	bool                        noCull{ false };   // temporary, while the rounds don't draw
 	bool                        noCount{ false };
+	bool                        noNext{ false };   // temporary: don't call Magazines_NextRounds
 
 	// One shape of a magazine in the player's first person body.
 	struct Part
@@ -133,7 +134,7 @@ namespace
 			REX::INFO("Magazines {} what the next magazine holds", found ? "says" : "doesn't say");
 			return found;
 		}();
-		return next ? next() : -1;
+		return next && !noNext ? next() : -1;
 	}
 
 	// Each frame that the game isn't paused.
@@ -214,6 +215,7 @@ namespace
 		magazines = Show::Read(file, wrong);
 		noCull = std::ranges::find(wrong, "debug|nocull") != wrong.end();
 		noCount = std::ranges::find(wrong, "debug|nocount") != wrong.end();
+		noNext = std::ranges::find(wrong, "debug|nonext") != wrong.end();
 		for (const auto& line : wrong) {
 			REX::WARN("left out: {}", line);
 		}
