@@ -36,6 +36,7 @@ namespace
 	PRISMA_UI_API::IVPrismaUI11*   prisma{ nullptr };
 	PrismaView                     view{ 0 };
 	bool                           pageReady{ false };
+	int                            attempts{ 0 };  // at creating the page
 	std::vector<File>              files;  // the report that the page shows
 	System::Picture                frame;
 	std::atomic<bool>              askAfterCrash{ true };
@@ -386,6 +387,7 @@ namespace
 			prisma->Hide(view);
 		}
 		files.clear();
+		attempts = 0;
 		busy = false;
 	}
 
@@ -412,6 +414,9 @@ namespace
 			Say("The error report screen did not open");
 			Close();
 			return;
+		}
+		if (aboutCrash) {
+			crashLog.reset();  // only now is the player asked
 		}
 		SendReport();
 	}
@@ -476,11 +481,25 @@ namespace
 		pageReady = false;
 		view = prisma->CreateView(PAGE, OnPageReady);
 		if (!view) {
+			// At the main menu PrismaUI is often ready only a moment after the game.
+			if (++attempts < 40) {
+				std::thread([] {
+					std::this_thread::sleep_for(std::chrono::milliseconds{ 500 });
+					GameThread::AddTask("error report page", [] {
+						if (busy) {
+							ShowPage();
+						}
+					});
+				}).detach();
+				return;
+			}
+			attempts = 0;
 			REX::ERROR("PrismaUI could not load {}", PAGE);
 			Say("The error report screen did not open");
 			Close();
 			return;
 		}
+		attempts = 0;
 		prisma->SetViewRole(view, PRISMA_UI_API::ViewRole::kPanel);
 		prisma->SetViewOwnsEscape(view, true);
 		prisma->Hide(view);
@@ -495,7 +514,6 @@ namespace
 		REX::INFO("asking about {}", Utf8Name(*crashLog));
 		aboutCrash = true;
 		CollectCrash();
-		crashLog.reset();
 		ShowPage();
 	}
 
