@@ -7,6 +7,7 @@ paints   name: look, a list of (material, replacement), or the (plugin, number) 
 palette  the materials that a paint colors when it is only a position on the armor's color palette
 styles   attach point name: (armor piece, {name: (look, attach points that it brings)}). The first one is the default.
 coats    attach point name: {name: look}, or as in paints a material swap or None. For the whole suit; the first one is the default.
+size_armor  size: {zone: armor piece}, for families whose sizes are separate armors rather than looks
 extras   attach point name: {option: gear line of outfits.txt}. "None" is added and is the default.
 meshes   attach point name: {name: attachment of the armor's mod that adds a mesh or an effect}. The first one is the default.
 without  (zone, size) pairs that the mod has no piece for
@@ -120,6 +121,20 @@ def ranger_head():
         meshes={"Visor": {"Clear Lenses": None, "Red Lenses": "rangermask_PredaVisor"}})
 
 
+def nuka(family, size, end=""):
+    """A Nuka-World family's limbs. Its arms and legs come in numbered or lettered cuts; end picks one for each."""
+    arm, leg = end if isinstance(end, tuple) else (end, end)
+    stem = f"DLC04_Armor_{family}_{size}_"
+    return {"Torso": stem + "Torso", "Left Arm": stem + "ArmLeft" + arm, "Right Arm": stem + "ArmRight" + arm,
+            "Left Leg": stem + "LegLeft" + leg, "Right Leg": stem + "LegRight" + leg}
+
+
+def nuka_suit(family, limbs_light, limbs_heavy, under, **more):
+    return dict(third=True, base=[], limbs=limbs_light, sizes={"Light": None, "Heavy": None}, size_armor={"Heavy": limbs_heavy},
+                paints={}, extras={},
+                pieces={"Underclothes": {shown: f"DLC04_Armor_{family}_Underarmor_{n}" for shown, n in under.items()}}, **more)
+
+
 def cross(prefix, names):
     return {shown: prefix + end for shown, end in names.items()}
 
@@ -199,6 +214,38 @@ def numbered(prefix, names):
 def stalker_jacket_colors():
     return numbered("XXX_om_Stalker_Jacket_", {f"{c} Jacket": e for c, e in {"Default": "Base", "Brown": "Brown", "Children of Atom": "CoA",
                                                 "Grey": "Grey", "Sand": "Sand", "White": "White"}.items()})
+
+
+def galactac():
+    """Galac-Tac Redux's uniform and gear. The arm guards are limbs, with sizes and paints; the rest are pieces, each in
+    a few colors, since one suit holds 32 of those."""
+    ar, soft = "mod_armor_Ar500", {"Black": "Black", "Tan": "tan", "Green": "Green", "Coyote": "Coyote"}
+    vests = {}
+    for color, end in soft.items():
+        for kind, kit in (("Soft Vest", "SoftvestKitloadout"), ("Soft Vest, Full Kit", "SoftvestKitFull")):
+            vests[f"{color} {kind}"] = ("ar500vestsoft", f"{ar}_Softvest{end}", f"{ar}_Softvestpocketcolor{end}", f"{ar}_{kit}")
+        vests[f"{color} Plate Carrier"] = ("ar500vest_GTPlates", f"{ar}_paint_{end}_GT", f"{ar}_paint_{end}_GTplates",
+                                           f"{ar}_paint_{end}_GTpockets", f"{ar}_GTpockets")
+    two = {"Black": ("black", "sBlack"), "Tan": ("tan", "Tan")}
+    belts = {f"{color} {kind}": ("ar500Belt", f"{ar}beltwebcolor{low}", f"{ar}beltpocketcolor{low}", f"{ar}{kit}")
+             for color, (low, _) in two.items() for kind, kit in (("Webbing Belt", "beltwebbingonly"), ("Belt Kit", "beltfullkit"))}
+    packs = {f"{color} {kind}": (armor, f"{ar}_Backpackcolor{end}", f"{ar}_BackpackKitcolor{color}")
+             for color, (_, end) in two.items()
+             for kind, armor in (("Large Pack", "ar500Largebackpack"), ("Shooter's Pack", "ar500Shooterspack"), ("Small Pack", "ar500Smallbackpack"))}
+    colors = ("Black", "Tan", "Green", "Coyote")
+    return dict(
+        third=True, repaints=True, painted_pieces=True, base=["AR500uniform"], extras={},
+        limbs={"Left Arm": "ar500GTLeftArmlite", "Right Arm": "ar500GTRightArmlite"},
+        sizes={"Shoulder": f"{ar}_armLitehalf", "Bracer": f"{ar}_armLitefull", "Heavy": None},
+        size_armor={"Heavy": {"Left Arm": "ar500GTLeftArmsoftarmorheavy", "Right Arm": "ar500GTRightArmsoftheavy"}},
+        paints={"Black": None} | {c: f"{ar}Arm_paint_{c}" for c in colors[1:]},
+        coats={"Pants": {f"{c} Pants": f"{ar}_clothes{c.lower()}" for c in colors},
+               "Shirt": {f"{c} Shirt": f"{ar}_clothes{c}shirt" for c in colors}},
+        pieces={"Vest": vests | {"No Vest": None},
+                "Gloves": {f"{c} Gloves": ("ar500Gloves", f"{ar}_Glove{c}") for c in ("Black", "Tan")} | {"No Gloves": None},
+                "Belt": belts | {"No Belt": None},
+                "Backpack": {"No Pack": None} | packs,
+                "Neck Cover": {"No Shemagh": None, "Shemagh": "ar500Shemagh_cape"}})
 
 
 SUITS = {
@@ -574,7 +621,8 @@ SUITS = {
                     "No": "Default", "US Flag": "1", "JTF2": "2", "UK": "3", "Canada": "4", "Vietnam": "5", "Brazil": "BR", "Skull": "GR",
                     "Made in France": "FR", "Ukraine": "UKR", "Iran": "IR", "Russia": "RU", "Wales": "6"}.items()}}),
     "PMC FAST-MT Helmet": dict(
-        third=True, head="Helmet", repaints=True, base=["Helmet_Tital_PMC_Fast_Code"], limbs={}, sizes={}, paints={}, extras={},
+        # The helmet itself leaves the long hair (slot 31) alone, or the head looks bald without the balaclava, which hides it.
+        third=True, head="Helmet", repaints=True, worn={30}, base=["Helmet_Tital_PMC_Fast_Code"], limbs={}, sizes={}, paints={}, extras={},
         meshes={"Helmet": {"Helmet with Straps": "omod_PMC_Helmet_FAST_1", "Helmet without Straps": "omod_PMC_Helmet_FAST_0"},
                 "Balaclava": {"Balaclava": "omod_PMC_Helmet_Balaclava_1", "No Face Cover": "omod_PMC_Helmet_Balaclava_0"},
                 "Headset": named("omod_PMC_Helmet_Lower_", {"No Headset": "0", "Headphones": "Headphones", "Ear Protection": "EarProtection",
@@ -777,4 +825,52 @@ SUITS = {
                     name: (f"CROSSomod_Bos_Gasmask_AddonIndex_{n}", ["CROSSap_Gasmask_Cannister"])
                     for n, name in enumerate(["Gas Mask", "Gas Mask with Strap"], 1)})},
         coats={"Color": {"Standard": "CROSSomod_Bos_Material_Standard", "Officer": "CROSSomod_Bos_Material_Officer"}}),   # the others are placeholders
+    # The game's own sets that are worn by limb, and Nuka-World's.
+    "Raider Armor": dict(
+        third=True, base=[], limbs=limbs("Armor_RaiderMod"),
+        sizes={"Light": None, "Medium": "mod_armor_RaiderMod_*_Size_B", "Heavy": "mod_armor_RaiderMod_*_Size_C"},
+        paints={}, extras={},
+        pieces={"Underclothes": {"Road Leathers": "Armor_Raider_Underarmor", "Raider Leathers": "Armor_RaiderMod_Underarmor"}}),
+    "Synth Armor": dict(
+        third=True, base=["Armor_Synth_Underarmor"], limbs=limbs("Armor_Synth"),
+        sizes={"Light": "mod_armor_Synth_*_Size_A", "Medium": "mod_armor_Synth_*_Size_B", "Heavy": "mod_armor_Synth_*_Size_C"},
+        paints={}, extras={}),
+    "Robot Armor": dict(
+        third=True, base=["Armor_Raider_Underarmor"], limbs=limbs("DLC01_Armor_Robot"),
+        sizes={"Light": METAL + "Size_A", "Medium": METAL + "Size_B", "Heavy": METAL + "Size_C"},
+        paints={}, extras={}),
+    "Marine Armor": dict(
+        third=True, base=["DLC03_Armor_Marine_UnderArmor_Body"], limbs=limbs("DLC03_Armor_Marine"), sizes={"Standard": None},
+        paints={}, extras={}),
+    "Trapper Armor": dict(
+        third=True, base=["DLC03_Armor_Trapper_Underarmor"], limbs=limbs("DLC03_Armor_Trapper_Size_B"),
+        sizes={"Light": None, "Heavy": None}, size_armor={"Heavy": limbs("DLC03_Armor_Trapper_Size_C")}, paints={}, extras={}),
+    "Disciples Armor": nuka_suit("Disciples", nuka("Disciples", "Light", "_01"), nuka("Disciples", "Heavy", "_A"),
+                                 {"Wrapped": "01", "Strapped": "02", "Metal": "03", "Spiked": "04"}),
+    "Operators Armor": nuka_suit("Operators", nuka("Operators", "Light", ("_01", "")) | {"Torso": "DLC04_Armor_Operators_Light_Torso_01"},
+                                 nuka("Operators", "Heavy", "_A"), {"Suit": "01", "Second Suit": "02", "Third Suit": "03", "Fourth Suit": "04"}),
+    "Pack Armor": nuka_suit("Pack", nuka("Pack", "Light"), nuka("Pack", "Heavy"),
+                            {"Sweater and Furry Pants": "04", "Ripped Shirt": "03", "Sweater and Shorts": "05"}),
+    # The Umbrella soldiers' outfits: the Alpha Team's by role, and the UC operator with its choice of vest. The other USS
+    # outfits have nothing to change.
+    "USS Alpha Team Armor": dict(
+        third=True, whole="Role", base=["Gloves_USS"], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Role": ("Outfit_USS_Alpha_Team", {shown: ("omod_USS_Outfit_Alpha_Team_" + shown.replace(" ", ""), [])
+                    for shown in ("Operator", "Specialist", "Leader", "Lone Wolf")})}),     # its "Hunk" textures are missing
+    "UC Operator Armor": dict(
+        third=True, base=["Outfit_USS_DMC_Operator", "Gloves_USS_RE2R_Hunk"], limbs={}, sizes={}, paints={}, extras={},
+        pieces={"Vest": {shown: ("Vest_DMC_UC", "omod_UC_Vest_" + end) for shown, end in
+                    {"Umbrella Corps Plate Carrier": "2", "Plate Carrier": "4", "Tactical Vest": "3", "Light Vest": "1_Hunk"}.items()}
+                | {"No Vest": None}}),
+    # The plate carriers of the AR500 mod, each its own armor there, over the game's fatigues.
+    "AR500 Vest": dict(
+        third=True, base=["ClothesFatiguesPreWar"], limbs={}, sizes={}, paints={}, extras={}, coats={"Fatigues": {"Standard": None, **CAMOS}},
+        pieces={"Vest": {f"{color} {kind}": f"ar500{stem}{end}" for kind, stem, ends in (
+                    ("Plate Carrier", "smooth_", ("L", "Lblack", "LGreen")),
+                    ("Three Magazine Vest", "30x3_", ("ltan", "lTanblack", "lTangreen")),
+                    ("One Magazine Vest", "30x1_", ("l", "lBlack", "lGreen")),
+                    ("Six Magazine Vest", "30x6_", ("l", "lBlack", "lGreen")),
+                    ("Medic Vest", "Medic_", ("L", "LBlack", "LGreen"))) for color, end in zip(("Tan", "Black", "Green"), ends)}
+                | {"No Vest": None}}),
+    "Galac-Tac Armor": galactac(),
 }
