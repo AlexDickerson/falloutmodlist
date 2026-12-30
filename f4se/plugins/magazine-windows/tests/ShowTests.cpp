@@ -43,6 +43,19 @@ int main()
 	check(Show::Shown(45, 45, 36) == 36 && Show::Shown(40, 45, 36) == 31 && Show::Shown(5, 45, 36) == 0, "a magazine larger than its model");
 	check(Show::Shown(-1, 30, 36) == 0 && Show::Shown(99, 30, 36) == 36, "never outside the model");
 
+	Show::Magazine even;
+	even.positions = 36;
+	even.full = 30;
+	check(Show::Shown(12, 30, even) == 12, "exact without the even line");
+	even.drainFrom = 14;
+	check(Show::Shown(30, 30, even) == 30 && Show::Shown(0, 30, even) == 0 && Show::Shown(1, 30, even) == 14 && Show::Shown(15, 30, even) == 22,
+		"even: full fills the window, one round shows, none shows nothing");
+	check(Show::Shown(45, 45, even) == 30 && Show::Shown(1, 45, even) == 14 && Show::Shown(99, 30, even) == 30, "even, any capacity");
+	std::istringstream drained{ "magazine|A|F|1|1|S|m\nround|A|R|1\nfollower|A|0|0|0|0\nfollower|A|1|0|0|0\neven|A|1\neven|B|1\n" };
+	std::vector<std::string> left;
+	const auto               one = Show::Read(drained, left);
+	check(one.size() == 1 && one[0].drainFrom == 1 && left.size() == 1, "the even line");
+
 	const auto is = [](Show::Reload::Counts a_counts, int a_main, int a_spare) { return a_counts.main == a_main && a_counts.spare == a_spare; };
 	Show::Reload reload;
 	// loaded, carried, reloading, magazine out of sight; a 30 round magazine of ammo 1 unless said otherwise
@@ -66,6 +79,16 @@ int main()
 	check(is(at(12, 200, true, false, 30), 3, 12), "also once the gun is filled");
 	check(is(at(12, 200, true, true, 30), 12, 12), "and the gun's own shows it once out of sight");
 	check(is(at(12, 200, false, false), 12, 12), "after it");
+
+	// Magazines has no answer at first and is asked again.
+	reload.Reset();
+	check(reload.Asks(3) && is(at(3, 200, true, false, -1), 3, 30), "no answer yet: the new one shows full");
+	check(reload.Asks(3) && is(at(3, 200, true, false, 12), 3, 12) && !reload.Asks(3), "the later answer is taken");
+	reload.Reset();
+	at(3, 200, true, false, -1);
+	at(30, 200, true, false, -1);
+	check(!reload.Asks(30), "not asked once the gun is filled");
+	at(30, 200, false, false);
 
 	// A change of ammo: the gun reads empty before the reload starts, and the ammo in hand is the new one.
 	check(is(at(0, 90, false, false, -1, 2), 12, 12), "the outgoing magazine doesn't look empty");

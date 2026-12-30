@@ -3,6 +3,7 @@
 A magazine with a window empties as its gun is fired.
 
 - One round fired is one round less. The top of the stack stays where it is, rounds go from the bottom and the follower rises under the last one, as in a real magazine. Nothing is stretched: a 30-round magazine shows its 14th to 30th round in the window when full, and below about 13 rounds the window is empty.
+- A magazine can instead drain evenly, so that the window shows every count from full to one round: an `even` line in the data file.
 - The count is what is loaded in the gun, never a count of shots, so a loaded save, a part-full magazine and a tactical reload are right.
 - During a reload the gun's own magazine keeps its old count until it is far from the gun, and then shows the new one. The second magazine of the reload animation shows the new one from the start. The new count comes from Magazines 0.8.0 (`Magazines_NextRounds`), asked as the reload starts, so a part-used spare comes in with its own count. Without that call, the new magazine shows the smaller of the capacity and what you carry until the game fills the gun.
 - A change of ammo empties the gun before the reload starts; the magazine that goes out keeps its old count.

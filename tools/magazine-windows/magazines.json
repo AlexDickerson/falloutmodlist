@@ -8,6 +8,8 @@
     "body": "Mag.275_mag.283",
     "full": 30,
     "window": 13,
+    "even": false,
+    "even_from": 14,
     "spare": "WeaponExtra3"
   }
 ]

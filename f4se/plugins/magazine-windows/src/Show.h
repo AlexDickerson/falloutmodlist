@@ -36,6 +36,7 @@ namespace Show
 		int                full{ 0 };        // what the magazine holds
 		std::string        spare;            // the node of the second magazine, the one a reload brings
 		std::string        model;            // for the log
+		int                drainFrom{ 0 };   // the first round the window shows, to drain evenly; 0 for one round a shot
 		std::vector<Round> rounds;
 		std::vector<Move>  moves;            // of the follower, by rounds shown, 0 to positions
 	};
@@ -73,6 +74,7 @@ namespace Show
 	// magazine|name|follower shape|rounds in the model|capacity|spare node|model
 	// round|name|shape|first
 	// follower|name|rounds shown|forward|up|degrees
+	// even|name|first round the window shows
 	// A magazine without rounds, or without a follower line for every number of rounds, is left out.
 	inline std::vector<Magazine> Read(std::istream& a_file, std::vector<std::string>& a_wrong)
 	{
@@ -107,6 +109,9 @@ namespace Show
 				if (ok) {
 					magazine->rounds.push_back(std::move(round));
 				}
+			} else if (fields[0] == "even" && fields.size() == 3) {
+				const auto magazine = named();
+				ok = magazine != magazines.end() && Whole(fields[2], magazine->drainFrom, 1, magazine->full);
 			} else if (fields[0] == "follower" && fields.size() == 6) {
 				const auto magazine = named();
 				int        shown{ 0 };
@@ -150,6 +155,22 @@ namespace Show
 		bool          away{ false };  // the gun's own magazine is far from the gun, where nobody sees it change
 	};
 
+	// The same, or with drainFrom the window's rounds spread evenly over the whole magazine: any round loaded shows in
+	// the window, a full magazine fills it, and an empty one shows nothing.
+	inline int Shown(int a_rounds, int a_capacity, const Magazine& a_magazine)
+	{
+		if (a_magazine.drainFrom <= 0 || a_capacity <= 0) {
+			return Shown(a_rounds, a_capacity, a_magazine.positions);
+		}
+		if (a_rounds <= 0) {
+			return 0;
+		}
+		const int hidden = a_magazine.drainFrom - 1;
+		const int window = std::min(a_magazine.full, a_magazine.positions) - hidden;
+		const int loaded = std::min(a_rounds, a_capacity);
+		return hidden + (window * loaded + a_capacity - 1) / a_capacity;  // rounded up
+	}
+
 	// What the two magazines of a model hold, through a reload.
 	class Reload
 	{
@@ -163,11 +184,12 @@ namespace Show
 		// How long the old count stays after a change of ammo that no reload follows.
 		static constexpr float WAIT_SECONDS{ 3.0f };
 
-		// Whether a reload is being followed. Magazines is asked for the next count only when one starts, because once the
-		// game has filled the gun it answers for the reload after.
-		bool Running() const { return running; }
+		// Whether to ask Magazines for the next count: as a reload starts, and again while it has no answer. Not once the
+		// gun has been filled, because Magazines then answers for the reload after.
+		bool Asks(int a_loaded) const { return !running || (next < 0 && a_loaded == start); }
 
-		// a_next: what the spare magazine that is being loaded holds, or -1 if nothing says. Read as a reload starts.
+		// a_next: what the spare magazine that is being loaded holds, or -1 if nothing says. The first answer of a reload
+		// counts.
 		Counts Update(const Gun& a_gun, int a_next, float a_seconds)
 		{
 			// Ammo Switch empties the gun as it changes the ammo, before the animation starts. The magazine that goes out still
@@ -199,6 +221,8 @@ namespace Show
 				swapped = false;
 				start = a_gun.loaded;
 				before = outgoing >= 0 ? outgoing : a_gun.loaded;
+				next = a_next;
+			} else if (next < 0 && a_gun.loaded == start) {
 				next = a_next;
 			}
 			// Until the game has filled the gun, the new magazine holds what Magazines says it will, or else what it can: the

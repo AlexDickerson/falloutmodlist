@@ -151,7 +151,7 @@ namespace
 			const int  loaded = static_cast<int>(a_player->GetCurrentAmmoCount(GunIndex()));
 			const int  carried = static_cast<int>(a_player->GetInventoryObjectCount(ammo));
 			const bool reloading = a_player->gunState == RE::GUN_STATE::kReloading;
-			const int  next = reloading && !reload.Running() ? NextRounds() : -1;
+			const int  next = reloading && reload.Asks(loaded) ? NextRounds() : -1;
 			const auto counts = reload.Update({ loaded, gun.capacity, carried, ammo->GetFormID(), reloading, away }, next, a_delta);
 			if (next >= 0) {
 				REX::INFO("the magazine that comes in holds {}", next);
@@ -159,7 +159,7 @@ namespace
 
 			for (const auto& part : parts) {
 				const auto& magazine = magazines[part.magazine];
-				const int   shown = Show::Shown(part.spare ? counts.spare : counts.main, gun.capacity, magazine.positions);
+				const int   shown = Show::Shown(part.spare ? counts.spare : counts.main, gun.capacity, magazine);
 				if (part.first == 0) {
 					MoveFollower(*part.object, magazine.moves[static_cast<std::size_t>(shown)]);
 				} else {

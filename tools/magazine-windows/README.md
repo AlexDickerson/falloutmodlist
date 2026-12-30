@@ -16,6 +16,8 @@ For each magazine in `magazines.json` it
 2. works out where the follower goes for each number of rounds, from the line that the cases lie on;
 3. adds a dark strip in the middle of the body, so that a window without rounds doesn't show what is behind the magazine.
 
+With `"even": true` the window drains evenly from full to empty, from the round `even_from` that it shows, in place of one round a shot: any count above none shows at least one round. It adds an `even|name|first` line to the data file, which can also be added or taken out by hand.
+
 To add a magazine, add it to `magazines.json`: its model, the names of the shapes of rounds, follower and body, what it holds, and the node of the second magazine of the reload. It needs rounds that are separate pieces, a case and a bullet each, in an unskinned shape with half precision points.
 
 `python -m pytest` tests the parts that need no model.

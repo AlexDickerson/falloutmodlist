@@ -266,6 +266,8 @@ def patch(data, magazine):
     lines = ["magazine|%s|%s|%d|%d|%s|%s" % (name, follow, len(centres), full, magazine["spare"], magazine["model"])]
     lines += ["round|%s|%s|%d" % (name, label, first) for label, first in shapes_of]
     lines += ["follower|%s|%d|%.4f|%.4f|%.3f" % (name, shown, y, z, turn) for shown, (y, z, turn) in enumerate(travel(centres, full))]
+    if magazine.get("even"):
+        lines.append("even|%s|%d" % (name, magazine["even_from"]))
     return nif.out(), lines
 
 
