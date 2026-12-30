@@ -7,7 +7,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <map>
+#include <string>
 #include <string_view>
+#include <utility>
 
 namespace Rules
 {
@@ -54,6 +57,93 @@ namespace Rules
 		const auto mix = [&](float a_part) { return a_part / most * (a_part / most) * (1.0f - WHITE) + WHITE; };
 		return { mix(a_own.r), mix(a_own.g), mix(a_own.b) };
 	}
+
+	// What the player can pick. The first keeps the mod's own color.
+	struct LaserColor
+	{
+		std::string_view name;
+		Color            color;
+	};
+
+	inline constexpr std::array<LaserColor, 5> LASER_COLORS{ {
+		{ "original", { 0.0f, 0.0f, 0.0f } },
+		{ "red", { 1.0f, 0.05f, 0.02f } },
+		{ "green", { 0.0f, 1.0f, 0.04f } },
+		{ "blue", { 0.02f, 0.1f, 1.0f } },
+		{ "purple", { 0.6f, 0.0f, 1.0f } },
+	} };
+
+	// A line for each laser whose color was picked: "000183|SomeGun.esp=green". The number comes first because plugin names
+	// can start with a bracket. What can't be read is dropped.
+	using Picks = std::map<std::string, std::size_t, std::less<>>;
+
+	inline Picks ReadPicks(std::string_view a_text)
+	{
+		Picks picks;
+		while (!a_text.empty()) {
+			const auto end = std::min(a_text.find('\n'), a_text.size());
+			auto       line = a_text.substr(0, end);
+			a_text.remove_prefix(std::min(end + 1, a_text.size()));
+			if (line.ends_with('\r')) {
+				line.remove_suffix(1);
+			}
+			const auto equals = line.rfind('=');
+			if (equals == std::string_view::npos || equals == 0) {
+				continue;
+			}
+			const auto color = std::ranges::find(LASER_COLORS, line.substr(equals + 1), &LaserColor::name);
+			if (color != LASER_COLORS.begin() && color != LASER_COLORS.end()) {
+				picks.insert_or_assign(std::string{ line.substr(0, equals) }, static_cast<std::size_t>(color - LASER_COLORS.begin()));
+			}
+		}
+		return picks;
+	}
+
+	inline std::string WritePicks(const Picks& a_picks)
+	{
+		std::string text;
+		for (const auto& [laser, color] : a_picks) {
+			if (color != 0) {
+				text.append(laser).append("=").append(LASER_COLORS[color].name).append("\n");
+			}
+		}
+		return text;
+	}
+
+	// One key for two things: a tap, and holding it, which repeats. So the tap only counts once the key is let go.
+	class TapOrHold
+	{
+	public:
+		enum class Event
+		{
+			kNone,
+			kTap,
+			kHold
+		};
+
+		static constexpr float FIRST{ 0.5f }, NEXT{ 0.7f };
+
+		Event Look(bool a_down, float a_seconds)
+		{
+			if (!a_down) {
+				const bool tap = std::exchange(pressed, false) && next == FIRST;
+				next = FIRST;
+				return tap ? Event::kTap : Event::kNone;
+			}
+			if (!std::exchange(pressed, true)) {
+				next = FIRST;
+			}
+			if (a_seconds < next) {
+				return Event::kNone;
+			}
+			next += NEXT;
+			return Event::kHold;
+		}
+
+	private:
+		bool  pressed{ false };
+		float next{ FIRST };
+	};
 
 	// The middle of our texture is a tenth of its width, so it can be brighter than the mods' textures, which are bright
 	// nearly all over.
