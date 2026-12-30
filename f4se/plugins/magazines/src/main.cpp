@@ -1145,6 +1145,7 @@ extern "C" __declspec(dllexport) bool Magazines_ChooseNextAmmo(std::uint32_t a_a
 	const auto form = chosen != list.end() ? RE::TESForm::GetFormByID<RE::TESAmmo>(chosen->ammo) : nullptr;
 	if (!form) {
 		RE::SendHUDMessage::ShowHUDMessage("No other ammo type for this gun", nullptr, true, false);
+		REX::INFO("ammo choice for gun {:08X}: there is no other", now->gun.weapon);
 		return false;
 	}
 	{
@@ -1160,7 +1161,7 @@ extern "C" __declspec(dllexport) bool Magazines_ChooseNextAmmo(std::uint32_t a_a
 	const auto count = chosen->magazines >= 0 ? std::format("{} {}", chosen->magazines, chosen->magazines == 1 ? "magazine" : "magazines") : std::format("{} rounds", chosen->rounds);
 	const auto message = std::format("Next: {} ({})", RE::TESFullName::GetFullName(*form), count);
 	RE::SendHUDMessage::ShowHUDMessage(message.c_str(), nullptr, false, false);
-	REX::INFO("gun {:08X} gets ammo {:08X} next, {}", now->gun.weapon, chosen->ammo, count);
+	REX::INFO("ammo choice for gun {:08X}: {:08X} next, {}", now->gun.weapon, chosen->ammo, count);
 	return true;
 }
 
