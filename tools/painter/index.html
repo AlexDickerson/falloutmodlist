@@ -314,7 +314,7 @@ $("install").onclick = async () => {
   const name = $("name").value;
   try {
     const { plugin } = await call("install/" + name, {});
-    $("log").textContent = `Installed the last build of ${name} (${plugin}).\nThe first time, tick the plugin in Mod Organizer.\nIn game, open the console: coc ${plugin.replace(/\.esp$/i, "")}`;
+    $("log").textContent = `Installed the last build of ${name} (${plugin}).\nIn game, open the console: coc ${plugin.replace(/\.esp$/i, "")}`;
   } catch (e) { $("log").textContent = e.message; }
 };
 

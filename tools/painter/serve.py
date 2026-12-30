@@ -5,8 +5,9 @@
 
 A map folder holds map.json, zones.png and optionally height.png (format in README.md).
 --install copies a built map into one mod folder, where Mod Organizer finds it. It writes nowhere else in the mod
-list, and refuses while a game, Mod Organizer or Wabbajack runs, or while the whole PC is claimed (--slots, the
-game slot tool's state.json).
+list, and refuses while a game, Mod Organizer or Wabbajack runs, or while the whole PC is claimed or queued for
+(--slots, the game slot tool's state.json). It only replaces a map already installed there, whose one master is
+Fallout4.esm, backs the folder up first and logs each install (<maps folder>/_backups).
 --build must come last. The map folder is added to the command as its last argument.
 """
 import argparse
@@ -105,8 +106,25 @@ def blocked(programs, slots, now):
             return why
     with open(slots) as f:
         for claim in json.load(f)["claims"].values():
-            if claim["pc"] and not claim["waiting"] and (claim["until"] > now or not claim.get("hold")):
-                return "The whole PC is claimed by %s: %s" % (claim["who"], claim["what"])
+            held = not claim["waiting"] and not claim.get("hold")     # in use, even past its time
+            if claim["pc"] and (claim["until"] > now or held):
+                return "The whole PC is claimed or queued for by %s: %s" % (claim["who"], claim["what"])
+
+
+def masters(plugin):
+    """Masters named in a plugin's header."""
+    with open(plugin, "rb") as f:
+        head = f.read(24)
+        data = f.read(struct.unpack_from("<I", head, 4)[0])
+    if head[:4] != b"TES4":
+        raise ValueError("Not a plugin: " + plugin)
+    at, found = 0, []
+    while at < len(data):
+        kind, size = struct.unpack_from("<4sH", data, at)
+        if kind == b"MAST":
+            found.append(data[at + 6:at + 6 + size].rstrip(b"\0").decode("cp1252"))
+        at += 6 + size
+    return found
 
 
 def install(folder, mod, slots, programs=running):
@@ -120,7 +138,18 @@ def install(folder, mod, slots, programs=running):
     plugins = [n for n in os.listdir(out) if n.lower().endswith(".esp")] if os.path.isdir(out) else []
     if not plugins:
         raise ValueError("Build the map first")
+    if not os.path.exists(os.path.join(mod, plugins[0])):
+        raise ValueError(plugins[0] + " is not installed yet. The first install of a new map is Modlist Manager's.")
+    if masters(os.path.join(out, plugins[0])) != ["Fallout4.esm"]:
+        raise ValueError("The map needs more than Fallout4.esm (a DLC piece?). Ask Modlist Manager to install it.")
+    backups = os.path.join(os.path.dirname(os.path.abspath(folder)), "_backups")
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    shutil.copytree(mod, os.path.join(backups, stamp))
+    for old in sorted(n for n in os.listdir(backups) if os.path.isdir(os.path.join(backups, n)))[:-3]:
+        shutil.rmtree(os.path.join(backups, old))
     shutil.copytree(out, mod, dirs_exist_ok=True)
+    with open(os.path.join(backups, "install.log"), "a") as f:
+        f.write("%s installed %s from %s; the server copy of the list needs a sync\n" % (stamp, plugins[0], folder))
     return plugins[0]
 
 
