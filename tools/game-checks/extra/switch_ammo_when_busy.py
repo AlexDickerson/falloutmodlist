@@ -1,4 +1,4 @@
-"""B in the middle of a bash or a throw. Ammo Switch empties the gun before it asks the game for a reload. Where the game
+"""R in the middle of a bash or a throw, after B chose other ammo. Ammo Switch empties the gun before it asks the game for a reload. Where the game
 refuses that, the gun should keep its rounds, and not stay empty.
 
 python check.py --file extra/switch_ammo_when_busy.py ..."""
@@ -15,7 +15,7 @@ after = {"commands": []}
 
 @contextlib.contextmanager
 def shot_empty(game, kit):
-    """Empties the gun after B."""
+    """Empties the gun after R."""
     after["commands"] = ["!wait 1", "!press PrimaryAttack 5", "!wait 5"]
     try:
         yield
@@ -28,15 +28,16 @@ def switches(game):
 
 
 def pressed(game, hold, each_time=lambda: None):
-    """Presses the button for a bash or a throw, and B a moment later. Returns a line for each time, and those with an empty gun."""
+    """Presses the button for a bash or a throw, and R a moment later, which should load the ammo that B chose before. Returns a line for each time, and those with an empty gun."""
     seen, empty = [], []
     for delay in DELAYS:
         each_time()
         m4(game)
         in_mode(game, "full auto")
         game.settle()
+        game.run("!press 66", "!wait 0.3")
         lines = switches(game)
-        said = game.run(f"!press Melee {hold}", f"!wait {hold + delay}", "!state", "!press 66", "!wait 0.3", "!state", "!wait 5", *after["commands"], "!state")
+        said = game.run(f"!press Melee {hold}", f"!wait {hold + delay}", "!state", "!press ReadyWeapon", "!wait 0.3", "!state", "!wait 5", *after["commands"], "!state")
         at, soon, end = json.loads(said[2]), json.loads(said[5]), json.loads(said[-1])
         seen.append(f"{delay} s: gun state {at['gun_state']}, then {soon['gun_state']}, {'switched' if switches(game) > lines else 'not switched'}, "
                     f"{at['gun']['loaded']}, {soon['gun']['loaded']}, {end['gun']['loaded']} rounds")
@@ -49,8 +50,8 @@ def pressed(game, hold, each_time=lambda: None):
 
 def verdict(what, seen, empty):
     if empty:
-        raise Wrong(f"After B during a {what}, the gun stayed empty {len(empty)} of {len(seen)} times. {'; '.join(seen)}.")
-    return f"B during a {what} never left the gun empty. {'; '.join(seen)}."
+        raise Wrong(f"After R during a {what}, the gun stayed empty {len(empty)} of {len(seen)} times. {'; '.join(seen)}.")
+    return f"R during a {what} never left the gun empty. {'; '.join(seen)}."
 
 
 @check("ammo-while-bashing", fault=shot_empty)
@@ -60,7 +61,7 @@ def bash(game, kit):
     before = refused()
     said = verdict("bash", *pressed(game, 0.1))
     if refused() == before:
-        raise CantTell(f"the game never refused a reload, so B never came in the middle of a bash. {said}")
+        raise CantTell(f"the game never refused a reload, so R never came in the middle of a bash. {said}")
     return said
 
 

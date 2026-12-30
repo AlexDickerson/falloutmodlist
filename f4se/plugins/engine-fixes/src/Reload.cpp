@@ -11,6 +11,7 @@
 // event id is the graph's own: context + 0x10 is that hkbBehaviorGraph. So a time changed before update runs is the time
 // that counts.
 
+#include "EngineCalculations.h"
 #include "Fixes.h"
 #include "ReloadTime.h"
 #include "Settings.h"
@@ -55,7 +56,7 @@ namespace
 			return 0.0f;
 		}
 		const auto whole = *reinterpret_cast<const float*>(animation + 0x14);
-		return whole - a_clip.m_cropStartAmountLocalTime - a_clip.m_cropEndAmountLocalTime;
+		return EngineCalculations::ClipLength(whole, a_clip.m_cropStartAmountLocalTime, a_clip.m_cropEndAmountLocalTime);
 	}
 
 	// For finding out why a fix passes an animation by: each reload clip's events as the game holds them, once per list.

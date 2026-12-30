@@ -4,7 +4,6 @@
 #include <charconv>
 #include <cstdint>
 #include <map>
-#include <numeric>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -27,7 +26,14 @@ public:
 		Rounds      loaded{ 0 };
 		Rounds      carried{ 0 };  // includes the loaded rounds
 		std::size_t spares{ 0 };   // how many spare magazines it gets, 0 if it loads from loose ammo
+
+		ID                   standard{ 0 };  // the ammo it is chambered for, 0 if that is what is loaded
+		std::map<ID, Rounds> others;         // the other types it can load, and how many are carried of each
+		std::vector<ID>      plan;           // the ammo chosen for each spare. Missing or 0: nothing chosen, so its standard
 	};
+
+	// In a gun's plan: this magazine is still being filled, so it isn't there.
+	static constexpr ID NOT_READY{ 0xFFFFFFFF };
 
 	struct Loaded
 	{
@@ -52,13 +58,21 @@ public:
 		return rounds;
 	}
 
+	struct Magazine
+	{
+		ID     ammo{ 0 };
+		Rounds rounds{ 0 };
+
+		bool operator==(const Magazine&) const = default;
+	};
+
 	// Spare magazines, without the empty ones.
-	using Pouch = std::vector<Rounds>;
+	using Pouch = std::vector<Magazine>;
 
 	struct State
 	{
 		bool                          tracking{ false };
-		std::map<std::pair<ID, ID>, Pouch> pouches;  // by weapon and ammo
+		std::map<ID, Pouch>           pouches;  // by weapon
 		std::map<ID, Loaded>          loaded;   // by weapon, so that drawing it again doesn't fill it
 	};
 
@@ -69,6 +83,23 @@ public:
 		kEnded
 	};
 
+	// What the reload key should do now.
+	struct Step
+	{
+		enum class Kind
+		{
+			kReload,  // the same ammo: a magazine, or whatever the game does by itself
+			kSwitch,  // first change to this ammo, then reload
+			kRefuse,  // every spare is emptier than the magazine in the gun
+			kLoose    // no magazine is left, so loose rounds of this ammo
+		};
+
+		Kind kind{ Kind::kReload };
+		ID   ammo{ 0 };
+
+		bool operator==(const Step&) const = default;
+	};
+
 	static constexpr float REPEAT_SECONDS{ 0.75f };
 
 	float peaceSeconds{ 5.0f };
@@ -77,7 +108,7 @@ public:
 	bool NeedsRig(const std::optional<Gun>& a_gun, bool a_inCombat) const
 	{
 		return a_gun && (state.tracking ? a_gun->spares > 0 : a_inCombat || Fired(a_gun)) &&
-		       !state.pouches.contains({ a_gun->weapon, a_gun->ammo });
+		       !state.pouches.contains(a_gun->weapon);
 	}
 
 	// Once per frame.
@@ -103,17 +134,24 @@ public:
 			}
 		}
 
+		if (a_gun) {
+			// The choice is made once it is in the gun, and off once there is none of it.
+			if (const auto it = next.find(a_gun->weapon); it != next.end() && (it->second == a_gun->ammo || Loose(*a_gun, it->second) == 0)) {
+				next.erase(it);
+			}
+		}
+
 		if (!a_gun) {
 			settled = 0;
 		} else if (state.tracking) {
 			if (sameWeapon && !sameAmmo && last->spares > 0 && last->loaded > 0) {
 				// Switched to another round: the magazine that was in the gun is a spare now.
-				PouchOf(*last).push_back(last->loaded);
+				PouchOf(*last).push_back({ last->ammo, last->loaded });
 			}
 			if (a_gun->spares > 0) {
 				auto& pouch = PouchOf(*a_gun);
-				Fit(pouch, Loose(*a_gun));
-				auto& count = most[{ a_gun->weapon, a_gun->ammo }];
+				Fit(pouch, *a_gun);
+				auto& count = most[a_gun->weapon];
 				count = std::max(count, pouch.size());
 			}
 			// A gun that was just drawn reads as empty until the game has filled it.
@@ -130,9 +168,9 @@ public:
 	Pouch Spares(const Gun& a_gun) const
 	{
 		if (state.tracking) {
-			if (const auto it = state.pouches.find({ a_gun.weapon, a_gun.ammo }); it != state.pouches.end()) {
+			if (const auto it = state.pouches.find(a_gun.weapon); it != state.pouches.end()) {
 				auto pouch = it->second;
-				Fit(pouch, Loose(a_gun));
+				Fit(pouch, a_gun);
 				return pouch;
 			}
 		}
@@ -144,30 +182,112 @@ public:
 	{
 		auto slots = Spares(a_gun).size();
 		if (state.tracking) {
-			if (const auto it = most.find({ a_gun.weapon, a_gun.ammo }); it != most.end()) {
+			if (const auto it = most.find(a_gun.weapon); it != most.end()) {
 				slots = std::max(slots, it->second);
 			}
 		}
 		return std::min(slots, a_gun.spares);
 	}
 
-	// Not if every spare is emptier than the magazine in the gun. With no spares left, loose ammo is used.
-	bool CanReload(const Gun& a_gun) const
+	// Which ammo the player wants in the gun next: 0 or what is loaded takes the choice back.
+	void Choose(ID a_weapon, ID a_ammo) { next[a_weapon] = a_ammo; }
+
+	// The ammo of the magazine that goes in next, or of the loose rounds. What is loaded, unless something else was chosen
+	// or no magazine with it is left.
+	ID Next(const Gun& a_gun) const
 	{
+		const auto it = next.find(a_gun.weapon);
+		const auto wanted = it != next.end() && it->second != 0 && Loose(a_gun, it->second) > 0 ? it->second : a_gun.ammo;
 		if (!state.tracking || a_gun.spares == 0) {
-			return true;
+			return wanted;
 		}
 		const auto spares = Spares(a_gun);
-		return spares.empty() || std::ranges::max(spares) > a_gun.loaded;
+		if (spares.empty()) {
+			if (Loose(a_gun, wanted) > 0) {
+				return wanted;
+			}
+			for (const auto& [ammo, carried] : a_gun.others) {
+				if (Loose(a_gun, ammo) > 0) {
+					return ammo;
+				}
+			}
+			return a_gun.ammo;
+		}
+		for (const auto ammo : { wanted, a_gun.ammo }) {
+			if (Fullest(spares, ammo)) {
+				return ammo;
+			}
+		}
+		return std::ranges::max_element(spares, {}, &Magazine::rounds)->ammo;
 	}
 
-	// Whether a reload now would use loose ammo, because every spare magazine is used up.
-	bool OutOfSpares(const Gun& a_gun) const
+	Step Decide(const Gun& a_gun) const
 	{
-		return state.tracking && a_gun.spares > 0 && Spares(a_gun).empty();
+		using Kind = Step::Kind;
+		const auto ammo = Next(a_gun);
+		if (!state.tracking || a_gun.spares == 0) {
+			return { ammo == a_gun.ammo ? Kind::kReload : Kind::kSwitch, ammo };
+		}
+		const auto spares = Spares(a_gun);
+		if (ammo != a_gun.ammo) {
+			// A full magazine makes way for another ammo only if the player chose that.
+			const auto it = next.find(a_gun.weapon);
+			if (a_gun.loaded >= a_gun.capacity && (it == next.end() || it->second != ammo)) {
+				return { Kind::kRefuse, a_gun.ammo };
+			}
+			return { spares.empty() ? Kind::kLoose : Kind::kSwitch, ammo };
+		}
+		if (spares.empty()) {
+			return { Kind::kLoose, ammo };
+		}
+		return { Fullest(spares, ammo)->rounds > a_gun.loaded ? Kind::kReload : Kind::kRefuse, ammo };
 	}
 
-	// Swaps in the fullest spare and returns its rounds. Nothing if the game should fill the gun itself.
+	// What the player can choose from, in the order of a_types: during a fight the types in the magazines, or loose rounds
+	// once those are used up. Outside a fight every type that is carried, and what is loaded.
+	std::vector<ID> Choices(const Gun& a_gun, const std::vector<ID>& a_types) const
+	{
+		const auto      spares = Spares(a_gun);
+		const bool      magazines = state.tracking && a_gun.spares > 0 && !spares.empty();
+		std::vector<ID> out;
+		for (const auto ammo : a_types) {
+			if (magazines ? Fullest(spares, ammo) != nullptr : ammo == a_gun.ammo || Loose(a_gun, ammo) > 0) {
+				out.push_back(ammo);
+			}
+		}
+		return out;
+	}
+
+	// The one after a_next, 0 if there is no other than what is loaded. A single type can be another one: the gun has a
+	// magazine of its kind, and every spare holds something else.
+	static ID After(const std::vector<ID>& a_choices, ID a_next, ID a_loaded)
+	{
+		if (a_choices.empty() || (a_choices.size() == 1 && a_choices.front() == a_loaded)) {
+			return 0;
+		}
+		const auto it = std::ranges::find(a_choices, a_next);
+		return it == a_choices.end() || std::next(it) == a_choices.end() ? a_choices.front() : *std::next(it);
+	}
+
+	// The rounds that the next reload puts in the gun, or the one under way until it has filled the gun: those of the magazine
+	// that goes in, or as many loose ones as fit. Nothing for a gun that has no magazines. A reload under way brings the ammo
+	// that is in the gun by then. If that comes from loose rounds, the magazine that just came out may be the only spare.
+	std::optional<Rounds> NextRounds(const Gun& a_gun, bool a_reloading = false) const
+	{
+		if (a_gun.spares == 0) {
+			return std::nullopt;
+		}
+		const auto ammo = a_reloading ? a_gun.ammo : Next(a_gun);
+		if (state.tracking) {
+			const auto spares = Spares(a_gun);
+			if (const auto fullest = Fullest(spares, ammo)) {
+				return fullest->rounds;
+			}
+		}
+		return std::min(a_gun.capacity, Loose(a_gun, ammo) + (ammo == a_gun.ammo ? a_gun.loaded : 0));
+	}
+
+	// Swaps in the fullest spare with the ammo in the gun and returns its rounds. Nothing if the game should fill the gun itself.
 	std::optional<Rounds> Reload(const Gun& a_gun)
 	{
 		if (!state.tracking || a_gun.spares == 0) {
@@ -178,16 +298,16 @@ public:
 			return a_gun.loaded;
 		}
 		auto& pouch = PouchOf(a_gun);
-		Fit(pouch, Loose(a_gun));
-		const auto fullest = std::ranges::max_element(pouch);
-		if (fullest == pouch.end() || *fullest <= a_gun.loaded) {
+		Fit(pouch, a_gun);
+		const auto fullest = const_cast<Magazine*>(Fullest(pouch, a_gun.ammo));
+		if (!fullest || fullest->rounds <= a_gun.loaded) {
 			return std::nullopt;
 		}
-		const auto rounds = *fullest;
+		const auto rounds = fullest->rounds;
 		if (a_gun.loaded > 0) {
-			*fullest = a_gun.loaded;
+			fullest->rounds = a_gun.loaded;
 		} else {
-			pouch.erase(fullest);
+			pouch.erase(pouch.begin() + (fullest - pouch.data()));
 		}
 		reloaded = a_gun;
 		reloaded.loaded = rounds;
@@ -211,6 +331,7 @@ public:
 	{
 		state = std::move(a_state);
 		most.clear();
+		next.clear();
 		last.reset();
 		reloaded = {};
 		settled = 0;
@@ -223,38 +344,81 @@ private:
 		return a_gun && last && a_gun->weapon == last->weapon && a_gun->ammo == last->ammo && a_gun->loaded < last->loaded;
 	}
 
-	static Rounds Loose(const Gun& a_gun) { return a_gun.carried > a_gun.loaded ? a_gun.carried - a_gun.loaded : 0; }
+	// How many rounds of this ammo are carried outside the gun.
+	static Rounds Loose(const Gun& a_gun, ID a_ammo)
+	{
+		if (a_ammo == a_gun.ammo) {
+			return a_gun.carried > a_gun.loaded ? a_gun.carried - a_gun.loaded : 0;
+		}
+		const auto it = a_gun.others.find(a_ammo);
+		return it != a_gun.others.end() ? it->second : 0;
+	}
+
+	static const Magazine* Fullest(const Pouch& a_pouch, ID a_ammo)
+	{
+		const Magazine* fullest = nullptr;
+		for (const auto& magazine : a_pouch) {
+			if (magazine.ammo == a_ammo && (!fullest || magazine.rounds > fullest->rounds)) {
+				fullest = &magazine;
+			}
+		}
+		return fullest;
+	}
 
 	static Pouch Fill(const Gun& a_gun)
 	{
-		Pouch pouch;
-		for (auto loose = Loose(a_gun); loose > 0 && a_gun.capacity > 0 && pouch.size() < a_gun.spares;) {
-			pouch.push_back(std::min(a_gun.capacity, loose));
-			loose -= pouch.back();
+		// Without a choice it is the gun's standard ammo, or what is loaded if there is none of that.
+		const auto usual = a_gun.standard != 0 && Loose(a_gun, a_gun.standard) > 0 ? a_gun.standard : a_gun.ammo;
+
+		Pouch                pouch;
+		std::map<ID, Rounds> used;
+		for (std::size_t i = 0; i < a_gun.spares && a_gun.capacity > 0; ++i) {
+			const auto chosen = i < a_gun.plan.size() ? a_gun.plan[i] : 0;
+			if (chosen == NOT_READY) {
+				continue;
+			}
+			// A choice for another gun's ammo is none for this one.
+			const auto ammo = chosen != 0 && (chosen == a_gun.ammo || a_gun.others.contains(chosen)) ? chosen : usual;
+			const auto rounds = std::min(a_gun.capacity, Loose(a_gun, ammo) - used[ammo]);
+			if (rounds > 0) {
+				pouch.push_back({ ammo, rounds });
+				used[ammo] += rounds;
+			}
 		}
 		return pouch;
 	}
 
 	// Ammo can also go by being dropped, sold or fired from another gun. The emptiest magazines go first.
-	static void Fit(Pouch& a_pouch, Rounds a_loose)
+	static void Fit(Pouch& a_pouch, const Gun& a_gun)
 	{
-		auto total = std::accumulate(a_pouch.begin(), a_pouch.end(), std::uint64_t{ 0 });
-		while (total > a_loose) {
-			const auto emptiest = std::ranges::min_element(a_pouch);
-			const auto excess = total - a_loose;
-			if (excess >= *emptiest) {
-				total -= *emptiest;
-				a_pouch.erase(emptiest);
-			} else {
-				*emptiest -= static_cast<Rounds>(excess);
-				total = a_loose;
+		std::map<ID, std::uint64_t> totals;
+		for (const auto& magazine : a_pouch) {
+			totals[magazine.ammo] += magazine.rounds;
+		}
+		for (auto& [ammo, total] : totals) {
+			const auto loose = Loose(a_gun, ammo);
+			while (total > loose) {
+				auto emptiest = a_pouch.end();
+				for (auto it = a_pouch.begin(); it != a_pouch.end(); ++it) {
+					if (it->ammo == ammo && (emptiest == a_pouch.end() || it->rounds < emptiest->rounds)) {
+						emptiest = it;
+					}
+				}
+				const auto excess = total - loose;
+				if (excess >= emptiest->rounds) {
+					total -= emptiest->rounds;
+					a_pouch.erase(emptiest);
+				} else {
+					emptiest->rounds -= static_cast<Rounds>(excess);
+					total = loose;
+				}
 			}
 		}
 	}
 
 	Pouch& PouchOf(const Gun& a_gun)
 	{
-		const auto [it, added] = state.pouches.try_emplace({ a_gun.weapon, a_gun.ammo });
+		const auto [it, added] = state.pouches.try_emplace(a_gun.weapon);
 		if (added) {
 			it->second = Fill(a_gun);
 		}
@@ -262,7 +426,8 @@ private:
 	}
 
 	State                                    state;
-	std::map<std::pair<ID, ID>, std::size_t> most;  // the most spares each gun had in this fight, not saved
+	std::map<ID, std::size_t>                most;  // the most spares each gun had in this fight, not saved
+	std::map<ID, ID>                         next;  // by weapon, the ammo chosen to go in next, not saved
 	std::optional<Gun>                       last;
 	ID                                       settled{ 0 };  // the weapon in hand, once its loaded rounds can be trusted
 	float                                    quiet{ 0.0f };

@@ -43,7 +43,7 @@ On the PC you may research the game's code. `..\engine\` next to your clone hold
 
 ## Testing in the game, on the server
 
-A Linux server runs up to three copies of the game. [tools/game-slots](tools/game-slots/SERVER.md) hands them out in a queue that you share with everyone else. Use it when the task has a "Server test" part. It says what to try, what result to expect, and where the slot folder is (`<slots>` below, a folder on the PC).
+A Linux server runs up to four copies of the game. [tools/game-slots](tools/game-slots/SERVER.md) hands them out in a queue that you share with everyone else. Use it when the task has a "Server test" part. It says what to try, what result to expect, and where the slot folder is (`<slots>` below, a folder on the PC).
 
 Run the tool from a clone at the latest `origin/main`, in `tools\game-slots`:
 

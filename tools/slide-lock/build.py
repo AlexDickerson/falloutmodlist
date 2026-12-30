@@ -62,6 +62,9 @@ def main(guns, removal, out, *folders):
     mods = {mod.lower() for mod in gone["whole_mods"]}
     dropped = {f"{gun['plugin']}:{gun['form']}".lower() for gun in gone["removed_guns"]}
 
+    # Rounds in the magazine that an open slide would show, found by looking at the gun in the game.
+    hidden = {k.lower(): v for k, v in json.load(open(pathlib.Path(__file__).with_name("hidden.json"), encoding="utf-8")).items()}
+
     lines, forward, missing = [], [], {}
     place = lambda v: " ".join(f"{round(x, 2) + 0.0:.2f}" for x in v)
     more = pathlib.Path(__file__).with_name("more-guns.json")  # added after the survey that made rows.json
@@ -77,12 +80,14 @@ def main(guns, removal, out, *folders):
         if found:
             closed, back, taken, others = found
             line = f"{plugin}|{form}|{place(closed)}|{place(back)}|{taken:.2f}|{gun['name']}"
-            lines.append(line + "".join(f"|{bone}|{place(rest)}|{place(way)}" for bone, rest, way in others))
+            lines.append(line + "".join(f"|{bone}|{place(rest)}|{place(way)}" for bone, rest, way in others)
+                         + "".join(f"|hide|{part}" for part in hidden.get(gun["k"].lower(), [])))
         else:
             forward.append(gun["name"])
     lines.sort(key=lambda line: line.split("|")[5])
     head = ["# Guns whose slide or bolt stays back when they are empty, or forward if they fire from an open bolt. Made by tools/slide-lock/build.py.",
             "# plugin|form ID|usual place of the slide x y z|from there to where it stays x y z|when the empty reload has it there, in seconds|name",
+            "# and for each part of the model that isn't seen while the slide is held: |hide|name",
             "# and for each part that moves with it: |bone|usual place x y z|from there to where it stays x y z"]
     pathlib.Path(out).write_text("\n".join(head + lines) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(lines)} guns lock. {len(forward)} reload with the slide closed: {', '.join(sorted(set(forward)))}")

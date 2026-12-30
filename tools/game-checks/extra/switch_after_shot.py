@@ -1,6 +1,6 @@
 """The keys for the fire mode (N) and the ammo type (B) should work soon after a shot, in both views. In third person the game
 keeps the gun in state 5, a ready pose, for about five seconds after a shot, and Select Fire 0.5.0 and Ammo Switch 0.1.1 ignore
-their keys for so long. In first person it doesn't. Each check fires ten shots, all in one view.
+their keys for so long. In first person it doesn't. Since Magazines 0.8.0, B chooses what the next reload loads. Each check fires ten shots, all in one view.
 
 python check.py --file extra/switch_after_shot.py ..."""
 import contextlib
@@ -56,7 +56,7 @@ def both(view):
         game.carry(game.form(*AP_AMMO), 200)
         m4(game)
         in_mode(game, "semi")
-        return after_shots(game, view, "B", 66, "AmmoSwitch", "now uses ammo")
+        return after_shots(game, view, "B", 66, "Magazines", "ammo choice for gun")
 
 
 both("First")

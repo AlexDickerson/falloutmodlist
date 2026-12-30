@@ -1,6 +1,6 @@
 # Server slots
 
-Three more copies of the game on a Linux server, under Proton. The queue stays on the PC and the commands are the same:
+Up to four more copies of the game on a Linux server, under Proton. The queue stays on the PC and the commands are the same:
 
 ```
 python game.py claim --server --as "Fix the reload" --for "shout test" --slots 2 --wait 15
@@ -27,6 +27,8 @@ python game.py server-sync --stop          end a running one, before the mods ch
 ```
 
 - It only reads on the PC, sends what differs, and removes what the list no longer has. With nothing changed it takes a few seconds, and a few hundred MB take well under a minute. It is capped at 50 MB/s.
+- Releasing a `claim --pc --install` starts the sync in the background, so nobody has to. `release --no-sync` leaves it out, for a half done or rolled back install, or when Alex plays next. `status` says if the last sync failed.
+- A sync refuses a list in which a plugin needs one from a "(personal)" mod.
 - `claim --pc --install` stops a running sync by itself. A stopped or cut off sync leaves the server without a version, and the next one finishes the job.
 - New server claims wait while it runs, and it waits for running server copies to end.
 - The version check covers plugins, DLLs and the profile's lists, as `installed.json` does. Run a sync after changing only textures or scripts too.
@@ -57,7 +59,7 @@ To log every call of a function, don't use this: write a small F4SE plugin that 
 "server": {
   "ssh": ["ssh", "-i", "<key file>", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "<user>@<server>"],
   "folder": "<the server's folder for all this>",
-  "slots": 3,
+  "slots": 4,
   "time_zone": "EST5EDT",
   "leave_out": [],
   "upload_mb_per_second": 50
@@ -80,4 +82,4 @@ The folder needs:
 
 It also needs an NVIDIA driver, Python 3, an X screen on `:1` whose authority file is `/run/claude-x/auth`, and a silent ALSA device if there is no sound card (without one the game crashes at the start). `server-sync` copies `server_agent.py` there and takes `msvcp140_atomic_wait.dll` from the PC's Windows, which AITestRunner needs.
 
-A copy that the PC stops asking about is ended after three minutes, and one is ended if the server runs short of memory. Three copies were measured at 60 fps each, with about 3.5 GB of memory and 1.1 GB of video memory per copy at 640x360 and low settings.
+A copy that the PC stops asking about is ended after three minutes, and one is ended if the server runs short of memory. Four copies were measured at 60 fps each (2026-12-30, 51 checks, 12 of 31 GB memory still free), with about 3.5 GB of memory and 1.1 GB of video memory per copy at 640x360 and low settings.

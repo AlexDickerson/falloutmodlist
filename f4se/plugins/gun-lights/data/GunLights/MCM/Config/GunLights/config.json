@@ -40,7 +40,7 @@
     {
       "type": "dropdown",
       "text": "Laser key",
-      "help": "Switches the laser on your gun.",
+      "help": "Tap: switches the laser on your gun. Hold: picks its color. Each laser attachment keeps its own.",
       "id": "iLaserKey:Controls",
       "valueOptions": {
         "options": [
@@ -114,6 +114,22 @@
       "id": "bShadows:Light",
       "valueOptions": {
         "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Your laser"
+    },
+    {
+      "type": "slider",
+      "text": "Dot size",
+      "help": "How large the laser's dot is. Far away it never gets larger than the mods made it.",
+      "id": "fDotSize:Laser",
+      "valueOptions": {
+        "min": 0.5,
+        "max": 2.5,
+        "step": 0.25,
+        "sourceType": "ModSettingFloat"
       }
     }
   ]

@@ -446,7 +446,7 @@ def the_screen(game, kit):
         picture(game, "screen")
         press(*[LEFT] * 9, RIGHT, RIGHT, RIGHT, DOWN, E)        # past the rig, the Stimpaks and the grenades to the consumable pouch: Med-X
         picture(game, "consumable")
-        press(RIGHT, DOWN, E)                   # the first magazine pouch: primary 2
+        press(RIGHT, DOWN, DOWN, E)             # the first magazine pouch: primary 2, after both kinds of ammo for primary 1
         press(RIGHT, RIGHT, RIGHT, RIGHT, E)    # the free place: a magazine pouch
         game.run("!wait 1")
         picture(game, "pouch-added")
@@ -468,7 +468,7 @@ def the_screen(game, kit):
     game.reload()
     game.run("!press 72", "!wait 1.5")
     saved = screen(game)
-    press(*[LEFT] * 9, RIGHT, RIGHT, RIGHT, UP, E, RIGHT, UP, E)       # as it was
+    press(*[LEFT] * 9, RIGHT, RIGHT, RIGHT, UP, E, RIGHT, UP, UP, E)       # as it was
     keys(game, ESCAPE)
     game.run("!wait 1")
     if saved["pouches"] != "2,1,2,3" or "Med-X" not in saved["aid"]:

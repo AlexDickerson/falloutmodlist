@@ -6,7 +6,7 @@ There are four slots, each for one copy of the game. Copies use the installed mo
 
 ```
 python game.py status
-python game.py claim --as "Fix the reload" --for "shout test" --slots 2 --wait 15
+python game.py claim --as "Fix the reload" --for "shout test" --why-pc frame-rate --slots 2 --wait 15
 python game.py run 3fa91c --plan plans --out results\0.3.2
 python game.py release 3fa91c
 ```
@@ -23,14 +23,14 @@ python game.py stop 3fa91c --out results\health
 
 The exit code says whether a command ran, not whether the game accepted it, so read the text. It needs AITestRunner 0.4.1 and Console Bridge 0.3.1. The character is a default one with no gear. `run` and `start` take `--env NAME=VALUE` for the game. `--copy 2` talks to the second copy of the claim.
 
-Three more slots can be on a Linux server: `claim --server`, see [SERVER.md](SERVER.md).
+Four more slots are on a Linux server: `claim --server`, see [SERVER.md](SERVER.md).
 
 ## A list of your own
 
 To test files that aren't installed, claim with a list. Other threads' copies keep theirs, and nothing is installed:
 
 ```
-python game.py claim --as "Fix the reload" --for "new build" --list changes.json
+python game.py claim --as "Fix the reload" --for "new build" --why-pc other --list changes.json
 ```
 
 `check.py` in [game-checks](../game-checks) takes `--list` too. The file says what differs from the profile `AI Tests`. Every part can be left out, and `{}` is the installed list:
@@ -79,8 +79,10 @@ python ask.py --out pictures "!item mwiim4.esp 000001 | mwiim4.esp 00018C" "!ren
 - `claim --pc --install` is for installs, DLL swaps and compiles. While it waits, free slots are held for it, except for tests that fill the gap (see below). It doesn't run out by itself, because the mod list may be half changed: `status` shows it as overdue until someone checks and releases it.
 - `claim --pc --in-turn` takes the whole PC for a measurement, such as a speed trial. It waits behind every test that asked earlier, and no running test gives way to it. `--pc` without one of the three is refused.
 - `claim --pc --playing` holds the PC while Alex plays. It goes before all tests like an install, but says that nothing is installed, so `check.py --server` goes on.
+- **Going ahead:** a smaller claim may take free slots ahead of an older one that can't start with them, such as one for three slots while two are free. That goes on for 10 minutes from the first time (`pass_minutes` in config.json). After that only a claim whose booked time ends before the older one could start anyway gets past, so it isn't kept waiting for ever. A claim that went ahead can't be renewed past its booked time while the older one still waits. Nobody goes ahead of the whole PC, of a claim made by an older version of this tool, or while an install waits. The server's queue works the same way. `status` shows how many slots each waiting claim wants and why it waits.
 - **Idle copies:** a copy with no command for 10 minutes (`idle_minutes` in config.json) is taken back, but only while someone waits. A command, `renew`, a running `run` or an answer in the copy's console all count. The next call with that claim exits with code 2.
-- **The log:** `claims.log`, next to `state.json`, has a line for each claim that waits (and why), gets its copy, gives it back, lapses or is taken back.
+- **The log:** `claims.log`, next to `state.json`, has a line for each claim that waits (and why), gets its copy, gives it back, lapses or is taken back. Server claims are in it too, with `"server": true`.
+- **Why not the server:** a `claim` for a copy on this PC from the command line needs `--why-pc` (`pictures`, `frame-rate`, `interface`, `personal`, `real-input`, `ai`, `other`, or `none` if it could have gone to the server). `claims.log` keeps it, to see how much testing could move. `check.py` records how many of its checks need the PC.
 - **The gap before an install:** the install has to wait until the last running test's booked time, or until that test is released. Until then two kinds of claims still get free slots, in order. An install that is already running isn't affected.
   - `claim --within 8` says that the test is surely over within 8 minutes, start of the game included. It starts if that is before the end of the bookings, is ended after 8 minutes, and can't be renewed. Without an install in the queue, `--within` changes nothing.
   - Tests that work in steps: `check.py`, `pictures.py` and the picture queue. They go on while the install has to wait for others anyway, and then give their copy back after the current step. For your own: `Slots.claim(..., steps=True)`, and stop when `Slots.pc_wanted(claim)` names someone.

@@ -45,6 +45,28 @@
       }
     },
     {
+      "type": "dropdown",
+      "text": "Change the ammo in a pouch",
+      "help": "Where you can choose other ammo for the magazines in a pouch. Never in a fight.",
+      "id": "iAmmoWhere:Rig",
+      "valueOptions": {
+        "options": ["Anywhere", "At settlements"],
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Seconds to refill a magazine with other ammo",
+      "help": "A magazine isn't on your rig until it is refilled. The time runs while no menu is open and there is no fight. 0 is at once.",
+      "id": "iPackSeconds:Rig",
+      "valueOptions": {
+        "min": 0,
+        "max": 30,
+        "step": 1,
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
       "type": "text",
       "text": "Changes apply when you close the pause menu."
     }

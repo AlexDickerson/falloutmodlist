@@ -35,7 +35,7 @@ namespace
 		Check(!Fit(small, setup, HARNESS) && !Added(small, setup) && !Remove(small, setup, Pouch::kMagazine, 2), "shrinking creates no removable magazines");
 		Add(small, setup, Pouch::kMagazine);
 		setup.magazines.back() = 3;
-		Check(!Fit(big, setup, small) && Added(big, setup) == 1 && setup.magazines[6] == 3, "paid magazine follows a growing base");
+		Check(!Fit(big, setup, small) && Added(big, setup) == 1 && setup.magazines[6].use == 3, "paid magazine follows a growing base");
 		Add(big, setup, Pouch::kAid);
 		setup.aid.back() = PSYCHO;
 		auto copy = setup;
@@ -70,8 +70,12 @@ namespace
 		// Two paid magazines on a smaller base. Only one still fits.
 		std::vector<ID> current{ 1, 1, 5, 0, 0, 4, 1, 1, 3, 2, 0, 2, 0, 0, 0, 0, 2, 5 };
 		const auto migrated = load(3, current);
-		Check(migrated && migrated->returns == 3 && migrated->setups.at(15).magazines == std::vector<Use>{ 1, 1, 0, 0, 3 }, "resize and preserve pending returns");
+		Check(migrated && migrated->returns == 3 && migrated->setups.at(15).magazines == std::vector<MagazinePouch>{ 1, 1, 0, 0, 3 }, "resize and preserve pending returns");
 		Check(migrated && migrated->worn == 15, "restore a remapped worn rig");
+		auto loads = current;
+		loads.insert(loads.begin() + 10, { 0, 40, 41, 0 });
+		const auto four = load(4, loads);
+		Check(four && four->setups.at(15).magazines == std::vector<MagazinePouch>{ 1, { 1, 50 }, 0, 0, { 3, 51 } }, "version four has the ammo of each pouch");
 		current.back() = 89;
 		const auto missing = load(3, current);
 		Check(missing && !missing->worn, "a missing layout leaves pockets");
@@ -97,9 +101,9 @@ namespace
 	void Setups()
 	{
 		auto setup = DefaultSetup(HARNESS);
-		Check(setup.magazines == std::vector<Use>{ 1, 1, 2, 3 }, "a new harness spreads its pouches");
-		Check(DefaultSetup({ 1, 0, 0, 0 }).magazines == std::vector<Use>{ 1 }, "one pouch goes to the first primary");
-		Check(DefaultSetup({ 8, 0, 0, 0 }).magazines == std::vector<Use>{ 1, 1, 1, 1, 2, 2, 3, 3 }, "eight pouches");
+		Check(setup.magazines == std::vector<MagazinePouch>{ 1, 1, 2, 3 }, "a new harness spreads its pouches");
+		Check(DefaultSetup({ 1, 0, 0, 0 }).magazines == std::vector<MagazinePouch>{ 1 }, "one pouch goes to the first primary");
+		Check(DefaultSetup({ 8, 0, 0, 0 }).magazines == std::vector<MagazinePouch>{ 1, 1, 1, 1, 2, 2, 3, 3 }, "eight pouches");
 		Check(setup.aid.size() == 1 && Added(HARNESS, setup) == 0, "nothing added yet");
 
 		Check(!Remove(HARNESS, setup, Pouch::kMagazine, 0) && !Remove(HARNESS, setup, Pouch::kAid, 0) && !Remove(HARNESS, setup, Pouch::kStimpak, 0), "the rig's own pouches stay");
@@ -113,7 +117,7 @@ namespace
 
 		Setup old{ { 1, 9 }, {}, 0 };
 		Fit(HARNESS, old, LegacyBase(HARNESS, old, 0));
-		Check(old.magazines == std::vector<Use>{ 1, 0, 0, 0 } && old.aid.size() == 1, "an old setup grows to the layout");
+		Check(old.magazines == std::vector<MagazinePouch>{ 1, 0, 0, 0 } && old.aid.size() == 1, "an old setup grows to the layout");
 	}
 
 	void Counts()
@@ -128,6 +132,18 @@ namespace
 		Check(Magazines(nullptr, guns, RIFLE, 30) == 1, "no rig, one magazine");
 		Check(Magazines(&setup, { RIFLE, RIFLE, 0 }, RIFLE, 30) == 3, "the same gun twice");
 		Check(Magazines(&setup, { 0, 0, 0 }, 0, 30) == 1, "empty slots match nothing");
+
+		constexpr ID AP{ 40 };
+		auto         mixed = DefaultSetup({ 8, 0, 0, 0 });
+		Check(Assign(mixed, 1, 1, AP, 3.0f) && Loads(&mixed, guns, RIFLE, 30) == std::vector<ID>{ 0, NOT_READY, 0, 0 }, "a changed magazine isn't there yet");
+		Check(Assign(mixed, 6, 3, AP, 3.0f) && mixed.magazines[6].packing == 6.0f, "a sidearm pouch has two to fill");
+		Check(!Pack(mixed, 3.0f) && Loads(&mixed, guns, RIFLE, 30) == std::vector<ID>{ 0, AP, 0, 0 }, "until it is filled");
+		Check(!Pack(mixed, 5.0f) && Pack(mixed, 1.0f) && !Pack(mixed, 1.0f) && Loads(&mixed, guns, PISTOL, 12) == std::vector<ID>{ AP, AP, 0, 0 }, "one pouch after the other");
+		Check(Loads(&mixed, guns, RIFLE, 100) == std::vector<ID>{ 0, AP }, "one pouch chooses for a drum");
+		Assign(mixed, 0, 1, AP, 0.0f);
+		Check(Loads(&mixed, guns, RIFLE, 100) == std::vector<ID>{ AP, 0 }, "and two of a kind go together");
+		Check(Assign(mixed, 0, 0, AP, 3.0f) && mixed.magazines[0] == MagazinePouch{}, "an unused pouch has no ammo");
+		Check(!Assign(mixed, 8, 1, 0, 0.0f) && !Assign(mixed, 0, 4, 0, 0.0f), "no such pouch or slot");
 
 		Check(Reach(nullptr, nullptr, STIMPAK) == std::map<ID, std::uint32_t>{ { STIMPAK, 1 } }, "no rig, one Stimpak");
 		Setup two{ {}, { PSYCHO, PSYCHO, 0, STIMPAK }, 0 };

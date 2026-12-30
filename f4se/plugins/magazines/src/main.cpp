@@ -2,6 +2,8 @@
 #include "Tracker.h"
 
 #include <AmmoCounter.h>
+#include <AmmoSwitchAPI.h>
+#include <NextMagazineAPI.h>
 #include <RigAPI.h>
 #include <GameThread.h>
 #include <Startup.h>
@@ -17,6 +19,9 @@ namespace
 
 	std::unordered_map<RE::TESFormID, Tracker::Rounds> looseGuns;  // and up to what capacity; filled once, before any save loads
 	RigAPI::Magazines                 rigMagazines{ nullptr };  // the worn rig's count, null without Rig.dll
+	RigAPI::Loads                     rigLoads{ nullptr };      // and the ammo in each, null before Rig 0.5.0
+	AmmoSwitchAPI::Types              ammoTypes{ nullptr };     // null without AmmoSwitch.dll, and then no gun changes its ammo
+	AmmoSwitchAPI::Load               loadAmmo{ nullptr };
 
 	using RefreshSlots = void (*)(RE::PlayerCharacter*);
 	RefreshSlots refreshSlots{ nullptr };  // player update only, unlike the cached count
@@ -30,6 +35,7 @@ namespace
 		bool        showIcons{ true };
 		bool        autoReload{ false };
 		bool        fixStuckReload{ true };
+		bool        loadAtOnce{ false };  // the ammo key also reloads
 		float       slowReload{ 3.0f };  // how many times as long a reload takes without a spare magazine
 
 		static float ReadNumber(const char* a_name, float a_default, float a_max)
@@ -69,6 +75,7 @@ namespace
 				return std::string{ text.data() };
 			};
 			autoReload = read("bAutoReload", "0") == "1";
+			loadAtOnce = read("bLoadAtOnce", "0") == "1";
 			const auto times = read("fSlowReload", "3");
 			float      number = 3.0f;
 			std::from_chars(times.data(), times.data() + times.size(), number);
@@ -87,9 +94,9 @@ namespace
 	// What the ammo counter should show, for the HUD's own thread. Without slots it shows the number.
 	struct Counter
 	{
-		std::vector<double> full;  // a share from 0 to 1 for each spare magazine with rounds in it
-		std::size_t         slots{ 0 };
-		Icons::Refusal      refusal;
+		std::vector<Icons::Magazine> magazines;  // the spares with rounds in them
+		std::size_t                  slots{ 0 };
+		Icons::Refusal               refusal;
 
 		bool operator==(const Counter&) const = default;
 	};
@@ -99,6 +106,9 @@ namespace
 	// The cue for a refused reload, while its time is above 0.
 	constexpr float REFUSAL_SECONDS{ 1.2f };
 	constexpr float BLINK_SECONDS{ 0.15f };
+
+	// How long a change of ammo is tried again when the game refuses it, such as right after a shot.
+	constexpr float SWITCH_SECONDS{ 0.5f };
 
 	// True while a save loads, when the engine restores the loaded rounds itself.
 	std::atomic_bool loading{ true };
@@ -151,6 +161,19 @@ namespace
 		return data.flags.any(RE::WEAPON_FLAGS::kChargingReload);
 	}
 
+	// The ammo types a gun chambered for this can load, in the order of Ammo Switch. Only itself if it has no alternatives.
+	std::vector<Tracker::ID> TypesOf(Tracker::ID a_standard)
+	{
+		std::vector<Tracker::ID> types;
+		if (ammoTypes && loadAmmo) {
+			ammoTypes(a_standard, [](void* a_list, std::uint32_t a_ammo) { static_cast<std::vector<Tracker::ID>*>(a_list)->push_back(a_ammo); }, &types);
+		}
+		if (types.empty()) {
+			types.push_back(a_standard);
+		}
+		return types;
+	}
+
 	// Nothing for melee weapons, and for fusion cores and other ammo that keeps its charge in the item.
 	std::optional<Tracker::Gun> Describe(RE::PlayerCharacter& a_player, const RE::BGSObjectInstance& a_gun)
 	{
@@ -167,12 +190,24 @@ namespace
 		gun.capacity = data.ammoCapacity;
 		gun.loaded = a_player.GetCurrentAmmoCount(GunIndex());
 		gun.carried = a_player.GetInventoryObjectCount(ammo);
+		if (data.ammo) {
+			gun.standard = data.ammo->GetFormID();
+			for (const auto type : TypesOf(gun.standard)) {
+				const auto other = type != gun.ammo ? RE::TESForm::GetFormByID<RE::TESAmmo>(type) : nullptr;
+				if (other) {
+					gun.others[type] = a_player.GetInventoryObjectCount(other);
+				}
+			}
+		}
 		if (gun.capacity > 1 && !data.flags.any(RE::WEAPON_FLAGS::kChargingReload) && !IsLoose(gun.weapon, gun.capacity)) {
-			const auto             fromRig = rigMagazines ? rigMagazines(gun.weapon, gun.capacity) : -1;
+			std::array<Tracker::ID, 80> loads{};  // more than any rig has
+			const auto fromRig = rigLoads     ? rigLoads(gun.weapon, gun.capacity, loads.data(), static_cast<std::uint32_t>(loads.size())) :
+			                     rigMagazines ? rigMagazines(gun.weapon, gun.capacity) : -1;
 			const std::scoped_lock lock{ mutex };
 			gun.spares = settings.magazines == 0 ? 0 :  // tracking is off
 			             fromRig >= 0           ? static_cast<std::size_t>(fromRig) :
 			             gun.capacity > LARGE_MAGAZINE ? settings.largeMagazines : settings.magazines;
+			gun.plan.assign(loads.begin(), loads.begin() + std::clamp<std::ptrdiff_t>(fromRig, 0, loads.size()));
 		}
 		return gun;
 	}
@@ -186,8 +221,8 @@ namespace
 	std::string ToText(const Tracker::Pouch& a_pouch)
 	{
 		std::string text;
-		for (const auto rounds : a_pouch) {
-			text += std::format("{}{}", text.empty() ? "" : " ", rounds);
+		for (const auto& [ammo, rounds] : a_pouch) {
+			text += std::format("{}{} of {:08X}", text.empty() ? "" : ", ", rounds, ammo);
 		}
 		return text.empty() ? "none" : text;
 	}
@@ -198,8 +233,9 @@ namespace
 		if (a_gun && settings.showMagazines && settings.showIcons && a_gun->spares <= Icons::MOST) {
 			result.slots = tracker.Slots(*a_gun);
 			if (result.slots > 0) {
-				for (const auto rounds : tracker.Spares(*a_gun)) {
-					result.full.push_back(static_cast<double>(rounds) / a_gun->capacity);
+				const auto next = tracker.Next(*a_gun);
+				for (const auto& [ammo, rounds] : tracker.Spares(*a_gun)) {
+					result.magazines.push_back({ static_cast<double>(rounds) / a_gun->capacity, ammo != next });
 				}
 			}
 		}
@@ -296,6 +332,17 @@ namespace
 			a_player.DrawWeaponMagicHands(true);
 			break;
 		case Do::kReload:
+			if (const auto gun = DescribeEquipped(a_player); gun && loadAmmo) {
+				Tracker::ID ammo;
+				{
+					const std::scoped_lock lock{ mutex };
+					ammo = tracker.Next(*gun);
+				}
+				if (ammo != gun->ammo) {
+					REX::INFO("the gun is up again, reload with ammo {:08X} {}", ammo, loadAmmo(ammo) ? "starts" : "refused");
+					break;
+				}
+			}
 			if (const auto controls = RE::PlayerControls::GetSingleton()) {
 				const bool started = controls->DoAction(RE::DEFAULT_OBJECT::kActionReload, RE::ActionInput::ACTIONPRIORITY::kTry);
 				REX::INFO("the gun is up again, reload {}", started ? "starts" : "refused");
@@ -303,6 +350,40 @@ namespace
 			break;
 		default:
 			break;
+		}
+	}
+
+	// Not in the middle of the game's own question whether it may reload. Needs the mutex.
+	void RequestSwitch(Tracker::ID a_ammo)
+	{
+		pending.swap = a_ammo;
+		pending.swapSeconds = SWITCH_SECONDS;
+	}
+
+	// The magazine that goes in next has other ammo: Ammo Switch changes it and starts the reload. The old magazine becomes a
+	// spare when the tracker sees the new ammo.
+	void ContinueSwitch(RE::PlayerCharacter& a_player, float a_seconds)
+	{
+		Tracker::ID ammo;
+		{
+			const std::scoped_lock lock{ mutex };
+			ammo = pending.swap;
+			pending.swapSeconds -= a_seconds;
+			if (pending.swapSeconds <= 0.0f) {
+				pending.swap = 0;
+			}
+		}
+		if (ammo == 0 || !loadAmmo || a_player.weaponState != RE::WEAPON_STATE::kDrawn || a_player.gunState == RE::GUN_STATE::kReloading) {
+			return;
+		}
+		const auto gun = DescribeEquipped(a_player);
+		const bool done = !gun || gun->ammo == ammo || !gun->others.contains(ammo) || loadAmmo(ammo);
+		if (done) {
+			const std::scoped_lock lock{ mutex };
+			pending.swap = 0;
+			if (gun) {
+				REX::INFO("gun {:08X} changes from ammo {:08X} to {:08X}, {} rounds left in the old magazine", gun->weapon, gun->ammo, ammo, gun->loaded);
+			}
 		}
 	}
 
@@ -330,7 +411,8 @@ namespace
 			kYes,
 			kRefused,
 			kRefusedText,  // the first time after the game starts, or without icons that could show it
-			kSlow
+			kSlow,
+			kSwitch  // the ammo changes first, see ContinueSwitch
 		};
 
 		// Whether the magazines let this reload go ahead, telling the player why if not.
@@ -341,6 +423,7 @@ namespace
 				RE::SendHUDMessage::ShowHUDMessage("No spare magazine is fuller than this one.", nullptr, true, false);
 				return false;
 			case Answer::kRefused:
+			case Answer::kSwitch:
 				return false;
 			case Answer::kSlow:
 				RE::SendHUDMessage::ShowHUDMessage("No magazine left. Loading loose rounds.", nullptr, true, false);
@@ -353,8 +436,10 @@ namespace
 		static Answer Ask(const Tracker::Gun& a_gun)
 		{
 			const std::scoped_lock lock{ mutex };
-			const bool             wanted = reloadAsked && a_gun.loaded < a_gun.capacity && a_gun.carried > a_gun.loaded;
-			if (!tracker.CanReload(a_gun)) {
+			const auto             step = tracker.Decide(a_gun);
+			const bool             other = step.ammo != a_gun.ammo;
+			const bool             wanted = reloadAsked && (other || (a_gun.loaded < a_gun.capacity && a_gun.carried > a_gun.loaded));
+			if (step.kind == Tracker::Step::Kind::kRefuse) {
 				if (wanted) {
 					pending.refusal = { static_cast<double>(a_gun.loaded) / a_gun.capacity };
 					pending.refusalSeconds = REFUSAL_SECONDS;
@@ -366,7 +451,7 @@ namespace
 				}
 				return Answer::kRefused;
 			}
-			if (wanted && settings.slowReload > 1.0f && tracker.OutOfSpares(a_gun)) {
+			if (wanted && settings.slowReload > 1.0f && step.kind == Tracker::Step::Kind::kLoose) {
 				// Not now: the gun goes down first, and the reload is asked for again when it is up.
 				if (!pending.slow.Active()) {
 					const auto camera = RE::PlayerCamera::GetSingleton();
@@ -375,6 +460,12 @@ namespace
 					REX::INFO("gun {:08X} has no spare magazine, so it goes down for {:.1f} seconds", a_gun.weapon, pending.slow.Pause());
 				}
 				return Answer::kSlow;
+			}
+			if (other) {
+				if (reloadAsked) {
+					RequestSwitch(step.ammo);
+				}
+				return Answer::kSwitch;
 			}
 			return Answer::kYes;
 		}
@@ -475,6 +566,7 @@ namespace
 				return;
 			}
 			ContinueSlowReload(*a_player, a_delta);
+			ContinueSwitch(*a_player, a_delta);
 			ContinueStuckReload(*a_player, a_delta);
 			ContinueStuckDraw(*a_player, a_delta);
 			WatchCranks(*a_player, a_delta);
@@ -606,8 +698,12 @@ namespace
 				REX::INFO("reload key let go after {:.2f} s: {} loaded, gun state {}, weapon state {}", a_event->heldDownSecs,
 					player->GetCurrentAmmoCount(GunIndex()), static_cast<std::uint32_t>(player->gunState), static_cast<std::uint32_t>(player->weaponState));
 				if (const auto gun = EquippedGun(*player); gun && pending.pressedDrawn && !pending.checked && !Cranked(*gun)) {
+					const auto             now = Describe(*player, *gun);
 					const std::scoped_lock lock{ mutex };
-					if (settings.fixStuckReload) {
+					const auto             step = now ? tracker.Decide(*now) : Tracker::Step{};
+					if (now && now->loaded >= now->capacity && step.kind == Tracker::Step::Kind::kSwitch && a_event->heldDownSecs < SHORT_PRESS_SECONDS) {
+						RequestSwitch(step.ammo);  // the game doesn't even ask when the magazine is full
+					} else if (settings.fixStuckReload) {
 						pending.reload.Dropped(gun->object->GetFormID());
 					}
 				}
@@ -683,7 +779,7 @@ namespace
 					}
 				}
 				refresh.Update(*a_menu, a_seconds, wanted, [&](bool a_redraw) {
-					return drawing.Show(*a_menu, Icons::Draw(wanted.full, wanted.slots, wanted.refusal), a_redraw, true);
+					return drawing.Show(*a_menu, Icons::Draw(wanted.magazines, wanted.slots, wanted.refusal), a_redraw, true);
 				});
 			}
 
@@ -812,7 +908,7 @@ namespace
 	namespace Save
 	{
 		constexpr std::uint32_t RECORD{ 'MAGS' };
-		constexpr std::uint32_t VERSION{ 1 };
+		constexpr std::uint32_t VERSION{ 2 };  // 2 has the ammo of each magazine
 		constexpr std::uint32_t MAX_ENTRIES{ 10000 };  // more means the data is broken
 
 		void Write(const F4SE::SerializationInterface* a_save)
@@ -834,12 +930,12 @@ namespace
 				write(loaded.rounds);
 			}
 			write(state.pouches.size());
-			for (const auto& [key, pouch] : state.pouches) {
-				write(key.first);
-				write(key.second);
+			for (const auto& [weapon, pouch] : state.pouches) {
+				write(weapon);
 				write(pouch.size());
-				for (const auto rounds : pouch) {
-					write(rounds);
+				for (const auto& magazine : pouch) {
+					write(magazine.ammo);
+					write(magazine.rounds);
 				}
 			}
 		}
@@ -849,7 +945,7 @@ namespace
 			Tracker::State state;
 			std::uint32_t  type = 0, version = 0, length = 0;
 			while (a_save->GetNextRecordInfo(type, version, length)) {
-				if (type != RECORD || version != VERSION) {
+				if (type != RECORD || version < 1 || version > VERSION) {
 					continue;
 				}
 				bool       ok = true;
@@ -877,13 +973,18 @@ namespace
 				}
 				for (auto count = readCount(); ok && count > 0; --count) {
 					const auto     weapon = readForm();
-					const auto     ammo = readForm();
+					const auto     shared = version == 1 ? readForm() : 0;  // was one list for each ammo
 					Tracker::Pouch pouch;
 					for (auto size = readCount(); ok && size > 0; --size) {
-						pouch.push_back(read());
+						const auto ammo = version == 1 ? shared : readForm();
+						const auto rounds = read();
+						if (ammo != 0) {
+							pouch.push_back({ ammo, rounds });
+						}
 					}
-					if (ok && weapon != 0 && ammo != 0) {
-						state.pouches[{ weapon, ammo }] = std::move(pouch);
+					if (ok && weapon != 0) {
+						auto& all = state.pouches[weapon];
+						all.insert(all.end(), pouch.begin(), pouch.end());
 					}
 				}
 				state.tracking = ok;
@@ -936,6 +1037,10 @@ namespace
 			if (static bool started = false; a_message->data && !std::exchange(started, true)) {
 				LoadLooseGuns();
 				rigMagazines = RigAPI::RequestMagazines();
+				rigLoads = RigAPI::RequestLoads();
+				ammoTypes = AmmoSwitchAPI::RequestTypes();
+				loadAmmo = AmmoSwitchAPI::RequestLoad();
+				REX::INFO("{}", ammoTypes && loadAmmo ? "Ammo Switch gives guns more than one ammo type" : "without a current Ammo Switch, each gun has one ammo type");
 				refreshSlots = RigAPI::Request<RefreshSlots>("Rig_RefreshSlots");
 				REX::INFO("the number of magazines comes from {}", rigMagazines ? "the worn rig" : "the ini");
 				LoadSettings();
@@ -968,12 +1073,132 @@ extern "C" __declspec(dllexport) bool Magazines_IsLoose(std::uint32_t a_weapon)
 	return gun != looseGuns.end() && gun->second == 0;  // one with a limit can have magazines
 }
 
+namespace
+{
+	struct NextAmmo
+	{
+		Tracker::Gun                    gun;
+		std::vector<NextMagazine::Ammo> list;
+	};
+
+	std::optional<NextAmmo> ListNextAmmo()
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		const auto gun = player && !loading ? DescribeEquipped(*player) : std::nullopt;
+		if (!gun) {
+			return std::nullopt;
+		}
+		auto types = TypesOf(gun->standard);
+		if (!std::ranges::contains(types, gun->ammo)) {
+			types.insert(types.begin(), gun->ammo);
+		}
+		NextAmmo               out{ *gun, {} };
+		const std::scoped_lock lock{ mutex };
+		const bool             magazines = tracker.GetState().tracking && gun->spares > 0;
+		const auto             spares = tracker.Spares(*gun);
+		const auto             next = tracker.Next(*gun);
+		for (const auto ammo : tracker.Choices(*gun, types)) {
+			NextMagazine::Ammo entry{ ammo, gun->spares > 0 ? 0 : -1, 0, ammo == gun->ammo, ammo == next };
+			if (magazines && !spares.empty()) {
+				for (const auto& magazine : spares) {
+					if (magazine.ammo == ammo) {
+						++entry.magazines;
+						entry.rounds += magazine.rounds;
+					}
+				}
+			} else {
+				const auto other = gun->others.find(ammo);
+				entry.magazines = -1;
+				entry.rounds = other != gun->others.end() ? other->second : gun->carried - std::min(gun->carried, gun->loaded);
+			}
+			out.list.push_back(entry);
+		}
+		return out;
+	}
+}
+
+// See include/NextMagazineAPI.h.
+extern "C" __declspec(dllexport) bool Magazines_NextAmmoList(NextMagazine::Add a_add, void* a_context)
+{
+	const auto now = ListNextAmmo();
+	if (!now || !a_add) {
+		return false;
+	}
+	for (const auto& entry : now->list) {
+		a_add(a_context, &entry);
+	}
+	return true;
+}
+
+// For a plugin that shows the rounds in a magazine: see Tracker::NextRounds. -1 without a gun that has magazines. Call it from
+// the player update or a short F4SE task, and hold no locks.
+extern "C" __declspec(dllexport) std::int32_t Magazines_NextRounds()
+{
+	const auto player = RE::PlayerCharacter::GetSingleton();
+	const auto gun = player && !loading ? DescribeEquipped(*player) : std::nullopt;
+	if (!gun) {
+		return -1;
+	}
+	const std::scoped_lock lock{ mutex };
+	const auto             rounds = tracker.NextRounds(*gun, player->gunState == RE::GUN_STATE::kReloading);
+	return rounds ? static_cast<std::int32_t>(*rounds) : -1;
+}
+
+extern "C" __declspec(dllexport) bool Magazines_ChooseNextAmmo(std::uint32_t a_ammo)
+{
+	const auto now = ListNextAmmo();
+	if (!now) {
+		return false;
+	}
+	const auto& list = now->list;
+	if (a_ammo == 0) {
+		std::vector<Tracker::ID> choices;
+		Tracker::ID              next = 0;
+		for (const auto& entry : list) {
+			choices.push_back(entry.ammo);
+			if (entry.next) {
+				next = entry.ammo;
+			}
+		}
+		a_ammo = Tracker::After(choices, next, now->gun.ammo);
+	}
+	const auto chosen = std::ranges::find(list, a_ammo, &NextMagazine::Ammo::ammo);
+	const auto form = chosen != list.end() ? RE::TESForm::GetFormByID<RE::TESAmmo>(chosen->ammo) : nullptr;
+	if (!form) {
+		RE::SendHUDMessage::ShowHUDMessage("No other ammo type for this gun", nullptr, true, false);
+		REX::INFO("ammo choice for gun {:08X}: there is no other", now->gun.weapon);
+		return false;
+	}
+	{
+		const std::scoped_lock lock{ mutex };
+		tracker.Choose(now->gun.weapon, chosen->ammo);
+		if (settings.loadAtOnce && !chosen->loaded) {
+			const auto step = tracker.Decide(now->gun);
+			if (step.kind == Tracker::Step::Kind::kSwitch) {
+				RequestSwitch(step.ammo);
+			}
+		}
+	}
+	const auto count = chosen->magazines >= 0 ? std::format("{} {}", chosen->magazines, chosen->magazines == 1 ? "magazine" : "magazines") : std::format("{} rounds", chosen->rounds);
+	const auto message = std::format("Next: {} ({})", RE::TESFullName::GetFullName(*form), count);
+	RE::SendHUDMessage::ShowHUDMessage(message.c_str(), nullptr, false, false);
+	REX::INFO("ammo choice for gun {:08X}: {:08X} next, {}", now->gun.weapon, chosen->ammo, count);
+	return true;
+}
+
+extern "C" __declspec(dllexport) std::int32_t Magazines_Loaded(std::uint32_t a_weapon, std::uint32_t a_ammo)
+{
+	const std::scoped_lock lock{ mutex };
+	const auto             rounds = tracker.Draw(a_weapon, a_ammo);
+	return rounds ? static_cast<std::int32_t>(*rounds) : -1;
+}
+
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
 F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Magazines";
-	a_info->version = 14;
+	a_info->version = 15;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

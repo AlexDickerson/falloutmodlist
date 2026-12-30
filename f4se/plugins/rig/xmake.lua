@@ -1,5 +1,5 @@
 target("Rig", function()
-    set_version("0.3.4")
+    set_version("0.5.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "Rig",
@@ -9,7 +9,7 @@ target("Rig", function()
     -- never copy into a game or mod folder as a side effect of building
     set_values("commonlib.plugin.install", false)
     add_files("src/*.cpp")
-    add_includedirs("../field-inventory/include", "../magazines/include")
+    add_includedirs("include", "../field-inventory/include", "../magazines/include", "../ammo-switch/include")
     set_pcxxheader("src/pch.h")
 end)
 

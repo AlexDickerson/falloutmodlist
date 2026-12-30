@@ -526,6 +526,13 @@ def test_the_rest_runs_in_a_new_game_after_one_stops(fake, tmp_path):
     assert tries == [0, 0]                                      # the copy wasn't given back in between
 
 
+def test_the_rest_runs_in_a_new_game_after_a_menu_stays_open(fake, tmp_path, monkeypatch):
+    open_menus = iter([False, True])
+    monkeypatch.setattr(session.Game, "unstick", lambda game: next(open_menus, True))
+    results = on_board(fake, [a_check("first"), a_check("second")], tmp_path, 1)["results"]
+    assert {k: r["state"] for k, r in results.items()} == {"first": "passed", "second": "passed"} and len(fake.released) == 1
+
+
 def test_no_new_game_for_a_copy_that_was_taken(fake, tmp_path):
     def stopped(game, kit):
         fake.released.append("c1")      # as stop-all does
@@ -852,3 +859,16 @@ def test_a_start_that_cannot_happen_yet_does_not_fail_the_list(fake, tmp_path):
     said = []
     report = check.play(fake, [c for c in checks.CHECKS if c.id == "util-load"], [], tmp_path / "out", False, said.append)
     assert report["results"] == {} and any("not run" in line for line in said)
+
+
+def test_a_menu_that_a_check_left_open_is_closed(monkeypatch):
+    seen = iter([{"menus": ["PipboyMenu"], "paused": False}, {"menus": [], "paused": False}])
+    game, sent = session.Game.__new__(session.Game), []
+    game.state, game.run = lambda: next(seen), lambda *c: sent.extend(c)
+    assert game.unstick() and sent == ['cgf "UI.CloseMenu" "PipboyMenu"', "!wait 2"]
+
+
+def test_a_menu_that_does_not_close_is_said():
+    game = session.Game.__new__(session.Game)
+    game.state, game.run = lambda: {"menus": ["PipboyMenu"], "paused": True}, lambda *c: None
+    assert not game.unstick()

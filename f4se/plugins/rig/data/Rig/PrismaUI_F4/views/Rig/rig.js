@@ -22,6 +22,25 @@
   function many(n, one) { return n + " " + one + (n === 1 ? "" : "s"); }
   function gunIn(slot) { return data.guns.filter(function (g) { return g.slot === slot; })[0]; }
   function left(id) { return data.left[id] || 0; }
+  // The ammo in a pouch, or null if its gun has only one kind. A choice for a gun that isn't there any more is none.
+  function loadOf(i) {
+    var g = data.pouches[i] ? gunIn(data.pouches[i] - 1) : null, types = g && g.types || [];
+    return types.length > 1 ? types.filter(function (t) { return t.id === (data.loads || [])[i]; })[0] || types.filter(function (t) { return !t.id; })[0] : null;
+  }
+  function filling(i) { return !!(data.packing && data.packing[i]); }
+  // A line for each gun slot, or for each kind of ammo its gun can load.
+  function uses(i) {
+    var out = [];
+    SLOTS.forEach(function (s, n) {
+      var g = gunIn(n), mine = data.pouches[i] === n + 1, load = mine && loadOf(i);
+      if (!g || !g.types || g.types.length < 2) out.push({ text: s, side: g ? g.name : "Empty", now: mine, use: n + 1, ammo: 0 });
+      else g.types.forEach(function (t) {
+        out.push({ text: s + ": " + t.name, side: "x" + t.count, now: !!load && load.id === t.id, use: n + 1, ammo: t.id, off: !data.ammoHere && (data.loads[i] || 0) !== t.id });
+      });
+    });
+    out.push({ text: "Nothing", side: "", now: !data.pouches[i], use: 0, ammo: 0 });
+    return out;
+  }
 
   function grenadesLeft() { var g = data.grenades; return data.fight ? Math.min(g.left, g.carried) : Math.min(g.most, g.carried); }
 
@@ -44,11 +63,7 @@
         return { text: r.name, side: on ? "Worn" : r.magazines + " / " + r.stimpaks + " / " + r.grenades + " / " + r.aid, now: on, send: ["gameWear", r.id] };
       });
     } else if (c.kind === "magazine") {
-      out = SLOTS.map(function (s, i) {
-        var g = gunIn(i);
-        return { text: s, side: g ? g.name : "Empty", now: data.pouches[c.i] === i + 1, send: ["gamePouch", c.i + " " + (i + 1)] };
-      });
-      out.push({ text: "Nothing", side: "", now: !data.pouches[c.i], send: ["gamePouch", c.i + " 0"] });
+      out = uses(c.i).map(function (u) { return { text: u.text, side: u.side, now: u.now, off: u.off, send: ["gamePouch", c.i + " " + u.use + " " + u.ammo] }; });
     } else if (c.kind === "aid") {
       var order = { chem: 0, other: 1, food: 2 }, has = data.aid[c.i];
       out = data.carried.slice().sort(function (a, b) { return order[a.kind] - order[b.kind] || a.name.localeCompare(b.name); }).map(function (a) {
@@ -97,7 +112,8 @@
       else {
         var big = g && g.capacity > LARGE, side = use === 3;
         what = g && g.spares < 0 ? "<em>Not needed</em>" : big ? art.drum : side ? art.pistol + art.pistol : art.rifle;
-        label = "<b>" + SLOTS[use - 1] + "</b>" + (g && g.spares < 0 ? "" : big ? "half a large one" : side ? "2 magazines" : "1 magazine");
+        var load = loadOf(c.i);
+        label = "<b>" + SLOTS[use - 1] + "</b>" + (g && g.spares < 0 ? "" : filling(c.i) ? "being filled" : load ? esc(load.name) : big ? "half a large one" : side ? "2 magazines" : "1 magazine");
       }
     } else if (c.kind === "stimpak") {
       var s = data.stimpaks, have = data.fight ? left(s.id) : Math.min(s.most, s.carried);
@@ -153,7 +169,7 @@
     var c = cells[at], title = { rig: "Rigs you carry", magazine: "Magazines for", stimpak: "Stimpak pouch", grenade: "Grenade pouches", aid: "Consumable", free: "Add a pouch" }[c.kind];
     var note = {
       rig: "Magazine pouches / Stimpaks / grenades / consumable pouches. Rigs of one kind share their setup. A rig goes over any armor and doesn't show on your body.",
-      magazine: "A pouch holds one magazine for a primary or two for a sidearm. Magazines over 40 rounds take two pouches.",
+      magazine: "A pouch holds one magazine for a primary or two for a sidearm. Magazines over 40 rounds take two pouches." + (data.ammoHere === false ? " Their ammo can only be changed at a settlement." : ""),
       stimpak: "Holds " + many(data.stimpaks.most, "Stimpak") + ". It fills itself from your backpack after a fight.",
       grenade: "Hold " + many(data.grenades.most, "grenade") + " or mines, of whatever kind you have equipped. You can't throw more in one fight. They fill themselves from your backpack afterwards.",
       aid: "Holds two. In a fight you can use nothing else from your backpack. It fills itself after the fight.",

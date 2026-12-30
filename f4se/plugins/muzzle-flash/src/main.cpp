@@ -1,3 +1,5 @@
+#include <SettingNumber.h>
+#include "FlashGeometry.h"
 #include "Flash.h"
 
 #include <Startup.h>
@@ -80,11 +82,7 @@ namespace
 			if (end == text.data()) {
 				continue;
 			}
-			float      number = 0.0f;
-			const auto result = std::from_chars(text.data(), end, number);
-			if (result.ec == std::errc{} && result.ptr == end && number >= 0.0f && number <= a_max) {
-				value = number;
-			} else {
+			if (!SettingNumber::Read(text.data(), a_max, value)) {
 				REX::WARN("{} must be a number from 0 to {}, so {} is used", a_name, a_max, value);
 			}
 		}
@@ -148,7 +146,7 @@ namespace
 		const auto  channel = [&](int a_shift) { return static_cast<float>(form->data.color >> a_shift & 0xFF) / 255.0f; };
 		const float brightness = form->data.flags.all(RE::OBJ_LIGH::Flag::kNegative) ? -a_amount : a_amount;
 		a_flash.light->diff = { channel(0) * brightness, channel(8) * brightness, channel(16) * brightness };
-		a_flash.light->SetRadius(std::max(1.0f, static_cast<float>(form->data.radius) * std::sqrt(a_amount)));
+		a_flash.light->SetRadius(FlashGeometry::Radius(static_cast<float>(form->data.radius), a_amount));
 	}
 
 	// At every shot, because a muzzle device can be swapped while the gun stays in hand and keeps its flash.
@@ -189,12 +187,13 @@ namespace
 			return RE::NiPoint4{ a_left.x * a_leftShare + a_right.x * a_rightShare, a_left.y * a_leftShare + a_right.y * a_rightShare,
 				a_left.z * a_leftShare + a_right.z * a_rightShare, a_left.w };
 		};
-		const float angle = a_look.tilt * std::numbers::pi_v<float> / 180.0f;
+		const auto length = FlashGeometry::Rotate(a_look.tilt, a_look.length);
+		const auto height = FlashGeometry::Rotate(a_look.tilt, a_look.height);
 		const auto  oldForward = forward;
 		const auto  oldUp = up;
 		right = mix(right, a_look.width, right, 0.0f);
-		forward = mix(oldForward, std::cos(angle) * a_look.length, oldUp, std::sin(angle) * a_look.length);
-		up = mix(oldUp, std::cos(angle) * a_look.height, oldForward, -std::sin(angle) * a_look.height);
+		forward = mix(oldForward, length.forward, oldUp, length.up);
+		up = mix(oldUp, height.forward, oldForward, -height.up);
 		a_place.scale *= a_look.size;
 	}
 

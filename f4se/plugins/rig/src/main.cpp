@@ -1,6 +1,7 @@
 #include "Json.h"
 #include "Rules.h"
 
+#include <AmmoSwitchAPI.h>
 #include <GunSlotsAPI.h>
 #include <LooseGunsAPI.h>
 #include <GameThread.h>
@@ -36,10 +37,13 @@ namespace
 	GunSlots::Function  gunIDs{ nullptr };
 	GunSlots::Function  gunSlots{ nullptr };
 	LooseGuns::Function isLoose{ nullptr };
+	AmmoSwitchAPI::Types ammoTypes{ nullptr };
 
 	std::atomic_bool inGame{ false };
 	std::atomic_bool limitAid{ true };
 	std::atomic_bool limitGrenades{ true };
+	std::atomic_bool ammoAtSettlements{ false };  // changing the ammo in a pouch
+	std::atomic<float> packSeconds{ 3.0f };       // for each magazine
 	bool             hooked{ false };
 	bool             throwHooked{ false };
 
@@ -426,6 +430,11 @@ namespace
 		return a_aid.HasKeywordID(0x0F4AE7) ? "chem" : a_aid.HasKeywordID(0x055ECC) || a_aid.HasKeywordID(0x0F4AEC) ? "food" : "other";
 	}
 
+	bool MayChangeAmmo(RE::PlayerCharacter& a_player)
+	{
+		return !ammoAtSettlements || RE::Workshop::FindNearestValidWorkshop(a_player);
+	}
+
 	std::string BuildJson(RE::PlayerCharacter& a_player)
 	{
 		const auto join = [](std::string& a_list, std::string_view a_entry) {
@@ -484,15 +493,28 @@ namespace
 		for (const auto& [gun, name] : slotGuns) {
 			const auto ammo = gun.ammo ? RE::TESForm::GetFormByID<RE::TESAmmo>(gun.ammo) : nullptr;
 			const bool magazines = gun.capacity > 1 && ammo && ammo->data.health == 0 && !(isLoose && isLoose(gun.weapon));
-			join(gunList, std::format("{{\"slot\":{},\"name\":{},\"capacity\":{},\"ammo\":{},\"rounds\":{},\"spares\":{}}}", gun.slot, JsonText(name), gun.capacity,
+			// Only with more than one, because then there is something to choose.
+			std::vector<ID> types;
+			if (magazines && ammoTypes) {
+				ammoTypes(gun.ammo, [](void* a_list, ID a_type) { static_cast<std::vector<ID>*>(a_list)->push_back(a_type); }, &types);
+			}
+			std::string typeList;
+			for (const auto type : types) {
+				if (const auto form = RE::TESForm::GetFormByID<RE::TESAmmo>(type)) {
+					join(typeList, std::format("{{\"id\":{},\"name\":{},\"count\":{}}}", type == gun.ammo ? 0 : type, JsonText(NameOf(*form)), a_player.GetInventoryObjectCount(form)));
+				}
+			}
+			join(gunList, std::format("{{\"slot\":{},\"name\":{},\"capacity\":{},\"ammo\":{},\"rounds\":{},\"spares\":{},\"types\":[{}]}}", gun.slot, JsonText(name), gun.capacity,
 				JsonText(ammo ? NameOf(*ammo) : ""), ammo ? a_player.GetInventoryObjectCount(ammo) : 0,
-				magazines ? static_cast<std::int32_t>(Rules::Magazines(rig ? &setup : nullptr, forms, gun.weapon, gun.capacity)) : -1));
+				magazines ? static_cast<std::int32_t>(Rules::Magazines(rig ? &setup : nullptr, forms, gun.weapon, gun.capacity)) : -1, typeList));
 		}
 
 		const auto  reach = Rules::Reach(rig ? &rig->layout : nullptr, rig ? &setup : nullptr, STIMPAK);
-		std::string magazines, aid, left;
-		for (const auto use : setup.magazines) {
-			join(magazines, std::to_string(use));
+		std::string magazines, loads, packing, aid, left;
+		for (const auto& pouch : setup.magazines) {
+			join(magazines, std::to_string(pouch.use));
+			join(loads, std::to_string(pouch.ammo));
+			join(packing, std::to_string(static_cast<int>(std::ceil(pouch.packing))));
 		}
 		for (const auto id : setup.aid) {
 			const auto item = id ? RE::TESForm::GetFormByID<RE::AlchemyItem>(id) : nullptr;
@@ -508,11 +530,11 @@ namespace
 			const auto setting = RE::GetINISetting(a_name);
 			return std::clamp(setting ? setting->GetInt() : a_default, 0, 255);
 		};
-		return std::format("{{\"color\":[{},{},{}],\"fight\":{},\"limit\":{},\"slots\":{},\"rig\":{},\"rigs\":[{}],\"guns\":[{}],\"pouches\":[{}],"
+		return std::format("{{\"color\":[{},{},{}],\"fight\":{},\"limit\":{},\"slots\":{},\"rig\":{},\"rigs\":[{}],\"guns\":[{}],\"pouches\":[{}],\"loads\":[{}],\"packing\":[{}],\"ammoHere\":{},"
 						   "\"stimpaks\":{{\"id\":{},\"most\":{},\"carried\":{},\"pouches\":{}}},"
 						   "\"grenades\":{{\"most\":{},\"carried\":{},\"pouches\":{},\"left\":{},\"limit\":{},\"name\":{}}},\"aid\":[{}],\"left\":{{{}}},\"spare\":{},\"added\":{},\"carried\":[{}]}}",
 			color("iHUDColorR:Interface", 18), color("iHUDColorG:Interface", 255), color("iHUDColorB:Interface", 21),
-			now.On(), limitAid && hooked, slots, rig ? RigJson(*rig) : "null", carriedRigs, gunList, magazines,
+			now.On(), limitAid && hooked, slots, rig ? RigJson(*rig) : "null", carriedRigs, gunList, magazines, loads, packing, MayChangeAmmo(a_player),
 			STIMPAK, reach.at(STIMPAK), stimpak ? a_player.GetInventoryObjectCount(stimpak) : 0, setup.stimpakPouches,
 			Rules::Grenades(rig ? &rig->layout : nullptr, rig ? &setup : nullptr), carriedGrenades, setup.grenadePouches, now.GrenadesLeft(),
 			limitGrenades && throwHooked, JsonText(grenade ? NameOf(*grenade) : ""), aid, left,
@@ -567,19 +589,30 @@ namespace
 		Send();
 	}
 
-	// "pouch gun": whose magazines a pouch holds.
+	// "pouch gun ammo": whose magazines a pouch holds, and the ammo in them. 0 or none is the gun's standard ammo.
 	void OnPouch(const char* a_text, void*)
 	{
-		std::array<std::uint32_t, 2> values;
-		if (a_text && ParseNumbers(a_text, values)) {
-			Change("assign a pouch", [&](const Rules::Layout&, Rules::Setup& a_setup) {
-				if (values[0] >= a_setup.magazines.size() || values[1] > Rules::GUN_SLOTS) {
-					return false;
-				}
-				a_setup.magazines[values[0]] = static_cast<Rules::Use>(values[1]);
-				return true;
-			});
+		std::array<std::uint32_t, 3> values{};
+		std::array<std::uint32_t, 2> two{};
+		const auto                   player = RE::PlayerCharacter::GetSingleton();
+		if (!a_text || !player) {
+			return;
 		}
+		if (ParseNumbers(a_text, two)) {
+			values = { two[0], two[1], 0 };
+		} else if (!ParseNumbers(a_text, values)) {
+			return;
+		}
+		if (values[2] != 0 && !RE::TESForm::GetFormByID<RE::TESAmmo>(values[2])) {
+			return;
+		}
+		const bool here = MayChangeAmmo(*player);
+		Change("assign a pouch", [&](const Rules::Layout&, Rules::Setup& a_setup) {
+			if (!here && values[1] != 0 && values[0] < a_setup.magazines.size() && a_setup.magazines[values[0]].ammo != values[2]) {
+				return false;
+			}
+			return Rules::Assign(a_setup, values[0], values[1], values[2], packSeconds);
+		});
 	}
 
 	// "pouch item": what a consumable pouch holds, 0 for nothing.
@@ -745,6 +778,9 @@ namespace
 		key = index >= 0 && index < static_cast<std::int32_t>(KEYS.size()) ? KEYS[static_cast<std::size_t>(index)] : 0;
 		limitAid = Rules::LimitEnabled(read("bLimitAid", 1) != 0, rigs.size());
 		limitGrenades = Rules::LimitEnabled(read("bLimitGrenades", 1) != 0, rigs.size());
+		ammoAtSettlements = read("iAmmoWhere", 0) == 1;
+		packSeconds = static_cast<float>(std::clamp(read("iPackSeconds", 3), 0, 60));
+		REX::INFO("the ammo in a pouch can be changed {}, {} seconds for each magazine", ammoAtSettlements ? "at settlements" : "anywhere", packSeconds.load());
 		giveRig = read("bGiveRig", 1) != 0;
 		REX::INFO("key {} opens the rig, aid in a fight is {}, grenades are {}", key.load(), limitAid ? "limited" : "free", limitGrenades ? "limited" : "free");
 	}
@@ -831,6 +867,12 @@ namespace
 				GiveFirst(*a_player, look.hasGun);
 			}
 			Fight(*a_player, a_delta, combat);
+			if (!combat) {
+				const std::scoped_lock lock{ mutex };
+				if (worn && !fight.On() && Rules::Pack(SetupOf(*worn), a_delta)) {
+					REX::INFO("the magazines with other ammo are filled");
+				}
+			}
 		}
 
 		static void Fight(RE::PlayerCharacter& a_player, float a_delta, bool combat)
@@ -879,7 +921,7 @@ namespace
 	// ---- Saving ----
 
 	constexpr std::uint32_t RECORD{ 'RIGS' };
-	constexpr std::uint32_t VERSION{ 3 };  // 2 added grenades, 3 records layout, pending returns and worn rig
+	constexpr std::uint32_t VERSION{ 4 };  // 2 added grenades, 3 records layout, pending returns and worn rig, 4 the ammo in each pouch
 
 	void Save(const F4SE::SerializationInterface* a_save)
 	{
@@ -904,8 +946,11 @@ namespace
 			write(setup.stimpakPouches);
 			write(setup.grenadePouches);
 			write(setup.magazines.size());
-			for (const auto use : setup.magazines) {
-				write(use);
+			for (const auto& pouch : setup.magazines) {
+				write(pouch.use);
+			}
+			for (const auto& pouch : setup.magazines) {
+				write(pouch.ammo);
 			}
 			write(setup.aid.size());
 			for (const auto item : setup.aid) {
@@ -1016,6 +1061,7 @@ namespace
 			REX::WARN("FieldInventory.dll is missing or older than 0.9.0, so magazine pouches do nothing");
 		}
 		isLoose = LooseGuns::Request();
+		ammoTypes = AmmoSwitchAPI::RequestTypes();
 		prisma = PRISMA_UI_API::RequestPluginAPI<PRISMA_UI_API::IVPrismaUI11>();
 		if (!prisma) {
 			REX::ERROR("PrismaUI is missing or older than this needs, so the rig screen is off");
@@ -1082,6 +1128,27 @@ extern "C" __declspec(dllexport) std::int32_t Rig_Magazines(std::uint32_t a_weap
 	return static_cast<std::int32_t>(Rules::Magazines(worn ? &SetupOf(*worn) : nullptr, guns, a_weapon, a_capacity));
 }
 
+extern "C" __declspec(dllexport) std::int32_t Rig_Loads(std::uint32_t a_weapon, std::uint32_t a_capacity, std::uint32_t* a_ammo, std::uint32_t a_room)
+{
+	const std::scoped_lock lock{ mutex };
+	if (!inGame || !slotsKnown || rigs.empty()) {
+		return -1;
+	}
+	const auto loads = Rules::Loads(worn ? &SetupOf(*worn) : nullptr, guns, a_weapon, a_capacity);
+	std::copy_n(loads.begin(), std::min<std::size_t>(loads.size(), a_ammo ? a_room : 0), a_ammo);
+	return static_cast<std::int32_t>(loads.size());
+}
+
+extern "C" __declspec(dllexport) std::uint32_t Rig_AidItem(std::uint32_t a_pouch)
+{
+	const std::scoped_lock lock{ mutex };
+	if (!inGame || !worn) {
+		return 0;
+	}
+	const auto& aid = SetupOf(*worn).aid;
+	return a_pouch < aid.size() ? aid[a_pouch] : 0;
+}
+
 extern "C" __declspec(dllexport) bool Rig_State(void (*a_receive)(void* a_context, const char* a_json), void* a_context)
 {
 	const auto player = RE::PlayerCharacter::GetSingleton();
@@ -1113,7 +1180,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "Rig";
-	a_info->version = 2;
+	a_info->version = 3;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

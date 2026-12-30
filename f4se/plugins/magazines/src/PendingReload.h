@@ -18,6 +18,8 @@ struct PendingReload
 	SlowReload     slow;
 	Icons::Refusal refusal;
 	float          refusalSeconds{ 0.0f };
+	std::uint32_t  swap{ 0 };  // the ammo to change to before the reload, 0 for none
+	float          swapSeconds{ 0.0f };  // how long that is still tried
 
 	std::atomic_bool checked{ false };
 	std::atomic_bool pressedDrawn{ false };
@@ -33,6 +35,8 @@ struct PendingReload
 		slow.Reset();
 		refusal = {};
 		refusalSeconds = 0.0f;
+		swap = 0;
+		swapSeconds = 0.0f;
 		checked = pressedDrawn = pressedSheathed = heldBack = false;
 	}
 };

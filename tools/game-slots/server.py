@@ -71,6 +71,21 @@ def if_free(path):
                 msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
 
 
+def masters(path):
+    """The plugins that a plugin needs, from its header. Nothing for a file that isn't one."""
+    with open(path, "rb") as f:
+        head = f.read(24)
+        if len(head) < 24 or head[:4] != b"TES4":
+            return []
+        data, at, found = f.read(int.from_bytes(head[4:8], "little")), 0, []
+    while at + 6 <= len(data):
+        size = int.from_bytes(data[at + 4:at + 6], "little")
+        if data[at:at + 4] == b"MAST":
+            found.append(data[at + 6:at + 6 + size].split(b"\0")[0].decode("cp1252"))
+        at += 6 + size
+    return found
+
+
 def layout(base, profile, spec, leave_out, library=None):
     """What the game folder holds beyond the plain game, as Mod Organizer shows it: {lower case path: (path, source, size, time)}
     and the text of plugins.txt."""
@@ -99,6 +114,10 @@ def layout(base, profile, spec, leave_out, library=None):
                 target = name[5:] if low.startswith("root/") else "Data/" + name
                 stat = path.stat()
                 found[target.lower()] = (target, str(path), stat.st_size, int(stat.st_mtime))
+    private = {p.lower() for name in personal for p in own_list.plugins_in(base / "mods" / name)}
+    for low, (target, source, *_) in found.items():
+        if low.endswith((".esp", ".esm", ".esl")) and (needs := sorted(m for m in masters(source) if m.lower() in private)):
+            raise ServerTrouble(f"{target} needs {', '.join(needs)}, from a mod that never goes to the server, so it can't go either")
     if library:
         stat = Path(library).stat()
         found[LIBRARY] = (LIBRARY, str(library), stat.st_size, int(stat.st_mtime))
@@ -199,6 +218,35 @@ def unpack(data, to):
                     (Path(to) / Path(member.name).name).write_bytes(source.read())
 
 
+PASS_MINUTES = 10
+
+
+def still_waits(claims, claim):
+    """Whether a claim that this one went ahead of is still in the queue."""
+    return any(claims.get(n, {}).get("waiting") for n in claim.get("passed", ()))
+
+
+def queue_block(ahead, claims, passed, free, slots, now, minutes, pass_minutes):
+    """The queue of the PC's slots and of the server's. Returns (the claim that goes first, or None, and those gone ahead of).
+
+    A smaller claim may use free slots ahead of one that can't start with them. That goes on for pass_minutes from the first time,
+    and after that only for a claim whose booking is over before the passed one could start anyway, so it isn't kept waiting for
+    ever. Whoever went ahead can't renew past that booking while the other one still waits. ahead: [(name, claim)], waiting, older.
+    slots: how many the new claim wants, None if it may not go ahead of anyone."""
+    names = []
+    for name, c in ahead:
+        wants = c.get("wants")          # a claim of an older version of this tool doesn't say, so nobody goes ahead of it
+        if not wants or slots is None or slots > free or wants <= free:
+            return c, []
+        if now - passed.get(name, now) >= pass_minutes * 60:
+            ends = sorted(o["until"] for o in claims.values() if not o["waiting"] for _ in o["slots"])
+            short = wants - free
+            if short > len(ends) or now + minutes * 60 > ends[short - 1]:
+                return c, []
+        names.append(name)
+    return None, names
+
+
 class ServerSlots:
     def __init__(self, slots, remote=None, clock=time.time, sleep=time.sleep):
         """slots: the PC's Slots, for its folder, config, lock and installed list."""
@@ -218,11 +266,13 @@ class ServerSlots:
         file = self.folder / "server-state.json"
         with locked(self.folder / "server-lock"):
             s = json.loads(patiently(lambda: file.read_text(encoding="utf-8"))) if file.exists() else {"claims": {}, "stop": []}
+            s.setdefault("passed", {})
             now = self.clock()
             for name, c in list(s["claims"].items()):
                 if c["until"] <= now:
                     s["stop"] += c["slots"]         # its games are ended by the next one who reaches the server
                     del s["claims"][name]
+            s["passed"] = {n: at for n, at in s["passed"].items() if n in s["claims"]}
             yield s
             temp = file.with_suffix(".tmp")
             temp.write_text(json.dumps(s, indent=1), encoding="utf-8")
@@ -237,6 +287,10 @@ class ServerSlots:
         if not claim or claim["waiting"]:
             raise ServerTrouble(f"there is no claim {name}; it was released or it ran out")
         return claim
+
+    def note(self, event, name, claim, **more):
+        """Into the PC's claims.log, marked, so that tests that went to the server can be counted."""
+        self.pc.note(event, name, {**claim, "pc": False}, server=True, **more)
 
     def build(self):
         """What the server holds, or why it can't be used."""
@@ -266,20 +320,28 @@ class ServerSlots:
                 s["claims"].pop(name, None)
                 taken = {n for c in s["claims"].values() if not c["waiting"] for n in c["slots"]}
                 free = [n for n in range(1, self.c["slots"] + 1) if n not in taken]
-                first = next((c for c in s["claims"].values() if c["waiting"] and c["since"] < since), None)
+                ahead = [(n, c) for n, c in s["claims"].items() if c["waiting"] and c["since"] < since]
+                first, passed = queue_block(ahead, s["claims"], s["passed"], len(free), slots, self.clock(), minutes,
+                                            self.pc.c.get("pass_minutes", PASS_MINUTES))
                 why = f"{first['who']} is ahead in the queue: {first['what']}" if first else \
                     f"only {len(free)} of {self.c['slots']} server slots are free" if len(free) < slots else None
                 entry = {"who": who, "what": what, "slots": [] if why else free[:slots], "waiting": bool(why), "since": since,
-                         "until": self.clock() + minutes * 60, "changes": changes or {}}
+                         "until": self.clock() + minutes * 60, "changes": changes or {}, "wants": slots}
                 if not why:
+                    if passed:
+                        for other in passed:
+                            s["passed"].setdefault(other, self.clock())
+                        entry |= {"passed": passed, "booked": entry["until"]}
                     s["claims"][name] = entry
+                    self.note("got", name, entry, waited=round(self.clock() - since))
                     s["stop"] = [n for n in s["stop"] if n not in entry["slots"]]
                 elif self.clock() < deadline:
-                    s["claims"][name] = entry | {"until": self.clock() + 30}
+                    s["claims"][name] = entry | {"until": self.clock() + 30, "why": why}
             if not why:
                 self.remote.call("stop", slots=entry["slots"], wait=False)     # whatever an earlier claim left there
                 return name, entry
             if self.clock() >= deadline:
+                self.note("refused", name, entry, why=why, waited=round(self.clock() - since))
                 raise ServerNotNow(why)
             self.sleep(5)
 
@@ -287,7 +349,9 @@ class ServerSlots:
         if not 0 < minutes <= MOST_MINUTES:
             raise ServerTrouble(f"a slot can be claimed for at most {MOST_MINUTES} minutes at a time")
         with self.state() as s:
-            self.claim_of(s, name)["until"] = self.clock() + minutes * 60
+            claim = self.claim_of(s, name)
+            until = self.clock() + minutes * 60
+            claim["until"] = min(until, claim["booked"]) if still_waits(s["claims"], claim) else until
 
     def keep(self, name):
         """A running test keeps its claim."""
@@ -299,6 +363,8 @@ class ServerSlots:
     def release(self, name):
         with self.state() as s:
             claim = s["claims"].pop(name, None)
+        if claim:
+            self.note("released", name, claim)
         if claim and claim["slots"]:
             self.remote.call("stop", slots=claim["slots"], wait=False)
         return bool(claim)
@@ -317,6 +383,9 @@ class ServerSlots:
                       "free_memory_mb": info["free_mb"], "disk_free_mb": info["disk_free_mb"], "graphics": info["graphics"]}
         except ServerTrouble as error:
             server = {"error": str(error)}
+        failed = self.folder / "server-sync-error"
+        if failed.exists():
+            server["sync_failed"] = failed.read_text(encoding="utf-8")
         return {"slots": self.c["slots"], "claims": claims, **server}
 
     # ------------------------------------------------------------ the mod list
@@ -368,8 +437,16 @@ class ServerSlots:
             if not free:
                 raise ServerNotNow("a sync is running already")
             (self.folder / "server-sync.stop").unlink(missing_ok=True)
+            failed = self.folder / "server-sync-error"      # for status: a sync in the background has nobody to tell
             try:
-                return self.bring_up_to_date(say, wait_minutes)
+                version = self.bring_up_to_date(say, wait_minutes)
+                failed.unlink(missing_ok=True)
+                return version
+            except SyncStopped:
+                raise
+            except Exception as error:
+                failed.write_text(f"{datetime.now().isoformat(timespec='seconds')} {error}", encoding="utf-8")
+                raise
             finally:
                 (self.folder / "server-sync.stop").unlink(missing_ok=True)
 

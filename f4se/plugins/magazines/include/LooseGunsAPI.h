@@ -15,4 +15,14 @@ namespace LooseGuns
 		const auto dll = REX::W32::GetModuleHandleW(L"Magazines.dll");
 		return dll ? reinterpret_cast<Function>(REX::W32::GetProcAddress(dll, "Magazines_IsLoose")) : nullptr;
 	}
+
+	// The rounds left in a gun that was put away during this fight, -1 if it will be full when it is drawn. Any thread.
+	using Loaded = std::int32_t (*)(std::uint32_t a_weapon, std::uint32_t a_ammo);
+
+	// Null if Magazines.dll is missing or older than 0.7.0.
+	inline Loaded RequestLoaded()
+	{
+		const auto dll = REX::W32::GetModuleHandleW(L"Magazines.dll");
+		return dll ? reinterpret_cast<Loaded>(REX::W32::GetProcAddress(dll, "Magazines_Loaded")) : nullptr;
+	}
 }

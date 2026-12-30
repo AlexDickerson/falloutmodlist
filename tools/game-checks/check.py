@@ -77,8 +77,12 @@ def attempt(check, game, kit):
         return ("partly" if check.left else "passed"), note
     except Wrong as error:
         return "failed", str(error)
-    except (CantTell, ValueError, KeyError, IndexError, TypeError, OSError) as error:
-        return "unknown", f"{type(error).__name__}: {error}" if not isinstance(error, CantTell) else str(error)
+    except CantTell as error:
+        return "unknown", str(error)
+    except (Trouble, NotNow):       # the game or the claim is gone, which the caller deals with
+        raise
+    except Exception as error:      # a mistake in one check mustn't cost the copy the rest of them
+        return "unknown", f"{type(error).__name__}: {error}"
 
 
 EVERYWHERE = "util-load", "plugins"      # each copy of the game does these
@@ -86,6 +90,10 @@ MARKS = ".board"
 OLDEST = 45     # minutes after which a game is no longer left open for others
 SPOILS = "tina-barrels", "tina-barrels-2"       # the camera leaves the player for good: no more pictures or shots in this game, so they run last
 RESTARTS = 2        # new games for the rest of a run whose game stopped
+
+
+class Stuck(Exception):
+    """A menu that can't be closed: every later check in this game would get no answer."""
 
 
 class NothingLeft(Exception):
@@ -171,7 +179,7 @@ def tell(slots, claim, doing, results, of, shared, build):
         temp.replace(folder / f"{claim}.json")
 
 
-def claim_for(slots, board, who, what, wait):
+def claim_for(slots, board, who, what, wait, why_pc=None):
     """Queues for a copy, but no longer than there is something to do."""
     sleep = slots.sleep
 
@@ -181,7 +189,7 @@ def claim_for(slots, board, who, what, wait):
         sleep(seconds)
     slots.sleep = until_nothing_is_left
     try:
-        return slots.claim(who, what, minutes=30, wait=wait, steps=True)[0]
+        return slots.claim(who, what, minutes=30, wait=wait, steps=True, why_pc=why_pc)[0]
     finally:
         slots.sleep = sleep
 
@@ -244,6 +252,12 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 result |= {"notices_fault": found == "failed", "with_fault": why}
             say(f"{state:8} {check.id}: {note}" + (f"\n         with a fault: {found}, {why}" if "with_fault" in result else ""))
             keep(check.id, result | ({"reused": True} if info else {}) | ({"in_a_used_game": doubts[check.id]} if check.id in doubts else {}) | {"seconds": round(clock() - start, 1)})
+            if check.controls:
+                open_menu = False
+                with contextlib.suppress(CantTell, ValueError, KeyError):   # a game that doesn't answer shows up at the next check
+                    open_menu = not game.unstick()
+                if open_menu:
+                    raise Stuck(check.id)
 
         def keep(id, result):
             at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -338,6 +352,16 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 reuse = False
                 return "a new game"
             usable = not any(c.last or c.id in SPOILS or results[c.id]["state"] == "unknown" for c in chosen if c.id in results)
+        except Stuck as error:
+            say(f"{error} left a menu open that doesn't close")
+            rest = [c for c in group or [] if c.id not in results]
+            if rest:
+                mine.insert(0, rest)
+            if restarts < RESTARTS and (mine or board.left()):
+                again = True
+                restarts += 1
+                say("a new game is started for the rest")
+                return "a stuck menu"
         except NotNow as error:         # an install landed and the server doesn't hold the new list yet: nothing wrong with the list
             say(f"not run: {error}")
         except Cut:                     # it took too long for the gap before an install, so what it was at has to run again
@@ -390,13 +414,14 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
     def report():
         return {"at": max((r["at"] for r in results.values()), default=""), "build": builds[-1], "minutes": round((clock() - first) / 60, 1), "from": first, "to": clock(), "results": results}
 
+    why_pc = f"{sum(bool(c.pc) for c in chosen)} of {len(chosen)} checks need the PC"      # for claims.log
     held = None         # a copy that stays claimed, to start a new game in it
     while True:
         try:
-            claim = held or (claim_for(slots, board, who, what, wait) if shared and not mine else None)
+            claim = held or (claim_for(slots, board, who, what, wait, why_pc) if shared and not mine else None)
             info, held = None, None
             if not claim:
-                claim, granted = slots.claim(who, what, minutes=30, wait=wait, steps=True, reuse=(lambda: slots.installed()["version"]) if reuse else None)
+                claim, granted = slots.claim(who, what, minutes=30, wait=wait, steps=True, reuse=(lambda: slots.installed()["version"]) if reuse else None, why_pc=why_pc)
                 info = granted.get("reused")
         except NothingLeft:
             break
@@ -415,7 +440,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             break
         if by == "a new game":
             continue
-        if by == "a stopped game":
+        if by in ("a stopped game", "a stuck menu"):
             held = claim
             slots.sleep(5)
             continue

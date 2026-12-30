@@ -87,6 +87,10 @@ class Pc:
         self.c = {"manager": str(tmp / "mo2" / "ModOrganizer.exe"), "profile": "AI Tests", "ui_mods": ["Panels"], "quiet": [],
                   "quiet_minutes": 7, "ready_minutes": 6, "server": {"slots": 3}}
         self.version = "v1"
+        self.log = []
+
+    def note(self, event, name, claim, **more):
+        self.log.append((event, claim["who"], claim["pc"], more.get("server")))
 
     def installed(self, changes=None):
         return {"version": self.version, "files": {}}
@@ -357,3 +361,33 @@ def test_an_older_agent_is_replaced_and_a_refused_look_is_not_a_stopped_game(ser
     servers.remote.call = plain
     copy.bring_agent_up_to_date()
     assert put_there == [servers]      # a current one stays
+
+
+def test_a_small_server_claim_goes_ahead_of_one_that_cannot_start(servers):
+    servers.sync(say=lambda text: None)
+    servers.claim("A", "x", slots=1, minutes=45)
+    with servers.state() as s:
+        s["claims"]["big"] = {"who": "Big", "what": "x", "slots": [], "waiting": True, "wants": 3,
+                              "since": servers.clock() - 1, "until": servers.clock() + 100000, "changes": {}}
+    name, entry = servers.claim("Small", "x", minutes=20)
+    assert entry["slots"] == [2] and entry["passed"] == ["big"]
+    servers.renew(name, 45)
+    with servers.state() as s:
+        assert s["claims"][name]["until"] == entry["until"]
+
+
+def test_server_claims_go_into_the_claim_log(servers):
+    servers.sync(say=lambda text: None)
+    name, _ = servers.claim("A", "x")
+    servers.release(name)
+    assert servers.pc.log == [("got", "A", False, True), ("released", "A", False, True)]
+
+
+def test_a_plugin_that_needs_a_personal_one_keeps_the_sync_from_running(servers, mods):
+    put(mods / "mods" / "Suit (personal)" / "suit.esp")
+    name = b"suit.esp\0"
+    data = b"MAST" + len(name).to_bytes(2, "little") + name
+    (mods / "mods" / "Top" / "Top.esp").write_bytes(b"TES4" + len(data).to_bytes(4, "little") + bytes(16) + data)
+    with pytest.raises(server.ServerTrouble, match="needs suit.esp"):
+        servers.sync(say=lambda text: None)
+    assert "needs suit.esp" in servers.status()["sync_failed"]

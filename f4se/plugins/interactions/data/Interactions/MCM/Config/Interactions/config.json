@@ -1,0 +1,105 @@
+{
+  "modName": "Interactions",
+  "displayName": "Interactions",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "section",
+      "text": "Second prompt"
+    },
+    {
+      "type": "switcher",
+      "text": "Equip",
+      "help": "Weapons and armor that lie around.",
+      "id": "bEquip:Prompts",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Equip from containers and bodies",
+      "help": "Takes the selected row and equips, eats or uses it.",
+      "id": "bFromList:Prompts",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Eat, drink and use",
+      "help": "Food, drinks, chems and plants.",
+      "id": "bConsume:Prompts",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Take books and notes",
+      "help": "Without reading them. Quest notes have to be read.",
+      "id": "bTake:Prompts",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Fill bottles",
+      "help": "At water and fountains, while you carry an empty bottle.",
+      "id": "bFillBottle:Prompts",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Trade",
+      "help": "Opens a merchant's trade without a talk.",
+      "id": "bTrade:Prompts",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Inventory",
+      "help": "Companions and settlers.",
+      "id": "bInventory:Prompts",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Hits"
+    },
+    {
+      "type": "switcher",
+      "text": "Glass and ceramics shatter",
+      "help": "The crash draws enemies to that place, unless your gun was louder.",
+      "id": "bGlass:Breaking",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Fuel and nitrogen burst",
+      "help": "Gas canisters, oil and fuel cans, nitrogen dispensers.",
+      "id": "bFuel:Breaking",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "A laser switches radios",
+      "help": "The noise draws enemies.",
+      "id": "bRadio:Breaking",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    }
+  ]
+}

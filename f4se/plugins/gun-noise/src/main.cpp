@@ -1,3 +1,4 @@
+#include "NoiseReading.h"
 #include "Noise.h"
 
 #include <GunNoiseAPI.h>
@@ -35,11 +36,7 @@ namespace
 			if (end == text.data()) {
 				continue;
 			}
-			float      number = 0.0f;
-			const auto result = std::from_chars(text.data(), end, number);
-			if (result.ec == std::errc{} && result.ptr == end && number >= 0.0f && number <= MAX) {
-				value = static_cast<int>(number);
-			} else {
+			if (!NoiseReading::Read(text.data(), MAX, value)) {
 				REX::WARN("{} must be a number from 0 to {}, so {} is used", a_name, MAX, value);
 			}
 		}
@@ -235,8 +232,7 @@ extern "C" __declspec(dllexport) int GunNoise_Shot(const RE::TESForm* a_gun, con
 		return -1;
 	}
 	// The only guns this plugin leaves alone are silent ones, and the game gives those 10.
-	constexpr float SILENT{ 10.0f };
-	return levels.load().For(ShotOf(*gun, data, data.ammo)).value_or(static_cast<int>(SILENT * data.soundLevelMult));
+	return levels.load().For(ShotOf(*gun, data, data.ammo)).value_or(NoiseReading::Silent(data.soundLevelMult));
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.

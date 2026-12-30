@@ -13,6 +13,15 @@
       }
     },
     {
+      "type": "switcher",
+      "text": "Ammo key reloads at once",
+      "help": "Off: the ammo key only chooses the ammo that goes in next, and the reload key loads it. On: the ammo key does both. Changes apply when you close the pause menu.",
+      "id": "bLoadAtOnce:Reload",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
       "type": "slider",
       "text": "Reload time without a spare magazine",
       "help": "How many times as long a reload takes when your spare magazines are used up. The gun goes down for the extra time. 1 is normal. Changes apply when you close the pause menu.",

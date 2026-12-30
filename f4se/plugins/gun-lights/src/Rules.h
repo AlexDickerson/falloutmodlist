@@ -4,9 +4,13 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <map>
+#include <string>
 #include <string_view>
+#include <utility>
 
 namespace Rules
 {
@@ -32,6 +36,176 @@ namespace Rules
 	// right next to such a beam.
 	constexpr bool IsCylinderBeam(std::string_view a_name) { return a_name == "Cylinder.003_Cylinder.003_None"; }
 	constexpr bool IsCylinderDot(std::string_view a_name) { return a_name == "TritiumDot019:0"; }
+
+	constexpr bool IsDot(std::string_view a_name) { return a_name.starts_with("LaserSightDot") || a_name.starts_with("_LaserDot"); }
+
+	// A camera sees a laser's spot as a small white hot middle in a faint glow of the laser's color. Our texture has that
+	// shape. The color needs a little white in it, or the middle would stay flat however bright it gets.
+	struct Color
+	{
+		float r, g, b;
+	};
+
+	constexpr Color DotColor(Color a_own)
+	{
+		constexpr float WHITE{ 0.12f };
+		const float     most = std::max({ a_own.r, a_own.g, a_own.b });
+		if (most <= 0.0f) {
+			return { 1.0f, WHITE, WHITE };
+		}
+		// Squared, because the mods' reds lean to orange or pink and a laser has one pure color.
+		const auto mix = [&](float a_part) { return a_part / most * (a_part / most) * (1.0f - WHITE) + WHITE; };
+		return { mix(a_own.r), mix(a_own.g), mix(a_own.b) };
+	}
+
+	// What the player can pick. The first keeps the mod's own color.
+	struct LaserColor
+	{
+		std::string_view name;
+		Color            color;
+	};
+
+	inline constexpr std::array<LaserColor, 5> LASER_COLORS{ {
+		{ "original", { 0.0f, 0.0f, 0.0f } },
+		{ "red", { 1.0f, 0.05f, 0.02f } },
+		{ "green", { 0.0f, 1.0f, 0.04f } },
+		{ "blue", { 0.02f, 0.1f, 1.0f } },
+		{ "purple", { 0.6f, 0.0f, 1.0f } },
+	} };
+
+	// A line for each laser whose color was picked: "000183|SomeGun.esp=green". The number comes first because plugin names
+	// can start with a bracket. What can't be read is dropped.
+	using Picks = std::map<std::string, std::size_t, std::less<>>;
+
+	inline Picks ReadPicks(std::string_view a_text)
+	{
+		Picks picks;
+		while (!a_text.empty()) {
+			const auto end = std::min(a_text.find('\n'), a_text.size());
+			auto       line = a_text.substr(0, end);
+			a_text.remove_prefix(std::min(end + 1, a_text.size()));
+			if (line.ends_with('\r')) {
+				line.remove_suffix(1);
+			}
+			const auto equals = line.rfind('=');
+			if (equals == std::string_view::npos || equals == 0) {
+				continue;
+			}
+			const auto color = std::ranges::find(LASER_COLORS, line.substr(equals + 1), &LaserColor::name);
+			if (color != LASER_COLORS.begin() && color != LASER_COLORS.end()) {
+				picks.insert_or_assign(std::string{ line.substr(0, equals) }, static_cast<std::size_t>(color - LASER_COLORS.begin()));
+			}
+		}
+		return picks;
+	}
+
+	inline std::string WritePicks(const Picks& a_picks)
+	{
+		std::string text;
+		for (const auto& [laser, color] : a_picks) {
+			if (color != 0) {
+				text.append(laser).append("=").append(LASER_COLORS[color].name).append("\n");
+			}
+		}
+		return text;
+	}
+
+	// One key for two things: a tap, and holding it, which repeats. So the tap only counts once the key is let go.
+	class TapOrHold
+	{
+	public:
+		enum class Event
+		{
+			kNone,
+			kTap,
+			kHold
+		};
+
+		static constexpr float FIRST{ 0.5f }, NEXT{ 0.7f };
+
+		Event Look(bool a_down, float a_seconds)
+		{
+			if (!a_down) {
+				const bool tap = std::exchange(pressed, false) && next == FIRST;
+				next = FIRST;
+				return tap ? Event::kTap : Event::kNone;
+			}
+			if (!std::exchange(pressed, true)) {
+				next = FIRST;
+			}
+			if (a_seconds < next) {
+				return Event::kNone;
+			}
+			next += NEXT;
+			return Event::kHold;
+		}
+
+	private:
+		bool  pressed{ false };
+		float next{ FIRST };
+	};
+
+	// The middle of our texture is a tenth of its width, so it can be brighter than the mods' textures, which are bright
+	// nearly all over.
+	inline constexpr float DOT_BRIGHTNESS{ 10.0f };
+	inline constexpr float DOT_BRIGHTNESS_MOD_TEXTURE{ 4.0f };
+
+	// How often the texture fits across the shape, which is ten centimeters wide on nearly every gun: that sets the dot's
+	// size. Far away the shape shows only the middle of our texture, or the dot would be smaller than a pixel. The mods'
+	// textures have no small middle, so they shrink more nearby and never grow. a_distance is in game units.
+	constexpr float DotShrink(float a_distance, float a_size, bool a_ourTexture)
+	{
+		const float nearBy = a_ourTexture ? 1.0f : 2.5f;
+		const float farAway = a_ourTexture ? 700.0f : 2600.0f;
+		const float least = a_ourTexture ? 0.35f : 1.0f;
+		return std::max(least, std::min(nearBy, farAway / std::max(a_distance, 1.0f)) / a_size);
+	}
+
+	struct Vector
+	{
+		float x, y, z;
+
+		constexpr Vector operator+(Vector a_other) const { return { x + a_other.x, y + a_other.y, z + a_other.z }; }
+		constexpr Vector operator-(Vector a_other) const { return { x - a_other.x, y - a_other.y, z - a_other.z }; }
+		constexpr Vector operator*(float a_by) const { return { x * a_by, y * a_by, z * a_by }; }
+		constexpr float  Dot(Vector a_other) const { return x * a_other.x + y * a_other.y + z * a_other.z; }
+		constexpr Vector Cross(Vector a_other) const
+		{
+			return { y * a_other.z - z * a_other.y, z * a_other.x - x * a_other.z, x * a_other.y - y * a_other.x };
+		}
+	};
+
+	// The turn from one direction to another. Only for a small correction: a beam that points elsewhere is left alone.
+	class Turn
+	{
+	public:
+		static constexpr float LIMIT{ 0.05f };  // sine of about 3 degrees
+
+		Turn(Vector a_from, Vector a_to)
+		{
+			const auto length = std::sqrt(a_from.Dot(a_from) * a_to.Dot(a_to));
+			if (length <= 0.0f) {
+				return;
+			}
+			const auto sine = a_from.Cross(a_to) * (1.0f / length);
+			cosine = a_from.Dot(a_to) / length;
+			small = cosine > 0.0f && sine.Dot(sine) < LIMIT * LIMIT;
+			axis = sine;
+		}
+
+		bool Small() const { return small; }
+
+		Vector operator()(Vector a_vector) const
+		{
+			const auto once = axis.Cross(a_vector);
+			return a_vector + once + axis.Cross(once) * (1.0f / (1.0f + cosine));
+		}
+
+	private:
+		Vector axis{ 0.0f, 0.0f, 0.0f };  // as long as the sine of the angle
+		float  cosine{ 1.0f };
+		bool   small{ false };
+	};
 
 	// The game can rebuild a gun at any time, which brings its light and beam back to how the mod made them.
 	class Recheck

@@ -1,3 +1,5 @@
+#include <SettingNumber.h>
+#include "GunHandling.h"
 #include "Handling.h"
 #include "Sights.h"
 
@@ -64,11 +66,7 @@ namespace
 				if (end == text.data()) {
 					continue;
 				}
-				float      number = 0.0f;
-				const auto result = std::from_chars(text.data(), end, number);
-				if (result.ec == std::errc{} && result.ptr == end && number >= 0.0f && number <= a_max) {
-					value = number;
-				} else {
+				if (!SettingNumber::Read(text.data(), a_max, value)) {
 					REX::WARN("[{}] {} must be a number from 0 to {}, so {} is used", a_section, a_name, a_max, value);
 				}
 			}
@@ -168,10 +166,10 @@ namespace
 			return 0.0f;
 		}
 		float less = PerkRanks(allGunsPerks, *player);
-		if (type != "pistol" && type != "magnum" && type != "smg") {
+		if (GunHandling::LongGun(type)) {
 			less += PerkRanks(longGunsPerks, *player);
 		}
-		return std::max(base - less, 0.0f);
+		return GunHandling::Requirement(base, less);
 	}
 
 	const RE::TESObjectWEAP::InstanceData& DataOf(const RE::TESObjectWEAP& a_gun, const RE::TBO_InstanceData* a_instance)
@@ -250,8 +248,7 @@ namespace
 		current.spread = handling.spread;
 		current.scopeSway = handling.scopeSway;
 		current.steadySights = settings.steadySights;
-		const float sway = gun && aiming ? settings.idleSway + handling.driftDegrees : 0.0f;
-		const float drift = a_player.IsSneaking() ? sway * settings.crouched : sway;
+		const float drift = GunHandling::Drift(gun && aiming, settings.idleSway, handling.driftDegrees, a_player.IsSneaking(), settings.crouched);
 		current.drift = drift;
 		Report(needed > 0.0f ? gun : nullptr, strength, needed, handling);
 

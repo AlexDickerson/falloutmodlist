@@ -66,6 +66,17 @@ class Game:
         if any(abs(a - b) > 30 for a, b in zip(s["place"], HOME)):
             raise CantTell(f"the player didn't get to the clear spot, but is at {s['place']}")
 
+    def unstick(self):
+        """Closes menus that a check left open. False if one is still there, so this game is of no more use."""
+        for attempt in range(2):
+            s = self.state()
+            extra = sorted(set(s["menus"]) - MENUS)
+            if not extra and not s["paused"]:
+                return True
+            if not attempt:
+                self.run(*(f'cgf "UI.CloseMenu" "{menu}"' for menu in extra), "!wait 2")
+        return False
+
     def view(self, person):
         """First or Third. After about a minute without a key the game's idle camera takes over, so make sure it isn't on."""
         for _ in range(2):
