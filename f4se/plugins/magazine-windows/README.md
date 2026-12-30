@@ -8,7 +8,7 @@ A magazine with a window empties as its gun is fired.
 - During a reload the gun's own magazine keeps its old count until it is far from the gun, and then shows the new one. The second magazine of the reload animation shows the new one from the start. The new count comes from Magazines 0.8.0 (`Magazines_NextRounds`), asked as the reload starts, so a part-used spare comes in with its own count. Without that call, the new magazine shows the smaller of the capacity and what you carry until the game fills the gun.
 - A change of ammo empties the gun before the reload starts; the magazine that goes out keeps its old count.
 - Only the player's first person view.
-- So far one magazine: the Standard Magazine of the Winchester M4A1 (MWIIM4.esp).
+- Two magazines so far: the Standard Magazine of the Winchester M4A1 (MWIIM4.esp), and the HK G36's own 30-round magazine, which the tool makes see-through, with every round, a follower and a spring inside.
 
 ## The model and the data file
 

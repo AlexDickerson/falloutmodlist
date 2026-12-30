@@ -56,6 +56,16 @@ int main()
 	const auto               one = Show::Read(drained, left);
 	check(one.size() == 1 && one[0].drainFrom == 1 && left.size() == 1, "the even line");
 
+	std::istringstream sprung{ "magazine|A|F|1|1|S|m\nround|A|R|1\nround|A|S00|0|0\nround|A|S01|1|1\nround|A|bad|1|0\nfollower|A|0|0|0|0\nfollower|A|1|0|0|0\n" };
+	std::vector<std::string> bad;
+	const auto               springs = Show::Read(sprung, bad);
+	check(springs.size() == 1 && bad.size() == 1 && springs[0].rounds.size() == 3, "shapes that show for a span of counts");
+	if (springs.size() == 1) {
+		const auto& shapes = springs[0].rounds;
+		check(!shapes[0].Shows(0) && shapes[0].Shows(1) && shapes[1].Shows(0) && !shapes[1].Shows(1) && shapes[2].Shows(1) && !shapes[2].Shows(0),
+			"a round from its count up, a spring at its own");
+	}
+
 	const auto is = [](Show::Reload::Counts a_counts, int a_main, int a_spare) { return a_counts.main == a_main && a_counts.spare == a_spare; };
 	Show::Reload reload;
 	// loaded, carried, reloading, magazine out of sight; a 30 round magazine of ammo 1 unless said otherwise

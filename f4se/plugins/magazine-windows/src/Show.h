@@ -21,11 +21,15 @@ namespace Show
 		bool  set{ false };
 	};
 
-	// A shape with one round, or several that are never seen apart. Shown from `first` rounds up.
+	// A shape that shows for some numbers of rounds: one round, several that are never seen apart, or a spring that
+	// reaches the follower at one height.
 	struct Round
 	{
 		std::string shape;
 		int         first{ 0 };
+		int         last{ 200 };
+
+		bool Shows(int a_shown) const { return a_shown >= first && a_shown <= last; }
 	};
 
 	struct Magazine
@@ -72,7 +76,7 @@ namespace Show
 	}
 
 	// magazine|name|follower shape|rounds in the model|capacity|spare node|model
-	// round|name|shape|first
+	// round|name|shape|first[|last]
 	// follower|name|rounds shown|forward|up|degrees
 	// even|name|first round the window shows
 	// A magazine without rounds, or without a follower line for every number of rounds, is left out.
@@ -102,10 +106,11 @@ namespace Show
 					magazine.moves.resize(static_cast<std::size_t>(magazine.positions) + 1);
 					magazines.push_back(std::move(magazine));
 				}
-			} else if (fields[0] == "round" && fields.size() == 4) {
+			} else if (fields[0] == "round" && (fields.size() == 4 || fields.size() == 5)) {
 				const auto magazine = named();
-				Round      round{ fields[2], 0 };
-				ok = magazine != magazines.end() && !round.shape.empty() && Whole(fields[3], round.first, 1, magazine->positions);
+				Round      round{ fields[2] };
+				ok = magazine != magazines.end() && !round.shape.empty() && Whole(fields[3], round.first, 0, magazine->positions) &&
+				     (fields.size() == 4 || Whole(fields[4], round.last, round.first, 200));
 				if (ok) {
 					magazine->rounds.push_back(std::move(round));
 				}

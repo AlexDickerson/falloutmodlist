@@ -19,7 +19,7 @@ namespace
 	{
 		RE::NiAVObject* object;
 		std::size_t     magazine;
-		int             first;  // the rounds shown from which this shape shows, or 0 for the follower
+		std::int32_t    round;  // the index of the shape among the magazine's rounds, or -1 for the follower
 		bool            spare;
 	};
 
@@ -38,11 +38,11 @@ namespace
 		if (a_object.IsTriShape()) {
 			for (std::size_t i = 0; i < magazines.size(); ++i) {
 				if (name.starts_with(magazines[i].follower)) {
-					a_parts.push_back({ std::addressof(a_object), i, 0, a_spare });
+					a_parts.push_back({ std::addressof(a_object), i, -1, a_spare });
 				}
-				for (const auto& round : magazines[i].rounds) {
-					if (name.starts_with(round.shape)) {
-						a_parts.push_back({ std::addressof(a_object), i, round.first, a_spare });
+				for (std::size_t k = 0; k < magazines[i].rounds.size(); ++k) {
+					if (name.starts_with(magazines[i].rounds[k].shape)) {
+						a_parts.push_back({ std::addressof(a_object), i, static_cast<std::int32_t>(k), a_spare });
 					}
 				}
 			}
@@ -143,7 +143,7 @@ namespace
 			}
 			bool away = false;
 			for (const auto& part : parts) {
-				if (weapon && !part.spare && part.first > 0) {
+				if (weapon && !part.spare && part.round >= 0) {
 					const auto offset = part.object->world.translate - weapon->world.translate;
 					away = away || offset.Length() > AWAY;
 				}
@@ -160,10 +160,10 @@ namespace
 			for (const auto& part : parts) {
 				const auto& magazine = magazines[part.magazine];
 				const int   shown = Show::Shown(part.spare ? counts.spare : counts.main, gun.capacity, magazine);
-				if (part.first == 0) {
+				if (part.round < 0) {
 					MoveFollower(*part.object, magazine.moves[static_cast<std::size_t>(shown)]);
 				} else {
-					part.object->SetAppCulled(shown < part.first);
+					part.object->SetAppCulled(!magazine.rounds[static_cast<std::size_t>(part.round)].Shows(shown));
 				}
 			}
 
