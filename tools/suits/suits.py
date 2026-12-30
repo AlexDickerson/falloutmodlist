@@ -188,6 +188,19 @@ def pmc_cloth(part):
             {"Grey": "Default", "OD": "OD", "Tan": "Sand", "Sand": "Sand_Camo", "CE": "OD_Camo", "Urban": "Grey_Camo", "Black": "Black"}.items()}
 
 
+def mojave_colors():
+    return {"Color": cross("CROSSomod_skin_", {"Default": "0Default", "Olive": "Olive", "Military": "Gunner"})}
+
+
+def numbered(prefix, names):
+    return {shown: prefix + end for shown, end in names.items()}
+
+
+def stalker_jacket_colors():
+    return numbered("XXX_om_Stalker_Jacket_", {f"{c} Jacket": e for c, e in {"Default": "Base", "Brown": "Brown", "Children of Atom": "CoA",
+                                                "Grey": "Grey", "Sand": "Sand", "White": "White"}.items()})
+
+
 SUITS = {
     "Leather Armor": dict(
         base=["Armor_Raider_Underarmor"],
@@ -245,7 +258,8 @@ SUITS = {
                              "Medic, Red": "CROSSomod_outfitpatch_medicred", "Medic, Blue": "CROSSomod_outfitpatch_medicblue", "BoS": "CROSSomod_outfitpatch_03_BoS",
                              "Minutemen": "CROSSomod_outfitpatch_04_Minutemen", "Gunners": "CROSSomod_outfitpatch_05_Gunner", "Enclave": "CROSSomod_outfitpatch_06_Enclave",
                              "Railroad": "CROSSomod_outfitpatch_07_Railroad", "Outcasts": "CROSSomod_outfitpatch_outcast"}},
-        extras={"Belt": {"Belt": "iex_belt", "Kellogg's Belt": "iex_kellogg", "Belt with Mask": "iex_maskbelt"}, "T-Shirt": {"T-Shirt": "iex_shirt"}}),
+        extras={"Belt": {"Belt": "iex_belt", "Kellogg's Belt": "iex_kellogg", "Belt with Mask": "iex_maskbelt"}, "T-Shirt": {"T-Shirt": "iex_shirt"}},
+        under=("T-Shirt",)),     # the shirt comes with every open or missing jacket
     "Riot Armor": dict(
         base=["Armor_Riot_Underarmor"],
         limbs=limbs("Armor_Riot"),
@@ -419,7 +433,8 @@ SUITS = {
         styles={"Legwear": ("CROSSArmor_CE_Outfit01", {shown: ("CROSSomod_CE_Outfit_AddonIndex_" + end, []) for shown, end in
                     {"Pants": "4", "Leggings": "1"}.items()})},
         meshes={"Neck Cover": {"No Neck Cover": "CROSSomod_CE_TorsoNeck_Disabled", **cross("CROSSomod_CE_TorsoNeck_", {
-                    "Short Neck Cover": "Enabled_m", "Tall Neck Cover": "EnabledTall_m"})}},
+                    "Short Neck Cover": "Enabled_m", "Tall Neck Cover": "EnabledTall_m",
+                    "Short Neck Cover, Female Fit": "Enabled", "Tall Neck Cover, Female Fit": "EnabledTall"})}},
         pieces={"Overcoat": {"No Overcoat": None} | {shown: ("CROSSArmor_CE_LongCoat01", "CROSSomod_CE_Longcoat_AddonIndex_" + end)
                     for shown, end in {"Full Overcoat": "1", "Sleeveless Overcoat": "2", "Short Coat": "3", "Sleeveless Short Coat": "4"}.items()},
                 "Armguards": {shown: ("CROSSArmor_CE_Gloves01", "CROSSomod_CE_Gloves_AddonIndex_" + end)
@@ -435,10 +450,12 @@ SUITS = {
     # the shirt and vest, where they don't show on a man, and neither do the suspenders made for women.
     "Handmaiden Suit": dict(
         second=True, whole="Legwear", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
-        styles={"Legwear": ("CROSSArmor_hm_Outfit01", {"Pants and Shirt": ("CROSSomod_hm_Outfit_AddonIndex_1", [])})},
+        styles={"Legwear": ("CROSSArmor_hm_Outfit01", {shown: ("CROSSomod_hm_Outfit_AddonIndex_" + end, []) for shown, end in
+                    {"Pants and Shirt": "1"}.items()})},
         meshes={"T-Shirt": {"Underwear": "CROSSomod_hm_Torso_Underwear_Enabled"},
                 "Suspenders": {"No Suspenders": "CROSSomod_hm_Torso_suspenders_Disabled",
-                               "Suspenders": "CROSSomod_hm_Torso_suspenders_enabled_m"},
+                               "Suspenders": "CROSSomod_hm_Torso_suspenders_enabled_m",
+                               "Suspenders, Female Fit": "CROSSomod_hm_Torso_suspenders_enabled"},
                 "Lamp": {"No Lamp": "CROSSomod_hm_lamp_Disabled", "Back Right Lamp": "CROSSomod_hm_lamp_BackRight",
                          "Front Left Lamp": "CROSSomod_hm_lamp_FrontLeft"}},
         pieces={"Overcoat": {"No Overcoat": None} | {shown: ("CROSSArmor_hm_LongCoat01", "CROSSomod_hm_Longcoat_AddonIndex_" + end)
@@ -578,14 +595,103 @@ SUITS = {
                                "Vest, Second Loadout": ("Armor_Tital_GO_Vest", "omod_GO_Vest_02"),
                                "Harness": ("Armor_Tital_GO_Harness", "omod_GO_Harness_01"),
                                "Harness with Holster": ("Armor_Tital_GO_Harness", "omod_GO_Harness_02"),
-                               "Chest Rig": "Armor_Tital_GO_Chest_Rig"},
+                               "Chest Rig": "Armor_Tital_GO_Chest_Rig",
+                               "Vest, Third Loadout": ("Armor_Tital_GO_Vest", "omod_GO_Vest_03"),
+                               "Vest, Fourth Loadout": ("Armor_Tital_GO_Vest", "omod_GO_Vest_04")},
                 "Gloves": {"Gloves": "Outfit_Tital_GO_Gloves"}},
         coats={"Pants": {"Gunner Pants": "omod_PMC_Outfit_Pants_Material_Swap_Default",
                          **named("omod_GO_Outfit_Pants_Material_Swap_", {"Blue Pants": "Blue", "Coyote Pants": "Coyote", "Black Pants": "Black"})},
                "Shirt": named("omod_GO_Outfit_Shirt_Material_Swap_", {
                     "Gunner Shirt": "Gunner_Default", "White Shirt": "White", "Minutemen Shirt": "Minute", "Brotherhood Shirt": "BOS",
-                    "Black Shirt": "Black", "Injured Shirt": "Gunner_Injured"}),
+                    "Black Shirt": "Black", "Injured Shirt": "Gunner_Injured", "Torn Shirt": "Gunner_Torn"}),
                "Gear": named("omod_GO_Outfit_Equipement_Material_Swap_", {"Black Gear": "Default", "Coyote Gear": "Coyote"})}),
+    # The other colors of the Mojave Manhunter are low-resolution placeholders.
+    "Mojave Manhunter Suit": dict(
+        third=True, whole="Legwear", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Legwear": ("CROSSArmo_mo_outfit01", {f"{belt}, {legs} Pants": (
+                    ["CROSSomod_Outfit_Belt_Toggle_" + one, "CROSSomod_OutfitBootsToggle_" + legs.replace("-In", "In") + "Pants"], [])
+                    for belt, one in (("Belt", "Enabled"), ("No Belt", "Disabled")) for legs in ("Loose", "Tucked")})},
+        pieces={"Vest": {"No Vest": None, "Vest": ("CROSSArmo_mo_vest01", "CROSSomod_Vest_AddonIndex_1"),
+                         "Half Vest": ("CROSSArmo_mo_vest01", "CROSSomod_Vest_AddonIndex_2")},
+                "Overcoat": {"No Duster": None} | {f"{length}{cut}": ("CROSSArmo_mo_Overcoat01", "CROSSomod_Overcoat_AddonIndex_" + sleeves,
+                                                                     "CROSSomod_Overcoat_LengthToggle_" + toggle)
+                    for length, toggle in (("Long Duster", "Long"), ("Short Duster", "Short")) for cut, sleeves in (("", "1"), (" without Sleeves", "2"))},
+                "Gloves": {"Gloves": "CROSSArmo_mo_gloves01"}},
+        coats=mojave_colors()),
+    "Mojave Manhunter Mask": dict(
+        third=True, head="Mask", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Mask": ("CROSSArmo_mo_mask01", {shown: ("CROSSomod_Mask_AddonIndex_" + end, []) for shown, end in
+                    {"Mask with Straps": "1", "Mask without Straps": "2"}.items()})},
+        meshes={"Filters": cross("CROSSomod_Mask_Filters_", {"Right Filter": "02", "No Filter": "00", "Left Filter": "03", "Both Filters": "01"})},
+        coats=mojave_colors()),
+    "Mojave Manhunter Hat": dict(third=True, head="Shell", repaints=True, base=["CROSSArmo_mo_hat01"], limbs={}, sizes={}, paints={},
+                                 extras={}, coats=mojave_colors()),
+    "Stalker Suit": dict(
+        third=True, repaints=True, base=["XXX_Stalker_Suit"], limbs={}, sizes={}, paints={}, extras={},
+        pieces={"Jacket": {"No Jacket": None, "Spiked Jacket": "XXX_Stalker_Jacket", "Jacket": "XXX_Stalker_Jacket_No_Spikes"}},
+        coats={"Pants": numbered("XXX_om_Stalker_Pants_", {"Default Pants": "Base", **{f"Camo {n} Pants": f"V{n}" for n in range(1, 6)}}),
+               "Color": stalker_jacket_colors(),
+               "Logo": numbered("XXX_om_Stalker_Jacket_logo_", {f"{shown} Logo": end for shown, end in {
+                    "No": "No_Logo", "Brotherhood": "Brotherhood", "Children of Atom": "CoA", "Enclave": "Enclave", "Institute": "Institute",
+                    "Minutemen": "Minuteman", "Underground": "Undeground"}.items()})}),
+    "Stalker Hood": dict(third=True, head="Shell", repaints=True, base=["XXX_Stalker_Hood"], limbs={}, sizes={}, paints={}, extras={},
+                         coats={"Color": stalker_jacket_colors()}),
+    "Modern Assassin Suit": dict(
+        third=True, repaints=True, base=["XXX_Modern_Assassin_Armor"], limbs={}, sizes={}, paints={}, extras={},
+        pieces={"Left Arm Plate": {"No Left Arm Plate": None, "Left Arm Plate": "XXX_Modern_Assassin_Arm_Left"},
+                "Right Arm Plate": {"No Right Arm Plate": None, "Right Arm Plate": "XXX_Modern_Assassin_Arm_Right"},
+                "Knee Pads": {"No Knee Pads": None, "Knee Pads": "XXX_Modern_Assassin_KneePads"},
+                "Gloves": {"Gloves": "XXX_Modern_Assassin_Gloves"}},
+        coats={"Pants": numbered("XXX_om_Modern_Assassin_Armor_", {
+                    "Default Pants": "Base", "Grey City Pants": "V1", "Chocolate Chip Pants": "V2", "Navy Pants": "V3", "Woodland Pants": "V4",
+                    "Urban Pants": "V5"}),
+               "Color": numbered("XXX_om_Modern_Assassin_Armor_Top_", {f"{c} Body Armor": e for c, e in
+                    {"Default": "Base", "Olive": "Olive", "Sand": "Sand"}.items()}),
+               "Knee Pad Color": numbered("XXX_om_Modern_Assassin_KneePads_", {f"{c} Knee Pads": e for c, e in
+                    {"Default": "Base", "Olive": "Olive", "Sand": "Sand"}.items()}),
+               "Glove Color": numbered("XXX_om_Modern_Assassin_Gloves_", {f"{c} Gloves": e for c, e in
+                    {"Default": "Base", "Olive": "Olive", "Sand": "Sand"}.items()})}),
+    "Modern Assassin Mask": dict(
+        third=True, head="Shell", repaints=True, base=["XXX_Modern_Assassin_Mask"], limbs={}, sizes={}, paints={}, extras={},
+        coats={"Color": numbered("XXX_om_Modern_Assassin_Mask_", {f"{s} Mask": e for s, e in
+                    {"Default": "Base", "Skull": "Skull", "Clown": "Clown", "Guy Fawkes": "GuyFawkes", "Venom": "Venom"}.items()})}),
+    "Recon Suit": dict(
+        third=True, repaints=True, base=["XXX_Recon_Suit"], limbs={}, sizes={}, paints={}, extras={},
+        pieces={"Gloves": {"Gloves": "XXX_Recon_Gloves"}},
+        coats={"Color": numbered("XXX_om_Recon_Suit_", {"Default": "Color_Base", "Desert": "Desert_1", "Desert Mk. II": "Desert_2",
+                    "Navy": "Navy", "Tiger": "Tiger", "Urban": "Urban", "Woodland": "Woodland_1", "Woodland Mk. II": "Woodland_2"}),
+               "Chest Color": numbered("XXX_om_Recon_Chest_Color_", {f"{s} Chest": e for s, e in {"Default": "Base", "Desert": "Desert_1",
+                    "Desert Mk. II": "Desert_2", "Navy": "Navy", "Tiger": "Tiger", "Urban": "Urban", "Woodland": "Woodland_1",
+                    "Woodland Mk. II": "Woodland_2"}.items()}),
+               "Logo": numbered("XXX_om_Recon_Suit_Logo_", {f"{s} Logo": e for s, e in {"No": "NoLogo", "Army": "Army",
+                    "Minutemen": "MinuteMan", "Brotherhood": "Brotherhood", "Institute": "Institute", "Nuka-Cola": "NukaCola",
+                    "Vault-Tec": "VaulTec", "Enclave": "Enclave", "Raider": "Raider", "Atom Cats": "AtomCats"}.items()})}),
+    "Cyberpunk Suit": dict(
+        third=True, repaints=True, base=["XXX_CyberPunk_Suit"], limbs={}, sizes={}, paints={}, extras={},
+        pieces={"Jacket": {"No Jacket": None, "Jacket": "XXX_CyberPunk_Jacket", "Vest": "XXX_CyberPunk_Vest"},
+                "Gloves": {"Gloves": "XXX_CyberPunk_Gloves"}},
+        coats={"Color": numbered("XXX_om_CyberPunk_Suit_", {"Default": "Base", "Red Fury": "Red", "Snow White": "White",
+                    "Institute": "Institute", "Cyber": "Cyber", "Army": "Army", "Vault": "Vault", "Yellow": "Yellow", "Denim": "Denim"}),
+               "Logo": numbered("XXX_om_CyberPunk_Suit_Logo_", {f"{s} Logo": e for s, e in {"Default": "Base", "No": "NoLogo",
+                    "Army": "Army", "Brotherhood": "Brotherhood", "Fury": "Fury", "Nuka-Cola": "NukaCola", "Vault-Tec": "VaulTec",
+                    "Enclave": "Enclave", "Raider": "Raider"}.items()})}),
+    "Black Widow Suit": dict(
+        third=True, repaints=True, base=["XXX_Black_Widow_Gloves"], limbs={}, sizes={}, paints={}, extras={},
+        pieces={"Uniform": {"Black Widow": "XXX_Black_Widow_Suit", "Tactical": "XXX_Black_Widow_Suit_Tactical"}},
+        coats={"Color": numbered("XXX_om_Black_Widow_Suit_", {"Default": "Base", "Red": "Red", "White": "White", "Navy Camo": "Navy",
+                    "Forest Camo": "Forest", "Desert Camo": "Desert"})}),
+    "Chinese Stealth Suit": dict(
+        third=True, repaints=True, base=["unoc_Armor_ChineseStealthSuit"], limbs={}, sizes={}, paints={}, extras={},
+        coats={"Color": numbered("unoc_CSSMaterial_", {"Worn": "Null", "Military": "Military", "Black": "HeiGui"})}),
+    "Enclave Operator Suit": dict(
+        third=True, whole="Cut", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Cut": ("Outfit_Tital_EO_Outfit", {shown: ("omod_EO_Outfit_" + end, []) for shown, end in
+                    {"Plain Shirt": "00", "Harness": "01", "Chest Rig": "10", "Geared Chest Rig": "11",
+                     "Geared Chest Rig, Female": "12"}.items()})}),
+    "Enclave Operator Balaclava": dict(
+        third=True, head="Cover", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
+        styles={"Cover": ("Armor_Tital_EO_Balaclava", {shown: ("omod_EO_Helmet_" + end, []) for shown, end in
+                    {"Balaclava and Beret": "00", "Balaclava, Beret and Goggles": "01"}.items()})}),
     # The Ranger set. Its coat attachments for boots, gloves and plates only change numbers.
     "Veteran Ranger Armor": dict(
         second=True, base=["Armor_NVRangerCoat"], limbs={}, sizes={}, paints={}, extras={},
