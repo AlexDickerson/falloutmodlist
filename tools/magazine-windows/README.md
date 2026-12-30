@@ -20,8 +20,4 @@ With `"even": true` the window drains evenly from full to empty, from the round 
 
 To add a magazine, add it to `magazines.json`: its model, the names of the shapes of rounds, follower and body, what it holds, and the node of the second magazine of the reload. It needs rounds that are separate pieces, a case and a bullet each, in an unskinned shape with half precision points.
 
-## See-through magazines
-
-A magazine with `"type": "clear"` has a solid body in its mod. The tool makes the body a fine screen of dots (alpha test), which shows as smoked plastic, and puts inside it a shape for each round, made from the model's own, a follower, and a spring for each number of rounds. `colour` and `cover` set the plastic's colour and how dark it is. `--models` then also needs the body's material file. It writes materials and textures as well.
-
 `python -m pytest` tests the parts that need no model.

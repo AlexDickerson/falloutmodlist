@@ -17,8 +17,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "shared-attachments"))
-sys.path.insert(0, str(HERE))
-import clear  # noqa: E402
 from nifio import Nif  # noqa: E402
 
 DATA = "F4SE/Plugins/IronMan_MagazineWindows.txt"
@@ -273,135 +271,6 @@ def patch(data, magazine):
     return nif.out(), lines
 
 
-def patch_clear(data, magazine, models):
-    """A see-through magazine: (the model, its lines of the data file, other files to write)."""
-    nif = Nif(data)
-    named = lambda name: next(i for i, (kind, _) in enumerate(nif.blk) if kind.endswith("TriShape") and nif.name(i) == name)
-    bodies = [named(n) for n in magazine["body"]]
-    case, bullet = Shape(nif, named(magazine["case"])), Shape(nif, named(magazine["bullet"]))
-    if case.step != bullet.step:
-        raise ValueError("the case and the bullet have different vertex layouts")
-    name, full, out = magazine["name"], magazine["full"], {}
-    # everything is worked out in the model's space, and each new shape hangs on a node with the body
-    spot_of = lambda shape, p: tuple(a * shape_scale + b for a, b in zip(clear.apply(rows_, p), moved_))
-    body = Shape(nif, bodies[0])
-    rows_, moved_, shape_scale = clear.placed(nif, bodies[0])
-    body_points = [spot_of(body, p) for p in body.points]
-    node_rows, node_at, node_scale = clear.placed(nif, parent_of(nif, bodies[0]))
-    if any(abs(node_rows[i][j] - (i == j)) > 1e-3 for i in range(3) for j in range(3)) or abs(node_scale - 1) > 1e-3:
-        raise ValueError("the body hangs on a turned node, which isn't handled")
-    local = lambda p: tuple(a - b for a, b in zip(p, node_at))
-    back, slope = clear.back_wall(body_points)
-    place = lambda at: clear.stack(at, magazine, back, slope)
-
-    # one round of the model's own, case and bullet in one shape: they share a texture
-    top = [max(pieces(part), key=lambda p: middle(part, p)[2]) for part in (case, bullet)]
-    builder = clear.Builder(nif, case)
-    records, faces = [], []
-    for part, triangles in zip((case, bullet), top):
-        used = sorted({v for t in triangles for v in part.faces[t]})
-        number = {v: len(records) + n for n, v in enumerate(used)}
-        start = part.at + 18
-        rows_, moved_, shape_scale = clear.placed(nif, part.index)
-        turn = lambda v, rows=rows_: clear.apply(rows, v)
-        for v in used:
-            record = bytes(nif.blk[part.index][1][start + v * part.step:start + (v + 1) * part.step])
-            records.append(clear.move_record(record, turn, spot_of(part, part.points[v])))
-        faces += [tuple(number[v] for v in part.faces[t]) for t in triangles]
-    spots = [struct.unpack_from("<3e", r, 0) for r in records]
-    heart = [(min(p[i] for p in spots) + max(p[i] for p in spots)) / 2 for i in range(3)]
-    length = max(p[1] for p in spots) - min(p[1] for p in spots)
-
-    def a_round(at):
-        x, y, z, lean = place(at)
-        moved = []
-        for record in records:
-            p = struct.unpack_from("<3e", record, 0)
-            q = clear.turn_x(tuple(a - b for a, b in zip(p, heart)), lean)
-            spot = local((x + q[0], y + length / 2 + q[1], z + q[2]))
-            moved.append(clear.move_record(record, lambda v: clear.turn_x(v, lean), spot))
-        return builder.block(f"IM_{name}_R{at + 1:02d}", moved, faces)
-
-    # the follower and the springs
-    plastic = clear.Builder(nif, body)
-    dark = min(range(body.vertices), key=lambda v: math.dist(body_points[v], (magazine["x"][0], back(0) + 2.5, 0)))
-    plastic.records = [plastic.records[dark]]
-    steel = clear.Builder(nif, case)
-    width = (magazine["x"][0] + magazine["x"][1]) / 2
-    deep = length * 0.92
-    thick = 0.45
-
-    def under(shown):
-        """Where the follower's middle is with this many rounds above it."""
-        x, y, z, lean = place(shown)
-        return (width, y + length / 2, z - 0.1, lean)
-
-    x0, y0, z0, lean0 = under(full)
-    follower = plastic.boxes("IM_Follower_" + name, [(local((x0, y0, z0)), (0.62, deep / 2, thick / 2), lean0),
-                                                     (local((x0, y0 - deep * 0.2, z0 + thick / 2)), (0.35, deep * 0.2, 0.18), lean0)])
-    springs = []
-    for shown in range(full + 1):
-        _, _, z_top, _ = under(shown)
-        z_top -= thick / 2
-        turns = magazine["coils"]
-        wires = []
-        for i in range(turns * 2):
-            a = magazine["floor"] + (z_top - magazine["floor"]) * i / (turns * 2)
-            b = magazine["floor"] + (z_top - magazine["floor"]) * (i + 1) / (turns * 2)
-            ya, yb = back(a) + magazine["from_back"] + 0.5, back(b) + magazine["from_back"] + deep - 0.5
-            if i % 2:
-                ya, yb = back(a) + magazine["from_back"] + deep - 0.5, back(b) + magazine["from_back"] + 0.5
-            run_y, run_z = yb - ya, b - a
-            wires.append((local((width, (ya + yb) / 2, (a + b) / 2)), (0.5, math.hypot(run_y, run_z) / 2, 0.07),
-                          math.atan2(run_z, run_y)))
-        springs.append(steel.boxes(f"IM_{name}_S{shown:02d}", wires))
-
-    # the dot screen
-    texture = f"IronMan/MagazineWindows/{name}_Screen_d.dds"
-    steel_texture = f"IronMan/MagazineWindows/{name}_Spring_d.dds"
-    source = (Path(models) / magazine["material"]).read_bytes()
-    screen = f"Materials\\IronMan\\MagazineWindows\\{name}_Screen.BGSM"
-    spring = f"Materials\\IronMan\\MagazineWindows\\{name}_Spring.BGSM"
-    out["textures/" + texture] = clear.dots(magazine["colour"], magazine["cover"])
-    out["textures/" + steel_texture] = clear.flat(magazine["spring_colour"])
-    out[screen.lower().replace("\\", "/")] = clear.material(source, texture, test=True)
-    out[spring.lower().replace("\\", "/")] = clear.material(source, steel_texture, test=False)
-    for block in springs:
-        shader = struct.unpack_from("<i", block[1], nif.av(case.index) + clear.SHADER_AT)[0]
-        struct.pack_into("<I", nif.blk[shader][1], 4, nif.sid(spring))
-
-    # into the model: each body gets its own rounds, follower and springs
-    hidden = [i for i, (kind, _) in enumerate(nif.blk) if kind.endswith("TriShape") and nif.name(i) in (magazine["case"], magazine["bullet"])]
-    screened = set()
-    for index in bodies:
-        node = parent_of(nif, index)
-        for block in [a_round(at) for at in range(full)] + [follower] + springs:
-            nif.blk.append([block[0], bytearray(block[1])])
-            adopt(nif, node, len(nif.blk) - 1)
-        at = nif.av(index) + clear.SHADER_AT
-        shader = struct.unpack_from("<i", nif.blk[index][1], at)[0]
-        if shader not in screened:
-            struct.pack_into("<I", nif.blk[shader][1], 4, nif.sid(screen))
-            screened.add(shader)
-        nif.blk.append(["NiAlphaProperty", bytearray(struct.pack("<iiiHB", -1, 0, -1, clear.TEST_FLAGS, 128))])
-        struct.pack_into("<i", nif.blk[index][1], at + 4, len(nif.blk) - 1)
-    for index in hidden:
-        flags = nif.av(index)
-        nif.blk[index][1][flags] |= 1
-
-    lines = ["magazine|%s|IM_Follower_%s|%d|%d|%s|%s" % (name, name, full, full, magazine["spare"], magazine["model"])]
-    lines += ["round|%s|IM_%s_R%02d|%d" % (name, name, k, k) for k in range(1, full + 1)]
-    lines += ["round|%s|IM_%s_S%02d|%d|%d" % (name, name, k, k, k) for k in range(full + 1)]
-    for shown in range(full + 1):
-        x, y, z, lean = under(shown)
-        turn = lean - lean0
-        c, s_ = math.cos(turn), math.sin(turn)
-        # the plugin turns the shape about its node, so the line says where the node's zero goes
-        (_, y1, z1), (_, y2, z2) = local((0, y0, z0)), local((0, y, z))
-        lines.append("follower|%s|%d|%.4f|%.4f|%.3f" % (name, shown, y2 - (c * y1 - s_ * z1), z2 - (s_ * y1 + c * z1), math.degrees(turn)))
-    return nif.out(), lines, out
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", required=True, help="folder that holds the original meshes/...")
@@ -410,13 +279,7 @@ def main():
     out, lines = Path(a.out), ["# written by tools/magazine-windows/patch.py; see its README"]
     for magazine in json.loads((HERE / "magazines.json").read_text(encoding="utf-8")):
         source = Path(a.models) / magazine["model"]
-        if magazine.get("type") == "clear":
-            model, more, others = patch_clear(source.read_bytes(), magazine, a.models)
-            for path, content in others.items():
-                (out / path).parent.mkdir(parents=True, exist_ok=True)
-                (out / path).write_bytes(content)
-        else:
-            model, more = patch(source.read_bytes(), magazine)
+        model, more = patch(source.read_bytes(), magazine)
         target = out / magazine["model"]
         if target.resolve() == source.resolve():
             raise SystemExit("--out may not be the folder of the originals")
