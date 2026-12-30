@@ -1,0 +1,65 @@
+{
+  "modName": "Prone",
+  "displayName": "Prone",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "dropdown",
+      "text": "Toggle prone",
+      "id": "iKey:Prone",
+      "valueOptions": {
+        "options": [
+          "None",
+          "Y",
+          "X",
+          "Z",
+          "F2",
+          "F3",
+          "F4"
+        ],
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Crawl speed (% of sneak speed)",
+      "id": "fSpeed:Prone",
+      "valueOptions": {
+        "min": 10,
+        "max": 100,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Sway reduction (%)",
+      "id": "fSway:Prone",
+      "valueOptions": {
+        "min": 0,
+        "max": 75,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Recoil reduction (%)",
+      "id": "fRecoil:Prone",
+      "valueOptions": {
+        "min": 0,
+        "max": 75,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Log height and hits",
+      "id": "bDebug:Prone",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    }
+  ]
+}

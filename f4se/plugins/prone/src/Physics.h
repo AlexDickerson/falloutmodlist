@@ -1,0 +1,187 @@
+#pragma once
+
+#include "Stance.h"
+#include <RE/H/hknpCharacterProxy.h>
+#include <RE/H/hknpClosestHitCollector.h>
+#include <RE/H/hknpClosestPointsQuery.h>
+#include <RE/H/hknpWorld.h>
+
+namespace Physics
+{
+	using Controller = RE::bhkCharacterController;
+	using Proxy = RE::hknpCharacterProxy;
+	using Shape = RE::hknpShape;
+	using Collision = RE::bhkNPCollisionObject;
+
+	// UNVERIFIED outside DebugRange. 0x517E67 calls this immediately before switching shapes.
+	inline Controller* Get(RE::PlayerCharacter& p)
+	{
+		static REL::Relocation<Controller* (*)(RE::Actor*)> get{REL::Offset(0xD73A00)}; // UNVERIFIED controller lookup
+		return get(&p);
+	}
+
+	inline Proxy* ProxyOf(Controller* c)
+	{
+		// The controller is the SECOND base of bhkCharProxyController. Rigid body controllers differ.
+		static REL::Relocation<std::uintptr_t> table{REL::ID(155202)}; // UNVERIFIED on other races
+		if (!c || *reinterpret_cast<std::uintptr_t*>(c) != table.address())
+			return nullptr;
+		return *reinterpret_cast<Proxy**>(reinterpret_cast<char*>(c) +
+		                                  0x470); // UNVERIFIED 0x1DC54C4 reads this before changing shape
+	}
+
+	// Process lifetime, one reference per immutable capsule. The proxy takes its own reference.
+	// UNVERIFIED 0x16583F0 allocates a capsule (VTABLE 1348320), stores radius at +14 and calls
+	// UNVERIFIED 0x1658F90 with the endpoints. Keep the bottom of the measured player compound at -0.964.
+	inline Shape* Capsule(float top)
+	{
+		static REL::Relocation<Shape* (*)(const RE::hkVector4f&, const RE::hkVector4f&, float)> make{
+		    REL::Offset(0x16583F0)}; // UNVERIFIED capsule factory
+		return make(RE::hkVector4f{0, 0, -0.657f, 0}, RE::hkVector4f{0, 0, top - 0.307f, 0}, 0.307f);
+	}
+
+	inline Shape* prone{};
+	inline Shape* crouch{};
+	inline bool holdingCrouch{};
+
+	inline Shape* Original(Controller& c)
+	{
+		const auto index = static_cast<unsigned>(c.shapeType.underlying());
+		return index < 2 ? c.shapes[index].get() : nullptr; // UNVERIFIED 0x82C140 and 0x82C153
+	}
+
+	inline bool Compatible(Controller& c, Proxy& proxy)
+	{
+		if (c.shapeType.underlying() != 1 || !Original(c) || !proxy.m_world)
+			return false;
+		if (proxy.m_shape == prone || proxy.m_shape == crouch)
+			return proxy.m_shape != nullptr;
+		return proxy.m_shape == Original(c) && std::abs(proxy.m_aabb.min[2] + .964f) < .005f &&
+		       std::abs(proxy.m_aabb.max[2] - .964f) < .005f && std::abs(c.radius - .257f) < .005f;
+	}
+
+	inline bool Set(Controller& c, Proxy& proxy, Shape* target)
+	{
+		if (!target)
+			return false;
+		if (proxy.m_shape == target)
+			return true;
+		RE::hkVector4f pos{};
+		c.GetPositionImpl(pos, false);
+		c.SetShapeImpl(target, pos); // UNVERIFIED slots 33 and 43, same sequence as 0x1D99080
+		return proxy.m_shape == target;
+	}
+
+	// Query the whole destination at the existing foot position. Discard the player's own group.
+	class Clearance final : public RE::hknpClosestHitCollector
+	{
+	  public:
+		unsigned group{};
+		unsigned self{};
+		void AddHit(const RE::hknpCollisionResult& hit) override
+		{
+			const auto& info = hit.hitBodyInfo;
+			if (info.bodyId.m_value == self || (group && info.shapeCollisionFilterInfo.val().GetSystemGroup() == group))
+				return;
+			if (hit.fraction.val() < -0.001f)
+				RE::hknpClosestHitCollector::AddHit(hit);
+		}
+	};
+
+	inline bool Clear(Proxy& proxy, Shape* target)
+	{
+		auto world = proxy.m_world;
+		if (!world || !target || !world->GetCollisionFilter())
+			return false;
+		RE::hknpClosestPointsQuery query{};
+		query.m_filter = world->GetCollisionFilter();
+		query.m_filterData.m_collisionFilterInfo = proxy.m_collisionFilterInfo;
+		query.m_shape = target;
+		Clearance collector;
+		collector.group = proxy.m_collisionFilterInfo >> 16;
+		collector.self = proxy.m_bodyId.m_value;
+		world->GetClosestPoints(query, proxy.m_transform, &collector); // UNVERIFIED ID 1053489, 0x151FF30
+		return !collector.HasHit();
+	}
+
+	inline std::atomic<float> amount{}, ground{}, yaw{};
+	inline std::atomic<RE::NiAVObject*> root{};
+	inline std::atomic<unsigned> writes{};
+	inline std::atomic<unsigned> busy{};
+	inline std::atomic<bool> restored{};
+	inline std::atomic<bool> failed{};
+	inline void (*original)(Collision*, RE::NiUpdateData&);
+
+	inline bool Belongs(RE::NiAVObject* node, RE::NiAVObject* owner)
+	{
+		for (int depth = 0; node && depth < 48; ++depth, node = node->parent)
+			if (node == owner)
+				return true;
+		return false;
+	}
+
+	// NiCollisionObject::UpdateWorldData (ID 844205 slot 29, 0x1D81170).
+	// Normal animation reposes the bodies after PlayerUpdate. Apply our pose only AFTER that sync.
+	inline void Sync(Collision* object, RE::NiUpdateData& data)
+	{
+		original(object, data);
+		if (!root.load())
+			return;
+		++busy;
+		const auto weight = amount.load();
+		const auto owner = root.load();
+		auto node = object->GetSceneGraphObject();
+		if (owner && Belongs(node, owner))
+		{
+			const auto body = object->GetBody(); // UNVERIFIED 0x1D7F660
+			if (body && (body->m_collisionFilterInfo & 127) == 8)
+			{
+				if (!weight)
+				{
+					// A normal player biped sync has now run since the last low pose.
+					restored = true;
+					--busy;
+					return;
+				}
+				RE::hkTransformf pose{};
+				if (object->GetTransform(pose))
+				{ // UNVERIFIED 0x1D80260
+					// Spread the crouched body lengthwise along the player's heading. Read the unmodified
+					// skeleton each time so repeated updates cannot accumulate a displacement.
+					const float base = ground.load();
+					const float heading = yaw.load();
+					static REL::Relocation<float*> units{REL::Offset(0x58CEAB0)}; // UNVERIFIED scale from 0x266C7
+					const auto& pos = node->world.translate;
+					const float along = std::clamp(pos.z * *units - base - .40f, -.80f, .80f);
+					auto& t = pose.m_translation;
+					t[0] = Stance::Blend(t[0], pos.x * *units + std::sin(heading) * along, weight);
+					t[1] = Stance::Blend(t[1], pos.y * *units + std::cos(heading) * along, weight);
+					t[2] = Stance::Blend(t[2], base + .32f, weight);
+					if (object->SetTransform(pose))
+						++writes; // UNVERIFIED 0x1D80350 dispatches 0x1D6CED0
+					else
+						failed = true;
+				}
+				else
+					failed = true;
+			}
+		}
+		--busy;
+	}
+
+	inline void Publish(RE::PlayerCharacter& p, float value)
+	{
+		static REL::Relocation<float*> units{REL::Offset(0x58CEAB0)}; // UNVERIFIED scale from 0x266C7
+		ground = p.GetPosition().z * *units;
+		yaw = p.GetAngleZ();
+		if (value)
+			root = p.Get3D(false);
+		amount = value;
+	}
+
+	inline void Install()
+	{
+		REL::Relocation<std::uintptr_t> table{REL::ID(844205)};                         // UNVERIFIED biped sync
+		original = reinterpret_cast<decltype(original)>(table.write_vfunc(0x29, Sync)); // UNVERIFIED 1D81170
+	}
+}
