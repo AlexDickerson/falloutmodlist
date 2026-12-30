@@ -1,14 +1,49 @@
 #pragma once
 
-// Which switch a recipe falls under. No game types, so the tests can run without the game.
+// Recipe routing and perk gates. No game types, so the tests can run without the game.
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string_view>
 
 namespace Rule
 {
+	enum class Test
+	{
+		kOther,
+		kGlobalOne,
+		kSelfPerkOne,
+		kRequiredPerk
+	};
+
+	template <class Item, class Classify>
+	std::uint32_t RemovePerks(Item*& a_head, Classify a_classify)
+	{
+		std::uint32_t removed = 0;
+		for (auto** link = &a_head; *link;) {
+			auto* first = *link;
+			auto* last = first;
+			while (last->data.compareOr && last->next) {
+				last = last->next;
+			}
+
+			// A free perk makes the entire alternative true. Dropping just the perk
+			// would turn the global into a requirement. Keep every other OR intact.
+			const auto test = a_classify(*first);
+			const bool single = first == last && (test == Test::kRequiredPerk || test == Test::kSelfPerkOne);
+			const bool pair = first->next == last && test == Test::kGlobalOne && a_classify(*last) == Test::kSelfPerkOne;
+			if (!last->data.compareOr && (single || pair)) {
+				*link = last->next;  // unlink once at game start, without freeing game-owned nodes
+				++removed;          // count only the perk
+			} else {
+				link = &last->next;
+			}
+		}
+		return removed;
+	}
+
 	enum class Made
 	{
 		kWeaponMod,
@@ -16,7 +51,8 @@ namespace Rule
 		kRobotMod,
 		kOtherMod,
 		kArmor,
-		kWeapon,
+		kWeapon,  // guns and other non-explosive weapons
+		kExplosive,
 		kAmmo,
 		kAid,  // anything eaten, drunk or injected
 		kOther
@@ -30,7 +66,7 @@ namespace Rule
 		kChems,
 		kFood,
 		kAmmo,
-		kExplosives,  // grenades, mines and other weapons made at a bench
+		kExplosives,  // grenades and mines
 		kMaterials,   // everything else at an item bench
 		kSettlement,
 		kCount
@@ -70,6 +106,8 @@ namespace Rule
 			return Switch::kArmorMods;
 		case Made::kRobotMod:
 			return Switch::kRobotMods;
+		case Made::kWeapon:
+		case Made::kArmor:
 		case Made::kOtherMod:
 			return std::nullopt;
 		default:
@@ -84,10 +122,6 @@ namespace Rule
 		if (a_bench.find("Workshop") != std::string_view::npos) {
 			return Switch::kSettlement;
 		}
-		// Guns and armor stay uncraftable.
-		if (a_made == Made::kArmor) {
-			return std::nullopt;
-		}
 		if (a_bench.find("Cooking") != std::string_view::npos || a_bench.find("Soda") != std::string_view::npos) {
 			return Switch::kFood;
 		}
@@ -96,7 +130,7 @@ namespace Rule
 			return Switch::kChems;
 		case Made::kAmmo:
 			return Switch::kAmmo;
-		case Made::kWeapon:
+		case Made::kExplosive:
 			return Switch::kExplosives;
 		default:
 			return Switch::kMaterials;
