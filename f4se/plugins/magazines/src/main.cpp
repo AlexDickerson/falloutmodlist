@@ -1130,6 +1130,20 @@ extern "C" __declspec(dllexport) bool Magazines_NextAmmoList(NextMagazine::Add a
 	return true;
 }
 
+// For a plugin that shows the rounds in a magazine: see Tracker::NextRounds. -1 without a gun that has magazines. Call it from
+// the player update or a short F4SE task, and hold no locks.
+extern "C" __declspec(dllexport) std::int32_t Magazines_NextRounds()
+{
+	const auto player = RE::PlayerCharacter::GetSingleton();
+	const auto gun = player && !loading ? DescribeEquipped(*player) : std::nullopt;
+	if (!gun) {
+		return -1;
+	}
+	const std::scoped_lock lock{ mutex };
+	const auto             rounds = tracker.NextRounds(*gun);
+	return rounds ? static_cast<std::int32_t>(*rounds) : -1;
+}
+
 extern "C" __declspec(dllexport) bool Magazines_ChooseNextAmmo(std::uint32_t a_ammo)
 {
 	const auto now = ListNextAmmo();

@@ -222,6 +222,7 @@ int main()
 		check(tracker.Spares(gun) == Tracker::Pouch{ { PIERCING, 30 }, { STANDARD, 30 }, { PIERCING, 30 }, { STANDARD, 30 } }, "each magazine has its own ammo");
 		tracker.Choose(gun.weapon, PIERCING);
 		check(tracker.Decide(gun) == Step{ Kind::kSwitch, PIERCING }, "in peace the choice goes in, even with a full gun");
+		check(tracker.NextRounds(gun) == 30, "with a full magazine");
 		tracker.Choose(gun.weapon, STANDARD);
 		check(tracker.Decide(gun) == Step{ Kind::kReload, STANDARD }, "and can be taken back");
 		check(tracker.Choices(gun, types) == std::vector{ STANDARD, PIERCING }, "only what is carried can be chosen");
@@ -233,12 +234,16 @@ int main()
 		check(tracker.Next(gun) == PIERCING && tracker.Decide(gun) == Step{ Kind::kSwitch, PIERCING }, "unless another was chosen");
 		swap(PIERCING);
 		check(gun.loaded == 30 && count(PIERCING) == 1 && sorted(tracker.Spares(gun)) == Pouch{ 30, 30, 30, 20 }, "the half used magazine keeps its rounds and ammo");
+		tracker.Choose(gun.weapon, STANDARD);
+		check(tracker.NextRounds(gun) == 30, "the fullest one of the chosen ammo goes in next");
+		tracker.Choose(gun.weapon, gun.ammo);
 		check(tracker.Decide(gun).kind == Kind::kRefuse, "the choice is used up, and the gun is full");
 
 		shoot(30);
 		reload(tracker, gun);
 		shoot(5);
 		check(count(PIERCING) == 0 && tracker.Decide(gun) == Step{ Kind::kSwitch, STANDARD }, "without another of the same ammo, any magazine goes in");
+		check(tracker.NextRounds(gun) == 30, "and its rounds are known before");
 		check(tracker.Choices(gun, types) == std::vector{ STANDARD }, "and only what is in a magazine can be chosen");
 		check(Tracker::After({ STANDARD }, STANDARD, PIERCING) == STANDARD, "the key chooses it although it is the only one");
 		check(Tracker::After({ STANDARD }, STANDARD, STANDARD) == 0, "but not if it is what is loaded");
@@ -254,15 +259,18 @@ int main()
 			shoot(gun.loaded);
 			tracker.Update(gun, true, 2.0f);
 			const auto step = tracker.Decide(gun);
+			const auto expected = tracker.NextRounds(gun);
 			if (step.kind == Kind::kSwitch) {
 				swap(step.ammo);
 			} else {
 				reload(tracker, gun);
 			}
+			check(expected == gun.loaded, "a part-used magazine brings the rounds that were announced");
 		}
 		check(gun.ammo == PIERCING && gun.loaded == 25 && tracker.Spares(gun).empty(), "the last magazine is the piercing one");
 		shoot(25);
 		check(tracker.Decide(gun).kind == Kind::kLoose && tracker.Decide(gun).ammo == PIERCING, "then loose rounds of what is loaded");
+		check(tracker.NextRounds(gun) == std::min(gun.capacity, gun.carried), "as many as fit");
 		bag[PIERCING] = 0;
 		look();
 		check(tracker.Decide(gun) == Step{ Kind::kLoose, STANDARD }, "or of whatever is left");

@@ -269,6 +269,23 @@ public:
 		return it == a_choices.end() || std::next(it) == a_choices.end() ? a_choices.front() : *std::next(it);
 	}
 
+	// The rounds that the next reload puts in the gun, or the one under way until it has filled the gun: those of the magazine
+	// that goes in, or as many loose ones as fit. Nothing for a gun that has no magazines.
+	std::optional<Rounds> NextRounds(const Gun& a_gun) const
+	{
+		if (a_gun.spares == 0) {
+			return std::nullopt;
+		}
+		const auto ammo = Next(a_gun);
+		if (state.tracking) {
+			const auto spares = Spares(a_gun);
+			if (const auto fullest = Fullest(spares, ammo)) {
+				return fullest->rounds;
+			}
+		}
+		return std::min(a_gun.capacity, Loose(a_gun, ammo) + (ammo == a_gun.ammo ? a_gun.loaded : 0));
+	}
+
 	// Swaps in the fullest spare with the ammo in the gun and returns its rounds. Nothing if the game should fill the gun itself.
 	std::optional<Rounds> Reload(const Gun& a_gun)
 	{

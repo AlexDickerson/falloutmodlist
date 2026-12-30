@@ -53,7 +53,7 @@ The game takes a round from the inventory only when it is fired, so the plugin n
 | `PlayerControls::DoAction` | Called to start the reload of an empty gun, as Ammo Switch does. Two of the game's own calls to it and one branch in the code for a fired shot are changed, so that the game doesn't start one |
 | `HUDMenu::AdvanceMovie` | Draws the icons into the counter's clip and hides the number. Needs no change to `HUDMenu.swf`; if the clip isn't found, the number stays |
 
-A change of ammo goes through Ammo Switch: the condition for reloading refuses the game's own reload, and the next player update has Ammo Switch change the ammo and start one. `include/NextMagazineAPI.h` lets another plugin, such as a radial menu, list the types and choose one.
+A change of ammo goes through Ammo Switch: the condition for reloading refuses the game's own reload, and the next player update has Ammo Switch change the ammo and start one. `include/NextMagazineAPI.h` lets another plugin, such as a radial menu, list the types and choose one. `Magazines_NextRounds` says how many rounds the next reload puts in the gun, or the one under way.
 
 Magazines are stored in the F4SE save file only while a fight is tracked. Loading a save or starting a new game clears pending key presses, retries and refusal cues. Completed timing samples stay for the session. Removing the plugin loses nothing.
 
