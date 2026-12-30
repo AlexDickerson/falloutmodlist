@@ -307,8 +307,11 @@ namespace
 		{
 			auto& local = shape->local;
 			if (local.translate == placed) {
+				AimBeam(spot);  // the beam can be new even if the spot is the same
 				return;
 			}
+			spot = local.translate;
+			AimBeam(spot);
 			const auto offset = local.rotate * shape->modelBound.center * local.scale;
 			if (!std::exchange(centered, true)) {
 				REX::INFO("dot \"{}\": its middle is {:.2f} {:.2f} {:.2f} beside the spot", NameOf(*shape), offset.x, offset.y, offset.z);
@@ -334,6 +337,41 @@ namespace
 			});
 		}
 
+		static Rules::Vector ToVector(const auto& a_point) { return { a_point.x, a_point.y, a_point.z }; }
+
+		// Auto Beam aims the beam as if the node above it weren't turned, but some mods did turn it, by up to half a degree.
+		// Beam and dot hang from the same node, so this needs no place in the world.
+		void AimBeam(const RE::NiPoint3& a_spot)
+		{
+			ForEachChild(shape->parent, [&](RE::NiAVObject& a_child) {
+				const auto beam = a_child.IsGeometry();
+				if (!beam || !Rules::IsBeam(NameOf(*beam)) || Rules::IsDot(NameOf(*beam))) {
+					return;
+				}
+				auto&      local = beam->local;
+				const auto along = ToVector(local.rotate[1]);
+				// The line through the beam's middle, which isn't always the shape's own zero line.
+				const RE::NiPoint3 middle{ beam->modelBound.center.x, 0.0f, beam->modelBound.center.z };
+				const auto         start = local.translate + local.rotate * middle * local.scale;
+				const Rules::Turn  turn{ along, ToVector(a_spot - start) };
+				if (!std::exchange(aimed, true)) {
+					const auto miss = along.Cross(ToVector(a_spot - start));
+					REX::INFO("beam \"{}\": passes {:.2f} beside the spot, {:.0f} away{}", NameOf(*beam), std::sqrt(miss.Dot(miss) / along.Dot(along)),
+						(a_spot - start).Length(), turn.Small() ? "" : ", too far off to correct");
+				}
+				if (turn.Small()) {
+					for (int i = 0; i < 3; ++i) {
+						const auto column = turn(ToVector(local.rotate[i]));
+						local.rotate[i].x = column.x;
+						local.rotate[i].y = column.y;
+						local.rotate[i].z = column.z;
+					}
+					RE::NiUpdateData update;
+					beam->UpdateTransforms(update);
+				}
+			});
+		}
+
 		// For a missing file the game hands out a white one, which would draw a square.
 		static RE::NiPointer<RE::NiTexture> OurTexture()
 		{
@@ -349,7 +387,9 @@ namespace
 		}
 
 		RE::NiPoint3 placed{ std::numeric_limits<float>::max(), 0.0f, 0.0f };
+		RE::NiPoint3 spot;
 		bool         centered{ false };
+		bool         aimed{ false };
 		bool         fixedSize{ false };
 		bool         ours{ false };
 	};

@@ -36,6 +36,17 @@ int main()
 		"our texture: whole nearby, only its middle far away");
 	check(Rules::DotShrink(100.0f, 0.5f, true) == 2.0f, "our texture: the size setting");
 
+	const Rules::Vector from{ 0.0f, 2.0f, 0.0f }, to{ 1.0f, 300.0f, -2.0f };
+	const Rules::Turn   turn{ from, to };
+	const auto          turned = turn(from);
+	const auto          miss = turned.Cross(to);
+	check(turn.Small() && miss.Dot(miss) < 1e-4f && std::abs(turned.Dot(turned) - 4.0f) < 1e-4f, "a beam turns to the spot and keeps its length");
+	const auto side = turn({ 1.0f, 0.0f, 0.0f });
+	check(std::abs(side.Dot(turned)) < 1e-4f && std::abs(side.Dot(side) - 1.0f) < 1e-4f, "its sides turn along");
+	check(!Rules::Turn({ 0.0f, 1.0f, 0.0f }, { 1.0f, 1.0f, 0.0f }).Small() && !Rules::Turn({ 0.0f, 1.0f, 0.0f }, { 0.0f, -1.0f, 0.0f }).Small() &&
+			  !Rules::Turn({ 0.0f, 0.0f, 0.0f }, to).Small(),
+		"a beam that points elsewhere stays");
+
 	Rules::Recheck recheck;
 	check(!recheck.Due(0.1f, false), "nothing to do right after a look");
 	check(recheck.Due(0.0f, true), "a change is handled at once");

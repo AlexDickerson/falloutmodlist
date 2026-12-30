@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -69,6 +70,52 @@ namespace Rules
 		const float least = a_ourTexture ? 0.35f : 1.0f;
 		return std::max(least, std::min(nearBy, farAway / std::max(a_distance, 1.0f)) / a_size);
 	}
+
+	struct Vector
+	{
+		float x, y, z;
+
+		constexpr Vector operator+(Vector a_other) const { return { x + a_other.x, y + a_other.y, z + a_other.z }; }
+		constexpr Vector operator-(Vector a_other) const { return { x - a_other.x, y - a_other.y, z - a_other.z }; }
+		constexpr Vector operator*(float a_by) const { return { x * a_by, y * a_by, z * a_by }; }
+		constexpr float  Dot(Vector a_other) const { return x * a_other.x + y * a_other.y + z * a_other.z; }
+		constexpr Vector Cross(Vector a_other) const
+		{
+			return { y * a_other.z - z * a_other.y, z * a_other.x - x * a_other.z, x * a_other.y - y * a_other.x };
+		}
+	};
+
+	// The turn from one direction to another. Only for a small correction: a beam that points elsewhere is left alone.
+	class Turn
+	{
+	public:
+		static constexpr float LIMIT{ 0.05f };  // sine of about 3 degrees
+
+		Turn(Vector a_from, Vector a_to)
+		{
+			const auto length = std::sqrt(a_from.Dot(a_from) * a_to.Dot(a_to));
+			if (length <= 0.0f) {
+				return;
+			}
+			const auto sine = a_from.Cross(a_to) * (1.0f / length);
+			cosine = a_from.Dot(a_to) / length;
+			small = cosine > 0.0f && sine.Dot(sine) < LIMIT * LIMIT;
+			axis = sine;
+		}
+
+		bool Small() const { return small; }
+
+		Vector operator()(Vector a_vector) const
+		{
+			const auto once = axis.Cross(a_vector);
+			return a_vector + once + axis.Cross(once) * (1.0f / (1.0f + cosine));
+		}
+
+	private:
+		Vector axis{ 0.0f, 0.0f, 0.0f };  // as long as the sine of the angle
+		float  cosine{ 1.0f };
+		bool   small{ false };
+	};
 
 	// The game can rebuild a gun at any time, which brings its light and beam back to how the mod made them.
 	class Recheck
