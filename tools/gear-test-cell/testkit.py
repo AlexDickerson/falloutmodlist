@@ -195,6 +195,10 @@ def main():
         with open(a.round, encoding="utf-8") as f:
             data = json.load(f)
         sections, title = (data, "next round") if isinstance(data, list) else (data["sections"], data["title"])
+        newgear = os.path.join(os.path.dirname(os.path.abspath(__file__)), "newgear.json")
+        if os.path.exists(newgear):                     # written by coverage.py
+            with open(newgear, encoding="utf-8") as f:
+                sections = sections + json.load(f)
         kit, problems = read_kit(sections)
         if problems:
             sys.exit("Fix these kit entries first:\n" + "\n".join(problems))

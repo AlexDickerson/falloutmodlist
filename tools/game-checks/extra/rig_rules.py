@@ -26,6 +26,7 @@ def first_gun(game, kit):
     game.run("player.unequipall", "player.removeallitems", "!wait 1")
     if own():
         raise CantTell("the character has the rig already")
+    game.reload()       # Rig does nothing before the first load, and this check runs before the harness's own
     game.run(*(f"player.additem {game.form(*i)} 2" for i in (KNIFE, rig.FRAG, rig.MINE)), "!wait 1", f"player.equipitem {game.form(*KNIFE)}", "!wait 3")
     if own():
         raise Wrong("A knife, grenades and mines already bring the first rig.")
@@ -80,7 +81,8 @@ def by_hand(game, kit):
 
 @check("empty-after-first-shot", fault=by_hand)
 def first_shot(game, kit):
-    """One round in the gun, out of a fight. Firing it starts the tracking, and another gun is taken in hand and put away before 5 quiet seconds are over."""
+    """One round in the gun, out of a fight. Firing it starts the tracking, and another gun is taken in hand and put away before 5 quiet seconds are over.
+    It also passes with Magazines 0.6.10, so it catches a refilled gun but doesn't show that the fault of ALE-315 is fixed."""
     import rig
     people = [a["id"] for a in game.actors()]
     game.run(*(f"{p}.disable" for p in people), "!wait 2")

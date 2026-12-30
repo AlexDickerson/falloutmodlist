@@ -46,6 +46,17 @@ def parse(plugin, sig, form, flags, data):
     return rec
 
 
+def own_boxed():
+    """Plugins with a box plugin of their own, so build.py must not master them: the outfits, and
+    any named in own-boxes.txt beside this script (one per line, kept out of the repository)."""
+    names = {"ironmanoutfits.esp"}
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "own-boxes.txt")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8-sig") as f:
+            names |= {line.strip().lower() for line in f if line.strip()}
+    return names
+
+
 def main():
     ap = argparse.ArgumentParser()
     src = ap.add_mutually_exclusive_group(required=True)
@@ -59,10 +70,10 @@ def main():
     a = ap.parse_args()
     # Our own output must not feed the next build.
     plugins, missing = esp.load_order(a.mo2, a.data, a.profile, pending=a.pending, copy=a.copy)
-    # Outfits have their own boxes, see --boxes in build.py.
+    # Outfits and the plugins in own-boxes.txt have their own boxes.
     # Retired mods stay out even while they are still switched on, or removing them would break the boxes.
-    plugins = [p for p in plugins if not p.name.startswith("geartest")
-               and p.name not in ("ironmanoutfits.esp", "companionstatus.esp")]
+    skip = own_boxed() | {"companionstatus.esp"}
+    plugins = [p for p in plugins if not p.name.startswith("geartest") and p.name not in skip]
     mods = {}
     if a.copy:
         with open(os.path.join(a.copy, "manifest.tsv"), encoding="utf-8-sig") as f:

@@ -64,7 +64,8 @@ def main(guns, removal, out, *folders):
 
     lines, forward, missing = [], [], {}
     place = lambda v: " ".join(f"{round(x, 2) + 0.0:.2f}" for x in v)
-    for gun in json.load(open(guns, encoding="utf-8")):
+    more = pathlib.Path(__file__).with_name("more-guns.json")  # added after the survey that made rows.json
+    for gun in json.load(open(guns, encoding="utf-8")) + json.load(open(more, encoding="utf-8")):
         plugin, form = gun["k"].split(":")
         folder = (gun["r"] or {}).get("clip")
         if not folder or plugin.lower() in mods or gun["k"].lower() in dropped:
