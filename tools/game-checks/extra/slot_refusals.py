@@ -83,7 +83,7 @@ def pipboy(game):
     rig.real_key(game, KEY_I)
     time.sleep(3)
     if "PipboyMenu" not in game.state()["menus"]:
-        raise CantTell(f"P didn't open the Pip-Boy: {game.state()['menus']}")
+        raise CantTell(f"I didn't open the Pip-Boy: {game.state()['menus']}")
     try:
         yield lambda scan: rig.real_key(game, scan)
     finally:
