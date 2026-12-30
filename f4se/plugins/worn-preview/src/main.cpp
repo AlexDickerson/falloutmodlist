@@ -381,6 +381,24 @@ namespace
 		Numbers pixel;
 	};
 
+	// A mesh's shader property that no other mesh uses, so that it can be changed. The player or the loaded model may
+	// use the same one, and has to stay as it is. Nothing if the game can't copy it.
+	RE::BSShaderProperty* OwnShader(RE::BSGeometry& a_mesh)
+	{
+		auto* const shader = static_cast<RE::BSShaderProperty*>(a_mesh.properties[1].get());
+		if (!shader || shader->refCount <= 1) {
+			return shader;
+		}
+		const RE::NiPointer<RE::BSShaderProperty> copy(static_cast<RE::BSShaderProperty*>(shader->Clone()));
+		if (!copy || copy.get() == shader) {
+			REX::WARN("{} has a material link that can't be copied, so it stays as it is", a_mesh.name.c_str());
+			return nullptr;
+		}
+		copy->fadeNode = shader->fadeNode;
+		a_mesh.properties[1] = copy;
+		return copy.get();
+	}
+
 	// Makes the preview draw every mesh of the copy. Skin, faces, hair and glowing materials are kinds of their own
 	// that never showed up in the preview, so they become plain ones, which keep their textures.
 	void MakeDrawable(RE::NiAVObject& a_copy)
@@ -398,16 +416,9 @@ namespace
 			if (!shader || !shader->material || shader->material->GetType() != RE::BSShaderMaterial::Type::kLighting) {
 				return;
 			}
-			// The player or the loaded model may use the same one, and has to stay as it is.
-			if (shader->refCount > 1) {
-				const RE::NiPointer<RE::BSShaderProperty> copy(static_cast<RE::BSShaderProperty*>(shader->Clone()));
-				if (!copy || copy.get() == shader) {
-					REX::WARN("{} has a material link that can't be copied, so it stays as it is", a_object.name.c_str());
-					return;
-				}
-				copy->fadeNode = shader->fadeNode;
-				mesh->properties[1] = copy;
-				shader = copy.get();
+			shader = OwnShader(*mesh);
+			if (!shader) {
+				return;
 			}
 
 			const auto before = ForwardShaders::TechniqueOf(*shader);
@@ -768,7 +779,8 @@ namespace
 				mesh->parent->DetachChild(mesh.get());
 			}
 			a_body.AttachChild(mesh.get(), true);
-			if (auto* const shader = static_cast<RE::BSShaderProperty*>(mesh->properties[1].get())) {
+			// The loaded model would keep pointing at this preview's node after the preview is gone.
+			if (auto* const shader = OwnShader(*mesh)) {
 				shader->fadeNode = a_body.IsFadeNode();
 			}
 			// Hides the bits of the mesh that belong to slots other parts have taken.

@@ -528,6 +528,7 @@ def sync_in_background(folder):
 
 
 def install_agent(server):
-    """Puts this folder's server_agent.py on the server."""
+    """Puts this folder's server_agent.py and server_grab.py, the couch view's pictures, on the server."""
     r = server.remote
-    r.run([*r.ssh, f"cat > '{r.folder}/server_agent.py'"], (HERE / "server_agent.py").read_bytes())
+    for name in ("server_agent.py", "server_grab.py"):
+        r.run([*r.ssh, f"cat > '{r.folder}/{name}'"], (HERE / name).read_bytes())

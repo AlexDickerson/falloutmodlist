@@ -54,6 +54,7 @@ Each copy, three at most, then plays at about 6 times real time, without drawing
 - A squad starts its search 0.6 to 1 game second later in a fast run, probably because Enemy Awareness plans on a thread of its own in real time. Don't judge reactions within a second at speed.
 - Sound, voice lines and the interface run in real time, so test those at normal speed.
 - AI tests of all threads together use at most three copies, so that other work has one.
+- Three chance choices per fight (`trial:` line in EnemyAwareness.log, Enemy Awareness 0.9.3): `python draws.py <copy folder> ...` compares on against off for each. `--lines <copy folder>` checks that every fight has the line without showing results. The analysis plan is at the top of the script.
 
 ## Reading the result
 

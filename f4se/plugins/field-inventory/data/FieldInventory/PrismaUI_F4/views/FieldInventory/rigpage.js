@@ -116,6 +116,52 @@ window.rigPage = function (p) {
     return '<div class="slot pouch' + (c.kind === "free" ? " vac" : "") + (n === at ? " sel" : "") + '" data-cell="' + n + '"><span class="t">' + p.esc(name) + "</span>" + added + '<div class="what">' + what + '</div><span class="n">' + more + "</span></div>";
   }
 
+  // Which small picture a pouch beside the character has.
+  function pouchModel(c) {
+    if (c.kind === "aid") return "ifak";
+    if (c.kind !== "magazine") return "empty";
+    var use = data.pouches[c.i], g = use ? gunIn(use - 1) : null;
+    return !use || g && g.spares < 0 ? "empty" : use === 3 ? "pistol" : "mag";
+  }
+  function box(c, n) {
+    var title, under;
+    if (c.kind === "magazine") {
+      var use = data.pouches[c.i];
+      title = use ? SLOTS[use - 1] : "Not used";
+      under = c.own === false ? "Added pouch" : use === 3 ? "2 magazines" : use ? "1 magazine" : "Empty";
+    } else if (c.kind === "aid") {
+      var a = data.aid[c.i], before = a ? data.aid.slice(0, c.i).filter(function (x) { return x && x.id === a.id; }).length : 0;
+      title = a ? a.name : "Consumable";
+      under = a ? Math.max(0, Math.min(2, (data.fight ? data.left[a.id] || 0 : a.count) - before * 2)) + " of 2" : "Empty";
+    } else {
+      title = data.spare ? "Add a pouch" : "Free place";
+      under = data.spare ? "" : "Needs a rig pouch";
+    }
+    var picture = c.kind === "free" ? "" : '<div class="art" data-model="rig:' + pouchModel(c) + '" data-id="rig-pouch-' + n + '"></div>';
+    return '<div class="slot inset' + (c.kind === "free" ? " vac" : "") + (n === at ? " sel" : "") + '" data-cell="' + n + '"><span class="t">' + p.esc(title) + "</span>" + picture + '<span class="n">' + under + "</span></div>";
+  }
+  // The character wearing the rig. The first three magazine pouches are the ones on its front, and the Stimpaks and
+  // grenades sit on its chest. Every other pouch has its own picture at a side.
+  function man() {
+    var front = "", left = [], right = [];
+    cells.forEach(function (c, n) {
+      if (c.kind === "stimpak" || c.kind === "grenade") {
+        var s = data[c.kind + "s"];
+        front += '<button class="tag ' + c.kind + (n === at ? " on" : "") + '" data-cell="' + n + '">' + (c.kind === "stimpak" ? "Stimpaks" : "Grenades") + "<small>" + ready(c.kind + "s") + " of " + s.most + "</small></button>";
+      } else if (c.kind === "magazine" && c.i < 3) {
+        var use = data.pouches[c.i];
+        front += '<button class="tag front p' + c.i + (n === at ? " on" : "") + '" data-cell="' + n + '">' + (use ? SLOTS[use - 1] : "Not used") + "</button>";
+      } else if (c.kind === "magazine" || c.kind === "aid" || c.kind === "free") {
+        (c.kind === "aid" || c.kind === "magazine" && data.pouches[c.i] === 3 ? left : right).push(box(c, n));
+      }
+    });
+    // Four fit at a side.
+    while (right.length > 4 && left.length < 4) left.push(right.pop());
+    while (left.length > 4 && right.length < 4) right.push(left.pop());
+    return '<div class="man"><div class="who" data-model="rig:figure" data-id="rig-figure"></div>' + front +
+      '<div class="flank">' + left.join("") + '</div><div class="flank end">' + right.join("") + "</div></div>";
+  }
+
   function line(label, value, note) { return p.kv(label, value) + (note ? '<div class="from">' + p.esc(note) + "</div>" : ""); }
   function fight() {
     return SLOTS.map(function (s, i) {
@@ -180,7 +226,7 @@ window.rigPage = function (p) {
       var modules = slots.length ? '<div class="sub">Implant<i>' + fitted.filter(Boolean).length + " of " + fitted.length + ' slots</i></div><div class="pouches" style="grid-template-columns:repeat(' + Math.max(2, Math.min(4, slots.length)) + ',1fr)">' + slots.join("") + "</div>" : "";
       return '<div class="pan" style="width:24rem"><h2><span>Ready in a fight</span></h2><div class="in"><div class="scroll rigged">' + fight() + "</div></div></div>" +
         '<div class="pan" style="width:39.5rem"><h2><span>' + p.esc(data.rig ? data.rig.name : "No rig") + '</span></h2><div class="in"><div class="scroll"><button class="wear' + (at ? "" : " on") + '" data-cell="0">' + (data.rig ? "Change rig" : "Choose a rig") + "</button>" +
-        (data.rig ? grid(chest) + '<div class="sub">Magazine pouches</div>' + grid(rest) : '<div class="text">Without a rig, a fight leaves you with one spare magazine for each gun, one Stimpak and one grenade.</div>') + modules + "</div></div></div>" +
+        (data.rig ? p.models() ? man() : grid(chest) + '<div class="sub">Magazine pouches</div>' + grid(rest) : '<div class="text">Without a rig, a fight leaves you with one spare magazine for each gun, one Stimpak and one grenade.</div>') + modules + "</div></div></div>" +
         '<div class="pan" style="width:21rem"><h2><span>' + title + '</span></h2><div class="in"><div class="picks scroll">' + lines + '</div><div class="text">' + p.esc(note(c)) + "</div></div></div>";
     }
   };

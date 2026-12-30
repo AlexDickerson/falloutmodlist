@@ -95,6 +95,7 @@ python ask.py --out pictures "!item mwiim4.esp 000001 | mwiim4.esp 00018C" "!ren
 
 `watch.py` shows what each copy is testing and how far it is, who waits, and what finished. `python watch.py` prints it once. With `--issue owner/repo/number` it keeps the text of that GitHub issue current through the `gh` that is signed in, so it can be read on a phone. The issue must be in a private repo.
 
+- With a `"server"` in `config.json` it also shows the [server's](SERVER.md) slots, who waits for them and what finished there. It reads `server-state.json` and doesn't ask the server. Of a test there, only `check.py` shows how far it is.
 - It only reads, and never takes the lock. It writes `watch.json` (what it saw and what finished) and `watch.log` (errors) next to `state.json`.
 - The title and purpose are what a thread gave with `--as` and `--for`, so write them for a person.
 - Plans show their run from the copy's recording. `check.py` writes the check it is at to `steps/<claim>.json`. Games that the holder of the whole PC starts past this tool show only if they record a plan.

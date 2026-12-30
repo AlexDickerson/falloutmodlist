@@ -16,6 +16,8 @@
 
 namespace GameItems
 {
+	const char* const RENDERER_NAME{ "FieldInventoryItems" };
+
 	namespace
 	{
 		using Clock = std::chrono::steady_clock;
@@ -68,6 +70,7 @@ namespace GameItems
 		std::uint32_t                 list{ 0 };
 		std::map<std::uint32_t, Place> places;
 		RE::NiPointer<RE::NiNode>     scene;
+		RE::NiPointer<RE::NiAVObject> guest;  // see Show
 		bool                          lit{ false };  // one manager has put up the lights
 		std::string                   told;
 		std::mutex                    lock;               // for all of the above: page events, and tasks if loading is stuck
@@ -228,7 +231,7 @@ namespace GameItems
 			if (!renderer || !scene) {
 				return;
 			}
-			const bool any = on && std::ranges::any_of(places, [](const auto& a_place) { return a_place.second.model != nullptr; });
+			const bool any = on && (guest || std::ranges::any_of(places, [](const auto& a_place) { return a_place.second.model != nullptr; }));
 			if (any) {
 				Update(*scene);
 				renderer->Offscreen_Set3D(scene.get());  // a manager has shown its model alone
@@ -437,6 +440,74 @@ namespace GameItems
 			return EXCEPTION_CONTINUE_SEARCH;
 		}
 
+		// Lets go of the models, their textures and the hidden references that the game keeps for them.
+		void LetGo()
+		{
+			for (auto& [number, place] : places) {
+				TakeAway(place);
+				if (place.manager && std::exchange(place.started, false)) {
+					place.manager->End3D();
+				}
+				place.key.clear();
+				place.next.reset();
+				place.loading = place.failed = false;
+			}
+			lit = false;
+		}
+
+		struct Moved
+		{
+			RE::NiPointer<RE::NiLight> light;
+			RE::NiPoint3               at;  // where it belongs
+			float                      dimmer;
+		};
+		std::vector<Moved> moved;
+
+		void PutLightsBack()
+		{
+			for (auto& [light, at, dimmer] : moved) {
+				light->local.translate = at;
+				light->dimmer = dimmer;
+				Update(*light);
+			}
+			moved.clear();
+		}
+
+		// Each light stays as far from the point as it was, but comes round to the camera's side of it, a little above.
+		// The camera stands at the origin and looks along y.
+		void LightsInFront(RE::Interface3D::Renderer& a_renderer, const RE::NiPoint3& a_point)
+		{
+			// The items' lights made the figure very bright from the front.
+			const auto part = REX::W32::GetPrivateProfileIntA("Trial", "iRigLightPercent", 45, INI_FILE) / 100.0f;
+			static int told = 0;
+			const bool tell = told++ < 2;
+			for (auto& entry : a_renderer.offscreenLights) {
+				auto* const light = entry.light.get();
+				if (!light) {
+					continue;
+				}
+				const auto at = light->local.translate;
+				const auto from = at - a_point;
+				const auto far = from.Length();
+				RE::NiPoint3 to{ from.x * 0.25f, -far, from.z * 0.25f + far * 0.25f };
+				const auto length = to.Length();
+				if (length > 0) {
+					to *= far / length;
+				}
+				if (tell) {
+					REX::INFO("game items: light of type {} at {:.0f} {:.0f} {:.0f} from the figure, strength {:.2f}, color {:.2f} {:.2f} {:.2f}", entry.type.underlying(),
+						from.x, from.y, from.z, light->dimmer, light->diff.r, light->diff.g, light->diff.b);
+				}
+				moved.push_back({ entry.light, at, light->dimmer });
+				light->local.translate = a_point + to;
+				light->dimmer *= part;
+				Update(*light);
+			}
+			if (tell) {
+				REX::INFO("game items: {} lights, {} light from a direction", a_renderer.offscreenLights.size(), a_renderer.directionalLight ? "a" : "no");
+			}
+		}
+
 		void Handle(const char* a_text);
 
 		void OnPage(const char* a_text, void*)
@@ -524,16 +595,42 @@ namespace GameItems
 		}
 		on = false;
 		Refresh();
-		// Lets go of the models, their textures and the hidden references that the game keeps for them.
-		for (auto& [number, place] : places) {
-			TakeAway(place);
-			if (place.manager && std::exchange(place.started, false)) {
-				place.manager->End3D();
-			}
-			place.key.clear();
-			place.next.reset();
-			place.loading = place.failed = false;
+		LetGo();
+		if (guest && guest->parent == scene.get()) {
+			scene->DetachChild(guest.get());
 		}
-		lit = false;
+		guest.reset();
+		PutLightsBack();
+		if (auto* const renderer = Renderer()) {
+			renderer->Offscreen_SetBackgroundColor(BACKGROUND);
+		}
+	}
+
+	Guest Show(RE::NiAVObject* a_model, const RE::NiColorA* a_background, const RE::NiPoint3* a_front)
+	{
+		const std::scoped_lock guard{ lock };
+		if (guest && guest->parent == scene.get()) {
+			scene->DetachChild(guest.get());
+		}
+		guest.reset(a_model);
+		const bool shows = open && on && scene;
+		if (shows && guest) {
+			scene->AttachChild(guest.get(), true);
+		} else {
+			guest.reset();
+		}
+		if (auto* const renderer = Renderer()) {
+			// In case a new color counts only from the next Enable. Refresh starts it again.
+			renderer->Disable();
+			renderer->Offscreen_SetBackgroundColor(guest && a_background ? *a_background : BACKGROUND);
+			PutLightsBack();
+			if (guest && a_front) {
+				LightsInFront(*renderer, *a_front);
+			}
+		}
+		if (scene) {
+			Refresh();
+		}
+		return { shows, lit };
 	}
 }
