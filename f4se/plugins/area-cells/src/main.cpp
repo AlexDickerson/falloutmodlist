@@ -4,6 +4,7 @@
 #include "WaterCapture.h"
 #include "Hook.h"
 #include "FrameWatch.h"
+#include "FarActors.h"
 
 #include <Startup.h>
 
@@ -225,6 +226,7 @@ namespace
 		{
 			if (a_later) {
 				CountFrame();
+				FarActors::Frame(ready && active.load() && !a_tes->interiorCell);
 			}
 			if (!ready || a_tes->interiorCell || !a_tes->worldSpace) {
 				lastOutside = false;
@@ -370,6 +372,7 @@ namespace
 		Print("{}", DistantGround::Status());
 		Print("{}", DistantWater::Status());
 		Print("{}", FrameWatch::Status());
+		Print("{}", FarActors::Status());
 		if (!tes || tes->interiorCell || !tes->worldSpace) {
 			Print("not outside");
 			return true;
@@ -429,6 +432,13 @@ namespace
 	bool WatchFrames(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
 	{
 		Print("{}", FrameWatch::Toggle() ? "watching for long frames, the same command ends it" : FrameWatch::Status() + ", details in the log");
+		return true;
+	}
+
+	bool HideFar(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
+	{
+		const auto distance = FarActors::NextDistance();
+		Print("{}", distance == 0.0f ? std::string("everybody is drawn") : std::format("people past {:.0f} are not drawn", distance));
 		return true;
 	}
 
@@ -502,6 +512,7 @@ namespace
 		AddCommand("TestFadeNodes", "AreaCellsDry", "Turn on or off: the camera only counts as under water below the surface", DryCamera);
 		AddCommand("TestDegrade", "AreaCellsEdge", "Turn drawing distant water like near water off or on, from the next journey on", ToggleEdge);
 		AddCommand("TestAllCells", "AreaCellsWatch", "Watch for long frames and write to the log what the game waited for", WatchFrames);
+		AddCommand("TestCameraPath", "AreaCellsFar", "In a whole area, don't draw people past 10240 units, then 6144, then draw all again", HideFar);
 		ready = true;
 		REX::INFO("{}", AnimationSets());
 		REX::INFO("ready: standard grid {}, buffer for {} exterior cells", standardSize, *bufferSize);
