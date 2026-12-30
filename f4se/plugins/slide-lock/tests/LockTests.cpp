@@ -20,14 +20,16 @@ int main()
 							 "g36.esp|F9E|-0.6 11.8 3.67|0.06 -6.68 0.09|0|HK G36|WeaponExtra1|0 -1.18 5|0 -6.7 0\r\n"
 							 "handle.esp|801|0 5 1|0 -3 0|0|x|WeaponTrigger|0 5 1|0 -3 0\n"
 							 "half.esp|801|0 5 1|0 -3 0|0|x|WeaponExtra1|0 5 1\n"
+							 "hk45.esp|1E|0 0 0|0 -3.31 0|0|HK45C|hide|Bullet1|hide|Bullet2\n"
+							 "hide.esp|801|0 5 1|0 -3 0|0|x|hide|\n"
 							 "broken.esp|zz|0 5 1|0 -3 0|0|x\n"
 							 "short.esp|801|0 5|0 -3 0|0|x\n"
 							 "still.esp|801|0 5 1|0 0 0|0|x\n"
 							 "cut.esp|801|0 5 1\n" };
 	std::vector<std::string> wrong;
 	const auto               guns = Lock::Read(file, wrong);
-	check(guns.size() == 3 && wrong.size() == 6, "good lines are read and broken ones reported");
-	if (guns.size() != 3) {
+	check(guns.size() == 4 && wrong.size() == 7, "good lines are read and broken ones reported");
+	if (guns.size() != 4) {
 		return 1;
 	}
 	const auto& gun = guns[0];
@@ -37,6 +39,7 @@ int main()
 
 	const auto& g36 = guns[2];
 	check(g36.parts.size() == 2 && g36.parts[0].bone == 0 && g36.parts[1].bone == 1 && g36.parts[1].rest.y == -1.18f, "a handle that moves with the bolt");
+	check(guns[3].parts.size() == 1 && guns[3].hidden == std::vector<std::string>{ "Bullet1", "Bullet2" }, "parts to hide");
 	const Lock::Part grease{ 0, { 0.0f, 1.5f, 0.0f }, { 0.0f, 5.29f, 0.0f } };
 	check(near(Lock::Share(grease, { 0.0f, 6.79f, 0.0f }), 1.0f), "an open bolt stays forward");
 	check(Lock::Share(grease, { 0.0f, -0.7f, 0.0f }).value_or(1.0f) < 0.0f, "and goes further back than where it rests");

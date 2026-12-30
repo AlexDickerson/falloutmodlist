@@ -52,6 +52,7 @@ namespace
 		std::atomic<const Lock::Gun*> gun{ nullptr };  // null if it isn't in the list
 		std::atomic<float>            hold{ 0.0f };    // how far back its slide has to be at least
 		std::atomic<float>            fired{ 0.0f };   // how far back the last shot's animation has it
+		std::atomic<bool>             reload{ false };  // a reload has played since the last frame
 	};
 	Shared current;
 
@@ -72,6 +73,7 @@ namespace
 	struct Bones
 	{
 		const RE::hkaSkeleton* skeleton{ nullptr };
+		std::int32_t           count{ 0 };
 		std::array<int, Lock::BONES.size()> parts{};  // -1 if the skeleton has none
 		int                    foreArm{ -1 };
 		bool                   ok{ false };
@@ -79,6 +81,8 @@ namespace
 		void Find(const RE::hkaSkeleton& a_skeleton)
 		{
 			skeleton = &a_skeleton;
+			count = a_skeleton.m_bones.size();
+			ok = false;
 			const auto index = [&](std::string_view a_name) {
 				for (std::int32_t i = 0; i < a_skeleton.m_bones.size(); ++i) {
 					if (Text(a_skeleton.m_bones[i].m_name) == a_name) {
@@ -91,13 +95,35 @@ namespace
 			const auto slide = parts[0];
 			foreArm = index("LArm_ForeArm1");
 			ok = slide >= 0 && foreArm >= 0 && slide < a_skeleton.m_parentIndices.size() && a_skeleton.m_parentIndices[slide] == index("Weapon");
-			if (ok) {
-				REX::INFO("the slide is bone {} of {}", slide, a_skeleton.m_bones.size());
-			} else {
-				REX::ERROR("this skeleton ({} bones) has no slide as expected; nothing is held", a_skeleton.m_bones.size());
+			if (slide < 0) {
+				return;  // some creatures' graphs have the same name
+			}
+			if (static std::atomic_flag told; !told.test_and_set()) {
+				if (ok) {
+					REX::INFO("the slide is bone {} of {}", slide, a_skeleton.m_bones.size());
+				} else {
+					REX::ERROR("this skeleton ({} bones) isn't as expected; nothing is held", a_skeleton.m_bones.size());
+				}
 			}
 		}
 	};
+
+	// The skeletons are looked at once each: animations of the player and of others with a graph of the same name take turns.
+	const Bones& BonesOf(const RE::hkaSkeleton& a_skeleton)
+	{
+		thread_local std::array<Bones, 8> known;
+		thread_local std::size_t          next = 0;
+		for (const auto& bones : known) {
+			// Another skeleton can have taken the place of one that is gone.
+			if (bones.skeleton == &a_skeleton && bones.count == a_skeleton.m_bones.size() &&
+				(!bones.ok || Text(a_skeleton.m_bones[bones.parts[0]].m_name) == Lock::BONES[0])) {
+				return bones;
+			}
+		}
+		auto& bones = known[next++ % known.size()];
+		bones.Find(a_skeleton);
+		return bones;
+	}
 
 	struct Pose
 	{
@@ -115,17 +141,17 @@ namespace
 			if (!skeleton || Lower(Text(character->m_behaviorGraph->m_name)) != "rootbehavior.hkb") {
 				return;
 			}
-			thread_local Bones bones;
-			if (bones.skeleton != skeleton) {
-				bones.Find(*skeleton);
-			}
-			const auto pose = bones.ok ? PoseOf(**a_output, std::max(std::ranges::max(bones.parts), bones.foreArm)) : nullptr;
+			const auto& bones = BonesOf(*skeleton);
+			const auto  pose = bones.ok ? PoseOf(**a_output, std::max(std::ranges::max(bones.parts), bones.foreArm)) : nullptr;
 			// An animation that only adds a movement to another one has arms of no length. The other one is handled already.
 			if (!pose || pose[bones.foreArm].place.Length() < 1.0f) {
 				return;
 			}
 			const auto path = Lower(Text(a_clip->m_animationName));
 			const auto name = std::string_view{ path }.substr(path.find_last_of("\\/") + 1);
+			if (name.contains("reload")) {
+				current.reload = true;
+			}
 			const bool shown = Lock::Shows(*gun, name, a_clip->m_localTime);
 			for (const auto& part : gun->parts) {
 				const auto bone = bones.parts[part.bone];
@@ -181,6 +207,18 @@ namespace
 		return 0;
 	}
 
+	// Hides parts of the gun's model in first person, or shows them again. The model can be built anew at any time.
+	// The game keeps one spelling of each name, so "ammo" can arrive as "Ammo".
+	void Hide(const RE::PlayerCharacter& a_player, const std::vector<std::string>& a_names, bool a_hide)
+	{
+		RE::BSVisit::TraverseScenegraphObjects(a_player.Get3D(true), [&](RE::NiAVObject* a_object) {
+			if (const char* name = a_object->name.c_str(); name && a_object->GetAppCulled() != a_hide && std::ranges::any_of(a_names, [&](const auto& a_name) { return _stricmp(a_name.c_str(), name) == 0; })) {
+				a_object->SetAppCulled(a_hide);
+			}
+			return RE::BSVisitControl::kContinue;
+		});
+	}
+
 	// Each frame that the game isn't paused.
 	struct PlayerUpdate
 	{
@@ -199,6 +237,20 @@ namespace
 			static bool locked = false;
 			if (const bool now = share >= 1.0f; std::exchange(locked, now) != now) {
 				REX::INFO("gun {:08X}: slide {}", id, now ? "locked" : "released");
+			}
+
+			// A reload hides and shows the rounds itself, and brings new ones before the gun counts as loaded.
+			constexpr float RELOAD_OVER{ 0.1f };
+			static float    sinceReload = RELOAD_OVER;
+			sinceReload = current.reload.exchange(false) ? 0.0f : sinceReload + a_delta;
+
+			static const Lock::Gun* hidden = nullptr;
+			const auto              hide = locked && sinceReload >= RELOAD_OVER && !found->second->hidden.empty() ? found->second : nullptr;
+			if (const auto before = std::exchange(hidden, hide); before && before != hide) {
+				Hide(*a_player, before->hidden, false);
+			}
+			if (hide) {
+				Hide(*a_player, hide->hidden, true);
 			}
 		}
 

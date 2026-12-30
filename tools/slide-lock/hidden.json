@@ -1,0 +1,7 @@
+{
+  "hk45.esp:00001E": ["WeaponMagazineChild1", "Bullet2ref", "Bullet3"],
+  "sigsauerp220.esp:0179A8": ["ammo", "WeaponMagazineChild3:21"],
+  "sigsauerp226.esp:015298": ["ammo", "ammo2", "WeaponMagazineChild3:26", "WeaponMagazineChild3:33"],
+  "sigsauerp322.esp:014A09": ["P322_Ammo_Bullet", "P322_Ammo_Bullet2", "P322_Ammo_Casing", "P322_Ammo_Casing_2",
+    "WeaponMagazineChild2:34", "WeaponMagazineChild3:24", "WeaponMagazineChild3:26", "WeaponMagazineChild3:40"]
+}

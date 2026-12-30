@@ -46,6 +46,7 @@ namespace Lock
 		std::uint32_t     id{ 0 };
 		float             taken{ 0.0f };  // seconds into the empty reload until its own animation has the slide back
 		std::vector<Part> parts;          // the slide or bolt first, then what moves with it
+		std::vector<std::string> hidden;  // parts of the model that an open slide would show, such as the magazine's top round
 	};
 
 	// How far back a part is: 0 closed, 1 locked. Nothing if it isn't on its usual path, such as in an animation that
@@ -111,6 +112,7 @@ namespace Lock
 
 	// One line of IronMan_SlideLock.txt: plugin|form ID in hex|closed x y z|back x y z|taken|name
 	// and for each part that moves with the slide: |bone|closed x y z|back x y z
+	// and for each part of the model that isn't seen while the slide is held: |hide|name
 	inline std::optional<Gun> ParseLine(std::string_view a_line)
 	{
 		const auto field = [&a_line]() {
@@ -149,7 +151,15 @@ namespace Lock
 		gun.parts.push_back(*slide);
 		field();  // the name is for people
 		while (!a_line.empty()) {
-			const auto other = part(field());
+			const auto what = field();
+			if (what == "hide") {
+				gun.hidden.emplace_back(field());
+				if (gun.hidden.back().empty()) {
+					return std::nullopt;
+				}
+				continue;
+			}
+			const auto other = part(what);
 			if (!other) {
 				return std::nullopt;
 			}
