@@ -7,7 +7,7 @@
   var data = { list: 0, items: [], slots: [], weight: 0, capacity: 0, caps: 0 };
   var refused = 0;
   var dropping = 0;  // how many to drop, while asking
-  var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false;
+  var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false, stale = 0;
 
   var screen = {
     item: function (row) {
@@ -144,6 +144,13 @@
     Models.watch();
     drawPages();
     draw();
+    // A list that isn't the answer to gameAttach or gameFit leaves that page with old row numbers, and its next choice
+    // would be refused. Their own answer follows the list at once, so wait a moment before asking.
+    clearTimeout(stale);
+    if (page === "attachments") stale = setTimeout(function () {
+      var got = seen.attachments;
+      if (open && page === "attachments" && got && !got.none && got.list !== data.list && selected >= 0) call("gameAttach", data.list + " " + selected);
+    }, 150);
   };
   // Why the game didn't equip or use something. Its own message is behind the panel.
   window.showRefusal = function (text) {
@@ -155,6 +162,7 @@
   window.onClose = function () {
     clearTimeout(refused);
     $("#refusal").style.display = "none";
+    clearTimeout(stale);
     clearTimeout(later);
     clearTimeout(pause);
     clearTimeout(again);

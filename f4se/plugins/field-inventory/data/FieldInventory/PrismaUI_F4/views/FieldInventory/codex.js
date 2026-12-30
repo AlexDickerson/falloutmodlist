@@ -61,7 +61,7 @@
         e.tabs.forEach(function (t) {
           var seen = t.forms.filter(function (f) { return found[f] || all; }), f = best(seen);
           if (!f || !(fact(f).damage > 0)) return;
-          out.push({ name: roundName(e, t), damage: fact(f).damage, pierce: fact(f).pierce, pellets: pellets(e, t), carried: t.forms.reduce(function (sum, k) { return sum + (carried[k] || 0); }, 0) });
+          out.push({ name: roundName(e, t), damage: fact(f).damage, blast: fact(f).blast || 0, pierce: fact(f).pierce, pellets: pellets(e, t), carried: t.forms.reduce(function (sum, k) { return sum + (carried[k] || 0); }, 0) });
         });
       });
       return out.sort(function (a, b) { return b.carried - a.carried; });
@@ -108,8 +108,21 @@
           var row = named(part) || named("Body") || named("Suit");  // power armor has one number for all of it
           return base + (row ? row[1] : 0);
         };
+        // An explosion hits the whole body: it meets the average of torso, head and the four limbs, and no weak spot
+        // counts for it. That it ignores no armor is an assumption.
+        var whole = base;
+        var usual = function (n) { var a = named(n); return a ? a[1] : null; };
+        if (armor.length) {
+          var suit = usual("Suit"), body = usual("Body") || 0, head = usual("Head"), limbs = usual("Arms and legs");
+          if (limbs === null) limbs = ((usual("Arms") || 0) + (usual("Legs") || 0)) / 2;
+          whole += suit !== null ? suit : (body + (head === null ? body : head) + 4 * limbs) / 6;
+        }
         rows = rounds().slice(0, 5).map(function (r) {
-          return [r.name].concat(columns.map(function (c) { return Math.ceil(t.health / (through(r.damage, r.pierce, on(c[0])) * c[1] * r.pellets)); }));
+          var direct = r.damage - r.blast, burst = r.blast > 0 ? through(r.blast, 0, whole) : 0;
+          return [r.name].concat(columns.map(function (c) {
+            var hit = (direct > 0 ? through(direct, r.pierce, on(c[0])) * c[1] : 0) + burst;
+            return Math.ceil(t.health / (hit * r.pellets));
+          }));
         });
         var text = TEXTS[e.id] || {}, used = armor.length ? armor.length + 4 : kinds.length + 2;
         // As many lines as the column has room for.
