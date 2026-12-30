@@ -290,6 +290,7 @@ dakspitfire.esp|000004|smg|Spitfire Carbine
 sr2.esp|000800|smg|SR-2 Veresk
 sten.esp|000800|smg|Sten Mk II
 fallout4.esm|15B043|smg|Submachine Gun
+M1928A1.esp|000F99|smg|Colt M1928A1 Thompson
 suomipp.esp|000800|smg|Suomi KP-31
 22pack.esp|000800|smg|TEC-22
 dakmac.esp|000042|smg|The Daywalker

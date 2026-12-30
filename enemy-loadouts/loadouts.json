@@ -427,7 +427,7 @@
   "Armor_Gasmask": "Fallout4.esm|1184C1",
   "Armor_MiningHelmet": "Fallout4.esm|1240F1",
   "44": "Fallout4.esm|0CE97D",
-  "SubmachineGun": "Fallout4.esm|15B043",
+  "SubmachineGun": "M1928A1.esp|000F99",
   "AssaultRifle": "Fallout4.esm|00463F",
   "ClothesMobster01": "Fallout4.esm|0FC100",
   "ClothesMobster02": "Fallout4.esm|0FC102",
@@ -755,6 +755,7 @@
    "[COD]BO6Gilroy.esp",
    "Eb_1911.esp",
    "Tumba_Gunner_Collection.esp",
-   "WeaponBalance.esp"
+   "M1928A1.esp",
+    "WeaponBalance.esp"
  ]
 }
