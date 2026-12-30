@@ -13,6 +13,8 @@ from pathlib import Path
 from checks import Wrong, check
 from session import CantTell
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 QUEEN = "001184F1"
 MIN02, DN133 = ("Fallout4.esm", "03A457"), ("Fallout4.esm", "0AE9A7")
 NEAR = 700          # game units: close enough to hit with her claws or be beside the player

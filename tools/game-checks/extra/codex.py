@@ -12,6 +12,8 @@ from pathlib import Path
 from checks import CantTell, Wrong, check
 from pictures import press, save, steady
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 # An enemy page's name and a list that the game makes it from.
 ENEMIES = [("Raider", "fallout4.esm", "02898B"), ("Gunner", "fallout4.esm", "0DE964"), ("Super Mutant", "fallout4.esm", "0D228A"),
            ("Feral Ghoul", "fallout4.esm", "075337"), ("Deathclaw", "fallout4.esm", "075338"), ("Mole Rat", "fallout4.esm", "0342C9"),

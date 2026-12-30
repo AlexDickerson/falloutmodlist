@@ -26,6 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "game-slots"))
 from checks import CHECKS, ROOM, Wrong          # noqa: E402
 from game import Cut, NotNow, Slots, Trouble, read_changes         # noqa: E402
+from on_server import ServerCopy                # noqa: E402
 from picture_queue import hand_over             # noqa: E402
 from session import CantTell, Game              # noqa: E402
 
@@ -47,9 +48,13 @@ def load_file(path):
     A file that borrows functions from another file gets that file's checks registered too. Those are left out."""
     known = [c.id for c in CHECKS]
     spec = importlib.util.spec_from_file_location("extra_checks", path)
-    spec.loader.exec_module(importlib.util.module_from_spec(spec))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
     CHECKS[len(known):] = [c for c in CHECKS[len(known):] if c.run.__module__ == "extra_checks"]
     names = [c.id for c in CHECKS[len(known):]]
+    if getattr(module, "PC_ONLY", False):
+        for c in CHECKS[len(known):]:
+            c.pc = True
     if double := {n for n in names if (known + names).count(n) > 1}:
         raise ValueError(f"there is a check called {', '.join(sorted(double))} already")
     if not names:
@@ -95,13 +100,16 @@ def without_own_list(chosen):
 class Board:
     """Hands out the checks. With a folder, several calls share them: whoever makes a check's folder first has it."""
 
-    def __init__(self, chosen, folder=None, copy=1, seconds=None):
-        self.folder, self.copy, self.taken = folder, copy, set()
+    def __init__(self, chosen, folder=None, copy=1, seconds=None, server=False):
+        """server: the board as a server copy sees it, without the checks that need the PC."""
+        self.folder, self.copy, self.taken, self.server = folder, copy, set(), server
         groups = {}
         for c in chosen:
             if c.id not in EVERYWHERE:
                 groups.setdefault(c.group or c.id, []).append(c)
         self.groups = {}
+        if server:
+            groups = {k: g for k, g in groups.items() if not any(c.pc for c in g)}
         # The longest first, or one copy ends up with it when the others are done. One that was never timed may be long.
         long = lambda item: -sum((seconds or {}).get(c.id, 1e6) for c in item[1])
         for key, group in sorted(groups.items(), key=lambda item: (self.turn(item[1]), long(item))):
@@ -141,7 +149,7 @@ class Board:
         return found
 
     def playing(self, on):
-        if self.folder:
+        if self.folder and not self.server:     # a server copy shares no settings with the others
             file = self.folder / f"playing-{self.copy}"
             file.touch() if on else file.unlink(missing_ok=True)
 
@@ -209,6 +217,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
     With reuse, it takes over a running game if there is one, and leaves its own open for the next run. What fails in a game that
     was taken over runs again in a new one, and only that counts."""
     results, shared = {}, board is not None
+    server = getattr(slots, "server", False)        # a copy on the Linux server
     board = board or Board(chosen)
     what = what or purpose(chosen, False)
     everywhere = {c.id: c for c in chosen if c.id in EVERYWHERE}
@@ -312,7 +321,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             if "plugins" in everywhere and not info:
                 one(everywhere["plugins"])
             while group := mine.pop(0) if mine else board.next():
-                if any(c.alone for c in group):
+                if any(c.alone for c in group) and not server:
                     mine.extend(board.rest())      # so that no other copy starts now
                     while board.others():
                         slots.renew(claim, 20)
@@ -329,6 +338,8 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 reuse = False
                 return "a new game"
             usable = not any(c.last or c.id in SPOILS or results[c.id]["state"] == "unknown" for c in chosen if c.id in results)
+        except NotNow as error:         # an install landed and the server doesn't hold the new list yet: nothing wrong with the list
+            say(f"not run: {error}")
         except Cut:                     # it took too long for the gap before an install, so what it was at has to run again
             if rest := [c for c in group or [] if c.id not in results]:
                 mine.insert(0, rest)
@@ -363,10 +374,13 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             if builds:
                 tell(slots, claim, "", results, len(chosen), shared, builds[-1])
             try:
-                if not (usable and (hand_over(slots, claim, game.began, folder, say) or leave_open())):
+                if not (usable and not server and (hand_over(slots, claim, game.began, folder, say) or leave_open())):
                     try:
-                        with contextlib.suppress(Cut):
-                            slots.stop(claim, folder)
+                        slots.stop(claim, folder)
+                    except Cut:
+                        pass
+                    except Trouble as error:        # someone took the copy away; what ran so far still gets written down
+                        say(f"the game couldn't be closed: {error}")
                     finally:
                         if not again:       # the next game goes into the same copy, without queueing again
                             slots.release(claim)
@@ -407,7 +421,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             continue
         out.mkdir(parents=True, exist_ok=True)
         (out / "so-far.json").write_text(json.dumps(report(), indent=1), encoding="utf-8")
-        say(f"{by} waits for the whole PC, so this game is closed. The rest follows after that.")
+        say(f"{by} {'changes the list' if server else 'waits for the whole PC'}, so this game is closed. The rest follows after that.")
     return report() if builds else None
 
 
@@ -451,6 +465,28 @@ def share(launch, copies, chosen, out, sleep=time.sleep):
     return together(reports, chosen)
 
 
+def mark_server(results):
+    """Says where a result comes from, also in the note, which Alex's page shows."""
+    for result in results.values():
+        result["on"] = "server"
+        result["note"] = f"{result.get('note', '')} (server copy, without PrismaUI)".lstrip()
+
+
+def again_on_pc(report, chosen, run):
+    """What failed or couldn't be measured on the server runs again on the PC, which decides until the difference is explained.
+    run(checks) returns a report of the PC's. The server's result is kept under on_server."""
+    doubted = [c for c in chosen if (r := report["results"].get(c.id)) and r.get("on") == "server" and r["state"] in ("failed", "unknown")]
+    if not doubted:
+        return []
+    groups = {c.group for c in doubted if c.group}
+    again = [c for c in chosen if c in doubted or c.group in groups]       # a group only works as a whole
+    second = run([c for c in chosen if c in again or c.id in EVERYWHERE])
+    for c in again:
+        if new := second and second["results"].get(c.id):
+            report["results"][c.id] = {**new, "on_server": report["results"][c.id]}
+    return [c.id for c in doubted if report["results"][c.id].get("on") != "server" and report["results"][c.id]["state"] in ("passed", "partly")]
+
+
 def known_seconds(file):
     try:
         return json.loads(file.read_text(encoding="utf-8"))
@@ -474,6 +510,8 @@ def main(argv=None):
     ap.add_argument("--fresh", action="store_true", help="always start a new game, and close it afterwards")
     ap.add_argument("--reuse-anyway", action="store_true", help="also share a game for checks that aren't marked as safe for that, to find out whether they are; with --prove, whether they still notice a fault there")
     ap.add_argument("--copies", type=int, default=1, help="share the checks between up to so many copies of the game")
+    ap.add_argument("--server", type=int, default=0, help="copies on the Linux server besides --copies, for the checks that don't need the PC; with --copies 0, the server only")
+    ap.add_argument("--not-installing", action="store_true", help="with --server: whoever holds the whole PC installs nothing, such as during Alex's play, so server copies don't wait for them")
     ap.add_argument("--copy", type=int, help=argparse.SUPPRESS)      # this call is one of them
     ap.add_argument("--wait", type=float, default=120, help="minutes to queue for a free copy of the game, 120 if left out")
     a = ap.parse_args(argv)
@@ -499,28 +537,58 @@ def main(argv=None):
         chosen, left_out = without_own_list(chosen)
         if left_out and not a.copy:
             print(f"Left out, because they only run with --list: {', '.join(left_out)}. Run them by name with --list {{}} file.")
-    if not 1 <= a.copies <= slots.c["copies"]:
-        ap.error(f"--copies can be 1 to {slots.c['copies']}")
+    if not (0 if a.server else 1) <= a.copies <= slots.c["copies"]:
+        ap.error(f"--copies can be 1 to {slots.c['copies']}, or 0 with --server")
+    if a.server:
+        if a.round and not a.copies:
+            ap.error("--round needs --copies 1 or more, so that util-load and plugins run on the installed list with PrismaUI")
+        most = slots.c.get("server", {}).get("slots", 3)
+        if "server" not in slots.c or not 1 <= a.server <= most:
+            ap.error(f"--server can be 1 to {most}, with a \"server\" in config.json")
+        if not a.copies:
+            if left_out := [c.id for c in chosen if c.pc]:
+                chosen = [c for c in chosen if not c.pc]
+                if not a.copy:
+                    print(f"Left out, because they need the PC: {', '.join(left_out)}")
+            if not chosen:
+                ap.error("all of these checks need the PC")
     what = a.what or purpose(chosen, not a.only and (not extra or a.full))
     times = slots.folder / "seconds.json"       # how long each check took the last time
     copies = min(a.copies, len(Board(chosen).groups))
-    if copies > 1 and not a.copy:
+    servers = min(a.server, len(Board(chosen, server=True).groups))
+    if a.server and not a.copies:
+        servers = max(servers, 1)       # also when all that was asked for is what every copy does at its start
+    kit = read_kit(json.loads(Path(a.round).read_text(encoding="utf-8"))) if a.round else []
+    if (copies > 1 or servers) and not a.copy:
         call = [sys.executable, "-u", str(Path(sys.argv[0]).resolve()), *(sys.argv[1:] if argv is None else argv)]
-        report = share(lambda n: subprocess.Popen([*call, "--copy", str(n)]), copies, chosen, out)
+        report = share(lambda n: subprocess.Popen([*call, "--copy", str(n)]), copies + servers, chosen, out)
+        if servers and copies:
+            def on_pc(checks):
+                print(f"Again on the PC, because the server's copy didn't pass them: {', '.join(c.id for c in checks if c.id not in EVERYWHERE)}")
+                try:
+                    return play(slots, checks, kit, out / "again-on-pc", a.prove, who=a.who, wait=a.wait, what=what)
+                except NotNow as error:
+                    print(f"They couldn't run again: {error}")
+            if differ := again_on_pc(report, chosen, on_pc):
+                print(f"These passed on the PC and not on the server, so they should stay on the PC until that is explained: {', '.join(differ)}")
     else:
-        kit = read_kit(json.loads(Path(a.round).read_text(encoding="utf-8"))) if a.round else []
-        board = Board(chosen, out / MARKS, a.copy, known_seconds(times)) if a.copy else None
+        on_server = bool(a.copy) and a.copy > copies and bool(a.server)
+        board = Board(chosen, out / MARKS, a.copy, known_seconds(times), server=on_server) if a.copy else None
         out = out / f"copy-{a.copy}" if a.copy else out
-        say = (lambda text: print(f"[{a.copy}] {text}")) if a.copy else print
+        say = (lambda text: print(f"[{a.copy}{' server' if on_server else ''}] {text}")) if a.copy else print
+        if on_server:
+            slots = ServerCopy(slots, slots.changes, not_installing=a.not_installing)
         report = play(slots, chosen, kit, out, a.prove, say, who=a.who, wait=a.wait, board=board, what=what,
                       reuse=not (a.copy or a.round or a.full or a.fresh) and slots.changes is not None and reusable(chosen, a.prove, a.reuse_anyway))
         if a.copy:
             if report:
+                if on_server:
+                    mark_server(report["results"])
                 out.mkdir(parents=True, exist_ok=True)
                 (out / "results.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
             return 0
         complete(report, chosen)
-    times.write_text(json.dumps(known_seconds(times) | {k: r["seconds"] for k, r in report["results"].items() if "seconds" in r}, indent=1), encoding="utf-8")
+    times.write_text(json.dumps(known_seconds(times) | {k: r["seconds"] for k, r in report["results"].items() if "seconds" in r and r.get("on") != "server"}, indent=1), encoding="utf-8")
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     results = list(report["results"].values())
