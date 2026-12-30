@@ -83,6 +83,8 @@ It exits 1 and lists every gun, armor piece and ammo that is in no box, and writ
 
 A plugin that must not be a master of the main boxes goes in `own-boxes.txt` beside the scripts (one file name per line, not committed). `scan.py` leaves it out, and `coverage.py` still requires its items to be in some `GearTest*.esp` box.
 
+`ownbox.py` builds that box plugin: one box holding the plugin's guns, armor and ammo (see its header for the command). Run `coverage.py` before it, so the new items also reach the test kit. Such a box plugin goes only where its plugin goes.
+
 ## Editable suits
 
 Two boxes to the right of the test kit button, "Suits: modular" (the items of [tools/suits](../suits)) and "Suits: loose parts" (two of each medium and heavy part). They are their own plugin, `GearTestSuits.esp`, which needs `IronManSuits.esp` and `IronManSuits2.esp`, so it goes only where they do. Load it after both and `GearTest.esp`. The other range plugins don't depend on it.
