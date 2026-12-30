@@ -70,6 +70,7 @@ def main():
     ask.add_argument("--with", dest="newer", type=Path, action="append", default=[], help="a plugin to use in place of the snapshot's, or a new one, which then loads after IronManSharedAK.esp")
     ask.add_argument("--without", type=Path, help="removal-mods.json of the duplicate gun cut: its \"whole\" mods are left out")
     ask.add_argument("--drop", action="append", default=[], help="a plugin that the cut switches off rather than rebuilds (repeat)")
+    ask.add_argument("--descriptions", type=Path, help="the reviewed list of brand swaps in descriptions (verdicts.csv)")
     a = ask.parse_args()
     live, folder = a.root / "_live-plugins", a.root / "Attachment Names"
     plugins = {p.name.lower(): p for p in live.iterdir() if p.suffix.lower() in (".esp", ".esm", ".esl")}
@@ -113,6 +114,9 @@ def main():
             if p.suffix in (".py", ".tsv"):
                 shutil.copy(p, work if p.name in ("lib.py", "omod.py") else work / "names")
         env = dict(os.environ, ATTACHMENT_WORK=str(work), PYTHONUTF8="1")
+        env.pop("DESCRIPTIONS", None)
+        if a.descriptions:
+            env["DESCRIPTIONS"] = str(a.descriptions.resolve())
         for step in ("names", "build", "check", "gunnames"):
             if step == "gunnames":      # guns are copied by the later plugins too
                 for p in later:
