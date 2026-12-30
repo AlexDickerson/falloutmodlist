@@ -737,16 +737,17 @@ namespace
 		}
 
 		// On nearly all guns the named object is a node, with the beam and the dot below it. A beam that was never recolored
-		// keeps the material it came with.
-		void AddPaints(RE::NiAVObject& a_object)
+		// keeps the material it came with. In first person the dot has a color of its own, see Dot. In third person it keeps
+		// the mod's look and only changes color.
+		void AddPaints(RE::NiAVObject& a_object, bool a_dots)
 		{
-			const auto shape = Rules::IsDot(NameOf(a_object)) ? nullptr : a_object.IsGeometry();
+			const auto shape = !a_dots && Rules::IsDot(NameOf(a_object)) ? nullptr : a_object.IsGeometry();
 			const auto shader = shape ? Dot::ShaderOf(*shape) : nullptr;
 			if (shader && shader->material && std::ranges::find(paints, shape, [](const Paint& a_paint) { return a_paint.shape.get(); }) == paints.end()) {
-				REX::INFO("beam \"{}\" gets a color of its own", NameOf(*shape));
+				REX::INFO("\"{}\" gets a color of its own", NameOf(*shape));
 				paints.emplace_back(*shape);
 			}
-			ForEachChild(&a_object, [&](RE::NiAVObject& a_child) { AddPaints(a_child); });
+			ForEachChild(&a_object, [&](RE::NiAVObject& a_child) { AddPaints(a_child, a_dots); });
 		}
 
 		// Looks up the laser only when the shapes are new, because that goes through the player's items.
@@ -763,7 +764,14 @@ namespace
 			std::erase_if(paints, [](const Paint& a_paint) { return a_paint.shape->refCount == 1; });
 			if (color) {
 				for (const auto& beam : painted) {
-					AddPaints(*beam);
+					AddPaints(*beam, false);
+				}
+				std::vector<Object> third;
+				for (const auto& part : GunIn(Body(a_player, false))) {
+					Laser::Collect(*part, third);
+				}
+				for (const auto& beam : third) {
+					AddPaints(*beam, true);
 				}
 			}
 			for (const auto& paint : paints) {
