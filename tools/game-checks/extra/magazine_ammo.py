@@ -192,6 +192,10 @@ def pouch(game, kit):
     import rig
     piercing = game.form(*AP_AMMO)
 
+    def choose_on_rig(game, *line):
+        # As in rig-screen: the first magazine pouch.
+        rig.keys(game, *[rig.LEFT] * 9, *[rig.RIGHT] * 4, rig.UP, rig.UP, *line, rig.E)
+
     @rig.alone
     def run(game, kit):
         rig.outfit(game, (AP_AMMO, 200))
@@ -199,9 +203,8 @@ def pouch(game, kit):
         if not game.state()["paused"]:
             raise CantTell("H didn't open the rig screen")
         try:
-            # As in rig-screen: the first magazine pouch. It keeps its choice from a run before, so the fault puts the usual ammo in.
-            piercing_line = () if broken["no_choice"] else (rig.DOWN,)
-            rig.keys(game, *[rig.LEFT] * 9, *[rig.RIGHT] * 4, rig.UP, rig.UP, *piercing_line, rig.E)
+            # The pouch keeps its choice from a run before, so the fault puts the usual ammo in.
+            choose_on_rig(game, *(() if broken["no_choice"] else (rig.DOWN,)))
             rig.picture(game, "pouch-ammo")
         finally:
             rig.keys(game, rig.ESCAPE)
@@ -226,4 +229,13 @@ def pouch(game, kit):
             rig.picture(game, "wheel-next-magazine")
             game.run("!wait 4")
         return f"With one pouch set to armor-piercing rounds, a fight starts with {said[0][3]}, and B and R load the armor-piercing one."
-    return run(game, kit)
+    try:
+        return run(game, kit)
+    finally:
+        # The choice outlasts the check, and later ones count on two pouches of the usual ammo.
+        game.run("!wait 7", f"!press {H}", "!wait 1.5")     # the rig is locked until the fight is over
+        if game.state()["paused"]:
+            try:
+                choose_on_rig(game)
+            finally:
+                rig.keys(game, rig.ESCAPE)

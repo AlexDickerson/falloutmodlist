@@ -109,14 +109,17 @@ public:
 		}
 	}
 
-	// How long reloads usually take, which depends on the gun, its parts and the player's stats.
+	// How long reloads usually take until the gun is loaded, which depends on the gun, its parts and the player's stats.
+	// The reload animation runs on for a while after that, and not equally long every time, so that part doesn't count.
 	void Watch(std::optional<ID> a_weapon, bool a_empty, bool a_reloading, float a_seconds)
 	{
 		if (a_reloading && a_weapon) {
 			if (!watched || watched->weapon != *a_weapon) {
 				watched = Watched{ *a_weapon, a_empty };
 			}
-			watched->seconds += a_seconds;
+			if (!watched->finished) {
+				watched->seconds += a_seconds;
+			}
 			return;
 		}
 		if (watched && watched->finished && a_weapon == watched->weapon) {

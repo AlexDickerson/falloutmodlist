@@ -472,6 +472,9 @@ int main()
 			slow.Watch(1, true, true, FRAME);
 		}
 		slow.Finished();
+		for (int i = 0; i < 7; ++i) {
+			slow.Watch(1, false, true, FRAME);  // the animation after the gun is loaded doesn't count
+		}
 		slow.Watch(1, false, false, FRAME);
 		slow.Watch(1, true, true, FRAME);  // broken off, so it doesn't count
 		slow.Watch(1, true, false, FRAME);
