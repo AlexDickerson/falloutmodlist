@@ -17,7 +17,7 @@ from session import CantTell        # noqa: E402
 
 PISTOL = "Fallout4.esm", "004822"
 PRIMARIES = M4, MP5, G3
-KEY_P, KEY_E, KEY_DOWN, KEY_TAB = 0x19, 0x12, 0x50, 0x0F       # scan codes
+KEY_I, KEY_E, KEY_DOWN, KEY_TAB = 0x17, 0x12, 0x150, 0x0F       # scan codes; I opens the Pip-Boy on its inventory
 fault = {"on": False}
 
 
@@ -80,7 +80,7 @@ def nobody(game):
 def pipboy(game):
     """The game's own Pip-Boy, which starts on the first weapon."""
     import rig
-    rig.real_key(game, KEY_P)
+    rig.real_key(game, KEY_I)
     time.sleep(3)
     if "PipboyMenu" not in game.state()["menus"]:
         raise CantTell(f"P didn't open the Pip-Boy: {game.state()['menus']}")

@@ -83,8 +83,8 @@ def keys(game, *codes):
 
 
 def real_key(game, scan):
-    """A key as the keyboard sends it, by its scan code, for the game's own Pip-Boy, which closes with neither !press nor keys().
-    The game's window comes to the front for it."""
+    """A key as the keyboard sends it, by its scan code (0x100 more for an extended key, such as an arrow), for the game's own
+    Pip-Boy, which closes with neither !press nor keys(). The game's window comes to the front for it."""
     from ctypes import wintypes as w
 
     class Key(ctypes.Structure):
@@ -101,7 +101,7 @@ def real_key(game, scan):
     for flags in (8, 8 | 2):        # down and up
         if user.GetForegroundWindow() != window:
             raise CantTell("the game's window didn't come to the front, so no key was sent")
-        if not user.SendInput(1, ctypes.byref(Input(1, Key(0, scan, flags, 0, 0))), ctypes.sizeof(Input)):
+        if not user.SendInput(1, ctypes.byref(Input(1, Key(0, scan & 0xFF, flags | (scan >> 8 & 1), 0, 0))), ctypes.sizeof(Input)):
             raise CantTell("Windows didn't take the key")
         time.sleep(0.15)
 

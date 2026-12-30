@@ -81,7 +81,8 @@ def by_hand(game, kit):
 
 @check("empty-after-first-shot", fault=by_hand)
 def first_shot(game, kit):
-    """One round in the gun, out of a fight. Firing it starts the tracking, and another gun is taken in hand and put away before 5 quiet seconds are over."""
+    """One round in the gun, out of a fight. Firing it starts the tracking, and another gun is taken in hand and put away before 5 quiet seconds are over.
+    It also passes with Magazines 0.6.10, so it catches a refilled gun but doesn't show that the fault of ALE-315 is fixed."""
     import rig
     people = [a["id"] for a in game.actors()]
     game.run(*(f"{p}.disable" for p in people), "!wait 2")
