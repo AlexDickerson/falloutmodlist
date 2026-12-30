@@ -4,7 +4,6 @@
 #include "WaterCapture.h"
 #include "Hook.h"
 #include "FrameWatch.h"
-#include "FarActors.h"
 
 #include <Startup.h>
 
@@ -226,7 +225,6 @@ namespace
 		{
 			if (a_later) {
 				CountFrame();
-				FarActors::Frame(ready && active.load() && !a_tes->interiorCell);
 			}
 			if (!ready || a_tes->interiorCell || !a_tes->worldSpace) {
 				lastOutside = false;
@@ -372,7 +370,6 @@ namespace
 		Print("{}", DistantGround::Status());
 		Print("{}", DistantWater::Status());
 		Print("{}", FrameWatch::Status());
-		Print("{}", FarActors::Status());
 		if (!tes || tes->interiorCell || !tes->worldSpace) {
 			Print("not outside");
 			return true;
@@ -415,6 +412,14 @@ namespace
 		return true;
 	}
 
+	bool DryCamera(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
+	{
+		const bool before = DistantWater::IsCameraUnderWater();
+		const bool guard = DistantWater::ToggleGuard();
+		Print("guard {}, camera was {}, now {}", guard ? "on" : "off", before ? "under water" : "dry", DistantWater::IsCameraUnderWater() ? "under water" : "dry");
+		return true;
+	}
+
 	bool ToggleEdge(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
 	{
 		Print("distant water drawn like near water: {} from the next journey on", DistantWater::Toggle() ? "on" : "off");
@@ -424,12 +429,6 @@ namespace
 	bool WatchFrames(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
 	{
 		Print("{}", FrameWatch::Toggle() ? "watching for long frames, the same command ends it" : FrameWatch::Status() + ", details in the log");
-		return true;
-	}
-
-	bool HideFar(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
-	{
-		Print("{}", FarActors::Next());
 		return true;
 	}
 
@@ -500,9 +499,9 @@ namespace
 		AddCommand("RenderTestHere", "AreaCellsOn", "Load whole areas from the next journey on", Turn<true>);
 		AddCommand("TestSeenData", "AreaCellsOff", "Load cells as the game does, from the next journey on", Turn<false>);
 		AddCommand("TestLocalMap", "AreaCellsWater", "Write to the log what the graphics card is given for the water in view", CaptureWater);
+		AddCommand("TestFadeNodes", "AreaCellsDry", "Turn on or off: the camera only counts as under water below the surface", DryCamera);
 		AddCommand("TestDegrade", "AreaCellsEdge", "Turn drawing distant water like near water off or on, from the next journey on", ToggleEdge);
 		AddCommand("TestAllCells", "AreaCellsWatch", "Watch for long frames and write to the log what the game waited for", WatchFrames);
-		AddCommand("TestFadeNodes", "AreaCellsFar", "In a whole area, don't draw people past 10240 units, then 6144, then compare all three in turn, then draw all", HideFar);
 		ready = true;
 		REX::INFO("{}", AnimationSets());
 		REX::INFO("ready: standard grid {}, buffer for {} exterior cells", standardSize, *bufferSize);
