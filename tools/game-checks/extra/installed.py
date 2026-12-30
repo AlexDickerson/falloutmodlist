@@ -282,7 +282,8 @@ def repair(game, kit):
             at = next((i for i, g in enumerate(pieces) if g["health"] <= 0), None)
             if at is None:
                 raise CantTell(f"the station shows no broken piece: {pieces}")
-            wb.rig().keys(game, *([wb.RIGHT] * at))
+            move = at - wb.page(game)["gun"]           # the page doesn't always open on the first piece
+            wb.rig().keys(game, *([wb.RIGHT] * move if move > 0 else [wb.LEFT] * -move))
             game.run("!wait 1")
             before = wb.page(game)
             if before["gun"] != at:
