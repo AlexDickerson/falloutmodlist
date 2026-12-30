@@ -82,7 +82,7 @@ namespace Rules
 		{ "green", { 0.0f, 1.0f, 0.04f } },
 		{ "blue", { 0.02f, 0.1f, 1.0f } },
 		{ "purple", { 0.6f, 0.0f, 1.0f } },
-		{ "infrared", { 3.0f, 3.0f, 3.0f } },
+		{ "infrared", { 1.5f, 1.5f, 1.5f } },
 	} };
 
 	// Only shows in night vision. White and brighter than the rest: goggles turn everything into their own color, and a
@@ -178,7 +178,11 @@ namespace Rules
 		return std::max(least, std::min(nearBy, farAway / std::max(a_distance, 1.0f)) / a_size);
 	}
 
-	// Night vision turns the whole shape white, so nearby it must not get larger on the screen than it is at a_near.
+	// Night vision multiplies all light and turns the whole shape white. So the dot is dimmer there, and nearby it gets no
+	// larger on the screen than it is at a_near. Matched in the game to West Tek's goggles at all three strengths.
+	inline constexpr float NIGHT_DOT_BRIGHTNESS{ 3.0f };
+	inline constexpr float NIGHT_DOT_NEAR{ 450.0f };
+
 	constexpr float NightShrink(float a_shrink, float a_distance, float a_near)
 	{
 		return a_shrink * std::max(1.0f, a_near / std::max(a_distance, 1.0f));

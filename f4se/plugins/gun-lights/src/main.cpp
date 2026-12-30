@@ -26,7 +26,6 @@ namespace
 		float         width{ 0.0f };
 		bool          shadows{ false };
 		float         dotSize{ 1.0f };
-		float         nightDot{ 3.0f }, nightDotSize{ 1.0f }, nightDotNear{ 450.0f }, nightBeam{ 1.5f };  // for finding the right numbers, not for release
 
 		static float ReadNumber(const char* a_section, const char* a_name, float a_default, float a_min, float a_max)
 		{
@@ -60,11 +59,6 @@ namespace
 			settings.width = ReadNumber("Light", "fWidth", 70.0f, 10.0f, 150.0f);
 			settings.shadows = ReadNumber("Light", "bShadows", 0.0f, 0.0f, 1.0f) != 0.0f;
 			settings.dotSize = ReadNumber("Laser", "fDotSize", 1.0f, 0.5f, 2.5f);
-			settings.nightDot = ReadNumber("Tune", "fNightDot", 3.0f, 0.0f, 20.0f);
-			settings.nightDotSize = ReadNumber("Tune", "fNightDotSize", 1.0f, 0.2f, 5.0f);
-			settings.nightDotNear = ReadNumber("Tune", "fNightDotNear", 450.0f, 0.0f, 3000.0f);
-			settings.nightBeam = ReadNumber("Tune", "fNightBeam", 1.5f, 0.0f, 10.0f);
-			REX::INFO("night vision: dot {}, dot size {}, near {}, beam {}", settings.nightDot, settings.nightDotSize, settings.nightDotNear, settings.nightBeam);
 			REX::INFO("keys {} and {}, brightness {}, range {}, width {}, shadows {}, dot size {}", settings.lightKey, settings.laserKey,
 				settings.brightness, settings.range, settings.width, settings.shadows, settings.dotSize);
 			return settings;
@@ -683,7 +677,7 @@ namespace
 				                 camera && camera->cameraRoot     ? camera->cameraRoot->world.translate :
 				                                                    body->world.translate;
 				for (const auto& dot : dots) {
-					dot.Resize(eye, settings.dotSize * (nightVision ? settings.nightDotSize : 1.0f), nightVision ? settings.nightDotNear : 0.0f);
+					dot.Resize(eye, settings.dotSize, nightVision ? Rules::NIGHT_DOT_NEAR : 0.0f);
 				}
 			}
 			if (!recheck.Due(a_seconds, changed || renew || moved || put)) {
@@ -813,16 +807,12 @@ namespace
 					AddPaints(*beam, true);
 				}
 			}
-			auto beam = color ? *color : Rules::Color{};
-			if (pick == Rules::INFRARED) {
-				beam = { settings.nightBeam, settings.nightBeam, settings.nightBeam };
-			}
 			for (const auto& paint : paints) {
-				paint.SetColor(color ? &beam : nullptr);
+				paint.SetColor(color);
 			}
 			for (const auto& dot : dots) {
 				dot.SetColor(color);
-				dot.SetBrightness(nightVision ? settings.nightDot : Rules::DOT_BRIGHTNESS);
+				dot.SetBrightness(nightVision ? Rules::NIGHT_DOT_BRIGHTNESS : Rules::DOT_BRIGHTNESS);
 			}
 		}
 
