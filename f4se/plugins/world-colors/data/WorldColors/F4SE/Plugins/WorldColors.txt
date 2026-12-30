@@ -9,6 +9,28 @@
 55 | setdressing\shippingcrates\shippingcrates01grad_d.dds | 0 96 32 16
 55 | setdressing\shippingcrates\shippingcrates01grad_d.dds | 0 112 32 16
 
+# Large crates: all colored bands of their palette
+55 | setdressing\crates\cratelarge01lgrad.dds | 0 16 32 112
+
+# Rail boxcars
+55 | setdressing\railroad\boxcar01_d.dds
+55 | setdressing\railroad\boxcar01b_d.dds
+55 | setdressing\railroad\boxcar02_d.dds
+55 | setdressing\railroad\boxcar02b_d.dds
+
+# Semi trailers: red stripe, blue, red, Wicked Shipping. The white and green ones are pale already.
+55 | vehicles\automotive\trailer01a_d.dds
+55 | vehicles\automotive\trailer01b_d.dds
+55 | vehicles\automotive\trailer01c_d.dds
+55 | vehicles\automotive\trailer03a_d.dds
+55 | vehicles\automotive\trailer03b_d.dds
+55 | vehicles\automotive\trailer03c_d.dds
+55 | vehicles\automotive\trailer04a_d.dds
+55 | vehicles\automotive\trailer04b_d.dds
+55 | vehicles\automotive\trailer04c_d.dds
+55 | vehicles\automotive\trailerwickedshipping01_d.dds
+55 | vehicles\automotive\trailerwickedshipping03_d.dds
+
 # HighTech high-rises: red, mint, green, orange, blue. White and the greys stay. A few other things use this palette too.
 55 | architecture\buildings\hightech\hittechmetalpanel_01lgrad.dds | 0 0 32 16
 55 | architecture\buildings\hightech\hittechmetalpanel_01lgrad.dds | 0 32 32 16
