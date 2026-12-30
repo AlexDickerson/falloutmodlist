@@ -52,6 +52,7 @@ namespace
 		std::atomic<const Lock::Gun*> gun{ nullptr };  // null if it isn't in the list
 		std::atomic<float>            hold{ 0.0f };    // how far back its slide has to be at least
 		std::atomic<float>            fired{ 0.0f };   // how far back the last shot's animation has it
+		std::atomic<bool>             reload{ false };  // a reload has played since the last frame
 	};
 	Shared current;
 
@@ -126,6 +127,9 @@ namespace
 			}
 			const auto path = Lower(Text(a_clip->m_animationName));
 			const auto name = std::string_view{ path }.substr(path.find_last_of("\\/") + 1);
+			if (name.contains("reload")) {
+				current.reload = true;
+			}
 			const bool shown = Lock::Shows(*gun, name, a_clip->m_localTime);
 			for (const auto& part : gun->parts) {
 				const auto bone = bones.parts[part.bone];
@@ -181,6 +185,17 @@ namespace
 		return 0;
 	}
 
+	// Hides parts of the gun's model in first person, or shows them again. The model can be built anew at any time.
+	void Hide(const RE::PlayerCharacter& a_player, const std::vector<std::string>& a_names, bool a_hide)
+	{
+		RE::BSVisit::TraverseScenegraphObjects(a_player.Get3D(true), [&](RE::NiAVObject* a_object) {
+			if (const char* name = a_object->name.c_str(); name && a_object->GetAppCulled() != a_hide && std::ranges::contains(a_names, std::string_view{ name })) {
+				a_object->SetAppCulled(a_hide);
+			}
+			return RE::BSVisitControl::kContinue;
+		});
+	}
+
 	// Each frame that the game isn't paused.
 	struct PlayerUpdate
 	{
@@ -199,6 +214,20 @@ namespace
 			static bool locked = false;
 			if (const bool now = share >= 1.0f; std::exchange(locked, now) != now) {
 				REX::INFO("gun {:08X}: slide {}", id, now ? "locked" : "released");
+			}
+
+			// A reload hides and shows the rounds itself, and brings new ones before the gun counts as loaded.
+			constexpr float RELOAD_OVER{ 0.1f };
+			static float    sinceReload = RELOAD_OVER;
+			sinceReload = current.reload.exchange(false) ? 0.0f : sinceReload + a_delta;
+
+			static const Lock::Gun* hidden = nullptr;
+			const auto              hide = locked && sinceReload >= RELOAD_OVER && !found->second->hidden.empty() ? found->second : nullptr;
+			if (const auto before = std::exchange(hidden, hide); before && before != hide) {
+				Hide(*a_player, before->hidden, false);
+			}
+			if (hide) {
+				Hide(*a_player, hide->hidden, true);
 			}
 		}
 

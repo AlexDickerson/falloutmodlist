@@ -1,5 +1,6 @@
 # Guns whose slide or bolt stays back when they are empty, or forward if they fire from an open bolt. Made by tools/slide-lock/build.py.
 # plugin|form ID|usual place of the slide x y z|from there to where it stays x y z|when the empty reload has it there, in seconds|name
+# and for each part of the model that isn't seen while the slide is held: |hide|name
 # and for each part that moves with it: |bone|usual place x y z|from there to where it stays x y z
 fallout4.esm|004822|-0.10 6.95 0.30|0.01 -5.54 -0.02|0.00|10mm
 aac_honeybadger.esp|000FD7|-0.60 11.82 3.67|0.00 -6.49 0.00|0.03|AAC Honey Badger
@@ -24,7 +25,7 @@ escape from boston - kac sr-25.esp|000081|0.00 6.08 3.40|0.00 -5.77 0.00|0.00|HK
 escape from boston - g36.esp|000F9E|-0.60 11.80 3.67|0.06 -6.68 0.09|0.00|HK G36|WeaponExtra1|-1.18 -1.20 2.70|0.06 -6.68 0.09
 hk_ump.esp|000FCE|-2.95 18.85 2.65|0.00 -4.53 0.00|0.03|HK UMP
 [cod]bo6kent.esp|000F99|0.00 0.01 0.00|0.00 -7.98 0.00|0.13|HK433
-hk45.esp|00001E|0.00 0.00 0.00|0.00 -3.31 0.00|0.00|HK45C
+hk45.esp|00001E|0.00 0.00 0.00|0.00 -3.31 0.00|0.00|HK45C|hide|WeaponMagazineChild1|hide|Bullet2ref|hide|Bullet3
 dakmac.esp|000800|-0.09 2.98 0.28|0.00 3.96 0.00|0.03|Ingram MAC-10
 colt.esp|000026|0.00 4.82 3.13|0.00 -3.67 0.00|0.00|Kimber Custom
 m1 carbine.esp|000801|-0.60 11.82 3.67|1.12 -5.82 -0.79|0.00|M1 Carbine|WeaponExtra1|-1.19 -1.18 2.70|0.00 -7.53 0.00
