@@ -82,6 +82,16 @@ python game.py --state "<slots>" run <claim> --plan <file or folder> --out <new 
 
 `run` plays the plans from [ai-tests](tools/ai-tests), and `report.py` there reads the results. It runs at normal speed only: don't use `fast.py`, which claims PC slots. AI tests hold at most three copies at once, counting everyone's. Compare server numbers only with server numbers; the handover says how one calibration against the PC is done. The check for doorways within 2 s has missed in some server runs, and it isn't known whether the server causes that.
 
+**Looking inside the game**, to find functions, offsets and what they are called with. After `start`:
+
+```
+python game.py --state "<slots>" debug <claim> read <offset>:64
+python game.py --state "<slots>" debug <claim> break <offset> --seconds 60 --mem rcx:64
+python game.py --state "<slots>" debug <claim> detach
+```
+
+Offsets count from the start of Fallout4.exe, as in the Address Library. `break` waits for the first call, prints the backtrace and registers, and lets the game go on; make the call happen with `send` from a second shell, after it says that the breakpoint is set. Use it on your own claim only, and never attach a debugger by hand over SSH. To log every call of a function, hook it with a small F4SE plugin and load that with `--list` instead: that doesn't stop the game. Details are in [SERVER.md](tools/game-slots/SERVER.md#looking-inside-the-game).
+
 If the game crashes or closes, `stop` with `--out`, release, and report what you ran and what the logs show.
 
 The server has no PrismaUI and takes no pictures. Frame rates don't compare with the PC, and mods with "(personal)" in their name aren't there. If a test needs one of these, say in your report that it needs the PC.
