@@ -222,10 +222,9 @@ public:
 		}
 	}
 
-	// The groups in which somebody saw the player in the last a_seconds, or was told about it. Not those who only heard a noise.
-	std::vector<Key> GroupsInTheKnow(float a_now, float a_seconds) const
+	// Add to the groups already searching those in which somebody saw the player in the last a_seconds, or was told about it. Not those who only heard a noise.
+	std::vector<Key> GroupsInTheKnow(float a_now, float a_seconds, std::vector<Key> groups = {}) const
 	{
-		std::vector<Key> groups;
 		for (const auto& [key, enemy] : enemies) {
 			const auto group = enemy.report.group;
 			if (IsSighting(enemy.sighting) && a_now >= enemy.sighting.time && a_now - enemy.sighting.time <= a_seconds && std::ranges::find(groups, group) == groups.end()) {

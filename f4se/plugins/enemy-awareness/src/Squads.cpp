@@ -146,14 +146,9 @@ namespace
 		bool             asked{ false };  // already logged why it doesn't set off
 	};
 
-	struct Trial
-	{
-		bool keepsOff, offWall, straight;
-	};
-
 	struct Fight
 	{
-		std::optional<Trial>                      trial;           // only in fast tests
+		std::optional<Squad::Trial>               trial;
 		bool                                      straight{ true };  // into a room, not from cover to cover
 		std::shared_ptr<const Floor>              floor;
 		Plan<std::shared_ptr<const Floor>> building;
@@ -959,13 +954,9 @@ namespace
 			const auto  target = seen ? ToMeters(a_belief.position) : room.center;
 			auto        siege = std::make_unique<Squad::Siege>(*a_fight.floor, static_cast<unsigned>(randomness()));
 			siege->settings.grenades = false;  // there is no way to order a throw yet
-			if (IsFastTest()) {
-				// Each change in half of the fights, so that a single long test tells which of them help.
-				if (!a_fight.trial) {
-					std::bernoulli_distribution coin;
-					a_fight.trial = Trial{ coin(randomness), coin(randomness), coin(randomness) };
-				}
-				const auto& trial = *a_fight.trial;
+			a_fight.straight = true;
+			if (const auto draw = Squad::Trial::Select(a_fight.trial, IsFastTest(), settings.trial, randomness)) {
+				const auto& trial = *draw;
 				siege->settings.keepOff = trial.keepsOff ? Squad::KEEP_OFF : 0.0f;
 				siege->settings.offWall = trial.offWall ? Squad::OFF_WALL : 0.0f;
 				a_fight.straight = trial.straight;
@@ -1081,13 +1072,7 @@ namespace
 				progress.command = a_order;
 				progress.since = now;
 				progress.distance = progress.left = left;
-				progress.stops = { a_order.place };
-				if (a_order.notThrough >= 0) {
-					progress.way.Start("a detour", [floor = a_fight.floor, from = a_soldier.at, to = a_order.place, room = a_order.notThrough]() {
-						return floor->WayAround(from, to, room);
-					});
-				}
-				progress.place = progress.stops.front();
+				progress.place = a_order.place;
 				if (dead.IsNear(progress.place)) {
 					const auto live = std::ranges::find_if(a_order.instead, [](const Vec& a_at) { return !dead.IsNear(a_at); });
 					progress.tried.push_back(progress.place);
@@ -1095,6 +1080,12 @@ namespace
 					progress.place = live != a_order.instead.end() ? *live : a_fight.floor->Another(progress.tried);
 					const auto place = ToPoint(a_fight, progress.place);
 					REX::INFO("{:08X} goes to ({:.0f}, {:.0f}) instead, because the game found no way there before", formID, place.x, place.y);
+				}
+				progress.stops = { progress.place };
+				if (a_order.notThrough >= 0) {
+					progress.way.Start("a detour", [floor = a_fight.floor, from = a_soldier.at, to = progress.place, room = a_order.notThrough]() {
+						return floor->WayAround(from, to, room);
+					});
 				}
 				progress.skipped = progress.tried.size();
 				progress.stoodAt = a_soldier.at;
@@ -1105,6 +1096,7 @@ namespace
 			if (progress.way.valid() && progress.way.IsReady()) {
 				if (auto stops = progress.way.get(); stops.size() > 1) {
 					progress.stops = std::move(stops);
+					progress.skipped = 0;
 					progress.place = progress.stops.front();
 					progress.tried.clear();
 					progress.height = 0.0f;
@@ -1184,7 +1176,8 @@ namespace
 					progress.asked = true;
 					REX::INFO("{:08X} doesn't set off after {:.1f} s, walk: {}, busy with: {}", formID, passed, Orders::WalkSince(key, progress.since), *doing);
 				}
-			} else if (a_order.now && !progress.stood && now - progress.stoodSince > 1.0f) {
+			}
+			if (a_order.now && !progress.stood && now - progress.stoodSince > 1.0f) {
 				progress.stood = true;
 				const auto& actor = *a_soldier.actor;
 				REX::INFO("{:08X} stands still for {:.1f} s on the way: gun {}, weapon {}, knocked {}, staggered {}, interacting {}, stance {}, moving {:04X}, {}", formID,

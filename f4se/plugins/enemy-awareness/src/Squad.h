@@ -77,6 +77,24 @@ namespace Squad
 	// the others. Why is not known in either case.
 	inline constexpr float KEEP_OFF{ 3.0f }, OFF_WALL{ 0.6f };
 
+	struct Trial
+	{
+		bool keepsOff, offWall, straight;
+
+		// One draw per fight, even if the squad starts another siege.
+		static const Trial* Select(std::optional<Trial>& a_draw, bool a_fast, bool a_trial, std::minstd_rand& a_random)
+		{
+			if (!a_fast && !a_trial) {
+				return nullptr;
+			}
+			if (!a_draw) {
+				std::bernoulli_distribution coin;
+				a_draw = Trial{ coin(a_random), coin(a_random), coin(a_random) };
+			}
+			return &*a_draw;
+		}
+	};
+
 	struct Settings
 	{
 		float waitMin{ 5.0f };       // from all doorways covered to getting ready for the push, which takes about 5 s more

@@ -17,10 +17,13 @@ namespace GroupSearch
 	inline std::atomic<float>                            seconds{ 0.0f };
 	inline bool                                          isInstalled{ false };
 
-	// Main thread only. The game's threads may read it meanwhile, and then one group gets the wrong time for a moment at worst.
+	// Published by player update or cleared on load. The game's threads may read it meanwhile, and then one group gets the wrong time for a moment at worst.
 	inline void Set(std::span<const std::uintptr_t> a_groups, float a_seconds)
 	{
-		seconds = a_seconds;
+		// Clear matches without briefly giving the previous groups a zero delay.
+		if (!a_groups.empty()) {
+			seconds = a_seconds;
+		}
 		for (std::size_t i = 0; i < MOST; ++i) {
 			groups[i] = i < a_groups.size() ? a_groups[i] : 0;
 		}
@@ -29,10 +32,10 @@ namespace GroupSearch
 	// movss xmm4, [setting], with the group in rsi
 	inline bool Install()
 	{
-		constexpr std::uint64_t               FUNCTION{ 1193510 };
-		constexpr std::ptrdiff_t              OFFSET{ 0x2EB };
+		constexpr std::uint64_t               FUNCTION{ 1193510 };  // UNVERIFIED in game. 1.10.163 RVA 0x1031060 saves rcx in rsi at +0x18.
+		constexpr std::ptrdiff_t              OFFSET{ 0x2EB };  // UNVERIFIED in game. RIP + 0x26F233D reads the alert delay at RVA 0x3723690.
 		constexpr std::size_t                 LENGTH{ 8 };
-		constexpr std::array<std::uint8_t, 4> READS{ 0xF3, 0x0F, 0x10, 0x25 };
+		constexpr std::array<std::uint8_t, LENGTH> READS{ 0xF3, 0x0F, 0x10, 0x25, 0x3D, 0x23, 0x6F, 0x02 };
 		static_assert(sizeof(groups[0]) == 8 && sizeof(seconds) == 4);
 
 		const auto address = REL::ID(FUNCTION).address() + OFFSET;
@@ -41,7 +44,7 @@ namespace GroupSearch
 			return false;
 		}
 		std::int32_t distance = 0;
-		std::memcpy(&distance, reinterpret_cast<const void*>(address + READS.size()), sizeof(distance));
+		std::memcpy(&distance, READS.data() + 4, sizeof(distance));
 
 		std::array<std::uint8_t, 59> code{
 			0x50, 0x51,                          // push rax; push rcx
