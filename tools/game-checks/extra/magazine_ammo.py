@@ -5,6 +5,7 @@ python check.py --file extra/magazine_ammo.py ...
 magazine-pouch-ammo uses the rig's screen, so it needs PrismaUI and the PC."""
 import contextlib
 import functools
+import json
 import re
 
 from checks import GHOUL, M4, RIFLE_AMMO, SHELLS, SHOTGUN, Wrong, check, in_mode, m4, up_close
@@ -107,20 +108,16 @@ def keeps(game, kit):
     normal, piercing = standard(game)
     choose(game, piercing)
     _, full = reload(game)
-    for _ in range(4):
-        game.shots()
-    used = held(game)
+    # In one go, because the answers of a server copy take so long that the 5 seconds of peace pass in between.
+    shot = "!press PrimaryAttack 0.1", "!wait 0.5"
+    swap = f"!press {B}", "!wait 0.3", "!press ReadyWeapon", "!wait 2.8"
+    rest = ("!wait 7",) if broken["rest"] else ()       # tops everything up
+    said = game.run(*shot * 4, "!state", *swap, "!state", *shot, *rest, *swap, "!state")
+    used, other, again = ((g["ammo"], g["loaded"]) for g in (json.loads(s)["gun"] for s in said if s.lstrip().startswith("{")))
     if used[0] != piercing or used[1] >= full:
         raise CantTell(f"after four shots the gun has {used} of {full}")
-    choose(game, normal)
-    other = reload(game, 2.8)
     if other[0] != normal:
         raise Wrong(f"The usual ammo was chosen, but the gun has {other}.")
-    game.shots()                # keeps the fight going
-    if broken["rest"]:
-        game.run("!wait 7")     # tops everything up
-    choose(game, piercing)
-    again = reload(game, 2.8)
     if again != used:
         raise Wrong(f"The armor-piercing magazine went out with {used[1]} of {full} rounds and came back as {again}.")
     return f"A magazine that went out with {used[1]} of {full} armor-piercing rounds came back with {again[1]}, also armor-piercing."
