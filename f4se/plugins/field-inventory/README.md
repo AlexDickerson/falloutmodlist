@@ -23,6 +23,21 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 - Attachments named "Standard" or "None" are not listed.
 - Armor says "Damage Threshold", like the item cards do.
 
+## Radial menu
+
+Hold **Q**, point with the mouse and let go. It is laid out after STALKER 2's and takes the place of the game's favorites (`src/Radial.cpp`, `radial.js`).
+
+- **Slices:** both primaries, sidearm, melee, grenade and a Stimpak. Letting go without pointing at one does nothing.
+- **Middle:** the chosen gun, its fire mode and its ammo. The key of Select Fire (N) switches the mode of the chosen gun, also of one that isn't in hand. The ammo is only shown.
+- **Beside it:** the rig's consumable pouches, and the switches of Gun Lights. Their keys work without the menu too: **5** uses a Stimpak, **6** and up the pouches.
+- Time runs at 20 % while it is open, for free. If Jet or Bullet Time already slows it, that speed stays. It uses the game's own slow time, which ends right before a save is made, because the game would write it into the save.
+- The player can keep walking. The mouse turns the pointer instead of the view, and clicks fire nothing.
+- It closes without a choice when a menu pauses the game, or a second after the key went quiet.
+- MCM has the key, the speed and a switch for 5 and up. With the key on None the game's favorites are back. They are also there until the page has loaded, and with `bLimit=0`.
+- Not on a gamepad.
+
+It needs Rig 0.4.0, Select Fire 0.11.0, Gun Lights 0.2.0 and Magazines 0.7.0 for the parts they own, and leaves out what is missing.
+
 ## Containers and vendors
 
 Opening a container, a companion's things, a pocket or a vendor shows this page in place of the game's screen (`src/Transfer.cpp`, `transfer.js`). Yours is on the left, theirs on the right, the chosen item in the middle, compared with what you have equipped.

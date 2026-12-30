@@ -1,6 +1,7 @@
 #include "Rules.h"
 
 #include <GameThread.h>
+#include <GunLightsAPI.h>
 #include <Startup.h>
 
 // Gun mods already carry a real light: a node at the lens names an add-on node record (ADDN), and that names a spotlight
@@ -312,6 +313,13 @@ namespace
 			REX::INFO("laser {}", laserOn ? "on" : "off");
 		}
 
+		GunLightsAPI::State Read(const RE::PlayerCharacter& a_player)
+		{
+			const std::scoped_lock lock{ mutex };
+			const bool             drawn = a_player.GetWeaponMagicDrawn();
+			return { drawn && !Flashlight::LensesOf(GunIn(Body(a_player, InFirstPerson()))).empty(), lightOn, drawn && !Beams(a_player).empty(), laserOn, lightKey, laserKey };
+		}
+
 		void Update(RE::PlayerCharacter& a_player, float a_seconds)
 		{
 			const std::scoped_lock lock{ mutex };
@@ -525,6 +533,17 @@ namespace
 			break;
 		}
 	}
+}
+
+// See include/GunLightsAPI.h.
+extern "C" __declspec(dllexport) bool GunLights_Read(GunLightsAPI::State* a_state)
+{
+	const auto player = RE::PlayerCharacter::GetSingleton();
+	if (!player || !a_state) {
+		return false;
+	}
+	*a_state = gun.Read(*player);
+	return true;
 }
 
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.

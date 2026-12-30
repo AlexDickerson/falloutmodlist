@@ -1,0 +1,25 @@
+/* 1u is a 1280th of the screen's width, up to 16:9, as in the drawing (radial.js). */
+:root{--g:18,255,21;--w:#f2f2ee;--dim:#a9aca6;--u:.078125vw}
+@media(min-aspect-ratio:16/9){:root{--u:.138889vh}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+body{background:rgba(0,0,0,.45);color:var(--w);font-family:Field,monospace;letter-spacing:-.045em;user-select:none;-webkit-user-select:none}
+#wheel{position:absolute;left:50%;top:50%;width:0;height:0}
+#wheel svg.plate{position:absolute;left:calc(var(--u)*-640);top:calc(var(--u)*-345);width:calc(var(--u)*1280);height:calc(var(--u)*720);overflow:visible}
+.slice path.face{fill:rgba(9,12,10,.82)}
+.slice path.rim{fill:none;stroke:rgb(var(--g));stroke-width:2;stroke-opacity:.55}
+.slice path.mark{fill:rgb(var(--g));visibility:hidden}
+.slice.on path.face{fill:rgba(16,40,17,.88)}
+.slice.on path.rim{stroke-opacity:1}
+.slice.on path.mark{visibility:visible}
+.slice.none .ic{opacity:.3}
+text{font-weight:700;fill:var(--w);text-anchor:middle}
+.g{fill:rgb(var(--g))}
+.d{fill:var(--dim)}
+.pic{position:absolute;color:rgb(var(--g))}
+.pic svg{width:100%;height:100%}
+.pic.model svg{visibility:hidden}
+.pic img.render{filter:brightness(1.35)}
+.core{display:none}
+.core.on{display:inline}
+#tick{position:fixed;left:0;bottom:0;width:2px;height:2px;background:#000}
