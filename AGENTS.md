@@ -29,7 +29,7 @@ On the PC you may research the game's code. `..\engine\` next to your clone hold
 ## Limits
 
 - This repository is public. Never commit personal names, email addresses, keys, login tokens, saves, mod archives, or other authors' assets or plugin data. The same goes for pull request text and logs.
-- You have no access to the game or to the live mod setup, and tasks don't need it. If one seems to, ask.
+- You don't run the game on the PC, and you never change the live mod setup. The one way to run the game is [a test on the server](#testing-in-the-game-on-the-server), when the task asks for one.
 - Don't write player-facing text with a narrative voice or function (dialogue, notes, lore, descriptions). A person writes those. Menu labels and popups are fine.
 - Don't edit `modlist/live/` or `modlist/*.csv`. They are a snapshot of the real setup.
 
@@ -40,6 +40,43 @@ On the PC you may research the game's code. `..\engine\` next to your clone hold
 - Read the traps under "Add a plugin" in [f4se/README.md](f4se/README.md) before touching engine code. A wrong address or class layout crashes the game, and you can't test it.
 - Python tools have `pytest` tests next to them: run `python3 -m pytest` inside the tool's folder.
 - New plugins are GPL-3.0, like the rest of `f4se/`.
+
+## Testing in the game, on the server
+
+A Linux server runs up to three copies of the game. [tools/game-slots](tools/game-slots/SERVER.md) hands them out in a queue that you share with everyone else. Use it when the task has a "Server test" part. It says what to try, what result to expect, and where the slot folder is (`<slots>` below, a folder on the PC).
+
+Run the tool from a clone at the latest `origin/main`, in `tools\game-slots`:
+
+```
+python game.py --state "<slots>" claim --server --as "Codex ALE-n" --for "what you test, in plain words" --wait 30
+python game.py --state "<slots>" start <claim> --visit DebugRange
+python game.py --state "<slots>" send <claim> "player.getav health" "!state"
+python game.py --state "<slots>" stop <claim> --out <new folder in your job folder>
+python game.py --state "<slots>" release <claim>
+```
+
+- `claim` prints the claim's name, which starts with `s`. `--as` has to start with `Codex`. The project's owner reads `--as` and `--for` in a live view, so write them for a person.
+- Join the queue like everyone else. Take as many copies (`--slots`, at most 3) as the test uses. Give your shell command more time than `--wait`.
+- A claim lasts 20 minutes (`--minutes`, at most 45; `renew` extends it). Always `release` it when you finish, and also when something fails.
+- To test files that aren't installed, add `--list changes.json` to `claim` ([how](tools/game-slots/README.md#a-list-of-your-own)). A folder that holds only your changed DLL or plugin is enough. The DLL comes from your pull request's GitHub build ([f4se/README.md](f4se/README.md#build)) or from a build of your own. Use only files that you made or that the build made.
+- `send` succeeds even when the game rejects a command, so read the text. The character is new and has no gear; [console-bridge](f4se/plugins/console-bridge) lists `!give`, `!state` and the other test commands.
+
+**Only your own server claim.** Never claim without `--server`, and never run `check.py`, `pictures.py`, `server-sync` or `stop-all`: they use the PC or end other people's tests. Never connect to the server yourself, change the slot folder's files, or change your sandbox settings to get through. The server's address and key file are in the slot folder's `config.json`: never put anything from it in the repository, a pull request or a log you attach.
+
+**When the tool says no** (exit code 2 means "not now"):
+
+| Message | Do |
+| --- | --- |
+| Someone is ahead in the queue, or only some slots are free | Run `claim` again with `--wait 30`. Give up after two hours |
+| The server holds another version, or no complete mod list | The list was just changed on the PC. Try again every 10 minutes for up to an hour. Don't run `server-sync` |
+| The mod list is being brought up to date | Run `claim` again with `--wait 30` |
+| The server can't be reached, or a permission or network error | Try once more. If it stays, stop and report the exact message. Don't work around it |
+| There is no claim | It ran out. Claim again |
+| "there are 0 slots" | Your clone is old. Pull `main` |
+
+If the game crashes or closes, `stop` with `--out`, release, and report what you ran and what the logs show.
+
+The server has no PrismaUI and takes no pictures. Frame rates don't compare with the PC, and mods with "(personal)" in their name aren't there. If a test needs one of these, say in your report that it needs the PC. Enemy AI tests (`run` with a plan) are paused.
 
 ## Standing decisions
 

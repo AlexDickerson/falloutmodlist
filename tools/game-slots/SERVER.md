@@ -10,6 +10,8 @@ python game.py release s3fa91c
 
 `run`, `start`, `send`, `stop`, `renew` and `release` work as for the PC's slots, with `--list` and `--no-ui` too. Results come in the same layout, so `report.py` and `frames.py` read them. A claim of the server's starts with `s`.
 
+An outside agent (Codex) tests here only: a claim on the PC is refused for a name that starts with `Codex`. Its rules are in [AGENTS.md](../../AGENTS.md#testing-in-the-game-on-the-server).
+
 Server claims don't count against the PC: they go on while the game is played or another program is open, and they never hold up an install. They are in `server-state.json`, apart from `state.json`, so that an older copy of the tool doesn't see them. `stop-all` ends them too.
 
 Keep on the PC: pictures that need the usual settings, frame rate measurements, panels (PrismaUI is always left out there), and anything that uses a mod with "(personal)" in its name, which never goes to the server.

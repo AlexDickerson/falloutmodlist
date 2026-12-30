@@ -172,6 +172,12 @@ def test_slots_run_out(world):
     assert world.slots.claim("C", "x", 2)[1]["slots"] == [1, 2]
 
 
+def test_codex_gets_no_slot_on_the_pc(world):
+    for pc_claim in (False, True):
+        with pytest.raises(game.Trouble, match="server only"):
+            world.slots.claim("Codex ALE-1", "a test", pc=pc_claim)
+
+
 def test_a_slot_lapses(world):
     world.slots.claim("A", "x", 4, minutes=45)
     world.now += 46 * 60
