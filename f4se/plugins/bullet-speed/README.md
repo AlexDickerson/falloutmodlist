@@ -28,6 +28,6 @@ Checked in a disassembly of 1.10.163.
 - The step function (ID 627398) adds the whole step to the distance flown before it looks for hits. The plugin wraps the call for a normal flight step (ID 374891 + `C8`) and, if the projectile was stopped, counts only the way to the impact. Damage is worked out later in the same frame.
 - Gravity 1.0 in a projectile record is 686.4 units/s², which is real gravity at 70 units per meter.
 
-- The fly-by sound is the record's `activeSoundLoop`, started by a call to ID 713629 from ID 1336114 + `CB3` when a bullet passes within 400 units. The plugin swaps the descriptor in that call. The sound each round should have is read from the round's own projectile, for any projectile, not only the listed ones.
+- The fly-by sound is the record's `activeSoundLoop`, started by a call to ID 713629 from ID 1567655 + `38B` when the bullet's 3D loads. The plugin swaps the descriptor in that call. The sound each round should have is read from the round's own projectile, for any projectile, not only the listed ones.
 
 `BulletSpeed.log` in the F4SE log folder has a line the first time each projectile is fired or aimed with each round.

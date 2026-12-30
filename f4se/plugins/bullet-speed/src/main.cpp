@@ -150,13 +150,12 @@ namespace
 		}
 	};
 
-	// The call that starts the sound of a bullet going past the listener. The sound comes from the projectile's record,
-	// which an attachment may have swapped, so take the loaded round's instead. The game has already decided by the
-	// record's own sound that the bullet is close enough to be heard.
+	// The call that starts a bullet's fly-by sound, made when its 3D loads. The sound comes from the projectile's record,
+	// which an attachment may have swapped, so take the loaded round's instead.
 	struct FlyBySound
 	{
-		static constexpr std::uint64_t  UPDATE{ 1336114 };
-		static constexpr std::ptrdiff_t CALL{ 0xCB3 };
+		static constexpr std::uint64_t  UPDATE{ 1567655 };
+		static constexpr std::ptrdiff_t CALL{ 0x38B };
 		static constexpr std::uint64_t  TARGET{ 713629 };
 
 		// The game passes the address of the handle inside the projectile.
