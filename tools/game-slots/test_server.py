@@ -331,3 +331,29 @@ def test_server_copies_only_wait_for_those_who_change_the_mods(servers, monkeypa
     pc.state = lambda: contextlib.nullcontext(({"claims": {"c": {"pc": True, "who": "Modlist Manager", **claim}}}, []))
     copy = on_server.ServerCopy(pc, servers=servers, not_installing=sure)
     assert copy.installing() == ("Modlist Manager" if busy else None)
+
+
+def test_an_older_agent_is_replaced_and_a_refused_look_is_not_a_stopped_game(servers, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "game-checks"))
+    import on_server
+    import session
+
+    servers.pc.usual, servers.pc.clock = None, servers.clock
+    copy = on_server.ServerCopy(servers.pc, servers=servers)
+    put_there = []
+    monkeypatch.setattr(server, "install_agent", put_there.append)
+    plain = servers.remote.call
+
+    def old(what, **args):
+        if what == "saved":
+            raise ServerTrouble("server: ValueError: no such command: saved")
+        return plain(what, **args)
+    servers.remote.call = old
+    copy.bring_agent_up_to_date()
+    assert put_there == [servers]
+    monkeypatch.setattr(copy, "slot", lambda name, c=1: 1)
+    with pytest.raises(session.CantTell):
+        copy.save_written("s1", 1, "GameCheck1")
+    servers.remote.call = plain
+    copy.bring_agent_up_to_date()
+    assert put_there == [servers]      # a current one stays

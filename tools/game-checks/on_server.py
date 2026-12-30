@@ -8,6 +8,7 @@ from pathlib import Path
 import own_list
 import server
 from game import NotNow, Trouble
+from session import CantTell
 
 GAME_MINUTES = 120      # the longest a check run's copy may live; the server ends it by itself after that
 
@@ -20,6 +21,16 @@ def translated():
         yield
     except server.ServerTrouble as error:
         raise Trouble(str(error)) from None
+
+
+@contextlib.contextmanager
+def untold():
+    """For what only looks at the copy. If the server refuses that, the game still runs, so a check couldn't measure; it is
+    not a game that stopped."""
+    try:
+        yield
+    except server.ServerTrouble as error:
+        raise CantTell(str(error)) from None
 
 
 class ServerCopy:
@@ -65,6 +76,7 @@ class ServerCopy:
         try:
             name, entry = self.servers.claim(who, what, 1, minutes, max(0, (deadline - self.clock()) / 60), self.spec)
             self.version = self.servers.build()["installed"]["version"]
+            self.bring_agent_up_to_date()
         except server.ServerNotNow as error:
             raise NotNow(str(error)) from None
         except server.ServerTrouble as error:
@@ -72,6 +84,18 @@ class ServerCopy:
         self.mirror = self.folder / "server-copies" / f"slot-{entry['slots'][0]}"
         self.c = {**self.pc.c, "logs": str(self.mirror)}
         return name, entry
+
+    def bring_agent_up_to_date(self):
+        """A server-sync from an older clone puts its older agent back, which can't say when a save was written. The newer
+        one does all that the older one did."""
+        try:
+            self.servers.remote.call("saved", slot=1, name="none")
+        except server.ServerNotNow:
+            raise
+        except server.ServerTrouble as error:
+            if "no such command" not in str(error):
+                raise
+            server.install_agent(self.servers)
 
     def renew(self, name, minutes):
         with translated():
@@ -125,11 +149,11 @@ class ServerCopy:
 
     def fetch_logs(self, name, copy=1):
         """Brings the copy's logs here, where the checks read them."""
-        with translated():
+        with untold():
             self.servers.remote.collect(self.slot(name, copy), self.mirror)
 
     def save_written(self, name, copy, save):
         """(a mark that changes with each save, when it was written by this PC's clock), or None."""
-        with translated():
+        with untold():
             found = self.servers.remote.call("saved", slot=self.slot(name, copy), name=save)
         return (found["mtime"], self.clock() - found["age"]) if found.get("mtime") else None
