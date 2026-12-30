@@ -7,7 +7,7 @@ The flash of a shot depends on what is on the muzzle and on how long the barrel 
 | Nothing | 100% | 100% | As the gun's mod made it |
 | Flash hider | 45% | 35% | The same |
 | Compensator | 90% | 90% | Narrow, tilted up by 35 degrees |
-| Muzzle brake | 100% | 110% | Short and wide |
+| Muzzle brake | 120% | 110% | The same |
 | Suppressor | 12% | 5% | The same |
 
 A barrel half as long as usual for its round makes the flash and its light about 1.6 times as large, one twice as long about 0.6 times. That is also the limit. Behind a suppressor the barrel doesn't matter. These numbers are first drafts.
