@@ -466,8 +466,10 @@ def again_on_pc(report, chosen, run):
     doubted = [c for c in chosen if (r := report["results"].get(c.id)) and r.get("on") == "server" and r["state"] in ("failed", "unknown")]
     if not doubted:
         return []
-    second = run([c for c in chosen if c in doubted or c.id in EVERYWHERE])
-    for c in doubted:
+    groups = {c.group for c in doubted if c.group}
+    again = [c for c in chosen if c in doubted or c.group in groups]       # a group only works as a whole
+    second = run([c for c in chosen if c in again or c.id in EVERYWHERE])
+    for c in again:
         if new := second and second["results"].get(c.id):
             report["results"][c.id] = {**new, "on_server": report["results"][c.id]}
     return [c.id for c in doubted if report["results"][c.id].get("on") != "server" and report["results"][c.id]["state"] in ("passed", "partly")]
@@ -539,6 +541,8 @@ def main(argv=None):
     times = slots.folder / "seconds.json"       # how long each check took the last time
     copies = min(a.copies, len(Board(chosen).groups))
     servers = min(a.server, len(Board(chosen, server=True).groups))
+    if a.server and not a.copies:
+        servers = max(servers, 1)       # also when all that was asked for is what every copy does at its start
     kit = read_kit(json.loads(Path(a.round).read_text(encoding="utf-8"))) if a.round else []
     if (copies > 1 or servers) and not a.copy:
         call = [sys.executable, "-u", str(Path(sys.argv[0]).resolve()), *(sys.argv[1:] if argv is None else argv)]

@@ -789,3 +789,33 @@ def test_what_fails_on_the_server_is_decided_on_the_pc():
     # if the PC isn't free, the server's results stay
     report = {"results": {"a": server("failed")}}
     assert check.again_on_pc(report, mine, lambda chosen: None) == [] and report["results"]["a"] == server("failed")
+
+
+def test_a_group_runs_again_on_the_pc_as_a_whole():
+    mine = [checks.Check("a", None, None, group="g"), checks.Check("b", None, None, group="g")]
+    report = {"results": {"a": {"state": "passed", "on": "server"}, "b": {"state": "failed", "on": "server"}}}
+    ran = []
+
+    def on_pc(chosen):
+        ran.extend(c.id for c in chosen)
+        return {"results": {"a": {"state": "passed"}, "b": {"state": "passed"}}}
+    assert check.again_on_pc(report, mine, on_pc) == ["b"]
+    assert ran == ["a", "b"] and report["results"]["a"]["on_server"]["state"] == "passed"
+
+
+@pytest.mark.parametrize("args, calls", [(["--copies", "0", "--server", "3"], 1), (["--copies", "1", "--server", "3"], 0)])
+def test_server_only_stays_on_the_server_with_nothing_but_the_start_checks(tmp_path, monkeypatch, args, calls):
+    (tmp_path / "config.json").write_text(json.dumps({"server": {"slots": 3}, "manager": str(tmp_path / "MO.exe"), "logs": str(tmp_path)}))
+    seen = []
+
+    def share(launch, copies, chosen, out):
+        seen.append(copies)
+        raise check.NotNow("enough")
+
+    def play(*a, **k):
+        raise check.NotNow("on the PC")
+    monkeypatch.setattr(check, "share", share)
+    monkeypatch.setattr(check, "play", play)
+    with pytest.raises(check.NotNow):
+        check.main(["--slots", str(tmp_path), "--as", "t", "--out", str(tmp_path / "o"), "--only", "util-load,plugins", *args])
+    assert seen == ([calls] if calls else [])

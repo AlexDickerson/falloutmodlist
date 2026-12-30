@@ -327,7 +327,7 @@ class Agent:
         n = args["slot"]
         found = {}
         for folder in (self.prefix(n) / DOCUMENTS / "F4SE", self.copy_folder(n)):
-            for file in [*folder.glob("*.log"), *folder.glob("trace.tsv")]:
+            for file in [*folder.glob("*.log"), *folder.glob("*.tsv")]:
                 if not re.search(r"\.\d+\.log$", file.name):
                     found[file.name] = file
         with tarfile.open(fileobj=stream, mode="w|") as tar:

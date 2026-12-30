@@ -306,6 +306,8 @@ def test_checks_run_in_a_server_copy(servers, monkeypatch):
     servers.remote.collect = lambda slot, to: server.unpack(tar_of(agent, slot), to)
     put(folder / "F4SE" / "SelectFire.log", "weapon 1 is now in semi\n")
     assert "now in semi" in game.log("SelectFire") and game.crashes() == []
+    put(folder / "F4SE" / "DamageThreshold-hits.tsv", "armor\t1\n")
+    assert game.log_file("DamageThreshold-hits.tsv").read_text() == "armor\t1\n"
     put(folder / "F4SE" / "crash-2026-12-30.log")
     assert game.crashes() == ["crash-2026-12-30.log"]
     assert copy.release(name)
