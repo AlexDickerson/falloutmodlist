@@ -193,6 +193,19 @@ namespace
 		       (code[-3] == 0xFF && (code[-2] & 0x38) == 0x10) || (code[-6] == 0xFF && (code[-5] & 0x38) == 0x10);
 	}
 
+	// One call back. A register that isn't what the function had makes it read anywhere, so it may fail.
+	bool Step(DWORD64 a_image, PRUNTIME_FUNCTION a_entry, CONTEXT& a_context)
+	{
+		__try {
+			void*   data = nullptr;
+			DWORD64 established = 0;
+			RtlVirtualUnwind(UNW_FLAG_NHANDLER, a_image, a_context.Rip, a_entry, &a_context, &data, &established, nullptr);
+			return true;
+		} __except (EXCEPTION_EXECUTE_HANDLER) {
+			return false;
+		}
+	}
+
 	// The calls under way, the innermost first, from the copy of the stack. The first is where the thread is.
 	void Unwind(Snapshot& a_snapshot, const std::vector<Module>& a_modules, std::vector<std::uint64_t>& a_calls)
 	{
@@ -225,9 +238,9 @@ namespace
 				if (frame < MOST_FRAME && a_snapshot.size == STACK / 8) {
 					return;
 				}
-				void*   data = nullptr;
-				DWORD64 established = 0;
-				RtlVirtualUnwind(UNW_FLAG_NHANDLER, image, context.Rip, entry, &context, &data, &established, nullptr);
+				if (!Step(image, entry, context)) {
+					return;
+				}
 			} else {
 				context.Rip = *reinterpret_cast<const std::uint64_t*>(context.Rsp);
 				context.Rsp += 8;
