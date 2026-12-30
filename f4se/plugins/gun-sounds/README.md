@@ -24,7 +24,7 @@ The Gun Sounds page in MCM has volumes and switches. The recordings are paths in
 
 The plugin reads the recordings from the installed mods and writes the shaped shots to `Data\Sound\FX\IronManGunSounds` on the player's PC. The files that ship there are silent. At each game start the plugin silences the ones it filled last time, but after the last session they stay until the next start.
 
-**Before a Wabbajack compile, put the silent files back** by copying the mod folder in again, or derived audio ends up in the list. Two copies of the game that share a mod folder also overwrite each other's shots.
+**Before a Wabbajack compile, put the silent files back** by copying the mod folder in again, or derived audio ends up in the list. Test copies (`IRONMAN_COPY=1` to `5`) share the mod folder with the player's game, so each fills and clears only its own 40 files at the top. A start of the player's game still silences them all.
 
 ## How it works
 

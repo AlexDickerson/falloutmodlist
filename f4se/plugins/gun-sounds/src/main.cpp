@@ -156,6 +156,27 @@ namespace
 		return sound;
 	}
 
+	// Test copies of the game can run beside the player's and share the mod folder, so each fills, and clears, only a
+	// block of its own at the top. The player's game has all the files, filled from the bottom.
+	struct Block
+	{
+		static constexpr int SIZE{ 40 };
+		int                  first{ 0 }, end{ SOUNDS };
+	};
+
+	Block OwnBlock()
+	{
+		const auto folder = Startup::CopyFolder();  // "AITests/copy-<n>/" in a test copy
+		int        copy = 0;
+		if (const auto at = folder.rfind('-'); at != std::string::npos) {
+			std::from_chars(folder.data() + at + 1, folder.data() + folder.size(), copy);
+		}
+		if (copy < 1 || copy > SOUNDS / Block::SIZE / 2) {
+			return {};
+		}
+		return { SOUNDS - copy * Block::SIZE, SOUNDS - (copy - 1) * Block::SIZE };
+	}
+
 	// The shots made in this session. A slot is filled once and never changed, in case the game keeps what it has read.
 	class Shots
 	{
@@ -201,7 +222,7 @@ namespace
 			const std::scoped_lock guard{ lock };
 			const auto             silence = Shot::WriteWav({ RATE, { std::vector<float>(RATE / 100), std::vector<float>(RATE / 100) } });
 			int                    cleared = 0;
-			for (int slot = 0; slot < SOUNDS; ++slot) {
+			for (int slot = block.first; slot < block.end; ++slot) {
 				std::error_code error;
 				if (const auto size = std::filesystem::file_size(FileOf(slot), error); !error && size > silence.size()) {
 					cleared += Write(FileOf(slot), silence);
@@ -268,8 +289,8 @@ namespace
 				return nullptr;
 			}
 			const auto& own = settings.seeds[family];
-			if (next == SOUNDS) {
-				REX::WARN("all {} sounds are used, so this gun keeps its own until the next game start", SOUNDS);
+			if (next == block.end) {
+				REX::WARN("all {} sounds are used, so this gun keeps its own until the next game start", block.end - block.first);
 				return nullptr;
 			}
 			const auto slot = next;
@@ -298,7 +319,8 @@ namespace
 		std::array<std::optional<Shot::Sound>, Rounds::FAMILIES> seeds;
 		Shot::Sound                                        open, close;
 		std::map<Rounds::Key, RE::BGSSoundDescriptorForm*> slots;
-		int                                                next{ 0 };
+		const Block                                        block{ OwnBlock() };
+		int                                                next{ block.first };
 	};
 
 	Shots            shots;
