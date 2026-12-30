@@ -1,5 +1,6 @@
 #pragma once
 
+#include "HudValues.h"
 #include "Draw.h"
 #include "Meters.h"
 
@@ -9,16 +10,6 @@
 
 namespace Draw
 {
-	struct Follower
-	{
-		std::string name;
-		double      health{ 1.0 };  // as a share of the most they can have now
-		double      points{ 1.0 };
-		bool        robot{ false };
-
-		bool operator==(const Follower&) const = default;
-	};
-
 	// Who follows the player, above the player's own health: name, health and action points, and the Stimpaks the
 	// player carries for them. Shows in a fight and while one of them is hurt.
 	class Companions
@@ -43,11 +34,7 @@ namespace Draw
 				drawn = false;
 			}
 
-			bool shows = a_fight;
-			for (const auto& follower : a_followers) {
-				shows = shows || follower.health < Meters::FULL;
-			}
-			const double faded = fade.Update(shows && !a_followers.empty(), a_seconds);
+			const double faded = fade.Update(HudValues::ShowFollowers(a_followers, a_fight), a_seconds);
 			const double opacity = a_on && health->hudModes.canBeVisible && !a_followers.empty() ? Meters::Stepped(faded) : 0.0;
 			if (!drawn || opacity != shownOpacity || (opacity > 0.0 && (a_followers != shown || a_stimpaks != shownStimpaks))) {
 				if (!Draw(*health, a_followers, a_stimpaks, opacity)) {
