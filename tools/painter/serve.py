@@ -1,9 +1,12 @@
 """Zone painter: serves the page, saves map folders, runs the build.
 
-    python serve.py <maps folder> [--port 8770] [--install <mod folder>] [--build <command> <arg> ...]
+    python serve.py <maps folder> [--port 8770] [--install <mod folder> --slots <state.json>]
+                    [--build <command> <arg> ...]
 
 A map folder holds map.json, zones.png and optionally height.png (format in README.md).
---install copies a built map into one mod folder, where Mod Organizer finds it.
+--install copies a built map into one mod folder, where Mod Organizer finds it. It writes nowhere else in the mod
+list, and refuses while a game, Mod Organizer or Wabbajack runs, or while the whole PC is claimed (--slots, the
+game slot tool's state.json).
 --build must come last. The map folder is added to the command as its last argument.
 """
 import argparse
@@ -15,6 +18,7 @@ import re
 import shutil
 import struct
 import subprocess
+import time
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -86,8 +90,32 @@ def load(folder):
     return out
 
 
-def install(folder, mod):
+def running():
+    """Names of the running programs, lower case."""
+    listed = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace",
+                            check=True)
+    return {line.split('","')[0].strip('"').lower() for line in listed.stdout.splitlines() if line}
+
+
+def blocked(programs, slots, now):
+    """Why the mod list must not be written now, or None. Anything unreadable raises, which also refuses."""
+    for start, why in (("fallout4", "A game is running (yours or a test copy)"), ("f4se_loader", "A game is starting"),
+                       ("modorganizer", "Mod Organizer is open"), ("wabbajack", "Wabbajack is running (a compile)")):
+        if any(name.startswith(start) for name in programs):
+            return why
+    with open(slots) as f:
+        for claim in json.load(f)["claims"].values():
+            if claim["pc"] and not claim["waiting"] and (claim["until"] > now or not claim.get("hold")):
+                return "The whole PC is claimed by %s: %s" % (claim["who"], claim["what"])
+
+
+def install(folder, mod, slots, programs=running):
     """Copy a built map into the mod folder. Other maps already there stay."""
+    why = blocked(programs(), slots, time.time())
+    if why:
+        raise ValueError(why + ". Nothing was installed; try again once it is over.")
+    if not os.path.isdir(mod):
+        raise ValueError("The mod folder is missing: " + mod)
     out = os.path.join(folder, "out")
     plugins = [n for n in os.listdir(out) if n.lower().endswith(".esp")] if os.path.isdir(out) else []
     if not plugins:
@@ -96,7 +124,7 @@ def install(folder, mod):
     return plugins[0]
 
 
-def handler(maps, build, port, mod):
+def handler(maps, build, port, mod, slots):
     hosts = {"127.0.0.1:%d" % port, "localhost:%d" % port}
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -120,7 +148,7 @@ def handler(maps, build, port, mod):
                     return self.send(200, f.read(), "text/html; charset=utf-8")
             if self.command == "GET" and self.path == "/maps":
                 found = [n for n in os.listdir(maps) if os.path.exists(os.path.join(maps, n, "map.json"))]
-                return self.send(200, {"maps": sorted(found), "canBuild": bool(build), "canInstall": bool(mod)})
+                return self.send(200, {"maps": sorted(found), "canBuild": bool(build), "canInstall": bool(mod and slots)})
             kind, _, name = self.path.strip("/").partition("/")
             if not NAME.match(name):
                 raise ValueError("Names are letters, digits, - and _")
@@ -134,14 +162,14 @@ def handler(maps, build, port, mod):
             if kind == "build" and build:
                 done = subprocess.run(build + [folder], capture_output=True, text=True, errors="replace")
                 return self.send(200, {"ok": done.returncode == 0, "log": (done.stdout + done.stderr)[-4000:]})
-            if kind == "install" and mod:
-                return self.send(200, {"plugin": install(folder, mod)})
+            if kind == "install" and mod and slots:
+                return self.send(200, {"plugin": install(folder, mod, slots)})
             self.send(404, {"error": "Not found"})
 
         def handle_one(self):
             try:
                 self.route()
-            except (OSError, ValueError, KeyError, TypeError, struct.error, zlib.error) as e:
+            except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, struct.error, zlib.error) as e:
                 self.send(400, {"error": str(e)})
 
         do_GET = do_POST = handle_one
@@ -157,10 +185,11 @@ def main():
     ap.add_argument("maps")
     ap.add_argument("--port", type=int, default=8770)
     ap.add_argument("--install", default="", help="the mod folder a built map is copied into")
+    ap.add_argument("--slots", default="", help="the game slot tool's state.json; --install needs it")
     ap.add_argument("--build", nargs=argparse.REMAINDER, default=[])
     a = ap.parse_args()
     os.makedirs(a.maps, exist_ok=True)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), handler(a.maps, a.build, a.port, a.install))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), handler(a.maps, a.build, a.port, a.install, a.slots))
     print("Zone painter at http://127.0.0.1:%d" % a.port)
     server.serve_forever()
 
