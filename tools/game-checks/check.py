@@ -460,6 +460,13 @@ def share(launch, copies, chosen, out, sleep=time.sleep):
     return together(reports, chosen)
 
 
+def mark_server(results):
+    """Says where a result comes from, also in the note, which Alex's page shows."""
+    for result in results.values():
+        result["on"] = "server"
+        result["note"] = f"{result.get('note', '')} (server copy, without PrismaUI)".lstrip()
+
+
 def again_on_pc(report, chosen, run):
     """What failed or couldn't be measured on the server runs again on the PC, which decides until the difference is explained.
     run(checks) returns a report of the PC's. The server's result is kept under on_server."""
@@ -527,6 +534,8 @@ def main(argv=None):
     if not (0 if a.server else 1) <= a.copies <= slots.c["copies"]:
         ap.error(f"--copies can be 1 to {slots.c['copies']}, or 0 with --server")
     if a.server:
+        if a.round and not a.copies:
+            ap.error("--round needs --copies 1 or more, so that util-load and plugins run on the installed list with PrismaUI")
         most = slots.c.get("server", {}).get("slots", 3)
         if "server" not in slots.c or not 1 <= a.server <= most:
             ap.error(f"--server can be 1 to {most}, with a \"server\" in config.json")
@@ -568,8 +577,7 @@ def main(argv=None):
         if a.copy:
             if report:
                 if on_server:
-                    for result in report["results"].values():
-                        result["on"] = "server"
+                    mark_server(report["results"])
                 out.mkdir(parents=True, exist_ok=True)
                 (out / "results.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
             return 0

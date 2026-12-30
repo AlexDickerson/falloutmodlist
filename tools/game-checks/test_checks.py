@@ -819,3 +819,17 @@ def test_server_only_stays_on_the_server_with_nothing_but_the_start_checks(tmp_p
     with pytest.raises(check.NotNow):
         check.main(["--slots", str(tmp_path), "--as", "t", "--out", str(tmp_path / "o"), "--only", "util-load,plugins", *args])
     assert seen == ([calls] if calls else [])
+
+
+def test_a_round_is_never_checked_on_the_server_alone(tmp_path, capsys):
+    (tmp_path / "config.json").write_text(json.dumps({"server": {"slots": 3}, "manager": str(tmp_path / "MO.exe"), "logs": str(tmp_path)}))
+    (tmp_path / "round.json").write_text("{}")
+    with pytest.raises(SystemExit):
+        check.main(["--slots", str(tmp_path), "--as", "t", "--out", str(tmp_path / "o"), "--round", str(tmp_path / "round.json"), "--copies", "0", "--server", "3"])
+    assert "--round needs --copies" in capsys.readouterr().err
+
+
+def test_a_server_result_says_so_in_its_note():
+    results = {"a": {"state": "passed", "note": "Health is 500."}}
+    check.mark_server(results)
+    assert results["a"] == {"state": "passed", "on": "server", "note": "Health is 500. (server copy, without PrismaUI)"}

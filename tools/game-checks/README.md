@@ -86,10 +86,10 @@ python check.py ... --full --copies 1 --server 3
 ```
 
 - They take the checks that don't need the PC. A check says that it does with `@check(..., pc=True)`, a whole file with `PC_ONLY = True`: our panels, window keys, pictures and the game's memory.
-- A server copy plays the installed list without PrismaUI and without "(personal)" mods. Each of its results says `"on": "server"`.
+- A server copy plays the installed list without PrismaUI and without "(personal)" mods. Each of its results says `"on": "server"`, and its note "(server copy, without PrismaUI)".
 - The server must hold the installed version (`game.py server-sync`). If it doesn't, or can't be reached, the PC copies do everything.
 - A check that fails or can't be measured on the server runs again on the PC, and that result counts. The server's one is kept under `on_server`, and the run names what differed.
-- `--copies 0 --server 3` runs on the server only and leaves out what needs the PC. Use it to compare with a run on the PC.
+- `--copies 0 --server 3` runs on the server only and leaves out what needs the PC. Use it to compare with a run on the PC. Not with `--round`: there, `util-load` and `plugins` have to run on the PC.
 - For an install, a server copy closes its game after the current check and queues again.
 
 ## Add a check
