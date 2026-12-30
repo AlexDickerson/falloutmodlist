@@ -15,7 +15,12 @@ int main()
 	};
 	const auto near = [](float a_left, float a_right) { return std::abs(a_left - a_right) < 0.001f; };
 
+	check("player criticals by default", Settings{}.AppliesTo(true));
+	check("NPC criticals stay vanilla by default", !Settings{}.AppliesTo(false));
+
 	const auto critical = [](float a_luck, float a_perLuck, float a_extra, float a_roll) { return a_luck / 100.0f >= Rule::RollAgainstLuck(a_roll, a_perLuck, a_extra); };
+	// An NPC with 25 CritChance would win this roll if the shotgun scaling leaked through.
+	check("shotgun scaling would turn a vanilla miss into a critical", critical(25.0f, 3.0f, 0.0f, 0.5f));
 	check("15 percent, below", critical(5.0f, 3.0f, 0.0f, 0.149f));
 	check("15 percent, above", !critical(5.0f, 3.0f, 0.0f, 0.151f));
 	check("2.5 percent, below", critical(5.0f, 0.5f, 0.0f, 0.024f));
@@ -83,7 +88,7 @@ int main()
 		check("lmg effect", settings.EffectOf("lmg") == Settings::Effect::Suppress);
 		check("unknown effect", settings.EffectOf("pistol") == Settings::Effect::None);
 		check("one immune race", settings.staggerImmune.size() == 1 && settings.staggerImmune[0].formID == 0xAE0B7);
-		check("npcs", settings.luckForNPCs);
+		check("npcs", settings.luckForNPCs && settings.AppliesTo(false) && settings.AppliesTo(true));
 		check("log", !settings.logCriticals);
 		check("no hit marker", !settings.hitMarker);
 		check("marker color", settings.markerColor == 0x40FF08);

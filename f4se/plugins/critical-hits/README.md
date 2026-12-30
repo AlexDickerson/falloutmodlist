@@ -1,6 +1,6 @@
 # Critical Hits
 
-Any hit outside VATS can be critical, by a percentage chance, as in the older Fallout games. For the player only, unless you change it.
+Any hit outside VATS can be critical, by a percentage chance, as in the older Fallout games. With the default `bLuckForNPCs = 0`, only the player's attacks use these rules. NPC attacks keep the game's own chance and critical damage and receive none of the effects below.
 
 `chance = (Luck + perks and items) * chance per Luck of the weapon type + extra chance of the weapon`
 
