@@ -1,5 +1,5 @@
 target("Magazines", function()
-    set_version("0.6.12")
+    set_version("0.7.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "Magazines",
@@ -9,7 +9,7 @@ target("Magazines", function()
     -- never copy into a game or mod folder as a side effect of building
     set_values("commonlib.plugin.install", false)
     add_files("src/*.cpp")
-    add_includedirs("../rig/include")
+    add_includedirs("include", "../rig/include", "../ammo-switch/include")
     set_pcxxheader("src/pch.h")
 end)
 

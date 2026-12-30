@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <functional>
 
 // The shapes of the magazine icons on the ammo counter. Knows nothing about the game, so it is tested without it.
 namespace Icons
@@ -53,15 +52,28 @@ namespace Icons
 		bool operator==(const Refusal&) const = default;
 	};
 
-	// One icon for each of a_slots magazines, the fullest first: an outline, filled from the bottom as far as the
-	// magazine is full. a_full has a share from 0 to 1 for each magazine with rounds in it; the rest are empty.
-	inline std::vector<Shape> Draw(std::vector<double> a_full, std::size_t a_slots, const Refusal& a_refusal = {})
+	struct Magazine
+	{
+		double full{ 0.0 };     // a share from 0 to 1
+		bool   other{ false };  // not the ammo that goes in next
+
+		bool operator==(const Magazine&) const = default;
+	};
+
+	inline constexpr double OTHER_ALPHA{ 0.45 };
+
+	// One icon for each of a_slots magazines: an outline, filled from the bottom as far as the magazine is full. First those
+	// that go in next, then the fainter ones with other ammo, each the fullest first. a_magazines has those with rounds in
+	// them; the rest are empty.
+	inline std::vector<Shape> Draw(std::vector<Magazine> a_magazines, std::size_t a_slots, const Refusal& a_refusal = {})
 	{
 		std::vector<Shape> shapes;
 		if (a_slots == 0) {
 			return shapes;
 		}
-		std::ranges::sort(a_full, std::greater{});
+		std::ranges::sort(a_magazines, [](const Magazine& a_left, const Magazine& a_right) {
+			return a_left.other != a_right.other ? a_right.other : a_left.full > a_right.full;
+		});
 
 		const double pitch = std::min(12.0, WIDTH / static_cast<double>(a_slots));
 		const double width = pitch * 0.6;
@@ -72,11 +84,13 @@ namespace Icons
 			const double x = first + pitch * static_cast<double>(i);
 			const double top = line / HEIGHT;
 			const double bottom = 1.0 - top;
-			shapes.push_back({ { Body(x, width, curve, 0.0, 1.0), Body(x + line, width - 2.0 * line, curve, top, bottom) } });
+			const auto   magazine = i < a_magazines.size() ? a_magazines[i] : Magazine{};
+			const double alpha = magazine.other ? OTHER_ALPHA : 1.0;
+			shapes.push_back({ { Body(x, width, curve, 0.0, 1.0), Body(x + line, width - 2.0 * line, curve, top, bottom) }, alpha });
 
-			const double full = i < a_full.size() ? std::clamp(a_full[i], 0.0, 1.0) : 0.0;
+			const double full = std::clamp(magazine.full, 0.0, 1.0);
 			if (full > 0.0) {
-				shapes.push_back({ { Body(x + line, width - 2.0 * line, curve, bottom - (bottom - top) * full, bottom) } });
+				shapes.push_back({ { Body(x + line, width - 2.0 * line, curve, bottom - (bottom - top) * full, bottom) }, alpha });
 			}
 		}
 		if (a_refusal.dim) {

@@ -4,6 +4,7 @@ A worn chest rig decides what the player can reach in a fight: how many spare ma
 
 - `IronManRig.esp` has three rigs and the rig pouch. A rig goes over any armor (body slot 59) and doesn't show on the body.
 - **Magazine pouches** belong to a weapon slot of the inventory panel: primary 1, primary 2 or sidearm. A pouch holds one magazine for a primary or two for a sidearm, and magazines over 40 rounds take two pouches. A gun without a pouch still gets one spare magazine. Once the spares are used up, a reload takes 3 times as long ([Magazines](../magazines)).
+- **Ammo**: a pouch also has the ammo for its magazines, if [Ammo Switch](../ammo-switch) knows more than one type for the gun. After a change, each magazine takes 3 seconds to refill once the menu is closed, and isn't there in a fight that starts earlier. MCM sets the seconds, and whether it works anywhere or only at settlements. Of two pouches that share a large magazine, one is enough to choose.
 - **Stimpaks and consumables**: in a fight only the Stimpaks on the rig and the items chosen for the consumable pouches can be used, two for each pouch. Without a rig that is one Stimpak. Items picked up in a fight go to the backpack. While a menu pauses the game, only one of an item can be used, because the game carries out only one.
 - **Grenades and mines**: in a fight as many can be thrown as the rig has grenade pouches, of whatever kind is equipped. Without a rig that is one. The throw key then says that none is left, and a short press still bashes.
 - **After a fight**, once 5 seconds pass without combat, everything is refilled from the backpack. Nothing moves in the inventory.
@@ -24,6 +25,8 @@ If no armor resolves from `Rig_Layouts.txt`, Rig logs a warning at startup and l
 ## Older saves and layout changes
 
 Version 3 stores each rig's built-in magazine and consumable counts. If a layout changes, added pouches move behind the new built-ins. Excess paid pouches go back to inventory on the next player update. A save made before that update keeps the pending returns.
+
+Version 4 adds the ammo of each magazine pouch. Older saves start with standard ammo.
 
 Versions 1 and 2 lack those counts. For the three shipped rigs the reader assumes the original layouts above. For custom rigs it uses the current layout. Surplus entries count as paid, up to the layout file's limit of 20 additions. An edited legacy layout can make the original split impossible to recover. Version 1 also lacks grenade data, so it starts with no added grenade pouches and one pocket grenade for a saved fight.
 
@@ -53,6 +56,6 @@ Rig checks equipment again when combat starts. Magazines can also call `Rig_Refr
 
 What is left on the rig is counted by how many of the item leave the inventory. The setups, what is left and whether a fight is on follow the save game.
 
-`include/RigAPI.h` lets Magazines ask for a gun's number of magazines, and the inventory panel open the screen or show the rig itself: it hands out the screen's data and takes its changes. The rig asks the inventory panel for the guns in the weapon slots (0.9.0 or newer), and Magazines which guns load without magazines (0.4.0 or newer). During player update, Field Inventory 0.21.11 or newer supplies just the slot and weapon IDs. Older versions still use the detailed call. Without the inventory panel or with its slots off, Magazines goes by its own ini.
+`include/RigAPI.h` lets Magazines ask for a gun's number of magazines and their ammo, and the inventory panel open the screen or show the rig itself: it hands out the screen's data and takes its changes. The rig asks the inventory panel for the guns in the weapon slots (0.9.0 or newer), and Magazines which guns load without magazines (0.4.0 or newer). During player update, Field Inventory 0.21.11 or newer supplies just the slot and weapon IDs. Older versions still use the detailed call. Without the inventory panel or with its slots off, Magazines goes by its own ini.
 
 Needs PrismaUI F4 and Address Library. The log is `Rig.log` in the F4SE log folder. `src/PrismaUI_F4_API.h` and the font are as in the [inventory panel](../field-inventory).

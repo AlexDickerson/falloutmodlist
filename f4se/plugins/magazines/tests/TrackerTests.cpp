@@ -13,7 +13,7 @@ int main()
 {
 	CrankQueueTests();
 	StuckReloadTests();
-	using Pouch = Tracker::Pouch;
+	using Pouch = std::vector<Tracker::Rounds>;
 	using Change = Tracker::Change;
 
 	int        failures = 0;
@@ -23,9 +23,17 @@ int main()
 			++failures;
 		}
 	};
-	const auto sorted = [](Pouch a_pouch) {
-		std::ranges::sort(a_pouch, std::greater{});
-		return a_pouch;
+	const auto rounds = [](const Tracker::Pouch& a_pouch) {
+		Pouch out;
+		for (const auto& magazine : a_pouch) {
+			out.push_back(magazine.rounds);
+		}
+		return out;
+	};
+	const auto sorted = [&](const Tracker::Pouch& a_pouch) {
+		auto out = rounds(a_pouch);
+		std::ranges::sort(out, std::greater{});
+		return out;
 	};
 	{
 		check(Tracker::LooseUpTo("sks.esp|000800|SKS") == 0, "a gun on the list is loose whatever it holds");
@@ -42,6 +50,11 @@ int main()
 		a_gun.loaded = a_tracker.Reload(a_gun).value_or(std::min(a_gun.capacity, a_gun.carried));
 		a_tracker.Update(a_gun, false, 0.01f);
 	};
+
+	using Step = Tracker::Step;
+	using Kind = Step::Kind;
+	const auto can = [](const Tracker& a_tracker, const Tracker::Gun& a_gun) { return a_tracker.Decide(a_gun).kind != Kind::kRefuse; };
+	const auto out = [](const Tracker& a_tracker, const Tracker::Gun& a_gun) { return a_tracker.Decide(a_gun).kind == Kind::kLoose; };
 
 	for (const bool rigFirst : { false, true }) {
 		for (const bool combat : { false, true }) {
@@ -120,9 +133,9 @@ int main()
 	{
 		Tracker tracker;
 		auto    gun = rifle;
-		check(tracker.Spares(gun) == Pouch{ 30, 30, 30, 30 }, "ammo splits into full magazines");
+		check(rounds(tracker.Spares(gun)) == Pouch{ 30, 30, 30, 30 }, "ammo splits into full magazines");
 		gun.carried = 75;
-		check(tracker.Spares(gun) == Pouch{ 30, 15 }, "the last magazine takes what is left");
+		check(rounds(tracker.Spares(gun)) == Pouch{ 30, 15 }, "the last magazine takes what is left");
 		gun.carried = 30;
 		check(tracker.Spares(gun).empty(), "loaded rounds are not spares");
 	}
@@ -132,7 +145,7 @@ int main()
 		check(tracker.Update(gun, false, 1.0f) == Change::kNone, "nothing happens in peace");
 		check(!tracker.Reload(gun), "reloads in peace are the game's own");
 		check(fire(tracker, gun, 12) == Change::kStarted, "a shot starts tracking");
-		check(tracker.CanReload(gun), "can swap for a full magazine");
+		check(can(tracker, gun), "can swap for a full magazine");
 		reload(tracker, gun);
 		check(gun.loaded == 30, "gets a full magazine");
 		check(sorted(tracker.Spares(gun)) == Pouch{ 30, 30, 30, 18 }, "the old magazine keeps its rounds");
@@ -141,20 +154,20 @@ int main()
 			fire(tracker, gun, 30);
 			reload(tracker, gun);
 		}
-		check(gun.loaded == 30 && tracker.Spares(gun) == Pouch{ 18 }, "empty magazines are used up");
+		check(gun.loaded == 30 && rounds(tracker.Spares(gun)) == Pouch{ 18 }, "empty magazines are used up");
 		fire(tracker, gun, 5);
-		check(!tracker.CanReload(gun), "no reload for an emptier magazine");
+		check(!can(tracker, gun), "no reload for an emptier magazine");
 		fire(tracker, gun, 25);
 		reload(tracker, gun);
 		check(gun.loaded == 18, "loads the partial magazine");
 		fire(tracker, gun, 18);
-		check(tracker.CanReload(gun) && !tracker.Reload(gun), "with no spares left, loose ammo is used");
+		check(can(tracker, gun) && !tracker.Reload(gun), "with no spares left, loose ammo is used");
 
 		check(tracker.Update(gun, false, 3.0f) == Change::kNone, "peace has to last");
 		check(tracker.Update(gun, true, 3.0f) == Change::kNone, "combat restarts the timer");
 		check(tracker.Update(gun, false, 4.0f) == Change::kNone, "still counting");
 		check(tracker.Update(gun, false, 1.5f) == Change::kEnded, "then it ends");
-		check(tracker.Spares(gun).size() == 2 && tracker.Spares(gun)[0] == 30, "and everything is topped up");
+		check(tracker.Spares(gun).size() == 2 && tracker.Spares(gun)[0].rounds == 30, "and everything is topped up");
 	}
 	{
 		Tracker tracker;
@@ -175,23 +188,111 @@ int main()
 		check(tracker.Draw(1, 10) == 0u, "a gun that was shot empty does");
 	}
 	{
-		// What Ammo Switch does: new ammo, nothing loaded, then a reload.
+		// Two magazines of 11, two of the standard 10. A switch is new ammo, nothing loaded, then a reload.
+		constexpr Tracker::ID STANDARD{ 10 }, PIERCING{ 11 }, HOLLOW{ 12 };
+		const std::vector<Tracker::ID> types{ STANDARD, PIERCING, HOLLOW };
+
+		std::map<Tracker::ID, Tracker::Rounds> bag{ { STANDARD, 200 }, { PIERCING, 70 }, { HOLLOW, 0 } };
 		Tracker tracker;
 		auto    gun = rifle;
-		tracker.Update(gun, true, 0.0f);
-		fire(tracker, gun, 10);
-		auto piercing = gun;
-		piercing.ammo = 11;
-		piercing.loaded = 0;
-		piercing.carried = 60;
-		tracker.Update(piercing, true, 0.0f);
-		check(sorted(tracker.GetState().pouches.at({ 1, 10 })) == Pouch{ 30, 30, 30, 30, 20 }, "the removed magazine is kept");
-		reload(tracker, piercing);
-		check(piercing.loaded == 30 && tracker.Spares(piercing) == Pouch{ 30 }, "loads the other ammo");
-		gun.loaded = 0;
-		tracker.Update(gun, true, 0.0f);
+		gun.standard = STANDARD;
+		gun.plan = { PIERCING, 0, PIERCING, 0 };
+		const auto look = [&] {
+			gun.carried = bag[gun.ammo];
+			gun.others = bag;
+			gun.others.erase(gun.ammo);
+		};
+		const auto shoot = [&](Tracker::Rounds a_rounds) {
+			gun.loaded -= a_rounds;
+			bag[gun.ammo] -= a_rounds;
+			look();
+			tracker.Update(gun, true, 0.01f);
+		};
+		const auto swap = [&](Tracker::ID a_ammo) {
+			gun.ammo = a_ammo;
+			gun.loaded = 0;
+			look();
+			tracker.Update(gun, true, 0.01f);
+			tracker.Update(gun, true, 2.0f);
+			reload(tracker, gun);
+		};
+		const auto count = [&](Tracker::ID a_ammo) { return std::ranges::count(tracker.Spares(gun), a_ammo, &Tracker::Magazine::ammo); };
+
+		look();
+		check(tracker.Spares(gun) == Tracker::Pouch{ { PIERCING, 30 }, { STANDARD, 30 }, { PIERCING, 30 }, { STANDARD, 30 } }, "each magazine has its own ammo");
+		tracker.Choose(gun.weapon, PIERCING);
+		check(tracker.Decide(gun) == Step{ Kind::kSwitch, PIERCING }, "in peace the choice goes in, even with a full gun");
+		tracker.Choose(gun.weapon, STANDARD);
+		check(tracker.Decide(gun) == Step{ Kind::kReload, STANDARD }, "and can be taken back");
+		check(tracker.Choices(gun, types) == std::vector{ STANDARD, PIERCING }, "only what is carried can be chosen");
+
+		tracker.Update(gun, true, 0.01f);
+		shoot(10);
+		check(tracker.Decide(gun) == Step{ Kind::kReload, STANDARD }, "the reload key takes the same ammo");
+		tracker.Choose(gun.weapon, PIERCING);
+		check(tracker.Next(gun) == PIERCING && tracker.Decide(gun) == Step{ Kind::kSwitch, PIERCING }, "unless another was chosen");
+		swap(PIERCING);
+		check(gun.loaded == 30 && count(PIERCING) == 1 && sorted(tracker.Spares(gun)) == Pouch{ 30, 30, 30, 20 }, "the half used magazine keeps its rounds and ammo");
+		check(tracker.Decide(gun).kind == Kind::kRefuse, "the choice is used up, and the gun is full");
+
+		shoot(30);
 		reload(tracker, gun);
-		check(gun.loaded == 30 && sorted(tracker.Spares(gun)) == Pouch{ 30, 30, 30, 20 }, "switching back finds the old magazines");
+		shoot(5);
+		check(count(PIERCING) == 0 && tracker.Decide(gun) == Step{ Kind::kSwitch, STANDARD }, "without another of the same ammo, any magazine goes in");
+		check(tracker.Choices(gun, types) == std::vector{ STANDARD }, "and only what is in a magazine can be chosen");
+		gun.loaded = 30;
+		check(tracker.Decide(gun).kind == Kind::kRefuse, "but a full magazine stays, unless the player chose");
+		gun.loaded = 25;
+		tracker.Update(gun, true, 2.0f);
+		swap(STANDARD);
+		check(gun.loaded == 30 && count(PIERCING) == 1 && count(STANDARD) == 2, "and the piercing one is a spare again");
+
+		for (int i = 0; i < 3; ++i) {
+			shoot(gun.loaded);
+			tracker.Update(gun, true, 2.0f);
+			const auto step = tracker.Decide(gun);
+			if (step.kind == Kind::kSwitch) {
+				swap(step.ammo);
+			} else {
+				reload(tracker, gun);
+			}
+		}
+		check(gun.ammo == PIERCING && gun.loaded == 25 && tracker.Spares(gun).empty(), "the last magazine is the piercing one");
+		shoot(25);
+		check(tracker.Decide(gun).kind == Kind::kLoose && tracker.Decide(gun).ammo == PIERCING, "then loose rounds of what is loaded");
+		bag[PIERCING] = 0;
+		look();
+		check(tracker.Decide(gun) == Step{ Kind::kLoose, STANDARD }, "or of whatever is left");
+		const auto saved = tracker.GetState();
+		tracker.SetState(saved);
+		check(tracker.GetState().pouches == saved.pouches, "a save keeps the ammo of each magazine");
+	}
+	{
+		Tracker tracker;
+		auto    gun = rifle;
+		gun.ammo = 11;
+		gun.standard = 10;
+		gun.others = { { 10, 45 } };
+		gun.plan = { Tracker::NOT_READY, 99, 11 };
+		check(tracker.Spares(gun) == Tracker::Pouch{ { 10, 30 }, { 11, 30 }, { 10, 15 } }, "one is still being filled, one was meant for another gun, and the rest are standard");
+		gun.others = {};
+		gun.plan = { 0, 10 };
+		check(tracker.Spares(gun).size() == 4, "without standard ammo they get what is loaded, also those that can't get theirs any more");
+		gun.others = { { 10, 0 } };
+		check(tracker.Spares(gun).size() == 3, "but a type the gun can load is not replaced");
+	}
+	{
+		// A tube shotgun.
+		Tracker tracker;
+		auto    gun = rifle;
+		gun.spares = 0;
+		gun.others = { { 11, 8 } };
+		tracker.Update(gun, true, 0.0f);
+		tracker.Choose(gun.weapon, 11);
+		check(tracker.Decide(gun) == Step{ Kind::kSwitch, 11 }, "takes any shell that is carried, in a fight too");
+		gun.others = { { 11, 0 } };
+		tracker.Update(gun, true, 0.0f);
+		check(tracker.Decide(gun) == Step{ Kind::kReload, 10 }, "and forgets one that has run out");
 	}
 	{
 		Tracker tracker;
@@ -211,7 +312,7 @@ int main()
 		gun.spares = 0;
 		tracker.Update(gun, false, 0.0f);
 		check(fire(tracker, gun, 2) == Change::kStarted, "guns without magazines start tracking too");
-		check(tracker.CanReload(gun) && !tracker.Reload(gun), "but reload as usual");
+		check(can(tracker, gun) && !tracker.Reload(gun), "but reload as usual");
 	}
 	{
 		Tracker tracker;
@@ -282,26 +383,28 @@ int main()
 			return true;
 		};
 		check(Icons::Draw({}, 0).empty(), "no slots, no icons");
-		check(Icons::Draw({ 0.5, 1.0 }, 4).size() == 6, "four outlines, two of them filled");
+		check(Icons::Draw({ { 0.5 }, { 1.0 } }, 4).size() == 6, "four outlines, two of them filled");
 		for (std::size_t slots = 1; slots <= Icons::MOST; ++slots) {
-			check(within(Icons::Draw(std::vector<double>(slots, 1.0), slots)), "the icons fit where the number was");
+			check(within(Icons::Draw(std::vector<Icons::Magazine>(slots, { 1.0 }), slots)), "the icons fit where the number was");
 		}
-		check(within(Icons::Draw({ 0.5, 0.5 }, 2, { 0.9 })) && within(Icons::Draw({ 0.5 }, 1, { 1.0 })), "the line of a refused reload fits too");
-		check(Icons::Draw({ 0.5 }, 1, { 0.9, true })[0].alpha < 1.0, "and the magazines can blink");
-		const auto shapes = Icons::Draw({ 0.25, 1.0 }, 2);
+		check(within(Icons::Draw({ { 0.5 }, { 0.5 } }, 2, { 0.9 })) && within(Icons::Draw({ { 0.5 } }, 1, { 1.0 })), "the line of a refused reload fits too");
+		check(Icons::Draw({ { 0.5 } }, 1, { 0.9, true })[0].alpha < 1.0, "and the magazines can blink");
+		const auto shapes = Icons::Draw({ { 0.25 }, { 1.0 } }, 2);
 		check(shapes[1].contours[0][0][1] < shapes[3].contours[0][0][1], "the fullest magazine comes first");
+		const auto mixed = Icons::Draw({ { 1.0, true }, { 0.5 } }, 2);
+		check(mixed[0].alpha == 1.0 && mixed[3].alpha == Icons::OTHER_ALPHA, "those with other ammo come last and are fainter");
 	}
 	{
 		Tracker tracker;
 		auto    gun = rifle;
 		gun.spares = 1;
-		check(!tracker.OutOfSpares(gun), "outside a fight there are always spares");
+		check(!out(tracker, gun), "outside a fight there are always spares");
 		tracker.Update(gun, true, 0.01f);
 		fire(tracker, gun, 30);
-		check(!tracker.OutOfSpares(gun), "one is left");
+		check(!out(tracker, gun), "one is left");
 		reload(tracker, gun);
 		tracker.Update(gun, true, 0.01f);
-		check(tracker.OutOfSpares(gun), "and now none");
+		check(out(tracker, gun), "and now none");
 		gun.loaded = 20;
 		gun.carried = 200;
 		tracker.SetState({});
@@ -309,12 +412,12 @@ int main()
 		check(tracker.Reload(gun) == 30u, "a swap");
 		gun.loaded = 30;
 		tracker.Update(gun, true, 0.17f);
-		check(tracker.Reload(gun) == 30u && tracker.Spares(gun) == Pouch{ 20 }, "an animation that ends twice swaps once");
+		check(tracker.Reload(gun) == 30u && rounds(tracker.Spares(gun)) == Pouch{ 20 }, "an animation that ends twice swaps once");
 		tracker.Update(gun, true, 2.0f);
-		check(!tracker.CanReload(gun) && !tracker.OutOfSpares(gun), "the spare is emptier, but there is one");
+		check(!can(tracker, gun) && !out(tracker, gun), "the spare is emptier, but there is one");
 		auto loose = gun;
 		loose.spares = 0;
-		check(!tracker.OutOfSpares(loose), "a gun without magazines never runs out of them");
+		check(!out(tracker, loose), "a gun without magazines never runs out of them");
 	}
 	{
 		using Do = SlowReload::Do;

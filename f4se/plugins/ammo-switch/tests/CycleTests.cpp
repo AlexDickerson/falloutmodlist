@@ -1,7 +1,9 @@
 #include "SavedChoices.h"
+#include "Shells.h"
 
 #include <map>
 #include <optional>
+#include <sstream>
 
 namespace
 {
@@ -68,6 +70,12 @@ int main()
 	stock.clear();
 	check(NextAmmo(group, &ap, inStock) == nullptr, "nothing carried");
 	check(NextAmmo<int>({}, &ap, inStock) == nullptr, "empty group");
+
+	std::istringstream file{ "# shells\r\na.esm|01|8\n[12 gauge]\r\nFallout4.esm|01F673|8\r\nb.esp|901|1\nb.esp|902\nb.esp|zz|1\nb.esp|903|0\n[20 gauge]\nc.esl|FAC|6" };
+	const auto         shells = Shells::Read(file);
+	check(shells.size() == 2 && shells[0] == std::vector<Shells::Entry>{ { "Fallout4.esm", 0x1F673, 8 }, { "b.esp", 0x901, 1 } } &&
+			  shells[1] == std::vector<Shells::Entry>{ { "c.esl", 0xFAC, 6 } },
+		"shells by group, without lines that make no sense");
 
 	return failures;
 }

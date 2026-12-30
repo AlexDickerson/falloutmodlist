@@ -1,8 +1,8 @@
 # Ammo Switch
 
-One key switches the gun in hand to the next ammo type you carry for it and reloads. Ammo stays plain ammo: nothing is attached to the gun and the gun's own data is not changed.
+Lets a gun load more than one ammo type. Ammo stays plain ammo: nothing is attached to the gun and its record is not changed.
 
-- **B** goes through the types in list order and skips any you have none of. The new ammo's name and count show on screen.
+- **B** chooses the ammo that the next reload loads, by the rules of [Magazines](../magazines). Without Magazines 0.7.0 or newer, B goes through the types you carry and reloads at once.
 - Loaded rounds are not lost. The game takes a round from the inventory only when it is fired.
 - The choice is remembered per type of gun, not per copy, and is stored in the F4SE save file. Equipping that gun again loads the same ammo. If you have run out of it, the gun uses its standard ammo.
 - The key does nothing while the gun is holstered, firing or reloading, or while the game is paused. If the game refuses to reload at that moment, such as during a bash, the gun keeps its ammo and rounds.
@@ -20,6 +20,12 @@ Open `AmmoSwitch.esp` in xEdit. Don't rename the file or renumber `IronMan_AmmoG
 A gun belongs to the list that contains the ammo it is chambered for, so changing the caliber at a workbench changes the list too. Put each ammo in one list only. Fusion cores and other ammo with a charge are skipped.
 
 The ESP now has one group, 5.56, with the standard round and a test round, `IronMan_Ammo556AP`. Its damage of 50, against 65 for the standard round, is a placeholder. It has no armor effect yet and nothing in the world drops it.
+
+## Shells
+
+`F4SE/Plugins/AmmoSwitch_Shells.txt` groups the 12 gauge, 20 gauge and .410 buckshot shells with their slugs, without the ESP. The game takes the number of pellets from the gun, so the file also has the number for each shell. While a gun holds a listed shell that isn't its own, it gets that shell's pellets and projectile, and its own again afterwards. Only the data of that one gun in the player's hands changes. Damage comes from the shell.
+
+`include/AmmoSwitchAPI.h` gives other plugins the types and starts a change.
 
 ## How it works
 
