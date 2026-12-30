@@ -208,10 +208,11 @@ namespace
 	}
 
 	// Hides parts of the gun's model in first person, or shows them again. The model can be built anew at any time.
+	// The game keeps one spelling of each name, so "ammo" can arrive as "Ammo".
 	void Hide(const RE::PlayerCharacter& a_player, const std::vector<std::string>& a_names, bool a_hide)
 	{
 		RE::BSVisit::TraverseScenegraphObjects(a_player.Get3D(true), [&](RE::NiAVObject* a_object) {
-			if (const char* name = a_object->name.c_str(); name && a_object->GetAppCulled() != a_hide && std::ranges::contains(a_names, std::string_view{ name })) {
+			if (const char* name = a_object->name.c_str(); name && a_object->GetAppCulled() != a_hide && std::ranges::any_of(a_names, [&](const auto& a_name) { return _stricmp(a_name.c_str(), name) == 0; })) {
 				a_object->SetAppCulled(a_hide);
 			}
 			return RE::BSVisitControl::kContinue;
