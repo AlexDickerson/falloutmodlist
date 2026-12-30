@@ -13,10 +13,16 @@
 #include <utility>
 #include <vector>
 
+#ifndef NOMINMAX
+#	define NOMINMAX
+#endif
 #include <Windows.h>
 #include <Psapi.h>
 #include <TlHelp32.h>
 #include <winternl.h>
+
+#undef min
+#undef max
 
 #include "FrameWatch.h"
 
