@@ -1,0 +1,19 @@
+# Night Vision Light
+
+A separate F4SE plugin for Fallout 4 1.10.163, F4SE 0.6.23 and Address Library. No gun, ESP, hotkey or filter edits. It follows the world camera in first person, iron sights and ordinary third person. This approximates infrared with a visible white spotlight while the goggles are active. Reflectance is still the game's.
+
+MCM → Night Vision Light controls enable, brightness (0.65), range (1400 game units), full width (120 degrees) and shadows (off). Shadows cost frame time. Without them light may cross walls. A quadratic angular falloff softens the edge. Settings reload when PauseMenu closes. The same keys work in Data/MCM/Settings/NightVisionLight.ini under [Light].
+
+The active IMAD names follow Gun Lights at c9f07b4. Stopped and Off filters don't count. Thermal vetoes a simultaneous night filter. Losing the camera, pausing, loading or entering a listed menu removes the light. The player update rechecks the current filters before making another. A HUD overlay is not a menu that interrupts play.
+
+## Engine evidence
+
+All observations below are static on 1.10.163 and UNVERIFIED in game. IDs are Address Library IDs. Hexadecimal addresses are relative to the executable.
+
+* Gun Lights supplies the precedent for the chained player update (slot CF), menu sink, detached NiNode and TES active image modifiers at A0 (IsForm, stopped flag, editor ID). Console Bridge checks camera states. Site Markers casts world rays from the world camera. ID 384264 loads the ID 569647 scene graph then its camera at 140. ID 460613 uses camera column zero at 70 for forward. ID 170662 dots the light's same column with the direction to a sample at 285C14C. This camera is already in world coordinates. Only for a first-person eye or weapon node would we need to add player position as in 206778.
+* The factory table (228366) is indexed by type at 151BAC. Both LIGH factory vtables (829991 and 1441402) have slot one at 3230C0, allocating 1C0 and calling the light constructor. One private template lasts for the process. ID 30546 reads radius at 14C, RGB at 150, flags at 154 (bits 10 and 14), exponent at 158, width at 15C, near at 160, attenuation at 170–178 and fade at 180. It passes the source and creation parameters to 1109421 at 3213D7, writes the retained wrapper to argument seven at 3213DF and returns the source at 3214DC. The scene global used by this call is 1327069. ID 1158402 matches the source at wrapper+B8 across three lists before removing it.
+* ID 1060452 samples ID 216861 at E76D0E or E76DD8. Both scene lists (158 and 170) sum ID 170662. At 285BE79 it tests BSLight+17E and returns zero via 285C2D5 before attenuation, independent of cone orientation or occlusion. The source is dark until that flag is set. Other lights, ambient and directional terms stay intact. E76EA1 calls E460E0 to write process+10 → high+490. Detection ID 421115 reads target+300 → process via E460C0 at DCBCF8, copies to +14/+18, scales and caps +18 and passes it to perk entry 2F at +755. Enemy Awareness wraps this and other calls before ID 1267425 resolves detection. Its flashlight switch reads 426550 (player+C38), which this plugin never writes. [Flashlight Stealth Fix](https://www.nexusmods.com/fallout4/mods/76586) describes a detection perk. A separate check with the mod present is necessary.
+
+## Verification
+
+Set bMeasure=1 in [Light] for one sample per game second. Compare the same standing or sneaking player, view, observer and ambient light with the filter off, on and off again. Check the logged player value, source radius, dimmer, camera alignment, point contribution, Pip-Boy switch and observer detection. Repeat with shadows, thermal, pause, load and disable. Use a real flashlight as positive control. Inspect beam direction, softness, shadow leakage and cost on a rendering PC.

@@ -1,0 +1,283 @@
+#include "Rules.h"
+
+#include <Startup.h>
+
+namespace
+{
+	float Read(const char* a_name, float a_default, float a_min, float a_max)
+	{
+		for (const auto path : { ".\\Data\\MCM\\Config\\NightVisionLight\\settings.ini", ".\\Data\\MCM\\Settings\\NightVisionLight.ini" }) {
+			std::array<char, 32> text{};
+			REX::W32::GetPrivateProfileStringA("Light", a_name, "", text.data(), 32, path);
+			const auto end = text.data() + std::strlen(text.data());
+			float value{};
+			const auto result = std::from_chars(text.data(), end, value);
+			if (result.ec == std::errc{} && result.ptr == end && value >= a_min && value <= a_max) {
+				a_default = value;
+			}
+		}
+		return a_default;
+	}
+
+	struct Settings
+	{
+		bool enabled = Read("bEnabled", 1, 0, 1) != 0;
+		float brightness = Read("fBrightness", 0.65f, 0.05f, 4);
+		float range = Read("fRange", 1400, 200, 4000);
+		float width = Read("fWidth", 120, 60, 150);
+		bool shadows = Read("bShadows", 0, 0, 1) != 0;
+		bool measure = Read("bMeasure", 0, 0, 1) != 0;
+	};
+
+	Rules::Filters Active()
+	{
+		Rules::Filters result;
+		if (const auto tes = RE::TES::GetSingleton()) {  // UNVERIFIED: Gun Lights, TES + A0
+			for (const auto& filter : tes->activeImageSpaceModifiers) {  // UNVERIFIED
+				const auto form = filter ? filter->IsForm() : nullptr;  // UNVERIFIED: ImageSpaceModifierInstance
+				const auto name = form && form->imageSpaceMod ? form->imageSpaceMod->GetFormEditorID() : nullptr;  // UNVERIFIED
+				if (name) {
+					result.Add(name, filter->flags.any(RE::ImageSpaceModifierInstance::FLAGS::kStopped));  // UNVERIFIED
+				}
+			}
+		}
+		return result;
+	}
+
+	// ID 384264 dereferences the root without a null check. Check it first.
+	const RE::NiCamera* View(RE::PlayerCharacter& a_player)
+	{
+		const auto camera = RE::PlayerCamera::GetSingleton();  // UNVERIFIED: Console Bridge
+		if (!camera || !camera->cameraRoot || !a_player.GetParentCell()) {  // UNVERIFIED
+			return nullptr;
+		}
+		const bool first = camera->QCameraEquals(RE::CameraState::kFirstPerson) || camera->QCameraEquals(RE::CameraState::kIronSights);  // UNVERIFIED
+		if (first ? !a_player.firstPersonEye : !camera->QCameraEquals(RE::CameraState::k3rdPerson)) {  // UNVERIFIED
+			return nullptr;
+		}
+		const auto root = RE::Main::GetWorldRootNode();  // UNVERIFIED: ID 569647
+		return root ? root->camera.get() : nullptr;  // UNVERIFIED: BSSceneGraph + 140
+	}
+
+	RE::NiNode* Scene()
+	{
+		static const REL::Relocation<RE::NiNode**> scene{ REL::ID(1327069) };  // UNVERIFIED: 30546 + 968
+		return *scene;
+	}
+
+	// A single process-lifetime template. Never touch a gameplay form, including a gun's light.
+	RE::TESObjectLIGH* Template()
+	{
+		const auto factory = RE::IFormFactory::GetFormFactories()[std::to_underlying(RE::ENUM_FORM_ID::kLIGH)];  // UNVERIFIED: 228366
+		const auto form = factory ? factory->DoCreate() : nullptr;  // UNVERIFIED: LIGH factory slot 1
+		return form && form->Is(RE::ENUM_FORM_ID::kLIGH) ? static_cast<RE::TESObjectLIGH*>(form) : nullptr;  // UNVERIFIED
+	}
+
+	class Lamp
+	{
+	public:
+		void Remove()
+		{
+			if (source) {
+				using RemoveFn = void(RE::NiNode*, RE::NiLight*);
+				static const REL::Relocation<RemoveFn*> remove{ REL::ID(1158402) };  // UNVERIFIED: searches by source
+				source->dimmer = 0;  // UNVERIFIED: also dark while removal is queued
+				if (scene && scene == Scene()) {
+					remove(scene, source.get());
+				}
+				REX::INFO("IR off");
+			}
+			wrapper.reset();
+			source.reset();
+			node.reset();
+			scene = nullptr;
+		}
+
+		void Follow(const RE::NiCamera& a_view, const Settings& a_settings)
+		{
+			if (!Scene() || Scene() != scene) {
+				Remove();
+			}
+			if (!Scene() || failed) {
+				return;
+			}
+			if (!node) {
+				scene = Scene();
+				node.reset(new RE::NiNode());  // UNVERIFIED: Gun Lights detached node
+			}
+			// The world camera already includes player translation, even with the first-person rig at zero.
+			node->local.rotate = a_view.world.rotate;  // UNVERIFIED: both point down column 0
+			node->local.translate = a_view.world.translate;  // UNVERIFIED
+			Update();
+			if (!source) {
+				Create(a_settings);
+				if (!source || !wrapper || wrapper->light.get() != source.get()) {  // UNVERIFIED: +B8
+					Remove();
+					failed = true;
+					REX::ERROR("no matching scene light, disabled");
+					return;
+				}
+				wrapper->excludeFromPointLuminance = true;  // UNVERIFIED: +17E, ID 170662
+				source->dimmer = a_settings.brightness;  // UNVERIFIED: +144, only after exclusion
+				Update();
+				REX::INFO("IR on, brightness {}, range {}, width {}, shadows {}", a_settings.brightness, a_settings.range, a_settings.width, a_settings.shadows);
+			}
+		}
+
+		void Measure(RE::PlayerCharacter& a_player, const Rules::Filters& a_filters)
+		{
+			const auto process = a_player.currentProcess;  // UNVERIFIED: +300
+			const auto high = process ? process->high : nullptr;  // UNVERIFIED: +10
+			const auto value = high ? high->lightLevel : -1.0f;  // UNVERIFIED: +490
+			const auto pip = a_player.IsPipboyLightOn();  // UNVERIFIED: 426550
+			REX::INFO("NV {} thermal {} IR {} pip {} player light {}", a_filters.night, a_filters.thermal, bool(source), pip, value);
+			if (source && wrapper) {
+				auto point = source->world.translate;  // UNVERIFIED
+				const auto contribution = wrapper->GetLuminanceAtPoint(point, nullptr);  // UNVERIFIED: 170662
+				const auto eye = node->local.translate;  // UNVERIFIED
+				REX::INFO("eye {} {} {} source {} {} {} radius {} dimmer {} excluded {} contribution {}",
+					eye.x, eye.y, eye.z, point.x, point.y, point.z, source->GetRadius(), source->dimmer, wrapper->excludeFromPointLuminance, contribution);  // UNVERIFIED
+			}
+		}
+
+	private:
+		void Update()
+		{
+			RE::NiUpdateData update{};
+			node->Update(update);  // UNVERIFIED: Gun Lights
+		}
+
+		void Create(const Settings& a_settings)
+		{
+			static const auto form = Template();
+			if (!form) {
+				return;
+			}
+			using Flag = RE::OBJ_LIGH::Flag;
+			auto& data = form->data;  // UNVERIFIED: LIGH +148, ID 30546
+			data = {};
+			data.flags.set(a_settings.shadows ? Flag::kShadowSpotlight : Flag::kNonShadowSpotlight);  // UNVERIFIED
+			data.radius = static_cast<std::uint32_t>(a_settings.range);  // UNVERIFIED
+			data.color = 0xFFFFFF;  // UNVERIFIED
+			data.fov = a_settings.width;  // UNVERIFIED
+			data.fallOffExponent = 2.0f;  // UNVERIFIED
+			data.nearDistance = 5.0f;  // UNVERIFIED
+			data.attenScalar = 1.0f;  // UNVERIFIED
+			data.attenExponent = 1.0f;  // UNVERIFIED
+			form->fade = 0;  // UNVERIFIED: create dark
+			using MakeFn = RE::NiLight*(RE::TESObjectLIGH*, RE::TESObjectREFR*, RE::NiNode*, bool, bool, bool, RE::NiPointer<RE::BSLight>*, float, bool);
+			static const REL::Relocation<MakeFn*> make{ REL::ID(30546) };  // UNVERIFIED: argument seven receives the BSLight
+			source.reset(make(form, nullptr, node.get(), true, true, false, &wrapper, 0.0f, !a_settings.shadows));
+		}
+
+		RE::NiPointer<RE::NiNode> node;
+		RE::NiPointer<RE::NiLight> source;
+		RE::NiPointer<RE::BSLight> wrapper;
+		RE::NiNode* scene{};
+		bool failed{};
+	};
+
+	// Never run NiPointer destructors after renderer shutdown.
+	auto& lamp = *new Lamp;
+	std::mutex gate;
+	Settings* settings{};
+	bool loading{};
+
+	constexpr std::string_view menus[]{ "PauseMenu", "LoadingMenu", "MainMenu", "PipboyMenu", "Console", "DialogueMenu",
+		"ContainerMenu", "BarterMenu", "WorkshopMenu", "ExamineMenu", "TerminalMenu", "VATSMenu", "FavoritesMenu", "LockpickingMenu" };
+
+	struct PlayerUpdate
+	{
+		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
+		{
+			original(a_player, a_delta);
+			const auto ui = RE::UI::GetSingleton();
+			const auto main = RE::Main::GetSingleton();  // UNVERIFIED
+			const bool playing = main && !main->quitGame && ui && !ui->GameIsPaused() &&  // UNVERIFIED: Main +24
+				std::ranges::none_of(menus, [&](auto name) { return ui->GetMenuOpen(name.data()); });
+			std::scoped_lock lock{ gate };
+			if (loading || !playing || !settings || (!settings->enabled && !settings->measure)) {
+				lamp.Remove();
+				return;
+			}
+			const auto filters = Active();
+			const auto view = filters.night ? View(*a_player) : nullptr;
+			if (filters.Wanted(settings->enabled, playing, view != nullptr)) {
+				lamp.Follow(*view, *settings);
+			} else {
+				lamp.Remove();
+			}
+			static float elapsed{};
+			if (settings->measure && (elapsed += a_delta) >= 1.0f) {
+				elapsed = 0;
+				lamp.Measure(*a_player, filters);
+			}
+		}
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
+	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+	{
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+		{
+			// Player updates stop in paused menus.
+			if (a_event.opening && std::ranges::find(menus, std::string_view{ a_event.menuName.c_str() }) != std::end(menus)) {  // UNVERIFIED
+				std::scoped_lock lock{ gate };
+				lamp.Remove();
+			} else if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
+				std::scoped_lock lock{ gate };
+				lamp.Remove();
+				*settings = Settings{};
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+	};
+
+	void OnMessage(F4SE::MessagingInterface::Message* a_message)
+	{
+		switch (a_message->type) {
+		case F4SE::MessagingInterface::kGameDataReady:
+			if (a_message->data && !settings) {
+				static MenuSink sink;
+				static Settings initial;
+				const auto ui = RE::UI::GetSingleton();
+				if (!ui) {
+					return;
+				}
+				settings = &initial;
+				ui->RegisterSink(&sink);  // UNVERIFIED: Gun Lights menu sink
+				REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
+				PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);  // UNVERIFIED: chained player update
+			}
+			break;
+		case F4SE::MessagingInterface::kPreLoadGame:
+		case F4SE::MessagingInterface::kPostLoadGame:
+		case F4SE::MessagingInterface::kNewGame:
+			{
+				std::scoped_lock lock{ gate };
+				loading = a_message->type == F4SE::MessagingInterface::kPreLoadGame;
+				lamp.Remove();
+			}
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
+{
+	a_info->infoVersion = F4SE::PluginInfo::kVersion;
+	a_info->name = "NightVisionLight";
+	a_info->version = 1;
+	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
+}
+
+F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
+{
+	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
+		return false;
+	}
+	Startup::Init(a_f4se);
+	return F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
+}
