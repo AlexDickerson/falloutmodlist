@@ -88,7 +88,8 @@ int main()
 	at(3, 200, true, false, -1);
 	at(30, 200, true, false, -1);
 	check(!reload.Asks(30), "not asked once the gun is filled");
-	at(30, 200, false, false);
+	reload.Reset();
+	at(12, 200, false, false);
 
 	// A change of ammo: the gun reads empty before the reload starts, and the ammo in hand is the new one.
 	check(is(at(0, 90, false, false, -1, 2), 12, 12), "the outgoing magazine doesn't look empty");
