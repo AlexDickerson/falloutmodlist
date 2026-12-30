@@ -28,7 +28,7 @@ Test only: leave it out of the released list. The Pip-Boy and FallUI stay as the
 Hold **Q**, point with the mouse and let go. It is laid out after STALKER 2's and takes the place of the game's favorites (`src/Radial.cpp`, `radial.js`).
 
 - **Slices:** both primaries, sidearm, melee, grenade and a Stimpak. Letting go without pointing at one does nothing.
-- **Middle:** the chosen gun, its fire mode and its ammo. The key of Select Fire (N) switches the mode of the chosen gun, also of one that isn't in hand. The ammo is only shown.
+- **Middle:** the chosen gun, its fire mode and its ammo. The key of Select Fire (N) switches the mode of the chosen gun, also of one that isn't in hand. With Magazines 0.8.0 the ammo key (B) picks what the next reload of the gun in hand brings, and the middle shows it. Otherwise the ammo is only shown.
 - **Beside it:** the rig's consumable pouches, and the switches of Gun Lights. Their keys work without the menu too: **5** uses a Stimpak, **6** and up the pouches.
 - Time runs at 20 % while it is open, for free. If Jet or Bullet Time already slows it, that speed stays. It uses the game's own slow time, which ends right before a save is made, because the game would write it into the save.
 - The player can keep walking. The mouse turns the pointer instead of the view, and clicks fire nothing.

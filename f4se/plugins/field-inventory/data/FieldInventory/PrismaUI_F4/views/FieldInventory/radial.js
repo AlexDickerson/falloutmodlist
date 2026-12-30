@@ -70,6 +70,8 @@
 
   function bullet(x) { return '<path d="M' + (x - 3) + " 9V-3Q" + (x - 2.5) + " -8 " + x + " -11Q" + (x + 2.5) + " -8 " + (x + 3) + ' -3V9z"/>'; }
 
+  function kind(w, name) { return name === w.caliber ? "Standard" : short(name, 13); }
+
   // The middle of the wheel for one slice.
   function core(s, n) {
     var w = weapon(s.row), h = "";
@@ -78,13 +80,14 @@
     else if (!w.gun) h = text(0, 5, w.name.length > 16 ? 13 : 16, short(w.name, 22), "g");
     else {
       h = text(0, -44, w.name.length > 16 ? 12.5 : 16, short(w.name, 22), "g") + text(0, -24, 13, short(w.caliber, 20));
-      // The mode on the left, the ammo on the right. The ammo only shows what is in use: how it is chosen isn't settled.
+      // The mode on the left, the ammo on the right: what goes in at the next reload, where there is a choice, else what is in use.
       if (w.mode >= 0) {
         h += '<g class="g" transform="translate(-38 7)">' + (w.mode < 2 ? bullet(0) : bullet(-9) + bullet(0) + bullet(9)) + "</g>";
         h += text(-38, 34, 11, w.mode === 2 ? w.burst + "-round" : MODES[w.mode]) + (w.switches ? key(-38, 52, keyName(w.modeKey)) : "");
         if (w.switches) h += '<path class="d" d="M-62 3v10l-6 -5zM-14 3v10l6 -5z"/>';
       }
-      h += '<g class="g" transform="translate(38 7)"><path d="M-14 -9H14V9H-14z" opacity=".35"/><path d="M-14 -9H14V-5H-14z"/></g>' + text(38, 34, 11, w.round === w.caliber ? "Standard" : short(w.round, 13));
+      h += '<g class="g" transform="translate(38 7)"><path d="M-14 -9H14V9H-14z" opacity=".35"/><path d="M-14 -9H14V-5H-14z"/></g>' + text(38, 34, 11, kind(w, w.next || w.round));
+      if (w.next) h += '<path class="d" d="M14 3v10l-6 -5zM62 3v10l6 -5z"/>' + key(38, 52, keyName(w.ammoKey)) + text(0, 74, 10, "Next reload" + (w.nextMagazines > 0 ? ", " + w.nextMagazines + " left" : ""), "d");
     }
     return '<g class="core" data-n="' + n + '">' + h + "</g>";
   }

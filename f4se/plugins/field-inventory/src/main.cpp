@@ -19,6 +19,7 @@
 #include <GunSlotsAPI.h>
 #include <ImplantAPI.h>
 #include <LooseGunsAPI.h>
+#include <NextMagazineAPI.h>
 #include <RigAPI.h>
 #include <SelectFireAPI.h>
 #include <Startup.h>
@@ -1934,6 +1935,8 @@ namespace
 		LooseGuns::Loaded   loadedRounds{ nullptr };
 		SelectFireAPI::Read readMode{ nullptr };
 		SelectFireAPI::Next nextMode{ nullptr };
+		NextMagazine::List  nextAmmo{ nullptr };
+		std::int32_t        ammoKey{ 0 };
 
 		// A weapon in a slot. The extra data keeps its instance data alive.
 		struct Held
@@ -1993,6 +1996,19 @@ namespace
 				loaded, carried - loaded, ammo && ammo->data.health != 0, name(data.ammo), name(ammo), known ? mode.mode : -1, mode.rounds, mode.switches, mode.key);
 		}
 
+		// The ammo that the next reload of the gun in hand brings, if there is more than one kind to choose from. The key is
+		// Ammo Switch's own and reaches it while the menu is open, so this only shows the choice.
+		std::string NextAmmoJson()
+		{
+			std::vector<NextMagazine::Ammo> kinds;
+			if (!nextAmmo || !nextAmmo([](void* a_list, const NextMagazine::Ammo* a_ammo) { static_cast<std::vector<NextMagazine::Ammo>*>(a_list)->push_back(*a_ammo); }, &kinds) || kinds.size() < 2) {
+				return {};
+			}
+			const auto next = std::ranges::find(kinds, true, &NextMagazine::Ammo::next);
+			const auto ammo = next != kinds.end() ? RE::TESForm::GetFormByID<RE::TESAmmo>(next->ammo) : nullptr;
+			return ammo ? std::format(",\"next\":{},\"nextMagazines\":{},\"ammoKey\":{}", JsonText(RE::TESFullName::GetFullName(*ammo)), next->magazines, ammoKey) : "";
+		}
+
 		std::string Weapons()
 		{
 			const auto player = RE::PlayerCharacter::GetSingleton();
@@ -2004,7 +2020,7 @@ namespace
 			for (std::size_t slot = 0; slot < held.size(); ++slot) {
 				if (held[slot] && !held[slot]->json.empty()) {
 					list += std::format("{}{{\"row\":{},\"key\":{},{}{}}}", list.empty() ? "" : ",", slot, WeaponKeys::KeyOf(slot), held[slot]->json,
-						held[slot]->weapon->IsGunWeapon() ? GunJson(*player, *held[slot]) : "");
+						held[slot]->weapon->IsGunWeapon() ? GunJson(*player, *held[slot]) + (held[slot]->equipped ? NextAmmoJson() : "") : "");
 				}
 			}
 			return "[" + list + "]";
@@ -2052,6 +2068,8 @@ namespace
 			loadedRounds = LooseGuns::RequestLoaded();
 			readMode = SelectFireAPI::RequestRead();
 			nextMode = SelectFireAPI::RequestNext();
+			nextAmmo = NextMagazine::RequestList();
+			ammoKey = static_cast<std::int32_t>(REX::W32::GetPrivateProfileIntA("Controls", "iSwitchKey", 'B', ".\\Data\\F4SE\\Plugins\\AmmoSwitch.ini"));
 			Radial::Start({ prisma, WeaponKeys::Allowed, [] { return inGame && !open && !Transfer::Showing(); }, Weapons,
 				[](std::size_t a_slot) { WeaponKeys::Use(a_slot, false); }, NextMode, Use, HudColor });
 		}
