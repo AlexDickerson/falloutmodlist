@@ -226,7 +226,7 @@ def recipes(d):
     return gone - kept, kept
 
 
-@check("recipes-chemistry", fault=fault("recipes"))
+@check("recipes-chemistry", pc=True, fault=fault("recipes"))
 def chemistry(game, kit):
     import stations
     d = data(game)
@@ -256,7 +256,7 @@ T60 = "140C3D 140C3F 140C42 140C45 140C49".split()      # both arms and legs, an
 STATION = "GearTest.esp", "000B6B"          # the room's power armor station, at -950, 350
 
 
-@check("recipes-power-armor-repair", last=True, fault=fault("repair"))
+@check("recipes-power-armor-repair", pc=True, last=True, fault=fault("repair"))
 def repair(game, kit):
     """Wears a T-60, breaks a piece of it with explosions, and repairs that at the station."""
     suit, blast = game.form(*SUIT), game.form("Fallout4.esm", "0E574F")

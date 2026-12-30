@@ -37,6 +37,8 @@ class Check:
     again: bool = False         # it may run in a game that other checks were done with, and leaves nothing behind that loading a save doesn't undo. Prove it first, see README.md
     alone: bool = False         # it changes something that all copies share, so no other copy of the same run may play meanwhile
     own_list: bool = False      # it writes to the profile's settings, so it only runs with --list. A run without one leaves it out
+    pc: bool = False            # it needs Alex's PC: our panels, window keys, pictures, files of the game's folders. A file of checks
+    #                             says it for all of its checks with PC_ONLY = True
 
 
 CHECKS = []

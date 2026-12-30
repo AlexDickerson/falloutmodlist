@@ -755,3 +755,37 @@ def test_ak_check_skips_guns_that_are_not_in_the_list():
 
     here, gone = ak_magazines.installed(SimpleNamespace(form=form_without_part), ak_magazines.GUNS)
     assert gone == ["AKM (Combined Arms)"] and len(here) == len(ak_magazines.GUNS) - 1
+
+
+def test_a_server_copy_takes_only_what_does_not_need_the_pc(tmp_path):
+    mine = [checks.Check("a", None, None), checks.Check("b", None, None, pc=True),
+            checks.Check("c", None, None, group="g"), checks.Check("d", None, None, group="g", pc=True)]
+    assert set(check.Board(mine).groups) == {"a", "b", "g"}
+    on_server = check.Board(mine, tmp_path, 2, server=True)
+    assert set(on_server.groups) == {"a"}
+    on_server.playing(True)
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_whole_file_can_need_the_pc(my_file):
+    my_file.write_text("PC_ONLY = True\nfrom checks import check\n@check('only-here')\ndef a(game, kit): return 'ok'\n")
+    name = check.load_file(my_file)
+    assert name == ["only-here"] and checks.CHECKS[-1].pc
+
+
+def test_what_fails_on_the_server_is_decided_on_the_pc():
+    mine = [checks.Check(i, None, None) for i in ("util-load", "a", "b", "c")]
+    server = lambda state: {"state": state, "on": "server"}
+    report = {"results": {"util-load": {"state": "passed"}, "a": server("failed"), "b": server("passed"), "c": server("unknown")}}
+    ran = []
+
+    def on_pc(chosen):
+        ran.extend(c.id for c in chosen)
+        return {"results": {"a": {"state": "passed"}, "c": {"state": "failed"}, "util-load": {"state": "passed"}}}
+    assert check.again_on_pc(report, mine, on_pc) == ["a"]
+    assert ran == ["util-load", "a", "c"]
+    assert report["results"]["a"] == {"state": "passed", "on_server": server("failed")}
+    assert report["results"]["c"]["state"] == "failed" and report["results"]["b"] == server("passed")
+    # if the PC isn't free, the server's results stay
+    report = {"results": {"a": server("failed")}}
+    assert check.again_on_pc(report, mine, lambda chosen: None) == [] and report["results"]["a"] == server("failed")

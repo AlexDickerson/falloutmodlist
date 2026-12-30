@@ -84,29 +84,40 @@ class Game:
         """Saves and loads once. Only in a profile with its own saves, and it loads nothing but the file it just wrote.
         With base, that is the save that back() loads."""
         profile = Path(self.slots.c["manager"]).parent / "profiles" / self.slots.c["profile"]
-        if not re.search(r"(?mi)^LocalSaves\s*=\s*true\s*$", (profile / "settings.ini").read_text(encoding="utf-8-sig")):
+        elsewhere = hasattr(self.slots, "save_written")        # a server copy saves in a folder of its own that nobody plays with
+        if not elsewhere and not re.search(r"(?mi)^LocalSaves\s*=\s*true\s*$", (profile / "settings.ini").read_text(encoding="utf-8-sig")):
             raise CantTell("the test profile doesn't keep its own saves, so nothing was saved")
         self.ready()
         sleep = sleep or self.slots.sleep
         name = f"{BASE if base else SAVE}{self.slots.slot(self.claim, self.copy)}"
-        file = self.saves() / f"{name}.fos"
-        old = file.stat().st_mtime_ns if file.exists() else 0
+        old = self.saved(name)
         self.run(f"save {name}", "!wait 3")
         for _ in range(15):
-            if file.exists() and file.stat().st_mtime_ns != old:
+            if (new := self.saved(name)) and (not old or new[0] != old[0]):
                 break
             sleep(1)
         else:
-            raise CantTell(f"the save didn't get to {file}, so nothing was loaded")
+            where = "the server copy's saves" if hasattr(self.slots, "save_written") else self.saves() / f"{name}.fos"
+            raise CantTell(f"the save didn't get to {where}, so nothing was loaded")
         self.load(name, sleep)
 
     def back(self, sleep=None):
         """Loads the save that reload(base=True) wrote in this game again, which undoes what happened since."""
         self.load(f"{BASE}{self.slots.slot(self.claim, self.copy)}", sleep or self.slots.sleep)
 
-    def load(self, name, sleep):
+    def saved(self, name):
+        """(a mark that changes with each save, when it was written), or None if there is no such save."""
+        if hasattr(self.slots, "save_written"):
+            return self.slots.save_written(self.claim, self.copy, name)
         file = self.saves() / f"{name}.fos"
-        if not file.exists() or file.stat().st_mtime < self.began:
+        if not file.exists():
+            return None
+        stat = file.stat()
+        return stat.st_mtime_ns, stat.st_mtime
+
+    def load(self, name, sleep):
+        found = self.saved(name)
+        if not found or found[1] < self.began - (2 if hasattr(self.slots, "save_written") else 0):
             raise CantTell("this game has no save of its own to go back to")
         self.run(f"player.setpos x {HOME[0] + 200}", "!wait 0.5")      # back at the old place: the save is loaded
         if abs(self.state()["place"][0] - HOME[0]) < 100:
@@ -285,6 +296,7 @@ class Game:
     # ------------------------------------------------------------ logs
     def log_file(self, name):
         """A log written since this copy started. Plugins built before PR 39 still write to the shared folder."""
+        self.fetch()
         folders = self.slots.copy(self.slots.slot(self.claim, self.copy)), Path(self.slots.c["logs"])
         return next((f / name for f in folders if (f / name).exists() and (f / name).stat().st_mtime >= self.began), None)
 
@@ -292,7 +304,13 @@ class Game:
         file = self.log_file(f"{plugin}.log")
         return self.text(file) if file else None
 
+    def fetch(self):
+        """A server copy's logs are on the server, so the newest ones come here first."""
+        if hasattr(self.slots, "fetch_logs"):
+            self.slots.fetch_logs(self.claim, self.copy)
+
     def crashes(self):
+        self.fetch()
         return [f.name for f in Path(self.slots.c["logs"]).glob("crash-*.log") if f.stat().st_mtime >= self.began]
 
 
