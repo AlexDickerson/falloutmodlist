@@ -73,6 +73,7 @@ namespace
 	struct Bones
 	{
 		const RE::hkaSkeleton* skeleton{ nullptr };
+		std::int32_t           count{ 0 };
 		std::array<int, Lock::BONES.size()> parts{};  // -1 if the skeleton has none
 		int                    foreArm{ -1 };
 		bool                   ok{ false };
@@ -80,6 +81,8 @@ namespace
 		void Find(const RE::hkaSkeleton& a_skeleton)
 		{
 			skeleton = &a_skeleton;
+			count = a_skeleton.m_bones.size();
+			ok = false;
 			const auto index = [&](std::string_view a_name) {
 				for (std::int32_t i = 0; i < a_skeleton.m_bones.size(); ++i) {
 					if (Text(a_skeleton.m_bones[i].m_name) == a_name) {
@@ -105,6 +108,23 @@ namespace
 		}
 	};
 
+	// The skeletons are looked at once each: animations of the player and of others with a graph of the same name take turns.
+	const Bones& BonesOf(const RE::hkaSkeleton& a_skeleton)
+	{
+		thread_local std::array<Bones, 8> known;
+		thread_local std::size_t          next = 0;
+		for (const auto& bones : known) {
+			// Another skeleton can have taken the place of one that is gone.
+			if (bones.skeleton == &a_skeleton && bones.count == a_skeleton.m_bones.size() &&
+				(!bones.ok || Text(a_skeleton.m_bones[bones.parts[0]].m_name) == Lock::BONES[0])) {
+				return bones;
+			}
+		}
+		auto& bones = known[next++ % known.size()];
+		bones.Find(a_skeleton);
+		return bones;
+	}
+
 	struct Pose
 	{
 		static void Hook(RE::hkbClipGenerator* a_clip, RE::hkbCharacter* const* a_context, void* a_children, Tracks** a_output, float a_ahead)
@@ -121,11 +141,8 @@ namespace
 			if (!skeleton || Lower(Text(character->m_behaviorGraph->m_name)) != "rootbehavior.hkb") {
 				return;
 			}
-			thread_local Bones bones;
-			if (bones.skeleton != skeleton) {
-				bones.Find(*skeleton);
-			}
-			const auto pose = bones.ok ? PoseOf(**a_output, std::max(std::ranges::max(bones.parts), bones.foreArm)) : nullptr;
+			const auto& bones = BonesOf(*skeleton);
+			const auto  pose = bones.ok ? PoseOf(**a_output, std::max(std::ranges::max(bones.parts), bones.foreArm)) : nullptr;
 			// An animation that only adds a movement to another one has arms of no length. The other one is handled already.
 			if (!pose || pose[bones.foreArm].place.Length() < 1.0f) {
 				return;
