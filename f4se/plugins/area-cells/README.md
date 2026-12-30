@@ -11,7 +11,7 @@ First game test on 2026-12-28: exactly the listed cells load, the standard loade
 
 ## Console commands
 
-They take the place of six of Bethesda's own tests.
+They take the place of seven of Bethesda's own tests.
 
 | Command | What it does |
 | --- | --- |
@@ -21,6 +21,7 @@ They take the place of six of Bethesda's own tests.
 | `AreaCellsWater` | Writes to the log what the graphics card is given for the water in view (`src/WaterCapture.h`) |
 | `AreaCellsDry` | Turns a guard on or off: the camera only counts as under water below the surface |
 | `AreaCellsEdge` | Turns drawing distant water like near water off or on, from the next journey on |
+| `AreaCellsWatch` | Watches for frames over 40 ms until it is called again, then writes to the log what the game's threads were doing in them (`src/FrameWatch.h`) |
 
 ## How it works
 
