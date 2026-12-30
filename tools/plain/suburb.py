@@ -33,9 +33,57 @@ CARS = ["Sedan01_Static", "Sedan03_Static", "Sedan04_Static", "StationWagon01A_S
 POLE, LAMP = "TPSet_Tall_TwoWay_02", "StreetLamp01"
 
 
+# Judged once per design from pictures of its four sides, by the FORM of the group's first reference. FRONTS: the
+# side that goes to the street, as a heading in the group's own frame, in degrees. BROKEN: designs that stand
+# wrong. Designs not listed go by their porch or the game's road (ruins.library).
+FRONTS = {
+    0x0001B28B: 315,
+    0x0003D3C7: 21,
+    0x0008CC8B: 269,
+    0x000922DE: 180,
+    0x00097C0E: 0,
+    0x000B0D62: 23,
+    0x000B97F3: 227,
+    0x000C91A4: 88,
+    0x000EDEFF: 59,
+    0x0021745D: 91,
+    0x001883AF: 315,
+    0x00189127: 189,
+    0x001B49C6: 64,
+    0x001B5B96: 185,
+    0x001BBBD1: 225,
+    0x001BDEF6: 186,
+    0x001BE00E: 181,
+    0x001C1C01: 142,
+    0x001C4B5A: 70,
+    0x001E5FF8: 257,
+    0x001F985E: 73,
+    0x001FEF81: 309,
+    0x00209852: 245,
+    0x0021745A: 90,
+    0x0022DB97: 179,
+    0x0022F51C: 172,
+    0x00238A54: 170,
+    0x00238A5C: 61,
+    0x00238A5E: 193,
+    0x0023F369: 303,
+    0x002406AE: 90,
+}
+BROKEN = {
+    0x0010C2DC: "a collapsed roof on stilts over a heap, no walls",
+    0x001C4AAD: "a tractor shed between gate posts, no house",
+}
+
+
+def front(group):
+    """The heading of the side of a house that faces its street, or None."""
+    judged = FRONTS.get(group["refs"][0][0])
+    return group["front"] if judged is None else math.radians(judged)
+
+
 def house(group):
     """Whether a group of the library may stand in a suburb: a home, not mostly shack, not a city block."""
-    return (not group["skip"] and not group["stilts"] and group["top"] <= TALLEST
+    return (group["refs"][0][0] not in BROKEN and not group["skip"] and not group["stilts"] and group["top"] <= TALLEST
             and not any(k.startswith(CITY) for k in group["kinds"])
             and sum(k.startswith("shacks\\") for k in group["kinds"]) <= len(group["kinds"]) / 2)
 
@@ -60,7 +108,8 @@ def lots(groups, seed, count):
         side = min(cursor, key=cursor.get)
         # A house north of the street looks south (heading pi), one south of it north (0).
         want = math.pi if side > 0 else 0.0
-        turn = want - group["front"] if group["front"] is not None else rng.randrange(4) * math.pi / 2
+        side_out = front(group)
+        turn = want - side_out if side_out is not None else rng.randrange(4) * math.pi / 2
         # Square the walls with the street.
         quarter = math.pi / 2
         turn = round((turn + group["axis"]) / quarter) * quarter - group["axis"]

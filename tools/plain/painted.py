@@ -22,6 +22,7 @@ import numpy as np
 import forest
 import ruins
 import suburb
+import yards
 from esm import CELL, STEP, Esm, bases
 
 KINDS = ("plain", "forest", "suburb")
@@ -306,7 +307,7 @@ def lots(m, groups):
                 # The least used house that fits here, so a big one does not leave the rest of the street empty.
                 for number in sorted(range(len(order)), key=used.__getitem__):
                     group = order[number]
-                    front = group["front"]
+                    front = suburb.front(group)
                     k = round((group["axis"] - front) / quarter) if front is not None else rng.randrange(4)
                     turn = (want - group["axis"] + k * quarter) % (2 * math.pi)
                     ex, ey = ruins.turned(1, 0, turn), ruins.turned(0, 1, turn)
@@ -565,7 +566,13 @@ def main(a, g):
                 if every[int(r["base"], 16)]["edid"].startswith("DeadShrub"):
                     r["swap"] = "IronManPlainBrown"
                 refs[r["id"]] = r
-    refs = list(refs.values())
+    yard, areas = yards.place(m, built, every, by_name, ground, PAVED_HALF)
+    # Scattered growth, logs and rubble give way to fences, paths, sheds and what stands in the yards.
+    for ident, r in list(refs.items()):
+        x, y = r["pos"][:2]
+        if any(a[0] - 40 < x < a[2] + 40 and a[1] - 40 < y < a[3] + 40 for a in areas):
+            del refs[ident]
+    refs = list(refs.values()) + yard
     for spot, pad in zip(spots, pads):
         for r in ruins.placed([spot], [pad]):
             r["id"] += ".%d_%d" % (round(spot[1]), round(spot[2]))

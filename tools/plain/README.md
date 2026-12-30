@@ -23,7 +23,10 @@ pieces go in (three or four ways) and its curve at a corner, with half-length ro
 zones also lay their own streets, parallel ones with cross streets between; `"streets": false` in a legend entry
 turns that off. Suburb houses are no higher than `suburb.TALLEST`, not city brick and not on posts over water; a
 porch sets which side is the front, and each lot takes the least used house that fits. Heights are level under all
-paved roads and lots. `terrain_hand.bin` in the
+paved roads and lots. Which side of each house design goes to the street was judged from pictures of its four
+sides (`suburb.FRONTS`; `suburb.BROKEN` leaves out designs that stand wrong). yards.py then lays a lot around every
+house: picket or board fences with fallen stretches, an open gate and a footpath up to the house, a mailbox, a shed
+where one fits, a few things behind, and dead growth on the ground no lot took. `terrain_hand.bin` in the
 site folder overrides the heights.
 
 ```
