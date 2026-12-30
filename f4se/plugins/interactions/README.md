@@ -25,12 +25,14 @@ Left out: Take all, Fill all bottles, lock and unlock, pet and push, armed mines
 
 ## How it works
 
-Checked in a disassembly of 1.10.163, not all of it in the game yet:
+Checked in a disassembly of 1.10.163 and in test games. Not confirmed: that a radio really goes silent after a laser hit, and that enemies walk to a crash (the log shows both being asked for).
 
 - `IronManInteractions.esp` holds one hidden perk with an "add activate choice" entry per prompt, made by [tools/interactions/build.py](../../../tools/interactions/build.py). The plugin gives it to the player.
 - The condition check of perk entries (slot 0 of `BGSEntryPointPerkEntry`) also asks the plugin what kind of thing the target is.
 - A press arrives as `TESPerkEntryRunEvent`, so there are no scripts.
 - For a list, the plugin calls the function behind the game's own Transfer button (ID 1401485), which also handles theft, and then equips what arrived.
 - Hits arrive as `TESHitEvent`.
+
+In-game checks: `tools/game-checks/extra/interactions.py`. The prompts need real key presses, so those were checked by hand.
 
 `Interactions.log` has a line for each press and each hit.
