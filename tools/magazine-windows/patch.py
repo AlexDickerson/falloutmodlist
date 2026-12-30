@@ -273,6 +273,16 @@ def patch(data, magazine):
     return nif.out(), lines
 
 
+def own_shader(nif, block):
+    """A copy of a shape block with a copy of its shader. The game stops for good when two shapes use one shader."""
+    block = [block[0], bytearray(block[1])]
+    at = 12 + 4 * struct.unpack_from("<I", block[1], 4)[0] + clear.SHADER_AT          # the flags, then the links
+    shader = struct.unpack_from("<i", block[1], at)[0]
+    nif.blk.append([nif.blk[shader][0], bytearray(nif.blk[shader][1])])
+    struct.pack_into("<i", block[1], at, len(nif.blk) - 1)
+    return block
+
+
 def patch_clear(data, magazine, models):
     """A see-through magazine: (the model, its lines of the data file, other files to write)."""
     nif = Nif(data)
@@ -376,7 +386,7 @@ def patch_clear(data, magazine, models):
     for index in bodies:
         node = parent_of(nif, index)
         for block in [a_round(at) for at in range(full)] + [follower] + springs:
-            nif.blk.append([block[0], bytearray(block[1])])
+            nif.blk.append(own_shader(nif, block))
             adopt(nif, node, len(nif.blk) - 1)
         at = nif.av(index) + clear.SHADER_AT
         shader = struct.unpack_from("<i", nif.blk[index][1], at)[0]

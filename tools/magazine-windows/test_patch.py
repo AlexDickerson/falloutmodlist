@@ -1,3 +1,4 @@
+import struct
 import math
 
 import clear
@@ -57,3 +58,16 @@ def test_stack_goes_down_the_curve():
     first, tenth = clear.stack(0, magazine, back, slope), clear.stack(10, magazine, back, slope)
     assert first[0] == 0.0 and clear.stack(1, magazine, back, slope)[0] == 0.8
     assert first[2] == 4.0 and tenth[2] == -1.0 and first[3] == 0 and tenth[3] != 0
+
+
+def test_each_copy_of_a_shape_gets_its_own_shader():
+    class Fake:
+        def __init__(self):
+            shape = bytearray(12 + clear.SHADER_AT + 8)
+            struct.pack_into("<i", shape, 12 + clear.SHADER_AT, 0)
+            self.blk = [["BSLightingShaderProperty", bytearray(b"shader")]]
+            self.shape = ["BSTriShape", shape]
+
+    nif = Fake()
+    used = [struct.unpack_from("<i", patch.own_shader(nif, nif.shape)[1], 12 + clear.SHADER_AT)[0] for _ in range(2)]
+    assert used == [1, 2] and nif.blk[1][1] == nif.blk[2][1] == bytearray(b"shader")
