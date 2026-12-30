@@ -357,3 +357,16 @@ def test_an_older_agent_is_replaced_and_a_refused_look_is_not_a_stopped_game(ser
     servers.remote.call = plain
     copy.bring_agent_up_to_date()
     assert put_there == [servers]      # a current one stays
+
+
+def test_a_small_server_claim_goes_ahead_of_one_that_cannot_start(servers):
+    servers.sync(say=lambda text: None)
+    servers.claim("A", "x", slots=1, minutes=45)
+    with servers.state() as s:
+        s["claims"]["big"] = {"who": "Big", "what": "x", "slots": [], "waiting": True, "wants": 3,
+                              "since": servers.clock() - 1, "until": servers.clock() + 100000, "changes": {}}
+    name, entry = servers.claim("Small", "x", minutes=20)
+    assert entry["slots"] == [2] and entry["passed"] == ["big"]
+    servers.renew(name, 45)
+    with servers.state() as s:
+        assert s["claims"][name]["until"] == entry["until"]
