@@ -29,6 +29,7 @@ CLIMATE, WATER, COC_MARKER = 0x00015F, 0x000018, 0x000032
 # other references.
 KEPT = (b"XMSP", b"XLIG", b"XRDS", b"XEMI", b"XALP", b"XRGB", b"XLOC")
 LAND_KEPT = (b"BTXT", b"ATXT", b"VTXT", b"VCLR")
+MOST_GRASSES = 10      # grass types in one quarter of a cell
 
 
 def count(data):
@@ -125,6 +126,7 @@ class Paint:
                     else:
                         found[text(dict(parts).get(b"EDID", b""))] = form, parts
         forms = {name: form for name, (form, _) in found.items()}
+        counts = {}                     # our ground texture -> how many grasses it grows
         grasses, textures, painted = b"", b"", b""
         for name, spec in info.get("textures", {}).items():
             grown = []
@@ -134,11 +136,12 @@ class Paint:
                 bounds = [round(v * factor) for v in struct.unpack("<6h", parts[b"OBND"])]
                 data = bytearray(parts[b"DATA"])
                 data[0] = min(255, round(data[0] * grass.get("density", 1)))        # the first byte is the density
-                grasses += record(b"GRAS", form, field(b"EDID", zstring("%s_%s" % (name, grass["like"])))
+                grasses += record(b"GRAS", form, field(b"EDID", zstring("%s_%s_%d" % (name, grass["like"], round(factor * 100))))
                                   + field(b"OBND", struct.pack("<6h", *bounds))
                                   + field(b"MODL", zstring(grass["model"])) + field(b"DATA", bytes(data)))
                 grown.append(form)
             forms[name] = new()
+            counts[forms[name]] = len(grown)
             kept = [(k, v) for k, v in found[spec["like"]][1] if k not in (b"EDID", b"GNAM")]
             if "files" in spec:
                 # One set for all that use the same files: with a set each, ground where they met went black.
@@ -158,6 +161,7 @@ class Paint:
         if painted:
             self.records = group(b"TXST", 0, painted) + self.records
         self.base = forms[info["base"]]
+        self.grasses = counts
         self.layers = [forms[name] for name in info["layers"]]
         self.alpha = np.fromfile(os.path.join(folder, "paint_near.bin"), "u1").reshape(len(self.layers), *shape)
         self.origin = origin
@@ -170,11 +174,17 @@ class Paint:
             r, c = row + 16 * (quadrant // 2), col + 16 * (quadrant % 2)
             body += field(b"BTXT", struct.pack("<IBBh", self.base, quadrant, 0, -1))
             number = 0
-            for form, layer in zip(self.layers, self.alpha):
-                patch = layer[r:r + 17, c:c + 17].ravel()
+            here = [(form, layer[r:r + 17, c:c + 17].ravel()) for form, layer in zip(self.layers, self.alpha)]
+            here = [(form, patch) for form, patch in here if patch.any()]
+            # A quarter grows at most MOST_GRASSES kinds of grass: where zones blend, the thinnest layers go.
+            while self.grasses.get(self.base, 0) + sum(self.grasses.get(f, 0) for f, _ in here) > MOST_GRASSES:
+                thinnest = min((i for i, (f, _) in enumerate(here) if self.grasses.get(f, 0)),
+                               key=lambda i: int(here[i][1].sum()), default=None)
+                if thinnest is None:
+                    break
+                del here[thinnest]
+            for form, patch in here:
                 points = np.flatnonzero(patch)
-                if not len(points):
-                    continue
                 body += field(b"ATXT", struct.pack("<IBBH", form, quadrant, 0, number))
                 body += field(b"VTXT", b"".join(struct.pack("<HHf", i, 0, patch[i] / 255) for i in points))
                 number += 1

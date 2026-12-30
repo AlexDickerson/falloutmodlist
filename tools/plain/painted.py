@@ -31,7 +31,7 @@ HILLS = {"plain": 600, "forest": 600, "suburb": 150}
 RUINS = {"plain": .1, "forest": .12}       # ruins per cell of zone, outside the built kinds
 CLEARINGS = .12                             # further forest clearings per cell
 PAVED_HALF = suburb.ROAD
-ROAD_Z = 6.0
+ROAD_Z = suburb.DECK
 
 
 def png(path):
@@ -302,12 +302,13 @@ def road_refs(m, forms, level):
             t = first
             while t < length:
                 if not meets(at(t, side), number):
-                    put(name, *at(t, side), level, heading)
+                    # the lamp's arm reaches toward its own -y: turn it over the road
+                    put(name, *at(t, side), level, heading + (math.pi if name == suburb.LAMP else 0.0))
                 t += gap
         t = rng.uniform(900, 1800)
         while t < length - 400:
             lane = rng.choice((-1, 1))
-            put(rng.choice(suburb.CARS), *at(t, lane * rng.uniform(150, 260)), level + 8,
+            put(rng.choice(suburb.CARS), *at(t, lane * rng.uniform(150, 260)), z,
                 heading + (0.0 if lane < 0 else math.pi) + rng.gauss(0, .15))
             t += rng.uniform(1200, 2800)
     return list(out.values())
@@ -401,6 +402,23 @@ def main(a, g):
                     if name.startswith(("Bramble", "DeadShrub")):
                         r["swap"] = "IronManPlainBrown"
                     refs[r["id"]] = r
+    if "forest" in m.weight:
+        trees = [r for i, r in refs.items() if i.startswith("g:forest:") and forest.is_tree(i.split(":")[2])]
+        ring = forest.rings(trees, by_name)
+        if ring:
+            x, y = np.array([r["pos"][0] for r in ring]), np.array([r["pos"][1] for r in ring])
+            keep = m.road_distance(x, y) > 20
+            for cx, cy, radius in clearings:
+                keep &= np.hypot(x - cx, y - cy) > radius
+            for group, sx, sy, turn in spots:
+                keep &= ruins.inside(x, y, group, sx, sy, turn) > 100
+            for r, wanted in zip(ring, keep):
+                if not wanted:
+                    continue
+                r["pos"][2] = round(ground(*r["pos"][:2]) - 4 + r.pop("lift"), 1)
+                if every[int(r["base"], 16)]["edid"].startswith("DeadShrub"):
+                    r["swap"] = "IronManPlainBrown"
+                refs[r["id"]] = r
     refs = list(refs.values())
     for spot, pad in zip(spots, pads):
         for r in ruins.placed([spot], [pad]):
@@ -410,7 +428,12 @@ def main(a, g):
         refs += road_refs(m, by_name, level)
 
     g.GRASS["IronManForestFloor"], g.OWN_LOOK["IronManForestFloor"] = forest.FLOOR, forest.FLOOR_LIKE
+    g.add_forest_grass(g.GRASS, g.OWN_LOOK)
     textures = g.grass_textures(esm, a, g.GRASS, g.OWN_LOOK)
+    for r in refs:          # the forest's tufts only; the plain keeps its own look
+        if r["id"].startswith("g:forest:DriedGrassCluster") or (
+                r["id"].startswith("g:forest:") and every[int(r["base"], 16)]["edid"].startswith("DriedGrassCluster")):
+            r["swap"] = "IronManForestDry"
     copies = [[old, "IronManPlain\\" + old.split("\\")[-1]] for old in g.BROWN]
     for old, data in g.vanilla(a.materials, g.BROWN).items():
         path = os.path.join(a.site, "files", "Materials", "IronManPlain", old.split("\\")[-1])
@@ -418,14 +441,14 @@ def main(a, g):
             f.write(data)
     used = sorted({r["base"] for r in refs})
     save("objects.json", {"bases": {k: every[int(k, 16)] for k in used},
-                          "swaps": {"IronManPlainBrown": copies}, "refs": refs})
+                          "swaps": {"IronManPlainBrown": copies, **forest.DRY}, "refs": refs})
 
     # Ground paint: each kind's patches, weighted by how much of the point it owns, summed by texture.
     xs, ys = np.meshgrid(m.origin[0] + STEP * np.arange(m.side), m.origin[1] + STEP * np.arange(m.side))
     patches = {"plain": g.PATCHES, "forest": forest.PATCHES,
                "suburb": [p for p in g.PATCHES if p[0] != "IronManTallGrass"]}
     alpha = {name: np.zeros(xs.shape) for name in
-             ["IronManForestFloor"] + [p[0] for p in g.PATCHES] + [g.RUIN_GROUND]}
+             dict.fromkeys(["IronManForestFloor"] + [p[0] for p in g.PATCHES + forest.PATCHES] + [g.RUIN_GROUND])}
     if "forest" in m.weight:
         alpha["IronManForestFloor"] += m.weight["forest"]
     for kind, weight in m.weight.items():

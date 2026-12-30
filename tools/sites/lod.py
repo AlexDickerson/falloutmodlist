@@ -118,8 +118,8 @@ def write(out, world, sw, ground, normals, template, color=GROUND):
         speckle = np.repeat(np.repeat(rand.normal(0, 7, (64, 64)), 4, 0), 4, 1) + rand.normal(0, 4, (256, 256))
         dds(os.path.join(textures, "ground.dds"), np.clip(np.array(color) + speckle[..., None], 0, 255))
     head, blocks, strings, footer = parse(template)
-    if len(blocks) != 6:      # the blocks are replaced by number; another layout makes a mesh that crashes the game
-        raise SystemExit("%s is not a plain terrain BTR: take one with 6 blocks (land only, no water)" % template)
+    if len(blocks) != 6:        # a block with water has more, and the game crashes on what comes of it
+        raise SystemExit("%s is not a dry terrain block; take one far from water" % template)
     for level in LEVELS:
         width = level * 4096
         for y in range(sw[1], sw[1] + SPAN, level):
