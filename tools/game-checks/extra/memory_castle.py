@@ -106,6 +106,9 @@ def make(game, kit):
         game.run("!press ReadyWeapon", "!wait 4")
     look = {"seconds to stage 170": waited, "state": game.state(), "actors": game.actors(), "gear": {i[1]: game.number(f"player.getitemcount {game.form(*i)}") for i in [*GEAR, *WORN]}}
     look["picture"] = picture(game, store() / f"{memory()}-start.png")
+    game.run('cgf "Game.ForceThirdPerson"', "!wait 2")      # the clothes can't be seen in first person
+    look["picture in third person"] = picture(game, store() / f"{memory()}-third.png")
+    game.run('cgf "Game.ForceFirstPerson"', "!wait 2")
     note("made", look)
     game.run(f"save {memory()}", "!wait 8")
     for end in (".fos", ".f4se"):
