@@ -1,3 +1,5 @@
+#include <SettingNumber.h>
+#include "StatLimits.h"
 #include "Rules.h"
 
 #include <DerivedStatsAPI.h>
@@ -38,11 +40,7 @@ namespace
 			if (end == text.data()) {
 				continue;
 			}
-			float      number = 0.0f;
-			const auto result = std::from_chars(text.data(), end, number);
-			if (result.ec == std::errc{} && result.ptr == end && number >= 0.0f && number <= a_max) {
-				value = number;
-			} else {
+			if (!SettingNumber::Read(text.data(), a_max, value)) {
 				REX::WARN("[{}] {} must be a number from 0 to {}, so {} is used", a_section, a_name, a_max, value);
 			}
 		}
@@ -226,7 +224,7 @@ namespace
 		const auto current = std::make_shared<const Rules>(ReadRules());
 		rules = current;
 		// After all plugins have loaded, so this wins over what they set.
-		SetGameSetting("uSPECIALPoints", static_cast<std::uint32_t>(std::max(current->startingPoints, 7.0f)));
+		SetGameSetting("uSPECIALPoints", StatLimits::StartingPoints(current->startingPoints));
 		SetGameSetting("fSprintActionPointsDrainMult", current->sprintCost);
 		SetGameSetting("fSprintActionPointsEndBase", 1.0f);
 		SetGameSetting("fSprintActionPointsEndMult", 0.0f);
@@ -337,8 +335,7 @@ namespace
 
 		// Only replaces what the game or this plugin wrote. If something else changes the speed, such as a slower reload
 		// from another plugin, that stays.
-		const auto same = [](float a_left, float a_right) { return std::abs(a_left - a_right) < 0.0005f; };
-		if (same(now, wanted) || (!same(now, plain) && !same(now, written))) {
+		if (StatLimits::KeepReload(now, wanted, plain, written)) {
 			return;
 		}
 		if (graph.SetGraphVariableFloat(VARIABLE, wanted)) {
@@ -405,7 +402,7 @@ namespace
 		}
 		const auto refill = Regeneration::WithoutArmor(&a_player, a_values.actionPoints, &a_rules);
 		const auto left = owner.GetActorValue(*a_values.actionPoints);
-		const auto drain = std::min(Rules::Under(refill, tooHeavy).drain * a_seconds, left);
+		const auto drain = StatLimits::Drain(Rules::Under(refill, tooHeavy).drain, a_seconds, left);
 		if (drain > 0.0f) {
 			// How the game charges for holding breath with a scope.
 			owner.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, *a_values.actionPoints, -drain);
