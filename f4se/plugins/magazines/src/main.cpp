@@ -1186,6 +1186,13 @@ extern "C" __declspec(dllexport) bool Magazines_ChooseNextAmmo(std::uint32_t a_a
 	return true;
 }
 
+extern "C" __declspec(dllexport) std::int32_t Magazines_Loaded(std::uint32_t a_weapon, std::uint32_t a_ammo)
+{
+	const std::scoped_lock lock{ mutex };
+	const auto             rounds = tracker.Draw(a_weapon, a_ammo);
+	return rounds ? static_cast<std::int32_t>(*rounds) : -1;
+}
+
 // F4SE 0.6.23 loads a plugin only if it exports F4SEPlugin_Query as well as F4SEPlugin_Load.
 F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {

@@ -1,3 +1,4 @@
+#include "MemoryInput.h"
 #include "Journey.h"
 #include "Notes.h"
 #include "SaveFile.h"
@@ -131,11 +132,7 @@ namespace
 		for (const auto& name : missing) {
 			REX::INFO("missing: {}", name);
 		}
-		if (missing.empty()) {
-			return {};
-		}
-		return std::format("This memory needs {}{}, which is not in the load order.", missing.front(),
-			missing.size() > 1 ? std::format(" and {} more", missing.size() - 1) : "");
+		return MemoryInput::Missing(missing);
 	}
 
 	// The game writes a save and F4SE its half a moment apart, so both have to be there and no longer grow.
@@ -219,13 +216,12 @@ namespace
 			if (text.empty()) {
 				return a_default;
 			}
-			char*      end = nullptr;
-			const auto value = std::strtod(text.c_str(), &end);
-			if (*end != '\0') {
+			const auto value = MemoryInput::Number(text);
+			if (!value) {
 				REX::ERROR("{}, {}: {} is no number", a_section, a_key, text);
 				return a_default;
 			}
-			return static_cast<T>(value);
+			return static_cast<T>(*value);
 		}
 
 	private:
@@ -245,9 +241,8 @@ namespace
 			REX::INFO("{} has no reward", a_memory);
 			return;
 		}
-		std::uint32_t id = 0;
-		std::from_chars(text.data() + bar + 1, text.data() + text.size(), id, 16);
-		const auto form = data->LookupForm(id, text.substr(0, bar));
+		const auto id = MemoryInput::RewardID(text.substr(bar + 1));
+		const auto form = id ? data->LookupForm(*id, text.substr(0, bar)) : nullptr;
 		if (!form) {
 			REX::ERROR("the reward of {} doesn't exist: {}", a_memory, text);
 			return;
@@ -602,7 +597,7 @@ namespace
 		const std::scoped_lock guard{ lock };
 		std::uint32_t          type = 0, version = 0, length = 0;
 		while (a_save->GetNextRecordInfo(type, version, length)) {
-			if (version != VERSION || length == 0 || length > 256) {
+			if (version != VERSION || !MemoryInput::ValidLength(length)) {
 				continue;
 			}
 			std::string text(length, '\0');

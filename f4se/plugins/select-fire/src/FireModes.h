@@ -35,6 +35,22 @@ namespace FireModes
 		bool operator==(const Selector&) const = default;
 	};
 
+	inline bool Has(const Selector& a_gun, Mode a_mode)
+	{
+		switch (a_mode) {
+		case Mode::kSemiAuto:
+			return a_gun.semi;
+		case Mode::kBurst:
+			return a_gun.burst;
+		case Mode::kFullAuto:
+			return a_gun.fullAuto;
+		case Mode::kFastAuto:
+			return a_gun.twoSpeeds;
+		default:
+			return false;
+		}
+	}
+
 	// The order in which the key goes through the modes.
 	inline Mode Next(const Selector& a_now)
 	{

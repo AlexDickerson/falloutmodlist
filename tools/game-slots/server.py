@@ -4,6 +4,7 @@ The queue is on the PC, in server-state.json next to the PC's own state.json. It
 game.py from before the server slots never sees these claims, so they can't block it or an install.
 """
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -12,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -163,6 +165,14 @@ class Remote:
             raise ServerTrouble(f"the upload failed: {error.decode(errors='replace').strip()[-400:]}")
         return done
 
+    def debugger(self, script):
+        """Puts server_debug.py on the server, under a name of its contents, and starts it. -> the running ssh."""
+        data = Path(script).read_bytes()
+        file = f"{self.folder}/server_debug-{hashlib.sha256(data).hexdigest()[:8]}.py"
+        self.run([*self.ssh, f"cat > '{file}.$$' && mv '{file}.$$' '{file}'"], data, seconds=60)
+        return subprocess.Popen([*self.ssh, f"python3 '{file}' '{self.folder}'"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+
     def collect(self, slot, to):
         data = self.run(self.command("collect"), json.dumps({"slot": slot}).encode())
         unpack(data, to)
@@ -189,6 +199,35 @@ def unpack(data, to):
                     (Path(to) / Path(member.name).name).write_bytes(source.read())
 
 
+PASS_MINUTES = 10
+
+
+def still_waits(claims, claim):
+    """Whether a claim that this one went ahead of is still in the queue."""
+    return any(claims.get(n, {}).get("waiting") for n in claim.get("passed", ()))
+
+
+def queue_block(ahead, claims, passed, free, slots, now, minutes, pass_minutes):
+    """The queue of the PC's slots and of the server's. Returns (the claim that goes first, or None, and those gone ahead of).
+
+    A smaller claim may use free slots ahead of one that can't start with them. That goes on for pass_minutes from the first time,
+    and after that only for a claim whose booking is over before the passed one could start anyway, so it isn't kept waiting for
+    ever. Whoever went ahead can't renew past that booking while the other one still waits. ahead: [(name, claim)], waiting, older.
+    slots: how many the new claim wants, None if it may not go ahead of anyone."""
+    names = []
+    for name, c in ahead:
+        wants = c.get("wants")          # a claim of an older version of this tool doesn't say, so nobody goes ahead of it
+        if not wants or slots is None or slots > free or wants <= free:
+            return c, []
+        if now - passed.get(name, now) >= pass_minutes * 60:
+            ends = sorted(o["until"] for o in claims.values() if not o["waiting"] for _ in o["slots"])
+            short = wants - free
+            if short > len(ends) or now + minutes * 60 > ends[short - 1]:
+                return c, []
+        names.append(name)
+    return None, names
+
+
 class ServerSlots:
     def __init__(self, slots, remote=None, clock=time.time, sleep=time.sleep):
         """slots: the PC's Slots, for its folder, config, lock and installed list."""
@@ -208,11 +247,13 @@ class ServerSlots:
         file = self.folder / "server-state.json"
         with locked(self.folder / "server-lock"):
             s = json.loads(patiently(lambda: file.read_text(encoding="utf-8"))) if file.exists() else {"claims": {}, "stop": []}
+            s.setdefault("passed", {})
             now = self.clock()
             for name, c in list(s["claims"].items()):
                 if c["until"] <= now:
                     s["stop"] += c["slots"]         # its games are ended by the next one who reaches the server
                     del s["claims"][name]
+            s["passed"] = {n: at for n, at in s["passed"].items() if n in s["claims"]}
             yield s
             temp = file.with_suffix(".tmp")
             temp.write_text(json.dumps(s, indent=1), encoding="utf-8")
@@ -256,16 +297,22 @@ class ServerSlots:
                 s["claims"].pop(name, None)
                 taken = {n for c in s["claims"].values() if not c["waiting"] for n in c["slots"]}
                 free = [n for n in range(1, self.c["slots"] + 1) if n not in taken]
-                first = next((c for c in s["claims"].values() if c["waiting"] and c["since"] < since), None)
+                ahead = [(n, c) for n, c in s["claims"].items() if c["waiting"] and c["since"] < since]
+                first, passed = queue_block(ahead, s["claims"], s["passed"], len(free), slots, self.clock(), minutes,
+                                            self.pc.c.get("pass_minutes", PASS_MINUTES))
                 why = f"{first['who']} is ahead in the queue: {first['what']}" if first else \
                     f"only {len(free)} of {self.c['slots']} server slots are free" if len(free) < slots else None
                 entry = {"who": who, "what": what, "slots": [] if why else free[:slots], "waiting": bool(why), "since": since,
-                         "until": self.clock() + minutes * 60, "changes": changes or {}}
+                         "until": self.clock() + minutes * 60, "changes": changes or {}, "wants": slots}
                 if not why:
+                    if passed:
+                        for other in passed:
+                            s["passed"].setdefault(other, self.clock())
+                        entry |= {"passed": passed, "booked": entry["until"]}
                     s["claims"][name] = entry
                     s["stop"] = [n for n in s["stop"] if n not in entry["slots"]]
                 elif self.clock() < deadline:
-                    s["claims"][name] = entry | {"until": self.clock() + 30}
+                    s["claims"][name] = entry | {"until": self.clock() + 30, "why": why}
             if not why:
                 self.remote.call("stop", slots=entry["slots"], wait=False)     # whatever an earlier claim left there
                 return name, entry
@@ -277,7 +324,9 @@ class ServerSlots:
         if not 0 < minutes <= MOST_MINUTES:
             raise ServerTrouble(f"a slot can be claimed for at most {MOST_MINUTES} minutes at a time")
         with self.state() as s:
-            self.claim_of(s, name)["until"] = self.clock() + minutes * 60
+            claim = self.claim_of(s, name)
+            until = self.clock() + minutes * 60
+            claim["until"] = min(until, claim["booked"]) if still_waits(s["claims"], claim) else until
 
     def keep(self, name):
         """A running test keeps its claim."""
@@ -501,6 +550,61 @@ class ServerSlots:
         if not 1 <= copy <= len(slots):
             raise ServerTrouble(f"copy {copy} of this claim isn't running")
         return self.remote.call("send", slot=slots[copy - 1], commands=commands, seconds=seconds * len(commands))
+
+    def debug(self, name, request, copy=1, say=print, every=2):
+        """One request to the debugger of one of the claim's copies. While it runs, the server hears from us; it takes
+        its breakpoint out as soon as it doesn't."""
+        slots = self.keep(name)["slots"]
+        if not 1 <= copy <= len(slots):
+            raise ServerTrouble(f"the claim has no copy {copy}")
+        pipe = self.remote.debugger(HERE / "server_debug.py")
+        over, lost = threading.Event(), []
+
+        def tell(data):
+            pipe.stdin.write(data)
+            pipe.stdin.flush()
+
+        def alive():
+            try:
+                count = 0
+                while not over.wait(every):
+                    tell(b"\n")
+                    count += 1
+                    if count % 15 == 0:
+                        self.keep(name)         # the claim stays ours while we wait, or the waiting ends
+            except (OSError, ValueError):
+                pass                            # the other side has ended
+            except ServerTrouble as error:
+                lost.append(error)
+                with contextlib.suppress(OSError):
+                    pipe.stdin.close()
+
+        sign = threading.Thread(target=alive, daemon=True)
+        try:
+            tell(json.dumps({**request, "slot": slots[copy - 1]}).encode() + b"\n")
+            sign.start()
+            for line in iter(pipe.stdout.readline, b""):
+                answer = json.loads(line)
+                if "armed" in answer:
+                    a = answer["armed"]
+                    say(f"Breakpoint set at {a['at']} ({a['threads']} threads held). Waiting up to {a['seconds']:g} s; "
+                        "make the game do what calls it now.")
+                elif "error" in answer:
+                    raise ServerTrouble(f"debugger: {answer['error']}")
+                else:
+                    if lost:
+                        raise lost[0]
+                    return answer["done"]
+            error = pipe.stderr.read().decode(errors="replace").strip()
+            raise ServerTrouble(f"the debugger ended without an answer: {error[-400:] or 'no message'}")
+        finally:
+            over.set()
+            with contextlib.suppress(OSError, ValueError):
+                pipe.stdin.close()              # also after Ctrl+C: the server takes the breakpoint out at once
+            try:
+                pipe.wait(30)
+            except subprocess.TimeoutExpired:
+                pipe.kill()
 
     def stop(self, name, out=None):
         slots = self.keep(name)["slots"]

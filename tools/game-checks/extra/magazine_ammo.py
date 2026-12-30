@@ -218,5 +218,10 @@ def pouch(game, kit):
         after = reload(game)
         if after[0] != piercing:
             raise Wrong(f"The armor-piercing magazine was chosen, but the gun has {after}.")
+        if not broken["no_choice"]:     # the middle of the radial menu shows what goes in next
+            import radial_menu
+            game.run(f"!press {radial_menu.wheel_key(game)} 4", "!wait 0.8")
+            rig.picture(game, "wheel-next-magazine")
+            game.run("!wait 4")
         return f"With one pouch set to armor-piercing rounds, a fight starts with {said[0][3]}, and B and R load the armor-piercing one."
     return run(game, kit)

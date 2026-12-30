@@ -26,10 +26,12 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [derived-stats](plugins/derived-stats) | Endurance sets how many action points the player has, Agility how fast they come back. Also ties the compass, reload speed and the weight of armor to SPECIAL | Not yet, waits for a game test |
 | [engine-fixes](plugins/engine-fixes) | Small changes that fit in no other plugin, such as no fog in interiors and a silent player. Each has its own switch | Not yet, its automatic checks have passed in a test copy |
 | [hud](plugins/hud) | Our own look for the HUD, drawn inside the game's HUD menu. So far the ammo counter, health, radiation and action points | Not yet, more parts to come |
+| [interactions](plugins/interactions) | Prompts to equip, eat, take, trade and fill bottles, and glass that breaks and distracts when it is shot | Not yet, waits for a game test |
 | [free-crafting](plugins/free-crafting) | Crafting needs no perks and no materials; guns and armor stay uncraftable | Not yet, waits for a game test |
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
 | [memories](plugins/memories) | Plays a prepared save as a memory and comes back to the player's own game, with a reward | Works in a game copy with the Castle fight as the first memory, not in the live list |
 | [suit-parts](plugins/suit-parts) | One suit item whose limbs, paints and extras are attachments, without a record for each mix | Trial, test profile only |
+| [world-colors](plugins/world-colors) | Tones down loud colors of listed textures while they load, such as shipping containers | Not yet, works in test copies |
 | [slide-lock](plugins/slide-lock) | The slide or bolt of an empty gun stays back until it is reloaded, in first person | Not yet, waits for a game test |
 | [gun-lights](plugins/gun-lights) | One key for the flashlight on the gun in hand, one for its laser | Not yet, waits for a game test |
 | [gun-inertia](plugins/gun-inertia) | The gun in hand lags behind the player's movements and settles, in first person, with sliders in MCM | Not yet, its automatic checks have passed in a test copy |
@@ -44,7 +46,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 
 GitHub Actions builds every push to `main` and every pull request that changes code in this folder; edits to `.md` files alone are skipped. A newer push cancels the build it replaces. Download the `f4se-plugins` artifact from the run within 7 days: it holds one MO2-style folder per plugin.
 
-Only what changed is compiled. A plugin whose source, tests and `xmake.lua` match an earlier build gets its DLL from that build, so the artifact always holds every plugin. The "Collect" step lists which ones were compiled, and a DLL's log names the commit it was compiled from, which can be older than the run. Files in `data/` always come from the current commit. Changing the library, `shared/`, `ci/`, `f4se/xmake.lua` or the workflow compiles everything. For a release, start the workflow by hand: that run compiles everything from scratch.
+Only what changed is compiled. A plugin whose source, tests and `xmake.lua` match an earlier build gets its DLL from that build, so the artifact always holds every plugin. The "Collect" step lists which ones were compiled, and a DLL's log names the commit it was compiled from, which can be older than the run. Files in `data/` always come from the current commit. Changing the library, `shared/`, `ci/`, `f4se/xmake.lua` or the workflow compiles everything.
 
 To build on a PC, install Visual Studio 2022 with C++ and [xmake](https://xmake.io), then run this from `f4se/`:
 
@@ -59,6 +61,18 @@ xmake test
 Set `BUILD_PLUGINS` to a comma-separated list of folders in `plugins/`, such as `gun-noise,magazines`, to build only those.
 
 Leave `XSE_FO4_MODS_PATH` and `XSE_FO4_GAME_PATH` unset. CommonLibF4 uses them to copy builds straight into a mod or game folder.
+
+## Releases
+
+Start the workflow by hand on `main` with `release` ticked:
+
+```
+gh workflow run f4se-plugins.yml -f release=true
+```
+
+It compiles everything from scratch, then publishes a GitHub pre-release tagged `plugins-<date>` with one zip per plugin, a source zip and `SHA256SUMS.txt`. A plugin is left out when the table above says "No, ..." or "Trial, ..." for it. The zips and DLLs are signed with [build attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations), which show that GitHub built a file from this repository: `gh attestation verify <file> --repo AlexDickerson/falloutmodlist`. This is not a Windows code signature.
+
+The zips take their version numbers from each plugin's `set_version`, so raise it when a plugin changes.
 
 ## Add a plugin
 

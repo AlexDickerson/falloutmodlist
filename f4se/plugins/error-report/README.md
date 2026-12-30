@@ -9,6 +9,14 @@ Before the page opens, the Windows account name, PC name, user folder paths and 
 - Logs: those written since the game started. If there is a crash log of the last seven days, also that one and the logs of the launch before.
 - Saves and memory dumps are never part of a report.
 
+## After a crash
+
+If the launch before left a crash log, the main menu shows the page with that log, that launch's plugin logs and the state of the game as it was noted last (every half minute of play). It asks once. MCM switches it off.
+
+- It needs PrismaUI. Without it nothing is asked.
+- A freeze or a killed game leaves no crash log, so nothing is asked. Use the key.
+- Copies of the automatic tests don't ask, unless `IRONMAN_CRASH_ASK` is set. Their crash logs land in the same folder, so a normal launch can ask about a crash of a test copy.
+
 `UNVERIFIED`: the plugin swaps slot 8 (`Present`) in the table of the game's swap chain to read the finished frame. HDR frame formats give no screenshot.
 
 Tested in the game on 2026-12-30: the key, typing, viewing a file, saving, the screenshot (with the list's other plugins) and the game state. Closing the page holsters a drawn gun; why is not known yet.

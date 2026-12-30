@@ -1139,6 +1139,16 @@ extern "C" __declspec(dllexport) std::int32_t Rig_Loads(std::uint32_t a_weapon, 
 	return static_cast<std::int32_t>(loads.size());
 }
 
+extern "C" __declspec(dllexport) std::uint32_t Rig_AidItem(std::uint32_t a_pouch)
+{
+	const std::scoped_lock lock{ mutex };
+	if (!inGame || !worn) {
+		return 0;
+	}
+	const auto& aid = SetupOf(*worn).aid;
+	return a_pouch < aid.size() ? aid[a_pouch] : 0;
+}
+
 extern "C" __declspec(dllexport) bool Rig_State(void (*a_receive)(void* a_context, const char* a_json), void* a_context)
 {
 	const auto player = RE::PlayerCharacter::GetSingleton();

@@ -1,5 +1,6 @@
 // Fixes to what the player sees: camera, menus and fog.
 
+#include "EngineCalculations.h"
 #include "Fixes.h"
 #include "Patch.h"
 #include "Settings.h"
@@ -103,28 +104,16 @@ namespace
 			}
 
 			const std::string_view shown{ text.GetString() };
-			const auto             slash = shown.rfind('/');
-			if (slash == std::string_view::npos) {
-				return;
-			}
-			auto number = shown.substr(slash + 1);
-			while (!number.empty() && (number.back() == '\r' || number.back() == '\n' || number.back() == ' ')) {
-				number.remove_suffix(1);
-			}
-			while (!number.empty() && number.front() == ' ') {
-				number.remove_prefix(1);
-			}
+			const auto number = EngineCalculations::Weight(shown);
 			if (number.empty() || number == a_most || !field.GetMember("htmlText", &html) || !html.IsString()) {
 				return;
 			}
 
 			// Its last place in front of a tag, so that the formatting stays.
 			std::string page{ html.GetString() };
-			const auto  place = page.rfind(std::string(number) + "<");
-			if (place == std::string::npos) {
+			if (!EngineCalculations::ReplaceWeight(page, number, a_most)) {
 				return;
 			}
-			page.replace(place, number.size(), a_most);
 			if (field.SetMember("htmlText", page.c_str()) && !std::exchange(logged, true)) {
 				REX::INFO("the most a companion can carry is {} here, not {}", a_most, number);
 			}

@@ -7,6 +7,7 @@ int PaletteTests();
 int PartsTests();
 int PoseTests();
 int SlotsTests();
+int WheelTests();
 int AttachPointsTests();
 int GhostTests();
 int FitTests();
@@ -97,5 +98,5 @@ int main()
 	numbers("1 -2 3", false);
 	numbers("4294967296 2 3", false);
 
-	return failures + ExploredTests() + PaletteTests() + PartsTests() + PoseTests() + SlotsTests() + AttachPointsTests() + GhostTests() + FitTests() + PartMapTests();
+	return failures + ExploredTests() + PaletteTests() + PartsTests() + PoseTests() + SlotsTests() + WheelTests() + AttachPointsTests() + GhostTests() + FitTests() + PartMapTests();
 }

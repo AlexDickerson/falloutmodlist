@@ -1,3 +1,4 @@
+#include "HitAmounts.h"
 #include "Damage.h"
 
 #include "HitLog.h"
@@ -572,7 +573,7 @@ namespace Damage
 				seen.game += curve.raw * curve.gameShare;
 				seen.used = curve.used;
 			}
-			typed.damage.Add(kind, curve.share > 0.0f ? added / curve.share : curve.raw, added);
+			typed.damage.Add(kind, HitAmounts::BeforeArmor(added, curve.share, curve.raw), added);
 			return result;
 		}
 
@@ -591,12 +592,12 @@ namespace Damage
 				}
 				const auto& seen = a_typed.seen[i];
 				auto&       step = a_work.steps[i];
-				step = Measure(a_work, kind, raw, seen.used, seen.raw > 0.0f ? seen.game / seen.raw : 1.0f);
+				step = Measure(a_work, kind, raw, seen.used, HitAmounts::GameShare(seen.game, seen.raw));
 				if (settings.applyRule) {
-					const auto stopped = raw * (1.0f - step.ruleShare);
+					const auto stopped = HitAmounts::Stopped(raw, step.ruleShare);
 					hit.healthDamage -= stopped;
 					hit.resistedTypedDamage += stopped;
-					byGame -= raw * (1.0f - step.gameShare);
+					byGame -= HitAmounts::Stopped(raw, step.gameShare);
 				}
 			}
 			return byGame;
@@ -617,7 +618,7 @@ namespace Damage
 				const auto& step = a_work.steps[i];
 				if (step.ran && step.raw > 0.0f) {
 					// in all, so that it compares with the damage of the whole shot
-					const auto times = static_cast<float>(step.pellets) / step.hitsPerSecond;
+					const auto times = HitAmounts::ThresholdCount(step.pellets, step.hitsPerSecond);
 					const auto threshold = step.threshold.Total();
 					outcomes[used++] = { static_cast<DamageThreshold::Kind>(i), step.raw * step.modifiers.damageMult, threshold * times, Rule::Met(threshold, step.modifiers) * times, step.raw * step.ruleShare };
 				}

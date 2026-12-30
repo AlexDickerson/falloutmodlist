@@ -1,3 +1,4 @@
+#include "ArmorPierce.h"
 #include <DamageThresholdAPI.h>
 #include <Startup.h>
 
@@ -27,7 +28,7 @@ namespace
 	void Modify(const DamageThreshold::Shot& a_shot, DamageThreshold::Modifiers& a_modifiers)
 	{
 		if (const auto it = tierByAmmo.find(a_shot.ammo); it != tierByAmmo.end()) {
-			a_modifiers.thresholdReduction += tiers[it->second].pierce->value;
+			ArmorPierce::Apply(a_modifiers.thresholdReduction, tiers[it->second].pierce->value);
 		}
 	}
 
@@ -35,7 +36,7 @@ namespace
 	{
 		const auto first = !a_list.arrayOfForms.empty() ? a_list.arrayOfForms[0] : nullptr;
 		const auto pierce = first ? first->As<RE::TESGlobal>() : nullptr;
-		if (!pierce || !std::isfinite(pierce->value) || pierce->value < 0.0f) {
+		if (!pierce || !ArmorPierce::Valid(pierce->value)) {
 			REX::ERROR("skipped tier {:08X}: it must start with a global that is 0 or more", a_list.GetFormID());
 			return;
 		}
