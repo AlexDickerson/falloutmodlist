@@ -1137,11 +1137,18 @@ extern "C" __declspec(dllexport) bool Magazines_ChooseNextAmmo(std::uint32_t a_a
 		return false;
 	}
 	const auto& list = now->list;
-	auto        chosen = std::ranges::find(list, a_ammo, &NextMagazine::Ammo::ammo);
-	if (a_ammo == 0 && list.size() > 1) {
-		chosen = std::ranges::find(list, true, &NextMagazine::Ammo::next);
-		chosen = chosen == list.end() || std::next(chosen) == list.end() ? list.begin() : std::next(chosen);
+	if (a_ammo == 0) {
+		std::vector<Tracker::ID> choices;
+		Tracker::ID              next = 0;
+		for (const auto& entry : list) {
+			choices.push_back(entry.ammo);
+			if (entry.next) {
+				next = entry.ammo;
+			}
+		}
+		a_ammo = Tracker::After(choices, next, now->gun.ammo);
 	}
+	const auto chosen = std::ranges::find(list, a_ammo, &NextMagazine::Ammo::ammo);
 	const auto form = chosen != list.end() ? RE::TESForm::GetFormByID<RE::TESAmmo>(chosen->ammo) : nullptr;
 	if (!form) {
 		RE::SendHUDMessage::ShowHUDMessage("No other ammo type for this gun", nullptr, true, false);

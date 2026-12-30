@@ -258,6 +258,17 @@ public:
 		return out;
 	}
 
+	// The one after a_next, 0 if there is no other than what is loaded. A single type can be another one: the gun has a
+	// magazine of its kind, and every spare holds something else.
+	static ID After(const std::vector<ID>& a_choices, ID a_next, ID a_loaded)
+	{
+		if (a_choices.empty() || (a_choices.size() == 1 && a_choices.front() == a_loaded)) {
+			return 0;
+		}
+		const auto it = std::ranges::find(a_choices, a_next);
+		return it == a_choices.end() || std::next(it) == a_choices.end() ? a_choices.front() : *std::next(it);
+	}
+
 	// Swaps in the fullest spare with the ammo in the gun and returns its rounds. Nothing if the game should fill the gun itself.
 	std::optional<Rounds> Reload(const Gun& a_gun)
 	{

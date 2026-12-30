@@ -240,6 +240,9 @@ int main()
 		shoot(5);
 		check(count(PIERCING) == 0 && tracker.Decide(gun) == Step{ Kind::kSwitch, STANDARD }, "without another of the same ammo, any magazine goes in");
 		check(tracker.Choices(gun, types) == std::vector{ STANDARD }, "and only what is in a magazine can be chosen");
+		check(Tracker::After({ STANDARD }, STANDARD, PIERCING) == STANDARD, "the key chooses it although it is the only one");
+		check(Tracker::After({ STANDARD }, STANDARD, STANDARD) == 0, "but not if it is what is loaded");
+		check(Tracker::After({ STANDARD, PIERCING }, STANDARD, STANDARD) == PIERCING && Tracker::After({ STANDARD, PIERCING }, PIERCING, STANDARD) == STANDARD, "and goes round with more");
 		gun.loaded = 30;
 		check(tracker.Decide(gun).kind == Kind::kRefuse, "but a full magazine stays, unless the player chose");
 		gun.loaded = 25;
