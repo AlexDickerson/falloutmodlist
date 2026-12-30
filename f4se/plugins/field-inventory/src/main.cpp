@@ -1476,7 +1476,9 @@ namespace
 			return;
 		}
 		const auto ui = RE::UI::GetSingleton();
-		if (!inGame || !prisma || !ui || Transfer::Showing() || ui->GameIsPaused() || ui->GetMenuOpen("PipboyMenu") || prisma->IsAnyPanelVisible(view)) {
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		if (!inGame || !prisma || !ui || !player || player->IsDead(false) || Transfer::Showing() || ui->GameIsPaused() || ui->GetMenuOpen("PipboyMenu") ||
+			ui->GetMenuOpen("DialogueMenu") || prisma->IsAnyPanelVisible(view)) {
 			return;
 		}
 		EnsureView();

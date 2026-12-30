@@ -322,10 +322,11 @@
   }
   // The part or recipe under the mouse is shown, after a moment, so that going down the list doesn't load every one.
   function pointMod(i) {
-    if (i === pointed || inMods && i === at) return;
+    if (i === pointed) return;
     clearTimeout(resting);
     pointed = i;
     document.querySelectorAll(".pick.mod[data-mod]").forEach(function (el) { el.classList.toggle("sel", Number(el.dataset.mod) === i); });
+    if (inMods && i === at) return;  // back on the one that is shown: the one passed over isn't loaded
     resting = setTimeout(function () { if (open && !finding) { inMods = true; toMod(i, true); } }, 150);
   }
   // A click on a part or its node lists what fits there.
@@ -340,6 +341,8 @@
     if (i < 0 || i >= data.slots.length || i === data.slot) return;
     leaveMods();
     data.slot = i;
+    data.mods = [];  // the rows of the last place can't be clicked while the game answers
+    at = -1;
     wantFitted = true;
     call("slot " + i);
     draw();

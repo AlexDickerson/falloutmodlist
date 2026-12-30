@@ -207,6 +207,7 @@ window.Models = (function () {
     if (window.GameItems) window.GameItems.hide();
     if (window.__prismaUI_modelPreview) window.__prismaUI_modelPreview.hide({});
     shown = {}; waiting = {}; atLeast = 0;
+    asking = "";  // a faint picture that was asked for may never come
     // The DLL doesn't answer once the screen is closed, so ask again next time.
     Object.keys(sources).forEach(function (key) { if (sources[key] === "asked") delete sources[key]; });
   }
