@@ -381,3 +381,13 @@ def test_server_claims_go_into_the_claim_log(servers):
     name, _ = servers.claim("A", "x")
     servers.release(name)
     assert servers.pc.log == [("got", "A", False, True), ("released", "A", False, True)]
+
+
+def test_a_plugin_that_needs_a_personal_one_keeps_the_sync_from_running(servers, mods):
+    put(mods / "mods" / "Suit (personal)" / "suit.esp")
+    name = b"suit.esp\0"
+    data = b"MAST" + len(name).to_bytes(2, "little") + name
+    (mods / "mods" / "Top" / "Top.esp").write_bytes(b"TES4" + len(data).to_bytes(4, "little") + bytes(16) + data)
+    with pytest.raises(server.ServerTrouble, match="needs suit.esp"):
+        servers.sync(say=lambda text: None)
+    assert "needs suit.esp" in servers.status()["sync_failed"]

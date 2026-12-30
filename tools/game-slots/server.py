@@ -71,6 +71,21 @@ def if_free(path):
                 msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
 
 
+def masters(path):
+    """The plugins that a plugin needs, from its header. Nothing for a file that isn't one."""
+    with open(path, "rb") as f:
+        head = f.read(24)
+        if len(head) < 24 or head[:4] != b"TES4":
+            return []
+        data, at, found = f.read(int.from_bytes(head[4:8], "little")), 0, []
+    while at + 6 <= len(data):
+        size = int.from_bytes(data[at + 4:at + 6], "little")
+        if data[at:at + 4] == b"MAST":
+            found.append(data[at + 6:at + 6 + size].split(b"\0")[0].decode("cp1252"))
+        at += 6 + size
+    return found
+
+
 def layout(base, profile, spec, leave_out, library=None):
     """What the game folder holds beyond the plain game, as Mod Organizer shows it: {lower case path: (path, source, size, time)}
     and the text of plugins.txt."""
@@ -99,6 +114,10 @@ def layout(base, profile, spec, leave_out, library=None):
                 target = name[5:] if low.startswith("root/") else "Data/" + name
                 stat = path.stat()
                 found[target.lower()] = (target, str(path), stat.st_size, int(stat.st_mtime))
+    private = {p.lower() for name in personal for p in own_list.plugins_in(base / "mods" / name)}
+    for low, (target, source, *_) in found.items():
+        if low.endswith((".esp", ".esm", ".esl")) and (needs := sorted(m for m in masters(source) if m.lower() in private)):
+            raise ServerTrouble(f"{target} needs {', '.join(needs)}, from a mod that never goes to the server, so it can't go either")
     if library:
         stat = Path(library).stat()
         found[LIBRARY] = (LIBRARY, str(library), stat.st_size, int(stat.st_mtime))
@@ -364,6 +383,9 @@ class ServerSlots:
                       "free_memory_mb": info["free_mb"], "disk_free_mb": info["disk_free_mb"], "graphics": info["graphics"]}
         except ServerTrouble as error:
             server = {"error": str(error)}
+        failed = self.folder / "server-sync-error"
+        if failed.exists():
+            server["sync_failed"] = failed.read_text(encoding="utf-8")
         return {"slots": self.c["slots"], "claims": claims, **server}
 
     # ------------------------------------------------------------ the mod list
@@ -415,8 +437,16 @@ class ServerSlots:
             if not free:
                 raise ServerNotNow("a sync is running already")
             (self.folder / "server-sync.stop").unlink(missing_ok=True)
+            failed = self.folder / "server-sync-error"      # for status: a sync in the background has nobody to tell
             try:
-                return self.bring_up_to_date(say, wait_minutes)
+                version = self.bring_up_to_date(say, wait_minutes)
+                failed.unlink(missing_ok=True)
+                return version
+            except SyncStopped:
+                raise
+            except Exception as error:
+                failed.write_text(f"{datetime.now().isoformat(timespec='seconds')} {error}", encoding="utf-8")
+                raise
             finally:
                 (self.folder / "server-sync.stop").unlink(missing_ok=True)
 

@@ -455,6 +455,13 @@ class Slots:
                 return None
             return next((c["who"] for c in s["claims"].values() if waits_for_install(c)), None)
 
+    def ends_install(self, name):
+        """Whether releasing this claim ends the last install, so that the server can be brought up to date."""
+        with self.state() as (s, _):
+            claim = s["claims"].get(name)
+            later = [c for n, c in s["claims"].items() if n != name and c["pc"] and not c.get("in_turn")]      # installs and play
+            return bool(claim and claim["pc"] and not claim["waiting"] and not claim.get("in_turn") and not claim.get("playing") and not later)
+
     def release(self, name, synced=False):
         with self.state() as (s, processes):
             known = s["claims"].pop(name, None)
@@ -1074,6 +1081,8 @@ def describe(status):
     if found := status.get("server"):
         lines.append(f"Server: {found['error']}" if "error" in found else
                      f"Server: {found['slots']} slots, version {found['version'] or 'none'}, copies running: {', '.join(map(str, found['running'])) or 'none'}")
+        if "sync_failed" in found:
+            lines.append(f"  !!! The last sync to the server failed: {found['sync_failed']}")
         for c in found["claims"]:
             what = f"server slot {', '.join(map(str, c['slots']))}" if c["slots"] else f"server {waits_for(c)}{waiting(c)}"
             lines.append(f"  {c['claim']}  {what}, until {c['until']}: {c['who']}, {c['what']}")
@@ -1133,6 +1142,7 @@ def parser():
             p.add_argument("--minutes", type=float, default=20)
         elif name == "release":
             p.add_argument("--synced", action="store_true", help="after an install: the test profile needs no change")
+            p.add_argument("--no-sync", action="store_true", help="after an install: don't start the sync to the server, such as for a half done one or when Alex plays next")
         elif name == "run":
             p.add_argument("--plan", required=True, help="a file, or a folder with plan-1.txt, plan-2.txt, ... for several copies")
             p.add_argument("--out", required=True)
@@ -1224,8 +1234,12 @@ def main(argv=None):
     elif a.do == "renew":
         slots.renew(a.claim, a.minutes)
     elif a.do == "release":
+        sync_next = "server" in slots.c and not a.no_sync and slots.ends_install(a.claim)
         known, unsynced = slots.release(a.claim, a.synced)
         print("Released." if known else "It was gone already.")
+        if sync_next and not unsynced:
+            server.sync_in_background(slots.folder)
+            print(f"The server is being brought up to date; see {slots.folder / 'server-sync.log'}")
         if unsynced:
             print("The played profile changed and the test profile didn't, so no test starts until it is brought up to date under a --pc claim, or released with --synced.")
     elif a.do in ("run", "start"):
