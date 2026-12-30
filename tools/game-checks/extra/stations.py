@@ -97,7 +97,8 @@ def make(game, name):
         raise Wrong(f"{thing['name']} wasn't made: {have} in the bag, {thing['carried']} before.")
     if not then or then["carried"] != have:
         raise Wrong(f"There are {have} {thing['name']} in the bag, and the page says {then and then['carried']}.")
-    could = min(n["have"] // n["need"] for n in before["needs"]) if before["needs"] else 0
+    needs = [n for n in before["needs"] if n["need"] > 0]      # a free recipe still has one entry, "None", with nothing needed
+    could = min(n["have"] // n["need"] for n in needs) if needs else 0
     if thing["makes"] % max(could, 1) or thing["makes"] < could:
         raise Wrong(f"The page says {thing['makes']} {thing['name']} can be made, but the materials are enough for {could} rounds.")
     if wb.deaf["stuck"]:

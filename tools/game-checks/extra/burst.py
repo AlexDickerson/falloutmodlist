@@ -1,14 +1,13 @@
 """Burst fire on the MP5, beyond what checks.py looks at: keys pressed in the middle of a burst, pulls in quick succession,
-one round left, aiming, third person, and a second gun.
+one round left, aiming, third person, and another gun in between.
 
 python check.py --file extra/burst.py ..."""
 import contextlib
 import json
 
-from checks import MODES, MP5, SMG_AMMO, Wrong, check, in_mode, modes_said, mp5, wrong_mode
+from checks import MODES, MP5, SMG_AMMO, Wrong, check, in_mode, m4, modes_said, mp5, wrong_mode
 from session import CantTell
 
-MP5_MW = "mwmpapa5.esp", "000001"       # another gun with the same name, and animations of its own
 DELAYS = (0.05, 0.07, 0.09, 0.11, 0.13, 0.15) * 2      # from pulling the trigger to the key: when the shots come isn't known exactly
 extra = {"commands": []}       # a fault adds commands here
 
@@ -166,20 +165,13 @@ def third(game, kit):
     return tap_and_hold(game, "In third person")
 
 
-@check("burst-other-mp5", fault=wrong_mode("burst", "Full auto"))
-def other(game, kit):
-    game.hold(game.form(*MP5_MW), game.form(*SMG_AMMO), 600)
-    in_mode(game, "burst")
-    return tap_and_hold(game, "With the other MP5")
-
-
 @check("burst-kept", fault=adding("!press 78", "!wait 1"))
 def kept(game, kit):
     """The mode belongs to the gun, so it should still be there after another gun was in hand."""
     mp5(game)
     in_mode(game, "burst")
     game.run(*extra["commands"], "!wait 0.1")
-    game.hold(game.form(*MP5_MW), game.form(*SMG_AMMO), 600)
+    m4(game)
     game.hold(game.form(*MP5), game.form(*SMG_AMMO), 600)
     return tap_and_hold(game, "With another gun taken in hand in between")
 

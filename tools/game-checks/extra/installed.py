@@ -376,14 +376,20 @@ def explosion(game, kit):
     return f"A frag grenade's explosion does {plain:.0f} to a raider in clothes and {less:.0f} to one in heavy armor. The armor stops {met:.1f}, its rating averaged over the body."
 
 
-def fire(game, gun, target, seconds):
-    """Shoots at somebody who stands in front of the player, and returns the new lines of the hit log."""
+def arm(game, gun):
+    """Takes a gun in hand, loaded. Better before anybody is there to start a fight, in which a reload can be slow or refused."""
     form = game.form(*gun)
     game.run(f"player.additem {form} 1", "!wait 1", f"player.equipitem {form}", "!wait 2")
     held = game.state()["gun"]
     if not held or held["id"] != form:
         raise CantTell(f"{form} isn't in hand")
     game.hold(form, held["ammo"], 300)
+    return form
+
+
+def fire(game, gun, target, seconds):
+    """Shoots at somebody who stands in front of the player, and returns the new lines of the hit log."""
+    arm(game, gun)
     game.aim(target)
     old = len(logged(game))
     game.run(f"!press PrimaryAttack {seconds}", f"!wait {seconds + 3}")
@@ -420,6 +426,7 @@ def electric(game, kit):
     if abs(wanted - other) < 5:
         raise CantTell("a super mutant's electric and energy rating are the same now, so another target is needed")
     with alone(game):
+        arm(game, TESLA)
         who = place(game, MUTANT)
         bare(game, who, 20000)
         if "electric" in broken:
