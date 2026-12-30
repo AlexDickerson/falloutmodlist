@@ -92,10 +92,15 @@ namespace
 			const auto slide = parts[0];
 			foreArm = index("LArm_ForeArm1");
 			ok = slide >= 0 && foreArm >= 0 && slide < a_skeleton.m_parentIndices.size() && a_skeleton.m_parentIndices[slide] == index("Weapon");
-			if (ok) {
-				REX::INFO("the slide is bone {} of {}", slide, a_skeleton.m_bones.size());
-			} else {
-				REX::ERROR("this skeleton ({} bones) has no slide as expected; nothing is held", a_skeleton.m_bones.size());
+			if (slide < 0) {
+				return;  // some creatures' graphs have the same name
+			}
+			if (static std::atomic_flag told; !told.test_and_set()) {
+				if (ok) {
+					REX::INFO("the slide is bone {} of {}", slide, a_skeleton.m_bones.size());
+				} else {
+					REX::ERROR("this skeleton ({} bones) isn't as expected; nothing is held", a_skeleton.m_bones.size());
+				}
 			}
 		}
 	};
