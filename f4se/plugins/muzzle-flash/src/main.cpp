@@ -43,16 +43,13 @@ namespace
 	static_assert(offsetof(MuzzleFlash, markCheck) == 0x3C);
 	static_assert(sizeof(MuzzleFlash) == 0x40);
 
-	// Which look a flash has. It is kept in the flash itself, so it goes away with it. The looks are few, and the check
-	// tells a flash that this plugin has seen from one with leftover memory in the gaps.
+	// The constructor hook clears both gaps. The check also invalidates old looks when settings change.
 	namespace Mark
 	{
-		constexpr std::uint32_t CHECK{ 0x4D5A464C };
-
 		std::shared_mutex        lock;
 		std::vector<Flash::Look> looks;
 
-		std::uint32_t CheckOf(std::uint32_t a_index) { return (a_index * 0x9E3779B1u) ^ CHECK ^ (settingsRead.load() << 20); }
+		std::uint32_t CheckOf(std::uint32_t a_index) { return Flash::CheckOf(a_index, settingsRead.load()); }
 
 		std::optional<Flash::Look> Read(const MuzzleFlash& a_flash)
 		{
@@ -261,6 +258,25 @@ namespace
 		}
 	};
 
+	// UNVERIFIED in game. In 1.10.163 GetFlash's target allocates 0x40 bytes, calls the constructor at
+	// 0xE78219 with the block, shot and shooter, then stores the returned pointer at +0x28.
+	struct Construct
+	{
+		static constexpr std::uint64_t  FUNCTION{ GetFlash::TARGET };
+		static constexpr std::ptrdiff_t CALL{ 0x79 };       // UNVERIFIED: 0xE781A0 + 0x79
+		static constexpr std::uint64_t  TARGET{ 1114152 };  // UNVERIFIED: 0xFC6EF0
+
+		static MuzzleFlash* Hook(MuzzleFlash* a_flash, RE::Projectile* a_shot, RE::TESObjectREFR* a_shooter)
+		{
+			static const REL::Relocation<decltype(&Hook)> original{ REL::ID(TARGET) };
+			const auto flash = original(a_flash, a_shot, a_shooter);
+			if (flash) {
+				Flash::ResetMark(flash->mark, flash->markCheck);
+			}
+			return flash;
+		}
+	};
+
 	// Every frame, the game puts the flash where the muzzle is, with the muzzle's size and directions.
 	struct Place
 	{
@@ -364,10 +380,11 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		return false;
 	}
 	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 64 });
-	if (!Check<GetFlash>() || !Check<Place>()) {
+	if (!Check<GetFlash>() || !Check<Construct>() || !Check<Place>()) {
 		REX::ERROR("this Fallout4.exe is not laid out as expected, or another plugin changed it, so nothing was changed");
 		return true;
 	}
+	Install<Construct>();
 	Install<GetFlash>();
 	Install<Place>();
 

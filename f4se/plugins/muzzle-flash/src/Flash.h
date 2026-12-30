@@ -7,12 +7,25 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstdint>
 #include <cmath>
 #include <string_view>
 
 namespace Flash
 {
 	using GunParts::Device;
+
+	inline std::uint32_t CheckOf(std::uint32_t a_index, std::uint32_t a_settings)
+	{
+		return (a_index * 0x9E3779B1u) ^ 0x4D5A464Cu ^ (a_settings << 20);
+	}
+
+	// CheckOf(0, settings) always has nonzero low bits, even after a settings change.
+	inline void ResetMark(float& a_mark, std::uint32_t& a_check)
+	{
+		a_mark = 0.0f;
+		a_check = 0;
+	}
 
 	struct Settings
 	{

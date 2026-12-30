@@ -13,6 +13,9 @@ int main()
 		}
 	};
 
+	check(Plan::IsPlayerGraph("RootBehavior.hkb") && Plan::IsPlayerGraph("ROOTbehavior.HKB"), "first person graph ignores case");
+	check(!Plan::IsPlayerGraph("RaiderRootBehavior.hkb") && !Plan::IsPlayerGraph("RootBehavior.hkb.bak"), "only the whole name matches");
+
 	check(Plan::Again(0) == 0 && Plan::Again(1) == 0 && Plan::Again(2) == 0, "one or two missing load once");
 	check(Plan::Again(3) == 1 && Plan::Again(4) == 1 && Plan::Again(5) == 2, "two more for every two more");
 	check(Plan::Again(7) == 3 && Plan::Again(8) == 3, "up to a magazine of eight");
@@ -32,6 +35,17 @@ int main()
 	check(play(run, 3.367f, 8) == 3, "three jumps back for eight missing");
 	check(play(run, 3.367f, 4) == 1, "counted anew at the next reload");
 	check(play(run, 3.367f, 2) == 0, "and none for two");
+	Plan::Run interrupted;
+	check(interrupted.Update(3.367f, 7, 2.05f, 0.016f).has_value(), "first of three jumps");
+	interrupted.Cancel();
+	check(interrupted.Jumps() == 0 && interrupted.Weight() == 1.0f, "cancel clears the blend");
+	check(!interrupted.Update(3.367f, 0, 2.05f, 0.016f), "no pending jump while disabled");
+	check(!interrupted.Update(3.367f, 7, 2.10f, 0.016f), "enabling again does not resume this reload");
+	check(play(interrupted, 3.367f, 7) == 3, "next reload repeats normally");
+	Plan::Run early;
+	early.Update(3.367f, 7, 1.0f, 0.016f);
+	early.Cancel();
+	check(!early.Update(3.367f, 7, 2.05f, 0.016f), "disabling before the first jump also cancels the reload");
 	Plan::Run late;
 	check(!late.Update(3.367f, 8, 2.5f, 0.016f) && !late.Update(3.367f, 8, 2.6f, 0.016f), "not when met late");
 

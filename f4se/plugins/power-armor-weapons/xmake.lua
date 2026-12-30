@@ -18,5 +18,7 @@ target("PowerArmorWeaponsTests", function()
     set_default(false)
     add_files("tests/*.cpp")
     add_includedirs("src", "../../shared")
+    -- Resolve shipped lists from the absolute test source path regardless of the test runner's working directory.
+    add_cxxflags("/FC", {force = true})
     add_tests("default")
 end)
