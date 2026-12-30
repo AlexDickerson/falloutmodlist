@@ -1,6 +1,7 @@
 #pragma once
 
-#include <charconv>
+#include "Scene.h"
+
 #include <cstdint>
 #include <cstdlib>
 #include <format>
@@ -21,11 +22,10 @@ namespace MemoryInput
 		return value;
 	}
 
-	inline std::uint32_t RewardID(std::string_view text)
+	// Read as strictly as the quests in the same file, so that a typo gives no other item.
+	inline std::optional<std::uint32_t> RewardID(std::string_view text)
 	{
-		std::uint32_t id = 0;
-		std::from_chars(text.data(), text.data() + text.size(), id, 16);
-		return id;
+		return Scene::Number<std::uint32_t>(Scene::Trim(text), 16);
 	}
 
 	inline bool ValidLength(std::uint32_t length)
