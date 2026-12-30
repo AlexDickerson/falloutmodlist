@@ -235,7 +235,7 @@ class Server:
             sleep(seconds)
         slots.sleep = while_needed
         try:
-            claim = slots.claim("Picture queue", "pictures that threads asked for", minutes=20, wait=wait, steps=True)[0]
+            claim = slots.claim("Picture queue", "pictures that threads asked for", minutes=20, wait=wait, steps=True, why_pc="pictures")[0]
         finally:
             slots.sleep = sleep
         if self.queue.beat(self.token) and self.queue.lead(self.token, claim):

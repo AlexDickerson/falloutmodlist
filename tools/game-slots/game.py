@@ -270,12 +270,13 @@ class Slots:
 
     def note(self, event, name, claim, **more):
         """One line in claims.log per thing that happens to a claim, to see afterwards where the time went."""
-        line = {"at": round(self.clock(), 1), "event": event, "claim": name, **{k: claim[k] for k in ("who", "what", "pc", "slots")}, **more}
+        line = {"at": round(self.clock(), 1), "event": event, "claim": name, **{k: claim[k] for k in ("who", "what", "pc", "slots")},
+                **({"why_pc": claim["why_pc"]} if "why_pc" in claim else {}), **more}
         with contextlib.suppress(OSError):      # a test never fails because of its log
             with open(self.folder / "claims.log", "a", encoding="utf-8") as f:
                 f.write(json.dumps(line) + "\n")
 
-    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0, within=None, steps=False, reuse=None, in_turn=False, playing=False):
+    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0, within=None, steps=False, reuse=None, in_turn=False, playing=False, why_pc=None):
         """While an install waits for running tests, only claims that won't delay it get a free slot: those that are over `within`
         so many minutes, and are ended then, and those that work in `steps` and ask pc_wanted(claim) after each.
         With reuse, which returns the number of the installed version, one slot may come with a running game of that version, see park()."""
@@ -303,6 +304,8 @@ class Slots:
                 why, taken, passed = self.obstacle(s, processes, slots, pc, since, needs, in_turn, minutes)
                 granted = {"who": who, "what": what, "slots": taken, "pc": pc, "waiting": bool(why),
                            "since": since, "until": self.clock() + minutes * 60}
+                if why_pc and not pc:
+                    granted["why_pc"] = why_pc      # for claims.log: why this test didn't go to the server
                 if self.changes is not None and not pc:
                     granted["changes"] = self.changes
                 if needs:
@@ -1096,6 +1099,9 @@ def read_changes(file, leave_out=()):
         raise Trouble(f"can't read the list {file}: {error}") from None
 
 
+WHY_PC = "pictures", "frame-rate", "interface", "personal", "real-input", "ai", "other", "none"
+
+
 def parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--state", default=os.environ.get("IRONMAN_SLOTS", HERE), help="folder with config.json and the shared state")
@@ -1114,6 +1120,7 @@ def parser():
     kind.add_argument("--install", action="store_true", help="with --pc: installs, DLL swaps and compiles, which go before all tests")
     kind.add_argument("--in-turn", action="store_true", help="with --pc: speed trials and other measurements, which wait behind earlier tests")
     kind.add_argument("--playing", action="store_true", help="with --pc: Alex plays. It goes before all tests like an install, but nothing is installed, so tests on the server go on")
+    p.add_argument("--why-pc", choices=WHY_PC, help="for a copy on this PC: why it isn't on the server; none: it could have been")
     p.add_argument("--list", dest="changes", help="a .json file with changes to the test profile's list, only for these copies; see README.md")
     p.add_argument("--no-ui", action="store_true", help="without PrismaUI, for every test that isn't about our panels; also gives copies a list of their own")
     p.add_argument("--minutes", type=float, default=20)
@@ -1206,7 +1213,9 @@ def main(argv=None):
         slots.changes = slots.usual if changes is None else changes
         if a.pc != (a.install or a.in_turn or a.playing):
             raise Trouble("--pc takes --install, for installs, swaps and compiles, --in-turn, for measurements, or --playing, while Alex plays; none goes without --pc")
-        name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait, a.within, in_turn=a.in_turn, playing=a.playing)
+        if not a.pc and not a.why_pc:
+            raise Trouble(f"a copy on this PC needs --why-pc ({', '.join(WHY_PC)}). If nothing needs the PC, use --server")
+        name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait, a.within, in_turn=a.in_turn, playing=a.playing, why_pc=a.why_pc)
         if (a.install or a.playing) and "server" in slots.c and not server.ServerSlots(slots).stop_sync():
             print("The sync to the server still reads the mods; it didn't stop within a minute.", file=sys.stderr)
         print(f"Claim {name}: {'the whole PC' if a.pc else 'slot ' + ', '.join(map(str, claim['slots']))}, for {a.minutes:g} minutes. Release it when you are done.")

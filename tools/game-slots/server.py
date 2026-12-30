@@ -269,6 +269,10 @@ class ServerSlots:
             raise ServerTrouble(f"there is no claim {name}; it was released or it ran out")
         return claim
 
+    def note(self, event, name, claim, **more):
+        """Into the PC's claims.log, marked, so that tests that went to the server can be counted."""
+        self.pc.note(event, name, {**claim, "pc": False}, server=True, **more)
+
     def build(self):
         """What the server holds, or why it can't be used."""
         build = self.remote.call("info")["build"]
@@ -310,6 +314,7 @@ class ServerSlots:
                             s["passed"].setdefault(other, self.clock())
                         entry |= {"passed": passed, "booked": entry["until"]}
                     s["claims"][name] = entry
+                    self.note("got", name, entry, waited=round(self.clock() - since))
                     s["stop"] = [n for n in s["stop"] if n not in entry["slots"]]
                 elif self.clock() < deadline:
                     s["claims"][name] = entry | {"until": self.clock() + 30, "why": why}
@@ -317,6 +322,7 @@ class ServerSlots:
                 self.remote.call("stop", slots=entry["slots"], wait=False)     # whatever an earlier claim left there
                 return name, entry
             if self.clock() >= deadline:
+                self.note("refused", name, entry, why=why, waited=round(self.clock() - since))
                 raise ServerNotNow(why)
             self.sleep(5)
 
@@ -338,6 +344,8 @@ class ServerSlots:
     def release(self, name):
         with self.state() as s:
             claim = s["claims"].pop(name, None)
+        if claim:
+            self.note("released", name, claim)
         if claim and claim["slots"]:
             self.remote.call("stop", slots=claim["slots"], wait=False)
         return bool(claim)

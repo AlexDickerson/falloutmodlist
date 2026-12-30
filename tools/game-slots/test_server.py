@@ -87,6 +87,10 @@ class Pc:
         self.c = {"manager": str(tmp / "mo2" / "ModOrganizer.exe"), "profile": "AI Tests", "ui_mods": ["Panels"], "quiet": [],
                   "quiet_minutes": 7, "ready_minutes": 6, "server": {"slots": 3}}
         self.version = "v1"
+        self.log = []
+
+    def note(self, event, name, claim, **more):
+        self.log.append((event, claim["who"], claim["pc"], more.get("server")))
 
     def installed(self, changes=None):
         return {"version": self.version, "files": {}}
@@ -370,3 +374,10 @@ def test_a_small_server_claim_goes_ahead_of_one_that_cannot_start(servers):
     servers.renew(name, 45)
     with servers.state() as s:
         assert s["claims"][name]["until"] == entry["until"]
+
+
+def test_server_claims_go_into_the_claim_log(servers):
+    servers.sync(say=lambda text: None)
+    name, _ = servers.claim("A", "x")
+    servers.release(name)
+    assert servers.pc.log == [("got", "A", False, True), ("released", "A", False, True)]
