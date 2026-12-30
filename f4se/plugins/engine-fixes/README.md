@@ -56,6 +56,17 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 - **Lowered gun:** the 3 seconds count while the gun is drawn and nothing is done with it: no aiming, firing, reloading, throwing, melee or sprinting. Combat raises it. The plugin asks the game for the state it uses when a wall is in the way, and skips the game's check that would raise it again while it holds the gun down.
 - **Reload log:** `bReloadLog=1` under `[Debug]` in `Data/MCM/Settings/EngineFixes.ini` writes every reload animation's events to the log, while either reload fix is on.
 
+## First person while prone
+
+At GameDataReady, after both DLLs have loaded in either order, Engine Fixes looks up `extern "C" bool Prone_BlocksThirdPerson()` in `Prone.dll`. It must read only a published flag, with no game access. Keep it true from the start of entry through recovery until the normal pose is safe to show. Both DLLs must stay loaded.
+
+Before entering, Prone must check first person and call `extern "C" bool EngineFixes_ProneViewReady()` in `EngineFixes.dll`. Refuse entry if the export is missing or returns false. It reports successful setup of the provider, first-person handler and idle guard. It doesn't detect later hook replacement. Without the provider there's no idle hook. The reload patch and its two-way view lock still depend on `bReloadAndView` alone.
+
+The first-person button handler rejects TogglePOV through release and ZoomOut during the lock. In 1.10.163, the handler at RVA 0x1243EA0 checks for a fresh down for ZoomOut. TogglePOV can set the byte at +0x83 again on a held frame or release. The iron sights button slot just returns. Returning to first person is allowed unless reloading with the fix on.
+
+The idle input sink at RVA 0x1249C90 checks the camera's auto-vanity flag and calls 0x124E6D0, also called from 0x1249723. That function selects camera state 1 (auto vanity). We skip only this entry while locked. There is no forced switch back. Prone is responsible for restoring a safe pose before engine-controlled views such as dialogue, death and VATS. Console commands and other plugins that set the camera directly bypass the input rules.
+
+
 ## Credit
 
 The code is our own. Where to make the changes for the lockpick and the silent player comes from [Remember Lockpick Angle NG](https://github.com/Ungeziefi/Remember-Lockpick-Angle-NG) by Ungeziefi and [Silent Protagonist NG](https://github.com/TheGamerX20/SilentProtagonistNG) by TheGamerX20, both GPL-3.0. The ideas for the others come from the mods in the table; that sets can share the numbers is from [JOURNALISM](https://www.nexusmods.com/fallout4/mods/113281) by Jaymach.

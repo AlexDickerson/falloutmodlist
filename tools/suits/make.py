@@ -43,7 +43,7 @@ CRATE_MODEL = [("MODL", z("Props\\ModsPartBox\\ModCrate.nif")), ("MODT", bytes.f
 # in no useful order, so the suits' slots are added to it in this order.
 SLOT_LIST = ("fallout4.esm", 0x05F814)      # do_ModMenuSlotKeywordList
 SLOT_ORDER = [f"{zone}{what}" for zone in LIMBS for what in ("", " Color")] + [
-    "Footwear", "Harness", "Glow", "Helmet Armor", "Uniform", "Vest", "Cut", "Chest Gear", "Pants", "Shirt", "Gear", "Headset", "Backpack", "Visor", "Legwear", "Neck Cover", "Suspenders", "Armguards", "Lamp Color", "Visor Light", "Chest Armor", "Left Arm Armor", "Right Arm Armor", "Left Leg Armor", "Right Leg Armor", "Overcoat", "Gloves", "Mask Glass", "Torso Plate", "Harness", "Left Arm Plate", "Right Arm Plate", "Left Leg Plate", "Right Leg Plate", "Left Bandolier", "Left Pouches", "Right Bandolier", "Right Pouches", "Visor", "Configuration", "Paint", "Decal", "Gorget Logo", "Chest Emblem", "Plating", "Mask", "Eye Mod", "Headlamp", "Symbol", "Headphones", "Patch", "Helmet", "Helmet Camo", "Beret", "Balaclava", "Balaclava Camo", "Headgear", "Goggles", "Nightvision", "Lamp", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
+    "Footwear", "Harness", "Glow", "Helmet Armor", "Uniform", "Vest", "Jacket Color", "Filters", "Logo", "Cover", "Knee Pads", "Knee Pad Color", "Glove Color", "Chest Color", "Cut", "Chest Gear", "Pants", "Shirt", "Gear", "Headset", "Backpack", "Visor", "Legwear", "Neck Cover", "Suspenders", "Armguards", "Lamp Color", "Visor Light", "Chest Armor", "Left Arm Armor", "Right Arm Armor", "Left Leg Armor", "Right Leg Armor", "Overcoat", "Gloves", "Mask Glass", "Torso Plate", "Harness", "Left Arm Plate", "Right Arm Plate", "Left Leg Plate", "Right Leg Plate", "Left Bandolier", "Left Pouches", "Right Bandolier", "Right Pouches", "Visor", "Configuration", "Paint", "Decal", "Gorget Logo", "Chest Emblem", "Plating", "Mask", "Eye Mod", "Headlamp", "Symbol", "Headphones", "Patch", "Helmet", "Helmet Camo", "Beret", "Balaclava", "Balaclava Camo", "Headgear", "Goggles", "Nightvision", "Lamp", "CROSSap_HeadLamp", "CROSSap_Headset", "Eyewear", "Gas Mask", "CROSSap_Gasmask_Cannister", "Coat", "Undershirt", "Jacket", "Color", "Arm Patch", "Belt", "Radio", "Coat Belt", "Armband", "T-Shirt", "Fatigues"]
 
 ints = lambda *v: struct.pack(f"<{len(v)}I", *v)
 
@@ -326,13 +326,17 @@ class Plugin:
                     if what == whole and q.rating:      # a suit with plates has its rating from them
                         here += [self.protection(zone, q.rating) for zone in LIMBS]
                         armored = q.rating
+                    for p in [p for p in opens if p in s.get("under", ())]:     # the choice leaves skin bare without it
+                        under = Gear(g, with_gear[s["extras"][p][p]], base)
+                        models.append((index, self.w.gear_addon(under)))
+                        slots.add(under.slot)
                     fix = s.get("fixes", {}).get(shown)
                     fix = [self.swap(f"{short}_{shown}_Fix", fix)] if fix else []
                     models += [(index, self.w.addon(a, ([] if coats else q.swaps) + fix, g.slots(a))) for a in q.addons]
                     if "head" in s:     # the mod's attachment may bring a mesh that others clip onto, such as the lamp's mount
                         source = self.part_of(look, base)
                         model = self.model_of(source)
-                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, q.rating if look and what in (s.get("head"), whole) else 0, opens=[opening(p) for p in opens], gives=piece if "head" in s or whole else None, model=model)
+                mod = self.option(f"{short}_{what}_{shown}", shown, at, target, here, q.rating if look and what in (s.get("head"), whole) else 0, opens=[opening(p) for p in opens if p not in s.get("under", ())], gives=piece if "head" in s or whole else None, model=model)
                 if i == 0:
                     mods.append(mod)
         if whole:       # what the armor has at index 0 for slots that no choice covers, such as gloves, is always on

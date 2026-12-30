@@ -2,8 +2,10 @@
 
 #include "EngineCalculations.h"
 #include "Fixes.h"
+#include "Hook.h"
 #include "Patch.h"
 #include "Settings.h"
+#include "ViewRules.h"
 
 namespace
 {
@@ -20,34 +22,65 @@ namespace
 		REX::INFO("the view stays, because the gun is being reloaded");
 	}
 
+	ViewRules::Provider prone{ nullptr };
+	std::atomic_bool    ready{ false };
+	bool                reloadEnabled{ false };
+
+	ViewRules::Locks Locks()
+	{
+		return { reloadEnabled && IsReloading(), ViewRules::Locked(prone) };
+	}
+
 	struct FirstPerson
 	{
 		static void Hook(RE::TESCameraState* a_state, RE::ButtonEvent* a_event)
 		{
-			if (a_event && IsReloading()) {
-				if (a_event->strUserEvent == "TogglePOV"sv) {
-					if (!a_event->QPressed()) {
-						*(reinterpret_cast<bool*>(a_state) + 0x83) = false;
+			if (a_event && a_event->strUserEvent == "TogglePOV"sv) {
+				const auto locks = Locks();
+				if (toggle.Block(locks.BlockThirdPerson(), a_event->QJustPressed(), a_event->QPressed())) {
+					*(reinterpret_cast<bool*>(a_state) + 0x83) = false;
+					if (locks.reload && !a_event->QPressed()) {
 						LogStay();
 					}
 					a_event->handled = RE::InputEvent::HANDLED_RESULT::kStop;
 					return;
 				}
-				if (a_event->strUserEvent == "ZoomOut"sv) {
-					return;
-				}
+			} else if (a_event && a_event->strUserEvent == "ZoomOut"sv && Locks().BlockThirdPerson()) {
+				return;
 			}
 			original(a_state, a_event);
 		}
 
+		static inline ViewRules::Toggle toggle;
 		static inline void (*original)(RE::TESCameraState*, RE::ButtonEvent*){ nullptr };
+	};
+
+	bool InstallFirstPerson()
+	{
+		REL::Relocation<std::uintptr_t> first{ RE::VTABLE::FirstPersonState[0] };
+		if (!FirstPerson::original) {
+			FirstPerson::original = reinterpret_cast<decltype(FirstPerson::original)>(first.write_vfunc(0x8, FirstPerson::Hook));
+		}
+		return FirstPerson::original && *reinterpret_cast<decltype(FirstPerson::original)*>(first.address() + 8 * sizeof(void*)) == FirstPerson::Hook;
+	}
+
+	struct AutoVanity
+	{
+		static void Enter(RE::PlayerCamera* a_camera)
+		{
+			if (!ViewRules::Locked(prone)) {
+				original(a_camera);
+			}
+		}
+
+		static inline void (*original)(RE::PlayerCamera*){ nullptr };
 	};
 
 	struct ThirdPerson
 	{
 		static void Hook(RE::ThirdPersonState* a_state, RE::ButtonEvent* a_event)
 		{
-			if (a_event && IsReloading()) {
+			if (a_event && Locks().BlockFirstPerson()) {
 				if (a_event->strUserEvent == "TogglePOV"sv) {
 					if (!a_event->QPressed()) {
 						// Holding the key turns the camera around the player. The game turns it back like this.
@@ -178,6 +211,35 @@ namespace
 	};
 }
 
+extern "C" __declspec(dllexport) bool EngineFixes_ProneViewReady()
+{
+	return ready.load();
+}
+
+void Fixes::ProneView()
+{
+	const auto module = REX::W32::GetModuleHandleA("Prone.dll");
+	if (!module) {
+		return;
+	}
+	const auto provider = reinterpret_cast<ViewRules::Provider>(REX::W32::GetProcAddress(module, "Prone_BlocksThirdPerson"));
+	if (!provider || !InstallFirstPerson()) {
+		REX::ERROR("prone view unavailable: missing provider or first-person handler");
+		return;
+	}
+
+	// UNVERIFIED: both idle paths call this function, which selects camera state 1.
+	const auto enter = REL::ID(853233).address();  // 1.10.163 RVA 0x124E6D0
+	if (!Patch::Matches(enter, { 0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x41, 0x28 }) ||
+		Hook::Install(reinterpret_cast<void*>(enter), reinterpret_cast<void*>(&AutoVanity::Enter), reinterpret_cast<void**>(&AutoVanity::original))) {
+		REX::ERROR("prone view unavailable: cannot guard the idle camera");
+		return;
+	}
+	prone = provider;
+	ready.store(true);
+	REX::INFO("prone view ready");
+}
+
 bool Fixes::ReloadAndView()
 {
 	// The game starts a reload again if the view changed during it.
@@ -186,11 +248,10 @@ bool Fixes::ReloadAndView()
 			{ 0x40, 0x32, 0xFF, 0x90 })) {  // xor dil, dil
 		return false;
 	}
-	REL::Relocation<std::uintptr_t> first{ RE::VTABLE::FirstPersonState[0] };
+	reloadEnabled = InstallFirstPerson();
 	REL::Relocation<std::uintptr_t> third{ RE::VTABLE::ThirdPersonState[0] };
-	FirstPerson::original = reinterpret_cast<decltype(FirstPerson::original)>(first.write_vfunc(0x8, FirstPerson::Hook));
 	ThirdPerson::original = reinterpret_cast<decltype(ThirdPerson::original)>(third.write_vfunc(0x8, ThirdPerson::Hook));
-	return true;
+	return reloadEnabled;
 }
 
 bool Fixes::CompanionCarryWeight()

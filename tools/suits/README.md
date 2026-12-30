@@ -5,6 +5,7 @@ Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per
     python make.py --plugins <plugin folder> <game Data> --order <plugins.txt> --out <folder>
 
 - `suits.py` is the table: what every version of a suit has, the limbs, sizes, paints, styles and extras.
+- `fit_body.py` rebuilds outfit meshes to the body the list uses, for mods that ship them with every BodySlide slider at zero. Its output is others' work and stays out of this repo; its usage is at the top of the file.
 - `white_leather.py` makes the white paint from the game's own leather. Its files stay out of this repo.
 - Each limb has the class of its piece: 0 to 50 in steps of 10, from `IronManArmorTiers.esp`. The item card shows the average of the five.
 - Energy and other resistances are one number for the whole suit, whatever is attached.
@@ -23,5 +24,6 @@ Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per
 - Heavy BoS is by limb, with paints and chest decals; its helmet's decals don't show and are left out. BOS Armor is its uniform, vest, plates, packs and two colors.
 - A third plugin, `IronManSuits3.esp`, takes suits marked `third`, chained on the other two the same way. 2077 and Vertibird Flight are in it: CROSS clothes with a jacket and gloves, and their headset and helmet. 2077 keeps only the colors that aren't low-resolution placeholders. The PMC and Gunner Operator outfits are in it too.
 - The first plugin is light and nearly full, so suits marked `second` go into `IronManSuits2.esp`, another light plugin with the first as its master. It must be enabled after `IronManSuits.esp`. The part and protection keywords stay in the first, so the F4SE plugins need no change. Its IDs are under "second" in `ids.json`.
+- The IEX Expedition suit's shirt comes with every open or missing jacket (`under` in `suits.py`), so that no choice leaves the chest bare.
 - `ids.json` ties IDs to names. Keep it, and don't rename what is in use.
 - The numbers of the keywords are the same as in `f4se/shared/SuitParts.h`.
