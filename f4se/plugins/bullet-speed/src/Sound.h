@@ -5,6 +5,6 @@
 template <class T>
 constexpr T* PassBySound(T* a_fired, T* a_round, const T* a_crack, const T* a_plain)
 {
-	const auto passBy = [&](const T* a_sound) { return a_sound && (a_sound == a_crack || a_sound == a_plain); };
-	return passBy(a_fired) && passBy(a_round) ? a_round : a_fired;
+	const auto isPassBy = [&](const T* a_sound) { return a_sound && (a_sound == a_crack || a_sound == a_plain); };
+	return isPassBy(a_fired) && isPassBy(a_round) ? a_round : a_fired;
 }
