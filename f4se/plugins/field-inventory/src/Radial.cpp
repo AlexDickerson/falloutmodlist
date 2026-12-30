@@ -80,6 +80,7 @@ namespace
 		if (const float wanted = speed; slowed == 0.0F && wanted < 1.0F && vats->magicTimeSlowdown <= 0.0F && RE::BSTimer::QGlobalTimeMultiplierTarget() == 1.0F) {
 			vats->SetMagicTimeSlowdown(wanted, wanted);
 			slowed = wanted;
+			REX::INFO("radial menu: time at {}", wanted);
 		}
 	}
 
@@ -93,6 +94,7 @@ namespace
 		}
 		if (RE::BSTimer::QGlobalTimeMultiplierTarget() == ours) {
 			vats->SetMagicTimeSlowdown(0.0F, 1.0F);
+			REX::INFO("radial menu: time back to normal");
 		} else {
 			// V.A.T.S. runs the clock now. The call above would set it back to full speed.
 			vats->magicTimeSlowdown = 0.0F;
