@@ -843,3 +843,12 @@ def test_a_claim_that_is_removed_mid_run_still_leaves_results(fake, tmp_path):
     chosen = [checks.Check("a", lambda game, kit: (fake.released.append("c1"), (_ for _ in ()).throw(check.Trouble("the claim is gone")))[1], None, controls=False)]
     report = check.play(fake, chosen, [], tmp_path / "out", False, lambda text: None)
     assert report["results"]["a"]["state"] == "unknown"
+
+
+def test_a_start_that_cannot_happen_yet_does_not_fail_the_list(fake, tmp_path):
+    def start(claim, visit):
+        raise check.NotNow("the server holds version 1 and the PC 2")
+    fake.start, fake.stop = start, lambda claim, out=None: None
+    said = []
+    report = check.play(fake, [c for c in checks.CHECKS if c.id == "util-load"], [], tmp_path / "out", False, said.append)
+    assert report["results"] == {} and any("not run" in line for line in said)

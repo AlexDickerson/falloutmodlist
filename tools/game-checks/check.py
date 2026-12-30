@@ -338,6 +338,8 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 reuse = False
                 return "a new game"
             usable = not any(c.last or c.id in SPOILS or results[c.id]["state"] == "unknown" for c in chosen if c.id in results)
+        except NotNow as error:         # an install landed and the server doesn't hold the new list yet: nothing wrong with the list
+            say(f"not run: {error}")
         except Cut:                     # it took too long for the gap before an install, so what it was at has to run again
             if rest := [c for c in group or [] if c.id not in results]:
                 mine.insert(0, rest)

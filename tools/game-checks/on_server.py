@@ -24,6 +24,17 @@ def translated():
 
 
 @contextlib.contextmanager
+def translated_but_not_now():
+    """Like translated(), but leaves "not now" to the caller: at a start it means the server's list is behind."""
+    try:
+        yield
+    except server.ServerNotNow:
+        raise
+    except server.ServerTrouble as error:
+        raise Trouble(str(error)) from None
+
+
+@contextlib.contextmanager
 def untold():
     """For what only looks at the copy. If the server refuses that, the game still runs, so a check couldn't measure; it is
     not a game that stopped."""
@@ -134,9 +145,12 @@ class ServerCopy:
     def start(self, name, visit):
         shutil.rmtree(self.mirror, ignore_errors=True)
         self.mirror.mkdir(parents=True)
-        with translated():
-            problems = self.servers.start(name, visit, minutes=GAME_MINUTES)
-            self.version = self.servers.build()["installed"]["version"]
+        try:
+            with translated_but_not_now():
+                problems = self.servers.start(name, visit, minutes=GAME_MINUTES)
+                self.version = self.servers.build()["installed"]["version"]
+        except server.ServerNotNow as error:
+            raise NotNow(str(error)) from None
         return problems
 
     def send(self, name, commands, copy=1, seconds=60):
