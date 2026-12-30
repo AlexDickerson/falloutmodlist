@@ -475,16 +475,21 @@ def the_screen(game, kit):
 @check("rig-panel-key", fault=deaf_page)
 @alone
 def panel_key(game, kit):
-    """H in the inventory panel."""
+    """H in the inventory panel goes to the panel's Rig tab, which replaces the separate rig screen."""
     outfit(game)
     since = length(game)
+    tab = lambda: len(re.findall(r"sent rig: \d+ bytes", game.log("FieldInventory") or ""))
     with panel(game):
         picture(game, "inventory-panel")
+        before = tab()
         if not swap["deaf"]:
             keys(game, H)
         game.run("!wait 2")
-        opened = bool(said(game, r"\bopened", since))
+        shown = tab() > before
+        screen_too = bool(said(game, r"\bopened", since))
         picture(game, "from-the-panel")
-    if not opened:
-        raise Wrong("H in the inventory panel doesn't open the rig screen.")
-    return "H in the inventory panel opens the rig screen."
+    if not shown:
+        raise Wrong("H in the inventory panel doesn't go to its Rig tab.")
+    if screen_too:
+        raise Wrong("H in the inventory panel opened the separate rig screen besides the Rig tab.")
+    return "H in the inventory panel goes to its Rig tab."
