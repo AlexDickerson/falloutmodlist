@@ -30,6 +30,9 @@ diner at one end, a gas station at the other and houses on the streets behind. I
 stand on straight stretches. A free paved line through the zone becomes the main street. The shops are copies of
 places in the game (town.py `DESIGNS`, a box on the game's map each); where the game has no exterior for a kind of
 shop, a plain front gets one of the game's signs.
+The fronts are shells made to stand against another building, so behind each is one flat wall. town.py `BACKS`
+names those walls by shell, and `back` puts the game's add-on pieces on them: rows of windows, a back door with its
+frame, a wall unit and some litter, swapped and thinned by the design's name. A new shell needs its line in `BACKS`.
 
 Suburb houses are no higher than `suburb.TALLEST`, not city brick and not on posts over water; a
 porch sets which side is the front, and each lot takes the least used house that fits. Heights are level under all
