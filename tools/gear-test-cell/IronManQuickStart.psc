@@ -89,7 +89,7 @@ Event OnQuestInit()
 	Utility.Wait(1.0)
 
 	If (Game.GetFormFromFile(0x802, "IronManQuickStart.esp") as Message).Show() == 1
-		GardenOfEden2.ExecuteConsoleCommand("sexchange", player)
+		RunCommand("player.sexchange")
 		Utility.Wait(2.0)
 		If player.GetActorBase().GetSex() != 1
 			Log("still male")
@@ -129,3 +129,6 @@ Function Log(String asText)
 	Debug.OpenUserLog("QuickStart")
 	Debug.TraceUser("QuickStart", asText)
 EndFunction
+
+; In Console Bridge.
+Bool Function RunCommand(String asCommand) Global Native

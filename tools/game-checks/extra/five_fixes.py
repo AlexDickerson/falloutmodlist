@@ -104,6 +104,9 @@ def tap(seconds=0.15):
 @check("bullet-time-toggle", fault=broken)
 def toggle(game, kit):
     """Every press changes it once: on, off, on, off."""
+    changes = game.slots.changes or {}
+    if not any((Path(f) / "MCM" / "Settings" / "BulletTime.ini").is_file() for f in [*changes.get("add", ()), *changes.get("replace", {}).values()]):
+        raise CantTell("it needs --list with a folder that holds MCM\\Settings\\BulletTime.ini, with bToggle=1 and iKey=3")
     m4(game)
     game.set(actionpoints=500)
     said = lambda: [m for line in log(game, "BulletTime") for m in re.findall(r"\b(start|end): ", line)]

@@ -137,8 +137,7 @@ def quick_script(source, marker, ammo):
 
         *load(own, MESSAGE, box), call(box, "Show", *[0.0] * 9, to=number),
         (EQ, [flag, number, 1], None), (JMPF, [flag, "special"], None),
-        (CAST, [ref, player], None),
-        static("GardenOfEden2", "ExecuteConsoleCommand", "sexchange", ref, to=flag), wait(2.0),
+        static(NAME, "RunCommand", "player.sexchange", to=flag), wait(2.0),
         call(player, "GetActorBase", to=base), call(base, "GetSex", to=number),
         (EQ, [flag, number, 1], None), (JMPT, [flag, "special"], None),
         log("still male"),
@@ -181,6 +180,7 @@ def quick_script(source, marker, ammo):
             static("Debug", "OpenUserLog", "QuickStart", to=flag),
             static("Debug", "TraceUser", "QuickStart", Name("asText"), 0, to=flag),
         ], {"::temp0": "Bool"}),
+        ("RunCommand", [("asCommand", "String")], [], [], "Bool", 3),      # global and native, in Console Bridge
     ], NAME + ".psc", "ironman", "ironman")
 
 

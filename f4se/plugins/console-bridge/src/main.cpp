@@ -2,6 +2,7 @@
 #include "Mailbox.h"
 #include "Probe.h"
 
+#include <GameThread.h>
 #include <Startup.h>
 
 #include <REX/W32/OLE32.h>
@@ -55,6 +56,20 @@ namespace
 	}
 
 	// Commands need the game's forms, so nothing is accepted before they are loaded.
+	// For the script of IronManQuickStart.esp (tools/gear-test-cell), which can't change the player's sex by itself.
+	bool RunCommand(std::monostate, RE::BSFixedString a_command)
+	{
+		REX::INFO("quick start runs {}", a_command.c_str());
+		GameThread::AddTask("quick start command", [command = std::string(a_command.c_str())] { RE::Console::ExecuteCommand(command.c_str()); });
+		return true;
+	}
+
+	bool RegisterScript(RE::BSScript::IVirtualMachine* a_vm)
+	{
+		a_vm->BindNativeMethod("IronManQuickStart", "RunCommand", RunCommand);
+		return true;
+	}
+
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)
 	{
 		static bool started = false;
@@ -108,5 +123,6 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (Console::Install() && !F4SE::GetMessagingInterface()->RegisterListener(OnMessage)) {
 		REX::ERROR("could not listen for F4SE messages");
 	}
+	F4SE::GetPapyrusInterface()->Register(RegisterScript);
 	return true;
 }
