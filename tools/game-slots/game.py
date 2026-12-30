@@ -8,6 +8,7 @@ python game.py renew <claim> [--minutes 20]
 python game.py release <claim>
 python game.py stop-all
 python game.py claim ... --server          a copy on the Linux server instead, then run, start, send, stop and release as above
+python game.py picture <claim> --out name.jpg [--note "what to look at"]    what a server copy shows, into the owner's review
 python game.py debug <claim> [--copy N] break|read|detach ...    look inside a server copy's game; see SERVER.md
 python game.py server-sync [--background|--stop]   brings the server's mod list up to the installed one; see SERVER.md
 
@@ -983,6 +984,30 @@ class Slots:
 
 
 # ---------------------------------------------------------------- command line
+def picture(servers, a):
+    """Saves what a server copy shows now and hands it to the owner's screenshot review, marked as the server's."""
+    out = Path(a.out).resolve()
+    if out.suffix.lower() not in (".jpg", ".jpeg"):
+        raise Trouble("--out names a .jpg file")
+    if out.exists():
+        raise Trouble(f"{out} already exists; give each picture its own name")
+    review = Path(servers.pc.c.get("review") or servers.folder.resolve().parents[1] / "Couch View" / "screenshots.py")
+    if not a.no_review and not review.is_file():
+        raise Trouble(f"the screenshot review isn't at {review}; set \"review\" in config.json, or use --no-review")
+    claim, slot, jpeg = servers.picture(a.claim, a.copy, a.settle)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(jpeg)
+    print(f"Saved {out} (server slot {slot}).")
+    if a.no_review:
+        return
+    purpose = f"From the server (slot {slot}): {(a.note or claim['what']).strip()}"
+    done = subprocess.run([sys.executable, "-B", str(review), "--as", claim["who"], "--for", purpose, str(out)],
+                          capture_output=True, text=True, timeout=120)
+    if done.returncode:
+        raise Trouble(f"the picture is saved, but the review didn't take it: {done.stderr.strip()[-400:]}")
+    print(done.stdout.strip())
+
+
 def on_server(servers, a):
     """The commands for a claim on the server."""
     if a.do == "renew":
@@ -1003,6 +1028,8 @@ def on_server(servers, a):
         show(servers.send(a.claim, a.commands, a.copy))
     elif a.do == "stop":
         servers.stop(a.claim, a.out)
+    elif a.do == "picture":
+        picture(servers, a)
     elif a.do == "debug":
         request = {"op": a.op}
         if a.op == "break":
@@ -1157,6 +1184,13 @@ def parser():
             p.add_argument("--copy", type=int, default=1)
         elif name == "stop":
             p.add_argument("--out", help="folder for the logs")
+    p = sub.add_parser("picture", help="save what a server copy of your own shows and send it to the screenshot review")
+    p.add_argument("claim")
+    p.add_argument("--out", required=True, help="a new .jpg file")
+    p.add_argument("--note", help="what the owner should look at; without it, the claim's --for")
+    p.add_argument("--copy", type=int, default=1)
+    p.add_argument("--settle", type=float, default=4, help="seconds to watch before the frame is kept")
+    p.add_argument("--no-review", action="store_true", help="only save the file")
     p = sub.add_parser("debug", help="look inside the game of a server copy of your own; see SERVER.md")
     p.add_argument("claim")
     p.add_argument("--copy", type=int, default=1)
@@ -1205,6 +1239,8 @@ def main(argv=None):
         return
     if a.do == "debug":
         raise Trouble("debug works on server claims only, which start with s")
+    if a.do == "picture":
+        raise Trouble("picture works on server claims only, which start with s; on the PC use game-checks/pictures.py")
     if a.do == "host":
         try:
             slots.host()
