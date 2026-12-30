@@ -213,18 +213,11 @@ namespace Prompts
 			REX::INFO("  {:08X}, stack {}: {}", a_item.object->GetFormID(), a_item.stack, done ? "used" : "the game refused it, so it stays in the bag");
 		}
 
-		template <class... Args>
-		void CallActor(RE::TESObjectREFR& a_actor, const char* a_function, Args... a_args)
+		// The console's own command for it. Calling the Papyrus method only works on someone who already has a script
+		// object in the game's script machine, which a trader may not have.
+		void Console(const RE::TESObjectREFR& a_actor, std::string_view a_command)
 		{
-			const auto game = RE::GameVM::GetSingleton();
-			const auto vm = game ? game->GetVM() : nullptr;
-			if (!vm) {
-				return;
-			}
-			const auto handle = vm->GetObjectHandlePolicy().GetHandleForObject(std::to_underlying(RE::ENUM_FORM_ID::kACHR), &a_actor);
-			if (!vm->DispatchMethodCall(handle, "Actor", a_function, RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor>{}, a_args...)) {
-				REX::ERROR("could not call Actor.{}", a_function);
-			}
+			RE::Console::ExecuteCommand(std::format("{:08X}.{}", a_actor.GetFormID(), a_command).c_str());
 		}
 
 		void Handle(RE::PlayerCharacter& a_player, const Press& a_press)
@@ -236,10 +229,10 @@ namespace Prompts
 			REX::INFO("prompt {} on {:08X}", std::to_underlying(a_press.prompt), target->GetFormID());
 			switch (a_press.prompt) {
 			case Prompt::kTrade:
-				CallActor(*target, "ShowBarterMenu");
+				Console(*target, "showbartermenu");
 				break;
 			case Prompt::kInventory:
-				CallActor(*target, "OpenInventory", true);
+				Console(*target, "openactorcontainer 1");
 				break;
 			case Prompt::kTake:
 				a_player.PickUpObject(target.get(), 1, true);
