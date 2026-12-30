@@ -187,10 +187,23 @@ def slower(set):
     return lambda **stats: set(**{n: 5 if (n, v) == ("agility", 10) else v for n, v in stats.items()})
 
 
+@contextlib.contextmanager
+def nobody_near(game):
+    """The people of the test room fight the player at the first shot. In a fight, action points come back at 75% of the
+    normal rate, and magazines aren't filled up."""
+    people = [a["id"] for a in game.actors() if not a["dead"]]
+    game.run(*(f"{p}.disable" for p in people), "player.stopcombat", "!wait 6")
+    try:
+        yield
+    finally:
+        if people:
+            game.run(*(f"{p}.enable" for p in people), "!wait 1")
+
+
 @check("stats-refill", again=True, fault=replaced("set", slower))
 def refill(game, kit):
     found = {}
-    with game.stats("agility", "endurance"):
+    with nobody_near(game), game.stats("agility", "endurance"):
         for agility in (1, 10):
             game.set(endurance=5, agility=agility)
             near(f"Maximum AP at Agility {agility}", game.state()["ap_max"], 100)
