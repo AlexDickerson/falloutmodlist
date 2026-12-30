@@ -146,6 +146,7 @@ Fallout4.esm|0E5881|Flamer
 Fallout4.esm|0FF995|Alien Blaster
 Fallout4.esm|100AE9|Plasma
 Fallout4.esm|15B043|Submachine Gun
+M1928A1.esp|000F99|Colt M1928A1 Thompson
 Fallout4.esm|1633CC|Institute
 Fallout4.esm|171B2B|Cryolator
 Fallout4.esm|215CE4|Institute

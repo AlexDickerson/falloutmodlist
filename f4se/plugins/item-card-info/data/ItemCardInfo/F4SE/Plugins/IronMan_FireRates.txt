@@ -361,6 +361,7 @@ fallout4.esm|148B45|10.10
 fallout4.esm|148B47|10.00
 fallout4.esm|14D09E|10.10
 fallout4.esm|15B043|10.00
+m1928a1.esp|000F99|7.50
 fallout4.esm|15B0DA|9.09
 fallout4.esm|15B0DB|9.09
 fallout4.esm|1633CC|10.00

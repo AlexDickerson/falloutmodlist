@@ -422,7 +422,7 @@ TacticalReload.esm|*|Tactical Reload|Bwones|Bwones
 TavorX95.esp|*|Tavor X95|FX0x01|FX0x01
 That Gun of the wasteland.esp|*|That Gun of the Wasteland (.223 Pistol - 556 Pistol - PKD Blaster)|Gecko In A Can 77|Gecko In A Can 77
 TheKite_Railroad_Handmaiden.esp|*|TheKite's Handmaiden|TheKite and Niero|TheKite and Niero
-ThompsonSMGReplacer.esp|*|Thompson SMG Replacer|Antistar|Antistar
+M1928A1.esp|*|M1928A1 Thompson - Day of Infamy|noniac|noniac
 Tina De Luca and Doctor Penske Face Gen Data.esp|*|Tina De Luca and Doctor Penske FACE FIX|LilyHexOG|LilyHexOG
 TMR_GlitchfinderAIO.esm|*|The Midnight Ride - Glitchfinder All-In-One|Glitchfinder|Glitchfinder
 TrueStorms - Lightweight Lighting.esp|*|Hampers Hub - Tweak Patches for Lunar Gunmetal Shatter ELFX UIL PRP UNPC OCBP CCO FG RED SCDO. HUD. LODs|Hamper|Hamper

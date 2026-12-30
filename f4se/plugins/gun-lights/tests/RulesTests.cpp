@@ -36,6 +36,9 @@ int main()
 		"our texture: whole nearby, only its middle far away");
 	check(Rules::DotShrink(100.0f, 0.5f, true) == 2.0f, "our texture: the size setting");
 
+	check(Rules::NightShrink(1.0f, 150.0f, 450.0f) == 3.0f && Rules::NightShrink(0.5f, 1400.0f, 450.0f) == 0.5f && Rules::NightShrink(1.0f, 150.0f, 0.0f) == 1.0f,
+		"night vision: no larger on the screen nearby");
+
 	const Rules::Vector from{ 0.0f, 2.0f, 0.0f }, to{ 1.0f, 300.0f, -2.0f };
 	const Rules::Turn   turn{ from, to };
 	const auto          turned = turn(from);
@@ -51,6 +54,14 @@ int main()
 	check(picks.size() == 3 && picks.at("000183|MWIIM4.esp") == 2 && picks.at("000001|[COD]BO6Kent.esp") == 4 && picks.at("000003|b=c.esp") == 3,
 		"picked colors are read, the rest is dropped");
 	check(Rules::ReadPicks(Rules::WritePicks(picks)) == picks && Rules::WritePicks({ { "x", 0 } }).empty(), "picked colors are kept, the original needs no line");
+
+	for (const auto name : { "WestTek_Imod_NightVision", "WestTek_Imod_NightVisionBRIGHTEST", "zd_ScopeNightVision", "zd_RiotNightVision", "AER15_IMAD_ATS_NV1", "00CWzd_ScopeTargetingIR" }) {
+		check(Rules::IsNightVision(name), "a night vision filter counts");
+	}
+	for (const auto name : { "", "WestTek_Imod_Thermal", "zd_ThermalOptics", "WestTek_ImodOff_NightVision", "Zd_NightVisionTransOff", "zd_ScopeTargeting", "M500_ReapIR_IMAD", "FS_IMOD_SunglassesDimEffect_01_Julbo01" }) {
+		check(!Rules::IsNightVision(name), "thermal, fading and other filters don't");
+	}
+	check(Rules::ReadPicks("a=infrared").at("a") == Rules::INFRARED, "infrared is kept like the other colors");
 
 	using Key = Rules::TapOrHold;
 	Key key;

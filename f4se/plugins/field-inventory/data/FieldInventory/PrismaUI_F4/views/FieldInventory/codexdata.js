@@ -83,7 +83,7 @@ window.CODEX = {
 {"id":"gun|American 180","name":"American 180","group":"Submachine guns","forms":["american180nv.esp|000800"],"round":".22 Round","by":[["Triggerman",5],["Raider boss",3],["Raider boss, power armor",3],["Gunner, automatic",3],["Railroad agent",2]],"rate":7.5},
 {"id":"gun|Calico M100","name":"Calico M100","group":"Submachine guns","forms":["cwcalico.esp|000001"],"round":".22 Round","by":[],"rate":9.23},
 {"id":"gun|Carl Gustaf m/45","name":"Carl Gustaf m/45","group":"Submachine guns","forms":["dakswedishk.esp|000006"],"round":"9mm Round","by":[["Triggerman",5],["Raider boss",3],["Raider boss, power armor",3],["Gunner, automatic",3],["Railroad agent",2]],"rate":7.5},
-{"id":"gun|Colt M1928A1 Thompson","name":"Colt M1928A1 Thompson","group":"Submachine guns","forms":["fallout4.esm|15B043"],"round":".45 Round","by":[["Triggerman",18]],"rate":10.0},
+{"id":"gun|Colt M1928A1 Thompson","name":"Colt M1928A1 Thompson","group":"Submachine guns","forms":["m1928a1.esp|000F99"],"round":".45 Round","by":[["Triggerman",18]],"rate":10.0},
 {"id":"gun|Enfield MP-45","name":"Enfield MP-45","group":"Submachine guns","forms":["cw45mp.esp|000FA8"],"round":".45 Round","by":[["Raider, automatic gun",12],["Hermit crab",9],["Raider",4],["Raider, power armor",4],["Forged",4]],"rate":9.23},
 {"id":"gun|FN P90","name":"FN P90","group":"Submachine guns","forms":["combinedarmsexpack.esp|007557"],"round":"5.7mm Round","by":[],"rate":9.09},
 {"id":"gun|Handmade SMG","name":"Handmade SMG","group":"Submachine guns","forms":["dakborz.esp|000004"],"round":".32 Round","by":[["Diamond City guard",50],["Scavenger",44],["Forged, grenadier",33],["Prewar cultist boss",15],["Super mutant, automatic",12]],"rate":7.5},

@@ -3,6 +3,9 @@
 # gun|plugin|form ID|ammo|cm of its default barrel|cm that is usual for its ammo
 # barrel|gun's plugin|gun's form ID|part's plugin|part's form ID|cm
 muzzle|10mmrevolver.esp|000027|comp
+muzzle|m1928a1.esp|001752|comp
+muzzle|m1928a1.esp|00281C|supp
+muzzle|m1928a1.esp|005600|bare
 muzzle|10mmrevolver.esp|000028|brake
 muzzle|22pack.esp|000022|bare
 muzzle|22pack.esp|000023|comp
@@ -2565,6 +2568,7 @@ gun|fallout4.esm|14831A|Ammo308Caliber|26.3|55.25
 gun|fallout4.esm|14831B|Ammo45Caliber|6|17.9
 gun|fallout4.esm|14831C|AmmoShotgunShell|32.8|49.05
 gun|fallout4.esm|15B043|Ammo45Caliber|33.1|17.9
+gun|m1928a1.esp|000F99|Ammo45Caliber|26.7|17.9
 gun|folon - webley1913.esp|000F99|Munitions_Ammo455Caliber|17.2|17.2
 gun|folon_bren.esp|000F99|Munitions_Ammo303Caliber|69.5|73.2
 gun|folon_dardick.esp|000F9C|Ammo38Caliber|17.2|20.7

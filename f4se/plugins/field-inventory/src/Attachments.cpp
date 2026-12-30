@@ -402,7 +402,15 @@ namespace Attachments
 
 		std::string Changes(const RE::TESObjectWEAP& a_gun, const RE::TESObjectWEAP::InstanceData* a_instance, const std::vector<Installed>& a_parts, const Mod* a_old, const Mod& a_new)
 		{
-			const auto [before, after] = Swap(a_parts, a_old, a_new);
+			auto [before, after] = Swap(a_parts, a_old, a_new);
+			// What hangs on the old part and finds no place on the new one comes off with it.
+			std::vector<AttachRules::Part> rules;
+			for (const auto& part : a_parts) {
+				rules.push_back(Rule(*part.mod));
+			}
+			const auto added = Rule(a_new);
+			const auto gone = AttachRules::Orphans(Points(a_gun.attachParents), std::move(rules), a_old ? a_old->GetFormID() : 0, &added);
+			std::erase_if(after, [&](const Mod* a_part) { return a_part != &a_new && std::ranges::find(gone, a_part->GetFormID()) != gone.end(); });
 			std::string out;
 			for (const auto& number : NUMBERS) {
 				const double now = Compute(a_gun, number, before);

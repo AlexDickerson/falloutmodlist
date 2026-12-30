@@ -2,11 +2,14 @@
 import io
 import json
 import os
+import subprocess
+import sys
 import tarfile
 from pathlib import Path
 
 import pytest
 
+import game
 import server
 from server import ServerNotNow, ServerSlots, ServerTrouble, SyncStopped, difference, if_free, layout
 from server_agent import Agent, patch_case
@@ -391,3 +394,65 @@ def test_a_plugin_that_needs_a_personal_one_keeps_the_sync_from_running(servers,
     with pytest.raises(server.ServerTrouble, match="needs suit.esp"):
         servers.sync(say=lambda text: None)
     assert "needs suit.esp" in servers.status()["sync_failed"]
+
+
+def grabber(code):
+    """A Remote whose server_grab.py is a local script."""
+    remote = server.Remote(["ssh"], "folder", 50)
+    remote.watcher = lambda slot, fps, quality, seconds: subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE,
+                                                                         stdout=subprocess.PIPE)
+    return remote
+
+
+def test_a_picture_is_not_one_of_the_grabbers_first_frames():
+    code = ("import struct,sys,time\n"
+            "for n in range(40):\n"
+            "    f=b'frame%d'%n; sys.stdout.buffer.write(struct.pack('<I',len(f))+f); sys.stdout.flush(); time.sleep(0.02)\n"
+            "sys.stdin.read()")
+    assert int(grabber(code).picture(1, 0.2)[5:]) >= server.PICTURE_FRAMES - 1
+
+
+def test_no_frames_is_an_error_not_an_empty_picture():
+    with pytest.raises(ServerTrouble):
+        grabber("pass").picture(1, 0.1)
+
+
+@pytest.fixture
+def shooting(servers, tmp_path, monkeypatch):
+    servers.sync(say=lambda *_: None)
+    name, _ = servers.claim("Gun thread", "sights on the M4")
+    servers.remote.picture = lambda slot, settle: b"jpeg"
+    review = tmp_path / "screenshots.py"
+    review.write_text("import sys, pathlib; pathlib.Path(__file__).with_suffix('.args').write_text(repr(sys.argv[1:])); print('Added 1')")
+    servers.pc.c["review"] = str(review)
+    return name, review.with_suffix(".args")
+
+
+def shoot(servers, *words):
+    game.on_server(servers, game.parser().parse_args(["picture", *words]))
+
+
+def test_a_picture_goes_to_the_review_marked_as_the_servers(servers, shooting, tmp_path):
+    name, seen = shooting
+    out = tmp_path / "pics" / "side.jpg"
+    shoot(servers, name, "--out", str(out), "--note", "the front sight")
+    assert out.read_bytes() == b"jpeg"
+    assert seen.read_text() == repr(["--as", "Gun thread", "--for", "From the server (slot 1): the front sight", str(out)])
+    with pytest.raises(game.Trouble):
+        shoot(servers, name, "--out", str(out))      # never over an earlier one
+
+
+def test_a_picture_can_stay_out_of_the_review(servers, shooting, tmp_path):
+    name, seen = shooting
+    shoot(servers, name, "--out", str(tmp_path / "a.jpg"), "--no-review")
+    assert not seen.exists()
+
+
+def test_a_missing_review_is_said_before_the_picture(servers, shooting, tmp_path):
+    name, _ = shooting
+    servers.pc.c["review"] = str(tmp_path / "none.py")
+    with pytest.raises(game.Trouble):
+        shoot(servers, name, "--out", str(tmp_path / "a.jpg"))
+    assert not (tmp_path / "a.jpg").exists()
+    with pytest.raises(ServerTrouble):
+        shoot(servers, name, "--out", str(tmp_path / "a.jpg"), "--copy", "2", "--no-review")
