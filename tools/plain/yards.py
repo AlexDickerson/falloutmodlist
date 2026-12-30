@@ -55,8 +55,9 @@ def pick(rng, weighted):
 
 
 class Yards:
-    def __init__(self, m, spots, every, forms, ground, road_half):
+    def __init__(self, m, spots, every, forms, ground, road_half, solid=()):
         self.m, self.spots, self.every, self.forms = m, spots, every, forms
+        self.solid = list(solid)        # other buildings: no yard runs into them
         self.ground, self.half = ground, road_half
         self.out, self.taken, self.fences = {}, [], []
         self.walls = []         # building pieces near the ground: what a path stops at
@@ -135,7 +136,7 @@ class Yards:
         front = suburb.front(group)
         faces = None if front is None else (math.sin(front + turn), math.cos(front + turn))
         best = None
-        lines = [(a, b, self.half) for a, b in self.m.paved]
+        lines = [(a, b, self.half) for a, b, _ in self.m.roads]
         lines += [(a, b, half) for points, half in self.m.dirt for a, b in zip(points, points[1:])]
         for a, b, half in lines:
             length = math.dist(a, b)
@@ -166,7 +167,7 @@ class Yards:
             (fx, fy), u, n = f["foot"], f["u"], f["n"]
             # Bound now: each lot keeps its own frame.
             at = lambda t, d, fx=fx, fy=fy, u=u, n=n: (fx + u[0] * t + n[0] * d, fy + u[1] * t + n[1] * d)
-            others = [s for i, s in enumerate(self.spots) if i != number]
+            others = [s for i, s in enumerate(self.spots) if i != number] + self.solid
 
             def free(points):
                 for p in points:
@@ -292,21 +293,23 @@ class Yards:
         rng = random.Random(seed + 29)
         x0, y0, x1, y1 = self.m.box
         areas = [lot["area"] for lot in lots]
+        built = sum(self.m.weight.get(k, 0) for k in ("suburb", "town"))
         for gx in np.arange(x0, x1, WASTE_STEP):
             for gy in np.arange(y0, y1, WASTE_STEP):
                 x, y = gx + rng.uniform(0, WASTE_STEP), gy + rng.uniform(0, WASTE_STEP)
                 name, luck, heading = pick(rng, WASTE), rng.random(), rng.uniform(0, 6.28)
-                if (luck > WASTE_SHARE or not self.m.has(x, y) or self.m.at(self.m.weight["suburb"], x, y) < .6
+                if (luck > WASTE_SHARE or not self.m.has(x, y) or self.m.at(built, x, y) < .6
+                        or any(ruins.inside(np.array(x), np.array(y), *s) < 60 for s in self.solid)
                         or self.road(x, y) < 180 or any(a[0] < x < a[2] and a[1] < y < a[3] for a in areas)):
                     continue
                 self.put(name, x, y, heading, lift=-6.0, swap="IronManPlainBrown" if name.startswith("DeadShrub") else None)
 
 
-def place(m, spots, every, forms, ground, road_half):
+def place(m, spots, every, forms, ground, road_half, solid=()):
     """(refs of every yard, their ground rectangles). `spots` are the houses along roads, as painted.lots gives them."""
     if not spots:
         return [], []
-    yards = Yards(m, spots, every, forms, ground, road_half)
+    yards = Yards(m, spots, every, forms, ground, road_half, solid)
     lots = yards.lots()
     for lot in lots:
         yards.lay(random.Random("%d %d %d" % (m.seed, round(lot["foot"][0]), round(lot["foot"][1]))), lot)

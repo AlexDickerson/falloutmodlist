@@ -35,8 +35,9 @@ SEATS = ("chair", "stool", "couch", "sofa", "table", "bench")
 BLEND = 900             # how far the leveled pad takes to meet the hills
 
 
-def library(esm, known, flat=LEVEL):
-    """Groups that pass the rules: {"centre": (x, y), "ground": z, "half": (w, h), "refs": [...]}."""
+def read(esm, known, left=LEFT, doors=False):
+    """The game's map: its standing references, road piece positions and ground height. `left` names model folders
+    not taken; load doors are only taken with `doors` (a copy of one is an ordinary closed door)."""
     lands, cells, placed, disabled = {}, {}, [], {}
     for sig, form, flags, at, size, cell in world(esm):
         if sig == b"CELL":
@@ -54,7 +55,7 @@ def library(esm, known, flat=LEVEL):
     for form, flags, d in placed:
         base_form = struct.unpack("<I", d[b"NAME"])[0]
         base = known.get(base_form)
-        if not base or base["type"] not in TYPES or not base["model"] or flags & DELETED or b"XTEL" in d:
+        if not base or base["type"] not in TYPES or not base["model"] or flags & DELETED or b"XTEL" in d and not doors:
             continue
         off = flags & DISABLED
         if b"XESP" in d:
@@ -63,11 +64,28 @@ def library(esm, known, flat=LEVEL):
         model = base["model"].lower()
         if model.startswith("landscape\\roads\\") and not off:
             roads.append(struct.unpack_from("<2f", d[b"DATA"]))
-        if off or model.startswith(LEFT):
+        if off or model.startswith(left):
             continue
         scale = struct.unpack("<f", d[b"XSCL"])[0] if b"XSCL" in d else 1.0
         refs.append((form, base_form, model, struct.unpack_from("<3f", d[b"DATA"]),
                      struct.unpack_from("<3f", d[b"DATA"], 12), scale))
+
+    decoded = {}
+
+    def land(x, y):
+        key = int(x // CELL), int(y // CELL)
+        if key not in lands:
+            return None
+        if key not in decoded:
+            decoded[key] = heights(dict(fields(esm.data(*lands[key])))[b"VHGT"])
+        return decoded[key][int((y % CELL) // STEP)][int((x % CELL) // STEP)]
+
+    return refs, roads, land
+
+
+def library(esm, known, flat=LEVEL):
+    """Groups that pass the rules: {"centre": (x, y), "ground": z, "half": (w, h), "refs": [...]}."""
+    refs, roads, land = read(esm, known)
 
     pieces = [r for r in refs if r[2].startswith("architecture\\")]
     grid = {}
@@ -94,16 +112,6 @@ def library(esm, known, flat=LEVEL):
     every = {}
     for r in refs:
         every.setdefault((int(r[3][0] // CELL), int(r[3][1] // CELL)), []).append(r)
-    decoded = {}
-
-    def land(x, y):
-        key = int(x // CELL), int(y // CELL)
-        if key not in lands:
-            return None
-        if key not in decoded:
-            decoded[key] = heights(dict(fields(esm.data(*lands[key])))[b"VHGT"])
-        return decoded[key][int((y % CELL) // STEP)][int((x % CELL) // STEP)]
-
     out, built = [], []      # built: each kept group's own building pieces
     for group in groups.values():
         if not PIECES[0] <= len(group) <= PIECES[1]:

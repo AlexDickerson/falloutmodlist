@@ -262,6 +262,13 @@ def main():
     if os.path.exists(os.path.join(a.site, "paint.json")):
         paint = Paint(esm, a.site, origin, near_h.shape, new)
     form_of = {r["id"]: new() for r in refs}
+    # Statics the site brings along (bent road pieces), with meshes under its files folder.
+    statics, static_of = b"", {}
+    for key, base in known.items():
+        if base.get("new"):
+            static_of[key] = new()
+            statics += record(b"STAT", static_of[key], field(b"EDID", zstring(base["edid"]))
+                              + field(b"OBND", struct.pack("<6h", *base["bounds"])) + field(b"MODL", zstring(base["model"])))
     # Material swaps the site brings along: {name: [[material, replacement]]}, used by refs with "swap".
     swaps, swap_of = b"", {}
     for swap, pairs in objects.get("swaps", {}).items():
@@ -300,7 +307,7 @@ def main():
         size = max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) * r["scale"]
         away = math.hypot(x - cx, y - cy)
         source = originals.get(int(r["id"][2:10], 16)) if r["id"].startswith("o:") else None
-        parts = [(b"NAME", struct.pack("<I", int(r["base"], 16)))]
+        parts = [(b"NAME", struct.pack("<I", static_of.get(r["base"]) or int(r["base"], 16)))]
         flags = 0
         if r["id"] in door_data:
             parts.append((b"XTEL", struct.pack("<I", door_data[r["id"]]) + source[b"XTEL"][4:]))
@@ -395,7 +402,7 @@ def main():
     top = b"".join(group(struct.pack("<i", b), 2, b"".join(
         group(struct.pack("<i", s), 3, b"".join(v)) for s, v in sorted(subs.items())))
         for b, subs in sorted(rooms.items()))
-    body = (paint.records if paint else b"") + (group(b"MSWP", 0, swaps) if swaps else b"") + (group(b"CELL", 0, top) if top else b"") + worlds
+    body = (paint.records if paint else b"") + (group(b"STAT", 0, statics) if statics else b"") + (group(b"MSWP", 0, swaps) if swaps else b"") + (group(b"CELL", 0, top) if top else b"") + worlds
 
     data = field(b"HEDR", struct.pack("<fII", 1.0, count(body), next(ids))) + field(b"CNAM", zstring("AlexDickerson"))
     data += field(b"SNAM", zstring("Dev only. Rebuild with tools/sites."))
