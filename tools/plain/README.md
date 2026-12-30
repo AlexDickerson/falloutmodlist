@@ -19,7 +19,9 @@ types in a quarter of a cell, dropping the thinnest paint layer where zones blen
 
 `--map <folder>` fills a painted map instead: zones of any shape (plain, forest, suburb), roads and an optional
 height map. painted.py describes the folder. Paved roads are straight runs in 1024 steps; where two cross, one lies
-on the other (no junction pieces yet). Heights are level under all paved roads and lots. `terrain_hand.bin` in the
+on the other (no junction pieces yet). Suburb
+zones also lay their own streets, parallel ones with cross streets between; `"streets": false` in a legend entry
+turns that off. Heights are level under all paved roads and lots. `terrain_hand.bin` in the
 site folder overrides the heights.
 
 ```

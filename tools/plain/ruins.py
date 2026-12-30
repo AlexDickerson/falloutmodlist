@@ -107,9 +107,6 @@ def library(esm, known, flat=LEVEL):
             continue
         if sum(r[2][len("architecture\\"):].startswith(HOMES) for r in group) < .6 * len(group):
             continue
-        # A tilted building piece would not survive being turned.
-        if any(abs(math.remainder(v, 2 * math.pi)) > .05 for r in group for v in r[4][:2]):
-            continue
         xs, ys = [r[3][0] for r in group], [r[3][1] for r in group]
         low, high = (min(xs), min(ys)), (max(xs), max(ys))
         if not SIDE[0] <= max(high[0] - low[0], high[1] - low[1]) <= SIDE[1]:

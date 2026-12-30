@@ -31,6 +31,9 @@ HILLS = {"plain": 600, "forest": 600, "suburb": 150}
 RUINS = {"plain": .1, "forest": .12}       # ruins per cell of zone, outside the built kinds
 CLEARINGS = .12                             # further forest clearings per cell
 PAVED_HALF = suburb.ROAD
+ROWS = 5 * suburb.SEGMENT       # from street to street in a suburb: room for a house from each side
+CROSS = 8 * suburb.SEGMENT      # from cross street to cross street
+SHORTEST = 3                    # pieces in a street of its own
 ROAD_Z = suburb.DECK
 
 
@@ -119,6 +122,65 @@ class Map:
                 self.paved += [self.square(a, b) for a, b in zip(points, points[1:])]
             else:
                 self.dirt.append((points, float(road.get("width", 250)) / 2))
+        if "suburb" in self.weight:
+            off = [k for k, v in legend.items() if v.get("streets", True) is False]
+            self.paved += self.streets((self.weight["suburb"] > .7) & ~np.isin(zones, off))
+
+    def streets(self, inside):
+        """Paved streets through the suburb zones: parallel ones along the zones' longer side, joined by cross
+        streets. A drawn paved road that runs the same way sets where they fall; drawn roads are not doubled."""
+        if not inside.any():
+            return []
+        rows, cols = np.nonzero(inside)
+        along = 0 if np.ptp(cols) >= np.ptp(rows) else 1            # 0: streets run east-west
+        every = suburb.SEGMENT // STEP
+        low = [self.origin[0] + STEP * cols.min(), self.origin[1] + STEP * rows.min()]
+        high = [self.origin[0] + STEP * cols.max(), self.origin[1] + STEP * rows.max()]
+        drawn = [(a, b) for a, b in self.paved if abs(b[along] - a[along]) > abs(b[1 - along] - a[1 - along])]
+
+        def lines(axis, gap, anchor):
+            """Positions across `axis` of lines `gap` apart that fall in the zones' box."""
+            first = anchor + gap * np.ceil((low[1 - axis] - anchor) / gap)
+            return list(np.arange(first, high[1 - axis] + 1, gap))
+
+        def runs(axis, at):
+            """(start, end) stretches of a line that lie in the zones, on the road pieces' steps."""
+            stops = np.arange(0, self.side, every)
+            where = self.origin[axis] + STEP * stops
+            points = [where, np.full(len(stops), at)]
+            ok = self.at(inside, points[axis], points[1 - axis]) & (self.origin[1 - axis] <= at <= self.box[3 - axis])
+            out, start = [], None
+            for t, yes in zip(list(where) + [None], list(ok) + [False]):
+                if yes:
+                    start = t if start is None else start
+                    last = t
+                elif start is not None:
+                    out.append((float(start), float(last)))
+                    start = None
+            return out
+
+        def segment(axis, at, a, b):
+            return tuple((t, float(at)) if axis == 0 else (float(at), t) for t in (a, b))
+
+        def middle(axis):
+            half = self.origin[axis] + round((low[axis] + high[axis] - 2 * self.origin[axis]) / 2 / suburb.SEGMENT) * suburb.SEGMENT
+            return half
+
+        anchor = drawn[0][0][1 - along] if drawn else middle(1 - along)
+        out = []
+        for at in lines(along, ROWS, anchor):
+            if any(abs(a[1 - along] - at) < ROWS - 1 for a, _ in drawn):
+                continue
+            out += [segment(along, at, a, b) for a, b in runs(along, at) if b - a >= SHORTEST * suburb.SEGMENT]
+        joined = out + drawn
+        across = 1 - along
+        for at in lines(across, CROSS, middle(along) + CROSS // 2):
+            for a, b in runs(across, at):
+                meets = [p[across] for p, q in joined
+                         if a <= p[across] <= b and min(p[along], q[along]) <= at <= max(p[along], q[along])]
+                if len(set(meets)) > 1:            # from the first street it crosses to the last: no dead stubs
+                    out.append(segment(across, at, min(meets), max(meets)))
+        return out
 
     def square(self, a, b):
         """A paved segment along an axis, a whole number of road pieces long."""
