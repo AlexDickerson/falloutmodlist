@@ -36,7 +36,7 @@ namespace
 	struct Settings
 	{
 		bool                               on{ true };
-		float                              loudness{ -16.0f };  // of a pistol's loudest 100 ms in the file, in dB
+		float                              loudness{ -20.0f };  // of a pistol's loudest 100 ms in the file, in dB
 		std::array<Seed, Rounds::FAMILIES> seeds;
 		std::string                        open, close;  // recordings of the action
 		float                              openFrom{ 0.0f }, openTo{ 0.0f }, closeFrom{ 0.0f }, closeTo{ 0.0f };
@@ -108,7 +108,7 @@ namespace
 	{
 		Settings read;
 		read.on = ReadNumber("General", "bOn", 1.0f, 0.0f, 1.0f) != 0.0f;
-		read.loudness = ReadNumber("General", "fLoudness", read.loudness, -40.0f, 0.0f);
+		read.loudness = ReadNumber("General", "fShotLevel", read.loudness, -40.0f, 0.0f);
 		for (std::size_t i = 0; i < read.seeds.size(); ++i) {
 			read.seeds[i] = LoadSeed(FAMILY_NAMES[i]);
 		}

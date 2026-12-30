@@ -32,7 +32,7 @@ Checked in a disassembly of 1.10.163:
 
 - For each shot the game calls the function at RVA E6F3C0, only from E7930F, with the gun's `EquippedWeaponData`. It plays the shot and its echo from `attackSoundData` there. The plugin replaces that call and lends the record its own sound for as long as it takes.
 - Guns whose own sound is a loop get single shots, with a single-shot echo from the base game.
-- `IronManGunSounds.esp` has 400 sound records, each for one file. A slot is filled when a new combination is drawn and not used again until the next start, so it doesn't matter if the game keeps what it has read.
+- `IronManGunSounds.esp` has 400 sound records, each for one file, in a sound category of its own. The game's category for the player's guns plays at 0.23 of the file (13 dB down), which made the shots weak. Ours plays at full volume and follows the effects slider. A slot is filled when a new combination is drawn and not used again until the next start, so it doesn't matter if the game keeps what it has read.
 - `src/Shot.h` does the same sums as the sound page. Change both together.
 
 `GunSounds.log` in the F4SE log folder has a line for each shot it makes.

@@ -16,10 +16,10 @@
       "type": "slider",
       "text": "Volume of all guns, dB",
       "help": "How loud a pistol is in its file.",
-      "id": "fLoudness:General",
+      "id": "fShotLevel:General",
       "valueOptions": {
-        "min": -30,
-        "max": -6,
+        "min": -34,
+        "max": -10,
         "step": 1,
         "sourceType": "ModSettingFloat"
       }
