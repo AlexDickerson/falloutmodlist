@@ -37,7 +37,7 @@ The mods' own files are not changed, and no mod file or plugin goes in this repo
 - Made-up and Call of Duty brand names of sights, lasers and muzzle parts are replaced by plain ones.
 - No recipe makes a gun, ammo, grenade or mine. The other parts' recipes are the authors'; Free Crafting makes them cost nothing.
 - Iron sights have no zoom.
-- The HK45C's, L115A3's and C14's lasers and lights are casings in the mods, lit by a second part. Each casing now brings that part with it, and the On and Off parts have no recipe: L and U switch them.
+- The HK45C's, L115A3's and C14's lasers and lights are casings in the mods, lit by a second part. The game doesn't fit a part's includes when the part is attached, so `casings.py` builds a copy of each casing's model that holds the light or laser itself, under `meshes/IronManNewGuns` beside the plugin (those models are the authors' work and are not committed). The casing also takes that part's changes to the gun, and the On and Off parts have no recipe: L and U switch them.
 - Each gun hands a character its own round: the authors' lists named another one or none.
 - The guns are ordinary ones: no full-screen item view when one is picked up (the HK45C, L115A3 and C14 had it), and they can be scrapped.
 - No loot: the Five-seveN's and KS-23's injection quests do not start, and the AN-94's trunks are empty containers without a model.

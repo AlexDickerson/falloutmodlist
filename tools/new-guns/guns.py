@@ -8,8 +8,8 @@ Per mod:
   names    part -> name, where one part needs its own
   capacity part -> rounds, where the real gun differs
   irons    parts that are iron sights (no zoom)
-  include  slot -> the part that every part giving that slot brings with it: the mod's lasers and lights are casings,
-           lit by a second part
+  include  slot -> the part whose light or laser, and changes to the gun, every part giving that slot takes on:
+           the mod's lasers and lights are casings, lit by a second part (casings.py)
   guns     the guns, each with four spawn builds
 
 Color copies are found by their names (see colors() in build.py) and retired. A slot with one part left has no

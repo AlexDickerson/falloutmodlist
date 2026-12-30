@@ -19,6 +19,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "missing-assets"))
 import esp  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import casings  # noqa: E402
 import guns as more  # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -49,6 +50,7 @@ VALUE_PROP, WEIGHT_PROP, DAMAGE_PROP = 29, 30, 28
 
 class File:
     def __init__(self, path):
+        self.path = path
         self.p = esp.Plugin(path, os.path.basename(path))
         with open(path, "rb") as f:
             self.md5 = hashlib.md5(f.read()).hexdigest()
@@ -221,18 +223,6 @@ def prop_id(q):
 def keyword(key):
     """Keywords / ADD, in the target's form IDs."""
     return struct.pack("<B3xB3xH2x", 4, 2, 31) + pack(key) + struct.pack("<II", 1, 0)
-
-
-def with_includes(data, raws):
-    """OMOD DATA that brings these parts with it. raws are form IDs as the source plugin writes them."""
-    if not raws:
-        return data
-    count = struct.unpack_from("<I", data)[0]
-    slots = struct.unpack_from("<I", data, 20)[0]
-    items = struct.unpack_from("<I", data, 24 + 4 * slots)[0]
-    at = 24 + 4 * slots + 4 + 8 * items + 7 * count
-    new = b"".join(struct.pack("<IBBB", raw, 0, 0, 1) for raw in raws)
-    return struct.pack("<I", count + len(raws)) + data[4:at] + new + data[at:]
 
 
 # the round's own list: what a character with the gun is handed to fire
@@ -477,6 +467,7 @@ for tag, g in GUNS.items():
     out["WEAP"].append(record("WEAP", (owner, g["weapon"]), gun[:start] + block + gun[end:]))
 
 # ---------- the further guns (guns.py) ----------
+meshes = {}  # the models made for light and laser casings
 AMMO_PROPS = (17, 61)
 COLORS = re.compile(r"\s*(?:- |\(|\[|, )?\b(FDE|Tan|Green|Red|RED|Black|Gray|Bronze|Plum|Banana|Brown)\b[\)\]]?\s*$")
 BRACKET = re.compile(r"^\[([^\]]*)\]\s*")
@@ -620,8 +611,18 @@ for m in more.MODS:
             entries = [q for q in entries if prop_id(q) != ZOOM_FOV]
         given = struct.unpack_from("<I", source["DATA"], 20)[0]
         given = {slot_of(mod.p.key(struct.unpack_from("<I", source["DATA"], 24 + 4 * i)[0])) for i in range(given)}
-        brought = [len(mod.p.masters) << 24 | i for slot, i in m.get("include", {}).items() if slot in given]
-        data = with_includes(with_props(head, entries), brought)
+        # a casing gets what its "On" parts hold: their light or laser in its model, and their changes to the gun
+        brought = tuple(i for slot, i in m.get("include", {}).items() if slot in given)
+        if brought:
+            on = [dict(parts[owner, i]) for i in brought]
+            for part in on:
+                entries += props(part["DATA"])[1]
+            was = zstr(source["MODL"])
+            now = "IronManNewGuns\\" + was.removeprefix("Weapons\\")
+            made = casings.combine(casings.asset(mod.path, was), [casings.asset(mod.path, zstr(p["MODL"])) for p in on])
+            assert meshes.setdefault(now.lower(), (now, made))[1] == made, f"{now}: two different models"
+            replace(s, "MODL", text(now))
+        data = with_props(head, entries)
         if key in receivers:
             count = struct.unpack_from("<I", data, 20)[0]
             slots = [data[24 + 4 * i:28 + 4 * i] for i in range(count)]
@@ -800,6 +801,12 @@ for m in MASTERS:
     head += sub("MAST", m.encode("cp1252") + b"\0") + sub("DATA", bytes(8))
 data = struct.pack("<4sIIIIHH", b"TES4", len(head), 0x200, 0, 0, 131, 0) + head + body
 os.makedirs(args.out, exist_ok=True)
+for name, made in meshes.values():
+    mesh = os.path.join(args.out, "meshes", *name.split("\\"))
+    os.makedirs(os.path.dirname(mesh), exist_ok=True)
+    with open(mesh, "wb") as f:
+        f.write(made)
+print(len(meshes), "casing models")
 path = os.path.join(args.out, "IronManNewGuns.esp")
 with open(path, "wb") as f:
     f.write(data)
