@@ -1,5 +1,6 @@
 #include "Flash.h"
 
+#include <bit>
 #include <cstdio>
 #include <sstream>
 #include <vector>
@@ -74,6 +75,16 @@ namespace
 
 int main()
 {
+	// A new flash inherits both gaps from a previous one with the same look.
+	float mark = std::bit_cast<float>(3u);
+	auto check = Flash::CheckOf(3, 1);
+	const auto valid = [&] { return check == Flash::CheckOf(std::bit_cast<std::uint32_t>(mark), 1); };
+	Check(valid(), "the previous flash had a valid look");
+	Flash::ResetMark(mark, check);
+	Check(!valid(), "a recycled flash must set its light again");
+	mark = std::bit_cast<float>(3u);
+	check = Flash::CheckOf(3, 1);
+	Check(valid(), "the same look is cached again for later shots");
 	TestTable();
 	TestLooks();
 	return failures;

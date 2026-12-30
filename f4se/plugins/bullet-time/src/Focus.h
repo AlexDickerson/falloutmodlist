@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <utility>
 
 // Decides when time is slow. Knows nothing about the game, so it can be tested without it.
 
@@ -37,6 +38,32 @@ public:
 	static constexpr float GRACE_SECONDS{ 0.25f };
 
 	float minimumToStart{ 10.0f };
+
+	void ResetInput(bool a_down)
+	{
+		Reset();
+		wasDown = a_down;
+		on = false;
+	}
+
+	bool IsWanted(bool a_down, bool a_toggle, bool a_aiming)
+	{
+		const bool pressed = !std::exchange(wasDown, a_down) && a_down;
+		if (!a_toggle) {
+			on = false;
+			return a_down;
+		}
+		if (pressed) {
+			// A press after the points ran out, or after lowering the gun, starts again.
+			on = IsActive() ? false : a_aiming;
+			if (on) {
+				Reset();
+			}
+		} else if (!a_aiming && !IsActive()) {
+			on = false;
+		}
+		return on;
+	}
 
 	Output Update(const Input& a_in)
 	{
@@ -84,6 +111,8 @@ public:
 	bool IsActive() const { return active; }
 
 private:
+	bool  wasDown{ false };
+	bool  on{ false };
 	bool  active{ false };
 	bool  spent{ false };
 	float away{ 0.0f };

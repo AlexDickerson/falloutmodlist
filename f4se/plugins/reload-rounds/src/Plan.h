@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <optional>
@@ -9,6 +10,12 @@
 // game, so it is tested without it. Times are seconds in the gun mod's own animation, measured from its files.
 namespace Plan
 {
+	inline bool IsPlayerGraph(std::string_view a_name)
+	{
+		const auto lower = [](char a_c) { return a_c >= 'A' && a_c <= 'Z' ? static_cast<char>(a_c + 32) : a_c; };
+		return std::ranges::equal(a_name, std::string_view{ "RootBehavior.hkb" }, {}, lower, lower);
+	}
+
 	struct Loop
 	{
 		float lasts;  // the animation's length, which tells it from another magazine's and from a replaced file
@@ -48,6 +55,13 @@ namespace Plan
 	class Run
 	{
 	public:
+		// Keep last so only a restart of this clip can arm it again.
+		void Cancel()
+		{
+			cancelled = true;
+			left = jumps = 0;
+		}
+
 		// Before the game moves the animation on by a_delta. Returns the time it should go on from, if it is to jump.
 		std::optional<float> Update(float a_duration, int a_missing, float a_time, float a_delta)
 		{
@@ -55,6 +69,9 @@ namespace Plan
 				*this = {};  // it started over
 			}
 			last = a_time;
+			if (cancelled) {
+				return std::nullopt;
+			}
 			since += a_delta;
 			const auto found = Find(a_duration);
 			if (!found || a_time < found->from) {
@@ -93,5 +110,6 @@ namespace Plan
 		float       since{ 0.0f };
 		int         left{ 0 };
 		int         jumps{ 0 };
+		bool        cancelled{ false };
 	};
 }

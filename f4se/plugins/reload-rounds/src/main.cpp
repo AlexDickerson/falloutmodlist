@@ -58,11 +58,11 @@ namespace
 	// The player's own partial reload of a listed gun.
 	const RE::hkbCharacter* Ours(const RE::hkbClipGenerator& a_clip, RE::hkbCharacter* const* a_context)
 	{
-		if (!held.load() || !a_context || !Contains(Text(a_clip.m_animationName), "reloadreserve")) {
+		if (!enabled.load() || !held.load() || !a_context || !Contains(Text(a_clip.m_animationName), "reloadreserve")) {
 			return nullptr;
 		}
 		const auto character = *a_context;
-		if (!character || !character->m_behaviorGraph || !Contains(Text(character->m_behaviorGraph->m_name), "RootBehavior.hkb")) {
+		if (!character || !character->m_behaviorGraph || !Plan::IsPlayerGraph(Text(character->m_behaviorGraph->m_name))) {
 			return nullptr;
 		}
 		return character;
@@ -85,25 +85,32 @@ namespace
 		{
 			if (Ours(*a_clip, a_context)) {
 				const std::scoped_lock guard{ current.lock };
-				if (current.clip != a_clip) {
-					current.clip = a_clip;
-					current.run = {};
-					current.carry.Clear();
-					current.skeleton = nullptr;
-				}
 				const auto duration = Duration(*a_clip);
-				const auto count = enabled.load() ? missing.load() : 0;
-				const auto from = a_clip->m_localTime;
-				if (const auto to = current.run.Update(duration, count, from, a_delta * a_clip->m_playbackSpeed)) {
-					a_clip->m_localTime = *to;
-					REX::INFO("{} rounds missing: {} goes from {:.2f} to {:.2f} s", count, Text(a_clip->m_animationName), from, *to);
-				}
-				static std::atomic_flag told;
-				if (!told.test_and_set()) {
-					REX::INFO("first partial reload seen: {}, {:.3f} s", Text(a_clip->m_animationName), duration);
+				if (enabled.load() && Plan::Find(duration)) {
+					Advance(a_clip, duration, a_delta);
 				}
 			}
 			original(a_clip, a_context, a_delta);
+		}
+
+		static void Advance(RE::hkbClipGenerator* a_clip, float a_duration, float a_delta)
+		{
+			if (current.clip != a_clip) {
+				current.clip = a_clip;
+				current.run = {};
+				current.carry.Clear();
+				current.skeleton = nullptr;
+			}
+			const auto count = missing.load();
+			const auto from = a_clip->m_localTime;
+			if (const auto to = current.run.Update(a_duration, count, from, a_delta * a_clip->m_playbackSpeed)) {
+				a_clip->m_localTime = *to;
+				REX::INFO("{} rounds missing: {} goes from {:.2f} to {:.2f} s", count, Text(a_clip->m_animationName), from, *to);
+			}
+			static std::atomic_flag told;
+			if (!told.test_and_set()) {
+				REX::INFO("first partial reload seen: {}, {:.3f} s", Text(a_clip->m_animationName), a_duration);
+			}
 		}
 
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -154,9 +161,12 @@ namespace
 				return;
 			}
 			const std::scoped_lock guard{ current.lock };
+			if (!enabled.load() || current.clip != a_clip) {
+				return;
+			}
 			const auto             skeleton = character->m_setup->m_animationSkeleton;
 			const auto             pose = PoseOf(**a_output);
-			if (current.clip != a_clip || !skeleton || pose.empty()) {
+			if (!skeleton || pose.empty()) {
 				return;
 			}
 			if (current.skeleton != skeleton) {
@@ -191,7 +201,9 @@ namespace
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
 			original(a_player, a_delta);
-			Read(*a_player);
+			if (enabled.load()) {
+				Read(*a_player);
+			}
 		}
 
 		static void Read(RE::PlayerCharacter& a_player)
@@ -232,7 +244,16 @@ namespace
 			return std::string{ text.data() };
 		};
 		const auto shipped = read(MENU_DEFAULTS_FILE, "1");
-		enabled = read(MENU_FILE, shipped.c_str()) != "0";
+		const bool on = read(MENU_FILE, shipped.c_str()) != "0";
+		{
+			const std::scoped_lock guard{ current.lock };
+			enabled = on;
+			if (!on) {
+				held = false;
+				current.run.Cancel();
+				current.carry.Clear();
+			}
+		}
 		REX::INFO("{}", enabled.load() ? "on" : "off");
 	}
 
