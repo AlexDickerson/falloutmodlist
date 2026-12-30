@@ -522,15 +522,14 @@ namespace Bench
 		}
 
 		// The list is sorted again a little after its parts are listed, and the menu's choice stays at the old
-		// number, which then is another slot. This puts it back. True if it had moved.
+		// number, which then is another slot. This puts it back and lists its parts again, as the game may have
+		// listed the other slot's meanwhile. True if it had moved.
 		bool KeepSlot(RE::ExamineMenu& a_menu)
 		{
 			if (station != Station::kWeapon || previewing || wantedSlot.empty() || a_menu.queueItemHighlight || ChosenSlot(a_menu) == wantedSlot) {
 				return false;
 			}
-			const auto names = SlotNames(a_menu);
-			const auto found = std::ranges::find(names, wantedSlot);
-			return found != names.end() && Select(a_menu, "ModSlotListObject", static_cast<int>(found - names.begin()));
+			return ToSlot(a_menu, wantedSlot);
 		}
 
 		// Every gun has one receiver with all its fire modes, so a row for it offers nothing.
