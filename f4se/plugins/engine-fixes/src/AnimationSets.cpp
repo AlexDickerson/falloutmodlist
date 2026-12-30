@@ -5,6 +5,7 @@
 //
 // 1.10.163 addresses
 
+#include "EngineCalculations.h"
 #include "Blocks.h"
 #include "Fixes.h"
 #include "Hook.h"
@@ -180,8 +181,7 @@ namespace
 		std::lock_guard guard{ mutex };
 		const auto      used = Used();
 		const auto      numbered = static_cast<std::uint32_t>(runs.size());
-		const auto      pending = used > numbered ? used - numbered : 0;
-		return blocks.Free() >= (pending + SPARE_NUMBERS) * VANILLA_UNITS;
+		return EngineCalculations::HasRoom(used, numbered, blocks.Free(), SPARE_NUMBERS, VANILLA_UNITS);
 	}
 
 	struct LoadSet
