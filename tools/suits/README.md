@@ -25,5 +25,9 @@ Builds `IronManSuits.esp`: suits that stay one item, with limb sizes, paints per
 - A third plugin, `IronManSuits3.esp`, takes suits marked `third`, chained on the other two the same way. 2077 and Vertibird Flight are in it: CROSS clothes with a jacket and gloves, and their headset and helmet. 2077 keeps only the colors that aren't low-resolution placeholders. The PMC and Gunner Operator outfits are in it too.
 - The first plugin is light and nearly full, so suits marked `second` go into `IronManSuits2.esp`, another light plugin with the first as its master. It must be enabled after `IronManSuits.esp`. The part and protection keywords stay in the first, so the F4SE plugins need no change. Its IDs are under "second" in `ids.json`.
 - The IEX Expedition suit's shirt comes with every open or missing jacket (`under` in `suits.py`), so that no choice leaves the chest bare.
+- The game's own by-limb sets (Raider, Synth, Robot, Marine, Trapper) and Nuka-World's (Disciples, Operators, Pack) are in the third plugin, with sizes and no paints yet. Where a size is an armor of its own, `size_armor` in `suits.py` names it.
+- The USS Alpha Team (by role), the UC Operator (by vest) and the AR500 vests are there too. The Alpha Team's "Hunk" role is left out: its textures are missing. The DT Gunner pack and Desert Raven have nothing to change.
+- Galac-Tac Armor: the arm guards are limbs; vest, gloves, belt, pack and shemagh are parts in a few colors, since a suit holds 32 (`painted_pieces` keeps their colors); pants and shirt are colors of the uniform.
+- The PMC FAST-MT helmet takes only the top hair slot, so that long hair shows without the balaclava.
 - `ids.json` ties IDs to names. Keep it, and don't rename what is in use.
 - The numbers of the keywords are the same as in `f4se/shared/SuitParts.h`.
