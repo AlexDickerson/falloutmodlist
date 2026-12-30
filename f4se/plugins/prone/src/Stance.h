@@ -64,6 +64,19 @@ namespace Stance
 		Phase phase{Phase::up};
 		float amount{};
 		bool stayDown{};
+		float airborne{};
+
+		// Entry needs firm support. Only an existing low pose can coast over a short drop.
+		bool Supported(bool grounded, float dt)
+		{
+			if (grounded || !Low())
+			{
+				airborne = 0;
+				return grounded;
+			}
+			airborne += std::max(0.f, dt);
+			return airborne < .30f;
+		}
 
 		bool Locked() const { return phase != Phase::up; }
 		bool Low() const { return Locked() && phase != Phase::restoring; }
@@ -117,6 +130,12 @@ namespace Stance
 
 		float Ease() const { return amount * amount * (3 - 2 * amount); }
 	};
+
+	// Place the head center at the measured prone eye height. Keep every other center unchanged.
+	constexpr float BodyHeight(bool head, float unitsPerGameUnit)
+	{
+		return head ? 35.f * unitsPerGameUnit : .32f;
+	}
 
 	// Keyboard virtual keys in MCM order.
 	inline constexpr std::array<unsigned, 7> keys{0, 'Y', 'X', 'Z', 0x71, 0x72, 0x73};

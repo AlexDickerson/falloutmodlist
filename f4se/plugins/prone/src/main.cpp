@@ -309,9 +309,14 @@ namespace
 		                     ui->GetMenuOpen("DialogueMenu") || ui->GetMenuOpen("WorkshopMenu") ||
 		                     ui->GetMenuOpen("TerminalMenu") || ui->GetMenuOpen("SitWaitMenu") || ui->GetMenuOpen("MainMenu");
 		const bool grounded = static_cast<int>(c->context.m_currentState) == 0; // UNVERIFIED +2C0
+		const float previousAir = stance.airborne;
+		const bool supported = stance.Supported(grounded, dt);
+		if (debugLog && stance.Low() &&
+		    ((previousAir == 0 && !grounded) || (previousAir > 0 && grounded) || (previousAir < .30f && !supported)))
+			REX::INFO("ground {} unsupported {:.3f} s grace {}", grounded, grounded ? previousAir : stance.airborne, supported);
 		const Constraints constraints{first || (pip && active),
 		                              viewReady && viewReady(),
-		                              grounded,
+		                              supported,
 		                              state->IsSwimming(),
 		                              RE::PowerArmor::ActorInPowerArmor(p),
 		                              state->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal,

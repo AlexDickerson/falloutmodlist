@@ -176,7 +176,7 @@ namespace Physics
 					auto& t = pose.m_translation;
 					t[0] = Stance::Blend(t[0], x + offset.x, weight);
 					t[1] = Stance::Blend(t[1], y + offset.y, weight);
-					t[2] = Stance::Blend(t[2], base + .32f, weight);
+					t[2] = Stance::Blend(t[2], base + Stance::BodyHeight(name == "Head", *units), weight);
 					if (object->SetTransform(pose))
 					{
 						++writes; // UNVERIFIED 0x1D80350 dispatches 0x1D6CED0
@@ -187,6 +187,14 @@ namespace Physics
 							{
 								const auto& v = measured.m_translation;
 								const auto forward = (v[0] - x) * std::sin(heading) + (v[1] - y) * std::cos(heading);
+								if (name == "Head" && body->m_shape) // UNVERIFIED hknpBody +48
+								{
+									RE::hkAabb bounds{};
+									body->m_shape->CalcAabb(measured, bounds); // UNVERIFIED hknpShape slot 06
+									REX::INFO("head bounds {:.2f} to {:.2f} above feet, top {:.2f} above center",
+									          (bounds.min[2] - base) / *units, (bounds.max[2] - base) / *units,
+									          (bounds.max[2] - v[2]) / *units);
+								}
 								REX::INFO("biped {} {:X} readback forward {:.3f} up {:.3f}", name, body->m_id.m_value, forward,
 								          v[2] - base);
 							}

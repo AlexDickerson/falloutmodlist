@@ -18,6 +18,19 @@ int main()
 		bad.*flag = !(bad.*flag);
 		check(!bad.Allowed());
 	}
+	State steps;
+	check(!steps.Supported(false, .01f));
+	steps.Enter(true);
+	check(steps.Supported(false, .29f));
+	check(steps.Supported(true, .01f) && steps.airborne == 0);
+	check(steps.Supported(false, .1f));
+	check(steps.Supported(false, .1f));
+	check(!steps.Supported(false, .1f));
+	check(steps.Supported(true, 0));
+	Constraints wet{true, true, steps.Supported(false, .01f), true};
+	check(!wet.Allowed());
+	check(BodyHeight(false, 1.f / 70) == .32f);
+	check(std::abs(BodyHeight(true, 1.f / 70) - .5f) < .0001f);
 	for (bool crouched : {false, true})
 	{
 		for (auto exit : {Action::toggle, Action::jump, Action::crouch})
