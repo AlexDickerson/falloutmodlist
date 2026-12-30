@@ -54,9 +54,9 @@ For tests, the folder `Documents/My Games/Fallout4/F4SE/IronManMemories/prepared
 
 `script.py` writes the `.pex` after a change to the functions in the `.psc`. The test in the real game is `tools/game-checks/extra/memory_trip.py`.
 
-## Earlier game tests
+## Game tests
 
-These checks predate the 0.2.1 recovery changes.
+2026-12-30, version 0.2.2: `memory_trip.py` passed again after the recovery changes, and the scene save loaded directly every time. The buttons in the mod settings menu work with real key presses. The Castle fight as Nora ran from start to end; dying and walking away gave no reward. Not tested: a crash inside, a return that fails, and the Queen's fight with a person playing.
 
 On 2026-12-27 in a copy with this plugin added: in and back in 6 to 7 seconds each, the reward once, no saving inside, no reward after leaving or loading another save, and a save with a missing plugin refused. Not tested: a crash inside.
 

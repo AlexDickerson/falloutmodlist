@@ -26,7 +26,7 @@ MIN02, DN133 = (F, "03A457"), (F, "0AE9A7")
 QUEEN, PRESTON = "001184F1", "0001A4D7"
 START, HEADING = (45600, -43900), 135           # behind the Minutemen, looking at the fort
 COURTYARD = 48087, -46758, 834
-AWAY = 6500                                     # past the edge in castle.ini
+AWAY = 10500                                    # past the edge in castle.ini
 MUSKET, SHOTGUN = (F, "01DACF"), (F, "14831C")
 GEAR = {MUSKET: 1, (F, "0C1897"): 150, SHOTGUN: 1, (F, "01F673"): 60, (F, "10C3C6"): 6, (F, "0E56C2"): 4, (F, "023736"): 12}
 WORN = (F, "01EED7"), (F, "11D3C3"), (F, "11D3C7"), (F, "11D3C6"), (F, "11D3C5"), (F, "11D3C4")      # vault suit and combat armor
@@ -100,8 +100,15 @@ def make(game, kit):
              "set gamehour to 8", "tgm", "!wait 3")
     if done(game, MIN02, 200):
         raise Wrong("The attack has already begun, so the start is too close to the fort.")
+    # The memory starts with the musket in hand, seen in first person
+    game.run(f"player.equipitem {game.form(*MUSKET)}", "!wait 2", 'cgf "Game.ForceFirstPerson"', "!wait 1")
+    if not game.state()["drawn"]:
+        game.run("!press ReadyWeapon", "!wait 4")
     look = {"seconds to stage 170": waited, "state": game.state(), "actors": game.actors(), "gear": {i[1]: game.number(f"player.getitemcount {game.form(*i)}") for i in [*GEAR, *WORN]}}
     look["picture"] = picture(game, store() / f"{memory()}-start.png")
+    game.run('cgf "Game.ForceThirdPerson"', "!wait 2")      # the clothes can't be seen in first person
+    look["picture in third person"] = picture(game, store() / f"{memory()}-third.png")
+    game.run('cgf "Game.ForceFirstPerson"', "!wait 2")
     note("made", look)
     game.run(f"save {memory()}", "!wait 8")
     for end in (".fos", ".f4se"):
@@ -172,6 +179,8 @@ def attack(game):
         seen.setdefault("Queen's health", []).append(queen.get("health"))
         seen.setdefault("Queen in combat, her distance, the player's health", []).append(
             [queen.get("combat"), queen.get("distance"), game.state().get("health")])
+        x, y = game.state()["place"][:2]
+        seen["farthest from the edge's center"] = max(seen.get("farthest from the edge's center", 0), round(((x - 47600) ** 2 + (y + 46700) ** 2) ** 0.5))
         try:
             shots += len(game.shoot(QUEEN, 5)[0]) and 5
         except CantTell as error:
