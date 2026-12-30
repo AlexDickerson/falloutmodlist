@@ -9,7 +9,8 @@ int main()
 	using namespace MemoryInput;
 	CHECK(!Number("") && !Number("8s") && !Number("oops"));
 	CHECK(Number("0") == 0 && Number("8") == 8 && Number("-1.5") == -1.5);
-	CHECK(RewardID("00000F") == 15);
+	CHECK(RewardID("00000F") == 15 && RewardID(" 00000F ") == 15);
+	CHECK(!RewardID("") && !RewardID("00000G") && !RewardID("0x0F") && !RewardID("00000F|1"));
 	CHECK(!ValidLength(0) && ValidLength(1) && ValidLength(256) && !ValidLength(257));
 	CHECK(Missing({}).empty());
 	CHECK(Missing({ "A" }).find("needs A,") != std::string::npos);

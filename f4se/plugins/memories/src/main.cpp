@@ -242,7 +242,7 @@ namespace
 			return;
 		}
 		const auto id = MemoryInput::RewardID(text.substr(bar + 1));
-		const auto form = data->LookupForm(id, text.substr(0, bar));
+		const auto form = id ? data->LookupForm(*id, text.substr(0, bar)) : nullptr;
 		if (!form) {
 			REX::ERROR("the reward of {} doesn't exist: {}", a_memory, text);
 			return;
