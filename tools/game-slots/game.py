@@ -8,7 +8,7 @@ python game.py renew <claim> [--minutes 20]
 python game.py release <claim>
 python game.py stop-all
 python game.py claim ... --server          a copy on the Linux server instead, then run, start, send, stop and release as above
-python game.py picture <claim> --out name.jpg [--note "what to look at"]    what a server copy shows, into Alex's review
+python game.py picture <claim> --out name.jpg [--note "what to look at"]    what a server copy shows, into the owner's review
 python game.py debug <claim> [--copy N] break|read|detach ...    look inside a server copy's game; see SERVER.md
 python game.py server-sync [--background|--stop]   brings the server's mod list up to the installed one; see SERVER.md
 
@@ -985,7 +985,7 @@ class Slots:
 
 # ---------------------------------------------------------------- command line
 def picture(servers, a):
-    """Saves what a server copy shows now and hands it to Alex's screenshot review, marked as the server's."""
+    """Saves what a server copy shows now and hands it to the owner's screenshot review, marked as the server's."""
     out = Path(a.out).resolve()
     if out.suffix.lower() not in (".jpg", ".jpeg"):
         raise Trouble("--out names a .jpg file")
@@ -1187,7 +1187,7 @@ def parser():
     p = sub.add_parser("picture", help="save what a server copy of your own shows and send it to the screenshot review")
     p.add_argument("claim")
     p.add_argument("--out", required=True, help="a new .jpg file")
-    p.add_argument("--note", help="what Alex should look at; without it, the claim's --for")
+    p.add_argument("--note", help="what the owner should look at; without it, the claim's --for")
     p.add_argument("--copy", type=int, default=1)
     p.add_argument("--settle", type=float, default=4, help="seconds to watch before the frame is kept")
     p.add_argument("--no-review", action="store_true", help="only save the file")
