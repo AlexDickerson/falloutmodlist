@@ -1,0 +1,20 @@
+# Where Gun Inertia holds some guns at the hip, compared with their animations. Aiming isn't changed.
+# plugin|ID of a gun or an attachment|right forward up|degrees: muzzle up, tip right, muzzle left|name
+# Lengths are in game units (1.43 cm). The lines of a gun and of all its attachments add up.
+# Mossberg 590: lower with a sight on it, so that the sight doesn't cover the screen.
+M590VV.esp|86C|0 0 -1.5|0 0 0|Aimpoint H2
+M590VV.esp|86D|0.3 0 -2.5|0 0 0.5|Elcan SpecterDR
+M590VV.esp|86E|0 0 -1.5|0 0 0|EOTech XPS & Magnifier
+M590VV.esp|86F|0 0 -1.5|0 0 0|EOTech XPS
+M590VV.esp|870|0 0 -0.5|0 0 0|Holosun HS510C
+M590VV.esp|871|0.3 0 -2.5|0 0 0.5|Leupold HAMR
+M590VV.esp|872|0 0 -1.5|0 0 0|Meprolight M5
+M590VV.esp|873|0 0 -1.5|0 0 0|Monstrum Prism
+M590VV.esp|874|0 0 -0.5|0 0 0|NcStar Red Dot
+M590VV.esp|875|0 0 -2.5|0 0 0|Nightforce ATACR
+M590VV.esp|876|0.3 0 -2.5|0 0 0.5|SIG Bravo5
+M590VV.esp|877|0 0 -1.5|0 0 0|SIG Romeo5X
+M590VV.esp|878|0.3 0 -2.5|0 0 0.5|Swampfox Trihawk
+M590VV.esp|879|0 0 -1.5|0 0 0|Trijicon MRO
+M590VV.esp|87A|0.3 0 -2.5|0 0 0.5|Vortex Spitfire
+M590VV.esp|87B|0 0 -1.5|0 0 0|Vortex UH1
