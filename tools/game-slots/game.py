@@ -1,7 +1,7 @@
 """Shares Alex's PC between threads that test in the real game. See README.md.
 
 python game.py status
-python game.py claim --as "Thread title" --for "what" [--slots 2 [--list changes.json] | --pc --install|--in-turn] [--minutes 20] [--wait 15] [--within 8]
+python game.py claim --as "Thread title" --for "what" [--slots 2 [--list changes.json] | --pc --install|--in-turn|--playing] [--minutes 20] [--wait 15] [--within 8]
 python game.py run <claim> --plan plan.txt --out results\\name [--draw-every 0]
 python game.py start <claim> --visit DebugRange        then: send <claim> "player.getav health", stop <claim>
 python game.py renew <claim> [--minutes 20]
@@ -267,7 +267,7 @@ class Slots:
             with open(self.folder / "claims.log", "a", encoding="utf-8") as f:
                 f.write(json.dumps(line) + "\n")
 
-    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0, within=None, steps=False, reuse=None, in_turn=False):
+    def claim(self, who, what, slots=1, pc=False, minutes=20, wait=0, within=None, steps=False, reuse=None, in_turn=False, playing=False):
         """While an install waits for running tests, only claims that won't delay it get a free slot: those that are over `within`
         so many minutes, and are ended then, and those that work in `steps` and ask pc_wanted(claim) after each.
         With reuse, which returns the number of the installed version, one slot may come with a running game of that version, see park()."""
@@ -299,6 +299,8 @@ class Slots:
                     granted |= {"needs": needs, "wants": slots, "steps": steps}
                 if pc and in_turn:
                     granted["in_turn"] = True
+                if pc and playing:
+                    granted["playing"] = True       # nothing is installed, so tests on the server go on
                 if not why and not pc and any(waits_for_install(c) for c in s["claims"].values()):
                     granted["fills"] = self.clock() + (86400 if steps else within * 60)     # steps end when the install's turn has come
                     granted["until"] = min(granted["until"], granted["fills"])
@@ -1026,10 +1028,11 @@ def parser():
     p.add_argument("--for", dest="what", required=True)
     p.add_argument("--slots", type=int, default=1)
     p.add_argument("--server", action="store_true", help="a copy on the Linux server; see SERVER.md")
-    p.add_argument("--pc", action="store_true", help="the whole PC; say --install or --in-turn with it")
+    p.add_argument("--pc", action="store_true", help="the whole PC; say --install, --in-turn or --playing with it")
     kind = p.add_mutually_exclusive_group()
     kind.add_argument("--install", action="store_true", help="with --pc: installs, DLL swaps and compiles, which go before all tests")
     kind.add_argument("--in-turn", action="store_true", help="with --pc: speed trials and other measurements, which wait behind earlier tests")
+    kind.add_argument("--playing", action="store_true", help="with --pc: Alex plays. It goes before all tests like an install, but nothing is installed, so tests on the server go on")
     p.add_argument("--list", dest="changes", help="a .json file with changes to the test profile's list, only for these copies; see README.md")
     p.add_argument("--no-ui", action="store_true", help="without PrismaUI, for every test that isn't about our panels; also gives copies a list of their own")
     p.add_argument("--minutes", type=float, default=20)
@@ -1106,10 +1109,10 @@ def main(argv=None):
     elif a.do == "claim":
         changes = read_changes(a.changes, slots.c["ui_mods"] if a.no_ui else ())
         slots.changes = slots.usual if changes is None else changes
-        if a.pc != (a.install or a.in_turn):
-            raise Trouble("--pc takes --install, for installs, swaps and compiles, or --in-turn, for measurements; neither goes without --pc")
-        name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait, a.within, in_turn=a.in_turn)
-        if a.install and "server" in slots.c and not server.ServerSlots(slots).stop_sync():
+        if a.pc != (a.install or a.in_turn or a.playing):
+            raise Trouble("--pc takes --install, for installs, swaps and compiles, --in-turn, for measurements, or --playing, while Alex plays; none goes without --pc")
+        name, claim = slots.claim(a.who, a.what, a.slots, a.pc, a.minutes, a.wait, a.within, in_turn=a.in_turn, playing=a.playing)
+        if (a.install or a.playing) and "server" in slots.c and not server.ServerSlots(slots).stop_sync():
             print("The sync to the server still reads the mods; it didn't stop within a minute.", file=sys.stderr)
         print(f"Claim {name}: {'the whole PC' if a.pc else 'slot ' + ', '.join(map(str, claim['slots']))}, for {a.minutes:g} minutes. Release it when you are done.")
         if claim.get("fills"):

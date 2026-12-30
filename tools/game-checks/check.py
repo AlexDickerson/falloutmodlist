@@ -509,6 +509,7 @@ def main(argv=None):
     ap.add_argument("--reuse-anyway", action="store_true", help="also share a game for checks that aren't marked as safe for that, to find out whether they are; with --prove, whether they still notice a fault there")
     ap.add_argument("--copies", type=int, default=1, help="share the checks between up to so many copies of the game")
     ap.add_argument("--server", type=int, default=0, help="copies on the Linux server besides --copies, for the checks that don't need the PC; with --copies 0, the server only")
+    ap.add_argument("--not-installing", action="store_true", help="with --server: whoever holds the whole PC installs nothing, such as during Alex's play, so server copies don't wait for them")
     ap.add_argument("--copy", type=int, help=argparse.SUPPRESS)      # this call is one of them
     ap.add_argument("--wait", type=float, default=120, help="minutes to queue for a free copy of the game, 120 if left out")
     a = ap.parse_args(argv)
@@ -574,7 +575,7 @@ def main(argv=None):
         out = out / f"copy-{a.copy}" if a.copy else out
         say = (lambda text: print(f"[{a.copy}{' server' if on_server else ''}] {text}")) if a.copy else print
         if on_server:
-            slots = ServerCopy(slots, slots.changes)
+            slots = ServerCopy(slots, slots.changes, not_installing=a.not_installing)
         report = play(slots, chosen, kit, out, a.prove, say, who=a.who, wait=a.wait, board=board, what=what,
                       reuse=not (a.copy or a.round or a.full or a.fresh) and slots.changes is not None and reusable(chosen, a.prove, a.reuse_anyway))
         if a.copy:

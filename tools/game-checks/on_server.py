@@ -25,8 +25,10 @@ def translated():
 class ServerCopy:
     server = True
 
-    def __init__(self, slots, spec=None, servers=None, sleep=time.sleep):
-        """slots: the PC's Slots. spec: the changes of --list and --no-ui, which the server's copy gets too."""
+    def __init__(self, slots, spec=None, servers=None, sleep=time.sleep, not_installing=False):
+        """slots: the PC's Slots. spec: the changes of --list and --no-ui, which the server's copy gets too.
+        not_installing: the caller knows that whoever holds the PC right now installs nothing."""
+        self.not_installing = not_installing
         self.pc, self.spec, self.sleep, self.clock, self.folder = slots, spec or {}, sleep, slots.clock, slots.folder
         try:
             self.servers = servers or server.ServerSlots(slots)
@@ -46,9 +48,11 @@ class ServerCopy:
         return {**self.spec, "without": sorted(set(self.spec.get("without", ())) | left_out)}
 
     def installing(self):
-        """Who has the whole PC for an install, or waits for it, and otherwise a sync that waits for the server's copies."""
+        """Who has the whole PC for an install, or waits for it, and otherwise a sync that waits for the server's copies.
+        A claim for Alex's play (game.py claim --pc --playing) installs nothing."""
         with self.pc.state() as (s, _):
-            who = next((c["who"] for c in s["claims"].values() if c["pc"] and not c.get("in_turn") and not c.get("hold")), None)
+            who = next((c["who"] for c in s["claims"].values() if c["pc"] and not (c.get("in_turn") or c.get("hold") or c.get("playing"))
+                        and (c["waiting"] or not self.not_installing)), None)
         return who or ("the server's sync" if self.servers.syncing() else None)
 
     # ------------------------------------------------------------ claims

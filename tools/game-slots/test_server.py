@@ -317,3 +317,17 @@ def tar_of(agent, slot):
     data = io.BytesIO()
     agent.collect({"slot": slot}, data)
     return data.getvalue()
+
+
+@pytest.mark.parametrize("claim, sure, busy", [({"waiting": False}, False, True), ({"waiting": False, "playing": True}, False, False),
+                                              ({"waiting": False}, True, False), ({"waiting": True}, True, True)])
+def test_server_copies_only_wait_for_those_who_change_the_mods(servers, monkeypatch, claim, sure, busy):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "game-checks"))
+    import contextlib
+    import on_server
+
+    pc = servers.pc
+    pc.usual, pc.clock = None, servers.clock
+    pc.state = lambda: contextlib.nullcontext(({"claims": {"c": {"pc": True, "who": "Modlist Manager", **claim}}}, []))
+    copy = on_server.ServerCopy(pc, servers=servers, not_installing=sure)
+    assert copy.installing() == ("Modlist Manager" if busy else None)
