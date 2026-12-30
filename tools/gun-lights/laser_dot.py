@@ -1,6 +1,6 @@
 """Draws the laser dot's texture for the GunLights plugin: a small hot middle in a wide faint glow.
 
-python laser_dot.py [--core 0.11] [--glow 0.03] [--out <LaserDot.dds>] [--preview <picture.png>]
+python laser_dot.py [--core 0.09] [--glow 0.008] [--out <LaserDot.dds>] [--preview <picture.png>]
 
 The game multiplies the color with the alpha channel, so each holds the square root of the brightness. That leaves more
 steps for the faint glow. Core is the middle's width as a part of the dot's radius, glow the brightness around it.
@@ -50,8 +50,8 @@ def preview(path, light):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--core", type=float, default=0.11)
-    ap.add_argument("--glow", type=float, default=0.03)
+    ap.add_argument("--core", type=float, default=0.09)
+    ap.add_argument("--glow", type=float, default=0.008)
     ap.add_argument("--out", type=pathlib.Path, default=OUT)
     ap.add_argument("--preview", type=pathlib.Path)
     a = ap.parse_args()
