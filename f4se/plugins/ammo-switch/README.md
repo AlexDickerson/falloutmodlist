@@ -2,7 +2,7 @@
 
 Lets a gun load more than one ammo type. Ammo stays plain ammo: nothing is attached to the gun and its record is not changed.
 
-- **B** chooses the ammo that the next reload loads, by the rules of [Magazines](../magazines). Without Magazines 0.7.0 or newer, B goes through the types you carry and reloads at once.
+- **B** chooses the ammo that the next reload loads, by the rules of [Magazines](../magazines). Without Magazines 0.8.0 or newer, B goes through the types you carry and reloads at once.
 - Loaded rounds are not lost. The game takes a round from the inventory only when it is fired.
 - The choice is remembered per type of gun, not per copy, and is stored in the F4SE save file. Equipping that gun again loads the same ammo. If you have run out of it, the gun uses its standard ammo.
 - The key does nothing while the gun is holstered, firing or reloading, or while the game is paused. If the game refuses to reload at that moment, such as during a bash, the gun keeps its ammo and rounds.

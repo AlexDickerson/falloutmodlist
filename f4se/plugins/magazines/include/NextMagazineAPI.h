@@ -32,7 +32,7 @@ namespace NextMagazine
 		return dll ? reinterpret_cast<F>(REX::W32::GetProcAddress(dll, a_name)) : nullptr;
 	}
 
-	// Null if Magazines.dll is missing or older than 0.7.0.
+	// Null if Magazines.dll is missing or older than 0.8.0.
 	inline List   RequestList() { return Request<List>("Magazines_NextAmmoList"); }
 	inline Choose RequestChoose() { return Request<Choose>("Magazines_ChooseNextAmmo"); }
 }

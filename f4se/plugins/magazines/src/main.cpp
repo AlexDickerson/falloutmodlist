@@ -19,7 +19,7 @@ namespace
 
 	std::unordered_map<RE::TESFormID, Tracker::Rounds> looseGuns;  // and up to what capacity; filled once, before any save loads
 	RigAPI::Magazines                 rigMagazines{ nullptr };  // the worn rig's count, null without Rig.dll
-	RigAPI::Loads                     rigLoads{ nullptr };      // and the ammo in each, null before Rig 0.4.0
+	RigAPI::Loads                     rigLoads{ nullptr };      // and the ammo in each, null before Rig 0.5.0
 	AmmoSwitchAPI::Types              ammoTypes{ nullptr };     // null without AmmoSwitch.dll, and then no gun changes its ammo
 	AmmoSwitchAPI::Load               loadAmmo{ nullptr };
 
