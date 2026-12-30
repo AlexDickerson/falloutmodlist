@@ -1,4 +1,5 @@
 #include "Body.h"
+#include "Hip.h"
 #include "Motion.h"
 
 #include <GameThread.h>
@@ -85,6 +86,23 @@ namespace
 	Shared current;
 
 	std::atomic<bool> pipboy{ false };
+
+	Hip::Table places;  // filled once, before any save loads, and only read after that
+
+	void LoadPlaces()
+	{
+		std::ifstream file{ Hip::FILE_PATH };
+		if (!file) {
+			REX::WARN("{} is missing, so every gun is held where its animation has it", Hip::FILE_PATH);
+			return;
+		}
+		const auto data = RE::TESDataHandler::GetSingleton();
+		const auto broken = places.Load(file, [&](std::string_view a_plugin, std::uint32_t a_id) { return data ? data->LookupFormID(a_id, a_plugin) : 0; });
+		REX::INFO("{} guns and parts with a place of their own at the hip", places.Size());
+		if (broken > 0) {
+			REX::ERROR("{} lines of {} can't be read", broken, Hip::FILE_PATH);
+		}
+	}
 
 	struct Track
 	{
@@ -259,6 +277,52 @@ namespace
 		return {};
 	}
 
+	std::vector<std::uint32_t> PartsOf(const RE::Actor& a_player, RE::TESFormID a_gun)
+	{
+		std::vector<std::uint32_t> parts;
+		const auto                 inventory = a_player.inventoryList;
+		if (!inventory) {
+			return parts;
+		}
+		const RE::BSAutoReadLock lock{ inventory->rwLock };
+		for (const auto& item : inventory->data) {
+			if (!item.object || item.object->GetFormID() != a_gun) {
+				continue;
+			}
+			for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
+				const auto fitted = stack->IsEquipped() && stack->extra ? stack->extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
+				for (const auto& part : fitted ? fitted->GetIndexData() : std::span<RE::BGSMod::ObjectIndexData>{}) {
+					if (!part.disabled) {
+						parts.push_back(part.objectID);
+					}
+				}
+			}
+		}
+		return parts;
+	}
+
+	// The place at the hip of the gun in hand. Parts can change while it stays in hand, so they are looked at again and again.
+	Motion::Offset PlaceOf(const RE::Actor& a_player, RE::TESFormID a_gun, float a_seconds)
+	{
+		static RE::TESFormID  last{ 0 };
+		static float          age{ 0.0f };
+		static Motion::Offset place;
+		age += a_seconds;
+		if (places.Size() == 0 || (last == a_gun && age < 0.25f)) {
+			return place;
+		}
+		const auto found = a_gun != 0 ? places.Find(a_gun, PartsOf(a_player, a_gun)) : Motion::Offset{};
+		if (last != a_gun || found.moveX != place.moveX || found.moveY != place.moveY || found.moveZ != place.moveZ) {
+			if (!found.AtRest() || !place.AtRest()) {
+				REX::INFO("gun {:08X} at the hip: moved {:g} {:g} {:g}, turned {:g} {:g} {:g}", a_gun, found.moveX, found.moveY, found.moveZ, found.turnX, found.turnY, found.turnZ);
+			}
+		}
+		last = a_gun;
+		age = 0.0f;
+		place = found;
+		return place;
+	}
+
 	// Each frame that the game isn't paused. Real time counts, also while the game is slowed down: the mouse isn't slowed either.
 	struct PlayerUpdate
 	{
@@ -272,6 +336,7 @@ namespace
 		{
 			using Clock = std::chrono::steady_clock;
 			static Motion::Gun              gun;
+			static Hip::Hold                hip;
 			static Clock::time_point        before;
 			static RE::NiPoint3             lastPlace;
 			static RE::NiPoint3             lastAngle;
@@ -293,9 +358,13 @@ namespace
 			const bool jumped = std::exchange(lastCell, a_player.parentCell) != a_player.parentCell && step.Length() > 100.0f;
 			const bool other = std::exchange(lastGun, held.gun) != held.gun;
 			const bool inVats = vats && vats->mode.get() != RE::VATS::VATS_MODE_ENUM::kNone;
+			const bool aiming = a_player.gunState == RE::GUN_STATE::kSighted || a_player.gunState == RE::GUN_STATE::kFireSighted;
+			const bool out = held.gun != 0 && a_player.weaponState != RE::WEAPON_STATE::kSheathed;
+			const auto ownPlace = PlaceOf(a_player, held.gun, input.seconds);
+			const auto atHip = hip.Update(out ? ownPlace : Motion::Offset{}, aiming, input.seconds);
 			if (jumped || other || step.Length() > 300.0f || inVats || pipboy) {
 				gun.Reset();
-				current.Set({});
+				current.Set(pipboy ? Motion::Offset{} : atHip);
 				return;
 			}
 
@@ -312,13 +381,14 @@ namespace
 			}
 			const auto state = a_player.DoGetCharacterState();
 			input.inAir = state == RE::IMovementState::CHARACTER_STATE::kJumping || state == RE::IMovementState::CHARACTER_STATE::kInAir;
-			input.aiming = a_player.gunState == RE::GUN_STATE::kSighted || a_player.gunState == RE::GUN_STATE::kFireSighted;
+			input.aiming = aiming;
 			input.ready = held.gun != 0 && a_player.weaponState == RE::WEAPON_STATE::kDrawn;
 			input.gunWeight = held.weight;
 			auto offset = gun.Update(settings, input);
 			if (input.ready) {
 				offset.turnZ += hold;
 			}
+			offset = Hip::operator+(atHip, offset);
 			current.Set(offset);
 		}
 
@@ -346,6 +416,7 @@ namespace
 	void Start()
 	{
 		LoadSettings();
+		LoadPlaces();
 		REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
 		PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
 		REL::Relocation<std::uintptr_t> clips{ RE::hkbClipGenerator::VTABLE[0] };

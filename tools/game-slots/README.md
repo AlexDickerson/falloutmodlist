@@ -23,7 +23,7 @@ python game.py stop 3fa91c --out results\health
 
 The exit code says whether a command ran, not whether the game accepted it, so read the text. It needs AITestRunner 0.4.1 and Console Bridge 0.3.1. The character is a default one with no gear. `run` and `start` take `--env NAME=VALUE` for the game. `--copy 2` talks to the second copy of the claim.
 
-Three more slots can be on a Linux server: `claim --server`, see [SERVER.md](SERVER.md).
+Four more slots are on a Linux server: `claim --server`, see [SERVER.md](SERVER.md).
 
 ## A list of your own
 

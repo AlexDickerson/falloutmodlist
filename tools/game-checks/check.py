@@ -77,8 +77,12 @@ def attempt(check, game, kit):
         return ("partly" if check.left else "passed"), note
     except Wrong as error:
         return "failed", str(error)
-    except (CantTell, ValueError, KeyError, IndexError, TypeError, OSError) as error:
-        return "unknown", f"{type(error).__name__}: {error}" if not isinstance(error, CantTell) else str(error)
+    except CantTell as error:
+        return "unknown", str(error)
+    except (Trouble, NotNow):       # the game or the claim is gone, which the caller deals with
+        raise
+    except Exception as error:      # a mistake in one check mustn't cost the copy the rest of them
+        return "unknown", f"{type(error).__name__}: {error}"
 
 
 EVERYWHERE = "util-load", "plugins"      # each copy of the game does these

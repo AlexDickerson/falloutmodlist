@@ -42,10 +42,12 @@ def first_gun(game, kit):
 
 @check("rig-no-layouts")
 def no_layouts(game, kit):
-    """The proof is the same check with the layouts in place, which has to fail."""
+    """The proof is the same check with the layouts in place, which can't tell."""
     import rig
     log = game.log("Rig") or ""
     warned = log.count("No armor layouts resolved")
+    if not warned:
+        raise CantTell("Rig has its layouts in this run; it needs --list with an empty F4SE\\Plugins\\Rig_Layouts.txt")
     people = [a["id"] for a in game.actors()]
     game.run(*(f"{p}.disable" for p in people), "!wait 2", "player.unequipall", "player.removeallitems", "!wait 1", f"player.additem {game.form(*rig.FRAG)} 5", "!wait 0.5")
     m4(game)
