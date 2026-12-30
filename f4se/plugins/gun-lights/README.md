@@ -18,7 +18,7 @@ Checked in a disassembly of 1.10.163:
 - In first person the game keeps the gun around point (0, 0, 0) of the map, not around the player, so a light on it would shine from there. The plugin makes that light on a node of its own and moves it along with the gun every frame.
 - The numbers in the light records are changed only while the game makes the light, so NPCs and helmet lamps keep theirs.
 - A laser is a shape on the gun. The plugin hides the shapes named in [Rules.h](src/Rules.h), and shows only what it hid itself.
-- The mods draw the laser's dot as a flat disc of one color. In first person the plugin makes it smaller, with a bright middle and a soft rim: it changes the color, the blending and the size of the texture on the dot's shape, on a copy of its material. Dots with a moving texture keep their size.
+- The mods draw the laser's dot as a flat disc of one color. In first person the plugin gives it a small bright middle in a faint glow: it changes the texture, its size, the color and the blending on the dot's shape, on a copy of its material. The texture is ours, drawn by [laser_dot.py](../../../tools/gun-lights/laser_dot.py). Dots with a moving texture keep the mod's texture and size.
 - The game can rebuild a gun at any time, so both are checked four times a second.
 
 `GunLights.log` says how many lights it found and when each was switched.

@@ -27,9 +27,14 @@ int main()
 	const auto blue = Rules::DotColor({ 0.0f, 0.0f, 0.5f });
 	check(blue.b > 0.99f && blue.r > 0.1f && blue.r < 0.2f && blue.r == blue.g, "a dot keeps its color, with some white in it");
 	check(Rules::DotColor({ 0.0f, 0.0f, 0.0f }).r == 1.0f, "no color becomes red");
-	check(Rules::DotShrink(0.0f, 1.0f) == 2.5f && Rules::DotShrink(500.0f, 1.0f) == 2.5f, "small nearby");
-	check(Rules::DotShrink(1300.0f, 1.0f) == 2.0f && Rules::DotShrink(9000.0f, 1.0f) == 1.0f, "larger far away, up to the whole shape");
-	check(Rules::DotShrink(100.0f, 2.0f) == 1.25f && Rules::DotShrink(100.0f, 9.0f) == 1.0f, "the size setting");
+	const auto orange = Rules::DotColor({ 1.0f, 0.14f, 0.0f });
+	check(orange.r > 0.99f && orange.g < 0.15f, "an orange red becomes red");
+	check(Rules::DotShrink(0.0f, 1.0f, false) == 2.5f && Rules::DotShrink(1300.0f, 1.0f, false) == 2.0f && Rules::DotShrink(9000.0f, 1.0f, false) == 1.0f,
+		"a mod's texture: small nearby, larger far away, up to the whole shape");
+	check(Rules::DotShrink(100.0f, 2.0f, false) == 1.25f && Rules::DotShrink(100.0f, 9.0f, false) == 1.0f, "a mod's texture: the size setting");
+	check(Rules::DotShrink(100.0f, 1.0f, true) == 1.0f && Rules::DotShrink(1400.0f, 1.0f, true) == 0.5f && Rules::DotShrink(9000.0f, 1.0f, true) == 0.35f,
+		"our texture: whole nearby, only its middle far away");
+	check(Rules::DotShrink(100.0f, 0.5f, true) == 2.0f, "our texture: the size setting");
 
 	Rules::Recheck recheck;
 	check(!recheck.Due(0.1f, false), "nothing to do right after a look");

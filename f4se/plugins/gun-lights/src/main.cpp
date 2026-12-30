@@ -268,12 +268,16 @@ namespace
 			REX::INFO("dot \"{}\": color {:.2f} {:.2f} {:.2f} times {:.1f}, blending {:X}, addressing {}, {}", NameOf(a_shape), material.baseColor.r, material.baseColor.g,
 				material.baseColor.b, material.baseColorScale, a_shape.GetAlphaProperty()->flags.flags, material.textureAddressing, material.sourceTexturePath.c_str());
 			material.baseColor = { color.r, color.g, color.b, 1.0f };
-			material.baseColorScale = Rules::DOT_BRIGHTNESS;
 			// A texture that moves would drift out of the middle, so that one keeps its size.
 			fixedSize = shader->controllers || material.textureAddressing > REPEAT;
 			if (!fixedSize) {
 				material.textureAddressing = CLAMP;
+				if (const auto texture = OurTexture()) {
+					material.baseTexture = texture;
+					ours = true;
+				}
 			}
+			material.baseColorScale = ours ? Rules::DOT_BRIGHTNESS : Rules::DOT_BRIGHTNESS_MOD_TEXTURE;
 			// Adds its light to what is behind it, with no hard cut at half strength.
 			const auto alpha = a_shape.GetAlphaProperty();
 			alpha->flags.flags = ADD_LIGHT;
@@ -289,7 +293,7 @@ namespace
 			if (fixedSize || !shader || !shader->material) {
 				return;
 			}
-			const auto shrink = Rules::DotShrink((shape->world.translate - a_eye).Length(), a_size);
+			const auto shrink = Rules::DotShrink((shape->world.translate - a_eye).Length(), a_size, ours);
 			const auto start = 0.5f - 0.5f * shrink;
 			for (int i = 0; i < 2; ++i) {
 				shader->material->texCoordScale[i] = { shrink, shrink };
@@ -303,7 +307,31 @@ namespace
 		static constexpr std::uint8_t  CLAMP{ 0 }, REPEAT{ 3 };  // as in the model files
 		static constexpr std::uint16_t ADD_LIGHT{ 0x100D };      // source alpha, one, no test
 
+		// The game may give the name back in other letter case.
+		static bool IsNamedLaserDot(std::string_view a_name)
+		{
+			constexpr std::string_view FILE{ "laserdot.dds" };
+			return a_name.size() >= FILE.size() && std::ranges::equal(a_name.substr(a_name.size() - FILE.size()), FILE, {}, [](char a_letter) {
+				return static_cast<char>(std::tolower(static_cast<unsigned char>(a_letter)));
+			});
+		}
+
+		// For a missing file the game hands out a white one, which would draw a square.
+		static RE::NiPointer<RE::NiTexture> OurTexture()
+		{
+			// Never freed: the game's renderer is gone by the time a plugin's own objects are.
+			static const auto& TEXTURE = *new RE::NiPointer<RE::NiTexture>([] {
+				RE::NiPointer<RE::NiTexture> texture;
+				RE::BSShaderManager::GetTexture("textures\\GunLights\\LaserDot.dds", true, texture, false, false, false);
+				const bool found = texture && texture->rendererTexture && IsNamedLaserDot(texture->GetName());
+				REX::INFO("our dot texture: {} (\"{}\")", found ? "loaded" : "missing, the mods' own stay", texture ? texture->GetName() : "");
+				return found ? texture : RE::NiPointer<RE::NiTexture>{};
+			}());
+			return TEXTURE;
+		}
+
 		bool fixedSize{ false };
+		bool ours{ false };
 	};
 
 	// Everything on the bone that holds the gun, in first or in third person.

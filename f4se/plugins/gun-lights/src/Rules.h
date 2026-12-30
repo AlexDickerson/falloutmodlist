@@ -35,8 +35,8 @@ namespace Rules
 
 	constexpr bool IsDot(std::string_view a_name) { return a_name.starts_with("LaserSightDot") || a_name.starts_with("_LaserDot"); }
 
-	// A camera sees a laser's spot as a small white hot middle with a soft rim in the laser's color. The mods' own color has
-	// nothing in the other two channels, so however bright it gets it stays a flat disc.
+	// A camera sees a laser's spot as a small white hot middle in a faint glow of the laser's color. Our texture has that
+	// shape. The color needs a little white in it, or the middle would stay flat however bright it gets.
 	struct Color
 	{
 		float r, g, b;
@@ -49,18 +49,25 @@ namespace Rules
 		if (most <= 0.0f) {
 			return { 1.0f, WHITE, WHITE };
 		}
-		const auto mix = [&](float a_part) { return a_part / most * (1.0f - WHITE) + WHITE; };
+		// Squared, because the mods' reds lean to orange or pink and a laser has one pure color.
+		const auto mix = [&](float a_part) { return a_part / most * (a_part / most) * (1.0f - WHITE) + WHITE; };
 		return { mix(a_own.r), mix(a_own.g), mix(a_own.b) };
 	}
 
-	inline constexpr float DOT_BRIGHTNESS{ 4.0f };
+	// The middle of our texture is a tenth of its width, so it can be brighter than the mods' textures, which are bright
+	// nearly all over.
+	inline constexpr float DOT_BRIGHTNESS{ 10.0f };
+	inline constexpr float DOT_BRIGHTNESS_MOD_TEXTURE{ 4.0f };
 
-	// How often the texture fits across the shape, which is ten centimeters wide on nearly every gun: that shrinks the dot.
-	// Far away it may take up more of the shape, or it would be smaller than a pixel. a_distance is in game units.
-	constexpr float DotShrink(float a_distance, float a_size)
+	// How often the texture fits across the shape, which is ten centimeters wide on nearly every gun: that sets the dot's
+	// size. Far away the shape shows only the middle of our texture, or the dot would be smaller than a pixel. The mods'
+	// textures have no small middle, so they shrink more nearby and never grow. a_distance is in game units.
+	constexpr float DotShrink(float a_distance, float a_size, bool a_ourTexture)
 	{
-		constexpr float NEAR_BY{ 2.5f }, FAR_AWAY{ 2600.0f };
-		return std::max(1.0f, std::min(NEAR_BY, FAR_AWAY / std::max(a_distance, 1.0f)) / a_size);
+		const float nearBy = a_ourTexture ? 1.0f : 2.5f;
+		const float farAway = a_ourTexture ? 700.0f : 2600.0f;
+		const float least = a_ourTexture ? 0.35f : 1.0f;
+		return std::max(least, std::min(nearBy, farAway / std::max(a_distance, 1.0f)) / a_size);
 	}
 
 	// The game can rebuild a gun at any time, which brings its light and beam back to how the mod made them.
