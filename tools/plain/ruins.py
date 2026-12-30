@@ -29,6 +29,9 @@ PIECES = (8, 250)       # building pieces in a group
 SIDE = (400, 2800)      # length of its longer side
 LEVEL = 96              # most the game's ground may rise or fall under it
 MARGIN = 200            # what stands this close around it comes along
+SUNK = 600              # deepest a group's foundations may reach under its ground
+STILTS = 80             # a dock's skirt this high above the ground: a house standing on posts over water
+SEATS = ("chair", "stool", "couch", "sofa", "table", "bench")
 BLEND = 900             # how far the leveled pad takes to meet the hills
 
 
@@ -101,14 +104,11 @@ def library(esm, known, flat=LEVEL):
             decoded[key] = heights(dict(fields(esm.data(*lands[key])))[b"VHGT"])
         return decoded[key][int((y % CELL) // STEP)][int((x % CELL) // STEP)]
 
-    out = []
+    out, built = [], []      # built: each kept group's own building pieces
     for group in groups.values():
         if not PIECES[0] <= len(group) <= PIECES[1]:
             continue
         if sum(r[2][len("architecture\\"):].startswith(HOMES) for r in group) < .6 * len(group):
-            continue
-        # A tilted building piece would not survive being turned.
-        if any(abs(math.remainder(v, 2 * math.pi)) > .05 for r in group for v in r[4][:2]):
             continue
         xs, ys = [r[3][0] for r in group], [r[3][1] for r in group]
         low, high = (min(xs), min(ys)), (max(xs), max(ys))
@@ -120,7 +120,7 @@ def library(esm, known, flat=LEVEL):
         base = float(np.median(under))
         # On the ground, not up on something or sunk under it.
         bottom = min(r[3][2] + known[r[1]]["bounds"][2] * r[5] for r in group)
-        if not -300 < bottom - base < 100:
+        if not -SUNK < bottom - base < 100:
             continue
         low, high = (low[0] - MARGIN, low[1] - MARGIN), (high[0] + MARGIN, high[1] + MARGIN)
         along = [r for i in range(int(low[0] // CELL), int(high[0] // CELL) + 1)
@@ -135,7 +135,10 @@ def library(esm, known, flat=LEVEL):
         share = sum(r[2][len("architecture\\"):].startswith(HOMES) for r in group) / len(group)
         # "axis": the heading most walls run along, to within a quarter turn.
         axis = math.atan2(sum(math.sin(4 * r[4][2]) for r in group), sum(math.cos(4 * r[4][2]) for r in group)) / 4
-        out.append({"axis": axis, "kinds": [r[2][len("architecture\\"):] for r in group], "skip": cut or share < HOUSE, "centre": ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2), "ground": base,
+        top = max(box(known[r[1]], r)[5] for r in group) - base
+        built.append(group)
+        stilts = any("deckkbasedock" in r[2] and box(known[r[1]], r)[2] - base > STILTS for r in group)
+        out.append({"axis": axis, "top": top, "stilts": stilts, "kinds": [r[2][len("architecture\\"):] for r in group], "skip": cut or share < HOUSE, "centre": ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2), "ground": base,
                     "half": ((high[0] - low[0]) / 2, (high[1] - low[1]) / 2), "refs": along})
     # "front": the heading from a group's middle to the nearest road piece in the game, if one is close.
     road = np.array(roads)
@@ -143,8 +146,44 @@ def library(esm, known, flat=LEVEL):
         away = np.hypot(*(road - g["centre"]).T)
         near = road[int(away.argmin())] - g["centre"]
         g["front"] = math.atan2(near[0], near[1]) if away.min() < 2500 else None
+    # A porch says where the front is better than the nearest road does.
+    for g, parts in zip(out, built):
+        porch = porch_heading(parts)
+        if porch is not None:
+            g["front"] = porch
     out.sort(key=lambda g: g["refs"][0][0])          # one order, whatever the dictionaries did
+    for g in out:           # after the sort, so that leaving something out does not reshuffle the houses
+        g["refs"] = [r for r in g["refs"] if not floats(known, r, g["refs"], g["ground"])]
     return out
+
+
+def floats(known, ref, along, ground):
+    """Whether a seat or table hangs in the air: it stood on a floor that did not come along."""
+    if ref[2].startswith("architecture\\") or not any(w in ref[2].rsplit("\\", 1)[-1] for w in SEATS):
+        return False
+    b = box(known[ref[1]], ref)
+    if b[2] - ground < 60:
+        return False
+    x, y = (b[0] + b[3]) / 2, (b[1] + b[4]) / 2
+    for other in along:
+        if other is not ref:
+            c = box(known[other[1]], other)
+            if c[0] <= x <= c[3] and c[1] <= y <= c[4] and abs(c[5] - b[2]) < 60:
+                return False
+    return True
+
+
+def porch_heading(parts):
+    """The heading from a house's middle to its porch (roofed pieces first, else its decks), if it stands clearly
+    to one side."""
+    middle = [sum(r[3][i] for r in parts) / len(parts) for i in (0, 1)]
+    for word in ("deckkroof", "deck"):
+        found = [r for r in parts if word in r[2]]
+        if len(found) >= 4:
+            dx, dy = (sum(r[3][i] for r in found) / len(found) - middle[i] for i in (0, 1))
+            if math.hypot(dx, dy) > 150:
+                return math.atan2(dx, dy)
+    return None
 
 
 def box(base, ref):

@@ -31,6 +31,9 @@ HILLS = {"plain": 600, "forest": 600, "suburb": 150}
 RUINS = {"plain": .1, "forest": .12}       # ruins per cell of zone, outside the built kinds
 CLEARINGS = .12                             # further forest clearings per cell
 PAVED_HALF = suburb.ROAD
+ROWS = 4 * suburb.SEGMENT       # from street to street in a suburb: room for a house from each side
+CROSS = 6 * suburb.SEGMENT      # from cross street to cross street
+SHORTEST = 3                    # pieces in a street of its own
 ROAD_Z = suburb.DECK
 
 
@@ -119,6 +122,96 @@ class Map:
                 self.paved += [self.square(a, b) for a, b in zip(points, points[1:])]
             else:
                 self.dirt.append((points, float(road.get("width", 250)) / 2))
+        if "suburb" in self.weight:
+            off = [k for k, v in legend.items() if v.get("streets", True) is False]
+            self.paved += self.streets((self.weight["suburb"] > .7) & ~np.isin(zones, off))
+        self.network()
+
+    def network(self):
+        """The paved roads as pieces between points a piece apart: the pieces, the ways out of every point, the
+        points that need a junction or corner piece, and the corners' arcs."""
+        self.pieces = set()
+        for a, b in self.paved:
+            count = round(math.dist(a, b) / suburb.SEGMENT)
+            if not count:
+                continue
+            step = ((b[0] - a[0]) / count, (b[1] - a[1]) / count)
+            for i in range(count):
+                ends = [(round(a[0] + step[0] * k), round(a[1] + step[1] * k)) for k in (i, i + 1)]
+                self.pieces.add(tuple(sorted(ends)))
+        self.ways = {}
+        for p, q in self.pieces:
+            u = ((q[0] > p[0]) - (q[0] < p[0]), (q[1] > p[1]) - (q[1] < p[1]))
+            self.ways.setdefault(p, set()).add(u)
+            self.ways.setdefault(q, set()).add((-u[0], -u[1]))
+        self.joints, self.bends = {}, []
+        for node, ways in self.ways.items():
+            if len(ways) > 2:
+                self.joints[node] = ways
+            elif len(ways) == 2 and sum(w[0] for w in ways) and sum(w[1] for w in ways):
+                self.joints[node] = ways
+                a, b = sorted(ways)
+                r = suburb.BEND
+                centre = (node[0] + r * (a[0] + b[0]), node[1] + r * (a[1] + b[1]))
+                self.bends.append([(centre[0] - r * (b[0] * math.cos(t) + a[0] * math.sin(t)),
+                                    centre[1] - r * (b[1] * math.cos(t) + a[1] * math.sin(t)))
+                                   for t in np.linspace(0, math.pi / 2, 7)])
+
+    def streets(self, inside):
+        """Paved streets through the suburb zones: parallel ones along the zones' longer side, joined by cross
+        streets. A drawn paved road that runs the same way sets where they fall; drawn roads are not doubled."""
+        if not inside.any():
+            return []
+        rows, cols = np.nonzero(inside)
+        along = 0 if np.ptp(cols) >= np.ptp(rows) else 1            # 0: streets run east-west
+        every = suburb.SEGMENT // STEP
+        low = [self.origin[0] + STEP * cols.min(), self.origin[1] + STEP * rows.min()]
+        high = [self.origin[0] + STEP * cols.max(), self.origin[1] + STEP * rows.max()]
+        drawn = [(a, b) for a, b in self.paved if abs(b[along] - a[along]) > abs(b[1 - along] - a[1 - along])]
+
+        def lines(axis, gap, anchor):
+            """Positions across `axis` of lines `gap` apart that fall in the zones' box."""
+            first = anchor + gap * np.ceil((low[1 - axis] - anchor) / gap)
+            return list(np.arange(first, high[1 - axis] + 1, gap))
+
+        def runs(axis, at):
+            """(start, end) stretches of a line that lie in the zones, on the road pieces' steps."""
+            stops = np.arange(0, self.side, every)
+            where = self.origin[axis] + STEP * stops
+            points = [where, np.full(len(stops), at)]
+            ok = self.at(inside, points[axis], points[1 - axis]) & (self.origin[1 - axis] <= at <= self.box[3 - axis])
+            out, start = [], None
+            for t, yes in zip(list(where) + [None], list(ok) + [False]):
+                if yes:
+                    start = t if start is None else start
+                    last = t
+                elif start is not None:
+                    out.append((float(start), float(last)))
+                    start = None
+            return out
+
+        def segment(axis, at, a, b):
+            return tuple((t, float(at)) if axis == 0 else (float(at), t) for t in (a, b))
+
+        def middle(axis):
+            half = self.origin[axis] + round((low[axis] + high[axis] - 2 * self.origin[axis]) / 2 / suburb.SEGMENT) * suburb.SEGMENT
+            return half
+
+        anchor = drawn[0][0][1 - along] if drawn else middle(1 - along)
+        out = []
+        for at in lines(along, ROWS, anchor):
+            if any(abs(a[1 - along] - at) < ROWS - 1 for a, _ in drawn):
+                continue
+            out += [segment(along, at, a, b) for a, b in runs(along, at) if b - a >= SHORTEST * suburb.SEGMENT]
+        joined = out + drawn
+        across = 1 - along
+        for at in lines(across, CROSS, middle(along) + CROSS // 2):
+            for a, b in runs(across, at):
+                meets = [p[across] for p, q in joined
+                         if a <= p[across] <= b and min(p[along], q[along]) <= at <= max(p[along], q[along])]
+                if len(set(meets)) > 1:            # from the first street it crosses to the last: no dead stubs
+                    out.append(segment(across, at, min(meets), max(meets)))
+        return out
 
     def square(self, a, b):
         """A paved segment along an axis, a whole number of road pieces long."""
@@ -144,6 +237,8 @@ class Map:
         best = np.full(np.asarray(xs).shape, 1e9)
         for a, b in self.paved:
             best = np.minimum(best, forest.from_trails(xs, ys, [[a, b]]) - PAVED_HALF)
+        for arc in self.bends:
+            best = np.minimum(best, forest.from_trails(xs, ys, [arc]) - PAVED_HALF)
         for points, half in self.dirt:
             best = np.minimum(best, forest.from_trails(xs, ys, [points]) - half)
         return best
@@ -181,11 +276,11 @@ def lots(m, groups):
     if "suburb" not in m.weight:
         return []
     rng = random.Random(m.seed + 17)
-    homes = [g for g in groups if not g["skip"] and sum(k.startswith("shacks\\") for k in g["kinds"]) <= len(g["kinds"]) / 2]
+    homes = [g for g in groups if suburb.house(g)]
     order = rng.sample(homes, len(homes))
     segments = [(a, b, PAVED_HALF) for a, b in m.paved]
     segments += [(a, b, half) for points, half in m.dirt for a, b in zip(points, points[1:])]
-    spots, used = [], 0
+    spots, used = [], [0] * len(order)
     quarter = math.pi / 2
     for a, b, half in segments:
         length = math.dist(a, b)
@@ -197,22 +292,25 @@ def lots(m, groups):
             want = math.atan2(-n[0], -n[1])             # the heading from the house back to the road
             t = rng.uniform(0, 800)
             while t < length:
-                group = order[used % len(order)]
-                front = group["front"]
-                k = round((group["axis"] - front) / quarter) if front is not None else rng.randrange(4)
-                turn = (want - group["axis"] + k * quarter) % (2 * math.pi)
-                ex, ey = ruins.turned(1, 0, turn), ruins.turned(0, 1, turn)
-                hw, hh = group["half"]
-                wide = hw * abs(ex[0] * u[0] + ex[1] * u[1]) + hh * abs(ey[0] * u[0] + ey[1] * u[1])
-                deep = hw * abs(ex[0] * n[0] + ex[1] * n[1]) + hh * abs(ey[0] * n[0] + ey[1] * n[1])
-                off = half + suburb.SETBACK + deep
-                spot = (group, a[0] + u[0] * (t + wide) + n[0] * off, a[1] + u[1] * (t + wide) + n[1] * off, turn)
-                if t + 2 * wide <= length + 400 and fits(m, spot, spots, "suburb", .85, 100):
-                    spots.append(spot)
-                    used += 1
-                    t += 2 * wide + rng.uniform(150, 600)
+                # The least used house that fits here, so a big one does not leave the rest of the street empty.
+                for number in sorted(range(len(order)), key=used.__getitem__):
+                    group = order[number]
+                    front = group["front"]
+                    k = round((group["axis"] - front) / quarter) if front is not None else rng.randrange(4)
+                    turn = (want - group["axis"] + k * quarter) % (2 * math.pi)
+                    ex, ey = ruins.turned(1, 0, turn), ruins.turned(0, 1, turn)
+                    hw, hh = group["half"]
+                    wide = hw * abs(ex[0] * u[0] + ex[1] * u[1]) + hh * abs(ey[0] * u[0] + ey[1] * u[1])
+                    deep = hw * abs(ex[0] * n[0] + ex[1] * n[1]) + hh * abs(ey[0] * n[0] + ey[1] * n[1])
+                    off = half + suburb.SETBACK + deep
+                    spot = (group, a[0] + u[0] * (t + wide) + n[0] * off, a[1] + u[1] * (t + wide) + n[1] * off, turn)
+                    if t + 2 * wide <= length + 400 and fits(m, spot, spots, "suburb", .85, 100):
+                        spots.append(spot)
+                        used[number] += 1
+                        t += 2 * wide + rng.uniform(150, 600)
+                        break
                 else:
-                    t += 512
+                    t += 256
     return spots
 
 
@@ -271,7 +369,8 @@ def heights(m, hill, folder, spots_built, spots_wild):
 
 
 def road_refs(m, forms, level):
-    """Paved road pieces with ends where a road stops, and poles, lamps and wrecks beside and on them."""
+    """Paved road pieces (junctions and corners where roads meet, ends where one stops), and poles, lamps and wrecks
+    beside and on them."""
     rng = random.Random(m.seed + 19)
     out = {}
 
@@ -283,6 +382,42 @@ def road_refs(m, forms, level):
     def meets(point, skip):
         return any(n != skip and forest.from_trails(*point, [[a, b]]) < 400 for n, (a, b) in enumerate(m.paved))
 
+    def near_joint(point, reach):
+        return any(math.dist(point, node) < reach for node in m.joints)
+
+    z = level + ROAD_Z
+    # A junction or corner piece lies a unit under the roads that run onto it.
+    for (x, y), ways in sorted(m.joints.items()):
+        if len(ways) == 4:
+            put(suburb.CROSSING, x, y, z - 1, 0.0)
+        elif len(ways) == 3:        # its side road leaves toward its own +y
+            sx, sy = sum(w[0] for w in ways), sum(w[1] for w in ways)     # the two through ways cancel
+            put(suburb.TEE, x, y, z - 1, math.atan2(sx, sy))
+        else:                       # its two ways out are its own -x and +y
+            for quarter in range(4):
+                h = quarter * math.pi / 2
+                if {tuple(round(v) for v in ruins.turned(*w, h)) for w in ((-1, 0), (0, 1))} == ways:
+                    dx, dy = ruins.turned(*suburb.BEND_CORNER, h)
+                    put(suburb.BEND_PIECE, x - dx, y - dy, z - 1, h)
+    for p, q in sorted(m.pieces):
+        along_y = p[0] == q[0]
+        heading = math.pi / 2 if along_y else 0.0
+        lift = z + (1 if along_y else 0)
+        middle = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+        joined = [n for n in (p, q) if n in m.joints]
+        if not joined:
+            put(rng.choice(suburb.PIECES), *middle, lift, heading)
+        elif len(joined) == 2:
+            put(suburb.SHORT, *middle, lift, heading)
+        else:                       # a half piece at the far end: the junction covers the rest
+            away = q if joined[0] == p else p
+            put(suburb.SHORT, middle[0] + (away[0] - middle[0]) / 2, middle[1] + (away[1] - middle[1]) / 2, lift, heading)
+    for node, ways in sorted(m.ways.items()):
+        if len(ways) == 1:
+            (ux, uy), = ways
+            if sum(forest.from_trails(*node, [[a, b]]) < 400 for a, b in m.paved) == 1:
+                put(suburb.ENDS[1], *node, z + (1 if uy else 0), math.atan2(uy, -ux))     # its cap points out
+
     for number, (a, b) in enumerate(m.paved):
         length = math.dist(a, b)
         if not length:
@@ -292,24 +427,21 @@ def road_refs(m, forms, level):
         a, b = sorted((a, b), key=lambda p: p[0] * d[0] + p[1] * d[1])
         u = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
         at = lambda t, side=0.0: (a[0] + u[0] * t - u[1] * side, a[1] + u[1] * t + u[0] * side)
-        z = level + ROAD_Z + (1 if heading else 0)      # where two roads cross, one lies on the other
-        for i in range(round(length / suburb.SEGMENT)):
-            put(rng.choice(suburb.PIECES), *at(suburb.SEGMENT * (i + .5)), z, heading)
-        for end, point in zip(suburb.ENDS, (a, b)):
-            if not meets(point, number):
-                put(end, *point, z, heading)
+        lift = z + (1 if heading else 0)
         for name, first, gap, side in ((suburb.POLE, 300, 1536, PAVED_HALF + 90), (suburb.LAMP, 1100, 2560, -PAVED_HALF - 90)):
             t = first
             while t < length:
-                if not meets(at(t, side), number):
+                if not meets(at(t, side), number) and not near_joint(at(t, side), 720):
                     # the lamp's arm reaches toward its own -y: turn it over the road
                     put(name, *at(t, side), level, heading + (math.pi if name == suburb.LAMP else 0.0))
                 t += gap
         t = rng.uniform(900, 1800)
         while t < length - 400:
             lane = rng.choice((-1, 1))
-            put(rng.choice(suburb.CARS), *at(t, lane * rng.uniform(150, 260)), z,
-                heading + (0.0 if lane < 0 else math.pi) + rng.gauss(0, .15))
+            car = (rng.choice(suburb.CARS), at(t, lane * rng.uniform(150, 260)),
+                   heading + (0.0 if lane < 0 else math.pi) + rng.gauss(0, .15))
+            if not near_joint(car[1], 800):
+                put(car[0], *car[1], lift, car[2])
             t += rng.uniform(1200, 2800)
     return list(out.values())
 
@@ -328,6 +460,9 @@ def main(a, g):
     built = lots(m, groups)
     wild = scattered(m, groups, built)
     spots = built + wild
+    save("houses.json", [{"group": "%08X" % group["refs"][0][0], "pos": [round(float(x)), round(float(y))],
+                          "turn": round(turn, 3), "half": [round(v) for v in group["half"]]}
+                         for group, x, y, turn in built])
     near, level, pads = heights(m, g.hill, folder, built, wild)
     hand = os.path.join(a.site, "terrain_hand.bin")        # sculpted in the editor; only read
     if os.path.exists(hand):
