@@ -32,7 +32,7 @@ MARGIN = 200            # what stands this close around it comes along
 BLEND = 900             # how far the leveled pad takes to meet the hills
 
 
-def library(esm, known):
+def library(esm, known, flat=LEVEL):
     """Groups that pass the rules: {"centre": (x, y), "ground": z, "half": (w, h), "refs": [...]}."""
     lands, cells, placed, disabled = {}, {}, [], {}
     for sig, form, flags, at, size, cell in world(esm):
@@ -47,7 +47,7 @@ def library(esm, known):
             disabled[form] = bool(flags & DISABLED)
             placed.append((form, flags, d))
 
-    refs = []               # (form, base form, model, position, rotation, scale)
+    refs, roads = [], []    # refs: (form, base form, model, position, rotation, scale); roads: (x, y)
     for form, flags, d in placed:
         base_form = struct.unpack("<I", d[b"NAME"])[0]
         base = known.get(base_form)
@@ -58,6 +58,8 @@ def library(esm, known):
             parent, how = struct.unpack_from("<II", d[b"XESP"])
             off = disabled.get(parent, False) != bool(how & 1)
         model = base["model"].lower()
+        if model.startswith("landscape\\roads\\") and not off:
+            roads.append(struct.unpack_from("<2f", d[b"DATA"]))
         if off or model.startswith(LEFT):
             continue
         scale = struct.unpack("<f", d[b"XSCL"])[0] if b"XSCL" in d else 1.0
@@ -113,7 +115,7 @@ def library(esm, known):
         if not SIDE[0] <= max(high[0] - low[0], high[1] - low[1]) <= SIDE[1]:
             continue
         under = [land(x, y) for x in np.arange(low[0], high[0] + 1, STEP) for y in np.arange(low[1], high[1] + 1, STEP)]
-        if None in under or max(under) - min(under) > LEVEL:
+        if None in under or max(under) - min(under) > flat:
             continue
         base = float(np.median(under))
         # On the ground, not up on something or sunk under it.
@@ -131,8 +133,16 @@ def library(esm, known):
                   and any(overlap(box(known[r[1]], r), b) for b in inside_boxes)
                   for r in pieces if math.dist(r[3][:2], group[0][3][:2]) < 6000)
         share = sum(r[2][len("architecture\\"):].startswith(HOMES) for r in group) / len(group)
-        out.append({"kinds": [r[2][len("architecture\\"):] for r in group], "skip": cut or share < HOUSE, "centre": ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2), "ground": base,
+        # "axis": the heading most walls run along, to within a quarter turn.
+        axis = math.atan2(sum(math.sin(4 * r[4][2]) for r in group), sum(math.cos(4 * r[4][2]) for r in group)) / 4
+        out.append({"axis": axis, "kinds": [r[2][len("architecture\\"):] for r in group], "skip": cut or share < HOUSE, "centre": ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2), "ground": base,
                     "half": ((high[0] - low[0]) / 2, (high[1] - low[1]) / 2), "refs": along})
+    # "front": the heading from a group's middle to the nearest road piece in the game, if one is close.
+    road = np.array(roads)
+    for g in out:
+        away = np.hypot(*(road - g["centre"]).T)
+        near = road[int(away.argmin())] - g["centre"]
+        g["front"] = math.atan2(near[0], near[1]) if away.min() < 2500 else None
     out.sort(key=lambda g: g["refs"][0][0])          # one order, whatever the dictionaries did
     return out
 

@@ -22,6 +22,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 import forest  # noqa: E402
 import ruins  # noqa: E402
+import suburb  # noqa: E402
 from esm import CELL, STEP, Esm, bases, fields, text  # noqa: E402
 from shortgrass import material_of, repoint, shrink, texture, texture_of, tint  # noqa: E402
 
@@ -216,16 +217,19 @@ def main():
     ap.add_argument("site")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--hills", type=float, default=600, help="how far the ground rises and falls, in units")
-    ap.add_argument("--kind", choices=("plain", "forest"), default="plain")
+    ap.add_argument("--kind", choices=("plain", "forest", "suburb"), default="plain")
     ap.add_argument("--ruins", type=int, help="how many groups of ruins to copy from the game's map")
     ap.add_argument("--textures", required=True, help="the game's Data folder, for its texture archives")
     ap.add_argument("--bare-only", action="store_true", help="flat ground, grass and low plants only")
     a = ap.parse_args()
-    wooded = a.kind == "forest"
+    wooded, built = a.kind == "forest", a.kind == "suburb"
     if wooded:
         become_forest()
+    if built:
+        global SITE
+        SITE = suburb.SITE
     if a.ruins is None:
-        a.ruins = forest.RUINS if wooded else 4
+        a.ruins = forest.RUINS if wooded else suburb.HOUSES if built else 4
     os.makedirs(a.site, exist_ok=True)
     save = lambda name, value: json.dump(value, open(os.path.join(a.site, name), "w"), indent=1)
 
@@ -240,7 +244,11 @@ def main():
     every = bases(esm)
     centre = (CELL // 2, CELL // 2)
     spots, pads = [], []
-    if a.ruins and not a.bare_only:
+    if built:
+        suburb.flatten(heights["near"], origin, STEP)
+        spots = suburb.lots(ruins.library(esm, every, suburb.FLATNESS), a.seed, a.ruins)
+        pads = ruins.level(heights["near"], origin, spots)
+    elif a.ruins and not a.bare_only:
         spots = ruins.choose(ruins.library(esm, every), a.seed, a.ruins, PLANTED * CELL, centre,
                              "shacks\\" if wooded else None)
         pads = ruins.level(heights["near"], origin, spots)
@@ -318,6 +326,11 @@ def main():
     for group, x, y, turn in spots:
         refs = [r for r in refs if r["id"].startswith(tufts)
                 or ruins.inside(r["pos"][0], r["pos"][1], group, x, y, turn) > 100]
+    if built:
+        paved = suburb.street(a.seed, by_name)
+        refs = [r for r in refs if suburb.road_mask(*r["pos"][:2]) == 0 and abs(r["pos"][1]) > suburb.ROAD + 200
+                or abs(r["pos"][0]) > suburb.HALF + 600]
+        used |= {by_name[m] for m in suburb.names()}
     brown = {by_name[m] for rule in PLANTS for m in rule[1] if m.startswith(("Bramble", "DeadShrub"))}
     for r in refs:
         r["pos"][2] = round(ground(*r["pos"][:2]) - 4, 1)      # a little sunk, so slopes leave no gap
@@ -326,6 +339,8 @@ def main():
     ruined = ruins.placed(spots, pads)
     used |= {r["base"] for r in ruined}
     refs += ruined
+    if built:
+        refs += paved
 
     copies = [[old, "IronManPlain\\" + old.split("\\")[-1]] for old in BROWN]
     for old, data in vanilla(a.materials, BROWN).items():
@@ -350,6 +365,8 @@ def main():
         under = np.maximum(under, np.clip(1 - ruins.inside(xs, ys, group, x, y, turn) / 250, 0, 1))
     if tracks:
         under = np.maximum(under, np.clip((forest.TRAIL + 80 - forest.from_trails(xs, ys, tracks)) / 80, 0, 1))
+    if built:
+        under = np.maximum(under, suburb.road_mask(xs, ys))
     alpha = [(layer * (1 - under)).astype(np.uint8) for layer in alpha]
     layers = [p[0] for p in PATCHES]
     if under.any():
@@ -373,6 +390,8 @@ def main():
     middle = list(centre)
     # Face the first ruin.
     heading = math.atan2(spots[0][1] - start[0], spots[0][2] - start[1]) if spots else 0.0
+    if built:
+        start, heading = suburb.ARRIVAL, suburb.HEADING
     save("site.json", {**SITE, "blank": True,
                        "offset": [0, 0, 0], "center": middle, "radius": NEAR * CELL, "boundary": [],
                        "water": None, "doors": [], "arrival": {"pos": list(start), "heading": round(heading, 3)},

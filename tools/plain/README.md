@@ -12,6 +12,9 @@ In game: `coc IronManSite_Plain`.
 `--kind forest` makes the forest instead (forest.py, `coc IronManSite_Forest`): trees, undergrowth and leaf litter,
 with bare trails from the arrival point to clearings, shacks in some of them.
 
+`--kind suburb` makes a street (suburb.py, `coc IronManSite_Suburb`): the game's rural road pieces, up to eight of its
+houses on level lots along both sides, facing the street, with poles, lamps and wrecked cars.
+
 - Grass: the game grows it from the ground textures (`BASE`, `PATCHES` in plain.py). Nothing places it.
 - Short, mid and tall grass are our own ground textures and grass records, on copies of game grasses (`GRASS`:
   mesh, size, density; shortgrass.py). Tall grass uses other meshes than short and mid, warmed in color (`WARMER`).
