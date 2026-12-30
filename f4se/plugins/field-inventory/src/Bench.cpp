@@ -640,7 +640,7 @@ namespace Bench
 		}
 
 		// "file.esp|00ABCD", as lengths.json names a part.
-		std::string KeyOf(const RE::TESForm& a_form)
+		std::string KeyOf(RE::TESForm& a_form)
 		{
 			const auto file = a_form.GetFile(0);
 			return file ? std::format("{}|{:06X}", file->GetFilename(), a_form.GetLocalFormID()) : std::string{};
@@ -793,7 +793,7 @@ namespace Bench
 					}
 					const bool misfit = station == Station::kWeapon && mod && chosen.item && !Flag(a_mod, "equipState") && Misfit(*mod, chosen.stack->extra.get());
 					if (mod && station == Station::kWeapon && !lengths.empty()) {
-						own = std::format("\"key\":{},", JsonText(KeyOf(*mod)));
+						own = std::format("\"key\":{},", JsonText(KeyOf(*const_cast<RE::BGSMod::Attachment::Mod*>(mod))));
 					}
 					return own + std::format("\"misfit\":{},", misfit) + std::format("\"id\":{},\"name\":{},\"about\":{},\"fitted\":{},\"loose\":{},\"can\":{},\"tagged\":{},\"changes\":[{}],\"perks\":[{}]",
 						mod ? mod->GetFormID() : product ? product->GetFormID() : 0, JsonText(Text(a_mod, "text")), JsonText(Text(a_mod, "description")), Flag(a_mod, "equipState"), Flag(a_mod, "hasLooseMod"),
