@@ -374,8 +374,11 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             try:
                 if not (usable and not server and (hand_over(slots, claim, game.began, folder, say) or leave_open())):
                     try:
-                        with contextlib.suppress(Cut):
-                            slots.stop(claim, folder)
+                        slots.stop(claim, folder)
+                    except Cut:
+                        pass
+                    except Trouble as error:        # someone took the copy away; what ran so far still gets written down
+                        say(f"the game couldn't be closed: {error}")
                     finally:
                         if not again:       # the next game goes into the same copy, without queueing again
                             slots.release(claim)

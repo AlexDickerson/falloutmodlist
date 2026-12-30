@@ -833,3 +833,13 @@ def test_a_server_result_says_so_in_its_note():
     results = {"a": {"state": "passed", "note": "Health is 500."}}
     check.mark_server(results)
     assert results["a"] == {"state": "passed", "on": "server", "note": "Health is 500. (server copy, without PrismaUI)"}
+
+
+def test_a_claim_that_is_removed_mid_run_still_leaves_results(fake, tmp_path):
+    def stop(claim, out=None):
+        raise check.Trouble("there is no claim c1")
+    fake.stop, fake.released = stop, []
+    fake.collect = lambda *a: None
+    chosen = [checks.Check("a", lambda game, kit: (fake.released.append("c1"), (_ for _ in ()).throw(check.Trouble("the claim is gone")))[1], None, controls=False)]
+    report = check.play(fake, chosen, [], tmp_path / "out", False, lambda text: None)
+    assert report["results"]["a"]["state"] == "unknown"
