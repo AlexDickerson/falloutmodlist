@@ -1,7 +1,9 @@
 #include "Body.h"
+#include "Hip.h"
 
 #include <array>
 #include <cstdio>
+#include <sstream>
 
 namespace
 {
@@ -160,6 +162,31 @@ int main()
 		turn.ready = false;
 		Run(gun, usual, turn, 3.0f, 60);
 		Check(Run(gun, usual, turn, 0.1f, 60).AtRest(), "a gun that is put away isn't moved");
+	}
+
+	{
+		std::istringstream file{ "# comment\r\n\r\nGun.esp|1|0 0 -1|0 0 0|a gun\r\nGun.esp|86D|0.3 0 -2.5|0 0 0.5|a scope\nGone.esp|1|0 0 9|0 0 0|not loaded\n"
+								 "Gun.esp|zz|0 0 1|0 0 0|\nGun.esp|2|0 1|0 0 0|\nGun.esp|3|0 0 100|0 0 0|\nGun.esp|4|0 0 1 1|0 0 0|\nGun.esp|5\n" };
+		Hip::Table         table;
+		const auto         broken = table.Load(file, [](std::string_view a_plugin, std::uint32_t a_id) { return a_plugin == "Gun.esp" ? 0x05000000u + a_id : 0u; });
+		Check(broken == 5 && table.Size() == 2, "broken lines are counted, and those of plugins that aren't loaded are skipped");
+		const std::array<std::uint32_t, 2> parts{ 0x0500086D, 0x05000999 };
+		const auto                         place = table.Find(0x05000001, parts);
+		Check(Near(place.moveX, 0.3f) && Near(place.moveZ, -3.5f) && Near(place.turnZ, 0.5f), "a gun's line and its part's line add up");
+		Check(table.Find(0x05000002, {}).AtRest(), "other guns stay where they are");
+
+		Hip::Hold hip;
+		const auto run = [&](bool a_aiming, float a_for) {
+			Motion::Offset offset;
+			for (float time = 0.0f; time < a_for; time += 0.01f) {
+				offset = hip.Update(place, a_aiming, 0.01f);
+			}
+			return offset;
+		};
+		Check(Near(run(false, 0.1f).moveZ, -3.5f), "at the hip the whole of it counts");
+		const auto aimed = run(true, 1.0f);
+		Check(aimed.AtRest() && aimed.aimed == 1.0f, "aimed, nothing of it is left");
+		Check(Near(run(false, 1.0f).moveZ, -3.5f), "and it comes back");
 	}
 
 	// root, camera, spine, chest, hand

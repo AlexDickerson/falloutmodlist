@@ -15,6 +15,8 @@ import weapon_bench as wb
 from checks import Wrong, check
 from session import CantTell
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 # where the station stands in the test room, how its user is turned, and the game's menu for it
 STATIONS = {"armor": ("Fallout4.esm", "1A0B77", -888, -240, 270, "ExamineMenu"),
             "chemistry": ("GearTest.esp", "000B6C", -1180, -270, 270, "CookingMenu"),
@@ -95,7 +97,8 @@ def make(game, name):
         raise Wrong(f"{thing['name']} wasn't made: {have} in the bag, {thing['carried']} before.")
     if not then or then["carried"] != have:
         raise Wrong(f"There are {have} {thing['name']} in the bag, and the page says {then and then['carried']}.")
-    could = min(n["have"] // n["need"] for n in before["needs"]) if before["needs"] else 0
+    needs = [n for n in before["needs"] if n["need"] > 0]      # a free recipe still has one entry, "None", with nothing needed
+    could = min(n["have"] // n["need"] for n in needs) if needs else 0
     if thing["makes"] % max(could, 1) or thing["makes"] < could:
         raise Wrong(f"The page says {thing['makes']} {thing['name']} can be made, but the materials are enough for {could} rounds.")
     if wb.deaf["stuck"]:

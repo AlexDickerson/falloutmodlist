@@ -8,6 +8,8 @@
 //   protection  FIRST_PROTECTION + zone * 8 + tier: how strong the armor on this part of the body is.
 //   paint       any keyword. The form list FIRST_PAINTS + zone holds pairs: keyword, material swap for the parts of that zone.
 
+#include "SuitLayout.h"
+
 #include <RE/Fallout.h>
 
 #include <algorithm>
@@ -27,16 +29,6 @@ namespace SuitParts
 	inline constexpr std::uint32_t FIRST_PROTECTION{ 0x900 };
 	inline constexpr std::uint32_t FIRST_PAINTS{ 0x930 };
 
-	// Torso, head, left arm, right arm, left leg, right leg, as in Damage Threshold. The last two are for extras such as belts.
-	inline constexpr std::uint32_t ZONES{ 8 };
-	inline constexpr std::uint32_t BODY_ZONES{ 6 };
-	inline constexpr std::uint32_t OPTIONS{ 32 };
-
-	// The position is part of the keyword's ID, so new ones go last.
-	inline constexpr std::array TIERS{ 0.0f, 10.0f, 30.0f, 50.0f, 20.0f, 40.0f };
-
-	using Protection = std::array<float, BODY_ZONES>;
-
 	// Safe to call inside __try: no objects with destructors. a_first is the form ID of FIRST_PROTECTION in this load order, 0 if
 	// the plugin is missing. Returns whether the armor has a rating for each part of the body, which is then in a_protection.
 	inline bool ReadProtection(const RE::BGSKeywordForm* a_keywords, std::uint32_t a_first, Protection& a_protection)
@@ -48,8 +40,7 @@ namespace SuitParts
 		for (std::uint32_t i = 0; i < a_keywords->numKeywords; ++i) {
 			const auto* const keyword = a_keywords->keywords[i];
 			const auto        n = keyword ? keyword->formID - a_first : 0xFFFFFFFF;
-			if (n < BODY_ZONES * 8 && n % 8 < TIERS.size()) {
-				a_protection[n / 8] = TIERS[n % 8];
+			if (ApplyProtection(n, a_protection)) {
 				any = true;
 			}
 		}
@@ -109,8 +100,8 @@ namespace SuitParts
 					continue;
 				}
 				const auto id = keywords->keywords[i]->formID;
-				if (id - firstPart < ZONES * OPTIONS) {
-					choice.parts.push_back(static_cast<std::uint16_t>(1 + id - firstPart));
+				if (const auto index = PartIndex(id, firstPart)) {
+					choice.parts.push_back(index);
 					continue;
 				}
 				for (const auto& paint : paints) {
@@ -153,6 +144,4 @@ namespace SuitParts
 		std::mutex                                                                               guard;
 		std::map<std::pair<const void*, const void*>, RE::BGSModelMaterialSwap*> copies;
 	};
-
-	inline std::uint32_t ZoneOf(std::uint16_t a_index) { return (a_index - 1u) / OPTIONS; }
 }

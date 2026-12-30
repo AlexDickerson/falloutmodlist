@@ -125,7 +125,7 @@ namespace
 	double Share(RE::Actor& a_actor, const RE::ActorValueInfo& a_value)
 	{
 		const float most = a_actor.GetPermanentActorValue(a_value) + a_actor.GetModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, a_value);
-		return most > 0.0f ? std::clamp(a_actor.GetActorValue(a_value) / most, 0.0f, 1.0f) : 1.0;
+		return most > 0.0f ? HudValues::Share(a_actor.GetActorValue(a_value), most) : 1.0;
 	}
 
 	void ReadFollowers(RE::PlayerCharacter& a_player)
@@ -170,7 +170,7 @@ namespace
 			if (const auto values = RE::ActorValue::GetSingleton(); values && values->health && values->actionPoints) {
 				const float now = a_player->GetActorValue(*values->health);
 				const float most = a_player->GetPermanentActorValue(*values->health) + a_player->GetModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, *values->health);
-				healthShare = most > 0.0f ? now / most : 1.0f;
+				healthShare = HudValues::Health(now, most);
 			}
 
 			constexpr float CHECK_SECONDS{ 0.25f };
@@ -303,22 +303,16 @@ extern "C" __declspec(dllexport) void Implant_State(void (*a_receive)(void*, con
 	std::string modules;
 	{
 		const std::scoped_lock lock{ implantLock };
-		for (std::size_t i = 0; i < Implant::LIST.size(); ++i) {
-			const auto& module = Implant::LIST[i];
-			if (implant.found & module.gives) {
-				modules += std::format("{}{{\"id\":{},\"name\":\"{}\",\"what\":\"{}\",\"fitted\":{}}}", modules.empty() ? "" : ",",
-					i + 1, module.title, module.what, (implant.fitted & module.gives) != 0);
-			}
-		}
+		modules = HudValues::Modules(implant);
 	}
-	const auto json = std::format("{{\"on\":{},\"slots\":{},\"swap\":{},\"modules\":[{}]}}", needsModules.load(), slots, CanSwap(), modules);
+	const auto json = HudValues::Panel(needsModules.load(), slots, CanSwap(), modules);
 	a_receive(a_context, json.c_str());
 }
 
 extern "C" __declspec(dllexport) bool Implant_Command(const char* a_name, const char* a_text)
 {
 	int out = 0, in = 0;
-	if (!a_name || !a_text || std::string_view{ a_name } != "swap" || std::sscanf(a_text, "%d %d", &out, &in) != 2) {
+	if (!HudValues::ReadSwap(a_name, a_text, out, in)) {
 		return false;
 	}
 	if (CanSwap()) {

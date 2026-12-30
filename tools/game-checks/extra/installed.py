@@ -226,7 +226,7 @@ def recipes(d):
     return gone - kept, kept
 
 
-@check("recipes-chemistry", fault=fault("recipes"))
+@check("recipes-chemistry", pc=True, fault=fault("recipes"))
 def chemistry(game, kit):
     import stations
     d = data(game)
@@ -256,7 +256,7 @@ T60 = "140C3D 140C3F 140C42 140C45 140C49".split()      # both arms and legs, an
 STATION = "GearTest.esp", "000B6B"          # the room's power armor station, at -950, 350
 
 
-@check("recipes-power-armor-repair", last=True, fault=fault("repair"))
+@check("recipes-power-armor-repair", pc=True, last=True, fault=fault("repair"))
 def repair(game, kit):
     """Wears a T-60, breaks a piece of it with explosions, and repairs that at the station."""
     suit, blast = game.form(*SUIT), game.form("Fallout4.esm", "0E574F")
@@ -376,14 +376,20 @@ def explosion(game, kit):
     return f"A frag grenade's explosion does {plain:.0f} to a raider in clothes and {less:.0f} to one in heavy armor. The armor stops {met:.1f}, its rating averaged over the body."
 
 
-def fire(game, gun, target, seconds):
-    """Shoots at somebody who stands in front of the player, and returns the new lines of the hit log."""
+def arm(game, gun):
+    """Takes a gun in hand, loaded. Better before anybody is there to start a fight, in which a reload can be slow or refused."""
     form = game.form(*gun)
     game.run(f"player.additem {form} 1", "!wait 1", f"player.equipitem {form}", "!wait 2")
     held = game.state()["gun"]
     if not held or held["id"] != form:
         raise CantTell(f"{form} isn't in hand")
     game.hold(form, held["ammo"], 300)
+    return form
+
+
+def fire(game, gun, target, seconds):
+    """Shoots at somebody who stands in front of the player, and returns the new lines of the hit log."""
+    arm(game, gun)
     game.aim(target)
     old = len(logged(game))
     game.run(f"!press PrimaryAttack {seconds}", f"!wait {seconds + 3}")
@@ -420,6 +426,7 @@ def electric(game, kit):
     if abs(wanted - other) < 5:
         raise CantTell("a super mutant's electric and energy rating are the same now, so another target is needed")
     with alone(game):
+        arm(game, TESLA)
         who = place(game, MUTANT)
         bare(game, who, 20000)
         if "electric" in broken:

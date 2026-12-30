@@ -1,3 +1,4 @@
+#include "ArmorRules.h"
 #include "SmallGuns.h"
 
 #include <GameThread.h>
@@ -66,7 +67,7 @@ namespace
 
 		const auto shipped = REX::W32::GetPrivateProfileIntA("Sneaking", "iPercent", 50, ".\\Data\\MCM\\Config\\PowerArmorWeapons\\settings.ini");
 		const auto percent = REX::W32::GetPrivateProfileIntA("Sneaking", "iPercent", static_cast<std::int32_t>(shipped), ".\\Data\\MCM\\Settings\\PowerArmorWeapons.ini");
-		sneakInArmor = static_cast<float>(std::clamp<std::int64_t>(percent, 0, 100)) / 100.0f;
+		sneakInArmor = ArmorRules::SneakScale(percent);
 		REX::INFO("sneaking in power armor: {:g} of the skill", sneakInArmor.load());
 	}
 
@@ -148,12 +149,9 @@ namespace
 	// Limits retries, in case an unequip takes a moment or something keeps giving the weapon back.
 	bool RecentlyEnforced(const RE::Actor& a_actor)
 	{
-		using Clock = std::chrono::steady_clock;
-		static std::unordered_map<RE::TESFormID, Clock::time_point> last;  // main thread only
-
-		const auto now = Clock::now();
-		std::erase_if(last, [&](const auto& a_entry) { return now - a_entry.second > std::chrono::seconds(2); });
-		return !last.try_emplace(a_actor.GetFormID(), now).second;
+		static ArmorRules::Recent last;  // main thread only
+		const auto now = ArmorRules::Clock::now();
+		return ArmorRules::RecentlyEnforced(last, a_actor.GetFormID(), now);
 	}
 
 	// Actors holding a listed weapon. The game announces an equip, but not entering or leaving power

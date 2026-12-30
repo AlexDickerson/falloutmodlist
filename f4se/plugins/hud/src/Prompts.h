@@ -1,5 +1,6 @@
 #pragma once
 
+#include "HudValues.h"
 #include "Draw.h"
 #include "Loot.h"
 #include "Meters.h"
@@ -348,7 +349,7 @@ namespace Draw
 
 		static double MarksWidth(const Row& a_row)
 		{
-			return 13.0 * (a_row.legendary + a_row.favorite + a_row.searched + a_row.better);
+			return HudValues::MarksWidth(a_row.legendary, a_row.favorite, a_row.searched, a_row.better);
 		}
 
 		static void DrawPrompt(Value& a_green, Value& a_white, const Content& a_content)

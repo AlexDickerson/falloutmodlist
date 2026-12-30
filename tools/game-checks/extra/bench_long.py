@@ -10,6 +10,8 @@ sys.path.append(str(Path(__file__).parent))
 import weapon_bench as wb                   # noqa: E402
 from checks import Wrong, check             # noqa: E402
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 ROUNDS = int(os.environ.get("IRONMAN_ROUNDS", 24))
 
 

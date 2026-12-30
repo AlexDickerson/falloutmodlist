@@ -26,6 +26,8 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 from checks import Wrong, check     # noqa: E402
 from session import CantTell        # noqa: E402
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 GAME = "Fallout4.esm"
 # name, frequency, the transmitter's plugin and number, a radio that can be placed
 STATIONS = (

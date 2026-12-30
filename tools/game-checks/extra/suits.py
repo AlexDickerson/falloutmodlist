@@ -14,6 +14,8 @@ from pathlib import Path
 from checks import M4, RIFLE_AMMO, SHOOTER, Wrong, check
 from session import OPEN, CantTell
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 PLUGIN = "IronManSuits.esp"
 SECOND = "IronManSuits2.esp"     # the suits that the first had no room for
 THIRD = "IronManSuits3.esp"

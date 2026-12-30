@@ -1,3 +1,4 @@
+#include "AimCorrection.h"
 #include "Distance.h"
 #include "Speed.h"
 
@@ -86,7 +87,7 @@ namespace
 			}
 			// Thrown weapons sit in another equip index.
 			static const REL::Relocation<const RE::BGSEquipIndex*> gunIndex{ REL::ID(1148511) };
-			return speed * FactorFor(a_projectile, a_actor->GetCurrentAmmo(*gunIndex), "enemy aim");
+			return AimCorrection::Speed(speed, FactorFor(a_projectile, a_actor->GetCurrentAmmo(*gunIndex), "enemy aim"));
 		}
 
 		static inline float (*original)(RE::Actor*, const RE::BGSProjectile*, const void*){ nullptr };

@@ -1,5 +1,6 @@
 // Fixes to how people treat the player.
 
+#include "EngineCalculations.h"
 #include "Fixes.h"
 #include "Patch.h"
 #include "Settings.h"
@@ -67,12 +68,9 @@ namespace
 
 		static bool Faces(const RE::TESObjectREFR& a_player, const RE::TESObjectREFR& a_person)
 		{
-			constexpr float TURN{ 6.2831853f };
-
 			const auto  from = a_player.GetPosition();
 			const auto  to = a_person.GetPosition();
-			const float heading = std::atan2(to.x - from.x, to.y - from.y);
-			return std::abs(std::remainder(heading - a_player.data.angle.z, TURN)) < angle;
+			return EngineCalculations::Faces(to.x - from.x, to.y - from.y, a_player.data.angle.z, angle);
 		}
 
 		static inline float angle{ 0.0f };

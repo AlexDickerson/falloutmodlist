@@ -12,6 +12,8 @@ import sys
 from checks import M4, Wrong, check, m4
 from session import CantTell
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 LEFT, RIGHT, DOWN, UP, E, TAB, P = 37, 39, 40, 38, 69, 9, 80
 BENCH = "Fallout4.esm", "1AB704"        # the room's own, at -752, -144. Its user stands south of it and looks north.
 PLUGIN, SUPPRESSOR = M4[0], ("000081", "000057")        # the part, and the item it is while it's off the gun
