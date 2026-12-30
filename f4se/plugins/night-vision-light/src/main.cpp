@@ -76,6 +76,8 @@ namespace
 	class Lamp
 	{
 	public:
+		bool Lit() const { return bool(source); }
+
 		void Remove()
 		{
 			if (source) {
@@ -216,12 +218,33 @@ namespace
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
+	// Free camera can suspend PlayerUpdate entirely. Site Markers uses this same
+	// receiver while the camera is detached. Only the player update can create a light.
+	struct MenuInput
+	{
+		static void Hook(RE::BSInputEventReceiver* a_receiver, const RE::InputEvent* a_queue)
+		{
+			original(a_receiver, a_queue);
+			std::scoped_lock lock{ gate };
+			if (!lamp.Lit()) {
+				return;
+			}
+			const auto main = RE::Main::GetSingleton();  // UNVERIFIED
+			const auto ui = RE::UI::GetSingleton();
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			if (loading || !main || main->quitGame || !ui || ui->GameIsPaused() || !player || !View(*player)) {  // UNVERIFIED: Main +24
+				lamp.Remove();
+			}
+		}
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
 	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
 			// Player updates stop in paused menus.
-			if (a_event.opening && std::ranges::find(menus, std::string_view{ a_event.menuName.c_str() }) != std::end(menus)) {  // UNVERIFIED
+			if (a_event.opening && a_event.menuName.c_str() && std::ranges::find(menus, std::string_view{ a_event.menuName.c_str() }) != std::end(menus)) {  // UNVERIFIED
 				std::scoped_lock lock{ gate };
 				lamp.Remove();
 			} else if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
@@ -245,6 +268,14 @@ namespace
 					return;
 				}
 				settings = &initial;
+				if (settings->measure) {
+					if (const auto data = RE::TESDataHandler::GetSingleton()) {  // UNVERIFIED: Item Card Info
+						const auto fix = data->LookupModByName("Flashlight Stealth Fix.esp");  // UNVERIFIED
+						REX::INFO("Flashlight Stealth Fix loaded {}", fix && fix->compileIndex != 0xFF);  // UNVERIFIED
+					}
+				}
+				REL::Relocation<std::uintptr_t> controls{ RE::VTABLE::MenuControls[0] };  // UNVERIFIED: 897854
+				MenuInput::original = controls.write_vfunc(0, MenuInput::Hook);  // UNVERIFIED: 12A7E90
 				ui->RegisterSink(&sink);  // UNVERIFIED: Gun Lights menu sink
 				REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
 				PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);  // UNVERIFIED: chained player update
