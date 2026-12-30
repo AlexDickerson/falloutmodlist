@@ -26,6 +26,7 @@ namespace
 		float         width{ 0.0f };
 		bool          shadows{ false };
 		float         dotSize{ 1.0f };
+		float         nightDot{ 0.5f }, nightDotSize{ 1.0f }, nightBeam{ 1.0f };  // for finding the right numbers, not for release
 
 		static float ReadNumber(const char* a_section, const char* a_name, float a_default, float a_min, float a_max)
 		{
@@ -59,6 +60,10 @@ namespace
 			settings.width = ReadNumber("Light", "fWidth", 70.0f, 10.0f, 150.0f);
 			settings.shadows = ReadNumber("Light", "bShadows", 0.0f, 0.0f, 1.0f) != 0.0f;
 			settings.dotSize = ReadNumber("Laser", "fDotSize", 1.0f, 0.5f, 2.5f);
+			settings.nightDot = ReadNumber("Tune", "fNightDot", 0.5f, 0.0f, 20.0f);
+			settings.nightDotSize = ReadNumber("Tune", "fNightDotSize", 1.0f, 0.2f, 5.0f);
+			settings.nightBeam = ReadNumber("Tune", "fNightBeam", 1.0f, 0.0f, 10.0f);
+			REX::INFO("night vision: dot {}, dot size {}, beam {}", settings.nightDot, settings.nightDotSize, settings.nightBeam);
 			REX::INFO("keys {} and {}, brightness {}, range {}, width {}, shadows {}, dot size {}", settings.lightKey, settings.laserKey,
 				settings.brightness, settings.range, settings.width, settings.shadows, settings.dotSize);
 			return settings;
@@ -278,7 +283,7 @@ namespace
 					ours = true;
 				}
 			}
-			material.baseColorScale = ours ? Rules::DOT_BRIGHTNESS : Rules::DOT_BRIGHTNESS_MOD_TEXTURE;
+			SetBrightness(Rules::DOT_BRIGHTNESS);
 			// Adds its light to what is behind it, with no hard cut at half strength.
 			const auto alpha = a_shape.GetAlphaProperty();
 			alpha->flags.flags = ADD_LIGHT;
@@ -294,6 +299,14 @@ namespace
 			if (const auto shader = ShaderOf(*shape); shader && shader->material) {
 				const auto color = Rules::DotColor(a_color ? *a_color : own);
 				static_cast<RE::BSEffectShaderMaterial*>(shader->material)->baseColor = { color.r, color.g, color.b, 1.0f };
+			}
+		}
+
+		// Night vision multiplies all light, which would turn even the faint glow at the edge into a white square.
+		void SetBrightness(float a_brightness) const
+		{
+			if (const auto shader = ShaderOf(*shape); shader && shader->material) {
+				static_cast<RE::BSEffectShaderMaterial*>(shader->material)->baseColorScale = a_brightness * (ours ? 1.0f : Rules::DOT_BRIGHTNESS_MOD_TEXTURE / Rules::DOT_BRIGHTNESS);
 			}
 		}
 
@@ -668,7 +681,7 @@ namespace
 				                 camera && camera->cameraRoot     ? camera->cameraRoot->world.translate :
 				                                                    body->world.translate;
 				for (const auto& dot : dots) {
-					dot.Resize(eye, settings.dotSize);
+					dot.Resize(eye, settings.dotSize * (nightVision ? settings.nightDotSize : 1.0f));
 				}
 			}
 			if (!recheck.Due(a_seconds, changed || renew || moved || put)) {
@@ -679,6 +692,7 @@ namespace
 			UpdateLight(first ? std::vector<Object>{} : lamp);
 			UpdateOwn(first ? Flashlight::LensesOf(lamp) : std::vector<Object>{}, a_player.data.location);
 			renew = false;
+			nightVision = NightVision();
 			UpdateSight(a_player);
 			UpdateLaser(a_player);
 			UpdateDots(first && drawn ? GunIn(Body(a_player, true)) : std::vector<Object>{});
@@ -797,11 +811,16 @@ namespace
 					AddPaints(*beam, true);
 				}
 			}
+			auto beam = color ? *color : Rules::Color{};
+			if (pick == Rules::INFRARED) {
+				beam = { settings.nightBeam, settings.nightBeam, settings.nightBeam };
+			}
 			for (const auto& paint : paints) {
-				paint.SetColor(color);
+				paint.SetColor(color ? &beam : nullptr);
 			}
 			for (const auto& dot : dots) {
 				dot.SetColor(color);
+				dot.SetBrightness(nightVision ? settings.nightDot : Rules::DOT_BRIGHTNESS);
 			}
 		}
 
@@ -836,7 +855,7 @@ namespace
 		void UpdateLaser(const RE::PlayerCharacter& a_player)
 		{
 			const bool infrared = colors.Of(sight) == Rules::INFRARED;
-			const bool seen = !infrared || NightVision();
+			const bool seen = !infrared || nightVision;
 			if (infrared && std::exchange(wasSeen, seen) != seen) {
 				REX::INFO("infrared laser {}", seen ? "shows, night vision is on" : "hidden, night vision is off");
 			}
@@ -876,6 +895,7 @@ namespace
 		bool                         wasFirst{ false };
 		bool                         wasDrawn{ false };
 		bool                         wasSeen{ false };
+		bool                         nightVision{ false };
 	};
 	Gun gun;
 
