@@ -21,11 +21,10 @@ import numpy as np  # noqa: E402
 import lod  # noqa: E402
 import navmesh_site  # noqa: E402
 from build import field, group, record, zstring  # noqa: E402
-from esm import CELL, COMPRESSED, STEP, Esm, fields, text, world  # noqa: E402
+from esm import CELL, COMPRESSED, MASTERS, STEP, Esm, fields, text, world  # noqa: E402
 
 PERSISTENT, FULL_LOD = 0x400, 0x10000
 CLIMATE, WATER, COC_MARKER = 0x00015F, 0x000018, 0x000032
-OWN = 1 << 24
 # What is taken over from the original reference. Everything else ties it to scripts, quests or
 # other references.
 KEPT = (b"XMSP", b"XLIG", b"XRDS", b"XEMI", b"XALP", b"XRGB", b"XLOC")
@@ -247,7 +246,11 @@ def main():
     dirt = struct.unpack("<I", max(textures, key=textures.get))[0]
 
     ids = iter(range(0x800, 0xFFFFFF))
-    new = lambda: OWN | next(ids)
+    # DLC pieces make their DLC a master. New records come after the last master.
+    used = sorted({int(r["base"], 16) >> 24 for r in refs} - {0})
+    masters = [MASTERS[0]] + [MASTERS[i] for i in used]
+    renumber = lambda base: masters.index(MASTERS[base >> 24]) << 24 | base & 0xFFFFFF
+    new = lambda: len(masters) << 24 | next(ids)
     paint = None
     if os.path.exists(os.path.join(a.site, "paint.json")):
         paint = Paint(esm, a.site, origin, near_h.shape, new)
@@ -290,7 +293,7 @@ def main():
         size = max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) * r["scale"]
         away = math.hypot(x - cx, y - cy)
         source = originals.get(int(r["id"][2:], 16)) if r["id"].startswith("o:") else None
-        parts = [(b"NAME", struct.pack("<I", int(r["base"], 16)))]
+        parts = [(b"NAME", struct.pack("<I", renumber(int(r["base"], 16))))]
         flags = 0
         if r["id"] in door_data:
             parts.append((b"XTEL", struct.pack("<I", door_data[r["id"]]) + source[b"XTEL"][4:]))
@@ -398,7 +401,7 @@ def main():
 
     data = field(b"HEDR", struct.pack("<fII", 1.0, count(body), next(ids))) + field(b"CNAM", zstring("AlexDickerson"))
     data += field(b"SNAM", zstring("Dev only. Rebuild with tools/sites."))
-    data += field(b"MAST", zstring("Fallout4.esm")) + field(b"DATA", bytes(8))
+    data += b"".join(field(b"MAST", zstring(m)) + field(b"DATA", bytes(8)) for m in masters)
     os.makedirs(a.out, exist_ok=True)
     plugin = os.path.join(a.out, name + ".esp")
     with open(plugin, "wb") as f:
