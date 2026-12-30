@@ -11,4 +11,4 @@ Before the page opens, the Windows account name, PC name, user folder paths and 
 
 `UNVERIFIED`: the plugin swaps slot 8 (`Present`) in the table of the game's swap chain to read the finished frame. HDR frame formats give no screenshot.
 
-Not tested in the game yet: the screenshot (with the list's other plugins that hook `Present`), typing in the page, and the game state.
+Tested in the game on 2026-12-30: the key, typing, viewing a file, saving, the screenshot (with the list's other plugins) and the game state. Closing the page holsters a drawn gun; why is not known yet.

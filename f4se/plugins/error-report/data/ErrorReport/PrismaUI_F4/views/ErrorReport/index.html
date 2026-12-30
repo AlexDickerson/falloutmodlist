@@ -93,7 +93,8 @@
   });
   document.getElementById("cancel").addEventListener("click", function () { call("reportClose"); });
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") call("reportClose");
+    // PrismaUI gives the code of a key, not always its name.
+    if (event.keyCode === 27) call("reportClose");
   });
 })();
 </script>
