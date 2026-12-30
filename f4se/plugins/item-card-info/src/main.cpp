@@ -1,3 +1,4 @@
+#include "CardValues.h"
 #include "FireRate.h"
 #include "Text.h"
 #include "Wording.h"
@@ -40,20 +41,7 @@ namespace
 	// Without DamageThreshold armor is still a resistance, and the texts stay as they are.
 	bool thresholds{ false };
 
-	// The game groups all "$dr" rows of a card under one label, with an icon for each damage type. Poison and radiation
-	// don't follow the armor rule, so they get a row of their own. The numbers are the game's, as in the table that
-	// AddItemCardInfoEntry's callers read: physical 1, poison 2, fire 3, energy and electric 4, cold 5, radiation 6.
-	const char* ResistanceLabel(std::uint32_t a_damageType)
-	{
-		switch (a_damageType) {
-		case 2:
-			return "Poison Resist";
-		case 6:
-			return "Rad Resist";
-		default:
-			return nullptr;
-		}
-	}
+	using CardValues::ResistanceLabel;
 
 	constexpr std::uint32_t ENERGY = 4;
 
@@ -84,11 +72,7 @@ namespace
 		return sum;
 	}
 
-	struct Row
-	{
-		std::string label;
-		std::string value;
-	};
+	using CardValues::Row;
 
 	// The switch PowerArmorWeapons itself reads: MCM's shipped default, then what the player changed.
 	bool PlayerNeedsPowerArmor()
@@ -124,29 +108,15 @@ namespace
 			if (powerArmorWeapons && powerArmorWeapons->ContainsItem(a_item) && PlayerNeedsPowerArmor()) {
 				rows.push_back({ "Requires", "Power armor" });
 			}
-			if (const auto strength = strengthNeeded ? strengthNeeded(a_item, a_instance) : 0.0f; strength > 0.0f) {
-				rows.push_back({ "Strength", std::format("{:g}", strength) });
-			}
-			if (const auto noise = shotNoise ? shotNoise(a_item, a_instance) : -1; noise >= 0) {
-				rows.push_back({ "Noise", std::format("{}", noise) });
-			}
-			if (a_electric > 0.0f) {
-				// Kept in the game's own damage too, because FallUI's lists add that up.
-				rows.push_back({ "Electric part", std::format("{:g}", a_electric) });
-			}
+			const auto strength = strengthNeeded ? strengthNeeded(a_item, a_instance) : 0.0f;
+			const auto noise = shotNoise ? shotNoise(a_item, a_instance) : -1;
+			CardValues::WeaponRows(rows, strength, noise, a_electric);
 		} else if (a_item->Is(RE::ENUM_FORM_ID::kARMO)) {
 			bool fullSet = false;
-			if (const auto endurance = enduranceNeeded ? enduranceNeeded(a_item, a_instance, &fullSet) : 0.0f; endurance > 0.0f) {
-				// In the label, because the value's field has room for about five letters.
-				rows.push_back({ fullSet ? "Endurance (full set)" : "Endurance", std::format("{:g}", endurance) });
-			}
-			if (a_electric > 0.0f) {
-				rows.push_back({ "Electric Threshold", std::format("{:g}", a_electric) });
-			}
+			const auto endurance = enduranceNeeded ? enduranceNeeded(a_item, a_instance, &fullSet) : 0.0f;
+			CardValues::ArmorRows(rows, endurance, fullSet, a_electric);
 		} else if (const auto ammo = a_item->As<RE::TESAmmo>()) {
-			if (ammo->data.damage > 0.0f) {
-				rows.push_back({ "Damage", std::format("{:g}", ammo->data.damage) });
-			}
+			CardValues::AmmoDamage(rows, ammo->data.damage);
 			if (const auto it = pierceByAmmo.find(ammo); it != pierceByAmmo.end()) {
 				if (auto text = ArmorText(it->second->value); !text.empty()) {
 					rows.push_back({ "Enemy armor", std::move(text) });
@@ -229,7 +199,7 @@ namespace
 					if (const auto label = ResistanceLabel(type->m_value)) {
 						text->m_value = label;
 					} else if (type->m_value == ENERGY) {
-						value->m_value = std::max(value->m_value - a_electric, 0.0f);
+						value->m_value = CardValues::Energy(value->m_value, a_electric);
 					}
 				}
 			}
@@ -327,9 +297,9 @@ namespace
 						entry.SetMember("text", label);
 					}
 				} else if (number == ENERGY && (a_electric > 0.0f || a_wornElectric > 0.0f)) {
-					entry.SetMember("value", std::max(value.GetNumber() - a_electric, 0.0));
+					entry.SetMember("value", CardValues::Energy(value.GetNumber(), a_electric));
 					if (Scaleform::GFx::Value difference; entry.GetMember("difference", &difference) && difference.IsNumber()) {
-						entry.SetMember("difference", difference.GetNumber() - (a_electric - a_wornElectric));
+						entry.SetMember("difference", CardValues::Difference(difference.GetNumber(), a_electric, a_wornElectric));
 					}
 				}
 			}
@@ -376,7 +346,7 @@ namespace
 			// of parts, and when it finds none it keeps the length meant for semi-auto, so the rate is 3.3 times too high.
 			// For semi-auto it divides one shot by the attack time in the gun's record. Both come from this one function.
 			const float assumed = Assumed(a_gun, a_instance);
-			return assumed > 0.0f ? shown * (actual / assumed) : shown;
+			return CardValues::Displayed(shown, actual, assumed);
 		}
 
 		static inline decltype(&Hook) original{ nullptr };
