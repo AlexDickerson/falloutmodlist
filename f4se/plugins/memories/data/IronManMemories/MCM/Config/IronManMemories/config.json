@@ -1,0 +1,60 @@
+{
+  "modName": "IronManMemories",
+  "displayName": "Memories",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "section",
+      "text": "Play a memory"
+    },
+    {
+      "type": "text",
+      "text": "Choose one, then close the pause menu. Your game is saved first and loaded again afterwards."
+    },
+    {
+      "type": "button",
+      "text": "Castle fight as Nora",
+      "help": "Close the pause menu to start.",
+      "action": {
+        "type": "CallGlobalFunction",
+        "script": "IronManMemories",
+        "function": "Enter",
+        "params": [
+          "castle-nora"
+        ]
+      }
+    },
+    {
+      "type": "button",
+      "text": "Castle fight as Nate",
+      "help": "Close the pause menu to start.",
+      "action": {
+        "type": "CallGlobalFunction",
+        "script": "IronManMemories",
+        "function": "Enter",
+        "params": [
+          "castle-nate"
+        ]
+      }
+    },
+    {
+      "type": "section",
+      "text": "Inside a memory"
+    },
+    {
+      "type": "text",
+      "text": "Saving is switched off inside. Dying or walking away also brings you back, without the reward."
+    },
+    {
+      "type": "button",
+      "text": "Leave the memory",
+      "help": "Loads your own game, without the reward.",
+      "action": {
+        "type": "CallGlobalFunction",
+        "script": "IronManMemories",
+        "function": "Leave",
+        "params": []
+      }
+    }
+  ]
+}

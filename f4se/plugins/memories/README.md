@@ -2,7 +2,7 @@
 
 Plays a prepared save as a memory: the player is Nate or Nora for a while, with that save's gear, place and quests, and then goes back to their own game as if nothing had happened, apart from a reward.
 
-Nothing in the game starts a memory yet, only a script or the console.
+For now a memory is started from the mod settings menu (MCM, "Memories"), a script or the console. Nothing in the world starts one yet. The menu lists `castle-nora` and `castle-nate`; a new memory needs its own button in `data/IronManMemories/MCM/Config/IronManMemories/config.json`.
 
 ## What happens
 
