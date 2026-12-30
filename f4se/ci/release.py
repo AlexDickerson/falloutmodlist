@@ -57,19 +57,26 @@ def write_zip(target, files):
             archive.write(path, name)
 
 
+def committed(folder, *paths):
+    """Every committed file under these paths, going into submodules."""
+    listed = subprocess.run(["git", "ls-files", "-s", "-z", "--", *paths], cwd=folder, check=True,
+                            capture_output=True, encoding="utf-8").stdout
+    for entry in filter(None, listed.split("\0")):
+        details, name = entry.split("\t", 1)
+        path = folder / name
+        if not details.startswith("160000"):
+            yield path
+        elif (path / ".git").exists():
+            yield from committed(path)
+        else:
+            raise SystemExit(f"the submodule {path} is not checked out")
+
+
 def source_files():
-    """Everything committed that goes into the DLLs, with the submodules. GitHub's own source zips leave those out."""
-    listed = subprocess.run(["git", "ls-files", "-z", "--recurse-submodules", "--", ".", "../.github/workflows/f4se-plugins.yml"],
-                            cwd=ROOT, check=True, capture_output=True, encoding="utf-8").stdout
+    """What goes into the DLLs, with the submodules. GitHub's own source zips leave those out."""
     repo = ROOT.parent
-    files = {}
-    for name in filter(None, listed.split("\0")):
-        path = (ROOT / name).resolve()
-        if path.is_file():
-            files[path.relative_to(repo.resolve()).as_posix()] = path
-    if not any(name.startswith("f4se/lib/commonlibf4/") for name in files):
-        raise SystemExit("the submodule is not checked out")
-    return files
+    return {path.relative_to(repo).as_posix(): path
+            for path in committed(repo, "f4se", ".github/workflows/f4se-plugins.yml") if path.is_file()}
 
 
 def main(tag, commit):
