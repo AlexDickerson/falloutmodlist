@@ -60,6 +60,30 @@ int main()
 	State forced;
 	forced.Enter(false);
 	forced.Advance(.1f, Action::none, false, true);
+	check(forced.phase == Phase::prone && forced.Locked() && forced.Ease() == 1);
+	forced.Advance(.1f, Action::none, true, true);
 	check(forced.Locked() && !forced.Low());
+	Recovery wait;
+	for (int i = 0; i < 4; ++i)
+		check(!wait.Done(.1f, false, false));
+	check(wait.Done(.1f, false, false));
+	wait = {};
+	for (int i = 0; i < 119; ++i)
+		check(!wait.Done(0, false, false));
+	check(!wait.Done(0, false, true));
+	check(wait.Done(0, false, false));
+	wait = {};
+	check(!wait.Done(.01f, true, false));
+	check(wait.Done(.01f, true, false));
+
+	for (float angle : {0.f, 1.57f, -1.57f, 3.14f})
+	{
+		auto head = BodyOffset(.5f, .7f, 1.7f, angle, true);
+		check(head.x == 0 && head.y == 0);
+		auto along = [angle](Offset b) { return b.x * std::sin(angle) + b.y * std::cos(angle); };
+		auto torso = BodyOffset(.5f, .8f, .75f, angle, false);
+		auto foot = BodyOffset(.5f, .8f, .12f, angle, false);
+		check(along(torso) < 0 && along(foot) < along(torso));
+	}
 	check(Key(1) == 'Y' && Key(99) == 0 && Blend(1, .5f, .5f) == .75f);
 }

@@ -15,7 +15,29 @@ namespace
 	std::atomic<Action> action{};
 	bool (*viewReady)(){};
 	State stance;
-	unsigned missed{}, recovery{};
+	unsigned missed{};
+	Recovery recovery;
+	std::atomic<bool> loadShort{}, postLoad{};
+	bool checkLoad{};
+	unsigned loadFrames{};
+	constexpr auto record = 'IMPR';
+
+	// Only a hint to check clearance on this save. Never serialize handles or transforms.
+	void Save(const F4SE::SerializationInterface* io)
+	{
+		const std::uint8_t low = Physics::shortened.load();
+		if (low && (!io->OpenRecord(record, 1) || !io->WriteRecordData(low)))
+			REX::ERROR("Unable to save low clearance marker");
+	}
+
+	void ReadSave(const F4SE::SerializationInterface* io)
+	{
+		std::uint32_t type{}, version{}, length{};
+		std::uint8_t low{};
+		while (io->GetNextRecordInfo(type, version, length))
+			if (type == record && version == 1 && length == sizeof(low) && io->ReadRecordData(low) == sizeof(low))
+				loadShort = low == 1;
+	}
 	Physics::Controller* owner{};
 	RE::TESObjectCELL* cell{};
 
@@ -58,8 +80,10 @@ namespace
 				auto context = map->controlMaps[std::to_underlying(RE::UserEvents::INPUT_CONTEXT_ID::kMainGameplay)];
 				if (!context)
 					return false;
-				for (const auto& binding : context->deviceMappings[std::to_underlying(RE::INPUT_DEVICE::kKeyboard)]) {
-					if (binding.inputKey == b->idCode) {
+				for (const auto& binding : context->deviceMappings[std::to_underlying(RE::INPUT_DEVICE::kKeyboard)])
+				{
+					if (binding.inputKey == b->idCode)
+					{
 						REX::WARN("Prone key is bound to {}. Choose a free key in MCM.", binding.eventID.c_str());
 						return false;
 					}
@@ -182,16 +206,76 @@ namespace
 		Physics::root = nullptr;
 		owner = nullptr;
 		cell = nullptr;
-		missed = recovery = 0;
+		missed = 0;
+		recovery = {};
 		stance = {};
 		action = Action::none;
 		locked = false;
 	}
 
+	bool FirstPerson(RE::PlayerCamera* camera)
+	{
+		return camera &&
+		       (camera->QCameraEquals(RE::CameraState::kFirstPerson) || camera->QCameraEquals(RE::CameraState::kIronSights));
+	}
+
+	bool SupportedModel(Player& p)
+	{
+		static REL::Relocation<std::uintptr_t> fade{REL::ID(93613)}; // UNVERIFIED BSFadeNode
+		return p.firstPerson3D && *reinterpret_cast<std::uintptr_t*>(p.firstPerson3D.get()) == fade.address();
+	}
+
+	void Begin(Player& p, Physics::Controller* c, bool crouched, bool resume)
+	{
+		stance.Enter(crouched);
+		owner = c;
+		cell = p.GetParentCell();
+		Physics::restored = false;
+		Physics::failed = false;
+		Physics::writes = 0;
+		if (resume)
+		{
+			stance.phase = Phase::prone;
+			stance.amount = 1;
+			firstRoot = p.firstPerson3D.get();
+			Physics::Publish(p, 1);
+		}
+	}
+
+	// On the player thread, before the normal update. Protect collision even if the camera
+	// has not attached yet. Only publish a low pose once the protected view is available.
+	void CheckLoadedShape(Player& p)
+	{
+		if (++loadFrames > 120)
+		{
+			checkLoad = false;
+			REX::WARN("No compatible proxy for low save");
+			return;
+		}
+		auto c = Physics::Get(p);
+		auto proxy = Physics::ProxyOf(c);
+		if (!proxy || !p.GetParentCell() || !Physics::Compatible(*c, *proxy) || !Physics::EnsureShapes())
+			return;
+		const bool clear = Physics::Clear(*proxy, Physics::Original(*c));
+		if (!clear && !Physics::Set(*c, *proxy, Physics::prone))
+			return;
+		checkLoad = false;
+		Physics::shortened = !clear || proxy->m_shape == Physics::prone || proxy->m_shape == Physics::crouch;
+		if (!clear && viewReady && viewReady() && FirstPerson(RE::PlayerCamera::GetSingleton()) && SupportedModel(p) &&
+		    p.Get3D(false) && p.IsSneaking() && !p.IsDead(false))
+		{
+			locked = true;
+			Begin(p, c, true, true);
+		}
+		if (debugLog)
+			REX::INFO("loaded low save, full clearance {} pre-update pose {}", clear, stance.Low());
+	}
+
 	void Tick(Player& p, float dt)
 	{
+		Physics::tracePose = false;
 		auto request = action.exchange(Action::none);
-		if (!locked && !pending && !Physics::holdingCrouch && request == Action::none && !debugLog)
+		if (!locked && !pending && !Physics::shortened && request == Action::none && !debugLog)
 		{
 			reset = false;
 			return;
@@ -207,7 +291,7 @@ namespace
 		if (!c || !proxy)
 		{
 			pending = 0;
-			Physics::holdingCrouch = false;
+			Physics::shortened = false;
 			if (active || locked)
 			{
 				Physics::Publish(p, 0);
@@ -217,10 +301,9 @@ namespace
 		}
 		const bool ours = proxy->m_shape && (proxy->m_shape == Physics::prone || proxy->m_shape == Physics::crouch);
 
-		Physics::holdingCrouch = ours && proxy->m_shape == Physics::crouch;
+		Physics::shortened = ours;
 		auto state = p.AsActorState();
-		const auto first = camera && (camera->QCameraEquals(RE::CameraState::kFirstPerson) ||
-		                              camera->QCameraEquals(RE::CameraState::kIronSights));
+		const auto first = FirstPerson(camera);
 		const bool pip = ui && ui->GetMenuOpen("PipboyMenu");
 		const bool blocked = !ui || ui->GetMenuOpen("LoadingMenu") || ui->GetMenuOpen("VATSMenu") ||
 		                     ui->GetMenuOpen("DialogueMenu") || ui->GetMenuOpen("WorkshopMenu") ||
@@ -236,9 +319,7 @@ namespace
 		                              p.IsDead(false),
 		                              blocked};
 		const bool compatible = Physics::Compatible(*c, *proxy);
-		static REL::Relocation<std::uintptr_t> fade{REL::ID(93613)}; // UNVERIFIED BSFadeNode
-		const bool supported = p.firstPerson3D && *reinterpret_cast<std::uintptr_t*>(p.firstPerson3D.get()) == fade.address();
-		const bool allowed = !interrupted && constraints.Allowed() && compatible && p.Get3D(false) && supported;
+		const bool allowed = !interrupted && constraints.Allowed() && compatible && p.Get3D(false) && SupportedModel(p);
 		const bool sneaking = p.IsSneaking();
 
 		if (debugLog)
@@ -248,6 +329,7 @@ namespace
 			if (timer <= 0 || request != Action::none)
 			{
 				timer = .5f;
+				Physics::tracePose = stance.phase == Phase::prone;
 				RE::NiPoint3 eye{}, dir{};
 				p.GetEyeVector(eye, dir, true);
 				const auto cam = eye.z - p.GetPosition().z;
@@ -262,11 +344,14 @@ namespace
 			{
 				if (pending)
 					Finish();
-				if (ours && (interrupted || !grounded || constraints.armor || constraints.dead || constraints.furniture ||
-				             constraints.scene || Physics::Clear(*proxy, Physics::Original(*c))))
+				if (ours)
 					Physics::Set(*c, *proxy, Physics::Original(*c));
 				return;
 			}
+			// A marked save or a failed exit can leave a short controller without an active stance.
+			const bool resume = ours && proxy->m_shape == Physics::prone && !Physics::Clear(*proxy, Physics::Original(*c));
+			if (resume)
+				request = Action::toggle;
 			const bool fromStanding = pending > 0;
 			if (fromStanding)
 			{
@@ -283,18 +368,12 @@ namespace
 			{
 				if (ours)
 				{
-					if (Physics::Clear(*proxy, Physics::Original(*c)))
-						Physics::Set(*c, *proxy, Physics::Original(*c));
-					else if (!sneaking)
+					if (!Physics::Set(*c, *proxy, Physics::Original(*c)) && !sneaking)
 						ToggleSneak();
 				}
 				return;
 			}
-			if (!Physics::prone)
-				Physics::prone = Physics::Capsule(-.143f);
-			if (!Physics::crouch)
-				Physics::crouch = Physics::Capsule(.46f);
-			if (!Physics::prone || !Physics::crouch)
+			if (!Physics::EnsureShapes())
 				return;
 			if (!sneaking)
 			{
@@ -311,25 +390,18 @@ namespace
 				Finish();
 				return;
 			}
-			stance.Enter(!fromStanding);
-			owner = c;
-			cell = p.GetParentCell();
+			Begin(p, c, !fromStanding, resume);
 			request = Action::none;
-			Physics::restored = false;
-			Physics::failed = false;
-			Physics::writes = 0;
 		}
 		if (stance.phase == Phase::restoring)
 		{
-			if (proxy->m_shape == Physics::prone)
+			const bool detached = interrupted || constraints.dead || !Physics::root || Physics::root != p.Get3D(false);
+			if (recovery.Done(dt, detached || Physics::restored, Physics::busy != 0))
 			{
-				if (!Physics::Set(*c, *proxy, Physics::Original(*c)))
-					return;
-			}
-			const bool detached = interrupted || constraints.dead || !Physics::root || Physics::root != p.Get3D(false) ||
-			                      Physics::failed || missed > 10;
-			if (!Physics::busy && (detached || Physics::restored) && ++recovery >= 2)
+				if (!detached && !Physics::restored)
+					REX::WARN("Biped sync timed out after {} frames", recovery.frames);
 				Finish();
+			}
 			return;
 		}
 		const auto writes = Physics::writes.exchange(0);
@@ -338,36 +410,48 @@ namespace
 		else
 			++missed;
 		const bool forced = !allowed || Physics::failed || missed > 10 || !p.IsSneaking() || proxy->m_shape != Physics::prone;
-		const bool check = request != Action::none || stance.phase == Phase::rising;
+		const bool check = forced || request != Action::none || stance.phase == Phase::rising;
 		const bool wantCrouch = request == Action::crouch || (request != Action::jump && stance.stayDown);
-		auto target = wantCrouch ? Physics::crouch : Physics::Original(*c);
-		const bool clear = !check || (!forced && Physics::Clear(*proxy, target));
-		if (debugLog && check)
+		auto target = !forced && wantCrouch ? Physics::crouch : Physics::Original(*c);
+		const bool detached = !ours || constraints.dead || owner != c || !p.Get3D(false);
+		const bool clear = !check || detached || Physics::Clear(*proxy, target);
+		if (debugLog && check && (!forced || clear || Physics::tracePose))
 			REX::INFO("exit clear {} forced {} body updates {}", clear, forced, writes);
 		stance.Advance(dt, request, clear, forced);
+		if (!stance.Low() && ours)
+		{
+			auto next = Physics::Original(*c);
+			if (!forced && stance.stayDown && !Physics::Clear(*proxy, next))
+				next = Physics::crouch;
+			if (!Physics::Set(*c, *proxy, next) && !detached)
+			{
+				// The gap may have closed while rising. Keep both the lock and the short shape.
+				stance.phase = Phase::prone;
+				stance.amount = 1;
+			}
+		}
 		firstRoot = p.firstPerson3D.get();
 		if (!stance.Low())
 			Physics::restored = !Physics::root;
 		Physics::Publish(p, stance.Ease());
-		if (!stance.Low())
-		{
-			if (ours || proxy->m_shape == Physics::prone)
-			{
-				auto next = Physics::Original(*c);
-				if (!forced && stance.stayDown && !Physics::Clear(*proxy, next))
-					next = Physics::crouch;
-				if (!Physics::Set(*c, *proxy, next))
-					REX::ERROR("failed to restore the controller");
-			}
-			if (!forced && !stance.stayDown && p.IsSneaking())
-				ToggleSneak();
-		}
+		if (!stance.Low() && !forced && !stance.stayDown && p.IsSneaking())
+			ToggleSneak();
 	}
 
 	struct Update
 	{
 		static void Hook(Player* p, float dt)
 		{
+			if (postLoad.exchange(false))
+			{
+				Physics::amount = 0;
+				Physics::shortened = false;
+				Finish();
+				checkLoad = loadShort.exchange(false);
+				loadFrames = 0;
+			}
+			if (checkLoad)
+				CheckLoadedShape(*p);
 			original(p, dt);
 			Tick(*p, dt);
 		}
@@ -414,8 +498,17 @@ namespace
 		static bool started{};
 		if (message->type == M::kGameDataReady && message->data && !std::exchange(started, true))
 			Start();
-		if (message->type == M::kPreLoadGame || message->type == M::kNewGame || message->type == M::kPostLoadGame)
+		if (message->type == M::kPreLoadGame || message->type == M::kNewGame)
+		{
+			loadShort = false;
+			postLoad = message->type == M::kNewGame;
 			reset = true;
+		}
+		if (message->type == M::kPostLoadGame)
+		{
+			postLoad = true;
+			reset = true;
+		}
 	}
 }
 
@@ -444,5 +537,12 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* f4se)
 	if (f4se->IsEditor() || f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163)
 		return false;
 	Startup::Init(f4se, {});
+	auto io = F4SE::GetSerializationInterface();
+	if (!io)
+		return false;
+	io->SetUniqueID(record);
+	io->SetSaveCallback(Save);
+	io->SetLoadCallback(ReadSave);
+	io->SetRevertCallback([](const F4SE::SerializationInterface*) { loadShort = false; });
 	return F4SE::GetMessagingInterface()->RegisterListener(Message);
 }

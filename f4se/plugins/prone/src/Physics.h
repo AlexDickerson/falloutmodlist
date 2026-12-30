@@ -42,7 +42,15 @@ namespace Physics
 
 	inline Shape* prone{};
 	inline Shape* crouch{};
-	inline bool holdingCrouch{};
+	inline std::atomic<bool> shortened{};
+	inline bool EnsureShapes()
+	{
+		if (!prone)
+			prone = Capsule(-.143f);
+		if (!crouch)
+			crouch = Capsule(.46f);
+		return prone && crouch;
+	}
 
 	inline Shape* Original(Controller& c)
 	{
@@ -60,16 +68,24 @@ namespace Physics
 		       std::abs(proxy.m_aabb.max[2] - .964f) < .005f && std::abs(c.radius - .257f) < .005f;
 	}
 
+	inline bool Clear(Proxy&, Shape*);
+
 	inline bool Set(Controller& c, Proxy& proxy, Shape* target)
 	{
 		if (!target)
 			return false;
 		if (proxy.m_shape == target)
 			return true;
+		// Final guard for all paths, including retries and cleanup on interrupted updates.
+		if (target != prone && !Clear(proxy, target))
+			return false;
 		RE::hkVector4f pos{};
 		c.GetPositionImpl(pos, false);
 		c.SetShapeImpl(target, pos); // UNVERIFIED slots 33 and 43, same sequence as 0x1D99080
-		return proxy.m_shape == target;
+		if (proxy.m_shape != target)
+			return false;
+		shortened = target == prone || target == crouch;
+		return true;
 	}
 
 	// Query the whole destination at the existing foot position. Discard the player's own group.
@@ -104,7 +120,8 @@ namespace Physics
 		return !collector.HasHit();
 	}
 
-	inline std::atomic<float> amount{}, ground{}, yaw{};
+	inline std::atomic<float> amount{}, ground{}, yaw{}, eyeX{}, eyeY{};
+	inline std::atomic<bool> tracePose{};
 	inline std::atomic<RE::NiAVObject*> root{};
 	inline std::atomic<unsigned> writes{};
 	inline std::atomic<unsigned> busy{};
@@ -152,13 +169,29 @@ namespace Physics
 					const float heading = yaw.load();
 					static REL::Relocation<float*> units{REL::Offset(0x58CEAB0)}; // UNVERIFIED scale from 0x266C7
 					const auto& pos = node->world.translate;
-					const float along = std::clamp(pos.z * *units - base - .40f, -.80f, .80f);
+					const float x = eyeX.load(), y = eyeY.load();
+					const std::string_view name = node->GetName().c_str();
+					const auto offset = Stance::BodyOffset(pos.x * *units - x, pos.y * *units - y, pos.z * *units - base, heading,
+					                                       name == "Head");
 					auto& t = pose.m_translation;
-					t[0] = Stance::Blend(t[0], pos.x * *units + std::sin(heading) * along, weight);
-					t[1] = Stance::Blend(t[1], pos.y * *units + std::cos(heading) * along, weight);
+					t[0] = Stance::Blend(t[0], x + offset.x, weight);
+					t[1] = Stance::Blend(t[1], y + offset.y, weight);
 					t[2] = Stance::Blend(t[2], base + .32f, weight);
 					if (object->SetTransform(pose))
+					{
 						++writes; // UNVERIFIED 0x1D80350 dispatches 0x1D6CED0
+						if (tracePose && weight == 1)
+						{
+							RE::hkTransformf measured{};
+							if (object->GetTransform(measured))
+							{
+								const auto& v = measured.m_translation;
+								const auto forward = (v[0] - x) * std::sin(heading) + (v[1] - y) * std::cos(heading);
+								REX::INFO("biped {} {:X} readback forward {:.3f} up {:.3f}", name, body->m_id.m_value, forward,
+								          v[2] - base);
+							}
+						}
+					}
 					else
 						failed = true;
 				}
@@ -173,9 +206,15 @@ namespace Physics
 	{
 		static REL::Relocation<float*> units{REL::Offset(0x58CEAB0)}; // UNVERIFIED scale from 0x266C7
 		ground = p.GetPosition().z * *units;
-		yaw = p.GetAngleZ();
 		if (value)
+		{
+			RE::NiPoint3 eye{}, dir{};
+			p.GetEyeVector(eye, dir, true);
+			eyeX = eye.x * *units;
+			eyeY = eye.y * *units;
+			yaw = dir.x * dir.x + dir.y * dir.y > .0001f ? std::atan2(dir.x, dir.y) : p.GetAngleZ();
 			root = p.Get3D(false);
+		}
 		amount = value;
 	}
 

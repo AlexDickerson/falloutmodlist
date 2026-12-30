@@ -31,6 +31,34 @@ namespace Stance
 		}
 	};
 
+	// Relative to the camera's horizontal plane, in Havok units. Preserve lateral animation
+	// but remove forward offsets from crouch, leaning and weapon animations.
+	struct Offset
+	{
+		float x, y;
+	};
+	inline Offset BodyOffset(float dx, float dy, float height, float yaw, bool head)
+	{
+		const float sx = std::sin(yaw), cy = std::cos(yaw);
+		const float side = head ? 0.f : std::clamp(dx * cy - dy * sx, -.30f, .30f);
+		const float along = head ? 0.f : std::clamp(height - 1.15f, -1.50f, -.12f);
+		return {side * cy + along * sx, -side * sx + along * cy};
+	}
+
+	struct Recovery
+	{
+		float elapsed{};
+		unsigned frames{}, quiet{};
+		bool Done(float dt, bool synced, bool busy)
+		{
+			elapsed += std::clamp(dt, 0.f, .10f);
+			++frames;
+			quiet = synced && !busy ? quiet + 1 : 0;
+			// A detached or suspended graph may never call the biped hook again.
+			return !busy && (quiet >= 2 || elapsed >= .5f || frames >= 120);
+		}
+	};
+
 	struct State
 	{
 		Phase phase{Phase::up};
@@ -50,6 +78,13 @@ namespace Stance
 		{
 			if (!Low())
 				return;
+			if (forced && !clear)
+			{
+				// A bump or a menu cannot justify growing through a ceiling.
+				phase = Phase::prone;
+				amount = 1;
+				return;
+			}
 			if (forced)
 			{
 				phase = Phase::restoring;
