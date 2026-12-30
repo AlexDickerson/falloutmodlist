@@ -27,10 +27,11 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 
 | Line | Does |
 | --- | --- |
-| `!state` | The player's place, health, action points, carry weight, open menus, camera, animation variables and gun, as JSON. `camera` is `first_person`, `iron_sights`, `third_person`, `idle` (the game switches to it by itself after a while without a key), `other` or `none`. The gun has its loaded rounds, ammo, damage, mode, attachments, where it is as seen from the camera (`place`, which is off while the player moves) and where it is on the first person body (`on_body`). `animation` has the graph variables that decide whether the gun can be raised and reloaded |
+| `!state` | The player's place, where they look (`look`: heading, and degrees down), health, action points, carry weight, open menus, camera, animation variables and gun, as JSON. `camera` is `first_person`, `iron_sights`, `third_person`, `idle` (the game switches to it by itself after a while without a key), `other` or `none`. The gun has its loaded rounds, ammo, damage, mode, attachments, where it is as seen from the camera (`place`, which is off while the player moves) and where it is on the first person body (`on_body`). `animation` has the graph variables that decide whether the gun can be raised and reloaded |
 | `!graph iSyncGunDown bEquipOk Speed:f` | Reads any variables of the player's animation graph. A name starting with `i` is read as a number, with `f` as a fraction, any other as true or false, unless `:i`, `:f` or `:b` says otherwise. `null` means the graph has none by that name. `active` and `graphs` say which of the player's graphs answered |
 | `!notify weaponDraw` | Sends the graph an event, and says whether it `accepted` or `refused` it. An accepted event takes effect |
 | `!press PrimaryAttack 0.5` | Holds a control for that many seconds, 0.1 if left out. `Forward+Sprint 3` holds two, the second one starting 0.2 s later. `78` is a key by its number, here N, and `13:Accept` one with the name a menu knows it by. It answers at once |
+| `!turn 600 0 0.5` | Moves the mouse: counts a second to the right and down, then seconds. How far the view turns depends on the sensitivity, so read `look` before and after. It answers at once |
 | `!wait 2` | Waits, for example for a press to end |
 | `!aim FF000A12 Head` | Turns the player toward a reference, by its bone or by its chest |
 | `!id mwiim4.esp 000001` | The number a form has with today's load order |
@@ -41,7 +42,7 @@ Lines that start with `!` are for tests. The bridge answers them itself:
 | `!give mwiim4.esp 000001 x2 \| Fallout4.esm 01F673 x100` | Puts all of these into the player's inventory, without messages in the game. A part arrives as its loose item, a gun with the parts it comes with. Answers with what was added and what failed. It changes the game, so only the test that has the game may use it |
 | `!threads 30` | Sends F4SE tasks for that many seconds and counts how many overlapped with the player's update, as JSON. `update_share` is the part of the time that the update takes: about that share would overlap if nothing kept the two apart. `inside` counts tasks that the update itself ran |
 
-A press goes into the list of events that the game hands to its menus, its controls and the camera each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press`, nothing about input is touched.
+A press goes into the list of events that the game hands to its menus, its controls and the camera each frame, so it reaches other plugins like a real key, also while the window is in the background. Until the first `!press` or `!turn`, nothing about input is touched.
 
 Commands run in order on the main thread. The game must be processing tasks, so a request can wait up to 50 seconds per command during loading or while the game is paused. Requests left from before the game started are refused.
 

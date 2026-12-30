@@ -1,6 +1,6 @@
 # Couch view
 
-A page for a laptop on the home network that shows the running test copies, up to 15 pictures a second each, with the thread and purpose of each from [game-slots](../game-slots). Click a picture to enlarge it, click again or press Escape to go back.
+A page for a laptop on the home network that shows the running test copies, up to 15 pictures a second each, with the thread and purpose of each from [game-slots](../game-slots). Copies on the [Linux server](../game-slots/SERVER.md) show as "Server copy 1" to 3 when the slot tool's `config.json` names a server, 10 pictures a second, through `server_copies.py` here and `server_grab.py` there, which `game.py server-sync` copies to the server. Click a picture to enlarge it, click again or press Escape to go back.
 
 ```
 powershell -ExecutionPolicy Bypass -File install.ps1 -To "<Stream Work>\Couch View" -Slots "<the slot tool's folder>"

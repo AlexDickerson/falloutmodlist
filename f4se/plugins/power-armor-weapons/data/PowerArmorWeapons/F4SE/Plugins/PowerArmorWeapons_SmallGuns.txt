@@ -34,6 +34,9 @@ t6m_whalegun.esp|000616|big|Whalegun
 t6m_whalegun.esp|000617|big|C115 Eraser
 t6m_whalegun.esp|000D80|big|Enola Gay
 
+# Gauss rifles
+f4nvservicerifleredux.esp|0009A4|big|Handmade Gauss Rifle
+
 # The base game's Assault Rifle, which is as big as a machine gun
 fallout4.esm|00463F|big|Assault Rifle
 

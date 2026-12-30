@@ -1,3 +1,5 @@
+#include <SettingNumber.h>
+#include "FlashGeometry.h"
 #include "Flash.h"
 
 #include <Startup.h>
@@ -42,16 +44,13 @@ namespace
 	static_assert(offsetof(MuzzleFlash, markCheck) == 0x3C);
 	static_assert(sizeof(MuzzleFlash) == 0x40);
 
-	// Which look a flash has. It is kept in the flash itself, so it goes away with it. The looks are few, and the check
-	// tells a flash that this plugin has seen from one with leftover memory in the gaps.
+	// The constructor hook clears both gaps. The check also invalidates old looks when settings change.
 	namespace Mark
 	{
-		constexpr std::uint32_t CHECK{ 0x4D5A464C };
-
 		std::shared_mutex        lock;
 		std::vector<Flash::Look> looks;
 
-		std::uint32_t CheckOf(std::uint32_t a_index) { return (a_index * 0x9E3779B1u) ^ CHECK ^ (settingsRead.load() << 20); }
+		std::uint32_t CheckOf(std::uint32_t a_index) { return Flash::CheckOf(a_index, settingsRead.load()); }
 
 		std::optional<Flash::Look> Read(const MuzzleFlash& a_flash)
 		{
@@ -83,11 +82,7 @@ namespace
 			if (end == text.data()) {
 				continue;
 			}
-			float      number = 0.0f;
-			const auto result = std::from_chars(text.data(), end, number);
-			if (result.ec == std::errc{} && result.ptr == end && number >= 0.0f && number <= a_max) {
-				value = number;
-			} else {
+			if (!SettingNumber::Read(text.data(), a_max, value)) {
 				REX::WARN("{} must be a number from 0 to {}, so {} is used", a_name, a_max, value);
 			}
 		}
@@ -151,7 +146,7 @@ namespace
 		const auto  channel = [&](int a_shift) { return static_cast<float>(form->data.color >> a_shift & 0xFF) / 255.0f; };
 		const float brightness = form->data.flags.all(RE::OBJ_LIGH::Flag::kNegative) ? -a_amount : a_amount;
 		a_flash.light->diff = { channel(0) * brightness, channel(8) * brightness, channel(16) * brightness };
-		a_flash.light->SetRadius(std::max(1.0f, static_cast<float>(form->data.radius) * std::sqrt(a_amount)));
+		a_flash.light->SetRadius(FlashGeometry::Radius(static_cast<float>(form->data.radius), a_amount));
 	}
 
 	// At every shot, because a muzzle device can be swapped while the gun stays in hand and keeps its flash.
@@ -192,12 +187,13 @@ namespace
 			return RE::NiPoint4{ a_left.x * a_leftShare + a_right.x * a_rightShare, a_left.y * a_leftShare + a_right.y * a_rightShare,
 				a_left.z * a_leftShare + a_right.z * a_rightShare, a_left.w };
 		};
-		const float angle = a_look.tilt * std::numbers::pi_v<float> / 180.0f;
+		const auto length = FlashGeometry::Rotate(a_look.tilt, a_look.length);
+		const auto height = FlashGeometry::Rotate(a_look.tilt, a_look.height);
 		const auto  oldForward = forward;
 		const auto  oldUp = up;
 		right = mix(right, a_look.width, right, 0.0f);
-		forward = mix(oldForward, std::cos(angle) * a_look.length, oldUp, std::sin(angle) * a_look.length);
-		up = mix(oldUp, std::cos(angle) * a_look.height, oldForward, -std::sin(angle) * a_look.height);
+		forward = mix(oldForward, length.forward, oldUp, length.up);
+		up = mix(oldUp, height.forward, oldForward, -height.up);
 		a_place.scale *= a_look.size;
 	}
 
@@ -229,6 +225,25 @@ namespace
 			const auto                                    flash = original(a_middleHigh, a_shot, a_shooter);
 			if (ready && flash && a_shooter && a_shooter->IsActor()) {
 				Prepare(*flash, static_cast<const RE::Actor&>(*a_shooter));
+			}
+			return flash;
+		}
+	};
+
+	// UNVERIFIED in game. In 1.10.163 GetFlash's target allocates 0x40 bytes, calls the constructor at
+	// 0xE78219 with the block, shot and shooter, then stores the returned pointer at +0x28.
+	struct Construct
+	{
+		static constexpr std::uint64_t  FUNCTION{ GetFlash::TARGET };
+		static constexpr std::ptrdiff_t CALL{ 0x79 };       // UNVERIFIED: 0xE781A0 + 0x79
+		static constexpr std::uint64_t  TARGET{ 1114152 };  // UNVERIFIED: 0xFC6EF0
+
+		static MuzzleFlash* Hook(MuzzleFlash* a_flash, RE::Projectile* a_shot, RE::TESObjectREFR* a_shooter)
+		{
+			static const REL::Relocation<decltype(&Hook)> original{ REL::ID(TARGET) };
+			const auto flash = original(a_flash, a_shot, a_shooter);
+			if (flash) {
+				Flash::ResetMark(flash->mark, flash->markCheck);
 			}
 			return flash;
 		}
@@ -337,10 +352,11 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		return false;
 	}
 	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 64 });
-	if (!Check<GetFlash>() || !Check<Place>()) {
+	if (!Check<GetFlash>() || !Check<Construct>() || !Check<Place>()) {
 		REX::ERROR("this Fallout4.exe is not laid out as expected, or another plugin changed it, so nothing was changed");
 		return true;
 	}
+	Install<Construct>();
 	Install<GetFlash>();
 	Install<Place>();
 

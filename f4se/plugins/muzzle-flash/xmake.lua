@@ -1,5 +1,5 @@
 target("MuzzleFlash", function()
-    set_version("0.1.1")
+    set_version("0.1.3")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "MuzzleFlash",
@@ -17,6 +17,14 @@ target("MuzzleFlashTests", function()
     set_kind("binary")
     set_default(false)
     add_files("tests/*.cpp")
+    add_includedirs("src", "../../shared")
+    add_tests("default")
+end)
+
+target("FlashGeometryTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/rules/FlashGeometryTests.cpp")
     add_includedirs("src", "../../shared")
     add_tests("default")
 end)

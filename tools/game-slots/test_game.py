@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import game
-from game import NotNow, Slots, Trouble, patiently
+from game import Cut, NotNow, Slots, Trouble, patiently
 from pc import Process
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "ai-tests"))
@@ -170,6 +170,12 @@ def test_slots_run_out(world):
     assert world.slots.claim("B", "x")[1]["slots"] == [4]
     assert world.slots.release(a)[0]
     assert world.slots.claim("C", "x", 2)[1]["slots"] == [1, 2]
+
+
+def test_codex_gets_no_slot_on_the_pc(world):
+    for pc_claim in (False, True):
+        with pytest.raises(game.Trouble, match="server only"):
+            world.slots.claim("Codex ALE-1", "a test", pc=pc_claim)
 
 
 def test_a_slot_lapses(world):
@@ -393,6 +399,61 @@ def test_slots_go_to_the_oldest_waiting_claim(world):
     world.slots.sleep = sleep
     assert world.slots.claim("Four", "x", slots=4, wait=5)[1]["slots"] == [1, 2, 3, 4]
     assert len(refused) == 3
+
+
+def waiting_for(world, slots, **more):
+    with world.slots.state() as (s, _):
+        s["claims"]["big"] = {"who": "Big", "what": "x", "slots": [], "pc": False, "waiting": True, "wants": slots,
+                              "since": world.now - 1, "until": world.now + 100000, **more}
+
+
+def test_small_claims_use_the_slots_a_bigger_one_cannot(world):
+    for n in range(2):
+        world.slots.claim(str(n), "x", minutes=45)
+    waiting_for(world, 3)
+    name, got = world.slots.claim("Small", "x")
+    assert got["slots"] == [3] and got["passed"] == ["big"]
+    assert world.slots.claim("Small too", "x")[1]["slots"] == [4]
+
+
+def test_nobody_goes_ahead_of_a_claim_that_could_start(world):
+    world.slots.claim("A", "x")
+    waiting_for(world, 3)
+    with pytest.raises(NotNow, match="Big is ahead in the queue"):
+        world.slots.claim("Small", "x")
+
+
+def test_a_passed_claim_is_saved_its_slots_after_a_while(world):
+    held = [world.slots.claim(str(n), "x", minutes=45)[0] for n in range(2)]
+    waiting_for(world, 3)
+    passer = world.slots.claim("First", "x", minutes=40)[0]
+    for minutes in (8, 3):                  # commands now and then, or an idle copy would be taken back
+        world.now += minutes * 60
+        for name in [*held, passer]:
+            world.slots.renew(name, 30)
+    with pytest.raises(NotNow, match="Big is ahead in the queue"):
+        world.slots.claim("Long", "x", minutes=35)
+    assert world.slots.claim("Short", "x", minutes=20)[1]["slots"] == [4]    # over before a third slot could be free
+    with world.slots.state() as (s, _):
+        booked = s["claims"][passer]["until"]
+    world.slots.renew(passer, 45)
+    with world.slots.state() as (s, _):
+        assert s["claims"][passer]["until"] == booked
+    while world.now <= booked:
+        world.now += 8 * 60
+        for name in held:
+            world.slots.renew(name, 30)
+        if world.now <= booked:
+            world.slots.renew(passer, 30)
+    with pytest.raises(Cut, match="went ahead"):
+        world.slots.renew(passer, 10)
+
+
+def test_status_says_what_a_waiting_claim_wants(world):
+    for n in range(2):
+        world.slots.claim(str(n), "x")
+    waiting_for(world, 3, why="only 2 of 4 slots are free")
+    assert "3 slots (waiting: only 2 of 4 slots are free)" in game.describe(world.slots.status())
 
 
 def test_two_waiting_for_the_whole_pc(world):

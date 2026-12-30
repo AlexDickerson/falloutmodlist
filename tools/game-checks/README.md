@@ -63,6 +63,7 @@ python check.py --as "<thread title>" --slots "<game-slots folder>" --round roun
 - The results end up in one `results.json`. Each copy's logs are in `copy-1` and so on. A failure says which copy it was.
 - The longest checks go first, by the times of the last run. They are kept in `seconds.json` in the game-slots folder.
 - Too long for every round, so only when a round changes what they test: `extra/reload_key.py` (Magazines, Derived Stats; up to 60 minutes with `--prove`), `extra/power_armor_reloads.py` (reload animations, Power Armor Weapons), `extra/power_armor_guns.py`, `extra/rig.py`, `extra/gear_range.py`.
+- Also kept out: `extra/bench_long.py` (about 20 minutes; run it after a change to the weapon bench) and `extra/pipboy_music.py` (two runs with different settings and a save carried between them; run both after a change to the music stations in Engine Fixes, as its docstring says).
 - If a copy crashes, that counts as a failed `util-load`, its current check says unknown, and the other copies do the rest.
 - If someone waits for the whole PC, each copy finishes its current check, closes its game and queues again for the rest. What ran so far is in `so-far.json`. If the build is another one afterwards, each result still says which build it ran on, and the last lines name the older ones. This also holds for a run in one copy and for `pictures.py`.
 - A few checks take one copy. More would only be starting games, which takes over a minute each.
@@ -75,6 +76,22 @@ python check.py --as "<thread title>" --slots "<game-slots folder>" --round roun
 | `last=True` | changes the game so much that it has to come after the others |
 | `alone=True` | changes something that all copies share, such as a setting in MCM. It waits until no other copy of the same run plays. Copies of other runs aren't held back |
 | `fresh=True` | needs the game as it started, before the save is loaded |
+
+## Copies on the server
+
+`--server 3` adds up to three copies on the [Linux server](../game-slots/SERVER.md) to `--copies`, so the PC needs fewer:
+
+```
+python check.py ... --full --copies 1 --server 3
+```
+
+- They take the checks that don't need the PC. A check says that it does with `@check(..., pc=True)`, a whole file with `PC_ONLY = True`: our panels, window keys, pictures and the game's memory.
+- A server copy plays the installed list without PrismaUI and without "(personal)" mods. Each of its results says `"on": "server"`, and its note "(server copy, without PrismaUI)".
+- The server must hold the installed version (`game.py server-sync`). If it doesn't, or can't be reached, the PC copies do everything.
+- A check that fails or can't be measured on the server runs again on the PC, and that result counts. The server's one is kept under `on_server`, and the run names what differed.
+- `--copies 0 --server 3` runs on the server only and leaves out what needs the PC. Use it to compare with a run on the PC. Not with `--round`: there, `util-load` and `plugins` have to run on the PC.
+- For an install, a server copy closes its game after the current check and queues again.
+- While Alex plays, `--copies 0 --server 3` goes on: a claim made with `game.py claim --pc --playing` doesn't hold server copies up. For a PC claim made before that option existed, `--not-installing` says that its holder installs nothing; ask them first.
 
 ## Add a check
 

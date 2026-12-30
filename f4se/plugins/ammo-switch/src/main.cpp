@@ -1,3 +1,4 @@
+#include "SavedChoices.h"
 #include "Cycle.h"
 
 #include <GameThread.h>
@@ -49,13 +50,15 @@ namespace
 		void Save(const F4SE::SerializationInterface* a_save) const
 		{
 			const std::scoped_lock lock{ mutex };
-			if (!a_save->OpenRecord(RECORD, VERSION) || !a_save->WriteRecordData(static_cast<std::uint32_t>(ammoByWeapon.size()))) {
+			if (ammoByWeapon.size() > SavedChoices::LIMIT || !a_save->OpenRecord(RECORD, VERSION) || !a_save->WriteRecordData(static_cast<std::uint32_t>(ammoByWeapon.size()))) {
 				REX::ERROR("could not save the ammo choices");
 				return;
 			}
 			for (const auto& [weapon, ammo] : ammoByWeapon) {
-				a_save->WriteRecordData(weapon);
-				a_save->WriteRecordData(ammo);
+				if (!a_save->WriteRecordData(weapon) || !a_save->WriteRecordData(ammo)) {
+					REX::ERROR("could not save the ammo choices");
+					return;
+				}
 			}
 		}
 
@@ -69,19 +72,8 @@ namespace
 				if (type != RECORD || version != VERSION) {
 					continue;
 				}
-				std::uint32_t count = 0;
-				a_save->ReadRecordData(count);
-				for (std::uint32_t i = 0; i < count; ++i) {
-					RE::TESFormID weapon = 0, ammo = 0;
-					if (a_save->ReadRecordData(weapon) != sizeof(weapon) || a_save->ReadRecordData(ammo) != sizeof(ammo)) {
-						break;
-					}
-					// The load order may have changed since the save.
-					const auto newWeapon = a_save->ResolveFormID(weapon);
-					const auto newAmmo = a_save->ResolveFormID(ammo);
-					if (newWeapon && newAmmo) {
-						ammoByWeapon[*newWeapon] = *newAmmo;
-					}
+				if (!SavedChoices::Read(*a_save, length, ammoByWeapon)) {
+					REX::ERROR("discarded incomplete or invalid ammo choices");
 				}
 			}
 		}

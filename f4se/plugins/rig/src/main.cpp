@@ -28,10 +28,12 @@ namespace
 	{
 		RE::TESObjectARMO* item;
 		Rules::Layout      layout;
+		ID                 original;  // local form of a shipped rig for legacy saves
 	};
 	std::vector<Rig>    rigs;  // filled once, before any save loads
 	RE::TESBoundObject* pouchItem{ nullptr };
 
+	GunSlots::Function  gunIDs{ nullptr };
 	GunSlots::Function  gunSlots{ nullptr };
 	LooseGuns::Function isLoose{ nullptr };
 
@@ -49,6 +51,7 @@ namespace
 	bool                               slotsKnown{ false };
 	bool                               given{ false };  // the first rig
 	Rules::Fight                       fight;
+	ID                                 returns{ 0 };
 
 	thread_local std::string refusal;
 
@@ -114,17 +117,22 @@ namespace
 		const Rig*                       worn{ nullptr };
 		std::array<ID, Rules::GUN_SLOTS> guns{};
 		bool                             slotsKnown{ false };
+		bool                             hasGun{ false };
 	};
 
 	Look LookAt(RE::PlayerCharacter& a_player)
 	{
 		Look out;
 		ForEachStack(a_player, [&](std::uint32_t, std::uint32_t, const RE::BGSInventoryItem& a_item, const RE::BGSInventoryItem::Stack& a_stack) {
+			if (!out.hasGun) {
+				const auto weapon = a_item.object->As<RE::TESObjectWEAP>();
+				out.hasGun = weapon && Rules::CarriedGun(a_stack.count, weapon->IsGunWeapon(), weapon->IsThrownWeapon());
+			}
 			if (!out.worn && a_stack.IsEquipped() && a_item.object->Is(RE::ENUM_FORM_ID::kARMO)) {
 				out.worn = FindRig(a_item.object->GetFormID());
 			}
 		});
-		out.slotsKnown = gunSlots && gunSlots([](void* a_guns, const GunSlots::Gun* a_gun) {
+		out.slotsKnown = gunIDs && gunIDs([](void* a_guns, const GunSlots::Gun* a_gun) {
 			if (a_gun->slot < Rules::GUN_SLOTS) {
 				(*static_cast<std::array<ID, Rules::GUN_SLOTS>*>(a_guns))[a_gun->slot] = a_gun->weapon;
 			}
@@ -735,8 +743,8 @@ namespace
 		};
 		const auto index = read("iKey", 4);
 		key = index >= 0 && index < static_cast<std::int32_t>(KEYS.size()) ? KEYS[static_cast<std::size_t>(index)] : 0;
-		limitAid = read("bLimitAid", 1) != 0;
-		limitGrenades = read("bLimitGrenades", 1) != 0;
+		limitAid = Rules::LimitEnabled(read("bLimitAid", 1) != 0, rigs.size());
+		limitGrenades = Rules::LimitEnabled(read("bLimitGrenades", 1) != 0, rigs.size());
 		giveRig = read("bGiveRig", 1) != 0;
 		REX::INFO("key {} opens the rig, aid in a fight is {}, grenades are {}", key.load(), limitAid ? "limited" : "free", limitGrenades ? "limited" : "free");
 	}
@@ -751,7 +759,7 @@ namespace
 				continue;
 			}
 			if (const auto armor = data->LookupForm<RE::TESObjectARMO>(entry->form, entry->plugin)) {
-				rigs.push_back({ armor, entry->layout });
+				rigs.push_back({ armor, entry->layout, entry->plugin == PLUGIN ? entry->form : 0u });
 			} else {
 				REX::WARN("{:06X} in {} is not armor in this game", entry->form, entry->plugin);
 			}
@@ -763,12 +771,11 @@ namespace
 	// ---- Each frame ----
 
 	// The first rig, once the player has a gun to carry magazines for.
-	void GiveFirst(RE::PlayerCharacter& a_player)
+	void GiveFirst(RE::PlayerCharacter& a_player, bool a_hasGun)
 	{
 		{
 			const std::scoped_lock lock{ mutex };
-			const bool             armed = !slotsKnown || std::ranges::any_of(guns, [](ID a_gun) { return a_gun != 0; });
-			if (given || !giveRig || rigs.empty() || !armed || fight.On()) {
+			if (given || !giveRig || rigs.empty() || !a_hasGun || fight.On()) {
 				return;
 			}
 			given = true;
@@ -782,6 +789,21 @@ namespace
 		}
 		Wear(a_player, *item);
 		REX::INFO("gave {:08X}", item->GetFormID());
+	}
+
+	void ReturnPouches(RE::PlayerCharacter& a_player)
+	{
+		if (!pouchItem) {
+			return;
+		}
+		ID count = 0;
+		{
+			const std::scoped_lock lock{ mutex };
+			count = std::exchange(returns, 0u);
+		}
+		if (count) {
+			a_player.AddObjectToContainer(pouchItem, nullptr, static_cast<std::int32_t>(count), nullptr, RE::ITEM_REMOVE_REASON::kNone);
+		}
 	}
 
 	struct PlayerUpdate
@@ -799,18 +821,20 @@ namespace
 					Toggle();
 				}
 			}
+			const bool combat = a_player->IsInCombat();
 			waited += a_delta;
-			if (waited >= 0.25f) {
+			if (waited >= 0.25f || (combat && !InFight())) {
 				waited = 0.0f;
-				Apply(*a_player, LookAt(*a_player));
-				GiveFirst(*a_player);
+				const auto look = LookAt(*a_player);
+				Apply(*a_player, look);
+				ReturnPouches(*a_player);
+				GiveFirst(*a_player, look.hasGun);
 			}
-			Fight(*a_player, a_delta);
+			Fight(*a_player, a_delta, combat);
 		}
 
-		static void Fight(RE::PlayerCharacter& a_player, float a_delta)
+		static void Fight(RE::PlayerCharacter& a_player, float a_delta, bool combat)
 		{
-			const bool                  combat = a_player.IsInCombat();
 			std::map<ID, std::uint32_t> counts;
 			{
 				const std::scoped_lock lock{ mutex };
@@ -855,19 +879,27 @@ namespace
 	// ---- Saving ----
 
 	constexpr std::uint32_t RECORD{ 'RIGS' };
-	constexpr std::uint32_t VERSION{ 2 };  // 2 added the grenades
+	constexpr std::uint32_t VERSION{ 3 };  // 2 added grenades, 3 records layout, pending returns and worn rig
 
 	void Save(const F4SE::SerializationInterface* a_save)
 	{
 		const std::scoped_lock lock{ mutex };
-		if (!a_save->OpenRecord(RECORD, VERSION)) {
+		if (setups.size() > Rules::RECORD_LIMIT || fight.Items().size() > Rules::RECORD_LIMIT || !a_save->OpenRecord(RECORD, VERSION)) {
 			REX::ERROR("could not save the rigs");
 			return;
 		}
-		const auto write = [a_save](std::size_t a_value) { a_save->WriteRecordData(static_cast<std::uint32_t>(a_value)); };
+		bool ok = true;
+		const auto write = [&](std::size_t a_value) {
+			ok = ok && a_save->WriteRecordData(static_cast<std::uint32_t>(a_value));
+		};
 		write(given);
 		write(setups.size());
 		for (const auto& [form, setup] : setups) {
+			const auto rig = FindRig(form);
+			if (!rig) {
+				REX::ERROR("missing rig layout while saving");
+				return;
+			}
 			write(form);
 			write(setup.stimpakPouches);
 			write(setup.grenadePouches);
@@ -879,6 +911,8 @@ namespace
 			for (const auto item : setup.aid) {
 				write(item);
 			}
+			write(rig->layout.magazines);
+			write(rig->layout.aid);
 		}
 		write(fight.On());
 		write(fight.Items().size());
@@ -888,6 +922,11 @@ namespace
 			write(item.carried);
 		}
 		write(fight.GrenadesLeft());
+		write(returns);
+		write(worn ? worn->item->GetFormID() : 0);
+		if (!ok) {
+			REX::ERROR("could not finish saving rigs");
+		}
 	}
 
 	void Revert(const F4SE::SerializationInterface*)
@@ -896,64 +935,31 @@ namespace
 		setups.clear();
 		worn = nullptr;
 		guns = {};
+		slotsKnown = false;
 		given = false;
+		returns = 0;
 		fight.Restore(false, {}, 0);
 	}
 
-	void LoadRecord(const F4SE::SerializationInterface* a_save, std::uint32_t a_version)
+	void LoadRecord(const F4SE::SerializationInterface* a_save, std::uint32_t a_version, std::uint32_t a_length)
 	{
-		bool       failed = false;
-		const auto read = [&]() {
-			std::uint32_t value = 0;
-			failed |= a_save->ReadRecordData(value) != sizeof(value);
-			return failed ? 0u : value;
-		};
-		const auto count = [&]() {
-			const auto value = read();
-			failed |= value > 1000;
-			return failed ? 0u : value;
-		};
-		// The load order may have changed since the save.
-		const auto form = [&]() {
-			const auto id = read();
-			return id ? a_save->ResolveFormID(id).value_or(0) : 0u;
-		};
-
-		const std::scoped_lock lock{ mutex };
-		given = read() != 0;
-		for (auto left = count(); left > 0 && !failed; --left) {
-			const auto   id = form();
-			Rules::Setup setup;
-			setup.stimpakPouches = count();
-			setup.grenadePouches = a_version >= 2 ? count() : 0;
-			setup.magazines.resize(count());
-			for (auto& use : setup.magazines) {
-				use = static_cast<Rules::Use>(read());
-			}
-			setup.aid.resize(count());
-			for (auto& item : setup.aid) {
-				item = form();
-			}
-			if (const auto rig = FindRig(id); rig && !failed) {
-				Rules::Fit(rig->layout, setup);
-				setups[id] = std::move(setup);
-			}
-		}
-		const bool                          on = read() != 0;
-		std::map<ID, Rules::Fight::Item> items;
-		for (auto left = count(); left > 0 && !failed; --left) {
-			const auto id = form();
-			const auto have = read();
-			items[id] = { have, read() };
-		}
-		items.erase(0);
-		const auto grenades = a_version >= 2 ? count() : GrenadesNow();
-		if (failed) {
-			REX::ERROR("the saved rigs can't be read completely");
+		auto saved = Rules::ReadRecord(a_version, a_length,
+			[a_save](ID& a_value) { return a_save->ReadRecordData(a_value) == sizeof(a_value); },
+			[a_save](ID a_id) { return a_save->ResolveFormID(a_id).value_or(0); },
+			FindRig);
+		if (!saved) {
+			Revert(a_save);
+			REX::ERROR("discarded incomplete or invalid rig record");
 			return;
 		}
-		fight.Restore(on, std::move(items), grenades);
-		REX::INFO("loaded {} rig setups{}", setups.size(), on ? ", in a fight" : "");
+		const std::scoped_lock lock{ mutex };
+		given = saved->given;
+		returns = saved->returns;
+		// Apply keeps this while in power armor and follows equipment again on exit.
+		worn = FindRig(saved->worn);
+		setups = std::move(saved->setups);
+		fight = std::move(saved->fight);
+		REX::INFO("loaded {} rig setups{}", setups.size(), fight.On() ? ", in a fight" : "");
 	}
 
 	void Load(const F4SE::SerializationInterface* a_save)
@@ -962,7 +968,7 @@ namespace
 		std::uint32_t type = 0, version = 0, length = 0;
 		while (a_save->GetNextRecordInfo(type, version, length)) {
 			if (type == RECORD && version >= 1 && version <= VERSION) {
-				LoadRecord(a_save, version);
+				LoadRecord(a_save, version, length);
 			}
 		}
 	}
@@ -996,9 +1002,16 @@ namespace
 
 	void Start()
 	{
-		LoadSettings();
 		LoadLayouts();
+		if (rigs.empty()) {
+			REX::WARN("No armor layouts resolved from Rig_Layouts.txt, so aid and grenade limits are disabled");
+		}
+		LoadSettings();
 		gunSlots = GunSlots::Request();
+		gunIDs = GunSlots::RequestIDs();
+		if (!gunIDs) {
+			gunIDs = gunSlots;  // Field Inventory before 0.21.11
+		}
 		if (!gunSlots) {
 			REX::WARN("FieldInventory.dll is missing or older than 0.9.0, so magazine pouches do nothing");
 		}
@@ -1042,6 +1055,20 @@ namespace
 		default:
 			break;
 		}
+	}
+}
+
+// Field Inventory may wrap our HUD hook. Same thread only, copy before forwarding the message.
+extern "C" __declspec(dllexport) const char* Rig_PendingRefusal()
+{
+	return refusal.empty() ? nullptr : refusal.c_str();
+}
+
+// Only from the player update. Magazines can reach a new pouch before our own update runs.
+extern "C" __declspec(dllexport) void Rig_RefreshSlots(RE::PlayerCharacter* a_player)
+{
+	if (inGame && a_player) {
+		Apply(*a_player, LookAt(*a_player));
 	}
 }
 

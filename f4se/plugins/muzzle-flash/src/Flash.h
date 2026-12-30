@@ -7,12 +7,25 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstdint>
 #include <cmath>
 #include <string_view>
 
 namespace Flash
 {
 	using GunParts::Device;
+
+	inline std::uint32_t CheckOf(std::uint32_t a_index, std::uint32_t a_settings)
+	{
+		return (a_index * 0x9E3779B1u) ^ 0x4D5A464Cu ^ (a_settings << 20);
+	}
+
+	// CheckOf(0, settings) always has nonzero low bits, even after a settings change.
+	inline void ResetMark(float& a_mark, std::uint32_t& a_check)
+	{
+		a_mark = 0.0f;
+		a_check = 0;
+	}
 
 	struct Settings
 	{
@@ -23,7 +36,7 @@ namespace Flash
 		};
 
 		// In the order of GunParts::Device.
-		std::array<Amount, 5> devices{ { { 1.0f, 1.0f }, { 0.45f, 0.35f }, { 0.9f, 0.9f }, { 1.0f, 1.1f }, { 0.12f, 0.05f } } };
+		std::array<Amount, 5> devices{ { { 1.0f, 1.0f }, { 0.45f, 0.35f }, { 0.9f, 0.9f }, { 1.2f, 1.1f }, { 0.12f, 0.05f } } };
 
 		float barrel{ 0.8f };   // how much the barrel length counts, 0 for not at all
 		bool  jets{ true };     // brakes and compensators send the flash where their ports point
@@ -77,16 +90,11 @@ namespace Flash
 		Look look;
 		look.size = amount.size * barrel;
 		look.light = amount.light * barrel;
-		if (a_settings.jets && !Contains(a_model, "brake")) {
-			if (a_gun.device == Device::kBrake) {
-				look.width = 1.8f;
-				look.length = 0.55f;
-				look.height = 0.8f;
-			} else if (a_gun.device == Device::kCompensator) {
-				look.width = 0.8f;
-				look.height = 1.3f;
-				look.tilt = 35.0f;
-			}
+		// A brake only changes the size: stretched sideways, its flash reached much further to the right than to the left.
+		if (a_settings.jets && a_gun.device == Device::kCompensator && !Contains(a_model, "brake")) {
+			look.width = 0.8f;
+			look.height = 1.3f;
+			look.tilt = 35.0f;
 		}
 		return look;
 	}

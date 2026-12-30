@@ -39,12 +39,13 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [site-markers](plugins/site-markers) | Marks places and objects in the game, with notes, and writes them to a file for editing | No, development only |
 | [area-cells](plugins/area-cells) | Test: loads every cell of the player's area and no others, in any shape | No, test only |
 | [worn-preview](plugins/worn-preview) | Test: armor shown on a copy of the player's body in the container preview | No, test only |
+| [error-report](plugins/error-report) | One key saves a bug report with a note, screenshot and logs | Not yet, waits for a game test |
 
 ## Build
 
 GitHub Actions builds every push to `main` and every pull request that changes code in this folder; edits to `.md` files alone are skipped. A newer push cancels the build it replaces. Download the `f4se-plugins` artifact from the run within 7 days: it holds one MO2-style folder per plugin.
 
-Only what changed is compiled. A plugin whose source, tests and `xmake.lua` match an earlier build gets its DLL from that build, so the artifact always holds every plugin. The "Collect" step lists which ones were compiled, and a DLL's log names the commit it was compiled from, which can be older than the run. Files in `data/` always come from the current commit. Changing the library, `shared/`, `ci/`, `f4se/xmake.lua` or the workflow compiles everything. For a release, start the workflow by hand: that run compiles everything from scratch.
+Only what changed is compiled. A plugin whose source, tests and `xmake.lua` match an earlier build gets its DLL from that build, so the artifact always holds every plugin. The "Collect" step lists which ones were compiled, and a DLL's log names the commit it was compiled from, which can be older than the run. Files in `data/` always come from the current commit. Changing the library, `shared/`, `ci/`, `f4se/xmake.lua` or the workflow compiles everything.
 
 To build on a PC, install Visual Studio 2022 with C++ and [xmake](https://xmake.io), then run this from `f4se/`:
 
@@ -59,6 +60,18 @@ xmake test
 Set `BUILD_PLUGINS` to a comma-separated list of folders in `plugins/`, such as `gun-noise,magazines`, to build only those.
 
 Leave `XSE_FO4_MODS_PATH` and `XSE_FO4_GAME_PATH` unset. CommonLibF4 uses them to copy builds straight into a mod or game folder.
+
+## Releases
+
+Start the workflow by hand on `main` with `release` ticked:
+
+```
+gh workflow run f4se-plugins.yml -f release=true
+```
+
+It compiles everything from scratch, then publishes a GitHub pre-release tagged `plugins-<date>` with one zip per plugin, a source zip and `SHA256SUMS.txt`. A plugin is left out when the table above says "No, ..." or "Trial, ..." for it. The zips and DLLs are signed with [build attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations), which show that GitHub built a file from this repository: `gh attestation verify <file> --repo AlexDickerson/falloutmodlist`. This is not a Windows code signature.
+
+The zips take their version numbers from each plugin's `set_version`, so raise it when a plugin changes.
 
 ## Add a plugin
 

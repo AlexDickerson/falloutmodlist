@@ -28,6 +28,8 @@ The game keeps a square of `uGridsToLoad` x `uGridsToLoad` slots around a center
 
 To switch, every cell is detached, those that the new area doesn't share are unloaded, the square gets its new size, and the game's normal full update fills it.
 
+`uGridsToLoad` itself holds the size of the square, and the game saves its settings when it closes. So the plugin has it write the standard size, or the next start would use the area's size everywhere. 0.8.0 didn't, and left 15 in `fallout4prefs.ini`.
+
 Objects fade out at the edge of the square as seen from its middle. In an area the player can be at one end and look to the other, so that distance is three times as large there.
 
 ## Distant ground
@@ -54,4 +56,5 @@ Loading a whole area queues so many uploads that the game can mix up the data of
 
 ## To find out
 
-- What a whole area costs in frame time.
+- Why the frame rate drops at the entrance of the Cambridge Police Station while processor and graphics card idle.
+- What a whole area costs in frame time while walking and fighting. Standing still in Cambridge it was 0 to 1.3 ms.

@@ -1,3 +1,4 @@
+#include "MemoryInput.h"
 #include "Journey.h"
 #include "Notes.h"
 #include "SaveFile.h"
@@ -8,7 +9,6 @@
 
 #include <charconv>
 #include <chrono>
-#include <deque>
 #include <functional>
 #include <mutex>
 #include <set>
@@ -37,7 +37,8 @@ namespace
 	std::string                       arrived;    // the ticket in the save that was loaded last
 	std::string                       toCollect;  // the player is back from it, but hasn't saved yet
 	std::set<std::string>             finished;   // memories that gave their reward in this game
-	std::deque<std::function<void()>> work;       // done in order by a task of the game
+	Journey::Tasks                    work;
+	bool                              working{ false };
 	Scene::Watcher                    scene;
 	double                            looked{ 0 };  // when the scene was last looked at
 
@@ -59,7 +60,7 @@ namespace
 	}
 
 	template <class... Args>
-	void CallGame(const char* a_function, Args... a_args)
+	bool CallGame(const char* a_function, Args... a_args)
 	{
 		const auto game = RE::GameVM::GetSingleton();
 		const auto vm = game ? game->GetVM() : nullptr;
@@ -69,6 +70,7 @@ namespace
 		} else {
 			REX::ERROR("could not call Game.{}", a_function);
 		}
+		return sent;
 	}
 
 	fs::path SaveFolder()
@@ -130,30 +132,14 @@ namespace
 		for (const auto& name : missing) {
 			REX::INFO("missing: {}", name);
 		}
-		if (missing.empty()) {
-			return {};
-		}
-		return std::format("This memory needs {}{}, which is not in the load order.", missing.front(),
-			missing.size() > 1 ? std::format(" and {} more", missing.size() - 1) : "");
+		return MemoryInput::Missing(missing);
 	}
 
 	// The game writes a save and F4SE its half a moment apart, so both have to be there and no longer grow.
 	bool Complete(const std::string& a_name)
 	{
-		static std::string    name;
-		static std::uintmax_t size{ 0 };
-
-		std::error_code error;
-		const auto      save = Half(saveFolder, a_name, ".fos");
-		const auto      now = fs::file_size(save, error);
-		if (error || now == 0 || !fs::exists(Half(saveFolder, a_name, ".f4se"), error)) {
-			name.clear();
-			return false;
-		}
-		const bool same = name == a_name && size == now;
-		name = a_name;
-		size = now;
-		return same && PluginsOf(save).has_value();
+		static SaveFile::Poll poll;
+		return poll.Complete(Half(saveFolder, a_name, ".fos"), Half(saveFolder, a_name, ".f4se"));
 	}
 
 	void Remove(const std::string& a_name)
@@ -164,22 +150,14 @@ namespace
 		}
 	}
 
-	void PlaceScene(const std::string& a_memory)
+	bool PlaceScene(const std::string& a_memory)
 	{
 		const auto folder = Prepared(a_memory);
-		if (!folder) {
-			REX::ERROR("the save of {} is gone", a_memory);
-			return;
+		if (!folder || !SaveFile::PlaceScene(Half(*folder, a_memory, ".fos"), Half(saveFolder, Journey::SCENE, ".fos"))) {
+			REX::ERROR("could not place the save of {}", a_memory);
+			return false;
 		}
-		for (const auto extension : { ".fos", ".f4se" }) {
-			std::error_code error;
-			const auto      from = Half(*folder, a_memory, extension), to = Half(saveFolder, Journey::SCENE, extension);
-			if (!fs::exists(from, error)) {
-				fs::remove(to, error);  // or the half of another save would go with it
-			} else if (!fs::copy_file(from, to, fs::copy_options::overwrite_existing, error)) {
-				REX::ERROR("could not copy {} to {}: {}", from.string(), to.string(), error.message());
-			}
-		}
+		return true;
 	}
 
 	// Removes the saves from before a memory that the player came back from and has saved since.
@@ -188,7 +166,7 @@ namespace
 		std::error_code error;
 		std::vector<fs::path> done;
 		for (const auto& entry : fs::directory_iterator(stateFolder, error)) {
-			if (entry.path().extension() == ".txt") {
+			if (entry.path().extension() == ".txt" && Notes::ValidTicket(entry.path().stem().string())) {
 				if (const auto note = Notes::Read(entry.path()); note && note->collected) {
 					done.push_back(entry.path());
 				}
@@ -238,20 +216,19 @@ namespace
 			if (text.empty()) {
 				return a_default;
 			}
-			char*      end = nullptr;
-			const auto value = std::strtod(text.c_str(), &end);
-			if (*end != '\0') {
+			const auto value = MemoryInput::Number(text);
+			if (!value) {
 				REX::ERROR("{}, {}: {} is no number", a_section, a_key, text);
 				return a_default;
 			}
-			return static_cast<T>(value);
+			return static_cast<T>(*value);
 		}
 
 	private:
 		std::string file;
 	};
 
-	void Reward(const std::string& a_memory)
+	void Reward(const std::string& a_memory, std::uint64_t a_game)
 	{
 		const Settings settings(a_memory);
 		const auto     item = settings.Text("Reward", "sItem");
@@ -264,14 +241,15 @@ namespace
 			REX::INFO("{} has no reward", a_memory);
 			return;
 		}
-		std::uint32_t id = 0;
-		std::from_chars(text.data() + bar + 1, text.data() + text.size(), id, 16);
-		const auto form = data->LookupForm(id, text.substr(0, bar));
+		const auto id = MemoryInput::RewardID(text.substr(bar + 1));
+		const auto form = id ? data->LookupForm(*id, text.substr(0, bar)) : nullptr;
 		if (!form) {
 			REX::ERROR("the reward of {} doesn't exist: {}", a_memory, text);
 			return;
 		}
-		Command(std::format("player.additem {:08X} {}", form->GetFormID(), count));
+		if (a_game == work.Generation()) {
+			Command(std::format("player.additem {:08X} {}", form->GetFormID(), count));
+		}
 	}
 
 	Scene::Rules RulesOf(const std::string& a_memory)
@@ -369,7 +347,9 @@ namespace
 	};
 	StageSink stageSink;
 
-	void Do(const Journey::Step& a_step, const std::string& a_ticket, const std::string& a_memory)
+	void Queue(const Journey::Steps& a_steps);
+
+	void Do(const Journey::Step& a_step, const std::string& a_ticket, const std::string& a_memory, std::uint64_t a_game)
 	{
 		using enum Journey::Do;
 		switch (a_step.what) {
@@ -386,13 +366,24 @@ namespace
 			Command("load " + a_step.text);
 			break;
 		case PlaceScene:
-			::PlaceScene(a_memory);
-			break;
+			{
+				const bool placed = ::PlaceScene(a_memory);
+				const std::scoped_lock guard{ lock };
+				if (work.Generation() == a_game && machine.Ticket() == a_ticket) {
+					Queue(machine.Placed(placed, Now()));
+				}
+				break;
+			}
 		case RemoveScene:
 			Remove(std::string(Journey::SCENE));
 			break;
 		case BlockSaving:
-			CallGame("SetInChargen", true, false, false);
+			if (!CallGame("SetInChargen", true, false, false)) {
+				const std::scoped_lock guard{ lock };
+				if (work.Generation() == a_game) {
+					Queue(machine.BlockFailed(Now()));
+				}
+			}
 			break;
 		case AllowSaving:
 			CallGame("SetInChargen", false, false, false);
@@ -410,21 +401,28 @@ namespace
 	void Queue(const Journey::Steps& a_steps)
 	{
 		for (const auto& step : a_steps) {
-			work.push_back([step, ticket = machine.Ticket(), name = memory] { Do(step, ticket, name); });
+			work.Push([step, ticket = machine.Ticket(), name = memory, game = work.Generation()] { Do(step, ticket, name, game); });
 		}
 	}
 
-	void Work()
+	void Work(std::uint64_t a_game)
 	{
+		{
+			const std::scoped_lock guard{ lock };
+			if (working || a_game != work.Generation()) {
+				return;
+			}
+			working = true;
+		}
 		while (true) {
 			std::function<void()> next;
 			{
 				const std::scoped_lock guard{ lock };
-				if (work.empty()) {
+				if (work.Empty() || a_game != work.Generation()) {
+					working = false;
 					return;
 				}
-				next = std::move(work.front());
-				work.pop_front();
+				next = work.Pop();
 			}
 			next();
 		}
@@ -436,32 +434,40 @@ namespace
 		while (true) {
 			std::this_thread::sleep_for(STEP);
 			std::string awaited;
+			std::uint64_t game;
 			{
 				const std::scoped_lock guard{ lock };
-				awaited = machine.Awaited();
+				game = work.Generation();
+				if (machine.Posted()) {
+					awaited = machine.Awaited();
+				}
 			}
 			const bool written = !awaited.empty() && Complete(awaited);  // reads files, so not with the lock
 			bool       waiting = false;
 			{
 				const std::scoped_lock guard{ lock };
-				if (work.empty()) {  // the clock runs only once the game has done what it was asked
+				if (working || game != work.Generation()) {
+					sent = {};
+					continue;
+				}
+				if (work.Empty()) {  // the clock runs only once the game has done what it was asked
 					Queue(machine.Tick(written && awaited == machine.Awaited(), Now()));
 					sent = {};
-					if (work.empty() && scene.Running() && Now() - looked >= LOOK_EVERY) {
-						work.push_back(Look);
+					if (work.Empty() && scene.Running() && Now() - looked >= LOOK_EVERY) {
+						work.Push(Look);
 					}
 				}
-				waiting = !work.empty();
+				waiting = !work.Empty();
 			}
 			if (const auto now = std::chrono::steady_clock::now(); waiting && now - sent > TASK_LOST) {
 				sent = now;
-				GameThread::AddTask("memory step", Work);
+				GameThread::AddTask("memory step", [game] { Work(game); });
 			}
 		}
 	}
 
 	// The save that was just loaded was made on the way into a memory.
-	void Arrive(const std::string& a_ticket)
+	void Arrive(const std::string& a_ticket, std::uint64_t a_game)
 	{
 		const auto note = Notes::Read(Notes::File(stateFolder, a_ticket));
 		if (!note) {
@@ -471,14 +477,19 @@ namespace
 		bool first = false;
 		{
 			const std::scoped_lock guard{ lock };
+			if (a_game != work.Generation()) {
+				return;
+			}
 			first = note->done && finished.insert(note->memory).second;
 			toCollect = a_ticket;
 		}
 		REX::INFO("back from {}: {}", note->memory, first ? "done" : note->done ? "done before" : "left");
 		if (first) {
-			Reward(note->memory);
+			Reward(note->memory, a_game);
 		}
-		CallGame("RequestAutoSave");
+		if (a_game == work.Generation()) {
+			CallGame("RequestAutoSave");
+		}
 	}
 
 	// ------------------------------------------------------------ for scripts
@@ -499,7 +510,7 @@ namespace
 		const std::scoped_lock guard{ lock };
 		if (!why.empty()) {
 			REX::INFO("{} is refused", name);
-			work.push_back([why] { Tell(why); });
+			work.Push([why] { Tell(why); });
 			return false;
 		}
 		if (machine.Where() != Journey::Phase::Home) {
@@ -550,11 +561,13 @@ namespace
 	constexpr std::uint32_t FINISHED{ 'DONE' };
 	constexpr std::uint32_t VERSION{ 1 };
 
-	void WriteText(const F4SE::SerializationInterface* a_save, std::uint32_t a_type, const std::string& a_text)
+	bool WriteText(const F4SE::SerializationInterface* a_save, std::uint32_t a_type, const std::string& a_text)
 	{
 		if (!a_save->OpenRecord(a_type, VERSION) || !a_save->WriteRecordData(a_text.data(), static_cast<std::uint32_t>(a_text.size()))) {
 			REX::ERROR("could not save {}", a_text);
+			return false;
 		}
+		return true;
 	}
 
 	void OnSave(const F4SE::SerializationInterface* a_save)
@@ -562,7 +575,7 @@ namespace
 		const std::scoped_lock guard{ lock };
 		// Only the save made on the way in leads to a reward, so no other one gets the ticket.
 		if (machine.Where() == Journey::Phase::Saving && saving == machine.ReturnName()) {
-			WriteText(a_save, TICKET, machine.Ticket());
+			machine.TicketWritten(WriteText(a_save, TICKET, machine.Ticket()));
 		}
 		for (const auto& name : finished) {
 			WriteText(a_save, FINISHED, name);
@@ -572,6 +585,8 @@ namespace
 	void OnRevert(const F4SE::SerializationInterface*)
 	{
 		const std::scoped_lock guard{ lock };
+		work.Invalidate();
+		scene.Stop();
 		arrived.clear();
 		toCollect.clear();
 		finished.clear();
@@ -582,14 +597,14 @@ namespace
 		const std::scoped_lock guard{ lock };
 		std::uint32_t          type = 0, version = 0, length = 0;
 		while (a_save->GetNextRecordInfo(type, version, length)) {
-			if (version != VERSION || length == 0 || length > 256) {
+			if (version != VERSION || !MemoryInput::ValidLength(length)) {
 				continue;
 			}
 			std::string text(length, '\0');
 			if (a_save->ReadRecordData(text.data(), length) != length) {
 				continue;
 			}
-			if (type == TICKET) {
+			if (type == TICKET && Notes::ValidTicket(text)) {
 				arrived = text;
 			} else if (type == FINISHED) {
 				finished.insert(text);
@@ -634,11 +649,13 @@ namespace
 		switch (a_message->type) {
 		case F4SE::MessagingInterface::kPreSaveGame:
 			saving = name();
+			machine.SaveBegins(saving);
 			REX::INFO("the game saves {}", saving);
 			break;
 		case F4SE::MessagingInterface::kPostSaveGame:
+			machine.SaveEnds(saving);
 			if (!toCollect.empty() && machine.Where() == Journey::Phase::Home) {
-				work.push_back([ticket = std::exchange(toCollect, {})] {
+				work.Push([ticket = std::exchange(toCollect, {})] {
 					if (auto note = Notes::Read(Notes::File(stateFolder, ticket))) {
 						note->collected = true;
 						WriteNote(ticket, *note);
@@ -649,6 +666,8 @@ namespace
 			break;
 		case F4SE::MessagingInterface::kPreLoadGame:
 			REX::INFO("the game loads {}", name());
+			work.Invalidate();
+			arrived.clear();
 			scene.Stop();
 			Queue(machine.LoadBegins(name(), Now()));
 			break;
@@ -658,19 +677,24 @@ namespace
 				REX::INFO("loaded: {}", worked);
 				Queue(machine.LoadEnds(worked, Now()));
 				if (machine.Where() == Journey::Phase::Inside) {
-					work.push_back([name = memory] {
+					work.Push([name = memory, game = work.Generation()] {
 						auto                   rules = RulesOf(name);
 						const std::scoped_lock guard{ lock };
+						if (game != work.Generation() || machine.Where() != Journey::Phase::Inside) {
+							return;
+						}
 						scene.Start(std::move(rules));
 						looked = Now();
 					});
 				}
 				if (worked && !arrived.empty() && machine.Where() == Journey::Phase::Home) {
-					work.push_back([ticket = std::exchange(arrived, {})] { Arrive(ticket); });
+					work.Push([ticket = std::exchange(arrived, {}), game = work.Generation()] { Arrive(ticket, game); });
 				}
 				break;
 			}
 		case F4SE::MessagingInterface::kNewGame:
+			work.Invalidate();
+			arrived.clear();
 			scene.Stop();
 			Queue(machine.NewGame());
 			break;

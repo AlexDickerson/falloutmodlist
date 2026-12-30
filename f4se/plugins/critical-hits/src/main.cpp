@@ -1,3 +1,4 @@
+#include "CriticalEffects.h"
 #include "Rule.h"
 #include "Settings.h"
 
@@ -129,7 +130,7 @@ namespace
 		Roll       roll{ &a_hit };
 		const auto weapon = WeaponOf(a_hit);
 		const auto attacker = a_hit.aggressor.get();
-		if (!weapon || !attacker || IsVATS(a_hit, attacker.get())) {
+		if (!weapon || !attacker || !settings.AppliesTo(attacker.get() == RE::PlayerCharacter::GetSingleton()) || IsVATS(a_hit, attacker.get())) {
 			return roll;
 		}
 		const auto& data = DataOf(a_hit, *weapon);
@@ -138,9 +139,6 @@ namespace
 		}
 		roll.ours = true;
 		roll.perLuck = settings.PerLuck(TypeOf(a_hit, *weapon, data));
-		if (!settings.luckForNPCs && attacker.get() != RE::PlayerCharacter::GetSingleton()) {
-			return roll;
-		}
 
 		const auto values = RE::ActorValue::GetSingleton();
 		roll.luck = values && values->luck ? std::max(0.0f, attacker->GetActorValue(*values->luck)) : 0.0f;
@@ -170,7 +168,7 @@ namespace
 		static float Hook(RE::Actor* a_attacker)
 		{
 			const auto chance = original(a_attacker);
-			return currentRoll && currentRoll->ours ? chance + currentRoll->luck : chance;
+			return currentRoll ? CriticalEffects::Chance(chance, currentRoll->ours, currentRoll->luck) : chance;
 		}
 
 		static inline float (*original)(RE::Actor*){ nullptr };
@@ -258,7 +256,7 @@ namespace
 		}
 		// What was spent is a negative modifier. Never give back more than that.
 		const auto spent = -a_attacker.GetModifier(RE::ACTOR_VALUE_MODIFIER::kDamage, *values->actionPoints);
-		if (const auto refill = std::min(spent, settings.actionPoints); refill > 0.0f) {
+		if (const auto refill = CriticalEffects::Refill(spent, settings.actionPoints); refill > 0.0f) {
 			a_attacker.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, *values->actionPoints, refill);
 		}
 	}
@@ -289,7 +287,8 @@ namespace
 		{
 			const auto weapon = a_hit->flags.any(HitFlag::kCritical) ? WeaponOf(*a_hit) : nullptr;
 			const auto attacker = weapon ? a_hit->aggressor.get() : nullptr;
-			if (!attacker || attacker.get() == a_target || IsVATS(*a_hit, attacker.get()) || IsBash(*a_hit, DataOf(*a_hit, *weapon))) {
+			if (!attacker || attacker.get() == a_target || !settings.AppliesTo(attacker.get() == RE::PlayerCharacter::GetSingleton()) ||
+			    IsVATS(*a_hit, attacker.get()) || IsBash(*a_hit, DataOf(*a_hit, *weapon))) {
 				original(a_target, a_hit);
 				return;
 			}
@@ -308,7 +307,7 @@ namespace
 				Stagger(*a_target, *a_hit);
 				break;
 			case Settings::Effect::LimbDamage:
-				a_hit->targetedLimbDamage += settings.limbDamage / Pellets(data);
+				a_hit->targetedLimbDamage += CriticalEffects::LimbDamage(settings.limbDamage, Pellets(data));
 				break;
 			case Settings::Effect::Suppress:
 				Suppress(*a_target, *attacker);
@@ -321,7 +320,7 @@ namespace
 
 		static float Pellets(const RE::TESObjectWEAP::InstanceData& a_data)
 		{
-			return a_data.rangedData ? std::max(1.0f, static_cast<float>(a_data.rangedData->numProjectiles)) : 1.0f;
+			return a_data.rangedData ? static_cast<float>(a_data.rangedData->numProjectiles) : 1.0f;
 		}
 
 		static void Stagger(const RE::Actor& a_target, RE::HitData& a_hit)
@@ -421,7 +420,7 @@ namespace
 				const auto state = a_thread->State();
 				const auto started = *reinterpret_cast<const float*>(state + 0x18);
 				auto&      duration = *reinterpret_cast<float*>(state + 0x1C);
-				duration = std::max(duration, RE::AITimer::fTimer() - started + left);
+				duration = CriticalEffects::CoverDuration(duration, RE::AITimer::fTimer(), started, left);
 			}
 			original(a_node, a_thread);
 		}

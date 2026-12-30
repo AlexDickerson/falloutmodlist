@@ -17,6 +17,8 @@ from session import CantTell
 sys.path.insert(0, str(Path(__file__).parent))
 from memory_look import CAPS, CASTLE_PLACE, CASTLE_QUEST, FAT_MAN, HOUR, snapshot  # noqa: E402
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 QUEEN_STAGES = 100, 170, 200, 260, 305      # the attack, the courtyard, the eggs, the Queen
 leave = {"loaded": True}        # what the fault changes
 

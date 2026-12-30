@@ -25,6 +25,16 @@ namespace Rules
 	inline constexpr std::size_t   GUN_SLOTS{ 3 };           // primary 1, primary 2, sidearm: the inventory panel's first three
 	inline constexpr std::size_t   SIDEARM{ 2 };
 
+	inline bool LimitEnabled(bool a_setting, std::size_t a_layouts)
+	{
+		return a_setting && a_layouts != 0;
+	}
+
+	inline bool CarriedGun(std::uint32_t a_count, bool a_gun, bool a_thrown)
+	{
+		return a_count > 0 && a_gun && !a_thrown;
+	}
+
 	// Which gun a magazine pouch is for: 0 is nobody, the others are the gun slot plus one.
 	using Use = std::uint8_t;
 
@@ -75,14 +85,49 @@ namespace Rules
 		return over(a_setup.magazines.size(), a_layout.magazines) + over(a_setup.aid.size(), a_layout.aid) + a_setup.stimpakPouches + a_setup.grenadePouches;
 	}
 
-	// A saved setup may be older than the layout file. The rig never has fewer pouches than its layout says.
-	inline void Fit(const Layout& a_layout, Setup& a_setup)
+	// Versions 1 and 2 omitted the built-in counts. Use the original shipped
+	// layout when known. A shorter list may have come from a custom layout.
+	inline Layout LegacyBase(const Layout& a_current, const Setup& a_setup, ID a_original)
 	{
-		a_setup.magazines.resize(std::max<std::size_t>(a_setup.magazines.size(), a_layout.magazines));
-		a_setup.aid.resize(std::max<std::size_t>(a_setup.aid.size(), a_layout.aid));
+		Layout base = a_current;
+		if (a_original >= 0x800 && a_original <= 0x802) {
+			base.magazines = 4 + 2 * (a_original - 0x800);
+			base.aid = 1 + a_original - 0x800;
+		}
+		if (Added(base, a_setup) > 20) {
+			base = a_current;
+		}
+		base.magazines = std::min(base.magazines, static_cast<ID>(a_setup.magazines.size()));
+		base.aid = std::min(base.aid, static_cast<ID>(a_setup.aid.size()));
+		return base;
+	}
+
+	// Resize the built-in prefix only. Return paid pouches that no longer fit.
+	inline ID Fit(const Layout& a_layout, Setup& a_setup, const Layout& a_base)
+	{
+		ID free = a_layout.extra;
+		const auto keep = [&](ID a_paid) {
+			const auto kept = std::min(free, a_paid);
+			free -= kept;
+			return kept;
+		};
+		const auto resize = [&](auto& a_list, ID a_old, ID a_new) {
+			a_list.resize(a_old + keep(static_cast<ID>(a_list.size()) - a_old));
+			if (a_old > a_new) {
+				a_list.erase(a_list.begin() + a_new, a_list.begin() + a_old);
+			} else {
+				a_list.insert(a_list.begin() + a_old, a_new - a_old, 0);
+			}
+		};
+		const auto paid = Added(a_base, a_setup);
+		a_setup.stimpakPouches = keep(a_setup.stimpakPouches);
+		a_setup.grenadePouches = keep(a_setup.grenadePouches);
+		resize(a_setup.magazines, a_base.magazines, a_layout.magazines);
+		resize(a_setup.aid, a_base.aid, a_layout.aid);
 		for (auto& use : a_setup.magazines) {
 			use = use <= GUN_SLOTS ? use : Use{ 0 };
 		}
+		return paid - Added(a_layout, a_setup);
 	}
 
 	inline bool Add(const Layout& a_layout, Setup& a_setup, Pouch a_kind)
@@ -301,6 +346,107 @@ namespace Rules
 		std::uint32_t      grenades{ 0 };
 		std::map<ID, std::uint32_t> thrown;  // the kinds thrown in this fight, and how many are carried
 	};
+
+	struct Saved
+	{
+		bool given{ false };
+		ID returns{ 0 };
+		ID worn{ 0 };
+		std::map<ID, Setup> setups;
+		Fight fight;
+	};
+
+	inline constexpr std::uint32_t RECORD_LIMIT{ 1000 };
+
+	template <class Read, class Resolve, class Lookup>
+	std::optional<Saved> ReadRecord(std::uint32_t a_version, std::uint32_t a_length, Read a_read, Resolve a_resolve, Lookup a_layout)
+	{
+		Saved saved;
+		bool failed = false;
+		const auto read = [&]() {
+			ID value = 0;
+			if (failed || a_length < sizeof(value) || !a_read(value)) {
+				failed = true;
+				return 0u;
+			}
+			a_length -= sizeof(value);
+			return value;
+		};
+		const auto count = [&](unsigned a_words) {
+			const auto value = read();
+			failed |= value > (a_words == 1 ? 40u : RECORD_LIMIT) || value > a_length / (sizeof(ID) * a_words);
+			return failed ? 0u : value;
+		};
+		const auto form = [&]() {
+			const auto id = read();
+			return id ? a_resolve(id) : 0u;
+		};
+
+		saved.given = read() != 0;
+		for (auto left = count(a_version >= 3 ? 7 : a_version >= 2 ? 5 : 4); left && !failed; --left) {
+			const auto id = form();
+			Setup setup;
+			setup.stimpakPouches = read();
+			setup.grenadePouches = a_version >= 2 ? read() : 0;
+			if (setup.stimpakPouches > 20 || setup.grenadePouches > 20) {
+				return std::nullopt;
+			}
+			setup.magazines.resize(count(1));
+			for (auto& use : setup.magazines) {
+				use = static_cast<Use>(read());
+			}
+			setup.aid.resize(count(1));
+			for (auto& item : setup.aid) {
+				item = form();
+			}
+			const auto rig = a_layout(id);
+			Layout base;
+			if (a_version >= 3) {
+				base.magazines = read();
+				base.aid = read();
+			} else {
+				base = LegacyBase(rig ? rig->layout : Layout{ 20, 0, 20 }, setup, rig ? rig->original : 0);
+			}
+			if (failed || base.magazines > 20 || base.aid > 20 ||
+				base.magazines > setup.magazines.size() || base.aid > setup.aid.size() ||
+				Added(base, setup) > 20) {
+				return std::nullopt;
+			}
+			if (rig) {
+				saved.returns += Fit(rig->layout, setup, base);
+				saved.setups[id] = std::move(setup);
+			} else {
+				saved.returns += Added(base, setup);
+			}
+		}
+		const bool on = read() != 0;
+		std::map<ID, Fight::Item> items;
+		for (auto left = count(3); left && !failed; --left) {
+			const auto id = form();
+			const auto have = read();
+			const auto carried = read();
+			if (id) {
+				items[id] = { have, carried };
+			}
+		}
+		const auto grenades = a_version >= 2 ? read() : POCKET_GRENADES;
+		if (a_version >= 3) {
+			const auto pending = read();
+			if (pending > 20 * RECORD_LIMIT - saved.returns) {
+				return std::nullopt;
+			}
+			saved.returns += pending;
+			const auto worn = form();
+			if (worn && a_layout(worn)) {
+				saved.worn = worn;
+			}
+		}
+		if (failed || a_length || grenades > 40) {
+			return std::nullopt;
+		}
+		saved.fight.Restore(on, std::move(items), grenades);
+		return saved;
+	}
 
 	struct LayoutLine
 	{

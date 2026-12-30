@@ -15,6 +15,8 @@ import weapon_bench as wb
 from checks import Wrong, check
 from session import CantTell
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 # where the station stands in the test room, how its user is turned, and the game's menu for it
 STATIONS = {"armor": ("Fallout4.esm", "1A0B77", -888, -240, 270, "ExamineMenu"),
             "chemistry": ("GearTest.esp", "000B6C", -1180, -270, 270, "CookingMenu"),

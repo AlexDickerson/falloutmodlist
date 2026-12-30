@@ -7,7 +7,7 @@ The flash of a shot depends on what is on the muzzle and on how long the barrel 
 | Nothing | 100% | 100% | As the gun's mod made it |
 | Flash hider | 45% | 35% | The same |
 | Compensator | 90% | 90% | Narrow, tilted up by 35 degrees |
-| Muzzle brake | 100% | 110% | Short and wide |
+| Muzzle brake | 120% | 110% | The same |
 | Suppressor | 12% | 5% | The same |
 
 A barrel half as long as usual for its round makes the flash and its light about 1.6 times as large, one twice as long about 0.6 times. That is also the limit. Behind a suppressor the barrel doesn't matter. These numbers are first drafts.
@@ -26,7 +26,7 @@ The Muzzle Flash page in MCM has size and light for each device, how much the ba
 
 Checked in a disassembly of 1.10.163:
 
-- The game makes one `MuzzleFlash` per gun in hand at the first shot, with the flash model and a light from the projectile, and keeps it until the gun is put away. The plugin looks up the gun's parts at every shot, because a muzzle device can be swapped while the gun is in hand, and sets the color and reach of the light when the look changes.
+- The game makes one `MuzzleFlash` per gun in hand at the first shot, with the flash model and a light from the projectile, and keeps it until the gun is put away. The plugin looks up the gun's parts at every shot, because a muzzle device can be swapped while the gun is in hand, and sets the color and reach of the light on the first shot of each new flash and whenever its look changes. The constructor hook clears the previous mark even if the game reuses a memory block.
 - Each frame the game copies the muzzle's place, directions and size to the flash. The plugin hands it a changed copy, so the gun itself isn't touched. Different factors for the three directions make the shapes, without new models.
 - Sparks and smoke that a flash model borrows from the game's shared particles may not follow the size.
 - The projectile stays the same, so this doesn't clash with ammo switching.

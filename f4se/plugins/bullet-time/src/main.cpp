@@ -166,28 +166,6 @@ namespace
 		});
 	}
 
-	bool IsWanted(bool a_aiming)
-	{
-		static bool wasDown = false;
-		static bool on = false;
-
-		const bool down = IsKeyDown();
-		const bool pressed = down && !std::exchange(wasDown, down);
-		if (!settings.toggle) {
-			return down;
-		}
-		if (pressed) {
-			// A press after the points ran out, or after lowering the gun, starts again.
-			on = focus.IsActive() ? false : a_aiming;
-			if (on) {
-				focus.Reset();
-			}
-		} else if (!a_aiming && !focus.IsActive()) {
-			on = false;
-		}
-		return on;
-	}
-
 	float RealSeconds()
 	{
 		using Clock = std::chrono::steady_clock;
@@ -219,7 +197,7 @@ namespace
 		const bool aiming = a_player.gunState == RE::GUN_STATE::kSighted || a_player.gunState == RE::GUN_STATE::kFireSighted;
 
 		Focus::Input in;
-		in.wanted = IsWanted(aiming);
+		in.wanted = focus.IsWanted(IsKeyDown(), settings.toggle, aiming);
 		in.aiming = aiming;
 		in.seconds = seconds;
 		if (in.wanted) {
@@ -281,6 +259,7 @@ namespace
 		const std::scoped_lock lock{ mutex };
 		if (a_readSettings) {
 			settings.Load(focus);
+			focus.ResetInput(IsKeyDown());
 		}
 		suspended = false;
 	}
@@ -292,7 +271,11 @@ namespace
 		{
 			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
 				const std::scoped_lock lock{ mutex };
+				const bool toggle = settings.toggle;
 				settings.Load(focus);
+				if (toggle != settings.toggle) {
+					focus.ResetInput(IsKeyDown());
+				}
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}

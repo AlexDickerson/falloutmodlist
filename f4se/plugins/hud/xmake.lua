@@ -1,5 +1,5 @@
 target("FieldHUD", function()
-    set_version("0.9.0")
+    set_version("0.9.1")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "FieldHUD",
@@ -18,5 +18,13 @@ target("FieldHUDTests", function()
     set_default(false)
     add_files("tests/*.cpp")
     add_includedirs("src")
+    add_tests("default")
+end)
+
+target("HudValuesTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/rules/HudValuesTests.cpp")
+    add_includedirs("src", "../../shared")
     add_tests("default")
 end)

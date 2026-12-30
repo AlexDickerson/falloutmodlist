@@ -15,6 +15,9 @@
 [COD]BO6_Fresno_TacticalReload.esp|*|Black Ops 6 - FFAR|WarfightersWorkshop|WarfightersWorkshop
 [COD]BO6Erie.esp|*|Black Ops 6 - Winchester Model 1895|Bethesda COD Modding|Bethesda COD Modding
 [COD]BO6Erie_Tactical_Reload.esp|*|Black Ops 6 - Winchester Model 1895|Bethesda COD Modding|Bethesda COD Modding
+[COD]BO6Gilroy.esp|*|Black Ops 6 - Season 3 Weapon Pack|WarfightersWorkshop|WarfightersWorkshop
+[COD]BO6Hugo.esp|*|Black Ops 6 - Season 3 Weapon Pack|WarfightersWorkshop|WarfightersWorkshop
+[COD]BO6Kent.esp|*|Black Ops 6 - Season 3 Weapon Pack|WarfightersWorkshop|WarfightersWorkshop
 [COD]SIG-Family.esp|*|SIG Sauer AG - SG550-551-552-553|WarfightersWorkshop|WarfightersWorkshop
 [COD]SIG-Family_TacticalReload.esp|*|SIG Sauer AG - SG550-551-552-553|WarfightersWorkshop|WarfightersWorkshop
 [FV20] Piotr Purge Masks.esp|*|The Purge Mask Collection|NCRranger5x|NCRranger5x
@@ -47,6 +50,7 @@ ballisticproject2k.esp|*|The Ballistic Series|dpillari|dpillari
 Base + DLC FaceGen - BDFPV.esp|*|FO4 BaseGame Plus DLC's All Facegens|Starkilla1979 aka BlackDragonFPV|Starkilla1979
 BC93.esp|*|AnotherOne Borchardt C93|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
 Better Landscape Grass.esp|*|Better Landscape Grass|flecked|flecked
+BH_GrenadePack_Russian.esp|*|BH Russian Grenade Pack|BH001|BH001
 Black Widow Suit.esp|*|Black Widow Suit - CBBE - Body Slide|Newermind43|Newermind43
 BloodFixes.esm|*|Blood Fixes|Glitchfinder|Glitchfinder
 BNS Landscape.esp|*|Boston Natural Surroundings|Silverfox600|Silverfox600
@@ -196,6 +200,7 @@ Fixed Gobo Effects.esp|*|Fixed Gobo Effects|Ablaze666|Ablaze666
 flamerproject2k.esp|*|The Flamer Project|dpillari|dpillari
 Flashlight Stealth Fix.esp|*|Flashlight Stealth Fix|eclix|eclix
 Flutter Flicker Fixer For Foliage.esp|*|Flutter Flicker Fixer For Foliage|DoubleYou|DoubleYou
+FN57.esp|*|FN Five-seveN MK2|Laedenware and Fafny|Laedenware and Fafny
 FO4ParticlePatch.esp|*|Fallout 4 Particle Patch - No More Glowing Objects|fadingsignal|fadingsignal
 FOLON - Webley1913.esp|*|Fallout London - Webley 1913|TeamFOLON|TeamFOLON
 FOLON_Bren.esp|*|Fallout London - Bren Gun|TeamFOLON|TeamFOLON
@@ -223,11 +228,13 @@ GlovesOfTheCommonwealth.esp|*|Gloves of the Commonwealth - Equippable Gloves|fad
 GoodneighborView.esp|*|Goodneighbor View|Glitchfinder|Glitchfinder
 GR123 West Tek Tactical Gloves.esp|*|West Tek Tactical Gloves|ghostrecon123|ghostrecon123
 GreaseGunSMG.esp|*|Grease Gun SMG|Painter2099|Painter2099
+Groza.esp|*|OTs-14 GROZA|ZavodArms|ZavodArms
 Gunner_Operator.esp|*|Gunner Operator|EvTital|EvTital
 Heavy BoS.esp|*|B-35C Heavy Brotherhood of Steel armor|xgamer468|xgamer468
 HiPolyFaces.esp|*|HiPoly Faces REDUX (Seamless Kit - CBBE - TWB - FG - AB)|SQr17|SQr17
 HiPolyFacesCompanionPlugin.esl|*|HiPoly Faces REDUX (Seamless Kit - CBBE - TWB - FG - AB)|SQr17|SQr17
 Hit Those Objects.esm|*|Hit Those Objects|bp42s|bp42s
+HK45.esp|*|HK45C Mk24 Pistol|lkilgore14 sovereign|lkilgore14 sovereign
 HK_MP5.esp|*|Heckler und Koch - MP5 Complex|FX0x01, F34R, Navaro, luchadordev and others|FX0x01, F34R and others
 HK_UMP.esp|*|Heckler und Koch - UMP|FX0x01, Ha_ru, Navaro and others|FX0x01, Ha_ru and others
 HKM23.esp|*|HK MK23|Sovereign, Cadavver|Sovereign, Cadavver
@@ -246,6 +253,7 @@ Kedr.esp|*|AnotherOne PP-91 Kedr|AnotherOne aka RetroPaladin|AnotherOne aka Retr
 Keep Radiants In Commonwealth.esp|*|Keep Radiants in the Commonwealth UFO4P Version|Ungeziefi|Ungeziefi
 Krebs.esp|*|KREBS AK|FX0x01, Ha_ru, sava41, Oh Deer|FX0x01, Ha_ru and others
 KVBroadside.esp|*|MW II KV Broadside|Alphaccca|Alphaccca
+L118A2.esp|*|338. Lapua Magnum Pack|lkilgore14 sovereign ronald|lkilgore14 sovereign ronald
 L96A1.esp|*|Accuracy International L96A1|TheBigLidowski|TheBigLidowski
 LaserReanim.esp|*|Vanilla Reanimation Project - Lasers|Rahneld|Rahneld
 LeeEnfieldNo4MkI.esp|*|Lee Enfield No.4 Mk.1 - Britain's Finest|asXas|asXas
@@ -264,6 +272,7 @@ M&Aoptics.esp|*|MA Optics Pack|DegenerateDak and CSEP, DreadedJake|DegenerateDak
 M1 Carbine.esp|*|AnotherOne M1 Carbine|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
 M1A.esp|*|Springfield Armory M1A|FX0x01, F34R, Navaro, luchadordev|FX0x01, F34R and others
 M1Garand.esp|*|M1 Garand - A WWII Classic|asXas|asXas
+M2Agency.esp|*|Agency Arms Benelli M2 - Shotgun|Subleader, Gage Broussard, Partisan, Oh Deer|Subleader and others
 M590VV.esp|*|Mossberg 590 - Shotgun|CADAVVER, Ardent|CADAVVER, Ardent
 M72GaussRifle.esp|*|M72 Gauss Rifle|TheBigLidowski|TheBigLidowski
 M8rDisablePipboyEffects.esp|*|FallUI - Inventory|m8r98a4f2|m8r98a4f2
@@ -300,6 +309,7 @@ Munitions - Vanilla Ammo Addon.esl|*|Munitions - Ammo Expansion Project|Crash an
 MW Basilisk.esp|*|MW II Basilisk|Alphaca|Alphaca
 MW1Akilo47.esp|*|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
 MW1Mike4.esp|*|MWM4 Ultimate Redux 1.6 (SoH)|BethesdaCODModding|BethesdaCODModding
+MWAN94.esp|*|MW - AN94|BethesdaCODModding|BethesdaCODModding
 MWHeavyPack.esp|*|MW Heavy Weapons Pack|Alphaccca|Alphaccca
 MWIIIacharlie.esp|*|MWIII - ACR platform|BethesdaCODModding|BethesdaCODModding
 MWIIM4.esp|*|MW2022 - M4|BethesdaCODModding|BethesdaCODModding
@@ -328,6 +338,7 @@ Nox Outfit.esp|*|Nox Outfit|FafnyB aka Fafnesbane|FafnyB aka Fafnesbane
 officersRevolver.esp|*|COBRA - Officer's Revolver|7Ramhat|7Ramhat
 OutlineWorkshopShader.esp|*|Outline Workshop Highlight Only|LarannKiar|LarannKiar
 PD_LowerWeapon.esp|*|Automatically Lowered Weapons|pauderek|pauderek
+PigAAMKS23.esp|*|Heavy Soviet Shotgun - KS23 - Another Another Millenia|Pig|Pig
 PipeReanim-AdditionalTR.esp|*|Vanilla Reanimation Project - Pipe|Rahneld|Rahneld
 PipeReanim.esp|*|Vanilla Reanimation Project - Pipe|Rahneld|Rahneld
 PistolReanims.esp|*|Vanilla Reanimation Project - Pistol|Rahneld|Rahneld
@@ -365,7 +376,11 @@ Secret Service Armor.esp|*|Secret Service Armor|NewerMind43 and Captain-Ultima|N
 SF Beards N Staches.esp|*|Beards N' Staches - A Facial Hair Expansion|iSiralex|iSiralex
 Sidearms of the Wasteland.esp|*|Sidearms of the Wasteland (Classic 10mm - Wattz 1000 - Glock 86 - 45 pistol (1911) - 9mm pistol (Hi Power) - Beretta 92)|Gecko In A Can 77|Gecko In A Can 77
 SigSauer127.esp|*|12.7mm Pistol (Sig Sauer P127)|Painter2099|Painter2099
+SigSauerP220.esp|*|SIG Sauer Pistol Pack - P220-P226-P320-P322-P365|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
+SigSauerP226.esp|*|SIG Sauer Pistol Pack - P220-P226-P320-P322-P365|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
 SigSauerP320.esp|*|SIG Sauer P320 - M17|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
+SigSauerP322.esp|*|SIG Sauer Pistol Pack - P220-P226-P320-P322-P365|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
+SigSauerP365.esp|*|SIG Sauer Pistol Pack - P220-P226-P320-P322-P365|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
 Simple Everyone's Best Friend.esp|*|Simple Everyone's Best Friend|SoleVaultBoy|SoleVaultBoy
 Simple FOV Slider.esp|*|Simple FOV Slider|SoleVaultBoy|SoleVaultBoy
 Sjogren.esp|*|Sjogren Inertia - Swede Dreams are Made of These|asXas|asXas
@@ -448,6 +463,7 @@ WestTek.esp|*|West-Tek Optics Pack|Degenerate Dak|Degenerate Dak
 WestTekTacticalOptics.esp|*|West Tek Tactical Optics - Night Vision Thermal Vision Goggles and More|fadingsignal|fadingsignal
 Wetness Shader Fix.esp|*|Wetness Shader Fix|Ablaze666|Ablaze666
 WhoIsTheGeneral.esp|*|Who's The General - Minutemen Quest Cleanup|Glitchfinder|Glitchfinder
+Winters_Katt-AMR.esp|*|MW2023 - Katt-AMR|Winter|Winter
 Workshop Highlight Fix.esp|*|Workshop Highlight Fix|SoleVaultBoy|SoleVaultBoy
 WTG - KRIC Patch.esp|*|Who's The General Patch Hub|Glitchfinder|Glitchfinder
 WZXM4.esp|*|Expansive Cold War M4 Pack|BethesdaCODModding|BethesdaCODModding

@@ -10,6 +10,8 @@ python game.py release s3fa91c
 
 `run`, `start`, `send`, `stop`, `renew` and `release` work as for the PC's slots, with `--list` and `--no-ui` too. Results come in the same layout, so `report.py` and `frames.py` read them. A claim of the server's starts with `s`.
 
+An outside agent (Codex) tests here only: a claim on the PC is refused for a name that starts with `Codex`. Its rules are in [AGENTS.md](../../AGENTS.md#testing-in-the-game-on-the-server).
+
 Server claims don't count against the PC: they go on while the game is played or another program is open, and they never hold up an install. They are in `server-state.json`, apart from `state.json`, so that an older copy of the tool doesn't see them. `stop-all` ends them too.
 
 Keep on the PC: pictures that need the usual settings, frame rate measurements, panels (PrismaUI is always left out there), and anything that uses a mod with "(personal)" in its name, which never goes to the server.
@@ -30,6 +32,24 @@ python game.py server-sync --stop          end a running one, before the mods ch
 - The version check covers plugins, DLLs and the profile's lists, as `installed.json` does. Run a sync after changing only textures or scripts too.
 
 A claim's `--list` changes are made in that copy's own tree, which is links to the shared one. F4SE and MCM settings files and the cell offset cache are real files there.
+
+## Looking inside the game
+
+`debug` reads a running server copy's memory and stops it once at a function. It works only on a claim of your own, and it finds the game by the claim's slot, never by a name or a process number.
+
+```
+python game.py debug s3fa91c read 0x5ac3e0:32 @0x6ffff21d41e0:16          memory, without stopping the game
+python game.py debug s3fa91c break 0x4f3410 --seconds 30 --mem rcx:64     wait for the first call, report, go on
+python game.py debug s3fa91c detach                                       end a waiting breakpoint
+```
+
+`--copy N` before `read`, `break` or `detach` picks the copy. An offset counts from the start of Fallout4.exe in memory, which moves with every start, so it is the same number as in the Address Library for the installed game. `--mem` takes an offset, `@address` or a register, with `+n` and `:bytes` (64 if left out, at most 4096).
+
+A breakpoint reports once, at the first hit: the thread, the backtrace (by Windows' unwind data, as `fallout4+offset` or `name.dll+offset`), the registers and the memory asked for. While it waits, send the console command that leads there from a second shell. It is refused inside a function, because a breakpoint in the middle of an instruction crashes the game; `--inside` allows it for an offset that you know is an instruction's first byte.
+
+To log every call of a function, don't use this: write a small F4SE plugin that hooks it, build it and load it with `claim --list`. It doesn't stop the game.
+
+**What keeps the game alive.** `server_debug.py` (copied to the server when used) holds the threads with ptrace and takes the breakpoint out at the first hit, after `--seconds`, when the PC's command ends or the connection drops, after 15 s without a sign of the PC, and on `detach`. A second process puts the byte back if the debugger is killed. If both are killed, the byte stays until `debug <claim> detach`; a call of the function before that crashes that copy. Each of these was tried on the server. Don't use winedbg instead: killing it while it waits kills the game.
 
 ## config.json
 

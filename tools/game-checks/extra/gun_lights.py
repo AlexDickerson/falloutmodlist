@@ -18,6 +18,8 @@ from pictures import CLEAR, save, take                              # noqa: E402
 from reload_key import nobody_near                                  # noqa: E402
 from session import OPEN, WALL, CantTell, Game                      # noqa: E402
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 LIGHT, LASER = "!press 76 0.1", "!press 85 0.1"         # L and U
 SHARED = "IronManSharedFurniture.esp"
 # The first light and the first laser that go on are used. A gun may lose the light when the laser takes its place.
@@ -110,6 +112,27 @@ class Test:
             self.snap(f"{name}-{cell}-off-again")
         game.run(f"coc {ROOM}", "!wait 15")
 
+    def dots(self, gun):
+        """The laser's dot close up: by day and at night, at the feet, on the wall and in the open, from the hip and aimed."""
+        name, game = gun["name"], self.game
+        self.take_gun(gun, gun["laser"])
+        for hour in (12, 0):
+            for angle, place, down in ((WALL, "feet", 45), (WALL, "wall", 0), (OPEN, "far", 0), (OPEN, "aimed", 0)):
+                self.night(angle)
+                game.run(f"set gamehour to {hour}", f"player.setangle x {down}", "!wait 2")
+                if place == "aimed":
+                    game.run("!press SecondaryAttack 6", "!wait 2.5")
+                else:       # a gun held low points its dot out of the picture
+                    game.run("!press SecondaryAttack 1.2", "!wait 1.7")
+                image = take(self.pid)
+                file = f"{name}-dot-{hour}-{place}"
+                save(image, self.out / f"{file}.jpg")
+                w, h = image.size
+                side = h // 4
+                image.crop((w // 2 - side, h // 2 - side, w // 2 + side, h // 2 + side)).resize((4 * side, 4 * side)).save(self.out / f"{file}-close.png")
+                if place == "aimed":
+                    game.run("!wait 5")
+
     def press_here(self, key):
         self.game.run(key, "!wait 0.8")
 
@@ -182,6 +205,7 @@ class Test:
         again = self.snap(f"{name}-6-drawn-again")
         self.expect(again > off * 1.25 + 2, f"{name}: lit again when drawn ({again:.1f})")
         self.press(LIGHT)
+        self.night()        # clouds that came up meanwhile would count as light
         last = self.snap(f"{name}-7-off-again")
         self.expect(last < off * 1.15 + 2, f"{name}: L switches it off, nothing stays behind ({last:.1f})")
         self.bright[f"{name}-off"] = off
@@ -234,6 +258,11 @@ class Test:
                 for gun in GUNS:
                     if gun["name"] in only:
                         self.direction(gun)
+                for gun in GUNS if "dots" in only else []:
+                    try:
+                        self.dots(gun)
+                    except CantTell as error:
+                        self.say(f"UNKNOWN {gun['name']}, dots: {error}")
                 for part, run in (("aimed", lambda: self.aimed(GUNS[0], self.scope)), ("places", lambda: self.places(GUNS[0]))):
                     if part in only:
                         try:
@@ -268,7 +297,7 @@ def main():
     ap.add_argument("--list", dest="changes", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--wait", type=float, default=120)
-    ap.add_argument("--only", nargs="*", help="probe, names of guns (only where their light points), aimed, places")
+    ap.add_argument("--only", nargs="*", help="probe, names of guns (only where their light points), dots, aimed, places")
     ap.add_argument("--scope", nargs=2, metavar=("PLUGIN", "NUMBER"), help="a see-through scope that fits the M4A1, for aimed")
     a = ap.parse_args()
     out = Path(a.out)

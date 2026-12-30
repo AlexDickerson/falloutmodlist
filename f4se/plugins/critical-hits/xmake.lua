@@ -1,5 +1,5 @@
 target("CriticalHits", function()
-    set_version("0.3.0")
+    set_version("0.3.1")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "CriticalHits",
@@ -18,5 +18,13 @@ target("CriticalHitsTests", function()
     set_default(false)
     add_files("src/Rule.cpp", "src/Settings.cpp", "tests/*.cpp")
     add_includedirs("src")
+    add_tests("default")
+end)
+
+target("CriticalEffectsTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/rules/CriticalEffectsTests.cpp")
+    add_includedirs("src", "../../shared")
     add_tests("default")
 end)

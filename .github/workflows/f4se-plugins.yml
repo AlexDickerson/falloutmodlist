@@ -7,6 +7,11 @@ on:
   pull_request:
     paths: ["f4se/**", "!f4se/**/*.md", ".github/workflows/f4se-plugins.yml"]
   workflow_dispatch:
+    inputs:
+      release:
+        description: Publish a signed release (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -167,3 +172,46 @@ jobs:
         with:
           path: f4se/build
           key: ${{ steps.library.outputs.cache-primary-key }}
+
+  # Signs what the build job just compiled from scratch and publishes it. Only this job may write to the repository.
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # to create the release and its tag
+      id-token: write      # to sign
+      attestations: write  # to store the signatures
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: f4se-plugins
+          path: f4se/dist
+
+      - name: Pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="plugins-$(date -u +%Y.%m.%d)"
+          tag="$base"
+          n=1
+          while [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; do n=$((n + 1)); tag="$base.$n"; done
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          python f4se/ci/release.py "$tag" "$GITHUB_SHA"
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            f4se/release/assets/*
+            f4se/release/dlls/*.dll
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" f4se/release/assets/* --target "$GITHUB_SHA" --prerelease \
+            --title "F4SE plugins ${TAG#plugins-}" --notes-file f4se/release/notes.md

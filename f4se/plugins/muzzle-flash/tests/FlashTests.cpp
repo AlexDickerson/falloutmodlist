@@ -1,5 +1,6 @@
 #include "Flash.h"
 
+#include <bit>
 #include <cstdio>
 #include <sstream>
 #include <vector>
@@ -61,19 +62,30 @@ namespace
 		Check(look(kBare) == Flash::Look{}, "a usual barrel without a device changes nothing");
 		Check(look(kFlashHider).size < 0.5f && look(kFlashHider).light < 0.5f, "a flash hider hides the flash");
 		Check(look(kSuppressor).size < look(kFlashHider).size, "a suppressor hides more");
-		Check(look(kBrake).width > 1.5f && look(kBrake).length < 1.0f, "a brake sends it sideways");
+		const auto brake = look(kBrake);
+		Check(brake.size > 1.1f && brake.width == 1.0f && brake.length == 1.0f && brake.height == 1.0f, "a brake makes it bigger, not lopsided");
 		Check(look(kCompensator).tilt > 0.0f, "a compensator sends it up");
 		Check(look(kBare, 25.0f).size > 1.3f && look(kBare, 100.0f).size < 0.8f, "a short barrel has a bigger flash than a long one");
 		Check(look(kBare, 1.0f).size <= 1.6f && look(kBare, 5000.0f).size >= 0.6f, "extreme barrels stay within bounds");
 		Check(look(kSuppressor, 25.0f) == look(kSuppressor), "the barrel doesn't matter behind a suppressor");
 		Check(look(kSuppressor, 50.0f, "Effects\\MuzMachineGunSupp.nif") == Flash::Look{}, "a flash made for a suppressor stays as it is");
-		Check(look(kBrake, 50.0f, "Effects\\T6MMuzzleBrake.nif").width == 1.0f, "a flash made for a brake keeps its shape");
+		Check(look(kCompensator, 50.0f, "Effects\\T6MMuzzleBrake.nif").width == 1.0f, "a flash made for a brake keeps its shape");
 		Check(Flash::IsPowder("Munitions_Ammo9mm") && !Flash::IsPowder("AmmoFusionCell") && !Flash::IsPowder("Ammo2mmEC"), "energy guns are left alone");
 	}
 }
 
 int main()
 {
+	// A new flash inherits both gaps from a previous one with the same look.
+	float mark = std::bit_cast<float>(3u);
+	auto check = Flash::CheckOf(3, 1);
+	const auto valid = [&] { return check == Flash::CheckOf(std::bit_cast<std::uint32_t>(mark), 1); };
+	Check(valid(), "the previous flash had a valid look");
+	Flash::ResetMark(mark, check);
+	Check(!valid(), "a recycled flash must set its light again");
+	mark = std::bit_cast<float>(3u);
+	check = Flash::CheckOf(3, 1);
+	Check(valid(), "the same look is cached again for later shots");
 	TestTable();
 	TestLooks();
 	return failures;

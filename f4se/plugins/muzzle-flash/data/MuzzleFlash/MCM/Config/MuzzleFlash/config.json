@@ -150,7 +150,7 @@
     {
       "type": "switcher",
       "text": "Jets",
-      "help": "Muzzle brakes send the flash to the sides and compensators send it up.",
+      "help": "Compensators send the flash up.",
       "id": "bJets:General",
       "valueOptions": {
         "sourceType": "ModSettingBool"

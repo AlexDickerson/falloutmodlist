@@ -303,3 +303,7 @@ YK42B_Reborn.esp|000F99|YK42B
 Zenit.esp|00016F|AKM
 Zenit.esp|000254|AK-12
 Zenit.esp|00032B|AK-74M
+MWAN94.esp|006304|Izhmash AN-94
+[COD]BO6Kent.esp|000F99|Heckler & Koch HK433
+[COD]BO6Gilroy.esp|000F99|IWI Galil ACE 32
+Groza.esp|000FF1|KBP OTs-14 Groza

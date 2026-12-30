@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: rgba(0, 0, 0, .55); color: #e8e6df; font: 1.8vh/1.4 "Segoe UI", sans-serif; }
+  #box { width: 80vw; height: 84vh; display: flex; flex-direction: column; gap: 1.4vh; padding: 2.4vh;
+         background: #191b1a; border: 1px solid #555a53; }
+  h1 { margin: 0; font-size: 2.6vh; }
+  #columns { flex: 1; min-height: 0; display: flex; gap: 2vh; }
+  #left { width: 45%; display: flex; flex-direction: column; gap: 1.2vh; }
+  textarea { flex: 1; resize: none; padding: 1vh; font: inherit; color: inherit; background: #101110; border: 1px solid #555a53; }
+  img { max-height: 24vh; max-width: 100%; align-self: flex-start; }
+  #files { overflow-y: auto; max-height: 28vh; }
+  .file { display: flex; gap: 1vh; align-items: center; }
+  .file span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  pre { flex: 1; margin: 0; overflow: auto; padding: 1vh; background: #101110; border: 1px solid #333;
+        font: 1.4vh/1.35 Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  #buttons { display: flex; gap: 1.5vh; justify-content: flex-end; align-items: center; }
+  #buttons small { margin-right: auto; color: #a5a89f; }
+  button { font: inherit; color: inherit; background: #2c302b; border: 1px solid #6a7064; padding: .6vh 2vh; cursor: pointer; }
+  button:hover { background: #404639; }
+</style>
+</head>
+<body>
+<div id="box">
+  <h1 id="title">Error report</h1>
+  <div id="columns">
+    <div id="left">
+      <textarea id="note" maxlength="4000" placeholder="What happened?"></textarea>
+      <img id="picture" alt="">
+      <div id="files"></div>
+    </div>
+    <pre id="text"></pre>
+  </div>
+  <div id="buttons">
+    <small>Saved on this PC only. Untick a file to leave it out.</small>
+    <button id="cancel">Cancel (Esc)</button>
+    <button id="save">Save report</button>
+  </div>
+</div>
+<script>
+(function () {
+  var note = document.getElementById("note");
+  var list = document.getElementById("files");
+  var text = document.getElementById("text");
+  var picture = document.getElementById("picture");
+
+  function call(name, value) {
+    if (window[name]) window[name](value || "");
+  }
+
+  window.showReport = function (json) {
+    var report = JSON.parse(json);
+    document.getElementById("title").textContent = report.crash ? "The game crashed last time" : "Error report";
+    note.placeholder = report.crash ? "What were you doing?" : "What happened?";
+    note.value = "";
+    text.textContent = "Press View to read a file before you save it.";
+    list.textContent = "";
+    picture.style.display = report.picture ? "" : "none";
+    picture.src = report.picture ? "data:image/jpeg;base64," + report.picture : "";
+    report.files.forEach(function (file) {
+      var row = document.createElement("div");
+      row.className = "file";
+      var keep = document.createElement("input");
+      keep.type = "checkbox";
+      keep.checked = true;
+      keep.value = file.name;
+      var label = document.createElement("span");
+      label.textContent = file.name + " (" + Math.ceil(file.size / 1024) + " KB)";
+      row.appendChild(keep);
+      row.appendChild(label);
+      if (file.name !== "screenshot.jpg") {
+        var view = document.createElement("button");
+        view.textContent = "View";
+        view.addEventListener("click", function () { call("reportShow", file.name); });
+        row.appendChild(view);
+      }
+      list.appendChild(row);
+    });
+    note.focus();
+  };
+
+  window.showText = function (json) {
+    text.textContent = JSON.parse(json);
+    text.scrollTop = 0;
+  };
+
+  document.getElementById("save").addEventListener("click", function () {
+    var left = Array.prototype.filter.call(list.querySelectorAll("input"), function (box) { return !box.checked; })
+      .map(function (box) { return box.value; });
+    call("reportSave", left.join("|") + "\n" + note.value);
+  });
+  document.getElementById("cancel").addEventListener("click", function () { call("reportClose"); });
+  document.addEventListener("keydown", function (event) {
+    // PrismaUI gives the code of a key, not always its name.
+    if (event.keyCode === 27) call("reportClose");
+  });
+})();
+</script>
+</body>
+</html>

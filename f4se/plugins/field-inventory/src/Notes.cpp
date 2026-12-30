@@ -10,6 +10,14 @@ namespace Notes
 {
 	namespace
 	{
+		// The holotape that was stopped here. The game can only pause one, and still calls a paused one playing.
+		std::uint32_t stopped = 0;
+
+		bool Playing(RE::PlayerCharacter& a_player, RE::BGSNote& a_note)
+		{
+			return a_note.GetFormID() != stopped && a_player.IsHolotapePlaying(&a_note);
+		}
+
 		bool Audio(const RE::BGSNote& a_note)
 		{
 			return a_note.type == RE::BGSNote::kVoice || a_note.type == RE::BGSNote::kScene;
@@ -39,7 +47,7 @@ namespace Notes
 			std::string name, rest;
 			if (const auto note = object->As<RE::BGSNote>()) {
 				name = note->GetFullName() ? note->GetFullName() : "";
-				rest = Audio(*note) ? std::format("\"kind\":\"audio\",\"playing\":{}", a_player.IsHolotapePlaying(note)) : "\"kind\":\"screen\"";
+				rest = Audio(*note) ? std::format("\"kind\":\"audio\",\"playing\":{}", Playing(a_player, *note)) : "\"kind\":\"screen\"";
 			} else if (const auto book = object->As<RE::TESObjectBOOK>()) {
 				name = book->GetFullName() ? book->GetFullName() : "";
 				RE::BSString text;
@@ -67,8 +75,9 @@ namespace Notes
 		for (const auto object : Held(a_player)) {
 			const auto note = object->GetFormID() == a_id ? object->As<RE::BGSNote>() : nullptr;
 			if (note && Audio(*note)) {
-				const bool playing = a_player.IsHolotapePlaying(note);
+				const bool playing = Playing(a_player, *note);
 				playing ? a_player.PauseHolotape(note) : a_player.PlayHolotape(note);
+				stopped = playing ? a_id : 0;
 				REX::INFO("holotape {:08X} {}", a_id, playing ? "stopped" : "played");
 				return;
 			}

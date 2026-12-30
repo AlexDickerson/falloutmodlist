@@ -8,6 +8,8 @@ import sys
 
 from checks import M4, Wrong, check, m4
 
+PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
+
 RIGHT, DOWN, Q = 39, 40, 81
 GEAR = [("Fallout4.esm", "023736"), ("Fallout4.esm", "0EEBED"), ("Fallout4.esm", "033779")]
 

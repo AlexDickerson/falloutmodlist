@@ -8,3 +8,5 @@ g11.esp|000862|4.67
 g11.esp|000863|4.67
 # AEK-973: 2.46 times its 610 rounds a minute is about 1,500.
 [cod]bo6_aeasy.esp|000F99|2.46
+# AN-94: its two round burst is the real gun's, about 1800 a minute against 600 in full auto.
+MWAN94.esp|006304|3
