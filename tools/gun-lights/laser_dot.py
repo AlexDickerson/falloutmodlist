@@ -1,9 +1,10 @@
 """Draws the laser dot's texture for the GunLights plugin: a small hot middle in a wide faint glow.
 
-python laser_dot.py [--core 0.09] [--glow 0.008] [--out <LaserDot.dds>] [--preview <picture.png>]
+python laser_dot.py [--core 0.09] [--glow 0.008] [--peak 1] [--out <LaserDot.dds>] [--preview <picture.png>]
 
 The game multiplies the color with the alpha channel, so each holds the square root of the brightness. That leaves more
-steps for the faint glow. Core is the middle's width as a part of the dot's radius, glow the brightness around it.
+steps for the faint glow. Core is the middle's width as a part of the dot's radius, glow the brightness around it, peak the brightness of the
+middle (less than 1 leaves the glow alone, to tell our glow from the game's bloom around bright things).
 """
 import argparse
 import pathlib
@@ -15,10 +16,10 @@ SIZE = 128
 OUT = pathlib.Path(__file__).parents[2] / "f4se/plugins/gun-lights/data/GunLights/Textures/GunLights/LaserDot.dds"
 
 
-def shape(core, glow, size=SIZE):
+def shape(core, glow, peak=1.0, size=SIZE):
     at = (np.arange(size) + 0.5) / size * 2 - 1
     r = np.hypot(*np.meshgrid(at, at))
-    return (1 - glow) * np.exp(-(r / core) ** 2 / 2) + glow * np.clip(1 - r, 0, 1) ** 2
+    return (peak - glow) * np.exp(-(r / core) ** 2 / 2) + glow * np.clip(1 - r, 0, 1) ** 2
 
 
 def dds(path, light):
@@ -52,9 +53,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--core", type=float, default=0.09)
     ap.add_argument("--glow", type=float, default=0.008)
+    ap.add_argument("--peak", type=float, default=1.0)
     ap.add_argument("--out", type=pathlib.Path, default=OUT)
     ap.add_argument("--preview", type=pathlib.Path)
     a = ap.parse_args()
-    dds(a.out, shape(a.core, a.glow))
+    dds(a.out, shape(a.core, a.glow, a.peak))
     if a.preview:
-        preview(a.preview, shape(a.core, a.glow))
+        preview(a.preview, shape(a.core, a.glow, a.peak))
