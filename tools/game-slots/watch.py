@@ -148,8 +148,10 @@ class Watch:
         first, gap = memory["at"] is None, memory["at"] is not None and now - memory["at"] > 120
         # The file is only tidied when someone calls the slot tool, so what ran out is still in it.
         claims = {k: c for k, c in state["claims"].items() if c["until"] > now or c["pc"] and not c["waiting"] and not c.get("hold")}
+        # The server's claims are in a file of their own (server.py). The server itself isn't asked.
+        remote = {k: {**c, "pc": False, "server": True} for k, c in load(self.folder / "server-state.json", {}).get("claims", {}).items() if c["until"] > now}
         held, seen = [], {}
-        for k, c in claims.items():
+        for k, c in {**claims, **remote}.items():
             if c["waiting"]:
                 seen[k] = {"waiting": True}
                 continue
@@ -159,8 +161,10 @@ class Watch:
             else:       # one that was never seen waiting got its turn at once, unless this program wasn't there to see it
                 missed = first or gap
                 mine = {"waiting": False, "began": now if old and not missed else c["since"], "unsure": missed}
-            steps = self.steps(k, c, state, games, mine["began"])
+            steps = self.server_steps(k, c) if c.get("server") else self.steps(k, c, state, games, mine["began"])
             mine |= {"who": c["who"], "what": c["what"], "pc": c["pc"], "slots": c["slots"], "fills": bool(c.get("fills")), "steps": {str(n): s for n, s in steps.items()}, "list": own_list(c.get("changes"))}
+            if c.get("server"):
+                mine["server"] = True
             seen[k] = mine
             held.append({**mine, "until": c["until"], "overdue": c["until"] < now})
         finished = memory["finished"]
@@ -171,19 +175,34 @@ class Watch:
         write(self.folder / "watch.json", {"seen": seen, "finished": finished, "at": now})
 
         mine = [g["process"][:2] for g in state["games"].values()]
+        server = None
+        if total := self.server_slots():
+            server = {"slots": total, "held": sorted((h for h in held if h.get("server")), key=lambda h: h["slots"]), "waiting": self.queue(remote)}
+        held = [h for h in held if not h.get("server")]
         busy = {n for h in held for n in h["slots"]}
-        return {"at": now, "kept": held_for(claims.values()), "held": sorted(held, key=lambda h: (not h["pc"], h["slots"])), "waiting": self.queue(claims),
+        return {"at": now, "server": server, "kept": held_for(claims.values()), "held": sorted(held, key=lambda h: (not h["pc"], h["slots"])), "waiting": self.queue(claims),
                 "free": [] if any(h["pc"] for h in held) else [n for n in range(1, 5) if n not in busy],
                 "stray": sum(g not in mine for g in games) if not any(h["pc"] for h in held) else 0,
                 "behind": state.get("unsynced", False), "build": installed(self.folder), "heavy": self.heavy(), "finished": together(finished)[:KEEP]}
+
+    def server_slots(self):
+        """How many slots the server has, or 0 if config.json names no server."""
+        config = load(self.folder / "config.json", {})
+        return config["server"].get("slots", 3) if "server" in config else 0
+
+    def server_steps(self, name, claim):
+        """{slot: step} of a claim on the server. Only check.py writes down on this PC what it is doing there."""
+        checks = check_step(self.folder / "steps" / f"{name}.json")
+        return {n: checks or {"text": "in use", "over": False} for n in claim["slots"]}
 
     def ending(self, name, old, to):
         """What is known about a claim that is gone. Its last recordings may be newer than the last look."""
         steps = dict(old["steps"])
         checks = check_step(self.folder / "steps" / f"{name}.json")
         for n in steps:
-            steps[n] = checks or plan_step(self.tests / f"copy-{n}", old["began"]) or steps[n]
-        return {**{k: old[k] for k in ("who", "what", "pc", "began", "unsure", "list")}, "to": to,
+            # A server slot's number says nothing about the PC's copy of the same number.
+            steps[n] = checks or (None if old.get("server") else plan_step(self.tests / f"copy-{n}", old["began"])) or steps[n]
+        return {**{k: old[k] for k in ("who", "what", "pc", "began", "unsure", "list")}, "server": old.get("server", False), "to": to,
                 "results": [s["text"] if s["over"] else s.get("ended", "") for s in ([checks] if checks else steps.values())]}
 
     @staticmethod
@@ -210,7 +229,7 @@ def together(finished):
     """The copies of one call end one by one. They are one test."""
     found = []
     for f in finished:
-        same = next((o for o in found if (o["who"], o["what"]) == (f["who"], f["what"]) and abs(o["began"] - f["began"]) < 120), None)
+        same = next((o for o in found if (o["who"], o["what"], o.get("server")) == (f["who"], f["what"], f.get("server")) and abs(o["began"] - f["began"]) < 120), None)
         if same:
             same["results"] = same["results"] + f["results"]
         else:
@@ -241,11 +260,32 @@ def tally(results):
     return "; ".join(f"{safe(r)}" + (f" (in {results.count(r)} copies)" if results.count(r) > 1 else "") for r in dict.fromkeys(results))
 
 
+def server_part(server, now):
+    out = ["## On the server", ""]
+    for h in server["held"]:
+        since = f"{'since' if not h['unsure'] else 'since some time after'} {clock_time(h['began'], now)}"
+        steps = tally([s["text"] for s in h["steps"].values() if s["text"] != "in use"])
+        out += [f"### {safe(h['who'])}", safe(h["what"]), "", f"Has server slot{'s' if len(h['slots']) > 1 else ''} {', '.join(map(str, h['slots']))}, {since}."
+                + (f" Runs on {safe(h['list'])}." if h["list"] else "") + (f" Now: {steps}." if steps else ""), ""]
+    free = sorted(set(range(1, server["slots"] + 1)) - {n for h in server["held"] for n in h["slots"]})
+    if free:
+        out += [f"Free: server slot{'s' if len(free) > 1 else ''} {', '.join(map(str, free))}", ""]
+    if server["waiting"]:
+        out += ["Waiting for the server, next one first:", ""]
+        out += [f"{i}. **{safe(w['who'])}**: {safe(w['what'])}<br>Waiting since {clock_time(w['since'], now)}" for i, w in enumerate(server["waiting"], 1)] + [""]
+    return out
+
+
 def page(v):
     now, out = v["at"], []
     copies = sum(max(len(h["steps"]), len(h["slots"])) for h in v["held"])
     busy = next((f"{safe(h['who'])} has the whole PC" for h in v["held"] if h["pc"]), f"{copies} of 4 copies in use" if v["held"] else "Nothing is being tested")
-    out += [f"**{busy}{f', {len(v['waiting'])} waiting' if v['waiting'] else ''}.**", "",
+    server = v.get("server")
+    used = sum(len(h["slots"]) for h in server["held"]) if server else 0
+    if used and not v["held"]:
+        busy = "Nothing is being tested on the PC"
+    there = f" {used} of {server['slots']} server slots in use." if used else ""
+    out += [f"**{busy}{f', {len(v['waiting'])} waiting' if v['waiting'] else ''}.{there}**", "",
             f"Updated {clock_time(now)}, PC time. This page changes at least every {BEAT // 60} minutes; if that time is older, the PC is off or this view has stopped.", ""]
     if v["stray"]:
         out += ["Fallout 4 is open and no test started it, so tests are held back.", ""]
@@ -264,12 +304,14 @@ def page(v):
         out += ["## Waiting, next one first", ""]
         out += [f"{i}. **{safe(w['who'])}**: {safe(w['what'])}<br>Wants {'the whole PC' if w['pc'] else f'up to {w['copies']} copies' if w['copies'] > 1 else 'one copy or more'}, waiting since {clock_time(w['since'], now)}"
                 for i, w in enumerate(v["waiting"], 1)] + [""]
+    if server:
+        out += server_part(server, now)
     if v["finished"]:
         out += ["## Finished", ""]
         for f in v["finished"]:
             when = f"{clock_time(f['to'], now)}, {'at most ' if f['unsure'] else ''}{lasted(f['to'] - f['began'])}" if f["to"] else "ended while this view was off"
             out += [f"- **{safe(f['who'])}**: {safe(f['what'])}<br>{when}" + (f". {tally(f['results'])}" if any(f["results"]) else "")
-                    + (f". On {safe(f['list'])}" if f["list"] else "")]
+                    + (f". On {safe(f['list'])}" if f["list"] else "") + (". Ran on the server" if f.get("server") else "")]
         out += [""]
     if v["heavy"]:
         out += [f"Other heavy work on the PC: {', '.join(map(safe, v['heavy']))}", ""]
