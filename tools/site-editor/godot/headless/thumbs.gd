@@ -7,6 +7,7 @@ const FOLDER := "res://library/thumbs"
 
 
 func _initialize() -> void:
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)     # stay out of the way
 	_run.call_deferred()
 
 

@@ -70,7 +70,7 @@ def main():
                                 os.path.abspath(a.site).replace("\\", "/")], check=True)
     built = time.time()
     # Drawing the palette pictures needs a real window, which closes by itself.
-    subprocess.run([godot[0], "--path", godot[3], "--script", "res://headless/thumbs.gd"], check=True)
+    subprocess.run([godot[0], "--position", "20000,20000", "--path", godot[3], "--script", "res://headless/thumbs.gd"], check=True)
     print("import %.0f s, build %.0f s, pictures %.0f s" % (imported - started, built - imported, time.time() - built))
 
 

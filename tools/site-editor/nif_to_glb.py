@@ -77,7 +77,7 @@ def one(nif, glb):
     for obj in list(bpy.data.objects):
         if obj.type == "MESH" and ("EditorMarker" in obj.name or obj.name.startswith(("bhk", "Collision"))):
             bpy.data.objects.remove(obj)
-    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and o.data.polygons]
     if not meshes:
         return "nothing to draw in it"
     root = bpy.data.objects.new("root", None)
