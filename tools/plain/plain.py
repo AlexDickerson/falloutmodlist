@@ -32,7 +32,7 @@ PLANTED = 3         # cells each side of the middle one that get plants
 # from far off.
 SOIL = [70, 56, 45]
 TINT = {"IronManShortGrass": [84, 68, 53], "IronManMidGrass": [91, 74, 58], "IronManTallGrass": [93, 78, 62],
-        "LRubbleRock01Grass": [73, 62, 53]}
+        "IronManStony": [73, 62, 53]}
 RUIN_GROUND = "LBlastedForestDirt01"    # grows nothing
 BASE = "IronManBareSoil"                # shows wherever no patch covers it; a GRASS entry
 # (ground texture, patch size in units, share of the area it covers, which noise). Later ones lie on top.
@@ -41,7 +41,7 @@ PATCHES = [
     ("IronManShortGrass", 1600, .35, 0),
     ("IronManMidGrass", 1100, .42, 1),
     ("IronManTallGrass", 1100, .10, 1),
-    ("LRubbleRock01Grass", 700, .08, 2),    # stony
+    ("IronManStony", 700, .08, 2),
 ]
 # Ground textures of our own: like a game texture, growing copies of game grasses. Per grass: the game's grass
 # record, size, and how many grow (a multiple of that record's own density).
@@ -52,11 +52,14 @@ GRASS = {
     "IronManTallGrass": [("DriedGrassObj01", 1.6, 1), ("DriedGrassObj02", 1.5, 1.5)],
     # Thin small tufts and dead twigs, so the bare patches are not smooth and empty.
     BASE: [("DriedGrassLongObj01", .45, .8), ("BlastedForestTwigsObj01", .5, .6)],
+    # Stony ground. The game's own grows RockGrass weeds, which mod lists paint yellow-green.
+    "IronManStony": [("DriedGrassObj01Sparse", .8, 1), ("DriedGrassLongObj01", .45, .8)],
 }
 LIKE = "LDriedGrass01"                  # the ground texture ours are copies of, with copies of its files (GROUND)
-SOIL_LIKE = "LBlastedForestDirt01"      # except the bare soil, which keeps the installed soil textures
+# Except these, which keep the installed textures of the game texture they are like.
+OWN_LOOK = {BASE: "LBlastedForestDirt01", "IronManStony": "LRubbleRock01Grass"}
 # Color textures to warm up (red, green, blue factors): DriedGrassObj01 is greyer than the grass around it.
-WARMER = {"driedgrassobj01_d.dds": (1.1, 1.0, .8)}
+WARMER = {"driedgrassobj01_d.dds": (1.06, 1.0, .86)}
 # The copies keep the game's dry color: each has its own material and its own copy of the color texture.
 # Mod lists repaint the ground under that grass too (yellow-green), so our ground textures have copies of its files.
 GROUND = {key: "textures\\landscape\\ground\\driedgrass01_%s.dds" % key for key in "dns"}
@@ -277,7 +280,7 @@ def main():
             put(shrink(found[models[name]], factor, (old, ours[old.split("\\", 1)[1].lower()])),
                 "Meshes", *path.split("\\"))
             grasses.append({"like": name, "model": path, "factor": factor, "density": density})
-        textures[ground_name] = ({"like": SOIL_LIKE, "grass": grasses} if ground_name == BASE
+        textures[ground_name] = ({"like": OWN_LOOK[ground_name], "grass": grasses} if ground_name in OWN_LOOK
                                  else {"like": LIKE, "files": ground_files, "grass": grasses})
 
     by_name = {v["edid"]: "%08X" % form for form, v in every.items()}

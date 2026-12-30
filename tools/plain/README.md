@@ -25,7 +25,8 @@ In game: `coc IronManSite_Plain`.
   terrain_near.bin, absolute units), placed and removed objects in `plan.json`. This script writes neither. Ids of
   generated objects stay the same for the same seed and rules; a changed rule can renumber them.
 - Ruins (ruins.py, `--ruins` of them): groups of house, shack and small town pieces copied whole from the game's
-  map, with their debris and furniture. Rules find the groups (19 pass), the seed picks which, where and which way
+  map, with their debris and furniture. Rules find the groups (19 pass, 14 of them may be chosen: not ones cut off
+  a bigger building, nor mostly industrial ones; skeletons stay behind), the seed picks which, where and which way
   they face. The ground under each is leveled and has no grass. No navmesh or loot.
 - No navmesh, precombines or weather region. Grass has no distant version.
 - `<out>` and `<site folder>` hold game data and stay out of the repo.
