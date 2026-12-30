@@ -4,12 +4,12 @@ A magazine with a window empties as its gun is fired.
 
 - The rounds go from the bottom of the stack and the follower rises under the last one, as in a real magazine. Nothing is stretched.
 - The M4A1's window drains evenly (an `even` line in the data file): a full magazine fills it, any round loaded shows in it and an empty one shows nothing. A 12-round magazine shows it a bit under half full, which is not where the rounds would sit.
-- Without an `even` line, one round fired is one round less, at the place it would sit. The M4A1's window shows its 14th to 30th round, so it would then look empty below about 13.
+- Without an `even` line, one round fired is one round less, at the place it would sit. A 30-round magazine in a window that shows its 14th to 30th round then looks empty below about 13. The see-through G36 is like this, as its whole stack shows.
 - The count is what is loaded in the gun, never a count of shots, so a loaded save, a part-full magazine and a tactical reload are right.
 - During a reload the gun's own magazine keeps its old count until it is far from the gun, and then shows the new one. The second magazine of the reload animation shows the new one from the start. The new count comes from Magazines 0.8.0 (`Magazines_NextRounds`), asked as the reload starts, so a part-used spare comes in with its own count. Without that call, the new magazine shows the smaller of the capacity and what you carry until the game fills the gun.
 - A change of ammo empties the gun before the reload starts; the magazine that goes out keeps its old count.
 - Only the player's first person view.
-- One magazine so far: the Standard Magazine of the Winchester M4A1 (MWIIM4.esp).
+- Two magazines so far: the Standard Magazine of the Winchester M4A1 (MWIIM4.esp), and the HK G36's own 30-round magazine, which the tool makes see-through, with every round, a follower and a spring inside.
 
 ## The model and the data file
 
