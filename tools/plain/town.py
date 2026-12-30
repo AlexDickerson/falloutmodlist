@@ -5,6 +5,7 @@ and heading, how far it reaches in its own frame, and which of its sides goes to
 in the box comes along, signs included; a large building piece whose middle is outside it is a neighbor and stays.
 """
 import math
+import random
 
 import numpy as np
 
@@ -39,8 +40,50 @@ NEIGHBOR = 500          # a building piece this long whose middle is outside the
 LOW, HIGH = -300, 1600  # how far below and above the ground a piece may sit
 DROP = ("greebs\\pw_",)   # reactor parts bolted to one of the fronts
 
+# The shop fronts are shells made to stand against another building: behind, each is one flat wall. Every shell gets a
+# back from the game's add-on pieces: (left, right, how far back the wall is, upper floors), in the shell's own frame.
+# Shells not named here have a back of their own (the brick block has windows, a fire escape and a loading dock).
+BACKS = {
+    "bld02frontsidingacom03": (-448, 448, 0, 1),
+    "bld03frontsidingacom03": (-458, 458, 128, 1),
+    "bld03frontsidingacom02": (-384, 384, 384, 2),
+    "bld01freebrickares01": (-320, 320, 192, 0),
+    "bld02cornerbrickacom01": (-784, -16, 512, 1),
+    "bld03freesidingares01rr01": (-500, 512, 320, 1),
+}
+STOREY, SILL = 256, 12          # a floor's height, and the lowest floor above a shell's origin
+BACK_DOORS = ["PaintedWoodDoorD01NonOccluder", "PaintedWoodDoorWinD01", "workshop_IndMetalDoor01"]
+BACK_LITTER = ["TrashCanMetal", "WoodCrate01", "WoodCrate02", "DebrisWoodPileSm01", "TrashEdge02"]
 
-def cut(known, refs, land, spec):
+
+def back(shell, spec, ground, seed):
+    """The pieces on a shell's back: [(EditorID, x, y, z, heading)] in the shell's frame, z over its origin except for
+    what stands on the ground. Upper floors get rows of windows; the ground floor a door with a frame, a window and
+    some litter against the wall. `seed` (the design's name) swaps sides, leaves a window or the awning off and picks
+    between the doors and litter, so that no two shops of a shell are alike."""
+    x1, x2, y, upper = spec
+    rng = random.Random(seed)
+    middle, width = (x1 + x2) / 2, x2 - x1
+    bays = [-width / 4, width / 4] if width >= 700 else [0]
+    side = rng.choice((-1, 1))
+    door, other = middle + side * width / 4, middle - side * width / 4
+    floor = ground - shell[2]           # the ground, seen from the shell's origin
+    windows = [(middle + bay, SILL + STOREY * k + 140) for k in range(1, upper + 1) for bay in bays]
+    if len(windows) > 1 and rng.random() < .6:          # one window bricked up, or never there
+        windows.pop(rng.randrange(len(windows)))
+    out = [("Bld02AddWin01", x, y + 3, z, 0) for x, z in windows + [(other, SILL + 140)]]
+    out += [(rng.choice(BACK_DOORS), door, y + 7, floor, 0),
+            ("Bld01AddDoorFrame01", door, y, floor + 104, 180),
+            ("BldgAddOnWallAC01", middle + rng.uniform(-40, 40), y + 13 - 26, SILL + rng.choice((40, 200)), 180)]
+    if rng.random() < .5:
+        out.append(("BldAwning02", door, y + 5, floor + 250, 180))
+    first, second = rng.sample(BACK_LITTER, 2)
+    out += [(first, door - side * 115, y + 50, floor, rng.randrange(360)),
+            (second, other + rng.randrange(-90, 90), y + 70, floor, rng.randrange(360))]
+    return out
+
+
+def cut(known, refs, land, spec, name=""):
     """The group of one design, turned so that its box is square to the axes."""
     kind, (cx, cy), heading, (x1, y1, x2, y2), front, signs = spec
     turn = math.radians(heading)
@@ -62,13 +105,21 @@ def cut(known, refs, land, spec):
         got.append((r[0], r[1], r[2], (pu - mu, pv - mv, r[3][2]), tuple(ruins.turned_rotation(r[4], -turn)), r[5]))
     got = [r for r in got if not ruins.floats(known, r, got, ground)]
     forms = {v["edid"]: form for form, v in known.items()}
-    for n, (edid, u, v, z, h) in enumerate(signs, 1):
+    n = 0xFF000000          # ids of added pieces: no form of the game's own
+    for edid, u, v, z, h in signs:
+        n += 1
         got.append((n, forms[edid], known[forms[edid]]["model"].lower(), (u - mu, v - mv, ground + z),
                     (0.0, 0.0, math.radians(h)), 1.0))
+    for shell in [r for r in got if r[2].rsplit("\\", 1)[-1][:-4] in BACKS]:
+        u, v, z = shell[3]
+        for edid, x, y, up, h in back(shell[3], BACKS[shell[2].rsplit("\\", 1)[-1][:-4]], ground, name):
+            n += 1
+            got.append((n, forms[edid], known[forms[edid]]["model"].lower(), (u + x, v + y, z + up),
+                        (0.0, 0.0, math.radians(h)), 1.0))
     return {"kind": kind, "centre": (0.0, 0.0), "ground": ground, "half": ((x2 - x1) / 2, (y2 - y1) / 2),
             "front": math.radians(front), "axis": 0.0, "refs": got}
 
 
 def library(esm, known, names=None):
     refs, _, land = ruins.read(esm, known, LEFT, doors=True)
-    return {name: dict(cut(known, refs, land, DESIGNS[name]), name=name) for name in names or DESIGNS}
+    return {name: dict(cut(known, refs, land, DESIGNS[name], name), name=name) for name in names or DESIGNS}
