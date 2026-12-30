@@ -224,7 +224,8 @@ def main():
     near_cells = [(low[0] + i, low[1] + j) for j in range(side) for i in range(side)]
 
     # From the game: the land and reference records we take over, and the interiors behind the doors.
-    wanted_refs = {int(r["id"][2:], 16) for r in refs if r["id"].startswith("o:")}
+    # "o:<form>", and copies of one add a suffix.
+    wanted_refs = {int(r["id"][2:10], 16) for r in refs if r["id"].startswith("o:")}
     wanted_cells = set(near_cells)
     cells, lands, originals = {}, {}, {}
     for sig, form, flags, at, size, cell in world(esm):
@@ -276,7 +277,7 @@ def main():
     moved = {}
     for r in refs:
         if r["id"] in door_data:
-            was = struct.unpack("<6f", originals[int(r["id"][2:], 16)][b"DATA"])
+            was = struct.unpack("<6f", originals[int(r["id"][2:10], 16)][b"DATA"])
             moved[door_data[r["id"]]] = was, (*r["pos"], *r["rot"])
 
     in_cell, persistent = {}, []
@@ -288,7 +289,7 @@ def main():
         b = base["bounds"]
         size = max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) * r["scale"]
         away = math.hypot(x - cx, y - cy)
-        source = originals.get(int(r["id"][2:], 16)) if r["id"].startswith("o:") else None
+        source = originals.get(int(r["id"][2:10], 16)) if r["id"].startswith("o:") else None
         parts = [(b"NAME", struct.pack("<I", int(r["base"], 16)))]
         flags = 0
         if r["id"] in door_data:

@@ -115,22 +115,22 @@ def noise(x, y, size, seed):
     return total / weight
 
 
-def scatter(seed, forms, rules=PLANTS, reach=PLANTED, start=0):
+def scatter(seed, forms, rules=PLANTS, reach=PLANTED, start=0, box=None):
     """Refs of the given rules inside `reach` cells of the middle.
 
     Each kind grows in clumps: clump middles are drawn first, more of them where a broad noise is high, then
     plants spread around each middle, the bigger ones nearer to it.
     """
     rng = random.Random(seed)
-    low, high = -reach * CELL, (reach + 1) * CELL
-    cells = (2 * reach + 1) ** 2
+    x0, y0, x1, y1 = box or (-reach * CELL, -reach * CELL, (reach + 1) * CELL, (reach + 1) * CELL)
+    cells = (x1 - x0) * (y1 - y0) / CELL ** 2
     grid, refs = {}, []             # grid: 512 unit buckets of (x, y, spacing)
     for number, (_, models, per_cell, spacing, scale, members, radius) in enumerate(rules, start):
         wanted = round(per_cell * cells)
 
         def middle():
             while True:
-                x, y = rng.uniform(low, high), rng.uniform(low, high)
+                x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
                 thick = min(1.0, max(0.0, (float(noise(x, y, 6000, seed + 100 + number)) - .4) / .2))
                 if rng.random() < .1 + .9 * thick:
                     return x, y
@@ -140,12 +140,12 @@ def scatter(seed, forms, rules=PLANTS, reach=PLANTED, start=0):
         while placed < wanted and tries < wanted * 40:
             tries += 1
             if rng.random() < STRAYS:
-                x, y, closeness = rng.uniform(low, high), rng.uniform(low, high), 0.0
+                x, y, closeness = rng.uniform(x0, x1), rng.uniform(y0, y1), 0.0
             else:
                 cx, cy = rng.choice(middles)
                 dx, dy = rng.gauss(0, radius / 2), rng.gauss(0, radius / 2)
                 x, y, closeness = cx + dx, cy + dy, max(0.0, 1 - math.hypot(dx, dy) / radius)
-            if not (low <= x < high and low <= y < high):
+            if not (x0 <= x < x1 and y0 <= y < y1):
                 continue
             bx, by = int(x // 512), int(y // 512)
             if any(math.hypot(x - px, y - py) < min(spacing, s)
@@ -209,6 +209,47 @@ def distant(x, y, near_origin, seed):
     return color + ((noise(x, y, 5000, seed + 60) - .5) * 14)[..., None]
 
 
+def grass_textures(esm, a, grass_rules, own_look):
+    """Write our grass meshes, materials and textures into the site folder. Returns paint.json's "textures"."""
+    models = grass_models(esm)
+    wanted = sorted({models[name] for grasses in grass_rules.values() for name, _, _ in grasses})
+    found = vanilla(a.meshes, wanted, "meshes")
+    def put(data, *path):
+        out = os.path.join(a.site, "files", *path)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "wb") as f:
+            f.write(data)
+
+    archives = sorted(glob.glob(os.path.join(glob.escape(a.textures), "*Textures*.ba2")))
+    materials = {model: material_of(found[model]) for model in wanted}
+    ours = {}                           # the game's material -> ours
+    for old, data in vanilla(a.materials, sorted({m.split("\\", 1)[1] for m in materials.values()})).items():
+        color = texture_of(data)        # as the material spells it, under textures\
+        name, painted = old.split("\\")[-1], color.replace("\\", "/").split("/")[-1]
+        put(repoint(data, color, "IronManPlain/" + painted), "Materials", "IronManPlain", name)
+        dds = texture(archives, "textures\\" + color.replace("/", "\\"))
+        if painted.lower() in WARMER:
+            dds = tint(dds, WARMER[painted.lower()])
+        put(dds, "Textures", "IronManPlain", painted)
+        ours[old.lower()] = "Materials\\IronManPlain\\" + name
+    for key, path in GROUND.items():
+        put(texture(archives, path), "Textures", "IronManPlain", "ground_%s.dds" % key)
+    ground_files = {key: "IronManPlain\\ground_%s.dds" % key for key in GROUND}
+    textures = {}
+    for ground_name, spec in grass_rules.items():
+        grasses = []
+        for name, factor, density in spec:
+            # The game grows no grass from a model outside Landscape\Grass.
+            path = "Landscape\\Grass\\IronManPlain_%s_%d.nif" % (name, round(factor * 100))
+            old = materials[models[name]]
+            put(shrink(found[models[name]], factor, (old, ours[old.split("\\", 1)[1].lower()])),
+                "Meshes", *path.split("\\"))
+            grasses.append({"like": name, "model": path, "factor": factor, "density": density})
+        textures[ground_name] = ({"like": own_look[ground_name], "grass": grasses} if ground_name in own_look
+                                 else {"like": LIKE, "files": ground_files, "grass": grasses})
+    return textures
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("esm")
@@ -219,9 +260,13 @@ def main():
     ap.add_argument("--hills", type=float, default=600, help="how far the ground rises and falls, in units")
     ap.add_argument("--kind", choices=("plain", "forest", "suburb"), default="plain")
     ap.add_argument("--ruins", type=int, help="how many groups of ruins to copy from the game's map")
+    ap.add_argument("--map", help="a painted map folder (painted.py); --kind, --ruins and --hills are then unused")
     ap.add_argument("--textures", required=True, help="the game's Data folder, for its texture archives")
     ap.add_argument("--bare-only", action="store_true", help="flat ground, grass and low plants only")
     a = ap.parse_args()
+    if a.map:
+        import painted
+        return painted.main(a, sys.modules[__name__])
     wooded, built = a.kind == "forest", a.kind == "suburb"
     if wooded:
         become_forest()
@@ -273,42 +318,7 @@ def main():
         return float((h[j, i] * (1 - fx) + h[j, i + 1] * fx) * (1 - fy)
                      + (h[j + 1, i] * (1 - fx) + h[j + 1, i + 1] * fx) * fy)
 
-    models = grass_models(esm)
-    wanted = sorted({models[name] for grasses in GRASS.values() for name, _, _ in grasses})
-    found = vanilla(a.meshes, wanted, "meshes")
-    def put(data, *path):
-        out = os.path.join(a.site, "files", *path)
-        os.makedirs(os.path.dirname(out), exist_ok=True)
-        with open(out, "wb") as f:
-            f.write(data)
-
-    archives = sorted(glob.glob(os.path.join(glob.escape(a.textures), "*Textures*.ba2")))
-    materials = {model: material_of(found[model]) for model in wanted}
-    ours = {}                           # the game's material -> ours
-    for old, data in vanilla(a.materials, sorted({m.split("\\", 1)[1] for m in materials.values()})).items():
-        color = texture_of(data)        # as the material spells it, under textures\
-        name, painted = old.split("\\")[-1], color.replace("\\", "/").split("/")[-1]
-        put(repoint(data, color, "IronManPlain/" + painted), "Materials", "IronManPlain", name)
-        dds = texture(archives, "textures\\" + color.replace("/", "\\"))
-        if painted.lower() in WARMER:
-            dds = tint(dds, WARMER[painted.lower()])
-        put(dds, "Textures", "IronManPlain", painted)
-        ours[old.lower()] = "Materials\\IronManPlain\\" + name
-    for key, path in GROUND.items():
-        put(texture(archives, path), "Textures", "IronManPlain", "ground_%s.dds" % key)
-    ground_files = {key: "IronManPlain\\ground_%s.dds" % key for key in GROUND}
-    textures = {}
-    for ground_name, spec in GRASS.items():
-        grasses = []
-        for name, factor, density in spec:
-            # The game grows no grass from a model outside Landscape\Grass.
-            path = "Landscape\\Grass\\IronManPlain_%s_%d.nif" % (name, round(factor * 100))
-            old = materials[models[name]]
-            put(shrink(found[models[name]], factor, (old, ours[old.split("\\", 1)[1].lower()])),
-                "Meshes", *path.split("\\"))
-            grasses.append({"like": name, "model": path, "factor": factor, "density": density})
-        textures[ground_name] = ({"like": OWN_LOOK[ground_name], "grass": grasses} if ground_name in OWN_LOOK
-                                 else {"like": LIKE, "files": ground_files, "grass": grasses})
+    textures = grass_textures(esm, a, GRASS, OWN_LOOK)
 
     by_name = {v["edid"]: "%08X" % form for form, v in every.items()}
     rules = PLANTS if a.bare_only else PLANTS + TALL

@@ -12,6 +12,15 @@ In game: `coc IronManSite_Plain`.
 `--kind forest` makes the forest instead (forest.py, `coc IronManSite_Forest`): trees, undergrowth and leaf litter,
 with bare trails from the arrival point to clearings, shacks in some of them.
 
+`--map <folder>` fills a painted map instead: zones of any shape (plain, forest, suburb), roads and an optional
+height map. painted.py describes the folder. Paved roads are straight runs in 1024 steps; where two cross, one lies
+on the other (no junction pieces yet). Heights are level under all paved roads and lots. `terrain_hand.bin` in the
+site folder overrides the heights.
+
+```
+python -I plain.py <Fallout4.esm> <Materials.ba2> <Meshes.ba2> <site folder> --textures <Data folder> --map <map folder>
+```
+
 `--kind suburb` makes a street (suburb.py, `coc IronManSite_Suburb`): the game's rural road pieces, up to eight of its
 houses on level lots along both sides, facing the street, with poles, lamps and wrecked cars.
 
