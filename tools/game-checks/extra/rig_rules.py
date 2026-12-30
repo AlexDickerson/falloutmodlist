@@ -26,6 +26,7 @@ def first_gun(game, kit):
     game.run("player.unequipall", "player.removeallitems", "!wait 1")
     if own():
         raise CantTell("the character has the rig already")
+    game.reload()       # Rig does nothing before the first load, and this check runs before the harness's own
     game.run(*(f"player.additem {game.form(*i)} 2" for i in (KNIFE, rig.FRAG, rig.MINE)), "!wait 1", f"player.equipitem {game.form(*KNIFE)}", "!wait 3")
     if own():
         raise Wrong("A knife, grenades and mines already bring the first rig.")
