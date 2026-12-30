@@ -37,6 +37,8 @@ The mods' own files are not changed, and no mod file or plugin goes in this repo
 - Made-up and Call of Duty brand names of sights, lasers and muzzle parts are replaced by plain ones.
 - No recipe makes a gun, ammo, grenade or mine. The other parts' recipes are the authors'; Free Crafting makes them cost nothing.
 - Iron sights have no zoom.
+- The HK45C's, L115A3's and C14's lasers and lights are casings in the mods, lit by a second part. The game doesn't fit a part's includes when the part is attached, so `casings.py` builds a copy of each casing's model that holds the light or laser itself, under `meshes/IronManNewGuns` beside the plugin (those models are the authors' work and are not committed). The casing also takes that part's changes to the gun, and the On and Off parts have no recipe: L and U switch them.
+- Each gun hands a character its own round: the authors' lists named another one or none.
 - The guns are ordinary ones: no full-screen item view when one is picked up (the HK45C, L115A3 and C14 had it), and they can be scrapped.
 - No loot: the Five-seveN's and KS-23's injection quests do not start, and the AN-94's trunks are empty containers without a model.
 - The 10mm suppressor is the list's again, the objects the AN-94 moved in the USS Constitution are back, and the moddable weapons list holds both the HK45C and the sniper rifles.
@@ -59,37 +61,5 @@ python -I trim_archives.py --mods <folder with the unpacked gun mods> --out <fol
 - Masters that the list does not load yet are the new gun mods themselves and the grenade pack. It also needs `Munitions - Advanced Calibers.esp` (in the list) for .338 and .408.
 - The SIG pistols' pose fix (file 371044) is installed over them, without its "3rd person anims quick fix" folder.
 
-## Still needed, in other plugins' lists
-None of these were changed.
-
-| What | Where | Which guns |
-| --- | --- | --- |
-| Gun family: pistol | bullet-time `IronMan_GunFamilies.txt` | Five-seveN, P220, P226, P322, P365, HK45C |
-| Gun family: assault | same | AN-94, HK433, Galil ACE, Groza |
-| Gun family: shotgun | same | M2, KS-23 |
-| Gun family: sniper | same | L115A3, C14, M200, OM 50 |
-| Sidearm list (the keyword is in the patch) | field-inventory `FieldInventory_Sidearms.txt` | the six pistols |
-| Codex entry | field-inventory `codexdata.js` | all 16 |
-| Automatic guns and fire rates | item-card-info | AN-94, HK433, Galil ACE, Groza |
-| Mod credits | item-card-info `IronMan_ModCredits.txt` | all |
-| Muzzle parts | muzzle-flash `IronMan_GunParts.txt` | every muzzle and barrel suppressor |
-| Faster burst (the real gun's is about 1800 rounds a minute) | select-fire `SelectFire_BurstRates.txt` | AN-94 |
-| Slide lock | slide-lock `IronMan_SlideLock.txt` | the six pistols |
-| Lights and lasers | gun-lights | every rail part with a light or laser |
-| Also to check | | magazines, gun sounds and echo, sizes, sight positions, AmmoSwitch, ammo modifiers |
-
-## Suggested enemy loadout entries
-Not applied: `enemy-loadouts/loadouts.json` is another thread's. Forms are `plugin|object ID`; each new plugin also goes in its `masters` and each name in `names`.
-
-| Pool | Guns |
-| --- | --- |
-| Guns: pistols, common | `SigSauerP322.esp\|014A09` |
-| Guns: pistols, uncommon | `SigSauerP220.esp\|0179A8`, `SigSauerP226.esp\|015298`, `SigSauerP365.esp\|015202`, `FN57.esp\|000F9B` |
-| Guns: pistols, rare | `HK45.esp\|00001E` |
-| Guns: assault rifles, uncommon | `[COD]BO6Gilroy.esp\|000F99` |
-| Guns: assault rifles, rare | `[COD]BO6Kent.esp\|000F99`, `MWAN94.esp\|006304`, `Groza.esp\|000FF1` |
-| Guns: shotguns, uncommon | `M2Agency.esp\|000800` |
-| Guns: shotguns, rare | `PigAAMKS23.esp\|01277C` |
-| Guns: rifles, rare | `L118A2.esp\|000002`, `L118A2.esp\|00206C`, `[COD]BO6Hugo.esp\|006304`, `Winters_Katt-AMR.esp\|000001` |
-
-The grenades and mines are better left out of loot until someone has weighed their blasts against the base game's.
+## Lists and loot
+The guns' entries in the other plugins' tables (gun families, sidearms, loose guns, automatic guns, fire and burst rates, mod credits) and in `enemy-loadouts/loadouts.json` are in the repository. The same table's rare ammo holds .338 and 4 gauge. Stores are unchanged. The grenades and mines are not in loot.

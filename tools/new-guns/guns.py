@@ -8,6 +8,8 @@ Per mod:
   names    part -> name, where one part needs its own
   capacity part -> rounds, where the real gun differs
   irons    parts that are iron sights (no zoom)
+  include  slot -> the part whose light or laser, and changes to the gun, every part giving that slot takes on:
+           the mod's lasers and lights are casings, lit by a second part (casings.py)
   guns     the guns, each with four spawn builds
 
 Color copies are found by their names (see colors() in build.py) and retired. A slot with one part left has no
@@ -121,7 +123,9 @@ MODS = [
     dict(
         plugin="HK45.esp",
         only={F4 + ":024004": (0x20,), "ap_Ammo": (0x4D2C,), "ap_gun_Scope1": (0x4CA8, 0x4CA9),
-              "ap_HoloLaser": (0x4D18, 0x4D19), "ap_NcLaser": (0x4D1B, 0x4D1C), "ap_LaserRed": (0x4D1E, 0x4D1F)},
+              "ap_HK45Light": (0x4D10,), "ap_HoloLaser": (0x4D19,), "ap_NcLaser": (0x4D1C,),
+              "ap_LaserRed": (0x4D1F,)},
+        include={"ap_HK45Light": 0x4D10, "ap_HoloLaser": 0x4D19},
         rename={"MK23 II Socom Suppressor": "Mk23 Suppressor", "Osprey .45": "Osprey 45 Suppressor",
                 "Advanced Armament Corp Ti-Rant 45 Short suppressor": "Ti-Rant 45 Suppressor",
                 "BANISH 45": "Banish 45 Suppressor",
@@ -242,8 +246,9 @@ MODS = [
         plugin="L118A2.esp",
         only={F4 + ":024004": (0x1, 0x206D), "ap_gun_Mat": (0x1B,), "ap_Ammo_Universal": (0x1EF1,),
               "ap_Reticle_Acog": (0x3922,), "ap_Reticle_Specter": (0x38ED,),
-              "ap_EFTLight": (0x1FF2, 0x1FF3), "ap_HoloLaser": (0x1FF4, 0x1FF5), "ap_NcLaser": (0x1FF9, 0x1FFA),
-              "ap_LaserRed": (0x1FFE, 0x1FFF)},
+              "ap_EFTLight": (0x1FF3,), "ap_HoloLaser": (0x1FF5,), "ap_NcLaser": (0x1FFA,),
+              "ap_LaserRed": (0x1FFF,)},
+        include={"ap_EFTLight": 0x1FF3, "ap_HoloLaser": 0x1FF5, "ap_LaserRed": 0x1FFF},
         rename={"Standard w/o Sight": "Standard Muzzle without Sight", "Iron": "Iron Sights", "Folded": "Folded Bipod",
                 "Unfolded": "Unfolded Bipod", "Sidemount": "Side Mount", "6x": "6x Zoom", "8x": "8x Zoom",
                 "12x": "12x Zoom", "20x": "20x Zoom"},
