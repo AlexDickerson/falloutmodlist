@@ -79,7 +79,7 @@ Before placing something new in the room, `near.py` lists what already stands ne
 python coverage.py --data "<game Data folder>" --copy "<live-plugin snapshot>"
 ```
 
-It exits 1 and lists every gun, armor piece and ammo that is in no box, and writes them to `newgear.json`, which `testkit.py` adds to each round's kit until the next run that finds something missing. Then rebuild (scan, build, check, modbutton, quickstart) and confirm with `--cell ready`. IronManOutfits.esp is not checked.
+It exits 1 and lists every gun, armor piece and ammo that is in no box, and writes them to `newgear.json`, which `testkit.py` adds to each round's kit until the next run that finds something missing. Then rebuild (scan, build, check, modbutton, quickstart) and confirm with `--cell ready`. The one-piece outfits of IronManOutfits.esp must be in a box too; if one is not, rebuild them with [tools/outfits](../outfits).
 
 ## Editable suits
 
