@@ -1,0 +1,100 @@
+origin	id	source	winner	field	offset	role
+Fallout4.esm	1E5DC3	MGEF PerkNightPersonEffect Fallout4.esm:1E07A0	Fallout4.esm	VMAD	53	IntroFX
+Fallout4.esm	1E5DC3	MGEF DLC03_NightVisionEffect DLCCoast.esm:05D118	DLCCoast.esm	VMAD	72	IntroFX
+Fallout4.esm	1E5DC3	MGEF PerkRiotThermalVisionEffect BPDRiot.esp:000ADA	BPDRiot.esp	VMAD	53	IntroFX
+Fallout4.esm	1E5DC2	MGEF PerkNightPersonEffect Fallout4.esm:1E07A0	Fallout4.esm	VMAD	72	OutroFX
+Fallout4.esm	1E5DC2	MGEF DLC03_NightVisionEffect DLCCoast.esm:05D118	DLCCoast.esm	VMAD	53	OutroFX
+Fallout4.esm	1E5DC2	MGEF PerkRiotThermalVisionEffect BPDRiot.esp:000ADA	BPDRiot.esp	VMAD	96	OutroFX
+Fallout4.esm	1D16EA	MGEF PerkNightPersonEffect Fallout4.esm:1E07A0	Fallout4.esm	VMAD	106	LoopFX
+Fallout4.esm	1D16EA	MGEF DLC03_NightVisionEffect DLCCoast.esm:05D118	DLCCoast.esm	VMAD	90	LoopFX
+Fallout4.esm	094636	ZOOM ZM_Standard_Scope_x4_NightVision Fallout4.esm:19DF76	Fallout4.esm	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM ZM_Standard_Scope_x10_NightVision Fallout4.esm:0AF2B8	Fallout4.esm	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM ZM_Standard_Scope_x6_NightVision Fallout4.esm:0AF2B7	Fallout4.esm	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM ZM_G36_Scope_x1_NightVision Escape from Boston - G36.esp:00035B	Escape from Boston - G36.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM ZM_PMII_Scope_x10_NightVision Escape from Boston - KAC SR-25.esp:000212	Escape from Boston - KAC SR-25.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM WG_ZM_Scope_x06_NightVision T6M_Whalegun.esp:00042A	T6M_Whalegun.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM WG_ZM_Scope_x10_NightVision T6M_Whalegun.esp:00042D	T6M_Whalegun.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM WG_ZM_Scope_x14_NightVision T6M_Whalegun.esp:000430	T6M_Whalegun.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM WG_ZM_Scope_x025_NightVision T6M_Whalegun.esp:0004FE	T6M_Whalegun.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM WG_ZM_Scope_x04_NightVision T6M_Whalegun.esp:000427	T6M_Whalegun.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x10 T6M_ExpressRifle.esp:000852	T6M_ExpressRifle.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x4 T6M_ExpressRifle.esp:000854	T6M_ExpressRifle.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x6 T6M_ExpressRifle.esp:000856	T6M_ExpressRifle.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x14 T6M_ExpressRifle.esp:000858	T6M_ExpressRifle.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightCombatCombat_Scope_x14 T6M_357Mag.esp:000395	T6M_357Mag.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x06 T6M_357Mag.esp:00039B	T6M_357Mag.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x04 T6M_357Mag.esp:00039C	T6M_357Mag.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x10 T6M_357Mag.esp:00039D	T6M_357Mag.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x14 T6M_357Mag.esp:0003A1	T6M_357Mag.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x025 T6M_357Mag.esp:0003AC	T6M_357Mag.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightCombatCombat_Scope_x025 T6M_357Mag.esp:000391	T6M_357Mag.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightCombatCombat_Scope_x04 T6M_357Mag.esp:000392	T6M_357Mag.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightCombatCombat_Scope_x06 T6M_357Mag.esp:000393	T6M_357Mag.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightCombatCombat_Scope_x10 T6M_357Mag.esp:000394	T6M_357Mag.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM PLR_ZM_Scope_x14_NightVision T6M_PayloadRifle.esp:000851	T6M_PayloadRifle.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM PLR_ZM_Scope_x10_NightVision T6M_PayloadRifle.esp:000853	T6M_PayloadRifle.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM PLR_ZM_Scope_x06_NightVision T6M_PayloadRifle.esp:000858	T6M_PayloadRifle.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM PLR_ZM_Scope_x04_NightVision T6M_PayloadRifle.esp:00085B	T6M_PayloadRifle.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x14 T6M_XM29-OICW.esp:0000C6	T6M_XM29-OICW.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x10 T6M_XM29-OICW.esp:0000C8	T6M_XM29-OICW.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x4 T6M_XM29-OICW.esp:0000C9	T6M_XM29-OICW.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM T6M_ZM_NightVision_Scope_x6 T6M_XM29-OICW.esp:0000CA	T6M_XM29-OICW.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM ZM_EMD_NightVision_Scope_x04 Mica-T6M_EMD.esp:0001C8	Mica-T6M_EMD.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM ZM_EMD_NightVision_Scope_x06 Mica-T6M_EMD.esp:0001C9	Mica-T6M_EMD.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM ZM_EMD_NightVision_Scope_x10 Mica-T6M_EMD.esp:0001CA	Mica-T6M_EMD.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	ZOOM ZM_EMD_NightVision_Scope_x14 Mica-T6M_EMD.esp:0001CB	Mica-T6M_EMD.esp	GNAM	8	GNAM +8
+Fallout4.esm	094636	MGEF CS5NightVisionMagicEffect McMillanCS5.esp:00083E	McMillanCS5.esp	VMAD	71	LoopFX
+CWAR180.esp	000E40	ZOOM 00CWZM_Recon_IRScope CWAR180.esp:000E44	CWAR180.esp	GNAM	8	GNAM +8
+CWAuto5.esp	000E86	ZOOM 00CWAuto5ZM_Recon_IRScope CWAuto5.esp:000E8C	CWAuto5.esp	GNAM	8	GNAM +8
+CWCalico.esp	00075F	ZOOM 00CWCalicoZM_Recon_IRScope CWCalico.esp:00075C	CWCalico.esp	GNAM	8	GNAM +8
+CWM82.esp	0001A6	ZOOM 00CWZM_M82_IRScope CWM82.esp:0001A7	CWM82.esp	GNAM	8	GNAM +8
+CWM82.esp	000E2A	ZOOM 00CWZM_Recon_Scope_Cobra CWM82.esp:0005CA	CWM82.esp	GNAM	8	GNAM +8
+CWM82.esp	000E2A	ZOOM 00CWZM_Recon_IRScope CWM82.esp:000E2F	CWM82.esp	GNAM	8	GNAM +8
+CWRangemaster.esp	0006A0	ZOOM 00CWZM_Rangemaster_Long_IRScope CWRangemaster.esp:00069E	CWRangemaster.esp	GNAM	8	GNAM +8
+CWRangemaster.esp	0006A1	ZOOM 00CWZM_Rangemaster_Medium_IRScope CWRangemaster.esp:00069F	CWRangemaster.esp	GNAM	8	GNAM +8
+CWShotgunRevolver.esp	000618	ZOOM 00CWShotgunRevolverZM_Recon_IRScope CWShotgunRevolver.esp:00061D	CWShotgunRevolver.esp	GNAM	8	GNAM +8
+CWWA2000.esp	00015B	ZOOM 00CWZM_WA2000_Long_IRScope CWWA2000.esp:000157	CWWA2000.esp	GNAM	8	GNAM +8
+CWWA2000.esp	00015C	ZOOM 00CWZM_WA2000_Medium_IRScope CWWA2000.esp:000158	CWWA2000.esp	GNAM	8	GNAM +8
+DakRiotShotgun.esp	00004F	ZOOM 00DakZM_Recon_IRScope DakRiotShotgun.esp:000054	DakRiotShotgun.esp	GNAM	8	GNAM +8
+DakM43.esp	000010	ZOOM 00DakZM_Recon_IRScope DakM43.esp:000015	DakM43.esp	GNAM	8	GNAM +8
+CWBurstShotgun.esp	0000A7	ZOOM 00CWBurstShotgunZM_Recon_IRScope CWBurstShotgun.esp:0000A5	CWBurstShotgun.esp	GNAM	8	GNAM +8
+CWVarmintRifle.esp	000E3A	ZOOM 00CWZM_Recon_IRScope CWVarmintRifle.esp:000E3F	CWVarmintRifle.esp	GNAM	8	GNAM +8
+DakSwedishK.esp	000026	ZOOM 00DakZM_Recon_IRScope DakSwedishK.esp:00002B	DakSwedishK.esp	GNAM	8	GNAM +8
+AER15.esp	00014C	MGEF AER15_MGEF_ATS_NV1 AER15.esp:00014F	AER15.esp	VMAD	74	sibling
+AER15.esp	00014C	MGEF AER15_MGEF_ATS_NV1 AER15.esp:00014F	AER15.esp	VMAD	157	IMADToApply
+AER15.esp	00014C	MGEF AER15_MGEF_ATS_NV2 AER15.esp:000150	AER15.esp	VMAD	74	sibling
+AER15.esp	00014C	MGEF AER15_MGEF_ATS_NV3 AER15.esp:000151	AER15.esp	VMAD	74	sibling
+AER15.esp	00014D	MGEF AER15_MGEF_ATS_NV1 AER15.esp:00014F	AER15.esp	VMAD	104	sibling
+AER15.esp	00014D	MGEF AER15_MGEF_ATS_NV2 AER15.esp:000150	AER15.esp	VMAD	104	sibling
+AER15.esp	00014D	MGEF AER15_MGEF_ATS_NV2 AER15.esp:000150	AER15.esp	VMAD	157	IMADToApply
+AER15.esp	00014D	MGEF AER15_MGEF_ATS_NV3 AER15.esp:000151	AER15.esp	VMAD	104	sibling
+AER15.esp	00014E	MGEF AER15_MGEF_ATS_NV1 AER15.esp:00014F	AER15.esp	VMAD	134	sibling
+AER15.esp	00014E	MGEF AER15_MGEF_ATS_NV2 AER15.esp:000150	AER15.esp	VMAD	134	sibling
+AER15.esp	00014E	MGEF AER15_MGEF_ATS_NV3 AER15.esp:000151	AER15.esp	VMAD	134	sibling
+AER15.esp	00014E	MGEF AER15_MGEF_ATS_NV3 AER15.esp:000151	AER15.esp	VMAD	157	IMADToApply
+CazadorML.esp	0000FB	MGEF CazadorNVApplyIMAD CazadorML.esp:0000FC	CazadorML.esp	VMAD	75	CazadorML_NV_IMAD
+X12Plasmacaster.esp	00010E	MGEF MGEF_X12_NV1 X12Plasmacaster.esp:000111	X12Plasmacaster.esp	VMAD	65	sibling
+X12Plasmacaster.esp	00010E	MGEF MGEF_X12_NV1 X12Plasmacaster.esp:000111	X12Plasmacaster.esp	VMAD	88	IMADToApply
+X12Plasmacaster.esp	00010E	MGEF MGEF_X12_NV2 X12Plasmacaster.esp:000112	X12Plasmacaster.esp	VMAD	65	sibling
+X12Plasmacaster.esp	00010E	MGEF MGEF_X12_NV3 X12Plasmacaster.esp:000113	X12Plasmacaster.esp	VMAD	65	sibling
+X12Plasmacaster.esp	00010F	MGEF MGEF_X12_NV1 X12Plasmacaster.esp:000111	X12Plasmacaster.esp	VMAD	136	sibling
+X12Plasmacaster.esp	00010F	MGEF MGEF_X12_NV2 X12Plasmacaster.esp:000112	X12Plasmacaster.esp	VMAD	89	sibling
+X12Plasmacaster.esp	00010F	MGEF MGEF_X12_NV2 X12Plasmacaster.esp:000112	X12Plasmacaster.esp	VMAD	112	IMADToApply
+X12Plasmacaster.esp	00010F	MGEF MGEF_X12_NV3 X12Plasmacaster.esp:000113	X12Plasmacaster.esp	VMAD	113	sibling
+X12Plasmacaster.esp	000110	MGEF MGEF_X12_NV1 X12Plasmacaster.esp:000111	X12Plasmacaster.esp	VMAD	112	sibling
+X12Plasmacaster.esp	000110	MGEF MGEF_X12_NV2 X12Plasmacaster.esp:000112	X12Plasmacaster.esp	VMAD	136	sibling
+X12Plasmacaster.esp	000110	MGEF MGEF_X12_NV3 X12Plasmacaster.esp:000113	X12Plasmacaster.esp	VMAD	89	sibling
+X12Plasmacaster.esp	000110	MGEF MGEF_X12_NV3 X12Plasmacaster.esp:000113	X12Plasmacaster.esp	VMAD	136	IMADToApply
+CombinedArmsNV.esp	0035F4	ZOOM ZM_SG550_Scope_x6_NightVision CombinedArmsNV.esp:0035F3	CombinedArmsNV.esp	GNAM	8	GNAM +8
+CombinedArmsNV.esp	0475A8	ZOOM ZM_SV98_Scope_x6_NightVision CombinedArmsNV.esp:0475A7	CombinedArmsNV.esp	GNAM	8	GNAM +8
+McMillanCS5.esp	000844	MGEF CS5NightVisionMagicEffect McMillanCS5.esp:00083E	McMillanCS5.esp	VMAD	53	OutroFX
+McMillanCS5.esp	000845	MGEF CS5NightVisionMagicEffect McMillanCS5.esp:00083E	McMillanCS5.esp	VMAD	106	IntroFX
+WestTekTacticalOptics.esp	00080E	MGEF WestTek_NightVisionEffect WestTekTacticalOptics.esp:000815	WestTekTacticalOptics.esp	VMAD	86	VisualEffectImageSpace
+WestTekTacticalOptics.esp	000840	MGEF WestTek_NightVisionEffect2X WestTekTacticalOptics.esp:00084E	WestTekTacticalOptics.esp	VMAD	86	VisualEffectImageSpace
+WestTekTacticalOptics.esp	000841	MGEF WestTek_NightVisionEffect3X WestTekTacticalOptics.esp:00084F	WestTekTacticalOptics.esp	VMAD	86	VisualEffectImageSpace
+(Tumba) Gunner - Ghillie Armor.esp	0000EC	ZOOM Tumba_Zoom_Scope_GhillieGhost (Tumba) Gunner - Ghillie Armor.esp:0000EB	(Tumba) Gunner - Ghillie Armor.esp	GNAM	8	GNAM +8
+Tumba_Gunner_Collection.esp	000A7A	ZOOM Tumba_Zoom_Scope_GhillieGhost_TGC Tumba_Gunner_Collection.esp:0009B8	Tumba_Gunner_Collection.esp	GNAM	8	GNAM +8
+BPDRiot.esp	000ACD	MGEF PerkRiotNightVisionEffect BPDRiot.esp:000ABB	BPDRiot.esp	VMAD	96	OutroFX
+BPDRiot.esp	000324	MGEF PerkRiotNightVisionEffect BPDRiot.esp:000ABB	BPDRiot.esp	VMAD	128	LoopFX
+BPDRiot.esp	000ACC	MGEF PerkRiotNightVisionEffect BPDRiot.esp:000ABB	BPDRiot.esp	VMAD	53	IntroFX
+Fallout4.esm	094636	MGEF CS5NightVisionMagicEffect McMillanCS5.esp:00083E	McMillanCS5.esp	DATA	132	Image Space Modifier
