@@ -7,8 +7,8 @@ Build one IronManNightVision.esp at a time in an isolated xEdit workspace. The a
 | soft | 1.50 / 1.95 / 2.45 | 1.25 | 1.04 | .62 | Keep more original color and open shadows |
 | contrast | 1.68 / 2.20 / 2.85 | .55 | 1.29 | .30 | Strong green phosphor, darker shadow separation |
 | dim | 1.12 / 1.36 / 1.65 | .18 | 1.10 | .43 | Cooler green, least lift near bright lamps |
-| white | as contrast | .55 | 1.29 | .05 | Near-neutral white phosphor |
-| white-blue | as contrast | .55 | 1.29 | .05 | Blue-white phosphor |
+| mw-blue | as contrast | .55 | 1.29 | .05 | Deep blue-cyan, from a Modern Warfare reference |
+| mw-teal | as contrast | .55 | 1.29 | .05 | Teal, from the same reference |
 
 These are comparison candidates. Dim reduces the risk of clipping but has no highlight roll-off control. Add increases by 25% of the base per step. [prepare.py](prepare.py) holds the tint and gain values. Preserve the existing HDR response for this comparison so changes in exposure do not confound changes in grading. The former blue X12 NV settings join the green comparison. The black WestTek outro and clear CS5 outro retain their original color behavior.
 
@@ -19,7 +19,7 @@ Use the project's heavy slot procedure first. The runner does not acquire it. St
 ```powershell
 function New-NightVisionComparison {
   param(
-    [Parameter(Mandatory)][ValidateSet('soft','contrast','dim','white','white-blue')][string]$Preset,
+    [Parameter(Mandatory)][ValidateSet('soft','contrast','dim','mw-blue','mw-teal')][string]$Preset,
     [Parameter(Mandatory)][string]$XEdit,
     [Parameter(Mandatory)][string]$Data,
     [Parameter(Mandatory)][string]$Plugins,

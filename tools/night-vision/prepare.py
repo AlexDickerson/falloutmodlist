@@ -9,9 +9,9 @@ PRESETS = {
     'soft': ((1.50, 1.95, 2.45), 1.25, 1.04, .62, (.36, .90, .46, .48)),
     'contrast': ((1.68, 2.20, 2.85), .55, 1.29, .30, (.17, .99, .32, .72)),
     'dim': ((1.12, 1.36, 1.65), .18, 1.10, .43, (.24, .75, .51, .58)),
-    # White phosphor: the light and shadow of 'contrast', with the colour taken out.
-    'white': ((1.68, 2.20, 2.85), .55, 1.29, .05, (.82, .92, .96, .72)),
-    'white-blue': ((1.68, 2.20, 2.85), .55, 1.29, .05, (.64, .84, 1.00, .72)),
+    # Tinted after a Modern Warfare reference, with the light and shadow of 'contrast'.
+    'mw-blue': ((1.68, 2.20, 2.85), .55, 1.29, .05, (.02, .65, 1.00, .90)),
+    'mw-teal': ((1.68, 2.20, 2.85), .55, 1.29, .05, (.05, 1.00, .85, .90)),
 }
 BLUR = {'BNAM': 'BNAM', 'RNAM': r'Radial Blur\RNAM',
         'WNAM': r'Depth of Field\WNAM', 'NAM5': r'Depth of Field\NAM5',
