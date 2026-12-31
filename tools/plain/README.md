@@ -75,6 +75,13 @@ houses on level lots along both sides, facing the street, with poles, lamps and 
 - No navmesh, precombines or weather region. Grass has no distant version.
 - `<out>` and `<site folder>` hold game data and stay out of the repo.
 
+Where a built zone (suburb, town) meets forest or plain, border.py softens the edge, for any painted shape: from
+the distance to the painted line, shifted by noise, trees get sparser and smaller toward the houses (`RAMPS`), young
+trees, saplings and shrubs stand in front of the wood (`FRINGE`), the forest floor breaks up into open-ground grass,
+and tall grass thins. A line of picket and board fences with hedges, shrubs and gaps (`RUNS`) follows the edge. It
+stays off roads, paving, buildings and yard lots, no piece's rectangle overlaps another standing piece, and growth it
+would cut through is dropped. The measures come from the game's Sanctuary.
+
 Town streets get sidewalks (sidewalk.py): the game's curb pieces along both sides, round corner pieces where streets
 meet, slabs from the curb out to whatever stands beside the street, and parking meters in front of the shops. The
 pieces are straight, so they keep their collision; on a curve they overlap. greeble.py then dresses every shop on its own:

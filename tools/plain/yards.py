@@ -306,12 +306,13 @@ class Yards:
 
 
 def place(m, spots, every, forms, ground, road_half, solid=()):
-    """(refs of every yard, their ground rectangles). `spots` are the houses along roads, as painted.lots gives them."""
+    """(refs of every yard, their pieces' ground rectangles, the lots' rectangles). `spots` are the houses along roads,
+    as painted.lots gives them."""
     if not spots:
-        return [], []
+        return [], [], []
     yards = Yards(m, spots, every, forms, ground, road_half, solid)
     lots = yards.lots()
     for lot in lots:
         yards.lay(random.Random("%d %d %d" % (m.seed, round(lot["foot"][0]), round(lot["foot"][1]))), lot)
     yards.waste(m.seed, lots)
-    return list(yards.out.values()), [r for r in yards.taken]
+    return list(yards.out.values()), [r for r in yards.taken], [lot["area"] for lot in lots]
