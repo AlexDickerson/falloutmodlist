@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <charconv>
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <fstream>

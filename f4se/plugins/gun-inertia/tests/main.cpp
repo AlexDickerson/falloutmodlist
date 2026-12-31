@@ -251,20 +251,40 @@ int main()
 	{
 		Crawl::Cycle cycle;
 		Crawl::Input low{ 1.0f / 60.0f, 28.0f, true, false };
-		Check(cycle.Update(1.0f, { 1.0f / 60.0f, 28.0f, false, false }).gun.AtRest(), "no crawl while not prone");
+		Check(cycle.Update(1.0f, { 1.0f / 60.0f, 28.0f, false, false }).weight == 0.0f, "no crawl while not prone");
+		float near = 100.0f;
 		float far = 0.0f;
 		for (int i = 0; i < 240; ++i) {
 			const auto pose = cycle.Update(1.0f, low);
-			far = std::max(far, pose.left.turnZ);
+			near = std::min(near, pose.right.y);
+			far = std::max(far, pose.right.y);
+			Check(std::abs((pose.right.y - 24.0f) / 7.0f + (pose.left.y - 24.0f) / 9.0f) < 1e-3f, "the arms move in turn");
 		}
-		Check(far > 15.0f && far <= 18.0f, "the left arm reaches out while crawling");
+		Check(far > 30.0f && near < 18.0f, "the right hand goes out and comes back");
 		low.busy = true;
 		Crawl::Pose pose;
 		for (int i = 0; i < 60; ++i) {
 			pose = cycle.Update(1.0f, low);
 		}
-		Check(pose.gun.AtRest() && pose.left.AtRest(), "aiming brings gun and hand back");
-		Check(cycle.Update(0.0f, { 1.0f / 60.0f, 28.0f, true, false }).left.AtRest(), "0 switches the crawl off");
+		Check(pose.weight == 0.0f, "aiming gives gun and hands back");
+		Check(cycle.Update(0.0f, { 1.0f / 60.0f, 28.0f, true, false }).weight == 0.0f, "0 switches the crawl off");
+	}
+
+	// Bending an arm: chest, upper arm, forearm, hand.
+	{
+		const std::array<std::int16_t, 4> parents{ -1, 0, 1, 2 };
+		std::array<Body::Bone, 4>         pose{};
+		pose[1].place = { -6.0f, 0.0f, 0.0f };
+		pose[2].place = { 0.0f, 14.0f, -2.0f };
+		pose[3].place = { 0.0f, 13.0f, 3.0f };
+		const Body::Vec target{ -9.0f, 18.0f, -6.0f };
+		auto            bent = pose;
+		Body::Reach(bent, parents, 1, 2, 3, target, { -1.0f, 0.0f, 0.0f }, 1.0f);
+		Check(Near(Body::Find(bent, parents, 3).place, target, 1e-2f), "the wrist gets to its place");
+		Check(Body::Find(bent, parents, 2).place.x < -9.0f, "the elbow sticks out");
+		auto same = pose;
+		Body::Reach(same, parents, 1, 2, 3, target, { -1.0f, 0.0f, 0.0f }, 0.0f);
+		Check(Near(Body::Find(same, parents, 3).place, Body::Find(pose, parents, 3).place, 1e-2f), "no part, no change");
 	}
 
 	if (failures == 0) {
