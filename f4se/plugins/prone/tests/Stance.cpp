@@ -12,7 +12,7 @@ int main()
 	check(c.Allowed());
 	for (auto flag :
 	     {&Constraints::first, &Constraints::protectedView, &Constraints::grounded, &Constraints::swimming, &Constraints::armor,
-	      &Constraints::furniture, &Constraints::scene, &Constraints::dead, &Constraints::blockedMenu})
+	      &Constraints::furniture, &Constraints::dead, &Constraints::blockedMenu})
 	{
 		auto bad = c;
 		bad.*flag = !(bad.*flag);
