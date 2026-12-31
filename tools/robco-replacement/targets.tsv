@@ -1,0 +1,8 @@
+signature	origin	local_id	editor_id	winner	before	after
+KYWD	TacticalReload.esm	001734	AnimsReloadReserve	MWAN94.esp	link	only
+ARMO	Fallout4.esm	0B2D8F	Armor_Wastelander_Heavy_Helmet	IronManArmorTiers.esp	001FF83F	001FF83B
+ARMO	Fallout4.esm	0DDB81	Armor_Wastelander_Medium_Helmet	IronManArmorTiers.esp	001FF83F	001FF83B
+ARMO	Fallout4.esm	115AEB	Clothes_InstituteWorkerwithHelmet	Unofficial Fallout 4 Patch.esp	0007FFFB	0001FFFB
+ARMO	DLCCoast.esm	04FA89	DLC03_Armor_Trapper_Coastal_Helmet	IronManArmorTiers.esp	001F0003	00010003
+WEAP	F2000.esp	000FF1	WPN_F2000	WeaponBalance.esp	8	9
+WEAP	MP443.esp	000F9B	WPNRPPGrach	WeaponBalance.esp	9	10
