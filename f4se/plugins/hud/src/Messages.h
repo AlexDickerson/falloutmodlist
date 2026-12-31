@@ -120,16 +120,18 @@ namespace Draw
 
 		// The list takes a new message off the queue itself before we get to it. We take it out of the list again:
 		// hiding it was not enough, because the game shades the area behind whatever the list holds.
-		// The list of the game's own interface file has no second queue and would stop taking messages, so there
-		// each one is only hidden. HUDFramework and FallUI both have it.
+		// HUDFramework and FallUI keep a second queue. The list of the game's own interface file has none, and it
+		// takes no further message if one disappears while it thinks that it is still moving. So that list lets go
+		// of its last message itself: once the message has started to fade in, UpdatePositions ends the move and
+		// RemoveMessages(false) takes the message out.
 		void TakeShown(Value& a_clip)
 		{
 			Value      showing;
 			Value      second;
-			const bool removes = Child(a_clip, "StoredMessageArray", second);
-			if (removes && Child(a_clip, "ShownMessageArray", showing)) {
-				bool took = false;
-				for (int i = static_cast<int>(Number(showing, "length", 0.0)); i > 0; --i) {
+			const bool stored = Child(a_clip, "StoredMessageArray", second);
+			if (Child(a_clip, "ShownMessageArray", showing)) {
+				const int count = static_cast<int>(Number(showing, "length", 0.0));
+				for (int left = count; left > 0; --left) {
 					Value item;
 					Value data;
 					if (!showing.Invoke("shift", &item) || !item.IsObject()) {
@@ -138,10 +140,16 @@ namespace Draw
 					if (Child(item, "data", data)) {
 						Take(data);
 					}
-					a_clip.Invoke("removeChild", std::array<Value, 1>{ item });
-					took = true;
+					if (!stored && left == 1) {
+						showing.Invoke("push", nullptr, std::array<Value, 1>{ item });
+						item.Invoke("FadeIn");
+						a_clip.Invoke("UpdatePositions");
+						a_clip.Invoke("RemoveMessages", std::array<Value, 1>{ Value(false) });
+					} else {
+						a_clip.Invoke("removeChild", std::array<Value, 1>{ item });
+					}
 				}
-				if (took) {
+				if (stored && count > 0) {
 					// With nothing left in it, FallUI's list is ready for the next one only after this.
 					a_clip.Invoke("RemoveMessages", std::array<Value, 1>{ Value(true) });
 				}
