@@ -143,8 +143,11 @@ namespace
 		{
 			auto ref = RE::TESForm::GetFormByID<Ref>(e.light);
 			Source s{};
-			if (!ref || ref->GetParentCell() != cell || !source(*ref, s) || scripted(*ref))
+			if (!ref || ref->GetParentCell() != cell || !source(*ref, s) || scripted(*ref)) {
+				if (fresh)
+					REX::INFO("source {:08X} rejected by runtime validation", e.light);
 				return false;
+			}
 			const auto base = ref->GetObjectReference()->GetFormID();
 			if (!fresh && base != e.base)
 				return false;
@@ -209,7 +212,14 @@ namespace
 			for (auto id : hits) {
 				auto lamp = RE::TESForm::GetFormByID<Ref>(id);
 				bool changed = false;
-				if (lamp && lamp->GetParentCell() == cell && clean(*lamp) && !scripted(*lamp)) {
+				if (lamp && lamp->GetParentCell() == cell) {
+					const bool safe = clean(*lamp);
+					const bool bound = scripted(*lamp);
+					REX::INFO("contact {:08X} clean {} bound {} scale {}", id, safe, bound, lamp->refScale);
+					if (!safe || bound) {
+						REX::INFO("impact {:08X} no match", id);
+						continue;
+					}
 					const auto model = lamp->GetTESModel();  // UNVERIFIED
 					auto path = lower(model ? model->GetModel() : nullptr);
 					if (!path.ends_with("ceilinglampon.nif") && !path.ends_with("ceilinglampshorton.nif")) {
@@ -280,6 +290,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* f4se)
 		}))
 		return false;
 	REX::INFO("serialization and messaging ready");
+	install<EditorName>(RE::TESObjectLIGH::VTABLE[0], 0x3B);  // UNVERIFIED: TESForm::SetFormEditorID
 	install<Impact>(RE::MissileProjectile::VTABLE[0], 0xE4);  // UNVERIFIED: AddImpact
 	install<Tick>(RE::PlayerCharacter::VTABLE[0], 0xCF);  // UNVERIFIED: player update
 	REX::INFO("hooks ready");

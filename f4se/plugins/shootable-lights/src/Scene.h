@@ -107,6 +107,23 @@ namespace lamps
 	}
 
 	inline std::map<ID, std::string> editorNames;
+	inline std::mutex namesLock;
+	// UNVERIFIED: the engine can discard editor IDs after loading a form.
+	// Keep the name on the exact live base, never a list of numeric IDs.
+	inline std::map<const RE::TESForm*, std::string> loadedNames;
+	struct EditorName
+	{
+		static bool Hook(RE::TESObjectLIGH* base, const char* name)
+		{
+			if (name && *name) {
+				std::scoped_lock lock{ namesLock };
+				loadedNames[base] = lower(name);
+			}
+			return original(base, name);
+		}
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
 	inline void indexLights()
 	{
 		// UNVERIFIED: some base classes return an empty virtual editor ID.
@@ -117,7 +134,8 @@ namespace lamps
 		for (const auto& [name, form] : *forms)
 			if (form && form->GetFormType() == RE::ENUM_FORM_ID::kLIGH)
 				editorNames.emplace(form->GetFormID(), lower(name.c_str()));
-		REX::INFO("indexed {} light editor names", editorNames.size());
+		std::scoped_lock names{ namesLock };
+		REX::INFO("indexed {} light editor names, captured {}", editorNames.size(), loadedNames.size());
 	}
 
 	inline bool source(Ref& ref, Source& out)
@@ -132,6 +150,11 @@ namespace lamps
 		auto name = lower(base->GetFormEditorID());
 		if (name.empty() && editorNames.contains(base->GetFormID()))
 			name = editorNames.at(base->GetFormID());
+		if (name.empty()) {
+			std::scoped_lock lock{ namesLock };
+			if (auto it = loadedNames.find(base); it != loadedNames.end())
+				name = it->second;
+		}
 		const auto model = light->GetModel();
 		if ((model && *model) || name.empty() || !data.radius || data.radius >= 1024 ||
 			data.flags.any(F::kCanBeCarried, F::kNegative, F::kOffByDefault, F::kAmbientOnly,
@@ -151,15 +174,29 @@ namespace lamps
 		std::vector<Fixture> owners;
 		std::vector<Source> sources;
 		Fixture target{};
+		const auto lamp = RE::TESForm::GetFormByID<Ref>(hit);
+		if (!lamp)
+			return {};
+		const auto origin = position(*lamp);
 		cell.ForEachReference([&](Ref* ref) {
 			constexpr auto next = RE::BSContainer::ForEachResult::kContinue;
 			if (!ref || ref->IsDeleted() || ref->IsDisabled() || !ref->GetObjectReference())
 				return next;
 			const auto type = ref->GetObjectReference()->GetFormType();
 			if (type == RE::ENUM_FORM_ID::kLIGH) {
+				const auto p = position(*ref);
+				if (std::abs(p[0]-origin[0]) > 550 || std::abs(p[1]-origin[1]) > 550 || std::abs(p[2]-origin[2]) > 550)
+					return next;
 				Source s{};
-				if (source(*ref, s))
+				const bool ok = source(*ref, s);
+				if (ok)
 					sources.push_back(s);
+				if (std::abs(p[0]-origin[0]) < 96 && std::abs(p[1]-origin[1]) < 96 && std::abs(p[2]-origin[2]) < 250) {
+					const auto l = ref->GetObjectReference()->As<RE::TESObjectLIGH>();
+					REX::INFO("near {:08X} clean {} XLIG {} radius {} flags {:X} eligible {} 3D {}",
+						ref->GetFormID(), clean(*ref), ref->extraList && ref->extraList->HasType(RE::EXTRA_DATA_TYPE::kLightData),
+						l->data.radius, static_cast<ID>(*l->data.flags), ok, ref->Get3D() != nullptr);
+				}
 				return next;
 			}
 			const auto model = ref->GetTESModel();  // UNVERIFIED
@@ -179,6 +216,7 @@ namespace lamps
 			}
 			return next;
 		});
+		REX::INFO("target {:08X} owners {} sources {} panels {}", target.id, owners.size(), sources.size(), panels.size());
 		return match(target, sources, owners, panels, [](ID id, Candidate c) {
 			REX::INFO("lamp {:08X} light {:08X} obstructing panel {:08X} shared with {:08X}", id, c.light, c.panel, c.sharedWith);
 		});
