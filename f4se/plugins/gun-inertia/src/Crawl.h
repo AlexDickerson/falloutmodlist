@@ -13,6 +13,7 @@ namespace Crawl
 	inline constexpr float STRIDE{ 56.0f };
 	inline constexpr float START_TIME{ 0.12f };
 	inline constexpr float STOP_TIME{ 0.06f };  // quick, so that aiming and firing get the gun at once
+	inline constexpr float LIFT_TIME{ 0.3f };   // about as long as the game takes to raise or lower a gun
 
 	struct Input
 	{
@@ -20,6 +21,7 @@ namespace Crawl
 		float speed{ 0.0f };     // along the ground, units a second
 		bool  prone{ false };
 		bool  busy{ false };     // aiming, firing, reloading, or no gun up
+		bool  lowered{ false };  // the gun hangs low, where much of the crawl would be below the screen
 	};
 
 	struct Pose
@@ -37,6 +39,7 @@ namespace Crawl
 			if (a_input.seconds > 0.0f) {
 				const float time = moving ? START_TIME : STOP_TIME;
 				weight += ((moving ? 1.0f : 0.0f) - weight) * (1.0f - std::exp(-a_input.seconds / time));
+				raise += ((a_input.lowered ? 1.0f : 0.0f) - raise) * (1.0f - std::exp(-a_input.seconds / LIFT_TIME));
 				if (moving) {
 					phase = std::fmod(phase + a_input.speed * a_input.seconds / STRIDE, 1.0f);
 				}
@@ -64,6 +67,10 @@ namespace Crawl
 			pose.left.turnX = by * (-10.0f * reach + 8.0f * lift);
 			pose.left.turnZ = by * 18.0f * reach;
 			pose.left.moveY = by * 5.0f * reach;
+			// A lowered gun comes up into view, and the reaching hand with it.
+			pose.gun.moveZ += by * raise * 5.0f;
+			pose.gun.moveY += by * raise * 2.0f;
+			pose.left.moveZ = by * raise * 3.0f * reach;
 			return pose;
 		}
 
@@ -72,5 +79,6 @@ namespace Crawl
 	private:
 		float weight{ 0.0f };
 		float phase{ 0.0f };
+		float raise{ 0.0f };
 	};
 }

@@ -433,6 +433,7 @@ namespace
 			low.prone = IsProne();
 			low.busy = !input.ready || aiming || a_player.gunState == RE::GUN_STATE::kFire || a_player.gunState == RE::GUN_STATE::kReloading ||
 			           a_player.gunState == RE::GUN_STATE::kThrowing;
+			low.lowered = a_player.gunState != RE::GUN_STATE::kAlert;
 			const auto crawling = cycle.Update(crawl, low);
 			offset = Hip::operator+(offset, crawling.gun);
 			current.SetArm(crawling.left);
