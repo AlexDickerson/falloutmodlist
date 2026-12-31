@@ -210,7 +210,7 @@ for i,key,src in jobs:
     groups.append(group); built.append((i,name,round(travel,1),[m[3] for m in mods],move,path,src))
 def grup(sig,recs):
     b=b''.join(recs); return b'GRUP'+struct.pack('<I4sIII',len(b)+24,sig.encode(),0,0,0)+b
-head=sub('HEDR',struct.pack('<fII',0.95,len(omods)+len(cobjs),next_c))+sub('CNAM',z('Iron Man'))+b''.join(sub('MAST',z(disp.get(m,m)))+sub('DATA',bytes(8)) for m in masters)
+head=sub('HEDR',struct.pack('<fII',1.0,len(omods)+len(cobjs),next_c))+sub('CNAM',z('Iron Man'))+b''.join(sub('MAST',z(disp.get(m,m)))+sub('DATA',bytes(8)) for m in masters)
 (OUT/ESP).write_bytes(b'TES4'+struct.pack('<IIIIHH',len(head),0x200,0,0,131,0)+head+grup('OMOD',omods)+grup('COBJ',cobjs))
 Path('lengths.json').write_text('[\n'+',\n'.join(json.dumps(g) for g in groups)+'\n]\n')
 # ---- checks
