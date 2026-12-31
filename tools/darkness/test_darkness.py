@@ -28,7 +28,7 @@ class DarknessTests(unittest.TestCase):
 
     def test_inheritance(self):
         self.assertIn("Need(data, 'Inherits')) and 7", SCRIPT)
-        self.assertIn("AmbientBlock), 7 - mask", SCRIPT)
+        self.assertIn("CellAmbient), 7 - mask", SCRIPT)
         for flags in range(2048):
             inherited = flags & 7
             local = 7 - inherited
@@ -44,7 +44,7 @@ class DarknessTests(unittest.TestCase):
                          ["Night", "Night"])
         self.assertEqual(re.findall(r"Redirect\(rec, '([^']+)', '(\w+)'\)", SCRIPT),
                          [("IMSP\\Night", "IMGS"), ("LTMP", "LGTM"), ("XCIM", "IMGS")])
-        self.assertIn("wbCopyElementToFile(src, patch, fresh, False)", SCRIPT)
+        self.assertIn("wbCopyElementToFile(src, patch, fresh, True)", SCRIPT)
         self.assertEqual(re.findall(r"Visit\(GroupBySignature\(f, '(\w+)'", SCRIPT),
                          ["WTHR", "CELL"])
 

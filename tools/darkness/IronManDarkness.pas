@@ -5,6 +5,7 @@ uses ClaudeMasters;
 const
   OutputName = 'IronManDarkness.esp';
   AmbientBlock = 'Directional Ambient Lighting Colors';
+  CellAmbient = 'Ambient Colors';
 
 var
   patch: IInterface;
@@ -41,7 +42,7 @@ begin
   AllowMaster(GetFileName(GetFile(src)));
   AllowMastersOf(GetFile(src));
   SafeAddMasters(src, patch, False);
-  Result := wbCopyElementToFile(src, patch, fresh, False);
+  Result := wbCopyElementToFile(src, patch, fresh, True);
   Require(Assigned(Result), 'copy failed');
   Require(IsMaster(Result) = fresh, 'wrong copy type');
   if fresh then begin
@@ -86,9 +87,9 @@ begin
   if (mask and 4) <> 0 then begin
     RGB(Need(data, 'Fog Color Near'), interior);
     RGB(Need(data, 'Fog Color Far'), interior);
-    if ElementExists(data, 'Fog Color High Near') then
+    if ElementCount(ElementByPath(data, 'Fog Color High Near')) > 0 then
       RGB(Need(data, 'Fog Color High Near'), interior);
-    if ElementExists(data, 'Fog Color High Far') then
+    if ElementCount(ElementByPath(data, 'Fog Color High Far')) > 0 then
       RGB(Need(data, 'Fog Color High Far'), interior);
   end;
 end;
@@ -143,7 +144,9 @@ begin
     for i := 0 to ElementCount(colors) - 1 do begin
       block := ElementByIndex(colors, i);
       { Leave unknown, stars, water and glare alone. }
-      if (i <> 2) and (i <> 6) and (i <> 14) and (i <> 15) and (i <> 16) then
+      { Older records leave the high fog slots empty. }
+      if (i <> 2) and (i <> 6) and (i <> 14) and (i <> 15) and (i <> 16) and
+        (ElementCount(block) > 0) then
         RGB(Need(block, 'Night'), night);
     end;
     clouds := ElementByPath(rec, 'PNAM');
@@ -204,7 +207,7 @@ begin
     if Assigned(tmp) then
       if GetNativeValue(tmp) <> 0 then mask := GetNativeValue(Need(data, 'Inherits')) and 7;
     if mask <> 0 then Redirect(rec, 'LTMP', 'LGTM');
-    Lighting(data, ElementByPath(data, AmbientBlock), 7 - mask);
+    Lighting(data, ElementByPath(data, CellAmbient), 7 - mask);
   end;
   if adaptation <> 100 then Redirect(rec, 'XCIM', 'IMGS');
   CheckCarry(src, rec, 'VISI');
