@@ -35,6 +35,10 @@ def test_compiled_operations(preset):
     copies, gains, zeros = {}, {}, Counter()
     curves = {f'Cinematic\\{name}\\[{side}]': f'{17 + j + side*64:02X}'
               for j, name in enumerate(('Saturation', 'Brightness', 'Contrast')) for side in range(2)}
+    curves.update({f'HDR\\{name}\\[{side}]': f'{j + side*64:02X}'
+                   for j, name in enumerate(('Bloom Threshold', 'Bloom Scale',
+                                             'Target Lum Min', 'Target Lum Max'), 2)
+                   for side in range(2)})
     ops = list(plan(preset))
     assert ops[0] == ('preset', preset) and ops[-1] == ('end', 41)
     for op, *args in ops[1:-1]:
@@ -90,6 +94,52 @@ def test_runner_input(tmp_path, preset):
     file = tmp_path / 'night-plan.tsv'
     lines = file.read_text(encoding='ascii').splitlines()
     assert lines == ['\t'.join(map(str, op)) for op in plan(preset)]
-    assert sum(line.startswith('set\t') for line in lines) == 642
+    assert sum(line.startswith(('set\tCinematic', 'set\tTNAM')) for line in lines) == 642
     assert subprocess.run(command, capture_output=True).returncode != 0
     assert file.read_text(encoding='ascii').splitlines() == lines
+
+
+@pytest.mark.parametrize('preset,adds,channels', [
+    ('teal-mix', (3.5, 7, 11), (2, 3, 4, 5)),
+    ('teal-half', (3.5, 7, 11), ()),
+    ('teal-threshold', None, (2,)),
+    ('teal-scale', None, (3,)),
+    ('teal-target', None, (4, 5)),
+    ('teal-full', (7, 14, 22), ()),
+])
+def test_trial_delta(preset, adds, channels):
+    # Reconstruct the allowed differences from teal independently of edits().
+    expected = {2: ('Bloom Threshold', .7, 0), 3: ('Bloom Scale', 1.5, 5),
+                4: ('Target Lum Min', 1.5, 0), 5: ('Target Lum Max', 1.75, 0)}
+    base = iter(plan('mw-teal'))
+    next(base)
+    rows = iter(read('targets.tsv'))
+    values = profiles()
+    for op in list(plan(preset))[1:]:
+        if op[0] == 'record':
+            row = next(rows)
+            data = values[row['profile']]
+            intro = row['mode'] in ('in', 'copy-in')
+            pending = {}
+            if row['mode'] not in ('black', 'clear'):
+                for channel in channels:
+                    name, *pair = expected[channel]
+                    for side, value in enumerate(pair):
+                        curve = data[f'{channel + 64 * side:02X}']
+                        for index in range(len(curve) // 2):
+                            if (index > 0) == intro:
+                                pending[f'HDR\\{name}\\[{side}]', index] = round(value * 1e6)
+        if op[0] == 'set':
+            _, path, index, _, *numbers = op
+            assert all(-2**31 <= n < 2**31 for n in numbers)
+            if path.startswith('HDR\\'):
+                assert 0 <= op[-1] == pending.pop((path, index)) <= 5_000_000
+                continue
+            assert not pending
+            if adds and path == r'Cinematic\Brightness\[1]' and (index > 0) == intro:
+                original = next(base)
+                assert op[:-1] == original[:-1]
+                assert 0 < op[-1] == adds[int(row['strength']) - 1] * 1e6 <= 22_000_000
+                continue
+        assert op == next(base)
+    assert next(base, None) is None
