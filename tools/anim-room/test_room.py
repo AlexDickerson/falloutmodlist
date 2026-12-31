@@ -43,3 +43,14 @@ def test_priority():
     assert [p.split('MGS\\')[1] for p in room.candidates(paths, 'MGSPlayer', 'MGS', folders)[:2]] == [
         r'mt\player', r'mt\neutral']
     assert room.candidates(paths, 'MGS', 'MGS', folders)[0].endswith(r'mt\neutral')
+
+
+def test_direct_bank():
+    from catalog import bank, normalize, lookup
+    from pathlib import Path
+    src = [room.ROOT + r'\IMSets\MGS\mt\player\test.hkx']
+    blob = bank(src)
+    assert room.zstring(src[0]) in blob
+    assert normalize(Path('MGS/mt/player/test.hkx')) == normalize(Path('MGS/mt/neutral/test.hkx'))
+    code = lookup(['test'], [[0] + [-1] * (len(room.SETS)-1)])
+    assert 'result[0] = 1' in code and 'result[1] =' not in code

@@ -24,7 +24,8 @@ SETS = [(name, name) for name in PACKS]
 SETS += [(name + 'Player', name) for name in list(PACKS)[:4]]
 BUTTONS = ['Idle', 'Walk', 'Aim', 'Fire', 'Next set (respawn)', 'Reset', 'Live swap',
            'Raider / Gunner', 'Man / Woman', 'Next weapon', 'Next action', 'Play',
-           'Repeat on / off', 'Previous action', 'Previous weapon', 'Get comparison hotkeys']
+           'Repeat on / off', 'Previous action', 'Previous weapon', 'Get comparison hotkeys',
+           'Direct play', 'Next clip', 'Previous clip', 'Skip 25', 'Back 25', 'Direct repeat']
 
 
 def u(n):
@@ -152,7 +153,7 @@ def plugin(base, folders):
         data += fields(OBND=struct.pack('<6h', -24, -22, 0, 24, 23, 87), FULL=label,
                        MODL='SetDressing\\Consoles\\ConButtonStand01.nif', PNAM=0x334ccc, FNAM=bytes(2))
         acti += record(b'ACTI', OWN + 0x820 + i, data)
-        place(OWN + 0x820 + i, w/2 + (i-(len(BUTTONS)-1)/2)*64, 390, angle=90, fid=OWN + 0x980 + i)
+        place(OWN + 0x820 + i, w/2 + (i-(len(BUTTONS)-1)/2)*60, 390, angle=90, fid=OWN + 0x980 + i)
     npcs = b''
     for i, label in enumerate(['Reference'] + [x[0] for x in SETS]):
         x = w/2 + (i-(n-1)/2)*160
@@ -190,10 +191,13 @@ def plugin(base, folders):
         data += fields(OBND=bytes(12), FULL='Animation / ' + title, MODL='Props\\Stimpack01.nif',
                        DATA=bytes(4), ENIT=u(0) + u(1) + bytes(12), DNAM=0)
         hotkeys += record(b'ALCH', OWN + 0x880 + i, data)
-    parts = [(b'KYWD', keywords), (b'RACE', graphs(base, folders)), (b'ACTI', acti),
+    counters = b''.join(record(b'GLOB', OWN + 0x890 + i,
+                               fields(EDID='IMAnim' + key, FNAM=b'f', FLTV=bytes(4)))
+                        for i, key in enumerate(['Accepted', 'FireEvents', 'Actions', 'Keys']))
+    parts = [(b'KYWD', keywords), (b'GLOB', counters), (b'RACE', graphs(base, folders)), (b'ACTI', acti),
              (b'NPC_', npcs), (b'ALCH', hotkeys), (b'CELL', cells), (b'NAVI', navi)]
     blob = b''.join(group(k, 0, v) for k, v in parts)
-    count = 2 + len(parts) + len(keys) + 1 + len(BUTTONS)+1 + len(row) + 6 + len(loose) + len(kept) + 1
+    count = 6 + len(parts) + len(keys) + 1 + len(BUTTONS)+1 + len(row) + 6 + len(loose) + len(kept) + 1
     head = fields(HEDR=struct.pack('<fII', 1, count, 0x1000), MAST='Fallout4.esm', DATA=bytes(8))
     return record(b'TES4', 0, head, 0x200) + blob
 

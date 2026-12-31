@@ -31,3 +31,30 @@ The pack paths come first, preserving the base fallback paths and actor conditio
 No player, synth or first-person entries are targeted. No AnimTextData is supplied.
 Use the private manifest beside the output to compare input hashes. Never distribute
 the meshes, scripts from the SDK, captures or logs.
+
+## Direct player
+
+Scripts.py also builds two light IDLE plugins and a private lookup script.
+The two banks keep 3,133 IDLE records inside the light-plugin ID limits.
+Keep both IronManClips plugins with the room. The other private plugin
+isolates the five weapon masters from the room and the public ESP.
+
+The last six buttons play the current group directly, move forward or back
+one group, skip forward or back 25 groups, and toggle direct repeat.
+Only sets with a matching clip play. The reference stays untouched. The
+accepted count is the number of true PlayIdle results, not proof of visible
+motion. Each group combines matching folder and file names. Player variants
+prefer their Player file, falling back to the shared one. Additive names
+ending in add are indexed in the private TSV only.
+
+For a particular clip use the zero-based group number from the generated
+clips.tsv next to the output. Resolve the controller with Console Bridge
+using `!id IronManAnimRoom.esp 000805`. With that reference selected, use
+`cf Preview 0 7` for the first hit clip on the seventh set alone or
+`cf Preview 0 0` for all applicable lanes. `cf ActionNumber 2` requests
+aim and `cf WeaponNumber 2` selects pistol. Action and weapon numbers are
+zero based in IMAnimDesk.psc. Reset after testing live keywords.
+
+The TSV distinguishes player-only source paths, additive clips and unknown
+natural triggers. A folder match cannot prove an NPC will request a file.
+Use `python verify.py "<output>" "<input manifest>"` to check the full build.

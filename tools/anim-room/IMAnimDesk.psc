@@ -9,7 +9,10 @@ int gun = 0
 int task = 0
 int current = 0
 bool busy
+bool changed
 bool looping
+bool direct
+int clip = 0
 
 string Function SetTitle(int n)
     if n == 0
@@ -159,13 +162,13 @@ Function Rebuild(int old)
     while i < Starts.Length
         IMAnimSubject a = Member(Lane(i))
         a.Reset()
-        int idx = 0
-        while idx < Sets.Length
-            if a.HasKeyword(Sets[idx]) || idx + 1 == Lane(i)
+        if current != 0 || changed
+            int idx = 0
+            while idx < Sets.Length
                 a.ResetKeyword(Sets[idx])
-            endif
-            idx += 1
-        endwhile
+                idx += 1
+            endwhile
+        endif
         a.MoveTo(Starts[i])
         a.SetLinkedRef(Ends[i])
         a.SetAngle(0, 0, 180)
@@ -202,10 +205,12 @@ Function Nearby(int mode)
     endif
     busy = true
     int i = 0
+    (Game.GetFormFromFile(0x893, "IronManAnimRoom.esp") as GlobalVariable).Mod(1)
     current = (current + 1) % Starts.Length
     int pick = current
     Actor player = Game.GetPlayer()
     if player.GetParentCell() == GetParentCell()
+        changed = true
         i = 1
         while i < Starts.Length
             if mode == 1
@@ -237,6 +242,51 @@ Function Nearby(int mode)
     busy = false
 EndFunction
 
+Function Browse(int number)
+    int size = IMAnimIndex.Count()
+    clip = (number + size) % size
+    Debug.Notification(clip + " / " + IMAnimIndex.Caption(clip))
+EndFunction
+
+Function Preview(int number, int only = 0)
+    if number < 0 || number >= IMAnimIndex.Count()
+        return
+    endif
+    Browse(number)
+    int[] picks = IMAnimIndex.Clips(clip)
+    int i = 0
+    while i < picks.Length
+        int id = picks[i] - 1
+        if id >= 0 && (only == 0 || only == i + 1)
+            IMAnimSubject a = Member(i + 1)
+            a.DirectClip = Game.GetFormFromFile(0x800 + id % 1800, "IronManClips" + (id / 1800) + ".esp") as Idle
+            a.Accepted = false
+        endif
+        i += 1
+    endwhile
+    i = 0
+    while i < picks.Length
+        if picks[i] > 0 && (only == 0 || only == i + 1)
+            Member(i + 1).StartTimer(0.15, 101)
+        endif
+        i += 1
+    endwhile
+    Utility.Wait(0.8)
+    int ok = 0
+    i = 0
+    while i < picks.Length
+        if picks[i] > 0 && (only == 0 || only == i + 1) && Member(i + 1).Accepted
+            ok += 1
+        endif
+        i += 1
+    endwhile
+    (Game.GetFormFromFile(0x890, "IronManAnimRoom.esp") as GlobalVariable).SetValue(ok)
+    Debug.Notification("Direct requests accepted: " + ok)
+    if direct
+        StartTimer(4.0)
+    endif
+EndFunction
+
 Function Run()
     int i = 0
     Debug.Notification(Title(task) + " / " + GunTitle(gun))
@@ -250,10 +300,28 @@ Function Run()
 EndFunction
 
 Event OnTimer(int n)
-    if looping && !busy && Game.GetPlayer().GetParentCell() == GetParentCell()
-        Run()
+    if !busy && Game.GetPlayer().GetParentCell() == GetParentCell()
+        if direct
+            Preview(clip)
+        elseif looping
+            Run()
+        endif
     endif
 EndEvent
+
+Function ActionNumber(int number)
+    if number >= 0 && number < 30 && !busy
+        task = number
+        Press(11)
+    endif
+EndFunction
+
+Function WeaponNumber(int number)
+    if number >= 0 && number < 13 && !busy
+        gun = (number + 12) % 13
+        Press(9)
+    endif
+EndFunction
 
 Function Press(int n)
     if busy
@@ -266,6 +334,11 @@ Function Press(int n)
     busy = true
     int i = 0
     int old = team
+    if n < 16
+        direct = false
+    else
+        looping = false
+    endif
     if n <= 3
         task = n
         Run()
@@ -316,6 +389,22 @@ Function Press(int n)
             i += 1
         endwhile
         Debug.Notification("1 cycle / 2 spread. Test save only.")
+    elseif n == 16
+        Preview(clip)
+    elseif n == 17
+        Browse(clip + 1)
+    elseif n == 18
+        Browse(clip - 1)
+    elseif n == 19
+        Browse(clip + 25)
+    elseif n == 20
+        Browse(clip - 25)
+    elseif n == 21
+        direct = !direct
+        Debug.Notification("Direct repeat " + direct)
+        if direct
+            Preview(clip)
+        endif
     endif
     busy = false
 EndFunction

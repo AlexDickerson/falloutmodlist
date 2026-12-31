@@ -2,11 +2,20 @@ Scriptname IMAnimSubject extends Actor
 int Property selection Auto
 Weapon last
 bool moving
+Idle Property DirectClip Auto
+bool Property Accepted Auto
 
 Event OnLoad()
     SetRestrained(true)
     SetAngle(0, 0, 180)
+    RegisterForAnimationEvent(self, "weaponFire")
     StartTimer(1.0, 100)
+EndEvent
+
+Event OnAnimationEvent(ObjectReference source, string signal)
+    if source == self && signal == "weaponFire"
+        (Game.GetFormFromFile(0x891, "IronManAnimRoom.esp") as GlobalVariable).Mod(1)
+    endif
 EndEvent
 
 Event OnCombatStateChanged(Actor target, int stateNow)
@@ -74,7 +83,9 @@ Function Arm()
 EndFunction
 
 Function Act(int id)
-    PlayIdleAction(Game.GetForm(id) as Action, GetLinkedRef())
+    if PlayIdleAction(Game.GetForm(id) as Action, GetLinkedRef())
+        (Game.GetFormFromFile(0x892, "IronManAnimRoom.esp") as GlobalVariable).Mod(1)
+    endif
 EndFunction
 
 Function Aim()
@@ -96,7 +107,9 @@ Event OnTimer(int n)
     if !Is3DLoaded() || IsDead()
         return
     endif
-    if n == 100
+    if n == 101
+        Accepted = PlayIdle(DirectClip)
+    elseif n == 100
         Arm()
     elseif n == 0
         Act(0x4a58)
