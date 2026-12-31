@@ -28,6 +28,9 @@ namespace Fixes
 	bool TextureUploads();
 	bool LowerGun();
 
+	// After all F4SE plugins have loaded.
+	bool OutfitRedress();
+
 	// When the game has loaded its plugins.
 	void ProneView();
 	bool InteriorFog();

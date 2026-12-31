@@ -27,6 +27,15 @@
     },
     {
       "type": "switcher",
+      "text": "Keep NPC outfits",
+      "help": "Adding or removing inventory items no longer makes people change back into their default clothes.",
+      "id": "bOutfitRedress:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "Neutral people forgive stray hits",
       "help": "During a fight, neutral people take a few of your hits before they turn on you. Animals and creatures don't.",
       "id": "bStrayHits:Fixes",

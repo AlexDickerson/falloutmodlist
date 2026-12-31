@@ -6,6 +6,7 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | --- | --- | --- |
 | `bLockpickAngle` | A new lockpick starts at the angle where the last one broke | Remember Lockpick Angle |
 | `bReloadAndView` | The view can't be changed during a reload, and a reload never starts again because of it | Reload Fix |
+| `bOutfitRedress` | NPCs keep their clothes when items enter or leave their inventory | Outfit ReDress Fix |
 | `bStrayHits` | Neutral people count as friends when the player hits them, so they forgive a few hits during a fight. Animals and creatures don't | Simple Offence Suppression |
 | `bCompanionCollision` | The player walks through companions. Others still bump into them | Disable Companion Collision |
 | `bGreetings` | People greet the player only if the player looks towards them | To Your Face |
@@ -38,6 +39,7 @@ All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes
 
 Before it changes an instruction, the plugin compares it with the one in 1.10.163. If it differs, that fix stays off and `EngineFixes.log` says `not possible`, which also happens if the mod it replaces is still on. The addresses were checked in the disassembly.
 
+- **Outfits**. At F4SE post-load, skip this fix if Outfit-ReDress-Fix.dll or its registered plugin is present. Otherwise check the call at Actor::RedressIfNeeded + 0x29 (ID 323782) still goes to AIProcess::Set3DUpdateFlag (ID 236542). Pass only kModel there, leaving other callers alone. The offset and flag come from [the original hook](https://github.com/GELUXRUM/Outfit-ReDress-Fix/blob/5a320207293f25fc1123a3e6a1906d4dff12b826/src/hooks.cpp). The [pinned library](https://github.com/Dear-Modding-FO4/commonlibf4/blob/e69da603a6a8aaad3f4427d785b9a456e95b70c4/include/RE/IDs.h) identifies both functions for 1.10.163.
 - **Stray hits:** the limits are the game settings `iFriendHitCombatAllowed` (3) and `iFriendHitNonCombatAllowed` (0). So outside a fight, one hit still makes an enemy.
 - **Silent player:** the line gets the path of a voice file that doesn't exist, which the game handles like a mod without voices.
 - **Scope zoom:** the game takes as many degrees off the gun's field of view as off the room's. The plugin replaces the function that gives the gun's, so it narrows by the same factor instead. `iZoomedGun` under `[View]` is how much of a scope's zoom the gun takes, in percent. Sights up to 1.5x take all of it, scopes from 4x on take `iZoomedGun`, with a smooth change between.
@@ -69,4 +71,6 @@ The idle input sink at RVA 0x1249C90 checks the camera's auto-vanity flag and ca
 
 ## Credit
 
-The code is our own. Where to make the changes for the lockpick and the silent player comes from [Remember Lockpick Angle NG](https://github.com/Ungeziefi/Remember-Lockpick-Angle-NG) by Ungeziefi and [Silent Protagonist NG](https://github.com/TheGamerX20/SilentProtagonistNG) by TheGamerX20, both GPL-3.0. The ideas for the others come from the mods in the table; that sets can share the numbers is from [JOURNALISM](https://www.nexusmods.com/fallout4/mods/113281) by Jaymach.
+[Outfit ReDress Fix 1.0.0](https://www.nexusmods.com/fallout4/mods/72657) by Snapdragon (diagnosis and fix) and GELUXRUM (plugin). The adapted hook remains under the [MIT license](data/EngineFixes/Outfit-ReDress-Fix-LICENSE.txt), copyright (c) 2023 GELUXRUM. The notice ships with the DLL.
+
+The remaining code is our own. Where to make the changes for the lockpick and the silent player comes from [Remember Lockpick Angle NG](https://github.com/Ungeziefi/Remember-Lockpick-Angle-NG) by Ungeziefi and [Silent Protagonist NG](https://github.com/TheGamerX20/SilentProtagonistNG) by TheGamerX20, both GPL-3.0. The ideas for the others come from the mods in the table; that sets can share the numbers is from [JOURNALISM](https://www.nexusmods.com/fallout4/mods/113281) by Jaymach.
