@@ -32,7 +32,7 @@ class PlanTests(unittest.TestCase):
 
     def test_reject_bad_plan(self):
         for old, new in [
-            ("-448", "-50"), ("2,8", "5,8"), ("berry", "laser"), ("tutorial\t1", "tutorial\t2"),
+            ("-512", "-50"), ("1,5", "5,5"), ("berry", "laser"), ("tutorial\t1", "tutorial\t2"),
             ("industrial\t0\tDF23=10", "industrial\t1\tDF23=9"),
         ]:
             with self.subTest(old=old), self.assertRaises(ValueError):

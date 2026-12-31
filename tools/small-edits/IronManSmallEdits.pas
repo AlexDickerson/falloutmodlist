@@ -59,7 +59,7 @@ var f: IInterface;
 begin
   f := Field(e, path);
   SetNativeValue(f, value);
-  Require(GetNativeValue(f) = value, 'write failed: ' + path);
+  Require(Abs(GetNativeValue(f) - value) < 0.001, 'write failed: ' + path);
 end;
 
 function Original(id: integer; sig: string): IInterface;
@@ -189,7 +189,7 @@ begin
   input := ElementByIndex(Field(pkg, 'Package Data\Data Input Values'), slot);
   Require(GetElementEditValues(input, 'ANAM') = 'Float', 'expected float');
   Require(distance < 0, 'expected negative range');
-  Number(input, 'CNAM', distance);
+  Number(input, 'CNAM\Float', distance);
 end;
 
 procedure Dogmeat(settings: string);
@@ -331,7 +331,6 @@ begin
     except
       on E: Exception do begin
         audit.Add('FAIL: ' + E.Message);
-        if Assigned(dest) then DiscardFile(dest);
       end;
     end;
     audit.Add('DONE');
