@@ -630,9 +630,11 @@ namespace
 				return false;
 			}
 		}
-		Vector Trace(RE::Actor& a_owner, Vector a_from, Vector a_forward)
+
+		Vector Trace(RE::Actor& a_owner, Vector a_from, Vector a_forward, bool a_eye)
 		{
 			const auto end = a_from + a_forward * 30000.0f;
+			const auto miss = a_eye ? a_from + a_forward * Aim::SKY_DISTANCE : end;
 			const auto cell = a_owner.GetParentCell();
 			for (int i = 0; cell && i < 16; ++i) {
 				RE::bhkPickData pick;  // UNVERIFIED here: projectile query layout as used by Site Markers
@@ -654,7 +656,7 @@ namespace
 				}
 			}
 			// An unobstructed beam keeps a visible spot against the sky in first person.
-			return a_from + a_forward * 180.0f;
+			return miss;
 		}
 
 		struct Pair
@@ -668,7 +670,7 @@ namespace
 			void Move(RE::PlayerCharacter& a_player)
 			{
 				const auto actor = owner.get();
-				if (!actor || !actor->GetWeaponMagicDrawn() || actor->IsDead(false) ||
+				if (!actor || !actor->GetParentCell() || !actor->GetWeaponMagicDrawn() || actor->IsDead(false) ||
 				    !beam->parent || !dot->parent || (actor.get() == &a_player && first != InFirstPerson())) {
 					return;
 				}
@@ -699,10 +701,10 @@ namespace
 						converge = true;
 					}
 				}
-				auto target = Trace(*actor, from, ray);
-				if (converge && !Aim::CanConverge(along, target - start)) {
-					target = Trace(*actor, start, along);
-					converge = false;
+				auto target = Trace(*actor, from, ray, converge);
+				// The eye can see a surface behind the emitter. Never turn the beam backwards.
+				if (converge && along.Dot(target - start) <= 0.0f) {
+					target = Trace(*actor, start, along, false);
 				}
 				Aim::Frame turn{};
 				auto& local = beam->local;
@@ -724,17 +726,6 @@ namespace
 				RE::NiUpdateData update;
 				beam->UpdateTransforms(update);
 				dot->UpdateTransforms(update);
-				if (first) {
-					static unsigned sample = 0;
-					if (++sample % 120 == 1) {
-						const auto actual = V(dot->world.translate + dot->world.rotate * dot->modelBound.center * dot->world.scale) + shift;
-						const auto error = actual - target;
-						const auto relative = from - shift;
-						const auto source = start - from;
-						REX::INFO("placement sample {} eye {:.2f} {:.2f} {:.2f} muzzle {:.2f} {:.2f} {:.2f} ray {:.3f} {:.3f} {:.3f} scale {:.3f} depth {:.1f} error {:.2f} {:.2f} {:.2f}",
-							converge, relative.x, relative.y, relative.z, source.x, source.y, source.z, ray.x, ray.y, ray.z, base.scale, ray.Dot(target - from), error.x, error.y, error.z);
-					}
-				}
 				if (!std::exchange(logged, true)) {
 					REX::INFO("laser placement {} {} / {}, distance {:.1f}", first ? "first" : "world", NameOf(*beam), NameOf(*dot), std::sqrt(delta.Dot(delta)));
 				}
@@ -935,7 +926,7 @@ namespace
 		{
 			const std::scoped_lock lock{ mutex };
 			if (!autoBeam) {
-				if (const auto player = RE::PlayerCharacter::GetSingleton()) {
+				if (const auto player = RE::PlayerCharacter::GetSingleton(); player && !renew) {
 					for (auto& pair : pairs) {
 						pair.Move(*player);
 					}
@@ -1231,11 +1222,6 @@ namespace
 		static void Install()
 		{
 			autoBeam = REX::W32::GetModuleHandleA("AutoBeam.dll") != nullptr;
-			if (autoBeam) {
-				REX::INFO("Auto Beam loaded: leaving placement to it, keeping the existing dot correction");
-			} else {
-				REX::INFO("Gun Lights handles laser placement");
-			}
 			const auto call = REL::ID(633524).address() + 0x22D;
 			if (*reinterpret_cast<const std::uint8_t*>(call) != 0xE8) {
 				REX::ERROR("no call at {:X}, so dots aren't centered", call);
@@ -1247,6 +1233,11 @@ namespace
 			std::memcpy(&distance, reinterpret_cast<const void*>(call + 1), sizeof(distance));
 			original = reinterpret_cast<decltype(original)>(call + 5 + distance);
 			REL::GetTrampoline().write_call<5>(call, Hook);
+			if (autoBeam) {
+				REX::INFO("Auto Beam loaded: leaving placement to it, keeping the existing dot correction");
+			} else {
+				REX::INFO("Gun Lights handles laser placement");
+			}
 		}
 
 		static inline void (*original)(void*){ nullptr };
@@ -1270,7 +1261,8 @@ namespace
 		ui->RegisterSink(&menus);
 		REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
 		FrameEnd::Install();
-		PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
+		PlayerUpdate::original = reinterpret_cast<const std::uintptr_t*>(player.address())[0xCF];
+		player.write_vfunc(0xCF, PlayerUpdate::Hook);
 	}
 
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)

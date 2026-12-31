@@ -6,6 +6,9 @@ namespace Aim
 {
 	using Rules::Vector;
 
+	// Visual fallback only. The ray itself still checks the full loaded range.
+	inline constexpr float SKY_DISTANCE{ 180.0f };
+
 	inline bool Unit(Vector a_v, Vector& a_out)
 	{
 		const auto length = std::sqrt(a_v.Dot(a_v));

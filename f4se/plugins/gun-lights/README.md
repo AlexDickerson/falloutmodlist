@@ -21,7 +21,7 @@ Checked in a disassembly of 1.10.163:
 - The numbers in the light records are changed only while the game makes the light, so NPCs and helmet lamps keep theirs.
 - A laser is a shape on the gun. The plugin hides the shapes named in [Rules.h](src/Rules.h), and shows only what it hid itself.
 - The mods draw the laser's dot as a flat disc of one color. In first person the plugin gives it a small bright middle in a faint glow: it changes the texture, its size, the color and the blending on the dot's shape, on a copy of its material. The texture is ours, drawn by [laser_dot.py](../../../tools/gun-lights/laser_dot.py). Dots with a moving texture keep the mod's texture and size.
-- Without Auto Beam, Gun Lights checks the projectile path each frame. A raised first-person gun converges on the camera target. When it turns far aside or reloads, the laser follows the gun. NPC and third-person beams follow their own emitters. A miss uses the far end of the ray. The beam keeps its model length. The dot and beam are positioned in their respective parent frames, accounting for offsets in the mesh.
+- Without Auto Beam, Gun Lights checks the projectile path each frame. A raised first-person gun converges on a point traced from the first-person eye in the direction the player looks. When it turns far aside or reloads, the laser follows the gun. NPC and third-person beams follow their own emitters. On a miss the raised first-person laser keeps a visible spot against the sky. Other beams use the far end of the ray. The beam keeps its model length. The dot and beam are positioned in their respective parent frames, accounting for offsets in the mesh.
 - With Auto Beam installed it still places the laser. Gun Lights logs this and only applies its existing alignment correction after that placement.
 - Night vision is an image space modifier. The game keeps the active ones in a list (`TES`, offset 0xA0), and the plugin looks for names with "NightVision", "NVG", "_NV" or "ScopeTargetingIR" in it, without "Thermal". Four thermal sights have a filter with "NightVision" in its name and are left out one by one. A new mod whose filter has another name needs an entry in [Rules.h](src/Rules.h).
 - Night vision multiplies all light, which blew the dot up into a white square. While it is on, every laser's dot is dimmer and doesn't grow on the screen up close (numbers in [Rules.h](src/Rules.h), matched to West Tek's goggles).
@@ -33,6 +33,7 @@ Other plugins can read the switches, see `include/GunLightsAPI.h`. The radial me
 
 ## Limits
 
+- Placement needs a recognizable beam and dot pair. A model with only one of them keeps its own placement.
 - A flashlight model without a `BSValueNode` counts as having no light.
 - The laser's bonus to accuracy stays while the beam is off.
 
