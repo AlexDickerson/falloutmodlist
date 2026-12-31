@@ -1,0 +1,61 @@
+{
+  "modName": "NightVisionLight",
+  "displayName": "Night Vision Light",
+  "minMcmVersion": 1,
+  "content": [
+    {
+      "type": "switcher",
+      "text": "Enabled",
+      "help": "Add a camera light during night vision.",
+      "id": "bEnabled:Light",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Brightness",
+      "help": "Light intensity before the night vision filter.",
+      "id": "fBrightness:Light",
+      "valueOptions": {
+        "min": 0.05,
+        "max": 4,
+        "step": 0.05,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Range",
+      "help": "Game units. About 70 units per meter.",
+      "id": "fRange:Light",
+      "valueOptions": {
+        "min": 200,
+        "max": 4000,
+        "step": 100,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Width",
+      "help": "Full beam angle in degrees.",
+      "id": "fWidth:Light",
+      "valueOptions": {
+        "min": 60,
+        "max": 150,
+        "step": 5,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "switcher",
+      "text": "Shadows",
+      "help": "Shadows cost frame rate. With shadows off, the light can pass through walls.",
+      "id": "bShadows:Light",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    }
+  ]
+}

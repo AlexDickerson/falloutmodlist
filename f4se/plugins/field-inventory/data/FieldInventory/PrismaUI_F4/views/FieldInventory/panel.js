@@ -7,7 +7,7 @@
   var data = { list: 0, items: [], slots: [], weight: 0, capacity: 0, caps: 0 };
   var refused = 0;
   var dropping = 0;  // how many to drop, while asking
-  var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false;
+  var selected = -1, tab = "All", sort = 0, later = 0, pause = 0, open = false, stale = 0;
 
   var screen = {
     item: function (row) {
@@ -144,6 +144,13 @@
     Models.watch();
     drawPages();
     draw();
+    // A list that isn't the answer to gameAttach or gameFit leaves that page with old row numbers, and its next choice
+    // would be refused. Their own answer follows the list at once, so wait a moment before asking.
+    clearTimeout(stale);
+    if (page === "attachments") stale = setTimeout(function () {
+      var got = seen.attachments;
+      if (open && page === "attachments" && got && !got.none && got.list !== data.list && selected >= 0) call("gameAttach", data.list + " " + selected);
+    }, 150);
   };
   // Why the game didn't equip or use something. Its own message is behind the panel.
   window.showRefusal = function (text) {
@@ -155,6 +162,7 @@
   window.onClose = function () {
     clearTimeout(refused);
     $("#refusal").style.display = "none";
+    clearTimeout(stale);
     clearTimeout(later);
     clearTimeout(pause);
     clearTimeout(again);
@@ -163,6 +171,8 @@
     armed = -1;
     note = "";
     codex.reset();
+    // The other pages ask again when they are opened, so that nothing old can be picked while the game answers.
+    ["quests", "notes", "workshops", "statistics", "status", "map", "radio"].forEach(function (name) { delete seen[name]; });
     open = false;
     gameRig = false; rigAsked = "";
     dropping = 0;
@@ -399,7 +409,7 @@
     (function step() {
       tape = setTimeout(function () {
         if (!open || page !== "notes") return;
-        var el = $("#tapetime");
+        var el = $('#tapetime[data-id="' + id + '"]');  // the card may show another tape
         if (el) el.textContent = playTime(id);
         if (++ticks % 4 === 0) call("gameTab", "notes");
         step();
@@ -711,7 +721,7 @@
       else if (chosen.kind === "screen") body = '<div class="text tapeonly">This holotape runs on the Pip-Boy\'s screen. Press P for the Pip-Boy.</div>';
       else {
         var bars = Array.from({ length: 60 }, function (_, i) { return '<i style="height:' + (1 + Math.abs(Math.sin(i * 1.7) * Math.sin(i * 0.23)) * 8).toFixed(1) + "rem;animation-delay:-" + (i * 0.13).toFixed(2) + 's"></i>'; }).join("");
-        body = '<div class="tapewave' + (chosen.playing ? " on" : "") + '">' + bars + '</div><div class="freq"><b id="tapetime">' + (chosen.playing ? playTime(chosen.id) : "0:00") + "</b><span>" + (chosen.playing ? "Playing" : "Stopped") + "</span></div>";
+        body = '<div class="tapewave' + (chosen.playing ? " on" : "") + '">' + bars + '</div><div class="freq"><b id="tapetime" data-id="' + chosen.id + '">' + (chosen.playing ? playTime(chosen.id) : "0:00") + "</b><span>" + (chosen.playing ? "Playing" : "Stopped") + "</span></div>";
         if (chosen.playing) follow(chosen.id);
       }
       // A tape that plays is followed whichever line is chosen.

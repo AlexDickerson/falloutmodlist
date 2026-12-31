@@ -78,6 +78,7 @@ def fuel(game, kit):
 
 @check("interactions-sexchange", fault=without("sexchange"), last=True)
 def sexchange(game, kit):
+    game.form("IronManQuickStart.esp", "000800")        # its quest: can't tell without the Quick Start
     male = lambda: game.number("player.getissex male")
     before = male()
     game.run('cgf "IronManQuickStart.RunCommand" "player.sexchange"', "!wait 5")

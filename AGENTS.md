@@ -41,7 +41,7 @@ On the PC you may research the game's code. `..\engine\` next to your clone hold
 ## Limits
 
 - This repository is public. Never commit personal names, email addresses, keys, login tokens, saves, mod archives, or other authors' assets or plugin data. The same goes for pull request text and logs.
-- You don't run the game on the PC, and you never change the live mod setup. The one way to run the game is [a test on the server](#testing-in-the-game-on-the-server), when the task asks for one.
+- You never change the live mod setup. You run the game only as [a test on the server](#testing-in-the-game-on-the-server) when the task asks for one, or in [free slots on the PC](#free-pc-slots-until-2026-12-31-500-et) while that section is in date.
 - Don't write player-facing text with a narrative voice or function (dialogue, notes, lore, descriptions). A person writes those. Menu labels and popups are fine.
 - Don't edit `modlist/live/` or `modlist/*.csv`. They are a snapshot of the real setup.
 
@@ -63,6 +63,7 @@ Run the tool from a clone at the latest `origin/main`, in `tools\game-slots`:
 python game.py --state "<slots>" claim --server --as "Codex ALE-n" --for "what you test, in plain words" --wait 30
 python game.py --state "<slots>" start <claim> --visit DebugRange
 python game.py --state "<slots>" send <claim> "player.getav health" "!state"
+python game.py --state "<slots>" picture <claim> --out <new .jpg in your job folder> --note "what to look at"
 python game.py --state "<slots>" stop <claim> --out <new folder in your job folder>
 python game.py --state "<slots>" release <claim>
 ```
@@ -76,7 +77,7 @@ python game.py --state "<slots>" release <claim>
 - To test files that aren't installed, add `--list changes.json` to `claim` ([how](tools/game-slots/README.md#a-list-of-your-own)). A folder that holds only your changed DLL or plugin is enough. The DLL comes from your pull request's GitHub build ([f4se/README.md](f4se/README.md#build)) or from a build of your own. Use only files that you made or that the build made.
 - `send` succeeds even when the game rejects a command, so read the text. The character is new and has no gear; [console-bridge](f4se/plugins/console-bridge) lists `!give`, `!state` and the other test commands.
 
-**Only your own server claim.** Never claim without `--server`, and never run `check.py`, `pictures.py`, `server-sync` or `stop-all`: they use the PC or end other people's tests. Never connect to the server yourself, change the slot folder's files, or change your sandbox settings to get through. The server's address and key file are in the slot folder's `config.json`: never put anything from it in the repository, a pull request or a log you attach.
+**Only your own claims.** Never claim without `--server` (except [as below](#free-pc-slots-until-2026-12-31-500-et)), and never run `check.py`, `pictures.py`, `server-sync` or `stop-all`: they use the PC or end other people's tests. Never connect to the server yourself, change the slot folder's files, or change your sandbox settings to get through. The server's address and key file are in the slot folder's `config.json`: never put anything from it in the repository, a pull request or a log you attach.
 
 **When the tool says no** (exit code 2 means "not now"):
 
@@ -95,7 +96,7 @@ python game.py --state "<slots>" release <claim>
 python game.py --state "<slots>" run <claim> --plan <file or folder> --out <new folder in your job folder>
 ```
 
-`run` plays the plans from [ai-tests](tools/ai-tests), and `report.py` there reads the results. It runs at normal speed only: don't use `fast.py`, which claims PC slots. AI tests may use all four server copies while no server test is waiting; take the fourth [as a short claim of its own](tools/game-slots/SERVER.md#enemy-ai-tests). Compare server numbers only with server numbers; the handover says how one calibration against the PC is done. The check for doorways within 2 s has missed in some server runs, and it isn't known whether the server causes that.
+`run` plays the plans from [ai-tests](tools/ai-tests), and `report.py` there reads the results. On the server it runs at normal speed only: `fast.py` claims PC slots. AI tests may use all four server copies while no server test is waiting; take the fourth [as a short claim of its own](tools/game-slots/SERVER.md#enemy-ai-tests). Compare server numbers only with server numbers; the handover says how one calibration against the PC is done. The check for doorways within 2 s has missed in some server runs, and it isn't known whether the server causes that.
 
 **Looking inside the game**, to find functions, offsets and what they are called with. After `start`:
 
@@ -109,7 +110,30 @@ Offsets count from the start of Fallout4.exe, as in the Address Library. `break`
 
 If the game crashes or closes, `stop` with `--out`, release, and report what you ran and what the logs show.
 
-The server has no PrismaUI and takes no pictures. Frame rates don't compare with the PC, and mods with "(personal)" in their name aren't there. If a test needs one of these, say in your report that it needs the PC.
+`picture` saves what your copy shows and adds it to the owner's screenshot review, marked as from the server ([details](tools/game-slots/SERVER.md#pictures)). Never commit a game picture or attach one to a pull request.
+
+The server has no PrismaUI, and its lighting and settings differ from the owner's game. Frame rates don't compare with the PC, and mods with "(personal)" in their name aren't there. If a test needs a panel, a frame rate, exact lighting or such a mod, say in your report that it needs the PC.
+
+## Free PC slots, until 2026-12-31 5:00 ET
+
+For this one night your AI tests may also use slots on the PC that nobody else wants. After that time the tool refuses, and you are back on the server only.
+
+```
+python game.py --state "<slots>" claim --as "Codex ALE-n" --for "what you test" --why-pc ai --list changes.json --minutes 15
+```
+
+Or, from `tools\ai-tests`, the fast AI tests (one to three copies):
+
+```
+python fast.py --as "Codex ALE-n" --for "what you test" --plan <folder> --out <new folder> --copies 2 --slots "<slots>" --game ..\game-slots\game.py
+```
+
+- A claim holds 15 minutes at most, also while a test runs. Split longer tests, and `release` as soon as you're done.
+- Everyone else goes first. "goes before Codex" or "only n slots are free" means try again later, or use the server. `--wait` retries but holds no place in the queue.
+- Only your own list (`--list`, or `--no-ui`; `fast.py` does this itself). Never `--pc`, `check.py` or `pictures.py`, and never touch the live mods, Mod Organizer or the downloads folder.
+- Don't copy the game or the mod list anywhere: the PC is short of disk space.
+- While the owner plays, the tool refuses. Don't try to get around it.
+- Fast runs on the PC and normal-speed runs on the server don't compare. Say in your report which each result is.
 
 ## Standing decisions
 

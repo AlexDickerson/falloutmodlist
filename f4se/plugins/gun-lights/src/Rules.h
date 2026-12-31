@@ -58,6 +58,22 @@ namespace Rules
 		return { mix(a_own.r), mix(a_own.g), mix(a_own.b) };
 	}
 
+	// Night vision is a filter over the picture (an image space modifier), and what sets one apart is its name: the goggles,
+	// helmets and scopes on the list all have one of these in it. Thermal ones don't count, since they see heat and no laser.
+	// The short fade after switching off has "Off" in its name.
+	inline bool IsNightVision(std::string_view a_filter)
+	{
+		std::string name{ a_filter };
+		std::ranges::transform(name, name.begin(), [](char a_letter) { return a_letter >= 'A' && a_letter <= 'Z' ? static_cast<char>(a_letter + ('a' - 'A')) : a_letter; });
+		const auto has = [&](std::string_view a_part) { return name.find(a_part) != std::string::npos; };
+		// Thermal sights whose filter is a renamed copy of the night vision one (SR2.esp, CombinedArmsNV.esp).
+		constexpr std::array<std::string_view, 4> THERMAL{ "zd_scopenightvision_sr2", "zd_scopenightvision_akm", "zd_scopenightvision_akm1", "zd_scopenightvision_asvalexperimental" };
+		if (std::ranges::find(THERMAL, name) != THERMAL.end()) {
+			return false;
+		}
+		return !has("thermal") && !has("off") && (has("nightvision") || has("nvg") || has("_nv") || has("scopetargetingir"));
+	}
+
 	// What the player can pick. The first keeps the mod's own color.
 	struct LaserColor
 	{
@@ -65,13 +81,19 @@ namespace Rules
 		Color            color;
 	};
 
-	inline constexpr std::array<LaserColor, 5> LASER_COLORS{ {
+	inline constexpr std::array<LaserColor, 6> LASER_COLORS{ {
 		{ "original", { 0.0f, 0.0f, 0.0f } },
 		{ "red", { 1.0f, 0.05f, 0.02f } },
 		{ "green", { 0.0f, 1.0f, 0.04f } },
 		{ "blue", { 0.02f, 0.1f, 1.0f } },
 		{ "purple", { 0.6f, 0.0f, 1.0f } },
+		{ "infrared", { 1.5f, 1.5f, 1.5f } },
 	} };
+
+	// Only shows in night vision. White and brighter than the rest: goggles turn everything into their own color, and a
+	// laser is the brightest thing in them.
+	inline constexpr std::size_t INFRARED{ 5 };
+	static_assert(LASER_COLORS[INFRARED].name == "infrared");
 
 	// A line for each laser whose color was picked: "000183|SomeGun.esp=green". The number comes first because plugin names
 	// can start with a bracket. What can't be read is dropped.
@@ -159,6 +181,16 @@ namespace Rules
 		const float farAway = a_ourTexture ? 700.0f : 2600.0f;
 		const float least = a_ourTexture ? 0.35f : 1.0f;
 		return std::max(least, std::min(nearBy, farAway / std::max(a_distance, 1.0f)) / a_size);
+	}
+
+	// Night vision multiplies all light and turns the whole shape white. So the dot is dimmer there, and nearby it gets no
+	// larger on the screen than it is at a_near. Matched in the game to West Tek's goggles at all three strengths.
+	inline constexpr float NIGHT_DOT_BRIGHTNESS{ 3.0f };
+	inline constexpr float NIGHT_DOT_NEAR{ 450.0f };
+
+	constexpr float NightShrink(float a_shrink, float a_distance, float a_near)
+	{
+		return a_shrink * std::max(1.0f, a_near / std::max(a_distance, 1.0f));
 	}
 
 	struct Vector

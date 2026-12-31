@@ -77,6 +77,24 @@ class Game:
                 self.run(*(f'cgf "UI.CloseMenu" "{menu}"' for menu in extra), "!wait 2")
         return False
 
+    def in_a_suit(self):
+        """Whether the player wears power armor. False if the game can't say."""
+        try:
+            return self.number(f"player.wornhaskeyword {self.form('Fallout4.esm', '04D8A1')}") > 0      # ArmorTypePower
+        except (CantTell, ValueError, KeyError):
+            return False
+
+    def calm(self):
+        """Ends a fight that a check left behind, which would keep the guns unfilled and the stations shut for the checks
+        after it. Whoever a check put there stays away. The room's own people come back."""
+        fighting = [a["id"] for a in self.actors() if a.get("combat") and not a.get("dead")]
+        if not fighting:
+            return False
+        self.run(*(f"{a}.disable" for a in fighting), "player.stopcombat", "!wait 6")
+        if room := [a for a in fighting if not a.startswith("FF")]:
+            self.run(*(f"{a}.enable" for a in room), "!wait 1")
+        return True
+
     def view(self, person):
         """First or Third. After about a minute without a key the game's idle camera takes over, so make sure it isn't on."""
         for _ in range(2):

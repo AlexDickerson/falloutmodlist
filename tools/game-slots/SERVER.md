@@ -8,13 +8,13 @@ python game.py run s3fa91c --plan plans --out results\0.3.2
 python game.py release s3fa91c
 ```
 
-`run`, `start`, `send`, `stop`, `renew` and `release` work as for the PC's slots, with `--list` and `--no-ui` too. Results come in the same layout, so `report.py` and `frames.py` read them. A claim of the server's starts with `s`.
+`run`, `start`, `send`, `picture`, `stop`, `renew` and `release` work as for the PC's slots, with `--list` and `--no-ui` too. Results come in the same layout, so `report.py` and `frames.py` read them. A claim of the server's starts with `s`.
 
-An outside agent (Codex) tests here only: a claim on the PC is refused for a name that starts with `Codex`. Its rules are in [AGENTS.md](../../AGENTS.md#testing-in-the-game-on-the-server).
+An outside agent (Codex) tests here. A claim on the PC is refused for a name that starts with `Codex`, except until 2026-12-31 5:00 ET (`CODEX_PC_UNTIL` in `game.py`): plain slots with its own list, at most 15 minutes, never ahead of or alongside a waiting claim, and never the whole PC. Its rules are in [AGENTS.md](../../AGENTS.md#testing-in-the-game-on-the-server).
 
 Server claims don't count against the PC: they go on while the game is played or another program is open, and they never hold up an install. They are in `server-state.json`, apart from `state.json`, so that an older copy of the tool doesn't see them. `stop-all` ends them too.
 
-Keep on the PC: pictures that need the usual settings, frame rate measurements, panels (PrismaUI is always left out there), and anything that uses a mod with "(personal)" in its name, which never goes to the server.
+Keep on the PC: pictures whose exact lighting or settings matter, frame rate measurements, panels (PrismaUI is always left out there), and anything that uses a mod with "(personal)" in its name, which never goes to the server.
 
 ## Enemy AI tests
 
@@ -27,6 +27,22 @@ python game.py claim --server --as "..." --for "..." --slots 1 --minutes 15
 ```
 
 Give it plans that end within 15 minutes, don't `renew` it, and `release` it after that one run. A running test keeps its claim past the booked time, so the tool doesn't enforce this.
+
+## Pictures
+
+```
+python game.py start s3fa91c --visit DebugRange
+python game.py send s3fa91c "player.additem f 10" "!wait 2"
+python game.py picture s3fa91c --out pictures\\m4-side.jpg --note "does the front sight sit on the handguard?"
+```
+
+`picture` saves what the copy shows at that moment and adds it to the screenshot review (Test room > Screenshots) under the claim's `--as`, marked "From the server (slot N)". Without `--note` the claim's `--for` is the note; `--no-review` only saves the file. `--copy N` picks the copy, and `--out` must be a new `.jpg`.
+
+- Look at the file before you report what it shows. Set the scene with `send` first and wait in it for the game to draw (`!wait`).
+- It watches the window for 4 s (`--settle`) and keeps the last frame, because the first ones can be what was on the server's screen before. A game that doesn't draw (`run --draw-every 0`) gives an old picture.
+- The size is the copy's window, at the server's low settings. A claim's `--list` can set a larger one with `ini` (`iSize W`, `iSize H`), but see that the four copies share the graphics card.
+- The review is `Couch View\screenshots.py`, two folders up from the slot folder, or `"review"` in config.json.
+- Not for panels (no PrismaUI), mods with "(personal)" in their name, or anything where the lighting or the settings must match the played game.
 
 ## The mod list
 

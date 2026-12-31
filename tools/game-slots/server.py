@@ -10,6 +10,7 @@ import os
 import re
 import secrets
 import shutil
+import struct
 import subprocess
 import sys
 import tarfile
@@ -192,6 +193,44 @@ class Remote:
         return subprocess.Popen([*self.ssh, f"python3 '{file}' '{self.folder}'"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE)
 
+    def watcher(self, slot, fps, quality, seconds):
+        """Starts server_grab.py on one copy's window -> the running ssh. It ends when its stdin closes."""
+        line = f"timeout {seconds} python3 '{self.folder}/server_grab.py' '{self.folder}' {slot} {fps} {quality}"
+        return subprocess.Popen([*self.ssh, line], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+    def picture(self, slot, settle):
+        """One JPEG of the copy's window. A new grabber's first frames can be what was on the server's screen before,
+        so it takes frames for `settle` seconds and keeps the last one."""
+        pipe = self.watcher(slot, PICTURE_FPS, PICTURE_QUALITY, int(settle) + 60)
+        frames = []
+
+        def read():
+            began = None
+            while len(head := pipe.stdout.read(4)) == 4:
+                size = struct.unpack("<I", head)[0]
+                frame = pipe.stdout.read(size)
+                if len(frame) != size:
+                    return
+                frames.append(frame)
+                began = began or time.monotonic()
+                if time.monotonic() - began >= settle and len(frames) >= PICTURE_FRAMES:
+                    return
+
+        reader = threading.Thread(target=read, daemon=True)
+        try:
+            reader.start()
+            reader.join(settle + 40)        # the window may take FIND_SECONDS of server_grab.py to show
+            late = reader.is_alive()
+        finally:
+            with contextlib.suppress(OSError):
+                pipe.stdin.close()
+            pipe.kill()
+            pipe.wait()
+        reader.join(5)
+        if late or len(frames) < PICTURE_FRAMES:
+            raise ServerTrouble("the server sent no picture; is the copy still running? `start` it first")
+        return frames[-1]
+
     def collect(self, slot, to):
         data = self.run(self.command("collect"), json.dumps({"slot": slot}).encode())
         unpack(data, to)
@@ -219,6 +258,7 @@ def unpack(data, to):
 
 
 PASS_MINUTES = 10
+PICTURE_FPS, PICTURE_QUALITY, PICTURE_FRAMES = 4, 95, 8
 
 
 def still_waits(claims, claim):
@@ -643,6 +683,14 @@ class ServerSlots:
                 pipe.wait(30)
             except subprocess.TimeoutExpired:
                 pipe.kill()
+
+    def picture(self, name, copy=1, settle=4):
+        """What one of the claim's copies shows now -> (claim, slot, JPEG)."""
+        claim = self.keep(name)
+        slots = claim["slots"]
+        if not 1 <= copy <= len(slots):
+            raise ServerTrouble(f"the claim has no copy {copy}")
+        return claim, slots[copy - 1], self.remote.picture(slots[copy - 1], settle)
 
     def stop(self, name, out=None):
         slots = self.keep(name)["slots"]

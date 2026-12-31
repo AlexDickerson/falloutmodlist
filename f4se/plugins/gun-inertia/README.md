@@ -4,6 +4,7 @@ The gun in hand lags behind the player's movements and settles again. It is mean
 
 - **Turning** leaves the muzzle behind, up to 6 degrees for a rifle, and tips the gun a little.
 - **Strafing** shifts and tips it, **starting to run, sprinting and stopping** push it back or forward for a moment, and **jumping, landing and drawing** give it a kick. Stairs do nothing.
+- **Crawling** (with [Prone](../prone)): while you move on your belly with a gun up, the arms bend with the elbows out and pull in turn, and the right hand carries the gun level on its side, ejection port up, muzzle 45 degrees to the left. The left hand is a fist, palm down. The view rolls and shifts over to the pulling elbow (its own slider). Aiming, firing, reloading or stopping brings the gun back. Its own slider; it also works with the inertia switched off.
 - **Aiming** leaves 20% of all that. The gun then turns around the place the player looks from, which the game sets for each gun and sight, so the front and rear sight stay in line.
 - **Heavy guns** lag more and settle later.
 - Only the player's first person view, on foot and in power armor. Nothing happens in VATS, with the Pip-Boy up, or without a gun in hand. A gun that nobody moves is exactly where its animation, or the list below, has it.

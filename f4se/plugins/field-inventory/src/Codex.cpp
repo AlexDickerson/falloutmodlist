@@ -508,7 +508,8 @@ namespace Codex
 			} else if (const auto armor = form->As<RE::TESObjectARMO>()) {
 				out += std::format(",\"armor\":{},\"weight\":{:.2f}", armor->armorData.rating, armor->armorData.weight);
 			} else if (const auto ammo = form->As<RE::TESAmmo>()) {
-				out += std::format(",\"damage\":{:.1f},\"pierce\":{:.1f},{}", ammo->data.damage + Items::BlastOf(ammo->data.projectile), Pierce(*ammo), ModelText(ItemModel(*ammo)));
+				const auto blast = Items::BlastOf(ammo->data.projectile);
+				out += std::format(",\"damage\":{:.1f},\"blast\":{:.1f},\"pierce\":{:.1f},{}", ammo->data.damage + blast, blast, Pierce(*ammo), ModelText(ItemModel(*ammo)));
 			}
 			out += '}';
 		}

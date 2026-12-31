@@ -1,10 +1,10 @@
 target("BulletSpeed", function()
-    set_version("0.2.0")
+    set_version("0.3.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "BulletSpeed",
         author = "AlexDickerson",
-        description = "A bullet flies at the speed of the loaded round, whatever projectile an attachment gives it"
+        description = "A bullet flies at the speed of the loaded round, whatever projectile an attachment gives it, and sounds like it going past"
     })
     -- never copy into a game or mod folder as a side effect of building
     set_values("commonlib.plugin.install", false)

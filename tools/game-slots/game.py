@@ -8,6 +8,7 @@ python game.py renew <claim> [--minutes 20]
 python game.py release <claim>
 python game.py stop-all
 python game.py claim ... --server          a copy on the Linux server instead, then run, start, send, stop and release as above
+python game.py picture <claim> --out name.jpg [--note "what to look at"]    what a server copy shows, into the owner's review
 python game.py debug <claim> [--copy N] break|read|detach ...    look inside a server copy's game; see SERVER.md
 python game.py server-sync [--background|--stop]   brings the server's mod list up to the installed one; see SERVER.md
 
@@ -26,7 +27,7 @@ import subprocess
 import threading
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import own_list
@@ -161,6 +162,17 @@ def running(record, processes):
     return next((p for p in processes if record and [p.pid, p.started] == list(record[:2])), None)
 
 
+# Codex may use free slots on the PC for one night (the owner, 2026-12-31 UTC), until the install round at 5:00 ET.
+# After this time it is refused on the PC again, with nothing to switch off.
+CODEX_PC_UNTIL = datetime(2026, 12, 31, 10, tzinfo=timezone.utc).timestamp()
+CODEX_PC_MINUTES = 15       # one claim, however it is renewed while it runs
+
+
+def is_codex(who):
+    """By the name alone: it catches a forgotten --server, also from check.py."""
+    return who.lower().startswith("codex")
+
+
 class Slots:
     def __init__(self, folder, config, pc=None, clock=time.time, sleep=time.sleep):
         self.folder, self.c, self.pc, self.clock, self.sleep = Path(os.path.abspath(folder)), {**DEFAULTS, **config}, pc or PC(), clock, sleep
@@ -281,8 +293,15 @@ class Slots:
         so many minutes, and are ended then, and those that work in `steps` and ask pc_wanted(claim) after each.
         With reuse, which returns the number of the installed version, one slot may come with a running game of that version, see park()."""
         self.check_minutes(minutes, pc)
-        if who.lower().startswith("codex"):     # by the name alone: it catches a forgotten --server, also from check.py
-            raise Trouble("Codex tests on the server only: claim --server")
+        codex = is_codex(who)
+        if codex:
+            if self.clock() >= CODEX_PC_UNTIL:
+                raise Trouble("Codex tests on the server only: claim --server")
+            if pc or within is not None or steps:
+                raise Trouble("Codex may claim plain slots on the PC, or claim --server")
+            if self.changes is None:
+                raise Trouble("on the PC, Codex tests only with its own list: add --list or --no-ui")
+            minutes = min(minutes, CODEX_PC_MINUTES)
         if within is not None:
             if pc or not 0 < within <= MOST_SLOT_MINUTES:
                 raise Trouble(f"--within is for slots, and for more than 0 and at most {MOST_SLOT_MINUTES} minutes")
@@ -304,6 +323,12 @@ class Slots:
                 why, taken, passed = self.obstacle(s, processes, slots, pc, since, needs, in_turn, minutes)
                 granted = {"who": who, "what": what, "slots": taken, "pc": pc, "waiting": bool(why),
                            "since": since, "until": self.clock() + minutes * 60}
+                if codex:       # it comes after everyone: nothing while another claim waits or holds the whole PC
+                    if self.clock() >= CODEX_PC_UNTIL:
+                        why = "Codex's time on the PC is over: claim --server"
+                    elif first := self.ahead_of_codex(s):
+                        why = f"{first['who']} goes before Codex: {first['what']}"
+                    granted["ends"] = granted["until"] = min(granted["until"], CODEX_PC_UNTIL)
                 if why_pc and not pc:
                     granted["why_pc"] = why_pc      # for claims.log: why this test didn't go to the server
                 if self.changes is not None and not pc:
@@ -332,7 +357,8 @@ class Slots:
                     s["claims"][name] = granted | {"active": self.clock()}
                     self.note("got", name, granted, waited=round(self.clock() - since))
                     return name, granted
-                if self.clock() < deadline:
+                # Codex isn't written down: it never holds a place in the queue, also not for older copies of this tool.
+                if self.clock() < deadline and not codex:
                     # Written down so that no new slots are given out before it. Lapses if this program dies.
                     s["claims"][name] = {**granted, "until": self.clock() + 30, "why": why}
                     if (kind := re.sub(r"\d+|:.*", "", why)) != told:
@@ -342,6 +368,11 @@ class Slots:
                 self.note("refused", name, granted, why=why, waited=round(self.clock() - since))
                 raise NotNow(why)
             self.sleep(5)
+
+    @staticmethod
+    def ahead_of_codex(s):
+        """The claim of someone else that waits, or that is for the whole PC, or None."""
+        return next((c for c in s["claims"].values() if not is_codex(c["who"]) and (c["waiting"] or c["pc"])), None)
 
     @staticmethod
     def check_minutes(minutes, pc):
@@ -442,7 +473,12 @@ class Slots:
         with self.state() as (s, _):
             claim = self.claim_of(s, name)
             self.check_minutes(minutes, claim["pc"])
-            claim["until"] = min(self.clock() + minutes * 60, claim.get("fills", float("inf")))
+            if "ends" in claim:     # Codex: a new short claim's worth, and only while nobody else waits
+                if first := self.ahead_of_codex(s):
+                    raise NotNow(f"{first['who']} waits, so this claim can't be renewed")
+                minutes = min(minutes, CODEX_PC_MINUTES)
+                claim["ends"] = min(self.clock() + minutes * 60, CODEX_PC_UNTIL)
+            claim["until"] = min(self.clock() + minutes * 60, claim.get("fills", float("inf")), claim.get("ends", float("inf")))
             if server.still_waits(s["claims"], claim):
                 claim["until"] = min(claim["until"], claim["booked"])
             claim["active"] = self.clock()
@@ -822,7 +858,7 @@ class Slots:
             while open_slots:
                 with self.state() as (s, processes):
                     claim = self.claim_of(s, name)
-                    claim["until"] = min(max(claim["until"], self.clock() + 180), claim.get("fills", float("inf")))
+                    claim["until"] = min(max(claim["until"], self.clock() + 180), claim.get("fills", float("inf")), claim.get("ends", float("inf")))
                     claim["active"] = self.clock()
                     for n in list(open_slots):
                         problem = self.look(s, n, until)
@@ -983,6 +1019,30 @@ class Slots:
 
 
 # ---------------------------------------------------------------- command line
+def picture(servers, a):
+    """Saves what a server copy shows now and hands it to the owner's screenshot review, marked as the server's."""
+    out = Path(a.out).resolve()
+    if out.suffix.lower() not in (".jpg", ".jpeg"):
+        raise Trouble("--out names a .jpg file")
+    if out.exists():
+        raise Trouble(f"{out} already exists; give each picture its own name")
+    review = Path(servers.pc.c.get("review") or servers.folder.resolve().parents[1] / "Couch View" / "screenshots.py")
+    if not a.no_review and not review.is_file():
+        raise Trouble(f"the screenshot review isn't at {review}; set \"review\" in config.json, or use --no-review")
+    claim, slot, jpeg = servers.picture(a.claim, a.copy, a.settle)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(jpeg)
+    print(f"Saved {out} (server slot {slot}).")
+    if a.no_review:
+        return
+    purpose = f"From the server (slot {slot}): {(a.note or claim['what']).strip()}"
+    done = subprocess.run([sys.executable, "-B", str(review), "--as", claim["who"], "--for", purpose, str(out)],
+                          capture_output=True, text=True, timeout=120)
+    if done.returncode:
+        raise Trouble(f"the picture is saved, but the review didn't take it: {done.stderr.strip()[-400:]}")
+    print(done.stdout.strip())
+
+
 def on_server(servers, a):
     """The commands for a claim on the server."""
     if a.do == "renew":
@@ -1003,6 +1063,8 @@ def on_server(servers, a):
         show(servers.send(a.claim, a.commands, a.copy))
     elif a.do == "stop":
         servers.stop(a.claim, a.out)
+    elif a.do == "picture":
+        picture(servers, a)
     elif a.do == "debug":
         request = {"op": a.op}
         if a.op == "break":
@@ -1157,6 +1219,13 @@ def parser():
             p.add_argument("--copy", type=int, default=1)
         elif name == "stop":
             p.add_argument("--out", help="folder for the logs")
+    p = sub.add_parser("picture", help="save what a server copy of your own shows and send it to the screenshot review")
+    p.add_argument("claim")
+    p.add_argument("--out", required=True, help="a new .jpg file")
+    p.add_argument("--note", help="what the owner should look at; without it, the claim's --for")
+    p.add_argument("--copy", type=int, default=1)
+    p.add_argument("--settle", type=float, default=4, help="seconds to watch before the frame is kept")
+    p.add_argument("--no-review", action="store_true", help="only save the file")
     p = sub.add_parser("debug", help="look inside the game of a server copy of your own; see SERVER.md")
     p.add_argument("claim")
     p.add_argument("--copy", type=int, default=1)
@@ -1205,6 +1274,8 @@ def main(argv=None):
         return
     if a.do == "debug":
         raise Trouble("debug works on server claims only, which start with s")
+    if a.do == "picture":
+        raise Trouble("picture works on server claims only, which start with s; on the PC use game-checks/pictures.py")
     if a.do == "host":
         try:
             slots.host()
@@ -1229,6 +1300,8 @@ def main(argv=None):
         if (a.install or a.playing) and "server" in slots.c and not server.ServerSlots(slots).stop_sync():
             print("The sync to the server still reads the mods; it didn't stop within a minute.", file=sys.stderr)
         print(f"Claim {name}: {'the whole PC' if a.pc else 'slot ' + ', '.join(map(str, claim['slots']))}, for {a.minutes:g} minutes. Release it when you are done.")
+        if claim.get("ends"):
+            print(f"It ends at {datetime.fromtimestamp(claim['ends']):%H:%M} at the latest, also while a test runs.")
         if claim.get("fills"):
             print(f"An install waits, and this fills the gap before it. So it ends after {a.within:g} minutes, or {slots.c['gap_minutes']} minutes after the last test ahead of the install, and can't be renewed.")
     elif a.do == "renew":

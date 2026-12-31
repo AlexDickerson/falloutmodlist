@@ -199,7 +199,10 @@ namespace
 		static void Install()
 		{
 			REL::Relocation<std::uintptr_t> table{REL::ID(ID)};
-			original = table.write_vfunc(0x34, Hook); // UNVERIFIED NiAVObject::UpdateWorldData
+			// Other threads may update models while this runs on a loading thread. So the game's own function has to be
+			// known before ours is in the table, or a call in between goes to address 0.
+			original = reinterpret_cast<const std::uintptr_t*>(table.address())[0x34];
+			table.write_vfunc(0x34, Hook); // UNVERIFIED NiAVObject::UpdateWorldData
 		}
 	};
 

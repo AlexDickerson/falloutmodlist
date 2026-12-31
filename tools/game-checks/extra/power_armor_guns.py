@@ -14,7 +14,7 @@ MENUS.add("PowerArmorHUDMenu")      # the game keeps it open after someone has b
 # brought to the player. A new one gets a number that nothing tells.
 SUIT = "Fallout4.esm", "1E2343"
 POWER_ARMOR = "Fallout4.esm", "04D8A1"      # the keyword ArmorTypePower, on what one wears in a suit
-ZEKE, BAR = ("Fallout4.esm", "048622"), ("DakBAR.esp", "000F9D")      # he wears a T-60
+ZEKE, BAR = ("Fallout4.esm", "048622"), ("[BFV]M1918BAR.esp", "000F99")      # he wears a T-60
 PISTOL, LMG, MINIGUN = ("Fallout4.esm", "004822"), ("mwimgolf34.esp", "000F99"), ("Fallout4.esm", "01F669")
 
 
@@ -101,6 +101,12 @@ def expect(game, gun, name, wanted, where):
         raise Wrong(f"{where}, the player {'kept' if got else 'lost'} the {name}.")
 
 
+def heavy_needs_suit(game):
+    """MCM's "who needs power armor", for the player. The plugin logs it when it reads the settings. Switched off, a minigun stays in hand on foot."""
+    found = re.findall(r"Restrict: player (\w+)", "\n".join(said(game)))
+    return not found or found[-1] not in ("false", "0")
+
+
 @check("small-guns-in-power-armor", fault=wrong_item(PISTOL, LMG), left="Energy pistols with and without a stock, and NPCs in a fight.")
 def small(game, kit):
     before = len(said(game))
@@ -111,12 +117,13 @@ def small(game, kit):
         expect(game, PISTOL, "10mm pistol", False, "In power armor")
         expect(game, LMG, "MG 34", True, "In power armor")
         expect(game, MINIGUN, "minigun", True, "In power armor")
-    if held(game) == game.form(*MINIGUN):
+    limit = heavy_needs_suit(game)
+    if limit and held(game) == game.form(*MINIGUN):
         raise Wrong("The minigun stayed in hand after getting out of power armor.")
-    expect(game, MINIGUN, "minigun", False, "On foot")
+    expect(game, MINIGUN, "minigun", not limit, "On foot")
     expect(game, PISTOL, "10mm pistol", True, "On foot")
     lines = [line.split("] ")[-1] for line in said(game)[before:] if "unequipped" in line]
-    return f"Getting in puts the M4A1 away. In the suit, the 10mm pistol doesn't stay in hand, the MG 34 and the minigun do. Getting out puts the minigun away.{''.join(notes)} Log: {'; '.join(lines)}."
+    return f"Getting in puts the M4A1 away. In the suit, the 10mm pistol doesn't stay in hand, the MG 34 and the minigun do. {'Getting out puts the minigun away.' if limit else 'On foot the minigun stays too, because the MCM switch that requires a suit for heavy weapons is off for the player.'}{''.join(notes)} Log: {'; '.join(lines)}."
 
 
 @check("npc-small-guns-in-power-armor", fault=wrong_item(M4, LMG), left="A fight against someone in power armor.")

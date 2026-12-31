@@ -192,50 +192,43 @@ def pouch(game, kit):
     import rig
     piercing = game.form(*AP_AMMO)
 
-    def choose_on_rig(game, *line):
-        # As in rig-screen: the first magazine pouch.
-        rig.keys(game, *[rig.LEFT] * 9, *[rig.RIGHT] * 4, rig.UP, rig.UP, *line, rig.E)
-
     @rig.alone
     def run(game, kit):
-        rig.outfit(game, (AP_AMMO, 200))
-        game.run(f"!press {H}", "!wait 1.5")
-        if not game.state()["paused"]:
-            raise CantTell("H didn't open the rig screen")
-        try:
-            # The pouch keeps its choice from a run before, so the fault puts the usual ammo in.
-            choose_on_rig(game, *(() if broken["no_choice"] else (rig.DOWN,)))
-            rig.picture(game, "pouch-ammo")
-        finally:
-            rig.keys(game, rig.ESCAPE)
-        game.run("!wait 5")             # 3 seconds to fill it
-        m4(game)
-        in_mode(game, "semi")
-        old = len(game.log("Magazines") or "")
-        game.shots()
-        said = re.findall(r"gun ([0-9A-F]{8}), ammo ([0-9A-F]{8}): (\d+) loaded, spares (.*)", (game.log("Magazines") or "")[old:])
-        if not said:
-            raise CantTell("Magazines didn't say what the spares are")
-        spares = re.findall(r"(\d+) of ([0-9A-F]{8})", said[0][3])
-        if sorted(a == piercing for _, a in spares) != [False, True]:
-            raise Wrong(f"One pouch has armor-piercing rounds and one the usual ones, but the spares of {game.form(*M4)} are {said[0][3]}.")
-        choose(game, piercing)
-        after = reload(game)
-        if after[0] != piercing:
-            raise Wrong(f"The armor-piercing magazine was chosen, but the gun has {after}.")
-        if not broken["no_choice"]:     # the middle of the radial menu shows what goes in next
-            import radial_menu
-            game.run(f"!press {radial_menu.wheel_key(game)} 4", "!wait 0.8")
-            rig.picture(game, "wheel-next-magazine")
-            game.run("!wait 4")
-        return f"With one pouch set to armor-piercing rounds, a fight starts with {said[0][3]}, and B and R load the armor-piercing one."
-    try:
-        return run(game, kit)
-    finally:
-        # The choice outlasts the check, and later ones count on two pouches of the usual ammo.
-        game.run("!wait 7", f"!press {H}", "!wait 1.5")     # the rig is locked until the fight is over
-        if game.state()["paused"]:
+        def first_pouch(*then):
+            """The rig screen's first magazine pouch, as in rig-screen. It keeps its choice from a run before."""
+            game.run(f"!press {H}", "!wait 1.5")
+            if not game.state()["paused"]:
+                raise CantTell("H didn't open the rig screen")
             try:
-                choose_on_rig(game)
+                rig.keys(game, *[rig.LEFT] * 9, *[rig.RIGHT] * 4, rig.UP, rig.UP, *then, rig.E)
+                rig.picture(game, "pouch-ammo")
             finally:
                 rig.keys(game, rig.ESCAPE)
+            game.run("!wait 5")             # 3 seconds to fill it
+
+        rig.outfit(game, (AP_AMMO, 200))
+        try:
+            first_pouch(*(() if broken["no_choice"] else (rig.DOWN,)))      # the fault puts the usual ammo in
+            m4(game)
+            in_mode(game, "semi")
+            old = len(game.log("Magazines") or "")
+            game.shots()
+            said = re.findall(r"gun ([0-9A-F]{8}), ammo ([0-9A-F]{8}): (\d+) loaded, spares (.*)", (game.log("Magazines") or "")[old:])
+            if not said:
+                raise CantTell("Magazines didn't say what the spares are")
+            spares = re.findall(r"(\d+) of ([0-9A-F]{8})", said[0][3])
+            if sorted(a == piercing for _, a in spares) != [False, True]:
+                raise Wrong(f"One pouch has armor-piercing rounds and one the usual ones, but the spares of {game.form(*M4)} are {said[0][3]}.")
+            choose(game, piercing)
+            after = reload(game)
+            if after[0] != piercing:
+                raise Wrong(f"The armor-piercing magazine was chosen, but the gun has {after}.")
+            if not broken["no_choice"]:     # the middle of the radial menu shows what goes in next
+                import radial_menu
+                game.run(f"!press {radial_menu.wheel_key(game)} 4", "!wait 0.8")
+                rig.picture(game, "wheel-next-magazine")
+                game.run("!wait 4")
+            return f"With one pouch set to armor-piercing rounds, a fight starts with {said[0][3]}, and B and R load the armor-piercing one."
+        finally:
+            first_pouch()                       # the choice stays with the rig, and the checks after this one count two full spares
+    return run(game, kit)

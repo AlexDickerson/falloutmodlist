@@ -1,4 +1,5 @@
 #include "Body.h"
+#include "Crawl.h"
 #include "Hip.h"
 #include "Motion.h"
 
@@ -38,6 +39,8 @@ namespace
 
 	// Used by the player's update and by F4SE's tasks, which don't overlap.
 	Motion::Settings settings;
+	float            crawl{ 1.0f };
+	float            crawlView{ 1.0f };
 	float            hold{ 0.0f };  // degrees; only for tools/game-checks, which shoots with the gun held to the left
 
 	void LoadSettings()
@@ -50,9 +53,11 @@ namespace
 		settings.speed = std::max(Read("Feel", "fSpeed", 100.0f, 200.0f) / 100.0f, 0.25f);
 		settings.bounce = Read("Feel", "fBounce", 35.0f, 100.0f) / 100.0f;
 		settings.weight = Read("Feel", "fWeight", 100.0f, 200.0f) / 100.0f;
+		crawl = Read("Amount", "fCrawl", 100.0f, 200.0f) / 100.0f;
+		crawlView = Read("Amount", "fCrawlView", 100.0f, 200.0f) / 100.0f;
 		hold = Read("Test", "fHold", 0.0f, 45.0f);
-		REX::INFO("inertia: {}, turning x{:g}, moving x{:g}, jumping x{:g}, aimed x{:g}, speed x{:g}, bounce {:g}, weight x{:g}, held {:g} degrees", settings.enabled ? "on" : "off",
-			settings.turning, settings.moving, settings.jumping, settings.aimed, settings.speed, settings.bounce, settings.weight, hold);
+		REX::INFO("inertia: {}, turning x{:g}, moving x{:g}, jumping x{:g}, aimed x{:g}, crawl x{:g}, speed x{:g}, bounce {:g}, weight x{:g}, held {:g} degrees", settings.enabled ? "on" : "off",
+			settings.turning, settings.moving, settings.jumping, settings.aimed, crawl, settings.speed, settings.bounce, settings.weight, hold);
 	}
 
 	// Animations run on other threads. Two numbers of neighboring frames may mix, which can't be seen.
@@ -60,7 +65,19 @@ namespace
 	{
 		std::array<std::atomic<float>, 7> numbers{};
 		std::array<std::atomic<float>, 3> sight{};
+		std::array<std::atomic<float>, 11> crawl{};  // how much, the right wrist, the left wrist, the view
 		std::atomic<bool>                 atRest{ true };
+
+		void SetCrawl(const Crawl::Pose& a_pose)
+		{
+			const std::array values{ a_pose.weight, a_pose.right.x, a_pose.right.y, a_pose.right.z, a_pose.left.x, a_pose.left.y, a_pose.left.z,
+				a_pose.view.x, a_pose.view.y, a_pose.view.z, a_pose.roll };
+			for (std::size_t i = 0; i < values.size(); ++i) {
+				crawl[i] = values[i];
+			}
+		}
+
+		Crawl::Pose Crawling() const { return { crawl[0], { crawl[1], crawl[2], crawl[3] }, { crawl[4], crawl[5], crawl[6] }, { crawl[7], crawl[8], crawl[9] }, crawl[10] }; }
 
 		void Set(const Motion::Offset& a_offset)
 		{
@@ -68,7 +85,8 @@ namespace
 			for (std::size_t i = 0; i < values.size(); ++i) {
 				numbers[i] = values[i];
 			}
-			atRest = a_offset.AtRest();
+			// Arms that move while the chest stands still must count too.
+			atRest = a_offset.AtRest() && crawl[0] == 0.0f;
 		}
 
 		// How far from the camera bone the player looks when aiming with this gun and sight.
@@ -149,6 +167,15 @@ namespace
 		int                    bones{ 0 };
 		int                    chest{ -1 };
 		int                    fore{ -1 };
+		int                    upper{ -1 };  // -1: the arms can't be bent
+		int                    rightUpper{ -1 };
+		int                    rightFore{ -1 };
+		int                    rightHand{ -1 };
+		int                    leftHand{ -1 };
+		int                    weapon{ -1 };
+		int                    camera{ -1 };
+		Body::Fingers          fingers{};
+		bool                   fist{ false };  // false: the left hand stays as the animation has it
 		Body::Vec              eye;
 		bool                   ok{ false };
 
@@ -160,7 +187,21 @@ namespace
 			fore = Index("LArm_ForeArm1");
 			const int left = Index("LArm_Hand");
 			const int gun = Index("Weapon");
-			const int camera = Index("Camera");
+			camera = Index("Camera");
+			upper = Index("LArm_UpperArm");
+			rightUpper = Index("RArm_UpperArm");
+			rightFore = Index("RArm_ForeArm1");
+			rightHand = Index("RArm_Hand");
+			leftHand = left;
+			weapon = gun;
+			fist = true;
+			for (std::size_t finger = 0; finger < fingers.size(); ++finger) {
+				for (std::size_t joint = 0; joint < fingers[finger].size(); ++joint) {
+					const auto name = "LArm_Finger" + std::to_string(finger + 1) + std::to_string(joint + 1);
+					fingers[finger][joint] = Index(name);
+					fist = fist && fingers[finger][joint] > 0;
+				}
+			}
 			ok = chest > 0 && fore >= 0 && left >= 0 && gun >= 0 && camera >= 0 && a_skeleton.m_parentIndices.size() == bones && a_skeleton.m_referencePose.size() == bones;
 			const std::span<const std::int16_t> parents{ a_skeleton.m_parentIndices.data(), ok ? static_cast<std::size_t>(bones) : 0 };
 			for (int bone = 0; ok && bone < bones; ++bone) {
@@ -171,6 +212,16 @@ namespace
 				static_assert(sizeof(*a_skeleton.m_referencePose.data()) == sizeof(Body::Bone));
 				const std::span rest{ reinterpret_cast<const Body::Bone*>(a_skeleton.m_referencePose.data()), static_cast<std::size_t>(bones) };
 				eye = Body::Find(rest, parents, camera).place;
+				for (const auto& finger : fingers) {
+					for (std::size_t joint = 0; fist && joint < finger.size(); ++joint) {
+						fist = Body::HangsOn(parents, finger[joint], joint == 0 ? left : finger[joint - 1]);
+					}
+				}
+				REX::INFO("left fist: {}", fist ? "yes" : "no, the finger bones aren't as expected");
+				if (upper > 0 && !(parents[camera] >= 0 && rightUpper > 0 && rightFore > 0 && rightHand > 0 && Body::HangsOn(parents, fore, upper) && Body::HangsOn(parents, left, fore) &&
+									 Body::HangsOn(parents, rightFore, rightUpper) && Body::HangsOn(parents, rightHand, rightFore) && Body::HangsOn(parents, gun, rightHand))) {
+					upper = -1;
+				}
 			}
 
 			static std::mutex            lock;
@@ -178,11 +229,21 @@ namespace
 			const std::scoped_lock       guard{ lock };
 			if (told.emplace(a_graph).second) {
 				if (ok) {
-					REX::INFO("{}: {} bones, moving the chest ({}), eye at {:.2f} {:.2f} {:.2f}", a_graph, bones, chest, eye.x, eye.y, eye.z);
+					REX::INFO("{}: {} bones, moving the chest ({}), arms ({}), eye at {:.2f} {:.2f} {:.2f}", a_graph, bones, chest, upper, eye.x, eye.y, eye.z);
 				} else {
 					REX::ERROR("{}: the chest, arms, gun and camera of this skeleton ({} bones) don't hang together as expected; its gun isn't moved", a_graph, bones);
 				}
 			}
+		}
+
+		// The highest bone that gets read or written.
+		int Last() const
+		{
+			int last = std::max({ chest, fore, upper, weapon, camera, leftHand, rightHand });
+			for (const auto& finger : fingers) {
+				last = std::max({ last, finger[0], finger[1], finger[2] });
+			}
+			return last;
 		}
 
 		int Index(std::string_view a_name) const
@@ -218,13 +279,57 @@ namespace
 			if (ready.skeleton != skeleton || ready.bones != skeleton->m_bones.size()) {
 				ready.Prepare(*skeleton, graph);
 			}
-			const auto pose = ready.ok ? PoseOf(**a_output, std::max(ready.chest, ready.fore)) : std::span<Body::Bone>{};
+			const auto pose = ready.ok ? PoseOf(**a_output, ready.Last()) : std::span<Body::Bone>{};
 			// An animation that only adds a movement to another one has arms of no length. The other one is moved already.
 			if (pose.empty() || pose[ready.fore].place.Length() < 1.0f) {
 				return;
 			}
 			const std::span<const std::int16_t> parents{ skeleton->m_parentIndices.data(), static_cast<std::size_t>(ready.bones) };
+			if (ready.upper > 0) {
+				Crawl(pose, parents, ready, current.Crawling());
+			}
 			Body::Shift(pose, parents, ready.chest, ready.eye, current.Sight(), current.Get());
+		}
+
+		// Both arms reach and pull, and the right hand turns the gun level and onto its side.
+		static void Crawl(std::span<Body::Bone> a_pose, std::span<const std::int16_t> a_parents, const Ready& a_ready, const ::Crawl::Pose& a_crawl)
+		{
+			if (a_crawl.weight <= 0.0f) {
+				return;
+			}
+			const auto at = [&](const ::Crawl::Hand& a_hand) { return a_ready.eye + Body::Vec{ a_hand.x, a_hand.y, a_hand.z }; };
+			const auto gun = Body::Find(a_pose, a_parents, a_ready.weapon).turn;
+			const auto held = Body::Find(a_pose, a_parents, a_ready.rightHand).turn.Inverse() * gun;  // the gun in the hand
+
+			static std::atomic_flag told;
+			if (!told.test_and_set()) {
+				const auto right = Body::Find(a_pose, a_parents, a_ready.rightHand).place - a_ready.eye;
+				const auto left = Body::Find(a_pose, a_parents, a_ready.leftHand).place - a_ready.eye;
+				REX::INFO("crawl starts from wrists right {:.1f} {:.1f} {:.1f}, left {:.1f} {:.1f} {:.1f}, gun turn {:.2f} {:.2f} {:.2f} {:.2f}", right.x, right.y, right.z,
+					left.x, left.y, left.z, gun.x, gun.y, gun.z, gun.w);
+			}
+
+			// Forward and in toward the middle, 45 degrees each. A weapon model points along forward with its top up, so the
+			// right forearm and the rifle lie in one level line.
+			const Body::Vec leftWay{ 0.7071f, 0.7071f, 0.0f };
+			const auto      yaw = Body::Quat::Degrees({ 0.0f, 0.0f, ::Crawl::GUN_YAW });
+			const auto      rightWay = yaw * Body::Vec{ 0.0f, 1.0f, 0.0f };
+
+			const auto left = a_ready.fist ? Body::PalmDown(a_pose, a_parents, a_ready.leftHand, a_ready.fingers, leftWay)
+			                               : Body::Find(a_pose, a_parents, a_ready.leftHand).turn;
+			Body::Arm(a_pose, a_parents, a_ready.upper, a_ready.fore, a_ready.leftHand, at(a_crawl.left), leftWay, left, a_crawl.weight);
+			if (a_ready.fist) {
+				Body::LeftFist(a_pose, a_parents, a_ready.leftHand, a_ready.fingers, a_crawl.weight);
+			}
+
+			const auto right = yaw * Body::Quat::Degrees({ 0.0f, ::Crawl::GUN_ROLL, 0.0f }) * held.Inverse();
+			Body::Arm(a_pose, a_parents, a_ready.rightUpper, a_ready.rightFore, a_ready.rightHand, at(a_crawl.right), rightWay, right, a_crawl.weight);
+
+			// The view hangs on the camera bone. It only moves and tips, so the point aimed at stays.
+			const float part = a_crawl.weight;
+			Body::Turn(a_pose, a_parents, a_ready.camera, Body::Quat::Degrees({ 0.0f, a_crawl.roll * part, 0.0f }));
+			const auto under = Body::Find(a_pose, a_parents, a_parents[a_ready.camera]).turn.Inverse();
+			a_pose[a_ready.camera].place = a_pose[a_ready.camera].place + under * (Body::Vec{ a_crawl.view.x, a_crawl.view.y, a_crawl.view.z } * part);
 		}
 
 		static std::span<Body::Bone> PoseOf(Tracks& a_tracks, int a_last)
@@ -323,6 +428,17 @@ namespace
 		return place;
 	}
 
+	// Prone is optional. Its answer holds from going down until the player is up again.
+	bool IsProne()
+	{
+		using Query = bool (*)();
+		static const Query query = [] {
+			const auto module = REX::W32::GetModuleHandleA("Prone.dll");
+			return module ? reinterpret_cast<Query>(REX::W32::GetProcAddress(module, "Prone_BlocksThirdPerson")) : nullptr;
+		}();
+		return query && query();
+	}
+
 	// Each frame that the game isn't paused. Real time counts, also while the game is slowed down: the mouse isn't slowed either.
 	struct PlayerUpdate
 	{
@@ -336,6 +452,7 @@ namespace
 		{
 			using Clock = std::chrono::steady_clock;
 			static Motion::Gun              gun;
+			static Crawl::Cycle             cycle;
 			static Hip::Hold                hip;
 			static Clock::time_point        before;
 			static RE::NiPoint3             lastPlace;
@@ -364,6 +481,8 @@ namespace
 			const auto atHip = hip.Update(out ? ownPlace : Motion::Offset{}, aiming, input.seconds);
 			if (jumped || other || step.Length() > 300.0f || inVats || pipboy) {
 				gun.Reset();
+				cycle.Reset();
+				current.SetCrawl({});
 				current.Set(pipboy ? Motion::Offset{} : atHip);
 				return;
 			}
@@ -389,6 +508,14 @@ namespace
 				offset.turnZ += hold;
 			}
 			offset = Hip::operator+(atHip, offset);
+
+			Crawl::Input low;
+			low.seconds = input.seconds;
+			low.speed = std::hypot(input.right, input.forward);
+			low.prone = IsProne();
+			low.busy = !input.ready || aiming || a_player.gunState == RE::GUN_STATE::kFire || a_player.gunState == RE::GUN_STATE::kReloading ||
+			           a_player.gunState == RE::GUN_STATE::kThrowing;
+			current.SetCrawl(cycle.Update(crawl, crawlView, low));
 			current.Set(offset);
 		}
 
@@ -403,6 +530,7 @@ namespace
 				// The game stands still while the Pip-Boy is up, so its screen would stay where the gun was.
 				pipboy = a_event.opening;
 				if (a_event.opening) {
+					current.SetCrawl({});
 					current.Set({});
 				}
 			} else if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {

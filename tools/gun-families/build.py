@@ -44,7 +44,7 @@ EXCEPTIONS = {
     "smg": """HK MP9;PP-19 Bizon;SIG Sauer 12.7mm SMG;Sandman;American 180;Silenced .22 SMG;Calico M100;TEC-22;
         Handmade SMG;Pipe Dream;Scavver's SMG;Tooth and Nail;Skorpion vz. 61;Bloodlust;Ingram MAC-10;
         Anarchist's Annihilator;No Mercy;The Daywalker;PP-91 Kedr;SR-2 Veresk;BIOHAZARD;Fluorite;Vapor;HK UMP;
-        Submachine Gun;TNP-45 Submachine Gun;Spitfire Carbine;Devastator;Furious Flakker;Commonwealth Carbine;
+        Submachine Gun;Colt M1928A1 Thompson;TNP-45 Submachine Gun;Spitfire Carbine;Devastator;Furious Flakker;Commonwealth Carbine;
         Wilkinson Arms Linda;Civil Unrest;Marauder Machine Pistol;M16K;M3 Grease Gun;Enfield MP-45;Fatal Flurry;
         Enforcer Mk2;Prototype PCR;Soviet Submachine Gun;Handmade Assault SMG;Whisper;PPS-43;PPSh-41;CS/LS6;
         HK MP5;HK MP5K;Admiral's Pride;Ashen Skies;BANISHER;DUCAT;MOT;RAZORWIRE;ULTIMATUM;Carl Gustaf m/45;

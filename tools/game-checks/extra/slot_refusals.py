@@ -15,7 +15,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 from checks import G3, M4, MP5, Wrong, check        # noqa: E402
 from session import CantTell        # noqa: E402
 
-PISTOL = "Fallout4.esm", "004822"
+PISTOL = "combinedarmsnv.esp", "00A94A"      # the M9: a 10mm can get an automatic receiver, and then it is a primary
 PRIMARIES = M4, MP5, G3
 KEY_I, KEY_E, KEY_DOWN, KEY_TAB = 0x17, 0x12, 0x150, 0x0F       # scan codes; I opens the Pip-Boy on its inventory
 fault = {"on": False}

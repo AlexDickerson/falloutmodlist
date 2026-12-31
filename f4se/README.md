@@ -35,12 +35,14 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [world-colors](plugins/world-colors) | Tones down loud colors of listed textures while they load, such as shipping containers | Not yet, works in test copies |
 | [slide-lock](plugins/slide-lock) | The slide or bolt of an empty gun stays back until it is reloaded, in first person | Not yet, waits for a game test |
 | [gun-lights](plugins/gun-lights) | One key for the flashlight on the gun in hand, one for its laser | Not yet, waits for a game test |
+| [night-vision-light](plugins/night-vision-light) | A soft camera light while night vision is active | Not yet, waits for game and visual checks |
 | [prone](plugins/prone) | First-person prone stance with a shorter movement shape and lowered hit bodies | No, requires Engine Fixes view protection and in-game review |
 | [gun-inertia](plugins/gun-inertia) | The gun in hand lags behind the player's movements and settles, in first person, with sliders in MCM | Not yet, its automatic checks have passed in a test copy |
 | [animation-fit](plugins/animation-fit) | Test: a gun uses another gun's first person animations although its parts sit in other places | No, test only |
 | [reload-rounds](plugins/reload-rounds) | The Model 1895's partial reload shows as many rounds going in as are missing | Not yet, waits for a game test |
 | [site-markers](plugins/site-markers) | Marks places and objects in the game, with notes, and writes them to a file for editing | No, development only |
 | [area-cells](plugins/area-cells) | Test: loads every cell of the player's area and no others, in any shape | No, test only |
+| [object-swapper](plugins/object-swapper) | Swaps placed objects for others, as `_SWAP.ini` files say. Made from Base Object Swapper by powerofthree | Not yet, works in a test copy |
 | [worn-preview](plugins/worn-preview) | Test: armor shown on a copy of the player's body in the container preview | No, test only |
 | [error-report](plugins/error-report) | One key saves a bug report with a note, screenshot and logs | Not yet, waits for a game test |
 
@@ -91,6 +93,12 @@ Create `plugins/<name>/xmake.lua` and `plugins/<name>/src/`, using console-bridg
 - Export `F4SEPlugin_Query` as well as `F4SEPlugin_Load`. F4SE 0.6.23 ignores a DLL without both, and the CommonLibF4 template only has the second.
 - Refuse any runtime other than 1.10.163.
 - On 1.10.163 neither the player's update nor F4SE's tasks run on the thread of the game's main loop: both run on worker threads, and not on the same one. The game keeps the two apart: none of 18,561 short tasks overlapped with the player's update, where about 275 would have if nothing did (Console Bridge's `!threads`, standing, walking and in a fight). Not measured: other actors' updates, long tasks, and whether two tasks can overlap. `GameThread::AddTask` from `shared/GameThread.h` logs where each piece of work runs, in lines starting with `thread check:`. "Elsewhere" there is normal and no fault.
+- Store the game's own function before you hook it. `original = table.write_vfunc(...)` and `original = ...write_call<5>(...)` store it afterwards. `kGameDataReady` arrives on a loading thread while the main loop already runs, so a call in between goes to address 0 and the game crashes (Site Markers 0.1.3 did, twice). Hooks set in `F4SEPlugin_Load` or at `kPostLoad` are safe either way, because the main loop doesn't run yet. The safe order, where `original` is a `REL::Relocation`:
+  ```cpp
+  REL::Relocation<std::uintptr_t> table{ vtable };
+  Hooked::original = reinterpret_cast<const std::uintptr_t*>(table.address())[slot];
+  table.write_vfunc(slot, Hooked::Hook);
+  ```
 - In CommonLibF4's `IDs.h`, the first number of each `VariantID` is the 1.10.163 one.
 - Check a new address against the [F4SE 0.6.23 source](https://github.com/ianpatt/f4se/tree/ea143b5) or a disassembly before calling it. A wrong one crashes the game.
 - Check a class member the same way before using it, especially one behind a `std::function`. The game's takes 0x20 bytes, today's compiler makes it 0x40, so CommonLibF4 puts everything after it too far on. `ActorValueInfo` is wrong from `formEditorID` onward.
