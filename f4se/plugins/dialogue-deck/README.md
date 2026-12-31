@@ -15,7 +15,13 @@ In a test copy with PrismaUI F4, set bEnabled=1 and bDriver=0 in F4SE/Plugins/Di
 
 Escape and Space use virtual keys 27 and 32 even without a DOM key name. With a reply focused, Space should advance one line without accepting a choice. Test taps and holds. While Deck owns input, PlayerControls slot 0 (UNVERIFIED on PC, as used in Site Markers) sees neutral directional values and no jump presses. Other receivers get the original events. No persistent movement flags are changed. Test W held before opening and pressed while open, then movement after each exit and failed load.
 
-Never give Deck focus over native dialogue. The inventory vendor workaround is specific to barter. Neither Focus nor FocusOverlay documents preservation of an active dialogue menu. Keep native prompts and selection until that interaction has been verified.
+## Optional PC dialogue focus diagnostic
+
+In a disposable profile set bEnabled=1, bDriver=0, bDialogueProbe=1 and iFocusMode=3 under [Test] before loading a save. Only openings over an existing DialogueMenu use this setting. Mode 3 cycles normal, disableFocusMenu and FocusOverlay on successive attempts. To repeat one mode set 0, 1 or 2 respectively before launch. Unsupported overlay capability fails closed without substituting another mode.
+
+Visit Myrna at the Diamond City Market counter during trade hours after introductions. Activate her and wait for four replies. Press [ once, wait two seconds, then Escape. Wait another second and compare all four replies. Choose Barter once and check that trade opens once, exit, then speak again. Repeat for all three attempts in the same session. If the prompt drops, note when and restart the conversation. Avoid clicking or navigating during focus as the overlay may pass input through. The probe ignores fixture replies and skips. It closes on dialogue loss or after 15 seconds of focus. Set bDialogueProbe=0 and iFocusMode=0 and restart to restore normal guards. Set bEnabled=0 to disable Deck.
+
+In DialogueDeck.log compare the mode, focus flag and menu stack before, at request, during acquired focus, on closure and after release. Check the Escape line, keyboard return, lack of pause and a single native response. No acquired focus or unavailable labels makes the corresponding check inconclusive. The read-only display walk is UNVERIFIED on DialogueMenu. It uses the same menuObj and GFx access as Field Inventory Bench, reading visible text by display path. Compare against the screen since decorative fields can also appear. Keep logs private. No response handlers are invoked.
 
 ## Interruption checks
 

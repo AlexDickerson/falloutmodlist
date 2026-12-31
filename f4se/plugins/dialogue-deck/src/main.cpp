@@ -29,8 +29,97 @@ namespace
 		return ui && view && ui->IsValid(view);
 	}
 
+	Deck::Diagnostic diagnostic;
+	bool sampled{};
+	Clock::time_point released{};
+	unsigned sequence{};
+
+	// UNVERIFIED on DialogueMenu. Field Inventory's Bench uses menuObj, GetMember
+	// and Invoke. Walk only the live AS3 display list, never response handlers.
+	using Value = Scaleform::GFx::Value;
+
+	Value Member(const Value& object, const char* name)
+	{
+		Value result;
+		if (object.IsObject()) {
+			object.GetMember(name, &result);
+		}
+		return result;
+	}
+
+	void Labels(Value& node, const std::string& path, int depth, int& budget, int& found)
+	{
+		if (!node.IsObject() || budget <= 0 || depth > 14) return;
+		--budget;
+		const auto visible = Member(node, "visible");
+		if (visible.IsBoolean() && !visible.GetBoolean()) return;
+		const auto label = Member(node, "text");
+		if (label.IsString() && label.GetString() && *label.GetString()) {
+			std::string text{ label.GetString() };
+			for (auto& ch : text) {
+				if (ch == '\n' || ch == '\r') ch = ' ';
+			}
+			REX::INFO("Deck probe choice field {} = {}", path, text);
+			++found;
+		}
+		const auto n = Member(node, "numChildren");
+		const double count = n.IsInt() ? static_cast<double>(n.GetInt()) :
+		                     n.IsUInt() ? static_cast<double>(n.GetUInt()) :
+		                     n.IsNumber() ? n.GetNumber() : 0.0;
+		for (int i = 0; i < count && i < 128 && budget > 0; ++i) {
+			Value index{ i }, child;
+			if (node.Invoke("getChildAt", &child, &index, 1)) {
+				Labels(child, path + "/" + std::to_string(i), depth + 1, budget, found);
+			}
+		}
+	}
+
+	void Snapshot(const char* phase, bool choices)
+	{
+		const auto menus = RE::UI::GetSingleton();
+		std::string names;
+		if (menus) {
+			for (const auto& item : menus->menuStack) {
+				if (item && item->menuName.c_str()) {
+					names += " ";
+					names += item->menuName.c_str();
+				}
+			}
+		}
+		REX::INFO("Deck probe {} {} {} focus={} menus:{}", sequence, diagnostic.Name(),
+			phase, Valid() && ui->HasFocus(view), names.empty() ? " (none)" : names);
+		if (!choices) return;
+		int budget = 512, found = 0;
+		if (menus && loaded && menus->GetMenuOpen("DialogueMenu")) {
+			if (auto menu = menus->GetMenu("DialogueMenu")) {
+				Labels(menu->menuObj, "root", 0, budget, found);
+			}
+		}
+		REX::INFO("Deck probe {} {} choices: {} fields, {}", sequence, phase, found,
+			found ? "compare with screen" : "unavailable");
+	}
+
+	bool TakeFocus()
+	{
+		if (!diagnostic.active) return ui->Focus(view, false);
+		Snapshot("before", true);
+		if (diagnostic.mode == 2) {
+			if (!PRISMA_UI_API::HasPrismaCapability(PRISMA_UI_API::PrismaCapability::InputRegions)) {
+				REX::INFO("Deck probe FocusOverlay unsupported");
+				return false;
+			}
+			return ui->FocusOverlay(view, false, false);
+		}
+		return ui->Focus(view, false, diagnostic.mode == 1);
+	}
+
 	void Close()
 	{
+		if (diagnostic.active) {
+			Snapshot("closing", false);
+			diagnostic.active = false;
+			released = Clock::now();
+		}
 		holdMovement = false;
 		trial.Close();
 		if (Valid()) {
@@ -42,7 +131,18 @@ namespace
 		}
 	}
 
-	Deck::Context Inspect()
+	// Read the display tree on a game task after the menu stack has settled.
+	void AfterRelease()
+	{
+		if (released == Clock::time_point{} || Clock::now() - released < std::chrono::milliseconds(400)) return;
+		released = {};
+		F4SE::GetTaskInterface()->AddTask([id = sequence]() {
+			const std::scoped_lock lock{ state };
+			if (id == sequence && loaded) Snapshot("after", true);
+		});
+	}
+
+	Deck::Context Inspect(bool testing = false)
 	{
 		const auto menus = RE::UI::GetSingleton();
 		const auto player = RE::PlayerCharacter::GetSingleton();
@@ -52,11 +152,18 @@ namespace
 			return context;
 		}
 		context.dead = player->IsDead(false);
-		context.dialogue = menus->GetMenuOpen("DialogueMenu");
+		testing |= diagnostic.active;
+		const bool dialogue = menus->GetMenuOpen("DialogueMenu");
+		context.dialogue = dialogue && !testing;
+		if (testing && !dialogue) {
+			REX::INFO("Deck probe DialogueMenu disappeared");
+			context.invalid = true;
+			return context;
+		}
 		context.menu = menus->GameIsPaused() || menus->GetMenuOpen("PipboyMenu");
 		// UNVERIFIED. Same stack and names as Console Bridge Probe and Field Inventory.
 		for (const auto& menu : menus->menuStack) {
-			if (menu && menu->menuName.c_str() && Deck::Competes(menu->menuName.c_str())) {
+			if (menu && menu->menuName.c_str() && Deck::Blocks(menu->menuName.c_str(), testing)) {
 				context.menu = true;
 				break;
 			}
@@ -69,7 +176,15 @@ namespace
 				if (trial.waiting) {
 					context.timedOut = now - requested > std::chrono::seconds(3);
 				} else if (trial.count) {
-					context.lostFocus = focus.Lost(ui->HasFocus(view), now - focused);
+					const bool owns = ui->HasFocus(view);
+					context.lostFocus = focus.Lost(owns, now - focused);
+					if (testing) {
+						if (!sampled && owns) {
+							Snapshot("during", false);
+							sampled = true;
+						}
+						context.timedOut = now - focused > std::chrono::seconds(15);
+					}
 				}
 			}
 		}
@@ -116,9 +231,12 @@ namespace
 		const int previous = trial.count;
 		if (!trial.waiting && trial.Message("escape") == text) {
 			escape.Page(Clock::now());
+			REX::INFO("Deck closed on Escape (page)");
 			Close();
 			return;
 		}
+		// No selection, line changes or refocus while inspecting a native prompt.
+		if (diagnostic.active && trial.Message("shown") != text && trial.Message("leave") != text) return;
 		const auto event = trial.Receive(text);
 		switch (event) {
 		case Deck::Event::focus:
@@ -131,9 +249,11 @@ namespace
 			focus = {};
 			ui->Show(view);
 			holdMovement = true;
-			if (!ui->Focus(view, false)) {
+			if (!TakeFocus()) {
 				Close();
 				REX::INFO("Deck focus failed, stock controls retained");
+			} else if (diagnostic.active) {
+				Snapshot("requested", false);
 			}
 			break;
 		case Deck::Event::advance:
@@ -184,7 +304,15 @@ namespace
 				REX::INFO("Deck cancelled, active=false");
 				return;
 			}
-			if (Inspect().Reason().empty() && trial.Start(size, true, ready && Valid(), driver)) {
+			const auto menus = RE::UI::GetSingleton();
+			const bool testing = diagnostic.enabled && menus &&
+				diagnostic.Allow(menus->GetMenuOpen("DialogueMenu"), driver);
+			if (Inspect(testing).Reason().empty() && trial.Start(size, true, ready && Valid(), driver)) {
+				if (testing) {
+					diagnostic.Begin();
+					++sequence;
+					sampled = false;
+				}
 				Present();
 			} else {
 				REX::INFO("Deck unavailable, stock controls retained");
@@ -209,6 +337,7 @@ namespace
 			unsigned cancel{};
 			{
 				const std::scoped_lock lock{ state };
+				AfterRelease();
 				Interrupted();
 			}
 			Deck::ForwardInput(const_cast<RE::InputEvent*>(queue), [&](RE::InputEvent& input) {
@@ -221,11 +350,13 @@ namespace
 				if (active) {
 					cancel = trial.token;
 				}
-				return escape.Filter(button->QJustPressed(), button->QPressed(), active, Clock::now());
+				const bool omit = escape.Filter(button->QJustPressed(), button->QPressed(), active, Clock::now());
+				return omit || (active && diagnostic.active);
 			}, [&](RE::InputEvent* first) { original(receiver, first); });
 
 			const std::scoped_lock lock{ state };
 			if (cancel && trial.count && cancel == trial.token) {
+				REX::INFO("Deck closed on Escape (input)");
 				Close();
 			} else {
 				Interrupted();
@@ -351,6 +482,8 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* f4se)
 	launch.seven = static_cast<int>(REX::W32::GetPrivateProfileIntA("Test", "iSevenKey", 219, ini));
 	launch.fourteen = static_cast<int>(REX::W32::GetPrivateProfileIntA("Test", "iFourteenKey", 221, ini));
 	driver = REX::W32::GetPrivateProfileIntA("Test", "bDriver", 0, ini) != 0;
+	diagnostic.enabled = !driver && REX::W32::GetPrivateProfileIntA("Test", "bDialogueProbe", 0, ini) == 1;
+	diagnostic.setting = REX::W32::GetPrivateProfileIntA("Test", "iFocusMode", 0, ini);
 	probe = REX::W32::GetPrivateProfileIntA("Test", "bCountCaps", 0, ini) != 0;
 	if (!F4SE::GetMessagingInterface()->RegisterListener(Message)) {
 		REX::ERROR("Deck listener unavailable, stock controls retained");

@@ -59,6 +59,36 @@ namespace Deck
 		       name != "SubtitleMenu" && !name.starts_with("PrismaUI");
 	}
 
+	// Only a trial started over an existing prompt can bypass its two menu guards.
+	struct Diagnostic
+	{
+		bool enabled{};
+		unsigned setting{}, next{}, mode{};
+		bool active{};
+
+		bool Allow(bool dialogue, bool driver) const
+		{
+			return enabled && setting <= 3 && dialogue && !driver;
+		}
+
+		void Begin()
+		{
+			active = true;
+			mode = setting == 3 ? next : setting;
+			next = (mode + 1) % 3;
+		}
+
+		const char* Name() const
+		{
+			return mode == 2 ? "FocusOverlay" : mode == 1 ? "disableFocusMenu" : "normal";
+		}
+	};
+
+	inline bool Blocks(std::string_view name, bool testing)
+	{
+		return Competes(name) && !(testing && name == "DialogueMenu");
+	}
+
 	struct Focus
 	{
 		bool observed{};

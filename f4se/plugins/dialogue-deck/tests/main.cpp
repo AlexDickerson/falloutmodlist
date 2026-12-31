@@ -19,6 +19,27 @@ namespace
 int main()
 {
 	using namespace std::chrono_literals;
+	Deck::Diagnostic test;
+	Check(!test.Allow(true, false));
+	test.enabled = true;
+	Check(!test.Allow(true, true) && !test.Allow(false, false));
+	Check(Deck::Blocks("DialogueMenu", false) && !Deck::Blocks("DialogueMenu", true));
+	Check(Deck::Blocks("BarterMenu", true) && Deck::Blocks("PauseMenu", true));
+	test.setting = 3;
+	for (unsigned i = 0; i < 6; ++i) {
+		Check(test.Allow(true, false));
+		test.Begin();
+		Check(test.active && test.mode == i % 3);
+		test.active = false;
+	}
+	for (unsigned i = 0; i < 3; ++i) {
+		test.setting = i;
+		test.Begin();
+		test.Begin();
+		Check(test.mode == i);
+	}
+	test.setting = 4;
+	Check(!test.Allow(true, false));
 	Check(Deck::Movement('W', "") && Deck::Movement('S', ""));
 	Check(Deck::Movement(0, "Forward") && Deck::Movement(0, "Strafe Left"));
 	Check(!Deck::Movement(0, "Activate") && !Deck::Movement(27, ""));
