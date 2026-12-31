@@ -22,6 +22,15 @@ Edit [strength.ini](strength.ini) in place. Keep the four rows in order, no spac
 
 Starting percentages are experimental input scales, not predicted screenshot ratios. Compare physical edits with adaptation at 100 first. Then enable the exposure adjustment in isolation and in combination. Adjust physical inputs first if detection stays too easy. If physical response is good but the settled view rebounds, decrease adaptation in small steps and check highlights. If lamps wash out or shadows crush, back off. Recheck both environments after changing the shared control.
 
+## Results of the first builds (2026-12-31)
+
+[strength.ini](strength.ini) holds the values that passed: night 30, interior 45, adaptation 100, localSky 0. Mean brightness, ours against today: Sanctuary clear 1 AM 7.6 (19.7), Boston Common 4.3 (14.9), Sanctuary cloudy 6.6 (21.3), Sanctuary noon 110.9 (111.0).
+
+* Hubris Comics and Super Duper Mart do not change at noon (59.6 and 21.2). Neither interior, localSky 1 (brighter) nor adaptation 60 reached the proposed targets.
+* Adaptation 60 darkened the lamp-lit Andrew Station from 70.7 to 54.1, so keep it at 100.
+* xEdit saves the new plugin into Data on exit as well. Delete that copy before the next run.
+* A merged or removed master makes the game skip the plugin silently. Rebuild after every change to the plugin list. The masters include test plugins of the played list, so a list without them needs its own build.
+
 ## PC acceptance
 
 Use identical saves, camera, FOV, settings and HUD-free crop, weather locked and settled, goggles, flashlight and auxiliary light off. Compare mean 8-bit brightness with the same measurement as the comparison sheets. Capture immediately and again after exposure settles. Check transition from bright to dark and back.
