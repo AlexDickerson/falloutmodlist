@@ -58,7 +58,7 @@ int main()
 	for (const auto name : { "WestTek_Imod_NightVision", "WestTek_Imod_NightVisionBRIGHTEST", "zd_ScopeNightVision", "zd_RiotNightVision", "AER15_IMAD_ATS_NV1", "00CWzd_ScopeTargetingIR" }) {
 		check(Rules::IsNightVision(name), "a night vision filter counts");
 	}
-	for (const auto name : { "", "WestTek_Imod_Thermal", "zd_ThermalOptics", "WestTek_ImodOff_NightVision", "Zd_NightVisionTransOff", "zd_ScopeTargeting", "M500_ReapIR_IMAD", "FS_IMOD_SunglassesDimEffect_01_Julbo01" }) {
+	for (const auto name : { "", "WestTek_Imod_Thermal", "zd_ThermalOptics", "zd_ScopeNightVision_SR2", "zd_ScopeNightVision_AKM", "zd_ScopeNightVision_AKM1", "zd_ScopeNightVision_AsvalExperimental", "WestTek_ImodOff_NightVision", "Zd_NightVisionTransOff", "zd_ScopeTargeting", "M500_ReapIR_IMAD", "FS_IMOD_SunglassesDimEffect_01_Julbo01" }) {
 		check(!Rules::IsNightVision(name), "thermal, fading and other filters don't");
 	}
 	check(Rules::ReadPicks("a=infrared").at("a") == Rules::INFRARED, "infrared is kept like the other colors");

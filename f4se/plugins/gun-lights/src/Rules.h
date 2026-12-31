@@ -66,6 +66,11 @@ namespace Rules
 		std::string name{ a_filter };
 		std::ranges::transform(name, name.begin(), [](char a_letter) { return a_letter >= 'A' && a_letter <= 'Z' ? static_cast<char>(a_letter + ('a' - 'A')) : a_letter; });
 		const auto has = [&](std::string_view a_part) { return name.find(a_part) != std::string::npos; };
+		// Thermal sights whose filter is a renamed copy of the night vision one (SR2.esp, CombinedArmsNV.esp).
+		constexpr std::array<std::string_view, 4> THERMAL{ "zd_scopenightvision_sr2", "zd_scopenightvision_akm", "zd_scopenightvision_akm1", "zd_scopenightvision_asvalexperimental" };
+		if (std::ranges::find(THERMAL, name) != THERMAL.end()) {
+			return false;
+		}
 		return !has("thermal") && !has("off") && (has("nightvision") || has("nvg") || has("_nv") || has("scopetargetingir"));
 	}
 
