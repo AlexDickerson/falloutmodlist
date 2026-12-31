@@ -54,7 +54,7 @@ Of the 212 decorative beds placed in Fallout4.esm, 190 are in precombined meshes
 
 0.1.0 in a server copy, December 31, 2026: a swap of a kind, of one object, `scale(2.0)` and a condition (`-` with a location) work. A mattress and a sleeping bag open the sleep menu, four beds at Libertalia stay as they were.
 
-- One start crashed while loading (d3d11.dll, with pme.dll in the stack); the next was fine. Whether this plugin had a part in it isn't known.
+- One start crashed while loading (d3d11.dll, with pme.dll in the stack); cause unknown, and this DLL wasn't in the stack. Ten more starts with the plugin and ten without had no crash.
 - Not tested: projectiles and hazards, leveled lists as targets, `chanceL` and `chanceR`, flags, moving and turning.
 
 The hooks are slots 0x16 and 0xAA of `TESObjectREFR`, `Hazard`, `ArrowProjectile` and `GrenadeProjectile`, as in the original.
