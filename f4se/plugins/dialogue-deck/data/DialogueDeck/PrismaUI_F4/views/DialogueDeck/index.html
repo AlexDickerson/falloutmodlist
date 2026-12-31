@@ -1,0 +1,170 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Dialogue Deck</title><style>
+:root{--g:18,255,21;--w:#f2f2ee;--dim:#a9aca6;--bad:#ff5a4d;--ink:#041004;--cell:rgba(52,55,53,.93);--line:.16rem;--hook:.75rem;--drop:.13rem .13rem 0 rgba(0,0,0,.85)}
+*{box-sizing:border-box;min-width:0}
+html{font-size:1vw}
+@media(min-aspect-ratio:16/9){html{font-size:1.7778vh}}
+html,body{margin:0;height:100%;overflow:hidden}
+body{color:var(--w);font-family:Field,monospace;letter-spacing:-.045em;line-height:1.25;text-shadow:.09rem .09rem 0 rgba(0,0,0,.9);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;letter-spacing:inherit;text-shadow:inherit;background:none;border:0;padding:0;text-align:left}
+.hints{position:absolute;left:0;right:0;bottom:.72rem;display:flex;justify-content:center;gap:.5rem;font-size:1.2rem;font-weight:700;text-transform:uppercase;color:rgb(var(--g))}
+.hints button,.hints span.ask{position:relative;padding:.3rem 1rem;text-transform:uppercase;white-space:nowrap}
+.hints b{margin-right:.55rem;color:var(--dim)}
+.hints button::before,.hints button::after,.slot.sel::before,.slot.sel::after{content:"";position:absolute;top:0;bottom:0;width:.5rem;border:var(--line) solid rgb(var(--g))}
+.hints button::before,.slot.sel::before{left:0;border-right:0}
+.hints button::after,.slot.sel::after{right:0;border-left:0}
+.pan{position:relative;display:flex;flex-direction:column;padding-top:.95rem}
+.pan::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:.95rem;bottom:0;background:rgba(255,255,255,.028)}
+.pan::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--hook);border:var(--line) solid rgb(var(--g));border-top:0;box-shadow:var(--drop);pointer-events:none}
+.pan>h2{position:absolute;left:0;right:0;top:0;margin:0;display:flex;align-items:flex-start;gap:.55rem;font-size:1.65rem;line-height:1.9rem;height:1.9rem;white-space:nowrap;text-transform:uppercase;color:rgb(var(--g))}
+.pan>h2 span{overflow:hidden;text-overflow:ellipsis}
+.pan>h2.long{font-size:1.2rem}
+.pan>h2::before,.pan>h2::after{content:"";margin-top:.95rem;height:var(--hook);border-top:var(--line) solid rgb(var(--g))}
+.pan>h2::before{flex:0 0 .9rem;border-left:var(--line) solid rgb(var(--g))}
+.pan>h2::after{flex:1 0 .9rem;border-right:var(--line) solid rgb(var(--g))}
+.in{padding:1.4rem 1.1rem 1.1rem;flex:1;display:flex;flex-direction:column;min-height:0}
+::-webkit-scrollbar{width:.6rem}::-webkit-scrollbar-thumb{background:rgb(var(--g))}
+.row,.pick{position:relative;width:100%;font-size:1.28rem;padding:.26rem .7rem;color:var(--w)}
+.pick{display:flex;justify-content:space-between;gap:1rem;font-size:1.25rem}
+.pick.off{color:var(--dim)}
+.row.sel,.pick.sel{color:var(--ink);text-shadow:none;font-weight:700}
+.row.sel>*,.pick.sel>*{position:relative;z-index:1}
+.row.sel::before,.pick.sel::before{content:"";position:absolute;left:-.7rem;right:0;top:0;bottom:0;background:rgb(var(--g));-webkit-clip-path:polygon(0 50%,.8rem 0,100% 0,100% 100%,.8rem 100%);clip-path:polygon(0 50%,.8rem 0,100% 0,100% 100%,.8rem 100%)}
+.row.sel::after,.pick.sel::after{content:"";position:absolute;left:-1.45rem;top:0;bottom:0;width:1.15rem;background:rgb(var(--g));-webkit-clip-path:polygon(0 50%,75% 0,100% 0,25% 50%,100% 100%,75% 100%);clip-path:polygon(0 50%,75% 0,100% 0,25% 50%,100% 100%,75% 100%)}
+@font-face{font-family:Field;src:local("Roboto Condensed"),local("Bahnschrift");font-weight:100 900}
+body{font-variation-settings:"wdth" 78}
+main{position:absolute;width:100rem;bottom:0;left:50%;margin-left:-50rem}
+.pan{position:absolute;bottom:5rem;left:10rem;width:80rem;background:rgba(4,12,9,.9);background-clip:content-box}
+.in{flex-direction:row;gap:1.1rem}
+header{flex:0 0 22rem;padding:0 .7rem 0 0;border-right:var(--line) solid #606b61;max-height:15rem;overflow-y:auto;font-size:1.25rem}
+strong,aside{display:block;color:rgb(var(--g));text-transform:uppercase;margin-bottom:.35rem}
+strong{font-size:1.35rem}
+article{flex:1}
+aside{display:flex;justify-content:space-between;font-size:1.05rem;font-weight:bold}
+#choices{max-height:13rem;overflow-y:auto;padding:0 .35rem 0 1.5rem}
+.pair{display:flex;gap:1.6rem;margin-bottom:.14rem}
+.pick{width:calc(50% - .8rem);display:block;cursor:pointer;white-space:normal}
+.pick span,header{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+.pick.off{cursor:default}
+.pick:focus{outline:none}
+.hints{bottom:1.55rem;font-size:1.05rem}
+.hints button{cursor:pointer;background:#091309ea;padding:.3rem .72rem}
+.hints button:hover{background:#22412c}
+[hidden]{display:none!important}
+</style>
+<main hidden>
+<section class="pan">
+<h2>Dialogue</h2>
+<div class="in">
+<header><strong id="speaker"></strong><div id="line"></div></header>
+<article>
+<aside>Responses <span id="count"></span></aside>
+<div id="choices"></div>
+</article>
+</div>
+</section>
+<nav class="hints">
+<button id="move"><b>Arrows</b>Move</button>
+<button id="read"><b>PgUp/Dn · Wheel</b>Read</button>
+<button id="speech"><b>W/S</b>Line</button>
+<button id="choose"><b>Enter · Click</b>Select</button>
+<button id="skip"><b>Space</b>Skip</button>
+<button id="leave"><b>Esc</b>Leave</button>
+</nav>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const list = el('choices'), header = document.querySelector('header');
+let node, current, buttons;
+
+function submit(action) {
+    if (node && typeof deckAction === 'function') deckAction(node.session + ':' + action);
+}
+
+function focusChoice(index) {
+    const button = buttons[index];
+    if (!button || button.disabled) return;
+    current = index;
+    buttons.forEach(b => {
+        b.classList.toggle('sel', b === button);
+        b.tabIndex = b === button ? 0 : -1;
+    });
+    button.focus({preventScroll:true});
+    const r = button.getBoundingClientRect(), box = list.getBoundingClientRect();
+    if (r.top < box.top || r.height > box.height) list.scrollTop += r.top - box.top;
+    else if (r.bottom > box.bottom) list.scrollTop += Math.ceil(r.bottom - box.bottom);
+    el('count').textContent = (index + 1) + ' / ' + buttons.length;
+}
+
+function move(delta) {
+    let next = current + delta;
+    while (buttons[next] && buttons[next].disabled) next += delta;
+    if (!buttons[next] && Math.abs(delta) === 2) {
+        // At a short final row or a blocked column, try the other cell in that direction.
+        next = current + delta;
+        if (next < 0 || next >= buttons.length + 1) return;
+        next += next % 2 ? -1 : 1;
+    }
+    focusChoice(next);
+}
+
+function showDeck(data) {
+    node = typeof data === 'string' ? JSON.parse(data) : data;
+    el('speaker').textContent = node.speaker;
+    el('line').textContent = node.line;
+    list.textContent = '';
+    buttons = [];
+    let pair;
+    node.options.forEach((option, index) => {
+        if (index % 2 === 0) {
+            pair = document.createElement('div');
+            pair.className = 'pair';
+            list.appendChild(pair);
+        }
+        const b = document.createElement('button');
+        b.className = option.enabled ? 'pick' : 'pick off';
+        b.disabled = !option.enabled;
+        b.dataset.id = option.id;
+        const label = document.createElement('span');
+        label.textContent = (index + 1) + '. ' + option.label + (b.disabled ? ' [Unavailable]' : '');
+        b.appendChild(label);
+        b.onmousemove = () => { if (index !== current) focusChoice(index); };
+        b.onclick = () => { if (!b.disabled) { focusChoice(index); submit(option.id); } };
+        buttons.push(b);
+        pair.appendChild(b);
+    });
+    document.querySelector('main').hidden = false;
+    header.scrollTop = list.scrollTop = 0;
+    focusChoice(buttons.findIndex(b => !b.disabled));
+    submit('shown');
+}
+
+function hideDeck() {
+    node = null;
+    document.querySelector('main').hidden = true;
+}
+
+function read(box, direction) {
+    box.scrollTop += direction * Math.max(1, box.clientHeight * .8);
+}
+el('move').onclick = () => move(1);
+el('read').onclick = () => read(list, 1);
+el('speech').onclick = () => read(header, 1);
+el('choose').onclick = () => buttons[current].click();
+el('skip').onclick = () => submit('skip');
+el('leave').onclick = () => submit('leave');
+document.onkeydown = e => {
+    if (!node) return;
+    if (e.key === 'Tab') { e.preventDefault(); return; }
+    if (e.repeat && ['Enter',' ','Escape'].includes(e.key)) { e.preventDefault(); return; }
+    const actions = {
+        ArrowDown: () => move(2), ArrowUp: () => move(-2),
+        ArrowRight: () => move(1), ArrowLeft: () => move(-1),
+        Home: () => focusChoice(buttons.findIndex(b => !b.disabled)),
+        End: () => { let i = buttons.length - 1; while (i && buttons[i].disabled) --i; focusChoice(i); },
+        PageUp: () => read(list, -1), PageDown: () => read(list, 1),
+        w: () => read(header, -1), s: () => read(header, 1),
+        Enter: el('choose').onclick, ' ': el('skip').onclick, Escape: el('leave').onclick
+    };
+    if (Object.prototype.hasOwnProperty.call(actions, e.key)) { e.preventDefault(); actions[e.key](); }
+};
+</script>
