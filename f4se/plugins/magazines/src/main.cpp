@@ -454,9 +454,7 @@ namespace
 			if (wanted && settings.slowReload > 1.0f && step.kind == Tracker::Step::Kind::kLoose) {
 				// Not now: the gun goes down first, and the reload is asked for again when it is up.
 				if (!pending.slow.Active()) {
-					const auto camera = RE::PlayerCamera::GetSingleton();
-					const bool third = camera && camera->currentState && camera->currentState->id.get() == RE::CameraState::k3rdPerson;
-					pending.slow.Start(a_gun.weapon, a_gun.loaded == 0, settings.slowReload, third);
+					pending.slow.Start(a_gun.weapon, a_gun.loaded == 0, settings.slowReload);
 					REX::INFO("gun {:08X} has no spare magazine, so it goes down for {:.1f} seconds", a_gun.weapon, pending.slow.Pause());
 				}
 				return Answer::kSlow;
