@@ -658,6 +658,7 @@ namespace
 			Aim::Times place, refresh;
 			unsigned playerRays{}, npcRays{}, hidden{}, distant{}, scanned{};
 			unsigned samples{};
+			Vector previousForward{};
 
 			void Report()
 			{
@@ -701,6 +702,25 @@ namespace
 			}
 			// An unobstructed beam keeps a visible spot against the sky in first person.
 			return miss;
+		}
+
+		// UNVERIFIED here at frame end. Site Markers uses this camera and matrix in Look.
+		bool ScreenRay(Vector& a_eye, Vector& a_forward)
+		{
+			const auto camera = RE::Main::WorldRootCamera();
+			if (!camera) {
+				return false;
+			}
+			const auto row = [&](int i) {
+				const auto& r = camera->worldToCam[i];
+				return Vector{ r[0], r[1], r[2] };
+			};
+			const auto origin = V(camera->world.translate);
+			if (!std::isfinite(origin.Dot(origin)) || !Aim::ViewDirection(row(0), row(1), row(3), a_forward)) {
+				return false;
+			}
+			a_eye = origin;
+			return true;
 		}
 
 		struct Pair
@@ -750,7 +770,22 @@ namespace
 				float weight = 0.0f;
 				if (first && a_player.firstPersonEye) {
 					const auto& angle = a_player.data.angle;
-					const auto forward = Aim::Forward(angle.z, angle.x);
+					const auto oldForward = Aim::Forward(angle.z, angle.x);
+					const auto oldEye = V(a_player.firstPersonEye->world.translate) + shift;
+					auto forward = oldForward;
+					auto eye = oldEye;
+					const bool projected = ScreenRay(eye, forward);
+					if (a_stats) {
+						const auto delta = eye - oldEye;
+						const auto cross = oldForward.Cross(forward);
+						const auto degrees = std::atan2(std::sqrt(cross.Dot(cross)), oldForward.Dot(forward)) * 57.29578f;
+						const auto previous = std::exchange(a_stats->previousForward, oldForward);
+						if (a_stats->samples % 30 == 0 || previous.Dot(oldForward) < 0.9999985f) {
+							REX::INFO("laser camera {} angle {:.4f} deg origin {:.3f} units player {:.5f}/{:.5f} view {:.5f}/{:.5f}",
+								projected ? "world" : "fallback", degrees, std::sqrt(delta.Dot(delta)),
+								oldForward.x, oldForward.y, forward.x, forward.y);
+						}
+					}
 					const auto cosine = along.Dot(forward);
 					weight = Aim::Convergence(cosine) * a_reload;
 					if (a_stats && (++a_stats->samples % 30 == 1 || (a_reload > 0.0f && a_reload < 1.0f))) {
@@ -758,7 +793,6 @@ namespace
 							static_cast<unsigned>(a_player.gunState), std::acos(std::clamp(cosine, -1.0f, 1.0f)) * 57.29578f, a_reload, weight);
 					}
 					if (weight > 0.0f) {
-						const auto eye = V(a_player.firstPersonEye->world.translate) + shift;
 						target = Trace(*actor, eye, forward, true, false, a_stats);
 						if (along.Dot(target - start) <= 0.0f) {
 							weight = 0.0f;

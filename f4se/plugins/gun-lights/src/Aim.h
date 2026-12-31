@@ -26,6 +26,21 @@ namespace Aim
 		return { std::sin(a_heading) * flat, std::cos(a_heading) * flat, -std::sin(a_pitch) };
 	}
 
+	// Intersect the two screen centre planes and choose the half facing the camera's positive depth.
+	inline bool ViewDirection(Vector a_right, Vector a_up, Vector a_depth, Vector& a_out)
+	{
+		Vector direction{};
+		if (!Unit(a_right.Cross(a_up), direction)) {
+			return false;
+		}
+		const float depth = direction.Dot(a_depth);
+		if (!std::isfinite(depth) || std::abs(depth) < 1e-6f) {
+			return false;
+		}
+		a_out = depth > 0.0f ? direction : direction * -1.0f;
+		return true;
+	}
+
 	constexpr float PLAYER_RANGE = 30000.0f;
 	constexpr float NPC_RANGE = 8000.0f;
 	constexpr float NPC_DISTANCE = 4000.0f;

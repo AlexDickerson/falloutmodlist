@@ -82,6 +82,13 @@ int main()
 	          close(Aim::Forward(0, 1.57079633f), { 0, 0, -1 }), "north, east and down");
 	Aim::Frame frame{};
 	check(!Aim::Orient({}, frame) && !Aim::Orient({ 0, -1, 0 }, frame), "no zero or backward beam");
+	Rules::Vector view{};
+	check(Aim::ViewDirection({ 2, 0, 0 }, { 0, 0, 3 }, { 0, 1, 0 }, view) && close(view, { 0, 1, 0 }),
+		"screen centre faces positive depth");
+	check(Aim::ViewDirection({ 1, 0, 0 }, { 0, 3, 4 }, { 0, 4, -3 }, view) && close(view, { 0, 0.8f, -0.6f }),
+		"pitched camera");
+	check(!Aim::ViewDirection({}, {}, {}, view) && !Aim::ViewDirection({ 1, 0, 0 }, { 0, 1, 0 }, { 1, 0, 0 }, view) &&
+	          close(view, { 0, 0.8f, -0.6f }), "invalid projection preserves fallback");
 	check(Aim::Convergence(1) == 1 && Aim::Convergence(0.9962f) == 1 && Aim::Convergence(0.9659f) == 0 &&
 	          Aim::Convergence(-1) == 0, "converge through five degrees and follow barrel from fifteen");
 	check(Aim::Convergence(0.99f) > Aim::Convergence(0.98f) && Aim::Convergence(0.98f) > 0 &&
