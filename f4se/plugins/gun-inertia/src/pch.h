@@ -5,9 +5,12 @@
 
 #include <atomic>
 #include <charconv>
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <fstream>
 #include <mutex>
 #include <numbers>
 #include <set>
+#include <string>
 #include <vector>
