@@ -109,6 +109,7 @@ namespace ShellReload
 			*this = {};
 			phase = Phase::kStarted;
 			starting = a_loaded;
+			capacity = a_capacity;
 			wanted = std::min(a_capacity > a_loaded ? a_capacity - a_loaded : 0, a_spare);
 		}
 
@@ -216,7 +217,11 @@ namespace ShellReload
 		}
 
 		// event00 only: all rounds are in, and the rest of the animation would show more.
-		[[nodiscard]] bool WaitingForEnd() const { return Active() && mode == Mode::kEvent00 && waitingEnd; }
+		[[nodiscard]] bool WaitingForEnd() const
+		{
+			// A full reload from empty needs the closing part of the animation.
+			return Active() && mode == Mode::kEvent00 && waitingEnd && (starting > 0 || starting + counted < capacity);
+		}
 		[[nodiscard]] bool Active() const { return phase != Phase::kIdle; }
 		[[nodiscard]] bool Searching() const { return phase == Phase::kStarted && wanted > 0; }
 
@@ -260,6 +265,7 @@ namespace ShellReload
 		Mode          mode{ Mode::kNone };
 		Marks         marks;
 		std::uint32_t starting{ 0 };
+		std::uint32_t capacity{ 0 };
 		std::uint32_t wanted{ 0 };
 		std::uint32_t counted{ 0 };
 		std::uint32_t inLoop{ 0 };  // rounds in this turn of the loop

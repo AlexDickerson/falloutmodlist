@@ -116,6 +116,27 @@ int main()
 	older.Complete(0.0f);
 	check(older.AskStop() && older.Complete(0.0f) == Session::Round::kStop && older.Limit() == 1, "a stop leaves at the next round");
 
+	const auto event00 = Marks::Read({ { 0.1f, "event00" } });
+	Session fromEmpty;
+	fromEmpty.Begin(0, 2, 2);
+	fromEmpty.Found(event00);
+	fromEmpty.Complete(0.0f);
+	fromEmpty.Complete(0.0f);
+	check(fromEmpty.Active() && fromEmpty.Limit() == 2 && !fromEmpty.WaitingForEnd(), "event00 plays the closing animation when empty to full");
+	check(fromEmpty.Complete(0.0f) == Session::Round::kIgnored, "event00 ignores extra rounds while closing");
+
+	Session partial;
+	partial.Begin(1, 2, 2);
+	partial.Found(event00);
+	partial.Complete(0.0f);
+	check(partial.Limit() == 2 && partial.WaitingForEnd(), "event00 can leave early after a partial reload");
+
+	Session shortSupply;
+	shortSupply.Begin(0, 2, 1);
+	shortSupply.Found(event00);
+	shortSupply.Complete(0.0f);
+	check(shortSupply.Limit() == 1 && shortSupply.WaitingForEnd(), "event00 can leave early when spare rounds run out");
+
 	Session view;
 	view.Begin(0, 4, 100);
 	view.Found(marks);
