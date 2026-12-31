@@ -648,7 +648,7 @@ namespace
 		Vector Camera(const RE::PlayerCharacter& a_player)
 		{
 			const auto camera = RE::PlayerCamera::GetSingleton();
-			return V(camera && camera->cameraRoot ? camera->cameraRoot->world.translate : a_player.data.location);
+			return camera && camera->cameraRoot ? V(camera->cameraRoot->world.translate) : V(a_player.data.location);
 		}
 
 		struct Stats
@@ -753,7 +753,7 @@ namespace
 					const auto forward = Aim::Forward(angle.z, angle.x);
 					const auto cosine = along.Dot(forward);
 					weight = Aim::Convergence(cosine) * a_reload;
-					if (a_stats && ++a_stats->samples % 30 == 1) {
+					if (a_stats && (++a_stats->samples % 30 == 1 || (a_reload > 0.0f && a_reload < 1.0f))) {
 						REX::INFO("laser view state {} degrees {:.2f} reload {:.3f} convergence {:.3f}",
 							static_cast<unsigned>(a_player.gunState), std::acos(std::clamp(cosine, -1.0f, 1.0f)) * 57.29578f, a_reload, weight);
 					}
