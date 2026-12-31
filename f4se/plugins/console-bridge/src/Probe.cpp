@@ -102,7 +102,10 @@ namespace Probe
 			static void Install(REL::ID a_vtable)
 			{
 				REL::Relocation<std::uintptr_t> table{ a_vtable };
-				original = reinterpret_cast<decltype(original)>(table.write_vfunc(0, reinterpret_cast<std::uintptr_t>(&Hook)));
+				// The game calls these every frame on another thread. So its own function has to be known before ours is in
+				// the table, or a call in between goes to address 0.
+				original = reinterpret_cast<decltype(original)>(*reinterpret_cast<const std::uintptr_t*>(table.address()));
+				table.write_vfunc(0, reinterpret_cast<std::uintptr_t>(&Hook));
 			}
 
 			static inline std::mutex        mutex;
