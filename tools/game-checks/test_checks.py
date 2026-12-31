@@ -885,3 +885,18 @@ def test_a_player_left_in_power_armor_gets_a_new_game(fake, tmp_path, monkeypatc
     report = check.play(fake, chosen, [], tmp_path / "out", False, said.append)
     assert "a left the player in power armor" in said and "a new game is started for the rest" in said
     assert report["results"]["b"]["state"] == "passed"
+
+
+def test_a_fight_that_a_check_left_is_ended():
+    game, sent = session.Game.__new__(session.Game), []
+    game.actors = lambda: [{"id": "0001A4D7", "combat": True, "dead": False}, {"id": "FF000123", "combat": True, "dead": False},
+                           {"id": "0002C1F0", "combat": False, "dead": False}]
+    game.run = lambda *c: sent.extend(c)
+    assert game.calm()
+    assert sent == ["0001A4D7.disable", "FF000123.disable", "player.stopcombat", "!wait 6", "0001A4D7.enable", "!wait 1"]
+
+
+def test_no_fight_means_nothing_is_touched():
+    game = session.Game.__new__(session.Game)
+    game.actors, game.run = lambda: [{"id": "0001A4D7", "combat": False, "dead": False}], None
+    assert not game.calm()
