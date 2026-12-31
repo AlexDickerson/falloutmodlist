@@ -38,12 +38,14 @@ namespace Crawl
 		float weight{ 0.0f };  // 0: the animation as it is
 		Hand  right;
 		Hand  left;
+		Hand  view;         // how far the head shifts
+		float roll{ 0.0f };  // and tips, in degrees; positive is to the right
 	};
 
 	class Cycle
 	{
 	public:
-		Pose Update(float a_amount, const Input& a_input)
+		Pose Update(float a_amount, float a_view, const Input& a_input)
 		{
 			const bool moving = a_input.prone && !a_input.busy && a_input.speed > 3.0f;
 			if (a_input.seconds > 0.0f) {
@@ -68,7 +70,10 @@ namespace Crawl
 
 			return { weight,
 				{ 14.0f, 26.0f + 7.0f * reach, -12.0f + 8.0f * rightLift },
-				{ -16.0f, 26.0f - 9.0f * reach, -15.0f + 8.0f * leftLift } };
+				{ -16.0f, 26.0f - 9.0f * reach, -15.0f + 8.0f * leftLift },
+				// The head goes over to the elbow that pulls, and comes up and forward with each pull.
+				{ -2.5f * std::sin(turn) * a_view, 1.5f * std::abs(std::sin(turn)) * a_view, (2.5f * std::abs(std::sin(turn)) - 1.5f) * a_view },
+				-3.0f * std::sin(turn) * a_view };
 		}
 
 		void Reset() { *this = {}; }

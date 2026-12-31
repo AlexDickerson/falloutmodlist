@@ -251,23 +251,24 @@ int main()
 	{
 		Crawl::Cycle cycle;
 		Crawl::Input low{ 1.0f / 60.0f, 28.0f, true, false };
-		Check(cycle.Update(1.0f, { 1.0f / 60.0f, 28.0f, false, false }).weight == 0.0f, "no crawl while not prone");
+		Check(cycle.Update(1.0f, 1.0f, { 1.0f / 60.0f, 28.0f, false, false }).weight == 0.0f, "no crawl while not prone");
 		float near = 100.0f;
 		float far = 0.0f;
 		for (int i = 0; i < 240; ++i) {
-			const auto pose = cycle.Update(1.0f, low);
+			const auto pose = cycle.Update(1.0f, 1.0f, low);
 			near = std::min(near, pose.right.y);
 			far = std::max(far, pose.right.y);
+			Check(std::abs(pose.view.x) <= 2.5f && std::abs(pose.roll) <= 3.0f, "the view moves a little");
 			Check(std::abs((pose.right.y - 26.0f) / 7.0f + (pose.left.y - 26.0f) / 9.0f) < 1e-3f, "the arms move in turn");
 		}
 		Check(far > 32.0f && near < 20.0f, "the right hand goes out and comes back");
 		low.busy = true;
 		Crawl::Pose pose;
 		for (int i = 0; i < 60; ++i) {
-			pose = cycle.Update(1.0f, low);
+			pose = cycle.Update(1.0f, 1.0f, low);
 		}
 		Check(pose.weight == 0.0f, "aiming gives gun and hands back");
-		Check(cycle.Update(0.0f, { 1.0f / 60.0f, 28.0f, true, false }).weight == 0.0f, "0 switches the crawl off");
+		Check(cycle.Update(0.0f, 1.0f, { 1.0f / 60.0f, 28.0f, true, false }).weight == 0.0f, "0 switches the crawl off");
 	}
 
 	// Placing an arm: chest, upper arm, forearm, hand.

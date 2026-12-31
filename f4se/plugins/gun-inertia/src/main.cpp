@@ -40,6 +40,7 @@ namespace
 	// Used by the player's update and by F4SE's tasks, which don't overlap.
 	Motion::Settings settings;
 	float            crawl{ 1.0f };
+	float            crawlView{ 1.0f };
 	float            hold{ 0.0f };  // degrees; only for tools/game-checks, which shoots with the gun held to the left
 
 	void LoadSettings()
@@ -53,6 +54,7 @@ namespace
 		settings.bounce = Read("Feel", "fBounce", 35.0f, 100.0f) / 100.0f;
 		settings.weight = Read("Feel", "fWeight", 100.0f, 200.0f) / 100.0f;
 		crawl = Read("Amount", "fCrawl", 100.0f, 200.0f) / 100.0f;
+		crawlView = Read("Amount", "fCrawlView", 100.0f, 200.0f) / 100.0f;
 		hold = Read("Test", "fHold", 0.0f, 45.0f);
 		REX::INFO("inertia: {}, turning x{:g}, moving x{:g}, jumping x{:g}, aimed x{:g}, crawl x{:g}, speed x{:g}, bounce {:g}, weight x{:g}, held {:g} degrees", settings.enabled ? "on" : "off",
 			settings.turning, settings.moving, settings.jumping, settings.aimed, crawl, settings.speed, settings.bounce, settings.weight, hold);
@@ -63,18 +65,19 @@ namespace
 	{
 		std::array<std::atomic<float>, 7> numbers{};
 		std::array<std::atomic<float>, 3> sight{};
-		std::array<std::atomic<float>, 7> crawl{};  // how much, the right wrist, the left wrist
+		std::array<std::atomic<float>, 11> crawl{};  // how much, the right wrist, the left wrist, the view
 		std::atomic<bool>                 atRest{ true };
 
 		void SetCrawl(const Crawl::Pose& a_pose)
 		{
-			const std::array values{ a_pose.weight, a_pose.right.x, a_pose.right.y, a_pose.right.z, a_pose.left.x, a_pose.left.y, a_pose.left.z };
+			const std::array values{ a_pose.weight, a_pose.right.x, a_pose.right.y, a_pose.right.z, a_pose.left.x, a_pose.left.y, a_pose.left.z,
+				a_pose.view.x, a_pose.view.y, a_pose.view.z, a_pose.roll };
 			for (std::size_t i = 0; i < values.size(); ++i) {
 				crawl[i] = values[i];
 			}
 		}
 
-		Crawl::Pose Crawling() const { return { crawl[0], { crawl[1], crawl[2], crawl[3] }, { crawl[4], crawl[5], crawl[6] } }; }
+		Crawl::Pose Crawling() const { return { crawl[0], { crawl[1], crawl[2], crawl[3] }, { crawl[4], crawl[5], crawl[6] }, { crawl[7], crawl[8], crawl[9] }, crawl[10] }; }
 
 		void Set(const Motion::Offset& a_offset)
 		{
@@ -170,6 +173,7 @@ namespace
 		int                    rightHand{ -1 };
 		int                    leftHand{ -1 };
 		int                    weapon{ -1 };
+		int                    camera{ -1 };
 		Body::Fingers          fingers{};
 		bool                   fist{ false };  // false: the left hand stays as the animation has it
 		Body::Vec              eye;
@@ -183,7 +187,7 @@ namespace
 			fore = Index("LArm_ForeArm1");
 			const int left = Index("LArm_Hand");
 			const int gun = Index("Weapon");
-			const int camera = Index("Camera");
+			camera = Index("Camera");
 			upper = Index("LArm_UpperArm");
 			rightUpper = Index("RArm_UpperArm");
 			rightFore = Index("RArm_ForeArm1");
@@ -214,7 +218,7 @@ namespace
 					}
 				}
 				REX::INFO("left fist: {}", fist ? "yes" : "no, the finger bones aren't as expected");
-				if (upper > 0 && !(rightUpper > 0 && rightFore > 0 && rightHand > 0 && Body::HangsOn(parents, fore, upper) && Body::HangsOn(parents, left, fore) &&
+				if (upper > 0 && !(parents[camera] >= 0 && rightUpper > 0 && rightFore > 0 && rightHand > 0 && Body::HangsOn(parents, fore, upper) && Body::HangsOn(parents, left, fore) &&
 									 Body::HangsOn(parents, rightFore, rightUpper) && Body::HangsOn(parents, rightHand, rightFore) && Body::HangsOn(parents, gun, rightHand))) {
 					upper = -1;
 				}
@@ -235,7 +239,7 @@ namespace
 		// The highest bone that gets read or written.
 		int Last() const
 		{
-			int last = std::max({ chest, fore, upper, weapon, leftHand, rightHand });
+			int last = std::max({ chest, fore, upper, weapon, camera, leftHand, rightHand });
 			for (const auto& finger : fingers) {
 				last = std::max({ last, finger[0], finger[1], finger[2] });
 			}
@@ -320,6 +324,12 @@ namespace
 
 			const auto right = yaw * Body::Quat::Degrees({ 0.0f, ::Crawl::GUN_ROLL, 0.0f }) * held.Inverse();
 			Body::Arm(a_pose, a_parents, a_ready.rightUpper, a_ready.rightFore, a_ready.rightHand, at(a_crawl.right), rightWay, right, a_crawl.weight);
+
+			// The view hangs on the camera bone. It only moves and tips, so the point aimed at stays.
+			const float part = a_crawl.weight;
+			Body::Turn(a_pose, a_parents, a_ready.camera, Body::Quat::Degrees({ 0.0f, a_crawl.roll * part, 0.0f }));
+			const auto under = Body::Find(a_pose, a_parents, a_parents[a_ready.camera]).turn.Inverse();
+			a_pose[a_ready.camera].place = a_pose[a_ready.camera].place + under * (Body::Vec{ a_crawl.view.x, a_crawl.view.y, a_crawl.view.z } * part);
 		}
 
 		static std::span<Body::Bone> PoseOf(Tracks& a_tracks, int a_last)
@@ -505,7 +515,7 @@ namespace
 			low.prone = IsProne();
 			low.busy = !input.ready || aiming || a_player.gunState == RE::GUN_STATE::kFire || a_player.gunState == RE::GUN_STATE::kReloading ||
 			           a_player.gunState == RE::GUN_STATE::kThrowing;
-			current.SetCrawl(cycle.Update(crawl, low));
+			current.SetCrawl(cycle.Update(crawl, crawlView, low));
 			current.Set(offset);
 		}
 

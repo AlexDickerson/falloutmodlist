@@ -77,6 +77,18 @@
       }
     },
     {
+      "type": "slider",
+      "text": "View while crawling (%)",
+      "help": "How much the view rolls and shifts with each pull. 0 holds it still. Changes apply when you close the pause menu.",
+      "id": "fCrawlView:Amount",
+      "valueOptions": {
+        "min": 0,
+        "max": 200,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
       "type": "section",
       "text": "How it feels"
     },
