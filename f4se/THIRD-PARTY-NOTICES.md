@@ -150,12 +150,12 @@ SOFTWARE.
 
 https://github.com/powerof3/BaseObjectSwapperF4 by powerofthree, commit 5c56fbb. Object Swapper is derived from it.
 
-The repository has no license file. Its `vcpkg.json` and `cmake/version.rc.in` declare the MIT License, so the standard text is given here. The permissions on its [Nexus page](https://www.nexusmods.com/fallout4/mods/67528) also allow changed versions if the author is credited (read by this repository's owner on December 31, 2026).
+The repository has no license file, but its `vcpkg.json` and `cmake/version.rc.in` declare the MIT License. The [Skyrim version](https://github.com/powerof3/BaseObjectSwapper) by the same author had the license file below until August 25, 2026, after the commit used here, and is GPL-3.0-or-later since. Both fit this folder's license. Code from the Skyrim version after that date would be GPL. The [Nexus page](https://www.nexusmods.com/fallout4/mods/67528) also allows changed versions if the author is credited (read by this repository's owner on December 31, 2026).
 
 ```
 MIT License
 
-Copyright (c) powerofthree
+Copyright (c) 2021-2024 powerofthree
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
