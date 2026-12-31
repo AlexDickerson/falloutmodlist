@@ -324,23 +324,33 @@ def fresh_magazines(game, kit):
 @check("rig-reload-refused", fault=fresh_magazines, left="Refuse one reload: does the blinking make clear why nothing happens?")
 @alone
 def refused(game, kit):
-    """The key swaps nothing while no spare is fuller, and says so. Two spares: the third reload after single shots."""
+    """The key swaps nothing while no spare is fuller, and says so. Two spares: the third reload after single shots.
+    In a fight, because 5 quiet seconds fill the magazines, and a loaded PC can take that long between two shots."""
+    def shoot():
+        """A slow game can still be reloading when the trigger is pulled, and then nothing is fired."""
+        game.settle()
+        full = game.state()["gun"]["loaded"]
+        game.shots()
+        if game.state()["gun"]["loaded"] >= full:
+            raise CantTell("a pull of the trigger fired nothing")
+
     outfit(game)
     in_mode(game, "semi")
-    for _ in range(2):
-        game.shots()
-        game.run("!press ReadyWeapon", "!wait 3")
-    game.shots()
-    if swap["rest"]:
-        game.run("!wait 7")
-    since, before = len(game.log("Magazines") or ""), game.state()["gun"]["loaded"]
-    with film(game, "refused"):
-        game.run("!press ReadyWeapon", "!wait 3")
-    after = game.state()
-    told = re.findall(r"reload refused: (.*)", game.log("Magazines")[since:])
-    if after["gun"]["loaded"] != before or not after["drawn"] or not told:
-        raise Wrong(f"With no fuller spare, the reload key should swap nothing and say why, but the M4A1 went from {before} to {after['gun']['loaded']} rounds"
-                    f" and Magazines logged {told or 'no refusal'}.")
+    with contextlib.nullcontext() if swap["rest"] else fight(game):      # the fault needs the pause to fill them
+        for _ in range(2):
+            shoot()
+            game.run("!press ReadyWeapon", "!wait 3")
+        shoot()
+        if swap["rest"]:
+            game.run("!wait 7")
+        since, before = len(game.log("Magazines") or ""), game.state()["gun"]["loaded"]
+        with film(game, "refused"):
+            game.run("!press ReadyWeapon", "!wait 3")
+        after = game.state()
+        told = re.findall(r"reload refused: (.*)", game.log("Magazines")[since:])
+        if after["gun"]["loaded"] != before or not after["drawn"] or not told:
+            raise Wrong(f"With no fuller spare, the reload key should swap nothing and say why, but the M4A1 went from {before} to {after['gun']['loaded']} rounds"
+                        f" and Magazines logged {told or 'no refusal'}.")
     return f"With no fuller spare, the reload key swaps nothing, and the magazine icons show why ({told[-1]})."
 
 
