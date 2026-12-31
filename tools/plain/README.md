@@ -74,3 +74,12 @@ houses on level lots along both sides, facing the street, with poles, lamps and 
   they face. The ground under each is leveled and has no grass. No navmesh or loot.
 - No navmesh, precombines or weather region. Grass has no distant version.
 - `<out>` and `<site folder>` hold game data and stay out of the repo.
+
+Town streets get sidewalks (sidewalk.py): the game's curb pieces along both sides, round corner pieces where streets
+meet, slabs from the curb out to whatever stands beside the street, and parking meters in front of the shops. The
+pieces are straight, so they keep their collision; on a curve they overlap. greeble.py hangs pipe runs, air
+conditioners, fuse boxes and standpipes on the shops' walls, puts vents and ducts on the roofs, a machine behind, and
+copies Concord's plutonium well pumps onto the shops named in `PUMP_SHOPS`. A wall piece only goes on a flat stretch
+of wall its own size, measured on the shop's meshes. Back windows are clean, broken, plywood or nailed up with boards
+(town.py `window`). The game does not show changes to the window's glass, so windows.py paints the damage into copies of the
+frames' picture.

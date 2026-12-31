@@ -24,8 +24,10 @@ import numpy as np
 import curve
 import forest
 import ruins
+import sidewalk
 import suburb
 import town
+import windows
 import yards
 from esm import CELL, STEP, Esm, bases
 
@@ -176,7 +178,8 @@ class Map:
             line.reverse()
         steps = max(3, round(sum(map(math.dist, line, line[1:])) / curve.PIECE))
         at = self.origin[1 - along] + round((line[0][1 - along] - self.origin[1 - along]) / 128) * 128
-        low = self.origin[along] + round((line[0][along] - self.origin[along]) / 128) * 128
+        # On the cross streets' own steps, or they would run over the main street with no junction.
+        low = self.origin[along] + round((line[0][along] - self.origin[along]) / curve.PIECE) * curve.PIECE
         ends = [(low + k * curve.PIECE, at) for k in (0, steps)]
         a, b = [tuple(map(float, p if along == 0 else (p[1], p[0]))) for p in ends]
         self.paved.append((a, b))
@@ -535,7 +538,7 @@ def scattered(m, groups, taken):
     return out
 
 
-def heights(m, hill, folder, spots_built, spots_wild):
+def heights(m, hill, folder, spots_built, spots_wild, paved=()):
     """Near heights (south row first) and the level of the paved ground."""
     xs, ys = np.meshgrid(m.origin[0] + STEP * np.arange(m.side), m.origin[1] + STEP * np.arange(m.side))
     picture = os.path.join(folder, "height.png")
@@ -552,7 +555,7 @@ def heights(m, hill, folder, spots_built, spots_wild):
     away = np.full(xs.shape, 1e9)
     for a, b, _ in m.roads:
         away = np.minimum(away, forest.from_trails(xs, ys, [[a, b]]) - PAVED_HALF - 200)
-    for group, x, y, turn in spots_built:
+    for group, x, y, turn in list(spots_built) + list(paved):
         away = np.minimum(away, ruins.inside(xs, ys, group, x, y, turn))
     flat = away <= 0
     level = float(np.median(h[flat])) if flat.any() else 0.0
@@ -667,8 +670,11 @@ def road_refs(m, forms, level, bent):
         t = rng.uniform(900, 1800)
         while t < length - 400:
             lane = rng.choice((-1, 1))
-            car = (rng.choice(suburb.CARS), at(t, lane * rng.uniform(150, 260)),
-                   heading + (0.0 if lane < 0 else math.pi) + rng.gauss(0, .15))
+            name, off = rng.choice(suburb.CARS), rng.uniform(150, 260)
+            x, y, _ = m.spine.place(*at(t))
+            if "town" in m.weight and m.at(m.weight["town"], x, y) > .5:
+                off = min(off, 160)                     # clear of the curbs
+            car = (name, at(t, lane * off), heading + (0.0 if lane < 0 else math.pi) + rng.gauss(0, .15))
             if not near_joint(car[1], 800):
                 put(car[0], *car[1], lift, car[2])
             t += rng.uniform(1200, 2800)
@@ -692,17 +698,19 @@ def main(a, g):
     by_name = {v["edid"]: "%08X" % form for form, v in every.items()}
 
     groups = ruins.library(esm, every, suburb.FLATNESS)
-    stores = shops(m, town.library(esm, every)) if m.main else []
+    stores = shops(m, town.library(esm, every, a.meshes)) if m.main else []
     built = lots(m, groups, "suburb", stores)
     built += lots(m, groups, "town", stores + built)
     wild = scattered(m, groups, stores + built)
     spots = stores + built + wild
+    walks = sidewalk.lay(m, stores)
+    paved = sidewalk.spots(walks["pads"])
     save("houses.json", [{"group": "%08X" % group["refs"][0][0], "pos": [round(float(x)), round(float(y))],
                           "turn": round(turn, 3), "half": [round(v) for v in group["half"]]}
                          for group, x, y, turn in built])
     save("shops.json", [{"name": group["name"], "kind": group["kind"], "pos": [round(float(x)), round(float(y))], "turn": round(turn, 3),
                          "half": [round(v) for v in group["half"]]} for group, x, y, turn in stores])
-    near, level, pads = heights(m, g.hill, folder, stores + built, wild)
+    near, level, pads = heights(m, g.hill, folder, stores + built, wild, paved)
     hand = os.path.join(a.site, "terrain_hand.bin")        # sculpted in the editor; only read
     if os.path.exists(hand):
         near = np.fromfile(hand, "<i2").reshape(m.side, m.side)
@@ -768,6 +776,8 @@ def main(a, g):
                 if rule[0] != "tufts":
                     for group, sx, sy, turn in spots:
                         keep &= ruins.inside(x, y, group, sx, sy, turn) > 100
+                for group, sx, sy, turn in paved:       # nothing grows through the paving
+                    keep &= ruins.inside(x, y, group, sx, sy, turn) > (60 if wide else 16)
                 for r, wanted in zip(found, keep):
                     if not wanted:
                         continue
@@ -823,6 +833,10 @@ def main(a, g):
             return name
 
         refs += road_refs(m, by_name, level, bent)
+    for name, x, y, lift, turn in walks["refs"]:
+        ident = "w:%s:%d_%d" % (name, round(x), round(y))
+        refs.append({"id": ident, "base": by_name[name], "pos": [round(x, 1), round(y, 1), round(level + lift, 1)],
+                     "rot": [0.0, 0.0, round(turn % (2 * math.pi), 4)], "scale": 1.0, "source": "street"})
 
     g.GRASS["IronManForestFloor"], g.OWN_LOOK["IronManForestFloor"] = forest.FLOOR, forest.FLOOR_LIKE
     g.add_forest_grass(g.GRASS, g.OWN_LOOK)
@@ -837,6 +851,13 @@ def main(a, g):
         with open(path, "wb") as f:
             f.write(data)
     used = sorted({r["base"] for r in refs})
+    ours = {every[int(k, 16)]["edid"] for k in used if k not in new_statics} & set(windows.KINDS)
+    if ours:
+        import glob
+        archives = sorted(glob.glob(os.path.join(glob.escape(a.textures), "*Textures*.ba2")))
+        windows.write(a.site, sorted(ours), g.vanilla(a.meshes, [windows.SOURCE], "meshes")[windows.SOURCE],
+                      g.vanilla(a.materials, [windows.MATERIAL])[windows.MATERIAL],
+                      [g.texture(archives, n) for n in windows.SHEETS])
     save("objects.json", {"bases": {k: new_statics[k] if k in new_statics else every[int(k, 16)] for k in used},
                           "swaps": {"IronManPlainBrown": copies, **forest.DRY}, "refs": refs})
 
@@ -857,6 +878,8 @@ def main(a, g):
             cut = np.quantile(sample, 1 - share)
             alpha[name] += weight * np.clip((field - cut) / .12 + .5, 0, 1)
     under = np.clip(1 - m.road_distance(xs, ys) / 120, 0, 1)
+    for group, x, y, turn in paved:
+        under = np.maximum(under, np.clip(1 - ruins.inside(xs, ys, group, x, y, turn) / 120, 0, 1))
     for group, x, y, turn in spots:
         under = np.maximum(under, np.clip(1 - ruins.inside(xs, ys, group, x, y, turn) / 250, 0, 1))
     for name in alpha:

@@ -9,7 +9,9 @@ import random
 
 import numpy as np
 
+import greeble
 import ruins
+import windows
 
 # name: (kind, box middle (x, y), box heading, (x1, y1, x2, y2) in the box's frame, front heading in it (degrees),
 #        extra signs [(EditorID, x, y, height over the ground, heading in degrees)])
@@ -38,7 +40,7 @@ DESIGNS = {
 LEFT = ("landscape\\", "markers\\", "marker", "actors\\", "effects\\", "sky\\", "water\\", "workshop\\")
 NEIGHBOR = 500          # a building piece this long whose middle is outside the box belongs to another building
 LOW, HIGH = -300, 1600  # how far below and above the ground a piece may sit
-DROP = ("greebs\\pw_",)   # reactor parts bolted to one of the fronts
+
 
 # The shop fronts are shells made to stand against another building: behind, each is one flat wall. Every shell gets a
 # back from the game's add-on pieces: (left, right, how far back the wall is, upper floors), in the shell's own frame.
@@ -56,8 +58,26 @@ BACK_DOORS = ["PaintedWoodDoorD01NonOccluder", "PaintedWoodDoorWinD01", "worksho
 BACK_LITTER = ["TrashCanMetal", "WoodCrate01", "WoodCrate02", "DebrisWoodPileSm01", "TrashEdge02"]
 
 
+def window(rng, x, y, z):
+    """One back window, clean, broken, covered in plywood or nailed up with boards."""
+    kind = rng.choices(("clean", "broken", "plywood", "boards"), (35, 30, 15, 20))[0]
+    if kind == "boards" and rng.random() < .5 or kind == "broken":
+        glass = "Bld02AddWin01_Broken%d" % rng.randint(1, 3)
+    elif kind == "plywood":
+        glass = "Bld02AddWin01_Plywood%d" % rng.randint(1, 2)
+    else:
+        glass = "Bld02AddWin01"
+    out = [(glass, x, y + 3, z, 0)]
+    if kind == "boards":        # loose boards stood up against the wall: heading first, then tipped upright
+        for up in rng.sample((-48, -6, 40), rng.choice((2, 3, 3))):
+            tip = math.radians(rng.uniform(-14, 14))
+            out.append((rng.choice(("LooseBoard01", "LooseBoard02", "LooseBoard04")), x + rng.uniform(-20, 20),
+                        y + 8 + rng.uniform(0, 2), z + up, (math.pi / 2, 0.0, tip)))
+    return out
+
+
 def back(shell, spec, ground, seed):
-    """The pieces on a shell's back: [(EditorID, x, y, z, heading)] in the shell's frame, z over its origin except for
+    """The pieces on a shell's back: [(EditorID, x, y, z, heading or rotation)] in the shell's frame, z over its origin except for
     what stands on the ground. Upper floors get rows of windows; the ground floor a door with a frame, a window and
     some litter against the wall. `seed` (the design's name) swaps sides, leaves a window or the awning off and picks
     between the doors and litter, so that no two shops of a shell are alike."""
@@ -71,19 +91,19 @@ def back(shell, spec, ground, seed):
     windows = [(middle + bay, SILL + STOREY * k + 140) for k in range(1, upper + 1) for bay in bays]
     if len(windows) > 1 and rng.random() < .6:          # one window bricked up, or never there
         windows.pop(rng.randrange(len(windows)))
-    out = [("Bld02AddWin01", x, y + 3, z, 0) for x, z in windows + [(other, SILL + 140)]]
-    out += [(rng.choice(BACK_DOORS), door, y + 7, floor, 0),
+    out = [piece for x, z in windows + [(other, SILL + 140)] for piece in window(rng, x, y, z)]
+    more = [(rng.choice(BACK_DOORS), door, y + 7, floor, 0),
             ("Bld01AddDoorFrame01", door, y, floor + 104, 180),
             ("BldgAddOnWallAC01", middle + rng.uniform(-40, 40), y + 13 - 26, SILL + rng.choice((40, 200)), 180)]
     if rng.random() < .5:
-        out.append(("BldAwning02", door, y + 5, floor + 250, 180))
+        more.append(("BldAwning02", door, y + 5, floor + 250, 180))
     first, second = rng.sample(BACK_LITTER, 2)
-    out += [(first, door - side * 115, y + 50, floor, rng.randrange(360)),
-            (second, other + rng.randrange(-90, 90), y + 70, floor, rng.randrange(360))]
-    return out
+    more += [(first, door - side * 115, y + 50, floor, rng.randrange(360)),
+             (second, other + rng.randrange(-90, 90), y + 70, floor, rng.randrange(360))]
+    return out + more
 
 
-def cut(known, refs, land, spec, name=""):
+def cut(known, refs, land, spec, name="", meshes=None):
     """The group of one design, turned so that its box is square to the axes."""
     kind, (cx, cy), heading, (x1, y1, x2, y2), front, signs = spec
     turn = math.radians(heading)
@@ -93,7 +113,7 @@ def cut(known, refs, land, spec, name=""):
     mu, mv = (x1 + x2) / 2, (y1 + y2) / 2
     got = []
     for r in refs:
-        if math.dist(r[3][:2], (cx, cy)) > 6000 or any(d in r[2] for d in DROP):
+        if math.dist(r[3][:2], (cx, cy)) > 6000:
             continue
         b = ruins.box(known[r[1]], r)
         u, v = ruins.turned((b[0] + b[3]) / 2 - cx, (b[1] + b[4]) / 2 - cy, -turn)
@@ -115,11 +135,20 @@ def cut(known, refs, land, spec, name=""):
         for edid, x, y, up, h in back(shell[3], BACKS[shell[2].rsplit("\\", 1)[-1][:-4]], ground, name):
             n += 1
             got.append((n, forms[edid], known[forms[edid]]["model"].lower(), (u + x, v + y, z + up),
-                        (0.0, 0.0, math.radians(h)), 1.0))
+                        h if isinstance(h, tuple) else (0.0, 0.0, math.radians(h)), 1.0))
+    if meshes and kind == "shop":
+        for edid, x, y, z, rot in greeble.dress(known, forms, got, ground, name, meshes,
+                                                greeble.pumps(refs, land)):
+            n += 1
+            got.append((n, forms[edid], known[forms[edid]]["model"].lower(), (x, y, z), rot, 1.0))
     return {"kind": kind, "centre": (0.0, 0.0), "ground": ground, "half": ((x2 - x1) / 2, (y2 - y1) / 2),
             "front": math.radians(front), "axis": 0.0, "refs": got}
 
 
-def library(esm, known, names=None):
+def library(esm, known, meshes=None, names=None):
     refs, _, land = ruins.read(esm, known, LEFT, doors=True)
-    return {name: dict(cut(known, refs, land, DESIGNS[name], name), name=name) for name in names or DESIGNS}
+    plain_window = next(v for v in known.values() if v["edid"] == "Bld02AddWin01")
+    for n, name in enumerate(windows.KINDS):     # our own statics, beside the game's
+        known[0xFE000001 + n] = {"edid": name, "type": "STAT", "model": windows.path(name),
+                                 "bounds": plain_window["bounds"], "new": True}
+    return {name: dict(cut(known, refs, land, DESIGNS[name], name, meshes), name=name) for name in names or DESIGNS}
