@@ -364,7 +364,6 @@ namespace
 		                              state->IsSwimming(),
 		                              RE::PowerArmor::ActorInPowerArmor(p),
 		                              state->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal,
-		                              p.GetCurrentScene() != nullptr,
 		                              p.IsDead(false),
 		                              blocked};
 		const bool compatible = Physics::Compatible(*c, *proxy);
@@ -388,7 +387,7 @@ namespace
 				REX::INFO("torso sample {:.2f} {:.2f} {:.2f} yaw {:.3f}", torso->x-pos.x, torso->y-pos.y, torso->z-pos.z, p.GetAngleZ());
 				REX::INFO("phase {} camera {:.2f} collision {:.3f} ground {} sneak {} allowed {} view {} scene {} compatible {}",
 				          static_cast<int>(stance.phase), cam, proxy->m_aabb.max[2] - proxy->m_aabb.min[2], grounded, sneaking,
-				          allowed, constraints.protectedView, constraints.scene, compatible);
+				          allowed, constraints.protectedView, p.GetCurrentScene() != nullptr, compatible);
 			}
 		}
 		if (!active)
@@ -464,6 +463,14 @@ namespace
 			++missed;
 		const bool forced = !allowed || Physics::failed || missed > 10 || !p.IsSneaking() || proxy->m_shape != Physics::prone;
 		const bool check = forced || request != Action::none || stance.phase == Phase::rising;
+		// Said once each time, also with logging off: without it a player who stands up by themself leaves no trace.
+		static bool wasForced{};
+		if (forced && !std::exchange(wasForced, true))
+			REX::INFO("prone ended: allowed {} view {} ground {} compatible {} sneak {} failed {} missed {} scene {}", allowed,
+			          constraints.protectedView && constraints.first, supported, compatible, p.IsSneaking(), Physics::failed.load(), missed,
+			          p.GetCurrentScene() != nullptr);
+		else if (!forced)
+			wasForced = false;
 		const bool wantCrouch = request == Action::crouch || (request != Action::jump && stance.stayDown);
 		auto target = !forced && wantCrouch ? Physics::crouch : Physics::Original(*c);
 		const bool detached = !ours || constraints.dead || owner != c || !p.Get3D(false);

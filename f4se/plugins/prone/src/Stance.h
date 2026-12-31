@@ -22,12 +22,13 @@ namespace Stance
 		restoring
 	};
 
+	// The player being in a scene is no reason: ordinary play puts them in short ones, and each would end prone.
 	struct Constraints
 	{
-		bool first, protectedView, grounded, swimming, armor, furniture, scene, dead, blockedMenu;
+		bool first, protectedView, grounded, swimming, armor, furniture, dead, blockedMenu;
 		bool Allowed() const
 		{
-			return first && protectedView && grounded && !swimming && !armor && !furniture && !scene && !dead && !blockedMenu;
+			return first && protectedView && grounded && !swimming && !armor && !furniture && !dead && !blockedMenu;
 		}
 	};
 
