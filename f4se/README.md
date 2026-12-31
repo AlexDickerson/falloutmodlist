@@ -40,6 +40,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [gun-inertia](plugins/gun-inertia) | The gun in hand lags behind the player's movements and settles, in first person, with sliders in MCM | Not yet, its automatic checks have passed in a test copy |
 | [animation-fit](plugins/animation-fit) | Test: a gun uses another gun's first person animations although its parts sit in other places | No, test only |
 | [reload-rounds](plugins/reload-rounds) | The Model 1895's partial reload shows as many rounds going in as are missing | Not yet, waits for a game test |
+| [shell-reload](plugins/shell-reload) | Guns that load single rounds load only as many as are missing. Based on HaBCR and replaces it; never both | Yes, from the next build |
 | [site-markers](plugins/site-markers) | Marks places and objects in the game, with notes, and writes them to a file for editing | No, development only |
 | [area-cells](plugins/area-cells) | Test: loads every cell of the player's area and no others, in any shape | No, test only |
 | [object-swapper](plugins/object-swapper) | Swaps placed objects for others, as `_SWAP.ini` files say. Made from Base Object Swapper by powerofthree | Not yet, works in a test copy |
