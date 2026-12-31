@@ -92,6 +92,12 @@ Create `plugins/<name>/xmake.lua` and `plugins/<name>/src/`, using console-bridg
 - Export `F4SEPlugin_Query` as well as `F4SEPlugin_Load`. F4SE 0.6.23 ignores a DLL without both, and the CommonLibF4 template only has the second.
 - Refuse any runtime other than 1.10.163.
 - On 1.10.163 neither the player's update nor F4SE's tasks run on the thread of the game's main loop: both run on worker threads, and not on the same one. The game keeps the two apart: none of 18,561 short tasks overlapped with the player's update, where about 275 would have if nothing did (Console Bridge's `!threads`, standing, walking and in a fight). Not measured: other actors' updates, long tasks, and whether two tasks can overlap. `GameThread::AddTask` from `shared/GameThread.h` logs where each piece of work runs, in lines starting with `thread check:`. "Elsewhere" there is normal and no fault.
+- Store the game's own function before you hook it. `original = table.write_vfunc(...)` and `original = ...write_call<5>(...)` store it afterwards. `kGameDataReady` arrives on a loading thread while the main loop already runs, so a call in between goes to address 0 and the game crashes (Site Markers 0.1.3 did, twice). Hooks set in `F4SEPlugin_Load` or at `kPostLoad` are safe either way, because the main loop doesn't run yet. The safe order, where `original` is a `REL::Relocation`:
+  ```cpp
+  REL::Relocation<std::uintptr_t> table{ vtable };
+  Hooked::original = reinterpret_cast<const std::uintptr_t*>(table.address())[slot];
+  table.write_vfunc(slot, Hooked::Hook);
+  ```
 - In CommonLibF4's `IDs.h`, the first number of each `VariantID` is the 1.10.163 one.
 - Check a new address against the [F4SE 0.6.23 source](https://github.com/ianpatt/f4se/tree/ea143b5) or a disassembly before calling it. A wrong one crashes the game.
 - Check a class member the same way before using it, especially one behind a `std::function`. The game's takes 0x20 bytes, today's compiler makes it 0x40, so CommonLibF4 puts everything after it too far on. `ActorValueInfo` is wrong from `formEditorID` onward.

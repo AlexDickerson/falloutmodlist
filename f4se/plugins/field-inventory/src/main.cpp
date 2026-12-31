@@ -1609,8 +1609,13 @@ namespace
 				return;
 			}
 			REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE::PipboyHandler[0] };
-			shouldHandle = reinterpret_cast<decltype(shouldHandle)>(vtable.write_vfunc(0x1, ShouldHandle));
-			onButton = reinterpret_cast<decltype(onButton)>(vtable.write_vfunc(0x8, OnButton));
+			// The main thread already asks this handler about input while this runs on a loading thread. So the game's own
+			// functions have to be known before ours are in the table, or a call in between goes to address 0.
+			const auto functions = reinterpret_cast<const std::uintptr_t*>(vtable.address());
+			shouldHandle = reinterpret_cast<decltype(shouldHandle)>(functions[0x1]);
+			onButton = reinterpret_cast<decltype(onButton)>(functions[0x8]);
+			vtable.write_vfunc(0x1, ShouldHandle);
+			vtable.write_vfunc(0x8, OnButton);
 		}
 
 		// From the panel: closes it and lets PlayerUpdate press the Pip-Boy's key once the game runs again.

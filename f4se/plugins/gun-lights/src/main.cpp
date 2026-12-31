@@ -994,7 +994,12 @@ namespace
 				REX::ERROR("no call at {:X}, so dots aren't centered", call);
 				return;
 			}
-			original = reinterpret_cast<decltype(original)>(REL::GetTrampoline().write_call<5>(call, Hook));
+			// The main loop already makes this call while this runs on a loading thread. So where it goes has to be known
+			// before it is changed, or a call in between goes to address 0.
+			std::int32_t distance = 0;
+			std::memcpy(&distance, reinterpret_cast<const void*>(call + 1), sizeof(distance));
+			original = reinterpret_cast<decltype(original)>(call + 5 + distance);
+			REL::GetTrampoline().write_call<5>(call, Hook);
 		}
 
 		static inline void (*original)(void*){ nullptr };
