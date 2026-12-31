@@ -152,6 +152,25 @@ IMAnimSubject Function Member(int i)
     return Row[team * Starts.Length + i] as IMAnimSubject
 EndFunction
 
+Event OnCellAttach()
+    Utility.Wait(3.0)
+    ShowRow()
+EndEvent
+
+Function ShowRow()
+    int i = 1
+    string line = "1 Reference"
+    while i < Starts.Length
+        if i == 4 || i == 8 || i == 11
+            Debug.Notification(line)
+            line = ""
+        endif
+        line += "   " + (i + 1) + " " + SetTitle(Lane(i))
+        i += 1
+    endwhile
+    Debug.Notification(line)
+EndFunction
+
 Function Rebuild(int old)
     int i = 0
     while i < Starts.Length
@@ -176,7 +195,7 @@ Function Rebuild(int old)
         a.Enable()
         i += 1
     endwhile
-    Debug.Notification("Reference then " + SetTitle(offset + 1))
+    ShowRow()
 EndFunction
 
 Function Change(Actor a, int pick)

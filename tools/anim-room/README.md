@@ -5,7 +5,7 @@ From this directory with the prepared masters, extracted sets and Windows Creati
 
 ```
 python room.py "<official>" "<extracted>" "<new private output>"
-python modded.py "<plugin snapshot>" "<new private output>"
+python modded.py "<plugin snapshot>" "<new private output>" "<official>"
 python scripts.py "<SDK root>" "<new private output>/Scripts"
 ```
 
@@ -13,12 +13,13 @@ Open with `coc IronManAnimRoom`. Face north. From left to right use Idle,
 Walk, Aim, Fire, Next set, Reset and Live swap. The following buttons change
 faction, sex, weapon and action, play the action, toggle repeat, step back
 one action or weapon, and give test hotkeys. Stand clear of the lanes.
-The last button uses favorite slots 1 and 2 on this throwaway save. It gives
+The Get comparison hotkeys button uses favorite slots 1 and 2 on this throwaway save. It gives
 200 uses each of Cycle and Spread for the room or nearby human raiders and
 Gunners. A keyword change may leave an already loaded graph unchanged.
 Weapons include the eight base categories and five from enemy loadout pools.
-The optional private IronManAnimWeapons.esp must load after IronManAnimRoom.esp
-and those five gun plugins. Keep it out of version control.
+The private IronManAnimWeapons.esp must load after IronManAnimRoom.esp
+and those five gun plugins. It includes two private range weapons to preserve the
+heavy and launcher grips without modifying the power armor rules. Keep it out of version control.
 The action buttons issue requests. State, weapon and graph can reject them.
 In particular check flinch location, ammunition, grenade, sprint and jump visually.
 Next set rotates the actors by respawning them with their own set keywords.
@@ -27,17 +28,21 @@ that changes keywords and calls the void AttemptAnimationSetSwitch method.
 It does not establish that the graph reloaded. Reload the test game if needed.
 
 The ESP adds a keyword-gated subgraph record targeting HumanRaceSubGraphData.
-The pack paths come first, preserving the base fallback paths and actor conditions.
+Each folder is searched in player (when selected), shared, then original order.
+For movement, the pack's MT Player and Neutral folders come before archetype paths.
+For custom guns the pack grip comes first. Without an AnimsGrip keyword, the
+adapter uses WeaponType. Only assault grips promote the root above custom paths.
+No records override HumanRace, the player's graph or any weapon base.
 No player, synth or first-person entries are targeted. No AnimTextData is supplied.
 Use the private manifest beside the output to compare input hashes. Never distribute
 the meshes, scripts from the SDK, captures or logs.
 
 ## Direct player
 
-Scripts.py also builds two light IDLE plugins and a private lookup script.
+The scripts.py command also builds two light IDLE plugins and a private lookup script.
 The two banks keep 3,133 IDLE records inside the light-plugin ID limits.
 Keep both IronManClips plugins with the room. The other private plugin
-isolates the five weapon masters from the room and the public ESP.
+isolates the five weapon masters from the comparison room. All generated ESPs stay in private output.
 
 The last six buttons play the current group directly, move forward or back
 one group, skip forward or back 25 groups, and toggle direct repeat.

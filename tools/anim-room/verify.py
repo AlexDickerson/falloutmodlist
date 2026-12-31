@@ -45,7 +45,7 @@ def verify(root, inputs):
                     assert key >> 24 == (1 if file.name == NAME else p.masters.index(NAME.lower()))
                     sets.add(key & 0xffffff)
                     paths = [v[:-1].decode('latin1') for k, v in entry if k == 'SAPT']
-                    assert '\\IMSets\\' in paths[0] and '\\IMSets\\' not in paths[-1]
+                    assert any('\\IMSets\\' in path for path in paths) and '\\IMSets\\' not in paths[-1]
                     assert all((meshes / d).is_dir() for d in paths if '\\IMSets\\' in d)
                 assert sets == set(range(0x810, 0x810 + len(SETS)))
     assert direct == {p for p in assets if not p.endswith('add.hkx')}

@@ -6,6 +6,7 @@ Idle Property DirectClip Auto
 bool Property Accepted Auto
 
 Event OnLoad()
+    moving = false
     SetRestrained(true)
     SetAngle(0, 0, 180)
     RegisterForAnimationEvent(self, "weaponFire")
@@ -33,9 +34,9 @@ Weapon Function Selected(int n)
     elseif n == 2
         return Game.GetForm(0x4822) as Weapon
     elseif n == 3
-        return Game.GetForm(0x1f669) as Weapon
+        return Game.GetFormFromFile(0x801, "IronManAnimWeapons.esp") as Weapon
     elseif n == 4
-        return Game.GetForm(0x3f6f8) as Weapon
+        return Game.GetFormFromFile(0x802, "IronManAnimWeapons.esp") as Weapon
     elseif n == 5
         return Game.GetForm(0x33fe0) as Weapon
     elseif n == 6
@@ -99,7 +100,7 @@ Function Shoot()
     Weapon w = GetEquippedWeapon()
     if w && w.GetAmmo()
         Act(0x4a5a)
-        w.Fire(self)
+        ; The animation fires the weapon. A separate Weapon.Fire would add another projectile.
     endif
 EndFunction
 
@@ -122,9 +123,9 @@ Event OnTimer(int n)
         SetRestrained(false)
         float speed = 0.3
         if n == 5
-            speed = 0.85
+            speed = 80.0
         elseif n == 6
-            speed = 1.0
+            speed = 100.0
             Act(0x3b4a7)
         endif
         PathToReference(GetLinkedRef(), speed)
@@ -144,27 +145,28 @@ Event OnTimer(int n)
         Utility.Wait(0.6)
         Act(0x959fe)
     elseif n == 8 || n == 9
+        SetRestrained(false)
         StartSneaking()
+        Act(0x13007)
         if n == 9
             Aim()
         endif
+        Utility.Wait(2.0)
+        SetRestrained(true)
     elseif n == 10
         Act(0x4a58)
         Utility.Wait(0.4)
         Shoot()
     elseif n == 11
         Act(0x4a5c)
-        int count = 0
-        while count < 4 && !IsDead()
-            Shoot()
-            Utility.Wait(0.15)
-            count += 1
-        endwhile
+        Utility.Wait(0.6)
         Act(0x13454)
     elseif n == 12
         Act(0x4a56)
     elseif n == 13
+        SetAlert()
         DrawWeapon()
+        Act(0x132af)
     elseif n == 14
         SetAlert(false)
         Act(0x46baf)
@@ -179,9 +181,11 @@ Event OnTimer(int n)
         EquipItem(Game.GetForm(0xeebed), false, true)
         Act(0x4e32)
     elseif n == 17
+        SetRestrained(false)
         Act(0x13006)
         Utility.Wait(0.6)
         Act(0x937f5)
+        SetRestrained(true)
     elseif n >= 18 && n < 24
         SetAnimationVariableInt("iHitBodyPart", n - 18)
         Act(0x1abc86)

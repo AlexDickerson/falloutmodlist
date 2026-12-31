@@ -89,6 +89,23 @@ def candidates(paths, tag, pack, available):
             for sub in dict.fromkeys(choices) if sub in available]
 
 
+def ordered(paths, tag, pack, available, grip=None):
+    """Keep every original path directly after its own replacements."""
+    result = []
+    if grip:
+        first = ROOT if grip == 'assault' else ROOT + '\\weapon\\' + grip
+        result.extend(candidates([first], tag, pack, available))
+        if not any(p.lower() == ROOT.lower() for p in paths):
+            paths = paths + [ROOT]
+    if any(p.lower().startswith(ROOT.lower() + '\\mt\\') for p in paths):
+        neutral = [p for p in paths if '\\mt\\neutral' in p.lower()]
+        result.extend(candidates(neutral or [ROOT + '\\mt\\neutral'], tag, pack, available))
+    for path in paths:
+        result.extend(candidates([path], tag, pack, available))
+        result.append(path)
+    return list(dict.fromkeys(result))
+
+
 def graphs(base, folders):
     data = next(base.data(*r[2:]) for r in base.records(['RACE']) if r[1] == 0x166729)
     rows = []
@@ -100,12 +117,12 @@ def graphs(base, folders):
         if not paths or any(x in ' '.join(paths).lower() for x in ('1stperson', 'player', 'synth', 'powerarmor')):
             continue
         for i, (tag, pack) in enumerate(SETS):
-            added = candidates(paths, tag, pack, folders[pack])
-            if not added:
+            search = ordered(paths, tag, pack, folders[pack])
+            if search == paths:
                 continue
             prefix = fields(SAKD=OWN + 0x810 + i)
             prefix += b''.join(field(k.encode(), v) for k, v in entry if k != 'SAPT')
-            rows.append(prefix + b''.join(fields(SAPT=p) for p in added + paths) + fields(SRAF=role))
+            rows.append(prefix + b''.join(fields(SAPT=p) for p in search) + fields(SRAF=role))
     print(len(rows), 'subgraphs')
     assert rows
     return record(b'RACE', OWN + 0x803, fields(EDID='IMAnimAdditive', DATA=bytes(200))
