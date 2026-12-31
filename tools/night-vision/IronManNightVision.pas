@@ -60,6 +60,7 @@ begin
   Result := wbCopyElementToFile(src, patch, asNew, True);
   Require(Assigned(Result), 'copy failed');
   Require(IsMaster(Result) = asNew, 'unexpected copy type');
+  if asNew then Require((FormID(Result) and $FFFFFF) >= $800, 'new form below the light range');
 end;
 
 function Filter(line: string): IInterface;
@@ -94,10 +95,10 @@ begin
   Require(EditorID(Result) = dest, 'copy name failed');
 end;
 
-procedure WriteNumber(e: IInterface; number: Double);
+procedure WriteNumber(e: IInterface; number, tolerance: Double);
 begin
   SetNativeValue(e, number);
-  Require(Abs(GetNativeValue(e) - number) < 0.00001, 'readback ' + FullPath(e));
+  Require(Abs(GetNativeValue(e) - number) <= tolerance, 'readback ' + FullPath(e));
 end;
 
 procedure ClearCurve(rec: IInterface; line: string);
@@ -108,12 +109,13 @@ begin
   Require(ElementCount(curve) = StrToInt(Col(line, 2)), 'blur key count changed');
   { Also clear duplicate and negative-time keys without depending on sort order. }
   for i := 0 to ElementCount(curve) - 1 do
-    WriteNumber(AtPath(ElementByIndex(curve, i), 'Value'), 0);
+    WriteNumber(AtPath(ElementByIndex(curve, i), 'Value'), 0, 0.00001);
 end;
 
 procedure Tune(rec: IInterface; line: string);
 var curve, frame, value: IInterface;
     idx: integer;
+    scale, tolerance: Double;
 begin
   curve := AtPath(rec, Col(line, 1));
   idx := StrToInt(Col(line, 2));
@@ -121,8 +123,15 @@ begin
   frame := ElementByIndex(curve, idx);
   Require(Abs(GetNativeValue(AtPath(frame, 'Time')) - StrToInt(Col(line, 4)) / 1000000) < 0.00001, 'time changed');
   value := AtPath(frame, Col(line, 3));
-  Require(Abs(GetNativeValue(value) - StrToInt(Col(line, 5)) / 1000000) < 0.00001, 'value changed ' + FullPath(value));
-  WriteNumber(value, StrToInt(Col(line, 6)) / 1000000);
+  { xEdit shows tint color floats as 0..255, rounded to a whole number. The plan holds 0..1. }
+  scale := 1;
+  tolerance := 0.00001;
+  if Pos('Value\', Col(line, 3)) = 1 then begin
+    scale := 255;
+    tolerance := 0.501;
+  end;
+  Require(Abs(GetNativeValue(value) - scale * StrToInt(Col(line, 5)) / 1000000) <= tolerance, 'value changed ' + FullPath(value));
+  WriteNumber(value, scale * StrToInt(Col(line, 6)) / 1000000, tolerance);
 end;
 
 procedure Redirect(e, before, after: IInterface; var hits: integer);
@@ -184,6 +193,8 @@ begin
     Require(not SameText(GetFileName(FileByIndex(i)), OutputName), 'output already loaded');
   patch := AddNewFileName(OutputName, True);
   Require(Assigned(patch), 'could not create patch');
+  { Game 1.10.163 accepts only 800..FFF for new forms in a light plugin; xEdit starts at 1. }
+  SetElementNativeValues(ElementByIndex(patch, 0), 'HEDR\Next Object ID', $800);
   cleared := 6;
   for i := 1 to plan.Count - 2 do begin
     line := plan[i];
