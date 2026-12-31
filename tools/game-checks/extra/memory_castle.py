@@ -176,9 +176,13 @@ def attack(game):
     seen["301 after"] = wait_for(game, MIN02, 301, 60)
     note("played", seen)
 
+    # The plugin goes home 10 s after the Queen's death. Then the stage is gone with the memory, so its log counts too
+    ended = lambda: (game.log("IronManMemories") or "").count("the scene is finished")
+    earlier = ended()
+    dead = lambda: ended() > earlier or done(game, MIN02, 400) or ended() > earlier
     game.hold(game.form(*SHOTGUN))
     start, shots = time.monotonic(), 0
-    while time.monotonic() - start < 240 and not done(game, MIN02, 400):
+    while time.monotonic() - start < 240 and not dead():
         queen = next((a for a in game.actors() if a["id"] == QUEEN), None)
         if not queen or queen["distance"] > 1500:
             game.run(f"player.moveto {QUEEN} 900 0 200", "!wait 2")
@@ -188,13 +192,15 @@ def attack(game):
             [queen.get("combat"), queen.get("distance"), game.state().get("health")])
         x, y = game.state()["place"][:2]
         seen["farthest from the edge's center"] = max(seen.get("farthest from the edge's center", 0), round(((x - 47600) ** 2 + (y + 46700) ** 2) ** 0.5))
+        if ended() > earlier:
+            break
         try:
             shots += len(game.shoot(QUEEN, 5)[0]) and 5
         except CantTell as error:
             seen.setdefault("trouble while shooting", []).append(str(error))
             game.run("!wait 2")
     seen |= {"seconds of fighting": round(time.monotonic() - start), "shots": shots, "killed by": "the player's guns or the Minutemen"}
-    if not done(game, MIN02, 400):
+    if not dead():
         seen["killed by"] = "a command, the fight took too long"
         game.run(f"{QUEEN}.kill player")
         wait_for(game, MIN02, 400, 30)
