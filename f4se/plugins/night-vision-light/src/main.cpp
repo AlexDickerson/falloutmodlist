@@ -1,3 +1,4 @@
+#include "Offset.h"
 #include "Rules.h"
 
 #include <Startup.h>
@@ -25,6 +26,8 @@ namespace
 		float brightness = Read("fBrightness", 0.65f, 0.05f, 4);
 		float range = Read("fRange", 1400, 200, 4000);
 		float width = Read("fWidth", 120, 60, 150);
+		float side = Read("fSideCm", 8, -40, 40);
+		float up = Read("fUpCm", 8, 0, 40);
 		bool shadows = Read("bShadows", 0, 0, 1) != 0;
 		bool measure = Read("bMeasure", 0, 0, 1) != 0;
 	};
@@ -73,6 +76,20 @@ namespace
 		return form && form->Is(RE::ENUM_FORM_ID::kLIGH) ? static_cast<RE::TESObjectLIGH*>(form) : nullptr;  // UNVERIFIED
 	}
 
+	// UNVERIFIED here: Site Markers Look uses this pick and projectile layer.
+	float Probe(RE::PlayerCharacter& player, const RE::NiPoint3& eye, Offset::Vec ray)
+	{
+		const auto cell = player.GetParentCell();
+		if (!cell) {
+			return 0;
+		}
+		RE::bhkPickData pick;  // UNVERIFIED
+		pick.SetStartEnd(eye, { eye.x + ray.x, eye.y + ray.y, eye.z + ray.z });  // UNVERIFIED
+		pick.castQuery.m_filterData.m_collisionFilterInfo.storage = std::to_underlying(RE::COL_LAYER::kProjectile);  // UNVERIFIED
+		(void)cell->Pick(pick);  // UNVERIFIED
+		return pick.HasHit() ? pick.GetHitFraction() : 1.0f;  // UNVERIFIED
+	}
+
 	class Lamp
 	{
 	public:
@@ -93,9 +110,11 @@ namespace
 			source.reset();
 			node.reset();
 			scene = nullptr;
+			reach = 0;
+			scale = 0;
 		}
 
-		void Follow(const RE::NiCamera& a_view, const Settings& a_settings)
+		void Follow(RE::PlayerCharacter& player, const RE::NiCamera& a_view, const Settings& a_settings, float dt)
 		{
 			if (!Scene() || Scene() != scene) {
 				Remove();
@@ -109,11 +128,19 @@ namespace
 			}
 			// The world camera already includes player translation, even with the first-person rig at zero.
 			node->local.rotate = a_view.world.rotate;  // UNVERIFIED: both point down column 0
-			node->local.translate = a_view.world.translate;  // UNVERIFIED
+			eye = a_view.world.translate;  // UNVERIFIED
+			const auto mount = Offset::Requested(a_view.worldToCam, a_settings.side, a_settings.up);  // UNVERIFIED: Site Markers ViewOf
+			const float length = mount.Length();
+			hit = length > 0 ? Probe(player, eye, mount * ((length + Offset::extra) / length)) : 1.0f;
+			reach = Offset::Reach(length, hit, reach, dt);
+			scale = length > 0 ? reach / length : 0;
+			const auto offset = mount * scale;
+			node->local.translate = RE::NiPoint3{ eye.x + offset.x, eye.y + offset.y, eye.z + offset.z };  // UNVERIFIED
 			Update();
 			if (!source) {
 				Create(a_settings);
-				if (!source || !wrapper || wrapper->light.get() != source.get()) {  // UNVERIFIED: +B8
+				if (!source || !wrapper || wrapper->light.get() != source.get() ||  // UNVERIFIED: +B8
+					wrapper->IsShadowLight() != a_settings.shadows) {  // UNVERIFIED: pinned BSLight slot 03
 					Remove();
 					failed = true;
 					REX::ERROR("no matching scene light, disabled");
@@ -126,7 +153,7 @@ namespace
 			}
 		}
 
-		void Measure(RE::PlayerCharacter& a_player, const Rules::Filters& a_filters)
+		void Measure(RE::PlayerCharacter& a_player, const Rules::Filters& a_filters, const Settings& config)
 		{
 			const auto process = a_player.currentProcess;  // UNVERIFIED: +300
 			const auto high = process ? process->high : nullptr;  // UNVERIFIED: +10
@@ -136,9 +163,9 @@ namespace
 			if (source && wrapper) {
 				auto point = source->world.translate;  // UNVERIFIED
 				const auto contribution = wrapper->GetLuminanceAtPoint(point, nullptr);  // UNVERIFIED: 170662
-				const auto eye = node->local.translate;  // UNVERIFIED
-				REX::INFO("eye {} {} {} source {} {} {} radius {} dimmer {} excluded {} contribution {}",
-					eye.x, eye.y, eye.z, point.x, point.y, point.z, source->GetRadius(), source->dimmer, wrapper->excludeFromPointLuminance, contribution);  // UNVERIFIED
+				REX::INFO("eye {} {} {} source {} {} {} radius {} dimmer {} excluded {} contribution {} offset cm right {} up {} probe fraction {} shadows {}",
+					eye.x, eye.y, eye.z, point.x, point.y, point.z, source->GetRadius(), source->dimmer, wrapper->excludeFromPointLuminance, contribution,  // UNVERIFIED
+					config.side * scale, config.up * scale, hit, wrapper->IsShadowLight());  // UNVERIFIED
 			}
 		}
 
@@ -176,6 +203,10 @@ namespace
 		RE::NiPointer<RE::NiLight> source;
 		RE::NiPointer<RE::BSLight> wrapper;
 		RE::NiNode* scene{};
+		RE::NiPoint3 eye{};
+		float reach{};
+		float scale{};
+		float hit{};
 		bool failed{};
 	};
 
@@ -215,14 +246,14 @@ namespace
 			const auto filters = Active();
 			const auto view = filters.night ? View(*a_player) : nullptr;
 			if (filters.Wanted(settings->enabled, playing, view != nullptr)) {
-				lamp.Follow(*view, *settings);
+				lamp.Follow(*a_player, *view, *settings, a_delta);
 			} else {
 				lamp.Remove();
 			}
 			static float elapsed{};
 			if (settings->measure && (elapsed += a_delta) >= 1.0f) {
 				elapsed = 0;
-				lamp.Measure(*a_player, filters);
+				lamp.Measure(*a_player, filters, *settings);
 			}
 		}
 		static inline REL::Relocation<decltype(&Hook)> original;

@@ -49,6 +49,30 @@
       }
     },
     {
+      "type": "slider",
+      "text": "Sideways (cm)",
+      "help": "Negative moves left, positive moves right.",
+      "id": "fSideCm:Light",
+      "valueOptions": {
+        "min": -40,
+        "max": 40,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
+      "type": "slider",
+      "text": "Up (cm)",
+      "help": "Height above the camera.",
+      "id": "fUpCm:Light",
+      "valueOptions": {
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
       "type": "switcher",
       "text": "Shadows",
       "help": "Shadows cost frame rate. With shadows off, the light can pass through walls.",
