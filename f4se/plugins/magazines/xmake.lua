@@ -1,5 +1,5 @@
 target("Magazines", function()
-    set_version("0.8.0")
+    set_version("0.8.1")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "Magazines",
