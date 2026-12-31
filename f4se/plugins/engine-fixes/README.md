@@ -31,6 +31,7 @@ Small changes to the game that fit in no other plugin. Each has its own switch, 
 | `bRimLight` | A faint light along the edges of people and things | Customizable Character Rim Lighting |
 | `bWorkshopHighlight` | No flash when the workshop highlights an object | Workshop Highlight Fix |
 | `bLowerGun` | In first person and out of combat, a gun not used for 3 seconds is lowered | Automatically Lowered Weapons |
+| `bLeftoverBench` | Leaving a workbench never leaves the player stuck with a blurred view, and a save made while stuck gets its Pip-Boy back | nothing, it's our own |
 
 All are on. Change them in MCM, or without MCM in `Data/MCM/Settings/EngineFixes.ini`, and restart the game (only `iZoomSensitivity` needs no restart). `[Greetings]` also has `iAngle`, how many degrees off the player may look, and `iDistance`, from how far away people greet. `[View]` has `iGun`, the field of view of the gun, and `iZoomSensitivity`, in percent.
 
@@ -54,6 +55,7 @@ Before it changes an instruction, the plugin compares it with the one in 1.10.16
 - **Rim light:** the number that the console's `cl rim` writes, 0.02.
 - **Workshop highlight:** the INI setting `fWorkshopShaderSolidBurstAmount` under `[Workshop]`, set to -2.
 - **Lowered gun:** the 3 seconds count while the gun is drawn and nothing is done with it: no aiming, firing, reloading, throwing, melee or sprinting. Combat raises it. The plugin asks the game for the state it uses when a wall is in the way, and skips the game's check that would raise it again while it holds the gun down.
+- **Leftover bench:** the game gives movement back and takes the blur away in the destructor of the workbench's menu. If one reference to the menu is never given back, that doesn't run, and the menu's lock on the Pip-Boy gets into every save. The plugin looks 1.5 s after a workbench closed. If its menu is still there, it runs the destructor on the game's main thread, as the game does, and leaves the memory alone, since something may still point there. `EngineFixes.log` says `was never destroyed`, with the references left. Where the lost reference comes from isn't known. After a load, a lock left in the save is lifted. `iLeakBench=1` under `[Debug]` causes the fault on purpose, for the check `tools/game-checks/extra/stuck_bench.py`. 2 also skips the cleanup.
 - **Reload log:** `bReloadLog=1` under `[Debug]` in `Data/MCM/Settings/EngineFixes.ini` writes every reload animation's events to the log, while either reload fix is on.
 
 ## First person while prone

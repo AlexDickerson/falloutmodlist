@@ -1,7 +1,7 @@
 add_requires("minhook v1.3.4")
 
 target("EngineFixes", function()
-    set_version("0.15.0")
+    set_version("0.16.0")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "EngineFixes",
