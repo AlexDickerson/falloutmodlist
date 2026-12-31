@@ -103,7 +103,7 @@ def back(shell, spec, ground, seed):
     return out + more
 
 
-def cut(known, refs, land, spec, name="", meshes=None):
+def cut(known, refs, land, spec, name=""):
     """The group of one design, turned so that its box is square to the axes."""
     kind, (cx, cy), heading, (x1, y1, x2, y2), front, signs = spec
     turn = math.radians(heading)
@@ -124,6 +124,8 @@ def cut(known, refs, land, spec, name="", meshes=None):
         pu, pv = ruins.turned(r[3][0] - cx, r[3][1] - cy, -turn)
         got.append((r[0], r[1], r[2], (pu - mu, pv - mv, r[3][2]), tuple(ruins.turned_rotation(r[4], -turn)), r[5]))
     got = [r for r in got if not ruins.floats(known, r, got, ground)]
+    # The brick block's well pump does not come along: it is Concord's own landmark.
+    got = [r for r in got if not known[r[1]]["edid"].startswith("PW_")]
     forms = {v["edid"]: form for form, v in known.items()}
     n = 0xFF000000          # ids of added pieces: no form of the game's own
     for edid, u, v, z, h in signs:
@@ -132,23 +134,26 @@ def cut(known, refs, land, spec, name="", meshes=None):
                     (0.0, 0.0, math.radians(h)), 1.0))
     for shell in [r for r in got if r[2].rsplit("\\", 1)[-1][:-4] in BACKS]:
         u, v, z = shell[3]
+        left, right, back_wall, _ = BACKS[shell[2].rsplit("\\", 1)[-1][:-4]]
+        # The shell's back was open to the building behind it: indoor things that reach past the wall added there
+        # would hang outside it.
+        def outside(r):
+            b = ruins.box(known[r[1]], r)
+            return (not r[2].startswith(("architecture\\", "scol\\")) and known[r[1]]["type"] != "DOOR"
+                    and b[2] - ground > 60 and b[3] > u + left and b[0] < u + right and b[4] > v + back_wall + 4)
+        got = [r for r in got if r[0] >= 0xFF000000 or not outside(r)]
         for edid, x, y, up, h in back(shell[3], BACKS[shell[2].rsplit("\\", 1)[-1][:-4]], ground, name):
             n += 1
             got.append((n, forms[edid], known[forms[edid]]["model"].lower(), (u + x, v + y, z + up),
                         h if isinstance(h, tuple) else (0.0, 0.0, math.radians(h)), 1.0))
-    if meshes and kind == "shop":
-        for edid, x, y, z, rot in greeble.dress(known, forms, got, ground, name, meshes,
-                                                greeble.pumps(refs, land)):
-            n += 1
-            got.append((n, forms[edid], known[forms[edid]]["model"].lower(), (x, y, z), rot, 1.0))
     return {"kind": kind, "centre": (0.0, 0.0), "ground": ground, "half": ((x2 - x1) / 2, (y2 - y1) / 2),
             "front": math.radians(front), "axis": 0.0, "refs": got}
 
 
-def library(esm, known, meshes=None, names=None):
+def library(esm, known, names=None):
     refs, _, land = ruins.read(esm, known, LEFT, doors=True)
     plain_window = next(v for v in known.values() if v["edid"] == "Bld02AddWin01")
     for n, name in enumerate(windows.KINDS):     # our own statics, beside the game's
         known[0xFE000001 + n] = {"edid": name, "type": "STAT", "model": windows.path(name),
                                  "bounds": plain_window["bounds"], "new": True}
-    return {name: dict(cut(known, refs, land, DESIGNS[name], name, meshes), name=name) for name in names or DESIGNS}
+    return {name: dict(cut(known, refs, land, DESIGNS[name], name), name=name) for name in names or DESIGNS}

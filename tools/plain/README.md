@@ -75,11 +75,22 @@ houses on level lots along both sides, facing the street, with poles, lamps and 
 - No navmesh, precombines or weather region. Grass has no distant version.
 - `<out>` and `<site folder>` hold game data and stay out of the repo.
 
+Where a built zone (suburb, town) meets forest or plain, border.py softens the edge, for any painted shape: from
+the distance to the painted line, shifted by noise, trees get sparser and smaller toward the houses (`RAMPS`), young
+trees, saplings and shrubs stand in front of the wood (`FRINGE`), the forest floor breaks up into open-ground grass,
+and tall grass thins. A line of picket and board fences with hedges, shrubs and gaps (`RUNS`) follows the edge. It
+stays off roads, paving, buildings and yard lots, no piece's rectangle overlaps another standing piece, and growth it
+would cut through is dropped. The measures come from the game's Sanctuary.
+
 Town streets get sidewalks (sidewalk.py): the game's curb pieces along both sides, round corner pieces where streets
 meet, slabs from the curb out to whatever stands beside the street, and parking meters in front of the shops. The
-pieces are straight, so they keep their collision; on a curve they overlap. greeble.py hangs pipe runs, air
-conditioners, fuse boxes and standpipes on the shops' walls, puts vents and ducts on the roofs, a machine behind, and
-copies Concord's plutonium well pumps onto the shops named in `PUMP_SHOPS`. A wall piece only goes on a flat stretch
-of wall its own size, measured on the shop's meshes. Back windows are clean, broken, plywood or nailed up with boards
+pieces are straight, so they keep their collision; on a curve they overlap. greeble.py then dresses every shop on its own:
+short pipe runs, air conditioners, fuse boxes and standpipes on the walls, vents on the roofs, and behind the shops
+that are no homes a back lot of dumpsters, trash cans, pallets, crates and barrels against the wall. A piece goes only
+where its box cuts none of the building's triangles, covers no window, door or other piece, leaves the way out of
+every door free, stands in no neighbor and, on the ground, on no sidewalk or road; the build prints how many
+placements were turned down and why. Concord's well pump is taken off the brick block and
+not used. A wall piece needs a flat stretch of wall
+its own size with a margin, measured on the shop's meshes. Back windows are clean, broken, plywood or nailed up with boards
 (town.py `window`). The game does not show changes to the window's glass, so windows.py paints the damage into copies of the
 frames' picture.

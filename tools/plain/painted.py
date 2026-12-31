@@ -21,9 +21,11 @@ import zlib
 
 import numpy as np
 
+import border
 import curve
 import forest
 import ruins
+import greeble
 import sidewalk
 import suburb
 import town
@@ -117,6 +119,7 @@ class Map:
             if entry["kind"] not in KINDS:
                 raise SystemExit("no generator for zone kind %r yet" % entry["kind"])
         self.weight, self.density = {}, {}
+        self.raw = {}                           # each kind's own points, unblurred
         for kind in KINDS:
             mask = np.isin(zones, [k for k, v in legend.items() if v["kind"] == kind]).astype(float)
             dense = np.zeros(zones.shape)
@@ -124,6 +127,7 @@ class Map:
                 if v["kind"] == kind:
                     dense[zones == k] = float(v.get("density", 1.0))
             if mask.any():
+                self.raw[kind] = mask > 0
                 self.weight[kind] = blur(mask, BLEND_POINTS)
                 self.density[kind] = blur(dense, BLEND_POINTS) / np.maximum(self.weight[kind], 1e-9)
         total = sum(self.weight.values())
@@ -698,7 +702,7 @@ def main(a, g):
     by_name = {v["edid"]: "%08X" % form for form, v in every.items()}
 
     groups = ruins.library(esm, every, suburb.FLATNESS)
-    stores = shops(m, town.library(esm, every, a.meshes)) if m.main else []
+    stores = shops(m, town.library(esm, every)) if m.main else []
     built = lots(m, groups, "suburb", stores)
     built += lots(m, groups, "town", stores + built)
     wild = scattered(m, groups, stores + built)
@@ -750,6 +754,7 @@ def main(a, g):
         for _ in range(round(CLEARINGS * len(solid) / 1024)):
             j, i = solid[clear_rng.randrange(len(solid))]
             clearings.append((m.origin[0] + STEP * i, m.origin[1] + STEP * j, forest.CLEAR))
+    edge = border.Edge(m, g.noise)
     refs = {}
     for number, kind in enumerate(KINDS):
         if kind not in m.weight:
@@ -764,6 +769,8 @@ def main(a, g):
                     continue
                 x, y = np.array([r["pos"][0] for r in found]), np.array([r["pos"][1] for r in found])
                 chance = m.at(m.weight[kind], x, y) * m.at(m.density[kind], x, y) / most
+                if kind in ("plain", "forest"):
+                    chance = chance * edge.factor(rule[0], x, y)
                 luck = np.array([zlib.crc32(("%s %d %d" % (rule[0], round(px), round(py))).encode()) / 2 ** 32
                                  for px, py in zip(x, y)])
                 keep = luck < chance
@@ -786,6 +793,8 @@ def main(a, g):
                     r["pos"][2] = round(ground(*r["pos"][:2]) - 4, 1)
                     if name.startswith(("Bramble", "DeadShrub")):
                         r["swap"] = "IronManPlainBrown"
+                    if forest.is_tree(name) or name.startswith("TreeBlasted0"):      # smaller toward the houses
+                        r["scale"] = round(r["scale"] * float(edge.size(*r["pos"][:2])), 2)
                     refs[r["id"]] = r
     if "forest" in m.weight:
         trees = [r for i, r in refs.items() if i.startswith("g:forest:") and forest.is_tree(i.split(":")[2])]
@@ -804,7 +813,9 @@ def main(a, g):
                 if every[int(r["base"], 16)]["edid"].startswith("DeadShrub"):
                     r["swap"] = "IronManPlainBrown"
                 refs[r["id"]] = r
-    yard, areas = yards.place(m, built, every, by_name, ground, PAVED_HALF, stores)
+    yard, areas, lawns = yards.place(m, built, every, by_name, ground, PAVED_HALF, stores)
+    for r in edge.fringe(g.scatter, by_name, every, ground, m.road_distance, spots, paved, lawns):
+        refs[r["id"]] = r
 
     # Scattered growth, logs and rubble give way to fences, paths, sheds and what stands in the yards.
     for ident, r in list(refs.items()):
@@ -837,6 +848,20 @@ def main(a, g):
         ident = "w:%s:%d_%d" % (name, round(x), round(y))
         refs.append({"id": ident, "base": by_name[name], "pos": [round(x, 1), round(y, 1), round(level + lift, 1)],
                      "rot": [0.0, 0.0, round(turn % (2 * math.pi), 4)], "scale": 1.0, "source": "street"})
+    added, dropped, count = edge.line(by_name, every, ground, m.road_distance, spots, paved, lawns, refs)
+    dropped = set(dropped)
+    refs = [r for r in refs if r["id"] not in dropped] + added
+    print("edge line:", ", ".join("%d %s" % (n, what) for what, n in count.items()), "|", len(dropped),
+          "bits of growth cleared")
+    if stores:          # the shops' clutter, once everything it has to keep clear of stands
+        added, dropped, rejected, count = greeble.furnish(
+            every, stores, pads[:len(stores)], refs, m.road_distance, paved, ground, a.meshes, m.seed)
+        dropped = set(dropped)
+        refs = [r for r in refs if r["id"] not in dropped] + added
+        print("shop clutter:", count, "pieces placed",
+              "|", sum(rejected.values()), "placements rejected:",
+              ", ".join("%d %s" % (n, why) for why, n in rejected.most_common()), "|", len(dropped),
+              "bits of brush cleared")
 
     g.GRASS["IronManForestFloor"], g.OWN_LOOK["IronManForestFloor"] = forest.FLOOR, forest.FLOOR_LIKE
     g.add_forest_grass(g.GRASS, g.OWN_LOOK)
@@ -868,15 +893,23 @@ def main(a, g):
                "town": [p for p in g.PATCHES if p[0] != "IronManTallGrass"]}
     alpha = {name: np.zeros(xs.shape) for name in
              dict.fromkeys(["IronManForestFloor"] + [p[0] for p in g.PATCHES + forest.PATCHES] + [g.RUIN_GROUND])}
-    if "forest" in m.weight:
-        alpha["IronManForestFloor"] += m.weight["forest"]
-    for kind, weight in m.weight.items():
+    paint = dict(m.weight)
+    if "forest" in paint:
+        # Toward the houses the forest's floor breaks up into the grass of open ground.
+        kept = edge.floor(xs, ys)
+        paint["plain"] = paint.get("plain", 0) + paint["forest"] * (1 - kept)
+        paint["forest"] = paint["forest"] * kept
+        alpha["IronManForestFloor"] += paint["forest"]
+    for kind, weight in paint.items():
         for name, size, share, which in patches[kind]:
             field = g.noise(xs, ys, size, m.seed + which) + .25 * (g.noise(xs, ys, 420, m.seed + 30 + which) - .5)
             # A fixed cut, the plain's share over a wide sample, so repainting a corner changes nothing elsewhere.
             sample = g.noise(*np.meshgrid(np.arange(256) * 300.0, np.arange(256) * 300.0), size, m.seed + which)
             cut = np.quantile(sample, 1 - share)
-            alpha[name] += weight * np.clip((field - cut) / .12 + .5, 0, 1)
+            patch = weight * np.clip((field - cut) / .12 + .5, 0, 1)
+            if name == "IronManTallGrass":
+                patch = patch * edge.ramp(xs, ys, *border.TALL_GRASS)
+            alpha[name] += patch
     under = np.clip(1 - m.road_distance(xs, ys) / 120, 0, 1)
     for group, x, y, turn in paved:
         under = np.maximum(under, np.clip(1 - ruins.inside(xs, ys, group, x, y, turn) / 120, 0, 1))
