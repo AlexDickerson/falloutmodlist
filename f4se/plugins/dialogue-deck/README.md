@@ -1,6 +1,6 @@
 # Dialogue Deck
 
-Development fixture for Fallout 4 1.10.163 and F4SE 0.6.23. Excluded from release. The shipped INI is off. No ESP, patches, dialogue hooks or new game layouts. The native result is an in-memory destination number logged once in DialogueDeck.log. It does not modify a save or start a quest.
+Development fixture for Fallout 4 1.10.163 and F4SE 0.6.23. Excluded from release. The shipped INI is off. No ESP, patches, dialogue hooks or new game layouts. The native result is an in-memory destination number logged once in DialogueDeck.log. There is no quest, scene or save integration. The optional driver check below changes only a disposable character.
 
 ## Test with the panel
 
@@ -13,7 +13,9 @@ In a test copy with PrismaUI F4, set bEnabled=1 and bDriver=0 in F4SE/Plugins/Di
 
 ## Without the panel
 
-For an isolated server test only, set both flags to 1. This bypasses the view, using the same native conversation and reply checks. Send individual keyboard presses through Console Bridge, leaving a short gap between them. 118 and 119 start the nodes, 112 attempts disabled 5, 113 picks the last reply, 114 skips and 115 leaves. Inspect the node JSON and results in DialogueDeck.log. Restart with both flags zero for the disabled control. A driver pass cannot verify a visible menu.
+For an isolated server test only, set bEnabled=1 and bDriver=1. This bypasses the view, using the same native conversation and reply checks. Send individual keyboard presses through Console Bridge, leaving a short gap between them. 118 and 119 start the nodes, 112 attempts disabled 5, 113 picks the last reply, 114 skips and 115 leaves. Inspect the node JSON and results in DialogueDeck.log. Restart with all flags zero for the disabled control. A driver pass cannot verify a visible menu.
+
+For a console-visible result only in a numbered disposable test copy, also set bCountCaps=1. Read the baseline with `player.getitemcount f`. Each accepted reply adds its ID in caps through the game console API. Check that blocked 5 and leaving do nothing. Pick the last reply, read the count, undo with `player.removeitem f 7` or `player.removeitem f 14` as appropriate and confirm the baseline before repeating. Do not save. The panel, normal game and default driver do not run this check.
 
 ## Authoring boundary
 

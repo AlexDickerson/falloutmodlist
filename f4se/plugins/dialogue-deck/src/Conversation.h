@@ -29,6 +29,7 @@ namespace Deck
 		int      count{};
 		int      line{};
 		int      result{};
+		int      selection{};
 		bool     waiting{};
 
 		void Close()
@@ -45,6 +46,7 @@ namespace Deck
 			++token;
 			count = size;
 			result = 0;
+			selection = 0;
 			line = 1;
 			waiting = !driver;
 			return true;
@@ -79,12 +81,22 @@ namespace Deck
 			for (int i = 0; i < count; ++i) {
 				const auto& reply = replies[i];
 				if (reply.enabled && message == Message(std::to_string(reply.id))) {
+					selection = reply.id;
 					result = reply.destination;
 					Close();
 					return Event::result;
 				}
 			}
 			return Event::ignored;
+		}
+
+		// Only a validated transition can change the disposable test character.
+		std::string Probe(Event event, bool driver, bool isolated, bool enabled) const
+		{
+			if (event != Event::result || !driver || !isolated || !enabled || !selection) {
+				return {};
+			}
+			return "player.additem f " + std::to_string(selection);
 		}
 
 		// All strings in this fixture are fixed literals or decimal integers.

@@ -15,7 +15,7 @@ namespace
 	PrismaView view{};
 	Deck::Conversation trial;
 	std::recursive_mutex state;
-	bool driver{}, loaded{}, ready{};
+	bool driver{}, probe{}, loaded{}, ready{};
 	Clock::time_point requested{};
 
 	bool Valid()
@@ -67,7 +67,8 @@ namespace
 		}
 
 		const int previous = trial.count;
-		switch (trial.Receive(text)) {
+		const auto event = trial.Receive(text);
+		switch (event) {
 		case Deck::Event::focus:
 			if (Clock::now() - requested > std::chrono::seconds(3) ||
 				ui->HasAnyActiveFocus() || ui->IsAnyPanelVisible(view)) {
@@ -89,6 +90,11 @@ namespace
 			Present();
 			break;
 		case Deck::Event::result:
+			if (const auto command = trial.Probe(event, driver, !Startup::CopyFolder().empty(), probe);
+				!command.empty() && Available()) {
+				// Same command API as Console Bridge. Never execute page input.
+				RE::Console::ExecuteCommand(command.c_str());
+			}
 			REX::INFO("Deck {} choices, selected {}, result {}, active=false", previous, text, trial.result);
 			Close();
 			break;
@@ -215,6 +221,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* f4se)
 		return true;
 	}
 	driver = REX::W32::GetPrivateProfileIntA("Test", "bDriver", 0, ini) != 0;
+	probe = REX::W32::GetPrivateProfileIntA("Test", "bCountCaps", 0, ini) != 0;
 	if (!F4SE::GetMessagingInterface()->RegisterListener(Message)) {
 		REX::ERROR("Deck listener unavailable, stock controls retained");
 	}

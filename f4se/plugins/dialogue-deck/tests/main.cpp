@@ -38,7 +38,8 @@ int main()
 		Check(node.Receive(node.Message("skip")) == Event::advance && node.line == 2);
 		Check(node.Receive(stale) == Event::ignored);
 		Check(node.Receive(node.Message("skip")) == Event::ignored);
-		Check(node.Receive(node.Message("leave")) == Event::leave && !node.count);
+		const auto cancelled = node.Receive(node.Message("leave"));
+		Check(cancelled == Event::leave && !node.count && node.Probe(cancelled, true, true, true).empty());
 
 		std::set<int> reached;
 		for (int id = 1; id <= n; ++id) {
@@ -48,7 +49,8 @@ int main()
 			Check(node.Start(n, true, false, true));
 			Check(!node.Start(n, true, false, true));
 			for (auto bad : { "5", "0", "-1", "15", "1x", "01", "" }) {
-				Check(node.Receive(node.Message(bad)) == Event::ignored);
+				const auto rejected = node.Receive(node.Message(bad));
+				Check(rejected == Event::ignored && node.Probe(rejected, true, true, true).empty());
 			}
 			Check(!node.result && node.count == n);
 			if (n == 7) {
@@ -58,7 +60,12 @@ int main()
 			Check(json.find("\"id\":5,\"label\":\"Option 5\",\"enabled\":false") != std::string::npos);
 			Check(json.ends_with("\"id\":" + std::to_string(n) + ",\"label\":\"Option " + std::to_string(n) + "\",\"enabled\":true}]}"));
 			const auto select = node.Message(std::to_string(id));
-			Check(node.Receive(select) == Event::result);
+			const auto accepted = node.Receive(select);
+			Check(accepted == Event::result);
+			Check(node.Probe(accepted, true, true, true) == "player.additem f " + std::to_string(id));
+			Check(node.Probe(accepted, false, true, true).empty());
+			Check(node.Probe(accepted, true, false, true).empty());
+			Check(node.Probe(accepted, true, true, false).empty());
 			Check(node.result == 100 + id && reached.insert(node.result).second && !node.count);
 			Check(node.Receive(select) == Event::ignored);
 		}
