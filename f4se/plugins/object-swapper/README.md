@@ -48,6 +48,13 @@ The game drops the editor IDs of most objects, so a line that names an object by
 
 Objects in precombined meshes keep their old look, because the game draws the combined mesh.
 
-## Not tested in the game yet
+Of the 212 decorative beds placed in Fallout4.esm, 190 are in precombined meshes. Only 9 that are neither precombined nor disabled lie outside Libertalia. Whether a precombined one becomes usable wasn't tested.
 
-The hooks (slots 0x16 and 0xAA of `TESObjectREFR`, `Hazard`, `ArrowProjectile` and `GrenadeProjectile`) are those of the original. `TESObjectREFR::GetCurrentLocation` (#1135470) and `TESObjectCELL::GetRegionList` (#1565031) come from CommonLibF4; only lines with conditions and `chanceL` use them. `CalculateCurrentFormListForRef` (#507405) and `GetEncounterZone` (#1413642) run only for a swap to a leveled list.
+## Tested in the game
+
+0.1.0 in a server copy, December 31, 2026: a swap of a kind, of one object, `scale(2.0)` and a condition (`-` with a location) work. A mattress and a sleeping bag open the sleep menu, four beds at Libertalia stay as they were.
+
+- One start crashed while loading (d3d11.dll, with pme.dll in the stack); the next was fine. Whether this plugin had a part in it isn't known.
+- Not tested: projectiles and hazards, leveled lists as targets, `chanceL` and `chanceR`, flags, moving and turning.
+
+The hooks are slots 0x16 and 0xAA of `TESObjectREFR`, `Hazard`, `ArrowProjectile` and `GrenadeProjectile`, as in the original.
