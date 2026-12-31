@@ -12,13 +12,19 @@ sys.path[:0] = [str(HERE.parent / d) for d in ('killhouse', 'gear-test-cell')]
 import esp
 import navmesh
 from build import Ref, field, group, record, scripts, zstring
-from longrange import FLOOR, LIGHT, CEILING, HALL_WALL, MARKER, STAY
+from longrange import FLOOR, LIGHT, CEILING, HALL_WALL, MARKER
 
 NAME = 'IronManAnimRoom.esp'
 OWN = 0x1000000
 ROOT = 'Actors\\Character\\Animations'
-SETS = [('June', '61136-240031'), ('Better', '41614-191783')]
-BUTTONS = ['Idle', 'Walk', 'Aim', 'Fire', 'Next set (respawn)', 'Reset', 'Live swap']
+PACKS = {'June': '61136-240031', 'Better': '41614-191783', 'MLVic': '57642-409874',
+         'MGS': '65562-315026', 'ADSF': '57123-261002', 'ADSH': '57123-261001',
+         'Hit': '70684-277646', 'MTHit': '70684-277647'}
+SETS = [(name, name) for name in PACKS]
+SETS += [(name + 'Player', name) for name in list(PACKS)[:4]]
+BUTTONS = ['Idle', 'Walk', 'Aim', 'Fire', 'Next set (respawn)', 'Reset', 'Live swap',
+           'Raider / Gunner', 'Man / Woman', 'Next weapon', 'Next action', 'Play',
+           'Repeat on / off', 'Previous action', 'Previous weapon', 'Get comparison hotkeys']
 
 
 def u(n):
@@ -32,15 +38,17 @@ def fields(**kw):
 
 def copy_sets(root, out):
     manifest, folders = {}, {}
-    for tag, pack in SETS:
+    for tag, pack in PACKS.items():
         folders[tag] = set()
         for src in sorted((root / pack).rglob('*.hkx')):
             path = [s.lower() for s in src.relative_to(root / pack).parts]
             if 'character' not in path or path[path.index('character') + 1] != 'animations':
                 continue
             sub = path[path.index('character') + 2:]
-            if len(sub) > 1 and sub[:-1] not in (['mt', 'neutral'], ['weapon', 'machinegun']):
+            if 'synth' in sub:
                 continue
+            sub = [{'griprifleheavy': 'gripheavy', 'griprifleshoulderfired': 'gripshoulderfired'}.get(s, s)
+                   for s in sub]
             dest = out / 'Meshes' / Path(ROOT) / 'IMSets' / tag / Path(*sub)
             dest.parent.mkdir(parents=True, exist_ok=True)
             data = src.read_bytes()
@@ -63,6 +71,23 @@ def entries(data):
             entry = []
 
 
+def candidates(paths, tag, pack, available):
+    shared = [p[len(ROOT):].strip('\\').lower() for p in paths if p.lower().startswith(ROOT.lower())]
+    choices = []
+    if tag.endswith('Player') or pack.startswith('ADS'):
+        for sub in shared:
+            if sub.startswith('mt\\'):
+                choices.append('mt\\player')
+            else:
+                choices.append((sub + '\\player').strip('\\'))
+                if sub.count('\\') >= 2 and sub.startswith('weapon\\'):
+                    head, suffix = sub.rsplit('\\', 1)
+                    choices.append(head + '\\player\\' + suffix)
+    choices.extend(shared)
+    return [(ROOT + '\\IMSets\\' + pack + '\\' + sub).rstrip('\\')
+            for sub in dict.fromkeys(choices) if sub in available]
+
+
 def graphs(base, folders):
     data = next(base.data(*r[2:]) for r in base.records(['RACE']) if r[1] == 0x166729)
     rows = []
@@ -71,16 +96,10 @@ def graphs(base, folders):
         paths = [v[:-1].decode('latin1') for k, v in entry if k == 'SAPT']
         if role not in (0, 1) or any(x in actors for x in (u(0x6b508), u(0x1abc07))):
             continue
-        if role == 1 and ('STKD', u(0x1f947)) not in entry:
-            continue
         if not paths or any(x in ' '.join(paths).lower() for x in ('1stperson', 'player', 'synth', 'powerarmor')):
             continue
-        for i, (tag, _) in enumerate(SETS):
-            added = []
-            for path in paths:
-                sub = path[len(ROOT):].strip('\\').lower()
-                if sub in folders[tag]:
-                    added.append((ROOT + '\\IMSets\\' + tag + '\\' + sub).rstrip('\\'))
+        for i, (tag, pack) in enumerate(SETS):
+            added = candidates(paths, tag, pack, folders[pack])
             if not added:
                 continue
             prefix = fields(SAKD=OWN + 0x810 + i)
@@ -92,24 +111,26 @@ def graphs(base, folders):
                   + b''.join(rows) + fields(SADD=0x166729))
 
 
-def npc(i, label):
-    data = fields(EDID=f'IMSubject{i}') + scripts('IMAnimSubject', [])
+def npc(i, label, team=0):
+    gunner, female = team % 2, team // 2
+    index = i + team * (len(SETS) + 1)
+    keys = (b'' if gunner else u(0x24593)) + (u(OWN + 0x80f + i) if i else b'')
+    data = fields(EDID=f'IMSubject{index}') + scripts('IMAnimSubject', [])
     data += fields(OBND=struct.pack('<6h', -22, -14, 0, 22, 14, 128),
-                   ACBS=struct.pack('<I8H', 8, 30, 10, 0, 0, 30, 0, 0, 0),
-                   VTCK=0x1f5ca, RNAM=0x13746, WNAM=0xada90, ATKR=0x13746, COCT=2)
+                   ACBS=struct.pack('<I8H', 8 + female, 30, 10, 0, 0, 30, 0, 0, 0),
+                   VTCK=0x83c7a if gunner else 0x1f5ca, RNAM=0x13746, WNAM=0xada90, ATKR=0x13746, COCT=2)
     data += fields(CNTO=u(0x463f) + u(1)) + fields(CNTO=u(0x1f278) + u(300))
-    data += fields(AIDT=bytes(2) + b'\x32' + bytes(21), KSIZ=1 + int(i != 0),
-                   KWDA=u(0x24593) + (u(OWN + 0x80f + i) if i else b''),
-                   CNAM=0x5f970, FULL='Raider / ' + label, DATA=b'', DNAM=struct.pack('<4H', 100, 50, 0, 1),
+    data += fields(AIDT=bytes(2) + b'\x32' + bytes(21), **({'KSIZ': len(keys)//4, 'KWDA': keys} if keys else {}),
+                   CNAM=0x5f970, FULL=('Gunner / ' if gunner else 'Raider / ') + label, DATA=b'', DNAM=struct.pack('<4H', 100, 50, 0, 1),
                    NAM5=b'\xff\0', NAM6=struct.pack('<f', 1), NAM4=struct.pack('<f', 1),
-                   MWGT=struct.pack('<3f', .3, .4, .3), NAM8=1, DOFT=0x1d984)
-    return record(b'NPC_', OWN + 0x840 + i, data)
+                   MWGT=struct.pack('<3f', .3, .4, .3), NAM8=1, DOFT=0xfd39d if gunner else 0x1d984)
+    return record(b'NPC_', OWN + 0x840 + index, data)
 
 
 def plugin(base, folders):
     n = len(SETS) + 1
     w, h = max(1536, math.ceil((n * 160 + 200) / 512) * 512), 2048
-    row = [OWN + 0x900 + i for i in range(n)]
+    row = [OWN + 0x900 + i for i in range(n * 4)]
     starts = [OWN + 0x940 + i for i in range(n)]
     keys = [OWN + 0x810 + i for i in range(n - 1)]
     cell = OWN + 0x800
@@ -122,7 +143,8 @@ def plugin(base, folders):
                            flags | (0x400 if fid else 0)))
 
     place(MARKER, w/2, 256, fid=cell + 1)
-    desk = fields(EDID='IMAnimController') + scripts('IMAnimDesk', [('Row', row), ('Sets', keys), ('Starts', starts)])
+    desk = fields(EDID='IMAnimController') + scripts('IMAnimDesk', [('Row', row), ('Sets', keys), ('Starts', starts),
+            ('Ends', [OWN + 0x960 + i for i in range(n)])])
     acti = record(b'ACTI', cell + 4, desk + fields(OBND=bytes(12), MODL='SetDressing\\Consoles\\ConButtonStand01.nif', FNAM=bytes(2)))
     place(cell + 4, 50, 50, -200, fid=cell + 5)
     for i, label in enumerate(BUTTONS):
@@ -134,11 +156,14 @@ def plugin(base, folders):
     npcs = b''
     for i, label in enumerate(['Reference'] + [x[0] for x in SETS]):
         x = w/2 + (i-(n-1)/2)*160
-        npcs += npc(i, label)
+        for team in range(4):
+            npcs += npc(i, label, team)
         place(0x3b, x, 1400, angle=180, fid=starts[i])
         place(0x3b, x, 640, angle=180, fid=OWN + 0x960 + i)
-        place(OWN + 0x840 + i, x, 1400, angle=180, fid=row[i], sig=b'ACHR',
-              extra=fields(XLKR=u(0) + u(OWN + 0x960 + i)))
+        for team in range(4):
+            index = i + team * n
+            place(OWN + 0x840 + index, x, 1400, angle=180, fid=row[index], sig=b'ACHR',
+                  flags=0x800 if team else 0, extra=fields(XLKR=u(0) + u(OWN + 0x960 + i)))
     for x in range(256, w, 512):
         for y in range(256, h, 512):
             place(FLOOR, x, y)
@@ -159,10 +184,16 @@ def plugin(base, folders):
     data = fields(EDID='IronManAnimRoom', FULL='Animation comparison', DATA=b'\1\0', LTMP=0x47e10)
     cells = group(8, 2, group(4, 3, record(b'CELL', cell, data) + kids))
     keywords = b''.join(record(b'KYWD', key, fields(EDID='IMSet'+tag, TNAM=0)) for key, (tag, _) in zip(keys, SETS))
+    hotkeys = b''
+    for i, title in enumerate(['Cycle nearby', 'Spread nearby']):
+        data = fields(EDID=f'IMHotkey{i}') + scripts('IMAnimKey', [('Desk', Ref(cell+5)), ('Mode', i)])
+        data += fields(OBND=bytes(12), FULL='Animation / ' + title, MODL='Props\\Stimpack01.nif',
+                       DATA=bytes(4), ENIT=u(0) + u(1) + bytes(12), DNAM=0)
+        hotkeys += record(b'ALCH', OWN + 0x880 + i, data)
     parts = [(b'KYWD', keywords), (b'RACE', graphs(base, folders)), (b'ACTI', acti),
-             (b'NPC_', npcs), (b'CELL', cells), (b'NAVI', navi)]
+             (b'NPC_', npcs), (b'ALCH', hotkeys), (b'CELL', cells), (b'NAVI', navi)]
     blob = b''.join(group(k, 0, v) for k, v in parts)
-    count = len(parts) + len(keys) + 1 + len(BUTTONS)+1 + n + 6 + len(loose) + len(kept) + 1
+    count = 2 + len(parts) + len(keys) + 1 + len(BUTTONS)+1 + len(row) + 6 + len(loose) + len(kept) + 1
     head = fields(HEDR=struct.pack('<fII', 1, count, 0x1000), MAST='Fallout4.esm', DATA=bytes(8))
     return record(b'TES4', 0, head, 0x200) + blob
 

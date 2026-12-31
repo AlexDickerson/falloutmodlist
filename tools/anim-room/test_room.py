@@ -25,3 +25,21 @@ def test_graph_isolation():
         assert entry[0] == ('SAKD', room.u(room.OWN + 0x810 + i))
         assert role == 1 and b'\\IMSets\\' in entry[-2][1]
         assert entry[-1][1] == room.zstring(room.ROOT)
+
+
+def test_members():
+    for team in range(4):
+        for i in range(len(room.SETS) + 1):
+            raw = dict(room.esp.subs(room.npc(i, 'test', team)[24:]))
+            assert raw['ACBS'][0] & 1 == team // 2
+            assert (room.u(0x24593) in raw.get('KWDA', b'')) == (team % 2 == 0)
+            if i:
+                assert room.u(room.OWN + 0x80f + i) in raw['KWDA']
+
+
+def test_priority():
+    paths = [room.ROOT + suffix for suffix in (r'\MT\Irritated\Female', r'\MT\Irritated', r'\MT\Neutral', '')]
+    folders = {r'mt\player', r'mt\neutral', ''}
+    assert [p.split('MGS\\')[1] for p in room.candidates(paths, 'MGSPlayer', 'MGS', folders)[:2]] == [
+        r'mt\player', r'mt\neutral']
+    assert room.candidates(paths, 'MGS', 'MGS', folders)[0].endswith(r'mt\neutral')

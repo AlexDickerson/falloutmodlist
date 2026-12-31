@@ -1,4 +1,7 @@
 Scriptname IMAnimSubject extends Actor
+int Property selection Auto
+Weapon last
+bool moving
 
 Event OnLoad()
     SetRestrained(true)
@@ -13,9 +16,80 @@ Event OnCombatStateChanged(Actor target, int stateNow)
     endif
 EndEvent
 
-Function Report(string msg)
-    Debug.OpenUserLog("IMAnim")
-    Debug.TraceUser("IMAnim", self + " " + msg + " y=" + GetPositionY() + " drawn=" + IsWeaponDrawn() + " combat=" + IsInCombat() + " gun=" + GetEquippedWeapon() + " ammo=" + GetItemCount(Game.GetForm(0x1f278)))
+Weapon Function Selected(int n)
+    if n == 0
+        return Game.GetForm(0x463f) as Weapon
+    elseif n == 1
+        return Game.GetForm(0x14831c) as Weapon
+    elseif n == 2
+        return Game.GetForm(0x4822) as Weapon
+    elseif n == 3
+        return Game.GetForm(0x1f669) as Weapon
+    elseif n == 4
+        return Game.GetForm(0x3f6f8) as Weapon
+    elseif n == 5
+        return Game.GetForm(0x33fe0) as Weapon
+    elseif n == 6
+        return Game.GetForm(0xe7ab9) as Weapon
+
+    elseif n == 8
+        return Game.GetFormFromFile(0xfa5, "CW9mmPistol.esp") as Weapon
+    elseif n == 9
+        return Game.GetFormFromFile(0x808, "Eb_1911.esp") as Weapon
+    elseif n == 10
+        return Game.GetFormFromFile(0x800, "PPSh-41.esp") as Weapon
+    elseif n == 11
+        return Game.GetFormFromFile(0x15, "Remington870.esp") as Weapon
+    elseif n == 12
+        return Game.GetFormFromFile(0x1, "MWIIM4.esp") as Weapon
+    endif
+    return None
+EndFunction
+
+Function Arm()
+    Weapon gun = Selected(selection)
+    if !gun && selection != 7
+        Debug.Notification("Weapon unavailable")
+        return
+    endif
+    if last && last != gun
+        UnequipItem(last, false, true)
+        RemoveItem(last, GetItemCount(last), true)
+    endif
+    last = gun
+    if gun
+        if GetItemCount(gun) == 0
+            AddItem(gun, 1, true)
+        endif
+        Ammo rounds = gun.GetAmmo()
+        if rounds && GetItemCount(rounds) < 50
+            AddItem(rounds, 300, true)
+        endif
+        EquipItem(gun, false, true)
+    else
+        UnequipItem(Game.GetForm(0x463f), false, true)
+    endif
+    SetAlert()
+    DrawWeapon()
+EndFunction
+
+Function Act(int id)
+    PlayIdleAction(Game.GetForm(id) as Action, GetLinkedRef())
+EndFunction
+
+Function Aim()
+    SetAlert()
+    DrawWeapon()
+    Utility.Wait(0.6)
+    Act(0x4a57)
+EndFunction
+
+Function Shoot()
+    Weapon w = GetEquippedWeapon()
+    if w && w.GetAmmo()
+        Act(0x4a5a)
+        w.Fire(self)
+    endif
 EndFunction
 
 Event OnTimer(int n)
@@ -23,26 +97,92 @@ Event OnTimer(int n)
         return
     endif
     if n == 100
-        EquipItem(Game.GetForm(0x463f), false, true)
-        SetAlert()
-        DrawWeapon()
+        Arm()
     elseif n == 0
-        PlayIdleAction(Game.GetForm(0x4a58) as Action)
-        PlayIdleAction(Game.GetForm(0x13002) as Action)
-    elseif n == 1
+        Act(0x4a58)
+        Act(0x13002)
+    elseif n == 1 || n == 5 || n == 6
+        if moving
+            return
+        endif
+        moving = true
         SetRestrained(false)
-        bool moved = PathToReference(GetLinkedRef(), 0.3)
+        float speed = 0.3
+        if n == 5
+            speed = 0.85
+        elseif n == 6
+            speed = 1.0
+            Act(0x3b4a7)
+        endif
+        PathToReference(GetLinkedRef(), speed)
+        if n == 6
+            Act(0x13219)
+        endif
         SetRestrained(true)
-        Report("walk=" + moved)
+        moving = false
     elseif n == 2
-        SetAlert()
-        DrawWeapon()
-        Utility.Wait(0.6)
-        Report("aim=" + PlayIdleAction(Game.GetForm(0x4a57) as Action, GetLinkedRef()))
+        Aim()
     elseif n == 3
-        PlayIdleAction(Game.GetForm(0x4a5a) as Action, GetLinkedRef())
-        GetEquippedWeapon().Fire(self)
+        Shoot()
+    elseif n == 4
+        Act(0x60e4d)
+    elseif n == 7
+        Act(0x959fc)
+        Utility.Wait(0.6)
+        Act(0x959fe)
+    elseif n == 8 || n == 9
+        StartSneaking()
+        if n == 9
+            Aim()
+        endif
+    elseif n == 10
+        Act(0x4a58)
+        Utility.Wait(0.4)
+        Shoot()
+    elseif n == 11
+        Act(0x4a5c)
+        int count = 0
+        while count < 4 && !IsDead()
+            Shoot()
+            Utility.Wait(0.15)
+            count += 1
+        endwhile
+        Act(0x13454)
+    elseif n == 12
+        Act(0x4a56)
+    elseif n == 13
+        DrawWeapon()
+    elseif n == 14
+        SetAlert(false)
+        Act(0x46baf)
+    elseif n == 15
+        if selection >= 5 && selection <= 7
+            Act(0x13005)
+        else
+            Act(0x4a59)
+        endif
+    elseif n == 16
+        AddItem(Game.GetForm(0xeebed), 1, true)
+        EquipItem(Game.GetForm(0xeebed), false, true)
+        Act(0x4e32)
+    elseif n == 17
+        Act(0x13006)
+        Utility.Wait(0.6)
+        Act(0x937f5)
+    elseif n >= 18 && n < 24
+        SetAnimationVariableInt("iHitBodyPart", n - 18)
+        Act(0x1abc86)
+    elseif n >= 24 && n < 28
+        DamageValue(Game.GetForm(0x36e + n - 24) as ActorValue, 1000)
+        AttemptAnimationSetSwitch()
+    elseif n == 28
+        int i = 0
+        while i < 4
+            RestoreValue(Game.GetForm(0x36e + i) as ActorValue, 1000)
+            i += 1
+        endwhile
+        AttemptAnimationSetSwitch()
+    elseif n == 29
+        Kill()
     endif
-    Utility.Wait(0.7)
-    Report("action=" + n + " sighted=" + GetAnimationVariableBool("bAimActive"))
 EndEvent
