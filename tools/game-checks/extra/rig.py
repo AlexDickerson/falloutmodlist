@@ -24,6 +24,7 @@ STIMPAK, MED_X = ("Fallout4.esm", "023736"), ("Fallout4.esm", "033779")
 FRAG, MINE = ("Fallout4.esm", "0EEBED"), ("Fallout4.esm", "0E56C2")
 LEFT, UP, RIGHT, DOWN, ESCAPE, E, H = 37, 38, 39, 40, 27, 69, 72
 swap = {"rig": SCAVENGER, "deaf": False, "rest": False}        # what a fault changes
+ENEMY_SPOT = (-541, 297, 0)         # in the test room, about 10 m from where the player stands
 
 
 @contextlib.contextmanager
@@ -191,15 +192,25 @@ def alone(run):
 
 
 @contextlib.contextmanager
-def fight(game):
-    """An unarmed enemy who keeps the player in combat. The room's own actors are away for so long."""
+def fight(game, held=False):
+    """An enemy who keeps the player in combat. The room's own actors are away for so long.
+
+    Taking the enemy's things doesn't stop it shooting, and a hit can break off a reload. Where a check times one, `held`
+    turns combat AI off and puts the enemy at a distance: the fight stays, and nothing happens to the player."""
     since, before = length(game), [a["id"] for a in game.actors()]
-    new = []
+    new, ai_off = [], False
     try:
-        game.run(*(f"{a}.disable" for a in before), "player.modav health 20000", f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1")
+        game.run(*(f"{a}.disable" for a in before), "player.modav health 20000")
+        if held:
+            if "is off" not in game.run("tcai")[0].lower():     # a toggle, so the answer says which way it went
+                game.run("tcai")
+            ai_off = True
+        game.run(f"player.placeatme {game.form(*SHOOTER)} 1", "!wait 1")
         new = [a["id"] for a in game.actors() if a["id"] not in before]
         if not new:
             raise CantTell("no enemy appeared")
+        if held:
+            game.run(*(f"{new[0]}.setpos {axis} {at}" for axis, at in zip("xyz", ENEMY_SPOT)))
         game.run(f"{new[0]}.removefromallfactions", f"{new[0]}.removeallitems", f"{new[0]}.setav confidence 4", f"{new[0]}.setav health 5000", f"{new[0]}.startcombat player")
         for _ in range(20):
             game.run("!wait 0.5")
@@ -209,6 +220,8 @@ def fight(game):
             raise CantTell("no fight started in 10 seconds")
         yield
     finally:
+        if ai_off:
+            game.run("tcai")
         game.run(*(f"{e}.disable" for e in new), "player.resethealth", "player.modav health -20000", "player.resethealth", *(f"{a}.enable" for a in before), "!wait 2")
 
 
@@ -285,7 +298,7 @@ def slow_reload(game, kit):
     """Two spare magazines, then none, then a pause that fills them again. In a fight, because 5 quiet seconds fill them too."""
     outfit(game)
     found = []
-    with fight(game):
+    with fight(game, held=True):
         since = len(game.log("Magazines") or "")
         for name in "reload-1", "reload-2":
             shoot_empty(game)
