@@ -113,24 +113,6 @@ namespace
 			return *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<const std::byte*>(&a_lens) + 0x144);
 		}
 
-		bool Spot(RE::NiAVObject& a_object)
-		{
-			const auto name = NameOf(a_object);
-			if (Rules::IsDot(name)) {
-				return true;
-			}
-			const auto parent = a_object.parent;
-			if (!parent || (!Rules::IsCylinderDot(name) && !Aim::ExtraDot(NameOf(*parent), name))) {
-				return false;
-			}
-			bool found = false;
-			ForEachChild(parent, [&](RE::NiAVObject& a_sibling) {
-				const auto other = NameOf(a_sibling);
-				found |= Rules::IsCylinderDot(name) ? Rules::IsCylinderBeam(other) : Aim::ExtraBeam(NameOf(*parent), other);
-			});
-			return found;
-		}
-
 		void Collect(RE::NiAVObject& a_object, std::vector<Object>& a_lenses)
 		{
 			const auto rtti = a_object.GetRTTI();
@@ -246,6 +228,24 @@ namespace
 
 	namespace Laser
 	{
+		bool Spot(RE::NiAVObject& a_object)
+		{
+			const auto name = NameOf(a_object);
+			if (Rules::IsDot(name)) {
+				return true;
+			}
+			const auto parent = a_object.parent;
+			if (!parent || (!Rules::IsCylinderDot(name) && !Aim::ExtraDot(NameOf(*parent), name))) {
+				return false;
+			}
+			bool found = false;
+			ForEachChild(parent, [&](RE::NiAVObject& a_sibling) {
+				const auto other = NameOf(a_sibling);
+				found |= Rules::IsCylinderDot(name) ? Rules::IsCylinderBeam(other) : Aim::ExtraBeam(NameOf(*parent), other);
+			});
+			return found;
+		}
+
 		void Collect(RE::NiAVObject& a_object, std::vector<Object>& a_beams)
 		{
 			bool paired = false;
