@@ -1,0 +1,191 @@
+"""Build a private animation range with Killhouse and Gear Test primitives."""
+import argparse
+import hashlib
+import json
+import math
+import struct
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent / d) for d in ('killhouse', 'gear-test-cell')]
+import esp
+import navmesh
+from build import Ref, field, group, record, scripts, zstring
+from longrange import FLOOR, LIGHT, CEILING, HALL_WALL, MARKER, STAY
+
+NAME = 'IronManAnimRoom.esp'
+OWN = 0x1000000
+ROOT = 'Actors\\Character\\Animations'
+SETS = [('June', '61136-240031'), ('Better', '41614-191783')]
+BUTTONS = ['Idle', 'Walk', 'Aim', 'Fire', 'Next set (respawn)', 'Reset', 'Live swap']
+
+
+def u(n):
+    return struct.pack('<I', n)
+
+
+def fields(**kw):
+    return b''.join(field(k.encode(), zstring(v) if isinstance(v, str) else
+                          u(v) if isinstance(v, int) else v) for k, v in kw.items())
+
+
+def copy_sets(root, out):
+    manifest, folders = {}, {}
+    for tag, pack in SETS:
+        folders[tag] = set()
+        for src in sorted((root / pack).rglob('*.hkx')):
+            path = [s.lower() for s in src.relative_to(root / pack).parts]
+            if 'character' not in path or path[path.index('character') + 1] != 'animations':
+                continue
+            sub = path[path.index('character') + 2:]
+            if len(sub) > 1 and sub[:-1] not in (['mt', 'neutral'], ['weapon', 'machinegun']):
+                continue
+            dest = out / 'Meshes' / Path(ROOT) / 'IMSets' / tag / Path(*sub)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            data = src.read_bytes()
+            dest.write_bytes(data)
+            manifest[str(src.relative_to(root))] = hashlib.sha256(data).hexdigest()
+            folders[tag].add('\\'.join(sub[:-1]))
+        assert folders[tag]
+    (out.parent / (out.name + '-inputs.json')).write_text(json.dumps(manifest, indent=2))
+    print(len(manifest), 'private clips')
+    return folders
+
+
+def entries(data):
+    entry = []
+    for k, v in esp.subs(data):
+        if k in ('SAKD', 'STKD', 'SGNM', 'SAPT'):
+            entry.append((k, v))
+        elif k == 'SRAF':
+            yield entry, int.from_bytes(v, 'little')
+            entry = []
+
+
+def graphs(base, folders):
+    data = next(base.data(*r[2:]) for r in base.records(['RACE']) if r[1] == 0x166729)
+    rows = []
+    for entry, role in entries(data):
+        actors = [v for k, v in entry if k == 'SAKD']
+        paths = [v[:-1].decode('latin1') for k, v in entry if k == 'SAPT']
+        if role not in (0, 1) or any(x in actors for x in (u(0x6b508), u(0x1abc07))):
+            continue
+        if role == 1 and ('STKD', u(0x1f947)) not in entry:
+            continue
+        if not paths or any(x in ' '.join(paths).lower() for x in ('1stperson', 'player', 'synth', 'powerarmor')):
+            continue
+        for i, (tag, _) in enumerate(SETS):
+            added = []
+            for path in paths:
+                sub = path[len(ROOT):].strip('\\').lower()
+                if sub in folders[tag]:
+                    added.append((ROOT + '\\IMSets\\' + tag + '\\' + sub).rstrip('\\'))
+            if not added:
+                continue
+            prefix = fields(SAKD=OWN + 0x810 + i)
+            prefix += b''.join(field(k.encode(), v) for k, v in entry if k != 'SAPT')
+            rows.append(prefix + b''.join(fields(SAPT=p) for p in added + paths) + fields(SRAF=role))
+    print(len(rows), 'subgraphs')
+    assert rows
+    return record(b'RACE', OWN + 0x803, fields(EDID='IMAnimAdditive', DATA=bytes(200))
+                  + b''.join(rows) + fields(SADD=0x166729))
+
+
+def npc(i, label):
+    data = fields(EDID=f'IMSubject{i}') + scripts('IMAnimSubject', [])
+    data += fields(OBND=struct.pack('<6h', -22, -14, 0, 22, 14, 128),
+                   ACBS=struct.pack('<I8H', 8, 30, 10, 0, 0, 30, 0, 0, 0),
+                   VTCK=0x1f5ca, RNAM=0x13746, WNAM=0xada90, ATKR=0x13746, COCT=2)
+    data += fields(CNTO=u(0x463f) + u(1)) + fields(CNTO=u(0x1f278) + u(300))
+    data += fields(AIDT=bytes(2) + b'\x32' + bytes(21), KSIZ=1 + int(i != 0),
+                   KWDA=u(0x24593) + (u(OWN + 0x80f + i) if i else b''),
+                   CNAM=0x5f970, FULL='Raider / ' + label, DATA=b'', DNAM=struct.pack('<4H', 100, 50, 0, 1),
+                   NAM5=b'\xff\0', NAM6=struct.pack('<f', 1), NAM4=struct.pack('<f', 1),
+                   MWGT=struct.pack('<3f', .3, .4, .3), NAM8=1, DOFT=0x1d984)
+    return record(b'NPC_', OWN + 0x840 + i, data)
+
+
+def plugin(base, folders):
+    n = len(SETS) + 1
+    w, h = max(1536, math.ceil((n * 160 + 200) / 512) * 512), 2048
+    row = [OWN + 0x900 + i for i in range(n)]
+    starts = [OWN + 0x940 + i for i in range(n)]
+    keys = [OWN + 0x810 + i for i in range(n - 1)]
+    cell = OWN + 0x800
+    kept, loose = [], []
+
+    def place(obj, x, y, z=0, angle=0, fid=None, extra=b'', sig=b'REFR', flags=0):
+        dest = kept if fid else loose
+        dest.append(record(sig, fid or OWN + 0xa00 + len(loose), fields(NAME=obj) + extra +
+                           fields(DATA=struct.pack('<6f', x, y, z, 0, 0, math.radians(angle))),
+                           flags | (0x400 if fid else 0)))
+
+    place(MARKER, w/2, 256, fid=cell + 1)
+    desk = fields(EDID='IMAnimController') + scripts('IMAnimDesk', [('Row', row), ('Sets', keys), ('Starts', starts)])
+    acti = record(b'ACTI', cell + 4, desk + fields(OBND=bytes(12), MODL='SetDressing\\Consoles\\ConButtonStand01.nif', FNAM=bytes(2)))
+    place(cell + 4, 50, 50, -200, fid=cell + 5)
+    for i, label in enumerate(BUTTONS):
+        data = fields(EDID=f'IMControl{i}') + scripts('IMAnimButton', [('Desk', Ref(cell + 5)), ('Choice', i)])
+        data += fields(OBND=struct.pack('<6h', -24, -22, 0, 24, 23, 87), FULL=label,
+                       MODL='SetDressing\\Consoles\\ConButtonStand01.nif', PNAM=0x334ccc, FNAM=bytes(2))
+        acti += record(b'ACTI', OWN + 0x820 + i, data)
+        place(OWN + 0x820 + i, w/2 + (i-(len(BUTTONS)-1)/2)*64, 390, angle=90, fid=OWN + 0x980 + i)
+    npcs = b''
+    for i, label in enumerate(['Reference'] + [x[0] for x in SETS]):
+        x = w/2 + (i-(n-1)/2)*160
+        npcs += npc(i, label)
+        place(0x3b, x, 1400, angle=180, fid=starts[i])
+        place(0x3b, x, 640, angle=180, fid=OWN + 0x960 + i)
+        place(OWN + 0x840 + i, x, 1400, angle=180, fid=row[i], sig=b'ACHR',
+              extra=fields(XLKR=u(0) + u(OWN + 0x960 + i)))
+    for x in range(256, w, 512):
+        for y in range(256, h, 512):
+            place(FLOOR, x, y)
+            place(LIGHT, x, y, 430, extra=fields(XRDS=struct.pack('<f', 800)))
+    for x in range(128, w, 256):
+        for y in range(128, h, 256):
+            place(CEILING, x, y, 288)
+        place(HALL_WALL, x, 112, 0, 270)
+        place(HALL_WALL, x, h-112, 0, 90)
+    for y in range(128, h, 256):
+        place(HALL_WALL, 112, y)
+        place(HALL_WALL, w-112, y, 0, 180)
+    mesh = navmesh.build((16, 16, w-16, h-16), [])
+    loose.append(record(b'NAVM', cell+2, fields(NVNM=navmesh.write(mesh, cell), MNAM=b'')))
+    info = struct.pack('<II3ffIIIBIII', cell+2, 0, w/2, h/2, 0, 0, 0, 0, 0, 0, navmesh.CRC_NAVMESH, 0, cell)
+    navi = record(b'NAVI', 0xff1, fields(NVER=15, NVMI=info))
+    kids = group(cell, 6, group(cell, 8, b''.join(kept)) + group(cell, 9, b''.join(loose)))
+    data = fields(EDID='IronManAnimRoom', FULL='Animation comparison', DATA=b'\1\0', LTMP=0x47e10)
+    cells = group(8, 2, group(4, 3, record(b'CELL', cell, data) + kids))
+    keywords = b''.join(record(b'KYWD', key, fields(EDID='IMSet'+tag, TNAM=0)) for key, (tag, _) in zip(keys, SETS))
+    parts = [(b'KYWD', keywords), (b'RACE', graphs(base, folders)), (b'ACTI', acti),
+             (b'NPC_', npcs), (b'CELL', cells), (b'NAVI', navi)]
+    blob = b''.join(group(k, 0, v) for k, v in parts)
+    count = len(parts) + len(keys) + 1 + len(BUTTONS)+1 + n + 6 + len(loose) + len(kept) + 1
+    head = fields(HEDR=struct.pack('<fII', 1, count, 0x1000), MAST='Fallout4.esm', DATA=bytes(8))
+    return record(b'TES4', 0, head, 0x200) + blob
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('official', type=Path)
+    parser.add_argument('extracted', type=Path)
+    parser.add_argument('out', type=Path)
+    a = parser.parse_args()
+    assert HERE.parents[1] not in a.out.resolve().parents
+    base = esp.Plugin(a.official / 'Fallout4.esm', 'Fallout4.esm')
+    out = a.out / NAME
+    out.write_bytes(plugin(base, copy_sets(a.extracted, a.out)))
+    p = esp.Plugin(out, NAME)
+    rows = list(p.walk(next(p.groups())[1], len(p.buf)))
+    assert len(rows) == struct.unpack_from('<I', p.buf, 34)[0]
+    ids = [r[1] for r in rows if r[0] != 'GRUP']
+    assert len(set(ids)) == len(ids) and max(ids) <= OWN + 0xfff
+    changes = dict(add=[a.out.name], ini={'fallout4.ini': {'Papyrus': {'bEnableLogging': 1, 'bEnableTrace': 1}}})
+    (a.out.parent / (a.out.name + '.json')).write_text(json.dumps(changes))
+    print(NAME, len(rows), hashlib.sha256(p.buf).hexdigest())
+
+
+if __name__ == '__main__':
+    main()
