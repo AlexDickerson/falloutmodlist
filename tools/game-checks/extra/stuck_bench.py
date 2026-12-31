@@ -13,8 +13,8 @@ import time
 from checks import Wrong, check
 from session import MENUS, CantTell
 
-# The weapon bench of the room, then those of the test range (gear_range.py): x, y and the way its user looks
-BENCHES = {"weapon workbench": ("Fallout4.esm", "1AB704", -752, -144, 0), "chemistry station": ("GearTest.esp", "000B6C", -1180, -270, 270),
+# The armor bench of the room, whose menu (ExamineMenu) is the weapon bench's too: that one doesn't open on a server copy. Then those of the test range (gear_range.py): x, y and the way its user looks
+BENCHES = {"armor workbench": ("Fallout4.esm", "1A0B77", -888, -240, 270), "chemistry station": ("GearTest.esp", "000B6C", -1180, -270, 270),
            "cooking stove": ("GearTest.esp", "000BB1", -1160, -130, 270), "robot workbench": ("GearTest.esp", "000BB3", -1050, 780, 0)}
 LEFTOVER, CLEANED = "closed but was never destroyed", "is cleaned up"
 
@@ -64,6 +64,16 @@ def pipboy(game):
     return opened
 
 
+def threads(game):
+    """The cleanup has to run where the game destroys these menus itself: on the thread of its main loop."""
+    if own := re.search(r"the game destroyed \w+ on thread (\d+), and its main loop is thread (\d+)", said(game)):
+        if own[1] != own[2]:
+            raise Wrong(f"The game destroys the menu on thread {own[1]}, but its main loop is thread {own[2]}.")
+    if len(ours := set(re.findall(r"Cleaning it up on thread (\d+)", said(game)))) > 1:
+        raise Wrong(f"The cleanup ran on several threads: {sorted(ours)}")
+    return own[0] if own else f"All on thread {', '.join(ours)}"
+
+
 def visits(game, leaked):
     steps = {}
     for name in BENCHES:
@@ -71,7 +81,8 @@ def visits(game, leaked):
         before = said(game)
         menu = visit(game, name)
         new = said(game)[len(before):]
-        if (LEFTOVER in new, CLEANED in new) != (leaked, leaked):
+        expected = leaked and "MessageBoxMenu" not in menu      # the robot workbench has no robot here and only says so
+        if (LEFTOVER in new, CLEANED in new) != (expected, expected):
             raise Wrong(f"After the {name} ({menu}) the log says: {new.strip() or 'nothing'}")
         steps[f"{name} ({menu})"] = step(game)
     if stuck := [name for name, moved in steps.items() if moved < 20]:
@@ -82,13 +93,13 @@ def visits(game, leaked):
 @check("stuck-bench-normal")
 def normal(game, kit):
     mode(game, 0)
-    return "No menu was left over. " + visits(game, False)
+    return "No menu was left over. " + visits(game, False) + " " + threads(game)
 
 
 @check("stuck-bench-cleaned")
 def cleaned(game, kit):
     mode(game, 1)
-    return "Each menu was left over on purpose and cleaned up. " + visits(game, True) + " " + " | ".join(
+    return "Each menu was left over on purpose and cleaned up. " + visits(game, True) + " " + threads(game) + ". " + " | ".join(
         line.split("] ")[-1] for line in said(game).splitlines() if LEFTOVER in line)
 
 
@@ -97,7 +108,7 @@ def save(game, kit):
     mode(game, 1)
     game.ready()
     name = f"StuckBench{game.slots.slot(game.claim, game.copy)}"
-    visit(game, "weapon workbench", ("!wait 0.3", f"save {name}", "!wait 5"))      # saved before the cleanup, 1.5 s after closing
+    visit(game, "armor workbench", ("!wait 0.3", f"save {name}", "!wait 5"))      # saved before the cleanup, 1.5 s after closing
     before = len(said(game))
     game.run(f"load {name}")
     for _ in range(30):
@@ -123,7 +134,7 @@ def control(game, kit):
     free = step(game), pipboy(game)
     if free[0] < 20 or not free[1]:
         raise CantTell(f"already before the bench a step is {free[0]} units and the Pip-Boy {'opens' if free[1] else 'stays shut'}")
-    visit(game, "weapon workbench")
+    visit(game, "armor workbench")
     stuck = step(game), pipboy(game)
     if stuck[0] >= 20 or stuck[1]:
         raise Wrong(f"The fault doesn't show: a step is {stuck[0]} units and the Pip-Boy {'opens' if stuck[1] else 'stays shut'}.")

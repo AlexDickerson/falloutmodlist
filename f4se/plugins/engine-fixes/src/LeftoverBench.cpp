@@ -1,4 +1,5 @@
 #include "Fixes.h"
+#include "Patch.h"
 #include "Settings.h"
 
 #include <mutex>
@@ -38,6 +39,8 @@ namespace
 	std::array<RE::IMenu*, BENCHES.size()> open{};  // from its opening on, until it closes or is destroyed
 	std::vector<Closed>                    closed;  // and not destroyed yet
 	std::array<Destroy_t*, BENCHES.size()> original{};
+	std::atomic<bool>                      waiting{ false };  // whether anything is in closed
+	std::atomic<std::uint32_t>             mainThread{ 0 };
 	int                                    leak{ 0 };  // for the check of this fix. 1 keeps a reference on purpose, 2 also leaves the player stuck
 
 	template <std::size_t N>
@@ -47,6 +50,10 @@ namespace
 			const std::scoped_lock l{ lock };
 			std::ranges::replace(open, a_menu, nullptr);
 			std::erase_if(closed, [&](const Closed& a_closed) { return a_closed.menu == a_menu; });
+		}
+		static std::atomic<bool> said{ false };
+		if ((a_flags & 1) != 0 && !said.exchange(true)) {
+			REX::INFO("the game destroyed {} on thread {}, and its main loop is thread {}", BENCHES[N].menu, REX::W32::GetCurrentThreadId(), mainThread.load());
 		}
 		return original[N](a_menu, a_flags);
 	}
@@ -96,7 +103,7 @@ namespace
 	{
 		const auto ui = RE::UI::GetSingleton();
 		if (!ui || leak == 2 || AnyOpen(*ui)) {
-			return;  // cleaning up now would take that menu's locks away. Closing it brings us back here.
+			return;  // cleaning up now would take that menu's locks away
 		}
 		std::vector<Closed> late;
 		{
@@ -109,6 +116,7 @@ namespace
 				late.push_back(a_closed);
 				return true;
 			});
+			waiting = !closed.empty();
 		}
 		for (const auto& one : late) {
 			if (ui->GetMenu(one.name).get() == one.menu) {
@@ -118,6 +126,21 @@ namespace
 			}
 		}
 	}
+
+	// Between two frames, on the thread that destroys these menus otherwise. F4SE's tasks run on others.
+	struct MainLoop
+	{
+		static void Hook(void* a_main)
+		{
+			original(a_main);
+			mainThread = REX::W32::GetCurrentThreadId();
+			if (waiting) {
+				Check();
+			}
+		}
+
+		static inline void (*original)(void*){ nullptr };
+	};
 
 	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
@@ -138,18 +161,11 @@ namespace
 				open[index] = menu.get();
 			}
 			if (!a_event.opening) {
-				{
-					const std::scoped_lock l{ lock };
-					const auto             menu = std::exchange(open[index], nullptr);
-					if (!menu) {
-						return RE::BSEventNotifyControl::kContinue;
-					}
+				const std::scoped_lock l{ lock };
+				if (const auto menu = std::exchange(open[index], nullptr)) {
 					closed.push_back({ menu, bench->menu, std::chrono::steady_clock::now() });
+					waiting = true;
 				}
-				std::thread([] {
-					std::this_thread::sleep_for(PATIENCE + 100ms);
-					F4SE::GetTaskInterface()->AddUITask(Check);
-				}).detach();
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
@@ -159,7 +175,8 @@ namespace
 bool Fixes::LeftoverBench()
 {
 	const auto ui = RE::UI::GetSingleton();
-	if (!ui) {
+	constexpr std::ptrdiff_t MESSAGE_LOOP = 0x1E;  // in Main::Run, the call of Main::Run_WindowsMessageLoop
+	if (!ui || !Patch::Call(RE::ID::Main::Run.address() + MESSAGE_LOOP, MainLoop::Hook, MainLoop::original)) {
 		return false;
 	}
 	leak = Settings::Read("Debug", "iLeakBench", 0);
