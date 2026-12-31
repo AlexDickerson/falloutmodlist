@@ -35,7 +35,7 @@ It reads the same files, so mods made for the original need no change. It stays 
 
 ## Editor IDs
 
-The game drops the editor IDs of most objects, so a line that names an object by its editor ID fails (29 of 29 lines in one log of the original) unless another mod keeps them (the original lists Baka Framework as a requirement). IDs with a plugin always work.
+The game drops the editor IDs of most objects, so a line that names an object by its editor ID fails (29 of 29 lines in one log of the original) unless another mod keeps them (the original lists Baka Framework as a requirement; Hydra probably did it too). IDs with a plugin always work.
 
 ## What differs from the original
 
