@@ -24,6 +24,7 @@ import numpy as np
 import curve
 import forest
 import ruins
+import greeble
 import sidewalk
 import suburb
 import town
@@ -698,7 +699,7 @@ def main(a, g):
     by_name = {v["edid"]: "%08X" % form for form, v in every.items()}
 
     groups = ruins.library(esm, every, suburb.FLATNESS)
-    stores = shops(m, town.library(esm, every, a.meshes)) if m.main else []
+    stores = shops(m, town.library(esm, every)) if m.main else []
     built = lots(m, groups, "suburb", stores)
     built += lots(m, groups, "town", stores + built)
     wild = scattered(m, groups, stores + built)
@@ -837,6 +838,15 @@ def main(a, g):
         ident = "w:%s:%d_%d" % (name, round(x), round(y))
         refs.append({"id": ident, "base": by_name[name], "pos": [round(x, 1), round(y, 1), round(level + lift, 1)],
                      "rot": [0.0, 0.0, round(turn % (2 * math.pi), 4)], "scale": 1.0, "source": "street"})
+    if stores:          # the shops' clutter, once everything it has to keep clear of stands
+        added, dropped, rejected, count, pumped = greeble.furnish(
+            every, stores, pads[:len(stores)], refs, m.road_distance, paved, ground, a.meshes, m.seed)
+        dropped = set(dropped)
+        refs = [r for r in refs if r["id"] not in dropped] + added
+        print("shop clutter:", count, "pieces placed, pump" if pumped else "pieces placed, no pump",
+              "|", sum(rejected.values()), "placements rejected:",
+              ", ".join("%d %s" % (n, why) for why, n in rejected.most_common()), "|", len(dropped),
+              "bits of brush cleared")
 
     g.GRASS["IronManForestFloor"], g.OWN_LOOK["IronManForestFloor"] = forest.FLOOR, forest.FLOOR_LIKE
     g.add_forest_grass(g.GRASS, g.OWN_LOOK)
