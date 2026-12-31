@@ -150,8 +150,11 @@ namespace
 				return false;
 			e.base = base;
 			auto light = findLight(ref->Get3D());
-			if (!light || !(light->dimmer > 0))
+			if (!light || !(light->dimmer > 0)) {
+				if (fresh)
+					REX::INFO("source {:08X} missing active scene light, 3D {}", e.light, ref->Get3D() != nullptr);
 				return false;
+			}
 			std::scoped_lock lock{ gate };
 			if (fresh) {
 				if (out.size() >= limit || !out.emplace(e.light, e).second)
@@ -254,16 +257,31 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* f4se)
 	for (std::string line; std::getline(ini, line);)
 		if (line == "Enabled=0")
 			return true;
+	REX::INFO("config enabled");
 	auto stream = F4SE::GetSerializationInterface();
 	stream->SetUniqueID('S425');
 	stream->SetSaveCallback(save);
 	stream->SetLoadCallback(load);
 	stream->SetRevertCallback(clear);
-	static Listener listener;
-	using Register = void (*)(RE::BSTEventSink<Reset>*);
-	REL::Relocation<Register> subscribe{ REL::ID(595287) };  // UNVERIFIED: BasicEventHandler reset registration
-	subscribe(&listener);
+	// The engine's event source requires game data. Register once, after it exists.
+	if (!F4SE::GetMessagingInterface()->RegisterListener([](F4SE::MessagingInterface::Message* message) {
+			if (message->type != F4SE::MessagingInterface::kGameDataReady || !message->data)
+				return;
+			static Listener listener;
+			static bool registered{};
+			if (!registered) {
+				using Register = void (*)(RE::BSTEventSink<Reset>*);
+				REL::Relocation<Register> subscribe{ REL::ID(595287) };  // UNVERIFIED: BasicEventHandler reset registration
+				REX::INFO("registering reset listener");
+				subscribe(&listener);
+				registered = true;
+				REX::INFO("reset listener registered");
+			}
+		}))
+		return false;
+	REX::INFO("serialization and messaging ready");
 	install<Impact>(RE::MissileProjectile::VTABLE[0], 0xE4);  // UNVERIFIED: AddImpact
 	install<Tick>(RE::PlayerCharacter::VTABLE[0], 0xCF);  // UNVERIFIED: player update
+	REX::INFO("hooks ready");
 	return true;
 }
