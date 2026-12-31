@@ -1,4 +1,4 @@
-#include "Rules.h"
+#include "Aim.h"
 
 #include <cstdio>
 
@@ -76,6 +76,23 @@ int main()
 	check(!recheck.Due(0.1f, false), "nothing to do right after a look");
 	check(recheck.Due(0.0f, true), "a change is handled at once");
 	check(!recheck.Due(0.2f, false) && recheck.Due(0.1f, false), "a look every quarter second");
+
+	const auto close = [](Rules::Vector a, Rules::Vector b) { return (a - b).Dot(a - b) < 0.000001f; };
+	Aim::Frame frame{};
+	check(!Aim::Orient({}, frame) && !Aim::Orient({ 0, -1, 0 }, frame), "no zero or backward beam");
+	check(!Aim::CanConverge({ 0, 1, 0 }, { 1, 0, 0 }) && Aim::CanConverge({ 0, 1, 0 }, { 10, 50, 2 }), "turned away versus near convergence");
+	for (float distance : { 50.0f, 1000.0f, 30000.0f }) {
+		const Rules::Vector direction{ -9, distance, 4 };
+		Rules::Vector unit{};
+		check(Aim::Unit(direction, unit) && Aim::Orient(direction, frame) && close(frame.y, unit), "beam follows the hit");
+		check(close(frame.x.Cross(frame.y), frame.z), "right handed rotation");
+		const Rules::Vector center{ 1.9f, 0, -0.4f };
+		check(close(frame.Local(frame.World(center)), center), "offset survives a round trip");
+	}
+	check(Aim::ExtraBeam("Beam", "Beam:0") && Aim::ExtraDot("Beam", "TritiumDot:0") &&
+	          !Aim::ExtraDot("ReflexSight", "TritiumDot:0") && !Aim::ExtraBeam("Accessory", "Cylinder"),
+		"extra names only in laser assemblies");
+	check(Aim::ExtraBeam("LaserSightBeam2", ":24") && !Aim::ExtraDot("LaserSightBeam3", ":32"), "separate emitters");
 
 	if (failures == 0) {
 		std::puts("all passed");

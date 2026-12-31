@@ -8,7 +8,7 @@ The flashlight on the gun in hand works, and its laser can be switched off.
 - The light goes out while the gun is put away and comes back when it is drawn, also on the next gun that has one.
 - Every gun gets the same brightness, range and width, set on the Gun Lights page in MCM together with the keys. The mods themselves range from 1.25 to 4 in brightness and from 720 to 4200 in range.
 - After the game starts, the light is off and the laser on. Loading a save doesn't change either.
-- Only the player's gun. NPCs already use their gun lights in the dark by themselves.
+- Only the player uses the switches. NPCs aim their lasers along the gun and keep their own colors.
 
 Changes in MCM apply when the pause menu closes. They are kept in `Data\MCM\Settings\GunLights.ini`, which also works without MCM.
 
@@ -21,7 +21,8 @@ Checked in a disassembly of 1.10.163:
 - The numbers in the light records are changed only while the game makes the light, so NPCs and helmet lamps keep theirs.
 - A laser is a shape on the gun. The plugin hides the shapes named in [Rules.h](src/Rules.h), and shows only what it hid itself.
 - The mods draw the laser's dot as a flat disc of one color. In first person the plugin gives it a small bright middle in a faint glow: it changes the texture, its size, the color and the blending on the dot's shape, on a copy of its material. The texture is ours, drawn by [laser_dot.py](../../../tools/gun-lights/laser_dot.py). Dots with a moving texture keep the mod's texture and size.
-- Auto Beam puts the dot on the spot the laser hits. 44 of 198 laser models checked have the dot drawn 2.7 cm beside its own zero point, so the beam ended next to it. The plugin moves the dot by that much right after Auto Beam. The same models have the node above beam and dot turned by up to half a degree, which Auto Beam doesn't take into account for the beam, so the plugin also turns the beam to the spot. Without Auto Beam it leaves dots where they are.
+- Without Auto Beam, Gun Lights checks the projectile path each frame. A raised first-person gun converges on the camera target. When it turns far aside or reloads, the laser follows the gun. NPC and third-person beams follow their own emitters. A miss uses the far end of the ray. The beam keeps its model length. The dot and beam are positioned in their respective parent frames, accounting for offsets in the mesh.
+- With Auto Beam installed it still places the laser. Gun Lights logs this and only applies its existing alignment correction after that placement.
 - Night vision is an image space modifier. The game keeps the active ones in a list (`TES`, offset 0xA0), and the plugin looks for names with "NightVision", "NVG", "_NV" or "ScopeTargetingIR" in it, without "Thermal". Four thermal sights have a filter with "NightVision" in its name and are left out one by one. A new mod whose filter has another name needs an entry in [Rules.h](src/Rules.h).
 - Night vision multiplies all light, which blew the dot up into a white square. While it is on, every laser's dot is dimmer and doesn't grow on the screen up close (numbers in [Rules.h](src/Rules.h), matched to West Tek's goggles).
 - The game can rebuild a gun at any time, so both are checked four times a second.
