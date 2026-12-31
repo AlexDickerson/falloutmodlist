@@ -253,6 +253,9 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             say(f"{state:8} {check.id}: {note}" + (f"\n         with a fault: {found}, {why}" if "with_fault" in result else ""))
             keep(check.id, result | ({"reused": True} if info else {}) | ({"in_a_used_game": doubts[check.id]} if check.id in doubts else {}) | {"seconds": round(clock() - start, 1)})
             if check.controls:
+                with contextlib.suppress(CantTell, ValueError, KeyError):
+                    if game.calm():
+                        say(f"{check.id} left a fight behind, which was ended")
                 open_menu = False
                 with contextlib.suppress(CantTell, ValueError, KeyError):   # a game that doesn't answer shows up at the next check
                     open_menu = not game.unstick()
