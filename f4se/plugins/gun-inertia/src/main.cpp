@@ -170,6 +170,8 @@ namespace
 		int                    rightHand{ -1 };
 		int                    leftHand{ -1 };
 		int                    weapon{ -1 };
+		Body::Fingers          fingers{};
+		bool                   fist{ false };  // false: the left hand stays as the animation has it
 		Body::Vec              eye;
 		bool                   ok{ false };
 
@@ -188,6 +190,14 @@ namespace
 			rightHand = Index("RArm_Hand");
 			leftHand = left;
 			weapon = gun;
+			fist = true;
+			for (std::size_t finger = 0; finger < fingers.size(); ++finger) {
+				for (std::size_t joint = 0; joint < fingers[finger].size(); ++joint) {
+					const auto name = "LArm_Finger" + std::to_string(finger + 1) + std::to_string(joint + 1);
+					fingers[finger][joint] = Index(name);
+					fist = fist && fingers[finger][joint] > 0;
+				}
+			}
 			ok = chest > 0 && fore >= 0 && left >= 0 && gun >= 0 && camera >= 0 && a_skeleton.m_parentIndices.size() == bones && a_skeleton.m_referencePose.size() == bones;
 			const std::span<const std::int16_t> parents{ a_skeleton.m_parentIndices.data(), ok ? static_cast<std::size_t>(bones) : 0 };
 			for (int bone = 0; ok && bone < bones; ++bone) {
@@ -198,6 +208,12 @@ namespace
 				static_assert(sizeof(*a_skeleton.m_referencePose.data()) == sizeof(Body::Bone));
 				const std::span rest{ reinterpret_cast<const Body::Bone*>(a_skeleton.m_referencePose.data()), static_cast<std::size_t>(bones) };
 				eye = Body::Find(rest, parents, camera).place;
+				for (const auto& finger : fingers) {
+					for (std::size_t joint = 0; fist && joint < finger.size(); ++joint) {
+						fist = Body::HangsOn(parents, finger[joint], joint == 0 ? left : finger[joint - 1]);
+					}
+				}
+				REX::INFO("left fist: {}", fist ? "yes" : "no, the finger bones aren't as expected");
 				if (upper > 0 && !(rightUpper > 0 && rightFore > 0 && rightHand > 0 && Body::HangsOn(parents, fore, upper) && Body::HangsOn(parents, left, fore) &&
 									 Body::HangsOn(parents, rightFore, rightUpper) && Body::HangsOn(parents, rightHand, rightFore) && Body::HangsOn(parents, gun, rightHand))) {
 					upper = -1;
@@ -214,6 +230,16 @@ namespace
 					REX::ERROR("{}: the chest, arms, gun and camera of this skeleton ({} bones) don't hang together as expected; its gun isn't moved", a_graph, bones);
 				}
 			}
+		}
+
+		// The highest bone that gets read or written.
+		int Last() const
+		{
+			int last = std::max({ chest, fore, upper, weapon, leftHand, rightHand });
+			for (const auto& finger : fingers) {
+				last = std::max({ last, finger[0], finger[1], finger[2] });
+			}
+			return last;
 		}
 
 		int Index(std::string_view a_name) const
@@ -249,7 +275,7 @@ namespace
 			if (ready.skeleton != skeleton || ready.bones != skeleton->m_bones.size()) {
 				ready.Prepare(*skeleton, graph);
 			}
-			const auto pose = ready.ok ? PoseOf(**a_output, std::max({ ready.chest, ready.fore, ready.upper, ready.weapon, ready.leftHand, ready.rightHand })) : std::span<Body::Bone>{};
+			const auto pose = ready.ok ? PoseOf(**a_output, ready.Last()) : std::span<Body::Bone>{};
 			// An animation that only adds a movement to another one has arms of no length. The other one is moved already.
 			if (pose.empty() || pose[ready.fore].place.Length() < 1.0f) {
 				return;
@@ -282,8 +308,15 @@ namespace
 			Body::Reach(a_pose, a_parents, a_ready.upper, a_ready.fore, a_ready.leftHand, at(a_crawl.left), { -1.0f, 0.0f, -0.3f }, a_crawl.weight);
 			Body::Reach(a_pose, a_parents, a_ready.rightUpper, a_ready.rightFore, a_ready.rightHand, at(a_crawl.right), { 1.0f, 0.0f, -0.3f }, a_crawl.weight);
 
-			// A weapon model points along forward with its top up, so no turn at all is level.
-			const auto wanted = Body::Between(gun, Body::Quat::Degrees({ 0.0f, ::Crawl::GUN_ROLL, 0.0f }), a_crawl.weight);
+			if (a_ready.fist) {
+				auto along = Body::Find(a_pose, a_parents, a_ready.leftHand).place - Body::Find(a_pose, a_parents, a_ready.fore).place;
+				along.z = 0.0f;
+				Body::LeftFist(a_pose, a_parents, a_ready.leftHand, a_ready.fingers, along, a_crawl.weight);
+			}
+
+			// A weapon model points along forward with its top up, so no turn at all is level and straight ahead.
+			const auto level = Body::Quat::Degrees({ 0.0f, 0.0f, ::Crawl::GUN_YAW }) * Body::Quat::Degrees({ 0.0f, ::Crawl::GUN_ROLL, 0.0f });
+			const auto wanted = Body::Between(gun, level, a_crawl.weight);
 			const auto hand = Body::Find(a_pose, a_parents, a_ready.rightHand).turn;
 			Body::Turn(a_pose, a_parents, a_ready.rightHand, wanted * held.Inverse() * hand.Inverse());
 		}

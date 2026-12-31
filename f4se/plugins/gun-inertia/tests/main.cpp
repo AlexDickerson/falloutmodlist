@@ -287,6 +287,28 @@ int main()
 		Check(Near(Body::Find(same, parents, 3).place, Body::Find(pose, parents, 3).place, 1e-2f), "no part, no change");
 	}
 
+	// A left hand pointing forward with the palm to the right, so that it has to be turned too.
+	{
+		std::array<std::int16_t, 16> parents{};
+		std::array<Body::Bone, 16>   pose{};
+		parents[0] = -1;
+		Body::Fingers fingers{};
+		for (int finger = 0; finger < 5; ++finger) {
+			for (int joint = 0; joint < 3; ++joint) {
+				const int bone = 1 + finger * 3 + joint;
+				fingers[finger][joint] = bone;
+				parents[bone] = static_cast<std::int16_t>(joint == 0 ? 0 : bone - 1);
+				pose[bone].place = joint == 0 ? Body::Vec{ 0.0f, finger == 0 ? 1.0f : 4.0f, 2.0f - finger } : Body::Vec{ 0.0f, 1.5f, 0.0f };
+			}
+		}
+		Body::LeftFist(pose, parents, 0, fingers, { 0.0f, 1.0f, 0.0f }, 1.0f);
+		const auto at = [&](int a_bone) { return Body::Find(pose, parents, a_bone).place; };
+		Check(Near(at(fingers[2][0]).z, at(fingers[4][0]).z, 0.1f), "the knuckles lie flat");
+		Check(at(fingers[1][0]).x > at(fingers[4][0]).x, "the left thumb side is inward");
+		Check(at(fingers[2][2]).z < at(fingers[2][0]).z - 0.5f, "the fingers close downward");
+		Check(at(fingers[2][2]).y < at(fingers[2][1]).y, "the finger tips curl back");
+	}
+
 	if (failures == 0) {
 		std::puts("all passed");
 	}
