@@ -32,7 +32,7 @@ var i, n: integer;
 begin
   Require(not FileExists(ScriptsPath + OutputName), 'stale output');
   order.LoadFromFile(ScriptsPath + 'robco-order.txt');
-  Require(order.Count = 510, 'expected 510 inputs');
+  Require(order.Count = 508, 'expected 508 inputs');
   n := 0;
   for i := 0 to FileCount - 1 do begin
     filename := GetFileName(FileByIndex(i));
@@ -107,6 +107,15 @@ begin
     keys.Add(KeyID(LinksTo(ElementByIndex(kw, i))));
 end;
 
+procedure CheckPosition(line: string; nameCol, positionCol: integer);
+var posn: integer;
+begin
+  { Count from one in the ordered plugin list, including official masters. }
+  posn := StrToInt(Field(line, positionCol));
+  Require((posn >= 1) and (posn <= order.Count), 'position out of range');
+  Require(SameText(order[posn - 1], Field(line, nameCol)), 'plugin position changed');
+end;
+
 procedure ExpectRow(idx: integer; sig, plugin, id, winner, before, after: string);
 var line: string;
     src: IInterface;
@@ -115,7 +124,10 @@ begin
   line := rows[idx];
   report.Add('Checking ' + plugin + ' ' + id);
   Require(line = sig + #9 + plugin + #9 + id + #9 + Field(line, 3) + #9 +
-    winner + #9 + before + #9 + after, 'unexpected plan row');
+    winner + #9 + before + #9 + after + #9 + Field(line, 7) + #9 + Field(line, 8),
+    'unexpected plan row');
+  CheckPosition(line, 1, 7);
+  CheckPosition(line, 4, 8);
   src := Winner(line);
   if sig = 'KYWD' then begin
     Require(EditorID(src) = 'AnimsReloadReserve', 'wrong reload keyword');

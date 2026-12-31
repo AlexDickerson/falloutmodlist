@@ -44,11 +44,11 @@ function New-RobCoReplacement {
 New-RobCoReplacement
 ```
 
-The script checks the actual load against the supplied order (seven official masters and 503 enabled inputs). It checks origin, signature, local ID, winning file, editor ID, deletion state and affected old values before creating the output. An unrelated keyword substitution at the same count is preserved if the target keyword remains absent. The order files are trusted inputs, so verify their profile and currency independently.
+For build 8079e965, prepare.py checks the ordered names of seven official masters and 501 enabled plugins against the audited SHA-256 digest. It uses case-folded names joined by LF, UTF-8 without BOM or final newline. The script compares all 508 names to the actual load. The last two table columns give one-based positions in this list, independent of runtime FormIDs. It checks origin, signature, local ID, winning file, editor ID, deletion state and affected old values before creating the output. An unrelated keyword substitution at the same count is preserved if the target keyword remains absent. The digest checks names and order only. Verify the profile and plugin versions independently.
 
 ## Owner acceptance and rebuild
 
 * Reject any failed run and discard the workspace. Try a partial load and an altered last target in disposable inputs. Both must fail before creating the ESP.
 * Reopen the new light plugin last, check for errors and verify required masters, particularly TacticalReload.esm and the four record origins. Check all links and compare against the immediately preceding winners. Expect exactly six overrides with unchanged IDs. Only the four masks, two keyword arrays and their counts should differ. Confirm the new link resolves once per weapon. No list or keyword overrides.
-* Repeat from fresh inputs and compare records. Rebuild after balance, armor slot or order changes. On drift, audit the new winners, including previously redundant rules, before updating the table, script guards and tests. Never use the old output as input.
+* Repeat from fresh inputs and compare records. Rebuild after balance, armor slot or order changes. On drift, audit the new winners, including previously redundant rules, before updating the table, order digest, script guards and tests. Never use the old output as input.
 * Compare in game against the previous behavior, including armor combinations, tactical reloads and any reliance on instance data creation. Installation and full checks belong to the owner.
