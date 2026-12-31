@@ -96,7 +96,7 @@ def main():
             how = ["--draw-every", 0, "--env", "IRONMAN_FIXED_STEP=60", "--env", "IRONMAN_PATHS=1", "--env", f"IRONMAN_SPEED={a.speed}"]
         lists = Path(temp) / "changes.json"
         lists.write_text(json.dumps(merged(own, mods, graphics), indent=1), encoding="utf-8")
-        claim = game("claim", "--as", a.who, "--for", a.what, "--slots", a.copies, "--minutes", 20, "--wait", a.wait, "--list", lists, "--no-ui", *(["--within", a.within] if a.within else []))
+        claim = game("claim", "--as", a.who, "--for", a.what, "--slots", a.copies, "--minutes", 20, "--wait", a.wait, "--list", lists, "--no-ui", "--why-pc", "ai", *(["--within", a.within] if a.within else []))
         name = re.search(r"Claim (\w+):", claim.stdout)
         if not name:
             print((claim.stdout + claim.stderr).strip())
