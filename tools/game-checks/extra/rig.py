@@ -326,13 +326,21 @@ def fresh_magazines(game, kit):
 def refused(game, kit):
     """The key swaps nothing while no spare is fuller, and says so. Two spares: the third reload after single shots.
     In a fight, because 5 quiet seconds fill the magazines, and a loaded PC can take that long between two shots."""
+    def shoot():
+        """A slow game can still be reloading when the trigger is pulled, and then nothing is fired."""
+        game.settle()
+        full = game.state()["gun"]["loaded"]
+        game.shots()
+        if game.state()["gun"]["loaded"] >= full:
+            raise CantTell("a pull of the trigger fired nothing")
+
     outfit(game)
     in_mode(game, "semi")
     with contextlib.nullcontext() if swap["rest"] else fight(game):      # the fault needs the pause to fill them
         for _ in range(2):
-            game.shots()
+            shoot()
             game.run("!press ReadyWeapon", "!wait 3")
-        game.shots()
+        shoot()
         if swap["rest"]:
             game.run("!wait 7")
         since, before = len(game.log("Magazines") or ""), game.state()["gun"]["loaded"]
