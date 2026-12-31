@@ -258,9 +258,9 @@ int main()
 			const auto pose = cycle.Update(1.0f, low);
 			near = std::min(near, pose.right.y);
 			far = std::max(far, pose.right.y);
-			Check(std::abs((pose.right.y - 24.0f) / 7.0f + (pose.left.y - 24.0f) / 9.0f) < 1e-3f, "the arms move in turn");
+			Check(std::abs((pose.right.y - 26.0f) / 7.0f + (pose.left.y - 26.0f) / 9.0f) < 1e-3f, "the arms move in turn");
 		}
-		Check(far > 30.0f && near < 18.0f, "the right hand goes out and comes back");
+		Check(far > 32.0f && near < 20.0f, "the right hand goes out and comes back");
 		low.busy = true;
 		Crawl::Pose pose;
 		for (int i = 0; i < 60; ++i) {
@@ -270,20 +270,24 @@ int main()
 		Check(cycle.Update(0.0f, { 1.0f / 60.0f, 28.0f, true, false }).weight == 0.0f, "0 switches the crawl off");
 	}
 
-	// Bending an arm: chest, upper arm, forearm, hand.
+	// Placing an arm: chest, upper arm, forearm, hand.
 	{
 		const std::array<std::int16_t, 4> parents{ -1, 0, 1, 2 };
 		std::array<Body::Bone, 4>         pose{};
 		pose[1].place = { -6.0f, 0.0f, 0.0f };
 		pose[2].place = { 0.0f, 14.0f, -2.0f };
 		pose[3].place = { 0.0f, 13.0f, 3.0f };
-		const Body::Vec target{ -9.0f, 18.0f, -6.0f };
+		const Body::Vec target{ -14.0f, 22.0f, -12.0f };
+		const Body::Vec way{ 0.7071f, 0.7071f, 0.0f };
+		const auto      turn = Body::Quat::Degrees({ 0.0f, -90.0f, 0.0f });
+		const float     length = pose[3].place.Length();
 		auto            bent = pose;
-		Body::Reach(bent, parents, 1, 2, 3, target, { -1.0f, 0.0f, 0.0f }, 1.0f);
+		Body::Arm(bent, parents, 1, 2, 3, target, way, turn, 1.0f);
 		Check(Near(Body::Find(bent, parents, 3).place, target, 1e-2f), "the wrist gets to its place");
-		Check(Body::Find(bent, parents, 2).place.x < -9.0f, "the elbow sticks out");
+		Check(Near(Body::Find(bent, parents, 2).place, target - way * length, 1e-2f), "the forearm comes along its line");
+		Check(Near(Body::Find(bent, parents, 3).turn * Body::Vec{ 1.0f, 0.0f, 0.0f }, turn * Body::Vec{ 1.0f, 0.0f, 0.0f }, 1e-2f), "the hand is turned as asked");
 		auto same = pose;
-		Body::Reach(same, parents, 1, 2, 3, target, { -1.0f, 0.0f, 0.0f }, 0.0f);
+		Body::Arm(same, parents, 1, 2, 3, target, way, turn, 0.0f);
 		Check(Near(Body::Find(same, parents, 3).place, Body::Find(pose, parents, 3).place, 1e-2f), "no part, no change");
 	}
 
@@ -301,7 +305,8 @@ int main()
 				pose[bone].place = joint == 0 ? Body::Vec{ 0.0f, finger == 0 ? 1.0f : 4.0f, 2.0f - finger } : Body::Vec{ 0.0f, 1.5f, 0.0f };
 			}
 		}
-		Body::LeftFist(pose, parents, 0, fingers, { 0.0f, 1.0f, 0.0f }, 1.0f);
+		pose[0].turn = Body::PalmDown(pose, parents, 0, fingers, { 0.0f, 1.0f, 0.0f });
+		Body::LeftFist(pose, parents, 0, fingers, 1.0f);
 		const auto at = [&](int a_bone) { return Body::Find(pose, parents, a_bone).place; };
 		Check(Near(at(fingers[2][0]).z, at(fingers[4][0]).z, 0.1f), "the knuckles lie flat");
 		Check(at(fingers[1][0]).x > at(fingers[4][0]).x, "the left thumb side is inward");

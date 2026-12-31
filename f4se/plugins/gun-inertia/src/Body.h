@@ -141,82 +141,86 @@ namespace Body
 		a_pose[a_bone].turn = under.turn.Inverse() * (a_turn * bone.turn);
 	}
 
-	// Bends an arm so that the wrist is at a_target and the elbow sticks out toward a_pole. a_part of 0 leaves it alone.
-	inline void Reach(std::span<Bone> a_pose, std::span<const std::int16_t> a_parents, int a_upper, int a_fore, int a_hand, const Vec& a_target, const Vec& a_pole, float a_part)
+	// Puts the wrist at a_target with the hand turned as a_turn and the forearm coming from behind it along a_forearm. The
+	// upper arm points at the elbow, and the shoulder, which the player can't see, moves to where that needs it. The forearm
+	// rolls with the hand, so that the wrist isn't wrung. a_part of 0 leaves the arm alone.
+	inline void Arm(std::span<Bone> a_pose, std::span<const std::int16_t> a_parents, int a_upper, int a_fore, int a_hand, const Vec& a_target, const Vec& a_forearm,
+		const Quat& a_turn, float a_part)
 	{
-		const Vec   shoulder = Find(a_pose, a_parents, a_upper).place;
-		const Vec   elbow = Find(a_pose, a_parents, a_fore).place;
-		const Vec   wrist = Find(a_pose, a_parents, a_hand).place;
-		const float upper = (elbow - shoulder).Length();
-		const float fore = (wrist - elbow).Length();
-		const Vec   to = wrist + (a_target - wrist) * a_part - shoulder;
-		if (upper < 1.0f || fore < 1.0f || to.Length() < 1.0f) {
+		const Spot  shoulder = Find(a_pose, a_parents, a_upper);
+		const Spot  elbow = Find(a_pose, a_parents, a_fore);
+		const Spot  wrist = Find(a_pose, a_parents, a_hand);
+		const float fore = (wrist.place - elbow.place).Length();
+		if ((elbow.place - shoulder.place).Length() < 1.0f || fore < 1.0f) {
 			return;
 		}
-		const float far = std::clamp(to.Length(), std::abs(upper - fore) + 0.1f, upper + fore - 0.1f);
-		const Vec   along = Unit(to);
-		const float cosine = std::clamp((upper * upper + far * far - fore * fore) / (2.0f * upper * far), -1.0f, 1.0f);
-		const Vec   bend = (elbow - shoulder) - along * Dot(elbow - shoulder, along);
-		const Vec   pole = a_pole - along * Dot(a_pole, along);
-		const Vec   out = Unit(Unit(bend) * (1.0f - a_part) + Unit(pole) * a_part);
-		const Vec   newElbow = shoulder + along * (upper * cosine) + out * (upper * std::sqrt(1.0f - cosine * cosine));
-		const Vec   newWrist = shoulder + along * far;
+		const Vec  target = wrist.place + (a_target - wrist.place) * a_part;
+		const Vec  way = Unit(Unit(wrist.place - elbow.place) * (1.0f - a_part) + Unit(a_forearm) * a_part);
+		const Quat hand = Between(wrist.turn, a_turn, a_part);
+		const Vec  newElbow = target - way * fore;
 
-		// The plane of the arm goes along too, or the upper arm would look wrung.
-		const Vec  plane = (elbow - shoulder).Cross(wrist - elbow);
-		const Vec  newPlane = (newElbow - shoulder).Cross(newWrist - newElbow);
-		const auto roll = [&](const Quat& a_swing, const Vec& a_axis) {
-			if (plane.Length() < 1.0f || newPlane.Length() < 1.0f) {
-				return a_swing;
-			}
-			const Vec  axis = Unit(a_axis);
-			const Vec  now = a_swing * plane;
-			return Arc(now - axis * Dot(now, axis), newPlane - axis * Dot(newPlane, axis)) * a_swing;
-		};
-		Turn(a_pose, a_parents, a_upper, roll(Arc(elbow - shoulder, newElbow - shoulder), newElbow - shoulder));
-		const Vec moved = Find(a_pose, a_parents, a_fore).place;
-		Turn(a_pose, a_parents, a_fore, Arc(Find(a_pose, a_parents, a_hand).place - moved, newWrist - moved));
+		Turn(a_pose, a_parents, a_upper, Arc(elbow.place - shoulder.place, newElbow - shoulder.place));
+		const Spot under = Find(a_pose, a_parents, a_parents[a_upper]);
+		a_pose[a_upper].place = a_pose[a_upper].place + under.turn.Inverse() * (newElbow - Find(a_pose, a_parents, a_fore).place);
+
+		const Vec  inFore = elbow.turn.Inverse() * (wrist.place - elbow.place);
+		const Quat rolled = hand * (elbow.turn.Inverse() * wrist.turn).Inverse();
+		const Quat forearm = Arc(rolled * inFore, way) * rolled;
+		Turn(a_pose, a_parents, a_fore, forearm * Find(a_pose, a_parents, a_fore).turn.Inverse());
+		Turn(a_pose, a_parents, a_hand, hand * Find(a_pose, a_parents, a_hand).turn.Inverse());
 	}
 
 	// Bones of a hand: five fingers of three joints each, thumb first.
 	using Fingers = std::array<std::array<int, 3>, 5>;
 
-	// Lays the left hand along a_forward with its palm down, and closes it to a fist.
-	inline void LeftFist(std::span<Bone> a_pose, std::span<const std::int16_t> a_parents, int a_hand, const Fingers& a_fingers, const Vec& a_forward, float a_part)
+	// Which way the hand points and which side the palm faces, found from the bones themselves. a_left: the left hand.
+	inline bool HandSides(std::span<const Bone> a_pose, std::span<const std::int16_t> a_parents, int a_hand, const Fingers& a_fingers, Vec& a_ahead, Vec& a_row, Vec& a_palm)
 	{
-		const auto place = [&](int a_bone) { return Find(a_pose, a_parents, a_bone).place; };
-		const auto partly = [&](const Quat& a_turn) { return Between({}, a_turn, a_part); };
+		a_ahead = Unit(Find(a_pose, a_parents, a_fingers[2][0]).place - Find(a_pose, a_parents, a_hand).place);
+		a_row = Unit(Find(a_pose, a_parents, a_fingers[4][0]).place - Find(a_pose, a_parents, a_fingers[1][0]).place);
+		a_palm = Unit(a_row.Cross(a_ahead));
+		return a_ahead.Length() > 0.5f && a_palm.Length() > 0.5f;
+	}
+
+	// The turn of the left hand that lays it along a_forward with its palm down.
+	inline Quat PalmDown(std::span<const Bone> a_pose, std::span<const std::int16_t> a_parents, int a_hand, const Fingers& a_fingers, const Vec& a_forward)
+	{
+		const Spot hand = Find(a_pose, a_parents, a_hand);
+		Vec        ahead, row, palm;
+		if (!HandSides(a_pose, a_parents, a_hand, a_fingers, ahead, row, palm)) {
+			return hand.turn;
+		}
 		const Vec  down{ 0.0f, 0.0f, -1.0f };
 		const Vec  forward = Unit(a_forward);
+		const Quat lay = Arc(ahead, forward);
+		const Vec  turned = lay * palm;
+		return Arc(turned - forward * Dot(turned, forward), down - forward * Dot(down, forward)) * lay * hand.turn;
+	}
 
-		// The palm faces the side that the knuckles' row and the hand's length leave, found from the bones themselves.
-		const Vec length = Unit(place(a_fingers[2][0]) - place(a_hand));
-		const Vec row = Unit(place(a_fingers[4][0]) - place(a_fingers[1][0]));
-		const Vec palm = Unit(row.Cross(length));
-		if (length.Length() < 0.5f || palm.Length() < 0.5f) {
+	// Closes the left hand to a fist, the thumb across the fingers.
+	inline void LeftFist(std::span<Bone> a_pose, std::span<const std::int16_t> a_parents, int a_hand, const Fingers& a_fingers, float a_part)
+	{
+		Vec ahead, side, face;
+		if (!HandSides(a_pose, a_parents, a_hand, a_fingers, ahead, side, face)) {
 			return;
 		}
-		const Quat lay = Arc(length, forward);
-		const Vec  turned = lay * palm;
-		Turn(a_pose, a_parents, a_hand, partly(Arc(turned - forward * Dot(turned, forward), down - forward * Dot(down, forward)) * lay));
-
-		const Vec ahead = Unit(place(a_fingers[2][0]) - place(a_hand));
-		const Vec face = Unit(Unit(place(a_fingers[4][0]) - place(a_fingers[1][0])).Cross(ahead));
-		const Vec side = Unit(place(a_fingers[4][0]) - place(a_fingers[1][0]));
-		const Vec axis = Unit(ahead.Cross(face));
+		const auto place = [&](int a_bone) { return Find(a_pose, a_parents, a_bone).place; };
+		const auto partly = [&](const Quat& a_turn) { return Between({}, a_turn, a_part); };
+		const Vec  axis = Unit(ahead.Cross(face));
 		const auto point = [&](int a_bone, int a_next, const Vec& a_to) {
 			Turn(a_pose, a_parents, a_bone, partly(Arc(place(a_next) - place(a_bone), a_to)));
 		};
 		for (std::size_t finger = 1; finger < a_fingers.size(); ++finger) {
 			const auto& joints = a_fingers[finger];
-			point(joints[0], joints[1], Quat::Degrees(axis * 70.0f) * ahead);
-			point(joints[1], joints[2], Quat::Degrees(axis * 160.0f) * ahead);
+			point(joints[0], joints[1], Quat::Degrees(axis * 90.0f) * ahead);
+			point(joints[1], joints[2], Quat::Degrees(axis * 190.0f) * ahead);
 			// The last joint has nothing after it to aim at, so it bends further by itself.
-			Turn(a_pose, a_parents, joints[2], partly(Quat::Degrees(axis * 60.0f)));
+			Turn(a_pose, a_parents, joints[2], partly(Quat::Degrees(axis * 75.0f)));
 		}
 		const auto& thumb = a_fingers[0];
-		point(thumb[0], thumb[1], Unit(ahead + face * 0.6f));
-		point(thumb[1], thumb[2], Unit(ahead * 0.4f + face * 0.6f + side * 0.8f));
+		point(thumb[0], thumb[1], Unit(ahead + face * 0.7f));
+		point(thumb[1], thumb[2], Unit(ahead * 0.2f + face * 0.6f + side * 0.9f));
+		Turn(a_pose, a_parents, thumb[2], partly(Quat::Degrees(axis * 30.0f)));
 	}
 
 	// Around what the gun turns, seen from the camera bone: at the hip about where the stock is. Aimed it is the place the

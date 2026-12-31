@@ -15,7 +15,7 @@ namespace Crawl
 	inline constexpr float STOP_TIME{ 0.2f };
 	inline constexpr float BUSY_TIME{ 0.06f };  // quick, so that aiming and firing get the gun at once
 	inline constexpr float GUN_ROLL{ -90.0f };  // around forward: the right side, with the ejection port, faces up
-	inline constexpr float GUN_YAW{ 45.0f };    // then around up: the muzzle points left, along the bent right arm
+	inline constexpr float GUN_YAW{ 45.0f };    // then around up: the muzzle points left, in line with the right forearm
 
 	struct Input
 	{
@@ -67,8 +67,8 @@ namespace Crawl
 			const float leftLift = std::max(0.0f, -std::sin(turn)) * a_amount;
 
 			return { weight,
-				{ 13.0f, 24.0f + 7.0f * reach, -12.0f + 3.0f * rightLift },
-				{ -15.0f, 24.0f - 9.0f * reach, -13.0f + 4.0f * leftLift } };
+				{ 14.0f, 26.0f + 7.0f * reach, -12.0f + 8.0f * rightLift },
+				{ -16.0f, 26.0f - 9.0f * reach, -15.0f + 8.0f * leftLift } };
 		}
 
 		void Reset() { *this = {}; }

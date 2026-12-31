@@ -305,20 +305,21 @@ namespace
 					left.x, left.y, left.z, gun.x, gun.y, gun.z, gun.w);
 			}
 
-			Body::Reach(a_pose, a_parents, a_ready.upper, a_ready.fore, a_ready.leftHand, at(a_crawl.left), { -1.0f, 0.0f, -0.3f }, a_crawl.weight);
-			Body::Reach(a_pose, a_parents, a_ready.rightUpper, a_ready.rightFore, a_ready.rightHand, at(a_crawl.right), { 1.0f, 0.0f, -0.3f }, a_crawl.weight);
+			// Forward and in toward the middle, 45 degrees each. A weapon model points along forward with its top up, so the
+			// right forearm and the rifle lie in one level line.
+			const Body::Vec leftWay{ 0.7071f, 0.7071f, 0.0f };
+			const auto      yaw = Body::Quat::Degrees({ 0.0f, 0.0f, ::Crawl::GUN_YAW });
+			const auto      rightWay = yaw * Body::Vec{ 0.0f, 1.0f, 0.0f };
 
+			const auto left = a_ready.fist ? Body::PalmDown(a_pose, a_parents, a_ready.leftHand, a_ready.fingers, leftWay)
+			                               : Body::Find(a_pose, a_parents, a_ready.leftHand).turn;
+			Body::Arm(a_pose, a_parents, a_ready.upper, a_ready.fore, a_ready.leftHand, at(a_crawl.left), leftWay, left, a_crawl.weight);
 			if (a_ready.fist) {
-				auto along = Body::Find(a_pose, a_parents, a_ready.leftHand).place - Body::Find(a_pose, a_parents, a_ready.fore).place;
-				along.z = 0.0f;
-				Body::LeftFist(a_pose, a_parents, a_ready.leftHand, a_ready.fingers, along, a_crawl.weight);
+				Body::LeftFist(a_pose, a_parents, a_ready.leftHand, a_ready.fingers, a_crawl.weight);
 			}
 
-			// A weapon model points along forward with its top up, so no turn at all is level and straight ahead.
-			const auto level = Body::Quat::Degrees({ 0.0f, 0.0f, ::Crawl::GUN_YAW }) * Body::Quat::Degrees({ 0.0f, ::Crawl::GUN_ROLL, 0.0f });
-			const auto wanted = Body::Between(gun, level, a_crawl.weight);
-			const auto hand = Body::Find(a_pose, a_parents, a_ready.rightHand).turn;
-			Body::Turn(a_pose, a_parents, a_ready.rightHand, wanted * held.Inverse() * hand.Inverse());
+			const auto right = yaw * Body::Quat::Degrees({ 0.0f, ::Crawl::GUN_ROLL, 0.0f }) * held.Inverse();
+			Body::Arm(a_pose, a_parents, a_ready.rightUpper, a_ready.rightFore, a_ready.rightHand, at(a_crawl.right), rightWay, right, a_crawl.weight);
 		}
 
 		static std::span<Body::Bone> PoseOf(Tracks& a_tracks, int a_last)
