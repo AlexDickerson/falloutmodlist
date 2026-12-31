@@ -218,8 +218,8 @@ namespace Body
 			Turn(a_pose, a_parents, joints[2], partly(Quat::Degrees(axis * 75.0f)));
 		}
 		const auto& thumb = a_fingers[0];
-		point(thumb[0], thumb[1], Unit(ahead + face * 0.7f));
-		point(thumb[1], thumb[2], Unit(ahead * 0.2f + face * 0.6f + side * 0.9f));
+		point(thumb[0], thumb[1], Unit(ahead + face * 0.3f + side * 0.3f));
+		point(thumb[1], thumb[2], Unit(ahead * 0.3f + face * 0.3f + side));
 		Turn(a_pose, a_parents, thumb[2], partly(Quat::Degrees(axis * 30.0f)));
 	}
 

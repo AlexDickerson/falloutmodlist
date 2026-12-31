@@ -70,7 +70,7 @@ namespace Crawl
 
 			return { weight,
 				{ 14.0f, 26.0f + 7.0f * reach, -12.0f + 8.0f * rightLift },
-				{ -16.0f, 26.0f - 9.0f * reach, -15.0f + 8.0f * leftLift },
+				{ -19.0f, 26.0f - 9.0f * reach, -15.0f + 8.0f * leftLift },
 				// The head goes over to the elbow that pulls, and comes up and forward with each pull.
 				{ -2.5f * std::sin(turn) * a_view, 1.5f * std::abs(std::sin(turn)) * a_view, (2.5f * std::abs(std::sin(turn)) - 1.5f) * a_view },
 				-3.0f * std::sin(turn) * a_view };
