@@ -794,6 +794,10 @@ namespace
 					}
 					if (weight > 0.0f) {
 						target = Trace(*actor, eye, forward, true, false, a_stats);
+						if (a_stats && a_stats->samples % 30 == 1) {
+							const auto path = target - eye;
+							REX::INFO("laser eye trace {:.2f} units", std::sqrt(path.Dot(path)));
+						}
 						if (along.Dot(target - start) <= 0.0f) {
 							weight = 0.0f;
 						}
