@@ -137,6 +137,9 @@ namespace
 	{
 		static inline std::map<ID, Active> active;
 		static inline float delay{};
+		static inline float elapsed{};
+		static inline float previous{ -1.0f };
+		static inline float recent{ -1.0f };
 		static inline ID previousCell{};
 
 		static bool apply(Entry e, RE::TESObjectCELL* cell, bool fresh)
@@ -152,6 +155,10 @@ namespace
 			if (!fresh && base != e.base)
 				return false;
 			e.base = base;
+			if (fresh && active.contains(e.light)) {
+				REX::INFO("source {:08X} already suppressed", e.light);
+				return false;
+			}
 			auto light = findLight(ref->Get3D());
 			if (!light || !(light->dimmer > 0)) {
 				if (fresh)
@@ -191,6 +198,10 @@ namespace
 						++it;
 					}
 				}
+				if (reloaded || here != previousCell) {
+					delay = elapsed = 0;
+					previous = recent = -1.0f;
+				}
 				previousCell = here;
 				reloaded = false;
 				if (!here)
@@ -201,8 +212,16 @@ namespace
 			}
 			for (const auto& e : reapply)
 				apply(e, cell, false);
+			// The muzzle flash can still dominate a second after contact.
+			// Sample 0.5–1 second before and five seconds after, in the same cell.
+			elapsed += delta;
+			if (elapsed >= 0.5f) {
+				previous = recent;
+				recent = level(player);
+				elapsed = 0;
+			}
 			if (delay > 0 && (delay -= delta) <= 0)
-				REX::INFO("player light after {}", level(player));
+				REX::INFO("player light five seconds after {}", level(player));
 			std::sort(hits.begin(), hits.end());
 			hits.erase(std::unique(hits.begin(), hits.end()), hits.end());
 			if (!hits.empty()) {
@@ -226,12 +245,12 @@ namespace
 						REX::INFO("impact {:08X} no match", id);
 						continue;
 					}
-					const float before = level(player);
+					const float before = previous;
 					for (auto c : select(*cell, id))
 						changed |= apply({ here, id, c.light, 0 }, cell, true);
 					if (changed) {
-						REX::INFO("player light before {}", before);
-						delay = 1.0f;
+						REX::INFO("player light before {} (-1 if unavailable)", before);
+						delay = 5.0f;
 					}
 				}
 				if (!changed)
