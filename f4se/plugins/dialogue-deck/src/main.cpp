@@ -37,7 +37,8 @@ namespace
 	{
 		const auto menus = RE::UI::GetSingleton();
 		const auto player = RE::PlayerCharacter::GetSingleton();
-		return loaded && menus && player && !player->IsDead(false) &&
+		// A console visit can enter a cell without the new-game or post-load message.
+		return menus && player && (loaded || (driver && player->GetParentCell())) && !player->IsDead(false) &&
 		       !menus->GameIsPaused() && !menus->GetMenuOpen("DialogueMenu") &&
 		       !menus->GetMenuOpen("PipboyMenu");
 	}
