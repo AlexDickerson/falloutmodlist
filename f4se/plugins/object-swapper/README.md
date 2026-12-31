@@ -29,9 +29,13 @@ It reads the same files, so mods made for the original need no change. It stays 
 
 `ObjectSwapper.log` counts the working lines of each file, names every line that doesn't work and why, and lists the first 200 swaps.
 
+## Files that come with it
+
+`IronMan_Beds_SWAP.ini` makes 11 kinds of decorative beds usable, except at Libertalia. Based on [No More Useless Beds - ESPless](https://www.nexusmods.com/fallout4/mods/86751) by **bp42s**. Beds in precombined meshes stay as they are.
+
 ## Editor IDs
 
-The game drops the editor IDs of most objects, so a line that names an object by its editor ID fails unless another mod keeps them (the original lists Baka Framework as a requirement). IDs with a plugin always work.
+The game drops the editor IDs of most objects, so a line that names an object by its editor ID fails (29 of 29 lines in one log of the original) unless another mod keeps them (the original lists Baka Framework as a requirement). IDs with a plugin always work.
 
 ## What differs from the original
 
