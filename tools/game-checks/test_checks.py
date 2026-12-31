@@ -872,3 +872,16 @@ def test_a_menu_that_does_not_close_is_said():
     game = session.Game.__new__(session.Game)
     game.state, game.run = lambda: {"menus": ["PipboyMenu"], "paused": True}, lambda *c: None
     assert not game.unstick()
+
+
+def test_a_player_left_in_power_armor_gets_a_new_game(fake, tmp_path, monkeypatch):
+    worn = iter([True])
+    monkeypatch.setattr(session.Game, "unstick", lambda game: True)
+    monkeypatch.setattr(session.Game, "in_a_suit", lambda game: next(worn, False))
+    def lost(game, kit):
+        raise checks.Wrong("the player didn't get out")
+    chosen = [checks.Check("a", lost, None), checks.Check("b", lambda game, kit: "fine", None)]
+    said = []
+    report = check.play(fake, chosen, [], tmp_path / "out", False, said.append)
+    assert "a left the player in power armor" in said and "a new game is started for the rest" in said
+    assert report["results"]["b"]["state"] == "passed"

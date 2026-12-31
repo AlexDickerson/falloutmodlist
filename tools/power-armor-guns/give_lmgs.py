@@ -10,7 +10,7 @@ import struct
 import sys
 
 PLUGIN = "ironmanpowerarmor.esp"
-BAR, BREN = ("dakbar.esp", 0xF9D), ("folon_bren.esp", 0xF99)
+BAR, BREN = ("[bfv]m1918bar.esp", 0xF99), ("folon_bren.esp", 0xF99)
 RAIDER_GUN = ("fallout4.esm", 0x05E8E5)
 # who: (the entry that holds the gun, what replaces it)
 SWAP = {

@@ -12,7 +12,7 @@ from power_armor_guns import in_suit, wears_suit    # noqa: E402
 from session import OPEN, CantTell                  # noqa: E402
 
 # Guns with a partial reload of ours that Power Armor Weapons allows in power armor
-BIG = {"M249 SAW": ("CombinedArmsNV.esp", "0178D6"), "M1918 BAR": ("DakBAR.esp", "000F9D"), "Bren Mk1": ("FOLON_Bren.esp", "000F99"),
+BIG = {"M249 SAW": ("CombinedArmsNV.esp", "0178D6"), "M1918 BAR": ("[BFV]M1918BAR.esp", "000F99"), "Bren Mk1": ("FOLON_Bren.esp", "000F99"),
        "M244": ("CW-NVLMG.esp", "000073"), "AI AX50": ("AX50.esp", "000F99"), "Barrett M82A1": ("CWM82.esp", "000742")}
 ENOUGH = 350        # rounds to reload from. The count includes those in the gun, and a belt can hold 200.
 
