@@ -9,6 +9,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 import struct
 import sys
 
@@ -28,6 +29,7 @@ OWN = 1 << 24
 # other references.
 KEPT = (b"XMSP", b"XLIG", b"XRDS", b"XEMI", b"XALP", b"XRGB", b"XLOC")
 LAND_KEPT = (b"BTXT", b"ATXT", b"VTXT", b"VCLR")
+MOST_GRASSES = 10      # grass types in one quarter of a cell
 
 
 def count(data):
@@ -105,16 +107,61 @@ def land_record(ground, cx, cy, original, fallback, paint=None):
 
 class Paint:
     """paint.json names ground textures (LTEX); paint_near.bin says how strongly each covers the base,
-    one byte per layer and point of the near terrain grid."""
+    one byte per layer and point of the near terrain grid. paint.json may also bring textures of its own:
+    "textures": {name: {"like": LTEX, "grass": [{"like": GRAS, "model": path, "factor": size, "density": multiple (optional)}],
+    "files": {"d": path, "n": path, "s": path} (optional, else the textures of "like")}}. Their
+    records are built here, in self.records, with form ids from `new`."""
 
-    def __init__(self, esm, folder, origin, shape):
+    def __init__(self, esm, folder, origin, shape, new):
         info = json.load(open(os.path.join(folder, "paint.json")))
-        forms = {}
+        found = {}                      # EditorID -> (form, fields) of the game's textures and grasses
+        sets = {}                       # form -> fields of the game's texture sets
+        made = {}                       # our texture sets by their files
         for sig, a0, z in esm.top_groups():
-            if sig == b"LTEX":
+            if sig in (b"LTEX", b"GRAS", b"TXST"):
                 for _, form, flags, at, size, _ in esm.records(a0, z):
-                    forms[text(dict(fields(esm.data(flags, at, size))).get(b"EDID", b""))] = form
+                    parts = list(fields(esm.data(flags, at, size)))
+                    if sig == b"TXST":
+                        sets[form] = dict(parts)
+                    else:
+                        found[text(dict(parts).get(b"EDID", b""))] = form, parts
+        forms = {name: form for name, (form, _) in found.items()}
+        counts = {}                     # our ground texture -> how many grasses it grows
+        grasses, textures, painted = b"", b"", b""
+        for name, spec in info.get("textures", {}).items():
+            grown = []
+            for grass in spec["grass"]:
+                form, factor = new(), grass["factor"]
+                parts = dict(found[grass["like"]][1])
+                bounds = [round(v * factor) for v in struct.unpack("<6h", parts[b"OBND"])]
+                data = bytearray(parts[b"DATA"])
+                data[0] = min(255, round(data[0] * grass.get("density", 1)))        # the first byte is the density
+                grasses += record(b"GRAS", form, field(b"EDID", zstring("%s_%s_%d" % (name, grass["like"], round(factor * 100))))
+                                  + field(b"OBND", struct.pack("<6h", *bounds))
+                                  + field(b"MODL", zstring(grass["model"])) + field(b"DATA", bytes(data)))
+                grown.append(form)
+            forms[name] = new()
+            counts[forms[name]] = len(grown)
+            kept = [(k, v) for k, v in found[spec["like"]][1] if k not in (b"EDID", b"GNAM")]
+            if "files" in spec:
+                # One set for all that use the same files: with a set each, ground where they met went black.
+                key = tuple(sorted(spec["files"].items()))
+                if key not in made:
+                    like = sets[struct.unpack("<I", dict(kept)[b"TNAM"])[0]]
+                    made[key] = new()
+                    painted += record(b"TXST", made[key], field(b"EDID", zstring(name + "Set"))
+                                      + field(b"OBND", like[b"OBND"])
+                                      + b"".join(field(tag, zstring(spec["files"][k])) for tag, k in
+                                                 ((b"TX00", "d"), (b"TX01", "n"), (b"TX07", "s")))
+                                      + field(b"DNAM", like[b"DNAM"]))
+                kept = [(k, struct.pack("<I", made[key]) if k == b"TNAM" else v) for k, v in kept]
+            textures += record(b"LTEX", forms[name], field(b"EDID", zstring(name)) + join(kept)
+                               + b"".join(field(b"GNAM", struct.pack("<I", g)) for g in grown))
+        self.records = (group(b"LTEX", 0, textures) + group(b"GRAS", 0, grasses)) if textures else b""
+        if painted:
+            self.records = group(b"TXST", 0, painted) + self.records
         self.base = forms[info["base"]]
+        self.grasses = counts
         self.layers = [forms[name] for name in info["layers"]]
         self.alpha = np.fromfile(os.path.join(folder, "paint_near.bin"), "u1").reshape(len(self.layers), *shape)
         self.origin = origin
@@ -127,15 +174,39 @@ class Paint:
             r, c = row + 16 * (quadrant // 2), col + 16 * (quadrant % 2)
             body += field(b"BTXT", struct.pack("<IBBh", self.base, quadrant, 0, -1))
             number = 0
-            for form, layer in zip(self.layers, self.alpha):
-                patch = layer[r:r + 17, c:c + 17].ravel()
+            here = [(form, layer[r:r + 17, c:c + 17].ravel()) for form, layer in zip(self.layers, self.alpha)]
+            here = [(form, patch) for form, patch in here if patch.any()]
+            # A quarter grows at most MOST_GRASSES kinds of grass: where zones blend, the thinnest layers go.
+            while self.grasses.get(self.base, 0) + sum(self.grasses.get(f, 0) for f, _ in here) > MOST_GRASSES:
+                thinnest = min((i for i, (f, _) in enumerate(here) if self.grasses.get(f, 0)),
+                               key=lambda i: int(here[i][1].sum()), default=None)
+                if thinnest is None:
+                    break
+                del here[thinnest]
+            for form, patch in here:
                 points = np.flatnonzero(patch)
-                if not len(points):
-                    continue
                 body += field(b"ATXT", struct.pack("<IBBH", form, quadrant, 0, number))
                 body += field(b"VTXT", b"".join(struct.pack("<HHf", i, 0, patch[i] / 255) for i in points))
                 number += 1
         return body
+
+
+def picture(folder, step):
+    """distant.bin: the color of the distant ground, RGB bytes every `step` units over the far terrain, south
+    row first. Returns (x, y) -> RGB."""
+    far = json.load(open(os.path.join(folder, "terrain.json")))["far"]
+    side = (far["cols"] - 1) * far["step"] // step + 1
+    rgb = np.fromfile(os.path.join(folder, "distant.bin"), "u1").reshape(side, side, 3).astype(float)
+
+    def at(x, y):
+        gx = np.clip((x - far["origin"][0]) / step, 0, side - 1.001)
+        gy = np.clip((y - far["origin"][1]) / step, 0, side - 1.001)
+        i, j = gx.astype(int), gy.astype(int)
+        fx, fy = (gx - i)[..., None], (gy - j)[..., None]
+        return ((rgb[j, i] * (1 - fx) + rgb[j, i + 1] * fx) * (1 - fy)
+                + (rgb[j + 1, i] * (1 - fx) + rgb[j + 1, i + 1] * fx) * fy)
+
+    return at
 
 
 def main():
@@ -163,7 +234,8 @@ def main():
     near_cells = [(low[0] + i, low[1] + j) for j in range(side) for i in range(side)]
 
     # From the game: the land and reference records we take over, and the interiors behind the doors.
-    wanted_refs = {int(r["id"][2:], 16) for r in refs if r["id"].startswith("o:")}
+    # "o:<form>", and copies of one add a suffix.
+    wanted_refs = {int(r["id"][2:10], 16) for r in refs if r["id"].startswith("o:")}
     wanted_cells = set(near_cells)
     cells, lands, originals = {}, {}, {}
     for sig, form, flags, at, size, cell in world(esm):
@@ -184,13 +256,25 @@ def main():
                 textures[v[:4]] = textures.get(v[:4], 0) + 1
     dirt = struct.unpack("<I", max(textures, key=textures.get))[0] if textures else 0
 
-    paint = None
-    if os.path.exists(os.path.join(a.site, "paint.json")):
-        paint = Paint(esm, a.site, origin, near_h.shape)
-
     ids = iter(range(0x800, 0xFFFFFF))
     new = lambda: OWN | next(ids)
+    paint = None
+    if os.path.exists(os.path.join(a.site, "paint.json")):
+        paint = Paint(esm, a.site, origin, near_h.shape, new)
     form_of = {r["id"]: new() for r in refs}
+    # Statics the site brings along (bent road pieces), with meshes under its files folder.
+    statics, static_of = b"", {}
+    for key, base in known.items():
+        if base.get("new"):
+            static_of[key] = new()
+            statics += record(b"STAT", static_of[key], field(b"EDID", zstring(base["edid"]))
+                              + field(b"OBND", struct.pack("<6h", *base["bounds"])) + field(b"MODL", zstring(base["model"])))
+    # Material swaps the site brings along: {name: [[material, replacement]]}, used by refs with "swap".
+    swaps, swap_of = b"", {}
+    for swap, pairs in objects.get("swaps", {}).items():
+        swap_of[swap] = new()
+        swaps += record(b"MSWP", swap_of[swap], field(b"EDID", zstring(swap)) + b"".join(
+            field(b"BNAM", zstring(old)) + field(b"SNAM", zstring(replacement)) for old, replacement in pairs))
 
     doors_in = {int(d["leadsTo"], 16): d["id"] for d in site["doors"] if d["id"] in form_of}
     interiors, door_data = [], {}
@@ -210,7 +294,7 @@ def main():
     moved = {}
     for r in refs:
         if r["id"] in door_data:
-            was = struct.unpack("<6f", originals[int(r["id"][2:], 16)][b"DATA"])
+            was = struct.unpack("<6f", originals[int(r["id"][2:10], 16)][b"DATA"])
             moved[door_data[r["id"]]] = was, (*r["pos"], *r["rot"])
 
     in_cell, persistent = {}, []
@@ -222,8 +306,8 @@ def main():
         b = base["bounds"]
         size = max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) * r["scale"]
         away = math.hypot(x - cx, y - cy)
-        source = originals.get(int(r["id"][2:], 16)) if r["id"].startswith("o:") else None
-        parts = [(b"NAME", struct.pack("<I", int(r["base"], 16)))]
+        source = originals.get(int(r["id"][2:10], 16)) if r["id"].startswith("o:") else None
+        parts = [(b"NAME", struct.pack("<I", static_of.get(r["base"]) or int(r["base"], 16)))]
         flags = 0
         if r["id"] in door_data:
             parts.append((b"XTEL", struct.pack("<I", door_data[r["id"]]) + source[b"XTEL"][4:]))
@@ -231,11 +315,14 @@ def main():
         if source:
             # The shelter's door opens with a quest's key; without the lock it just opens.
             parts += [(k, source[k]) for k in KEPT if k in source and not (k == b"XLOC" and r["id"] in door_data)]
+        if r.get("swap"):
+            parts.append((b"XMSP", struct.pack("<I", swap_of[r["swap"]])))
         if abs(r["scale"] - 1) > .001:
             parts.append((b"XSCL", struct.pack("<f", r["scale"])))
         parts.append((b"DATA", struct.pack("<6f", *r["pos"], *r["rot"])))
         # Big things past the circle are drawn however far off the player is.
-        if away > radius + 2500 and size > 450:
+        # So are pieces a site marks "far" (ruins seen across open ground).
+        if (away > radius + 2500 or r.get("far")) and size > 450:
             flags = PERSISTENT | FULL_LOD
         elif key not in wanted_cells:
             small_far += 1
@@ -315,7 +402,7 @@ def main():
     top = b"".join(group(struct.pack("<i", b), 2, b"".join(
         group(struct.pack("<i", s), 3, b"".join(v)) for s, v in sorted(subs.items())))
         for b, subs in sorted(rooms.items()))
-    body = (group(b"CELL", 0, top) if top else b"") + worlds
+    body = (paint.records if paint else b"") + (group(b"STAT", 0, statics) if statics else b"") + (group(b"MSWP", 0, swaps) if swaps else b"") + (group(b"CELL", 0, top) if top else b"") + worlds
 
     data = field(b"HEDR", struct.pack("<fII", 1.0, count(body), next(ids))) + field(b"CNAM", zstring("AlexDickerson"))
     data += field(b"SNAM", zstring("Dev only. Rebuild with tools/sites."))
@@ -324,7 +411,12 @@ def main():
     plugin = os.path.join(a.out, name + ".esp")
     with open(plugin, "wb") as f:
         f.write(record(b"TES4", 0, data) + body)
-    lod.write(a.out, site["worldspace"], sw, ground, normals, a.template)
+    if os.path.isdir(os.path.join(a.site, "files")):        # loose files the site brings along
+        shutil.copytree(os.path.join(a.site, "files"), a.out, dirs_exist_ok=True)
+    color = site.get("distant_color", lod.GROUND)
+    if "distant_step" in site:
+        color = picture(a.site, site["distant_step"])
+    lod.write(a.out, site["worldspace"], sw, ground, normals, a.template, color)
     print(plugin, os.path.getsize(plugin), "bytes;", len(persistent), "persistent refs,",
           sum(map(len, in_cell.values())), "in cells,", small_far, "small far ones left out,",
           len(interiors), "interior doors relinked")

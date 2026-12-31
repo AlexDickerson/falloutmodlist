@@ -15,8 +15,12 @@ GROUND = (64, 57, 52)       # the ground color of the game's distant terrain wes
 
 
 def parse(path):
+    with open(path, "rb") as f:
+        return parse_bytes(f.read())
+
+
+def parse_bytes(b):
     """A NIF as (header before block sizes, types of blocks, blocks, strings part, footer)."""
-    b = open(path, "rb").read()
     p = b.index(b"\n") + 1
     start = p + 17
     _, endian, _, blocks, stream = struct.unpack_from("<IBIII", b, p)
@@ -101,17 +105,21 @@ def dds(path, rgb):
         f.write(head + b"".join(mips))
 
 
-def write(out, world, sw, ground, normals, template):
+def write(out, world, sw, ground, normals, template, color=GROUND):
+    """color: RGB, or a function (x, y) -> RGB at world positions."""
     meshes = os.path.join(out, "Meshes", "Terrain", world)
     textures = os.path.join(out, "Textures", "Terrain", world)
     for folder in (meshes, textures, os.path.join(out, "LODSettings")):
         os.makedirs(folder, exist_ok=True)
     with open(os.path.join(out, "LODSettings", world + ".LOD"), "wb") as f:
         f.write(struct.pack("<hhiii", sw[0], sw[1], SPAN, LEVELS[0], LEVELS[-1]))
-    rand = np.random.default_rng(1)
-    speckle = np.repeat(np.repeat(rand.normal(0, 7, (64, 64)), 4, 0), 4, 1) + rand.normal(0, 4, (256, 256))
-    dds(os.path.join(textures, "ground.dds"), np.clip(np.array(GROUND) + speckle[..., None], 0, 255))
+    if not callable(color):     # one color everywhere: one tile, shared by all blocks
+        rand = np.random.default_rng(1)
+        speckle = np.repeat(np.repeat(rand.normal(0, 7, (64, 64)), 4, 0), 4, 1) + rand.normal(0, 4, (256, 256))
+        dds(os.path.join(textures, "ground.dds"), np.clip(np.array(color) + speckle[..., None], 0, 255))
     head, blocks, strings, footer = parse(template)
+    if len(blocks) != 6:        # a block with water has more, and the game crashes on what comes of it
+        raise SystemExit("%s is not a dry terrain block; take one far from water" % template)
     for level in LEVELS:
         width = level * 4096
         for y in range(sw[1], sw[1] + SPAN, level):
@@ -125,9 +133,18 @@ def write(out, world, sw, ground, normals, template):
                 tx, ty = np.meshgrid(x * 4096 + mid, y * 4096 + mid[::-1])
                 n = normals(ground, tx, ty, width / 128)
                 dds(os.path.join(textures, name + "_msn.dds"), (n[..., [0, 2, 1]] + 1) * 127.5)
+                diffuse = "ground"
+                if callable(color):
+                    # A texture per block from world positions, so no pattern repeats across the land.
+                    diffuse = name + "_d"
+                    mid = (np.arange(256) + .5) * width / 256
+                    tx, ty = np.meshgrid(x * 4096 + mid, y * 4096 + mid[::-1])
+                    grain = np.random.default_rng([level, x + 4096, y + 4096]).normal(0, 4, (256, 256))
+                    dds(os.path.join(textures, diffuse + ".dds"),
+                        np.clip(color(tx, ty) + grain[..., None], 0, 255))
                 new = list(blocks)
                 new[1] = shape(blocks[1], z, level)
-                new[3] = texture_set(blocks[3], ["Data\\Textures\\Terrain\\%s\\ground.dds" % world,
+                new[3] = texture_set(blocks[3], ["Data\\Textures\\Terrain\\%s\\%s.dds" % (world, diffuse),
                                                  "Data\\Textures\\Terrain\\%s\\%s_msn.dds" % (world, name)])
                 half = width / 2
                 new[5] = struct.pack("<6f", half, half, (z.max() + z.min()) / 2, half, half,
