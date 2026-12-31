@@ -35,7 +35,6 @@
 {"k":"wattzlasergun.esp|000F99","kind":"gun","n":"Wattz 2000 Laser","plugin":"wattzlasergun.esp","round":"Microfusion Cell","type":"","maker":"Wattz","by":[]},
 {"k":"dakenergypistol.esp|000F9C","kind":"gun","n":"West-Tek Discharger","plugin":"dakenergypistol.esp","round":"Energy Cell","type":"","maker":"West-Tek","by":[]},
 {"k":"daklindapistol.esp|000008","kind":"gun","n":"Wilkinson Arms Linda","plugin":"daklindapistol.esp","round":"9mm Round","type":"smg","maker":"Wilkinson Arms","by":[["enemy|LvlRaiderBoss",2.4],["enemy|LvlRaiderBossPowerArmor",2.4],["enemy|LvlGunnerAuto",2],["enemy|LvlTriggerman",4],["enemy|LvlMinuteman",0.4],["enemy|LvlRRagent",1.4]]},
-{"k":"dakwin1907.esp|000F9F","kind":"gun","n":"Winchester Model 1907","plugin":"dakwin1907.esp","round":".357 Round","type":"assault","maker":"Winchester","by":[["enemy|LvlRaider",2.3],["enemy|LvlRaiderMixed",1.7],["enemy|LvlRaiderLegendary",2],["enemy|LvlRaiderPowerArmor",2.3],["enemy|LvlForged",2.3],["enemy|LvlMinuteman",6.3],["enemy|LvlCovenantHQSecurity",2.3],["enemy|DLC04_LvlGang_Pack_PowerArmor",2.3]]},
 {"k":"t6m_payloadrifle.esp|00088C","kind":"gun","n":"Rockwell XM197 Anti-Materiel Rifle","plugin":"t6m_payloadrifle.esp","round":"25mm Grenade Round","type":"","maker":"Rockwell","by":[]},
 {"k":"mwvalpha.esp|000001","kind":"gun","n":"AS Val","plugin":"mwvalpha.esp","round":"9x39mm Round","type":"assault","maker":"TsNIITochMash","by":[]},
 {"k":"mwimgolf34.esp|000F99","kind":"gun","n":"Mauser MG 34","plugin":"mwimgolf34.esp","round":"7.92mm Round","type":"lmg","maker":"Mauser","by":[]},
