@@ -257,7 +257,10 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 with contextlib.suppress(CantTell, ValueError, KeyError):   # a game that doesn't answer shows up at the next check
                     open_menu = not game.unstick()
                 if open_menu:
-                    raise Stuck(check.id)
+                    raise Stuck(f"{check.id} left a menu open that doesn't close")
+                # A player who can't get out of power armor would fail every gun check after this one.
+                if state in ("failed", "unknown") and game.in_a_suit():
+                    raise Stuck(f"{check.id} left the player in power armor")
 
         def keep(id, result):
             at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -353,7 +356,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 return "a new game"
             usable = not any(c.last or c.id in SPOILS or results[c.id]["state"] == "unknown" for c in chosen if c.id in results)
         except Stuck as error:
-            say(f"{error} left a menu open that doesn't close")
+            say(str(error))
             rest = [c for c in group or [] if c.id not in results]
             if rest:
                 mine.insert(0, rest)
@@ -361,7 +364,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
                 again = True
                 restarts += 1
                 say("a new game is started for the rest")
-                return "a stuck menu"
+                return "a stuck game"
         except NotNow as error:         # an install landed and the server doesn't hold the new list yet: nothing wrong with the list
             say(f"not run: {error}")
         except Cut:                     # it took too long for the gap before an install, so what it was at has to run again
@@ -440,7 +443,7 @@ def play(slots, chosen, kit, out, prove, say=print, clock=time.time, who="Game c
             break
         if by == "a new game":
             continue
-        if by in ("a stopped game", "a stuck menu"):
+        if by in ("a stopped game", "a stuck game"):
             held = claim
             slots.sleep(5)
             continue
