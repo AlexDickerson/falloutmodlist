@@ -30,8 +30,12 @@ The game fills a gun up to its magazine size at each `reloadComplete`. So the si
 - The clip is looked up among those that play before each use. The game frees it when it stops playing.
 - A reload also counts as over when the player has been out of the reload state for 0.2 s. HaBCR waits for certain events, and without one of them later reloads play in full.
 - A stopped reload whose closing part puts in rounds gets only those, not a full gun.
-- Left out: the functions for other plugins, the actor value `HaBCR_Enabled` and the settings file. Nothing in this repository uses them. Whether a mod in the list does isn't checked yet.
+- Left out: the functions for other plugins, the actor value `HaBCR_Enabled` and the settings file. Nothing in this repository uses them, and a search of the mod list's DLLs, scripts and plugins by name found no user.
 
 ## State
 
-Not tried in the game yet. `tests/` covers the counting, the jumps and the magazine size without it.
+Compared with HaBCR 1.15 in the game on eleven guns (ALE-429): the same rounds go in, and the closing part of an empty reload takes as long. The motion of the Remington 870, Auto-5 and West-Tek APW was looked at in first person.
+
+Keep Engine Fixes' `bReloadEnd` on. Without it the Auto-5 can get stuck after a shot at the very end of a reload, with this plugin as with HaBCR.
+
+`tests/` covers the counting, the jumps and the magazine size without the game.
