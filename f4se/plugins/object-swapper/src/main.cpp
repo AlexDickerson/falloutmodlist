@@ -217,7 +217,14 @@ namespace
 			}
 			if (const auto region = form->As<RE::TESRegion>()) {
 				const auto regions = _cell ? _cell->GetRegionList(false) : nullptr;
-				return regions && std::ranges::find(regions->begin(), regions->end(), region) != regions->end();
+				if (regions) {
+					for (const auto other : *regions) {
+						if (other == region) {
+							return true;
+						}
+					}
+				}
+				return false;
 			}
 			return _cell == form;
 		}
