@@ -82,7 +82,34 @@ int main()
 	          close(Aim::Forward(0, 1.57079633f), { 0, 0, -1 }), "north, east and down");
 	Aim::Frame frame{};
 	check(!Aim::Orient({}, frame) && !Aim::Orient({ 0, -1, 0 }, frame), "no zero or backward beam");
-	check(!Aim::CanConverge({ 0, 1, 0 }, { 1, 0, 0 }) && Aim::CanConverge({ 0, 1, 0 }, { 10, 50, 2 }), "turned away versus near convergence");
+	check(Aim::Convergence(1) == 1 && Aim::Convergence(0.9962f) == 1 && Aim::Convergence(0.9659f) == 0 &&
+	          Aim::Convergence(-1) == 0, "converge through five degrees and follow barrel from fifteen");
+	check(Aim::Convergence(0.99f) > Aim::Convergence(0.98f) && Aim::Convergence(0.98f) > 0 &&
+	          Aim::Convergence(0.99f) < 1, "smooth intermediate direction");
+	Aim::Reload fade;
+	check(std::abs(fade.Update(true, 0.075f) - 0.5f) < 0.0001f && fade.Update(true, 0.075f) == 0 &&
+	          fade.Update(false, 0.075f) == 0.5f && fade.Update(false, 0.075f) == 1, "reload eases both ways");
+	check(Aim::Near({ 4000, 0, 0 }) && !Aim::Near({ 3200, 2500, 0 }) && Aim::NPC_RANGE == 8000, "NPC limits");
+	Aim::Gate gate;
+	gate.PlayerUpdated();
+	check(gate.CanPlace(false) && !gate.CanPlace(true), "pause suppresses placement");
+	gate.Screen(true);
+	gate.PlayerUpdated();
+	check(!gate.CanPlace(false), "player updates during loading do not reopen placement");
+	gate.Screen(false);
+	check(!gate.CanPlace(false), "still blocked until the next player update");
+	gate.PlayerUpdated();
+	check(gate.CanPlace(false), "first update after close resumes placement");
+	Aim::Sweep sweep;
+	check(sweep.Begin(0) && sweep.End(0.25f, 12) == 3, "quarter of the actors");
+	sweep.next = 3;
+	check(sweep.End(1, 12) == 7 && !sweep.Begin(12), "slow frame caps work and retains backlog");
+	sweep.next = 12;
+	check(sweep.Begin(12) && sweep.next == 0, "new snapshot after the last actor");
+	Aim::Times samples;
+	samples.Add(10);
+	samples.Add(30);
+	check(samples.Average() == 20 && samples.worst == 30, "average and worst");
 	for (float distance : { 50.0f, 1000.0f, 30000.0f }) {
 		const Rules::Vector direction{ -9, distance, 4 };
 		Rules::Vector unit{};

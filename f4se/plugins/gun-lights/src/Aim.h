@@ -26,12 +26,94 @@ namespace Aim
 		return { std::sin(a_heading) * flat, std::cos(a_heading) * flat, -std::sin(a_pitch) };
 	}
 
-	// A gun turned aside in an animation follows its muzzle. Never fold it back towards the eye.
-	inline bool CanConverge(Vector a_barrel, Vector a_ray)
+	constexpr float PLAYER_RANGE = 30000.0f;
+	constexpr float NPC_RANGE = 8000.0f;
+	constexpr float NPC_DISTANCE = 4000.0f;
+
+	constexpr bool Near(Vector a_offset)
 	{
-		Vector barrel{}, ray{};
-		return Unit(a_barrel, barrel) && Unit(a_ray, ray) && barrel.Dot(ray) > 0.8f;
+		return a_offset.Dot(a_offset) <= NPC_DISTANCE * NPC_DISTANCE;
 	}
+
+	constexpr float Smooth(float a_t)
+	{
+		const float t = std::clamp(a_t, 0.0f, 1.0f);
+		return t * t * (3.0f - 2.0f * t);
+	}
+
+	// The inputs are unit vectors. Work in cosine space to avoid an acos on every frame.
+	constexpr float Convergence(float a_cosine)
+	{
+		constexpr float FULL = 0.99619470f;  // cos 5 degrees
+		constexpr float NONE = 0.96592583f;  // cos 15 degrees
+		return Smooth((a_cosine - NONE) / (FULL - NONE));
+	}
+
+	struct Reload
+	{
+		float progress{ 1.0f };
+
+		float Update(bool a_reloading, float a_seconds)
+		{
+			const float step = std::max(0.0f, a_seconds) / 0.15f;
+			progress = std::clamp(progress + (a_reloading ? -step : step), 0.0f, 1.0f);
+			return Smooth(progress);
+		}
+	};
+
+	// Closing the loading screen alone is not evidence that the player has new 3D.
+	struct Gate
+	{
+		bool loading{ false };
+		bool ready{ false };
+
+		void Screen(bool a_open)
+		{
+			loading = a_open;
+			ready = false;
+		}
+
+		void PlayerUpdated() { ready = !loading; }
+		bool CanPlace(bool a_paused) const { return ready && !a_paused; }
+	};
+
+	// Spread one snapshot over a second. Bound work even on slow frames.
+	struct Sweep
+	{
+		float       elapsed{ 1.0f };
+		std::size_t next{ 0 };
+
+		bool Begin(std::size_t a_count)
+		{
+			if (elapsed < 1.0f || next < a_count) {
+				return false;
+			}
+			elapsed = 0.0f;
+			next = 0;
+			return true;
+		}
+
+		std::size_t End(float a_seconds, std::size_t a_count)
+		{
+			elapsed = std::min(1.0f, elapsed + std::max(0.0f, a_seconds));
+			const auto due = static_cast<std::size_t>(std::ceil(elapsed * static_cast<float>(a_count)));
+			return std::min({ a_count, due, next + 4 });
+		}
+	};
+
+	struct Times
+	{
+		double total{}, worst{};
+		unsigned count{};
+
+		void Add(double a_us)
+		{
+			total += a_us;
+			worst = std::max(worst, a_us);
+			++count;
+		}
+		double Average() const { return count ? total / count : 0.0; }
+	};
 
 	struct Frame
 	{

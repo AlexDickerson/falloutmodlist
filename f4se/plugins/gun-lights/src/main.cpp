@@ -1,5 +1,7 @@
 #include "Aim.h"
 
+#include <chrono>
+
 #include <GameThread.h>
 #include <GunLightsAPI.h>
 #include <Startup.h>
@@ -26,6 +28,7 @@ namespace
 		float         width{ 0.0f };
 		bool          shadows{ false };
 		float         dotSize{ 1.0f };
+		bool          timing{ false };
 
 		static float ReadNumber(const char* a_section, const char* a_name, float a_default, float a_min, float a_max)
 		{
@@ -58,6 +61,7 @@ namespace
 			settings.range = static_cast<std::uint32_t>(ReadNumber("Light", "fRange", 2000.0f, 100.0f, 10000.0f));
 			settings.width = ReadNumber("Light", "fWidth", 70.0f, 10.0f, 150.0f);
 			settings.shadows = ReadNumber("Light", "bShadows", 0.0f, 0.0f, 1.0f) != 0.0f;
+			settings.timing = ReadNumber("Debug", "bLaserTiming", 0.0f, 0.0f, 1.0f) != 0.0f;
 			settings.dotSize = ReadNumber("Laser", "fDotSize", 1.0f, 0.5f, 2.5f);
 			REX::INFO("keys {} and {}, brightness {}, range {}, width {}, shadows {}, dot size {}", settings.lightKey, settings.laserKey,
 				settings.brightness, settings.range, settings.width, settings.shadows, settings.dotSize);
@@ -631,16 +635,56 @@ namespace
 			}
 		}
 
-		Vector Trace(RE::Actor& a_owner, Vector a_from, Vector a_forward, bool a_eye)
+		bool Hidden(RE::NiAVObject* a_object)
 		{
-			const auto end = a_from + a_forward * 30000.0f;
+			for (auto node = a_object; node; node = node->parent) {
+				if (node->GetAppCulled()) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		Vector Camera(const RE::PlayerCharacter& a_player)
+		{
+			const auto camera = RE::PlayerCamera::GetSingleton();
+			return V(camera && camera->cameraRoot ? camera->cameraRoot->world.translate : a_player.data.location);
+		}
+
+		struct Stats
+		{
+			using Clock = std::chrono::steady_clock;
+			Clock::time_point since{ Clock::now() };
+			Aim::Times place, refresh;
+			unsigned playerRays{}, npcRays{}, hidden{}, distant{}, scanned{};
+			unsigned samples{};
+
+			void Report()
+			{
+				if (Clock::now() - since >= std::chrono::seconds(10)) {
+					REX::INFO("laser timing us avg/max PlaceDots {:.2f}/{:.2f} n={} RefreshPairs {:.2f}/{:.2f} n={} player rays {} NPC rays {} hidden {} distant {} NPC scans {}",
+						place.Average(), place.worst, place.count, refresh.Average(), refresh.worst, refresh.count,
+						playerRays, npcRays, hidden, distant, scanned);
+					const auto keep = samples;
+					*this = Stats{};
+					samples = keep;
+				}
+			}
+		};
+
+		Vector Trace(RE::Actor& a_owner, Vector a_from, Vector a_forward, bool a_eye, bool a_npc, Stats* a_stats)
+		{
+			if (a_stats) {
+				++(a_npc ? a_stats->npcRays : a_stats->playerRays);
+			}
+			const auto end = a_from + a_forward * (a_npc ? Aim::NPC_RANGE : Aim::PLAYER_RANGE);
 			const auto miss = a_eye ? a_from + a_forward * Aim::SKY_DISTANCE : end;
 			const auto cell = a_owner.GetParentCell();
 			for (int i = 0; cell && i < 16; ++i) {
 				RE::bhkPickData pick;  // UNVERIFIED here: projectile query layout as used by Site Markers
 				pick.SetStartEnd(Point(a_from), Point(end));
 				pick.castQuery.m_filterData.m_collisionFilterInfo.storage = std::to_underlying(RE::COL_LAYER::kProjectile);
-				const auto object = cell->Pick(pick);  // UNVERIFIED in OnIdle
+				const auto object = cell->Pick(pick);  // Pick holds the physics read lock (547249).
 				if (!pick.HasHit()) {
 					break;
 				}
@@ -667,11 +711,24 @@ namespace
 			bool            first;
 			bool            logged{ false };
 
-			void Move(RE::PlayerCharacter& a_player)
+			void Move(RE::PlayerCharacter& a_player, Vector a_camera, float a_reload, Stats* a_stats)
 			{
 				const auto actor = owner.get();
 				if (!actor || !actor->GetParentCell() || !actor->GetWeaponMagicDrawn() || actor->IsDead(false) ||
 				    !beam->parent || !dot->parent || (actor.get() == &a_player && first != InFirstPerson())) {
+					return;
+				}
+				const bool npc = actor.get() != &a_player;
+				if (npc && !Aim::Near(V(actor->data.location) - a_camera)) {
+					if (a_stats) {
+						++a_stats->distant;
+					}
+					return;
+				}
+				if (Hidden(beam.get()) && Hidden(dot.get())) {
+					if (a_stats) {
+						++a_stats->hidden;
+					}
 					return;
 				}
 				const auto& base = beam->parent->world;
@@ -687,24 +744,33 @@ namespace
 					return;
 				}
 
-				// In first person the camera and gun have different origins. During a reload
-				// or a large turn away from the view, follow the weapon instead.
-				auto from = start;
-				auto ray = along;
-				bool converge = false;
-				if (first && a_player.firstPersonEye && a_player.gunState != RE::GUN_STATE::kReloading) {  // UNVERIFIED: Engine Fixes View
-					const auto& angle = a_player.data.angle;  // UNVERIFIED: Console Bridge's look angles
+				// A fully raised gun needs only the eye ray. While turning away, blend
+				// towards that hit from the emitter, so near surfaces retain parallax.
+				Vector target{};
+				float weight = 0.0f;
+				if (first && a_player.firstPersonEye) {
+					const auto& angle = a_player.data.angle;
 					const auto forward = Aim::Forward(angle.z, angle.x);
-					if (Aim::CanConverge(along, forward)) {
-						from = V(a_player.firstPersonEye->world.translate) + shift;
-						ray = forward;
-						converge = true;
+					const auto cosine = along.Dot(forward);
+					weight = Aim::Convergence(cosine) * a_reload;
+					if (a_stats && ++a_stats->samples % 30 == 1) {
+						REX::INFO("laser view state {} degrees {:.2f} reload {:.3f} convergence {:.3f}",
+							static_cast<unsigned>(a_player.gunState), std::acos(std::clamp(cosine, -1.0f, 1.0f)) * 57.29578f, a_reload, weight);
+					}
+					if (weight > 0.0f) {
+						const auto eye = V(a_player.firstPersonEye->world.translate) + shift;
+						target = Trace(*actor, eye, forward, true, false, a_stats);
+						if (along.Dot(target - start) <= 0.0f) {
+							weight = 0.0f;
+						}
 					}
 				}
-				auto target = Trace(*actor, from, ray, converge);
-				// The eye can see a surface behind the emitter. Never turn the beam backwards.
-				if (converge && along.Dot(target - start) <= 0.0f) {
-					target = Trace(*actor, start, along, false);
+				if (weight < 1.0f) {
+					Vector ray = along, toward{};
+					if (weight > 0.0f && Aim::Unit(target - start, toward)) {
+						Aim::Unit(along * (1.0f - weight) + toward * weight, ray);
+					}
+					target = Trace(*actor, start, ray, false, npc, a_stats);
 				}
 				Aim::Frame turn{};
 				auto& local = beam->local;
@@ -726,7 +792,7 @@ namespace
 				RE::NiUpdateData update;
 				beam->UpdateTransforms(update);
 				dot->UpdateTransforms(update);
-				if (!std::exchange(logged, true)) {
+				if ((!npc || a_stats) && !std::exchange(logged, true)) {
 					REX::INFO("laser placement {} {} / {}, distance {:.1f}", first ? "first" : "world", NameOf(*beam), NameOf(*dot), std::sqrt(delta.Dot(delta)));
 				}
 			}
@@ -790,11 +856,26 @@ namespace
 			renew = true;
 		}
 
-		// The light belongs to the place it was made in, so it is made again after a loading screen.
-		void Renew()
+		void Loading(bool a_open)
 		{
 			const std::scoped_lock lock{ mutex };
+			gate.Screen(a_open);
 			renew = true;
+			if (settings.timing) {
+				REX::INFO("laser loading {} player pairs {} NPC pairs {}", a_open ? "open" : "close", pairs.size(), npcs.size());
+			}
+			if (a_open) {
+				ClearPairs();
+			}
+		}
+
+		void ClearPairs()
+		{
+			pairs.clear();
+			npcs.clear();
+			actors.clear();
+			sweep = {};
+			reload = {};
 		}
 
 		// Another save is about to load, and its guns are new.
@@ -803,7 +884,8 @@ namespace
 			const std::scoped_lock lock{ mutex };
 			lit.clear();
 			RemoveOwn({});
-			pairs.clear();
+			ClearPairs();
+			gate.ready = false;
 			dots.clear();
 			paints.clear();
 			painted.clear();
@@ -867,6 +949,14 @@ namespace
 		void Update(RE::PlayerCharacter& a_player, float a_seconds)
 		{
 			const std::scoped_lock lock{ mutex };
+			const auto ui = RE::UI::GetSingleton();
+			if (gate.loading || !ui || ui->GameIsPaused() || !a_player.GetParentCell()) {
+				return;
+			}
+			if (!gate.ready && settings.timing) {
+				REX::INFO("laser first player update after load");
+			}
+			gate.PlayerUpdated();
 			const bool             first = InFirstPerson();
 			const bool             drawn = a_player.GetWeaponMagicDrawn() && !a_player.IsDead(false);
 			const bool             moved = std::exchange(wasFirst, first) != first;
@@ -883,7 +973,12 @@ namespace
 					dot.Resize(eye, settings.dotSize, nightVision ? Rules::NIGHT_DOT_NEAR : 0.0f);
 				}
 			}
-			if (!recheck.Due(a_seconds, changed || renew || moved || put)) {
+			const bool due = recheck.Due(a_seconds, changed || renew || moved || put);
+			if (!autoBeam) {
+				convergence = reload.Update(a_player.gunState == RE::GUN_STATE::kReloading, a_seconds);
+				RefreshPairs(a_player, first, due, a_seconds);
+			}
+			if (!due) {
 				return;
 			}
 			changed = false;
@@ -896,45 +991,85 @@ namespace
 			UpdateLaser(a_player);
 			UpdateDots(first && drawn ? GunIn(Body(a_player, true)) : std::vector<Object>{});
 			UpdateColor(a_player);
-			if (!autoBeam) {
-				RefreshPairs(a_player, first);
-			}
 		}
 
-		void RefreshPairs(RE::PlayerCharacter& a_player, bool a_first)
+		void RefreshPairs(RE::PlayerCharacter& a_player, bool a_first, bool a_due, float a_seconds)
 		{
-			std::vector<Placement::Pair> now;
-			Placement::Gather(a_player, a_first, Body(a_player, a_first), now);
-			// Power Armor Weapons uses the same list of active actors. Keep handles,
-			// not raw actor pointers, between this update and the frame call.
-			if (const auto lists = RE::ProcessLists::GetSingleton()) {
-				const auto handles = lists->highActorHandles;
-				for (const auto& handle : handles) {
-					if (const auto actor = handle.get(); actor && actor.get() != &a_player) {
-						Placement::Gather(*actor, false, actor->Get3D(false), now);
+			using Clock = Placement::Stats::Clock;
+			const auto before = settings.timing ? Clock::now() : Clock::time_point{};
+			if (a_due) {
+				std::vector<Placement::Pair> now;
+				Placement::Gather(a_player, a_first, Body(a_player, a_first), now);
+				for (auto& pair : now) {
+					const auto old = std::ranges::find(pairs, pair.beam, &Placement::Pair::beam);
+					pair.logged = old != pairs.end() && old->logged && old->dot == pair.dot;
+				}
+				pairs = std::move(now);
+			}
+
+			// Snapshot handles once per sweep. Keep the old pairs until that actor's
+			// turn, but discard actors that left the high process list immediately.
+			if (sweep.Begin(actors.size())) {
+				actors.clear();
+				if (const auto lists = RE::ProcessLists::GetSingleton()) {
+					const auto handles = lists->highActorHandles;
+					actors.assign(handles.begin(), handles.end());
+				}
+				std::erase_if(npcs, [&](const auto& pair) { return std::ranges::find(actors, pair.owner) == actors.end(); });
+			}
+			const auto end = sweep.End(a_seconds, actors.size());
+			if (sweep.next < end) {
+				const auto camera = Placement::Camera(a_player);
+				for (; sweep.next < end; ++sweep.next) {
+					const auto& handle = actors[sweep.next];
+					std::erase_if(npcs, [&](const auto& pair) { return pair.owner == handle; });
+					const auto actor = handle.get();
+					if (!actor || actor.get() == &a_player) {
+						continue;
 					}
+					if (!Aim::Near(Placement::V(actor->data.location) - camera)) {
+						if (settings.timing) {
+							++stats.distant;
+						}
+						continue;
+					}
+					if (settings.timing) {
+						++stats.scanned;
+					}
+					Placement::Gather(*actor, false, actor->Get3D(false), npcs);
 				}
 			}
-			for (auto& pair : now) {
-				const auto old = std::ranges::find(pairs, pair.beam, &Placement::Pair::beam);
-				pair.logged = old != pairs.end() && old->logged && old->dot == pair.dot;
+			if (settings.timing) {
+				stats.refresh.Add(std::chrono::duration<double, std::micro>(Clock::now() - before).count());
 			}
-			pairs = std::move(now);
 		}
 
 		void PlaceDots()
 		{
 			const std::scoped_lock lock{ mutex };
-			if (!autoBeam) {
-				if (const auto player = RE::PlayerCharacter::GetSingleton(); player && !renew) {
-					for (auto& pair : pairs) {
-						pair.Move(*player);
-					}
-				}
+			const auto ui = RE::UI::GetSingleton();
+			if (renew || !ui || !gate.CanPlace(ui->GameIsPaused())) {
 				return;
 			}
-			for (auto& dot : dots) {
-				dot.Center();
+			using Clock = Placement::Stats::Clock;
+			const auto before = settings.timing ? Clock::now() : Clock::time_point{};
+			if (autoBeam) {
+				for (auto& dot : dots) {
+					dot.Center();
+				}
+			} else if (const auto player = RE::PlayerCharacter::GetSingleton()) {
+				const auto camera = Placement::Camera(*player);
+				auto* debug = settings.timing ? &stats : nullptr;
+				for (auto& pair : pairs) {
+					pair.Move(*player, camera, convergence, debug);
+				}
+				for (auto& pair : npcs) {
+					pair.Move(*player, camera, 0.0f, debug);
+				}
+			}
+			if (settings.timing) {
+				stats.place.Add(std::chrono::duration<double, std::micro>(Clock::now() - before).count());
+				stats.Report();
 			}
 		}
 
@@ -1111,7 +1246,13 @@ namespace
 		std::vector<Flashlight::Own> own;  // first person
 		std::vector<Object>          hidden;
 		std::vector<Dot>             dots;
-		std::vector<Placement::Pair> pairs;
+		std::vector<Placement::Pair> pairs, npcs;
+		std::vector<RE::ActorHandle> actors;
+		Aim::Sweep                   sweep;
+		Aim::Gate                    gate;
+		Aim::Reload                  reload;
+		float                        convergence{ 1.0f };
+		Placement::Stats             stats;
 		std::vector<Paint>           paints;
 		std::vector<Object>          painted;  // the shapes that the color was last looked up for
 		std::string                  sight;    // the laser they belong to
@@ -1187,12 +1328,10 @@ namespace
 	{
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
-			if (!a_event.opening) {
-				if (a_event.menuName == std::string_view{ "PauseMenu" }) {
-					gun.Load();  // MCM opens from there and saves each change right away
-				} else if (a_event.menuName == std::string_view{ "LoadingMenu" }) {
-					gun.Renew();
-				}
+			if (a_event.menuName == std::string_view{ "LoadingMenu" }) {
+				gun.Loading(a_event.opening);
+			} else if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
+				gun.Load();
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
