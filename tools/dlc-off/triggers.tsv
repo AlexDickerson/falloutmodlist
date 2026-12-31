@@ -1,0 +1,359 @@
+dlc	owner	local	signature	editorID	action	current	withoutTiming	reason
+robot	dlcrobot.esm	010038	REFR	DLC01MQ01_SetStage_2300	disable	dlcrobot.esm	dlcrobot.esm	Placed signal or activation path
+robot	dlcrobot.esm	000897	REFR	DLC01MechanistRadioTransmitterREF	disable	dlcrobot.esm	dlcrobot.esm	Placed signal or activation path
+robot	dlcrobot.esm	0101AD	QUST	DLC01REAssaultSC01	event	dlcrobot.esm	dlcrobot.esm	DLC quest on mixed node
+robot	dlcrobot.esm	0101BA	QUST	DLC01REAssaultSC02	event	dlcrobot.esm	dlcrobot.esm	DLC quest on mixed node
+robot	dlcrobot.esm	000809	QUST	DLC01RETravel_VertibirdKMK01	event	dlcrobot.esm	dlcrobot.esm	DLC quest on mixed node
+robot	dlcrobot.esm	00FD17	QUST	DLC01WorkshopBotRaiderAttack01	event	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	DLC quest on mixed node
+robot	dlcrobot.esm	00FD1B	QUST	DLC01WorkshopBotRaiderAttack02	event	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	DLC quest on mixed node
+robot	dlcrobot.esm	010A55	QUST	DLC01Achievements	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	00416C	QUST	DLC01BotModQuest	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	010E45	QUST	DLC01COMRobotAliasManager	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	0024DE	QUST	DLC01COMRobotCompanion	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+robot	dlcrobot.esm	00B190	QUST	DLC01COMRobotCompanionBleep	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+robot	dlcrobot.esm	00F66B	QUST	DLC01COMRobotCompanionBleepTalk	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+robot	dlcrobot.esm	00F5A7	QUST	DLC01COMRobotCompanionOther	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	00F66C	QUST	DLC01COMRobotCompanionOtherTalk	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	000826	QUST	DLC01COMRobotCompanionTalk	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+robot	dlcrobot.esm	00FDB6	REFR	DLC01CaravanDistressTransmitterRef	keep	dlcrobot.esm	dlcrobot.esm	Initially disabled
+robot	dlcrobot.esm	00EAD4	QUST	DLC01CodsworthCompanionDataUpdate	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	00706F	QUST	DLC01CompanionAffinity	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	001150	QUST	DLC01CompanionModdableBotKeywordManager	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	008C00	QUST	DLC01CompanionRobotVertibird	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	010E4C	QUST	DLC01CreatureDialogueMechanistBots	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	00268B	QUST	DLC01CreatureDialogueRobobrain	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+robot	dlcrobot.esm	00EB75	QUST	DLC01DialogueCommandPlayer	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	00AEDD	QUST	DLC01DialogueQuest	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+robot	dlcrobot.esm	004314	REFR	DLC01LairMapMarkerRef01	keep	dlcrobot.esm	dlcrobot.esm	No initial map visibility
+robot	dlcrobot.esm	004316	REFR	DLC01LairMapMarkerRef02	keep	dlcrobot.esm	dlcrobot.esm	Initially disabled
+robot	dlcrobot.esm	000806	QUST	DLC01MQ01	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Downstream of gated entry
+robot	dlcrobot.esm	00FF87	QUST	DLC01MQ01Caravan	keep	dlcrobot.esm	dlcrobot.esm	Downstream of gated entry
+robot	dlcrobot.esm	00FDAE	QUST	DLC01MQ01Radio	keep	dlcrobot.esm	dlcrobot.esm	Downstream of gated entry
+robot	dlcrobot.esm	0008BA	QUST	DLC01MasterQuest	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+robot	dlcrobot.esm	00EB41	QUST	DLC01WorkshopParent	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+robot	dlcrobot.esm	0024D9	SMQN	DLC01WorkshopResourceScannerNode	keep	dlcrobot.esm	dlcrobot.esm	Item or workshop service
+robot	dlcrobot.esm	0024A8	QUST	DLC01WorkshopResourceTargetParent	keep	dlcrobot.esm	dlcrobot.esm	Startup support or local dialogue
+robot	dlcrobot.esm	004CD7	SMQN	DLC01LairNode	node	dlcrobot.esm	dlcrobot.esm	Story event
+robot	dlcrobot.esm	003EEF	SMQN	DLC01MQPostQuestRadiants	node	dlcrobot.esm	dlcrobot.esm	Story event
+robot	dlcrobot.esm	0101BD	SMQN	DLC01REAssaultQuests	node	reframework.esm	reframework.esm	Random encounter
+robot	dlcrobot.esm	0101BE	SMQN	DLC01REAssaultQuestsUrban	node	reframework.esm	reframework.esm	Random encounter
+robot	dlcrobot.esm	0109D7	SMQN	DLC01RECampQuests	node	reframework.esm	reframework.esm	Random encounter
+robot	dlcrobot.esm	0109D6	SMQN	DLC01RECampQuestsUrban	node	reframework.esm	reframework.esm	Random encounter
+robot	dlcrobot.esm	00AF67	SMQN	DLC01REObjectQuests	node	reframework.esm	reframework.esm	Random encounter
+robot	dlcrobot.esm	00AF6F	SMQN	DLC01RESceneQuests	node	reframework.esm	reframework.esm	Random encounter
+robot	dlcrobot.esm	00AF6E	SMQN	DLC01RESceneQuestsUrban	node	reframework.esm	reframework.esm	Random encounter
+robot	dlcrobot.esm	004388	SMQN	DLC01RETravelQuests	node	reframework.esm	reframework.esm	Random encounter
+robot	dlcrobot.esm	00089C	SMQN	DLC01RETravelQuestsUrban	node	reframework.esm	reframework.esm	Random encounter
+robot	dlcrobot.esm	00FD11	SMQN	DLC01WorkshopAttacks	node	dlcrobot.esm	dlcrobot.esm	Settlement event
+robot	dlcrobot.esm	0087BE	QUST	DLC01COMAda	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+robot	dlcrobot.esm	000805	QUST	DLC01MQ00	startup	dlc timing.esp	dlcrobot.esm	New game
+robot	dlcrobot.esm	003E8D	QUST	DLC01MQPostQuestRadiantParent	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+robot	dlcrobot.esm	000808	QUST	DLC01MechanistRadio	startup	dlcrobot.esm	dlcrobot.esm	New game
+robot	dlcrobot.esm	011393	QUST	DLC01Tutorial	startup	dlcrobot.esm	dlcrobot.esm	New game
+cages	dlcworkshop01.esm	000841	SMQN	DLC02WorkshopRelaxAlarmNode	keep	dlcworkshop01.esm	dlcworkshop01.esm	Item or workshop service
+cages	dlcworkshop01.esm	00084D	SMQN	DLC02WorkshopTameOffNode	keep	dlcworkshop01.esm	dlcworkshop01.esm	Item or workshop service
+cages	dlcworkshop01.esm	00089B	SMQN	DLC02WorkshopAttackAbsorbEventNode	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	000825	SMQN	DLC02WorkshopAttackDeathclaw	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	00083A	SMQN	DLC02WorkshopAttackDog	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	00083B	SMQN	DLC02WorkshopAttackFeralGhoul	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	000826	SMQN	DLC02WorkshopAttackGunner	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	000CED	SMQN	DLC02WorkshopAttackInsect	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	00082A	SMQN	DLC02WorkshopAttackMirelurk	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	000839	SMQN	DLC02WorkshopAttackMolerat	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	000827	SMQN	DLC02WorkshopAttackRadscorpion	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	000824	SMQN	DLC02WorkshopAttackRaider	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	00082B	SMQN	DLC02WorkshopAttackSuperMutant	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	00082C	SMQN	DLC02WorkshopAttackYaoGuai	node	dlcworkshop01.esm	dlcworkshop01.esm	Cage attack event
+cages	dlcworkshop01.esm	000822	QUST	DLC02WorkshopAttackStarter	stages	dlcworkshop01.esm	dlcworkshop01.esm	Build tutorials and achievements
+coast	dlccoast.esm	04BA1A	REFR	DLC01MQ01SetStage20TriggerREF	disable	dlccoast.esm	dlccoast.esm	Placed signal or activation path
+coast	dlccoast.esm	014600	REFR	DLC03MQ01ApproachTrigger	disable	dlccoast.esm	dlccoast.esm	Placed signal or activation path
+coast	dlccoast.esm	008B41	REFR	DLC03MQ01SetStage100Trigger	disable	dlccoast.esm	dlccoast.esm	Placed signal or activation path
+coast	dlccoast.esm	008B42	REFR	DLC03MQ01SetStage120	disable	dlccoast.esm	dlccoast.esm	Placed signal or activation path
+coast	dlccoast.esm	009121	REFR	DLC03MQ01SetStage205Trigger	disable	dlccoast.esm	dlccoast.esm	Placed signal or activation path
+coast	dlccoast.esm	05D645	REFR	DLC03MQ01SetStage45Trigger02	disable	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Placed signal or activation path
+coast	dlccoast.esm	049D13	REFR	DLC03MQ01SetStage45TriggerREF	disable	dlccoast.esm	dlccoast.esm	Placed signal or activation path
+coast	dlccoast.esm	00A199	REFR	DLC03MQ01SetStage500Trigger	disable	dlccoast.esm	dlccoast.esm	Placed signal or activation path
+coast	dlccoast.esm	049D12	REFR	DLC03MQ01SetStage50TriggerREF	disable	dlccoast.esm	dlccoast.esm	Placed signal or activation path
+coast	dlccoast.esm	04B651	QUST	DLC03WorkshopTrapperAttack01	event	dlccoast.esm	dlccoast.esm	DLC quest on mixed node
+coast	dlccoast.esm	03792E	QUST	DLC03_V118_PearlRE	event	dlccoast.esm	dlccoast.esm	DLC quest on mixed node
+coast	dlccoast.esm	04B128	QUST	DLC03_V118_QuestHookRE2	event	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	DLC quest on mixed node
+coast	dlccoast.esm	057157	SMQN	-	keep	dlccoast.esm	dlccoast.esm	Item or workshop service
+coast	dlccoast.esm	04FBAE	QUST	ADV017CanineSpawner	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	05D13F	QUST	ADV017_CanineTravel	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	0052B7	QUST	DLC03AcadiaDialogue	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	01FCE9	QUST	DLC03AddLegendaryItemQuest	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	004C8E	QUST	DLC03CoA_DialogueNucleus	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	006AE0	QUST	DLC03CoA_DialogueNucleusArchemist	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	0143D2	QUST	DLC03CoA_DialogueNucleusCombat	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	004C8F	QUST	DLC03CoA_DialogueNucleusEntrance	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	008A5B	QUST	DLC03CoA_DialogueNucleusGeneric	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	009915	QUST	DLC03CoA_DialogueNucleusPlayer	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	05098D	QUST	DLC03CoA_DialogueNucleus_SharedInfos	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	02C8B2	QUST	DLC03CoA_FFNucleusQuestObjHandler	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	0323DE	QUST	DLC03CoA_Kickout	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	020C1B	QUST	DLC03CreatureDialogueAngler	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	048707	QUST	DLC03CreatureDialogueChicken	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	05D119	QUST	DLC03CreatureDialogueDataRetriever	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	020C1C	QUST	DLC03CreatureDialogueFogCrawler	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	029A04	QUST	DLC03CreatureDialogueGulper	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	020C1A	QUST	DLC03CreatureDialogueHermitCrab	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	05D7D9	QUST	DLC03CreatureDialogueRadRabbit	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	04B46C	QUST	DLC03CreatureDialogueRobotRobobrain	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	02C8A9	QUST	DLC03CreatureDialogueWolf	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	025AD5	QUST	DLC03DialogueAdditional	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	020BF1	QUST	DLC03DialogueDiMA	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	005BD7	QUST	DLC03DialogueFarHarbor	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	008961	QUST	DLC03DialogueFarHarborGenericNPCs	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	04A04C	QUST	DLC03DialogueFarHarborPostMQ05Avery	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	036AAB	QUST	DLC03DialogueGenericCitizens	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	002D54	QUST	DLC03DialogueGenericTrappers	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	02BBDB	QUST	DLC03DialogueKasumiAcadia	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	0316F2	QUST	DLC03DialogueV118	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	05D6E0	QUST	DLC03DrinkingBuddy	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	008AB5	QUST	DLC03HolotapesQuest	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	0140FC	QUST	DLC03KyeDialogue	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	01445A	QUST	DLC03M4Quest	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	00215E	QUST	DLC03MQ01ChangeLocationHandler	keep	dlc timing.esp	dlccoast.esm	Downstream of gated entry
+coast	dlccoast.esm	0456C6	QUST	DLC03MQ01Radio	keep	dlccoast.esm	dlccoast.esm	Downstream of gated entry
+coast	dlccoast.esm	0456D0	REFR	DLC03MQ01RadioREF	keep	dlccoast.esm	dlccoast.esm	Initially disabled
+coast	dlccoast.esm	032C32	QUST	DLC03MQ06_NukeKeyHandler	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	034DEA	QUST	DLC03MQ06_WindFarmBuildingQuest	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	034DE9	QUST	DLC03MQ06_WindFarmCodeHandler	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	049D0F	REFR	DLC03NakanoResidenceFakeMapMarker	keep	dlccoast.esm	dlccoast.esm	Initially disabled
+coast	dlccoast.esm	0034F6	REFR	DLC03NakanoResidenceMapMarkerREF	keep	dlccoast.esm	dlccoast.esm	No initial map visibility
+coast	dlccoast.esm	043528	QUST	DLC03NickDiMAScenes	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	040DF1	QUST	DLC03NickSceneDiMADead	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	040A0E	SMQN	DLC03REAssaultQuests	keep	reframework.esm	reframework.esm	Shared or empty node
+coast	dlccoast.esm	040A10	SMQN	DLC03RECampQuests	keep	reframework.esm	reframework.esm	Shared or empty node
+coast	dlccoast.esm	040A0F	SMQN	DLC03REChokepointQuests	keep	reframework.esm	reframework.esm	Shared or empty node
+coast	dlccoast.esm	04D14D	SMQN	DLC03REChokepointQuestsNew	keep	reframework.esm	reframework.esm	Shared or empty node
+coast	dlccoast.esm	040A08	SMQN	DLC03REObjectQuests	keep	reframework.esm	reframework.esm	Shared or empty node
+coast	dlccoast.esm	040A0D	SMQN	DLC03RESceneQuests	keep	reframework.esm	reframework.esm	Shared or empty node
+coast	dlccoast.esm	040A0C	SMQN	DLC03RETravelQuests	keep	reframework.esm	reframework.esm	Shared or empty node
+coast	dlccoast.esm	04D146	SMQN	DLC03RETravelQuestsNew	keep	reframework.esm	reframework.esm	Shared or empty node
+coast	dlccoast.esm	02061E	QUST	DLC03WorkshopParent	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	04804C	QUST	DLC03_AO_Comment_Dialogue	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	057152	QUST	DLC03_Achievements	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	006E55	QUST	DLC03_COMOldLongfellow	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	015370	QUST	DLC03_COMOldLongfellowTalk	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	05700F	QUST	DLC03_CompanionAffinity	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	040B05	QUST	DLC03_CompanionInterjectionsTemplate	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	0316F1	QUST	DLC03_CustomItemQuest	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	04F8E0	QUST	DLC03_InstanceNamingRulesManager	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	03CFF5	QUST	DLC03_LegendaryItemLeveledListManager	keep	dlccoast.esm	dlccoast.esm	Startup support or local dialogue
+coast	dlccoast.esm	037C98	QUST	DLC03_V118_ClueTracker	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+coast	dlccoast.esm	03F924	SMQN	-	node	dlccoast.esm	dlccoast.esm	Story event
+coast	dlccoast.esm	0260AD	SMQN	AcadiaConversationQuests	node	dlccoast.esm	dlccoast.esm	Story event
+coast	dlccoast.esm	044A77	SMQN	DLC03CommandCenterGuardNode	node	dlccoast.esm	dlccoast.esm	Story event
+coast	dlccoast.esm	002161	SMQN	DLC03EnterDiamondCityNode	node	dlc timing.esp	dlccoast.esm	Location change
+coast	dlccoast.esm	008A14	SMQN	DLC03LastPlankQuestNode	node	dlccoast.esm	dlccoast.esm	Story event
+coast	dlccoast.esm	04D14A	SMQN	DLC03REAssaultQuestsNew	node	reframework.esm	reframework.esm	Random encounter
+coast	dlccoast.esm	04D14E	SMQN	DLC03RECampQuestsNew	node	reframework.esm	reframework.esm	Random encounter
+coast	dlccoast.esm	04D144	SMQN	DLC03REObjectQuestsNew	node	reframework.esm	reframework.esm	Random encounter
+coast	dlccoast.esm	04D148	SMQN	DLC03RESceneQuestsNew	node	reframework.esm	reframework.esm	Random encounter
+coast	dlccoast.esm	04D154	SMQN	DLC03REVertibirdNode	node	reframework.esm	reframework.esm	Random encounter
+coast	dlccoast.esm	00EB50	SMQN	DLC03WorkshopRadiantOwnedNode	node	dlccoast.esm	dlccoast.esm	Settlement event
+coast	dlccoast.esm	008A0B	SMQN	FarHarborConversationQuests	node	dlccoast.esm	dlccoast.esm	Story event
+coast	dlccoast.esm	009277	SMQN	NucleusGenericConversationQuests	node	dlccoast.esm	dlccoast.esm	Story event
+coast	dlccoast.esm	04DF4E	QUST	ADV002_EdenMeadowsRadio	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	04F9CA	QUST	DLC03ADV022Quest	startup	dlccoast.esm	dlccoast.esm	New game
+coast	dlccoast.esm	04B1F6	QUST	DLC03AcadiaM03	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	003EC6	QUST	DLC03DialogueNakanoResidence	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	036AAC	QUST	DLC03DialogueNick	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	023ACB	QUST	DLC03FarHarborFF01	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	023ACA	QUST	DLC03FarHarborFF02	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	00A990	QUST	DLC03FarHarborFF03a	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	001B3E	QUST	DLC03MQ00	startup	dlc timing.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	001B3F	QUST	DLC03MQ01	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	001B40	QUST	DLC03MQ02	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	004F2C	QUST	DLC03MQPostQuest	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	04B327	QUST	DLC03MQPostQuestHellos	startup	dlccoast.esm	dlccoast.esm	New game
+coast	dlccoast.esm	0500A8	QUST	DLC03POI04Quest	startup	dlccoast.esm	dlccoast.esm	New game
+coast	dlccoast.esm	056B62	QUST	DLC03POIBuriedStash	startup	dlccoast.esm	dlccoast.esm	New game
+coast	dlccoast.esm	02C687	QUST	DLC03_ADV017	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	054214	QUST	DLC03_ADV08	startup	dlccoast.esm	dlccoast.esm	New game
+coast	dlccoast.esm	036761	QUST	DLC03_V118_MiscObjectives	startup	dlccoast.esm	dlccoast.esm	New game
+coast	dlccoast.esm	03389B	QUST	DLC03_V118_PearlHiring	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+coast	dlccoast.esm	04B129	QUST	DLC03_V118_Quest2	startup	dlccoast.esm	dlccoast.esm	New game
+coast	dlccoast.esm	0439E7	QUST	DLC03_V118_StartUp	startup	dlccoast.esm	dlccoast.esm	New game
+coast	dlccoast.esm	05D3E4	QUST	DLC03_VimCaptainsBlendQuest	startup	dlccoast.esm	dlccoast.esm	New game
+machines	dlcworkshop02.esm	0008A1	QUST	DLC05Init	stages	dlcworkshop02.esm	dlcworkshop02.esm	Build tutorials and achievements
+machines	dlcworkshop02.esm	000800	QUST	GameJamQuest	startup	dlcworkshop02.esm	dlcworkshop02.esm	New game
+vault	dlcworkshop03.esm	0053E7	REFR	-	disable	dlcworkshop03.esm	dlcworkshop03.esm	Placed signal or activation path
+vault	dlcworkshop03.esm	005145	REFR	DLC06MQ01PASceneTrigger	disable	dlcworkshop03.esm	dlcworkshop03.esm	Placed signal or activation path
+vault	dlcworkshop03.esm	000FF5	REFR	DLC06VaultDoorConsoleINSIDE	disable	dlcworkshop03.esm	dlcworkshop03.esm	Placed signal or activation path
+vault	dlcworkshop03.esm	001001	REFR	DLC06VaultDoorConsoleOUTSIDE	disable	dlcworkshop03.esm	dlcworkshop03.esm	Placed signal or activation path
+vault	dlcworkshop03.esm	0042BB	REFR	DLC06VaultWorkshopVaultDoorTriggerRef	disable	dlcworkshop03.esm	dlcworkshop03.esm	Placed signal or activation path
+vault	dlcworkshop03.esm	003DE1	QUST	DLC06CompanionTracker	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+vault	dlcworkshop03.esm	00480B	QUST	DLC06MQ02	keep	dlcworkshop03.esm	dlcworkshop03.esm	Downstream of gated entry
+vault	dlcworkshop03.esm	0043FB	REFR	DLC06Vault88MapMarker	keep	dlcworkshop03.esm	dlcworkshop03.esm	Initially disabled
+vault	dlcworkshop03.esm	0011FE	SMQN	DLC06VaultWorkshopAttackNode	keep	dlcworkshop03.esm	dlcworkshop03.esm	Item or workshop service
+vault	dlcworkshop03.esm	0012AF	SMQN	DLC06WorkshopAttackBlockerNode	keep	dlcworkshop03.esm	dlcworkshop03.esm	Item or workshop service
+vault	dlcworkshop03.esm	005614	SMQN	DLC06WorkshopIdleObjectNode	keep	dlcworkshop03.esm	dlcworkshop03.esm	Item or workshop service
+vault	dlcworkshop03.esm	00080C	QUST	DLC06WorkshopParent	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+vault	dlcworkshop03.esm	004FBD	REFR	DLC06WorkshopRadioRef	keep	dlcworkshop03.esm	dlcworkshop03.esm	Initially disabled
+vault	dlcworkshop03.esm	005643	QUST	DLC06WorkshopVendorGreetingsGeneric	keep	dlcworkshop03.esm	dlcworkshop03.esm	Startup support or local dialogue
+vault	dlcworkshop03.esm	002427	QUST	DLC06_CompanionAffinity	keep	dlcworkshop03.esm	dlcworkshop03.esm	Startup support or local dialogue
+vault	dlcworkshop03.esm	004C23	SMQN	DLC06VaultWorkshopConversations	node	dlcworkshop03.esm	dlcworkshop03.esm	Settlement event
+vault	dlcworkshop03.esm	00514C	QUST	DLC06DialogueVault88	startup	dlcworkshop03.esm	dlcworkshop03.esm	New game
+vault	dlcworkshop03.esm	00257C	QUST	DLC06Init	startup	dlcworkshop03.esm	dlcworkshop03.esm	New game
+vault	dlcworkshop03.esm	0043E5	QUST	DLC06MQ01	startup	dlc timing.esp	dlcworkshop03.esm	New game
+vault	dlcworkshop03.esm	004FB2	QUST	DLC06MQ01RadioBeacon	startup	dlcworkshop03.esm	dlcworkshop03.esm	New game
+vault	dlcworkshop03.esm	003CF3	QUST	DLC06OverseerHandler	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+vault	dlcworkshop03.esm	0042A9	QUST	DLC06VaultWorkshopDoorHandler	startup	dlcworkshop03.esm	dlcworkshop03.esm	New game
+park	dlcnukaworld.esm	029CFA	REFR	-	disable	dlcnukaworld.esm	dlcnukaworld.esm	Placed signal or activation path
+park	dlcnukaworld.esm	029CF9	REFR	-	disable	dlcnukaworld.esm	dlcnukaworld.esm	Placed signal or activation path
+park	dlcnukaworld.esm	0379D3	REFR	DLC04DialogueHarveySetStage100Ref	disable	dlcnukaworld.esm	dlcnukaworld.esm	Placed signal or activation path
+park	dlcnukaworld.esm	04A680	REFR	DLC04GZEyebotRadioTransmitter	disable	tmr_glitchfinderaio.esm	tmr_glitchfinderaio.esm	Placed signal or activation path
+park	dlcnukaworld.esm	056AC5	REFR	DLC04MQ00GageSceneTriggerRef	disable	dlcnukaworld.esm	dlcnukaworld.esm	Placed signal or activation path
+park	dlcnukaworld.esm	0379D1	REFR	DLC04MQ00SetStage1000Ref	disable	dlcnukaworld.esm	dlcnukaworld.esm	Placed signal or activation path
+park	dlcnukaworld.esm	007D7A	REFR	DLC04MQ00SetStage300Ref	disable	dlcnukaworld.esm	dlcnukaworld.esm	Placed signal or activation path
+park	dlcnukaworld.esm	01D0B0	REFR	DLC04RaiderRadioTransmitterRef	disable	dlcnukaworld.esm	dlcnukaworld.esm	Placed signal or activation path
+park	dlcnukaworld.esm	04FC41	QUST	DLC04Achievements	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	02C81A	QUST	DLC04BotModQuest	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	027715	QUST	DLC04COMGage	keep	simple everyone's best friend.esp	simple everyone's best friend.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	044FF1	QUST	DLC04COMGageTalk	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	031F42	QUST	DLC04CreatureDialogueBloodworm	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	031F41	QUST	DLC04CreatureDialogueCricket	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	040D15	QUST	DLC04CreatureDialogueRadrat	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	03F179	QUST	DLC04CreatureDialogueSwarm	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	00CBD0	QUST	DLC04DialogueHubologists	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	0394E8	QUST	DLC04DialogueNukatron	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	030A9A	QUST	DLC04DialoguePlayerHellos	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	01D961	QUST	DLC04DialogueRaiderBossDisciples	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	010D91	QUST	DLC04DialogueRaiderBossOperators	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	023224	QUST	DLC04DialogueRaiderBossPack	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	04BDD7	QUST	DLC04DialogueRaiderDiscipleScenes	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	009633	QUST	DLC04DialogueRaiderFactionDisciples	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	00EF88	QUST	DLC04DialogueRaiderFactionOperators	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	023006	QUST	DLC04DialogueRaiderFactionPack	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	009634	QUST	DLC04DialogueRaiderGeneric	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	01AABF	QUST	DLC04DialogueSettlement	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	02B904	QUST	DLC04DialogueShankPreQuest	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	03044B	QUST	DLC04DialogueVassals	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	01738E	QUST	DLC04DrinkingBuddy	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	044D8B	QUST	DLC04DryRockGulchHellos	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	01E34C	QUST	DLC04GZTrackingQuest	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	01110B	QUST	DLC04Holotapes	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	01AACD	QUST	DLC04MQ00Gunners	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Downstream of gated entry
+park	dlcnukaworld.esm	007D76	REFR	DLC04MQ00PromotionalRadioRef	keep	dlcnukaworld.esm	dlcnukaworld.esm	Initially disabled
+park	dlcnukaworld.esm	007D20	QUST	DLC04MQ00Radio	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Downstream of gated entry
+park	dlcnukaworld.esm	046A18	QUST	DLC04MQ00TransitCenter	keep	dlcnukaworld.esm	dlcnukaworld.esm	Downstream of gated entry
+park	dlcnukaworld.esm	000801	QUST	DLC04MQ01	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Downstream of gated entry
+park	dlcnukaworld.esm	02DEEB	QUST	DLC04MQ04RaiderAttackerDisable	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	0311C9	QUST	DLC04NukaCade	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	057132	QUST	DLC04NukaPatch	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	04430B	QUST	DLC04NukaSodas	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	0110F9	SMQN	DLC04ObjectQuestsExisting	keep	reframework.esm	reframework.esm	Shared or empty node
+park	dlcnukaworld.esm	056764	QUST	DLC04OperatorsParlorRifleAnimations	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	04965E	QUST	DLC04PackScenes	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	056DB1	QUST	DLC04PostQuestGangDisables	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	03C5A7	QUST	DLC04PowerTracker	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	02734B	SMQN	DLC04REAssaultQuestsExisting	keep	reframework.esm	reframework.esm	Shared or empty node
+park	dlcnukaworld.esm	027350	SMQN	DLC04RECampNightQuestsExisting	keep	reframework.esm	reframework.esm	Shared or empty node
+park	dlcnukaworld.esm	02734A	SMQN	DLC04RECampQuestsExisting	keep	reframework.esm	reframework.esm	Shared or empty node
+park	dlcnukaworld.esm	02734C	SMQN	DLC04REChokepointQuestsExisting	keep	reframework.esm	reframework.esm	Shared or empty node
+park	dlcnukaworld.esm	027346	SMQN	DLC04RESceneQuestsExisting	keep	reframework.esm	reframework.esm	Shared or empty node
+park	dlcnukaworld.esm	027347	SMQN	DLC04RESceneQuestsParkExisting	keep	reframework.esm	reframework.esm	Shared or empty node
+park	dlcnukaworld.esm	027349	SMQN	DLC04RETravelQuestsExisting	keep	reframework.esm	reframework.esm	Shared or empty node
+park	dlcnukaworld.esm	027348	SMQN	DLC04RETravelQuestsParkExisting	keep	reframework.esm	reframework.esm	Shared or empty node
+park	dlcnukaworld.esm	02EBA4	QUST	DLC04RaidGenericNPCShared	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	01E3B7	QUST	DLC04RaidPlayerSharedInfos	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	01E3B8	QUST	DLC04RaidRaiderSharedInfos	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	016E17	QUST	DLC04RaidShankSharedInfos	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	02C53F	QUST	DLC04RaidSpawnedAttackerDisable	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	025B19	SMQN	DLC04ScentGrenadeQuestNode	keep	dlcnukaworld.esm	dlcnukaworld.esm	Item or workshop service
+park	dlcnukaworld.esm	01F8C9	QUST	DLC04SettlementDoctor	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	00ADB6	REFR	DLC04TransitCenterMapMarkerRef	keep	dlcnukaworld.esm	dlcnukaworld.esm	No initial map visibility
+park	dlcnukaworld.esm	007BE6	QUST	DLC04WorkshopParent	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	007BE5	QUST	DLC04WorkshopVendorGreetings	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	04A5BE	QUST	DLC04_AO_Comment_Dialogue	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	027714	QUST	DLC04_AddLegendaryItemQuest	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	04E421	QUST	DLC04_AspirationalItems	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	035F5E	QUST	DLC04_BottlingPlantPA	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	0541E9	QUST	DLC04_CompanionAffinity	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	036C18	QUST	DLC04_CustomItemQuest	keep	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	Startup support or local dialogue
+park	dlcnukaworld.esm	05027B	QUST	DLC04_InstanceNamingRulesManager	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	04BF90	QUST	DLC04_KiddieKingdomCleanup	keep	dlcnukaworld.esm	dlcnukaworld.esm	Startup support or local dialogue
+park	dlcnukaworld.esm	04AA32	SMQN	-	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	03D7D2	SMQN	DLC04BottlingPlantChangeLocNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	055A35	SMQN	DLC04BradbertonAmphitheaterChangeLocNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	0143EB	SMQN	DLC04ChaseOffRaidQuestNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	0190F4	SMQN	DLC04CoerceRaidQuestNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	031177	SMQN	DLC04DiscipleGenericNPCNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	03117B	SMQN	DLC04DiscipleRivalOperatorNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	03117C	SMQN	DLC04DiscipleRivalPackNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	031179	SMQN	DLC04DisciplesDixieNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	031178	SMQN	DLC04DisciplesNishaNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	03117A	SMQN	DLC04DisciplesSavoyNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	032F52	SMQN	DLC04GalacticZoneNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	056CAA	SMQN	DLC04HubRaiderCombatReactionsDUPLICATE000	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	03D7D3	SMQN	DLC04KiddieKingdomChangeLocNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	0110F8	SMQN	DLC04ObjectQuestsNew	node	reframework.esm	reframework.esm	Story event
+park	dlcnukaworld.esm	027343	SMQN	DLC04ObjectQuestsNight	node	reframework.esm	reframework.esm	Story event
+park	dlcnukaworld.esm	021D6D	SMQN	DLC04OperatorRival01QuestNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	021D6E	SMQN	DLC04OperatorRival02QuestNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	021D68	SMQN	DLC04OperatorsGenericNPCNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	021D6B	SMQN	DLC04OperatorsLizzieNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	021D69	SMQN	DLC04OperatorsMagsNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	021D6A	SMQN	DLC04OperatorsWilliamNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	042C50	SMQN	DLC04POISC07ChangeLocNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	0276B9	SMQN	DLC04REAssaultQuestsCommonwealth	node	reframework.esm	reframework.esm	Random encounter
+park	reframework.esm	000024	SMQN	DLC04REAssaultQuestsCommonwealthUrban	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	0139E6	SMQN	DLC04REAssaultQuestsNew	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	02734F	SMQN	DLC04RECampNightQuestsNew	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	0276B8	SMQN	DLC04RECampQuestsCommonwealth	node	reframework.esm	reframework.esm	Random encounter
+park	reframework.esm	000025	SMQN	DLC04RECampQuestsCommonwealthUrban	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	0138FC	SMQN	DLC04RECampQuestsNew	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	014345	SMQN	DLC04REChokepointQuests	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	0276BA	SMQN	DLC04REChokepointQuestsCommonwealth	node	reframework.esm	reframework.esm	Random encounter
+park	reframework.esm	000026	SMQN	DLC04REChokepointQuestsCommonwealthUrban	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	028812	SMQN	DLC04REObjectQuestsCommonwealth	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	02734E	SMQN	DLC04RESceneNightQuestsNew	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	0110FD	SMQN	DLC04RESceneQuestsNew	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	0276BB	SMQN	DLC04RESceneQuestsNonUrban	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	027344	SMQN	DLC04RESceneQuestsParkNew	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	0276B6	SMQN	DLC04RESceneQuestsUrban	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	0276B7	SMQN	DLC04RETravelQuestsCommonwealth	node	reframework.esm	reframework.esm	Random encounter
+park	reframework.esm	000027	SMQN	DLC04RETravelQuestsCommonwealthUrban	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	013848	SMQN	DLC04RETravelQuestsNew	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	027345	SMQN	DLC04RETravelQuestsParkNew	node	reframework.esm	reframework.esm	Random encounter
+park	dlcnukaworld.esm	035F1B	SMQN	DLC04RaiderWorkshopAttacksBOS	node	dlcnukaworld.esm	dlcnukaworld.esm	Settlement event
+park	dlcnukaworld.esm	03BEAE	SMQN	DLC04RandomHubConversations	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	016E68	SMQN	DLC04SubdueRaidQuestNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	02B913	SMQN	DLC04TransitCenterNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Location change
+park	dlcnukaworld.esm	0504F2	SMQN	DLC04VassalRewardQuestNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	00DBF4	SMQN	DLC04WipeOutRaidQuestNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	03638F	SMQN	DLC04WorkshopAttacksMinutemen01	node	dlcnukaworld.esm	dlcnukaworld.esm	Settlement event
+park	dlcnukaworld.esm	03639D	SMQN	DLC04WorkshopAttacksMinutemen02DUPLICATE000	node	dlcnukaworld.esm	dlcnukaworld.esm	Settlement event
+park	dlcnukaworld.esm	03639E	SMQN	DLC04WorkshopAttacksMinutemen03DUPLICATE000	node	dlcnukaworld.esm	dlcnukaworld.esm	Settlement event
+park	dlcnukaworld.esm	00CCC0	SMQN	DLC04WorkshopRaiderBeaconNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Settlement event
+park	dlcnukaworld.esm	029641	SMQN	DLC04WorkshopVassalRaidersNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Settlement event
+park	dlcnukaworld.esm	033BB9	SMQN	DLC04_Pack_Conversations_Generic_QuestNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	0342BC	SMQN	DLC04_Pack_Conversations_Rival_QuestNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	01805E	SMQN	DLC04_RQ_QuestNode	node	dlcnukaworld.esm	dlcnukaworld.esm	Story event
+park	dlcnukaworld.esm	026887	QUST	DLC04CappysCafeIntroScene	startup	dlcnukaworld.esm	dlcnukaworld.esm	New game
+park	dlcnukaworld.esm	0243A5	QUST	DLC04DialogueHarvey	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	04AC08	QUST	DLC04EvanQuest	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	03C5FA	QUST	DLC04FF01MiscObjectiveHolder	startup	dlcnukaworld.esm	dlcnukaworld.esm	New game
+park	dlcnukaworld.esm	000808	QUST	DLC04Grandchester	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	000800	QUST	DLC04MQ00	startup	dlc timing.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	03E633	QUST	DLC04MQ04TutorialQuest	startup	dlcnukaworld.esm	dlcnukaworld.esm	New game
+park	dlcnukaworld.esm	000806	QUST	DLC04MS01	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	000807	QUST	DLC04MS02	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	00A520	QUST	DLC04MasterQuest	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	044F0A	QUST	DLC04NWJunkyard	startup	dlcnukaworld.esm	dlcnukaworld.esm	New game
+park	dlcnukaworld.esm	0359DD	QUST	DLC04RadioAnnouncements	startup	dlcnukaworld.esm	dlcnukaworld.esm	New game
+park	dlcnukaworld.esm	00880B	QUST	DLC04RaiderControllerQuest	startup	dlcnukaworld.esm	dlcnukaworld.esm	New game
+park	dlcnukaworld.esm	027704	QUST	DLC04RaiderKickout	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	0260E2	QUST	DLC04SafariAdventureQuest	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	03AC61	QUST	DLC04SettlementFF02	startup	dlcnukaworld.esm	dlcnukaworld.esm	New game
+park	dlcnukaworld.esm	028813	QUST	DLC04SettlementSS1	startup	dlcnukaworld.esm	dlcnukaworld.esm	New game
+park	dlcnukaworld.esm	038255	QUST	DLC04SettlementSS2	startup	dlcnukaworld.esm	dlcnukaworld.esm	New game
+park	dlcnukaworld.esm	04B525	QUST	DLC04SettlementSS3	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	04B526	QUST	DLC04SettlementSS4	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	04B527	QUST	DLC04SettlementSS5	startup	dlcnukaworld.esm	dlcnukaworld.esm	New game
+park	dlcnukaworld.esm	01E2DC	QUST	DLC04ShankKatelynIntroScene	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	dlcnukaworld.esm	03F701	QUST	DLC04_KiddieKingdomOswald	startup	dlcnukaworld.esm	dlcnukaworld.esm	New game
+park	dlcnukaworld.esm	017F47	QUST	DLC04_RQ_Manager	startup	unofficial fallout 4 patch.esp	unofficial fallout 4 patch.esp	New game
+park	tmr_glitchfinderaio.esm	000803	QUST	NukaWorldRadioFix_RadioManager	startup	tmr_glitchfinderaio.esm	tmr_glitchfinderaio.esm	CharGen radio failsafe
