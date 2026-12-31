@@ -65,6 +65,18 @@
       }
     },
     {
+      "type": "slider",
+      "text": "Crawling (%)",
+      "help": "How far the arms move when you crawl while prone. Needs the Prone plugin. 0 is off. Changes apply when you close the pause menu.",
+      "id": "fCrawl:Amount",
+      "valueOptions": {
+        "min": 0,
+        "max": 200,
+        "step": 10,
+        "sourceType": "ModSettingFloat"
+      }
+    },
+    {
       "type": "section",
       "text": "How it feels"
     },

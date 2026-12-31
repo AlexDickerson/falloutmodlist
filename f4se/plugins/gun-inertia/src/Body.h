@@ -95,6 +95,16 @@ namespace Body
 		return a_bone == a_on;
 	}
 
+	// Turns a bone around its own root and moves it, both in the directions of the whole body. What hangs on it goes along.
+	inline void Nudge(std::span<Bone> a_pose, std::span<const std::int16_t> a_parents, int a_bone, const Motion::Offset& a_offset)
+	{
+		const Spot bone = Find(a_pose, a_parents, a_bone);
+		const Spot under = Find(a_pose, a_parents, a_parents[a_bone]);
+		const Quat back = under.turn.Inverse();
+		a_pose[a_bone].place = a_pose[a_bone].place + back * Vec{ a_offset.moveX, a_offset.moveY, a_offset.moveZ };
+		a_pose[a_bone].turn = back * (Quat::Degrees({ a_offset.turnX, a_offset.turnY, a_offset.turnZ }) * bone.turn);
+	}
+
 	// Around what the gun turns, seen from the camera bone: at the hip about where the stock is. Aimed it is the place the
 	// player looks from, so that the front and the rear sight stay in line.
 	inline constexpr Vec HIP_PIVOT{ 4.0f, 8.0f, -8.0f };

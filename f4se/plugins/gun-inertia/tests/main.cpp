@@ -1,4 +1,5 @@
 #include "Body.h"
+#include "Crawl.h"
 #include "Hip.h"
 
 #include <array>
@@ -244,6 +245,26 @@ int main()
 		Body::Shift(right, parents, 3, eye, sight, offset);
 		const auto before = blend(left, right);
 		Check(Near(Body::Find(before, parents, 4).place, Body::Find(after, parents, 4).place, 1e-2f), "blended animations move alike");
+	}
+
+	// Crawling.
+	{
+		Crawl::Cycle cycle;
+		Crawl::Input low{ 1.0f / 60.0f, 28.0f, true, false };
+		Check(cycle.Update(1.0f, { 1.0f / 60.0f, 28.0f, false, false }).gun.AtRest(), "no crawl while not prone");
+		float far = 0.0f;
+		for (int i = 0; i < 240; ++i) {
+			const auto pose = cycle.Update(1.0f, low);
+			far = std::max(far, pose.left.turnZ);
+		}
+		Check(far > 15.0f && far <= 18.0f, "the left arm reaches out while crawling");
+		low.busy = true;
+		Crawl::Pose pose;
+		for (int i = 0; i < 60; ++i) {
+			pose = cycle.Update(1.0f, low);
+		}
+		Check(pose.gun.AtRest() && pose.left.AtRest(), "aiming brings gun and hand back");
+		Check(cycle.Update(0.0f, { 1.0f / 60.0f, 28.0f, true, false }).left.AtRest(), "0 switches the crawl off");
 	}
 
 	if (failures == 0) {

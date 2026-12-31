@@ -1,4 +1,5 @@
 #include "Body.h"
+#include "Crawl.h"
 #include "Hip.h"
 #include "Motion.h"
 
@@ -38,6 +39,7 @@ namespace
 
 	// Used by the player's update and by F4SE's tasks, which don't overlap.
 	Motion::Settings settings;
+	float            crawl{ 1.0f };
 	float            hold{ 0.0f };  // degrees; only for tools/game-checks, which shoots with the gun held to the left
 
 	void LoadSettings()
@@ -50,9 +52,10 @@ namespace
 		settings.speed = std::max(Read("Feel", "fSpeed", 100.0f, 200.0f) / 100.0f, 0.25f);
 		settings.bounce = Read("Feel", "fBounce", 35.0f, 100.0f) / 100.0f;
 		settings.weight = Read("Feel", "fWeight", 100.0f, 200.0f) / 100.0f;
+		crawl = Read("Amount", "fCrawl", 100.0f, 200.0f) / 100.0f;
 		hold = Read("Test", "fHold", 0.0f, 45.0f);
-		REX::INFO("inertia: {}, turning x{:g}, moving x{:g}, jumping x{:g}, aimed x{:g}, speed x{:g}, bounce {:g}, weight x{:g}, held {:g} degrees", settings.enabled ? "on" : "off",
-			settings.turning, settings.moving, settings.jumping, settings.aimed, settings.speed, settings.bounce, settings.weight, hold);
+		REX::INFO("inertia: {}, turning x{:g}, moving x{:g}, jumping x{:g}, aimed x{:g}, crawl x{:g}, speed x{:g}, bounce {:g}, weight x{:g}, held {:g} degrees", settings.enabled ? "on" : "off",
+			settings.turning, settings.moving, settings.jumping, settings.aimed, crawl, settings.speed, settings.bounce, settings.weight, hold);
 	}
 
 	// Animations run on other threads. Two numbers of neighboring frames may mix, which can't be seen.
@@ -60,7 +63,18 @@ namespace
 	{
 		std::array<std::atomic<float>, 7> numbers{};
 		std::array<std::atomic<float>, 3> sight{};
+		std::array<std::atomic<float>, 6> arm{};  // the left upper arm, when crawling
 		std::atomic<bool>                 atRest{ true };
+
+		void SetArm(const Motion::Offset& a_offset)
+		{
+			const std::array values{ a_offset.turnX, a_offset.turnY, a_offset.turnZ, a_offset.moveX, a_offset.moveY, a_offset.moveZ };
+			for (std::size_t i = 0; i < values.size(); ++i) {
+				arm[i] = values[i];
+			}
+		}
+
+		Motion::Offset Arm() const { return { arm[0], arm[1], arm[2], arm[3], arm[4], arm[5] }; }
 
 		void Set(const Motion::Offset& a_offset)
 		{
@@ -68,7 +82,8 @@ namespace
 			for (std::size_t i = 0; i < values.size(); ++i) {
 				numbers[i] = values[i];
 			}
-			atRest = a_offset.AtRest();
+			// An arm that moves while the chest stands still must count too.
+			atRest = a_offset.AtRest() && Arm().AtRest();
 		}
 
 		// How far from the camera bone the player looks when aiming with this gun and sight.
@@ -149,6 +164,7 @@ namespace
 		int                    bones{ 0 };
 		int                    chest{ -1 };
 		int                    fore{ -1 };
+		int                    upper{ -1 };  // -1: the left arm can't be moved by itself
 		Body::Vec              eye;
 		bool                   ok{ false };
 
@@ -161,6 +177,7 @@ namespace
 			const int left = Index("LArm_Hand");
 			const int gun = Index("Weapon");
 			const int camera = Index("Camera");
+			upper = Index("LArm_UpperArm");
 			ok = chest > 0 && fore >= 0 && left >= 0 && gun >= 0 && camera >= 0 && a_skeleton.m_parentIndices.size() == bones && a_skeleton.m_referencePose.size() == bones;
 			const std::span<const std::int16_t> parents{ a_skeleton.m_parentIndices.data(), ok ? static_cast<std::size_t>(bones) : 0 };
 			for (int bone = 0; ok && bone < bones; ++bone) {
@@ -171,6 +188,9 @@ namespace
 				static_assert(sizeof(*a_skeleton.m_referencePose.data()) == sizeof(Body::Bone));
 				const std::span rest{ reinterpret_cast<const Body::Bone*>(a_skeleton.m_referencePose.data()), static_cast<std::size_t>(bones) };
 				eye = Body::Find(rest, parents, camera).place;
+				if (upper > 0 && !(Body::HangsOn(parents, upper, chest) && Body::HangsOn(parents, left, upper) && !Body::HangsOn(parents, gun, upper))) {
+					upper = -1;
+				}
 			}
 
 			static std::mutex            lock;
@@ -178,7 +198,7 @@ namespace
 			const std::scoped_lock       guard{ lock };
 			if (told.emplace(a_graph).second) {
 				if (ok) {
-					REX::INFO("{}: {} bones, moving the chest ({}), eye at {:.2f} {:.2f} {:.2f}", a_graph, bones, chest, eye.x, eye.y, eye.z);
+					REX::INFO("{}: {} bones, moving the chest ({}), left arm ({}), eye at {:.2f} {:.2f} {:.2f}", a_graph, bones, chest, upper, eye.x, eye.y, eye.z);
 				} else {
 					REX::ERROR("{}: the chest, arms, gun and camera of this skeleton ({} bones) don't hang together as expected; its gun isn't moved", a_graph, bones);
 				}
@@ -218,12 +238,15 @@ namespace
 			if (ready.skeleton != skeleton || ready.bones != skeleton->m_bones.size()) {
 				ready.Prepare(*skeleton, graph);
 			}
-			const auto pose = ready.ok ? PoseOf(**a_output, std::max(ready.chest, ready.fore)) : std::span<Body::Bone>{};
+			const auto pose = ready.ok ? PoseOf(**a_output, std::max({ ready.chest, ready.fore, ready.upper })) : std::span<Body::Bone>{};
 			// An animation that only adds a movement to another one has arms of no length. The other one is moved already.
 			if (pose.empty() || pose[ready.fore].place.Length() < 1.0f) {
 				return;
 			}
 			const std::span<const std::int16_t> parents{ skeleton->m_parentIndices.data(), static_cast<std::size_t>(ready.bones) };
+			if (ready.upper > 0) {
+				Body::Nudge(pose, parents, ready.upper, current.Arm());
+			}
 			Body::Shift(pose, parents, ready.chest, ready.eye, current.Sight(), current.Get());
 		}
 
@@ -323,6 +346,17 @@ namespace
 		return place;
 	}
 
+	// Prone is optional. Its answer holds from going down until the player is up again.
+	bool IsProne()
+	{
+		using Query = bool (*)();
+		static const Query query = [] {
+			const auto module = REX::W32::GetModuleHandleA("Prone.dll");
+			return module ? reinterpret_cast<Query>(REX::W32::GetProcAddress(module, "Prone_BlocksThirdPerson")) : nullptr;
+		}();
+		return query && query();
+	}
+
 	// Each frame that the game isn't paused. Real time counts, also while the game is slowed down: the mouse isn't slowed either.
 	struct PlayerUpdate
 	{
@@ -336,6 +370,7 @@ namespace
 		{
 			using Clock = std::chrono::steady_clock;
 			static Motion::Gun              gun;
+			static Crawl::Cycle             cycle;
 			static Hip::Hold                hip;
 			static Clock::time_point        before;
 			static RE::NiPoint3             lastPlace;
@@ -364,6 +399,8 @@ namespace
 			const auto atHip = hip.Update(out ? ownPlace : Motion::Offset{}, aiming, input.seconds);
 			if (jumped || other || step.Length() > 300.0f || inVats || pipboy) {
 				gun.Reset();
+				cycle.Reset();
+				current.SetArm({});
 				current.Set(pipboy ? Motion::Offset{} : atHip);
 				return;
 			}
@@ -389,6 +426,16 @@ namespace
 				offset.turnZ += hold;
 			}
 			offset = Hip::operator+(atHip, offset);
+
+			Crawl::Input low;
+			low.seconds = input.seconds;
+			low.speed = std::hypot(input.right, input.forward);
+			low.prone = IsProne();
+			low.busy = !input.ready || aiming || a_player.gunState == RE::GUN_STATE::kFire || a_player.gunState == RE::GUN_STATE::kReloading ||
+			           a_player.gunState == RE::GUN_STATE::kThrowing;
+			const auto crawling = cycle.Update(crawl, low);
+			offset = Hip::operator+(offset, crawling.gun);
+			current.SetArm(crawling.left);
 			current.Set(offset);
 		}
 
@@ -403,6 +450,7 @@ namespace
 				// The game stands still while the Pip-Boy is up, so its screen would stay where the gun was.
 				pipboy = a_event.opening;
 				if (a_event.opening) {
+					current.SetArm({});
 					current.Set({});
 				}
 			} else if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
