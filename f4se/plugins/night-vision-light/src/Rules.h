@@ -24,7 +24,13 @@ namespace Rules
 				}
 			}
 			const auto has = [&](std::string_view part) { return name.find(part) != name.npos; };
-			if (!has("off")) {
+			// Thermal sights whose filter is a renamed copy of the night vision one (SR2.esp, CombinedArmsNV.esp). Gun
+			// Lights keeps the same list.
+			const bool hiddenThermal = name == "zd_scopenightvision_sr2" || name == "zd_scopenightvision_akm" ||
+				name == "zd_scopenightvision_akm1" || name == "zd_scopenightvision_asvalexperimental";
+			if (hiddenThermal) {
+				thermal = true;
+			} else if (!has("off")) {
 				thermal |= has("thermal");
 				night |= has("nightvision") || has("nvg") || has("_nv") || has("scopetargetingir");
 			}
