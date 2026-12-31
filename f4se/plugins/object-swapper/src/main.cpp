@@ -6,7 +6,8 @@
 // powerofthree (https://github.com/powerof3/BaseObjectSwapperF4, MIT, see THIRD-PARTY-NOTICES.md): the hook, the order in
 // which rules count and the file format are its work. README.md lists what differs.
 //
-// References are set up on the game's loading threads as well, so nothing here changes after the files are read.
+// References are set up on the game's loading threads as well. The rules don't change after the files are read, and what is
+// remembered about single references has a lock.
 
 namespace
 {
@@ -30,6 +31,26 @@ namespace
 	RuleMap              properties;
 	std::atomic_uint32_t swapped{ 0 };
 	std::atomic_uint32_t adjusted{ 0 };
+
+	// Swapped objects that came from a leveled list. The game would roll the list again and undo the swap.
+	std::mutex                        keptLock;
+	std::unordered_set<RE::TESFormID> kept;
+
+	bool IsKept(const RE::TESObjectREFR* a_reference)
+	{
+		const std::scoped_lock locked{ keptLock };
+		return kept.contains(a_reference->GetFormID());
+	}
+
+	void Keep(const RE::TESObjectREFR* a_reference, bool a_keep)
+	{
+		const std::scoped_lock locked{ keptLock };
+		if (a_keep) {
+			kept.insert(a_reference->GetFormID());
+		} else {
+			kept.erase(a_reference->GetFormID());
+		}
+	}
 
 	RE::TESForm* Find(const Rules::Name& a_name)
 	{
@@ -125,9 +146,7 @@ namespace
 			Rule rule{ only, notIn, {}, read->properties, read->chance };
 			for (const auto& name : read->to) {
 				const auto form = Find(name);
-				if (form && form->As<RE::TESLevItem>()) {
-					REX::WARN("{} line {}: leveled lists can't be swapped to: {}", fileName, line.number, name.text);
-				} else if (const auto object = form ? form->As<RE::TESBoundObject>() : nullptr) {
+				if (const auto object = form ? form->As<RE::TESBoundObject>() : nullptr) {
 					rule.to.push_back(object);
 				} else {
 					REX::WARN("{} line {}: {}: {}", fileName, line.number, form ? "can't be placed" : name.id ? "isn't there" : "no such editor ID (the game keeps few of them)", name.text);
@@ -302,8 +321,21 @@ namespace
 		a_reference->formFlags = (a_reference->formFlags & ~a_properties.clearFlags) | a_properties.setFlags;
 	}
 
+	// One object from a leveled list. Nothing if the list gives nothing.
+	RE::TESBoundObject* Roll(RE::TESBoundObject* a_object, RE::TESObjectREFR* a_reference)
+	{
+		const auto list = a_object->As<RE::TESLevItem>();
+		if (!list || a_reference->GetEncounterZone()) {  // as in the original: with a zone the game rolls the list itself
+			return a_object;
+		}
+		RE::BSScrapArray<RE::CALCED_OBJECT> rolled;
+		list->CalculateCurrentFormListForRef(a_reference, rolled, false);
+		return rolled.empty() ? nullptr : rolled.front().object;
+	}
+
 	void Swap(RE::TESObjectREFR* a_reference)
 	{
+		Keep(a_reference, false);  // a new object can have the ID of an old one
 		const auto base = a_reference->GetObjectReference();
 		if (!base) {
 			return;
@@ -339,9 +371,12 @@ namespace
 
 		if (rule) {
 			const auto pick = static_cast<std::size_t>(Dice(rule->chance.dice, a_reference, base)(kPick) * static_cast<float>(rule->to.size()));
-			const auto to = rule->to[std::min(pick, rule->to.size() - 1)];
-			if (to != base) {
+			const auto to = Roll(rule->to[std::min(pick, rule->to.size() - 1)], a_reference);
+			if (to && to != base) {
 				a_reference->SetObjectReference(to);
+				if (a_reference->extraList && a_reference->extraList->HasType(RE::EXTRA_DATA_TYPE::kLevelItem)) {
+					Keep(a_reference, true);
+				}
 				if (const auto count = ++swapped; count <= 200) {
 					REX::INFO("swap {}: {:08X} from {:08X} to {:08X}", count, a_reference->GetFormID(), base->GetFormID(), to->GetFormID());
 				}
@@ -355,15 +390,38 @@ namespace
 		}
 	}
 
-	struct InitItem
+	template <class T>
+	void Replace(std::size_t a_slot, auto& a_original, auto a_hook)
 	{
-		static void Hook(RE::TESObjectREFR* a_this)
+		REL::Relocation<std::uintptr_t> table{ T::VTABLE[0] };
+		a_original = reinterpret_cast<const std::uintptr_t*>(table.address())[a_slot];
+		table.write_vfunc(a_slot, a_hook);
+	}
+
+	template <class T>
+	struct Hooks
+	{
+		static void InitItem(T* a_this)
 		{
 			Swap(a_this);
-			original(a_this);
+			originalInitItem(a_this);
 		}
 
-		static inline REL::Relocation<decltype(&Hook)> original;
+		static void SetObjectReference(T* a_this, RE::TESBoundObject* a_object)
+		{
+			if (!IsKept(a_this)) {
+				originalSetObjectReference(a_this, a_object);
+			}
+		}
+
+		static void Install()
+		{
+			Replace<T>(0x16, originalInitItem, InitItem);
+			Replace<T>(0xAA, originalSetObjectReference, SetObjectReference);
+		}
+
+		static inline REL::Relocation<void(T*)>                      originalInitItem;
+		static inline REL::Relocation<void(T*, RE::TESBoundObject*)> originalSetObjectReference;
 	};
 
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)
@@ -374,10 +432,10 @@ namespace
 				REX::WARN("off: Base Object Swapper itself is loaded, and both would swap the same objects");
 				return;
 			}
-			constexpr std::size_t           slot = 0x16;
-			REL::Relocation<std::uintptr_t> table{ RE::TESObjectREFR::VTABLE[0] };
-			InitItem::original = reinterpret_cast<const std::uintptr_t*>(table.address())[slot];
-			table.write_vfunc(slot, InitItem::Hook);
+			Hooks<RE::TESObjectREFR>::Install();
+			Hooks<RE::Hazard>::Install();
+			Hooks<RE::ArrowProjectile>::Install();
+			Hooks<RE::GrenadeProjectile>::Install();
 			REX::INFO("on");
 		}
 	}

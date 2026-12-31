@@ -36,7 +36,7 @@ The game drops the editor IDs of most objects, so a line that names an object by
 ## What differs from the original
 
 - Written against this repository's library, for 1.10.163 only, without the original's five extra libraries.
-- Left out: swapping projectiles and hazards, and swapping to a leveled list.
+- Swaps arrows, grenades and hazards like 1.1.0 did; 2.2.0 no longer hooks grenades.
 - A line that isn't understood is logged and left out. The original can crash on some of them, such as one without a `|`.
 - `chance` rolls other numbers, so another half of the objects is swapped at `chance(50)`.
 
@@ -46,4 +46,4 @@ Objects in precombined meshes keep their old look, because the game draws the co
 
 ## Not tested in the game yet
 
-The hook (slot 0x16 of `TESObjectREFR`) is the one the original uses. `TESObjectREFR::GetCurrentLocation` (#1135470) and `TESObjectCELL::GetRegionList` (#1565031) come from CommonLibF4; only lines with conditions and `chanceL` use them.
+The hooks (slots 0x16 and 0xAA of `TESObjectREFR`, `Hazard`, `ArrowProjectile` and `GrenadeProjectile`) are those of the original. `TESObjectREFR::GetCurrentLocation` (#1135470) and `TESObjectCELL::GetRegionList` (#1565031) come from CommonLibF4; only lines with conditions and `chanceL` use them. `CalculateCurrentFormListForRef` (#507405) and `GetEncounterZone` (#1413642) run only for a swap to a leveled list.
