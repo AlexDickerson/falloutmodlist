@@ -4,7 +4,7 @@ A separate F4SE plugin for Fallout 4 1.10.163, F4SE 0.6.23 and Address Library. 
 
 MCM → Night Vision Light controls enable, brightness (0.65), range (1400 game units), full width (120 degrees) and shadows (off). Shadows cost frame time. Without them light may cross walls. A quadratic angular falloff softens the edge. Settings reload when PauseMenu closes. The same keys work in Data/MCM/Settings/NightVisionLight.ini under [Light].
 
-The active IMAD names follow Gun Lights at c9f07b4. Stopped and Off filters don't count. Thermal vetoes a simultaneous night filter. Losing the camera, pausing, loading or entering a listed menu removes the light. The player update rechecks the current filters before making another. A HUD overlay is not a menu that interrupts play.
+The active IMAD names follow Gun Lights at c9f07b4. Stopped and Off filters don't count. Thermal vetoes a simultaneous night filter, and so do four thermal sight filters that have NightVision in their names. Losing the camera, pausing, loading or entering a listed menu removes the light. The player update rechecks the current filters before making another. A HUD overlay is not a menu that interrupts play.
 
 ## Engine evidence
 
