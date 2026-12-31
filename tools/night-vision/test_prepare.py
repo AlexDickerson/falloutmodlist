@@ -75,7 +75,7 @@ def test_compiled_operations(preset):
 
 
 def test_comparison():
-    assert len({tuple(plan(p)) for p in PRESETS}) == 3
+    assert len({tuple(plan(p)) for p in PRESETS}) == len(PRESETS)
     assert PRESETS['dim'][0][0] < PRESETS['soft'][0][0] < PRESETS['contrast'][0][0]
     assert PRESETS['contrast'][2] > PRESETS['soft'][2] + .2
 
