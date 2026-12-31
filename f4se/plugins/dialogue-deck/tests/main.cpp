@@ -1,4 +1,5 @@
 #include "Conversation.h"
+#include "Controls.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -17,6 +18,63 @@ namespace
 
 int main()
 {
+	using namespace std::chrono_literals;
+	const Deck::Keys defaults;
+	Check(defaults.Size(219) == 7 && defaults.Size(221) == 14);
+	Check(!defaults.Size(118) && !defaults.Size(119));
+	Check(Deck::Keys{ 65, 66 }.Size(66) == 14);
+	Check(!Deck::Keys{ 65, 65 }.Size(65));
+	for (int reserved : { 0, 27, 112, 113, 114, 115, 118, 119, 256 }) {
+		Check(!Deck::Keys{ reserved, 66 }.Size(reserved));
+	}
+
+	for (auto name : { "HUDMenu", "ButtonBarMenu", "CursorMenu", "DearModdingUI_Frame", "PrismaUI_FocusMenu" }) {
+		Check(!Deck::Competes(name));
+	}
+	for (auto name : { "DialogueMenu", "PauseMenu", "BarterMenu", "ContainerMenu", "PipboyMenu", "WorkshopMenu" }) {
+		Check(Deck::Competes(name));
+	}
+	Check(Deck::Context{}.Reason().empty());
+	Check(Deck::Context{ .dead = true, .menu = true }.Reason() == "death");
+	Check(Deck::Context{ .dialogue = true, .menu = true }.Reason() == "dialogue");
+	Check(Deck::Context{ .menu = true }.Reason() == "menu");
+	Check(Deck::Context{ .invalid = true }.Reason() == "unavailable");
+	Check(Deck::Context{ .timedOut = true }.Reason() == "page timeout");
+	Check(Deck::Context{ .lostFocus = true }.Reason() == "lost keyboard");
+
+	Deck::Focus focus;
+	Check(!focus.Lost(false, 50ms));
+	Check(focus.Lost(false, 1100ms));
+	Check(!focus.Lost(true, 100ms));
+	Check(focus.Lost(false, 120ms));
+
+	Deck::Escape esc;
+	const auto now = Deck::Escape::Clock::now();
+	Check(!esc.Filter(true, true, false, now));
+	Check(!esc.Filter(false, false, false, now));
+	Check(!esc.Filter(true, true, true, now));
+	esc.Page(now);
+	Check(esc.Filter(false, true, false, now + 1s));
+	Check(esc.Filter(false, false, false, now + 2s));
+	Check(!esc.Filter(false, false, false, now + 2s));
+	esc.Page(now);
+	Check(!esc.Filter(true, true, false, now + 5ms));
+	Check(esc.Filter(false, false, false, now + 30ms));
+	esc.Page(now);
+	Check(esc.Filter(false, false, false, now + 300ms));
+	esc.Page(now);
+	Check(!esc.Filter(true, true, false, now + 1s));
+	Check(!esc.Filter(false, false, false, now + 2s));
+
+	struct Input { bool omit; Input* next; };
+	Input e{ true, nullptr }, d{ false, &e }, c{ true, &d }, b{ true, &c }, a{ false, &b };
+	auto omit = [](Input& i) { return i.omit; };
+	Deck::ForwardInput(&a, omit, [&](Input* first) { Check(first == &a && a.next == &d && !d.next); });
+	Check(a.next == &b && b.next == &c && c.next == &d && d.next == &e);
+	Deck::ForwardInput(&b, omit, [&](Input* first) { Check(first == &d && !d.next); });
+	Deck::ForwardInput(&e, omit, [](Input* first) { Check(!first); });
+	Check(b.next == &c && c.next == &d && d.next == &e);
+
 	using Deck::Event;
 	Deck::Conversation node;
 	Check(!node.Start(7, false, true, false));

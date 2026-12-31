@@ -163,7 +163,7 @@ document.onkeydown = e => {
         End: () => { let i = buttons.length - 1; while (i && buttons[i].disabled) --i; focusChoice(i); },
         PageUp: () => read(list, -1), PageDown: () => read(list, 1),
         w: () => read(header, -1), s: () => read(header, 1),
-        Enter: el('choose').onclick, ' ': el('skip').onclick, Escape: el('leave').onclick
+        Enter: el('choose').onclick, ' ': el('skip').onclick, Escape: () => submit('escape')
     };
     if (Object.prototype.hasOwnProperty.call(actions, e.key)) { e.preventDefault(); actions[e.key](); }
 };

@@ -1,4 +1,5 @@
 #include "Conversation.h"
+#include "Controls.h"
 
 #include <Startup.h>
 #include <chrono>
@@ -16,7 +17,10 @@ namespace
 	Deck::Conversation trial;
 	std::recursive_mutex state;
 	bool driver{}, probe{}, loaded{}, ready{};
-	Clock::time_point requested{};
+	Clock::time_point requested{}, focused{};
+	Deck::Keys launch;
+	Deck::Escape escape;
+	Deck::Focus focus;
 
 	bool Valid()
 	{
@@ -27,20 +31,59 @@ namespace
 	{
 		trial.Close();
 		if (Valid()) {
-			ui->Unfocus(view);
+			if (ui->HasFocus(view)) {
+				ui->Unfocus(view);
+			}
 			ui->Hide(view);
 			ui->InteropCall(view, "hideDeck", "");
 		}
 	}
 
-	bool Available()
+	Deck::Context Inspect()
 	{
 		const auto menus = RE::UI::GetSingleton();
 		const auto player = RE::PlayerCharacter::GetSingleton();
-		// A console visit can enter a cell without the new-game or post-load message.
-		return menus && player && (loaded || (driver && player->GetParentCell())) && !player->IsDead(false) &&
-		       !menus->GameIsPaused() && !menus->GetMenuOpen("DialogueMenu") &&
-		       !menus->GetMenuOpen("PipboyMenu");
+		Deck::Context context;
+		if (!menus || !player || (!loaded && !(driver && player->GetParentCell()))) {
+			context.invalid = true;
+			return context;
+		}
+		context.dead = player->IsDead(false);
+		context.dialogue = menus->GetMenuOpen("DialogueMenu");
+		context.menu = menus->GameIsPaused() || menus->GetMenuOpen("PipboyMenu");
+		// UNVERIFIED. Same stack and names as Console Bridge Probe and Field Inventory.
+		for (const auto& menu : menus->menuStack) {
+			if (menu && menu->menuName.c_str() && Deck::Competes(menu->menuName.c_str())) {
+				context.menu = true;
+				break;
+			}
+		}
+		if (!driver) {
+			context.invalid = !Valid();
+			if (!context.invalid) {
+				context.menu |= ui->IsAnyPanelVisible(view);
+				const auto now = Clock::now();
+				if (trial.waiting) {
+					context.timedOut = now - requested > std::chrono::seconds(3);
+				} else if (trial.count) {
+					context.lostFocus = focus.Lost(ui->HasFocus(view), now - focused);
+				}
+			}
+		}
+		return context;
+	}
+
+	bool Interrupted()
+	{
+		if (trial.count) {
+			const auto reason = Inspect().Reason();
+			if (!reason.empty()) {
+				REX::INFO("Deck closed on {}, active=false", reason);
+				Close();
+				return true;
+			}
+		}
+		return false;
 	}
 
 	void Present()
@@ -61,12 +104,16 @@ namespace
 		if (!text || !trial.count) {
 			return;
 		}
-		if (!driver && (!Valid() || !Available())) {
-			Close();
+		if (Interrupted()) {
 			return;
 		}
 
 		const int previous = trial.count;
+		if (!trial.waiting && trial.Message("escape") == text) {
+			escape.Page(Clock::now());
+			Close();
+			return;
+		}
 		const auto event = trial.Receive(text);
 		switch (event) {
 		case Deck::Event::focus:
@@ -75,6 +122,8 @@ namespace
 				Close();
 				return;
 			}
+			focused = Clock::now();
+			focus = {};
 			ui->Show(view);
 			if (!ui->Focus(view, false)) {
 				Close();
@@ -91,7 +140,7 @@ namespace
 			break;
 		case Deck::Event::result:
 			if (const auto command = trial.Probe(event, driver, !Startup::CopyFolder().empty(), probe);
-				!command.empty() && Available()) {
+				!command.empty() && Inspect().Reason().empty()) {
 				// Same command API as Console Bridge. Never execute page input.
 				RE::Console::ExecuteCommand(command.c_str());
 			}
@@ -119,17 +168,17 @@ namespace
 	void Key(int key)
 	{
 		const std::scoped_lock lock{ state };
-		if (trial.count && (key == 27 || key == 115)) {
+		if (trial.count && key == 115) {
 			Action(trial.Message("leave").c_str(), nullptr);
 			return;
 		}
-		if (key == 118 || key == 119) {
+		if (const int size = launch.Size(key)) {
 			if (trial.count) {
 				Close();
 				REX::INFO("Deck cancelled, active=false");
 				return;
 			}
-			if (Available() && trial.Start(key == 118 ? 7 : 14, true, ready && Valid(), driver)) {
+			if (Inspect().Reason().empty() && trial.Start(size, true, ready && Valid(), driver)) {
 				Present();
 			} else {
 				REX::INFO("Deck unavailable, stock controls retained");
@@ -145,6 +194,41 @@ namespace
 		}
 	}
 
+	// Site Markers uses this receiver even when no buttons arrive. Do not
+	// hold our lock across another plugin's input hook or the game's handler.
+	struct MenuInput
+	{
+		static void Hook(RE::BSInputEventReceiver* receiver, const RE::InputEvent* queue)
+		{
+			unsigned cancel{};
+			{
+				const std::scoped_lock lock{ state };
+				Interrupted();
+			}
+			Deck::ForwardInput(const_cast<RE::InputEvent*>(queue), [&](RE::InputEvent& input) {
+				const auto button = input.As<RE::ButtonEvent>();
+				if (!button || button->device != RE::INPUT_DEVICE::kKeyboard || button->idCode != 27) {
+					return false;
+				}
+				const std::scoped_lock lock{ state };
+				const bool active = trial.count && !trial.waiting;
+				if (active) {
+					cancel = trial.token;
+				}
+				return escape.Filter(button->QJustPressed(), button->QPressed(), active, Clock::now());
+			}, [&](RE::InputEvent* first) { original(receiver, first); });
+
+			const std::scoped_lock lock{ state };
+			if (cancel && trial.count && cancel == trial.token) {
+				Close();
+			} else {
+				Interrupted();
+			}
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
 	// Observe only, like Field Inventory's KeyHandler. Never consume stock inputs.
 	class Keys final : public RE::BSInputEventUser
 	{
@@ -153,7 +237,7 @@ namespace
 			const auto button = event ? event->As<RE::ButtonEvent>() : nullptr;
 			if (button && button->device == RE::INPUT_DEVICE::kKeyboard && button->QJustPressed()) {
 				const int key = button->idCode;
-				if (key == 118 || key == 119 || key == 27 || key == 115 || (driver && key >= 112 && key <= 114)) {
+				if (launch.Size(key) || key == 115 || (driver && key >= 112 && key <= 114)) {
 					F4SE::GetTaskInterface()->AddTask([key]() { Key(key); });
 				}
 			}
@@ -176,6 +260,10 @@ namespace
 					}
 				}
 				if (const auto controls = RE::MenuControls::GetSingleton()) {
+					// UNVERIFIED. Site Markers installs MenuInput on slot 0.
+					REL::Relocation<std::uintptr_t> table{ RE::VTABLE::MenuControls[0] };
+					MenuInput::original = reinterpret_cast<const std::uintptr_t*>(table.address())[0];
+					table.write_vfunc(0, MenuInput::Hook);
 					controls->RegisterHandler(&keys);
 					REX::INFO("Deck keys registered, driver={}", driver);
 				}
@@ -220,6 +308,8 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* f4se)
 		REX::INFO("Deck disabled, no handlers registered");
 		return true;
 	}
+	launch.seven = static_cast<int>(REX::W32::GetPrivateProfileIntA("Test", "iSevenKey", 219, ini));
+	launch.fourteen = static_cast<int>(REX::W32::GetPrivateProfileIntA("Test", "iFourteenKey", 221, ini));
 	driver = REX::W32::GetPrivateProfileIntA("Test", "bDriver", 0, ini) != 0;
 	probe = REX::W32::GetPrivateProfileIntA("Test", "bCountCaps", 0, ini) != 0;
 	if (!F4SE::GetMessagingInterface()->RegisterListener(Message)) {
