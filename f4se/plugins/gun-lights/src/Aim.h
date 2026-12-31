@@ -16,6 +16,13 @@ namespace Aim
 		return true;
 	}
 
+	// Player heading is clockwise from north and positive pitch looks down.
+	inline Vector Forward(float a_heading, float a_pitch)
+	{
+		const auto flat = std::cos(a_pitch);
+		return { std::sin(a_heading) * flat, std::cos(a_heading) * flat, -std::sin(a_pitch) };
+	}
+
 	// A gun turned aside in an animation follows its muzzle. Never fold it back towards the eye.
 	inline bool CanConverge(Vector a_barrel, Vector a_ray)
 	{

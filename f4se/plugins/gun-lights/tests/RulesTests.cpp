@@ -78,6 +78,8 @@ int main()
 	check(!recheck.Due(0.2f, false) && recheck.Due(0.1f, false), "a look every quarter second");
 
 	const auto close = [](Rules::Vector a, Rules::Vector b) { return (a - b).Dot(a - b) < 0.000001f; };
+	check(close(Aim::Forward(0, 0), { 0, 1, 0 }) && close(Aim::Forward(1.57079633f, 0), { 1, 0, 0 }) &&
+	          close(Aim::Forward(0, 1.57079633f), { 0, 0, -1 }), "north, east and down");
 	Aim::Frame frame{};
 	check(!Aim::Orient({}, frame) && !Aim::Orient({ 0, -1, 0 }, frame), "no zero or backward beam");
 	check(!Aim::CanConverge({ 0, 1, 0 }, { 1, 0, 0 }) && Aim::CanConverge({ 0, 1, 0 }, { 10, 50, 2 }), "turned away versus near convergence");
