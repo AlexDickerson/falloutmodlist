@@ -19,6 +19,18 @@ namespace
 int main()
 {
 	using namespace std::chrono_literals;
+	Check(Deck::Movement('W', "") && Deck::Movement('S', ""));
+	Check(Deck::Movement(0, "Forward") && Deck::Movement(0, "Strafe Left"));
+	Check(!Deck::Movement(0, "Activate") && !Deck::Movement(27, ""));
+	float held = 1.0F, analog = 0.5F, released = 0.0F;
+	{
+		Deck::NeutralMovement input;
+		input.Hold(held);
+		input.Hold(analog);
+		input.Hold(released);
+		Check(held == 0 && analog == 0 && released == 0);
+	}
+	Check(held == 1.0F && analog == 0.5F && released == 0);
 	const Deck::Keys defaults;
 	Check(defaults.Size(219) == 7 && defaults.Size(221) == 14);
 	Check(!defaults.Size(118) && !defaults.Size(119));

@@ -2,6 +2,7 @@
 #include "Controls.h"
 
 #include <Startup.h>
+#include <atomic>
 #include <chrono>
 #include <mutex>
 
@@ -21,6 +22,7 @@ namespace
 	Deck::Keys launch;
 	Deck::Escape escape;
 	Deck::Focus focus;
+	std::atomic_bool holdMovement{};
 
 	bool Valid()
 	{
@@ -29,6 +31,7 @@ namespace
 
 	void Close()
 	{
+		holdMovement = false;
 		trial.Close();
 		if (Valid()) {
 			if (ui->HasFocus(view)) {
@@ -90,7 +93,9 @@ namespace
 	{
 		const auto json = trial.Page();
 		REX::INFO("Deck node {}", json);
-		if (!driver) {
+		if (driver) {
+			holdMovement = true;
+		} else {
 			// Keep the view hidden and input free until this exact render is acknowledged.
 			requested = Clock::now();
 			trial.waiting = true;
@@ -125,6 +130,7 @@ namespace
 			focused = Clock::now();
 			focus = {};
 			ui->Show(view);
+			holdMovement = true;
 			if (!ui->Focus(view, false)) {
 				Close();
 				REX::INFO("Deck focus failed, stock controls retained");
@@ -229,6 +235,36 @@ namespace
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
+	// UNVERIFIED. Site Markers Withheld<0> and Console Bridge PlayerInput
+	// chain PlayerControls slot 0. Preserve the original queue for other receivers.
+	struct MovementInput
+	{
+		static void Hook(RE::BSInputEventReceiver* receiver, const RE::InputEvent* queue)
+		{
+			if (!holdMovement.load()) {
+				original(receiver, queue);
+				return;
+			}
+			Deck::NeutralMovement neutral;
+			Deck::ForwardInput(const_cast<RE::InputEvent*>(queue), [&](RE::InputEvent& event) {
+				auto* button = event.As<RE::ButtonEvent>();
+				if (!button || !button->QPressed()) {
+					return false;
+				}
+				const auto name = button->strUserEvent.c_str();
+				const std::string_view action = name ? name : "";
+				const int key = button->device == RE::INPUT_DEVICE::kKeyboard ? button->idCode : 0;
+				if (Deck::Movement(key, action)) {
+					// Also stop a direction already held when the view opened.
+					neutral.Hold(button->value);
+				}
+				return key == 32 || action == "Jump" || action == "Sprint" || action == "Auto-Move";
+			}, [&](RE::InputEvent* first) { original(receiver, first); });
+		}
+
+		static inline REL::Relocation<decltype(&Hook)> original;
+	};
+
 	// Observe only, like Field Inventory's KeyHandler. Never consume stock inputs.
 	class Keys final : public RE::BSInputEventUser
 	{
@@ -264,6 +300,10 @@ namespace
 					REL::Relocation<std::uintptr_t> table{ RE::VTABLE::MenuControls[0] };
 					MenuInput::original = reinterpret_cast<const std::uintptr_t*>(table.address())[0];
 					table.write_vfunc(0, MenuInput::Hook);
+					// UNVERIFIED. Save the previous entry before publishing our hook.
+					REL::Relocation<std::uintptr_t> movement{ RE::VTABLE::PlayerControls[0] };
+					MovementInput::original = reinterpret_cast<const std::uintptr_t*>(movement.address())[0];
+					movement.write_vfunc(0, MovementInput::Hook);
 					controls->RegisterHandler(&keys);
 					REX::INFO("Deck keys registered, driver={}", driver);
 				}

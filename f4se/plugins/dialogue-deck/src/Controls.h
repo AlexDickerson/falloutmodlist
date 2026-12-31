@@ -7,6 +7,35 @@
 
 namespace Deck
 {
+	// Borrow the game's events for one PlayerControls call. Do not toggle
+	// global control flags or undo any restrictions imposed by another menu.
+	inline bool Movement(int key, std::string_view action)
+	{
+		return key == 'W' || key == 'A' || key == 'S' || key == 'D' ||
+		       action == "Forward" || action == "Back" || action == "Strafe Left" ||
+		       action == "Strafe Right" || action == "StrafeLeft" || action == "StrafeRight";
+	}
+
+	struct NeutralMovement
+	{
+		std::vector<std::pair<float*, float>> saved;
+
+		void Hold(float& value)
+		{
+			if (value > 0.0F) {
+				saved.emplace_back(&value, value);
+				value = 0.0F;
+			}
+		}
+
+		~NeutralMovement()
+		{
+			for (const auto& [value, before] : saved) {
+				*value = before;
+			}
+		}
+	};
+
 	struct Keys
 	{
 		int seven{ 219 };     // [

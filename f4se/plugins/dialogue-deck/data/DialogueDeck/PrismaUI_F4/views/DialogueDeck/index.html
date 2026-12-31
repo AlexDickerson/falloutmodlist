@@ -152,19 +152,26 @@ el('speech').onclick = () => read(header, 1);
 el('choose').onclick = () => buttons[current].click();
 el('skip').onclick = () => submit('skip');
 el('leave').onclick = () => submit('leave');
+// The embedded page can receive a virtual key without a DOM key name.
+function deckKey(e) {
+    return ({27:'Escape', 32:' ', 87:'w', 83:'s', 13:'Enter'})[e.keyCode] || e.key;
+}
+document.addEventListener('keyup', e => {
+    if (node && deckKey(e) === ' ') e.preventDefault();
+}, true);
 document.onkeydown = e => {
     if (!node) return;
-    if (e.key === 'Tab') { e.preventDefault(); return; }
-    if (e.repeat && ['Enter',' ','Escape'].includes(e.key)) { e.preventDefault(); return; }
+    const key = deckKey(e);
+    if (key === 'Tab') { e.preventDefault(); return; }
+    if (e.repeat && ['Enter',' ','Escape'].includes(key)) { e.preventDefault(); return; }
     const actions = {
         ArrowDown: () => move(2), ArrowUp: () => move(-2),
         ArrowRight: () => move(1), ArrowLeft: () => move(-1),
         Home: () => focusChoice(buttons.findIndex(b => !b.disabled)),
-        End: () => { let i = buttons.length - 1; while (i && buttons[i].disabled) --i; focusChoice(i); },
         PageUp: () => read(list, -1), PageDown: () => read(list, 1),
         w: () => read(header, -1), s: () => read(header, 1),
         Enter: el('choose').onclick, ' ': el('skip').onclick, Escape: () => submit('escape')
     };
-    if (Object.prototype.hasOwnProperty.call(actions, e.key)) { e.preventDefault(); actions[e.key](); }
+    if (Object.prototype.hasOwnProperty.call(actions, key)) { e.preventDefault(); actions[key](); }
 };
 </script>
