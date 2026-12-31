@@ -1,5 +1,5 @@
 """Clutter on a town's shops: pipe runs, fuse boxes and air conditioners on the walls, vents on the roofs, dumpsters
-and stores in the back lots of the shops that are no homes, and now and then one of Concord's plutonium well pumps.
+and stores in the back lots of the shops that are no homes.
 
 Every shop of a town is dressed on its own, once the town is laid out. A piece is measured by its object bounds and
 only placed where that box cuts none of the shop's triangles, covers no window, door or other piece, leaves the way
@@ -42,9 +42,6 @@ LOT = {
     "odds": [(("Handcart01",), 0, 0, None, 0, 25), (("CinderBlocks09", "CinderBlocks08"), 92, 0, None, 0, 4),
              (("Cardboard_Box_Empty01_CustomStatic",), 180, 0, None, 0, 45)],
 }
-PUMP_CHANCE = .35               # of a town having a pump at all
-PUMP_WALL = (-385, -316)        # in the brick block's frame: the middle of its pump's foot, at the wall
-PUMP_HEIGHT = 900               # lowest a building may be to carry it
 FLAT, BUMP = 14, 5              # most a wall piece's stretch of wall may be out of plane, and off a tilted plane
 MARGIN = 14                     # wall left around a wall piece, past the frames of windows
 _meshes = {}
@@ -151,13 +148,6 @@ def turned_box(low, high, turn):
     c = [ruins.turned(x, y, turn) for x in (low[0], high[0]) for y in (low[1], high[1])]
     return ((min(p[0] for p in c), min(p[1] for p in c), low[2]),
             (max(p[0] for p in c), max(p[1] for p in c), high[2]))
-
-
-def tilted_box(low, high, rot):
-    """The box around a box turned by a reference's three angles."""
-    corners = np.array([(x, y, z) for x in (low[0], high[0]) for y in (low[1], high[1])
-                        for z in (low[2], high[2])]) @ matrix(rot).T
-    return tuple(corners.min(0)), tuple(corners.max(0))
 
 
 class Side:
@@ -392,48 +382,6 @@ class Dresser:
                 return True
         return False
 
-    def pump(self, parts):
-        """Concord's pump with its fallen tank, on a back or side wall high enough to carry it. All of it must fit."""
-        shape = self.shape
-        if shape.solid[:, :, 2].max() - shape.ground < PUMP_HEIGHT:
-            return False
-        for heading in [shape.front] + self.rng.sample([shape.front - 90, shape.front + 90], 2):
-            side = shape.side(heading)
-            if side.depth is None:
-                continue
-            for x in self.rng.sample(list(np.arange(side.x1 + 170, side.x2 - 170, 48.0)),
-                                     len(np.arange(side.x1 + 170, side.x2 - 170, 48.0))):
-                wall = side.outermost(x - 100, x + 100, shape.ground + 40, shape.ground + 850)
-                if wall is None:
-                    continue
-                made, reason = [], None
-                for edid, (dx, dy, dz), rot in parts:
-                    low, high = tilted_box(*self.bounds(edid), rot)
-                    box = ((x + dx + low[0], wall + dy + low[1], shape.ground + dz + low[2]),
-                           (x + dx + high[0], wall + dy + high[1], shape.ground + dz + high[2]))
-                    if box[1][1] > wall + 20:           # the top, which lies on the roof
-                        inner = ((box[0][0] + 12, box[0][1] + 12, box[0][2] + 24), box[1])
-                    else:
-                        inner = ((box[0][0] + 6, box[0][1] + 6, max(box[0][2], shape.ground) + 8),
-                                 (box[1][0] - 6, min(box[1][1], wall - 3), box[1][2] - 6))
-                    whole = turned_box(*box, side.turn)
-                    if cuts(side.tris, *inner):
-                        reason = "into the building"
-                    else:
-                        reason = self.why(*whole, dz < 300)
-                    if reason:
-                        break
-                    made.append((edid, (*ruins.turned(x + dx, wall + dy, side.turn), shape.ground + dz),
-                                 ruins.turned_rotation(rot, side.turn), whole))
-                if reason:
-                    self.refuse("pump: " + reason)
-                    continue
-                for piece in made:
-                    self.add(*piece)
-                return True
-        return False
-
-
 def dress(dresser, name, kind):
     """The wall and roof pieces and the back lot of one shop."""
     d, shape, rng = dresser, dresser.shape, dresser.rng
@@ -462,8 +410,7 @@ def dress(dresser, name, kind):
 def furnish(known, stores, pads, refs, road_distance, paved, ground, meshes, seed):
     """Dress every shop of a laid out town. `stores` are (group, x, y, turn) with their `pads` (ground heights),
     `refs` everything placed so far, `paved` the sidewalks' spots and `ground(x, y)` the terrain's height.
-    Returns (refs to add, ids of scattered growth to drop, what was turned down by reason, pieces placed, whether
-    the town has its pump)."""
+    Returns (refs to add, ids of scattered growth to drop, what was turned down by reason, pieces placed)."""
     by_form = {"%08X" % f: v for f, v in known.items()}
     forms = {v["edid"]: "%08X" % f for f, v in known.items()}
 
@@ -555,26 +502,11 @@ def furnish(known, stores, pads, refs, road_distance, paved, ground, meshes, see
                 if o[1] - ground(*r["pos"][:2]) < 100:
                     mine.append(o[0])
 
-    # The pump first, while the walls are still bare: at most one in a town, and not in every town.
-    rng = random.Random("pump %d" % seed)
-    pumped, kept = False, {}
-    parts = next((g["pump"] for g, *_ in stores if g.get("pump")), None)
-    if parts and rng.random() < PUMP_CHANCE:
-        for n in rng.sample(range(len(stores)), len(stores)):
-            if stores[n][0]["kind"] != "shop":
-                continue
-            d = dresser(n, stores[n], pads[n], rng)
-            if d.pump(parts):
-                keep(n, stores[n], pads[n], d)
-                kept[n] = d.taken
-                pumped = True
-                break
     for n, spot in enumerate(stores):
         group = spot[0]
         if group["kind"] == "gas":          # the game's own yard is full enough
             continue
         d = dresser(n, spot, pads[n], random.Random("greebles %d %d %s" % (seed, n, group["name"])))
-        d.taken = list(kept.get(n, []))
         dress(d, group["name"], group["kind"])
         keep(n, spot, pads[n], d)
 
@@ -588,4 +520,4 @@ def furnish(known, stores, pads, refs, road_distance, paved, ground, meshes, see
             square = rect(x, y, 0.0, radius, radius)
             if any(np.linalg.norm(m.mean(0) - (x, y)) < 500 and meet(square, m) for m in mine):
                 drop.append(r["id"])
-    return added, drop, rejected, len(added), pumped
+    return added, drop, rejected, len(added)

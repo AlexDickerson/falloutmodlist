@@ -124,10 +124,7 @@ def cut(known, refs, land, spec, name=""):
         pu, pv = ruins.turned(r[3][0] - cx, r[3][1] - cy, -turn)
         got.append((r[0], r[1], r[2], (pu - mu, pv - mv, r[3][2]), tuple(ruins.turned_rotation(r[4], -turn)), r[5]))
     got = [r for r in got if not ruins.floats(known, r, got, ground)]
-    # The plutonium well pump of the brick block does not come along with the building: a street of copies would
-    # have one each. greeble.py hangs at most one in a town; the parts are kept relative to the foot's wall.
-    pump = [(known[r[1]]["edid"], (r[3][0] - greeble.PUMP_WALL[0], r[3][1] - greeble.PUMP_WALL[1], r[3][2] - ground),
-             r[4]) for r in got if known[r[1]]["edid"].startswith("PW_")]
+    # The brick block's well pump does not come along: it is Concord's own landmark.
     got = [r for r in got if not known[r[1]]["edid"].startswith("PW_")]
     forms = {v["edid"]: form for form, v in known.items()}
     n = 0xFF000000          # ids of added pieces: no form of the game's own
@@ -150,7 +147,7 @@ def cut(known, refs, land, spec, name=""):
             got.append((n, forms[edid], known[forms[edid]]["model"].lower(), (u + x, v + y, z + up),
                         h if isinstance(h, tuple) else (0.0, 0.0, math.radians(h)), 1.0))
     return {"kind": kind, "centre": (0.0, 0.0), "ground": ground, "half": ((x2 - x1) / 2, (y2 - y1) / 2),
-            "front": math.radians(front), "axis": 0.0, "refs": got, "pump": pump}
+            "front": math.radians(front), "axis": 0.0, "refs": got}
 
 
 def library(esm, known, names=None):

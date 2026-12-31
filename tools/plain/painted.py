@@ -839,11 +839,11 @@ def main(a, g):
         refs.append({"id": ident, "base": by_name[name], "pos": [round(x, 1), round(y, 1), round(level + lift, 1)],
                      "rot": [0.0, 0.0, round(turn % (2 * math.pi), 4)], "scale": 1.0, "source": "street"})
     if stores:          # the shops' clutter, once everything it has to keep clear of stands
-        added, dropped, rejected, count, pumped = greeble.furnish(
+        added, dropped, rejected, count = greeble.furnish(
             every, stores, pads[:len(stores)], refs, m.road_distance, paved, ground, a.meshes, m.seed)
         dropped = set(dropped)
         refs = [r for r in refs if r["id"] not in dropped] + added
-        print("shop clutter:", count, "pieces placed, pump" if pumped else "pieces placed, no pump",
+        print("shop clutter:", count, "pieces placed",
               "|", sum(rejected.values()), "placements rejected:",
               ", ".join("%d %s" % (n, why) for why, n in rejected.most_common()), "|", len(dropped),
               "bits of brush cleared")

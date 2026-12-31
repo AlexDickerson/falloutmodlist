@@ -82,8 +82,8 @@ short pipe runs, air conditioners, fuse boxes and standpipes on the walls, vents
 that are no homes a back lot of dumpsters, trash cans, pallets, crates and barrels against the wall. A piece goes only
 where its box cuts none of the building's triangles, covers no window, door or other piece, leaves the way out of
 every door free, stands in no neighbor and, on the ground, on no sidewalk or road; the build prints how many
-placements were turned down and why. Concord's well pump is taken off the brick block; at most one hangs in a town
-(`PUMP_CHANCE`), fallen tank and all, on a wall where the whole of it fits. A wall piece needs a flat stretch of wall
+placements were turned down and why. Concord's well pump is taken off the brick block and
+not used. A wall piece needs a flat stretch of wall
 its own size with a margin, measured on the shop's meshes. Back windows are clean, broken, plywood or nailed up with boards
 (town.py `window`). The game does not show changes to the window's glass, so windows.py paints the damage into copies of the
 frames' picture.
