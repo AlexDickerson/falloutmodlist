@@ -31,6 +31,7 @@ MUSKET, SHOTGUN = (F, "01DACF"), (F, "14831C")
 GEAR = {MUSKET: 1, (F, "0C1897"): 150, SHOTGUN: 1, (F, "01F673"): 60, (F, "10C3C6"): 6, (F, "0E56C2"): 4, (F, "023736"): 12}
 WORN = (F, "01EED7"), (F, "11D3C3"), (F, "11D3C7"), (F, "11D3C6"), (F, "11D3C5"), (F, "11D3C4")      # vault suit and combat armor
 LEVEL = 15
+SQUAD, SQUAD_NEAR = ("Preston Garvey", "Minuteman"), 2000
 INI = Path(__file__).resolve().parents[3] / "f4se/plugins/memories/data/IronManMemories/F4SE/Plugins/IronManMemories/castle.ini"
 
 
@@ -90,7 +91,7 @@ def make(game, kit):
     begun = time.monotonic()
     while not done(game, MIN02, 170) and time.monotonic() - begun < 300:
         walk.append([round(time.monotonic() - begun), [{k: a.get(k) for k in ("name", "distance", "combat", "dead", "loaded")}
-                     for a in game.actors() if a["name"] in ("Preston Garvey", "Minuteman")]])
+                     for a in game.actors() if a["name"] in SQUAD]])
         note("walk", walk)
         game.run("!wait 10")
     wait_for(game, MIN02, 170, 5)
@@ -110,6 +111,12 @@ def make(game, kit):
     look["picture in third person"] = picture(game, store() / f"{memory()}-third.png")
     game.run('cgf "Game.ForceFirstPerson"', "!wait 2")
     note("made", look)
+    # A fight on their way can leave them dead or far off, while the quest goes on as if nothing happened
+    squad = [actor for actor in look["actors"] if actor["name"] in SQUAD]
+    fit = [actor for actor in squad if not actor["dead"] and not actor["combat"] and actor["distance"] < SQUAD_NEAR]
+    if len(fit) < 4 or "Preston Garvey" not in [actor["name"] for actor in fit]:
+        raise Wrong("The Minutemen aren't ready at the start, so nothing is saved. Make it again. They are: "
+                    + "; ".join(f"{a['name']}, {a['distance']:.0f} away{', dead' if a['dead'] else ''}{', fighting' if a['combat'] else ''}" for a in squad))
     game.run(f"save {memory()}", "!wait 8")
     for end in (".fos", ".f4se"):
         made = game.saves() / f"{memory()}{end}"
