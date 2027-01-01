@@ -30,7 +30,25 @@ public:
 		ID                   standard{ 0 };  // the ammo it is chambered for, 0 if that is what is loaded
 		std::map<ID, Rounds> others;         // the other types it can load, and how many are carried of each
 		std::vector<ID>      plan;           // the ammo chosen for each spare. Missing or 0: nothing chosen, so its standard
+		bool chamber{ false };  // enabled, player, eligible detachable magazine
 	};
+
+	static bool Eligible(const Gun& g) { return g.chamber && g.capacity > 1 && g.capacity < UINT32_MAX; }
+
+	static Rounds Chamber(const Gun& g) { return Eligible(g) && g.loaded ? 1 : 0; }
+
+	static Rounds InMagazine(const Gun& g) { return g.loaded - Chamber(g); }
+
+	static bool Full(const Gun& g)
+	{
+		return InMagazine(g) >= g.capacity || g.loaded >= g.carried;
+	}
+
+	// Draw and attachment changes can preserve a round, never grant one.
+	static Rounds Restore(const Gun& g, Rounds saved)
+	{
+		return std::min({ saved, g.carried, g.capacity + (Eligible(g) ? 1u : 0u) });
+	}
 
 	// In a gun's plan: this magazine is still being filled, so it isn't there.
 	static constexpr ID NOT_READY{ 0xFFFFFFFF };
@@ -39,6 +57,7 @@ public:
 	{
 		ID     ammo{ 0 };
 		Rounds rounds{ 0 };
+		bool   overfull{ false };
 	};
 
 	// The fourth field of a line in Magazines_LooseGuns.txt, "plugin|form ID|name|rounds": the gun loads
@@ -128,7 +147,9 @@ public:
 		} else if (state.tracking) {
 			quiet += a_seconds;
 			if (quiet >= peaceSeconds) {
-				state = {};
+				state.tracking = false;
+				state.pouches.clear();
+				std::erase_if(state.loaded, [](const auto& entry) { return !entry.second.overfull; });
 				most.clear();
 				change = Change::kEnded;
 			}
@@ -146,7 +167,7 @@ public:
 		} else if (state.tracking) {
 			if (sameWeapon && !sameAmmo && last->spares > 0 && last->loaded > 0) {
 				// Switched to another round: the magazine that was in the gun is a spare now.
-				PouchOf(*last).push_back({ last->ammo, last->loaded });
+				PouchOf(*last).push_back({ last->ammo, std::min(last->capacity, last->loaded) });
 			}
 			if (a_gun->spares > 0) {
 				auto& pouch = PouchOf(*a_gun);
@@ -157,11 +178,24 @@ public:
 			// A gun that was just drawn reads as empty until the game has filled it.
 			if (fired || a_gun->loaded > 0 || settled == a_gun->weapon) {
 				settled = a_gun->weapon;
-				state.loaded[a_gun->weapon] = { a_gun->ammo, a_gun->loaded };
+				Remember(*a_gun);
 			}
+		} else if (a_gun->loaded > 0 || fired) {
+			Remember(*a_gun);
 		}
 		last = a_gun;
 		return change;
+	}
+
+	// In peace remember only a real plus-one, so an ordinary draw still uses the game's fill.
+	void Remember(const Gun& g)
+	{
+		const bool extra = Chamber(g) && g.loaded > g.capacity;
+		if (state.tracking || extra) {
+			state.loaded[g.weapon] = { g.ammo, g.loaded, extra };
+		} else {
+			state.loaded.erase(g.weapon);
+		}
 	}
 
 	// The spare magazines of this gun. Outside a fight, what they would be.
@@ -240,7 +274,7 @@ public:
 		if (spares.empty()) {
 			return { Kind::kLoose, ammo };
 		}
-		return { Fullest(spares, ammo)->rounds > a_gun.loaded ? Kind::kReload : Kind::kRefuse, ammo };
+		return { std::min(a_gun.capacity, Fullest(spares, ammo)->rounds) > InMagazine(a_gun) ? Kind::kReload : Kind::kRefuse, ammo };
 	}
 
 	// What the player can choose from, in the order of a_types: during a fight the types in the magazines, or loose rounds
@@ -281,36 +315,46 @@ public:
 		if (state.tracking) {
 			const auto spares = Spares(a_gun);
 			if (const auto fullest = Fullest(spares, ammo)) {
-				return fullest->rounds;
+				return std::min(a_gun.capacity, fullest->rounds);
 			}
 		}
-		return std::min(a_gun.capacity, Loose(a_gun, ammo) + (ammo == a_gun.ammo ? a_gun.loaded : 0));
+		return std::min(a_gun.capacity, Loose(a_gun, ammo) + (ammo == a_gun.ammo ? InMagazine(a_gun) : 0));
 	}
 
-	// Swaps in the fullest spare with the ammo in the gun and returns its rounds. Nothing if the game should fill the gun itself.
+	// Target loaded total, including any retained round. No value leaves the fill to the game.
 	std::optional<Rounds> Reload(const Gun& a_gun)
 	{
-		if (!state.tracking || a_gun.spares == 0) {
+		if (((state.tracking && a_gun.spares > 0) || a_gun.chamber) && sinceReload < REPEAT_SECONDS && reloaded.weapon == a_gun.weapon &&
+		    reloaded.ammo == a_gun.ammo && reloaded.loaded == a_gun.loaded && a_gun.loaded > 0) {
+			return Restore(a_gun, a_gun.loaded);
+		}
+		const auto chamber = Chamber(a_gun);
+		auto rounds = std::min(a_gun.capacity + chamber, a_gun.carried);
+		if (rounds == 0) {
 			return std::nullopt;
 		}
-		// Some reload animations end twice, a fraction of a second apart. The second time nothing is swapped.
-		if (sinceReload < REPEAT_SECONDS && reloaded.weapon == a_gun.weapon && reloaded.loaded == a_gun.loaded) {
-			return a_gun.loaded;
-		}
-		auto& pouch = PouchOf(a_gun);
-		Fit(pouch, a_gun);
-		const auto fullest = const_cast<Magazine*>(Fullest(pouch, a_gun.ammo));
-		if (!fullest || fullest->rounds <= a_gun.loaded) {
+		if (state.tracking && a_gun.spares > 0) {
+			auto& pouch = PouchOf(a_gun);
+			Fit(pouch, a_gun);
+			if (auto* fullest = const_cast<Magazine*>(Fullest(pouch, a_gun.ammo))) {
+				rounds = std::min(a_gun.capacity, fullest->rounds) + chamber;
+				if (rounds <= a_gun.loaded) {
+					return chamber ? std::optional{ Restore(a_gun, a_gun.loaded) } : std::nullopt;
+				}
+				if (const auto returned = InMagazine(a_gun)) {
+					fullest->rounds = returned;
+				} else {
+					pouch.erase(pouch.begin() + (fullest - pouch.data()));
+				}
+			} else if (!Eligible(a_gun)) {
+				return std::nullopt;
+			}
+		} else if (!Eligible(a_gun)) {
 			return std::nullopt;
-		}
-		const auto rounds = fullest->rounds;
-		if (a_gun.loaded > 0) {
-			fullest->rounds = a_gun.loaded;
-		} else {
-			pouch.erase(pouch.begin() + (fullest - pouch.data()));
 		}
 		reloaded = a_gun;
 		reloaded.loaded = rounds;
+		Remember(reloaded);
 		sinceReload = 0.0f;
 		return rounds;
 	}
@@ -319,7 +363,7 @@ public:
 	std::optional<Rounds> Draw(ID a_weapon, ID a_ammo) const
 	{
 		const auto it = state.loaded.find(a_weapon);
-		if (!state.tracking || it == state.loaded.end() || it->second.ammo != a_ammo) {
+		if (it == state.loaded.end() || it->second.ammo != a_ammo) {
 			return std::nullopt;
 		}
 		return it->second.rounds;
