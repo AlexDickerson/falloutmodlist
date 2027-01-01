@@ -236,19 +236,13 @@ def plugin(base, folders):
     data = fields(EDID='IronManAnimRoom', FULL='Animation comparison', DATA=b'\1\0', LTMP=0x47e10)
     cells = group(8, 2, group(4, 3, record(b'CELL', cell, data) + kids))
     keywords = b''.join(record(b'KYWD', key, fields(EDID='IMSet'+tag, TNAM=0)) for key, (tag, _) in zip(keys, SETS))
-    hotkeys = b''
-    for i, title in enumerate(['Cycle nearby', 'Spread nearby']):
-        data = fields(EDID=f'IMHotkey{i}') + scripts('IMAnimKey', [('Desk', Ref(cell+5)), ('Mode', i)])
-        data += fields(OBND=bytes(12), FULL='Animation / ' + title, MODL='Props\\Stimpack01.nif',
-                       DATA=bytes(4), ENIT=u(0) + u(1) + bytes(12), DNAM=0)
-        hotkeys += record(b'ALCH', OWN + 0x880 + i, data)
     counters = b''.join(record(b'GLOB', OWN + 0x890 + i,
                                fields(EDID='IMAnim' + key, FNAM=b'f', FLTV=bytes(4)))
                         for i, key in enumerate(['Accepted', 'FireEvents', 'Actions', 'Keys']))
     parts = [(b'KYWD', keywords), (b'GLOB', counters), (b'RACE', graphs(base, folders)), (b'ACTI', acti),
-             (b'NPC_', npcs), (b'ALCH', hotkeys), (b'CELL', cells), (b'NAVI', navi)]
+             (b'NPC_', npcs), (b'CELL', cells), (b'NAVI', navi)]
     blob = b''.join(group(k, 0, v) for k, v in parts)
-    count = 6 + len(parts) + len(keys) + 2 * len(SETS) + len(BUTTONS)+1 + len(row) + 6 + len(loose) + len(kept) + 1
+    count = 4 + len(parts) + len(keys) + 2 * len(SETS) + len(BUTTONS)+1 + len(row) + 6 + len(loose) + len(kept) + 1
     head = fields(HEDR=struct.pack('<fII', 1, count, 0x1000), MAST='Fallout4.esm', DATA=bytes(8))
     return record(b'TES4', 0, head, 0x200) + blob
 

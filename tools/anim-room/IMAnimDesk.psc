@@ -400,14 +400,6 @@ Function Press(int n)
         if looping
             Run()
         endif
-    elseif n == 15
-        while i < 2
-            Form item = Game.GetFormFromFile(0x880 + i, "IronManAnimRoom.esp")
-            Game.GetPlayer().AddItem(item, 200, true)
-            Game.GetPlayer().MarkItemAsFavorite(item, i)
-            i += 1
-        endwhile
-        Debug.Notification("1 cycle / 2 spread. Test save only.")
     elseif n == 16
         Preview(clip)
     elseif n == 17

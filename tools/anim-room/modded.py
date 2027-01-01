@@ -47,7 +47,15 @@ def range_weapons(official, own):
     return group(b'WEAP', 0, b''.join(weapons))
 
 
-def additions(masters, rows):
+def human_voices(base):
+    human = next(r for r in base.records(['RACE']) if r[1] == 0x13746)
+    pair = dict(esp.subs(base.data(*human[2:])))['VTCK']
+    if not all(0 < voice < 0x1000000 for voice in struct.unpack('<II', pair)):
+        raise ValueError('Expected two Fallout4.esm voice types on HumanRace')
+    return pair
+
+
+def additions(masters, rows, voices):
     """Target each test graph without changing the shared human graph."""
     owner = len(masters) << 24
     room = masters.index(NAME) << 24
@@ -55,8 +63,8 @@ def additions(masters, rows):
     for i, (tag, _) in enumerate(SETS):
         assert rows[i], tag
         target = room | ((race_id(i) + 1) & 0xffffff)
-        data = fields(EDID='IMPrivateGuns' + tag, DATA=bytes(200))
-        data += b''.join(rows[i]) + fields(SADD=target)
+        data = fields(EDID='IMPrivateGuns' + tag, DATA=bytes(200), VTCK=voices)
+        data += fields(SADD=target) + b''.join(rows[i])
         records.append(record(b'RACE', owner + 0x810 + i, data))
     return group(b'RACE', 0, b''.join(records))
 
@@ -103,7 +111,8 @@ def adapter(snapshot, out, official):
         print(name, sum(map(len, rows)) - count)
     head = fields(HEDR=struct.pack('<fII', 1, 4 + len(rows), 0x810 + len(rows)))
     head += b''.join(fields(MAST=m, DATA=bytes(8)) for m in masters)
-    body = additions(masters, rows)
+    base = esp.Plugin(official / 'Fallout4.esm', 'Fallout4.esm')
+    body = additions(masters, rows, human_voices(base))
     body += range_weapons(official, len(masters) << 24)
     (out / 'IronManAnimWeapons.esp').write_bytes(record(b'TES4', 0, head, 0x200) + body)
 

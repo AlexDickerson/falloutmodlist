@@ -29,6 +29,7 @@ def verify(root, inputs):
         assert all((r[1] == 0xff1 and r[0] == 'NAVI') or
                    (r[1] >> 24 == len(p.masters) and 0x800 <= (r[1] & 0xffffff) <= 0xfff) for r in recs)
         counts[file.name] = dict(Counter(r[0] for r in recs))
+        assert 'ALCH' not in counts[file.name]
         for r in recs:
             if r[0] == 'IDLE':
                 path = dict(esp.subs(p.data(*r[2:])))['GNAM'][:-1].decode().lower()
@@ -61,7 +62,9 @@ def verify(root, inputs):
                 assert 0 <= index < len(SETS)
                 raw = p.data(*r[2:])
                 target = (p.masters.index(NAME.lower()) << 24) | ((race_id(index) + 1) & 0xffffff)
-                assert dict(esp.subs(raw))['SADD'] == u(target)
+                fields = dict(esp.subs(raw))
+                assert fields['SADD'] == u(target)
+                assert all(0 < v < 0x1000000 for v in struct.unpack('<II', fields['VTCK']))
                 for entry, role in entries(raw):
                     assert role == 1
                     actors = [v for k, v in entry if k == 'SAKD']
