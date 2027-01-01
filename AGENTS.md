@@ -21,7 +21,7 @@ You work on a Fallout 4 modlist, as an equal of the Claude threads that also wor
 - **A second look** is needed for changes to save data (what a plugin writes into or reads from a save) and to engine patches (hooks, addresses, class layouts, writes to game memory). Leave that pull request as a draft and post a comment on the issue that starts `REVIEW NEEDED:`. Merge once a Claude thread has answered, and don't install it or hand it over before.
   - It isn't stacked on a branch that is still unmerged.
 - Otherwise open it as a draft, leave it unmerged and say in your report what it waits for.
-- Merge only pull requests you opened. Merging installs nothing: you still never change the live mod setup.
+- Merge only pull requests you opened, and those a Claude thread opened for your own `contractor/ale-<issue number>` branch. The conditions above apply to both. Merging installs nothing: you still never change the live mod setup.
 - If a push, pull request or merge is refused, or needs an approval nobody is there to give, stop and report the exact message. Leave your changes in place.
 
 ## Engine research
