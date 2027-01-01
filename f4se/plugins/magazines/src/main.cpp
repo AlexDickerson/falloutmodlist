@@ -417,12 +417,22 @@ namespace
 				}
 				if (const auto gun = DescribeEquipped(*player)) {
 					if (!Allows(*gun)) {
+						if (reloadAsked) {
+							pending.refused = true;
+							const std::scoped_lock lock{ mutex };
+							pending.reload.Stop();
+						}
 						return 0;
 					}
 				}
 			}
 			const auto count = original(a_owner, a_ammo);
 			if (reloadAsked && player && a_owner == player && !loading) {
+				if (count <= player->GetCurrentAmmoCount(GunIndex())) {
+					pending.refused = true;
+					const std::scoped_lock lock{ mutex };
+					pending.reload.Stop();
+				}
 				REX::INFO("reload ammo check returned {}", count);
 			}
 			return count;
@@ -523,10 +533,13 @@ namespace
 			if (!blocked && pending.slow.Active()) {
 				blocked = "slow reload active";
 			}
-			next = pending.reload.Update(weapon, !blocked, state == RE::GUN_STATE::kReloading, a_seconds);
+			if (pending.slow.Active() || pending.swap || (gun && (gun->loaded >= gun->capacity || gun->carried <= gun->loaded))) {
+				pending.reload.Stop();
+			}
+			next = pending.reload.Tick(weapon, gun ? gun->loaded : 0, !blocked, state == RE::GUN_STATE::kReloading, a_seconds);
 			if (target && !pending.reload.Target() && next == StuckReload::Do::kNothing && state != RE::GUN_STATE::kReloading) {
 				REX::INFO("reload retry stopped: {} (gun state {}, weapon state {})",
-					target != weapon ? "weapon changed or lost" : blocked, static_cast<std::uint32_t>(state), static_cast<std::uint32_t>(a_player.weaponState));
+					target != weapon ? "weapon changed or lost" : blocked ? blocked : "round count changed or tap expired", static_cast<std::uint32_t>(state), static_cast<std::uint32_t>(a_player.weaponState));
 			}
 		}
 		const auto controls = RE::PlayerControls::GetSingleton();
@@ -538,7 +551,11 @@ namespace
 			// Asked here first: the game may not get as far as asking, and a refused or slow reload has to stay one.
 			if (ReloadCheck::Allows(*gun)) {
 				const bool started = controls->DoAction(RE::DEFAULT_OBJECT::kActionReload, RE::ActionInput::ACTIONPRIORITY::kTry);
-				REX::INFO("the game dropped the reload key, gun state {}, asked again: {}", static_cast<std::uint32_t>(state), started ? "starts" : "refused");
+				if (started) {
+					const std::scoped_lock lock{ mutex };
+					pending.reload.Stop();
+				}
+				REX::INFO("reload retry, gun state {}, asked again: {}", static_cast<std::uint32_t>(state), started ? "starts" : "refused");
 			} else {
 				const std::scoped_lock lock{ mutex };
 				pending.reload.Stop();
@@ -672,6 +689,7 @@ namespace
 				if (const auto gun = Describe(*a_player, a_weapon)) {
 					const std::scoped_lock lock{ mutex };
 					if (reloadFinished) {
+						pending.reload.Stop();
 						pending.slow.Finished();
 					}
 					const auto             rounds = reloadFinished ? tracker.Reload(*gun) : tracker.Draw(gun->weapon, gun->ammo);
@@ -714,10 +732,15 @@ namespace
 				}
 			}
 			if (a_event && a_event->value != 0.0f && a_event->heldDownSecs == 0.0f) {
+				{
+					const std::scoped_lock lock{ mutex };
+					pending.reload.Stop();
+				}
+				pending.refused = false;
 				pending.checked = false;
 				// A press that draws the gun asks for no reload, so it isn't a dropped one.
 				const auto player = RE::PlayerCharacter::GetSingleton();
-				pending.pressedDrawn = player && player->weaponState == RE::WEAPON_STATE::kDrawn;
+				pending.pressedDrawn = player && player->weaponState == RE::WEAPON_STATE::kDrawn && player->gunState != RE::GUN_STATE::kReloading;
 				pending.pressedSheathed = player && player->weaponState == RE::WEAPON_STATE::kSheathed;
 			}
 			// The whole press is held back, so that the game never sees half of one.
@@ -747,14 +770,16 @@ namespace
 				if (a_event->heldDownSecs < SHORT_PRESS_SECONDS && player->gunState != RE::GUN_STATE::kReloading) {
 					TraceRelease(*player);
 				}
-				if (const auto gun = EquippedGun(*player); gun && pending.pressedDrawn && !pending.checked && !Cranked(*gun)) {
+				if (const auto gun = EquippedGun(*player); gun && pending.pressedDrawn && !pending.refused && !Cranked(*gun) &&
+					a_event->heldDownSecs < SHORT_PRESS_SECONDS && player->gunState != RE::GUN_STATE::kReloading) {
 					const auto             now = Describe(*player, *gun);
 					const std::scoped_lock lock{ mutex };
 					const auto             step = now ? tracker.Decide(*now) : Tracker::Step{};
-					if (now && now->loaded >= now->capacity && step.kind == Tracker::Step::Kind::kSwitch && a_event->heldDownSecs < SHORT_PRESS_SECONDS) {
+					if (!pending.checked && now && now->loaded >= now->capacity && step.kind == Tracker::Step::Kind::kSwitch) {
 						RequestSwitch(step.ammo);  // the game doesn't even ask when the magazine is full
-					} else if (settings.fixStuckReload) {
-						pending.reload.Dropped(gun->object->GetFormID());
+					} else if (settings.fixStuckReload && now && StuckReload::Eligible(now->loaded, now->capacity, now->carried, pending.refused) &&
+					           !pending.slow.Active() && !pending.swap && (!pending.checked || step.kind == Tracker::Step::Kind::kReload || step.kind == Tracker::Step::Kind::kLoose)) {
+						pending.reload.Remember(now->weapon, now->loaded, pending.checked);
 					}
 				}
 				// A short press with the gun holstered draws it. A long one is meant to holster, so it never does.
@@ -963,11 +988,40 @@ namespace
 		tracker.peaceSeconds = settings.peaceSeconds;
 	}
 
+	// Observe gameplay keys without consuming them, like Shell Reload's StopKeys.
+	class CancelTap : public RE::PlayerInputHandler
+	{
+	public:
+		using RE::PlayerInputHandler::PlayerInputHandler;
+
+		bool ShouldHandleEvent(const RE::InputEvent* a_event) override
+		{
+			return a_event && *a_event->eventType == RE::INPUT_EVENT_TYPE::kButton;
+		}
+
+		void OnButtonEvent(const RE::ButtonEvent* a_event) override
+		{
+			if (a_event && a_event->QJustPressed()) {
+				const std::string_view key{ a_event->QUserEvent().c_str() };
+				if (key == "Sprint" || key == "PrimaryAttack") {
+					const std::scoped_lock lock{ mutex };
+					pending.reload.Stop();
+					pending.pressedDrawn = false;
+				}
+			}
+		}
+	};
+
 	// MCM opens from the pause menu and saves each change right away.
 	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
+			if (a_event.opening) {
+				const std::scoped_lock lock{ mutex };
+				pending.reload.Stop();
+				pending.pressedDrawn = false;
+			}
 			if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
 				GameThread::AddTask("settings", [] {
 					const std::scoped_lock lock{ mutex };
@@ -1118,6 +1172,11 @@ namespace
 				refreshSlots = RigAPI::Request<RefreshSlots>("Rig_RefreshSlots");
 				REX::INFO("the number of magazines comes from {}", rigMagazines ? "the worn rig" : "the ini");
 				LoadSettings();
+				if (const auto controls = RE::PlayerControls::GetSingleton()) {
+					static CancelTap cancel{ controls->data };
+					RE::PlayerInputHandler* const keys = &cancel;
+					controls->handlers.insert(controls->handlers.begin(), keys);
+				}
 				static MenuSink menuSink;
 				if (const auto ui = RE::UI::GetSingleton()) {
 					ui->RegisterSink(&menuSink);
