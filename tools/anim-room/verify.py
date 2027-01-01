@@ -6,7 +6,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from room import NAME, ROOT, SETS, esp, entries, struct, u, race_id
+from room import NAME, ROOT, PACKS, SETS, LANES, ROW_STRIDE, esp, entries, struct, u, race_id
 
 
 def verify(root, inputs):
@@ -15,6 +15,7 @@ def verify(root, inputs):
     assert all(k.startswith(ROOT.lower() + '\\imsets\\') and k.endswith('.hkx') for k in assets)
     assert all(not any(skip in k for skip in ('1stperson', 'synth', 'powerarmor', 'griprifleheavy',
                                               'griprifleshoulderfired')) for k in assets)
+    assert {p.relative_to(meshes / ROOT / 'IMSets').parts[0] for p in assets.values()} == set(PACKS)
     expected = json.loads(inputs.read_text())
     assert Counter(expected.values()) == Counter(hashlib.sha256(p.read_bytes()).hexdigest()
                                                  for p in assets.values())
@@ -37,7 +38,7 @@ def verify(root, inputs):
                 direct.add(path)
             if file.name == NAME and r[0] == 'NPC_':
                 data = dict(esp.subs(p.data(*r[2:])))
-                i = (r[1] - 0x1000840) % (len(SETS) + 1)
+                i = LANES.index((r[1] - 0x1000840) % ROW_STRIDE)
                 assert data['RNAM'] == u(race_id(i - 1) if i else 0x13746)
                 assert data.get('KWDA', b'') in (b'', u(0x24593))
             if file.name == NAME and r[0] == 'RACE':
@@ -58,7 +59,7 @@ def verify(root, inputs):
                         changed += 1
                 assert changed
             elif r[0] == 'RACE':
-                index = (r[1] & 0xffffff) - 0x810
+                index = LANES.index((r[1] & 0xffffff) - 0x810 + 1) - 1
                 assert 0 <= index < len(SETS)
                 raw = p.data(*r[2:])
                 target = (p.masters.index(NAME.lower()) << 24) | ((race_id(index) + 1) & 0xffffff)
@@ -81,7 +82,7 @@ def verify(root, inputs):
     assert sorted(int(r['clip index']) for r in rows if r['clip index']) == list(range(len(direct)))
     identity = {str(f.relative_to(root)): hashlib.sha256(f.read_bytes()).hexdigest()
                 for f in root.rglob('*') if f.is_file() and f.suffix.lower() in ('.esp', '.pex')}
-    assert len(identity) == 9
+    assert len(identity) == 7
     report = dict(files=identity, records=counts, sources=len(assets), playable=len(direct),
                   categories=dict(Counter(r['reachability'] for r in rows)))
     (root.parent / (root.name + '-build.json')).write_text(json.dumps(report, indent=2))
