@@ -1,4 +1,4 @@
-#include "Rules.h"
+#include "Aim.h"
 
 #include <cstdio>
 
@@ -76,6 +76,59 @@ int main()
 	check(!recheck.Due(0.1f, false), "nothing to do right after a look");
 	check(recheck.Due(0.0f, true), "a change is handled at once");
 	check(!recheck.Due(0.2f, false) && recheck.Due(0.1f, false), "a look every quarter second");
+
+	const auto close = [](Rules::Vector a, Rules::Vector b) { return (a - b).Dot(a - b) < 0.000001f; };
+	check(close(Aim::Forward(0, 0), { 0, 1, 0 }) && close(Aim::Forward(1.57079633f, 0), { 1, 0, 0 }) &&
+	          close(Aim::Forward(0, 1.57079633f), { 0, 0, -1 }), "north, east and down");
+	Aim::Frame frame{};
+	check(!Aim::Orient({}, frame) && !Aim::Orient({ 0, -1, 0 }, frame), "no zero or backward beam");
+	Rules::Vector view{};
+	check(Aim::ViewDirection({ 2, 0, 0 }, { 0, 0, 3 }, { 0, 1, 0 }, view) && close(view, { 0, 1, 0 }),
+		"screen centre faces positive depth");
+	check(Aim::ViewDirection({ 1, 0, 0 }, { 0, 3, 4 }, { 0, 4, -3 }, view) && close(view, { 0, 0.8f, -0.6f }),
+		"pitched camera");
+	check(!Aim::ViewDirection({}, {}, {}, view) && !Aim::ViewDirection({ 1, 0, 0 }, { 0, 1, 0 }, { 1, 0, 0 }, view) &&
+	          close(view, { 0, 0.8f, -0.6f }), "invalid projection preserves fallback");
+	check(Aim::Convergence(1) == 1 && Aim::Convergence(0.9962f) == 1 && Aim::Convergence(0.9659f) == 0 &&
+	          Aim::Convergence(-1) == 0, "converge through five degrees and follow barrel from fifteen");
+	check(Aim::Convergence(0.99f) > Aim::Convergence(0.98f) && Aim::Convergence(0.98f) > 0 &&
+	          Aim::Convergence(0.99f) < 1, "smooth intermediate direction");
+	Aim::Reload fade;
+	check(std::abs(fade.Update(true, 0.075f) - 0.5f) < 0.0001f && fade.Update(true, 0.075f) == 0 &&
+	          fade.Update(false, 0.075f) == 0.5f && fade.Update(false, 0.075f) == 1, "reload eases both ways");
+	check(Aim::Near({ 4000, 0, 0 }) && !Aim::Near({ 3200, 2500, 0 }) && Aim::NPC_RANGE == 8000, "NPC limits");
+	Aim::Gate gate;
+	gate.PlayerUpdated();
+	check(gate.CanPlace(false) && !gate.CanPlace(true), "pause suppresses placement");
+	gate.Screen(true);
+	gate.PlayerUpdated();
+	check(!gate.CanPlace(false), "player updates during loading do not reopen placement");
+	gate.Screen(false);
+	check(!gate.CanPlace(false), "still blocked until the next player update");
+	gate.PlayerUpdated();
+	check(gate.CanPlace(false), "first update after close resumes placement");
+	Aim::Sweep sweep;
+	check(sweep.Begin(0) && sweep.End(0.25f, 12) == 3, "quarter of the actors");
+	sweep.next = 3;
+	check(sweep.End(1, 12) == 7 && !sweep.Begin(12), "slow frame caps work and retains backlog");
+	sweep.next = 12;
+	check(sweep.Begin(12) && sweep.next == 0, "new snapshot after the last actor");
+	Aim::Times samples;
+	samples.Add(10);
+	samples.Add(30);
+	check(samples.Average() == 20 && samples.worst == 30, "average and worst");
+	for (float distance : { 50.0f, 1000.0f, 30000.0f }) {
+		const Rules::Vector direction{ -9, distance, 4 };
+		Rules::Vector unit{};
+		check(Aim::Unit(direction, unit) && Aim::Orient(direction, frame) && close(frame.y, unit), "beam follows the hit");
+		check(close(frame.x.Cross(frame.y), frame.z), "right handed rotation");
+		const Rules::Vector center{ 1.9f, 0, -0.4f };
+		check(close(frame.Local(frame.World(center)), center), "offset survives a round trip");
+	}
+	check(Aim::ExtraBeam("Beam", "Beam:0") && Aim::ExtraDot("Beam", "TritiumDot:0") &&
+	          !Aim::ExtraDot("ReflexSight", "TritiumDot:0") && !Aim::ExtraBeam("Accessory", "Cylinder"),
+		"extra names only in laser assemblies");
+	check(Aim::ExtraBeam("LaserSightBeam2", ":24") && !Aim::ExtraDot("LaserSightBeam3", ":32"), "separate emitters");
 
 	if (failures == 0) {
 		std::puts("all passed");

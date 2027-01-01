@@ -1,4 +1,6 @@
-#include "Rules.h"
+#include "Aim.h"
+
+#include <chrono>
 
 #include <GameThread.h>
 #include <GunLightsAPI.h>
@@ -26,6 +28,7 @@ namespace
 		float         width{ 0.0f };
 		bool          shadows{ false };
 		float         dotSize{ 1.0f };
+		bool          timing{ false };
 
 		static float ReadNumber(const char* a_section, const char* a_name, float a_default, float a_min, float a_max)
 		{
@@ -58,6 +61,7 @@ namespace
 			settings.range = static_cast<std::uint32_t>(ReadNumber("Light", "fRange", 2000.0f, 100.0f, 10000.0f));
 			settings.width = ReadNumber("Light", "fWidth", 70.0f, 10.0f, 150.0f);
 			settings.shadows = ReadNumber("Light", "bShadows", 0.0f, 0.0f, 1.0f) != 0.0f;
+			settings.timing = ReadNumber("Debug", "bLaserTiming", 0.0f, 0.0f, 1.0f) != 0.0f;
 			settings.dotSize = ReadNumber("Laser", "fDotSize", 1.0f, 0.5f, 2.5f);
 			REX::INFO("keys {} and {}, brightness {}, range {}, width {}, shadows {}, dot size {}", settings.lightKey, settings.laserKey,
 				settings.brightness, settings.range, settings.width, settings.shadows, settings.dotSize);
@@ -228,13 +232,31 @@ namespace
 
 	namespace Laser
 	{
+		bool Spot(RE::NiAVObject& a_object)
+		{
+			const auto name = NameOf(a_object);
+			if (Rules::IsDot(name)) {
+				return true;
+			}
+			const auto parent = a_object.parent;
+			if (!parent || (!Rules::IsCylinderDot(name) && !Aim::ExtraDot(NameOf(*parent), name))) {
+				return false;
+			}
+			bool found = false;
+			ForEachChild(parent, [&](RE::NiAVObject& a_sibling) {
+				const auto other = NameOf(a_sibling);
+				found |= Rules::IsCylinderDot(name) ? Rules::IsCylinderBeam(other) : Aim::ExtraBeam(NameOf(*parent), other);
+			});
+			return found;
+		}
+
 		void Collect(RE::NiAVObject& a_object, std::vector<Object>& a_beams)
 		{
-			bool cylinder = false;
-			ForEachChild(&a_object, [&](RE::NiAVObject& a_child) { cylinder = cylinder || Rules::IsCylinderBeam(NameOf(a_child)); });
+			bool paired = false;
+			ForEachChild(&a_object, [&](RE::NiAVObject& a_child) { paired |= Spot(a_child); });
 			ForEachChild(&a_object, [&](RE::NiAVObject& a_child) {
 				const auto name = NameOf(a_child);
-				if (Rules::IsBeam(name) || Rules::IsCylinderBeam(name) || (cylinder && Rules::IsCylinderDot(name))) {
+				if (Rules::IsBeam(name) || Spot(a_child) || (paired && (Rules::IsCylinderBeam(name) || Aim::ExtraBeam(NameOf(a_object), name)))) {
 					a_beams.emplace_back(&a_child);
 				} else {
 					Collect(a_child, a_beams);
@@ -575,6 +597,290 @@ namespace
 		return camera && (camera->QCameraEquals(RE::CameraState::kFirstPerson) || camera->QCameraEquals(RE::CameraState::kIronSights));
 	}
 
+	namespace Placement
+	{
+		using Aim::Vector;
+		using Shape = Dot::Shape;
+
+		Vector V(const auto& a_v) { return { a_v.x, a_v.y, a_v.z }; }
+		RE::NiPoint3 Point(Vector a_v) { return { a_v.x, a_v.y, a_v.z }; }
+		Aim::Frame Axes(const auto& a_transform)
+		{
+			const auto& r = a_transform.rotate;
+			return { V(r[0]), V(r[1]), V(r[2]) };
+		}
+
+		// From Site Markers' Look. Skip the source actor and invisible collision helpers,
+		// but keep solid level geometry even if it has no reference.
+		bool IsUnseen(RE::COL_LAYER a_layer)
+		{
+			switch (a_layer) {
+			case RE::COL_LAYER::kTrigger:
+			case RE::COL_LAYER::kNonCollidable:
+			case RE::COL_LAYER::kCloudTrap:
+			case RE::COL_LAYER::kPortal:
+			case RE::COL_LAYER::kAcousticSpace:
+			case RE::COL_LAYER::kActorZone:
+			case RE::COL_LAYER::kProjectileZone:
+			case RE::COL_LAYER::kGasTrap:
+			case RE::COL_LAYER::kInvisibleWall:
+			case RE::COL_LAYER::kCharController:
+			case RE::COL_LAYER::kStairHelper:
+			case RE::COL_LAYER::kAvoidBox:
+			case RE::COL_LAYER::kCollisionBox:
+			case RE::COL_LAYER::kDoorDetection:
+				return true;
+			default:
+				return false;
+			}
+		}
+
+		bool Hidden(RE::NiAVObject* a_object)
+		{
+			for (auto node = a_object; node; node = node->parent) {
+				if (node->GetAppCulled()) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		Vector Camera(const RE::PlayerCharacter& a_player)
+		{
+			const auto camera = RE::PlayerCamera::GetSingleton();
+			return camera && camera->cameraRoot ? V(camera->cameraRoot->world.translate) : V(a_player.data.location);
+		}
+
+		struct Stats
+		{
+			using Clock = std::chrono::steady_clock;
+			Clock::time_point since{ Clock::now() };
+			Aim::Times place, refresh;
+			unsigned playerRays{}, npcRays{}, hidden{}, distant{}, scanned{};
+			unsigned samples{};
+			Vector previousForward{};
+
+			void Report()
+			{
+				if (Clock::now() - since >= std::chrono::seconds(10)) {
+					REX::INFO("laser timing us avg/max PlaceDots {:.2f}/{:.2f} n={} RefreshPairs {:.2f}/{:.2f} n={} player rays {} NPC rays {} hidden {} distant {} NPC scans {}",
+						place.Average(), place.worst, place.count, refresh.Average(), refresh.worst, refresh.count,
+						playerRays, npcRays, hidden, distant, scanned);
+					const auto keep = samples;
+					*this = Stats{};
+					samples = keep;
+				}
+			}
+		};
+
+		Vector Trace(RE::Actor& a_owner, Vector a_from, Vector a_forward, bool a_eye, bool a_npc, Stats* a_stats)
+		{
+			if (a_stats) {
+				++(a_npc ? a_stats->npcRays : a_stats->playerRays);
+			}
+			const auto end = a_from + a_forward * (a_npc ? Aim::NPC_RANGE : Aim::PLAYER_RANGE);
+			const auto miss = a_eye ? a_from + a_forward * Aim::SKY_DISTANCE : end;
+			const auto cell = a_owner.GetParentCell();
+			for (int i = 0; cell && i < 16; ++i) {
+				RE::bhkPickData pick;  // UNVERIFIED here: projectile query layout as used by Site Markers
+				pick.SetStartEnd(Point(a_from), Point(end));
+				pick.castQuery.m_filterData.m_collisionFilterInfo.storage = std::to_underlying(RE::COL_LAYER::kProjectile);
+				const auto object = cell->Pick(pick);  // Pick holds the physics read lock (547249).
+				if (!pick.HasHit()) {
+					break;
+				}
+				const auto hit = a_from + (end - a_from) * pick.GetHitFraction();
+				const auto ref = object ? RE::TESObjectREFR::FindReferenceFor3D(object) : nullptr;
+				const auto layer = pick.result.hitBodyInfo.shapeCollisionFilterInfo.storage.GetCollisionLayer();
+				if (ref != &a_owner && !IsUnseen(layer) && (ref || layer != RE::COL_LAYER::kUnidentified)) {
+					return hit - a_forward * 0.25f;
+				}
+				a_from = hit + a_forward * 5.0f;
+				if ((end - a_from).Dot(a_forward) <= 0.0f) {
+					break;
+				}
+			}
+			// An unobstructed beam keeps a visible spot against the sky in first person.
+			return miss;
+		}
+
+		// UNVERIFIED here at frame end. Site Markers uses this camera and matrix in Look.
+		bool ScreenRay(Vector& a_eye, Vector& a_forward)
+		{
+			const auto camera = RE::Main::WorldRootCamera();
+			if (!camera) {
+				return false;
+			}
+			const auto row = [&](int i) {
+				const auto& r = camera->worldToCam[i];
+				return Vector{ r[0], r[1], r[2] };
+			};
+			const auto origin = V(camera->world.translate);
+			if (!std::isfinite(origin.Dot(origin)) || !Aim::ViewDirection(row(0), row(1), row(3), a_forward)) {
+				return false;
+			}
+			a_eye = origin;
+			return true;
+		}
+
+		struct Pair
+		{
+			RE::ActorHandle owner;
+			Shape           beam;
+			Shape           dot;
+			bool            first;
+			bool            logged{ false };
+
+			void Move(RE::PlayerCharacter& a_player, Vector a_camera, float a_reload, Stats* a_stats)
+			{
+				const auto actor = owner.get();
+				if (!actor || !actor->GetParentCell() || !actor->GetWeaponMagicDrawn() || actor->IsDead(false) ||
+				    !beam->parent || !dot->parent || (actor.get() == &a_player && first != InFirstPerson())) {
+					return;
+				}
+				const bool npc = actor.get() != &a_player;
+				if (npc && !Aim::Near(V(actor->data.location) - a_camera)) {
+					if (a_stats) {
+						++a_stats->distant;
+					}
+					return;
+				}
+				if (Hidden(beam.get()) && Hidden(dot.get())) {
+					if (a_stats) {
+						++a_stats->hidden;
+					}
+					return;
+				}
+				const auto& base = beam->parent->world;
+				const auto& parent = dot->parent->world;
+				if (!(base.scale > 0.0f && parent.scale > 0.0f)) {
+					return;
+				}
+				const Vector shift = first ? V(a_player.data.location) : Vector{};
+				const auto axes = Axes(base);
+				const auto start = V(base.translate) + shift + axes.World(V(beam->local.translate)) * base.scale;
+				Vector along{};
+				if (!Aim::Unit(axes.y, along)) {
+					return;
+				}
+
+				// A fully raised gun needs only the eye ray. While turning away, blend
+				// towards that hit from the emitter, so near surfaces retain parallax.
+				Vector target{};
+				float weight = 0.0f;
+				if (first && a_player.firstPersonEye) {
+					const auto& angle = a_player.data.angle;
+					const auto oldForward = Aim::Forward(angle.z, angle.x);
+					const auto oldEye = V(a_player.firstPersonEye->world.translate) + shift;
+					auto forward = oldForward;
+					auto eye = oldEye;
+					const bool projected = ScreenRay(eye, forward);
+					if (a_stats) {
+						const auto delta = eye - oldEye;
+						const auto cross = oldForward.Cross(forward);
+						const auto degrees = std::atan2(std::sqrt(cross.Dot(cross)), oldForward.Dot(forward)) * 57.29578f;
+						const auto previous = std::exchange(a_stats->previousForward, oldForward);
+						if (a_stats->samples % 30 == 0 || previous.Dot(oldForward) < 0.9999985f) {
+							REX::INFO("laser camera {} angle {:.4f} deg origin {:.3f} units player {:.5f}/{:.5f} view {:.5f}/{:.5f}",
+								projected ? "world" : "fallback", degrees, std::sqrt(delta.Dot(delta)),
+								oldForward.x, oldForward.y, forward.x, forward.y);
+						}
+					}
+					const auto cosine = along.Dot(forward);
+					weight = Aim::Convergence(cosine) * a_reload;
+					if (a_stats && (++a_stats->samples % 30 == 1 || (a_reload > 0.0f && a_reload < 1.0f))) {
+						REX::INFO("laser view state {} degrees {:.2f} reload {:.3f} convergence {:.3f}",
+							static_cast<unsigned>(a_player.gunState), std::acos(std::clamp(cosine, -1.0f, 1.0f)) * 57.29578f, a_reload, weight);
+					}
+					if (weight > 0.0f) {
+						target = Trace(*actor, eye, forward, true, false, a_stats);
+						if (a_stats && a_stats->samples % 30 == 1) {
+							const auto path = target - eye;
+							REX::INFO("laser eye trace {:.2f} units", std::sqrt(path.Dot(path)));
+						}
+						if (along.Dot(target - start) <= 0.0f) {
+							weight = 0.0f;
+						}
+					}
+				}
+				if (weight < 1.0f) {
+					Vector ray = along, toward{};
+					if (weight > 0.0f && Aim::Unit(target - start, toward)) {
+						Aim::Unit(along * (1.0f - weight) + toward * weight, ray);
+					}
+					target = Trace(*actor, start, ray, false, npc, a_stats);
+				}
+				Aim::Frame turn{};
+				auto& local = beam->local;
+				const auto delta = axes.Local(target - start) * (1.0f / base.scale);
+				const auto middle = V(beam->modelBound.center);
+				const Vector offset{ middle.x * local.scale, 0.0f, middle.z * local.scale };
+				if (!Aim::Orient(delta, turn) || !Aim::Orient(delta - turn.World(offset), turn)) {
+					return;
+				}
+				const std::array columns{ turn.x, turn.y, turn.z };
+				for (std::size_t i = 0; i < columns.size(); ++i) {
+					local.rotate[i].x = columns[i].x;
+					local.rotate[i].y = columns[i].y;
+					local.rotate[i].z = columns[i].z;
+				}
+				auto& spot = dot->local;
+				const auto point = Axes(parent).Local(target - shift - V(parent.translate)) * (1.0f / parent.scale);
+				spot.translate = Point(point) - spot.rotate * dot->modelBound.center * spot.scale;
+				RE::NiUpdateData update;
+				beam->UpdateTransforms(update);
+				dot->UpdateTransforms(update);
+				if ((!npc || a_stats) && !std::exchange(logged, true)) {
+					REX::INFO("laser placement {} {} / {}, distance {:.1f}", first ? "first" : "world", NameOf(*beam), NameOf(*dot), std::sqrt(delta.Dot(delta)));
+				}
+			}
+		};
+
+		// Pair within one emitter only. A separate dot node may sit beside the beam billboard.
+		void Find(RE::Actor& a_actor, bool a_first, RE::NiAVObject& a_node, std::vector<Pair>& a_out)
+		{
+			Shape beam, dot;
+			ForEachChild(&a_node, [&](RE::NiAVObject& a_child) {
+				if (auto shape = a_child.IsGeometry()) {
+					const auto name = NameOf(a_child);
+					if (Laser::Spot(a_child)) {
+						dot = Shape(shape);
+					} else if (Rules::IsBeam(name) || Rules::IsCylinderBeam(name) || Aim::ExtraBeam(NameOf(a_node), name)) {
+						beam = Shape(shape);
+					}
+				} else {
+					Find(a_actor, a_first, a_child, a_out);
+				}
+			});
+			if (beam && !dot && NameOf(a_node) == "LaserSightBeam") {
+				ForEachChild(a_node.parent, [&](RE::NiAVObject& a_sibling) {
+					if (NameOf(a_sibling) == "LaserSightDot") {
+						ForEachChild(&a_sibling, [&](RE::NiAVObject& a_child) {
+							if (Rules::IsDot(NameOf(a_child))) {
+								dot = Shape(a_child.IsGeometry());
+							}
+						});
+					}
+				});
+			}
+			if (beam && dot) {
+				a_out.push_back({ RE::ActorHandle(&a_actor), beam, dot, a_first });
+			}
+		}
+
+		void Gather(RE::Actor& a_actor, bool a_first, RE::NiAVObject* a_body, std::vector<Pair>& a_out)
+		{
+			if (a_body && a_actor.GetWeaponMagicDrawn() && !a_actor.IsDead(false)) {
+				for (const auto& part : GunIn(a_body)) {
+					Find(a_actor, a_first, *part, a_out);
+				}
+			}
+		}
+	}
+
+
+	bool autoBeam = false;
+
 	class Gun
 	{
 	public:
@@ -588,11 +894,26 @@ namespace
 			renew = true;
 		}
 
-		// The light belongs to the place it was made in, so it is made again after a loading screen.
-		void Renew()
+		void Loading(bool a_open)
 		{
 			const std::scoped_lock lock{ mutex };
+			gate.Screen(a_open);
 			renew = true;
+			if (settings.timing) {
+				REX::INFO("laser loading {} player pairs {} NPC pairs {}", a_open ? "open" : "close", pairs.size(), npcs.size());
+			}
+			if (a_open) {
+				ClearPairs();
+			}
+		}
+
+		void ClearPairs()
+		{
+			pairs.clear();
+			npcs.clear();
+			actors.clear();
+			sweep = {};
+			reload = {};
 		}
 
 		// Another save is about to load, and its guns are new.
@@ -601,6 +922,8 @@ namespace
 			const std::scoped_lock lock{ mutex };
 			lit.clear();
 			RemoveOwn({});
+			ClearPairs();
+			gate.ready = false;
 			dots.clear();
 			paints.clear();
 			painted.clear();
@@ -664,6 +987,14 @@ namespace
 		void Update(RE::PlayerCharacter& a_player, float a_seconds)
 		{
 			const std::scoped_lock lock{ mutex };
+			const auto ui = RE::UI::GetSingleton();
+			if (gate.loading || !ui || ui->GameIsPaused() || !a_player.GetParentCell()) {
+				return;
+			}
+			if (!gate.ready && settings.timing) {
+				REX::INFO("laser first player update after load");
+			}
+			gate.PlayerUpdated();
 			const bool             first = InFirstPerson();
 			const bool             drawn = a_player.GetWeaponMagicDrawn() && !a_player.IsDead(false);
 			const bool             moved = std::exchange(wasFirst, first) != first;
@@ -680,7 +1011,12 @@ namespace
 					dot.Resize(eye, settings.dotSize, nightVision ? Rules::NIGHT_DOT_NEAR : 0.0f);
 				}
 			}
-			if (!recheck.Due(a_seconds, changed || renew || moved || put)) {
+			const bool due = recheck.Due(a_seconds, changed || renew || moved || put);
+			if (!autoBeam) {
+				convergence = reload.Update(a_player.gunState == RE::GUN_STATE::kReloading, a_seconds);
+				RefreshPairs(a_player, first, due, a_seconds);
+			}
+			if (!due) {
 				return;
 			}
 			changed = false;
@@ -695,11 +1031,83 @@ namespace
 			UpdateColor(a_player);
 		}
 
-		void CenterDots()
+		void RefreshPairs(RE::PlayerCharacter& a_player, bool a_first, bool a_due, float a_seconds)
+		{
+			using Clock = Placement::Stats::Clock;
+			const auto before = settings.timing ? Clock::now() : Clock::time_point{};
+			if (a_due) {
+				std::vector<Placement::Pair> now;
+				Placement::Gather(a_player, a_first, Body(a_player, a_first), now);
+				for (auto& pair : now) {
+					const auto old = std::ranges::find(pairs, pair.beam, &Placement::Pair::beam);
+					pair.logged = old != pairs.end() && old->logged && old->dot == pair.dot;
+				}
+				pairs = std::move(now);
+			}
+
+			// Snapshot handles once per sweep. Keep the old pairs until that actor's
+			// turn, but discard actors that left the high process list immediately.
+			if (sweep.Begin(actors.size())) {
+				actors.clear();
+				if (const auto lists = RE::ProcessLists::GetSingleton()) {
+					const auto handles = lists->highActorHandles;
+					actors.assign(handles.begin(), handles.end());
+				}
+				std::erase_if(npcs, [&](const auto& pair) { return std::ranges::find(actors, pair.owner) == actors.end(); });
+			}
+			const auto end = sweep.End(a_seconds, actors.size());
+			if (sweep.next < end) {
+				const auto camera = Placement::Camera(a_player);
+				for (; sweep.next < end; ++sweep.next) {
+					const auto& handle = actors[sweep.next];
+					std::erase_if(npcs, [&](const auto& pair) { return pair.owner == handle; });
+					const auto actor = handle.get();
+					if (!actor || actor.get() == &a_player) {
+						continue;
+					}
+					if (!Aim::Near(Placement::V(actor->data.location) - camera)) {
+						if (settings.timing) {
+							++stats.distant;
+						}
+						continue;
+					}
+					if (settings.timing) {
+						++stats.scanned;
+					}
+					Placement::Gather(*actor, false, actor->Get3D(false), npcs);
+				}
+			}
+			if (settings.timing) {
+				stats.refresh.Add(std::chrono::duration<double, std::micro>(Clock::now() - before).count());
+			}
+		}
+
+		void PlaceDots()
 		{
 			const std::scoped_lock lock{ mutex };
-			for (auto& dot : dots) {
-				dot.Center();
+			const auto ui = RE::UI::GetSingleton();
+			if (renew || !ui || !gate.CanPlace(ui->GameIsPaused())) {
+				return;
+			}
+			using Clock = Placement::Stats::Clock;
+			const auto before = settings.timing ? Clock::now() : Clock::time_point{};
+			if (autoBeam) {
+				for (auto& dot : dots) {
+					dot.Center();
+				}
+			} else if (const auto player = RE::PlayerCharacter::GetSingleton()) {
+				const auto camera = Placement::Camera(*player);
+				auto* debug = settings.timing ? &stats : nullptr;
+				for (auto& pair : pairs) {
+					pair.Move(*player, camera, convergence, debug);
+				}
+				for (auto& pair : npcs) {
+					pair.Move(*player, camera, 0.0f, debug);
+				}
+			}
+			if (settings.timing) {
+				stats.place.Add(std::chrono::duration<double, std::micro>(Clock::now() - before).count());
+				stats.Report();
 			}
 		}
 
@@ -770,7 +1178,7 @@ namespace
 		// the mod's look and only changes color.
 		void AddPaints(RE::NiAVObject& a_object, bool a_dots)
 		{
-			const auto shape = !a_dots && Rules::IsDot(NameOf(a_object)) ? nullptr : a_object.IsGeometry();
+			const auto shape = !a_dots && Laser::Spot(a_object) ? nullptr : a_object.IsGeometry();
 			const auto shader = shape ? Dot::ShaderOf(*shape) : nullptr;
 			if (shader && shader->material && std::ranges::find(paints, shape, [](const Paint& a_paint) { return a_paint.shape.get(); }) == paints.end()) {
 				REX::INFO("\"{}\" gets a color of its own", NameOf(*shape));
@@ -818,7 +1226,7 @@ namespace
 
 		static void CollectDots(RE::NiAVObject& a_object, std::vector<Dot::Shape>& a_dots)
 		{
-			const auto shape = Rules::IsDot(NameOf(a_object)) ? a_object.IsGeometry() : nullptr;
+			const auto shape = Laser::Spot(a_object) ? a_object.IsGeometry() : nullptr;
 			if (shape && shape->GetAlphaProperty()) {
 				if (const auto shader = Dot::ShaderOf(*shape); shader && shader->material) {
 					a_dots.emplace_back(shape);
@@ -876,6 +1284,13 @@ namespace
 		std::vector<Flashlight::Own> own;  // first person
 		std::vector<Object>          hidden;
 		std::vector<Dot>             dots;
+		std::vector<Placement::Pair> pairs, npcs;
+		std::vector<RE::ActorHandle> actors;
+		Aim::Sweep                   sweep;
+		Aim::Gate                    gate;
+		Aim::Reload                  reload;
+		float                        convergence{ 1.0f };
+		Placement::Stats             stats;
 		std::vector<Paint>           paints;
 		std::vector<Object>          painted;  // the shapes that the color was last looked up for
 		std::string                  sight;    // the laser they belong to
@@ -951,12 +1366,10 @@ namespace
 	{
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
-			if (!a_event.opening) {
-				if (a_event.menuName == std::string_view{ "PauseMenu" }) {
-					gun.Load();  // MCM opens from there and saves each change right away
-				} else if (a_event.menuName == std::string_view{ "LoadingMenu" }) {
-					gun.Renew();
-				}
+			if (a_event.menuName == std::string_view{ "LoadingMenu" }) {
+				gun.Loading(a_event.opening);
+			} else if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
+				gun.Load();
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
@@ -974,21 +1387,18 @@ namespace
 		static inline REL::Relocation<decltype(&Hook)> original;
 	};
 
-	// Auto Beam aims the beam and places the dot from a call in the game's frame function. This takes the same call after it.
-	struct AfterAutoBeam
+	// Run after the original frame call, preserving the existing correction with Auto Beam.
+	struct FrameEnd
 	{
 		static void Hook(void* a_this)
 		{
 			original(a_this);
-			gun.CenterDots();
+			gun.PlaceDots();
 		}
 
 		static void Install()
 		{
-			if (!REX::W32::GetModuleHandleA("AutoBeam.dll")) {
-				REX::INFO("no Auto Beam, so dots stay where their mods put them");
-				return;
-			}
+			autoBeam = REX::W32::GetModuleHandleA("AutoBeam.dll") != nullptr;
 			const auto call = REL::ID(633524).address() + 0x22D;
 			if (*reinterpret_cast<const std::uint8_t*>(call) != 0xE8) {
 				REX::ERROR("no call at {:X}, so dots aren't centered", call);
@@ -1000,6 +1410,11 @@ namespace
 			std::memcpy(&distance, reinterpret_cast<const void*>(call + 1), sizeof(distance));
 			original = reinterpret_cast<decltype(original)>(call + 5 + distance);
 			REL::GetTrampoline().write_call<5>(call, Hook);
+			if (autoBeam) {
+				REX::INFO("Auto Beam loaded: leaving placement to it, keeping the existing dot correction");
+			} else {
+				REX::INFO("Gun Lights handles laser placement");
+			}
 		}
 
 		static inline void (*original)(void*){ nullptr };
@@ -1022,8 +1437,9 @@ namespace
 		controls->RegisterHandler(&keys);
 		ui->RegisterSink(&menus);
 		REL::Relocation<std::uintptr_t> player{ RE::PlayerCharacter::VTABLE[0] };
-		AfterAutoBeam::Install();
-		PlayerUpdate::original = player.write_vfunc(0xCF, PlayerUpdate::Hook);
+		FrameEnd::Install();
+		PlayerUpdate::original = reinterpret_cast<const std::uintptr_t*>(player.address())[0xCF];
+		player.write_vfunc(0xCF, PlayerUpdate::Hook);
 	}
 
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)
