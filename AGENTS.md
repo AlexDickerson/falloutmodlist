@@ -81,14 +81,14 @@ python game.py --state "<slots>" release <claim>
 - To test files that aren't installed, add `--list changes.json` to `claim` ([how](tools/game-slots/README.md#a-list-of-your-own)). A folder that holds only your changed DLL or plugin is enough. The DLL comes from your pull request's GitHub build ([f4se/README.md](f4se/README.md#build)) or from a build of your own. Use only files that you made or that the build made.
 - `send` succeeds even when the game rejects a command, so read the text. The character is new and has no gear; [console-bridge](f4se/plugins/console-bridge) lists `!give`, `!state` and the other test commands.
 
-**Only your own claims.** Never run `server-sync` or `stop-all`, and never release or end another's claim. Never connect to the server yourself, change the slot folder's files, or change your sandbox settings to get through. The server's address and key file are in the slot folder's `config.json`: never put anything from it in the repository, a pull request or a log you attach.
+**Only your own claims.** Never run `stop-all`, never run `server-sync` except as the last step of [your own install](#installing), and never release or end another's claim. Never connect to the server yourself, change the slot folder's files, or change your sandbox settings to get through. The server's address and key file are in the slot folder's `config.json`: never put anything from it in the repository, a pull request or a log you attach.
 
 **When the tool says no** (exit code 2 means "not now"):
 
 | Message | Do |
 | --- | --- |
 | Someone is ahead in the queue, or only some slots are free | Run `claim` again with `--wait 30`. Give up after two hours |
-| The server holds another version, or no complete mod list | The list was just changed on the PC. Try again every 10 minutes for up to an hour. Don't run `server-sync` |
+| The server holds another version, or no complete mod list | The list was just changed on the PC. Try again every 10 minutes for up to an hour. Don't run `server-sync`: that is the installer's step |
 | The mod list is being brought up to date | Run `claim` again with `--wait 30` |
 | The server can't be reached, or a permission or network error | Try once more. If it stays, stop and report the exact message. Don't work around it |
 | There is no claim | It ran out. Claim again |
@@ -152,7 +152,15 @@ Then `start`, `send`, `stop` and `release` as on the server. Further:
 
 ## Installing
 
-One installer works at a time. Install only when `installing.md` is in the notebook, and follow it. The lock is `python game.py --state "<slots>" claim --pc --install --as "Codex ALE-n" --for "..."`; the tool refuses it while someone else holds or uses the PC, also while the owner is in the game or Mod Organizer, and until installs are switched on for you. The installer's snapshot and full check apply to your install as to any other. Without `installing.md`, hand the files over as below.
+One installer works at a time. Install only when `installing.md` is in the notebook, and follow it. The lock is `python game.py --state "<slots>" claim --pc --install --as "Codex ALE-n" --for "..."`; the tool refuses it while someone else holds or uses the PC, also while the owner is in the game or Mod Organizer, and until installs are switched on for you. The installer's snapshot and full check apply to your install as to any other.
+
+The last step of your install brings the server up to date, while you still hold the claim. Wait for it to finish, then release without starting a second sync:
+
+```
+python game.py --state "<slots>" server-sync
+python game.py --state "<slots>" release <claim> --no-sync
+```
+ Without `installing.md`, hand the files over as below.
 
 ## Handing over to be installed
 
