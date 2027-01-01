@@ -1,6 +1,7 @@
 # Guns whose slide or bolt stays back when they are empty, or forward if they fire from an open bolt. Made by tools/slide-lock/build.py.
 # plugin|form ID|usual place of the slide x y z|from there to where it stays x y z|when the empty reload has it there, in seconds|name
 # and for each part of the model that isn't seen while the slide is held: |hide|name
+# optional |mag|plugin|form ID and |with|plugin|form ID. Match one of each group present.
 # and for each part that moves with it: |bone|usual place x y z|from there to where it stays x y z
 fallout4.esm|004822|-0.10 6.95 0.30|0.01 -5.54 -0.02|0.00|10mm
 aac_honeybadger.esp|000FD7|-0.60 11.82 3.67|0.00 -6.49 0.00|0.03|AAC Honey Badger
@@ -13,6 +14,7 @@ combinedarmsnv.esp|00A94A|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|Beretta M9|Weapon
 bullpupbozar.esp|000847|-0.60 11.82 3.67|0.00 -7.24 0.00|0.03|Bozar
 cw9mmpistol.esp|000FA5|-0.09 6.95 0.28|0.00 -3.76 0.00|0.00|Browning Hi-Power
 dakswedishk.esp|000006|-0.09 1.48 0.28|0.00 5.29 0.00|0.03|Carl Gustaf m/45
+M1928A1.esp|000F99|0.03 0.11 6.13|0.00 5.51 0.00|0.00|Colt M1928A1 Thompson|mag|M1928A1.esp|000FAE|with|M1928A1.esp|000FAD|with|M1928A1.esp|0018D8
 cwrangemaster.esp|000741|-2.95 18.85 2.65|0.00 -6.68 0.00|0.00|Colt Rangemaster
 fallout4.esm|0DC8E7|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Deliverer
 alphacccamike14.esp|000800|0.00 12.51 5.78|0.00 -6.02 0.00|0.00|EBR-14|WeaponExtra1|1.28 20.48 5.61|0.00 -6.65 0.00

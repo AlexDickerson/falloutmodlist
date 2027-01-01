@@ -54,6 +54,28 @@ int main()
 	check(!Lock::Shows(glock, "wpnreload", 0.05f) && Lock::Shows(glock, "wpnreload", 0.2f), "a reload shows the slide back after a moment");
 	check(!Lock::Shows(gun, "wpnidleready", 1.0f), "other animations don't show it");
 
+	const std::string line = "Base.esp|1|0 0 0|0 5 0|0|Example";
+	auto filtered = Lock::ParseLine(line + "|mag|A.esp|FAE|mag|B.esl|002|with|A.esp|FAD|with|A.esp|18D8");
+	const auto has = [](std::uint32_t mag, std::uint32_t grip) {
+		return [=](std::uint32_t id) { return id == mag || id == grip; };
+	};
+	check(Lock::Matches(glock, has(0, 0)), "legacy line needs no attachments");
+	const auto single = Lock::ParseLine(line + "|mag|A.esp|FAE");
+	check(single && Lock::Matches(*single, has(0xFAE, 0)) && !Lock::Matches(*single, has(1, 0)), "magazine alone");
+	check(filtered.has_value(), "attachment groups parse");
+	if (filtered) {
+		check(filtered->magazines[1].plugin == "B.esl", "each magazine keeps its owner");
+		check(Lock::Matches(*filtered, has(0xFAE, 0xFAD)) && Lock::Matches(*filtered, has(2, 0x18D8)), "either option in each group");
+		check(!Lock::Matches(*filtered, has(0xFA1, 0xFAD)) && !Lock::Matches(*filtered, has(0xFAE, 0xFAC)), "both groups required");
+		check(!Lock::Matches(*filtered, has(0xFAE, 0)), "no grip");
+		check(Lock::Shows(*filtered, "wpnreload.hkx", 0.2f) && !Lock::Shows(*filtered, "wpnidle", 0.3f), "handoff before pull and hold after interruption");
+		filtered->magazines[0].id = 0;
+		check(!Lock::Matches(*filtered, has(0, 0xFAD)), "missing plugin cannot widen the match");
+	}
+	for (const auto bad : { "|mag||FAE", "|mag|A.esp|0", "|mag|A.esp|FAEx", "|mag|A.esp|1000000", "|with|A.esp|1", "|mag|A.esp|1|with" }) {
+		check(!Lock::ParseLine(line + bad), "malformed filter rejected");
+	}
+
 	constexpr float FRAME{ 1.0f / 60.0f };
 	{
 		Lock::Hold hold;

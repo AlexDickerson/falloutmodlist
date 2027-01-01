@@ -16,4 +16,5 @@ It moves the bone of the slide or bolt (`WeaponBolt`), and that of a charging ha
 ## Limits
 
 - A gun whose empty reload starts with the slide closed isn't on the list, even if the real one locks (Desert Eagle, FN FAL). The hand would reach for a slide that isn't there.
+- The Colt M1928A1 Thompson holds forward only with the 50-round drum and either vertical grip. Its FDrum reload already starts forward and pulls back at 0.83 s. The horizontal grip and builds without a grip use SDrum, which never pulls back. Those builds and both stick magazines keep their original poses.
 - The place comes from the gun's standard reload. A larger magazine with a reload of its own that starts with the slide closed would let it jump forward as that reload begins.

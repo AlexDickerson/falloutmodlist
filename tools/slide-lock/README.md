@@ -16,3 +16,11 @@ python build.py <rows.json> <removal.json> <IronMan_SlideLock.txt> <folder with 
 It prints the guns that reload with the slide closed, and the animation folders it has no copy of. Run it again after adding or removing gun mods or changing reload animations.
 
 `hkx.py` reads the animation files. It needs nothing but Python.
+
+## A reload selected by attachments
+
+An entry in `more-guns.json` can name a `mag` array of magazine references and an optional `with` array of other attachments. Each reference is a plugin and its local hexadecimal form ID separated by a colon. Set `r.clip` to the selected reload folder and add the same folder to `folders.txt`. This entry replaces any default survey row for that gun.
+
+The list repeats `|mag|plugin|form` and `|with|plugin|form` for alternatives. One active attachment from each specified group must be present on the equipped stack. A missing form cannot match. Old lines cover every build. The Thompson uses the FDrum clip with the drum and either vertical grip. Slide Lock hands off at 0.15 s, while the bolt is still forward.
+
+For a temporary server measurement, add an empty `F4SE/Plugins/SlideLockTrace.txt` to the test overlay. The log then includes first-person WeaponBolt local Y and loaded rounds, including for unlisted weapons. Leave this file out of releases.

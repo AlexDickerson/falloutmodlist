@@ -40,14 +40,34 @@ namespace Lock
 		Vec         back;       // from there to where it locks
 	};
 
+	struct Attachment
+	{
+		std::string plugin;
+		std::uint32_t id;  // local on disk, resolved once on loading
+	};
+
 	struct Gun
 	{
 		std::string       plugin;
 		std::uint32_t     id{ 0 };
 		float             taken{ 0.0f };  // seconds into the empty reload until its own animation has the slide back
+		std::vector<Attachment> magazines;
+		std::vector<Attachment> selectors;
 		std::vector<Part> parts;          // the slide or bolt first, then what moves with it
 		std::vector<std::string> hidden;  // parts of the model that an open slide would show, such as the magazine's top round
 	};
+
+	// Alternatives within a group. Both groups must pass on the same equipped stack.
+	template <class HasPart>
+	bool Matches(const Gun& a_gun, HasPart a_has)
+	{
+		const auto passes = [&](const auto& group) {
+			return group.empty() || std::ranges::any_of(group, [&](const Attachment& part) {
+				return part.id && a_has(part.id);
+			});
+		};
+		return passes(a_gun.magazines) && passes(a_gun.selectors);
+	}
 
 	// How far back a part is: 0 closed, 1 locked. Nothing if it isn't on its usual path, such as in an animation that
 	// only adds a movement to another one. A slide goes a bit further back than where it locks,
@@ -152,6 +172,17 @@ namespace Lock
 		field();  // the name is for people
 		while (!a_line.empty()) {
 			const auto what = field();
+			if (what == "mag" || what == "with") {
+				const auto plugin = field();
+				auto form = field();
+				std::uint32_t value{};
+				if (plugin.empty() || !number(form, value, 16) || !form.empty() || !value || value > 0xFFFFFF) {
+					return std::nullopt;
+				}
+				auto& group = what == "mag" ? gun.magazines : gun.selectors;
+				group.push_back({ std::string{ plugin }, value });
+				continue;
+			}
 			if (what == "hide") {
 				gun.hidden.emplace_back(field());
 				if (gun.hidden.back().empty()) {
@@ -164,6 +195,9 @@ namespace Lock
 				return std::nullopt;
 			}
 			gun.parts.push_back(*other);
+		}
+		if (!gun.selectors.empty() && gun.magazines.empty()) {
+			return std::nullopt;
 		}
 		return gun;
 	}
