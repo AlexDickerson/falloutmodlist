@@ -92,6 +92,9 @@ int main()
 		check(!Lock::ParseLine(std::string{ "A.esp|01|hammer|" } + bad + "|Test"), "invalid hammer rejected");
 	}
 
+	const auto frame = Lock::ParseLine("A.esp|1|hammer|WeaponBolt|0|0.2|Test|with|A.esp|123");
+	check(frame && Lock::Matches(*frame, has(0, 0x123)) && !Lock::Matches(*frame, has(0, 0x456)), "hammer on one frame only");
+	check(!Lock::ParseLine("A.esp|1|hammer|WeaponBolt|0|0.2|Test|hide|Bullet"), "no hidden rounds on hammer rules");
 	constexpr float FRAME{ 1.0f / 60.0f };
 	{
 		Lock::Hold hold;

@@ -239,7 +239,7 @@ namespace
 	// each frame because a part can change without changing the weapon form.
 	bool Applies(const RE::PlayerCharacter& a_player, RE::TESFormID a_id, const Lock::Gun& a_rule)
 	{
-		if (a_rule.magazines.empty()) {
+		if (a_rule.magazines.empty() && a_rule.selectors.empty()) {
 			return true;
 		}
 		const auto inventory = a_player.inventoryList;
@@ -302,6 +302,12 @@ namespace
 		if (elapsed >= 0.1f || std::abs(previous - y) >= 0.05f || std::abs(previousX - x) >= 0.2f || std::abs(previousLever - lever) >= 0.2f) {
 			REX::INFO("bolt {:08X} loaded {} Y {:.4f} X {:.2f} lever {:.2f} time {:.3f}", a_id, a_player.GetCurrentAmmoCount(GunIndex()), y, x, lever, clock);
 			elapsed = 0.0f;
+			const auto extra = body->GetObjectByName("WeaponExtra3");
+			if (extra) {
+				const auto& pos = extra->local.translate;
+				REX::INFO("extra3 {:.3f} {:.3f} {:.3f}", pos.x, pos.y, pos.z);
+			}
+			REX::INFO("bolt angle {:.2f}", angle("WeaponBolt"));
 			previous = y;
 			previousX = x;
 			previousLever = lever;

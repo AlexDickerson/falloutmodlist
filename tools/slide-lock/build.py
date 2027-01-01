@@ -78,7 +78,11 @@ def main(guns, removal, out, *folders):
             continue
         if "hammer" in gun:
             bone, angle, taken = gun["hammer"]
-            lines.append(f"{plugin}|{form}|hammer|{bone}|{angle:g}|{taken:.2f}|{gun['name']}")
+            line = f"{plugin}|{form}|hammer|{bone}|{angle:g}|{taken:.2f}|{gun['name']}"
+            for ref in gun.get("with", []):
+                owner, local = ref.rsplit(":", 1)
+                line += f"|with|{owner}|{local}"
+            lines.append(line)
             continue
         folder = (gun["r"] or {}).get("clip")
         if not folder:

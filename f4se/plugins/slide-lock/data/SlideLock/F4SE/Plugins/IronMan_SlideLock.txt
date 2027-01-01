@@ -5,6 +5,7 @@
 # optional |mag|plugin|form ID and |with|plugin|form ID. Match one of each group present.
 # and for each part that moves with it: |bone|usual place x y z|from there to where it stays x y z
 fallout4.esm|004822|-0.10 6.95 0.30|0.01 -5.54 -0.02|0.00|10mm
+that gun of the wasteland.esp|000F99|hammer|WeaponExtra1|0.2|0.35|223 Pistol
 aac_honeybadger.esp|000FD7|-0.60 11.82 3.67|0.00 -6.49 0.00|0.03|AAC Honey Badger
 mwiiiacharlie.esp|000001|1.00 12.52 4.65|-0.06 -10.16 0.00|0.00|ACR
 cwar180.esp|000FAA|-2.95 18.85 2.65|0.00 -6.68 0.00|0.00|AR-180
@@ -18,10 +19,13 @@ dakswedishk.esp|000006|-0.09 1.48 0.28|0.00 5.29 0.00|0.03|Carl Gustaf m/45
 M1928A1.esp|000F99|0.03 0.11 6.13|0.00 5.51 0.00|0.00|Colt M1928A1 Thompson|mag|M1928A1.esp|000FAE|with|M1928A1.esp|000FAD|with|M1928A1.esp|0018D8
 cwrangemaster.esp|000741|-2.95 18.85 2.65|0.00 -6.68 0.00|0.00|Colt Rangemaster
 fallout4.esm|0DC8E7|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Deliverer
+cwshotgunrevolver.esp|000DD0|hammer|WeaponBolt|0|0.35|Diamond Dog
 alphacccamike14.esp|000800|0.00 12.51 5.78|0.00 -6.02 0.00|0.00|EBR-14|WeaponExtra1|1.28 20.48 5.61|0.00 -6.65 0.00
 fn57.esp|000F9B|0.00 -0.03 0.00|0.03 -3.96 0.03|0.00|FN Five-seveN
 escape from boston - fn scar-l.esp|000FD7|-0.60 11.82 3.67|0.00 -9.00 0.00|0.07|FN MK16
 escape from boston - fn scar-l.esp|000166|-0.60 11.82 3.67|0.00 -9.00 0.00|0.07|FN SCAR-SC
+cwshotgunrevolver.esp|0006D6|hammer|WeaponBolt|0|0.35|Fire Hazard
+dak1887.esp|000099|hammer|WeaponExtra1|0|0.15|Frontier Justice
 glock19x.esp|000F9B|0.00 0.00 0.00|0.00 -3.03 0.00|0.03|Glock 19
 sidearms of the wasteland.esp|0000A5|-0.09 6.97 0.28|0.00 -5.51 0.00|0.00|Glock 85
 escape from boston - kac sr-25.esp|000081|0.00 6.08 3.40|0.00 -5.77 0.00|0.00|HK G28
@@ -30,6 +34,8 @@ hk_ump.esp|000FCE|-2.95 18.85 2.65|0.00 -4.53 0.00|0.03|HK UMP
 [cod]bo6kent.esp|000F99|0.00 0.01 0.00|0.00 -7.98 0.00|0.13|HK433
 hk45.esp|00001E|0.00 0.00 0.00|0.00 -3.31 0.00|0.00|HK45C|hide|WeaponMagazineChild1|hide|Bullet2ref|hide|Bullet3
 dakmac.esp|000800|-0.09 2.98 0.28|0.00 3.96 0.00|0.03|Ingram MAC-10
+dak1887.esp|00006F|hammer|WeaponExtra1|0|0.15|Judgement
+t6m_357mag.esp|0008CF|hammer|WeaponExtra1|0.2|0.35|Killing Joke|with|t6m_357mag.esp|0005CD
 colt.esp|000026|0.00 4.82 3.13|0.00 -3.67 0.00|0.00|Kimber Custom
 m1 carbine.esp|000801|-0.60 11.82 3.67|1.12 -5.82 -0.79|0.00|M1 Carbine|WeaponExtra1|-1.19 -1.18 2.70|0.00 -7.53 0.00
 m1garand.esp|000F99|-2.95 18.85 2.65|0.17 -6.28 -0.40|0.13|M1 Garand|WeaponExtra1|0.00 6.01 -7.91|0.00 -8.35 0.00
@@ -43,6 +49,10 @@ skstype56.esp|000800|-2.95 18.85 2.65|0.00 -5.49 0.00|0.00|Norinco Type 56
 combinedarmsnv.esp|047580|-0.09 6.95 0.28|0.00 -2.43 0.00|0.00|PL-15 Lebedev
 pps43.esp|000929|-0.60 12.00 3.67|0.00 4.79 0.00|0.00|PPS-43
 ppsh-41.esp|000800|-2.95 18.92 2.65|0.00 4.84 0.00|0.00|PPSh-41
+Fallout4.esm|14831B|hammer|WeaponExtra1|0|0.35|Pipe Revolver Pistol
+dakvintagerepeater.esp|000F10|hammer|WeaponExtra1|-5|0.35|Quick Silver
+dakrollingblock.esp|000005|hammer|WeaponExtra1|0|0.35|Rolling Block Rifle
+t6m_357mag.esp|0004D9|hammer|WeaponExtra1|0.2|0.35|Ruger GP100|with|t6m_357mag.esp|0005CD
 22pack.esp|00009A|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Ruger MK III
 10mmRevolver.esp|000F9A|hammer|WeaponExtra1|0|0.35|Ruger Super Redhawk
 [cod]sig-family.esp|000F99|0.00 0.00 0.00|0.00 -8.19 0.00|0.00|SIG SG 552
@@ -58,12 +68,22 @@ mwiistango25.esp|000F99|1.00 8.68 4.08|-0.04 -5.77 0.00|0.00|SR-25
 svd.esp|000003|-0.60 11.82 3.67|0.00 -9.25 0.00|0.00|SVD
 svt40.esp|000F99|-2.95 18.85 2.65|0.00 -5.88 0.00|0.00|SVT-40
 cwskorp.esp|000F9C|-2.95 16.18 2.65|0.00 -2.67 0.00|0.03|Skorpion vz. 61
+Fallout4.esm|0CE97D|hammer|WeaponExtra1|0|0.35|Smith & Wesson Model 29 Pistol
+DLCNukaWorld.esm|05221E|hammer|WeaponExtra1|0|0.35|Smith & Wesson Model 29 Pistol
 daksw59.esp|00000D|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Smith & Wesson Model 59
 dakspitfire.esp|000004|-2.95 18.85 2.65|0.00 6.57 0.00|0.00|Spitfire Carbine
+t6m_expressrifle.esp|000804|hammer|WeaponExtra1|0|0.15|Springfield model 1910
 mwiimike2011.esp|000F9B|0.04 0.89 4.51|-0.03 -3.67 0.00|0.00|Staccato P 2011
 sten.esp|000800|-2.95 18.87 2.65|0.00 6.34 0.00|0.00|Sten Mk II
 combinedarmsnv.esp|006C94|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|TT-33 Tokarev|WeaponExtra1|-0.02 15.65 2.24|0.00 -3.67 0.00
 tavorx95.esp|000F9C|-0.60 11.82 3.67|0.00 -7.00 0.00|0.03|Tavor X95
+dakvintagerepeater.esp|000F11|hammer|WeaponExtra1|-5|0.35|The Final Breath
 10mmRevolver.esp|00000C|hammer|WeaponExtra1|0|0.35|The Gambler
+dakrollingblock.esp|00001B|hammer|WeaponExtra1|0|0.35|The Sharpshooter
+cwshotgunrevolver.esp|000FAA|hammer|WeaponBolt|0|0.35|Toz 12 Mini Rhino
+DLCNukaWorld.esm|0415B3|hammer|WeaponExtra1|0|0.35|Western Revolver
+dakvintagerepeater.esp|000F0D|hammer|WeaponExtra1|-5|0.35|Winchester Model 1866
+dak1887.esp|000F9E|hammer|WeaponExtra1|0|0.15|Winchester Model 1887
+t6m_expressrifle.esp|0008CE|hammer|WeaponExtra1|0|0.15|Winchester Model 21
 DLCCoast.esm|02C8B0|hammer|WeaponExtra1|0|0.15|Winchester Model 94
 DLCCoast.esm|04D39B|hammer|WeaponExtra1|0|0.15|Winchester Model 94

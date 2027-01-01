@@ -188,22 +188,25 @@ namespace Lock
 			if (!known || !gun.id || gun.id > 0xFFFFFF || where == BONES.end() ||
 				!number(degrees, angle) || !degrees.empty() || !std::isfinite(angle) || std::abs(angle) > 180.0f ||
 				!number(taken, gun.taken) || !taken.empty() || !std::isfinite(gun.taken) || gun.taken < 0.15f ||
-				field().empty() || !a_line.empty()) {
+				field().empty()) {
 				return std::nullopt;
 			}
 			const float half = angle * 0.00872664626f;
 			gun.hammer = Hammer{ static_cast<std::size_t>(where - BONES.begin()), { std::sin(half), 0.0f, 0.0f, std::cos(half) } };
-			return gun;
+		} else {
+			const auto slide = part(BONES[0]);
+			auto       taken = field();
+			if (!known || !slide || !number(taken, gun.taken) || !taken.empty()) {
+				return std::nullopt;
+			}
+			gun.parts.push_back(*slide);
+			field();  // the name is for people
 		}
-		const auto slide = part(BONES[0]);
-		auto       taken = field();
-		if (!known || !slide || !number(taken, gun.taken) || !taken.empty()) {
-			return std::nullopt;
-		}
-		gun.parts.push_back(*slide);
-		field();  // the name is for people
 		while (!a_line.empty()) {
 			const auto what = field();
+			if (gun.hammer && what != "with") {
+				return std::nullopt;
+			}
 			if (what == "mag" || what == "with") {
 				const auto plugin = field();
 				auto form = field();
@@ -228,7 +231,7 @@ namespace Lock
 			}
 			gun.parts.push_back(*other);
 		}
-		if (!gun.selectors.empty() && gun.magazines.empty()) {
+		if (!gun.hammer && !gun.selectors.empty() && gun.magazines.empty()) {
 			return std::nullopt;
 		}
 		return gun;
