@@ -1,8 +1,16 @@
 signature	origin	local_id	editor_id	winner	before	after	origin_position	winner_position
-KYWD	TacticalReload.esm	001734	AnimsReloadReserve	MWAN94.esp	link	only	31	305
-ARMO	Fallout4.esm	0B2D8F	Armor_Wastelander_Heavy_Helmet	IronManArmorTiers.esp	001FF83F	001FF83B	1	447
-ARMO	Fallout4.esm	0DDB81	Armor_Wastelander_Medium_Helmet	IronManArmorTiers.esp	001FF83F	001FF83B	1	447
+KYWD	TacticalReload.esm	001734	AnimsReloadReserve	MWAN94.esp	link	only	31	292
+ARMO	Fallout4.esm	0B2D8F	Armor_Wastelander_Heavy_Helmet	IronManArmorTiers.esp	001FF83F	001FF83B	1	435
+ARMO	Fallout4.esm	0DDB81	Armor_Wastelander_Medium_Helmet	IronManArmorTiers.esp	001FF83F	001FF83B	1	435
 ARMO	Fallout4.esm	115AEB	Clothes_InstituteWorkerwithHelmet	Unofficial Fallout 4 Patch.esp	0007FFFB	0001FFFB	1	8
-ARMO	DLCCoast.esm	04FA89	DLC03_Armor_Trapper_Coastal_Helmet	IronManArmorTiers.esp	001F0003	00010003	4	447
-WEAP	F2000.esp	000FF1	WPN_F2000	WeaponBalance.esp	8	9	277	429
-WEAP	MP443.esp	000F9B	WPNRPPGrach	WeaponBalance.esp	9	10	279	429
+ARMO	DLCCoast.esm	04FA89	DLC03_Armor_Trapper_Coastal_Helmet	IronManArmorTiers.esp	001F0003	00010003	4	435
+WEAP	F2000.esp	000FF1	WPN_F2000	WeaponBalance.esp	8	9	264	417
+WEAP	MP443.esp	000F9B	WPNRPPGrach	WeaponBalance.esp	9	10	266	417
+ARMO	Enhanced Vanilla Armor and Clothing.esp	000001	ClothesHornRimmedGlasses	Enhanced Vanilla Armor and Clothing.esp	link	only	335	335
+LVLI	Fallout4.esm	067390	-	Fallout4.esm	absent	1x1x0	1	1
+LVLI	Fallout4.esm	11A36E	-	Fallout4.esm	absent	1x1x0	1	1
+LVLI	Fallout4.esm	11A36F	-	Fallout4.esm	absent	1x1x0	1	1
+LVLI	Fallout4.esm	075931	-	Fallout4.esm	absent	1x1x0	1	1
+LVLI	Fallout4.esm	0D6E6A	-	Fallout4.esm	absent	1x1x0	1	1
+LVLI	Fallout4.esm	19DE9D	-	Fallout4.esm	absent	1x1x0	1	1
+FLST	Fallout4.esm	1F613D	modScrapRecipe_NullMelee_Glass	Unofficial Fallout 4 Patch.esp	9	10	1	8

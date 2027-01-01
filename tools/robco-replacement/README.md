@@ -1,6 +1,12 @@
 # RobCo replacement
 
-Build IronManRobCo.esp last from a fresh, complete load. The table's first row resolves a keyword. The remaining rows produce four ARMO overrides and two WEAP overrides. The armor columns are hexadecimal biped masks. Weapon values are decimal keyword counts with AnimsReloadReserve absent before and present once after. No new forms, lists, SVD edits or aim changes. No replacement ID is assumed for the unresolved glasses rules.
+Build IronManRobCo.esp last from a fresh, complete load. Expect 13 overrides and no new forms. The two link-only rows resolve AnimsReloadReserve and ClothesHornRimmedGlasses. Four ARMO rows clear biped bits. Two WEAP rows add one missing keyword apiece. Six LVLI rows each add one pair of glasses at level 1, count 1, chance none 0. One FLST row adds the same glasses to the scrap list. No hidden SVD or aim rules.
+
+EVAC is light. The low 12 bits of 046001 identify local 000001. The server comparison found these glasses in all six lists and the scrap list only with RobCo enabled. TacticalReload.esm is a full master, so its missing 001ED7 is not shortened.
+
+## Refresh after an audited order change
+
+Run `python prepare.py --refresh SNAPSHOT_FOLDER` here with matching manifest.tsv, plugins.txt and loadorder.txt. Review the diff and run the tests. This updates inputs.json and the two position columns. It does not approve changed record values or update winner names. Verify the installed profile and re-audit rule coverage before accepting a refresh. Keep the snapshot outside the repository.
 
 ## Isolated build
 
@@ -44,11 +50,11 @@ function New-RobCoReplacement {
 New-RobCoReplacement
 ```
 
-For build 8079e965, prepare.py checks the ordered names of seven official masters and 501 enabled plugins against the audited SHA-256 digest. It uses case-folded names joined by LF, UTF-8 without BOM or final newline. The script compares all 508 names to the actual load. The last two table columns give one-based positions in this list, independent of runtime FormIDs. It checks origin, signature, local ID, winning file, editor ID, deletion state and affected old values before creating the output. An unrelated keyword substitution at the same count is preserved if the target keyword remains absent. The digest checks names and order only. Verify the profile and plugin versions independently.
+For manifest d3173494, prepare.py checks seven official masters and 491 enabled plugins against the audited SHA-256 digest. It uses case-folded names joined by LF, UTF-8 without BOM or final newline. The script compares all prepared names to the actual load. The last two table columns give one-based positions in this list, independent of runtime FormIDs. It checks origin, signature, local ID, winning file, editor ID where supplied, deletion state and affected old values before creating the output. An unrelated keyword substitution at the same count is preserved if the target keyword remains absent. The digest checks names and order only. Verify the profile and plugin versions independently.
 
 ## Owner acceptance and rebuild
 
 * Reject any failed run and discard the workspace. Try a partial load and an altered last target in disposable inputs. Both must fail before creating the ESP.
-* Reopen the new light plugin last, check for errors and verify required masters, particularly TacticalReload.esm and the four record origins. Check all links and compare against the immediately preceding winners. Expect exactly six overrides with unchanged IDs. Only the four masks, two keyword arrays and their counts should differ. Confirm the new link resolves once per weapon. No list or keyword overrides.
+* Reopen the new light plugin last, check for errors and verify required masters, including TacticalReload.esm and Enhanced Vanilla Armor and Clothing.esp. Check all links and compare against the immediately preceding winners. Expect exactly 13 overrides with unchanged IDs. Verify the four masks, two keyword additions and seven glasses additions. Compare list flags, prior entries, counts and links. Require one glasses entry per list. Check that copies preserve all unrelated fields. The six base lists use local ID, signature, origin, winner, capacity, link and absence checks because their editor IDs and exact original counts were unavailable in staging. Reject any unexpected difference.
 * Repeat from fresh inputs and compare records. Rebuild after balance, armor slot or order changes. On drift, audit the new winners, including previously redundant rules, before updating the table, order digest, script guards and tests. Never use the old output as input.
 * Compare in game against the previous behavior, including armor combinations, tactical reloads and any reliance on instance data creation. Installation and full checks belong to the owner.
