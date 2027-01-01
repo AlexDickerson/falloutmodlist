@@ -16,16 +16,16 @@ namespace
 	};
 
 	// Plays an animation like the game does: at each reloadComplete it fills the gun up to the size it has then.
-	Played Play(const std::vector<Annotation>& a_clip, std::uint32_t a_loaded, std::uint16_t a_size, std::uint32_t a_spare, float a_stopAt = -1.0f)
+	Played Play(const std::vector<Annotation>& a_clip, std::uint32_t a_loaded, std::uint16_t a_size, std::uint32_t a_spare, float a_stopAt = -1.0f, Tube a_rule = Tube::kNone)
 	{
 		Session       session;
 		Capacity      capacity;
 		std::uint16_t size = a_size;
 		auto          loaded = a_loaded;
 		int           jumps = 0;
-		session.Begin(a_loaded, a_size, a_spare);
+		session.Begin(a_loaded, a_size, a_spare, a_rule);
 		if (session.Found(Marks::Read(a_clip))) {
-			capacity.Take(&size);
+			capacity.Take(&size, Extra(a_rule));
 			capacity.Limit(session.Limit());
 		}
 		float time = 0.0f;
@@ -163,5 +163,64 @@ int main()
 	capacity.Take(&second);
 	capacity.Limit(20);
 	check(second == 10, "never above the gun's own size");
+	const auto row = ParseTube("Example.esp|0abc|clip|5|7");
+	check(row && row->form == 0xabc && row->sizes.size() == 2 && row->rule == Tube::kByClip, "read tube sizes");
+	for (const auto bad : { "", "# note", "x|0|rack|6", "x|1|bad|6", "x|1|port|65535", "x|a|clip|6junk", "x|a|clip|", "x|a|rack|1" }) {
+		check(!ParseTube(bad), "skip invalid tube rows");
+	}
+	const std::vector<Annotation> port{ { 0.5f, "reloadComplete" }, { 1.0f, "HaBCR_LoopStart" },
+		{ 1.5f, "reloadComplete" }, { 2.0f, "HaBCR_LoopEnd" } };
+	check(Play(port, 0, 7, 20, -1, Tube::kByClip).loaded == 8, "port load plus tube");
+	check(Play(plain, 0, 7, 20, -1, Tube::kByClip).loaded == 7, "alternate clip racks last");
+	check(Play(port, 0, 7, 20, -1, Tube::kRack).loaded == 7, "essential first tube round is not a chamber round");
+	check(Play(port, 0, 8, 20, -1, Tube::kInclusive).loaded == 8, "already includes the chamber");
+	check(Play(plain, 7, 7, 20, -1, Tube::kRack).loaded == 8, "top up after racking");
+	check(Play(plain, 1, 7, 20, -1, Tube::kRack).jumps == 6, "one extra pass");
+	check(Play(plain, 8, 7, 20, -1, Tube::kRack).loaded == 8, "already topped up");
+	for (const auto rule : { Tube::kNone, Tube::kRack, Tube::kPort, Tube::kInclusive }) {
+		for (const auto start : { 0u, 1u, 6u, 7u }) {
+			const auto target = 7u + (Extra(rule) && (start || rule == Tube::kPort) ? 1u : 0u);
+			for (auto spare = 0u; spare <= 10; ++spare) {
+				const auto wanted = std::min(spare, target - start);
+				for (auto stop = 1u; stop <= wanted + 1; ++stop) {
+					Session run;
+					run.Begin(start, 7, spare, rule);
+					check(run.Wanted() == wanted, "room and supply");
+					if (!run.Found(marks)) {
+						check(!wanted, "only skip a full gun or no spare ammo");
+						continue;
+					}
+					std::uint16_t value = 7;
+					Capacity limit;
+					limit.Take(&value, Extra(rule));
+					for (auto n = 1u; n <= std::min(stop, wanted); ++n) {
+						check(run.Complete(1.5f) == Session::Round::kCounted, "one completion");
+						limit.Limit(run.Limit());
+						check(value == start + n, "one physical round per event");
+						if (n == stop && stop < wanted) {
+							check(run.AskStop(), "stop after each insertion");
+						}
+						const auto step = run.Tick(2.0f);
+						check(step.ended == (n == std::min(stop, wanted)), "end at requested count");
+					}
+					limit.Restore();
+					check(value == 7, "always restore original capacity");
+				}
+			}
+		}
+	}
+	Session fixed;
+	fixed.Begin(1, 7, 10, Tube::kRack);
+	check(fixed.Found(event00), "fixed sequence can top up");
+	for (int i = 0; i < 7; ++i) {
+		fixed.Complete(0);
+	}
+	check(fixed.Limit() == 8 && fixed.WaitingForEnd(), "fixed partial can use all seven insertions");
+	check(fixed.Complete(0) == Session::Round::kIgnored, "no duplicate credit");
+	capacity.Take(&first, true);
+	capacity.Limit(99);
+	check(first == 7, "at most one above real size");
+	capacity.Restore();
+	check(first == 6, "save restores original size");
 	return failures;
 }

@@ -39,3 +39,20 @@ Compared with HaBCR 1.15 in the game on eleven guns (ALE-429): the same rounds g
 Keep Engine Fixes' `bReloadEnd` on. Without it the Auto-5 can get stuck after a shot at the very end of a reload, with this plugin as with HaBCR.
 
 `tests/` covers the counting, the jumps and the magazine size without the game.
+
+## A round in the chamber
+
+With Magazines 0.9.0 or newer, the shared Reload setting bChamber lets a player top up a loaded tube. Magazines handles the request at tube size. Shell Reload alone sets the limit at each insertion. It checks the loose-gun classification and uses only equipped instances for the extra round. Missing API, missing list, disabled setting or unmatched gun and size keep the old limit. Ammo Switch empties the gun first, so a change of shells follows the empty rule.
+
+[ShellReload_Tubes.txt](data/ShellReload/F4SE/Plugins/ShellReload_Tubes.txt) uses one line per weapon. Use the plugin, local hexadecimal form ID, empty rule and allowed decimal capacities separated by vertical bars. For a tube of seven with enough ammunition:
+
+| Rule | From empty | With a chambered shell |
+| --- | --- | --- |
+| rack | 7 before the top-up | 8 |
+| port | 8 | 8 |
+| clip | 8 with one insertion before the marked loop and none after it, otherwise 7 | 8 |
+| inclusive | The listed size already counts the chamber. A listed 8 stays 8 | 8 |
+
+The 590 has both empty sequences. The 1866 has an essential first tube insertion before the loop and cycles at the end. Its first insertion does not establish a port load. The SPAS uses a fixed sequence with enough insertions for a partial reload from one. The Benelli already includes its first shell. No change to the Model 1895 handled by Reload Rounds. Keep Engine Fixes bReloadEnd enabled.
+
+**UNVERIFIED in game.** Check both 590 reloads and the capacity interpretation, every listed tube size, the final pump or lever stroke, and exits from a fixed sequence. Compare the loaded counter and inventory after every completion from empty, one left, tube size, full and short supply. Interrupt after each insertion, swap guns, save and load, die, and repeat with the option off. The original capacity must return even when the gun holds one more. Check the extra round survives drawing and saving. No new engine hook or layout.

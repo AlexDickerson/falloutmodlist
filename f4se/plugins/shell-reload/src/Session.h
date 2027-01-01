@@ -4,6 +4,8 @@
 //
 // Based on HaBCR by MasterShrew, https://github.com/EnclaveShrew/HaBCR at commit 35fc391 (MIT, see THIRD-PARTY-NOTICES.md).
 
+#include "Tubes.h"
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -104,13 +106,15 @@ namespace ShellReload
 			bool                 ended{ false };
 		};
 
-		void Begin(std::uint32_t a_loaded, std::uint32_t a_capacity, std::uint32_t a_spare)
+		void Begin(std::uint32_t a_loaded, std::uint32_t a_capacity, std::uint32_t a_spare, Tube a_rule = Tube::kNone)
 		{
 			*this = {};
 			phase = Phase::kStarted;
 			starting = a_loaded;
 			capacity = a_capacity;
-			wanted = std::min(a_capacity > a_loaded ? a_capacity - a_loaded : 0, a_spare);
+			spare = a_spare;
+			rule = a_capacity > 1 && a_capacity < UINT16_MAX ? a_rule : Tube::kNone;
+			SetTarget(Extra(rule) && (starting > 0 || rule == Tube::kPort));
 		}
 
 		// Whether this animation loads round by round.
@@ -128,6 +132,12 @@ namespace ShellReload
 			} else {
 				return false;
 			}
+			// Standard 590 closes over the first shell before the loop. AltReload racks last.
+			// Decide only once, even when a view change replaces the clip.
+			if (!selected && rule == Tube::kByClip && starting == 0) {
+				SetTarget(a_marks.HasLoop() && a_marks.before == 1 && a_marks.after == 0);
+			}
+			selected = true;
 			phase = Phase::kLooping;
 			inLoop = 0;
 			nextCancel = 0;
@@ -220,7 +230,7 @@ namespace ShellReload
 		[[nodiscard]] bool WaitingForEnd() const
 		{
 			// A full reload from empty needs the closing part of the animation.
-			return Active() && mode == Mode::kEvent00 && waitingEnd && (starting > 0 || starting + counted < capacity);
+			return Active() && mode == Mode::kEvent00 && waitingEnd && (starting > 0 || starting + counted < target);
 		}
 		[[nodiscard]] bool Active() const { return phase != Phase::kIdle; }
 		[[nodiscard]] bool Searching() const { return phase == Phase::kStarted && wanted > 0; }
@@ -237,6 +247,12 @@ namespace ShellReload
 		[[nodiscard]] std::uint32_t Wanted() const { return wanted; }
 
 	private:
+		void SetTarget(bool a_extra)
+		{
+			target = capacity + (a_extra ? 1u : 0u);
+			wanted = std::min(target > starting ? target - starting : 0u, spare);
+		}
+
 		[[nodiscard]] bool Finished() const { return counted + marks.after >= wanted; }
 
 		[[nodiscard]] float DoneTarget() const
@@ -267,6 +283,10 @@ namespace ShellReload
 		std::uint32_t starting{ 0 };
 		std::uint32_t capacity{ 0 };
 		std::uint32_t wanted{ 0 };
+		std::uint32_t spare{ 0 };
+		std::uint32_t target{ 0 };
+		Tube          rule{ Tube::kNone };
+		bool          selected{ false };
 		std::uint32_t counted{ 0 };
 		std::uint32_t inLoop{ 0 };  // rounds in this turn of the loop
 		std::size_t   nextCancel{ 0 };
@@ -279,12 +299,13 @@ namespace ShellReload
 	{
 	public:
 		// a_size has to stay valid until Restore.
-		void Take(std::uint16_t* a_size)
+		void Take(std::uint16_t* a_size, bool a_extra = false)
 		{
 			Restore();
 			size = a_size;
 			own = a_size ? *a_size : 0;
 			written = own;
+			extra = a_extra && own > 1 && own < UINT16_MAX;
 		}
 
 		void Limit(std::uint32_t a_rounds)
@@ -294,8 +315,9 @@ namespace ShellReload
 			}
 			if (*size != written) {
 				own = *size;  // changed by someone else meanwhile
+				extra = false;
 			}
-			written = static_cast<std::uint16_t>(std::min<std::uint32_t>(a_rounds, own));
+			written = static_cast<std::uint16_t>(std::min<std::uint32_t>(a_rounds, own + (extra ? 1u : 0u)));
 			*size = written;
 		}
 
@@ -314,5 +336,6 @@ namespace ShellReload
 		std::uint16_t* size{ nullptr };
 		std::uint16_t  own{ 0 };
 		std::uint16_t  written{ 0 };
+		bool           extra{ false };
 	};
 }

@@ -1,6 +1,12 @@
 #include "Session.h"
 
+#include <ChamberAPI.h>
+#include <LooseGunsAPI.h>
 #include <Startup.h>
+
+#include <fstream>
+#include <unordered_map>
+#include <utility>
 
 #include <RE/H/hkaAnimation.h>
 #include <RE/H/hkaAnnotationTrack.h>
@@ -19,6 +25,52 @@ namespace
 	using ShellReload::Capacity;
 	using ShellReload::Marks;
 	using ShellReload::Session;
+	using ShellReload::Tube;
+
+	// Published once before installing the hooks. Magazines calls Eligible during
+	// its full check, so that callback must never call the game or take our lock.
+	std::unordered_map<std::uint32_t, ShellReload::TubeRow> tubes;
+	ChamberAPI::Enabled chamberEnabled{ nullptr };
+	LooseGuns::Function loose{ nullptr };
+
+	Tube Rule(std::uint32_t a_weapon, std::uint32_t a_capacity)
+	{
+		const auto it = std::as_const(tubes).find(a_weapon);
+		if (it == tubes.cend()) {
+			return Tube::kNone;
+		}
+		const auto& row = it->second;
+		return std::ranges::find(row.sizes, a_capacity) == row.sizes.end() ? Tube::kNone : row.rule;
+	}
+
+	bool Eligible(std::uint32_t a_weapon, std::uint32_t a_capacity)
+	{
+		return ShellReload::Extra(Rule(a_weapon, a_capacity));
+	}
+
+	void LoadTubes()
+	{
+		const auto data = RE::TESDataHandler::GetSingleton();
+		const auto publish = ChamberAPI::RequestRegisterTube();
+		const auto enabled = ChamberAPI::RequestEnabled();
+		loose = LooseGuns::Request();
+		std::ifstream file{ "Data\\F4SE\\Plugins\\ShellReload_Tubes.txt" };
+		if (!data || !publish || !enabled || !loose || !file) {
+			REX::INFO("ordinary limits: missing Magazines chamber API or tube list");
+			return;
+		}
+		for (std::string line; std::getline(file, line);) {
+			if (auto row = ShellReload::ParseTube(line)) {
+				if (const auto gun = data->LookupForm<RE::TESObjectWEAP>(row->form, std::string{ row->plugin })) {
+					row->plugin = {};  // the line is temporary
+					tubes.emplace(gun->GetFormID(), std::move(*row));
+				}
+			}
+		}
+		chamberEnabled = enabled;
+		publish(Eligible);
+		REX::INFO("{} tube rules registered with Magazines", tubes.size());
+	}
 
 	using GraphEvent = RE::BSAnimationGraphEvent;
 
@@ -41,6 +93,7 @@ namespace
 		RE::hkbClipGenerator* clip{ nullptr };
 		float                 away{ 0.0f };
 		bool                  restoreLater{ false };
+		bool                  extra{ false };
 	} current;
 
 	std::atomic<bool> busy{ false };     // a reload is under way or its size not yet put back
@@ -205,7 +258,12 @@ namespace
 		current.gun = std::move(a_gun);
 		current.away = 0.0f;
 		current.clip = nullptr;
-		current.session.Begin(loaded, current.gun.data->ammoCapacity, carried > loaded ? carried - loaded : 0);
+		const auto id = current.gun.item.object->GetFormID();
+		const auto size = current.gun.data->ammoCapacity;
+		const auto rule = current.gun.item.instanceData.get() && chamberEnabled && chamberEnabled() && loose(id) ?
+		                      Rule(id, size) : Tube::kNone;
+		current.extra = ShellReload::Extra(rule);
+		current.session.Begin(loaded, size, carried > loaded ? carried - loaded : 0, rule);
 		equipped = false;
 		busy = true;
 	}
@@ -227,7 +285,7 @@ namespace
 		}
 		current.clip = clip;
 		if (!current.capacity.Held()) {
-			current.capacity.Take(&current.gun.data->ammoCapacity);
+			current.capacity.Take(&current.gun.data->ammoCapacity, current.extra);
 			REX::INFO("{}: {} rounds one by one, {}", NameOf(clip), current.session.Wanted(),
 				marks.HasLoop() ? std::format("loop {:.3f} to {:.3f} s", *marks.loopStart, *marks.loopEnd) : "by event00");
 		}
@@ -290,6 +348,10 @@ namespace
 			if (!session.Active()) {
 				return false;
 			}
+			if (current.clip && !AnyNode<RE::hkbClipGenerator>(a_nodes, [](const RE::hkbClipGenerator& a_clip) { return &a_clip == current.clip; })) {
+				current.clip = nullptr;
+				session.LostClip();
+			}
 			if (session.Searching()) {
 				Search(a_nodes);
 			}
@@ -303,6 +365,9 @@ namespace
 				switch (session.Complete(current.clip ? current.clip->m_localTime : 0.0f)) {
 				case Session::Round::kCounted:
 					current.capacity.Limit(session.Limit());
+					if (current.extra) {
+						REX::INFO("tube {:08X} reloadComplete {}: limit {}", current.gun.item.object->GetFormID(), session.Counted(), session.Limit());
+					}
 					break;
 				case Session::Round::kStop:
 					End("stopped", true);
@@ -332,6 +397,11 @@ namespace
 
 		static void Advance(RE::PlayerCharacter& a_player, float a_delta)
 		{
+			if (a_player.IsDead(false)) {
+				const std::scoped_lock guard{ current.lock };
+				End("death");
+				return;
+			}
 			const bool changed = equipped.exchange(false);
 			const auto held = changed ? GunInHand(a_player) : Gun{};
 			RE::BSTSmartPointer<RE::BSAnimationGraphManager> manager;
@@ -449,6 +519,7 @@ namespace
 			REX::ERROR("off, because the game has no player yet");
 			return;
 		}
+		LoadTubes();
 		RE::BSTEventSink<GraphEvent>* const events = player;
 		Install<Events>(*reinterpret_cast<const std::uintptr_t*>(events), 0x1);
 		Install<UpdateAnimation>(REL::Relocation<std::uintptr_t>{ RE::PlayerCharacter::VTABLE[0] }.address(), 0x9F);
@@ -470,6 +541,21 @@ namespace
 				Start();
 			}
 			break;
+		case F4SE::MessagingInterface::kPreSaveGame:
+			{
+				const std::scoped_lock guard{ current.lock };
+				current.capacity.Restore();
+				break;
+			}
+		case F4SE::MessagingInterface::kPostSaveGame:
+			{
+				const std::scoped_lock guard{ current.lock };
+				if (current.gun.data && current.session.Active() && current.session.GetMode() != Session::Mode::kNone && !current.capacity.Held()) {
+					current.capacity.Take(&current.gun.data->ammoCapacity, current.extra);
+					current.capacity.Limit(current.session.Limit());
+				}
+				break;
+			}
 		case F4SE::MessagingInterface::kPreLoadGame:
 		case F4SE::MessagingInterface::kNewGame:
 			{
