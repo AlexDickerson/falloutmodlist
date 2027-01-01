@@ -1,7 +1,7 @@
 """Optional private adapter for five guns. Never stage its output."""
 import sys
 from pathlib import Path
-from room import NAME, ROOT, SETS, entries, ordered, esp, field, fields, group, record, struct, u
+from room import NAME, ROOT, race_id, SETS, entries, ordered, esp, field, fields, group, record, struct, u
 
 GUNS = [('CW9mmPistol.esp', 0xfa5), ('Eb_1911.esp', 0x808), ('PPSh-41.esp', 0x800),
         ('Remington870.esp', 0x15), ('MWIIM4.esp', 1)]
@@ -47,16 +47,30 @@ def range_weapons(official, own):
     return group(b'WEAP', 0, b''.join(weapons))
 
 
+def additions(masters, rows):
+    """Target each test graph without changing the shared human graph."""
+    owner = len(masters) << 24
+    room = masters.index(NAME) << 24
+    records = []
+    for i, (tag, _) in enumerate(SETS):
+        assert rows[i], tag
+        target = room | ((race_id(i) + 1) & 0xffffff)
+        data = fields(EDID='IMPrivateGuns' + tag, DATA=bytes(200))
+        data += b''.join(rows[i]) + fields(SADD=target)
+        records.append(record(b'RACE', owner + 0x810 + i, data))
+    return group(b'RACE', 0, b''.join(records))
+
+
 def adapter(snapshot, out, official):
     root = out / 'Meshes' / ROOT / 'IMSets'
     folders = {p.name: {str(f.parent.relative_to(p)).replace('.', '') for f in p.rglob('*.hkx')}
                for p in root.iterdir()}
     masters = ['Fallout4.esm'] + [name for name, _ in GUNS] + [NAME]
-    rows = []
+    rows = [[] for _ in SETS]
     for index, (name, form) in enumerate(GUNS, 1):
         src = esp.Plugin(snapshot / name, name)
         grip = weapon_grip(src, form)
-        count = len(rows)
+        count = sum(map(len, rows))
         for r in src.records(['RACE']):
             data = src.data(*r[2:])
             if dict(esp.subs(data)).get('SADD') != u(0x166729):
@@ -84,15 +98,12 @@ def adapter(snapshot, out, official):
                 else:
                     for i, (tag, pack) in enumerate(SETS):
                         search = ordered(paths, tag, pack, folders[pack], grip)
-                        if any('\\IMSets\\' in p for p in search):
-                            rows.append(fields(SAKD=((len(masters)-1) << 24) + 0x810 + i) + prefix + behavior
-                                        + b''.join(fields(SAPT=p) for p in search) + fields(SRAF=1))
-        print(name, len(rows) - count)
-    assert rows
-    head = fields(HEDR=struct.pack('<fII', 1, 5, 0x803))
+                        rows[i].append(prefix + behavior + b''.join(fields(SAPT=p) for p in search)
+                                       + fields(SRAF=1))
+        print(name, sum(map(len, rows)) - count)
+    head = fields(HEDR=struct.pack('<fII', 1, 4 + len(rows), 0x810 + len(rows)))
     head += b''.join(fields(MAST=m, DATA=bytes(8)) for m in masters)
-    race = fields(EDID='IMPrivateGuns', DATA=bytes(200)) + b''.join(rows) + fields(SADD=0x166729)
-    body = group(b'RACE', 0, record(b'RACE', (len(masters) << 24) + 0x800, race))
+    body = additions(masters, rows)
     body += range_weapons(official, len(masters) << 24)
     (out / 'IronManAnimWeapons.esp').write_bytes(record(b'TES4', 0, head, 0x200) + body)
 

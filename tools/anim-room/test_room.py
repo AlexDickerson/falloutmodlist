@@ -95,3 +95,19 @@ def test_emitted_search_order():
         assert paths[0] == expand(['+player', r'+weapon\pistol\player', r'+weapon\gripriflestraight\player'][i])
         if i:
             assert paths.index(private) > paths.index(expand(examples[i][0][1]))
+
+
+def test_private_gun_targets():
+    from modded import additions
+    import struct
+    rows = [[room.fields(SGNM='Test.hkx', SAPT=room.ROOT, SRAF=1)] for _ in room.SETS]
+    blob = additions(['Fallout4.esm', room.NAME], rows)
+    offset = 24
+    for i in range(len(rows)):
+        sig, size, flags, fid = struct.unpack_from('<4sIII', blob, offset)
+        assert sig == b'RACE' and fid == 0x2000810 + i
+        data = blob[offset+24:offset+24+size]
+        assert dict(room.esp.subs(data))['SADD'] == room.u(room.race_id(i) + 1)
+        assert len(list(room.entries(data))) == 1
+        offset += 24 + size
+    assert offset == len(blob)

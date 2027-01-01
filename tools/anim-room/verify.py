@@ -57,19 +57,18 @@ def verify(root, inputs):
                         changed += 1
                 assert changed
             elif r[0] == 'RACE':
-                sets = set()
-                for entry, role in entries(p.data(*r[2:])):
-                    assert role in (0, 1)
+                index = (r[1] & 0xffffff) - 0x810
+                assert 0 <= index < len(SETS)
+                raw = p.data(*r[2:])
+                target = (p.masters.index(NAME.lower()) << 24) | ((race_id(index) + 1) & 0xffffff)
+                assert dict(esp.subs(raw))['SADD'] == u(target)
+                for entry, role in entries(raw):
+                    assert role == 1
                     actors = [v for k, v in entry if k == 'SAKD']
                     assert not set(actors).intersection([u(0x6b508), u(0x1abc07)])
-                    assert entry[0][0] == 'SAKD'
-                    key = int.from_bytes(actors[0], 'little')
-                    assert key >> 24 == (1 if file.name == NAME else p.masters.index(NAME.lower()))
-                    sets.add(key & 0xffffff)
                     paths = [v[:-1].decode('latin1') for k, v in entry if k == 'SAPT']
-                    assert any('\\IMSets\\' in path for path in paths) and '\\IMSets\\' not in paths[-1]
                     assert all((meshes / d).is_dir() for d in paths if '\\IMSets\\' in d)
-                assert sets == set(range(0x810, 0x810 + len(SETS)))
+    assert counts['IronManAnimWeapons.esp']['RACE'] == len(SETS)
     assert direct == {p for p in assets if not p.endswith('add.hkx')}
     assert counts[NAME]['RACE'] == 2 * len(SETS)
     assert counts[NAME]['ACHR'] == counts[NAME]['NPC_'] == 4 * (1 + len(SETS))

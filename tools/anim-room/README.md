@@ -31,7 +31,8 @@ The action buttons request animations and the game can reject them.
 Check each movement, shot and hit visually. Additions to the original
 human graph do not automatically reach race copies. The private weapons
 plugin supplies heavy and launcher test weapons and requires its five gun
-masters. Keep meshes, generated plugins, SDK inputs, captures and logs private.
+masters. It targets each copied graph separately with the supported third-person
+weapon entries. Load it after the room and all five gun plugins. Keep meshes, generated plugins, SDK inputs, captures and logs private.
 
 ## Direct player
 
