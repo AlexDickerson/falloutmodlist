@@ -106,7 +106,8 @@ namespace
 			if (hit * length < Offset::clearance) {
 				closeLayer = static_cast<int>(layer);
 			}
-			if (!object || RE::TESObjectREFR::FindReferenceFor3D(object) != &player) {  // UNVERIFIED: Site Markers Look
+			if (layer != RE::COL_LAYER::kCameraSphere &&  // UNVERIFIED: layer 36 at eye during wall strafe
+					(!object || RE::TESObjectREFR::FindReferenceFor3D(object) != &player)) {  // UNVERIFIED: Site Markers Look
 				return hit;
 			}
 			++selfHits;
@@ -160,6 +161,7 @@ namespace
 			const auto mount = Offset::Requested(a_view.worldToCam, a_settings.side, a_settings.up);  // UNVERIFIED: Site Markers ViewOf
 			const float length = mount.Length();
 			hit = length > 0 ? Probe(player, eye, mount * ((length + Offset::extra) / length), selfHits, closeLayer) : 1.0f;
+			minFraction = std::min(minFraction, hit);
 			reach = Offset::Reach(length, hit, reach, dt);
 			scale = length > 0 ? reach / length : 0;
 			const auto offset = mount * scale;
@@ -191,11 +193,12 @@ namespace
 			if (source && wrapper) {
 				auto point = source->world.translate;  // UNVERIFIED
 				const auto contribution = wrapper->GetLuminanceAtPoint(point, nullptr);  // UNVERIFIED: 170662
-				REX::INFO("eye {} {} {} source {} {} {} radius {} dimmer {} excluded {} contribution {} offset cm right {} up {} probe fraction {} shadows {} self hits {} near layer {}",
+				REX::INFO("eye {} {} {} source {} {} {} radius {} dimmer {} excluded {} contribution {} offset cm right {} up {} probe fraction {} shadows {} self hits {} near layer {} min fraction {}",
 					eye.x, eye.y, eye.z, point.x, point.y, point.z, source->GetRadius(), source->dimmer, wrapper->excludeFromPointLuminance, contribution,  // UNVERIFIED
-					config.side * scale, config.up * scale, hit, wrapper->IsShadowLight(), selfHits, closeLayer);  // UNVERIFIED
+					config.side * scale, config.up * scale, hit, wrapper->IsShadowLight(), selfHits, closeLayer, minFraction);  // UNVERIFIED
 				selfHits = 0;
 				closeLayer = -1;
+				minFraction = 1;
 			}
 		}
 
@@ -237,6 +240,7 @@ namespace
 		float reach{};
 		float scale{};
 		float hit{};
+		float minFraction{ 1 };
 		unsigned selfHits{};
 		int closeLayer{ -1 };
 		bool failed{};
