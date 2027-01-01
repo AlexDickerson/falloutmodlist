@@ -106,37 +106,70 @@ def ordered(paths, tag, pack, available, grip=None):
     return list(dict.fromkeys(result))
 
 
+def race_id(index):
+    return OWN + 0x8a0 + 2 * index
+
+
+def search_order(entry, role, tag, pack, available):
+    paths = [v[:-1].decode('latin1') for k, v in entry if k == 'SAPT']
+    actors = [v for k, v in entry if k == 'SAKD']
+    if role not in (0, 1) or any(x in actors for x in (u(0x6b508), u(0x1abc07))):
+        return paths
+    if not paths or any(x in ' '.join(paths).lower() for x in ('1stperson', 'player', 'synth', 'powerarmor')):
+        return paths
+    # Promote only the matching grip. The root contains assault poses.
+    targets = [v for k, v in entry if k == 'STKD']
+    grip = None
+    if role == 1:
+        for key, folder in ((0x1f948, 'pistol'), (0x464ef, 'gripriflestraight'), (0x1f947, 'assault')):
+            if u(key) in targets:
+                grip = folder
+                break
+    return ordered(paths, tag, pack, available, grip)
+
+
+def race_copy(raw, source, fid, tag, pack, available):
+    result = []
+    entry = []
+    for k, v in esp.subs(raw):
+        if k in ('SAKD', 'STKD', 'SGNM', 'SAPT'):
+            entry.append((k, v))
+            continue
+        if k == 'SRAF':
+            paths = search_order(entry, int.from_bytes(v, 'little'), tag, pack, available)
+            result.extend(field(q.encode(), x) for q, x in entry if q != 'SAPT')
+            result.extend(fields(SAPT=path) for path in paths)
+            entry.clear()
+        elif k == 'EDID':
+            v = zstring(f'IM{tag}{source}')
+        elif k == 'FULL':
+            v = zstring('Test ' + tag)
+        elif k == 'DESC':
+            v = zstring('')
+        elif k == 'SRAC':
+            assert source == 0x13746 and v == u(0x166729)
+            result.append(fields(RNAM=0x13746))
+            v = u(fid + 1)
+        result.append(field(k.encode(), v))
+    assert not entry
+    return record(b'RACE', fid, b''.join(result))
+
+
 def graphs(base, folders):
-    data = next(base.data(*r[2:]) for r in base.records(['RACE']) if r[1] == 0x166729)
-    rows = []
-    for entry, role in entries(data):
-        actors = [v for k, v in entry if k == 'SAKD']
-        paths = [v[:-1].decode('latin1') for k, v in entry if k == 'SAPT']
-        if role not in (0, 1) or any(x in actors for x in (u(0x6b508), u(0x1abc07))):
-            continue
-        if not paths or any(x in ' '.join(paths).lower() for x in ('1stperson', 'player', 'synth', 'powerarmor')):
-            continue
-        for i, (tag, pack) in enumerate(SETS):
-            search = ordered(paths, tag, pack, folders[pack])
-            if search == paths:
-                continue
-            prefix = fields(SAKD=OWN + 0x810 + i)
-            prefix += b''.join(field(k.encode(), v) for k, v in entry if k != 'SAPT')
-            rows.append(prefix + b''.join(fields(SAPT=p) for p in search) + fields(SRAF=role))
-    print(len(rows), 'subgraphs')
-    assert rows
-    return record(b'RACE', OWN + 0x803, fields(EDID='IMAnimAdditive', DATA=bytes(200))
-                  + b''.join(rows) + fields(SADD=0x166729))
+    sources = (0x13746, 0x166729)
+    raw = {r[1]: base.data(*r[2:]) for r in base.records(['RACE']) if r[1] in sources}
+    return b''.join(race_copy(raw[src], src, race_id(i) + j, tag, pack, folders[pack])
+                    for i, (tag, pack) in enumerate(SETS) for j, src in enumerate(sources))
 
 
 def npc(i, label, team=0):
     gunner, female = team % 2, team // 2
     index = i + team * (len(SETS) + 1)
-    keys = (b'' if gunner else u(0x24593)) + (u(OWN + 0x80f + i) if i else b'')
+    keys = (b'' if gunner else u(0x24593))
     data = fields(EDID=f'IMSubject{index}') + scripts('IMAnimSubject', [])
     data += fields(OBND=struct.pack('<6h', -22, -14, 0, 22, 14, 128),
                    ACBS=struct.pack('<I8H', 8 + female, 30, 10, 0, 0, 30, 0, 0, 0),
-                   VTCK=0x83c7a if gunner else 0x1f5ca, RNAM=0x13746, WNAM=0xada90, ATKR=0x13746, COCT=2)
+                   VTCK=0x83c7a if gunner else 0x1f5ca, RNAM=race_id(i - 1) if i else 0x13746, WNAM=0xada90, ATKR=0x13746, COCT=2)
     data += fields(CNTO=u(0x463f) + u(1)) + fields(CNTO=u(0x1f278) + u(300))
     data += fields(AIDT=bytes(2) + b'\x32' + bytes(21), **({'KSIZ': len(keys)//4, 'KWDA': keys} if keys else {}),
                    CNAM=0x5f970, FULL=('Gunner / ' if gunner else 'Raider / ') + label, DATA=b'', DNAM=struct.pack('<4H', 100, 50, 0, 1),
@@ -170,7 +203,8 @@ def plugin(base, folders):
         data += fields(OBND=struct.pack('<6h', -24, -22, 0, 24, 23, 87), FULL=label,
                        MODL='SetDressing\\Consoles\\ConButtonStand01.nif', PNAM=0x334ccc, FNAM=bytes(2))
         acti += record(b'ACTI', OWN + 0x820 + i, data)
-        place(OWN + 0x820 + i, w/2 + (i-(len(BUTTONS)-1)/2)*60, 390, angle=90, fid=OWN + 0x980 + i)
+        if i not in (6, 15):  # No live keyword buttons in the race room.
+            place(OWN + 0x820 + i, w/2 + (i-(len(BUTTONS)-1)/2)*60, 390, angle=90, fid=OWN + 0x980 + i)
     npcs = b''
     for i, label in enumerate(['Reference'] + [x[0] for x in SETS]):
         x = w/2 + (i-(n-1)/2)*160
@@ -214,7 +248,7 @@ def plugin(base, folders):
     parts = [(b'KYWD', keywords), (b'GLOB', counters), (b'RACE', graphs(base, folders)), (b'ACTI', acti),
              (b'NPC_', npcs), (b'ALCH', hotkeys), (b'CELL', cells), (b'NAVI', navi)]
     blob = b''.join(group(k, 0, v) for k, v in parts)
-    count = 6 + len(parts) + len(keys) + 1 + len(BUTTONS)+1 + len(row) + 6 + len(loose) + len(kept) + 1
+    count = 6 + len(parts) + len(keys) + 2 * len(SETS) + len(BUTTONS)+1 + len(row) + 6 + len(loose) + len(kept) + 1
     head = fields(HEDR=struct.pack('<fII', 1, count, 0x1000), MAST='Fallout4.esm', DATA=bytes(8))
     return record(b'TES4', 0, head, 0x200) + blob
 

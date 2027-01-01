@@ -10,32 +10,28 @@ python scripts.py "<SDK root>" "<new private output>/Scripts"
 ```
 
 Open with `coc IronManAnimRoom`. Face north. From left to right use Idle,
-Walk, Aim, Fire, Next set, Reset and Live swap. The following buttons change
-faction, sex, weapon and action, play the action, toggle repeat, step back
-one action or weapon, and give test hotkeys. Stand clear of the lanes.
-The Get comparison hotkeys button uses favorite slots 1 and 2 on this throwaway save. It gives
-200 uses each of Cycle and Spread for the room or nearby human raiders and
-Gunners. A keyword change may leave an already loaded graph unchanged.
-Weapons include the eight base categories and five from enemy loadout pools.
-The private IronManAnimWeapons.esp must load after IronManAnimRoom.esp
-and those five gun plugins. It includes two private range weapons to preserve the
-heavy and launcher grips without modifying the power armor rules. Keep it out of version control.
-The action buttons issue requests. State, weapon and graph can reject them.
-In particular check flinch location, ammunition, grenade, sprint and jump visually.
-Next set rotates the actors by respawning them with their own set keywords.
-Reset restores the default order, reference first. Live swap is a diagnostic
-that changes keywords and calls the void AttemptAnimationSetSwitch method.
-It does not establish that the graph reloaded. Reload the test game if needed.
+Walk, Aim, Fire, Next set and Reset. The next buttons change faction, sex,
+weapon and action, play the action, toggle repeat and step back one action
+or weapon. Stand clear of the firing lanes. Use the console to call
+`cf Press 5` on the controller to reset or `cf Press 4` to rotate the
+twelve test subjects by respawning them. Reference stays in place.
+There are no live swap or hotkey buttons in this build.
 
-The ESP adds a keyword-gated subgraph record targeting HumanRaceSubGraphData.
-Each folder is searched in player (when selected), shared, then original order.
-For movement, the pack's MT Player and Neutral folders come before archetype paths.
-For custom guns the pack grip comes first. Without an AnimsGrip keyword, the
-adapter uses WeaponType. Only assault grips promote the root above custom paths.
-No records override HumanRace, the player's graph or any weapon base.
-No player, synth or first-person entries are targeted. No AnimTextData is supplied.
-Use the private manifest beside the output to compare input hashes. Never distribute
-the meshes, scripts from the SDK, captures or logs.
+Each set gets a private HumanRace copy with HumanRace as its armor race
+and its own subgraph. Only test subjects use those copies. The room leaves
+Reference on HumanRace. Weapon searches promote the matching pistol,
+straight grip or assault folder. Other folders are interleaved with their
+originals. The root carries assault poses, so it stays behind pistol and
+shotgun folders for those weapons. Movement prefers a matching player
+or neutral folder before the original archetype. No set keyword selects
+animations. The desk still uses the set array to count lanes.
+
+Use a fresh game. Compare the drawn weapon over several idle cycles.
+The action buttons request animations and the game can reject them.
+Check each movement, shot and hit visually. Additions to the original
+human graph do not automatically reach race copies. The private weapons
+plugin supplies heavy and launcher test weapons and requires its five gun
+masters. Keep meshes, generated plugins, SDK inputs, captures and logs private.
 
 ## Direct player
 

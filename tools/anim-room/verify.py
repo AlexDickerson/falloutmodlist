@@ -6,7 +6,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from room import NAME, ROOT, SETS, esp, entries, struct, u
+from room import NAME, ROOT, SETS, esp, entries, struct, u, race_id
 
 
 def verify(root, inputs):
@@ -34,7 +34,29 @@ def verify(root, inputs):
                 path = dict(esp.subs(p.data(*r[2:])))['GNAM'][:-1].decode().lower()
                 assert path in assets and not path.endswith('add.hkx') and path not in direct
                 direct.add(path)
-            if r[0] == 'RACE':
+            if file.name == NAME and r[0] == 'NPC_':
+                data = dict(esp.subs(p.data(*r[2:])))
+                i = (r[1] - 0x1000840) % (len(SETS) + 1)
+                assert data['RNAM'] == u(race_id(i - 1) if i else 0x13746)
+                assert data.get('KWDA', b'') in (b'', u(0x24593))
+            if file.name == NAME and r[0] == 'RACE':
+                raw = p.data(*r[2:])
+                data = dict(esp.subs(raw))
+                if 'SRAC' in data:
+                    assert data['RNAM'] == u(0x13746) and data['SRAC'] == u(r[1]+1)
+                    continue
+                assert 'SADD' not in data
+                changed = 0
+                for entry, role in entries(raw):
+                    paths = [v[:-1].decode('latin1') for k, v in entry if k == 'SAPT']
+                    private = [path for path in paths if '\\IMSets\\' in path]
+                    if private:
+                        assert role in (0, 1)
+                        assert all((meshes / path).is_dir() for path in private)
+                        assert not any(k == 'SAKD' and v in (u(0x6b508), u(0x1abc07)) for k, v in entry)
+                        changed += 1
+                assert changed
+            elif r[0] == 'RACE':
                 sets = set()
                 for entry, role in entries(p.data(*r[2:])):
                     assert role in (0, 1)
@@ -49,6 +71,7 @@ def verify(root, inputs):
                     assert all((meshes / d).is_dir() for d in paths if '\\IMSets\\' in d)
                 assert sets == set(range(0x810, 0x810 + len(SETS)))
     assert direct == {p for p in assets if not p.endswith('add.hkx')}
+    assert counts[NAME]['RACE'] == 2 * len(SETS)
     assert counts[NAME]['ACHR'] == counts[NAME]['NPC_'] == 4 * (1 + len(SETS))
     with (root.parent / (root.name + '-clips.tsv')).open() as f:
         rows = list(csv.DictReader(f, delimiter='\t'))
