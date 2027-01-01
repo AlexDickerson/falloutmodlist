@@ -10,7 +10,7 @@ python game.py release s3fa91c
 
 `run`, `start`, `send`, `picture`, `stop`, `renew` and `release` work as for the PC's slots, with `--list` and `--no-ui` too. Results come in the same layout, so `report.py` and `frames.py` read them. A claim of the server's starts with `s`.
 
-An outside agent (Codex) claims slots here and on the PC like any thread. Only a claim for the whole PC without `--in-turn` is refused for a name that starts with `Codex`. Its rules are in [AGENTS.md](../../AGENTS.md). Its rules are in [AGENTS.md](../../AGENTS.md#testing-in-the-game-on-the-server).
+An outside agent (Codex) claims slots here and on the PC like any thread. A claim for the whole PC without `--in-turn` is refused for a name that starts with `Codex` until `config.json` says `"codex_installs": true`. Its rules are in [AGENTS.md](../../AGENTS.md). Its rules are in [AGENTS.md](../../AGENTS.md#testing-in-the-game-on-the-server).
 
 Server claims don't count against the PC: they go on while the game is played or another program is open, and they never hold up an install. They are in `server-state.json`, apart from `state.json`, so that an older copy of the tool doesn't see them. `stop-all` ends them too.
 

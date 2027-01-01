@@ -17,7 +17,8 @@ You work on a Fallout 4 modlist, as an equal of the Claude threads that also wor
   - The task's definition of done is met, and the task doesn't say to stop for a check first.
   - The Python tests for what you changed pass, and so does the GitHub build where it runs (changes under `f4se/`).
   - Nothing is left to test in the game: you have run the tests yourself, on the server or the PC, and no address, hook or layout you added is still `UNVERIFIED`.
-  - You have read your own diff once more against the [code review rules](#code-review-rules). Nobody else has to review it first.
+  - You have read your own diff once more against the [code review rules](#code-review-rules). Nobody else has to review it first, except as below.
+- **A second look** is needed for changes to save data (what a plugin writes into or reads from a save) and to engine patches (hooks, addresses, class layouts, writes to game memory). Leave that pull request as a draft and post a comment on the issue that starts `REVIEW NEEDED:`. Merge once a Claude thread has answered.
   - It isn't stacked on a branch that is still unmerged.
 - Otherwise open it as a draft, leave it unmerged and say in your report what it waits for.
 - Merge only pull requests you opened. Merging installs nothing: you still never change the live mod setup.
@@ -42,7 +43,8 @@ On the PC you may research the game's code. `..\engine\` next to your clone hold
 ## Limits
 
 - This repository is public. Never commit personal names, email addresses, keys, login tokens, saves, mod archives, or other authors' assets or plugin data. The same goes for pull request text and logs.
-- You never change the live mod setup: the Mod Organizer folder, its profiles, the downloads folder or the game folder. One Claude thread, the installer, does that; [hand your result over](#handing-over-to-be-installed) to it.
+- You change the live mod setup (the Mod Organizer folder, its profiles, the downloads folder, the game folder) only as [an install](#installing).
+- **Nexus:** you may use the key in the user environment variable `NEXUS_API_KEY`, for downloads the owner has approved (the task says so). Never print it or put it in a file, a log, an issue or a commit.
 - You run the game only through the slot tool, [on the server](#testing-in-the-game-on-the-server) or [on the PC](#testing-in-the-game-on-the-pc).
 - Don't write player-facing text with a narrative voice or function (dialogue, notes, lore, descriptions). A person writes those. Menu labels and popups are fine.
 - Don't edit `modlist/live/` or `modlist/*.csv`. They are a snapshot of the real setup.
@@ -135,6 +137,10 @@ Then `start`, `send`, `stop` and `release` as on the server. Further:
 - One Mod Organizer start per attempt. Never retry it in a loop, and never end a waiting `claim` program: `release` its claim.
 - Fast runs, normal runs and server runs don't compare. Say which each result is.
 
+## The shared notebook
+
+`..\notebook` from your clone (next to it, in the `Contractor` folder) is a private folder of Markdown notes that you and the Claude threads both read and write. Read `index.md` before a task. Put know-how and handover notes there, one subject to a file, and list a new file in the index. Job status and questions stay on the Linear issue. Nothing from the notebook goes into the repository.
+
 ## xEdit and the mod list's files
 
 - Never scan or edit the live mod folders, also not read-only: open handles have blocked installs. Read the copy of the enabled plugins in `_live-plugins` in the work folder (`manifest.tsv` has checksums), and work in your own folder.
@@ -144,9 +150,13 @@ Then `start`, `send`, `stop` and `release` as on the server. Further:
 - A record of a light master: write `masterIndex<<24 + object ID`, then check that the link reaches the record you meant.
 - If a program needs an approval that nobody is there to give, report the exact command. Don't reach it another way.
 
+## Installing
+
+One installer works at a time. Install only when `installing.md` is in the notebook, and follow it. The lock is `python game.py --state "<slots>" claim --pc --install --as "Codex ALE-n" --for "..."`; the tool refuses it while someone else holds or uses the PC, also while the owner is in the game or Mod Organizer, and until installs are switched on for you. The installer's snapshot and full check apply to your install as to any other. Without `installing.md`, hand the files over as below.
+
 ## Handing over to be installed
 
-Put the finished files in `ready\` in your job folder, and post one comment on the issue that starts `READY TO INSTALL:` with: the files, their size and MD5, where each goes, the MD5s of the plugins you built from, record counts, masters, light or full, load position, how you compared it with the current winning records, and which game test passed. The installer takes it from there; what you download or build never goes into the live folders by your hand.
+Until you install yourself, put the finished files in `ready\` in your job folder, and post one comment on the issue that starts `READY TO INSTALL:` with: the files, their size and MD5, where each goes, the MD5s of the plugins you built from, record counts, masters, light or full, load position, how you compared it with the current winning records, and which game test passed. The installer takes it from there.
 
 ## Standing decisions
 
