@@ -4,6 +4,16 @@
   "minMcmVersion": 1,
   "content": [
     {
+      "type": "dropdown",
+      "text": "Night vision key",
+      "help": "Switch worn night vision. Lower West Tek goggles first. None leaves the current setting in place.",
+      "id": "iVisionKey:Light",
+      "valueOptions": {
+        "options": ["None", "Z", "B", "G", "H", "K", "N", "O", "X"],
+        "sourceType": "ModSettingInt"
+      }
+    },
+    {
       "type": "switcher",
       "text": "Enabled",
       "help": "Add a camera light during night vision.",

@@ -1,8 +1,40 @@
 #include "Offset.h"
 #include "Rules.h"
+#include "Switch.h"
 
 int main()
 {
+	static_assert(Vision::Key(0) == 0 && Vision::Key(1) == 'Z' && Vision::Key(2) == 'B' &&
+		Vision::Key(1.5f) == 0 && Vision::Key(9) == 0);
+	constexpr std::array<std::uint32_t, 5> sources{ 1, 2, 3, 4, 5 };
+	Vision::Choice choice;
+	if (!choice.enabled || choice.Press(false) || !choice.enabled || Vision::Matches(0, {}, false) ||
+		Vision::Matches(0x1E07A0, sources, false) || Vision::Matches(0x5D118, sources, false)) {
+		return 21;
+	}
+	for (auto id : sources) {
+		if (Vision::Matches(id, sources, true) || !Vision::Matches(id, sources, false)) {
+			return 22;
+		}
+		for (int i = 0; i < 5; ++i) {
+			if (!choice.Press(true) || choice.enabled || choice.Press(false) || choice.enabled) {
+				return 23;
+			}
+			choice.Restore(1, 4, 0);
+			if (choice.enabled || !choice.Press(true) || !choice.enabled) {
+				return 24;
+			}
+		}
+	}
+	choice.Restore(2, 4, 0);
+	if (!choice.enabled) {
+		return 25;
+	}
+	choice.Restore(1, 0, 0);
+	if (!choice.enabled) {
+		return 26;
+	}
+
 	// Rolled camera with unequal projection scales.
 	const float view[4][4]{ { 0, 0, 2, 100 }, { -3, 0, 0, -30 } };
 	const auto mount = Offset::Requested(view, -40, 8);

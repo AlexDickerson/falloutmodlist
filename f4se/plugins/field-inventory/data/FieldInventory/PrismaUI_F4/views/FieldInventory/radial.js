@@ -14,6 +14,7 @@
     grenade: '<g transform="scale(1.05) translate(-15 -32)"><path d="M4 30C4 22 9 18 15 18S26 22 26 30V42C26 50 21 55 15 55S4 50 4 42z" opacity=".7"/><path d="M10 10H20V18H10zM8 5H24L28 9V24H25V11L22 9H8zM4 32H26V34H4zM4 41H26V43H4z"/></g>',
     pill: '<g transform="scale(.56) translate(-20 -31)"><path d="M8 20H32V56H8z" opacity=".7"/><path d="M6 8H34V18H6zM12 30H28V34H12zM12 38H28V41H12z"/></g>',
     light: '<g transform="scale(.68)"><path d="M-24 -7H2V7H-24zM4 -11H11V11H4z"/><path d="M15 -1.5H26V1.5H15zM14 -12L24 -18 25.5 -15.5 15.5 -9.5zM14 9L15.5 6.5 25.5 12.5 24 15z" opacity=".7"/></g>',
+    goggles: '<g fill="none" stroke="currentColor" stroke-width="3"><circle cx="-8" cy="0" r="6"/><circle cx="8" cy="0" r="6"/><path d="M-12 -5v-4h24v4M-3 0h6"/></g>',
     laser: '<g transform="scale(.68)"><path d="M-26 -8H-6V8H-26z"/><path d="M-4 -1.3H16V1.3H-4z" opacity=".7"/><circle cx="21" cy="0" r="5"/></g>'
   };
 
@@ -96,7 +97,7 @@
   function side(x, y, icon, name, state, keyText, off) {
     var left = x < 0;
     return '<g transform="translate(' + x + " " + y + ')" opacity="' + (off ? 0.7 : 1) + '"><rect x="-72" y="-20" width="144" height="40" fill="rgba(9,12,10,.82)"/><path d="M' + (left ? -72 : 72) + ' -20v40" stroke="rgb(var(--g))" stroke-width="2"/><g class="g" transform="translate(' + (left ? -53 : 48) + ' 0)">' + icon + "</g>" +
-      '<g style="text-anchor:' + (left ? "start" : "end") + '"><text style="text-anchor:inherit" x="' + (left ? -36 : 24) + '" y="-1" font-size="13">' + esc(short(name, 11)) + '</text><text class="d" style="text-anchor:inherit" x="' + (left ? -36 : 24) + '" y="14" font-size="11.5">' + esc(state) + "</text></g>" + key(left ? 57 : -57, 0, keyText) + "</g>";
+      '<g style="text-anchor:' + (left ? "start" : "end") + '"><text style="text-anchor:inherit" x="' + (left ? -36 : 24) + '" y="-1" font-size="13">' + esc(short(name, left ? 11 : 12)) + '</text><text class="d" style="text-anchor:inherit" x="' + (left ? -36 : 24) + '" y="14" font-size="11.5">' + esc(state) + "</text></g>" + key(left ? 57 : -57, 0, keyText) + "</g>";
   }
 
   // From the wheel's lower edge down, following its curve.
@@ -113,6 +114,11 @@
     if (l) {
       h += side(PLACES[0][0], PLACES[0][1], icons.light, "Flashlight", l.hasLight ? (l.light ? "On" : "Off") : "Not on gun", keyName(l.lightKey), !l.hasLight);
       h += side(PLACES[1][0], PLACES[1][1], icons.laser, "Laser", l.hasLaser ? (l.laser ? "On" : "Off") : "Not on gun", keyName(l.laserKey), !l.hasLaser);
+    }
+    var v = data.vision;
+    if (v) {
+      var place = PLACES[l ? 2 : 0];
+      h += side(place[0], place[1], icons.goggles, "Night vision", v.enabled ? "On" : "Off", keyName(v.key), false);
     }
     return h;
   }

@@ -6,6 +6,7 @@
 
 #include <GameThread.h>
 #include <GunLightsAPI.h>
+#include <NightVisionAPI.h>
 #include <RigAPI.h>
 #include <SelectFireAPI.h>
 
@@ -37,6 +38,7 @@ namespace
 	PrismaView        view{ 0 };
 	std::atomic_bool  pageReady{ false };
 	std::string       sent;  // what the page has, only used in tasks
+	NightVisionAPI::Read readVision{};
 	GunLightsAPI::Read  readLights{ nullptr };
 	SelectFireAPI::Read readMode{ nullptr };
 	RigAPI::State       rigState{ nullptr };
@@ -128,11 +130,14 @@ namespace
 		const auto          player = RE::PlayerCharacter::GetSingleton();
 		const auto          stimpak = RE::TESForm::GetFormByID<RE::AlchemyItem>(STIMPAK);
 		const auto          color = panel.color();
+		NightVisionAPI::State vision;
+		const auto worn = readVision && readVision(&vision);
 		GunLightsAPI::State lights;
 		const bool          hasLights = readLights && readLights(&lights);
 		return std::format("{{\"color\":[{},{},{}],{},\"stimpaks\":{},\"rig\":{},\"aidKeys\":{},"
-						   "\"lights\":{}}}",
+						   "\"vision\":{},\"lights\":{}}}",
 			color[0], color[1], color[2], panel.weapons(), player && stimpak ? player->GetInventoryObjectCount(stimpak) : 0, rig, aidKeys.load(),
+			worn ? std::format("{{\"enabled\":{},\"key\":{}}}", vision.enabled, vision.key) : "null",
 			hasLights ? std::format("{{\"hasLight\":{},\"light\":{},\"hasLaser\":{},\"laser\":{},\"lightKey\":{},\"laserKey\":{}}}",
 							lights.hasLight, lights.light, lights.hasLaser, lights.laser, lights.lightKey, lights.laserKey) :
 						"null");
@@ -370,6 +375,7 @@ namespace Radial
 	{
 		panel = a_panel;
 		readLights = GunLightsAPI::Request();
+		readVision = NightVisionAPI::Request();
 		readMode = SelectFireAPI::RequestRead();
 		rigState = RigAPI::RequestState();
 		rigAid = RigAPI::RequestAidItem();
