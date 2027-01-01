@@ -1,0 +1,157 @@
+# Player closed-bolt magazine guns. Unlisted, loose, crank and single-shot guns get no extra round.
+# plugin|local form ID|model or family
+9x39project.esp|00084E|AS VAL
+9x39project.esp|000F9B|VSS
+[cod]bo6_aeasy.esp|000F99|AEK-973
+[cod]bo6hugo.esp|006304|M200
+[cod]bo6kent.esp|000F99|HK433
+[cod]sig-family.esp|0001F7|SIG 552
+[cod]sig-family.esp|000F99|SIG SG 552
+aac_honeybadger.esp|000FD7|AAC Honey Badger
+ak5c.esp|0009E4|ak5c
+ak5c.esp|0009F6|ak5c
+ak5c.esp|000F99|Ak 5C
+alphacccamike14.esp|000800|EBR-14
+am17.esp|000824|am17
+aug-a1.esp|000FAD|aug-a1
+ax50.esp|000F99|ax50
+colt.esp|000026|Kimber Custom
+combinedarmsexpack.esp|001F1B|Mk 12
+combinedarmsexpack.esp|0055BF|Makarov PM
+combinedarmsexpack.esp|007557|P90
+combinedarmsnv.esp|000F9C|Desert Eagle
+combinedarmsnv.esp|000FBF|AUG
+combinedarmsnv.esp|00704A|AS VAL
+combinedarmsnv.esp|00818C|G36
+combinedarmsnv.esp|00A94A|Beretta M9
+combinedarmsnv.esp|0123A3|M82A1
+combinedarmsnv.esp|047465|AKM
+combinedarmsnv.esp|0474D7|SG 550
+combinedarmsnv.esp|047580|PL-15 Lebedev
+combinedarmsnv.esp|04760D|SV-98
+combinedarmsnv.esp|0477F0|M1911
+cw9mmpistol.esp|000611|cw9mmpistol
+cw9mmpistol.esp|000612|cw9mmpistol
+cw9mmpistol.esp|000FA5|Browning Hi-Power
+cwar180.esp|000EEC|cwar180
+cwar180.esp|000FAA|AR-180
+cwm82.esp|000322|cwm82
+cwm82.esp|0005CD|cwm82
+cwm82.esp|000742|cwm82
+cwmk23.esp|000742|cwmk23
+cwmk23.esp|000E5C|cwmk23
+cwmk23.esp|000E5D|cwmk23
+cwraffica.esp|000743|cwraffica
+cwraffica.esp|000F99|Beretta 93R
+cwskorp.esp|000F1C|cwskorp
+cwskorp.esp|000F9C|Skorpion vz. 61
+cwwa2000.esp|000074|cwwa2000
+cwwa2000.esp|000886|cwwa2000
+dakfal.esp|000006|dakfal
+dakfal.esp|00001A|dakfal
+dakfal.esp|00002B|dakfal
+dakfal.esp|000031|dakfal
+dakfr2.esp|000002|dakfr2
+dakfr2.esp|000020|dakfr2
+dakfr2.esp|000021|dakfr2
+dakrugerrifles.esp|00048F|dakrugerrifles
+dakrugerrifles.esp|000EDE|dakrugerrifles
+daksw59.esp|00000D|Smith & Wesson Model 59
+daksw59.esp|00004C|daksw59
+daksw59.esp|00004D|daksw59
+daksw59.esp|000F9A|daksw59
+eb_1911.esp|000100|eb 1911
+eb_1911.esp|000131|eb 1911
+eb_1911.esp|0001A3|eb 1911
+eb_1911.esp|000808|M1911
+escape from boston - fn scar-l.esp|000166|FN SCAR-SC
+escape from boston - fn scar-l.esp|000FD7|FN MK16
+escape from boston - g36.esp|000F9E|HK G36
+escape from boston - kac sr-25.esp|000081|HK G28
+escape from boston - kac sr-25.esp|0000D0|SR-25
+escape from boston - kac sr-25.esp|00027B|G28
+escape from boston - kac sr-25.esp|0003A9|SR-25
+escape from boston - m200 intervention.esp|0000B7|escape from boston - m200 intervention
+escape from boston - m200 intervention.esp|000F99|escape from boston - m200 intervention
+escape from boston - msbs grot b.esp|00026D|escape from boston - msbs grot b
+escape from boston - msbs grot b.esp|000800|escape from boston - msbs grot b
+escape from boston - springfield m14.esp|000800|escape from boston - springfield m14
+escape from boston - srsa2.esp|000F9A|escape from boston - srsa2
+f2000.esp|000FF1|f2000
+fn57.esp|000F9B|FN Five-seveN
+g3family.esp|0000B7|g3family
+g3family.esp|000F99|g3family
+ghbadger.esp|000F99|ghbadger
+giat_famas.esp|0000EA|giat famas
+giat_famas.esp|000FF1|giat famas
+glock19x.esp|000F9B|Glock 19
+groza.esp|000FF1|groza
+hk45.esp|00001E|HK45C
+hk_mp5.esp|000883|hk mp5
+hk_mp5.esp|000F99|hk mp5
+hk_ump.esp|000FCE|HK UMP
+hkm23.esp|000048|hkm23
+hkm23.esp|000800|hkm23
+kedr.esp|000811|kedr
+kvbroadside.esp|000800|kvbroadside
+l118a2.esp|000002|l118a2
+l118a2.esp|00206C|C14
+l96a1.esp|00006E|l96a1
+l96a1.esp|000F9A|l96a1
+m1 carbine.esp|000801|M1 Carbine
+m1a.esp|000F9A|M1A Rifle
+malyuk.esp|00003B|malyuk
+mcmillancs5.esp|000FA8|mcmillancs5
+mk18.esp|000204|mk18
+mk18.esp|000F9D|mk18
+mp443.esp|000F9B|MP-443 Grach
+mp7a2.esp|00000B|mp7a2
+mp7a2.esp|000120|mp7a2
+mw1akilo47.esp|000001|mw1akilo47
+mw1akilo47.esp|0001B4|mw1akilo47
+mw1akilo47.esp|0001BA|mw1akilo47
+mw1akilo47.esp|0001C0|mw1akilo47
+mw1akilo47.esp|0001CD|mw1akilo47
+mw1akilo47.esp|000233|mw1akilo47
+mw1akilo47.esp|000234|mw1akilo47
+mw1akilo47.esp|000235|mw1akilo47
+mw1akilo47.esp|000236|mw1akilo47
+mw1akilo47.esp|0002A0|mw1akilo47
+mw1akilo47.esp|0002A1|mw1akilo47
+mwan94.esp|006304|mwan94
+mwan94.esp|006406|mwan94
+mwan94.esp|00643E|mwan94
+mwan94.esp|00643F|mwan94
+mwan94.esp|008A72|mwan94
+mwiiiacharlie.esp|000001|ACR
+mwiim4.esp|000001|M4A1
+mwiistango25.esp|000A11|mwiistango25
+mwiistango25.esp|000F99|SR-25
+mwpp19.esp|000001|mwpp19
+mwvalpha.esp|000001|mwvalpha
+mwvalpha.esp|0001DD|mwvalpha
+sidearms of the wasteland.esp|000167|1911
+sidearms of the wasteland.esp|00016E|Hi-Power
+sidearms of the wasteland.esp|000172|Beretta
+sigsauerp220.esp|0179A8|SIG Sauer P220
+sigsauerp226.esp|015298|SIG Sauer P226
+sigsauerp320.esp|0000D3|sigsauerp320
+sigsauerp320.esp|000F9B|SIG Sauer P320
+sigsauerp322.esp|014A09|SIG Sauer P322
+sigsauerp365.esp|015202|SIG Sauer P365 XMacro
+sr1mp.esp|00081C|sr1mp
+sr2.esp|000001|sr2
+sr2.esp|000002|sr2
+sr2.esp|000003|sr2
+sr2.esp|000004|sr2
+sr2.esp|000800|sr2
+svd.esp|000003|SVD
+svt40.esp|0008AC|svt40
+svt40.esp|0008C0|svt40
+svt40.esp|000F99|SVT-40
+tactical acr.esp|00002C|tactical acr
+tavorx95.esp|000F9C|Tavor X95
+winters_katt-amr.esp|000001|OM 50
+zenit.esp|00016F|AKM
+zenit.esp|000254|AK-12
+zenit.esp|00032B|AK-74M

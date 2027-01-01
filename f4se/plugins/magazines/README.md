@@ -19,6 +19,16 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 
 `F4SE/Plugins/Magazines.ini` sets the numbers; `iMagazines=0` switches magazines off, rig or not. It is read each time a save loads.
 
+## Keeping the chambered round
+
+With �Keep the chambered round� enabled (the default), a player reloading a listed closed-bolt gun with the same ammo keeps one round. With 12 loaded, a full 30 replaces 11 and the counter reads 31. At 30 a full spare still beats the 29 in the gun. At 31 it cannot. Empty reloads, new guns and ammo changes fill only to magazine size. When changing ammo at 31 the old magazine keeps 30 and the other round stays loose. Inventory includes the loaded rounds.
+
+Only guns in `Magazines_ClosedBolt.txt` qualify. Loose guns, crank guns and capacities below two are excluded. Turn it off in MCM to go back to magazine size. A smaller attachment returns excess rounds to loose ammo. The game still owns all ammunition.
+
+[ChamberAPI.h](include/ChamberAPI.h) exposes the switch and accepts a tube eligibility callback. Magazines can make room for a reload request on such a tube but never adds a shell. The full-size request temporarily raises only the equipped instance's capacity while the key or retry runs. **UNVERIFIED** on instances without private data, quick keys and animation variants. The reload completion uses the existing Ammo Switch setter after the ordinary fill.
+
+For PC verification run `rig-chamber` with proof, `rig-reload-refused` and `rig-slow-reload`. Check the counter and window at 31, 30 and 1. Repeat with a partial spare, a loose reload, auto reload from empty, a dropped key, and both Ammo Switch modes. Switch away and back by quick key, holster, save/load during combat and in peace. Fit smaller and larger magazines at the bench and in the field. Confirm inventory totals, the last burst and slide lock, and unchanged belts, single-round animations and NPCs. Repeat with the switch off.
+
 ## Reloading an empty gun by itself
 
 The switch "Reload an empty gun by itself" is in the mod settings menu (MCM) under Magazines, and applies when the pause menu closes. It is off by default: an empty gun waits for the reload key. MCM keeps the change in `MCM/Settings/Magazines.ini`.
@@ -53,8 +63,8 @@ The game takes a round from the inventory only when it is fired, so the plugin n
 | `PlayerControls::DoAction` | Called to start the reload of an empty gun, as Ammo Switch does. Two of the game's own calls to it and one branch in the code for a fired shot are changed, so that the game doesn't start one |
 | `HUDMenu::AdvanceMovie` | Draws the icons into the counter's clip and hides the number. Needs no change to `HUDMenu.swf`; if the clip isn't found, the number stays |
 
-A change of ammo goes through Ammo Switch: the condition for reloading refuses the game's own reload, and the next player update has Ammo Switch change the ammo and start one. `include/NextMagazineAPI.h` lets another plugin, such as a radial menu, list the types and choose one. `Magazines_NextRounds` says how many rounds the next reload puts in the gun, or the one under way.
+A change of ammo goes through Ammo Switch: the condition for reloading refuses the game's own reload, and the next player update has Ammo Switch change the ammo and start one. `include/NextMagazineAPI.h` lets another plugin, such as a radial menu, list the types and choose one. `Magazines_NextRounds` reports the incoming magazine alone, including during the reload. Magazine Windows 0.1.1 also subtracts the chamber from the current display. Older readers can still use the same export.
 
-Magazines are stored in the F4SE save file only while a fight is tracked. Loading a save or starting a new game clears pending key presses, retries and refusal cues. Completed timing samples stay for the session. Removing the plugin loses nothing.
+Magazines are stored in the F4SE save file while a fight is tracked. Version 3 also remembers guns holding an extra round in peace and reads earlier saves. Loading a save or starting a new game clears pending key presses, retries and refusal cues. Completed timing samples stay for the session. Removing the plugin loses nothing.
 
 Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each press of the reload key, for each dropped press that was made up for, for each gun taken in hand, for each start and end of tracking, and for each reload or draw in between, with the rounds in every spare.

@@ -56,6 +56,141 @@ int main()
 	const auto can = [](const Tracker& a_tracker, const Tracker::Gun& a_gun) { return a_tracker.Decide(a_gun).kind != Kind::kRefuse; };
 	const auto out = [](const Tracker& a_tracker, const Tracker::Gun& a_gun) { return a_tracker.Decide(a_gun).kind == Kind::kLoose; };
 
+	for (auto left : { 0u, 1u, 12u, 30u, 31u }) {
+		for (auto spare = 1u; spare <= 30; ++spare) {
+			Tracker t;
+			auto g = rifle;
+			g.chamber = true;
+			g.loaded = left;
+			g.carried = left + spare;
+			t.Update(g, true, 1);
+			const auto old = left ? left - 1 : 0;
+			check(can(t, g) == (spare > old), "compare just the magazine");
+			check(Tracker::Full(g) == (left == 31), "already full");
+			if (can(t, g)) {
+				check(t.NextRounds(g) == spare, "window excludes the chamber");
+				reload(t, g);
+				check(g.loaded == spare + (left != 0), "partial or full incoming magazine");
+				check(rounds(t.Spares(g)) == (old ? Pouch{ old } : Pouch{}), "return only the magazine");
+				check(g.loaded + old == g.carried, "conservation");
+				check(t.Reload(g) == g.loaded, "duplicate completion");
+			}
+		}
+	}
+	{
+		Tracker t;
+		auto g = rifle;
+		g.chamber = true;
+		g.carried = 120;
+		t.Update(g, true, 1);
+		for (auto n : { 0u, 7u, 12u, 29u }) {
+			fire(t, g, n);
+			t.Update(g, true, 1);
+			reload(t, g);
+			auto total = g.loaded;
+			for (auto spare : t.Spares(g)) {
+				total += spare.rounds;
+			}
+			check(total == g.carried, "several swaps and shots conserve rounds");
+		}
+		t.Update(g, false, 6);
+		check(t.Spares(g).front().rounds == 30, "peace tops up only spares");
+	}
+	{
+		Tracker t;
+		auto g = rifle;
+		g.chamber = true;
+		g.loaded = 12;
+		check(!t.Draw(1, 10) && Tracker::Restore(g, 30) == 30, "fresh equip has no bonus");
+		check(t.Reload(g) == 31, "outside a fight");
+		g.loaded = 31;
+		t.Update(g, true, 1);
+		t.Update(g, false, 6);
+		check(!t.GetState().tracking && t.Draw(1, 10) == 31, "peace keeps a real surplus");
+		fire(t, g, 1);
+		t.Update(g, false, 6);
+		check(!t.Draw(1, 10), "spent surplus stays spent");
+		g.loaded = 12;
+		g.spares = 0;
+		t.Update(g, true, 1);
+		check(t.Reload(g) == 31, "loose reload");
+		g.carried = 17;
+		check(t.Reload(g) == 17, "loose limited by inventory");
+		g.capacity = 1;
+		g.loaded = 1;
+		check(Tracker::Full(g) && !Tracker::Chamber(g), "single shot");
+		g = rifle;
+		check(!Tracker::Chamber(g) && Tracker::Full(g), "off, NPC or excluded");
+	}
+	{
+		Tracker t;
+		auto g = rifle;
+		g.chamber = true;
+		g.loaded = 12;
+		g.others = { { 20, 30 } };
+		g.plan = { 20, 10 };
+		g.spares = 2;
+		t.Update(g, true, 1);
+		t.Choose(1, 20);
+		check(t.NextRounds(g) == 30, "different ammo");
+		g.ammo = 20;
+		g.loaded = 0;
+		g.others = { { 10, g.carried } };
+		g.carried = 30;
+		t.Update(g, true, 1);
+		reload(t, g);
+		check(g.loaded == 30 && t.Spares(g) == Tracker::Pouch{ { 10, 30 }, { 10, 12 } }, "switch returns all old ammo");
+	}
+	{
+		Tracker t;
+		auto g = rifle;
+		g.chamber = true;
+		t.Update(g, true, 1);
+		g.capacity = 60;
+		reload(t, g);
+		check(g.loaded == 31 && t.Draw(1, 10) == 31, "larger attachment keeps old spare size");
+		Tracker restored;
+		restored.SetState(t.GetState());
+		check(restored.Draw(1, 10) == 31, "saved round");
+		g.capacity = 20;
+		check(Tracker::Restore(g, 31) == 21 && t.NextRounds(g) == 20, "smaller magazine leaves surplus loose");
+	}
+
+	{
+		Tracker t;
+		auto g = rifle;
+		g.chamber = true;
+		g.loaded = 31;
+		g.carried = 31;
+		g.spares = 1;
+		g.others = { { 20, 18 } };
+		g.plan = { 20 };
+		t.Update(g, true, 1);
+		t.Choose(1, 20);
+		check(t.Decide(g).kind == Kind::kSwitch, "chosen change even at plus one");
+		g.ammo = 20;
+		g.loaded = 0;
+		g.carried = 18;
+		g.others = { { 10, 31 } };
+		t.Update(g, true, 1);
+		reload(t, g);
+		check(g.loaded == 18 && t.Spares(g) == Tracker::Pouch{ { 10, 30 } }, "31 old rounds become 30 and one loose");
+		check(g.others.at(10) - t.Spares(g).front().rounds == 1, "the old chamber stays in inventory");
+	}
+	{
+		Tracker t;
+		auto g = rifle;
+		g.chamber = true;
+		g.spares = 1;
+		t.Update(g, true, 1);
+		fire(t, g, 30);
+		reload(t, g);
+		fire(t, g, 18);
+		t.Update(g, true, 1);
+		check(out(t, g) && t.NextRounds(g) == 30 && t.Reload(g) == 31, "slow reload with a chamber");
+		g.loaded = g.carried = 0;
+		check(!t.Reload(g), "no ammo never requests a zero fill");
+	}
 	for (const bool rigFirst : { false, true }) {
 		for (const bool combat : { false, true }) {
 			Tracker tracker;

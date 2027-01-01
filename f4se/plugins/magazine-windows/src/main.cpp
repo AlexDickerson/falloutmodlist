@@ -148,7 +148,12 @@ namespace
 					away = away || offset.Length() > AWAY;
 				}
 			}
-			const int  loaded = static_cast<int>(a_player->GetCurrentAmmoCount(GunIndex()));
+			// Older Magazines has no chamber. NextRounds already counts just the incoming magazine.
+			using ClosedBolt = bool (*)(std::uint32_t);
+			static const auto dll = REX::W32::GetModuleHandleW(L"Magazines.dll");
+			static const auto closed = dll ? reinterpret_cast<ClosedBolt>(REX::W32::GetProcAddress(dll, "Magazines_ClosedBolt")) : nullptr;
+			const int total = static_cast<int>(a_player->GetCurrentAmmoCount(GunIndex()));
+			const int loaded = total - (total && gun.capacity > 1 && closed && closed(gun.form) ? 1 : 0);
 			const int  carried = static_cast<int>(a_player->GetInventoryObjectCount(ammo));
 			const bool reloading = a_player->gunState == RE::GUN_STATE::kReloading;
 			const int  next = reloading && reload.Asks(loaded) ? NextRounds() : -1;

@@ -5,6 +5,15 @@
   "content": [
     {
       "type": "switcher",
+      "text": "Keep the chambered round",
+      "help": "Reload with a round left to hold a full magazine plus one on supported guns. Changing ammo empties the chamber.",
+      "id": "bChamber:Reload",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "switcher",
       "text": "Reload an empty gun by itself",
       "help": "Off: an empty gun waits until you press the reload key. Changes apply when you close the pause menu.",
       "id": "bAutoReload:Reload",
