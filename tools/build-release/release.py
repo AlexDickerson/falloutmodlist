@@ -137,12 +137,16 @@ def collect(plan, reports):
         report = json.loads(path.read_text(encoding="utf-8"))
         require(report["build"] == plan["run"])
         for key, row in report["results"].items():
-            require(row["build"] == plan["run"] and key in CHECKS)
+            base = report.get("server_base") is True and row.get("on") == "server"
+            expected = token(plan["ai"]) if base else plan["run"]
+            require(row["build"] == expected and key in CHECKS)
+            if row["state"] == "skipped" and key in results:
+                continue       # an omitted setup never supersedes a measurement
             if key in results:
                 rerun.add(key)
             results[key] = row["state"]
     for key in plan.pop("skipped", []):
-        require(results[key] == "unknown")
+        require(results[key] in ("unknown", "skipped"))
         results[key] = "skipped"
     return dict(plan, results=results, rerun=len(rerun))
 

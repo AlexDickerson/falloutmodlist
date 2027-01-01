@@ -9,12 +9,11 @@ import os
 import re
 from pathlib import Path
 
-from checks import Wrong, check
+from checks import ROOM, ROOM_ID, Wrong, check
 from session import CantTell
 
 PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on the server"
 
-ROOM = "DebugRange"
 # West, east, south and north. Each is on one list only, or nearer to that area's center.
 CORNERS = {"Beacon Hill": ((0, -4), (6, 1), (1, -5), (2, 1)), "Cambridge": ((-8, -2), (5, 4), (-7, -3), (-5, 7))}
 
@@ -43,6 +42,7 @@ def status(game):
 def go(game, x, y):
     """By way of the test room, so that every arrival is a journey behind a loading screen."""
     game.run(f"coc {ROOM}", "!wait 6")
+    game.return_room = ROOM, ROOM_ID
     game.run(f"cow Commonwealth {x} {y}", "!wait 15")
     return status(game)
 

@@ -20,6 +20,7 @@ import subprocess
 import sys
 import time
 import traceback
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -108,7 +109,7 @@ def without_own_list(chosen):
 class Board:
     """Hands out the checks. With a folder, several calls share them: whoever makes a check's folder first has it."""
 
-    def __init__(self, chosen, folder=None, copy=1, seconds=None, server=False):
+    def __init__(self, chosen, folder=None, copy=1, seconds=None, server=False, mixed=False):
         """server: the board as a server copy sees it, without the checks that need the PC."""
         self.folder, self.copy, self.taken, self.server = folder, copy, set(), server
         groups = {}
@@ -119,8 +120,13 @@ class Board:
         if server:
             groups = {k: g for k, g in groups.items() if not any(c.pc for c in g)}
         # The longest first, or one copy ends up with it when the others are done. One that was never timed may be long.
-        long = lambda item: -sum((seconds or {}).get(c.id, 1e6) for c in item[1])
-        for key, group in sorted(groups.items(), key=lambda item: (self.turn(item[1]), long(item))):
+        def order(item):
+            group = item[1]
+            # Give PC workers first pick of the work that Ubuntu can't take.
+            shared = mixed and not any(c.pc for c in group)
+            return self.turn(group), shared, -sum((seconds or {}).get(c.id, 1e6) for c in group)
+
+        for key, group in sorted(groups.items(), key=order):
             self.groups[key] = group
 
     @staticmethod
@@ -466,8 +472,16 @@ def together(reports, chosen):
                 r = {**r, "copy": copy}
             results[id] = merged(results.get(id), r)
     first = min(reports.values(), key=lambda r: r["from"])
-    last = max(reports.values(), key=lambda r: r["to"])
-    return complete({**first, "build": last["build"], "minutes": round((max(r["to"] for r in reports.values()) - first["from"]) / 60, 1), "copies": len(reports), "results": results}, chosen)
+    # A server running the synced base has a different ID from the PC's private list.
+    pc = [r for r in reports.values() if not r.get("server_base")]
+    if not pc:
+        raise Trouble("no PC report for the full check, see the individual server reports")
+    last = max(pc, key=lambda r: r["to"])
+    summary = {**first, "build": last["build"], "to": max(r["to"] for r in reports.values())}
+    if len(pc) < len(reports):
+        summary["server_base"] = True
+    summary.update(minutes=round((summary["to"] - first["from"]) / 60, 1), copies=len(reports), results=results)
+    return complete(summary, chosen)
 
 
 def complete(report, chosen):
@@ -512,8 +526,12 @@ def again_on_pc(report, chosen, run):
     groups = {c.group for c in doubted if c.group}
     again = [c for c in chosen if c in doubted or c.group in groups]       # a group only works as a whole
     second = run([c for c in chosen if c in again or c.id in EVERYWHERE])
+    if second:
+        for name in EVERYWHERE:
+            if new := second["results"].get(name):
+                report["results"][name] = merged(report["results"].get(name), new)
     for c in again:
-        if new := second and second["results"].get(c.id):
+        if c.id not in EVERYWHERE and (new := second and second["results"].get(c.id)):
             report["results"][c.id] = {**new, "on_server": report["results"][c.id]}
     return [c.id for c in doubted if report["results"][c.id].get("on") != "server" and report["results"][c.id]["state"] in ("passed", "partly")]
 
@@ -525,6 +543,36 @@ def known_seconds(file):
         return {}
 
 
+ISOLATED = {
+    "bullet-time-toggle": "isolated PC list with BulletTime.ini and the game in front",
+    "interactions-sexchange": "isolated list with the Quick Start quest",
+}
+
+
+def selection(names, level, targeted):
+    if targeted:
+        return names, {}
+    skip = {name: reason for name, reason in ISOLATED.items() if name in names}
+    if level != "release":
+        names = [name for name in names if name != "area-cells-time"]
+    return [name for name in names if name not in skip], skip
+
+
+BASE_FILES = {
+    "parts_and_reloads", "damage_types", "ak_magazines", "burst", "still_sights",
+    "five_fixes", "reload_key", "muzzle_flash", "magazine_ammo", "weapon_keys", "power_armor_guns",
+}
+
+
+def base_workers(chosen):
+    """Keep list-specific checks and their groups local. The board respects pc for the whole group."""
+    here = Path(__file__).resolve().parent
+    reviewed = {here / "checks.py"} | {here / "extra" / (name + ".py") for name in BASE_FILES}
+    local = {"test-kit", "test-kit-again", *ISOLATED}
+    return [replace(c, pc=True) if c.id in local or c.own_list or Path(c.run.__code__.co_filename).resolve() not in reviewed
+            else c for c in chosen]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--slots", required=True, help="the game-slots folder with config.json and the shared state")
@@ -532,6 +580,8 @@ def main(argv=None):
     ap.add_argument("--for", dest="what", help='what the run is for, shown in the test view, such as "Full check of the 6:24 PM install"')
     ap.add_argument("--round", help="the round's file, for its test kit")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--level", choices=("routine", "deep", "release"),
+                    help="two reloads per weapon, full sweep, or full sweep plus cell timing")
     ap.add_argument("--only", help="names of checks, with commas")
     ap.add_argument("--prove", action="store_true", help="also break each thing on purpose, to see whether its check notices")
     ap.add_argument("--file", action="append", default=[], help="a .py file with more checks; can be given several times")
@@ -542,6 +592,8 @@ def main(argv=None):
     ap.add_argument("--reuse-anyway", action="store_true", help="also share a game for checks that aren't marked as safe for that, to find out whether they are; with --prove, whether they still notice a fault there")
     ap.add_argument("--copies", type=int, default=1, help="share the checks between up to so many copies of the game")
     ap.add_argument("--server", type=int, default=0, help="copies on the Linux server besides --copies, for the checks that don't need the PC; with --copies 0, the server only")
+    ap.add_argument("--server-base", action="store_true",
+                    help="share a round with synced server copies, keeping --list entirely on the PC")
     ap.add_argument("--not-installing", action="store_true", help="with --server: whoever holds the whole PC installs nothing, such as during Alex's play, so server copies don't wait for them")
     ap.add_argument("--copy", type=int, help=argparse.SUPPRESS)      # this call is one of them
     ap.add_argument("--wait", type=float, default=120, help="minutes to queue for a free copy of the game, 120 if left out")
@@ -550,9 +602,15 @@ def main(argv=None):
         extra = [name for file in a.file for name in load_file(file)]
     except (OSError, ValueError) as error:
         ap.error(str(error))
+    if (a.level or a.server_base) and a.round and not a.only:
+        a.full = True       # installer passes --full only when no options were supplied
+    level = a.level or ("routine" if a.full and not a.only else "deep")
     names = a.only.split(",") if a.only else ["util-load", "plugins", *extra] if extra and not a.full else [c.id for c in CHECKS]
     if unknown := set(names) - {c.id for c in CHECKS}:
         ap.error(f"no check called {', '.join(sorted(unknown))}")
+    names, skipped = selection(names, level, a.only)
+    if not names:
+        ap.error("no checks selected, use --only for a dedicated setup")
     out, chosen = Path(a.out), [c for c in CHECKS if c.id in names]
     if out.exists() and not a.copy:
         ap.error(f"{out} already exists; give each session its own folder")
@@ -564,12 +622,22 @@ def main(argv=None):
             slots.changes = slots.usual
     except Trouble as error:
         ap.error(str(error))
+    if a.only and set(names).intersection(ISOLATED):
+        if not a.changes:
+            ap.error("these checks need an explicit isolated --list")
+        if a.server or len(names) != 1:
+            ap.error("run each isolated setup by itself on the PC")
     if slots.changes is None:
         chosen, left_out = without_own_list(chosen)
         if left_out and not a.copy:
             print(f"Left out, because they only run with --list: {', '.join(left_out)}. Run them by name with --list {{}} file.")
     if not (0 if a.server else 1) <= a.copies <= slots.c["copies"]:
         ap.error(f"--copies can be 1 to {slots.c['copies']}, or 0 with --server")
+    if a.server_base:
+        if not (a.server and a.round and a.copies and a.changes):
+            ap.error("--server-base needs --server, --round, --list and PC copies")
+        # Only checks reviewed for the base list. New extra files stay on the PC by default.
+        chosen = base_workers(chosen)
     if a.server:
         if a.round and not a.copies:
             ap.error("--round needs --copies 1 or more, so that util-load and plugins run on the installed list with PrismaUI")
@@ -583,6 +651,7 @@ def main(argv=None):
                     print(f"Left out, because they need the PC: {', '.join(left_out)}")
             if not chosen:
                 ap.error("all of these checks need the PC")
+    slots.check_level = level
     what = a.what or purpose(chosen, not a.only and (not extra or a.full))
     times = slots.folder / "seconds.json"       # how long each check took the last time
     copies = min(a.copies, len(Board(chosen).groups))
@@ -604,28 +673,38 @@ def main(argv=None):
                 print(f"These passed on the PC and not on the server, so they should stay on the PC until that is explained: {', '.join(differ)}")
     else:
         on_server = bool(a.copy) and a.copy > copies and bool(a.server)
-        board = Board(chosen, out / MARKS, a.copy, known_seconds(times), server=on_server) if a.copy else None
+        board = Board(chosen, out / MARKS, a.copy, known_seconds(times), server=on_server, mixed=a.server_base) if a.copy else None
         out = out / f"copy-{a.copy}" if a.copy else out
         say = (lambda text: print(f"[{a.copy}{' server' if on_server else ''}] {text}")) if a.copy else print
         if on_server:
-            slots = ServerCopy(slots, slots.changes, not_installing=a.not_installing)
+            slots = ServerCopy(slots, None if a.server_base else slots.changes, not_installing=a.not_installing)
+            slots.check_level = level
         report = play(slots, chosen, kit, out, a.prove, say, who=a.who, wait=a.wait, board=board, what=what,
                       reuse=not (a.copy or a.round or a.full or a.fresh) and slots.changes is not None and reusable(chosen, a.prove, a.reuse_anyway))
         if a.copy:
             if report:
                 if on_server:
                     mark_server(report["results"])
+                    if a.server_base:
+                        report["server_base"] = True
                 out.mkdir(parents=True, exist_ok=True)
                 (out / "results.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
             return 0
         complete(report, chosen)
+    report["level"] = level
+    for name, reason in skipped.items():
+        print(f"skipped  {name}: {reason}")
+        report["results"][name] = dict(state="skipped", note=reason, at=report["at"], build=report["build"])
     times.write_text(json.dumps(known_seconds(times) | {k: r["seconds"] for k, r in report["results"].items() if "seconds" in r and r.get("on") != "server"}, indent=1), encoding="utf-8")
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     results = list(report["results"].values())
-    count = {s: sum(r["state"] == s for r in results) for s in ("passed", "partly", "failed", "unknown")}
+    count = {s: sum(r["state"] == s for r in results) for s in ("passed", "partly", "failed", "unknown", "skipped")}
     print(f"Build {report['build']}, {report['minutes']} minutes" + (f" in {report['copies']} copies" if "copies" in report else "") + ": " + ", ".join(f"{n} {s}" for s, n in count.items()))
-    if older := sorted(k for k, r in report["results"].items() if r["build"] != report["build"]):
+    if report.get("server_base"):
+        ids = sorted({r["build"] for r in results if r.get("on") == "server"})
+        print(f"Synced server builds: {', '.join(ids) or 'no remaining server results'}")
+    if older := sorted(k for k, r in report["results"].items() if r["build"] != report["build"] and not (a.server_base and r.get("on") == "server")):
         print(f"Someone installed something in between. These ran on an earlier build: {', '.join(older)}")
     return exit_code(results)
 
