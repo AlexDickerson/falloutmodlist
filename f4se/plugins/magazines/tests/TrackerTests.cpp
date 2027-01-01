@@ -156,6 +156,41 @@ int main()
 		check(Tracker::Restore(g, 31) == 21 && t.NextRounds(g) == 20, "smaller magazine leaves surplus loose");
 	}
 
+	{
+		Tracker t;
+		auto g = rifle;
+		g.chamber = true;
+		g.loaded = 31;
+		g.carried = 31;
+		g.spares = 1;
+		g.others = { { 20, 18 } };
+		g.plan = { 20 };
+		t.Update(g, true, 1);
+		t.Choose(1, 20);
+		check(t.Decide(g).kind == Kind::kSwitch, "chosen change even at plus one");
+		g.ammo = 20;
+		g.loaded = 0;
+		g.carried = 18;
+		g.others = { { 10, 31 } };
+		t.Update(g, true, 1);
+		reload(t, g);
+		check(g.loaded == 18 && t.Spares(g) == Tracker::Pouch{ { 10, 30 } }, "31 old rounds become 30 and one loose");
+		check(g.others.at(10) - t.Spares(g).front().rounds == 1, "the old chamber stays in inventory");
+	}
+	{
+		Tracker t;
+		auto g = rifle;
+		g.chamber = true;
+		g.spares = 1;
+		t.Update(g, true, 1);
+		fire(t, g, 30);
+		reload(t, g);
+		fire(t, g, 18);
+		t.Update(g, true, 1);
+		check(out(t, g) && t.NextRounds(g) == 30 && t.Reload(g) == 31, "slow reload with a chamber");
+		g.loaded = g.carried = 0;
+		check(!t.Reload(g), "no ammo never requests a zero fill");
+	}
 	for (const bool rigFirst : { false, true }) {
 		for (const bool combat : { false, true }) {
 			Tracker tracker;

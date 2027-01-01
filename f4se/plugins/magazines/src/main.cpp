@@ -697,7 +697,8 @@ namespace
 	{
 		static bool Hook(RE::PlayerCharacter* a_player, const RE::BGSObjectInstance& a_weapon, std::uint32_t a_equipIndex)
 		{
-			std::optional<Tracker::Gun> extra;
+			std::optional<Tracker::Gun> adjust;
+			bool emptyDraw = false;
 			if (!loading && a_equipIndex == GunIndex().index) {
 				if (const auto gun = Describe(*a_player, a_weapon)) {
 					const std::scoped_lock lock{ mutex };
@@ -709,7 +710,15 @@ namespace
 						const auto target = Tracker::Restore(*gun, *rounds);
 						a_player->equippingAmmoCount = static_cast<std::int32_t>(target);
 						if (target > gun->capacity) {
-							extra = gun;
+							adjust = gun;
+						}
+					} else if (!reloadFinished && rounds && *rounds == 0) {
+						// A tracked empty gun stays empty on draw. Never ask the fill routine
+						// to load zero (it may unequip the ammo).
+						adjust = gun;
+						emptyDraw = true;
+						if (a_player->equippingAmmoCount == 0) {
+							a_player->equippingAmmoCount = -1;
 						}
 					}
 					if (tracker.GetState().tracking) {
@@ -722,11 +731,14 @@ namespace
 			const bool result = original(a_player, a_weapon, a_equipIndex);
 			// equippingAmmoCount can only lower the fill. Use the setter used by Ammo Switch,
 			// after confirming the game actually filled this same gun with the same ammo.
-			if (extra) {
+			if (adjust) {
 				const auto now = DescribeEquipped(*a_player);
-				if (now && now->weapon == extra->weapon && now->ammo == extra->ammo && now->chamber &&
-				    now->capacity == extra->capacity && now->loaded == now->capacity && now->carried > now->loaded) {
-					a_player->SetCurrentAmmoCount(GunIndex(), now->loaded + 1);
+				if (now && now->weapon == adjust->weapon && now->ammo == adjust->ammo && now->capacity == adjust->capacity) {
+					if (emptyDraw) {
+						a_player->SetCurrentAmmoCount(GunIndex(), 0);
+					} else if (now->chamber && now->loaded == now->capacity && now->carried > now->loaded) {
+						a_player->SetCurrentAmmoCount(GunIndex(), now->loaded + 1);
+					}
 				}
 			}
 			return result;
