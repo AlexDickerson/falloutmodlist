@@ -77,6 +77,9 @@ def test_parent_copy_order_and_scope():
     assert "ParentOfKind(src, 6)" in seed and "ParentOfKind(cellRec, 1)" in seed
     assert "src := PriorWinner(parent)" in SCRIPT
     assert "wbCopyElementToFile(src, patch, False, False)" in SCRIPT
+    assert "ElementAssign(dest, LowInteger, src, False)" in SCRIPT
+    assert "Equals(ElementByIndex(src, ElementCount(rec)), Needed(src, 'OFST'))" in SCRIPT
+    assert "Equals(ElementByIndex(src, ElementCount(rec)+1), Needed(src, 'CLSZ'))" in SCRIPT
     row = SCRIPT.split("procedure PatchRow", 1)[1]
     assert row.index("if sig = 'REFR' then SeedParents(src)") < row.index("wbCopyElementToFile")
 
@@ -86,12 +89,12 @@ def test_final_validation_precedes_output():
     assert build.index("CleanMasters(patch)") < build.index("CheckParents;") < build.index("TFileStream.Create")
     guard = SCRIPT.split("procedure CheckParents;", 1)[1].split("procedure PatchRow", 1)[0]
     for check in ("RecordCount(patch)", "parents.IndexOf(key)", "src := PriorWinner(rec)",
-                  "GetFormVersion", "HeaderFlags", "ElementCount(src) = ElementCount(rec)",
+                  "GetFormVersion", "HeaderFlags", "ElementCount(src) <> ElementCount(rec)",
                   "CompareField(a, b", "checked = parents.Count"):
         assert check in guard
     assert "if not Equals(GetFile(candidate), patch)" in SCRIPT
     assert "GetLoadOrderFormID(leftLink) = GetLoadOrderFormID(rightLink)" in SCRIPT
-    assert "SortKey(a) = SortKey(b)" in SCRIPT
+    assert "SortKey(a, False) = SortKey(b, False)" in SCRIPT
     assert "GetEditValue(a) = GetEditValue(b)" in SCRIPT
 
 

@@ -177,6 +177,8 @@ begin
   { The copier can change compression on an otherwise identical cell. }
   if (GetElementNativeValues(dest, HeaderFlags) xor GetElementNativeValues(src, HeaderFlags)) = $40000 then
     SetElementNativeValues(dest, HeaderFlags, GetElementNativeValues(src, HeaderFlags));
+  { A shallow copy creates a skeleton. Assign the record fields without child groups. }
+  ElementAssign(dest, LowInteger, src, False);
   parents.Add(key);
 end;
 
@@ -210,7 +212,7 @@ begin
     Require(Assigned(leftLink) and Assigned(rightLink), key + ' missing link');
     Require(GetLoadOrderFormID(leftLink) = GetLoadOrderFormID(rightLink), key + ' link changed');
   end else
-    Require((GetEditValue(a) = GetEditValue(b)) and (SortKey(a) = SortKey(b)),
+    Require((GetEditValue(a) = GetEditValue(b)) and (SortKey(a, False) = SortKey(b, False)),
             key + ' value changed');
 end;
 
@@ -231,10 +233,17 @@ begin
               (GetFormVersion(src) = GetFormVersion(rec)) and
               (GetElementNativeValues(src, HeaderFlags) = GetElementNativeValues(rec, HeaderFlags)),
               key + ' header changed');
-      Require(ElementCount(src) = ElementCount(rec), key + ' record shape changed');
+      { xEdit generates file-local offset and size tables during serialization.
+        Require every other field in order, including ICON, MHDT and map data. }
+      if ElementCount(src) <> ElementCount(rec) then
+        Require(
+              ((sig = 'WRLD') and (ElementCount(src) = ElementCount(rec)+2) and
+               Equals(ElementByIndex(src, ElementCount(rec)), Needed(src, 'OFST')) and
+               Equals(ElementByIndex(src, ElementCount(rec)+1), Needed(src, 'CLSZ')) and
+               not Assigned(ElementByPath(rec, 'OFST')) and not Assigned(ElementByPath(rec, 'CLSZ'))), key + ' record shape changed');
       { Locate the header by identity. File-relative IDs and serialized
         sizes may change. Compare ordered payloads after master cleanup. }
-      for j := 0 to ElementCount(src)-1 do begin
+      for j := 0 to ElementCount(rec)-1 do begin
         a := ElementByIndex(src, j);
         b := ElementByIndex(rec, j);
         if Equals(a, Needed(src, 'Record Header')) then begin
