@@ -33,12 +33,18 @@ def items(path):
 
 
 def plugin(room, box, master, label, spot, found, name):
-    own = 2 << 24                               # masters are Fallout4.esm and the plugin
+    entries = [(1 << 24 | item, count, text) for item, count, text in found]
+    return container(room, box, ["Fallout4.esm", master], label, spot, entries, name)
+
+
+def container(room, box, masters, label, spot, found, name):
+    """Write one range box. Item IDs use indices in this file's master list."""
+    own = len(masters) << 24
     data = field(b"EDID", zstring(os.path.splitext(name)[0] + "_Box")) + field(b"OBND", box["OBND"])
     data += field(b"FULL", zstring(label)) + field(b"MODL", box["MODL"]) + field(b"MODT", box["MODT"])
     data += field(b"COCT", struct.pack("<I", len(found)))
     for item, count, _ in found:
-        data += field(b"CNTO", struct.pack("<Ii", 1 << 24 | item, count))
+        data += field(b"CNTO", struct.pack("<Ii", item, count))
     data += field(b"DATA", struct.pack("<Bf", 2, 0.0))
     placed = record(b"REFR", own | PLACED_ID, field(b"NAME", struct.pack("<I", own | BOX_ID))
                     + field(b"DATA", struct.pack("<6f", *spot, LOWEST + HIGH, 0.0, 0.0, FACING)))
@@ -47,7 +53,7 @@ def plugin(room, box, master, label, spot, found, name):
     cell += group(where, 6, group(where, 9, placed))
     cell = group(struct.pack("<i", ROOM % 10), 2, group(struct.pack("<i", ROOM // 10 % 10), 3, cell))
     # the box, the reference, the cell, 2 top groups and 4 around the reference
-    return (header(["Fallout4.esm", master], 3 + 2 + 4, PLACED_ID + 1)
+    return (header(masters, 3 + 2 + 4, PLACED_ID + 1)
             + group(b"CONT", 0, record(b"CONT", own | BOX_ID, data)) + group(b"CELL", 0, cell))
 
 

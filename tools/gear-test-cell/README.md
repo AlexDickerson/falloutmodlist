@@ -144,3 +144,13 @@ Python 3.10 or later, no packages. The scripts only read the plugin and game fol
 - `ids.json` gives every box, enemy and bench a permanent ID. Saves remember them by ID, so commit this file after a build and never renumber it. A box that was opened in a save keeps its old contents there; run `resetinventory` on it or use a new game.
 - `contents.csv` lists every locker's items. `skipped.csv` lists items left out: records flagged non-playable, and ones named for traps, robots, companions, menus or tests.
 - `check.py` re-reads the finished plugins and checks that every reference resolves.
+
+## Review locker
+
+Use a private JSON array of test kit sections with only the review items. Give each entry a plugin name and local form ID. Supply the planned load order as one plugin per line, starting with Fallout4.esm. Include the review plugins in own-boxes.txt so the main lockers stay independent.
+
+```
+python reviewbox.py --room GearTest.esp --box GearTestOutfits.esp --kit review.json --order order.txt --out ready
+```
+
+Load GearTestGunReview.esp after the named plugins and GearTest.esp. In DebugRange face the targets and walk right past the switches. The box is labelled **Gun review**. Keep it and the test kit out of release.
