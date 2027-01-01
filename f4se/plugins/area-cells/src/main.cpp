@@ -3,6 +3,7 @@
 #include "DistantWater.h"
 #include "WaterCapture.h"
 #include "Hook.h"
+#include "FrameWatch.h"
 
 #include <Startup.h>
 
@@ -15,6 +16,11 @@
 //
 // So for an area of ours the square stays put around the area's center, is large enough to reach all of its cells, and
 // the slots of all other cells stay empty. Without an area everything passes through and the game loads as usual.
+
+namespace FrameLog
+{
+	void Write(const std::string& a_line) { REX::INFO("{}", a_line); }
+}
 
 namespace
 {
@@ -45,6 +51,7 @@ namespace
 		const auto  now = std::chrono::steady_clock::now();
 		frames[frameCount++ % frames.size()] = std::chrono::duration<float, std::milli>(now - before).count();
 		before = now;
+		FrameWatch::Frame();
 	}
 
 	// 1.10.163 addresses
@@ -362,6 +369,7 @@ namespace
 		Print("{}", AnimationSets());
 		Print("{}", DistantGround::Status());
 		Print("{}", DistantWater::Status());
+		Print("{}", FrameWatch::Status());
 		if (!tes || tes->interiorCell || !tes->worldSpace) {
 			Print("not outside");
 			return true;
@@ -415,6 +423,12 @@ namespace
 	bool ToggleEdge(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
 	{
 		Print("distant water drawn like near water: {} from the next journey on", DistantWater::Toggle() ? "on" : "off");
+		return true;
+	}
+
+	bool WatchFrames(const RE::SCRIPT_PARAMETER*, const char*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, float&, std::uint32_t&)
+	{
+		Print("{}", FrameWatch::Toggle() ? "watching for long frames, the same command ends it" : FrameWatch::Status() + ", details in the log");
 		return true;
 	}
 
@@ -487,6 +501,7 @@ namespace
 		AddCommand("TestLocalMap", "AreaCellsWater", "Write to the log what the graphics card is given for the water in view", CaptureWater);
 		AddCommand("TestFadeNodes", "AreaCellsDry", "Turn on or off: the camera only counts as under water below the surface", DryCamera);
 		AddCommand("TestDegrade", "AreaCellsEdge", "Turn drawing distant water like near water off or on, from the next journey on", ToggleEdge);
+		AddCommand("TestAllCells", "AreaCellsWatch", "Watch for long frames and write to the log what the game waited for", WatchFrames);
 		ready = true;
 		REX::INFO("{}", AnimationSets());
 		REX::INFO("ready: standard grid {}, buffer for {} exterior cells", standardSize, *bufferSize);
