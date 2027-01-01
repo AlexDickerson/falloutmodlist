@@ -12,6 +12,9 @@ Build one IronManNightVision.esp at a time in an isolated xEdit workspace. The a
 
 These are comparison candidates. Dim reduces the risk of clipping but has no highlight roll-off control. Add increases by 25% of the base per step. [prepare.py](prepare.py) holds the tint and gain values. Preserve the existing HDR response for this comparison so changes in exposure do not confound changes in grading. The former blue X12 NV settings join the green comparison. The black WestTek outro and clear CS5 outro retain their original color behavior.
 
+For the six ranked teal trials see [Light amplification](AMPLIFICATION.md).
+Only the HDR trials there override the original HDR curves.
+
 ## Generate with Run-xEdit.ps1
 
 Use the project's heavy slot procedure first. The runner does not acquire it. Start in this folder with Python 3 and a fresh disposable FO4Edit installation per run. Supply absolute paths to that executable, the isolated Data folder (all masters and the audited plugins), its matching enabled plugins.txt, the shared tools folder containing Run-xEdit.ps1 and ClaudeMasters.pas, and a new scratch directory. Keep all paths outside the live setup. The input list must omit IronManNightVision.esp. Do not use a partial load.
@@ -19,7 +22,8 @@ Use the project's heavy slot procedure first. The runner does not acquire it. St
 ```powershell
 function New-NightVisionComparison {
   param(
-    [Parameter(Mandatory)][ValidateSet('soft','contrast','dim','mw-blue','mw-teal')][string]$Preset,
+    [Parameter(Mandatory)][ValidateSet('soft','contrast','dim','mw-blue','mw-teal',
+      'teal-mix','teal-half','teal-threshold','teal-scale','teal-target','teal-full')][string]$Preset,
     [Parameter(Mandatory)][string]$XEdit,
     [Parameter(Mandatory)][string]$Data,
     [Parameter(Mandatory)][string]$Plugins,

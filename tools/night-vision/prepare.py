@@ -13,6 +13,21 @@ PRESETS = {
     'mw-blue': ((1.45, 1.90, 2.45), .20, 1.35, .05, (.02, .65, 1.00, .90)),
     'mw-teal': ((1.68, 2.20, 2.85), .55, 1.29, .05, (.05, 1.00, .85, .90)),
 }
+# Active HDR multiplier/add pairs. Leave all unselected curves as found.
+THRESHOLD = {'02': ('Bloom Threshold', .70, 0)}
+SCALE = {'03': ('Bloom Scale', 1.5, 5)}
+TARGET = {'04': ('Target Lum Min', 1.5, 0), '05': ('Target Lum Max', 1.75, 0)}
+HALF = (3.5, 7, 11)
+# Brightness adds by strength (None keeps teal), HDR overrides.
+TRIALS = {
+    'teal-mix': (HALF, THRESHOLD | SCALE | TARGET),
+    'teal-half': (HALF, {}),
+    'teal-threshold': (None, THRESHOLD),
+    'teal-scale': (None, SCALE),
+    'teal-target': (None, TARGET),
+    'teal-full': ((7, 14, 22), {}),
+}
+PRESETS.update(dict.fromkeys(TRIALS, PRESETS['mw-teal']))
 BLUR = {'BNAM': 'BNAM', 'RNAM': r'Radial Blur\RNAM',
         'WNAM': r'Depth of Field\WNAM', 'NAM5': r'Depth of Field\NAM5',
         'NAM6': r'Depth of Field\NAM6', 'NAM4': 'NAM4'}
@@ -42,19 +57,25 @@ def edits(row, data, preset):
         return
     gains, lift, contrast, saturation, color = PRESETS[preset]
     level = int(row['strength']) - 1
+    adds, hdr = TRIALS.get(preset, (None, {}))
+    brightness = adds[level] if adds else lift * (1 + .25 * level)
     # Preserve the neutral end of each curve. The intro reaches full tint at .89.
     def active(index):
         return index > 0 if mode in ('in', 'copy-in') else index == 0
 
-    for tag, name, mult, add in (
-        ('11', 'Saturation', saturation, 0),
-        ('12', 'Brightness', gains[level], lift * (1 + .25 * level)),
-        ('13', 'Contrast', contrast, 0),
-    ):
+    cinematic = {
+        '11': ('Saturation', saturation, 0),
+        '12': ('Brightness', gains[level], brightness),
+        '13': ('Contrast', contrast, 0),
+    }
+    for tag, (name, mult, add) in (hdr | cinematic).items():
+        group = 'HDR' if tag in hdr else 'Cinematic'
         for side, value in enumerate((mult, add)):
             curve = data[f'{int(tag, 16) + side * 64:02X}']
-            path = f'Cinematic\\{name}\\[{side}]'
+            path = f'{group}\\{name}\\[{side}]'
             for i in range(0, len(curve), 2):
+                if tag in hdr and not active(i):
+                    continue
                 target = value if active(i) else 1 - side
                 yield path, i // 2, 'Value', curve[i], curve[i+1], target
     tint = data['TNAM']
