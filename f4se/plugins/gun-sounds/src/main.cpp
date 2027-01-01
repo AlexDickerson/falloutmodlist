@@ -518,6 +518,10 @@ namespace
 			REX::ERROR("{} is missing, so nothing was changed", GunParts::FILE_PATH);
 			return;
 		}
+		if (std::ifstream rounds{ R"(Data\F4SE\Plugins\IronMan_GunSounds_Rounds.txt)" }; rounds) {
+			const auto errors = Rounds::LoadExtra(rounds);
+			REX::INFO("{} additional gun sound rounds, {} invalid lines", Rounds::extra.size(), errors);
+		}
 		const auto broken = table.Load(file, [&](std::string_view a_plugin, std::uint32_t a_id) { return data->LookupFormID(a_id, a_plugin); });
 		if (broken != 0) {
 			REX::WARN("{} lines of {} can't be read", broken, GunParts::FILE_PATH);

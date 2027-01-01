@@ -148,6 +148,17 @@ namespace
 		Shot::TrimLead(late);
 		Check(late.Length() == 4800 - (2400 - 480), "silence before the shot is taken off");
 
+		std::istringstream rounds{
+			"# Optional presets\n\nExtraA Ammo556\r\nExtraB Ammo556 6.0 # local\n"
+			"Bad Unknown\nAmmo556 Ammo10mm\nExtraA Ammo10mm\nNested ExtraA\n"
+			"Zero Ammo556 0\nBig Ammo556 999\nJunk Ammo556 6 trailing\nBroken Ammo556 oops\n" };
+		Check(Rounds::LoadExtra(rounds) == 8 && Rounds::extra.size() == 2, "reject bad lines and preserve earlier entries");
+		const auto alias = Rounds::Lookup("ExtraA");
+		const auto custom = Rounds::Lookup("ExtraB");
+		Check(alias && alias->ammo == "ExtraA" && alias->family == Rounds::Family::kRifle &&
+				  alias->round.width == Rounds::Find("Ammo556")->width, "inherit a preset");
+		Check(custom && custom->ammo == "ExtraB" && custom->round.width == 6.0f &&
+				  Rounds::Find("Ammo556")->width != 6.0f, "change only the local round");
 		using enum Rounds::Family;
 		Check(Rounds::Lookup("Munitions_Ammo9mm")->family == kPistol && Rounds::Lookup("Ammo556")->family == kRifle &&
 				  Rounds::Lookup("Ammo50Caliber")->family == kFifty && Rounds::Lookup("AmmoShotgunShell")->family == kShotgun,

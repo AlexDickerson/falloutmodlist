@@ -9,7 +9,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <istream>
+#include <map>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -80,11 +83,55 @@ namespace Rounds
 		{ "Munitions_Ammo20mm", { 600.0f, 2.5f, 20.0f, 75.0f }, Family::kFifty }
 	};
 
-	// Null for energy weapons and rockets, which keep their own sound.
-	inline const Entry* Lookup(std::string_view a_ammo)
+	inline const Entry* Builtin(std::string_view a_ammo)
 	{
 		const auto it = std::ranges::find(ALL, a_ammo, &Entry::ammo);
 		return it != std::end(ALL) ? &*it : nullptr;
+	}
+
+	// Read once during startup. Keys in the map own the editor IDs, including those viewed by Entry.
+	inline std::map<std::string, Entry, std::less<>> extra;
+
+	// Each row names an additional round, the built-in acoustic preset and optionally a different width in mm.
+	// Require an explicit preset. Never infer one from the name or replace a built-in entry.
+	inline std::size_t LoadExtra(std::istream& a_file)
+	{
+		std::size_t errors = 0;
+		for (std::string line; std::getline(a_file, line);) {
+			std::istringstream row{ line.substr(0, line.find('#')) };
+			std::string id, preset;
+			if (!(row >> id)) {
+				continue;
+			}
+			row >> preset;
+			const auto source = Builtin(preset);
+			if (!source || Builtin(id) || extra.contains(id)) {
+				++errors;
+				continue;
+			}
+			auto entry = *source;
+			if (row >> std::ws && !row.eof()) {
+				float width{};
+				if (!(row >> width) || !(width > 0.0f && width <= 50.0f) || !(row >> std::ws).eof()) {
+					++errors;
+					continue;
+				}
+				entry.round.width = width;
+			}
+			auto it = extra.emplace(id, entry).first;
+			it->second.ammo = it->first;
+		}
+		return errors;
+	}
+
+	// Unlisted rounds keep their own sound.
+	inline const Entry* Lookup(std::string_view a_ammo)
+	{
+		if (const auto entry = Builtin(a_ammo)) {
+			return entry;
+		}
+		const auto it = extra.find(a_ammo);
+		return it == extra.end() ? nullptr : &it->second;
 	}
 
 	inline const Shot::Round* Find(std::string_view a_ammo)
