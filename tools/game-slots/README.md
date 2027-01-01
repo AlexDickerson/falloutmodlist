@@ -25,6 +25,16 @@ The exit code says whether a command ran, not whether the game accepted it, so r
 
 Four more slots are on a Linux server: `claim --server`, see [SERVER.md](SERVER.md).
 
+## Measurements
+
+For a frame-time test with a private build, queue for exclusive use and start one copy:
+
+```
+python game.py claim --pc --in-turn --why-pc frame-rate --as "Codex ALE-n" --for "Frame times" --list changes.json --wait 30
+```
+
+Use the returned claim for `start`, `send`, `stop` and `release`. The whole PC stays reserved even with one copy. Private measurements expire like ordinary tests and stop if someone opens the game or Mod Organizer. Install and play reservations cannot launch private builds.
+
 ## A list of your own
 
 To test files that aren't installed, claim with a list. Other threads' copies keep theirs, and nothing is installed:
@@ -47,6 +57,7 @@ python game.py claim --as "Fix the reload" --for "new build" --why-pc other --li
 
 - Folders look like a mod in Mod Organizer, with the plugins at the top. They can be relative to the file.
 - `add` puts mods on top of all others, the last one highest. For one changed DLL or plugin, a folder with only that file is enough: it wins over the installed one, which keeps its place in the load order.
+- On the PC, MCM INIs explicitly supplied by `add` override saved settings in the private copy. Supply the complete INI. Other saved settings keep their usual priority.
 - `replace` puts a folder in the place of a whole mod, so files that it lacks are gone.
 - A new plugin loads last, unless `plugins_after` says after which one. The plugins of a mod that is left out go too, but nothing checks whether others need them as masters.
 - The version in the results covers the installed list and the content of every changed file. Don't change your folders while a copy runs.
