@@ -1,0 +1,15 @@
+output AreasCover.esp
+group beacon-hill
+group boston-common
+group charlestown
+group boston-harbor
+group financial-district
+group north-end
+group esplanade
+group back-bay
+group theater-district
+group the-fens
+layout lexington-cover.txt
+layout beacon-hill-cover.txt
+layout boston-walls.txt
+layout boston-towers.txt

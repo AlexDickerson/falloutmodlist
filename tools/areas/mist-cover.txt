@@ -1,0 +1,2 @@
+output AreasMist.esp
+layout mist.txt

@@ -31,6 +31,7 @@ Our own script extender plugins, for Fallout 4 1.10.163 with F4SE 0.6.23. Each f
 | [interactions](plugins/interactions) | Prompts to equip, eat, take, trade and fill bottles, and glass that breaks and distracts when it is shot | Not yet, waits for a game test |
 | [free-crafting](plugins/free-crafting) | Crafting needs no perks and no materials; guns and armor stay uncraftable | Not yet, waits for a game test |
 | [field-inventory](plugins/field-inventory) | Test panel for a new inventory screen, drawn by PrismaUI | No, test only |
+| [areas](plugins/areas) | Prototype: splits the Commonwealth into areas with a travel map between them, and hides distant buildings outside them | No, prototype |
 | [memories](plugins/memories) | Plays a prepared save as a memory and comes back to the player's own game, with a reward | Works in a game copy with the Castle fight as the first memory, not in the live list |
 | [suit-parts](plugins/suit-parts) | One suit item whose limbs, paints and extras are attachments, without a record for each mix | Trial, test profile only |
 | [world-colors](plugins/world-colors) | Tones down loud colors of listed textures while they load, such as shipping containers | Not yet, works in test copies |
