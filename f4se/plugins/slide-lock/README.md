@@ -9,13 +9,15 @@ The slide or bolt of an empty gun stays back until the gun is reloaded.
 - Only guns in `Data\F4SE\Plugins\IronMan_SlideLock.txt` do this. It is made by [tools/slide-lock](../../../tools/slide-lock) from each gun's own reload animation. Remove a line, or put `#` in front, to leave a gun alone.
 - Only the player's first person view. Third person, NPCs and power armor are unchanged.
 
-It moves the bone of the slide or bolt (`WeaponBolt`), and that of a charging handle that stays back with it (`WeaponExtra1` to `3`), after the game has worked it out. No animation file, gun record or script is changed, and rounds, damage and reload times aren't touched. Without the list, nothing is hooked.
+For slide and bolt rules it moves the bone of the slide or bolt (`WeaponBolt`), and that of a charging handle that stays back with it (`WeaponExtra1` to `3`), after the game has worked it out. No animation file, gun record or script is changed, and rounds, damage and reload times aren't touched. Without the list, nothing is hooked.
 
 `SlideLock.log` says when a slide locks and when it is released.
 
 ## Hammers
 
 The Model 94, Super Redhawk and The Gambler hold WeaponExtra1 forward when empty. Both Model 94 records hand off to the empty reload at 0.15 seconds, before the lever opens. The revolvers hand off at 0.35 seconds, after the blend into the forward pose. The reload then cocks the hammer itself. An interrupted reload that leaves the gun empty returns to the forward hold. Loaded guns follow their animations.
+
+Other guns use the same rule with their own bone and time in the list. The Model 1895 also needs the position of WeaponExtra3. The shotgun revolvers rotate WeaponBolt. The GP100 and Killing Joke require the single-action frame. Only the reload clip takes over at the listed time, so a fading idle clip cannot pull the hammer back.
 
 ## Limits
 

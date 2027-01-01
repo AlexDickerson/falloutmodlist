@@ -28,3 +28,7 @@ For a temporary server measurement, add an empty `F4SE/Plugins/SlideLockTrace.tx
 ## A hammer that stays forward
 
 Add a row to `more-guns.json` with the gun key, name and `"hammer": ["WeaponExtra1", 0, 0.35]`. These values give the bone, its forward rotation about local X in degrees, and the time in seconds when the empty reload takes over. Use a measured forward interval at least 0.15 seconds into the clip, before any lever or thumb movement. The generator keeps this row instead of inferring a bolt from the same gun. Give each unique its own row.
+
+When the pivot also shifts, add `"position": [x, y, z]` in local game units. Leave this out for a hammer that only turns. A hammer can use `"with"` alone to require one of the listed frames. The GP100 and Killing Joke require their single-action frame. A missing frame cannot match.
+
+The optional trace also reports the rotation of WeaponBolt and local position of WeaponExtra3. A missing node reads as -999 in the angle or bolt travel fields.

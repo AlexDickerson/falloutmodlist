@@ -1,5 +1,5 @@
 target("SlideLock", function()
-    set_version("0.1.6")
+    set_version("0.1.7")
     add_rules("ironman.plugin")
     add_rules("commonlibf4.plugin", {
         name = "SlideLock",

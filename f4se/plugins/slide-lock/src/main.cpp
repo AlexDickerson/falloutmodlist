@@ -165,6 +165,9 @@ namespace
 				const auto bone = bones.parts[gun->hammer->bone];
 				if (bone >= 0 && Lock::HoldHammer(*gun, current.hold.load() > 0.0f, name, a_clip->m_localTime)) {
 					std::ranges::copy(gun->hammer->forward, pose[bone].turn);
+					if (gun->hammer->position) {
+						pose[bone].place = *gun->hammer->position;
+					}
 				}
 				return;
 			}

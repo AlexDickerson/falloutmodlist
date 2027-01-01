@@ -95,6 +95,13 @@ int main()
 	const auto frame = Lock::ParseLine("A.esp|1|hammer|WeaponBolt|0|0.2|Test|with|A.esp|123");
 	check(frame && Lock::Matches(*frame, has(0, 0x123)) && !Lock::Matches(*frame, has(0, 0x456)), "hammer on one frame only");
 	check(!Lock::ParseLine("A.esp|1|hammer|WeaponBolt|0|0.2|Test|hide|Bullet"), "no hidden rounds on hammer rules");
+	const std::string pivot = "A.esp|1|hammer|WeaponExtra3|-67.2|0.18|Test|position|0 -4.11 6.898";
+	const auto offset = Lock::ParseLine(pivot);
+	check(offset && offset->hammer && offset->hammer->bone == 3 && offset->hammer->position &&
+		near(offset->hammer->position->z, 6.898f), "offset pivot");
+	check(!Lock::ParseLine(pivot + "|position|0 0 0"), "ambiguous position");
+	check(!Lock::ParseLine(pivot.substr(0, pivot.rfind('|')) + "|nan 0 0"), "nonfinite position");
+
 	constexpr float FRAME{ 1.0f / 60.0f };
 	{
 		Lock::Hold hold;

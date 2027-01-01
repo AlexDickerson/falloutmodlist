@@ -50,6 +50,7 @@ namespace Lock
 	{
 		std::size_t bone;
 		std::array<float, 4> forward;  // local quaternion, XYZW
+		std::optional<Vec> position{};  // for a pivot offset from the bone origin
 	};
 
 	struct Gun
@@ -204,6 +205,14 @@ namespace Lock
 		}
 		while (!a_line.empty()) {
 			const auto what = field();
+			if (gun.hammer && what == "position") {
+				Vec point;
+				if (gun.hammer->position || !place(point) || !std::isfinite(point.Length())) {
+					return std::nullopt;
+				}
+				gun.hammer->position = point;
+				continue;
+			}
 			if (gun.hammer && what != "with") {
 				return std::nullopt;
 			}

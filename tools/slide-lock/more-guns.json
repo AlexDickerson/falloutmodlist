@@ -1,4 +1,8 @@
 [
+  {"k": "[cod]bo6erie.esp:000001", "name": "Winchester Model 1895", "hammer": ["WeaponExtra3", -67.2, 0.18], "position": [-0.001, -4.11, 6.898]},
+  {"k": "dak4570pistol.esp:000001", "name": "Super Comanche", "hammer": ["WeaponExtra1", 0, 0.35]},
+  {"k": "dak4570pistol.esp:000011", "name": "Comanche", "hammer": ["WeaponExtra1", 0, 0.35]},
+  {"k": "dak4570pistol.esp:000012", "name": "Man In Black", "hammer": ["WeaponExtra1", 0, 0.35]},
   {"k": "dakvintagerepeater.esp:000F0D", "name": "Winchester Model 1866", "hammer": ["WeaponExtra1", -5, 0.35]},
   {"k": "dakvintagerepeater.esp:000F10", "name": "Quick Silver", "hammer": ["WeaponExtra1", -5, 0.35]},
   {"k": "dakvintagerepeater.esp:000F11", "name": "The Final Breath", "hammer": ["WeaponExtra1", -5, 0.35]},

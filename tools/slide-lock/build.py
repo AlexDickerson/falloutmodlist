@@ -79,6 +79,8 @@ def main(guns, removal, out, *folders):
         if "hammer" in gun:
             bone, angle, taken = gun["hammer"]
             line = f"{plugin}|{form}|hammer|{bone}|{angle:g}|{taken:.2f}|{gun['name']}"
+            if "position" in gun:
+                line += "|position|" + " ".join(f"{v:g}" for v in gun["position"])
             for ref in gun.get("with", []):
                 owner, local = ref.rsplit(":", 1)
                 line += f"|with|{owner}|{local}"
