@@ -102,3 +102,16 @@ def test_ini_values_reach_only_the_copy(base, tmp_path):
     assert (tmp_path / "copy" / "profile" / "fallout4.ini").read_text().split() == ["[General]", "a=1"]
     assert (base / "profiles" / "Tests" / "fallout4.ini").read_text() == "[General]\n"
     assert version("abc", spec) != version("abc", {})
+
+
+def test_explicit_mcm_ini_wins_only_inside_private_copy(base, new, tmp_path):
+    saved = base / "overwrite" / "MCM"
+    (saved / "Other.ini").write_text("other")
+    (new / "MCM").mkdir()
+    (new / "MCM" / "Rig.ini").write_text("test")
+    folder = tmp_path / "copy"
+    prepare(base, base / "profiles" / "Tests", {"add": [str(new)]}, folder, tmp_path / "game", tmp_path / "docs", tmp_path / "app")
+    private = folder / "overwrite" / "MCM"
+    assert (private / "Rig.ini").read_text() == "test"
+    assert (private / "Other.ini").read_text() == "other"
+    assert (saved / "Rig.ini").read_text() == "shared"

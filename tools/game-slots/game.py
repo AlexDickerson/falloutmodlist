@@ -1,7 +1,7 @@
 """Shares Alex's PC between threads that test in the real game. See README.md.
 
 python game.py status
-python game.py claim --as "Thread title" --for "what" [--slots 2 [--list changes.json] | --pc --install|--in-turn|--playing] [--minutes 20] [--wait 15] [--within 8]
+python game.py claim --as "Thread title" --for "what" [--slots 2 [--list changes.json] | --pc --install|--playing|--in-turn [--list changes.json]] [--minutes 20] [--wait 15] [--within 8]
 python game.py run <claim> --plan plan.txt --out results\\name [--draw-every 0]
 python game.py start <claim> --visit DebugRange        then: send <claim> "player.getav health", stop <claim>
 python game.py renew <claim> [--minutes 20]
@@ -82,6 +82,11 @@ class Cut(Trouble):
 def ahead_of_install(claims):
     """The claims that an install has to wait out. Not those that fill the gap or give their copy back after the current step."""
     return [c for c in claims if not (c["waiting"] or c["pc"] or c.get("fills") or c.get("steps"))]
+
+
+def pc_lock(claim):
+    """A whole-PC reservation without a test copy, such as an install or play."""
+    return claim["pc"] and not claim["slots"]
 
 
 def waits_for_install(claim):
@@ -206,12 +211,12 @@ class Slots:
                     self.note("idle", n, c, quiet=round(quiet))
         s["over"] = {n: until for n, until in s["over"].items() if until > now}
         for n, c in s["claims"].items():
-            if c["until"] <= now and not (c["pc"] and not c["waiting"] and not c.get("hold")):
+            if c["until"] <= now and not (pc_lock(c) and not c["waiting"] and not c.get("hold")):
                 self.note("lapsed", n, c)
                 if server.still_waits(s["claims"], c):
                     s["over"][n] = now + 3600
-        # Whoever has the whole PC may have left the mod list half changed, so that claim never frees it by running out.
-        s["claims"] = {k: c for k, c in s["claims"].items() if c["until"] > now or c["pc"] and not c["waiting"] and not c.get("hold")}
+        # Keep an overdue install locked. A measurement running a private copy expires like other tests.
+        s["claims"] = {k: c for k, c in s["claims"].items() if c["until"] > now or pc_lock(c) and not c["waiting"] and not c.get("hold")}
         # Those for copies with their own list have a key of their own: an older version of this tool, from another thread's
         # clone, would start them inside Mod Organizer, with the wrong list.
         for key in ("requests", "own_requests"):
@@ -290,9 +295,10 @@ class Slots:
                 raise Trouble(f"--within is for slots, and for more than 0 and at most {MOST_SLOT_MINUTES} minutes")
             minutes = max(minutes, within)
         needs = STEP_MINUTES if steps else within
-        if self.changes is not None and not (pc and self.changes == self.usual):
-            if pc:
-                raise Trouble("a list of your own is for slots, not for the whole PC")
+        measurement = pc and in_turn and not playing
+        if self.changes is not None and (measurement or not pc or self.changes != self.usual):
+            if pc and not measurement:
+                raise Trouble("a list of your own on the whole PC requires --in-turn")
             self.own_version("", self.changes)      # says now if it can't work, not after the wait
         if not 1 <= slots <= self.c["copies"]:
             raise Trouble(f"there are {self.c['copies']} slots")
@@ -306,9 +312,9 @@ class Slots:
                 why, taken, passed = self.obstacle(s, processes, slots, pc, since, needs, in_turn, minutes)
                 granted = {"who": who, "what": what, "slots": taken, "pc": pc, "waiting": bool(why),
                            "since": since, "until": self.clock() + minutes * 60}
-                if why_pc and not pc:
+                if why_pc and (not pc or measurement):
                     granted["why_pc"] = why_pc      # for claims.log: why this test didn't go to the server
-                if self.changes is not None and not pc:
+                if self.changes is not None and (not pc or measurement):
                     granted["changes"] = self.changes
                 if needs:
                     granted |= {"needs": needs, "steps": steps}
@@ -323,7 +329,11 @@ class Slots:
                     granted["until"] = min(granted["until"], granted["fills"])
                 if not why:
                     if pc:
-                        granted["lists"] = self.lists()
+                        if measurement and "changes" in granted:
+                            # obstacle granted exclusive access. Launch only the requested copies.
+                            granted["slots"] = list(range(1, slots + 1))
+                        else:
+                            granted["lists"] = self.lists()
                     else:
                         self.take(s, name, granted, reuse)
                     if passed:
@@ -494,9 +504,9 @@ class Slots:
         """Takes the PC from everyone. Ends the games this tool started, and no others."""
         with self.state() as (s, processes):
             for k, c in s["claims"].items():
-                if not (c["pc"] and not c["waiting"]):
+                if not (pc_lock(c) and not c["waiting"]):
                     self.note("stopped", k, c, by=who)
-            s["claims"] = {k: c for k, c in s["claims"].items() if c["pc"] and not c["waiting"]}    # an install goes on
+            s["claims"] = {k: c for k, c in s["claims"].items() if pc_lock(c) and not c["waiting"]}    # an install goes on
             s["claims"][secrets.token_hex(3)] = {"who": who, "what": "stopped all tests", "slots": [], "pc": True, "waiting": False,
                                                  "hold": True, "since": self.clock(), "until": self.clock() + minutes * 60}
             self.tidy(s, processes)
@@ -631,7 +641,7 @@ class Slots:
                 if self.others(s, processes):
                     # Someone opened the game by hand. They come first.
                     self.log(f"{self.others(s, processes)} opened by someone else, so all tests stop")
-                    s["claims"] = {k: c for k, c in s["claims"].items() if c["pc"]}
+                    s["claims"] = {k: c for k, c in s["claims"].items() if pc_lock(c)}
                     for g in s["games"].values():
                         g.pop("parked", None)
                     self.tidy(s, processes)
@@ -786,7 +796,7 @@ class Slots:
         with self.state() as (s, processes):
             if others := self.others(s, processes):
                 self.log(f"{others} opened by someone else, so all tests stop")
-                s["claims"] = {k: c for k, c in s["claims"].items() if c["pc"]}
+                s["claims"] = {k: c for k, c in s["claims"].items() if pc_lock(c)}
                 for g in s["games"].values():
                     g.pop("parked", None)
                 self.tidy(s, processes)

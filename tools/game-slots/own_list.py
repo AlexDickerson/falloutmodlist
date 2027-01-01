@@ -155,6 +155,13 @@ def prepare(base, profile, spec, folder, game, documents, appdata):
     for name in OVERWRITE:
         if (base / "overwrite" / name).is_dir():
             shutil.copytree(base / "overwrite" / name, own / name, dirs_exist_ok=True)
+    # Explicit test INIs take precedence over saved MCM choices in this copy only.
+    for added in spec.get("add", []):
+        mcm = Path(added) / "MCM"
+        for ini in mcm.rglob("*.ini"):
+            target = own / "MCM" / ini.relative_to(mcm)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ini, target)
     data = game / "Data"
     links = [(f, data, False) for f in [*layers, base / "overwrite"] if f.is_dir()]
     links += [(f / "Root", game, False) for f in layers if (f / "Root").is_dir()]

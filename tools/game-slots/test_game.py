@@ -966,3 +966,54 @@ def test_releasing_an_install_brings_the_server_up_to_date(world, monkeypatch, k
     (world.slots.folder / "config.json").write_text("{}")
     game.main(["--state", str(world.slots.folder), "release", name, *flags])
     assert bool(started) == synced
+
+
+def test_private_measurement_reserves_the_pc_and_starts_one_copy(world, draft):
+    world.slots.changes = draft
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    other, _ = world.slots.claim("A", "test")
+    with pytest.raises(NotNow, match="slots are taken"):
+        world.slots.claim("Codex ALE-1", "timing", pc=True, in_turn=True)
+    world.slots.release(other)
+    name, claim = world.slots.claim("Codex ALE-1", "timing", pc=True, in_turn=True, why_pc="frame-rate")
+    assert claim["slots"] == [1] and claim["why_pc"] == "frame-rate"
+    world.slots.changes = None  # start is a separate invocation
+    with pytest.raises(NotNow, match="whole PC"):
+        world.slots.claim("B", "test")
+    assert world.slots.start(name, "DebugRange") == []
+    assert world.pc.launches == 0 and world.pc.specs[0]["changes"] == draft
+    world.slots.stop(name)
+    assert world.slots.release(name) == (True, False)
+    assert world.slots.status()["claims"] == []
+
+
+@pytest.mark.parametrize("interrupt", ["fallout4", "modorganizer", "expiry", "stop"])
+def test_private_measurement_yields_to_owner_or_expiry(world, draft, interrupt):
+    world.slots.changes = draft
+    world.pc.plays = lambda copy: "suite\tready\t12:00\n"
+    name, _ = world.slots.claim("A", "timing", pc=True, in_turn=True)
+    assert world.slots.start(name, "DebugRange") == []
+    if interrupt == "expiry":
+        world.now += 1300
+        # Tidy terminates the process after taking its snapshot. The next poll drops the record.
+        assert name not in [c["claim"] for c in world.slots.status()["claims"]]
+        assert not world.pc.processes({"fallout4"})
+    elif interrupt == "stop":
+        assert world.slots.stop_all("owner")
+    else:
+        owner = world.pc.add(interrupt)
+        world.slots.watch_own()
+        assert owner in world.pc.all
+    assert not world.slots.status()["copies_running"]
+    assert not world.slots.release(name)[0]
+
+
+@pytest.mark.parametrize("playing", [False, True])
+def test_private_measurement_cannot_take_an_install_or_play_lock(world, draft, playing):
+    lock, _ = world.slots.claim("owner", "busy", pc=True, playing=playing)
+    world.slots.changes = draft
+    with pytest.raises(NotNow, match="whole PC"):
+        world.slots.claim("Codex ALE-1", "timing", pc=True, in_turn=True)
+    world.slots.release(lock)
+    with pytest.raises(Trouble, match="requires --in-turn"):
+        world.slots.claim("owner", "busy", pc=True, playing=playing)
