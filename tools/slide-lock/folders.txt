@@ -87,3 +87,4 @@ wrevolvers
 wrevolvers/saa
 wrevolvers/topbreak
 x12
+m1928a1/m1928a1f/fdrum

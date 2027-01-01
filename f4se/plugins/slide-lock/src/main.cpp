@@ -219,7 +219,60 @@ namespace
 		});
 	}
 
-	// Each frame that the game isn't paused.
+	// Same read lock and active object indices as Console Bridge's GunParts. Recheck
+	// each frame because a part can change without changing the weapon form.
+	bool Applies(const RE::PlayerCharacter& a_player, RE::TESFormID a_id, const Lock::Gun& a_rule)
+	{
+		if (a_rule.magazines.empty()) {
+			return true;
+		}
+		const auto inventory = a_player.inventoryList;
+		if (!inventory) {
+			return false;
+		}
+		const RE::BSAutoReadLock lock{ inventory->rwLock };
+		for (const auto& item : inventory->data) {
+			if (!item.object || item.object->GetFormID() != a_id) {
+				continue;
+			}
+			for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
+				const auto mods = stack->IsEquipped() && stack->extra ? stack->extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
+				if (mods && Lock::Matches(a_rule, [&](std::uint32_t id) {
+						return std::ranges::any_of(mods->GetIndexData(), [id](const auto& part) {
+							return !part.disabled && part.objectID == id;
+						});
+					})) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	// Optional server measurement. Read the blended first-person bone even for unlisted guns.
+	// The test overlay opts in. No pose, equipment or game state is changed here.
+	void TraceBolt(const RE::PlayerCharacter& a_player, RE::TESFormID a_id, float a_delta)
+	{
+		static const bool enabled = std::ifstream{ "Data\\F4SE\\Plugins\\SlideLockTrace.txt" }.good();
+		if (!enabled || !a_id) {
+			return;
+		}
+		static float elapsed = 0.0f;
+		elapsed += a_delta;
+		const auto body = a_player.firstPerson3D.get();
+		const auto bolt = body ? body->GetObjectByName("WeaponBolt") : nullptr;
+		if (!bolt) {
+			return;
+		}
+		static float previous = 0.0f;
+		const float y = bolt->local.translate.y;
+		if (elapsed >= 0.1f || std::abs(previous - y) >= 0.05f) {
+			REX::INFO("bolt {:08X} loaded {} Y {:.4f}", a_id, a_player.GetCurrentAmmoCount(GunIndex()), y);
+			elapsed = 0.0f;
+			previous = y;
+		}
+	}
+
 	struct PlayerUpdate
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
@@ -228,8 +281,9 @@ namespace
 
 			static Lock::Hold hold;
 			const auto        id = EquippedGun(*a_player);
+			TraceBolt(*a_player, id, a_delta);
 			const auto        found = gunByForm.find(id);
-			const bool        listed = found != gunByForm.end();
+			const bool        listed = found != gunByForm.end() && Applies(*a_player, id, *found->second);
 			const float       share = hold.Update(listed ? id : 0, listed && a_player->GetCurrentAmmoCount(GunIndex()) == 0, current.fired, a_delta);
 			current.hold = share;
 			current.gun = listed ? found->second : nullptr;
@@ -270,7 +324,16 @@ namespace
 			REX::WARN("line left out: {}", line);
 		}
 		std::size_t missing = 0;
-		for (const auto& gun : guns) {
+		const auto resolve = [&](auto& group) {
+			for (auto& part : group) {
+				const auto mod = a_data.LookupForm<RE::BGSMod::Attachment::Mod>(part.id, part.plugin);
+				// Keep missing entries in the group. An empty group would match every build.
+				part.id = mod ? mod->GetFormID() : 0;
+			}
+		};
+		for (auto& gun : guns) {
+			resolve(gun.magazines);
+			resolve(gun.selectors);
 			if (const auto form = a_data.LookupForm<RE::TESObjectWEAP>(gun.id, gun.plugin)) {
 				gunByForm.insert_or_assign(form->GetFormID(), &gun);
 			} else {

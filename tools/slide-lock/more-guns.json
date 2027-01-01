@@ -1,4 +1,6 @@
 [
+  {"k": "M1928A1.esp:000F99", "name": "Colt M1928A1 Thompson", "r": {"clip": "m1928a1/m1928a1f/fdrum"},
+   "mag": ["M1928A1.esp:000FAE"], "with": ["M1928A1.esp:000FAD", "M1928A1.esp:0018D8"]},
   {"k": "fn57.esp:000F9B", "name": "FN Five-seveN", "r": {"clip": "fn57"}},
   {"k": "sigsauerp220.esp:0179A8", "name": "SIG Sauer P220", "r": {"clip": "p220"}},
   {"k": "sigsauerp226.esp:015298", "name": "SIG Sauer P226", "r": {"clip": "p226"}},
