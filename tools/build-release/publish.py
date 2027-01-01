@@ -31,6 +31,17 @@ def prepare(name, sha):
 
 
 def publish(payload):
+    # GitHub selects the only stable release even with make_latest=false.
+    if not payload["prerelease"]:
+        try:
+            latest = api("/latest")["tag_name"]
+        except HTTPError as exc:
+            if exc.code != 404:
+                raise
+            latest = None
+        if not latest or latest.startswith("build-"):
+            payload = dict(payload, prerelease=True)
+
     try:
         existing = api("/tags/" + payload["tag_name"])
     except HTTPError as exc:

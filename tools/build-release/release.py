@@ -55,6 +55,8 @@ def render(d):
     tag(d)
     require(d["status"] in ("checking", "good", "failed and rolled back"))
     lines = [f"**{d['status'].capitalize()}** · {d['date']} · New Features {d['build']}", ""]
+    if d["status"] == "good":
+        lines += ["Good is the installer verdict. GitHub may label this a prerelease to keep it out of Latest.", ""]
     for key, label in (("ai", "AI Tests"), ("run", "Full check")):
         lines.append(f"- {label} · {token(d[key]) if d[key] is not None else 'not recorded'}")
     if d["ai"] and d["run"] and d["run"] != d["ai"]:

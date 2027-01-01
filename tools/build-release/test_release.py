@@ -75,5 +75,23 @@ def test_create_and_correct(monkeypatch):
 
     monkeypatch.setattr(publish, "api", request)
     for _ in range(2):
-        publish.publish({"tag_name": "build-example"})
+        publish.publish({"tag_name": "build-example", "prerelease": True})
     assert calls == [("POST", ""), ("PATCH", "/1")]
+
+
+@pytest.mark.parametrize("latest,expected", [(None, True), ("build-old", True), ("plugins-current", False)])
+def test_latest_guard(monkeypatch, latest, expected):
+    writes = []
+
+    def request(path, method="GET", payload=None):
+        if path == "/latest":
+            if latest is None:
+                raise HTTPError("", 404, "", {}, None)
+            return {"tag_name": latest}
+        if method == "GET":
+            return {"id": 1}
+        writes.append(payload["prerelease"])
+
+    monkeypatch.setattr(publish, "api", request)
+    publish.publish({"tag_name": "build-example", "prerelease": False})
+    assert writes == [expected]

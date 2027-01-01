@@ -1,5 +1,7 @@
 **Good** · 2026-12-31 · New Features c32fc7d5
 
+Good is the installer verdict. GitHub may label this a prerelease to keep it out of Latest.
+
 - AI Tests · a30b2975
 - Full check · 2d494e2b
 
