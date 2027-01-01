@@ -14,6 +14,10 @@ These are comparison candidates. Dim reduces the risk of clipping but has no hig
 
 ## Generate with Run-xEdit.ps1
 
+For a mixed-color build, repeat `--color SOURCE=COLOR` when generating the plan. The color names are `soft`, `contrast`, `dim`, `mw-blue`, and `mw-teal`. Use the source plugin filename from the `origin` column of [targets.tsv](targets.tsv), or use `night-person` and `shared-scope` for the two Fallout4.esm sources. A shared filter has one assignment for all its users. Assignments change the tint and leave the base preset's brightness, contrast, and saturation in place.
+
+For example, pass `-Colors @('WestTekTacticalOptics.esp=mw-blue','BPDRiot.esp=contrast')` to the function below. Other sources use the base preset. A build without assignments still generates the same plan as before.
+
 Use the project's heavy slot procedure first. The runner does not acquire it. Start in this folder with Python 3 and a fresh disposable FO4Edit installation per run. Supply absolute paths to that executable, the isolated Data folder (all masters and the audited plugins), its matching enabled plugins.txt, the shared tools folder containing Run-xEdit.ps1 and ClaudeMasters.pas, and a new scratch directory. Keep all paths outside the live setup. The input list must omit IronManNightVision.esp. Do not use a partial load.
 
 ```powershell
@@ -24,7 +28,8 @@ function New-NightVisionComparison {
     [Parameter(Mandatory)][string]$Data,
     [Parameter(Mandatory)][string]$Plugins,
     [Parameter(Mandatory)][string]$Tools,
-    [Parameter(Mandatory)][string]$Work
+    [Parameter(Mandatory)][string]$Work,
+    [string[]]$Colors = @()
   )
   $ErrorActionPreference = 'Stop'
   $scripts = Join-Path (Split-Path -Parent $XEdit) 'Edit Scripts'
@@ -38,7 +43,8 @@ function New-NightVisionComparison {
   New-Item -ItemType Directory -Path $Work | Out-Null
   Copy-Item -LiteralPath .\IronManNightVision.pas -Destination $pas
   Copy-Item -LiteralPath (Join-Path $Tools 'ClaudeMasters.pas') -Destination $scripts
-  python .\prepare.py $Preset $scripts
+  $colorArgs = foreach ($assignment in $Colors) { '--color'; $assignment }
+  python .\prepare.py $Preset $scripts @colorArgs
   if ($LASTEXITCODE -ne 0) { throw 'Plan failed' }
   & (Join-Path $Tools 'Run-xEdit.ps1') -XEdit $XEdit -Script $pas -Data $Data `
     -Plugins $Plugins -Temp (Join-Path $Work 'Temp') -Backup (Join-Path $Work 'Backup') `

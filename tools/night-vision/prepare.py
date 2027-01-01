@@ -13,6 +13,7 @@ PRESETS = {
     'mw-blue': ((1.45, 1.90, 2.45), .20, 1.35, .05, (.02, .65, 1.00, .90)),
     'mw-teal': ((1.68, 2.20, 2.85), .55, 1.29, .05, (.05, 1.00, .85, .90)),
 }
+COLORS = {name: preset[-1] for name, preset in PRESETS.items()}
 BLUR = {'BNAM': 'BNAM', 'RNAM': r'Radial Blur\RNAM',
         'WNAM': r'Depth of Field\WNAM', 'NAM5': r'Depth of Field\NAM5',
         'NAM6': r'Depth of Field\NAM6', 'NAM4': 'NAM4'}
@@ -31,7 +32,7 @@ def profiles():
     return result
 
 
-def edits(row, data, preset):
+def edits(row, data, preset, tint_override=None):
     """(path, key, component, time, original, replacement). Never write a time."""
     for tag, path in BLUR.items():
         curve = data[tag]
@@ -41,6 +42,8 @@ def edits(row, data, preset):
     if mode in ('black', 'clear'):
         return
     gains, lift, contrast, saturation, color = PRESETS[preset]
+    if tint_override is not None:
+        color = tint_override
     level = int(row['strength']) - 1
     # Preserve the neutral end of each curve. The intro reaches full tint at .89.
     def active(index):
@@ -64,16 +67,28 @@ def edits(row, data, preset):
                 yield 'TNAM', i // 5, 'Value\\' + component, tint[i], tint[i+1+j], color[j]
 
 
-def plan(preset):
+def source(row):
+    if row['origin'] == 'Fallout4.esm':
+        return 'night-person' if row['editor'].startswith('NightPerson') else 'shared-scope'
+    return row['origin'].lower()
+
+
+def plan(preset, assignments=None):
     values = profiles()
     targets = read('targets.tsv')
     if len({(r['origin'], r['id']) for r in targets}) != 41 or len(targets) != 41:
         raise ValueError('expected 41 distinct inputs')
+    assignments = assignments or {}
+    if unknown := assignments.keys() - {source(row) for row in targets}:
+        raise ValueError(f"unknown night vision source: {', '.join(sorted(unknown))}")
+    if unknown := set(assignments.values()) - COLORS.keys():
+        raise ValueError(f"unknown night vision color: {', '.join(sorted(unknown))}")
     yield 'preset', preset
     for row in targets:
         copy = COPIES.get(row['id'], '-') if row['origin'] == 'Fallout4.esm' else '-'
         yield 'record', row['origin'], row['id'], row['editor'], row['winner'], copy
-        for path, i, component, time, before, after in edits(row, values[row['profile']], preset):
+        tint = COLORS.get(assignments.get(source(row)))
+        for path, i, component, time, before, after in edits(row, values[row['profile']], preset, tint):
             if path in BLUR.values():
                 if i == 0:
                     tag = next(t for t in BLUR if BLUR[t] == path)
@@ -88,7 +103,18 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('preset', choices=PRESETS)
     parser.add_argument('destination', type=Path, help='fresh xEdit Edit Scripts directory')
+    parser.add_argument('--color', action='append', default=[], metavar='SOURCE=COLOR',
+                        help='override the tint for one source, repeat for additional sources')
     args = parser.parse_args()
-    lines = ['\t'.join(map(str, fields)) for fields in plan(args.preset)]
+    assignments = {}
+    for definition in args.color:
+        key, separator, color = definition.lower().partition('=')
+        if not separator or not key or not color or key in assignments:
+            parser.error(f'invalid or duplicate color assignment: {definition}')
+        assignments[key] = color
+    try:
+        lines = ['\t'.join(map(str, fields)) for fields in plan(args.preset, assignments)]
+    except ValueError as error:
+        parser.error(str(error))
     with (args.destination / 'night-plan.tsv').open('x', encoding='ascii') as f:
         f.write('\n'.join(lines) + '\n')
