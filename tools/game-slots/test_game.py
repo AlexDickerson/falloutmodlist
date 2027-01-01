@@ -182,8 +182,13 @@ def test_codex_may_measure_with_the_whole_pc(world):
 
 @pytest.mark.parametrize("claim", [{}, {"playing": True}, {"in_turn": True, "playing": True}])
 def test_codex_gets_no_claim_for_an_install(world, claim):
-    with pytest.raises(game.Trouble, match="installer"):
+    with pytest.raises(game.Trouble, match="not switched on"):
         world.slots.claim("Codex ALE-1", "a test", pc=True, **claim)
+
+
+def test_codex_installs_once_switched_on(world):
+    world.slots.c["codex_installs"] = True
+    world.slots.claim("Codex ALE-1", "an install", pc=True)
 
 
 def test_a_slot_lapses(world):

@@ -282,9 +282,9 @@ class Slots:
         so many minutes, and are ended then, and those that work in `steps` and ask pc_wanted(claim) after each.
         With reuse, which returns the number of the installed version, one slot may come with a running game of that version, see park()."""
         self.check_minutes(minutes, pc)
-        # The live mod list is changed by one thread only, so an outside agent gets no claim for an install, and none that says Alex plays.
-        if who.lower().startswith("codex") and pc and (playing or not in_turn):
-            raise Trouble("Codex may claim slots, or the whole PC with --in-turn; installs are for the installer")
+        # An outside agent installs only once the installer has written down the steps and set this, and never says that the owner plays.
+        if who.lower().startswith("codex") and pc and (playing or not (in_turn or self.c.get("codex_installs"))):
+            raise Trouble("Codex may claim slots, or the whole PC with --in-turn; installs are not switched on for it yet")
         if within is not None:
             if pc or not 0 < within <= MOST_SLOT_MINUTES:
                 raise Trouble(f"--within is for slots, and for more than 0 and at most {MOST_SLOT_MINUTES} minutes")
