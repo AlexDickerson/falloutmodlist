@@ -21,6 +21,7 @@ struct PendingReload
 	std::uint32_t  swap{ 0 };  // the ammo to change to before the reload, 0 for none
 	float          swapSeconds{ 0.0f };  // how long that is still tried
 
+	std::atomic_bool refused{ false };
 	std::atomic_bool checked{ false };
 	std::atomic_bool pressedDrawn{ false };
 	std::atomic_bool pressedSheathed{ false };
@@ -37,6 +38,6 @@ struct PendingReload
 		refusalSeconds = 0.0f;
 		swap = 0;
 		swapSeconds = 0.0f;
-		checked = pressedDrawn = pressedSheathed = heldBack = false;
+		refused = checked = pressedDrawn = pressedSheathed = heldBack = false;
 	}
 };

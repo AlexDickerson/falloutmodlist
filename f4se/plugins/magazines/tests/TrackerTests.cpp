@@ -3,6 +3,7 @@
 #include "PendingReload.h"
 #include "SlowReload.h"
 #include "Tracker.h"
+#include "ReloadTrace.h"
 
 #include <cstdio>
 
@@ -23,6 +24,29 @@ int main()
 			++failures;
 		}
 	};
+	{
+		SlowReload slow;
+		const char* stopped = nullptr;
+		slow.Start(1, false, 3.0f);
+		slow.Update(2, SlowReload::Hands::kUp, false, 0.1f, &stopped);
+		check(stopped && std::string_view{ stopped } == "weapon changed or lost", "interrupted slow reload reason");
+	}
+	{
+		using Kind = Tracker::Step::Kind;
+		Tracker::Gun gun{ 1, 2, 30, 29, 600, 2 };
+		const auto reason = [&](Kind a_step, bool a_checked = true, bool a_retry = true) {
+			return std::string_view{ ReloadTrace::AtRelease(gun, a_step, a_checked, a_retry) };
+		};
+		check(reason(Kind::kRefuse, false) == "no fuller spare", "equal spares even if the game skipped the check");
+		check(reason(Kind::kReload).starts_with("game reached"), "ammo checked without entry");
+		check(reason(Kind::kReload, false).ends_with("retry pending"), "dropped key can still recover");
+		check(reason(Kind::kReload, false, false).ends_with("retry disabled"), "no recovery configured");
+		gun.carried = 29;
+		check(reason(Kind::kLoose).starts_with("no reserve"), "loaded rounds count as carried");
+		gun.loaded = gun.carried = 30;
+		check(reason(Kind::kRefuse) == "already full", "full before reserve");
+		check(reason(Kind::kSwitch) == "different ammo selected", "switch even when full");
+	}
 	const auto rounds = [](const Tracker::Pouch& a_pouch) {
 		Pouch out;
 		for (const auto& magazine : a_pouch) {

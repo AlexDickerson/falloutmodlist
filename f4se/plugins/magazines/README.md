@@ -13,7 +13,7 @@ During a fight, a reload swaps the magazine in the gun for the fullest spare, an
 - A gun put away during a fight has the same rounds in it when you draw it again.
 - After 5 seconds without combat and without a shot, everything is topped up. The magazine in the gun is not; reload for that.
 - The ammo counter shows the spare magazines as icons in place of the loose rounds, the fullest first. Each is filled as far as it has rounds, and an empty outline is one you used up in this fight. Those with other ammo than what goes in next come last and are fainter. A spare your ammo can't fill isn't shown. With no spares at all, the counter shows 0. `bShowIcons=0` shows their number instead.
-- If the game drops the reload key, which happens now and then in third person, the reload is started 0.3 seconds later, or 0.6 if it has to tell the animation itself. A dropped short press that should draw a holstered gun is asked for again the same way. Crank guns such as the laser musket are left out of the reload part. `bFixStuckReload=0` turns both off.
+- A short reload tap can wait up to two seconds for a draw or shot to finish. The game can check ammo without starting a reload. In that case the normal action is retried every 0.3 seconds until accepted. Firing, sprinting, opening a menu, changing weapons or pressing the key again cancels the pending tap. Only a dropped key that skipped the ammo check can use the animation fallback. A dropped short press that should draw a holstered gun is asked for again the same way. Crank guns such as the laser musket are left out of the reload part. `bFixStuckReload=0` turns both off.
 - A crank gun such as the laser musket takes no further press of the reload key once the cranks under way will fill it. The game would otherwise play one crank more, which loads nothing.
 - It only applies to the player.
 
@@ -58,3 +58,5 @@ A change of ammo goes through Ammo Switch: the condition for reloading refuses t
 Magazines are stored in the F4SE save file only while a fight is tracked. Loading a save or starting a new game clears pending key presses, retries and refusal cues. Completed timing samples stay for the session. Removing the plugin loses nothing.
 
 Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each press of the reload key, for each dropped press that was made up for, for each gun taken in hand, for each start and end of tracking, and for each reload or draw in between, with the rounds in every spare.
+
+For a short press with no reload visible at release, the log records the magazine decision, ammo check and spare counts when available. Check the next lines for retries or a delayed start. The game does not report every internal reason for declining an action. A key that never reaches the handler leaves no release line.
