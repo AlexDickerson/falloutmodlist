@@ -12,3 +12,4 @@ Review the install record before entering changes. Match plugin version and buil
 - An optional `skipped` array identifies unknown checks that demonstrably could not run. Other unknowns stay unrecorded. Later measurements supersede earlier ones.
 
 Review both output files under `builds/`. On main, the workflow validates each changed pair and creates or updates the release for its date and ID. Keep the pair for failed installs. To correct a release, regenerate the same pair and review the diff. The tag points to publication history, not a source revision shared by all installed plugins.
+If there is no non-build Latest release, even a good build stays a GitHub prerelease. Otherwise GitHub can select it as the only stable release despite the explicit opt-out.
