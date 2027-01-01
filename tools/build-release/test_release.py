@@ -95,3 +95,36 @@ def test_latest_guard(monkeypatch, latest, expected):
     monkeypatch.setattr(publish, "api", request)
     publish.publish({"tag_name": "build-example", "prerelease": False})
     assert writes == [expected]
+
+
+def test_explicit_skips_and_legacy_plans(tmp_path):
+    key = "bullet-time-toggle"
+    plan = dict(run="12345678", skipped=[key])
+
+    def report(state):
+        path = tmp_path / state
+        path.write_text(json.dumps(dict(build=plan["run"], results={key: dict(build=plan["run"], state=state)})))
+        return path
+
+    skipped = report("skipped")
+    expected = release.collect(plan, [report("unknown")])
+    assert release.collect(plan, [skipped]) == release.collect(dict(run=plan["run"]), [skipped]) == expected
+    failed = report("failed")
+    for reports in ([failed, skipped], [skipped, failed]):
+        with pytest.raises(ValueError):
+            release.collect(plan, reports)
+        assert release.collect(dict(run=plan["run"]), reports)["results"][key] == "failed"
+
+
+def test_base_server_requires_reviewed_ai_build(tmp_path):
+    plan = dict(run="12345678", ai="abcdef12")
+    path = tmp_path / "results.json"
+    row = dict(on="server", build=plan["ai"], state="passed")
+    report = dict(build=plan["run"], results={"reload-key-m4": row})
+    path.write_text(json.dumps(report))
+    with pytest.raises(ValueError):
+        release.collect(plan, [path])
+    path.write_text(json.dumps(report | dict(server_base=True)))
+    assert release.collect(plan, [path])["results"] == {"reload-key-m4": "passed"}
+    with pytest.raises(ValueError):
+        release.collect(plan | dict(ai="deadbeef"), [path])

@@ -86,4 +86,4 @@ def sexchange(game, kit):
     game.run('cgf "IronManQuickStart.RunCommand" "player.sexchange"', "!wait 5")
     if after == before:
         raise Wrong("The Quick Start's command didn't change the player's sex.")
-    return "The sex changed through Console Bridge, and back."
+    return "The first command changed the player's sex. A second command was sent to restore it."

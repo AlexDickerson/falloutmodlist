@@ -52,13 +52,25 @@ def one_try(game, gun, ammo, delay, aimed, empty):
     aim = (f"!press SecondaryAttack {delay + 1.5}", "!wait 0.8") if aimed else ()
     states = game.watch(2.5, every=0.1, first=(*aim, f"!press PrimaryAttack {trigger}", f"!wait {trigger + delay}", "!state", "!press ReadyWeapon 0.1"))
     before, after = states[0], states[1:]
+    if not after or any(not s["gun"] or s["gun"]["id"] != gun for s in states):
+        raise CantTell(f"no continuous reading of the same gun at {delay} s")
     fired = before["gun"]["loaded"] == 0 if empty else 0 < before["gun"]["loaded"] < held["loaded"]
     # A reload can also be seen by its rounds, if its state is shorter than the time between two looks.
     began = next((s["time"] for s in after if s["gun_state"] == 4 or s["gun"]["loaded"] > before["gun"]["loaded"]), None)
     game.run("!wait 3")
     if fired and refusals(game) > refused:
         raise Wrong(f"R was refused {delay} s after a shot, although the spare magazines were full.")
-    return fired, before["gun_state"], began and began - before["time"]
+    return fired, before["gun_state"], None if began is None else began - before["time"]
+
+
+def trials(automatic, level):
+    if level == "routine":
+        # Early hip fire and a delayed aimed shot, at opposite ends of the speed range.
+        return [(1, False, False, DELAYS[0]), (10, True, False, DELAYS[-1])]
+    plan = [(agility, aimed, False, d) for agility in (1, 10) for aimed in (False, True) for d in DELAYS]
+    if automatic:
+        plan.extend((5, False, True, d) for d in DELAYS)
+    return plan
 
 
 def presses(id, name, gun, ammo, mode):
@@ -66,34 +78,46 @@ def presses(id, name, gun, ammo, mode):
     def run(game, kit):
         form, rounds = game.form(*gun), game.form(*ammo)
         game.hold(form, rounds, 300)
-        plan = [(1, False, False, d) for d in DELAYS] + [(1, True, False, d) for d in DELAYS] + [(10, False, False, d) for d in DELAYS] + [(10, True, False, d) for d in DELAYS]
-        if mode:        # it empties its magazine with the trigger held
-            plan += [(5, False, True, d) for d in DELAYS]
+        plan = trials(mode, game.check_level)
+        incomplete = []
         missed, late, tries, now = [], [], 0, None
-        with nobody_near(game), game.stats("agility"):
-            for agility, aimed, empty, delay in plan:
-                game.set(agility=agility)
-                if mode and now != (wanted := mode if empty else "semi"):
-                    in_mode(game, wanted)
-                    now = wanted
-                fired, state, began = one_try(game, form, rounds, delay, aimed, empty)
-                if not fired:
-                    continue        # there was nothing to reload, or not what this try is about
-                tries += 1
-                words = f"{delay} s after {'the last round' if empty else 'an aimed shot' if aimed else 'a shot'} at Agility {agility}"
-                if began is None:
-                    missed.append(f"{words} (gun state {state})")
-                elif began > START:
-                    late.append(f"{words} ({began:.1f} s)")
-                if len(missed) == 6:
-                    break       # clear enough, and a fault takes long
-        game.carry(rounds, 300)
-        if tries < len(plan) / 2 and len(missed) < 6:
-            raise CantTell(f"the {name} fired as it should in only {tries} of {len(plan)} tries")
+        try:
+            with nobody_near(game), game.stats("agility"):
+                for agility, aimed, empty, delay in plan:
+                    game.set(agility=agility)
+                    if mode and now != (wanted := mode if empty else "semi"):
+                        in_mode(game, wanted)
+                        now = wanted
+                    fired, state, began = one_try(game, form, rounds, delay, aimed, empty)
+                    words = f"{delay} s after {'the last round' if empty else 'an aimed shot' if aimed else 'a shot'} at Agility {agility}"
+                    if not fired:
+                        incomplete.append(f"{words} (gun state {state})")
+                        continue
+                    tries += 1
+                    if began is None:
+                        missed.append(f"{words} (gun state {state})")
+                    elif began > START:
+                        late.append(f"{words} ({began:.1f} s)")
+                    if len(missed) == 6:
+                        break       # clear enough, and a fault takes long
+            game.carry(rounds, 300)
+        except CantTell as error:
+            if not (missed or late):
+                raise
+            incomplete.append(f"measurement interrupted: {error}")
+        detail = f"{name}: {tries}/{len(plan)} valid trials."
+        if incomplete:
+            detail += f" Incomplete: {', '.join(incomplete)}."
         if missed or late:
-            raise Wrong(f"{name}: one press of R started no reload in {len(missed)} of {tries} tries: {', '.join(missed) or 'none'}." +
-                        (f" It started late in {len(late)}: {', '.join(late)}." if late else ""))
-        return f"{name}: one press of R started a reload in all {tries} tries, 0.1 to 6 s after a shot, from the hip and aimed, at Agility 1 and 10."
+            raise Wrong(f"{detail} No reload after one press of R: {', '.join(missed) or 'none'}." +
+                        (f" Late: {', '.join(late)}." if late else ""))
+        if tries != len(plan):
+            raise CantTell(detail)
+        cases = "hip at Agility 1 and aimed at 10" if len(plan) == 2 else "hip and aimed at Agility 1 and 10"
+        if any(empty for _, _, empty, _ in plan):
+            cases += ", also empty at 5"
+        return (f"{detail} One R started each reload within {START:g} s. "
+                f"Delays after firing (s): {', '.join(str(d) for d in dict.fromkeys(t[3] for t in plan))}, {cases}.")
 
 
 presses("reload-key-m4", "M4A1", M4, RIFLE_AMMO, "full auto")

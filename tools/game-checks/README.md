@@ -28,9 +28,10 @@ On Alex's PC, `python` is the one from the Microsoft Store, 3.12.
 | passed | It does what it should |
 | partly | The same, but `left` says what a person still has to look at |
 | failed | It doesn't. `note` has what was measured and what was expected |
+| skipped | Dedicated setup required. No assertion ran. |
 | unknown | The check itself didn't work. This says nothing about the list, so don't put it on the page |
 
-Exit code 0: all passed. 1: something failed. 2: someone else has the PC. 3: nothing failed, but a check said unknown or didn't notice its fault.
+Exit code 0 allows partial results and planned skips. 1: something failed. 2: someone else has the PC. 3: nothing failed, but a check said unknown or didn't notice its fault.
 
 After an install, `util-load` and `plugins` cover starting, crashes and the logs of our own plugins. A plugin that writes a warning or an error to its log fails the round.
 
@@ -49,20 +50,53 @@ To mark a check, find out first whether it is safe:
 1. `--fresh`, then twice with `--reuse-anyway`, together with other checks that use the same plugins, in another order or selection. States and numbers have to be the same.
 2. `--reuse-anyway --prove` right after such a run: it still has to notice its fault in the used game.
 
+## Install rounds
+
+The installer passes the round, isolated list, copies and extra files to this runner.
+Use `sh full-check.sh <game-checks folder> <new output folder>` after releasing the install claim.
+The wrapper supplies `--full` only when there are no extra arguments. With other flags, include
+`--full` or specify a level with the round. `--only` always wins for a targeted rerun.
+
+| Append to the installer command | Coverage |
+| --- | --- |
+| Nothing, or `--full --level routine` | Two R trials per gun on unrelated installs |
+| `--full --level deep` | Full timing sweep for guns, ammo, magazines, animation, input, stats, engine, load order or uncertain changes |
+| `--full --level release` | Full sweep and cell timing. Also run both isolated setups below for a release candidate |
+| `--only area-cells-time --fresh` | Dedicated performance comparison for loader, world and engine changes, and periodic measurements under comparable load |
+| `--only reload-key-m4,reload-key-mp5,reload-key-laser --fresh` | Full diagnostic sweep. Append `--level routine` to repeat just the sample |
+
+A standalone `--file extra/reload_key.py` also defaults to deep. The sample presses R 0.1 s after hip fire at
+Agility 1 and 6 s after aimed fire at 10. Each must fire and start reloading within one second of R.
+Other delays, the opposite stance at each speed and empty automatics can expose failures the sample misses.
+Deep and release use all six delays at both speeds and stances, plus six empty trials for each automatic
+(30 M4A1, 30 MP5, 24 laser). The one-spare, rig and other reload tests stay separate.
+The aggregate records the level. An incomplete shot is unknown and a missed, late or wrongly refused reload fails.
+Cell list, standard loader, save and animation stress checks remain in every full round.
+
+Two IDs are shown as skipped until tested separately. On relevant changes and before release, run
+`python check.py` with the usual claim and output arguments, a fresh isolated list and one of these selections.
+
+- `--file extra/five_fixes.py --only bullet-time-toggle --list toggle.json --fresh` needs exactly one added or replacement folder with `MCM/Settings/BulletTime.ini`, section `[Controls]`, `bToggle=1`, `iKey=3`. Supervise the PC and keep the claimed game in front. It checks the foreground window before each real G.
+- `--file extra/interactions.py --only interactions-sexchange --list quick.json --fresh` needs the Quick Start quest and a compatible Console Bridge, as described in that file.
+
+A missing targeted prerequisite is an error or unknown. Keep the separate build IDs with those results.
+Do not count the visual lever inspection as automated. The MP5 mode-set and ordered-transition checks
+can run on different copies or alone, so both still equip the weapon independently.
+
 ## Several copies
 
-The full set for a round:
+Example with a selection of extra files:
 
 ```
-python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name --file extra/parts_and_reloads.py --file extra/auto_reload.py --file extra/ak_magazines.py --file extra/installed.py --full --copies 4
+python check.py --as "<thread title>" --slots "<game-slots folder>" --round round.json --out results\name --file extra/parts_and_reloads.py --file extra/reload_key.py --file extra/ak_magazines.py --file extra/installed.py --full --copies 4
 ```
 
 - Each copy has its own claim and starts as soon as its slot is free. Every copy takes the next check that nobody has, so it also works with fewer slots. One that is still waiting when nothing is left gives up.
-- `survival-needs` is left out of the full set, because it writes the difficulty to the profile's settings. After a change to the survival rules, run it by itself: `--file extra/installed.py --list changes.json --only survival-needs`, with `{}` in `changes.json`.
+- `survival-needs` runs with the installer's isolated list. Without a private list it is omitted because it writes the difficulty.
 - `util-load` and `plugins` run in every copy, and the worst result counts. Everything else runs once.
 - The results end up in one `results.json`. Each copy's logs are in `copy-1` and so on. A failure says which copy it was.
 - The longest checks go first, by the times of the last run. They are kept in `seconds.json` in the game-slots folder.
-- Too long for every round, so only when a round changes what they test: `extra/reload_key.py` (Magazines, Derived Stats; up to 60 minutes with `--prove`), `extra/power_armor_reloads.py` (reload animations, Power Armor Weapons), `extra/power_armor_guns.py`, `extra/rig.py`, `extra/gear_range.py`.
+- The installer includes `extra/reload_key.py`, `extra/power_armor_guns.py` and `extra/rig.py`. Run `extra/power_armor_reloads.py` and `extra/gear_range.py` separately for relevant changes.
 - Also kept out: `extra/bench_long.py` (about 20 minutes; run it after a change to the weapon bench) and `extra/pipboy_music.py` (two runs with different settings and a save carried between them; run both after a change to the music stations in Engine Fixes, as its docstring says).
 - If a copy crashes, that counts as a failed `util-load`, its current check says unknown, and the other copies do the rest.
 - If someone waits for the whole PC, each copy finishes its current check, closes its game and queues again for the rest. What ran so far is in `so-far.json`. If the build is another one afterwards, each result still says which build it ran on, and the last lines name the older ones. This also holds for a run in one copy and for `pictures.py`.
@@ -79,7 +113,18 @@ python check.py --as "<thread title>" --slots "<game-slots folder>" --round roun
 
 ## Copies on the server
 
-`--server 3` adds up to three copies on the [Linux server](../game-slots/SERVER.md) to `--copies`, so the PC needs fewer:
+For a synced install round, the operator can append `--full --level routine --server 4 --server-base`
+to the four-copy installer command when the queue allows four server copies. Respect the applicable
+slot limit. Each worker claims one slot. The same options work with deep and release.
+Use this only after confirming that the PC overlay has no changes affecting the shared tests.
+Otherwise keep the round on the PC. A stale server cannot run checks against the new build.
+
+`--server-base` keeps the entire installer list on the PC. Server workers use the synced base,
+taking reviewed groups from the same queue. PC-only groups, kit, UI, file and isolated setup
+checks stay local. Startup checks still run on each copy and the worst outcome counts.
+Work is shared as slots become available, without fixed quotas. Keep both IDs for build reporting.
+
+For other lists safe to share, `--server 3` adds up to three copies on the [Linux server](../game-slots/SERVER.md) to `--copies`, so the PC needs fewer:
 
 ```
 python check.py ... --full --copies 1 --server 3
@@ -88,7 +133,7 @@ python check.py ... --full --copies 1 --server 3
 - They take the checks that don't need the PC. A check says that it does with `@check(..., pc=True)`, a whole file with `PC_ONLY = True`: our panels, window keys, pictures and the game's memory.
 - A server copy plays the installed list without PrismaUI and without "(personal)" mods. Each of its results says `"on": "server"`, and its note "(server copy, without PrismaUI)".
 - The server must hold the installed version (`game.py server-sync`). If it doesn't, or can't be reached, the PC copies do everything.
-- A check that fails or can't be measured on the server runs again on the PC, and that result counts. The server's one is kept under `on_server`, and the run names what differed.
+- A check that fails or can't be measured on the server runs again on the PC. The PC result counts for individual checks. Startup failures still count across all copies. The server's one is kept under `on_server`, and the run names what differed.
 - `--copies 0 --server 3` runs on the server only and leaves out what needs the PC. Use it to compare with a run on the PC. Not with `--round`: there, `util-load` and `plugins` have to run on the PC.
 - For an install, a server copy closes its game after the current check and queues again.
 - While Alex plays, `--copies 0 --server 3` goes on: a claim made with `game.py claim --pc --playing` doesn't hold server copies up. For a PC claim made before that option existed, `--not-installing` says that its holder installs nothing; ask them first.

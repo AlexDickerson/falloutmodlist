@@ -3,13 +3,14 @@
 python check.py --file extra/five_fixes.py --list <new plugins, see below> --no-ui ...
 
 bullet-time-toggle needs MCM\\Settings\\BulletTime.ini in the list, with [Controls] bToggle=1 and iKey=3 (G). It sends a real G,
-which goes to whatever window is in front. Critical Hits 0.3.1 has no check here."""
+only with this copy in front. Critical Hits 0.3.1 has no check here."""
+import configparser
 import contextlib
 import ctypes
 import re
 import sys
-import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
@@ -94,32 +95,50 @@ def winchester(game, kit):
     return f"With 7 rounds missing the loading part repeats {told[7]} times, with 1 missing {told[1]} times."
 
 
-def tap(seconds=0.15):
-    user = ctypes.WinDLL("user32")
+def toggle_setup(changes):
+    paths = [Path(f) / "MCM" / "Settings" / "BulletTime.ini"
+             for f in [*changes.get("add", ()), *changes.get("replace", {}).values()]]
+    files = [p for p in paths if p.is_file()]
+    ini = configparser.ConfigParser(interpolation=None)
+    if len(files) == 1:
+        ini.read(files, encoding="utf-8-sig")
+    if ini.get("Controls", "bToggle", fallback=None) != "1" or ini.get("Controls", "iKey", fallback=None) != "3":
+        raise CantTell(r"expected one isolated MCM\Settings\BulletTime.ini with [Controls] bToggle=1 and iKey=3")
+
+
+def tap(user, window):
+    if not window or user.GetForegroundWindow() != window:
+        raise CantTell("the test copy is not in front, no G sent")
     user.keybd_event(0x47, 0x22, 0, 0)
-    time.sleep(seconds)
-    user.keybd_event(0x47, 0x22, 2, 0)
+    try:
+        time.sleep(0.15)
+    finally:
+        user.keybd_event(0x47, 0x22, 2, 0)
+    if user.GetForegroundWindow() != window:
+        raise CantTell("the test copy lost focus during G")
 
 
-@check("bullet-time-toggle", fault=broken)
+@check("bullet-time-toggle", fault=broken, pc=True, alone=True)
 def toggle(game, kit):
     """Every press changes it once: on, off, on, off."""
-    changes = game.slots.changes or {}
-    if not any((Path(f) / "MCM" / "Settings" / "BulletTime.ini").is_file() for f in [*changes.get("add", ()), *changes.get("replace", {}).values()]):
-        raise CantTell("it needs --list with a folder that holds MCM\\Settings\\BulletTime.ini, with bToggle=1 and iKey=3")
+    import rig
+    toggle_setup(game.slots.changes or {})
+    user = ctypes.WinDLL("user32")
+    user.GetForegroundWindow.restype = ctypes.c_void_p
+    window = rig.window_tools().window_of(rig.pid(game))
     m4(game)
     game.set(actionpoints=500)
     said = lambda: [m for line in log(game, "BulletTime") for m in re.findall(r"\b(start|end): ", line)]
     before, seen = len(said()), []
-    aim = threading.Thread(target=lambda: game.run("!press SecondaryAttack 20", "!wait 20"))
-    aim.start()
-    time.sleep(4)
-    for press in range(4):
-        if not (fault["on"] and press == 1):
-            tap()
-        time.sleep(2)
-        seen.append(said()[before:])
-    aim.join()
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        aim = worker.submit(game.run, "!press SecondaryAttack 20", "!wait 20")
+        time.sleep(4)
+        for press in range(4):
+            if not (fault["on"] and press == 1):
+                tap(user, window)
+            time.sleep(2)
+            seen.append(said()[before:])
+        aim.result()
     wanted = ["start", "end"] * 2
     if seen != [wanted[:n] for n in range(1, 5)]:
         raise Wrong(f"Four presses of G while aiming gave {seen}.")

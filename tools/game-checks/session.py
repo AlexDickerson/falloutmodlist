@@ -20,6 +20,8 @@ class CantTell(Exception):
 class Game:
     def __init__(self, slots, claim, began, copy=1):
         self.slots, self.claim, self.began, self.copy = slots, claim, began, copy
+        self.check_level = getattr(slots, "check_level", "deep")       # standalone diagnostics unless the runner selects a routine round
+        self.return_room = None
         self.ids = {}
         self.pressed = 0        # when the last key went to the game
         self.cut = None         # {log: [from, to]}: what earlier users of this game made the plugins write, which log() leaves out
@@ -54,6 +56,13 @@ class Game:
 
     def ready(self, angle=WALL):
         """Brings the player to the clear spot, in first person. Next to a workbench or a door, the key that draws a gun uses that instead."""
+        if self.return_room:
+            # Moving to HOME changes coordinates only. After a world trip that can be outdoors.
+            name, ref = self.return_room
+            self.run(f"coc {name}", "!wait 6")
+            if self.state()["cell"] != self.form("Fallout4.esm", ref):
+                raise CantTell(f"didn't return to {name} after the area check")
+            self.return_room = None
         self.run(f"player.setpos x {HOME[0]}", f"player.setpos y {HOME[1]}", f"player.setangle z {angle}", "!wait 0.7")
         s = self.state()
         if "ExamineMenu" in s["menus"]:     # the game shows some items on the whole screen when you get them, such as the HK G11
