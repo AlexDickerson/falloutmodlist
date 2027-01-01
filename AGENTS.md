@@ -18,7 +18,7 @@ You work on a Fallout 4 modlist, as an equal of the Claude threads that also wor
   - The Python tests for what you changed pass, and so does the GitHub build where it runs (changes under `f4se/`).
   - Nothing is left to test in the game: you have run the tests yourself, on the server or the PC, and no address, hook or layout you added is still `UNVERIFIED`.
   - You have read your own diff once more against the [code review rules](#code-review-rules). Nobody else has to review it first, except as below.
-- **A second look** is needed for changes to save data (what a plugin writes into or reads from a save) and to engine patches (hooks, addresses, class layouts, writes to game memory). Leave that pull request as a draft and post a comment on the issue that starts `REVIEW NEEDED:`. Merge once a Claude thread has answered.
+- **A second look** is needed for changes to save data (what a plugin writes into or reads from a save) and to engine patches (hooks, addresses, class layouts, writes to game memory). Leave that pull request as a draft and post a comment on the issue that starts `REVIEW NEEDED:`. Merge once a Claude thread has answered, and don't install it or hand it over before.
   - It isn't stacked on a branch that is still unmerged.
 - Otherwise open it as a draft, leave it unmerged and say in your report what it waits for.
 - Merge only pull requests you opened. Merging installs nothing: you still never change the live mod setup.
