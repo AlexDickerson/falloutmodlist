@@ -472,6 +472,9 @@ int main()
 			slow.Watch(1, true, true, FRAME);
 		}
 		slow.Finished();
+		for (int i = 0; i < 7; ++i) {
+			slow.Watch(1, false, true, FRAME);  // the animation after the gun is loaded doesn't count
+		}
 		slow.Watch(1, false, false, FRAME);
 		slow.Watch(1, true, true, FRAME);  // broken off, so it doesn't count
 		slow.Watch(1, true, false, FRAME);
@@ -479,15 +482,11 @@ int main()
 		check(std::abs(slow.Pause() - 4.0f) < 0.01f, "a reload of 2 seconds gets a pause of 4");
 		check(slow.Update(1, Hands::kUp, false, FRAME) == Do::kLower && slow.Lowered(), "the gun goes down first");
 		check(frames(5, Hands::kMoving, Do::kNothing) == 5, "it takes a moment");
-		check(frames(14, Hands::kDown, Do::kNothing) == 14, "and stays there");
+		check(frames(33, Hands::kDown, Do::kNothing) == 33, "and stays there for the whole pause");
 		check(frames(4, Hands::kDown, Do::kRaise) == 1 && !slow.Lowered(), "then it comes up");
 		check(frames(4, Hands::kMoving, Do::kReload) == 0, "no reload before it is up");
 		check(frames(4, Hands::kUp, Do::kReload) == 2, "the reload is asked for again if the game refuses");
 		check(frames(1, Hands::kUp, Do::kNothing, true) == 1 && !slow.Active(), "and that was it");
-
-		slow.Start(1, true, 3.0f);  // it took about a second to come up, so it stays down longer this time
-		check(frames(28, Hands::kDown, Do::kRaise) == 0 && frames(6, Hands::kDown, Do::kRaise) == 1, "the time to raise the gun is part of the pause");
-		slow.Stop();
 
 		slow.Start(1, false, 3.0f);
 		frames(10, Hands::kDown, Do::kNothing);
@@ -498,12 +497,6 @@ int main()
 		check(std::abs(slow.Pause() - SlowReload::USUAL_SECONDS) < 0.01f, "a gun that wasn't reloaded yet gets a guess");
 		slow.Start(1, false, 3.0f);
 		check(frames(200, Hands::kUp, Do::kRaise) == 1 && !slow.Active(), "a gun that never goes down doesn't get stuck");
-
-		SlowReload views;
-		views.Start(1, false, 1.1f, true);
-		check(std::abs(views.Pause() - SlowReload::RAISE_THIRD_PERSON_SECONDS) < 0.01f, "third person has its own time to raise the gun");
-		views.Start(1, false, 1.1f);
-		check(std::abs(views.Pause() - SlowReload::RAISE_FIRST_PERSON_SECONDS) < 0.01f, "and first person keeps its own");
 	}
 	return failures;
 }

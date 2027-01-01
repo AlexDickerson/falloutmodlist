@@ -51,6 +51,7 @@ namespace
 		Fix{ "bZoomSensitivity", "scope lenses slow the turning, and the slider works without a restart", Fixes::ZoomSensitivityScopes },
 		Fix{ "bRimLight", "a faint rim light on people and things", Fixes::RimLight },
 		Fix{ "bWorkshopHighlight", "no flash on the workshop highlight", Fixes::WorkshopHighlight },
+		Fix{ "bLeftoverBench", "leaving a workbench never leaves the player stuck", Fixes::LeftoverBench },
 	};
 
 	void Apply(std::span<const Fix> a_fixes)
@@ -77,6 +78,7 @@ namespace
 		} else if (a_message->type == F4SE::MessagingInterface::kPostLoadGame) {
 			Fixes::LeavePipboyMusic();
 			Fixes::KeepStationsOnAir();
+			Fixes::FreeSavedBenchLock();
 			Fixes::SetGunView();
 		}
 	}

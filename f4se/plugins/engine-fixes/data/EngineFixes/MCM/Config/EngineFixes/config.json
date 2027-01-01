@@ -282,6 +282,15 @@
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }
+    },
+    {
+      "type": "switcher",
+      "text": "Never stuck after a workbench",
+      "help": "If the game forgets to clean up a workbench's menu after you leave, this does it. Without it you can't move, and the lock on the Pip-Boy gets into your saves.",
+      "id": "bLeftoverBench:Fixes",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
     }
   ]
 }

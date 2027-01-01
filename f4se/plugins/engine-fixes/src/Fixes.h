@@ -42,10 +42,12 @@ namespace Fixes
 	bool WorkshopHighlight();
 	bool HidePipboy();
 	bool ZoomSensitivityScopes();
+	bool LeftoverBench();
 
 	// After a saved game has loaded.
 	void LeavePipboyMusic();
 	void KeepStationsOnAir();
+	void FreeSavedBenchLock();
 
 	// After every load: a save brings its own field of view.
 	void SetGunView();

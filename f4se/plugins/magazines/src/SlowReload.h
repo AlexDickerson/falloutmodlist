@@ -28,10 +28,6 @@ public:
 		kReload
 	};
 
-	// From raising the gun until a reload starts, which differs a lot between the views. First guesses, replaced by
-	// the measured time.
-	static constexpr float RAISE_FIRST_PERSON_SECONDS{ 1.9f };
-	static constexpr float RAISE_THIRD_PERSON_SECONDS{ 0.5f };
 	static constexpr float USUAL_SECONDS{ 3.0f };    // for a gun whose reload wasn't seen yet
 	static constexpr float RETRY_SECONDS{ 0.25f };   // the game can refuse a reload right after the gun is up
 	static constexpr float PATIENCE_SECONDS{ 3.0f }; // for a gun that doesn't go down, come up or reload
@@ -50,13 +46,13 @@ public:
 		watched.reset();
 	}
 
-	// a_times: how many times as long as usual it should take from here until the gun is loaded.
-	void Start(ID a_weapon, bool a_empty, float a_times, bool a_thirdPerson = false)
+	// a_times: the gun stays down for a_times - 1 usual reloads. Raising it comes on top of that and the reload, because
+	// the game takes a different time each time to accept a reload after that.
+	void Start(ID a_weapon, bool a_empty, float a_times)
 	{
-		view = a_thirdPerson;
 		weapon = a_weapon;
 		phase = Phase::kAsked;
-		pause = std::max((a_times - 1.0f) * Usual(a_weapon, a_empty), raise[view]);
+		pause = std::max(a_times - 1.0f, 0.0f) * Usual(a_weapon, a_empty);
 		waited = 0.0f;
 		wasDown = false;
 	}
@@ -85,7 +81,7 @@ public:
 				Stop();  // the player drew it, to shoot what is left or to do something else
 				return Do::kNothing;
 			}
-			if (waited >= pause - raise[view] && (wasDown || waited >= PATIENCE_SECONDS)) {
+			if (waited >= pause && (wasDown || waited >= PATIENCE_SECONDS)) {
 				phase = Phase::kUp;
 				waited = 0.0f;
 				retry = 0.0f;
@@ -94,9 +90,6 @@ public:
 			return Do::kNothing;
 		default:
 			if (a_reloading || waited > PATIENCE_SECONDS) {
-				if (a_reloading) {
-					raise[view] = std::clamp(waited, 0.3f, PATIENCE_SECONDS);  // better known for the next time
-				}
 				Stop();
 				return Do::kNothing;
 			}
@@ -109,14 +102,17 @@ public:
 		}
 	}
 
-	// How long reloads usually take, which depends on the gun, its parts and the player's stats.
+	// How long reloads usually take until the gun is loaded, which depends on the gun, its parts and the player's stats.
+	// The reload animation runs on for a while after that, and not equally long every time, so that part doesn't count.
 	void Watch(std::optional<ID> a_weapon, bool a_empty, bool a_reloading, float a_seconds)
 	{
 		if (a_reloading && a_weapon) {
 			if (!watched || watched->weapon != *a_weapon) {
 				watched = Watched{ *a_weapon, a_empty };
 			}
-			watched->seconds += a_seconds;
+			if (!watched->finished) {
+				watched->seconds += a_seconds;
+			}
 			return;
 		}
 		if (watched && watched->finished && a_weapon == watched->weapon) {
@@ -166,8 +162,6 @@ private:
 	ID                                 weapon{ 0 };
 	bool                               wasDown{ false };
 	float                              pause{ 0.0f };
-	float                              raise[2]{ RAISE_FIRST_PERSON_SECONDS, RAISE_THIRD_PERSON_SECONDS };
-	bool                               view{ false };  // in third person
 	float                              waited{ 0.0f };
 	float                              retry{ 0.0f };
 };
