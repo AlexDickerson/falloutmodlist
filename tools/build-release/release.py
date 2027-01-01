@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BUILDS = ROOT / "builds"
 # No prose from private inputs. Review new public labels here.
 MODS = {
+    "dlc": "DLC entry suppression (candidate patch absent from the copied manifest)",
     "lights": "Shootable Lights", "dark": "Darkness (darker nights and interiors)",
     "mcm": "MCM Booster", "mag": "Magazines", "prone": "Prone", "engine": "Engine Fixes",
 }

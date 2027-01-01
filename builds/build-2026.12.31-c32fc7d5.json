@@ -60,7 +60,13 @@
     "special",
     "flamer"
   ],
-  "pending": [],
+  "pending": [
+    [
+      380,
+      439,
+      "dlc"
+    ]
+  ],
   "previous": "b3e4d749",
   "previous_ai": "1b25a954",
   "previous_run": "1148ed9d",

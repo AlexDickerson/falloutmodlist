@@ -166,4 +166,4 @@ Latest result per check, including 20 reruns.
 
 ## Merged but not installed
 
-None confirmed for this interval.
+- #380 · ALE-439 · DLC entry suppression (candidate patch absent from the copied manifest)
