@@ -94,6 +94,7 @@ namespace
 		float                 away{ 0.0f };
 		bool                  restoreLater{ false };
 		bool                  extra{ false };
+		bool                  pendingSize{ false };
 	} current;
 
 	std::atomic<bool> busy{ false };     // a reload is under way or its size not yet put back
@@ -228,6 +229,7 @@ namespace
 		current.capacity.Restore();
 		current.gun = {};
 		current.restoreLater = false;
+		current.pendingSize = false;
 		busy = current.session.Active();
 	}
 
@@ -260,8 +262,12 @@ namespace
 		current.clip = nullptr;
 		const auto id = current.gun.item.object->GetFormID();
 		const auto size = current.gun.data->ammoCapacity;
-		const auto rule = current.gun.item.instanceData.get() && chamberEnabled && chamberEnabled() && loose(id) ?
-		                      Rule(id, size) : Tube::kNone;
+		const bool enabled = current.gun.item.instanceData.get() && chamberEnabled && chamberEnabled() && loose(id);
+		const auto rule = enabled ? Rule(id, size) : Tube::kNone;
+		// RequestReload may still be lending us one round of space on this
+		// call stack. Do not capture or lower the size until that request
+		// has unwound. A real, one-short larger tube can look identical.
+		current.pendingSize = enabled && loaded + 1u == size && Eligible(id, loaded);
 		current.extra = ShellReload::Extra(rule);
 		current.session.Begin(loaded, size, carried > loaded ? carried - loaded : 0, rule);
 		equipped = false;
@@ -299,7 +305,14 @@ namespace
 			if (const auto player = RE::PlayerCharacter::GetSingleton(); player && a_event.tag.c_str()) {
 				Handle(*player, a_event.tag.c_str());
 			}
-			return original(a_sink, a_event, a_source);
+			const bool complete = a_event.tag.c_str() && ShellReload::Same(a_event.tag.c_str(), "reloadComplete");
+			const auto result = original(a_sink, a_event, a_source);
+			if (complete) {
+				if (const auto player = RE::PlayerCharacter::GetSingleton()) {
+					REX::INFO("reloadComplete: {} loaded", player->GetCurrentAmmoCount(GunIndex()));
+				}
+			}
+			return result;
 		}
 
 		static void Handle(RE::PlayerCharacter& a_player, std::string_view a_tag)
@@ -352,7 +365,16 @@ namespace
 				current.clip = nullptr;
 				session.LostClip();
 			}
-			if (session.Searching()) {
+			if (current.pendingSize && is("reloadComplete")) {
+				// No fill has run yet. Read the actual attachment size now, even
+				// when it too is listed (e.g. both six and seven are legal).
+				const auto size = current.gun.data->ammoCapacity;
+				const auto rule = Rule(current.gun.item.object->GetFormID(), size);
+				session.Settle(size, rule);
+				current.extra = ShellReload::Extra(rule);
+				current.pendingSize = false;
+			}
+			if (!current.pendingSize && session.Searching()) {
 				Search(a_nodes);
 			}
 			if (is("reloadEnd")) {

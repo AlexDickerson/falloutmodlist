@@ -111,8 +111,18 @@ namespace ShellReload
 			*this = {};
 			phase = Phase::kStarted;
 			starting = a_loaded;
-			capacity = a_capacity;
 			spare = a_spare;
+			Settle(a_capacity, a_rule);
+		}
+
+		// The input check can temporarily raise a tube from six to seven.
+		// Re-read before the first insertion, while no capacity is held.
+		void Settle(std::uint32_t a_capacity, Tube a_rule)
+		{
+			if (phase != Phase::kStarted || mode != Mode::kNone) {
+				return;
+			}
+			capacity = a_capacity;
 			rule = a_capacity > 1 && a_capacity < UINT16_MAX ? a_rule : Tube::kNone;
 			SetTarget(Extra(rule) && (starting > 0 || rule == Tube::kPort));
 		}

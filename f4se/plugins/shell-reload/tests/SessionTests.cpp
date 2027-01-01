@@ -222,5 +222,15 @@ int main()
 	check(first == 7, "at most one above real size");
 	capacity.Restore();
 	check(first == 6, "save restores original size");
+	for (const auto settled : { 6u, 7u }) {
+		Session request;
+		request.Begin(6, 7, 25, Tube::kRack);
+		request.Settle(settled, Tube::kRack);
+		check(request.Wanted() == settled - 5, "distinguish borrowed room from a larger attachment");
+		check(request.Found(event00), "recognize fixed clip after request");
+		request.Complete(1.0f);
+		request.Settle(8, Tube::kRack);
+		check(request.WaitingForEnd() == (settled == 6), "a borrowed seventh slot cannot grant an eighth");
+	}
 	return failures;
 }
