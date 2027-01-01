@@ -37,6 +37,10 @@ namespace
 		Fix{ "bLowerGun", "an unused gun is lowered", Fixes::LowerGun },
 	};
 
+	constexpr std::array AFTER_LOAD{
+		Fix{ "bOutfitRedress", "NPCs keep their outfits when inventory changes", Fixes::OutfitRedress },
+	};
+
 	constexpr std::array AT_DATA{
 		Fix{ "bInteriorFog", "no fog in interiors", Fixes::InteriorFog },
 		Fix{ "bCraftingHighlight", "only outlines at armor and robot workbenches", Fixes::OutlineHighlight },
@@ -66,7 +70,9 @@ namespace
 	void OnMessage(F4SE::MessagingInterface::Message* a_message)
 	{
 		static bool done = false;
-		if (a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data && !std::exchange(done, true)) {
+		if (a_message->type == F4SE::MessagingInterface::kPostLoad) {
+			Apply(AFTER_LOAD);
+		} else if (a_message->type == F4SE::MessagingInterface::kGameDataReady && a_message->data && !std::exchange(done, true)) {
 			Fixes::ProneView();
 			Apply(AT_DATA);
 		} else if (a_message->type == F4SE::MessagingInterface::kPostLoadGame) {
