@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Encounter site markup</title>
+<meta name="claude:search" content="A map of a game location for planning a combat encounter. Draw high ground, cover, approaches, enemies, events and notes on a top-down map.">
+<style>
+:root{--bg:#14171a;--panel:#1d2226;--line:#333b42;--text:#e4e7e9;--dim:#98a2aa;--on:#d8a648}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#app{display:grid;grid-template:auto 1fr/100%;height:100%}
+header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;margin:0 10px 0 0}
+button{background:none;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:4px 9px;cursor:pointer;font:inherit}
+button.on{border-color:var(--on);color:var(--on)}
+button i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+#view{position:relative;min-width:0;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#read{position:absolute;left:8px;bottom:8px;background:#000a;padding:4px 8px;border-radius:4px;pointer-events:none;font-size:12px}
+#hint{position:absolute;left:8px;top:8px;background:#000a;padding:4px 8px;border-radius:4px;pointer-events:none;font-size:12px;max-width:80%}
+aside{position:absolute;right:8px;top:8px;width:250px;max-width:70%;max-height:60%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px}
+aside[hidden]{display:none}
+#info{position:relative;width:22px;height:22px;border:1px solid var(--line);border-radius:50%;text-align:center;cursor:help;font:italic 14px/20px Georgia,serif}
+#tip{display:none;position:absolute;left:0;top:28px;z-index:2;width:250px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px;font:12px/1.4 system-ui,sans-serif}
+#info:hover #tip,#info:focus #tip{display:block}
+.mark{display:none}
+.mark.sel{display:block}
+.mark header{all:unset;display:flex;justify-content:space-between;align-items:center}
+.mark textarea{width:100%;margin-top:5px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:3px;font:inherit;resize:vertical;min-height:38px}
+.dim{color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<h1 id="name">Loading…</h1>
+<span id="tools"></span>
+<span id="info" tabindex="0" aria-label="Map key">i<span id="tip">Lighter ground is higher, one shade per 4 m. Black is structures, dark grey is large rock, pale is road, rust is wrecks. Trees and small objects are left out.<br><br><span id="status"></span></span></span>
+<button id="bplan" class="on" hidden>Mockup</button>
+<span id="save" class="dim"></span>
+</header>
+<div id="view">
+<canvas id="map"></canvas>
+<div id="hint"></div><div id="read"></div>
+<aside hidden><div id="list"></div></aside>
+</div>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const M = 70; // game units per metre
+const KINDS = {
+  pan:    {label:"Look", color:"#888", n:1},
+  high:   {label:"High ground", color:"#e0a030", n:3, close:true},
+  cover:  {label:"Cover", color:"#4fb0e8", n:2},
+  path:   {label:"Approach", color:"#62d071", n:2, arrow:true},
+  enemy:  {label:"Enemy", color:"#ef5350", n:1},
+  event:  {label:"Event", color:"#c77dff", n:1},
+  terrain:{label:"Terrain", color:"#8ff0e0", n:3, close:true},
+  area:   {label:"Polygon", color:"#ff8fc7", n:3, close:true},
+  note:   {label:"Note", color:"#f2f2f2", n:1}
+};
+const HINTS = {
+  pan:"Drag to move, scroll to zoom. Click a shape or point to edit its note.",
+  high:"Click the corners of the area. Double-click or Enter to finish.",
+  cover:"Click along the line of cover. Double-click or Enter to finish.",
+  path:"Click from where the player starts toward the goal. Double-click or Enter to finish.",
+  enemy:"Click where an enemy or group goes, then describe it in the box.",
+  event:"Click where it happens, then say what and when in the box.",
+  terrain:"Click the corners of the ground to change. Double-click or Enter to finish, then describe what you want.",
+  area:"Click the corners of any shape. Double-click or Enter to finish, then say what it is.",
+  note:"Click a spot and type."
+};
+// Only what shapes a plan is drawn: structures, roads, wrecks and large rock. Draw order is list order.
+const CAT = {rock:"#4d4a44",road:"#b9b4a6",wreck:"#8a4b32",wall:"#26282a",building:"#26282a"};
+const MIN = {rock:300, road:0, wreck:150, wall:150, building:150}; // smallest size drawn, game units
+const BAND = 4 * M; // one height step
+const map = $("map"), ctx = map.getContext("2d");
+let site, grids, objects = [], plan = [], marks = new Map(), showPlan = true;
+let tool = "pan", draft = [], sel = null, hover = null;
+let view = {x:0, y:0, s:.05}, base = null, db = null;
+
+// ---- data ----
+const getJSON = async (f, d) => { try { const r = await fetch(f); if (!r.ok) throw 0; return await r.json(); } catch { if (d !== undefined) return d; throw new Error("Could not load " + f); } };
+function heightAt(x, y) {
+  for (let i = grids.length - 1; i >= 0; i--) {
+    const g = grids[i], fx = (x - g.x0) / g.step, fy = (y - g.y0) / g.step;
+    if (fx < 0 || fy < 0 || fx > g.cols - 1 || fy > g.rows - 1) continue;
+    const c = Math.min(fx | 0, g.cols - 2), r = Math.min(fy | 0, g.rows - 2), u = fx - c, v = fy - r, a = r * g.cols + c;
+    return (g.h[a] * (1 - u) + g.h[a + 1] * u) * (1 - v) + (g.h[a + g.cols] * (1 - u) + g.h[a + g.cols + 1] * u) * v;
+  }
+  return 0;
+}
+// flat height steps with a line between them: low is dark, high is light
+function paintMap(x0, y0, x1, y1) {
+  const step = Math.max(x1 - x0, y1 - y0) / 1100, W = Math.round((x1 - x0) / step), H = Math.round((y1 - y0) / step);
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x2 = c.getContext("2d"), img = x2.createImageData(W, H), band = new Int16Array((W + 1) * (H + 1));
+  for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) band[j * (W + 1) + i] = Math.floor((heightAt(x0 + i * step, y1 - j * step) - site.ref) / BAND);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const a = j * (W + 1) + i, b = band[a], t = Math.max(0, Math.min(1, (b + 4) / 11)), o = (j * W + i) * 4;
+    const edge = b !== band[a + 1] || b !== band[a + W + 1] ? .72 : 1;
+    [72 + t * 138, 84 + t * 116, 70 + t * 90].forEach((v, n) => img.data[o + n] = v * edge);
+    img.data[o + 3] = 255;
+  }
+  x2.putImageData(img, 0, 0);
+  return {c, x:x0, y:y0, w:x1 - x0, h:y1 - y0};
+}
+
+// ---- top view ----
+const sx = x => (x - view.x) * view.s + map.clientWidth / 2;
+const sy = y => map.clientHeight / 2 - (y - view.y) * view.s;
+const wx = p => (p - map.clientWidth / 2) / view.s + view.x;
+const wy = p => (map.clientHeight / 2 - p) / view.s + view.y;
+const ROUND = .75; // rocks and cliffs fill much less than their bounding box
+function footprint(o) {
+  const a = -(o.rz || 0), s = o.scale || 1, c = Math.cos(a), n = Math.sin(a);
+  let [x0, y0] = o.min, [x1, y1] = o.max;
+  if (o.category === "rock") {
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, hx = (x1 - x0) / 2 * ROUND, hy = (y1 - y0) / 2 * ROUND;
+    return Array.from({length:12}, (_, i) => [mx + hx * Math.cos(i * Math.PI / 6), my + hy * Math.sin(i * Math.PI / 6)])
+      .map(([x,y]) => [o.x + (x*c - y*n)*s, o.y + (x*n + y*c)*s]);
+  }
+  return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y]) => [o.x + (x*c - y*n)*s, o.y + (x*n + y*c)*s]);
+}
+function poly(pts, close) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y)));
+  if (close) ctx.closePath();
+}
+function drawMark(m, proposed) {
+  const k = KINDS[m.kind]; if (!k) return;
+  ctx.strokeStyle = ctx.fillStyle = k.color;
+  ctx.lineWidth = m.id === sel ? 5 : m.kind === "cover" ? 4 : 2.5;
+  ctx.setLineDash(proposed ? [7, 5] : []);
+  const p = m.pts;
+  if (p.length > 1) {
+    poly(p, k.close && p.length > 2); ctx.stroke();
+    if (k.close) { ctx.globalAlpha = .16; ctx.fill(); ctx.globalAlpha = 1; }
+    if (k.arrow) {
+      const [a, b] = p.slice(-2), t = Math.atan2(sy(b[1]) - sy(a[1]), sx(b[0]) - sx(a[0]));
+      ctx.beginPath(); ctx.moveTo(sx(b[0]), sy(b[1]));
+      for (const d of [.45, -.45]) ctx.lineTo(sx(b[0]) - 14 * Math.cos(t + d), sy(b[1]) - 14 * Math.sin(t + d));
+      ctx.closePath(); ctx.fill();
+    }
+  } else {
+    ctx.beginPath(); ctx.arc(sx(p[0][0]), sy(p[0][1]), m.id === sel ? 10 : 7, 0, 7);
+    if (proposed) ctx.stroke(); else ctx.fill();
+  }
+  ctx.setLineDash([]);
+  if (m.tag) { ctx.font = "bold 12px system-ui"; ctx.lineWidth = 3; ctx.strokeStyle = "#000"; ctx.strokeText(m.tag, sx(p[0][0]) + 9, sy(p[0][1]) - 8); ctx.fillText(m.tag, sx(p[0][0]) + 9, sy(p[0][1]) - 8); }
+}
+function ordered() { return [...marks.values()].sort((a, b) => a.t - b.t).map((m, i) => ({...m, tag:String(i + 1)})); }
+const fit = () => { const [x0, y0, x1, y1] = site.bounds; return Math.min(map.clientWidth / (x1 - x0), map.clientHeight / (y1 - y0)) * .97; };
+function hold() {
+  const [x0, y0, x1, y1] = site.bounds;
+  view.s = Math.max(fit(), Math.min(1, view.s));
+  view.x = Math.max(x0, Math.min(x1, view.x)); view.y = Math.max(y0, Math.min(y1, view.y));
+}
+function draw() {
+  const r = devicePixelRatio || 1;
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+  ctx.clearRect(0, 0, map.clientWidth, map.clientHeight);
+  if (!site) return;
+  hold();
+  ctx.imageSmoothingEnabled = true;
+  const [x0, y0, x1, y1] = site.bounds, edge = site.boundary || [[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  ctx.save(); poly(edge, true); ctx.clip();
+  if (base) ctx.drawImage(base.c, sx(base.x), sy(base.y + base.h), base.w * view.s, base.h * view.s);
+  for (const o of objects) { ctx.fillStyle = CAT[o.category]; poly(footprint(o), true); ctx.fill(); }
+  ctx.restore();
+  ctx.strokeStyle = "#fff8"; ctx.lineWidth = 1; poly(edge, true); ctx.stroke();
+  for (const d of site.doors || []) {
+    ctx.fillStyle = "#fff"; ctx.fillRect(sx(d.x) - 5, sy(d.y) - 5, 10, 10);
+    ctx.font = "12px system-ui"; ctx.fillText(d.label || "Door", sx(d.x) + 9, sy(d.y) + 16);
+  }
+  if (site.arrival) {
+    const [x, y] = site.arrival.pos; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx(x), sy(y), 6, 0, 7); ctx.fill();
+    ctx.fillText("Player arrives", sx(x) + 9, sy(y) + 4);
+  }
+  if (showPlan) plan.forEach(m => drawMark(m, true));
+  ordered().forEach(m => drawMark(m));
+  if (draft.length) drawMark({kind:tool, pts:hover ? draft.concat([hover.at]) : draft}, false);
+  // scale bar
+  const metres = [5,10,20,50,100,200].find(n => n * M * view.s > 60) || 500, w = metres * M * view.s;
+  ctx.fillStyle = "#fff"; ctx.fillRect(map.clientWidth - w - 12, map.clientHeight - 14, w, 3);
+  ctx.font = "12px system-ui"; ctx.textAlign = "right"; ctx.fillText(metres + " m  ·  north is up", map.clientWidth - 12, map.clientHeight - 19); ctx.textAlign = "left";
+}
+function resize() {
+  const r = devicePixelRatio || 1;
+  map.width = map.clientWidth * r; map.height = map.clientHeight * r;
+  draw();
+}
+
+// ---- marks ----
+function status() {
+  $("status").textContent = marks.size ? "Marks: " + marks.size + ". Pick Look and click one to edit it." : "No marks yet. Pick a tool and draw on the map.";
+}
+function renderList() {
+  status();
+  const list = $("list"), keep = new Set();
+  const all = ordered().concat(showPlan ? plan.map(p => ({...p, proposed:true})) : []);
+  for (const m of all) {
+    const key = (m.proposed ? "p:" : "m:") + m.id; keep.add(key);
+    let el = list.querySelector('[data-k="' + CSS.escape(key) + '"]');
+    if (!el) {
+      el = document.createElement("div"); el.className = "mark"; el.dataset.k = key;
+      el.append(document.createElement("header"));
+      const head = el.firstChild; head.append(document.createElement("b"));
+      if (m.proposed) {
+        const t = document.createElement("div"); t.textContent = m.text || ""; el.append(t);
+      } else {
+        const del = document.createElement("button"); del.textContent = "Delete"; del.onclick = () => remove(m.id); head.append(del);
+        const ta = document.createElement("textarea"); ta.placeholder = "What is this?"; ta.value = m.text || "";
+        ta.oninput = () => { const cur = marks.get(m.id); if (!cur) return; cur.text = ta.value; clearTimeout(cur.timer); cur.timer = setTimeout(() => put(m.id), 700); };
+        el.append(ta);
+      }
+            list.append(el);
+    }
+    el.classList.toggle("sel", m.id === sel);
+    const title = el.querySelector("b");
+    title.style.color = KINDS[m.kind]?.color || "";
+    title.textContent = (m.proposed ? (m.by === "alex" ? "From your mark: " : "Claude's idea: ") : m.tag + ". ") + (KINDS[m.kind]?.label || m.kind);
+    if (!m.proposed) { const ta = el.querySelector("textarea"); if (document.activeElement !== ta && ta.value !== (m.text || "")) ta.value = m.text || ""; }
+  }
+  for (const el of [...list.children]) if (!keep.has(el.dataset.k)) el.remove();
+  document.querySelector("aside").hidden = !list.querySelector(".sel");
+}
+const note = t => $("save").textContent = t;
+function local() { try { localStorage.setItem("marks:" + site.id, JSON.stringify([...marks.values()].map(({timer, ...m}) => m))); } catch {} }
+const writing = new Map();
+function put(id) {
+  local();
+  if (!db) return;
+  const run = async () => {
+    const m = marks.get(id); if (!m) return;
+    const {timer, ...doc} = m;
+    try { await db.doc("marks/" + id).set(doc); note("Saved"); } catch (e) { note("Not saved: " + (e.message || e)); }
+  };
+  writing.set(id, (writing.get(id) || Promise.resolve()).then(run));
+}
+function add(kind, pts) {
+  const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const m = {id, site:site.id, kind, t:Date.now(), text:"", pts:pts.map(([x, y]) => [Math.round(x), Math.round(y), Math.round(heightAt(x, y))])};
+  marks.set(id, m); put(id); draft = []; setTool("pan"); select(id);
+  }
+function remove(id) {
+  clearTimeout(marks.get(id)?.timer); marks.delete(id); local();
+  if (db) writing.set(id, (writing.get(id) || Promise.resolve()).then(() => db.doc("marks/" + id).delete()).catch(e => note("Not deleted: " + (e.message || e))));
+  renderList(); draw();
+}
+function finish() {
+  if (draft.length >= KINDS[tool].n) add(tool, draft);
+  draft = []; draw();
+}
+function setTool(t) {
+  if (t !== tool) finish();
+  tool = t;
+  for (const b of $("tools").children) b.classList.toggle("on", b.dataset.t === t);
+  $("hint").textContent = HINTS[t];
+}
+for (const [t, k] of Object.entries(KINDS)) {
+  const b = document.createElement("button"); b.dataset.t = t;
+  if (t !== "pan") { const i = document.createElement("i"); i.style.background = k.color; b.append(i); }
+  b.append(k.label); b.onclick = () => setTool(t); $("tools").append(b, " ");
+}
+
+// ---- input ----
+function select(id) {
+  sel = id; renderList(); draw();
+  if (id) document.querySelector('[data-k="m:' + id + '"] textarea')?.focus({preventScroll:true});
+}
+function near(px, py, inside) {
+  const all = ordered().concat(showPlan ? plan : []);
+  for (let i = all.length - 1; i >= 0; i--) {
+    const p = all[i].pts.map(([x, y]) => [sx(x), sy(y)]);
+    for (let j = 0; j < p.length; j++) {
+      const [ax, ay] = p[j], [bx, by] = p[j + 1] || p[j];
+      const t = Math.max(0, Math.min(1, ((px-ax)*(bx-ax) + (py-ay)*(by-ay)) / ((bx-ax)**2 + (by-ay)**2 || 1)));
+      if (Math.hypot(px - ax - t*(bx-ax), py - ay - t*(by-ay)) < 9) return all[i].id;
+    }
+  }
+  if (!inside) return null;
+  const x = wx(px), y = wy(py);
+  let best = null, size = Infinity;
+  for (const m of all) {
+    const p = m.pts; if (!KINDS[m.kind]?.close || p.length < 3) continue;
+    let hit = false, area = 0;
+    for (let a = 0, b = p.length - 1; a < p.length; b = a++) {
+      if ((p[a][1] > y) !== (p[b][1] > y) && x < (p[b][0]-p[a][0]) * (y-p[a][1]) / (p[b][1]-p[a][1]) + p[a][0]) hit = !hit;
+      area += p[b][0] * p[a][1] - p[a][0] * p[b][1];
+    }
+    if (hit && Math.abs(area) < size) { best = m.id; size = Math.abs(area); }
+  }
+  return best;
+}
+const pointers = new Map(); let drag = null, pinch = 0;
+map.onpointerdown = e => { map.setPointerCapture(e.pointerId); pointers.set(e.pointerId, e); drag = pointers.size === 1 ? {x:e.offsetX, y:e.offsetY, vx:view.x, vy:view.y, moved:false} : null; pinch = 0; };
+map.onpointermove = e => {
+  if (!site) return;
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, e);
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    if (pinch) view.s *= d / pinch; pinch = d; draw(); return;
+  }
+  const x = wx(e.offsetX), y = wy(e.offsetY);
+  if (drag && (drag.moved || Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) > 5)) {
+    drag.moved = true; view.x = drag.vx - (e.offsetX - drag.x) / view.s; view.y = drag.vy + (e.offsetY - drag.y) / view.s;
+  }
+  hover = {at:[x, y]};
+  const h = Math.round((heightAt(x, y) - site.ref) / M);
+  $("read").textContent = (h < 0 ? -h + " m below" : h + " m above") + " the door";
+  draw();
+};
+map.onpointercancel = e => { pointers.delete(e.pointerId); drag = null; };
+map.onpointerup = e => {
+  pointers.delete(e.pointerId);
+  const d = drag; drag = null;
+  if (!site || !d || d.moved) return;
+  const x = wx(e.offsetX), y = wy(e.offsetY);
+  if (tool === "pan") return select(near(e.offsetX, e.offsetY, true));
+  const hit = draft.length ? null : near(e.offsetX, e.offsetY, false);
+  if (hit) return select(hit);
+  if (KINDS[tool].n === 1) return add(tool, [[x, y]]);
+  const last = draft[draft.length - 1];
+  if (!last || Math.hypot(sx(last[0]) - e.offsetX, sy(last[1]) - e.offsetY) > 4) draft.push([x, y]);
+  draw();
+};
+map.ondblclick = finish;
+addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA") return;
+  if (e.key === "Enter") { e.preventDefault(); finish(); }
+  if (e.key === "Escape") { draft = []; draw(); }
+});
+map.addEventListener("wheel", e => {
+  e.preventDefault();
+  const x = wx(e.offsetX), y = wy(e.offsetY);
+  view.s = Math.max(fit(), Math.min(1, view.s * Math.exp(-e.deltaY * .0015)));
+  view.x += x - wx(e.offsetX); view.y += y - wy(e.offsetY); draw();
+}, {passive:false});
+
+$("bplan").onclick = () => { showPlan = !showPlan; $("bplan").classList.toggle("on", showPlan); renderList(); draw(); };
+
+// ---- start ----
+(async () => {
+  try {
+    const d = await getJSON("data.json");
+    site = d.site; grids = d.grids; objects = d.objects; plan = d.plan;
+    const door = site.doors?.[0];
+    site.ref = door ? (door.z ?? heightAt(door.x, door.y)) : 0;
+    const size = o => Math.max(o.max[0] - o.min[0], o.max[1] - o.min[1]) * (o.scale || 1);
+    const order = Object.keys(CAT);
+    objects = objects.filter(o => o.category in CAT && size(o) >= MIN[o.category]).sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+    $("name").textContent = site.name + (site.standin ? " (land only so far)" : "");
+    $("bplan").hidden = !plan.length;
+    const [x0, y0, x1, y1] = site.bounds, mx = 0, my = 0;
+    base = paintMap(x0 - mx, y0 - my, x1 + mx, y1 + my);
+    view.x = (x0 + x1) / 2; view.y = (y0 + y1) / 2;
+    setTool("pan"); resize();
+    view.s = fit(); draw();
+  } catch (e) { $("name").textContent = e.message; return; }
+  new ResizeObserver(resize).observe($("view"));
+  renderList(); note("Connecting…");
+  db = window.claude?.use ? await window.claude.use("db") : null;
+  const cached = () => { try { return JSON.parse(localStorage.getItem("marks:" + site.id)) || []; } catch { return []; } };
+  if (!db) {
+    for (const m of cached()) marks.set(m.id, m);
+    note("Marks are NOT being saved for Claude. Open this page signed in."); renderList(); draw(); return;
+  }
+  db.collection("marks").onSnapshot(q => {
+    const seen = new Set();
+    for (const d of q.docs) {
+      const m = {...d.data()}; if (m.site !== site.id) continue;
+      seen.add(m.id);
+      const cur = marks.get(m.id);
+      if (!cur || !cur.timer) marks.set(m.id, m);
+    }
+    if (!q.metadata?.fromCache) for (const id of marks.keys()) if (!seen.has(id) && !writing.has(id)) marks.delete(id);
+    if ($("save").textContent === "Connecting…") note("Marks save automatically");
+    renderList(); draw();
+  }, e => note("Could not read saved marks: " + e.message));
+})();
+</script>
+</body>
+</html>
