@@ -14,7 +14,10 @@ Walk, Aim, Fire, Next set and Reset. The next buttons change faction, sex,
 weapon and action, play the action, toggle repeat and step back one action
 or weapon. Stand clear of the firing lanes. Use the console to call
 `cf Press 5` on the controller to reset or `cf Press 4` to rotate the
-twelve test subjects by respawning them. Reference stays in place.
+two test subjects by respawning them. Reference stays in place.
+After Reset the order is Reference, ADS H, June 2022 player. These are
+test actors. The room assigns no tiers to ordinary enemies. Keep the June
+shared paths for fallback when a player clip is absent.
 There are no live swap or hotkey buttons in this build.
 
 Each set gets a private HumanRace copy with HumanRace as its armor race
@@ -36,10 +39,11 @@ weapon entries. Load it after the room and all five gun plugins. Keep meshes, ge
 
 ## Direct player
 
-The scripts.py command also builds two light IDLE plugins and a private lookup script.
-The two banks keep 3,133 IDLE records inside the light-plugin ID limits.
-Keep both IronManClips plugins with the room. The other private plugin
-isolates the five weapon masters from the comparison room. All generated ESPs stay in private output.
+The two selected sets use one light plugin, IronManClips0.esp. Keep the
+room, weapon adapter, clip bank and four scripts together in a fresh mod
+folder. Replace the entire old test mod to retire the old bank and assets.
+Use `scripts.py` with `--existing` to check a bank prepared in xEdit while
+compiling the private index. Keep all generated ESPs private.
 
 The last six buttons play the current group directly, move forward or back
 one group, skip forward or back 25 groups, and toggle direct repeat.
@@ -52,10 +56,10 @@ ending in add are indexed in the private TSV only.
 For a particular clip use the zero-based group number from the generated
 clips.tsv next to the output. Resolve the controller with Console Bridge
 using `!id IronManAnimRoom.esp 000805`. With that reference selected, use
-`cf Preview 0 7` for the first hit clip on the seventh set alone or
+`cf Preview 0 2` for group zero on June 2022 player alone or
 `cf Preview 0 0` for all applicable lanes. `cf ActionNumber 2` requests
 aim and `cf WeaponNumber 2` selects pistol. Action and weapon numbers are
-zero based in IMAnimDesk.psc. Reset after testing live keywords.
+zero based in IMAnimDesk.psc.
 
 The TSV distinguishes player-only source paths, additive clips and unknown
 natural triggers. A folder match cannot prove an NPC will request a file.

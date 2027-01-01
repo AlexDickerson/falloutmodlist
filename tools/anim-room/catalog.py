@@ -43,8 +43,10 @@ def routes(out):
     return result
 
 
-def catalog(out, probe=False):
+def catalog(out, probe=False, existing=False):
     dest = out.parent / 'probe' if probe else out
+    if probe:
+        dest.mkdir(exist_ok=True)
     root = out / 'Meshes' / ROOT / 'IMSets'
     available = routes(out)
     paths, groups = [], defaultdict(dict)
@@ -52,7 +54,7 @@ def catalog(out, probe=False):
     for file in sorted(root.rglob('*.hkx')):
         rel = file.relative_to(root)
         path = str(file.relative_to(out / 'Meshes'))
-        if probe and str(rel).lower() != r'hit\hitchestfront.hkx':
+        if probe and str(rel).lower() != r'adsh\player\wpnfiresingleready.hkx':
             continue
         player = 'player' in rel.parts
         folder = str(file.parent.relative_to(out / 'Meshes')).lower()
@@ -74,11 +76,12 @@ def catalog(out, probe=False):
     for i in range(0, len(paths), BANK):
         filename = f'IronManClips{i//BANK}.esp'
         chunk = paths[i:i+BANK]
-        (dest / filename).write_bytes(bank(chunk, i))
+        if not existing:
+            (dest / filename).write_bytes(bank(chunk, i))
         p = esp.Plugin(dest / filename, filename)
         assert [dict(esp.subs(p.data(*r[2:])))['GNAM'][:-1].decode('latin1')
                 for r in p.records(['IDLE'])] == chunk
-    keys = sorted(groups, key=lambda k: (k != 'hitchestfront.hkx', k))
+    keys = sorted(groups)
     labels, choices = [], []
     for k in keys:
         row = groups[k]
@@ -90,7 +93,7 @@ def catalog(out, probe=False):
         for tag, pack in SETS:
             use_player = tag.endswith('Player') or tag.startswith('ADS')
             values.append(row.get((pack, use_player), row.get((pack, False), -1)))
-        assert set(row.values()) <= set(values)
+        assert any(value >= 0 for value in values)
         choices.append(values)
     with (out.parent / (dest.name + '-clips.tsv')).open('w', newline='') as f:
         writer = csv.writer(f, delimiter='\t')
@@ -102,7 +105,7 @@ def catalog(out, probe=False):
 
 
 if __name__ == '__main__':
-    catalog(Path(sys.argv[1]), '--probe' in sys.argv)
+    catalog(Path(sys.argv[1]), probe='--probe' in sys.argv, existing='--existing' in sys.argv)
 
 
 def lookup(labels, choices):

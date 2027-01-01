@@ -80,7 +80,7 @@ def test_emitted_search_order():
                             + room.fields(SRAF=0 if i == 4 else 1) for i, (paths, _) in enumerate(examples))
 
     available = {s[1:] for _, order in examples for s in order if s.startswith('+')}
-    blob = room.race_copy(Fake().data(), 0x166729, room.race_id(11)+1, 'MGSPlayer', 'MGS', available)
+    blob = room.race_copy(Fake().data(), 0x166729, room.race_id(1)+1, 'MGSPlayer', 'MGS', available)
     found = [[v[:-1].decode() for k, v in entry if k == 'SAPT']
              for entry, _ in room.entries(blob[24:])]
     assert found == [[expand(s) for s in expected] for _, expected in examples]
@@ -106,7 +106,7 @@ def test_private_gun_targets():
     offset = 24
     for i in range(len(rows)):
         sig, size, flags, fid = struct.unpack_from('<4sIII', blob, offset)
-        assert sig == b'RACE' and fid == 0x2000810 + i
+        assert sig == b'RACE' and fid == 0x2000810 + room.LANES[i+1] - 1
         data = blob[offset+24:offset+24+size]
         assert data.index(b'SADD') < data.index(b'SGNM')
         assert dict(room.esp.subs(data))['VTCK'] == voices
@@ -151,3 +151,19 @@ def test_no_hotkey_records(tmp_path):
     rows = list(plugin.walk(next(plugin.groups())[1], len(plugin.buf)))
     assert len(rows) == room.struct.unpack_from('<I', plugin.buf, 34)[0]
     plugin.buf.close()
+
+
+def test_selected_room(tmp_path):
+    from catalog import catalog
+    assert room.SETS == [('ADSH', 'ADSH'), ('JunePlayer', 'June')]
+    assert set(room.PACKS) == {'ADSH', 'June'}
+    assert [room.race_id(i) for i in range(2)] == [0x10008aa, 0x10008b0]
+    root = tmp_path / 'room'
+    for rel in ('ADSH/player/action', 'June/action', 'June/player/action', 'June/shared'):
+        path = root / 'Meshes' / room.ROOT / 'IMSets' / (rel + '.hkx')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    labels, choices = catalog(root)
+    assert labels == ['action', 'shared']
+    assert choices == [[0, 2], [-1, 3]]
+    assert catalog(root, existing=True) == (labels, choices)
