@@ -9,11 +9,11 @@ namespace Outfit
 		install
 	};
 
-	constexpr Action Decide(bool a_module, bool a_registered, bool a_originalCall)
+	constexpr Action Decide(bool a_module, bool a_registered, unsigned char a_opcode, bool a_targetMatches)
 	{
 		if (a_module || a_registered) {
 			return Action::standDown;
 		}
-		return a_originalCall ? Action::install : Action::refuse;
+		return a_opcode == 0xE9 && a_targetMatches ? Action::install : Action::refuse;
 	}
 }
