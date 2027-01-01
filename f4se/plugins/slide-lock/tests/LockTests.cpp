@@ -54,6 +54,54 @@ int main()
 	check(!Lock::Shows(glock, "wpnreload", 0.05f) && Lock::Shows(glock, "wpnreload", 0.2f), "a reload shows the slide back after a moment");
 	check(!Lock::Shows(gun, "wpnidleready", 1.0f), "other animations don't show it");
 
+	const std::string line = "Base.esp|1|0 0 0|0 5 0|0|Example";
+	auto filtered = Lock::ParseLine(line + "|mag|A.esp|FAE|mag|B.esl|002|with|A.esp|FAD|with|A.esp|18D8");
+	const auto has = [](std::uint32_t mag, std::uint32_t grip) {
+		return [=](std::uint32_t id) { return id == mag || id == grip; };
+	};
+	check(Lock::Matches(glock, has(0, 0)), "legacy line needs no attachments");
+	const auto single = Lock::ParseLine(line + "|mag|A.esp|FAE");
+	check(single && Lock::Matches(*single, has(0xFAE, 0)) && !Lock::Matches(*single, has(1, 0)), "magazine alone");
+	check(filtered.has_value(), "attachment groups parse");
+	if (filtered) {
+		check(filtered->magazines[1].plugin == "B.esl", "each magazine keeps its owner");
+		check(Lock::Matches(*filtered, has(0xFAE, 0xFAD)) && Lock::Matches(*filtered, has(2, 0x18D8)), "either option in each group");
+		check(!Lock::Matches(*filtered, has(0xFA1, 0xFAD)) && !Lock::Matches(*filtered, has(0xFAE, 0xFAC)), "both groups required");
+		check(!Lock::Matches(*filtered, has(0xFAE, 0)), "no grip");
+		check(Lock::Shows(*filtered, "wpnreload.hkx", 0.2f) && !Lock::Shows(*filtered, "wpnidle", 0.3f), "handoff before pull and hold after interruption");
+		filtered->magazines[0].id = 0;
+		check(!Lock::Matches(*filtered, has(0, 0xFAD)), "missing plugin cannot widen the match");
+	}
+	for (const auto bad : { "|mag||FAE", "|mag|A.esp|0", "|mag|A.esp|FAEx", "|mag|A.esp|1000000", "|with|A.esp|1", "|mag|A.esp|1|with" }) {
+		check(!Lock::ParseLine(line + bad), "malformed filter rejected");
+	}
+
+	const auto hammer = Lock::ParseLine("A.esp|01|hammer|WeaponExtra1|-30|0.35|Test");
+	check(hammer && hammer->hammer && hammer->parts.empty(), "independent rotating part");
+	if (hammer && hammer->hammer) {
+		check(hammer->hammer->bone == 1 && near(hammer->hammer->forward[0], -0.258819f) &&
+			near(hammer->hammer->forward[3], 0.965926f), "local X degrees to quaternion");
+		check(Lock::HoldHammer(*hammer, true, "wpnfiresinglesighted", 0.0f), "empty sighted shot");
+		check(Lock::HoldHammer(*hammer, true, "wpnreload", 0.34f), "hold through reload entry");
+		check(!Lock::HoldHammer(*hammer, true, "wpnreload", 0.35f), "let the reload cock it");
+		check(Lock::HoldHammer(*hammer, true, "wpnidle", 3.0f), "still empty after interruption");
+		check(!Lock::HoldHammer(*hammer, false, "wpnidle", 0.0f), "loaded pose belongs to the clip");
+	}
+	check(!Lock::HoldHammer(glock, true, "wpnidle", 0.0f), "legacy slide has no hammer");
+	for (const auto bad : { "Missing|0|0.2", "WeaponExtra1|nan|0.2", "WeaponExtra1|181|0.2", "WeaponExtra1|0|0.01", "WeaponExtra1|0|nan" }) {
+		check(!Lock::ParseLine(std::string{ "A.esp|01|hammer|" } + bad + "|Test"), "invalid hammer rejected");
+	}
+
+	const auto frame = Lock::ParseLine("A.esp|1|hammer|WeaponBolt|0|0.2|Test|with|A.esp|123");
+	check(frame && Lock::Matches(*frame, has(0, 0x123)) && !Lock::Matches(*frame, has(0, 0x456)), "hammer on one frame only");
+	check(!Lock::ParseLine("A.esp|1|hammer|WeaponBolt|0|0.2|Test|hide|Bullet"), "no hidden rounds on hammer rules");
+	const std::string pivot = "A.esp|1|hammer|WeaponExtra3|-67.2|0.18|Test|position|0 -4.11 6.898";
+	const auto offset = Lock::ParseLine(pivot);
+	check(offset && offset->hammer && offset->hammer->bone == 3 && offset->hammer->position &&
+		near(offset->hammer->position->z, 6.898f), "offset pivot");
+	check(!Lock::ParseLine(pivot + "|position|0 0 0"), "ambiguous position");
+	check(!Lock::ParseLine(pivot.substr(0, pivot.rfind('|')) + "|nan 0 0"), "nonfinite position");
+
 	constexpr float FRAME{ 1.0f / 60.0f };
 	{
 		Lock::Hold hold;

@@ -40,14 +40,42 @@ namespace Lock
 		Vec         back;       // from there to where it locks
 	};
 
+	struct Attachment
+	{
+		std::string plugin;
+		std::uint32_t id;  // local on disk, resolved once on loading
+	};
+
+	struct Hammer
+	{
+		std::size_t bone;
+		std::array<float, 4> forward;  // local quaternion, XYZW
+		std::optional<Vec> position{};  // for a pivot offset from the bone origin
+	};
+
 	struct Gun
 	{
 		std::string       plugin;
 		std::uint32_t     id{ 0 };
 		float             taken{ 0.0f };  // seconds into the empty reload until its own animation has the slide back
+		std::optional<Hammer> hammer;
+		std::vector<Attachment> magazines;
+		std::vector<Attachment> selectors;
 		std::vector<Part> parts;          // the slide or bolt first, then what moves with it
 		std::vector<std::string> hidden;  // parts of the model that an open slide would show, such as the magazine's top round
 	};
+
+	// Alternatives within a group. Both groups must pass on the same equipped stack.
+	template <class HasPart>
+	bool Matches(const Gun& a_gun, HasPart a_has)
+	{
+		const auto passes = [&](const auto& group) {
+			return group.empty() || std::ranges::any_of(group, [&](const Attachment& part) {
+				return part.id && a_has(part.id);
+			});
+		};
+		return passes(a_gun.magazines) && passes(a_gun.selectors);
+	}
 
 	// How far back a part is: 0 closed, 1 locked. Nothing if it isn't on its usual path, such as in an animation that
 	// only adds a movement to another one. A slide goes a bit further back than where it locks,
@@ -71,6 +99,13 @@ namespace Lock
 		constexpr float SOONEST{ 0.15f };
 
 		return a_animation.contains("reload") && a_time >= std::max(a_gun.taken, SOONEST);
+	}
+
+	// Keep outgoing idle and fire clips forward throughout the blend. Only the
+	// incoming reload takes over, before its own lever or thumb cocks the hammer.
+	inline bool HoldHammer(const Gun& a_gun, bool a_empty, std::string_view a_animation, float a_time)
+	{
+		return a_empty && a_gun.hammer && !Shows(a_gun, a_animation, a_time);
 	}
 
 	// How far back the slide of the gun in hand has to be at least. Updated once a frame.
@@ -143,15 +178,55 @@ namespace Lock
 		gun.plugin = field();
 		auto       id = field();
 		const bool known = !gun.plugin.empty() && number(id, gun.id, 16) && id.empty();
-		const auto slide = part(BONES[0]);
-		auto       taken = field();
-		if (!known || !slide || !number(taken, gun.taken) || !taken.empty()) {
-			return std::nullopt;
+		// plugin|form|hammer|bone|forward rotation about local X in degrees|handoff seconds|name
+		if (a_line.starts_with("hammer|")) {
+			field();
+			const auto bone = field();
+			const auto where = std::ranges::find(BONES, bone);
+			auto degrees = field();
+			auto taken = field();
+			float angle{};
+			if (!known || !gun.id || gun.id > 0xFFFFFF || where == BONES.end() ||
+				!number(degrees, angle) || !degrees.empty() || !std::isfinite(angle) || std::abs(angle) > 180.0f ||
+				!number(taken, gun.taken) || !taken.empty() || !std::isfinite(gun.taken) || gun.taken < 0.15f ||
+				field().empty()) {
+				return std::nullopt;
+			}
+			const float half = angle * 0.00872664626f;
+			gun.hammer = Hammer{ static_cast<std::size_t>(where - BONES.begin()), { std::sin(half), 0.0f, 0.0f, std::cos(half) } };
+		} else {
+			const auto slide = part(BONES[0]);
+			auto       taken = field();
+			if (!known || !slide || !number(taken, gun.taken) || !taken.empty()) {
+				return std::nullopt;
+			}
+			gun.parts.push_back(*slide);
+			field();  // the name is for people
 		}
-		gun.parts.push_back(*slide);
-		field();  // the name is for people
 		while (!a_line.empty()) {
 			const auto what = field();
+			if (gun.hammer && what == "position") {
+				Vec point;
+				if (gun.hammer->position || !place(point) || !std::isfinite(point.Length())) {
+					return std::nullopt;
+				}
+				gun.hammer->position = point;
+				continue;
+			}
+			if (gun.hammer && what != "with") {
+				return std::nullopt;
+			}
+			if (what == "mag" || what == "with") {
+				const auto plugin = field();
+				auto form = field();
+				std::uint32_t value{};
+				if (plugin.empty() || !number(form, value, 16) || !form.empty() || !value || value > 0xFFFFFF) {
+					return std::nullopt;
+				}
+				auto& group = what == "mag" ? gun.magazines : gun.selectors;
+				group.push_back({ std::string{ plugin }, value });
+				continue;
+			}
 			if (what == "hide") {
 				gun.hidden.emplace_back(field());
 				if (gun.hidden.back().empty()) {
@@ -164,6 +239,9 @@ namespace Lock
 				return std::nullopt;
 			}
 			gun.parts.push_back(*other);
+		}
+		if (!gun.hammer && !gun.selectors.empty() && gun.magazines.empty()) {
+			return std::nullopt;
 		}
 		return gun;
 	}

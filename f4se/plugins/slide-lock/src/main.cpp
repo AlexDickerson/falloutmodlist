@@ -55,6 +55,7 @@ namespace
 		std::atomic<bool>             reload{ false };  // a reload has played since the last frame
 	};
 	Shared current;
+	std::atomic<RE::TESFormID> tracing{ 0 };
 
 	std::string_view Text(const RE::hkStringPtr& a_text)
 	{
@@ -132,7 +133,8 @@ namespace
 			original(a_clip, a_context, a_children, a_output, a_ahead);
 
 			const auto gun = current.gun.load();
-			const auto character = gun && a_context ? *a_context : nullptr;
+			const auto trace = tracing.load();
+			const auto character = (gun || trace) && a_context ? *a_context : nullptr;
 			if (!character || !character->m_behaviorGraph || !character->m_setup || !a_output || !*a_output) {
 				return;
 			}
@@ -149,8 +151,25 @@ namespace
 			}
 			const auto path = Lower(Text(a_clip->m_animationName));
 			const auto name = std::string_view{ path }.substr(path.find_last_of("\\/") + 1);
+			if (trace && bones.parts[1] >= 0 && (name.starts_with("wpnfire") || name.contains("reload") || name.contains("charge"))) {
+				const auto& q = pose[bones.parts[1]].turn;
+				REX::INFO("clip {:08X} {} {:.3f} X {:.2f}", trace, name, a_clip->m_localTime, 114.59156f * std::atan2(q[0], q[3]));
+			}
+			if (!gun) {
+				return;
+			}
 			if (name.contains("reload")) {
 				current.reload = true;
+			}
+			if (gun->hammer) {
+				const auto bone = bones.parts[gun->hammer->bone];
+				if (bone >= 0 && Lock::HoldHammer(*gun, current.hold.load() > 0.0f, name, a_clip->m_localTime)) {
+					std::ranges::copy(gun->hammer->forward, pose[bone].turn);
+					if (gun->hammer->position) {
+						pose[bone].place = *gun->hammer->position;
+					}
+				}
+				return;
 			}
 			const bool shown = Lock::Shows(*gun, name, a_clip->m_localTime);
 			for (const auto& part : gun->parts) {
@@ -219,7 +238,85 @@ namespace
 		});
 	}
 
-	// Each frame that the game isn't paused.
+	// Same read lock and active object indices as Console Bridge's GunParts. Recheck
+	// each frame because a part can change without changing the weapon form.
+	bool Applies(const RE::PlayerCharacter& a_player, RE::TESFormID a_id, const Lock::Gun& a_rule)
+	{
+		if (a_rule.magazines.empty() && a_rule.selectors.empty()) {
+			return true;
+		}
+		const auto inventory = a_player.inventoryList;
+		if (!inventory) {
+			return false;
+		}
+		const RE::BSAutoReadLock lock{ inventory->rwLock };
+		for (const auto& item : inventory->data) {
+			if (!item.object || item.object->GetFormID() != a_id) {
+				continue;
+			}
+			for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
+				const auto mods = stack->IsEquipped() && stack->extra ? stack->extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
+				if (mods && Lock::Matches(a_rule, [&](std::uint32_t id) {
+						return std::ranges::any_of(mods->GetIndexData(), [id](const auto& part) {
+							return !part.disabled && part.objectID == id;
+						});
+					})) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	// Optional server measurement. Read the blended first-person bone even for unlisted guns.
+	// The test overlay opts in. No pose, equipment or game state is changed here.
+	void TraceBolt(const RE::PlayerCharacter& a_player, RE::TESFormID a_id, float a_delta)
+	{
+		static const bool enabled = std::ifstream{ "Data\\F4SE\\Plugins\\SlideLockTrace.txt" }.good();
+		if (enabled) {
+			tracing = a_id;
+		}
+		if (!enabled || !a_id) {
+			return;
+		}
+		static float elapsed = 0.0f;
+		elapsed += a_delta;
+		const auto body = a_player.firstPerson3D.get();
+		const auto bolt = body ? body->GetObjectByName("WeaponBolt") : nullptr;
+		if (!body) {
+			return;
+		}
+		const auto angle = [&](const char* name) {
+			const auto node = body->GetObjectByName(name);
+			if (!node) {
+				return -999.0f;
+			}
+			const auto& yAxis = node->local.rotate[1];
+			return 57.29578f * std::atan2(yAxis.z, yAxis.y);
+		};
+		static float previous = 0.0f;
+		static float previousX = 0.0f;
+		static float previousLever = 0.0f;
+		static float clock = 0.0f;
+		clock += a_delta;
+		const float y = bolt ? bolt->local.translate.y : -999.0f;
+		const float x = angle("WeaponExtra1");
+		const float lever = angle("WeaponExtra3");
+		if (elapsed >= 0.1f || std::abs(previous - y) >= 0.05f || std::abs(previousX - x) >= 0.2f || std::abs(previousLever - lever) >= 0.2f) {
+			REX::INFO("bolt {:08X} loaded {} Y {:.4f} X {:.2f} lever {:.2f} time {:.3f}", a_id, a_player.GetCurrentAmmoCount(GunIndex()), y, x, lever, clock);
+			elapsed = 0.0f;
+			const auto extra = body->GetObjectByName("WeaponExtra3");
+			if (extra) {
+				const auto& pos = extra->local.translate;
+				REX::INFO("extra3 {:.3f} {:.3f} {:.3f}", pos.x, pos.y, pos.z);
+			}
+			REX::INFO("bolt angle {:.2f}", angle("WeaponBolt"));
+			previous = y;
+			previousX = x;
+			previousLever = lever;
+		}
+	}
+
 	struct PlayerUpdate
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
@@ -228,15 +325,20 @@ namespace
 
 			static Lock::Hold hold;
 			const auto        id = EquippedGun(*a_player);
+			TraceBolt(*a_player, id, a_delta);
 			const auto        found = gunByForm.find(id);
-			const bool        listed = found != gunByForm.end();
-			const float       share = hold.Update(listed ? id : 0, listed && a_player->GetCurrentAmmoCount(GunIndex()) == 0, current.fired, a_delta);
+			const bool        listed = found != gunByForm.end() && Applies(*a_player, id, *found->second);
+			const bool        empty = listed && a_player->GetCurrentAmmoCount(GunIndex()) == 0;
+			const bool        hammer = listed && found->second->hammer.has_value();
+			// A hammer falls on firing. It need not wait for a slide to reach its lock.
+			const float slide = hold.Update(listed && !hammer ? id : 0, empty, current.fired, a_delta);
+			const float share = hammer && empty ? 1.0f : slide;
 			current.hold = share;
 			current.gun = listed ? found->second : nullptr;
 
 			static bool locked = false;
 			if (const bool now = share >= 1.0f; std::exchange(locked, now) != now) {
-				REX::INFO("gun {:08X}: slide {}", id, now ? "locked" : "released");
+				REX::INFO("gun {:08X}: part {}", id, now ? "locked" : "released");
 			}
 
 			// A reload hides and shows the rounds itself, and brings new ones before the gun counts as loaded.
@@ -270,7 +372,16 @@ namespace
 			REX::WARN("line left out: {}", line);
 		}
 		std::size_t missing = 0;
-		for (const auto& gun : guns) {
+		const auto resolve = [&](auto& group) {
+			for (auto& part : group) {
+				const auto mod = a_data.LookupForm<RE::BGSMod::Attachment::Mod>(part.id, part.plugin);
+				// Keep missing entries in the group. An empty group would match every build.
+				part.id = mod ? mod->GetFormID() : 0;
+			}
+		};
+		for (auto& gun : guns) {
+			resolve(gun.magazines);
+			resolve(gun.selectors);
 			if (const auto form = a_data.LookupForm<RE::TESObjectWEAP>(gun.id, gun.plugin)) {
 				gunByForm.insert_or_assign(form->GetFormID(), &gun);
 			} else {
