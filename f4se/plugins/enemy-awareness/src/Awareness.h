@@ -222,6 +222,18 @@ public:
 		}
 	}
 
+	// Add to the groups already searching those in which somebody saw the player in the last a_seconds, or was told about it. Not those who only heard a noise.
+	std::vector<Key> GroupsInTheKnow(float a_now, float a_seconds, std::vector<Key> groups = {}) const
+	{
+		for (const auto& [key, enemy] : enemies) {
+			const auto group = enemy.report.group;
+			if (IsSighting(enemy.sighting) && a_now >= enemy.sighting.time && a_now - enemy.sighting.time <= a_seconds && std::ranges::find(groups, group) == groups.end()) {
+				groups.push_back(group);
+			}
+		}
+		return groups;
+	}
+
 	static bool IsSighting(const Belief& a_belief) { return a_belief.source == Source::kDetected || a_belief.source == Source::kTold; }
 
 	std::vector<Member> Members() const

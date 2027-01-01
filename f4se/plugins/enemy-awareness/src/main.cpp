@@ -1,10 +1,12 @@
 #include "Awareness.h"
 #include "Flashlight.h"
 #include "Game.h"
+#include "GroupSearch.h"
 #include "Orders.h"
 #include "Search.h"
 #include "Squads.h"
 
+#include <GameThread.h>
 #include <Startup.h>
 
 // How 1.10.163 shares what enemies know, read from a disassembly of Fallout4.exe:
@@ -506,9 +508,10 @@ namespace
 
 		void SetBodyDistance(std::optional<float> a_distance) { Apply(bodyDistance, a_distance); }
 
-		// a_sought: an enemy detected the player lately. a_checking: a squad is going through the rooms, and gets more time.
+		// a_seekers: the groups that know about the player. a_everyone: so do all others, or can't be told apart.
+		// a_checking: a squad is going through the rooms, and gets more time.
 		// a_retreating: the last two cover each other on the way back, so none of them holds back fire.
-		void Update(bool a_indoors, bool a_sought, bool a_checking, bool a_retreating)
+		void Update(bool a_indoors, std::span<const Awareness::Key> a_seekers, bool a_everyone, bool a_checking, bool a_retreating)
 		{
 			if (std::exchange(retreating, a_retreating) != a_retreating) {
 				ApplyOffscreenShare();
@@ -517,8 +520,10 @@ namespace
 				ApplySearchTime();
 			}
 			// After a glimpse too short to count, 0x1031060 ends the search as if nobody had ever seen the player, about
-			// 18 seconds later. The limit for that stays as it is until somebody really has.
-			if (const auto wanted = a_sought || a_checking ? SearchTime() : std::nullopt; std::exchange(glimpseSeconds, wanted) != wanted) {
+			// 18 seconds later. The limit for that stays as it is for a group until somebody in it really has.
+			const auto time = SearchTime();
+			GroupSearch::Set(time ? a_seekers : std::span<const Awareness::Key>{}, time.value_or(0.0f));
+			if (const auto wanted = a_everyone ? time : std::nullopt; std::exchange(glimpseSeconds, wanted) != wanted) {
 				Apply(glimpseTime, wanted);
 			}
 			if (std::exchange(indoors, a_indoors) != a_indoors) {
@@ -851,16 +856,19 @@ namespace
 				if (!body || !process || IsSomeoneElses(a_player, *body)) {
 					continue;
 				}
-				bool hasFriend = false, isFight = false;
+				float nearest = std::numeric_limits<float>::max();  // friend, in game units
+				bool  isFight = false;
 				for (const auto& handle : RE::ProcessLists::GetSingleton()->highActorHandles) {
 					const auto actor = handle.get();
 					if (actor && actor.get() != &a_player && !actor->IsDead(false) && actor->GetHostileToActor(&a_player)) {
 						isFight |= actor->combatController != nullptr;
-						hasFriend |= Game::AreFriends(*actor, *body);
+						if (Game::AreFriends(*actor, *body)) {
+							nearest = std::min(nearest, ToPoint(body->GetPosition()).DistanceTo(ToPoint(actor->GetPosition())));
+						}
 					}
 				}
-				if (hasFriend && !isFight) {
-					REX::INFO("{:08X} fell, and friends in the next room can hear it", formID);
+				if (nearest < std::numeric_limits<float>::max() && !isFight) {
+					REX::INFO("{:08X} fell, heard up to about 11 m away, the nearest friend is {:.1f} m away", formID, nearest / UNITS_PER_METER);
 					process->SetActorsDetectionEvent(&a_player, body->GetPosition(), LOUDNESS, &a_player);
 					Squads::Fell(ToPoint(body->GetPosition()), a_now);
 				}
@@ -907,7 +915,7 @@ namespace
 			if (!finder || finder->IsDead(false) || a_now - caller->time > LIMIT || a_now < caller->time) {
 				caller.reset();
 			} else if (finder->combatController) {
-				F4SE::GetTaskInterface()->AddTask([formID = caller->finder, a_range]() { CallIn(formID, a_range); });
+				GameThread::AddTask("call in", [formID = caller->finder, a_range]() { CallIn(formID, a_range); });
 				caller.reset();
 			}
 		}
@@ -986,7 +994,7 @@ namespace
 			}
 			REX::INFO("{:08X} shouts ({}), {} learn where the player is", shout.formID, line ? line : "no voice line", told);
 			// Later on the main thread, where the game itself starts fights, instead of during the player's update.
-			F4SE::GetTaskInterface()->AddTask([shouter = shout.formID, range]() { CallIn(shouter, range); });
+			GameThread::AddTask("call in", [shouter = shout.formID, range]() { CallIn(shouter, range); });
 		}
 	}
 
@@ -1066,14 +1074,23 @@ namespace
 	{
 		static void Hook(RE::PlayerCharacter* a_player, float a_delta)
 		{
+			GameThread::Check("player update");
 			original(a_player, a_delta);
 			const auto cell = a_player->GetParentCell();
-			bool       sought = false;
+			const auto now = RE::AITimer::fTimer();
+			auto       seekers = Squads::Checking();
+			const bool isChecking = !seekers.empty();
+			bool       everyone = false;  // a body raises the alarm for all who are near
 			{
 				const std::scoped_lock lock{ mutex };
-				sought = search.IsActive(RE::AITimer::fTimer()) || bodies.IsActive(RE::AITimer::fTimer(), search.seconds);
+				everyone = bodies.IsActive(now, search.seconds);
+				if (enabled && GroupSearch::isInstalled) {
+					seekers = awareness.GroupsInTheKnow(now, search.seconds, std::move(seekers));
+				} else {
+					everyone |= isChecking || search.IsActive(now);
+				}
 			}
-			movement.Update(cell && cell->IsInterior(), sought, Squads::IsChecking(), Squads::IsRetreating());
+			movement.Update(cell && cell->IsInterior(), seekers, everyone, isChecking, Squads::IsRetreating());
 			Tick(*a_player);
 			Flashlight::Update(*a_player, RE::AITimer::fTimer());
 		}
@@ -1153,6 +1170,7 @@ namespace
 		movement.SetBodyDistance(on && bodyAlarm ? std::optional{ Bodies::SIGHT * UNITS_PER_METER } : std::nullopt);
 		REX::INFO("raise the alarm over a friend's body: {}, from {} m", bodyAlarm, Bodies::SIGHT);
 		Flashlight::Set({ ReadNumber("bFlashlightBright", 1.0f, 0.0f, 1.0f) != 0.0f, ReadNumber("bFlashlightNoticed", 1.0f, 0.0f, 1.0f) != 0.0f });
+		const bool  trial = ReadNumber("bTrial", 0.0f, 0.0f, 1.0f) != 0.0f;
 		const bool  retreat = ReadNumber("bRetreat", 1.0f, 0.0f, 1.0f) != 0.0f;
 		const float retreatShare = ReadNumber("fRetreatPercent", 100.0f, 0.0f, 100.0f);
 		REX::INFO("the last two go back to friends: {}, in {}% of fights", retreat, retreatShare);
@@ -1161,7 +1179,7 @@ namespace
 		REX::INFO("fall back from a room the player rushes into: {}, in {}% of fights", fallBack, fallBackShare);
 		const bool  sweep = ReadNumber("bSearchInPairs", 1.0f, 0.0f, 1.0f) != 0.0f;
 		const float sweepShare = ReadNumber("fSearchInPairsPercent", 100.0f, 0.0f, 100.0f);
-		Squads::Set({ squads, squadShare / 100.0f, flank, flankShare / 100.0f, sweep, sweepShare / 100.0f, fallBack, fallBackShare / 100.0f, retreat, retreatShare / 100.0f });
+		Squads::Set({ squads, squadShare / 100.0f, flank, flankShare / 100.0f, sweep, sweepShare / 100.0f, fallBack, fallBackShare / 100.0f, retreat, retreatShare / 100.0f, trial });
 		REX::INFO("check the rooms in pairs once the player is gone: {}, {}% of the time", sweep, sweepShare);
 		REX::INFO("pin the place the player shot from and go around to it: {}, {}% of the time", flank, flankShare);
 		REX::INFO("cover the doorways of the player's room and go in together: {}, in {}% of fights", squads, squadShare);
@@ -1190,6 +1208,7 @@ namespace
 		}
 		REL::Relocation<std::uintptr_t> vtable{ RE::PlayerCharacter::VTABLE[0] };
 		Orders::Install();
+		GroupSearch::Install();
 		Flashlight::Install();
 		PlayerUpdate::original = vtable.write_vfunc(0xCF, PlayerUpdate::Hook);
 	}
@@ -1205,6 +1224,7 @@ namespace
 		case F4SE::MessagingInterface::kPreLoadGame:
 			{
 				marker.Remove();
+				GroupSearch::Set({}, 0.0f);
 				Squads::Clear();
 				bodies.Clear();
 				const std::scoped_lock lock{ mutex };
@@ -1224,7 +1244,7 @@ F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
 {
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = "EnemyAwareness";
-	a_info->version = 40;
+	a_info->version = 49;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 
@@ -1233,7 +1253,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	if (a_f4se->IsEditor() || a_f4se->RuntimeVersion() != F4SE::RUNTIME_1_10_163) {
 		return false;
 	}
-	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 384 });
+	Startup::Init(a_f4se, { .trampoline = true, .trampolineSize = 512 });
 	if (!InstallAll()) {
 		REX::ERROR("this Fallout4.exe is not laid out as expected, or another plugin changed it, so nothing was changed");
 		return true;

@@ -28,6 +28,7 @@ namespace Squad
 		std::array<Vec, 2> posts;   // outside, with a view of it
 		std::array<Vec, 2> goals;   // inside, clear of the doorway, for those who go in
 		Vec                middle;  // in the doorway itself
+		Vec                out;     // from the middle out of the room, 1 m long
 	};
 
 	class World
@@ -35,11 +36,14 @@ namespace Squad
 	public:
 		virtual ~World() = default;
 
-		virtual std::vector<Doorway> DoorwaysTo(const Vec& a_place) const = 0;
+		// Those who line up beside a doorway wait at least a_offWall meters from the wall, if there is room.
+		virtual std::vector<Doorway> DoorwaysTo(const Vec& a_place, float a_offWall) const = 0;
 		// How far it is on foot without passing through the room that a_around is in.
 		virtual float Walk(const Vec& a_from, const Vec& a_to, const Vec& a_around) const = 0;
 		// Whether two places are in the same room.
 		virtual bool IsTogether(const Vec&, const Vec&) const { return false; }
+		// Picks the goals again, for a target that has moved within the room, and a_off meters from it if there is room.
+		virtual void PlaceGoals(Doorway&, const Vec&, float) const {}
 	};
 
 	struct Soldier
@@ -68,6 +72,29 @@ namespace Squad
 		int step{ 0 };  // counts up with each new phase, so that a repeated order can be told from a new one
 	};
 
+	// Meters. In the game, half of the walks straight to a place within 2.5 m of the player found no way, against 1 in 40
+	// to places farther off. And 90% of those who waited right at the wall took over 2.5 s to get going, against 55% of
+	// the others. Why is not known in either case.
+	inline constexpr float KEEP_OFF{ 3.0f }, OFF_WALL{ 0.6f };
+
+	struct Trial
+	{
+		bool keepsOff, offWall, straight;
+
+		// One draw per fight, even if the squad starts another siege.
+		static const Trial* Select(std::optional<Trial>& a_draw, bool a_fast, bool a_trial, std::minstd_rand& a_random)
+		{
+			if (!a_fast && !a_trial) {
+				return nullptr;
+			}
+			if (!a_draw) {
+				std::bernoulli_distribution coin;
+				a_draw = Trial{ coin(a_random), coin(a_random), coin(a_random) };
+			}
+			return &*a_draw;
+		}
+	};
+
 	struct Settings
 	{
 		float waitMin{ 5.0f };       // from all doorways covered to getting ready for the push, which takes about 5 s more
@@ -81,6 +108,8 @@ namespace Squad
 		                            // so both go at once, and whoever is ready first leads.
 		                            // Holding back the pair nearer to its doorway didn't help either, in the game or in a replay of 52 pushes
 		int   lossesPerDoorway{ 2 };  // then nobody else goes in there
+		float keepOff{ KEEP_OFF };   // meters from the player for those who go in
+		float offWall{ OFF_WALL };
 		bool  grenades{ true };
 		bool  support{ true };  // the partner goes in too, instead of covering from the post
 	};
@@ -105,10 +134,11 @@ namespace Squad
 
 		std::map<int, Order> Think(const std::vector<Soldier>& a_soldiers, const Vec& a_target, float a_now)
 		{
+			aim = a_target;
 			if (!started) {
 				started = true;
 				target = a_target;
-				doorways = world.DoorwaysTo(target);
+				doorways = world.DoorwaysTo(target, settings.offWall);
 				teams.resize(doorways.size());
 				GiveGround(a_soldiers);
 				Enter(Phase::kGather, a_now);
@@ -293,6 +323,11 @@ namespace Squad
 				break;
 			}
 			if (phase == Phase::kPush && since == a_now) {
+				if (world.IsTogether(aim, target)) {
+					for (auto& doorway : doorways) {
+						world.PlaceGoals(doorway, aim, settings.keepOff);
+					}
+				}
 				pushedAt.push_back(a_now);
 			}
 		}
@@ -333,7 +368,8 @@ namespace Squad
 		const World&         world;
 		std::mt19937         random;
 		bool                 started{ false };
-		Vec                  target;
+		Vec                  target;  // when the siege began
+		Vec                  aim;     // now
 		std::vector<Doorway> doorways;
 		std::vector<Team>    teams;
 		std::map<int, Vec>   soldiers;

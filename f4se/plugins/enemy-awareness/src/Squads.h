@@ -21,6 +21,7 @@ namespace Squads
 		float fallBackShare{ 1.0f };
 		bool  retreat{ true };  // the same for the last two going back to friends
 		float retreatShare{ 1.0f };
+		bool  trial{ false };  // settings file only
 
 		bool AnyPlan() const { return enabled || flank || sweep || retreat; }
 	};
@@ -45,8 +46,8 @@ namespace Squads
 	// Whether the last ones of any squad are on their way back to friends.
 	bool IsRetreating();
 
-	// Whether any squad is going through the rooms right now.
-	bool IsChecking();
+	// Which squads are going through the rooms right now.
+	std::vector<Awareness::Key> Checking();
 
 	void Clear();
 }

@@ -14,6 +14,7 @@ namespace Orders
 		Point place;
 		float radius{ 0.0f };  // game units
 		bool  now{ false };    // don't wait for the game's next update
+		bool  direct{ false };  // walk straight there, not from cover to cover
 	};
 
 	// Replaces all earlier orders. Enemies without one get their usual area back.
@@ -36,6 +37,13 @@ namespace Orders
 	};
 	// Call it on the main thread, with the enemy's combat controller.
 	Pressed Press(void* a_controller);
+
+	// What the enemy's combat AI is doing, by the names of its running behaviors, for the log. Nothing if the enemy can't
+	// be asked now. Main thread only.
+	std::optional<std::string> Doing(RE::Actor& a_enemy);
+
+	// How the paths of the enemy's walks to its area went since then, for the log.
+	std::string WalkSince(Awareness::Key a_enemy, float a_since);
 
 	// What the game says about an enemy's areas, for the log.
 	std::string Describe(void* a_controller);

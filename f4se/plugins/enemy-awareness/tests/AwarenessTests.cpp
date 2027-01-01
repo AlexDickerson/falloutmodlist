@@ -16,6 +16,23 @@ int main()
 		}
 	};
 
+	{
+		std::minstd_rand random{ 42 };
+		const auto initial = random;
+		std::optional<Squad::Trial> draw;
+		check(!Squad::Trial::Select(draw, false, false, random) && !draw && random == initial, "normal play consumes no trial draws");
+		const auto trial = Squad::Trial::Select(draw, false, true, random);
+		auto expected = initial;
+		std::bernoulli_distribution coin;
+		const Squad::Trial choices{ coin(expected), coin(expected), coin(expected) };
+		check(trial && trial->keepsOff == choices.keepsOff && trial->offWall == choices.offWall && trial->straight == choices.straight &&
+		      random == expected, "normal speed trial draws three choices");
+		check(Squad::Trial::Select(draw, true, true, random) == trial && random == expected, "same fight keeps its choices");
+		check(!Squad::Trial::Select(draw, false, false, random), "switching off ignores the cached choices");
+		draw.reset();
+		check(Squad::Trial::Select(draw, true, false, random) && random != expected, "fixed step still draws without the switch");
+	}
+
 	using Source = Awareness::Source;
 	const Awareness::Report spotter{ 1, 100, 0xA, { 0, 0, 0 } };
 	const Awareness::Report nearby{ 2, 100, 0xB, { 1000, 0, 0 } };
@@ -122,6 +139,26 @@ int main()
 	}
 
 	{
+		// A group in one street saw the player, the one two streets away only hears a shot.
+		Awareness awareness;
+		awareness.Look({ 1, 100, 0xA, {} }, true, { 0, 0, 0 }, 10);
+		awareness.Look({ 2, 200, 0xB, {} }, false, { 0, 0, 0 }, 10);
+		awareness.Hear({ 2, 200, 0xB, {} }, { 50, 0, 0 }, 12, { 0, 0, 0 });
+		check(awareness.GroupsInTheKnow(20, 90) == std::vector<Awareness::Key>{ 100 }, "a noise isn't a sighting, and other groups don't count");
+		check(awareness.GroupsInTheKnow(20, 90, { 200, 100 }) == std::vector<Awareness::Key>{ 200, 100 }, "a searching witness uses only one hook slot");
+		check(awareness.GroupsInTheKnow(20, 90, { 200 }) == std::vector<Awareness::Key>{ 200, 100 }, "keep searchers ahead of other witnesses");
+		check(awareness.GroupsInTheKnow(101, 90).empty(), "until the time is up");
+		awareness.Look({ 3, 100, 0xC, {} }, false, { 9000, 0, 0 }, 11);
+		awareness.Look({ 1, 100, 0xA, {} }, true, { 0, 0, 0 }, 12);
+		awareness.Tell(1, 12);
+		awareness.Look({ 3, 100, 0xC, {} }, false, { 9000, 0, 0 }, 24);
+		awareness.ForgetIdle(30);
+		check(!awareness.Knows(1) && awareness.GroupsInTheKnow(30, 90) == std::vector<Awareness::Key>{ 100 }, "friends who heard the shout still know after the witness is gone");
+		awareness.ForgetIdle(50);
+		check(awareness.GroupsInTheKnow(50, 90).empty(), "and nobody does when all who knew are gone");
+	}
+
+	{
 		Search search;
 		search.seconds = 60;
 		check(!search.IsActive(5.0f), "nobody looks for a player who was never detected");
@@ -183,6 +220,12 @@ int main()
 				const auto next = house.Another(tried);
 				check(house.RoomAt(next).id == room && std::ranges::none_of(tried, [&](const auto& a_at) { return std::hypot(a_at.x - next.x, a_at.y - next.y) < 0.7f; }), "another place each time");
 				tried.push_back(next);
+			}
+			auto moved = doorway;
+			const Squad::Vec closer{ doorway.middle.x - doorway.out.x * 3.2f, doorway.middle.y - doorway.out.y * 3.2f };
+			house.PlaceGoals(moved, closer);
+			for (const auto& goal : moved.goals) {
+				check(house.RoomAt(goal).id == room && std::hypot(goal.x - closer.x, goal.y - closer.y) >= 1.0f, "off a player who moved to where they were headed");
 			}
 			for (const auto& place : { doorway.stacks[0], doorway.stacks[1], doorway.posts[0], doorway.posts[1] }) {
 				check(house.RoomAt(place).id != room, "waiting outside");
