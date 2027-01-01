@@ -77,17 +77,45 @@ namespace
 	}
 
 	// UNVERIFIED here: Site Markers Look uses this pick and projectile layer.
-	float Probe(RE::PlayerCharacter& player, const RE::NiPoint3& eye, Offset::Vec ray)
+	float Probe(RE::PlayerCharacter& player, const RE::NiPoint3& eye, Offset::Vec ray, unsigned& selfHits, int& closeLayer)
 	{
 		const auto cell = player.GetParentCell();
 		if (!cell) {
 			return 0;
 		}
-		RE::bhkPickData pick;  // UNVERIFIED
-		pick.SetStartEnd(eye, { eye.x + ray.x, eye.y + ray.y, eye.z + ray.z });  // UNVERIFIED
-		pick.castQuery.m_filterData.m_collisionFilterInfo.storage = std::to_underlying(RE::COL_LAYER::kProjectile);  // UNVERIFIED
-		(void)cell->Pick(pick);  // UNVERIFIED
-		return pick.HasHit() ? pick.GetHitFraction() : 1.0f;  // UNVERIFIED
+		const RE::NiPoint3 end{ eye.x + ray.x, eye.y + ray.y, eye.z + ray.z };
+		const float length = ray.Length();
+		float start = 0;
+		// Site Markers skips the player. Use shorter steps here so we still test
+		// for a wall immediately behind the player mesh. Fail closed on repeats.
+		for (int i = 0; i < 4; ++i) {
+			const auto step = ray * start;
+			RE::bhkPickData pick;  // UNVERIFIED
+			pick.SetStartEnd({ eye.x + step.x, eye.y + step.y, eye.z + step.z }, end);  // UNVERIFIED
+			pick.castQuery.m_filterData.m_collisionFilterInfo.storage = std::to_underlying(RE::COL_LAYER::kProjectile);  // UNVERIFIED
+			const auto object = cell->Pick(pick);  // UNVERIFIED
+			if (!pick.HasHit()) {  // UNVERIFIED
+				return 1;
+			}
+			const float fraction = pick.GetHitFraction();  // UNVERIFIED
+			if (!(fraction >= 0 && fraction <= 1)) {
+				return 0;
+			}
+			const float hit = start + fraction * (1 - start);
+			const auto layer = pick.result.hitBodyInfo.shapeCollisionFilterInfo.storage.GetCollisionLayer();  // UNVERIFIED: Site Markers Look
+			if (hit * length < Offset::clearance) {
+				closeLayer = static_cast<int>(layer);
+			}
+			if (!object || RE::TESObjectREFR::FindReferenceFor3D(object) != &player) {  // UNVERIFIED: Site Markers Look
+				return hit;
+			}
+			++selfHits;
+			start = hit + 0.5f / length;
+			if (start >= 1) {
+				return hit;
+			}
+		}
+		return 0;
 	}
 
 	class Lamp
@@ -131,7 +159,7 @@ namespace
 			eye = a_view.world.translate;  // UNVERIFIED
 			const auto mount = Offset::Requested(a_view.worldToCam, a_settings.side, a_settings.up);  // UNVERIFIED: Site Markers ViewOf
 			const float length = mount.Length();
-			hit = length > 0 ? Probe(player, eye, mount * ((length + Offset::extra) / length)) : 1.0f;
+			hit = length > 0 ? Probe(player, eye, mount * ((length + Offset::extra) / length), selfHits, closeLayer) : 1.0f;
 			reach = Offset::Reach(length, hit, reach, dt);
 			scale = length > 0 ? reach / length : 0;
 			const auto offset = mount * scale;
@@ -163,9 +191,11 @@ namespace
 			if (source && wrapper) {
 				auto point = source->world.translate;  // UNVERIFIED
 				const auto contribution = wrapper->GetLuminanceAtPoint(point, nullptr);  // UNVERIFIED: 170662
-				REX::INFO("eye {} {} {} source {} {} {} radius {} dimmer {} excluded {} contribution {} offset cm right {} up {} probe fraction {} shadows {}",
+				REX::INFO("eye {} {} {} source {} {} {} radius {} dimmer {} excluded {} contribution {} offset cm right {} up {} probe fraction {} shadows {} self hits {} near layer {}",
 					eye.x, eye.y, eye.z, point.x, point.y, point.z, source->GetRadius(), source->dimmer, wrapper->excludeFromPointLuminance, contribution,  // UNVERIFIED
-					config.side * scale, config.up * scale, hit, wrapper->IsShadowLight());  // UNVERIFIED
+					config.side * scale, config.up * scale, hit, wrapper->IsShadowLight(), selfHits, closeLayer);  // UNVERIFIED
+				selfHits = 0;
+				closeLayer = -1;
 			}
 		}
 
@@ -207,6 +237,8 @@ namespace
 		float reach{};
 		float scale{};
 		float hit{};
+		unsigned selfHits{};
+		int closeLayer{ -1 };
 		bool failed{};
 	};
 
