@@ -1,6 +1,11 @@
 #include "Offset.h"
 #include "Rules.h"
 
+#include "Switch.h"
+#include "../include/NightVisionAPI.h"
+
+#include <GameThread.h>
+#include <RE/A/ActiveEffectList.h>
 #include <Startup.h>
 
 namespace
@@ -22,6 +27,7 @@ namespace
 
 	struct Settings
 	{
+		int key = Vision::Key(Read("iVisionKey", 1, 0, 8));
 		bool enabled = Read("bEnabled", 1, 0, 1) != 0;
 		float brightness = Read("fBrightness", 0.65f, 0.05f, 4);
 		float range = Read("fRange", 1400, 200, 4000);
@@ -255,6 +261,151 @@ namespace
 	constexpr std::string_view menus[]{ "PauseMenu", "LoadingMenu", "MainMenu", "PipboyMenu", "Console", "DialogueMenu",
 		"ContainerMenu", "BarterMenu", "WorkshopMenu", "ExamineMenu", "TerminalMenu", "VATSMenu", "FavoritesMenu", "LockpickingMenu" };
 
+	Vision::Choice choice;
+	RE::TESGlobal* control{};
+	std::array<std::uint32_t, 5> sources{};
+	unsigned generation{};
+
+	void Apply()
+	{
+		if (control) {
+			// UNVERIFIED: TESGlobal +30. The F4SE record owns persistence.
+			control->value = choice.enabled ? 1.0f : 0.0f;
+		}
+	}
+
+	void Resolve(RE::TESDataHandler& data)
+	{
+		control = data.LookupForm<RE::TESGlobal>(0x800, "IronManRiotVision.esp");
+		if (control) {
+			const auto name = control->GetFormEditorID();
+			if (!name || std::string_view(name) != "IMWornNightVision") {
+				control = nullptr;
+			}
+		}
+		sources = {
+			data.LookupFormID(0xABE, "BPDRiot.esp"), data.LookupFormID(0xAB3, "BPDRiot.esp"),
+			data.LookupFormID(0x8E6, "WestTekTacticalOptics.esp"), data.LookupFormID(0x84B, "WestTekTacticalOptics.esp"),
+			data.LookupFormID(0x84C, "WestTekTacticalOptics.esp")
+		};
+		Apply();
+		REX::INFO("Worn night vision switch available {}", control != nullptr);
+	}
+
+	// A false condition can leave an inactive effect on the actor. Its source
+	// still counts. Never add back an ability West Tek removed to raise the goggles.
+	unsigned Worn(RE::PlayerCharacter& player, bool trace = false)
+	{
+		unsigned count = 0;
+		if (auto list = player.GetActiveEffectList()) {  // UNVERIFIED: MagicTarget +110 slot 07
+			for (const auto& effect : list->data) {  // UNVERIFIED: ActiveEffectList +00
+				if (!effect || !effect->spell) {  // UNVERIFIED: ActiveEffect +48
+					continue;
+				}
+				using Flag = RE::ActiveEffect::Flags;
+				const auto flags = effect->flags;  // UNVERIFIED: +84
+				const auto id = effect->spell->GetFormID();
+				if (Vision::Matches(id, sources, flags.any(Flag::kDispelled) || flags.any(Flag::kWornOff))) {
+					++count;
+					if (trace) {
+						REX::INFO("Worn source {:08X} effect {} inactive {}", id, effect->uniqueID, flags.any(Flag::kInactive));  // UNVERIFIED: +8C
+					}
+				}
+			}
+		}
+		return count;
+	}
+
+	void Save(const F4SE::SerializationInterface* save)
+	{
+		std::scoped_lock lock{ gate };
+		if (save->OpenRecord('WNVG', 1)) {
+			save->WriteRecordData(static_cast<std::uint32_t>(choice.enabled));
+		}
+	}
+
+	void Reset(const F4SE::SerializationInterface*)
+	{
+		std::scoped_lock lock{ gate };
+		++generation;
+		choice = {};
+		Apply();
+	}
+
+	void Restore(const F4SE::SerializationInterface* save)
+	{
+		Vision::Choice restored;
+		std::uint32_t type{}, version{}, size{}, value{};
+		while (save->GetNextRecordInfo(type, version, size)) {
+			if (type == 'WNVG' && version == 1 && size == sizeof(value) && save->ReadRecordData(value) == size) {
+				restored.Restore(version, size, value);
+			}
+		}
+		std::scoped_lock lock{ gate };
+		choice = restored;
+		Apply();
+	}
+
+	bool CanPress()
+	{
+		const auto ui = RE::UI::GetSingleton();
+		const auto keys = RE::ControlMap::GetSingleton();
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		const auto main = RE::Main::GetSingleton();
+		return main && !main->quitGame && keys && keys->byTextEntryCount == 0 &&  // UNVERIFIED: F4SE GameInput +140
+			ui && !ui->GameIsPaused() && player && !player->IsDead(false) &&
+			std::ranges::none_of(menus, [&](auto name) { return ui->GetMenuOpen(name.data()); }) &&
+			!ui->GetMenuOpen("MessageBoxMenu") && !ui->GetMenuOpen("BookMenu") &&
+			!ui->GetMenuOpen("Workshop_CaravanMenu") && !ui->GetMenuOpen("LooksMenu") &&
+			!ui->GetMenuOpen("LevelUpMenu") && !ui->GetMenuOpen("HolotapeMenu");
+	}
+
+	class KeyHandler : public RE::BSInputEventUser
+	{
+		bool ShouldHandleEvent(const RE::InputEvent* event) override
+		{
+			const auto button = event ? event->As<RE::ButtonEvent>() : nullptr;
+			if (!button || button->device != RE::INPUT_DEVICE::kKeyboard || !button->idCode || !button->QJustPressed()) {
+				return false;
+			}
+			unsigned stamp;
+			{
+				std::scoped_lock lock{ gate };
+				if (!settings || loading || button->idCode != settings->key) {
+					return false;
+				}
+				stamp = generation;
+			}
+			if (CanPress()) {
+				GameThread::AddTask("worn night vision", [stamp] {
+					if (!CanPress()) {
+						return;
+					}
+					const auto player = RE::PlayerCharacter::GetSingleton();
+					{
+						std::scoped_lock lock{ gate };
+						if (loading || stamp != generation || !player || !View(*player)) {
+							return;
+						}
+						const auto worn = Worn(*player);
+						if (settings->measure) {
+							REX::INFO("Night vision key, worn effects {}, gate {}", worn, control != nullptr);
+						}
+						if (control && choice.Press(worn != 0)) {
+							Apply();
+							return;
+						}
+						if (worn) {
+							return;
+						}
+					}
+					RE::SendHUDMessage::ShowHUDMessage("No night vision gear worn", nullptr, false, false);
+				});
+			}
+			return false;
+		}
+	};
+
 	// The hooks go in from a loading thread while the main thread may already call these functions. The game's own
 	// function has to be stored before the hook is in the table, or a call in between goes to address 0.
 	template <class Hooked>
@@ -290,6 +441,8 @@ namespace
 			if (settings->measure && (elapsed += a_delta) >= 1.0f) {
 				elapsed = 0;
 				lamp.Measure(*a_player, filters, *settings);
+				const auto worn = Worn(*a_player, true);
+				REX::INFO("Vision switch {} key {} worn effects {}", choice.enabled, settings->key, worn);
 			}
 		}
 		static inline REL::Relocation<decltype(&Hook)> original;
@@ -327,6 +480,7 @@ namespace
 			} else if (!a_event.opening && a_event.menuName == std::string_view{ "PauseMenu" }) {
 				std::scoped_lock lock{ gate };
 				lamp.Remove();
+				++generation;
 				*settings = Settings{};
 			}
 			return RE::BSEventNotifyControl::kContinue;
@@ -344,7 +498,17 @@ namespace
 				if (!ui) {
 					return;
 				}
-				settings = &initial;
+				{
+					std::scoped_lock lock{ gate };
+					settings = &initial;
+					if (const auto data = RE::TESDataHandler::GetSingleton()) {
+						Resolve(*data);
+					}
+				}
+				static KeyHandler keys;
+				if (const auto controls = RE::MenuControls::GetSingleton()) {
+					controls->RegisterHandler(&keys);
+				}
 				if (settings->measure) {
 					if (const auto data = RE::TESDataHandler::GetSingleton()) {  // UNVERIFIED: Item Card Info
 						const auto fix = data->LookupModByName("Flashlight Stealth Fix.esp");  // UNVERIFIED
@@ -361,7 +525,14 @@ namespace
 		case F4SE::MessagingInterface::kNewGame:
 			{
 				std::scoped_lock lock{ gate };
+				++generation;
+				if (a_message->type == F4SE::MessagingInterface::kNewGame) {
+					choice = {};
+				}
 				loading = a_message->type == F4SE::MessagingInterface::kPreLoadGame;
+				if (!loading) {
+					Apply();
+				}
 				lamp.Remove();
 			}
 			break;
@@ -369,6 +540,17 @@ namespace
 			break;
 		}
 	}
+}
+
+extern "C" __declspec(dllexport) bool NightVisionLight_Read(NightVisionAPI::State* state)
+{
+	const auto player = RE::PlayerCharacter::GetSingleton();
+	std::scoped_lock lock{ gate };
+	if (!state || !player || loading || !settings || !control || !Worn(*player)) {
+		return false;
+	}
+	*state = { choice.enabled, settings->key };
+	return true;
 }
 
 F4SE_PLUGIN_QUERY(const F4SE::QueryInterface* a_f4se, F4SE::PluginInfo* a_info)
@@ -385,5 +567,10 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 		return false;
 	}
 	Startup::Init(a_f4se);
+	const auto save = F4SE::GetSerializationInterface();
+	save->SetUniqueID('IMNV');
+	save->SetSaveCallback(Save);
+	save->SetLoadCallback(Restore);
+	save->SetRevertCallback(Reset);
 	return F4SE::GetMessagingInterface()->RegisterListener(OnMessage);
 }
