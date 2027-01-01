@@ -2,7 +2,7 @@
 
 A separate F4SE plugin for Fallout 4 1.10.163, F4SE 0.6.23 and Address Library. No gun, ESP, hotkey or filter edits. It follows the world camera in first person, iron sights and ordinary third person. This approximates infrared with a visible white spotlight while the goggles are active. Reflectance is still the game's.
 
-MCM → Night Vision Light controls enable, brightness (0.65), range (1400 game units), full width (120 degrees) and shadows (off). Shadows cost frame time. Without them light may cross walls. A quadratic angular falloff softens the edge. Settings reload when PauseMenu closes. The same keys work in Data/MCM/Settings/NightVisionLight.ini under [Light].
+MCM → Night Vision Light controls enable, brightness (0.65), range (1400 game units), full width (120 degrees) and shadows (on in the packaged settings). Shadows cost frame time. Without them light may cross walls. A quadratic angular falloff softens the edge. Settings reload when PauseMenu closes. The same keys work in Data/MCM/Settings/NightVisionLight.ini under [Light].
 
 The active IMAD names follow Gun Lights at c9f07b4. Stopped and Off filters don't count. Thermal vetoes a simultaneous night filter, and so do four thermal sight filters that have NightVision in their names. Losing the camera, pausing, loading or entering a listed menu removes the light. The player update rechecks the current filters before making another. A HUD overlay is not a menu that interrupts play.
 
@@ -19,7 +19,7 @@ All observations below are static on 1.10.163 and UNVERIFIED in game. IDs are Ad
 
 ## Helmet offset and shadow checks (0.1.4)
 
-Sideways (fSideCm, −40 to 40) and Up (fUpCm, 0 to 40) both default to 8 cm. Positive means right and up. Both modes use about 70 units per metre. Set both to zero for the original position. The logged eye is the unshifted world camera. The offset is the applied distance on each axis, after collision handling.
+Sideways (fSideCm, −40 to 40) and Up (fUpCm, 0 to 40) both default to 20 cm in the packaged settings. Without the configuration files the DLL falls back to 8 cm and shadows off. Saved MCM values take priority. Positive means right and up. Both modes use about 70 units per metre. Set both to zero for the original position. The logged eye is the unshifted world camera. The offset is the applied distance on each axis, after collision handling.
 
 New engine use is **UNVERIFIED** on 1.10.163. No new numeric relocations. Evidence from this tree and CommonLibF4 e69da60:
 
@@ -28,6 +28,17 @@ New engine use is **UNVERIFIED** on 1.10.163. No new numeric relocations. Eviden
 * Require the returned BSLight's source to match and its IsShadowLight virtual (slot 03) to agree before enabling. A mismatch removes the dark light and disables retries for the session. BSShadowLight inherits the same exclusion field. ShadowSceneNode names +158, +170 and +188 non-shadow, shadow and special. Use the retained wrapper and source-based removal above, without walking mutable arrays. Removal can be queued. Check for residual light or accumulating wrappers after repeated toggles and load.
 * The shadow list is dynamic. BSShadowLight has per-light map counts and storage, which do not establish a global limit. Treat the spot as competing for renderer resources. Test nearby lamp shadows with IR off/on in a crowded scene. Neither a cap nor displacement is confirmed.
 * BSShadowLight exposes shadowCasters at +1B8, with no verified per-light player veto or safe point to edit that collection. I checked the light creation parameters, BSLight flags and BSShadowLight caster list for a way to exclude the player's gun and hands from this spotlight alone. First-person gun and hand participation is unknown. Third-person body and weapon may enter the cone between camera and player. Leave scene objects and other lights untouched. Test both views and sights.
+
+## PC measurements (0.1.4)
+
+With the teal filter, 20 cm right and up gave a visible ceiling fan shadow while keeping the rifle and hands readable. At 40 cm the rifle was nearly black outdoors. Two 600-frame samples per setting on an otherwise idle test PC, without the test frame limiter:
+
+| Scene | Shadows off, median / p95 (ms) | Shadows on, median / p95 (ms) |
+| --- | --- | --- |
+| Red Rocket, 01:00 | 3.5 / 3.9 and 3.5 / 3.7 | 3.8 / 4.0 and 3.7 / 4.0 |
+| Concord Speakeasy | 2.1 / 2.3 and 2.0 / 2.3 | 2.2 / 2.5 and 2.2 / 2.5 |
+
+The normal test cap held both modes at 16.7 ms median. Logs confirmed the shadow mode and applied offset in both scenes. These comparisons do not establish a global shadow limit or rule out artifacts in other views.
 
 ## Verification
 
