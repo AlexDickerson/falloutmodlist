@@ -101,13 +101,53 @@ def test_private_gun_targets():
     from modded import additions
     import struct
     rows = [[room.fields(SGNM='Test.hkx', SAPT=room.ROOT, SRAF=1)] for _ in room.SETS]
-    blob = additions(['Fallout4.esm', room.NAME], rows)
+    voices = room.u(1) + room.u(2)
+    blob = additions(['Fallout4.esm', room.NAME], rows, voices)
     offset = 24
     for i in range(len(rows)):
         sig, size, flags, fid = struct.unpack_from('<4sIII', blob, offset)
         assert sig == b'RACE' and fid == 0x2000810 + i
         data = blob[offset+24:offset+24+size]
+        assert data.index(b'SADD') < data.index(b'SGNM')
+        assert dict(room.esp.subs(data))['VTCK'] == voices
         assert dict(room.esp.subs(data))['SADD'] == room.u(room.race_id(i) + 1)
         assert len(list(room.entries(data))) == 1
         offset += 24 + size
     assert offset == len(blob)
+
+
+def test_human_voices():
+    from modded import human_voices
+    import pytest
+
+    class Base:
+        def records(self, wanted):
+            return [('RACE', 0x13746)]
+
+        def data(self):
+            return room.fields(VTCK=self.pair)
+
+    base = Base()
+    base.pair = room.u(3) + room.u(4)
+    assert human_voices(base) == base.pair
+    for bad in (0, 0x1000001):
+        base.pair = room.u(3) + room.u(bad)
+        with pytest.raises(ValueError):
+            human_voices(base)
+
+
+def test_no_hotkey_records(tmp_path):
+    class Base:
+        def records(self, wanted):
+            return [('RACE', 0x13746), ('RACE', 0x166729)]
+
+        def data(self):
+            return b''
+
+    path = tmp_path / room.NAME
+    path.write_bytes(room.plugin(Base(), {k: set() for k in room.PACKS}))
+    plugin = room.esp.Plugin(path, room.NAME)
+    assert 'ALCH' not in [sig for sig, _, _ in plugin.groups()]
+    rows = list(plugin.walk(next(plugin.groups())[1], len(plugin.buf)))
+    assert len(rows) == room.struct.unpack_from('<I', plugin.buf, 34)[0]
+    plugin.buf.close()
