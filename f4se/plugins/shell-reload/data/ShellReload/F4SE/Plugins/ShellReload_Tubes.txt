@@ -1,0 +1,7 @@
+# Plugin|local weapon ID|empty reload|equipped capacities
+# rack: tube first. port: chamber first. clip: only a marked pre-loop insertion chambers.
+# inclusive: capacity already includes the chamber, never add another.
+dakvintagerepeater.esp|000F0D|rack|5|8|12
+combinedarmsnv.esp|083528|rack|6|7|8
+m590vv.esp|000808|clip|6
+m2agency.esp|000800|inclusive|6|8

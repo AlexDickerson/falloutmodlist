@@ -293,6 +293,59 @@ def empty_reload(game, name, seconds):
     return loaded[0] - states[0]["time"], not all(s["drawn"] for s in states)
 
 
+@contextlib.contextmanager
+def spend_chamber(game, kit):
+    swap["spend_chamber"] = True
+    try:
+        yield
+    finally:
+        swap.pop("spend_chamber")
+
+
+@check("rig-chamber", fault=spend_chamber,
+       left="Check the 31 counter, 30-round window, rig icons and refusal line. Repeat with the MCM switch off.")
+@alone
+def chamber(game, kit):
+    """A fresh M4 has 30. Keep one in the chamber and return just the other rounds to the two pouches."""
+    outfit(game)
+    in_mode(game, "semi")
+    ammo = game.form(*RIFLE_AMMO)
+
+    def loaded():
+        return game.state()["gun"]["loaded"]
+
+    if loaded() != 30:
+        raise CantTell("need a fresh 30-round M4")
+    with fight(game, held=True):
+        before = game.number(f"player.getitemcount {ammo}")
+        since = len(game.log("Magazines") or "")
+        with film(game, "chamber"):
+            game.run("!press ReadyWeapon", "!wait 4")
+            if swap.get("spend_chamber"):
+                game.shots()
+            if loaded() != 31 or game.number(f"player.getitemcount {ammo}") != before:
+                raise Wrong("Reloading at 30 should leave 31 loaded and the same total ammo.")
+            game.run("!press ReadyWeapon", "!wait 4")
+        if loaded() != 31 or len(re.findall("reloaded:", game.log("Magazines")[since:])) != 1:
+            raise Wrong("At 31 the key should leave both spares alone.")
+        for _ in range(19):
+            game.settle()
+            game.shots()
+        if loaded() != 12:
+            raise CantTell("could not reach 12 in semi-auto")
+        game.run("!press ReadyWeapon", "!wait 4")
+        swaps = re.findall(r"reloaded: .*spares (.*)", game.log("Magazines")[since:])
+        if not swaps or sorted(map(int, re.findall(r"(\d+) of ", swaps[-1]))) != [11, 29]:
+            raise Wrong(f"Expected spares of 11 and 29, saw {swaps}.")
+        if loaded() != 31 or game.number(f"player.getitemcount {ammo}") != before - 19:
+            raise Wrong("After 19 shots and a reload only the shots should be missing.")
+    game.run("!wait 7")
+    game.reload()
+    if loaded() != 31:
+        raise Wrong("The chambered round disappeared after peace or save/load.")
+    return "The M4 held 31 with spares of 11 and 29. Only the 19 shots left inventory."
+
+
 @check("rig-slow-reload", fault=rest_first, left="Watch one: does the pause feel right, and do the hands look right?")
 def slow_reload(game, kit):
     """Two spare magazines, then none, then a pause that fills them again. In a fight, because 5 quiet seconds fill them too."""

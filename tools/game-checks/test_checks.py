@@ -900,3 +900,41 @@ def test_no_fight_means_nothing_is_touched():
     game = session.Game.__new__(session.Game)
     game.actors, game.run = lambda: [{"id": "0001A4D7", "combat": False, "dead": False}], None
     assert not game.calm()
+
+
+def test_rig_chamber(monkeypatch):
+    monkeypatch.setattr(checks, "CHECKS", [])
+    from extra import rig
+
+    class Rifle:
+        loaded, carried, log_text = 30, 600, ""
+
+        def state(self):
+            return {"gun": {"loaded": self.loaded}}
+
+        def shots(self):
+            self.loaded -= 1
+            self.carried -= 1
+
+        def run(self, *commands):
+            if "!press ReadyWeapon" in commands and self.loaded < 31:
+                self.log_text += f"reloaded: 31, spares {self.loaded - 1} of ammo, 29 of ammo\n"
+                self.loaded = 31
+
+        def log(self, plugin):
+            return self.log_text
+
+        def number(self, command):
+            return self.carried
+
+        form = lambda self, *args: "ammo"
+        settle = reload = lambda self: None
+
+    monkeypatch.setattr(rig, "outfit", lambda game: None)
+    monkeypatch.setattr(rig, "in_mode", lambda *args: None)
+    monkeypatch.setattr(rig, "fight", lambda game, held: contextlib.nullcontext())
+    monkeypatch.setattr(rig, "film", lambda *args: contextlib.nullcontext())
+    run = rig.chamber.__wrapped__
+    run(Rifle(), None)
+    with rig.spend_chamber(None, None), pytest.raises(checks.Wrong, match="31 loaded"):
+        run(Rifle(), None)
