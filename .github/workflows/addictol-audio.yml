@@ -1,0 +1,44 @@
+name: Addictol audio check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/addictol-audio/**"
+      - ".github/workflows/addictol-audio.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audio:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/addictol-audio
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: Dear-Modding-FO4/Addictol
+          ref: d5d4e26fbd1f37d9b98f0b562ec4fb13f97a6fae
+          path: source
+          submodules: recursive
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        with:
+          arch: x64
+      - uses: ilammy/setup-nasm@72793074d3c8cdda771dba85f6deafe00623038b # v1
+        with:
+          version: '3.02'
+      - name: Apply audio changes
+        run: python tools/addictol-audio/apply.py source
+      - name: Exercise the audio loop without a game
+        run: python tools/addictol-audio/test_audio.py source
+      - name: Check Release x64 without uploading binaries
+        working-directory: source
+        run: |
+          msbuild VC/Addictol.sln /m /p:Configuration=Release /p:Platform=x64
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-FileHash .Build/F4SE/Plugins/Addictol.dll

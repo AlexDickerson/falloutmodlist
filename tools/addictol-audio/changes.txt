@@ -1,0 +1,100 @@
+@@ 12 12
+#include "OutputChange.h"
+@@ 32 34
+@@ 36 38
+@@ 48 52
+		static OutputChange s_change;
+		static std::atomic_bool s_ready{ false };
+		static std::wstring s_target;
+@@ 58 59
+@@ 63 64
+@@ 70 89
+@@ 143 153
+					if (a_flow == eRender && a_role != eCommunications && !s_shutdown.load())
+						s_change.Notify(!a_id);
+@@ 167 183
+			static std::wstring Current() noexcept
+			{
+				return s_client ? s_client->DefaultEndpoint() : std::wstring{};
+			}
+@@ 222 236
+@@ 343 347
+			s_boundEndpoint = std::move(s_target);
+			REX::INFO("[AudioSwitch] retired={} directStops=0 restarted=graph channels={} retries={}"sv,
+				s_change.retired, graph->m_outputChannels, s_change.attempts);
+			s_change.Finish();
+@@ 361 413
+		static void CancelPending() noexcept
+		{
+			if (s_pendingGraph)
+				ReleaseGraph(std::exchange(s_pendingGraph, nullptr));
+			s_phase = Phase::kIdle;
+		}
+
+		static void Retry(const char* reason) noexcept
+		{
+			CancelPending();
+			if (!s_change.reported) {
+				REX::INFO("[AudioSwitch] retired={} directStops=0 restarted=none waiting={}"sv,
+					s_change.retired, reason);
+				s_change.reported = true;
+			}
+			s_change.Retry(GetTickCount64());
+		}
+
+		static void Begin(RE::BSAudioManager* a_manager) noexcept
+		{
+			if (!s_change.Ready(GetTickCount64()))
+				return;
+			if (!GetAudio(a_manager))
+				return Retry("manager");
+
+			s_target = endpoint::Current();
+			if (endpoint::s_client && s_target.empty())
+				return Retry("endpoint");
+			if (!s_change.forced && !s_target.empty() && s_target == s_boundEndpoint)
+				return s_change.Finish();
+
+			s_pendingGraph = BuildGraph();
+			if (!s_pendingGraph)
+				return Retry("create");
+			if (s_change.events.load() || s_target != endpoint::Current())
+				return Retry("changed during create");
+
+			s_change.retired += RetireSounds<SoundFlags>(a_manager);
+			s_drainDeadline = GetTickCount64() + kDrainTimeoutMs;
+			s_phase = Phase::kDraining;
+		}
+
+		static void Drain(RE::BSAudioManager* a_manager) noexcept
+		{
+			auto* const audio = GetAudio(a_manager);
+			if (!audio)
+				return Retry("manager");
+			s_change.retired += RetireSounds<SoundFlags>(a_manager);
+			if (HasPreparedSounds(a_manager)) {
+				if (GetTickCount64() >= s_drainDeadline)
+					Retry("prepared sounds");
+				return;
+			}
+			if (s_target != endpoint::Current() || s_change.events.load() || !s_pendingGraph->m_valid)
+				return Retry("stale graph");
+			Swap(a_manager, audio);
+			s_phase = Phase::kIdle;
+		}
+
+@@ 418 419
+			if (!s_ready.load() || s_shutdown.load(std::memory_order_acquire))
+@@ 425 425
+			if (s_change.Poll(GetTickCount64()) && s_phase == Phase::kDraining) {
+				s_change.forced = true;
+				CancelPending();
+			}
+@@ 435 437
+			if (!s_shutdown.load())
+				s_change.Notify(true);
+@@ 518 518
+			s_ready.store(true);
+@@ 523 524
+		s_boundEndpoint = endpoint::Current();
+		s_ready.store(true);
