@@ -1,5 +1,6 @@
 #include "PendingReload.h"
 #include "Tracker.h"
+#include "ReloadTrace.h"
 
 #include <AmmoCounter.h>
 #include <AmmoSwitchAPI.h>
@@ -318,11 +319,16 @@ namespace
 		Do next = Do::kNothing;
 		{
 			const std::scoped_lock lock{ mutex };
+			const char* stopped = nullptr;
 			pending.slow.Watch(weapon, empty, reloading, a_seconds);
 			if (pending.slow.Active() && a_player.GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal) {
+				stopped = "using furniture";
 				pending.slow.Stop();  // at a terminal, a workbench or in a bed the gun stays away
 			}
-			next = pending.slow.Update(weapon, hands, reloading, a_seconds);
+			next = pending.slow.Update(weapon, hands, reloading, a_seconds, &stopped);
+			if (stopped) {
+				REX::INFO("slow reload stopped: {}", stopped);
+			}
 		}
 		switch (next) {
 		case Do::kLower:
@@ -365,23 +371,35 @@ namespace
 	void ContinueSwitch(RE::PlayerCharacter& a_player, float a_seconds)
 	{
 		Tracker::ID ammo;
+		bool expired;
 		{
 			const std::scoped_lock lock{ mutex };
 			ammo = pending.swap;
 			pending.swapSeconds -= a_seconds;
-			if (pending.swapSeconds <= 0.0f) {
+			expired = pending.swapSeconds <= 0.0f;
+			if (expired) {
 				pending.swap = 0;
 			}
 		}
 		if (ammo == 0 || !loadAmmo || a_player.weaponState != RE::WEAPON_STATE::kDrawn || a_player.gunState == RE::GUN_STATE::kReloading) {
+			if (ammo && expired) {
+				REX::INFO("reload ammo change expired: {}, weapon state {}, gun state {}", loadAmmo ? "gun busy" : "no Ammo Switch",
+					static_cast<std::uint32_t>(a_player.weaponState), static_cast<std::uint32_t>(a_player.gunState));
+			}
 			return;
 		}
 		const auto gun = DescribeEquipped(a_player);
-		const bool done = !gun || gun->ammo == ammo || !gun->others.contains(ammo) || loadAmmo(ammo);
+		const bool available = gun && gun->ammo != ammo && gun->others.contains(ammo);
+		const bool done = !available || loadAmmo(ammo);
+		if (!done && expired) {
+			REX::INFO("reload ammo change expired: Ammo Switch declined {:08X}", ammo);
+		}
 		if (done) {
 			const std::scoped_lock lock{ mutex };
 			pending.swap = 0;
-			if (gun) {
+			if (!available) {
+				REX::INFO("reload ammo change ended: {}", !gun ? "no gun" : gun->ammo == ammo ? "already selected" : "ammo unavailable");
+			} else {
 				REX::INFO("gun {:08X} changes from ammo {:08X} to {:08X}, {} rounds left in the old magazine", gun->weapon, gun->ammo, ammo, gun->loaded);
 			}
 		}
@@ -403,7 +421,11 @@ namespace
 					}
 				}
 			}
-			return original(a_owner, a_ammo);
+			const auto count = original(a_owner, a_ammo);
+			if (reloadAsked && player && a_owner == player && !loading) {
+				REX::INFO("reload ammo check returned {}", count);
+			}
+			return count;
 		}
 
 		enum class Answer
@@ -449,6 +471,9 @@ namespace
 						return Answer::kRefusedText;
 					}
 				}
+				if (!wanted && reloadAsked) {
+					REX::INFO("no spare swap or cue: {}/{} loaded, {} carried", a_gun.loaded, a_gun.capacity, a_gun.carried);
+				}
 				return Answer::kRefused;
 			}
 			if (wanted && settings.slowReload > 1.0f && step.kind == Tracker::Step::Kind::kLoose) {
@@ -480,16 +505,34 @@ namespace
 		// At rest: not blocked by a wall, firing or already reloading. kThrowing is in fact the ready pose.
 		const bool rest = state == RE::GUN_STATE::kDrawn || state == RE::GUN_STATE::kRelaxed || state == RE::GUN_STATE::kAlert ||
 		                  state == RE::GUN_STATE::kThrowing || state == RE::GUN_STATE::kSighted;
-		bool wanted = gun && rest && gun->loaded < gun->capacity && gun->carried > gun->loaded && a_player.weaponState == RE::WEAPON_STATE::kDrawn &&
-		              a_player.GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal && ui && !ui->GetMenuOpen("VATSMenu");
+		const char* blocked = !gun                                                        ? "no trackable gun" :
+		                      !rest                                                       ? "gun not at rest" :
+		                      gun->loaded >= gun->capacity                                ? "already full" :
+		                      gun->carried <= gun->loaded                                 ? "no reserve" :
+		                      a_player.weaponState != RE::WEAPON_STATE::kDrawn             ? "not drawn" :
+		                      a_player.GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal ? "using furniture" :
+		                      !ui                                                         ? "no UI" :
+		                      ui->GetMenuOpen("VATSMenu")                                 ? "VATS" :
+		                                                                                    nullptr;
 
 		StuckReload::Do next;
 		{
 			const std::scoped_lock lock{ mutex };
-			wanted = wanted && !pending.slow.Active();
-			next = pending.reload.Update(gun ? std::optional{ gun->weapon } : std::nullopt, wanted, state == RE::GUN_STATE::kReloading, a_seconds);
+			const auto target = pending.reload.Target();
+			const auto weapon = gun ? std::optional{ gun->weapon } : std::nullopt;
+			if (!blocked && pending.slow.Active()) {
+				blocked = "slow reload active";
+			}
+			next = pending.reload.Update(weapon, !blocked, state == RE::GUN_STATE::kReloading, a_seconds);
+			if (target && !pending.reload.Target() && next == StuckReload::Do::kNothing && state != RE::GUN_STATE::kReloading) {
+				REX::INFO("reload retry stopped: {} (gun state {}, weapon state {})",
+					target != weapon ? "weapon changed or lost" : blocked, static_cast<std::uint32_t>(state), static_cast<std::uint32_t>(a_player.weaponState));
+			}
 		}
 		const auto controls = RE::PlayerControls::GetSingleton();
+		if (next == StuckReload::Do::kAsk && !controls) {
+			REX::INFO("reload retry skipped: player controls unavailable");
+		}
 		if (next == StuckReload::Do::kAsk && controls) {
 			reloadAsked = true;
 			// Asked here first: the game may not get as far as asking, and a refused or slow reload has to stay one.
@@ -655,11 +698,17 @@ namespace
 		static void Hook(RE::ReadyWeaponHandler* a_handler, const RE::ButtonEvent* a_event)
 		{
 			if (loading) {
+				if (a_event && a_event->value == 0.0f) {
+					REX::INFO("reload key passed through during loading, no magazine check or retry");
+				}
 				return original(a_handler, a_event);
 			}
 			{
 				const std::scoped_lock lock{ mutex };
 				if (pending.slow.Lowered()) {
+					if (a_event && a_event->value == 0.0f) {
+						REX::INFO("reload key ignored: gun lowered for loose rounds");
+					}
 					a_handler->actionTaken = false;
 					return;  // it would bring the gun up without a reload. The trigger still does
 				}
@@ -695,6 +744,9 @@ namespace
 			if (const auto player = RE::PlayerCharacter::GetSingleton(); player && a_event && a_event->value == 0.0f) {
 				REX::INFO("reload key let go after {:.2f} s: {} loaded, gun state {}, weapon state {}", a_event->heldDownSecs,
 					player->GetCurrentAmmoCount(GunIndex()), static_cast<std::uint32_t>(player->gunState), static_cast<std::uint32_t>(player->weaponState));
+				if (a_event->heldDownSecs < SHORT_PRESS_SECONDS && player->gunState != RE::GUN_STATE::kReloading) {
+					TraceRelease(*player);
+				}
 				if (const auto gun = EquippedGun(*player); gun && pending.pressedDrawn && !pending.checked && !Cranked(*gun)) {
 					const auto             now = Describe(*player, *gun);
 					const std::scoped_lock lock{ mutex };
@@ -718,6 +770,30 @@ namespace
 
 		static inline REL::Relocation<decltype(&Hook)> original;
 		static constexpr float                         SHORT_PRESS_SECONDS{ 0.3f };
+
+		static void TraceRelease(RE::PlayerCharacter& a_player)
+		{
+			if (!pending.pressedDrawn) {
+				REX::INFO("reload key: {}", pending.pressedSheathed ? "draw requested" : "weapon not fully drawn at press");
+				return;
+			}
+			const auto equipped = EquippedGun(a_player);
+			const auto now = equipped ? Describe(a_player, *equipped) : std::nullopt;
+			if (!now) {
+				REX::INFO("reload key: no trackable gun or ammo");
+				return;
+			}
+			const bool crank = Cranked(*equipped);
+			const bool checked = pending.checked;
+			const std::scoped_lock lock{ mutex };
+			const auto step = tracker.Decide(*now);
+			const auto reason = crank                 ? "crank handled by game" :
+			                    pending.slow.Active() ? "slow reload active" :
+			                    pending.swap          ? "ammo change pending" :
+			                                            ReloadTrace::AtRelease(*now, step.kind, checked, settings.fixStuckReload);
+			REX::INFO("reload key: {} (gun {:08X}, {}/{} loaded, {} carried, spares {}, ammo check {})",
+				reason, now->weapon, now->loaded, now->capacity, now->carried, ToText(tracker.Spares(*now)), checked);
+		}
 	};
 
 	// The ammo counter shows carried minus loaded rounds as the reserve. This makes that the number of

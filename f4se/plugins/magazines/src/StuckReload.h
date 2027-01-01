@@ -27,6 +27,8 @@ public:
 		wait = WAIT_SECONDS;
 	}
 
+	std::optional<std::uint32_t> Target() const { return weapon; }
+
 	void Stop() { weapon.reset(); }
 
 	// Once per frame. a_weapon: the gun in hand. a_wanted: it is up, at rest, not full, and there are rounds to load.

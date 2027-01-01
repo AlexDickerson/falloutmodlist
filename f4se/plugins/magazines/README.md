@@ -58,3 +58,5 @@ A change of ammo goes through Ammo Switch: the condition for reloading refuses t
 Magazines are stored in the F4SE save file only while a fight is tracked. Loading a save or starting a new game clears pending key presses, retries and refusal cues. Completed timing samples stay for the session. Removing the plugin loses nothing.
 
 Needs Address Library for F4SE Plugins. `Magazines.log` in the F4SE log folder has a line for each press of the reload key, for each dropped press that was made up for, for each gun taken in hand, for each start and end of tracking, and for each reload or draw in between, with the rounds in every spare.
+
+For a short press with no reload visible at release, the log records the magazine decision, ammo check and spare counts when available. Check the next lines for retries or a delayed start. The game does not report every internal reason for declining an action. A key that never reaches the handler leaves no release line.

@@ -60,12 +60,15 @@ public:
 	float Pause() const { return pause; }
 
 	// Once per frame that isn't paused.
-	Do Update(std::optional<ID> a_weapon, Hands a_hands, bool a_reloading, float a_seconds)
+	Do Update(std::optional<ID> a_weapon, Hands a_hands, bool a_reloading, float a_seconds, const char** a_stop = nullptr)
 	{
 		if (phase == Phase::kIdle) {
 			return Do::kNothing;
 		}
 		if (a_weapon != weapon) {
+			if (a_stop) {
+				*a_stop = "weapon changed or lost";
+			}
 			Stop();
 			return Do::kNothing;
 		}
@@ -78,6 +81,9 @@ public:
 			if (a_hands == Hands::kDown) {
 				wasDown = true;
 			} else if (wasDown) {
+				if (a_stop) {
+					*a_stop = "gun raised early";
+				}
 				Stop();  // the player drew it, to shoot what is left or to do something else
 				return Do::kNothing;
 			}
@@ -90,6 +96,9 @@ public:
 			return Do::kNothing;
 		default:
 			if (a_reloading || waited > PATIENCE_SECONDS) {
+				if (a_stop && !a_reloading) {
+					*a_stop = "timed out after raising";
+				}
 				Stop();
 				return Do::kNothing;
 			}

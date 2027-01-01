@@ -33,7 +33,9 @@ void StuckReloadTests()
 	Check(stuck.Update(1, true, false, 1.0f) == Do::kNothing, "and ends it");
 
 	stuck.Dropped(1);
+	Check(stuck.Target() == 1, "diagnostic target before change");
 	Check(stuck.Update(2, true, false, 1.0f) == Do::kNothing, "another gun");
+	Check(!stuck.Target(), "no target after change");
 	Check(stuck.Update(1, true, false, 1.0f) == Do::kNothing, "ends it too");
 
 	stuck.Dropped(1);
