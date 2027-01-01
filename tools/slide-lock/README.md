@@ -23,4 +23,4 @@ An entry in `more-guns.json` can name a `mag` array of magazine references and a
 
 The list repeats `|mag|plugin|form` and `|with|plugin|form` for alternatives. One active attachment from each specified group must be present on the equipped stack. A missing form cannot match. Old lines cover every build. The Thompson uses the FDrum clip with the drum and either vertical grip. Slide Lock hands off at 0.15 s, while the bolt is still forward.
 
-For a temporary server measurement, add an empty `F4SE/Plugins/SlideLockTrace.txt` to the test overlay. The log then includes first-person WeaponBolt local Y and loaded rounds, including for unlisted weapons. Leave this file out of releases.
+For a temporary server measurement, add an empty `F4SE/Plugins/SlideLockTrace.txt` to the test overlay. The log then includes first-person WeaponBolt local Y, WeaponExtra1 and WeaponExtra3 local X angles in degrees, fire/charge/reload clip times and loaded rounds, including for unlisted weapons. Leave this file out of releases.

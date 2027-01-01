@@ -55,6 +55,7 @@ namespace
 		std::atomic<bool>             reload{ false };  // a reload has played since the last frame
 	};
 	Shared current;
+	std::atomic<RE::TESFormID> tracing{ 0 };
 
 	std::string_view Text(const RE::hkStringPtr& a_text)
 	{
@@ -132,7 +133,8 @@ namespace
 			original(a_clip, a_context, a_children, a_output, a_ahead);
 
 			const auto gun = current.gun.load();
-			const auto character = gun && a_context ? *a_context : nullptr;
+			const auto trace = tracing.load();
+			const auto character = (gun || trace) && a_context ? *a_context : nullptr;
 			if (!character || !character->m_behaviorGraph || !character->m_setup || !a_output || !*a_output) {
 				return;
 			}
@@ -149,6 +151,13 @@ namespace
 			}
 			const auto path = Lower(Text(a_clip->m_animationName));
 			const auto name = std::string_view{ path }.substr(path.find_last_of("\\/") + 1);
+			if (trace && bones.parts[1] >= 0 && (name.starts_with("wpnfire") || name.contains("reload") || name.contains("charge"))) {
+				const auto& q = pose[bones.parts[1]].turn;
+				REX::INFO("clip {:08X} {} {:.3f} X {:.2f}", trace, name, a_clip->m_localTime, 114.59156f * std::atan2(q[0], q[3]));
+			}
+			if (!gun) {
+				return;
+			}
 			if (name.contains("reload")) {
 				current.reload = true;
 			}
@@ -254,6 +263,9 @@ namespace
 	void TraceBolt(const RE::PlayerCharacter& a_player, RE::TESFormID a_id, float a_delta)
 	{
 		static const bool enabled = std::ifstream{ "Data\\F4SE\\Plugins\\SlideLockTrace.txt" }.good();
+		if (enabled) {
+			tracing = a_id;
+		}
 		if (!enabled || !a_id) {
 			return;
 		}
@@ -261,15 +273,31 @@ namespace
 		elapsed += a_delta;
 		const auto body = a_player.firstPerson3D.get();
 		const auto bolt = body ? body->GetObjectByName("WeaponBolt") : nullptr;
-		if (!bolt) {
+		if (!body) {
 			return;
 		}
+		const auto angle = [&](const char* name) {
+			const auto node = body->GetObjectByName(name);
+			if (!node) {
+				return -999.0f;
+			}
+			const auto& yAxis = node->local.rotate[1];
+			return 57.29578f * std::atan2(yAxis.z, yAxis.y);
+		};
 		static float previous = 0.0f;
-		const float y = bolt->local.translate.y;
-		if (elapsed >= 0.1f || std::abs(previous - y) >= 0.05f) {
-			REX::INFO("bolt {:08X} loaded {} Y {:.4f}", a_id, a_player.GetCurrentAmmoCount(GunIndex()), y);
+		static float previousX = 0.0f;
+		static float previousLever = 0.0f;
+		static float clock = 0.0f;
+		clock += a_delta;
+		const float y = bolt ? bolt->local.translate.y : -999.0f;
+		const float x = angle("WeaponExtra1");
+		const float lever = angle("WeaponExtra3");
+		if (elapsed >= 0.1f || std::abs(previous - y) >= 0.05f || std::abs(previousX - x) >= 0.2f || std::abs(previousLever - lever) >= 0.2f) {
+			REX::INFO("bolt {:08X} loaded {} Y {:.4f} X {:.2f} lever {:.2f} time {:.3f}", a_id, a_player.GetCurrentAmmoCount(GunIndex()), y, x, lever, clock);
 			elapsed = 0.0f;
 			previous = y;
+			previousX = x;
+			previousLever = lever;
 		}
 	}
 
