@@ -7,9 +7,7 @@ int offset = 0
 int team = 0
 int gun = 0
 int task = 0
-int current = 0
 bool busy
-bool changed
 bool looping
 bool direct
 int clip = 0
@@ -18,29 +16,9 @@ string Function SetTitle(int n)
     if n == 0
         return "Reference"
     elseif n == 1
-        return "June 2022"
-    elseif n == 2
-        return "Better 3rd Person"
-    elseif n == 3
-        return "MLVic"
-    elseif n == 4
-        return "MGS"
-    elseif n == 5
-        return "ADS F"
-    elseif n == 6
         return "ADS H"
-    elseif n == 7
-        return "Hit"
-    elseif n == 8
-        return "MT Hit"
-    elseif n == 9
+    elseif n == 2
         return "June 2022 player"
-    elseif n == 10
-        return "Better player"
-    elseif n == 11
-        return "MLVic player"
-    elseif n == 12
-        return "MGS player"
     endif
     return "Off"
 EndFunction
@@ -161,10 +139,6 @@ Function ShowRow()
     int i = 1
     string line = "1 Reference"
     while i < Starts.Length
-        if i == 4 || i == 8 || i == 11
-            Debug.Notification(line)
-            line = ""
-        endif
         line += "   " + (i + 1) + " " + SetTitle(Lane(i))
         i += 1
     endwhile
@@ -181,13 +155,6 @@ Function Rebuild(int old)
     while i < Starts.Length
         IMAnimSubject a = Member(Lane(i))
         a.Reset()
-        if current != 0 || changed
-            int idx = 0
-            while idx < Sets.Length
-                a.ResetKeyword(Sets[idx])
-                idx += 1
-            endwhile
-        endif
         a.MoveTo(Starts[i])
         a.SetLinkedRef(Ends[i])
         a.SetAngle(0, 0, 180)
@@ -196,69 +163,6 @@ Function Rebuild(int old)
         i += 1
     endwhile
     ShowRow()
-EndFunction
-
-Function Change(Actor a, int pick)
-    if !a || !a.Is3DLoaded() || a.IsDead() || a == Game.GetPlayer() || a.GetRace() != Game.GetForm(0x13746)
-        return
-    endif
-    if a.HasKeyword(Game.GetForm(0x1abc07) as Keyword) || a.HasKeyword(Game.GetForm(0x10c3ce) as Keyword) || a.HasKeyword(Game.GetForm(0x6b508) as Keyword)
-        return
-    endif
-    int j = 0
-    while j < Sets.Length
-        if a.HasKeyword(Sets[j])
-            a.RemoveKeyword(Sets[j])
-        endif
-        j += 1
-    endwhile
-    if pick > 0
-        a.AddKeyword(Sets[pick - 1])
-    endif
-    a.AttemptAnimationSetSwitch()
-EndFunction
-
-Function Nearby(int mode)
-    if busy
-        return
-    endif
-    busy = true
-    int i = 0
-    (Game.GetFormFromFile(0x893, "IronManAnimRoom.esp") as GlobalVariable).Mod(1)
-    current = (current + 1) % Starts.Length
-    int pick = current
-    Actor player = Game.GetPlayer()
-    if player.GetParentCell() == GetParentCell()
-        changed = true
-        i = 1
-        while i < Starts.Length
-            if mode == 1
-                pick = i
-            endif
-            Change(Member(i), pick)
-            i += 1
-        endwhile
-    else
-        ObjectReference[] refs = player.FindAllReferencesWithKeyword(Game.GetForm(0x2cb72), 2400)
-        int index = 0
-        while i < refs.Length
-            Actor a = refs[i] as Actor
-            if a && (a.IsInFaction(Game.GetForm(0x1cbed) as Faction) || a.IsInFaction(Game.GetForm(0x58303) as Faction))
-                if mode == 1
-                    pick = 1 + index % Sets.Length
-                endif
-                Change(a, pick)
-                index += 1
-            endif
-            i += 1
-        endwhile
-    endif
-    if mode == 1
-        Debug.Notification("Spread animation sets")
-    else
-        Debug.Notification("Live: " + SetTitle(current))
-    endif
-    busy = false
 EndFunction
 
 Function Browse(int number)
@@ -347,7 +251,6 @@ Function Press(int n)
         return
     endif
     if n == 6
-        Nearby(0)
         return
     endif
     busy = true

@@ -1,7 +1,7 @@
 """Optional private adapter for five guns. Never stage its output."""
 import sys
 from pathlib import Path
-from room import NAME, ROOT, race_id, SETS, entries, ordered, esp, field, fields, group, record, struct, u
+from room import NAME, ROOT, race_id, SETS, LANES, entries, ordered, esp, field, fields, group, record, struct, u
 
 GUNS = [('CW9mmPistol.esp', 0xfa5), ('Eb_1911.esp', 0x808), ('PPSh-41.esp', 0x800),
         ('Remington870.esp', 0x15), ('MWIIM4.esp', 1)]
@@ -65,7 +65,7 @@ def additions(masters, rows, voices):
         target = room | ((race_id(i) + 1) & 0xffffff)
         data = fields(EDID='IMPrivateGuns' + tag, DATA=bytes(200), VTCK=voices)
         data += fields(SADD=target) + b''.join(rows[i])
-        records.append(record(b'RACE', owner + 0x810 + i, data))
+        records.append(record(b'RACE', owner + 0x810 + LANES[i+1] - 1, data))
     return group(b'RACE', 0, b''.join(records))
 
 
@@ -109,7 +109,7 @@ def adapter(snapshot, out, official):
                         rows[i].append(prefix + behavior + b''.join(fields(SAPT=p) for p in search)
                                        + fields(SRAF=1))
         print(name, sum(map(len, rows)) - count)
-    head = fields(HEDR=struct.pack('<fII', 1, 4 + len(rows), 0x810 + len(rows)))
+    head = fields(HEDR=struct.pack('<fII', 1, 4 + len(rows), 0x810 + max(LANES)))
     head += b''.join(fields(MAST=m, DATA=bytes(8)) for m in masters)
     base = esp.Plugin(official / 'Fallout4.esm', 'Fallout4.esm')
     body = additions(masters, rows, human_voices(base))

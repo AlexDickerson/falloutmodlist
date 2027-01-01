@@ -5,6 +5,22 @@ import pytest
 from prepare import BLUR, COPIES, PRESETS, plan, profiles, read
 
 
+def test_mixed_colors_only_change_the_selected_tints():
+    base = list(plan('mw-teal'))
+    mixed = list(plan('mw-teal', {'westtektacticaloptics.esp': 'mw-blue', 'bpdriot.esp': 'contrast'}))
+    colors = {}
+    origin = None
+    for original, assigned in zip(base, mixed, strict=True):
+        if assigned[0] == 'record':
+            origin = assigned[1]
+        if original != assigned:
+            assert assigned[:2] == ('set', 'TNAM')
+            assert original[:-1] == assigned[:-1]
+            if assigned[3].endswith('Red'):
+                colors.setdefault(origin, set()).add(assigned[-1])
+    assert colors == {'WestTekTacticalOptics.esp': {20_000}, 'BPDRiot.esp': {170_000}}
+
+
 def laser(name):
     name = name.lower()
     return not any(x in name for x in ('off', 'thermal')) and any(

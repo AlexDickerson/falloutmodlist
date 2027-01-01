@@ -17,11 +17,11 @@ from longrange import FLOOR, LIGHT, CEILING, HALL_WALL, MARKER
 NAME = 'IronManAnimRoom.esp'
 OWN = 0x1000000
 ROOT = 'Actors\\Character\\Animations'
-PACKS = {'June': '61136-240031', 'Better': '41614-191783', 'MLVic': '57642-409874',
-         'MGS': '65562-315026', 'ADSF': '57123-261002', 'ADSH': '57123-261001',
-         'Hit': '70684-277646', 'MTHit': '70684-277647'}
-SETS = [(name, name) for name in PACKS]
-SETS += [(name + 'Player', name) for name in list(PACKS)[:4]]
+PACKS = {'ADSH': '57123-261001', 'June': '61136-240031'}
+SETS = [('ADSH', 'ADSH'), ('JunePlayer', 'June')]
+# Preserve local record IDs from the original comparison room.
+LANES = (0, 6, 9)
+ROW_STRIDE = 13
 BUTTONS = ['Idle', 'Walk', 'Aim', 'Fire', 'Next set (respawn)', 'Reset', 'Live swap',
            'Raider / Gunner', 'Man / Woman', 'Next weapon', 'Next action', 'Play',
            'Repeat on / off', 'Previous action', 'Previous weapon', 'Get comparison hotkeys',
@@ -107,7 +107,7 @@ def ordered(paths, tag, pack, available, grip=None):
 
 
 def race_id(index):
-    return OWN + 0x8a0 + 2 * index
+    return OWN + 0x8a0 + 2 * (LANES[index + 1] - 1)
 
 
 def search_order(entry, role, tag, pack, available):
@@ -164,7 +164,7 @@ def graphs(base, folders):
 
 def npc(i, label, team=0):
     gunner, female = team % 2, team // 2
-    index = i + team * (len(SETS) + 1)
+    index = LANES[i] + team * ROW_STRIDE
     keys = (b'' if gunner else u(0x24593))
     data = fields(EDID=f'IMSubject{index}') + scripts('IMAnimSubject', [])
     data += fields(OBND=struct.pack('<6h', -22, -14, 0, 22, 14, 128),
@@ -180,10 +180,10 @@ def npc(i, label, team=0):
 
 def plugin(base, folders):
     n = len(SETS) + 1
-    w, h = max(1536, math.ceil((n * 160 + 200) / 512) * 512), 2048
-    row = [OWN + 0x900 + i for i in range(n * 4)]
-    starts = [OWN + 0x940 + i for i in range(n)]
-    keys = [OWN + 0x810 + i for i in range(n - 1)]
+    w, h = 2560, 2048  # Keep the tested room, button spacing and navmesh.
+    row = [OWN + 0x900 + team * ROW_STRIDE + lane for team in range(4) for lane in LANES]
+    starts = [OWN + 0x940 + lane for lane in LANES]
+    keys = [OWN + 0x810 + lane - 1 for lane in LANES[1:]]
     cell = OWN + 0x800
     kept, loose = [], []
 
@@ -195,7 +195,7 @@ def plugin(base, folders):
 
     place(MARKER, w/2, 256, fid=cell + 1)
     desk = fields(EDID='IMAnimController') + scripts('IMAnimDesk', [('Row', row), ('Sets', keys), ('Starts', starts),
-            ('Ends', [OWN + 0x960 + i for i in range(n)])])
+            ('Ends', [OWN + 0x960 + lane for lane in LANES])])
     acti = record(b'ACTI', cell + 4, desk + fields(OBND=bytes(12), MODL='SetDressing\\Consoles\\ConButtonStand01.nif', FNAM=bytes(2)))
     place(cell + 4, 50, 50, -200, fid=cell + 5)
     for i, label in enumerate(BUTTONS):
@@ -211,11 +211,11 @@ def plugin(base, folders):
         for team in range(4):
             npcs += npc(i, label, team)
         place(0x3b, x, 1400, angle=180, fid=starts[i])
-        place(0x3b, x, 640, angle=180, fid=OWN + 0x960 + i)
+        place(0x3b, x, 640, angle=180, fid=OWN + 0x960 + LANES[i])
         for team in range(4):
             index = i + team * n
-            place(OWN + 0x840 + index, x, 1400, angle=180, fid=row[index], sig=b'ACHR',
-                  flags=0x800 if team else 0, extra=fields(XLKR=u(0) + u(OWN + 0x960 + i)))
+            place(OWN + 0x840 + team * ROW_STRIDE + LANES[i], x, 1400, angle=180, fid=row[index], sig=b'ACHR',
+                  flags=0x800 if team else 0, extra=fields(XLKR=u(0) + u(OWN + 0x960 + LANES[i])))
     for x in range(256, w, 512):
         for y in range(256, h, 512):
             place(FLOOR, x, y)
