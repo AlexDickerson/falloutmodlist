@@ -7,7 +7,7 @@ const
   HeaderFlags = 'Record Header\Record Flags';
 
 var
-  plan, report, seen: TStringList;
+  plan, report, seen, parents: TStringList;
   patch: IInterface;
 
 procedure Require(ok: Boolean; msg: string);
@@ -82,7 +82,7 @@ begin
   SetElementNativeValues(data, 'Comparison Value', -9999.0);
   Require((GetElementNativeValues(data, 'Type') = 0) and
           (GetElementEditValues(data, 'Function') = 'GetLevel') and
-          (GetElementNativeValues(data, 'Comparison Value') = -9999.0), 'condition readback');
+          (Abs(GetElementNativeValues(data, 'Comparison Value') + 9999.0) < 0.01), 'condition readback');
 end;
 
 procedure Block(container: IInterface);
@@ -125,6 +125,132 @@ begin
   Require(total = expected, 'workshop stages changed');
 end;
 
+{ ChildrenOf on group 6 yields the cell, group 1 the world. Interior
+  cells have no world group. Walk the source hierarchy, never the patch. }
+function ParentOfKind(rec: IInterface; kind: integer): IInterface;
+var grp: IInterface;
+begin
+  Result := nil;
+  grp := GetContainer(rec);
+  while Assigned(grp) do begin
+    if ElementType(grp) <> etGroupRecord then Exit;
+    if GroupType(grp) = kind then begin
+      Result := ChildrenOf(grp);
+      Require(Assigned(Result), 'unresolved parent');
+      Exit;
+    end;
+    grp := GetContainer(grp);
+  end;
+end;
+
+function PriorWinner(rec: IInterface): IInterface;
+var base, candidate: IInterface;
+    i: integer;
+begin
+  base := MasterOrSelf(rec);
+  Require(not Equals(GetFile(base), patch), 'new parent record');
+  Result := base;
+  for i := 0 to OverrideCount(base)-1 do begin
+    candidate := OverrideByIndex(base, i);
+    if not Equals(GetFile(candidate), patch) then Result := candidate;
+  end;
+  Require(not GetIsDeleted(Result), 'deleted parent winner');
+end;
+
+procedure SeedParent(parent: IInterface; sig: string);
+var src, dest: IInterface;
+    key: string;
+begin
+  src := PriorWinner(parent);
+  Require(Signature(src) = sig, 'unexpected parent type');
+  key := sig + ' ' + IntToHex(GetLoadOrderFormID(src), 8);
+  if parents.IndexOf(key) >= 0 then Exit;
+  report.Add(key + ' from ' + GetFileName(GetFile(src)));
+  AllowMaster(GetFileName(GetFile(src)));
+  AllowMastersOf(GetFile(src));
+  SafeAddMasters(src, patch, False);
+  { Shallow override. Never copy the world or cell's children. }
+  dest := wbCopyElementToFile(src, patch, False, False);
+  Require(Assigned(dest), 'parent copy failed');
+  Require(Equals(GetFile(dest), patch) and not IsMaster(dest) and
+          (GetLoadOrderFormID(dest) = GetLoadOrderFormID(src)), 'wrong parent copy');
+  { The copier can change compression on an otherwise identical cell. }
+  if (GetElementNativeValues(dest, HeaderFlags) xor GetElementNativeValues(src, HeaderFlags)) = $40000 then
+    SetElementNativeValues(dest, HeaderFlags, GetElementNativeValues(src, HeaderFlags));
+  parents.Add(key);
+end;
+
+procedure SeedParents(src: IInterface);
+var cellRec, worldRec: IInterface;
+begin
+  Require(Assigned(Loaded('prp.esp')), 'missing PRP for placed references');
+  cellRec := ParentOfKind(src, 6);
+  Require(Assigned(cellRec), 'placed reference without CELL');
+  worldRec := ParentOfKind(cellRec, 1);
+  if Assigned(worldRec) then SeedParent(worldRec, 'WRLD');
+  SeedParent(cellRec, 'CELL');
+end;
+
+procedure CompareField(a, b: IInterface; key: string);
+var i, n: integer;
+    leftLink, rightLink: IInterface;
+begin
+  Require((ElementType(a) = ElementType(b)) and (DefType(a) = DefType(b)),
+          key + ' field type changed');
+  n := ElementCount(a);
+  Require(n = ElementCount(b), key + ' field count changed');
+  if n > 0 then begin
+    for i := 0 to n-1 do
+      CompareField(ElementByIndex(a, i), ElementByIndex(b, i), key);
+    Exit;
+  end;
+  leftLink := LinksTo(a);
+  rightLink := LinksTo(b);
+  if Assigned(leftLink) or Assigned(rightLink) then begin
+    Require(Assigned(leftLink) and Assigned(rightLink), key + ' missing link');
+    Require(GetLoadOrderFormID(leftLink) = GetLoadOrderFormID(rightLink), key + ' link changed');
+  end else
+    Require((GetEditValue(a) = GetEditValue(b)) and (SortKey(a) = SortKey(b)),
+            key + ' value changed');
+end;
+
+procedure CheckParents;
+var i, j, checked: integer;
+    rec, src, a, b: IInterface;
+    sig, key: string;
+begin
+  checked := 0;
+  for i := 0 to RecordCount(patch)-1 do begin
+    rec := RecordByIndex(patch, i);
+    sig := Signature(rec);
+    if (sig = 'CELL') or (sig = 'WRLD') then begin
+      key := sig + ' ' + IntToHex(GetLoadOrderFormID(rec), 8);
+      Require(parents.IndexOf(key) >= 0, 'unexpected ' + key);
+      src := PriorWinner(rec);
+      Require((GetLoadOrderFormID(src) = GetLoadOrderFormID(rec)) and
+              (GetFormVersion(src) = GetFormVersion(rec)) and
+              (GetElementNativeValues(src, HeaderFlags) = GetElementNativeValues(rec, HeaderFlags)),
+              key + ' header changed');
+      Require(ElementCount(src) = ElementCount(rec), key + ' record shape changed');
+      { Locate the header by identity. File-relative IDs and serialized
+        sizes may change. Compare ordered payloads after master cleanup. }
+      for j := 0 to ElementCount(src)-1 do begin
+        a := ElementByIndex(src, j);
+        b := ElementByIndex(rec, j);
+        if Equals(a, Needed(src, 'Record Header')) then begin
+          Require(Equals(b, Needed(rec, 'Record Header')), key + ' misplaced header');
+          Continue;
+        end;
+        Require(Path(a) = Path(b), key + ' field changed');
+        CompareField(a, b, key + ' ' + Name(a));
+      end;
+      Inc(checked);
+    end;
+  end;
+  Require(checked = parents.Count, 'parent inventory mismatch');
+  report.Add('Verified parents: ' + IntToStr(checked));
+end;
+
 procedure PatchRow(line: string);
 var src, dest, bits: IInterface;
     op, sig, key: string;
@@ -137,6 +263,7 @@ begin
   seen.Add(key);
   op := FieldAt(line, 4);
   sig := Signature(src);
+  if sig = 'REFR' then SeedParents(src);
   AllowMaster(GetFileName(GetFile(src)));
   AllowMastersOf(GetFile(src));
   SafeAddMasters(src, patch, False);
@@ -165,7 +292,7 @@ begin
             'condition count mismatch');
   end else if (op = 'event') and (sig = 'QUST') then begin
     Require(Assigned(ElementByPath(dest, 'ENAM')), 'no story event');
-    Block(dest);
+    Block(Needed(dest, 'Story Manager Conditions'));
   end else if (op = 'stages') and (sig = 'QUST') then BlockBuildMessages(dest)
   else Require(False, 'unknown operation or signature');
 end;
@@ -187,6 +314,7 @@ begin
   for i := 0 to plan.Count-2 do PatchRow(plan[i]);
   CheckMasters(patch);
   CleanMasters(patch);
+  CheckParents;
   stream := TFileStream.Create(ScriptsPath + OutputName, fmCreate);
   try
     FileWriteToStream(patch, stream, False);
@@ -203,18 +331,19 @@ begin
   plan := TStringList.Create;
   report := TStringList.Create;
   seen := TStringList.Create;
+  parents := TStringList.Create;
   try
     try
       Build;
     except
       on E: Exception do begin
         report.Add('FAIL: ' + E.Message);
-        if Assigned(patch) then DiscardFile(patch);
       end;
     end;
   finally
     report.Add('DONE');
     report.SaveToFile(ScriptsPath + 'report.txt');
+    parents.Free;
     seen.Free;
     report.Free;
     plan.Free;

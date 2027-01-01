@@ -1,6 +1,25 @@
 # DLC entry suppression
 
-Build IronManDLCOff.esp as a light override patch. No game data included. Read [the findings and risks](FINDINGS.md) before testing. This is a new-game candidate. The generator has not run in xEdit or the game.
+Build IronManDLCOff.esp as a light override patch. No game data included. Read [the findings and risks](FINDINGS.md) before testing. This is a new-game candidate. The previous test build suppressed the probed stories but lost PRP data. This revision awaits xEdit and game checks.
+
+## Placed references and parent records
+
+The 188 planned edits still include 24 placed references. Removing those rows would leave 164 edits. I checked whether each group has an equivalent quest or story node gate.
+
+| Owner | Placed paths | Why retain the reference edit |
+| --- | --- | --- |
+| Robot (2) | Stage 2300 and Mechanist transmitter | A stage trigger and an already enabled transmitter can act independently of startup. |
+| Coast (9) | Eight stage volumes and the MQ02 approach trigger | The Diamond City node only covers the location handler. It does not control entry into these volumes. |
+| Vault (5) | Both consoles, door trigger, PA trigger and 0053E7 | Disabling the door quest at startup does not prevent activation or a direct stage call. No equivalent gate was established for the unnamed reference. |
+| Park (8) | Two monorail controls, two transmitters, Harvey, Gage and two MQ00 stage triggers | The Transit Center event and radio manager do not guard direct activations, local scenes and both signals. |
+
+No equivalent parent-free route was established from the source. The earlier game probes included the reference edits and did not isolate their effects. Keep the tested suppression paths until direct travel and activation have been tested.
+
+For each selected REFR the script follows its source groups to the enclosing CELL and optional WRLD. It seeds shallow overrides in world-then-cell order before copying the reference. Shared parents are copied once. The source is the last loaded override excluding this output, even during final validation. No parents are requested by a build with only cages and machines off.
+
+After master cleanup and before opening the output stream the script checks every CELL and WRLD, including unexpected automatic copies. It compares identity, flags, form version, ordered fields, resolved links and leaf values with the preceding winner. The comparison uses xEdit's parsed fields. Serialized sizes, file-local indices and revision metadata are not payload comparisons. Reject a failed run and discard the entire disposable workspace without saving. Never install an in-memory partial file.
+
+Load the complete list including PRP. Parent winners and their referenced forms can require additional masters such as prp.esp. Keep required dependencies after cleanup and reject unexplained masters. A winner can supply data without remaining a master if no surviving link requires it. Rebuild when PRP or the winning load order changes.
 
 ## Build in a disposable copy
 
@@ -46,12 +65,12 @@ function New-DlcPatch {
 New-DlcPatch
 ```
 
-Run `python -m pytest -q` for offline inventory and switch checks. Default expected counts are 24 robot, 13 cages, 47 coast, 2 machines, 12 vault and 90 park. Reject stale inputs, extra masters, partial results or missing records. Keep reports and binaries private.
+Run `python -m pytest -q` for offline inventory and switch checks. Default expected counts are 24 robot, 13 cages, 47 coast, 2 machines, 12 vault and 90 park. Reject stale inputs, unexplained masters, partial results or missing records. Keep reports and binaries private.
 
-Reopen the result last, check for errors and compare each override with the preceding winner. Verify ESL flag, no new or deleted forms, no Timing master, no item, recipe or list edits. Check any parent cell/world containers for unintended changes. Compare against [triggers.tsv](triggers.tsv). Same-filename input changes still need manual review. Confirm node membership before accepting an updated list.
+Reopen the result last, check for errors and compare each override with the preceding winner. Verify ESL flag, no new or deleted forms, no Timing master, no item, recipe or list edits. Treat the 188 default targets and their parents as separate counts. The previous check found 25 CELL and six WRLD parents, including 11 cells losing PRP data and a compression change in an IronManPowerArmor cell. Require zero unexpected differences after reopening. Check VISI, PCMB, XPRI, XCRI, MHDT, compression, Commonwealth ICON and the Nuka-World height data. Inspect OFST and CLSZ in all worldspaces, including the Coast. Serialization may regenerate offsets and cell sizes after the in-memory guard runs. Investigate any differences before accepting the file. Compare links by resolved form ID, even if the display name changes. Compare against [triggers.tsv](triggers.tsv). Same-filename input changes still need manual review. Confirm node membership before accepting an updated list.
 
 * 59 startup quests clear only DNAM bits $0001 and $0010. Preserve other flags, aliases and VMAD.
-* 95 story nodes and eight individual event quests append GetLevel = -9999 as an impossible AND. Confirm CITC where applicable and ensure event conditions follow NEXT, outside dialogue conditions. A trailing OR gets a false operand before the final AND. Inspect the seven such nodes including DLC01RESceneQuestsUrban.
+* 95 story nodes and eight individual event quests append GetLevel = -9999 as an impossible AND. Confirm CITC where applicable and ensure event conditions appear under Story Manager Conditions after NEXT, outside dialogue conditions. A trailing OR gets a false operand before the final AND. Inspect the seven such nodes including DLC01RESceneQuestsUrban.
 * Two workshop quests apply that guard only to the listed stage log entries. Confirm all other initialization is intact. 24 placed references gain Initially Disabled only. Check enable parents, persistence and linked references in the reopened file.
 
 Field reference for review is [xEdit's Fallout 4 definitions](https://github.com/TES5Edit/TES5Edit/blob/dev-4.1.5/Core/wbDefinitionsFO4.pas). The post-NEXT array in particular needs an engine test.
