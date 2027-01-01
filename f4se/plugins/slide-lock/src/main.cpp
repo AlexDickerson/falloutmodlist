@@ -161,6 +161,13 @@ namespace
 			if (name.contains("reload")) {
 				current.reload = true;
 			}
+			if (gun->hammer) {
+				const auto bone = bones.parts[gun->hammer->bone];
+				if (bone >= 0 && Lock::HoldHammer(*gun, current.hold.load() > 0.0f, name, a_clip->m_localTime)) {
+					std::ranges::copy(gun->hammer->forward, pose[bone].turn);
+				}
+				return;
+			}
 			const bool shown = Lock::Shows(*gun, name, a_clip->m_localTime);
 			for (const auto& part : gun->parts) {
 				const auto bone = bones.parts[part.bone];
@@ -312,13 +319,17 @@ namespace
 			TraceBolt(*a_player, id, a_delta);
 			const auto        found = gunByForm.find(id);
 			const bool        listed = found != gunByForm.end() && Applies(*a_player, id, *found->second);
-			const float       share = hold.Update(listed ? id : 0, listed && a_player->GetCurrentAmmoCount(GunIndex()) == 0, current.fired, a_delta);
+			const bool        empty = listed && a_player->GetCurrentAmmoCount(GunIndex()) == 0;
+			const bool        hammer = listed && found->second->hammer.has_value();
+			// A hammer falls on firing. It need not wait for a slide to reach its lock.
+			const float slide = hold.Update(listed && !hammer ? id : 0, empty, current.fired, a_delta);
+			const float share = hammer && empty ? 1.0f : slide;
 			current.hold = share;
 			current.gun = listed ? found->second : nullptr;
 
 			static bool locked = false;
 			if (const bool now = share >= 1.0f; std::exchange(locked, now) != now) {
-				REX::INFO("gun {:08X}: slide {}", id, now ? "locked" : "released");
+				REX::INFO("gun {:08X}: part {}", id, now ? "locked" : "released");
 			}
 
 			// A reload hides and shows the rounds itself, and brings new ones before the gun counts as loaded.

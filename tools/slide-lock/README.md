@@ -24,3 +24,7 @@ An entry in `more-guns.json` can name a `mag` array of magazine references and a
 The list repeats `|mag|plugin|form` and `|with|plugin|form` for alternatives. One active attachment from each specified group must be present on the equipped stack. A missing form cannot match. Old lines cover every build. The Thompson uses the FDrum clip with the drum and either vertical grip. Slide Lock hands off at 0.15 s, while the bolt is still forward.
 
 For a temporary server measurement, add an empty `F4SE/Plugins/SlideLockTrace.txt` to the test overlay. The log then includes first-person WeaponBolt local Y, WeaponExtra1 and WeaponExtra3 local X angles in degrees, fire/charge/reload clip times and loaded rounds, including for unlisted weapons. Leave this file out of releases.
+
+## A hammer that stays forward
+
+Add a row to `more-guns.json` with the gun key, name and `"hammer": ["WeaponExtra1", 0, 0.35]`. These values give the bone, its forward rotation about local X in degrees, and the time in seconds when the empty reload takes over. Use a measured forward interval at least 0.15 seconds into the clip, before any lever or thumb movement. The generator keeps this row instead of inferring a bolt from the same gun. Give each unique its own row.

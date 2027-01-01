@@ -76,6 +76,22 @@ int main()
 		check(!Lock::ParseLine(line + bad), "malformed filter rejected");
 	}
 
+	const auto hammer = Lock::ParseLine("A.esp|01|hammer|WeaponExtra1|-30|0.35|Test");
+	check(hammer && hammer->hammer && hammer->parts.empty(), "independent rotating part");
+	if (hammer && hammer->hammer) {
+		check(hammer->hammer->bone == 1 && near(hammer->hammer->forward[0], -0.258819f) &&
+			near(hammer->hammer->forward[3], 0.965926f), "local X degrees to quaternion");
+		check(Lock::HoldHammer(*hammer, true, "wpnfiresinglesighted", 0.0f), "empty sighted shot");
+		check(Lock::HoldHammer(*hammer, true, "wpnreload", 0.34f), "hold through reload entry");
+		check(!Lock::HoldHammer(*hammer, true, "wpnreload", 0.35f), "let the reload cock it");
+		check(Lock::HoldHammer(*hammer, true, "wpnidle", 3.0f), "still empty after interruption");
+		check(!Lock::HoldHammer(*hammer, false, "wpnidle", 0.0f), "loaded pose belongs to the clip");
+	}
+	check(!Lock::HoldHammer(glock, true, "wpnidle", 0.0f), "legacy slide has no hammer");
+	for (const auto bad : { "Missing|0|0.2", "WeaponExtra1|nan|0.2", "WeaponExtra1|181|0.2", "WeaponExtra1|0|0.01", "WeaponExtra1|0|nan" }) {
+		check(!Lock::ParseLine(std::string{ "A.esp|01|hammer|" } + bad + "|Test"), "invalid hammer rejected");
+	}
+
 	constexpr float FRAME{ 1.0f / 60.0f };
 	{
 		Lock::Hold hold;

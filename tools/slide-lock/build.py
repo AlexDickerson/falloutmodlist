@@ -71,11 +71,17 @@ def main(guns, removal, out, *folders):
     # A later survey of the default build must not replace a specific reload and its filters.
     rows = json.loads(pathlib.Path(guns).read_text(encoding="utf-8"))
     extra = json.loads(more.read_text(encoding="utf-8"))
-    overrides = {row["k"].lower() for row in extra if "mag" in row}
+    overrides = {row["k"].lower() for row in extra if "mag" in row or "hammer" in row}
     for gun in [row for row in rows if row["k"].lower() not in overrides] + extra:
         plugin, form = gun["k"].split(":")
+        if plugin.lower() in mods or gun["k"].lower() in dropped:
+            continue
+        if "hammer" in gun:
+            bone, angle, taken = gun["hammer"]
+            lines.append(f"{plugin}|{form}|hammer|{bone}|{angle:g}|{taken:.2f}|{gun['name']}")
+            continue
         folder = (gun["r"] or {}).get("clip")
-        if not folder or plugin.lower() in mods or gun["k"].lower() in dropped:
+        if not folder:
             continue
         if folder not in clips:
             missing.setdefault(folder, []).append(gun["name"])
@@ -92,9 +98,10 @@ def main(guns, removal, out, *folders):
                          + "".join(f"|hide|{part}" for part in hidden.get(gun["k"].lower(), [])))
         else:
             forward.append(gun["name"])
-    lines.sort(key=lambda line: line.split("|")[5])
+    lines.sort(key=lambda line: line.split("|")[6 if "|hammer|" in line else 5])
     head = ["# Guns whose slide or bolt stays back when they are empty, or forward if they fire from an open bolt. Made by tools/slide-lock/build.py.",
             "# plugin|form ID|usual place of the slide x y z|from there to where it stays x y z|when the empty reload has it there, in seconds|name",
+            "# plugin|form ID|hammer|bone|forward angle about local X in degrees|handoff seconds|name",
             "# and for each part of the model that isn't seen while the slide is held: |hide|name",
             "# optional |mag|plugin|form ID and |with|plugin|form ID. Match one of each group present.",
             "# and for each part that moves with it: |bone|usual place x y z|from there to where it stays x y z"]

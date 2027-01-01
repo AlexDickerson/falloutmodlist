@@ -1,4 +1,8 @@
 [
+  {"k": "DLCCoast.esm:02C8B0", "name": "Winchester Model 94", "hammer": ["WeaponExtra1", 0, 0.15]},
+  {"k": "DLCCoast.esm:04D39B", "name": "Winchester Model 94", "hammer": ["WeaponExtra1", 0, 0.15]},
+  {"k": "10mmRevolver.esp:000F9A", "name": "Ruger Super Redhawk", "hammer": ["WeaponExtra1", 0, 0.35]},
+  {"k": "10mmRevolver.esp:00000C", "name": "The Gambler", "hammer": ["WeaponExtra1", 0, 0.35]},
   {"k": "M1928A1.esp:000F99", "name": "Colt M1928A1 Thompson", "r": {"clip": "m1928a1/m1928a1f/fdrum"},
    "mag": ["M1928A1.esp:000FAE"], "with": ["M1928A1.esp:000FAD", "M1928A1.esp:0018D8"]},
   {"k": "fn57.esp:000F9B", "name": "FN Five-seveN", "r": {"clip": "fn57"}},

@@ -13,6 +13,10 @@ It moves the bone of the slide or bolt (`WeaponBolt`), and that of a charging ha
 
 `SlideLock.log` says when a slide locks and when it is released.
 
+## Hammers
+
+The Model 94, Super Redhawk and The Gambler hold WeaponExtra1 forward when empty. Both Model 94 records hand off to the empty reload at 0.15 seconds, before the lever opens. The revolvers hand off at 0.35 seconds, after the blend into the forward pose. The reload then cocks the hammer itself. An interrupted reload that leaves the gun empty returns to the forward hold. Loaded guns follow their animations.
+
 ## Limits
 
 - A gun whose empty reload starts with the slide closed isn't on the list, even if the real one locks (Desert Eagle, FN FAL). The hand would reach for a slide that isn't there.

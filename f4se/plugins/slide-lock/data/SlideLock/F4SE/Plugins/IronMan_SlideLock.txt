@@ -1,5 +1,6 @@
 # Guns whose slide or bolt stays back when they are empty, or forward if they fire from an open bolt. Made by tools/slide-lock/build.py.
 # plugin|form ID|usual place of the slide x y z|from there to where it stays x y z|when the empty reload has it there, in seconds|name
+# plugin|form ID|hammer|bone|forward angle about local X in degrees|handoff seconds|name
 # and for each part of the model that isn't seen while the slide is held: |hide|name
 # optional |mag|plugin|form ID and |with|plugin|form ID. Match one of each group present.
 # and for each part that moves with it: |bone|usual place x y z|from there to where it stays x y z
@@ -43,6 +44,7 @@ combinedarmsnv.esp|047580|-0.09 6.95 0.28|0.00 -2.43 0.00|0.00|PL-15 Lebedev
 pps43.esp|000929|-0.60 12.00 3.67|0.00 4.79 0.00|0.00|PPS-43
 ppsh-41.esp|000800|-2.95 18.92 2.65|0.00 4.84 0.00|0.00|PPSh-41
 22pack.esp|00009A|0.01 4.25 3.67|0.00 -2.84 0.00|0.00|Ruger MK III
+10mmRevolver.esp|000F9A|hammer|WeaponExtra1|0|0.35|Ruger Super Redhawk
 [cod]sig-family.esp|000F99|0.00 0.00 0.00|0.00 -8.19 0.00|0.00|SIG SG 552
 dak127mmpistol.esp|000F9D|-0.09 6.95 0.28|0.00 -5.18 0.00|0.00|SIG Sauer 12.7mm
 sigsauerp220.esp|0179A8|0.00 -0.03 0.00|0.03 -3.63 0.03|0.00|SIG Sauer P220|hide|ammo|hide|WeaponMagazineChild3:21
@@ -62,3 +64,6 @@ mwiimike2011.esp|000F9B|0.04 0.89 4.51|-0.03 -3.67 0.00|0.00|Staccato P 2011
 sten.esp|000800|-2.95 18.87 2.65|0.00 6.34 0.00|0.00|Sten Mk II
 combinedarmsnv.esp|006C94|-0.09 6.95 0.28|0.00 -3.67 0.00|0.00|TT-33 Tokarev|WeaponExtra1|-0.02 15.65 2.24|0.00 -3.67 0.00
 tavorx95.esp|000F9C|-0.60 11.82 3.67|0.00 -7.00 0.00|0.03|Tavor X95
+10mmRevolver.esp|00000C|hammer|WeaponExtra1|0|0.35|The Gambler
+DLCCoast.esm|02C8B0|hammer|WeaponExtra1|0|0.15|Winchester Model 94
+DLCCoast.esm|04D39B|hammer|WeaponExtra1|0|0.15|Winchester Model 94
