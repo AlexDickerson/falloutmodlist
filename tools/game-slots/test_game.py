@@ -172,64 +172,18 @@ def test_slots_run_out(world):
     assert world.slots.claim("C", "x", 2)[1]["slots"] == [1, 2]
 
 
-def codex_night(world, monkeypatch, hours=2):
-    monkeypatch.setattr(game, "CODEX_PC_UNTIL", world.now + hours * 3600)
-    world.slots.changes = {}        # a list of its own, as with --list
+def test_codex_claims_like_a_thread(world):
+    assert world.slots.claim("Codex ALE-1", "a test", 4, minutes=45)[1]["slots"] == [1, 2, 3, 4]
 
 
-def test_codex_gets_no_slot_on_the_pc_after_its_night(world, monkeypatch):
-    codex_night(world, monkeypatch, hours=0)
-    with pytest.raises(game.Trouble, match="server only"):
-        world.slots.claim("Codex ALE-1", "a test")
+def test_codex_may_measure_with_the_whole_pc(world):
+    world.slots.claim("Codex ALE-1", "a test", pc=True, in_turn=True)
 
 
-def test_codex_claims_are_short_and_end_with_the_night(world, monkeypatch):
-    codex_night(world, monkeypatch, hours=0.5)
-    name, claim = world.slots.claim("Codex ALE-1", "a test", minutes=45)
-    assert claim["until"] == world.now + 15 * 60
-    world.now += 10 * 60
-    world.slots.renew(name, 45)
-    with world.slots.state() as (s, _):
-        assert s["claims"][name]["ends"] == world.now + 15 * 60
-    world.now += 14 * 60
-    world.slots.renew(name, 45)
-    with world.slots.state() as (s, _):
-        assert s["claims"][name]["until"] == game.CODEX_PC_UNTIL
-
-
-@pytest.mark.parametrize("claim", [{"pc": True}, {"within": 5}, {"steps": True}])
-def test_codex_gets_only_plain_slots(world, monkeypatch, claim):
-    codex_night(world, monkeypatch)
-    with pytest.raises(game.Trouble, match="plain slots"):
-        world.slots.claim("Codex ALE-1", "a test", **claim)
-
-
-def test_codex_needs_its_own_list(world, monkeypatch):
-    codex_night(world, monkeypatch)
-    world.slots.changes = None
-    with pytest.raises(game.Trouble, match="own list"):
-        world.slots.claim("Codex ALE-1", "a test")
-
-
-def test_codex_comes_after_everyone(world, monkeypatch):
-    codex_night(world, monkeypatch)
-    name, _ = world.slots.claim("Codex ALE-1", "a test")
-    with world.slots.state() as (s, _):
-        s["claims"]["waits1"] = {"who": "A", "what": "x", "slots": [], "pc": False, "waiting": True,
-                                 "since": world.now, "until": world.now + 30, "wants": 4}
-    with pytest.raises(NotNow, match="goes before Codex"):
-        world.slots.claim("Codex ALE-2", "a test")
-    with pytest.raises(NotNow, match="can't be renewed"):
-        world.slots.renew(name, 15)
-
-
-def test_codex_holds_no_place_in_the_queue(world, monkeypatch):
-    codex_night(world, monkeypatch)
-    world.slots.claim("A", "x", 4)
-    with pytest.raises(NotNow, match="only 0 of 4"):
-        world.slots.claim("Codex ALE-1", "a test", wait=0.2)
-    with world.slots.state() as (s, _):
-        assert [c["who"] for c in s["claims"].values()] == ["A"]
+@pytest.mark.parametrize("claim", [{}, {"playing": True}, {"in_turn": True, "playing": True}])
+def test_codex_gets_no_claim_for_an_install(world, claim):
+    with pytest.raises(game.Trouble, match="installer"):
+        world.slots.claim("Codex ALE-1", "a test", pc=True, **claim)
 
 
 def test_a_slot_lapses(world):
