@@ -24,6 +24,7 @@ PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on th
 F = "Fallout4.esm"
 MIN02, DN133 = (F, "03A457"), (F, "0AE9A7")
 QUEEN, PRESTON = "001184F1", "0001A4D7"
+AMBUSHER = "0012BABA"                           # a mirelurk that sometimes walks up to the Minutemen and kills some. The quest gets by without it
 START, HEADING = (45600, -43900), 135           # behind the Minutemen, looking at the fort
 COURTYARD = 48087, -46758, 834
 AWAY = 10500                                    # past the edge in castle.ini
@@ -86,7 +87,9 @@ def make(game, kit):
     game.run("tgm", "set gamehour to 8", "coc TheCastleExt", "!wait 20", f"player.setpos x {START[0]}", f"player.setpos y {START[1]}", "!wait 5",
              f"startquest {quest}", "!wait 5")
     for stage in (50, 70, 100, 150):
-        game.run(f"setstage {quest} {stage}", "!wait 5")
+        game.run(f"setstage {quest} {stage}", *([f"{AMBUSHER}.kill"] if stage == 150 else []), "!wait 5")
+    if game.number(f"{AMBUSHER}.getdead") != 1:
+        raise CantTell("The mirelurk on the Minutemen's way couldn't be killed, so they would run into it.")
     walk = []       # where the four are while they walk, to see who gets stuck or starts fighting
     begun = time.monotonic()
     while not done(game, MIN02, 170) and time.monotonic() - begun < 300:
