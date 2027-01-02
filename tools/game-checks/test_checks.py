@@ -86,7 +86,7 @@ class FakeSlots:
                            "carry_weight": 100 + 30 * self.av["strength"] + self.av["carryweight"], "drawn": True, "gun_state": 0, "place": self.place, "gun": self.gun and gun})
 
     # In this game, a gun is known by the last six digits of its number.
-    def ammo(self): return "00000FAF" if self.gun == "000EBF99" else "0001F278"
+    def ammo(self): return "00000801" if self.gun == "000EBF99" else "0001F278"
 
     def next_mode(self):
         self.mode = (self.mode + (2 if self.gun == "0000F001" and self.mode == 0 else 1)) % 3      # the M4A1 has no burst

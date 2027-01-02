@@ -18,7 +18,7 @@ What enemy groups carry and wear, and how ammo is handed out, as one table (`loa
 - The `CLL_*` lists in WeaponBalance.esp are no longer used by anything. Edits there have no effect.
 - Every entry is level 1. Unleveled World opens level gates anyway, so rarity comes from weights.
 
-Ammo: `IM_Ammo_Common`, `IM_Ammo_Uncommon` and `IM_Ammo_Rare` hold the rounds. `LL_Ammo_Any` mixes the three, and the other random ammo lists link to it or to the three. To make a new round drop, add it to one of the three. Stores name their rounds directly. The `LL_Ammo_*` lists for a single round are the base game's or Munitions' own: each sets how many rounds one roll gives.
+Ammo: `IM_Ammo_Common`, `IM_Ammo_Uncommon` and `IM_Ammo_Rare` hold the rounds. `LL_Ammo_Any` mixes the three, and the other random ammo lists link to it or to the three. To make a new round drop, add it to one of the three. Stores name their rounds directly. A single round's list is the base game's `LL_Ammo_*` or `IronMan_Ammo*List` in IronManAmmo.esp: each sets how many rounds one roll gives.
 
 The ammo section replaces every list from AmmoLootSources.esp that the game still uses, so that plugin has no effect behind this one.
 

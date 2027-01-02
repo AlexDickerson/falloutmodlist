@@ -23,3 +23,9 @@ The game loads the archives named in its INI, so they need no plugin of the same
 - These archives load before those of any plugin. Where both have a file, the plugin's wins.
 
 To add a gun's archive, put it into `Iron Man - Gun Archives` and its name at the end of `sResourceArchiveList2` or `sResourceArchive2List`. Then compare the lists with [tools/archive-conflicts](../tools/archive-conflicts).
+
+## Our own ammo
+
+The guns fire our own rounds, from `IronManAmmo.esp` (light, the mod `Iron Man - Ammo`, loaded directly before `IronManGuns.esp`). That plugin holds the rounds, their projectiles and their leveled lists, and it is where ammo values are edited now. Munitions - An Ammo Expansion and Munitions - Advanced Calibers stay in the list for their art only: models, textures, sounds, material swaps and ammo box transforms.
+
+`IronManAmmo.esp` is not in this repository: its records started as copies of Munitions' records. `IronManGuns.esp` here has it as a master.

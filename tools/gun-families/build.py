@@ -81,7 +81,7 @@ def read_guns():
                     "keys": [p.key(x) for x in struct.unpack(f"<{len(k) // 4}I", k)],
                 }
     for g in guns.values():
-        g["ammo"] = re.sub(r"^(Munitions_|DLC0\d_|MAC_)?(Ammo_?)?", "", ammo.get(g["ammo"], ""))
+        g["ammo"] = re.sub(r"^(IronMan_|Munitions_|DLC0\d_|MAC_)?(Ammo_?)?", "", ammo.get(g["ammo"], ""))
         g["keys"] = {keywords.get(k, "") for k in g["keys"]}
         g["name"] = " ".join(g["name"].replace("|", "/").split()).removeprefix("[Weapon] ")
     return {k: g for k, g in guns.items()
