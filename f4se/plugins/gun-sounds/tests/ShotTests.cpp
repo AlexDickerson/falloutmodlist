@@ -159,6 +159,16 @@ namespace
 				  alias->round.width == Rounds::Find("Ammo556")->width, "inherit a preset");
 		Check(custom && custom->ammo == "ExtraB" && custom->round.width == 6.0f &&
 				  Rounds::Find("Ammo556")->width != 6.0f, "change only the local round");
+		std::istringstream profiles{
+			"@Test 123 Ammo556 35\n@Test 456 Ammo10mm 15\n@Test 456 Ammo556 11\n"
+			"@Test 01000001 Ammo10mm 10\n@Test 111 Unknown 20\n@Test 222 Ammo556 -1\n" };
+		Check(Rounds::LoadExtra(profiles) == 4, "reject duplicate, load-order dependent or unknown rounds and bad lengths");
+		GunParts::Gun first{ "@Test", 19.0f, 21.0f };
+		auto second = first;
+		Check(!Rounds::SelectLoaded(first, 0) && Rounds::SelectLoaded(first, 0x123) && first.ammo == "Ammo556" &&
+				  first.usual == 35.0f && first.cm == 19.0f, "use the loaded round and retain the fitted barrel");
+		Check(Rounds::SelectLoaded(second, 0x456) && second.ammo == "Ammo10mm" && second.usual == 15.0f &&
+				  Rounds::SelectLoaded(second, 0x123) && second.ammo == "Ammo10mm", "only profile rows follow the loaded round");
 		using enum Rounds::Family;
 		Check(Rounds::Lookup("Munitions_Ammo9mm")->family == kPistol && Rounds::Lookup("Ammo556")->family == kRifle &&
 				  Rounds::Lookup("Ammo50Caliber")->family == kFifty && Rounds::Lookup("AmmoShotgunShell")->family == kShotgun,

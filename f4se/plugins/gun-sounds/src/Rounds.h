@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <istream>
 #include <map>
 #include <optional>
@@ -92,6 +93,29 @@ namespace Rounds
 	// Read once during startup. Keys in the map own the editor IDs, including those viewed by Entry.
 	inline std::map<std::string, Entry, std::less<>> extra;
 
+	// A gun with randomized receivers can opt into a named profile instead of one fixed round.
+	// Only the base game's ammo IDs are stable without resolving the current load order.
+	struct Conversion
+	{
+		std::string ammo;
+		float       usual;
+	};
+	inline std::map<std::pair<std::string, std::uint32_t>, Conversion> conversions;
+
+	inline bool SelectLoaded(GunParts::Gun& a_gun, std::uint32_t a_loaded)
+	{
+		if (!a_gun.ammo.starts_with('@')) {
+			return true;
+		}
+		const auto it = conversions.find({ a_gun.ammo, a_loaded });
+		if (it == conversions.end()) {
+			return false;
+		}
+		a_gun.ammo = it->second.ammo;
+		a_gun.usual = it->second.usual;
+		return true;
+	}
+
 	// Each row names an additional round, the built-in acoustic preset and optionally a different width in mm.
 	// Require an explicit preset. Never infer one from the name or replace a built-in entry.
 	inline std::size_t LoadExtra(std::istream& a_file)
@@ -101,6 +125,17 @@ namespace Rounds
 			std::istringstream row{ line.substr(0, line.find('#')) };
 			std::string id, preset;
 			if (!(row >> id)) {
+				continue;
+			}
+			// @profile base-game-form-in-hex built-in-preset usual-barrel-cm
+			if (id.starts_with('@')) {
+				std::uint32_t form{};
+				float usual{};
+				if (id.size() == 1 || !(row >> std::hex >> form >> preset >> usual) || !(row >> std::ws).eof() ||
+					form == 0 || form > 0xFFFFFF || !Builtin(preset) || !(usual > 0.0f && std::isfinite(usual)) ||
+					!conversions.emplace(std::pair{ id, form }, Conversion{ preset, usual }).second) {
+					++errors;
+				}
 				continue;
 			}
 			row >> preset;

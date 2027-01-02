@@ -358,8 +358,8 @@ namespace
 
 	RE::BGSSoundDescriptorForm* SoundOf(const RE::Actor& a_actor, const RE::TESForm& a_gun, RE::TESAmmo* a_ammo, bool& a_suppressed)
 	{
-		const auto gun = table.Find(a_gun.GetFormID(), PartsOf(a_actor, a_gun));
-		if (!gun) {
+		auto gun = table.Find(a_gun.GetFormID(), PartsOf(a_actor, a_gun));
+		if (!gun || !Rounds::SelectLoaded(*gun, a_ammo ? a_ammo->GetFormID() : 0)) {
 			return nullptr;
 		}
 		const auto usual = Rounds::Find(gun->ammo);
@@ -520,7 +520,7 @@ namespace
 		}
 		if (std::ifstream rounds{ R"(Data\F4SE\Plugins\IronMan_GunSounds_Rounds.txt)" }; rounds) {
 			const auto errors = Rounds::LoadExtra(rounds);
-			REX::INFO("{} additional gun sound rounds, {} invalid lines", Rounds::extra.size(), errors);
+			REX::INFO("{} additional gun sound rounds, {} conversions, {} invalid lines", Rounds::extra.size(), Rounds::conversions.size(), errors);
 		}
 		const auto broken = table.Load(file, [&](std::string_view a_plugin, std::uint32_t a_id) { return data->LookupFormID(a_id, a_plugin); });
 		if (broken != 0) {
