@@ -1,9 +1,10 @@
 """Point text lists at the combined plugin: python lists.py <ids.tsv> <file>... (rewrites the files, keeps .bak).
 
-Handles plugin|id, plugin:id, "plugin id", id|plugin and id ranges. A ModCredits "plugin|*" line becomes the range
+Handles plugin|id, plugin:id, "plugin id", id|plugin, id ranges and the (number, plugin) pairs of compiled .pex
+scripts. A ModCredits "plugin|*" line becomes the range
 of that plugin's own block. Anything that still names a merged plugin is printed, and the exit code is then 1.
 """
-import collections, csv, re, shutil, sys
+import collections, csv, importlib.util, os, re, shutil, sys
 
 OUT = 'IronMan.esp'
 
@@ -56,14 +57,30 @@ def remap(text, ids, block):
     left = sorted(set(m[0] for m in re.finditer(r'(?i)(?<!\w)(?:%s)' % names, text)))
     return text, missed + ['still names ' + name for name in left]
 
+def pex(raw, ids, block):
+    """A compiled script's plugin and number pairs, moved with the gun merge's reader."""
+    gun = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gun-merge')
+    sys.path.insert(0, gun)
+    spec = importlib.util.spec_from_file_location('gun_lists', os.path.join(gun, 'lists.py'))
+    gm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gm)
+    gm.NAME = OUT
+    rows = {k: {'old': '%06X' % k[1], 'new': '%06X' % new} for k, new in ids.items()}
+    out, done, lost = gm.pex(raw, rows, set(block))
+    return out, ['%s %s was left behind' % x for x in lost]
+
 def main(argv):
     ids, block = load(argv[0])
     bad = 0
     for path in argv[1:]:
         with open(path, 'rb') as f:
             raw = f.read()
-        text, problems = remap(raw.decode('latin-1'), ids, block)
-        out = text.encode('latin-1')
+        if path.lower().endswith('.pex'):
+            out, problems = pex(raw, ids, block)
+            problems += ['still names ' + n for n in block if n.encode() in out.lower()]
+        else:
+            text, problems = remap(raw.decode('latin-1'), ids, block)
+            out = text.encode('latin-1')
         if out != raw:
             shutil.copy2(path, path + '.bak')
             with open(path, 'wb') as f:
