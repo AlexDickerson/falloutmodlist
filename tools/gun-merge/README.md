@@ -26,6 +26,7 @@ python repo.py <work folder>/merge --write
 - `verify.py`: compares every record before and after, and looks for links the build missed.
 - `package.py`: adds empty plugins that only load archives and the new plugin lists.
 - `lists.py`: renumbers the text lists of our DLLs and compiled scripts, and finds the mods that still load their own archives.
+- `ready.py`: sorts the result by the mod each file belongs to, with a list of what to replace and what to take out.
 - `repo.py`: renumbers this repository's checks and lists.
 - `ids.json`: keeps the numbers the same from one build to the next. Never edit or delete it: saves and text lists depend on them.
 
@@ -42,4 +43,4 @@ python repo.py <work folder>/merge --write
 
 ## What is public
 
-The merged gun plugins are published here by decision of the list's owner, and Wabbajack takes them from GitHub. That covers the plugins only. Models, textures, sounds, animations, scripts and archives stay with the mods they come from.
+The merged gun plugins are published in [guns](../../guns) by decision of the list's owner, and Wabbajack takes them from GitHub. That covers the plugins only. Models, textures, sounds, animations, scripts and archives stay with the mods they come from.
