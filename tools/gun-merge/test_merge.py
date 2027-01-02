@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 import csv, json, struct
 import lists
+import names
 from build import Build
 from links import offsets
 from esp import Plugin, pack_fields
@@ -122,3 +123,20 @@ def test_unknown_types_block_only_when_a_master_moves(tmp_path):
     p = N(recs=[rec], owner=lambda x: ('b.esp', x & 0xffffff)); s = N(d=N(field=lambda *a: [], ver={('b.esp', 0x801)}))
     assert Build.shifted(s, p, {'WTHR'}, [2]) == [('W', 'NAM0', 0)]
     assert Build.shifted(s, p, {'WTHR'}, [1]) == []
+
+
+def test_our_item_names():
+    assert names.tidy('- (Tan)', {}, True) == '(Tan)'
+    assert names.tidy('[Black]', {}, True) == '(Black Gear)'
+    assert names.tidy('- Fatigues -Combat Pants', {}, True) == '(Fatigues, Combat Pants)'
+    assert names.tidy('(White-Red)', {}, True) == '(White-Red)'
+    assert names.tidy('with Night Vision Goggles', {}, True) == 'with Night Vision Goggles'
+    assert names.new_name('fv20_rss.esp', '00-BlackBearsFastV1', 'BlackBeardFast') == 'BlackBeardFast (V1)'
+    n = lambda t, *kw: [[b'WNAM', t.encode() + b'\0', []], [b'KWDA', bytes(4*len(kw)), list(enumerate(kw))], [b'YNAM', b'\x10\x27', []]]
+    v = lambda c: [[b'VNAM', struct.pack('<I', c), []]]
+    fs = [[b'EDID', b'CROSSdn_CE\0', []]] + v(1) + n('*') + v(4) + n('(Brown)', 'brown') + n('(Red)', 'gone') + n('Heavy', 'game') + n('- Night Vision', 'brown')
+    live = {'brown': True, 'gone': False, 'game': None}.get
+    out, got = names.rule(('cross_courserstrigidae.esp', 'CROSSdn_CE'), 'CROSSdn_CE', fs, live)
+    assert got == ['(Brown)']                                # parts that are gone, game-only prefixes and effects stay out
+    assert out[0][1] == b'IronMan_CROSSdn_CE\0'
+    assert [struct.unpack('<I', x[1])[0] for x in out if x[0] == b'VNAM'] == [1, 1] + [0]*8

@@ -1,6 +1,7 @@
 """Pick the records a gun needs to load, show, move and sound right. Everything else stays behind."""
 import collections, struct
 from links import offsets
+import names
 from kind import ARMOR, ROOT, FUNCTIONS, FUNCTION_TYPES, GAME_GEAR, OVERRIDES
 
 # Followed when a needed record points at one.
@@ -70,7 +71,8 @@ class Select:
                 if k in s.whole and u in FUNCTION_TYPES or u == 'ENCH' and (q[0], s.db.edid(q)) in FUNCTIONS:
                     s.whole.add(q); todo.append((q, k)); continue
                 if k in s.whole and f == 'VMAD' and u in ASSET: todo.append((q, k)); continue
-                ours = u == 'INNR' and s.db.win(q)[0] not in s.guns          # our own naming rules stay
+                if ARMOR and t == 'INNR' and (k[0], s.db.edid(k)) in names.RULES: continue     # rewritten in build.py
+                ours = u == 'INNR' and (s.db.win(q)[0] not in s.guns or ARMOR and (q[0], s.db.edid(q)) in names.RULES)          # our own naming rules stay
                 if f == 'CTDA' and u == 'KYWD' and t in ('SNDR', 'IDLE') or u == 'LVLI' and t in ('WEAP', 'LVLI') and q[0] not in s.guns:
                     todo.append((q, k)); continue                                # our own ammo lists for robot guns
                 if f == 'VMAD' or f == 'CTDA' or u not in ASSET and not ours and (t, u) != ('PROJ', 'WEAP'):

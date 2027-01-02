@@ -39,7 +39,7 @@ The same tool merges the armor mods into `IronManArmor.esp`, with `MERGE=armor` 
 - Authors' enchantments and scripts stay behind, except for the gear you see through (`FUNCTIONS`), which keeps its effect, scripts and image filters. An armor whose enchantment is from the base game keeps it.
 - Two mods have parts for the game's own gear (`GAME_GEAR`). All of those that can be had come along, and so does the attachment slot they need where none of our plugins adds it (`OVERRIDES`).
 - The West Tek goggles switch their vision by script, so their scripts and the hidden quest that holds them stay. It is the only quest in the plugin.
-- Authors' naming rules stay behind, so an item shows its plain name without the color or version.
+- Authors' naming rules stay behind for guns. For armor, `names.py` rewrites them: short suffixes for color and version, such as "Strigidae Suit (Brown)", without prefixes for effects. It also renames different pieces that shared a name.
 - New numbers start at 200000. Guns start at 001000 and the merged visual mods at 400000, so that the plugins can be combined later.
 
 ## Things to know

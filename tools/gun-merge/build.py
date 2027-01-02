@@ -9,6 +9,7 @@ import sys, os, json, struct, collections
 from esp import Plugin, fields, pack_fields
 from db import DB, BASE
 from select_records import Select
+import names
 from kind import ARMOR, NAME, FIRST_BLOCK
 
 BANNED = set('QUST DIAL INFO SCEN DLBR NOTE BOOK TERM CELL WRLD REFR ACHR LAND NAVM NAVI LVLI LVLN NPC_ OTFT CONT PERK SPEL ENCH MGEF GLOB MESG FACT'.split()) - ({'ENCH', 'MGEF', 'SPEL', 'GLOB', 'QUST'} if ARMOR else set())      # armor: only what belongs to kind.FUNCTIONS
@@ -39,15 +40,20 @@ class Build:
         b = f'{k[0]}|{k[1] >> 12:X}'
         if b not in s.ids: s.ids[b] = max(s.ids.values(), default=FIRST_BLOCK - 1) + 1
         return s.ids[b] << 12 | k[1] & 0xfff
+    def live(s, q):
+        """For a naming rule: does a piece or part that came over carry this keyword? None for a keyword of the game."""
+        if not hasattr(s, 'carried'):
+            s.carried = {x for k, (n, r) in s.keep.items() if r.sig in (b'ARMO', b'OMOD') for _, f, o, x in s.d.links(n, r) if f in ('KWDA', 'DATA')}
+        return q in s.keep and q in s.carried if s.sel.depends(q[0]) else None
     # --- where a link goes
     def gone(s, q):
         """A link into a merged mod that has nothing to land on."""
         return q not in s.keep and (q[0] in s.sel.guns)
-    def order_masters(s, names):
-        rest = [n for n in names if n not in BASE and n != NAME.lower()]
+    def order_masters(s, used):
+        rest = [n for n in used if n not in BASE and n != NAME.lower()]
         base = ['fallout4.esm', 'dlcrobot.esm', 'dlcworkshop01.esm', 'dlccoast.esm', 'dlcworkshop02.esm', 'dlcworkshop03.esm', 'dlcnukaworld.esm']
-        pos = dict(s.d.pos); out = [b for b in base if b in names or b == 'fallout4.esm'] + sorted(rest, key=lambda n: pos[n])
-        if NAME.lower() in names:
+        pos = dict(s.d.pos); out = [b for b in base if b in used or b == 'fallout4.esm'] + sorted(rest, key=lambda n: pos[n])
+        if NAME.lower() in used:
             dep = [i for i, n in enumerate(out) if n not in BASE and s.sel.depends(n)]
             out.insert(dep[0] if dep else len(out), NAME.lower())
         return out
@@ -57,13 +63,18 @@ class Build:
     # --- one record
     def clean(s, n, r, fs, merged):
         """Take out links that land on nothing and, in the merged plugin, text and scripts. Returns fields with links as keys."""
-        sig = r.sig.decode(); p = s.d.p[n]; out = []; skip = False
+        sig = r.sig.decode(); p = s.d.p[n]; out = []; skip = False; me = p.owner(r.fid)
+        if merged and ARMOR and sig == 'INNR' and (me[0], r.edid) in names.RULES:
+            out, got = names.rule((me[0], r.edid), r.edid, [[k, v, s.d.field(p, sig, k.decode('latin1'), v)] for k, v in fs], s.live)
+            s.report['names'].append((me[0], r.edid, got)); return out
         for k, v in fs:
             f = k.decode('latin1')
             if f in ('CIS1', 'CIS2') and skip: continue
             skip = False
             if merged and f == 'VMAD' and p.owner(r.fid) not in s.sel.whole:
                 s.report['scripts dropped'].append((r.edid, n)); continue
+            if merged and ARMOR and sig == 'ARMO' and f == 'FULL' and not any(x[0] == k for x in out) and names.new_name(me[0], r.edid, text(v).decode('cp1252')):
+                v2 = names.new_name(me[0], r.edid, text(v).decode('cp1252')); s.report['renamed'].append((r.edid, text(v).decode('cp1252'), v2)); v = v2.encode('cp1252') + b'\0'
             if merged and f == 'DESC' and text(v):
                 first = s.d.ver[p.owner(r.fid)][0][1].get(b'DESC')
                 if first is not None and text(first) == text(v):

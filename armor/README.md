@@ -7,7 +7,8 @@
 Left behind on purpose, because how gear works is ours to design:
 
 - The authors' enchantments and scripts, such as carry weight on backpacks, stealth fields and helmet gadgets. Gear you see through is the exception: night vision, thermal vision and dark lenses work as before.
-- Naming rules, so an item shows its plain name without the color or version.
 - Descriptions, quests, people, leveled lists, outfits and changes to places.
+
+Color and version names are ours, such as "Strigidae Suit (Brown)" (`tools/gun-merge/names.py`). Effects such as night vision are not in the name.
 
 Not in here: mods marked "(personal)", and mods that only change the game's own armor.
