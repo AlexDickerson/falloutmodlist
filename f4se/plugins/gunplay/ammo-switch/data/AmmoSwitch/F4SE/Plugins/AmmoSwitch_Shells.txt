@@ -4,8 +4,8 @@
 Fallout4.esm|01F673|8
 IronManGuns.esp|011901|1
 [20 gauge]
-Munitions - An Ammo Expansion.esl|000FAC|6
+IronManAmmo.esp|000806|6
 IronManGuns.esp|011902|1
 [.410]
-Munitions - An Ammo Expansion.esl|000796|4
+IronManAmmo.esp|00081C|4
 IronManGuns.esp|011903|1

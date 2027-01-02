@@ -17,7 +17,7 @@ ROOM, ROOM_ID = "DebugRange", "09BD2A"
 OURS = ("AmmoModifiers", "AmmoSwitch", "BlockedShotIcon", "BulletTime", "ConsoleBridge", "CriticalHits", "DamageThreshold", "DerivedStats",
         "EnemyAwareness", "FieldInventory", "GunNoise", "IronManGameplay", "IronManGunplay", "IronManSound", "IronManUI", "IronManVisuals", "ItemCardInfo", "Magazines", "PowerArmorWeapons", "SelectFire", "WeaponStrength")
 M4, RIFLE_AMMO = ("ironmanguns.esp", "00F001"), ("Fallout4.esm", "01F278")
-MP5, SMG_AMMO = ("ironmanguns.esp", "0EBF99"), ("Munitions - An Ammo Expansion.esl", "000FAF")
+MP5, SMG_AMMO = ("ironmanguns.esp", "0EBF99"), ("IronManAmmo.esp", "000801")
 
 
 class Wrong(Exception):
