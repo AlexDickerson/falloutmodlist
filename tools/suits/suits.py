@@ -165,10 +165,6 @@ def on(zones, shown, look):
     return {f"{zone}/{shown}": look for zone in zones}
 
 
-def enforcer_head():
-    return {"Color": {"Enforcer Paint": "Enforcer_Material_Minuteman", "No Paint": "Enforcer_Material_NoPaint"}}
-
-
 def heavy_bos_decals():
     names = {"No Decal": "No"}
     for shown, end in {"Brotherhood": "BoS", "Enclave": "Enclave", "Institute": "Institute", "Minutemen": "Minutemen", "Railroad": "Railroad",
@@ -186,10 +182,6 @@ def heavy_bos_paints():
 def bos_uniform_color():
     return {"Color": {"Brotherhood Grey": None, "Scout Camo": [
         "New_Bos_Vest_Camo", "New_Bos_uniform_Camo", "New_Bos_arm_Camo", "New_Bos_leg_Camo", "New_Bos_bags_Camo", "New_Bos_gloves_Camo"]}}
-
-
-def colors_2077():
-    return {"Color": cross("CROSSomod_skin_", {"Default": "0Default", "Winter": "Winter", "Trauma Team": "Medic"})}
 
 
 def flight_colors():
@@ -521,28 +513,6 @@ SUITS = {
     "Secret Service Armor": dict(
         second=True, repaints=True, base=["ClothesFatiguesPreWar"], limbs=limbs("XXX_Armor_SS"),
         sizes={"Full": None}, paints=secret_service_paints(), extras={}),
-    # The Enforcer and Turncoat pieces take the metal armor's sizes. Its finishes don't show on them, so they are not paints.
-    # The plate helmet has nothing that changes its look, so it is not made modular.
-    "Enforcer Armor": dict(
-        second=True, repaints=True, base=[], limbs=limbs("Armor_Enforcer"),
-        sizes={"Light": METAL + "Size_A", "Medium": METAL + "Size_B", "Heavy": METAL + "Size_C"},
-        paints=on(("Torso", "Left Arm", "Right Arm"), "Enforcer Paint", "Enforcer_Material_Minuteman")
-               | on(("Torso", "Left Arm", "Right Arm"), "No Paint", "Enforcer_Material_NoPaint")
-               | on(("Torso",), "Turncoat Paint", "Enforcer_Material_ExMinuteman"),
-        extras={}),
-    "Turncoat Armor": dict(
-        second=True, repaints=True, base=[], limbs=limbs("Armor_Turncoat"),
-        sizes={"Light": METAL + "Size_A", "Medium": METAL + "Size_B", "Heavy": METAL + "Size_C"},
-        plain=("Torso",), without=[("Torso", "Medium"), ("Torso", "Heavy")],
-        paints=on(("Torso",), "Turncoat Paint", "Enforcer_Material_ExMinuteman") | on(("Torso",), "No Paint", "Enforcer_Material_NoPaint"),
-        extras={}),       # the paints don't show on its arms
-    "Enforcer Helmet": dict(
-        second=True, head="Helmet", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
-        styles={"Helmet": ("Armor_Enforcer_Helmet", {shown: ("mod_armor_Enforcer_Helmet_Size_" + end, []) for shown, end in
-                    {"Medium Helmet": "B", "Light Helmet": "A", "Heavy Helmet": "C"}.items()})},
-        coats=enforcer_head()),
-    "Turncoat Gas Mask": dict(second=True, head="Shell", repaints=True, base=["Armor_Turncoat_GHelmet"], limbs={}, sizes={},
-                              paints={}, extras={}, coats=enforcer_head()),
     "Secret Service Helmet": dict(second=True, head="Shell", repaints=True, base=["XXX_Armor_SS_Helmet"], limbs={}, sizes={},
                                   paints={}, extras={}, coats={"Color": secret_service_paints()}),
     "Heavy BoS Armor": dict(
@@ -570,28 +540,6 @@ SUITS = {
         coats=bos_uniform_color()),
     "BOS Armor Helmet": dict(second=True, head="Shell", base=["Armor_Bos_new_Helmet"], limbs={}, sizes={}, paints={}, extras={},
                              coats={"Color": {"Brotherhood Grey": None, "Scout Camo": "New_Bos_Helmet_Camo"}}),
-    # The 2077 mod's other colors are low-resolution placeholders.
-    "2077 Suit": dict(
-        third=True, whole="Footwear", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
-        styles={"Footwear": ("CROSSArmo_77_outfit01", {shown: ("CROSSomod_Outfit_AddonIndex_" + end, []) for shown, end in
-                    {"Sneakers": "1", "Military Boots": "2"}.items()})},
-        pieces={"Jacket": {"No Jacket": None, "Jacket with Collar": ("CROSSArmo_77_Overcoat01", "CROSSomod_Overcoat_AddonIndex_1"),
-                           "Jacket without Collar": ("CROSSArmo_77_Overcoat01", "CROSSomod_Overcoat_AddonIndex_2")},
-                "Gloves": {"Gloves": "CROSSArmo_77_gloves01"}},
-        coats=colors_2077() | {
-            "Decal": cross("CROSSomod_outfitpatch_", {f"{shown} Decal": end for shown, end in {
-                "Default": "default", "No": "None", "Army": "Army", "Arasaka": "Arasaka", "Bear": "Bear", "AMS": "BlackPurple",
-                "Brotherhood": "Brotherhood", "Enclave": "Enclave", "Gunner": "Gunner", "Hamada Red": "Hamada-Yellowred",
-                "Hamada White": "Hamada-White", "Hornet": "Hornet", "Institute": "Institute", "Medic": "medic", "Owl": "Owl",
-                "Pill": "Akira", "Vault Boy": "Vault_EN", "Japanese Vault Boy": "Vault_JP", "Wolf": "Wolf"}.items()}),
-            "Glow": cross("CROSSomod_ExtraColor_", {f"{shown} Glow": end for shown, end in {
-                "Orange": "Default", "Yellow": "Yellow", "White": "white", "Green": "green", "Purple": "Purple",
-                "Light Blue": "LightBlue", "Red": "Red", "Blue": "Blue"}.items()})}),
-    "2077 Headset": dict(
-        third=True, head="Mask", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
-        styles={"Mask": ("CROSSArmo_77_Headset01", {shown: ("CROSSomod_Mask_AddonIndex_" + end, []) for shown, end in
-                    {"Oni Holo Mask": "1", "Headset Alone": "2", "Faceless Holo Mask": "3"}.items()})},
-        coats=colors_2077()),
     "Vertibird Flight Suit": dict(
         third=True, whole="Harness", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
         styles={"Harness": ("CROSSArmo_bsj_Outfit01", {shown: ("CROSSomod_Outfit_Index_" + end, []) for shown, end in
@@ -714,32 +662,9 @@ SUITS = {
                "Logo": numbered("XXX_om_Recon_Suit_Logo_", {f"{s} Logo": e for s, e in {"No": "NoLogo", "Army": "Army",
                     "Minutemen": "MinuteMan", "Brotherhood": "Brotherhood", "Institute": "Institute", "Nuka-Cola": "NukaCola",
                     "Vault-Tec": "VaulTec", "Enclave": "Enclave", "Raider": "Raider", "Atom Cats": "AtomCats"}.items()})}),
-    "Cyberpunk Suit": dict(
-        third=True, repaints=True, base=["XXX_CyberPunk_Suit"], limbs={}, sizes={}, paints={}, extras={},
-        pieces={"Jacket": {"No Jacket": None, "Jacket": "XXX_CyberPunk_Jacket", "Vest": "XXX_CyberPunk_Vest"},
-                "Gloves": {"Gloves": "XXX_CyberPunk_Gloves"}},
-        coats={"Color": numbered("XXX_om_CyberPunk_Suit_", {"Default": "Base", "Red Fury": "Red", "Snow White": "White",
-                    "Institute": "Institute", "Cyber": "Cyber", "Army": "Army", "Vault": "Vault", "Yellow": "Yellow", "Denim": "Denim"}),
-               "Logo": numbered("XXX_om_CyberPunk_Suit_Logo_", {f"{s} Logo": e for s, e in {"Default": "Base", "No": "NoLogo",
-                    "Army": "Army", "Brotherhood": "Brotherhood", "Fury": "Fury", "Nuka-Cola": "NukaCola", "Vault-Tec": "VaulTec",
-                    "Enclave": "Enclave", "Raider": "Raider"}.items()})}),
-    "Black Widow Suit": dict(
-        third=True, repaints=True, base=["XXX_Black_Widow_Gloves"], limbs={}, sizes={}, paints={}, extras={},
-        pieces={"Uniform": {"Black Widow": "XXX_Black_Widow_Suit", "Tactical": "XXX_Black_Widow_Suit_Tactical"}},
-        coats={"Color": numbered("XXX_om_Black_Widow_Suit_", {"Default": "Base", "Red": "Red", "White": "White", "Navy Camo": "Navy",
-                    "Forest Camo": "Forest", "Desert Camo": "Desert"})}),
     "Chinese Stealth Suit": dict(
         third=True, repaints=True, base=["unoc_Armor_ChineseStealthSuit"], limbs={}, sizes={}, paints={}, extras={},
         coats={"Color": numbered("unoc_CSSMaterial_", {"Worn": "Null", "Military": "Military", "Black": "HeiGui"})}),
-    "Enclave Operator Suit": dict(
-        third=True, whole="Cut", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
-        styles={"Cut": ("Outfit_Tital_EO_Outfit", {shown: ("omod_EO_Outfit_" + end, []) for shown, end in
-                    {"Plain Shirt": "00", "Harness": "01", "Chest Rig": "10", "Geared Chest Rig": "11",
-                     "Geared Chest Rig, Female": "12"}.items()})}),
-    "Enclave Operator Balaclava": dict(
-        third=True, head="Cover", repaints=True, base=[], limbs={}, sizes={}, paints={}, extras={},
-        styles={"Cover": ("Armor_Tital_EO_Balaclava", {shown: ("omod_EO_Helmet_" + end, []) for shown, end in
-                    {"Balaclava and Beret": "00", "Balaclava, Beret and Goggles": "01"}.items()})}),
     # The Ranger set. Its coat attachments for boots, gloves and plates only change numbers.
     "Veteran Ranger Armor": dict(
         second=True, base=["Armor_NVRangerCoat"], limbs={}, sizes={}, paints={}, extras={},

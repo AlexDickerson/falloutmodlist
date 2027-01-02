@@ -26,12 +26,10 @@ set trapper = DLC03_Armor_Trapper_Size_B_Torso DLC03_Armor_Trapper_Size_B_ArmLef
 set trapperheavy = DLC03_Armor_Trapper_Size_C_Torso DLC03_Armor_Trapper_Size_C_ArmLeft DLC03_Armor_Trapper_Size_C_ArmRight DLC03_Armor_Trapper_Size_C_LegLeft DLC03_Armor_Trapper_Size_C_LegRight
 set b35c = Armor_HeavyBos_torso Armor_HeavyBos_LArm Armor_HeavyBOS_Rarm Armor_HeavyBoS_LLeg Armor_HeavyBoS_Rleg
 set riot = Armor_Riot_Underarmor Armor_Riot_Torso Armor_Riot_ArmLeft Armor_Riot_ArmRight Armor_Riot_LegLeft Armor_Riot_LegRight
-set enforcer = Armor_Enforcer_Torso Armor_Enforcer_ArmLeft Armor_Enforcer_ArmRight Armor_Enforcer_LegLeft Armor_Enforcer_LegRight
 set recon = CROSSArmor_Bos_Outfit CROSSArmor_Bos_LongCoat CROSSArmor_Bos_Gloves
 set db507 = CROSSArmo_coa_Outfit01 CROSSArmo_coa_Armor_Chest CROSSArmo_coa_Armor_Arm_Left CROSSArmo_coa_Armor_Arm_Right CROSSArmo_coa_Armor_Leg_Left CROSSArmo_coa_Armor_Leg_Right CROSSArmo_coa_Gloves01
 set strigidae = CROSSArmor_CE_Outfit01 CROSSArmor_CE_LongCoat01 CROSSArmor_CE_Gloves01
 set handmaiden = CROSSArmor_hm_Outfit01 CROSSArmor_hm_LongCoat01 CROSSArmor_hm_Gloves01 +hm_straps
-set 2077 = CROSSArmo_77_outfit01 CROSSArmo_77_Overcoat01 CROSSArmo_77_gloves01
 set manhunter = CROSSArmo_mo_outfit01 CROSSArmo_mo_vest01 CROSSArmo_mo_Overcoat01 CROSSArmo_mo_gloves01
 set vertibird = CROSSArmo_bsj_Outfit01 CROSSArmo_bsj_Overcoat CROSSArmo_bsj_gloves
 set iex = CROSSArmo_ret_outfit01 CROSSArmo_ret_gloves01 +iex_belt
@@ -152,7 +150,7 @@ Pack Armor, Heavy (Sweater and Shorts) | DLC04_Armor_Pack_Underarmor_05 DLC04_Ar
 Pack Armor, Heavy (Sweater and Furry Pants) | DLC04_Armor_Pack_Underarmor_04 DLC04_Armor_Pack_Heavy_Torso DLC04_Armor_Pack_Heavy_ArmLeft DLC04_Armor_Pack_Heavy_ArmRight DLC04_Armor_Pack_Heavy_LegLeft DLC04_Armor_Pack_Heavy_LegRight
 
 [Outfits: Guards, riot and Minutemen]
-head Armor_Riot_Helmet Armor_Enforcer_Helmet Armor_Enforcer_PHelmet Armor_Turncoat_GHelmet XXX_Armor_SS_Helmet
+head Armor_Riot_Helmet XXX_Armor_SS_Helmet
 Diamond City Guard Armor | Armor_DCGuard_UnderArmor Armor_DCGuard_TorsoArmor Armor_DCGuard_LArm Armor_DCGuard_RArm
 Diamond City Guard Armor, Light | Armor_DCGuard_UnderArmor Armor_DCGuard_TorsoArmor Armor_DCGuard_LArmUpper Armor_DCGuard_RArmLower
 Vault 111 Security Outfit | Armor_Vault111_Underwear Armor_VaultTecSecurity111
@@ -166,11 +164,6 @@ Riot Armor, Brotherhood | $riot | mod_armor_Riot_*_Size_B mod_armor_Riot_*_Mater
 Riot Armor, Gunner | $riot | mod_armor_Riot_*_Size_B mod_armor_Riot_*_Material_0C RiotArmor_Gorget_Gunners RiotArmor_Chest_Gunners
 Riot Armor, Minutemen | $riot | mod_armor_Riot_*_Size_B RiotArmor_Gorget_Minutemen RiotArmor_Chest_Minutemen
 Riot Armor, Enclave | $riot | mod_armor_Riot_*_Size_B mod_armor_Riot_*_Material_1B RiotArmor_Gorget_Enclave RiotArmor_Chest_Enclave
-Enforcer Armor, Light | $enforcer
-Enforcer Armor, Medium | $enforcer | mod_armor_Enforcer_Torso_Size_B mod_armor_Metal_Arm_Size_B mod_armor_Metal_Leg_Size_B
-Enforcer Armor, Heavy | $enforcer | mod_armor_Enforcer_Torso_Size_C mod_armor_Metal_Arm_Size_C mod_armor_Metal_Leg_Size_C
-Enforcer Armor, Unpainted | $enforcer | mod_armor_Enforcer_Torso_Size_B mod_armor_Metal_Arm_Size_B mod_armor_Metal_Leg_Size_B Enforcer_Material_NoPaint
-Turncoat's Armor | Armor_Turncoat_Torso Armor_Turncoat_ArmLeft Armor_Turncoat_ArmRight Armor_Turncoat_LegLeft Armor_Turncoat_LegRight
 Secret Service Armor | XXX_SS_Underwear XXX_Armor_SS_Torso XXX_Armor_SS_ArmLeft XXX_Armor_SS_ArmRight XXX_Armor_SS_LegLeft XXX_Armor_SS_LegRight
 NCR Desert Raven Armor | ASL_DesertRavenA ASL_DesertRavenGlovesA
 
@@ -192,7 +185,7 @@ Chinese Stealth Suit, Battlemaster | unoc_Armor_ChineseStealthSuit unoc_Armor_Ch
 Chinese Stealth Suit, Wastelander | unoc_Armor_ChineseStealthSuit unoc_Armor_ChineseWastelander
 
 [Outfits: Wasteland specialists]
-head CROSSArmo_coa_Helmet01 CROSSArmo_coa_Mask01 CROSSArmo_mo_hat01 CROSSArmo_mo_mask01 CROSSArmo_bsj_head01 CROSSArmo_77_Headset01 XXX_Stalker_Mask XXX_Stalker_Hood XXX_Modern_Assassin_Mask XXX_Modern_Assassin_Hood 000_Nox_helmet
+head CROSSArmo_coa_Helmet01 CROSSArmo_coa_Mask01 CROSSArmo_mo_hat01 CROSSArmo_mo_mask01 CROSSArmo_bsj_head01 XXX_Stalker_Mask XXX_Stalker_Hood XXX_Modern_Assassin_Mask XXX_Modern_Assassin_Hood 000_Nox_helmet
 Chosen of Atom Armor | $db507 | CROSSomod_DEV_ScriptedAddonIndex_000
 Chosen of Atom Armor, Drab | $db507 | CROSSomod_DEV_ScriptedAddonIndex_000 CROSSomod_skin_Drab
 Chosen of Atom Armor, Army Camo | $db507 | CROSSomod_DEV_ScriptedAddonIndex_000 CROSSomod_skin_ArmyCamo CROSSomod_outfitpatch_Army
@@ -210,16 +203,12 @@ Vertibird Flight Suit | $vertibird
 Vertibird Flight Suit, Brotherhood | $vertibird | CROSSomod_skin_BoS
 Vertibird Flight Suit, Enclave | $vertibird | CROSSomod_skin_Enclave
 Vertibird Flight Suit, Brown | $vertibird | CROSSomod_skin_Brown
-2077 Outfit | $2077
-2077 Outfit, Trauma Team | $2077 | CROSSomod_skin_Medic CROSSomod_outfitpatch_medic
-2077 Outfit, Winter | $2077 | CROSSomod_skin_Winter
 Stalker Suit | XXX_Stalker_Suit XXX_Stalker_Jacket XXX_Stalker_Gloves
 Stalker Suit (No Spikes) | XXX_Stalker_Suit XXX_Stalker_Jacket_No_Spikes XXX_Stalker_FingerlessGloves
 Modern Assassin Armor | XXX_Modern_Assassin_Armor XXX_Modern_Assassin_Arm_Left XXX_Modern_Assassin_Arm_Right XXX_Modern_Assassin_KneePads XXX_Modern_Assassin_Gloves
 Nox Armor | 000_Nox_base 000_Nox_vest 000_Nox_elbow_pad_left 000_Nox_elbow_pad_right 000_Nox_kneepad_left 000_Nox_kneepad_right 000_Nox_shoulder_pads 000_Nox_pouches_vest 000_Nox_gloves
 Nox Armor, Light | 000_Nox_base 000_Nox_vest 000_Nox_gloves
 Recon Suit | XXX_Recon_Suit XXX_Recon_Gloves
-Cyberpunk Suit | XXX_CyberPunk_Suit XXX_CyberPunk_Gloves
 
 [Outfits: Military]
 head ar500GTHelmet ar500_Fast_helmet ar500_Infantry_helmet Helmet_Tital_PMC_Fast_Code
@@ -353,7 +342,7 @@ BoS Scout Armor, Medium (Backpack) | Armor_New_Bos_Longsleeve_scout Armor_New_Bo
 BoS Scout Armor, Heavy (Hard Pack) | Armor_New_Bos_LongsleeveT_scout Armor_New_Bos_Vest_scout Armor_New_Bos_ArmLeft_scout Armor_New_Bos_ArmRight_scout Armor_New_Bos_LegLeftHeavy_scout Armor_New_Bos_RightLeftHeavy_scout Armor_New_Bos_gloves Armor_New_Bos_Troopbag_scout | New_Bos_gloves_Camo
 
 [Geared outfits: Institute and wasteland]
-head CROSSArmor_CE_Helmet01 CROSSArmo_ret_Hood01 CROSSArmo_ret_Mask01 CROSSArmor_hm_Helmet01 CROSSArmo_coa_Helmet01 CROSSArmo_mo_hat01 CROSSArmo_77_Headset01 XXX_Stalker_Mask 000_Nox_helmet
+head CROSSArmor_CE_Helmet01 CROSSArmo_ret_Hood01 CROSSArmo_ret_Mask01 CROSSArmor_hm_Helmet01 CROSSArmo_coa_Helmet01 CROSSArmo_mo_hat01 XXX_Stalker_Mask 000_Nox_helmet
 Strigidae Courser Armor (Short Coat) | $strigidae +ce_neck | CROSSArmor_CE_LongCoat01/CROSSomod_CE_Longcoat_AddonIndex_3
 Strigidae Courser Armor (Sleeveless Coat) | $strigidae +ce_neck | CROSSArmor_CE_LongCoat01/CROSSomod_CE_Longcoat_AddonIndex_2
 Strigidae Courser Armor, White (Sleeveless Short Coat) | $strigidae +ce_neck | CROSSArmor_CE_LongCoat01/CROSSomod_CE_Longcoat_AddonIndex_4 CROSSomod_CE_Material_White
@@ -368,18 +357,11 @@ Chosen of Atom Armor (Hooded Overcoat) | $db507 CROSSArmo_coa_Overcoat01 | CROSS
 Chosen of Atom Armor, Drab (Hooded Overcoat) | $db507 CROSSArmo_coa_Overcoat01 | CROSSomod_DEV_ScriptedAddonIndex_100 CROSSomod_Overcoat_HoodIndex_10 CROSSomod_skin_Drab
 Chosen of Atom Armor (Sleeveless Hooded Overcoat) | $db507 CROSSArmo_coa_Overcoat01 | CROSSomod_DEV_ScriptedAddonIndex_100 CROSSomod_Overcoat_HoodIndex_10 CROSSomod_Overcoat_SleevesIndex_2
 Mojave Manhunter Outfit (Sleeveless Duster) | $manhunter | CROSSArmo_mo_Overcoat01/CROSSomod_Overcoat_AddonIndex_2 CROSSomod_OutfitBootsToggle_TuckedPants
-2077 Outfit (Military Boots) | $2077 | CROSSArmo_77_outfit01/CROSSomod_Outfit_AddonIndex_2 CROSSArmo_77_Overcoat01/CROSSomod_Overcoat_AddonIndex_2
 Stalker Suit (Kufia) | XXX_Stalker_Suit XXX_Stalker_Jacket_No_Spikes XXX_Stalker_Gloves XXX_Stalker_Kufia
 Nox Armor, Full Gear | 000_Nox_base 000_Nox_vest 000_Nox_elbow_pad_left 000_Nox_elbow_pad_right 000_Nox_kneepad_left 000_Nox_kneepad_right 000_Nox_shoulder_pads 000_Nox_pouches_vest 000_Nox_gloves 000_Nox_gun_holster
-Cyberpunk Suit (Jacket) | XXX_CyberPunk_Suit XXX_CyberPunk_Gloves XXX_CyberPunk_Jacket
-Cyberpunk Suit (Vest) | XXX_CyberPunk_Suit XXX_CyberPunk_Gloves XXX_CyberPunk_Vest
-Black Widow Suit (Belt) | XXX_Black_Widow_Suit XXX_Black_Widow_Gloves XXX_Black_Widow_Tac_Belt
-Black Widow Suit, Tactical (Belt and Backpack) | XXX_Black_Widow_Suit_Tactical XXX_Black_Widow_Gloves XXX_Black_Widow_Tac_Belt_V2 XXX_Black_Widow_BackPack
-Enforcer Armor, Medium (Backpack) | $enforcer Armor_Enforcer_BackPack | mod_armor_Enforcer_Torso_Size_B mod_armor_Metal_Arm_Size_B mod_armor_Metal_Leg_Size_B
-Enforcer Armor, Heavy (Backpack) | $enforcer Armor_Enforcer_BackPack | mod_armor_Enforcer_Torso_Size_C mod_armor_Metal_Arm_Size_C mod_armor_Metal_Leg_Size_C
 
 [Geared outfits: Military]
-head ar500GTHelmet ar500_Fast_helmet Helmet_Tital_PMC_Fast_Code Helmet_BSAA_Helmet_Re5 Helmet_BSAA_Helmet_Re6 Helmet_USS_Alpha_Operator Armor_Tital_EO_Beret Armor_Tital_EO_Balaclava
+head ar500GTHelmet ar500_Fast_helmet Helmet_Tital_PMC_Fast_Code Helmet_BSAA_Helmet_Re5 Helmet_BSAA_Helmet_Re6 Helmet_USS_Alpha_Operator
 Galac-Tac Light Kit, Black (Assault Pack) | $gtlight ar500Belt ar500Shooterspack | $gt_black mod_armor_Ar500_clothesfull mod_armor_Ar500_armLitefull mod_armor_Ar500_SoftvestKitFullfast mod_armor_Ar500beltfullkit mod_armor_Ar500_Shooterbagpocketrs
 Galac-Tac Light Kit, Tan (Assault Pack) | $gtlight ar500Belt ar500Shooterspack | $gt_tan mod_armor_Ar500_clothesfull mod_armor_Ar500_armLitefull mod_armor_Ar500_SoftvestKitFullfast mod_armor_Ar500beltfullkit mod_armor_Ar500_Shooterbagpocketrs
 Galac-Tac Light Kit, Green (Assault Pack) | $gtlight ar500Belt ar500Shooterspack | $gt_green mod_armor_Ar500_clothesfull mod_armor_Ar500_armLitefull mod_armor_Ar500_SoftvestKitFullfast mod_armor_Ar500beltfullkit mod_armor_Ar500_Shooterbagpocketrs
@@ -402,10 +384,6 @@ USS Alpha Team Armor (Lone Wolf) | Outfit_USS_Alpha_Team Gloves_USS | omod_USS_O
 PMC Operator Outfit (Second Vest) | Outfit_Tital_PMC_Outfit Outfit_Tital_PMC_Gloves | omod_PMC_Outfit_Vest_With_2
 PMC Operator Outfit (Suit) | Outfit_Tital_PMC_Outfit Outfit_Tital_PMC_Gloves | omod_PMC_Outfit_Vest_With_Suit
 PMC Operator Outfit (Suit, Second Vest) | Outfit_Tital_PMC_Outfit Outfit_Tital_PMC_Gloves | omod_PMC_Outfit_Vest_With_Suit_2
-Enclave Operator Outfit | Outfit_Tital_EO_Outfit Armor_Tital_EO_GPS_Arm
-Enclave Operator Outfit (Harness) | Outfit_Tital_EO_Outfit Armor_Tital_EO_GPS_Arm | omod_EO_Outfit_01
-Enclave Operator Outfit (Chest Rig) | Outfit_Tital_EO_Outfit Armor_Tital_EO_GPS_Arm | omod_EO_Outfit_10
-Enclave Operator Outfit (Chest Rig, Geared) | Outfit_Tital_EO_Outfit Armor_Tital_EO_GPS_Arm | omod_EO_Outfit_11
 
 [Geared outfits: Gunners]
 head Headgear_Tital_GD_TC_Helmet Headgear_Tital_GO_Cap Headgear_Tital_GD_Gasmask GM_Helmet_0 DT_GunnerCombatHelmet
