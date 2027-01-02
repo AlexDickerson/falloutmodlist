@@ -1,9 +1,10 @@
 """Point a plugin that stays at the merged plugin, where it changed or used records of the plugins that went in.
 
     python relink.py <build folder> <plugin> <out folder>
+    python relink.py <build folder> <plugin> <out folder> --back <plugin name> [<plugin name> ...]
 
 Uses ids.tsv of the build. The first merged master becomes IronManVisuals.esp, the others leave the list, and every form number
-follows. Stops when a field holds something that looks like a number to change but that links.py doesn't list.
+follows. --back does the reverse: the named plugins become masters again, in place of IronManVisuals.esp. Stops when a field holds something that looks like a number to change but that links.py doesn't list.
 """
 import collections, struct, sys
 from pathlib import Path
@@ -12,18 +13,27 @@ import links
 import merge                                # adds the links of the visual types
 from esp import Plugin, fields, pack_fields
 
-build, path, out = map(Path, sys.argv[1:])
-ids = {}
+args = sys.argv[1:]
+back = args[args.index("--back") + 1:] if "--back" in args else []
+build, path, out = map(Path, args[:3])
+ME = merge.NAME.lower()
+ids = {}                                 # record -> the same record under its new plugin and number
 for line in (build / "ids.tsv").read_text(encoding="utf-8").splitlines()[1:]:
     a, old, new = line.split("\t")[:3]
-    ids[a.lower(), int(old, 16)] = int(new, 16)
-gone = {a for a, _ in ids} - {merge.NAME.lower()}
+    if a.lower() == ME:
+        continue
+    one, two = (a.lower(), int(old, 16)), (ME, int(new, 16))
+    if back:
+        ids[two] = one
+    else:
+        ids[one] = two
+gone = {a for a, _ in ids}
 p = Plugin(str(path))
 low = [m.lower() for m in p.masters]
-assert gone & set(low), f"{path.name} needs none of the merged plugins"
+assert gone & set(low), f"{path.name} has nothing to change"
 masters = [m for m in p.masters if m.lower() not in gone]
-if merge.NAME.lower() not in low:
-    masters.insert(next(i for i, m in enumerate(low) if m in gone), merge.NAME)
+at = next(i for i, m in enumerate(low) if m in gone)
+masters[at:at] = [m for m in (back or [merge.NAME]) if m.lower() not in [x.lower() for x in masters]]
 index = {m.lower(): i for i, m in enumerate(masters)}
 
 
@@ -32,9 +42,8 @@ def fid(x):
     at = x >> 24
     if at >= len(low):
         return len(masters) << 24 | x & 0xFFFFFF
-    if low[at] in gone:
-        return index[merge.NAME.lower()] << 24 | ids[low[at], x & 0xFFFFFF]
-    return index[low[at]] << 24 | x & 0xFFFFFF
+    owner, number = ids[low[at], x & 0xFFFFFF] if low[at] in gone else (low[at], x & 0xFFFFFF)
+    return index[owner] << 24 | number
 
 
 moved = {i for i in range(len(low) + 1) if i == len(low) and len(masters) != len(low) or i < len(low) and (low[i] in gone or index[low[i]] != i)}
@@ -99,24 +108,23 @@ def walk(b, i, end):
 b = path.read_bytes()
 size = struct.unpack_from("<I", b, 4)[0]
 body = walk(b, 24 + size, len(b))
-head, left = [], iter(masters)
-skip = False
+head, first = [], True
 for f, v in fields(b[24:24 + size]):
-    if f == b"MAST":
-        m = next(left, None)
-        skip = m is None
-        v = (m or "").encode("cp1252") + b"\0"
-    if f in (b"MAST", b"DATA") and skip:
-        continue
     assert f != b"ONAM", "a list of overridden references: not handled"
-    head.append((f, v))
+    if f == b"MAST":
+        if first:
+            for m in masters:
+                head += [(b"MAST", m.encode("cp1252") + b"\0"), (b"DATA", bytes(8))]
+        first = False
+    elif f != b"DATA":
+        head.append((f, v))
 h = pack_fields(head)
 out.mkdir(parents=True, exist_ok=True)
 (out / path.name).write_bytes(b[:4] + struct.pack("<I", len(h)) + b[8:24] + h + body)
 
 # --- read it back: the same records and fields, and every link to the same record as before
 q = Plugin(str(out / path.name))
-same = lambda plugin, x: (lambda k: (merge.NAME.lower(), ids[k]) if k in ids else k)(plugin.owner(x))
+same = lambda plugin, x: (lambda k: ids.get(k, k) if plugin is p else k)(plugin.owner(x))
 assert q.masters == masters and len(p.recs) == len(q.recs)
 for r, s in zip(p.recs, q.recs):
     assert (r.sig, r.vc, r.flags & ~0x40000, same(p, r.fid)) == (s.sig, s.vc, s.flags & ~0x40000, same(q, s.fid)), (r.sig, hex(r.fid))
