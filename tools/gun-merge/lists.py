@@ -73,7 +73,7 @@ def pex(b, ids, guns):
         if g not in guns | moved(ids): continue
         key = b'\x02' + struct.pack('<H', s); at = code.find(key); hits = []; stay = 0
         while at >= 0:
-            x = at + 4 if code[at+3] == 3 else at - 4 if code[at-5] == 3 else None        # the number is the next value or the one before
+            x = at + 4 if code[at+3:at+4] == b'\3' and at + 8 <= len(code) else at - 4 if at > 4 and code[at-5] == 3 else None        # the number is the next value or the one before
             r = ids.get((g, struct.unpack_from('<I', code, x)[0] & 0xffffff)) if x else None
             if r: struct.pack_into('<I', code, x, int(r['new'], 16)); hits.append(at); done.append((g, r['old'], r['new']))
             else: stay += 1
