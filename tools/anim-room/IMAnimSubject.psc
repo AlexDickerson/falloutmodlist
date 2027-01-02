@@ -43,15 +43,15 @@ Weapon Function Selected(int n)
         return Game.GetForm(0xe7ab9) as Weapon
 
     elseif n == 8
-        return Game.GetFormFromFile(0x001fa5, "IronManGuns.esp") as Weapon
+        return Game.GetFormFromFile(0x001fa5, "IronMan.esp") as Weapon
     elseif n == 9
-        return Game.GetFormFromFile(0x0bc808, "IronManGuns.esp") as Weapon
+        return Game.GetFormFromFile(0x0bc808, "IronMan.esp") as Weapon
     elseif n == 10
-        return Game.GetFormFromFile(0x140800, "IronManGuns.esp") as Weapon
+        return Game.GetFormFromFile(0x140800, "IronMan.esp") as Weapon
     elseif n == 11
-        return Game.GetFormFromFile(0x010015, "IronManGuns.esp") as Weapon
+        return Game.GetFormFromFile(0x010015, "IronMan.esp") as Weapon
     elseif n == 12
-        return Game.GetFormFromFile(0x00f001, "IronManGuns.esp") as Weapon
+        return Game.GetFormFromFile(0x00f001, "IronMan.esp") as Weapon
     endif
     return None
 EndFunction
