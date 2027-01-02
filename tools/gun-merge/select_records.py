@@ -52,6 +52,8 @@ class Select:
                 u = s.type(q)
                 if u is None: continue
                 ours = u == 'INNR' and s.db.win(q)[0] not in s.guns          # our own naming rules stay
+                if f == 'CTDA' and u == 'KYWD' and t in ('SNDR', 'IDLE') or u == 'LVLI' and t in ('WEAP', 'LVLI') and q[0] not in s.guns:
+                    todo.append((q, k)); continue                                # our own ammo lists for robot guns
                 if f == 'VMAD' or f == 'CTDA' or u not in ASSET and not ours and (t, u) != ('PROJ', 'WEAP'):
                     s.cut[(t, f, u)].append((k, q)); continue
                 todo.append((q, k))
@@ -76,11 +78,26 @@ class Select:
                     for _, f, at, q in db.links(m, o):
                         if f == 'DATA' and 24 <= at < 24 + 4*c: points.add(q)
         for k in fit:
-            for c in s.recipes.get(k, ()):
-                if s.usable(c) and c[0] in s.guns: s.recipe(c, k)
+            cs = s.recipes.get(k, ()); alive = [c for c in cs if not s.dead(c)]
+            # a part that only a switch or a found magazine unlocked keeps one recipe, without that condition
+            for c in alive or sorted(cs, key=lambda c: ('debug' in db.edid(c).lower(), c))[:1]:
+                if c[0] in s.guns: s.recipe(c, k)
         return fit
     def usable(s, c):
         return True     # a removed recipe makes nothing, so it isn't in s.recipes
+    def fate(s, p, v):
+        """What a condition on a record that is left behind comes to now that no script changes it: True, False, or None if unknown."""
+        fn = struct.unpack_from('<H', v, 8)[0]; val = struct.unpack_from('<f', v, 4)[0]
+        q = p.owner(struct.unpack_from('<I', v, 12)[0])
+        if v[0] & 4 or q[0] not in s.guns: return None
+        if fn == 74: x = struct.unpack('<f', s.db.win(q)[1].get(b'FLTV'))[0]      # GetGlobalValue
+        elif fn == 448: x = 0                                                    # HasPerk, and nothing gives the perk any more
+        else: return None
+        return [x == val, x != val, x > val, x >= val, x < val, x <= val][v[0] >> 5]
+    def dead(s, c):
+        n, r = s.db.win(c); C = [v for f, v in r.fields() if f == b'CTDA']; F = [s.fate(s.db.p[n], v) for v in C]
+        if any(x is not None and (v[0] & 1 or i and C[i-1][0] & 1) for i, (x, v) in enumerate(zip(F, C))): raise ValueError(f'{c}: a switch in an "or" condition')
+        return False in F
     def recipe(s, c, k):
         if c in s.keep: return
         s.keep[c] = s.db.win(c); s.why[c] = k

@@ -1,3 +1,5 @@
+import sys
+from pathlib import Path
 import csv, json, struct
 import lists
 from esp import Plugin, pack_fields
@@ -26,7 +28,7 @@ def test_plugin_round_trip_and_long_fields(tmp_path):
 def merge(tmp_path):
     m = tmp_path / 'm'
     m.mkdir()
-    (m / 'report.json').write_text(json.dumps({'guns': ['gun.esp']}))
+    (m / 'report.json').write_text(json.dumps({'guns': ['gun.esp'], 'empty': []}))
     (m / 'ids.tsv').write_text('plugin\told\tnew\ttype\teditor ID\nGun.esp\t000FA5\t003FA5\tWEAP\tG\nGun.esp\t000801\t003801\tKYWD\tK\n')
     return m
 
@@ -57,3 +59,29 @@ def test_script_lines_are_never_dropped(tmp_path):
 def test_a_line_that_pairs_a_gun_with_a_left_behind_part_goes(tmp_path):
     t = remap(tmp_path, 'a.txt', 'barrel|gun.esp|000FA5|gun.esp|000999|39\nend')
     assert t == 'end'
+
+
+def test_compiled_script_gets_the_new_number(tmp_path):
+    sys.path.insert(0, str(Path(__file__).parent.parent / 'gear-test-cell'))
+    from pex import CALL, CAST, STATIC, Name, script
+
+    def make(plugin, a, b):
+        give = (CALL, [Name('Give'), Name('self'), Name('x')], [Name('player'), plugin, a, 1, 'Gun'], 1)
+        load = (STATIC, [Name('Game'), Name('GetFormFromFile'), Name('x')], [b, plugin], 2)
+        cast = (CAST, [Name('y'), Name('x')], None, 2)
+        other = (STATIC, [Name('Game'), Name('GetFormFromFile'), Name('x')], [0xFA5, 'Other.esp'], 3)
+        return script('S', 'Form', [('F', [], [], [give, load, cast, other])], 's.psc', 'u', 'm')
+
+    ids, guns, _ = lists.load(merge(tmp_path))
+    out, done, lost = lists.pex(make('Gun.esp', 0xFA5, 0x801), ids, guns)
+    assert out == make('IronManGuns.esp', 0x3FA5, 0x3801) and len(done) == 2 and not lost
+
+
+def test_compiled_script_keeps_what_stays(tmp_path):
+    sys.path.insert(0, str(Path(__file__).parent.parent / 'gear-test-cell'))
+    from pex import STATIC, Name, script
+    load = lambda i, p, line: (STATIC, [Name('Game'), Name('GetFormFromFile'), Name('x')], [i, p], line)
+    make = lambda *a: script('S', 'Form', [('F', [], [], [load(*x, 1) for x in a])], 's.psc', 'u', 'm')
+    ids, _, _ = lists.load(merge(tmp_path))
+    out, done, lost = lists.pex(make((0xFA5, 'Gun.esp'), (0x999, 'Gun.esp')), ids, set())
+    assert len(done) == 1 and not lost and out.count(b'IronManGuns.esp') == 1 and out.count(b'Gun.esp') == 1

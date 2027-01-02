@@ -12,10 +12,11 @@ from select_records import Select
 
 NAME = 'IronManGuns.esp'
 BANNED = set('QUST DIAL INFO SCEN DLBR NOTE BOOK TERM CELL WRLD REFR ACHR LAND NAVM NAVI LVLI LVLN NPC_ OTFT CONT PERK SPEL ENCH MGEF GLOB MESG FACT'.split())
+NEVER = struct.pack('<B3xfHHIIIIi', 0x80, 0, 77, 0, 0, 0, 0, 0, -1)     # a random number below zero
 # Types whose links are all known to links.py, so a plugin holding them can be renumbered.
 KNOWN = set('''TES4 GMST WEAP OMOD COBJ MISC AMMO PROJ EXPL KYWD MSWP SNDR SNCT SOPM KSSM RACE IDLE ZOOM AMDL IMAD INNR ARMO ARMA LVLI LVLN FLST CONT
 NPC_ OTFT ENCH MGEF SPEL PERK GLOB STAT LIGH TRNS IPDS IPCT HAZD AVIF DMGT QUST ACTI REFR ACHR CELL WRLD STAG EFSH MSTT TXST ADDN ALCH MESG FACT CLFM'''.split())
-ORDER = 'KYWD TXST GLOB DMGT MISC COBJ STAT MSTT ANIO WEAP AMMO IDLE PROJ HAZD RACE SOPM SNDR SNCT EXPL DEBR IMGS IMAD IPCT IPDS ARTO LIGH EFSH ADDN COLL CLFM LENS RFCT SPGD MATT KSSM AMDL ZOOM OMOD MSWP TRNS STAG GDRY INNR'.split()
+ORDER = 'KYWD TXST GLOB DMGT MISC COBJ STAT MSTT ANIO WEAP AMMO IDLE PROJ HAZD RACE SOPM SNDR SNCT EXPL DEBR IMGS IMAD IPCT IPDS ARTO LIGH EFSH ADDN COLL CLFM LENS RFCT SPGD MATT KSSM AMDL ZOOM OMOD MSWP TRNS STAG GDRY INNR LVLI'.split()
 u32 = lambda d, i: struct.unpack_from('<I', d, i)[0]
 
 def text(b): return b.rstrip(b'\0')
@@ -66,6 +67,9 @@ class Build:
             L = s.d.field(p, sig, f, v)
             bad = {o for o, q in L if s.gone(q) or merged and q not in s.keep and s.sel.depends(q[0])}
             if f == 'CTDA':
+                if merged and sig == 'SNDR' and bad and s.sel.fate(p, v) is False:          # this sound layer stays silent
+                    assert not v[0] & 1 and len(v) == len(NEVER)
+                    s.report['conditions never true'].append((n, r.edid)); out.append([k, NEVER, []]); continue
                 if bad or merged and any(s.sel.type(q) == 'GLOB' and s.sel.depends(q[0]) for o, q in L): 
                     s.report['conditions dropped'].append((n, r.edid)); skip = True; continue
             elif bad:
@@ -133,7 +137,8 @@ class Build:
         masters = s.order_masters(need); idx = {m: i for i, m in enumerate(masters)}; idx[NAME.lower()] = len(masters)
         by = collections.defaultdict(list)
         for k, (r, out) in recs.items(): by[r.sig.decode()].append((s.fid(k, idx), r, out))
-        assert not set(by) & BANNED, set(by) & BANNED
+        assert not set(by) & BANNED - {'LVLI'}, set(by) & BANNED
+        assert not [k for k in s.keep if s.sel.type(k) == 'LVLI' and k[0] in s.sel.guns], 'an author\'s leveled list'
         assert not set(by) - set(ORDER), set(by) - set(ORDER)
         body = b''; n = 0
         for sig in ORDER:
@@ -187,8 +192,12 @@ class Build:
         s.report['plugins changed'].append((n, dict(dropped), len(done), len(p.masters), len(masters)))
         return s.header([s.title(m) for m in masters], cnt, u32(h, 8), p.flags, p.tes4) + body
 
+def gun_list(a):
+    """Gun plugins given by name, or as the name of a text file that lists them."""
+    return open(a[0], encoding='utf-8').read().splitlines() if len(a) == 1 and a[0].endswith('.txt') else a
+
 def main():
-    snap, prof, survey, idfile, out, *guns = sys.argv[1:]
+    snap, prof, survey, idfile, out, *guns = sys.argv[1:]; guns = gun_list(guns)
     d = DB(snap, prof, survey); ids = json.load(open(idfile)) if os.path.exists(idfile) else {}
     b = Build(d, [g.lower() for g in guns], ids); os.makedirs(out, exist_ok=True)
     open(f'{out}/{NAME}', 'wb').write(b.merged())

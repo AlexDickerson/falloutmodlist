@@ -17,12 +17,13 @@ names = [l[1:].strip() for l in open(stream / '_live-plugins/plugins.txt' if sid
 if side == 'after':
     for f in pack.values(): shutil.copyfile(f, data / f.name)
     want = set(pack)
-else: want = set(pack) | {'mwiim4.esp', 'cw9mmpistol.esp', 'ironmanremington870.esp'}
+else:
+    import json; rep = json.load(open(work / 'merge/report.json')); want = set(pack) | {g.lower() for g in rep['guns'] + rep['empty']}
 (scr / 'targets.txt').write_text('\n'.join(n for n in names if n.lower() in want) + '\n')
 (x / 'plugins.txt').write_text(''.join('*' + n + '\n' for n in names), encoding='utf-8')
 for f in ('report.txt', 'errors.txt'): (scr / f).unlink(missing_ok=True)
 r = subprocess.run(['pwsh', '-NoProfile', '-File', str(stream / '_tools/Run-xEdit.ps1'), '-XEdit', str(x / 'xFOEdit.exe'), '-Script', str(scr / 'CheckErrors.pas'), '-Data', str(data), '-Plugins', str(x / 'plugins.txt'),
-    '-Temp', str(x / 'Temp'), '-Backup', str(x / 'Backup'), '-Report', str(scr / 'report.txt'), '-Log', str(x / f'{side}.log'), '-NoBuildRefs', '-TimeoutSec', '1200'])
+    '-Temp', str(x / 'Temp'), '-Backup', str(x / 'Backup'), '-Report', str(scr / 'report.txt'), '-Log', str(x / f'{side}.log'), '-NoBuildRefs', '-TimeoutSec', '2400'])
 for f in ('report', 'errors'):
     if (scr / f'{f}.txt').exists(): shutil.copyfile(scr / f'{f}.txt', work / f'xedit-{side}-{f}.txt')
 print((work / f'xedit-{side}-report.txt').read_text()); sys.exit(r.returncode)
