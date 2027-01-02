@@ -47,6 +47,10 @@ KEPT = [("Fallout4.esm", 0x5BBA7, "Valentine's Revolver", "Kaseichan")]
 # Several mods merged into one MO2 folder that has the ID of only one of them.
 MOD_NAMES = {"AssetsTumbajumba": "Tumbajamba's armor mods"}
 
+# our merged plugins: plugin, list of the mods in it, number blocks
+MERGED = [("IronManGuns.esp", "guns/gun-mods.tsv", "guns/sources.tsv"),
+          ("IronManVisuals.esp", "visuals/visual-mods.tsv", "visuals/sources.tsv")]
+
 
 def ask_nexus(ids):
     found = {}
@@ -146,11 +150,12 @@ def main():
     for row in csv.DictReader(open(HERE / "extra.csv", encoding="utf-8")):
         plugins[row["plugin"].lower()] = (row["plugin"], row["mod"], int(row["nexus_mod_id"] or 0))
 
-    guns = {}  # the gun mods, whose records are in our merged plugin: plugin -> mod
-    for row in csv.DictReader(open(ROOT / "guns/gun-mods.tsv", encoding="utf-8"), delimiter="\t", quoting=csv.QUOTE_NONE):
-        for name in row["plugins"].split(" | "):
-            guns[name.lower()] = row["mod"]
-            plugins[name.lower()] = (name, row["mod"], int(row["nexus_mod_id"]))
+    merged = set()  # plugins whose records are in one of our merged plugins
+    for _, mod_list, _ in MERGED:
+        for row in csv.DictReader(open(ROOT / mod_list, encoding="utf-8"), delimiter="\t", quoting=csv.QUOTE_NONE):
+            for name in row["plugins"].split(" | "):
+                merged.add(name.lower())
+                plugins[name.lower()] = (name, row["mod"], int(row["nexus_mod_id"]))
 
     nexus = ask_nexus(sorted({n for _, _, n in plugins.values() if n}))
     credits, without = {}, []
@@ -165,14 +170,16 @@ def main():
     lines = ["# Which mod and author an item comes from. Made by tools/mod-credits/build.py, don't edit by hand.",
              "# plugin|* or record ID|mod|author|short author, for the item card"]
     for low, (name, mod, author) in credits.items():
-        if low in guns:
+        if low in merged:
             continue
         lines.append(f"{name}|*|{mod}|{author}|{shorten(author)}")
-    for row in csv.DictReader(open(ROOT / "guns/sources.tsv", encoding="utf-8"), delimiter="\t"):
-        if row["plugin"].lower() in guns:
-            _, mod, author = credits[row["plugin"].lower()]
-            numbers = "-".join(f"{int(n, 16):X}" for n in row["numbers"].split("-"))
-            lines.append(f"IronManGuns.esp|{numbers}|{mod}|{author}|{shorten(author)}")
+    for plugin, _, blocks in MERGED:
+        for row in csv.DictReader(open(ROOT / blocks, encoding="utf-8"), delimiter="\t"):
+            low = row["plugin"].lower()
+            if low in merged and low in credits:
+                _, mod, author = credits[low]
+                numbers = "-".join(f"{int(n, 16):X}" for n in row["numbers"].split("-"))
+                lines.append(f"{plugin}|{numbers}|{mod}|{author}|{shorten(author)}")
     for name, form, mod, author in KEPT:
         lines.append(f"{name}|{form:X}|{mod}|{author}|{shorten(author)}")
     own = 0

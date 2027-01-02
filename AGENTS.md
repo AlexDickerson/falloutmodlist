@@ -42,7 +42,7 @@ On the PC you may research the game's code. `..\engine\` next to your clone hold
 
 ## Limits
 
-- This repository is public. Never commit personal names, email addresses, keys, login tokens, saves, mod archives, or other authors' assets or plugin data. The one exception is the merged gun plugins made by [tools/gun-merge](tools/gun-merge), plugins only. The same goes for pull request text and logs.
+- This repository is public. Never commit personal names, email addresses, keys, login tokens, saves, mod archives, or other authors' assets or plugin data. The one exception is the merged plugins made by [tools/gun-merge](tools/gun-merge) and [tools/visual-merge](tools/visual-merge), plugins only. The same goes for pull request text and logs.
 - You change the live mod setup (the Mod Organizer folder, its profiles, the downloads folder, the game folder) only as [an install](#installing).
 - **Nexus:** you may use the key in the user environment variable `NEXUS_API_KEY`, for downloads the owner has approved (the task says so). Never print it or put it in a file, a log, an issue or a commit.
 - You run the game only through the slot tool, [on the server](#testing-in-the-game-on-the-server) or [on the PC](#testing-in-the-game-on-the-pc).
