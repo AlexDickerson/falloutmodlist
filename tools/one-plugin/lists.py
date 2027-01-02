@@ -53,7 +53,8 @@ def remap(text, ids, block):
 
     text = re.sub(r'(?i)(?<!\w)(?P<plugin>%s)(?P<sep>[|:]| +)(?P<x>0x)?(?P<first>\*|[0-9a-f]{1,8}(?![\w.]))(?:-(?P<last>[0-9a-f]{1,8}))?' % names,
                   forward, text)
-    text = re.sub(r'(?i)(?<![\w.])(?P<x>0x)?(?P<first>[0-9a-f]{3,8})(?P<sep>[|:])(?P<plugin>%s)' % names, backward, text)
+    # id|plugin only: in "plugin|id|plugin|id" the middle pair is not one
+    text = re.sub(r'(?i)(?<![\w.])(?<!\.es[pml][|:])(?<!\.es[pml][|:]0x)(?P<x>0x)?(?P<first>[0-9a-f]{3,8})(?P<sep>[|:])(?P<plugin>%s)(?![|:](?:0x)?[0-9a-f*]+\b)' % names, backward, text)
     left = sorted(set(m[0] for m in re.finditer(r'(?i)(?<!\w)(?:%s)' % names, text)))
     return text, missed + ['still names ' + name for name in left]
 

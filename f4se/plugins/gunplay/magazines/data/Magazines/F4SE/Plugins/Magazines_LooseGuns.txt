@@ -4,102 +4,102 @@
 # A fourth field limits the line to the gun holding at most that many rounds, for one that also takes detachable magazines.
 # Sorted by name and by what the real gun has, not checked against each reload animation.
 
-IronManGuns.esp|17083A|(Damaged) Sjogren Inertia
-IronManGuns.esp|0130CD|.22 Autorevolver
-IronManGuns.esp|18AF99|.223 Pistol
-IronManGuns.esp|1814D9|.357 Magnum
+IronMan.esp|17083A|(Damaged) Sjogren Inertia
+IronMan.esp|0130CD|.22 Autorevolver
+IronMan.esp|18AF99|.223 Pistol
+IronMan.esp|1814D9|.357 Magnum
 dlcnukaworld.esm|05221E|.44
 fallout4.esm|0CE97D|.44
-IronManGuns.esp|17C800|Armsel Striker
-IronManGuns.esp|124F99|Basilisk
-IronManGuns.esp|115021|Bravo Breacher
-IronManGuns.esp|08BAC9|Browning Auto-5
+IronMan.esp|17C800|Armsel Striker
+IronMan.esp|124F99|Basilisk
+IronMan.esp|115021|Bravo Breacher
+IronMan.esp|08BAC9|Browning Auto-5
 dp_caravanshotgun.esp|000F9A|Caravan Shotgun
-IronManGuns.esp|101800|Citori 725
-IronManGuns.esp|094FAA|Colt Police Positive
+IronMan.esp|101800|Citori 725
+IronMan.esp|094FAA|Colt Police Positive
 revolvers of the wasteland.esp|000117|Colt Single Action Army
-IronManGuns.esp|0A2011|Comanche
-IronManGuns.esp|147830|Comrade's Hammer
-IronManGuns.esp|0E0F9C|Dardick
-IronManGuns.esp|1739A7|Decapitalist|10
-IronManGuns.esp|098DD0|Diamond Dog
+IronMan.esp|0A2011|Comanche
+IronMan.esp|147830|Comrade's Hammer
+IronMan.esp|0E0F9C|Dardick
+IronMan.esp|1739A7|Decapitalist|10
+IronMan.esp|098DD0|Diamond Dog
 huntingshotgun.esp|000855|Dinner Bell
-IronManGuns.esp|181862|Doom Doom
+IronMan.esp|181862|Doom Doom
 fallout4.esm|092217|Double-Barrel Shotgun
-IronManGuns.esp|0B0037|El Diablo
-IronManGuns.esp|1838CE|Express Shotgun
-IronManGuns.esp|0986D6|Fire Hazard
-IronManGuns.esp|17C8AD|Friendly to the Lore
-IronManGuns.esp|0A0099|Frontier Justice
+IronMan.esp|0B0037|El Diablo
+IronMan.esp|1838CE|Express Shotgun
+IronMan.esp|0986D6|Fire Hazard
+IronMan.esp|17C8AD|Friendly to the Lore
+IronMan.esp|0A0099|Frontier Justice
 revolvers of the wasteland.esp|000F99|Handmade Revolver
-IronManGuns.esp|0AAE54|Highwayman Handcannon
-IronManGuns.esp|17083E|Holy Sjogren Inertia
+IronMan.esp|0AAE54|Highwayman Handcannon
+IronMan.esp|17083E|Holy Sjogren Inertia
 dakrevolverrifle.esp|00002A|Impaciencia
 revolvers of the wasteland.esp|00013A|Iver Johnson Revolver
-IronManGuns.esp|0A006F|Judgement
-IronManGuns.esp|1818CF|Killing Joke
-IronManGuns.esp|17C8AA|KRAKEN
-IronManGuns.esp|08B07A|Layla
-IronManGuns.esp|1000A2|Lee-Enfield
-IronManGuns.esp|100F99|Lee-Enfield
+IronMan.esp|0A006F|Judgement
+IronMan.esp|1818CF|Killing Joke
+IronMan.esp|17C8AA|KRAKEN
+IronMan.esp|08B07A|Layla
+IronMan.esp|1000A2|Lee-Enfield
+IronMan.esp|100F99|Lee-Enfield
 dlccoast.esm|02C8B0|Lever Action Rifle
-IronManGuns.esp|0A2012|Man In Black
+IronMan.esp|0A2012|Man In Black
 huntingshotgun.esp|000854|Manhunter
-IronManGuns.esp|0B0014|Mateba Model 6
-IronManGuns.esp|0AAE56|Molerat Remover
-IronManGuns.esp|11FF99|Mosin Nagant
-IronManGuns.esp|120F99|Mossberg 500
-IronManGuns.esp|115808|Mossberg 590
-IronManGuns.esp|173A35|Norinco Type 56|10
-IronManGuns.esp|18C004|Overcompensating
+IronMan.esp|0B0014|Mateba Model 6
+IronMan.esp|0AAE56|Molerat Remover
+IronMan.esp|11FF99|Mosin Nagant
+IronMan.esp|120F99|Mossberg 500
+IronMan.esp|115808|Mossberg 590
+IronMan.esp|173A35|Norinco Type 56|10
+IronMan.esp|18C004|Overcompensating
 dakrevolverrifle.esp|00000B|Pieper M1893
 fallout4.esm|14831A|Pipe Bolt-Action
 fallout4.esm|14831B|Pipe Revolver
-IronManGuns.esp|0A1F99|PTRD-41
+IronMan.esp|0A1F99|PTRD-41
 t6m_pumpshotgunv2.esp|000060|Pump Shotgun
-IronManGuns.esp|0BAF10|Quick Silver
-IronManGuns.esp|181725|R115 Archangel
-IronManGuns.esp|18CF9A|Remington 1410
-IronManGuns.esp|144F99|Remington 700
+IronMan.esp|0BAF10|Quick Silver
+IronMan.esp|181725|R115 Archangel
+IronMan.esp|18CF9A|Remington 1410
+IronMan.esp|144F99|Remington 700
 cwhuntingshotgun.esp|000F12|Remington 870
 dakpoliceshotgun.esp|000003|Remington 870
 huntingshotgun.esp|000F99|Remington 870
-IronManGuns.esp|010015|Remington 870
+IronMan.esp|010015|Remington 870
 policeweaponpack.esp|00000C|Rioter Mk1
-IronManGuns.esp|0B3005|Rolling Block Rifle
-IronManGuns.esp|17C8A5|Rose Lux
-IronManGuns.esp|147F99|RSh-12
-IronManGuns.esp|0B467C|Ruger Model 44
-IronManGuns.esp|012F9A|Ruger Super Redhawk
+IronMan.esp|0B3005|Rolling Block Rifle
+IronMan.esp|17C8A5|Rose Lux
+IronMan.esp|147F99|RSh-12
+IronMan.esp|0B467C|Ruger Model 44
+IronMan.esp|012F9A|Ruger Super Redhawk
 dakpoliceshotgun.esp|000037|Search Warrant
-IronManGuns.esp|0B0036|Serenity
-IronManGuns.esp|170800|Sjogren Inertia
-IronManGuns.esp|173800|SKS Type 56|10
+IronMan.esp|0B0036|Serenity
+IronMan.esp|170800|Sjogren Inertia
+IronMan.esp|173800|SKS Type 56|10
 revolvers of the wasteland.esp|000076|Smith & Wesson Model 655
-IronManGuns.esp|07B4B0|SPAS-12
-IronManGuns.esp|080528|SPAS-12
-IronManGuns.esp|183804|Springfield model 1910
-IronManGuns.esp|0A2001|Super Comanche
+IronMan.esp|07B4B0|SPAS-12
+IronMan.esp|080528|SPAS-12
+IronMan.esp|183804|Springfield model 1910
+IronMan.esp|0A2001|Super Comanche
 cwhuntingshotgun.esp|00094F|Super Duper Shotgun
-IronManGuns.esp|0AAFA2|Taurus Judge
-IronManGuns.esp|094609|The Deputy
-IronManGuns.esp|0AAE52|The Executive
-IronManGuns.esp|0BAF11|The Final Breath
-IronManGuns.esp|01200C|The Gambler
-IronManGuns.esp|0A103A|The Headhunter
+IronMan.esp|0AAFA2|Taurus Judge
+IronMan.esp|094609|The Deputy
+IronMan.esp|0AAE52|The Executive
+IronMan.esp|0BAF11|The Final Breath
+IronMan.esp|01200C|The Gambler
+IronMan.esp|0A103A|The Headhunter
 cwhuntingshotgun.esp|000950|The Last Word
-IronManGuns.esp|18C085|The Rebooter
-IronManGuns.esp|0B301B|The Sharpshooter
-IronManGuns.esp|17C8A7|The Slagger
-IronManGuns.esp|18177B|Tina's Bundle of Joy
-IronManGuns.esp|098FAA|Toz 12 Mini Rhino
+IronMan.esp|18C085|The Rebooter
+IronMan.esp|0B301B|The Sharpshooter
+IronMan.esp|17C8A7|The Slagger
+IronMan.esp|18177B|Tina's Bundle of Joy
+IronMan.esp|098FAA|Toz 12 Mini Rhino
 dakpoliceshotgun.esp|000036|Unfinished Business
-IronManGuns.esp|0B4490|Valkyrie
-IronManGuns.esp|0A8800|West-Tek APW
+IronMan.esp|0B4490|Valkyrie
+IronMan.esp|0A8800|West-Tek APW
 dlcnukaworld.esm|0415B3|Western Revolver
-IronManGuns.esp|0BAF0D|Winchester Model 1866
-IronManGuns.esp|0A0F9E|Winchester Model 1887
-IronManGuns.esp|017001|Winchester Model 1895
-IronManGuns.esp|1818BE|Wolf's Law
-IronManGuns.esp|112800|Benelli M2
-IronManGuns.esp|13C77C|KS-23
+IronMan.esp|0BAF0D|Winchester Model 1866
+IronMan.esp|0A0F9E|Winchester Model 1887
+IronMan.esp|017001|Winchester Model 1895
+IronMan.esp|1818BE|Wolf's Law
+IronMan.esp|112800|Benelli M2
+IronMan.esp|13C77C|KS-23

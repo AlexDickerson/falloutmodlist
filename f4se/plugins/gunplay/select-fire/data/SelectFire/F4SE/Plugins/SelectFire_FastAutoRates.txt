@@ -2,4 +2,4 @@
 # Read when the game starts. The gun needs an automatic receiver. With the full auto keyword it has semi-auto
 # as well; without it only the two speeds.
 # BFV M1918 BAR, as the M1918A2: 400 and 600 rounds a minute.
-IronManGuns.esp|015F99|1.5
+IronMan.esp|015F99|1.5

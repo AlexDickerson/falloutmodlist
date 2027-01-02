@@ -3,229 +3,229 @@
 # A gun that isn't listed has no family. Lines for mods that aren't installed are skipped.
 
 # Bolt and lever actions, single shots
-IronManGuns.esp|0FA002|bolt|Accuracy International L115A3
-IronManGuns.esp|04AF99|bolt|AI AX50
-IronManGuns.esp|192001|bolt|AMSD OM 50 Nemesis
-IronManGuns.esp|186617|bolt|C115 Eraser
-IronManGuns.esp|029304|bolt|CheyTac M200
-IronManGuns.esp|0C4F99|bolt|Cheytac M200 Intervention
-IronManGuns.esp|09C67A|bolt|Circuit Breaker
-IronManGuns.esp|0A7021|bolt|Croque Monsieur
-IronManGuns.esp|0C7F9A|bolt|Desert Tech SRS
-IronManGuns.esp|0FF06E|bolt|Eliminator
-IronManGuns.esp|186D80|bolt|Enola Gay
-IronManGuns.esp|0A7020|bolt|Fait Accompli
-IronManGuns.esp|0A7002|bolt|FR F2
+IronMan.esp|0FA002|bolt|Accuracy International L115A3
+IronMan.esp|04AF99|bolt|AI AX50
+IronMan.esp|192001|bolt|AMSD OM 50 Nemesis
+IronMan.esp|186617|bolt|C115 Eraser
+IronMan.esp|029304|bolt|CheyTac M200
+IronMan.esp|0C4F99|bolt|Cheytac M200 Intervention
+IronMan.esp|09C67A|bolt|Circuit Breaker
+IronMan.esp|0A7021|bolt|Croque Monsieur
+IronMan.esp|0C7F9A|bolt|Desert Tech SRS
+IronMan.esp|0FF06E|bolt|Eliminator
+IronMan.esp|186D80|bolt|Enola Gay
+IronMan.esp|0A7020|bolt|Fait Accompli
+IronMan.esp|0A7002|bolt|FR F2
 cwmakeshiftscoutrifle.esp|000007|bolt|Handmade Scout Rifle
-IronManGuns.esp|186615|bolt|Harkonnen III
+IronMan.esp|186615|bolt|Harkonnen III
 fallout4.esm|04F46A|bolt|Hunting Rifle
 skb_riflesrebirth.esp|000101|bolt|IFAM-50
-IronManGuns.esp|0FFF9A|bolt|L96A1
-IronManGuns.esp|1000A2|bolt|Lee-Enfield
-IronManGuns.esp|100F99|bolt|Lee-Enfield
+IronMan.esp|0FFF9A|bolt|L96A1
+IronMan.esp|1000A2|bolt|Lee-Enfield
+IronMan.esp|100F99|bolt|Lee-Enfield
 dlccoast.esm|02C8B0|bolt|Lever Action Rifle
 cwmakeshiftscoutrifle.esp|000028|bolt|Longshot
-IronManGuns.esp|1863EE|bolt|M20A1 Anti-Tank Rifle
-IronManGuns.esp|09CFA2|bolt|Marlin 22 40
-IronManGuns.esp|119FA8|bolt|McMillan CS5
-IronManGuns.esp|11FF99|bolt|Mosin Nagant
-IronManGuns.esp|176002|bolt|PGM Hecate II
-IronManGuns.esp|0FC06C|bolt|PGW C14 Timberwolf
+IronMan.esp|1863EE|bolt|M20A1 Anti-Tank Rifle
+IronMan.esp|09CFA2|bolt|Marlin 22 40
+IronMan.esp|119FA8|bolt|McMillan CS5
+IronMan.esp|11FF99|bolt|Mosin Nagant
+IronMan.esp|176002|bolt|PGM Hecate II
+IronMan.esp|0FC06C|bolt|PGW C14 Timberwolf
 fallout4.esm|14831A|bolt|Pipe Bolt-Action
-IronManGuns.esp|0A1F99|bolt|PTRD-41
-IronManGuns.esp|0C40B7|bolt|Puncture
-IronManGuns.esp|0BAF10|bolt|Quick Silver
+IronMan.esp|0A1F99|bolt|PTRD-41
+IronMan.esp|0C40B7|bolt|Puncture
+IronMan.esp|0BAF10|bolt|Quick Silver
 cwmakeshiftscoutrifle.esp|000027|bolt|Quincy's Last Stand
-IronManGuns.esp|144F99|bolt|Remington 700
-IronManGuns.esp|0B3005|bolt|Rolling Block Rifle
-IronManGuns.esp|183804|bolt|Springfield model 1910
-IronManArmor.esp|2429BA|bolt|Sudden Death
-IronManGuns.esp|07D60D|bolt|SV-98
-IronManGuns.esp|1865DF|bolt|Telefrag Rifle
-IronManGuns.esp|176087|bolt|The Classic
-IronManGuns.esp|0BAF11|bolt|The Final Breath
-IronManGuns.esp|0A103A|bolt|The Headhunter
-IronManGuns.esp|0B301B|bolt|The Sharpshooter
-IronManGuns.esp|186616|bolt|Whalegun
-IronManGuns.esp|0BAF0D|bolt|Winchester Model 1866
-IronManGuns.esp|017001|bolt|Winchester Model 1895
+IronMan.esp|144F99|bolt|Remington 700
+IronMan.esp|0B3005|bolt|Rolling Block Rifle
+IronMan.esp|183804|bolt|Springfield model 1910
+IronMan.esp|2429BA|bolt|Sudden Death
+IronMan.esp|07D60D|bolt|SV-98
+IronMan.esp|1865DF|bolt|Telefrag Rifle
+IronMan.esp|176087|bolt|The Classic
+IronMan.esp|0BAF11|bolt|The Final Breath
+IronMan.esp|0A103A|bolt|The Headhunter
+IronMan.esp|0B301B|bolt|The Sharpshooter
+IronMan.esp|186616|bolt|Whalegun
+IronMan.esp|0BAF0D|bolt|Winchester Model 1866
+IronMan.esp|017001|bolt|Winchester Model 1895
 
 # Full-power rifles that reload themselves
-IronManGuns.esp|0A602B|semi|Anchorage Campaign Rifle
-IronManGuns.esp|091742|semi|Barret M82A1
-IronManGuns.esp|0713A3|semi|Barrett M82A1
-IronManGuns.esp|149800|semi|Barrett XM109
-IronManGuns.esp|111860|semi|Blue Betty
-IronManGuns.esp|12DA11|semi|Boneshaker
+IronMan.esp|0A602B|semi|Anchorage Campaign Rifle
+IronMan.esp|091742|semi|Barret M82A1
+IronMan.esp|0713A3|semi|Barrett M82A1
+IronMan.esp|149800|semi|Barrett XM109
+IronMan.esp|111860|semi|Blue Betty
+IronMan.esp|12DA11|semi|Boneshaker
 diadks.esp|000071|semi|Chuck's Memento
 diadks.esp|000070|semi|Circle of Steel
 combatrifleattachment+weaponryexpansion.esp|000F9B|semi|Co-Battle Rifle
-IronManGuns.esp|0915CD|semi|Cobra Assault Cannon
-IronManGuns.esp|096741|semi|Colt Rangemaster
-IronManGuns.esp|09D886|semi|Contract Killer
+IronMan.esp|0915CD|semi|Cobra Assault Cannon
+IronMan.esp|096741|semi|Colt Rangemaster
+IronMan.esp|09D886|semi|Contract Killer
 combatrifleattachment+weaponryexpansion.esp|00008B|semi|Counter Assault Rifle
-IronManGuns.esp|0C33A9|semi|Death Squad
-IronManGuns.esp|055800|semi|DKS-501
+IronMan.esp|0C33A9|semi|Death Squad
+IronMan.esp|055800|semi|DKS-501
 diadks.esp|000043|semi|DKS-501
 combatrifleattachment+weaponryexpansion.esp|00014F|semi|Double Trouble
-IronManGuns.esp|043800|semi|EBR-14
-IronManGuns.esp|0C0F99|semi|EM-2
-IronManGuns.esp|0A6006|semi|FN FAL
+IronMan.esp|043800|semi|EBR-14
+IronMan.esp|0C0F99|semi|EM-2
+IronMan.esp|0A6006|semi|FN FAL
 schotel22.esp|0009CD|semi|FN SCAR
-IronManGuns.esp|0C3081|semi|HK G28
-IronManGuns.esp|0E3F99|semi|HK G3
+IronMan.esp|0C3081|semi|HK G28
+IronMan.esp|0E3F99|semi|HK G3
 skb_riflesrebirth.esp|000088|semi|IF54
 dakrevolverrifle.esp|00002A|semi|Impaciencia
-IronManGuns.esp|185623|semi|Intervention
-IronManGuns.esp|0C327B|semi|Jager
-IronManGuns.esp|111F99|semi|M1 Garand
-IronManGuns.esp|0C6800|semi|M14
-IronManGuns.esp|110F9A|semi|M1A Rifle
-IronManGuns.esp|096621|semi|Manhunter
-IronManGuns.esp|0BDF99|semi|OMEN Watchman
+IronMan.esp|185623|semi|Intervention
+IronMan.esp|0C327B|semi|Jager
+IronMan.esp|111F99|semi|M1 Garand
+IronMan.esp|0C6800|semi|M14
+IronMan.esp|110F9A|semi|M1A Rifle
+IronMan.esp|096621|semi|Manhunter
+IronMan.esp|0BDF99|semi|OMEN Watchman
 dakrevolverrifle.esp|00000B|semi|Pieper M1893
-IronManGuns.esp|096E4A|semi|Rangemaster
+IronMan.esp|096E4A|semi|Rangemaster
 diadks.esp|000072|semi|Rifle of Independence
-IronManGuns.esp|0E30B7|semi|Salvation
-IronManGuns.esp|091322|semi|Snake Eyes
-IronManGuns.esp|0C30D0|semi|SR-25
-IronManGuns.esp|12DF99|semi|SR-25
-IronManGuns.esp|17F003|semi|SVD
-IronManGuns.esp|180F99|semi|SVT-40
-IronManGuns.esp|1808C0|semi|SVT40Blue
-IronManGuns.esp|1808AC|semi|SVT40Red
+IronMan.esp|0E30B7|semi|Salvation
+IronMan.esp|091322|semi|Snake Eyes
+IronMan.esp|0C30D0|semi|SR-25
+IronMan.esp|12DF99|semi|SR-25
+IronMan.esp|17F003|semi|SVD
+IronMan.esp|180F99|semi|SVT-40
+IronMan.esp|1808C0|semi|SVT40Blue
+IronMan.esp|1808AC|semi|SVT40Red
 schotel22.esp|0009E8|semi|TAQ-17
 schotel22.esp|0009CE|semi|TAQ-M
-IronManGuns.esp|0A601A|semi|The Right Arm
-IronManGuns.esp|0A6031|semi|The Scavenger
-IronManGuns.esp|111852|semi|This Machine
-IronManGuns.esp|176088|semi|Tunnel Snakes Special
-IronManGuns.esp|09D074|semi|Walther WA 2000
+IronMan.esp|0A601A|semi|The Right Arm
+IronMan.esp|0A6031|semi|The Scavenger
+IronMan.esp|111852|semi|This Machine
+IronMan.esp|176088|semi|Tunnel Snakes Special
+IronMan.esp|09D074|semi|Walther WA 2000
 schotel22.esp|000840|semi|Warfighter
 
 # 5.56 rifles, AKs and other light rifles
-IronManGuns.esp|03FFD7|assault|AAC Honey Badger
-IronManGuns.esp|12B001|assault|ACR
-IronManGuns.esp|18802C|assault|ACR
-IronManGuns.esp|016F99|assault|AEK-973
-IronManGuns.esp|042F99|assault|Ak 5C
-IronManGuns.esp|126236|assault|AK-103
-IronManGuns.esp|197254|assault|AK-12
-IronManGuns.esp|126001|assault|AK-47
-IronManGuns.esp|126235|assault|AK-74
-IronManGuns.esp|19732B|assault|AK-74M
+IronMan.esp|03FFD7|assault|AAC Honey Badger
+IronMan.esp|12B001|assault|ACR
+IronMan.esp|18802C|assault|ACR
+IronMan.esp|016F99|assault|AEK-973
+IronMan.esp|042F99|assault|Ak 5C
+IronMan.esp|126236|assault|AK-103
+IronMan.esp|197254|assault|AK-12
+IronMan.esp|126001|assault|AK-47
+IronMan.esp|126235|assault|AK-74
+IronMan.esp|19732B|assault|AK-74M
 krebs.esp|000FA4|assault|AK-Krebs
-IronManGuns.esp|1262A1|assault|AK103 (Dust Cover removed)
-IronManGuns.esp|07D465|assault|AKM
-IronManGuns.esp|126234|assault|AKM
-IronManGuns.esp|19716F|assault|AKM
-IronManGuns.esp|0CB9E4|assault|All American
-IronManGuns.esp|044824|assault|AM-17
-IronManGuns.esp|08AFAA|assault|AR-180
-IronManGuns.esp|01484E|assault|AS Val
-IronManGuns.esp|06704A|assault|AS Val
-IronManGuns.esp|132001|assault|AS Val
+IronMan.esp|1262A1|assault|AK103 (Dust Cover removed)
+IronMan.esp|07D465|assault|AKM
+IronMan.esp|126234|assault|AKM
+IronMan.esp|19716F|assault|AKM
+IronMan.esp|0CB9E4|assault|All American
+IronMan.esp|044824|assault|AM-17
+IronMan.esp|08AFAA|assault|AR-180
+IronMan.esp|01484E|assault|AS Val
+IronMan.esp|06704A|assault|AS Val
+IronMan.esp|132001|assault|AS Val
 fallout4.esm|00463F|assault|Assault Rifle
-IronManGuns.esp|0CB944|assault|Atom's Glory
-IronManGuns.esp|0528A7|assault|Azrael
+IronMan.esp|0CB944|assault|Atom's Glory
+IronMan.esp|0528A7|assault|Azrael
 bo24coslo.esp|000953|assault|BETA
-IronManGuns.esp|0528A0|assault|Blast from the Past
-IronManGuns.esp|0429F6|assault|Blue Bird
-IronManGuns.esp|052847|assault|Bozar
+IronMan.esp|0528A0|assault|Blast from the Past
+IronMan.esp|0429F6|assault|Blue Bird
+IronMan.esp|052847|assault|Bozar
 wzxm4.esp|000287|assault|CAR-15
 bo24coslo.esp|000F99|assault|Colt 723
 wzxm4.esp|000001|assault|Colt Commando
-IronManGuns.esp|0CB800|assault|Colt Model 715
-IronManGuns.esp|0CB81E|assault|Colt Model 715-P
+IronMan.esp|0CB800|assault|Colt Model 715
+IronMan.esp|0CB81E|assault|Colt Model 715-P
 fallout4.esm|0DF42E|assault|Combat Rifle
-IronManGuns.esp|1739A7|assault|Decapitalist
-IronManGuns.esp|0CD81B|assault|Factor
+IronMan.esp|1739A7|assault|Decapitalist
+IronMan.esp|0CD81B|assault|Factor
 [cod]bo6_fresno.esp|000F99|assault|FAMAS
-IronManGuns.esp|0E5FF1|assault|FAMAS
+IronMan.esp|0E5FF1|assault|FAMAS
 [cod]bo6_fresno.esp|00018D|assault|FAMAS Arcade
 [cod]bo6_fresno.esp|00017C|assault|FAMAS Lockdown
-IronManGuns.esp|0C8FF1|assault|FN F2000
-IronManGuns.esp|0C1FD7|assault|FN MK16
-IronManGuns.esp|0C1166|assault|FN SCAR-SC
-IronManGuns.esp|0A903A|assault|Freedom Fighter
-IronManGuns.esp|1261BA|assault|Golden Dragon
+IronMan.esp|0C8FF1|assault|FN F2000
+IronMan.esp|0C1FD7|assault|FN MK16
+IronMan.esp|0C1166|assault|FN SCAR-SC
+IronMan.esp|0A903A|assault|Freedom Fighter
+IronMan.esp|1261BA|assault|Golden Dragon
 wzxm4.esp|0002BE|assault|Great Pacific
-IronManGuns.esp|1261C0|assault|Grizzled
-IronManGuns.esp|0CB9A4|assault|Handmade Gauss Rifle
+IronMan.esp|1261C0|assault|Grizzled
+IronMan.esp|0CB9A4|assault|Handmade Gauss Rifle
 dlcnukaworld.esm|033B60|assault|Handmade Rifle
-IronManGuns.esp|0AD038|assault|Heatseeker
-IronManGuns.esp|02DF99|assault|Heckler & Koch HK433
-IronManGuns.esp|0E2F99|assault|HK G11
-IronManGuns.esp|06818C|assault|HK G36
-IronManGuns.esp|0C2F9E|assault|HK G36
+IronMan.esp|0AD038|assault|Heatseeker
+IronMan.esp|02DF99|assault|Heckler & Koch HK433
+IronMan.esp|0E2F99|assault|HK G11
+IronMan.esp|06818C|assault|HK G36
+IronMan.esp|0C2F9E|assault|HK G36
 g36complex.esp|000F9E|assault|HK G36
-IronManGuns.esp|0E4F99|assault|Honey Badger
+IronMan.esp|0E4F99|assault|Honey Badger
 dakwin1907.esp|00008B|assault|Hurt Me Plenty
-IronManGuns.esp|0B448F|assault|Insecticide
-IronManGuns.esp|018F99|assault|IWI Galil ACE 32
-IronManGuns.esp|127304|assault|Izhmash AN-94
-IronManGuns.esp|0E2862|assault|Jack In the Box
-IronManGuns.esp|002FF1|assault|KBP OTs-14 Groza
-IronManGuns.esp|0AD004|assault|Keltec M43
-IronManGuns.esp|0E2863|assault|Kraut Space Magic
-IronManGuns.esp|0CB974|assault|Lovemaker
+IronMan.esp|0B448F|assault|Insecticide
+IronMan.esp|018F99|assault|IWI Galil ACE 32
+IronMan.esp|127304|assault|Izhmash AN-94
+IronMan.esp|0E2862|assault|Jack In the Box
+IronMan.esp|002FF1|assault|KBP OTs-14 Groza
+IronMan.esp|0AD004|assault|Keltec M43
+IronMan.esp|0E2863|assault|Kraut Space Magic
+IronMan.esp|0CB974|assault|Lovemaker
 skb_riflesrebirth.esp|000245|assault|LR-72
-IronManGuns.esp|00E801|assault|M1 Carbine
+IronMan.esp|00E801|assault|M1 Carbine
 wzxm4.esp|00023D|assault|M16A1
 wzxm4.esp|0001FE|assault|M16A2
-IronManGuns.esp|0A9FA2|assault|M1944 Hyde
+IronMan.esp|0A9FA2|assault|M1944 Hyde
 mw1mike4.esp|000001|assault|M4A1
-IronManGuns.esp|00F001|assault|M4A1
+IronMan.esp|00F001|assault|M4A1
 mwr_m4a1.esp|000F99|assault|M4A1
-IronManGuns.esp|1321DD|assault|Malphas
-IronManGuns.esp|058F1B|assault|Mk 12
-IronManGuns.esp|11EF9D|assault|Mk 18
+IronMan.esp|1321DD|assault|Malphas
+IronMan.esp|058F1B|assault|Mk 12
+IronMan.esp|11EF9D|assault|Mk 18
 wzxm4.esp|0002D9|assault|Mk 18
-IronManGuns.esp|0C5800|assault|MSBS Grot
-IronManGuns.esp|133929|assault|NDR
-IronManGuns.esp|173800|assault|Norinco Type 56
-IronManGuns.esp|0F5F99|assault|NV4
-IronManGuns.esp|187002|assault|Objective Rifle
+IronMan.esp|0C5800|assault|MSBS Grot
+IronMan.esp|133929|assault|NDR
+IronMan.esp|173800|assault|Norinco Type 56
+IronMan.esp|0F5F99|assault|NV4
+IronMan.esp|187002|assault|Objective Rifle
 combatrifleattachment+weaponryexpansion.esp|000064|assault|Paratrooper Rifle
-IronManGuns.esp|0CB9E5|assault|Patriot
-IronManGuns.esp|1261B4|assault|Pink Perforator
-IronManGuns.esp|11E204|assault|Punisher
+IronMan.esp|0CB9E5|assault|Patriot
+IronMan.esp|1261B4|assault|Pink Perforator
+IronMan.esp|11E204|assault|Punisher
 dlccoast.esm|025FC4|assault|Radium Rifle
 wzxm4.esp|00020C|assault|Rattler
-IronManGuns.esp|03E1F7|assault|Reinforcer
-IronManGuns.esp|0E2860|assault|Ricardos Revenge
-IronManGuns.esp|0E2861|assault|Robot Space Magic
-IronManGuns.esp|0B4EDE|assault|Ruger 10/22
-IronManGuns.esp|0B467C|assault|Ruger Model 44
-IronManGuns.esp|0AD037|assault|Sentinel
-IronManGuns.esp|07D4D7|assault|SIG SG 550
-IronManGuns.esp|03EF99|assault|SIG SG 552
-IronManGuns.esp|173A35|assault|SKS Type 56
+IronMan.esp|03E1F7|assault|Reinforcer
+IronMan.esp|0E2860|assault|Ricardos Revenge
+IronMan.esp|0E2861|assault|Robot Space Magic
+IronMan.esp|0B4EDE|assault|Ruger 10/22
+IronMan.esp|0B467C|assault|Ruger Model 44
+IronMan.esp|0AD037|assault|Sentinel
+IronMan.esp|07D4D7|assault|SIG SG 550
+IronMan.esp|03EF99|assault|SIG SG 552
+IronMan.esp|173A35|assault|SKS Type 56
 wzxm4.esp|0002A5|assault|Souvenir
 wzxm4.esp|00020D|assault|Space Explorer
 ru556.esp|000F99|assault|SR-556
-IronManGuns.esp|060FBF|assault|Steyr AUG
-IronManGuns.esp|049FAD|assault|Steyr AUG A1
-IronManGuns.esp|0CB9DC|assault|Survivalist's Rifle
+IronMan.esp|060FBF|assault|Steyr AUG
+IronMan.esp|049FAD|assault|Steyr AUG A1
+IronMan.esp|0CB9DC|assault|Survivalist's Rifle
 wzxm4.esp|00020E|assault|Talon Envy
 schotel22.esp|000841|assault|TAQ
 schotel22.esp|0009CC|assault|TAQ-56
 schotel22.esp|00083F|assault|TAQ-SC
-IronManGuns.esp|189F9C|assault|Tavor X95
+IronMan.esp|189F9C|assault|Tavor X95
 skb_riflesrebirth.esp|0001A2|assault|TD-64
 wzxm4.esp|000213|assault|The Battle Doc
 dakwin1907.esp|000059|assault|The Long Arm
-IronManGuns.esp|0C526D|assault|The Shadow Murlock
-IronManGuns.esp|0429E4|assault|The Special Snowflake
-IronManGuns.esp|08AEEC|assault|The Unforgiven
+IronMan.esp|0C526D|assault|The Shadow Murlock
+IronMan.esp|0429E4|assault|The Special Snowflake
+IronMan.esp|08AEEC|assault|The Unforgiven
 dakwin1907.esp|00008C|assault|Trench Cleaner
 aks of the wasteland.esp|000001|assault|Type 56
-IronManGuns.esp|126233|assault|Type 56
-IronManGuns.esp|0E50EA|assault|Vae Victis
-IronManGuns.esp|0B4490|assault|Valkyrie
+IronMan.esp|126233|assault|Type 56
+IronMan.esp|0E50EA|assault|Vae Victis
+IronMan.esp|0B4490|assault|Valkyrie
 wzxm4.esp|00028F|assault|Vex Lord
-IronManGuns.esp|014F9B|assault|VSS Vintorez
-IronManGuns.esp|11803B|assault|Vulcan-M "Malyuk"
+IronMan.esp|014F9B|assault|VSS Vintorez
+IronMan.esp|11803B|assault|Vulcan-M "Malyuk"
 wzxm4.esp|00020F|assault|Warlock
 wzxm4.esp|000291|assault|Western Wall II
 skb_riflesrebirth.esp|000F99|assault|WH-77
@@ -234,276 +234,276 @@ dakwin1907.esp|000F9F|assault|Winchester Model 1907
 
 # Submachine guns and pistol-round carbines
 mwmpapa5.esp|000139|smg|Admiral's Pride
-IronManGuns.esp|0461B6|smg|American 180
-IronManGuns.esp|046800|smg|American 180
-IronManGuns.esp|0AF053|smg|Anarchist's Annihilator
+IronMan.esp|0461B6|smg|American 180
+IronMan.esp|046800|smg|American 180
+IronMan.esp|0AF053|smg|Anarchist's Annihilator
 mwmpapa5.esp|000160|smg|Ashen Skies
 mwmpapa5.esp|00016E|smg|BANISHER
-IronManGuns.esp|179003|smg|BIOHAZARD
-IronManGuns.esp|099F1C|smg|Bloodlust
-IronManGuns.esp|08F001|smg|Calico M100
-IronManGuns.esp|0B9006|smg|Carl Gustaf m/45
-IronManGuns.esp|0AB028|smg|Civil Unrest
-IronManGuns.esp|0AB043|smg|Commonwealth Carbine
+IronMan.esp|179003|smg|BIOHAZARD
+IronMan.esp|099F1C|smg|Bloodlust
+IronMan.esp|08F001|smg|Calico M100
+IronMan.esp|0B9006|smg|Carl Gustaf m/45
+IronMan.esp|0AB028|smg|Civil Unrest
+IronMan.esp|0AB043|smg|Commonwealth Carbine
 infiltratorsmg.esp|000F9A|smg|CS/LS6
-IronManGuns.esp|0B602F|smg|Devastator
+IronMan.esp|0B602F|smg|Devastator
 mwmpapa5.esp|00013D|smg|DUCAT
-IronManGuns.esp|088FA8|smg|Enfield MP-45
+IronMan.esp|088FA8|smg|Enfield MP-45
 policeweaponpack.esp|000093|smg|Enforcer Mk2
-IronManGuns.esp|0886CE|smg|Fatal Flurry
-IronManGuns.esp|179001|smg|Fluorite
-IronManGuns.esp|05E557|smg|FN P90
-IronManGuns.esp|0B6030|smg|Furious Flakker
+IronMan.esp|0886CE|smg|Fatal Flurry
+IronMan.esp|179001|smg|Fluorite
+IronMan.esp|05E557|smg|FN P90
+IronMan.esp|0B6030|smg|Furious Flakker
 dakhomemadevityaz.esp|000002|smg|Handmade Assault SMG
-IronManGuns.esp|0A3004|smg|Handmade SMG
+IronMan.esp|0A3004|smg|Handmade SMG
 cwmp5.esp|000F99|smg|HK MP5
-IronManGuns.esp|0EBF99|smg|HK MP5
+IronMan.esp|0EBF99|smg|HK MP5
 mwmpapa5.esp|000001|smg|HK MP5
-IronManGuns.esp|0EB883|smg|HK MP5K
-IronManGuns.esp|12200B|smg|HK MP7
-IronManGuns.esp|122120|smg|HK MP7A2 Nighthunter
-IronManGuns.esp|0C9F9A|smg|HK MP9
-IronManGuns.esp|0ECFCE|smg|HK UMP
-IronManGuns.esp|0AF800|smg|Ingram MAC-10
+IronMan.esp|0EB883|smg|HK MP5K
+IronMan.esp|12200B|smg|HK MP7
+IronMan.esp|122120|smg|HK MP7A2 Nighthunter
+IronMan.esp|0C9F9A|smg|HK MP9
+IronMan.esp|0ECFCE|smg|HK UMP
+IronMan.esp|0AF800|smg|Ingram MAC-10
 mac10.esp|000F9B|smg|Ingram MAC-10
-IronManGuns.esp|0B9091|smg|Jormungandr
+IronMan.esp|0B9091|smg|Jormungandr
 wzxm4.esp|000286|smg|M16K
-IronManGuns.esp|0E7F99|smg|M3 Grease Gun
-IronManGuns.esp|0AB035|smg|Marauder Machine Pistol
+IronMan.esp|0E7F99|smg|M3 Grease Gun
+IronMan.esp|0AB035|smg|Marauder Machine Pistol
 mwmpapa5.esp|000147|smg|MOT
-IronManGuns.esp|0AF051|smg|No Mercy
-IronManGuns.esp|0A308A|smg|Pipe Dream
-IronManGuns.esp|130001|smg|PP-19 Bizon
-IronManGuns.esp|0F6811|smg|PP-91 Kedr
-IronManGuns.esp|13F929|smg|PPS-43
-IronManGuns.esp|13F95E|smg|PPS-43
-IronManGuns.esp|140800|smg|PPSh-41
+IronMan.esp|0AF051|smg|No Mercy
+IronMan.esp|0A308A|smg|Pipe Dream
+IronMan.esp|130001|smg|PP-19 Bizon
+IronMan.esp|0F6811|smg|PP-91 Kedr
+IronMan.esp|13F929|smg|PPS-43
+IronMan.esp|13F95E|smg|PPS-43
+IronMan.esp|140800|smg|PPSh-41
 combatrifleattachment+weaponryexpansion.esp|000150|smg|Prototype PCR
 mwmpapa5.esp|000143|smg|RAZORWIRE
 cw127mmsmg.esp|000608|smg|Sandman
-IronManGuns.esp|0A3088|smg|Scavver's SMG
+IronMan.esp|0A3088|smg|Scavver's SMG
 cw127mmsmg.esp|000FA0|smg|SIG Sauer 12.7mm SMG
-IronManGuns.esp|0461B7|smg|Silenced .22 SMG
-IronManGuns.esp|099F9C|smg|Skorpion vz. 61
+IronMan.esp|0461B7|smg|Silenced .22 SMG
+IronMan.esp|099F9C|smg|Skorpion vz. 61
 combatrifleattachment+weaponryexpansion.esp|00002E|smg|Soviet Submachine Gun
-IronManGuns.esp|0B6004|smg|Spitfire Carbine
-IronManGuns.esp|179800|smg|SR-2 Veresk
-IronManGuns.esp|17A800|smg|Sten Mk II
+IronMan.esp|0B6004|smg|Spitfire Carbine
+IronMan.esp|179800|smg|SR-2 Veresk
+IronMan.esp|17A800|smg|Sten Mk II
 fallout4.esm|15B043|smg|Submachine Gun
-IronManGuns.esp|103F99|smg|Colt M1928A1 Thompson
-IronManGuns.esp|17E800|smg|Suomi KP-31
-IronManGuns.esp|013800|smg|TEC-22
-IronManGuns.esp|0AF042|smg|The Daywalker
-IronManGuns.esp|0B9092|smg|The Fire Breather
+IronMan.esp|103F99|smg|Colt M1928A1 Thompson
+IronMan.esp|17E800|smg|Suomi KP-31
+IronMan.esp|013800|smg|TEC-22
+IronMan.esp|0AF042|smg|The Daywalker
+IronMan.esp|0B9092|smg|The Fire Breather
 skb_riflesrebirth.esp|000068|smg|TNP-45 Submachine Gun
-IronManGuns.esp|0A3094|smg|Tooth and Nail
+IronMan.esp|0A3094|smg|Tooth and Nail
 mwmpapa5.esp|000177|smg|ULTIMATUM
-IronManGuns.esp|179002|smg|Vapor
+IronMan.esp|179002|smg|Vapor
 dakhomemadevityaz.esp|000035|smg|Whisper
-IronManGuns.esp|0AB008|smg|Wilkinson Arms Linda
+IronMan.esp|0AB008|smg|Wilkinson Arms Linda
 
 # Shotguns
-IronManGuns.esp|17083A|shotgun|(Damaged) Sjogren Inertia
-IronManGuns.esp|040800|shotgun|AA-12
-IronManGuns.esp|0B1804|shotgun|AA-12 Prototype
-IronManGuns.esp|17C800|shotgun|Armsel Striker
-IronManGuns.esp|0B13FA|shotgun|Atom's Might
-IronManGuns.esp|0B13FE|shotgun|Bandit Blaster
-IronManGuns.esp|112800|shotgun|Benelli M2
-IronManGuns.esp|115021|shotgun|Bravo Breacher
-IronManGuns.esp|08BAC9|shotgun|Browning Auto-5
-IronManGuns.esp|0B1400|shotgun|Burning Rubber
+IronMan.esp|17083A|shotgun|(Damaged) Sjogren Inertia
+IronMan.esp|040800|shotgun|AA-12
+IronMan.esp|0B1804|shotgun|AA-12 Prototype
+IronMan.esp|17C800|shotgun|Armsel Striker
+IronMan.esp|0B13FA|shotgun|Atom's Might
+IronMan.esp|0B13FE|shotgun|Bandit Blaster
+IronMan.esp|112800|shotgun|Benelli M2
+IronMan.esp|115021|shotgun|Bravo Breacher
+IronMan.esp|08BAC9|shotgun|Browning Auto-5
+IronMan.esp|0B1400|shotgun|Burning Rubber
 dp_caravanshotgun.esp|000F9A|shotgun|Caravan Shotgun
-IronManGuns.esp|101800|shotgun|Citori 725
-IronManGuns.esp|0B2012|shotgun|Colt Supressor
+IronMan.esp|101800|shotgun|Citori 725
+IronMan.esp|0B2012|shotgun|Colt Supressor
 fallout4.esm|14831C|shotgun|Combat Shotgun
-IronManGuns.esp|0B2086|shotgun|Creeping Death
-IronManGuns.esp|098DD0|shotgun|Diamond Dog
+IronMan.esp|0B2086|shotgun|Creeping Death
+IronMan.esp|098DD0|shotgun|Diamond Dog
 huntingshotgun.esp|000855|shotgun|Dinner Bell
 fallout4.esm|092217|shotgun|Double-Barrel Shotgun
-IronManGuns.esp|1838CE|shotgun|Express Shotgun
-IronManGuns.esp|0986D6|shotgun|Fire Hazard
-IronManGuns.esp|0E1F9F|shotgun|Fostech Origin 12
-IronManGuns.esp|17C8AD|shotgun|Friendly to the Lore
-IronManGuns.esp|0A0099|shotgun|Frontier Justice
-IronManArmor.esp|242947|shotgun|Heavy Shotgun
-IronManGuns.esp|0AAE54|shotgun|Highwayman Handcannon
-IronManGuns.esp|17083E|shotgun|Holy Sjogren Inertia
-IronManGuns.esp|08D291|shotgun|Hypocratic Oath
-IronManGuns.esp|0A006F|shotgun|Judgement
-IronManGuns.esp|17C8AA|shotgun|KRAKEN
-IronManGuns.esp|13C77C|shotgun|KS-23
-IronManGuns.esp|0F9800|shotgun|KV Broadside
-IronManGuns.esp|08B07A|shotgun|Layla
+IronMan.esp|1838CE|shotgun|Express Shotgun
+IronMan.esp|0986D6|shotgun|Fire Hazard
+IronMan.esp|0E1F9F|shotgun|Fostech Origin 12
+IronMan.esp|17C8AD|shotgun|Friendly to the Lore
+IronMan.esp|0A0099|shotgun|Frontier Justice
+IronMan.esp|242947|shotgun|Heavy Shotgun
+IronMan.esp|0AAE54|shotgun|Highwayman Handcannon
+IronMan.esp|17083E|shotgun|Holy Sjogren Inertia
+IronMan.esp|08D291|shotgun|Hypocratic Oath
+IronMan.esp|0A006F|shotgun|Judgement
+IronMan.esp|17C8AA|shotgun|KRAKEN
+IronMan.esp|13C77C|shotgun|KS-23
+IronMan.esp|0F9800|shotgun|KV Broadside
+IronMan.esp|08B07A|shotgun|Layla
 huntingshotgun.esp|000854|shotgun|Manhunter
-IronManGuns.esp|0AAE56|shotgun|Molerat Remover
-IronManGuns.esp|120F99|shotgun|Mossberg 500
-IronManGuns.esp|115808|shotgun|Mossberg 590
+IronMan.esp|0AAE56|shotgun|Molerat Remover
+IronMan.esp|120F99|shotgun|Mossberg 500
+IronMan.esp|115808|shotgun|Mossberg 590
 combatrifleattachment+weaponryexpansion.esp|00012F|shotgun|Olympus
-IronManGuns.esp|18C004|shotgun|Overcompensating
+IronMan.esp|18C004|shotgun|Overcompensating
 t6m_pumpshotgunv2.esp|000060|shotgun|Pump Shotgun
-IronManGuns.esp|176094|shotgun|Rat Runners Experimental
-IronManGuns.esp|18CF9A|shotgun|Remington 1410
+IronMan.esp|176094|shotgun|Rat Runners Experimental
+IronMan.esp|18CF9A|shotgun|Remington 1410
 cwhuntingshotgun.esp|000F12|shotgun|Remington 870
 dakpoliceshotgun.esp|000003|shotgun|Remington 870
 huntingshotgun.esp|000F99|shotgun|Remington 870
-IronManGuns.esp|010015|shotgun|Remington 870
+IronMan.esp|010015|shotgun|Remington 870
 policeweaponpack.esp|00000C|shotgun|Rioter Mk1
-IronManGuns.esp|17C8A5|shotgun|Rose Lux
-IronManGuns.esp|0B2085|shotgun|Scoundrels Scattergun
+IronMan.esp|17C8A5|shotgun|Rose Lux
+IronMan.esp|0B2085|shotgun|Scoundrels Scattergun
 dakpoliceshotgun.esp|000037|shotgun|Search Warrant
-IronManGuns.esp|170800|shotgun|Sjogren Inertia
-IronManGuns.esp|08D067|shotgun|Smith & Wesson AS
-IronManGuns.esp|07B4B0|shotgun|SPAS-12
-IronManGuns.esp|080528|shotgun|SPAS-12
+IronMan.esp|170800|shotgun|Sjogren Inertia
+IronMan.esp|08D067|shotgun|Smith & Wesson AS
+IronMan.esp|07B4B0|shotgun|SPAS-12
+IronMan.esp|080528|shotgun|SPAS-12
 cwhuntingshotgun.esp|00094F|shotgun|Super Duper Shotgun
-IronManGuns.esp|0AAFA2|shotgun|Taurus Judge
-IronManGuns.esp|0AAE52|shotgun|The Executive
+IronMan.esp|0AAFA2|shotgun|Taurus Judge
+IronMan.esp|0AAE52|shotgun|The Executive
 cwhuntingshotgun.esp|000950|shotgun|The Last Word
-IronManGuns.esp|18C085|shotgun|The Rebooter
-IronManGuns.esp|17C8A7|shotgun|The Slagger
-IronManGuns.esp|098FAA|shotgun|Toz 12 Mini Rhino
+IronMan.esp|18C085|shotgun|The Rebooter
+IronMan.esp|17C8A7|shotgun|The Slagger
+IronMan.esp|098FAA|shotgun|Toz 12 Mini Rhino
 dakpoliceshotgun.esp|000036|shotgun|Unfinished Business
-IronManGuns.esp|11D800|shotgun|VLK Rogue
-IronManGuns.esp|0A0F9E|shotgun|Winchester Model 1887
+IronMan.esp|11D800|shotgun|VLK Rogue
+IronMan.esp|0A0F9E|shotgun|Winchester Model 1887
 
 # Light machine guns
-IronManGuns.esp|12E92F|lmg|BLOWtorch
+IronMan.esp|12E92F|lmg|BLOWtorch
 dakbar.esp|00006B|lmg|Bootlegger
 folon_bren.esp|000F99|lmg|Bren Mk1
-IronManGuns.esp|12E937|lmg|Buster
-IronManGuns.esp|12E948|lmg|Buzzkill
-IronManGuns.esp|12E952|lmg|Cipher
+IronMan.esp|12E937|lmg|Buster
+IronMan.esp|12E948|lmg|Buzzkill
+IronMan.esp|12E952|lmg|Cipher
 combatrifleattachment+weaponryexpansion.esp|0000AA|lmg|Combat Machine Gun
-IronManGuns.esp|17505F|lmg|Faded Glory
-IronManGuns.esp|12E94D|lmg|Gold Star
+IronMan.esp|17505F|lmg|Faded Glory
+IronMan.esp|12E94D|lmg|Gold Star
 dakbar.esp|00006D|lmg|Greased Lightning
-IronManGuns.esp|17503D|lmg|Greed Machine
+IronMan.esp|17503D|lmg|Greed Machine
 dakbar.esp|00006C|lmg|Green Meanie
-IronManGuns.esp|17505E|lmg|Hot Rodder
-IronManGuns.esp|0F2800|lmg|Huot Automatic Rifle
+IronMan.esp|17505E|lmg|Hot Rodder
+IronMan.esp|0F2800|lmg|Huot Automatic Rifle
 dakbar.esp|000F9D|lmg|M1918 BAR
 cw-nvlmg.esp|000073|lmg|M244
-IronManGuns.esp|0758D6|lmg|M249 SAW
-IronManGuns.esp|12EF99|lmg|MG 34
-IronManGuns.esp|175BB4|lmg|Phalanx
+IronMan.esp|0758D6|lmg|M249 SAW
+IronMan.esp|12EF99|lmg|MG 34
+IronMan.esp|175BB4|lmg|Phalanx
 cw-nvlmg.esp|0001B1|lmg|Red Maker
-IronManGuns.esp|1262A0|lmg|RPK
-IronManGuns.esp|174F99|lmg|Shoulder Mounted M2
+IronMan.esp|1262A0|lmg|RPK
+IronMan.esp|174F99|lmg|Shoulder Mounted M2
 cw-nvlmg.esp|0001B0|lmg|The Nomad
-IronManGuns.esp|175F9B|lmg|West-Tek B7KOM
+IronMan.esp|175F9B|lmg|West-Tek B7KOM
 
 # Pistols and revolvers
-IronManGuns.esp|0130CD|pistol|.22 Autorevolver
-IronManGuns.esp|18AF99|pistol|.223 Pistol
-IronManGuns.esp|1814D9|pistol|.357 Magnum
+IronMan.esp|0130CD|pistol|.22 Autorevolver
+IronMan.esp|18AF99|pistol|.223 Pistol
+IronMan.esp|1814D9|pistol|.357 Magnum
 dlcnukaworld.esm|05221E|pistol|.44
 fallout4.esm|0CE97D|pistol|.44
 fallout4.esm|004822|pistol|10mm
 sigsauer127.esp|00085E|pistol|12.7mm
 sigsauer127.esp|00085F|pistol|12.7mm
-IronManGuns.esp|0BC1A3|pistol|1911 - Big
+IronMan.esp|0BC1A3|pistol|1911 - Big
 45autopistol.esp|000894|pistol|A Light Shining In Darkness
-IronManGuns.esp|0BC131|pistol|Armistice - DEBUG
-IronManGuns.esp|095743|pistol|Auto-9
-IronManGuns.esp|124F99|pistol|Basilisk
-IronManGuns.esp|095F99|pistol|Beretta 93R
-IronManGuns.esp|06A94A|pistol|Beretta M9
-IronManGuns.esp|14A172|pistol|Beretta M9
+IronMan.esp|0BC131|pistol|Armistice - DEBUG
+IronMan.esp|095743|pistol|Auto-9
+IronMan.esp|124F99|pistol|Basilisk
+IronMan.esp|095F99|pistol|Beretta 93R
+IronMan.esp|06A94A|pistol|Beretta M9
+IronMan.esp|14A172|pistol|Beretta M9
 9mmpistol.esp|00088D|pistol|Bloody Mary
-IronManGuns.esp|04B86F|pistol|Borchardt C93
-IronManGuns.esp|04BF9B|pistol|Borchardt C93
+IronMan.esp|04B86F|pistol|Borchardt C93
+IronMan.esp|04BF9B|pistol|Borchardt C93
 9mmpistol.esp|000F99|pistol|Browning Hi-Power
-IronManGuns.esp|001FA5|pistol|Browning Hi-Power
-IronManGuns.esp|14A16E|pistol|Browning Hi-Power
-IronManGuns.esp|0BC100|pistol|Burning Judgement
+IronMan.esp|001FA5|pistol|Browning Hi-Power
+IronMan.esp|14A16E|pistol|Browning Hi-Power
+IronMan.esp|0BC100|pistol|Burning Judgement
 d50ae.esp|00096D|pistol|Celeri Finis
-IronManGuns.esp|14AF99|pistol|Colt 7520
+IronMan.esp|14AF99|pistol|Colt 7520
 n99cpistol.esp|000F99|pistol|Colt N99
-IronManGuns.esp|094FAA|pistol|Colt Police Positive
-IronManGuns.esp|0B5003|pistol|Colt SCAMP
+IronMan.esp|094FAA|pistol|Colt Police Positive
+IronMan.esp|0B5003|pistol|Colt SCAMP
 revolvers of the wasteland.esp|000117|pistol|Colt Single Action Army
-IronManGuns.esp|0A2011|pistol|Comanche
-IronManGuns.esp|147830|pistol|Comrade's Hammer
-IronManGuns.esp|0E0F9C|pistol|Dardick
+IronMan.esp|0A2011|pistol|Comanche
+IronMan.esp|147830|pistol|Comrade's Hammer
+IronMan.esp|0E0F9C|pistol|Dardick
 d50ae.esp|000800|pistol|Deagle .50 AE
 d50ae.esp|000851|pistol|Deagle .50 AE Akimbo
-IronManGuns.esp|001611|pistol|Death And Taxes
+IronMan.esp|001611|pistol|Death And Taxes
 fallout4.esm|0DC8E7|pistol|Deliverer
-IronManGuns.esp|060F9C|pistol|Desert Eagle
+IronMan.esp|060F9C|pistol|Desert Eagle
 d50ae.esp|00096E|pistol|Diagle
-IronManGuns.esp|181862|pistol|Doom Doom
+IronMan.esp|181862|pistol|Doom Doom
 d50ae.esp|00096C|pistol|El Desquite
-IronManGuns.esp|0B0037|pistol|El Diablo
+IronMan.esp|0B0037|pistol|El Diablo
 d50ae.esp|00096F|pistol|Entitled
-IronManGuns.esp|0CFF9B|pistol|FN Five-seveN
-IronManGuns.esp|0E6F9B|pistol|Glock 19
+IronMan.esp|0CFF9B|pistol|FN Five-seveN
+IronMan.esp|0E6F9B|pistol|Glock 19
 daklolife.esp|000006|pistol|Handmade Pistol
 revolvers of the wasteland.esp|000F99|pistol|Handmade Revolver
-IronManGuns.esp|0E801E|pistol|Heckler & Koch HK45C
-IronManGuns.esp|0B804C|pistol|Hellraisers Heatmaker
-IronManGuns.esp|092742|pistol|HK MK 23
-IronManGuns.esp|0ED048|pistol|HK MK 23
-IronManGuns.esp|0ED800|pistol|HK MK 23
-IronManGuns.esp|0B8F9A|pistol|Hush Puppy
+IronMan.esp|0E801E|pistol|Heckler & Koch HK45C
+IronMan.esp|0B804C|pistol|Hellraisers Heatmaker
+IronMan.esp|092742|pistol|HK MK 23
+IronMan.esp|0ED048|pistol|HK MK 23
+IronMan.esp|0ED800|pistol|HK MK 23
+IronMan.esp|0B8F9A|pistol|Hush Puppy
 revolvers of the wasteland.esp|00013A|pistol|Iver Johnson Revolver
-IronManGuns.esp|1818CF|pistol|Killing Joke
-IronManGuns.esp|056026|pistol|Kimber Custom
+IronMan.esp|1818CF|pistol|Killing Joke
+IronMan.esp|056026|pistol|Kimber Custom
 9mmpistol.esp|00088A|pistol|L'Innocence
-IronManGuns.esp|092E5C|pistol|Lambda Protocol
-IronManGuns.esp|01305D|pistol|Little Subsonic .22
+IronMan.esp|092E5C|pistol|Lambda Protocol
+IronMan.esp|01305D|pistol|Little Subsonic .22
 45autopistol.esp|000F99|pistol|M1911
-IronManGuns.esp|07D7F0|pistol|M1911
-IronManGuns.esp|0BC808|pistol|M1911
-IronManGuns.esp|14A167|pistol|M1911
-IronManGuns.esp|05C5BF|pistol|Makarov PM
-IronManGuns.esp|0A2012|pistol|Man In Black
+IronMan.esp|07D7F0|pistol|M1911
+IronMan.esp|0BC808|pistol|M1911
+IronMan.esp|14A167|pistol|M1911
+IronMan.esp|05C5BF|pistol|Makarov PM
+IronMan.esp|0A2012|pistol|Man In Black
 9mmpistol.esp|00088B|pistol|Mare
 9mmpistol.esp|00088C|pistol|Maria
-IronManGuns.esp|0B0014|pistol|Mateba Model 6
-IronManGuns.esp|12F878|pistol|Meltwater
-IronManGuns.esp|12F877|pistol|Mint Chip
+IronMan.esp|0B0014|pistol|Mateba Model 6
+IronMan.esp|12F878|pistol|Meltwater
+IronMan.esp|12F877|pistol|Mint Chip
 daklolife.esp|000042|pistol|Miscreant's Machine Pistol
-IronManGuns.esp|12F876|pistol|Money Maker
-IronManGuns.esp|121F9B|pistol|MP-443 Grach
-IronManGuns.esp|09F015|pistol|Paladin's Peacemaker
+IronMan.esp|12F876|pistol|Money Maker
+IronMan.esp|121F9B|pistol|MP-443 Grach
+IronMan.esp|09F015|pistol|Paladin's Peacemaker
 fallout4.esm|024F55|pistol|Pipe
 fallout4.esm|14831B|pistol|Pipe Revolver
-IronManGuns.esp|07D580|pistol|PL-15 Lebedev
+IronMan.esp|07D580|pistol|PL-15 Lebedev
 d50ae.esp|00096B|pistol|Prejudice
-IronManGuns.esp|0B804D|pistol|Protector's Pistol
-IronManGuns.esp|181725|pistol|R115 Archangel
-IronManGuns.esp|143FA6|pistol|Reaper
-IronManGuns.esp|147F99|pistol|RSh-12
-IronManGuns.esp|01309A|pistol|Ruger MK III
-IronManGuns.esp|012F9A|pistol|Ruger Super Redhawk
-IronManGuns.esp|0B0036|pistol|Serenity
-IronManGuns.esp|15A0D3|pistol|SIG Sauer ''Gordon''
-IronManGuns.esp|09FF9D|pistol|SIG Sauer 12.7mm
+IronMan.esp|0B804D|pistol|Protector's Pistol
+IronMan.esp|181725|pistol|R115 Archangel
+IronMan.esp|143FA6|pistol|Reaper
+IronMan.esp|147F99|pistol|RSh-12
+IronMan.esp|01309A|pistol|Ruger MK III
+IronMan.esp|012F9A|pistol|Ruger Super Redhawk
+IronMan.esp|0B0036|pistol|Serenity
+IronMan.esp|15A0D3|pistol|SIG Sauer ''Gordon''
+IronMan.esp|09FF9D|pistol|SIG Sauer 12.7mm
 sigsauer127.esp|000F99|pistol|SIG Sauer 12.7mm
-IronManGuns.esp|14D9A8|pistol|SIG Sauer P220
-IronManGuns.esp|152298|pistol|SIG Sauer P226
-IronManGuns.esp|12F800|pistol|SIG Sauer P320
-IronManGuns.esp|15AF9B|pistol|SIG Sauer P320
-IronManGuns.esp|163A09|pistol|SIG Sauer P322
-IronManGuns.esp|16B202|pistol|SIG Sauer P365 XMacro
-IronManGuns.esp|12F879|pistol|Silver Maple
-IronManGuns.esp|001612|pistol|Skinny's Side Piece
-IronManGuns.esp|0B800D|pistol|Smith & Wesson Model 59
+IronMan.esp|14D9A8|pistol|SIG Sauer P220
+IronMan.esp|152298|pistol|SIG Sauer P226
+IronMan.esp|12F800|pistol|SIG Sauer P320
+IronMan.esp|15AF9B|pistol|SIG Sauer P320
+IronMan.esp|163A09|pistol|SIG Sauer P322
+IronMan.esp|16B202|pistol|SIG Sauer P365 XMacro
+IronMan.esp|12F879|pistol|Silver Maple
+IronMan.esp|001612|pistol|Skinny's Side Piece
+IronMan.esp|0B800D|pistol|Smith & Wesson Model 59
 revolvers of the wasteland.esp|000076|pistol|Smith & Wesson Model 655
-IronManGuns.esp|0B5023|pistol|Spitfire
-IronManGuns.esp|17881C|pistol|SR-1MP "Gyrza"
-IronManGuns.esp|12CF9B|pistol|Staccato P 2011
-IronManGuns.esp|12F87A|pistol|State Of War
-IronManGuns.esp|0A2001|pistol|Super Comanche
-IronManGuns.esp|094609|pistol|The Deputy
-IronManGuns.esp|01200C|pistol|The Gambler
-IronManGuns.esp|09F016|pistol|The Grunt
-IronManGuns.esp|092E5D|pistol|The Phantom
-IronManGuns.esp|18177B|pistol|Tina's Bundle of Joy
-IronManGuns.esp|066C94|pistol|TT-33 Tokarev
-IronManGuns.esp|0B5022|pistol|Vindicator
+IronMan.esp|0B5023|pistol|Spitfire
+IronMan.esp|17881C|pistol|SR-1MP "Gyrza"
+IronMan.esp|12CF9B|pistol|Staccato P 2011
+IronMan.esp|12F87A|pistol|State Of War
+IronMan.esp|0A2001|pistol|Super Comanche
+IronMan.esp|094609|pistol|The Deputy
+IronMan.esp|01200C|pistol|The Gambler
+IronMan.esp|09F016|pistol|The Grunt
+IronMan.esp|092E5D|pistol|The Phantom
+IronMan.esp|18177B|pistol|Tina's Bundle of Joy
+IronMan.esp|066C94|pistol|TT-33 Tokarev
+IronMan.esp|0B5022|pistol|Vindicator
 folon - webley1913.esp|000F99|pistol|Webley Model 1913
-IronManGuns.esp|19100C|pistol|Welrod Mk II
+IronMan.esp|19100C|pistol|Welrod Mk II
 dlcnukaworld.esm|0415B3|pistol|Western Revolver
-IronManGuns.esp|1818BE|pistol|Wolf's Law
+IronMan.esp|1818BE|pistol|Wolf's Law
