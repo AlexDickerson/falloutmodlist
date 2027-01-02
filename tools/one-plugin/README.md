@@ -20,3 +20,7 @@ python verify.py links.tsv merged.tsv <output>/ids.tsv <plugin folder> <output>/
 At install, point the text lists the DLLs read at the combined plugin (keeps a `.bak` of each):
 
     python lists.py <ids.tsv> <list file>...
+
+Then move the test plugins over (`<links.tsv>` must include their own links-dump):
+
+    python relink.py <plugin folder> <links.tsv> <ids.tsv> <output folder>
