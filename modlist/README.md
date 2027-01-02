@@ -28,7 +28,7 @@ Plugins are binary, so git shows that one changed but not how. Use "Compare to..
 ## What is left out
 
 - The gun mods, which are no longer in Mod Organizer: [guns/gun-mods.tsv](../guns/gun-mods.tsv) lists them with their Nexus numbers.
-- The hair, face, lighting and replacer mods that are merged into `IronManVisuals.esp`: [visuals/visual-mods.tsv](../visuals/visual-mods.tsv).
+- The hair and replacer mods that are merged into `IronManVisuals.esp`: [visuals/visual-mods.tsv](../visuals/visual-mods.tsv).
 - Mod archives and other authors' files, including the merged `Assets - ...` archives. `mods.csv` says where to get them again, except for the 12 merged asset mods, F4SE, Halffaces Models and the few other rows with no Nexus ID.
 - Saves, logs, xEdit backups, the MO2 program and the tools.
 - `ModOrganizer.ini`: window positions, local paths and recent folders that change every session.

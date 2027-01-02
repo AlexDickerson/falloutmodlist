@@ -1,17 +1,12 @@
 dpjetandxcell.esl
 dppsychoandmedx.esl
-HiPolyFacesCompanionPlugin.esl
 Flutter Flicker Fixer For Foliage.esp
 ElevatorDirectionIndicator.esp
 WispyGunSmoke.esp
-dD-Enhanced Blood Basic.esp
-Lightweight Lighting.esp
-BNS Landscape.esp
 NeoClassicNukaCola.esp
 AzarPonytailHairstyles.esp
 Lots More Male Hairstyles.esp
 Crocodile Hairstyle.esp
-HiPolyFaces.esp
 Lots More Facial Hair.esp
 Lots More Female Hairstyles.esp
 SleekStylesPack.esp
@@ -27,7 +22,6 @@ HoloHUD_4PA.esp
 Gloomy Glass.esp
 AssetsHalfface.esp
 Retro Radio Replacer.esp
-LooksMenu.esp
 ballisticproject2k.esp
 flamerproject2k.esp
 plasmaproject.esp

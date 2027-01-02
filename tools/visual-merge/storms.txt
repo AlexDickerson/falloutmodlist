@@ -1,8 +1,0 @@
-IronManVisuals.esp
-TrueStormsFO4.esm
-TrueStormsFO4-FarHarbor.esp
-TrueStormsFO4-NukaWorld.esp
-TrueStormsFO4-FarHarborExtraRads4X.esp
-TrueStormsFO4-GlowingSeaExtraRads4X.esp
-TrueStormsFO4-FarHarbor-NukaWorld-Patch.esp
-TrueStorms - Lightweight Lighting.esp
